@@ -574,7 +574,7 @@
     '.mfam-r{display:grid;gap:8px}.mfam-r>span{font-size:13px;opacity:.85}.mfam-seg{display:flex;flex-wrap:wrap;gap:6px}.mfam-seg>button{flex:1 1 0;min-width:64px;min-height:40px;padding:0 12px;font:inherit;font-size:13px;cursor:pointer}' +
     '.mfam-sw{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 4px}.mfam-sw>button{width:40px;height:40px;padding:0;border-radius:50%;border:2px solid transparent;background:var(--sw);box-shadow:inset 0 0 0 2px rgba(0,0,0,.35);cursor:pointer}' +
     '.mfam-sw>button.on{border-color:#fff;box-shadow:inset 0 0 0 2px rgba(0,0,0,.35),0 0 16px var(--sw-glow)}.mfam-note{margin:0;font-size:12px;opacity:.7}' +
-    '.mfam-range{display:flex;align-items:center;gap:10px;font-size:12px}.mfam-range>span{opacity:.75}.mfam-range>input{flex:1 1 auto;min-width:0;height:40px;margin:0;accent-color:var(--mfx-a,var(--accent,#48d8ff))}';
+    '.mfam-range{display:flex;align-items:center;gap:10px;font-size:12px}.mfam-range>span{opacity:.75}.mfam-about{display:grid;gap:10px}.mfam-about p{margin:0;line-height:1.5}.mfam-about ul{margin:0;padding-left:18px;line-height:1.6}.mfam-oss>summary{cursor:pointer;padding:8px 0;font-weight:600}.mfam-range>input{flex:1 1 auto;min-width:0;height:40px;margin:0;accent-color:var(--mfx-a,var(--accent,#48d8ff))}';
   var FAM_SW = { meridian: 'conic-gradient(from 210deg,#48d8ff,#b45cff,#48d8ff)' };
   var FAM_TXT = {
     en: { look: 'Look', feel: 'Feel', theme: 'Theme', colour: 'Colour', language: 'Language', motion: 'Motion', level: 'Motion level', showcase: 'Showcase', windowRow: 'Window', clear: 'Clear', solid: 'Solid', haptics: 'Haptics', notices: 'Notices',
@@ -641,6 +641,38 @@
   D.addEventListener('input', function (e) {
     var el = e.target; if (!el || !el.getAttribute || el.getAttribute('data-mfam-range') !== 'window') return;
     W.mfxSetPref('window', Math.max(0, Math.min(100, Number(el.value) || 0))); windowApply();
+  });
+  /* About: the same text, links, thanks and licences in every app (the words match the website) */
+  var SITE = 'https://kukirin-ui.github.io/meridian-site/';
+  var ABOUT_TXT = {
+    en: { about: 'About Meridian', what: 'Meridian Family is five apps for your phone: Core, Chat, Gaming, Parallel and NullCloud. Each one works alone, and they work together when more are installed. Designed, built and tested on a phone, in Termux, with no PC.',
+      site: 'Website', docs: 'Documentation', thanks: 'Acknowledgements',
+      thanksText: 'With sincere gratitude to the AI assistants that helped build this: ChatGPT, Claude, Gemini and Grok, and to the open-source community whose work is listed below.',
+      recipes: 'Recipes: written by Alen Požun from his own forum answers, some drafted with AI assistance.',
+      oss: 'Open-source licences', ossNote: 'Meridian Core includes:', opt: 'Optional download in Chat:' },
+    hr: { about: 'O Meridianu', what: 'Meridian Family je pet aplikacija za tvoj telefon: Core, Chat, Gaming, Parallel i NullCloud. Svaka radi sama, a rade zajedno kad ih je više instalirano. Dizajnirano, izrađeno i testirano na telefonu, u Termuxu, bez računala.',
+      site: 'Web stranica', docs: 'Dokumentacija', thanks: 'Zahvale',
+      thanksText: 'S iskrenom zahvalnošću AI asistentima koji su pomogli u izradi: ChatGPT, Claude, Gemini i Grok, te open-source zajednici čiji je rad naveden u nastavku.',
+      recipes: 'Recepti: napisao Alen Požun iz vlastitih odgovora na forumima, dio uz pomoć AI-ja.',
+      oss: 'Open-source licence', ossNote: 'Meridian Core sadrži:', opt: 'Neobavezno preuzimanje u Chatu:' }
+  };
+  var OSS = [['libadb-android', 'MIT, Apache-2.0, BSD-3-Clause'], ['Bouncy Castle', 'Bouncy Castle Licence (MIT style)'], ['Conscrypt', 'Apache-2.0'], ['BoringSSL', 'its own open-source licences'],
+    ['AndroidX and Jetpack Compose', 'Apache-2.0'], ['Source Serif', 'SIL Open Font License 1.1']];
+  W.MfxFamily.about = function (cls) {   /* cls: the app's own card class (Chat has its own) */
+    var T = ABOUT_TXT[readPrefs().lang === 'hr' ? 'hr' : 'en'];
+    if (!D.getElementById('mfam-css')) W.MfxFamily.html();   /* the shared styles */
+    return '<article class="' + (cls || 'plate stack') + ' mfam-about"><b>' + T.about + '</b><p>' + T.what + '</p>' +
+      '<div class="mfam-seg"><button type="button" class="ghost" data-mfam-url="' + SITE + '">' + T.site + '</button><button type="button" class="ghost" data-mfam-url="' + SITE + 'docs.html">' + T.docs + '</button></div>' +
+      '<b>' + T.thanks + '</b><p>' + T.thanksText + '</p><p>' + T.recipes + '</p>' +
+      '<details class="mfam-oss"><summary>' + T.oss + '</summary><p>' + T.ossNote + '</p><ul>' + OSS.map(function (o) { return '<li>' + o[0] + ' · ' + o[1] + '</li>'; }).join('') + '</ul><p>' + T.opt + ' Open English WordNet · CC BY 4.0</p></details>' +
+      '<p class="mfam-note">Meridian Family © 2026 Alen Požun</p></article>';
+  };
+  D.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('[data-mfam-url]') : null; if (!b) return;
+    var u = b.getAttribute('data-mfam-url');
+    try { if (W.MeridianPhone && W.MeridianPhone.open) { W.MeridianPhone.open(u); return; } } catch (er) { }
+    try { if (W.NC && W.NC.openUrl) { W.NC.openUrl(u); return; } } catch (er) { }
+    try { W.open(u, '_blank'); } catch (er) { }
   });
   D.addEventListener('click', function (e) {
     var b = e.target && e.target.closest ? e.target.closest('[data-mfam-k]') : null; if (!b) return;

@@ -1383,7 +1383,7 @@ function aboutView() {
     '<div class="stack"><article class="plate stack aboutcard"><div class="aboutlogo"><img class="aboutart" src="img/meridian-logo.webp" alt="Meridian" draggable="false"><b>NullCloud</b></div>'
     + '<p>' + esc(t("aboutWhat")) + '</p>' + kv(t("version"), ver) + '<p>' + esc(libLine()) + '</p>'
     + (window.MeridianKnowledge ? '<button class="ghost" type="button" data-kpack="1">' + esc(t("libOpen")) + '</button>' : '') + '</article>'
-    + '<button class="btn" type="button" id="supportmail">kalyx.solutions@proton.me</button></div>');
+    + '<button class="btn" type="button" id="supportmail">kalyx.solutions@proton.me</button>' + MfxFamily.about() + '</div>');
 }
 function privacyView() {
   const card = function (n, k) { return '<article class="plate policycard"><h3>' + n + '. ' + esc(t(k + "t")) + '</h3><p>' + esc(t(k)) + '</p></article>'; };

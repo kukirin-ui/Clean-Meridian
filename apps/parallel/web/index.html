@@ -1942,7 +1942,7 @@ function filesPage() {
     tools += '<button class="ghost" type="button" id="filezip">Zip' + "" + '</button>';
     tools += '<button class="ghost danger" type="button" id="filedel">Delete' + (n ? " (" + n + ")" : "") + '</button>';
   } else {
-    tools += '<button class="ghost" type="button" id="newdir">New folder</button><button class="ghost" type="button" id="newfile">New file</button><button class="ghost" type="button" id="reloadfiles">Reload</button>';
+    tools += '<button class="ghost" type="button" id="newproject">New project</button><button class="ghost" type="button" id="newdir">New folder</button><button class="ghost" type="button" id="newfile">New file</button><button class="ghost" type="button" id="reloadfiles">Reload</button>';
   }
   let html = '<div class="stack">' + guide(selectMode ? "Tap items to select them. Long-press also starts a selection. Then Move, Copy, Zip or Delete them." : "Tap a file to open and edit it. New file and New folder create in this folder. Select several to move, copy, zip or delete.") + '<div class="desk"><div class="deskbar"><div class="crumbs" aria-label="Current folder">' + crumbs() + '</div></div><div class="desktools">' + tools + '</div><div id="filelist"></div><div class="deskfoot" id="filefoot">Reading…</div></div>';
   if (editing) html += '<article class="plate stack"><b>' + esc(showPath(picked)) + '</b><textarea id="editor" rows="12" aria-label="File contents" autocapitalize="off" spellcheck="false">' + esc(fileBody) + '</textarea><div class="tools"><button class="ghost" type="button" id="savefile">Save</button><button class="ghost" type="button" id="renamefile">Rename</button><button class="ghost" type="button" id="movefile">Move</button><button class="ghost danger" type="button" id="deletefile">Delete</button><button class="ghost" type="button" id="closefile">Close</button></div></article>';
@@ -2854,7 +2854,8 @@ function privacyPage() {
     + card("4", "Support mail", "Support mail is manual. The message contains only what you choose to write.")
     + '</div>';
 }
-function aboutPage() {
+function aboutPage() { return aboutOwnPage() + MfxFamily.about(); }   /* this app's own part, then the family part */
+function aboutOwnPage() {
   return '<div class="about-screen"><div class="aboutlogo"><img class="aboutart" src="img/meridian-logo.webp" alt="Meridian" draggable="false"><span class="logoword">Parallel</span></div><p class="verpill" id="appversion">' + esc(appVersion()) + '</p><article class="studio-card"><h2><span class="studio-ico" aria-hidden="true">i</span> About Parallel</h2><h3>Deep Termux integration</h3><p>' + esc(t("aboutBlurb")) + '</p><h3><span class="studio-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span> Offline on this phone <span class="localpill">Local only</span></h3><p>' + esc(t("aboutReadings")) + '</p><h3><span class="studio-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="14" r="3"/><path d="M11 14h10M17 14v3M20 14v2"/></svg></span> Local key security</h3><p>A key you save is encrypted with the Android Keystore on this phone. It is sent only when you press Plan.</p><div class="aboutrow"><button class="aboutbtn" type="button" data-open="mailto:kalyx.solutions@proton.me"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg>' + esc(t("contactSupport")) + '</button></div></article><hr class="copyrule"><p class="copyfoot">© 2026 Alen Požun (kukirin-ui). All rights reserved.</p></div>';
 }
 function seg(key, opts) {
@@ -5541,6 +5542,24 @@ function bind() {
       if (!name) return;
       const raw = fsCall("writeFile", [join(name), ""]);
       if (fileResult(raw, "Created " + name)) { picked = join(name); fileBody = ""; editing = true; }
+      render();
+    });
+  };
+  /* New project: Termux owns the files. The folders and the README are made in ~/projects through the Termux link,
+     and the README opens in the editor, so every later change is saved the same way. */
+  const np = document.getElementById("newproject");
+  if (np) np.onclick = function () {
+    mfPrompt("Project name", "").then(function (typed) {
+      if (typed == null) return;
+      const name = goodName(typed);
+      if (!name) return;
+      const base = "$HOME/projects", root = base + "/" + name;
+      fsCall("makeDir", [base]);
+      if (!fileResult(fsCall("makeDir", [root]), "Created project " + name)) { render(); return; }
+      ["src", "docs", "tests"].forEach(function (d) { fsCall("makeDir", [root + "/" + d]); });
+      const readme = "# " + name + "\n\nCreated with Meridian Parallel on " + new Date().toISOString().slice(0, 10) + ".\n\n## What it does\n\nDescribe the project here.\n\n## Layout\n\n- src/    the code\n- docs/   notes and documentation\n- tests/  checks\n";
+      fsCall("writeFile", [root + "/README.md", readme]);
+      cwd = root; picked = root + "/README.md"; fileBody = readme; editing = true;
       render();
     });
   };

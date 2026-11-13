@@ -3157,7 +3157,8 @@ function privacyPage() {
     + card("4", "Support mail", "Support mail is manual. The message contains only what you choose to write. The About page can also ask GitHub for the public download count of release files. That request sends no identifier from this phone.")
     + '</div>';
 }
-function aboutPage() {
+function aboutPage() { return aboutOwnPage() + MfxFamily.about(); }   /* this app's own part, then the family part */
+function aboutOwnPage() {
   const shown = savedDownloads() || "—";
   return '<div class="about-screen"><div class="aboutlogo"><img class="aboutart" src="img/meridian-logo.webp" alt="Meridian" draggable="false"><span class="logoword">Meridian Gaming</span></div><p class="verpill" id="appversion">' + esc(appVersion()) + '</p><article class="studio-card"><h2><span class="studio-ico" aria-hidden="true">i</span> About Meridian Gaming</h2><h3>Gaming and monitoring</h3><p>' + esc(t("aboutBlurbG")) + '</p><h3><span class="studio-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span> Offline on this phone <span class="localpill">Local only</span></h3><p>' + esc(t("aboutReadingsG")) + '</p><p class="muted" style="margin-top:10px">' + esc(t("downloads")) + ' <b id="dlcount">' + esc(shown) + '</b></p><div class="aboutrow"><button class="aboutbtn" type="button" data-open="mailto:kalyx.solutions@proton.me"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg>' + esc(t("contactSupport")) + '</button></div></article><hr class="copyrule"><p class="copyfoot">© 2026 Alen Požun (kukirin-ui). All rights reserved.</p></div>';
 }

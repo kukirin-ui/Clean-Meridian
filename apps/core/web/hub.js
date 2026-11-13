@@ -343,7 +343,10 @@
     if (!prefsEl) return;
     var o = prefs(), cur = PAL[o.accent] ? o.accent : 'meridian', acc = PAL[cur];
     prefsEl.style.setProperty('--acc', acc);
-    var vals = { theme: o.theme || 'oled', motion: (o.motion === 'on' ? 'full' : o.motion === 'off' ? 'reduce' : o.motion) || 'system', level: o.level || 'high', sound: o.sound === 'off' || o.sound === 'full' ? o.sound : 'events', taps: o.taps === 'on' ? 'on' : 'off', vol: o.vol || 'mid', haptics: String(o.haptics !== false) };
+    var vals = { theme: o.theme || 'oled', motion: (o.motion === 'on' ? 'full' : o.motion === 'off' ? 'reduce' : o.motion) || 'system', level: o.level || 'high', sound: o.sound === 'off' || o.sound === 'full' ? o.sound : 'events', taps: o.taps === 'on' ? 'on' : 'off', vol: o.vol || 'mid', haptics: String(o.haptics !== false), showcase: o.showcase === 'on' ? 'on' : 'off' };
+    var wv = Number(o.window); wv = wv >= 0 && wv <= 100 ? wv : 85;   /* Window: how solid this sheet is, the same control as in the other apps */
+    var pw = document.getElementById('pwin'); if (pw && document.activeElement !== pw) pw.value = String(wv);
+    prefsEl.style.setProperty('--win-g1', String(Math.min(1, wv / 100 * .46 / .85))); prefsEl.style.setProperty('--win-g2', String(Math.min(1, wv / 100 * .58 / .85)));
     Array.prototype.forEach.call(prefsEl.querySelectorAll('.seg'), function (g) {
       var k = g.getAttribute('data-k');
       Array.prototype.forEach.call(g.children, function (b) { b.classList.toggle('on', b.getAttribute('data-v') === vals[k]); });
@@ -361,6 +364,7 @@
     setPref(k, v);
     try { if (prefs().haptics !== false && window.HubNative && HubNative.haptic) HubNative.haptic(); } catch (er) { }
   });
+  if (prefsEl) prefsEl.addEventListener('input', function (e) { if (e.target && e.target.id === 'pwin') setPref('window', Math.max(0, Math.min(100, Number(e.target.value) || 0))); });
   var stReport = '';
   function runSelfTest() {
     var box = document.getElementById('st'), cp = document.getElementById('stcopy');

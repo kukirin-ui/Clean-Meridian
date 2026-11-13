@@ -312,7 +312,8 @@ function termuxBody(){
   const names = st.lines.filter(function (n) { return n.endsWith("/"); }).sort().concat(st.lines.filter(function (n) { return !n.endsWith("/"); }).sort());
   return h + (names.length ? names.map(function (n) { return '<button type="button" class="x-txrow" data-tx="' + esc(n) + '">' + svg(n.endsWith("/") ? "folder" : "file") + '<b>' + esc(n) + '</b></button>'; }).join("") : '<p class="x-muted">Empty.</p>');
 }
-function aboutBody(){
+function aboutBody(){ return aboutOwnBody() + MfxFamily.about('x-card'); }   /* Chat's own part, then the family part */
+function aboutOwnBody(){
   return '<div class="x-aboutlogo"><img src="img/meridian-logo.webp" alt="Meridian" draggable="false"><b>Meridian Chat</b></div>'
     + '<p class="x-muted">Meridian Chat answers with the models on this phone (Local models) or with an online provider you add your own key for (Online, BYOK). Projects, instructions, memory and files go with your messages; skills and the shared library add what the family has learned.</p>'
     + '<div class="x-card"><div class="x-cardh"><b>ICM answers</b></div><p class="x-muted">When ICM is on, the model answers under Inputs, Process and Outputs and labels anything it does not know. That is Jake Van Clief\'s Interpretable Context Methodology. It keeps the answer in a shape a smaller model can follow; it does not shrink the model.</p></div>'

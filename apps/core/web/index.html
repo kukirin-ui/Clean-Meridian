@@ -39,8 +39,10 @@ html,body{overflow:hidden;overscroll-behavior:none}html::-webkit-scrollbar,body:
 #prefs{position:fixed;inset:0;z-index:10;display:none;align-items:flex-end;justify-content:center;background:rgba(4,5,12,.42)}
 #prefs.on{display:flex}
 #prefs .pane{zoom:.8;width:min(650px,125%);max-height:86vh;overflow:auto;margin:0 0 env(safe-area-inset-bottom,0);border-radius:24px 24px 0 0;border:1px solid rgba(255,255,255,.13);border-bottom:0;
- background:linear-gradient(180deg,rgba(20,22,42,.46),rgba(8,9,20,.58));-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);
+ background:linear-gradient(180deg,rgb(20 22 42 / var(--win-g1,.46)),rgb(8 9 20 / var(--win-g2,.58)));-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);
  box-shadow:0 28px 70px -24px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.16);padding:18px 18px 26px;color:#eef1f8}
+#prefs .rng{display:flex;align-items:center;gap:10px;font-size:12px}#prefs .rng>span{opacity:.75}#prefs .rng>input{flex:1 1 auto;min-width:0;height:40px;margin:0;accent-color:var(--acc,#48d8ff)}
+#prefs .about p{margin:6px 0;line-height:1.5}#prefs .about ul{margin:0;padding-left:18px;line-height:1.6}#prefs .about summary{cursor:pointer;padding:8px 0;font-weight:600}#prefs .about a{color:var(--acc,#48d8ff)}
 #prefs h2{margin:2px 0 4px;font-size:15px;letter-spacing:.32em;font-weight:600}
 #prefs .grp{margin:20px 0 4px;font-size:13px;letter-spacing:.2em;text-transform:uppercase;opacity:.8}
 #prefs .sec{margin:12px 0 8px;font-size:13px;opacity:.85}
@@ -95,15 +97,28 @@ html,body{overflow:hidden;overscroll-behavior:none}html::-webkit-scrollbar,body:
  <div class="grp">Look</div>
  <div class="sec">Theme</div><div class="seg" data-k="theme"><button data-v="system">System</button><button data-v="dark">Dark</button><button data-v="light">Light</button><button data-v="oled">OLED</button></div>
  <div class="sec">Colour</div><div class="sw" data-k="accent"></div>
+ <div class="sec">Window</div><div class="rng"><span>Clear</span><input type="range" min="0" max="100" step="1" id="pwin" aria-label="Window"><span>Solid</span></div>
  <div class="grp">Feel</div>
  <div class="sec">Motion</div><div class="seg" data-k="motion"><button data-v="system">System</button><button data-v="full">On</button><button data-v="reduce">Off</button></div>
  <div class="sec">Motion level</div><div class="seg" data-k="level"><button data-v="high">High</button><button data-v="mid">Mid</button><button data-v="low">Low</button></div>
+ <div class="sec">Showcase</div><div class="seg" data-k="showcase"><button data-v="off">Off</button><button data-v="on">On</button></div>
+ <p class="muted">On shows the full picture with every effect. Off keeps a calm window behind the text.</p>
  <div class="sec">Haptics</div><div class="seg" data-k="haptics"><button data-v="true">On</button><button data-v="false">Off</button></div>
  <div class="grp">Core</div>
  <div class="sec">Self-test</div>
  <p class="muted">Checks Core, the ADB helper, Termux, the shared providers and the local model servers. Nothing is changed.</p>
  <div class="row" style="margin-top:10px;justify-content:flex-start;gap:8px"><button class="btn" type="button" id="strun">Run self-test</button><button class="ghost" type="button" id="stcopy" hidden>Copy report</button></div>
  <div id="st"></div>
+ <div class="grp">About</div>
+ <div class="about">
+ <p>Meridian Family is five apps for your phone: Core, Chat, Gaming, Parallel and NullCloud. Each one works alone, and they work together when more are installed. Designed, built and tested on a phone, in Termux, with no PC.</p>
+ <p><a href="https://kukirin-ui.github.io/meridian-site/">Website</a> · <a href="https://kukirin-ui.github.io/meridian-site/docs.html">Documentation</a></p>
+ <div class="sec">Acknowledgements</div>
+ <p>With sincere gratitude to the AI assistants that helped build this: ChatGPT, Claude, Gemini and Grok, and to the open-source community whose work is listed below.</p>
+ <p>Recipes: written by Alen Požun from his own forum answers, some drafted with AI assistance.</p>
+ <details><summary>Open-source licences</summary><p>Meridian Core includes:</p><ul><li>libadb-android · MIT, Apache-2.0, BSD-3-Clause</li><li>Bouncy Castle · Bouncy Castle Licence (MIT style)</li><li>Conscrypt · Apache-2.0</li><li>BoringSSL · its own open-source licences</li><li>AndroidX and Jetpack Compose · Apache-2.0</li><li>Source Serif · SIL Open Font License 1.1</li></ul></details>
+ <p class="muted">Meridian Family © 2026 Alen Požun</p>
+ </div>
 </div></div>
 
 <script src="motion.js"></script>
