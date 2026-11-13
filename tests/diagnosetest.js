@@ -1,23 +1,53 @@
-/* Parallel's Diagnose page: one field and one button; the result is four blocks (what happened, likely cause, the fix as
-   a locked command, Run and re-check); the fix runs only on Run, then the failed command is run again and the page says
-   fixed or not; Use last failed command takes the Console's last error; commands are locked until Edit.
+/* Parallel's Diagnose page and the diagnostic engine behind it (meridian-diag.js, meridian-diag-methods.js).
+   A fake Termux answers the engine's read-only probe, so every step is checked end to end:
+   snapshot (ID, exit, missing evidence listed, secrets redacted), primary and contributing family, the investigation trail,
+   ranked causes (high only when a check confirmed it), the fix ladder (levels, verify, undo; advanced needs its own unlock;
+   a failed verification stops the ladder), history with replay, Beginner / Technical, the Console's Diagnose chip.
    node tests/diagnosetest.js */
 const path = require("path"), { chromium } = require("playwright");
 const ROOT = path.resolve(__dirname, ".."); let fails = 0;
 const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " + x : "")); if (!c) fails++; };
 (async () => {
   const b = await chromium.launch(); const errs = [];
-  const ctx = await b.newContext({ viewport: { width: 340, height: 740 }, reducedMotion: "reduce" }); const p = await ctx.newPage();
+  const ctx = await b.newContext({ viewport: { width: 380, height: 780 }, reducedMotion: "reduce" }); const p = await ctx.newPage();
   p.on("pageerror", e => errs.push(e.message));
   await p.addInitScript({ path: path.join(__dirname, "bridges.js") });
-  /* a fake Termux: "python app.py" fails until flask is installed with pip */
   await p.addInitScript(() => {
-    let job = { done: true, out: "", code: 0 }; window.__ran = []; let flask = false;
+    let job = { done: true, out: "", code: 0 }; window.__ran = []; window.__probes = []; window.__w = { flask: false, dead: false, pushOk: false };
+    const EV = { "ev.arch": "aarch64", "ev.kernel": "6.6.30-android15", "ev.os": "16", "ev.sdk": "36", "ev.termux": "0.119.0", "ev.pwd": "/data/data/com.termux/files/home/p",
+      "ev.df.home": "/dev/block/dm-50 236000000 180000000 56000000 77% /data", "ev.df.prefix": "/dev/block/dm-50 236000000 180000000 56000000 77% /data",
+      "ev.mem": "MemTotal:       11500000 kB\nMemAvailable:    5200000 kB\nSwapFree:        2000000 kB", "ev.env": "PATH=/data/data/com.termux/files/usr/bin\nHOME=/data/data/com.termux/files/home\nPREFIX=/data/data/com.termux/files/usr",
+      "ev.secrets": "GROQ_API_KEY", "ev.tool.path": "/data/data/com.termux/files/usr/bin/tool", "ev.tool.version": "tool 1.2.3" };
+    function answer(id) {           /* [output, exit code] of one read-only check in the current world */
+      const w = window.__w;
+      if (EV[id] != null) return [EV[id], 0];
+      if (id === "mi.py.python") return ["/usr/bin/python", 0];
+      if (id === "mi.py.import") return w.flask ? ["", 0] : ["ModuleNotFoundError: No module named 'flask'", 1];
+      if (id === "mi.py.venv") return ["/usr", 1];
+      if (id === "mi.py.pip") return ["pip 25.0", 0];
+      if (id === "mi.hdr.found" || id === "mi.hdr.pkg") return ["", 1];
+      if (id === "co.cc") return ["/usr/bin/clang", 0];
+      if (id === "co.ccv") return ["clang version 20.1.0", 0];
+      if (id === "gi.git") return ["/usr/bin/git", 0];
+      if (id === "gi.repo") return ["true", 0];
+      if (id === "gi.ident") return ["Alen\na@example.com", 0];
+      if (id === "gi.clean" || id === "gi.conflict") return ["", 0];
+      if (id === "gi.branch") return ["main", 0];
+      if (id === "gi.behind") return ["2", 0];
+      return ["", 1];
+    }
     window.__mf.over["MeridianPhone.startJob"] = function (cmd) {
-      cmd = String(cmd); window.__ran.push(cmd);
-      if (/pip install/.test(cmd)) flask = true;
-      if (/python app\.py/.test(cmd) && !flask) job = { done: true, out: "Traceback (most recent call last):\nModuleNotFoundError: No module named 'flask'\nexit 1", code: 1 };
-      else if (/make broken/.test(cmd)) job = { done: true, out: "make: *** No rule to make target 'broken'.  Stop.\nexit 2", code: 2 };
+      cmd = String(cmd);
+      if (window.__w.dead) return "busy";
+      if (cmd.indexOf("@@MD") >= 0) {
+        window.__probes.push(cmd); let out = "";
+        cmd.split("\n").forEach(l => { const m = l.match(/^md (\S+) '/); if (!m) return; const a = answer(m[1]); out += "@@MD " + m[1] + "\n" + a[0] + "\n@@RC " + a[1] + "\n"; });
+        job = { done: true, out: out + "@@END\nexit 0", code: 0 }; return "ok";
+      }
+      window.__ran.push(cmd);
+      if (/pip install/.test(cmd)) window.__w.flask = true;
+      if (/python app\.py/.test(cmd) && !window.__w.flask) job = { done: true, out: "Traceback (most recent call last):\n  File \"app.py\", line 1, in <module>\n    import flask\nModuleNotFoundError: No module named 'flask'\nexit 1", code: 1 };
+      else if (/git push/.test(cmd) && !window.__w.pushOk) job = { done: true, out: "To github.com:me/app.git\n ! [rejected]        main -> main (fetch first)\nerror: failed to push some refs to 'github.com:me/app.git'\nexit 1", code: 1 };
       else job = { done: true, out: "fine\nexit 0", code: 0 };
       return "ok";
     };
@@ -25,48 +55,96 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
   });
   await p.goto("file://" + path.join(ROOT, "out/assets/www_parallel/index.html"), { timeout: 60000 });
   await p.waitForFunction(() => document.documentElement.classList.contains("mfx-on"), null, { timeout: 8000 }).catch(() => { }); await p.waitForTimeout(500);
+  const diagnose = async text => { await p.evaluate(t => { const e = document.getElementById("dgin"); e.value = t; e.dispatchEvent(new Event("input", { bubbles: true })); document.getElementById("dggo").click(); }, text);
+    await p.waitForFunction(() => !!document.querySelector("#dgres .dglad"), null, { timeout: 30000 }).catch(() => { }); await p.waitForTimeout(200); };
+  const report = () => p.evaluate(() => { const R = document.getElementById("dgres"), q = s => [...R.querySelectorAll(s)];
+    return { id: (R.querySelector(".dghead b") || {}).textContent || "", prob: (R.querySelector(".dgprob b") || {}).textContent || "", contrib: (R.querySelector(".dgprob i") || {}).textContent || "",
+      secs: q(".dgsec h3").map(x => x.textContent).join(" | "), trail: q(".dgtrail li").map(li => li.querySelector(".dgm").textContent + " " + li.querySelector("span").textContent.trim()),
+      causes: q(".dgcause").map(c => ({ conf: c.querySelector(".dgconf").textContent, text: c.querySelector("b").textContent, note: c.querySelector("small").textContent, ev: [...c.querySelectorAll(".dgev li")].map(x => x.textContent) })),
+      nochange: !!R.querySelector(".dgnochange"), fixes: q(".dgfix").map(f => ({ lvl: f.querySelector(".dglv").textContent, title: f.querySelector(".dgfh b").textContent, dl: f.querySelector("dl").innerText.replace(/\s+/g, " "),
+        cmd: (f.querySelector("textarea.cmd") || {}).value || "", locked: !!(f.querySelector("textarea.cmd") || {}).readOnly, run: !!f.querySelector("[data-dgrun]:not([disabled])"), runAny: !!f.querySelector("[data-dgrun]"), unlock: !!f.querySelector("[data-dgunlock]"), unlockOff: !!f.querySelector("[data-dgunlock][disabled]"), st: (f.querySelector(".dgst") || {}).textContent || "" })),
+      verdict: (R.querySelector(".dgv") || {}).textContent || "", vcls: (R.querySelector(".dgv") || {}).className || "", again: !!R.querySelector("#dgagain"), text: R.innerText }; });
+
   const nav = await p.evaluate(() => [...document.querySelectorAll('nav[aria-label="Main"] button')].map(x => x.getAttribute("data-view")).join(","));
   ok(/(^|,)diagnose(,|$)/.test(nav) && !/(^|,)build(,|$)/.test(nav), "the tab bar has Diagnose in place of Build", nav);
   await p.evaluate(() => document.querySelector('nav button[data-view="diagnose"]').click()); await p.waitForTimeout(400);
-  ok(await p.evaluate(() => !!document.getElementById("dgin") && !!document.getElementById("dggo") && document.getElementById("dglast").disabled && !document.getElementById("dgrun")), "one field, Diagnose, and Use last failed command (off while nothing failed)");
-  const ran0 = await p.evaluate(() => window.__ran.length);
-  await p.evaluate(() => { const t = document.getElementById("dgin"); t.value = "$ python app.py\nTraceback (most recent call last):\nModuleNotFoundError: No module named 'flask'"; t.dispatchEvent(new Event("input", { bubbles: true })); document.getElementById("dggo").click(); });
-  await p.waitForTimeout(300);
-  const res = await p.evaluate(() => ({ n: document.querySelectorAll("#dgres .dgb").length, heads: [...document.querySelectorAll("#dgres .dgb .pmkick")].map(x => x.innerText.replace(/\s+/g, " ").trim()).join(" | "),
-    cmd: (document.querySelector("#dgres .pmfcmd") || {}).textContent, cause: document.querySelectorAll("#dgres .dgb")[1].innerText, script: (document.getElementById("dgscript") || {}).value || "",
-    locked: !!(document.getElementById("dgscript") || {}).readOnly, ps: !!document.querySelector("#dgres .cmdlock .cmdps"), run: !!document.getElementById("dgrun") }));
-  ok(res.n === 4 && /1 ?WHAT HAPPENED \| 2 ?LIKELY CAUSE \| 3 ?THE FIX \| 4 ?RUN AND RE-CHECK/i.test(res.heads), "the result is the four blocks, in order", res.heads);
-  ok(res.cmd === "$ python app.py" && /flask/.test(res.cause), "it shows the command and names the cause", res.cause.replace(/\n/g, " ").slice(0, 80));
-  ok(/pip install/.test(res.script) && /flask/.test(res.script) && res.locked && res.ps && res.run, "the fix is a locked $ command with Run under it", res.script.replace(/\n/g, " ; "));
-  ok(await p.evaluate(n => window.__ran.length === n, ran0), "nothing ran before Run");
-  /* a stray keystroke does not change a locked command; Edit unlocks it */
-  await p.evaluate(() => document.querySelector(".winbody").scrollTop = 99999);
-  await p.focus("#dgscript"); await p.keyboard.type("XX");
-  const same = await p.evaluate(() => document.getElementById("dgscript").value);
-  await p.evaluate(() => document.querySelector("#dgres [data-cmdedit]").click());
-  ok(same === res.script && await p.evaluate(() => !document.getElementById("dgscript").readOnly && /Lock/.test(document.querySelector("#dgres [data-cmdedit]").textContent)), "typing on a locked command changes nothing; Edit unlocks it");
-  await p.evaluate(() => document.querySelector("#dgres [data-cmdedit]").click());
-  await p.evaluate(() => document.getElementById("dgrun").click());
-  await p.waitForFunction(() => !!document.querySelector("#dgres .dgv"), null, { timeout: 20000 }).catch(() => { });
-  const v = await p.evaluate(() => ({ cls: (document.querySelector("#dgres .dgv") || {}).className || "", text: (document.querySelector("#dgres .dgv") || {}).textContent || "", ran: window.__ran.join(" ## ") }));
-  ok(/\bok\b/.test(v.cls) && /^Fixed/.test(v.text) && /pip install/.test(v.ran), "Run runs the fix, checks the command again and says Fixed", v.text);
-  /* a failure with no known fix: the last failed command comes from the Console, and a fix that does not help says so */
-  await p.evaluate(() => exec("Console", "make broken", function () { })); await p.waitForTimeout(1500);
-  await p.evaluate(() => goNav({ view: "diagnose", more: "menu", openCmd: "" })); await p.waitForTimeout(400);
-  ok(await p.evaluate(() => !document.getElementById("dglast").disabled), "after a failure, Use last failed command is on");
-  await p.evaluate(() => document.getElementById("dglast").click()); await p.waitForTimeout(300);
-  const last = await p.evaluate(() => ({ field: document.getElementById("dgin").value, cmd: (document.querySelector("#dgres .pmfcmd") || {}).textContent, n: document.querySelectorAll("#dgres .dgb").length, run: !!document.getElementById("dgrun") }));
-  ok(/^\$ make broken\n/.test(last.field) && last.cmd === "$ make broken" && last.n === 4, "it fills the field with that command and its error and diagnoses it", last.field.split("\n")[0]);
-  if (last.run) {
-    await p.evaluate(() => document.getElementById("dgrun").click());
-    await p.waitForFunction(() => !!document.querySelector("#dgres .dgv"), null, { timeout: 20000 }).catch(() => { });
-    const v2 = await p.evaluate(() => ({ cls: (document.querySelector("#dgres .dgv") || {}).className || "", text: (document.querySelector("#dgres .dgv") || {}).textContent || "", again: !!document.getElementById("dgagain") }));
-    ok(/\ber\b/.test(v2.cls) && /^Not fixed/.test(v2.text) && v2.again, "a fix that does not help says Not fixed and offers to diagnose the new error", v2.text);
-  } else ok(false, "an unknown error still gets a read-only diagnosis to run");
-  /* only a command, no error text: it asks for the error */
+  ok(await p.evaluate(() => !!document.getElementById("dgin") && !!document.getElementById("dggo") && document.getElementById("dglast").disabled && !document.querySelector("[data-dgrun]")), "one field, Diagnose, and Use last failed command (off while nothing failed)");
+
+  /* 1. a missing Python module: confirmed by a check, fixed, verified */
+  await diagnose("$ python app.py\nTraceback (most recent call last):\n  File \"app.py\", line 1, in <module>\n    import flask\nModuleNotFoundError: No module named 'flask'\nexit 1");
+  let r = await report();
+  ok(/^PARALLEL DIAGNOSTIC #PH-\d{4}$/.test(r.id), "the diagnostic has an ID", r.id);
+  ok(r.prob === "Something is missing" && /INVESTIGATION \| FINDING \| FIX LADDER/i.test(r.secs), "it names the problem and shows investigation, finding and ladder", r.prob + " :: " + r.secs);
+  ok(r.trail.some(t => /^✗ Python can import 'flask' from here/.test(t)) && r.trail.some(t => /^✓ Python is installed/.test(t)) && r.trail.some(t => /^✓ pip is installed/.test(t)), "the trail shows what was checked and how each check ended", r.trail.join(" ; "));
+  ok(r.causes.length >= 1 && /HIGH/.test(r.causes[0].conf) && /flask/.test(r.causes[0].text) && /Confirmed by a check/.test(r.causes[0].note) && r.causes[0].ev.some(e => /^error line: .*flask/.test(e)) && r.causes[0].ev.some(e => /^check: .*-> fail/.test(e)), "the top cause is HIGH because a check confirmed it, with its evidence", r.causes[0] && r.causes[0].ev.join(" ; "));
+  ok(r.nochange, "it says no changes have been made");
+  const f0 = r.fixes.find(f => /pip install/i.test(f.title));
+  ok(!!f0 && /REPAIR/i.test(f0.lvl) && /Changes .+ Why .+ Risk low · needs: internet Check after python app\.py Undo .*pip uninstall/.test(f0.dl) && f0.locked && f0.run, "a rung says what it changes, why, the risk, what it needs, the check after it and the undo", f0 && f0.dl.slice(0, 200));
+  ok(r.fixes.map(f => f.lvl.replace(/^\d+ · /, "")).join(">").replace(/INSPECT|REPAIR|RECONFIGURE|ADVANCED RECOVERY/gi, m => ({ INSPECT: 0, REPAIR: 1, RECONFIGURE: 2, "ADVANCED RECOVERY": 3 })[m.toUpperCase()]).split(">").every((v, i, a) => i === 0 || Number(a[i - 1]) <= Number(v)), "the ladder goes from the smallest fix to the strongest", r.fixes.map(f => f.lvl).join(" > "));
+  const probe = await p.evaluate(() => window.__probes[0] || "");
+  ok(/timeout 5 sh -c/.test(probe) && /-ge 20/.test(probe) && !/\b(rm|pkg install|pip install|chmod|kill)\b/.test(probe.replace(/pip --version/g, "")), "the checks are one read-only batch with a time limit each and in total");
+  ok(await p.evaluate(() => !window.__ran.some(c => /pip|python app/.test(c))), "nothing ran before Run", (await p.evaluate(() => window.__ran.join(" ## "))).slice(0, 120));
+  await p.evaluate(() => [...document.querySelectorAll("#dgres .dgfix")].find(f => /pip install/i.test(f.querySelector(".dgfh b").textContent)).querySelector("[data-dgrun]").click());
+  await p.waitForFunction(() => !!document.querySelector("#dgres .dgv"), null, { timeout: 30000 }).catch(() => { });
+  r = await report();
+  ok(/\bok\b/.test(r.vcls) && /^Fixed and verified/.test(r.verdict) && r.fixes.some(f => /Verified/.test(f.st)) && !r.nochange, "Run runs the fix, verifies it with the failed command and says Fixed and verified", r.verdict);
+  ok(await p.evaluate(() => { const u = document.querySelector("#dgres .dgfix.st-verified [data-dgundo]"); return !!u && !document.querySelector("#dgres .dgfix:not(.st-verified) [data-dgundo]"); }), "a step that ran offers Undo; steps that did not run do not");
+  const saved = await p.evaluate(() => JSON.parse(localStorage.getItem("md-diag-v1"))[0]);
+  ok(saved.cases.length === 1 && saved.cases[0].verified === true && saved.cases[0].level === "local" && saved.cases[0].device.arch === "aarch64" && saved.snapshot.facts.os === "16", "the verified fix is kept as a local case with the device it worked on", JSON.stringify(saved.cases[0]).slice(0, 160));
+
+  await p.evaluate(() => document.querySelector("#dgres [data-dgundo]").click());
+  await p.waitForFunction(() => /Undone/.test((document.querySelector("#dgres .dgfix .dgst") || {}).textContent || ""), null, { timeout: 30000 }).catch(() => { });
+  ok(await p.evaluate(() => window.__ran.some(c => /pip uninstall -y flask/.test(c)) && /Undone/.test(document.querySelector("#dgres .dgfix .dgst").textContent) && !document.querySelector("#dgres .dgv")), "Undo runs the step's undo command and takes back the Fixed verdict");
+  /* 2. a build that fails on a missing header: primary = compilation, contributing = something missing */
+  await diagnose("$ clang -o app main.c -lssl\nmain.c:3:10: fatal error: 'openssl/ssl.h' file not found\n    3 | #include <openssl/ssl.h>\n      |          ^~~~~~~~~~~~~~~\n1 error generated.\nexit 1");
+  r = await report();
+  ok(r.prob === "Compilation failed" && /Something is missing/.test(r.contrib), "a failed build with a missing header: Compilation failed, contributing Something is missing", r.prob + " / " + r.contrib);
+  ok(r.trail.some(t => /^✓ A C\/C\+\+ compiler is installed/.test(t)) && r.trail.some(t => /^✗ The header openssl\/ssl\.h exists in Termux/.test(t)) && r.trail.some(t => /^✓ Free storage is sufficient/.test(t)), "its trail checks the compiler, storage and the header", r.trail.join(" ; "));
+  ok(/HIGH/.test(r.causes[0].conf) && /openssl\/ssl\.h/.test(r.causes[0].text) && r.fixes.some(f => /Install openssl/.test(f.title) && /pkg install -y openssl/.test(f.cmd)), "the cause is the header, and the fix installs the package that carries it", r.causes[0].text);
+
+  /* 3. pasted text with no exit status and a secret in it; Technical view */
+  await diagnose("curl: (6) Could not resolve host: api.example.org\nGROQ_API_KEY=gsk_abcdefghijklmnopqrstuvwxyz012345");
+  await p.evaluate(() => document.querySelector('#dgres [data-dgmode="advanced"]').click()); await p.waitForTimeout(200);
+  r = await report();
+  ok(/DIAGNOSTIC SNAPSHOT/i.test(r.secs) && /Exit code\s*unknown/i.test(r.text) && /Not collected/i.test(r.text) && /exit status: the process left none/.test(r.text), "Technical shows the snapshot; a missing exit status is recorded as unknown, not invented");
+  ok(!/gsk_abc/.test(r.text) && !/gsk_abc/.test(await p.evaluate(() => localStorage.getItem("md-diag-v1"))) && /GROQ_API_KEY=\[set, value not read\]/.test(await p.evaluate(() => document.getElementById("dgres").textContent)), "secrets are removed from the report and from what is kept");
+  ok(/aarch64/.test(r.text) && /Android\s*16 \(API 36\)/.test(r.text) && /Free memory/i.test(r.text) && r.trail.length >= 3, "the snapshot has the phone's facts, and Technical keeps the trail");
+  await p.evaluate(() => document.querySelector('#dgres [data-dgmode="beginner"]').click()); await p.waitForTimeout(150);
+
+  /* 4. a rejected push: a fix that does not help stops the ladder; advanced recovery needs its own unlock */
+  await p.evaluate(() => exec("Console", "git push", function () { })); await p.waitForTimeout(1500);
+  ok(await p.evaluate(() => !!document.getElementById("v16diag")), "a failed Console command offers Diagnose");
+  await p.evaluate(() => document.getElementById("v16diag").click());
+  await p.waitForFunction(() => !!document.querySelector("#dgres .dglad"), null, { timeout: 30000 }).catch(() => { }); await p.waitForTimeout(200);
+  r = await report();
+  ok(r.prob === "Git and repository" && /HIGH/.test(r.causes[0].conf) && /2 commits behind/.test(r.causes[0].text), "the Console chip opens Diagnose for that command", r.prob + " :: " + (r.causes[0] || {}).text);
+  const adv = r.fixes.find(f => /ADVANCED/i.test(f.lvl));
+  ok(!!adv && adv.unlock && !adv.runAny && /Risk high/.test(adv.dl), "advanced recovery is locked behind its own tap, with its risk stated", adv && adv.title);
+  await p.evaluate(() => [...document.querySelectorAll("#dgres .dgfix")].find(f => /Take the remote/.test(f.querySelector(".dgfh b").textContent)).querySelector("[data-dgrun]").click());
+  await p.waitForFunction(() => !!document.querySelector("#dgres .dgv"), null, { timeout: 30000 }).catch(() => { });
+  r = await report();
+  ok(/\ber\b/.test(r.vcls) && /^Not fixed\. The ladder stopped/.test(r.verdict) && r.again && r.fixes.every(f => !f.run) && r.fixes.find(f => /ADVANCED/i.test(f.lvl)).unlockOff, "a failed verification stops the ladder: no further rung can run, and it returns to diagnosis", r.verdict);
+  ok(!(await p.evaluate(() => window.__ran.join(" ## "))).includes("--force"), "the stronger fix was not applied on top of the failed one");
+
+  /* 5. history and replay */
+  const hist = await p.evaluate(() => [...document.querySelectorAll(".dghist .dgh")].map(x => x.innerText.replace(/\s+/g, " ")));
+  ok(hist.length === 4 && /not fixed/.test(hist[0]) && /PH-0001/.test(hist[3]), "history lists the diagnostics with their outcome", hist.join(" | "));
+  await p.evaluate(() => document.querySelectorAll(".dghist .dgh")[3].click()); await p.waitForTimeout(200);
+  r = await report();
+  ok(/Replay of a saved diagnostic/.test(r.text) && r.prob === "Something is missing" && r.fixes.every(f => !f.runAny) && r.fixes.some(f => /Undone/.test(f.st)), "a saved diagnostic replays exactly, and nothing runs from a replay");
+
+  /* 6. Termux does not answer: nothing is invented */
+  await p.evaluate(() => { window.__w.dead = true; });
+  await diagnose("$ ./tool\nbash: ./tool: Permission denied\nexit 126");
+  r = await report();
+  ok(r.trail.length > 0 && r.trail.every(t => /^\?/.test(t) || /outside Android's shared storage/.test(t)) && r.causes.every(c => !/HIGH/.test(c.conf)) && /Not confirmed by a check/.test(r.causes[0].note), "with Termux silent every check is unknown and no cause is called confirmed", r.trail.join(" ; "));
+  await p.evaluate(() => { window.__w.dead = false; });
+
+  /* 7. only a command, no error text */
   await p.evaluate(() => { const t = document.getElementById("dgin"); t.value = "$ ls"; t.dispatchEvent(new Event("input", { bubbles: true })); document.getElementById("dggo").click(); });
   await p.waitForTimeout(200);
   ok(await p.evaluate(() => /error text/.test((document.querySelector(".toast") || {}).textContent || "")), "a command with no error text asks for the error");
+
   /* Plan: the tools to install are under Plan, steps are locked $ commands */
   await p.evaluate(() => goNav({ view: "plan", more: "menu", openCmd: "" })); await p.waitForTimeout(400);
   ok(await p.evaluate(() => document.querySelectorAll("#pmcats details[data-bcat]").length >= 5 && !!document.querySelector("#pmcats details[data-bcat] .pmit[data-shelf]")), "Plan lists the tools to install (the old Build page)");

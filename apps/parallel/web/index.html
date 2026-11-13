@@ -593,14 +593,62 @@ html:root body .cmdlock .cmdedit { position: absolute; right: 6px; top: 6px; wid
 .pmdiag #dgin { width: 100%; box-sizing: border-box; min-height: 92px; padding: 10px 12px; font: var(--term-size, 13px)/1.45 ui-monospace, "JetBrains Mono", monospace; resize: vertical; }
 .pmdiag .dgbtns { display: flex; flex-wrap: wrap; gap: 8px; }
 .pmdiag .dgbtns .btn, .pmdiag .dgbtns .ghost { width: auto; flex: 1 1 150px; }
-.pmdiag .dgres { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
-.pmdiag .dgb { display: flex; flex-direction: column; gap: 8px; }
-.pmdiag .dgb .pmkick b { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 8px; border-radius: 50%; border: 1px solid var(--accent); color: var(--accent); font-size: 11px; }
-.pmdiag .dgb p { margin: 0; }
-.pmdiag .dgv { font-weight: 700; }
-.pmdiag .dgv.ok { color: var(--pm-ok, #34d399); }
-.pmdiag .dgv.er { color: var(--pm-er, #f87171); }
-.pmdiag .dgtail { margin: 0; padding: 8px 10px; border-radius: 10px; background: rgba(0,0,0,.35); font: 12px/1.4 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 30vh; overflow: auto; }
+.pmdiag .dgrep { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 12px; border: 1px solid var(--q-frame, var(--line)); border-radius: 14px; background: rgba(3,4,9,.55); font-size: 13px; }
+.pmdiag .dgidle { margin: 0; }
+.pmdiag .dghead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font: 12px/1.3 ui-monospace, monospace; }
+.pmdiag .dghead b { color: var(--accent); letter-spacing: .04em; }
+.pmdiag .dghead span { color: var(--muted, #9aa3b5); }
+.pmdiag .dgmode { margin-left: auto; display: inline-flex; border: 1px solid var(--q-frame, var(--line)); border-radius: 999px; overflow: hidden; }
+.pmdiag .dgmode button { all: unset; cursor: pointer; padding: 5px 12px; font: 600 11px/1.2 system-ui, sans-serif; color: var(--muted, #9aa3b5); }
+.pmdiag .dgmode button.on { background: var(--accent); color: #05060c; }
+.pmdiag .dgprob { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.pmdiag .dgprob span { font: 11px/1.2 ui-monospace, monospace; text-transform: uppercase; letter-spacing: .08em; color: var(--muted, #9aa3b5); }
+.pmdiag .dgprob b { font-size: 16px; }
+.pmdiag .dgprob i { font-style: normal; font-size: 12px; color: var(--muted, #9aa3b5); }
+.pmdiag .dgreplay { margin: 0; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.05); font-size: 12px; }
+.pmdiag .dgreplay .ghost { width: auto; min-height: 30px; margin-left: 6px; padding: 0 12px; font-size: 12px; }
+.pmdiag .dgsec { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--q-frame, var(--line)); min-width: 0; }
+.pmdiag .dgsec h3 { margin: 0; font: 700 11px/1.2 ui-monospace, monospace; text-transform: uppercase; letter-spacing: .1em; color: var(--accent); }
+.pmdiag .dgtrail { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.pmdiag .dgtrail li { display: grid; grid-template-columns: 26px minmax(0, 1fr); align-items: start; }
+.pmdiag .dgtrail li details { grid-column: 2; }
+.pmdiag .dgtrail small { color: var(--muted, #9aa3b5); }
+.pmdiag .dgm { font: 700 13px/1.35 ui-monospace, monospace; font-style: normal; }
+.pmdiag .dgm::before { content: "["; opacity: .5; } .pmdiag .dgm::after { content: "]"; opacity: .5; }
+.pmdiag .dgm.ok, .pmdiag .dgst.ok, .pmdiag .dgh i.ok { color: var(--pm-ok, #34d399); }
+.pmdiag .dgm.er, .pmdiag .dgst.er, .pmdiag .dgh i.er { color: var(--pm-er, #f87171); }
+.pmdiag .dgm.un { color: var(--muted, #9aa3b5); }
+.pmdiag .dgwait { margin: 0; color: var(--accent); }
+.pmdiag details summary { cursor: pointer; font-size: 12px; color: var(--muted, #9aa3b5); }
+.pmdiag details pre, .pmdiag details code { display: block; margin: 4px 0 0; padding: 6px 8px; border-radius: 8px; background: rgba(0,0,0,.4); font: 11.5px/1.4 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 32vh; overflow: auto; }
+.pmdiag .dgcause { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border-left: 3px solid var(--muted, #9aa3b5); border-radius: 0 10px 10px 0; background: rgba(255,255,255,.035); }
+.pmdiag .dgcause.c-high { border-left-color: var(--pm-ok, #34d399); } .pmdiag .dgcause.c-medium { border-left-color: var(--accent); }
+.pmdiag .dgcause p { margin: 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; font: 11px/1.3 ui-monospace, monospace; }
+.pmdiag .dgcause em { font-style: normal; text-transform: uppercase; letter-spacing: .06em; color: var(--muted, #9aa3b5); }
+.pmdiag .dgconf { font-style: normal; font-weight: 700; }
+.pmdiag .dgcause b { font-weight: 600; line-height: 1.4; }
+.pmdiag .dgcause small { color: var(--muted, #9aa3b5); }
+.pmdiag .dgev { margin: 0; padding-left: 16px; font: 12px/1.45 ui-monospace, monospace; color: var(--muted, #9aa3b5); overflow-wrap: anywhere; }
+.pmdiag .dgnochange { margin: 0; font-weight: 700; }
+.pmdiag .dgrecipe { margin: 0; font-size: 12px; } .pmdiag .dgrecipe .ghost { width: auto; min-height: 28px; padding: 0 10px; font-size: 11px; }
+.pmdiag .dgfix { display: flex; flex-direction: column; gap: 7px; padding: 10px; border: 1px solid var(--q-frame, var(--line)); border-radius: 12px; min-width: 0; }
+.pmdiag .dgfh { display: flex; flex-direction: column; gap: 2px; }
+.pmdiag .dglv { font: 700 10.5px/1.2 ui-monospace, monospace; font-style: normal; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); }
+.pmdiag .dgfix.lv-reconfigure .dglv { color: #fbbf24; } .pmdiag .dgfix.lv-advanced .dglv { color: var(--pm-er, #f87171); }
+.pmdiag .dgfix.lv-advanced { border-color: var(--pm-er, #f87171); }
+.pmdiag .dgfix.st-verified { border-color: var(--pm-ok, #34d399); }
+.pmdiag .dgfix dl { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px 10px; font-size: 12px; }
+.pmdiag .dgfix dt { color: var(--muted, #9aa3b5); } .pmdiag .dgfix dd { margin: 0; overflow-wrap: anywhere; }
+.pmdiag .dgfix dd code { font: 11.5px/1.4 ui-monospace, monospace; }
+.pmdiag .dgman { margin: 0; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.05); font-size: 12.5px; }
+.pmdiag .dgst { margin: 0; font-weight: 700; }
+.pmdiag .dgkv { display: grid; grid-template-columns: minmax(96px, 34%) minmax(0, 1fr); gap: 8px; font-size: 12px; }
+.pmdiag .dgkv span { color: var(--muted, #9aa3b5); } .pmdiag .dgkv b { font: 12px/1.4 ui-monospace, monospace; font-weight: 500; overflow-wrap: anywhere; }
+.pmdiag .dgmiss { margin: 4px 0 0; font-size: 12px; }
+.pmdiag .dghist { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.pmdiag .dgh { all: unset; cursor: pointer; display: grid; grid-template-columns: 64px minmax(0, 1fr) max-content; gap: 8px; align-items: baseline; padding: 6px 8px; border-radius: 8px; font-size: 12px; border: 1px solid transparent; }
+.pmdiag .dgh:active { border-color: var(--accent); }
+.pmdiag .dgh b { font: 11.5px/1.3 ui-monospace, monospace; color: var(--accent); } .pmdiag .dgh span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pmdiag .dgh i { font-style: normal; font-size: 11px; color: var(--muted, #9aa3b5); }
 @media (min-width: 720px), (orientation: landscape) and (min-width: 560px) {
   .pmdiag { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: 16px; align-items: start; }
 }
@@ -742,6 +790,8 @@ html:root body .winbody details > summary:not(.v16sum) { min-height: 44px; displ
 <script src="meridian-knowledge.js" data-app="parallel"></script>
 <script src="meridian-learn.js"></script>
 <script src="meridian-doctor.js"></script>
+<script src="meridian-diag.js"></script>
+<script src="meridian-diag-methods.js"></script>
 <script src="mfx-sound.js"></script>
 <script>
 /*#include mshell.js#*/
@@ -7508,6 +7558,7 @@ familyRunCheck();
     return { label: "Diagnose", why: "No known cause for this error. It changes nothing; it prints the last error lines, whether the tool is on PATH, broken-package check and free space.", script: "echo 'Last error lines:'\nprintf '%s\\n' " + q(bodyOf(out).split("\n").filter(function (l) { return l.trim(); }).slice(-6).join("\n")) + "\necho '--- checks ---'\ncommand -v " + q(first) + " || echo 'not on PATH'\ndpkg --audit | head -n 5\ndf -h ~ | tail -n 1" };
   }
   window.v16FixFor = fixFor;
+  window.v16HdrPkg = HDR_PKG;
   window.v16FixRaw = fixRaw;   /* the same fix as written, for showing: Diagnose adds the only-what-is-missing form when it runs */
 
 
@@ -7524,9 +7575,10 @@ familyRunCheck();
     if (!host) return;
     var card = doc.createElement("div");
     card.className = "v16fix pmchips";
-    card.innerHTML = '<button class="btn pmchip" type="button" id="v16run" title="' + E(fx.why) + '">' + E(fx.label) + '</button><button class="ghost pmchip" type="button" id="v16copy">Copy error</button>';
+    card.innerHTML = '<button class="btn pmchip" type="button" id="v16run" title="' + E(fx.why) + '">' + E(fx.label) + '</button><button class="ghost pmchip" type="button" id="v16diag">Diagnose</button><button class="ghost pmchip" type="button" id="v16copy">Copy error</button>';
     host.appendChild(card);
     $("#v16run", card).onclick = function () { if (lastFix.doctor) { openDoctor(lastFix.doctor); return; } if (window.pmOpenFix) window.pmOpenFix(b, lastFix); else askRun("Fix", lastFix.script, null, lastFix.why); };
+    $("#v16diag", card).onclick = function () { if (window.pmDiagnose) window.pmDiagnose(b); };
     if (window.pmCardChip) window.pmCardChip(card, b);
     $("#v16copy", card).onclick = function () {
       var txt = (b.cmd + "\n" + bodyOf(b.out)); try { MeridianPhone.copy(txt); } catch (e) { try { navigator.clipboard.writeText(txt); } catch (_) {} }
@@ -8923,10 +8975,16 @@ familyRunCheck();
     };
   };
 
-  /* ---------- Diagnose: one place for any error. Paste it (or take the last failed command), press Diagnose, and read the
-     same four blocks every time: what happened, the likely cause, the fix as a locked command, Run and re-check.
-     The cause and the fix come from Parallel's fix rules (v16FixFor) and the recipe library; nothing runs before Run. */
-  var dg = { text: "", res: null, state: "", verdict: null, tail: "" };
+  /* ---------- Diagnose: the page of the diagnostic engine (meridian-diag.js + meridian-diag-methods.js).
+     Paste an error or take a failed command. The engine takes a snapshot, classifies the failure, the page runs the engine's
+     read-only checks in one batch (each under a timeout), and the report shows the investigation trail, the ranked causes with
+     their evidence, and the fix ladder. A fix runs only on Run; a failed verification stops the ladder. Every diagnostic is
+     kept (last 30) and can be replayed. Beginner and Technical show the same record. */
+  var MD = window.MeridianDiag;
+  var dg = { text: "", rec: null, phase: "", busyFix: -1, unlocked: {}, replay: false, mode: "beginner" };
+  try { if (localStorage.getItem("md-diag-mode") === "advanced") dg.mode = "advanced"; } catch (e) {}
+  var LEVEL_NAME = { inspect: ["Inspect", "Pregled"], repair: ["Repair", "Popravak"], reconfigure: ["Reconfigure", "Rekonfiguracija"], advanced: ["Advanced recovery", "Napredni oporavak"] };
+  var CONF_NAME = { high: ["HIGH", "VISOKA"], medium: ["MEDIUM", "SREDNJA"], low: ["LOW", "NISKA"] };
   function dgLastFailed() {
     try { for (var i = blocks.length - 1; i >= 0; i--) { var b = blocks[i]; if (b && b.title !== "Termux" && /\nexit [1-9]\d*\s*$/.test("\n" + String(b.out || ""))) return b; } } catch (e) {}
     return null;
@@ -8937,84 +8995,190 @@ familyRunCheck();
     if (lines.length && /^\s*(?:[^\s$]*\s)?\$\s+\S/.test(lines[0])) cmd = lines.shift().replace(/^\s*(?:[^\s$]*\s)?\$\s+/, "").trim();
     var out = lines.join("\n").trim();
     if (!out && cmd) return null;
-    if (!/\nexit -?\d+\s*$/.test("\n" + out)) out += "\nexit 1";
-    return { cmd: cmd, out: out };
+    if (!out) return null;
+    return { cmd: cmd, out: out, cwd: "", exitKnown: /\nexit -?\d+\s*$/.test("\n" + out) };
   }
-  function dgDiagnose(b) {
-    var fx = null, hits = [];
-    try { fx = window.v16FixRaw ? window.v16FixRaw(b.cmd, b.out) : null; } catch (e) { fx = null; }
-    try { hits = window.pmCardHits(b); } catch (e) { hits = []; }
-    dg.res = { b: b, fx: fx, hits: hits }; dg.state = ""; dg.verdict = null; dg.tail = "";
+  function dgLegacy(cmd, out) {
+    var fx = null; try { fx = window.v16FixRaw ? window.v16FixRaw(cmd, /\nexit [1-9]\d*\s*$/.test("\n" + out) ? out : out + "\nexit 1") : null; } catch (e) { fx = null; }
+    if (!fx || fx.label === "Diagnose") return null;
+    if (fx.doctor) return { level: "inspect", title: fx.label, changes: "Nothing by itself. Meridian Doctor checks the phone and offers one fix at a time.", why: fx.why, risk: "none", perms: "none", cmd: "", manual: "Open Meridian Doctor.", doctor: fx.doctor, undo: "" };
+    var changing = /\b(pkg (?:install|upgrade|update|uninstall)|apt(?:-get)? |pip install|npm install|chmod|rm |mv |cp |kill|pkill|git (?:init|pull|push|reset|config)|ssh-keygen|termux-setup-storage|proot-distro install|mkdir)\b/.test(fx.script);
+    return { level: changing ? "repair" : "inspect", title: fx.label, changes: changing ? "Runs the commands shown. Installs add only what is missing." : "Nothing. It only prints.", why: fx.why, risk: changing ? "low" : "none", perms: /pkg |apt|pip |npm |git (?:pull|push)|curl|wget/.test(fx.script) ? "internet" : "none", cmd: fx.script, undo: "" };
   }
-  function dgBlock(n, title, inner) { return '<article class="plate dgb"><span class="pmkick"><b>' + n + '</b>' + E(title) + '</span>' + inner + '</article>'; }
-  function dgResultHtml() {
-    var r = dg.res; if (!r) return '<div class="dgres" id="dgres"><article class="plate dgb"><p class="muted">' + E(T("The result appears here in four blocks: what happened, the likely cause, the fix, and Run with a re-check.", "Rezultat se pojavljuje ovdje u četiri bloka: što se dogodilo, vjerojatni uzrok, popravak te Pokreni s ponovnom provjerom.")) + '</p></article></div>';
-    var b = r.b, fx = r.fx, c = r.hits.length ? r.hits[0].card : null;
-    var h = '<div class="dgres" id="dgres">';
-    h += dgBlock(1, T("What happened", "Što se dogodilo"), (b.cmd ? '<code class="pmfcmd">$ ' + E(String(b.cmd).split("\n")[0].slice(0, 200)) + '</code>' : "") + '<pre class="pmferr">' + E(errLines(b.out).join("\n") || T("(no output)", "(nema izlaza)")) + '</pre>');
-    var cause = fx ? '<b>' + E(fx.label) + '</b><p class="muted">' + E(fx.why || "") + '</p>' : '<p class="muted">' + E(T("No rule knows this error.", "Nijedno pravilo ne poznaje ovu grešku.")) + '</p>';
-    if (c) cause += '<p class="muted">' + E(T("Recipe ", "Recept ")) + '<code>' + E(c.id) + '</code>: ' + E(c.title) + '</p><button class="ghost" type="button" id="dgcard">' + E(T("Open the recipe", "Otvori recept")) + '</button>';
-    h += dgBlock(2, T("Likely cause", "Vjerojatni uzrok"), cause);
-    var fixInner;
-    if (fx && fx.doctor) fixInner = '<p class="muted">' + E(T("This is a phone problem, not a command problem. Meridian Doctor checks the phone and offers one fix at a time.", "Ovo je problem telefona, ne naredbe. Meridian Doctor provjerava telefon i nudi jedan po jedan popravak.")) + '</p>';
-    else if (fx && fx.script) fixInner = cmdField(fx.script, ' id="dgscript"');
-    else fixInner = '<p class="muted">' + E(T("No safe command to offer. Open the recipe above, or ask the offline model from the Console fix sheet.", "Nema sigurne naredbe za ponuditi. Otvori recept iznad ili pitaj offline model iz Konzole.")) + '</p>';
-    h += dgBlock(3, T("The fix", "Popravak"), fixInner);
-    var run = "";
-    if (fx && fx.doctor) run = '<button class="btn" type="button" id="dgdoctor">' + E(T("Open Meridian Doctor", "Otvori Meridian Doctor")) + '</button>';
-    else if (fx && fx.script) run = '<button class="btn" type="button" id="dgrun"' + (dg.state === "run" ? " disabled" : "") + '>' + E(dg.state === "run" ? T("Running…", "Izvodi se…") : T("Run the fix and re-check", "Pokreni popravak i provjeri")) + '</button>';
-    if (dg.verdict) run += '<p class="dgv ' + (dg.verdict.ok ? "ok" : "er") + '">' + E(dg.verdict.text) + '</p>' + (dg.tail ? '<pre class="dgtail">' + E(dg.tail) + '</pre>' : "") + (dg.verdict.ok ? "" : '<button class="ghost" type="button" id="dgagain">' + E(T("Diagnose the new error", "Dijagnosticiraj novu grešku")) + '</button>');
-    else run += '<p class="muted">' + E(T("Nothing has run yet. Run shows the output in the Console too.", "Još ništa nije pokrenuto. Izlaz se vidi i u Konzoli.")) + '</p>';
-    h += dgBlock(4, T("Run and re-check", "Pokreni i provjeri"), run);
+  function dgStart(inp) {
+    if (!MD || dg.phase) return;
+    var snap = MD.snapshot(inp, localStorage), cls = MD.classify(snap), extra = { maps: { hdr: window.v16HdrPkg || {} } };
+    var checks = MD.planChecks(snap, cls, extra), script = MD.probeScript(snap, checks), finished = false;
+    dg.phase = "collecting"; dg.rec = { snapshot: snap, cls: { primary: cls.primary, contributing: cls.contributing }, checks: [], finding: null, fixes: [], verdict: null, cases: [], pending: checks.map(function (c) { return c.label; }) };
+    dg.replay = false; dg.unlocked = {}; dgPaint();
+    function finish(out) {
+      if (finished) return; finished = true;
+      var probe = out == null ? null : MD.parseProbe(out); if (probe && !probe.ended && !Object.keys(probe.sections).length) probe = null;
+      MD.applyEvidence(snap, probe);
+      var judged = MD.judgeChecks(checks, probe, snap), full = MD.classify(snap);
+      var legacy = dgLegacy(snap.cmd, snap.out), res = MD.analyse(snap, full, judged, extra);
+      if (legacy && !res.fixes.some(function (f) { return f.level !== "inspect" && !f.manual; })) res = MD.analyse(snap, full, judged, { maps: extra.maps, legacy: legacy });
+      var hits = []; try { hits = window.pmCardHits({ cmd: snap.cmd, out: snap.out }); } catch (e) { hits = []; }
+      dg.rec = { snapshot: snap, cls: { primary: full.primary, contributing: full.contributing }, checks: judged, finding: res.finding, fixes: res.fixes.map(function (f) { f.status = ""; f.tail = ""; return f; }), verdict: null, cases: [],
+        recipe: hits.length ? { id: hits[0].card.id, title: hits[0].card.title } : null };
+      dg.phase = ""; MD.history.save(localStorage, dg.rec);
+      if (view === "diagnose") dgPaint();
+    }
+    quietRetry(script, function (o) { finish(o); }, function () { finish(null); });
+    setTimeout(function () { finish(null); }, 45000);       /* a probe that never comes back is recorded as not collected */
+  }
+  window.pmDiagnose = function (b) {
+    dg.text = "$ " + String(b.cmd || "").split("\n")[0] + "\n" + bodyOf(b.out);
+    goNav({ view: "diagnose", more: "menu", openCmd: "" });
+    dgStart({ cmd: String(b.cmd || ""), out: String(b.out || ""), cwd: b.cwd || "", exitKnown: true });
+  };
+  function famName(id) { var f = MD.family(id); return f ? f.name : T("Not recognised", "Nije prepoznato"); }
+  function dgMark(r) { return r === "pass" ? '<i class="dgm ok">✓</i>' : r === "fail" ? '<i class="dgm er">✗</i>' : '<i class="dgm un">?</i>'; }
+  function dgSec(title, inner, cls) { return '<section class="dgsec' + (cls ? " " + cls : "") + '"><h3>' + E(title) + '</h3>' + inner + '</section>'; }
+  function dgKv(k, v) { return '<div class="dgkv"><span>' + E(k) + '</span><b>' + E(v == null || v === "" ? T("not collected", "nije prikupljeno") : v) + '</b></div>'; }
+  function dgLadderHtml(rec) {
+    var stopped = rec.verdict && !rec.verdict.ok, h = "";
+    rec.fixes.forEach(function (f, i) {
+      var lvl = LEVEL_NAME[f.level] || LEVEL_NAME.inspect, locked = f.level === "advanced" && !dg.unlocked[i];
+      h += '<article class="dgfix lv-' + f.level + (f.status ? " st-" + f.status : "") + '"><div class="dgfh"><em class="dglv">' + (i + 1) + ' · ' + E(T(lvl[0], lvl[1])) + '</em><b>' + E(f.title) + '</b></div>'
+        + '<dl><dt>' + E(T("Changes", "Mijenja")) + '</dt><dd>' + E(f.changes || "") + '</dd><dt>' + E(T("Why", "Zašto")) + '</dt><dd>' + E(f.why || "") + '</dd>'
+        + '<dt>' + E(T("Risk", "Rizik")) + '</dt><dd>' + E(f.risk || "none") + ' · ' + E(T("needs: ", "treba: ")) + E(f.perms || "none") + '</dd>'
+        + (dg.mode === "advanced" || f.level !== "inspect" ? '<dt>' + E(T("Check after", "Provjera nakon")) + '</dt><dd>' + (f.verify ? '<code>' + E(String(f.verify).split("\n")[0].slice(0, 120)) + '</code>' : E(f.level === "inspect" ? T("none needed, it changes nothing", "nije potrebna, ništa ne mijenja") : T("no automatic check; run your command to confirm", "nema automatske provjere; pokreni naredbu za potvrdu"))) + '</dd>'
+          + '<dt>' + E(T("Undo", "Poništi")) + '</dt><dd>' + (f.undo ? (/^[a-z~.\/$-]+ /.test(f.undo) && !/[.:]$/.test(f.undo) ? '<code>' + E(f.undo) + '</code>' : E(f.undo)) : E(f.level === "inspect" ? T("not needed", "nije potrebno") : T("none", "nema"))) + '</dd>' : "")
+        + '</dl>';
+      if (f.cmd) h += cmdField(f.cmd, ' data-dgcmd="' + i + '"'); else if (f.manual) h += '<p class="dgman">' + E(f.manual) + '</p>';
+      if (f.status) h += '<p class="dgst ' + (f.status === "verified" ? "ok" : f.status === "failed" ? "er" : "") + '">' + E(f.status === "verified" ? T("Verified: the check passed.", "Potvrđeno: provjera je prošla.") : f.status === "failed" ? (f.note || T("Verification failed. The ladder stops here.", "Provjera nije prošla. Ljestvica staje ovdje.")) : (f.note || (f.level === "inspect" ? T("Ran. It changed nothing.", "Izvršeno. Ništa nije promijenjeno.") : T("Ran.", "Izvršeno.")))) + '</p>' + (f.tail ? '<pre class="dgtail">' + E(f.tail) + '</pre>' : "");
+      if (!dg.replay && f.undoCmd && (f.status === "verified" || f.status === "failed" || (f.status === "ran" && f.level !== "inspect"))) h += '<button class="ghost dgundo" type="button" data-dgundo="' + i + '"' + (dg.busyFix >= 0 ? " disabled" : "") + '>' + E(T("Undo this step", "Poništi ovaj korak")) + '</button>';
+      if (!dg.replay) {
+        if (f.doctor) h += '<button class="ghost" type="button" data-dgdoc="' + E(f.doctor) + '">' + E(T("Open Meridian Doctor", "Otvori Meridian Doctor")) + '</button>';
+        else if (f.cmd && locked) h += '<button class="ghost" type="button" data-dgunlock="' + i + '"' + (stopped ? " disabled" : "") + '>' + E(T("I have read the risk. Unlock this step", "Pročitao sam rizik. Otključaj ovaj korak")) + '</button>';
+        else if (f.cmd) h += '<button class="' + (f.level === "inspect" ? "ghost" : "btn") + '" type="button" data-dgrun="' + i + '"' + (stopped || dg.busyFix >= 0 || f.status === "verified" ? " disabled" : "") + '>' + E(dg.busyFix === i ? T("Running…", "Izvodi se…") : f.level === "inspect" ? T("Run (read-only)", "Pokreni (samo čitanje)") : T("Run, then verify", "Pokreni pa provjeri")) + '</button>';
+      }
+      h += '</article>';
+    });
+    return h;
+  }
+  function dgReportHtml() {
+    var rec = dg.rec;
+    if (!rec) return '<div class="dgrep" id="dgres"><p class="muted dgidle">' + E(T("The report appears here: what was checked, the most likely cause with its evidence, and the fixes from the smallest to the strongest. Nothing is changed until you press Run.", "Izvještaj se pojavljuje ovdje: što je provjereno, najvjerojatniji uzrok s dokazima i popravci od najmanjeg do najjačeg. Ništa se ne mijenja dok ne pritisneš Pokreni.")) + '</p></div>';
+    var s = rec.snapshot, f = s.facts, adv = dg.mode === "advanced";
+    var h = '<div class="dgrep" id="dgres"><div class="dghead"><b>PARALLEL DIAGNOSTIC #' + E(s.id) + '</b><span>' + E(String(s.at).replace("T", " ").slice(0, 16)) + '</span>'
+      + '<div class="dgmode" role="group"><button type="button" data-dgmode="beginner" class="' + (adv ? "" : "on") + '">' + E(T("Beginner", "Početnik")) + '</button><button type="button" data-dgmode="advanced" class="' + (adv ? "on" : "") + '">' + E(T("Technical", "Tehnički")) + '</button></div></div>';
+    if (dg.replay) h += '<p class="dgreplay">' + E(T("Replay of a saved diagnostic. Nothing runs from here.", "Prikaz spremljene dijagnostike. Odavde se ništa ne pokreće.")) + ' <button class="ghost" type="button" id="dgredo">' + E(T("Diagnose this again now", "Dijagnosticiraj ovo ponovno")) + '</button></p>';
+    h += '<p class="dgprob"><span>' + E(T("Problem", "Problem")) + '</span><b>' + E(famName(rec.cls.primary)) + '</b>' + (rec.cls.contributing.length ? '<i>' + E(T("contributing: ", "pridonosi: ")) + E(rec.cls.contributing.map(famName).join(", ")) + '</i>' : "") + '</p>';
+    if (s.cmd) h += '<code class="pmfcmd">$ ' + E(s.cmd.split("\n")[0].slice(0, 200)) + '</code>';
+    h += '<pre class="pmferr">' + E(s.keyLine || T("(no error line found)", "(nije pronađen redak greške)")) + '</pre>';
+    if (dg.phase === "collecting") {
+      h += dgSec(T("Investigation", "Istraga"), '<p class="dgwait">' + E(T("Collecting evidence. Read-only checks, each with a time limit…", "Prikupljam dokaze. Provjere samo čitaju, svaka s vremenskim ograničenjem…")) + '</p><ul class="dgtrail">' + (rec.pending || []).map(function (l) { return '<li><i class="dgm un">·</i><span>' + E(l) + '</span></li>'; }).join("") + '</ul>');
+      return h + '</div>';
+    }
+    /* investigation trail */
+    var trail = rec.checks.map(function (c) { return '<li>' + dgMark(c.result) + '<span>' + E(c.label) + (c.note ? ' <small>' + E(c.note) + '</small>' : "") + '</span>'
+      + (adv && c.cmd ? '<details><summary>' + E(T("command and output", "naredba i izlaz")) + '</summary><code>' + E(c.cmd) + '</code><pre>' + E(c.out || T("(no output)", "(nema izlaza)")) + (c.rc != null ? "\nexit " + c.rc : "") + '</pre></details>' : "") + '</li>'; }).join("");
+    h += dgSec(T("Investigation", "Istraga"), trail ? '<ul class="dgtrail">' + trail + '</ul>' : '<p class="muted">' + E(T("No check exists for this kind of error yet.", "Za ovu vrstu greške još nema provjera.")) + '</p>');
+    /* finding */
+    var fi = "";
+    rec.finding.causes.forEach(function (c, i) { var cn = CONF_NAME[c.confidence];
+      fi += '<div class="dgcause c-' + c.confidence + '"><p><em>' + E(i === 0 ? T("Most likely cause", "Najvjerojatniji uzrok") : T("Also possible", "Također moguće")) + '</em><i class="dgconf">' + E(T("CONFIDENCE: ", "POUZDANOST: ") + T(cn[0], cn[1])) + '</i></p><b>' + E(c.text) + '</b>'
+        + (i === 0 || adv ? '<ul class="dgev">' + c.evidence.map(function (e) { return '<li>' + E(e) + '</li>'; }).join("") + '</ul>' : "")
+        + '<small>' + E(c.confirmed ? T("Confirmed by a check.", "Potvrđeno provjerom.") : c.stated ? T("Stated outright by the program's own message.", "Izravno navedeno u poruci samog programa.") : T("Not confirmed by a check: a plausible explanation, not a proven cause.", "Nije potvrđeno provjerom: moguće objašnjenje, ne dokazan uzrok.")) + '</small></div>'; });
+    if (rec.recipe) fi += '<p class="dgrecipe">' + E(T("Recipe ", "Recept ")) + '<code>' + E(rec.recipe.id) + '</code> ' + E(rec.recipe.title) + ' <button class="ghost" type="button" id="dgcard">' + E(T("Open", "Otvori")) + '</button></p>';
+    h += dgSec(T("Finding", "Nalaz"), fi + (rec.fixes.some(function (x) { return x.status && x.level !== "inspect"; }) ? "" : '<p class="dgnochange">' + E(T("No changes have been made.", "Ništa nije promijenjeno.")) + '</p>'));
+    /* ladder */
+    var lad = dgLadderHtml(rec);
+    if (rec.verdict) lad += '<p class="dgv ' + (rec.verdict.ok ? "ok" : "er") + '">' + E(rec.verdict.text) + '</p>' + (rec.verdict.ok || dg.replay ? "" : '<button class="btn" type="button" id="dgagain">' + E(T("Return to diagnosis with the new error", "Natrag na dijagnozu s novom greškom")) + '</button>');
+    h += dgSec(T("Fix ladder: smallest first, one step at a time", "Ljestvica popravaka: najmanji prvo, korak po korak"), lad, "dglad");
+    /* snapshot (technical) */
+    if (adv) {
+      var sn = dgKv(T("Exit code", "Izlazni kod"), s.exit == null ? T("unknown", "nepoznat") : String(s.exit)) + dgKv(T("Signal", "Signal"), s.signal || T("none", "nema")) + dgKv(T("Working folder", "Radna mapa"), s.cwd)
+        + dgKv(T("Tool", "Alat"), f.tool ? f.tool + (f.toolVersion ? " · " + f.toolVersion : "") : "") + dgKv(T("CPU", "CPU"), f.arch) + dgKv("Android", f.os ? f.os + " (API " + (f.sdk || "?") + ")" : "") + dgKv("Termux", f.termux)
+        + dgKv(T("Free storage", "Slobodna pohrana"), f.storageHomeKb != null ? MD.util.mb(f.storageHomeKb) : "") + dgKv(T("Free memory", "Slobodna memorija"), f.memAvailKb != null ? MD.util.mb(f.memAvailKb) + " / " + MD.util.mb(f.memTotalKb) : "")
+        + dgKv(T("Earliest error line", "Prvi redak greške"), s.firstLine) + dgKv(T("Error lines after it", "Redaka greške nakon njega"), String(s.cascade));
+      var envs = Object.keys(f.env || {}).map(function (k) { return k + "=" + f.env[k]; }).join("\n");
+      sn += '<details><summary>' + E(T("Environment (secrets are never read)", "Okolina (tajne se nikad ne čitaju)")) + '</summary><pre>' + E(envs || T("(not collected)", "(nije prikupljeno)")) + ((f.secretNames || []).length ? "\n" + f.secretNames.map(function (n) { return n + "=[set, value not read]"; }).join("\n") : "") + '</pre></details>';
+      sn += '<details><summary>' + E(T("Full output", "Cijeli izlaz")) + '</summary><pre>' + E(s.out) + '</pre></details>';
+      if (s.missing.length) sn += '<p class="dgmiss"><b>' + E(T("Not collected", "Nije prikupljeno")) + '</b></p><ul class="dgev">' + s.missing.map(function (m) { return '<li>' + E(m) + '</li>'; }).join("") + '</ul>';
+      h += dgSec(T("Diagnostic snapshot", "Dijagnostička snimka"), sn, "dgsnap");
+    } else if (s.missing.length) h += '<p class="pmfine">' + E(s.missing.length + T(" piece(s) of evidence could not be collected; Technical lists them.", " dokaz(a) nije bilo moguće prikupiti; Tehnički prikaz ih navodi.")) + '</p>';
     return h + '</div>';
+  }
+  function dgHistHtml() {
+    var a = MD ? MD.history.load(localStorage) : [];
+    if (!a.length) return "";
+    return '<div class="dghist"><span class="pmkick">' + E(T("History", "Povijest")) + '</span>' + a.slice(0, 8).map(function (r) {
+      var v = r.verdict ? (r.verdict.ok ? T("fixed", "popravljeno") : T("not fixed", "nije popravljeno")) : T("diagnosed", "dijagnosticirano");
+      return '<button type="button" class="dgh" data-dghist="' + E(r.snapshot.id) + '"><b>' + E(r.snapshot.id) + '</b><span>' + E(famName(r.cls.primary)) + '</span><i class="' + (r.verdict ? (r.verdict.ok ? "ok" : "er") : "") + '">' + E(v) + '</i></button>'; }).join("") + '</div>';
   }
   window.diagnosePage = function () {
     var lf = dgLastFailed();
     var h = '<div class="stack pmdiag"><section class="pmcard"><label class="pmlbl" for="dgin">' + E(T("Paste the error", "Zalijepi grešku")) + '</label>'
       + '<textarea id="dgin" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="' + E(T("$ the command (optional)\nthe error text it printed", "$ naredba (po želji)\ntekst greške koji je ispisala")) + '">' + E(dg.text) + '</textarea>'
-      + '<div class="dgbtns"><button class="btn" type="button" id="dggo">' + E(T("Diagnose", "Dijagnoza")) + '</button>'
-      + '<button class="ghost" type="button" id="dglast"' + (lf ? "" : " disabled") + '>' + E(T("Use last failed command", "Uzmi zadnju neuspjelu naredbu")) + '</button></div>'
-      + '<p class="pmfine">' + E(lf ? T("Last failed: ", "Zadnja neuspjela: ") + String(lf.cmd || "").split("\n")[0].slice(0, 80) : T("No failed command in this session yet. Paste any error from Termux, a build or a log.", "U ovoj sesiji još nema neuspjele naredbe. Zalijepi bilo koju grešku iz Termuxa, gradnje ili loga.")) + '</p></section>';
-    return h + dgResultHtml() + '</div>';
+      + '<div class="dgbtns"><button class="btn" type="button" id="dggo"' + (dg.phase ? " disabled" : "") + '>' + E(T("Diagnose", "Dijagnoza")) + '</button>'
+      + '<button class="ghost" type="button" id="dglast"' + (lf && !dg.phase ? "" : " disabled") + '>' + E(T("Use last failed command", "Uzmi zadnju neuspjelu naredbu")) + '</button></div>'
+      + '<p class="pmfine">' + E(lf ? T("Last failed: ", "Zadnja neuspjela: ") + String(lf.cmd || "").split("\n")[0].slice(0, 80) : T("No failed command in this session yet. Paste any error from Termux, a build or a log.", "U ovoj sesiji još nema neuspjele naredbe. Zalijepi bilo koju grešku iz Termuxa, gradnje ili loga.")) + '</p>'
+      + '<p class="pmfine">' + E(T("Checks only read, and each has a time limit. Keys and passwords are removed from what is kept.", "Provjere samo čitaju i svaka ima vremensko ograničenje. Ključevi i lozinke uklanjaju se iz onoga što se čuva.")) + '</p>'
+      + dgHistHtml() + '</section>';
+    return h + dgReportHtml() + '</div>';
   };
-  function dgPaint() { var el = doc.getElementById("dgres"); if (!el) return; var t = doc.createElement("div"); t.innerHTML = dgResultHtml(); el.replaceWith(t.firstChild); }
-  function dgTail() { try { return bodyOf(lastOut()).split("\n").filter(function (l) { return l.trim(); }).slice(-8).join("\n"); } catch (e) { return ""; } }
-  /* the fix runs in the Console, where its output shows as it comes; the verdict is then shown back on this page */
-  function dgFinish(ok, text) {
-    dg.state = ""; dg.verdict = { ok: ok, text: text }; dg.tail = dgTail();
-    setTimeout(function () { if (view !== "diagnose") goNav({ view: "diagnose", more: "menu", openCmd: "" }); else dgPaint(); }, 350);
-  }
-  function dgRunFix() {
-    var r = dg.res, box = doc.getElementById("dgscript"); if (!r || !box || dg.state === "run") return;
+  function dgPaint() { var el = doc.getElementById("dgres"); if (!el) return; var t = doc.createElement("div"); t.innerHTML = dgReportHtml(); el.replaceWith(t.firstChild);
+    var hi = doc.querySelector(".pmdiag .dghist"), nh = dgHistHtml(); if (hi) { var d = doc.createElement("div"); d.innerHTML = nh; if (d.firstChild) hi.replaceWith(d.firstChild); } else if (nh) { var card = doc.querySelector(".pmdiag .pmcard"); if (card) card.insertAdjacentHTML("beforeend", nh); }
+    var go = doc.getElementById("dggo"); if (go) go.disabled = !!dg.phase; }
+  function dgTail() { try { return bodyOf(lastOut()).split("\n").filter(function (l) { return l.trim(); }).slice(-10).join("\n"); } catch (e) { return ""; } }
+  function dgBack() { MD.history.save(localStorage, dg.rec); dg.busyFix = -1; setTimeout(function () { if (view !== "diagnose") goNav({ view: "diagnose", more: "menu", openCmd: "" }); else dgPaint(); }, 350); }
+  /* one rung: run it, then verify. A failed verification stops the ladder and sends the user back to diagnosis. */
+  function dgRunFix(i) {
+    var rec = dg.rec, f = rec && rec.fixes[i], box = doc.querySelector('textarea[data-dgcmd="' + i + '"]');
+    if (!f || !box || dg.busyFix >= 0 || dg.replay || (rec.verdict && !rec.verdict.ok)) return;
     var script = String(box.value || "").trim(); if (!script) return;
-    var cmd = String(r.b.cmd || "").trim();
-    dg.state = "run"; dg.verdict = null; dgPaint();
+    var orig = String(rec.snapshot.cmd || "").trim(), verify = String(f.verify || "").trim();
+    dg.busyFix = i; dgPaint();
+    function settle(verified, note) {
+      f.tail = dgTail(); f.note = note || "";
+      if (f.level === "inspect") { f.status = "ran"; f.note = note || ""; }
+      else if (verified === true) { f.status = "verified"; rec.verdict = { ok: true, text: T("Fixed and verified: " + f.title + ".", "Popravljeno i potvrđeno: " + f.title + ".") }; rec.cases.push(MD.caseOf(rec, f, true)); }
+      else if (verified === false) { f.status = "failed"; rec.verdict = { ok: false, text: T("Not fixed. The ladder stopped: a stronger fix is not applied on top of a failed one.", "Nije popravljeno. Ljestvica je stala: jači popravak se ne primjenjuje preko neuspjelog.") }; rec.cases.push(MD.caseOf(rec, f, false)); }
+      else { f.status = "ran"; f.note = T("Ran without errors. There is no automatic check for this step: run your command to confirm.", "Izvršeno bez grešaka. Za ovaj korak nema automatske provjere: pokreni naredbu za potvrdu."); rec.cases.push(MD.caseOf(rec, f, null)); }
+      dgBack();
+    }
     exec("Fix", script.split("\n").map(function (l) { try { return onlyMissing(l); } catch (e) { return l; } }).join("\n"), function (code) {
-      if (code !== 0) { dgFinish(false, T("Not fixed: the fix itself failed (exit " + code + ").", "Nije popravljeno: sam popravak nije uspio (exit " + code + ").")); return; }
-      if (!cmd) { dgFinish(true, T("The fix ran without errors. Run your command again to confirm.", "Popravak je prošao bez grešaka. Pokreni naredbu ponovno za potvrdu.")); return; }
-      if (script.split("\n").some(function (l) { return l.trim() === cmd; })) { dgFinish(true, T("Fixed: the fix ran your command again and it exits 0.", "Popravljeno: popravak je ponovno pokrenuo naredbu i izlaz je 0.")); return; }
-      exec("Fix", cmd, function (c2) {
-        if (c2 === 0) dgFinish(true, T("Fixed: your command now exits 0.", "Popravljeno: naredba sada završava s 0."));
-        else dgFinish(false, T("Not fixed yet: your command still fails (exit " + c2 + ").", "Još nije popravljeno: naredba i dalje ne uspijeva (exit " + c2 + ")."));
-      });
+      if (f.level === "inspect") { settle(null, code === 0 ? "" : T("The check itself ended with exit " + code + ".", "Sama provjera je završila s exit " + code + ".")); return; }
+      if (code !== 0) { settle(false, T("The fix itself failed (exit " + code + ").", "Sam popravak nije uspio (exit " + code + ").")); return; }
+      if (!verify) { settle(null); return; }
+      if (verify === orig && script.split("\n").some(function (l) { return l.trim() === orig; })) { settle(true); return; }   /* the fix already ran the command again */
+      exec("Fix", verify, function (c2) { settle(c2 === 0, c2 === 0 ? "" : T("Verification failed: '" + verify.split("\n")[0].slice(0, 60) + "' still exits " + c2 + ".", "Provjera nije prošla: '" + verify.split("\n")[0].slice(0, 60) + "' i dalje završava s " + c2 + ".")); });
+    });
+  }
+  function dgUndo(i) {
+    var rec = dg.rec, f = rec && rec.fixes[i]; if (!f || !f.undoCmd || dg.busyFix >= 0 || dg.replay) return;
+    dg.busyFix = i; dgPaint();
+    exec("Fix", f.undoCmd, function (code) {
+      f.tail = dgTail(); f.status = "undone"; f.note = code === 0 ? T("Undone: this step was rolled back.", "Poništeno: ovaj korak je vraćen.") : T("The undo ended with exit " + code + ". Check the output.", "Poništavanje je završilo s exit " + code + ". Provjeri izlaz.");
+      if (rec.verdict && rec.verdict.ok) rec.verdict = null;
+      dgBack();
     });
   }
   doc.addEventListener("input", function (ev) { if (ev.target && ev.target.id === "dgin") dg.text = ev.target.value; }, true);
   doc.addEventListener("click", function (ev) {
-    var b = ev.target && ev.target.closest && ev.target.closest("#dggo,#dglast,#dgrun,#dgdoctor,#dgcard,#dgagain"); if (!b) return;
+    var b = ev.target && ev.target.closest && ev.target.closest("#dggo,#dglast,#dgagain,#dgredo,#dgcard,[data-dgrun],[data-dgundo],[data-dgunlock],[data-dgmode],[data-dghist],[data-dgdoc]"); if (!b) return;
     ev.preventDefault();
+    var say = function (m) { try { toast(m); } catch (e) {} };
     if (b.id === "dggo") {
       var p = dgParse(dg.text);
-      if (!p) { try { toast(T("Paste the error text the command printed, not only the command.", "Zalijepi tekst greške koji je naredba ispisala, ne samo naredbu.")); } catch (e) {} return; }
-      dgDiagnose(p); dgPaint();
+      if (!p) { say(T("Paste the error text the command printed, not only the command.", "Zalijepi tekst greške koji je naredba ispisala, ne samo naredbu.")); return; }
+      dgStart(p);
     } else if (b.id === "dglast" || b.id === "dgagain") {
-      var lf = dgLastFailed(); if (!lf) { try { toast(T("No failed command in this session.", "Nema neuspjele naredbe u ovoj sesiji.")); } catch (e) {} return; }
+      var lf = dgLastFailed(); if (!lf) { say(T("No failed command in this session.", "Nema neuspjele naredbe u ovoj sesiji.")); return; }
       dg.text = "$ " + String(lf.cmd || "").split("\n")[0] + "\n" + bodyOf(lf.out);
       var ta = doc.getElementById("dgin"); if (ta) ta.value = dg.text;
-      dgDiagnose({ cmd: String(lf.cmd || ""), out: String(lf.out || "") }); dgPaint();
-    } else if (b.id === "dgrun") dgRunFix();
-    else if (b.id === "dgdoctor") { if (dg.res && dg.res.fx) openDoctor(dg.res.fx.doctor); }
-    else if (b.id === "dgcard") { if (dg.res && dg.res.hits.length) window.pmOpenPack("", dg.res.hits[0].card.id); }
+      dgStart({ cmd: String(lf.cmd || ""), out: String(lf.out || ""), cwd: lf.cwd || "", exitKnown: true });
+    } else if (b.id === "dgredo") { var s = dg.rec.snapshot; dgStart({ cmd: s.cmd, out: s.out, cwd: s.cwd, exitKnown: s.exit != null }); }
+    else if (b.hasAttribute("data-dgrun")) dgRunFix(Number(b.getAttribute("data-dgrun")));
+    else if (b.hasAttribute("data-dgundo")) dgUndo(Number(b.getAttribute("data-dgundo")));
+    else if (b.hasAttribute("data-dgunlock")) { dg.unlocked[Number(b.getAttribute("data-dgunlock"))] = true; dgPaint(); }
+    else if (b.hasAttribute("data-dgmode")) { dg.mode = b.getAttribute("data-dgmode"); try { localStorage.setItem("md-diag-mode", dg.mode); } catch (e) {} dgPaint(); }
+    else if (b.hasAttribute("data-dghist")) { var id = b.getAttribute("data-dghist"), r = MD.history.load(localStorage).filter(function (x) { return x.snapshot.id === id; })[0]; if (r && !dg.phase) { dg.rec = r; dg.replay = true; dg.text = (r.snapshot.cmd ? "$ " + r.snapshot.cmd.split("\n")[0] + "\n" : "") + bodyOf(r.snapshot.out); var t2 = doc.getElementById("dgin"); if (t2) t2.value = dg.text; dgPaint(); } }
+    else if (b.hasAttribute("data-dgdoc")) openDoctor(b.getAttribute("data-dgdoc"));
+    else if (b.id === "dgcard") { if (dg.rec && dg.rec.recipe) window.pmOpenPack("", dg.rec.recipe.id); }
   }, true);
 
   /* ---------- Tools > Recipe library: the offline library view of meridian-knowledge.js. A card command runs only
