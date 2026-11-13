@@ -22,4 +22,4 @@ Nothing is copied by hand: `python3 tools/assemble.py` builds `out/assets/` from
 - Build: push to GitHub; the `build` workflow makes five unsigned APKs (artifact `meridian-unsigned`).
   One app locally: `sh tools/build-app.sh chat|gaming|parallel|nullcloud`.
 - Test: `sh tests/run.sh` (all) or `sh tests/run.sh glasstest` (one).
-- Sign in Termux: `sh tools/sign-all.sh`. The key and its password stay with the owner, never in the repo.
+- Update in Termux, one command (build, sign, install): `sh tools/update.sh`. Sign only: `sh tools/sign-all.sh`. The key and its password stay with the owner, never in the repo.
