@@ -573,15 +573,16 @@
   var FAM_CSS = '.mfam{display:grid;gap:14px}.mfam-g{display:grid;gap:12px}.mfam-g>b{font-size:13px;letter-spacing:.2em;text-transform:uppercase;opacity:.8}' +
     '.mfam-r{display:grid;gap:8px}.mfam-r>span{font-size:13px;opacity:.85}.mfam-seg{display:flex;flex-wrap:wrap;gap:6px}.mfam-seg>button{flex:1 1 0;min-width:64px;min-height:40px;padding:0 12px;font:inherit;font-size:13px;cursor:pointer}' +
     '.mfam-sw{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 4px}.mfam-sw>button{width:40px;height:40px;padding:0;border-radius:50%;border:2px solid transparent;background:var(--sw);box-shadow:inset 0 0 0 2px rgba(0,0,0,.35);cursor:pointer}' +
-    '.mfam-sw>button.on{border-color:#fff;box-shadow:inset 0 0 0 2px rgba(0,0,0,.35),0 0 16px var(--sw-glow)}.mfam-note{margin:0;font-size:12px;opacity:.7}';
+    '.mfam-sw>button.on{border-color:#fff;box-shadow:inset 0 0 0 2px rgba(0,0,0,.35),0 0 16px var(--sw-glow)}.mfam-note{margin:0;font-size:12px;opacity:.7}' +
+    '.mfam-range{display:flex;align-items:center;gap:10px;font-size:12px}.mfam-range>span{opacity:.75}.mfam-range>input{flex:1 1 auto;min-width:0;height:40px;margin:0;accent-color:var(--mfx-a,var(--accent,#48d8ff))}';
   var FAM_SW = { meridian: 'conic-gradient(from 210deg,#48d8ff,#b45cff,#48d8ff)' };
   var FAM_TXT = {
-    en: { look: 'Look', feel: 'Feel', theme: 'Theme', colour: 'Colour', language: 'Language', motion: 'Motion', level: 'Motion level', showcase: 'Showcase', haptics: 'Haptics', notices: 'Notices',
+    en: { look: 'Look', feel: 'Feel', theme: 'Theme', colour: 'Colour', language: 'Language', motion: 'Motion', level: 'Motion level', showcase: 'Showcase', windowRow: 'Window', clear: 'Clear', solid: 'Solid', haptics: 'Haptics', notices: 'Notices',
       system: 'System', dark: 'Dark', light: 'Light', oled: 'OLED', on: 'On', off: 'Off', high: 'High', mid: 'Mid', low: 'Low',
       noticesNote: 'Messages on this phone only. Meridian sends no push notifications.',
       showcaseNote: 'On shows the full picture with every effect. Off keeps a calm window behind the text.',
       meridian: 'Meridian', mint: 'Mint', amber: 'Amber', violet: 'Violet', rose: 'Rose', copper: 'Copper', bronze: 'Bronze' },
-    hr: { look: 'Izgled', feel: 'Osjećaj', theme: 'Tema', colour: 'Boja', language: 'Jezik', motion: 'Pokret', level: 'Razina pokreta', showcase: 'Izlog', haptics: 'Vibracija', notices: 'Obavijesti',
+    hr: { look: 'Izgled', feel: 'Osjećaj', theme: 'Tema', colour: 'Boja', language: 'Jezik', motion: 'Pokret', level: 'Razina pokreta', showcase: 'Izlog', windowRow: 'Prozor', clear: 'Proziran', solid: 'Pun', haptics: 'Vibracija', notices: 'Obavijesti',
       system: 'Sustav', dark: 'Tamna', light: 'Svijetla', oled: 'OLED', on: 'Uključeno', off: 'Isključeno', high: 'Visoka', mid: 'Srednja', low: 'Niska',
       noticesNote: 'Poruke samo na ovom telefonu. Meridian ne šalje push obavijesti.',
       showcaseNote: 'Uključeno pokazuje cijelu sliku sa svim efektima. Isključeno drži miran prozor iza teksta.',
@@ -616,6 +617,7 @@
           famRow(T.theme, famSeg('theme', [['system', T.system], ['dark', T.dark], ['light', T.light], ['oled', T.oled]], p, T.theme)) +
           famRow(T.colour, sw) +
           famRow(T.language, famSeg('lang', [['en', 'English'], ['hr', 'Hrvatski']], p, T.language)) +
+          famRow(T.windowRow, '<div class="mfam-range"><span>' + T.clear + '</span><input type="range" min="0" max="100" step="1" value="' + windowNow() + '" data-mfam-range="window" aria-label="' + T.windowRow + '"><span>' + T.solid + '</span></div>') +
         '</section><section class="mfam-g"><b>' + T.feel + '</b>' +
           famRow(T.motion, famSeg('motion', [['system', T.system], ['full', T.on], ['reduce', T.off]], p, T.motion)) +
           famRow(T.level, W.MfxLevel.html()) +
@@ -629,6 +631,17 @@
   function showcaseOn() { return readPrefs().showcase === 'on'; }
   function showcase() { R.classList.toggle('mfx-show', showcaseOn()); }
   showcase();
+  /* Window: how solid the windows are, 0 (clear, the picture shows through) to 100 (solid); it changes no blur, so it costs nothing to draw */
+  function windowNow() { var v = Number(readPrefs().window); return v >= 0 && v <= 100 ? Math.round(v) : 85; }
+  function windowApply() {   /* 85 (the start) is the Glass look; the same value drives the page window and every glass window */
+    var v = windowNow() / 100, set = function (k, n) { R.style.setProperty(k, String(Math.round(Math.min(1, n) * 1000) / 1000)); };
+    set('--win-a', v); set('--win-g1', v * .46 / .85); set('--win-g2', v * .58 / .85); set('--win-l1', v * .62 / .85); set('--win-l2', v * .72 / .85);
+  }
+  windowApply();
+  D.addEventListener('input', function (e) {
+    var el = e.target; if (!el || !el.getAttribute || el.getAttribute('data-mfam-range') !== 'window') return;
+    W.mfxSetPref('window', Math.max(0, Math.min(100, Number(el.value) || 0))); windowApply();
+  });
   D.addEventListener('click', function (e) {
     var b = e.target && e.target.closest ? e.target.closest('[data-mfam-k]') : null; if (!b) return;
     var k = b.getAttribute('data-mfam-k'), v = b.getAttribute('data-mfam-v');

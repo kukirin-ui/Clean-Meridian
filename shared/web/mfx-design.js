@@ -39,9 +39,9 @@
     'html.mfx-q{--q-edge:rgba(255,255,255,.085);--q-edge2:rgba(255,255,255,.15);--q-shine:rgba(255,255,255,.07);--q-text:#eef1f8;--q-mut:rgba(226,232,245,.66);--q-ink:0 1px 2px rgba(0,0,0,.9),0 0 10px rgba(0,0,0,.6)}',
     'html.mfx-q.mfx-light,html.mfx-q[data-theme="light"]{--q-edge:rgba(20,24,40,.09);--q-edge2:rgba(20,24,40,.17);--q-shine:rgba(255,255,255,.7);--q-text:#141826;--q-mut:rgba(30,36,56,.66);--q-ink:0 1px 2px rgba(255,255,255,.85)}',
     /* Meridian Glass tokens: the same in every app and every window */
-    'html.mfx-q{--g-fill:linear-gradient(180deg,rgba(20,22,42,.46),rgba(8,9,20,.58));--g-blur:blur(20px) saturate(1.6);--g-edge:rgba(255,255,255,.13);--g-hi:rgba(255,255,255,.16);' +
+    'html.mfx-q{--g-fill:linear-gradient(180deg,rgb(20 22 42 / var(--win-g1,.46)),rgb(8 9 20 / var(--win-g2,.58)));--g-blur:blur(20px) saturate(1.6);--g-edge:rgba(255,255,255,.13);--g-hi:rgba(255,255,255,.16);' +
       '--g-shadow:0 28px 70px -24px rgba(0,0,0,.8);--g-r:24px;--g-r-chip:16px;--g-scrim:rgba(4,5,12,.42);--g-inner:rgba(255,255,255,.045)}',
-    'html.mfx-q.mfx-light,html.mfx-q[data-theme="light"]{--g-fill:linear-gradient(180deg,rgba(252,252,255,.62),rgba(238,240,248,.72));--g-edge:rgba(20,24,40,.12);--g-hi:rgba(255,255,255,.9);' +
+    'html.mfx-q.mfx-light,html.mfx-q[data-theme="light"]{--g-fill:linear-gradient(180deg,rgb(252 252 255 / var(--win-l1,.62)),rgb(238 240 248 / var(--win-l2,.72)));--g-edge:rgba(20,24,40,.12);--g-hi:rgba(255,255,255,.9);' +
       '--g-shadow:0 28px 70px -28px rgba(20,24,40,.35);--g-scrim:rgba(20,24,40,.22);--g-inner:rgba(20,24,40,.04)}',
 
     /* first frame: the page appears only once this style is in force, so it never opens at another size and jumps */
@@ -114,8 +114,8 @@
     Q + '#mshell-drawer,' + Q + '.g4drawer,' + chat('.x-drawer') + '{border-radius:0 var(--g-r) var(--g-r) 0!important;border-left:0!important}',
     /* inside the glass: cards are a faint tint, buttons and fields use the family look */
     /* the page window: a calm window behind the text and data of every page (Showcase on = the full picture instead) */
-    'html.mfx-q:root:not(.mfx-show) body .win{background:linear-gradient(180deg,rgba(14,16,34,.82),rgba(6,7,16,.88))!important;box-shadow:inset 0 0 0 1px var(--g-edge),inset 0 1px 0 var(--g-hi),var(--g-shadow)!important}',   /* no blur and no border: cheap to draw, and the page keeps its own measures */
-    'html.mfx-q.mfx-light:root:not(.mfx-show) body .win{background:linear-gradient(180deg,rgba(252,252,255,.86),rgba(238,240,248,.9))!important}',
+    'html.mfx-q:root:not(.mfx-show) body .win{background:linear-gradient(180deg,rgb(14 16 34 / var(--win-a,.85)),rgb(6 7 16 / var(--win-a,.85)))!important;box-shadow:inset 0 0 0 1px var(--g-edge),inset 0 1px 0 var(--g-hi),var(--g-shadow)!important}',   /* no blur and no border: cheap to draw, and the page keeps its own measures */
+    'html.mfx-q.mfx-light:root:not(.mfx-show) body .win{background:linear-gradient(180deg,rgb(252 252 255 / var(--win-a,.85)),rgb(238 240 248 / var(--win-a,.85)))!important}',
     'html.mfx-q:root:not(.mfx-show) body .win::after{display:none!important}',
     'html.mfx-q:root:not(.mfx-show) body .winbody{text-shadow:none}',
     /* Back on inner pages */
