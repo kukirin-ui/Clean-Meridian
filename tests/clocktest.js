@@ -119,9 +119,9 @@ const sh = (script, root) => { try { return execFileSync("sh", ["-c", String(scr
     await p.evaluate(() => window.mshellSettings());
     await p.waitForFunction(() => /Limit/.test((document.getElementById("xgpuline") || {}).textContent || ""), null, { timeout: 12000 }).catch(() => {});
     const r = await p.evaluate(() => ({ gpu: (document.getElementById("xgpuline") || {}).textContent || "", src: (document.getElementById("xgpusrc") || {}).textContent || "",
-      cl: Array.from(document.querySelectorAll(".x-clk")).map(e => e.textContent), bar: (document.querySelector("#xgpusrc") && document.querySelector("#xgpusrc").previousElementSibling.querySelector("i") || {}).style }));
+      cl: Array.from(document.querySelectorAll(".x-clk")).map(e => e.textContent), bar: (document.querySelector("#xgpuline") && document.querySelector("#xgpuline").closest(".x-stat").querySelector(".x-bar i, i") || {}).style }));
     ok(r.gpu === want, "Chat Phone and model: GPU " + want, r.gpu);
-    ok(/^source: \/sys\/kernel\/gpu\/ now gpu_clock/.test(r.src), "Chat: GPU source line", r.src);
+    ok(r.src === "", "Chat: no source lines in the phone sheet", r.src);
     ok(r.cl.join(" | ") === "Cluster 0-3: Now 1300 · Limit 2000 of 2000 MHz | Cluster 4-7: Now 1100 · Limit 1500 of 2750 MHz", "Chat: CPU clusters (one per policy)", r.cl.join(" | "));
     ok(r.bar && r.bar.width === "47.0408%" || (r.bar && Math.round(parseFloat(r.bar.width)) === 47), "Chat: the GPU bar is 461 of 980 (47 %)", r.bar && r.bar.width);
     const txt = await p.evaluate(() => document.querySelector(".x-sheet").innerText);

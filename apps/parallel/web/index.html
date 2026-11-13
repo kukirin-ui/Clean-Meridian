@@ -4876,7 +4876,7 @@ function render() {
         en: "Optional: with Core, theme, language and other settings stay the same in every Meridian app.",
         hr: "Po želji: uz Core tema, jezik i ostale postavke ostaju iste u svim Meridian appovima." } })
     : "";
-  main.innerHTML = '<section class="win"><div class="wintop">' + (commandScreen() ? '<span class="termbit" aria-hidden="true">&gt;<i></i></span>' : "") + '<b id="pagetitle">' + windowTitle() + '</b></div><div class="winbody">' + coreCard + '<div class="page' + (view === "plan" ? " typing" : "") + readings + '">' + pageBody + '</div></div></section>';
+  main.innerHTML = '<section class="win"><div class="wintop">' + (navStack.length ? '<button class="winback" type="button" data-winback aria-label="Back"></button>' : commandScreen() ? '<span class="termbit" aria-hidden="true">&gt;<i></i></span>' : "") + '<b id="pagetitle">' + windowTitle() + '</b></div><div class="winbody">' + coreCard + '<div class="page' + (view === "plan" ? " typing" : "") + readings + '">' + pageBody + '</div></div></section>';
   if (window.__sameRender) { const wbx = main.querySelector(".winbody"); if (wbx) wbx.classList.add("norise"); }
   if (coreCard) MeridianCoreCard.wire(main, prefs.lang, function () { render(); });
   const imeOn = document.body.classList.contains("ime");

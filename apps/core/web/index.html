@@ -38,7 +38,7 @@ html,body{overflow:hidden;overscroll-behavior:none}html::-webkit-scrollbar,body:
 /* Meridian Glass: the same window as every app's (kit/fx/mfx-design.js): tint over the scene, blur, lit edge, one radius */
 #prefs{position:fixed;inset:0;z-index:10;display:none;align-items:flex-end;justify-content:center;background:rgba(4,5,12,.42)}
 #prefs.on{display:flex}
-#prefs .pane{width:min(520px,100%);max-height:86vh;overflow:auto;margin:0 0 env(safe-area-inset-bottom,0);border-radius:24px 24px 0 0;border:1px solid rgba(255,255,255,.13);border-bottom:0;
+#prefs .pane{zoom:.8;width:min(650px,125%);max-height:86vh;overflow:auto;margin:0 0 env(safe-area-inset-bottom,0);border-radius:24px 24px 0 0;border:1px solid rgba(255,255,255,.13);border-bottom:0;
  background:linear-gradient(180deg,rgba(20,22,42,.46),rgba(8,9,20,.58));-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);
  box-shadow:0 28px 70px -24px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.16);padding:18px 18px 26px;color:#eef1f8}
 #prefs h2{margin:2px 0 4px;font-size:15px;letter-spacing:.32em;font-weight:600}
@@ -98,9 +98,6 @@ html,body{overflow:hidden;overscroll-behavior:none}html::-webkit-scrollbar,body:
  <div class="grp">Feel</div>
  <div class="sec">Motion</div><div class="seg" data-k="motion"><button data-v="system">System</button><button data-v="full">On</button><button data-v="reduce">Off</button></div>
  <div class="sec">Motion level</div><div class="seg" data-k="level"><button data-v="high">High</button><button data-v="mid">Mid</button><button data-v="low">Low</button></div>
- <div class="sec">Sound</div><div class="seg" data-k="sound"><button data-v="off">Off</button><button data-v="events">Events</button><button data-v="full">Full</button></div>
- <div class="seg" data-k="taps" style="margin-top:6px"><button data-v="off">Taps off</button><button data-v="on">Taps on</button></div>
- <div class="seg" data-k="vol" style="margin-top:6px"><button data-v="low">Low</button><button data-v="mid">Mid</button><button data-v="high">High</button></div>
  <div class="sec">Haptics</div><div class="seg" data-k="haptics"><button data-v="true">On</button><button data-v="false">Off</button></div>
  <div class="grp">Core</div>
  <div class="sec">Self-test</div>

@@ -113,6 +113,23 @@
     'html.mfx-q.mfx-light[data-family="chat"] .x-sheet:has(details.x-mset[open]){background:linear-gradient(180deg,rgba(252,252,255,.96),rgba(238,240,248,.97))!important}',
     Q + '#mshell-drawer,' + Q + '.g4drawer,' + chat('.x-drawer') + '{border-radius:0 var(--g-r) var(--g-r) 0!important;border-left:0!important}',
     /* inside the glass: cards are a faint tint, buttons and fields use the family look */
+    /* the page window: a calm window behind the text and data of every page (Showcase on = the full picture instead) */
+    'html.mfx-q:root:not(.mfx-show) body .win{background:linear-gradient(180deg,rgba(14,16,34,.82),rgba(6,7,16,.88))!important;box-shadow:inset 0 0 0 1px var(--g-edge),inset 0 1px 0 var(--g-hi),var(--g-shadow)!important}',   /* no blur and no border: cheap to draw, and the page keeps its own measures */
+    'html.mfx-q.mfx-light:root:not(.mfx-show) body .win{background:linear-gradient(180deg,rgba(252,252,255,.86),rgba(238,240,248,.9))!important}',
+    'html.mfx-q:root:not(.mfx-show) body .win::after{display:none!important}',
+    'html.mfx-q:root:not(.mfx-show) body .winbody{text-shadow:none}',
+    /* Back on inner pages */
+    Q + '.winback{position:absolute;left:8px;top:50%;transform:translateY(-50%);z-index:3;width:36px;height:36px;min-width:36px;min-height:36px;padding:0;border-radius:50%!important;border:1px solid var(--g-edge)!important;background:var(--g-inner)!important;box-shadow:none!important;color:var(--q-text)!important;cursor:pointer}',
+    Q + '.winback::before{content:"";position:absolute;left:14px;top:12px;width:9px;height:9px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg)}',
+    /* the readings speak for themselves: no file-path lines under them */
+    'html.mfx-q .g4src,html.mfx-q .gpusrc,html.mfx-q .phsrc,html.mfx-q .x-src{display:none!important}',
+    /* no grey box on a press, and none behind the Meridian logo */
+    'html.mfx-q *{-webkit-tap-highlight-color:transparent}',
+    Q + '[data-mshell-logo]{background:transparent!important;border:0!important;box-shadow:none!important;outline-offset:2px;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}',
+    /* recipe library: a card is a rounded card, its status a small pill */
+    all('#mkb button.mkit') + '{border-radius:18px!important;padding:12px 14px!important;background:var(--g-inner)!important;border:1px solid var(--g-edge)!important;box-shadow:none!important;white-space:normal!important;height:auto!important}',
+    all('#mkb .mkit .mkbadge') + '{display:inline-block!important;width:auto!important;margin:0 0 6px!important}',
+    all('#mkb .mkit .mkid') + '{display:inline!important;overflow-wrap:anywhere}',
     /* settings rows sit on the living picture: their plates are the same glass as every window, so they stay readable */
     Q + '.plate:has(.setrow){background:var(--g-fill)!important;-webkit-backdrop-filter:var(--g-blur)!important;backdrop-filter:var(--g-blur)!important;border:1px solid var(--g-edge)!important;border-radius:var(--g-r)!important;box-shadow:inset 0 1px 0 var(--g-hi),var(--g-shadow)!important}',
     all('.sheet .plate,.setmenu .plate,.mf-dlg .plate,.mcs-card,#mkb .mkcard pre,.cheatcard .plate') + '{background:var(--g-inner)!important;border:1px solid var(--g-edge)!important;border-radius:calc(var(--g-r) - 8px)!important}',

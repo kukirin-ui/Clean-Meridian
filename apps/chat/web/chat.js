@@ -778,10 +778,9 @@ function phoneBody(r) {
   if (coresPaused && coresSnap) r = Object.assign({}, r, { cores: coresSnap }); else coresSnap = r.cores;
   h += '<div class="x-stat"><div class="x-stath"><b>CPU</b><span>' + (coresPaused ? "paused · " : "") + r.cores.filter(function (c) { return !c.off; }).length + " of " + r.cores.length + ' cores on</span></div><div class="x-cores">'
     + r.cores.map(function (c) { return c.off ? '<span class="off">cpu' + c.i + '<em>off</em></span>' : '<span>cpu' + c.i + '<em>' + c.cur + '</em>' + bar(c.max ? 100 * c.cur / c.max : 0) + '</span>'; }).join("") + '</div><p class="x-muted">MHz now; the bar is the share of each core\'s hardware maximum.</p>'
-    + '<p class="x-src">source: /sys/devices/system/cpu/cpuN/cpufreq/ now scaling_cur_freq · hardware max cpuinfo_max_freq</p>'
-    + (r.clusters || []).map(function (c) { const fx = MClock.facts(c); return '<p class="x-muted x-clk" data-clk="' + esc(c.name) + '">' + esc(MClock.label(c)) + ': ' + esc(MClock.text(c)) + '</p><p class="x-src">' + (fx ? esc(fx) + ' · ' : '') + esc(MClock.src(c)) + '</p>'; }).join("") + '</div>';
+    + (r.clusters || []).map(function (c) { const fx = MClock.facts(c); return '<p class="x-muted x-clk" data-clk="' + esc(c.name) + '">' + esc(MClock.label(c)) + ': ' + esc(MClock.text(c)) + '</p>'; }).join("") + '</div>';
   h += '<div class="x-stat"><div class="x-stath"><b>GPU</b><span id="xgpuline">' + (r.gpu ? esc(MClock.text(r.gpu)) : r.coreDown ? "needs Core" : "not readable here") + '</span></div>'
-    + (r.gpu && r.gpu.hw ? bar(MClock.pct(r.gpu)) : "") + (r.gpu ? '<p class="x-src" id="xgpusrc">' + esc(MClock.src(r.gpu)) + '</p>' : "")
+    + (r.gpu && r.gpu.hw ? bar(MClock.pct(r.gpu)) : "")
     + (r.gpuMhz ? '<p class="x-muted">' + (r.gpuBusy != null ? "Load " + r.gpuBusy + "%" : "") + (r.gpuC ? (r.gpuBusy != null ? " · " : "") + r.gpuC + " °C" : "") + (r.viaCore ? " · read through Meridian Core" : "") + '</p>' : '<p class="x-muted">' + (r.coreDown ? "Start Meridian Core (helper) to see the GPU here." : "Android hides the GPU from apps. Install and start Meridian Core to read it here.") + '</p>') + '</div>';
   h += '<div class="x-stat"><div class="x-stath"><b>Battery</b><span>' + (r.battC != null ? r.battC + " °C" : "—") + '</span></div>' + (r.battC != null ? bar(100 * r.battC / 60, r.battC >= 45 ? "hot" : "") : "") + '</div>';
   return h;

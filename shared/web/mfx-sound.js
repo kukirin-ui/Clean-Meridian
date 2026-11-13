@@ -27,7 +27,7 @@
   W.MfxSound = api;
 
   function prefs() { var o = {}; try { o = JSON.parse(localStorage.getItem('m-prefs') || '{}') || {}; } catch (e) { o = {}; } return o; }
-  function mode() { var s = prefs().sound; return s === 'off' || s === 'full' ? s : 'events'; }   /* the old "touch" reads as events */
+  function mode() { return 'off'; }   /* the apps are silent: the Sound and Tap options were removed */
   function taps() { return prefs().taps === 'on' && mode() !== 'off'; }
   function vol() { return VOL[prefs().vol] || VOL.mid; }
   function motionOff() {

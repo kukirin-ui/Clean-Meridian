@@ -465,7 +465,7 @@
       size(); schedule();
       W.addEventListener('resize', function () { if (cv) size(); });
       D.addEventListener('pointerdown', function (e) {
-        if (col.motion === 'reduce') return;
+        if (col.motion === 'reduce' || readPrefs().showcase !== 'on') return;   /* tap effects only in Showcase */
         if (NAME === 'chat') for (var i = 0; i < 26; i++) { var a = Math.random() * 6.283, v = rnd(.6, 2.2); FALL.push({ x: e.clientX, y: e.clientY, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 6, c: i % 3 ? col.a : '#ffffff' }); }
         else boost = Math.max(boost, .35);
       }, { passive: true });
@@ -576,13 +576,15 @@
     '.mfam-sw>button.on{border-color:#fff;box-shadow:inset 0 0 0 2px rgba(0,0,0,.35),0 0 16px var(--sw-glow)}.mfam-note{margin:0;font-size:12px;opacity:.7}';
   var FAM_SW = { meridian: 'conic-gradient(from 210deg,#48d8ff,#b45cff,#48d8ff)' };
   var FAM_TXT = {
-    en: { look: 'Look', feel: 'Feel', theme: 'Theme', colour: 'Colour', language: 'Language', motion: 'Motion', level: 'Motion level', sound: 'Sound', haptics: 'Haptics', notices: 'Notices',
+    en: { look: 'Look', feel: 'Feel', theme: 'Theme', colour: 'Colour', language: 'Language', motion: 'Motion', level: 'Motion level', showcase: 'Showcase', haptics: 'Haptics', notices: 'Notices',
       system: 'System', dark: 'Dark', light: 'Light', oled: 'OLED', on: 'On', off: 'Off', high: 'High', mid: 'Mid', low: 'Low',
       noticesNote: 'Messages on this phone only. Meridian sends no push notifications.',
+      showcaseNote: 'On shows the full picture with every effect. Off keeps a calm window behind the text.',
       meridian: 'Meridian', mint: 'Mint', amber: 'Amber', violet: 'Violet', rose: 'Rose', copper: 'Copper', bronze: 'Bronze' },
-    hr: { look: 'Izgled', feel: 'Osjećaj', theme: 'Tema', colour: 'Boja', language: 'Jezik', motion: 'Pokret', level: 'Razina pokreta', sound: 'Zvuk', haptics: 'Vibracija', notices: 'Obavijesti',
+    hr: { look: 'Izgled', feel: 'Osjećaj', theme: 'Tema', colour: 'Boja', language: 'Jezik', motion: 'Pokret', level: 'Razina pokreta', showcase: 'Izlog', haptics: 'Vibracija', notices: 'Obavijesti',
       system: 'Sustav', dark: 'Tamna', light: 'Svijetla', oled: 'OLED', on: 'Uključeno', off: 'Isključeno', high: 'Visoka', mid: 'Srednja', low: 'Niska',
       noticesNote: 'Poruke samo na ovom telefonu. Meridian ne šalje push obavijesti.',
+      showcaseNote: 'Uključeno pokazuje cijelu sliku sa svim efektima. Isključeno drži miran prozor iza teksta.',
       meridian: 'Meridian', mint: 'Metvica', amber: 'Jantar', violet: 'Ljubičasta', rose: 'Ruža', copper: 'Bakar', bronze: 'Bronca' }
   };
   function famTxt() { return FAM_TXT[readPrefs().lang === 'hr' ? 'hr' : 'en']; }
@@ -590,6 +592,7 @@
     if (k === 'theme') { var th = p.theme || 'oled'; return th === 'system' || th === 'dark' || th === 'light' ? th : 'oled'; }
     if (k === 'motion') return normMotion(p.motion);
     if (k === 'lang') return p.lang === 'hr' ? 'hr' : 'en';
+    if (k === 'showcase') return p.showcase === 'on' ? 'on' : 'off';
     if (k === 'haptics' || k === 'notices') return p[k] === false || p[k] === 'false' || p[k] === '0' ? 'false' : 'true';
     return '';
   }
@@ -616,17 +619,23 @@
         '</section><section class="mfam-g"><b>' + T.feel + '</b>' +
           famRow(T.motion, famSeg('motion', [['system', T.system], ['full', T.on], ['reduce', T.off]], p, T.motion)) +
           famRow(T.level, W.MfxLevel.html()) +
-          (W.MfxSound ? famRow(T.sound, W.MfxSound.html()) : '') +
+          famRow(T.showcase, famSeg('showcase', [['off', T.off], ['on', T.on]], p, T.showcase) + '<p class="mfam-note">' + T.showcaseNote + '</p>') +
           famRow(T.haptics, famSeg('haptics', [['true', T.on], ['false', T.off]], p, T.haptics)) +
           famRow(T.notices, famSeg('notices', [['true', T.on], ['false', T.off]], p, T.notices) + '<p class="mfam-note">' + T.noticesNote + '</p>') +
         '</section></div>';
     }
   };
+  /* Showcase: off (the start) = a calm window behind the text and no tap effects; on = the full picture with every effect */
+  function showcaseOn() { return readPrefs().showcase === 'on'; }
+  function showcase() { R.classList.toggle('mfx-show', showcaseOn()); }
+  showcase();
   D.addEventListener('click', function (e) {
     var b = e.target && e.target.closest ? e.target.closest('[data-mfam-k]') : null; if (!b) return;
     var k = b.getAttribute('data-mfam-k'), v = b.getAttribute('data-mfam-v');
     W.mfxSetPref(k, k === 'haptics' || k === 'notices' ? v === 'true' : v);
     lastSeen = ''; adoptExternal();   /* the app takes the new value the same way it takes one from its own controls */
+    if (k === 'showcase') showcase();
+    if (W.MfxGL && W.MfxGL.refresh) W.MfxGL.refresh();
     Array.prototype.forEach.call(D.querySelectorAll('[data-mfam-k="' + k + '"]'), function (x) { var on = x.getAttribute('data-mfam-v') === v; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); });
   });
 

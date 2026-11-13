@@ -151,6 +151,12 @@
     if (t.closest("[data-mshell-conn]")) { ev.preventDefault(); ev.stopPropagation(); open(); return; }
     if (t.closest("[data-mshell-set]")) { ev.preventDefault(); ev.stopPropagation(); haptic(); if (typeof window.mshellSettings === "function") window.mshellSettings(); return; }
   }, true);
+  /* Back on an inner page: the app's own back step */
+  D.addEventListener("click", function (ev) {
+    if (!ev.target || !ev.target.closest || !ev.target.closest("[data-winback]")) return;
+    ev.preventDefault();
+    try { if (typeof navBack === "function") navBack(); else if (typeof go === "function") go("home"); } catch (e) {}
+  });
   D.addEventListener("keydown", function (ev) { if ((ev.key === "Enter" || ev.key === " ") && ev.target && ev.target.hasAttribute && ev.target.hasAttribute("data-mshell-logo")) { ev.preventDefault(); open(); } if (ev.key === "Escape") close(); });
   D.addEventListener("visibilitychange", function () { if (!D.hidden) { checkIn(); refresh(); } });
   function fillHeads() { D.querySelectorAll("[data-mshell-head]").forEach(function (el) { if (!el.firstChild) el.innerHTML = head({ settings: el.getAttribute("data-mshell-head") !== "conn" }); }); }

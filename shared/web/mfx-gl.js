@@ -134,11 +134,12 @@
     ' float m=max(c.r,max(c.g,c.b));o=vec4(c*max(m-thr,0.)/max(m,1e-4),1.);}';
   var FS_BLUR = '#version 300 es\nprecision highp float;\nin vec2 uv;uniform sampler2D tx;uniform vec2 dir;out vec4 o;\n' +
     'void main(){float w[5]=float[](.227027,.1945946,.1216216,.054054,.016216);vec3 c=texture(tx,uv).rgb*w[0];for(int i=1;i<5;i++){c+=texture(tx,uv+dir*float(i)*1.5).rgb*w[i];c+=texture(tx,uv-dir*float(i)*1.5).rgb*w[i];}o=vec4(c,1.);}';
-  var FS_COMP = '#version 300 es\nprecision highp float;\nin vec2 uv;uniform sampler2D sc;uniform sampler2D b1;uniform sampler2D b2;uniform float light;uniform float time;uniform vec3 acc;uniform float bloom;out vec4 o;\n' +
+  var FS_COMP = '#version 300 es\nprecision highp float;\nin vec2 uv;uniform sampler2D sc;uniform sampler2D b1;uniform sampler2D b2;uniform float light;uniform float time;uniform vec3 acc;uniform float bloom;uniform float tint;out vec4 o;\n' +
     'void main(){vec3 c=texture(sc,uv).rgb+(texture(b1,uv).rgb*.26+texture(b2,uv).rgb*.38)*bloom;\n' +
     ' float m=max(c.r,max(c.g,c.b)); if(m>.86) c*=(.86+.14*(1.-exp(-(m-.86)/.14)))/m;\n' +
     ' vec2 q=uv-.5; c*=1.-dot(q,q)*.5;\n' +
     ' c+=(fract(sin(dot(gl_FragCoord.xy+time,vec2(12.9898,78.233)))*43758.5453)-.5)*.012;\n' +
+    ' if(tint>0.){float g=dot(c,vec3(.3,.59,.11));vec3 k=mix(acc*g*2.1,vec3(1.),smoothstep(.62,1.,g));c=mix(c,k,tint);}\n' +
     ' if(light>.5){float l=dot(c,vec3(.3,.59,.11));c=vec3(.955,.957,.97)*(1.-l*.55)+acc*l*.18;}\n' +
     ' o=vec4(c,1.);}';
 
@@ -270,13 +271,15 @@
 
   /* ---------------- settings: Motion (off / system / on) and Level (low / mid / high) ---------------- */
   var t = 0, last = 0, run = false, raf = 0, mounted = false, tx = 0, ty = 0, tz = 0;
-  var MM = { v: '', l: 'high', at: 0 };   /* read twice a second instead of every frame */
+  var MM = { v: '', l: 'high', at: 0, tint: 0, show: false };   /* read twice a second instead of every frame */
   function prefsNow() {
     var now = Date.now(); if (now - MM.at < 500) return MM; MM.at = now;
     var o = {}; try { o = JSON.parse(localStorage.getItem('m-prefs') || '{}') || {}; } catch (e) { }
     var m = o.motion, reduce = W.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     MM.v = m === 'reduce' || m === 'off' ? 'off' : m === 'full' || m === 'on' ? 'on' : reduce ? 'off' : 'system';
     MM.l = o.level === 'low' || o.level === 'mid' ? o.level : 'high';
+    MM.tint = o.accent && o.accent !== 'meridian' ? .82 : 0;   /* Meridian keeps the picture's own colours; another colour tints the picture */
+    MM.show = o.showcase === 'on';
     return MM;
   }
   var LVL = { low: 0, mid: 1, high: 2 }, FPS = { low: 60, mid: 90, high: 120 };
@@ -315,7 +318,7 @@
     t += dt * api.speed;
     if (dt && api.boost > 0) api.boost = Math.max(0, api.boost - dt * 1.2);
     var bz = busyNow(); api.busy += (bz - api.busy) * Math.min(1, (dt || 1) * 2);
-    if (performance.now() - accAt > 2000) { ACC = accent(); accAt = performance.now(); }
+    if (!dt || performance.now() - accAt > 2000) { ACC = accent(); accAt = performance.now(); }   /* a still frame always takes the colour of this moment */
     var intro = 1;
     if (run && PH.ready && !introDone) { if (!intro0) intro0 = performance.now(); intro = Math.min(1, (performance.now() - intro0) / 2600); if (intro >= 1) introDone = true; }
     var C = PH.conf || { motif: [.5, .4, .2, .2], lake: [.5, .7, .4, .05], focus: .74, veil: .94, style: 'concentric' }, cvr = cover(), tm = t + 7, sty = STYLE[C.style] || 0;
@@ -369,7 +372,7 @@
     use(b3); tex(0, b4, pBlur.u.tx); gl.uniform2f(pBlur.u.dir, 0, 1 / b3.h); quad();
     use(null); gl.useProgram(pComp);
     tex(0, rs, pComp.u.sc); tex(1, b1, pComp.u.b1); tex(2, b3, pComp.u.b2);
-    gl.uniform1f(pComp.u.light, isLight() ? 1 : 0); gl.uniform1f(pComp.u.time, t); gl.uniform3f(pComp.u.acc, ACC[0], ACC[1], ACC[2]); gl.uniform1f(pComp.u.bloom, bloom);
+    gl.uniform1f(pComp.u.light, isLight() ? 1 : 0); gl.uniform1f(pComp.u.time, t); gl.uniform3f(pComp.u.acc, ACC[0], ACC[1], ACC[2]); gl.uniform1f(pComp.u.bloom, bloom); gl.uniform1f(pComp.u.tint, MM.tint);
     quad();
   }
   function loop(now) {
@@ -395,7 +398,7 @@
     W.addEventListener('resize', function () { size(); if (!run && api.shown) frame(0); });
     D.addEventListener('visibilitychange', schedule);
     W.addEventListener('storage', function (e) { if (e.key === 'm-prefs') { MM.at = 0; schedule(); } });
-    D.addEventListener('pointerdown', function () { introDone = true; api.boost = Math.max(api.boost, NAME === 'gaming' ? 1 : .6); }, { passive: true });   /* a tap skips the entrance */
+    D.addEventListener('pointerdown', function () { introDone = true; if (prefsNow().show) api.boost = Math.max(api.boost, NAME === 'gaming' ? 1 : .6); }, { passive: true });   /* a tap skips the entrance */
     cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); run = false; api.active = false; D.documentElement.classList.remove('mfx-gl', 'mfx-photo'); var f = D.getElementById('mfx-field'); if (f) f.style.display = ''; });
     D.documentElement.classList.add('mfx-gl');
     if (NAME === 'gaming') { readLoad(); setInterval(function () { if (!D.hidden) readLoad(); }, 2000); }
