@@ -11,7 +11,7 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
 const nav = v => 'goNav({ view: "' + v + '", more: "menu", openCmd: "" })';
 const PAGES = [["www", "room", ""], ["www", "menu", "drawerOpen = true; paint()"], ["hub", "home", ""]]
   .concat(["home", "hardware", "system", "battery", "settings"].map(v => ["www_gaming", v, nav(v)]))
-  .concat(["home", "build", "plan", "console", "files", "settings"].map(v => ["www_parallel", v, nav(v)]))
+  .concat(["home", "diagnose", "plan", "console", "files", "settings"].map(v => ["www_parallel", v, nav(v)]))
   .concat(["home", "read", "library", "settings"].map(v => ["www_nullcloud", v, 'go("' + v + '")']));
 (async () => {
   const b = await chromium.launch(launchOpts({ args: ["--allow-file-access-from-files"] }));

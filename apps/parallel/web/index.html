@@ -583,6 +583,28 @@ html:root body .plink .plbtns button { width: auto !important; flex: none !impor
 
 /* ---------- Plan ---------- */
 .pmplan { gap: 12px !important; }
+.cmdlock { position: relative; display: block; width: 100%; }
+.cmdlock .cmdps { position: absolute; left: 12px; top: 9px; z-index: 1; font: var(--term-size, 13px)/1.3 ui-monospace, monospace; color: var(--accent); pointer-events: none; }
+html:root body .cmdlock textarea.cmd { display: block; width: 100%; box-sizing: border-box; margin: 0; padding: 8px 70px 8px 30px !important; background: rgba(3,4,9,.82) !important; }
+html:root body .cmdlock textarea.cmd[readonly] { resize: none; overflow: hidden; caret-color: transparent; }
+html:root body .cmdlock.open textarea.cmd { border-color: var(--accent) !important; }
+html:root body .cmdlock .cmdedit { position: absolute; right: 6px; top: 6px; width: auto; height: 28px; min-height: 28px; padding: 0 12px; font-size: 11px; }
+.pmdiag { display: flex; flex-direction: column; gap: 12px; }
+.pmdiag #dgin { width: 100%; box-sizing: border-box; min-height: 92px; padding: 10px 12px; font: var(--term-size, 13px)/1.45 ui-monospace, "JetBrains Mono", monospace; resize: vertical; }
+.pmdiag .dgbtns { display: flex; flex-wrap: wrap; gap: 8px; }
+.pmdiag .dgbtns .btn, .pmdiag .dgbtns .ghost { width: auto; flex: 1 1 150px; }
+.pmdiag .dgres { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.pmdiag .dgb { display: flex; flex-direction: column; gap: 8px; }
+.pmdiag .dgb .pmkick b { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 8px; border-radius: 50%; border: 1px solid var(--accent); color: var(--accent); font-size: 11px; }
+.pmdiag .dgb p { margin: 0; }
+.pmdiag .dgv { font-weight: 700; }
+.pmdiag .dgv.ok { color: var(--pm-ok, #34d399); }
+.pmdiag .dgv.er { color: var(--pm-er, #f87171); }
+.pmdiag .dgtail { margin: 0; padding: 8px 10px; border-radius: 10px; background: rgba(0,0,0,.35); font: 12px/1.4 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 30vh; overflow: auto; }
+@media (min-width: 720px), (orientation: landscape) and (min-width: 560px) {
+  .pmdiag { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: 16px; align-items: start; }
+}
+.pmtools { margin-top: 6px; }
 .pmcard { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 16px; background: var(--pm-tile); border: 1px solid var(--pm-edge); }
 .pmlbl { font-size: 16px; font-weight: 700; color: var(--fg); }
 .pmplan #goal { min-height: 84px !important; height: 92px !important; margin: 0 !important; font-size: 15px; line-height: 1.45; }
@@ -1031,7 +1053,7 @@ html:root body .winbody.norise > * { animation: none !important; }
 <main id="main"></main>
 <div id="srstatus" class="sr-only" role="status" aria-live="polite"></div>
 <div id="toast" class="toast" aria-hidden="true"></div>
-<form id="dock"><span class="dollar" aria-hidden="true">$</span><textarea id="line" rows="1" placeholder="Type a command" aria-label="Command" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="enter" wrap="soft"></textarea><button class="btn" type="submit" style="width:auto" id="dockrun">Run</button></form>
+<form id="dock"><span class="dollar" aria-hidden="true">$</span><textarea id="line" rows="1" inputmode="url" placeholder="Type a command" aria-label="Command" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="enter" wrap="soft"></textarea><button class="btn" type="submit" style="width:auto" id="dockrun">Run</button></form>
 <div id="cheat" hidden role="dialog" aria-label="Keyboard shortcuts">
   <div class="cheatcard">
     <h2 id="cheattitle">Shortcuts</h2>
@@ -1046,7 +1068,7 @@ html:root body .winbody.norise > * { animation: none !important; }
 </div>
 <nav aria-label="Main">
   <button type="button" data-view="home" data-i18n="navHome"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Home</button>
-  <button type="button" data-view="build" data-i18n="navBuild"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4-8 4-8-4 8-4zM4 12l8 4 8-4M4 16l8 4 8-4"/></svg>Build</button>
+  <button type="button" data-view="diagnose" data-i18n="navDiag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg>Diagnose</button>
   <button type="button" data-view="plan" data-i18n="navPlan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v4H5zM5 11h9v3H5zM5 16h14v3H5z"/></svg>Plan</button>
   <button type="button" data-view="console" data-i18n="console"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l6 6-6 6M12 18h8"/></svg>Console</button>
   <button type="button" data-view="files" data-i18n="files"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h6l2 2h8v9H4z"/></svg>Files</button>
@@ -1084,7 +1106,7 @@ const ACCENTS = {   /* the family colours (MfxFamily), in the order the settings
 const LANGS = [["en","English"],["hr","Hrvatski"]];   /* the family speaks English and Croatian */
 const I18N = {
 en: {
-navHome:"Dashboard",navBuild:"Build",navPlan:"Plan",navKeys:"API Platforms",navTermux:"Termux",
+navHome:"Dashboard",navBuild:"Build",navDiag:"Diagnose",titleDiag:"Diagnose",navPlan:"Plan",navKeys:"API Platforms",navTermux:"Termux",
 connect:"Connect",disconnect:"Disconnect",connected:"Connected",allowTermux:"Allow Termux",noTermux:"No Termux",notConnected:"Not connected",
 settingsAria:"Settings",commandPh:"Query the terminal or enter a command...",run:"Run",
 work:"Work",library:"Library",files:"Files",console:"Console",doctor:"Doctor",commands:"Commands",links:"Links",setup:"Setup",linuxPc:"Linux distro",
@@ -1094,7 +1116,7 @@ shortcutsTitle:"Shortcuts",shortcutsBody:"Works from any page. Typing in a field
 back:"Back",carrierUnknown:"—",mainNav:"Main"
 },
 hr: {
-navHome:"Nadzorna",navBuild:"Gradnja",navPlan:"Plan",navKeys:"API platforme",navTermux:"Termux",
+navHome:"Nadzorna",navBuild:"Gradnja",navDiag:"Dijagnoza",titleDiag:"Dijagnoza",navPlan:"Plan",navKeys:"API platforme",navTermux:"Termux",
 connect:"Poveži",disconnect:"Prekini",connected:"Povezano",allowTermux:"Dopusti Termux",noTermux:"Nema Termuxa",notConnected:"Nije povezano",
 settingsAria:"Postavke",commandPh:"Naredba",run:"Pokreni",
 work:"Rad",library:"Knjižnica",files:"Datoteke",console:"Konzola",doctor:"Doktor",commands:"Naredbe",links:"Poveznice",setup:"Postavljanje",linuxPc:"Linux distribucija",
@@ -1105,7 +1127,7 @@ shortcutsTitle:"Prečaci",shortcutsBody:"Radi sa svake stranice. Tipkanje u polj
 back:"Natrag",carrierUnknown:"—",mainNav:"Glavno"
 },
 de: {
-navHome:"Übersicht",navBuild:"Bauen",navPlan:"Plan",navKeys:"API-Plattformen",navTermux:"Termux",
+navHome:"Übersicht",navBuild:"Bauen",navDiag:"Diagnose",titleDiag:"Diagnose",navPlan:"Plan",navKeys:"API-Plattformen",navTermux:"Termux",
 connect:"Verbinden",disconnect:"Trennen",connected:"Verbunden",allowTermux:"Termux erlauben",noTermux:"Kein Termux",notConnected:"Nicht verbunden",
 settingsAria:"Einstellungen",commandPh:"Befehl",run:"Ausführen",
 work:"Arbeit",library:"Bibliothek",files:"Dateien",console:"Konsole",doctor:"Diagnose",commands:"Befehle",links:"Links",setup:"Einrichtung",linuxPc:"Linux-Distribution",
@@ -1116,7 +1138,7 @@ shortcutsTitle:"Kürzel",shortcutsBody:"Funktioniert auf jeder Seite. Tippen in 
 back:"Zurück",carrierUnknown:"—",mainNav:"Haupt"
 },
 ja: {
-navHome:"ダッシュボード",navBuild:"ビルド",navPlan:"プラン",navKeys:"API",navTermux:"Termux",
+navHome:"ダッシュボード",navBuild:"ビルド",navDiag:"診断",titleDiag:"診断",navPlan:"プラン",navKeys:"API",navTermux:"Termux",
 connect:"接続",disconnect:"切断",connected:"接続済み",allowTermux:"Termuxを許可",noTermux:"Termuxなし",notConnected:"未接続",
 settingsAria:"設定",commandPh:"コマンド",run:"実行",
 work:"作業",library:"ライブラリ",files:"ファイル",console:"コンソール",doctor:"診断",commands:"コマンド",links:"リンク",setup:"セットアップ",linuxPc:"Linux ディストロ",
@@ -1127,7 +1149,7 @@ shortcutsTitle:"ショートカット",shortcutsBody:"どのページからで�
 back:"戻る",carrierUnknown:"—",mainNav:"メイン"
 },
 hi: {
-navHome:"डैशबोर्ड",navBuild:"बिल्ड",navPlan:"योजना",navKeys:"API",navTermux:"Termux",
+navHome:"डैशबोर्ड",navBuild:"बिल्ड",navDiag:"निदान",titleDiag:"निदान",navPlan:"योजना",navKeys:"API",navTermux:"Termux",
 connect:"जोड़ें",disconnect:"काटें",connected:"जुड़ा",allowTermux:"Termux अनुमति",noTermux:"Termux नहीं",notConnected:"जुड़ा नहीं",
 settingsAria:"सेटिंग्स",commandPh:"कमांड",run:"चलाएँ",
 work:"काम",library:"लाइब्रेरी",files:"फ़ाइलें",console:"कंसोल",doctor:"डॉक्टर",commands:"कमांड",links:"लिंक",setup:"सेटअप",linuxPc:"Linux डिस्ट्रो",
@@ -1138,7 +1160,7 @@ shortcutsTitle:"शॉर्टकट",shortcutsBody:"हर पेज से �
 back:"वापस",carrierUnknown:"—",mainNav:"मुख्य"
 },
 es: {
-navHome:"Panel",navBuild:"Construir",navPlan:"Plan",navKeys:"Plataformas API",navTermux:"Termux",
+navHome:"Panel",navBuild:"Construir",navDiag:"Diagnóstico",titleDiag:"Diagnóstico",navPlan:"Plan",navKeys:"Plataformas API",navTermux:"Termux",
 connect:"Conectar",disconnect:"Desconectar",connected:"Conectado",allowTermux:"Permitir Termux",noTermux:"Sin Termux",notConnected:"No conectado",
 settingsAria:"Ajustes",commandPh:"Comando",run:"Ejecutar",
 work:"Trabajo",library:"Biblioteca",files:"Archivos",console:"Consola",doctor:"Doctor",commands:"Comandos",links:"Enlaces",setup:"Configuración",linuxPc:"Distro Linux",
@@ -1149,7 +1171,7 @@ shortcutsTitle:"Atajos",shortcutsBody:"Funciona desde cualquier página. Escribi
 back:"Atrás",carrierUnknown:"—",mainNav:"Principal"
 },
 fr: {
-navHome:"Tableau",navBuild:"Construire",navPlan:"Plan",navKeys:"Plateformes API",navTermux:"Termux",
+navHome:"Tableau",navBuild:"Construire",navDiag:"Diagnostic",titleDiag:"Diagnostic",navPlan:"Plan",navKeys:"Plateformes API",navTermux:"Termux",
 connect:"Connecter",disconnect:"Déconnecter",connected:"Connecté",allowTermux:"Autoriser Termux",noTermux:"Pas de Termux",notConnected:"Non connecté",
 settingsAria:"Réglages",commandPh:"Commande",run:"Exécuter",
 work:"Travail",library:"Bibliothèque",files:"Fichiers",console:"Console",doctor:"Docteur",commands:"Commandes",links:"Liens",setup:"Installation",linuxPc:"Distribution Linux",
@@ -1985,7 +2007,9 @@ function cmdRows(cmd) {
 function cmdField(cmd, attrs) {
   const rows = cmdRows(cmd);
   const h = rows * 22 + 24;
-  return '<textarea class="cmd"' + (attrs || "") + ' rows="' + rows + '" style="height:' + h + 'px">' + esc(cmd) + '</textarea>';
+  /* a command is shown like a terminal line and is locked: Edit unlocks it, so a scroll or a stray tap never changes it */
+  return '<div class="cmdlock"><span class="cmdps" aria-hidden="true">$</span><textarea class="cmd" readonly autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"' + (attrs || "") + ' rows="' + rows + '" style="height:' + h + 'px">' + esc(cmd) + '</textarea>'
+    + '<button class="ghost cmdedit" type="button" data-cmdedit>' + (prefs && prefs.lang === "hr" ? "Uredi" : "Edit") + '</button></div>';
 }
 function sheet(title, note, cmd, link, pre) {
   const id = pre || "shelf";
@@ -2207,7 +2231,7 @@ function bindTermuxFix(root) {
 // Sizes are remembered per screen. One finger still scrolls; nothing happens until a second finger lands.
 const ZOOM_TERM_MIN = 8, ZOOM_TERM_MAX = 32, ZOOM_PAGE_MIN = 0.65, ZOOM_PAGE_MAX = 2, ZOOM_PAGE_START = 0.8;
 function zoomIsSettings() { return view === "settings" || view === "support" || (view === "tools" && (more === "about" || more === "privacy" || more === "docs")); }
-function zoomIsMain() { return view === "home" || view === "build" || view === "plan" || view === "files" || view === "apis" || (view === "tools" && (more === "menu" || !more)); }
+function zoomIsMain() { return view === "home" || view === "diagnose" || view === "build" || view === "plan" || view === "files" || view === "apis" || (view === "tools" && (more === "menu" || !more)); }
 var ZOOM_MAIN = 0.96;
 function zoomKey(kind) { if (kind !== "term" && view === "home") return "home-page"; if (kind !== "term" && zoomIsMain()) return "main-pages"; if (kind !== "term" && zoomIsSettings()) return "settings-pages"; return view + (more && more !== "menu" ? "/" + more : ""); }
 /* 2.5.0: one page size for every page, sheet and settings screen (key m-fs-zoom-parallel), the same 0.8 start as every Meridian app;
@@ -4797,6 +4821,7 @@ function windowTitle() {
     return t("titleBuild");
   }
   if (view === "plan") return t("titlePlan");
+  if (view === "diagnose") return t("titleDiag");
   if (view === "support") return "Support";
   if (view === "apis") {
     if (openCmd !== "" && APIS[Number(openCmd)]) return APIS[Number(openCmd)][0];
@@ -4815,6 +4840,7 @@ function windowTitle() {
    Plans from Chat and NullCloud wait in Parallel's inbox in Meridian Core and open here. */
 const doctor = { el: null, api: null, area: "", plan: null };
 function doctorPage() { return '<div id="mdochost"></div>'; }
+function diagnosePage() { return ""; }   /* replaced below, with the fix rules and the recipe library */
 function doctorRun() {
   return {
     core: function (script, done) {   /* the exit code matters here: a fix that failed must say so */
@@ -4856,12 +4882,12 @@ function supportPage() {   /* questions, bug reports and ideas: an email to the 
 // The prompt cursor in the title bar is only for screens where commands are typed or run.
 // The prompt cursor in the title bar is only for screens where commands are typed or run.
 function commandScreen() {
-  if (view === "console" || view === "plan" || view === "build") return true;
+  if (view === "console" || view === "plan" || view === "build" || view === "diagnose") return true;
   return view === "tools" && (more === "commands" || more === "fixes" || more === "mesh" || more === "pc");
 }
 function render() {
   const main = document.getElementById("main");
-  const map = { home: homePage, build: buildPage, plan: planPage, key: keyPage, apis: apisPage, tools: toolsPage, console: consoleView, files: filesPage, setup: setupPage, support: supportPage, settings: settingsPage };
+  const map = { home: homePage, build: buildPage, diagnose: diagnosePage, plan: planPage, key: keyPage, apis: apisPage, tools: toolsPage, console: consoleView, files: filesPage, setup: setupPage, support: supportPage, settings: settingsPage };
   const place = [view, more, openCmd, editing ? "1" : "0", cwd || "", String(sessionIx), selectMode ? "1" : "0"].join(":");
   const same = place === window.__place;
   window.__sameRender = same;
@@ -4890,7 +4916,7 @@ function render() {
   const kbOn = document.body.classList.contains("kbopen");
   document.body.className = (view === "console" ? "console" : "") + (imeOn ? " ime" : "") + (typingOn ? " typing-focus" : "") + (kbOn ? " kbopen" : "");
   document.getElementById("dock").className = view === "console" ? "on" : "";
-  const tab = (view === "setup" || view === "tools" || view === "support" || view === "settings") ? "tools" : view === "key" ? "apis" : view;
+  const tab = (view === "setup" || view === "tools" || view === "support" || view === "settings") ? "tools" : view === "key" ? "apis" : view === "build" ? "plan" : view;
   document.querySelectorAll("nav button").forEach(function (b) {
     const name = b.getAttribute("data-view");
     b.className = name === tab ? "on" : "";
@@ -6304,10 +6330,10 @@ function startAgent(from) {
 }
 function stepsHtml() {
   if (!planSteps.length) return "";
-  return '<p class="muted">' + planSteps.length + ' step' + (planSteps.length === 1 ? "" : "s") + '. Edit any line before you run it. Installs only add what is missing.</p>' + planSteps.map(function (x, i) {
+  return '<p class="muted">' + planSteps.length + ' step' + (planSteps.length === 1 ? "" : "s") + '. Nothing runs until you press Run. Installs only add what is missing.</p>' + planSteps.map(function (x, i) {
     return '<article class="plate stack pstep"><div class="psh"><b>' + (i + 1) + '</b><span class="pstat ' + esc(x.st || "") + '" data-pstat="' + i + '">' + esc(x.txt || "") + '</span></div><p class="muted">' + esc(whyFor(x.cmd)) + '</p>' + cmdField(x.cmd, ' data-step="' + i + '"')
       + '<pre class="ptail" data-ptail="' + i + '"' + (x.tail ? "" : " hidden") + '>' + esc(x.tail || "") + '</pre>'
-      + '<div class="tools"><button class="ghost" type="button" data-runstep="' + i + '">Run this step</button><button class="ghost" type="button" data-runfrom="' + i + '">Run from here</button></div></article>';
+      + '<div class="tools"><button class="ghost" type="button" data-runstep="' + i + '">Run</button><button class="ghost" type="button" data-runfrom="' + i + '">Run from here</button></div></article>';
   }).join("") + '<div class="planbar"><button class="btn" type="button" id="runplan">' + esc(t("runThePlan")) + '</button>'
     + '<label class="planfix"><input type="checkbox" id="planfix"' + (planAutoFix() ? " checked" : "") + '> Fix failed steps and go on</label></div>';
 }
@@ -6330,6 +6356,15 @@ document.addEventListener("click", function (ev) {
   else if (b.hasAttribute("data-runfrom")) startAgent(Number(b.getAttribute("data-runfrom")));
   else { const i = Number(b.getAttribute("data-runstep")); runStep(i, function () {}); }
 });
+document.addEventListener("click", function (ev) {
+  const b = ev.target && ev.target.closest ? ev.target.closest("[data-cmdedit]") : null;
+  if (!b) return;
+  ev.preventDefault(); ev.stopPropagation();
+  const ta = b.parentNode.querySelector("textarea.cmd"); if (!ta) return;
+  const hrv = prefs && prefs.lang === "hr";
+  if (ta.readOnly) { ta.readOnly = false; b.textContent = hrv ? "Zaključaj" : "Lock"; b.parentNode.classList.add("open"); ta.focus({ preventScroll: true }); }
+  else { ta.readOnly = true; b.textContent = hrv ? "Uredi" : "Edit"; b.parentNode.classList.remove("open"); ta.blur(); }
+}, true);
 document.addEventListener("input", function (ev) {
   const el = ev.target;
   if (el && el.matches && el.matches("textarea[data-step]")) { const s = planSteps[Number(el.getAttribute("data-step"))]; if (s) s.cmd = el.value; }
@@ -7473,6 +7508,7 @@ familyRunCheck();
     return { label: "Diagnose", why: "No known cause for this error. It changes nothing; it prints the last error lines, whether the tool is on PATH, broken-package check and free space.", script: "echo 'Last error lines:'\nprintf '%s\\n' " + q(bodyOf(out).split("\n").filter(function (l) { return l.trim(); }).slice(-6).join("\n")) + "\necho '--- checks ---'\ncommand -v " + q(first) + " || echo 'not on PATH'\ndpkg --audit | head -n 5\ndf -h ~ | tail -n 1" };
   }
   window.v16FixFor = fixFor;
+  window.v16FixRaw = fixRaw;   /* the same fix as written, for showing: Diagnose adds the only-what-is-missing form when it runs */
 
 
   var lastFix = null;
@@ -8556,7 +8592,7 @@ familyRunCheck();
       }
       h += '</div><div class="pmcol">';
       h += '<section><p class="pmsec">' + E(tt("start")) + '</p><div class="grid pmgrid4">'
-        + homeTile("go", "build", "Build", t("navBuild"))
+        + homeTile("go", "diagnose", "repair", t("navDiag"))
         + homeTile("go", "plan", "readout", t("navPlan"))
         + homeTile("go", "console", "Console", t("console"))
         + homeTile("go", "files", "Files", t("files"))
@@ -8659,7 +8695,8 @@ familyRunCheck();
         + '<button class="btn" type="button" id="plan">' + E(t("writeSteps") !== "writeSteps" ? t("writeSteps") : "Write the steps") + '</button>'
         + '<p class="pmfine">' + E(tt("fine")) + '</p><div id="steps">' + stepsHtml() + '</div></section>';
       h += '<label class="pmsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><input id="pmq" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="' + E(tt("search", { n: total })) + '" aria-label="' + E(tt("search", { n: total })) + '" value="' + E(lastQuery) + '"></label>';
-      h += '<div id="pmcats" class="pmcats">' + phoneFold() + folds + '<p class="pmempty" hidden>' + E(tt("noMatch")) + '</p></div>';
+      h += '<div id="pmcats" class="pmcats">' + phoneFold() + folds + '<p class="pmempty" hidden>' + E(tt("noMatch")) + '</p>'
+        + (window.pmBuildCats ? '<p class="pmsec pmtools">' + E(prefs && prefs.lang === "hr" ? "Alati za instalaciju" : "Tools to install") + '</p>' + window.pmBuildCats() : "") + '</div>';
       return h + "</div>";
   };
   var filter = safe(function () {
@@ -8886,6 +8923,100 @@ familyRunCheck();
     };
   };
 
+  /* ---------- Diagnose: one place for any error. Paste it (or take the last failed command), press Diagnose, and read the
+     same four blocks every time: what happened, the likely cause, the fix as a locked command, Run and re-check.
+     The cause and the fix come from Parallel's fix rules (v16FixFor) and the recipe library; nothing runs before Run. */
+  var dg = { text: "", res: null, state: "", verdict: null, tail: "" };
+  function dgLastFailed() {
+    try { for (var i = blocks.length - 1; i >= 0; i--) { var b = blocks[i]; if (b && b.title !== "Termux" && /\nexit [1-9]\d*\s*$/.test("\n" + String(b.out || ""))) return b; } } catch (e) {}
+    return null;
+  }
+  function dgParse(text) {
+    var lines = String(text || "").replace(/\r/g, "").split("\n"), cmd = "";
+    while (lines.length && !lines[0].trim()) lines.shift();
+    if (lines.length && /^\s*(?:[^\s$]*\s)?\$\s+\S/.test(lines[0])) cmd = lines.shift().replace(/^\s*(?:[^\s$]*\s)?\$\s+/, "").trim();
+    var out = lines.join("\n").trim();
+    if (!out && cmd) return null;
+    if (!/\nexit -?\d+\s*$/.test("\n" + out)) out += "\nexit 1";
+    return { cmd: cmd, out: out };
+  }
+  function dgDiagnose(b) {
+    var fx = null, hits = [];
+    try { fx = window.v16FixRaw ? window.v16FixRaw(b.cmd, b.out) : null; } catch (e) { fx = null; }
+    try { hits = window.pmCardHits(b); } catch (e) { hits = []; }
+    dg.res = { b: b, fx: fx, hits: hits }; dg.state = ""; dg.verdict = null; dg.tail = "";
+  }
+  function dgBlock(n, title, inner) { return '<article class="plate dgb"><span class="pmkick"><b>' + n + '</b>' + E(title) + '</span>' + inner + '</article>'; }
+  function dgResultHtml() {
+    var r = dg.res; if (!r) return '<div class="dgres" id="dgres"><article class="plate dgb"><p class="muted">' + E(T("The result appears here in four blocks: what happened, the likely cause, the fix, and Run with a re-check.", "Rezultat se pojavljuje ovdje u četiri bloka: što se dogodilo, vjerojatni uzrok, popravak te Pokreni s ponovnom provjerom.")) + '</p></article></div>';
+    var b = r.b, fx = r.fx, c = r.hits.length ? r.hits[0].card : null;
+    var h = '<div class="dgres" id="dgres">';
+    h += dgBlock(1, T("What happened", "Što se dogodilo"), (b.cmd ? '<code class="pmfcmd">$ ' + E(String(b.cmd).split("\n")[0].slice(0, 200)) + '</code>' : "") + '<pre class="pmferr">' + E(errLines(b.out).join("\n") || T("(no output)", "(nema izlaza)")) + '</pre>');
+    var cause = fx ? '<b>' + E(fx.label) + '</b><p class="muted">' + E(fx.why || "") + '</p>' : '<p class="muted">' + E(T("No rule knows this error.", "Nijedno pravilo ne poznaje ovu grešku.")) + '</p>';
+    if (c) cause += '<p class="muted">' + E(T("Recipe ", "Recept ")) + '<code>' + E(c.id) + '</code>: ' + E(c.title) + '</p><button class="ghost" type="button" id="dgcard">' + E(T("Open the recipe", "Otvori recept")) + '</button>';
+    h += dgBlock(2, T("Likely cause", "Vjerojatni uzrok"), cause);
+    var fixInner;
+    if (fx && fx.doctor) fixInner = '<p class="muted">' + E(T("This is a phone problem, not a command problem. Meridian Doctor checks the phone and offers one fix at a time.", "Ovo je problem telefona, ne naredbe. Meridian Doctor provjerava telefon i nudi jedan po jedan popravak.")) + '</p>';
+    else if (fx && fx.script) fixInner = cmdField(fx.script, ' id="dgscript"');
+    else fixInner = '<p class="muted">' + E(T("No safe command to offer. Open the recipe above, or ask the offline model from the Console fix sheet.", "Nema sigurne naredbe za ponuditi. Otvori recept iznad ili pitaj offline model iz Konzole.")) + '</p>';
+    h += dgBlock(3, T("The fix", "Popravak"), fixInner);
+    var run = "";
+    if (fx && fx.doctor) run = '<button class="btn" type="button" id="dgdoctor">' + E(T("Open Meridian Doctor", "Otvori Meridian Doctor")) + '</button>';
+    else if (fx && fx.script) run = '<button class="btn" type="button" id="dgrun"' + (dg.state === "run" ? " disabled" : "") + '>' + E(dg.state === "run" ? T("Running…", "Izvodi se…") : T("Run the fix and re-check", "Pokreni popravak i provjeri")) + '</button>';
+    if (dg.verdict) run += '<p class="dgv ' + (dg.verdict.ok ? "ok" : "er") + '">' + E(dg.verdict.text) + '</p>' + (dg.tail ? '<pre class="dgtail">' + E(dg.tail) + '</pre>' : "") + (dg.verdict.ok ? "" : '<button class="ghost" type="button" id="dgagain">' + E(T("Diagnose the new error", "Dijagnosticiraj novu grešku")) + '</button>');
+    else run += '<p class="muted">' + E(T("Nothing has run yet. Run shows the output in the Console too.", "Još ništa nije pokrenuto. Izlaz se vidi i u Konzoli.")) + '</p>';
+    h += dgBlock(4, T("Run and re-check", "Pokreni i provjeri"), run);
+    return h + '</div>';
+  }
+  window.diagnosePage = function () {
+    var lf = dgLastFailed();
+    var h = '<div class="stack pmdiag"><section class="pmcard"><label class="pmlbl" for="dgin">' + E(T("Paste the error", "Zalijepi grešku")) + '</label>'
+      + '<textarea id="dgin" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="' + E(T("$ the command (optional)\nthe error text it printed", "$ naredba (po želji)\ntekst greške koji je ispisala")) + '">' + E(dg.text) + '</textarea>'
+      + '<div class="dgbtns"><button class="btn" type="button" id="dggo">' + E(T("Diagnose", "Dijagnoza")) + '</button>'
+      + '<button class="ghost" type="button" id="dglast"' + (lf ? "" : " disabled") + '>' + E(T("Use last failed command", "Uzmi zadnju neuspjelu naredbu")) + '</button></div>'
+      + '<p class="pmfine">' + E(lf ? T("Last failed: ", "Zadnja neuspjela: ") + String(lf.cmd || "").split("\n")[0].slice(0, 80) : T("No failed command in this session yet. Paste any error from Termux, a build or a log.", "U ovoj sesiji još nema neuspjele naredbe. Zalijepi bilo koju grešku iz Termuxa, gradnje ili loga.")) + '</p></section>';
+    return h + dgResultHtml() + '</div>';
+  };
+  function dgPaint() { var el = doc.getElementById("dgres"); if (!el) return; var t = doc.createElement("div"); t.innerHTML = dgResultHtml(); el.replaceWith(t.firstChild); }
+  function dgTail() { try { return bodyOf(lastOut()).split("\n").filter(function (l) { return l.trim(); }).slice(-8).join("\n"); } catch (e) { return ""; } }
+  /* the fix runs in the Console, where its output shows as it comes; the verdict is then shown back on this page */
+  function dgFinish(ok, text) {
+    dg.state = ""; dg.verdict = { ok: ok, text: text }; dg.tail = dgTail();
+    setTimeout(function () { if (view !== "diagnose") goNav({ view: "diagnose", more: "menu", openCmd: "" }); else dgPaint(); }, 350);
+  }
+  function dgRunFix() {
+    var r = dg.res, box = doc.getElementById("dgscript"); if (!r || !box || dg.state === "run") return;
+    var script = String(box.value || "").trim(); if (!script) return;
+    var cmd = String(r.b.cmd || "").trim();
+    dg.state = "run"; dg.verdict = null; dgPaint();
+    exec("Fix", script.split("\n").map(function (l) { try { return onlyMissing(l); } catch (e) { return l; } }).join("\n"), function (code) {
+      if (code !== 0) { dgFinish(false, T("Not fixed: the fix itself failed (exit " + code + ").", "Nije popravljeno: sam popravak nije uspio (exit " + code + ").")); return; }
+      if (!cmd) { dgFinish(true, T("The fix ran without errors. Run your command again to confirm.", "Popravak je prošao bez grešaka. Pokreni naredbu ponovno za potvrdu.")); return; }
+      if (script.split("\n").some(function (l) { return l.trim() === cmd; })) { dgFinish(true, T("Fixed: the fix ran your command again and it exits 0.", "Popravljeno: popravak je ponovno pokrenuo naredbu i izlaz je 0.")); return; }
+      exec("Fix", cmd, function (c2) {
+        if (c2 === 0) dgFinish(true, T("Fixed: your command now exits 0.", "Popravljeno: naredba sada završava s 0."));
+        else dgFinish(false, T("Not fixed yet: your command still fails (exit " + c2 + ").", "Još nije popravljeno: naredba i dalje ne uspijeva (exit " + c2 + ")."));
+      });
+    });
+  }
+  doc.addEventListener("input", function (ev) { if (ev.target && ev.target.id === "dgin") dg.text = ev.target.value; }, true);
+  doc.addEventListener("click", function (ev) {
+    var b = ev.target && ev.target.closest && ev.target.closest("#dggo,#dglast,#dgrun,#dgdoctor,#dgcard,#dgagain"); if (!b) return;
+    ev.preventDefault();
+    if (b.id === "dggo") {
+      var p = dgParse(dg.text);
+      if (!p) { try { toast(T("Paste the error text the command printed, not only the command.", "Zalijepi tekst greške koji je naredba ispisala, ne samo naredbu.")); } catch (e) {} return; }
+      dgDiagnose(p); dgPaint();
+    } else if (b.id === "dglast" || b.id === "dgagain") {
+      var lf = dgLastFailed(); if (!lf) { try { toast(T("No failed command in this session.", "Nema neuspjele naredbe u ovoj sesiji.")); } catch (e) {} return; }
+      dg.text = "$ " + String(lf.cmd || "").split("\n")[0] + "\n" + bodyOf(lf.out);
+      var ta = doc.getElementById("dgin"); if (ta) ta.value = dg.text;
+      dgDiagnose({ cmd: String(lf.cmd || ""), out: String(lf.out || "") }); dgPaint();
+    } else if (b.id === "dgrun") dgRunFix();
+    else if (b.id === "dgdoctor") { if (dg.res && dg.res.fx) openDoctor(dg.res.fx.doctor); }
+    else if (b.id === "dgcard") { if (dg.res && dg.res.hits.length) window.pmOpenPack("", dg.res.hits[0].card.id); }
+  }, true);
+
   /* ---------- Tools > Recipe library: the offline library view of meridian-knowledge.js. A card command runs only
      through askRun (read, then Run), like the commands in the fix sheet. */
   window.pmOpenPack = function (q, id) {
@@ -9017,9 +9148,8 @@ familyRunCheck();
     if (!pk || !pk.length) return false;
     var need = pkgsOf(i); return need.length > 0 && need.every(function (p) { return pk.indexOf(p) >= 0; });
   }
-  window.buildPage = function () {
-      if (typeof openCmd !== "undefined" && openCmd !== "") return buildCommandPage();
-      var h = '<div class="stack pmplan pmbuild"><p class="pmfine pmintro">' + E(hr() ? "Dodir na alat otvara njegove naredbe. Instalira se samo ono što nedostaje, i ništa se ne pokreće dok ne pritisneš Pokreni." : "Tap a tool to see its commands. Only what is missing gets installed, and nothing runs until you press Run.") + '</p><div class="pmcats">';
+  window.pmBuildCats = function () {
+      var h = "";
       CATS.forEach(function (c) {
         var items = "", n = 0;
         c[3].forEach(function (name) {
@@ -9028,9 +9158,13 @@ familyRunCheck();
           items += '<button type="button" class="pmit" data-shelf="' + i + '"><b>' + E(name) + '</b><i>' + (installed(i) ? '<span class="pminst">' + E(hr() ? "instalirano" : "installed") + '</span>' : E(st === 1 ? (hr() ? "1 korak" : "1 step") : (st + (hr() ? " koraka" : " steps")))) + '</i><small>' + E(IDEAS[i][1] || "") + '</small></button>';
         });
         if (!n) return;
-        h += '<details class="pmcat" data-bcat="' + c[0] + '"' + (openB[c[0]] ? " open" : "") + '><summary><svg class="pmci" viewBox="0 0 24 24" aria-hidden="true">' + ICON[c[0]] + '</svg><span>' + E(hr() ? c[2] : c[1]) + '</span><em>' + n + '</em></summary><div class="pmitems">' + items + '</div></details>';
+        h += '<details class="pmbcat pmcat" data-bcat="' + c[0] + '"' + (openB[c[0]] ? " open" : "") + '><summary><svg class="pmci" viewBox="0 0 24 24" aria-hidden="true">' + ICON[c[0]] + '</svg><span>' + E(hr() ? c[2] : c[1]) + '</span><em>' + n + '</em></summary><div class="pmitems">' + items + '</div></details>';
       });
-      return h + '</div></div>';
+      return h;
+  };
+  window.buildPage = function () {
+      if (typeof openCmd !== "undefined" && openCmd !== "") return buildCommandPage();
+      return '<div class="stack pmplan pmbuild"><p class="pmfine pmintro">' + E(hr() ? "Dodir na alat otvara njegove naredbe. Instalira se samo ono što nedostaje, i ništa se ne pokreće dok ne pritisneš Pokreni." : "Tap a tool to see its commands. Only what is missing gets installed, and nothing runs until you press Run.") + '</p><div class="pmcats">' + window.pmBuildCats() + '</div></div>';
   };
   doc.addEventListener("toggle", function (e) { var d = e.target; if (d && d.getAttribute && d.getAttribute("data-bcat")) openB[d.getAttribute("data-bcat")] = d.open; }, true);
 })();
@@ -9055,6 +9189,10 @@ familyRunCheck();
 })();
 
 
+</script>
+<script>
+/* links from the shared About and Licenses pages open through this app's own bridge */
+document.addEventListener("mfam-open", function (e) { try { MeridianPhone.open(String(e.detail.url)); e.preventDefault(); } catch (er) {} });
 </script>
 </body>
 </html>

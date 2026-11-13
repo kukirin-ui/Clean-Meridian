@@ -3310,3 +3310,6 @@ async function doSend() {
 refreshKeyFlag();
 paint();
 mFamilyPrefsPull();
+
+/* links from the shared About and Licenses pages open through this app's own bridge */
+document.addEventListener("mfam-open", function (e) { try { MeridianPhone.open(String(e.detail.url)); e.preventDefault(); } catch (er) {} });

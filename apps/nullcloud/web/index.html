@@ -1884,5 +1884,9 @@ setInterval(function () { if (!state.running && !document.hidden) checkEngine();
 })();
 
 </script>
+<script>
+/* links from the shared About and Licenses pages open through this app's own bridge */
+document.addEventListener("mfam-open", function (e) { try { MeridianPhone.openUrl(String(e.detail.url)); e.preventDefault(); } catch (er) {} });
+</script>
 </body>
 </html>

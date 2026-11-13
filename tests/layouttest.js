@@ -3,7 +3,7 @@
 const fs = require("fs"), path = require("path"), { chromium } = require("playwright");
 const ROOT = path.resolve(__dirname, ".."); let fails = 0;
 const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " + x : "")); if (!c) fails++; };
-const PAGES = { www_gaming: ["Dash", "Hardware", "System", "Battery", "Security", "Tools"], www_parallel: ["Home", "Build", "Plan", "Console", "Files", "APIs", "Tools"], www_nullcloud: ["Home", "Read", "Library", "Model", "Settings"], www: [""] };
+const PAGES = { www_gaming: ["Dash", "Hardware", "System", "Battery", "Security", "Tools"], www_parallel: ["Home", "Diagnose", "Plan", "Console", "Files", "APIs", "Tools"], www_nullcloud: ["Home", "Read", "Library", "Model", "Settings"], www: [""] };
 const CHECK = () => {
   const out = [], vis = e => { const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false; for (let a = e; a; a = a.parentElement) { const c = getComputedStyle(a); if (c.display === "none" || c.visibility === "hidden" || +c.opacity === 0) return false; } return true; };
   const framed = a => { const c = getComputedStyle(a); return parseFloat(c.borderLeftWidth) > 0 && c.borderLeftStyle !== "none" && !/rgba\([^)]*, 0\)/.test(c.borderLeftColor); };

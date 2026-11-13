@@ -685,9 +685,9 @@
   D.addEventListener('click', function (e) {
     var b = e.target && e.target.closest ? e.target.closest('[data-mfam-url]') : null; if (!b) return;
     var u = b.getAttribute('data-mfam-url');
-    try { if (W.MeridianPhone && W.MeridianPhone.open) { W.MeridianPhone.open(u); return; } } catch (er) { }
-    try { if (W.NC && W.NC.openUrl) { W.NC.openUrl(u); return; } } catch (er) { }
-    try { W.open(u, '_blank'); } catch (er) { }
+    /* each app opens the link with its own bridge (it answers the mfam-open event); a plain browser opens it itself */
+    var ev = new CustomEvent('mfam-open', { detail: { url: u }, cancelable: true });
+    if (D.dispatchEvent(ev)) { try { W.open(u, '_blank'); } catch (er) { } }
   });
   D.addEventListener('click', function (e) {
     var b = e.target && e.target.closest ? e.target.closest('[data-mfam-k]') : null; if (!b) return;
