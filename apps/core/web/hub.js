@@ -365,6 +365,17 @@
     try { if (prefs().haptics !== false && window.HubNative && HubNative.haptic) HubNative.haptic(); } catch (er) { }
   });
   if (prefsEl) prefsEl.addEventListener('input', function (e) { if (e.target && e.target.id === 'pwin') setPref('window', Math.max(0, Math.min(100, Number(e.target.value) || 0))); });
+  /* Licenses: its own page, opened from Settings (the same words and texts as in the other four apps) */
+  function licOpen() {
+    var E = function (x) { return String(x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    var box = document.getElementById('mfam-lic'); if (!box) { box = document.createElement('div'); box.id = 'mfam-lic'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Licenses'); document.body.appendChild(box); }
+    box.innerHTML = '<div class="lich"><b>Licenses</b><button type="button" class="ghost" id="plicclose">Close</button></div>' +
+      '<p><b>Acknowledgements</b></p><p>With sincere gratitude to the AI assistants that helped build this: ChatGPT, Claude, Gemini and Grok, and to the open-source community whose work is listed below.</p>' +
+      '<p>Recipes: written by Alen Požun from his own forum answers, some drafted with AI assistance.</p><p>Meridian Family © 2026 Alen Požun</p><p><b>Open-source licences</b></p>' +
+      (window.MERIDIAN_LICENSES || []).map(function (l) { return '<details><summary>' + E(l.name) + ' · ' + E(l.licence) + '</summary><p>Used in: ' + E(l.where) + '</p><pre>' + E(l.text) + '</pre></details>'; }).join('');
+    document.getElementById('plicclose').onclick = function () { box.remove(); };
+  }
+  var plic = document.getElementById('plic'); if (plic) plic.addEventListener('click', licOpen);
   var stReport = '';
   function runSelfTest() {
     var box = document.getElementById('st'), cp = document.getElementById('stcopy');

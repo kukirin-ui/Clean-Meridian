@@ -21,6 +21,27 @@ SHARED = os.path.join(ROOT, "shared", "web")
 OUT = os.path.join(ROOT, "out", "assets")
 APPS = {"chat": "www", "gaming": "www_gaming", "parallel": "www_parallel", "nullcloud": "www_nullcloud", "core": "hub"}
 INCLUDE = re.compile(r"/\*#include ([\w./-]+)#\*/")
+THIRD = os.path.join(ROOT, "apps", "core", "android", "third_party", "libadb-android")
+# name, where it is used, licence, the licence text shown (a file in this repository, or a line that says where to read it)
+LICENCES = [
+    ("libadb-android", "Meridian Core", "MIT, Apache-2.0, BSD-3-Clause", [os.path.join(THIRD, "NOTICE"), os.path.join(THIRD, "LICENSE-MIT.txt"), os.path.join(THIRD, "LICENSE-BSD-3-Clause.txt")]),
+    ("AndroidX, Jetpack Compose and Conscrypt", "Meridian Core", "Apache-2.0", [os.path.join(THIRD, "LICENSE-Apache-2.0.txt")]),
+    ("Bouncy Castle", "Meridian Core", "Bouncy Castle Licence (MIT style)", "Copyright (c) 2000-2024 The Legion of the Bouncy Castle Inc. (https://www.bouncycastle.org). The licence text is at https://www.bouncycastle.org/licence.html"),
+    ("BoringSSL", "Meridian Core", "its own open-source licences", "The licence text is at https://boringssl.googlesource.com/boringssl/+/HEAD/LICENSE"),
+    ("Source Serif", "Meridian Core", "SIL Open Font License 1.1", [os.path.join(ROOT, "apps", "core", "web", "fonts", "OFL.md")]),
+    ("Open English WordNet", "optional download in Meridian Chat", "CC BY 4.0", "The licence text is at https://creativecommons.org/licenses/by/4.0/legalcode"),
+]
+
+
+def licences_js():
+    """meridian-licenses.js: the open-source notices, read when the Licenses page is opened."""
+    rows = []
+    for name, where, licence, text in LICENCES:
+        if isinstance(text, list):
+            text = "\n\n".join(open(f, encoding="utf-8").read().strip() for f in text)
+        rows.append({"name": name, "where": where, "licence": licence, "text": text})
+    return "/* Built by tools/assemble.py from the licence files in this repository. Do not edit. */\nwindow.MERIDIAN_LICENSES = " + json.dumps(rows, ensure_ascii=False) + ";\n"
+
 
 
 def copy(src, dst):
@@ -39,6 +60,7 @@ def include(match):
 
 
 def main():
+    licences = licences_js()
     manifest = json.load(open(os.path.join(SHARED, "shared.json"), encoding="utf-8"))
     for app, folder in APPS.items():
         out = os.path.join(OUT, folder)
@@ -47,6 +69,7 @@ def main():
             if app in apps:
                 copy(os.path.join(SHARED, name.rstrip("/")), os.path.join(out, name.rstrip("/")))
         copy(os.path.join(ROOT, "apps", app, "web"), out)   # the app's own files win over shared ones
+        open(os.path.join(out, "meridian-licenses.js"), "w", encoding="utf-8").write(licences)
         page = os.path.join(out, "index.html")
         html = open(page, encoding="utf-8").read()
         open(page, "w", encoding="utf-8").write(INCLUDE.sub(include, html))
