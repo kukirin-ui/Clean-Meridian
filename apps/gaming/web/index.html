@@ -1372,6 +1372,11 @@ function restoreNav(s) {
   more = s.more;
   openCmd = s.openCmd;
 }
+/* one labelled Back at the top of an inner page; pages that draw their own Back keep theirs */
+function backPill(body) {
+  if (!navStack.length || /id="(moreback|shelfback|clback|pmback|sheetback)"/.test(body)) return "";
+  return '<button class="ghost winbackpill" type="button" data-winback>' + esc(t("back")) + '</button>';
+}
 function goNav(patch, opts) {
   closeSetMenu();
   const cur = captureNav();
@@ -3880,7 +3885,7 @@ function render() {
         en: "In-game FPS, game mode and force stop work without Shizuku or root once Core is paired.",
         hr: "FPS u igri, game mode i prisilno zaustavljanje rade bez Shizukua i roota kad je Core uparen." } })
     : "";
-  main.innerHTML = '<section class="win"><div class="wintop">' + (navStack.length ? '<button class="winback" type="button" data-winback aria-label="Back"></button>' : "") + '<b id="pagetitle">' + windowTitle() + '</b></div><div class="winbody">' + coreCard + '<div class="page' + readings + '">' + pageBody + '</div></div></section>';
+  main.innerHTML = '<section class="win"><div class="wintop"><b id="pagetitle">' + windowTitle() + '</b></div><div class="winbody">' + coreCard + '<div class="page' + readings + '">' + backPill(pageBody) + pageBody + '</div></div></section>';
   if (window.__sameRender) { const wbx = main.querySelector(".winbody"); if (wbx) wbx.classList.add("norise"); }
   if (coreCard) MeridianCoreCard.wire(main, prefs.lang, function () { render(); });
   const imeOn = document.body.classList.contains("ime");

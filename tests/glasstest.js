@@ -26,7 +26,7 @@ const WINDOWS = {
     ["Recipe library", kb, "#mkb", "full"], ["Help sheet", 'openSheet("help")', ".sheet", "full"]],
   www_nullcloud: [["apps drawer", fam, "#mshell-drawer", "drawer"], ["dialog", dlg, ".mf-dlg", "card"], ["Recipe library", kb, "#mkb", "full"], ["toast", toast, ".toast", "chip"]]
 };
-const RADIUS = { card: ["24px", "24px", "24px"], sheet: ["24px", "24px", "0px"], drawer: ["0px", "24px", "24px"], full: ["0px", "0px", "0px"], chip: ["16px", "16px", "16px"] };
+const RADIUS = { card: ["18px", "18px", "18px"], sheet: ["18px", "18px", "0px"], drawer: ["0px", "18px", "18px"], full: ["0px", "0px", "0px"], chip: ["14px", "14px", "14px"] };
 const SETTINGS = { www: 'drawerOpen = false; xsheet = "settings"; paint()', www_gaming: nav("settings"), www_parallel: nav("settings"), www_nullcloud: 'go("settings")' };
 const SCRIMS = ".mf-veil,.mcs-veil,#mshell-veil,.x-dim,.x-dim2";
 

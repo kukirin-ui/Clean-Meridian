@@ -1031,7 +1031,7 @@ html:root body .winbody.norise > * { animation: none !important; }
 <main id="main"></main>
 <div id="srstatus" class="sr-only" role="status" aria-live="polite"></div>
 <div id="toast" class="toast" aria-hidden="true"></div>
-<form id="dock"><textarea id="line" rows="1" placeholder="Type a command" aria-label="Command" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="enter" wrap="soft"></textarea><button class="btn" type="submit" style="width:auto" id="dockrun">Run</button></form>
+<form id="dock"><span class="dollar" aria-hidden="true">$</span><textarea id="line" rows="1" placeholder="Type a command" aria-label="Command" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="enter" wrap="soft"></textarea><button class="btn" type="submit" style="width:auto" id="dockrun">Run</button></form>
 <div id="cheat" hidden role="dialog" aria-label="Keyboard shortcuts">
   <div class="cheatcard">
     <h2 id="cheattitle">Shortcuts</h2>
@@ -1779,6 +1779,11 @@ function restoreNav(s) {
   more = s.more;
   openCmd = s.openCmd;
   editing = !!s.editing;
+}
+/* one labelled Back at the top of an inner page; pages that draw their own Back keep theirs */
+function backPill(body) {
+  if (!navStack.length || view === "console" || /id="(moreback|shelfback|clback|pmback|sheetback)"/.test(body)) return "";
+  return '<button class="ghost winbackpill" type="button" data-winback>' + esc(t("back")) + '</button>';
 }
 function goNav(patch, opts) {
   closeSetMenu();
@@ -4877,7 +4882,7 @@ function render() {
         en: "Optional: with Core, theme, language and other settings stay the same in every Meridian app.",
         hr: "Po želji: uz Core tema, jezik i ostale postavke ostaju iste u svim Meridian appovima." } })
     : "";
-  main.innerHTML = '<section class="win"><div class="wintop">' + (navStack.length ? '<button class="winback" type="button" data-winback aria-label="Back"></button>' : commandScreen() ? '<span class="termbit" aria-hidden="true">&gt;<i></i></span>' : "") + '<b id="pagetitle">' + windowTitle() + '</b></div><div class="winbody">' + coreCard + '<div class="page' + (view === "plan" ? " typing" : "") + readings + '">' + pageBody + '</div></div></section>';
+  main.innerHTML = '<section class="win"><div class="wintop">' + (commandScreen() ? '<span class="termbit" aria-hidden="true">&gt;<i></i></span>' : "") + '<b id="pagetitle">' + windowTitle() + '</b></div><div class="winbody">' + coreCard + '<div class="page' + (view === "plan" ? " typing" : "") + readings + '">' + backPill(pageBody) + pageBody + '</div></div></section>';
   if (window.__sameRender) { const wbx = main.querySelector(".winbody"); if (wbx) wbx.classList.add("norise"); }
   if (coreCard) MeridianCoreCard.wire(main, prefs.lang, function () { render(); });
   const imeOn = document.body.classList.contains("ime");

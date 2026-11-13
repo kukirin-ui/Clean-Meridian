@@ -1223,7 +1223,7 @@ document.addEventListener("click", function (ev) {
   try { go("read"); } catch (e) {}
   setTimeout(function () { var id = k === "pdf" ? "pickpdf" : "pastebtn"; var n = document.getElementById(id); if (n) n.click(); }, 60);
 }, true);
-function win(title, body) { return '<section class="win"><div class="wintop">' + (state.view !== "home" ? '<button class="winback" type="button" data-winback aria-label="Back"></button>' : "") + '<b>' + esc(title) + '</b></div><div class="winbody">' + body + '</div></section>'; }
+function win(title, body) { return '<section class="win"><div class="wintop"><b>' + esc(title) + '</b></div><div class="winbody">' + (state.view !== "home" && !/id="libback"/.test(body) ? '<button class="ghost winbackpill" type="button" data-winback>' + esc(t("back")) + '</button>' : "") + body + '</div></section>'; }
 function kv(k, v) { return '<div class="kv"><span>' + esc(k) + '</span><b>' + esc(v) + '</b></div>'; }
 function actionGrid(prefix) {
   return '<div class="agrid">' + ACTIONS.map(function (a) {

@@ -661,7 +661,7 @@
     if (!D.getElementById('mfam-css')) W.MfxFamily.html();   /* the shared styles */
     return '<article class="' + (cls || 'plate stack') + ' mfam-about"><b>' + T.about + '</b><p>' + T.what + '</p>' +
       '<div class="mfam-seg"><button type="button" class="ghost" data-mfam-url="' + SITE + '">' + T.site + '</button><button type="button" class="ghost" data-mfam-url="' + SITE + 'docs.html">' + T.docs + '</button></div>' +
-      '<p class="mfam-note">Meridian Family © 2026 Alen Požun</p></article>';
+      '</article>';
   };
   /* Licenses: its own page, opened from Settings. The texts are in meridian-licenses.js, read only when the page is opened. */
   function licOpen() {

@@ -40,7 +40,7 @@
     'html.mfx-q.mfx-light,html.mfx-q[data-theme="light"]{--q-edge:rgba(20,24,40,.09);--q-edge2:rgba(20,24,40,.17);--q-shine:rgba(255,255,255,.7);--q-text:#141826;--q-mut:rgba(30,36,56,.66);--q-ink:0 1px 2px rgba(255,255,255,.85)}',
     /* Meridian Glass tokens: the same in every app and every window */
     'html.mfx-q{--g-fill:linear-gradient(180deg,rgb(20 22 42 / var(--win-g1,.46)),rgb(8 9 20 / var(--win-g2,.58)));--g-blur:blur(20px) saturate(1.6);--g-edge:rgba(255,255,255,.13);--g-hi:rgba(255,255,255,.16);' +
-      '--g-shadow:0 28px 70px -24px rgba(0,0,0,.8);--g-r:24px;--g-r-chip:16px;--g-scrim:rgba(4,5,12,.42);--g-inner:rgba(255,255,255,.045)}',
+      '--g-shadow:0 28px 70px -24px rgba(0,0,0,.8);--g-r:18px;--g-r-chip:14px;--g-scrim:rgba(4,5,12,.42);--g-inner:rgba(255,255,255,.045)}',
     'html.mfx-q.mfx-light,html.mfx-q[data-theme="light"]{--g-fill:linear-gradient(180deg,rgb(252 252 255 / var(--win-l1,.62)),rgb(238 240 248 / var(--win-l2,.72)));--g-edge:rgba(20,24,40,.12);--g-hi:rgba(255,255,255,.9);' +
       '--g-shadow:0 28px 70px -28px rgba(20,24,40,.35);--g-scrim:rgba(20,24,40,.22);--g-inner:rgba(20,24,40,.04)}',
 
@@ -54,7 +54,7 @@
     Q + '{--frame-c:var(--q-edge);--frame-w:1px;--line:var(--q-edge);--accent-border:var(--q-edge2)}',
 
     /* pages: no fill, no blur, the scene shows through; a rim of light travels round the edge */
-    Q + '.win{background:transparent!important;border:0!important;border-radius:28px!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;isolation:isolate}',
+    Q + '.win{background:transparent!important;border:0!important;border-radius:var(--g-r)!important;overflow:hidden;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;isolation:isolate}',
     Q + '.win::after{' + RIM + '}',
     Q + '.winbody{text-shadow:var(--q-ink)}',
     Q + '.winbody .btn,' + Q + '.winbody code,' + Q + '.winbody pre,' + Q + '.winbody input,' + Q + '.winbody textarea,' + Q + '.winbody select{text-shadow:none}',
@@ -116,11 +116,23 @@
     /* the page window: a calm window behind the text and data of every page (Showcase on = the full picture instead) */
     'html.mfx-q:root:not(.mfx-show) body .win{background:linear-gradient(180deg,rgb(14 16 34 / var(--win-a,.85)),rgb(6 7 16 / var(--win-a,.85)))!important;box-shadow:inset 0 0 0 1px var(--g-edge),inset 0 1px 0 var(--g-hi),var(--g-shadow)!important}',   /* no blur and no border: cheap to draw, and the page keeps its own measures */
     'html.mfx-q.mfx-light:root:not(.mfx-show) body .win{background:linear-gradient(180deg,rgb(252 252 255 / var(--win-a,.85)),rgb(238 240 248 / var(--win-a,.85)))!important}',
-    'html.mfx-q:root:not(.mfx-show) body .win::after{display:none!important}',
     'html.mfx-q:root:not(.mfx-show) body .winbody{text-shadow:none}',
-    /* Back on inner pages */
-    Q + '.winback{position:absolute;left:8px;top:50%;transform:translateY(-50%);z-index:3;width:36px;height:36px;min-width:36px;min-height:36px;padding:0;border-radius:50%!important;border:1px solid var(--g-edge)!important;background:var(--g-inner)!important;box-shadow:none!important;color:var(--q-text)!important;cursor:pointer}',
-    Q + '.winback::before{content:"";position:absolute;left:14px;top:12px;width:9px;height:9px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg)}',
+    /* Back on inner pages: one labelled button at the top of the page */
+    Q + '.winbackpill{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;width:auto;min-height:40px;margin:0 0 10px;padding:0 16px 0 12px}',
+    Q + '.winbackpill::before{content:"";width:8px;height:8px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-left:4px}',
+    /* a page ends inside its window: the last lines fade out at the bottom edge instead of running into it */
+    Q + '.winbody{padding-bottom:26px!important;-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 26px),transparent)}',
+    /* a section title is a title, not a dark bar */
+    Q + '.deskbar{background:transparent!important;border:0!important;padding-left:2px!important;padding-right:2px!important;min-height:0!important}',
+    /* About: this app's part and the family part follow each other with no empty screen between */
+    Q + '.about-screen{min-height:0!important;flex:none!important}',
+    /* sheets and menus open at the same size as the pages */
+    'html.mfx-q:root[data-family="parallel"] body .sheet>*,html.mfx-q:root[data-family="gaming"] body .sheet>*,html.mfx-q:root[data-family="parallel"] body .v16sheet>*,html.mfx-q:root[data-family="gaming"] body .setmenu>*,html.mfx-q:root[data-family="parallel"] body .setmenu>*{zoom:.8}',
+    /* the Console line: a prompt sign, inside the window's width, lifted off the page */
+    Q + '#dock{left:18px!important;right:18px!important}',
+    Q + '#dock .dollar{position:absolute;left:16px;bottom:14px;z-index:2;font:var(--term-size,13px)/1.45 ui-monospace,monospace;color:' + A + ';pointer-events:none}',
+    Q + '#dock textarea#line{padding-left:32px!important;border-radius:14px!important;background:rgb(8 9 20 / .94)!important;box-shadow:0 14px 34px -10px rgba(0,0,0,.85),inset 0 1px 0 var(--g-hi)!important}',
+    'html.mfx-q.mfx-light:root body #dock textarea#line{background:rgb(252 252 255 / .96)!important}',
     /* the readings speak for themselves: no file-path lines under them */
     'html.mfx-q .g4src,html.mfx-q .gpusrc,html.mfx-q .phsrc,html.mfx-q .x-src{display:none!important}',
     /* no grey box on a press, and none behind the Meridian logo */
@@ -150,7 +162,7 @@
     'html.mfx-q[data-family="chat"] #send,html.mfx-q[data-family="chat"] .x-send{box-shadow:0 0 26px -4px var(--x-a),inset 0 1px 0 rgba(255,255,255,.5)!important}',
 
     /* 2.5.0 look: one corner radius and one 8 px gap for every app, round gauges that fill with the value, no grid backgrounds */
-    'html.mfx-q{--fam-r:20px;--fam-gap:8px;--fs-r:var(--fam-r);--frame-r:var(--fam-r);--fs-gap:var(--fam-gap);--cell-gap:var(--fam-gap)}',
+    'html.mfx-q{--fam-r:14px;--fam-gap:8px;--fs-r:var(--fam-r);--frame-r:var(--fam-r);--fs-gap:var(--fam-gap);--cell-gap:var(--fam-gap)}',
     'html.mfx-q body::before{background-image:none!important}',
     'html.mfx-q .ambient-scan,html.mfx-q .x-floor{display:none!important}',
     Q + '.mark{background-image:none!important}',

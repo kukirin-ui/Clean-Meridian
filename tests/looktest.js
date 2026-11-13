@@ -29,9 +29,9 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
   for (const app of ["www_gaming", "www_parallel", "www_nullcloud"]) {
     const p = await page(app);
     await p.evaluate(a => { try { if (a === "www_nullcloud") go("settings"); else { view = "settings"; more = ""; render(); } } catch (e) {} }, app); await p.waitForTimeout(400);
-    const r = await p.evaluate(() => ({ plates: Array.from(document.querySelectorAll(".plate")).slice(0, 6).map(e => getComputedStyle(e).borderTopLeftRadius === (e.querySelector(".setrow") ? "24px" : "20px") ? "ok" : getComputedStyle(e).borderTopLeftRadius), grid: getComputedStyle(document.body, "::before").backgroundImage, scan: Array.from(document.querySelectorAll(".ambient-scan")).map(e => getComputedStyle(e).display) }));
+    const r = await p.evaluate(() => ({ plates: Array.from(document.querySelectorAll(".plate")).slice(0, 6).map(e => getComputedStyle(e).borderTopLeftRadius === (e.querySelector(".setrow") ? "18px" : "14px") ? "ok" : getComputedStyle(e).borderTopLeftRadius), grid: getComputedStyle(document.body, "::before").backgroundImage, scan: Array.from(document.querySelectorAll(".ambient-scan")).map(e => getComputedStyle(e).display) }));
     radii[app] = r.plates;
-    ok(r.plates.length && r.plates.every(x => x === "ok"), app + ": every card has the family radius (20 px; settings plates are window glass, 24 px)", r.plates.join(","));
+    ok(r.plates.length && r.plates.every(x => x === "ok"), app + ": every card has the family radius (14 px; settings plates are window glass, 18 px)", r.plates.join(","));
     ok((r.grid === "none" || !/linear-gradient/.test(r.grid)) && r.scan.every(d => d === "none"), app + ": no grid background", r.grid.slice(0, 60));
     await p.close();
   }
