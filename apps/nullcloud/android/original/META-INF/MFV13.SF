@@ -1,0 +1,32 @@
+Signature-Version: 1.0
+Created-By: 1.0 (Android)
+SHA-256-Digest-Manifest: NVmT4sKbdl50f/UY95rkiyEl3JfBxYnfcqijO0skXbk=
+X-Android-APK-Signed: 2, 3
+
+Name: AndroidManifest.xml
+SHA-256-Digest: TLTLcYnhvBBd4xWzt5hxXy6Z4B0xl0OPZJL14MRQsk8=
+
+Name: assets/www/index.html
+SHA-256-Digest: 8Dw5gsmTinkif+6GxZzT5NO/fCBvGw8viNGWYMpT4mA=
+
+Name: classes.dex
+SHA-256-Digest: sSn4gwrDEK7U8xnbwQAzKHk2MxBXUWnLA884+bAIkAQ=
+
+Name: classes2.dex
+SHA-256-Digest: RI/BPBMF7YLODpcW+d4ciL4qVUZUqy2VGPu0mi1sboI=
+
+Name: res/drawable/ic_launcher.png
+SHA-256-Digest: KoZY6dxKxn2BPMT/r/QV7hbXM7I+MNryAqVlU4d4PQk=
+
+Name: res/xml/backup_rules.xml
+SHA-256-Digest: CuF3ldeo0uDy0mhUw8KrqLc9px9d1/G4vbOkxGJoqPk=
+
+Name: res/xml/data_extraction_rules.xml
+SHA-256-Digest: u+EHbt3kttCDRUN8au1ZP4sLp3Z0rGmiSLsgVTQxMxA=
+
+Name: res/xml/network_security_config.xml
+SHA-256-Digest: Sq0ab1/CpxCrc5GxG3e6RBSVQ+bw4AKFur6y/ZEiSZg=
+
+Name: resources.arsc
+SHA-256-Digest: CvbVvrBGUj8XMe3rULjCIXASmMSG6v6XFEQtJw9lk7c=
+

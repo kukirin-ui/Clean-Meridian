@@ -1,0 +1,57 @@
+package com.meridian.port;
+
+import android.content.Context;
+import android.database.ContentObserver;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebView;
+
+import java.util.HashSet;
+import java.util.Set;
+
+/**
+ * 2.5.0: window.MeridianData in each of the four apps: the family's shared data in Meridian Core
+ * (content://com.meridian.core.data, FamilyDataProvider; signature permission FAMILY_PREFS). Direct Binder calls, no polling:
+ * a namespace the page watches calls window.__meridianData(namespace) when Core says it changed.
+ * Every method answers "" (or "0") when Core is not installed, so each app keeps working alone.
+ */
+public final class Data {
+    private static final Uri BASE = Uri.parse("content://com.meridian.core.data");
+    private final WebView web;
+    private final Context ctx;
+    private final Set<String> watched = new HashSet<String>();
+
+    Data(WebView w) { web = w; ctx = w.getContext().getApplicationContext(); }
+
+    private Bundle call(String method, String ns, String k, String v) {
+        Bundle x = new Bundle();
+        if (k != null) x.putString("k", k);
+        if (v != null) x.putString("v", v);
+        try { return ctx.getContentResolver().call(BASE, method, ns, x); } catch (Throwable t) { return null; }
+    }
+
+    @JavascriptInterface public String available() { Bundle b = call("get", "meta", "ping", null); return b != null ? "1" : "0"; }
+    @JavascriptInterface public String get(String ns, String k) { Bundle b = call("get", ns, k, null); return b == null || b.getString("v") == null ? "" : b.getString("v"); }
+    @JavascriptInterface public String put(String ns, String k, String v) { return call("put", ns, k, v) != null ? "ok" : ""; }
+    @JavascriptInterface public String del(String ns, String k) { return call("del", ns, k, null) != null ? "ok" : ""; }
+    @JavascriptInterface public String list(String ns) { Bundle b = call("list", ns, null, null); return b == null || b.getString("v") == null ? "{}" : b.getString("v"); }
+    @JavascriptInterface public String add(String ns, String v) { Bundle b = call("add", ns, null, v); return b == null || b.getString("k") == null ? "" : b.getString("k"); }
+    @JavascriptInterface public String clear(String ns) { return call("clear", ns, null, null) != null ? "ok" : ""; }
+
+    @JavascriptInterface
+    public String watch(final String ns) {
+        synchronized (watched) { if (!watched.add(ns)) return "ok"; }
+        try {
+            ctx.getContentResolver().registerContentObserver(Uri.parse("content://com.meridian.core.data/" + ns), false,
+                new ContentObserver(new Handler(Looper.getMainLooper())) {
+                    @Override public void onChange(boolean self) {
+                        try { web.evaluateJavascript("window.__meridianData&&window.__meridianData(" + Port.quote(ns) + ")", null); } catch (Throwable t) { }
+                    }
+                });
+            return "ok";
+        } catch (Throwable t) { synchronized (watched) { watched.remove(ns); } return ""; }
+    }
+}

@@ -1,0 +1,17 @@
+# signing keys never go into the repo
+*.p12
+*.jks
+*.keystore
+keys.env
+# build output and scratch
+out/*
+!out/.gitkeep
+/work/
+__pycache__/
+.DS_Store
+
+# copied in by the build (out/assets/hub)
+apps/core/android/core/src/main/assets/hub/
+apps/core/android/**/build/
+apps/core/android/.gradle/
+brand/pack/

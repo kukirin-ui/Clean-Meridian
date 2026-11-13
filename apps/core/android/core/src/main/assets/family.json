@@ -1,0 +1,70 @@
+{
+  "catalogVersion": 1,
+  "apps": [
+    {
+      "id": "core",
+      "package": "com.meridian.core",
+      "name": "Meridian Core",
+      "accent": "#C5CAD3",
+      "versionName": "1.4.5",
+      "versionCode": 11,
+      "size": 34326800,
+      "sha256": "315f9b1c0415bd40789e202cae3fea3c628b5f25b7aecc91f4ed1a551ca9095c",
+      "url": "https://raw.githubusercontent.com/kukirin-ui/Meridian-Family/main/site/apk/MeridianCore.apk",
+      "changelog": "About and the pairing help button open copyright and support mail at kalyx.solutions@proton.me. Cards stay dark.",
+      "purpose": "Wireless debugging and shared family settings"
+    },
+    {
+      "id": "gaming",
+      "package": "com.meridian.shell.gaming",
+      "name": "Meridian Gaming",
+      "accent": "#FF5A1F",
+      "versionName": "1.4.3",
+      "versionCode": 12,
+      "size": 1062443,
+      "sha256": "efc4f47f002f713d294d0cc7bb4bf0b6e664337668c818ad1b2d1dde26335911",
+      "url": "https://raw.githubusercontent.com/kukirin-ui/Meridian-Family/main/site/apk/MeridianGaming.apk",
+      "changelog": "A short sideways phone keeps the four gauges in one row. The bottom bar stays under the window. Readings are unchanged.",
+      "purpose": "Phone monitoring and game tuning"
+    },
+    {
+      "id": "parallel",
+      "package": "com.meridian.parallel",
+      "name": "Parallel",
+      "accent": "#3B9EFF",
+      "versionName": "1.1.9",
+      "versionCode": 11,
+      "size": 621072,
+      "sha256": "9065d51e1d8e8fdbf3868d2ae38cfb2f431b05a9e7e67c014aa57b1886c1805a",
+      "url": "https://raw.githubusercontent.com/kukirin-ui/Meridian-Family/main/site/apk/Parallel.apk",
+      "changelog": "On a short sideways phone, files and plans keep a scrolling text well. The console layout is unchanged. Heat and plan rules are unchanged.",
+      "purpose": "Builds, files, and scheduled work"
+    },
+    {
+      "id": "chat",
+      "package": "com.meridian.chat",
+      "name": "Meridian Chat",
+      "accent": "#8B6CFF",
+      "versionName": "1.5.5",
+      "versionCode": 13,
+      "size": 5414218,
+      "sha256": "67e1b882271fb45f56e6320487525fc918684546fd8394912612b63d61f2d4ef",
+      "url": "https://raw.githubusercontent.com/kukirin-ui/Meridian-Family/main/site/apk/MeridianChat.apk",
+      "changelog": "New, in the room header, opens an empty chat. The message box sits on the bottom bar. The title is that chat.",
+      "purpose": "Local and online chat"
+    },
+    {
+      "id": "nullcloud",
+      "package": "com.meridian.nullcloud",
+      "name": "NullCloud",
+      "accent": "#22D3A6",
+      "versionName": "1.0.7",
+      "versionCode": 9,
+      "size": 49926,
+      "sha256": "6bc378f761f02dea63798b4fa1abd7edcb73dc1614f1ff79ea0fe3ee1007e941",
+      "url": "https://raw.githubusercontent.com/kukirin-ui/Meridian-Family/main/site/apk/NullCloud.apk",
+      "changelog": "Invoice lays out pasted lines on this phone and adds the amounts that include cents. Nothing is sent and nothing is paid. A short sideways phone keeps the result in a scrolling well.",
+      "purpose": "On-device reading"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "meridian-mesh-v2",
+  "models_dir": "~/models",
+  "models": [],
+  "jobs": {"extract": 1, "recipe": 2, "check": 3, "plan": 4},
+  "keep_loaded": 1,
+  "port": 8090,
+  "thermal": {"pause_c": 0, "resume_c": 0, "poll_s": 10},
+  "rules": {"icm": ["CONTEXT.md", "references/", "output/"], "tree": "INDEX.md thin index only"},
+  "pipeline": ["extract", "recipe", "check", "plan"],
+  "queue": {"dir": "queue/", "commands": ["new", "split", "claim", "done"], "chunk_max_tokens": 1500},
+  "eeat": {"min_score": 7, "checks": ["source link present", "author or org named", "date present", "claim matches source", "no invented numbers"]}
+}

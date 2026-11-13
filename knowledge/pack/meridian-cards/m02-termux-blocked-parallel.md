@@ -1,0 +1,13 @@
+# M02. Termux blocked Parallel (run permission or allow-external-apps)
+- **Problem:** A command from Parallel, Chat or Gaming never reaches Termux.
+- **Symptoms:** "Termux blocked Parallel: the Termux command permission is off", or "Connecting to Termux" never ends.
+- **Steps:**
+  1. Install Termux from F-Droid (not Play).
+  2. Allow the "Run commands in Termux environment" permission when Android asks (Parallel Home > Set up shows the prompt).
+  3. In Termux: `mkdir -p ~/.termux && grep -q '^allow-external-apps=true' ~/.termux/termux.properties || echo 'allow-external-apps=true' >> ~/.termux/termux.properties`, then `termux-reload-settings`.
+  4. Open Termux once so it has a running process, then run the command again.
+- **Why it works:** Termux accepts RUN_COMMAND only from apps holding its permission and only when allow-external-apps is true.
+- **Verify:** `grep allow-external-apps ~/.termux/termux.properties` prints `allow-external-apps=true`; Parallel Console `echo ok` prints ok with exit 0.
+- **Sources:** Termux wiki RUN_COMMAND Intent; Parallel System check output.
+- **Fixed by:** Meridian Family 2.4.3 build notes
+- **Used:** UNFILLED

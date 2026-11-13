@@ -1,0 +1,57 @@
+package com.meridian.port;
+
+import android.content.Context;
+import android.content.Intent;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebView;
+
+import java.lang.ref.WeakReference;
+
+/**
+ * 2.5.0: the app's port to the family. attach() adds window.MeridianData (Core's shared data, see Data), window.MeridianWork (Core's
+ * work service, see Work) and
+ * window.MeridianImport in each of the four apps, for the one-time import from the merged Meridian Family app
+ * (kit/port/port.js). pick() opens the system file picker (PickActivity); the chosen file's text comes back to the page as
+ * window.__meridianImport(text), or null when nothing was picked. No storage permission: the picker grants this one file.
+ * Attached in each MainActivity.onCreate (tools/build-app.sh compiles it into all four apps).
+ */
+public final class Port {
+    private static WeakReference<WebView> web = new WeakReference<WebView>(null);
+
+    public static void attach(WebView w) {
+        web = new WeakReference<WebView>(w);
+        try { w.addJavascriptInterface(new Port(), "MeridianImport"); } catch (Throwable t) { }
+        try { w.addJavascriptInterface(new Data(w), "MeridianData"); } catch (Throwable t) { }   /* Core's shared data */
+        try { w.addJavascriptInterface(new Work(w), "MeridianWork"); } catch (Throwable t) { }   /* Core's work service */
+    }
+
+    @JavascriptInterface
+    public void pick() {
+        WebView w = web.get();
+        if (w == null) return;
+        Context c = w.getContext();
+        try { c.startActivity(new Intent(c, PickActivity.class)); } catch (Throwable t) { deliver(null); }
+    }
+
+    static void deliver(final String text) {
+        final WebView w = web.get();
+        if (w == null) return;
+        w.post(new Runnable() { public void run() {
+            try { w.evaluateJavascript("window.__meridianImport&&window.__meridianImport(" + (text == null ? "null" : quote(text)) + ")", null); } catch (Throwable t) { }
+        } });
+    }
+
+    static String quote(String s) {
+        StringBuilder o = new StringBuilder(s.length() + 16).append('"');
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c == '"' || c == '\\') o.append('\\').append(c);
+            else if (c == '\n') o.append("\\n");
+            else if (c == '\r') o.append("\\r");
+            else if (c == '\t') o.append("\\t");
+            else if (c < 32 || c == 0x2028 || c == 0x2029) o.append(String.format("\\u%04x", (int) c));
+            else o.append(c);
+        }
+        return o.append('"').toString();
+    }
+}

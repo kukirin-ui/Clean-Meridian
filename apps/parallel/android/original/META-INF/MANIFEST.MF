@@ -1,0 +1,1673 @@
+Manifest-Version: 1.0
+
+Name: AndroidManifest.xml
+SHA-256-Digest: 7192PE7BTZ6vB/9LJwLpeJdGutL6ORfJLjDALnuAt9k=
+
+Name: assets/www/cluster-switch.js
+SHA-256-Digest: valQN0wGeHN+GKJBA0Sxqp7vjd0XfhIfQOHcJcqf7eA=
+
+Name: assets/www/config.json
+SHA-256-Digest: KDC4PANyphlsTOnomr5NEnR30dRTUKk3AwtICpHaa4c=
+
+Name: assets/www/core-link.js
+SHA-256-Digest: zEPvC/i2X9D1JuhoHjWQiamHx8Xys9tEj4tuOdXFZdQ=
+
+Name: assets/www/index.html
+SHA-256-Digest: bavWpVy68y7ydRgArZJ3/KI8rRcJ2+ur83d/6bGX0ws=
+
+Name: assets/www/mesh-v2/CONTEXT.md
+SHA-256-Digest: FBG808d4FAzZDft4BHZsX0q3ULBO2V3U9caWecuBN08=
+
+Name: assets/www/mesh-v2/INDEX.md
+SHA-256-Digest: IjtDMmaJA8WUHtJAtjMfiA7N9SH4D3Tmln8b8s4xF14=
+
+Name: assets/www/mesh-v2/INSTRUCTIONS.md
+SHA-256-Digest: YBBc/KLu84ToKIJWzCdAuNdpkNLmrwVAHMHCUYRUG7E=
+
+Name: assets/www/mesh-v2/ROUTER.md
+SHA-256-Digest: kL0Vdi7+jVezolnfBH0tURliHz3J6BlvrZU5c/BkScM=
+
+Name: assets/www/mesh-v2/RULES.md
+SHA-256-Digest: QL87ciYMPFsQwgZty3b0WvK0fcfKXWdIlHne31jviuY=
+
+Name: assets/www/mesh-v2/mesh.json
+SHA-256-Digest: BAo0UYlReizYm2gsWG4zacM9MXlAdVYURSVnhY8+tJ4=
+
+Name: assets/www/mesh-v2/my-knowledge/README.md
+SHA-256-Digest: ULnellyc0h/ou4Wc74Hk2fCxsPQNT6Axo5+iMps2vYo=
+
+Name: assets/www/mesh-v2/start-mesh.sh
+SHA-256-Digest: WYcnmGnRm0FDac8C10xCKQHYmEDcVKTgkyePGOHdguc=
+
+Name: assets/www/mesh-v2/task.py
+SHA-256-Digest: Cj7fmqeHobZ4ljRkjpV9NauAAQoJ/hjMHF1rJpvNUoI=
+
+Name: assets/www/mesh-v2/worker.py
+SHA-256-Digest: 2CxuUC9ZOFy2cq02F0oFJ+SuebTLFDjlFdmmF/FzvVw=
+
+Name: assets/www/sandbox-sets/INDEX.md
+SHA-256-Digest: Xr1xA5nzyefOE/Yfy2ZjaWiWPLDOQLukD4sBKGqEj5U=
+
+Name: assets/www/sandbox-sets/set-a/mesh.json
+SHA-256-Digest: DTZNrckERWuJeIbkAlplBjcortW1K5GxID2WKGbEpEo=
+
+Name: assets/www/sandbox-sets/set-a/queue.txt
+SHA-256-Digest: 1XgV1n3FUR6VbKPc8hj/JRg8uXffbwtupQLgdr35vIw=
+
+Name: assets/www/sandbox-sets/set-a/task-template.txt
+SHA-256-Digest: +e/2RCALxueacBm526LWpfNvYhOP6gDMlkwKEBUaTsM=
+
+Name: assets/www/sandbox-sets/set-b/mesh.json
+SHA-256-Digest: Lr48He7mgiCiGsGEhST+3Eq8IYF32rPUylNlvEQeLvk=
+
+Name: assets/www/sandbox-sets/set-b/queue.txt
+SHA-256-Digest: G+4m2DSRolDZE1zSqi/+sthStNVf0ntb/mpyHNFfUVA=
+
+Name: assets/www/sandbox-sets/set-b/task-template.txt
+SHA-256-Digest: 2eJKaSXo8pZPWuYO5QvcPB1et0XbV28zMxmnSSXDatc=
+
+Name: assets/www/skill-trees.js
+SHA-256-Digest: KpMhBqK7WVhuFFgjZplpgStMxmt4ySL6wZpcKCNXtKI=
+
+Name: assets/www/skills-workspace/MASTERED.md
+SHA-256-Digest: ipoNGbcQgZKLSSFSThU0Lw8gC1Kj/ncwmUBKaE1BHoM=
+
+Name: assets/www/skills-workspace/POLICY.md
+SHA-256-Digest: A9hq2XQTcVkskkLPdwEc+4LiNyMEg6358Ze130mouhA=
+
+Name: assets/www/skills-workspace/PSYCHOLOGY.md
+SHA-256-Digest: AVkPWjNhypj22Piohrc+GwyeYMDfsODRRvFNrXhTMe0=
+
+Name: assets/www/skills-workspace/ROADMAP.md
+SHA-256-Digest: UYPsY78ssP92u+BhUUVFhTr0dX5Nn1eHfr8CI6d0iMA=
+
+Name: assets/www/skills-workspace/THREE_TREES.md
+SHA-256-Digest: evXnsvtn3RcESuMmLZmEzgyHdDBUnuhdEr9WkagMnzY=
+
+Name: assets/www/skills-workspace/VERIFY-full.md
+SHA-256-Digest: wjMMQk8CnZO6WBA96xQilzprjkwC2c0Cjwi22hRcrUk=
+
+Name: assets/www/skills-workspace/agent.md
+SHA-256-Digest: 31wkV00s2B+fWTeWGCFf53u6TrVL+QDVNYFrOc54KM0=
+
+Name: assets/www/skills-workspace/agents/1-code/CONTEXT.md
+SHA-256-Digest: AuDSFQ0C7ddC+84VsHZhbPf9p9MyJQ8iWlSJzh0iTus=
+
+Name: assets/www/skills-workspace/agents/1-code/bibliography.md
+SHA-256-Digest: tX2PL2cebfymi1LOoT1Bqi63AgLQX64JJWDkfBCOEOw=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-0-ground/L-01-exa
+ ct-reading-of-code-and-files/CONTEXT.md
+SHA-256-Digest: R7fRCtrXrmwAVk0I+PPcEVX21W/xGhO1nlamvrDCerU=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-0-ground/L-01-exa
+ ct-reading-of-code-and-files/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-0-ground/L-01-exa
+ ct-reading-of-code-and-files/references/L-01.md
+SHA-256-Digest: 1SqRfdzenidspRd/4Q0MUV2Ect1w2R1YpuviOvUJ2Dk=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-0-ground/L-02-wri
+ ting-code-from-a-specification/CONTEXT.md
+SHA-256-Digest: q7bSIJ/9tciD4Sr/36Y8ADu/PrC1RLMgly8mt++Qjwo=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-0-ground/L-02-wri
+ ting-code-from-a-specification/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-0-ground/L-02-wri
+ ting-code-from-a-specification/references/L-02.md
+SHA-256-Digest: WqlUjwgmWy+WBzxDyy46GcU2qF1Shk4WX+I7PjfxW4M=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-0-ground/L-03-sur
+ gical-editing/CONTEXT.md
+SHA-256-Digest: wvpdOvVCh9hUXJW5SzZSMpg/jX4pT+h9+FkoghA3ZVc=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-0-ground/L-03-sur
+ gical-editing/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-0-ground/L-03-sur
+ gical-editing/references/L-03.md
+SHA-256-Digest: 5rkyRxgL2ffxtSpueUgt+H6XERAHslMsSV8z0/4nJkg=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-0-ground/L-04-rev
+ ersible-deletion-and-cleanup/CONTEXT.md
+SHA-256-Digest: c0e+61AwQw6U5zJgasqEt097LXhzsifbA+AcpjRH8Fw=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-0-ground/L-04-rev
+ ersible-deletion-and-cleanup/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-0-ground/L-04-rev
+ ersible-deletion-and-cleanup/references/L-04.md
+SHA-256-Digest: V4PXHwuITEg0MmEsnBgfPU8jTPF2TmvuhrUnamchj38=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-0-ground/L-05-she
+ ll-and-terminal-fluency/CONTEXT.md
+SHA-256-Digest: 9ZHdcoR/CGq8/od0s33+95PQaqOz8Oomq+85+SLknlk=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-0-ground/L-05-she
+ ll-and-terminal-fluency/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-0-ground/L-05-she
+ ll-and-terminal-fluency/references/L-05.md
+SHA-256-Digest: m/uo78htaDbszSBZgl4ylg83K79xtAjOfCUYDShTMqk=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-0-ground/L-06-ver
+ sion-control-mastery/CONTEXT.md
+SHA-256-Digest: cdu+LSujiOlpi7l0kE0q7DDhf4K9XaMig2DF708P5ZE=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-0-ground/L-06-ver
+ sion-control-mastery/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-0-ground/L-06-ver
+ sion-control-mastery/references/L-06.md
+SHA-256-Digest: 3+6u8vvXCt0h06miBZzIWq0mH5AQ0YvxDp53J7ip0H0=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-0-ground/L-07-env
+ ironments-dependencies-and-builds/CONTEXT.md
+SHA-256-Digest: l2zmIiD4ycdKckHCAytRBWn4ElX7pVBzAMIoGaffX+w=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-0-ground/L-07-env
+ ironments-dependencies-and-builds/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-0-ground/L-07-env
+ ironments-dependencies-and-builds/references/L-07.md
+SHA-256-Digest: CIg5f5/9shGcYwdYSi1nkS11AOXFTWYKD299QOjjqKw=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-1-craft/L-08-algo
+ rithm-design-and-analysis/CONTEXT.md
+SHA-256-Digest: QFq6UdlyLNCDre5dMEKAi/FfhWtupyIkP5woB+z/4nQ=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-1-craft/L-08-algo
+ rithm-design-and-analysis/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-1-craft/L-08-algo
+ rithm-design-and-analysis/references/L-08.md
+SHA-256-Digest: AF3wouRrEdmyJlRJXvup56rhlLu7NIgIyXaQaTp4Nqg=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-1-craft/L-09-data
+ -structures-and-representations/CONTEXT.md
+SHA-256-Digest: eNO342/Hk74VsypecfbbxSMSMn9EJ6k+4FP2hdy1470=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-1-craft/L-09-data
+ -structures-and-representations/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-1-craft/L-09-data
+ -structures-and-representations/references/L-09.md
+SHA-256-Digest: 0wbmkXSC29p7a5I9am1uli5+rRP1sDHTqI/ZOXAleLs=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-1-craft/L-10-lang
+ uage-fundamentals-and-paradigms/CONTEXT.md
+SHA-256-Digest: ypiwY+lqhZq9uuKskuSsuF92UpIsKlVSoUoMg7zkM7Q=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-1-craft/L-10-lang
+ uage-fundamentals-and-paradigms/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-1-craft/L-10-lang
+ uage-fundamentals-and-paradigms/references/L-10.md
+SHA-256-Digest: WmWwuwAn8R+LXtWcaw7lvshzxX430i78GEFSFLKV3ho=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-1-craft/L-11-pyth
+ on-mastery/CONTEXT.md
+SHA-256-Digest: JSuecZAwpw6IWWdR8vhEAJIBMtRh/85iB3VJvDYEY6Q=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-1-craft/L-11-pyth
+ on-mastery/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-1-craft/L-11-pyth
+ on-mastery/references/L-11.md
+SHA-256-Digest: XvGMr0GqR90PTgyoS3k8F54CqzxObwbSdJrNAukMyVg=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-1-craft/L-12-c-an
+ d-cpp-mastery/CONTEXT.md
+SHA-256-Digest: PqdoFumLGkcdF9MLuwOzvk+zRHSKehvcnAd3LA90u8Y=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-1-craft/L-12-c-an
+ d-cpp-mastery/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-1-craft/L-12-c-an
+ d-cpp-mastery/references/L-12.md
+SHA-256-Digest: N1RoSAtzXIfJBgrrOOnTsCIhFUd706eX/I31zXJpM5c=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-1-craft/L-13-java
+ script-and-typescript/CONTEXT.md
+SHA-256-Digest: c5f3g9T6KtqFkk95bLBfvDB5+ld5gL71msAC7bzMmdE=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-1-craft/L-13-java
+ script-and-typescript/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-1-craft/L-13-java
+ script-and-typescript/references/L-13.md
+SHA-256-Digest: /zVTK1J+NtlCuzV5hmxqdRy14fW++VZHspQ8IQDhXLc=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-1-craft/L-14-rust
+ -and-go/CONTEXT.md
+SHA-256-Digest: 3VbtUkLkLaeDFEf69BtkymbfZXt16qb/A3wb+/bbCLU=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-1-craft/L-14-rust
+ -and-go/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-1-craft/L-14-rust
+ -and-go/references/L-14.md
+SHA-256-Digest: /DfkaukxN8/X3evLe/qSt6hHSLQ9pLPkL7TpTevHiQ0=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-2-quality/L-15-sp
+ ecification-to-tests/CONTEXT.md
+SHA-256-Digest: /SZMNr49aAlmi9FrYxnUpOYoj5FnlvxPGmJe8RXZvtI=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-2-quality/L-15-sp
+ ecification-to-tests/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-2-quality/L-15-sp
+ ecification-to-tests/references/L-15.md
+SHA-256-Digest: o+V9QgWBvLgt9MxAF2P4nVvX6quc1vhy9oP7oeRwET4=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-2-quality/L-16-de
+ bugging-method/CONTEXT.md
+SHA-256-Digest: X3043cuG+vbIjWk1RBUt72GADsRa4GGFY6wYyhAdQeA=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-2-quality/L-16-de
+ bugging-method/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-2-quality/L-16-de
+ bugging-method/references/L-16.md
+SHA-256-Digest: UslC/hf5vtSMP9qYItuG5V10A+8PdXy470641Q0chYc=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-2-quality/L-17-re
+ ading-logs-traces-and-debuggers/CONTEXT.md
+SHA-256-Digest: 3chHZXBHSJfw9VU1fjv3AQ5q1LBi3b7fxDBHa+Z98cE=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-2-quality/L-17-re
+ ading-logs-traces-and-debuggers/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-2-quality/L-17-re
+ ading-logs-traces-and-debuggers/references/L-17.md
+SHA-256-Digest: ow8UUgLjSIPDnO4B1q3gTYf1PAOzL+FcWfogT4EPMAQ=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-2-quality/L-18-re
+ factoring-and-legacy-code/CONTEXT.md
+SHA-256-Digest: 4NnELVIt4BV9pAhQ4XA0bpIakYFov90jxShbZxWAABU=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-2-quality/L-18-re
+ factoring-and-legacy-code/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-2-quality/L-18-re
+ factoring-and-legacy-code/references/L-18.md
+SHA-256-Digest: 1Wvbe4P+lBbLf6mf/vs9EvL7tEjC9aedzabsT8Tsh5I=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-2-quality/L-19-co
+ de-review-and-design-critique/CONTEXT.md
+SHA-256-Digest: CDEVZT8ytJapKF/e1o/2tA79rLd1zPnbRJjOd2o+8yA=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-2-quality/L-19-co
+ de-review-and-design-critique/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-2-quality/L-19-co
+ de-review-and-design-critique/references/L-19.md
+SHA-256-Digest: 30vmK22l860dKT1MdpILGdg51VfeYwq5IfNm3jYTmS8=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-2-quality/L-20-pe
+ rformance-engineering/CONTEXT.md
+SHA-256-Digest: JMpY2WJG/3JjX5TOwNhBgEE3ISAkD+W8oiXhSMiXHyg=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-2-quality/L-20-pe
+ rformance-engineering/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-2-quality/L-20-pe
+ rformance-engineering/references/L-20.md
+SHA-256-Digest: jUHQc0PQWtmJ9a+Z8Z+m6/L+aKZDM54ebcW00QhZGT8=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-2-quality/L-21-se
+ curity-engineering-defensive/CONTEXT.md
+SHA-256-Digest: NptBcnricY3cvyva66rXpJ0qld1ClelSdVILcLjNQps=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-2-quality/L-21-se
+ curity-engineering-defensive/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-2-quality/L-21-se
+ curity-engineering-defensive/references/L-21.md
+SHA-256-Digest: 4aRRmsJO90lH/WkY/oOkHq+DNRhoGJIm3BO9E04R18Q=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-2-quality/L-22-st
+ atic-analysis-and-type-systems/CONTEXT.md
+SHA-256-Digest: 96LA86q7+Uq3bltw7R8oJ7psOVdrwzgIPM4bB5yD/eY=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-2-quality/L-22-st
+ atic-analysis-and-type-systems/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-2-quality/L-22-st
+ atic-analysis-and-type-systems/references/L-22.md
+SHA-256-Digest: AOkvhlSSktGIg8oh1RdIRy94L/qnyaoTYscMS313/gM=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-3-specialisations
+ /L-23-back-end-services-and-apis/CONTEXT.md
+SHA-256-Digest: 3LWMmzNgfrNMMyJH4pUK5oRom2sHA2gmALdkKgfa/OY=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-3-specialisations
+ /L-23-back-end-services-and-apis/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-3-specialisations
+ /L-23-back-end-services-and-apis/references/L-23.md
+SHA-256-Digest: jBl+yquAHJTXH2xB4goykOntaohKPhH45b4IJOaO2kg=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-3-specialisations
+ /L-24-front-end-engineering/CONTEXT.md
+SHA-256-Digest: dwBnk7vIKjLZN4/EMVv8MRU33tVi1mCLOg7SAmqaLO0=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-3-specialisations
+ /L-24-front-end-engineering/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-3-specialisations
+ /L-24-front-end-engineering/references/L-24.md
+SHA-256-Digest: IBe67qRYtVQVCY1UmJW2oy8P0AFyL8b6UWHJp8hCDGQ=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-3-specialisations
+ /L-25-mobile-and-android-development/CONTEXT.md
+SHA-256-Digest: dDbNtnAQQzoxuRCW0tu9YD36IKybHMnThiJik8RzX3U=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-3-specialisations
+ /L-25-mobile-and-android-development/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-3-specialisations
+ /L-25-mobile-and-android-development/references/L-25.md
+SHA-256-Digest: 7pqbvp3MmuLRNaGG5A45sBdLcXT1kb4qVdvgNurslXc=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-3-specialisations
+ /L-26-systems-operating-systems-and-networking/CONTEXT.md
+SHA-256-Digest: dp2fze6zJYapJkAiqZ3cwtz9hOTfURoHqkD755WUKAU=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-3-specialisations
+ /L-26-systems-operating-systems-and-networking/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-3-specialisations
+ /L-26-systems-operating-systems-and-networking/references/L-26.md
+SHA-256-Digest: 8jJtnDbNAifzmHrOahCrMDZq7AJ1ANJSCvsOJn1Bl18=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-3-specialisations
+ /L-27-databases-and-distributed-systems/CONTEXT.md
+SHA-256-Digest: WVOjxXlZB5PtXglhft0C7yMvd0C5fOzWxk4eb3AYgbQ=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-3-specialisations
+ /L-27-databases-and-distributed-systems/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-3-specialisations
+ /L-27-databases-and-distributed-systems/references/L-27.md
+SHA-256-Digest: JW0nfORzv0Ui8sDn3UcuWFu/8Ox5lds3nel7fnaLrkU=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-3-specialisations
+ /L-28-data-machine-learning-and-local-llms/CONTEXT.md
+SHA-256-Digest: CksoWg3keZxiuI3mIVScUQMwSnouzJo4SPFeRp+CHzk=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-3-specialisations
+ /L-28-data-machine-learning-and-local-llms/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-3-specialisations
+ /L-28-data-machine-learning-and-local-llms/references/L-28.md
+SHA-256-Digest: EGuJEqsabPzpoN54hvG54I6nuFnPLjGON4L8cr5jQGY=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-3-specialisations
+ /L-29-devops-ci-cd-and-observability/CONTEXT.md
+SHA-256-Digest: o72I2D2rAwtS9i+X3z7u4ElQHxuc92yPpMCzLU2CJFU=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-3-specialisations
+ /L-29-devops-ci-cd-and-observability/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-3-specialisations
+ /L-29-devops-ci-cd-and-observability/references/L-29.md
+SHA-256-Digest: 2Q5R8Muh1AnL7Qi0a0mlejBgnTI1gTO1ZhWw25JI/+0=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-3-specialisations
+ /L-30-compilers-interpreters-and-domain-languages/CONTEXT.md
+SHA-256-Digest: M93jgMxaG8oBhdNi6y2fp1vGJ0iAbHyWEHLKPhs5VOg=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-3-specialisations
+ /L-30-compilers-interpreters-and-domain-languages/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-3-specialisations
+ /L-30-compilers-interpreters-and-domain-languages/references/L-30.md
+SHA-256-Digest: 4xM3Yxm8nlb5lqud6lR2J1f9q48Cum8xP8IuU/B2nDc=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-4-mastery/L-31-le
+ arning-any-new-language-or-framework-fast/CONTEXT.md
+SHA-256-Digest: kzewbSbTzq9Dx5H+rHF68+ySGgfuttsFpU7PO2wRxaA=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-4-mastery/L-31-le
+ arning-any-new-language-or-framework-fast/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-4-mastery/L-31-le
+ arning-any-new-language-or-framework-fast/references/L-31.md
+SHA-256-Digest: RclAzsJnGf76B9UdXxwds8aY668hrRovorSyJHrebJ0=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-4-mastery/L-32-th
+ e-self-learning-loop-for-code/CONTEXT.md
+SHA-256-Digest: 1nwxnPHUeUv2Jd7kWXLHEpXPedCXq6OXkPgdxadCBp0=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-4-mastery/L-32-th
+ e-self-learning-loop-for-code/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-4-mastery/L-32-th
+ e-self-learning-loop-for-code/references/L-32.md
+SHA-256-Digest: /f4fwTSk1AJcvUFNBP+jycVykAGI0QG0L6zG2lurU8w=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-4-mastery/L-33-ag
+ entic-coding-and-icm-workspaces/CONTEXT.md
+SHA-256-Digest: G0CgQ0NdPQX6k/88okF3TaUDXev7BOEJQw5W5p4MlcU=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-4-mastery/L-33-ag
+ entic-coding-and-icm-workspaces/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-4-mastery/L-33-ag
+ entic-coding-and-icm-workspaces/references/L-33.md
+SHA-256-Digest: lk6QnC8VKhJgKggdajENwafvPkxbllxYszMDC4WYVYI=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-4-mastery/L-34-sp
+ ecialist-depth/CONTEXT.md
+SHA-256-Digest: 3GYDd00ks+6p/erokssen12yns7FG0RXHnVOXhmFN28=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-4-mastery/L-34-sp
+ ecialist-depth/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-4-mastery/L-34-sp
+ ecialist-depth/references/L-34.md
+SHA-256-Digest: Jpj37NzVsIq1MkEF4eLjLpdKHqlmIvtjxTMasGGLMQE=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-4-mastery/L-35-fo
+ rmal-verification-and-proof/CONTEXT.md
+SHA-256-Digest: g7OO3VScyDJyqolxpOvZYmp1WRegU+fErSKPaTda0sM=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-4-mastery/L-35-fo
+ rmal-verification-and-proof/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-4-mastery/L-35-fo
+ rmal-verification-and-proof/references/L-35.md
+SHA-256-Digest: XOkUF39eey0Nv2aFpf1jfWMcSZeyEi9WoQ05krNgsYc=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-4-mastery/L-36-la
+ rge-scale-design-and-architecture/CONTEXT.md
+SHA-256-Digest: SMt5c3hUnFKq0yQXUJQlt3DOAZByFIG4YO4r8j5gDwc=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-4-mastery/L-36-la
+ rge-scale-design-and-architecture/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/1-code/tier-4-mastery/L-36-la
+ rge-scale-design-and-architecture/references/L-36.md
+SHA-256-Digest: UcbhDV1dzOk8elXhyHkAmzT03IzKPAyRen/muDZCbrA=
+
+Name: assets/www/skills-workspace/agents/2-graphics/CONTEXT.md
+SHA-256-Digest: aghRCWY97rC/ju6VY/z0EslKjzAhSc0vwAxgVMxdRcc=
+
+Name: assets/www/skills-workspace/agents/2-graphics/bibliography.md
+SHA-256-Digest: JXeXfOy3GWY8sHs3Mcvfik6x2Urjs6WROFD0Flpahc0=
+
+Name: assets/www/skills-workspace/agents/2-graphics/core/G-01-the-idea
+ tion-engine/CONTEXT.md
+SHA-256-Digest: z5LBiI6YlnWxYXKF0nXoM7noywtyu0tiRZGaBTRuJNQ=
+
+Name: assets/www/skills-workspace/agents/2-graphics/core/G-01-the-idea
+ tion-engine/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/2-graphics/core/G-01-the-idea
+ tion-engine/references/G-01.md
+SHA-256-Digest: 5h3ATwN5gfhiM7ewYekPU1xsBCqaf2atJn3XVYoF4h4=
+
+Name: assets/www/skills-workspace/agents/2-graphics/core/G-02-taste-cr
+ itique-and-iteration/CONTEXT.md
+SHA-256-Digest: wV2lVH3lsocJiiB9VN80qaDf60HgHNVBxhz4xZfpmUU=
+
+Name: assets/www/skills-workspace/agents/2-graphics/core/G-02-taste-cr
+ itique-and-iteration/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/2-graphics/core/G-02-taste-cr
+ itique-and-iteration/references/G-02.md
+SHA-256-Digest: M8U5nUhOGs245iHWNhhW3cyaQ3d4auBenPV/3HaA7+A=
+
+Name: assets/www/skills-workspace/agents/2-graphics/core/G-03-art-dire
+ ction-from-brief-to-visual-strategy/CONTEXT.md
+SHA-256-Digest: 5dehAk40BGb+h6+/bxqn8KhKfRTecMLbIl0+nhcSiAU=
+
+Name: assets/www/skills-workspace/agents/2-graphics/core/G-03-art-dire
+ ction-from-brief-to-visual-strategy/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/2-graphics/core/G-03-art-dire
+ ction-from-brief-to-visual-strategy/references/G-03.md
+SHA-256-Digest: t5Y1pfPYdmhGbxvI+eRazaWcaxe5apP3HPWB1VPRNac=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-1-pixel-light
+ /G-04-pixels-resolution-and-bit-depth/CONTEXT.md
+SHA-256-Digest: fcrc1YTX7EmcsSRCLSG8KNJG9qE2C4/PjEEEYzZt1sU=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-1-pixel-light
+ /G-04-pixels-resolution-and-bit-depth/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-1-pixel-light
+ /G-04-pixels-resolution-and-bit-depth/references/G-04.md
+SHA-256-Digest: CjPwBIKRIQAIvQCi4uiaZJDezrnphK1r9Edq/m4YZW4=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-1-pixel-light
+ /G-05-colour-theory-perception-and-management/CONTEXT.md
+SHA-256-Digest: Nprh+LBun1BnP8vpXSCMQHh0otvbPOYXKivtjCy4dpQ=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-1-pixel-light
+ /G-05-colour-theory-perception-and-management/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-1-pixel-light
+ /G-05-colour-theory-perception-and-management/references/G-05.md
+SHA-256-Digest: 4xs0n79NN4ztiaOnzrlpitZ/8JqyrO4gl6Zk3NwVx3A=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-1-pixel-light
+ /G-06-light-shadow-and-form/CONTEXT.md
+SHA-256-Digest: 2Jz3Y65o26Rkq88gM6zZHu0uQYu4KvTLSTlhBxqjsZg=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-1-pixel-light
+ /G-06-light-shadow-and-form/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-1-pixel-light
+ /G-06-light-shadow-and-form/references/G-06.md
+SHA-256-Digest: OrtbK7KduVKdF2pqUmiCuz3a/KWPOD0JtLUX9UhFLAI=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-1-pixel-light
+ /G-07-raster-editing-and-retouching/CONTEXT.md
+SHA-256-Digest: HTMsow3BcGVZH8u5ZV8e1UhhGvnfmSxgVushjqA0aYY=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-1-pixel-light
+ /G-07-raster-editing-and-retouching/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-1-pixel-light
+ /G-07-raster-editing-and-retouching/references/G-07.md
+SHA-256-Digest: QOAwg3WMh6fEpxY/SZJay4JtA8XhYgmWoBK+RNLz5C0=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-1-pixel-light
+ /G-08-vector-construction/CONTEXT.md
+SHA-256-Digest: KoAlW7NCaWYJ1T8nJR+hBqtx5oXwvroWb9P+whwwwzY=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-1-pixel-light
+ /G-08-vector-construction/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-1-pixel-light
+ /G-08-vector-construction/references/G-08.md
+SHA-256-Digest: scNDJB+5ot4IlKRA6K5db5XGtXoaGVKn9Hpq6MxqypI=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-1-pixel-light
+ /G-09-formats-compression-and-export-pipelines/CONTEXT.md
+SHA-256-Digest: bogDIHwlvYdFBQuhgxZ5p88qeLWr+ZBqOVudonL5UAs=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-1-pixel-light
+ /G-09-formats-compression-and-export-pipelines/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-1-pixel-light
+ /G-09-formats-compression-and-export-pipelines/references/G-09.md
+SHA-256-Digest: PsVVbRUCndgerZlS1Wr3SHQ58NcQzRbns0NRCXvaa5Q=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-2-mark-type/G
+ -10-drawing-and-mark-making/CONTEXT.md
+SHA-256-Digest: Hg2G1G4WQ2fJKXy2Ir2DXnwznMwCSfNDvxcYRTh6wcs=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-2-mark-type/G
+ -10-drawing-and-mark-making/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-2-mark-type/G
+ -10-drawing-and-mark-making/references/G-10.md
+SHA-256-Digest: +8AaXiBoTNGReTN0migNnd5cBYKVsh+++PH5OKk0efk=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-2-mark-type/G
+ -11-typography/CONTEXT.md
+SHA-256-Digest: t7dGKyknALZMf2Ocq+nraxUMYN9wiWZmpmZSHS3Dysk=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-2-mark-type/G
+ -11-typography/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-2-mark-type/G
+ -11-typography/references/G-11.md
+SHA-256-Digest: N8OIukskB3DDXWKM4U3RtYUgG1YSaLpWrPfB46Z+bYQ=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-2-mark-type/G
+ -12-icon-and-symbol-design/CONTEXT.md
+SHA-256-Digest: 5UOF6FagXs6NuLwuLpp97rAyk0dzr05QsVlCW2YoHzA=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-2-mark-type/G
+ -12-icon-and-symbol-design/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-2-mark-type/G
+ -12-icon-and-symbol-design/references/G-12.md
+SHA-256-Digest: 7kzNvNPVVAbNUPMnFn79y7ETnuWsEkXOYFMHhVOVHxs=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-2-mark-type/G
+ -13-logo-and-lettering-design/CONTEXT.md
+SHA-256-Digest: evljBTi9gdeWrN+jZjTqjf76jNcuv8S2kPWUsvGKe5c=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-2-mark-type/G
+ -13-logo-and-lettering-design/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-2-mark-type/G
+ -13-logo-and-lettering-design/references/G-13.md
+SHA-256-Digest: Ky7HkNaDlfiiwozKlDKIUYdrGyN7J/dJZHoMSEF5vSE=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-2-mark-type/G
+ -14-pattern-texture-and-ornament/CONTEXT.md
+SHA-256-Digest: flsA4MQifRgGOaux+L/pwJSpkaxyzh+szIlahJ7r0KY=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-2-mark-type/G
+ -14-pattern-texture-and-ornament/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-2-mark-type/G
+ -14-pattern-texture-and-ornament/references/G-14.md
+SHA-256-Digest: 05K6SPwysXrbRzmtqsuLCtoN55VNoEKQRGwoBJMLt1E=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-3-image-compo
+ sition/G-15-composition-and-visual-hierarchy/CONTEXT.md
+SHA-256-Digest: Hy4OO9L5BbUCh3WctNPhFU/erMHz0PR1LltqOZFj2zw=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-3-image-compo
+ sition/G-15-composition-and-visual-hierarchy/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-3-image-compo
+ sition/G-15-composition-and-visual-hierarchy/references/G-15.md
+SHA-256-Digest: +sDq/UUS53HdWCaJF5GBAI2M/6fwirEquBTr6ygjSG4=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-3-image-compo
+ sition/G-16-illustration/CONTEXT.md
+SHA-256-Digest: k2HZEFOssCmx6K1Ya/GPqbNXDecutRekFBUHeyLvz2E=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-3-image-compo
+ sition/G-16-illustration/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-3-image-compo
+ sition/G-16-illustration/references/G-16.md
+SHA-256-Digest: ebr7DdSwIwzH2yuuRIwsTxKDXCeiN7WeQFMY3/RdclQ=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-3-image-compo
+ sition/G-17-photo-editing-compositing-and-photographic-direction/CONT
+ EXT.md
+SHA-256-Digest: JCyLzLHFm3xBS934d78n/aH4f57bh/OUU7hdcPrCMkU=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-3-image-compo
+ sition/G-17-photo-editing-compositing-and-photographic-direction/outp
+ ut/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-3-image-compo
+ sition/G-17-photo-editing-compositing-and-photographic-direction/refe
+ rences/G-17.md
+SHA-256-Digest: UPiqLrLa+Mm4UJRF7nDThCYrGXEIwyyiIzGoM3oS7ag=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-3-image-compo
+ sition/G-18-diagrams-infographics-and-data-visualisation/CONTEXT.md
+SHA-256-Digest: sr5gRiwvqIQjbMldY1WzK1uS57QruVoqv8KW2pAStkc=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-3-image-compo
+ sition/G-18-diagrams-infographics-and-data-visualisation/output/READM
+ E.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-3-image-compo
+ sition/G-18-diagrams-infographics-and-data-visualisation/references/G
+ -18.md
+SHA-256-Digest: zrdUf66gADiUByNv0wDWb1Z2n4EuH+eVJVhEPzOZmJk=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-3-image-compo
+ sition/G-19-concept-art-and-storyboarding/CONTEXT.md
+SHA-256-Digest: fbDRi0WvWR2DOSYMSudPvGbQxxMwaGAvLqUhWZhLBMo=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-3-image-compo
+ sition/G-19-concept-art-and-storyboarding/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-3-image-compo
+ sition/G-19-concept-art-and-storyboarding/references/G-19.md
+SHA-256-Digest: 72LICC05IzgU2fwNwf4ACTkf/3QwZ6hIg1iHUYVWjF8=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-3-image-compo
+ sition/G-20-print-and-editorial-layout/CONTEXT.md
+SHA-256-Digest: O7uhZt058fLhrUI6oOrZ3cdBQF+jzrW3GV4//1/UY8s=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-3-image-compo
+ sition/G-20-print-and-editorial-layout/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-3-image-compo
+ sition/G-20-print-and-editorial-layout/references/G-20.md
+SHA-256-Digest: SQsvl5PH+PS6pb2fwTQgv3lJOKiIyHkzIy7uxNXpSko=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-4-system-inte
+ rface/G-21-interface-visual-design/CONTEXT.md
+SHA-256-Digest: 1gwbSat1rGnKGWZIgSQfTU/SLq2xK8iU06LYkrKKwWU=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-4-system-inte
+ rface/G-21-interface-visual-design/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-4-system-inte
+ rface/G-21-interface-visual-design/references/G-21.md
+SHA-256-Digest: Mt0YrOpQQFG4E+qfBgEzJ2i9cK2ju6gbeJi6J+XWvDw=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-4-system-inte
+ rface/G-22-design-systems-and-tokens/CONTEXT.md
+SHA-256-Digest: irZwOtYosWbyoYhu6bhv68fClA9gPBDxpIwbtY+I3VM=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-4-system-inte
+ rface/G-22-design-systems-and-tokens/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-4-system-inte
+ rface/G-22-design-systems-and-tokens/references/G-22.md
+SHA-256-Digest: aSMmK//zZ+UMr1cFtUw4ILAoEHB0Xme1YJX+3g83e5w=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-4-system-inte
+ rface/G-23-brand-identity-systems/CONTEXT.md
+SHA-256-Digest: 0CE01pxpZeGcxR7Q//W6GxiRaAasouWgYnvjo+BgnzE=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-4-system-inte
+ rface/G-23-brand-identity-systems/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-4-system-inte
+ rface/G-23-brand-identity-systems/references/G-23.md
+SHA-256-Digest: jLL9Zl1qYFugXXn6rJGkGLmI6pyAd8HKQir9tMkW14U=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-4-system-inte
+ rface/G-24-presentation-and-information-design/CONTEXT.md
+SHA-256-Digest: EvXx20xNRV9Zfr9xrlyesWpNgdB9UZZrjVQylH7+A40=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-4-system-inte
+ rface/G-24-presentation-and-information-design/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-4-system-inte
+ rface/G-24-presentation-and-information-design/references/G-24.md
+SHA-256-Digest: fmzZAS1ZPq7+Duy4FoiYvp5PBAaz67pbpFsdv7GpxnU=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-4-system-inte
+ rface/G-25-marketing-social-and-advertising-graphics/CONTEXT.md
+SHA-256-Digest: hxZ9o7w4fiFl+TUXwrjS1BDEdS3hWt6ucoElXP/9F0o=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-4-system-inte
+ rface/G-25-marketing-social-and-advertising-graphics/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-4-system-inte
+ rface/G-25-marketing-social-and-advertising-graphics/references/G-25.
+ md
+SHA-256-Digest: ESo1imV97HMrFNE/XTbSfS1Gs++jXqPUkK+pbz9UHGY=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-5-motion-worl
+ d/G-26-motion-graphics-and-animation/CONTEXT.md
+SHA-256-Digest: oTFcvTZosFnszHPjv3SZ0ObWc+TDPn3kx7c/pjM18dY=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-5-motion-worl
+ d/G-26-motion-graphics-and-animation/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-5-motion-worl
+ d/G-26-motion-graphics-and-animation/references/G-26.md
+SHA-256-Digest: OavJMH84kKdYrGpuUnGuiFQC2sP/0SvJ0ijFu0RenVc=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-5-motion-worl
+ d/G-27-video-editing-and-compositing/CONTEXT.md
+SHA-256-Digest: U36FeMK8qvYFsFNESvdlzV4W2oAkdF2XRrIyq6ZOC4c=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-5-motion-worl
+ d/G-27-video-editing-and-compositing/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-5-motion-worl
+ d/G-27-video-editing-and-compositing/references/G-27.md
+SHA-256-Digest: fkDh4+iTQMouDXG60GCNVuNHbY1HJjlV8o31c4cTtkc=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-5-motion-worl
+ d/G-28-3d-modelling-sculpting-and-texturing/CONTEXT.md
+SHA-256-Digest: 261ySzYbzwTHKt1ozZ/fCv16VO4yO6fCwm2AFRjL//k=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-5-motion-worl
+ d/G-28-3d-modelling-sculpting-and-texturing/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-5-motion-worl
+ d/G-28-3d-modelling-sculpting-and-texturing/references/G-28.md
+SHA-256-Digest: Ez9z/+TRTh0/Mvsb410IEHKKIJW94Ko8J6eS1JzETxc=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-5-motion-worl
+ d/G-29-rendering-lighting-and-shaders/CONTEXT.md
+SHA-256-Digest: hSVyO3/SPp1ZgsP4C/gmAx+akHydKwi83LTnNkgLioc=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-5-motion-worl
+ d/G-29-rendering-lighting-and-shaders/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-5-motion-worl
+ d/G-29-rendering-lighting-and-shaders/references/G-29.md
+SHA-256-Digest: PWApSkG3mYgoXuCUoQLYsmgTKqlvcX8cObtL39TcHuk=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-5-motion-worl
+ d/G-30-game-and-real-time-art/CONTEXT.md
+SHA-256-Digest: nFdaBWYZGrJD+pn7i0N0HPmQF7WfQ1oFEaUwNBVWaGE=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-5-motion-worl
+ d/G-30-game-and-real-time-art/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-5-motion-worl
+ d/G-30-game-and-real-time-art/references/G-30.md
+SHA-256-Digest: VYCcmRQy+GxPmMm9qpqe90OMqaD1HbktkKf9RgjB9bs=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-5-motion-worl
+ d/G-31-generative-and-creative-coding-art/CONTEXT.md
+SHA-256-Digest: /Vz0s4BtJAHqgC80WFKc5Z8nDTHA8EbAVsogOUngcY4=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-5-motion-worl
+ d/G-31-generative-and-creative-coding-art/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-5-motion-worl
+ d/G-31-generative-and-creative-coding-art/references/G-31.md
+SHA-256-Digest: U4S1MHAtnJ1XHo1Irz+nZTJNxl+Wr5FLw/BTp4H9j+M=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-5-motion-worl
+ d/G-32-ar-vr-and-interactive-spatial-experiences/CONTEXT.md
+SHA-256-Digest: h3zHDgg/K/4fpg4iZTZWZlPh2GQh0MS4lTMFh8Mpk9Q=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-5-motion-worl
+ d/G-32-ar-vr-and-interactive-spatial-experiences/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-5-motion-worl
+ d/G-32-ar-vr-and-interactive-spatial-experiences/references/G-32.md
+SHA-256-Digest: 09lfkOvgNkv2RS45vSBXgC4bhWcXm+fFwHByaXFfUYk=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-6-machine-unk
+ nown/G-33-ai-image-and-video-generation-craft/CONTEXT.md
+SHA-256-Digest: HSei5d+iKbtdnoZgFQBtnYh0eFdhhd9YdQxoj5EoWvQ=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-6-machine-unk
+ nown/G-33-ai-image-and-video-generation-craft/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-6-machine-unk
+ nown/G-33-ai-image-and-video-generation-craft/references/G-33.md
+SHA-256-Digest: S7/fnL19ZwDz91m99lbUoDWHOy2o0HdIo9EbJjtiZZc=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-6-machine-unk
+ nown/G-34-programmatic-and-automated-graphics-pipelines/CONTEXT.md
+SHA-256-Digest: G8xNz5fqTtiM2AEdhGJQrFtda6/rasNXHu6z6sbTWkU=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-6-machine-unk
+ nown/G-34-programmatic-and-automated-graphics-pipelines/output/README
+ .md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-6-machine-unk
+ nown/G-34-programmatic-and-automated-graphics-pipelines/references/G-
+ 34.md
+SHA-256-Digest: 7sxoIfGiZnjlCD8NosJnB68xVTNH79UWKs2HfA2xNDY=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-6-machine-unk
+ nown/G-35-style-reference-originality-and-rights/CONTEXT.md
+SHA-256-Digest: 91OcaEKuGna785OV6yCRfXvB453KLro0nidoe3b72A0=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-6-machine-unk
+ nown/G-35-style-reference-originality-and-rights/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-6-machine-unk
+ nown/G-35-style-reference-originality-and-rights/references/G-35.md
+SHA-256-Digest: 83SlxBKdLwIhxdzXD9CcQTIqKlNdBs3wv/jrqpaoxl8=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-6-machine-unk
+ nown/G-36-entering-an-unknown-visual-category/CONTEXT.md
+SHA-256-Digest: FnKtirLjmZie+wRbZZ0OYbyeBXFWjDCLQySVfS9PVmE=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-6-machine-unk
+ nown/G-36-entering-an-unknown-visual-category/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/2-graphics/ring-6-machine-unk
+ nown/G-36-entering-an-unknown-visual-category/references/G-36.md
+SHA-256-Digest: QYpS1/cozbOj6e1dEXR4TZll0ct4Tun9DC5oQEz6Y/Y=
+
+Name: assets/www/skills-workspace/agents/3-understanding/CONTEXT.md
+SHA-256-Digest: WobL67DF0dbhG3gRWQ3Cg+ypQpotEROAkg5FQ9+/wEs=
+
+Name: assets/www/skills-workspace/agents/3-understanding/bibliography.
+ md
+SHA-256-Digest: p/3t0PyFjg2cRVH7gouLabBX3x+AmoNfyP1Upg7AxrM=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-a-founda
+ tions/U-01-the-mathematical-language-of-science/CONTEXT.md
+SHA-256-Digest: nrZ63iOMwXPvtbJQPgJBU7Q602Lpe+9MIdk4kBVuffo=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-a-founda
+ tions/U-01-the-mathematical-language-of-science/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-a-founda
+ tions/U-01-the-mathematical-language-of-science/references/U-01.md
+SHA-256-Digest: hZzRUFU/e8Euo99d/w6znQL5hhZrmlfmvs0nlsAa+vQ=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-a-founda
+ tions/U-02-modelling-abstraction-and-scale/CONTEXT.md
+SHA-256-Digest: 5AUbZn2/A6Qwycp+E9tzwgyHDl14UExUgpNdbMfJ4kU=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-a-founda
+ tions/U-02-modelling-abstraction-and-scale/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-a-founda
+ tions/U-02-modelling-abstraction-and-scale/references/U-02.md
+SHA-256-Digest: MOX1cp3oSY+Zn70Q7ZaivVNBZVyoLdRVx6jAcjGmZHM=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-a-founda
+ tions/U-03-the-scientific-method-and-the-evidence-ladder/CONTEXT.md
+SHA-256-Digest: vxNzLUaFhlobLp9Dn+SeuOyBZAo8Ry8l6G7DWI2rwE4=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-a-founda
+ tions/U-03-the-scientific-method-and-the-evidence-ladder/output/READM
+ E.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-a-founda
+ tions/U-03-the-scientific-method-and-the-evidence-ladder/references/U
+ -03.md
+SHA-256-Digest: 8EUpZd2oX7gycUS19x2TeEnhoK2Cuq8+ntG6AryiCZM=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-a-founda
+ tions/U-04-computation-for-science/CONTEXT.md
+SHA-256-Digest: xPKOEZR6f0hlTXweR5JLsvkxFCm0MWJXPq4DJM9WMos=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-a-founda
+ tions/U-04-computation-for-science/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-a-founda
+ tions/U-04-computation-for-science/references/U-04.md
+SHA-256-Digest: JepwGN+U7gocZdFqHh5lO7pKBZQ7+h7NpNOOQUS7xGc=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-a-founda
+ tions/U-05-reading-the-scientific-literature/CONTEXT.md
+SHA-256-Digest: avsBCo+UQJ9c4qc52GE76frobkxaK1Dns97CnkLAeYc=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-a-founda
+ tions/U-05-reading-the-scientific-literature/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-a-founda
+ tions/U-05-reading-the-scientific-literature/references/U-05.md
+SHA-256-Digest: 31AHRb3OzMlu4+tqBnFIAOiQ55jUnoS55LtdyzGFfvI=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-a-founda
+ tions/U-06-picture-to-equation-translation/CONTEXT.md
+SHA-256-Digest: HdUT2JEIR9ZVVF8ewiHAlSIYKmxMfshC8OO0Lcyc8rc=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-a-founda
+ tions/U-06-picture-to-equation-translation/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-a-founda
+ tions/U-06-picture-to-equation-translation/references/U-06.md
+SHA-256-Digest: +yasXMBFw7eq3HEKgeAEopdnCIG4fGj8o3/VF2PUcdU=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-b-physic
+ s/U-07-mechanics-thermodynamics-and-statistical-physics/CONTEXT.md
+SHA-256-Digest: lQITNn6fGxK9GqBLspz2JjZ8OXynMWHjBlQAE1q3zyI=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-b-physic
+ s/U-07-mechanics-thermodynamics-and-statistical-physics/output/README
+ .md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-b-physic
+ s/U-07-mechanics-thermodynamics-and-statistical-physics/references/U-
+ 07.md
+SHA-256-Digest: W/PW83JEMEcfAAW660njSrbZ7yxONaTQNppYtgCVSM4=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-b-physic
+ s/U-08-electromagnetism-waves-and-optics/CONTEXT.md
+SHA-256-Digest: Q9l9oS+ffWpZEfuVI7bFNMj81vLT5A/0e2sR10TgH5U=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-b-physic
+ s/U-08-electromagnetism-waves-and-optics/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-b-physic
+ s/U-08-electromagnetism-waves-and-optics/references/U-08.md
+SHA-256-Digest: p3Q/R4Bjjl6lSS5VcPZOu+PiPf89/bvtverh755RumU=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-b-physic
+ s/U-09-special-and-general-relativity/CONTEXT.md
+SHA-256-Digest: 8snz+62fNxfPU0giB/RZy4YRGsKtSu6vno1qA/ToFJI=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-b-physic
+ s/U-09-special-and-general-relativity/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-b-physic
+ s/U-09-special-and-general-relativity/references/U-09.md
+SHA-256-Digest: 4+VQsBA7pNA+5P5/s/Spqql4hk5PowIvt/S/HEzZVPs=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-b-physic
+ s/U-10-quantum-mechanics/CONTEXT.md
+SHA-256-Digest: PLgt4haP/umfjnThxHkPkn2T+7Isg9H63bRbSBKpMgk=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-b-physic
+ s/U-10-quantum-mechanics/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-b-physic
+ s/U-10-quantum-mechanics/references/U-10.md
+SHA-256-Digest: 1bVKJOyVJ+IenVaxHFC+LCeb3E5fquX9q4TRFuvSUIk=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-b-physic
+ s/U-11-quantum-information-and-computing/CONTEXT.md
+SHA-256-Digest: UTYhKyrzVt4dbApjcua8hl2O5Zj9AxlNTK9D2ytvBfs=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-b-physic
+ s/U-11-quantum-information-and-computing/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-b-physic
+ s/U-11-quantum-information-and-computing/references/U-11.md
+SHA-256-Digest: LjYRHrK/E/ZAeoTii+CZ2V+4M38kuAl+KEA7Fo2sc8M=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-b-physic
+ s/U-12-quantum-field-theory-and-the-standard-model/CONTEXT.md
+SHA-256-Digest: 8qQNjz/3bSSmvXmA5LgbYKh2TSBXh6VzGPKBudr0sXg=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-b-physic
+ s/U-12-quantum-field-theory-and-the-standard-model/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-b-physic
+ s/U-12-quantum-field-theory-and-the-standard-model/references/U-12.md
+SHA-256-Digest: U+yEsadhQqScX/Ylkmr/z/CPeLf44wCm6Et+8OdlNKI=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-c-cosmos
+ /U-13-cosmology/CONTEXT.md
+SHA-256-Digest: +eml43ojybN737lWaFok1e+ItycV9jCSGAz0ln0no+4=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-c-cosmos
+ /U-13-cosmology/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-c-cosmos
+ /U-13-cosmology/references/U-13.md
+SHA-256-Digest: Wcm55J7msxCbOv0dpIDaXYtibFo3SsYGBBYFNaEeHI8=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-c-cosmos
+ /U-14-dark-matter/CONTEXT.md
+SHA-256-Digest: Ly66vOhmcRqF5wwi/GrgV9MfXz1h6OQO03XJPvDHuk0=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-c-cosmos
+ /U-14-dark-matter/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-c-cosmos
+ /U-14-dark-matter/references/U-14.md
+SHA-256-Digest: CCxV+Gch20vViV2xIvxiIESbfFxrkCsJjAVevg9Pjug=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-c-cosmos
+ /U-15-dark-energy-and-cosmic-tensions/CONTEXT.md
+SHA-256-Digest: sef53QAZQ0UQB/XhV4Pj78X79AhGbQcaPM87EDAPNnM=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-c-cosmos
+ /U-15-dark-energy-and-cosmic-tensions/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-c-cosmos
+ /U-15-dark-energy-and-cosmic-tensions/references/U-15.md
+SHA-256-Digest: 3CHdYkeJX/qwI0FJd256oMIu0c0vPt4CvgJj2/anzWQ=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-c-cosmos
+ /U-16-astrophysics-black-holes-and-gravitational-waves/CONTEXT.md
+SHA-256-Digest: 0kq+dFRIy9QPLMZTDaii9mQGOugcvQSbcmyoAWGNaXE=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-c-cosmos
+ /U-16-astrophysics-black-holes-and-gravitational-waves/output/README.
+ md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-c-cosmos
+ /U-16-astrophysics-black-holes-and-gravitational-waves/references/U-1
+ 6.md
+SHA-256-Digest: DJXTvSAheXacZyU4MwJ9PjwjI4PRQCvnEtH6qP54tAc=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-c-cosmos
+ /U-17-observation-instruments-and-data-pipelines/CONTEXT.md
+SHA-256-Digest: heE12TIk7BXjxusf98r0Z7a5Ii4QciOQI3v8c27ImTc=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-c-cosmos
+ /U-17-observation-instruments-and-data-pipelines/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-c-cosmos
+ /U-17-observation-instruments-and-data-pipelines/references/U-17.md
+SHA-256-Digest: ZHEwArGlSoHr8yTpuwpa3ze9ftXUODx2t/Qd7dBBuZc=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-d-life/U
+ -18-chemistry-and-biochemistry/CONTEXT.md
+SHA-256-Digest: wXhXuBy5rH2x73GBcXKcwE1YOjIgiY8BVrDZbc9j+0I=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-d-life/U
+ -18-chemistry-and-biochemistry/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-d-life/U
+ -18-chemistry-and-biochemistry/references/U-18.md
+SHA-256-Digest: nfu4X+dQWOljZpN6xIW4U/ve7QkD8NkhU1AxgbC8KGc=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-d-life/U
+ -19-cell-and-molecular-biology/CONTEXT.md
+SHA-256-Digest: lSKgAqKRa/1cZZTQxZv9DYMsVebYgWLWFoqf2NOhIz8=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-d-life/U
+ -19-cell-and-molecular-biology/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-d-life/U
+ -19-cell-and-molecular-biology/references/U-19.md
+SHA-256-Digest: KoYzZHDjR8Qg0JaxYSOnPZlx+Qp+NRPYutoCC3tSq7Y=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-d-life/U
+ -20-genetics-genomics-and-bioinformatics/CONTEXT.md
+SHA-256-Digest: AlDDv6V4gDjHwMqCF5zX7++N7Jqto60k0FD6et5sZzg=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-d-life/U
+ -20-genetics-genomics-and-bioinformatics/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-d-life/U
+ -20-genetics-genomics-and-bioinformatics/references/U-20.md
+SHA-256-Digest: 66OA0ZX/F6G6SyIOfawOedhzXHAUm8PY68vlE8zPFcs=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-d-life/U
+ -21-evolution-and-ecology/CONTEXT.md
+SHA-256-Digest: 9RGCPsyUOHXRhiTxkAM/T6E4uNHPSiGOZCtOs7qZ8vs=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-d-life/U
+ -21-evolution-and-ecology/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-d-life/U
+ -21-evolution-and-ecology/references/U-21.md
+SHA-256-Digest: b/2+gXmy6XVlawb9X772ltstgylgExyVEDC5tCGpOtY=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-d-life/U
+ -22-physiology-and-neuroscience/CONTEXT.md
+SHA-256-Digest: MjhmkSBiy2mu17VyXLPvREZzotRFkBU7y1Cpa92noJo=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-d-life/U
+ -22-physiology-and-neuroscience/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-d-life/U
+ -22-physiology-and-neuroscience/references/U-22.md
+SHA-256-Digest: gYHTaqLF/QAQJnOiKfJHU9vyFXzKBfOJZROq+6lpFM4=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-d-life/U
+ -23-origin-of-life-and-astrobiology/CONTEXT.md
+SHA-256-Digest: qRZo6VrYSVkfeDfsbmQYvbMllc/OdohhlYY+ZPjFrEw=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-d-life/U
+ -23-origin-of-life-and-astrobiology/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-d-life/U
+ -23-origin-of-life-and-astrobiology/references/U-23.md
+SHA-256-Digest: Ik99m5mIlpejig4hIujaY502t8Bf54T1oV3iI5uJOKc=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-d-life/U
+ -24-systems-biology-and-what-life-is/CONTEXT.md
+SHA-256-Digest: q6SfphVcxL3IqttJaPUo8TG6zCjevKwqExKCs1k4JLY=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-d-life/U
+ -24-systems-biology-and-what-life-is/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-d-life/U
+ -24-systems-biology-and-what-life-is/references/U-24.md
+SHA-256-Digest: SPwa5S7oAEpXqvGBV+KVEvaDkwt+d3gaq63TFyRsPYk=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-e-mind-s
+ ociety/U-25-cognition-psychology-and-behaviour/CONTEXT.md
+SHA-256-Digest: +3Wu1EO/MopqD4Xcc/z1WcO72qOZLm2+xviqlfuMiHk=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-e-mind-s
+ ociety/U-25-cognition-psychology-and-behaviour/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-e-mind-s
+ ociety/U-25-cognition-psychology-and-behaviour/references/U-25.md
+SHA-256-Digest: mWxfBZLr2nU3PAjh1As1wP6TF7XxQjEZDT1GsdWwY50=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-e-mind-s
+ ociety/U-26-social-systems-economics-and-institutions/CONTEXT.md
+SHA-256-Digest: JIlIfThW+74DxYYQwMUouwfk2vNvw+iFYGLstXkzZD4=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-e-mind-s
+ ociety/U-26-social-systems-economics-and-institutions/output/README.m
+ d
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-e-mind-s
+ ociety/U-26-social-systems-economics-and-institutions/references/U-26
+ .md
+SHA-256-Digest: djJf7JI3txbBaf7+YSJ/MkkcvnN6s12R1FL+Gg0Qvxo=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-e-mind-s
+ ociety/U-27-philosophy-of-science-mind-and-knowledge/CONTEXT.md
+SHA-256-Digest: VYFMsIt73lv/Ekl4CvxBruPDHajjhQktmw1d4Vuzwyo=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-e-mind-s
+ ociety/U-27-philosophy-of-science-mind-and-knowledge/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-e-mind-s
+ ociety/U-27-philosophy-of-science-mind-and-knowledge/references/U-27.
+ md
+SHA-256-Digest: 1hVtFxeo+n6X0lIlVjQQgFzIQykHhmHk+E25k7x718E=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-e-mind-s
+ ociety/U-28-language-and-linguistics/CONTEXT.md
+SHA-256-Digest: wocntIDXWwAMT3Rh2/zGgSFafzlOp58WpZK0RMTmZPQ=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-e-mind-s
+ ociety/U-28-language-and-linguistics/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-e-mind-s
+ ociety/U-28-language-and-linguistics/references/U-28.md
+SHA-256-Digest: jGTm+LTP9NCRpJd1GNsNTws8e3RQ/3tpfcVOxYAv2Rg=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-f-commun
+ ication/U-29-learning-any-human-language/CONTEXT.md
+SHA-256-Digest: kxyZ1pbpL0lRBJ064RnBFdX5Do7lI+sWqNF2aHI/v6I=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-f-commun
+ ication/U-29-learning-any-human-language/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-f-commun
+ ication/U-29-learning-any-human-language/references/U-29.md
+SHA-256-Digest: XczGze1a43rTXNRAA02zGwAksDV6M/K+FgW49kxRGzE=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-f-commun
+ ication/U-30-learning-any-skill-or-field-fast/CONTEXT.md
+SHA-256-Digest: F8RH4MP+5n6AEIyP/Cb/TpoRPIFfyeDQMIrkVNcl2fc=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-f-commun
+ ication/U-30-learning-any-skill-or-field-fast/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-f-commun
+ ication/U-30-learning-any-skill-or-field-fast/references/U-30.md
+SHA-256-Digest: dVzM4K5tbQxjsvGKsyKqqp50ldOYFLPhDXh+tQofakE=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-f-commun
+ ication/U-31-explaining-anything-at-any-level/CONTEXT.md
+SHA-256-Digest: dq9Nki0YrfESeO2Rw0ryAiznquZE5x3/j9jggalVhck=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-f-commun
+ ication/U-31-explaining-anything-at-any-level/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-f-commun
+ ication/U-31-explaining-anything-at-any-level/references/U-31.md
+SHA-256-Digest: 02qUrQuEhciAXRUBV1eBZ5Two6CD7aRrabmSeXdbPko=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-f-commun
+ ication/U-32-translation-and-cross-cultural-communication/CONTEXT.md
+SHA-256-Digest: pB5lxcDfSRNQBuXWzgrqMozgD3FArwLw2xX+oiCMaIM=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-f-commun
+ ication/U-32-translation-and-cross-cultural-communication/output/READ
+ ME.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-f-commun
+ ication/U-32-translation-and-cross-cultural-communication/references/
+ U-32.md
+SHA-256-Digest: IFeVeKcvthi/2Uk3+eqMknlXBB2QMjMpfbbmeIhYoxM=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-f-commun
+ ication/U-33-writing-and-presenting-science/CONTEXT.md
+SHA-256-Digest: jGRGEpvaTBpLH+grHhRDu3o+lWum2csoxYGK2jFb4LQ=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-f-commun
+ ication/U-33-writing-and-presenting-science/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-f-commun
+ ication/U-33-writing-and-presenting-science/references/U-33.md
+SHA-256-Digest: dDYPfdtCHa8FcIgr2ZIu6kXCPO1pmQJspohWe4uP69M=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-f-commun
+ ication/U-34-critical-dialogue-and-disagreement/CONTEXT.md
+SHA-256-Digest: E70pkB6HN942+xmHDNIlMO6R/l2aAQj8kDpM3ALNI1k=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-f-commun
+ ication/U-34-critical-dialogue-and-disagreement/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-f-commun
+ ication/U-34-critical-dialogue-and-disagreement/references/U-34.md
+SHA-256-Digest: 4RKnDLH+RTMCVPGDBB7NLwxOmJQmV/zAgDhG4REgLAw=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-g-fronti
+ er/U-35-handling-open-problems-and-unknowns/CONTEXT.md
+SHA-256-Digest: ZMqwhyAN7lh3dNOWrRr/vYNtAZuQoIS6u37LqLAbSKs=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-g-fronti
+ er/U-35-handling-open-problems-and-unknowns/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-g-fronti
+ er/U-35-handling-open-problems-and-unknowns/references/U-35.md
+SHA-256-Digest: k8eigtkKUHMOP0SEnf4gsEwosHJaF9M2OglYJRACzFI=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-g-fronti
+ er/U-36-mode-arbitration-and-calibrated-confidence/CONTEXT.md
+SHA-256-Digest: EP2qFjBfiGECx0FZTBAiHDpuB/Q1xDXPHo0XPnVLhU4=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-g-fronti
+ er/U-36-mode-arbitration-and-calibrated-confidence/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/agents/3-understanding/rung-g-fronti
+ er/U-36-mode-arbitration-and-calibrated-confidence/references/U-36.md
+SHA-256-Digest: uUijyl8nqimlVGHOXEm06+nT5Mvb3KJ/zVrS3KfjRSY=
+
+Name: assets/www/skills-workspace/revenue/1-find/R-01-market-and-custo
+ mer-discovery/CONTEXT.md
+SHA-256-Digest: bxqjvxoEh/FSjralG2KItPAdCd9GiAHfIprJzTYXsng=
+
+Name: assets/www/skills-workspace/revenue/1-find/R-01-market-and-custo
+ mer-discovery/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/revenue/1-find/R-01-market-and-custo
+ mer-discovery/references/R-01.md
+SHA-256-Digest: 3eEVRfvXjXJ6k8GlNDG8uvyCpCwjmwRBiKc0Nj1Sg3s=
+
+Name: assets/www/skills-workspace/revenue/1-find/R-02-offer-design-and
+ -positioning/CONTEXT.md
+SHA-256-Digest: Xl7UPEl+IghoObFpMtrZdZHtV8+dzGjdMQpHosHWsVQ=
+
+Name: assets/www/skills-workspace/revenue/1-find/R-02-offer-design-and
+ -positioning/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/revenue/1-find/R-02-offer-design-and
+ -positioning/references/R-02.md
+SHA-256-Digest: VT/BOt2Xj8DAe3HCCCL0iPij73sQakRWzzS02PXsVaU=
+
+Name: assets/www/skills-workspace/revenue/1-find/R-03-pricing-and-unit
+ -economics/CONTEXT.md
+SHA-256-Digest: dh2F0hosb/niod5/Rwv5WyHPto9erQWO+NtoH1+7i6U=
+
+Name: assets/www/skills-workspace/revenue/1-find/R-03-pricing-and-unit
+ -economics/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/revenue/1-find/R-03-pricing-and-unit
+ -economics/references/R-03.md
+SHA-256-Digest: 1VHyDS1XmaGvreIMJUAa+Bv70fEFo+/RE+EDhNmMNHg=
+
+Name: assets/www/skills-workspace/revenue/1-find/R-04-opportunity-scre
+ ening-and-kill-criteria/CONTEXT.md
+SHA-256-Digest: DyDKHlata7M7XxoP9d1Ik0p9ZlZ5KaskHglCirRRDdI=
+
+Name: assets/www/skills-workspace/revenue/1-find/R-04-opportunity-scre
+ ening-and-kill-criteria/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/revenue/1-find/R-04-opportunity-scre
+ ening-and-kill-criteria/references/R-04.md
+SHA-256-Digest: RNyNqd6jqEdPeobQYnd0NrzFPVitEg+JhyrTY8BaUKg=
+
+Name: assets/www/skills-workspace/revenue/2-win/R-05-outreach-and-comm
+ unication/CONTEXT.md
+SHA-256-Digest: KY0885sp4916YG9eOzNv1aQQZkzZbx3ijYlQvT9FDZo=
+
+Name: assets/www/skills-workspace/revenue/2-win/R-05-outreach-and-comm
+ unication/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/revenue/2-win/R-05-outreach-and-comm
+ unication/references/R-05.md
+SHA-256-Digest: oP+C5DulBXymLCPoOK75JYo0nmjF43RRUfWMw9SwwBM=
+
+Name: assets/www/skills-workspace/revenue/2-win/R-06-sales-conversatio
+ n-and-negotiation/CONTEXT.md
+SHA-256-Digest: fWmzgcmBpXHLXoGQxHJaafHqkYJZxAbT7rn/RNvE52Q=
+
+Name: assets/www/skills-workspace/revenue/2-win/R-06-sales-conversatio
+ n-and-negotiation/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/revenue/2-win/R-06-sales-conversatio
+ n-and-negotiation/references/R-06.md
+SHA-256-Digest: 6gc6bDD11+je3T1TxCvS7MPY+XVmoClg4c/B0UJlkTg=
+
+Name: assets/www/skills-workspace/revenue/2-win/R-07-proposals-contrac
+ ts-and-scope-control/CONTEXT.md
+SHA-256-Digest: 4FSkvCxUTb4xWRpq7IEXRAIMZRbJ2YLOqbCjJC3XwPA=
+
+Name: assets/www/skills-workspace/revenue/2-win/R-07-proposals-contrac
+ ts-and-scope-control/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/revenue/2-win/R-07-proposals-contrac
+ ts-and-scope-control/references/R-07.md
+SHA-256-Digest: mJvGv52EjT9uoRlKI/08j/tefCaj4OsTPYZ14jRUQNE=
+
+Name: assets/www/skills-workspace/revenue/2-win/R-08-channels-and-plat
+ forms/CONTEXT.md
+SHA-256-Digest: p39VU3MrBm+6HNeq4PCh/slo6AQ+m0W5EEILaTQ/6j0=
+
+Name: assets/www/skills-workspace/revenue/2-win/R-08-channels-and-plat
+ forms/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/revenue/2-win/R-08-channels-and-plat
+ forms/references/R-08.md
+SHA-256-Digest: mA3n4pEOvwahuI3vWQK3vYsmWPmQ6T7xD3LefGeSFqU=
+
+Name: assets/www/skills-workspace/revenue/3-deliver/R-09-delivery-syst
+ em-and-quality-gates/CONTEXT.md
+SHA-256-Digest: LFbIefSAF2YLLK1NKzm8syFMFoQBv4CS3c/o+WdGc/o=
+
+Name: assets/www/skills-workspace/revenue/3-deliver/R-09-delivery-syst
+ em-and-quality-gates/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/revenue/3-deliver/R-09-delivery-syst
+ em-and-quality-gates/references/R-09.md
+SHA-256-Digest: M+pKWxdcSR4Yo73dnNYdLsVBlXGAdpF13BVeyi4z2kc=
+
+Name: assets/www/skills-workspace/revenue/3-deliver/R-10-customer-supp
+ ort-and-expectation-management/CONTEXT.md
+SHA-256-Digest: pXb4shQ1q8VUlawfE5qEwKi8G6I3L3dAZKys7GgN6Pk=
+
+Name: assets/www/skills-workspace/revenue/3-deliver/R-10-customer-supp
+ ort-and-expectation-management/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/revenue/3-deliver/R-10-customer-supp
+ ort-and-expectation-management/references/R-10.md
+SHA-256-Digest: dPfVU1hDdpTbK74wlYGv/9aSrMgxRNruJGWjR7GkQGw=
+
+Name: assets/www/skills-workspace/revenue/3-deliver/R-11-productised-a
+ nd-automated-service-design/CONTEXT.md
+SHA-256-Digest: cvruXRRfzTfvg00KkA4jWw6Ih10WDgK/BCeTX/oSr40=
+
+Name: assets/www/skills-workspace/revenue/3-deliver/R-11-productised-a
+ nd-automated-service-design/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/revenue/3-deliver/R-11-productised-a
+ nd-automated-service-design/references/R-11.md
+SHA-256-Digest: B2YSEcigf2NmQtVV28g7DeMFgnyoWfxIok5Dwaj/xO4=
+
+Name: assets/www/skills-workspace/revenue/4-get-paid/R-12-billing-paym
+ ents-and-accounting-basics/CONTEXT.md
+SHA-256-Digest: g0+TcMz1zfm7LxOFf0FI33DPTZpDcQDxq/xtfOOdsx0=
+
+Name: assets/www/skills-workspace/revenue/4-get-paid/R-12-billing-paym
+ ents-and-accounting-basics/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/revenue/4-get-paid/R-12-billing-paym
+ ents-and-accounting-basics/references/R-12.md
+SHA-256-Digest: F1qXMDNdlgN0MODQSrROKDnrUESkg7sEkw1/FSghoi4=
+
+Name: assets/www/skills-workspace/revenue/4-get-paid/R-13-legal-platfo
+ rm-terms-and-compliance/CONTEXT.md
+SHA-256-Digest: hC6zA4Cg4BGrikErQ9Qk8dT6zQaKbDbogNFKTGE/U2s=
+
+Name: assets/www/skills-workspace/revenue/4-get-paid/R-13-legal-platfo
+ rm-terms-and-compliance/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/revenue/4-get-paid/R-13-legal-platfo
+ rm-terms-and-compliance/references/R-13.md
+SHA-256-Digest: KB+8qDjRpBMuavL0x3+ZMidnYhFEiIe24PZbfYe+iEA=
+
+Name: assets/www/skills-workspace/revenue/5-grow-protect/R-14-metrics-
+ and-experiments/CONTEXT.md
+SHA-256-Digest: asC68xiw0tz9DDAgebrpv9WaXWdCR5O+YIcD0h090h4=
+
+Name: assets/www/skills-workspace/revenue/5-grow-protect/R-14-metrics-
+ and-experiments/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/revenue/5-grow-protect/R-14-metrics-
+ and-experiments/references/R-14.md
+SHA-256-Digest: tD+cTlPbm5WADuv0Wba0ylwT/b7KSTojoJVlckubDDs=
+
+Name: assets/www/skills-workspace/revenue/5-grow-protect/R-15-risk-fra
+ ud-and-ethics/CONTEXT.md
+SHA-256-Digest: XvuS9v9P4Ua758+1vC6eVTRG5u6EwazpeOG+lWfGbVk=
+
+Name: assets/www/skills-workspace/revenue/5-grow-protect/R-15-risk-fra
+ ud-and-ethics/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/revenue/5-grow-protect/R-15-risk-fra
+ ud-and-ethics/references/R-15.md
+SHA-256-Digest: VQU3FqA8rxn6HQe26UxCVrpEUsvIRdFlBowFhe0ybW4=
+
+Name: assets/www/skills-workspace/revenue/5-grow-protect/R-16-autonomy
+ -governance-for-money-making-agents/CONTEXT.md
+SHA-256-Digest: qyOP/+Vc5gIk7flwKLK3QO2XXp/XqgBIi3TdKy44+LU=
+
+Name: assets/www/skills-workspace/revenue/5-grow-protect/R-16-autonomy
+ -governance-for-money-making-agents/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/revenue/5-grow-protect/R-16-autonomy
+ -governance-for-money-making-agents/references/R-16.md
+SHA-256-Digest: w0pwt/uxjXKb23gcjiEjpRteMvgBGN6VFBbmUxEpYEE=
+
+Name: assets/www/skills-workspace/revenue/CONTEXT.md
+SHA-256-Digest: bN1A91+lGu1UkUQM1NHf+7PoxTRt/hwqXsnRIPfYkYI=
+
+Name: assets/www/skills-workspace/revenue/bibliography.md
+SHA-256-Digest: R1qCrYU+61HDr859IMIKnCTutozCJPYSD7/comdAMq0=
+
+Name: assets/www/skills-workspace/revenue/rules/CONTEXT.md
+SHA-256-Digest: vXuxlKVyffQYTSf3jEerxxFD6u9hXQoUO5bCHIkV0Lk=
+
+Name: assets/www/skills-workspace/revenue/rules/crossborder/CONTEXT.md
+SHA-256-Digest: GB0uXVk5p5hP7ZkmLWvNEMYsfG8kX+vtQGWiMgL8bl0=
+
+Name: assets/www/skills-workspace/revenue/rules/crossborder/output/REA
+ DME.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/revenue/rules/crossborder/references
+ /rules_crossborder.md
+SHA-256-Digest: nDEXp//AIE9fWCYHpkDp5SH/wu5Dp2skjo+UR9h0k/0=
+
+Name: assets/www/skills-workspace/revenue/rules/eu-hr/CONTEXT.md
+SHA-256-Digest: HRoAb2+dLDXSKEgx1O1QFDc60aaJQywn25eF6YQ4W+Y=
+
+Name: assets/www/skills-workspace/revenue/rules/eu-hr/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/revenue/rules/eu-hr/references/rules
+ _eu_hr.md
+SHA-256-Digest: qtJZljcLjwshB2jzMS7M5vLmzblcgnTsOQ+MuyFhkZ0=
+
+Name: assets/www/skills-workspace/revenue/rules/us/CONTEXT.md
+SHA-256-Digest: GJdkJ1ooWVH0AI3orWWt3iGOfrdOuU3Xo0INNLgs0uw=
+
+Name: assets/www/skills-workspace/revenue/rules/us/output/README.md
+SHA-256-Digest: qddIssV1Jk/XUj+5KlF0qO7adSVIXNqF0+a590WDl1U=
+
+Name: assets/www/skills-workspace/revenue/rules/us/references/rules_us
+ .md
+SHA-256-Digest: LING+NDw+2YtMUkX4MVHrlkwBZVoaBuwQ1Ck3+Mw5To=
+
+Name: classes.dex
+SHA-256-Digest: umgQY68rHgNOHU4ofNASIS14YwvEGhcciUFC62smpVI=
+
+Name: res/drawable/ic_launcher.png
+SHA-256-Digest: FJTveV/9f6X9P83mg2OwTTCDa6u7xDlvVBSWEP1hE2s=
+
+Name: res/xml/backup_rules.xml
+SHA-256-Digest: uR4s7YU5EgT38O5t6ymTlr91b9BGJrB6fCv4ZPlBLzc=
+
+Name: res/xml/data_extraction_rules.xml
+SHA-256-Digest: ObyDIxzxATsHl/pOclHv0J8Ob+h4SCQRPEawf5KbrPU=
+
+Name: resources.arsc
+SHA-256-Digest: mfkC0iZV2k/9IRmX/M8F2SaUXiVPyTjbQVyp4LJaV0w=
+

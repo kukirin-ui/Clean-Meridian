@@ -1,0 +1,43 @@
+{
+  "set": "set-b",
+  "name": "Set B",
+  "models_dir": "$HOME/models2",
+  "task_template": "sets/set-b/task-template.txt",
+  "queue": "sets/set-b/queue.txt",
+  "agent_name": "Meridian",
+  "active_tier": "mesh",
+  "mesh": {
+    "models": [
+      {
+        "file": "$HOME/models2/qwen2.5-0.5b-instruct-q4_k_m.gguf",
+        "level": 1,
+        "ctx": 2048,
+        "ngl": 0
+      },
+      {
+        "file": "$HOME/models2/microsoft_Phi-4-mini-instruct-Q4_K_M.gguf",
+        "level": 3,
+        "ctx": 2048,
+        "ngl": 0
+      },
+      {
+        "file": "$HOME/models2/Qwen3-4B-Q4_K_M.gguf",
+        "level": 3,
+        "ctx": 4096,
+        "ngl": 0
+      }
+    ],
+    "jobs": {
+      "extract": 1,
+      "recipe": 2,
+      "check": 3,
+      "plan": 4
+    },
+    "keep_loaded": 1,
+    "thermal": {
+      "pause_c": 69,
+      "resume_c": 49,
+      "poll_s": 10
+    }
+  }
+}

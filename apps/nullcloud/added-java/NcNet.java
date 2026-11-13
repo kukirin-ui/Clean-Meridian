@@ -1,0 +1,149 @@
+package com.meridian.nullcloud;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+
+/** Small HTTP helpers. Pages are fetched by the phone itself; no proxy, no cloud. */
+final class NcNet {
+    static final int MAX_HTML = 2500000;
+    static final int MAX_PDF = 40 * 1024 * 1024;
+    static final String UA = "Mozilla/5.0 (Linux; Android 16; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0 Mobile Safari/537.36";
+
+    static final class Page {
+        int status;
+        String url = "";
+        String type = "";
+        String body = "";
+        File pdfFile;
+    }
+
+    static boolean isLocal(String u) {
+        return u != null && (u.startsWith("http://127.0.0.1:") || u.startsWith("http://localhost:"));
+    }
+
+    static HttpURLConnection open(String u, int connectMs, int readMs) throws Exception {
+        URL url = new URL(u);
+        HttpURLConnection c = (HttpURLConnection) (isLocal(u) ? url.openConnection(java.net.Proxy.NO_PROXY) : url.openConnection());
+        c.setConnectTimeout(connectMs);
+        c.setReadTimeout(readMs);
+        return c;
+    }
+
+    static String quickGet(String u, int ms) {
+        HttpURLConnection c = null;
+        try {
+            c = open(u, ms, ms);
+            int code = c.getResponseCode();
+            InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
+            String body = in == null ? "" : new String(readAll(in, 65536), "UTF-8");
+            return code + "|" + body;
+        } catch (Throwable t) {
+            return "0";
+        } finally {
+            if (c != null) try { c.disconnect(); } catch (Throwable ignored) { }
+        }
+    }
+
+    static byte[] readAll(InputStream in, int max) throws Exception {
+        ByteArrayOutputStream bo = new ByteArrayOutputStream();
+        byte[] buf = new byte[16384];
+        int n;
+        while ((n = in.read(buf)) > 0) {
+            bo.write(buf, 0, Math.min(n, Math.max(0, max - bo.size())));
+            if (bo.size() >= max) break;
+        }
+        in.close();
+        return bo.toByteArray();
+    }
+
+    /** GET a public http(s) page. Follows up to 6 redirects. PDFs are saved to a cache file. */
+    static Page get(String start, File cacheDir) throws Exception {
+        Page p = new Page();
+        String u = start == null ? "" : start.trim();
+        for (int hop = 0; hop < 7; hop++) {
+            if (!(u.startsWith("https://") || u.startsWith("http://"))) throw new Exception("Only http and https links.");
+            String host = new URL(u).getHost().toLowerCase();
+            if (host.equals("localhost") || host.startsWith("127.") || host.equals("0.0.0.0") || host.equals("[::1]"))
+                throw new Exception("That address is on this phone, not on the web.");
+            HttpURLConnection c = open(u, 15000, 45000);
+            c.setInstanceFollowRedirects(false);
+            c.setRequestProperty("User-Agent", UA);
+            c.setRequestProperty("Accept", "text/html,application/xhtml+xml,application/pdf,text/plain;q=0.9,*/*;q=0.5");
+            c.setRequestProperty("Accept-Language", "en,hr;q=0.8,*;q=0.5");
+            int code = c.getResponseCode();
+            if (code >= 300 && code < 400) {
+                String loc = c.getHeaderField("Location");
+                c.disconnect();
+                if (loc == null) throw new Exception("Redirect without a target.");
+                u = new URL(new URL(u), loc).toString();
+                continue;
+            }
+            p.status = code;
+            p.url = u;
+            String type = c.getContentType();
+            p.type = type == null ? "" : type.toLowerCase();
+            InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
+            if (in == null) { c.disconnect(); return p; }
+            boolean pdf = p.type.contains("application/pdf") || (p.type.contains("octet-stream") && u.toLowerCase().contains(".pdf"));
+            if (pdf && code < 400) {
+                File f = new File(cacheDir, "fetched-" + System.nanoTime() + ".pdf");
+                FileOutputStream fo = new FileOutputStream(f);
+                byte[] buf = new byte[65536];
+                int n, total = 0;
+                while ((n = in.read(buf)) > 0) {
+                    fo.write(buf, 0, n);
+                    total += n;
+                    if (total > MAX_PDF) break;
+                }
+                fo.close();
+                in.close();
+                c.disconnect();
+                p.pdfFile = f;
+                return p;
+            }
+            byte[] raw = readAll(in, MAX_HTML);
+            c.disconnect();
+            p.body = decode(raw, p.type);
+            return p;
+        }
+        throw new Exception("Too many redirects.");
+    }
+
+    static String decode(byte[] raw, String type) {
+        String cs = null;
+        int i = type.indexOf("charset=");
+        if (i >= 0) cs = type.substring(i + 8).replace("\"", "").split("[;\\s]")[0];
+        if (cs == null) {
+            String head = new String(raw, 0, Math.min(raw.length, 4096), java.nio.charset.Charset.forName("ISO-8859-1")).toLowerCase();
+            int j = head.indexOf("charset=");
+            if (j >= 0) {
+                String rest = head.substring(j + 8).replace("\"", " ").replace("'", " ").trim();
+                cs = rest.split("[\\s;>/]")[0];
+            }
+        }
+        try {
+            return new String(raw, cs == null || cs.length() == 0 ? "UTF-8" : cs);
+        } catch (Throwable t) {
+            try { return new String(raw, "UTF-8"); } catch (Throwable t2) { return ""; }
+        }
+    }
+
+    /** Rough HTML to text for the family API (the app page uses the browser's own parser). */
+    static String htmlToText(String html) {
+        String s = html;
+        s = s.replaceAll("(?is)<(script|style|noscript|svg|nav|footer|header|form|iframe)[^>]*>.*?</\\1>", " ");
+        s = s.replaceAll("(?is)<!--.*?-->", " ");
+        s = s.replaceAll("(?i)<(br|/p|/div|/li|/h[1-6]|/tr|/section|/article)[^>]*>", "\n");
+        s = s.replaceAll("(?i)<li[^>]*>", "\n- ");
+        s = s.replaceAll("(?s)<[^>]+>", " ");
+        s = s.replace("&nbsp;", " ").replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">")
+             .replace("&quot;", "\"").replace("&#39;", "'").replace("&#x27;", "'");
+        s = s.replaceAll("[ \\t\\x0B\\f\\r]+", " ");
+        s = s.replaceAll("\\n\\s*\\n+", "\n\n");
+        return s.trim();
+    }
+}

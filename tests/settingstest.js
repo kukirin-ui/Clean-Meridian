@@ -1,0 +1,69 @@
+/* One place for local models: Models and online has no old Local section or Performance block, its "Local models…"
+   button opens the Local models sheet, which holds the defaults (with Max reply and Heat stop) and fits
+   the screen at 340 px and start size 0.8. The speed test card shows only measured numbers.
+   Phone size 340 x 740, shared bridge mock tests/bridges.js.   node tests/settingstest.js   (needs the Node playwright package) */
+const fs = require("fs");
+const path = require("path");
+const { chromium } = require("playwright");
+const { launchOpts } = require("./chrome");
+const { chatSeed, model } = require("./chatseed");
+const ROOT = path.resolve(__dirname, "..");
+let fails = 0;
+const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " + x : "")); if (!c) fails++; };
+
+(async () => {
+  const b = await chromium.launch(launchOpts({ args: ["--allow-file-access-from-files"] }));
+  const p = await b.newPage({ viewport: { width: 340, height: 740 }, reducedMotion: "reduce" });
+  const errs = [];
+  p.on("pageerror", e => errs.push("pageerror: " + e.message));
+  p.on("console", m => { if (m.type() === "error") errs.push(m.text().slice(0, 200)); });
+  await p.addInitScript({ path: path.join(__dirname, "bridges.js") });
+  const bench = { benchRuns: [{ pp: 41.2, tg: 9.8, mode: "gpu", backend: "Vulkan", ngl: 99, threads: 4, cores: "4-7", fa: false }] };
+  await p.addInitScript(chatSeed, { x: { choice: "local", mesh: { on: true, models: [model("a1", "Alpha 1B", 1, bench), model("b1", "Beta 4B", 4)] } } });
+  await p.goto("file://" + path.join(ROOT, "out/assets/www/index.html")); await p.waitForTimeout(900);
+  const closeSheet = async () => { while (await p.$("#xsclose")) { await p.click("#xsclose"); await p.waitForTimeout(150); } };
+  const menu = async () => { await closeSheet(); if (!(await p.isVisible('[data-xgo="mesh"]'))) { await p.click("#xmenu"); await p.waitForTimeout(200); } };
+  ok(await p.evaluate(() => Number(getComputedStyle(document.documentElement).getPropertyValue("--ui")) === 0.8), "start size 0.8");
+
+  // 1. Settings (bottom of the menu, 2.5.0): Models, This phone, Look, Feel, Data in one themed sheet; the old settings sheet is gone
+  await menu(); await p.click('[data-xgo="settings"]'); await p.waitForTimeout(400);
+  const st = await p.evaluate(() => ({ title: (document.querySelector(".x-sheeth b") || {}).textContent || "", text: (document.querySelector(".x-sheet") || document.body).innerText, old: !!document.getElementById("settingsheet") }));
+  ok(st.title === "Settings" && !st.old, "the menu's Settings opens the Settings sheet (the old settings sheet is gone)", st.title);
+  ok(/MODELS|Models/.test(st.text) && /THIS PHONE|This phone/.test(st.text) && /LOOK|Look/.test(st.text) && /FEEL|Feel/.test(st.text) && /DATA|Data/.test(st.text) && /Motion/.test(st.text) && /Language/.test(st.text), "Models, This phone, Look, Feel and Data are there");
+  ok(!(await p.$("#modeseg")) && !(await p.$("#localbox")), "no Mode switch and no native engine box");
+  await p.click('.x-sheet [data-xgo="mesh"]'); await p.waitForTimeout(400);
+  ok(/Local models/.test(await p.evaluate(() => (document.querySelector(".x-sheeth b") || {}).textContent || "")), "Local models opens the Local models sheet");
+
+  // 1b. Choose model (top right) only chooses
+  await closeSheet(); await p.click("#xmodel"); await p.waitForTimeout(300);
+  const pk = await p.evaluate(() => ({ t: (document.querySelector(".x-sheeth b") || {}).textContent || "", use: document.querySelectorAll("[data-xpickl]").length, online: !!document.querySelector("[data-xpicko]"), phone: !!document.getElementById("xphone") }));
+  ok(pk.t === "Choose model" && pk.use === 2 && pk.online && !pk.phone, "Choose model only chooses: the local models and online, no phone panel", JSON.stringify(pk));
+  await closeSheet(); await menu(); await p.click('[data-xgo="settings"]'); await p.waitForTimeout(300); await p.click('.x-sheet [data-xgo="mesh"]'); await p.waitForTimeout(300);
+
+  // 2. the Local models sheet holds the defaults and fits the screen
+  const sh = await p.evaluate(() => document.querySelector(".x-sheet").innerText);
+  ok(/Max reply/.test(sh) && /Heat stop/.test(sh) && /Search Hugging Face/.test(sh), "defaults: Max reply, Heat stop; Search Hugging Face");
+  ok(!/Small models to download|Copy download command/.test(sh), "no list of named models to download");
+  const wide = await p.evaluate(() => {
+    const out = [];
+    document.querySelectorAll(".x-sheet *").forEach(function (el) {
+      const r = el.getBoundingClientRect(); if (!r.width || getComputedStyle(el).visibility === "hidden") return;
+      if (r.right > innerWidth + 1 || r.left < -1) out.push(el.tagName + "." + el.className + " " + Math.round(r.left) + ".." + Math.round(r.right));
+    });
+    const s = document.querySelector(".x-sheet");
+    return { out: out.slice(0, 4), sx: s.scrollWidth - s.clientWidth, page: document.documentElement.scrollWidth };
+  });
+  ok(!wide.out.length && wide.sx <= 1 && wide.page <= 340, "nothing wider than the screen at 340 px", JSON.stringify(wide));
+  const big = await p.evaluate(() => Math.max.apply(null, Array.from(document.querySelectorAll(".x-sheet *")).filter(e => e.childElementCount === 0 && e.textContent.trim()).map(e => parseFloat(getComputedStyle(e).fontSize))));
+  ok(big <= 22, "no text bigger than 22 px", big + " px");
+
+  // 3. the speed test card: measured numbers only
+  const card = await p.evaluate(() => (document.querySelector(".x-bench") || {}).innerText || "");
+  ok(/41\.2/.test(card) && /9\.8/.test(card) && /4 threads/.test(card) && /cores 4-7/.test(card), "the speed test card shows the measured numbers", card.replace(/\n/g, " | "));
+  ok(!/128-token|32-token/.test(card), "no fixed '128-token prompt · 32-token reply' line");
+
+  ok(!errs.length, "no console errors", errs.slice(0, 3).join(" | "));
+  await b.close();
+  console.log(fails ? fails + " FAILED" : "all ok");
+  process.exit(fails ? 1 : 0);
+})();

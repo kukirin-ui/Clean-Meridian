@@ -1,0 +1,42 @@
+{
+ "version": "2026-11-13",
+ "total": 284,
+ "status": {
+  "proven": 61,
+  "inbox": 84,
+  "method": 139
+ },
+ "area": {
+  "android": 41,
+  "localai": 17,
+  "meridian": 22,
+  "method": 139,
+  "termux": 54,
+  "windows": 11
+ },
+ "inboxBySource": {
+  "apex-bridge": 5,
+  "inbox": 25,
+  "meridian-app": 54
+ },
+ "cardsWithoutStepsOrVerify": [
+  "r10-llama-server-prompt-cache-skip-prefill",
+  "a3-android-udp-broadcast-stops-screen-locked",
+  "r11-relock-lineageos-pixel-avb-custom-key",
+  "r8-motorola-bootloop-getting-into-recovery",
+  "r5-whatsapp-from-android-to-iphone",
+  "r9-phone-overheating-finding-the-real-cause"
+ ],
+ "agentChars": {
+  "full": 2854,
+  "small": 996,
+  "mini": 325
+ },
+ "bytes": 676481,
+ "sha256": "c1571e452d265e7af05c7e4a45509a2038fd6161162bf1197e44c841cf0fc32e",
+ "sources": {
+  "appKnowledge": "3f3c4ad86b516467",
+  "apexRecipes": "9d17a6f42142a071",
+  "icmBridge": "71ef43b8644dee17"
+ }
+}

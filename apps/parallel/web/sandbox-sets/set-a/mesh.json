@@ -1,0 +1,49 @@
+{
+  "set": "set-a",
+  "name": "Set A",
+  "models_dir": "$HOME/models",
+  "task_template": "sets/set-a/task-template.txt",
+  "queue": "sets/set-a/queue.txt",
+  "agent_name": "Meridian",
+  "active_tier": "mesh",
+  "mesh": {
+    "models": [
+      {
+        "file": "$HOME/models/cpu_scout_0b5.gguf",
+        "level": 1,
+        "ctx": 1024,
+        "ngl": 0
+      },
+      {
+        "file": "$HOME/models/cpu_scribe_0b5.gguf",
+        "level": 1,
+        "ctx": 1024,
+        "ngl": 0
+      },
+      {
+        "file": "$HOME/models/mid_3b.gguf",
+        "level": 3,
+        "ctx": 2048,
+        "ngl": 0
+      },
+      {
+        "file": "$HOME/models/gpu_lead_7B.gguf",
+        "level": 4,
+        "ctx": 2048,
+        "ngl": 99
+      }
+    ],
+    "jobs": {
+      "extract": 1,
+      "recipe": 2,
+      "check": 3,
+      "plan": 4
+    },
+    "keep_loaded": 1,
+    "thermal": {
+      "pause_c": 69,
+      "resume_c": 49,
+      "poll_s": 10
+    }
+  }
+}

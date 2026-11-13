@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <!-- 2.5.0: Core's work service (long work for the family), Termux jobs, the game-profile watch -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="com.termux.permission.RUN_COMMAND" />
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
+
+    <!-- Family settings sync (also defined by sibling apps; signature match). -->
+    <permission
+        android:name="com.meridian.permission.FAMILY_PREFS"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="com.meridian.permission.FAMILY_PREFS" />
+
+    <!-- Core-only APIs (elevation binder, work service). -->
+    <permission
+        android:name="com.meridian.permission.CORE"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="com.meridian.permission.CORE" />
+
+    <permission
+        android:name="com.meridian.permission.ELEVATION"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="com.meridian.permission.ELEVATION" />
+
+    <queries>
+        <package android:name="com.meridian.shell.gaming" />
+        <package android:name="com.meridian.parallel" />
+        <package android:name="com.meridian.parallel.private" />
+        <package android:name="com.meridian.chat" />
+        <package android:name="com.meridian.chat.private" />
+        <package android:name="com.meridian.nullcloud" />
+        <package android:name="com.termux" />
+    </queries>
+
+    <application
+        android:name="com.meridian.core.bridge.CoreApp"
+        android:allowBackup="false"
+        android:label="@string/app_name"
+        android:icon="@drawable/ic_launcher"
+        android:supportsRtl="true"
+        android:usesCleartextTraffic="false"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+
+        <!-- 2.5.0: the 3D menu is Core's home screen; its centre opens Core's own screen (MainActivity). -->
+        <activity
+            android:name="com.meridian.hub.HubActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:configChanges="colorMode|density|fontScale|keyboard|keyboardHidden|layoutDirection|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name="app.meridian.core.MainActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- Family apps open the pairing step here. Only apps signed with the family key
+             (holding FAMILY_PREFS) can start it. -->
+        <activity-alias
+            android:name="app.meridian.core.OpenPairing"
+            android:targetActivity="app.meridian.core.MainActivity"
+            android:exported="true"
+            android:permission="com.meridian.permission.FAMILY_PREFS">
+            <intent-filter>
+                <action android:name="com.meridian.core.ACTION_OPEN_PAIRING" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+
+        <service
+            android:name="com.meridian.core.elevation.ElevationService"
+            android:exported="true"
+            android:permission="com.meridian.permission.ELEVATION">
+            <intent-filter>
+                <action android:name="com.meridian.core.elevation.BIND" />
+            </intent-filter>
+        </service>
+
+        <!-- Shared settings: FAMILY_PREFS so install order with siblings never breaks access. -->
+        <provider
+            android:name="com.meridian.core.settings.FamilyPrefsProvider"
+            android:authorities="com.meridian.core.familyprefs"
+            android:exported="true"
+            android:readPermission="com.meridian.permission.FAMILY_PREFS"
+            android:writePermission="com.meridian.permission.FAMILY_PREFS" />
+
+        <!-- 2.5.0: long work for the family (model answers, NullCloud streams, elevated commands, Termux jobs, game-profile watch).
+             Started by an app that is on screen; only apps with the family key (CORE). -->
+        <service
+            android:name="com.meridian.core.work.WorkService"
+            android:exported="true"
+            android:permission="com.meridian.permission.CORE"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Runs model answers, elevated commands and Termux jobs that the family's apps started, after those apps close." />
+        </service>
+        <receiver android:name="com.meridian.core.work.TermuxDone" android:exported="false" />
+        <!-- 2.5.0: the family's shared data (Chat's model, learned cards, commands, inboxes). call() checks FAMILY_PREFS itself. -->
+        <provider
+            android:name="com.meridian.core.data.FamilyDataProvider"
+            android:authorities="com.meridian.core.data"
+            android:exported="true"
+            android:readPermission="com.meridian.permission.FAMILY_PREFS"
+            android:writePermission="com.meridian.permission.FAMILY_PREFS" />
+        <!-- Shared GGUF library: CORE permission (siblings already request it). -->
+        <receiver
+            android:name="app.meridian.core.install.InstallStatusReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="app.meridian.core.INSTALL_STATUS" />
+            </intent-filter>
+        </receiver>
+
+    </application>
+</manifest>

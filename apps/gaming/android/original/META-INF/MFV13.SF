@@ -1,0 +1,59 @@
+Signature-Version: 1.0
+Created-By: 1.0 (Android)
+SHA-256-Digest-Manifest: jlZr6xTjtqa6xHXheRzzRTjQCMjK+MjBuLKFkSMYibM=
+X-Android-APK-Signed: 2, 3
+
+Name: AndroidManifest.xml
+SHA-256-Digest: +7FJUJl4R7HpI5yHQVHMIM72Zgp02ywkV39RP0yYIRA=
+
+Name: assets/www/core-link.js
+SHA-256-Digest: N4DxCO3f1rmOAi3yXtJQT+pnSG3byaXLI2Z5Ntwxwqs=
+
+Name: assets/www/img/battery/body-amber.png
+SHA-256-Digest: JVV84uFzLS6HjmEaFVuWDKxQTnVYWDHdJqVNuLw/c+Y=
+
+Name: assets/www/img/battery/body-amber@2x.png
+SHA-256-Digest: 8RM/JzKZ1JcZu5yu3OvTcJYkBq7/CfNXvLHq+lrCkzg=
+
+Name: assets/www/img/battery/body-green.png
+SHA-256-Digest: 9HGrkleDn8MpLUNrkpiM75r0T/s4CViOyRifYkS5OU0=
+
+Name: assets/www/img/battery/body-green@2x.png
+SHA-256-Digest: yrZ6lxVQCa0YINXKQKbubfrvfKQXJi5Qc41tJfITeU4=
+
+Name: assets/www/img/battery/body-red.png
+SHA-256-Digest: rnpUGtYVwTsgbzUf/5aJ8i/qIASpqab655NexpCwiEk=
+
+Name: assets/www/img/battery/body-red@2x.png
+SHA-256-Digest: kjyvrjpYkTv/r19Alxj+FMuL4nJ126I91STlrTDRTf8=
+
+Name: assets/www/img/battery/bolt.png
+SHA-256-Digest: plY982+2einptVHZWJrVNimVpoFn6dqqNrNLe+hjZLQ=
+
+Name: assets/www/img/battery/bolt@2x.png
+SHA-256-Digest: N6qxOoMhJ7gGhHKWgIHOGJ3y5dlG4ug2sRDdVY3Jti4=
+
+Name: assets/www/img/battery/icon.png
+SHA-256-Digest: l5EvWS1PSUNM5+ZJAbq07RC2GISJHO0qjQ4jcYcFAYE=
+
+Name: assets/www/img/battery/icon@2x.png
+SHA-256-Digest: r5j3Ignzli03ZQOADscLfuy5+kJt1XixLZUvIJMqcEk=
+
+Name: assets/www/index.html
+SHA-256-Digest: KWMzSUsgdE/i7bxIzShx7bQzDD6vRek9/sfGorID1SQ=
+
+Name: classes.dex
+SHA-256-Digest: Tz//oLcfBgh6foVC+3wB90LJ/zllpKk5UIB4gyRD9nk=
+
+Name: res/drawable/ic_launcher.png
+SHA-256-Digest: rbnsMLFltPMDW3DX+45Kajr7TYgD3RaYvgsAOHxPl/g=
+
+Name: res/xml/backup_rules.xml
+SHA-256-Digest: ZgCLB2uIF8ybsU2nV8SKP2X48MOxjUjGp+1naPhkJSM=
+
+Name: res/xml/data_extraction_rules.xml
+SHA-256-Digest: 6Fv5uexAy/24KpmEw0xmN5Wg/GZ8GsYACjC1IibIaWg=
+
+Name: resources.arsc
+SHA-256-Digest: jUOANymCSi1Edqp0UrneyBcj4Ny9jwa6Wtef3K3uVSE=
+

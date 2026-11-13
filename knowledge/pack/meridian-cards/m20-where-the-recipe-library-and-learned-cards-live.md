@@ -1,0 +1,14 @@
+# M20. Where the recipe library and the learned cards are
+- **Problem:** You or the model do not know where the Meridian recipe library and the learned cards are kept, or how the model gets them.
+- **Symptoms:** "where is the library", "gdje je knjižnica", the model asks you to paste a card, or it quotes old paths such as recipes/ or proven-index.tsv.
+- **Steps:**
+  1. The library is built into Chat, Gaming, Parallel and NullCloud as `meridian-knowledge.js` (the same file in all four; Core has none). Open it: Chat menu > Recipe pack, Gaming and Parallel Tools > Recipe library, NullCloud About > Recipe library.
+  2. Filters: Proven (reviewed), Inbox (unreviewed), Method (APEX ways of working) and Learned (saved by models or Doctor).
+  3. Learned cards are in each app (`m-learned`) and in Meridian Core's shared data (namespace `learned`), so a card saved in one app shows in the others once Core is installed.
+  4. With Termux linked, cards saved in Chat, Parallel and NullCloud are also written as files: `~/meridian-library/learned/<category>/<title>-<id>.md`, one line each in `~/meridian-library/learned/INDEX.md`. Gaming keeps its saves in the app and in Core only.
+  5. The model never gets the whole library and remembers nothing by itself: for each task the app adds 1-3 matching cards, or INDEX SEARCH: NO CARD, plus any matching learned cards (marked unreviewed).
+- **Why it works:** One pack file is built by `knowledge/pack/build_knowledge.py` for all four model apps, and the Meridian agent layer (`knowledge/pack/FAMILY_PREFIX.txt`) tells every model where it is. Sharing through Core is checked with bridge mocks in `tests/agenttest.js`, not yet on the phone.
+- **Verify:** Open the Recipe library in two apps and search the same card id (for example M20): both show it. After a learned card is saved, the Learned filter shows it in the other app with Core installed; `ls ~/meridian-library/learned` lists its file when Termux is linked and the card was saved in Chat, Parallel or NullCloud.
+- **Sources:** knowledge/pack/README.md; app-assets/assets/www/meridian-learn.js
+- **Fixed by:** Meridian Family build notes
+- **Used:** UNFILLED

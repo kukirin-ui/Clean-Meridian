@@ -1,0 +1,1 @@
+Set A. Each job goes to the lightest ticked model at or above its level (extract 1, recipe 2, check 3, plan 4); a weak answer moves up a level. The 7B model runs only when a job needs level 4, then unloads. Thermal policy pause-69-resume-49.

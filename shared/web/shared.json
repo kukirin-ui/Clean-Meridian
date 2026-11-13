@@ -1,0 +1,74 @@
+{
+ "config.json": [
+  "chat",
+  "parallel"
+ ],
+ "core-link.js": [
+  "chat",
+  "gaming",
+  "parallel"
+ ],
+ "img/": [
+  "chat",
+  "gaming",
+  "parallel",
+  "nullcloud"
+ ],
+ "mclock.js": [
+  "core"
+ ],
+ "meridian-doctor.js": [
+  "chat",
+  "parallel",
+  "nullcloud"
+ ],
+ "meridian-fx.js": [],
+ "meridian-knowledge.js": [
+  "chat",
+  "gaming",
+  "parallel",
+  "nullcloud"
+ ],
+ "meridian-learn.js": [
+  "chat",
+  "gaming",
+  "parallel",
+  "nullcloud"
+ ],
+ "mesh-v2/": [
+  "chat",
+  "parallel"
+ ],
+ "mfx-design.js": [],
+ "mfx-gl.js": [
+  "core"
+ ],
+ "mfx-sound.js": [
+  "chat",
+  "gaming",
+  "parallel",
+  "nullcloud",
+  "core"
+ ],
+ "motion.js": [
+  "core"
+ ],
+ "mshell.js": [],
+ "one-tree.js": [
+  "chat",
+  "parallel"
+ ],
+ "port.js": [],
+ "sandbox-sets/": [
+  "chat",
+  "parallel"
+ ],
+ "skill-trees.js": [
+  "chat",
+  "parallel"
+ ],
+ "skills-workspace/": [
+  "chat",
+  "parallel"
+ ]
+}

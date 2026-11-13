@@ -1,0 +1,86 @@
+.class public final Lcom/meridian/shell/Q;
+.super Ljava/lang/Object;
+.source "SourceFile"
+
+# interfaces
+.implements Ljava/lang/Runnable;
+
+
+# instance fields
+.field public final synthetic a:Lcom/meridian/shell/MainActivity$Deck;
+
+
+# direct methods
+.method public constructor <init>(Lcom/meridian/shell/MainActivity$Deck;)V
+    .locals 0
+
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    iput-object p1, p0, Lcom/meridian/shell/Q;->a:Lcom/meridian/shell/MainActivity$Deck;
+
+    return-void
+.end method
+
+
+# virtual methods
+.method public final run()V
+    .locals 4
+
+    iget-object v0, p0, Lcom/meridian/shell/Q;->a:Lcom/meridian/shell/MainActivity$Deck;
+
+    iget-object v1, v0, Lcom/meridian/shell/MainActivity$Deck;->this$0:Lcom/meridian/shell/MainActivity;
+
+    const/4 v2, 0x1
+
+    iput-boolean v2, v1, Lcom/meridian/shell/MainActivity;->k:Z
+
+    iget-boolean v3, v1, Lcom/meridian/shell/MainActivity;->m:Z
+
+    if-nez v3, :cond_0
+
+    return-void
+
+    :cond_0
+    const-string v3, "android.permission.RECORD_AUDIO"
+
+    invoke-virtual {v1, v3}, Landroid/content/Context;->checkSelfPermission(Ljava/lang/String;)I
+
+    move-result v1
+
+    if-nez v1, :cond_2
+
+    iget-object v1, v0, Lcom/meridian/shell/MainActivity$Deck;->this$0:Lcom/meridian/shell/MainActivity;
+
+    invoke-virtual {v1}, Lcom/meridian/shell/MainActivity;->q()V
+
+    iget-object v0, v0, Lcom/meridian/shell/MainActivity$Deck;->this$0:Lcom/meridian/shell/MainActivity;
+
+    iget-boolean v1, v0, Lcom/meridian/shell/MainActivity;->l:Z
+
+    if-nez v1, :cond_1
+
+    invoke-virtual {v0}, Lcom/meridian/shell/MainActivity;->J()V
+
+    :cond_1
+    return-void
+
+    :cond_2
+    iget-object v0, v0, Lcom/meridian/shell/MainActivity$Deck;->this$0:Lcom/meridian/shell/MainActivity;
+
+    iget-boolean v1, v0, Lcom/meridian/shell/MainActivity;->n:Z
+
+    if-nez v1, :cond_3
+
+    iput-boolean v2, v0, Lcom/meridian/shell/MainActivity;->n:Z
+
+    filled-new-array {v3}, [Ljava/lang/String;
+
+    move-result-object v1
+
+    const/16 v2, 0x400
+
+    invoke-virtual {v0, v1, v2}, Landroid/app/Activity;->requestPermissions([Ljava/lang/String;I)V
+
+    :cond_3
+    return-void
+.end method

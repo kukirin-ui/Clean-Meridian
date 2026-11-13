@@ -1,0 +1,226 @@
+#!/usr/bin/env python3
+"""Builds meridian-knowledge.js (the Meridian Family knowledge pack) for Chat, Gaming, Parallel and NullCloud.
+
+Sources (all offline, all in this repository):
+  knowledge/sources/app-knowledge.zip   proven = recipes/categories/** ; inbox = recipes/inbox/<letter><digit>*.md
+                                                and the claims in recipes/inbox/xda_inbox.md (one card per "## " claim)
+  knowledge/sources/icm-bridge.zip      inbox  = icm-bridge/inbox/*.md (APEX drafts, never promoted here)
+  knowledge/pack/meridian-cards/*.md            inbox  = Meridian Family and Termux cards (unmeasured until reviewed)
+  knowledge/sources/apex-recipes-icm.zip method = apex-recipes/** except 00_core/, app/ and the two index files
+  knowledge/pack/knowledge-engine.js            the search / injection / library-view code appended to the data
+  knowledge/pack/FAMILY_PREFIX.txt              the Meridian agent layer every model gets ([FULL], [SMALL], [MINI], [TOOLS app]);
+                                                prefixSmall = [SMALL] ({APP} and {TOOLS} are filled in by the engine per app)
+
+Status stays distinct: only app-knowledge categories/ are "proven". Nothing is promoted by this script.
+Writes: shared/web/meridian-knowledge.js (one copy; tools/assemble.py puts it into Chat, Gaming, Parallel and NullCloud),
+        knowledge/pack/proven-index.{json,tsv} (proven cards only), knowledge/pack/card-index.{json,tsv} (every fix card
+        with its status), knowledge/pack/pack-stats.json.
+Usage: python3 knowledge/pack/build_knowledge.py [--check]   (--check: build in memory and compare with the files)"""
+import hashlib, io, json, os, re, sys, zipfile
+from collections import Counter, OrderedDict
+
+VERSION = '2026-11-13'
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
+SRC = os.path.join(ROOT, 'knowledge', 'sources')
+
+
+class Zip:
+    """read-only view of one source zip, paths relative to its top folder"""
+    def __init__(self, name, top):
+        self.path = os.path.join(SRC, name)
+        self.z = zipfile.ZipFile(self.path)
+        self.top = top.rstrip('/') + '/'
+        self.sha = hashlib.sha256(open(self.path, 'rb').read()).hexdigest()
+        self.names = sorted(n[len(self.top):] for n in self.z.namelist() if n.startswith(self.top) and not n.endswith('/'))
+
+    def read(self, rel):
+        return self.z.read(self.top + rel).decode('utf-8')
+
+    def ls(self, folder):
+        folder = folder.rstrip('/') + '/'
+        return [n for n in self.names if n.startswith(folder) and '/' not in n[len(folder):]]
+
+
+def agent_layer():
+    """FAMILY_PREFIX.txt -> {full, small, mini, tools: {app: text}}; lines starting with # before the first section are notes"""
+    t = open(os.path.join(HERE, 'FAMILY_PREFIX.txt'), encoding='utf-8').read()
+    out = OrderedDict(full='', small='', mini='', tools=OrderedDict())
+    for m in re.finditer(r'^\[([a-z ]+)\]\n(.*?)(?=^\[[a-z ]+\]\n|\Z)', t, re.S | re.M | re.I):
+        name, body = m.group(1).strip().lower(), m.group(2).strip()
+        if name.startswith('tools '):
+            out['tools'][name[6:].strip()] = body
+        else:
+            out[name] = body
+    assert out['full'] and out['small'] and out['mini'], 'FAMILY_PREFIX.txt needs [FULL], [SMALL] and [MINI]'
+    assert sorted(out['tools']) == ['chat', 'gaming', 'nullcloud', 'parallel'], sorted(out['tools'])
+    assert '\n' not in out['mini'], '[MINI] is one line'
+    return out
+
+
+def field(md, name):
+    m = re.search(r'\*\*' + name + r':\*\*\s*(.*?)(?=\n- \*\*|\Z)', md, re.S)
+    return m.group(1).strip() if m else ''
+
+
+def clean(s):
+    return re.sub(r'\s+', ' ', re.sub(r'[*`#>]', '', s)).strip()
+
+
+# helper area of a card: which in-app helper (Meridian, Termux, Local AI, Android, Windows, Methods) it belongs to
+CAT_AREA = {'01-local-ai': 'localai', '02-termux-android': 'termux', '03-root-roms-recovery': 'android',
+            '04-windows-pc-repair': 'windows', '05-selfhost-networking': 'localai', '06-mobile-everyday': 'android',
+            '07-build-ci': 'termux', '08-scripts-automation': 'termux'}
+AREA_RX = [('localai', r'llama|gguf|ollama|open ?webui|embedding|model|vulkan|opencl|inference|lora|rag\b'),
+           ('windows', r'windows|\bdell\b|bsod|\bpc\b|ahci|bios'),
+           ('termux', r'termux|\bshell\b|\bbash\b|\bzsh\b|disk|env(ironment)? snapshot|proot|userland|\bpkg\b|kernel build|ccache'),
+           ('android', r'.')]
+
+
+def area_of(card):
+    if card['kind'] == 'method':
+        return 'method'
+    if card['cat'] in CAT_AREA:
+        return CAT_AREA[card['cat']]
+    if card['cat'] == 'meridian-app':
+        return 'meridian' if card['id'].startswith('m') else 'termux'
+    text = (card['title'] + ' ' + card['problem']).lower()
+    for a, rx in AREA_RX:
+        if re.search(rx, text):
+            return a
+    return 'android'
+
+
+cards = []
+
+
+def add_fix(md, cid, status, cat, src):
+    md = md.strip()
+    if not md.startswith('#'):
+        return False
+    title = md.split('\n', 1)[0].lstrip('# ').strip()
+    prob = clean(field(md, 'Problem'))
+    if not prob:
+        fm = re.search(r'^- \*\*[A-Za-z ]+:\*\*\s*(.+)', md, re.M)
+        prob = clean(fm.group(1)) if fm else clean(md.split('\n', 2)[-1][:240])
+    if not prob:
+        return False
+    c = OrderedDict(id=cid, kind='fix', status=status, cat=cat, area='', title=title, problem=prob[:400],
+                    symptoms=clean(field(md, 'Symptoms'))[:300], src=src, body=md)
+    c['area'] = area_of(c)
+    cards.append(c)
+    return True
+
+
+def main(check):
+    ak = Zip('app-knowledge.zip', 'app-knowledge')
+    apex = Zip('apex-recipes-icm.zip', 'apex-recipes')
+    br = Zip('icm-bridge.zip', 'icm-bridge')
+    expect = Counter()
+
+    # 1. proven: app-knowledge/recipes/categories/<cat>/*.md (CONTEXT.md is routing, not a card)
+    for rel in ak.names:
+        m = re.match(r'recipes/categories/([^/]+)/([^/]+)\.md$', rel)
+        if m and m.group(2) != 'CONTEXT':
+            expect['proven'] += 1
+            assert add_fix(ak.read(rel), m.group(2), 'proven', m.group(1), 'app-knowledge/' + rel), rel
+    # 2. inbox: app-knowledge/recipes/inbox one-card files; batch notes (g_inbox, x_batch, xda_import) are logs, not cards
+    for rel in ak.ls('recipes/inbox'):
+        f = os.path.basename(rel)
+        if re.match(r'^[a-z]\d', f) and f.endswith('.md'):
+            expect['inbox'] += 1
+            assert add_fix(ak.read(rel), f[:-3], 'inbox', 'inbox', 'app-knowledge/' + rel), rel
+    #    xda_inbox.md keeps unreviewed claims as "## title" sections with "- Claim:" lines: one inbox card per claim
+    xi = ak.read('recipes/inbox/xda_inbox.md')
+    for sec in re.split(r'\n(?=## )', xi)[1:]:
+        head, _, rest = sec.partition('\n')
+        title = head.lstrip('# ').strip()
+        claim = re.search(r'^- Claim:\s*(.+)', rest, re.M)
+        why = re.search(r"^- Why it's in the inbox:\s*(.+)", rest, re.M)
+        used = re.search(r'^- Used:\s*(.+)', rest, re.M)
+        if not claim:
+            continue
+        slug = re.sub(r'[^a-z0-9]+', '-', title.lower()).strip('-')[:48]
+        md = ('# ' + title + '\n- **Problem:** ' + claim.group(1).strip() + '\n- **Steps:**\n  1. ' + claim.group(1).strip()
+              + '\n- **Verify:** UNFILLED (' + (why.group(1).strip() if why else 'not confirmed yet') + ')'
+              + '\n- **Sources:** app-knowledge recipes/inbox/xda_inbox.md\n- **Used:** ' + (used.group(1).strip() if used else 'UNFILLED'))
+        expect['inbox'] += 1
+        assert add_fix(md, 'xda-' + slug, 'inbox', 'inbox', 'app-knowledge/recipes/inbox/xda_inbox.md'), title
+    # 3. inbox: icm-bridge drafts (APEX-derived, stay unreviewed)
+    for rel in br.ls('inbox'):
+        if rel.endswith('.md'):
+            expect['inbox'] += 1
+            assert add_fix(br.read(rel), os.path.basename(rel)[:-3], 'inbox', 'apex-bridge', 'icm-bridge/' + rel), rel
+    # 4. inbox: Meridian Family and Termux cards
+    mc = os.path.join(HERE, 'meridian-cards')
+    for f in sorted(os.listdir(mc)):
+        if f.endswith('.md'):
+            expect['inbox'] += 1
+            assert add_fix(open(os.path.join(mc, f), encoding='utf-8').read(), f[:-3], 'inbox', 'meridian-app',
+                           'knowledge/pack/meridian-cards/' + f), f
+    # 5. method: APEX method recipes
+    router = {}
+    for line in apex.read('app/ROUTER.tsv').splitlines():
+        if '\t' in line and not line.startswith('#'):
+            k, v = line.split('\t', 1)
+            router[v.strip()] = k.strip()
+    for rel in apex.names:
+        if not rel.endswith('.md') or '/' not in rel or rel.startswith('00_core/') or rel.startswith('app/'):
+            continue
+        md = apex.read(rel)
+        m = re.search(r'^# ID:\s*(\S+)', md, re.M) or re.search(r'## Recipe ID\s*\n+\s*(\S+)', md)
+        rid = (m.group(1) if m else router.get(rel)) or rel[:-3].replace('/', '.')
+        title = re.sub(r'^#\s*(Recipe:\s*)?', '', md.split('\n', 1)[0]).strip()
+        pm = re.search(r'## Purpose\s*\n+(.+)', md)
+        expect['method'] += 1
+        cards.append(OrderedDict(id=rid, kind='method', status='method', cat=rel.split('/')[0], area='method', title=title,
+                                 problem=clean(pm.group(1))[:400] if pm else '', symptoms='', src='apex-recipes/' + rel,
+                                 body=md.strip()))
+
+    ids = [c['id'] for c in cards]
+    dup = [i for i, n in Counter(ids).items() if n > 1]
+    assert not dup, dup
+    got = Counter(c['status'] for c in cards)
+    assert got == expect, (got, expect)
+    missing = [c['id'] for c in cards if c['kind'] == 'fix' and not (field(c['body'], 'Steps') and field(c['body'], 'Verify'))]
+
+    ag = agent_layer()
+    data = OrderedDict(version=VERSION, prefixSmall=ag['small'], agent=ag,
+                       prefixApex=apex.read('app/SYSTEM_PREFIX.txt').strip(),
+                       sources=OrderedDict(appKnowledge=ak.sha[:16], apexRecipes=apex.sha[:16], icmBridge=br.sha[:16]),
+                       cards=cards)
+    engine = open(os.path.join(HERE, 'knowledge-engine.js'), encoding='utf-8').read()
+    js = ('/* Meridian Family knowledge pack ' + VERSION + ': ' + str(len(cards)) + ' cards (' + ', '.join('%d %s' % (got[k], k) for k in ('proven', 'inbox', 'method'))
+          + ') from app-knowledge, icm-bridge, Meridian cards and apex-recipes. Built by knowledge/pack/build_knowledge.py. Do not edit. */\n'
+          + 'window.MERIDIAN_KNOWLEDGE_DATA = ' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\n' + engine)
+
+    fixes = [c for c in cards if c['kind'] == 'fix']
+    def row(c): return OrderedDict(id=c['id'], status=c['status'], category=c['cat'], area=c['area'], title=c['title'], problem=c['problem'], source=c['src'])
+    proven = [row(c) for c in fixes if c['status'] == 'proven']
+    allfix = [row(c) for c in fixes]
+    def tsv(rows): return 'id\tstatus\tcategory\tarea\tproblem\tsource\n' + ''.join('\t'.join(r[k].replace('\t', ' ') for k in ('id', 'status', 'category', 'area', 'problem', 'source')) + '\n' for r in rows)
+    stats = OrderedDict(version=VERSION, total=len(cards), status=OrderedDict((k, got[k]) for k in ('proven', 'inbox', 'method')),
+                        area=OrderedDict(sorted(Counter(c['area'] for c in cards).items())),
+                        inboxBySource=OrderedDict(sorted(Counter(c['cat'] for c in cards if c['status'] == 'inbox').items())),
+                        cardsWithoutStepsOrVerify=missing, agentChars=OrderedDict((k, len(ag[k])) for k in ('full', 'small', 'mini')), bytes=len(js.encode('utf-8')),
+                        sha256=hashlib.sha256(js.encode('utf-8')).hexdigest(), sources=data['sources'])
+    outs = {os.path.join(ROOT, 'shared', 'web', 'meridian-knowledge.js'): js}   # one copy; tools/assemble.py puts it into the four apps
+    outs[os.path.join(HERE, 'proven-index.json')] = json.dumps(proven, ensure_ascii=False, indent=1) + '\n'
+    outs[os.path.join(HERE, 'proven-index.tsv')] = tsv(proven)
+    outs[os.path.join(HERE, 'card-index.json')] = json.dumps(allfix, ensure_ascii=False, indent=1) + '\n'
+    outs[os.path.join(HERE, 'card-index.tsv')] = tsv(allfix)
+    outs[os.path.join(HERE, 'pack-stats.json')] = json.dumps(stats, ensure_ascii=False, indent=1) + '\n'
+    stale = []
+    for p, t in outs.items():
+        old = open(p, encoding='utf-8').read() if os.path.exists(p) else None
+        if old != t:
+            stale.append(os.path.relpath(p, ROOT))
+            if not check:
+                open(p, 'w', encoding='utf-8').write(t)
+    print(json.dumps(OrderedDict(total=len(cards), status=stats['status'], bytes=stats['bytes'], sha256=stats['sha256'][:16],
+                                 stale=stale if check else [], written=[] if check else stale)))
+    return 1 if (check and stale) else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main('--check' in sys.argv[1:]))
