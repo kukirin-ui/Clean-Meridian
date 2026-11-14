@@ -8,3 +8,8 @@
 -dontwarn org.bouncycastle.**
 # 2.5.0: the 3D menu (Java, HubActivity and its HubNative bridge)
 -keep class com.meridian.hub.** { *; }
+# The 3D menu calls Core's runtime and state by name (HubActivity: kInstance, call, setEnum).
+# Without these rules the release build renames those methods and every Core-page button answers
+# NoSuchMethodException: Connect, Wireless debugging, priority, the readings.
+-keep class app.meridian.core.bridge.** { *; }
+-keep class app.meridian.core.state.** { *; }
