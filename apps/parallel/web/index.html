@@ -7398,7 +7398,6 @@ familyRunCheck();
   /* Remember completed actions */
   var DONE = {};
   try { DONE = JSON.parse(localStorage.getItem("v16done") || "{}"); } catch (e) {}
-  function markDone(k) { DONE[k] = Date.now(); try { localStorage.setItem("v16done", JSON.stringify(DONE)); } catch (e) {} }
   function wasDone(k) { return !!DONE[k]; }
 
   /* ============ 2.3.7: wider auto fix. Specific causes first; each fix says why and shows its script before it runs. ============ */
@@ -8196,7 +8195,6 @@ familyRunCheck();
     "pkg apt apt-get dpkg clang gcc make cmake nano vim vi less more man which type alias history exit clear reset sleep ping ip ifconfig netstat ss nc nmap uname lscpu getprop dumpsys logcat am pm termux-setup-storage " +
     "tmux jq sqlite3 llama-cli llama-server vulkaninfo fastfetch neofetch proot-distro bash sh source export printf test true false yes watch time xargs tee diff patch passwd su sudo tree stat file nproc lsof strace").split(" ");
   var CUES = /\b(the|my|me|a|an|all|is|are|this|that|phone|device|file|files|folder|package|packages|installed|internet|network|called|named|for)\b/;
-  function firstTok(l) { return l.split(/\s+/)[0]; }
   function looksShell(line) { return /[|;&<>$`=\\()]/.test(line) || /(^|\s)-{1,2}[A-Za-z]/.test(line) || /^[.\/~]/.test(line) || line.indexOf("\n") >= 0; }
 
   var learned = {};

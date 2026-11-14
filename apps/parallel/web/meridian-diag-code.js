@@ -36,7 +36,6 @@
   }
 
   /* ---------- the real tools ---------- */
-  function locOut(file) { return function (o) { return String(o || "").split(file).join("code"); }; }
   function clangFindings(o) {
     var F = [], re = /^[^\s:]+:(\d+):(\d+): (warning|error): (.*?)(?: \[([^\]]+)\])?$/gm, m;
     while ((m = re.exec(o))) F.push({ line: Number(m[1]), sev: m[3] === "error" ? "error" : "warning", title: m[4].replace(/^\s+|\s+$/g, ""), detail: m[5] ? "reported by " + m[5] : "", fix: "" });
