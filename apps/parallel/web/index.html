@@ -584,6 +584,8 @@ html:root body .plink .plbtns button { width: auto !important; flex: none !impor
 /* ---------- Plan ---------- */
 .pmplan { gap: 12px !important; }
 .cmdlock { position: relative; display: block; width: 100%; }
+.v16codenote { flex: 1 1 100%; margin: 0 0 4px; font-size: 12.5px; color: var(--muted, #9aa3b5); }
+.cmdmore { all: unset; cursor: pointer; display: inline-block; margin: 3px 0 2px; padding: 2px 10px; border: 1px solid var(--q-frame, var(--line)); border-radius: 999px; font: 11px/1.4 system-ui, sans-serif; color: var(--accent); }
 .cmdlock .cmdps { position: absolute; left: 12px; top: 9px; z-index: 1; font: var(--term-size, 13px)/1.3 ui-monospace, monospace; color: var(--accent); pointer-events: none; }
 html:root body .cmdlock textarea.cmd { display: block; width: 100%; box-sizing: border-box; margin: 0; padding: 8px 70px 8px 30px !important; background: rgba(3,4,9,.82) !important; }
 html:root body .cmdlock textarea.cmd[readonly] { resize: none; overflow: hidden; caret-color: transparent; }
@@ -595,6 +597,10 @@ html:root body .cmdlock .cmdedit { position: absolute; right: 6px; top: 6px; wid
 .pmdiag .dgbtns .btn, .pmdiag .dgbtns .ghost { width: auto; flex: 1 1 150px; }
 .pmdiag .dgrep { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 12px; border: 1px solid var(--q-frame, var(--line)); border-radius: 14px; background: rgba(3,4,9,.55); font-size: 13px; }
 .pmdiag .dgidle { margin: 0; }
+.pmdiag .dgtools .ghost { flex: 0 1 auto; min-height: 32px; padding: 0 14px; font-size: 12px; }
+.pmdiag .dgline { display: block; padding: 5px 8px; border-radius: 8px; background: rgba(0,0,0,.45); font: 12px/1.4 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pmdiag .dgfind.s-error { border-left-color: var(--pm-er, #f87171); } .pmdiag .dgfind.s-risk { border-left-color: #fbbf24; } .pmdiag .dgfind.s-warning { border-left-color: var(--muted, #9aa3b5); }
+.pmdiag .dgcause p.dghow { margin: 2px 0 0; font: 12.5px/1.45 system-ui, sans-serif; display: block; } .pmdiag .dghow span { font: 700 10.5px/1.2 ui-monospace, monospace; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); margin-right: 6px; }
 .pmdiag .dghead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font: 12px/1.3 ui-monospace, monospace; }
 .pmdiag .dghead b { color: var(--accent); letter-spacing: .04em; }
 .pmdiag .dghead span { color: var(--muted, #9aa3b5); }
@@ -792,6 +798,7 @@ html:root body .winbody details > summary:not(.v16sum) { min-height: 44px; displ
 <script src="meridian-doctor.js"></script>
 <script src="meridian-diag.js"></script>
 <script src="meridian-diag-methods.js"></script>
+<script src="meridian-diag-code.js"></script>
 <script src="mfx-sound.js"></script>
 <script>
 /*#include mshell.js#*/
@@ -1137,6 +1144,13 @@ let bond = "off";
 let userOff = false;
 let sessions = [[]];
 let sessionNames = ["Session 1"];
+const cmdOpenSet = {};          /* which long commands are shown in full, by session and block */
+document.addEventListener("click", function (ev) {
+  const b = ev.target && ev.target.closest ? ev.target.closest("[data-cmdmore]") : null; if (!b) return;
+  ev.preventDefault(); const k = sessionIx + ":" + b.getAttribute("data-cmdmore");
+  if (cmdOpenSet[k]) delete cmdOpenSet[k]; else cmdOpenSet[k] = true;
+  consoleStick = false; render();
+}, true);
 let sessionIx = 0;
 let blocks = sessions[0];
 let selectMode = false;
@@ -1969,8 +1983,11 @@ function termTranscript() {
     const last = i === blocks.length - 1;
     const running = last && busy;
     const cmdLines = String(b.cmd).split("\n");
-    const shownCmd = b.label ? String(b.label) : (cmdLines.length > 3 ? cmdLines.slice(0, 2).join("\n") + "\n\u2026 (" + (cmdLines.length - 2) + " more lines)" : b.cmd);
-    html += '<div class="line">' + (b.cwd ? '<span class="pcwd">' + esc(b.cwd) + '</span> ' : '') + '<span class="ps">$</span> ' + esc(shownCmd) + '</div>';
+    /* a long command shows its first two lines; the small button under it opens the rest and closes it again */
+    const longCmd = !b.label && cmdLines.length > 3, openAll = longCmd && cmdOpenSet[sessionIx + ":" + i];
+    const shownCmd = b.label ? String(b.label) : (longCmd && !openAll ? cmdLines.slice(0, 2).join("\n") : b.cmd);
+    html += '<div class="line">' + (b.cwd ? '<span class="pcwd">' + esc(b.cwd) + '</span> ' : '') + '<span class="ps">$</span> ' + esc(shownCmd)
+      + (longCmd ? '\n<button type="button" class="cmdmore" data-cmdmore="' + i + '">' + (openAll ? "\u25B4 show less" : "\u25BE " + (cmdLines.length - 2) + " more lines") + '</button>' : '') + '</div>';
     html += '<div class="out' + (!running && failed(b.out) ? " fail" : "") + '"' + (last ? ' id="liveout"' : '') + '>' + esc(rawOut(clipOut(b.out))) + '</div>';
   });
   html += '</div>';
@@ -1991,7 +2008,7 @@ function consoleView() {
   bar += '<button class="ghost" type="button" id="newses" aria-label="New session">New' + "" + '</button>';
   bar += '<button class="ghost" type="button" id="renameses">Rename</button>';
   bar += '<button class="ghost" type="button" id="wrapout" aria-pressed="' + termWrap + '">' + (termWrap ? "Wrapped" : "Wrap") + '</button>';
-  bar += '<button class="ghost" type="button" id="clearses" aria-label="Clear this session">Clear</button></div>';
+  bar += '<button class="ghost" type="button" id="clearses" aria-label="Clear this session">Clear</button><button class="ghost" type="button" id="delses" aria-label="Delete this session">Delete</button></div>';
   bar += '<div class="sessions"><button class="btn" type="button" id="syscheck">System check</button><button class="ghost" type="button" id="termuxbat">Termux battery</button><button class="ghost" type="button" id="opentermux">Open Termux</button></div></div>';
   return '<div class="stack" id="log">' + bar + termTranscript() + '<div id="logend"></div></div>';
 }
@@ -5312,6 +5329,17 @@ function bind() {
     localStorage.setItem("m-wrap", termWrap ? "1" : "0");
     render();
   };
+  const delses = document.getElementById("delses");
+  if (delses) delses.onclick = function () {
+    if (busy) { toast("Stop the running command first."); return; }
+    if (sessions.length <= 1) { toast("This is the only session. Clear empties it."); return; }
+    mfConfirm("Delete " + sessionLabel(sessionIx) + " and its output?", { ok: "Delete" }).then(function (ok) {
+      if (!ok) return;
+      sessions.splice(sessionIx, 1); sessionNames.splice(sessionIx, 1);
+      sessionIx = Math.max(0, sessionIx - 1); blocks = sessions[sessionIx];
+      saveSessions(); render();
+    });
+  };
   const clearses = document.getElementById("clearses");
   if (clearses) clearses.onclick = function () {
     if (busy) { toast("Stop the running command first."); return; }
@@ -7589,6 +7617,17 @@ familyRunCheck();
     $$(".v16fix").forEach(function (n) { n.remove(); });
     if (typeof view === "undefined" || view !== "console" || typeof blocks === "undefined" || !blocks.length || (typeof busy !== "undefined" && busy)) return;
     var b = blocks[blocks.length - 1], fx = fixFor(b.cmd, b.out);
+    /* source code typed into the shell is not a shell mistake: offer the code check, not a shell fix */
+    var asCode = null; try { asCode = /\nexit [1-9]/.test("\n" + b.out) && window.MeridianDiag && MeridianDiag.code ? MeridianDiag.code.detect(b.cmd) : null; } catch (e) { asCode = null; }
+    if (asCode && asCode.lang !== "shell") {
+      var hostC = $(".termacts") || (function () { var d = doc.createElement("div"); d.className = "termacts"; var log = $("#log"); if (log) log.insertBefore(d, $("#logend")); return d; })();
+      if (!hostC) return;
+      var cc = doc.createElement("div"); cc.className = "v16fix pmchips";
+      cc.innerHTML = '<p class="v16codenote">This is ' + E(asCode.name) + ' source code, not a shell command. The shell cannot run it as typed.</p><button class="btn pmchip" type="button" id="v16code">Check this code</button>';
+      hostC.appendChild(cc);
+      $("#v16code", cc).onclick = function () { if (window.pmCodeCheck) window.pmCodeCheck(b.cmd); };
+      return;
+    }
     if (!fx) return;
     if ($("#fixerr")) { if (fx.typo) $("#fixerr").remove(); else return; }   /* a typo fix beats "install the missing tool" */
     if (lastFix !== fx && window.MfxSound) { var fk = b.cmd + "|" + String(b.out || "").length; if (injectFix.soundKey !== fk) { injectFix.soundKey = fk; MfxSound.play("fail"); } }
@@ -7617,7 +7656,7 @@ familyRunCheck();
     function btn(label, act, pri) { return '<button type="button" class="' + (pri ? "btn" : "ghost") + '" data-act="' + act + '">' + E(label) + '</button>'; }
     d.innerHTML = '<div class="v16dim"></div><div class="v16sheet" role="dialog" aria-label="Console menu"><div class="v16grab"></div>'
       + '<h4>Sessions</h4><div class="v16g">' + (function () { try { return sessions.map(function (_s, i) { return '<button type="button" class="' + (i === sessionIx ? "btn" : "ghost") + '" data-act="ses' + i + '"' + (i === sessionIx ? ' aria-current="true"' : '') + '>' + E(sessionLabel(i)) + (i === sessionIx ? " ✓" : "") + '</button>'; }).join(""); } catch (e) { return ""; } })() + '</div>'
-      + '<h4>Session</h4><div class="v16g">' + btn("＋ New", "newses") + btn("Rename", "renameses") + btn("Wrap", "wrapout") + btn("Clear", "clearses") + btn("Sync size " + cols.c + "×" + cols.r, "sync") + '</div>'
+      + '<h4>Session</h4><div class="v16g">' + btn("＋ New", "newses") + btn("Rename", "renameses") + btn("Wrap", "wrapout") + btn("Clear", "clearses") + btn("Delete", "delses") + btn("Sync size " + cols.c + "×" + cols.r, "sync") + '</div>'
       + '<h4>Checks</h4><div class="v16g">' + btn("System check", "syscheck", 1) + btn("Termux battery", "termuxbat") + btn("Termux storage", "store") + btn("Memory", "mem") + btn("CPU", "cpu") + btn("Disk", "disk") + '</div>'
       + '<h4>Output</h4><div class="v16g">' + btn("Copy output", "copyout") + btn("Font A−", "fm") + btn("Font A+", "fp") + btn("Fit width", "sync") + '</div></div>';
     d.addEventListener("click", function (ev) {
@@ -7626,7 +7665,7 @@ familyRunCheck();
       if (!b) return;
       var a = b.getAttribute("data-act");
       d.remove();
-      if (/^(newses|renameses|wrapout|clearses|syscheck|termuxbat)$/.test(a)) { click(a); return; }
+      if (/^(newses|renameses|wrapout|clearses|delses|syscheck|termuxbat)$/.test(a)) { click(a); return; }
       if (/^ses\d+$/.test(a)) { try { var ix = Number(a.slice(3)); if (sessions[ix]) { sessionIx = ix; blocks = sessions[ix]; saveSessions(); render(); } } catch (e) {} return; }
       if (a === "sync") { applyFit(true); return; }
       /* nothing starts on a tap: each of these opens the run sheet with what it does and the commands, and runs on Run */
@@ -9071,7 +9110,7 @@ familyRunCheck();
     goNav({ view: "diagnose", more: "menu", openCmd: "" });
     dgStart({ cmd: String(b.cmd || ""), out: String(b.out || ""), cwd: b.cwd || "", exitKnown: true });
   };
-  function famName(id) { var f = MD.family(id); return f ? f.name : T("Not recognised", "Nije prepoznato"); }
+  function famName(id) { if (id === "code") return T("Code check", "Provjera koda"); var f = MD.family(id); return f ? f.name : T("Not recognised", "Nije prepoznato"); }
   function dgMark(r) { return r === "pass" ? '<i class="dgm ok">✓</i>' : r === "fail" ? '<i class="dgm er">✗</i>' : '<i class="dgm un">?</i>'; }
   function dgSec(title, inner, cls) { return '<section class="dgsec' + (cls ? " " + cls : "") + '"><h3>' + E(title) + '</h3>' + inner + '</section>'; }
   function dgKv(k, v) { return '<div class="dgkv"><span>' + E(k) + '</span><b>' + E(v == null || v === "" ? T("not collected", "nije prikupljeno") : v) + '</b></div>'; }
@@ -9102,6 +9141,7 @@ familyRunCheck();
     if (!rec && dg.ask) return '<div class="dgrep" id="dgres"><p class="dgprob"><b>' + E(T("This is a command, not an error", "Ovo je naredba, ne greška")) + '</b></p><p class="muted dgidle">' + E(T("Diagnose works on what a command printed when it failed. Run it here first: if it fails, the diagnosis starts by itself with its real output.", "Dijagnoza radi na onome što je naredba ispisala kad nije uspjela. Prvo je pokreni ovdje: ako ne uspije, dijagnoza kreće sama s njezinim stvarnim izlazom.")) + '</p>' + cmdField(dg.ask, ' id="dgaskcmd"') + '<button class="btn" type="button" id="dgrunask">' + E(T("Run it, then diagnose", "Pokreni pa dijagnosticiraj")) + '</button></div>';
     if (!rec && dg.note) { var nt = dg.note; dg.note = ""; return '<div class="dgrep" id="dgres"><p class="dgst ok">' + E(nt) + '</p></div>'; }
     if (!rec) return '<div class="dgrep" id="dgres"><p class="muted dgidle">' + E(T("The report appears here: what was checked, the most likely cause with its evidence, and the fixes from the smallest to the strongest. Nothing is changed until you press Run.", "Izvještaj se pojavljuje ovdje: što je provjereno, najvjerojatniji uzrok s dokazima i popravci od najmanjeg do najjačeg. Ništa se ne mijenja dok ne pritisneš Pokreni.")) + '</p></div>';
+    if (rec.kind === "code") return dgCodeHtml(rec);
     var s = rec.snapshot, f = s.facts, adv = dg.mode === "advanced";
     var h = '<div class="dgrep" id="dgres"><div class="dghead"><b>PARALLEL DIAGNOSTIC #' + E(s.id) + '</b><span>' + E(String(s.at).replace("T", " ").slice(0, 16)) + '</span>'
       + '<div class="dgmode" role="group"><button type="button" data-dgmode="beginner" class="' + (adv ? "" : "on") + '">' + E(T("Beginner", "Početnik")) + '</button><button type="button" data-dgmode="advanced" class="' + (adv ? "on" : "") + '">' + E(T("Technical", "Tehnički")) + '</button></div></div>';
@@ -9123,7 +9163,7 @@ familyRunCheck();
       fi += '<div class="dgcause c-' + c.confidence + '"><p><em>' + E(i === 0 ? T("Most likely cause", "Najvjerojatniji uzrok") : T("Also possible", "Također moguće")) + '</em><i class="dgconf">' + E(T("CONFIDENCE: ", "POUZDANOST: ") + T(cn[0], cn[1])) + '</i></p><b>' + E(c.text) + '</b>'
         + (i === 0 || adv ? '<ul class="dgev">' + c.evidence.map(function (e) { return '<li>' + E(e) + '</li>'; }).join("") + '</ul>' : "")
         + '<small>' + E(c.confirmed ? T("Confirmed by a check.", "Potvrđeno provjerom.") : c.stated ? T("Stated outright by the program's own message.", "Izravno navedeno u poruci samog programa.") : T("Not confirmed by a check: a plausible explanation, not a proven cause.", "Nije potvrđeno provjerom: moguće objašnjenje, ne dokazan uzrok.")) + '</small></div>'; });
-    if (rec.recipe) fi += '<p class="dgrecipe">' + E(T("Related recipe (matched by keywords, not checked): ", "Srodni recept (po ključnim riječima, nije provjeren): ")) + '<code>' + E(rec.recipe.id) + '</code> ' + E(rec.recipe.title) + ' <button class="ghost" type="button" id="dgcard">' + E(T("Open", "Otvori")) + '</button></p>';
+    if (rec.recipe) fi += '<p class="dgrecipe">' + E(T("Related recipe (matched by keywords, not checked): ", "Srodni recept (po ključnim riječima, nije provjeren): ")) + '<code>' + E(rec.recipe.id) + '</code> ' + E(rec.recipe.title) + '</p><button class="ghost" type="button" id="dgcard">' + E(T("Open the recipe: plain explanation and steps", "Otvori recept: objašnjenje i koraci")) + '</button>';
     h += dgSec(T("Finding", "Nalaz"), fi + (rec.fixes.some(function (x) { return x.status && x.level !== "inspect"; }) ? "" : '<p class="dgnochange">' + E(T("No changes have been made.", "Ništa nije promijenjeno.")) + '</p>'));
     /* ladder */
     var lad = dgLadderHtml(rec);
@@ -9143,12 +9183,61 @@ familyRunCheck();
     } else if (s.missing.length) h += '<p class="pmfine">' + E(s.missing.length + T(" piece(s) of evidence could not be collected; Technical lists them.", " dokaz(a) nije bilo moguće prikupiti; Tehnički prikaz ih navodi.")) + '</p>';
     return h + '</div>';
   }
+  /* ---------- code check: source code is checked as code (meridian-diag-code.js), never run as a shell fix ---------- */
+  var SEV_NAME = { error: ["BUG", "GREŠKA"], risk: ["RISK", "RIZIK"], warning: ["WARNING", "UPOZORENJE"] };
+  function dgCodeStart(text, det, before) {
+    if (!MD || !MD.code || dg.phase) return;
+    var snap = MD.snapshot({ cmd: "", out: "", exitKnown: false }, localStorage), plan = MD.code.plan(snap.id, det, text), done = false;
+    snap.missing = [];
+    var script = MD.probeScript(snap, plan.tools, { prelude: plan.prelude, total: plan.total, bare: true, cap: 6000 });
+    dg.phase = "collecting"; dg.replay = false; dg.ask = ""; dg.unlocked = {};
+    dg.rec = { kind: "code", snapshot: snap, cls: { primary: "code", contributing: [] }, code: { lang: det.lang, name: det.name, text: MD.redact(text) }, report: null, before: before, fixes: [], verdict: null, cases: [], pending: plan.tools.map(function (t) { return t.label; }) };
+    dgPaint();
+    function finish(out) {
+      if (done) return; done = true;
+      var probe = out == null ? null : MD.parseProbe(out); if (probe && !Object.keys(probe.sections).length) probe = null;
+      var rep = MD.code.report(det, text, plan.tools, probe), rec = dg.rec, PK = { python: "python", node: "nodejs", clang: "clang" };
+      rec.report = rep; delete rec.pending;
+      if (!probe) snap.missing.push(busy ? "tools: not run, another command is still running in the Console" : "tools: not run, Termux did not answer. Only the pattern findings are shown.");
+      if (rep.toolMissing && PK[rep.toolMissing]) rec.fixes = [{ id: snap.id + "-F1", level: "repair", title: "Install " + PK[rep.toolMissing], changes: "Adds the package '" + PK[rep.toolMissing] + "' to Termux.", why: "It is the tool that reads " + det.name + " code; without it only the pattern findings are possible.", risk: "low", perms: "internet", cmd: "pkg install -y " + PK[rep.toolMissing], verify: "command -v " + rep.toolMissing, undo: "pkg uninstall -y " + PK[rep.toolMissing], undoCmd: "pkg uninstall -y " + PK[rep.toolMissing], status: "", tail: "" }];
+      dg.phase = ""; MD.history.save(localStorage, rec);
+      if (view === "diagnose") dgPaint();
+    }
+    if (busy) { finish(null); return; }
+    quietRetry(script, function (o) { finish(o); }, function () { finish(null); });
+    setTimeout(function () { finish(null); }, 120000);
+  }
+  window.pmCodeCheck = function (text) { var det = MD && MD.code ? MD.code.detect(text) : null; if (!det) return; dg.text = String(text); goNav({ view: "diagnose", more: "menu", openCmd: "" }); dgCodeStart(dg.text, det, null); };
+  function dgCodeHtml(rec) {
+    var s = rec.snapshot, adv = dg.mode === "advanced", rep = rec.report;
+    var h = '<div class="dgrep" id="dgres"><div class="dghead"><b>PARALLEL CODE CHECK #' + E(s.id) + '</b><span>' + E(String(s.at).replace("T", " ").slice(0, 16)) + '</span>'
+      + '<div class="dgmode" role="group"><button type="button" data-dgmode="beginner" class="' + (adv ? "" : "on") + '">' + E(T("Beginner", "Početnik")) + '</button><button type="button" data-dgmode="advanced" class="' + (adv ? "on" : "") + '">' + E(T("Technical", "Tehnički")) + '</button></div></div>';
+    if (dg.replay) h += '<p class="dgreplay">' + E(T("Replay of a saved check. Nothing runs from here.", "Prikaz spremljene provjere. Odavde se ništa ne pokreće.")) + ' <button class="ghost" type="button" id="dgredo">' + E(T("Check this again now", "Provjeri ovo ponovno")) + '</button></p>';
+    h += '<p class="dgprob"><span>' + E(T("Source code", "Izvorni kod")) + '</span><b>' + E(rec.code.name) + '</b><i>' + E((rep ? rep.lines : rec.code.text.split("\n").length) + T(" lines. It is checked as code, not run as a command.", " redaka. Provjerava se kao kod, ne pokreće kao naredba.")) + '</i></p>';
+    if (dg.phase === "collecting" || !rep) return h + dgSec(T("Checked with", "Provjereno s"), '<p class="dgwait">' + E(T("Running the real tools on a temporary copy of the code…", "Pokrećem stvarne alate na privremenoj kopiji koda…")) + '</p><ul class="dgtrail">' + (rec.pending || []).map(function (l) { return '<li><i class="dgm un">·</i><span>' + E(l) + '</span></li>'; }).join("") + '</ul>') + '</div>';
+    var trail = rep.trail.map(function (c) { return '<li>' + dgMark(c.result) + '<span>' + E(c.label) + (c.note ? ' <small>' + E(c.note) + '</small>' : "") + '</span>'
+      + (adv && c.cmd ? '<details><summary>' + E(T("command and output", "naredba i izlaz")) + '</summary><code>' + E(c.cmd) + '</code><pre>' + E(c.out || T("(no output)", "(nema izlaza)")) + (c.rc != null ? "\nexit " + c.rc : "") + '</pre></details>' : "") + '</li>'; }).join("");
+    h += dgSec(T("Checked with", "Provjereno s"), '<ul class="dgtrail">' + trail + '<li>' + dgMark("pass") + '<span>' + E(T("Known-mistake patterns for " + rec.code.name, "Uzorci poznatih grešaka za " + rec.code.name)) + '</span></li></ul>');
+    var fi = "";
+    rep.findings.forEach(function (x) { var sn = SEV_NAME[x.sev] || SEV_NAME.warning, tool = /^tool:/.test(x.source);
+      fi += '<div class="dgcause c-' + (x.sev === "error" ? "high" : x.sev === "risk" ? "medium" : "low") + ' dgfind s-' + x.sev + '"><p><em>' + E(T(sn[0], sn[1])) + (x.line ? ' · ' + E(T("line ", "redak ")) + x.line : "") + '</em><i class="dgconf">' + E(tool ? T("TOOL: ", "ALAT: ") + x.source.slice(5) : T("PATTERN", "UZORAK")) + '</i></p>'
+        + (x.code ? '<code class="dgline">' + E(x.code) + '</code>' : "") + '<b>' + E(x.title) + '</b>' + (x.detail ? '<small>' + E(x.detail) + '</small>' : "") + (x.fix ? '<p class="dghow"><span>' + E(T("Fix", "Popravak")) + '</span> ' + E(x.fix) + '</p>' : "") + '</div>'; });
+    if (!rep.findings.length) fi = '<p class="dgst ok">' + E(T("The tools and the patterns found nothing.", "Alati i uzorci nisu našli ništa.")) + '</p><p class="muted">' + E(T("That is not proof the code is correct. Mistakes in logic that only show when the program runs are outside what they can see.", "To nije dokaz da je kod ispravan. Logičke greške koje se vide tek kad se program pokrene izvan su onoga što oni mogu vidjeti.")) + '</p>';
+    if (rec.before != null) fi = '<p class="dgst ' + (rep.findings.length < rec.before ? "ok" : "") + '">' + E(T("Before: " + rec.before + " findings. Now: " + rep.findings.length + ".", "Prije: " + rec.before + " nalaza. Sada: " + rep.findings.length + ".")) + '</p>' + fi;
+    h += dgSec(T("Findings", "Nalazi") + " (" + rep.findings.length + ")", fi + '<p class="pmfine">' + E(T("TOOL = the tool's own message. PATTERN = a known mistake recognised in the text, not proven by a tool.", "ALAT = poruka samog alata. UZORAK = poznata greška prepoznata u tekstu, nije dokazana alatom.")) + '</p>');
+    if (rec.fixes.length) h += dgSec(T("To check more", "Za dublju provjeru"), dgLadderHtml(rec), "dglad");
+    if (s.missing.length) h += '<ul class="dgev">' + s.missing.map(function (m) { return '<li>' + E(m) + '</li>'; }).join("") + '</ul>';
+    h += '<p class="dgnochange">' + E(T("No changes have been made. Parallel does not rewrite your code.", "Ništa nije promijenjeno. Parallel ne prepravlja tvoj kod.")) + '</p>';
+    if (!dg.replay) h += '<p class="muted">' + E(T("Correct the lines in the field above, then check again: a finding that is gone is fixed.", "Ispravi retke u polju iznad pa provjeri ponovno: nalaz koji nestane je popravljen.")) + '</p><button class="btn" type="button" id="dgcodeagain">' + E(T("Check again", "Provjeri ponovno")) + '</button>';
+    return h + '</div>';
+  }
   function dgHistHtml() {
     var a = MD ? MD.history.load(localStorage) : [];
     if (!a.length) return "";
     return '<div class="dghist"><span class="pmkick">' + E(T("History", "Povijest")) + '</span>' + a.slice(0, 8).map(function (r) {
       var v = r.verdict ? (r.verdict.ok ? T("fixed", "popravljeno") : T("not fixed", "nije popravljeno")) : T("diagnosed", "dijagnosticirano");
-      return '<button type="button" class="dgh" data-dghist="' + E(r.snapshot.id) + '"><b>' + E(r.snapshot.id) + '</b><span>' + E(famName(r.cls.primary)) + '</span><i class="' + (r.verdict ? (r.verdict.ok ? "ok" : "er") : "") + '">' + E(v) + '</i></button>'; }).join("") + '</div>';
+      if (r.kind === "code") { var nf = r.report ? r.report.findings.length : 0; v = nf ? nf + T(nf === 1 ? " finding" : " findings", " nalaza") : T("nothing found", "ništa nađeno"); }
+      return '<button type="button" class="dgh" data-dghist="' + E(r.snapshot.id) + '"><b>' + E(r.snapshot.id) + '</b><span>' + E(famName(r.cls.primary) + (r.kind === "code" ? " · " + r.code.name : "")) + '</span><i class="' + (r.verdict ? (r.verdict.ok ? "ok" : "er") : "") + '">' + E(v) + '</i></button>'; }).join("") + '</div>';
   }
   window.diagnosePage = function () {
     var lf = dgLastFailed();
@@ -9157,6 +9246,8 @@ familyRunCheck();
       + '<div class="dgbtns"><button class="btn" type="button" id="dggo"' + (dg.phase ? " disabled" : "") + '>' + E(T("Diagnose", "Dijagnoza")) + '</button>'
       + '<button class="ghost" type="button" id="dglast"' + (lf && !dg.phase ? "" : " disabled") + '>' + E(T("Use last failed command", "Uzmi zadnju neuspjelu naredbu")) + '</button></div>'
       + '<p class="pmfine">' + E(lf ? T("Last failed: ", "Zadnja neuspjela: ") + String(lf.cmd || "").split("\n")[0].slice(0, 80) : T("No failed command in this session yet. Paste any error from Termux, a build or a log.", "U ovoj sesiji još nema neuspjele naredbe. Zalijepi bilo koju grešku iz Termuxa, gradnje ili loga.")) + '</p>'
+      + '<div class="dgbtns dgtools"><button class="ghost" type="button" id="dgnew">' + E(T("New", "Novo")) + '</button><button class="ghost" type="button" id="dgwipe">' + E(T("Clear history", "Obriši povijest")) + '</button></div>'
+      + '<p class="pmfine">' + E(T("Paste an error, a command, or source code (Python, JavaScript, C, C++, shell): each is handled as what it is.", "Zalijepi grešku, naredbu ili izvorni kod (Python, JavaScript, C, C++, shell): svako se obrađuje kao ono što jest.")) + '</p>'
       + '<p class="pmfine">' + E(T("Checks only read, and each has a time limit. Keys and passwords are removed from what is kept.", "Provjere samo čitaju i svaka ima vremensko ograničenje. Ključevi i lozinke uklanjaju se iz onoga što se čuva.")) + '</p>'
       + dgHistHtml() + '</section>';
     return h + dgReportHtml() + '</div>';
@@ -9202,10 +9293,15 @@ familyRunCheck();
   }
   doc.addEventListener("input", function (ev) { if (ev.target && ev.target.id === "dgin") dg.text = ev.target.value; }, true);
   doc.addEventListener("click", function (ev) {
-    var b = ev.target && ev.target.closest && ev.target.closest("#dggo,#dglast,#dgagain,#dgredo,#dgcard,#dgrunask,[data-dgrun],[data-dgundo],[data-dgunlock],[data-dgmode],[data-dghist],[data-dgdoc]"); if (!b) return;
+    var b = ev.target && ev.target.closest && ev.target.closest("#dggo,#dglast,#dgagain,#dgredo,#dgcard,#dgrunask,#dgnew,#dgwipe,#dgcodeagain,[data-dgrun],[data-dgundo],[data-dgunlock],[data-dgmode],[data-dghist],[data-dgdoc]"); if (!b) return;
     ev.preventDefault();
     var say = function (m) { try { toast(m); } catch (e) {} };
+    if (b.id === "dgnew") { dg.text = ""; dg.rec = null; dg.ask = ""; dg.note = ""; dg.replay = false; var f0 = doc.getElementById("dgin"); if (f0) f0.value = ""; dgPaint(); return; }
+    if (b.id === "dgwipe") { mfConfirm(T("Delete all saved diagnostics?", "Obrisati sve spremljene dijagnostike?"), { ok: T("Delete", "Obriši") }).then(function (ok) { if (!ok) return; try { localStorage.removeItem("md-diag-v1"); } catch (e) {} if (dg.replay) { dg.rec = null; dg.replay = false; } dgPaint(); }); return; }
+    if (b.id === "dgcodeagain") { var d2 = MD.code.detect(dg.text); if (d2) dgCodeStart(dg.text, d2, dg.rec && dg.rec.kind === "code" && dg.rec.report ? dg.rec.report.findings.length : null); else say(T("The field no longer holds source code.", "Polje više ne sadrži izvorni kod.")); return; }
     if (b.id === "dggo") {
+      var det = MD.code ? MD.code.detect(dg.text) : null;
+      if (det) { dgCodeStart(dg.text, det, null); return; }
       var p = dgParse(dg.text), asCmd = dgLooksLikeCommand(dg.text);
       if (asCmd) { dg.rec = null; dg.ask = asCmd; dgPaint(); return; }
       if (!p) { say(T("Paste the error text the command printed, not only the command.", "Zalijepi tekst greške koji je naredba ispisala, ne samo naredbu.")); return; }
@@ -9215,6 +9311,7 @@ familyRunCheck();
       dg.text = "$ " + String(lf.cmd || "").split("\n")[0] + "\n" + bodyOf(lf.out);
       var ta = doc.getElementById("dgin"); if (ta) ta.value = dg.text;
       dgStart({ cmd: String(lf.cmd || ""), out: String(lf.out || ""), cwd: lf.cwd || "", exitKnown: true });
+    } else if (b.id === "dgredo" && dg.rec.kind === "code") { var d3 = MD.code.detect(dg.rec.code.text); if (d3) { dg.text = dg.rec.code.text; var f3 = doc.getElementById("dgin"); if (f3) f3.value = dg.text; dgCodeStart(dg.text, d3, null); }
     } else if (b.id === "dgredo") { var s = dg.rec.snapshot; dgStart({ cmd: s.cmd, out: s.out, cwd: s.cwd, exitKnown: s.exit != null }); }
     else if (b.hasAttribute("data-dgrun")) dgRunFix(Number(b.getAttribute("data-dgrun")));
     else if (b.id === "dgrunask") {
@@ -9229,7 +9326,7 @@ familyRunCheck();
     else if (b.hasAttribute("data-dgundo")) dgUndo(Number(b.getAttribute("data-dgundo")));
     else if (b.hasAttribute("data-dgunlock")) { dg.unlocked[Number(b.getAttribute("data-dgunlock"))] = true; dgPaint(); }
     else if (b.hasAttribute("data-dgmode")) { dg.mode = b.getAttribute("data-dgmode"); try { localStorage.setItem("md-diag-mode", dg.mode); } catch (e) {} dgPaint(); }
-    else if (b.hasAttribute("data-dghist")) { var id = b.getAttribute("data-dghist"), r = MD.history.load(localStorage).filter(function (x) { return x.snapshot.id === id; })[0]; if (r && !dg.phase) { dg.rec = r; dg.replay = true; dg.text = (r.snapshot.cmd ? "$ " + r.snapshot.cmd.split("\n")[0] + "\n" : "") + bodyOf(r.snapshot.out); var t2 = doc.getElementById("dgin"); if (t2) t2.value = dg.text; dgPaint(); } }
+    else if (b.hasAttribute("data-dghist")) { var id = b.getAttribute("data-dghist"), r = MD.history.load(localStorage).filter(function (x) { return x.snapshot.id === id; })[0]; if (r && !dg.phase) { dg.rec = r; dg.replay = true; dg.text = r.kind === "code" ? r.code.text : (r.snapshot.cmd ? "$ " + r.snapshot.cmd.split("\n")[0] + "\n" : "") + bodyOf(r.snapshot.out); var t2 = doc.getElementById("dgin"); if (t2) t2.value = dg.text; dgPaint(); } }
     else if (b.hasAttribute("data-dgdoc")) openDoctor(b.getAttribute("data-dgdoc"));
     else if (b.id === "dgcard") { if (dg.rec && dg.rec.recipe) window.pmOpenPack("", dg.rec.recipe.id); }
   }, true);

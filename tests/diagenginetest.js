@@ -3,7 +3,7 @@
    history is capped, and a new method can be registered without touching the engine.   node tests/diagenginetest.js */
 const path = require("path"), fs = require("fs"), os = require("os"), cp = require("child_process");
 globalThis.window = globalThis;
-require(path.join(__dirname, "../apps/parallel/web/meridian-diag.js")); require(path.join(__dirname, "../apps/parallel/web/meridian-diag-methods.js"));
+require(path.join(__dirname, "../apps/parallel/web/meridian-diag.js")); require(path.join(__dirname, "../apps/parallel/web/meridian-diag-methods.js")); require(path.join(__dirname, "../apps/parallel/web/meridian-diag-code.js"));
 const D = globalThis.MeridianDiag; let fails = 0;
 const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " + x : "")); if (!c) fails++; };
 const store = () => ({ m: {}, getItem(k) { return k in this.m ? this.m[k] : null; }, setItem(k, v) { this.m[k] = String(v); } });
@@ -73,6 +73,32 @@ ok(!order.length, "every ladder is ordered inspect, repair, reconfigure, advance
 {
   const s = D.snapshot({ cmd: "echo hi", out: CASES.find(c => c[0] === "link")[3] }, store()), c = D.classify(s), r = D.analyse(s, c, D.judgeChecks(D.planChecks(s, c), null, s));
   ok(/Meridian Core does not hold Termux's permission/.test(r.finding.causes[0].text) && r.finding.causes[0].stated && r.fixes.some(f => /Give Meridian Core the Termux permission/.test(f.title) && /Additional permissions/.test(f.manual)), "a refused Termux link is recognised: which app, which permission, where to allow it", r.finding.causes[0].text.slice(0, 90));
+}
+/* source code is recognised as code, in its language, and checked as code */
+{
+  const C = D.code, SN = {
+    cpp: "#include <cstring>\n#include <iostream>\n\nvoid processBuffer(const char* input) {\n    char smallBuffer[8];\n    int* trackingIds = new int[5];\n\n    // Crashes if input > 7 chars\n    strcpy(smallBuffer, input);\n\n    for (int i = 0; i <= 5; i++) {\n        trackingIds[i] = i * 10;\n    }\n\n    std::cout << smallBuffer << std::endl;\n    // trackingIds is never freed\n}",
+    js: "async function syncUserThemes(userIds, db) {\n    const synced = [];\n\n    userIds.forEach(async (id) => {\n        const user = await db.findUser(id);\n        \n        if (user.isActive == true) {\n            const theme = user.profile.preferences.theme;\n            await db.updateCache(id, theme);\n            synced.push(id);\n        }\n    });\n\n    return synced; // Returns empty array [] before promises finish!\n}",
+    sql: "const SECRET_TOKEN = \"sk_live_998877665544332211\";\n\nasync function getUserOrders(req, res, db) {\n    const userId = req.query.id;\n    const query = `SELECT * FROM orders WHERE user_id = '${userId}'`;\n    \n    const results = await db.execute(query);\n    res.json({ tokenUsed: SECRET_TOKEN, data: results });\n}",
+    py: "def average(scores, history=[]):\n    f = open('log.txt', 'a')\n    total = 0\n    for i in range(len(scores) + 1):\n        total += scores[i]\n    avg = total / len(scores)\n    f.close()\n    return avg, history" };
+  const lang = k => (C.detect(SN[k]) || {}).name, pat = k => C.patterns(C.detect(SN[k]).lang, SN[k]).map(f => "L" + f.line + " " + f.title).join(" ; ");
+  ok(lang("cpp") === "C++" && lang("js") === "JavaScript" && lang("sql") === "JavaScript" && lang("py") === "Python", "the language of pasted code is recognised", [lang("cpp"), lang("js"), lang("sql"), lang("py")].join(", "));
+  ok(C.detect("Traceback (most recent call last):\n  File \"a.py\", line 1, in <module>\n    import x\nModuleNotFoundError: No module named 'x'") === null && C.detect("python app.py") === null && C.detect("main.c:3:10: fatal error: 'x.h' file not found\n    3 | #include <x.h>\n1 error generated.") === null && C.detect("bash: foo: command not found\nexit 127") === null, "an error log or a command is not mistaken for source code");
+  ok(/L9 strcpy writes without a length limit into 'smallBuffer' \(8 bytes\)/.test(pat("cpp")) && /L11 The loop writes one past the end of 'trackingIds'/.test(pat("cpp")) && /L6 'trackingIds' is allocated with new and never freed/.test(pat("cpp")), "C++: the unbounded strcpy, the loop one past the end and the leak are found, with their lines", pat("cpp"));
+  ok(/L4 forEach does not wait for an async callback/.test(pat("js")) && /L5 A looked-up value is used without checking/.test(pat("js")), "JavaScript: forEach with an async callback and the unchecked lookup are found", pat("js"));
+  ok(/L1 A secret is written into the code \(SECRET_TOKEN\)/.test(pat("sql")) && /L5 SQL is built from a value inside the string/.test(pat("sql")) && /L8 A secret is sent back in the response/.test(pat("sql")), "Node + SQL: the secret in the code, the SQL injection and the secret in the response are found", pat("sql"));
+  ok(/L1 A list or dict as a default argument \('history'\)/.test(pat("py")) && /L4 The loop goes one past the end of 'scores'/.test(pat("py")) && /L2 A file is opened without 'with'/.test(pat("py")), "Python: the shared default argument, the loop one past the end and the unclosed file are found", pat("py"));
+  ok(C.patterns("python", "def add(a, b):\n    return a + b\n\nwith open('x') as f:\n    print(f.read())").length === 0 && C.patterns("cpp", "#include <vector>\nint main() {\n    std::vector<int> v(5);\n    for (int i = 0; i < 5; i++) v[i] = i;\n    return 0;\n}").length === 0, "correct code gets no pattern finding");
+  /* the real tools: clang's analyzer reports the strcpy itself, and a tool that cannot run is never counted as a pass */
+  const s = D.snapshot({ cmd: "", out: "" }, store()), det = C.detect(SN.cpp), pl = C.plan(s.id, det, SN.cpp), f = path.join(os.tmpdir(), "md-code-" + process.pid + ".sh");
+  fs.writeFileSync(f, D.probeScript(s, pl.tools, { prelude: pl.prelude, total: pl.total, bare: true, cap: 6000 }));
+  const run = cp.spawnSync("bash", [f], { encoding: "utf8", timeout: 120000 }), rep = C.report(det, SN.cpp, pl.tools, D.parseProbe(run.stdout)); fs.unlinkSync(f);
+  if (rep.trail[0].result === "pass") {
+    ok(rep.findings.some(x => /^tool:clang/.test(x.source) && x.line === 9 && /strcpy/.test(x.title)) && rep.trail.every(t => t.result !== "unknown"), "the real compiler and analyzer run on the code, and their own findings are shown as TOOL", rep.findings.filter(x => /^tool/.test(x.source)).map(x => "L" + x.line + " " + x.title.slice(0, 50)).join(" ; "));
+  } else ok(rep.toolMissing === "clang" && rep.trail.slice(1).every(t => t.result === "unknown"), "without clang the tool checks are unknown, not passed");
+  const dead = C.report(det, SN.cpp, pl.tools, null);
+  ok(dead.trail.every(t => t.result === "unknown") && dead.findings.length === 3 && dead.findings.every(x => x.source === "pattern"), "with Termux silent no tool is counted as passed; the pattern findings still stand");
+  ok(!/sk_live_9988/.test(D.redact(SN.sql)), "a key inside pasted code is redacted before it is kept");
 }
 /* redaction */
 {

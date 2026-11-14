@@ -40,7 +40,7 @@
   /* ---------- redaction: a snapshot never keeps a secret ---------- */
   var SECRET_NAME = /KEY|TOKEN|SECRET|PASS|CREDENTIAL|AUTH|COOKIE|SESSION/i;
   var SECRET_PAT = [
-    [/\bgsk_[A-Za-z0-9]{16,}/g, "[redacted]"], [/\bsk-[A-Za-z0-9_-]{16,}/g, "[redacted]"], [/\bgh[pousr]_[A-Za-z0-9]{16,}/g, "[redacted]"],
+    [/\bgsk_[A-Za-z0-9]{16,}/g, "[redacted]"], [/\bsk-[A-Za-z0-9_-]{16,}/g, "[redacted]"], [/\b[sr]k_(?:live|test)_[A-Za-z0-9]{10,}/g, "[redacted]"], [/\bgh[pousr]_[A-Za-z0-9]{16,}/g, "[redacted]"],
     [/\bgithub_pat_[A-Za-z0-9_]{16,}/g, "[redacted]"], [/\bAIza[0-9A-Za-z_-]{24,}/g, "[redacted]"], [/\bhf_[A-Za-z0-9]{16,}/g, "[redacted]"],
     [/\bxox[baprs]-[A-Za-z0-9-]{10,}/g, "[redacted]"], [/(Bearer\s+)[A-Za-z0-9._~+\/-]{12,}=*/gi, "$1[redacted]"],
     [/(:\/\/[^\/\s:@]+:)[^@\s\/]+(@)/g, "$1[redacted]$2"], [/((?:api[_-]?key|token|password|passwd|secret)["']?\s*[:=]\s*["']?)[^\s"'&]{6,}/gi, "$1[redacted]"],
@@ -103,13 +103,16 @@
     ["ev.env", "env | grep -E '^(PATH|PREFIX|HOME|TMPDIR|LD_LIBRARY_PATH|LD_PRELOAD|CC|CXX|CFLAGS|CXXFLAGS|LDFLAGS|PYTHONPATH|VIRTUAL_ENV|NODE_PATH|LANG|SHELL)='"],
     ["ev.secrets", "env | cut -d= -f1 | grep -iE 'KEY|TOKEN|SECRET|PASS|CREDENTIAL' | head -n 20"]
   ];
-  function probeScript(snap, checks) {
-    var L = ["S=$(date +%s)", "command -v timeout >/dev/null 2>&1 || timeout() { shift; \"$@\"; }", "md() { id=$1; shift; if [ $(( $(date +%s) - S )) -ge " + TOTAL_TIMEOUT + " ]; then echo \"@@MD $id\"; echo \"@@SKIP\"; return; fi; echo \"@@MD $id\"; o=$(timeout " + CHECK_TIMEOUT + " sh -c \"$1\" 2>&1 < /dev/null); rc=$?; printf '%s\\n' \"$o\" | head -c " + OUT_CAP + "; echo; echo \"@@RC $rc\"; }"];
+  /* opts: { prelude (shell lines run first), total (seconds for the whole batch), bare (no phone evidence, only the checks) } */
+  function probeScript(snap, checks, opts) {
+    opts = opts || {};
+    var L = ["S=$(date +%s)", "command -v timeout >/dev/null 2>&1 || timeout() { shift; \"$@\"; }", "md() { id=$1; t=${3:-" + CHECK_TIMEOUT + "}; if [ $(( $(date +%s) - S )) -ge " + (opts.total || TOTAL_TIMEOUT) + " ]; then echo \"@@MD $id\"; echo \"@@SKIP\"; return; fi; echo \"@@MD $id\"; o=$(timeout $t sh -c \"$2\" 2>&1 < /dev/null); rc=$?; printf '%s\\n' \"$o\" | head -c " + (opts.cap || OUT_CAP) + "; echo; echo \"@@RC $rc\"; }"];
+    if (opts.prelude) L.push(opts.prelude);
     if (snap.cwd && safePath(snap.cwd)) L.push("cd " + (/^\$HOME/.test(snap.cwd) ? "\"$HOME\"" + q(snap.cwd.slice(5)) : q(snap.cwd)) + " 2>/dev/null || echo '@@NOCWD'");
-    EVIDENCE.forEach(function (e) { L.push("md " + e[0] + " " + q(e[1])); });
+    if (!opts.bare) EVIDENCE.forEach(function (e) { L.push("md " + e[0] + " " + q(e[1])); });
     var t = first(snap.cmd);
-    if (toolOk(t)) { L.push("md ev.tool.path " + q("command -v " + t)); L.push("md ev.tool.version " + q("(" + t + " --version || " + t + " -V || " + t + " version) 2>&1 | head -n 2")); }
-    (checks || []).forEach(function (c) { if (c.cmd) L.push("md " + c.id + " " + q(c.cmd)); });
+    if (!opts.bare && toolOk(t)) { L.push("md ev.tool.path " + q("command -v " + t)); L.push("md ev.tool.version " + q("(" + t + " --version || " + t + " -V || " + t + " version) 2>&1 | head -n 2")); }
+    (checks || []).forEach(function (c) { if (c.cmd) L.push("md " + c.id + " " + q(c.cmd) + (c.timeout && c.timeout !== CHECK_TIMEOUT ? " " + Number(c.timeout) : "")); });
     L.push("echo '@@END'");
     return L.join("\n");
   }

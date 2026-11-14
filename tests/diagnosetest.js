@@ -34,19 +34,23 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
       if (id === "gi.clean" || id === "gi.conflict") return ["", 0];
       if (id === "gi.branch") return ["main", 0];
       if (id === "gi.behind") return ["2", 0];
+      if (id === "cc.c.have") return ["/usr/bin/clang", 0];
+      if (id === "cc.c.warn") return ["", 0];
+      if (id === "cc.c.analyze") return [/strcpy\(smallBuffer/.test(window.__lastProbe || "") ? "/data/data/com.termux/files/home/.meridian/check/PH.cpp:9:5: warning: Call to function 'strcpy' is insecure as it does not provide bounding of the memory buffer [security.insecureAPI.strcpy]" : "", 0];
       return ["", 1];
     }
     window.__mf.over["MeridianPhone.startJob"] = function (cmd) {
       cmd = String(cmd);
       if (window.__w.dead) return "busy";
       if (cmd.indexOf("@@MD") >= 0) {
-        window.__probes.push(cmd); let out = "";
+        window.__probes.push(cmd); window.__lastProbe = cmd; let out = "";
         cmd.split("\n").forEach(l => { const m = l.match(/^md (\S+) '/); if (!m) return; const a = answer(m[1]); out += "@@MD " + m[1] + "\n" + a[0] + "\n@@RC " + a[1] + "\n"; });
         job = { done: true, out: out + "@@END\nexit 0", code: 0 }; return "ok";
       }
       window.__ran.push(cmd);
       if (/pip install/.test(cmd)) window.__w.flask = true;
       if (/python app\.py/.test(cmd) && !window.__w.flask) job = { done: true, out: "Traceback (most recent call last):\n  File \"app.py\", line 1, in <module>\n    import flask\nModuleNotFoundError: No module named 'flask'\nexit 1", code: 1 };
+      else if (/async function f\(/.test(cmd)) job = { done: true, out: "bash: eval: line 22: syntax error near unexpected token `('\nbash: eval: line 22: `async function f(ids, db) {'\nexit 2", code: 2 };
       else if (/git push/.test(cmd) && !window.__w.pushOk) job = { done: true, out: "To github.com:me/app.git\n ! [rejected]        main -> main (fetch first)\nerror: failed to push some refs to 'github.com:me/app.git'\nexit 1", code: 1 };
       else job = { done: true, out: "fine\nexit 0", code: 0 };
       return "ok";
@@ -82,7 +86,7 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
   ok(!!f0 && /REPAIR/i.test(f0.lvl) && /Changes .+ Why .+ Risk low · needs: internet Check after python app\.py Undo .*pip uninstall/.test(f0.dl) && f0.locked && f0.run, "a rung says what it changes, why, the risk, what it needs, the check after it and the undo", f0 && f0.dl.slice(0, 200));
   ok(r.fixes.map(f => f.lvl.replace(/^\d+ · /, "")).join(">").replace(/INSPECT|REPAIR|RECONFIGURE|ADVANCED RECOVERY/gi, m => ({ INSPECT: 0, REPAIR: 1, RECONFIGURE: 2, "ADVANCED RECOVERY": 3 })[m.toUpperCase()]).split(">").every((v, i, a) => i === 0 || Number(a[i - 1]) <= Number(v)), "the ladder goes from the smallest fix to the strongest", r.fixes.map(f => f.lvl).join(" > "));
   const probe = await p.evaluate(() => window.__probes[0] || "");
-  ok(/timeout 5 sh -c/.test(probe) && /-ge 20/.test(probe) && !/\b(rm|pkg install|pip install|chmod|kill)\b/.test(probe.replace(/pip --version/g, "")), "the checks are one read-only batch with a time limit each and in total");
+  ok(/t=\$\{3:-5\}/.test(probe) && /timeout \$t sh -c/.test(probe) && /-ge 20/.test(probe) && !/\b(rm|pkg install|pip install|chmod|kill)\b/.test(probe.replace(/pip --version/g, "")), "the checks are one read-only batch with a time limit each and in total");
   ok(await p.evaluate(() => !window.__ran.some(c => /pip|python app/.test(c))), "nothing ran before Run", (await p.evaluate(() => window.__ran.join(" ## "))).slice(0, 120));
   await p.evaluate(() => [...document.querySelectorAll("#dgres .dgfix")].find(f => /pip install/i.test(f.querySelector(".dgfh b").textContent)).querySelector("[data-dgrun]").click());
   await p.waitForFunction(() => !!document.querySelector("#dgres .dgv"), null, { timeout: 30000 }).catch(() => { });
@@ -160,6 +164,46 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
   await p.evaluate(() => document.getElementById("askrun").click()); await p.waitForTimeout(1200);
   const sent = await p.evaluate(() => window.__ran.filter(c => /storage/.test(c)).pop() || ""); if (!/^exec/.test(sent)) console.log("SENT", JSON.stringify(sent.slice(0, 300)));
   ok(/^exec <\/dev\/null\n/.test(sent) && /\[ -d "\$HOME\/storage\/shared" \] && echo "Shared storage is already linked\." \|\| termux-setup-storage/.test(sent), "a job gets no terminal input, and storage is not rebuilt when it is already linked");
+
+  /* 10. source code pasted into Diagnose is checked as code: real tools plus pattern findings, nothing is run as a "fix" */
+  const CPP = "#include <cstring>\n#include <iostream>\n\nvoid processBuffer(const char* input) {\n    char smallBuffer[8];\n    int* trackingIds = new int[5];\n\n    // Crashes if input > 7 chars\n    strcpy(smallBuffer, input);\n\n    for (int i = 0; i <= 5; i++) {\n        trackingIds[i] = i * 10;\n    }\n\n    std::cout << smallBuffer << std::endl;\n    // trackingIds is never freed\n}";
+  await p.evaluate(() => goNav({ view: "diagnose", more: "menu", openCmd: "" })); await p.waitForTimeout(400);
+  const ranBefore = await p.evaluate(() => window.__ran.length);
+  const codeCheck = async text => { await p.evaluate(t => { const e = document.getElementById("dgin"); e.value = t; e.dispatchEvent(new Event("input", { bubbles: true })); document.getElementById(document.getElementById("dgcodeagain") ? "dgcodeagain" : "dggo").click(); }, text);
+    await p.waitForFunction(() => !!document.querySelector("#dgres #dgcodeagain") && !document.querySelector("#dgres .dgwait"), null, { timeout: 30000 }).catch(() => { }); await p.waitForTimeout(250);
+    return p.evaluate(() => { const R = document.getElementById("dgres"); return { head: (R.querySelector(".dghead b") || {}).textContent || "", lang: (R.querySelector(".dgprob b") || {}).textContent || "", trail: [...R.querySelectorAll(".dgtrail li")].map(li => li.querySelector(".dgm").textContent + " " + li.querySelector("span").textContent.trim()),
+      finds: [...R.querySelectorAll(".dgfind")].map(f => f.querySelector("em").textContent + " | " + f.querySelector(".dgconf").textContent + " | " + f.querySelector("b").textContent + " | " + ((f.querySelector(".dghow") || {}).textContent || "")), text: R.innerText, ladder: !!R.querySelector("[data-dgrun]") }; }); };
+  let c = await codeCheck(CPP);
+  ok(/^PARALLEL CODE CHECK #PH-\d{4}$/.test(c.head) && c.lang === "C++" && /checked as code, not run as a command/.test(c.text), "pasted C++ is recognised as source code and checked as code", c.head + " · " + c.lang);
+  ok(c.trail.some(t => /^✓ The clang compiler is installed/.test(t)) && c.trail.some(t => /^✗ clang's static analyzer.*1 finding/.test(t)) && c.trail.some(t => /^✓ Known-mistake patterns/.test(t)), "the trail names the real tools that ran", c.trail.join(" ; "));
+  ok(c.finds.some(f => /line 9 \| TOOL: clang analyzer \| Call to function 'strcpy' is insecure/.test(f)) && c.finds.some(f => /BUG · line 11 \| PATTERN \| The loop writes one past the end of 'trackingIds'.*Fix.*i < 5/.test(f)) && c.finds.some(f => /WARNING · line 6 \| PATTERN \| 'trackingIds' is allocated with new and never freed/.test(f)), "findings carry the line, where they come from (TOOL or PATTERN) and how to fix them", c.finds.length + " findings");
+  ok(/No changes have been made\. Parallel does not rewrite your code/.test(c.text) && !c.ladder && await p.evaluate(n => window.__ran.length === n, ranBefore), "nothing is run as a fix and the code is not rewritten");
+  c = await codeCheck("#include <iostream>\n#include <string>\n#include <vector>\n\nvoid processBuffer(const std::string& input) {\n    std::vector<int> trackingIds(5);\n    for (int i = 0; i < 5; i++) {\n        trackingIds[i] = i * 10;\n    }\n    std::cout << input << std::endl;\n}");
+  ok(/Before: 4 findings\. Now: 0\./.test(c.text) && /found nothing/.test(c.text) && /not proof the code is correct/.test(c.text), "after the code is corrected, Check again shows the findings gone, without claiming the code is proven correct", (c.text.match(/Before:[^\n]*/) || [""])[0]);
+  /* 11. source code typed into the Console: no shell "fix"; the long command opens and closes; a session can be deleted */
+  await p.evaluate(src => { exec("Console", src, function () { }); }, "async function f(ids, db) {\n    const out = [];\n    ids.forEach(async (id) => {\n        out.push(await db.get(id));\n    });\n    return out;\n}");
+  await p.waitForTimeout(1500);
+  const con = await p.evaluate(() => ({ code: !!document.getElementById("v16code"), rule: !!document.getElementById("v16run"), note: (document.querySelector(".v16codenote") || {}).textContent || "", more: ([...document.querySelectorAll(".cmdmore")].pop() || {}).textContent || "", shown: ([...document.querySelectorAll(".line")].pop() || {}).innerText || "" }));
+  ok(con.code && !con.rule && /JavaScript source code, not a shell command/.test(con.note), "code typed into the Console is named as code and offered the code check, not a shell fix", con.note);
+  ok(/5 more lines/.test(con.more) && !/return out/.test(con.shown), "a long command shows two lines and a small button for the rest", con.more);
+  await p.evaluate(() => [...document.querySelectorAll(".cmdmore")].pop().click()); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => { const l = [...document.querySelectorAll(".line")].pop(); return /return out/.test(l.innerText) && /show less/.test(l.querySelector(".cmdmore").textContent); }), "the button opens the whole command and offers to close it again");
+  await p.evaluate(() => [...document.querySelectorAll(".cmdmore")].pop().click()); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => !/return out/.test([...document.querySelectorAll(".line")].pop().innerText)), "and closes it");
+  await p.evaluate(() => document.getElementById("v16code").click());
+  await p.waitForFunction(() => !!document.querySelector("#dgres #dgcodeagain"), null, { timeout: 30000 }).catch(() => { });
+  ok(await p.evaluate(() => /PARALLEL CODE CHECK/.test(document.getElementById("dgres").innerText) && /forEach does not wait for an async callback/.test(document.getElementById("dgres").innerText)), "Check this code opens the code check for it");
+  await p.evaluate(() => { const e = document.getElementById("dgin"); e.value = 'const API_KEY = "sk_live_998877665544332211";\nfunction a() {\n  return fetch("/x?k=" + API_KEY);\n}'; e.dispatchEvent(new Event("input", { bubbles: true })); document.getElementById("dgcodeagain").click(); });
+  await p.waitForFunction(() => /A secret is written into the code/.test(document.getElementById("dgres").innerText), null, { timeout: 30000 }).catch(() => { }); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => /A secret is written into the code \(API_KEY\)/.test(document.getElementById("dgres").innerText) && !/sk_live_9988/.test(document.getElementById("dgres").innerText) && !/sk_live_9988/.test(localStorage.getItem("md-diag-v1"))), "a key found in code is reported without repeating it, and is not kept in history");
+  ok(await p.evaluate(() => !!document.getElementById("dgnew") && !!document.getElementById("dgwipe")), "Diagnose has New and Clear history");
+  await p.evaluate(() => document.getElementById("dgnew").click()); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => document.getElementById("dgin").value === "" && /The report appears here/.test(document.getElementById("dgres").innerText)), "New empties the field and the report");
+  await p.evaluate(() => { goNav({ view: "console", more: "menu", openCmd: "" }); }); await p.waitForTimeout(400);
+  await p.evaluate(() => { sessions.push([]); sessionNames.push("Session 2"); sessionIx = 1; blocks = sessions[1]; saveSessions(); render(); }); await p.waitForTimeout(300);
+  await p.evaluate(() => document.getElementById("delses").click()); await p.waitForTimeout(300);
+  await p.evaluate(() => { const b = [...document.querySelectorAll("button")].find(x => x.textContent.trim() === "Delete" && x.id !== "delses" && x.offsetParent); if (b) b.click(); }); await p.waitForTimeout(400);
+  ok(await p.evaluate(() => sessions.length === 1 && sessionIx === 0), "a Console session can be deleted");
 
   /* Plan: the tools to install are under Plan, steps are locked $ commands */
   await p.evaluate(() => goNav({ view: "plan", more: "menu", openCmd: "" })); await p.waitForTimeout(400);
