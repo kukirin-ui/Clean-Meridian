@@ -124,7 +124,7 @@
   var APPS = {
     gaming: { areas: ["localai"], terms: "vulkan gpu driver icd game gaming fps thermal heat overheat throttl bench benchmark cpu governor adreno mali xclipse opencl frame performance isolate", ids: "m05 m06 m07 m14 m18" },
     chat: { areas: ["localai"], terms: "llama gguf model kv cache context token server ollama quant offload ngl prompt webui", ids: "m04 m08 m16 m19" },
-    parallel: { areas: ["termux"], terms: "termux pkg pip npm git ssh build compile cmake proot shell script python node console", ids: "m02 m03 m09 t16" },
+    parallel: { areas: ["termux", "coding"], terms: "termux pkg pip npm git ssh build compile cmake proot shell script python node console", ids: "m02 m03 m09 t16" },
     nullcloud: { areas: ["localai"], terms: "pdf page read summary summar ocr file webui embedding document", ids: "m10" }
   };
   Object.keys(APPS).forEach(function (k) { var a = APPS[k], t = {}; toks(a.terms).forEach(function (w) { t[w] = 1; }); a.t = t; a.idl = a.ids.split(" "); });
@@ -134,6 +134,7 @@
     { id: "localai", en: "Local AI", hr: "Lokalni AI", areas: ["localai"] },
     { id: "android", en: "Android", hr: "Android", areas: ["android"] },
     { id: "windows", en: "Windows", hr: "Windows", areas: ["windows"] },
+    { id: "coding", en: "Coding", hr: "Kodiranje", areas: ["coding"] },
     { id: "method", en: "Methods", hr: "Metode", areas: ["method"] }
   ];
   function scriptApp() {
@@ -405,7 +406,7 @@
       var h = '<div class="mkh"><button type="button" data-mkback="1">' + esc(t.back) + "</button><b></b>" + '<button type="button" data-mkclose="1">' + esc(t.close) + "</button></div>"
         + '<div class="mkcard"><p><span class="mkbadge ' + esc(c.status) + '">' + esc(t[c.status] || c.status) + '</span><span class="mkid">' + esc(c.id) + "</span></p>"
         + (c.status === "inbox" ? '<p class="mknote">' + esc(t.inboxNote) + "</p>" : c.status === "method" ? '<p class="mknote">' + esc(t.methodNote) + "</p>" : "")
-        + mdHtml(c.body)
+        + mdHtml(String(c.body).replace(/^- \*\*Used:\*\* *UNFILLED *\n?/m, ""))   /* an empty form line is not shown */
         + (cmds.length ? cmds.map(function (x, j) { return '<div class="mkcmd"><code>' + esc(x) + '</code><button type="button" data-mkrun="' + j + '">' + esc(t.run) + "</button></div>"; }).join("") : "")
         + '<div class="mkrow"><button type="button" data-mkcopy="1">' + esc(t.copy) + "</button>" + (opt.onAsk ? '<button type="button" data-mkask="1">' + esc(t.ask) + "</button>" : "") + "</div></div>";
       el.innerHTML = h; UI.cmds = cmds;

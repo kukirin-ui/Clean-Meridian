@@ -9221,7 +9221,7 @@ familyRunCheck();
     var fi = "";
     rep.findings.forEach(function (x) { var sn = SEV_NAME[x.sev] || SEV_NAME.warning, tool = /^tool:/.test(x.source);
       fi += '<div class="dgcause c-' + (x.sev === "error" ? "high" : x.sev === "risk" ? "medium" : "low") + ' dgfind s-' + x.sev + '"><p><em>' + E(T(sn[0], sn[1])) + (x.line ? ' · ' + E(T("line ", "redak ")) + x.line : "") + '</em><i class="dgconf">' + E(tool ? T("TOOL: ", "ALAT: ") + x.source.slice(5) : T("PATTERN", "UZORAK")) + '</i></p>'
-        + (x.code ? '<code class="dgline">' + E(x.code) + '</code>' : "") + '<b>' + E(x.title) + '</b>' + (x.detail ? '<small>' + E(x.detail) + '</small>' : "") + (x.fix ? '<p class="dghow"><span>' + E(T("Fix", "Popravak")) + '</span> ' + E(x.fix) + '</p>' : "") + '</div>'; });
+        + (x.code ? '<code class="dgline">' + E(x.code) + '</code>' : "") + '<b>' + E(x.title) + '</b>' + (x.detail ? '<small>' + E(x.detail) + '</small>' : "") + (x.fix ? '<p class="dghow"><span>' + E(T("Fix", "Popravak")) + '</span> ' + E(x.fix) + '</p>' : "") + (x.card ? '<p class="dgrecipe"><button class="ghost" type="button" data-dgcardid="' + E(x.card) + '">' + E(T("Open the recipe", "Otvori recept")) + '</button></p>' : "") + '</div>'; });
     if (!rep.findings.length) fi = '<p class="dgst ok">' + E(T("The tools and the patterns found nothing.", "Alati i uzorci nisu našli ništa.")) + '</p><p class="muted">' + E(T("That is not proof the code is correct. Mistakes in logic that only show when the program runs are outside what they can see.", "To nije dokaz da je kod ispravan. Logičke greške koje se vide tek kad se program pokrene izvan su onoga što oni mogu vidjeti.")) + '</p>';
     if (rec.before != null) fi = '<p class="dgst ' + (rep.findings.length < rec.before ? "ok" : "") + '">' + E(T("Before: " + rec.before + " findings. Now: " + rep.findings.length + ".", "Prije: " + rec.before + " nalaza. Sada: " + rep.findings.length + ".")) + '</p>' + fi;
     h += dgSec(T("Findings", "Nalazi") + " (" + rep.findings.length + ")", fi + '<p class="pmfine">' + E(T("TOOL = the tool's own message. PATTERN = a known mistake recognised in the text, not proven by a tool.", "ALAT = poruka samog alata. UZORAK = poznata greška prepoznata u tekstu, nije dokazana alatom.")) + '</p>');
@@ -9293,7 +9293,8 @@ familyRunCheck();
   }
   doc.addEventListener("input", function (ev) { if (ev.target && ev.target.id === "dgin") dg.text = ev.target.value; }, true);
   doc.addEventListener("click", function (ev) {
-    var b = ev.target && ev.target.closest && ev.target.closest("#dggo,#dglast,#dgagain,#dgredo,#dgcard,#dgrunask,#dgnew,#dgwipe,#dgcodeagain,[data-dgrun],[data-dgundo],[data-dgunlock],[data-dgmode],[data-dghist],[data-dgdoc]"); if (!b) return;
+    var b = ev.target && ev.target.closest && ev.target.closest("#dggo,#dglast,#dgagain,#dgredo,#dgcard,#dgrunask,#dgnew,#dgwipe,#dgcodeagain,[data-dgrun],[data-dgundo],[data-dgunlock],[data-dgmode],[data-dghist],[data-dgdoc],[data-dgcardid]"); if (!b) return;
+    if (b.hasAttribute("data-dgcardid")) { window.pmOpenPack("", b.getAttribute("data-dgcardid")); return; }
     ev.preventDefault();
     var say = function (m) { try { toast(m); } catch (e) {} };
     if (b.id === "dgnew") { dg.text = ""; dg.rec = null; dg.ask = ""; dg.note = ""; dg.replay = false; var f0 = doc.getElementById("dgin"); if (f0) f0.value = ""; dgPaint(); return; }

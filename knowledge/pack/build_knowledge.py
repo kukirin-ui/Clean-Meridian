@@ -83,6 +83,10 @@ def area_of(card):
     if card['cat'] in CAT_AREA:
         return CAT_AREA[card['cat']]
     if card['cat'] == 'meridian-app':
+        # a card may name its own helper area; older cards go by their id letter
+        m = re.search(r'^- \*\*Area:\*\*\s*(\w+)', card['body'], re.M)
+        if m and m.group(1) in ('meridian', 'termux', 'localai', 'android', 'windows', 'coding'):
+            return m.group(1)
         return 'meridian' if card['id'].startswith('m') else 'termux'
     text = (card['title'] + ' ' + card['problem']).lower()
     for a, rx in AREA_RX:
@@ -108,6 +112,8 @@ def add_fix(md, cid, status, cat, src):
     c = OrderedDict(id=cid, kind='fix', status=status, cat=cat, area='', title=title, problem=prob[:400],
                     symptoms=clean(field(md, 'Symptoms'))[:300], src=src, body=md)
     c['area'] = area_of(c)
+    # the Area line is for the builder, not for the reader
+    c['body'] = re.sub(r'^- \*\*Area:\*\* *\w+ *\n?', '', c['body'], flags=re.M).rstrip()
     cards.append(c)
     return True
 

@@ -49,7 +49,7 @@ const ci = JSON.parse(fs.readFileSync(path.join(ROOT, "knowledge/pack/card-index
 ok(pi.length === st.proven && pi.every(r => r.status === "proven"), "proven-index.json lists only the " + pi.length + " proven cards");
 ok(ci.length === st.proven + st.inbox && ci.every(r => byId[r.id] && byId[r.id].status === r.status), "card-index.json lists every fix card with its status", ci.length);
 const fixes = D.cards.filter(c => c.kind === "fix");
-ok(fixes.every(c => c.area && /^(meridian|termux|localai|android|windows)$/.test(c.area)), "every fix card has a helper area");
+ok(fixes.every(c => c.area && /^(meridian|termux|localai|android|windows|coding)$/.test(c.area)), "every fix card has a helper area");
 ok(mcIds.filter(id => /^m(1[1-9])/.test(id)).every(id => /\*\*Steps:\*\*/.test(byId[id].body) && /\*\*Verify:\*\*/.test(byId[id].body) && /\*\*Used:\*\* UNFILLED/.test(byId[id].body)), "new Meridian cards use the recipe template, Used UNFILLED");
 ok(!/(api[_-]?key|password|token)\s*[:=]\s*\S{6,}/i.test(JSON.stringify(D)), "no keys, passwords or tokens in the pack");
 const eng = fs.readFileSync(path.join(ROOT, "knowledge/pack/knowledge-engine.js"), "utf8");
@@ -64,6 +64,12 @@ const CASES = [
   ["vulkan driver za modele u termuxu ne radi", "m07-vulkan-driver-pick"],
   ["npm install fails with ERESOLVE unable to resolve dependency tree", "t01-npm-eresolve"],
   ["Hash Sum mismatch on pkg update", "t12-pkg-mirror-hash"],
+  ["Not allowed to start service Intent com.termux.RUN_COMMAND without permission", "m28-core-not-allowed-to-run-termux-command"],
+  ["update installed the previous build after git push", "m23-update-installs-the-previous-build"],
+  ["forEach async returns empty array before await finishes", "k01-js-foreach-async-does-not-wait"],
+  ["strcpy buffer overflow stack smashing detected", "k08-c-strcpy-buffer-overflow"],
+  ["Failed to get gpio 0 driver probe", "r03-driver-probe-failed-to-get-gpio-0"],
+  ["adb pair wireless debugging failed to connect offline", "t25-adb-pair-on-the-same-phone"],
   ["kako promijeniti boju teme u aplikaciji", "m11-change-theme-colour-motion"],
   ["change the colour theme in meridian settings", "m11-change-theme-colour-motion"],
   ["app not installed when updating meridian chat apk", "m12-update-app-not-installed-signature"],

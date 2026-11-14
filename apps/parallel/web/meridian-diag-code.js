@@ -100,6 +100,12 @@
       each(text, /\brm\s+-[a-z]*r[a-z]*f?[a-z]*\s+(?:"?\$\{?\w+\}?"?\/|\/\s|\*)/g, function (m, ln) { add(ln, "risk", "rm -r on a path built from a variable (or on /)", "If the variable is empty, this deletes from the root of the path.", "Guard it:  [ -n \"$dir\" ] && rm -r -- \"$dir\"/sub"); });
       each(text, /\bcd\s+[^\n;&|]+\n(?!\s*\|\|)/g, function (m, ln) { if (/\|\||&&|set -e/.test(m[0] + text.slice(0, 200))) return; add(ln, "warning", "cd without a check", "If the folder does not exist, the commands after it run in the wrong place.", "Write  cd dir || exit 1."); });
     }
+    /* each known mistake has its recipe card in the library (knowledge/pack/meridian-cards) */
+    var CARD = [[/^A secret is written/, "k03-secret-written-into-code"], [/^forEach does not wait/, "k01-js-foreach-async-does-not-wait"], [/^SQL is built/, "k02-sql-built-from-input"],
+      [/^A secret is sent back/, "k04-secret-sent-in-the-response"], [/^A looked-up value/, "k11-js-lookup-used-without-check"], [/^A list or dict as a default/, "k05-python-mutable-default-argument"],
+      [/^The loop goes one past the end of/, "k06-python-loop-one-past-the-end"], [/^A file is opened/, "k07-python-open-without-with"], [/writes without a length limit/, "k08-c-strcpy-buffer-overflow"],
+      [/never freed|allocated wit/, "k10-cpp-new-without-delete"]];
+    F.forEach(function (f) { for (var i = 0; i < CARD.length; i++) if (CARD[i][0].test(f.title)) { f.card = CARD[i][1]; break; } if (!f.card && (lang === "cpp" || lang === "c") && /<=|one (element|past)/.test(f.title + " " + f.detail)) f.card = "k09-c-loop-one-past-the-end"; });
     F.sort(function (a, b) { return a.line - b.line; });
     return F;
   }

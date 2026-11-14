@@ -855,6 +855,204 @@
   "source": "knowledge/pack/meridian-cards/i01-infinix-gt20-pro-preloader-fingerprint.md"
  },
  {
+  "id": "k01-js-foreach-async-does-not-wait",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "K01. JavaScript: forEach with an async callback returns too early",
+  "problem": "array.forEach(async ...) starts every callback and does not wait for any of them. The function goes on, and returns, before the awaits inside have finished.",
+  "source": "knowledge/pack/meridian-cards/k01-js-foreach-async-does-not-wait.md"
+ },
+ {
+  "id": "k02-sql-built-from-input",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "K02. SQL built by putting a value into the string (SQL injection)",
+  "problem": "A query assembled with ${value} or \"...\" + value lets whoever supplies the value change the query itself.",
+  "source": "knowledge/pack/meridian-cards/k02-sql-built-from-input.md"
+ },
+ {
+  "id": "k03-secret-written-into-code",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "K03. A key or password is written into the code",
+  "problem": "A secret in a source file is in every copy of the file: the repository, its history, backups, screenshots.",
+  "source": "knowledge/pack/meridian-cards/k03-secret-written-into-code.md"
+ },
+ {
+  "id": "k04-secret-sent-in-the-response",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "K04. A secret is sent back to the caller",
+  "problem": "A response that includes a server-side key hands it to every client that calls the endpoint.",
+  "source": "knowledge/pack/meridian-cards/k04-secret-sent-in-the-response.md"
+ },
+ {
+  "id": "k05-python-mutable-default-argument",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "K05. Python: a list or dict as a default argument keeps its contents",
+  "problem": "The default value is created once, when the function is defined, and shared by every call that does not pass that argument.",
+  "source": "knowledge/pack/meridian-cards/k05-python-mutable-default-argument.md"
+ },
+ {
+  "id": "k06-python-loop-one-past-the-end",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "K06. Python: IndexError from range(len(x) + 1)",
+  "problem": "range(len(x) + 1) reaches the index len(x), which does not exist. Indexes run from 0 to len(x) - 1.",
+  "source": "knowledge/pack/meridian-cards/k06-python-loop-one-past-the-end.md"
+ },
+ {
+  "id": "k07-python-open-without-with",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "K07. Python: a file opened without \"with\" may stay open",
+  "problem": "If an error happens between open() and close(), the close never runs and the file stays open.",
+  "source": "knowledge/pack/meridian-cards/k07-python-open-without-with.md"
+ },
+ {
+  "id": "k08-c-strcpy-buffer-overflow",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "K08. C and C++: strcpy into a fixed buffer overflows it",
+  "problem": "strcpy copies until the end of the source, whatever the size of the destination. Longer input overwrites the memory after the buffer.",
+  "source": "knowledge/pack/meridian-cards/k08-c-strcpy-buffer-overflow.md"
+ },
+ {
+  "id": "k09-c-loop-one-past-the-end",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "K09. C and C++: a loop with <= writes one element too many",
+  "problem": "An array of N elements has indexes 0 to N-1. for (i = 0; i <= N; i++) also writes index N, which is outside it.",
+  "source": "knowledge/pack/meridian-cards/k09-c-loop-one-past-the-end.md"
+ },
+ {
+  "id": "k10-cpp-new-without-delete",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "K10. C++: memory from new is never freed",
+  "problem": "Every new needs a matching delete (or delete[] for arrays). Without it each call keeps its memory.",
+  "source": "knowledge/pack/meridian-cards/k10-cpp-new-without-delete.md"
+ },
+ {
+  "id": "k11-js-lookup-used-without-check",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "K11. JavaScript: \"Cannot read properties of null\" after a lookup",
+  "problem": "A lookup such as await db.findUser(id) can find nothing. Reading a property of that result throws.",
+  "source": "knowledge/pack/meridian-cards/k11-js-lookup-used-without-check.md"
+ },
+ {
+  "id": "k12-source-code-typed-into-the-shell",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "K12. bash: syntax error near unexpected token `(' after pasting code",
+  "problem": "Source code (JavaScript, Python, C) was typed or pasted into a shell. The shell tries to read it as shell commands.",
+  "source": "knowledge/pack/meridian-cards/k12-source-code-typed-into-the-shell.md"
+ },
+ {
+  "id": "k13-css-blur-breaks-fixed-children",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "K13. CSS: a fixed panel jumps or goes off screen inside a blurred box",
+  "problem": "An element with backdrop-filter (or filter, transform) becomes the reference box for position: fixed children. They are then placed relative to it, not to the screen.",
+  "source": "knowledge/pack/meridian-cards/k13-css-blur-breaks-fixed-children.md"
+ },
+ {
+  "id": "k14-css-important-stops-animation",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "K14. CSS: an animation does nothing on a property marked !important",
+  "problem": "An !important declaration wins over an animation of the same property.",
+  "source": "knowledge/pack/meridian-cards/k14-css-important-stops-animation.md"
+ },
+ {
+  "id": "k15-innertext-skips-closed-details",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "K15. A test cannot find text that is on the page",
+  "problem": "innerText returns only what is shown. Text inside a closed <details, or hidden by CSS, is left out.",
+  "source": "knowledge/pack/meridian-cards/k15-innertext-skips-closed-details.md"
+ },
+ {
+  "id": "k16-headless-browser-hangs-on-webgl",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "K16. A headless browser test hangs on a page that uses WebGL",
+  "problem": "Without a GPU the headless browser cannot create the WebGL context, and a page that waits for it never finishes loading.",
+  "source": "knowledge/pack/meridian-cards/k16-headless-browser-hangs-on-webgl.md"
+ },
+ {
+  "id": "k17-webview-keyboard-underlines-commands",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "K17. The keyboard underlines and \"corrects\" commands in an input",
+  "problem": "The keyboard treats the field as normal text, so it composes words, underlines them and offers corrections.",
+  "source": "knowledge/pack/meridian-cards/k17-webview-keyboard-underlines-commands.md"
+ },
+ {
+  "id": "k18-do-not-hand-write-compiled-code",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "K18. Adding one function to a decompiled app",
+  "problem": "An app kept as decompiled smali has no compiler check. A hand-written smali method with one mistake breaks the whole build, and only the build shows it.",
+  "source": "knowledge/pack/meridian-cards/k18-do-not-hand-write-compiled-code.md"
+ },
+ {
+  "id": "k19-say-what-was-tested",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "K19. Method: say what was tested and what was not",
+  "problem": "\"All tests pass\" after running a part of them hides the failures in the rest.",
+  "source": "knowledge/pack/meridian-cards/k19-say-what-was-tested.md"
+ },
+ {
+  "id": "k20-check-nothing-is-lost-before-deleting-branches",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "K20. Method: prove nothing is lost before deleting branches",
+  "problem": "Old branches may hold commits that exist nowhere else.",
+  "source": "knowledge/pack/meridian-cards/k20-check-nothing-is-lost-before-deleting-branches.md"
+ },
+ {
+  "id": "k21-find-the-first-error-in-a-build",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "K21. Method: find the first error in a build, not the last line",
+  "problem": "The last line of a failed build is the build tool reporting the failure. The cause is the first error, often far above, and parallel jobs mix the lines.",
+  "source": "knowledge/pack/meridian-cards/k21-find-the-first-error-in-a-build.md"
+ },
+ {
+  "id": "k22-timeout-on-every-check",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "K22. Method: every automatic check needs a time limit",
+  "problem": "A check that hangs stops everything after it, and a diagnostic that freezes the phone is worse than the problem.",
+  "source": "knowledge/pack/meridian-cards/k22-timeout-on-every-check.md"
+ },
+ {
   "id": "m01-core-helper-not-running",
   "status": "inbox",
   "category": "meridian-app",
@@ -1053,6 +1251,114 @@
   "source": "knowledge/pack/meridian-cards/m22-agent-across-the-five-meridian-apps.md"
  },
  {
+  "id": "m23-update-installs-the-previous-build",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M23. The update installs the previous build, not the one just pushed",
+  "problem": "Right after git push, GitHub has not registered the new build yet, so \"the newest build\" is still the one from the commit before. A script that takes the newest build signs and installs old apps.",
+  "source": "knowledge/pack/meridian-cards/m23-update-installs-the-previous-build.md"
+ },
+ {
+  "id": "m24-unsigned-apk-from-the-build",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M24. An APK taken straight from the GitHub build is refused by Android (unsigned)",
+  "problem": "The APKs that GitHub builds are unsigned. Android refuses to install an unsigned APK.",
+  "source": "knowledge/pack/meridian-cards/m24-unsigned-apk-from-the-build.md"
+ },
+ {
+  "id": "m25-signed-the-old-build-again",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M25. Signing picks up an old build from Downloads",
+  "problem": "An earlier meridian-unsigned folder or zip is still in Downloads. The signing script finds it first and signs the old apps again.",
+  "source": "knowledge/pack/meridian-cards/m25-signed-the-old-build-again.md"
+ },
+ {
+  "id": "m26-push-rejected-new-repo-with-readme",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M26. First push to a new GitHub repository is rejected",
+  "problem": "The repository was created on GitHub with a README, so it already has a commit that your local history does not contain.",
+  "source": "knowledge/pack/meridian-cards/m26-push-rejected-new-repo-with-readme.md"
+ },
+ {
+  "id": "m27-phone-only-commits-as-git-bundle",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M27. Moving commits to the phone without a PC: a git bundle",
+  "problem": "Work was done somewhere that cannot push to your repository, and there is no PC to copy files with.",
+  "source": "knowledge/pack/meridian-cards/m27-phone-only-commits-as-git-bundle.md"
+ },
+ {
+  "id": "m28-core-not-allowed-to-run-termux-command",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M28. Meridian Core is not allowed to start a Termux command",
+  "problem": "Android refuses the request because Meridian Core does not hold Termux's permission \"Run commands in Termux environment\". Android drops that permission when Termux is installed after the app, or reinstalled.",
+  "source": "knowledge/pack/meridian-cards/m28-core-not-allowed-to-run-termux-command.md"
+ },
+ {
+  "id": "m29-console-running-in-termux-forever",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M29. A command shows \"Running in Termux\" and never ends",
+  "problem": "The command asked a question (yes/no, a password, \"press Enter\"). The Console is not a terminal, so nobody can answer and the command waits for ever.",
+  "source": "knowledge/pack/meridian-cards/m29-console-running-in-termux-forever.md"
+ },
+ {
+  "id": "m30-termux-setup-storage-asks-to-rebuild",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M30. termux-setup-storage asks to rebuild ~/storage",
+  "problem": "Shared storage is already linked. Run again, termux-setup-storage asks whether to rebuild the folder and waits for an answer.",
+  "source": "knowledge/pack/meridian-cards/m30-termux-setup-storage-asks-to-rebuild.md"
+ },
+ {
+  "id": "m31-what-to-paste-into-diagnose",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M31. Diagnose says \"No known cause\" for everything",
+  "problem": "Diagnose was given a command or source code where it expected an error. It works on what a command printed when it failed.",
+  "source": "knowledge/pack/meridian-cards/m31-what-to-paste-into-diagnose.md"
+ },
+ {
+  "id": "m32-which-build-is-installed",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M32. Is the new version really installed?",
+  "problem": "All builds carry the same version number, so the number does not tell which commit is on the phone.",
+  "source": "knowledge/pack/meridian-cards/m32-which-build-is-installed.md"
+ },
+ {
+  "id": "m33-signing-key-never-in-the-repo",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M33. The signing key must never be in the repository or in a download",
+  "problem": "A keystore or its password inside a repository, a release zip or a chat can be copied by anyone who sees it. Whoever has the key can publish updates that Android accepts as yours.",
+  "source": "knowledge/pack/meridian-cards/m33-signing-key-never-in-the-repo.md"
+ },
+ {
+  "id": "m34-agent-access-to-all-repositories",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M34. A coding agent has access to all your repositories",
+  "problem": "A GitHub App installed with \"All repositories\" can read and change every repository, including private ones, and can merge without you.",
+  "source": "knowledge/pack/meridian-cards/m34-agent-access-to-all-repositories.md"
+ },
+ {
   "id": "o01-oneplus13-pjz110-coloros17-abl",
   "status": "inbox",
   "category": "meridian-app",
@@ -1096,6 +1402,51 @@
   "title": "Q01. Qin F22 (non-Pro) — recovery key combo",
   "problem": "Screen locked, passcode unknown, USB debugging off. Need recovery / factory reset.",
   "source": "knowledge/pack/meridian-cards/q01-qin-f22-nonpro-recovery.md"
+ },
+ {
+  "id": "r01-old-kernel-needs-the-stock-compiler",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "android",
+  "title": "R01. A 3.18 kernel does not build with a modern compiler",
+  "problem": "Kernel 3.18 sources use assembler syntax that clang's built-in assembler rejects, and code that newer GCC versions refuse.",
+  "source": "knowledge/pack/meridian-cards/r01-old-kernel-needs-the-stock-compiler.md"
+ },
+ {
+  "id": "r02-kconfig-drops-an-option-silently",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "android",
+  "title": "R02. A driver set in the defconfig is missing from the built kernel",
+  "problem": "If the source tree has no code for a config option, Kconfig drops the option without an error. The kernel builds, and the hardware has no driver.",
+  "source": "knowledge/pack/meridian-cards/r02-kconfig-drops-an-option-silently.md"
+ },
+ {
+  "id": "r03-driver-probe-failed-to-get-gpio-0",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "android",
+  "title": "R03. Driver probe fails with \"Failed to get gpio 0\"",
+  "problem": "The driver stopped reading the device tree at a property the board does not have, so the GPIO numbers stayed at 0. It then asked for GPIO 0.",
+  "source": "knowledge/pack/meridian-cards/r03-driver-probe-failed-to-get-gpio-0.md"
+ },
+ {
+  "id": "r04-failed-probe-keeps-a-shared-gpio",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "android",
+  "title": "R04. Two drivers for one pin: the second never loads",
+  "problem": "A driver whose chip is absent failed its probe but kept the interrupt GPIO. The driver for the chip that is present cannot claim the pin.",
+  "source": "knowledge/pack/meridian-cards/r04-failed-probe-keeps-a-shared-gpio.md"
+ },
+ {
+  "id": "r05-start-a-kernel-port-from-the-stock-config",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "android",
+  "title": "R05. Method: start a kernel port from the stock configuration",
+  "problem": "A kernel built from a guessed configuration fails in ways that are hard to tell from real bugs.",
+  "source": "knowledge/pack/meridian-cards/r05-start-a-kernel-port-from-the-stock-config.md"
  },
  {
   "id": "t01-npm-eresolve",
@@ -1294,6 +1645,78 @@
   "title": "T22. ssh: Permission denied (publickey)",
   "problem": "SSH from Termux (or to Termux) is refused before any password prompt.",
   "source": "knowledge/pack/meridian-cards/t22-ssh-permission-denied-publickey.md"
+ },
+ {
+  "id": "t23-variable-not-visible-in-child-shell",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "termux",
+  "title": "T23. A variable is empty inside sh -c or a script",
+  "problem": "A shell variable belongs to the shell that set it. A child process (sh -c, a script, timeout CMD) only sees variables that were exported.",
+  "source": "knowledge/pack/meridian-cards/t23-variable-not-visible-in-child-shell.md"
+ },
+ {
+  "id": "t24-script-hangs-waiting-for-input",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "termux",
+  "title": "T24. A script started by an app or by cron hangs",
+  "problem": "Some command in it reads from the keyboard. Started without a terminal, it waits for input that never comes.",
+  "source": "knowledge/pack/meridian-cards/t24-script-hangs-waiting-for-input.md"
+ },
+ {
+  "id": "t25-adb-pair-on-the-same-phone",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "termux",
+  "title": "T25. adb pairing from Termux on the same phone fails or shows \"offline\"",
+  "problem": "Wireless debugging uses two different ports: one for pairing (shown in the pairing pop-up) and one for connecting (shown on the main Wireless debugging screen). Using the pairing port to connect fails.",
+  "source": "knowledge/pack/meridian-cards/t25-adb-pair-on-the-same-phone.md"
+ },
+ {
+  "id": "t26-dollar-parenthesis-in-double-quotes",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "termux",
+  "title": "T26. echo of a line with $(NAME) writes nothing or runs a command",
+  "problem": "Inside double quotes the shell replaces $(...) with the output of that command. A Makefile line such as dtb-$(CONFIG_X) += file.dtb is destroyed before it reaches the file.",
+  "source": "knowledge/pack/meridian-cards/t26-dollar-parenthesis-in-double-quotes.md"
+ },
+ {
+  "id": "t27-llama-bench-flags",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "localai",
+  "title": "T27. llama-bench rejects -c or gives numbers that cannot be compared",
+  "problem": "llama-bench is not llama-cli: it has no -c. The prompt and generation lengths are set with -p and -n, and the best thread count differs per chip.",
+  "source": "knowledge/pack/meridian-cards/t27-llama-bench-flags.md"
+ },
+ {
+  "id": "t28-moe-model-split-experts-on-cpu",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "localai",
+  "title": "T28. A mixture-of-experts model: GPU for attention, CPU for the experts",
+  "problem": "A large MoE model does not fit on the phone GPU. Its expert layers can stay on the CPU, read from storage on demand, while the rest runs on the GPU.",
+  "source": "knowledge/pack/meridian-cards/t28-moe-model-split-experts-on-cpu.md"
+ },
+ {
+  "id": "t29-stop-stuck-llama-processes",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "localai",
+  "title": "T29. llama processes keep running after the window is closed",
+  "problem": "A model server or benchmark started in the background keeps its memory until it is stopped.",
+  "source": "knowledge/pack/meridian-cards/t29-stop-stuck-llama-processes.md"
+ },
+ {
+  "id": "t30-check-that-fails-silently-is-not-a-pass",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "termux",
+  "title": "T30. A check \"passed\" because the tool never ran",
+  "problem": "A script treats \"no error lines in the output\" as success. When the tool itself cannot start (missing file, wrong variable), there are no error lines either.",
+  "source": "knowledge/pack/meridian-cards/t30-check-that-fails-silently-is-not-a-pass.md"
  },
  {
   "id": "x01-mi12pro-zeus-damaged-xbl",
