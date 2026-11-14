@@ -77,10 +77,9 @@ const PHONE = () => {
   ok(await p.evaluate(() => document.querySelectorAll(".mfam-sw > button").length === 7 && document.querySelectorAll(".mfam-g").length === 2), "Settings: Look and Feel, seven colour dots");
   await click('.mfam-sw [data-mfam-v="violet"]'); await click('[data-mfam-k="theme"][data-mfam-v="light"]');
   ok(await p.evaluate(() => prefs.accent === "violet" && document.querySelector(".mfam-sw .on").getAttribute("data-mfam-v") === "violet" && document.documentElement.getAttribute("data-theme") === "light"), "accent and theme apply at once");
-  await click('[data-mfam-k="lang"][data-mfam-v="hr"]');
-  ok(await p.evaluate(() => document.querySelector('nav [data-view="settings"] span').textContent === "Postavke"), "Hrvatski switches the labels");
+  ok(await p.evaluate(() => !document.querySelector('[data-mfam-k="lang"]')), "English only: Settings has no language row");
   await p.reload(); await W(700);
-  ok(await p.evaluate(() => prefs.accent === "violet" && prefs.theme === "light" && prefs.lang === "hr"), "settings are kept across a restart");
+  ok(await p.evaluate(() => prefs.accent === "violet" && prefs.theme === "light"), "settings are kept across a restart");
   await p.evaluate(() => { prefs.lang = "en"; prefs.theme = "oled"; prefs.accent = "teal"; savePrefs(); applySkin(); go("home"); }); await W();
 
   /* 3. model: download, start, stop, own .gguf, mode */

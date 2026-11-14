@@ -581,18 +581,13 @@
       system: 'System', dark: 'Dark', light: 'Light', oled: 'OLED', on: 'On', off: 'Off', high: 'High', mid: 'Mid', low: 'Low',
       noticesNote: 'Messages on this phone only. Meridian sends no push notifications.',
       showcaseNote: 'On shows the full picture with every effect. Off keeps a calm window behind the text.',
-      meridian: 'Meridian', mint: 'Mint', amber: 'Amber', violet: 'Violet', rose: 'Rose', copper: 'Copper', bronze: 'Bronze' },
-    hr: { look: 'Izgled', feel: 'Osjećaj', theme: 'Tema', colour: 'Boja', language: 'Jezik', motion: 'Pokret', level: 'Razina pokreta', showcase: 'Izlog', windowRow: 'Prozor', clear: 'Proziran', solid: 'Pun', haptics: 'Vibracija', notices: 'Obavijesti',
-      system: 'Sustav', dark: 'Tamna', light: 'Svijetla', oled: 'OLED', on: 'Uključeno', off: 'Isključeno', high: 'Visoka', mid: 'Srednja', low: 'Niska',
-      noticesNote: 'Poruke samo na ovom telefonu. Meridian ne šalje push obavijesti.',
-      showcaseNote: 'Uključeno pokazuje cijelu sliku sa svim efektima. Isključeno drži miran prozor iza teksta.',
-      meridian: 'Meridian', mint: 'Metvica', amber: 'Jantar', violet: 'Ljubičasta', rose: 'Ruža', copper: 'Bakar', bronze: 'Bronca' }
+      meridian: 'Meridian', mint: 'Mint', amber: 'Amber', violet: 'Violet', rose: 'Rose', copper: 'Copper', bronze: 'Bronze' }
   };
-  function famTxt() { return FAM_TXT[readPrefs().lang === 'hr' ? 'hr' : 'en']; }
+  function famTxt() { return FAM_TXT['en']; }
   function famVal(k, p) {
     if (k === 'theme') { var th = p.theme || 'oled'; return th === 'system' || th === 'dark' || th === 'light' ? th : 'oled'; }
     if (k === 'motion') return normMotion(p.motion);
-    if (k === 'lang') return p.lang === 'hr' ? 'hr' : 'en';
+    if (k === 'lang') return 'en';
     if (k === 'showcase') return p.showcase === 'on' ? 'on' : 'off';
     if (k === 'haptics' || k === 'notices') return p[k] === false || p[k] === 'false' || p[k] === '0' ? 'false' : 'true';
     return '';
@@ -616,7 +611,6 @@
         '<section class="mfam-g"><b>' + T.look + '</b>' +
           famRow(T.theme, famSeg('theme', [['system', T.system], ['dark', T.dark], ['light', T.light], ['oled', T.oled]], p, T.theme)) +
           famRow(T.colour, sw) +
-          famRow(T.language, famSeg('lang', [['en', 'English'], ['hr', 'Hrvatski']], p, T.language)) +
           famRow(T.windowRow, '<div class="mfam-range"><span>' + T.clear + '</span><input type="range" min="0" max="100" step="1" value="' + windowNow() + '" data-mfam-range="window" aria-label="' + T.windowRow + '"><span>' + T.solid + '</span></div>') +
         '</section><section class="mfam-g"><b>' + T.feel + '</b>' +
           famRow(T.motion, famSeg('motion', [['system', T.system], ['full', T.on], ['reduce', T.off]], p, T.motion)) +
@@ -624,7 +618,7 @@
           famRow(T.showcase, famSeg('showcase', [['off', T.off], ['on', T.on]], p, T.showcase) + '<p class="mfam-note">' + T.showcaseNote + '</p>') +
           famRow(T.haptics, famSeg('haptics', [['true', T.on], ['false', T.off]], p, T.haptics)) +
           famRow(T.notices, famSeg('notices', [['true', T.on], ['false', T.off]], p, T.notices) + '<p class="mfam-note">' + T.noticesNote + '</p>') +
-        '</section><div class="mfam-seg"><button type="button" class="ghost" data-mfam-lic>' + ABOUT_TXT[readPrefs().lang === 'hr' ? 'hr' : 'en'].lic + '</button></div></div>';
+        '</section><div class="mfam-seg"><button type="button" class="ghost" data-mfam-lic>' + ABOUT_TXT['en'].lic + '</button></div></div>';
     }
   };
   /* Showcase: off (the start) = a calm window behind the text and no tap effects; on = the full picture with every effect */
@@ -649,15 +643,10 @@
       site: 'Website', docs: 'Documentation', thanks: 'Acknowledgements',
       thanksText: 'With sincere gratitude to the AI assistants that helped build this: ChatGPT, Claude, Gemini and Grok, and to the open-source community whose work is listed below.',
       recipes: 'Recipes: written by Alen Požun from his own forum answers, some drafted with AI assistance.',
-      lic: 'Licenses', oss: 'Open-source licences', close: 'Close', used: 'Used in' },
-    hr: { about: 'O Meridianu', what: 'Meridian Family je pet aplikacija za tvoj telefon: Core, Chat, Gaming, Parallel i NullCloud. Svaka radi sama, a rade zajedno kad ih je više instalirano. Dizajnirano, izrađeno i testirano na telefonu, u Termuxu, bez računala.',
-      site: 'Web stranica', docs: 'Dokumentacija', thanks: 'Zahvale',
-      thanksText: 'S iskrenom zahvalnošću AI asistentima koji su pomogli u izradi: ChatGPT, Claude, Gemini i Grok, te open-source zajednici čiji je rad naveden u nastavku.',
-      recipes: 'Recepti: napisao Alen Požun iz vlastitih odgovora na forumima, dio uz pomoć AI-ja.',
-      lic: 'Licence', oss: 'Open-source licence', close: 'Zatvori', used: 'Koristi se u' }
+      lic: 'Licenses', oss: 'Open-source licences', close: 'Close', used: 'Used in' }
   };
   W.MfxFamily.about = function (cls) {   /* cls: the app's own card class (Chat has its own) */
-    var T = ABOUT_TXT[readPrefs().lang === 'hr' ? 'hr' : 'en'];
+    var T = ABOUT_TXT['en'];
     if (!D.getElementById('mfam-css')) W.MfxFamily.html();   /* the shared styles */
     return '<article class="' + (cls || 'plate stack') + ' mfam-about"><b>' + T.about + '</b><p>' + T.what + '</p>' +
       '<div class="mfam-seg"><button type="button" class="ghost" data-mfam-url="' + SITE + '">' + T.site + '</button><button type="button" class="ghost" data-mfam-url="' + SITE + 'docs.html">' + T.docs + '</button></div>' +
@@ -665,7 +654,7 @@
   };
   /* Licenses: its own page, opened from Settings. The texts are in meridian-licenses.js, read only when the page is opened. */
   function licOpen() {
-    var T = ABOUT_TXT[readPrefs().lang === 'hr' ? 'hr' : 'en'], E = function (x) { return String(x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    var T = ABOUT_TXT['en'], E = function (x) { return String(x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
     var show = function () {
       var box = D.getElementById('mfam-lic'); if (!box) { box = D.createElement('div'); box.id = 'mfam-lic'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', T.lic); D.body.appendChild(box); }
       box.innerHTML = '<div class="mfam-lich"><b>' + T.lic + '</b><button type="button" class="ghost" data-mfam-licclose>' + T.close + '</button></div>' +

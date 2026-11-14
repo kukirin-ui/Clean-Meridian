@@ -10,18 +10,11 @@
           steps: "1. Tap I have the APK: your Downloads open. 2. Tap MeridianCore.apk and allow installing from that app if Android asks. 3. Open Core and pair it once (6-digit code from Wireless debugging).",
           noDl: "Could not open Downloads. Open MeridianCore.apk from your file manager.",
           paired: "Core is installed but not started. Open it and tap Start Core.",
-          notPaired: "Core is installed but not paired yet. Open it to pair once." },
-    hr: { title: "Za ovo treba Meridian Core", install: "Instaliraj Core", open: "Otvori Core", later: "Ne sada",
-          sheetTitle: "Nabavi Meridian Core", close: "Zatvori", have: "Imam APK",
-          where: "Core dolazi u istom paketu kao ovaj app: otvori mapu MeridianCore, raspakiraj MeridianCore.zip i instaliraj MeridianCore.apk. Potpisan je istim ključem kao ovaj app.",
-          steps: "1. Dodirni Imam APK: otvaraju se Preuzimanja. 2. Dodirni MeridianCore.apk i dopusti instalaciju iz tog appa ako Android pita. 3. Otvori Core i upari ga jednom (6-znamenkasti kod iz Bežičnog otklanjanja pogrešaka).",
-          noDl: "Preuzimanja se nisu otvorila. Otvori MeridianCore.apk iz upravitelja datoteka.",
-          paired: "Core je instaliran, ali nije pokrenut. Otvori ga i dodirni Pokreni Core.",
-          notPaired: "Core je instaliran, ali još nije uparen. Otvori ga i upari jednom." }
+          notPaired: "Core is installed but not paired yet. Open it to pair once." }
   };
   var cache = { at: 0, need: "", state: "" };
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
-  function tr(lang) { return T[String(lang || "en").slice(0, 2) === "hr" ? "hr" : "en"]; }
+  function tr(lang) { return T["en"]; }
   function state(need) {
     if (!window.MeridianCoreLink) return "running";
     var now = Date.now();

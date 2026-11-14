@@ -21,13 +21,6 @@
   var SELF = "chat";
   var ALIAS = { obitelj: "family", family: "family", apps: "family", core: "core", chat: "chat", gaming: "gaming", parallel: "parallel", nullcloud: "nullcloud" };
 
-  function lang() {
-    var l = "en";
-    try { var p = JSON.parse(localStorage.getItem("m-prefs") || "null"); if (p && p.lang) l = String(p.lang); } catch (e) {}
-    try { if (window.prefs && window.prefs.lang) l = String(window.prefs.lang); } catch (e) {}
-    return String(l).slice(0, 2) === "hr" ? "hr" : "en";
-  }
-  function hr() { return lang() === "hr"; }
   function app(k) { k = String(k || "").toLowerCase(); for (var i = 0; i < APPS.length; i++) if (APPS[i].id === k || APPS[i].pkg === k) return APPS[i]; return null; }
   function yes(v) { return v === true || v === 1 || v === "1" || v === "true"; }
 
@@ -55,55 +48,55 @@
 
   /* ---- the catalog: one entry per command Chat knows, with ready and why-not */
   function catalog() {
-    var c = coreInfo(), out = [], H = hr();
+    var c = coreInfo(), out = [];
     function add(appId, how, kind, ready, why, what) { out.push({ app: appId, how: how, kind: kind, ready: !!ready, why: ready ? "" : why, what: what }); }
-    add("chat", "family: apps", "read", true, "", H ? "koje su od pet aplikacija na ovom telefonu" : "which of the five apps are on this phone");
-    add("chat", "family: commands", "read", true, "", H ? "ovaj popis naredbi" : "this command list");
-    add("chat", "family: cluster", "read", !!window.MeridianClusterSwitch, H ? "nema klaster prozora u ovoj aplikaciji" : "no cluster sheet in this app",
-      H ? "telefoni u klasteru, tko radi, i tko bi preuzeo koji posao po ulozi (ništa ne šalje)" : "the cluster phones, which are up, and who would take which job by role (sends nothing)");
-    add("core", "core: status", "read", true, "", H ? "je li Core instaliran, dijeli li podatke, radi li pomoćnik" : "is Core installed, sharing data, helper running");
+    add("chat", "family: apps", "read", true, "", "which of the five apps are on this phone");
+    add("chat", "family: commands", "read", true, "", "this command list");
+    add("chat", "family: cluster", "read", !!window.MeridianClusterSwitch, "no cluster sheet in this app",
+      "the cluster phones, which are up, and who would take which job by role (sends nothing)");
+    add("core", "core: status", "read", true, "", "is Core installed, sharing data, helper running");
     var gNames = Object.keys(published("gaming"));
-    var gWhy = !has("gaming") ? (H ? "Gaming nije instaliran" : "Gaming is not installed")
-      : !c.installed ? (H ? "treba Meridian Core (nije instaliran)" : "needs Meridian Core (not installed)")
-      : !c.data ? (H ? "Core ne dijeli podatke" : "Core is not sharing data")
-      : !gNames.length ? (H ? "Gaming još nije objavio naredbe (otvori Gaming jednom dok Core radi)" : "Gaming has not published its commands yet (open Gaming once with Core running)")
-      : !c.helper ? (H ? "Core pomoćnik ne radi (otvori Core i spoji)" : "Core's helper is not running (open Core and connect)") : "";
-    add("gaming", "gaming: list", "read", has("gaming") && c.data && gNames.length, gWhy, H ? "Gamingove naredbe iz Corea" : "Gaming's commands from Core");
-    add("gaming", "gaming: <command> <option>", "change", !gWhy, gWhy, H ? "pokreće Gamingovu naredbu kroz Core, nakon tvog slanja ili dodira" : "runs a Gaming command through Core, after you send or tap it");
-    add("nullcloud", "nullcloud: <action> <url>", "handoff", has("nullcloud"), H ? "NullCloud nije instaliran" : "NullCloud is not installed",
-      H ? "ostavlja zadatak u NullCloud inboxu (kroz Core) ili otvara NullCloud; rezultat ostaje u NullCloudu" : "leaves a task in NullCloud's inbox (through Core) or opens NullCloud; the result stays in NullCloud");
+    var gWhy = !has("gaming") ? ("Gaming is not installed")
+      : !c.installed ? ("needs Meridian Core (not installed)")
+      : !c.data ? ("Core is not sharing data")
+      : !gNames.length ? ("Gaming has not published its commands yet (open Gaming once with Core running)")
+      : !c.helper ? ("Core's helper is not running (open Core and connect)") : "";
+    add("gaming", "gaming: list", "read", has("gaming") && c.data && gNames.length, gWhy, "Gaming's commands from Core");
+    add("gaming", "gaming: <command> <option>", "change", !gWhy, gWhy, "runs a Gaming command through Core, after you send or tap it");
+    add("nullcloud", "nullcloud: <action> <url>", "handoff", has("nullcloud"), "NullCloud is not installed",
+      "leaves a task in NullCloud's inbox (through Core) or opens NullCloud; the result stays in NullCloud");
     var pNames = Object.keys(published("parallel"));
     add("parallel", pNames.length ? "parallel: <command> <option>" : "parallel: —", pNames.length ? "change" : "stub",
-      has("parallel") && pNames.length && c.helper, !has("parallel") ? (H ? "Parallel nije instaliran" : "Parallel is not installed") : (H ? "Parallel još ne objavljuje naredbe; Chat ga samo otvara" : "Parallel does not publish commands yet; Chat can only open it"),
-      H ? "plan, build, run: još nije spojeno" : "plan, build, run: not wired yet");
+      has("parallel") && pNames.length && c.helper, !has("parallel") ? ("Parallel is not installed") : ("Parallel does not publish commands yet; Chat can only open it"),
+      "plan, build, run: not wired yet");
     return out;
   }
 
   /* ---- replies Chat gives itself */
   function rosterText() {
-    var H = hr(), L = { self: H ? "ovo je ova aplikacija" : "this app", missing: H ? "nije instaliran" : "not installed", installed: H ? "instaliran" : "installed", connected: H ? "instaliran i spojen s Coreom" : "installed, connected to Core" };
+    var L = { self: "this app", missing: "not installed", installed: "installed", connected: "installed, connected to Core" };
     var r = roster(), n = r.filter(function (a) { return a.installed; }).length, c = coreInfo();
     var lines = r.map(function (a) { return "- " + a.name + ": " + L[a.state]; });
-    var head = H ? "Na ovom telefonu: " + n + " od 5 Meridian aplikacija." : "On this phone: " + n + " of the 5 Meridian apps.";
-    var tail = !c.installed ? (H ? "Bez Meridian Corea nema sistemskog pristupa ni zajedničkih podataka: Gaming naredbe iz Chata ne rade" + (has("nullcloud") ? ", NullCloud se može samo otvoriti." : ".") : "Without Meridian Core there is no system access and no shared data: Gaming commands from Chat do not work" + (has("nullcloud") ? ", NullCloud can only be opened." : "."))
-      : !c.helper ? (H ? "Core je instaliran, ali pomoćnik ne radi: naredbe koje mijenjaju sustav čekaju da ga spojiš." : "Core is installed but its helper is not running: commands that change the system wait until you connect it.") : "";
+    var head = ("On this phone: " + n + " of the 5 Meridian apps.");
+    var tail = !c.installed ? (("Without Meridian Core there is no system access and no shared data: Gaming commands from Chat do not work" + (has("nullcloud") ? ", NullCloud can only be opened." : ".")))
+      : !c.helper ? ("Core is installed but its helper is not running: commands that change the system wait until you connect it.") : "";
     return head + "\n" + lines.join("\n") + (tail ? "\n\n" + tail : "");
   }
   function catalogText() {
-    var H = hr(), list = catalog();
-    return (H ? "Naredbe koje Chat zna (upiši ih ovako):" : "Commands Chat knows (type them like this):") + "\n" + list.map(function (x) {
-      return "- `" + x.how + "` — " + x.what + (x.ready ? "" : " · " + (H ? "sada ne: " : "not now: ") + x.why);
-    }).join("\n") + "\n\n" + (H ? "Ništa što mijenja sustav ne pokreće model sam: ti pošalješ naredbu ili dodirneš gumb i potvrdiš." : "Nothing that changes the system is run by the model on its own: you send the command, or tap the button and confirm.");
+    var list = catalog();
+    return ("Commands Chat knows (type them like this):") + "\n" + list.map(function (x) {
+      return "- `" + x.how + "` — " + x.what + (x.ready ? "" : " · " + ("not now: ") + x.why);
+    }).join("\n") + "\n\n" + ("Nothing that changes the system is run by the model on its own: you send the command, or tap the button and confirm.");
   }
   function coreText() {
-    var H = hr(), c = coreInfo();
-    if (!c.installed) return H ? "Meridian Core nije instaliran na ovom telefonu. Bez njega nema sistemskog pristupa, zajedničkih podataka ni dugog rada za ostale aplikacije." : "Meridian Core is not installed on this phone. Without it there is no system access, no shared data and no long work for the other apps.";
-    return (H ? "Meridian Core: instaliran · zajednički podaci " + (c.data ? "da" : "ne") + " · pomoćnik " + (c.helper ? "radi" : "ne radi") : "Meridian Core: installed · shared data " + (c.data ? "yes" : "no") + " · helper " + (c.helper ? "running" : "not running")) + ". " + (H ? "Core nema svoj model." : "Core has no model of its own.");
+    var c = coreInfo();
+    if (!c.installed) return "Meridian Core is not installed on this phone. Without it there is no system access, no shared data and no long work for the other apps.";
+    return (("Meridian Core: installed · shared data " + (c.data ? "yes" : "no") + " · helper " + (c.helper ? "running" : "not running"))) + ". " + ("Core has no model of its own.");
   }
   var NL_APPS = /^\s*(which|what)\s+(meridian\s+)?apps\s+(are\s+|do\s+i\s+have\s+)?(installed|here|on\s+this\s+phone)\s*\??\s*$|^\s*koje\s+(su\s+)?(meridian\s+)?aplikacije\s+(su\s+|imam\s+)?(instalirane|tu|na\s+(ovom\s+)?telefonu)\s*\??\s*$/i;
   /* text → reply string, or null when chat.js should handle it (installed gaming:/nullcloud:, or a normal message) */
   function answer(text) {
-    var t = String(text || "").trim(), H = hr();
+    var t = String(text || "").trim();
     if (NL_APPS.test(t)) return rosterText();
     var m = t.match(/^(family|obitelj|apps|core|chat|gaming|parallel|nullcloud)\s*:\s*(.*)$/i);
     if (!m) return null;
@@ -112,23 +105,23 @@
       if (/^(commands?|naredbe|help|pomo[cć]|\?)$/.test(rest)) return catalogText();
       if (/^(cluster|klaster|phones|telefoni)$/.test(rest)) {
         var CS = window.MeridianClusterSwitch;
-        if (!CS || !CS.planText) return H ? "Ova aplikacija nema klaster prozor." : "This app has no cluster sheet.";
+        if (!CS || !CS.planText) return "This app has no cluster sheet.";
         try { return CS.planText(); } catch (e) { return String(e && e.message || e); }
       }
       if (!rest || /^(apps?|list|popis|aplikacije|status|installed|instalirano)$/.test(rest)) return rosterText();
-      return (H ? "Ne znam naredbu \"" : "No command \"") + m[1] + ": " + m[2] + (H ? "\". Upiši family: commands." : "\". Type family: commands.");
+      return ("No command \"") + m[1] + ": " + m[2] + ("\". Type family: commands.");
     }
     if (who === "core") return coreText();
     var a = app(who);
-    if (!has(who)) return a.name + (H ? " nije instaliran na ovom telefonu, pa Chat nije ništa pokrenuo." : " is not installed on this phone, so Chat did not run anything.");
+    if (!has(who)) return a.name + (" is not installed on this phone, so Chat did not run anything.");
     if (who === "gaming") {
       var c = coreInfo();
-      if (!c.installed) return H ? "Gamingove naredbe idu kroz Meridian Core, a Core nije instaliran. Chat nije ništa pokrenuo." : "Gaming's commands run through Meridian Core, and Core is not installed. Chat did not run anything.";
-      if (!c.data) return H ? "Meridian Core ne dijeli podatke (nema popisa Gamingovih naredbi). Otvori Core pa pokušaj ponovo." : "Meridian Core is not sharing data, so Gaming's command list is not reachable. Open Core, then try again.";
+      if (!c.installed) return "Gaming's commands run through Meridian Core, and Core is not installed. Chat did not run anything.";
+      if (!c.data) return "Meridian Core is not sharing data, so Gaming's command list is not reachable. Open Core, then try again.";
       return null;
     }
     if (who === "parallel" && !Object.keys(published("parallel")).length)
-      return H ? "Parallel je instaliran, ali još ne objavljuje naredbe, pa ga Chat ne može voditi. Može ga samo otvoriti (gumb Otvori ispod odgovora ili izbornik aplikacija). Ništa nije pokrenuto." : "Parallel is installed but does not publish commands yet, so Chat cannot drive it. Chat can only open it (an Open button under a reply, or the apps drawer). Nothing ran.";
+      return "Parallel is installed but does not publish commands yet, so Chat cannot drive it. Chat can only open it (an Open button under a reply, or the apps drawer). Nothing ran.";
     return null;
   }
 
@@ -146,16 +139,16 @@
   var RUN_RX = /^[ \t>*_`-]*RUN_COMMAND[*_`]*\s*:\s*[*_`]*\s*([a-z]+)\s*:?\s*([^`*\n]*?)[*_`]*\s*$/i;
   /* reply → { clean, cmds: ["gaming: restrict 0,0"], refused: ["…why…"] } */
   function proposals(reply) {
-    var keep = [], cmds = [], refused = [], H = hr();
+    var keep = [], cmds = [], refused = [];
     String(reply || "").split("\n").forEach(function (l) {
       var m = l.match(RUN_RX);
       if (!m) { keep.push(l); return; }
       var who = String(m[1]).toLowerCase(), rest = String(m[2] || "").trim(), cmd = who + ": " + rest, a = app(who);
-      if (!a || who === "chat" || who === "core") { refused.push(cmd + (H ? " — nepoznata naredba" : " — not a known command")); return; }
-      if (!has(who)) { refused.push(cmd + " — " + a.name + (H ? " nije instaliran" : " is not installed")); return; }
+      if (!a || who === "chat" || who === "core") { refused.push(cmd + (" — not a known command")); return; }
+      if (!has(who)) { refused.push(cmd + " — " + a.name + (" is not installed")); return; }
       var row = catalog().filter(function (x) { return x.app === who && x.kind !== "read"; })[0];
       if (who === "gaming" && /^(list|help|\?)?$/i.test(rest)) row = catalog().filter(function (x) { return x.how === "gaming: list"; })[0];
-      if (!row || !row.ready) { refused.push(cmd + " — " + (row ? row.why : (H ? "nije spremno" : "not ready"))); return; }
+      if (!row || !row.ready) { refused.push(cmd + " — " + (row ? row.why : ("not ready"))); return; }
       if (cmds.indexOf(cmd) < 0 && cmds.length < 3) cmds.push(cmd);
     });
     return { clean: keep.join("\n").replace(/\n{3,}/g, "\n\n").trim(), cmds: cmds, refused: refused };

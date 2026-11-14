@@ -218,9 +218,9 @@ window.MeridianLearn = (function () {
   }
   /* one line for a toast: "Learned card saved: L-…" / "not saved (secret)" */
   function note(res, lang) {
-    var hr = lang === "hr", out = [];
-    (res.saved || []).forEach(function (r) { out.push((r.merged ? (hr ? "Naučena kartica ažurirana: " : "Learned card updated: ") : (hr ? "Naučena kartica spremljena: " : "Learned card saved: ")) + r.card.id); });
-    (res.rejected || []).forEach(function (r) { out.push((hr ? "Kartica nije spremljena (" : "Card not saved (") + r.why + ")"); });
+    var out = [];
+    (res.saved || []).forEach(function (r) { out.push((r.merged ? ("Learned card updated: ") : ("Learned card saved: ")) + r.card.id); });
+    (res.rejected || []).forEach(function (r) { out.push(("Card not saved (") + r.why + ")"); });
     return out.join(" · ");
   }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -229,7 +229,7 @@ window.MeridianLearn = (function () {
     opt = opt || {}; var list = (open || []).map(function (x) { return typeof x === "string" ? fam(x) : x; }).filter(Boolean);
     if (!list.length) return "";
     return '<div class="ml-open' + (opt.wrap ? " " + opt.wrap : "") + '">' + list.map(function (f) {
-      return '<button type="button" class="ml-openbtn' + (opt.cls ? " " + opt.cls : "") + '" data-ml-open="' + esc(f.pkg) + '">' + esc((opt.lang === "hr" ? "Otvori " : "Open ") + f.name) + "</button>";
+      return '<button type="button" class="ml-openbtn' + (opt.cls ? " " + opt.cls : "") + '" data-ml-open="' + esc(f.pkg) + '">' + esc(("Open ") + f.name) + "</button>";
     }).join("") + "</div>";
   }
   function openApp(pkg) {

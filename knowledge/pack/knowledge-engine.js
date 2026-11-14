@@ -129,13 +129,13 @@
   };
   Object.keys(APPS).forEach(function (k) { var a = APPS[k], t = {}; toks(a.terms).forEach(function (w) { t[w] = 1; }); a.t = t; a.idl = a.ids.split(" "); });
   var HELPERS = [
-    { id: "meridian", en: "Meridian", hr: "Meridian", areas: ["meridian"] },
-    { id: "termux", en: "Termux", hr: "Termux", areas: ["termux"] },
-    { id: "localai", en: "Local AI", hr: "Lokalni AI", areas: ["localai"] },
-    { id: "android", en: "Android", hr: "Android", areas: ["android"] },
-    { id: "windows", en: "Windows", hr: "Windows", areas: ["windows"] },
-    { id: "coding", en: "Coding", hr: "Kodiranje", areas: ["coding"] },
-    { id: "method", en: "Methods", hr: "Metode", areas: ["method"] }
+    { id: "meridian", en: "Meridian",  areas: ["meridian"] },
+    { id: "termux", en: "Termux",  areas: ["termux"] },
+    { id: "localai", en: "Local AI",  areas: ["localai"] },
+    { id: "android", en: "Android",  areas: ["android"] },
+    { id: "windows", en: "Windows",  areas: ["windows"] },
+    { id: "coding", en: "Coding",  areas: ["coding"] },
+    { id: "method", en: "Methods",  areas: ["method"] }
   ];
   function scriptApp() {
     try {
@@ -304,11 +304,7 @@
     en: { title: "Recipe library", ph: "Search: error, command, card id…", all: "All", proven: "Proven", inbox: "Inbox", method: "Method", learned: "Learned",
       close: "Close", back: "Back", copy: "Copy card", copied: "Card copied", ask: "Ask with this card", run: "Run", more: "Show more",
       none: "NO CARD for this search. Try the exact error line, fewer words, or another helper.", inboxNote: "Inbox: unreviewed. Follow its Verify step before you trust it.",
-      methodNote: "APEX method recipe: a way of working, not a device fix.", count: "{n} cards · {p} proven · {i} inbox · {m} method", hits: "{n} found", helper: "Helper" },
-    hr: { title: "Knjižnica recepata", ph: "Traži: greška, naredba, oznaka kartice…", all: "Sve", proven: "Provjereno", inbox: "Inbox", method: "Metoda", learned: "Naučeno",
-      close: "Zatvori", back: "Natrag", copy: "Kopiraj karticu", copied: "Kartica kopirana", ask: "Pitaj s ovom karticom", run: "Pokreni", more: "Prikaži još",
-      none: "NEMA KARTICE za ovu pretragu. Probaj točan redak greške, manje riječi ili drugog pomoćnika.", inboxNote: "Inbox: nepregledano. Prije povjerenja napravi korak Provjera.",
-      methodNote: "APEX metoda: način rada, ne popravak uređaja.", count: "{n} kartica · {p} provjereno · {i} inbox · {m} metoda", hits: "pronađeno: {n}", helper: "Pomoćnik" }
+      methodNote: "APEX method recipe: a way of working, not a device fix.", count: "{n} cards · {p} proven · {i} inbox · {m} method", hits: "{n} found", helper: "Helper" }
   };
   var CSS = "#mkb{position:fixed;inset:0;z-index:2147483000;background:rgba(7,8,12,.97);color:#e9e7f2;font:14px/1.45 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px calc(env(safe-area-inset-bottom,0px) + 10px);box-sizing:border-box}"
     + "#mkb *{box-sizing:border-box}#mkb .mkh{display:flex;align-items:center;gap:8px}#mkb .mkh b{flex:1;font-size:17px;letter-spacing:.02em}"
@@ -359,7 +355,7 @@
     opt = opt || {};
     if (!doc || !doc.body) return null;
     close();
-    var lang = opt.lang || (/^hr/i.test((doc.documentElement && doc.documentElement.lang) || "") ? "hr" : "en"), t = TX[lang] || TX.en;
+    var lang = "en", t = TX.en;
     var st = { q: opt.query || "", helper: opt.helper || "", status: "", n: 40, open: null };
     if (!doc.getElementById("mkb-css")) { var s = doc.createElement("style"); s.id = "mkb-css"; s.textContent = CSS; (doc.head || doc.body).appendChild(s); }
     var el = doc.createElement("div"); el.id = "mkb"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", t.title);
@@ -434,7 +430,7 @@
         var txt = st.open.body; try { if (opt.copy) opt.copy(txt); else if (navigator.clipboard) navigator.clipboard.writeText(txt); } catch (e) {}
         b.textContent = t.copied; return;
       }
-      if (b.hasAttribute("data-mkask") && st.open && opt.onAsk) { var c = st.open; close(); return opt.onAsk((lang === "hr" ? "Kartica " : "Card ") + c.id + ": " + c.title, c); }
+      if (b.hasAttribute("data-mkask") && st.open && opt.onAsk) { var c = st.open; close(); return opt.onAsk(("Card ") + c.id + ": " + c.title, c); }
       if ((v = b.getAttribute("data-mkrun")) !== null && st.open && opt.onRun) { var c2 = st.open, x = UI.cmds[Number(v)]; return opt.onRun(x, c2); }
       void a;
     });

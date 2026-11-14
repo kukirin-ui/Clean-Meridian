@@ -827,10 +827,10 @@ window.meridianLinked = function () { if (xsheet === "tconnect" || tc.step === "
 /* ---------- sheets ---------- */
 function sheetWrap(title, inner) { return '<div class="x-dim2" id="xsdim"></div><div class="x-sheet"><div class="x-grab"></div><div class="x-sheeth"><b>' + esc(title) + '</b><button type="button" class="x-ib sm" id="xsclose">' + svg("x") + '</button></div>' + inner + '</div>'; }
 function xsheetHtml() {
-  if (xsheet === "mesh") return sheetWrap(tr("Local models", "Lokalni modeli"), meshBody());
+  if (xsheet === "mesh") return sheetWrap("Local models", meshBody());
   if (xsheet === "online") return sheetWrap("Online (BYOK)", onlineBody());
   if (xsheet === "fit") return sheetWrap("Fit check", fitBody());
-  if (xsheet === "tweaks") return sheetWrap(tr("Tweaks", "Podešavanja"), tweaksBody());
+  if (xsheet === "tweaks") return sheetWrap("Tweaks", tweaksBody());
   if (xsheet === "choose") return sheetWrap("How should Chat answer?", chooseBody());
   if (xsheet === "plus") return sheetWrap("Add to this message",
     '<div class="x-grid"><button type="button" data-xpick="image">' + svg("img") + 'Image</button><button type="button" data-xpick="file">' + svg("zip") + 'File or .zip</button>'
@@ -1206,21 +1206,10 @@ const WEB_COPY = {
     engine: "Search engine", custom: "Custom URL", cx: "Search engine ID (cx)", searx: "SearXNG address", searxHint: "The instance must allow JSON results (format=json).", customUrl: "Search URL, {q} marks the question",
     saved: "(saved)", needed: "(needed)", optional: "(optional)", savedPaste: "Saved. Paste to replace", fallback: "If the chosen engine fails or finds nothing, Chat tries Brave (when a key is saved), then DuckDuckGo.",
     save: "Save", importEnv: "Import from Termux keys.env", removeBrave: "Remove Brave key", removeKey: "Remove Google key and ID", savedToast: "Web search saved",
-    needUrl: "The custom URL must start with http and contain {q}", needSearx: "The SearXNG address must start with http", needGoogle: "Google needs both the API key and the search engine ID" },
-  hr: { title: "Web pretraga", intro: "Meridian Chat pretražuje, čita prve dvije stranice i šalje ih uz tvoju poruku, s poveznicama. Kad za zadatak ili pitanje nema kartice recepta, odgovara s weba i sprema naučeno kao naučenu karticu. Poštuje \"Blokiraj online bez VPN-a\".", when: "Kada", auto: "Auto: svježi podaci ili nema kartice", always: "Uvijek", off: "Isključeno", learned: "Naučene kartice",
-    engine: "Tražilica", custom: "Vlastiti URL", cx: "ID tražilice (cx)", searx: "SearXNG adresa", searxHint: "Instanca mora dopuštati JSON rezultate (format=json).", customUrl: "URL pretrage, {q} označava pitanje",
-    saved: "(spremljeno)", needed: "(potrebno)", optional: "(neobavezno)", savedPaste: "Spremljeno. Zalijepi za zamjenu", fallback: "Ako odabrana tražilica ne radi ili ništa ne nađe, Chat pokušava Brave (ako je ključ spremljen), zatim DuckDuckGo.",
-    save: "Spremi", importEnv: "Uvezi iz Termux keys.env", removeBrave: "Ukloni Brave ključ", removeKey: "Ukloni Google ključ i ID", savedToast: "Web pretraga spremljena",
-    needUrl: "Vlastiti URL mora počinjati s http i sadržavati {q}", needSearx: "SearXNG adresa mora počinjati s http", needGoogle: "Google treba i API ključ i ID tražilice" }
+    needUrl: "The custom URL must start with http and contain {q}", needSearx: "The SearXNG address must start with http", needGoogle: "Google needs both the API key and the search engine ID" }
 };
-function uiLang() {
-  let l = "en";
-  try { l = String((window.prefs && window.prefs.lang) || document.documentElement.getAttribute("lang") || "en").slice(0, 2); } catch (e) {}
-  return l;
-}
+function uiLang() { return "en"; }   /* English only for now */
 function webCopy() { return WEB_COPY[uiLang()] || WEB_COPY.en; }
-/* English and Croatian side by side: tr("Load now", "Učitaj sada") */
-function tr(en, hr) { return uiLang() === "hr" ? hr : en; }
 function webEngine() { return X.engine || (X.braveKey ? "brave" : "ddg"); }
 /* the chosen engine first, then Brave (with a key), then DuckDuckGo */
 function webSearch(q) {
@@ -1594,12 +1583,12 @@ function openBtns(m) {
     const R = window.MeridianRoster, here = R ? m.open.filter(function (id) { return R.has(id); }) : m.open, gone = R ? m.open.filter(function (id) { return !R.has(id); }) : [];
     const names = gone.map(function (id) { const a = (R.apps || []).find(function (x) { return x.id === id; }); return a ? a.name : id; });
     return (here.length ? MeridianLearn.chipsHtml(here, { cls: "x-btn ghost", wrap: "x-btns" }) : "")
-      + (names.length ? '<p class="x-muted">' + esc(names.join(", ") + " " + tr(names.length > 1 ? "are not installed on this phone." : "is not installed on this phone.", names.length > 1 ? "nisu instalirane na ovom telefonu." : "nije instaliran na ovom telefonu.")) + '</p>' : "");
+      + (names.length ? '<p class="x-muted">' + esc(names.join(", ") + " " + (names.length > 1 ? "are not installed on this phone." : "is not installed on this phone.")) + '</p>' : "");
   } catch (e) { return ""; }
 }
 function cmdBtns(m) {
   if (!(m.cmds || []).length) return "";
-  return '<div class="x-btns">' + m.cmds.map(function (c) { return '<button type="button" class="x-btn ghost" data-xruncmd="' + esc(c) + '">' + esc(tr("Run ", "Pokreni ") + c) + '</button>'; }).join("") + '</div>';
+  return '<div class="x-btns">' + m.cmds.map(function (c) { return '<button type="button" class="x-btn ghost" data-xruncmd="' + esc(c) + '">' + esc("Run " + c) + '</button>'; }).join("") + '</div>';
 }
 function doctorSend(i) {
   const c = curChat(), m = c && c.messages[i], p = doctorPlan(m); if (!p) return;
@@ -1662,12 +1651,12 @@ setTimeout(coreSweep, 400);
 /* ---------- v21 mesh: several local models, one answers per question ---------- */
 const MESH_TAGS = ["chat", "fast", "vision", "code", "reasoning", "croatian", "writing"];
 const LEVEL_NAMES = { 1: "1 · quick (hi, thanks)", 2: "2 · simple questions", 3: "3 · code and explanations", 4: "4 · hardest tasks" };
-const JOB_NAMES = { en: { 1: "Talk", 2: "Quick questions", 3: "Code and reasoning", 4: "Hard thinking" }, hr: { 1: "Razgovor", 2: "Kratka pitanja", 3: "Kod i zaključivanje", 4: "Teško razmišljanje" } };
-const JOB_HINT = { en: { 1: "hi, thanks, short chat", 2: "facts, short answers", 3: "code, files, explanations", 4: "long or complex work" }, hr: { 1: "bok, hvala, kratki razgovor", 2: "činjenice, kratki odgovori", 3: "kod, datoteke, objašnjenja", 4: "dug ili složen posao" } };
+const JOB_NAMES = { en: { 1: "Talk", 2: "Quick questions", 3: "Code and reasoning", 4: "Hard thinking" } };
+const JOB_HINT = { en: { 1: "hi, thanks, short chat", 2: "facts, short answers", 3: "code, files, explanations", 4: "long or complex work" } };
 function jobName(j) { return (JOB_NAMES[uiLang()] || JOB_NAMES.en)[j]; }
 function jobHint(j) { return (JOB_HINT[uiLang()] || JOB_HINT.en)[j]; }
 /* where a model's size came from (stored in English, shown in the page's language) */
-function srcName(s) { return tr(s, { "from the file": "iz datoteke", "counted from the file": "izračunato iz datoteke", "from the file size": "iz veličine datoteke", "set by you": "postavljeno ručno" }[s] || s); }
+function srcName(s) { return (s); }
 /* size in billions of parameters: from the name ("1.7B", "1_7b", "E4B", "70B"), else from the file size (Q4 ≈ 0.62 GB per 1B) */
 function paramsOf(m) {
   if (m.params) return Number(m.params);
@@ -1761,14 +1750,14 @@ function hfRepaint() { if (xsheet === "mesh") paint(); }
 function xferRow(m, i) {
   const x = X.mesh.xfer; if (!x || x.i !== i) return "";
   const mv = x.op === "mv", here = meshPath(m.file).replace(/\/[^\/]*$/, "");
-  if (x.busy) return '<p class="x-muted">' + esc((mv ? tr("Moving to ", "Premještam u ") : tr("Copying to ", "Kopiram u ")) + x.dest + tr("… big files take a few minutes. Keep Chat open.", "… velike datoteke traju nekoliko minuta. Drži Chat otvoren.")) + '</p>';
+  if (x.busy) return '<p class="x-muted">' + esc((mv ? "Moving to " : "Copying to ") + x.dest + "… big files take a few minutes. Keep Chat open.") + '</p>';
   const picks = [["Termux ~/models", TERMUX_MODELS], ["Download", "/sdcard/Download"], ["Documents", "/sdcard/Documents"]].filter(function (p) { return p[1] !== here; });
   const dest = x.dest && x.dest !== here ? x.dest : picks[0][1];
-  return '<div class="x-xfer"><label class="x-muted">' + esc((mv ? tr("Move ", "Premjesti ") : tr("Copy ", "Kopiraj ")) + m.name + (m.mmproj ? tr(" and its image projector", " i njegov projektor slike") : "") + tr(" to", " u")) + '</label>'
+  return '<div class="x-xfer"><label class="x-muted">' + esc((mv ? "Move " : "Copy ") + m.name + (m.mmproj ? " and its image projector" : "") + " to") + '</label>'
     + '<input class="field" id="xmxdest" value="' + esc(dest) + '" autocapitalize="off">'
     + '<div class="x-chips">' + picks.map(function (p) { return '<button type="button" class="x-chip" data-xmxpick="' + esc(p[1]) + '">' + esc(p[0]) + '</button>'; }).join("") + '</div>'
     + (x.msg ? '<p class="x-muted">' + esc(x.msg) + '</p>' : "")
-    + '<div class="x-btns"><button type="button" class="x-btn" id="xmxgo">' + esc(mv ? tr("Move here", "Premjesti ovdje") : tr("Copy here", "Kopiraj ovdje")) + '</button><button type="button" class="x-btn ghost" id="xmxno">' + esc(tr("Cancel", "Odustani")) + '</button></div></div>';
+    + '<div class="x-btns"><button type="button" class="x-btn" id="xmxgo">' + esc(mv ? "Move here" : "Copy here") + '</button><button type="button" class="x-btn ghost" id="xmxno">' + esc("Cancel") + '</button></div></div>';
 }
 function meshPath(f) { f = String(f || "").trim().replace(/^~(?=\/|$)/, TERMUX_HOME); return f.charAt(0) === "/" ? f : String(X.mesh.dir || "").replace(/\/+$/, "") + "/" + f; }
 function meshTuneFor(m) {
@@ -1792,18 +1781,18 @@ function meshTs(tu) {
 function meshTuneBody() {
   const tu = meshTune();
   const core = coreUpNow() ? 1 : -1;
-  return '<div class="x-card on"><div class="x-cardh"><b>' + esc(tr("How the mesh works", "Kako mreža radi")) + '</b><span>' + (X.mesh.loaded ? esc(meshName(X.mesh.loaded)) : esc(tr("nothing loaded", "ništa nije učitano"))) + '</span></div>'
-    + '<label class="x-toggle"><span><b>' + esc(tr("Smallest model first", "Najmanji model prvi")) + '</b><small>' + esc(tr("Each message goes to the smallest model that does that job. If it cannot answer, the next bigger model takes over by itself.", "Svaka poruka ide najmanjem modelu koji obavlja taj posao. Ako ne zna odgovoriti, sljedeći veći model sam preuzima.")) + '</small></span><input type="checkbox" id="xmauto"' + (tu.auto ? " checked" : "") + '></label>'
-    + '<label class="x-toggle"><span><b>' + esc(tr("Free RAM before loading", "Oslobodi RAM prije učitavanja")) + '</b><small>' + esc(core === 1 ? tr("Uses Meridian Core to close cached background apps first.", "Koristi Meridian Core da prvo zatvori pozadinske aplikacije iz predmemorije.") : tr("Needs Meridian Core running (it is not connected now). Without it the model still loads.", "Treba pokrenuti Meridian Core (sada nije povezan). Bez njega se model ipak učita.")) + '</small></span><input type="checkbox" id="xmfree"' + (tu.freeRam ? " checked" : "") + '></label>'
-    + '<p class="x-sec2">' + esc(tr("Defaults for new models", "Zadano za nove modele")) + '</p>'
-    + '<div class="x-tune"><label class="x-muted">' + esc(tr("Threads", "Niti")) + '<input class="field" id="xmthreads" type="number" min="1" max="12" value="' + tu.threads + '"></label>'
-    + '<label class="x-muted">' + esc(tr("GPU layers", "GPU slojevi")) + '<input class="field" id="xmngl" type="number" min="0" max="999" value="' + tu.ngl + '"></label>'
-    + '<label class="x-muted">' + esc(tr("Context", "Kontekst")) + '<input class="field" id="xmctx" type="number" min="512" step="512" value="' + tu.ctx + '"></label></div>'
+  return '<div class="x-card on"><div class="x-cardh"><b>' + esc("How the mesh works") + '</b><span>' + (X.mesh.loaded ? esc(meshName(X.mesh.loaded)) : esc("nothing loaded")) + '</span></div>'
+    + '<label class="x-toggle"><span><b>' + esc("Smallest model first") + '</b><small>' + esc("Each message goes to the smallest model that does that job. If it cannot answer, the next bigger model takes over by itself.") + '</small></span><input type="checkbox" id="xmauto"' + (tu.auto ? " checked" : "") + '></label>'
+    + '<label class="x-toggle"><span><b>' + esc("Free RAM before loading") + '</b><small>' + esc(core === 1 ? "Uses Meridian Core to close cached background apps first." : "Needs Meridian Core running (it is not connected now). Without it the model still loads.") + '</small></span><input type="checkbox" id="xmfree"' + (tu.freeRam ? " checked" : "") + '></label>'
+    + '<p class="x-sec2">' + esc("Defaults for new models") + '</p>'
+    + '<div class="x-tune"><label class="x-muted">' + esc("Threads") + '<input class="field" id="xmthreads" type="number" min="1" max="12" value="' + tu.threads + '"></label>'
+    + '<label class="x-muted">' + esc("GPU layers") + '<input class="field" id="xmngl" type="number" min="0" max="999" value="' + tu.ngl + '"></label>'
+    + '<label class="x-muted">' + esc("Context") + '<input class="field" id="xmctx" type="number" min="512" step="512" value="' + tu.ctx + '"></label></div>'
     + '<div class="x-tune"><label class="x-muted">Max reply<input class="field" id="xmn" type="number" min="0" placeholder="no limit" value="' + esc(tu.n) + '"></label>'
     + '<label class="x-muted">Heat stop °C<input class="field" id="xmheat" type="number" min="30" max="95" placeholder="Off" value="' + (tu.heatC || "") + '"></label></div>'
-    + '<label class="x-toggle"><span><b>' + esc(tr("Thinking", "Razmišljanje")) + '</b><small>' + esc(tr("Off is much faster. Each model can override it.", "Isključeno je puno brže. Svaki model to može promijeniti za sebe.")) + '</small></span><input type="checkbox" id="xmthink"' + (tu.think ? " checked" : "") + '></label>'
+    + '<label class="x-toggle"><span><b>' + esc("Thinking") + '</b><small>' + esc("Off is much faster. Each model can override it.") + '</small></span><input type="checkbox" id="xmthink"' + (tu.think ? " checked" : "") + '></label>'
     + '<p class="x-muted">Heat stop: off when empty. With a value, a local answer stops when the battery reaches it.</p>'
-    + '<div class="x-btns"><button type="button" class="x-btn ghost" id="xmtunesave">' + esc(tr("Save defaults", "Spremi zadano")) + '</button></div></div>';
+    + '<div class="x-btns"><button type="button" class="x-btn ghost" id="xmtunesave">' + esc("Save defaults") + '</button></div></div>';
 }
 function meshModels() { return (X.mesh && X.mesh.models) || []; }
 function meshName(id) { const m = meshModels().find(function (x) { return x.id === id; }); return m ? m.name : id; }
@@ -1847,7 +1836,7 @@ function meshRoute(text, hasImg, hasFiles, minLevel, skip) {
     || fit[0]
     || sorted.find(function (m) { return Math.max.apply(null, jobsOf(m)) >= need; })
     || sorted[sorted.length - 1];
-  return { m: pick, why: jobName(need) ? jobName(need).toLowerCase() : tr("level ", "razina ") + need, need: need };
+  return { m: pick, why: jobName(need) ? jobName(need).toLowerCase() : "level " + need, need: need };
 }
 function meshNext(cur, skip) {
   const pb = paramsOf(cur);
@@ -1919,7 +1908,7 @@ function benchScript(m) {
 function termuxRun(script, maxPolls) {
   return new Promise(function (resolve) {
     let r = ""; try { r = String(MeridianPhone.startJob(script)); } catch (e) { r = "error"; }
-    if (r !== "ok" && r !== "open") { needTermux(); resolve({ ok: false, out: tr("Termux did not start the job (" + r + "). Connect Termux in the menu.", "Termux nije pokrenuo posao (" + r + "). Poveži Termux u izborniku.") }); return; }
+    if (r !== "ok" && r !== "open") { needTermux(); resolve({ ok: false, out: ("Termux did not start the job (" + r + "). Connect Termux in the menu.") }); return; }
     let n = 0;
     const t = setInterval(function () {
       n++; let st = null; try { st = JSON.parse(MeridianPhone.jobStatus() || "{}"); } catch (e) {}
@@ -1931,36 +1920,36 @@ function termuxRun(script, maxPolls) {
 }
 /* folder: look only there (any folder on the phone); no folder: Termux ~/models first, then the usual places */
 function scanModels(folder) {
-  if (busy) { toast(tr("Wait for the answer to finish", "Pričekaj da odgovor završi")); return; }
+  if (busy) { toast("Wait for the answer to finish"); return; }
   folder = typeof folder === "string" ? folder.trim().replace(/^~(?=\/|$)/, TERMUX_HOME).replace(/\/+$/, "") : "";
-  if (folder && folder.charAt(0) !== "/") { toast(tr("Type a full folder path, like /sdcard/Download or ~/models", "Upiši punu putanju mape, npr. /sdcard/Download ili ~/models")); return; }
+  if (folder && folder.charAt(0) !== "/") { toast("Type a full folder path, like /sdcard/Download or ~/models"); return; }
   X.mesh.scan = { busy: true, list: [], folder: folder }; paint();
   const want = folder ? [folder] : [TERMUX_MODELS, X.mesh.dir, TERMUX_HOME, "/sdcard/Download", "/sdcard/Documents", "/sdcard"];
   const dirs = want.filter(function (d, k) { return d && want.indexOf(d) === k; }).map(sq).join(" ");
   termuxRun('mkdir -p ' + sq(TERMUX_MODELS) + ' 2>/dev/null\nfor d in ' + dirs + '; do [ -d "$d" ] && find "$d" -maxdepth ' + (folder ? 6 : 5) + ' -iname "*.gguf" -size +20M 2>/dev/null; done | sort -u | while IFS= read -r f; do echo "GGUF|$(stat -c %s "$f" 2>/dev/null)|$f"; done; echo SCAN_END', 240).then(function (r) {
     const list = String(r.out || "").split("\n").filter(function (l) { return l.indexOf("GGUF|") === 0; }).map(function (l) { const q = l.split("|"); return { bytes: Number(q[1]) || 0, path: q.slice(2).join("|") }; });
-    const none = folder ? tr("No .gguf files in " + folder + ".", "Nema .gguf datoteka u " + folder + ".") : tr("No .gguf files found. Put them in Termux ~/models, or type a folder below.", "Nema .gguf datoteka. Stavi ih u Termux ~/models ili upiši mapu ispod.");
+    const none = folder ? ("No .gguf files in " + folder + ".") : "No .gguf files found. Put them in Termux ~/models, or type a folder below.";
     X.mesh.scan = { busy: false, list: list, folder: folder, msg: r.ok ? (list.length ? "" : none) : r.out };
     paint();
   });
 }
 function addModel(path, mmproj, bytes) {
-  path = meshPath(path); if (!/\.gguf$/i.test(path)) { toast(tr("Pick a .gguf file", "Odaberi .gguf datoteku")); return; }
+  path = meshPath(path); if (!/\.gguf$/i.test(path)) { toast("Pick a .gguf file"); return; }
   mmproj = String(mmproj || "").trim() ? meshPath(mmproj) : "";
-  if (meshModels().some(function (m) { return meshPath(m.file) === path; })) { toast(tr("Already in the list", "Već je na popisu")); return; }
+  if (meshModels().some(function (m) { return meshPath(m.file) === path; })) { toast("Already in the list"); return; }
   const base = path.replace(/^.*\//, "").replace(/\.gguf$/i, "");
   const m = { id: uid(), name: base.replace(/[-_](Q\d.*|IQ\d.*|f16|bf16|fp16)$/i, "").replace(/^([A-Za-z]+)_(?=\1)/, "").replace(/_/g, " ").slice(0, 40), file: path, mmproj: String(mmproj || "").trim(), bytes: bytes || 0, tags: [], on: true };
   m.params = paramsOf(m); m.jobs = defaultJobs(m.params);
-  X.mesh.models.push(m); saveX(); toast(m.name + tr(" added · reading its size…", " dodan · čitam veličinu…")); paint();
+  X.mesh.models.push(m); saveX(); toast(m.name + " added · reading its size…"); paint();
   setTimeout(autoSizeNext, 400);
 }
 function xferModel(i, op, dest) {
   const m = X.mesh.models[i]; if (!m) return;
-  if (busy) { toast(tr("Wait for the answer to finish", "Pričekaj da odgovor završi")); return; }
+  if (busy) { toast("Wait for the answer to finish"); return; }
   dest = String(dest || "").trim().replace(/^~(?=\/|$)/, TERMUX_HOME).replace(/\/+$/, "");
-  if (dest.charAt(0) !== "/") { toast(tr("Type a full folder path, like ~/models or /sdcard/Download", "Upiši punu putanju mape, npr. ~/models ili /sdcard/Download")); return; }
+  if (dest.charAt(0) !== "/") { toast("Type a full folder path, like ~/models or /sdcard/Download"); return; }
   const files = [meshPath(m.file)].concat(m.mmproj ? [meshPath(m.mmproj)] : []);
-  if (files[0].replace(/\/[^\/]*$/, "") === dest) { toast(m.name + tr(" is already in that folder", " je već u toj mapi")); return; }
+  if (files[0].replace(/\/[^\/]*$/, "") === dest) { toast(m.name + " is already in that folder"); return; }
   X.mesh.xfer = { i: i, op: op, dest: dest, busy: true }; paint();
   let sh = 'D=' + sq(dest) + '\nmkdir -p "$D" || { echo "XFER_FAIL Cannot make the folder $D"; exit 3; }\n';
   files.forEach(function (f) { sh += '[ -f ' + sq(f) + ' ] || { echo ' + sq("XFER_FAIL Not found: " + f) + '; exit 3; }\n'; });
@@ -1971,10 +1960,10 @@ function xferModel(i, op, dest) {
       m.file = dest + "/" + files[0].replace(/^.*\//, "");
       if (m.mmproj) m.mmproj = dest + "/" + files[1].replace(/^.*\//, "");
       m.missing = false; X.mesh.xfer = null; saveX();
-      toast(op === "mv" ? m.name + tr(" moved to ", " premješten u ") + dest : m.name + tr(" copied to ", " kopiran u ") + dest + tr(". Chat uses the copy; the original stays.", ". Chat koristi kopiju; izvornik ostaje."));
+      toast(op === "mv" ? m.name + " moved to " + dest : m.name + " copied to " + dest + ". Chat uses the copy; the original stays.");
     } else {
-      const why = out.replace(/[\s\S]*XFER_FAIL ?/, "").trim() || (r.ok ? tr("Termux stopped.", "Termux je stao.") : tr("Still working or Termux stopped. Tap Find models in a minute.", "Još radi ili je Termux stao. Za minutu dodirni Pronađi modele."));
-      X.mesh.xfer = { i: i, op: op, dest: dest, busy: false, msg: why + (/denied/i.test(out) ? tr(" Run termux-setup-storage in Termux once, then try again.", " Jednom pokreni termux-setup-storage u Termuxu, pa pokušaj ponovno.") : "") };
+      const why = out.replace(/[\s\S]*XFER_FAIL ?/, "").trim() || (r.ok ? "Termux stopped." : "Still working or Termux stopped. Tap Find models in a minute.");
+      X.mesh.xfer = { i: i, op: op, dest: dest, busy: false, msg: why + (/denied/i.test(out) ? " Run termux-setup-storage in Termux once, then try again." : "") };
     }
     paint();
   });
@@ -2033,10 +2022,10 @@ function releaseRam() {
 }
 function meshLoad(m) {
   return new Promise(function (resolve) {
-    if (live) { live.status = tr("Freeing RAM, then loading ", "Oslobađam RAM, zatim učitavam ") + m.name + "…"; paint(); }
+    if (live) { live.status = "Freeing RAM, then loading " + m.name + "…"; paint(); }
     meshFreeRam();
     let r = ""; try { r = String(MeridianPhone.startJob(meshScript(m))); } catch (e) { r = "error"; }
-    if (r !== "ok" && r !== "open") { resolve({ ok: false, msg: tr("Termux did not start the model (" + r + "). Connect Termux in the menu.", "Termux nije pokrenuo model (" + r + "). Poveži Termux u izborniku.") }); return; }
+    if (r !== "ok" && r !== "open") { resolve({ ok: false, msg: ("Termux did not start the model (" + r + "). Connect Termux in the menu.") }); return; }
     let n = 0;
     const t = setInterval(function () {
       n++; let st = null; try { st = JSON.parse(MeridianPhone.jobStatus() || "{}"); } catch (e) {}
@@ -2046,8 +2035,8 @@ function meshLoad(m) {
       if (/READY/.test(out)) { const nc = out.match(/NCTX (\d+)/); m.nctx = nc ? Number(nc[1]) : 0; m.ctxAsked = meshTuneFor(m).ctx; X.mesh.loaded = m.id; m.missing = false; m.ran = /BACKEND cpu\+gpu/.test(out) ? "CPU+GPU" : /BACKEND cpu/.test(out) ? "CPU" : "GPU"; m.note = (out.match(/NOTE ([^\n]*)/) || [])[1] || ""; saveX(); resolve({ ok: true }); return; }
       X.mesh.loaded = ""; saveX();
       if (/MISSING/.test(out) && OLD_BUILTIN.indexOf(m.id) >= 0) { X.mesh.models = X.mesh.models.filter(function (x) { return x !== m; }); saveX(); resolve({ ok: false, missing: true, msg: m.name + " was a built-in example and its file is not on the phone, so it was removed from the list." }); }
-      else if (/MISSING/.test(out)) { m.missing = true; saveX(); resolve({ ok: false, missing: true, msg: m.name + tr(": the file is not on the phone (" + meshPath(m.file) + "). Fix the path in Models, or remove it.", ": datoteka nije na mobitelu (" + meshPath(m.file) + "). Ispravi putanju u Modelima ili ga ukloni.") }); }
-      else resolve({ ok: false, msg: m.name + tr(" did not start.", " se nije pokrenuo.") + "\n```\n" + (out || tr("(no answer from Termux after 3 minutes)", "(nema odgovora iz Termuxa nakon 3 minute)")).slice(-1500) + "\n```" });
+      else if (/MISSING/.test(out)) { m.missing = true; saveX(); resolve({ ok: false, missing: true, msg: m.name + (": the file is not on the phone (" + meshPath(m.file) + "). Fix the path in Models, or remove it.") }); }
+      else resolve({ ok: false, msg: m.name + " did not start." + "\n```\n" + (out || "(no answer from Termux after 3 minutes)").slice(-1500) + "\n```" });
     }, 500);
   });
 }
@@ -2151,60 +2140,60 @@ function errShort(er) {
 function meshBody() {
   const ms = meshModels().slice().sort(bySize);
   const ch = meshChat(), nOn = ms.filter(modelOn).length;
-  let h = '<label class="x-toggle"><span><b>' + esc(tr("Answer with my local models", "Odgovaraj mojim lokalnim modelima")) + '</b><small>' + esc(X.choice === "local" ? tr("On. Nothing loads until you send a message.", "Uključeno. Ništa se ne učitava dok ne pošalješ poruku.") : tr("Off. Chat does not load any model until you switch this on (or pick Online).", "Isključeno. Chat ne učitava nijedan model dok ovo ne uključiš (ili odabereš Online).")) + '</small></span><input type="checkbox" id="xmeshon"' + (X.choice === "local" ? " checked" : "") + '></label>'
-    + '<label class="x-muted">' + esc(tr("Who answers", "Tko odgovara")) + '</label><select id="xmeshlock"><option value="">' + esc(tr("Auto: smallest model that does the job", "Auto: najmanji model koji obavlja posao")) + '</option>' + ms.map(function (m) { return '<option value="' + esc(m.id) + '"' + (X.mesh.lock === m.id ? " selected" : "") + '>' + esc(tr("Always ", "Uvijek ") + m.name) + '</option>'; }).join("") + '</select>'
-    + '<p class="x-muted">' + esc(tr("Loaded now: ", "Sada učitan: ") + (X.mesh.loaded ? meshName(X.mesh.loaded) : tr("none", "nijedan")) + tr(". Switching models restarts llama-server in Termux.", ". Promjena modela ponovno pokreće llama-server u Termuxu.")) + '</p>'
+  let h = '<label class="x-toggle"><span><b>' + esc("Answer with my local models") + '</b><small>' + esc(X.choice === "local" ? "On. Nothing loads until you send a message." : "Off. Chat does not load any model until you switch this on (or pick Online).") + '</small></span><input type="checkbox" id="xmeshon"' + (X.choice === "local" ? " checked" : "") + '></label>'
+    + '<label class="x-muted">' + esc("Who answers") + '</label><select id="xmeshlock"><option value="">' + esc("Auto: smallest model that does the job") + '</option>' + ms.map(function (m) { return '<option value="' + esc(m.id) + '"' + (X.mesh.lock === m.id ? " selected" : "") + '>' + esc("Always " + m.name) + '</option>'; }).join("") + '</select>'
+    + '<p class="x-muted">' + esc("Loaded now: " + (X.mesh.loaded ? meshName(X.mesh.loaded) : "none") + ". Switching models restarts llama-server in Termux.") + '</p>'
     + meshTuneBody()
-    + '<p class="x-sec2">' + esc(tr("Your models (smallest first)", "Tvoji modeli (najmanji prvi)")) + '</p>'
+    + '<p class="x-sec2">' + esc("Your models (smallest first)") + '</p>'
     /* 2.4.5: models on per conversation */
-    + '<p class="x-muted" id="xmeshscope">' + esc(!ch ? tr("Default for new chats", "Zadano za nove razgovore") + " (" + tr(nOn + " on", "uključeno " + nOn) + ")"
-        : ch.meshOn ? tr("This chat: its own models (" + nOn + " on)", "Ovaj razgovor: vlastiti modeli (uključeno " + nOn + ")")
-        : tr("This chat uses the default (" + nOn + " on)", "Ovaj razgovor koristi zadano (uključeno " + nOn + ")")) + '</p>'
-    + (ch && ms.length ? '<div class="x-btns"><button type="button" class="x-btn ghost" id="xmeshdef">' + esc(tr("Make this the default for new chats", "Postavi kao zadano za nove razgovore")) + '</button>'
-        + (ch.meshOn ? '<button type="button" class="x-btn ghost" id="xmeshreset">' + esc(tr("Back to the default", "Vrati na zadano")) + '</button>' : '') + '</div>' : '');
-  if (!ms.length) h += '<p class="x-muted">' + esc(tr('No models yet. Tap "Find models on this phone" below.', 'Još nema modela. Dodirni "Pronađi modele na ovom mobitelu" ispod.')) + '</p>';
+    + '<p class="x-muted" id="xmeshscope">' + esc(!ch ? "Default for new chats" + " (" + (nOn + " on") + ")"
+        : ch.meshOn ? ("This chat: its own models (" + nOn + " on)")
+        : ("This chat uses the default (" + nOn + " on)")) + '</p>'
+    + (ch && ms.length ? '<div class="x-btns"><button type="button" class="x-btn ghost" id="xmeshdef">' + esc("Make this the default for new chats") + '</button>'
+        + (ch.meshOn ? '<button type="button" class="x-btn ghost" id="xmeshreset">' + esc("Back to the default") + '</button>' : '') + '</div>' : '');
+  if (!ms.length) h += '<p class="x-muted">' + esc('No models yet. Tap "Find models on this phone" below.') + '</p>';
   ms.forEach(function (m) {
     const i = X.mesh.models.indexOf(m), tu = meshTuneFor(m), jb = jobsOf(m), pb = paramsOf(m);
     const sel = function (k, opts) { return '<select class="field" data-xmt="' + i + '|' + k + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(tu[k]) === String(o[0]) ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select>'; };
-    const hb = function (k) { return ' <button type="button" class="x-help" data-xhelp="' + k + '|' + i + '" aria-label="' + esc(tr("Help", "Pomoć")) + '">?</button>'; };
+    const hb = function (k) { return ' <button type="button" class="x-help" data-xhelp="' + k + '|' + i + '" aria-label="' + esc("Help") + '">?</button>'; };
     const num = function (k, lab, ph, mode) { return '<label class="x-muted">' + lab + hb(k) + '<input class="field" data-xmt="' + i + '|' + k + '" inputmode="' + (mode || "numeric") + '" autocapitalize="off" value="' + esc(String(tu[k])) + '" placeholder="' + (ph || "") + '"></label>'; };
-    h += '<div class="x-card' + (X.mesh.loaded === m.id ? " on" : "") + '"><div class="x-cardh"><b>' + esc(m.name) + '</b><label class="x-muted">' + esc(tr("In mesh", "U mreži")) + ' <input type="checkbox" data-xmon="' + i + '"' + (modelOn(m) ? " checked" : "") + '></label></div>'
-      + '<p class="x-muted">' + pb + 'B' + (m.paramSrc ? ' <small style="opacity:.7">(' + esc(srcName(m.paramSrc)) + ')</small>' : (!m.meta && !m.missing && !m.paramsManual ? ' <small style="opacity:.7">(' + esc(tr("reading size…", "čitam veličinu…")) + ')</small>' : '')) + (m.bytes ? " · " + (m.bytes / 1073741824).toFixed(1) + " GB" : "") + (X.mesh.loaded === m.id ? " · " + esc(tr("loaded on ", "učitan na ")) + (m.ran || "GPU") + (m.nctx ? " · context " + m.nctx : "") : "") + (m.missing ? ' · <b style="color:#ff8a6a">' + esc(tr("file not found", "datoteka nije pronađena")) + '</b>' : "") + '<br><small style="word-break:break-all">' + esc(meshPath(m.file)) + (m.mmproj ? " + " + esc(meshPath(m.mmproj)) : "") + '</small></p>'
-      + '<p class="x-muted" style="margin:6px 0 2px">' + esc(tr("Answers", "Odgovara na")) + '</p><div class="x-chips">' + [1, 2, 3, 4].map(function (j) { const on = jb.indexOf(j) >= 0; return '<button type="button" class="x-chip ' + (on ? "p" : "f") + '" data-xmjob="' + i + '|' + j + '" title="' + esc(jobHint(j)) + '">' + (on ? "✓ " : "") + esc(jobName(j)) + '</button>'; }).join("") + '</div>'
-      + '<details class="x-mset"><summary>' + esc(tr("Settings for this model", "Postavke ovog modela")) + '</summary>'
-      + '<label class="x-muted">' + esc(tr("Name", "Naziv")) + '<input class="field" data-xmt="' + i + '|name" value="' + esc(m.name) + '"></label>'
-      + '<label class="x-muted">' + esc(tr("Size (billions)", "Veličina (milijardi)")) + '<input class="field" data-xmt="' + i + '|params" inputmode="decimal" value="' + pb + '"></label>'
-      + '<label class="x-muted">' + esc(tr("Backend", "Pokretanje")) + hb("backend") + sel("backend", [["gpu", "GPU (Vulkan)"], ["cpu", tr("CPU only", "Samo CPU")], ["hybrid", tr("CPU + GPU (split layers)", "CPU + GPU (podijeljeni slojevi)")], ["auto", tr("Auto (for beginners)", "Auto (za početnike)")]]) + '</label>'
-      + '<div class="x-tune">' + num("threads", tr("Threads (-t)", "Niti (-t)")) + num("cores", tr("CPU cores", "CPU jezgre"), tr("all", "sve"), "text") + num("ctx", tr("Context (-c)", "Kontekst (-c)")) + '</div>'
-      + '<div class="x-tune">' + num("ngl", tr("GPU layers (-ngl)", "GPU slojevi (-ngl)"), tu.backend === "hybrid" ? String(meshNgl(m, tu)) : "") + '</div>'
-      + '<div class="x-tune">' + num("b", tr("Batch (-b)", "Serija (-b)"), tr("default", "zadano")) + num("ub", tr("Micro batch (-ub)", "Mikro serija (-ub)"), tr("default", "zadano")) + num("n", tr("Max reply (-n)", "Najdulji odgovor (-n)"), tr("no limit", "bez ograničenja")) + '</div>'
-      + '<label class="x-muted">' + esc(tr("Flash attention (-fa)", "Flash attention (-fa)")) + hb("fa") + sel("fa", [["auto", "Auto"], ["on", tr("On", "Uključeno")], ["off", tr("Off", "Isključeno")]]) + '</label>'
-      + '<label class="x-muted">' + esc(tr("KV cache (-ctk/-ctv)", "KV predmemorija (-ctk/-ctv)")) + hb("ctk") + sel("ctk", [["f16", tr("f16 (default)", "f16 (zadano)")], ["q8_0", tr("q8_0: half the RAM", "q8_0: pola RAM-a")], ["q4_0", tr("q4_0: least RAM", "q4_0: najmanje RAM-a")]]) + '</label>'
-      + '<label class="x-toggle"><span><b>' + esc(tr("Thinking", "Razmišljanje")) + '</b><small>' + esc(tr("Off is much faster.", "Isključeno je puno brže.")) + '</small></span><input type="checkbox" data-xmthink="' + i + '"' + (tu.think ? " checked" : "") + '></label>'
-      + '<label class="x-muted">' + esc(tr("Extra flags", "Dodatne zastavice")) + hb("extra") + '<input class="field" data-xmt="' + i + '|extra" value="' + esc(tu.extra) + '" placeholder="' + esc(tr("e.g. --temp 0.6 --top-k 20", "npr. --temp 0.6 --top-k 20")) + '" autocapitalize="off"></label>'
-      + '<label class="x-muted">' + esc(tr("Image projector (mmproj, optional)", "Projektor slike (mmproj, neobavezno)")) + '<input class="field" data-xmt="' + i + '|mmproj" value="' + esc(m.mmproj || "") + '" placeholder="' + esc(tr("full path or file name", "puna putanja ili naziv datoteke")) + '" autocapitalize="off"></label>'
+    h += '<div class="x-card' + (X.mesh.loaded === m.id ? " on" : "") + '"><div class="x-cardh"><b>' + esc(m.name) + '</b><label class="x-muted">' + esc("In mesh") + ' <input type="checkbox" data-xmon="' + i + '"' + (modelOn(m) ? " checked" : "") + '></label></div>'
+      + '<p class="x-muted">' + pb + 'B' + (m.paramSrc ? ' <small style="opacity:.7">(' + esc(srcName(m.paramSrc)) + ')</small>' : (!m.meta && !m.missing && !m.paramsManual ? ' <small style="opacity:.7">(' + esc("reading size…") + ')</small>' : '')) + (m.bytes ? " · " + (m.bytes / 1073741824).toFixed(1) + " GB" : "") + (X.mesh.loaded === m.id ? " · " + esc("loaded on ") + (m.ran || "GPU") + (m.nctx ? " · context " + m.nctx : "") : "") + (m.missing ? ' · <b style="color:#ff8a6a">' + esc("file not found") + '</b>' : "") + '<br><small style="word-break:break-all">' + esc(meshPath(m.file)) + (m.mmproj ? " + " + esc(meshPath(m.mmproj)) : "") + '</small></p>'
+      + '<p class="x-muted" style="margin:6px 0 2px">' + esc("Answers") + '</p><div class="x-chips">' + [1, 2, 3, 4].map(function (j) { const on = jb.indexOf(j) >= 0; return '<button type="button" class="x-chip ' + (on ? "p" : "f") + '" data-xmjob="' + i + '|' + j + '" title="' + esc(jobHint(j)) + '">' + (on ? "✓ " : "") + esc(jobName(j)) + '</button>'; }).join("") + '</div>'
+      + '<details class="x-mset"><summary>' + esc("Settings for this model") + '</summary>'
+      + '<label class="x-muted">' + esc("Name") + '<input class="field" data-xmt="' + i + '|name" value="' + esc(m.name) + '"></label>'
+      + '<label class="x-muted">' + esc("Size (billions)") + '<input class="field" data-xmt="' + i + '|params" inputmode="decimal" value="' + pb + '"></label>'
+      + '<label class="x-muted">' + esc("Backend") + hb("backend") + sel("backend", [["gpu", "GPU (Vulkan)"], ["cpu", "CPU only"], ["hybrid", "CPU + GPU (split layers)"], ["auto", "Auto (for beginners)"]]) + '</label>'
+      + '<div class="x-tune">' + num("threads", "Threads (-t)") + num("cores", "CPU cores", "all", "text") + num("ctx", "Context (-c)") + '</div>'
+      + '<div class="x-tune">' + num("ngl", "GPU layers (-ngl)", tu.backend === "hybrid" ? String(meshNgl(m, tu)) : "") + '</div>'
+      + '<div class="x-tune">' + num("b", "Batch (-b)", "default") + num("ub", "Micro batch (-ub)", "default") + num("n", "Max reply (-n)", "no limit") + '</div>'
+      + '<label class="x-muted">' + esc("Flash attention (-fa)") + hb("fa") + sel("fa", [["auto", "Auto"], ["on", "On"], ["off", "Off"]]) + '</label>'
+      + '<label class="x-muted">' + esc("KV cache (-ctk/-ctv)") + hb("ctk") + sel("ctk", [["f16", "f16 (default)"], ["q8_0", "q8_0: half the RAM"], ["q4_0", "q4_0: least RAM"]]) + '</label>'
+      + '<label class="x-toggle"><span><b>' + esc("Thinking") + '</b><small>' + esc("Off is much faster.") + '</small></span><input type="checkbox" data-xmthink="' + i + '"' + (tu.think ? " checked" : "") + '></label>'
+      + '<label class="x-muted">' + esc("Extra flags") + hb("extra") + '<input class="field" data-xmt="' + i + '|extra" value="' + esc(tu.extra) + '" placeholder="' + esc("e.g. --temp 0.6 --top-k 20") + '" autocapitalize="off"></label>'
+      + '<label class="x-muted">' + esc("Image projector (mmproj, optional)") + '<input class="field" data-xmt="' + i + '|mmproj" value="' + esc(m.mmproj || "") + '" placeholder="' + esc("full path or file name") + '" autocapitalize="off"></label>'
       + (m.note ? '<p class="x-muted">' + esc(m.note) + '</p>' : "")
-      + '<p class="x-muted">' + esc(tr("-p is used only by the speed test (prompt tokens). Q8/Q4 KV cache may need flash attention on.", "-p koristi samo brzinski test (tokeni upita). Q8/Q4 KV predmemorija može trebati uključen flash attention.")) + '</p>'
+      + '<p class="x-muted">' + esc("-p is used only by the speed test (prompt tokens). Q8/Q4 KV cache may need flash attention on.") + '</p>'
       + '</details>'
       + benchCard(m)
-      + '<div class="x-btns"><button type="button" class="x-btn ghost" data-xmload="' + i + '">' + esc(tr("Load now", "Učitaj sada")) + '</button><button type="button" class="x-btn ghost" data-xmbench="' + i + '">' + esc(tr("Speed test", "Brzinski test")) + '</button><button type="button" class="x-btn ghost" data-xmdel="' + i + '">' + esc(tr("Remove", "Ukloni")) + '</button></div>'
-      + '<div class="x-btns"><button type="button" class="x-btn ghost" data-xmxfer="' + i + '|mv">' + esc(tr("Move to…", "Premjesti u…")) + '</button><button type="button" class="x-btn ghost" data-xmxfer="' + i + '|cp">' + esc(tr("Copy to…", "Kopiraj u…")) + '</button></div>'
+      + '<div class="x-btns"><button type="button" class="x-btn ghost" data-xmload="' + i + '">' + esc("Load now") + '</button><button type="button" class="x-btn ghost" data-xmbench="' + i + '">' + esc("Speed test") + '</button><button type="button" class="x-btn ghost" data-xmdel="' + i + '">' + esc("Remove") + '</button></div>'
+      + '<div class="x-btns"><button type="button" class="x-btn ghost" data-xmxfer="' + i + '|mv">' + esc("Move to…") + '</button><button type="button" class="x-btn ghost" data-xmxfer="' + i + '|cp">' + esc("Copy to…") + '</button></div>'
       + xferRow(m, i) + '</div>';
   });
   const sc = X.mesh.scan || {};
-  h += '<p class="x-sec2">' + esc(tr("Add a model", "Dodaj model")) + '</p><div class="x-btns x-findrow"><button type="button" class="x-btn" id="xmscan"' + (sc.busy ? " disabled" : "") + '>' + esc(sc.busy && !sc.folder ? tr("Looking…", "Tražim…") : tr("Find models on this phone", "Pronađi modele na ovom mobitelu")) + '</button></div>'
-    + '<p class="x-muted">' + esc(tr("Looks in Termux ~/models first, then Download, Documents and the rest of the phone.", "Prvo traži u Termux ~/models, zatim u Download, Documents i ostatku mobitela.")) + '</p>'
-    + '<div class="x-pathrow"><input class="field" id="xmlook" placeholder="' + esc(tr("any folder: /sdcard/… or ~/…", "bilo koja mapa: /sdcard/… ili ~/…")) + '" autocapitalize="off" value="' + esc(sc.folder || "") + '"><button type="button" class="x-btn ghost" id="xmlookgo"' + (sc.busy ? " disabled" : "") + '>' + esc(sc.busy && sc.folder ? tr("Looking…", "Tražim…") : tr("Look here", "Traži ovdje")) + '</button></div>';
+  h += '<p class="x-sec2">' + esc("Add a model") + '</p><div class="x-btns x-findrow"><button type="button" class="x-btn" id="xmscan"' + (sc.busy ? " disabled" : "") + '>' + esc(sc.busy && !sc.folder ? "Looking…" : "Find models on this phone") + '</button></div>'
+    + '<p class="x-muted">' + esc("Looks in Termux ~/models first, then Download, Documents and the rest of the phone.") + '</p>'
+    + '<div class="x-pathrow"><input class="field" id="xmlook" placeholder="' + esc("any folder: /sdcard/… or ~/…") + '" autocapitalize="off" value="' + esc(sc.folder || "") + '"><button type="button" class="x-btn ghost" id="xmlookgo"' + (sc.busy ? " disabled" : "") + '>' + esc(sc.busy && sc.folder ? "Looking…" : "Look here") + '</button></div>';
   if (sc.msg) h += '<p class="x-muted">' + esc(sc.msg) + '</p>';
   (sc.list || []).forEach(function (f, k) {
     const inList = meshModels().some(function (m) { return meshPath(m.file) === f.path; }), mm = /mmproj/i.test(f.path);
-    h += '<div class="x-memrow"><span><b>' + esc(f.path.replace(/^.*\//, "")) + '</b><small style="word-break:break-all">' + (f.bytes / 1073741824).toFixed(2) + ' GB · ' + esc(f.path.replace(/\/[^\/]*$/, "")) + '</small></span><span class="x-mini">' + (inList ? esc(tr("added", "dodan")) : mm ? esc(tr("image projector", "projektor slike")) : '<button type="button" data-xmaddscan="' + k + '">' + esc(tr("Add", "Dodaj")) + '</button>') + '</span></div>';
+    h += '<div class="x-memrow"><span><b>' + esc(f.path.replace(/^.*\//, "")) + '</b><small style="word-break:break-all">' + (f.bytes / 1073741824).toFixed(2) + ' GB · ' + esc(f.path.replace(/\/[^\/]*$/, "")) + '</small></span><span class="x-mini">' + (inList ? esc("added") : mm ? esc("image projector") : '<button type="button" data-xmaddscan="' + k + '">' + esc("Add") + '</button>') + '</span></div>';
   });
-  h += '<input class="field" id="xmfile" placeholder="' + esc(tr("or one file: ~/models/model.gguf or /sdcard/…/model.gguf", "ili jedna datoteka: ~/models/model.gguf ili /sdcard/…/model.gguf")) + '" autocapitalize="off"><input class="field" id="xmmm" placeholder="' + esc(tr("mmproj path (optional, for images)", "putanja do mmproj (neobavezno, za slike)")) + '" autocapitalize="off">'
-    + '<div class="x-btns"><button type="button" class="x-btn ghost" id="xmadd">' + esc(tr("Add this file", "Dodaj ovu datoteku")) + '</button></div>'
-    + '<label class="x-muted">' + esc(tr("Default models folder (Termux ~/models unless you change it; used for file names without a path)", "Zadana mapa modela (Termux ~/models ako je ne promijeniš; koristi se za nazive datoteka bez putanje)")) + '</label><input class="field" id="xmeshdir" value="' + esc(X.mesh.dir) + '">'
+  h += '<input class="field" id="xmfile" placeholder="' + esc("or one file: ~/models/model.gguf or /sdcard/…/model.gguf") + '" autocapitalize="off"><input class="field" id="xmmm" placeholder="' + esc("mmproj path (optional, for images)") + '" autocapitalize="off">'
+    + '<div class="x-btns"><button type="button" class="x-btn ghost" id="xmadd">' + esc("Add this file") + '</button></div>'
+    + '<label class="x-muted">' + esc("Default models folder (Termux ~/models unless you change it; used for file names without a path)") + '</label><input class="field" id="xmeshdir" value="' + esc(X.mesh.dir) + '">'
     + hfBody();
-  h += '<div class="x-btns" style="margin-top:14px"><button type="button" class="x-btn ghost" data-xgo2="fit">' + esc(tr("Fit check: will it run?", "Provjera: hoće li raditi?")) + '</button><button type="button" class="x-btn ghost" data-xgo2="online">' + esc(tr("Online (BYOK)", "Online (vlastiti ključ)")) + '</button></div>';
+  h += '<div class="x-btns" style="margin-top:14px"><button type="button" class="x-btn ghost" data-xgo2="fit">' + esc("Fit check: will it run?") + '</button><button type="button" class="x-btn ghost" data-xgo2="online">' + esc("Online (BYOK)") + '</button></div>';
   return h;
 }
 
@@ -2356,21 +2345,21 @@ function benchParse(o) {
   return r;
 }
 function benchFmt(v) { return v >= 100 ? String(Math.round(v)) : (Math.round(v * 10) / 10).toFixed(1); }
-function benchCfg(r) { return [r.mode === "hybrid" ? "CPU+GPU" : r.mode === "cpu" ? "CPU" : (r.backend || "?"), (r.ngl === "" ? "" : r.ngl + tr(" GPU layers", " GPU slojeva")), (r.threads ? r.threads + tr(" threads", " niti") : ""), (r.cores ? tr("cores ", "jezgre ") + r.cores : tr("all cores", "sve jezgre")), (r.fa ? tr("FA on", "FA uklj.") : "")].filter(Boolean).join(" · "); }
+function benchCfg(r) { return [r.mode === "hybrid" ? "CPU+GPU" : r.mode === "cpu" ? "CPU" : (r.backend || "?"), (r.ngl === "" ? "" : r.ngl + " GPU layers"), (r.threads ? r.threads + " threads" : ""), (r.cores ? "cores " + r.cores : "all cores"), (r.fa ? "FA on" : "")].filter(Boolean).join(" · "); }
 function benchCard(m) {
   const runs = m.benchRuns || [];
   if (!runs.length && !m.bench && !m.benchErr) return "";
-  let h = '<div class="x-bench"><div class="x-benchh"><b>' + esc(tr("Speed test", "Brzinski test")) + '</b></div>';
+  let h = '<div class="x-bench"><div class="x-benchh"><b>' + esc("Speed test") + '</b></div>';
   if (m.benchErr) h += '<p class="x-bencherr">' + esc(m.benchErr) + '</p>';
   if (runs.length) {
     const r = runs[0]; let best = 0; runs.forEach(function (x, k) { if (x.tg > runs[best].tg) best = k; });
-    const tps = esc(tr("tokens/s", "tokena/s"));
-    h += '<div class="x-benchnums"><div><span>' + esc(tr("Prompt", "Upit")) + '</span><b>' + benchFmt(r.pp) + '</b><small>' + tps + '</small></div><div><span>' + esc(tr("Generation", "Generiranje")) + '</span><b>' + benchFmt(r.tg) + '</b><small>' + tps + '</small></div></div>'
-      + '<p class="x-benchcfg">' + esc(benchCfg(r)) + (best === 0 && runs.length > 1 ? ' · <b>' + esc(tr("best so far", "najbolje dosad")) + '</b>' : '') + '</p>';
-    if (runs.length > 1) h += '<div class="x-benchhist"><span>' + esc(tr("Earlier runs", "Ranija mjerenja")) + '</span>' + runs.slice(1).map(function (x, k) { return '<div' + (best === k + 1 ? ' class="best"' : '') + '><b>' + benchFmt(x.pp) + ' / ' + benchFmt(x.tg) + '</b><small>' + esc(benchCfg(x)) + (best === k + 1 ? ' · ' + esc(tr("best", "najbolje")) : '') + '</small></div>'; }).join("") + '</div>';
+    const tps = esc("tokens/s");
+    h += '<div class="x-benchnums"><div><span>' + esc("Prompt") + '</span><b>' + benchFmt(r.pp) + '</b><small>' + tps + '</small></div><div><span>' + esc("Generation") + '</span><b>' + benchFmt(r.tg) + '</b><small>' + tps + '</small></div></div>'
+      + '<p class="x-benchcfg">' + esc(benchCfg(r)) + (best === 0 && runs.length > 1 ? ' · <b>' + esc("best so far") + '</b>' : '') + '</p>';
+    if (runs.length > 1) h += '<div class="x-benchhist"><span>' + esc("Earlier runs") + '</span>' + runs.slice(1).map(function (x, k) { return '<div' + (best === k + 1 ? ' class="best"' : '') + '><b>' + benchFmt(x.pp) + ' / ' + benchFmt(x.tg) + '</b><small>' + esc(benchCfg(x)) + (best === k + 1 ? ' · ' + esc("best") : '') + '</small></div>'; }).join("") + '</div>';
   }
   const raw = runs.length ? runs[0].raw : m.bench;
-  if (raw) h += '<details class="x-benchrawd"><summary>' + esc(tr("Raw output", "Sirovi izlaz")) + '</summary><pre class="x-benchraw">' + esc(raw) + '</pre></details>';
+  if (raw) h += '<details class="x-benchrawd"><summary>' + esc("Raw output") + '</summary><pre class="x-benchraw">' + esc(raw) + '</pre></details>';
   return h + '</div>';
 }
 /* ---- "?" help windows ---- */
@@ -2384,37 +2373,26 @@ function coreGroups() {
 }
 function coreLayoutHtml() {
   const g = coreGroups();
-  if (!g.length) return '<p class="x-muted">' + esc(tr("Could not read this phone's cores here. In Termux run:", "Ovdje nije moguće pročitati jezgre ovog mobitela. U Termuxu pokreni:")) + ' <code>cat /sys/devices/system/cpu/cpu*/cpufreq/cpuinfo_max_freq</code> ' + esc(tr("(one line per core, cpu0 first).", "(jedan redak po jezgri, prvo cpu0).")) + '</p>';
+  if (!g.length) return '<p class="x-muted">' + esc("Could not read this phone's cores here. In Termux run:") + ' <code>cat /sys/devices/system/cpu/cpu*/cpufreq/cpuinfo_max_freq</code> ' + esc("(one line per core, cpu0 first).") + '</p>';
   const fast = g.slice().sort(function (a, b) { return b.max - a.max; }), top = fast.filter(function (x) { return x.n > 1; })[0] || fast[0], two = fast.slice(0, 2).sort(function (a, b) { return a.from - b.from; });
   const pair = two.length === 2 && two[0].to + 1 === two[1].from ? { range: two[0].from + "-" + two[1].to, n: two[0].n + two[1].n } : null;
-  const cores = function (n) { return n + tr(n === 1 ? " core" : " cores", n === 1 ? " jezgra" : n < 5 ? " jezgre" : " jezgri"); };
-  return '<p class="x-hsub">' + esc(tr("This phone", "Ovaj mobitel")) + '</p><div class="x-hcores">' + g.map(function (x) { return '<div><b>' + x.range + '</b><span>' + esc(cores(x.n) + tr(" · up to ", " · do ")) + (x.max / 1000).toFixed(2) + ' GHz</span><small>' + esc(x.kind) + '</small></div>'; }).join("") + '</div>'
-    + '<p class="x-muted">' + esc(tr("Examples for this phone:", "Primjeri za ovaj mobitel:")) + ' <code>' + top.range + '</code> ' + esc(tr("with threads", "uz niti")) + ' <code>' + top.n + '</code>' + (pair ? ', ' + esc(tr("or", "ili")) + ' <code>' + pair.range + '</code> ' + esc(tr("with threads", "uz niti")) + ' <code>' + pair.n + '</code>' : '') + '.</p>';
+  const cores = function (n) { return n + (n === 1 ? " core" : " cores"); };
+  return '<p class="x-hsub">' + esc("This phone") + '</p><div class="x-hcores">' + g.map(function (x) { return '<div><b>' + x.range + '</b><span>' + esc(cores(x.n) + " · up to ") + (x.max / 1000).toFixed(2) + ' GHz</span><small>' + esc(x.kind) + '</small></div>'; }).join("") + '</div>'
+    + '<p class="x-muted">' + esc("Examples for this phone:") + ' <code>' + top.range + '</code> ' + esc("with threads") + ' <code>' + top.n + '</code>' + (pair ? ', ' + esc("or") + ' <code>' + pair.range + '</code> ' + esc("with threads") + ' <code>' + pair.n + '</code>' : '') + '.</p>';
 }
 /* each entry: English and Croatian [title, text]; cores: add this phone's core layout; layers: add the model's layer count */
 const HELP = {
-  backend: { en: ["Backend", '<p><b>GPU</b>: all layers on the GPU (Vulkan). Usually fastest for small models.</p><p><b>CPU only</b>: no GPU (-ngl 0). Safe when Vulkan crashes.</p><p><b>CPU + GPU</b>: some layers on the GPU, the rest on the CPU. Set how many in <b>GPU layers</b>. Use it when the model does not fit in GPU memory or GPU alone is slow.</p><p><b>Auto</b>: tries GPU, falls back to CPU if it fails. For beginners.</p>'],
-    hr: ["Pokretanje", '<p><b>GPU</b>: svi slojevi na GPU-u (Vulkan). Za male modele obično najbrže.</p><p><b>Samo CPU</b>: bez GPU-a (-ngl 0). Sigurno kad se Vulkan ruši.</p><p><b>CPU + GPU</b>: dio slojeva na GPU-u, ostatak na CPU-u. Koliko, postaviš u <b>GPU slojevi</b>. Koristi kad model ne stane u memoriju GPU-a ili je sam GPU spor.</p><p><b>Auto</b>: pokuša GPU, a ako ne uspije, prelazi na CPU. Za početnike.</p>'] },
-  threads: { cores: true, en: ["Threads (-t)", '<p>How many CPU threads llama uses. Type one number, e.g. <code>3</code>.</p><p>Rule: use the same number as the cores you pin in <b>CPU cores</b> (6-8 is 3 cores → <code>3</code>). More threads than cores is slower.</p>'],
-    hr: ["Niti (-t)", '<p>Koliko CPU niti llama koristi. Upiši jedan broj, npr. <code>3</code>.</p><p>Pravilo: isti broj kao jezgri koje odabereš u <b>CPU jezgre</b> (6-8 su 3 jezgre → <code>3</code>). Više niti nego jezgri je sporije.</p>'] },
-  cores: { cores: true, en: ["CPU cores (taskset -c)", '<p>Which cores llama may run on. Empty = all cores.</p><p>Write a range or a list: <code>6-8</code>, <code>4-7</code>, <code>2,3,6</code>. Core numbers start at 0.</p><p>Pin to the fast cores and set <b>Threads</b> to how many you picked. Slow (efficiency) cores pull the speed down.</p><p class="x-muted">Uses <code>taskset</code> (pkg install util-linux). Not every phone is the same: the list below is read from this phone.</p>'],
-    hr: ["CPU jezgre (taskset -c)", '<p>Na kojim jezgrama llama smije raditi. Prazno = sve jezgre.</p><p>Upiši raspon ili popis: <code>6-8</code>, <code>4-7</code>, <code>2,3,6</code>. Brojevi jezgri počinju od 0.</p><p>Odaberi brze jezgre i u <b>Niti</b> upiši koliko si ih odabrao. Spore (štedljive) jezgre smanjuju brzinu.</p><p class="x-muted">Koristi <code>taskset</code> (pkg install util-linux). Nije svaki mobitel isti: popis ispod pročitan je s ovog mobitela.</p>'] },
-  ngl: { layers: true, en: ["GPU layers (-ngl)", '<p>How many model layers go to the GPU.</p><p><b>GPU</b>: leave 99 (all). <b>CPU only</b>: ignored (0). <b>CPU + GPU</b>: type a part, e.g. <code>14</code> of 28. Empty or 99 there = half.</p><p>More layers on the GPU = less CPU work but more GPU memory. If loading fails, lower it.</p>'],
-    hr: ["GPU slojevi (-ngl)", '<p>Koliko slojeva modela ide na GPU.</p><p><b>GPU</b>: ostavi 99 (svi). <b>Samo CPU</b>: zanemaruje se (0). <b>CPU + GPU</b>: upiši dio, npr. <code>14</code> od 28. Prazno ili 99 tamo = pola.</p><p>Više slojeva na GPU-u = manje posla za CPU, ali više memorije GPU-a. Ako se model ne učita, smanji broj.</p>'] },
-  ctx: { en: ["Context (-c)", '<p>How many tokens the model keeps in mind (your messages + its answers). E.g. <code>4096</code>, <code>8192</code>.</p><p>Bigger needs more RAM. The Memory check page shows what fits.</p>'],
-    hr: ["Kontekst (-c)", '<p>Koliko tokena model pamti (tvoje poruke + njegovi odgovori). Npr. <code>4096</code>, <code>8192</code>.</p><p>Veći treba više RAM-a. Stranica provjere memorije pokazuje što stane.</p>'] },
-  b: { en: ["Batch (-b)", '<p>Tokens read per step when the prompt is processed. Empty = llama default (2048). Smaller, e.g. <code>512</code>, saves RAM.</p>'],
-    hr: ["Serija (-b)", '<p>Koliko tokena se čita po koraku dok se obrađuje upit. Prazno = zadano u llami (2048). Manje, npr. <code>512</code>, štedi RAM.</p>'] },
-  ub: { en: ["Micro batch (-ub)", '<p>Physical batch size, must be ≤ Batch. Empty = default (512). Try <code>256</code> or <code>128</code> if the GPU runs out of memory.</p>'],
-    hr: ["Mikro serija (-ub)", '<p>Stvarna veličina serije, mora biti ≤ Serija. Prazno = zadano (512). Probaj <code>256</code> ili <code>128</code> ako GPU-u ponestane memorije.</p>'] },
-  n: { en: ["Max reply (-n)", '<p>Longest answer in tokens. Empty = no limit. E.g. <code>512</code> keeps replies short.</p>'],
-    hr: ["Najdulji odgovor (-n)", '<p>Najdulji odgovor u tokenima. Prazno = bez ograničenja. Npr. <code>512</code> drži odgovore kratkima.</p>'] },
-  fa: { en: ["Flash attention (-fa)", '<p>Faster attention, less memory. <b>Auto</b> lets llama decide. Needed for q8_0/q4_0 KV cache. Turn <b>Off</b> if the model fails to load on the GPU.</p>'],
-    hr: ["Flash attention (-fa)", '<p>Brža pažnja, manje memorije. <b>Auto</b> pušta llamu da odluči. Potrebno za q8_0/q4_0 KV predmemoriju. Stavi <b>Isključeno</b> ako se model ne učita na GPU.</p>'] },
-  ctk: { en: ["KV cache (-ctk/-ctv)", '<p>How the context memory is stored. <b>f16</b> is default. <b>q8_0</b> halves it, <b>q4_0</b> quarters it, with a small quality loss. Q8/Q4 usually need flash attention on.</p>'],
-    hr: ["KV predmemorija (-ctk/-ctv)", '<p>Kako se sprema memorija konteksta. <b>f16</b> je zadano. <b>q8_0</b> je prepolovi, <b>q4_0</b> smanji na četvrtinu, uz mali gubitak kvalitete. Q8/Q4 obično trebaju uključen flash attention.</p>'] },
-  extra: { en: ["Extra flags", '<p>Any other llama-server flags, typed as in Termux, e.g. <code>--temp 0.6 --top-k 20</code>.</p><p>For core pinning use the <b>CPU cores</b> field, not here.</p>'],
-    hr: ["Dodatne zastavice", '<p>Bilo koje druge llama-server zastavice, upisane kao u Termuxu, npr. <code>--temp 0.6 --top-k 20</code>.</p><p>Za odabir jezgri koristi polje <b>CPU jezgre</b>, ne ovo.</p>'] }
+  backend: { en: ["Backend", '<p><b>GPU</b>: all layers on the GPU (Vulkan). Usually fastest for small models.</p><p><b>CPU only</b>: no GPU (-ngl 0). Safe when Vulkan crashes.</p><p><b>CPU + GPU</b>: some layers on the GPU, the rest on the CPU. Set how many in <b>GPU layers</b>. Use it when the model does not fit in GPU memory or GPU alone is slow.</p><p><b>Auto</b>: tries GPU, falls back to CPU if it fails. For beginners.</p>'] },
+  threads: { cores: true, en: ["Threads (-t)", '<p>How many CPU threads llama uses. Type one number, e.g. <code>3</code>.</p><p>Rule: use the same number as the cores you pin in <b>CPU cores</b> (6-8 is 3 cores → <code>3</code>). More threads than cores is slower.</p>'] },
+  cores: { cores: true, en: ["CPU cores (taskset -c)", '<p>Which cores llama may run on. Empty = all cores.</p><p>Write a range or a list: <code>6-8</code>, <code>4-7</code>, <code>2,3,6</code>. Core numbers start at 0.</p><p>Pin to the fast cores and set <b>Threads</b> to how many you picked. Slow (efficiency) cores pull the speed down.</p><p class="x-muted">Uses <code>taskset</code> (pkg install util-linux). Not every phone is the same: the list below is read from this phone.</p>'] },
+  ngl: { layers: true, en: ["GPU layers (-ngl)", '<p>How many model layers go to the GPU.</p><p><b>GPU</b>: leave 99 (all). <b>CPU only</b>: ignored (0). <b>CPU + GPU</b>: type a part, e.g. <code>14</code> of 28. Empty or 99 there = half.</p><p>More layers on the GPU = less CPU work but more GPU memory. If loading fails, lower it.</p>'] },
+  ctx: { en: ["Context (-c)", '<p>How many tokens the model keeps in mind (your messages + its answers). E.g. <code>4096</code>, <code>8192</code>.</p><p>Bigger needs more RAM. The Memory check page shows what fits.</p>'] },
+  b: { en: ["Batch (-b)", '<p>Tokens read per step when the prompt is processed. Empty = llama default (2048). Smaller, e.g. <code>512</code>, saves RAM.</p>'] },
+  ub: { en: ["Micro batch (-ub)", '<p>Physical batch size, must be ≤ Batch. Empty = default (512). Try <code>256</code> or <code>128</code> if the GPU runs out of memory.</p>'] },
+  n: { en: ["Max reply (-n)", '<p>Longest answer in tokens. Empty = no limit. E.g. <code>512</code> keeps replies short.</p>'] },
+  fa: { en: ["Flash attention (-fa)", '<p>Faster attention, less memory. <b>Auto</b> lets llama decide. Needed for q8_0/q4_0 KV cache. Turn <b>Off</b> if the model fails to load on the GPU.</p>'] },
+  ctk: { en: ["KV cache (-ctk/-ctv)", '<p>How the context memory is stored. <b>f16</b> is default. <b>q8_0</b> halves it, <b>q4_0</b> quarters it, with a small quality loss. Q8/Q4 usually need flash attention on.</p>'] },
+  extra: { en: ["Extra flags", '<p>Any other llama-server flags, typed as in Termux, e.g. <code>--temp 0.6 --top-k 20</code>.</p><p>For core pinning use the <b>CPU cores</b> field, not here.</p>'] }
 };
 function showHelp(key, i) {
   const h = HELP[key]; if (!h) return;
@@ -2422,11 +2400,11 @@ function showHelp(key, i) {
   const m = X.mesh.models[Number(i)], tu = m ? meshTuneFor(m) : null;
   let body = d[1];
   if (h.cores) body += coreLayoutHtml();
-  if (h.layers && m) body += '<p class="x-muted">' + esc((m.meta && m.meta.layers ? m.name + tr(" has " + m.meta.layers + " layers.", " ima " + m.meta.layers + " slojeva.") : tr("Layer count unknown: run Memory check on this model to read it.", "Broj slojeva nije poznat: pokreni provjeru memorije za ovaj model da ga pročitaš.")) + (tu && tu.backend === "hybrid" ? tr(" CPU + GPU will use ", " CPU + GPU će koristiti ") + meshNgl(m, tu) + "." : "")) + '</p>';
-  if (tu && (key === "cores" || key === "threads")) body += '<p class="x-muted">' + esc(tr("Now: threads " + tu.threads + ", cores " + (tu.cores || "all") + ".", "Sada: niti " + tu.threads + ", jezgre " + (tu.cores || "sve") + ".")) + '</p>';
+  if (h.layers && m) body += '<p class="x-muted">' + esc((m.meta && m.meta.layers ? m.name + (" has " + m.meta.layers + " layers.") : "Layer count unknown: run Memory check on this model to read it.") + (tu && tu.backend === "hybrid" ? " CPU + GPU will use " + meshNgl(m, tu) + "." : "")) + '</p>';
+  if (tu && (key === "cores" || key === "threads")) body += '<p class="x-muted">' + esc(("Now: threads " + tu.threads + ", cores " + (tu.cores || "all") + ".")) + '</p>';
   closeHelp();
   const w = document.createElement("div"); w.id = "xhelp";
-  w.innerHTML = '<div class="x-hdim"></div><div class="x-hpop" role="dialog"><div class="x-hhead"><b>' + esc(d[0]) + '</b><button type="button" class="x-ib sm" id="xhclose" aria-label="' + esc(tr("Close", "Zatvori")) + '">✕</button></div><div class="x-hbody">' + body + '</div></div>';
+  w.innerHTML = '<div class="x-hdim"></div><div class="x-hpop" role="dialog"><div class="x-hhead"><b>' + esc(d[0]) + '</b><button type="button" class="x-ib sm" id="xhclose" aria-label="' + esc("Close") + '">✕</button></div><div class="x-hbody">' + body + '</div></div>';
   document.body.appendChild(w);
   w.querySelector(".x-hdim").onclick = closeHelp; w.querySelector("#xhclose").onclick = closeHelp;
 }
@@ -2692,7 +2670,7 @@ async function sendMessage() {
     if (lr) shownReply = lr.clean || shownReply;
     /* 2026-11-13: RUN_COMMAND: <app>: <command> from the model → a Run button (the person taps and confirms); missing apps said plainly */
     let runCmds = [];
-    if (!outBlock && window.MeridianRoster) { try { const pr = MeridianRoster.proposals(shownReply); runCmds = pr.cmds; if (pr.cmds.length || pr.refused.length) shownReply = (pr.clean || shownReply) + (pr.refused.length ? "\n\n_" + tr("Not offered", "Nije ponuđeno") + ": " + pr.refused.join("; ") + "._" : ""); } catch (e) {} }
+    if (!outBlock && window.MeridianRoster) { try { const pr = MeridianRoster.proposals(shownReply); runCmds = pr.cmds; if (pr.cmds.length || pr.refused.length) shownReply = (pr.clean || shownReply) + (pr.refused.length ? "\n\n_" + "Not offered" + ": " + pr.refused.join("; ") + "._" : ""); } catch (e) {} }
     if (meshPick && i === 0 && notes.length && !failed && !heat) shownReply = "_" + notes.join("; ") + "; " + meshPick.m.name + " answered._\n\n" + shownReply;
     c.messages.push({ role: "assistant", content: shownReply, cmds: runCmds, open: lr ? lr.open.map(function (f) { return f.id; }) : [], learned: lr ? lr.saved.map(function (r) { return r.card.id; }) : [], ts: Date.now(), seat: seat.name, mesh: (meshPick && i === 0) ? "Mesh · " + meshPick.why : "", skills: i === 0 ? ctx.used : [], web: i === 0 ? ctx.sources : [], recipes: i === 0 ? (ctx.recipes || []) : [] });
     if (i === 0) saveLessons(reply, text, (ctx.recipes || []).concat(ctx.used || []).filter(function (x) { return x !== "dictionary"; }));
@@ -3092,14 +3070,14 @@ function bind() {
   document.querySelectorAll("[data-xmon]").forEach(function (c) { c.onchange = function () {
     const m = X.mesh.models[Number(c.getAttribute("data-xmon"))]; if (!m) return;
     const ch = meshChat();
-    if (ch) { const o = {}; meshModels().forEach(function (x) { o[x.id] = modelOn(x); }); o[m.id] = c.checked; ch.meshOn = o; saveChats(chats); toast(tr("Saved for this chat", "Spremljeno za ovaj razgovor")); }
+    if (ch) { const o = {}; meshModels().forEach(function (x) { o[x.id] = modelOn(x); }); o[m.id] = c.checked; ch.meshOn = o; saveChats(chats); toast("Saved for this chat"); }
     else { m.on = c.checked; saveX(); }
     paint();
   }; });
-  on("xmeshdef", function () { meshModels().forEach(function (m) { m.on = modelOn(m); }); saveX(); toast(tr("Default saved for new chats", "Zadano spremljeno za nove razgovore")); paint(); });
+  on("xmeshdef", function () { meshModels().forEach(function (m) { m.on = modelOn(m); }); saveX(); toast("Default saved for new chats"); paint(); });
   on("xmeshreset", function () { const ch = meshChat(); if (ch) { delete ch.meshOn; saveChats(chats); } paint(); });
-  document.querySelectorAll("[data-xmdel]").forEach(function (b) { b.onclick = function () { const i = Number(b.getAttribute("data-xmdel")); const m = X.mesh.models[i]; if (!m) return; mfConfirm(tr("Remove " + m.name + " from the mesh? The file stays on the phone.", "Ukloniti " + m.name + " iz mreže? Datoteka ostaje na mobitelu."), { ok: tr("Remove", "Ukloni"), danger: true }).then(function (ok) { if (!ok) return; X.mesh.models.splice(i, 1); if (X.mesh.lock === m.id) X.mesh.lock = ""; if (X.mesh.loaded === m.id) X.mesh.loaded = ""; chats.forEach(function (c) { if (c.meshOn) delete c.meshOn[m.id]; }); saveChats(chats); saveX(); paint(); }); }; });
-  document.querySelectorAll("[data-xmload]").forEach(function (b) { b.onclick = function () { if (busy) { toast(tr("Wait for the answer to finish", "Pričekaj da odgovor završi")); return; } const m = X.mesh.models[Number(b.getAttribute("data-xmload"))]; if (!m) return; toast(tr("Loading ", "Učitavam ") + m.name + "…"); meshLoad(m).then(function (r) { paint(); toast(r.ok ? m.name + tr(" is ready", " je spreman") : String(r.msg).split("\n")[0]); }); }; });
+  document.querySelectorAll("[data-xmdel]").forEach(function (b) { b.onclick = function () { const i = Number(b.getAttribute("data-xmdel")); const m = X.mesh.models[i]; if (!m) return; mfConfirm(("Remove " + m.name + " from the mesh? The file stays on the phone."), { ok: "Remove", danger: true }).then(function (ok) { if (!ok) return; X.mesh.models.splice(i, 1); if (X.mesh.lock === m.id) X.mesh.lock = ""; if (X.mesh.loaded === m.id) X.mesh.loaded = ""; chats.forEach(function (c) { if (c.meshOn) delete c.meshOn[m.id]; }); saveChats(chats); saveX(); paint(); }); }; });
+  document.querySelectorAll("[data-xmload]").forEach(function (b) { b.onclick = function () { if (busy) { toast("Wait for the answer to finish"); return; } const m = X.mesh.models[Number(b.getAttribute("data-xmload"))]; if (!m) return; toast("Loading " + m.name + "…"); meshLoad(m).then(function (r) { paint(); toast(r.ok ? m.name + " is ready" : String(r.msg).split("\n")[0]); }); }; });
   const tuneSet = function (k, v) { X.mesh.tune = Object.assign({}, X.mesh.tune || {}, (function () { const o = {}; o[k] = v; return o; })()); saveX(); };
   const ma = $("xmauto"); if (ma) ma.onchange = function () { tuneSet("auto", ma.checked); };
   const mf = $("xmfree"); if (mf) mf.onchange = function () { tuneSet("freeRam", mf.checked); };
@@ -3113,7 +3091,7 @@ function bind() {
     tuneSet("heatC", (function (v) { v = Number(v); return v ? Math.max(30, Math.min(95, v)) : 0; })(($("xmheat") || {}).value));
     const lm = meshModels().find(function (m) { return m.id === X.mesh.loaded; });
     if (lm && meshTune().ctx !== ctx0 && !(lm.tune && lm.tune.ctx)) { ctxRestart(lm); return; }
-    toast(tr("Defaults saved. Models without their own value use them on the next load.", "Zadano spremljeno. Modeli bez vlastite vrijednosti koriste ga pri sljedećem učitavanju."));
+    toast("Defaults saved. Models without their own value use them on the next load.");
   });
   const mSet = function (i, k, v) {
     const m = X.mesh.models[i]; if (!m) return;
@@ -3126,27 +3104,27 @@ function bind() {
     if (k === "ctx") { ctxRestart(m); return true; }
   };
   document.querySelectorAll("[data-xmt]").forEach(function (el) { el.onchange = function () { const v = el.getAttribute("data-xmt").split("|"); if (v[1] === "cores") { const cv = el.value.replace(/\s+/g, ""), nC = (readPhone().cores || []).length, nums = cv.match(/\d+/g) || [];
-      if (cv && !/^\d+(-\d+)?(,\d+(-\d+)?)*$/.test(cv)) { toast(tr("Write cores like 6-8 or 4,5,6", "Upiši jezgre ovako: 6-8 ili 4,5,6")); return; }
-      if (nC && nums.some(function (n) { return Number(n) >= nC; })) { toast(tr("This phone has cores 0-", "Ovaj mobitel ima jezgre 0-") + (nC - 1) + "."); return; }
+      if (cv && !/^\d+(-\d+)?(,\d+(-\d+)?)*$/.test(cv)) { toast("Write cores like 6-8 or 4,5,6"); return; }
+      if (nC && nums.some(function (n) { return Number(n) >= nC; })) { toast("This phone has cores 0-" + (nC - 1) + "."); return; }
       el.value = cv; }
-    if (mSet(Number(v[0]), v[1], el.value.trim())) return; if (v[1] === "params" || v[1] === "name" || v[1] === "backend") paint(); else toast(tr("Saved. Applies on the next load of this model.", "Spremljeno. Vrijedi od sljedećeg učitavanja ovog modela.")); }; });
-  document.querySelectorAll("[data-xmthink]").forEach(function (c) { c.onchange = function () { mSet(Number(c.getAttribute("data-xmthink")), "think", c.checked); toast(tr("Saved. Applies on the next load.", "Spremljeno. Vrijedi od sljedećeg učitavanja.")); }; });
+    if (mSet(Number(v[0]), v[1], el.value.trim())) return; if (v[1] === "params" || v[1] === "name" || v[1] === "backend") paint(); else toast("Saved. Applies on the next load of this model."); }; });
+  document.querySelectorAll("[data-xmthink]").forEach(function (c) { c.onchange = function () { mSet(Number(c.getAttribute("data-xmthink")), "think", c.checked); toast("Saved. Applies on the next load."); }; });
   document.querySelectorAll("[data-xmjob]").forEach(function (b) { b.onclick = function () { const v = b.getAttribute("data-xmjob").split("|"); const m = X.mesh.models[Number(v[0])]; if (!m) return; const j = Number(v[1]); const js = jobsOf(m).slice(); const k = js.indexOf(j); if (k >= 0) js.splice(k, 1); else js.push(j); m.jobs = js.sort(); m.jobsManual = true; saveX(); paint(); }; });
   if (document.querySelector("[data-xmbench]")) setTimeout(autoSizeNext, 800);
   document.querySelectorAll("[data-xmbench]").forEach(function (b) { b.onclick = function () {
-    if (busy) { toast(tr("Wait for the answer to finish", "Pričekaj da odgovor završi")); return; }
+    if (busy) { toast("Wait for the answer to finish"); return; }
     const m = X.mesh.models[Number(b.getAttribute("data-xmbench"))]; if (!m) return;
-    b.disabled = true; b.textContent = tr("Testing…", "Testiram…"); X.mesh.loaded = ""; saveX();
+    b.disabled = true; b.textContent = "Testing…"; X.mesh.loaded = ""; saveX();
     termuxRun(benchScript(m), 900).then(function (r) {
       const o = String(r.out || "");
       const tu = meshTuneFor(m), raw = o.split("\n").filter(function (l) { return l.trim() && !/^CFG /.test(l); }).join("\n").slice(-1500);
       m.benchErr = ""; m.bench = "";
-      if (/MISSING/.test(o)) m.benchErr = tr("Model file not found.", "Datoteka modela nije pronađena.");
-      else if (/NOBENCH/.test(o)) m.benchErr = tr("llama-bench is not installed. In Termux: pkg install llama-cpp", "llama-bench nije instaliran. U Termuxu: pkg install llama-cpp");
+      if (/MISSING/.test(o)) m.benchErr = "Model file not found.";
+      else if (/NOBENCH/.test(o)) m.benchErr = "llama-bench is not installed. In Termux: pkg install llama-cpp";
       else {
         const p = benchParse(o);
         if (p.pp || p.tg) { p.cores = tu.cores; p.mode = tu.backend; p.fa = tu.fa === "on"; p.at = Date.now(); p.raw = raw; m.benchRuns = [p].concat(m.benchRuns || []).slice(0, 5); }
-        else { m.benchErr = tr("The test did not finish. See the raw output.", "Test nije završio. Pogledaj sirovi izlaz.") + (/NOTE ([^\n]*)/.test(o) ? " " + o.match(/NOTE ([^\n]*)/)[1] : ""); m.bench = raw || tr("(no output)", "(nema izlaza)"); }
+        else { m.benchErr = "The test did not finish. See the raw output." + (/NOTE ([^\n]*)/.test(o) ? " " + o.match(/NOTE ([^\n]*)/)[1] : ""); m.bench = raw || "(no output)"; }
       }
       saveX(); paint();
     });
@@ -3154,7 +3132,7 @@ function bind() {
   on("xmscan", function () { scanModels(""); });
   if (xsheet === "mesh") wireHf();
   on("xmlookgo", function () { scanModels((($("xmlook") || {}).value || "")); });
-  document.querySelectorAll("[data-xmxfer]").forEach(function (b) { b.onclick = function () { const q = b.getAttribute("data-xmxfer").split("|"); const x = X.mesh.xfer; if (x && x.busy) { toast(tr("Wait, a file is still being moved", "Pričekaj, datoteka se još premješta")); return; } X.mesh.xfer = { i: Number(q[0]), op: q[1] }; paint(); }; });
+  document.querySelectorAll("[data-xmxfer]").forEach(function (b) { b.onclick = function () { const q = b.getAttribute("data-xmxfer").split("|"); const x = X.mesh.xfer; if (x && x.busy) { toast("Wait, a file is still being moved"); return; } X.mesh.xfer = { i: Number(q[0]), op: q[1] }; paint(); }; });
   document.querySelectorAll("[data-xmxpick]").forEach(function (b) { b.onclick = function () { const d = $("xmxdest"); if (d) d.value = b.getAttribute("data-xmxpick"); }; });
   on("xmxgo", function () { const x = X.mesh.xfer; if (x) xferModel(x.i, x.op, (($("xmxdest") || {}).value || "")); });
   on("xmxno", function () { X.mesh.xfer = null; paint(); });
@@ -3230,7 +3208,7 @@ function coreRunTimed(script, waitMs) {
     const t0 = performance.now(); let over = false;
     const fin = function (r) { if (over) return; over = true; clearTimeout(tm); r = r || {}; r.pageMs = Math.round(performance.now() - t0); done(r); };
     /* 2026-11-13: never wait forever for Core: no answer in time is a plain failure, the chat stays usable */
-    const tm = setTimeout(function () { fin({ ok: 0, err: tr("No answer from Meridian Core in " + Math.ceil((waitMs || 60000) / 1000) + " s. Nothing else in Chat changed.", "Meridian Core nije odgovorio u " + Math.ceil((waitMs || 60000) / 1000) + " s. Ništa drugo u Chatu nije promijenjeno.") }); }, waitMs || 60000);
+    const tm = setTimeout(function () { fin({ ok: 0, err: ("No answer from Meridian Core in " + Math.ceil((waitMs || 60000) / 1000) + " s. Nothing else in Chat changed.") }); }, waitMs || 60000);
     if (!coreAsync("run", script, fin)) fin({ ok: 0, err: "Meridian Core is not running." });
   });
 }
@@ -3241,7 +3219,7 @@ async function runAppCommand(c) {
   if (!c.action || /^(list|help|\?)$/i.test(c.action)) return title + " commands (" + c.app + ": <command> <option>):\n" + names.map(function (n) { return "- " + n + " — " + (cmds[n].title || n) + (cmds[n].labels ? " (" + cmds[n].labels + ")" : ""); }).join("\n");
   const a = cmds[c.action], script = a ? (a.opts ? a.opts[c.arg] : a.cmd) : "";
   if (!script) return "No command " + c.app + " " + c.action + (c.arg ? " " + c.arg : "") + ". Type " + c.app + ": list.";
-  if (!coreUpNow()) return tr("Meridian Core's helper is not running, so " + title + " " + c.action + " did not run. Open Meridian Core and connect it, then try again.", "Pomoćnik Meridian Corea ne radi, pa " + title + " " + c.action + " nije pokrenut. Otvori Meridian Core i spoji ga pa pokušaj ponovo.");
+  if (!coreUpNow()) return ("Meridian Core's helper is not running, so " + title + " " + c.action + " did not run. Open Meridian Core and connect it, then try again.");
   const r = await coreRunTimed(script), good = !!r.ok && Number(r.code) === 0;
   try { MeridianData.add("inbox." + c.app, JSON.stringify({ kind: "result", from: "chat", action: c.action, arg: c.arg, title: (a.title || c.action) + (c.arg ? " " + c.arg : ""), ok: good, ts: Date.now() })); } catch (e) {}
   const out = String(r.out || "").trim();
@@ -3256,11 +3234,11 @@ function sayHere(text, reply) {
 }
 /* a Run button under a reply: show what will run, wait for yes, then the same path as typing it */
 async function runProposed(cmd) {
-  if (busy) { toast(tr("This reply is still running.", "Odgovor još traje.")); return; }
+  if (busy) { toast("This reply is still running."); return; }
   const ac = appCommand(cmd);
   let what = cmd;
   if (ac) { try { const cm = JSON.parse(MeridianData.get("commands", ac.app) || "{}")[ac.action]; const sc = cm ? (cm.opts ? cm.opts[ac.arg] : cm.cmd) : ""; if (sc) what = (cm.title || ac.action) + (ac.arg ? " " + ac.arg : "") + "\n\n" + String(sc).slice(0, 400); } catch (e) {} }
-  let ok = false; try { ok = window.confirm(tr("Run this through Meridian Core?\n\n", "Pokrenuti ovo kroz Meridian Core?\n\n") + what); } catch (e) {}
+  let ok = false; try { ok = window.confirm("Run this through Meridian Core?\n\n" + what); } catch (e) {}
   if (!ok) return;
   draft = cmd; await doSend();
 }
@@ -3279,12 +3257,12 @@ async function doSend() {
     if (c0) { c0.messages.push({ role: "user", content: text, shown: text, ts: Date.now() }); c0.updated = Date.now(); saveChats(chats); }
     paint();
     let reply;
-    try { reply = await runAppCommand(ac); } catch (e) { reply = tr("That command could not run: ", "Naredba se nije mogla pokrenuti: ") + String(e && e.message || e).slice(0, 300); }
+    try { reply = await runAppCommand(ac); } catch (e) { reply = "That command could not run: " + String(e && e.message || e).slice(0, 300); }
     if (c0) { c0.messages.push({ role: "assistant", ts: Date.now(), seat: "Meridian", content: reply }); c0.updated = Date.now(); saveChats(chats); }
     paint(); return;
   }
   const cmd = (!busy && !pendingAtt.length) ? nullcloudCommand(text) : null;
-  if (cmd && window.MeridianRoster && !MeridianRoster.has("nullcloud")) { sayHere(text, tr("NullCloud is not installed on this phone, so nothing was sent.", "NullCloud nije instaliran na ovom telefonu, pa ništa nije poslano.")); return; }
+  if (cmd && window.MeridianRoster && !MeridianRoster.has("nullcloud")) { sayHere(text, "NullCloud is not installed on this phone, so nothing was sent."); return; }
   if (!cmd || !(window.MeridianData || window.MeridianBrain)) return sendMessage();
   brainSync();
   let r = "missing";

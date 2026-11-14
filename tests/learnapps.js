@@ -46,7 +46,7 @@ const sheetText = p => p.evaluate(() => (document.getElementById("sheet") || doc
       ok(en.indexOf("Recipe library: loaded (" + n + " cards) · Learned cards: 1") >= 0, "NullCloud About line (en)", (en.match(/Recipe library[^\n]*/) || [""])[0]);
       await p.evaluate(() => { prefs.lang = "hr"; render(); }); await p.waitForTimeout(200);
       const hr = await p.evaluate(() => document.body.innerText);
-      ok(hr.indexOf("Knjižnica recepata: učitana (" + n + " kartica) · Naučene kartice: 1") >= 0, "NullCloud About line (hr)", (hr.match(/Knjižnica recepata[^\n]*/) || [""])[0]);
+      ok(hr.indexOf("Recipe library: loaded (" + n + " cards) · Learned cards: 1") >= 0, "NullCloud About line stays English with an old Croatian setting saved");
       await p.evaluate(() => { prefs.lang = "en"; render(); });
       ok(/L-test1/.test(await p.evaluate(() => nmCards("ask", "frobctl run fails with wobble mismatch"))), "NullCloud Ask gets the learned card");
       ok(!/L-test1/.test(await p.evaluate(() => nmCards("summary", "frobctl run fails with wobble mismatch"))), "NullCloud Summary does not");
@@ -60,7 +60,7 @@ const sheetText = p => p.evaluate(() => (document.getElementById("sheet") || doc
       const pr = await p.evaluate(() => window.__prompts[0] || "");
       ok(/L-test1/.test(pr) && /Use the learned card.{0,6}s Method/.test(pr) && !/NO CARD matched/.test(pr), "Parallel offline model prompt carries the learned card");
       await p.evaluate(f => { prefs.lang = "hr"; window.pmOpenFix(f, null); }, FAIL); await p.waitForTimeout(200);
-      ok(/Pronađena naučena kartica L-test1/.test(await sheetText(p)), "Parallel fix sheet text (hr)");
+      ok(/L-test1/.test(await sheetText(p)) && !/Pronađena/.test(await sheetText(p)), "Parallel fix sheet stays English with an old Croatian setting saved");
       await p.evaluate(f => { prefs.lang = "en"; localStorage.setItem("m-learned", "[]"); window.pmOpenFix(f, null); }, FAIL); await p.waitForTimeout(200);
       const none = await sheetText(p);
       ok(/NO CARD in your library/.test(none) && /No card matched, so it may only/.test(none), "Parallel without a learned card keeps the NO CARD text");

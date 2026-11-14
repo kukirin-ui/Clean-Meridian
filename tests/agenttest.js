@@ -65,8 +65,8 @@ const LEARN = (title, method, extra) => "LEARN_CARD\nTitle: " + title + "\nInten
   ok(h.open.map(f => f.id).join() === "nullcloud", "OPEN_APP marker; 'otvori Gaming' inside Gaming is not offered", h.open.map(f => f.id).join());
   const h2 = ML.fromReply("Open Parallel and run it there. Then go to Meridian Core.", { app: "chat" });
   ok(h2.open.map(f => f.id).join() === "parallel,core", "'Open Parallel' / 'go to Meridian Core' without the marker", h2.open.map(f => f.id).join());
-  const chips = ML.chipsHtml(h2.open, { lang: "hr", cls: "ghost" });
-  ok(/data-ml-open="com.meridian.parallel"/.test(chips) && /Otvori Parallel/.test(chips) && /data-ml-open="com.meridian.core"/.test(chips) && /type="button"/.test(chips), "chipsHtml: one Open button per app (hr)", chips.slice(0, 120));
+  const chips = ML.chipsHtml(h2.open, { lang: "en", cls: "ghost" });
+  ok(/data-ml-open="com.meridian.parallel"/.test(chips) && /Open Parallel/.test(chips) && /data-ml-open="com.meridian.core"/.test(chips) && /type="button"/.test(chips), "chipsHtml: one Open button per app", chips.slice(0, 120));
   ok(ML.chipsHtml([], {}) === "" && ML.openApp("com.evil.app") === false, "no buttons for nothing; openApp refuses a package outside the family");
   /* honesty pass: no save or button the reply did not really carry */
   const n1 = ML.all().length;

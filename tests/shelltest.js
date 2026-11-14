@@ -3,7 +3,7 @@
      Open button (this app first, Connect when it has not checked in with Core yet)
    - top-right: the settings button and the Connect / Connected status
    - no family list on any page, no "built in" / "settings are shared" text, no "open source"
-   - Motion is System / On / Off in that order everywhere; settings start with the shared rows: Look (Theme, Colour, Language), then Feel (Motion first)
+   - Motion is System / On / Off in that order everywhere; settings start with the shared rows: Look (Theme, Colour), then Feel (Motion first)
    - one start scale (0.8) on every page, also when an old per-page size was saved
    - every app opens straight into the app: no intro slides, no import card, no Connect sheet at start
    Phone size 340 x 740, shared bridge mock tests/bridges.js.   node tests/shelltest.js */
@@ -88,7 +88,7 @@ const PKG = { www: "com.meridian.chat", www_gaming: "com.meridian.shell.gaming",
     && /data-v="system">System<\/button><button data-v="full">On<\/button><button data-v="reduce">Off/.test(fs.readFileSync(path.join(ROOT, "out/assets/hub/index.html"), "utf8")), "Motion is System / On / Off, in that order, in all five");
   const order = (s, keys) => { let at = -1; return keys.every(k => { const i = s.indexOf(k, at + 1); if (i < 0) return false; at = i; return true; }); };
   const fh = fam.slice(fam.indexOf("W.MfxFamily = "));
-  ok(order(fh, ["T.look", "T.theme", "T.colour", "T.language", "T.windowRow", "T.feel", "T.motion", "T.level", "T.showcase", "T.haptics", "T.notices"]), "the shared settings rows: Look (Theme, Colour, Language), Feel (Motion, Motion level, Showcase, Haptics, Notices)");
+  ok(order(fh, ["T.look", "T.theme", "T.colour", "T.windowRow", "T.feel", "T.motion", "T.level", "T.showcase", "T.haptics", "T.notices"]), "the shared settings rows: Look (Theme, Colour), Feel (Motion, Motion level, Showcase, Haptics, Notices)");
   const sp = a => { const s = src(a), i = s.indexOf("function settingsPage()"); return s.slice(i, s.indexOf("\n}\n", i)); };
   ok(["www_gaming", "www_parallel"].every(a => /MfxFamily\.html\(\)/.test(sp(a))), "Gaming and Parallel settings start with the shared rows");
   const nc = src("www_nullcloud"); const ni = nc.indexOf("function settingsView()");

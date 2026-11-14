@@ -60,50 +60,11 @@
           keyBad: "That does not look like an API key (letters, digits, - _ . only, 16 to 200 characters).",
           same: "The backup must be a different provider than the main one.",
           backupHint: "The backup is used only with its own key, and only when a phone is down, the task is too hard for the main model, or the main key fails.",
-          keyNote: "Keys are stored in plain text inside this phone's Termux private storage (~/.meridian/keys.env) and are not sent to the other phones by this sheet." },
-    hr: { pill: "Klaster", title: "Meridian klaster", on: "Uključi", off: "Isključi", refresh: "Osvježi", close: "Zatvori",
-          reading: "Čitam stanje klastera…", sent: "Zahtjev poslan. Čekam fabric na glavnom telefonu…",
-          stOn: "UKLJUČEN", stOff: "ISKLJUČEN", stUnknown: "Nepoznato", mesh: "Mreža", nodes: "Telefoni aktivni",
-          noTermux: "Termux nije povezan. Otvori Termux jednom pa pokušaj ponovo.",
-          noDaemon: "Fabric ne odgovara. Radi u Termuxu na glavnom telefonu (fabric/meridian_fabric); ovaj prozor ga čita iz Termuxa ovog telefona, pa ga otvori na glavnom ili dijeli njegov Termux home.",
-          stale: "Fabric ne radi: zadnje stanje je staro {s} s. Pokreni ga na glavnom telefonu.",
-          noDaemonOn: "Ništa nije uključeno: fabric ne odgovara. Pokreni ga na glavnom telefonu pa ponovo Uključi. Chat i ostale aplikacije i dalje rade na ovom telefonu.",
-          timeout: "Fabric nije potvrdio u 9 s. Chat i ostale aplikacije i dalje rade na ovom telefonu; Osvježi za novu provjeru.",
-          offSaved: "ISKLJUČI je spremljen u power.req. Fabric ne odgovara; primijenit će ga kad se pokrene.",
-          busy: "Termux je zauzet drugom naredbom. Pokušaj ponovo za trenutak.",
-          offHint: "ISKLJUČI zaustavlja rad klastera na svim telefonima s popisa. Telefoni ostaju na popisu pa UKLJUČI vraća sve. Aplikacije na ovom telefonu rade u oba slučaja.",
-          states: { IDLE: "mirovanje", FULL_MESH: "svi telefoni s popisa odgovaraju", DEGRADED: "neki telefon ne odgovara" },
-          confirmOff: "Isključiti cijeli klaster? Rad na ostalim telefonima s popisa staje. Aplikacije na ovom telefonu rade dalje.",
-          phones: "Telefoni", phonesTitle: "Telefoni u klasteru", add: "Dodaj telefon", edit: "Uredi", remove: "Ukloni", master: "Glavni", makeMaster: "Postavi kao glavni",
-          name: "Ime (bilo koja oznaka, npr. Telefon 2)", host: "IPv4 adresa (npr. 192.168.1.20)", port: "Port", role: "Uloga (slobodno: chat, parallel, data…)",
-          apps: "Suite aplikacije na tom telefonu", cancel: "Odustani", none2: "Još nema telefona. Dodaj telefone koje želiš u klasteru i odaberi glavni.",
-          emptyList: "Ništa nije uključeno: popis telefona je prazan. Dodaj telefone pod Telefoni i odaberi glavni.",
-          noMaster: "Ništa nije uključeno: glavni telefon nije odabran. Pod Telefoni dodirni Postavi kao glavni na telefonu na kojem radi fabric.",
-          badList: "Ništa nije uključeno: prvo popravi popis telefona ({e}).",
-          badName: "Upiši ime telefona (1 do 40 znakova).", badHost: "Adresa mora biti IPv4, npr. 192.168.1.20 (fabric provjerava samo IPv4).",
-          badPort: "Port mora biti broj od 1 do 65535.", badRole: "Uloga smije imati do 32 znaka u jednom retku.",
-          dupHost: "Drugi telefon već koristi {h}.", tooMany: "Najviše 64 telefona.",
-          imported: "Uvezeno iz nodes.txt: {n}. Odaberi glavni telefon.", skipped: "Redaka u nodes.txt koji nisu ispravni i izostavljeni su: {n}.",
-          savedNodes: "Spremljeno: nodes.json i nodes.txt (fabric ga ponovo čita unutar 2 s).", removeQ: "Ukloniti {n} iz klastera?",
-          noList: "Fabric javlja 0 telefona: još nije pročitao nodes.txt. Osvježi za trenutak.",
-          down: "Ne odgovara: {n}.", unchecked: "još nije provjeren", up: "radi", downW: "ne radi", here: "ovaj telefon", nobody: "nitko",
-          plan: "Tko radi što", planNote: "Chat još ne šalje poslove drugim telefonima; ovo je podešeno usmjeravanje.",
-          models: "Online modeli", back: "Natrag", save: "Spremi", clear: "Ukloni ključ", primary: "Glavni davatelj (služi sve aplikacije)",
-          backup: "Rezervni davatelj (neobavezno)", none: "Nijedan", keyHere: "API ključ", braveLabel: "Brave Search ključ (web pretraga za online model)", keySaved: "ključ spremljen", keyMissing: "nema ključa",
-          keyKeep: "Ostavi prazno da zadržiš spremljeni ključ.", saved: "Spremljeno. Glavni telefon ga koristi od sljedećeg zahtjeva.",
-          keyBad: "Ovo ne izgleda kao API ključ (slova, brojke, - _ . ; 16 do 200 znakova).",
-          same: "Rezervni davatelj mora biti drugačiji od glavnog.",
-          backupHint: "Rezervni se koristi samo uz vlastiti ključ, i samo kad telefon ne radi, zadatak je pretežak za glavni model ili glavni ključ ne radi.",
-          keyNote: "Ključevi su u običnom tekstu u privatnoj memoriji Termuxa ovog telefona (~/.meridian/keys.env); ovaj prozor ih ne šalje drugim telefonima." }
+          keyNote: "Keys are stored in plain text inside this phone's Termux private storage (~/.meridian/keys.env) and are not sent to the other phones by this sheet." }
   };
   var last = null, el = null, nodesCache = null, editing = null;
 
-  function lang() {
-    var l = "en";
-    try { var p = JSON.parse(localStorage.getItem("m-prefs") || "null"); if (p && p.lang) l = String(p.lang); } catch (e) {}
-    return String(l).slice(0, 2) === "hr" ? "hr" : "en";
-  }
-  function tr() { return T[lang()]; }
+  function tr() { return T.en; }
   function fmt(s, o) { return String(s).replace(/\{(\w)\}/g, function (m, k) { return o && o[k] != null ? o[k] : m; }); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function phone() { return window.MeridianPhone || null; }
@@ -515,7 +476,7 @@
     editing = i;
     var inp = function (id, val, ph, type) { return '<input id="' + id + '" class="mcs-in" ' + (type ? 'type="' + type + '" inputmode="' + (type === "number" ? "numeric" : "decimal") + '" ' : "") + 'autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(val) + '" placeholder="' + esc(ph) + '">'; };
     el.innerHTML = '<div class="mcs-sheet" role="dialog" aria-label="' + esc(i >= 0 ? t.edit : t.add) + '"><b>' + esc(i >= 0 ? t.edit + ": " + n.name : t.add) + "</b>" +
-      "<label>" + esc(t.name) + "</label>" + inp("mcs-nn", n.name, lang() === "hr" ? "Telefon 2" : "Phone 2") +
+      "<label>" + esc(t.name) + "</label>" + inp("mcs-nn", n.name, "Phone 2") +
       "<label>" + esc(t.host) + "</label>" + inp("mcs-nh", n.host, "192.168.1.20", "text") +
       "<label>" + esc(t.port) + "</label>" + inp("mcs-np", n.port || "", "9001", "number") +
       "<label>" + esc(t.role) + "</label>" + inp("mcs-nr", n.role, "chat").replace("<input ", '<input list="mcs-roles" ') +

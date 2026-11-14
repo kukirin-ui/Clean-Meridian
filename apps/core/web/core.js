@@ -118,7 +118,7 @@
     if (s.priorityNote) $('cp-priority-s').textContent = String(s.priorityNote).split('\n').slice(-2).join(' ').slice(0, 140);
     $('cp-apps').textContent = (s.apps || []).length + ' apps'; $('cp-apps-s').textContent = (s.apps || []).join(', ').slice(0, 60) || 'None connected yet';
     $('cp-log').textContent = (s.log || []).length ? String(s.log.length) : '0'; $('cp-log-s').textContent = s.log && s.log[0] ? s.log[0].app + ' · ' + s.log[0].time : 'Nothing yet';
-    $('cp-settings-s').textContent = (s.language === 'HR' ? 'Hrvatski' : 'English') + ' · ' + (s.theme === 'LIGHT' ? 'Light' : 'Dark') + ' · ' + String(s.textSize || 'DEFAULT').toLowerCase();
+    $('cp-settings-s').textContent = (s.theme === 'LIGHT' ? 'Light' : 'Dark') + ' · ' + String(s.textSize || 'DEFAULT').toLowerCase();
     if (s.total) { $('cp-ram').textContent = gb(s.avail); $('cp-ram-s').textContent = 'of ' + gb(s.total) + ' · tap to release'; }
     if (st2 && st2.gpu) { var gc = gpuClock(String(st2.gpu)); $('cp-gpu').textContent = gc.c && gc.c.now ? gc.c.now + ' MHz' : '—';
       $('cp-gpu-s').innerHTML = gc.c ? esc(MC.text(gc.c, gc.note)) + '<span class="cpsrc" id="cp-gpu-src">' + esc(MC.src(gc.c)) + '</span>' : 'Through the helper'; }
@@ -143,7 +143,7 @@
       + '<details style="margin-top:10px"><summary style="font-size:12px;opacity:.7">Type the code here instead (only works if the code window stays open)</summary><input id="cppaircode" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code"><button type="button" class="cpbtn" style="width:100%;height:40px" data-act="pair">Pair</button></details>';
     else if (sheetKind === 'family') h += (s.apps || []).map(function (a) { return '<div class="li"><span>' + esc(a) + '</span><span>connected</span></div>'; }).join('') || '<p>No family app has connected yet. Chat, Gaming, Parallel and NullCloud connect to Core when they are installed and used.</p>';
     else if (sheetKind === 'log') { h += (s.log || []).map(function (e) { return '<div class="li"><span>' + esc(e.app) + '<br><small style="opacity:.6">' + esc(String(e.action).replace(/_/g, ' ').toLowerCase()) + '</small></span><span>' + esc(e.time) + '</span></div>'; }).join('') || '<p>Nothing yet.</p>'; h += '<button type="button" class="cpbtn" style="margin-top:12px" data-act="clearlog">Clear log</button>'; }
-    else if (sheetKind === 'settings') h += '<p>Language</p>' + seg('lang', [['EN', 'English'], ['HR', 'Hrvatski']], s.language) + '<p>Theme (classic Core screen)</p>' + seg('theme', [['DARK', 'Dark'], ['LIGHT', 'Light']], s.theme) + '<p>Text size (classic Core screen)</p>' + seg('textsize', [['SMALL', 'Small'], ['DEFAULT', 'Default'], ['LARGE', 'Large']], s.textSize) + '<p>Colours, motion and the text size of every app are in the menu gear.</p>';
+    else if (sheetKind === 'settings') h += '<p>Theme (classic Core screen)</p>' + seg('theme', [['DARK', 'Dark'], ['LIGHT', 'Light']], s.theme) + '<p>Text size (classic Core screen)</p>' + seg('textsize', [['SMALL', 'Small'], ['DEFAULT', 'Default'], ['LARGE', 'Large']], s.textSize) + '<p>Colours, motion and the text size of every app are in the menu gear.</p>';
     sheet.innerHTML = h;
   }
   W.coreActionDone = function (name, r) {

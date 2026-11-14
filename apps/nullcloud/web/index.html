@@ -417,18 +417,11 @@ html:root #clock { white-space: nowrap; }
           steps: "1. Tap I have the APK: your Downloads open. 2. Tap MeridianCore.apk and allow installing from that app if Android asks. 3. Open Core and pair it once (6-digit code from Wireless debugging).",
           noDl: "Could not open Downloads. Open MeridianCore.apk from your file manager.",
           paired: "Core is installed but not started. Open it and tap Start Core.",
-          notPaired: "Core is installed but not paired yet. Open it to pair once." },
-    hr: { title: "Za ovo treba Meridian Core", install: "Instaliraj Core", open: "Otvori Core", later: "Ne sada",
-          sheetTitle: "Nabavi Meridian Core", close: "Zatvori", have: "Imam APK",
-          where: "Core dolazi u istom paketu kao ovaj app: otvori mapu MeridianCore, raspakiraj MeridianCore.zip i instaliraj MeridianCore.apk. Potpisan je istim ključem kao ovaj app.",
-          steps: "1. Dodirni Imam APK: otvaraju se Preuzimanja. 2. Dodirni MeridianCore.apk i dopusti instalaciju iz tog appa ako Android pita. 3. Otvori Core i upari ga jednom (6-znamenkasti kod iz Bežičnog otklanjanja pogrešaka).",
-          noDl: "Preuzimanja se nisu otvorila. Otvori MeridianCore.apk iz upravitelja datoteka.",
-          paired: "Core je instaliran, ali nije pokrenut. Otvori ga i dodirni Pokreni Core.",
-          notPaired: "Core je instaliran, ali još nije uparen. Otvori ga i upari jednom." }
+          notPaired: "Core is installed but not paired yet. Open it to pair once." }
   };
   var cache = { at: 0, need: "", state: "" };
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
-  function tr(lang) { return T[String(lang || "en").slice(0, 2) === "hr" ? "hr" : "en"]; }
+  function tr(lang) { return T["en"]; }
   function state(need) {
     if (!window.MeridianCoreLink) return "running";
     var now = Date.now();
@@ -531,7 +524,7 @@ function savePrefs() {
 const ACCENTS = { meridian: "#48d8ff", mint: "#34d399", amber: "#c4a46a", violet: "#a78bfa", rose: "#fb7185", copper: "#E07A3D", bronze: "#8C5B2E" };   /* the family colours (MfxFamily) */
 const ACCENTS_LIGHT = { meridian: "#6d28d9", mint: "#0f766e", amber: "#8a6a3e", violet: "#6d28d9", rose: "#be123c", copper: "#C2410C", bronze: "#5c3d1e" };
 const THEMES = ["system", "dark", "oled", "light"];
-const LANGS = [["en", "English"], ["hr", "Hrvatski"]];
+const LANGS = [["en", "English"]];   /* English only for now */
 
 /* ---------- NullCloud's own settings (this app only) ---------- */
 const CFG_KEY = "nc16-cfg";
@@ -585,42 +578,6 @@ const I18N = {
     libLine: "Recipe library: {s} · Learned cards: {m}", libOn: "loaded ({n} cards)", libOff: "not loaded", libOpen: "Recipe library",
     cut: "The source was cut to fit the model.", chars: "characters",
     swapReader: "Switching Chat's model for reading:", e_missing: "Termux cannot find the model file:", e_noengine: "llama.cpp is not installed in Termux. Tap Install engine.", e_fail: "The model did not start. Termux says:"
-  },
-  hr: {
-    navHome: "Početna", navRead: "Čitaj", navLibrary: "Knjižnica", navTools: "Model", navSettings: "Postavke",
-    famMode: "Obitelj", soloMode: "Samostalno", ready: "Model spreman", loading: "Model se učitava…", off: "Bez modela", start: "Pokreni model", stop: "Zaustavi model",
-    homeIntro: "Kopiraj link, otvori NullCloud, odaberi što želiš. Model radi na ovom mobitelu; ništa ne ide u AI oblak.",
-    copied: "Kopirani link", useCopied: "Koristi kopirani link", pasteOwn: "Ili zalijepi link ili tekst",
-    readSomething: "Pročitaj nešto", recent: "Nedavno", noModel: "Još nema modela", setupModel: "Postavi model",
-    famUses: "Koristi model iz Meridian Chata", famNone: "Chat još nema pokrenut lokalni model.",
-    readTitle: "Čitaj", source: "Izvor", urlPh: "Link (https://…) ili tekst", pickPdf: "PDF", clear: "Očisti", paste: "Zalijepi",
-    action: "Što želiš?", question: "Tvoje pitanje", outLang: "Jezik odgovora (neobavezno)", run: "Pokreni na mobitelu", stopRun: "Zaustavi",
-    result: "Rezultat", resultEmpty: "Odgovor se pojavljuje ovdje.", copy: "Kopiraj", share: "Podijeli", saveFile: "Spremi datoteku", saveLib: "Knjižnica",
-    copiedT: "Kopirano", savedLib: "Spremljeno u knjižnicu", savedFile: "Spremljeno u ", fetching: "Otvaram stranicu…", reading: "Čitam…", thinking: "Model radi…",
-    partOf: "Dugačak izvor: dio ", of: " od ",
-    a_summary: "Sažetak", a_bullets: "Natuknice", a_keypoints: "Ključne točke", a_about: "O čemu se radi", a_facts: "Znanje i činjenice",
-    a_recipe: "Recept", a_howto: "Upute korak po korak", a_claims: "Provjera tvrdnji", a_eli5: "Jednostavno", a_translate: "Prijevod", a_ask: "Pitaj",
-    libTitle: "Knjižnica", search: "Traži", empty: "Još ništa nije spremljeno.", del: "Obriši", deleted: "Obrisano", back: "Natrag", open: "Otvori",
-    modelTitle: "Model", device: "Ovaj mobitel", phone: "Mobitel", ram: "RAM", chip: "Čip", detected: "Prepoznato automatski",
-    notRight: "Nije točno? Upiši svoj mobitel", phoneName: "Naziv mobitela", saveDevice: "Spremi", recommend: "Preporuka za ovaj mobitel",
-    others: "Ostali modeli", download: "Preuzmi", downloading: "Preuzimam", dlDone: "Preuzeto. Pokrećem model…", dlFail: "Preuzimanje nije uspjelo",
-    haveModel: "Već imam model", pickModel: "Odaberi datoteku modela (.gguf)", pathLabel: "Putanja koju Termux otvara", useModel: "Koristi ovaj model",
-    active: "Aktivni model", none: "Nema", engine: "Pogon (Termux)", engineSteps: ["Instaliraj Termux s F-Droida.", "U Termuxu jednom pokreni prvi redak ispod (NullCloud tada smije pokrenuti model).", "Dodirni Instaliraj pogon. Dopusti pohranu kad Termux pita."],
-    installEngine: "Instaliraj pogon", advanced: "Napredno", threads: "Dretve", gpu: "GPU slojevi", ctx: "Kontekst", auto: "Auto",
-    modeLabel: "Način", modeAuto: "Automatski: model iz Chata kad je učitan", modeSolo: "Uvijek samostalno",
-    family: "Meridian obitelj", famRole: { "com.meridian.core": "Daje obitelji sistemski pristup (bežično otklanjanje pogrešaka).", "com.meridian.chat": "Glavni: vrti jedan model za sve aplikacije i daje naredbe.", "com.meridian.shell.gaming": "Prati i podešava CPU, GPU i temperaturu.", "com.meridian.parallel": "Konzola, plan i alati." },
-    installed: "Instalirano", missing: "Nije instalirano", openApp: "Otvori",
-    chatModel: "Chatov model", startChat: "Pokreni Chatov model",
-    t_sent: "Poslano Termuxu.", t_asking: "Dopusti NullCloudu pokretanje Termux naredbi.", t_denied: "Termux dozvola je odbijena.", t_no: "Prvo instaliraj Termux.", t_blocked: "Termux je odbio. Pokreni prvi redak iz Model → Pogon u Termuxu.",
-    e_input: "Dodaj link, tekst ili PDF.", e_net: "Ne mogu otvoriti stranicu: ", e_noModel: "Nijedan model ne radi. Otvori Model i pokreni ga.", e_short: "Stranica gotovo nema teksta.",
-    e_model: "Model je stao: ", e_q: "Prvo upiši pitanje.", e_path: "Upiši putanju datoteke za Termux.",
-    setTitle: "Postavke", theme: "Tema", accent: "Akcent", language: "Jezik", motion: "Animacije", haptics: "Vibracija", notices: "Obavijesti", on: "Uključeno", off2: "Isključeno",
-    th_system: "Sustav", th_dark: "Tamna", th_oled: "OLED", th_light: "Svijetla", mo_system: "Sustav", mo_full: "Pune", mo_reduce: "Smanjene",
-    sharedNote: "Tema, jezik, animacije, vibracija i obavijesti dijele se s ostalim Meridian aplikacijama na ovom mobitelu.",
-    about: "O aplikaciji", privacy: "Stranice i odgovori ostaju na ovom mobitelu. NullCloud nema račun ni AI oblak. Internet služi samo za otvaranje linka koji daš i za preuzimanje modela.", version: "Verzija",
-    libLine: "Knjižnica recepata: {s} · Naučene kartice: {m}", libOn: "učitana ({n} kartica)", libOff: "nije učitana", libOpen: "Knjižnica recepata",
-    cut: "Izvor je skraćen da stane u model.", chars: "znakova",
-    swapReader: "Mijenjam Chatov model za čitanje:", e_missing: "Termux ne nalazi datoteku modela:", e_noengine: "llama.cpp nije instaliran u Termuxu. Dodirni Instaliraj pogon.", e_fail: "Model se nije pokrenuo. Termux kaže:"
   }
 };
 function t(k) { const pack = I18N[prefs.lang] || I18N.en; return pack[k] !== undefined ? pack[k] : (I18N.en[k] !== undefined ? I18N.en[k] : k); }
@@ -1114,7 +1071,7 @@ async function runAction(action) {
       const given = (task.match(/--- CARD (\S+)|\n(L-[a-z0-9]+) · /g) || []).map(function (x) { return x.replace(/^\n|--- CARD | · $/g, "").trim(); });
       const lr = MeridianLearn.fromReply(state.output, { app: "nullcloud", injected: given, verified: src.url ? [src.url] : [], io: function (sc) { try { if (NC) NC.termux(sc, true); } catch (e) {} } });
       state.output = lr.clean || state.output; state.open = lr.open.map(function (f) { return f.id; });
-      const n = MeridianLearn.note(lr, hr() ? "hr" : "en"); if (n) toast(n);
+      const n = MeridianLearn.note(lr, "en"); if (n) toast(n);
     } catch (e) {}
   }
   state.status = "";
@@ -1188,8 +1145,6 @@ function saveFile(it) {
 /* ---------- views ---------- */
 /* Meridian 2.4 helpers: Home tiles, empty library, recipe cards for Ask and How-to */
 function E(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
-function hr() { try { return cfg && cfg.lang === "hr" || (document.documentElement.lang || "").indexOf("hr") === 0; } catch (e) { return false; } }
-function T(en, h) { return hr() ? h : en; }
 function nmCards(action, q) {
   var K = window.MeridianKnowledge, ML = window.MeridianLearn;
   if (action !== "ask" && action !== "howto") return "";
@@ -1206,7 +1161,7 @@ function nmCards(action, q) {
 document.addEventListener("click", function (ev) {
   var b = ev.target && ev.target.closest && ev.target.closest("[data-kpack]"); if (!b || !window.MeridianKnowledge) return;
   ev.preventDefault(); ev.stopPropagation();
-  window.MeridianKnowledge.browse({ lang: hr() ? "hr" : "en", app: "nullcloud", copy: function (t) { MeridianPhone.copy(t); } });
+  window.MeridianKnowledge.browse({ lang: "en", app: "nullcloud", copy: function (t) { MeridianPhone.copy(t); } });
 }, true);
 /* Settings: whether meridian-knowledge.js loaded, and how many learned cards this phone has (shared with Chat and Parallel) */
 function libLine() {
@@ -1244,24 +1199,24 @@ function homeView() {
   var m = null; try { m = cfg.model; } catch (e) {}
   var eng = ""; try { eng = state.engine; } catch (e) {}
   var ready = eng === "ready";
-  var modelName = fam ? ((state.brain && (state.brain.name || (state.brain.file || "").split("/").pop())) || T("Chat has none loaded", "Chat nema učitan model")) : (m ? (m.name || m.file) : T("None yet", "Još nijedan"));
+  var modelName = fam ? ((state.brain && (state.brain.name || (state.brain.file || "").split("/").pop())) || "Chat has none loaded") : (m ? (m.name || m.file) : "None yet");
   var h = '<div class="stack nmhome">';
-  h += '<section class="nmhero"><p class="nmkick">' + E(T("Offline reader", "Offline čitač")) + '</p><h2>' + E(T("Any page, the way you need it.", "Svaka stranica, onako kako ti treba.")) + '</h2><p class="nmlead">' + E(T("A link, a PDF or pasted text becomes a summary, key points, steps or answers. The model runs on this phone.", "Link, PDF ili zalijepljeni tekst postaje sažetak, ključne točke, koraci ili odgovori. Model radi na ovom telefonu.")) + '</p></section>';
+  h += '<section class="nmhero"><p class="nmkick">' + E("Offline reader") + '</p><h2>' + E("Any page, the way you need it.") + '</h2><p class="nmlead">' + E("A link, a PDF or pasted text becomes a summary, key points, steps or answers. The model runs on this phone.") + '</p></section>';
   h += '<div class="nmstat">'
-    + '<button type="button" class="nmst' + (ready ? "" : " warn") + '" data-go="tools"><span class="k">' + E(T("Model", "Model")) + '</span><span class="v"><i></i>' + E(ready ? T("Ready", "Spreman") : eng === "off" ? T("Not running", "Ne radi") : T("Loading", "Učitava")) + '</span><small>' + E(modelName) + '</small></button>'
-    + '<button type="button" class="nmst" data-go="settings"><span class="k">' + E(T("Mode", "Način")) + '</span><span class="v"><i class="m"></i>' + E(fam ? T("With Chat", "S Chatom") : T("Standalone", "Samostalno")) + '</span><small>' + E(fam ? T("Uses Meridian Chat's model", "Koristi model iz Meridian Chata") : T("Uses its own model", "Koristi vlastiti model")) + '</small></button>'
+    + '<button type="button" class="nmst' + (ready ? "" : " warn") + '" data-go="tools"><span class="k">' + E("Model") + '</span><span class="v"><i></i>' + E(ready ? "Ready" : eng === "off" ? "Not running" : "Loading") + '</span><small>' + E(modelName) + '</small></button>'
+    + '<button type="button" class="nmst" data-go="settings"><span class="k">' + E("Mode") + '</span><span class="v"><i class="m"></i>' + E(fam ? "With Chat" : "Standalone") + '</span><small>' + E(fam ? "Uses Meridian Chat's model" : "Uses its own model") + '</small></button>'
     + '</div>';
   var clip = ""; try { clip = state.clip; } catch (e) {}
-  if (clip) h += '<article class="plate nmclip"><p class="sec">' + E(T("Copied link", "Kopirani link")) + '</p><p class="cliptext">' + E(clip) + '</p>' + actionGrid("quick") + '</article>';
-  if (!fam && !m) h += '<section class="nmcta"><b>' + E(T("Set up a model", "Postavi model")) + '</b><p>' + E(T("Pick a recommended model for this phone, or a .gguf you already have.", "Odaberi preporučeni model za ovaj telefon ili .gguf koji već imaš.")) + '</p><button class="btn" type="button" data-go="tools">' + E(T("Open Model", "Otvori Model")) + '</button></section>';
-  h += '<section><p class="nmsec">' + E(T("Start", "Kreni")) + '</p><div class="nmgrid">'
-    + '<button type="button" class="nmtile" data-go="read"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 1 0-6l2-2a4 4 0 0 1 6 6l-1 1M14 10a4 4 0 0 1 0 6l-2 2a4 4 0 0 1-6-6l1-1"/></svg><em>' + E(T("Read a link", "Pročitaj link")) + '</em></button>'
+  if (clip) h += '<article class="plate nmclip"><p class="sec">' + E("Copied link") + '</p><p class="cliptext">' + E(clip) + '</p>' + actionGrid("quick") + '</article>';
+  if (!fam && !m) h += '<section class="nmcta"><b>' + E("Set up a model") + '</b><p>' + E("Pick a recommended model for this phone, or a .gguf you already have.") + '</p><button class="btn" type="button" data-go="tools">' + E("Open Model") + '</button></section>';
+  h += '<section><p class="nmsec">' + E("Start") + '</p><div class="nmgrid">'
+    + '<button type="button" class="nmtile" data-go="read"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 1 0-6l2-2a4 4 0 0 1 6 6l-1 1M14 10a4 4 0 0 1 0 6l-2 2a4 4 0 0 1-6-6l1-1"/></svg><em>' + E("Read a link") + '</em></button>'
     + '<button type="button" class="nmtile" data-nm="pdf"><svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7zM14 3v5h5"/></svg><em>PDF</em></button>'
-    + '<button type="button" class="nmtile" data-nm="paste"><svg viewBox="0 0 24 24"><path d="M9 4h6v3H9zM7 6H5v15h14V6h-2"/></svg><em>' + E(T("Paste text", "Zalijepi tekst")) + '</em></button>'
-    + '<button type="button" class="nmtile" data-go="library"><svg viewBox="0 0 24 24"><path d="M5 4h4v16H5zM11 4h4v16h-4zM17 5l3 .8-3.6 14.4-3-.8"/></svg><em>' + E(T("Library", "Knjižnica")) + '</em></button>'
+    + '<button type="button" class="nmtile" data-nm="paste"><svg viewBox="0 0 24 24"><path d="M9 4h6v3H9zM7 6H5v15h14V6h-2"/></svg><em>' + E("Paste text") + '</em></button>'
+    + '<button type="button" class="nmtile" data-go="library"><svg viewBox="0 0 24 24"><path d="M5 4h4v16H5zM11 4h4v16h-4zM17 5l3 .8-3.6 14.4-3-.8"/></svg><em>' + E("Library") + '</em></button>'
     + '</div></section>';
   var lib = []; try { lib = state.library.slice(0, 4); } catch (e) {}
-  if (lib.length) h += '<section><p class="nmsec">' + E(T("Recent", "Nedavno")) + '</p><div class="list">' + lib.map(function (it, i) { return '<button class="row" type="button" data-lib="' + i + '"><span><b>' + E(it.title) + '</b><br><span class="muted">' + E(t("a_" + it.action)) + '</span></span><span class="pill">' + E(t("open")) + '</span></button>'; }).join("") + '</div></section>';
+  if (lib.length) h += '<section><p class="nmsec">' + E("Recent") + '</p><div class="list">' + lib.map(function (it, i) { return '<button class="row" type="button" data-lib="' + i + '"><span><b>' + E(it.title) + '</b><br><span class="muted">' + E(t("a_" + it.action)) + '</span></span><span class="pill">' + E(t("open")) + '</span></button>'; }).join("") + '</div></section>';
   return win("NullCloud", h + '</div>');
 }
 function readView() {
@@ -1286,7 +1241,7 @@ function readView() {
 }
 function libraryView() {
   if (!state.openItem && !state.library.length) {
-    return win(t("libTitle") || "Library", '<div class="stack"><article class="plate nmempty"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4v16H5zM11 4h4v16h-4zM17 5l3 .8-3.6 14.4-3-.8"/></svg><b>' + E(T("Your reads land here", "Ovdje dolaze tvoja čitanja")) + '</b><p class="muted">' + E(T("Every summary, list of key points or answer you save stays on this phone. Search them later.", "Svaki sažetak, popis ključnih točaka ili odgovor koji spremiš ostaje na ovom telefonu. Kasnije ih pretraži.")) + '</p><button class="btn" type="button" data-go="read">' + E(T("Read something", "Pročitaj nešto")) + '</button></article></div>');
+    return win(t("libTitle") || "Library", '<div class="stack"><article class="plate nmempty"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4v16H5zM11 4h4v16h-4zM17 5l3 .8-3.6 14.4-3-.8"/></svg><b>' + E("Your reads land here") + '</b><p class="muted">' + E("Every summary, list of key points or answer you save stays on this phone. Search them later.") + '</p><button class="btn" type="button" data-go="read">' + E("Read something") + '</button></article></div>');
   }
   if (state.openItem) {
     const it = state.openItem;
@@ -1367,8 +1322,7 @@ function seg(key, opts) {
 function coreCardHtml() {
   if (!window.MeridianCoreCard) return "";
   return MeridianCoreCard.html({ need: "installed", lang: prefs.lang, why: {
-    en: "Optional: with Core, theme, language and other settings stay the same in every Meridian app.",
-    hr: "Po želji: uz Core tema, jezik i ostale postavke ostaju iste u svim Meridian appovima." } });
+    en: "Optional: with Core, theme, language and other settings stay the same in every Meridian app." } });
 }
 function settingsView() {
   /* the family part (Look, Feel) is the same in all five apps: MfxFamily */
@@ -1476,7 +1430,7 @@ function pollDownload() {
 /* 2.5.0: Chat leaves a link or text in NullCloud's inbox in Meridian Core instead of opening NullCloud; NullCloud takes the newest
    one when it is on screen (at start, when it comes back, or at once through Core's change notice). */
 /* Meridian Doctor: a result with a plan of recipe ids goes to Parallel through Core; Parallel's result comes back here */
-function ncOpenHtml() { try { return state.open && state.open.length && !state.running && window.MeridianLearn ? MeridianLearn.chipsHtml(state.open, { lang: hr() ? "hr" : "en", cls: "ghost", wrap: "btnrow" }) : ""; } catch (e) { return ""; } }
+function ncOpenHtml() { try { return state.open && state.open.length && !state.running && window.MeridianLearn ? MeridianLearn.chipsHtml(state.open, { lang: "en", cls: "ghost", wrap: "btnrow" }) : ""; } catch (e) { return ""; } }
 function ncDoctorPlan() { return window.MeridianDoctor && state.output && !state.running ? MeridianDoctor.parsePlan(state.output) : null; }
 function ncDoctorHtml() {
   const p = ncDoctorPlan();

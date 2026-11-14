@@ -1,4 +1,4 @@
-/* Chat to-do 4: mesh models per conversation, and the Local models sheet in English and Croatian.
+/* Chat to-do 4: mesh models per conversation, and the Local models sheet in English.
    Phone size 340 x 740, shared bridge mock tests/bridges.js. The router is checked through the model file the mesh asks
    Termux to load (the mock's startJob records it; the mock never answers READY, so nothing really loads).
    node tests/meshtest.js      (needs the Node playwright package) */
@@ -101,18 +101,15 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
   ok((await box("Gamma 4.5B")) === false && /uses the default \(2 on\)/.test(await scope()), "a new chat starts with the new default", await scope());
   ok((await p.evaluate(() => document.documentElement.scrollWidth)) <= 340, "no sideways scroll at 340 px (English)");
 
-  // 8. Croatian: the whole sheet, the per-chat line and a help window
+  // 8. English only: an old Croatian setting must still give the English sheet and help window
   await p.evaluate(() => { window.prefs = Object.assign(window.prefs || {}, { lang: "hr" }); });
   await openMesh();
   await p.evaluate(() => document.querySelectorAll("details.x-mset").forEach(d => { d.open = true; }));
   const hr = await p.evaluate(() => (document.querySelector(".x-sheet") || document.body).innerText);
-  ok(/Lokalni modeli/.test(hr) && /Tko odgovara/.test(hr) && /U mreži/.test(hr) && /Učitaj sada/.test(hr) && /Ovaj razgovor koristi zadano \(uključeno 2\)/.test(hr) && /Postavi kao zadano za nove razgovore/.test(hr), "Croatian sheet text");
-  const left = ["In mesh", "Who answers", "Load now", "Speed test", "Settings for this model", "Find models on this phone", "Your models", "How the mesh works", "Save defaults", "Make this the default", "Copy download command"].filter(w => hr.indexOf(w) >= 0);
-  ok(!left.length, "no English labels left in the Croatian sheet", left.join(", "));
+  ok(/Who answers/.test(hr) && /Load now/.test(hr) && !/Tko odgovara/.test(hr), "an old Croatian setting still shows the English sheet");
   await p.evaluate(() => document.querySelector('[data-xhelp^="threads"]').click()); await p.waitForTimeout(200);
-  ok(/Niti \(-t\)/.test(await p.evaluate(() => document.getElementById("xhelp").innerText)), "Croatian help window");
+  ok(/Threads \(-t\)/.test(await p.evaluate(() => document.getElementById("xhelp").innerText)), "and the English help window");
   await p.evaluate(() => document.getElementById("xhclose").click());
-  ok((await p.evaluate(() => document.documentElement.scrollWidth)) <= 340, "no sideways scroll at 340 px (Croatian)");
 
   ok(!errs.length, "no console errors", errs.slice(0, 3).join(" | "));
   await b.close();

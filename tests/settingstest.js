@@ -29,7 +29,7 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
   await menu(); await p.click('[data-xgo="settings"]'); await p.waitForTimeout(400);
   const st = await p.evaluate(() => ({ title: (document.querySelector(".x-sheeth b") || {}).textContent || "", text: (document.querySelector(".x-sheet") || document.body).innerText, old: !!document.getElementById("settingsheet") }));
   ok(st.title === "Settings" && !st.old, "the menu's Settings opens the Settings sheet (the old settings sheet is gone)", st.title);
-  ok(/MODELS|Models/.test(st.text) && /THIS PHONE|This phone/.test(st.text) && /LOOK|Look/.test(st.text) && /FEEL|Feel/.test(st.text) && /DATA|Data/.test(st.text) && /Motion/.test(st.text) && /Language/.test(st.text), "Models, This phone, Look, Feel and Data are there");
+  ok(/MODELS|Models/.test(st.text) && /THIS PHONE|This phone/.test(st.text) && /LOOK|Look/.test(st.text) && /FEEL|Feel/.test(st.text) && /DATA|Data/.test(st.text) && /Motion/.test(st.text) && !/Language/.test(st.text), "Models, This phone, Look, Feel and Data are there");
   ok(!(await p.$("#modeseg")) && !(await p.$("#localbox")), "no Mode switch and no native engine box");
   await p.click('.x-sheet [data-xgo="mesh"]'); await p.waitForTimeout(400);
   ok(/Local models/.test(await p.evaluate(() => (document.querySelector(".x-sheeth b") || {}).textContent || "")), "Local models opens the Local models sheet");

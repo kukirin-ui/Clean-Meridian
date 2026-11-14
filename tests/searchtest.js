@@ -43,6 +43,6 @@ t("custom", { engine: "custom", customUrl: "https://custom.example/s?q={q}" }, n
 t("all fail", { engine: "brave", braveKey: "b" }, { "brave.com": "ERR 401", duckduckgo: "ERR offline" }, "(none)");
 global.window.prefs = { lang: "hr" };
 const title = run({}, {}).webCopy().title;
-console.log((title === "Web pretraga" ? "ok " : "FAIL ") + "hr title: " + title);
-if (title !== "Web pretraga") failed++;
+console.log((title === "Web search" ? "ok " : "FAIL ") + "an old Croatian setting still gives the English title: " + title);
+if (title !== "Web search") failed++;
 process.exit(failed ? 1 : 0);
