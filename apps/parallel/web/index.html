@@ -1974,7 +1974,7 @@ function termTranscript() {
     html += '<div class="out' + (!running && failed(b.out) ? " fail" : "") + '"' + (last ? ' id="liveout"' : '') + '>' + esc(rawOut(clipOut(b.out))) + '</div>';
   });
   html += '</div>';
-  if (busy) html += '<div class="runbar"><span class="pulse" aria-hidden="true"></span><span class="muted">Running in Termux…</span><button class="ghost danger" type="button" id="stopjob">Stop</button></div>';
+  if (busy) html += '<div class="runbar"><span class="pulse" aria-hidden="true"></span><span class="muted" id="runinfo">Running in Termux…</span><button class="ghost danger" type="button" id="stopjob">Stop</button></div>';
   else if (blocks.length) html += termActs(blocks[blocks.length - 1]);
   return html;
 }
@@ -5950,9 +5950,9 @@ function quietRetry(cmd, done, fail) {
 /* 2.5.0: with Meridian Core installed and Termux linked, a command runs as a Core job (MeridianWork termux, stream): the output
    still grows here while it runs, and closing Parallel no longer kills it. A command that finished while Parallel was closed
    shows in the console when Parallel is opened again. Without Core, Parallel's own runner as before. */
-const PJ = { id: "" };
+const PJ = { id: "", cmd: "", noCore: false };
 const PJ_PENDING = "p-core-pending";
-function pjCore() { return bond === "termux" && !!(window.MeridianWork && window.MeridianData) && MeridianWork.available() === "1"; }
+function pjCore() { return !PJ.noCore && bond === "termux" && !!(window.MeridianWork && window.MeridianData) && MeridianWork.available() === "1"; }
 function pjRec(id) { try { return JSON.parse(MeridianData.get("work.parallel", id) || "null"); } catch (e) { return null; } }
 function pjPend(list) { if (list) { try { localStorage.setItem(PJ_PENDING, JSON.stringify(list)); } catch (e) {} return list; } try { return JSON.parse(localStorage.getItem(PJ_PENDING) || "[]"); } catch (e) { return []; } }
 function pjOut(r) {
@@ -5961,12 +5961,21 @@ function pjOut(r) {
   if (!/\nexit \d+\s*$/.test(out)) out += "\nexit " + (r.state === "done" && r.code >= 0 ? r.code : r.state === "cancelled" ? 130 : 1);
   return out;
 }
+/* What every job gets before it starts:
+   - no terminal: this console cannot answer a prompt, so a command that asks a question reads "end of input" and moves on
+     instead of waiting forever;
+   - termux-setup-storage asks to rebuild ~/storage when it already exists; that question is skipped when storage is linked. */
+function jobPrep(cmd) {
+  cmd = String(cmd).replace(/(^|[\n;&|]\s*)termux-setup-storage\b/g, function (a, pre) { return pre + '{ [ -d "$HOME/storage/shared" ] && echo "Shared storage is already linked." || termux-setup-storage; }'; });
+  return "exec </dev/null\n" + cmd;
+}
 function jobStart(cmd, meta) {
+  cmd = jobPrep(cmd);
   if (!pjCore()) return String(MeridianPhone.startJob(cmd));
   if (PJ.id) { const r = pjRec(PJ.id); if (r && r.state === "running") return "busy"; }
   const id = "j" + Date.now().toString(36);
   if (MeridianWork.start("termux", id, JSON.stringify({ script: cmd, stream: true })) !== "ok") return "Meridian Core did not take the command.";
-  PJ.id = id;
+  PJ.id = id; PJ.cmd = cmd;
   if (meta) pjPend(pjPend().concat([{ id: id, title: meta.title, cmd: meta.cmd, ts: Date.now() }]).slice(-10));
   return "ok";
 }
@@ -5976,6 +5985,13 @@ function jobStatus() {
   if (!r || r.state === "running") return JSON.stringify({ done: false, out: r ? String(r.text || "") : "" });
   const id = PJ.id; PJ.id = "";
   pjPend(pjPend().filter(function (p) { return p.id !== id; }));
+  /* Meridian Core could not hand the job to Termux (it lacks Termux's run-command permission): this app has its own link to
+     Termux, so the job is started over it, and Core is left out for the rest of this visit. */
+  if (r.state === "error" && /Termux did not take the job/.test(String(r.err || "") + String(r.text || "")) && PJ.cmd) {
+    PJ.noCore = true;
+    let d = ""; try { d = String(MeridianPhone.startJob(PJ.cmd)); } catch (e) { d = ""; }
+    if (d === "ok") return JSON.stringify({ done: false, out: "" });
+  }
   return JSON.stringify({ done: true, out: pjOut(r), code: r.code });
 }
 function jobCancel() {
@@ -6138,10 +6154,16 @@ function exec(title, cmd, done) {
   pushBlock(log, { title: title, cmd: cmd, cwd: (typeof pmCwd === "function" && /^(Console|Plan|Fix)$/.test(String(title))) ? pmCwd() : "", out: "Connecting to Termux." });
   render();
   const started = Date.now();
+  let lastLen = -1, lastAt = Date.now();
   jobTimer = setInterval(function () {
     let s = { done: false, out: "" };
     try { s = JSON.parse(jobStatus()); } catch (e) { return; }
     if (!s.done) {
+      /* proof of life: how long it has run and when it last printed; a long silence gets a plain hint */
+      const len = String(s.out || "").length; if (len !== lastLen) { lastLen = len; lastAt = Date.now(); }
+      const info = document.getElementById("runinfo");
+      if (info) { const el = Math.round((Date.now() - started) / 1000), quiet = Math.round((Date.now() - lastAt) / 1000), mm = function (n) { return n >= 60 ? Math.floor(n / 60) + " min " + (n % 60) + " s" : n + " s"; };
+        info.textContent = "Running in Termux · " + mm(el) + (quiet >= 5 ? " · last output " + mm(quiet) + " ago" : "") + (quiet >= 45 ? ". Long silence: a download or build can be quiet this long; if it is waiting for an answer, it will not get one here. Stop ends it." : ""); }
       if (s.out) {
         const text = cleanOut(clipOut(s.out));
         log[log.length - 1].out = text;
@@ -7607,10 +7629,11 @@ familyRunCheck();
       if (/^(newses|renameses|wrapout|clearses|syscheck|termuxbat)$/.test(a)) { click(a); return; }
       if (/^ses\d+$/.test(a)) { try { var ix = Number(a.slice(3)); if (sessions[ix]) { sessionIx = ix; blocks = sessions[ix]; saveSessions(); render(); } } catch (e) {} return; }
       if (a === "sync") { applyFit(true); return; }
-      if (a === "store") { exec("Storage", "termux-setup-storage\nsleep 1\nls -la ~/storage 2>&1\ndf -h ~ ~/storage/shared 2>&1"); return; }
-      if (a === "mem") { exec("Memory", "free -h\ngrep -E 'MemTotal|MemAvailable|SwapTotal|SwapFree' /proc/meminfo"); return; }
-      if (a === "cpu") { exec("CPU", "lscpu 2>/dev/null || cat /proc/cpuinfo | head -n 40\ncat /proc/loadavg"); return; }
-      if (a === "disk") { exec("Disk", "df -h"); return; }
+      /* nothing starts on a tap: each of these opens the run sheet with what it does and the commands, and runs on Run */
+      if (a === "store") { askRun("Storage", STORE_CMD, null, STORE_WHY); return; }
+      if (a === "mem") { askRun("Memory", "free -h\ngrep -E 'MemTotal|MemAvailable|SwapTotal|SwapFree' /proc/meminfo", null, "Shows how much memory is free. It changes nothing."); return; }
+      if (a === "cpu") { askRun("CPU", "lscpu 2>/dev/null || cat /proc/cpuinfo | head -n 40\ncat /proc/loadavg", null, "Shows the processor and its load. It changes nothing."); return; }
+      if (a === "disk") { askRun("Disk", "df -h", null, "Shows free space on every storage. It changes nothing."); return; }
       if (a === "copyout") { var txt = blocks.map(function (x) { return "$ " + x.cmd + "\n" + bodyOf(x.out); }).join("\n\n"); try { MeridianPhone.copy(txt); } catch (e) { try { navigator.clipboard.writeText(txt); } catch (_) {} } toast("Output copied."); return; }
       if (a === "fm" || a === "fp") { var cur = parseInt(getComputedStyle(root).getPropertyValue("--term-size"), 10) || 13; setFont(cur + (a === "fp" ? 1 : -1), true); }
     });
@@ -7633,11 +7656,13 @@ familyRunCheck();
     $("#v16corner", bar).addEventListener("click", function (ev) {
       var b = ev.target.closest("[data-k]"); if (!b) return; var k = b.getAttribute("data-k");
       if (k === "open") { var o = doc.getElementById("opentermux") || doc.getElementById("wakeTermux"); if (o) o.click(); else { try { MeridianPhone.open("com.termux"); } catch (e) {} } }
-      if (k === "store") exec("Storage", "termux-setup-storage\nsleep 1\nls -la ~/storage 2>&1\ndf -h ~ ~/storage/shared 2>&1");
+      if (k === "store") askRun("Storage", STORE_CMD, null, STORE_WHY);
       if (k === "bat") click("termuxbat");
     });
   });
   var placeCorner = function () {};
+  var STORE_CMD = "termux-setup-storage\nsleep 1\nls -la ~/storage 2>&1\ndf -h ~ ~/storage/shared 2>&1";
+  var STORE_WHY = "Links the phone's shared folders into Termux (Android asks once), then lists them and shows free space. If storage is already linked, it only lists.";
 
   /* ============================================================ 3. FIT TO SCREEN ============================================================ */
   var TARGET_COLS = 64, FONT_KEY = "m-v16-font";
@@ -8985,10 +9010,13 @@ familyRunCheck();
   try { if (localStorage.getItem("md-diag-mode") === "advanced") dg.mode = "advanced"; } catch (e) {}
   var LEVEL_NAME = { inspect: ["Inspect", "Pregled"], repair: ["Repair", "Popravak"], reconfigure: ["Reconfigure", "Rekonfiguracija"], advanced: ["Advanced recovery", "Napredni oporavak"] };
   var CONF_NAME = { high: ["HIGH", "VISOKA"], medium: ["MEDIUM", "SREDNJA"], low: ["LOW", "NISKA"] };
-  function dgLastFailed() {
-    try { for (var i = blocks.length - 1; i >= 0; i--) { var b = blocks[i]; if (b && b.title !== "Termux" && /\nexit [1-9]\d*\s*$/.test("\n" + String(b.out || ""))) return b; } } catch (e) {}
+  /* the last command of yours that failed. The diagnostic's own steps (title "Fix") are not yours, so the button skips them;
+     after a failed fix, "return to diagnosis" does want that newest error (own = true). */
+  function dgLastFailed(own) {
+    try { for (var i = blocks.length - 1; i >= 0; i--) { var b = blocks[i]; if (b && b.title !== "Termux" && (own || b.title !== "Fix") && /\nexit [1-9]\d*\s*$/.test("\n" + String(b.out || ""))) return b; } } catch (e) {}
     return null;
   }
+  function dgBusy() { if (!busy) return false; try { toast(T("Another command is still running in the Console. Wait for it or press Stop there, then run this.", "Druga naredba se još izvodi u Konzoli. Pričekaj ili tamo pritisni Stop pa pokreni ovo.")); } catch (e) {} return true; }
   function dgParse(text) {
     var lines = String(text || "").replace(/\r/g, "").split("\n"), cmd = "";
     while (lines.length && !lines[0].trim()) lines.shift();
@@ -8997,6 +9025,16 @@ familyRunCheck();
     if (!out && cmd) return null;
     if (!out) return null;
     return { cmd: cmd, out: out, cwd: "", exitKnown: /\nexit -?\d+\s*$/.test("\n" + out) };
+  }
+  /* The field is for an error. A single line that reads like a command and names no error is offered to be run first:
+     Diagnose then works on what it really printed. */
+  function dgLooksLikeCommand(text) {
+    var t = String(text || "").trim().replace(/^\$\s+/, ""); if (!t || t.split("\n").length > 2) return "";
+    if (!/^[A-Za-z0-9_.\/~-]+(\s|$)/.test(t)) return "";
+    if (/\b(error|fatal|failed|cannot|denied|not found|no such|traceback|exception|killed|refused|unable)\b|^E: /i.test(t)) return "";
+    if (/^(exit|Killed|Aborted|Segmentation)\b/.test(t)) return "";
+    try { if (MD.classify(MD.snapshot({ cmd: "", out: t, exitKnown: false }, { getItem: function () { return 0; }, setItem: function () {} })).primary !== "unknown") return ""; } catch (e) {}
+    return t.replace(/\n/g, " ");
   }
   function dgLegacy(cmd, out) {
     var fx = null; try { fx = window.v16FixRaw ? window.v16FixRaw(cmd, /\nexit [1-9]\d*\s*$/.test("\n" + out) ? out : out + "\nexit 1") : null; } catch (e) { fx = null; }
@@ -9010,7 +9048,7 @@ familyRunCheck();
     var snap = MD.snapshot(inp, localStorage), cls = MD.classify(snap), extra = { maps: { hdr: window.v16HdrPkg || {} } };
     var checks = MD.planChecks(snap, cls, extra), script = MD.probeScript(snap, checks), finished = false;
     dg.phase = "collecting"; dg.rec = { snapshot: snap, cls: { primary: cls.primary, contributing: cls.contributing }, checks: [], finding: null, fixes: [], verdict: null, cases: [], pending: checks.map(function (c) { return c.label; }) };
-    dg.replay = false; dg.unlocked = {}; dgPaint();
+    dg.replay = false; dg.unlocked = {}; dg.ask = ""; dgPaint();
     function finish(out) {
       if (finished) return; finished = true;
       var probe = out == null ? null : MD.parseProbe(out); if (probe && !probe.ended && !Object.keys(probe.sections).length) probe = null;
@@ -9024,6 +9062,7 @@ familyRunCheck();
       dg.phase = ""; MD.history.save(localStorage, dg.rec);
       if (view === "diagnose") dgPaint();
     }
+    if (busy) { snap.missing.push("checks: not run, another command is still running in the Console"); finish(null); return; }
     quietRetry(script, function (o) { finish(o); }, function () { finish(null); });
     setTimeout(function () { finish(null); }, 45000);       /* a probe that never comes back is recorded as not collected */
   }
@@ -9060,6 +9099,8 @@ familyRunCheck();
   }
   function dgReportHtml() {
     var rec = dg.rec;
+    if (!rec && dg.ask) return '<div class="dgrep" id="dgres"><p class="dgprob"><b>' + E(T("This is a command, not an error", "Ovo je naredba, ne greška")) + '</b></p><p class="muted dgidle">' + E(T("Diagnose works on what a command printed when it failed. Run it here first: if it fails, the diagnosis starts by itself with its real output.", "Dijagnoza radi na onome što je naredba ispisala kad nije uspjela. Prvo je pokreni ovdje: ako ne uspije, dijagnoza kreće sama s njezinim stvarnim izlazom.")) + '</p>' + cmdField(dg.ask, ' id="dgaskcmd"') + '<button class="btn" type="button" id="dgrunask">' + E(T("Run it, then diagnose", "Pokreni pa dijagnosticiraj")) + '</button></div>';
+    if (!rec && dg.note) { var nt = dg.note; dg.note = ""; return '<div class="dgrep" id="dgres"><p class="dgst ok">' + E(nt) + '</p></div>'; }
     if (!rec) return '<div class="dgrep" id="dgres"><p class="muted dgidle">' + E(T("The report appears here: what was checked, the most likely cause with its evidence, and the fixes from the smallest to the strongest. Nothing is changed until you press Run.", "Izvještaj se pojavljuje ovdje: što je provjereno, najvjerojatniji uzrok s dokazima i popravci od najmanjeg do najjačeg. Ništa se ne mijenja dok ne pritisneš Pokreni.")) + '</p></div>';
     var s = rec.snapshot, f = s.facts, adv = dg.mode === "advanced";
     var h = '<div class="dgrep" id="dgres"><div class="dghead"><b>PARALLEL DIAGNOSTIC #' + E(s.id) + '</b><span>' + E(String(s.at).replace("T", " ").slice(0, 16)) + '</span>'
@@ -9082,7 +9123,7 @@ familyRunCheck();
       fi += '<div class="dgcause c-' + c.confidence + '"><p><em>' + E(i === 0 ? T("Most likely cause", "Najvjerojatniji uzrok") : T("Also possible", "Također moguće")) + '</em><i class="dgconf">' + E(T("CONFIDENCE: ", "POUZDANOST: ") + T(cn[0], cn[1])) + '</i></p><b>' + E(c.text) + '</b>'
         + (i === 0 || adv ? '<ul class="dgev">' + c.evidence.map(function (e) { return '<li>' + E(e) + '</li>'; }).join("") + '</ul>' : "")
         + '<small>' + E(c.confirmed ? T("Confirmed by a check.", "Potvrđeno provjerom.") : c.stated ? T("Stated outright by the program's own message.", "Izravno navedeno u poruci samog programa.") : T("Not confirmed by a check: a plausible explanation, not a proven cause.", "Nije potvrđeno provjerom: moguće objašnjenje, ne dokazan uzrok.")) + '</small></div>'; });
-    if (rec.recipe) fi += '<p class="dgrecipe">' + E(T("Recipe ", "Recept ")) + '<code>' + E(rec.recipe.id) + '</code> ' + E(rec.recipe.title) + ' <button class="ghost" type="button" id="dgcard">' + E(T("Open", "Otvori")) + '</button></p>';
+    if (rec.recipe) fi += '<p class="dgrecipe">' + E(T("Related recipe (matched by keywords, not checked): ", "Srodni recept (po ključnim riječima, nije provjeren): ")) + '<code>' + E(rec.recipe.id) + '</code> ' + E(rec.recipe.title) + ' <button class="ghost" type="button" id="dgcard">' + E(T("Open", "Otvori")) + '</button></p>';
     h += dgSec(T("Finding", "Nalaz"), fi + (rec.fixes.some(function (x) { return x.status && x.level !== "inspect"; }) ? "" : '<p class="dgnochange">' + E(T("No changes have been made.", "Ništa nije promijenjeno.")) + '</p>'));
     /* ladder */
     var lad = dgLadderHtml(rec);
@@ -9123,12 +9164,13 @@ familyRunCheck();
   function dgPaint() { var el = doc.getElementById("dgres"); if (!el) return; var t = doc.createElement("div"); t.innerHTML = dgReportHtml(); el.replaceWith(t.firstChild);
     var hi = doc.querySelector(".pmdiag .dghist"), nh = dgHistHtml(); if (hi) { var d = doc.createElement("div"); d.innerHTML = nh; if (d.firstChild) hi.replaceWith(d.firstChild); } else if (nh) { var card = doc.querySelector(".pmdiag .pmcard"); if (card) card.insertAdjacentHTML("beforeend", nh); }
     var go = doc.getElementById("dggo"); if (go) go.disabled = !!dg.phase; }
-  function dgTail() { try { return bodyOf(lastOut()).split("\n").filter(function (l) { return l.trim(); }).slice(-10).join("\n"); } catch (e) { return ""; } }
+  function dgTail() { try { return bodyOf(lastOut()).split("\n").filter(function (l) { return l.trim(); }).slice(-80).join("\n"); } catch (e) { return ""; } }
   function dgBack() { MD.history.save(localStorage, dg.rec); dg.busyFix = -1; setTimeout(function () { if (view !== "diagnose") goNav({ view: "diagnose", more: "menu", openCmd: "" }); else dgPaint(); }, 350); }
   /* one rung: run it, then verify. A failed verification stops the ladder and sends the user back to diagnosis. */
   function dgRunFix(i) {
     var rec = dg.rec, f = rec && rec.fixes[i], box = doc.querySelector('textarea[data-dgcmd="' + i + '"]');
     if (!f || !box || dg.busyFix >= 0 || dg.replay || (rec.verdict && !rec.verdict.ok)) return;
+    if (dgBusy()) return;                                   /* a busy Console is not a failed fix */
     var script = String(box.value || "").trim(); if (!script) return;
     var orig = String(rec.snapshot.cmd || "").trim(), verify = String(f.verify || "").trim();
     dg.busyFix = i; dgPaint();
@@ -9145,11 +9187,12 @@ familyRunCheck();
       if (code !== 0) { settle(false, T("The fix itself failed (exit " + code + ").", "Sam popravak nije uspio (exit " + code + ").")); return; }
       if (!verify) { settle(null); return; }
       if (verify === orig && script.split("\n").some(function (l) { return l.trim() === orig; })) { settle(true); return; }   /* the fix already ran the command again */
-      exec("Fix", verify, function (c2) { settle(c2 === 0, c2 === 0 ? "" : T("Verification failed: '" + verify.split("\n")[0].slice(0, 60) + "' still exits " + c2 + ".", "Provjera nije prošla: '" + verify.split("\n")[0].slice(0, 60) + "' i dalje završava s " + c2 + ".")); });
+      exec("Console", verify, function (c2) { settle(c2 === 0, c2 === 0 ? "" : T("Verification failed: '" + verify.split("\n")[0].slice(0, 60) + "' still exits " + c2 + ".", "Provjera nije prošla: '" + verify.split("\n")[0].slice(0, 60) + "' i dalje završava s " + c2 + ".")); });
     });
   }
   function dgUndo(i) {
     var rec = dg.rec, f = rec && rec.fixes[i]; if (!f || !f.undoCmd || dg.busyFix >= 0 || dg.replay) return;
+    if (dgBusy()) return;
     dg.busyFix = i; dgPaint();
     exec("Fix", f.undoCmd, function (code) {
       f.tail = dgTail(); f.status = "undone"; f.note = code === 0 ? T("Undone: this step was rolled back.", "Poništeno: ovaj korak je vraćen.") : T("The undo ended with exit " + code + ". Check the output.", "Poništavanje je završilo s exit " + code + ". Provjeri izlaz.");
@@ -9159,20 +9202,30 @@ familyRunCheck();
   }
   doc.addEventListener("input", function (ev) { if (ev.target && ev.target.id === "dgin") dg.text = ev.target.value; }, true);
   doc.addEventListener("click", function (ev) {
-    var b = ev.target && ev.target.closest && ev.target.closest("#dggo,#dglast,#dgagain,#dgredo,#dgcard,[data-dgrun],[data-dgundo],[data-dgunlock],[data-dgmode],[data-dghist],[data-dgdoc]"); if (!b) return;
+    var b = ev.target && ev.target.closest && ev.target.closest("#dggo,#dglast,#dgagain,#dgredo,#dgcard,#dgrunask,[data-dgrun],[data-dgundo],[data-dgunlock],[data-dgmode],[data-dghist],[data-dgdoc]"); if (!b) return;
     ev.preventDefault();
     var say = function (m) { try { toast(m); } catch (e) {} };
     if (b.id === "dggo") {
-      var p = dgParse(dg.text);
+      var p = dgParse(dg.text), asCmd = dgLooksLikeCommand(dg.text);
+      if (asCmd) { dg.rec = null; dg.ask = asCmd; dgPaint(); return; }
       if (!p) { say(T("Paste the error text the command printed, not only the command.", "Zalijepi tekst greške koji je naredba ispisala, ne samo naredbu.")); return; }
       dgStart(p);
     } else if (b.id === "dglast" || b.id === "dgagain") {
-      var lf = dgLastFailed(); if (!lf) { say(T("No failed command in this session.", "Nema neuspjele naredbe u ovoj sesiji.")); return; }
+      var lf = dgLastFailed(b.id === "dgagain"); if (!lf) { say(T("No failed command in this session.", "Nema neuspjele naredbe u ovoj sesiji.")); return; }
       dg.text = "$ " + String(lf.cmd || "").split("\n")[0] + "\n" + bodyOf(lf.out);
       var ta = doc.getElementById("dgin"); if (ta) ta.value = dg.text;
       dgStart({ cmd: String(lf.cmd || ""), out: String(lf.out || ""), cwd: lf.cwd || "", exitKnown: true });
     } else if (b.id === "dgredo") { var s = dg.rec.snapshot; dgStart({ cmd: s.cmd, out: s.out, cwd: s.cwd, exitKnown: s.exit != null }); }
     else if (b.hasAttribute("data-dgrun")) dgRunFix(Number(b.getAttribute("data-dgrun")));
+    else if (b.id === "dgrunask") {
+      var c = String((doc.getElementById("dgaskcmd") || {}).value || "").trim(); if (!c || dgBusy()) return;
+      dg.ask = "";
+      exec("Console", c, function (code) {
+        if (code !== 0) { var lf2 = dgLastFailed(); if (lf2) { window.pmDiagnose(lf2); return; } }
+        dg.note = T("It ran without an error (exit 0), so there is nothing to diagnose.", "Izvršeno je bez greške (exit 0), pa nema što dijagnosticirati.");
+        setTimeout(function () { goNav({ view: "diagnose", more: "menu", openCmd: "" }); }, 350);
+      });
+    }
     else if (b.hasAttribute("data-dgundo")) dgUndo(Number(b.getAttribute("data-dgundo")));
     else if (b.hasAttribute("data-dgunlock")) { dg.unlocked[Number(b.getAttribute("data-dgunlock"))] = true; dgPaint(); }
     else if (b.hasAttribute("data-dgmode")) { dg.mode = b.getAttribute("data-dgmode"); try { localStorage.setItem("md-diag-mode", dg.mode); } catch (e) {} dgPaint(); }

@@ -29,6 +29,7 @@ const CASES = [
   ["git", "auth", "git push", "remote: Support for password authentication was removed on August 13, 2021.\nfatal: Authentication failed for 'https://github.com/me/app.git/'\nexit 128"],
   ["crash", "", "./app", "Segmentation fault\nexit 139"],
   ["model", "memory", "llama-server -m ~/models/big.gguf -c 32768", "llama_model_load: error loading model: failed to allocate buffer\nfailed to load model\nexit 1"],
+  ["link", "", "echo hi", "Termux did not take the job (Not allowed to start service Intent { act=com.termux.RUN_COMMAND xflg=0x4 cmp=com.termux/.app.RunCommandService (has extras) } without permission com.termux.permission.RUN_COMMAND). Allow Meridian Core to run Termux commands in Android settings.\nexit 1"],
   ["unknown", "", "frobnicate", "the widget is feeling blue today\nexit 3"]
 ];
 let good = 0; const bad = [];
@@ -37,7 +38,7 @@ for (const [prim, contrib, cmd, out] of CASES) {
   if (c.primary === prim && (!contrib || c.contributing.includes(contrib))) good++; else bad.push(cmd + " -> " + c.primary + "+" + c.contributing.join("/") + " (wanted " + prim + (contrib ? "+" + contrib : "") + ")");
 }
 ok(good === CASES.length, "every family recognises its errors, with what contributed (" + good + "/" + CASES.length + ")", bad.join(" ; "));
-ok(D.families().length === 16 && D.families().every(f => f.id && f.name && f.signs && f.checks && f.causes && f.fixes && /^(root|surface)$/.test(f.layer)), "16 diagnostic methods are registered, each with signs, checks, causes and fixes");
+ok(D.families().length === 17 && D.families().every(f => f.id && f.name && f.signs && f.checks && f.causes && f.fixes && /^(root|surface)$/.test(f.layer)), "17 diagnostic methods are registered, each with signs, checks, causes and fixes");
 
 /* every case produces at least one cause and one rung; no cause is high without a check; every rung is complete and ordered */
 let shape = [], highNoCheck = [], order = [];
@@ -67,6 +68,11 @@ ok(!order.length, "every ladder is ordered inspect, repair, reconfigure, advance
   ok(s.facts.arch && s.facts.memAvailKb > 0 && s.facts.storageHomeKb > 0 && j.find(x => x.id === "t.hang").result === "unknown" && /timed out/.test(j.find(x => x.id === "t.hang").note), "facts are filled from the probe; a timed-out check is unknown, with the reason", s.facts.arch + ", " + D.util.mb(s.facts.memAvailKb));
   ok(s.missing.some(m => /Android version|Termux version/.test(m)), "what this machine could not report is listed as not collected", s.missing.slice(0, 2).join(" ; "));
   fs.unlinkSync(f);
+}
+/* the refused Termux link names the app and the permission */
+{
+  const s = D.snapshot({ cmd: "echo hi", out: CASES.find(c => c[0] === "link")[3] }, store()), c = D.classify(s), r = D.analyse(s, c, D.judgeChecks(D.planChecks(s, c), null, s));
+  ok(/Meridian Core does not hold Termux's permission/.test(r.finding.causes[0].text) && r.finding.causes[0].stated && r.fixes.some(f => /Give Meridian Core the Termux permission/.test(f.title) && /Additional permissions/.test(f.manual)), "a refused Termux link is recognised: which app, which permission, where to allow it", r.finding.causes[0].text.slice(0, 90));
 }
 /* redaction */
 {

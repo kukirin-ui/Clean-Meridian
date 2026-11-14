@@ -131,7 +131,7 @@
   function applyEvidence(snap, probe) {
     var S = probe ? probe.sections : {}, f = snap.facts;
     function get(id, what) { var r = S[id]; if (!r || r.state !== "done" || (r.rc !== 0 && !r.out)) { snap.missing.push(what + ": " + (!r ? "not collected" : r.state === "timeout" ? "the check timed out" : r.state === "skipped" ? "skipped, the time limit for checks was reached" : "the check failed")); return null; } return r.out; }
-    if (!probe) { snap.missing.push("phone and environment facts: Termux did not answer, so no check could run"); return snap; }
+    if (!probe) { if (!snap.missing.some(function (m) { return /^checks: not run/.test(m); })) snap.missing.push("phone and environment facts: Termux did not answer, so no check could run"); return snap; }
     if (probe.nocwd) snap.missing.push("working folder: " + snap.cwd + " could not be entered, checks ran from the home folder");
     f.arch = get("ev.arch", "CPU architecture"); f.kernel = get("ev.kernel", "kernel"); f.os = get("ev.os", "Android version"); f.sdk = get("ev.sdk", "Android API level");
     f.termux = get("ev.termux", "Termux version"); if (f.termux === "unknown") { f.termux = null; snap.missing.push("Termux version: not exported in this shell"); }

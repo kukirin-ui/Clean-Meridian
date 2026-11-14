@@ -140,10 +140,26 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
   ok(r.trail.length > 0 && r.trail.every(t => /^\?/.test(t) || /outside Android's shared storage/.test(t)) && r.causes.every(c => !/HIGH/.test(c.conf)) && /Not confirmed by a check/.test(r.causes[0].note), "with Termux silent every check is unknown and no cause is called confirmed", r.trail.join(" ; "));
   await p.evaluate(() => { window.__w.dead = false; });
 
-  /* 7. only a command, no error text */
-  await p.evaluate(() => { const t = document.getElementById("dgin"); t.value = "$ ls"; t.dispatchEvent(new Event("input", { bubbles: true })); document.getElementById("dggo").click(); });
-  await p.waitForTimeout(200);
-  ok(await p.evaluate(() => /error text/.test((document.querySelector(".toast") || {}).textContent || "")), "a command with no error text asks for the error");
+  /* 7. a command pasted where an error belongs: it is offered to be run first, and a failure is then diagnosed from its real output */
+  await p.evaluate(() => { const t = document.getElementById("dgin"); t.value = "python app.py"; t.dispatchEvent(new Event("input", { bubbles: true })); window.__w.flask = false; document.getElementById("dggo").click(); });
+  await p.waitForTimeout(300);
+  ok(await p.evaluate(() => /This is a command, not an error/.test(document.getElementById("dgres").innerText) && document.getElementById("dgaskcmd").value === "python app.py" && !!document.getElementById("dgrunask") && !document.querySelector("#dgres .dglad")), "a pasted command is not diagnosed as if it were an error; it is offered to be run first");
+  await p.evaluate(() => document.getElementById("dgrunask").click());
+  await p.waitForFunction(() => !!document.querySelector("#dgres .dglad"), null, { timeout: 30000 }).catch(() => { }); await p.waitForTimeout(200);
+  r = await report();
+  ok(r.prob === "Something is missing" && /flask/.test((r.causes[0] || {}).text || ""), "after it fails, the diagnosis starts by itself from the real output", r.prob);
+  /* 8. the Console is busy: a fix does not start, and that is not called a failed fix */
+  await p.evaluate(() => { busy = true; [...document.querySelectorAll("#dgres .dgfix")].find(f => /pip install/i.test(f.querySelector(".dgfh b").textContent)).querySelector("[data-dgrun]").click(); });
+  await p.waitForTimeout(300);
+  ok(await p.evaluate(() => { const o = /still running in the Console/.test((document.querySelector(".toast") || {}).textContent || "") && !document.querySelector("#dgres .dgv") && !document.querySelector("#dgres .dgfix .dgst"); busy = false; return o; }), "while another command runs, a fix does not start and no verdict is invented");
+  /* 9. nothing starts on a tap: Storage opens the run sheet, with what it does and the commands */
+  await p.evaluate(() => goNav({ view: "console", more: "menu", openCmd: "" })); await p.waitForTimeout(500);
+  const before = await p.evaluate(() => window.__ran.length);
+  await p.evaluate(() => { const b = document.querySelector('#v16corner [data-k="store"]'); if (b) b.click(); }); await p.waitForTimeout(300);
+  ok(await p.evaluate(n => { const sh = document.getElementById("sheet"); return window.__ran.length === n && sh && !sh.hidden && /termux-setup-storage/.test((document.getElementById("askcmd") || {}).value || "") && /Links the phone's shared folders/.test(sh.innerText); }, before), "Storage shows what it will do and its commands first; nothing has run");
+  await p.evaluate(() => document.getElementById("askrun").click()); await p.waitForTimeout(1200);
+  const sent = await p.evaluate(() => window.__ran.filter(c => /storage/.test(c)).pop() || ""); if (!/^exec/.test(sent)) console.log("SENT", JSON.stringify(sent.slice(0, 300)));
+  ok(/^exec <\/dev\/null\n/.test(sent) && /\[ -d "\$HOME\/storage\/shared" \] && echo "Shared storage is already linked\." \|\| termux-setup-storage/.test(sent), "a job gets no terminal input, and storage is not rebuilt when it is already linked");
 
   /* Plan: the tools to install are under Plan, steps are locked $ commands */
   await p.evaluate(() => goNav({ view: "plan", more: "menu", openCmd: "" })); await p.waitForTimeout(400);
