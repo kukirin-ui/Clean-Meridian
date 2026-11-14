@@ -2,7 +2,7 @@
 # Termux: signs the five unsigned APKs from the GitHub Actions artifact with the family key and copies them to Download.
 #   sh tools/sign-all.sh                  finds the artifact by itself (see below)
 #   sh tools/sign-all.sh FOLDER|FILE.zip  the folder with the unsigned APKs, or the artifact .zip as downloaded
-#   sh tools/sign-all.sh --gh             downloads the newest "meridian-unsigned" artifact with the GitHub CLI first (gh auth login once)
+#   sh tools/sign-all.sh --gh [RUN]       downloads the "meridian-unsigned" artifact of build RUN (or the newest one) with the GitHub CLI first
 # Without an argument it looks, in this order, for: ./meridian-unsigned (what "gh run download -n meridian-unsigned" makes),
 #   ~/meridian-unsigned, ~/storage/downloads/meridian-unsigned, then the newest meridian-unsigned*.zip in ./, ~ or Download.
 # Key: ~/meridian-keys/meridian-family-243.p12 (alias family), or MF_KEY=…  Password: asked, or MF_KEY_PASS=…
@@ -27,7 +27,8 @@ IN=""
 if [ "$1" = "--gh" ]; then
   command -v gh >/dev/null 2>&1 || { echo "The GitHub CLI is missing: pkg install gh, then gh auth login" >&2; exit 1; }
   TMP=$(mktemp -d)
-  (cd "$ROOT" && gh run download --name meridian-unsigned --dir "$TMP") || { echo "gh could not download the meridian-unsigned artifact (is the newest build finished?)" >&2; exit 1; }
+  # "--gh RUN" takes that build's artifact; plain "--gh" takes the newest one, which right after a push can be the previous commit's
+  (cd "$ROOT" && gh run download ${2:+"$2"} --name meridian-unsigned --dir "$TMP") || { echo "gh could not download the meridian-unsigned artifact (is the newest build finished?)" >&2; exit 1; }
   IN="$TMP"
 elif [ -n "$1" ]; then
   P=$(abs "$1")
