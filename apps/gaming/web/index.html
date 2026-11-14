@@ -777,7 +777,7 @@ const ACCENTS = {   /* the family colours (MfxFamily), in the order the settings
 const LANGS = [["en","English"]];   /* English only for now */
 const I18N = {
 en: {
-navHome:"Dashboard",navHardware:"Hardware",navSystem:"System",navBattery:"Battery",navSecurity:"Security",connect:"Connect",disconnect:"Disconnect",connected:"Connected",allowTermux:"Allow Termux",noTermux:"No Termux",notConnected:"Not connected",
+navHome:"Home",navHardware:"Hardware",navSystem:"System",navBattery:"Battery",navSecurity:"Security",connect:"Connect",disconnect:"Disconnect",connected:"Connected",allowTermux:"Allow Termux",noTermux:"No Termux",notConnected:"Not connected",
 settingsAria:"Settings",run:"Run",
 machine:"Machine",library:"Library",links:"Links",setup:"Setup",titleSetup:"Setup",titleHardware:"Hardware",titleSystem:"System",titleBattery:"Battery",titleSecurity:"Security",titleSettings:"Settings",titleLinks:"Links",titleAbout:"About",titleSupport:"Support",titleHome:"Dashboard",contactSupport:"Contact Support",systemStrained:"System strained",systemOptimal:"System optimal",cpu:"CPU",gpu:"GPU",ram:"RAM",battery:"Battery",heat:"Bat. Temp.",voltage:"Voltage",ramFree:"RAM free",memory:"Memory",virtual:"Virtual",deviceCare:"Device care",settings:"Settings",about:"About",liveClocks:"Live clocks",hold:"Hold",live:"Live",storage:"Storage",network:"Network",testSpeed:"Test network speed",testing:"Testing…",noRamPlus:"No RAM Plus",usedOf:" used · ",reading:"Reading…",
 look:"Look",theme:"Theme",themeSystem:"System",themeDark:"Dark",themeLight:"Light",themeOled:"OLED",accent:"Accent",feel:"Feel",refresh:"Refresh",refreshSaver:"Battery-saver 2s",refreshNormal:"Normal 1s",refreshLive:"Live 250ms",haptics:"Haptics",on:"On",off:"Off",motion:"Motion",motionSystem:"System",motionOff:"Off",motionOn:"On",motionTestOn:"Motion is on — this bar just faded in.",motionTestOff:"Motion is off: the background stands still.",language:"Language",shortcuts:"Keyboard shortcuts",
@@ -4671,10 +4671,10 @@ mFamilyPrefsPull();
     return '<section class="g4live" id="' + id + '">'
       + '<div class="g4lhead"><span class="g4dot"></span><b>Live</b><small id="' + id + '-src">' + (haveCore() ? 'read through Meridian Core every 2 s' : 'Core not connected: load, GPU and power need Core') + '</small></div>'
       + (opt.ram === false ? '' : '<div class="g4ram"><div><small>Usable RAM</small><b id="' + id + '-ram">—</b><span id="' + id + '-ramsub"></span></div><div class="g4ringwrap"><svg viewBox="0 0 36 36" class="g4ring"><circle cx="18" cy="18" r="15.5"/><circle id="' + id + '-ringv" cx="18" cy="18" r="15.5" pathLength="100" style="stroke-dasharray:0 100"/></svg></div></div>')
-      + '<button type="button" class="g4metric" data-g4cpu="' + id + '"><div class="g4mt"><small>CPU</small><b id="' + id + '-cpu">—</b><em id="' + id + '-load"></em><i class="g4chev">›</i></div><canvas class="g4g" id="' + id + '-gcpu"></canvas></button>'
+      + (opt.graphs === false ? '' : '<button type="button" class="g4metric" data-g4cpu="' + id + '"><div class="g4mt"><small>CPU</small><b id="' + id + '-cpu">—</b><em id="' + id + '-load"></em><i class="g4chev">›</i></div><canvas class="g4g" id="' + id + '-gcpu"></canvas></button>'
       + '<div class="g4cores" id="' + id + '-cores" hidden></div>'
-      + '<div class="g4metric"><div class="g4mt"><small>GPU</small><b id="' + id + '-gpu">—</b><em id="' + id + '-gpusub"></em><em class="g4src" id="' + id + '-gpusrc"></em></div><canvas class="g4g" id="' + id + '-ggpu"></canvas></div>'
-      + (opt.power === false ? '' : '<div class="g4row3"><div><small>CPU temp</small><b id="' + id + '-tc">—</b></div><div><small>Battery</small><b id="' + id + '-tb">—</b></div><div><small>Power</small><b id="' + id + '-pw">—</b></div></div>')
+      + '<div class="g4metric"><div class="g4mt"><small>GPU</small><b id="' + id + '-gpu">—</b><em id="' + id + '-gpusub"></em><em class="g4src" id="' + id + '-gpusrc"></em></div><canvas class="g4g" id="' + id + '-ggpu"></canvas></div>')
+      + (opt.power === false ? '' : '<div class="g4row3" id="' + id + '-row3" hidden><div><small>CPU temp</small><b id="' + id + '-tc">—</b></div><div><small>Battery</small><b id="' + id + '-tb">—</b></div><div><small>Power</small><b id="' + id + '-pw">—</b></div></div>')
       + '</section>';
   };
   G4.bindLive = function (id) {
@@ -4694,6 +4694,7 @@ mFamilyPrefsPull();
       var tc = $(id + '-tc'); if (tc) tc.textContent = r.cpuTemp ? r.cpuTemp.toFixed(1) + ' °C' : '—';
       var tb = $(id + '-tb'); if (tb) tb.textContent = r.bat.t ? r.bat.t.toFixed(1) + ' °C' : '—';
       var pw = $(id + '-pw'); if (pw) pw.textContent = r.bat.w != null ? r.bat.w.toFixed(2) + ' W · ' + Math.round(Math.abs(r.bat.ma)) + ' mA' : '—';
+      var r3 = $(id + '-row3'); if (r3) r3.hidden = !(r.cpuTemp || r.bat.t || r.bat.w != null);   /* three dashes tell nothing: the row shows once a reading exists */
       graph($(id + '-gcpu'), T.hist.cpu, { max: Math.max(1, Math.max.apply(null, r.cores.map(function (c) { return c.max / 1000; }).concat([1]))) });
       graph($(id + '-ggpu'), T.hist.gpu, { max: 100, empty: r.local ? 'GPU load needs Core' : 'waiting for readings…' });
       var cs = $(id + '-cores');
@@ -4797,7 +4798,7 @@ mFamilyPrefsPull();
     var sel = isoSel(), opt = isoOpt(), list = apps(), q = ISO.q.toLowerCase(), core = haveCore();
     var names = {}; list.forEach(function (a) { names[a.pkg] = a.label; });
     var h = '<div class="stack g4page">';
-    h += G4.livePanel('g4iso-live');
+    h += G4.livePanel('g4iso-live', { graphs: false, power: false });   /* Isolate is about memory: the clocks and graphs live on the Dashboard only */
     h += '<div id="g4vkbox">' + G4.vkHtml() + '</div>';
     h += '<article class="g4card"><div class="g4ch"><b>Isolate</b><small>' + sel.length + ' kept running</small></div>'
       + '<p class="g4note">Tick the app (or apps) you want to use. Everything else that is running is force-stopped through Meridian Core, except what Android and your chosen apps need: System UI, phone and network, keyboard, launcher, WebView, Meridian Family and Termux' + (opt.gms ? ', and Google Play services' : '') + '.</p>';

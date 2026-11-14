@@ -524,10 +524,12 @@
   var OVER = '#sheet:not([hidden]),.x-sheet,.x-shade,#settingsheet,.sheet:not([hidden]):not(#sheet),.modal:not([hidden]),.x-drawer.on,.x-drawer.open';
   function overlay() { var o = D.querySelector(OVER); return o && o.offsetParent !== null || (o && getComputedStyle(o).position === 'fixed') ? o : null; }
   var trail = [];
-  function animate(el, leaving) {
+  function animate(el, leaving, sheet) {
     if (!el || !el.animate || col.motion === 'reduce') return;
-    var from = leaving ? { transform: 'scale(1.06)', filter: 'blur(9px)', opacity: 0 } : { transform: 'scale(.93)', filter: 'blur(10px)', opacity: 0 };
-    try { el.animate([from, { transform: 'none', filter: 'blur(0)', opacity: 1 }], { duration: leaving ? 300 : 340, easing: 'cubic-bezier(.2,.8,.2,1)' }); } catch (e) { }
+    /* A page change moves only what is inside the window, and only a little: the window itself stays, so the
+       background never flashes through. No blur and no scale: on a phone they cost frames and showed as tearing. */
+    var from = sheet ? { transform: 'translateY(14px)', opacity: 0 } : { transform: 'translateY(' + (leaving ? -8 : 8) + 'px)', opacity: 0 };
+    try { el.animate([from, { transform: 'none', opacity: 1 }], { duration: sheet ? 220 : 180, easing: 'cubic-bezier(.2,.8,.2,1)' }); } catch (e) { }
   }
   function backish(t) {
     if (!t) return false;
@@ -539,16 +541,20 @@
     var t = e.target && e.target.closest ? e.target.closest('button,a,[role=button],[data-go],[data-view],[data-more],[data-xgo],.tile,.x-it') : null;
     if (!t) return;
     var s0 = sig(), o0 = overlay(), back = backish(t);
-    requestAnimationFrame(function () { requestAnimationFrame(function () {
+    /* checked in the frame of the tap itself, before the new page is first drawn (a frame later it had already
+       been shown once and then vanished for the effect); once more a frame later for pages that draw late */
+    var tries = 0;
+    requestAnimationFrame(function check() {
       var s1 = sig(), o1 = overlay();
+      if (s1 === s0 && (o1 === o0 || !o1) && ++tries < 2) { requestAnimationFrame(check); return; }
       if (o1 && o1 !== o0 && !(o0 && o1.id && o1.id === o0.id && o0.isConnected)) {   /* a sheet opened */
-        animate(o1.querySelector('.panel,.x-sheetin,.x-panel,article') || o1, false); return;
+        animate(o1.querySelector('.panel,.x-sheetin,.x-panel,article') || o1, false, true); return;
       }
       if (s1 === s0) return;
       var leaving = back || (trail.length > 1 && trail[trail.length - 2] === s1);
       if (leaving) { trail.pop(); } else { trail.push(s1); if (trail.length > 30) trail.shift(); }
-      animate(D.getElementById('main') || D.querySelector('.x-main,main'), leaving);
-    }); });
+      animate(D.querySelector('.winbody') || D.getElementById('main') || D.querySelector('.x-main,main'), leaving);
+    });
   }, true);
 
   /* ================= Motion level (2.5.1): High / Mid / Low, one family setting (m-prefs.level) ================= */

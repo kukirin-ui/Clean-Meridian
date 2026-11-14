@@ -50,7 +50,7 @@
   page.innerHTML = '<div id="cpwrap"><div id="cphead"><button id="cpback" class="cpbtn" type="button">&#8249; MENU</button><b>CORE</b><span style="width:70px"></span></div>'
     + '<div id="cpblocks">'
     + '<div class="cpb wide" data-cp="helper"><i class="gl"></i><span class="dot" id="cpdot"></span><small>Helper on this phone</small><strong id="cp-helper">—</strong><em id="cp-helper-s">Reading…</em>'
-    + '<div class="row"><button type="button" class="cpbtn solid" data-act="link" id="cp-link">Connect</button><button type="button" class="cpbtn" data-act="wireless">Wireless debugging</button><button type="button" class="cpbtn" data-act="pairsheet" id="cp-pairbtn">Pair</button></div></div>'
+    + '<div class="row"><button type="button" class="cpbtn solid" data-act="link" id="cp-link">Connect</button><button type="button" class="cpbtn" data-act="wireless" id="cp-wl" hidden>Wireless debugging</button><button type="button" class="cpbtn" data-act="pairsheet" id="cp-pairbtn">Pair</button></div></div>'
     + '<div class="cpb wide" data-cp="priority"><i class="gl"></i><small>This phone</small><strong id="cp-priority">Priority</strong><em id="cp-priority-s">High keeps Meridian awake and in front for long model runs.</em>'
     + '<div class="row"><button type="button" class="cpbtn" data-act="prio" data-arg="high">High priority</button><button type="button" class="cpbtn" data-act="prio" data-arg="normal">Normal</button></div></div>'
     + blk('ram', 'Free RAM', '—', 'Tap to release') + blk('gpu', 'GPU clock', '—', 'Through the helper')
@@ -109,8 +109,10 @@
     var up = s.phase === 'CONNECTED' || (st2 && st2.helper === 1);
     $('cp-helper').textContent = PH[s.phase] || (up ? 'Connected' : 'Disconnected');
     $('cp-helper-s').textContent = up ? 'Wi-Fi can be off, mobile data can be on. After a reboot, turn Wireless debugging on once and tap Reconnect.'
-      : s.paired ? 'Paired before. Turn Wireless debugging on, then Reconnect.' : 'Not paired yet: open Wireless debugging, tap "Pair device with pairing code", then Pair here.';
+      : s.paired ? 'Paired before. Turn Wireless debugging on, then Reconnect.' : 'Not paired yet: tap Pair and follow the three steps.';
     if (s.detail && !up) $('cp-helper-s').textContent += ' (' + s.detail + ')';
+    /* not paired: only Pair (its sheet opens Wireless debugging itself). Paired: Wireless debugging for after a reboot, and Pair again */
+    var wl = $('cp-wl'), pr = $('cp-pairbtn'); if (wl && pr) { wl.hidden = !s.paired; pr.textContent = s.paired ? 'Pair again' : 'Pair'; }
     $('cpdot').className = 'dot' + (up ? ' on' : '');
     $('cp-link').textContent = up ? 'Disconnect' : (s.paired ? 'Reconnect' : 'Connect');
     $('cp-pairbtn').style.display = s.paired && up ? 'none' : '';

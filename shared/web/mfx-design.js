@@ -72,7 +72,9 @@
     LIGHT('.wintop>b') + '{background:linear-gradient(180deg,#141826,color-mix(in srgb,' + A + ' 80%,#141826));-webkit-background-clip:text;background-clip:text}',
     Q + '.wintop::after{height:1px!important;background:linear-gradient(90deg,transparent,color-mix(in srgb,' + A + ' 70%,transparent) 30%,#fff 50%,color-mix(in srgb,' + A + ' 70%,transparent) 70%,transparent)!important;opacity:.5!important;box-shadow:0 0 14px ' + A + '!important;animation:qbreath 4s ease-in-out infinite!important}',
     /* section lines run edge to edge in the accent, with two lights that mirror each other (they cross when Motion is on, rest when it is off) */
-    Q + '.kv::before,' + Q + '.stack>.sec::before,' + Q + '.desk>.sec::before,' + Q + '.rowline::after,' + Q + '.accordion::before,' + Q + '.setrow::before,' + Q + '.deskfoot::before,' + Q + '.bend,html.mfx-q:root .stack>.plate+.plate::before{' + LINE + '}',
+    Q + '.kv::before,' + Q + '.stack>.sec::before,' + Q + '.desk>.sec::before,' + Q + '.rowline::after,' + Q + '.setrow::before,' + Q + '.deskfoot::before,' + Q + '.bend{' + LINE + '}',
+    /* a framed card or folder has its own border: a light line drawn on top of that border crossed it */
+    'html.mfx-q:root .stack>.plate+.plate::before,' + Q + '.accordion::before{display:none!important}',
     Q + '.kv{border-top-color:transparent!important;border-bottom-color:transparent!important}',
     /* cards and tiles: a thin tint and a lit edge, no blur, so the scene stays visible behind them */
     all(CELL) + '{background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.015))!important;border:1px solid var(--q-frame)!important;border-radius:var(--fam-r)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:inset 0 1px 0 var(--q-shine),0 0 9px -3px ' + A + ';animation:qglow 3.6s steps(27) infinite}',
