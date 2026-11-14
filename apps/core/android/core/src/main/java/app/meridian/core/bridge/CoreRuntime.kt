@@ -125,19 +125,39 @@ object CoreRuntime {
         Elevation.get(requireNotNull(app)).disconnect()
     }
 
-    fun openWirelessDebugging() {
-        val ctx = app ?: return
-        try {
-            ctx.startActivity(
-                Intent("android.settings.APPLICATION_DEVELOPMENT_SETTINGS")
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            )
-        } catch (_: Exception) {
-            ctx.startActivity(
-                Intent(Settings.ACTION_DEVICE_INFO_SETTINGS)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            )
+    /**
+     * Opens Developer options at Wireless debugging. Returns "" when a settings screen was opened as asked,
+     * otherwise a sentence for the user. Samsung closes Developer options at once, with no error, while they
+     * are switched off, which made this button look dead: that case is checked first and said out loud.
+     */
+    fun openWirelessDebugging(): String {
+        val ctx = app ?: return "Core is still starting. Try again in a moment."
+        val devOn = try {
+            Settings.Global.getInt(ctx.contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1
+        } catch (_: Exception) { true }
+        if (!devOn) {
+            val msg = "Developer options are off. Open About phone > Software information, tap Build number 7 times, then tap this button again."
+            if (!openSettings(ctx, Intent(Settings.ACTION_DEVICE_INFO_SETTINGS))) openSettings(ctx, Intent(Settings.ACTION_SETTINGS))
+            say(ctx, msg)
+            return msg
         }
+        val dev = Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
+            .putExtra(":settings:fragment_args_key", "toggle_adb_wireless")
+        if (openSettings(ctx, dev)) return ""
+        if (openSettings(ctx, Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))) return ""
+        val msg = "This phone did not open Developer options. Open Settings > Developer options > Wireless debugging by hand."
+        openSettings(ctx, Intent(Settings.ACTION_SETTINGS))
+        say(ctx, msg)
+        return msg
+    }
+
+    private fun openSettings(ctx: Context, intent: Intent): Boolean = try {
+        ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        true
+    } catch (_: Exception) { false }
+
+    private fun say(ctx: Context, text: String) {
+        main.post { try { android.widget.Toast.makeText(ctx, text, android.widget.Toast.LENGTH_LONG).show() } catch (_: Exception) {} }
     }
 
     fun refreshConnectedApps() {

@@ -226,7 +226,10 @@ public class HubActivity extends Activity {
             Object st = kInstance("app.meridian.core.state.CoreState");
             if ("start".equals(name)) call(rt, "startCore");
             else if ("stop".equals(name)) call(rt, "stopCore");
-            else if ("wireless".equals(name)) call(rt, "openWirelessDebugging");
+            else if ("wireless".equals(name)) {
+                Object note = call(rt, "openWirelessDebugging");   /* "" when the screen opened, else what to tell the user */
+                if (note != null && String.valueOf(note).length() > 0) return "{\"ok\":true,\"note\":" + js(String.valueOf(note)) + "}";
+            }
             else if ("priority".equals(name)) call(rt, "setAppPriority", getPackageName(), "high".equals(arg) ? "high" : "normal");
             else if ("clearlog".equals(name)) call(rt, "clearLog");
             else if ("update".equals(name)) call(kInstance("app.meridian.core.bridge.FamilyCenter"), "checkForUpdate");

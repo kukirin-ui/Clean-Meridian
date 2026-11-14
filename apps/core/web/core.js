@@ -148,6 +148,7 @@
   }
   W.coreActionDone = function (name, r) {
     if (!r || !r.ok) { toast((r && r.error) ? 'Core: ' + r.error : 'Core did not answer'); }
+    else if (r.note) toast(r.note);
     else if (name === 'update') toast('Checking for updates…');
     else if (name === 'priority') toast('Priority request sent to the helper');
     setTimeout(refresh, 400); setTimeout(refresh, 1800);
