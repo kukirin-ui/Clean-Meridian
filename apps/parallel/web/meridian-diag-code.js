@@ -14,7 +14,8 @@
   var D = W.MeridianDiag; if (!D) return;
   var q = D.util.q;
   var LANGS = {
-    python: { name: "Python", ext: "py" }, javascript: { name: "JavaScript", ext: "js" }, cpp: { name: "C++", ext: "cpp" }, c: { name: "C", ext: "c" }, shell: { name: "Shell script", ext: "sh" }
+    python: { name: "Python", ext: "py" }, javascript: { name: "JavaScript", ext: "js" }, cpp: { name: "C++", ext: "cpp" }, c: { name: "C", ext: "c" }, shell: { name: "Shell script", ext: "sh" },
+    json: { name: "JSON", ext: "json" }, yaml: { name: "YAML", ext: "yml" }, env: { name: ".env file", ext: "env" }, sql: { name: "SQL", ext: "sql" }
   };
 
   /* ---------- what was pasted: code, and in which language ---------- */
@@ -22,6 +23,14 @@
     var t = String(text || "").replace(/\r/g, ""), lines = t.split("\n").filter(function (l) { return l.trim(); });
     if (lines.length < 2 && t.length < 60 && !/[{};]\s*$/.test(t)) return null;
     if (/^Traceback \(most recent call last\)|^\s*File "[^"]+", line \d+|\bexit \d+\s*$|: command not found|^E: |fatal error:|^make(\[\d+\])?: \*\*\*|^\S+:\d+:\d+: (error|warning):/m.test(t)) return null;   /* an error log, not code */
+    /* data and config first: they are recognised by their whole shape, not by keywords */
+    var body = lines.filter(function (l) { return !/^\s*(#|\/\/|--)/.test(l); }), share = function (re) { return body.length ? body.filter(function (l) { return re.test(l); }).length / body.length : 0; };
+    function as(k) { return { lang: k, name: LANGS[k].name, ext: LANGS[k].ext, score: 9 }; }
+    var codey = /\b(function|const|let|var|def|class|import|#include|return)\b|=>/.test(t);
+    if (/^\s*[\[{]/.test(t) && /[\]}],?\s*$/.test(t) && /["']?[\w$-]+["']?\s*:/.test(t) && !codey) return as("json");
+    if (!/^#!/.test(t) && body.length >= 2 && share(/^\s*(?:export\s+)?[A-Za-z_][A-Za-z0-9_.-]*\s*=\s*[^=]*$/) >= 0.75 && share(/^\s*(?:export\s+)?[A-Z_][A-Z0-9_]*\s*=/) >= 0.6 && !/\$\(|`|\bif \[|;\s*then\b|\bfi\b/.test(t) && !codey) return as("env");
+    if (/^\s*(?:SELECT|INSERT\s+INTO|UPDATE|DELETE\s+FROM|CREATE\s+(?:TABLE|INDEX|VIEW)|ALTER\s+TABLE|DROP\s+(?:TABLE|INDEX|VIEW)|WITH\s+\w+\s+AS)\b/im.test(t) && !codey && !/[`$]\{|\bdb\.|\bexecute\(/.test(t) && share(/^\s*(?:SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER|DROP|WITH|FROM|WHERE|SET|VALUES|JOIN|LEFT|RIGHT|INNER|ORDER|GROUP|HAVING|LIMIT|AND|OR|ON|\(|\)|[\w"`.]+\s+[\w()]+[, ]|\w+,?$|.*;\s*$)/i) >= 0.8) return as("sql");
+    if (body.length >= 2 && !codey && !/[;{]\s*$/m.test(t) && share(/^\s*(?:-\s+)?["']?[\w .\/-]+["']?\s*:(?:\s|$)|^\s*-\s+\S|^\s*---\s*$/) >= 0.7 && !/^\s*(?:if|for|while|elif|else|try|except|with)\b.*:\s*$/m.test(t)) return as("yaml");
     var s = { python: 0, javascript: 0, cpp: 0, c: 0, shell: 0 };
     function add(k, re, w) { var m = t.match(re); if (m) s[k] += (w || 1) * Math.min(m.length, 4); }
     add("python", /^\s*def \w+\(.*\):\s*$/gm, 4); add("python", /^\s*(?:from \S+ )?import [\w., ]+$/gm, 3); add("python", /^\s*(?:if|for|while|elif|else|try|except|with|class)\b.*:\s*(?:#.*)?$/gm, 2); add("python", /\bself\.|\bprint\(|\blen\(|\bNone\b|\bTrue\b|\bFalse\b|^\s*#(?!include|!|define)/gm, 1);
@@ -59,6 +68,12 @@
     } else if (lang === "shell") {
       tool("cc.sh.syntax", "bash can read the script (syntax)", "bash", "bash -n " + f, 5, function (o, rc) { if (rc === 0) return []; var m = String(o).match(/line (\d+): (.+)/); return [{ line: m ? Number(m[1]) : 0, sev: "error", title: m ? m[2] : String(o).trim(), detail: "", fix: "" }]; });
       tool("cc.sh.lint", "shellcheck finds no mistakes", "shellcheck", "command -v shellcheck >/dev/null || { echo NOSHELLCHECK; exit 0; }; shellcheck -f gcc " + f, 10, function (o) { if (/NOSHELLCHECK/.test(o)) return null; return clangFindings(String(o).replace(/: note: /g, ": warning: ")); });
+    } else if (lang === "yaml") {
+      tool("cc.yml.parse", "PyYAML can read the file", "PyYAML", "command -v python >/dev/null || { echo NOPYYAML; exit 0; }; python -c 'import sys\ntry:\n    import yaml\nexcept ImportError:\n    print(\"NOPYYAML\"); sys.exit(0)\ntry:\n    list(yaml.safe_load_all(open(sys.argv[1])))\nexcept yaml.YAMLError as e:\n    m = getattr(e, \"problem_mark\", None)\n    print(\"YAMLERR:%d:%s\" % ((m.line + 1) if m else 0, (getattr(e, \"problem\", None) or str(e)).replace(chr(10), \" \"))); sys.exit(1)' " + f, 10,
+        function (o) { if (/NOPYYAML/.test(o)) return null; var m = String(o).match(/YAMLERR:(\d+):(.*)/); return m ? [{ line: Number(m[1]), sev: "error", title: "YAML cannot be read: " + m[2].trim(), detail: "A program that loads this file stops here.", fix: "" }] : []; });
+    } else if (lang === "sql") {
+      tool("cc.sql.syntax", "SQLite can read the statements (syntax only, by SQLite's rules)", "sqlite3", "command -v sqlite3 >/dev/null || { echo NOSQLITE; exit 0; }; sqlite3 :memory: \".read $__md_f\" 2>&1 | grep -iE 'syntax error|incomplete input|unrecognized token' ; true", 10,
+        function (o) { if (/NOSQLITE/.test(o)) return null; var F = [], re = /(?:near line (\d+): )?(.*(?:syntax error|incomplete input|unrecognized token).*)/gi, m; while ((m = re.exec(o))) F.push({ line: Number(m[1] || 0), sev: "error", title: m[2].replace(/^(Parse error|Error):?\s*/i, "").trim(), detail: "Checked with SQLite. Syntax that only MySQL or PostgreSQL know can be reported here although it is right there.", fix: "" }); return F; });
     }
     return T;
   }
@@ -95,7 +110,58 @@
       each(text, /\b(\w+)\s*=\s*new\s+\w+\s*(\[)?/g, function (m, ln) { if (new RegExp("delete\\s*(?:\\[\\s*\\])?\\s*" + m[1] + "\\b|unique_ptr|shared_ptr|make_unique").test(text)) return; add(ln, "warning", "'" + m[1] + "' is allocated with new and never freed", "Every call leaks that memory.", m[2] ? "Use std::vector, or delete[] " + m[1] + " before returning." : "Use std::unique_ptr, or delete " + m[1] + "."); });
       each(text, /\b(\w+)\s*=\s*(?:\([^)]*\)\s*)?malloc\(/g, function (m, ln) { if (new RegExp("free\\(\\s*" + m[1] + "\\s*\\)").test(text)) return; add(ln, "warning", "'" + m[1] + "' is allocated with malloc and never freed", "Every call leaks that memory.", "Call free(" + m[1] + ") when it is no longer needed."); });
     }
+    if (lang === "json") {
+      /* the app's own JSON parser is a real tool, and needs no Termux */
+      try { JSON.parse(text); } catch (e) { var msg = String(e && e.message || e), pm = msg.match(/position (\d+)/), lm = msg.match(/line (\d+)/), ln0 = lm ? Number(lm[1]) : pm ? lineOf(text, Number(pm[1])) : 0;
+        F.push({ line: ln0, sev: "error", source: "tool:JSON parser (in the app)", title: "This is not valid JSON: " + msg.replace(/^JSON\.parse: /, "").replace(/ in JSON.*$/, "").slice(0, 90), detail: "A program that loads this file stops here.", fix: "" }); }
+      if (F.length) {   /* the usual reasons, only when the parser refused the file */
+      each(text, /,\s*\n?\s*[}\]]/g, function (m, ln) { add(ln, "error", "A comma before a closing bracket", "JSON does not allow a comma after the last item.", "Remove the last comma."); });
+      each(text, /^\s*(?:\/\/|\/\*|#)/gm, function (m, ln) { add(ln, "error", "A comment in JSON", "JSON has no comments; most programs refuse the file.", "Remove the comment, or keep notes in a \"_comment\" key."); });
+      each(text, /(^|[{,\[]\s*)'[^'\n]*'\s*:|:\s*'[^'\n]*'/gm, function (m) { add(lineOf(text, m.index + m[0].length), "error", "Single quotes", "JSON accepts only double quotes for names and text.", "Use \"...\"."); });
+      each(text, /(^|[{,]\s*)[A-Za-z_$][\w$]*\s*:/gm, function (m) { add(lineOf(text, m.index + m[0].length), "error", "A name without quotes", "In JSON every name is written in double quotes.", "Write \"name\": value."); });
+      each(text, /:\s*(?:undefined|NaN|None|True|False)\b/g, function (m, ln) { add(ln, "error", "A value JSON does not have", "JSON knows true, false and null, written in small letters.", "Use true, false or null."); });
+      }
+    }
+    if (lang === "yaml") {
+      each(text, /^ *\t+/gm, function (m, ln) { add(ln, "error", "A tab is used for indentation", "YAML does not allow tabs before a name; the file fails to load.", "Replace the tab with spaces (2 per level)."); });
+      each(text, /^\s*(?:- )?[\w.-]+:[^\s\n\/]/gm, function (m, ln) { if (/:\/\//.test(m[0]) || /^\s*(?:- )?\d+:\d/.test(m[0])) return; add(ln, "error", "No space after the colon", "\"key:value\" is read as one text, not as a key with a value.", "Write \"key: value\"."); });
+      each(text, /:\s+(?:yes|no|on|off|y|n)\s*$/gim, function (m, ln) { add(ln, "warning", "yes / no / on / off without quotes", "Many YAML readers turn these into true or false. A country code \"NO\" or a version \"on\" is lost that way.", "Put the value in quotes if you mean the word."); });
+      each(text, /:\s+\d+\.\d+0\s*$|:\s+0\d+\s*$/gm, function (m, ln) { add(ln, "warning", "A number that may lose its form", "1.10 becomes 1.1 and 010 may be read as 8. Versions and codes change silently.", "Put versions, codes and phone numbers in quotes."); });
+      var seenY = {}, indents = [];
+      text.split("\n").forEach(function (l, i) { var m = l.match(/^( *)([\w.-]+):/); if (m && !m[1]) { if (seenY[m[2]]) add(i + 1, "error", "The key '" + m[2] + "' appears twice", "The second one replaces the first (it was on line " + seenY[m[2]] + "), without any message.", "Keep one, or merge them."); else seenY[m[2]] = i + 1; }
+        var ind = l.match(/^( +)\S/); if (ind && !/^\s*#/.test(l)) indents.push([ind[1].length, i + 1]); });
+      var step = indents.length ? Math.min.apply(null, indents.map(function (x) { return x[0]; })) : 0;
+      if (step > 1) { var bad = indents.filter(function (x) { return x[0] % step; })[0]; if (bad) add(bad[1], "error", "Indentation does not match the rest of the file", "This line is indented by " + bad[0] + " spaces while the file uses steps of " + step + ". YAML reads structure from indentation.", "Indent by a multiple of " + step + " spaces."); }
+    }
+    if (lang === "env") {
+      var seenE = {};
+      text.split("\n").forEach(function (l, i) { var ln = i + 1; if (!l.trim() || /^\s*#/.test(l)) return;
+        var m = l.match(/^\s*(export\s+)?([A-Za-z_][A-Za-z0-9_.-]*)(\s*)=(\s*)(.*)$/);
+        if (!m) { add(ln, "error", "Not a NAME=value line", "Programs that read .env files skip or reject this line.", "Write NAME=value, or start the line with # for a note."); return; }
+        if (m[3] || m[4]) add(ln, "error", "Spaces around the = sign", "A shell reads \"NAME = value\" as a command called NAME; some .env readers keep the space as part of the value.", "Write NAME=value with no spaces.");
+        if (/[.-]/.test(m[2])) add(ln, "warning", "A dot or dash in the name '" + m[2] + "'", "A shell cannot use such a name as a variable.", "Use letters, digits and _ only.");
+        if (!/^["']/.test(m[5]) && /\s\S/.test(m[5].replace(/\s+#.*$/, ""))) add(ln, "error", "A value with spaces and no quotes", "Only the first word is kept, or the rest is run as a command.", "Put the value in double quotes.");
+        if (!/^["']/.test(m[5]) && /\S#/.test(m[5])) add(ln, "warning", "A # inside a value without quotes", "Some readers cut the value at the #.", "Put the value in quotes.");
+        if (/^["'][^"']*$/.test(m[5])) add(ln, "error", "A quote that is never closed", "", "Close the quote at the end of the value.");
+        if (seenE[m[2]]) add(ln, "warning", "'" + m[2] + "' is set twice", "The later line wins (first one is on line " + seenE[m[2]] + ").", "Keep one."); else seenE[m[2]] = ln; });
+      if (/(?:SECRET|TOKEN|KEY|PASSWORD|PASSWD)[A-Z0-9_]*\s*=\s*\S/i.test(text)) add(0, "risk", "This file holds secrets", "That is what a .env file is for, as long as it never reaches git or a chat.", "Check that .env is listed in .gitignore:  grep -n '^\\.env' .gitignore");
+    }
+    if (lang === "sql") {
+      each(text, /\b(DELETE\s+FROM|UPDATE)\s+[\w."`]+(?:\s+SET\s+[^;]*?)?\s*(?:;|$)/gi, function (m, ln) { if (/\bWHERE\b/i.test(m[0])) return; add(ln, "risk", m[1].toUpperCase().replace(/\s+/g, " ") + " without WHERE", "Every row of the table is changed or deleted.", "Add WHERE, and run it inside a transaction first: BEGIN; ... ; ROLLBACK;"); });
+      each(text, /(?:=|<>|!=)\s*NULL\b/gi, function (m, ln) { add(ln, "error", "Comparison with NULL using = or <>", "It is never true, so the query quietly returns nothing.", "Use IS NULL or IS NOT NULL."); });
+      each(text, /\bDROP\s+(?:TABLE|INDEX|VIEW)\s+(?!IF\s+EXISTS)/gi, function (m, ln) { add(ln, "warning", "DROP without IF EXISTS", "The script stops with an error when the object is not there, and DROP cannot be undone.", "Use DROP ... IF EXISTS, and make a backup first."); });
+      each(text, /\bSELECT\s+\*/gi, function (m, ln) { add(ln, "warning", "SELECT *", "It reads every column, and breaks code that expects a fixed order when the table changes.", "Name the columns you need."); });
+      each(text, /\bLIKE\s+'%[^']*'/gi, function (m, ln) { add(ln, "warning", "LIKE starting with %", "An index cannot be used, so the whole table is read.", "Fine on small tables; on large ones use full-text search."); });
+      each(text, /\bNOT\s+IN\s*\(\s*SELECT\b/gi, function (m, ln) { add(ln, "warning", "NOT IN with a subquery", "If the subquery returns one NULL, the result is empty.", "Use NOT EXISTS."); });
+    }
     if (lang === "shell") {
+      each(text, /^#!\s*\/bin\/(?:ba)?sh\b|^#!\s*\/usr\/bin\/(?!env\b)\w+/gm, function (m, ln) { add(ln, "error", "The first line names a path that does not exist in Termux", "Termux has no /bin or /usr/bin; running ./script fails with \"bad interpreter\".", "Use  #!/usr/bin/env bash  and run  termux-fix-shebang script.sh , or start it with  bash script.sh ."); });
+      each(text, /\bsudo\s+\w/g, function (m, ln) { add(ln, "error", "sudo", "Termux has no sudo; packages install without it, and system changes need root or Meridian Core.", "Remove sudo (pkg install ... works as is)."); });
+      each(text, /\bapt(?:-get)?\s+(?:install|update|upgrade)\b(?![^\n]*-y)/g, function (m, ln) { add(ln, "warning", "apt without -y", "It stops to ask a question; started from an app, the script then waits for ever.", "Use  pkg install -y ...  in Termux."); });
+      each(text, /(?:^|[\s"'=])\/(?:tmp|home\/\w+|usr\/local|etc)\//gm, function (m, ln) { add(ln, "warning", "A path that is different in Termux", "/tmp, /home, /usr/local and /etc are not writable or not there.", "Use $TMPDIR, $HOME and $PREFIX (for example $PREFIX/etc)."); });
+      each(text, /\[\s+\$\w+\s+(?:=|==|!=|-eq|-ne)\s/g, function (m, ln) { add(ln, "warning", "A variable without quotes inside [ ]", "If it is empty or has a space, the test fails with \"unary operator expected\".", "Write [ \"$var\" = ... ]."); });
+      each(text, /\bfor\s+\w+\s+in\s+\$\(\s*ls\b/g, function (m, ln) { add(ln, "warning", "A loop over the output of ls", "File names with spaces are split into pieces.", "Use  for f in *; do ... done ."); });
+      each(text, /\bcurl\s[^\n|]*\|\s*(?:ba)?sh\b/g, function (m, ln) { add(ln, "risk", "A download is run directly (curl | sh)", "Whatever the server sends is executed, unread.", "Download to a file, read it, then run it."); });
       each(text, /\brm\s+-[a-z]*r[a-z]*f?[a-z]*\s+(?:"?\$\{?\w+\}?"?\/|\/\s|\*)/g, function (m, ln) { add(ln, "risk", "rm -r on a path built from a variable (or on /)", "If the variable is empty, this deletes from the root of the path.", "Guard it:  [ -n \"$dir\" ] && rm -r -- \"$dir\"/sub"); });
       each(text, /\bcd\s+[^\n;&|]+\n(?!\s*\|\|)/g, function (m, ln) { if (/\|\||&&|set -e/.test(m[0] + text.slice(0, 200))) return; add(ln, "warning", "cd without a check", "If the folder does not exist, the commands after it run in the wrong place.", "Write  cd dir || exit 1."); });
     }
@@ -136,7 +202,7 @@
     var P = patterns(det.lang, String(text));
     /* a tool's finding on a line makes the pattern finding for the same line a duplicate only when they say the same thing */
     P.forEach(function (p) { F.push(p); });
-    F.forEach(function (x) { x.code = x.line > 0 && lines[x.line - 1] != null ? D.redact(lines[x.line - 1].trim().slice(0, 160)) : "";   /* a key in the code is not repeated in the report or kept in history */ });
+    F.forEach(function (x) { x.code = x.line > 0 && lines[x.line - 1] != null ? (det.lang === "env" ? lines[x.line - 1].trim().replace(/=.*/, "=…") : D.redact(lines[x.line - 1].trim().slice(0, 160))) : "";   /* a key in the code is not repeated in the report or kept in history */ });
     var rank = { error: 0, risk: 1, warning: 2 }; F.sort(function (a, b) { return (rank[a.sev] - rank[b.sev]) || (a.line - b.line); });
     var seen = {}; F = F.filter(function (x) { var k = x.line + "|" + x.title; if (seen[k]) return false; seen[k] = 1; return true; }).slice(0, 20);
     return { lang: det.lang, name: det.name, trail: trail, findings: F, toolMissing: have ? "" : missingTool, lines: lines.length };

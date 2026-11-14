@@ -9025,7 +9025,7 @@ familyRunCheck();
       + '<button class="ghost" type="button" id="dglast"' + (lf && !dg.phase ? "" : " disabled") + '>' + E("Use last failed command") + '</button></div>'
       + '<p class="pmfine">' + E(lf ? "Last failed: " + String(lf.cmd || "").split("\n")[0].slice(0, 80) : "No failed command in this session yet. Paste any error from Termux, a build or a log.") + '</p>'
       + '<div class="dgbtns dgtools"><button class="ghost" type="button" id="dgnew">' + E("New") + '</button><button class="ghost" type="button" id="dgwipe">' + E("Clear history") + '</button></div>'
-      + '<p class="pmfine">' + E("Paste an error, a command, or source code (Python, JavaScript, C, C++, shell): each is handled as what it is.") + '</p>'
+      + '<p class="pmfine">' + E("Paste an error, a command, or source code or a config file (Python, JavaScript, C, C++, shell, SQL, JSON, YAML, .env): each is handled as what it is.") + '</p>'
       + '<p class="pmfine">' + E("Checks only read, and each has a time limit. Keys and passwords are removed from what is kept.") + '</p>'
       + dgHistHtml() + '</section>';
     return h + dgReportHtml() + '</div>';
