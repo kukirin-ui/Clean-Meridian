@@ -15,6 +15,12 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
     let job = { done: true, out: "", code: 0 }; window.__ran = []; let failedOnce = false;
     window.__mf.over["MeridianPhone.startJob"] = function (cmd) {
       window.__ran.push(String(cmd));
+      if (/@@END/.test(cmd)) {   /* a read-only probe (Check first, or a diagnosis): answer each check */
+        const ids = [...String(cmd).matchAll(/^md (\S+) /gm)].map(m => m[1]);
+        job = { done: true, code: 0, out: ids.map(id => "@@MD " + id + "\n" + (id === "pf.space" ? "9000000" : id === "pf.net" ? "up" : /^pf\.tool/.test(id) ? (/command -v rustc /.test(String(cmd).split("md " + id + " ")[1].split("\n")[0]) ? "no" : "yes") : "") + "\n@@RC 0").join("\n") + "\n@@END\nexit 0" };
+        return "ok";
+      }
+      if (/^exec <\/dev\/null\nexplode-now/.test(cmd) || /explode-now/.test(cmd) && !/@@/.test(cmd)) { job = { done: true, out: "weird: something exploded\nexit 3", code: 3 }; return "ok"; }
       if (/sqlite3 --version/.test(cmd) && !/pkg install/.test(cmd) && !failedOnce) { failedOnce = true; job = { done: true, out: "bash: sqlite3: command not found\nexit 127", code: 127 }; }
       else job = { done: true, out: "fine\nexit 0", code: 0 };
       return "ok";
@@ -55,6 +61,24 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
   ok(adv[0] && adv[0].label === "Install sqlite" && /dpkg -s "\$p"/.test(adv[0].script) && /sqlite3 db.sqlite/.test(adv[0].script), "Termux's own advice: the exact package, installed only if missing, then the line again", adv[0] && adv[0].label);
   ok(adv[1] && adv[1].label === "Run adb" && /android-tools/.test(adv[1].script) && /\nadb shell dumpsys meminfo/.test(adv[1].script), "Termux's did-you-mean: the right package and the corrected line", adv[1] && adv[1].script.split("\n").pop());
   ok(await p.evaluate(() => heatLimit() === null && overloadReason("pkg install -y clang") === ""), "no heat stop until the owner sets one: installs and builds are never blocked");
+  /* Check first: read-only, names what the plan needs and what is missing; tools an earlier step installs are not asked for */
+  await p.evaluate(() => { const el = [...document.querySelectorAll("nav button")].find(e => e.innerText.trim() === "Plan"); el.click(); }); await p.waitForTimeout(400);
+  await p.evaluate(() => { window.__ran = []; showSteps(["pkg install -y python git", "git clone https://example.org/x.git", "python app.py", "rustc main.rs"]); }); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => document.getElementById("plancheck").hidden && !!document.getElementById("plancheckgo")), "a new plan shows Check first, with nothing checked yet");
+  await p.evaluate(() => document.getElementById("plancheckgo").click());
+  await p.waitForFunction(() => planCheck && planCheck.state !== "run", null, { timeout: 15000 }).catch(() => { });
+  const pc = await p.evaluate(() => ({ text: document.getElementById("plancheck").innerText, rows: planCheck.rows.map(r => r.label + "=" + r.result), ran: window.__ran.join("\n") }));
+  ok(/1 thing is missing/.test(pc.text) && pc.rows.includes("'rustc' is installed=fail") && pc.rows.includes("Free storage in Termux=pass") && pc.rows.includes("The package servers answer=pass") && /8\.6 GB free/.test(pc.text), "Check first: rustc is missing, storage and the package servers are fine", pc.rows.join(" ; "));
+  ok(!pc.rows.some(r => /'(python|git)' is installed/.test(r)), "a tool that an earlier step installs is not reported as missing");
+  ok(!/pkg install|git clone|rustc main/.test(pc.ran.replace(/command -v \w+/g, "")), "the check ran nothing from the plan itself", pc.ran.slice(0, 120));
+  /* a failed step with no known fix offers Diagnose, which opens the diagnosis with that step's command and output */
+  await p.evaluate(() => { showSteps(["explode-now --hard"]); }); await p.waitForTimeout(200);
+  await p.evaluate(() => document.querySelector('[data-runstep="0"]').click());
+  await p.waitForFunction(() => planSteps[0] && planSteps[0].st === "bad", null, { timeout: 15000 }).catch(() => { });
+  ok(await p.evaluate(() => { const d = document.querySelector('[data-pdiag="0"]'); return planSteps[0].st === "bad" && d && !d.hidden; }), "a failed step shows Diagnose", await p.evaluate(() => planSteps[0].txt));
+  await p.evaluate(() => document.querySelector('[data-pdiag="0"]').click()); await p.waitForTimeout(1500);
+  const dgx = await p.evaluate(() => ({ view: typeof view === "string" ? view : "", text: (document.getElementById("dgres") || document.body).innerText }));
+  ok(dgx.view === "diagnose" && /PARALLEL DIAGNOSTIC/.test(dgx.text) && /explode-now --hard/.test(dgx.text), "Diagnose opens the diagnosis for that step", dgx.view + " / " + dgx.text.slice(0, 80).replace(/\n/g, " "));
   ok(!errs.length, "no page errors", errs.slice(0, 3).join(" | "));
   await b.close(); process.exit(fails ? 1 : 0);
 })();

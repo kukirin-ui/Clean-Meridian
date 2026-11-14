@@ -676,6 +676,9 @@ html:root body .cmdlock .cmdedit { position: absolute; right: 6px; top: 6px; wid
 .pstat.run, .pstat.fix { color: var(--accent); }
 .pstat.ok { color: #34d399; }
 .pstat.bad { color: #f87171; }
+.pchead { margin: 0; font-weight: 650; } .pchead.ok { color: #34d399; } .pchead.bad { color: #fbbf24; }
+.pclist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13.5px; } .pclist li { display: flex; gap: 8px; align-items: baseline; } .pclist small { color: var(--muted); }
+.pcm { font-style: normal; font-weight: 700; width: 14px; flex: none; } .pcm.ok { color: #34d399; } .pcm.er { color: #f87171; } .pcm.un { color: var(--muted); }
 .ptail { margin: 0; padding: 8px 10px; border-radius: 10px; background: rgba(0,0,0,.35); font-size: 11.5px; line-height: 1.4; white-space: pre-wrap; word-break: break-word; max-height: 7.5em; overflow: auto; }
 .planbar { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
 .planfix { display: flex; align-items: center; gap: 10px; font-size: 13.5px; color: var(--muted); }
@@ -6185,7 +6188,59 @@ function stepState(i, kind, text, tail) {
   if (el) { el.className = "pstat " + kind; el.textContent = text; }
   const tl = document.querySelector('[data-ptail="' + i + '"]');
   if (tl && s.tail) { tl.hidden = false; tl.textContent = s.tail; }
+  const dgb = document.querySelector('[data-pdiag="' + i + '"]');
+  if (dgb) dgb.hidden = !(kind === "bad" && s.fail);
 }
+/* ---- Check first: read-only checks of what the plan needs, before anything is installed or changed ---- */
+let planCheck = null;   /* { state: "run" | "done" | "none", rows: [{ label, result, note }] } */
+const PLAN_BUILTIN = /^(cd|echo|export|mkdir|cat|cp|mv|rm|ls|test|\[|if|then|else|fi|for|do|done|while|source|\.|set|unset|true|false|printf|sh|bash|exit|read|touch|chmod|sleep|need|command|termux-[\w-]+|pkg|apt|apt-get|dpkg)$/;
+function planNeeds() {
+  const tools = [], seen = {}, made = {}; let net = false, shared = false;
+  planSteps.forEach(function (x) {
+    const c = String(x.cmd || "");
+    if (/\b(pkg|apt|apt-get|pip3?|npm|pnpm|yarn|cargo|gem)\s+(install|add|i|update|upgrade)\b|\bgit\s+(clone|pull|fetch)\b|\b(curl|wget)\s/.test(c)) net = true;
+    if (/~\/storage\/|\$HOME\/storage\/|\/sdcard\/|\/storage\/emulated\//.test(c)) shared = true;
+    c.split(/&&|\|\||;|\n|\|/).forEach(function (seg) {
+      const w = seg.trim().replace(/^(?:\w+=\S*\s+)+/, "").split(/\s+/)[0] || "";
+      if (/^[A-Za-z][\w.+-]*$/.test(w) && !PLAN_BUILTIN.test(w) && !seen[w] && !made[w]) { seen[w] = 1; tools.push(w); }
+    });
+    /* what this step installs is there for the steps after it */
+    const m = c.match(/\b(?:pkg|apt|apt-get)\s+install\s+(?:-y\s+)?([^\n;&|]+)/); if (m) m[1].trim().split(/\s+/).forEach(function (n) { made[n] = 1; if (n === "nodejs" || n === "nodejs-lts") { made.node = 1; made.npm = 1; } if (n === "python") { made.pip = 1; made.pip3 = 1; made.python3 = 1; } if (n === "clang") { made.cc = 1; made.gcc = 1; made["clang++"] = 1; made["g++"] = 1; } if (n === "openssh") { made.ssh = 1; made.scp = 1; } });
+  });
+  return { tools: tools.slice(0, 10), net: net, shared: shared };
+}
+function planPreflight() {
+  const MDg = window.MeridianDiag;
+  if (!MDg || !planSteps.length) return;
+  if (busy) { toast("Another command is still running in the Console."); return; }
+  const need = planNeeds(), checks = [];
+  checks.push({ id: "pf.space", label: "Free storage in Termux", cmd: "df -k \"$HOME\" | awk 'NR==2{print $4}'", judge: function (r) { const kb = Number((r.out.match(/\d+/) || [0])[0]); return kb ? { result: kb > 512000 ? "pass" : "fail", note: (kb / 1048576).toFixed(1) + " GB free" + (kb > 512000 ? "" : ": under 0.5 GB, installs may stop half way") } : null; } });
+  if (need.net) checks.push({ id: "pf.net", label: "The package servers answer", cmd: "curl -sI -m 6 https://packages.termux.dev >/dev/null 2>&1 && echo up || { ping -c 1 -W 3 1.1.1.1 >/dev/null 2>&1 && echo ip-only || echo down; }", timeout: 10, judge: function (r) { const o = r.out.trim(); return o === "up" ? { result: "pass", note: "" } : o === "ip-only" ? { result: "fail", note: "internet works but names do not resolve (DNS) or the server is blocked" } : o === "down" ? { result: "fail", note: "no internet from Termux" } : null; } });
+  if (need.shared) checks.push({ id: "pf.shared", label: "Shared storage is linked (~/storage)", cmd: "[ -d \"$HOME/storage/shared\" ] && echo yes || echo no", judge: function (r) { return /yes/.test(r.out) ? { result: "pass", note: "" } : /no/.test(r.out) ? { result: "fail", note: "run termux-setup-storage once and allow the prompt" } : null; } });
+  need.tools.forEach(function (w, k) { checks.push({ id: "pf.tool." + k, label: "'" + w + "' is installed", cmd: "command -v " + w + " >/dev/null 2>&1 && echo yes || echo no", judge: function (r) { return /yes/.test(r.out) ? { result: "pass", note: "" } : /no/.test(r.out) ? { result: "fail", note: "no step of this plan installs it" } : null; } }); });
+  planCheck = { state: "run", rows: checks.map(function (c) { return { label: c.label, result: "unknown", note: "checking…" }; }) }; planCheckPaint();
+  const script = MDg.probeScript({ cwd: "", cmd: "" }, checks, { bare: true, total: 20 }); let finished = false;
+  const finish = function (out) {
+    if (finished) return; finished = true;
+    const probe = out == null ? null : MDg.parseProbe(out);
+    planCheck = { state: probe ? "done" : "none", rows: checks.map(function (c) {
+      const r = probe && probe.sections[c.id]; let j = null;
+      if (r && r.state === "done") { try { j = c.judge(r); } catch (e) { j = null; } }
+      return { label: c.label, result: j ? j.result : "unknown", note: j ? j.note : !probe ? "Termux did not answer" : r && r.state === "timeout" ? "no answer in time" : "could not be checked" };
+    }) };
+    planCheckPaint();
+  };
+  quietRetry(script, function (o) { finish(o); }, function () { finish(null); });
+  setTimeout(function () { finish(null); }, 30000);
+}
+function planCheckHtml() {
+  if (!planCheck) return "";
+  const bad = planCheck.rows.filter(function (r) { return r.result === "fail"; }).length, unk = planCheck.rows.filter(function (r) { return r.result === "unknown"; }).length;
+  const head = planCheck.state === "run" ? "Checking what this plan needs…" : planCheck.state === "none" ? "Not checked: Termux did not answer. Connect Termux, then check again." : bad ? bad + (bad === 1 ? " thing is" : " things are") + " missing. The plan can still run; these steps are likely to fail." : unk ? "Nothing missing was found; " + unk + " could not be checked." : "Everything this plan needs is there.";
+  return '<p class="pchead ' + (planCheck.state === "run" ? "" : bad ? "bad" : unk || planCheck.state === "none" ? "" : "ok") + '">' + esc(head) + '</p><ul class="pclist">' + planCheck.rows.map(function (r) {
+    return '<li><i class="pcm ' + (r.result === "pass" ? "ok" : r.result === "fail" ? "er" : "un") + '">' + (r.result === "pass" ? "✓" : r.result === "fail" ? "✗" : "?") + '</i><span>' + esc(r.label) + (r.note ? ' <small>' + esc(r.note) + '</small>' : "") + '</span></li>'; }).join("") + '</ul><p class="pmfine">Read-only: these checks install and change nothing.</p>';
+}
+function planCheckPaint() { const el = document.getElementById("plancheck"); if (el) { el.hidden = !planCheck; el.innerHTML = planCheckHtml(); } }
 function tailOf(out) { return String(out || "").replace(/\n?exit -?\d+\s*$/, "").trim().split("\n").slice(-4).join("\n"); }
 function lastOut() { const b = blocks && blocks.length ? blocks[blocks.length - 1] : null; return b ? String(b.out || "") : ""; }
 function runStep(i, done) {
@@ -6195,13 +6250,14 @@ function runStep(i, done) {
     stepState(i, "run", "Running…", "");
     exec("Plan", line, function (code) {
       const out = lastOut();
-      if (code === 0) { stepState(i, "ok", "Done", tailOf(out)); done(true); return; }
+      if (code === 0) { step.fail = null; stepState(i, "ok", "Done", tailOf(out)); done(true); return; }
+      step.fail = { cmd: cmd, out: out.replace(/\n?exit -?\d+\s*$/, "") + "\nexit " + code, cwd: "" };
       const fx = planAutoFix() && typeof window.v16FixFor === "function" ? window.v16FixFor(cmd, out.replace(/\n?exit -?\d+\s*$/, "") + "\nexit " + code) : null;
       if (!fx || fx.label === "Diagnose" || !fx.script) { stepState(i, "bad", "Failed (exit " + code + ")" + (planAutoFix() ? ", no known fix" : ""), tailOf(out)); done(false); return; }
       stepState(i, "fix", "Fixing: " + fx.label + "…", tailOf(out));
       const reruns = fx.script.indexOf(cmd) >= 0;
       exec("Fix", fx.script, function (c2) {
-        const end = function (c, o) { stepState(i, c === 0 ? "ok" : "bad", c === 0 ? "Fixed: " + fx.label : "Failed after " + fx.label + " (exit " + c + ")", tailOf(o)); done(c === 0); };
+        const end = function (c, o) { if (c === 0) step.fail = null; else step.fail = { cmd: cmd, out: String(o || "").replace(/\n?exit -?\d+\s*$/, "") + "\nexit " + c, cwd: "" }; stepState(i, c === 0 ? "ok" : "bad", c === 0 ? "Fixed: " + fx.label : "Failed after " + fx.label + " (exit " + c + ")", tailOf(o)); done(c === 0); };
         if (reruns || c2 !== 0) { end(c2, lastOut()); return; }
         exec("Plan", line, function (c3) { end(c3, lastOut()); });
       });
@@ -6235,11 +6291,13 @@ function stepsHtml() {
   return '<p class="muted">' + planSteps.length + ' step' + (planSteps.length === 1 ? "" : "s") + '. Nothing runs until you press Run. Installs only add what is missing.</p>' + planSteps.map(function (x, i) {
     return '<article class="plate stack pstep"><div class="psh"><b>' + (i + 1) + '</b><span class="pstat ' + esc(x.st || "") + '" data-pstat="' + i + '">' + esc(x.txt || "") + '</span></div><p class="muted">' + esc(whyFor(x.cmd)) + '</p>' + cmdField(x.cmd, ' data-step="' + i + '"')
       + '<pre class="ptail" data-ptail="' + i + '"' + (x.tail ? "" : " hidden") + '>' + esc(x.tail || "") + '</pre>'
-      + '<div class="tools"><button class="ghost" type="button" data-runstep="' + i + '">Run</button><button class="ghost" type="button" data-runfrom="' + i + '">Run from here</button></div></article>';
-  }).join("") + '<div class="planbar"><button class="btn" type="button" id="runplan">' + esc(t("runThePlan")) + '</button>'
+      + '<div class="tools"><button class="ghost" type="button" data-runstep="' + i + '">Run</button><button class="ghost" type="button" data-runfrom="' + i + '">Run from here</button><button class="ghost" type="button" data-pdiag="' + i + '"' + (x.st === "bad" && x.fail ? "" : " hidden") + '>Diagnose</button></div></article>';
+  }).join("") + '<article class="plate stack" id="plancheck"' + (planCheck ? "" : " hidden") + '>' + planCheckHtml() + '</article>'
+    + '<div class="planbar"><button class="btn" type="button" id="runplan">' + esc(t("runThePlan")) + '</button><button class="ghost" type="button" id="plancheckgo">Check first</button>'
     + '<label class="planfix"><input type="checkbox" id="planfix"' + (planAutoFix() ? " checked" : "") + '> Fix failed steps and go on</label></div>';
 }
 function showSteps(steps) {
+  planCheck = null;
   planSteps = (Array.isArray(steps) ? steps : []).map(function (x) { return typeof x === "string" ? x : x.cmd; }).filter(Boolean).map(function (c) { return { cmd: String(c), st: "", txt: "", tail: "" }; });
   const box = document.getElementById("steps");
   if (!box) return;
@@ -6252,8 +6310,10 @@ function showSteps(steps) {
 }
 /* the step cards are re-drawn with the page, so their buttons answer through the document */
 document.addEventListener("click", function (ev) {
-  const b = ev.target && ev.target.closest ? ev.target.closest("[data-runstep],[data-runfrom],#runplan") : null;
+  const b = ev.target && ev.target.closest ? ev.target.closest("[data-runstep],[data-runfrom],#runplan,#plancheckgo,[data-pdiag]") : null;
   if (!b || planRun) return;
+  if (b.id === "plancheckgo") { planPreflight(); return; }
+  if (b.hasAttribute("data-pdiag")) { const st = planSteps[Number(b.getAttribute("data-pdiag"))]; if (st && st.fail && window.pmDiagnose) window.pmDiagnose(st.fail); return; }
   if (b.id === "runplan") startAgent(0);
   else if (b.hasAttribute("data-runfrom")) startAgent(Number(b.getAttribute("data-runfrom")));
   else { const i = Number(b.getAttribute("data-runstep")); runStep(i, function () {}); }
