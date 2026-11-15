@@ -46,7 +46,7 @@ for (const [, , cmd, out] of CASES) {
   const s = D.snapshot({ cmd, out, cwd: "" }, store()), c = D.classify(s), ch = D.planChecks(s, c), r = D.analyse(s, c, D.judgeChecks(ch, null, s));
   if (!r.finding.causes.length || !r.fixes.length) shape.push(cmd + ": no cause or no rung");
   r.finding.causes.forEach(x => { if (x.confidence === "high" && !x.stated && !x.flag) highNoCheck.push(cmd + ": " + x.id); if (!x.text || !Array.isArray(x.evidence)) shape.push(cmd + ": cause without text or evidence"); });
-  r.fixes.forEach(f => { for (const k of ["id", "level", "title", "changes", "why", "risk", "perms"]) if (!f[k]) shape.push(cmd + ": '" + f.title + "' has no " + k); if (!f.cmd && !f.manual) shape.push(cmd + ": '" + f.title + "' has no command and no manual step"); if (f.level !== "inspect" && f.undo == null) shape.push(cmd + ": '" + f.title + "' says nothing about undo"); });
+  r.fixes.forEach(f => { for (const k of ["id", "level", "title", "changes", "why", "risk", "perms"]) if (!f[k]) shape.push(cmd + ": '" + f.title + "' has no " + k); if (!f.cmd && !f.manual && !f.blockedReason) shape.push(cmd + ": '" + f.title + "' has no command and no manual step"); if (f.level !== "inspect" && f.undo == null) shape.push(cmd + ": '" + f.title + "' says nothing about undo"); });
   const lv = r.fixes.map(f => D.LEVELS.indexOf(f.level)); if (lv.some((v, i) => i && lv[i - 1] > v)) order.push(cmd);
 }
 ok(!shape.length, "every diagnosis has a cause and a rung, and every rung says what it changes, why, risk, needs and undo", shape.slice(0, 4).join(" ; "));
@@ -227,6 +227,40 @@ ok(!order.length, "every ladder is ordered inspect, repair, reconfigure, advance
     ] });
   const s = D.snapshot({ cmd: "", out: "dedupe sample", exitKnown: false }, store()), c = D.classify(s), a = D.analyse(s, c, []);
   ok(a.fixes.length === 1, "fix ladder merges command lists when one contains the other", a.fixes.map(x => x.title).join(" | "));
+}
+
+
+/* Generic evidence contradiction guard: a passed disproof removes a cause; missing required proof downgrades HIGH. */
+{
+  D.register({ id: "guard-test", name: "Guard test", layer: "root", signs: [{ kind: "guard", re: /guard test error/ }],
+    checks: () => [], causes: () => [
+      { id: "guard-contradicted", confidence: "high", text: "contradicted", evidence: [], contradictsChecks: ["guard.disproof"] },
+      { id: "guard-unproven", confidence: "high", text: "unproven", evidence: [], requiresChecks: ["guard.proof"] }
+    ], fixes: () => [] });
+  const s = D.snapshot({ cmd: "tool", out: "guard test error", exitKnown: false }, store()), c = D.classify(s);
+  const a = D.analyse(s, c, [{ id: "guard.disproof", result: "pass", label: "disproof" }, { id: "guard.proof", result: "unknown", label: "proof" }]);
+  ok(!a.finding.causes.some(x => x.id === "guard-contradicted"), "general contradiction guard drops a cause disproved by a passing check");
+  ok(a.finding.causes.some(x => x.id === "guard-unproven" && x.confidence === "medium"), "general evidence guard downgrades HIGH when required proof is not PASS");
+}
+/* Every generated inspect rung from every family must remain on the read-only command allowlist. */
+{
+  const bad = [], stub = {
+    snap: { cmd: "", cwd: "/tmp", facts: { env: {}, secretNames: [], perms: [], arch: "aarch64", sdk: 35, os: "17" } }, facts: { env: {}, secretNames: [], perms: [], arch: "aarch64", sdk: 35, os: "17" }, cmd: "", body: "", maps: {},
+    kind: () => ({ kind: "sample", m: ["sample", "sample"], line: "sample error" }),
+    cap: () => "sample", is: () => true, check: () => ({ result: "pass", out: "sample", note: "", label: "sample" })
+  };
+  for (const fam of D.families()) {
+    let causes = [];
+    try { causes = fam.causes(stub) || []; } catch (e) { bad.push(fam.id + " causes threw: " + e.message); continue; }
+    for (const cause of causes) {
+      try {
+        for (const fix of fam.fixes(stub, cause) || []) {
+          if (fix.level === "inspect" && fix.cmd && !D.util.readOnlyCommand(fix.cmd)) bad.push(fam.id + "/" + cause.id + ": " + fix.cmd);
+        }
+      } catch (e) { bad.push(fam.id + "/" + cause.id + " fixes threw: " + e.message); }
+    }
+  }
+  ok(!bad.length, "all generated inspect fixes across the 17 diagnostic families are read-only", bad.slice(0, 8).join(" | "));
 }
 
 console.log(fails ? fails + " FAILED" : "all passed"); process.exit(fails ? 1 : 0);

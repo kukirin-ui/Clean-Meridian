@@ -1453,11 +1453,17 @@ let termWrap = localStorage.getItem("m-wrap") !== "0";
 let cmdHistory = [];
 let histIx = -1;
 try { cmdHistory = JSON.parse(localStorage.getItem("m-history") || "[]"); if (!Array.isArray(cmdHistory)) cmdHistory = []; } catch (e) { cmdHistory = []; }
+function isLegacyPastedFailure(b) {
+  if (!b) return false;
+  const cmd = String(b.cmd || ""), out = String(b.out || "");
+  return /^The program [A-Za-z0-9_.+-]+ is not installed\./i.test(cmd) ||
+    (/^The(?:\s|$)/.test(cmd) && /The: command not found/i.test(out));
+}
 function restoreSessions() {
   try {
     const raw = JSON.parse(localStorage.getItem("m-sessions") || "null");
     if (raw && Array.isArray(raw.sessions) && raw.sessions.length) {
-      sessions = raw.sessions.map(function (s) { return Array.isArray(s) ? s.filter(function (b) { return b && typeof b.cmd === "string"; }) : []; });
+      sessions = raw.sessions.map(function (s) { return Array.isArray(s) ? s.filter(function (b) { return b && typeof b.cmd === "string" && !isLegacyPastedFailure(b); }) : []; });
       sessionIx = Math.min(Number(raw.ix) || 0, sessions.length - 1);
       blocks = sessions[sessionIx];
       sessionNames = Array.isArray(raw.names) ? raw.names.map(function (n) { return String(n || "").slice(0, 24); }) : [];
@@ -1469,7 +1475,7 @@ function restoreSessions() {
 function saveSessions() {
   try {
     const slim = sessions.map(function (s) {
-      return s.slice(-MAX_BLOCKS).map(function (b) {
+      return s.filter(function (b) { return b && !isLegacyPastedFailure(b); }).slice(-MAX_BLOCKS).map(function (b) {
         const out = String(b.out || "");
         return { title: b.title, cmd: b.cmd, cwd: b.cwd || "", out: clipOut(out) };
       });
@@ -8985,7 +8991,7 @@ familyRunCheck();
   /* the last command of yours that failed. The diagnostic's own steps (title "Fix") are not yours, so the button skips them;
      after a failed fix, "return to diagnosis" does want that newest error (own = true). */
   function dgLastFailed(own) {
-    try { for (var i = blocks.length - 1; i >= 0; i--) { var b = blocks[i]; if (b && b.title !== "Termux" && (own || b.title !== "Fix") && !/^The program [A-Za-z0-9_.+-]+ is not installed\\./i.test(String(b.cmd || "")) && /\nexit [1-9]\d*\s*$/.test("\n" + String(b.out || ""))) return b; } } catch (e) {}
+    try { for (var i = blocks.length - 1; i >= 0; i--) { var b = blocks[i]; if (b && b.title !== "Termux" && (own || b.title !== "Fix") && !isLegacyPastedFailure(b) && !/^The program [A-Za-z0-9_.+-]+ is not installed\./i.test(String(b.cmd || "")) && /\nexit [1-9]\d*\s*$/.test("\n" + String(b.out || ""))) return b; } } catch (e) {}
     return null;
   }
   function dgBusy() { if (!busy) return false; try { toast("Another command is still running in the Console. Wait for it or press Stop there, then run this."); } catch (e) {} return true; }
@@ -9062,13 +9068,21 @@ familyRunCheck();
         + (dg.mode === "advanced" || f.level !== "inspect" ? '<dt>' + E("Check after") + '</dt><dd>' + (f.verify ? '<code>' + E(String(f.verify).split("\n")[0].slice(0, 120)) + '</code>' : E(f.level === "inspect" ? "none needed, it changes nothing" : "no automatic check; run your command to confirm")) + '</dd>'
           + '<dt>' + E("Undo") + '</dt><dd>' + (f.undo ? (/^[a-z~.\/$-]+ /.test(f.undo) && !/[.:]$/.test(f.undo) ? '<code>' + E(f.undo) + '</code>' : E(f.undo)) : E(f.level === "inspect" ? "not needed" : "none")) + '</dd>' : "")
         + '</dl>';
-      if (f.cmd) h += cmdField(f.cmd, ' data-dgcmd="' + i + '"'); else if (f.manual) h += '<p class="dgman">' + E(f.manual) + '</p>';
+      if (f.cmd) h += cmdField(f.cmd, ' data-dgcmd="' + i + '"');
+      else if (f.blocked) h += '<p class="dgman">' + E(f.blockedReason || "This step is locked until the required evidence is supplied.") + '</p>';
+      else if (f.manual) h += '<p class="dgman">' + E(f.manual) + '</p>';
+      if (f.id === "node-find-project" && f.status === "ran" && f.tail) {
+        var paths = f.tail.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(function (x) { return /^\//.test(x) && /\/package\.json$/.test(x); });
+        var unique = []; paths.forEach(function (x) { var dir = x.slice(0, x.lastIndexOf("/")); if (unique.indexOf(dir) < 0) unique.push(dir); });
+        if (unique.length) h += '<div class="dgprojects"><p>' + E("Select the project folder. Nothing runs until you tap Run on the next step.") + '</p>' + unique.map(function (dir) { return '<button class="ghost" type="button" data-dgproject="' + i + '" data-project-path="' + E(dir) + '">' + E(dir) + '</button>'; }).join("") + '</div>';
+        else h += '<p class="dgman">' + E("No project folder with package.json was found under your home folder. No install command is available.") + '</p>';
+      }
       if (f.status) h += '<p class="dgst ' + (f.status === "verified" ? "ok" : f.status === "failed" ? "er" : "") + '">' + E(f.status === "verified" ? "Verified: the check passed." : f.status === "failed" ? (f.note || "Verification failed. The ladder stops here.") : (f.note || (f.level === "inspect" ? "Ran. It changed nothing." : "Ran."))) + '</p>' + (f.tail ? '<pre class="dgtail">' + E(f.tail) + '</pre>' : "");
       if (!dg.replay && f.undoCmd && (f.status === "verified" || f.status === "failed" || (f.status === "ran" && f.level !== "inspect"))) h += '<button class="ghost dgundo" type="button" data-dgundo="' + i + '"' + (dg.busyFix >= 0 ? " disabled" : "") + '>' + E("Undo this step") + '</button>';
       if (!dg.replay) {
         if (f.doctor) h += '<button class="ghost" type="button" data-dgdoc="' + E(f.doctor) + '">' + E("Open Meridian Doctor") + '</button>';
         else if (f.cmd && locked) h += '<button class="ghost" type="button" data-dgunlock="' + i + '"' + (stopped ? " disabled" : "") + '>' + E("I have read the risk. Unlock this step") + '</button>';
-        else if (f.cmd) h += '<button class="' + (f.level === "inspect" ? "ghost" : "btn") + '" type="button" data-dgrun="' + i + '"' + (stopped || dg.busyFix >= 0 || (f.status === "verified" && !f.verify) ? " disabled" : "") + '>' + E(dg.busyFix === i ? "Running…" : f.status === "verified" ? "Verify again" : f.level === "inspect" ? "Run (read-only)" : f.verify ? "Run, then verify" : "Run") + '</button>';
+        else if (f.cmd || f.blocked) h += '<button class="' + (f.level === "inspect" ? "ghost" : "btn") + '" type="button" data-dgrun="' + i + '"' + (stopped || dg.busyFix >= 0 || f.blocked || (f.status === "verified" && !f.verify) ? " disabled" : "") + '>' + E(dg.busyFix === i ? "Running…" : f.status === "verified" ? "Verify again" : f.level === "inspect" ? "Run (read-only)" : f.verify ? "Run, then verify" : "Run") + '</button>';
       }
       var card = '</article>';
       if (verifiedAt >= 0 && i > verifiedAt) other += card; else h += card;
@@ -9294,6 +9308,24 @@ familyRunCheck();
       else { var dl = MD.code.forLang(lg); if (dl) dgCodeStart(dg.text, dl, null); }
     }
     else if (b.hasAttribute("data-dgrun")) dgRunFix(Number(b.getAttribute("data-dgrun")));
+    else if (b.hasAttribute("data-dgproject")) {
+      var searchIx = Number(b.getAttribute("data-dgproject")), dir = String(b.getAttribute("data-project-path") || ""), searchFix = dg.rec && dg.rec.fixes[searchIx];
+      var target = dg.rec && dg.rec.fixes.filter(function (x) { return x.id === "node-install-selected"; })[0];
+      if (searchFix && target && /^\//.test(dir) && dir.length < 300 && !/[\r\n\0]/.test(dir)) {
+        var prefix = "cd " + MD.util.q(dir) + " && ", pkg = String(target.packageName || "");
+        if (/^[A-Za-z0-9_.@/-]+$/.test(pkg) && !pkg.split("/").some(function (x) { return x === ".."; })) {
+          target.cmd = prefix + "npm install " + pkg;
+          target.verify = prefix + "node -e " + MD.util.q("require.resolve(" + JSON.stringify(pkg) + ")");
+          target.undo = prefix + "npm uninstall " + pkg;
+          target.undoCmd = target.undo;
+          target.blocked = false;
+          target.blockedReason = "";
+          target.selectedProject = dir;
+          searchFix.note = "Selected project: " + dir + ". The install step is now available.";
+          dgPaint();
+        }
+      }
+    }
     else if (b.id === "dgrunask") {
       var c = String((doc.getElementById("dgaskcmd") || {}).value || "").trim(); if (!c || dgBusy()) return;
       dg.ask = "";
