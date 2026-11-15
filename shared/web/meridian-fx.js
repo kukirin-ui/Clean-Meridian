@@ -624,7 +624,8 @@
           famRow(T.showcase, famSeg('showcase', [['off', T.off], ['on', T.on]], p, T.showcase) + '<p class="mfam-note">' + T.showcaseNote + '</p>') +
           famRow(T.haptics, famSeg('haptics', [['true', T.on], ['false', T.off]], p, T.haptics)) +
           famRow(T.notices, famSeg('notices', [['true', T.on], ['false', T.off]], p, T.notices) + '<p class="mfam-note">' + T.noticesNote + '</p>') +
-        '</section><div class="mfam-seg"><button type="button" class="ghost" data-mfam-lic>' + ABOUT_TXT['en'].lic + '</button></div></div>';
+        '</section><div class="mfam-seg"><button type="button" class="ghost" data-mfam-lic>' + ABOUT_TXT['en'].lic + '</button>' +
+        (W.MeridianReport ? W.MeridianReport.button('ghost') : '') + '</div></div>';
     }
   };
   /* Showcase: off (the start) = a calm window behind the text and no tap effects; on = the full picture with every effect */

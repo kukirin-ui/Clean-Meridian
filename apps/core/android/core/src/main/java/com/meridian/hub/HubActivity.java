@@ -328,6 +328,12 @@ public class HubActivity extends Activity {
             } catch (Throwable t) { } } });
         }
 
+        /** Report a problem: the version shown in the report the person reads before sending it. */
+        @JavascriptInterface
+        public String appVersion() {
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Throwable t) { return ""; }
+        }
+
         @JavascriptInterface
         public boolean coreInstalled() {
             return true;

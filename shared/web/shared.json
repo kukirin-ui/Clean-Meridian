@@ -35,6 +35,9 @@
   "parallel",
   "nullcloud"
  ],
+ "meridian-report.js": [
+  "core"
+ ],
  "mesh-v2/": [
   "chat",
   "parallel"
