@@ -353,6 +353,31 @@ html:root #clock { white-space: nowrap; }
   .mrow > div { min-width: 0; flex: 1; }
   .mrow > button { flex: none; width: auto; min-width: 104px; }
   .mrow p { margin: 4px 0 0; }
+  /* model presets: three quiet cards; the one for this phone carries the accent */
+  .presets { display: flex; flex-direction: column; gap: 10px; }
+  .preset { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 14px 14px 12px; border-radius: 14px; border: 1px solid var(--line); background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(0,0,0,.28)); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); transition: border-color .3s var(--ease), box-shadow .3s var(--ease); }
+  .preset.rec { border-color: var(--accent-border); box-shadow: 0 0 0 1px var(--accent-glow) inset, 0 8px 28px -14px var(--accent-glow); }
+  .preset.rec::before { content: ""; position: absolute; left: 14px; right: 14px; top: -1px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--accent), transparent); opacity: .8; }
+  .preset.big { opacity: .62; }
+  .presethd { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 22px; }
+  .presettier { font-size: 11px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--accent); }
+  .presetfit { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--accent); color: var(--btnfg, #000); }
+  .presetname { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .presetname b { font-size: 1.125rem; font-weight: 650; letter-spacing: -.01em; }
+  .presetname .muted { font-size: .75rem; }
+  .presetnote { margin: 0; font-size: .875rem; line-height: 1.45; opacity: .86; }
+  .presetmeters { display: flex; gap: 18px; font-size: .75rem; opacity: .8; }
+  .presetmeters > span { display: inline-flex; align-items: center; gap: 7px; }
+  .meter { display: inline-flex; gap: 3px; }
+  .meter i { width: 14px; height: 4px; border-radius: 2px; background: var(--line); }
+  .meter i.on { background: var(--accent); box-shadow: 0 0 6px var(--accent-glow); }
+  .presetfacts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: .75rem; }
+  .presetfacts > span { padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); opacity: .9; }
+  html:root .winbody .presetlic { width: auto; min-height: 0; margin: 0; padding: 3px 9px; border-radius: 999px; border: 1px dashed var(--accent-border); background: none; color: var(--accent); font-size: .75rem; box-shadow: none; }
+  .presetwarn { margin: 0; font-size: .75rem; color: var(--warn, #f0b35a); }
+  html[data-theme="light"] .preset { background: rgba(255,255,255,.62); }
+  html[data-theme="light"] .presetwarn { color: #9a5800; }
+  .preset > button[data-dl], .preset > #dlcancel { margin-top: 4px; width: 100%; }
   .bar { height: 6px; border-radius: 6px; background: var(--line); overflow: hidden; margin-top: 8px; }
   .bar i { display: block; height: 100%; background: var(--accent); transition: width .4s var(--ease); }
   details { border-top: 1px solid var(--line); padding-top: 8px; }
@@ -559,8 +584,8 @@ const I18N = {
     a_recipe: "Recipe", a_howto: "How-to steps", a_claims: "Claims check", a_eli5: "Simple words", a_translate: "Translate", a_ask: "Ask",
     libTitle: "Library", search: "Search", empty: "Nothing saved yet.", del: "Delete", deleted: "Deleted", back: "Back", open: "Open",
     modelTitle: "Model", device: "This phone", phone: "Phone", ram: "RAM", chip: "Chip", detected: "Detected automatically",
-    notRight: "Not right? Enter your phone", phoneName: "Phone name", saveDevice: "Save", recommend: "Recommended for this phone",
-    others: "Other models", download: "Download", downloading: "Downloading", dlDone: "Downloaded. Starting the model…", dlFail: "Download failed",
+    notRight: "Not right? Enter your phone", phoneName: "Phone name", saveDevice: "Save",
+    download: "Download", downloading: "Downloading", dlDone: "Downloaded. Starting the model…", dlFail: "Download failed",
     haveModel: "I already have a model", pickModel: "Choose model file (.gguf)", pathLabel: "File path Termux will open", useModel: "Use this model",
     active: "Active model", none: "None", engine: "Engine (Termux)", engineSteps: ["Install Termux from F-Droid.", "In Termux run the first line below once (lets NullCloud start the model).", "Tap Install engine. Allow storage when Termux asks."],
     installEngine: "Install engine", advanced: "Advanced", threads: "Threads", gpu: "GPU layers", ctx: "Context", auto: "Auto",
@@ -577,7 +602,9 @@ const I18N = {
     about: "About", privacy: "Pages and answers stay on this phone. NullCloud has no account and no cloud AI. Internet is only used to open the link you give it and to download a model.", version: "Version",
     libLine: "Recipe library: {s} · Learned cards: {m}", libOn: "loaded ({n} cards)", libOff: "not loaded", libOpen: "Recipe library",
     cut: "The source was cut to fit the model.", chars: "characters",
-    swapReader: "Switching Chat's model for reading:", e_missing: "Termux cannot find the model file:", e_noengine: "llama.cpp is not installed in Termux. Tap Install engine.", e_fail: "The model did not start. Termux says:"
+    swapReader: "Switching Chat's model for reading:", e_missing: "Termux cannot find the model file:", e_noengine: "llama.cpp is not installed in Termux. Tap Install engine.",
+    e_oldengine: "This model needs a newer engine. Termux has llama.cpp build {have}; this model needs build {need} or newer. Tap Update the engine. If Termux has no newer build yet, choose another model.", updateEngine: "Update the engine",
+    presetsT: "Models", presetsIntro: "Three presets, picked for speed on phones. The one that fits this phone is marked.", fits: "Fits this phone", tooBig: "Needs more RAM than this phone has", speedL: "Speed", depthL: "Depth", licL: "License", e_fail: "The model did not start. Termux says:"
   }
 };
 function t(k) { const pack = I18N[prefs.lang] || I18N.en; return pack[k] !== undefined ? pack[k] : (I18N.en[k] !== undefined ? I18N.en[k] : k); }
@@ -620,17 +647,29 @@ function toast(text) {
 function tap() { if (prefs.haptics && Phone) try { Phone.haptic(); } catch (e) {} }
 function gb(bytes) { return (bytes / 1073741824).toFixed(bytes >= 10737418240 ? 0 : 1) + " GB"; }
 
-/* ---------- models NullCloud can download (links checked on huggingface.co) ---------- */
+/* ---------- the three presets NullCloud offers, one per phone size ----------
+   Picked for speed on phones (Artificial Analysis on-device test and Liquid's llama.cpp edge test, checked
+   15 Nov 2026); files checked on huggingface.co. speed/depth are relative to each other (1-3), shown as two
+   small meters. minBuild: the oldest llama.cpp build that runs the model (0 = no known limit). */
+const LIC = {
+  lfm: { name: "LFM Open License", url: "https://www.liquid.ai/lfm-license", note: "Free, also for business under 10 M USD a year." },
+  apache: { name: "Apache 2.0", url: "https://www.apache.org/licenses/LICENSE-2.0", note: "Free for any use." }
+};
 const CATALOG = [
-  { id: "llama1b", name: "Llama 3.2 1B Instruct", file: "Llama-3.2-1B-Instruct-Q4_K_M.gguf", size: "0.8 GB", minRam: 3, ctx: 4096,
-    url: "https://huggingface.co/bartowski/Llama-3.2-1B-Instruct-GGUF/resolve/main/Llama-3.2-1B-Instruct-Q4_K_M.gguf", note: "Fast and light. Fine for summaries and bullet points." },
-  { id: "llama3b", name: "Llama 3.2 3B Instruct", file: "Llama-3.2-3B-Instruct-Q4_K_M.gguf", size: "2.0 GB", minRam: 6, ctx: 6144,
-    url: "https://huggingface.co/bartowski/Llama-3.2-3B-Instruct-GGUF/resolve/main/Llama-3.2-3B-Instruct-Q4_K_M.gguf", note: "Good balance of speed and quality." },
-  { id: "qwen4b", name: "Qwen3.5 4B", file: "Qwen_Qwen3.5-4B-Q4_K_M.gguf", size: "3.0 GB", minRam: 8, ctx: 8192,
-    url: "https://huggingface.co/bartowski/Qwen_Qwen3.5-4B-GGUF/resolve/main/Qwen_Qwen3.5-4B-Q4_K_M.gguf", note: "Best quality for 8–12 GB phones. Good with many languages." },
-  { id: "qwen9b", name: "Qwen3.5 9B", file: "Qwen_Qwen3.5-9B-Q4_K_M.gguf", size: "6.2 GB", minRam: 16, ctx: 8192,
-    url: "https://huggingface.co/bartowski/Qwen_Qwen3.5-9B-GGUF/resolve/main/Qwen_Qwen3.5-9B-Q4_K_M.gguf", note: "Strongest. Needs 16 GB RAM or more; slower and warmer." }
+  { id: "fast", tier: "Fast", name: "LFM3 1.7B", maker: "Liquid AI", lic: "lfm", speed: 3, depth: 1,
+    file: "LFM3-1.7B-Q4_K_M.gguf", size: "1.1 GB", minRam: 4, ctx: 4096, minBuild: 11960,
+    url: "https://huggingface.co/bartowski/LFM3-1.7B-GGUF/resolve/main/LFM3-1.7B-Q4_K_M.gguf",
+    note: "Answers in seconds. Summaries, key points, short pages." },
+  { id: "balanced", tier: "Balanced", name: "LFM2.5 2.6B", maker: "Liquid AI", lic: "lfm", speed: 2, depth: 2,
+    file: "LFM2.5-2.6B-QAD-Q4_0.gguf", size: "1.6 GB", minRam: 6, ctx: 8192, minBuild: 0,
+    url: "https://huggingface.co/LiquidAI/LFM2.5-2.6B-GGUF/resolve/main/LFM2.5-2.6B-QAD-Q4_0.gguf",
+    note: "The best quality per second on a phone. Long articles and recipes." },
+  { id: "strong", tier: "Strong", name: "Gemma 4 E4B", maker: "Google", lic: "apache", speed: 1, depth: 3,
+    file: "gemma-4-E4B-it-Q4_K_M.gguf", size: "5.3 GB", minRam: 12, ctx: 8192, minBuild: 0,
+    url: "https://huggingface.co/ggml-org/gemma-4-E4B-it-GGUF/resolve/main/gemma-4-E4B-it-Q4_K_M.gguf",
+    note: "The most careful reading. Slower and warmer." }
 ];
+function presetOf(m) { return m ? CATALOG.filter(function (x) { return x.id === m.id || x.file === m.file; })[0] || null : null; }
 const RAM_STEPS = [2, 3, 4, 6, 8, 10, 12, 16, 18, 24];
 function marketingRam(bytes) {
   const g = bytes / 1073741824;
@@ -825,9 +864,11 @@ function shq(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'"; }
 /* One model at a time on the phone: every start first stops any llama-server (pkill -x matches the
    program name only, so the script never kills itself). The job waits for /health and answers
    READY, or FAIL with the end of the log. */
-function startScript(file, mmproj, port, ctx, ngl, threads, log) {
+function startScript(file, mmproj, port, ctx, ngl, threads, log, minBuild) {
   return "F=" + shq(file) + "; [ -r \"$F\" ] || { echo \"MISSING $F\"; exit 2; }\n" +
     "command -v llama-server >/dev/null || { echo NOENGINE; exit 3; }\n" +
+    (minBuild ? "V=$(llama-server --version 2>&1 | sed -n 's/^version: *\\([0-9][0-9]*\\).*/\\1/p' | head -n 1); " +
+      "[ -n \"$V\" ] && [ \"$V\" -lt " + Number(minBuild) + " ] && { echo \"OLDENGINE $V " + Number(minBuild) + "\"; exit 4; }\n" : "") +
     "termux-wake-lock 2>/dev/null; pkill -x llama-server; sleep 1; mkdir -p \"$(dirname " + log + ")\"\n" +
     "setsid nohup llama-server -m \"$F\"" + (mmproj ? " --mmproj " + shq(mmproj) : "") + " -ngl " + Number(ngl) + " -t " + Number(threads) + " -c " + Number(ctx) +
     " --jinja --host 127.0.0.1 --port " + port + " > " + log + " 2>&1 < /dev/null &\n" +
@@ -835,7 +876,8 @@ function startScript(file, mmproj, port, ctx, ngl, threads, log) {
     "echo FAIL; tail -15 " + log + "; exit 1";
 }
 function soloScript(m) {
-  return startScript(m.path, "", 8081, cfg.ctx || m.ctx || 4096, cfg.ngl, cfg.threads, "\"$HOME/.nullcloud-llm.log\"");
+  const pre = presetOf(m);
+  return startScript(m.path, "", 8081, cfg.ctx || m.ctx || 4096, cfg.ngl, cfg.threads, "\"$HOME/.nullcloud-llm.log\"", pre ? pre.minBuild : 0);
 }
 function familyScript(b, tune) {
   const tu = tune || {};
@@ -874,10 +916,12 @@ function startJob(script, onDone) {
   state.engine = "starting"; state.engineError = ""; render();
   pending[id] = function (o) {
     const out = String((o && o.out) || "") + String((o && o.err) || "");
+    state.engineOld = false;
     if (/READY/.test(out)) { state.engineError = ""; state.engineInfo = null; checkEngine(); render(); if (onDone) onDone(true); return; }
     let msg = (o && o.errmsg) || "";
     if (/MISSING/.test(out)) msg = t("e_missing") + " " + out.replace(/[\s\S]*MISSING\s*/, "").split("\n")[0];
     else if (/NOENGINE/.test(out)) msg = t("e_noengine");
+    else if (/OLDENGINE/.test(out)) { const v = out.match(/OLDENGINE (\d+) (\d+)/) || []; msg = t("e_oldengine").replace("{have}", v[1] || "?").replace("{need}", v[2] || "?"); state.engineOld = true; }
     else if (/FAIL/.test(out)) msg = t("e_fail") + "\n" + out.replace(/^[\s\S]*?FAIL\s*/, "").slice(-900);
     else if (!msg) msg = t("e_fail") + " " + out.slice(-300);
     state.engine = "off"; state.engineError = msg; render();
@@ -1185,7 +1229,10 @@ function actionGrid(prefix) {
     return '<button class="ghost' + (state.action === a && prefix === "run" ? " on" : "") + '" type="button" data-' + prefix + '="' + a + '">' + esc(t("a_" + a)) + '</button>';
   }).join("") + '</div>';
 }
-function engineErr() { return state.engineError ? '<pre class="err">' + esc(state.engineError) + '</pre>' : ""; }
+function engineErr() {
+  if (!state.engineError) return "";
+  return '<pre class="err">' + esc(state.engineError) + '</pre>' + (state.engineOld ? '<button class="btn" type="button" id="updateengine">' + esc(t("updateEngine")) + '</button>' : "");
+}
 function engineLine() {
   if (isFamily()) {
     const b = state.brain;
@@ -1259,14 +1306,27 @@ function libraryView() {
     '<div class="stack"><article class="plate"><input id="libq" type="search" autocomplete="off" placeholder="' + esc(t("search")) + '" value="' + esc(state.libQuery) + '" /></article>' +
     '<article class="plate"><div class="list">' + (rows || '<p class="muted">' + esc(t("empty")) + '</p>') + '</div></article></div>');
 }
-function modelRow(m, rec) {
+function meter(n) { return '<span class="meter" aria-hidden="true">' + [1, 2, 3].map(function (i) { return '<i' + (i <= n ? ' class="on"' : '') + '></i>'; }).join("") + '</span>'; }
+/* one preset: tier, model, what it is for, two meters, size / RAM / license, one button */
+function presetCard(m, rec, ram) {
   const dl = cfg.dl && cfg.dl.id === m.id ? state.dlInfo : null;
   const pct = dl && dl.total > 0 ? Math.floor(dl.done * 100 / dl.total) : 0;
   const prog = dl ? '<div class="bar"><i style="width:' + pct + '%"></i></div><p class="muted">' + esc(t("downloading")) + " " + pct + "% · " + gb(dl.done || 0) + " / " + (dl.total > 0 ? gb(dl.total) : m.size) + '</p>' : "";
   const active = cfg.model && cfg.model.file === m.file;
-  return '<div class="mrow' + (rec ? " rec" : "") + '"><div><b>' + esc(m.name) + '</b> <span class="pill">' + esc(m.size) + '</span>' + (active ? ' <span class="pill">' + esc(t("active")) + '</span>' : "") +
-    '<p class="muted">' + esc(m.note) + ' · ' + esc(t("ram")) + ' ' + m.minRam + '+ GB</p>' + prog + '</div>' +
-    (dl ? '<button class="ghost danger" type="button" id="dlcancel">' + esc(t("stopRun")) + '</button>' : '<button class="' + (rec ? "btn" : "ghost") + '" type="button" data-dl="' + m.id + '">' + esc(t("download")) + '</button>') + '</div>';
+  const big = ram > 0 && ram < m.minRam;
+  const lic = LIC[m.lic];
+  return '<div class="preset' + (rec ? " rec" : "") + (big ? " big" : "") + '" data-preset="' + m.id + '">' +
+    '<div class="presethd"><span class="presettier">' + esc(m.tier) + '</span>' +
+      (active ? '<span class="pill">' + esc(t("active")) + '</span>' : rec ? '<span class="presetfit">' + esc(t("fits")) + '</span>' : "") + '</div>' +
+    '<div class="presetname"><b>' + esc(m.name) + '</b><span class="muted">' + esc(m.maker) + '</span></div>' +
+    '<p class="presetnote">' + esc(m.note) + '</p>' +
+    '<div class="presetmeters"><span>' + esc(t("speedL")) + meter(m.speed) + '</span><span>' + esc(t("depthL")) + meter(m.depth) + '</span></div>' +
+    '<div class="presetfacts"><span>' + esc(m.size) + '</span><span>' + m.minRam + '+ GB RAM</span>' +
+      '<button class="presetlic" type="button" data-lic="' + m.lic + '" aria-label="' + esc(t("licL") + ": " + lic.name) + '">' + esc(lic.name) + '</button></div>' +
+    (big ? '<p class="presetwarn">' + esc(t("tooBig")) + '</p>' : "") + prog +
+    (dl ? '<button class="ghost danger" type="button" id="dlcancel">' + esc(t("stopRun")) + '</button>'
+        : active ? "" : '<button class="' + (rec ? "btn" : "ghost") + '" type="button" data-dl="' + m.id + '">' + esc(t("download")) + ' · ' + esc(m.size) + '</button>') +
+  '</div>';
 }
 function toolsView() {
   const ph = myPhone() || { name: "", ram: 0, chip: "" };
@@ -1285,8 +1345,8 @@ function toolsView() {
         '<label class="f">' + esc(t("chip")) + '<input id="phchip" value="' + esc(ph.chip) + '" placeholder="Exynos 2600, Snapdragon 8 Elite…" /></label>' +
         '<div class="btnrow"><button class="ghost" type="button" id="savephone">' + esc(t("saveDevice")) + '</button><button class="ghost" type="button" id="autophone">' + esc(t("auto")) + '</button></div>' +
       '</details></article>' +
-    '<article class="plate"><p class="sec">' + esc(t("recommend")) + '</p>' + modelRow(rec, true) +
-      '<details><summary>' + esc(t("others")) + '</summary>' + CATALOG.filter(function (m) { return m !== rec; }).map(function (m) { return modelRow(m, false); }).join("") + '</details></article>' +
+    '<article class="plate"><p class="sec">' + esc(t("presetsT")) + '</p><p class="muted">' + esc(t("presetsIntro")) + '</p>' +
+      '<div class="presets">' + CATALOG.map(function (m) { return presetCard(m, m === rec, ph.ram || 0); }).join("") + '</div></article>' +
     '<article class="plate"><p class="sec">' + esc(t("haveModel")) + '</p>' +
       '<button class="ghost" type="button" id="pickmodel">' + esc(t("pickModel")) + '</button>' +
       (state.pickedModel ? '<p class="muted">' + esc(state.pickedModel.name) + (state.pickedModel.size > 0 ? " · " + gb(state.pickedModel.size) : "") + '</p>' +
@@ -1557,6 +1617,7 @@ document.addEventListener("click", function (ev) {
   if (el.hasAttribute("data-quick")) { const c = state.clip; try { localStorage.setItem("nc16-clip-used", c); } catch (e) {} state.clip = ""; return useSource(c, el.getAttribute("data-quick")); }
   if (el.hasAttribute("data-lib")) { loadLibrary(); state.openItem = state.library[Number(el.getAttribute("data-lib"))] || null; state.view = "library"; return render(); }
   if (el.hasAttribute("data-dl")) return startDownload(el.getAttribute("data-dl"));
+  if (el.hasAttribute("data-lic")) { const l = LIC[el.getAttribute("data-lic")]; if (l) { toast(l.name + ": " + l.note); if (Phone && Phone.openUrl) Phone.openUrl(l.url); } return; }
   if (el.hasAttribute("data-openpkg")) { if (NC) NC.openApp(el.getAttribute("data-openpkg"), ""); return; }
   if (el.hasAttribute("data-cmode")) {
     cfg.mode = el.getAttribute("data-cmode"); saveCfg();
@@ -1613,6 +1674,7 @@ document.addEventListener("click", function (ev) {
     }
     case "dlcancel": if (cfg.dl && NC) NC.dlCancel(cfg.dl.dm); clearInterval(state.dlTimer); cfg.dl = null; state.dlInfo = null; saveCfg(); render(); break;
     case "copycmd": if (Phone) { Phone.copy('mkdir -p ~/.termux && echo "allow-external-apps=true" >> ~/.termux/termux.properties && termux-reload-settings'); toast(t("copiedT")); } break;
+    case "updateengine":
     case "installengine": runTermux("pkg update -y && pkg install -y llama-cpp llama-cpp-backend-vulkan vulkan-loader-android; termux-setup-storage; echo; echo 'NullCloud engine ready. Go back to NullCloud.'", false, null); break;
     case "importfam": MeridianPort.banner("import"); break;
     case "supportmail": if (Phone && Phone.openUrl) Phone.openUrl("mailto:kalyx.solutions@proton.me?subject=NullCloud%20support"); break;
