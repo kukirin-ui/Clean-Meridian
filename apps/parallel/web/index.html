@@ -5889,7 +5889,7 @@ function jobOpenDebug(cmd, session) {
     if (JOBS.filter(function (j) { return j.kind === "debug"; }).length >= window.MeridianDebug.LIMIT) return "limit";
   }
   const h = jobOpen(cmd, null, {});
-  if (session && h && typeof h === "object") h.kind = "debug";
+  if (h && typeof h === "object") { h.dbg = true; if (session) h.kind = "debug"; }
   return h;
 }
 function jobDrop(h) { h.dead = true; const i = JOBS.indexOf(h); if (i >= 0) JOBS.splice(i, 1); }
@@ -5945,6 +5945,7 @@ document.addEventListener("DOMContentLoaded", function () { setTimeout(pjSweep, 
 function quietJob(cmd, done) {
   if (bond === "setup" || bond === "missing") return false;
   if (!pjCore() && JOBS.length) return false;   /* without Core the one runner is taken */
+  if (!pjCore() && view === "debug") return false;   /* without Core the Debugger needs the one runner: background reads wait */
   let h = null;
   try { h = jobOpen(cmd); } catch (e) { return false; }
   if (!h || typeof h === "string") return false;
@@ -9523,6 +9524,7 @@ familyRunCheck();
     try { h = jobOpenDebug(script, !!opt.session); } catch (e) { h = String(e); }
     if (h === "limit") return "Two debug sessions are already running. Stop one of them first.";
     if (h === "nocore") return "Live stepping needs Meridian Core. Without it only one command runs at a time.";
+    if (h === "busy" && JOBS.every(function (j) { return !j.phone || (j.kind === "quiet" && !j.dbg); })) return "Parallel is finishing a short background check. Without Meridian Core only one command runs at a time: try again in a few seconds.";
     if (h === "busy") return "Another command is still running. Without Meridian Core only one command runs at a time: wait for it, or press Stop in the Console.";
     if (h === "missing") return "Termux is not installed.";
     if (!h || typeof h === "string") return String(h || "Termux did not take the command.");
