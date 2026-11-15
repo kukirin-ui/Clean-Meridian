@@ -205,6 +205,32 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
   await p.evaluate(() => { const b = [...document.querySelectorAll("button")].find(x => x.textContent.trim() === "Delete" && x.id !== "delses" && x.offsetParent); if (b) b.click(); }); await p.waitForTimeout(400);
   ok(await p.evaluate(() => sessions.length === 1 && sessionIx === 0), "a Console session can be deleted");
 
+
+  /* Owner's 340px page checks: local time, wrapped output, content-sized commands, plural grammar and fixed tab label. */
+  await p.evaluate(() => goNav({ view: "diagnose", more: "menu", openCmd: "" })); await p.waitForTimeout(300);
+  await p.evaluate(() => {
+    dg.phase = ""; dg.replay = false; dg.unlocked = {};
+    dg.rec = { snapshot: { id: "PH-3400", at: "2026-11-15T19:00:00.000Z", cmd: "curl https://github.com", keyLine: "curl: (6) Could not resolve host: github.com", cwd: "", missing: ["CPU architecture: not collected"], facts: { env: {}, secretNames: [] }, exit: null, signal: null, cascade: 0, out: "" },
+      cls: { primary: "network", contributing: [] }, checks: [], finding: { causes: [] },
+      fixes: [{ level: "repair", title: "Completed check", changes: "Changes nothing.", why: "Verified.", risk: "none", perms: "none", cmd: "true", verify: "true", status: "verified", tail: "" },
+        { level: "repair", title: "Unused next step", changes: "Not needed.", why: "The first step passed.", risk: "low", perms: "none", cmd: "echo next", verify: "", status: "", tail: "" }],
+      verdict: { ok: true, text: "Fixed and verified." }, cases: [] };
+    dgPaint();
+  });
+  await p.setViewportSize({ width: 340, height: 780 }); await p.waitForTimeout(150);
+  ok(await p.evaluate(() => /2026-11-15 20:00/.test(document.querySelector("#dgres .dghead span").textContent) || document.querySelector("#dgres .dghead span").textContent === new Date("2026-11-15T19:00:00.000Z").getFullYear() + "-11-15 " + String(new Date("2026-11-15T19:00:00.000Z").getHours()).padStart(2,"0") + ":00"),
+    "diagnostic header renders the timestamp in local time");
+  ok(await p.evaluate(() => /1 piece of evidence could not be collected/.test(document.getElementById("dgres").innerText)),
+    "one missing evidence item uses singular grammar");
+  ok(await p.evaluate(() => !!document.querySelector("#dgres .dgother summary") && document.querySelector("#dgres .dgother summary").textContent === "Other steps (not needed)"),
+    "verified fixes fold later ladder steps under Other steps (not needed)");
+  ok(await p.evaluate(() => { const s = document.createElement("pre"); s.className = "dgtail"; s.textContent = "x".repeat(400); document.querySelector("#dgres").appendChild(s); const cs = getComputedStyle(s); const good = cs.whiteSpace === "pre-wrap" && cs.overflowWrap === "anywhere"; s.remove(); return good; }),
+    "long diagnostic output wraps inside the report");
+  ok(await p.evaluate(() => { const d = document.createElement("div"); d.innerHTML = cmdField("ls", ' data-test-short="1"'); const x = d.querySelector("textarea"); return x.rows === 1 && parseInt(x.style.height, 10) <= 50; }),
+    "one-line command boxes use a one-line height");
+  ok(await p.evaluate(() => { const b = document.querySelector('nav button[data-view="apis"]'); return !!b && b.textContent.includes("APIs") && !b.textContent.includes("API Platforms"); }),
+    "the bottom tab label is APIs at 340px");
+
   /* Plan: the tools to install are under Plan, steps are locked $ commands */
   await p.evaluate(() => goNav({ view: "plan", more: "menu", openCmd: "" })); await p.waitForTimeout(400);
   ok(await p.evaluate(() => document.querySelectorAll("#pmcats details[data-bcat]").length >= 5 && !!document.querySelector("#pmcats details[data-bcat] .pmit[data-shelf]")), "Plan lists the tools to install (the old Build page)");

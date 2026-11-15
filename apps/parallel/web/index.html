@@ -654,6 +654,8 @@ html:root body .cmdlock .cmdedit { position: absolute; right: 6px; top: 6px; wid
 .pmdiag .dgkv { display: grid; grid-template-columns: minmax(96px, 34%) minmax(0, 1fr); gap: 8px; font-size: 12px; }
 .pmdiag .dgkv span { color: var(--muted, #9aa3b5); } .pmdiag .dgkv b { font: 12px/1.4 ui-monospace, monospace; font-weight: 500; overflow-wrap: anywhere; }
 .pmdiag .dgmiss { margin: 4px 0 0; font-size: 12px; }
+.pmdiag pre, .pmdiag .dgtail { max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; overflow-x: hidden; }
+
 .pmdiag .dghist { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
 .pmdiag .dgh { all: unset; cursor: pointer; display: grid; grid-template-columns: 64px minmax(0, 1fr) max-content; gap: 8px; align-items: baseline; padding: 6px 8px; border-radius: 8px; font-size: 12px; border: 1px solid transparent; }
 .pmdiag .dgh:active { border-color: var(--accent); }
@@ -1171,7 +1173,7 @@ html:root body .winbody.norise > * { animation: none !important; }
   <button type="button" data-view="plan" data-i18n="navPlan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v4H5zM5 11h9v3H5zM5 16h14v3H5z"/></svg>Plan</button>
   <button type="button" data-view="console" data-i18n="console"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l6 6-6 6M12 18h8"/></svg>Console</button>
   <button type="button" data-view="files" data-i18n="files"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h6l2 2h8v9H4z"/></svg>Files</button>
-  <button type="button" data-view="apis" data-i18n="navKeys"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="3"/><path d="M11 12h10M17 12v3M20 12v2"/></svg>API Platforms</button>
+  <button type="button" data-view="apis" data-i18n="navKeys"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="3"/><path d="M11 12h10M17 12v3M20 12v2"/></svg>APIs</button>
   <button type="button" data-view="tools" data-i18n="navTermux"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 12h10M4 16h16"/></svg>Tools</button>
 </nav>
 <div id="sheet" class="sheet" hidden></div>
@@ -1212,7 +1214,7 @@ const ACCENTS = {   /* the family colours (MfxFamily), in the order the settings
 const LANGS = [["en","English"]];   /* English only for now */
 const I18N = {
 en: {
-navHome:"Dashboard",navBuild:"Build",navDiag:"Diagnose",titleDiag:"Diagnose",navPlan:"Plan",navKeys:"API Platforms",navTermux:"Termux",
+navHome:"Dashboard",navBuild:"Build",navDiag:"Diagnose",titleDiag:"Diagnose",navPlan:"Plan",navKeys:"APIs",navTermux:"Termux",
 connect:"Connect",disconnect:"Disconnect",connected:"Connected",allowTermux:"Allow Termux",noTermux:"No Termux",notConnected:"Not connected",
 settingsAria:"Settings",commandPh:"Query the terminal or enter a command...",run:"Run",
 work:"Work",library:"Library",files:"Files",console:"Console",doctor:"Doctor",commands:"Commands",links:"Links",setup:"Setup",linuxPc:"Linux distro",
@@ -1958,11 +1960,11 @@ function cmdRows(cmd) {
   const lines = String(cmd || "").split("\n");
   let n = 0;
   for (let i = 0; i < lines.length; i++) n += Math.max(1, Math.ceil(String(lines[i]).length / 32));
-  return Math.min(14, Math.max(2, n));
+  return Math.min(14, Math.max(1, n));
 }
 function cmdField(cmd, attrs) {
   const rows = cmdRows(cmd);
-  const h = rows * 22 + 24;
+  const h = rows * 22 + 20;
   /* a command is shown like a terminal line and is locked: Edit unlocks it, so a scroll or a stray tap never changes it */
   return '<div class="cmdlock"><span class="cmdps" aria-hidden="true">$</span><textarea class="cmd" readonly autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"' + (attrs || "") + ' rows="' + rows + '" style="height:' + h + 'px">' + esc(cmd) + '</textarea>'
     + '<button class="ghost cmdedit" type="button" data-cmdedit>' + ("Edit") + '</button></div>';
@@ -8983,7 +8985,7 @@ familyRunCheck();
   /* the last command of yours that failed. The diagnostic's own steps (title "Fix") are not yours, so the button skips them;
      after a failed fix, "return to diagnosis" does want that newest error (own = true). */
   function dgLastFailed(own) {
-    try { for (var i = blocks.length - 1; i >= 0; i--) { var b = blocks[i]; if (b && b.title !== "Termux" && (own || b.title !== "Fix") && /\nexit [1-9]\d*\s*$/.test("\n" + String(b.out || ""))) return b; } } catch (e) {}
+    try { for (var i = blocks.length - 1; i >= 0; i--) { var b = blocks[i]; if (b && b.title !== "Termux" && (own || b.title !== "Fix") && !/^The program [A-Za-z0-9_.+-]+ is not installed\\./i.test(String(b.cmd || "")) && /\nexit [1-9]\d*\s*$/.test("\n" + String(b.out || ""))) return b; } } catch (e) {}
     return null;
   }
   function dgBusy() { if (!busy) return false; try { toast("Another command is still running in the Console. Wait for it or press Stop there, then run this."); } catch (e) {} return true; }
@@ -8998,14 +9000,7 @@ familyRunCheck();
   }
   /* The field is for an error. A single line that reads like a command and names no error is offered to be run first:
      Diagnose then works on what it really printed. */
-  function dgLooksLikeCommand(text) {
-    var t = String(text || "").trim().replace(/^\$\s+/, ""); if (!t || t.split("\n").length > 2) return "";
-    if (!/^[A-Za-z0-9_.\/~-]+(\s|$)/.test(t)) return "";
-    if (/\b(error|fatal|failed|cannot|denied|not found|no such|traceback|exception|killed|refused|unable)\b|^E: /i.test(t)) return "";
-    if (/^(exit|Killed|Aborted|Segmentation)\b/.test(t)) return "";
-    try { if (MD.classify(MD.snapshot({ cmd: "", out: t, exitKnown: false }, { getItem: function () { return 0; }, setItem: function () {} })).primary !== "unknown") return ""; } catch (e) {}
-    return t.replace(/\n/g, " ");
-  }
+  function dgLooksLikeCommand(text) { return MD && MD.util && MD.util.looksLikeCommand ? MD.util.looksLikeCommand(text) : ""; }
   /* several lines with code punctuation and no error words: ask which language rather than reading it as an error */
   /* Code the detector could not name: several lines shaped like code (ending in ; { } : or then/do, or assignments and
      calls) and none shaped like a program's message ("curl: (6) ...", "E: ...", "error: ..."). Then the user says which
@@ -9058,7 +9053,7 @@ familyRunCheck();
   function dgSec(title, inner, cls) { return '<section class="dgsec' + (cls ? " " + cls : "") + '"><h3>' + E(title) + '</h3>' + inner + '</section>'; }
   function dgKv(k, v) { return '<div class="dgkv"><span>' + E(k) + '</span><b>' + E(v == null || v === "" ? "not collected" : v) + '</b></div>'; }
   function dgLadderHtml(rec) {
-    var stopped = rec.verdict && !rec.verdict.ok, h = "";
+    var stopped = rec.verdict && !rec.verdict.ok, h = "", other = "", verifiedAt = rec.fixes.findIndex(function (x) { return x.status === "verified"; });
     rec.fixes.forEach(function (f, i) {
       var lvl = LEVEL_NAME[f.level] || LEVEL_NAME.inspect, locked = f.level === "advanced" && !dg.unlocked[i];
       h += '<article class="dgfix lv-' + f.level + (f.status ? " st-" + f.status : "") + '"><div class="dgfh"><em class="dglv">' + (i + 1) + ' · ' + E((lvl[0])) + '</em><b>' + E(f.title) + '</b></div>'
@@ -9073,11 +9068,18 @@ familyRunCheck();
       if (!dg.replay) {
         if (f.doctor) h += '<button class="ghost" type="button" data-dgdoc="' + E(f.doctor) + '">' + E("Open Meridian Doctor") + '</button>';
         else if (f.cmd && locked) h += '<button class="ghost" type="button" data-dgunlock="' + i + '"' + (stopped ? " disabled" : "") + '>' + E("I have read the risk. Unlock this step") + '</button>';
-        else if (f.cmd) h += '<button class="' + (f.level === "inspect" ? "ghost" : "btn") + '" type="button" data-dgrun="' + i + '"' + (stopped || dg.busyFix >= 0 || f.status === "verified" ? " disabled" : "") + '>' + E(dg.busyFix === i ? "Running…" : f.level === "inspect" ? "Run (read-only)" : "Run, then verify") + '</button>';
+        else if (f.cmd) h += '<button class="' + (f.level === "inspect" ? "ghost" : "btn") + '" type="button" data-dgrun="' + i + '"' + (stopped || dg.busyFix >= 0 || (f.status === "verified" && !f.verify) ? " disabled" : "") + '>' + E(dg.busyFix === i ? "Running…" : f.status === "verified" ? "Verify again" : f.level === "inspect" ? "Run (read-only)" : f.verify ? "Run, then verify" : "Run") + '</button>';
       }
-      h += '</article>';
+      var card = '</article>';
+      if (verifiedAt >= 0 && i > verifiedAt) other += card; else h += card;
     });
+    if (other) h += '<details class="dgother"><summary>' + E("Other steps (not needed)") + '</summary>' + other + '</details>';
     return h;
+  }
+  function dgLocalTime(value) {
+    var d = new Date(value); if (isNaN(d.getTime())) return String(value || "");
+    var z = function (n) { return String(n).padStart(2, "0"); };
+    return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()) + " " + z(d.getHours()) + ":" + z(d.getMinutes());
   }
   function dgReportHtml() {
     var rec = dg.rec;
@@ -9089,7 +9091,7 @@ familyRunCheck();
     if (!rec) return '<div class="dgrep" id="dgres"><p class="muted dgidle">' + E("The report appears here: what was checked, the most likely cause with its evidence, and the fixes from the smallest to the strongest. Nothing is changed until you press Run.") + '</p></div>';
     if (rec.kind === "code") return dgCodeHtml(rec);
     var s = rec.snapshot, f = s.facts, adv = dg.mode === "advanced";
-    var h = '<div class="dgrep" id="dgres"><div class="dghead"><b>PARALLEL DIAGNOSTIC #' + E(s.id) + '</b><span>' + E(String(s.at).replace("T", " ").slice(0, 16)) + '</span>'
+    var h = '<div class="dgrep" id="dgres"><div class="dghead"><b>PARALLEL DIAGNOSTIC #' + E(s.id) + '</b><span>' + E(dgLocalTime(s.at)) + '</span>'
       + '<div class="dgmode" role="group"><button type="button" data-dgmode="beginner" class="' + (adv ? "" : "on") + '">' + E("Beginner") + '</button><button type="button" data-dgmode="advanced" class="' + (adv ? "on" : "") + '">' + E("Technical") + '</button></div></div>';
     if (dg.replay) h += '<p class="dgreplay">' + E("Replay of a saved diagnostic. Nothing runs from here.") + ' <button class="ghost" type="button" id="dgredo">' + E("Diagnose this again now") + '</button></p>';
     h += '<p class="dgprob"><span>' + E("Problem") + '</span><b>' + E(famName(rec.cls.primary)) + '</b>' + (rec.cls.contributing.length ? '<i>' + E("contributing: ") + E(rec.cls.contributing.map(famName).join(", ")) + '</i>' : "") + '</p>';
@@ -9126,7 +9128,7 @@ familyRunCheck();
       sn += '<details><summary>' + E("Full output") + '</summary><pre>' + E(s.out) + '</pre></details>';
       if (s.missing.length) sn += '<p class="dgmiss"><b>' + E("Not collected") + '</b></p><ul class="dgev">' + s.missing.map(function (m) { return '<li>' + E(m) + '</li>'; }).join("") + '</ul>';
       h += dgSec("Diagnostic snapshot", sn, "dgsnap");
-    } else if (s.missing.length) h += '<p class="pmfine">' + E(s.missing.length + " piece(s) of evidence could not be collected; Technical lists them.") + '</p>';
+    } else if (s.missing.length) h += '<p class="pmfine">' + E(s.missing.length + (s.missing.length === 1 ? " piece of evidence could not be collected; Technical lists it." : " pieces of evidence could not be collected; Technical lists them.")) + '</p>';
     return h + '</div>';
   }
   /* ---------- code check: source code is checked as code (meridian-diag-code.js), never run as a shell fix ---------- */
@@ -9159,7 +9161,7 @@ familyRunCheck();
   window.pmCodeCheck = function (text) { var det = MD && MD.code ? MD.code.detect(text) : null; if (!det) return; dg.text = String(text); goNav({ view: "diagnose", more: "menu", openCmd: "" }); dgCodeStart(dg.text, det, null); };
   function dgCodeHtml(rec) {
     var s = rec.snapshot, adv = dg.mode === "advanced", rep = rec.report;
-    var h = '<div class="dgrep" id="dgres"><div class="dghead"><b>PARALLEL CODE CHECK #' + E(s.id) + '</b><span>' + E(String(s.at).replace("T", " ").slice(0, 16)) + '</span>'
+    var h = '<div class="dgrep" id="dgres"><div class="dghead"><b>PARALLEL CODE CHECK #' + E(s.id) + '</b><span>' + E(dgLocalTime(s.at)) + '</span>'
       + '<div class="dgmode" role="group"><button type="button" data-dgmode="beginner" class="' + (adv ? "" : "on") + '">' + E("Beginner") + '</button><button type="button" data-dgmode="advanced" class="' + (adv ? "on" : "") + '">' + E("Technical") + '</button></div></div>';
     if (dg.replay) h += '<p class="dgreplay">' + E("Replay of a saved check. Nothing runs from here.") + ' <button class="ghost" type="button" id="dgredo">' + E("Check this again now") + '</button></p>';
     h += '<p class="dgprob"><span>' + E("Source code") + '</span><b>' + E(rec.code.name) + '</b><i>' + E((rep ? rep.lines : rec.code.text.split("\n").length) + " lines. It is checked as code, not run as a command.") + '</i></p>';
@@ -9169,7 +9171,7 @@ familyRunCheck();
     h += dgSec("Checked with", '<ul class="dgtrail">' + trail + '<li>' + dgMark("pass") + '<span>' + E(("Known-mistake patterns for " + rec.code.name)) + '</span></li></ul>');
     var fi = "";
     rep.findings.forEach(function (x) { var sn = SEV_NAME[x.sev] || SEV_NAME.warning, tool = /^tool:/.test(x.source);
-      fi += '<div class="dgcause c-' + (x.sev === "error" ? "high" : x.sev === "risk" ? "medium" : "low") + ' dgfind s-' + x.sev + '"><p><em>' + E((sn[0])) + (x.line ? ' · ' + E("line ") + x.line : "") + '</em><i class="dgconf">' + E(tool ? "TOOL: " + x.source.slice(5) : "PATTERN") + '</i></p>'
+      fi += '<div class="dgcause c-' + (x.sev === "error" ? "high" : x.sev === "risk" ? "medium" : "low") + ' dgfind s-' + x.sev + '"><p><em>' + E((sn[0])) + (x.line ? ' · ' + E("line ") + x.line : "") + '</em><i class="dgconf">' + E((tool ? "TOOL: " + x.source.slice(5) : "PATTERN") + (x.confidence ? " · CONFIDENCE: " + x.confidence.toUpperCase() : "")) + '</i></p>'
         + (x.code ? '<code class="dgline">' + E(x.code) + '</code>' : "") + '<b>' + E(x.title) + '</b>' + (x.detail ? '<small>' + E(x.detail) + '</small>' : "") + (x.fix ? '<p class="dghow"><span>' + E("Fix") + '</span> ' + E(x.fix) + '</p>' : "") + (x.card ? '<p class="dgrecipe"><button class="ghost" type="button" data-dgcardid="' + E(x.card) + '">' + E("Open the recipe") + '</button></p>' : "") + '</div>'; });
     if (!rep.findings.length && (rep.unchecked || []).length) fi = '<p class="dgst">' + E("Not fully checked. These did not run: " + rep.unchecked.join("; ") + ". The checks that did run found nothing.") + '</p><p class="muted">' + E("Install what is missing (below), then press Check again.") + '</p>';
     else if (!rep.findings.length) fi = '<p class="dgst ok">' + E("The tools and the patterns found nothing.") + '</p><p class="muted">' + E("That is not proof the code is correct. Mistakes in logic that only show when the program runs are outside what they can see.") + '</p>';
@@ -9187,7 +9189,7 @@ familyRunCheck();
     return '<div class="dghist"><span class="pmkick">' + E("History") + '</span>' + a.slice(0, 8).map(function (r) {
       var v = r.verdict ? (r.verdict.ok ? "fixed" : "not fixed") : "diagnosed";
       if (r.kind === "code") { var nf = r.report ? r.report.findings.length : 0; v = nf ? nf + (nf === 1 ? " finding" : " findings") : r.report && (r.report.unchecked || []).length ? "not fully checked" : "nothing found"; }
-      return '<button type="button" class="dgh" data-dghist="' + E(r.snapshot.id) + '"><b>' + E(r.snapshot.id) + '</b><span>' + E(famName(r.cls.primary) + (r.kind === "code" ? " · " + r.code.name : "")) + '</span><i class="' + (r.kind === "code" ? (v === "nothing found" ? "ok" : "") : r.verdict ? (r.verdict.ok ? "ok" : "er") : "") + '">' + E(v) + '</i></button>'; }).join("") + '</div>';
+      return '<button type="button" class="dgh" data-dghist="' + E(r.snapshot.id) + '"><b>' + E(r.snapshot.id) + '</b><span>' + E(famName(r.cls.primary) + (r.kind === "code" ? " · " + r.code.name : "") + " · " + dgLocalTime(r.snapshot.at)) + '</span><i class="' + (r.kind === "code" ? (v === "nothing found" ? "ok" : "") : r.verdict ? (r.verdict.ok ? "ok" : "er") : "") + '">' + E(v) + '</i></button>'; }).join("") + '</div>';
   }
   window.diagnosePage = function () {
     var lf = dgLastFailed();
@@ -9231,8 +9233,9 @@ familyRunCheck();
     var rec = dg.rec, f = rec && rec.fixes[i], box = doc.querySelector('textarea[data-dgcmd="' + i + '"]');
     if (!f || !box || dg.busyFix >= 0 || dg.replay || (rec.verdict && !rec.verdict.ok)) return;
     if (dgBusy()) return;                                   /* a busy Console is not a failed fix */
-    var script = String(box.value || "").trim(); if (!script) return;
-    var orig = String(rec.snapshot.cmd || "").trim(), verify = String(f.verify || "").trim();
+    var verify = String(f.verify || "").trim(), repeatVerify = f.status === "verified" && !!verify;
+    var script = repeatVerify ? verify : String(box.value || "").trim(); if (!script) return;
+    var orig = String(rec.snapshot.cmd || "").trim();
     dg.busyFix = i; dgPaint();
     function settle(verified, note) {
       f.tail = dgTail(); f.note = note || "";
@@ -9242,7 +9245,8 @@ familyRunCheck();
       else { f.status = "ran"; f.note = "Ran without errors. There is no automatic check for this step: run your command to confirm."; rec.cases.push(MD.caseOf(rec, f, null)); }
       dgBack();
     }
-    exec("Fix", script.split("\n").map(function (l) { try { return onlyMissing(l); } catch (e) { return l; } }).join("\n"), function (code) {
+    exec(repeatVerify ? "Console" : "Fix", script.split("\n").map(function (l) { try { return onlyMissing(l); } catch (e) { return l; } }).join("\n"), function (code) {
+      if (repeatVerify) { f.tail = dgTail(); f.note = code === 0 ? "Verification passed again." : "Verification failed again (exit " + code + ")."; f.status = code === 0 ? "verified" : "failed"; if (code !== 0) rec.verdict = { ok: false, text: "Verification failed again. The ladder stopped." }; dgBack(); return; }
       if (f.level === "inspect") { settle(null, code === 0 ? "" : ("The check itself ended with exit " + code + ".")); return; }
       if (code !== 0) { settle(false, ("The fix itself failed (exit " + code + ").")); return; }
       if (!verify) { settle(null); return; }

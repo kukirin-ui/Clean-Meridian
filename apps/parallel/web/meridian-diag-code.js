@@ -58,9 +58,36 @@
   }
 
   /* ---------- the real tools ---------- */
+  var C_LIBC_HEADERS = {
+    printf: "stdio.h", fprintf: "stdio.h", sprintf: "stdio.h", snprintf: "stdio.h", scanf: "stdio.h", fscanf: "stdio.h", getchar: "stdio.h", puts: "stdio.h", putchar: "stdio.h",
+    malloc: "stdlib.h", calloc: "stdlib.h", realloc: "stdlib.h", free: "stdlib.h", exit: "stdlib.h", abort: "stdlib.h", atoi: "stdlib.h", strtol: "stdlib.h",
+    strlen: "string.h", strcpy: "string.h", strncpy: "string.h", strcmp: "string.h", strncmp: "string.h", strcat: "string.h", memcpy: "string.h", memset: "string.h", memmove: "string.h",
+    sqrt: "math.h", pow: "math.h", sin: "math.h", cos: "math.h", tan: "math.h", floor: "math.h", ceil: "math.h"
+  };
+  function editDistance(a, b) {
+    var prev = [], cur = [], i, j;
+    for (j = 0; j <= b.length; j++) prev[j] = j;
+    for (i = 1; i <= a.length; i++) { cur[0] = i; for (j = 1; j <= b.length; j++) cur[j] = Math.min(cur[j - 1] + 1, prev[j] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur.slice(); }
+    return prev[b.length];
+  }
   function clangFindings(o) {
     var F = [], re = /^[^\s:]+:(\d+):(\d+): (warning|error): (.*?)(?: \[([^\]]+)\])?$/gm, m;
-    while ((m = re.exec(o))) F.push({ line: Number(m[1]), sev: m[3] === "error" ? "error" : "warning", title: m[4].replace(/^\s+|\s+$/g, ""), detail: m[5] ? "reported by " + m[5] : "", fix: "" });
+    while ((m = re.exec(o))) {
+      var title = m[4].replace(/^\s+|\s+$/g, ""), fix = "", detail = m[5] ? "reported by " + m[5] : "", undeclared = title.match(/(?:call to undeclared function|implicit declaration of function|undeclared library function) ['"]([A-Za-z_]\w*)['"]/i);
+      if (undeclared) {
+        var name = undeclared[1], names = Object.keys(C_LIBC_HEADERS), near = names.filter(function (x) { return x !== name && editDistance(name, x) <= 2; });
+        if (near.length === 1) {
+          title = "Did you mean '" + near[0] + "'?";
+          detail = "The compiler reports undeclared function '" + name + "'. The closest standard C library name is '" + near[0] + "'.";
+          fix = "Line " + m[1] + ": replace " + name + " with " + near[0] + ".";
+        } else if (C_LIBC_HEADERS[name]) {
+          title = "The declaration for '" + name + "' is missing";
+          detail = "Include <" + C_LIBC_HEADERS[name] + "> before calling this standard C library function.";
+          fix = "Add #include <" + C_LIBC_HEADERS[name] + "> near the top of the file" + (name === "sqrt" || name === "pow" || name === "sin" || name === "cos" || name === "tan" || name === "floor" || name === "ceil" ? ", and link with -lm." : ".");
+        }
+      }
+      F.push({ line: Number(m[1]), sev: m[3] === "error" ? "error" : "warning", title: title, detail: detail, fix: fix, confidence: undeclared && fix ? "high" : "" });
+    }
     return F;
   }
   function toolsFor(lang, file) {
