@@ -288,6 +288,8 @@
   .sessions { display: flex; gap: 6px; flex-wrap: wrap; }
   .sessions button { width: auto; min-height: 36px; padding: 0 12px; }
   .sessions button.on { background: var(--accent); color: var(--btnfg); border-color: var(--accent); }
+  .sesdot { color: var(--accent); font-size: 9px; vertical-align: middle; margin-left: 2px; }
+  .sessions button.on .sesdot { color: var(--btnfg); }
   .tools { display: flex; gap: 8px; flex-wrap: wrap; }
   .tools > :is(.ghost, .btn) { flex: 1 1 auto; width: auto; }
   .pack {
@@ -1324,8 +1326,13 @@ function applySkin() {
   document.documentElement.lang = prefs.lang || "en";
   applyDensity();
 }
-let busy = false;
-let quiet = false;
+/* busy: this session cannot start a command now (its own job runs, or without Meridian Core the one runner is taken by
+   another session). quiet: a background read holds the one runner (only without Core). Both are read in many places, so they
+   stay names, worked out from the running jobs (JOBS, further down) each time they are read. */
+function busyNow() { return !!(blocks && blocks.__job) || (!pjCore() && JOBS.some(function (j) { return j.kind === "console"; })); }
+function quietNow() { return !pjCore() && JOBS.some(function (j) { return j.kind === "quiet"; }); }
+Object.defineProperty(window, "busy", { configurable: true, get: function () { try { return busyNow(); } catch (e) { return false; } }, set: function () { } });
+Object.defineProperty(window, "quiet", { configurable: true, get: function () { try { return quietNow(); } catch (e) { return false; } }, set: function () { } });
 let more = "menu";
 const MAX_BLOCKS = 40;
 const MAX_OUT = 24000;
@@ -1595,7 +1602,7 @@ function askStopMesh() {
 // Disconnect stops the mesh first. Silent, because it only stops things.
 function stopMeshQuiet(done) {
   let tries = 0;
-  if (busy) { jobCancel(); }
+  jobCancelAll();
   setMeshOn(false);
   (function attempt() {
     const ok = quietJob(MESH_STOP_ALL, function () { done(); });
@@ -1822,7 +1829,7 @@ function termTranscript() {
   let html = '<div class="term' + (termWrap ? " wrap" : "") + '" id="term" role="log" aria-label="Terminal output">';
   blocks.forEach(function (b, i) {
     const last = i === blocks.length - 1;
-    const running = last && busy;
+    const running = last && !!blocks.__job;
     const cmdLines = String(b.cmd).split("\n");
     /* a long command shows its first two lines; the small button under it opens the rest and closes it again */
     const longCmd = !b.label && cmdLines.length > 3, openAll = longCmd && cmdOpenSet[sessionIx + ":" + i];
@@ -1832,8 +1839,12 @@ function termTranscript() {
     html += '<div class="out' + (!running && failed(b.out) ? " fail" : "") + '"' + (last ? ' id="liveout"' : '') + '>' + esc(rawOut(clipOut(b.out))) + '</div>';
   });
   html += '</div>';
-  if (busy) html += '<div class="runbar"><span class="pulse" aria-hidden="true"></span><span class="muted" id="runinfo">Running in Termux…</span><button class="ghost danger" type="button" id="stopjob">Stop</button></div>';
-  else if (blocks.length) html += termActs(blocks[blocks.length - 1]);
+  const holder = !blocks.__job && !pjCore() ? sessions.findIndex(function (x) { return !!x.__job; }) : -1;
+  if (blocks.__job) html += '<div class="runbar"><span class="pulse" aria-hidden="true"></span><span class="muted" id="runinfo">Running in Termux…</span><button class="ghost danger" type="button" id="stopjob">Stop</button></div>';
+  else {
+    if (holder >= 0) html += '<div class="runbar"><span class="muted">' + esc(sessionLabel(holder)) + ' is running a command. Without Meridian Core only one command runs at a time; with Core connected, sessions run side by side.</span></div>';
+    if (blocks.length) html += termActs(blocks[blocks.length - 1]);
+  }
   return html;
 }
 function sessionLabel(i) {
@@ -1843,7 +1854,7 @@ function sessionLabel(i) {
 function consoleView() {
   let bar = '<div class="contools"><div class="sessions" role="tablist" aria-label="Sessions">';
   sessions.forEach(function (_s, i) {
-    bar += '<button class="ghost' + (i === sessionIx ? " on" : "") + '" type="button" role="tab" aria-selected="' + (i === sessionIx) + '" data-ses="' + i + '">' + esc(sessionLabel(i)) + '</button>';
+    bar += '<button class="ghost' + (i === sessionIx ? " on" : "") + '" type="button" role="tab" aria-selected="' + (i === sessionIx) + '" data-ses="' + i + '">' + esc(sessionLabel(i)) + (_s.__job ? ' <span class="sesdot" aria-label="running">\u25CF</span>' : '') + '</button>';
   });
   bar += '</div><div class="sessions">';
   bar += '<button class="ghost" type="button" id="newses" aria-label="New session">New' + "" + '</button>';
@@ -5780,11 +5791,16 @@ function quietRetry(cmd, done, fail) {
     setTimeout(attempt, 500);
   })();
 }
-/* 2.5.0: with Meridian Core installed and Termux linked, a command runs as a Core job (MeridianWork termux, stream): the output
-   still grows here while it runs, and closing Parallel no longer kills it. A command that finished while Parallel was closed
-   shows in the console when Parallel is opened again. Without Core, Parallel's own runner as before. */
-const PJ = { id: "", cmd: "", noCore: false };
+/* 2.6: Console sessions run side by side. With Meridian Core installed and Termux linked, every command is its own Core job
+   (MeridianWork termux, stream): up to PAR_MAX sessions run at once, the output grows here while it runs, and closing Parallel
+   no longer kills it (a command that finished while Parallel was closed shows in its session when Parallel is opened again).
+   Without Core, Parallel's own runner has one slot: one command at a time across all sessions, and the Console says so.
+   Each running job is a handle in JOBS; a session's own running job is log.__job (never saved with the session). */
+const PJ = { noCore: false };
 const PJ_PENDING = "p-core-pending";
+const PAR_MAX = 4;
+const JOBS = [];
+let jobSeq = 0;
 function pjCore() { return !PJ.noCore && bond === "termux" && !!(window.MeridianWork && window.MeridianData) && MeridianWork.available() === "1"; }
 function pjRec(id) { try { return JSON.parse(MeridianData.get("work.parallel", id) || "null"); } catch (e) { return null; } }
 function pjPend(list) { if (list) { try { localStorage.setItem(PJ_PENDING, JSON.stringify(list)); } catch (e) {} return list; } try { return JSON.parse(localStorage.getItem(PJ_PENDING) || "[]"); } catch (e) { return []; } }
@@ -5802,44 +5818,70 @@ function jobPrep(cmd) {
   cmd = String(cmd).replace(/(^|[\n;&|]\s*)termux-setup-storage\b/g, function (a, pre) { return pre + '{ [ -d "$HOME/storage/shared" ] && echo "Shared storage is already linked." || termux-setup-storage; }'; });
   return "exec </dev/null\n" + cmd;
 }
-function jobStart(cmd, meta) {
+/* Start a job. meta (title, cmd, ses) marks a console command; without it the job is a quiet background read.
+   Returns the handle, or a reason: "busy" (the one runner is taken), "full" (PAR_MAX commands run), "missing", or a sentence. */
+function jobOpen(cmd, meta, opt) {
+  opt = opt || {};
   cmd = jobPrep(cmd);
-  if (!pjCore()) return String(MeridianPhone.startJob(cmd));
-  if (PJ.id) { const r = pjRec(PJ.id); if (r && r.state === "running") return "busy"; }
-  const id = "j" + Date.now().toString(36);
+  const kind = meta ? "console" : "quiet";
+  if (!pjCore()) {
+    const held = JOBS.filter(function (j) { return j.phone; });
+    if (held.length && !opt.force) return "busy";
+    const r = String(MeridianPhone.startJob(cmd));
+    if (r !== "ok") return r;
+    held.forEach(jobDrop);   /* forced over a running job (answering its prompt): the one runner now holds the new job */
+    const hp = { id: "", phone: true, cmd: cmd, kind: kind };
+    JOBS.push(hp);
+    return hp;
+  }
+  if (meta && JOBS.filter(function (j) { return j.kind === "console"; }).length >= PAR_MAX && !opt.force) return "full";
+  const id = "j" + Date.now().toString(36) + (++jobSeq).toString(36);
   if (MeridianWork.start("termux", id, JSON.stringify({ script: cmd, stream: true })) !== "ok") return "Meridian Core did not take the command.";
-  PJ.id = id; PJ.cmd = cmd;
-  if (meta) pjPend(pjPend().concat([{ id: id, title: meta.title, cmd: meta.cmd, ts: Date.now() }]).slice(-10));
-  return "ok";
+  const h = { id: id, phone: false, cmd: cmd, kind: kind };
+  JOBS.push(h);
+  if (meta) pjPend(pjPend().concat([{ id: id, title: meta.title, cmd: meta.cmd, ses: meta.ses || "", ts: Date.now() }]).slice(-10));
+  return h;
 }
-function jobStatus() {
-  if (!PJ.id) return MeridianPhone.jobStatus();
-  const r = pjRec(PJ.id);
+function jobDrop(h) { h.dead = true; const i = JOBS.indexOf(h); if (i >= 0) JOBS.splice(i, 1); }
+/* One read of a job: {done, out, code}. A finished job leaves JOBS. */
+function jobPoll(h) {
+  if (h.dead && JOBS.indexOf(h) < 0) return JSON.stringify({ done: true, out: "Replaced by the next command.\nexit 1", code: 1 });
+  if (h.phone) {
+    const st = String(MeridianPhone.jobStatus());
+    try { if (JSON.parse(st).done) jobDrop(h); } catch (e) { }
+    return st;
+  }
+  const r = pjRec(h.id);
   if (!r || r.state === "running") return JSON.stringify({ done: false, out: r ? String(r.text || "") : "" });
-  const id = PJ.id; PJ.id = "";
-  pjPend(pjPend().filter(function (p) { return p.id !== id; }));
+  pjPend(pjPend().filter(function (p) { return p.id !== h.id; }));
   /* Meridian Core could not hand the job to Termux (it lacks Termux's run-command permission): this app has its own link to
      Termux, so the job is started over it, and Core is left out for the rest of this visit. */
-  if (r.state === "error" && /Termux did not take the job/.test(String(r.err || "") + String(r.text || "")) && PJ.cmd) {
+  if (r.state === "error" && /Termux did not take the job/.test(String(r.err || "") + String(r.text || "")) && !JOBS.some(function (j) { return j.phone; })) {
     PJ.noCore = true;
-    let d = ""; try { d = String(MeridianPhone.startJob(PJ.cmd)); } catch (e) { d = ""; }
-    if (d === "ok") return JSON.stringify({ done: false, out: "" });
+    let d = ""; try { d = String(MeridianPhone.startJob(h.cmd)); } catch (e) { d = ""; }
+    if (d === "ok") { h.phone = true; h.id = ""; return JSON.stringify({ done: false, out: "" }); }
   }
+  jobDrop(h);
   return JSON.stringify({ done: true, out: pjOut(r), code: r.code });
 }
-function jobCancel() {
-  if (PJ.id) { try { MeridianWork.cancel(PJ.id); } catch (e) {} return; }
-  try { MeridianPhone.cancelJob(); } catch (e) {}
+/* Stop: this session's own job (or the given one). Never another session's job. */
+function jobCancel(h) {
+  h = h || (blocks && blocks.__job) || null;
+  if (!h) return;
+  if (h.phone) { try { MeridianPhone.cancelJob(); } catch (e) { } return; }
+  try { MeridianWork.cancel(h.id); } catch (e) { }
 }
+function jobCancelAll() { JOBS.slice().forEach(function (h) { jobCancel(h); }); }
 function pjSweep() {
   if (!window.MeridianData || document.hidden) return;
   pjPend().forEach(function (p) {
-    if (p.id === PJ.id) return;
+    if (JOBS.some(function (j) { return j.id === p.id; })) return;
     const r = pjRec(p.id);
     if (r && r.state === "running") { try { MeridianData.watch("work.parallel"); } catch (e) {} return; }
     pjPend(pjPend().filter(function (x) { return x.id !== p.id; }));
     if (!r) return;
-    pushBlock(blocks, { title: p.title || "Console", cmd: p.cmd || "", out: cleanOut(clipOut(pjOut(r))) });
+    const ix = p.ses ? sessions.findIndex(function (x, i) { return sessionLabel(i) === p.ses; }) : -1;
+    pushBlock(ix >= 0 ? sessions[ix] : blocks, { title: p.title || "Console", cmd: p.cmd || "", out: cleanOut(clipOut(pjOut(r))) });
     saveSessions(); render();
     toast("A command finished while Parallel was closed. Its output is in the console.");
   });
@@ -5852,18 +5894,16 @@ document.addEventListener("visibilitychange", pjSweep);
 document.addEventListener("DOMContentLoaded", function () { setTimeout(pjSweep, 800); });
 function quietJob(cmd, done) {
   if (bond === "setup" || bond === "missing") return false;
-  if (busy || quiet) return false;
-  let r = "ok";
-  try { r = jobStart(cmd); } catch (e) { return false; }
-  if (r !== "ok") return false;
-  quiet = true;
+  if (!pjCore() && JOBS.length) return false;   /* without Core the one runner is taken */
+  let h = null;
+  try { h = jobOpen(cmd); } catch (e) { return false; }
+  if (!h || typeof h === "string") return false;
   const timer = setInterval(function () {
-    let s = null;
-    try { s = JSON.parse(jobStatus()); } catch (e) { return; }
-    if (!s || !s.done) return;
+    let st = null;
+    try { st = JSON.parse(jobPoll(h)); } catch (e) { return; }
+    if (!st || !st.done) return;
     clearInterval(timer);
-    quiet = false;
-    done(cleanOut(clipOut(s.out || "")));
+    done(cleanOut(clipOut(st.out || "")));
   }, 400);
   return true;
 }
@@ -5876,17 +5916,11 @@ function answerLine(cmd) {
   const flag = keep ? "--force-confold" : "--force-confnew";
   return "for d in /proc/[0-9]*; do c=$(cat \"$d/comm\" 2>/dev/null) || continue; case \"$c\" in dpkg|apt|apt-get) kill \"$(basename \"$d\")\" 2>/dev/null || true ;; esac; done\nsleep 1\nrm -f \"$PREFIX/var/lib/dpkg/lock-frontend\" \"$PREFIX/var/lib/dpkg/lock\" \"$PREFIX/var/cache/apt/archives/lock\" \"$PREFIX/var/lib/apt/lists/lock\"\necho \"Answering " + t + "\"\ndpkg --configure -a --force-confdef " + flag;
 }
-let jobTimer = 0;
 let execWaits = 0;
-let execDone = null;
 /* every finished command is announced once ("parallel-ran"): the shared log and the Console's help listen to it */
-let lastRun = null;
-function finishExec(code) {
-  const cb = execDone;
-  execDone = null;
+function finishExec(code, cb, run) {
   const n = Number.isFinite(Number(code)) ? Number(code) : 1;
-  const run = lastRun; lastRun = null;
-  if (run) { try { document.dispatchEvent(new CustomEvent("parallel-ran", { detail: { title: run.title, cmd: run.cmd, code: n } })); } catch (e) {} }
+  if (run) { try { document.dispatchEvent(new CustomEvent("parallel-ran", { detail: { title: run.title, cmd: run.cmd, code: n } })); } catch (e) { } }
   if (cb) cb(n);
 }
 let consoleStick = false;
@@ -5896,7 +5930,7 @@ function consoleToEnd(focusInput) {
     if (term) term.scrollTop = term.scrollHeight;
     const body = document.querySelector(".winbody");
     if (body) body.scrollTop = body.scrollHeight;
-    if (focusInput && !busy) {
+    if (focusInput && !blocks.__job) {
       const input = document.getElementById("line");
       if (input && document.activeElement !== input) { try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); } }
     }
@@ -5909,50 +5943,57 @@ function pushBlock(log, block) {
   log.push(block);
   while (log.length > MAX_BLOCKS) log.shift();
 }
-function exec(title, cmd, done) {
+function exec(title, cmd, done, opt) {
+  opt = opt || {};
+  const cb = typeof done === "function" ? done : null;
   if (title === "Console" && /^\s*\?/.test(String(cmd || ""))) {   /* "? ..." asks a model for the commands; nothing goes to Termux */
     try { document.dispatchEvent(new CustomEvent("parallel-ask", { detail: { line: String(cmd).trim() } })); } catch (e) {}
-    if (typeof done === "function") done(0);
+    if (cb) cb(0);
     return;
   }
-  lastRun = { title: title, cmd: String(cmd || "") };
+  const run = { title: title, cmd: String(cmd || "") };
   cmd = answerLine(cmd);
   const answering = cmd.indexOf("Answering") >= 0;
   const fixing = cmd.indexOf("Releasing a stuck") >= 0 || cmd.indexOf("pkg install -y termux-api") === 0;
+  const forced = answering || fixing;
+  /* the session the command belongs to: the one it was started from (a heal goes back to its own session) */
+  const log = opt.log && sessions.indexOf(opt.log) >= 0 ? opt.log : blocks;
   if (bond !== "termux") {
     goNav({ view: "console", more: "menu" }, { silent: true });
-    pushBlock(blocks, { title: title, cmd: cmd, out: "Not connected. Press Connect.\nexit 1" });
-    execDone = typeof done === "function" ? done : null;
+    pushBlock(log, { title: title, cmd: cmd, out: "Not connected. Press Connect.\nexit 1" });
     render();
-    finishExec(1);
+    finishExec(1, cb, run);
     return;
   }
   if (quiet && execWaits < 20) {
     execWaits++;
-    setTimeout(function () { exec(title, cmd, done); }, 300);
+    setTimeout(function () { exec(title, cmd, done, opt); }, 300);
     return;
   }
   execWaits = 0;
-  execDone = typeof done === "function" ? done : null;
-  if (busy && !answering && !fixing) {
-    toast("The last command is still running. Press Stop to end it.");
-    finishExec(1);
+  if (log.__job && !forced) {
+    toast(log === blocks ? "This session is still running a command. Press Stop, or open another session with New." : "That session is still running a command.");
+    finishExec(1, cb, run);
     return;
+  }
+  if (!pjCore() && !forced) {
+    const other = sessions.findIndex(function (x) { return x !== log && !!x.__job; });
+    if (other >= 0) { toast(sessionLabel(other) + " is running a command. Without Meridian Core only one command runs at a time."); finishExec(1, cb, run); return; }
   }
   const refused = refuseCmd(cmd);
   if (refused) {
     goNav({ view: "console", more: "menu" }, { silent: true });
-    pushBlock(blocks, { title: title, cmd: cmd.slice(0, 500), out: refused + "\nexit 1" });
+    pushBlock(log, { title: title, cmd: cmd.slice(0, 500), out: refused + "\nexit 1" });
     render();
-    finishExec(1);
+    finishExec(1, cb, run);
     return;
   }
   const hot = overloadReason(cmd);
   if (hot) {
     goNav({ view: "console", more: "menu" }, { silent: true });
-    pushBlock(blocks, { title: title, cmd: cmd.slice(0, 500), out: hot + "\nexit 1" });
+    pushBlock(log, { title: title, cmd: cmd.slice(0, 500), out: hot + "\nexit 1" });
     render();
-    finishExec(1);
+    finishExec(1, cb, run);
     return;
   }
   if (interactiveCmd(cmd)) {
@@ -5966,41 +6007,42 @@ function exec(title, cmd, done) {
         : r === "refused"
           ? "That command is too long, or it contains a character the shell cannot run.\nexit 1"
           : "Termux is not installed.\nexit 1";
-    pushBlock(blocks, { title: title, cmd: cmd, out: why });
+    pushBlock(log, { title: title, cmd: cmd, out: why });
     rememberCmd(cmd);
     saveSessions();
     render();
-    finishExec(r === "ok" ? 0 : 1);
+    finishExec(r === "ok" ? 0 : 1, cb, run);
     return;
   }
-  if (jobTimer) { clearInterval(jobTimer); jobTimer = 0; }
   if (!(planRun || /^(Plan|Fix)$/.test(String(title)) && view === "plan")) goNav({ view: "console", more: "menu" }, { silent: true });   /* a plan runs on the Plan page, its cards show each step */
-  const log = blocks;
-  let r = "ok";
-  try { r = jobStart(typeof pmWrap === "function" ? pmWrap(cmd, title) : cmd, { title: title, cmd: cmd }); } catch (e) { r = String(e); }
-  if (r === "busy") { toast("Another command is still running."); finishExec(1); return; }
-  if (r === "missing") { pushBlock(log, { title: title, cmd: cmd, out: "Termux is not installed.\nexit 1" }); render(); finishExec(1); return; }
-  if (r !== "ok") { pushBlock(log, { title: title, cmd: cmd, out: r + "\nexit 1" }); render(); finishExec(1); return; }
-  busy = true;
+  let h = null;
+  try { h = jobOpen(typeof pmWrap === "function" ? pmWrap(cmd, title) : cmd, { title: title, cmd: cmd, ses: sessionLabel(sessions.indexOf(log)) }, { force: forced }); } catch (e) { h = String(e); }
+  if (h === "busy") { toast("Another command is still running."); finishExec(1, cb, run); return; }
+  if (h === "full") { toast(PAR_MAX + " commands are already running. Wait for one to finish, or press Stop in its session."); finishExec(1, cb, run); return; }
+  if (h === "missing") { pushBlock(log, { title: title, cmd: cmd, out: "Termux is not installed.\nexit 1" }); render(); finishExec(1, cb, run); return; }
+  if (!h || typeof h === "string") { pushBlock(log, { title: title, cmd: cmd, out: String(h) + "\nexit 1" }); render(); finishExec(1, cb, run); return; }
+  log.__job = h;
   rememberCmd(cmd);
   if (prefs.keepAwake) { try { MeridianPhone.keepAwake(true); } catch (e) {} }
-  pushBlock(log, { title: title, cmd: cmd, cwd: (typeof pmCwd === "function" && /^(Console|Plan|Fix)$/.test(String(title))) ? pmCwd() : "", out: "Connecting to Termux." });
+  const blk = { title: title, cmd: cmd, cwd: (typeof pmCwd === "function" && /^(Console|Plan|Fix)$/.test(String(title))) ? pmCwd() : "", out: "Connecting to Termux." };
+  pushBlock(log, blk);
   render();
   const started = Date.now();
   let lastLen = -1, lastAt = Date.now();
-  jobTimer = setInterval(function () {
-    let s = { done: false, out: "" };
-    try { s = JSON.parse(jobStatus()); } catch (e) { return; }
-    if (!s.done) {
+  h.timer = setInterval(function () {
+    let st = { done: false, out: "" };
+    try { st = JSON.parse(jobPoll(h)); } catch (e) { return; }
+    const here = blocks === log, live = here && log[log.length - 1] === blk;
+    if (!st.done) {
       /* proof of life: how long it has run and when it last printed; a long silence gets a plain hint */
-      const len = String(s.out || "").length; if (len !== lastLen) { lastLen = len; lastAt = Date.now(); }
-      const info = document.getElementById("runinfo");
-      if (info) { const el = Math.round((Date.now() - started) / 1000), quiet = Math.round((Date.now() - lastAt) / 1000), mm = function (n) { return n >= 60 ? Math.floor(n / 60) + " min " + (n % 60) + " s" : n + " s"; };
-        info.textContent = "Running in Termux · " + mm(el) + (quiet >= 5 ? " · last output " + mm(quiet) + " ago" : "") + (quiet >= 45 ? ". Long silence: a download or build can be quiet this long; if it is waiting for an answer, it will not get one here. Stop ends it." : ""); }
-      if (s.out) {
-        const text = cleanOut(clipOut(s.out));
-        log[log.length - 1].out = text;
-        if (blocks === log) {
+      const len = String(st.out || "").length; if (len !== lastLen) { lastLen = len; lastAt = Date.now(); }
+      const info = here ? document.getElementById("runinfo") : null;
+      if (info) { const el = Math.round((Date.now() - started) / 1000), still = Math.round((Date.now() - lastAt) / 1000), mm = function (n) { return n >= 60 ? Math.floor(n / 60) + " min " + (n % 60) + " s" : n + " s"; };
+        info.textContent = "Running in Termux · " + mm(el) + (still >= 5 ? " · last output " + mm(still) + " ago" : "") + (still >= 45 ? ". Long silence: a download or build can be quiet this long; if it is waiting for an answer, it will not get one here. Stop ends it." : ""); }
+      if (st.out) {
+        const text = cleanOut(clipOut(st.out));
+        blk.out = text;
+        if (live) {
           const node = document.getElementById("liveout");
           if (node) {
             node.textContent = rawOut(text);
@@ -6012,22 +6054,22 @@ function exec(title, cmd, done) {
           }
           if (fixKind(text) && !document.getElementById("fixerr")) render();
         }
-      } else if (Date.now() - started > 8000 && log[log.length - 1].out === "Connecting to Termux.") {
-        log[log.length - 1].out = "Connecting to Termux. Still waiting. If this stays here, Termux is asleep: open it once, then press Stop and run again.";
-        const node = document.getElementById("liveout");
-        if (node) node.textContent = log[log.length - 1].out;
+      } else if (Date.now() - started > 8000 && blk.out === "Connecting to Termux.") {
+        blk.out = "Connecting to Termux. Still waiting. If this stays here, Termux is asleep: open it once, then press Stop and run again.";
+        const node = live ? document.getElementById("liveout") : null;
+        if (node) node.textContent = blk.out;
       }
       return;
     }
-    clearInterval(jobTimer);
-    jobTimer = 0;
-    const finalOut = cleanOut(clipOut(s.out || ""));
-    log[log.length - 1].out = finalOut;
-    busy = false;
+    clearInterval(h.timer);
+    const finalOut = cleanOut(clipOut(st.out || ""));
+    blk.out = finalOut;
+    if (log.__job === h) delete log.__job;
     consoleStick = true;
-    try { MeridianPhone.keepAwake(false); } catch (e) {}
+    if (!JOBS.some(function (j) { return j.kind === "console"; })) { try { MeridianPhone.keepAwake(false); } catch (e) {} }
     const code = (finalOut.match(/exit (\d+)\s*$/) || [0, "0"])[1];
     announce(code === "0" ? "Command finished." : "Command finished with exit code " + code + ".");
+    if (!here && sessions.indexOf(log) >= 0) toast(sessionLabel(sessions.indexOf(log)) + (code === "0" ? " finished." : " finished with exit code " + code + "."));
     if (code !== "0") tap();
     saveSessions();
     render();
@@ -6035,21 +6077,21 @@ function exec(title, cmd, done) {
     meshCatchAnswer(finalOut);
     meshCatchLocalPatch(finalOut);
     meshCatchSet(finalOut);
-    finishExec(Number(code));
-    maybeHeal(title, cmd, finalOut, Number(code));
+    finishExec(Number(code), cb, run);
+    maybeHeal(title, cmd, finalOut, Number(code), log);
   }, 500);
 }
 let healOnce = false;
-function maybeHeal(title, cmd, out, code) {
+function maybeHeal(title, cmd, out, code, log) {
   const fixing = String(title || "") === "Fix" || /Releasing a stuck package installer/.test(String(cmd || ""));
   if (fixing) { healOnce = false; return; }
   if (Number(code) === 0) return;
   const kind = fixKind(out);
   if (kind !== "lock" && kind !== "configure") return;
-  if (healOnce || busy) return;
+  if (healOnce || (log || blocks).__job) return;
   healOnce = true;
   toast("The package install stopped halfway. Finishing it once.");
-  exec("Fix", lockScript(out), function () {});
+  exec("Fix", lockScript(out), function () {}, { log: log });
 }
 function byName(name) {
   for (let i = 0; i < IDEAS.length; i++) if (IDEAS[i][0] === name) return IDEAS[i][2].slice();

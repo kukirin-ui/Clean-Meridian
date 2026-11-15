@@ -174,6 +174,52 @@ const reopen = async p => { await p.evaluate(() => { const o = {}; for (let i = 
     await reopen(p); await p.waitForTimeout(1800);
     const back = await p.evaluate(() => ({ last: (blocks[blocks.length - 1] || {}).out || "", cmd: (blocks[blocks.length - 1] || {}).cmd, pend: JSON.parse(localStorage.getItem("p-core-pending") || "[]").length }));
     ok(/slept/.test(back.last) && back.cmd === "sleep 60" && !back.pend, "a command that finished while Parallel was closed shows in the console", JSON.stringify(back).slice(0, 120));
+    /* sessions side by side: with Core, two sessions run at once, each with its own run bar and Stop; output goes to its own session */
+    const par = await p.evaluate(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      const lastId = () => window.__starts.filter(x => x.kind === "termux" && /SESSION/.test(x.o.script || "")).map(x => x.id);
+      bond = "termux"; view = "console";
+      sessions.length = 1; sessionNames.length = 1; sessionIx = 0; blocks = sessions[0]; blocks.length = 0;
+      exec("Console", "echo SESSION-A; sleep 30"); await wait(200);
+      const a = lastId()[0];
+      sessions.push([]); sessionNames.push(""); sessionIx = 1; blocks = sessions[1]; render();
+      const busyB0 = busy;
+      exec("Console", "echo SESSION-B"); await wait(200);
+      const b = lastId()[1];
+      window.__set("parallel", a, { state: "running", kind: "termux", text: "A-out\n" });
+      window.__set("parallel", b, { state: "running", kind: "termux", text: "B-out\n" });
+      await wait(900);
+      const midA = sessions[0][sessions[0].length - 1].out, midB = sessions[1][sessions[1].length - 1].out;
+      const tabs = [...document.querySelectorAll("[data-ses]")].map(e => e.innerText);
+      const bar = !!document.getElementById("stopjob");
+      window.__set("parallel", b, { state: "done", kind: "termux", text: "B-out\nB-end\n\nexit 0\n", code: 0 });
+      await wait(900);
+      const afterB = { busyB: busy, aRun: !!sessions[0].__job, endB: sessions[1][sessions[1].length - 1].out, endA: sessions[0][sessions[0].length - 1].out };
+      sessionIx = 0; blocks = sessions[0]; render();
+      document.getElementById("stopjob").click();
+      const cancelled = window.__cancels.slice(-1)[0];
+      window.__set("parallel", a, { state: "cancelled", kind: "termux", text: "A-out\n" });
+      await wait(900);
+      return { a, b, busyB0, midA, midB, tabs, bar, afterB, cancelled, aDone: !sessions[0].__job, jobs: JOBS.filter(h => h.kind === "console").length, other: JOBS.map(h => h.kind).join(",") };
+    });
+    ok(par.a && par.b && par.a !== par.b && par.busyB0 === false, "with Core, a second session starts its own Core job while the first runs", JSON.stringify([par.a, par.b, par.busyB0]));
+    ok(/A-out/.test(par.midA) && !/B-out/.test(par.midA) && /B-out/.test(par.midB) && !/A-out/.test(par.midB), "each session's output grows in its own session", JSON.stringify([par.midA, par.midB]));
+    ok(par.tabs.every(x => /●/.test(x)) && par.bar, "both tabs show a running dot, and this session has its own Stop", par.tabs.join(" | "));
+    ok(!par.afterB.busyB && par.afterB.aRun && /B-end/.test(par.afterB.endB) && !/B-end/.test(par.afterB.endA), "session B finishes while A keeps running", JSON.stringify(par.afterB).slice(0, 160));
+    ok(par.cancelled === par.a && par.aDone && par.jobs === 0, "Stop in session A ends only A's job", JSON.stringify([par.cancelled, par.aDone, par.jobs]));
+    const full = await p.evaluate(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      sessions.length = 0; sessionNames.length = 0;
+      for (let i = 0; i < 5; i++) { sessions.push([]); sessionNames.push(""); }
+      const ids = [];
+      for (let i = 0; i < 5; i++) { sessionIx = i; blocks = sessions[i]; exec("Console", "echo SESSION-" + i + "; sleep 30"); await wait(60); }
+      const toastText = (document.querySelector(".toast") || {}).textContent || "";
+      const running = sessions.filter(x => x.__job).length;
+      JOBS.slice().forEach(h => { window.__set("parallel", h.id, { state: "done", kind: "termux", text: "\nexit 0\n", code: 0 }); });
+      await wait(900);
+      return { running, toastText, left: JOBS.filter(h => h.kind === "console").length, other: JOBS.map(h => h.kind).join(",") };
+    });
+    ok(full.running === 4 && /4 commands are already running/.test(full.toastText) && full.left === 0, "a fifth command is refused with a plain note while four run", JSON.stringify(full));
     await ctx.close();
   }
   {
@@ -182,6 +228,19 @@ const reopen = async p => { await p.evaluate(() => { const o = {}; for (let i = 
     await p.waitForTimeout(2500);
     const n = await p.evaluate(() => window.__cmds.filter(c => /echo hi/.test(c)).length);
     ok(n === 1, "Parallel without Core: its own runner as before");
+    /* without Core: one command at a time across sessions, said plainly */
+    const one = await p.evaluate(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      window.__mf.over["MeridianPhone.jobStatus"] = function () { return JSON.stringify({ done: false, out: "still" }); };
+      sessions.length = 1; sessionNames.length = 1; sessionIx = 0; blocks = sessions[0]; blocks.length = 0; view = "console";
+      exec("Console", "sleep 30"); await wait(700);
+      sessions.push([]); sessionNames.push(""); sessionIx = 1; blocks = sessions[1]; render();
+      const note = (document.getElementById("log") || document.body).innerText;
+      const before = window.__cmds.length;
+      exec("Console", "echo second"); await wait(300);
+      return { busyB: busy, note: /Session 1 is running a command\. Without Meridian Core only one command runs at a time/.test(note), started: window.__cmds.length - before, toast: (document.querySelector(".toast") || {}).textContent || "" };
+    });
+    ok(one.busyB && one.note && one.started === 0 && /Without Meridian Core only one command runs at a time/.test(one.toast), "without Core, a second session waits and is told why", JSON.stringify(one).slice(0, 200));
     await ctx.close();
   }
 

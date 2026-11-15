@@ -153,9 +153,9 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
   r = await report();
   ok(r.prob === "Something is missing" && /flask/.test((r.causes[0] || {}).text || ""), "after it fails, the diagnosis starts by itself from the real output", r.prob);
   /* 8. the Console is busy: a fix does not start, and that is not called a failed fix */
-  await p.evaluate(() => { busy = true; [...document.querySelectorAll("#dgres .dgfix")].find(f => /pip install/i.test(f.querySelector(".dgfh b").textContent)).querySelector("[data-dgrun]").click(); });
+  await p.evaluate(() => { blocks.__job = { kind: "console", fake: true }; [...document.querySelectorAll("#dgres .dgfix")].find(f => /pip install/i.test(f.querySelector(".dgfh b").textContent)).querySelector("[data-dgrun]").click(); });
   await p.waitForTimeout(300);
-  ok(await p.evaluate(() => { const o = /still running in the Console/.test((document.querySelector(".toast") || {}).textContent || "") && !document.querySelector("#dgres .dgv") && !document.querySelector("#dgres .dgfix .dgst"); busy = false; return o; }), "while another command runs, a fix does not start and no verdict is invented");
+  ok(await p.evaluate(() => { const o = /still running in the Console/.test((document.querySelector(".toast") || {}).textContent || "") && !document.querySelector("#dgres .dgv") && !document.querySelector("#dgres .dgfix .dgst"); delete blocks.__job; return o; }), "while another command runs, a fix does not start and no verdict is invented");
   /* 9. nothing starts on a tap: Storage opens the run sheet, with what it does and the commands */
   await p.evaluate(() => goNav({ view: "console", more: "menu", openCmd: "" })); await p.waitForTimeout(500);
   const before = await p.evaluate(() => window.__ran.length);
