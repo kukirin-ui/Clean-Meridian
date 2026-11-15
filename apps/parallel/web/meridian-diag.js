@@ -154,6 +154,20 @@
     return snap;
   }
 
+  function looksLikeCommand(text) {
+    var t = String(text || "").trim().replace(/^\$\s+/, ""); if (!t || t.split("\n").length > 2) return "";
+    if (!/^[A-Za-z0-9_.\/~+-]+(?:\s|$)/.test(t)) return "";
+    if (/\b(error|fatal|failed|cannot|denied|not found|no such|traceback|exception|killed|refused|unable)\b|^E: /i.test(t)) return "";
+    if (/^(exit|Killed|Aborted|Segmentation)\b/.test(t)) return "";
+    var first = t.split(/\s+/)[0].replace(/^.*\//, "").replace(/^\$HOME\//, "");
+    var known = /^(?:bash|sh|zsh|fish|python|python3|pip|pip3|node|npm|npx|git|curl|wget|ssh|scp|sftp|pkg|apt|apt-get|dpkg|clang|clang\+\+|gcc|g\+\+|cc|make|cmake|ninja|java|javac|adb|termux-setup-storage|termux-wake-lock|termux-wake-unlock|llama-server|llama-cli|ls|cat|head|tail|grep|find|sed|awk|sort|uniq|cut|tr|wc|pwd|cd|echo|printf|export|unset|source|test|\[|true|false|sleep|date|uname|df|free|ps|top|kill|pkill|chmod|chown|mkdir|rmdir|cp|mv|rm|touch|tar|unzip|zip|file|which|type|command|env|xargs|tee|jq|sqlite3|htop|nano|vim|vi|less|more|whoami|id|printenv|getprop|ping|ip|ss|netstat|openssl|base64|sha256sum|md5sum|hexdump|od|strings|proot-distro|gh|cargo|rustc|go|php|ruby|perl|lua)$/i.test(first);
+    var explicitPath = /^(?:\.\.?\/|\/|~\/|\$HOME\/)/.test(t);
+    var shellBuiltin = /^(?:cd|echo|printf|export|unset|source|alias|eval|exec|read|set|shift|trap|umask|wait|jobs|fg|bg|exit|return|break|continue|test|true|false)(?:\s|$)/.test(t);
+    if (!known && !explicitPath && !shellBuiltin) return "";
+    if (/^[a-z]+(?:\s+[a-z]+){2,}[.!?]$/i.test(t) && !explicitPath) return "";
+    try { if (D.classify(D.snapshot({ cmd: "", out: t, exitKnown: false }, { getItem: function () { return 0; }, setItem: function () {} })).primary !== "unknown") return ""; } catch (e) {}
+    return t.replace(/\n/g, " ");
+  }
   /* ---------- classification ---------- */
   function register(fam) { if (BY_ID[fam.id]) { FAMILIES[FAMILIES.indexOf(BY_ID[fam.id])] = fam; } else FAMILIES.push(fam); BY_ID[fam.id] = fam; return fam; }
   /* every family that shows signs is kept, with its matches; the primary is the kind of failure the user saw (a build that
@@ -208,6 +222,56 @@
   }
 
   /* ---------- finding and ladder ---------- */
+  function readOnlyCommand(script) {
+    if (!String(script || "").trim()) return true;
+    var text = String(script).replace(/\r/g, "");
+    var executableText = text.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, "");
+    if (/\b(?:pkg\s+(?:install|uninstall|upgrade|update|remove)|apt(?:-get)?\s+(?:install|upgrade|remove|purge)|pip(?:3)?\s+install|npm\s+(?:install|uninstall)|chmod|chown|rm|mv|cp|touch|kill|pkill|termux-wake-lock|termux-wake-unlock|settings\s+put|device_config\s+(?:put|delete)|git\s+(?:push|pull|reset|checkout|switch|commit|stash))\b/i.test(executableText)) return false;
+    if (/\bfind\b[^\n]*(?:-delete|-exec|-ok)\b/i.test(text)) return false;
+    var allowed = /^(?:ls|cat|head|tail|pwd|id|type|command|find|grep|git|ip|ping|getprop|df|free|ps|uname|date|file|du|awk|sed|cut|tr|wc|which|ss|netstat|whoami|env|printenv|strings|od|hexdump|echo|printf|mount|logcat|dmesg|node|npm|pip|gh|pkg|apt|apt-cache|dpkg|vulkaninfo|gradlew|test|true|false)$/i;
+    function segments(line) {
+      var out = [], part = "", quote = "", escaped = false;
+      for (var k = 0; k < line.length; k++) {
+        var ch = line[k], next = line[k + 1];
+        if (escaped) { part += ch; escaped = false; continue; }
+        if (ch === "\\" && quote !== "'") { part += ch; escaped = true; continue; }
+        if (quote) { part += ch; if (ch === quote) quote = ""; continue; }
+        if (ch === "'" || ch === '"') { quote = ch; part += ch; continue; }
+        if (ch === "|" || ch === ";" || (ch === "&" && next === "&")) {
+          if (part.trim()) out.push(part.trim()); part = "";
+          if (ch === "&") k++;
+          continue;
+        }
+        part += ch;
+      }
+      if (part.trim()) out.push(part.trim());
+      return out;
+    }
+    var lines = text.split(/\n/);
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].replace(/#.*$/, "").trim(); if (!line) continue;
+      if (/^(?:for\b|while\b|until\b|if\b|then\b|else\b|elif\b|fi\b|do\b|done\b|case\b|esac\b|\{|\}|[A-Za-z_][A-Za-z0-9_]*=)/.test(line)) continue;
+      if (/^python -c 'import sys; print\(sys\.executable\); print\(sys\.prefix\)'$/.test(line)) continue;
+      var parts = segments(line);
+      for (var j = 0; j < parts.length; j++) {
+        var part = parts[j].trim().replace(/^!\s*/, "").replace(/^\(+/, "").trim(); if (!part) continue;
+        var words = part.split(/\s+/), first = words[0].replace(/^["']|["']$/g, "");
+        if (first === "command" && words[1] === "-v") continue;
+        if (!allowed.test(first) && first !== "./gradlew") return false;
+        if (/^python3?$/.test(first) && !/^python3?\s+-c\s+[\'"]?import sys; print\(sys\.executable\); print\(sys\.prefix\)[\'"]?$/.test(part)) return false;
+        if (first === "git" && !/^(?:status|log|remote|diff)\b/.test(words[1] || "") && !(words[1] === "config" && words[2] === "--get")) return false;
+        if (first === "node" && words[1] !== "--version" && words[1] !== "-v") return false;
+        if (first === "npm" && words[1] !== "--version" && words[1] !== "-v" && words[1] !== "ls") return false;
+        if (first === "pip" && words[1] !== "check" && words[1] !== "--version") return false;
+        if (first === "gh" && !(words[1] === "auth" && words[2] === "status")) return false;
+        if (first === "pkg" && !/^(?:search|show)\b/.test(words[1] || "")) return false;
+        if (first === "apt" && !/^list\b/.test(words[1] || "")) return false;
+        if (first === "apt-cache" && !/^(?:show|search)\b/.test(words[1] || "")) return false;
+        if (first === "dpkg" && !/^-s$/.test(words[1] || "")) return false;
+      }
+    }
+    return true;
+  }
   var CONF = { high: 0, medium: 1, low: 2 };
   var UNDO_CMD = /^(?:pkg uninstall -y |python -m pip uninstall -y |npm uninstall |chmod [-+]x |rm ~\/bin\/|rm ~\/\.ssh\/id_ed25519|mv |git stash pop$|git config --global --unset|proot-distro remove |gh auth logout$|rm -r ~\/\.venv$)/;
   function analyse(snap, cls, checks, extra) {
@@ -219,6 +283,17 @@
       var fam = BY_ID[id]; if (!fam || !fam.causes) return;
       (fam.causes(ctx) || []).forEach(function (c) { if (!c) return; c.family = id; c.stated = !!c.stated; c.confirmed = c.confidence === "high" && !c.stated; c.evidence = (c.evidence || []).filter(Boolean); causes.push(c); });
     });
+    /* Evidence guard: methods may declare checks that must pass to support a HIGH cause,
+       and checks whose PASS result disproves that cause. Unknown checks never count as proof. */
+    causes = causes.filter(function (cause) {
+      var requires = Array.isArray(cause.requiresChecks) ? cause.requiresChecks : [];
+      var contradicts = Array.isArray(cause.contradictsChecks) ? cause.contradictsChecks : [];
+      var missingSupport = requires.some(function (rule) { var id = typeof rule === "string" ? rule : rule.id, expected = typeof rule === "string" ? "pass" : rule.result; return !by[id] || by[id].result !== expected; });
+      var contradiction = contradicts.some(function (id) { return by[id] && by[id].result === "pass"; });
+      if (contradiction) return false;
+      if (cause.confidence === "high" && missingSupport) { cause.confidence = "medium"; cause.confirmed = false; cause.evidence.push("Confidence reduced: one or more required checks did not pass."); }
+      return true;
+    });
     if (!causes.length) causes.push({ id: "unrecognised", family: cls.primary, confidence: "low", confirmed: false,
       text: cls.primary === "unknown" ? "No diagnostic method recognises this error yet. Nothing is claimed about its cause." : "The kind of failure is recognised, but the checks could not narrow down a cause.",
       evidence: [snap.keyLine ? "error line: " + snap.keyLine : "", snap.cascade ? snap.cascade + " further error lines followed the first one" : ""].filter(Boolean) });
@@ -229,11 +304,19 @@
     function add(f) { if (!f || !f.title) return; var k = f.cmd || f.title; if (fseen[k]) return; fseen[k] = 1; if (LEVELS.indexOf(f.level) < 0) f.level = "inspect";
       f.id = snap.id + "-F" + (fixes.length + 1);
       /* an undo that is one plain command can be run from the ladder; anything else stays a written instruction */
+      if (f.level === "inspect" && f.cmd && !readOnlyCommand(f.cmd)) { f.level = "repair"; f.changes = "This command is not on the read-only allowlist; review the command before running it."; if (!f.risk || f.risk === "none") f.risk = "low"; }
       if (f.undo && UNDO_CMD.test(f.undo) && !/[()]/.test(f.undo)) f.undoCmd = f.undo; if (f.verify == null) f.verify = f.level === "inspect" ? "" : (snap.cmd || ""); fixes.push(f); }
     causes.forEach(function (c) { var fam = BY_ID[c.family]; if (fam && fam.fixes) (fam.fixes(ctx, c) || []).forEach(add); });
     if (extra && extra.legacy) add(extra.legacy);                       /* the rule the Console already knew, as one rung */
     if (!fixes.length) add({ level: "inspect", title: "Show the state around the error", changes: "Nothing. It only prints.", why: "No method knows this error yet, so the next step is to look: whether the tool exists, broken packages, free space.", risk: "none", perms: "none",
       cmd: (toolOk(ctx.tool) ? "command -v " + ctx.tool + " || echo 'not on PATH'\n" : "") + "dpkg --audit | head -n 5\ndf -h \"$HOME\" | tail -n 1\nfree -h 2>/dev/null | head -n 3", undo: "" });
+    function commandLines(cmd) { return String(cmd || "").split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean); }
+    function subset(a, b) { return a.length <= b.length && a.every(function (x) { return b.indexOf(x) >= 0; }); }
+    for (var i = fixes.length - 1; i >= 0; i--) {
+      var ai = commandLines(fixes[i].cmd), duplicate = -1;
+      for (var j = 0; j < i; j++) { var aj = commandLines(fixes[j].cmd); if (ai.length && aj.length && (subset(ai, aj) || subset(aj, ai))) { duplicate = j; if (ai.length > aj.length) fixes[j].cmd = fixes[i].cmd; break; } }
+      if (duplicate >= 0) fixes.splice(i, 1);
+    }
     fixes.sort(function (a, b) { return LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level); });
     return { finding: finding, fixes: fixes };
   }
@@ -252,5 +335,5 @@
   W.MeridianDiag = { version: V, LEVELS: LEVELS, register: register, families: function () { return FAMILIES.slice(); }, family: function (id) { return BY_ID[id] || null; },
     redact: redact, readError: readError, snapshot: snapshot, classify: classify, planChecks: planChecks, probeScript: probeScript, parseProbe: parseProbe,
     applyEvidence: applyEvidence, judgeChecks: judgeChecks, analyse: analyse, history: { load: histLoad, save: histSave }, caseOf: caseOf,
-    util: { q: q, bodyOf: bodyOf, exitOf: exitOf, mb: mb, first: first, toolOk: toolOk, safePath: safePath, num: num } };
+    util: { q: q, bodyOf: bodyOf, exitOf: exitOf, mb: mb, first: first, toolOk: toolOk, safePath: safePath, num: num, readOnlyCommand: readOnlyCommand, looksLikeCommand: looksLikeCommand } };
 })(typeof window !== "undefined" ? window : globalThis);

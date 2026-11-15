@@ -46,7 +46,7 @@ for (const [, , cmd, out] of CASES) {
   const s = D.snapshot({ cmd, out, cwd: "" }, store()), c = D.classify(s), ch = D.planChecks(s, c), r = D.analyse(s, c, D.judgeChecks(ch, null, s));
   if (!r.finding.causes.length || !r.fixes.length) shape.push(cmd + ": no cause or no rung");
   r.finding.causes.forEach(x => { if (x.confidence === "high" && !x.stated && !x.flag) highNoCheck.push(cmd + ": " + x.id); if (!x.text || !Array.isArray(x.evidence)) shape.push(cmd + ": cause without text or evidence"); });
-  r.fixes.forEach(f => { for (const k of ["id", "level", "title", "changes", "why", "risk", "perms"]) if (!f[k]) shape.push(cmd + ": '" + f.title + "' has no " + k); if (!f.cmd && !f.manual) shape.push(cmd + ": '" + f.title + "' has no command and no manual step"); if (f.level !== "inspect" && f.undo == null) shape.push(cmd + ": '" + f.title + "' says nothing about undo"); });
+  r.fixes.forEach(f => { for (const k of ["id", "level", "title", "changes", "why", "risk", "perms"]) if (!f[k]) shape.push(cmd + ": '" + f.title + "' has no " + k); if (!f.cmd && !f.manual && !f.blockedReason) shape.push(cmd + ": '" + f.title + "' has no command and no manual step"); if (f.level !== "inspect" && f.undo == null) shape.push(cmd + ": '" + f.title + "' says nothing about undo"); });
   const lv = r.fixes.map(f => D.LEVELS.indexOf(f.level)); if (lv.some((v, i) => i && lv[i - 1] > v)) order.push(cmd);
 }
 ok(!shape.length, "every diagnosis has a cause and a rung, and every rung says what it changes, why, risk, needs and undo", shape.slice(0, 4).join(" ; "));
@@ -143,4 +143,124 @@ ok(!order.length, "every ladder is ordered inspect, repair, reconfigure, advance
   const s = D.snapshot({ cmd: "frobnicate", out: "the widget is feeling blue today\nexit 3" }, st), c = D.classify(s), r = D.analyse(s, c, []);
   ok(c.primary === "widget" && /blue/.test(r.finding.causes[0].text) && r.fixes[0].title === "Look at the widget", "a new diagnostic method is one register() call; the engine is not touched");
 }
+
+/* Owner's 15 Nov regression cases: Termux install prose, stale network errors, and missing project/file paths. */
+{
+  const st = store();
+  const s = D.snapshot({ cmd: "", out: "The program python is not installed. Install it by executing:\n pkg install python", exitKnown: false }, st);
+  const c = D.classify(s), checks = D.planChecks(s, c), sections = {};
+  checks.forEach(x => { sections[x.id] = { state: "done", rc: 127, out: "" }; });
+  const j = D.judgeChecks(checks, { sections }, s), a = D.analyse(s, c, j);
+  ok(c.primary === "missing" && a.finding.causes[0].id === "termux-not-installed" && a.fixes.some(x => x.cmd === "pkg install python"),
+    "Termux's not-installed message is an error and uses the package from the message", a.fixes.map(x => x.cmd).join(" | "));
+  const multi = D.snapshot({ cmd: "", out: "The program python is not installed. Install it by executing:\n pkg install python python-pip", exitKnown: false }, st);
+  const mc = D.classify(multi), mchecks = D.planChecks(multi, mc), msections = {}; mchecks.forEach(x => { msections[x.id] = { state: "done", rc: 127, out: "" }; });
+  const ma = D.analyse(multi, mc, D.judgeChecks(mchecks, { sections: msections }, multi));
+  ok(ma.fixes.some(x => x.cmd === "pkg install python python-pip"), "Termux messages listing multiple packages keep the full package list");
+  const installedSections = {}; checks.forEach(x => { installedSections[x.id] = { state: "done", rc: x.id === "mi.termux.path" ? 0 : 127, out: x.id === "mi.termux.path" ? "/data/data/com.termux/files/usr/bin/python" : "" }; });
+  const installed = D.analyse(s, c, D.judgeChecks(checks, { sections: installedSections }, s));
+  ok(installed.finding.causes[0].id === "termux-now-installed" && !installed.fixes.some(x => /pkg install/.test(x.cmd)),
+    "Termux's install suggestion is suppressed when the program is already installed");
+}
+{
+  const st = store(), s = D.snapshot({ cmd: "curl https://github.com", out: "curl: (6) Could not resolve host: github.com", exitKnown: false }, st);
+  const c = D.classify(s), checks = D.planChecks(s, c), sections = {};
+  checks.forEach(x => { sections[x.id] = { state: "done", rc: 0, out: x.id === "ne.host" ? "140.82.112.3 github.com" : "" }; });
+  const j = D.judgeChecks(checks, { sections }, s), a = D.analyse(s, c, j);
+  ok(j.find(x => x.id === "ne.link").result === "unknown", "Android's restricted network-address check is UNKNOWN, not FAIL");
+  ok(a.finding.causes[0].id === "net-transient" && /network works now.*github\.com resolves/i.test(a.finding.causes[0].text),
+    "a current successful network and DNS check contradicts the old offline conclusion", a.finding.causes[0].text);
+}
+{
+  const st = store(), s = D.snapshot({ cmd: "node server.js", out: "Error: Cannot find module 'express'\nRequire stack:\n- /data/data/com.termux/files/home/server.js\nexit 1" }, st);
+  const c = D.classify(s), checks = D.planChecks(s, c), sections = {};
+  checks.forEach(x => { sections[x.id] = { state: "done", rc: x.id === "mi.node.pkgjson" ? 1 : 0, out: "" }; });
+  const a = D.analyse(s, c, D.judgeChecks(checks, { sections }, s));
+  ok(a.fixes.every(x => !/npm install/.test(x.cmd)) && a.fixes.some(x => /Find the project folder/.test(x.title)),
+    "npm install is not offered when the current folder has no package.json", a.fixes.map(x => x.title).join(" | "));
+}
+{
+  const st = store(), s = D.snapshot({ cmd: "node server.js", out: "Error: Cannot find module 'express'\nRequire stack:\n- /data/data/com.termux/files/home/projects/api/server.js\nexit 1" }, st);
+  const c = D.classify(s), checks = D.planChecks(s, c), sections = {};
+  checks.forEach(x => { sections[x.id] = { state: "done", rc: x.id === "mi.node.stackpkg" ? 0 : x.id === "mi.node.pkgjson" ? 1 : 0, out: x.id === "mi.node.stackpkg" ? "yes" : "" }; });
+  const a = D.analyse(s, c, D.judgeChecks(checks, { sections }, s));
+  ok(a.fixes.some(x => x.cmd.indexOf("cd '/data/data/com.termux/files/home/projects/api' && npm install express") === 0),
+    "npm install uses the Require stack project only when that folder has package.json", a.fixes.map(x => x.cmd).join(" | "));
+}
+{
+  const st = store(), s = D.snapshot({ cmd: "./run.sh", cwd: "/data/data/com.termux/files/home/work", out: "bash: ./run.sh: Permission denied\nexit 126" }, st);
+  const c = D.classify(s), checks = D.planChecks(s, c), sections = {};
+  checks.forEach(x => { sections[x.id] = { state: "done", rc: x.id === "pe.exists" ? 2 : 1, out: "" }; });
+  const a = D.analyse(s, c, D.judgeChecks(checks, { sections }, s));
+  ok(a.finding.causes[0].id === "perm-file-missing" && a.fixes.some(x => /Find run\.sh/.test(x.title)) && !a.fixes.some(x => /chmod/.test(x.cmd)),
+    "a missing run.sh is searched for; chmod is not offered", a.fixes.map(x => x.cmd).join(" | "));
+}
+
+
+{
+  const tools = D.code.toolsFor("c", "main.c"), compiler = tools.find(x => x.id === "cc.c.warn");
+  const typo = compiler.parse("main.c:4:5: error: call to undeclared function 'prinft'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]\n", 1);
+  const header = compiler.parse("main.c:4:5: error: call to undeclared library function 'printf' with type 'int (const char *, ...)'\n", 1);
+  ok(typo.length === 1 && /Did you mean 'printf'/.test(typo[0].title) && /Line 4: replace prinft with printf/.test(typo[0].fix) && typo[0].confidence === "high",
+    "C undeclared-function typo gets a unique high-confidence correction", typo[0] && typo[0].fix);
+  ok(header.length === 1 && /stdio\.h/.test(header[0].fix),
+    "a known libc function identifies its missing header", header[0] && header[0].fix);
+}
+{
+  ok(D.util.looksLikeCommand("python app.py") === "python app.py", "a known executable is offered as a command");
+  ok(D.util.looksLikeCommand("The network is down.") === "" && D.util.looksLikeCommand("The program python is not installed. Install it by executing:\n pkg install python") === "",
+    "plain prose and Termux install instructions are never treated as commands");
+  ok(D.util.looksLikeCommand("unknown-tool --help") === "", "an unknown first word is not run as a command");
+}
+{
+  ok(D.util.readOnlyCommand("ls -la\nfind \"$HOME\" -maxdepth 4 -name package.json\npkg search python"),
+    "read-only allowlist accepts inspection commands");
+  ok(!D.util.readOnlyCommand("termux-wake-lock") && !D.util.readOnlyCommand("pkg install python") && !D.util.readOnlyCommand("find \"$HOME\" -exec rm -f {} \\;"),
+    "read-only allowlist rejects state-changing and dangerous find commands");
+}
+{
+  D.register({ id: "dedupe", name: "Dedupe", layer: "root", signs: [{ kind: "x", re: /dedupe sample/ }],
+    checks: () => [], causes: () => [{ id: "dedupe-cause", confidence: "low", text: "test", evidence: [] }],
+    fixes: () => [
+      { level: "inspect", title: "Search A", cmd: "pwd\nfind \"$HOME\" -maxdepth 4 -name package.json", changes: "Nothing.", why: "Search.", risk: "none", perms: "none" },
+      { level: "inspect", title: "Search B", cmd: "find \"$HOME\" -maxdepth 4 -name package.json", changes: "Nothing.", why: "Search.", risk: "none", perms: "none" }
+    ] });
+  const s = D.snapshot({ cmd: "", out: "dedupe sample", exitKnown: false }, store()), c = D.classify(s), a = D.analyse(s, c, []);
+  ok(a.fixes.length === 1, "fix ladder merges command lists when one contains the other", a.fixes.map(x => x.title).join(" | "));
+}
+
+
+/* Generic evidence contradiction guard: a passed disproof removes a cause; missing required proof downgrades HIGH. */
+{
+  D.register({ id: "guard-test", name: "Guard test", layer: "root", signs: [{ kind: "guard", re: /guard test error/ }],
+    checks: () => [], causes: () => [
+      { id: "guard-contradicted", confidence: "high", text: "contradicted", evidence: [], contradictsChecks: ["guard.disproof"] },
+      { id: "guard-unproven", confidence: "high", text: "unproven", evidence: [], requiresChecks: ["guard.proof"] }
+    ], fixes: () => [] });
+  const s = D.snapshot({ cmd: "tool", out: "guard test error", exitKnown: false }, store()), c = D.classify(s);
+  const a = D.analyse(s, c, [{ id: "guard.disproof", result: "pass", label: "disproof" }, { id: "guard.proof", result: "unknown", label: "proof" }]);
+  ok(!a.finding.causes.some(x => x.id === "guard-contradicted"), "general contradiction guard drops a cause disproved by a passing check");
+  ok(a.finding.causes.some(x => x.id === "guard-unproven" && x.confidence === "medium"), "general evidence guard downgrades HIGH when required proof is not PASS");
+}
+/* Every generated inspect rung from every family must remain on the read-only command allowlist. */
+{
+  const bad = [], stub = {
+    snap: { cmd: "", cwd: "/tmp", facts: { env: {}, secretNames: [], perms: [], arch: "aarch64", sdk: 35, os: "17" } }, facts: { env: {}, secretNames: [], perms: [], arch: "aarch64", sdk: 35, os: "17" }, cmd: "", body: "", maps: {},
+    kind: () => ({ kind: "sample", m: ["sample", "sample"], line: "sample error" }),
+    cap: () => "sample", is: () => true, check: () => ({ result: "pass", out: "sample", note: "", label: "sample" })
+  };
+  for (const fam of D.families()) {
+    let causes = [];
+    try { causes = fam.causes(stub) || []; } catch (e) { bad.push(fam.id + " causes threw: " + e.message); continue; }
+    for (const cause of causes) {
+      try {
+        for (const fix of fam.fixes(stub, cause) || []) {
+          if (fix.level === "inspect" && fix.cmd && !D.util.readOnlyCommand(fix.cmd)) bad.push(fam.id + "/" + cause.id + ": " + fix.cmd);
+        }
+      } catch (e) { bad.push(fam.id + "/" + cause.id + " fixes threw: " + e.message); }
+    }
+  }
+  ok(!bad.length, "all generated inspect fixes across the 17 diagnostic families are read-only", bad.slice(0, 8).join(" | "));
+}
+
 console.log(fails ? fails + " FAILED" : "all passed"); process.exit(fails ? 1 : 0);

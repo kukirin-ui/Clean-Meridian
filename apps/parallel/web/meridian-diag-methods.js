@@ -17,6 +17,7 @@
   function chk(ctx, id) { var c = ctx.check(id); return c.label ? "check: " + c.label + " -> " + c.result + (c.note ? " (" + c.note + ")" : "") : ""; }
   function again(ctx) { return ctx.cmd ? "\n" + ctx.cmd : ""; }
   function base(p) { return String(p).replace(/\/+$/, "").split("/").pop(); }
+  function nodeStackDir(body) { var m = String(body || "").match(/Require stack:\s*\n-\s*(\S+)/); if (!m) return ""; var f = m[1].replace(/\r/g, ""); return f.lastIndexOf("/") > 0 ? f.slice(0, f.lastIndexOf("/")) : ""; }
   var STORAGE = fact("f.storage", "Free storage is sufficient", function (s) { var k = s.facts.storageHomeKb; return k == null ? { result: "unknown", note: "not collected" } : { result: k >= 512000 ? "pass" : "fail", note: mb(k) + " free" }; });
   var MEMORY = fact("f.memory", "Free memory is sufficient", function (s) { var k = s.facts.memAvailKb; return k == null ? { result: "unknown", note: "not collected" } : { result: k >= 800000 ? "pass" : "fail", note: mb(k) + " available" }; });
   var HDR = { "openssl/ssl.h": "openssl", "openssl/evp.h": "openssl", "zlib.h": "zlib", "curl/curl.h": "libcurl", "sqlite3.h": "sqlite", "ffi.h": "libffi", "png.h": "libpng", "jpeglib.h": "libjpeg-turbo",
@@ -29,6 +30,7 @@
   /* ============ root families ============ */
   D.register({ id: "missing", name: "Something is missing", layer: "root",
     signs: [
+      { kind: "termuxmissing", w: 5, re: /The program ([A-Za-z0-9_.+-]+) is not installed\. Install it by executing:\s*\n\s*pkg install(?:\s+-y)?\s+([^\n]+)/i },
       { kind: "command", w: 3, re: /(?:^|\n)(?:[\w.\/-]+: )?(?:line \d+: )?([^\s:]+): command not found|(?:^|\n)(?:sh|bash): \d+: ([^\s:]+): not found|No command '?([\w.+-]+)'? found|not found: (git)\b[\s\S]{0,40}ENOGIT/ },
       { kind: "linuxpath", w: 4, re: /(?:^|\n)[^\n]*?(\/bin\/(?:ba)?sh|\/usr\/bin\/(?:env|python3?|perl|node))\b[^\n]*?(?:[Cc]ommand not found|No such file or directory|bad interpreter|cannot find)|cannot find "(\/bin\/(?:ba)?sh)"/ },
       { kind: "package", w: 3, re: /Unable to locate package ([^\s]+)|Package '([^']+)' has no installation candidate/ },
@@ -40,6 +42,7 @@
     ],
     checks: function (c) {
       var L = [], n;
+      if (c.kind("missing", "termuxmissing")) { var tm = c.kind("missing", "termuxmissing").m, prog = String(tm[1] || "").replace(/[^A-Za-z0-9_.+-]/g, ""), pkg = String(tm[2] || "").trim().split(/\s+/).filter(function (x) { return /^[A-Za-z0-9_.+:-]+$/.test(x); }).join(" "); if (prog && pkg) L.push(ck("mi.termux.path", prog + " is installed now", "command -v " + prog, has)); }
       if ((n = c.cap("missing", "command")) && toolOk(n)) { L.push(ck("mi.cmd.path", "'" + n + "' is on PATH", "command -v " + n, has));
         L.push(ck("mi.cmd.pkg", "The Termux catalog has a package named '" + (CMD_PKG[n] || n) + "'", "apt-cache show " + q(CMD_PKG[n] || n) + " 2>/dev/null | grep -m1 '^Package:'", has)); }
       if ((n = c.cap("missing", "package")) && toolOk(n)) { L.push(ck("mi.pkg.lists", "The package lists are downloaded", "ls \"$PREFIX\"/var/lib/apt/lists/*Packages* 2>/dev/null | head -n 1", has));
@@ -50,7 +53,8 @@
         L.push(ck("mi.py.pip", "pip is installed", "python -m pip --version", has)); }
       if ((n = c.cap("missing", "nodemodule")) && safePath(n)) { L.push(ck("mi.node.node", "Node.js is installed", "command -v node", has));
         L.push(ck("mi.node.local", "'" + n + "' is in this folder's node_modules", "ls -d node_modules/" + q(n), has));
-        L.push(ck("mi.node.pkgjson", "This folder has a package.json", "ls package.json", has)); }
+        L.push(ck("mi.node.pkgjson", "This folder has a package.json", "ls package.json", has));
+        var nd = nodeStackDir(c.body); if (nd && safePath(nd)) L.push(ck("mi.node.stackpkg", "The folder from the Node require stack has a package.json", "[ -f " + q(nd + "/package.json") + " ] && echo yes", has)); }
       if ((n = c.cap("missing", "header"))) { L.push(ck("mi.hdr.found", "The header " + n + " exists in Termux", "find \"$PREFIX/include\" -path " + q("*/" + n) + " 2>/dev/null | head -n 1", has));
         var p = (c.maps.hdr && c.maps.hdr[n]) || HDR[n] || (/^openssl\//.test(n) ? "openssl" : "");
         if (p) L.push(ck("mi.hdr.pkg", "The package '" + p + "' (it carries " + n + ") is installed", "dpkg -s " + q(p) + " 2>/dev/null | grep -m1 'Status: install ok'", has)); }
@@ -63,6 +67,10 @@
     },
     causes: function (c) {
       var R = [], n;
+      if (c.kind("missing", "termuxmissing")) { var tm = c.kind("missing", "termuxmissing").m, prog = String(tm[1] || "").replace(/[^A-Za-z0-9_.+-]/g, ""), pkg = String(tm[2] || "").trim().split(/\s+/).filter(function (x) { return /^[A-Za-z0-9_.+:-]+$/.test(x); }).join(" ");
+        if (c.is("mi.termux.path", "pass")) R.push({ id: "termux-now-installed", confidence: "high", text: prog + " is installed now; this message is from before or another shell.", evidence: [line(c, "missing", "termuxmissing"), chk(c, "mi.termux.path")] });
+        else if (prog && pkg) R.push({ id: "termux-not-installed", confidence: c.is("mi.termux.path", "fail") ? "high" : "medium", text: prog + " is not installed. Termux's message names the package " + pkg + ".", evidence: [line(c, "missing", "termuxmissing"), chk(c, "mi.termux.path")] });
+      }
       if ((n = c.cap("missing", "command"))) {
         if (c.is("mi.cmd.path", "pass")) R.push({ id: "cmd-other-shell", confidence: "medium", text: "'" + n + "' is installed, but the shell that ran your command did not find it (a different PATH, or a script with its own environment).", evidence: [line(c, "missing", "command"), chk(c, "mi.cmd.path")] });
         else if (c.is("mi.cmd.path", "fail") && c.is("mi.cmd.pkg", "pass")) R.push({ id: "cmd-not-installed", confidence: "high", text: "'" + n + "' is not installed. The package '" + (CMD_PKG[n] || n) + "' provides it.", evidence: [line(c, "missing", "command"), chk(c, "mi.cmd.path"), chk(c, "mi.cmd.pkg")] });
@@ -80,7 +88,8 @@
         if (c.is("mi.py.pip", "fail")) R.push({ id: "py-no-pip", confidence: "high", text: "pip itself is missing, so nothing can be installed for Python yet.", evidence: [chk(c, "mi.py.pip")] });
       }
       if ((n = c.cap("missing", "nodemodule"))) {
-        if (c.is("mi.node.pkgjson", "fail")) R.push({ id: "node-wrong-folder", confidence: "medium", text: "This folder has no package.json: the command probably ran outside the project folder.", evidence: [line(c, "missing", "nodemodule"), chk(c, "mi.node.pkgjson")] });
+        if (c.is("mi.node.pkgjson", "fail") && c.is("mi.node.stackpkg", "pass")) R.push({ id: "node-stack-folder", confidence: "high", text: "The current folder has no package.json, but the file in Node's require stack belongs to a project folder that does. Install from that project folder.", evidence: [line(c, "missing", "nodemodule"), chk(c, "mi.node.pkgjson"), chk(c, "mi.node.stackpkg")] });
+        else if (c.is("mi.node.pkgjson", "fail")) R.push({ id: "node-wrong-folder", confidence: "medium", text: "This folder has no package.json: the command probably ran outside the project folder.", evidence: [line(c, "missing", "nodemodule"), chk(c, "mi.node.pkgjson"), chk(c, "mi.node.stackpkg")] });
         R.push({ id: "node-not-installed", confidence: c.is("mi.node.local", "fail") ? "high" : "medium", text: "The Node module '" + n + "' is not installed in this project.", evidence: [line(c, "missing", "nodemodule"), chk(c, "mi.node.local")] });
       }
       if ((n = c.cap("missing", "header"))) {
@@ -103,6 +112,10 @@
     fixes: function (c, cause) {
       var n, F = [];
       switch (cause.id) {
+        case "termux-not-installed":
+          var tm = c.kind("missing", "termuxmissing").m, tpkg = String(tm[2] || "").trim().split(/\s+/).filter(function (x) { return /^[A-Za-z0-9_.+:-]+$/.test(x); }).join(" ");
+          if (tpkg) F.push({ level: "repair", title: "Install " + tpkg, changes: "Adds the package named by Termux's own message.", why: "Termux reported that the program is not installed.", risk: "low", perms: "internet", cmd: "pkg install " + tpkg, verify: "command -v " + String(tm[1] || "").replace(/[^A-Za-z0-9_.+-]/g, ""), undo: "pkg uninstall -y " + tpkg });
+          break;
         case "cmd-not-installed": n = c.cap("missing", "command"); var p = CMD_PKG[n] || n;
           F.push({ level: "repair", title: "Install " + p, changes: "Adds the package '" + p + "' to Termux.", why: "It provides '" + n + "'.", risk: "low", perms: "internet", cmd: "pkg install -y " + p + again(c), undo: "pkg uninstall -y " + p }); break;
         case "cmd-unknown": n = c.cap("missing", "command");
@@ -117,9 +130,14 @@
           if (!c.is("mi.py.venv", "pass")) F.push({ level: "reconfigure", title: "Use a virtual environment", changes: "Creates ~/.venv and installs the module there, leaving the system Python untouched.", why: "Termux manages the system Python; a virtual environment keeps project modules apart.", risk: "low", perms: "internet", cmd: "python -m venv ~/.venv\n. ~/.venv/bin/activate\npython -m pip install " + n + again(c), undo: "rm -r ~/.venv" }); break;
         case "py-other-env": F.push({ level: "inspect", title: "Show which Python runs", changes: "Nothing. It only prints.", why: "To see which Python and which environment your command uses.", risk: "none", perms: "none", cmd: "command -v python python3\npython -c 'import sys; print(sys.executable); print(sys.prefix)'\necho \"VIRTUAL_ENV=${VIRTUAL_ENV:-none}\"", undo: "" }); break;
         case "py-no-pip": F.push({ level: "repair", title: "Install pip", changes: "Adds the package 'python-pip'.", why: "Python modules are installed with it.", risk: "low", perms: "internet", cmd: "pkg install -y python-pip", verify: "python -m pip --version", undo: "pkg uninstall -y python-pip" }); break;
-        case "node-not-installed": n = c.cap("missing", "nodemodule");
-          F.push({ level: "repair", title: "npm install " + n, changes: "Adds '" + n + "' to this folder's node_modules (and to package.json, if there is one).", why: "Node cannot find it in this project.", risk: "low", perms: "internet", cmd: "npm install " + n + again(c), undo: "npm uninstall " + n }); break;
-        case "node-wrong-folder": F.push({ level: "inspect", title: "Find the project folder", changes: "Nothing. It only searches.", why: "The project's package.json marks the folder to run from.", risk: "none", perms: "none", cmd: "pwd\nfind \"$HOME\" -maxdepth 4 -name package.json -not -path '*/node_modules/*' 2>/dev/null | head -n 10", undo: "" }); break;
+        case "node-not-installed": n = c.cap("missing", "nodemodule"); var nd = nodeStackDir(c.body), where = c.is("mi.node.pkgjson", "pass") ? (c.snap.cwd || "") : c.is("mi.node.stackpkg", "pass") && safePath(nd) ? nd : "";
+          if (where) { var pre = "cd " + q(where) + " && "; F.push({ level: "repair", title: "npm install " + n, changes: "Adds '" + n + "' to the existing project's node_modules and package.json.", why: "Node cannot find it in this project.", risk: "low", perms: "internet", cmd: pre + "npm install " + n + again(c), verify: pre + "node -e " + q("require.resolve(" + JSON.stringify(n) + ")"), undo: pre + "npm uninstall " + n }); }
+          else {
+            F.push({ level: "inspect", id: "node-find-project", title: "Find the project folder", changes: "Nothing. It searches for existing package.json files under your home folder.", why: "npm install must run inside the project folder; this step does not create project files.", risk: "none", perms: "none", cmd: "find \"$HOME\" -maxdepth 4 -name package.json -not -path '*/node_modules/*' -type f -print 2>/dev/null | head -n 20", undo: "" });
+            F.push({ level: "repair", id: "node-install-selected", title: "Install " + n + " in the selected project", changes: "Adds the missing dependency to the existing project manifest and node_modules.", why: "Choose a folder returned by the search above. This step stays locked until a project folder is selected.", risk: "low", perms: "internet", cmd: "", blocked: true, blockedReason: "Run step 1 to find the project folder, then choose one of its results.", packageName: n, verify: "", undo: "" });
+          }
+          break;
+        case "node-wrong-folder": break;
         case "hdr-missing": n = c.cap("missing", "header"); var hp = (c.maps.hdr && c.maps.hdr[n]) || HDR[n] || (/^openssl\//.test(n) ? "openssl" : "");
           if (hp) F.push({ level: "repair", title: "Install " + hp, changes: "Adds the package '" + hp + "' (library and headers) to Termux.", why: "It carries " + n + ".", risk: "low", perms: "internet", cmd: "pkg install -y " + hp + again(c), undo: "pkg uninstall -y " + hp });
           else F.push({ level: "inspect", title: "Search for the header's package", changes: "Nothing. It only searches.", why: "No package is known for " + n + " yet.", risk: "none", perms: "none", cmd: "pkg search " + q(base(n).replace(/\.h(pp)?$/, "")) + " 2>/dev/null | head -n 15", undo: "" }); break;
@@ -147,7 +165,8 @@
     },
     causes: function (c) {
       var p = c.cap("permission", "denied"), R = [], runs = p && (c.cmd.indexOf(p) === 0 || /^(\.\/|bash |sh )/.test(c.cmd));
-      if (p && c.is("pe.shared", "fail") && runs) R.push({ id: "perm-noexec", confidence: "high", text: "Android does not allow running programs from shared storage (/sdcard). The file has to run from Termux's home.", evidence: [line(c, "permission", "denied"), chk(c, "pe.shared")] });
+      if (p && c.is("pe.exists", "fail")) R.push({ id: "perm-file-missing", confidence: "high", text: "There is no " + base(p) + " in " + (c.snap.cwd || "the current folder") + ": the command ran in another folder.", evidence: [line(c, "permission", "denied"), chk(c, "pe.exists")] });
+      if (p && c.is("pe.shared", "fail") && c.is("pe.exists", "pass") && runs) R.push({ id: "perm-noexec", confidence: "high", text: "Android does not allow running programs from shared storage (/sdcard). The file has to run from Termux's home.", evidence: [line(c, "permission", "denied"), chk(c, "pe.shared")] });
       if (p && c.is("pe.exists", "pass") && c.is("pe.exec", "fail") && runs && !c.is("pe.shared", "fail")) R.push({ id: "perm-noexec-bit", confidence: "high", text: "'" + p + "' is not marked as a program: its execute bit is not set.", evidence: [line(c, "permission", "denied"), chk(c, "pe.exec")] });
       if (p && c.is("pe.exists", "pass") && c.is("pe.write", "fail") && !runs) R.push({ id: "perm-readonly", confidence: "high", text: "You are not allowed to write to '" + p + "'. It belongs to Android or to another app, or it is read-only.", evidence: [line(c, "permission", "denied"), chk(c, "pe.write"), "permissions: " + c.check("pe.exists").out.split("\n")[0]] });
       if (/^\/(data(?!\/data\/com\.termux)|system|vendor|proc|sys|dev)\b/.test(p || "")) R.push({ id: "perm-android", confidence: "medium", text: "'" + p + "' is an Android system location. Termux cannot touch it without elevated access (Meridian Core).", evidence: [line(c, "permission", "denied")] });
@@ -156,8 +175,9 @@
     },
     fixes: function (c, cause) {
       var p = c.cap("permission", "denied"), F = [];
-      if (cause.id === "perm-noexec-bit") F.push({ level: "repair", title: "Mark it as a program", changes: "Sets the execute bit on '" + p + "'. The file's content does not change.", why: "Without it the shell refuses to run the file.", risk: "low", perms: "none", cmd: "chmod +x " + q(p) + again(c), undo: "chmod -x " + q(p) });
-      if (cause.id === "perm-noexec") F.push({ level: "repair", title: "Copy it home and run it there", changes: "Copies the file to ~/bin and marks the copy as a program. The original stays.", why: "Programs run only from Termux's own storage.", risk: "low", perms: "none", cmd: "mkdir -p ~/bin && cp " + q(p) + " ~/bin/ && chmod +x ~/bin/" + q(base(p)) + "\n~/bin/" + q(base(p)), verify: "", undo: "rm ~/bin/" + q(base(p)) });
+      if (cause.id === "perm-file-missing") F.push({ level: "inspect", title: "Find " + base(p) + " under your home folder", changes: "Nothing. It searches at most four folders deep.", why: "The file is not in the current folder, so changing its permissions here cannot work.", risk: "none", perms: "none", cmd: "find \"$HOME\" -maxdepth 4 -name " + q(base(p)) + " -type f -print 2>/dev/null | head -n 10", undo: "" });
+      if (cause.id === "perm-noexec-bit") F.push({ level: "repair", title: "Mark it as a program", changes: "Sets the execute bit on '" + p + "'. The file's content does not change.", why: "Without it the shell refuses to run the file.", risk: "low", perms: "none", cmd: "chmod +x " + q(p) + again(c), verify: "[ -x " + q(p) + " ]", undo: "chmod -x " + q(p) });
+      if (cause.id === "perm-noexec") F.push({ level: "repair", title: "Run it through bash", changes: "Does not change the file or its permissions.", why: "Android shared storage is mounted noexec; bash can read the script without setting an execute bit.", risk: "low", perms: "none", cmd: "bash " + q(p), verify: "", undo: "Not needed: no file was changed." });
       if (cause.id === "perm-readonly" || cause.id === "perm-generic" || cause.id === "perm-android") F.push({ level: "inspect", title: "Show owner and permissions", changes: "Nothing. It only prints.", why: "To see who owns the path and what you may do with it.", risk: "none", perms: "none", cmd: (p ? "ls -ld " + q(p) + "\n" : "") + "id\nls -ld ~/storage 2>/dev/null || echo 'Shared storage is not linked (termux-setup-storage).'", undo: "" });
       if (cause.id === "perm-generic" && /storage|sdcard/.test((p || "") + c.body)) F.push({ level: "reconfigure", title: "Link shared storage", changes: "Asks Android for the storage permission and creates ~/storage.", why: "Without the permission Termux cannot read or write shared storage.", risk: "low", perms: "Android storage permission (you confirm it)", cmd: "termux-setup-storage\nsleep 2\nls ~/storage", verify: "ls ~/storage/shared", undo: "Remove the permission in Android settings." });
       return F;
@@ -205,7 +225,7 @@
       if (/llama-/.test(c.cmd)) { var ctxN = (c.cmd.match(/\s(?:-c|--ctx-size)\s+(\d+)/) || [])[1], smaller = ctxN ? Math.max(1024, Math.floor(Number(ctxN) / 2)) : 4096;
         F.push({ level: "repair", title: "Run with a smaller context", changes: "Nothing on the phone. It runs the same command with context " + smaller + (/-ctk/.test(c.cmd) ? "" : " and a q8_0 KV cache") + ".", why: "Context memory grows with its size; halving it is the smallest change that frees memory.", risk: "low", perms: "none", cmd: (ctxN ? c.cmd.replace(/(\s(?:-c|--ctx-size)\s+)\d+/, "$1" + smaller) : c.cmd + " -c " + smaller) + (/-ctk/.test(c.cmd) ? "" : " -ctk q8_0 -ctv q8_0 -fa on"), verify: "", undo: "Not needed: nothing was changed." }); }
       else if ((m = c.cmd.match(/\b(?:make|ninja|cmake --build[^\n]*?)\s[^\n]*?-j\s*(\d+)/)) && Number(m[1]) > 2) F.push({ level: "repair", title: "Build with fewer jobs", changes: "Nothing on the phone. It runs the same build with -j2.", why: "Every parallel compile job needs its own memory.", risk: "low", perms: "none", cmd: c.cmd.replace(/-j\s*\d+/, "-j2"), verify: "", undo: "Not needed: nothing was changed." });
-      if (cause.id === "mem-phantom" || cause.id === "mem-killed") F.push({ level: "reconfigure", title: "Lift Android's process limit", changes: "Tells Android not to end apps that keep many background processes. It needs ADB access, which Termux alone does not have.", why: "Android 12 and later end child processes above the limit, with no message.", risk: "medium", perms: "ADB shell (Meridian Core, or wireless debugging)", cmd: "", manual: "Open Meridian Core > Phone fixes > Process limit, or run from ADB: device_config put activity_manager max_phantom_processes 2147483647", verify: c.cmd || "", undo: "device_config delete activity_manager max_phantom_processes" });
+      if (cause.id === "mem-phantom" || cause.id === "mem-killed") F.push({ level: "reconfigure", title: "Lift Android's process limit", changes: "Tells Android not to end apps that keep many background processes. It needs ADB access, which Termux alone does not have.", why: "Android 12 and later end child processes above the limit, with no message.", risk: "medium", perms: "ADB shell through Wireless debugging or Shizuku", cmd: "", manual: "This needs an ADB shell through Wireless debugging, or Shizuku. From an authorized ADB shell run: device_config put activity_manager max_phantom_processes 2147483647. Termux alone cannot run this command.", verify: c.cmd || "", undo: "device_config delete activity_manager max_phantom_processes" });
       return F;
     } });
 
@@ -221,7 +241,7 @@
       { kind: "mirror", w: 3, re: /Failed to fetch|Release file .* is not valid yet|does not have a Release file|Hash Sum mismatch|Some index files failed to download|is not signed|Clearsigned file isn't valid/ }],
     checks: function (c) {
       var host = (c.cap("network", "dns") || (c.body.match(/https?:\/\/([A-Za-z0-9.-]+)/) || [])[1] || "").replace(/[^A-Za-z0-9.-]/g, "");
-      var L = [ck("ne.link", "The phone has a network address", "ip -4 -br addr 2>/dev/null | grep -v '^lo' | grep -c UP", function (o) { var n = parseInt(o, 10); return isNaN(n) ? "unknown" : n > 0 ? "pass" : "fail"; }),
+      var L = [fact("ne.link", "The phone has a network address", function () { return { result: "unknown", note: "Android does not let Termux read network interfaces on newer releases" }; }),
         ck("ne.ip", "The internet answers by address (1.1.1.1)", "ping -c 1 -W 2 1.1.1.1 >/dev/null 2>&1"),
         ck("ne.dns", "Names resolve (DNS)", "ping -c 1 -W 2 example.com >/dev/null 2>&1 || getent hosts example.com")];
       if (host && host.length < 120 && host !== "example.com") L.push(ck("ne.host", "'" + host + "' resolves", "getent hosts " + q(host) + " || ping -c 1 -W 2 " + q(host) + " >/dev/null 2>&1"));
@@ -232,9 +252,10 @@
     },
     causes: function (c) {
       var R = [];
-      if (c.is("ne.link", "fail") || (c.is("ne.ip", "fail") && c.is("ne.dns", "fail"))) R.push({ id: "net-offline", confidence: "high", text: "The phone is offline: no network answers, by address or by name. This step needs the internet; everything local keeps working.", evidence: [chk(c, "ne.link"), chk(c, "ne.ip"), chk(c, "ne.dns")] });
-      else if (c.is("ne.ip", "pass") && c.is("ne.dns", "fail")) R.push({ id: "net-dns", confidence: "high", text: "The internet is reachable, but names do not resolve: the DNS server does not answer (a VPN, private DNS or the hotspot).", evidence: [line(c, "network", "dns"), chk(c, "ne.ip"), chk(c, "ne.dns")] });
-      else if (c.kind("network", "dns") && c.is("ne.dns", "pass") && c.is("ne.host", "fail")) R.push({ id: "net-host", confidence: "high", text: "The network works, but the name '" + c.cap("network", "dns") + "' does not exist or is misspelled.", evidence: [line(c, "network", "dns"), chk(c, "ne.dns"), chk(c, "ne.host")] });
+      if (c.is("ne.ip", "fail") && c.is("ne.dns", "fail")) R.push({ id: "net-offline", confidence: "high", requiresChecks: [{ id: "ne.ip", result: "fail" }, { id: "ne.dns", result: "fail" }], contradictsChecks: ["ne.ip", "ne.dns", "ne.host"], text: "The internet did not answer by address or by name in these checks. The network may be offline or blocking both tests.", evidence: [chk(c, "ne.ip"), chk(c, "ne.dns")] });
+      else if (c.is("ne.ip", "pass") && c.is("ne.dns", "pass") && c.is("ne.host", "pass") && c.kind("network", "dns")) R.push({ id: "net-transient", confidence: "high", text: "The network works now and " + c.cap("network", "dns") + " resolves. The failure was temporary (a short drop, VPN change or Wi-Fi switch). Run the command again.", evidence: [line(c, "network", "dns"), chk(c, "ne.ip"), chk(c, "ne.dns"), chk(c, "ne.host")] });
+      else if (c.is("ne.ip", "pass") && c.is("ne.dns", "fail")) R.push({ id: "net-dns", confidence: "high", requiresChecks: [{ id: "ne.ip", result: "pass" }, { id: "ne.dns", result: "fail" }], contradictsChecks: ["ne.dns"], text: "The internet is reachable, but names do not resolve: the DNS server does not answer (a VPN, private DNS or the hotspot).", evidence: [line(c, "network", "dns"), chk(c, "ne.ip"), chk(c, "ne.dns")] });
+      else if (c.kind("network", "dns") && c.is("ne.dns", "pass") && c.is("ne.host", "fail")) R.push({ id: "net-host", confidence: "high", requiresChecks: ["ne.dns", "ne.host"], contradictsChecks: ["ne.host"], text: "The network works, but the name '" + c.cap("network", "dns") + "' does not exist or is misspelled.", evidence: [line(c, "network", "dns"), chk(c, "ne.dns"), chk(c, "ne.host")] });
       if (c.kind("network", "dns") && !R.length) R.push({ id: "net-dns-unsure", confidence: "medium", text: "A server name could not be resolved" + (c.cap("network", "dns") ? " (" + c.cap("network", "dns") + ")" : "") + ". Whether the phone is offline, DNS is down or the name is wrong could not be checked.", evidence: [line(c, "network", "dns"), chk(c, "ne.ip"), chk(c, "ne.dns")] });
       if (c.kind("network", "tls")) {
         if (c.is("ne.clock", "fail")) R.push({ id: "net-clock", confidence: "high", text: "The phone's date is wrong (" + c.check("ne.clock").note + "), so every certificate looks invalid.", evidence: [line(c, "network", "tls"), chk(c, "ne.clock")] });
@@ -252,6 +273,7 @@
     },
     fixes: function (c, cause) {
       var F = [{ level: "inspect", title: "Test the connection", changes: "Nothing. It only tests.", why: "To see which step fails: address, internet, or names.", risk: "none", perms: "none", cmd: "ip -4 -br addr 2>/dev/null | grep -v '^lo'\nping -c 2 -W 3 1.1.1.1\nping -c 2 -W 3 example.com", undo: "" }];
+      if (cause.id === "net-transient") { F.length = 0; F.push({ level: "inspect", title: "Retry the original command", changes: "Nothing on the phone. It runs the original command again.", why: "The network and requested host resolve now; the earlier failure is no longer present.", risk: "none", perms: "internet", cmd: c.cmd, verify: "", undo: "" }); }
       if (cause.id === "net-pyssl") { F.length = 0; F.push({ level: "repair", title: "Finish the upgrade", changes: "Upgrades every installed package, so Python and OpenSSL match again.", why: "Termux packages are built against each other; Python's ssl module needs the OpenSSL it was built with.", risk: "medium", perms: "internet", cmd: "pkg upgrade -y" + again(c), undo: "Not possible: packages are not downgraded." }); }
       if (cause.id === "net-nossl") { F.length = 0; F.push({ level: "reconfigure", title: "Use a build with HTTPS", changes: "Which copy of the program you run.", why: "HTTPS is decided when the program is built; no setting turns it on later.", risk: "low", perms: "internet", cmd: "", manual: "Install the program from Termux's packages (pkg install NAME) instead of a hand-made build, or rebuild it with the SSL option the message names (for llama.cpp: -DLLAMA_OPENSSL=ON, after pkg install openssl).", verify: c.cmd || "", undo: "" }); }
       if (cause.id === "net-ca") F.push({ level: "repair", title: "Install the certificate store", changes: "Adds the packages 'ca-certificates' and 'openssl'.", why: "Secure connections are checked against it.", risk: "low", perms: "internet", cmd: "pkg install -y ca-certificates openssl" + again(c), undo: "" });
@@ -536,7 +558,7 @@
     causes: function (c) {
       var R = [], k;
       if (c.kind("config", "shell")) R.push({ id: "cfg-shell", confidence: c.is("cf.quotes", "fail") ? "high" : "medium", text: c.is("cf.quotes", "fail") ? "The command has an unclosed quote (" + c.check("cf.quotes").note + ")." : "The shell could not read the line: a quote, bracket or keyword (fi, done, }) is out of place.", evidence: [line(c, "config", "shell"), chk(c, "cf.quotes")] });
-      if ((k = c.kind("config", "option"))) { var o = c.cap("config", "option");
+      if ((k = c.kind("config", "option")) && toolOk(c.tool)) { var o = c.cap("config", "option");
         R.push({ id: "cfg-option", confidence: c.is("cf.help", "fail") ? "high" : "medium", text: "'" + c.tool + "' does not know '" + o + "'" + (c.is("cf.help", "fail") ? ": its help does not list it. It is a typo, or it belongs to another version of the tool." : c.is("cf.help", "pass") ? ", although its help mentions it: the option is probably in the wrong place or misses its value." : "."), evidence: [line(c, "config", "option"), chk(c, "cf.help")] }); }
       if ((k = c.kind("config", "file"))) R.push({ id: "cfg-file", confidence: "medium", text: "A file has a syntax error" + (k.m[1] ? ": " + k.m[1] + ", line " + k.m[2] : k.m[4] || k.m[5] ? " at line " + (k.m[4] || k.m[5]) : "") + ". The tool is fine; the file needs a correction.", evidence: [line(c, "config", "file"), "error: " + c.snap.keyLine] });
       return R;
