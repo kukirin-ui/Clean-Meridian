@@ -1,0 +1,12 @@
+# What a fuse does
+- **Kind:** reference
+- **Branch:** 4.2 Electrical, electronic, and power
+- **Problem:** What an electrical fuse is, how it protects wiring and components from overcurrent, and how to replace one safely.
+- **Explanation:** A fuse is a sacrificial overcurrent protection device containing a calibrated metal element inside an insulating body. When current exceeds the fuse's time-current rating for long enough, the metal element melts and opens the circuit, stopping current before wires overheat or catch fire. Fuses are rated by current in amperes (A), maximum voltage in volts (V), interrupt capacity, and response speed (fast-acting F vs. slow-blow T). Once blown, a fuse cannot be reset and must be replaced with the exact specification printed on the device or circuit board. Warning: never open or service mains-powered equipment unless unplugged and qualified.
+- **Example:** A multimeter input protected by a `10 A / 1000 V` high-rupture ceramic fuse opens if a user accidentally measures a high-current fault, protecting the meter and user.
+- **Common mistakes:** Replacing a blown fuse with a higher amperage rating, substituting a glass fuse for a high-energy ceramic fuse, or wrapping a fuse in foil.
+- **Check yourself:** What four ratings must match when replacing a blown fuse? (Current, voltage, speed type, and interrupt capacity)
+- **Sources:** IEC 60127-1, "Miniature fuses - Part 1: Definitions for miniature fuses and general requirements for miniature fuse-links", https://webstore.iec.ch/publication/731, 2023.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** reference

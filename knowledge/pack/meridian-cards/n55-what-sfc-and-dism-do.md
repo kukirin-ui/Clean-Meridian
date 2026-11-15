@@ -1,0 +1,12 @@
+# What SFC and DISM do
+- **Kind:** reference
+- **Branch:** 5.5 Windows configuration and administration
+- **Problem:** What the Windows `DISM` and `SFC` command-line tools do and in which order to run them to repair corrupted system files.
+- **Explanation:** `DISM` (Deployment Image Servicing and Management) checks and repairs the Windows component store (`WinSxS`), which holds the clean backup copies of operating system files. `SFC` (System File Checker) scans protected Windows system files and replaces damaged ones using that component store. Microsoft instructs running `DISM /Online /Cleanup-Image /RestoreHealth` first so the backup store is healthy, followed by `sfc /scannow` to restore the active system files. Both commands require an elevated (Administrator) Command Prompt or PowerShell window and an active internet connection for Windows Update to fetch clean files.
+- **Example:** In an Administrator terminal, run `DISM /Online /Cleanup-Image /RestoreHealth`, wait for 100% completion, then run `sfc /scannow`.
+- **Common mistakes:** Running `sfc /scannow` before `DISM` when the local component store itself is corrupted, causing SFC to fail.
+- **Check yourself:** Which command repairs the local backup component store before `sfc /scannow` runs? (`DISM /Online /Cleanup-Image /RestoreHealth`)
+- **Sources:** Microsoft Support, "Use the System File Checker tool to repair missing or corrupted system files", https://support.microsoft.com/en-us/windows/use-the-system-file-checker-tool-to-repair-missing-or-corrupted-system-files-79aa86cb-ca52-166a-92a3-966e85d4094e, 2026.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** windows

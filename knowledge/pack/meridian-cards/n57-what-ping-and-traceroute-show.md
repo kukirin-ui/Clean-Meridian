@@ -1,0 +1,12 @@
+# What ping and traceroute show
+- **Kind:** reference
+- **Branch:** 5.7 Computer networking
+- **Problem:** What the `ping` and `traceroute` network diagnostic commands measure and how to read their output.
+- **Explanation:** `ping` sends ICMP Echo Request packets to a target IP or hostname and measures whether replies return and the round-trip time (RTT) in milliseconds (ms), proving basic reachability and latency. `traceroute` (or `tracert` on Windows) sends packets with incrementing TTL (time-to-live) hop limits starting at 1; each router along the path decrements TTL to zero and returns an ICMP Time Exceeded message, revealing every router hop and latency step to the destination. A single `* * *` timeout row in `traceroute` usually means that router deprioritizes ICMP replies rather than a broken link.
+- **Example:** `ping -c 3 1.1.1.1` shows `time=14.2 ms` with `0% packet loss`, while `traceroute 1.1.1.1` lists 8 hops from `192.168.1.1` to `1.1.1.1`.
+- **Common mistakes:** Assuming `* * *` on an intermediate router hop means packet loss when later hops respond with normal latency.
+- **Check yourself:** Which command lists every intermediate router hop between your device and a destination? (`traceroute` or `tracert`)
+- **Sources:** IETF RFC 792, "Internet Control Message Protocol", https://www.rfc-editor.org/rfc/rfc792, 1981; Linux man-pages, `ping(8)`, https://man7.org/linux/man-pages/man8/ping.8.html, 2026.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** reference

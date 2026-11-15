@@ -1,0 +1,16 @@
+# How to access phone storage from Termux
+- **Kind:** method
+- **Branch:** 5.6 Termux and Android Linux
+- **Problem:** You want to read, copy, or save files between Termux and your phone's shared Downloads, Documents, or Pictures folders.
+- **Steps:**
+  1. Run `termux-setup-storage` in Termux and tap Allow on the Android permission prompt (if already granted, skip to step 2).
+  2. List available shared shortcuts with `ls ~/storage` (`downloads`, `dcim`, `documents`, `pictures`, `music`, `shared`).
+  3. Copy a file from phone Downloads into Termux home: `cp ~/storage/downloads/notes.txt ~/`.
+  4. Copy a file from Termux back to phone Downloads: `cp ~/output.txt ~/storage/downloads/`.
+- **Why it works:** `~/storage/downloads` is a symbolic link pointing to `/storage/emulated/0/Download`, letting standard POSIX commands (`cp`, `mv`, `ls`) access user media folders.
+- **Stop when:** `ls ~/storage/downloads` lists your phone's downloaded files without `Permission denied`.
+- **Common mistakes:** Typing `~/storage/Downloads` with a capital `D`—Termux symlinks under `~/storage/` are all lowercase (`downloads`).
+- **Sources:** Termux Wiki, "Termux-setup-storage", https://wiki.termux.com/wiki/Termux-setup-storage, 2026.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** termux

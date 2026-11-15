@@ -1,0 +1,12 @@
+# How API keys and Bearer tokens authenticate requests
+- **Kind:** reference
+- **Branch:** 5.11 Web, HTTP, and REST APIs
+- **Problem:** How API keys, OAuth Bearer tokens, and JWTs authenticate HTTP API requests and how to store them safely.
+- **Explanation:** Because HTTP is stateless, APIs verify caller identity on every request using credentials sent in headers over HTTPS. An **API key** is a long static secret string identifying a project or user, usually sent in a custom header like `X-API-Key` followed by the key. A **Bearer token** (commonly used in OAuth 2.0 or JWT authentication) is sent in the standard header `Authorization: Bearer <token>`, meaning "grant access to whoever presents this token." Never hardcode API keys or tokens in client-side frontend JavaScript or commit them to Git repositories; load them from environment variables or a secret manager.
+- **Example:** `curl -H "Authorization: Bearer $API_TOKEN" https://api.example.com/v1/profile` authenticates the request without putting the token in the URL.
+- **Common mistakes:** Embedding secret API keys in mobile apps or browser code (anyone can extract them) or passing tokens in query strings (`?api_key=...`) where logs expose them.
+- **Check yourself:** Which standard HTTP header carries an OAuth or JWT Bearer token? (`Authorization: Bearer <token>`)
+- **Sources:** IETF RFC 6750, "The OAuth 2.0 Authorization Framework: Bearer Token Usage", https://www.rfc-editor.org/rfc/rfc6750, 2012; OWASP, "REST Security Cheat Sheet", https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html, 2026.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** coding

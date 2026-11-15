@@ -1,0 +1,12 @@
+# How for and while loops work in Python
+- **Kind:** reference
+- **Branch:** 5.3 Python programming fundamentals
+- **Problem:** How `for` loops, `while` loops, `range()`, `enumerate()`, `break`, and `continue` repeat actions in Python.
+- **Explanation:** A **`for` loop** iterates directly over items of any iterable (such as a `list`, `str`, `dict`, file lines, or `range(start, stop, step)`), avoiding manual index bugs. Use `enumerate(items)` when you need both the index and the item, and `zip(a, b)` to iterate over two sequences in parallel. A **`while` loop** repeats as long as a boolean condition remains `True`. Inside either loop, `break` exits the loop immediately, and `continue` skips the rest of the current iteration and jumps to the next pass.
+- **Example:** `for idx, name in enumerate(["alice", "bob"], start=1): print(idx, name)` prints `1 alice` and `2 bob`.
+- **Common mistakes:** Modifying a list (adding or removing elements) while iterating over that exact same list in a `for` loop, which skips items; iterate over a copy (`items[:]`) or build a new list instead.
+- **Check yourself:** Which built-in function yields `(index, value)` pairs during a `for` loop? (`enumerate()`)
+- **Sources:** Python Software Foundation, "The Python Reference Manual — Compound statements", https://docs.python.org/3/reference/compound_stmts.html, 2026.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** coding

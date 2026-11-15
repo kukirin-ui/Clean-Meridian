@@ -1,0 +1,12 @@
+# What git diff and git log show
+- **Kind:** reference
+- **Branch:** 5.2 Git and version control
+- **Problem:** How to inspect commit history with `git log` and line-by-line changes with `git diff`.
+- **Explanation:** **`git log`** displays the chronological commit history reachable from your current branch, showing each commit's SHA-1 hash, author, date, and message. Adding `--oneline --graph --decorate` prints a compact branch tree. **`git diff`** shows exact added lines (`+` in green) and removed lines (`-` in red) in unified diff format. By default, `git diff` compares your unstaged working directory against the staging area; `git diff --staged` compares staged changes against the last commit (`HEAD`); `git diff main..cards` compares two branches.
+- **Example:** Running `git log --oneline -n 5` shows the five most recent commits, while `git diff --stat` summarizes which files changed and how many lines were added or removed.
+- **Common mistakes:** Running plain `git diff` after `git add` and seeing empty output because the changes are now staged (use `git diff --staged` instead).
+- **Check yourself:** Which flag makes `git diff` show changes that have already been added with `git add`? (`--staged` or `--cached`)
+- **Sources:** Git Documentation, `git-log(1)` and `git-diff(1)`, https://git-scm.com/docs/git-diff, 2026.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** coding

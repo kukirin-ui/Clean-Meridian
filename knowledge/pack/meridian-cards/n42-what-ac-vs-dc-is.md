@@ -1,0 +1,12 @@
+# What AC vs DC is
+- **Kind:** reference
+- **Branch:** 4.2 Electrical, electronic, and power
+- **Problem:** What alternating current (AC) and direct current (DC) are and where each is used.
+- **Explanation:** **Direct current (DC)** flows in one constant direction from positive to negative at a steady voltage; batteries, solar cells, USB ports, and internal computer circuits all run on DC. **Alternating current (AC)** periodically reverses direction in a smooth sine wave, oscillating at 50 Hz (50 cycles per second, used in Europe, Asia, and Australia) or 60 Hz (used in North America). Power grids distribute AC because transformers can step AC voltage up to hundreds of kilovolts for efficient long-distance transmission and back down to 120 V or 230 V for homes. Wall adapters then convert AC into low-voltage DC.
+- **Example:** A wall outlet delivers `230 V AC at 50 Hz`, and a laptop charger converts it into `20 V DC` for the laptop battery.
+- **Common mistakes:** Connecting a DC-only device directly to an AC outlet, or assuming 50 Hz and 60 Hz motor-driven appliances run at identical speeds worldwide.
+- **Check yourself:** What frequency in hertz (Hz) does European mains AC electricity use? (50 Hz)
+- **Sources:** IEC 60038, "IEC standard voltages", https://webstore.iec.ch/publication/153, 2009.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** reference

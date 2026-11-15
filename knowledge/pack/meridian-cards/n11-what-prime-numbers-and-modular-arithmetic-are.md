@@ -1,0 +1,12 @@
+# What prime numbers and modular arithmetic are
+- **Kind:** reference
+- **Branch:** 1.1 Mathematics and logic
+- **Problem:** What prime numbers and modular arithmetic (`a mod n`) are and why modern cryptography relies on them.
+- **Explanation:** A **prime number** is an integer greater than 1 whose only positive divisors are 1 and itself (such as `2, 3, 5, 7, 11, 13`; note that `1` is not prime). By the Fundamental Theorem of Arithmetic, every integer greater than 1 factors uniquely into primes. **Modular arithmetic** ("clock arithmetic") wraps integers around a modulus `n`: `a mod n` is the remainder when `a` is divided by `n`. Multiplying two huge primes is computationally fast, whereas factoring their product back into primes—or solving discrete logarithms modulo a prime—is infeasible for classical computers at 2048+ bits.
+- **Example:** On a 12-hour clock, 5 hours after 10 o'clock is `(10 + 5) mod 12 = 15 mod 12 = 3`.
+- **Common mistakes:** Treating `1` as a prime number, or forgetting that `2` is the only even prime number.
+- **Check yourself:** What is `29 mod 6`? (`5`, since `29 = 4 × 6 + 5`)
+- **Sources:** Rosen, K. H., "Discrete Mathematics and Its Applications", 8th ed., McGraw-Hill, 2019, Chapter 4.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** reference

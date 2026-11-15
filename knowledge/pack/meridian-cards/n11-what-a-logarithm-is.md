@@ -1,0 +1,12 @@
+# What a logarithm is
+- **Kind:** reference
+- **Branch:** 1.1 Mathematics and logic
+- **Problem:** What a logarithm (`log_b(x)`) is and how it relates to exponents.
+- **Explanation:** A logarithm is the inverse operation of exponentiation: `log_b(x) = y` means `bʸ = x` (for base `b > 0, b ≠ 1` and `x > 0`). In plain words, `log_b(x)` asks: "To what power must I raise `b` to get `x`?" Three bases appear constantly: base 10 (`log₁₀`, used for pH and decibels), base `e ≈ 2.71828` (natural log `ln(x)`, used in calculus and continuous growth), and base 2 (`log₂`, used in computer science for bits and binary search). Key laws: `log_b(xy) = log_b(x) + log_b(y)` and `log_b(xᵏ) = k · log_b(x)`.
+- **Example:** `log₂(32) = 5` because `2⁵ = 32`, and `log₁₀(1000) = 3` because `10³ = 1000`.
+- **Common mistakes:** Trying to take the logarithm of zero or a negative number in real numbers (undefined), or confusing `log(x + y)` with `log(x) + log(y)`.
+- **Check yourself:** What is `log₂(64)`? (`6`, since `2⁶ = 64`)
+- **Sources:** OpenStax, "College Algebra 2e", Section 6.3–6.5, https://openstax.org/books/college-algebra-2e/pages/6-3-logarithmic-functions, 2021.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** reference

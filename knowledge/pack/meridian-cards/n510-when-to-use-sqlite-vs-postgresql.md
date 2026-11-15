@@ -1,0 +1,12 @@
+# When to use SQLite vs PostgreSQL
+- **Kind:** reference
+- **Branch:** 5.10 Databases and SQL
+- **Problem:** How SQLite and PostgreSQL differ in architecture and when to pick each for a project.
+- **Explanation:** **SQLite** is an embedded, serverless SQL engine stored in a single cross-platform file on disk with zero setup—ideal for local apps, CLI tools, mobile apps, small-to-medium websites, and knowledge-base indexes like AiOpen. It handles high read concurrency effortlessly (especially in WAL mode) but serializes writes to one writer at a time. **PostgreSQL** is a full client-server relational database supporting high concurrent multi-user writes, fine-grained roles, rich data types (`JSONB`, arrays, full-text search), and network replication across servers.
+- **Example:** An offline Android/Termux tool or single-server app stores data in `aiopen.db` with SQLite, whereas a multi-region web API with hundreds of concurrent writers runs PostgreSQL.
+- **Common mistakes:** Setting up a heavy client-server database for a single-user local tool where SQLite is simpler and faster, or placing an SQLite file on a network filesystem (NFS/SMB) where file locking breaks.
+- **Check yourself:** Which database stores the entire database in a single local file without a separate server process? (SQLite)
+- **Sources:** SQLite Documentation, "Appropriate Uses For SQLite", https://www.sqlite.org/whentouse.html, 2026; PostgreSQL Documentation, "About PostgreSQL", https://www.postgresql.org/about/, 2026.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** coding

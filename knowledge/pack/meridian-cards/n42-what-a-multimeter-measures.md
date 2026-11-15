@@ -1,0 +1,12 @@
+# What a multimeter measures
+- **Kind:** reference
+- **Branch:** 4.2 Electrical, electronic, and power
+- **Problem:** What a digital multimeter (DMM) measures and how to connect its probes safely for voltage, resistance, and continuity.
+- **Explanation:** A digital multimeter measures electrical quantities: **DC and AC voltage (V)**, **DC and AC current (A)**, **resistance in ohms (Ω)**, and **continuity** (beeping when resistance is below roughly 30 Ω to 50 Ω). Voltage is always measured in **parallel** by touching the black probe (`COM`) to ground and the red probe (`VΩ`) to the test point while the circuit is powered. Resistance and continuity must only be measured on **unpowered, discharged circuits**, because the meter injects its own small test voltage. Current is measured in **series** by breaking the circuit and moving the red lead to the `A` jack. Warning: never measure mains voltage without a meter rated `CAT III` or `CAT IV`.
+- **Example:** Touching the black probe to a USB shield (`GND`) and the red probe to the `5 V` pin on the `V DC` setting reads `5.02 V`.
+- **Common mistakes:** Leaving the red probe plugged into the `10 A` current jack and touching it across a battery or outlet, which creates a direct short circuit through the meter.
+- **Check yourself:** Should a circuit be powered on or powered off when measuring resistance in ohms? (Powered off)
+- **Sources:** Fluke Corporation, "Digital Multimeter Principles", https://www.fluke.com/en-us/learn/blog/electrical/what-is-a-digital-multimeter, 2026.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** reference

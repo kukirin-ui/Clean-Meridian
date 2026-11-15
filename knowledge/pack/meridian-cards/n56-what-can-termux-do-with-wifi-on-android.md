@@ -1,0 +1,12 @@
+# What can Termux do with Wi-Fi on Android?
+- **Kind:** reference
+- **Branch:** 5.6 Termux and Android Linux
+- **Problem:** Whether Termux can scan, toggle, or join Wi-Fi networks from the command line on Android.
+- **Explanation:** Unprivileged Termux cannot select and join arbitrary Wi-Fi SSIDs from standard Linux tools like `iw` or `wpa_supplicant` because Android restricts raw wireless interface control to the OS. However, if you install both the `termux-api` package and the companion Termux:API Android app (with location and nearby-device permissions granted), you can read connection metadata with `termux-wifi-connectioninfo`, scan nearby networks with `termux-wifi-scaninfo`, and toggle the Wi-Fi radio on or off with `termux-wifi-enable true|false`. On Android 10 and newer, background apps cannot silently switch saved networks without user confirmation through Android Settings.
+- **Example:** Running `termux-wifi-connectioninfo` outputs JSON showing your current SSID, BSSID, link speed in Mbps, and local IP address.
+- **Common mistakes:** Installing Linux wireless tools (`aircrack-ng`, `iw`) expecting monitor mode or SSID association on an unrooted phone.
+- **Check yourself:** Which add-on is required to run `termux-wifi-connectioninfo` in Termux? (The `termux-api` package and Termux:API app)
+- **Sources:** Termux Wiki, "Termux:API", https://wiki.termux.com/wiki/Termux:API, 2026; Android Developers, "Wi-Fi scanning overview", https://developer.android.com/develop/connectivity/wifi/wifi-scan, 2026.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** termux

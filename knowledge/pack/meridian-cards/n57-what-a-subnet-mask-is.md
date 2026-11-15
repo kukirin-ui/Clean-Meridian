@@ -1,0 +1,12 @@
+# What a subnet mask is
+- **Kind:** reference
+- **Branch:** 5.7 Computer networking
+- **Problem:** What a subnet mask (netmask) is and how to read one such as 255.255.255.0 or /24.
+- **Explanation:** An IPv4 address has 32 bits. The subnet mask says how many of them, counted from the left, name the network; the rest name the device inside it. Two devices can talk directly only if their network parts are equal; otherwise the traffic goes through a router. 255.255.255.0 means the first 24 bits are the network, which is also written /24. The number of addresses in a network is 2 to the power of the device bits. For standard subnets (/30 and wider), two addresses are reserved (the network address and the broadcast address), so usable addresses = 2^(32 - prefix) - 2.
+- **Example:** 192.168.1.37 with mask 255.255.255.0 (/24): network 192.168.1.0, devices 192.168.1.1 to 192.168.1.254, broadcast 192.168.1.255. Usable: 2^8 - 2 = 254.
+- **Common mistakes:** Thinking the mask is an address of a device. Forgetting the two reserved addresses. Giving two devices on the same cable different masks, which makes one of them unable to answer.
+- **Check yourself:** How many usable addresses does a /26 have? (2^6 - 2 = 62)
+- **Sources:** IETF RFC 950, "Internet Standard Subnetting Procedure", https://www.rfc-editor.org/rfc/rfc950, 1985; IETF RFC 4632, "Classless Inter-domain Routing (CIDR)", https://www.rfc-editor.org/rfc/rfc4632, 2006.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** reference

@@ -1,0 +1,17 @@
+# How to edit a file with nano
+- **Kind:** method
+- **Branch:** 5.6 Termux and Android Linux
+- **Problem:** You want to create or edit a configuration file or script in Termux using the `nano` terminal editor.
+- **Steps:**
+  1. Install `nano` if it is not already present: `pkg install nano`.
+  2. Open or create the file: `nano config.txt`.
+  3. Type or edit your text using arrow keys (or Termux's on-screen extra keys row).
+  4. Save changes: press `Ctrl+O` (or `Volume Down + O`), confirm the filename with Enter.
+  5. Exit `nano`: press `Ctrl+X` (or `Volume Down + X`).
+- **Why it works:** `nano` displays keyboard shortcuts at the bottom of the screen (`^O` means `Ctrl+O`) and writes buffer contents directly to disk without modal keybindings.
+- **Stop when:** `nano` exits back to the `$` prompt and `cat config.txt` shows your saved edits.
+- **Common mistakes:** Pressing `Ctrl+Z` instead of `Ctrl+X`, which suspends `nano` in the background instead of closing it (type `fg` to return and exit properly).
+- **Sources:** GNU nano Documentation, "Command Manual", https://www.nano-editor.org/dist/latest/nano.html, 2026.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** termux

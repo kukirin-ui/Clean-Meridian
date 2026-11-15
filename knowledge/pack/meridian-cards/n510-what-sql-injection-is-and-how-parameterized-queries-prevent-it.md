@@ -1,0 +1,12 @@
+# What SQL injection is and how parameterized queries prevent it
+- **Kind:** reference
+- **Branch:** 5.10 Databases and SQL
+- **Problem:** What SQL injection is and why parameterized queries (prepared statements) completely prevent it.
+- **Explanation:** **SQL injection (SQLi)** occurs when an application concatenates untrusted user input directly into a SQL command string, letting an attacker break out of data quotes and execute arbitrary SQL—reading passwords, bypassing authentication, or dropping tables. **Parameterized queries** (prepared statements using placeholders like `?` or `$1`) send the SQL structure and the user values separately to the database engine. The database compiles the query plan first and treats bound parameters strictly as literal data values, never as executable SQL syntax.
+- **Example:** In Python `sqlite3`, write `cur.execute("SELECT * FROM users WHERE email = ?", (user_input,))` instead of `f"SELECT * FROM users WHERE email = '{user_input}'"`.
+- **Common mistakes:** Trying to block SQL injection by stripping quotes or keywords with regex instead of using parameterized queries.
+- **Check yourself:** Why can bound parameters in a prepared statement never alter the structure of the SQL query? (The database compiles the SQL syntax before binding parameters strictly as literal data)
+- **Sources:** OWASP Cheat Sheet Series, "SQL Injection Prevention Cheat Sheet", https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html, 2026.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** coding

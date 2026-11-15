@@ -1,0 +1,12 @@
+# How command substitution and env vars work
+- **Kind:** reference
+- **Branch:** 5.9 Linux shell scripting
+- **Problem:** How to capture a command's output into a variable (`$(...)`) and pass environment variables to child processes (`export`).
+- **Explanation:** **Command substitution** (`today=$(date +%F)`) runs the command inside `$(...)` in a subshell, strips trailing newlines, and substitutes its standard output into the outer expression. Prefer `$(...)` over legacy backticks `` `...` `` because `$(...)` nests cleanly and handles quotes predictably. A plain shell variable (`FOO=bar`) exists only inside the current shell; running **`export FOO=bar`** marks it as an **environment variable** inherited by every child command the shell launches (such as Python scripts, `git`, or `curl`).
+- **Example:** `export API_ENV="staging"` followed by `./run_tests.py` lets Python read `"staging"` via `os.environ["API_ENV"]`.
+- **Common mistakes:** Expecting a child script's `export VAR=1` to change variables in the parent terminal after the script exits—child processes cannot modify their parent's environment unless invoked with `source script.sh`.
+- **Check yourself:** What command marks a shell variable so child processes inherit it? (`export`)
+- **Sources:** GNU Bash Reference Manual, "Command Substitution" and "Environment", https://www.gnu.org/software/bash/manual/bash.html#Command-Substitution, 2026.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** coding

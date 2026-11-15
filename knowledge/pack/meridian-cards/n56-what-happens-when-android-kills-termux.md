@@ -1,0 +1,12 @@
+# What happens when Android kills Termux
+- **Kind:** reference
+- **Branch:** 5.6 Termux and Android Linux
+- **Problem:** Why Android closes Termux in the background and what happens to running scripts and files when it does.
+- **Explanation:** Android manages RAM aggressively by terminating background app processes through its Low Memory Killer (LMK) or phantom process monitor when foreground apps need memory. When Android kills the `com.termux` process, every child process inside it—including shells, `tmux` servers, `sshd`, and downloads—terminates immediately with `SIGKILL`. Files saved on disk before the kill remain intact, but partially written files or unsaved editor buffers are lost. Reopening Termux starts a fresh shell session.
+- **Example:** If you start a large `wget` download in Termux and switch to a heavy 3D game, Android may reclaim Termux's RAM, stopping the download mid-file.
+- **Common mistakes:** Assuming Termux crashed due to a bug when Android's battery or memory manager terminated it, or expecting background tasks to resume automatically without writing resumable scripts.
+- **Check yourself:** When Android kills the Termux app process, do background `tmux` sessions inside Termux survive? (No, the entire app process tree is terminated)
+- **Sources:** Android Developers, "Processes and app lifecycle", https://developer.android.com/guide/components/activities/process-lifecycle, 2026; Termux Wiki, "Termux-wake-lock", https://wiki.termux.com/wiki/Termux-wake-lock, 2026.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** termux

@@ -1,0 +1,12 @@
+# What DNS is and how it works
+- **Kind:** reference
+- **Branch:** 5.7 Computer networking
+- **Problem:** What DNS (Domain Name System) is and how a domain name like example.com becomes an IP address.
+- **Explanation:** DNS translates human-readable domain names into numerical IP addresses. When an app looks up a domain, it queries a recursive DNS resolver. If the answer is not in cache, the resolver queries a root name server, which points to the top-level domain (.com) server, which points to the domain's authoritative name server. The authoritative server returns an A record (IPv4 address) or AAAA record (IPv6 address), which the resolver caches for the record's TTL (time to live) in seconds. DNS also stores MX records for email routing and TXT records for verification.
+- **Example:** Looking up example.com queries the resolver, which follows root → `.com` → authoritative servers and receives `93.184.216.34` with a TTL of 3600 seconds.
+- **Common mistakes:** Confusing DNS with the local hosts file, or forgetting that a cached DNS record with a long TTL can delay seeing a server move.
+- **Check yourself:** Which DNS record type returns an IPv4 address? (A record)
+- **Sources:** IETF RFC 1034, "Domain Names - Concepts and Facilities", https://www.rfc-editor.org/rfc/rfc1034, 1987; IETF RFC 1035, "Domain Names - Implementation and Specification", https://www.rfc-editor.org/rfc/rfc1035, 1987.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** reference

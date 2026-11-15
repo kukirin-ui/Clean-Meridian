@@ -1,0 +1,12 @@
+# What ground means in electronics
+- **Kind:** reference
+- **Branch:** 4.2 Electrical, electronic, and power
+- **Problem:** What "ground" (GND) means in circuit diagrams and how signal reference ground differs from earth safety ground.
+- **Explanation:** In electronics, "ground" (GND) has two distinct meanings. First, **circuit reference ground** (0 V) is the common return node chosen as the zero-volt baseline from which all other voltages in a battery or DC circuit are measured; it does not need to touch the physical planet. Second, **protective earth ground** is a physical copper wire connected to a metal rod buried in the soil and wired to the metal chassis of mains appliances. If an internal live wire breaks and touches a metal case, protective earth provides a low-resistance fault path that trips the circuit breaker instead of electrocuting anyone who touches the case.
+- **Example:** On a USB cable, the black `GND` wire is the `0 V` return path for the `5 V` DC supply, whereas the third round prong on a desktop PC power cord connects the steel case to protective earth.
+- **Common mistakes:** Connecting oscilloscope ground clips (which are tied to mains earth) across a non-isolated live component, causing a direct short circuit.
+- **Check yourself:** What voltage value is assigned by convention to a circuit's reference ground node? (0 V)
+- **Sources:** Horowitz, P. and Hill, W., "The Art of Electronics", 3rd ed., Cambridge University Press, 2015, Appendix E.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** reference

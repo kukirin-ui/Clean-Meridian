@@ -1,0 +1,12 @@
+# What a REST API and JSON payload are
+- **Kind:** reference
+- **Branch:** 5.11 Web, HTTP, and REST APIs
+- **Problem:** How RESTful web APIs organize endpoints around resources and exchange structured data using JSON.
+- **Explanation:** A **REST API** (Representational State Transfer) exposes application data as noun-based resource URLs (such as `/api/v1/books` and `/api/v1/books/12`) manipulated via standard HTTP methods (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`). Each request is **stateless**, carrying all context and credentials needed so the server does not rely on stored session memory between calls. Most modern REST APIs encode request and response bodies in **JSON** (JavaScript Object Notation), a lightweight text format built from key-value objects (`{"id": 12, "active": true}`), ordered arrays (`[1, 2, 3]`), strings, numbers, booleans, and `null`.
+- **Example:** `GET /api/v1/cards?branch=5.7` returns a JSON array of card objects with HTTP `200 OK`.
+- **Common mistakes:** Using single quotes or trailing commas in JSON (strict JSON requires double quotes around all keys and strings and forbids trailing commas) or putting verbs in URLs like `/getUsers`.
+- **Check yourself:** Does strict JSON syntax allow single-quoted strings or trailing commas after the last item in an object? (No)
+- **Sources:** IETF RFC 8259, "The JavaScript Object Notation (JSON) Data Interchange Format", https://www.rfc-editor.org/rfc/rfc8259, 2017; MDN Web Docs, "Working with JSON", https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting/JSON, 2026.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** coding

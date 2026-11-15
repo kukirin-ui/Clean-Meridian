@@ -1,0 +1,12 @@
+# What multi-factor authentication (MFA) is
+- **Kind:** reference
+- **Branch:** 5.8 Cybersecurity and privacy
+- **Problem:** What multi-factor authentication (MFA) is and why authenticator apps and passkeys beat SMS codes.
+- **Explanation:** Multi-factor authentication (MFA) requires at least two independent proofs of identity from different categories before granting access: something you **know** (a password or PIN), something you **have** (a hardware security key, passkey device, or authenticator app), or something you **are** (a fingerprint or face scan). Even if an attacker steals your password in a data breach, they cannot sign in without your second factor. Phishing-resistant FIDO2/WebAuthn passkeys and hardware keys bind authentication to the exact domain name, blocking fake login pages, whereas SMS codes can be intercepted via SIM swapping.
+- **Example:** Signing into GitHub requires your password (something you know) plus a 6-digit TOTP code from an authenticator app on your phone (something you have).
+- **Common mistakes:** Entering a second password and thinking it counts as two-factor authentication (two secrets from the same "know" category are still single-factor).
+- **Check yourself:** Why are FIDO2 passkeys stronger against phishing than SMS verification codes? (They cryptographically bind to the legitimate website domain and cannot be tricked by fake lookalike URLs)
+- **Sources:** NIST SP 800-63B, "Digital Identity Guidelines: Authentication and Lifecycle Management", https://pages.nist.gov/800-63-3/sp800-63b.html, 2020.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** reference

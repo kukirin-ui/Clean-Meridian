@@ -85,7 +85,7 @@ def area_of(card):
     if card['cat'] == 'meridian-app':
         # a card may name its own helper area; older cards go by their id letter
         m = re.search(r'^- \*\*Area:\*\*\s*(\w+)', card['body'], re.M)
-        if m and m.group(1) in ('meridian', 'termux', 'localai', 'android', 'windows', 'coding'):
+        if m and m.group(1) in ('meridian', 'termux', 'localai', 'android', 'windows', 'coding', 'reference'):
             return m.group(1)
         return 'meridian' if card['id'].startswith('m') else 'termux'
     text = (card['title'] + ' ' + card['problem']).lower()

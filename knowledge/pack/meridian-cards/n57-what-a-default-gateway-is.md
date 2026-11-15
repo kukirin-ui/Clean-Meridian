@@ -1,0 +1,12 @@
+# What a default gateway is
+- **Kind:** reference
+- **Branch:** 5.7 Computer networking
+- **Problem:** What a default gateway is and why a device needs one to reach the internet.
+- **Explanation:** A default gateway is the router IP address to which a device sends packets whenever the destination IP address lies outside its own local subnet. The device applies its subnet mask to compare its own network prefix with the destination prefix. If they match, it sends the packet directly over the local link; if they differ, it forwards the packet to the default gateway, which routes it toward the internet. Without a valid default gateway, a device can reach local neighbors on the same subnet but cannot reach external websites.
+- **Example:** A laptop at 192.168.1.20/24 wants to reach 8.8.8.8. Because 8.8.8.8 is outside 192.168.1.0/24, the laptop sends the frame to its gateway 192.168.1.1.
+- **Common mistakes:** Setting the gateway to the device’s own IP address, or entering a gateway IP from a different subnet.
+- **Check yourself:** If a device has no default gateway, can it still reach other devices on the same subnet? (Yes)
+- **Sources:** IETF RFC 1122, "Requirements for Internet Hosts -- Communication Layers", https://www.rfc-editor.org/rfc/rfc1122, 1989.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** reference

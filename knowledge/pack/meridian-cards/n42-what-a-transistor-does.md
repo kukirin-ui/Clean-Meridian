@@ -1,0 +1,12 @@
+# What a transistor does
+- **Kind:** reference
+- **Branch:** 4.2 Electrical, electronic, and power
+- **Problem:** What a transistor does at a high level as an electronic switch and amplifier.
+- **Explanation:** A transistor is a three-terminal semiconductor device that uses a small electrical signal on a control pin to switch or amplify a much larger current between two power pins. The two most common families are BJTs (Bipolar Junction Transistors, with base, collector, and emitter pins) and MOSFETs (Metal-Oxide-Semiconductor Field-Effect Transistors, with gate, drain, and source pins). A BJT is controlled by a small current into its base, whereas a MOSFET is controlled by a voltage applied to its insulated gate. Millions or billions of microscopic MOSFETs act as binary on/off switches inside modern computer processors and memory chips.
+- **Example:** A microcontroller pin outputting `3.3 V` at `5 mA` switches an N-channel logic-level MOSFET to turn on a `12 V, 2 A` DC motor safely without overloading the microcontroller.
+- **Common mistakes:** Driving a standard non-logic-level MOSFET with 3.3 V gate voltage so it only partially turns on and overheats, or omitting a base resistor on a BJT.
+- **Check yourself:** What are the three terminals of a MOSFET? (Gate, drain, and source)
+- **Sources:** Horowitz, P. and Hill, W., "The Art of Electronics", 3rd ed., Cambridge University Press, 2015, Chapters 2–3.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** reference

@@ -1,0 +1,12 @@
+# What a Wi-Fi channel is
+- **Kind:** reference
+- **Branch:** 5.7 Computer networking
+- **Problem:** What a Wi-Fi radio channel is and how channel overlap affects wireless speed and interference.
+- **Explanation:** A Wi-Fi channel is a numbered frequency slice inside an unlicensed radio band (such as 2.4 GHz or 5 GHz). In the 2.4 GHz band, channels are spaced 5 MHz apart, while a standard Wi-Fi signal is 20 MHz wide, causing adjacent channels to overlap. In regulatory regions with channels 1 to 11 (such as North America), channels 1, 6, and 11 are the three non-overlapping 20 MHz channels. In regions allowing channels 1 to 13 (such as Europe), plans like 1, 5, 9, and 13 or 1, 6, and 11 are used. The 5 GHz band provides many wider non-overlapping 20 MHz, 40 MHz, and 80 MHz channels.
+- **Example:** If two nearby routers in Europe both transmit on 2.4 GHz channel 6, they share airtime and slow each other down; moving one router to channel 1 or 11 eliminates frequency overlap.
+- **Common mistakes:** Setting 40 MHz channel width on 2.4 GHz in crowded apartments, which consumes almost the entire band and increases interference.
+- **Check yourself:** How wide in MHz is a standard 2.4 GHz Wi-Fi channel? (20 MHz)
+- **Sources:** IEEE Std 802.11-2020, "Wireless LAN Medium Access Control and Physical Layer Specifications", 2020; TP-Link Support, "Wireless channel, channel width, and DFS", https://www.tp-link.com/us/support/faq/4309/, 2026.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** reference

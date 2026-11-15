@@ -1,0 +1,12 @@
+# How script arguments and functions work in Bash
+- **Kind:** reference
+- **Branch:** 5.9 Linux shell scripting
+- **Problem:** How a Bash script reads command-line arguments (`$1`, `$@`, `$#`) and defines reusable shell functions.
+- **Explanation:** When you run `./deploy.sh prod 8080`, Bash populates positional parameters: `$0` is the script name (`./deploy.sh`), `$1` is `prod`, `$2` is `8080`, `$#` is the argument count (`2`), and `"$@"` expands to all arguments as separate quoted strings. **Shell functions** follow the same positional parameter rules inside their body (`$1`, `$2` refer to the function's own arguments) and use the `local` keyword (`local target="$1"`) so function variables do not overwrite script-wide variables.
+- **Example:** `greet() { local user="${1:?missing name}"; echo "Hello, $user"; }` prints an error and exits if `$1` is omitted, otherwise prints `Hello, <name>`.
+- **Common mistakes:** Using unquoted `$*` instead of quoted `"$@"`, which collapses multi-word arguments into separate broken words.
+- **Check yourself:** Which special Bash variable holds the number of positional arguments passed to a script or function? (`$#`)
+- **Sources:** GNU Bash Reference Manual, "Positional Parameters" and "Shell Functions", https://www.gnu.org/software/bash/manual/bash.html#Special-Parameters, 2026.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** coding

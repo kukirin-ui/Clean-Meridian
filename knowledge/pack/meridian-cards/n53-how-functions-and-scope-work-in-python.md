@@ -1,0 +1,12 @@
+# How functions and scope work in Python
+- **Kind:** reference
+- **Branch:** 5.3 Python programming fundamentals
+- **Problem:** How to define reusable Python functions, pass arguments, return values, and understand local vs global scope.
+- **Explanation:** Functions are defined with `def name(param1, param2=default):` and send results back to the caller with `return value` (a function without `return` returns `None`). Variables assigned inside a function live in its **local scope** and disappear when the function exits; Python resolves names using the LEGB rule (Local, Enclosing, Global, Built-in). Functions can accept positional arguments, keyword arguments (`func(b=2, a=1)`), `*args` for extra positional values, and `**kwargs` for extra keyword pairs.
+- **Example:** `def clamp(val, low=0, high=100): return max(low, min(high, val))` returns `100` when called as `clamp(150)`.
+- **Common mistakes:** Using a mutable object like `def add_item(x, items=[]):` as a default argument—Python evaluates default arguments once at function definition, sharing that single list across all calls; use `items=None` instead.
+- **Check yourself:** What value does a Python function return if execution reaches the end without hitting a `return` statement? (`None`)
+- **Sources:** Python Software Foundation, "The Python Tutorial — Defining Functions", https://docs.python.org/3/tutorial/controlflow.html#defining-functions, 2026.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** coding

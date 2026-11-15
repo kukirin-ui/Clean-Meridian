@@ -49,7 +49,7 @@ const ci = JSON.parse(fs.readFileSync(path.join(ROOT, "knowledge/pack/card-index
 ok(pi.length === st.proven && pi.every(r => r.status === "proven"), "proven-index.json lists only the " + pi.length + " proven cards");
 ok(ci.length === st.proven + st.inbox && ci.every(r => byId[r.id] && byId[r.id].status === r.status), "card-index.json lists every fix card with its status", ci.length);
 const fixes = D.cards.filter(c => c.kind === "fix");
-ok(fixes.every(c => c.area && /^(meridian|termux|localai|android|windows|coding)$/.test(c.area)), "every fix card has a helper area");
+ok(fixes.every(c => c.area && /^(meridian|termux|localai|android|windows|coding|reference)$/.test(c.area)), "every fix card has a helper area");
 ok(mcIds.filter(id => /^m(1[1-9])/.test(id)).every(id => /\*\*Steps:\*\*/.test(byId[id].body) && /\*\*Verify:\*\*/.test(byId[id].body) && /\*\*Used:\*\* UNFILLED/.test(byId[id].body)), "new Meridian cards use the recipe template, Used UNFILLED");
 ok(!/(api[_-]?key|password|token)\s*[:=]\s*\S{6,}/i.test(JSON.stringify(D)), "no keys, passwords or tokens in the pack");
 const eng = fs.readFileSync(path.join(ROOT, "knowledge/pack/knowledge-engine.js"), "utf8");

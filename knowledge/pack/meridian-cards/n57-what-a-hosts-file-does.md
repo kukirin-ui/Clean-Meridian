@@ -1,0 +1,12 @@
+# What a hosts file does
+- **Kind:** reference
+- **Branch:** 5.7 Computer networking
+- **Problem:** What a local hosts file is, where it lives on major operating systems, and how it overrides DNS (Domain Name System) lookups.
+- **Explanation:** A hosts file is a plain text file that maps hostnames directly to IPv4 or IPv6 addresses. By default on Windows, Linux, and macOS, the name resolution library checks the local hosts file before sending a DNS query over the network. Each line contains an IP address, whitespace, and one or more domain names. Because the lookup happens locally, entries take effect immediately without DNS caching delays and bypass external resolvers for those exact names. On standard unrooted Android devices, `/system/etc/hosts` sits on a read-only partition and cannot be edited by user apps.
+- **Example:** Adding `127.0.0.1 test.local` in `C:\Windows\System32\drivers\etc\hosts` routes local requests for `test.local` to the loopback address `127.0.0.1` instead of querying a DNS server.
+- **Common mistakes:** Expecting a hosts file entry to support wildcard subdomains (`*.example.com`), which the standard format does not allow. Trying to edit `/system/etc/hosts` on unrooted Android.
+- **Check yourself:** Can an unrooted Android phone edit its system hosts file directly? (No, the system partition is read-only)
+- **Sources:** IETF RFC 952, "DoD Internet Host Table Specification", https://www.rfc-editor.org/rfc/rfc952, 1985; Linux man-pages, `hosts(5)`, https://man7.org/linux/man-pages/man5/hosts.5.html, 2026.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** reference

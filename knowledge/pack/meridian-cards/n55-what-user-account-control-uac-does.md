@@ -1,0 +1,12 @@
+# What User Account Control (UAC) does
+- **Kind:** reference
+- **Branch:** 5.5 Windows configuration and administration
+- **Problem:** What User Account Control (UAC) is and why Windows dims the screen to ask permission before installing software or changing system settings.
+- **Explanation:** User Account Control (UAC) is a Windows security boundary that runs all programs—even under an Administrator account—with a standard-user access token by default. When a program tries to modify system files in `C:\Windows`, `C:\Program Files`, or system-wide registry keys, Windows switches to the isolated Secure Desktop and prompts you to approve elevation. Clicking Yes grants that specific process an administrator token. This prevents websites, email attachments, or background scripts from silently installing malware or disabling security tools without your explicit consent.
+- **Example:** Double-clicking `setup.exe` triggers a UAC prompt showing the verified publisher name; clicking Yes lets it write to `C:\Program Files`.
+- **Common mistakes:** Dragging the UAC slider all the way down to "Never notify," which allows any program you launch to gain silent administrator privileges.
+- **Check yourself:** Under default UAC settings, do programs launched by an Administrator account run with full admin rights automatically? (No, they run with standard rights until approved)
+- **Sources:** Microsoft Learn, "How User Account Control works", https://learn.microsoft.com/en-us/windows/security/application-security/application-control/user-account-control/how-it-works, 2026.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** windows

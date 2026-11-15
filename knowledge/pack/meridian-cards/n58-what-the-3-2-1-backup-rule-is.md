@@ -1,0 +1,12 @@
+# What the 3-2-1 backup rule is
+- **Kind:** reference
+- **Branch:** 5.8 Cybersecurity and privacy
+- **Problem:** How to structure backups using the 3-2-1 rule so hardware failure, theft, or ransomware cannot destroy your data.
+- **Explanation:** The **3-2-1 backup rule** requires keeping at least **3** total copies of your data (1 primary live copy plus 2 backups), stored on at least **2** different storage media or independent systems, with at least **1** copy kept offsite (or offline/immutable). Local sync tools like OneDrive or Google Drive alone are not complete backups because deleting or ransomware-encrypting a local file immediately syncs the damage to the cloud unless version history or immutable snapshots are enabled. Testing restores regularly ensures backups are actually readable.
+- **Example:** Your photos live on your laptop SSD (copy 1), back up nightly to an external USB drive (copy 2), and sync versioned snapshots to an encrypted offsite cloud bucket (copy 3).
+- **Common mistakes:** Leaving an external backup drive plugged in 24/7 where ransomware can encrypt both your PC and the backup drive simultaneously.
+- **Check yourself:** In the 3-2-1 rule, why must at least one backup copy be stored offsite or offline? (To survive local disasters like fire, theft, or ransomware encrypting connected drives)
+- **Sources:** CISA, "Data Backup Options", https://www.cisa.gov/sites/default/files/publications/data_backup_options.pdf, 2026.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** reference

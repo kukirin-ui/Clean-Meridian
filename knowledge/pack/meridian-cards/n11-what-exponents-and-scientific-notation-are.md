@@ -1,0 +1,12 @@
+# What exponents and scientific notation are
+- **Kind:** reference
+- **Branch:** 1.1 Mathematics and logic
+- **Problem:** What integer exponents mean (including zero and negative exponents) and how scientific notation writes very large or small numbers.
+- **Explanation:** For a positive integer `n`, `aⁿ` means multiplying `a` by itself `n` times. Key exponent rules (for `a ≠ 0`) are: `a⁰ = 1`, `a⁻ⁿ = 1 / aⁿ`, `aᵐ · aⁿ = aᵐ⁺ⁿ`, `aᵐ / aⁿ = aᵐ⁻ⁿ`, and `(aᵐ)ⁿ = aᵐ·ⁿ`. **Scientific notation** writes any non-zero number as `c × 10ⁿ`, where `1 ≤ |c| < 10` and `n` is an integer. Positive `n` shifts the decimal point right (large numbers); negative `n` shifts it left (tiny numbers).
+- **Example:** `0.00045` written in scientific notation is `4.5 × 10⁻⁴`, and `(2 × 10³) × (3 × 10⁴) = 6 × 10⁷`.
+- **Common mistakes:** Thinking `5⁰ = 0` (it equals `1`), or thinking a negative exponent like `10⁻³` produces a negative number instead of `0.001`.
+- **Check yourself:** What is `2⁻³` as a fraction? (`1/8`)
+- **Sources:** OpenStax, "Intermediate Algebra 2e", Section 5.2, https://openstax.org/books/intermediate-algebra-2e/pages/5-2-properties-of-exponents-and-scientific-notation, 2020.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** reference

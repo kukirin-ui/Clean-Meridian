@@ -1,0 +1,12 @@
+# How if statements and test brackets work in Bash
+- **Kind:** reference
+- **Branch:** 5.9 Linux shell scripting
+- **Problem:** How to write `if` conditions in Bash for files, strings, and numbers using `[[ ... ]]` and `(( ... ))`.
+- **Explanation:** In Bash, `if` tests the exit status of a command—most commonly `[[ ... ]]` for strings and files, or `(( ... ))` for integer arithmetic. Common file tests include `-f "$path"` (regular file exists), `-d "$path"` (directory exists), and `-e "$path"` (any path exists). String tests include `-z "$str"` (empty), `-n "$str"` (non-empty), `==`, and `!=`. Arithmetic tests inside `(( a > b ))` use standard `<`, `<=`, `==`, `>=`, `>` operators rather than `-lt`/`-gt`. Spaces inside brackets (`[[ condition ]]`) are mandatory.
+- **Example:** `if [[ -f "$config" ]]; then echo "Found"; else echo "Missing"; fi` checks whether `$config` exists as a regular file.
+- **Common mistakes:** Using `>` inside single brackets `[ $a > $b ]` (which creates a file named `$b` via output redirection instead of comparing numbers) or omitting spaces around `[[` and `]]`.
+- **Check yourself:** Which Bash test flag checks whether a path exists and is a directory? (`-d`)
+- **Sources:** GNU Bash Reference Manual, "Conditional Constructs" and "Bash Conditional Expressions", https://www.gnu.org/software/bash/manual/bash.html#Bash-Conditional-Expressions, 2026.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** coding

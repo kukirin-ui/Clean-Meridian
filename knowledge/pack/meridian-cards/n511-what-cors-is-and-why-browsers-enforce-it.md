@@ -1,0 +1,12 @@
+# What CORS is and why browsers enforce it
+- **Kind:** reference
+- **Branch:** 5.11 Web, HTTP, and REST APIs
+- **Problem:** What CORS (Cross-Origin Resource Sharing) is and why a browser blocks JavaScript from reading responses from another domain.
+- **Explanation:** By default, web browsers enforce the **Same-Origin Policy (SOP)**: JavaScript running on `https://app.example.com` cannot read responses from a different origin (different scheme, domain, or port, such as `https://api.other.com`) so a malicious webpage cannot silently read your logged-in bank or email data. **CORS** is a server-controlled opt-in mechanism using HTTP headers—primarily `Access-Control-Allow-Origin`—that lets an API explicitly tell the browser which frontend origins may read its responses. For non-simple requests (such as `POST` with `application/json` or `Authorization` headers), the browser first sends an `OPTIONS` **preflight** request to check permissions.
+- **Example:** When `https://ui.example.com` calls `https://api.example.com`, the API responds with `Access-Control-Allow-Origin: https://ui.example.com` so the browser exposes the JSON response to JavaScript.
+- **Common mistakes:** Thinking CORS is a bug in frontend code or trying to fix it with browser extensions instead of configuring `Access-Control-Allow-Origin` on the backend server (tools like `curl` ignore CORS because CORS is enforced only by browsers).
+- **Check yourself:** Is CORS enforced by the web browser or by command-line tools like `curl`? (By the web browser)
+- **Sources:** MDN Web Docs, "Cross-Origin Resource Sharing (CORS)", https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS, 2026; WHATWG, "Fetch Living Standard — CORS protocol", https://fetch.spec.whatwg.org/#http-cors-protocol, 2026.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** coding

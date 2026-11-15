@@ -1,0 +1,12 @@
+# What optional updates are
+- **Kind:** reference
+- **Branch:** 5.5 Windows configuration and administration
+- **Problem:** What "Optional updates" are in Windows Update and when you should install or skip them.
+- **Explanation:** Optional updates in Windows 10 and 11 are non-critical packages listed separately under Settings > Windows Update > Advanced options > Optional updates. They fall into two groups: preview quality updates (non-security bug fixes released ahead of the next monthly Patch Tuesday) and third-party hardware driver updates published by component vendors. Because Windows installs critical security patches and essential drivers automatically, optional updates are meant only for troubleshooting specific hardware bugs or testing upcoming fixes. Installing unnecessary optional drivers can occasionally replace a stable OEM-tuned laptop driver with a generic reference version.
+- **Example:** If your Bluetooth headset disconnects after waking from sleep and an optional Intel Bluetooth driver appears under Optional updates, installing it can fix that specific bug.
+- **Common mistakes:** Installing every optional driver update on a healthy laptop when all hardware is already working normally.
+- **Check yourself:** Do you need to install optional updates to receive critical Windows security patches? (No, security updates install automatically)
+- **Sources:** Microsoft Support, "Windows Update: FAQ", https://support.microsoft.com/en-us/windows/windows-update-faq-8a903416-6f45-0718-f5c7-375e92dddeb2, 2026.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** windows

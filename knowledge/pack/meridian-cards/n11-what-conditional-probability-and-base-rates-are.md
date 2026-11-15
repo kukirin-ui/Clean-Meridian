@@ -1,0 +1,12 @@
+# What conditional probability and base rates are
+- **Kind:** reference
+- **Branch:** 1.1 Mathematics and logic
+- **Problem:** What conditional probability `P(A | B)` means and why ignoring base rates causes the base-rate fallacy.
+- **Explanation:** Probability measures how likely an event is on a scale from `0` (impossible) to `1` (certain). **Conditional probability**, written `P(A | B)`, is the probability that event `A` occurs given that event `B` has already happened: `P(A | B) = P(A and B) / P(B)`. Bayes' theorem relates `P(A | B)` to `P(B | A)` and the prior **base rate** `P(A)`. When a condition is very rare, even a 99%-accurate test produces mostly false positives because the huge healthy population overwhelms the tiny true-positive group.
+- **Example:** If 1 in 1,000 people has a disease and a test has a 5% false-positive rate, testing 1,000 people yields ~1 true positive and ~50 false positives—so a positive test means only about a `1 / 51 ≈ 2%` chance of having the disease.
+- **Common mistakes:** Confusing `P(positive test | disease)` with `P(disease | positive test)` (transposing the conditional).
+- **Check yourself:** Does `P(A | B)` generally equal `P(B | A)`? (No)
+- **Sources:** OpenStax, "Introductory Statistics 2e", Section 3.1–3.2, https://openstax.org/books/introductory-statistics-2e/pages/3-1-terminology, 2023.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** reference

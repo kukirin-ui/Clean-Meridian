@@ -1,0 +1,12 @@
+# What DHCP does
+- **Kind:** reference
+- **Branch:** 5.7 Computer networking
+- **Problem:** What DHCP (Dynamic Host Configuration Protocol) does and why devices get network addresses automatically.
+- **Explanation:** DHCP is a network protocol that assigns IP addresses and network settings automatically when a device joins a network. A DHCP server (commonly built into your home router) manages a pool of available IP addresses. When a device connects, it broadcasts a DHCP Discover request, the server offers an address, the device requests it, and the server acknowledges a time-limited lease. Before the lease expires, the device renews it. DHCP also delivers the subnet mask, default gateway, and DNS server addresses.
+- **Example:** A phone joins home Wi-Fi. The router offers 192.168.1.50 with a 24-hour lease, subnet mask 255.255.255.0, gateway 192.168.1.1, and DNS 1.1.1.1.
+- **Common mistakes:** Thinking a DHCP-assigned address never changes. Forgetting that exhausting the router's DHCP address pool prevents new devices from connecting.
+- **Check yourself:** What network settings does a DHCP server send besides an IP address? (Subnet mask, default gateway, and DNS servers)
+- **Sources:** IETF RFC 2131, "Dynamic Host Configuration Protocol", https://www.rfc-editor.org/rfc/rfc2131, 1997.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** reference

@@ -1,0 +1,12 @@
+# What a capacitor does
+- **Kind:** reference
+- **Branch:** 4.2 Electrical, electronic, and power
+- **Problem:** What a capacitor does in an electronic circuit and what farads (F) measure.
+- **Explanation:** A capacitor stores electrical energy in an electric field between two conductive plates separated by an insulating dielectric. Capacitance is measured in farads (F), with practical electronics using microfarads (`µF = 10⁻⁶ F`), nanofarads (`nF = 10⁻⁹ F`), and picofarads (`pF = 10⁻¹² F`). A capacitor opposes sudden changes in voltage: it blocks steady DC once charged, passes changing AC signals, and smooths power supply voltage ripple by releasing stored charge during brief dips. Electrolytic capacitors are polarized (`+` and `-` leads) and explode if wired backward or over-volted. Warning: large capacitors in unplugged mains supplies can retain lethal voltage.
+- **Example:** Placing a `100 µF, 25 V` decoupling capacitor across a `5 V` microcontroller power rail smooths brief voltage drops when sensors switch on.
+- **Common mistakes:** Reversing polarity on an electrolytic capacitor, or touching large capacitors inside an unplugged power supply before verifying 0 V.
+- **Check yourself:** Does a capacitor block steady DC or steady AC once fully charged? (Steady DC)
+- **Sources:** Horowitz, P. and Hill, W., "The Art of Electronics", 3rd ed., Cambridge University Press, 2015, Chapter 1.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** reference

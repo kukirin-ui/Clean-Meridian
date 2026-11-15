@@ -1,0 +1,12 @@
+# What the public vs private network profile means
+- **Kind:** reference
+- **Branch:** 5.5 Windows configuration and administration
+- **Problem:** What the Public and Private network profiles do in Windows Defender Firewall and which one to choose.
+- **Explanation:** Whenever Windows connects to a new Wi-Fi or Ethernet network, it assigns either a Public or Private firewall profile. The Public profile is the default for cafes, airports, and untrusted networks; it hides your PC from network discovery and blocks inbound connections for file and printer sharing. The Private profile is meant for trusted home or office networks; it allows network discovery so your PC can see and share files, media, and printers with other local devices. You can switch profiles anytime under Settings > Network & internet > Wi-Fi (or Ethernet) > Network profile type.
+- **Example:** If your Windows PC cannot see your home NAS or shared printer, switching its Wi-Fi profile from Public to Private enables local discovery.
+- **Common mistakes:** Setting a hotel or coffee-shop Wi-Fi network to Private, which exposes local Windows sharing services to strangers on the same network.
+- **Check yourself:** Which Windows network profile blocks file and printer sharing by default? (Public)
+- **Sources:** Microsoft Support, "Make a Wi-Fi network public or private in Windows", https://support.microsoft.com/en-us/windows/make-a-wi-fi-network-public-or-private-in-windows-0460117d-8d3e-a7ac-f003-7a0da607448d, 2026.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** windows

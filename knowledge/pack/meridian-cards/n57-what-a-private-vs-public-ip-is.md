@@ -1,0 +1,12 @@
+# What a private vs public IP is
+- **Kind:** reference
+- **Branch:** 5.7 Computer networking
+- **Problem:** What a private IP address is, what a public IP address is, and why home networks use both.
+- **Explanation:** A private IPv4 address is used only inside a local network, and internet routers drop packets carrying private destinations. The three RFC 1918 private ranges are 10.0.0.0/8, 172.16.0.0/12 (172.16.0.0 to 172.31.255.255), and 192.168.0.0/16. A public IP address is globally routable on the internet and is assigned by an internet service provider (ISP). Most home routers assign private addresses to local devices and use network address port translation (NAPT) so many devices share one public IPv4 address.
+- **Example:** A phone shows 192.168.1.45 (private). The router’s WAN side shows 203.0.113.10 (public). Outbound traffic from the phone is rewritten by the router to use 203.0.113.10.
+- **Common mistakes:** Thinking a private address can be reached directly from the internet without port forwarding. Confusing the router’s LAN address with its WAN public address.
+- **Check yourself:** Is 10.1.2.3 a private or public address? (Private)
+- **Sources:** IETF RFC 1918, "Address Allocation for Private Internets", https://www.rfc-editor.org/rfc/rfc1918, 1996.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** reference

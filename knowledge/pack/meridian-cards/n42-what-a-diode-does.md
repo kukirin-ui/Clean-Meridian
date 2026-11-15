@@ -1,0 +1,12 @@
+# What a diode does
+- **Kind:** reference
+- **Branch:** 4.2 Electrical, electronic, and power
+- **Problem:** What an electronic diode is and how it controls current direction in a circuit.
+- **Explanation:** A diode is a two-terminal semiconductor component (anode and cathode) that allows electric current to flow easily in one direction and blocks it in the opposite direction. When forward-biased (anode more positive than cathode), a standard silicon diode conducts once the voltage across it exceeds its forward voltage drop of roughly 0.6 V to 0.7 V (or 0.2 V to 0.3 V for a Schottky diode). When reverse-biased, it blocks current up to its maximum reverse breakdown voltage. Diodes are used to convert AC to DC (rectification), protect circuits from reversed batteries, and clamp voltage spikes from inductive coils.
+- **Example:** Placing a `1N4007` silicon diode in series with a 12 V DC input blocks current if a user accidentally connects the battery backward, while dropping about `0.7 V` during normal operation.
+- **Common mistakes:** Connecting a diode backward (the striped band on the package marks the cathode/negative side), or exceeding its maximum forward current rating in amperes.
+- **Check yourself:** Which terminal does the painted stripe on a standard diode package mark? (The cathode)
+- **Sources:** Horowitz, P. and Hill, W., "The Art of Electronics", 3rd ed., Cambridge University Press, 2015, Chapter 1.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** reference

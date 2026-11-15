@@ -1,0 +1,12 @@
+# How conditionals and boolean logic work in Python
+- **Kind:** reference
+- **Branch:** 5.3 Python programming fundamentals
+- **Problem:** How `if`, `elif`, `else`, comparison operators, and truthiness control branching in Python.
+- **Explanation:** Python uses indentation (4 spaces by convention) rather than curly braces to group code blocks under `if`, `elif` (else-if), and `else`. Comparison operators (`==`, `!=`, `<`, `<=`, `>`, `>=`) and membership/identity operators (`in`, `not in`, `is`, `is not`) combine using short-circuit boolean operators `and`, `or`, and `not`. In boolean contexts, empty sequences (`""`, `[]`, `{}`), `0`, `0.0`, `False`, and `None` evaluate as falsy, while non-empty collections and non-zero numbers evaluate as truthy. Always test for `None` using `x is None` rather than `x == None`.
+- **Example:** `if score >= 90: grade = "A"` followed by `elif score >= 80: grade = "B"` and `else: grade = "C"`.
+- **Common mistakes:** Writing `if x == 1 or 2:`—because `2` is always truthy, that condition is always `True`; write `if x in (1, 2):` instead.
+- **Check yourself:** What operator should you use in Python to check whether a variable `x` is `None`? (`is`, as in `x is None`)
+- **Sources:** Python Software Foundation, "The Python Tutorial — More Control Flow Tools", https://docs.python.org/3/tutorial/controlflow.html, 2026.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** coding

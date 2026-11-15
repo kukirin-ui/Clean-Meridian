@@ -1,0 +1,12 @@
+# How to use Termux with a hardware keyboard
+- **Kind:** reference
+- **Branch:** 5.6 Termux and Android Linux
+- **Problem:** How to configure and use special keys (`Ctrl`, `Alt`, `Esc`, function keys) when typing in Termux with a Bluetooth or USB hardware keyboard.
+- **Explanation:** External Bluetooth and USB keyboards work immediately in Termux, including standard `Ctrl+C`, `Ctrl+D`, and `Tab` shortcuts. However, Android intercepts certain keys globally—for example, `Esc` often acts as Android's Back button instead of sending Escape to Vim or Nano. In Termux, pressing `Volume Up + E` sends `Esc`, `Volume Up + 1` through `0` sends `F1` through `F10`, and `Volume Down` acts as `Ctrl`. You can also hide the on-screen extra-keys bar while typing externally by pressing `Volume Up + Q` or adding `extra-keys = []` in `~/.termux/termux.properties` followed by `termux-reload-settings`.
+- **Example:** To exit insert mode in Vim when Android intercepts the physical `Esc` key, press `Ctrl+[` or `Volume Up + E`.
+- **Common mistakes:** Pressing physical `Esc` repeatedly and accidentally backing out of the Termux app instead of exiting a terminal editor.
+- **Check yourself:** Which key combination sends `Esc` in Termux if Android captures the physical `Esc` key? (`Ctrl+[` or `Volume Up + E`)
+- **Sources:** Termux Wiki, "Hardware Keyboard", https://wiki.termux.com/wiki/Hardware_Keyboard, 2026.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** termux

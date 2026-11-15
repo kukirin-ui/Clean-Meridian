@@ -1,0 +1,12 @@
+# What a router does vs a modem
+- **Kind:** reference
+- **Branch:** 5.7 Computer networking
+- **Problem:** What a modem, a fibre ONT (optical network terminal), and a router each do in a home internet connection.
+- **Explanation:** A modem converts analog signals from a coaxial cable or DSL (telephone) line into digital Ethernet frames for your network. On fibre-to-the-home connections, an ONT (optical network terminal) or ONU (optical network unit) performs the equivalent job by converting optical light pulses into Ethernet. A router sits behind the modem or ONT, receives the ISP's (internet service provider's) WAN IP address, assigns private IP addresses to local devices via DHCP, and directs packets between your home network and the internet. Many ISPs supply a single gateway box that combines a modem or ONT with a router and Wi-Fi access point.
+- **Example:** A fibre ONT converts light from the wall outlet to an Ethernet cable plugged into a router's WAN port; the router holds the public IP `203.0.113.10` and gives phones private `192.168.1.x` addresses.
+- **Common mistakes:** Calling a fibre ONT a cable modem, or plugging a PC directly into a standalone modem/ONT without a router firewall.
+- **Check yourself:** Which device translates optical light signals from a fibre line into Ethernet? (An ONT or ONU)
+- **Sources:** NETGEAR Support, "Which Internet service providers are compatible with NETGEAR routers?", https://kb.netgear.com/000065704/, 2026.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** reference

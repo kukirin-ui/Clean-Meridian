@@ -1,0 +1,12 @@
+# How to discharge a capacitor safely
+- **Kind:** reference
+- **Branch:** 4.2 Electrical, electronic, and power
+- **Problem:** Why unplugged power supplies and appliances still store dangerous voltage in capacitors and why DIY discharging is hazardous.
+- **Explanation:** Large electrolytic capacitors inside AC-to-DC power supplies, CRT monitors, microwave ovens, and camera flashes store charge at 300 V to over 2,000 V even after the power cord is unplugged. Although quality supplies include bleeder resistors that drain charge over several minutes, a broken resistor leaves the capacitor fully charged indefinitely. Shorting capacitor terminals with a screwdriver blade creates an explosive arc, vaporizes metal, and can shatter the capacitor. Only qualified technicians working on verified low-energy circuits discharge capacitors using an insulated high-wattage bleed resistor probe and verify zero volts with a multimeter afterward. Warning: never open mains power supplies, CRTs, or microwave ovens; leave high-voltage capacitor discharge to qualified technicians.
+- **Example:** A `100 µF` bulk capacitor inside a 230 V AC power supply charges to `230 V × √2 ≈ 325 V DC` and retains lethal energy after unplugging.
+- **Common mistakes:** Assuming unplugging a device makes its internal circuit board immediately safe to touch, or shorting capacitor pins directly with a metal screwdriver.
+- **Check yourself:** Why is shorting a charged high-voltage capacitor with a screwdriver dangerous? (It causes an explosive arc, flying molten metal, and component damage)
+- **Sources:** OSHA, "Electrical Safety - Capacitors", https://www.osha.gov/electrical, 2026.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** reference

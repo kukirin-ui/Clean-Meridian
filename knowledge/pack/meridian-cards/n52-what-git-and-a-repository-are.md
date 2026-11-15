@@ -1,0 +1,12 @@
+# What Git and a repository are
+- **Kind:** reference
+- **Branch:** 5.2 Git and version control
+- **Problem:** What Git is, what a Git repository stores, and how it differs from GitHub.
+- **Explanation:** **Git** is a distributed version control system that records snapshots of a project's files over time so you can inspect history, compare changes, and revert mistakes. A **repository** (repo) is a project folder containing a hidden `.git/` directory where Git stores every commit snapshot, branch pointer, and history log. Because Git is distributed, every clone on your computer or phone holds the complete project history locally and works offline. **GitHub** (along with GitLab and Codeberg) is a remote web hosting service where you push and share Git repositories and collaborate via pull requests.
+- **Example:** Running `git init` inside `~/AiOpen` creates `~/AiOpen/.git/`, turning that directory into a local Git repository.
+- **Common mistakes:** Thinking Git and GitHub are the same thing, or deleting the hidden `.git/` folder and accidentally erasing the entire commit history.
+- **Check yourself:** Where does Git store a repository's local commit history and branch metadata? (Inside the hidden `.git/` folder)
+- **Sources:** Chacon, S. and Straub, B., "Pro Git", 2nd ed., Apress, Chapter 1.1–1.3, https://git-scm.com/book/en/v2/Getting-Started-What-is-Git%3F, 2014.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** coding

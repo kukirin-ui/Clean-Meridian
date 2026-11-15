@@ -1,0 +1,12 @@
+# What 2.4 GHz vs 5 GHz means
+- **Kind:** reference
+- **Branch:** 5.7 Computer networking
+- **Problem:** What the difference is between 2.4 GHz and 5 GHz Wi-Fi frequency bands and when to use each.
+- **Explanation:** Wi-Fi transmits data using unlicensed radio frequency bands. The 2.4 GHz band has longer wavelength, so it travels farther and penetrates walls better, but it offers lower maximum throughput and suffers heavy interference from neighboring routers, Bluetooth, and microwaves. The 5 GHz band provides wider channels and much higher speed with less congestion, but its shorter wavelength weakens faster through walls and floors. Wi-Fi 6E and Wi-Fi 7 also add the 6 GHz band for even higher short-range speeds. Dual-band routers broadcast both 2.4 GHz and 5 GHz simultaneously.
+- **Example:** A phone 2 meters from the router on 5 GHz achieves 400 Mbps, whereas in a distant room behind two concrete walls only the 2.4 GHz band maintains a stable signal.
+- **Common mistakes:** Assuming 5 GHz is always better regardless of distance, or expecting older smart-home plugs that only have 2.4 GHz radios to connect to a 5 GHz-only SSID.
+- **Check yourself:** Which Wi-Fi band penetrates walls and covers longer distances better? (2.4 GHz)
+- **Sources:** IEEE Std 802.11-2020, "Wireless LAN Medium Access Control and Physical Layer Specifications", https://standards.ieee.org/ieee/802.11/7028/, 2020; Wi-Fi Alliance, "Wi-Fi CERTIFIED 6", https://www.wi-fi.org/discover-wi-fi/wi-fi-certified-6, 2026.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** reference

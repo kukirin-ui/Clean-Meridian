@@ -1,0 +1,12 @@
+# What Storage Sense does
+- **Kind:** reference
+- **Branch:** 5.5 Windows configuration and administration
+- **Problem:** What Windows Storage Sense does and how it automatically frees disk space.
+- **Explanation:** Storage Sense is a built-in maintenance tool in Windows 10 and 11 that automatically deletes unneeded temporary files when free disk space runs low or on a set schedule (daily, weekly, or monthly). By default, it cleans temporary app files and old items in the Recycle Bin (such as files deleted more than 30 days ago). You can also configure it to remove untouched files in the Downloads folder after a chosen number of days or dehydrate locally cached OneDrive files back to cloud-only placeholders. It never deletes files inside your Documents, Desktop, or Pictures folders.
+- **Example:** Setting Storage Sense to run during low free disk space and empty Recycle Bin items older than 14 days reclaims gigabytes automatically without manual cleanup.
+- **Common mistakes:** Enabling automatic cleanup of the Downloads folder without checking how many days it waits before deleting installers or documents you saved there.
+- **Check yourself:** Where in Windows 11 Settings do you configure Storage Sense? (System > Storage > Storage Sense)
+- **Sources:** Microsoft Support, "Manage drive space with Storage Sense", https://support.microsoft.com/en-us/windows/manage-drive-space-with-storage-sense-654f6ada-7bfc-45e5-96b1-e24c44f5123c, 2026.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** windows

@@ -1,0 +1,12 @@
+# How HTTP requests and responses work
+- **Kind:** reference
+- **Branch:** 5.11 Web, HTTP, and REST APIs
+- **Problem:** How an HTTP client and server exchange messages and what the core HTTP methods (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`) do.
+- **Explanation:** HTTP (Hypertext Transfer Protocol) is a stateless request-response protocol. A client sends a **request** containing a **method**, target **path**, **headers**, and an optional **body**; the server returns a **status code**, **response headers**, and an optional **body**. **`GET`** retrieves a resource without modifying server state and must be safe and idempotent. **`POST`** creates a new resource or submits data for processing. **`PUT`** replaces an entire existing resource at a known URL, whereas **`PATCH`** applies a partial update to specific fields. **`DELETE`** removes a resource.
+- **Example:** Sending `GET /users/42` reads user 42, while `PATCH /users/42` with JSON `{"role": "editor"}` updates only the `role` field.
+- **Common mistakes:** Sending sensitive data or state-changing actions inside `GET` query strings, which browsers, crawlers, and caches can prefetch or replay automatically.
+- **Check yourself:** Which HTTP method applies a partial modification to an existing resource rather than replacing the whole resource? (`PATCH`)
+- **Sources:** IETF RFC 9110, "HTTP Semantics", https://www.rfc-editor.org/rfc/rfc9110, 2022; MDN Web Docs, "HTTP request methods", https://developer.mozilla.org/en-US/docs/Web/HTTP/Methods, 2026.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** coding

@@ -1,0 +1,17 @@
+# How to verify a file with SHA-256
+- **Kind:** method
+- **Branch:** 5.8 Cybersecurity and privacy
+- **Problem:** You downloaded an operating system ISO or software installer and want to verify its SHA-256 checksum to confirm it was not corrupted or tampered with.
+- **Steps:**
+  1. Copy the official 64-character hexadecimal SHA-256 hash published on the project's HTTPS download page.
+  2. On Linux or Termux, compute the downloaded file's hash: `sha256sum filename.iso`.
+  3. On Windows PowerShell, run: `Get-FileHash .\filename.iso -Algorithm SHA256`.
+  4. On macOS Terminal, run: `shasum -a 256 filename.iso`.
+  5. Compare the entire 64-character output against the official hash (uppercase and lowercase letters are equivalent).
+- **Why it works:** SHA-256 is a cryptographic hash function where changing even a single bit in a gigabyte file produces a completely different 256-bit digest.
+- **Stop when:** Both 64-character strings match identically; delete the file immediately if they differ.
+- **Common mistakes:** Checking only the first four characters instead of comparing the full string, or downloading the checksum from an untrusted mirror rather than the official HTTPS site.
+- **Sources:** NIST FIPS 180-4, "Secure Hash Standard (SHS)", https://csrc.nist.gov/pubs/fips/180-4/upd1/final, 2015.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** reference

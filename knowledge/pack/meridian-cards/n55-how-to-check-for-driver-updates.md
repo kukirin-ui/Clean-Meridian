@@ -1,0 +1,16 @@
+# How to check for driver updates
+- **Kind:** method
+- **Branch:** 5.5 Windows configuration and administration
+- **Problem:** Hardware such as Wi-Fi, audio, or graphics is misbehaving and you want to check for updated Windows 10 or 11 drivers.
+- **Steps:**
+  1. Open Settings, select Windows Update, and click Check for updates to install Microsoft-tested hardware drivers automatically.
+  2. Click Advanced options, then Optional updates, and expand Driver updates to install manufacturer drivers that are not pushed automatically.
+  3. For graphics cards (NVIDIA, AMD, Intel) or laptop chipsets, download the official installer directly from the hardware or laptop manufacturer's support page.
+  4. Verify the installed driver date and version in Device Manager (`devmgmt.msc`) by right-clicking the device, selecting Properties, and opening the Driver tab.
+- **Why it works:** Windows Update distributes WHQL-certified drivers, while OEM support pages provide newer releases for GPUs and laptops.
+- **Stop when:** Device Manager shows the updated driver version with no yellow warning triangle.
+- **Common mistakes:** Using third-party "driver updater" utilities, which frequently install mismatched drivers or bundled adware.
+- **Sources:** Microsoft Support, "Update drivers manually in Windows", https://support.microsoft.com/en-us/windows/update-drivers-manually-in-windows-ec62f46c-ff14-c91d-eead-d7126dc1f7b6, 2026.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** windows

@@ -1,0 +1,12 @@
+# What storage permission does in Termux
+- **Kind:** reference
+- **Branch:** 5.6 Termux and Android Linux
+- **Problem:** What Android's storage permission allows Termux to access and why Termux is isolated from phone folders by default.
+- **Explanation:** Android isolates every app inside its own private sandbox directory (`/data/data/com.termux/files/home`). Without explicit storage permission, Termux commands can read and write only inside that private home directory and cannot access shared user folders such as Downloads, Documents, or DCIM (camera photos). Running `termux-setup-storage` requests Android's file access permission and creates a `~/storage/` folder containing symbolic links to shared storage directories. Even with storage permission granted, Android blocks direct script execution (`noexec`) on shared storage and restricts access to other apps' private `Android/data/` folders on Android 11 and newer.
+- **Example:** After granting permission via `termux-setup-storage`, running `ls ~/storage/downloads` lists files downloaded in Chrome.
+- **Common mistakes:** Assuming Termux has automatic access to `/sdcard/Download` without running `termux-setup-storage` first.
+- **Check yourself:** Where does Termux create symbolic links to Downloads and DCIM after storage permission is granted? (`~/storage/`)
+- **Sources:** Termux Wiki, "Internal and external storage", https://wiki.termux.com/wiki/Internal_and_external_storage, 2026.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** termux

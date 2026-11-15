@@ -1359,6 +1359,1464 @@
   "source": "knowledge/pack/meridian-cards/m34-agent-access-to-all-repositories.md"
  },
  {
+  "id": "n11-how-to-calculate-percentages-and-percent-change",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "How to calculate percentages and percent change",
+  "problem": "You need to compute a percentage of a number, find what percent one value is of another, or calculate percent increase or decrease.",
+  "source": "knowledge/pack/meridian-cards/n11-how-to-calculate-percentages-and-percent-change.md"
+ },
+ {
+  "id": "n11-how-to-convert-between-binary-decimal-and-hexadecimal",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "How to convert between binary, decimal, and hexadecimal",
+  "problem": "You need to convert numbers between decimal (base 10), binary (base 2), and hexadecimal (base 16) for networking, programming, or memory addresses.",
+  "source": "knowledge/pack/meridian-cards/n11-how-to-convert-between-binary-decimal-and-hexadecimal.md"
+ },
+ {
+  "id": "n11-how-to-solve-a-linear-equation-in-one-variable",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "How to solve a linear equation in one variable",
+  "problem": "You need to solve a first-degree equation such as 3(x - 4) + 2 = 17 for the unknown variable x.",
+  "source": "knowledge/pack/meridian-cards/n11-how-to-solve-a-linear-equation-in-one-variable.md"
+ },
+ {
+  "id": "n11-what-a-logarithm-is",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What a logarithm is",
+  "problem": "What a logarithm (log_b(x)) is and how it relates to exponents.",
+  "source": "knowledge/pack/meridian-cards/n11-what-a-logarithm-is.md"
+ },
+ {
+  "id": "n11-what-conditional-probability-and-base-rates-are",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What conditional probability and base rates are",
+  "problem": "What conditional probability P(A | B) means and why ignoring base rates causes the base-rate fallacy.",
+  "source": "knowledge/pack/meridian-cards/n11-what-conditional-probability-and-base-rates-are.md"
+ },
+ {
+  "id": "n11-what-exponents-and-scientific-notation-are",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What exponents and scientific notation are",
+  "problem": "What integer exponents mean (including zero and negative exponents) and how scientific notation writes very large or small numbers.",
+  "source": "knowledge/pack/meridian-cards/n11-what-exponents-and-scientific-notation-are.md"
+ },
+ {
+  "id": "n11-what-mean-median-and-standard-deviation-measure",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What mean, median, and standard deviation measure",
+  "problem": "How mean, median, and standard deviation summarize a dataset and when extreme outliers distort the mean.",
+  "source": "knowledge/pack/meridian-cards/n11-what-mean-median-and-standard-deviation-measure.md"
+ },
+ {
+  "id": "n11-what-order-of-operations-is",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What order of operations is",
+  "problem": "What rule determines which arithmetic operations to evaluate first in a mathematical expression.",
+  "source": "knowledge/pack/meridian-cards/n11-what-order-of-operations-is.md"
+ },
+ {
+  "id": "n11-what-prime-numbers-and-modular-arithmetic-are",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What prime numbers and modular arithmetic are",
+  "problem": "What prime numbers and modular arithmetic (a mod n) are and why modern cryptography relies on them.",
+  "source": "knowledge/pack/meridian-cards/n11-what-prime-numbers-and-modular-arithmetic-are.md"
+ },
+ {
+  "id": "n42-how-to-discharge-a-capacitor-safely",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "How to discharge a capacitor safely",
+  "problem": "Why unplugged power supplies and appliances still store dangerous voltage in capacitors and why DIY discharging is hazardous.",
+  "source": "knowledge/pack/meridian-cards/n42-how-to-discharge-a-capacitor-safely.md"
+ },
+ {
+  "id": "n42-what-a-battery-does-and-how-capacity-is-measured",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What a battery does and how capacity is measured",
+  "problem": "How a battery stores electrical energy and what volts (V), milliamp-hours (mAh), and watt-hours (Wh) measure.",
+  "source": "knowledge/pack/meridian-cards/n42-what-a-battery-does-and-how-capacity-is-measured.md"
+ },
+ {
+  "id": "n42-what-a-capacitor-does",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What a capacitor does",
+  "problem": "What a capacitor does in an electronic circuit and what farads (F) measure.",
+  "source": "knowledge/pack/meridian-cards/n42-what-a-capacitor-does.md"
+ },
+ {
+  "id": "n42-what-a-diode-does",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What a diode does",
+  "problem": "What an electronic diode is and how it controls current direction in a circuit.",
+  "source": "knowledge/pack/meridian-cards/n42-what-a-diode-does.md"
+ },
+ {
+  "id": "n42-what-a-fuse-does",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What a fuse does",
+  "problem": "What an electrical fuse is, how it protects wiring and components from overcurrent, and how to replace one safely.",
+  "source": "knowledge/pack/meridian-cards/n42-what-a-fuse-does.md"
+ },
+ {
+  "id": "n42-what-a-multimeter-measures",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What a multimeter measures",
+  "problem": "What a digital multimeter (DMM) measures and how to connect its probes safely for voltage, resistance, and continuity.",
+  "source": "knowledge/pack/meridian-cards/n42-what-a-multimeter-measures.md"
+ },
+ {
+  "id": "n42-what-a-power-supply-does",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What a power supply does",
+  "problem": "What a DC power supply (PSU or wall adapter) does and how to match voltage, current, and polarity safely.",
+  "source": "knowledge/pack/meridian-cards/n42-what-a-power-supply-does.md"
+ },
+ {
+  "id": "n42-what-a-resistor-does-and-how-to-read-its-colour-code",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What a resistor does and how to read its colour code",
+  "problem": "What a resistor does in a circuit and how to decode standard four-band resistor colour stripes.",
+  "source": "knowledge/pack/meridian-cards/n42-what-a-resistor-does-and-how-to-read-its-colour-code.md"
+ },
+ {
+  "id": "n42-what-a-transistor-does",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What a transistor does",
+  "problem": "What a transistor does at a high level as an electronic switch and amplifier.",
+  "source": "knowledge/pack/meridian-cards/n42-what-a-transistor-does.md"
+ },
+ {
+  "id": "n42-what-ac-vs-dc-is",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What AC vs DC is",
+  "problem": "What alternating current (AC) and direct current (DC) are and where each is used.",
+  "source": "knowledge/pack/meridian-cards/n42-what-ac-vs-dc-is.md"
+ },
+ {
+  "id": "n42-what-an-led-needs-to-light-safely",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What an LED needs to light safely",
+  "problem": "Why an LED (light-emitting diode) needs correct polarity and a current-limiting resistor to light without burning out.",
+  "source": "knowledge/pack/meridian-cards/n42-what-an-led-needs-to-light-safely.md"
+ },
+ {
+  "id": "n42-what-esd-is-and-why-it-matters",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What ESD is and why it matters",
+  "problem": "What ESD (electrostatic discharge) is and how static electricity from your body can damage computer chips.",
+  "source": "knowledge/pack/meridian-cards/n42-what-esd-is-and-why-it-matters.md"
+ },
+ {
+  "id": "n42-what-ground-means-in-electronics",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What ground means in electronics",
+  "problem": "What \"ground\" (GND) means in circuit diagrams and how signal reference ground differs from earth safety ground.",
+  "source": "knowledge/pack/meridian-cards/n42-what-ground-means-in-electronics.md"
+ },
+ {
+  "id": "n42-what-isolation-means",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What isolation means",
+  "problem": "What galvanic electrical isolation is and how chargers and transformers protect users from mains voltage.",
+  "source": "knowledge/pack/meridian-cards/n42-what-isolation-means.md"
+ },
+ {
+  "id": "n42-what-ohms-law-is",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What Ohm's law is",
+  "problem": "What Ohm's law states and how to calculate voltage, current, or resistance from two known values.",
+  "source": "knowledge/pack/meridian-cards/n42-what-ohms-law-is.md"
+ },
+ {
+  "id": "n42-what-series-vs-parallel-circuits-are",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What series vs parallel circuits are",
+  "problem": "How series and parallel electrical circuits differ in current, voltage, and total resistance.",
+  "source": "knowledge/pack/meridian-cards/n42-what-series-vs-parallel-circuits-are.md"
+ },
+ {
+  "id": "n42-what-voltage-current-and-resistance-are",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What voltage, current, and resistance are",
+  "problem": "What voltage (V), electric current (A), and electrical resistance (Ω) measure in a circuit.",
+  "source": "knowledge/pack/meridian-cards/n42-what-voltage-current-and-resistance-are.md"
+ },
+ {
+  "id": "n42-when-to-stop-and-call-a-professional",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "When to stop and call a professional",
+  "problem": "Clear safety boundaries showing when electrical or hardware troubleshooting must stop and go to a licensed electrician or certified repair technician.",
+  "source": "knowledge/pack/meridian-cards/n42-when-to-stop-and-call-a-professional.md"
+ },
+ {
+  "id": "n42-why-a-short-circuit-is-dangerous",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Why a short circuit is dangerous",
+  "problem": "What a short circuit is and why unintended low-resistance paths cause extreme heat, fire, or battery explosions.",
+  "source": "knowledge/pack/meridian-cards/n42-why-a-short-circuit-is-dangerous.md"
+ },
+ {
+  "id": "n42-why-mains-voltage-is-dangerous",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Why mains voltage is dangerous",
+  "problem": "Why household AC mains electricity (120 V or 230 V) can cause fatal electric shock or fire.",
+  "source": "knowledge/pack/meridian-cards/n42-why-mains-voltage-is-dangerous.md"
+ },
+ {
+  "id": "n510-how-group-by-aggregates-and-having-work",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "How GROUP BY, aggregates, and HAVING work",
+  "problem": "How to summarize rows into totals or counts with GROUP BY and filter grouped results with HAVING.",
+  "source": "knowledge/pack/meridian-cards/n510-how-group-by-aggregates-and-having-work.md"
+ },
+ {
+  "id": "n510-how-to-insert-update-and-delete-rows-safely",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "How to INSERT, UPDATE, and DELETE rows safely",
+  "problem": "You want to add, modify, or remove rows in a SQL table without accidentally overwriting or deleting every row.",
+  "source": "knowledge/pack/meridian-cards/n510-how-to-insert-update-and-delete-rows-safely.md"
+ },
+ {
+  "id": "n510-how-to-query-data-with-select-where-and-order-by",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "How to query data with SELECT, WHERE, and ORDER BY",
+  "problem": "You want to retrieve specific columns, filter rows, sort results, and cap row count in SQL.",
+  "source": "knowledge/pack/meridian-cards/n510-how-to-query-data-with-select-where-and-order-by.md"
+ },
+ {
+  "id": "n510-what-database-indexes-do-and-when-to-use-them",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "What database indexes do and when to use them",
+  "problem": "How a database index speeds up SELECT queries and what write/storage trade-off it introduces.",
+  "source": "knowledge/pack/meridian-cards/n510-what-database-indexes-do-and-when-to-use-them.md"
+ },
+ {
+  "id": "n510-what-database-transactions-and-acid-mean",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "What database transactions and ACID mean",
+  "problem": "How SQL transactions group multiple changes safely and what Atomicity, Consistency, Isolation, and Durability (ACID) guarantee.",
+  "source": "knowledge/pack/meridian-cards/n510-what-database-transactions-and-acid-mean.md"
+ },
+ {
+  "id": "n510-what-inner-join-vs-left-join-does",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "What INNER JOIN vs LEFT JOIN does",
+  "problem": "How INNER JOIN and LEFT JOIN combine rows across two SQL tables when some rows have no match.",
+  "source": "knowledge/pack/meridian-cards/n510-what-inner-join-vs-left-join-does.md"
+ },
+ {
+  "id": "n510-what-relational-tables-primary-keys-and-foreign-keys-are",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "What relational tables, primary keys, and foreign keys are",
+  "problem": "How relational databases organize data into tables and link rows safely using primary keys and foreign keys.",
+  "source": "knowledge/pack/meridian-cards/n510-what-relational-tables-primary-keys-and-foreign-keys-are.md"
+ },
+ {
+  "id": "n510-what-sql-injection-is-and-how-parameterized-queries-prevent-it",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "What SQL injection is and how parameterized queries prevent it",
+  "problem": "What SQL injection is and why parameterized queries (prepared statements) completely prevent it.",
+  "source": "knowledge/pack/meridian-cards/n510-what-sql-injection-is-and-how-parameterized-queries-prevent-it.md"
+ },
+ {
+  "id": "n510-when-to-use-sqlite-vs-postgresql",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "When to use SQLite vs PostgreSQL",
+  "problem": "How SQLite and PostgreSQL differ in architecture and when to pick each for a project.",
+  "source": "knowledge/pack/meridian-cards/n510-when-to-use-sqlite-vs-postgresql.md"
+ },
+ {
+  "id": "n511-how-api-keys-and-bearer-tokens-authenticate-requests",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "How API keys and Bearer tokens authenticate requests",
+  "problem": "How API keys, OAuth Bearer tokens, and JWTs authenticate HTTP API requests and how to store them safely.",
+  "source": "knowledge/pack/meridian-cards/n511-how-api-keys-and-bearer-tokens-authenticate-requests.md"
+ },
+ {
+  "id": "n511-how-http-requests-and-responses-work",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "How HTTP requests and responses work",
+  "problem": "How an HTTP client and server exchange messages and what the core HTTP methods (GET, POST, PUT, PATCH, DELETE) do.",
+  "source": "knowledge/pack/meridian-cards/n511-how-http-requests-and-responses-work.md"
+ },
+ {
+  "id": "n511-how-rate-limiting-and-exponential-backoff-work",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "How rate limiting and exponential backoff work",
+  "problem": "How API rate limits (429 Too Many Requests) work and how clients retry transient failures safely with exponential backoff and jitter.",
+  "source": "knowledge/pack/meridian-cards/n511-how-rate-limiting-and-exponential-backoff-work.md"
+ },
+ {
+  "id": "n511-how-to-test-http-apis-with-curl",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "How to test HTTP APIs with curl",
+  "problem": "You want to send GET or POST requests with custom headers and JSON bodies and inspect HTTP status codes from the terminal using curl.",
+  "source": "knowledge/pack/meridian-cards/n511-how-to-test-http-apis-with-curl.md"
+ },
+ {
+  "id": "n511-what-a-rest-api-and-json-payload-are",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "What a REST API and JSON payload are",
+  "problem": "How RESTful web APIs organize endpoints around resources and exchange structured data using JSON.",
+  "source": "knowledge/pack/meridian-cards/n511-what-a-rest-api-and-json-payload-are.md"
+ },
+ {
+  "id": "n511-what-a-url-and-query-parameters-are",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "What a URL and query parameters are",
+  "problem": "What each part of a URL (Uniform Resource Locator) means and how query parameters pass key-value options to a web server.",
+  "source": "knowledge/pack/meridian-cards/n511-what-a-url-and-query-parameters-are.md"
+ },
+ {
+  "id": "n511-what-cors-is-and-why-browsers-enforce-it",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "What CORS is and why browsers enforce it",
+  "problem": "What CORS (Cross-Origin Resource Sharing) is and why a browser blocks JavaScript from reading responses from another domain.",
+  "source": "knowledge/pack/meridian-cards/n511-what-cors-is-and-why-browsers-enforce-it.md"
+ },
+ {
+  "id": "n511-what-http-headers-and-content-type-do",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "What HTTP headers and Content-Type do",
+  "problem": "What HTTP headers do and how Content-Type and Accept control data formats between client and server.",
+  "source": "knowledge/pack/meridian-cards/n511-what-http-headers-and-content-type-do.md"
+ },
+ {
+  "id": "n511-what-http-status-codes-mean",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "What HTTP status codes mean",
+  "problem": "What 2xx, 3xx, 4xx, and 5xx HTTP status codes mean and how to diagnose common response codes.",
+  "source": "knowledge/pack/meridian-cards/n511-what-http-status-codes-mean.md"
+ },
+ {
+  "id": "n52-how-git-staging-and-committing-work",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "How Git staging and committing work",
+  "problem": "You edited or created files in a Git repository and want to record a clean snapshot commit in history.",
+  "source": "knowledge/pack/meridian-cards/n52-how-git-staging-and-committing-work.md"
+ },
+ {
+  "id": "n52-how-to-clone-a-repository-and-set-up-a-remote",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "How to clone a repository and set up a remote",
+  "problem": "You want to copy an existing remote repository onto your machine or connect a local repository to GitHub.",
+  "source": "knowledge/pack/meridian-cards/n52-how-to-clone-a-repository-and-set-up-a-remote.md"
+ },
+ {
+  "id": "n52-how-to-ignore-files-with-gitignore",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "How to ignore files with .gitignore",
+  "problem": "You want Git to ignore build outputs, virtual environments, OS thumbnails, or .env secret files so they do not clutter git status or get committed.",
+  "source": "knowledge/pack/meridian-cards/n52-how-to-ignore-files-with-gitignore.md"
+ },
+ {
+  "id": "n52-how-to-resolve-a-git-merge-conflict",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "How to resolve a Git merge conflict",
+  "problem": "A git merge or git pull stopped with CONFLICT (content): Merge conflict in ... because two branches edited the same lines.",
+  "source": "knowledge/pack/meridian-cards/n52-how-to-resolve-a-git-merge-conflict.md"
+ },
+ {
+  "id": "n52-how-to-undo-changes-safely-in-git",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "How to undo changes safely in Git",
+  "problem": "You need to discard uncommitted edits, unstage a file, or undo a pushed commit without losing work unintentionally.",
+  "source": "knowledge/pack/meridian-cards/n52-how-to-undo-changes-safely-in-git.md"
+ },
+ {
+  "id": "n52-what-git-and-a-repository-are",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "What Git and a repository are",
+  "problem": "What Git is, what a Git repository stores, and how it differs from GitHub.",
+  "source": "knowledge/pack/meridian-cards/n52-what-git-and-a-repository-are.md"
+ },
+ {
+  "id": "n52-what-git-branches-and-merging-do",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "What Git branches and merging do",
+  "problem": "What a Git branch is and how merging combines parallel lines of work.",
+  "source": "knowledge/pack/meridian-cards/n52-what-git-branches-and-merging-do.md"
+ },
+ {
+  "id": "n52-what-git-diff-and-git-log-show",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "What git diff and git log show",
+  "problem": "How to inspect commit history with git log and line-by-line changes with git diff.",
+  "source": "knowledge/pack/meridian-cards/n52-what-git-diff-and-git-log-show.md"
+ },
+ {
+  "id": "n52-what-git-fetch-pull-and-push-do",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "What git fetch, pull, and push do",
+  "problem": "How git fetch, git pull, and git push synchronize commits between your local repository and a remote such as origin.",
+  "source": "knowledge/pack/meridian-cards/n52-what-git-fetch-pull-and-push-do.md"
+ },
+ {
+  "id": "n53-how-conditionals-and-boolean-logic-work-in-python",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "How conditionals and boolean logic work in Python",
+  "problem": "How if, elif, else, comparison operators, and truthiness control branching in Python.",
+  "source": "knowledge/pack/meridian-cards/n53-how-conditionals-and-boolean-logic-work-in-python.md"
+ },
+ {
+  "id": "n53-how-for-and-while-loops-work-in-python",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "How for and while loops work in Python",
+  "problem": "How for loops, while loops, range(), enumerate(), break, and continue repeat actions in Python.",
+  "source": "knowledge/pack/meridian-cards/n53-how-for-and-while-loops-work-in-python.md"
+ },
+ {
+  "id": "n53-how-functions-and-scope-work-in-python",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "How functions and scope work in Python",
+  "problem": "How to define reusable Python functions, pass arguments, return values, and understand local vs global scope.",
+  "source": "knowledge/pack/meridian-cards/n53-how-functions-and-scope-work-in-python.md"
+ },
+ {
+  "id": "n53-how-to-handle-exceptions-with-try-and-except",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "How to handle exceptions with try and except",
+  "problem": "Your Python script crashes on invalid user input, missing files, or network errors and you need to catch and handle expected exceptions cleanly.",
+  "source": "knowledge/pack/meridian-cards/n53-how-to-handle-exceptions-with-try-and-except.md"
+ },
+ {
+  "id": "n53-how-to-read-and-write-files-in-python",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "How to read and write files in Python",
+  "problem": "You want to read text from a file or write output to a file in Python safely across Linux, Android, and Windows.",
+  "source": "knowledge/pack/meridian-cards/n53-how-to-read-and-write-files-in-python.md"
+ },
+ {
+  "id": "n53-how-to-read-common-python-tracebacks",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "How to read common Python tracebacks",
+  "problem": "Python printed a multi-line Traceback (most recent call last): error and you need to locate the root cause quickly.",
+  "source": "knowledge/pack/meridian-cards/n53-how-to-read-common-python-tracebacks.md"
+ },
+ {
+  "id": "n53-how-to-use-python-virtual-environments-venv",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "How to use Python virtual environments (venv)",
+  "problem": "You want to install third-party Python packages with pip for a project without breaking system Python or conflicting with other projects.",
+  "source": "knowledge/pack/meridian-cards/n53-how-to-use-python-virtual-environments-venv.md"
+ },
+ {
+  "id": "n53-what-lists-tuples-dicts-and-sets-are-in-python",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "What lists, tuples, dicts, and sets are in Python",
+  "problem": "How Python's four built-in collection types differ and when to choose each.",
+  "source": "knowledge/pack/meridian-cards/n53-what-lists-tuples-dicts-and-sets-are-in-python.md"
+ },
+ {
+  "id": "n53-what-python-variables-and-core-data-types-are",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "What Python variables and core data types are",
+  "problem": "How Python variables bind names to values and what Python's built-in scalar data types are.",
+  "source": "knowledge/pack/meridian-cards/n53-what-python-variables-and-core-data-types-are.md"
+ },
+ {
+  "id": "n55-how-to-boot-into-safe-mode",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "windows",
+  "title": "How to boot into Safe Mode",
+  "problem": "Windows 10 or 11 crashes on startup or after a bad driver install and you need to boot into Safe Mode to repair it.",
+  "source": "knowledge/pack/meridian-cards/n55-how-to-boot-into-safe-mode.md"
+ },
+ {
+  "id": "n55-how-to-change-power-plan",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "windows",
+  "title": "How to change power plan",
+  "problem": "You want to adjust Windows 10 or 11 power behavior to extend laptop battery life or maximize CPU performance.",
+  "source": "knowledge/pack/meridian-cards/n55-how-to-change-power-plan.md"
+ },
+ {
+  "id": "n55-how-to-check-disk-health-chkdsk",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "windows",
+  "title": "How to check disk health (chkdsk)",
+  "problem": "You suspect filesystem corruption or bad sectors on a Windows drive and want to check it with chkdsk (Check Disk).",
+  "source": "knowledge/pack/meridian-cards/n55-how-to-check-disk-health-chkdsk.md"
+ },
+ {
+  "id": "n55-how-to-check-for-driver-updates",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "windows",
+  "title": "How to check for driver updates",
+  "problem": "Hardware such as Wi-Fi, audio, or graphics is misbehaving and you want to check for updated Windows 10 or 11 drivers.",
+  "source": "knowledge/pack/meridian-cards/n55-how-to-check-for-driver-updates.md"
+ },
+ {
+  "id": "n55-how-to-create-a-local-account-on-windows-11",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "windows",
+  "title": "How to create a local account on Windows 11",
+  "problem": "You want to create an offline local user account on an existing Windows 11 PC without linking a Microsoft email address.",
+  "source": "knowledge/pack/meridian-cards/n55-how-to-create-a-local-account-on-windows-11.md"
+ },
+ {
+  "id": "n55-how-to-create-a-restore-point",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "windows",
+  "title": "How to create a restore point",
+  "problem": "You are about to install a risky driver or edit the registry and want a Windows System Restore snapshot to roll back to if needed.",
+  "source": "knowledge/pack/meridian-cards/n55-how-to-create-a-restore-point.md"
+ },
+ {
+  "id": "n55-how-to-enable-bitlocker",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "windows",
+  "title": "How to enable BitLocker",
+  "problem": "You want to encrypt your Windows drive with BitLocker so data cannot be read if the laptop or drive is stolen.",
+  "source": "knowledge/pack/meridian-cards/n55-how-to-enable-bitlocker.md"
+ },
+ {
+  "id": "n55-how-to-fix-a-black-screen-after-login",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "windows",
+  "title": "How to fix a black screen after login",
+  "problem": "You sign in to Windows 10 or 11 and see a black screen with a movable mouse cursor instead of the desktop.",
+  "source": "knowledge/pack/meridian-cards/n55-how-to-fix-a-black-screen-after-login.md"
+ },
+ {
+  "id": "n55-how-to-flush-dns-cache",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "windows",
+  "title": "How to flush DNS cache",
+  "problem": "A website moved to a new server IP or fails to load in Windows 10 or 11 and you need to clear the local DNS resolver cache.",
+  "source": "knowledge/pack/meridian-cards/n55-how-to-flush-dns-cache.md"
+ },
+ {
+  "id": "n55-how-to-free-up-disk-space",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "windows",
+  "title": "How to free up disk space",
+  "problem": "Your Windows 10 or 11 drive is nearly full and you need to reclaim storage safely.",
+  "source": "knowledge/pack/meridian-cards/n55-how-to-free-up-disk-space.md"
+ },
+ {
+  "id": "n55-how-to-limit-background-apps",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "windows",
+  "title": "How to limit background apps",
+  "problem": "Installed Store apps are draining laptop battery or consuming data in the background on Windows 10 or 11.",
+  "source": "knowledge/pack/meridian-cards/n55-how-to-limit-background-apps.md"
+ },
+ {
+  "id": "n55-how-to-map-a-network-drive",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "windows",
+  "title": "How to map a network drive",
+  "problem": "You want a shared folder on a NAS or another computer on your LAN to appear as a permanent drive letter in Windows File Explorer.",
+  "source": "knowledge/pack/meridian-cards/n55-how-to-map-a-network-drive.md"
+ },
+ {
+  "id": "n55-how-to-pause-windows-updates",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "windows",
+  "title": "How to pause Windows updates",
+  "problem": "You want to temporarily delay automatic Windows 10 or 11 updates during travel, exams, or a critical project.",
+  "source": "knowledge/pack/meridian-cards/n55-how-to-pause-windows-updates.md"
+ },
+ {
+  "id": "n55-how-to-reset-a-forgotten-local-password",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "windows",
+  "title": "How to reset a forgotten local password",
+  "problem": "You forgot the password for a local Windows 10 or 11 account and cannot sign in.",
+  "source": "knowledge/pack/meridian-cards/n55-how-to-reset-a-forgotten-local-password.md"
+ },
+ {
+  "id": "n55-how-to-reset-network-adapters",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "windows",
+  "title": "How to reset network adapters",
+  "problem": "Wi-Fi or Ethernet adapters in Windows 10 or 11 stop connecting after VPN changes, driver glitches, or corrupted TCP/IP settings.",
+  "source": "knowledge/pack/meridian-cards/n55-how-to-reset-network-adapters.md"
+ },
+ {
+  "id": "n55-how-to-roll-back-a-driver",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "windows",
+  "title": "How to roll back a driver",
+  "problem": "A device such as audio, Wi-Fi, or display stopped working properly right after a driver update in Windows 10 or 11.",
+  "source": "knowledge/pack/meridian-cards/n55-how-to-roll-back-a-driver.md"
+ },
+ {
+  "id": "n55-how-to-run-a-program-as-administrator",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "windows",
+  "title": "How to run a program as administrator",
+  "problem": "A command-line tool, installer, or utility fails with \"Access is denied\" and needs elevated Administrator privileges in Windows 10 or 11.",
+  "source": "knowledge/pack/meridian-cards/n55-how-to-run-a-program-as-administrator.md"
+ },
+ {
+  "id": "n55-how-to-set-a-static-ip-in-windows",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "windows",
+  "title": "How to set a static IP in Windows",
+  "problem": "You want a Windows 10 or 11 PC to keep the same local IPv4 address for port forwarding, file sharing, or local servers.",
+  "source": "knowledge/pack/meridian-cards/n55-how-to-set-a-static-ip-in-windows.md"
+ },
+ {
+  "id": "n55-how-to-share-a-folder-on-the-network",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "windows",
+  "title": "How to share a folder on the network",
+  "problem": "You want other computers on your trusted home LAN to read or write files inside a specific Windows folder.",
+  "source": "knowledge/pack/meridian-cards/n55-how-to-share-a-folder-on-the-network.md"
+ },
+ {
+  "id": "n55-how-to-stop-apps-from-starting-with-windows",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "windows",
+  "title": "How to stop apps from starting with Windows",
+  "problem": "Windows 10 or 11 boots slowly because too many background apps launch automatically at sign-in.",
+  "source": "knowledge/pack/meridian-cards/n55-how-to-stop-apps-from-starting-with-windows.md"
+ },
+ {
+  "id": "n55-how-to-use-event-viewer-to-find-errors",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "windows",
+  "title": "How to use Event Viewer to find errors",
+  "problem": "Windows crashed, froze, or an application closed unexpectedly and you want to inspect system logs in Event Viewer.",
+  "source": "knowledge/pack/meridian-cards/n55-how-to-use-event-viewer-to-find-errors.md"
+ },
+ {
+  "id": "n55-what-a-local-vs-microsoft-account-is",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "windows",
+  "title": "What a local vs Microsoft account is",
+  "problem": "What a local Windows account is, what a Microsoft account is, and how they differ on Windows 10 and 11.",
+  "source": "knowledge/pack/meridian-cards/n55-what-a-local-vs-microsoft-account-is.md"
+ },
+ {
+  "id": "n55-what-optional-updates-are",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "windows",
+  "title": "What optional updates are",
+  "problem": "What \"Optional updates\" are in Windows Update and when you should install or skip them.",
+  "source": "knowledge/pack/meridian-cards/n55-what-optional-updates-are.md"
+ },
+ {
+  "id": "n55-what-sfc-and-dism-do",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "windows",
+  "title": "What SFC and DISM do",
+  "problem": "What the Windows DISM and SFC command-line tools do and in which order to run them to repair corrupted system files.",
+  "source": "knowledge/pack/meridian-cards/n55-what-sfc-and-dism-do.md"
+ },
+ {
+  "id": "n55-what-storage-sense-does",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "windows",
+  "title": "What Storage Sense does",
+  "problem": "What Windows Storage Sense does and how it automatically frees disk space.",
+  "source": "knowledge/pack/meridian-cards/n55-what-storage-sense-does.md"
+ },
+ {
+  "id": "n55-what-task-manager-columns-mean",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "windows",
+  "title": "What Task Manager columns mean",
+  "problem": "What the CPU, Memory, Disk, Network, and GPU percentage columns mean in Windows Task Manager.",
+  "source": "knowledge/pack/meridian-cards/n55-what-task-manager-columns-mean.md"
+ },
+ {
+  "id": "n55-what-the-public-vs-private-network-profile-means",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "windows",
+  "title": "What the public vs private network profile means",
+  "problem": "What the Public and Private network profiles do in Windows Defender Firewall and which one to choose.",
+  "source": "knowledge/pack/meridian-cards/n55-what-the-public-vs-private-network-profile-means.md"
+ },
+ {
+  "id": "n55-what-to-do-when-windows-update-is-stuck",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "windows",
+  "title": "What to do when Windows update is stuck",
+  "problem": "A Windows 10 or 11 update stays frozen at the same percentage for hours or fails repeatedly with an error code.",
+  "source": "knowledge/pack/meridian-cards/n55-what-to-do-when-windows-update-is-stuck.md"
+ },
+ {
+  "id": "n55-what-user-account-control-uac-does",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "windows",
+  "title": "What User Account Control (UAC) does",
+  "problem": "What User Account Control (UAC) is and why Windows dims the screen to ask permission before installing software or changing system settings.",
+  "source": "knowledge/pack/meridian-cards/n55-what-user-account-control-uac-does.md"
+ },
+ {
+  "id": "n56-how-to-access-phone-storage-from-termux",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "termux",
+  "title": "How to access phone storage from Termux",
+  "problem": "You want to read, copy, or save files between Termux and your phone's shared Downloads, Documents, or Pictures folders.",
+  "source": "knowledge/pack/meridian-cards/n56-how-to-access-phone-storage-from-termux.md"
+ },
+ {
+  "id": "n56-how-to-check-your-ip-in-termux",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "termux",
+  "title": "How to check your IP in Termux",
+  "problem": "You want to find your Android phone's local Wi-Fi or mobile IP address from Termux.",
+  "source": "knowledge/pack/meridian-cards/n56-how-to-check-your-ip-in-termux.md"
+ },
+ {
+  "id": "n56-how-to-compress-and-extract-archives",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "termux",
+  "title": "How to compress and extract archives",
+  "problem": "You want to pack files into a .tar.gz or .zip archive or extract an archive in Termux.",
+  "source": "knowledge/pack/meridian-cards/n56-how-to-compress-and-extract-archives.md"
+ },
+ {
+  "id": "n56-how-to-download-a-file-with-curl-or-wget",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "termux",
+  "title": "How to download a file with curl or wget",
+  "problem": "You want to download a file from an HTTP or HTTPS URL directly into Termux.",
+  "source": "knowledge/pack/meridian-cards/n56-how-to-download-a-file-with-curl-or-wget.md"
+ },
+ {
+  "id": "n56-how-to-edit-a-file-with-nano",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "termux",
+  "title": "How to edit a file with nano",
+  "problem": "You want to create or edit a configuration file or script in Termux using the nano terminal editor.",
+  "source": "knowledge/pack/meridian-cards/n56-how-to-edit-a-file-with-nano.md"
+ },
+ {
+  "id": "n56-how-to-find-a-file-in-termux",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "termux",
+  "title": "How to find a file in Termux",
+  "problem": "You want to search for a file by name or extension inside Termux or phone storage.",
+  "source": "knowledge/pack/meridian-cards/n56-how-to-find-a-file-in-termux.md"
+ },
+ {
+  "id": "n56-how-to-fix-broken-package-installs",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "termux",
+  "title": "How to fix broken package installs",
+  "problem": "pkg install or pkg upgrade fails with dpkg was interrupted, unmet dependencies, or signature errors in Termux.",
+  "source": "knowledge/pack/meridian-cards/n56-how-to-fix-broken-package-installs.md"
+ },
+ {
+  "id": "n56-how-to-grant-termux-storage-access",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "termux",
+  "title": "How to grant Termux storage access",
+  "problem": "You need to enable Android's shared storage permission so Termux can read and write folders like Downloads and Documents.",
+  "source": "knowledge/pack/meridian-cards/n56-how-to-grant-termux-storage-access.md"
+ },
+ {
+  "id": "n56-how-to-install-a-deb-file",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "termux",
+  "title": "How to install a .deb file",
+  "problem": "You have a local .deb package file built specifically for Termux and want to install it.",
+  "source": "knowledge/pack/meridian-cards/n56-how-to-install-a-deb-file.md"
+ },
+ {
+  "id": "n56-how-to-install-a-package-in-termux",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "termux",
+  "title": "How to install a package in Termux",
+  "problem": "You want to install a command-line program or tool in Termux using the pkg package manager.",
+  "source": "knowledge/pack/meridian-cards/n56-how-to-install-a-package-in-termux.md"
+ },
+ {
+  "id": "n56-how-to-keep-termux-running-in-background",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "termux",
+  "title": "How to keep Termux running in background",
+  "problem": "Android suspends the CPU or closes background processes while you run long tasks in Termux.",
+  "source": "knowledge/pack/meridian-cards/n56-how-to-keep-termux-running-in-background.md"
+ },
+ {
+  "id": "n56-how-to-kill-a-process",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "termux",
+  "title": "How to kill a process",
+  "problem": "A command or background script in Termux is frozen or using high CPU and you need to stop it.",
+  "source": "knowledge/pack/meridian-cards/n56-how-to-kill-a-process.md"
+ },
+ {
+  "id": "n56-how-to-ping-from-termux",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "termux",
+  "title": "How to ping from Termux",
+  "problem": "You want to test network reachability and latency in milliseconds to an IP address or domain from Termux.",
+  "source": "knowledge/pack/meridian-cards/n56-how-to-ping-from-termux.md"
+ },
+ {
+  "id": "n56-how-to-run-a-command-in-the-background",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "termux",
+  "title": "How to run a command in the background",
+  "problem": "You want a command to keep running in Termux while you use the terminal prompt for other work.",
+  "source": "knowledge/pack/meridian-cards/n56-how-to-run-a-command-in-the-background.md"
+ },
+ {
+  "id": "n56-how-to-set-up-an-ssh-server-in-termux",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "termux",
+  "title": "How to set up an SSH server in Termux",
+  "problem": "You want to log into Termux remotely from a computer on your trusted local Wi-Fi network using SSH (Secure Shell).",
+  "source": "knowledge/pack/meridian-cards/n56-how-to-set-up-an-ssh-server-in-termux.md"
+ },
+ {
+  "id": "n56-how-to-transfer-files-to-from-termux",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "termux",
+  "title": "How to transfer files to/from Termux",
+  "problem": "You want to move files between Termux's private home directory, Android's shared storage, or another computer.",
+  "source": "knowledge/pack/meridian-cards/n56-how-to-transfer-files-to-from-termux.md"
+ },
+ {
+  "id": "n56-how-to-update-termux-packages",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "termux",
+  "title": "How to update Termux packages",
+  "problem": "You want to update all installed packages in Termux to their latest repository versions safely.",
+  "source": "knowledge/pack/meridian-cards/n56-how-to-update-termux-packages.md"
+ },
+ {
+  "id": "n56-how-to-use-termux-with-a-hardware-keyboard",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "termux",
+  "title": "How to use Termux with a hardware keyboard",
+  "problem": "How to configure and use special keys (Ctrl, Alt, Esc, function keys) when typing in Termux with a Bluetooth or USB hardware keyboard.",
+  "source": "knowledge/pack/meridian-cards/n56-how-to-use-termux-with-a-hardware-keyboard.md"
+ },
+ {
+  "id": "n56-no-such-file-or-directory-for-a-command",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "termux",
+  "title": "No such file or directory for a command",
+  "problem": "Running a script or binary in Termux fails with No such file or directory even though ls shows the file exists.",
+  "source": "knowledge/pack/meridian-cards/n56-no-such-file-or-directory-for-a-command.md"
+ },
+ {
+  "id": "n56-permission-denied-when-running-a-script",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "termux",
+  "title": "Permission denied when running a script",
+  "problem": "Running ./script.sh in Termux fails with Permission denied.",
+  "source": "knowledge/pack/meridian-cards/n56-permission-denied-when-running-a-script.md"
+ },
+ {
+  "id": "n56-termux-crashes-on-start",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "termux",
+  "title": "Termux crashes on start",
+  "problem": "Termux closes immediately upon opening or drops straight to [Process completed (signal 9)].",
+  "source": "knowledge/pack/meridian-cards/n56-termux-crashes-on-start.md"
+ },
+ {
+  "id": "n56-unable-to-locate-package-in-termux",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "termux",
+  "title": "Unable to locate package in Termux",
+  "problem": "Running pkg install fails with E: Unable to locate package.",
+  "source": "knowledge/pack/meridian-cards/n56-unable-to-locate-package-in-termux.md"
+ },
+ {
+  "id": "n56-what-can-termux-do-with-wifi-on-android",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "termux",
+  "title": "What can Termux do with Wi-Fi on Android?",
+  "problem": "Whether Termux can scan, toggle, or join Wi-Fi networks from the command line on Android.",
+  "source": "knowledge/pack/meridian-cards/n56-what-can-termux-do-with-wifi-on-android.md"
+ },
+ {
+  "id": "n56-what-happens-when-android-kills-termux",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "termux",
+  "title": "What happens when Android kills Termux",
+  "problem": "Why Android closes Termux in the background and what happens to running scripts and files when it does.",
+  "source": "knowledge/pack/meridian-cards/n56-what-happens-when-android-kills-termux.md"
+ },
+ {
+  "id": "n56-what-storage-permission-does-in-termux",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "termux",
+  "title": "What storage permission does in Termux",
+  "problem": "What Android's storage permission allows Termux to access and why Termux is isolated from phone folders by default.",
+  "source": "knowledge/pack/meridian-cards/n56-what-storage-permission-does-in-termux.md"
+ },
+ {
+  "id": "n57-how-to-check-if-a-port-is-open",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "How to check if a port is open",
+  "problem": "You want to test whether a TCP network port is open and accepting connections on your own device or local server.",
+  "source": "knowledge/pack/meridian-cards/n57-how-to-check-if-a-port-is-open.md"
+ },
+ {
+  "id": "n57-how-to-check-which-dns-server-you-are-using",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "How to check which DNS server you are using",
+  "problem": "You want to find which DNS (Domain Name System) resolver IP address or hostname your device queries for domain lookups.",
+  "source": "knowledge/pack/meridian-cards/n57-how-to-check-which-dns-server-you-are-using.md"
+ },
+ {
+  "id": "n57-how-to-find-devices-on-your-network",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "How to find devices on your network",
+  "problem": "You want a list of all active IP addresses and devices currently connected to your own local network.",
+  "source": "knowledge/pack/meridian-cards/n57-how-to-find-devices-on-your-network.md"
+ },
+ {
+  "id": "n57-how-to-find-which-device-is-slowing-the-network",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "How to find which device is slowing the network",
+  "problem": "Internet speed suddenly drops across your home network and you want to identify which connected device is saturating your bandwidth.",
+  "source": "knowledge/pack/meridian-cards/n57-how-to-find-which-device-is-slowing-the-network.md"
+ },
+ {
+  "id": "n57-how-to-find-your-wifi-password-on-android",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "How to find your Wi-Fi password on Android",
+  "problem": "You need to view or share the password for a Wi-Fi network your Android 10 or newer phone has saved.",
+  "source": "knowledge/pack/meridian-cards/n57-how-to-find-your-wifi-password-on-android.md"
+ },
+ {
+  "id": "n57-how-to-flush-dns-on-android",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "How to flush DNS on Android",
+  "problem": "A website shows an old IP address or fails to load after a DNS (Domain Name System) record changes, and you need to clear cached name lookups on Android.",
+  "source": "knowledge/pack/meridian-cards/n57-how-to-flush-dns-on-android.md"
+ },
+ {
+  "id": "n57-how-to-forget-and-rejoin-a-wifi-network",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "How to forget and rejoin a Wi-Fi network",
+  "problem": "A saved Wi-Fi network fails to authenticate or keeps stale IP settings after a router password or security change, and you need to remove its saved profile.",
+  "source": "knowledge/pack/meridian-cards/n57-how-to-forget-and-rejoin-a-wifi-network.md"
+ },
+ {
+  "id": "n57-how-to-test-dns-resolution",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "How to test DNS resolution",
+  "problem": "You want to test whether a domain name resolves to an IP address and compare answers across different DNS resolvers.",
+  "source": "knowledge/pack/meridian-cards/n57-how-to-test-dns-resolution.md"
+ },
+ {
+  "id": "n57-what-2-4-ghz-vs-5-ghz-means",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What 2.4 GHz vs 5 GHz means",
+  "problem": "What the difference is between 2.4 GHz and 5 GHz Wi-Fi frequency bands and when to use each.",
+  "source": "knowledge/pack/meridian-cards/n57-what-2-4-ghz-vs-5-ghz-means.md"
+ },
+ {
+  "id": "n57-what-a-default-gateway-is",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What a default gateway is",
+  "problem": "What a default gateway is and why a device needs one to reach the internet.",
+  "source": "knowledge/pack/meridian-cards/n57-what-a-default-gateway-is.md"
+ },
+ {
+  "id": "n57-what-a-guest-network-is",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What a guest network is",
+  "problem": "What a Wi-Fi guest network is and how it isolates visitor or smart-home devices from your main local network.",
+  "source": "knowledge/pack/meridian-cards/n57-what-a-guest-network-is.md"
+ },
+ {
+  "id": "n57-what-a-hosts-file-does",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What a hosts file does",
+  "problem": "What a local hosts file is, where it lives on major operating systems, and how it overrides DNS (Domain Name System) lookups.",
+  "source": "knowledge/pack/meridian-cards/n57-what-a-hosts-file-does.md"
+ },
+ {
+  "id": "n57-what-a-private-vs-public-ip-is",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What a private vs public IP is",
+  "problem": "What a private IP address is, what a public IP address is, and why home networks use both.",
+  "source": "knowledge/pack/meridian-cards/n57-what-a-private-vs-public-ip-is.md"
+ },
+ {
+  "id": "n57-what-a-router-does-vs-a-modem",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What a router does vs a modem",
+  "problem": "What a modem, a fibre ONT (optical network terminal), and a router each do in a home internet connection.",
+  "source": "knowledge/pack/meridian-cards/n57-what-a-router-does-vs-a-modem.md"
+ },
+ {
+  "id": "n57-what-a-subnet-mask-is",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What a subnet mask is",
+  "problem": "What a subnet mask (netmask) is and how to read one such as 255.255.255.0 or /24.",
+  "source": "knowledge/pack/meridian-cards/n57-what-a-subnet-mask-is.md"
+ },
+ {
+  "id": "n57-what-a-wifi-channel-is",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What a Wi-Fi channel is",
+  "problem": "What a Wi-Fi radio channel is and how channel overlap affects wireless speed and interference.",
+  "source": "knowledge/pack/meridian-cards/n57-what-a-wifi-channel-is.md"
+ },
+ {
+  "id": "n57-what-an-ip-address-is",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What an IP address is",
+  "problem": "What an IP address is and the difference between IPv4 and IPv6.",
+  "source": "knowledge/pack/meridian-cards/n57-what-an-ip-address-is.md"
+ },
+ {
+  "id": "n57-what-dhcp-does",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What DHCP does",
+  "problem": "What DHCP (Dynamic Host Configuration Protocol) does and why devices get network addresses automatically.",
+  "source": "knowledge/pack/meridian-cards/n57-what-dhcp-does.md"
+ },
+ {
+  "id": "n57-what-dns-is-and-how-it-works",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What DNS is and how it works",
+  "problem": "What DNS (Domain Name System) is and how a domain name like example.com becomes an IP address.",
+  "source": "knowledge/pack/meridian-cards/n57-what-dns-is-and-how-it-works.md"
+ },
+ {
+  "id": "n57-what-dns-over-https-is",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What DNS over HTTPS is",
+  "problem": "What DNS over HTTPS (DoH) is and how it protects domain name lookups from eavesdropping and tampering.",
+  "source": "knowledge/pack/meridian-cards/n57-what-dns-over-https-is.md"
+ },
+ {
+  "id": "n57-what-nat-is",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What NAT is",
+  "problem": "What NAT (Network Address Translation) and NAPT (Network Address Port Translation) do on a home router.",
+  "source": "knowledge/pack/meridian-cards/n57-what-nat-is.md"
+ },
+ {
+  "id": "n57-what-ping-and-traceroute-show",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What ping and traceroute show",
+  "problem": "What the ping and traceroute network diagnostic commands measure and how to read their output.",
+  "source": "knowledge/pack/meridian-cards/n57-what-ping-and-traceroute-show.md"
+ },
+ {
+  "id": "n57-what-port-forwarding-is-and-when-to-use-it",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What port forwarding is and when to use it",
+  "problem": "What router port forwarding is, when it is required, and what security risks it introduces.",
+  "source": "knowledge/pack/meridian-cards/n57-what-port-forwarding-is-and-when-to-use-it.md"
+ },
+ {
+  "id": "n57-why-wifi-is-slow-only-in-one-room",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Why Wi-Fi is slow only in one room",
+  "problem": "Wi-Fi works fast near the router but becomes slow or disconnects in one specific room.",
+  "source": "knowledge/pack/meridian-cards/n57-why-wifi-is-slow-only-in-one-room.md"
+ },
+ {
+  "id": "n57-wifi-connected-but-no-internet-on-android",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Wi-Fi connected but no internet on Android",
+  "problem": "Android displays \"Connected, no internet\" under a Wi-Fi network and web pages fail to load.",
+  "source": "knowledge/pack/meridian-cards/n57-wifi-connected-but-no-internet-on-android.md"
+ },
+ {
+  "id": "n58-how-to-set-up-ssh-key-authentication",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "How to set up SSH key authentication",
+  "problem": "You want to connect to a Linux server or Git host using an Ed25519 SSH key pair instead of typing passwords.",
+  "source": "knowledge/pack/meridian-cards/n58-how-to-set-up-ssh-key-authentication.md"
+ },
+ {
+  "id": "n58-how-to-spot-a-phishing-message",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "How to spot a phishing message",
+  "problem": "You received an urgent email, SMS, or message asking you to sign in, pay an invoice, or open an attachment and want to verify whether it is phishing.",
+  "source": "knowledge/pack/meridian-cards/n58-how-to-spot-a-phishing-message.md"
+ },
+ {
+  "id": "n58-how-to-verify-a-file-with-sha-256",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "How to verify a file with SHA-256",
+  "problem": "You downloaded an operating system ISO or software installer and want to verify its SHA-256 checksum to confirm it was not corrupted or tampered with.",
+  "source": "knowledge/pack/meridian-cards/n58-how-to-verify-a-file-with-sha-256.md"
+ },
+ {
+  "id": "n58-what-a-firewall-and-least-privilege-are",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What a firewall and least privilege are",
+  "problem": "What a network firewall does and how the principle of least privilege limits security damage.",
+  "source": "knowledge/pack/meridian-cards/n58-what-a-firewall-and-least-privilege-are.md"
+ },
+ {
+  "id": "n58-what-encryption-in-transit-vs-at-rest-is",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What encryption in transit vs at rest is",
+  "problem": "What the difference is between encryption in transit and encryption at rest, and why systems need both.",
+  "source": "knowledge/pack/meridian-cards/n58-what-encryption-in-transit-vs-at-rest-is.md"
+ },
+ {
+  "id": "n58-what-https-and-tls-certificates-do",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What HTTPS and TLS certificates do",
+  "problem": "What HTTPS and TLS digital certificates guarantee when you visit a website.",
+  "source": "knowledge/pack/meridian-cards/n58-what-https-and-tls-certificates-do.md"
+ },
+ {
+  "id": "n58-what-multi-factor-authentication-mfa-is",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What multi-factor authentication (MFA) is",
+  "problem": "What multi-factor authentication (MFA) is and why authenticator apps and passkeys beat SMS codes.",
+  "source": "knowledge/pack/meridian-cards/n58-what-multi-factor-authentication-mfa-is.md"
+ },
+ {
+  "id": "n58-what-the-3-2-1-backup-rule-is",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What the 3-2-1 backup rule is",
+  "problem": "How to structure backups using the 3-2-1 rule so hardware failure, theft, or ransomware cannot destroy your data.",
+  "source": "knowledge/pack/meridian-cards/n58-what-the-3-2-1-backup-rule-is.md"
+ },
+ {
+  "id": "n58-what-the-cia-triad-is",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What the CIA triad is",
+  "problem": "What confidentiality, integrity, and availability (the CIA triad) mean when evaluating information security.",
+  "source": "knowledge/pack/meridian-cards/n58-what-the-cia-triad-is.md"
+ },
+ {
+  "id": "n59-how-command-substitution-and-env-vars-work",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "How command substitution and env vars work",
+  "problem": "How to capture a command's output into a variable ($(...)) and pass environment variables to child processes (export).",
+  "source": "knowledge/pack/meridian-cards/n59-how-command-substitution-and-env-vars-work.md"
+ },
+ {
+  "id": "n59-how-for-and-while-loops-work-in-bash",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "How for and while loops work in Bash",
+  "problem": "You want to loop over files matching a pattern or read a text file line by line in a Bash script.",
+  "source": "knowledge/pack/meridian-cards/n59-how-for-and-while-loops-work-in-bash.md"
+ },
+ {
+  "id": "n59-how-if-statements-and-test-brackets-work-in-bash",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "How if statements and test brackets work in Bash",
+  "problem": "How to write if conditions in Bash for files, strings, and numbers using [[ ... ]] and (( ... )).",
+  "source": "knowledge/pack/meridian-cards/n59-how-if-statements-and-test-brackets-work-in-bash.md"
+ },
+ {
+  "id": "n59-how-pipes-and-redirection-work-in-linux",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "How pipes and redirection work in Linux",
+  "problem": "How |, , , <, and 2&1 connect command input, standard output, and error streams.",
+  "source": "knowledge/pack/meridian-cards/n59-how-pipes-and-redirection-work-in-linux.md"
+ },
+ {
+  "id": "n59-how-script-arguments-and-functions-work-in-bash",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "How script arguments and functions work in Bash",
+  "problem": "How a Bash script reads command-line arguments ($1, $@, $) and defines reusable shell functions.",
+  "source": "knowledge/pack/meridian-cards/n59-how-script-arguments-and-functions-work-in-bash.md"
+ },
+ {
+  "id": "n59-how-shell-variables-and-quoting-work",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "How shell variables and quoting work",
+  "problem": "Why spaces around = break variable assignment and when to use double quotes \"...\" vs single quotes '...' in Bash.",
+  "source": "knowledge/pack/meridian-cards/n59-how-shell-variables-and-quoting-work.md"
+ },
+ {
+  "id": "n59-how-to-create-and-run-a-bash-script",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "How to create and run a Bash script",
+  "problem": "You want to save shell commands into an executable .sh script file and run it on Linux or Termux.",
+  "source": "knowledge/pack/meridian-cards/n59-how-to-create-and-run-a-bash-script.md"
+ },
+ {
+  "id": "n59-how-to-filter-and-transform-text-with-grep-sed-and-awk",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "How to filter and transform text with grep, sed, and awk",
+  "problem": "You want to search lines, substitute text patterns, or extract columns from logs and CSVs on the command line.",
+  "source": "knowledge/pack/meridian-cards/n59-how-to-filter-and-transform-text-with-grep-sed-and-awk.md"
+ },
+ {
+  "id": "n59-what-exit-statuses-and-set-euo-pipefail-do",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "coding",
+  "title": "What exit statuses and set -euo pipefail do",
+  "problem": "How shell commands report success or failure via exit codes and how set -euo pipefail stops scripts on silent errors.",
+  "source": "knowledge/pack/meridian-cards/n59-what-exit-statuses-and-set-euo-pipefail-do.md"
+ },
+ {
   "id": "o01-oneplus13-pjz110-coloros17-abl",
   "status": "inbox",
   "category": "meridian-app",

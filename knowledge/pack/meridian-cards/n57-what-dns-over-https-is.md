@@ -1,0 +1,12 @@
+# What DNS over HTTPS is
+- **Kind:** reference
+- **Branch:** 5.7 Computer networking
+- **Problem:** What DNS over HTTPS (DoH) is and how it protects domain name lookups from eavesdropping and tampering.
+- **Explanation:** Standard DNS sends domain queries and answers as unencrypted UDP or TCP packets on port 53, allowing anyone on the local Wi-Fi or ISP path to read or alter which domains you visit. DNS over HTTPS (DoH) wraps those DNS queries inside encrypted HTTPS (TLS) connections on TCP port 443, blending them with normal web traffic. DoH prevents local network observers and ISPs from seeing or spoofing DNS records, though the chosen DoH provider (such as Cloudflare or Google) still sees your queries. Android's built-in Private DNS feature uses DNS over TLS (DoT) on port 853 by default, while browsers like Chrome and Firefox support DoH directly.
+- **Example:** Enabling DoH in Firefox with `https://cloudflare-dns.com/dns-query` sends lookups over encrypted TCP port 443 instead of plaintext port 53.
+- **Common mistakes:** Confusing DoH (port 443) with DNS over TLS (port 853), or assuming DoH hides your destination IP addresses after DNS resolves them.
+- **Check yourself:** Which TCP port does DNS over HTTPS use? (443)
+- **Sources:** IETF RFC 8484, "DNS Queries over HTTPS (DoH)", https://www.rfc-editor.org/rfc/rfc8484, 2018.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** reference

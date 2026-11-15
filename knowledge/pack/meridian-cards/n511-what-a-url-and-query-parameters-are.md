@@ -1,0 +1,12 @@
+# What a URL and query parameters are
+- **Kind:** reference
+- **Branch:** 5.11 Web, HTTP, and REST APIs
+- **Problem:** What each part of a URL (Uniform Resource Locator) means and how query parameters pass key-value options to a web server.
+- **Explanation:** A **URL** identifies a resource on the web and specifies how to reach it: `scheme://host:port/path?query#fragment`. The **scheme** (`https`) sets the protocol; the **host** (`api.example.com`) names the server; the **path** (`/v1/cards`) identifies the resource; the **query string** (`?branch=5.7&limit=10`, starting with `?` and joined by `&`) passes key-value filter or pagination options; and the **fragment** (`#sources`, after `#`) is handled locally by the browser and is never sent to the server. Reserved characters like spaces must be percent-encoded (such as `%20`).
+- **Example:** In `https://example.com/search?q=dns+cache&page=2#top`, the path is `/search`, the query keys are `q` and `page`, and `#top` stays in the browser.
+- **Common mistakes:** Leaving unencoded spaces or `&` inside parameter values, or placing secrets in URL query parameters where web server access logs and browser history record them.
+- **Check yourself:** Which part of a URL starting with `#` is never sent over the network to the HTTP server? (The fragment)
+- **Sources:** IETF RFC 3986, "Uniform Resource Identifier (URI): Generic Syntax", https://www.rfc-editor.org/rfc/rfc3986, 2005; MDN Web Docs, "What is a URL?", https://developer.mozilla.org/en-US/docs/Learn_web_development/Howto/Web_mechanics/What_is_a_URL, 2026.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** coding

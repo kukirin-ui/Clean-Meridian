@@ -1,0 +1,12 @@
+# When to stop and call a professional
+- **Kind:** reference
+- **Branch:** 4.2 Electrical, electronic, and power
+- **Problem:** Clear safety boundaries showing when electrical or hardware troubleshooting must stop and go to a licensed electrician or certified repair technician.
+- **Explanation:** Stop DIY troubleshooting immediately and call a licensed electrician if you encounter warm or discolored wall outlets, burning plastic or fishy electrical odors, frequently tripping circuit breakers, exposed mains wiring, or water intrusion near electrical panels. For consumer electronics, stop and seek certified service if a lithium-ion battery is swollen, hot, hissing, or punctured, or if a fault requires opening a mains power supply, microwave oven, CRT display, or laser printer high-voltage unit. Safe user-level checks are limited to external power cords, wall outlet testers, replaceable external fuses of exact specification, and low-voltage battery-powered devices.
+- **Example:** If a laptop battery swells and pushes the trackpad upward, power the laptop off immediately, do not charge or compress it, and take it to a repair center for safe battery removal.
+- **Common mistakes:** Trying to tape over frayed mains power cords, resetting a repeatedly tripping breaker without finding the fault, or piercing a swollen lithium pouch battery.
+- **Check yourself:** What should you do if a phone or laptop battery visibly swells? (Power it off, stop charging it, and take it to a qualified technician)
+- **Sources:** Electrical Safety Foundation International (ESFI), "Home Electrical Safety", https://www.esfi.org/home-electrical-safety/, 2026.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** reference

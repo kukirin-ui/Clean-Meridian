@@ -135,6 +135,7 @@
     { id: "android", en: "Android",  areas: ["android"] },
     { id: "windows", en: "Windows",  areas: ["windows"] },
     { id: "coding", en: "Coding",  areas: ["coding"] },
+    { id: "reference", en: "Reference",  areas: ["reference"] },
     { id: "method", en: "Methods",  areas: ["method"] }
   ];
   function scriptApp() {

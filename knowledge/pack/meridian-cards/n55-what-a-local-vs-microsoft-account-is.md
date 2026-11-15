@@ -1,0 +1,12 @@
+# What a local vs Microsoft account is
+- **Kind:** reference
+- **Branch:** 5.5 Windows configuration and administration
+- **Problem:** What a local Windows account is, what a Microsoft account is, and how they differ on Windows 10 and 11.
+- **Explanation:** A local account stores its username and password hash solely on that specific Windows PC; it works completely offline and does not link to cloud services. A Microsoft account uses an online email identity (such as `@outlook.com`) to sign in to Windows, linking the PC to OneDrive cloud backup, Microsoft Store app licenses, and optional Windows settings sync across devices. Windows 11 Home setup defaults to requiring a Microsoft account and internet connection, though local accounts can still be added afterward in Settings. Both account types can hold full Administrator privileges.
+- **Example:** A local account named `Admin` signs in without Wi-Fi, while a Microsoft account signs in with `alex@outlook.com` and backs up Desktop and Documents folders via OneDrive if enabled.
+- **Common mistakes:** Thinking a local account cannot be an Administrator, or forgetting to back up a BitLocker recovery key when using a local account without Microsoft account cloud storage.
+- **Check yourself:** Does a local Windows account require an internet connection to sign in? (No)
+- **Sources:** Microsoft Support, "Manage user accounts in Windows", https://support.microsoft.com/en-us/windows/manage-user-accounts-in-windows-104dc19f-6430-4b49-6a2b-e4dbd1dcdf32, 2026.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** windows

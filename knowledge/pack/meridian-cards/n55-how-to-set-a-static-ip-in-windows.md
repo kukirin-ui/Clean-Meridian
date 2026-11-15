@@ -1,0 +1,16 @@
+# How to set a static IP in Windows
+- **Kind:** method
+- **Branch:** 5.5 Windows configuration and administration
+- **Problem:** You want a Windows 10 or 11 PC to keep the same local IPv4 address for port forwarding, file sharing, or local servers.
+- **Steps:**
+  1. Prefer setting a DHCP reservation in your router's admin page using the PC's MAC address; if you must configure it on Windows, first check your router's DHCP pool range so you pick an address outside that pool.
+  2. Open Settings, go to Network & internet, and select your active Wi-Fi or Ethernet connection.
+  3. Click Edit next to IP assignment, select Manual, and turn on IPv4.
+  4. Enter the unused IP address (for example `192.168.1.220`), Subnet mask (`255.255.255.0` or prefix length `24`), Gateway (`192.168.1.1`), and Preferred DNS (`1.1.1.1` or `192.168.1.1`), then click Save.
+- **Why it works:** Manual IPv4 settings bypass DHCP leases and bind the adapter to a fixed address on your subnet.
+- **Stop when:** `ipconfig` shows your chosen IPv4 address and websites load normally.
+- **Common mistakes:** Picking an IP inside the router's active DHCP range, which causes an IP address conflict when another device joins.
+- **Sources:** Microsoft Support, "Change TCP/IP settings", https://support.microsoft.com/en-us/windows/change-tcp-ip-settings-bd0a07af-15f5-cd6a-363f-ca2b6f391ace, 2026.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** windows

@@ -1,0 +1,12 @@
+# What series vs parallel circuits are
+- **Kind:** reference
+- **Branch:** 4.2 Electrical, electronic, and power
+- **Problem:** How series and parallel electrical circuits differ in current, voltage, and total resistance.
+- **Explanation:** In a **series circuit**, components are connected end-to-end in a single loop, so the exact same current flows through every component, while supply voltage divides across them. Total series resistance is the sum of all resistors: `R_total = R1 + R2 + ...`. If one series component opens or burns out, the entire loop stops. In a **parallel circuit**, components are connected across the same two nodes, so every branch receives the exact same voltage, while total current is the sum of branch currents. Total parallel resistance is `1 / R_total = 1 / R1 + 1 / R2 + ...`, which is always smaller than the smallest single resistor.
+- **Example:** Two `100 Ω` resistors in series equal `200 Ω`. The same two `100 Ω` resistors in parallel equal `50 Ω`.
+- **Common mistakes:** Adding resistances directly in a parallel circuit, or forgetting that household wall outlets are wired in parallel so unplugging one lamp leaves others running.
+- **Check yourself:** In a parallel circuit, is the voltage or the current identical across every branch? (Voltage)
+- **Sources:** Horowitz, P. and Hill, W., "The Art of Electronics", 3rd ed., Cambridge University Press, 2015, Chapter 1.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** reference

@@ -1,0 +1,12 @@
+# What a resistor does and how to read its colour code
+- **Kind:** reference
+- **Branch:** 4.2 Electrical, electronic, and power
+- **Problem:** What a resistor does in a circuit and how to decode standard four-band resistor colour stripes.
+- **Explanation:** A resistor opposes electric current by a known resistance in ohms (Ω), limiting current and creating predictable voltage drops when current flows through it. Axial resistors use coloured bands defined by IEC 60062: digit codes are Black=0, Brown=1, Red=2, Orange=3, Yellow=4, Green=5, Blue=6, Violet=7, Grey=8, White=9. On a four-band resistor, bands 1 and 2 form a two-digit number, band 3 is the power-of-10 multiplier (`10^digit`, Gold=`×0.1`, Silver=`×0.01`), and band 4 (set slightly apart) is tolerance (Gold=`±5%`, Silver=`±10%`, Brown=`±1%`).
+- **Example:** Brown, Black, Red, Gold reads digits `1` and `0` (`10`), multiplier `×100` (`10²`), tolerance `±5%` = `1,000 Ω` (`1 kΩ`) `±5%`.
+- **Common mistakes:** Reading the bands backward starting from the gold or silver tolerance band, or confusing 4-band and 5-band resistors.
+- **Check yourself:** What resistance value is Red, Red, Brown, Gold? (`22 × 10 = 220 Ω ±5%`)
+- **Sources:** IEC 60062, "Marking codes for resistors and capacitors", https://webstore.iec.ch/publication/124, 2016.
+- **As of:** 2026-11
+- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Area:** reference
