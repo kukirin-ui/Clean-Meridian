@@ -8,5 +8,5 @@
 - **Check yourself:** What resistor value is needed for a 3.0 V white LED at 20 mA on a 5 V supply? (`(5 - 3) / 0.02 = 100 Ω`)
 - **Sources:** Horowitz, P. and Hill, W., "The Art of Electronics", 3rd ed., Cambridge University Press, 2015, Chapter 1.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** no link given; written from the named source, which has not been checked
 - **Area:** reference

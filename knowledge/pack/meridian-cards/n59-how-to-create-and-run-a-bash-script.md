@@ -12,5 +12,5 @@
 - **Common mistakes:** Typing `backup.sh` without `./` (current directory is excluded from `$PATH` for security) or saving the file with Windows CRLF (`\r\n`) line endings instead of Unix LF (`\n`).
 - **Sources:** GNU Bash Reference Manual, "Shell Scripts", https://www.gnu.org/software/bash/manual/bash.html#Shell-Scripts, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** not confirmed: the site blocks automated browsers, so the link could not be opened on 2026-11-15 (not known to be dead)
 - **Area:** coding

@@ -14,5 +14,5 @@
 - **Common mistakes:** Omitting `encoding="utf-8"` on Windows (where Python may default to a legacy code page and fail on Unicode characters) or opening an existing file in `"w"` mode when you meant `"a"` (append).
 - **Sources:** Python Software Foundation, "The Python Tutorial — Reading and Writing Files", https://docs.python.org/3/tutorial/inputoutput.html#reading-and-writing-files, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** coding

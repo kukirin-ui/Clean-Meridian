@@ -11,7 +11,7 @@
 - **Why it works:** Windows stores hashed answers to local security questions or reads the encrypted key on a reset disk to authorize setting a new password without erasing user files.
 - **Stop when:** You reach the Windows desktop with the new password.
 - **Common mistakes:** Resetting a local password through Computer Management when EFS (Encrypting File System) files exist, which makes EFS-encrypted files unreadable without a certificate backup.
-- **Sources:** Microsoft Support, "Change or reset your password in Windows", https://support.microsoft.com/en-us/windows/change-or-reset-your-password-in-windows-8271d17c-9f9e-443f-835a-8318c8f68b9c, 2026.
+- **Sources:** Microsoft Support, "Change or reset your password in Windows", https://support.microsoft.com/en-us/windows/security/change-or-reset-your-local-account-password-in-windows, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** checked in a browser on 2026-11-15: the old link was dead or out of date and was replaced with the current page
 - **Area:** windows

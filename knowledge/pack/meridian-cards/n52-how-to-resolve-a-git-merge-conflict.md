@@ -13,5 +13,5 @@
 - **Common mistakes:** Committing a file that still contains leftover `<<<<<<<` or `>>>>>>>` markers, which breaks code or Markdown formatting.
 - **Sources:** Chacon, S. and Straub, B., "Pro Git", 2nd ed., Chapter 3.2, https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging, 2014.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** coding

@@ -8,5 +8,5 @@
 - **Check yourself:** What is `2⁻³` as a fraction? (`1/8`)
 - **Sources:** OpenStax, "Intermediate Algebra 2e", Section 5.2, https://openstax.org/books/intermediate-algebra-2e/pages/5-2-properties-of-exponents-and-scientific-notation, 2020.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** reference

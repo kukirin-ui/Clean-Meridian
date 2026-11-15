@@ -8,5 +8,5 @@
 - **Check yourself:** Which HTTP response header tells a client how many seconds to wait after a `429 Too Many Requests` response? (`Retry-After`)
 - **Sources:** IETF RFC 6585, "Additional HTTP Status Codes (429 Too Many Requests)", https://www.rfc-editor.org/rfc/rfc6585, 2012; AWS Architecture Blog, "Exponential Backoff And Jitter", https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/, 2015.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** coding

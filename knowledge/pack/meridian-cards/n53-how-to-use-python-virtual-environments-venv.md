@@ -13,5 +13,5 @@
 - **Common mistakes:** Committing the `.venv/` folder to Git instead of adding `.venv/` to `.gitignore` and committing only `requirements.txt`.
 - **Sources:** Python Packaging Authority (PyPA), "Installing Packages using pip and virtual environments", https://packaging.python.org/en/latest/guides/installing-using-pip-and-virtual-environments/, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** coding

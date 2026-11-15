@@ -12,5 +12,5 @@
 - **Common mistakes:** Sharing or uploading the private key (`id_ed25519`) instead of the public key (`id_ed25519.pub`), or leaving `~/.ssh/authorized_keys` world-writable (`chmod 600` is required).
 - **Sources:** OpenBSD Manual Pages, `ssh-keygen(1)`, https://man.openbsd.org/ssh-keygen.1, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** reference

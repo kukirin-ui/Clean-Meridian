@@ -8,5 +8,5 @@
 - **Check yourself:** How wide in MHz is a standard 2.4 GHz Wi-Fi channel? (20 MHz)
 - **Sources:** IEEE Std 802.11-2020, "Wireless LAN Medium Access Control and Physical Layer Specifications", 2020; TP-Link Support, "Wireless channel, channel width, and DFS", https://www.tp-link.com/us/support/faq/4309/, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** reference

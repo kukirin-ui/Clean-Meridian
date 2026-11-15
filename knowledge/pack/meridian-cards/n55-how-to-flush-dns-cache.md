@@ -12,5 +12,5 @@
 - **Common mistakes:** Forgetting that Chrome, Edge, and Firefox also maintain an internal browser DNS cache (`chrome://net-internals/#dns`) separate from Windows.
 - **Sources:** Microsoft Learn, "ipconfig", https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/ipconfig, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** windows

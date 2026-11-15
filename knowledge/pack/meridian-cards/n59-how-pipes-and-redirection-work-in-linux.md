@@ -8,5 +8,5 @@
 - **Check yourself:** Which redirection operator appends standard output to a file without overwriting existing contents? (`>>`)
 - **Sources:** GNU Bash Reference Manual, "Redirections" and "Pipelines", https://www.gnu.org/software/bash/manual/bash.html#Redirections, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** not confirmed: the site blocks automated browsers, so the link could not be opened on 2026-11-15 (not known to be dead)
 - **Area:** coding

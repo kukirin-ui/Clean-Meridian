@@ -8,5 +8,5 @@
 - **Check yourself:** Which key combination sends `Esc` in Termux if Android captures the physical `Esc` key? (`Ctrl+[` or `Volume Up + E`)
 - **Sources:** Termux Wiki, "Hardware Keyboard", https://wiki.termux.com/wiki/Hardware_Keyboard, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** not confirmed: the site blocks automated browsers, so the link could not be opened on 2026-11-15 (not known to be dead)
 - **Area:** termux

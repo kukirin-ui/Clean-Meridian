@@ -12,5 +12,5 @@
 - **Common mistakes:** Using plain `command &` and closing the Termux session, which sends `SIGHUP` and terminates the child process.
 - **Sources:** GNU Bash Manual, "Job Control", https://www.gnu.org/software/bash/manual/html_node/Job-Control.html, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** not confirmed: the site blocks automated browsers, so the link could not be opened on 2026-11-15 (not known to be dead)
 - **Area:** termux

@@ -8,5 +8,5 @@
 - **Check yourself:** Does port forwarding expose the target device's port to incoming traffic from the public internet? (Yes)
 - **Sources:** IETF RFC 3022, "Traditional IP Network Address Translator (Traditional NAT)", https://www.rfc-editor.org/rfc/rfc3022, 2001.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** checked in a browser on 2026-11-15: the RFC is background on NAT; port forwarding itself has no source yet
 - **Area:** reference

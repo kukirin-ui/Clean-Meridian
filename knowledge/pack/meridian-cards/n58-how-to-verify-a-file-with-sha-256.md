@@ -13,5 +13,5 @@
 - **Common mistakes:** Checking only the first four characters instead of comparing the full string, or downloading the checksum from an untrusted mirror rather than the official HTTPS site.
 - **Sources:** NIST FIPS 180-4, "Secure Hash Standard (SHS)", https://csrc.nist.gov/pubs/fips/180-4/upd1/final, 2015.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** reference

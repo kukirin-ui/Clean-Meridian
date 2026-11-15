@@ -8,5 +8,5 @@
 - **Check yourself:** Which SQL clause filters groups *after* aggregate functions like `COUNT()` or `SUM()` have been calculated? (`HAVING`)
 - **Sources:** PostgreSQL Documentation, "Grouping Sets, ROLLUP, and CUBE / GROUP BY and HAVING", https://www.postgresql.org/docs/current/queries-table-expressions.html#QUERIES-GROUP, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** coding

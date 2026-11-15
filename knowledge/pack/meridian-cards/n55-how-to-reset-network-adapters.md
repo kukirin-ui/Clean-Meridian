@@ -12,5 +12,5 @@
 - **Common mistakes:** Running Network reset without realizing it deletes all saved Wi-Fi passwords and may require reinstalling third-party VPN client software.
 - **Sources:** Microsoft Support, "Fix Wi-Fi connection issues in Windows", https://support.microsoft.com/en-us/windows/fix-wi-fi-connection-issues-in-windows-9424a1f7-6a3b-65a6-4d78-7f07eee84d2c, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** windows

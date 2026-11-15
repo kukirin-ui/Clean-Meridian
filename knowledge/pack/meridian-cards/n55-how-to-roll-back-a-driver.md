@@ -11,7 +11,7 @@
 - **Why it works:** Windows keeps a backup copy of the immediately preceding driver package in the Driver Store and restores its registry bindings and files.
 - **Stop when:** Device Manager shows the older driver version and the hardware works properly again.
 - **Common mistakes:** Clicking Uninstall Device and checking "Delete the driver software" when you actually wanted to revert to the previous working version. (If Roll Back Driver is greyed out, no previous driver version is cached on the system.)
-- **Sources:** Microsoft Learn, "Device Manager Driver Rollback", https://learn.microsoft.com/en-us/windows-hardware/drivers/install/device-manager-driver-rollback, 2026.
+- **Sources:** Microsoft Learn, "Device Manager Driver Rollback", https://support.microsoft.com/en-us/windows/hardware/drivers/update-drivers-through-device-manager-in-windows, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** checked in a browser on 2026-11-15: the old link was dead or out of date and was replaced with the current page
 - **Area:** windows

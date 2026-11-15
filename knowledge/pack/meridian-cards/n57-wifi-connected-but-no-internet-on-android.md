@@ -13,5 +13,5 @@
 - **Common mistakes:** Assuming a failed ping to `1.1.1.1` proves no internet when a network blocks ICMP packets, or changing Private DNS on a managed network that requires its local resolver.
 - **Sources:** Google, "Fix Wi-Fi connection problems", https://support.google.com/android/answer/9075847, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** reference

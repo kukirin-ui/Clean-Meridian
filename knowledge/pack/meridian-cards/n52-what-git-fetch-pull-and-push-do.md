@@ -8,5 +8,5 @@
 - **Check yourself:** Which command downloads remote updates without altering your current working directory? (`git fetch`)
 - **Sources:** Git Documentation, `git-fetch(1)`, `git-pull(1)`, and `git-push(1)`, https://git-scm.com/docs/git-pull, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** coding

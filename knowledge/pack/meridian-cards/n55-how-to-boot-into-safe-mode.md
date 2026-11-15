@@ -12,5 +12,5 @@
 - **Common mistakes:** Entering Startup Settings without having your BitLocker recovery key accessible, or using a PIN instead of your Microsoft account password if the PIN service is offline in Safe Mode.
 - **Sources:** Microsoft Support, "Windows startup settings", https://support.microsoft.com/en-us/windows/windows-startup-settings-1af6ec8c-4d4a-4b23-adb7-e76eef0b847f, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** windows

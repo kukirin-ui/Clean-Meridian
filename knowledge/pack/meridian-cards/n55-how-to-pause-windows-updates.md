@@ -12,5 +12,5 @@
 - **Common mistakes:** Leaving updates paused for weeks on a shared or public network and missing critical zero-day security patches.
 - **Sources:** Microsoft Support, "Manage updates in Windows", https://support.microsoft.com/en-us/windows/manage-updates-in-windows-643e9ea7-3cf6-7da6-a25c-95d4f7f099fe, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** windows

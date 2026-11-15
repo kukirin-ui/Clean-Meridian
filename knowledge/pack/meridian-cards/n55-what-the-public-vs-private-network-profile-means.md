@@ -6,7 +6,7 @@
 - **Example:** If your Windows PC cannot see your home NAS or shared printer, switching its Wi-Fi profile from Public to Private enables local discovery.
 - **Common mistakes:** Setting a hotel or coffee-shop Wi-Fi network to Private, which exposes local Windows sharing services to strangers on the same network.
 - **Check yourself:** Which Windows network profile blocks file and printer sharing by default? (Public)
-- **Sources:** Microsoft Support, "Make a Wi-Fi network public or private in Windows", https://support.microsoft.com/en-us/windows/make-a-wi-fi-network-public-or-private-in-windows-0460117d-8d3e-a7ac-f003-7a0da607448d, 2026.
+- **Sources:** Microsoft Support, "Make a Wi-Fi network public or private in Windows", https://support.microsoft.com/en-us/windows/experience/connectivity-networking/essential-network-settings-and-tasks-in-windows, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** checked in a browser on 2026-11-15: the old link was dead or out of date and was replaced with the current page
 - **Area:** windows

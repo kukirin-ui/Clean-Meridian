@@ -12,5 +12,5 @@
 - **Common mistakes:** Running `find / -name file` from the Android root `/`, which floods the screen with `Permission denied` errors on protected system folders.
 - **Sources:** Linux man-pages, `find(1)`, https://man7.org/linux/man-pages/man1/find.1.html, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** termux

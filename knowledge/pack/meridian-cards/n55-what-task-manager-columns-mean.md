@@ -8,5 +8,5 @@
 - **Check yourself:** Which Task Manager column measures active storage read/write saturation? (Disk)
 - **Sources:** Microsoft Learn, "Task Manager", https://learn.microsoft.com/en-us/sysinternals/resources/windows-internals, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** checked in a browser on 2026-11-15: the link opens a book page, not a description of the columns; needs a better source
 - **Area:** windows

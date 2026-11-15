@@ -12,5 +12,5 @@
 - **Common mistakes:** Running `ndc resolver flushdefaultif` in unrooted Termux, which fails because Android restricts that service to system privileges. Clearing only website cookies instead of host cache.
 - **Sources:** Android Open Source Project, "DNS Resolver", https://source.android.com/docs/core/ota/modular-system/dns-resolver, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** reference

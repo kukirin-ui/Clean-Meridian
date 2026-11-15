@@ -8,5 +8,5 @@
 - **Check yourself:** Can an unrooted Android phone edit its system hosts file directly? (No, the system partition is read-only)
 - **Sources:** IETF RFC 952, "DoD Internet Host Table Specification", https://www.rfc-editor.org/rfc/rfc952, 1985; Linux man-pages, `hosts(5)`, https://man7.org/linux/man-pages/man5/hosts.5.html, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** reference

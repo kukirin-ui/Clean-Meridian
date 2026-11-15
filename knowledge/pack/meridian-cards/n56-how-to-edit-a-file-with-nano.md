@@ -13,5 +13,5 @@
 - **Common mistakes:** Pressing `Ctrl+Z` instead of `Ctrl+X`, which suspends `nano` in the background instead of closing it (type `fg` to return and exit properly).
 - **Sources:** GNU nano Documentation, "Command Manual", https://www.nano-editor.org/dist/latest/nano.html, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** termux

@@ -8,5 +8,5 @@
 - **Check yourself:** If voltage across a fixed resistor doubles, what happens to the current? (It doubles)
 - **Sources:** Halliday, D., Resnick, R., and Walker, J., "Fundamentals of Physics", 12th ed., Wiley, 2021, Chapter 26; NIST Reference on Constants, Units, and Uncertainty, https://physics.nist.gov/cuu/Units/units.html, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** reference

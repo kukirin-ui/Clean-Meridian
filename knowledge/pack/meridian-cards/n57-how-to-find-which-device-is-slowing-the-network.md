@@ -12,5 +12,5 @@
 - **Common mistakes:** Checking only download speed when a saturated upload link (such as a phone backing up videos) is actually causing the slowdown.
 - **Sources:** IETF RFC 7567, "IETF Recommendations Regarding Active Queue Management", https://www.rfc-editor.org/rfc/rfc7567, 2015.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** checked in a browser on 2026-11-15: the named RFC is about queue management, not about finding the device; no fitting source yet
 - **Area:** reference

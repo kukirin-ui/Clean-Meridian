@@ -11,7 +11,7 @@
 - **Why it works:** Windows mounts the SMB (Server Message Block) network share to a local drive letter so legacy programs and File Explorer can browse it like a local disk.
 - **Stop when:** The mapped drive opens in File Explorer and displays the shared folder's files.
 - **Common mistakes:** Using forward slashes (`/`) instead of backslashes (`\\server\share`), or mapping a share while Windows is set to a Public network profile that blocks file sharing.
-- **Sources:** Microsoft Support, "Map a network drive in Windows", https://support.microsoft.com/en-us/windows/map-a-network-drive-in-windows-29ce55d1-34e3-a7e2-4801-131475f9557d, 2026.
+- **Sources:** Microsoft Support, "Map a network drive in Windows", https://support.microsoft.com/en-us/windows/experience/connectivity-networking/file-sharing-over-a-network-in-windows, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** checked in a browser on 2026-11-15: the old link was dead or out of date and was replaced with the current page
 - **Area:** windows

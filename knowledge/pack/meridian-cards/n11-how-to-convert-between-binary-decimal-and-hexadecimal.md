@@ -12,5 +12,5 @@
 - **Common mistakes:** Grouping binary bits from left to right instead of right to left when converting to hexadecimal.
 - **Sources:** Patterson, D. A. and Hennessy, J. L., "Computer Organization and Design", 6th ed., Morgan Kaufmann, 2020, Chapter 2.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** no link given; written from the named source, which has not been checked
 - **Area:** reference

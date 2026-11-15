@@ -12,5 +12,5 @@
 - **Common mistakes:** Running `git reset --hard` when you have uncommitted work you wanted to keep—`--hard` permanently overwrites tracked working files.
 - **Sources:** Git Documentation, `git-restore(1)` and `git-revert(1)`, https://git-scm.com/docs/git-revert, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** coding

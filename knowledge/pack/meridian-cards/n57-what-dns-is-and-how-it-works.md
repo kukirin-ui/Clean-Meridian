@@ -8,5 +8,5 @@
 - **Check yourself:** Which DNS record type returns an IPv4 address? (A record)
 - **Sources:** IETF RFC 1034, "Domain Names - Concepts and Facilities", https://www.rfc-editor.org/rfc/rfc1034, 1987; IETF RFC 1035, "Domain Names - Implementation and Specification", https://www.rfc-editor.org/rfc/rfc1035, 1987.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** reference

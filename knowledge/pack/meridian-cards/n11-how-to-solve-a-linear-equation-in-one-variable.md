@@ -13,5 +13,5 @@
 - **Common mistakes:** Forgetting to distribute a negative sign across parentheses (`-(x - 4)` equals `-x + 4`, not `-x - 4`).
 - **Sources:** OpenStax, "Elementary Algebra 2e", Section 2.3, https://openstax.org/books/elementary-algebra-2e/pages/2-3-solve-equations-with-variables-and-constants-on-both-sides, 2020.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** reference

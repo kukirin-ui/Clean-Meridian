@@ -13,5 +13,5 @@
 - **Common mistakes:** Writing `WHERE deleted_at = NULL` instead of `WHERE deleted_at IS NULL`—in SQL three-valued logic, `= NULL` evaluates to `UNKNOWN`, never `TRUE`.
 - **Sources:** PostgreSQL Documentation, "Queries — SELECT", https://www.postgresql.org/docs/current/queries-select-lists.html, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** coding

@@ -12,5 +12,5 @@
 - **Common mistakes:** Panicking over routine informational or warning entries in Event Viewer that occur harmlessly during every normal Windows boot.
 - **Sources:** Microsoft Learn, "Event Viewer", https://learn.microsoft.com/en-us/shows/inside/event-viewer, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** checked in a browser on 2026-11-15: the link opens, but whether it explains Event Viewer was not checked
 - **Area:** windows

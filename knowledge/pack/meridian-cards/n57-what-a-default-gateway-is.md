@@ -8,5 +8,5 @@
 - **Check yourself:** If a device has no default gateway, can it still reach other devices on the same subnet? (Yes)
 - **Sources:** IETF RFC 1122, "Requirements for Internet Hosts -- Communication Layers", https://www.rfc-editor.org/rfc/rfc1122, 1989.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** reference

@@ -8,5 +8,5 @@
 - **Check yourself:** Can you safely use a 12 V, 3 A power adapter on a 12 V device rated for 1 A if the polarity matches? (Yes)
 - **Sources:** Pressman, A. I., Billings, K., and Morey, T., "Switching Power Supply Design", 3rd ed., McGraw-Hill, 2009, Chapter 1.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** no link given; written from the named source, which has not been checked
 - **Area:** reference

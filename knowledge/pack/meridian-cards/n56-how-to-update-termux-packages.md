@@ -12,5 +12,5 @@
 - **Common mistakes:** Running `pkg upgrade` without `pkg update` first, or closing Termux mid-upgrade and leaving `dpkg` in an interrupted state.
 - **Sources:** Termux Wiki, "Package Management", https://wiki.termux.com/wiki/Package_Management, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** not confirmed: the site blocks automated browsers, so the link could not be opened on 2026-11-15 (not known to be dead)
 - **Area:** termux

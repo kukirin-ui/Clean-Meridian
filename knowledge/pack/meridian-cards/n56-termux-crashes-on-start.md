@@ -12,5 +12,5 @@
 - **Common mistakes:** Clearing Termux's app data in Android Settings before trying Failsafe mode, which permanently erases all files in `$HOME`.
 - **Sources:** Termux Wiki, "Recover a broken environment", https://wiki.termux.com/wiki/Recover_a_broken_environment, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** not confirmed: the site blocks automated browsers, so the link could not be opened on 2026-11-15 (not known to be dead)
 - **Area:** termux

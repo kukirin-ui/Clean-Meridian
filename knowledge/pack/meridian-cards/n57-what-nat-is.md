@@ -8,5 +8,5 @@
 - **Check yourself:** What extra information besides IP addresses does NAPT track to share one public IP among many devices? (Port numbers)
 - **Sources:** IETF RFC 3022, "Traditional IP Network Address Translator (Traditional NAT)", https://www.rfc-editor.org/rfc/rfc3022, 2001.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** reference

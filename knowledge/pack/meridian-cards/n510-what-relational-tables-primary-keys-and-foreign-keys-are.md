@@ -8,5 +8,5 @@
 - **Check yourself:** Can a primary key column contain `NULL` or duplicate values? (No)
 - **Sources:** PostgreSQL Documentation, "Constraints — Primary Keys and Foreign Keys", https://www.postgresql.org/docs/current/ddl-constraints.html, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** coding

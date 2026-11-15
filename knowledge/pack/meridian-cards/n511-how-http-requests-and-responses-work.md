@@ -8,5 +8,5 @@
 - **Check yourself:** Which HTTP method applies a partial modification to an existing resource rather than replacing the whole resource? (`PATCH`)
 - **Sources:** IETF RFC 9110, "HTTP Semantics", https://www.rfc-editor.org/rfc/rfc9110, 2022; MDN Web Docs, "HTTP request methods", https://developer.mozilla.org/en-US/docs/Web/HTTP/Methods, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** coding

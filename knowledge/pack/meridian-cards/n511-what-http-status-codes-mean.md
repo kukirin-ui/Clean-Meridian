@@ -8,5 +8,5 @@
 - **Check yourself:** Which status code class (`2xx`, `3xx`, `4xx`, or `5xx`) indicates that the fault lies on the server side rather than the client's request? (`5xx`)
 - **Sources:** IETF RFC 9110, "HTTP Semantics — Status Codes", https://www.rfc-editor.org/rfc/rfc9110#section-15, 2022; MDN Web Docs, "HTTP response status codes", https://developer.mozilla.org/en-US/docs/Web/HTTP/Status, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** coding

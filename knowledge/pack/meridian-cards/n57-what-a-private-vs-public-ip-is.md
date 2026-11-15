@@ -8,5 +8,5 @@
 - **Check yourself:** Is 10.1.2.3 a private or public address? (Private)
 - **Sources:** IETF RFC 1918, "Address Allocation for Private Internets", https://www.rfc-editor.org/rfc/rfc1918, 1996.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** reference

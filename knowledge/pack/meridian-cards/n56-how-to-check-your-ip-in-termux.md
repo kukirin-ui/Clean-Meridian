@@ -12,5 +12,5 @@
 - **Common mistakes:** Reading `127.0.0.1` under the `lo` (loopback) interface instead of `wlan0`.
 - **Sources:** Linux man-pages, `ip-address(8)`, https://man7.org/linux/man-pages/man8/ip-address.8.html, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** termux

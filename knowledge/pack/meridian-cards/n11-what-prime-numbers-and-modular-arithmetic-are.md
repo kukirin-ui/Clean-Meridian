@@ -8,5 +8,5 @@
 - **Check yourself:** What is `29 mod 6`? (`5`, since `29 = 4 × 6 + 5`)
 - **Sources:** Rosen, K. H., "Discrete Mathematics and Its Applications", 8th ed., McGraw-Hill, 2019, Chapter 4.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** no link given; written from the named source, which has not been checked
 - **Area:** reference

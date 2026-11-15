@@ -13,5 +13,5 @@
 - **Common mistakes:** Disabling audio drivers (such as Realtek HD Audio), touchpad utilities, or antivirus security agents in Startup apps.
 - **Sources:** Microsoft Support, "Configure startup applications in Windows", https://support.microsoft.com/en-us/windows/configure-startup-applications-in-windows-115a420a-0bff-4a6f-90e0-1934c844e473, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** windows

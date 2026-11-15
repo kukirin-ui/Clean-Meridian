@@ -13,5 +13,5 @@
 - **Common mistakes:** Testing your public IP from inside the same home network when your router does not support NAT hairpinning (loopback), which gives a false closed result.
 - **Sources:** Nmap Project, "Port Scanning Basics", https://nmap.org/book/man-port-scanning-basics.html, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** reference

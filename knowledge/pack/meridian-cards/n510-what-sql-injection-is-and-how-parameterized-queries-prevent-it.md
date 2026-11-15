@@ -8,5 +8,5 @@
 - **Check yourself:** Why can bound parameters in a prepared statement never alter the structure of the SQL query? (The database compiles the SQL syntax before binding parameters strictly as literal data)
 - **Sources:** OWASP Cheat Sheet Series, "SQL Injection Prevention Cheat Sheet", https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** coding

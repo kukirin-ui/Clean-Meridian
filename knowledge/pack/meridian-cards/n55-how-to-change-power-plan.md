@@ -12,5 +12,5 @@
 - **Common mistakes:** Leaving a laptop on Best performance while unplugged on battery, which prevents CPU idle states and drains battery much faster.
 - **Sources:** Microsoft Support, "Change the power mode for your Windows PC", https://support.microsoft.com/en-us/windows/change-the-power-mode-for-your-windows-pc-c2aff038-22c9-f46d-5ca0-78696fdf2de8, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** windows

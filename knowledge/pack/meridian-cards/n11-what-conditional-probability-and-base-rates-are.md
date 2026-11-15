@@ -8,5 +8,5 @@
 - **Check yourself:** Does `P(A | B)` generally equal `P(B | A)`? (No)
 - **Sources:** OpenStax, "Introductory Statistics 2e", Section 3.1–3.2, https://openstax.org/books/introductory-statistics-2e/pages/3-1-terminology, 2023.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** reference

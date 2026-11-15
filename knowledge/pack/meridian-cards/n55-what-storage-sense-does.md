@@ -8,5 +8,5 @@
 - **Check yourself:** Where in Windows 11 Settings do you configure Storage Sense? (System > Storage > Storage Sense)
 - **Sources:** Microsoft Support, "Manage drive space with Storage Sense", https://support.microsoft.com/en-us/windows/manage-drive-space-with-storage-sense-654f6ada-7bfc-45e5-96b1-e24c44f5123c, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** windows

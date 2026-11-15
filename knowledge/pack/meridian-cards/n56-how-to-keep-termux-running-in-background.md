@@ -12,5 +12,5 @@
 - **Common mistakes:** Assuming `tmux` or `termux-wake-lock` makes a process immune to Android force-stops, reboots, or out-of-memory kills.
 - **Sources:** Termux Wiki, "Termux-wake-lock", https://wiki.termux.com/wiki/Termux-wake-lock, 2026; Android Developers, "Processes and app lifecycle", https://developer.android.com/guide/components/activities/process-lifecycle, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** partly checked on 2026-11-15: 1 of 2 links opened; the rest block automated browsers
 - **Area:** termux

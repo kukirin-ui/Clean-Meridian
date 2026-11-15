@@ -11,5 +11,5 @@
 - **Common mistakes:** Running `termux-share` without installing the companion Termux:API app from the same release source, causing the command to hang.
 - **Sources:** Termux Wiki, "Termux-share", https://wiki.termux.com/wiki/Termux-share, 2026; Termux Wiki, "Termux:API", https://wiki.termux.com/wiki/Termux:API, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** not confirmed: the site blocks automated browsers, so the link could not be opened on 2026-11-15 (not known to be dead)
 - **Area:** termux

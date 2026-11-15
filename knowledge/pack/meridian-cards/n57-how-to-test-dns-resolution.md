@@ -13,5 +13,5 @@
 - **Common mistakes:** Using `ping` alone to test DNS, which does not show which DNS server answered or whether the answer came from local cache.
 - **Sources:** ISC BIND 9 Documentation, `nslookup(1)`, https://bind9.readthedocs.io/en/latest/manpages.html, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** reference

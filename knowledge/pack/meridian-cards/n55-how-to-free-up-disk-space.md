@@ -13,5 +13,5 @@
 - **Common mistakes:** Checking the Downloads box inside Temporary files without realizing it deletes personal downloaded files.
 - **Sources:** Microsoft Support, "Free up drive space in Windows", https://support.microsoft.com/en-us/windows/free-up-drive-space-in-windows-85529ccb-c365-490d-b548-831022bc9b32, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** windows

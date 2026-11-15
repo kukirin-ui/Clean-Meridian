@@ -8,5 +8,5 @@
 - **Check yourself:** Which type of encryption protects files on a stolen laptop hard drive? (Encryption at rest)
 - **Sources:** NIST SP 800-111, "Guide to Storage Encryption Technologies for End User Devices", https://csrc.nist.gov/pubs/sp/800/111/final, 2007; IETF RFC 8446, "TLS 1.3", https://www.rfc-editor.org/rfc/rfc8446, 2018.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** reference

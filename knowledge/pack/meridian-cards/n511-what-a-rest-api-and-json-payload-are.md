@@ -8,5 +8,5 @@
 - **Check yourself:** Does strict JSON syntax allow single-quoted strings or trailing commas after the last item in an object? (No)
 - **Sources:** IETF RFC 8259, "The JavaScript Object Notation (JSON) Data Interchange Format", https://www.rfc-editor.org/rfc/rfc8259, 2017; MDN Web Docs, "Working with JSON", https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting/JSON, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** coding

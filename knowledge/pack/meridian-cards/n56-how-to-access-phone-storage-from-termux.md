@@ -12,5 +12,5 @@
 - **Common mistakes:** Typing `~/storage/Downloads` with a capital `D`—Termux symlinks under `~/storage/` are all lowercase (`downloads`).
 - **Sources:** Termux Wiki, "Termux-setup-storage", https://wiki.termux.com/wiki/Termux-setup-storage, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** not confirmed: the site blocks automated browsers, so the link could not be opened on 2026-11-15 (not known to be dead)
 - **Area:** termux

@@ -8,5 +8,5 @@
 - **Check yourself:** Can a device on a properly configured guest network access a shared printer on your main LAN? (No)
 - **Sources:** Wi-Fi Alliance, "Wi-Fi Security", https://www.wi-fi.org/discover-wi-fi/security, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** checked in a browser on 2026-11-15: the source is a general Wi-Fi security page and does not explain guest isolation
 - **Area:** reference

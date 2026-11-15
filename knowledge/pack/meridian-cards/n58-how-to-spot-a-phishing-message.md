@@ -13,5 +13,5 @@
 - **Common mistakes:** Trusting a link simply because it starts with `https://`—attackers easily obtain free HTTPS certificates for lookalike domains.
 - **Sources:** CISA, "Recognizing and Reporting Phishing", https://www.cisa.gov/secure-our-world/recognize-and-report-phishing, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** not confirmed: the site blocks automated browsers, so the link could not be opened on 2026-11-15 (not known to be dead)
 - **Area:** reference

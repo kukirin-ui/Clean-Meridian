@@ -8,5 +8,5 @@
 - **Check yourself:** In the 3-2-1 rule, why must at least one backup copy be stored offsite or offline? (To survive local disasters like fire, theft, or ransomware encrypting connected drives)
 - **Sources:** CISA, "Data Backup Options", https://www.cisa.gov/sites/default/files/publications/data_backup_options.pdf, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** not confirmed: the site blocks automated browsers, so the link could not be opened on 2026-11-15 (not known to be dead)
 - **Area:** reference

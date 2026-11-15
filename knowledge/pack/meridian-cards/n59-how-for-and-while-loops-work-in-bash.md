@@ -14,5 +14,5 @@
 - **Common mistakes:** Writing `for line in $(cat file.txt)`—which splits lines at every space instead of newlines—instead of `while IFS= read -r line`.
 - **Sources:** GNU Bash Reference Manual, "Looping Constructs", https://www.gnu.org/software/bash/manual/bash.html#Looping-Constructs, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** not confirmed: the site blocks automated browsers, so the link could not be opened on 2026-11-15 (not known to be dead)
 - **Area:** coding

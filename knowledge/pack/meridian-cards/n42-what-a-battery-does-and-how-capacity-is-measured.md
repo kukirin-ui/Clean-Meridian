@@ -8,5 +8,5 @@
 - **Check yourself:** How many watt-hours are in a 5,000 mAh battery rated at 3.7 V? (`5 Ah × 3.7 V = 18.5 Wh`)
 - **Sources:** Linden, D. and Reddy, T. B., "Linden's Handbook of Batteries", 5th ed., McGraw-Hill, 2019, Chapter 1.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** no link given; written from the named source, which has not been checked
 - **Area:** reference

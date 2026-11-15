@@ -8,5 +8,5 @@
 - **Check yourself:** Which add-on is required to run `termux-wifi-connectioninfo` in Termux? (The `termux-api` package and Termux:API app)
 - **Sources:** Termux Wiki, "Termux:API", https://wiki.termux.com/wiki/Termux:API, 2026; Android Developers, "Wi-Fi scanning overview", https://developer.android.com/develop/connectivity/wifi/wifi-scan, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** partly checked on 2026-11-15: 1 of 2 links opened; the rest block automated browsers
 - **Area:** termux

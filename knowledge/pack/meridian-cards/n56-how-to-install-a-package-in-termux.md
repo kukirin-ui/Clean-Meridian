@@ -13,5 +13,5 @@
 - **Common mistakes:** Installing Termux from Google Play (deprecated) or mixing F-Droid and GitHub APKs, which breaks add-on permissions due to mismatched signing keys.
 - **Sources:** Termux Wiki, "Package Management", https://wiki.termux.com/wiki/Package_Management, 2026; Termux GitHub README, https://github.com/termux/termux-app#installation, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** partly checked on 2026-11-15: 1 of 2 links opened; the rest block automated browsers
 - **Area:** termux

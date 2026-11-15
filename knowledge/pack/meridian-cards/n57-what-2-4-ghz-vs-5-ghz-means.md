@@ -8,5 +8,5 @@
 - **Check yourself:** Which Wi-Fi band penetrates walls and covers longer distances better? (2.4 GHz)
 - **Sources:** IEEE Std 802.11-2020, "Wireless LAN Medium Access Control and Physical Layer Specifications", https://standards.ieee.org/ieee/802.11/7028/, 2020; Wi-Fi Alliance, "Wi-Fi CERTIFIED 6", https://www.wi-fi.org/discover-wi-fi/wi-fi-certified-6, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** checked in a browser on 2026-11-15: the standard cited has been replaced by a newer edition and the second link is general; needs a focused source
 - **Area:** reference

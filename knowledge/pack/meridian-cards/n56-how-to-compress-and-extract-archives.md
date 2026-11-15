@@ -13,5 +13,5 @@
 - **Common mistakes:** Running `zip backup.zip myfolder/` without `-r`, which creates an empty folder entry without its files, or extracting a messy zip without `-d` into your home directory.
 - **Sources:** GNU tar Manual, https://www.gnu.org/software/tar/manual/tar.html, 2026; Info-ZIP `unzip(1)` Manual, http://infozip.sourceforge.net/UnZip.html, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** partly checked on 2026-11-15: 1 of 2 links opened; the rest block automated browsers
 - **Area:** termux

@@ -13,5 +13,5 @@
 - **Common mistakes:** Granting Change permission on the Sharing tab while leaving the user with Read-only rights on the NTFS Security tab (Windows applies the more restrictive of the two).
 - **Sources:** Microsoft Support, "File sharing over a network in Windows", https://support.microsoft.com/en-us/windows/file-sharing-over-a-network-in-windows-b58704b2-f53a-4b82-7bc1-80f9994725bf, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** windows

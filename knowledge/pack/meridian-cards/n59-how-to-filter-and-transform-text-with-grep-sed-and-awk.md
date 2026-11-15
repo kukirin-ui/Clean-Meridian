@@ -12,5 +12,5 @@
 - **Common mistakes:** Using `sed -i` directly without testing on stdout first, or using `awk` without `-F` on comma- or colon-delimited files (default delimiter is whitespace).
 - **Sources:** GNU Grep Manual, https://www.gnu.org/software/grep/manual/grep.html, 2026; GNU Awk User's Guide, https://www.gnu.org/software/gawk/manual/gawk.html, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** not confirmed: the site blocks automated browsers, so the link could not be opened on 2026-11-15 (not known to be dead)
 - **Area:** coding

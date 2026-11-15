@@ -8,5 +8,5 @@
 - **Check yourself:** What should you do if a phone or laptop battery visibly swells? (Power it off, stop charging it, and take it to a qualified technician)
 - **Sources:** Electrical Safety Foundation International (ESFI), "Home Electrical Safety", https://www.esfi.org/home-electrical-safety/, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** checked in a browser on 2026-11-15: the source is a general home-safety page
 - **Area:** reference

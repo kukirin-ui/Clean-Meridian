@@ -8,5 +8,5 @@
 - **Check yourself:** Roughly how many volts of static discharge can damage sensitive microchips even though a human cannot feel it? (30 V to 100 V)
 - **Sources:** JEDEC Standard JESD625B, "Requirements for Handling Electrostatic-Discharge-Sensitive (ESDS) Devices", https://www.jedec.org/standards-documents/docs/jesd-625b, 2012.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** not confirmed: the site blocks automated browsers, so the link could not be opened on 2026-11-15 (not known to be dead)
 - **Area:** reference

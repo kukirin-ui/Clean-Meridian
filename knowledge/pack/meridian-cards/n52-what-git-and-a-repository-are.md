@@ -8,5 +8,5 @@
 - **Check yourself:** Where does Git store a repository's local commit history and branch metadata? (Inside the hidden `.git/` folder)
 - **Sources:** Chacon, S. and Straub, B., "Pro Git", 2nd ed., Apress, Chapter 1.1–1.3, https://git-scm.com/book/en/v2/Getting-Started-What-is-Git%3F, 2014.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** coding

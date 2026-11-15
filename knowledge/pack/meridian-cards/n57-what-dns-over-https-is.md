@@ -8,5 +8,5 @@
 - **Check yourself:** Which TCP port does DNS over HTTPS use? (443)
 - **Sources:** IETF RFC 8484, "DNS Queries over HTTPS (DoH)", https://www.rfc-editor.org/rfc/rfc8484, 2018.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** reference

@@ -8,5 +8,5 @@
 - **Check yourself:** What are the SI units for voltage, current, and resistance? (Volts V, amperes A, and ohms Ω)
 - **Sources:** Halliday, D., Resnick, R., and Walker, J., "Fundamentals of Physics", 12th ed., Wiley, 2021, Chapters 26–27; BIPM SI Brochure, https://www.bipm.org/en/publications/si-brochure, 2019.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** reference

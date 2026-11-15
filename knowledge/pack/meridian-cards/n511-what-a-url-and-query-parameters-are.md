@@ -8,5 +8,5 @@
 - **Check yourself:** Which part of a URL starting with `#` is never sent over the network to the HTTP server? (The fragment)
 - **Sources:** IETF RFC 3986, "Uniform Resource Identifier (URI): Generic Syntax", https://www.rfc-editor.org/rfc/rfc3986, 2005; MDN Web Docs, "What is a URL?", https://developer.mozilla.org/en-US/docs/Learn_web_development/Howto/Web_mechanics/What_is_a_URL, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** coding

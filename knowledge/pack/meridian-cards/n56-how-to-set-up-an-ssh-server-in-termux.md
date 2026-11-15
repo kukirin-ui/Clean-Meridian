@@ -13,5 +13,5 @@
 - **Common mistakes:** Forgetting `-p 8022`, leaving `sshd` running on untrusted public Wi-Fi, or failing to set a password or SSH key before connecting.
 - **Sources:** Termux Wiki, "Remote Access", https://wiki.termux.com/wiki/Remote_Access, 2026; OpenSSH Manual, `sshd(8)`, https://man.openbsd.org/sshd.8, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** partly checked on 2026-11-15: 1 of 2 links opened; the rest block automated browsers
 - **Area:** termux

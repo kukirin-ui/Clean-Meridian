@@ -10,7 +10,7 @@
 - **Why it works:** Manual IPv4 settings bypass DHCP leases and bind the adapter to a fixed address on your subnet.
 - **Stop when:** `ipconfig` shows your chosen IPv4 address and websites load normally.
 - **Common mistakes:** Picking an IP inside the router's active DHCP range, which causes an IP address conflict when another device joins.
-- **Sources:** Microsoft Support, "Change TCP/IP settings", https://support.microsoft.com/en-us/windows/change-tcp-ip-settings-bd0a07af-15f5-cd6a-363f-ca2b6f391ace, 2026.
+- **Sources:** Microsoft Support, "Change TCP/IP settings", https://support.microsoft.com/en-us/windows/experience/connectivity-networking/essential-network-settings-and-tasks-in-windows, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** checked in a browser on 2026-11-15: the old link was dead or out of date and was replaced with the current page
 - **Area:** windows

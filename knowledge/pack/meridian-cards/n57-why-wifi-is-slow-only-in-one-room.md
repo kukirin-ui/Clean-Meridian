@@ -11,7 +11,7 @@
 - **Why it works:** High-frequency radio waves attenuate sharply through dense building materials, forcing devices to drop to slow modulation rates.
 - **Stop when:** Signal strength in the room improves above `-65 dBm` and speed tests stabilize.
 - **Common mistakes:** Placing a mesh repeater inside the dead zone itself instead of halfway where it still receives a strong signal from the main router.
-- **Sources:** Wi-Fi Alliance, "Wi-Fi CERTIFIED EasyMesh", https://www.wi-fi.org/discover-wi-fi/wi-fi-certified-easymesh, 2026.
+- **Sources:** Wi-Fi Alliance, "Wi-Fi CERTIFIED EasyMesh", (link removed: page no longer exists), 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** checked in a browser on 2026-11-15: the linked page no longer exists and no replacement is confirmed
 - **Area:** reference

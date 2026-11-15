@@ -8,5 +8,5 @@
 - **Check yourself:** What is `log₂(64)`? (`6`, since `2⁶ = 64`)
 - **Sources:** OpenStax, "College Algebra 2e", Section 6.3–6.5, https://openstax.org/books/college-algebra-2e/pages/6-3-logarithmic-functions, 2021.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** reference

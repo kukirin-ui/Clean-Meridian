@@ -12,5 +12,5 @@
 - **Common mistakes:** Trying to install desktop ARM64 Debian `.deb` files, which fail because Termux uses `/data/data/com.termux/files/usr` instead of `/usr` and links against Android's bionic libc.
 - **Sources:** Termux Wiki, "Package Management", https://wiki.termux.com/wiki/Package_Management, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** not confirmed: the site blocks automated browsers, so the link could not be opened on 2026-11-15 (not known to be dead)
 - **Area:** termux

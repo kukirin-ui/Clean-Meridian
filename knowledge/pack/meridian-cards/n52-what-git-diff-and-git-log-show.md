@@ -8,5 +8,5 @@
 - **Check yourself:** Which flag makes `git diff` show changes that have already been added with `git add`? (`--staged` or `--cached`)
 - **Sources:** Git Documentation, `git-log(1)` and `git-diff(1)`, https://git-scm.com/docs/git-diff, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** coding

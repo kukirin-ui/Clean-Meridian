@@ -8,5 +8,5 @@
 - **Check yourself:** What frequency in hertz (Hz) does European mains AC electricity use? (50 Hz)
 - **Sources:** IEC 60038, "IEC standard voltages", https://webstore.iec.ch/publication/153, 2009.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** reference

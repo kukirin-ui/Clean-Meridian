@@ -13,5 +13,5 @@
 - **Common mistakes:** Updating BIOS/UEFI firmware or entering Safe Mode without having the 48-digit recovery key saved externally, which locks you out of your data permanently.
 - **Sources:** Microsoft Support, "Turn on device encryption", https://support.microsoft.com/en-us/windows/turn-on-device-encryption-0c453637-bc88-5f74-5105-741561aae838, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** windows

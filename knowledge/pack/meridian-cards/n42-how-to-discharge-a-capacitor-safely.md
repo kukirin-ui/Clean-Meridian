@@ -8,5 +8,5 @@
 - **Check yourself:** Why is shorting a charged high-voltage capacitor with a screwdriver dangerous? (It causes an explosive arc, flying molten metal, and component damage)
 - **Sources:** OSHA, "Electrical Safety - Capacitors", https://www.osha.gov/electrical, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** checked in a browser on 2026-11-15: the source is a general electrical-safety page; this card is a warning, not a procedure
 - **Area:** reference

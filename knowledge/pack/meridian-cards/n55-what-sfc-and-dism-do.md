@@ -8,5 +8,5 @@
 - **Check yourself:** Which command repairs the local backup component store before `sfc /scannow` runs? (`DISM /Online /Cleanup-Image /RestoreHealth`)
 - **Sources:** Microsoft Support, "Use the System File Checker tool to repair missing or corrupted system files", https://support.microsoft.com/en-us/windows/use-the-system-file-checker-tool-to-repair-missing-or-corrupted-system-files-79aa86cb-ca52-166a-92a3-966e85d4094e, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** windows

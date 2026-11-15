@@ -8,5 +8,5 @@
 - **Check yourself:** When Android kills the Termux app process, do background `tmux` sessions inside Termux survive? (No, the entire app process tree is terminated)
 - **Sources:** Android Developers, "Processes and app lifecycle", https://developer.android.com/guide/components/activities/process-lifecycle, 2026; Termux Wiki, "Termux-wake-lock", https://wiki.termux.com/wiki/Termux-wake-lock, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** partly checked on 2026-11-15: 1 of 2 links opened; the rest block automated browsers
 - **Area:** termux

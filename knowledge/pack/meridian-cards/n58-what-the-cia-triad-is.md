@@ -8,5 +8,5 @@
 - **Check yourself:** Which pillar of the CIA triad is protected by cryptographic checksums that detect file tampering? (Integrity)
 - **Sources:** NIST SP 800-53 Rev. 5, "Security and Privacy Controls for Information Systems and Organizations", https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final, 2020.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** reference

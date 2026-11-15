@@ -8,5 +8,5 @@
 - **Check yourself:** Where does Termux create symbolic links to Downloads and DCIM after storage permission is granted? (`~/storage/`)
 - **Sources:** Termux Wiki, "Internal and external storage", https://wiki.termux.com/wiki/Internal_and_external_storage, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** not confirmed: the site blocks automated browsers, so the link could not be opened on 2026-11-15 (not known to be dead)
 - **Area:** termux

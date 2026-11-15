@@ -8,5 +8,5 @@
 - **Check yourself:** What network settings does a DHCP server send besides an IP address? (Subnet mask, default gateway, and DNS servers)
 - **Sources:** IETF RFC 2131, "Dynamic Host Configuration Protocol", https://www.rfc-editor.org/rfc/rfc2131, 1997.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** reference

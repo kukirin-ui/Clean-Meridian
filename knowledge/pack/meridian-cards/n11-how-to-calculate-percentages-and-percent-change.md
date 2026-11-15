@@ -12,5 +12,5 @@
 - **Common mistakes:** Thinking a 20% increase followed by a 20% decrease returns to the original number (`100 × 1.20 = 120`, then `120 × 0.80 = 96`, a 4% net loss).
 - **Sources:** OpenStax, "Prealgebra 2e", Section 6.1–6.2, https://openstax.org/books/prealgebra-2e/pages/6-1-understand-percent, 2020.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** reference

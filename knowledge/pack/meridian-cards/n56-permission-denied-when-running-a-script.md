@@ -12,5 +12,5 @@
 - **Common mistakes:** Running `chmod +x` on a file inside `~/storage/downloads/` and wondering why permissions do not change on Android's virtual filesystem.
 - **Sources:** Termux Wiki, "Internal and external storage", https://wiki.termux.com/wiki/Internal_and_external_storage, 2026; Linux man-pages, `chmod(1)`, https://man7.org/linux/man-pages/man1/chmod.1.html, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** partly checked on 2026-11-15: 1 of 2 links opened; the rest block automated browsers
 - **Area:** termux

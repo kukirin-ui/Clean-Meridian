@@ -8,5 +8,5 @@
 - **Check yourself:** Do database indexes make `INSERT` and `UPDATE` operations faster or slightly slower? (Slightly slower, because indexes must be updated too)
 - **Sources:** SQLite Documentation, "Query Planning and Indexes", https://www.sqlite.org/queryplanner.html, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** coding

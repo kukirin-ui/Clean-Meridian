@@ -8,5 +8,5 @@
 - **Check yourself:** What operator should you use in Python to check whether a variable `x` is `None`? (`is`, as in `x is None`)
 - **Sources:** Python Software Foundation, "The Python Tutorial — More Control Flow Tools", https://docs.python.org/3/tutorial/controlflow.html, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** coding

@@ -8,5 +8,5 @@
 - **Check yourself:** What default firewall posture blocks any traffic that is not explicitly permitted? (Default deny)
 - **Sources:** NIST SP 800-41 Rev. 1, "Guidelines on Firewalls and Firewall Policy", https://csrc.nist.gov/pubs/sp/800/41/r1/final, 2009.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** checked in a browser on 2026-11-15: the source covers firewalls only; least privilege has no source yet
 - **Area:** reference

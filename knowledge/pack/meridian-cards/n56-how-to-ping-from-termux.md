@@ -12,5 +12,5 @@
 - **Common mistakes:** Running `ping 1.1.1.1` without `-c` and not knowing to press `Ctrl+C` (or `Volume Down + C`) to stop it.
 - **Sources:** Linux man-pages, `ping(8)`, https://man7.org/linux/man-pages/man8/ping.8.html, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** termux

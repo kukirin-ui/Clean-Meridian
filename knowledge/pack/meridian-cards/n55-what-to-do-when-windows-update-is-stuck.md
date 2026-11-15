@@ -13,5 +13,5 @@
 - **Common mistakes:** Holding the power button to force-shut down a PC during the "Working on updates" restart screen unless it has been completely frozen for several hours.
 - **Sources:** Microsoft Support, "Troubleshoot problems updating Windows", https://support.microsoft.com/en-us/windows/troubleshoot-problems-updating-windows-188c2b0f-10a7-d72f-65b8-32d177eb136c, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** windows

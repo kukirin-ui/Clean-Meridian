@@ -8,5 +8,5 @@
 - **Check yourself:** Does HTTPS prevent a malicious website owner from scamming you once you submit your credit card to their server? (No, HTTPS only secures the channel to that domain)
 - **Sources:** IETF RFC 8446, "The Transport Layer Security (TLS) Protocol Version 1.3", https://www.rfc-editor.org/rfc/rfc8446, 2018.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** reference

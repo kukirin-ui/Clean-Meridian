@@ -12,5 +12,5 @@
 - **Common mistakes:** Trying to view a password for a network the phone has never joined, or looking on Android 9 and older where plain-text passwords are hidden without root.
 - **Sources:** Google Android Help, "Connect to Wi-Fi networks on your Android device", https://support.google.com/android/answer/9075847, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** checked in a browser on 2026-11-15: the source confirms sharing by QR code; that the password is shown as text on every phone is not confirmed
 - **Area:** reference

@@ -8,5 +8,5 @@
 - **Check yourself:** Approximately how much AC current across the chest can trigger fatal heart rhythm disruption? (30 mA to 50 mA)
 - **Sources:** IEC 60479-1, "Effects of current on human beings and livestock - Part 1: General aspects", https://webstore.iec.ch/publication/2183, 2018.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** reference

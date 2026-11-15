@@ -8,5 +8,5 @@
 - **Check yourself:** Which join keeps every row from the left table even when there is no matching row in the right table? (`LEFT JOIN`)
 - **Sources:** PostgreSQL Documentation, "Joined Tables", https://www.postgresql.org/docs/current/queries-table-expressions.html#QUERIES-JOIN, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** coding

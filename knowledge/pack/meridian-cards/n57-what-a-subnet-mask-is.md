@@ -8,5 +8,5 @@
 - **Check yourself:** How many usable addresses does a /26 have? (2^6 - 2 = 62)
 - **Sources:** IETF RFC 950, "Internet Standard Subnetting Procedure", https://www.rfc-editor.org/rfc/rfc950, 1985; IETF RFC 4632, "Classless Inter-domain Routing (CIDR)", https://www.rfc-editor.org/rfc/rfc4632, 2006.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** reference

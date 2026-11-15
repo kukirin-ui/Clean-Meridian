@@ -12,5 +12,5 @@
 - **Common mistakes:** Typing the new password with a leading or trailing space, or forgetting a network when you do not have the password written down.
 - **Sources:** Google, "Connect to Wi-Fi networks on your Android device", https://support.google.com/android/answer/9075847, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** reference

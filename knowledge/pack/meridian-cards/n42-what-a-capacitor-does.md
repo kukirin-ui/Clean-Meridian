@@ -8,5 +8,5 @@
 - **Check yourself:** Does a capacitor block steady DC or steady AC once fully charged? (Steady DC)
 - **Sources:** Horowitz, P. and Hill, W., "The Art of Electronics", 3rd ed., Cambridge University Press, 2015, Chapter 1.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** no link given; written from the named source, which has not been checked
 - **Area:** reference

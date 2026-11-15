@@ -8,5 +8,5 @@
 - **Check yourself:** Which HTTP header tells the server the MIME format of the request body you are uploading? (`Content-Type`)
 - **Sources:** IETF RFC 9110, "HTTP Semantics — Content Negotiation", https://www.rfc-editor.org/rfc/rfc9110#section-12, 2022; MDN Web Docs, "HTTP headers", https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** coding

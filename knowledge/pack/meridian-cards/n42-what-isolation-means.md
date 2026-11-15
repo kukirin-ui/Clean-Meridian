@@ -6,7 +6,7 @@
 - **Example:** An UL- or CE-certified USB-C charger keeps a physical creepage gap of several millimeters on its circuit board between the 230 V AC input and the 5 V DC USB port.
 - **Common mistakes:** Using cheap uncertified phone chargers in wet bathrooms or while holding a metal-bodied phone connected to damaged cables.
 - **Check yourself:** How does a standard AC-to-DC power supply transfer energy across an isolation barrier without a direct wire connection? (Through a magnetic transformer)
-- **Sources:** IEC 62368-1, "Audio/video, information and communication technology equipment - Part 1: Safety requirements", https://webstore.iec.ch/publication/67948, 2023.
+- **Sources:** IEC 62368-1, "Audio/video, information and communication technology equipment - Part 1: Safety requirements", https://webstore.iec.ch/en/publication/69308, 2023.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** checked in a browser on 2026-11-15: the old link was dead or out of date and was replaced with the current page
 - **Area:** reference

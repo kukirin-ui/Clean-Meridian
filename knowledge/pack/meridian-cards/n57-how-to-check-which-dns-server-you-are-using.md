@@ -12,5 +12,5 @@
 - **Common mistakes:** Relying on legacy `getprop net.dns1` commands on modern Android versions, where those properties may be empty or ignore Private DNS.
 - **Sources:** Microsoft, "ipconfig", https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/ipconfig, 2026; Android Open Source Project, "DNS Resolver", https://source.android.com/docs/core/ota/modular-system/dns-resolver, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** checked in a browser on 2026-11-15: the Android source is background, not a guide to this setting
 - **Area:** reference

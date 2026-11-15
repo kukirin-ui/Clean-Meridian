@@ -8,5 +8,5 @@
 - **Check yourself:** Which device translates optical light signals from a fibre line into Ethernet? (An ONT or ONU)
 - **Sources:** NETGEAR Support, "Which Internet service providers are compatible with NETGEAR routers?", https://kb.netgear.com/000065704/, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** checked in a browser on 2026-11-15: the named NETGEAR article is about provider compatibility, not about what the two devices do; needs a better source
 - **Area:** reference

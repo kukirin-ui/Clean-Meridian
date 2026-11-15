@@ -13,5 +13,5 @@
 - **Common mistakes:** Leaving an external monitor or TV connected via HDMI where Windows is extending the desktop onto a switched-off second screen (`Win + P` switches display modes).
 - **Sources:** Microsoft Support, "Troubleshoot black screen or blank screen errors", https://support.microsoft.com/en-us/windows/troubleshoot-black-screen-or-blank-screen-errors-79bcd941-5c32-5da9-9a99-9ed1a53b0d94, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** windows

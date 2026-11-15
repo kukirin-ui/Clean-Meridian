@@ -8,5 +8,5 @@
 - **Check yourself:** Which average is more resistant to a single extreme outlier: mean or median? (Median)
 - **Sources:** OpenStax, "Introductory Statistics 2e", Section 2.5–2.7, https://openstax.org/books/introductory-statistics-2e/pages/2-5-measures-of-the-center-of-the-data, 2023.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** reference

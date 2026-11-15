@@ -12,5 +12,5 @@
 - **Common mistakes:** Using third-party "driver updater" utilities, which frequently install mismatched drivers or bundled adware.
 - **Sources:** Microsoft Support, "Update drivers manually in Windows", https://support.microsoft.com/en-us/windows/update-drivers-manually-in-windows-ec62f46c-ff14-c91d-eead-d7126dc1f7b6, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** windows

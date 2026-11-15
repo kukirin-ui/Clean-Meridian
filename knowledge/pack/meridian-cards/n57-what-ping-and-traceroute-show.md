@@ -8,5 +8,5 @@
 - **Check yourself:** Which command lists every intermediate router hop between your device and a destination? (`traceroute` or `tracert`)
 - **Sources:** IETF RFC 792, "Internet Control Message Protocol", https://www.rfc-editor.org/rfc/rfc792, 1981; Linux man-pages, `ping(8)`, https://man7.org/linux/man-pages/man8/ping.8.html, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** checked in a browser on 2026-11-15: the sources cover ping; the traceroute part has no source yet
 - **Area:** reference

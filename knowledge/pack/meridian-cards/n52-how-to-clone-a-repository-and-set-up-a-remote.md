@@ -12,5 +12,5 @@
 - **Common mistakes:** Adding a remote when `origin` already exists (use `git remote set-url origin <new-url>` to update an existing remote URL).
 - **Sources:** Git Documentation, `git-clone(1)` and `git-remote(1)`, https://git-scm.com/docs/git-remote, 2026.
 - **As of:** 2026-11
-- **Source check:** written from the named sources; the links have not been opened and confirmed yet
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
 - **Area:** coding
