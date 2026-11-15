@@ -130,11 +130,13 @@
     if (o.tool) { if (tools.debuggers.indexOf(o.tool) < 0) return { error: "That debugger does not handle " + LANGS[lang].label + "." }; tool = o.tool; }
     else if (tools.debuggers.length === 1) tool = tools.debuggers[0];
     if (o.bin && !okBin(o.bin)) return { error: "Bad tool path." };
-    var src = String(o.source || "");
+    var src = String(o.source || ""), map = {}, all = src ? src.split(/\r?\n/) : [];
+    if (all.length && all[all.length - 1] === "") all.pop();
+    all.forEach(function (l, i) { map[i + 1] = l; });
     return {
       id: String(o.id), key: /^[0-9a-f]{8}$/.test(o.key || "") ? o.key : randomKey(),
       lang: lang, tool: tool, forced: !!o.tool, bin: o.bin || "", cflags: o.cflags === "-O0" ? "-O0" : "-g -O0",
-      file: o.file, cwd: dirOf(o.file), base: baseOf(o.file), source: src, lines: src ? src.split(/\r?\n/).length : 0,
+      file: o.file, cwd: dirOf(o.file), base: baseOf(o.file), source: src, src: { total: all.length, map: map },
       breakpoints: [], seq: 0, pending: {}, launched: false, ended: false,
       view: { status: "starting", note: "", file: null, line: null, func: null, stack: [], locals: [], localsOf: "", evals: [], output: "", cut: 0 }
     };
@@ -300,8 +302,9 @@
     L.push('echo "__MD_TOOL__:' + K + ':$U:$T"');
     if (isC) { L.push("CC=$(command -v " + (s.lang === "cpp" ? "clang++" : "clang") + ")"); L.push('echo "__MD_TOOL__:' + K + ':clang:$CC"'); }
     L.push('if [ -z "$T" ]' + (isC ? ' || [ -z "$CC" ]' : "") + '; then echo "' + ctl(s, "FAIL", "tools") + '"; exit 1; fi');
-    /* folders left by sessions that are no longer running (the app was closed, the phone restarted) */
-    L.push('for O in "$B"/*; do [ -d "$O" ] || continue; o=$(cat "$O/pid" 2>/dev/null); if [ -n "$o" ]; then kill -0 "$o" 2>/dev/null && continue; elif [ -z "$(find "$O" -maxdepth 0 -mmin +2 2>/dev/null)" ]; then continue; fi; rm -rf "$O"; done');
+    /* folders left by sessions that are no longer running (the app was closed, the phone restarted); a process that
+       has ended but was never collected by its parent still has a PID, and counts as not running */
+    L.push('for O in "$B"/*; do [ -d "$O" ] || continue; o=$(cat "$O/pid" 2>/dev/null); if [ -n "$o" ]; then kill -0 "$o" 2>/dev/null && ! grep -q "^State:[[:space:]]*Z" "/proc/$o/status" 2>/dev/null && continue; elif [ -z "$(find "$O" -maxdepth 0 -mmin +2 2>/dev/null)" ]; then continue; fi; rm -rf "$O"; done');
     L.push('if [ -e "$D" ]; then echo "' + ctl(s, "FAIL", "running") + '"; exit 1; fi');
     L.push('mkdir -p "$D" || { echo "' + ctl(s, "FAIL", "folder") + '"; exit 1; }');
     L.push(KIDS);
@@ -393,9 +396,9 @@
     if (b.func) return okName(b.func) ? "" : "A function breakpoint needs a plain function name.";
     if (!okLine(b.line)) return "A breakpoint needs a line number.";
     if (b.file && b.file !== s.file) { if (!okFile(b.file) || /["\\;]/.test(baseOf(b.file))) return "That file name cannot be given to the debugger."; return ""; }
-    if (s.lines && b.line > s.lines) return "Line " + b.line + " is past the end of the file (" + s.lines + " lines).";
-    if (s.source) {
-      var text = s.source.split(/\r?\n/)[b.line - 1] || "";
+    if (s.src.total && b.line > s.src.total) return "Line " + b.line + " is past the end of the file (" + s.src.total + " lines).";
+    var text = s.src.map[b.line];
+    if (text !== undefined) {
       if (!text.trim()) return "Line " + b.line + " is empty: there is nothing to stop on.";
       if (s.lang === "python" ? /^\s*#/.test(text) : /^\s*\/\//.test(text)) return "Line " + b.line + " is only a comment: there is nothing to stop on.";
     }
@@ -485,6 +488,19 @@
     p.script = actionScript(s, p, opt);
     return { n: p.n, kind: kind, script: p.script, shown: shown, purpose: why };
   }
+  /* What an evaluation would send, for its bubble, without sending or recording anything. */
+  function preview(s, expr) {
+    var e = oneLine(expr);
+    if (!s.tool || !e) return { error: "Type an expression first." };
+    if (e.length > 400) return { error: "That expression is too long." };
+    return { shown: [evalWords(s, e)], purpose: "Evaluates the expression in the paused program. An expression that calls a function or assigns a value changes the program." };
+  }
+  /* Fixes the debugger of a C or C++ session before it starts (after the tool check of the one-pass run). */
+  function useTool(s, tool) {
+    if (s.launched || toolsFor(s.lang).debuggers.indexOf(tool) < 0) return false;
+    s.tool = tool; s.forced = true;
+    return true;
+  }
   /* Keeps waiting for an action whose job reported "running". */
   function collectScript(s, n, opt) {
     var p = s.pending[n];
@@ -526,6 +542,63 @@
     stopLines("q").forEach(function (l) { L.push("  " + l); });
     L.push("  n=$((n + 1))", "done", 'rmdir "$B" 2>/dev/null', 'echo "__MD_SWEPT__:$n"');
     return L.join("\n");
+  }
+
+  /* ---------- reading source, read-only ---------- */
+  var SRC_LINES = 400, SRC_BYTES = 300;
+  /* Prints `count` lines of a file from line `from`, each cut to a length that travels whole, and the file's line count.
+     file is the session's own file when it is left out. */
+  function sourceScript(s, file, from, count) {
+    file = file || s.file; from = Math.max(1, Math.floor(Number(from) || 1)); count = Math.min(SRC_LINES, Math.max(1, Math.floor(Number(count) || SRC_LINES)));
+    if (!okFile(file)) return null;
+    var f = q(file), K = s.key;
+    return ['if [ ! -r ' + f + ' ] || [ -d ' + f + ' ]; then echo "__MD_SRC__:' + K + ':0:-1"; exit 0; fi',
+      'echo "__MD_SRC__:' + K + ":" + from + ':$(grep -c "" < ' + f + ')"',
+      "tail -n +" + from + " < " + f + " | head -n " + count + " | cut -b1-" + SRC_BYTES,
+      'echo; echo "__MD_SRCEND__:' + K + '"'].join("\n");
+  }
+  /* Reads sourceScript's output: { ok, from, total, lines } or { ok: false, reason }. */
+  function readSource(s, text) {
+    var lines = clean(text).split("\n"), a = -1, b = -1, from = 0, total = 0, m;
+    var re = new RegExp("^__MD_SRC__:" + s.key + ":(\\d+):(-?\\d+)$"), end = "__MD_SRCEND__:" + s.key;
+    for (var i = 0; i < lines.length; i++) { if (a < 0 && (m = re.exec(lines[i].trim()))) { a = i; from = +m[1]; total = +m[2]; } else if (a >= 0 && lines[i].trim() === end) b = i; }
+    if (a >= 0 && total < 0) return { ok: false, reason: "The file could not be read." };
+    if (b < 0) return { ok: false, lost: true, reason: "The file's text did not arrive whole." };
+    if (a < 0) return { ok: false, lost: true, reason: "The start of the file's text was lost on the way." };
+    var got = lines.slice(a + 1, b);
+    if (got.length && got[got.length - 1] === "") got.pop();
+    got = got.slice(0, Math.max(0, total - from + 1));
+    return { ok: true, from: from, total: total, lines: got };
+  }
+  /* Gives the engine the text of the session's own file, so breakpoints can be checked before the debugger is asked and
+     node's local variables can be named. Lines can arrive in pieces. */
+  function setSource(s, from, lines, total) {
+    s.src.total = total;
+    lines.forEach(function (l, i) { s.src.map[from + i] = l; });
+    var out = [], n;
+    for (n = 1; n <= total && n <= 6000; n++) if (s.src.map[n] !== undefined) out.push(s.src.map[n]);
+    s.source = out.join("\n");
+  }
+  /* Source files under a folder (at most three levels down), for picking one. dir is a path or starts with $HOME or ~. */
+  function listScript(dir) {
+    dir = String(dir || "$HOME").replace(/^~(?=\/|$)/, "$HOME");
+    var rest = dir.replace(/^\$HOME/, "");
+    if (!/^(\$HOME|\/)/.test(dir) || /["`$\\\u0000-\u001f]/.test(rest)) return null;
+    return 'cd "' + dir + '" 2>/dev/null || { echo "__MD_LIST__:"; exit 0; }\necho "__MD_LIST__:$PWD"\n' +
+      "find . -maxdepth 3 -type f \\( -name '*.py' -o -name '*.js' -o -name '*.mjs' -o -name '*.cjs' -o -name '*.c' -o -name '*.cc' -o -name '*.cpp' -o -name '*.cxx' \\) " +
+      "-not -path '*/.*' -not -path '*/node_modules/*' -not -path '*/__pycache__/*' 2>/dev/null | head -n 120\necho \"__MD_LISTEND__\"";
+  }
+  function parseList(text) {
+    var lines = clean(text).split("\n"), dir = null, out = [], done = false;
+    lines.forEach(function (l) {
+      var m = /^__MD_LIST__:(.*)$/.exec(l);
+      if (m) { dir = m[1]; return; }
+      if (l === "__MD_LISTEND__") { done = true; return; }
+      if (dir && !done && /^\.\//.test(l)) { var f = dir.replace(/\/$/, "") + "/" + l.slice(2); if (okFile(f) && langOf(f)) out.push(f); }
+    });
+    if (dir === null || !done) return { ok: false, reason: "The list did not arrive." };
+    if (dir === "") return { ok: false, reason: "That folder could not be opened." };
+    return { ok: true, dir: dir, files: out.sort() };
   }
 
   /* ---------- one pass without Core ---------- */
@@ -795,6 +868,7 @@
       if (!m) { if (!/^__MD_|^exit \d+$|^\[earlier output trimmed\]$/.test(l.trim()) && l.trim()) build.push(l); return; }
       seen[m[1]] = m[2] == null ? "" : m[2];
       if (m[1] === "TOOL") noteTool(s, m[2] || "");
+      if (m[1] === "READY") s.ready = true;
       if (m[1] === "REAL" && okFile(m[2]) && !(s.lang === "python" && /;;/.test(m[2]))) s.real = m[2];
     });
     if (s.over) return false;
@@ -860,6 +934,14 @@
     s.over = true; s.ended = true; s.view.status = "killed"; s.view.note = STOPPED_BY_ANDROID + ". " + ANDROID_HINT;
     return true;
   }
+  /* An action's job ended without its answer (Termux was closed, the job was replaced). The action is forgotten so the
+     session is not stuck waiting; the page offers Refresh. */
+  function forget(s, n) {
+    if (!s.pending[n]) return false;
+    delete s.pending[n];
+    if (s.view.status === "running") { s.view.status = "paused"; s.view.note = "The last step's answer did not arrive. Press Refresh to ask the debugger where the program is."; }
+    return true;
+  }
   /* The user pressed Stop and the job was cancelled before it could say so. */
   function userStopped(s) {
     if (s.over) return false;
@@ -887,7 +969,8 @@
     langOf: langOf, toolsFor: toolsFor, readsInput: readsInput, createSession: createSession, purpose: purpose, declared: declared,
     sessionScript: sessionScript, action: action, collectScript: collectScript, pauseScript: pauseScript,
     stopScript: stopScript, stopAllScript: stopAllScript, snapshotScript: snapshotScript,
-    readAnswer: readAnswer, readSession: readSession, jobLost: jobLost, userStopped: userStopped,
+    readAnswer: readAnswer, readSession: readSession, jobLost: jobLost, userStopped: userStopped, forget: forget, preview: preview, useTool: useTool,
+    sourceScript: sourceScript, readSource: readSource, setSource: setSource, listScript: listScript, parseList: parseList,
     probeScript: probeScript, parseProbe: parseProbe, open: open, onOpen: onOpen, util: { jsNames: jsNames, clean: clean, breakRefusal: breakRefusal, missing: missing }
   };
 })(typeof window !== "undefined" ? window : globalThis);

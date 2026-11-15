@@ -662,6 +662,39 @@ html:root body .cmdlock .cmdedit { position: absolute; right: 6px; top: 6px; wid
   .pmdiag { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: 16px; align-items: start; }
 }
 .pmtools { margin-top: 6px; }
+/* ---------- Debugger (meridian-debug.js) ---------- */
+.dbg .dbgtabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.dbg .dbgtabs .ghost { width: auto; flex: 1 1 120px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; text-align: left; overflow: hidden; }
+.dbg .dbgtabs .ghost.on { border-color: var(--accent); color: var(--accent); }
+.dbg .dbgtabs small { font: 11px/1.2 system-ui, sans-serif; color: var(--muted, #9aa3b5); white-space: nowrap; }
+.dbg #dbgpath, .dbg #dbgexpr { width: 100%; min-width: 0; box-sizing: border-box; min-height: 44px; padding: 0 12px; border-radius: 12px; font: var(--term-size, 13px)/1.4 ui-monospace, "JetBrains Mono", monospace; }
+.dbg .dbgst { margin: 0; font: 700 14px/1.35 system-ui, sans-serif; overflow-wrap: anywhere; }
+.dbg .dbgst.s-paused { color: var(--accent); }
+.dbg .dbgst.s-fault, .dbg .dbgst.s-failed, .dbg .dbgst.s-killed { color: var(--pm-er, #f87171); }
+.dbg .dbgst.s-finished { color: var(--pm-ok, #34d399); }
+.dbg .dbgnote { overflow-wrap: anywhere; }
+.dbg .dbgsrc { max-height: 46vh; min-height: 96px; overflow: auto; overscroll-behavior: contain; border: 1px solid var(--q-frame, var(--line)); border-radius: 12px; background: rgba(0,0,0,.45); font: var(--term-size, 12.5px)/1.5 ui-monospace, "JetBrains Mono", monospace; -webkit-user-select: none; user-select: none; }
+.dbg .dbgln { display: flex; min-width: max-content; cursor: pointer; }
+.dbg .dbgln i { flex: none; width: 4.2em; padding: 3px 8px 3px 4px; text-align: right; font-style: normal; color: var(--muted, #9aa3b5); position: sticky; left: 0; background: rgba(8,10,16,.96); }
+.dbg .dbgln span { padding: 3px 12px 3px 8px; white-space: pre; }
+.dbg .dbgln.bp i { color: var(--pm-er, #f87171); font-weight: 700; }
+.dbg .dbgln.sel { outline: 1px solid var(--accent); outline-offset: -1px; }
+.dbg .dbgln.cur span, .dbg .dbgln.cur i { background: rgba(59,158,255,.22); color: var(--fg); }
+.dbg .dbgmore { width: 100%; border-radius: 0; }
+.dbg .dbgbar .btn, .dbg .dbgbar .ghost { flex: 1 1 132px; min-width: 0; }
+.dbg .dbgback { width: auto; min-height: 44px; }
+.dbg .dbglist { display: flex; flex-direction: column; gap: 6px; max-height: 40vh; overflow: auto; }
+.dbg .dbglist .ghost { justify-content: flex-start; text-align: left; overflow-wrap: anywhere; height: auto; padding: 8px 12px; font: 12.5px/1.35 ui-monospace, monospace; }
+.dbg .dbgkv, .dbg .dbgfr { display: grid; grid-template-columns: minmax(0, 34%) minmax(0, 1fr); gap: 8px; padding: 4px 0; font: 12.5px/1.4 ui-monospace, monospace; }
+.dbg .dbgkv b, .dbg .dbgfr b { font-weight: 600; color: var(--accent); overflow-wrap: anywhere; }
+.dbg .dbgkv span, .dbg .dbgfr span { overflow-wrap: anywhere; white-space: pre-wrap; }
+.dbg .dbgkv i { font-style: normal; color: var(--muted, #9aa3b5); }
+.dbg .dbgfr.lib b, .dbg .dbgfr.lib span { color: var(--muted, #9aa3b5); }
+.dbg .dbgeval { display: flex; flex-wrap: wrap; gap: 8px; }
+.dbg .dbgeval input { flex: 1 1 160px; }
+.dbg .dbgeval .ghost { width: auto; flex: 0 0 auto; }
+.dbg .dbgout { margin: 0; max-height: 34vh; overflow: auto; padding: 8px 10px; border-radius: 10px; background: rgba(0,0,0,.45); font: var(--term-size, 12px)/1.45 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.dbg .dbgdoc, .dbg .dbgrep { min-width: 0; }
 .pmcard { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 16px; background: var(--pm-tile); border: 1px solid var(--pm-edge); }
 .pmlbl { font-size: 16px; font-weight: 700; color: var(--fg); }
 .pmplan #goal { min-height: 84px !important; height: 92px !important; margin: 0 !important; font-size: 15px; line-height: 1.45; }
@@ -805,6 +838,7 @@ html:root body .winbody details > summary:not(.v16sum) { min-height: 44px; displ
 <script src="meridian-diag.js"></script>
 <script src="meridian-diag-methods.js"></script>
 <script src="meridian-diag-code.js"></script>
+<script src="meridian-debug.js"></script>
 <script src="mfx-sound.js"></script>
 <script>
 /*#include mshell.js#*/
@@ -2153,7 +2187,7 @@ function bindTermuxFix(root) {
 // Sizes are remembered per screen. One finger still scrolls; nothing happens until a second finger lands.
 const ZOOM_TERM_MIN = 8, ZOOM_TERM_MAX = 32, ZOOM_PAGE_MIN = 0.65, ZOOM_PAGE_MAX = 2, ZOOM_PAGE_START = 0.8;
 function zoomIsSettings() { return view === "settings" || view === "support" || (view === "tools" && (more === "about" || more === "privacy" || more === "docs")); }
-function zoomIsMain() { return view === "home" || view === "diagnose" || view === "build" || view === "plan" || view === "files" || view === "apis" || (view === "tools" && (more === "menu" || !more)); }
+function zoomIsMain() { return view === "home" || view === "diagnose" || view === "debug" || view === "build" || view === "plan" || view === "files" || view === "apis" || (view === "tools" && (more === "menu" || !more)); }
 var ZOOM_MAIN = 0.96;
 function zoomKey(kind) { if (kind !== "term" && view === "home") return "home-page"; if (kind !== "term" && zoomIsMain()) return "main-pages"; if (kind !== "term" && zoomIsSettings()) return "settings-pages"; return view + (more && more !== "menu" ? "/" + more : ""); }
 /* 2.5.0: one page size for every page, sheet and settings screen (key m-fs-zoom-parallel), the same 0.8 start as every Meridian app;
@@ -4681,6 +4715,7 @@ function toolsPage() {
     + '<p class="sec work">' + esc(t("work")) + '</p>' + '<p class="deskhint">' + esc(t("termuxWorkD")) + '</p><div class="grid">'
     + homeTile("go", "files", "Files", t("files"))
     + homeTile("go", "console", "Console", t("console"))
+    + homeTile("go", "debug", "repair", "Debugger")
     + tile("pc", "Debian", t("linuxPc"))
     + '</div><div class="bend"></div><p class="sec mach">' + esc(t("parAgent")) + '</p>' + '<p class="deskhint">' + esc(t("parAgentD")) + '</p><div class="grid">'
     + tile("desk", "uptime", t("deskName"))
@@ -4707,6 +4742,7 @@ function windowTitle() {
   }
   if (view === "plan") return t("titlePlan");
   if (view === "diagnose") return t("titleDiag");
+  if (view === "debug") return "Debugger";
   if (view === "support") return "Support";
   if (view === "apis") {
     if (openCmd !== "" && APIS[Number(openCmd)]) return APIS[Number(openCmd)][0];
@@ -4767,12 +4803,12 @@ function supportPage() {   /* questions, bug reports and ideas: an email to the 
 // The prompt cursor in the title bar is only for screens where commands are typed or run.
 // The prompt cursor in the title bar is only for screens where commands are typed or run.
 function commandScreen() {
-  if (view === "console" || view === "plan" || view === "build" || view === "diagnose") return true;
+  if (view === "console" || view === "plan" || view === "build" || view === "diagnose" || view === "debug") return true;
   return view === "tools" && (more === "commands" || more === "fixes" || more === "mesh" || more === "pc");
 }
 function render() {
   const main = document.getElementById("main");
-  const map = { home: homePage, build: buildPage, diagnose: diagnosePage, plan: planPage, key: keyPage, apis: apisPage, tools: toolsPage, console: consoleView, files: filesPage, setup: setupPage, support: supportPage, settings: settingsPage };
+  const map = { home: homePage, build: buildPage, diagnose: diagnosePage, debug: debugPage, plan: planPage, key: keyPage, apis: apisPage, tools: toolsPage, console: consoleView, files: filesPage, setup: setupPage, support: supportPage, settings: settingsPage };
   const place = [view, more, openCmd, editing ? "1" : "0", cwd || "", String(sessionIx), selectMode ? "1" : "0"].join(":");
   const same = place === window.__place;
   window.__sameRender = same;
@@ -5841,6 +5877,18 @@ function jobOpen(cmd, meta, opt) {
   const h = { id: id, phone: false, cmd: cmd, kind: kind };
   JOBS.push(h);
   if (meta) pjPend(pjPend().concat([{ id: id, title: meta.title, cmd: meta.cmd, ses: meta.ses || "", ts: Date.now() }]).slice(-10));
+  return h;
+}
+/* Debugger jobs (meridian-debug.js). A live debug session is one long job and each of its steps is a short quiet one.
+   Sessions have their own limit (MeridianDebug.LIMIT), apart from the Console's PAR_MAX, and need Core, because a session
+   and its steps are more than one job at a time. Returns the handle, "limit", "nocore", or what jobOpen returns. */
+function jobOpenDebug(cmd, session) {
+  if (session) {
+    if (!pjCore()) return "nocore";
+    if (JOBS.filter(function (j) { return j.kind === "debug"; }).length >= window.MeridianDebug.LIMIT) return "limit";
+  }
+  const h = jobOpen(cmd, null, {});
+  if (session && h && typeof h === "object") h.kind = "debug";
   return h;
 }
 function jobDrop(h) { h.dead = true; const i = JOBS.indexOf(h); if (i >= 0) JOBS.splice(i, 1); }
@@ -9420,6 +9468,548 @@ familyRunCheck();
 })();
 
 
+</script>
+<script id="parallel-debugger-js">
+/* ---------- Debugger (meridian-debug.js) ---------- */
+/* The page of the debugger engine. The engine builds every script and reads every answer; this block shows them, asks
+   before anything runs, and starts the jobs.
+   What the user approves, and when:
+     Read file            a sheet with the read-only script, before a file's text is fetched
+     Start debug session  a sheet with the whole session script and what each button will send. After Run, the session's
+                          own buttons (Continue, Step, Pause, Stop, breakpoints) work on one tap, and the page may read
+                          the source lines around where the program stops.
+     Evaluate             a sheet with the debugger command, every time
+     Run to breakpoint    (without Meridian Core) a sheet with the whole one-pass script
+   Nothing reaches jobOpenDebug() before its sheet's Run was pressed with the script unchanged: dbgRun() refuses it.
+   Sessions end, and their folders in Termux are removed, on Stop, when the user leaves the Debugger, after the idle
+   time, and when Parallel is opened again after it was closed with a session running. */
+(function () {
+  "use strict";
+  var MDB = window.MeridianDebug;
+  if (!MDB) return;
+  var TERMUX_HOME = "/data/data/com.termux/files/home", LIVE_KEY = "md-debug-live", MAX_DOCS = 4, WINDOW = 400;
+  var dbg = { docs: [], cur: -1, path: "", list: null, listDir: "", note: "", seq: 0, watch: 0, left: false };
+  var LANG = { python: "Python", javascript: "JavaScript", c: "C", cpp: "C++" };
+  var E = function (s) { return esc(String(s == null ? "" : s)); };
+  function core() { try { return pjCore(); } catch (e) { return false; } }
+  function doc() { return dbg.docs[dbg.cur] || null; }
+  function live(d) { return !!(d && d.job && !d.s.over); }
+  function liveCount() { return dbg.docs.filter(live).length; }
+  function say(text) { try { toast(text); } catch (e) {} }
+  function fullPath(p) {
+    p = String(p || "").trim();
+    if (/^~(\/|$)/.test(p)) p = TERMUX_HOME + p.slice(1);
+    else if (/^\$HOME(\/|$)/.test(p)) p = TERMUX_HOME + p.slice(5);
+    else if (p && p.charAt(0) !== "/") { var base = String(typeof cwd === "string" ? cwd : "$HOME").replace(/^\$HOME/, TERMUX_HOME).replace(/^~/, TERMUX_HOME); p = base.replace(/\/$/, "") + "/" + p; }
+    return p.replace(/\/{2,}/g, "/");
+  }
+  function shortPath(p) { p = String(p || ""); return p.indexOf(TERMUX_HOME) === 0 ? "~" + p.slice(TERMUX_HOME.length) : p; }
+  function nameOf(p) { var i = String(p).lastIndexOf("/"); return i < 0 ? String(p) : String(p).slice(i + 1); }
+  function remember() {
+    try { localStorage.setItem(LIVE_KEY, JSON.stringify(dbg.docs.filter(live).map(function (d) { return { id: d.s.id, job: d.job.id || "" }; }))); } catch (e) {}
+  }
+
+  /* ---------- running jobs: only what a sheet showed, or what belongs to a session whose sheet was accepted ---------- */
+  function allowed(d, script) { return !!(d && (d.ok[script] === true || d.approved === true)); }
+  /* Starts one debugger job and reads it until it ends. done(out, lost). Returns "" or the reason it did not start. */
+  function dbgRun(d, script, done, opt) {
+    opt = opt || {};
+    if (!script) return "There is nothing to run.";
+    if (!allowed(d, script)) return "That command was not shown to you first, so it was not run.";
+    var no = refuseCmd(script);
+    if (no) return no;
+    var h = null;
+    try { h = jobOpenDebug(script, !!opt.session); } catch (e) { h = String(e); }
+    if (h === "limit") return "Two debug sessions are already running. Stop one of them first.";
+    if (h === "nocore") return "Live stepping needs Meridian Core. Without it only one command runs at a time.";
+    if (h === "busy") return "Another command is still running. Without Meridian Core only one command runs at a time: wait for it, or press Stop in the Console.";
+    if (h === "missing") return "Termux is not installed.";
+    if (!h || typeof h === "string") return String(h || "Termux did not take the command.");
+    if (opt.session) d.job = h;
+    var started = Date.now();
+    h.dbgTimer = setInterval(function () {
+      var st = null;
+      try { st = JSON.parse(jobPoll(h)); } catch (e) { return; }
+      if (!st) return;
+      if (opt.progress && st.out) opt.progress(String(st.out));
+      if (!st.done) { if (opt.maxMs && Date.now() - started > opt.maxMs) { clearInterval(h.dbgTimer); try { jobCancel(h); } catch (e2) {} done("", true); } return; }
+      clearInterval(h.dbgTimer);
+      done(String(st.out || ""), false);
+    }, opt.session ? 400 : 200);
+    return "";
+  }
+  /* The sheet every debugger script goes through. The script is the engine's: a changed script is not run. */
+  function approve(d, title, script, why, go) {
+    askRun(title, script, null, why + " This script is the debugger's own and cannot be changed here.", function (line) {
+      if (String(line) !== String(script)) { say("The debugger's script was changed, so nothing was run. Use the Console for your own commands."); return; }
+      d.ok[script] = true;
+      go();
+    });
+  }
+  function fail(d, text) { d.msg = text; say(text); paint(); }
+
+  /* ---------- documents: one per open file ---------- */
+  function newDoc(file, line) {
+    var id = "d" + Date.now().toString(36).slice(-5) + (++dbg.seq).toString(36);
+    var s = MDB.createSession({ id: id.slice(0, 10), file: file });
+    if (s.error) return s;
+    return { s: s, file: file, shown: file, sel: line || 0, bps: line ? [{ line: line }] : [], src: {}, ok: {}, approved: false, job: null, phase: "new", msg: "", evalText: "", busy: false, want: line || 0 };
+  }
+  function srcOf(d, file) { return d.src[file] || (d.src[file] = { total: 0, map: {}, from: 0, to: 0, failed: "" }); }
+  function openFile(path, line) {
+    var file = fullPath(path);
+    if (!file) { say("Type the path of a source file first."); return; }
+    var at = -1;
+    dbg.docs.forEach(function (d, i) { if (d.file === file && !d.s.ended) at = i; });
+    if (at >= 0) { dbg.cur = at; if (line) { dbg.docs[at].sel = line; dbg.docs[at].want = line; } paint(); return; }
+    if (dbg.docs.length >= MAX_DOCS) { say("Close one of the open files first."); return; }
+    var d = newDoc(file, line);
+    if (d.error) { say(d.error); return; }
+    dbg.docs.push(d); dbg.cur = dbg.docs.length - 1;
+    paint();
+    askSource(d, d.file, 1);
+  }
+  function closeDoc(i) {
+    var d = dbg.docs[i];
+    if (!d) return;
+    if (live(d)) { say("Stop the session first."); return; }
+    dbg.docs.splice(i, 1);
+    dbg.cur = Math.min(dbg.cur, dbg.docs.length - 1);
+    paint();
+  }
+  /* reading source: a sheet before a session, on its own within an approved session */
+  function askSource(d, file, from) {
+    var script = MDB.sourceScript(d.s, file, from, WINDOW);
+    if (!script) { fail(d, "That file name cannot be read from here."); return; }
+    var why = "Reads lines " + from + " to " + (from + WINDOW - 1) + " of " + shortPath(file) + " so you can see the program and choose where it should stop. Nothing is changed and nothing is run.";
+    if (d.approved) { fetchSource(d, file, from, script); return; }
+    approve(d, "Read file", script, why, function () { fetchSource(d, file, from, script); });
+  }
+  function fetchSource(d, file, from, script) {
+    var sc = srcOf(d, file);
+    if (sc.loading) return;
+    sc.loading = true; sc.failed = "";
+    var no = dbgRun(d, script, function (out, lost) {
+      sc.loading = false;
+      var r = lost ? { ok: false, reason: "Reading the file took too long." } : MDB.readSource(d.s, out);
+      if (!r.ok) { sc.failed = r.reason; paint(); return; }
+      sc.total = r.total;
+      r.lines.forEach(function (l, i) { sc.map[r.from + i] = l; });
+      if (!sc.from || r.from < sc.from) sc.from = r.from;
+      sc.to = Math.max(sc.to, r.from + r.lines.length - 1);
+      if (file === d.file) MDB.setSource(d.s, r.from, r.lines, r.total);
+      if (d.phase === "new") d.phase = "ready";
+      d.scroll = true;
+      paint();
+    }, { maxMs: 30000 });
+    if (no) { sc.loading = false; sc.failed = no; paint(); }
+    else paint();
+  }
+  /* after a stop: make sure the lines around the current place are on screen */
+  function follow(d) {
+    var v = d.s.view;
+    if (!v.file || !v.line) return;
+    d.shown = v.file; d.scroll = true;
+    var sc = srcOf(d, v.file);
+    if (sc.failed || sc.loading) return;
+    if (sc.map[v.line] === undefined && d.approved && live(d) && !/^node:|^</.test(v.file)) {
+      var from = Math.max(1, v.line - Math.floor(WINDOW / 2));
+      var script = MDB.sourceScript(d.s, v.file, from, WINDOW);
+      if (script) fetchSource(d, v.file, from, script);
+    }
+  }
+
+  /* ---------- a live session (with Meridian Core) ---------- */
+  function startSession(d) {
+    var s = d.s;
+    if (d.phase !== "ready" || live(d)) return;
+    if (!core()) { say("Live stepping needs Meridian Core. Use Run to breakpoint."); return; }
+    if (liveCount() >= MDB.LIMIT) { say("Two debug sessions are already running. Stop one of them first."); return; }
+    var input = MDB.readsInput(s.lang, s.source);
+    if (input && s.lang === "python") { fail(d, input); return; }
+    var script = MDB.sessionScript(s), tool = s.tool || "lldb";
+    var buttons = MDB.declared(tool).map(function (b) { return b[0] + " sends " + b[1]; }).join("; ");
+    var why = MDB.purpose(s) + " While it runs, each button writes one debugger command into its pipe (" + buttons + "), Pause interrupts the program, and the page reads the source lines around where the program stops." + (input ? " " + input : "");
+    approve(d, "Start debug session", script, why, function () {
+      if (liveCount() >= MDB.LIMIT) { say("Two debug sessions are already running. Stop one of them first."); return; }
+      d.approved = true; d.phase = "starting"; d.msg = ""; d.begun = false;
+      var no = dbgRun(d, script, function (out, lost) { sessionEnded(d, out); }, { session: true, progress: function (out) { sessionOut(d, out); } });
+      if (no) { d.approved = false; d.phase = "ready"; d.job = null; fail(d, no); return; }
+      remember(); watch(); paint();
+    });
+  }
+  function sessionOut(d, out) {
+    var s = d.s, changed = MDB.readSession(s, out);
+    if (s.ready && !d.begun && !s.ended) {
+      d.begun = true;
+      act(d, "start", { breakpoints: d.bps.map(function (b) { return { line: b.line }; }) });
+    }
+    if (changed) paint();
+  }
+  function sessionEnded(d, out) {
+    var s = d.s;
+    MDB.readSession(s, out);
+    if (!s.over) { if (d.stopping) MDB.userStopped(s); else MDB.jobLost(s); }
+    d.job = null; d.busy = false; d.phase = "ended"; d.approved = false; d.stopping = false;
+    remember(); paint();
+    try { announce("Debug session ended. " + s.view.note); } catch (e) {}
+  }
+  /* one action of a session: build it, run it, read it, and keep asking while the program runs */
+  function act(d, kind, arg) {
+    var s = d.s;
+    if (!live(d) || d.busy) return;
+    var a = MDB.action(s, kind, arg);
+    if (a.error) { say(a.error); paint(); return; }
+    if (!a.script) { paint(); return; }
+    d.busy = true; d.msg = "";
+    runStep(d, a.script, a.n);
+    paint();
+  }
+  function runStep(d, script, n) {
+    var s = d.s;
+    var no = dbgRun(d, script, function (out, lost) {
+      var r = lost ? { state: "partial" } : MDB.readAnswer(s, out);
+      if (r.state === "running" && live(d)) {
+        paint();
+        setTimeout(function () { if (!live(d)) { d.busy = false; return; } var c = MDB.collectScript(s, n); if (c) runStep(d, c, n); else { d.busy = false; paint(); } }, 250);
+        return;
+      }
+      d.busy = false;
+      if (r.state === "partial") MDB.forget(s, n);
+      if (r.state === "done") {
+        follow(d);
+        s.breakpoints.forEach(function (b) { if (b.state === "refused" && !b.told) { b.told = true; say("Breakpoint on " + (b.func ? b.func + "()" : "line " + b.line) + " was not set. " + b.note); } });
+        d.bps = s.breakpoints.filter(function (b) { return b.line && b.file === s.file && b.state !== "refused"; }).map(function (b) { return { line: b.line }; });
+        try { announce(statusLine(d)); } catch (e) {}
+      }
+      paint();
+    }, { maxMs: (MDB.WAIT_SECS + 40) * 1000 });
+    if (no) { d.busy = false; MDB.forget(s, n); fail(d, no); }
+  }
+  function pause(d) {
+    if (!live(d) || d.s.view.status !== "running") return;
+    var script = MDB.pauseScript(d.s);
+    var no = dbgRun(d, script, function () {}, { maxMs: 15000 });
+    if (no) say(no);
+  }
+  function stop(d, quiet) {
+    if (!d || !d.job || d.stopping) return;
+    d.stopping = true;
+    var h = d.job, script = MDB.stopScript(d.s);
+    var end = function () { try { jobCancel(h); } catch (e) {} };
+    var no = dbgRun(d, script, end, { maxMs: 12000 });
+    if (no) end();
+    if (!quiet) paint();
+  }
+  /* The session timers also notice two things the page is never told: the user left the Debugger, and Core went away. */
+  function watch() {
+    if (dbg.watch) return;
+    dbg.watch = setInterval(function () {
+      var any = dbg.docs.filter(live);
+      if (!any.length) { clearInterval(dbg.watch); dbg.watch = 0; return; }
+      if (view !== "debug") {
+        any.forEach(function (d) { stop(d, true); });
+        if (!dbg.left) { dbg.left = true; say("You left the Debugger, so its sessions were ended and their folders removed."); }
+        return;
+      }
+      dbg.left = false;
+      var lost = !core();
+      any.forEach(function (d) { if (!!d.coreLost !== lost) { d.coreLost = lost; paint(); } });
+    }, 500);
+  }
+
+  /* ---------- one run to a breakpoint (without Meridian Core) ---------- */
+  function runOnce(d) {
+    var s = d.s;
+    if (d.phase !== "ready" || d.busy) return;
+    var line = d.sel || (d.bps[0] && d.bps[0].line) || 0;
+    if (!line) { say("Tap the line where the program should stop first."); return; }
+    var input = MDB.readsInput(s.lang, s.source);
+    if (input && s.lang === "python") { fail(d, input); return; }
+    if (!s.tool) { checkTools(d); return; }
+    /* the engine counts a session as started once the run is written, so every press writes it for a fresh session */
+    retire(d); s = d.s;
+    var a = MDB.snapshotScript(s, line);
+    if (a.error) { say(a.error); return; }
+    approve(d, "Run to breakpoint", a.script, a.purpose + (input ? " " + input : ""), function () {
+      d.busy = true; d.phase = "once"; d.msg = "";
+      var no = dbgRun(d, a.script, function (out, lost) {
+        d.busy = false; d.phase = "ended";
+        var r = lost ? { state: "partial" } : MDB.readAnswer(s, out);
+        if (r.state !== "done") { MDB.readSession(s, out); if (!s.over) MDB.jobLost(s); }
+        follow(d); paint();
+        try { announce(statusLine(d)); } catch (e) {}
+      }, { maxMs: (MDB.SNAPSHOT_SECS + 60) * 1000 });
+      if (no) { d.busy = false; fail(d, no); retire(d); return; }
+      paint();
+    });
+  }
+  /* a session object is used once: after a one-pass run, or a sheet that was closed, the file gets a new one */
+  function retire(d) {
+    var n = MDB.createSession({ id: ("d" + Date.now().toString(36).slice(-5) + (++dbg.seq).toString(36)).slice(0, 10), file: d.file });
+    if (n.error) return;
+    var sc = srcOf(d, d.file), keep = d.s.tool && d.s.forced ? d.s.tool : null, lines = [], i;
+    for (i = 1; i <= sc.total && sc.map[i] !== undefined; i++) lines.push(sc.map[i]);
+    if (lines.length) MDB.setSource(n, 1, lines, sc.total);
+    if (keep) MDB.useTool(n, keep);
+    d.s = n; d.ok = {}; d.approved = false; d.job = null; d.busy = false; d.phase = "ready"; d.shown = d.file;
+  }
+  function checkTools(d) {
+    var script = MDB.probeScript(d.s.lang);
+    approve(d, "Check debugger tools", script, "Looks for lldb, gdb and clang in Termux, so the run can be written for the debugger that is installed. Nothing is changed and nothing is installed.", function () {
+      var no = dbgRun(d, script, function (out, lost) {
+        var p = lost ? { ok: false, reason: "The tool check took too long." } : MDB.parseProbe(d.s.lang, out);
+        if (!p.ok) { d.install = p.install || ""; fail(d, p.reason); return; }
+        MDB.useTool(d.s, p.tool); d.install = "";
+        runOnce(d);
+      }, { maxMs: 20000 });
+      if (no) fail(d, no);
+    });
+  }
+
+  /* ---------- breakpoints, evaluate ---------- */
+  function toggleBreak(d) {
+    var s = d.s, line = d.sel;
+    if (!line) { say("Tap a line first."); return; }
+    if (d.shown !== d.file) { say("Breakpoints can be set in " + nameOf(d.file) + " here."); return; }
+    if (live(d)) {
+      var has = s.breakpoints.some(function (b) { return b.line === line && b.file === s.file; });
+      act(d, has ? "clear" : "break", { line: line });
+      if (has) d.bps = d.bps.filter(function (b) { return b.line !== line; });
+      return;
+    }
+    if (d.phase !== "ready") return;
+    var at = -1;
+    d.bps.forEach(function (b, i) { if (b.line === line) at = i; });
+    if (at >= 0) d.bps.splice(at, 1);
+    else {
+      var no = MDB.util.breakRefusal(s, { file: s.file, line: line });
+      if (no) { say(no); return; }
+      if (d.bps.length >= 40) { say("A session keeps at most 40 breakpoints."); return; }
+      d.bps.push({ line: line });
+    }
+    paint();
+  }
+  function evaluate(d) {
+    var s = d.s, text = String(d.evalText || "");
+    if (!live(d) || d.busy) return;
+    if (s.view.status !== "paused" && s.view.status !== "fault") { say(s.view.status === "running" ? "The program is running. Pause it first." : "The program is not paused."); return; }
+    var p = MDB.preview(s, text);
+    if (p.error) { say(p.error); return; }
+    /* the sheet shows the debugger command itself; what runs is that command, written into the session's pipe */
+    askRun("Evaluate", p.shown[0], null, p.purpose + " It is written into the debug session's pipe as shown.", function (line) {
+      if (String(line) !== String(p.shown[0])) { say("Change the expression in the Evaluate box, then press Evaluate again. Nothing was run."); return; }
+      act(d, "eval", text);
+    });
+  }
+  function findFiles() {
+    var dir = typeof cwd === "string" && cwd ? cwd : "$HOME";
+    var script = MDB.listScript(dir);
+    if (!script) { say("The current folder's name cannot be used here. Type the file's path instead."); return; }
+    var holder = { ok: {}, approved: false };
+    approve(holder, "Find source files", script, "Lists the Python, JavaScript, C and C++ files in " + shortPath(fullPath(dir)) + " and up to three folders below it. Nothing is changed.", function () {
+      dbg.listing = true; paint();
+      var no = dbgRun(holder, script, function (out, lost) {
+        dbg.listing = false;
+        var r = lost ? { ok: false, reason: "Listing the files took too long." } : MDB.parseList(out);
+        if (!r.ok) { dbg.list = []; dbg.note = r.reason; } else { dbg.list = r.files; dbg.listDir = r.dir; dbg.note = r.files.length ? "" : "No source files were found there."; }
+        paint();
+      }, { maxMs: 20000 });
+      if (no) { dbg.listing = false; say(no); paint(); }
+    });
+  }
+
+  /* ---------- drawing ---------- */
+  function statusLine(d) {
+    var v = d.s.view, where = v.line ? "line " + v.line + (v.func && v.func !== "(top level)" ? " in " + v.func + "()" : "") + (v.file && v.file !== d.file ? " of " + nameOf(v.file) : "") : "";
+    if (d.phase === "new") return "Not read yet";
+    if (d.phase === "ready") return "Ready";
+    if (d.phase === "starting" && v.status === "starting") return "Starting";
+    if (d.phase === "once" && d.busy) return "Running to the breakpoint";
+    if (v.status === "paused") return "Paused at " + where;
+    if (v.status === "fault") return "Stopped at a fault, " + where;
+    if (v.status === "running") return "Running";
+    if (v.status === "finished") return "Finished";
+    if (v.status === "killed") return MDB.STOPPED_BY_ANDROID;
+    if (v.status === "failed") return "Did not start";
+    if (v.status === "stopped") return "Stopped";
+    return "Starting";
+  }
+  function sourceHtml(d) {
+    var sc = srcOf(d, d.shown), v = d.s.view, own = d.shown === d.file, h = "", n;
+    if (sc.failed) return '<p class="pmfine">' + E(sc.failed) + '</p>' + (d.approved || d.phase === "ended" ? "" : '<div class="dgbtns"><button class="ghost" type="button" data-dbg="reread">Read the file again</button></div>');
+    if (!sc.to) return '<p class="pmfine">' + E(sc.loading ? "Reading the file." : /^node:|^</.test(d.shown) ? "This is Node's own code; its text is not shown." : "The file's text is not loaded.") + '</p>';
+    var marks = {};
+    (live(d) ? d.s.breakpoints.filter(function (b) { return b.file === d.s.file && b.line && b.state !== "refused"; }) : d.bps).forEach(function (b) { if (own) marks[b.line] = 1; });
+    h += '<div class="dbgsrc" id="dbgsrc" role="listbox" tabindex="0" aria-label="' + E("Source of " + nameOf(d.shown)) + '">';
+    if (sc.from > 1) h += '<button class="ghost dbgmore" type="button" data-dbg="more" data-from="' + Math.max(1, sc.from - WINDOW) + '">' + E("Show earlier lines") + '</button>';
+    for (n = sc.from; n <= sc.to; n++) {
+      if (sc.map[n] === undefined) continue;
+      var cur = v.line === n && v.file === d.shown && (v.status === "paused" || v.status === "fault");
+      h += '<div class="dbgln' + (cur ? " cur" : "") + (marks[n] ? " bp" : "") + (d.sel === n ? " sel" : "") + '" role="option" aria-selected="' + (d.sel === n ? "true" : "false") + '" data-dbg="line" data-n="' + n + '"' +
+        (cur ? ' aria-current="true"' : "") + '><i>' + (marks[n] ? "●" : "") + n + '</i><span>' + E(sc.map[n]) + '</span></div>';
+    }
+    if (sc.to < sc.total) h += '<button class="ghost dbgmore" type="button" data-dbg="more" data-from="' + (sc.to + 1) + '">' + E("Show lines " + (sc.to + 1) + " to " + Math.min(sc.total, sc.to + WINDOW)) + '</button>';
+    return h + '</div>';
+  }
+  function docHtml(d) {
+    var s = d.s, v = s.view, on = live(d), paused = on && (v.status === "paused" || v.status === "fault") && !d.busy, running = on && v.status === "running";
+    var tool = s.tool ? MDB.TOOLS[s.tool].name : (s.lang === "c" || s.lang === "cpp" ? "lldb or gdb" : "");
+    var h = '<section class="pmcard dbgdoc"><div class="dghead"><b>' + E(nameOf(d.file)) + '</b><span>' + E(LANG[s.lang] + (tool ? " · " + tool : "")) + '</span></div>';
+    h += '<p class="dbgst s-' + E(v.status) + '" id="dbgstatus" role="status">' + E(statusLine(d)) + '</p>';
+    var note = d.msg || (d.phase === "ended" || on ? v.note : "");
+    if (d.coreLost && on) note = "Meridian Core is not answering. Steps are sent one at a time through Parallel's own link to Termux. If they stop arriving, press Stop. " + note;
+    if (note) h += '<p class="pmfine dbgnote" id="dbgnote">' + E(note) + '</p>';
+    var inst = v.install || d.install;
+    if (inst && !on) h += '<div class="dgbtns"><button class="ghost" type="button" data-dbg="install" data-cmd="' + E(inst) + '">' + E("Install: " + inst) + '</button></div>';
+    if (d.shown !== d.file) h += '<p class="pmfine">' + E("Showing " + shortPath(d.shown) + ".") + ' <button class="ghost dbgback" type="button" data-dbg="ownfile">' + E("Show " + nameOf(d.file)) + '</button></p>';
+    h += sourceHtml(d);
+    var marked = (on ? s.breakpoints.some(function (b) { return b.line === d.sel && b.file === s.file; }) : d.bps.some(function (b) { return b.line === d.sel; }));
+    h += '<div class="dgbtns dbgbar">';
+    if (d.phase === "ready") {
+      h += '<button class="ghost" type="button" data-dbg="bp"' + (d.sel ? "" : " disabled") + '>' + E(d.sel ? (marked ? "Remove breakpoint, line " : "Breakpoint on line ") + d.sel : "Tap a line for a breakpoint") + '</button>';
+      if (core()) h += '<button class="btn" type="button" data-dbg="start">' + E("Start debugging") + '</button>';
+      else h += '<button class="btn" type="button" data-dbg="once"' + (d.sel || d.bps.length ? "" : " disabled") + '>' + E("Run to " + (d.sel ? "line " + d.sel : d.bps.length ? "line " + d.bps[0].line : "a line")) + '</button>';
+    } else if (on) {
+      h += '<button class="btn" type="button" data-dbg="continue"' + (paused ? "" : " disabled") + '>Continue</button>';
+      h += '<button class="ghost" type="button" data-dbg="over"' + (paused ? "" : " disabled") + '>Step over</button>';
+      h += '<button class="ghost" type="button" data-dbg="into"' + (paused ? "" : " disabled") + '>Step into</button>';
+      h += '<button class="ghost" type="button" data-dbg="out"' + (paused ? "" : " disabled") + '>Step out</button>';
+      h += '<button class="ghost" type="button" data-dbg="bp"' + (paused && d.sel && d.shown === d.file ? "" : " disabled") + '>' + E(d.sel ? (marked ? "Remove breakpoint, line " : "Breakpoint on line ") + d.sel : "Tap a line for a breakpoint") + '</button>';
+      h += '<button class="ghost" type="button" data-dbg="pause"' + (running ? "" : " disabled") + '>Pause</button>';
+      h += '<button class="ghost" type="button" data-dbg="refresh"' + (paused ? "" : " disabled") + '>Refresh</button>';
+      h += '<button class="ghost danger" type="button" data-dbg="stop"' + (d.stopping ? " disabled" : "") + '>' + E(d.stopping ? "Stopping" : "Stop") + '</button>';
+    } else if (d.phase === "ended") {
+      h += '<button class="btn" type="button" data-dbg="again">' + E("Debug again") + '</button>';
+    }
+    h += '<button class="ghost" type="button" data-dbg="close"' + (on ? " disabled" : "") + '>' + E("Close file") + '</button></div>';
+    if (d.phase === "ready" && !core()) h += '<p class="pmfine" id="dbgnocore">' + E("Without Meridian Core only one command runs at a time, so the debugger makes one run to a breakpoint and shows the call stack and the variables there. Stepping line by line needs Meridian Core.") + '</p>';
+    if (d.phase === "ready" && core()) h += '<p class="pmfine">' + E("Tap lines to choose breakpoints, then Start debugging. You see the whole command before it runs.") + '</p>';
+    h += '</section>';
+    if (d.phase === "new" || d.phase === "ready") return h;
+    h += '<section class="dgrep dbgrep">';
+    var locals = v.locals.map(function (l) { return '<div class="dbgkv"><b>' + E(l.name) + '</b><span>' + E(l.value) + (l.type ? ' <i>' + E(l.type) + '</i>' : "") + '</span></div>'; }).join("");
+    h += '<section class="dgsec"><h3>' + E("Variables" + (v.localsOf && v.localsOf !== "(top level)" ? " in " + v.localsOf + "()" : "")) + '</h3>' + (locals || '<p class="pmfine">' + E(v.status === "running" ? "Shown when the program stops." : "None to show.") + '</p>') + '</section>';
+    var stack = v.stack.map(function (f, i) { return '<div class="dbgfr' + (f.lib ? " lib" : "") + '"><b>' + E(f.func) + '</b><span>' + E(f.file ? nameOf(f.file) + (f.line ? ":" + f.line : "") : "library") + '</span></div>'; }).join("");
+    h += '<section class="dgsec"><h3>Call stack</h3>' + (stack || '<p class="pmfine">' + E("None to show.") + '</p>') + '</section>';
+    if (on || v.evals.length) {
+      h += '<section class="dgsec"><h3>Evaluate</h3>';
+      if (on) h += '<div class="dbgeval"><input id="dbgexpr" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Expression" placeholder="an expression, for example a + b" value="' + E(d.evalText) + '"><button class="ghost" type="button" data-dbg="eval"' + (paused ? "" : " disabled") + '>Evaluate</button></div>';
+      h += v.evals.slice().reverse().map(function (e) { return '<div class="dbgkv"><b>' + E(e.expr) + '</b><span>' + E(e.value) + '</span></div>'; }).join("") + '</section>';
+    }
+    h += '<section class="dgsec"><h3>Program output</h3>' + (v.output ? '<pre class="dbgout" id="dbgout" tabindex="0">' + E(v.output.split("\n").slice(-400).join("\n")) + '</pre>' : '<p class="pmfine">' + E("Nothing printed yet.") + '</p>') + '</section>';
+    return h + '</section>';
+  }
+  function openHtml() {
+    var h = '<section class="pmcard"><label class="pmlbl" for="dbgpath">Debug a program</label>';
+    h += '<input id="dbgpath" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="~/project/app.py" value="' + E(dbg.path) + '">';
+    h += '<div class="dgbtns"><button class="btn" type="button" data-dbg="open">Open file</button><button class="ghost" type="button" data-dbg="find"' + (dbg.listing ? " disabled" : "") + '>' + E(dbg.listing ? "Looking" : "Find source files") + '</button></div>';
+    h += '<p class="pmfine">' + E("Python (pdb), JavaScript (node inspect), C and C++ (lldb, or gdb when lldb is missing). Every command is shown to you before it runs.") + '</p>';
+    h += '<p class="pmfine" id="dbgmode">' + E(core() ? "Meridian Core is connected: you can step line by line, in up to " + MDB.LIMIT + " sessions at once." : "Without Meridian Core only one command runs at a time, so the debugger makes one run to a breakpoint and shows the call stack and the variables there. Stepping line by line needs Meridian Core.") + '</p>';
+    if (dbg.note) h += '<p class="pmfine">' + E(dbg.note) + '</p>';
+    if (dbg.list && dbg.list.length) h += '<div class="dbglist">' + dbg.list.map(function (f, i) { return '<button class="ghost" type="button" data-dbg="pick" data-i="' + i + '">' + E(f.indexOf(dbg.listDir) === 0 ? f.slice(dbg.listDir.replace(/\/$/, "").length + 1) : shortPath(f)) + '</button>'; }).join("") + '</div>';
+    return h + '</section>';
+  }
+  function pageHtml() {
+    var h = "";
+    if (dbg.docs.length) {
+      h += '<div class="dbgtabs" role="tablist" aria-label="Open files">';
+      dbg.docs.forEach(function (d, i) { h += '<button class="ghost' + (i === dbg.cur ? " on" : "") + '" type="button" role="tab" aria-selected="' + (i === dbg.cur ? "true" : "false") + '" data-dbg="tab" data-i="' + i + '">' + E(nameOf(d.file)) + '<small>' + E(statusLine(d).split(" at ")[0].split(",")[0]) + '</small></button>'; });
+      h += '<button class="ghost' + (dbg.cur < 0 ? " on" : "") + '" type="button" role="tab" aria-selected="' + (dbg.cur < 0 ? "true" : "false") + '" data-dbg="tab" data-i="-1">' + E("New") + '</button></div>';
+    }
+    var d = doc();
+    return h + (d ? docHtml(d) : openHtml());
+  }
+  window.debugPage = function () {
+    setTimeout(after, 0);
+    return '<div class="stack pmdiag dbg" id="dbgroot">' + pageHtml() + '</div>';
+  };
+  function paint() {
+    var root = document.getElementById("dbgroot");
+    if (!root || view !== "debug") return;
+    var src = document.getElementById("dbgsrc"), top = src ? src.scrollTop : 0, left = src ? src.scrollLeft : 0;
+    var active = document.activeElement && document.activeElement.id, pos = active === "dbgexpr" || active === "dbgpath" ? document.activeElement.selectionStart : null;
+    root.innerHTML = pageHtml();
+    var now = document.getElementById("dbgsrc");
+    if (now) { now.scrollTop = top; now.scrollLeft = left; }
+    if (active === "dbgexpr" || active === "dbgpath") { var el = document.getElementById(active); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (e) {} } }
+    after();
+  }
+  function after() {
+    var d = doc(), src = document.getElementById("dbgsrc");
+    if (!d || !src) return;
+    var target = null;
+    if (d.scroll) { d.scroll = false; target = src.querySelector(".dbgln.cur") || (d.want ? src.querySelector('.dbgln[data-n="' + d.want + '"]') : null); d.want = 0; }
+    if (target) src.scrollTop = Math.max(0, target.offsetTop - src.clientHeight / 2);
+    var out = document.getElementById("dbgout");
+    if (out) out.scrollTop = out.scrollHeight;
+  }
+
+  /* ---------- taps ---------- */
+  document.addEventListener("click", function (ev) {
+    if (view !== "debug") return;
+    var b = ev.target && ev.target.closest ? ev.target.closest("[data-dbg]") : null;
+    if (!b || b.disabled) return;
+    var k = b.getAttribute("data-dbg"), d = doc();
+    try { tap(); } catch (e) {}
+    if (k === "open") { var el = document.getElementById("dbgpath"); dbg.path = el ? el.value : dbg.path; openFile(dbg.path, 0); }
+    else if (k === "find") findFiles();
+    else if (k === "pick") { var f = dbg.list && dbg.list[Number(b.getAttribute("data-i"))]; if (f) openFile(f, 0); }
+    else if (k === "tab") { dbg.cur = Number(b.getAttribute("data-i")); var t = doc(); if (t) t.scroll = true; paint(); }
+    else if (!d) return;
+    else if (k === "line") {
+      var n = Number(b.getAttribute("data-n"));
+      d.sel = d.sel === n ? 0 : n;
+      var src = document.getElementById("dbgsrc");
+      if (src) src.querySelectorAll(".dbgln.sel").forEach(function (x) { x.classList.remove("sel"); x.setAttribute("aria-selected", "false"); });
+      if (d.sel) { b.classList.add("sel"); b.setAttribute("aria-selected", "true"); }
+      paint();
+    }
+    else if (k === "more") askSource(d, d.shown, Number(b.getAttribute("data-from")));
+    else if (k === "reread") askSource(d, d.shown, 1);
+    else if (k === "ownfile") { d.shown = d.file; d.scroll = true; paint(); }
+    else if (k === "bp") toggleBreak(d);
+    else if (k === "start") startSession(d);
+    else if (k === "once") runOnce(d);
+    else if (k === "continue" || k === "over" || k === "into" || k === "out" || k === "refresh") act(d, k);
+    else if (k === "pause") pause(d);
+    else if (k === "stop") stop(d);
+    else if (k === "eval") { var x = document.getElementById("dbgexpr"); d.evalText = x ? x.value : d.evalText; evaluate(d); }
+    else if (k === "again") { retire(d); paint(); }
+    else if (k === "close") closeDoc(dbg.cur);
+    else if (k === "install") askRun("Install debugger tools", String(b.getAttribute("data-cmd") || ""), null, "Installs the missing tools in Termux with its package manager. It needs the internet and adds only these packages.");
+  });
+  document.addEventListener("input", function (ev) {
+    if (view !== "debug" || !ev.target) return;
+    if (ev.target.id === "dbgpath") dbg.path = ev.target.value;
+    else if (ev.target.id === "dbgexpr") { var d = doc(); if (d) d.evalText = ev.target.value; }
+  });
+  document.addEventListener("keydown", function (ev) {
+    if (view !== "debug" || ev.key !== "Enter" || !ev.target) return;
+    if (ev.target.id === "dbgpath") { dbg.path = ev.target.value; openFile(dbg.path, 0); }
+    else if (ev.target.id === "dbgexpr") { var d = doc(); if (d) { d.evalText = ev.target.value; evaluate(d); } }
+  });
+
+  /* ---------- sessions left over from before Parallel was closed ---------- */
+  function endLeftovers() {
+    var list = [];
+    try { list = JSON.parse(localStorage.getItem(LIVE_KEY) || "[]"); } catch (e) { list = []; }
+    try { localStorage.removeItem(LIVE_KEY); } catch (e) {}
+    /* cancelling a session's job makes the session end its debugger and remove its folder; nothing new is run */
+    list.forEach(function (r) { if (r && r.job && window.MeridianWork) { try { MeridianWork.cancel(String(r.job)); } catch (e) {} } });
+  }
+  /* closing Parallel: ask Core to cancel now; if that call does not get out, the note in storage ends them at the next start */
+  window.addEventListener("pagehide", function () { dbg.docs.filter(live).forEach(function (d) { try { jobCancel(d.job); } catch (e) {} }); });
+  setTimeout(endLeftovers, 1200);
+
+  /* ---------- the entry point for Diagnose and the code check ---------- */
+  MDB.onOpen(function (req) {
+    dbg.path = req.file || "";
+    goNav({ view: "debug", more: "menu", openCmd: "", editing: false });
+    if (req.file && MDB.langOf(req.file)) openFile(req.file, req.line || 0);
+    else { dbg.cur = -1; dbg.note = req.file ? "The debugger handles Python, JavaScript, C and C++ files." : ""; paint(); }
+  });
+})();
 </script>
 <script>
 /* links from the shared About and Licenses pages open through this app's own bridge */
