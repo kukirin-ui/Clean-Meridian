@@ -169,7 +169,10 @@
       if (score > 0) hits.push({ id: fam.id, layer: fam.layer || "root", score: score, found: found });
     });
     hits.sort(function (a, b) { return b.score - a.score; });
-    var surface = hits.filter(function (h) { return h.layer === "surface"; })[0], primary = surface || hits[0] || null;
+    /* the surface family leads (it is what the user was doing), unless it is known only from the command line (the "context"
+       hint, for example "the command runs llama.cpp") while a root family matched the error text itself */
+    var said = function (h) { return h.found.some(function (f) { return f.kind !== "context"; }); }, rootHit = hits.some(function (h) { return h.layer !== "surface"; });
+    var surface = hits.filter(function (h) { return h.layer === "surface" && (said(h) || !rootHit); })[0], primary = surface || hits[0] || null;
     return { primary: primary ? primary.id : "unknown", contributing: hits.filter(function (h) { return h !== primary; }).map(function (h) { return h.id; }).slice(0, 3), hits: hits };
   }
   function ctxFor(snap, cls, extra) {

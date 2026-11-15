@@ -33,7 +33,7 @@
       { kind: "package", w: 3, re: /Unable to locate package ([^\s]+)|Package '([^']+)' has no installation candidate/ },
       { kind: "pymodule", w: 3, re: /ModuleNotFoundError: No module named '([^'.]+)|ImportError: No module named '?([\w]+)/ },
       { kind: "nodemodule", w: 3, re: /Cannot find module '([^'\/.][^']*)'|ERR_MODULE_NOT_FOUND.*'([^']+)'/ },
-      { kind: "header", w: 3, re: /fatal error: '?([\w\/.+-]+\.h(?:pp)?)'? file not found|fatal error: ([\w\/.+-]+\.h(?:pp)?): No such file/ },
+      { kind: "header", w: 3, re: /fatal error: '?([\w\/.+-]+\.h(?:pp)?)'? file not found|fatal error: ([\w\/.+-]+\.h(?:pp)?): No such file|(?:^|\n)error: ([\w\/.+-]+\.h(?:pp)?): No such file/ },
       { kind: "library", w: 3, re: /cannot find -l([\w.+-]+)|unable to find library -l([\w.+-]+)|error while loading shared libraries: ([^\s:]+)|library "([^"]+)" not found|Could NOT find ([\w-]+)|package configuration file provided by "([\w-]+)"|Package '?([\w.+-]+)'? was not found in the pkg-config/ },
       { kind: "file", w: 2, re: /(?:^|\n)[^\n]*?([^\s:'"]+): No such file or directory|can't open file '([^']+)'|ENOENT: no such file or directory, \w+ '([^']+)'/, when: function (s, m) { return !/\.h(pp)?$/.test(m[1] || ""); } }
     ],
@@ -133,7 +133,7 @@
     } });
 
   D.register({ id: "permission", name: "Permission denied", layer: "root",
-    signs: [{ kind: "denied", w: 3, re: /(?:^|\n)[^\n]*?([^\s:'"]+): Permission denied|EACCES: permission denied, \w+ '([^']+)'|PermissionError: \[Errno 13\][^']*'([^']+)'/, when: function (s, m) { return !/publickey/.test(m[0]); } },
+    signs: [{ kind: "denied", w: 3, re: /(?:^|\n)[^\n]*?['"]?([^\s:'"]+)['"]?: Permission denied|EACCES: permission denied, \w+ '([^']+)'|PermissionError: \[Errno 13\][^']*'([^']+)'/, when: function (s, m) { return !/publickey/.test(m[0]); } },
       { kind: "eperm", w: 2, re: /Operation not permitted|EPERM/ }],
     checks: function (c) {
       var p = c.cap("permission", "denied"), L = [];
@@ -183,7 +183,7 @@
     } });
 
   D.register({ id: "memory", name: "Out of memory or killed", layer: "root",
-    signs: [{ kind: "oom", w: 4, re: /Out of memory|std::bad_alloc|Cannot allocate memory|ENOMEM|MemoryError|failed to allocate|ErrorOutOfDeviceMemory|JavaScript heap out of memory|not enough memory/i }, { kind: "killed", w: 4, re: /(?:^|\n)Killed\s*$|\[Process completed \(signal 9\)|signal 9/ }],
+    signs: [{ kind: "oom", w: 4, re: /Out of memory|std::bad_alloc|Cannot allocate memory|ENOMEM|MemoryError|failed to allocate|ErrorOutOfDeviceMemory|JavaScript heap out of memory|not enough memory|OutOfMemory|Insufficient Memory/i }, { kind: "killed", w: 4, re: /(?:^|\n)Killed\s*(?:\n|$)|\[Process completed \(signal 9\)|signal 9|exit code 137\b/ }],
     also: function (s) { return s.signal === "SIGKILL" && !/Killed/.test(s.out) ? { w: 3, kind: "killed", line: "exit " + s.exit + " (SIGKILL)" } : null; },
     checks: function () { return [MEMORY, fact("me.swap", "Swap is available", function (s) { var k = s.facts.swapFreeKb; return k == null ? { result: "unknown", note: "not collected" } : { result: k > 100000 ? "pass" : "fail", note: mb(k) + " swap free" }; }),
       fact("me.exit", "The process left an exit status", function (s) { return { result: s.exit == null ? "fail" : "pass", note: s.exit == null ? "none: it was ended from outside" : "exit " + s.exit + (s.signal ? " (" + s.signal + ")" : "") }; }),
@@ -210,7 +210,8 @@
     signs: [{ kind: "dns", w: 3, re: /Could not resolve host:? ?([^\s;]+)?|Temporary failure in name resolution|getaddrinfo (?:ENOTFOUND|EAI_AGAIN) ?(\S+)?|Name or service not known|unable to resolve host/ },
       { kind: "tls", w: 3, re: /SSL certificate problem|certificate verify failed|CERTIFICATE_VERIFY_FAILED|unable to get local issuer certificate|certificate has expired|SSL_ERROR|tlsv1 alert/ },
       { kind: "route", w: 3, re: /Network is unreachable|No route to host|ENETUNREACH|EHOSTUNREACH/ },
-      { kind: "refused", w: 2, re: /Connection refused|ECONNREFUSED/ }, { kind: "timeout", w: 2, re: /Connection timed out|Operation timed out|ETIMEDOUT|timed out after \d+|Read timed out/ },
+      { kind: "refused", w: 2, re: /Connection refused|ECONNREFUSED/ }, { kind: "timeout", w: 2, re: /Connection timed out|Operation timed out|ETIMEDOUT|timed out after \d+|Read timed out|ConnectTimeoutError|Connection to \S+ timed out/ },
+      { kind: "nossl", w: 4, re: /HTTPS is not supported|built without (?:SSL|OpenSSL|TLS)|SSL support (?:is )?not (?:available|compiled|enabled)|Protocol "?https"? not supported/i },
       { kind: "http", w: 2, re: /\b(?:HTTP(?:\/[\d.]+)?|error:?|ERROR) (4\d\d|5\d\d)\b|returned error: (\d{3})|(\d{3}) (?:Forbidden|Too Many Requests|Not Found|Service Unavailable|Bad Gateway)/ },
       { kind: "mirror", w: 3, re: /Failed to fetch|Release file .* is not valid yet|does not have a Release file|Hash Sum mismatch|Some index files failed to download|is not signed|Clearsigned file isn't valid/ }],
     checks: function (c) {
@@ -240,10 +241,12 @@
       if (c.kind("network", "timeout") && !R.length) R.push({ id: "net-timeout", confidence: c.is("ne.ip", "pass") ? "medium" : "low", text: "The other side did not answer in time" + (c.is("ne.ip", "pass") ? ", although the internet works: the server is slow, down, or blocked on this network." : "."), evidence: [line(c, "network", "timeout"), chk(c, "ne.ip")] });
       if (c.kind("network", "http") && !R.length) { var code = c.cap("network", "http"); R.push({ id: "net-http", confidence: "medium", text: "The server answered with HTTP " + code + ": " + ({ "401": "it wants a login or token", "403": "it refuses this client or this account", "404": "the address does not exist (any more)", "429": "too many requests, it asks you to wait" }[code] || "the fault is on the server's side") + ".", evidence: [line(c, "network", "http")] }); }
       if (c.kind("network", "route") && !R.length) R.push({ id: "net-offline", confidence: "medium", text: "No route to the network.", evidence: [line(c, "network", "route"), chk(c, "ne.link")] });
+      if (c.kind("network", "nossl")) R.unshift({ id: "net-nossl", confidence: "high", stated: true, text: "This program was built without HTTPS support, so it cannot download anything over https. The network itself is not the problem.", evidence: [line(c, "network", "nossl")] });
       return R;
     },
     fixes: function (c, cause) {
       var F = [{ level: "inspect", title: "Test the connection", changes: "Nothing. It only tests.", why: "To see which step fails: address, internet, or names.", risk: "none", perms: "none", cmd: "ip -4 -br addr 2>/dev/null | grep -v '^lo'\nping -c 2 -W 3 1.1.1.1\nping -c 2 -W 3 example.com", undo: "" }];
+      if (cause.id === "net-nossl") { F.length = 0; F.push({ level: "reconfigure", title: "Use a build with HTTPS", changes: "Which copy of the program you run.", why: "HTTPS is decided when the program is built; no setting turns it on later.", risk: "low", perms: "internet", cmd: "", manual: "Install the program from Termux's packages (pkg install NAME) instead of a hand-made build, or rebuild it with the SSL option the message names (for llama.cpp: -DLLAMA_OPENSSL=ON, after pkg install openssl).", verify: c.cmd || "", undo: "" }); }
       if (cause.id === "net-ca") F.push({ level: "repair", title: "Install the certificate store", changes: "Adds the packages 'ca-certificates' and 'openssl'.", why: "Secure connections are checked against it.", risk: "low", perms: "internet", cmd: "pkg install -y ca-certificates openssl" + again(c), undo: "" });
       if (cause.id === "net-tls") F.push({ level: "repair", title: "Update the certificate store", changes: "Upgrades the package 'ca-certificates'.", why: "An old bundle does not know newer certificate authorities.", risk: "low", perms: "internet", cmd: "pkg install -y ca-certificates" + again(c), undo: "" });
       if (cause.id === "net-clock") F.push({ level: "reconfigure", title: "Set the date and time", changes: "The phone's clock, in Android settings. Termux cannot set it.", why: "Certificates are valid only between two dates.", risk: "low", perms: "Android settings", cmd: "", manual: "Android Settings > General management > Date and time > Automatic date and time.", verify: c.cmd || "", undo: "" });
@@ -256,7 +259,7 @@
   D.register({ id: "version", name: "Version mismatch", layer: "root",
     signs: [{ kind: "python", w: 3, re: /requires[- ](?:a different )?[Pp]ython ?:?([<>=!~ \d.,]*)|Requires-Python ([<>=!~ \d.,]+)|No matching distribution found for (\S+)|Could not find a version that satisfies the requirement (\S+)/ },
       { kind: "java", w: 3, re: /UnsupportedClassVersionError|class file version (\d+)|invalid source release: (\d+)|release version (\d+) not supported/ },
-      { kind: "node", w: 3, re: /engine "?node"? is incompatible|Unsupported engine|requires Node(?:\.js)? ?(?:version )?([\d.>=^~ ]+)/i },
+      { kind: "node", w: 3, re: /engine "?node"? is incompatible|Unsupported engine|requires Node(?:\.js)? ?(?:version )?([\d.>=^~ ]+)|Node(?:\.js)? (?:version )?v?([\d.]+) is not supported/i },
       { kind: "cmake", w: 3, re: /CMake ([\d.]+) or higher is required/ },
       { kind: "llama", w: 3, re: /unknown model architecture: '([^']+)'|unknown (?:pre-)?tokenizer type|GGUF version (\d+)/ },
       { kind: "generic", w: 2, re: /version `([^']+)' not found|requires? (?:at least )?version ([\d.]+)|is too old|unsupported version|minimum required|incompatible version/i }],
@@ -290,7 +293,7 @@
     } });
 
   D.register({ id: "arch", name: "Wrong architecture", layer: "root",
-    signs: [{ kind: "exec", w: 4, re: /Exec format error|cannot execute binary file|cannot execute: required file not found/ }, { kind: "elf", w: 4, re: /wrong ELF class|is not a valid ELF|has unexpected e_machine|not an ELF|bad ELF magic|incompatible with (?:aarch64|elf)|is for EM_(\w+)|file in wrong format|EM_X86_64|EM_386/ },
+    signs: [{ kind: "exec", w: 4, re: /[Ee]xec format error|cannot execute binary file|cannot execute: required file not found/ }, { kind: "elf", w: 4, re: /wrong ELF class|is not a valid ELF|has unexpected e_machine|not an ELF|bad ELF magic|incompatible with (?:aarch64|elf)|is for EM_(\w+)|file in wrong format|EM_X86_64|EM_386/ },
       { kind: "glibc", w: 4, re: /version `GLIBC_[\d.]+' not found|ld-linux[\w.-]*\.so|libc\.so\.6|__libc_start_main/ }, { kind: "pie", w: 3, re: /only position independent executables|has text relocations|unsupported flags DT_FLAGS_1/ }],
     checks: function (c) {
       var p = (c.cmd.match(/^\s*(\.{0,2}\/[^\s]+|~\/[^\s]+)/) || [])[1] || (c.body.match(/(?:^|\n)(?:bash: )?([^\s:]+): (?:cannot execute|Exec format)/) || [])[1] || "";
@@ -380,7 +383,7 @@
     } });
 
   D.register({ id: "fscorrupt", name: "Damaged file or download", layer: "root",
-    signs: [{ kind: "archive", w: 4, re: /unexpected end of (?:file|archive|data)|not in gzip format|Error is not recoverable|Unexpected EOF in archive|End-of-central-directory signature not found|invalid compressed data|corrupt(?:ed)?\b|truncated|CRC (?:error|failed)|bad zip file|Hash Sum mismatch|checksum (?:mismatch|failed|error)|sha256.*(?:mismatch|do not match)/i },
+    signs: [{ kind: "archive", w: 4, re: /unexpected end of (?:file|archive|data)|not in gzip format|Error is not recoverable|Unexpected EOF in archive|End-of-central-directory signature not found|invalid compressed data|corrupt(?:ed)?\b|truncated|CRC (?:error|failed)|bad zip file|Hash Sum mismatch|checksum (?:mismatch|failed|error)|sha256.*(?:mismatch|do not match)|do not match the hashes/i },
       { kind: "io", w: 4, re: /Input\/output error|EIO|Structure needs cleaning|Stale file handle|database disk image is malformed/ }, { kind: "dpkg", w: 3, re: /dpkg: error processing (?:archive|package)|Sub-process \S+ returned an error code|dpkg-deb: error/ }],
     checks: function (c) {
       var p = (c.cmd.match(/(\S+\.(?:tar\.gz|tgz|tar\.xz|tar\.bz2|tar|zip|gz|xz|deb|gguf|whl))\b/) || [])[1] || "", L = [STORAGE];
@@ -448,7 +451,7 @@
 
   D.register({ id: "link", name: "Link to Termux", layer: "root",
     signs: [{ kind: "perm", w: 6, re: /without permission com\.termux\.permission\.RUN_COMMAND|Not allowed to start service Intent[^\n]*com\.termux/ }, { kind: "refused", w: 5, re: /Termux did not take the (?:job|command)|Meridian Core did not take the command|RunCommandService/ },
-      { kind: "external", w: 5, re: /allow-external-apps|RUN_COMMAND_SERVICE.*not allowed/ }, { kind: "absent", w: 5, re: /Termux is not installed/ }],
+      { kind: "external", w: 5, re: /allow-external-apps|RUN_COMMAND_SERVICE.*not allowed|Permission denied:? RUN_COMMAND|not allowed to run commands in Termux/i }, { kind: "absent", w: 5, re: /Termux is not installed/ }],
     checks: function (c) { return [fact("li.who", "Which app was refused is named in the message", function () { var m = c.body.match(/Allow (Meridian \w+) to run Termux commands/); return m ? { result: "pass", note: m[1] } : { result: "unknown", note: "not named" }; })]; },
     causes: function (c) {
       var who = c.check("li.who").note && c.is("li.who", "pass") ? c.check("li.who").note : "the Meridian app";
@@ -468,8 +471,8 @@
   /* ============ surface families ============ */
   D.register({ id: "compile", name: "Compilation failed", layer: "surface",
     signs: [{ kind: "source", w: 3, re: /(?:^|\n)([^\s:]+\.(?:c|cc|cpp|cxx|h|hpp|m|rs|go|java|kt|swift)):(\d+):(?:\d+:)? (?:fatal )?error:? ([^\n]+)/ }, { kind: "link", w: 3, re: /undefined reference to [`']([^']+)'|undefined symbol: (\S+)|ld(?:\.lld)?: error: ([^\n]+)|linker command failed|collect2: error/ },
-      { kind: "tool", w: 3, re: /No CMAKE_(?:C|CXX)_COMPILER could be found|C compiler cannot create executables|CMAKE_MAKE_PROGRAM is not set|Could not create named generator|configure: error: no acceptable C compiler/ },
-      { kind: "build", w: 2, re: /make(?:\[\d+\])?: \*\*\* |ninja: build stopped|CMake Error|error: could not compile|BUILD FAILED|FAILED: |error: command '[^']+' failed|Failed building wheel|subprocess-exited-with-error/ }],
+      { kind: "tool", w: 3, re: /No CMAKE_(?:C|CXX)_COMPILER could be found|C compiler cannot create executables|CMAKE_MAKE_PROGRAM is not set|Could not create named generator|configure: error: no acceptable C compiler|Microsoft Visual C\+\+ [\d.]+ or greater is required/ },
+      { kind: "build", w: 2, re: /make(?:\[\d+\])?: \*\*\* |ninja: build stopped|CMake Error|error: could not compile|BUILD FAILED|FAILED: |error: command '[^']+' failed|Failed building wheel|subprocess-exited-with-error|gyp ERR! (?:build error|stack Error)/ }],
     also: function (s, body) { return /^\s*(?:make|ninja|cmake|clang|clang\+\+|gcc|g\+\+|cc|cargo|go build|gradle|\.\/gradlew|meson|\.\/configure)\b/.test(s.cmd) && /error/i.test(body) ? { w: 2, kind: "context", line: "the command is a build" } : null; },
     checks: function (c) {
       var L = [ck("co.cc", "A C/C++ compiler is installed", "command -v clang", has), ck("co.ccv", "The compiler runs", "clang --version 2>&1 | head -n 1", function (o, rc) { return { result: rc === 0 && /clang/.test(o) ? "pass" : "fail", note: String(o).split("\n")[0].slice(0, 60) }; })];
@@ -564,7 +567,9 @@
 
   D.register({ id: "crash", name: "Crash", layer: "surface",
     signs: [{ kind: "segv", w: 4, re: /Segmentation fault|SIGSEGV|signal 11/ }, { kind: "ill", w: 4, re: /Illegal instruction|SIGILL/ }, { kind: "abort", w: 3, re: /(?:^|\n)Aborted|SIGABRT|terminate called|core dumped|stack smashing detected|double free|free\(\): invalid|Assertion [^\n]* failed|panicked at|Fatal Python error|fatal signal/i }, { kind: "bus", w: 4, re: /Bus error|SIGBUS/ },
-      { kind: "link", w: 4, re: /CANNOT LINK EXECUTABLE|cannot locate symbol "([^"]+)"|dlopen failed/ }],
+      { kind: "link", w: 4, re: /CANNOT LINK EXECUTABLE|cannot locate symbol "([^"]+)"|dlopen failed/ },
+      { kind: "exception", w: 3, re: /Traceback \(most recent call last\)|Uncaught \w*(?:Error|Exception)|UnhandledPromiseRejection|Exception in thread "|(?:^|\n)\w+(?:Error|Exception): /,
+        when: function (s) { return !/ModuleNotFoundError|ImportError|PermissionError|FileNotFoundError|MemoryError|ConnectionError|TimeoutError|SSLError|OSError|IOError|Errno \d+|WinError|SyntaxError|IndentationError|TabError|JSONDecodeError|YAMLError|yaml\.|Cannot find module|ENOENT|EACCES|ECONNREFUSED|ETIMEDOUT|ENOTFOUND|UnsupportedClassVersionError|No space left/.test(s.out || ""); } }],
     also: function (s) { return /SIG(SEGV|ILL|ABRT|BUS)/.test(s.signal || "") && !/Segmentation|Illegal|Aborted|Bus error/.test(s.out) ? { w: 3, kind: s.signal === "SIGILL" ? "ill" : s.signal === "SIGSEGV" ? "segv" : "abort", line: "exit " + s.exit + " (" + s.signal + ")" } : null; },
     checks: function (c) {
       var t = c.tool, L = [];
@@ -580,6 +585,11 @@
       var R = [];
       if (c.kind("crash", "link") || c.is("cr.libs", "fail")) R.push({ id: "crash-libs", confidence: c.is("cr.libs", "fail") ? "high" : "medium", text: "The program cannot be loaded: a library it was built against is missing or has changed" + (c.is("cr.upg", "fail") ? ". " + c.check("cr.upg").note + ", which points to a half-finished upgrade." : "."), evidence: [line(c, "crash", "link"), chk(c, "cr.libs"), chk(c, "cr.upg")] });
       if (c.kind("crash", "ill")) R.push({ id: "crash-ill", confidence: "medium", text: "The program used a processor instruction this phone's CPU does not have. It was built for a different or newer CPU (for example with -march=native on another machine).", evidence: [line(c, "crash", "ill"), chk(c, "cr.cpu"), chk(c, "cr.pkg")] });
+      if (c.kind("crash", "exception") && !R.length) {
+        var ex = (c.body.match(/(?:^|\n)\s*((?:\w+\.)*\w*(?:Error|Exception)\b[^\n]*)\s*(?:\nexit -?\d+)?\s*$/) || c.body.match(/(?:^|\n)\s*((?:\w+\.)*\w*(?:Error|Exception):[^\n]*)/) || [])[1] || "";
+        var at = c.body.match(/File "([^"]+)", line (\d+)(?![\s\S]*File ")/) || c.body.match(/\(([^\s()]+\.(?:js|mjs|ts)):(\d+):\d+\)/);
+        R.push({ id: "crash-exception", confidence: "high", stated: true, text: "The program stopped on an error in its own code" + (ex ? ": " + ex.trim().slice(0, 160) : "") + (at ? " (" + at[1] + ", line " + at[2] + ")" : "") + ". Nothing on the phone is broken; the code or its input needs a fix.", evidence: [line(c, "crash", "exception")] });
+      }
       if ((c.kind("crash", "segv") || c.kind("crash", "abort") || c.kind("crash", "bus")) && !R.length) {
         if (c.is("f.memory", "fail")) R.push({ id: "crash-mem", confidence: "medium", text: "The program crashed while memory was very low (" + c.check("f.memory").note + "); many programs crash instead of reporting that.", evidence: [line(c, "crash", "segv") || line(c, "crash", "abort"), chk(c, "f.memory")] });
         if (c.is("cr.upg", "fail") && c.is("cr.pkg", "pass")) R.push({ id: "crash-upgrade", confidence: "medium", text: "The program is a Termux package and " + c.check("cr.upg").note + ": it may be running against libraries of another version.", evidence: [line(c, "crash", "segv") || line(c, "crash", "abort"), chk(c, "cr.pkg"), chk(c, "cr.upg")] });
@@ -593,6 +603,11 @@
         F.push({ level: "reconfigure", title: "Finish the upgrade", changes: "Upgrades every installed package to the catalog's version.", why: "Termux packages are built against each other; a partial upgrade leaves programs without their libraries.", risk: "medium", perms: "internet", cmd: "pkg upgrade -y" + again(c), undo: "Not possible from the catalog." }); }
       if (cause.id === "crash-upgrade") F.push({ level: "reconfigure", title: "Finish the upgrade", changes: "Upgrades every installed package to the catalog's version.", why: "A program and its libraries must come from the same package set.", risk: "medium", perms: "internet", cmd: "pkg upgrade -y" + again(c), undo: "Not possible from the catalog." });
       if (cause.id === "crash-ill") F.push({ level: "inspect", title: "Show the CPU and where the program came from", changes: "Nothing. It only prints.", why: "A Termux package fits this CPU; a hand-made or downloaded build may not.", risk: "none", perms: "none", cmd: "grep -m1 -i 'Features' /proc/cpuinfo\np=$(command -v " + t + "); dpkg -S \"$p\" 2>/dev/null || echo \"$p is not from a Termux package: rebuild it on this phone without -march=native\"", undo: "" });
+      if (cause.id === "crash-exception") {
+        var at2 = c.body.match(/File "([^"]+)", line (\d+)(?![\s\S]*File ")/) || c.body.match(/\(([^\s()]+\.(?:js|mjs|ts)):(\d+):\d+\)/);
+        if (at2 && !/^<|^\/usr\/lib|site-packages|node_modules|\$PREFIX/.test(at2[1])) F.push({ level: "inspect", title: "Show the line that failed", changes: "Nothing. It only prints.", why: "The last line of the trace in your own file is where to look first.", risk: "none", perms: "none", cmd: "n=" + Number(at2[2]) + "; f=" + q(at2[1]) + "; sed -n \"$((n>3?n-3:1)),$((n+3))p\" \"$f\" | cat -n", undo: "" });
+        F.push({ level: "inspect", title: "Check the code", changes: "Nothing. Paste the file into Diagnose; it is checked as code, not run.", why: "The code check names known mistakes with their line, using the real tools when they are installed.", risk: "none", perms: "none", cmd: "", manual: "Open Diagnose, paste the file's code, and read the findings.", verify: "", undo: "" });
+      }
       if (cause.id === "crash-bug" || cause.id === "crash-mem") F.push({ level: "inspect", title: "Run it under the debugger", changes: "Nothing on the phone. It runs your command once more under lldb and prints where it crashed.", why: "The backtrace names the function that crashed; that is what a bug report needs.", risk: "none", perms: "none", cmd: "command -v lldb >/dev/null || { echo \"The debugger is not installed: pkg install lldb\"; exit 0; }\nlldb -b -o run -o bt -- " + c.cmd + " 2>&1 | tail -n 25", undo: "" });
       return F;
     } });

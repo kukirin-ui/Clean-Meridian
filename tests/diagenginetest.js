@@ -26,7 +26,7 @@ const CASES = [
   ["compile", "", "clang main.c", "ld.lld: error: undefined symbol: sqrt\n>>> referenced by main.c\nclang: error: linker command failed with exit code 1\nexit 1"],
   ["config", "", "ls --colr", "ls: unrecognized option '--colr'\nTry 'ls --help' for more information.\nexit 2"],
   ["git", "", "git commit -m x", "Author identity unknown\n\n*** Please tell me who you are.\nfatal: unable to auto-detect email address\nexit 128"],
-  ["git", "auth", "git push", "remote: Support for password authentication was removed on August 13, 2021.\nfatal: Authentication failed for 'https://github.com/me/app.git/'\nexit 128"],
+  ["auth", "git", "git push", "remote: Support for password authentication was removed on August 13, 2021.\nfatal: Authentication failed for 'https://github.com/me/app.git/'\nexit 128"],
   ["crash", "", "./app", "Segmentation fault\nexit 139"],
   ["model", "memory", "llama-server -m ~/models/big.gguf -c 32768", "llama_model_load: error loading model: failed to allocate buffer\nfailed to load model\nexit 1"],
   ["link", "", "echo hi", "Termux did not take the job (Not allowed to start service Intent { act=com.termux.RUN_COMMAND xflg=0x4 cmp=com.termux/.app.RunCommandService (has extras) } without permission com.termux.permission.RUN_COMMAND). Allow Meridian Core to run Termux commands in Android settings.\nexit 1"],

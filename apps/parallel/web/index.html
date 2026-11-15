@@ -9078,12 +9078,12 @@ familyRunCheck();
       var probe = out == null ? null : MD.parseProbe(out); if (probe && !Object.keys(probe.sections).length) probe = null;
       var rep = MD.code.report(det, text, plan.tools, probe), rec = dg.rec, PK = { python: "python", node: "nodejs", clang: "clang" };
       rec.report = rep; delete rec.pending;
-      if (!probe) snap.missing.push(busy ? "tools: not run, another command is still running in the Console" : "tools: not run, Termux did not answer. Only the pattern findings are shown.");
+      if (!probe && plan.tools.length) snap.missing.push(busy ? "tools: not run, another command is still running in the Console" : "tools: not run, Termux did not answer. Only the pattern findings are shown.");
       if (rep.toolMissing && PK[rep.toolMissing]) rec.fixes = [{ id: snap.id + "-F1", level: "repair", title: "Install " + PK[rep.toolMissing], changes: "Adds the package '" + PK[rep.toolMissing] + "' to Termux.", why: "It is the tool that reads " + det.name + " code; without it only the pattern findings are possible.", risk: "low", perms: "internet", cmd: "pkg install -y " + PK[rep.toolMissing], verify: "command -v " + rep.toolMissing, undo: "pkg uninstall -y " + PK[rep.toolMissing], undoCmd: "pkg uninstall -y " + PK[rep.toolMissing], status: "", tail: "" }];
       dg.phase = ""; MD.history.save(localStorage, rec);
       if (view === "diagnose") dgPaint();
     }
-    if (busy) { finish(null); return; }
+    if (!plan.tools.length || busy) { finish(null); return; }   /* JSON is checked by the app itself: nothing to send to Termux */
     quietRetry(script, function (o) { finish(o); }, function () { finish(null); });
     setTimeout(function () { finish(null); }, 120000);
   }
