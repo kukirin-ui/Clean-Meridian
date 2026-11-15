@@ -400,7 +400,7 @@
     } });
 
   D.register({ id: "fscorrupt", name: "Damaged file or download", layer: "root",
-    signs: [{ kind: "archive", w: 4, re: /unexpected end of (?:file|archive|data)|not in gzip format|Error is not recoverable|Unexpected EOF in archive|End-of-central-directory signature not found|invalid compressed data|corrupt(?:ed)?\b|truncated|CRC (?:error|failed)|bad zip file|Hash Sum mismatch|checksum (?:mismatch|failed|error)|sha256.*(?:mismatch|do not match)|do not match the hashes/i },
+    signs: [{ kind: "archive", w: 4, re: /unexpected end of (?:file|archive|data)|not in gzip format|Error is not recoverable|Unexpected EOF in archive|End-of-central-directory signature not found|invalid compressed data|corrupt(?:ed)?\b|truncated|CRC (?:error|failed)|bad zip file|Hash Sum mismatch|checksum (?:mismatch|failed|error)|sha256.*(?:mismatch|do not match)|do not match the hashes/i, when: function (s) { return !/syntax error/.test(s.out || ""); } },
       { kind: "io", w: 4, re: /Input\/output error|EIO|Structure needs cleaning|Stale file handle|database disk image is malformed/ }, { kind: "dpkg", w: 3, re: /dpkg: error processing (?:archive|package)|Sub-process \S+ returned an error code|dpkg-deb: error/ }],
     checks: function (c) {
       var p = (c.cmd.match(/(\S+\.(?:tar\.gz|tgz|tar\.xz|tar\.bz2|tar|zip|gz|xz|deb|gguf|whl))\b/) || [])[1] || "", L = [STORAGE];

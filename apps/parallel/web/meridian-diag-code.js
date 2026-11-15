@@ -23,6 +23,7 @@
      and the fence itself is reported as a finding, because a program fed the text as it is fails on it */
   var FENCE = /^\s*```[ \t]*([\w+#.-]*)[ \t]*\n([\s\S]*?)\n?\s*```\s*$/;
   var FENCE_LANG = { py: "python", python: "python", js: "javascript", javascript: "javascript", node: "javascript", c: "c", cpp: "cpp", "c++": "cpp", sh: "shell", bash: "shell", shell: "shell", json: "json", yaml: "yaml", yml: "yaml", env: "env", dotenv: "env", sql: "sql", toml: "toml" };
+  function forLang(k) { return LANGS[k] ? { lang: k, name: LANGS[k].name, ext: LANGS[k].ext, score: 9, picked: true } : null; }
   function detect(text) {
     var fm = String(text || "").replace(/\r/g, "").match(FENCE);
     if (fm) { var inner = detect(fm[2]), hinted = FENCE_LANG[(fm[1] || "").toLowerCase()];
@@ -47,6 +48,8 @@
     add("javascript", /\b(?:const|let|var)\s+[\w${}\[\], ]+\s*=/g, 3); add("javascript", /\bfunction\s*\w*\s*\(|=>\s*[{(]|\basync\s+(?:function|\()/g, 3); add("javascript", /\bawait\s|\bconsole\.\w+\(|\brequire\(|===|!==|`[^`]*\$\{/g, 2);
     add("cpp", /^\s*#include\s*<(?:iostream|string|vector|cstring|cstdio|cstdlib|map|memory|algorithm)>/gm, 5); add("cpp", /\bstd::|\bcout\b|\bnew\s+\w+\s*[\[(]|\bdelete\b|\btemplate\s*<|\bnamespace\b|::\w+\(/g, 3); add("cpp", /^\s*(?:void|int|char|bool|double|float|auto|const)\b[^=;]*\([^)]*\)\s*\{/gm, 2);
     add("c", /^\s*#include\s*<(?:stdio|stdlib|string|unistd|stdint|math)\.h>/gm, 5); add("c", /\bprintf\(|\bmalloc\(|\bfree\(|\bstruct\s+\w+\s*\{/g, 2); add("c", /^\s*(?:void|int|char|double|float|static|const)\b[^=;]*\([^)]*\)\s*\{/gm, 2);
+    add("python", /^\s*(?:def|class) \w+[^\n]*:\s*\n[ \t]+\S/gm, 3); add("python", /^\s+return\b/gm, 1);
+    add("shell", /^\s*(?:if|elif|while|until)\s+(?:\[\[?|test\b|!|\w+\s)[^\n]*;\s*then\s*$|^\s*then\s*$/gm, 5); add("shell", /^\s*for\s+\w+\s+in\b[^\n]*;\s*do\s*$|^\s*(?:fi|done|esac)\s*$/gm, 4);
     add("shell", /^#!.*\b(?:ba|z|da)?sh\b/gm, 6); add("shell", /^\s*(?:if \[|fi\b|done\b|esac\b|then\b|for \w+ in )|\$\{?\w+\}?|\becho\b/gm, 1);
     if (s.cpp > 0) s.c = Math.max(0, s.c - 3);
     var best = Object.keys(s).sort(function (a, b) { return s[b] - s[a]; })[0];
@@ -180,6 +183,13 @@
       each(text, /\bsudo\s+\w/g, function (m, ln) { add(ln, "error", "sudo", "Termux has no sudo; packages install without it, and system changes need root or Meridian Core.", "Remove sudo (pkg install ... works as is)."); });
       each(text, /\bapt(?:-get)?\s+(?:install|update|upgrade)\b(?![^\n]*-y)/g, function (m, ln) { add(ln, "warning", "apt without -y", "It stops to ask a question; started from an app, the script then waits for ever.", "Use  pkg install -y ...  in Termux."); });
       each(text, /(?:^|[\s"'=])\/(?:tmp|home\/\w+|usr\/local|etc)\//gm, function (m, ln) { add(ln, "warning", "A path that is different in Termux", "/tmp, /home, /usr/local and /etc are not writable or not there.", "Use $TMPDIR, $HOME and $PREFIX (for example $PREFIX/etc)."); });
+      /* the block words: an if without its fi (or a loop without done) is the usual "unexpected end of file" */
+      var bare = String(text).replace(/'[^'\n]*'|"(?:\\.|[^"\\\n])*"|#[^\n]*/g, "");
+      [["if", "fi"], ["case", "esac"]].forEach(function (w) { var o = (bare.match(new RegExp("(?:^|[;\\s])" + w[0] + "\\s", "gm")) || []).length, c = (bare.match(new RegExp("(?:^|[;\\s])" + w[1] + "\\b", "gm")) || []).length;
+        if (o > c) add(String(text).split("\n").length, "error", "'" + w[0] + "' without its '" + w[1] + "'", "The shell reaches the end of the script still inside the '" + w[0] + "' and stops: \"syntax error: unexpected end of file\".", "Close it with '" + w[1] + "' on its own line."); });
+      var lo = (bare.match(/(?:^|[;\s])(?:for|while|until)\s[^\n]*(?:;\s*|\n\s*)do\b/gm) || []).length, ld = (bare.match(/(?:^|[;\s])done\b/gm) || []).length;
+      if (lo > ld) add(String(text).split("\n").length, "error", "A loop without its 'done'", "The shell reaches the end of the script still inside the loop and stops.", "Close the loop with 'done'.");
+      each(text, /\b(?:rm|mv|cp|cat|test|\[)\s+(?:-\w+\s+)*\$\{?\w+\}?(?=[\s;\]]|$)/gm, function (m, ln) { add(ln, "warning", "A variable without quotes", "A name with a space is split into two arguments; an empty one leaves the command with nothing to work on.", "Write \"$" + (m[0].match(/\$\{?(\w+)/) || [0, "VAR"])[1] + "\" in double quotes."); });
       each(text, /\[\s+\$\w+\s+(?:=|==|!=|-eq|-ne)\s/g, function (m, ln) { add(ln, "warning", "A variable without quotes inside [ ]", "If it is empty or has a space, the test fails with \"unary operator expected\".", "Write [ \"$var\" = ... ]."); });
       each(text, /\bfor\s+\w+\s+in\s+\$\(\s*ls\b/g, function (m, ln) { add(ln, "warning", "A loop over the output of ls", "File names with spaces are split into pieces.", "Use  for f in *; do ... done ."); });
       each(text, /\bcurl\s[^\n|]*\|\s*(?:ba)?sh\b/g, function (m, ln) { add(ln, "risk", "A download is run directly (curl | sh)", "Whatever the server sends is executed, unread.", "Download to a file, read it, then run it."); });
@@ -222,12 +232,16 @@
       trail.push(row);
     });
     var P = patterns(det.lang, String(text));
+    if (det.lang === "json") trail.push({ id: "cc.json.parse", label: "The JSON parser (in the app) can read it", cmd: "", out: "", rc: null, note: "", result: P.some(function (p) { return /^tool:JSON/.test(p.source); }) ? "fail" : "pass" });
     /* a tool's finding on a line makes the pattern finding for the same line a duplicate only when they say the same thing */
     P.forEach(function (p) { F.push(p); });
     F.forEach(function (x) { x.code = x.line > 0 && lines[x.line - 1] != null ? (det.lang === "env" ? lines[x.line - 1].trim().replace(/=.*/, "=…") : D.redact(lines[x.line - 1].trim().slice(0, 160))) : "";   /* a key in the code is not repeated in the report or kept in history */ });
     var rank = { error: 0, risk: 1, warning: 2 }; F.sort(function (a, b) { return (rank[a.sev] - rank[b.sev]) || (a.line - b.line); });
     var seen = {}; F = F.filter(function (x) { var k = x.line + "|" + x.title; if (seen[k]) return false; seen[k] = 1; return true; }).slice(0, 20);
-    return { lang: det.lang, name: det.name, trail: trail, findings: F, toolMissing: have ? "" : missingTool, lines: lines.length };
+    /* a check that did not run is not a pass: the report says "not checked", never "nothing found", while one is missing */
+    var unchecked = trail.filter(function (r) { return r.result !== "pass" && r.result !== "fail"; }).map(function (r) { return r.label + (r.note ? " (" + r.note + ")" : ""); });
+    var optional = trail.filter(function (r) { return /is not installed \(optional\)/.test(r.note); }).map(function (r) { return String(r.note).split(" ")[0]; });
+    return { lang: det.lang, name: det.name, trail: trail, findings: F, toolMissing: have ? "" : missingTool, optionalMissing: optional, unchecked: unchecked, lines: lines.length };
   }
-  D.code = { LANGS: LANGS, detect: detect, plan: plan, report: report, patterns: patterns, toolsFor: toolsFor };
+  D.code = { LANGS: LANGS, detect: detect, forLang: forLang, plan: plan, report: report, patterns: patterns, toolsFor: toolsFor };
 })(typeof window !== "undefined" ? window : globalThis);

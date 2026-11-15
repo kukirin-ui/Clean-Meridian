@@ -597,6 +597,7 @@ html:root body .cmdlock .cmdedit { position: absolute; right: 6px; top: 6px; wid
 .pmdiag #dgin { width: 100%; box-sizing: border-box; min-height: 92px; padding: 10px 12px; font: var(--term-size, 13px)/1.45 ui-monospace, "JetBrains Mono", monospace; resize: vertical; }
 .pmdiag .dgbtns { display: flex; flex-wrap: wrap; gap: 8px; }
 .pmdiag .dgbtns .btn, .pmdiag .dgbtns .ghost { width: auto; flex: 1 1 150px; }
+.dgready { position: fixed; z-index: 40; left: 50%; transform: translateX(-50%); bottom: calc(100px + env(safe-area-inset-bottom)); height: 40px; padding: 0 18px; border-radius: 20px; border: 1px solid var(--accent, #48d8ff); background: rgba(8, 12, 24, .92); color: #fff; font: 600 14px/1 inherit; box-shadow: 0 6px 24px rgba(0, 0, 0, .5); }
 .pmdiag .dgrep { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 12px; border: 1px solid var(--q-frame, var(--line)); border-radius: 14px; background: rgba(3,4,9,.55); font-size: 13px; }
 .pmdiag .dgidle { margin: 0; }
 .pmdiag .dgtools .ghost { flex: 0 1 auto; min-height: 32px; padding: 0 14px; font-size: 12px; }
@@ -8953,6 +8954,18 @@ familyRunCheck();
     try { if (MD.classify(MD.snapshot({ cmd: "", out: t, exitKnown: false }, { getItem: function () { return 0; }, setItem: function () {} })).primary !== "unknown") return ""; } catch (e) {}
     return t.replace(/\n/g, " ");
   }
+  /* several lines with code punctuation and no error words: ask which language rather than reading it as an error */
+  /* Code the detector could not name: several lines shaped like code (ending in ; { } : or then/do, or assignments and
+     calls) and none shaped like a program's message ("curl: (6) ...", "E: ...", "error: ..."). Then the user says which
+     language it is, rather than the text being read as an error. */
+  function dgLooksLikeCode(text) {
+    var t = String(text || "").trim(), L = t.split("\n").filter(function (l) { return l.trim(); });
+    if (L.length < 2 || /^\s*(?:[^\s$]*\s)?\$\s/.test(L[0])) return false;
+    if (/\b(?:error|fatal|failed|cannot|could not|couldn't|denied|not found|no such|traceback|exception|killed|refused|unable|warning|invalid|unexpected|timed out|errno)\b|^E: |\nexit -?\d+\s*$/i.test(t)) return false;
+    if (L.some(function (l) { return /^[\w.\/+-]+(?:\[\d+\])?: \S/.test(l.trim()) && !/^\s*(?:case|default|public|private|protected)\b/.test(l); })) return false;
+    var codeish = L.filter(function (l) { return /[;{}]\s*$|:\s*$|\b(?:then|do)\s*$|^\s*[\w.$\[\]"']+\s*[+\-*\/]?=\s*\S|\w\([^)]*\)\s*;?\s*$/.test(l); }).length;
+    return codeish >= Math.ceil(L.length * 0.6);
+  }
   function dgLegacy(cmd, out) {
     var fx = null; try { fx = window.v16FixRaw ? window.v16FixRaw(cmd, /\nexit [1-9]\d*\s*$/.test("\n" + out) ? out : out + "\nexit 1") : null; } catch (e) { fx = null; }
     if (!fx || fx.label === "Diagnose") return null;
@@ -9017,6 +9030,9 @@ familyRunCheck();
   function dgReportHtml() {
     var rec = dg.rec;
     if (!rec && dg.ask) return '<div class="dgrep" id="dgres"><p class="dgprob"><b>' + E("This is a command, not an error") + '</b></p><p class="muted dgidle">' + E("Diagnose works on what a command printed when it failed. Run it here first: if it fails, the diagnosis starts by itself with its real output.") + '</p>' + cmdField(dg.ask, ' id="dgaskcmd"') + '<button class="btn" type="button" id="dgrunask">' + E("Run it, then diagnose") + '</button></div>';
+    if (!rec && dg.pick) return '<div class="dgrep" id="dgres"><p class="dgprob"><b>' + E("Which language is this?") + '</b></p><p class="muted dgidle">' + E("It reads like code, but it is too short to tell the language for sure. Pick it, and it is checked with that language's own tools. If it is an error message, say so.") + '</p><div class="dgbtns dgpick">'
+      + ["python", "javascript", "c", "cpp", "shell", "json", "yaml", "toml", "sql", "env"].filter(function (k) { return MD.code.LANGS[k]; }).map(function (k) { return '<button class="ghost" type="button" data-dglang="' + k + '">' + E(MD.code.LANGS[k].name) + '</button>'; }).join("")
+      + '<button class="ghost" type="button" data-dglang="error">' + E("It is an error message") + '</button></div></div>';
     if (!rec && dg.note) { var nt = dg.note; dg.note = ""; return '<div class="dgrep" id="dgres"><p class="dgst ok">' + E(nt) + '</p></div>'; }
     if (!rec) return '<div class="dgrep" id="dgres"><p class="muted dgidle">' + E("The report appears here: what was checked, the most likely cause with its evidence, and the fixes from the smallest to the strongest. Nothing is changed until you press Run.") + '</p></div>';
     if (rec.kind === "code") return dgCodeHtml(rec);
@@ -9078,6 +9094,9 @@ familyRunCheck();
       rec.report = rep; delete rec.pending;
       if (!probe && plan.tools.length) snap.missing.push(busy ? "tools: not run, another command is still running in the Console" : "tools: not run, Termux did not answer. Only the pattern findings are shown.");
       if (rep.toolMissing && PK[rep.toolMissing]) rec.fixes = [{ id: snap.id + "-F1", level: "repair", title: "Install " + PK[rep.toolMissing], changes: "Adds the package '" + PK[rep.toolMissing] + "' to Termux.", why: "It is the tool that reads " + det.name + " code; without it only the pattern findings are possible.", risk: "low", perms: "internet", cmd: "pkg install -y " + PK[rep.toolMissing], verify: "command -v " + rep.toolMissing, undo: "pkg uninstall -y " + PK[rep.toolMissing], undoCmd: "pkg uninstall -y " + PK[rep.toolMissing], status: "", tail: "" }];
+      var OPT = { pyflakes: { cmd: "pip install pyflakes", verify: "python -m pyflakes --version", undo: "pip uninstall -y pyflakes", sees: "misspelled and unused names" }, shellcheck: { cmd: "pkg install -y shellcheck", verify: "command -v shellcheck", undo: "pkg uninstall -y shellcheck", sees: "quoting and other common shell mistakes" } };
+      if (!rec.fixes.length) (rep.optionalMissing || []).forEach(function (n, k) { var o = OPT[n]; if (!o) return;
+        rec.fixes.push({ id: snap.id + "-O" + (k + 1), level: "repair", title: "Install " + n, changes: "Adds " + n + " to Termux.", why: n + " finds " + o.sees + "; without it those are not checked.", risk: "low", perms: "internet", cmd: o.cmd, verify: o.verify, undo: o.undo, undoCmd: o.undo, status: "", tail: "" }); });
       dg.phase = ""; MD.history.save(localStorage, rec);
       if (view === "diagnose") dgPaint();
     }
@@ -9100,7 +9119,8 @@ familyRunCheck();
     rep.findings.forEach(function (x) { var sn = SEV_NAME[x.sev] || SEV_NAME.warning, tool = /^tool:/.test(x.source);
       fi += '<div class="dgcause c-' + (x.sev === "error" ? "high" : x.sev === "risk" ? "medium" : "low") + ' dgfind s-' + x.sev + '"><p><em>' + E((sn[0])) + (x.line ? ' · ' + E("line ") + x.line : "") + '</em><i class="dgconf">' + E(tool ? "TOOL: " + x.source.slice(5) : "PATTERN") + '</i></p>'
         + (x.code ? '<code class="dgline">' + E(x.code) + '</code>' : "") + '<b>' + E(x.title) + '</b>' + (x.detail ? '<small>' + E(x.detail) + '</small>' : "") + (x.fix ? '<p class="dghow"><span>' + E("Fix") + '</span> ' + E(x.fix) + '</p>' : "") + (x.card ? '<p class="dgrecipe"><button class="ghost" type="button" data-dgcardid="' + E(x.card) + '">' + E("Open the recipe") + '</button></p>' : "") + '</div>'; });
-    if (!rep.findings.length) fi = '<p class="dgst ok">' + E("The tools and the patterns found nothing.") + '</p><p class="muted">' + E("That is not proof the code is correct. Mistakes in logic that only show when the program runs are outside what they can see.") + '</p>';
+    if (!rep.findings.length && (rep.unchecked || []).length) fi = '<p class="dgst">' + E("Not fully checked. These did not run: " + rep.unchecked.join("; ") + ". The checks that did run found nothing.") + '</p><p class="muted">' + E("Install what is missing (below), then press Check again.") + '</p>';
+    else if (!rep.findings.length) fi = '<p class="dgst ok">' + E("The tools and the patterns found nothing.") + '</p><p class="muted">' + E("That is not proof the code is correct. Mistakes in logic that only show when the program runs are outside what they can see.") + '</p>';
     if (rec.before != null) fi = '<p class="dgst ' + (rep.findings.length < rec.before ? "ok" : "") + '">' + E(("Before: " + rec.before + " findings. Now: " + rep.findings.length + ".")) + '</p>' + fi;
     h += dgSec("Findings" + " (" + rep.findings.length + ")", fi + '<p class="pmfine">' + E("TOOL = the tool's own message. PATTERN = a known mistake recognised in the text, not proven by a tool.") + '</p>');
     if (rec.fixes.length) h += dgSec("To check more", dgLadderHtml(rec), "dglad");
@@ -9114,8 +9134,8 @@ familyRunCheck();
     if (!a.length) return "";
     return '<div class="dghist"><span class="pmkick">' + E("History") + '</span>' + a.slice(0, 8).map(function (r) {
       var v = r.verdict ? (r.verdict.ok ? "fixed" : "not fixed") : "diagnosed";
-      if (r.kind === "code") { var nf = r.report ? r.report.findings.length : 0; v = nf ? nf + (nf === 1 ? " finding" : " findings") : "nothing found"; }
-      return '<button type="button" class="dgh" data-dghist="' + E(r.snapshot.id) + '"><b>' + E(r.snapshot.id) + '</b><span>' + E(famName(r.cls.primary) + (r.kind === "code" ? " · " + r.code.name : "")) + '</span><i class="' + (r.verdict ? (r.verdict.ok ? "ok" : "er") : "") + '">' + E(v) + '</i></button>'; }).join("") + '</div>';
+      if (r.kind === "code") { var nf = r.report ? r.report.findings.length : 0; v = nf ? nf + (nf === 1 ? " finding" : " findings") : r.report && (r.report.unchecked || []).length ? "not fully checked" : "nothing found"; }
+      return '<button type="button" class="dgh" data-dghist="' + E(r.snapshot.id) + '"><b>' + E(r.snapshot.id) + '</b><span>' + E(famName(r.cls.primary) + (r.kind === "code" ? " · " + r.code.name : "")) + '</span><i class="' + (r.kind === "code" ? (v === "nothing found" ? "ok" : "") : r.verdict ? (r.verdict.ok ? "ok" : "er") : "") + '">' + E(v) + '</i></button>'; }).join("") + '</div>';
   }
   window.diagnosePage = function () {
     var lf = dgLastFailed();
@@ -9130,9 +9150,28 @@ familyRunCheck();
       + dgHistHtml() + '</section>';
     return h + dgReportHtml() + '</div>';
   };
-  function dgPaint() { var el = doc.getElementById("dgres"); if (!el) return; var t = doc.createElement("div"); t.innerHTML = dgReportHtml(); el.replaceWith(t.firstChild);
+  /* The user keeps the scroll. A repaint never moves the page: the scroller's position is kept, a shorter report holds the old
+     height until the real one is in, and a report that lands below what is on screen shows a "Report ready" chip to go to it
+     when the user wants, instead of the page jumping there (or back to the top). */
+  function dgScroller(el) { for (var n = el && el.parentNode; n && n !== doc.body; n = n.parentNode) { var cs = getComputedStyle(n); if (/(auto|scroll)/.test(cs.overflowY) && n.scrollHeight > n.clientHeight) return n; } return doc.scrollingElement || doc.documentElement; }
+  function dgChip(sc, res) {
+    var old = doc.getElementById("dgready"); if (old) old.remove();
+    if (!sc || !res) return;
+    var sr = sc === doc.scrollingElement || sc === doc.documentElement ? { top: 0, bottom: innerHeight } : sc.getBoundingClientRect(), rr = res.getBoundingClientRect();
+    if (rr.top < sr.bottom - 80) return;   /* already in view */
+    var c = doc.createElement("button"); c.type = "button"; c.id = "dgready"; c.className = "dgready"; c.textContent = "Report ready ↓";
+    c.addEventListener("click", function () { c.remove(); try { res.scrollIntoView({ block: "start", behavior: doc.body.classList.contains("still") ? "auto" : "smooth" }); } catch (e) { res.scrollIntoView(); } });
+    doc.body.appendChild(c);
+    var gone = function () { var r2 = res.getBoundingClientRect(); if (r2.top < sr.bottom - 80) { c.remove(); sc.removeEventListener("scroll", gone); } };
+    (sc === doc.scrollingElement || sc === doc.documentElement ? window : sc).addEventListener("scroll", gone, { passive: true });
+    setTimeout(function () { if (c.parentNode) c.remove(); }, 15000);
+  }
+  function dgPaint() { var el = doc.getElementById("dgres"); if (!el) return; var sc = dgScroller(el), top = sc ? sc.scrollTop : 0, h0 = el.offsetHeight, wasWaiting = dg.phase === "collecting" || el.querySelector(".dgwait");
+    var t = doc.createElement("div"); t.innerHTML = dgReportHtml(); var nu = t.firstChild; if (dg.phase) nu.style.minHeight = h0 + "px"; el.replaceWith(nu);
     var hi = doc.querySelector(".pmdiag .dghist"), nh = dgHistHtml(); if (hi) { var d = doc.createElement("div"); d.innerHTML = nh; if (d.firstChild) hi.replaceWith(d.firstChild); } else if (nh) { var card = doc.querySelector(".pmdiag .pmcard"); if (card) card.insertAdjacentHTML("beforeend", nh); }
-    var go = doc.getElementById("dggo"); if (go) go.disabled = !!dg.phase; }
+    var go = doc.getElementById("dggo"); if (go) go.disabled = !!dg.phase;
+    if (sc) sc.scrollTop = top;
+    if (!dg.phase && wasWaiting && nu.querySelector(".dgsec, .dgprob")) dgChip(sc, nu); }
   function dgTail() { try { return bodyOf(lastOut()).split("\n").filter(function (l) { return l.trim(); }).slice(-80).join("\n"); } catch (e) { return ""; } }
   function dgBack() { MD.history.save(localStorage, dg.rec); dg.busyFix = -1; setTimeout(function () { if (view !== "diagnose") goNav({ view: "diagnose", more: "menu", openCmd: "" }); else dgPaint(); }, 350); }
   /* one rung: run it, then verify. A failed verification stops the ladder and sends the user back to diagnosis. */
@@ -9171,18 +9210,19 @@ familyRunCheck();
   }
   doc.addEventListener("input", function (ev) { if (ev.target && ev.target.id === "dgin") dg.text = ev.target.value; }, true);
   doc.addEventListener("click", function (ev) {
-    var b = ev.target && ev.target.closest && ev.target.closest("#dggo,#dglast,#dgagain,#dgredo,#dgcard,#dgrunask,#dgnew,#dgwipe,#dgcodeagain,[data-dgrun],[data-dgundo],[data-dgunlock],[data-dgmode],[data-dghist],[data-dgdoc],[data-dgcardid]"); if (!b) return;
+    var b = ev.target && ev.target.closest && ev.target.closest("#dggo,#dglast,#dgagain,#dgredo,#dgcard,#dgrunask,#dgnew,#dgwipe,#dgcodeagain,[data-dglang],[data-dgrun],[data-dgundo],[data-dgunlock],[data-dgmode],[data-dghist],[data-dgdoc],[data-dgcardid]"); if (!b) return;
     if (b.hasAttribute("data-dgcardid")) { window.pmOpenPack("", b.getAttribute("data-dgcardid")); return; }
     ev.preventDefault();
     var say = function (m) { try { toast(m); } catch (e) {} };
-    if (b.id === "dgnew") { dg.text = ""; dg.rec = null; dg.ask = ""; dg.note = ""; dg.replay = false; var f0 = doc.getElementById("dgin"); if (f0) f0.value = ""; dgPaint(); return; }
+    if (b.id === "dgnew") { dg.text = ""; dg.rec = null; dg.ask = ""; dg.note = ""; dg.pick = false; dg.replay = false; var f0 = doc.getElementById("dgin"); if (f0) f0.value = ""; dgPaint(); return; }
     if (b.id === "dgwipe") { mfConfirm("Delete all saved diagnostics?", { ok: "Delete" }).then(function (ok) { if (!ok) return; try { localStorage.removeItem("md-diag-v1"); } catch (e) {} if (dg.replay) { dg.rec = null; dg.replay = false; } dgPaint(); }); return; }
     if (b.id === "dgcodeagain") { var d2 = MD.code.detect(dg.text); if (d2) dgCodeStart(dg.text, d2, dg.rec && dg.rec.kind === "code" && dg.rec.report ? dg.rec.report.findings.length : null); else say("The field no longer holds source code."); return; }
     if (b.id === "dggo") {
       var det = MD.code ? MD.code.detect(dg.text) : null;
       if (det) { dgCodeStart(dg.text, det, null); return; }
       var p = dgParse(dg.text), asCmd = dgLooksLikeCommand(dg.text);
-      if (asCmd) { dg.rec = null; dg.ask = asCmd; dgPaint(); return; }
+      if (dgLooksLikeCode(dg.text)) { dg.rec = null; dg.ask = ""; dg.pick = true; dgPaint(); return; }
+      if (asCmd) { dg.rec = null; dg.ask = asCmd; dg.pick = false; dgPaint(); return; }
       if (!p) { say("Paste the error text the command printed, not only the command."); return; }
       dgStart(p);
     } else if (b.id === "dglast" || b.id === "dgagain") {
@@ -9192,6 +9232,11 @@ familyRunCheck();
       dgStart({ cmd: String(lf.cmd || ""), out: String(lf.out || ""), cwd: lf.cwd || "", exitKnown: true });
     } else if (b.id === "dgredo" && dg.rec.kind === "code") { var d3 = MD.code.detect(dg.rec.code.text); if (d3) { dg.text = dg.rec.code.text; var f3 = doc.getElementById("dgin"); if (f3) f3.value = dg.text; dgCodeStart(dg.text, d3, null); }
     } else if (b.id === "dgredo") { var s = dg.rec.snapshot; dgStart({ cmd: s.cmd, out: s.out, cwd: s.cwd, exitKnown: s.exit != null }); }
+    else if (b.hasAttribute("data-dglang")) {
+      var lg = b.getAttribute("data-dglang"); dg.pick = false;
+      if (lg === "error") { var pe = dgParse(dg.text); if (pe) dgStart(pe); else dgPaint(); }
+      else { var dl = MD.code.forLang(lg); if (dl) dgCodeStart(dg.text, dl, null); }
+    }
     else if (b.hasAttribute("data-dgrun")) dgRunFix(Number(b.getAttribute("data-dgrun")));
     else if (b.id === "dgrunask") {
       var c = String((doc.getElementById("dgaskcmd") || {}).value || "").trim(); if (!c || dgBusy()) return;

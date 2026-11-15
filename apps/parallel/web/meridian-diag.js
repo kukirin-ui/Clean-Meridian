@@ -35,7 +35,8 @@
   function num(s) { var n = parseInt(String(s || "").replace(/[^\d-]/g, ""), 10); return isNaN(n) ? null : n; }
   function mb(kb) { return kb == null ? "?" : kb >= 1048576 ? (kb / 1048576).toFixed(1) + " GB" : Math.round(kb / 1024) + " MB"; }
   function first(cmd) { return (String(cmd || "").trim().replace(/^(?:sudo|time|nice|nohup|env(?:\s+\w+=\S+)*)\s+/, "").split(/\s+/)[0] || "").replace(/^.*\//, ""); }
-  function toolOk(t) { return /^[A-Za-z0-9._+-]{1,40}$/.test(t || ""); }
+  /* a shell keyword (if, for, while…) is not a program: never "check that 'if' is installed" */
+  function toolOk(t) { return /^[A-Za-z0-9._+-]{1,40}$/.test(t || "") && !/^(?:if|then|else|elif|fi|for|while|until|do|done|case|esac|function|select|time|coproc|in)$/.test(t); }
 
   /* ---------- redaction: a snapshot never keeps a secret ---------- */
   var SECRET_NAME = /KEY|TOKEN|SECRET|PASS|CREDENTIAL|AUTH|COOKIE|SESSION/i;
@@ -84,7 +85,8 @@
   }
   /* in: { cmd, out, cwd, exitKnown } ; exitKnown=false means the text was pasted without an exit status */
   function snapshot(inp, store, now) {
-    var out = redact(String(inp.out || "")), body = bodyOf(out), code = inp.exitKnown === false ? null : exitOf(out), re = readError(out);
+    /* commands run through eval: the shell numbers lines inside its own wrapper, which mean nothing to the user */
+    var out = redact(String(inp.out || "")).replace(/^((?:ba|z|da)?sh): eval: line \d+: /gm, "$1: ").replace(/ from `(\w+)' command on line \d+/g, " from the `$1' command"), body = bodyOf(out), code = inp.exitKnown === false ? null : exitOf(out), re = readError(out);
     var s = { v: V, id: newId(store || { getItem: function () { return 0; }, setItem: function () { } }), at: now || new Date().toISOString(),
       cmd: redact(String(inp.cmd || "").trim()), cwd: String(inp.cwd || ""), out: out.slice(-16000), exit: code, signal: signalOf(code, body),
       keyLine: re.keyLine, firstLine: re.firstLine, cascade: re.cascade, facts: { env: {}, secretNames: [], perms: [] }, missing: [] };
