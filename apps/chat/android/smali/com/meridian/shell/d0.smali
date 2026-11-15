@@ -11,7 +11,7 @@
 
 # direct methods
 .method static constructor <clinit>()V
-    .locals 10
+    .locals 11
 
     new-instance v0, Lcom/meridian/shell/c0;
 
@@ -77,13 +77,23 @@
 
     const-string v7, "https://api.openai.com/v1"
 
-    const-string v8, "gpt-4o-mini"
+    const-string v8, "gpt-6-luna"
 
     const-string v9, "openai"
 
     invoke-direct {v6, v9, v7, v8}, Lcom/meridian/shell/c0;-><init>(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
 
-    filled-new-array/range {v0 .. v6}, [Lcom/meridian/shell/c0;
+    new-instance v7, Lcom/meridian/shell/c0;
+
+    const-string v8, "https://api.x.ai/v1"
+
+    const-string v9, "grok-4.3"
+
+    const-string v10, "xai"
+
+    invoke-direct {v7, v10, v8, v9}, Lcom/meridian/shell/c0;-><init>(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+
+    filled-new-array/range {v0 .. v7}, [Lcom/meridian/shell/c0;
 
     move-result-object v0
 
@@ -118,7 +128,7 @@
     const/4 v1, 0x0
 
     :goto_0
-    const/4 v2, 0x7
+    const/16 v2, 0x8
 
     if-ge v1, v2, :cond_1
 

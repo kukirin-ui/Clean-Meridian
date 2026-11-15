@@ -2697,18 +2697,19 @@ function buildCommandPage() {
     ["Systems", ["Debian", "Ubuntu"]]
   ]);
 }
-// API platforms. Values checked on the providers' official pages on 19.10.2026
-// (see /workspace/out/api-platform/providers.json). Fields: name, note, key page, base URL,
-// default model, official limits page, band.
-const API_CHECKED = "Checked 19.10.2026";
+// API platforms. Values checked on the providers' official pages on 15.11.2026 (Groq, OpenRouter, Google AI, xAI, OpenAI,
+// Anthropic, Cerebras, Mistral and NVIDIA docs). Fields: name, note, key page, base URL, default model, official limits page, band.
+const API_CHECKED = "Checked 15.11.2026";
 const APIS = [
-  ["Groq", "Free plan, no card. openai/gpt-oss-120b: 30 requests a minute, 1,000 a day, 8K tokens a minute and 200K a day, counted per organization. Tools work, parallel tool calls do not. Groq says it keeps no prompts by default. Llama 3.3 70B, Llama 3.1 8B, Llama 4 Scout and Qwen3 32B are shut down.", "https://console.groq.com/keys", "https://api.groq.com/openai/v1", "openai/gpt-oss-120b", "https://console.groq.com/docs/rate-limits", "Free"],
+  ["Groq", "Free plan, no card. openai/gpt-oss-120b and qwen/qwen3.8-27b: 30 requests a minute, 1,000 a day, 8K tokens a minute and 200K a day, counted per organization; your own limits are on the Limits page of your console. Tools work, parallel tool calls do not. Groq says it keeps no prompts by default. Llama 3.3 70B, Llama 3.1 8B, Llama 4 Scout and Qwen3 32B are shut down.", "https://console.groq.com/keys", "https://api.groq.com/openai/v1", "openai/gpt-oss-120b", "https://console.groq.com/docs/rate-limits", "Free"],
+  ["Gemini", "Free tier on gemini-3.8-flash and the other Flash models. Google uses free-tier requests to improve its products; paid requests are not used. Free limits are shown only in AI Studio, on its Rate limits page. Paid: 0.75 USD per million tokens in and 3.75 out until 31.12.2026, then 1.50 and 7.50.", "https://aistudio.google.com/apikey", "https://generativelanguage.googleapis.com/v1beta/openai", "gemini-3.8-flash", "https://ai.google.dev/gemini-api/docs/rate-limits", "Free"],
   ["OpenRouter", "Only models ending in :free are free: 20 requests a minute and 50 a day, or 1,000 a day once you have bought 10 USD of credits in total. Training depends on the provider behind each model. A model without :free bills you.", "https://openrouter.ai/settings/keys", "https://openrouter.ai/api/v1", "google/gemma-4-31b-it:free", "https://openrouter.ai/docs/api-reference/limits", "Free"],
-  ["Mistral", "Free mode, no card. Low limits per model (requests per second, tokens per minute and per month), shown in Admin Panel, API, Limits. Mistral's own pages disagree on training in Free mode; you can opt out in Admin Panel, Privacy.", "https://console.mistral.ai", "https://api.mistral.ai/v1", "mistral-small-2603", "https://help.mistral.ai/en/articles/698531-why-am-i-hitting-api-rate-limits-and-how-do-i-increase-them", "Free"],
-  ["Cerebras", "Trial only, not free for good. Needs a card. One-time 5 USD credit that expires after 30 days, then access pauses. Trial context is 65K tokens.", "https://cloud.cerebras.ai", "https://api.cerebras.ai/v1", "gpt-oss-120b", "https://inference-docs.cerebras.ai/support/rate-limits", "Trial"],
-  ["NVIDIA NIM", "Prototyping and testing only, not for production. No card. Limits per model are shown only in your build.nvidia.com account. OpenRouter lists NVIDIA as a provider that may train on data. Tool calling is not verified here.", "https://build.nvidia.com/settings", "https://integrate.api.nvidia.com/v1", "nvidia/nemotron-3-super-120b-a12b", "https://forums.developer.nvidia.com/t/nvidia-nim-faq/300317", "Prototyping"],
-  ["OpenAI", "Paid. The key is yours. The address is api.openai.com, not openai.com or chatgpt.com.", "https://platform.openai.com/api-keys", "https://api.openai.com/v1", "gpt-4o-mini", "", "Paid"],
-  ["Anthropic", "Paid. The address is api.anthropic.com, not claude.ai.", "https://console.anthropic.com/settings/keys", "https://api.anthropic.com/v1", "claude-3-5-haiku-latest", "", "Paid"],
+  ["Mistral", "Free mode, no card. Low limits per model, shown in Admin Console, Limits. Mistral's help page says requests on the free plan may be used to train its models; you can opt out in Admin Console, Privacy.", "https://console.mistral.ai", "https://api.mistral.ai/v1", "mistral-small-2603", "https://help.mistral.ai/en/articles/698531-why-am-i-hitting-api-rate-limits-and-how-do-i-increase-them", "Free"],
+  ["Cerebras", "Trial only, not free for good. Needs a card: a one-time 5 USD credit after you add a payment method, expiring 30 days later. Trial limits per model: 5 requests a minute and 1M tokens a day (gpt-oss-120b, qwen-3.8-27b). The trial context is smaller than the paid one.", "https://cloud.cerebras.ai", "https://api.cerebras.ai/v1", "gpt-oss-120b", "https://inference-docs.cerebras.ai/support/rate-limits", "Trial"],
+  ["NVIDIA NIM", "Prototyping and testing only, not for production. No card. Limits are shown only in your build.nvidia.com account; NVIDIA staff on its forum describe the free limit as 40 requests a minute, not raised for free accounts. OpenRouter lists NVIDIA as a provider that may train on data. Tool calling is not verified here.", "https://build.nvidia.com/settings", "https://integrate.api.nvidia.com/v1", "nvidia/nemotron-3-super-120b-a12b", "https://forums.developer.nvidia.com/t/nvidia-nim-faq/300317", "Prototyping"],
+  ["OpenAI", "Paid, no free tier for text models. gpt-6-luna: 0.10 USD per million tokens in, 0.50 out. The address is api.openai.com, not openai.com or chatgpt.com.", "https://platform.openai.com/api-keys", "https://api.openai.com/v1", "gpt-6-luna", "https://developers.openai.com/api/docs/pricing", "Paid"],
+  ["Grok (xAI)", "Paid: load credits in the xAI Console before the first request. grok-4.3: 1.25 USD per million tokens in, 2.50 out, 1M-token context; prompts of 200K tokens or more cost more. The address is api.x.ai, not grok.com or x.com. xAI (Grok) is not Groq.", "https://console.x.ai", "https://api.x.ai/v1", "grok-4.3", "https://docs.x.ai/developers/rate-limits", "Paid"],
+  ["Anthropic", "Paid. claude-haiku-5-5: from 0.10 USD per million tokens in, 0.50 out. The address is api.anthropic.com, not claude.ai.", "https://console.anthropic.com/settings/keys", "https://api.anthropic.com/v1", "claude-haiku-5-5", "https://platform.claude.com/docs/en/models/overview", "Paid"],
   ["Custom", "Any https address that speaks the OpenAI chat API or Anthropic. Write the address, the model, and the key yourself.", "", "", "", "", "Other"]
 ];
 /** Groq models that were shut down; a saved one is moved to the current default. */
@@ -2726,7 +2727,7 @@ function apisPage() {
   }
   const items = APIS.map(function (a) { return [a[0], a[1], a[2], ""]; });
   const using = apiSecret() ? '<p class="muted">' + esc(apiModel()) + '</p>' : "";
-  return using + bands("API Platforms", items, [["Free", ["Groq", "OpenRouter", "Mistral"]], ["Trial, needs a card", ["Cerebras"]], ["Prototyping only", ["NVIDIA NIM"]], ["Paid", ["OpenAI", "Anthropic"]], ["Other", ["Custom"]]]) + '<p class="muted">' + esc(API_CHECKED) + '. Limits change; each platform links its official limits page.</p>';
+  return using + bands("API Platforms", items, [["Free", ["Groq", "Gemini", "OpenRouter", "Mistral"]], ["Trial, needs a card", ["Cerebras"]], ["Prototyping only", ["NVIDIA NIM"]], ["Paid", ["OpenAI", "Grok (xAI)", "Anthropic"]], ["Other", ["Custom"]]]) + '<p class="muted">' + esc(API_CHECKED) + '. Limits change; each platform links its official limits page.</p>';
 }
 function keyPage() {
   const key = apiSecret();

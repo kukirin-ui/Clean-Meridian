@@ -24,27 +24,31 @@ const defaultCfg = {
   activeSeat: "seat1",
   seats: [
     {id:"seat1", name:"Seat 1", stay:true, mode:"online", provider:"groq", model:"openai/gpt-oss-120b"},
-    {id:"seat2", name:"Seat 2", stay:false, mode:"online", provider:"openai", model:"gpt-4o-mini"},
+    {id:"seat2", name:"Seat 2", stay:false, mode:"online", provider:"openai", model:"gpt-6-luna"},
     {id:"seat3", name:"Seat 3", stay:false, mode:"online", provider:"custom", model:"local"}
   ]
 };
 
-// Online providers, all through the OpenAI-compatible chat API. Checked on the providers'
-// official pages on 19.10.2026. The phone side holds the same base URLs; the page only sends the id.
-const PROV_CHECKED = "Checked 19.10.2026";
+// Online providers, all through the OpenAI-compatible chat API. Checked on the providers' official pages on 15.11.2026.
+// The phone side holds the same base URLs (d0.smali); the page only sends the id.
+const PROV_CHECKED = "Checked 15.11.2026";
 const PROVIDERS = [
   {id:"groq", band:"Free", name:"Groq", base:"https://api.groq.com/openai/v1", model:"openai/gpt-oss-120b", key:"https://console.groq.com/keys", limits:"https://console.groq.com/docs/rate-limits",
-   note:"Free plan, no card. openai/gpt-oss-120b: 30 requests a minute, 1,000 a day, 8K tokens a minute and 200K a day, per organization. Tools work, parallel tool calls do not. Groq says it keeps no prompts by default."},
+   note:"Free plan, no card. openai/gpt-oss-120b and qwen/qwen3.8-27b: 30 requests a minute, 1,000 a day, 8K tokens a minute and 200K a day, counted per organization; your own limits are on the Limits page of your console. Tools work, parallel tool calls do not. Groq says it keeps no prompts by default."},
+  {id:"gemini", band:"Free", name:"Gemini", base:"https://generativelanguage.googleapis.com/v1beta/openai/", model:"gemini-3.8-flash", key:"https://aistudio.google.com/apikey", limits:"https://ai.google.dev/gemini-api/docs/rate-limits",
+   note:"Free tier on gemini-3.8-flash and the other Flash models. Google uses free-tier requests to improve its products; paid requests are not used. Free limits are shown only in AI Studio, on its Rate limits page. Paid: 0.75 USD per million tokens in and 3.75 out until 31.12.2026, then 1.50 and 7.50."},
   {id:"openrouter", band:"Free", name:"OpenRouter", base:"https://openrouter.ai/api/v1", model:"google/gemma-4-31b-it:free", key:"https://openrouter.ai/settings/keys", limits:"https://openrouter.ai/docs/api-reference/limits",
    note:"Only models ending in :free are free: 20 requests a minute and 50 a day, or 1,000 a day once you have bought 10 USD of credits in total. Training depends on the provider behind each model. A model without :free bills you."},
   {id:"mistral", band:"Free", name:"Mistral", base:"https://api.mistral.ai/v1", model:"mistral-small-2603", key:"https://console.mistral.ai", limits:"https://help.mistral.ai/en/articles/698531-why-am-i-hitting-api-rate-limits-and-how-do-i-increase-them",
-   note:"Free mode, no card. Low limits per model, shown in Admin Panel, API, Limits. Mistral's own pages disagree on training in Free mode; you can opt out in Admin Panel, Privacy."},
+   note:"Free mode, no card. Low limits per model, shown in Admin Console, Limits. Mistral's help page says requests on the free plan may be used to train its models; you can opt out in Admin Console, Privacy."},
   {id:"cerebras", band:"Trial, needs a card", name:"Cerebras", base:"https://api.cerebras.ai/v1", model:"gpt-oss-120b", key:"https://cloud.cerebras.ai", limits:"https://inference-docs.cerebras.ai/support/rate-limits",
-   note:"Trial only, not free for good. Needs a card. One-time 5 USD credit that expires after 30 days, then access pauses."},
+   note:"Trial only, not free for good. Needs a card: a one-time 5 USD credit after you add a payment method, expiring 30 days later. Trial limits per model: 5 requests a minute and 1M tokens a day (gpt-oss-120b, qwen-3.8-27b). The trial context is smaller than the paid one."},
   {id:"nvidia", band:"Prototyping only", name:"NVIDIA NIM", base:"https://integrate.api.nvidia.com/v1", model:"nvidia/nemotron-3-super-120b-a12b", key:"https://build.nvidia.com/settings", limits:"https://forums.developer.nvidia.com/t/nvidia-nim-faq/300317",
-   note:"Prototyping and testing only, not for production. No card. Limits per model are shown only in your build.nvidia.com account. OpenRouter lists NVIDIA as a provider that may train on data. Tool calling is not verified here."},
-  {id:"openai", band:"Paid", name:"OpenAI", base:"https://api.openai.com/v1", model:"gpt-4o-mini", key:"https://platform.openai.com/api-keys", limits:"",
-   note:"Paid. The key is yours. The address is api.openai.com, not openai.com or chatgpt.com."},
+   note:"Prototyping and testing only, not for production. No card. Limits are shown only in your build.nvidia.com account; NVIDIA staff on its forum describe the free limit as 40 requests a minute, not raised for free accounts. OpenRouter lists NVIDIA as a provider that may train on data. Tool calling is not verified here."},
+  {id:"openai", band:"Paid", name:"OpenAI", base:"https://api.openai.com/v1", model:"gpt-6-luna", key:"https://platform.openai.com/api-keys", limits:"https://developers.openai.com/api/docs/pricing",
+   note:"Paid, no free tier for text models. gpt-6-luna: 0.10 USD per million tokens in, 0.50 out. The address is api.openai.com, not openai.com or chatgpt.com."},
+  {id:"xai", band:"Paid", name:"Grok (xAI)", base:"https://api.x.ai/v1", model:"grok-4.3", key:"https://console.x.ai", limits:"https://docs.x.ai/developers/rate-limits",
+   note:"Paid: load credits in the xAI Console before the first request. grok-4.3: 1.25 USD per million tokens in, 2.50 out, 1M-token context; prompts of 200K tokens or more cost more. The address is api.x.ai, not grok.com or x.com. xAI (Grok) is not Groq."},
   {id:"custom", band:"Other", name:"Custom", base:"", model:"", key:"", limits:"",
    note:"Any https address that speaks the OpenAI chat API. Write the address, the model and the key yourself."}
 ];
@@ -129,8 +133,6 @@ let draft = "";
 let busy = false;
 if(!cfg.models || typeof cfg.models!=="object") cfg.models={};
 if(!PROVIDERS.some(p=>p.id===cfg.provider)) cfg.provider="groq";
-(cfg.seats||[]).forEach(function(s){ if(s && s.provider==="gemini"){ s.provider="openai"; s.model="gpt-4o-mini"; } });
-if(cfg.models && cfg.models.gemini) delete cfg.models.gemini;
 if(cfg.model && !cfg.models[cfg.provider]) cfg.models[cfg.provider]=cfg.model;
 let keyPresent = false;
 

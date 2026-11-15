@@ -592,7 +592,7 @@
 
     if-eqz v0, :cond_18
 
-    const-string v16, "claude-3-5-haiku-latest"
+    const-string v16, "claude-haiku-5-5"
 
     goto :goto_7
 
@@ -605,7 +605,7 @@
 
     if-eqz v0, :cond_19
 
-    const-string v16, "gpt-4o-mini"
+    const-string v16, "gpt-6-luna"
 
     goto :goto_7
 
