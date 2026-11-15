@@ -17,7 +17,7 @@ const has = (b) => cp.spawnSync("bash", ["-c", "command -v " + b]).status === 0;
 /* a PATH without the C tools, for the missing-tool case */
 const BARE = fs.mkdtempSync(path.join(os.tmpdir(), "dflow-bin-"));
 for (const dir of ["/usr/local/bin", "/usr/bin", "/bin"]) { let names = []; try { names = fs.readdirSync(dir); } catch (e) { } for (const n of names) { if (/^(lldb|gdb|clang)/.test(n)) continue; try { fs.symlinkSync(path.join(dir, n), path.join(BARE, n)); } catch (e) { } } }
-const state = { bare: false };
+const state = { bare: false, hang: false };
 const envNow = () => Object.assign({}, process.env, { HOME, PATH: state.bare ? BARE : process.env.PATH });
 const CAP = 40000;
 const work = {}; let phone = { done: true, out: "", code: 0 }, phoneChild = null; const every = [];
@@ -42,6 +42,7 @@ const srv = http.createServer((q, res) => {
       else if (q.url === "/work/cancel") { cancelWork(a.id); out = "ok"; }
       else if (q.url === "/start") {
         every.push({ via: "phone", script: a.script });
+        if (state.hang) { phone = { done: false, out: "", code: 0, hung: true }; phoneChild = null; res.writeHead(200, { "Access-Control-Allow-Origin": "*", "Content-Type": "text/plain" }); res.end("ok"); return; }
         phone = { done: false, out: "", code: 0 };
         phoneChild = cp.spawn("bash", ["-c", a.script], { cwd: HOME, env: envNow() });
         const mine = phone;
@@ -50,6 +51,7 @@ const srv = http.createServer((q, res) => {
         out = "ok";
       }
       else if (q.url === "/status") out = JSON.stringify(phone);
+      else if (q.url === "/cancel" && phone.hung) { phone.done = true; phone.code = 130; phone.out = "\nexit 130"; out = "ok"; }
       else if (q.url === "/cancel") { if (phoneChild) { try { cp.spawnSync("pkill", ["-TERM", "-P", String(phoneChild.pid)]); phoneChild.kill("SIGTERM"); } catch (e) { } } out = "ok"; }
     } catch (e) { out = String(e.message); }
     res.writeHead(200, { "Access-Control-Allow-Origin": "*", "Content-Type": "text/plain" }); res.end(out);
@@ -347,6 +349,15 @@ const folders = () => { try { return fs.readdirSync(BASE); } catch (e) { return 
     const n2 = started.length;
     await tapBtn(p, "once"); await W(p, 300);
     ok(/reads from the keyboard/.test(await note(p)) && !(await sheetOpen(p)) && started.length === n2, "[12] a Python program that reads input is refused before anything runs, with the reason", await note(p));
+    /* a job that Termux never answers: the page gives up, says so, and frees Parallel's one slot for the next command */
+    state.hang = true;
+    await openFile(p, path.join(WORK, "side.py"), false); await sheetRun(p);
+    let msg = "";
+    for (let i = 0; i < 400 && !/took too long/.test(msg); i++) { await W(p, 100); msg = await p.evaluate(() => document.getElementById("dbgroot").textContent); }
+    state.hang = false;
+    ok(/Reading the file took too long/.test(msg), "a read that Termux never answers ends with a plain message after 30 seconds");
+    for (let i = 0; i < 300 && (await p.evaluate(() => JOBS.length)) > 0; i++) await W(p, 100);
+    ok((await p.evaluate(() => JOBS.length)) === 0, "and Parallel's single job slot is free again afterwards");
     await p.context().close();
   }
 

@@ -22,7 +22,8 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (!c && x ? "
 const skip = (n, why) => { console.log("SKIP " + n + "  | " + why); skipped.push(n); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const which = (bin) => { const r = cp.spawnSync("bash", ["-c", "command -v " + bin], { env: ENV, encoding: "utf8" }); return r.status === 0 ? r.stdout.trim() : ""; };
-const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return false; } };
+/* running, as opposed to ended-but-not-yet-collected by a parent (which still has a PID) */
+const alive = (pid) => { try { process.kill(pid, 0); } catch (e) { return false; } try { return !/^State:\s*Z/m.test(fs.readFileSync("/proc/" + pid + "/status", "utf8")); } catch (e) { return false; } };
 const ps = () => cp.spawnSync("ps", ["-eo", "pid,stat,args"], { encoding: "utf8" }).stdout;
 /* a job the way Core starts one: bash, no terminal input, output and exit status collected */
 function job(script) {
@@ -116,7 +117,7 @@ section("unit", async () => {
   ok(e.shown[0] === "p a q" && e.script.indexOf("'p a q'") > 0, "[17] an expression is forced onto one line, and the command is what the bubble shows");
   ok(/still answering/.test(D.action(s, "over").error || ""), "a second action is refused while the debugger is answering the first");
   const s2 = D.createSession({ id: "a2", file: "/x/it's.py", source: "a = 1\n" });
-  ok(D.sessionScript(s2).indexOf("'it'\\''s.py'") > 0, "[11] file names are shell-quoted in the session script");
+  ok(D.sessionScript(s2).indexOf("'./it'\\''s.py'") > 0, "[11] file names are shell-quoted in the session script");
   ok(D.readsInput("python", "name = input('who? ')\n") !== "" && D.readsInput("python", "# input() is not used\nx = 1\n") === "", "[12] a Python program that reads input is recognised; a comment about it is not");
   ok(D.readsInput("javascript", "process.stdin.on('data', f)") !== "" && D.readsInput("c", "scanf(\"%d\", &n);") !== "" && D.readsInput("cpp", "std::cin >> n;") !== "" && D.readsInput("c", "printf(\"hi\");") === "", "[12] JavaScript, C and C++ input reads are recognised");
   let p = D.parseProbe("c", "__MD_TOOL__:probe:lldb:\n__MD_TOOL__:probe:gdb:\n__MD_TOOL__:probe:clang:\n");
@@ -284,7 +285,7 @@ section("output", async () => {
   const t0 = Date.now(); let r = await L.act("continue"); const took = Date.now() - t0;
   ok(r.state === "done" && v(L).status === "paused" && v(L).line === 8, "[9] 100 000 lines of output: the breakpoint after them is still reached and read", where(L) + " in " + took + " ms");
   ok(/\bmarker=42\b/.test(names(L)), "[9] the locals after the flood are intact", names(L).slice(0, 200));
-  ok(v(L).output.length < 70000 && v(L).cut > 99000 && /lines of output are not shown/.test(v(L).output) && /line 0\n/.test(v(L).output) && /no newline at the end/.test(v(L).output), "[9] the flood is shown as its first and last lines with a count of what was left out; output without a final newline is kept", v(L).output.length + " chars, cut " + v(L).cut);
+  ok(v(L).output.length < 70000 && v(L).cut > 90000 && /lines of output are not shown/.test(v(L).output) && /line 0\n/.test(v(L).output) && /no newline at the end/.test(v(L).output), "[9] the flood is shown as its first and last lines with a count of what was left out; output without a final newline is kept", v(L).output.length + " chars, cut " + v(L).cut);
   ok(L.last.script.length < 4000, "[9] an action job stays small whatever the program prints");
   await clean(L, "flood");
   const s2 = session("flood.py"), F = new Live(s2, { floodBytes: 200000 });
@@ -504,7 +505,7 @@ section("sessions", async () => {
   ok(alive(orphan) && fs.existsSync(L.folder()), "(setup) a killed session shell leaves its debugger and folder behind");
   const all = await job(D.stopAllScript());
   ok(/__MD_SWEPT__:1/.test(all.out) && !alive(orphan) && !fs.existsSync(BASE), "[23] leaving the Debugger ends every session left on the phone and removes every folder", all.out);
-  fs.mkdirSync(path.join(BASE, "stale1"), { recursive: true }); fs.writeFileSync(path.join(BASE, "stale1", "pid"), "999999\n");
+  fs.mkdirSync(path.join(BASE, "stale1"), { recursive: true }); fs.writeFileSync(path.join(BASE, "stale1", "pid"), "999999\n"); fs.writeFileSync(path.join(BASE, "stale1", "sh"), "999998\n");
   const N = await start("sample.py", []);
   ok(!fs.existsSync(path.join(BASE, "stale1")) && v(N).status === "paused", "[23] starting a session removes a stale folder whose debugger is no longer running");
   await clean(N, "stale folder");
@@ -526,7 +527,72 @@ section("snapshot", async () => {
     s = session("loop." + t.ext, { tool: t.tool, source: "" });
     a = D.snapshotScript(s, 999, { secs: 3 });
     const t0 = Date.now(); r = await job(a.script); D.readAnswer(s, r.out); await sleep(200);
-    ok(Date.now() - t0 < 12000 && (s.view.status === "stopped" || s.view.status === "running" || s.view.status === "failed") && !fs.existsSync(path.join(BASE, s.id)) && !/sleep 31337/.test(ps()), "[19][7] " + t.tool + ": a one-pass run that never reaches its breakpoint is ended at its time limit, with its child process", s.view.status + " " + s.view.note + " " + (Date.now() - t0) + " ms");
+    ok(Date.now() - t0 < 12000 && s.view.status === "stopped" && /did not reach the breakpoint within the time allowed/.test(s.view.note) && !fs.existsSync(path.join(BASE, s.id)) && !/sleep 31337/.test(ps()), "[19][7] " + t.tool + ": a one-pass run that never reaches its breakpoint is ended at its time limit, says so (not that Android stopped it), and its child process is gone", s.view.status + " " + s.view.note + " " + (Date.now() - t0) + " ms");
+  }
+});
+section("review", async () => {
+  /* cases found by the cold review of the code */
+  ok(!!D.createSession({ id: "c1", file: "/x/a,b.py" }).error && !!D.createSession({ id: "c1", file: "/sdcard/x;;import os/a.py" }).error, "a Python path with a comma or ;; anywhere in it is refused: pdb would read part of it as a command");
+  if (which("python3")) {
+    const dash = path.join(WORK, "-dash.py"); fs.copyFileSync(path.join(FIX, "sample.py"), dash);
+    let L = await start(dash, [{ line: 2 }]);
+    await L.act("continue");
+    ok(v(L).line === 2 && v(L).func === "add", "[11] a file whose name starts with a dash is debugged, not read as an option", where(L));
+    /* pdb: Pause in the middle of a step would land in the program as an exception */
+    ok(/only after Continue/.test(D.pauseRefusal(Object.assign({}, L.s, { view: { status: "running" }, pending: { 9: { kind: "over" } } }))) && D.pauseRefusal(Object.assign({}, L.s, { view: { status: "running" }, pending: { 9: { kind: "continue" } } })) === "", "[7] pdb: Pause is offered after Continue and refused in the middle of a step, with the reason");
+    await clean(L, "dash file");
+    /* a session whose own shell was killed: its debugger is still alive, and the next session must clear both */
+    L = await start("loop.py", []);
+    await L.act("continue", null, { waitSecs: 1, noCollect: true });
+    const orphan = L.pid(), dir = L.folder();
+    L.child.kill("SIGKILL"); await L.until(() => L.done, 5000);
+    ok(alive(orphan) && fs.existsSync(dir), "(setup) the session shell is killed; its debugger and folder are still there");
+    const N = await start("sample.py", []);
+    await sleep(300);
+    ok(!alive(orphan) && !fs.existsSync(dir) && !/sleep 31337/.test(ps()) && v(N).status === "paused", "[23] the next session ends a debugger that outlived its killed session, with its children, and removes its folder");
+    await clean(N, "after an outlived debugger");
+    /* the same, cleaned at once by the stop script the page runs when a session job vanishes */
+    L = await start("loop.py", []);
+    await L.act("continue", null, { waitSecs: 1, noCollect: true });
+    const o2 = L.pid(); L.child.kill("SIGKILL"); await L.until(() => L.done, 5000);
+    D.jobLost(L.s);
+    await job(D.stopScript(L.s)); await sleep(200);
+    ok(!alive(o2) && !fs.existsSync(L.folder()) && !/sleep 31337/.test(ps()), "[20] when a session job vanishes, the stop script ends the debugger it left behind and removes the folder");
+    /* one pass on a symlinked file */
+    const far = path.join(WORK, "real-one.py"), link = path.join(WORK, "link-one.py");
+    fs.copyFileSync(path.join(FIX, "sample.py"), far); fs.symlinkSync(far, link);
+    let s = session(link), a = D.snapshotScript(s, 2, { secs: 20 }), r = await job(a.script); D.readAnswer(s, r.out);
+    ok(s.view.status === "paused" && s.view.line === 2 && s.view.file === link, "[11][19] one pass on a symlinked Python file reaches its breakpoint", s.view.status + " " + s.view.note);
+    /* one pass whose debugger is killed */
+    s = session("loop.py", { source: "" }); a = D.snapshotScript(s, 999, { secs: 20 });
+    const jr = job(a.script); await sleep(2500);
+    const pidFile = path.join(BASE, s.id, "pid"); if (fs.existsSync(pidFile)) process.kill(+fs.readFileSync(pidFile, "utf8"), "SIGKILL");
+    r = await jr; D.readAnswer(s, r.out); await sleep(200);
+    ok(s.view.status === "killed" && s.view.note.indexOf("Android stopped the session") === 0 && !fs.existsSync(path.join(BASE, s.id)), "[21][19] a one-pass run whose debugger gets signal 9 reads as \"Android stopped the session\"", s.view.status + " " + s.view.note + r.out.slice(-200));
+    cp.spawnSync("pkill", ["-f", "sleep 31337"]);
+    /* an answer larger than Core's channel still starts with the place to resume from and ends with the stack */
+    const big = path.join(WORK, "bigout.py");
+    fs.writeFileSync(big, "for i in range(400):\n    print('x' * 1500)\nstop = 1\nprint('end')\n");
+    L = await start(big, [{ line: 3 }]);
+    const ans = await job(D.action(L.s, "continue", null, { waitSecs: 15 }).script);
+    D.readAnswer(L.s, ans.out);
+    ok(ans.out.length < 36000 && /__MD_AT__/.test(ans.out.slice(0, 200)) && v(L).status === "paused" && v(L).line === 3, "[9] 600 000 bytes of output before a stop: the answer stays under Core's 40 000-character channel (" + ans.out.length + ") and the stop is still read", where(L));
+    await clean(L, "big answer");
+  }
+  if (which("node")) {
+    const f = path.join(WORK, "fo.js");
+    fs.writeFileSync(f, "const f = 7;\nconst o = 'mine';\nconst word = 'ž'.repeat(300);\nconsole.log(f, o);\n");
+    const L = await start(f, [{ line: 4 }]);
+    await L.act("continue");
+    ok(/\bf=7\b/.test(names(L)) && /o="mine"/.test(names(L)) && /word="ž/.test(names(L)), "[16] JavaScript: variables named f and o show their own values, and a long non-ASCII string still arrives", names(L).slice(0, 200));
+    await clean(L, "node names");
+  }
+  if (which("clang") && (which("lldb") || which("gdb"))) {
+    const f = path.join(WORK, "maths.c");
+    fs.writeFileSync(f, "#include <math.h>\n#include <stdio.h>\nint main(int argc, char **argv) {\n    double r = sqrt((double)argc + 8.0);\n    printf(\"%f\\n\", r);\n    return 0;\n}\n");
+    const L = await start(f, []);
+    ok(v(L).status === "paused" && v(L).func === "main", "[3] a C program that uses math.h builds and starts (linked with -lm)", where(L) + v(L).output);
+    await clean(L, "math.h");
   }
 });
 section("secrets", async () => {
@@ -534,12 +600,12 @@ section("secrets", async () => {
   const L = await start("odd.py", [{ line: 8 }]);
   await L.act("continue");
   const files = fs.readdirSync(L.folder()).sort().join(",");
-  ok(files === "in,last,out,pid", "[26] the private folder holds only the pipe, the log, the PID and the idle clock (" + files + ")");
+  ok(files === "in,last,out,pid,sh", "[26] the private folder holds only the pipe, the log, two PIDs and the idle clock (" + files + ")");
   ok((fs.statSync(path.join(L.folder(), "out")).mode & 0o077) === 0, "[26] the log is readable by Termux only");
   ok(/hunter2/.test(names(L)), "(setup) the program holds a secret in a variable, and the locals show it on screen");
   ok(!/hunter2|secret/.test(D.sessionScript(L.s)) && !/hunter2/.test(L.last.script), "[26] no value from the program is written into a script");
   await clean(L, "secrets");
-  ok(!fs.existsSync(BASE), "[26] after Stop nothing of the session is left on disk: no log, no history");
+  ok(!fs.existsSync(BASE), "[26] after Stop nothing of the session is left on disk: no log, no history", fs.existsSync(BASE) ? fs.readdirSync(BASE).join(",") : "");
   const leak = cp.spawnSync("grep", ["-rl", "hunter2", HOME], { encoding: "utf8" }).stdout.trim();
   ok(leak === "", "[26] the secret is nowhere under Termux's home after the session", leak);
 });

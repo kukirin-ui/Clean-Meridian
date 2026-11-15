@@ -5881,7 +5881,8 @@ function jobOpen(cmd, meta, opt) {
 }
 /* Debugger jobs (meridian-debug.js). A live debug session is one long job and each of its steps is a short quiet one.
    Sessions have their own limit (MeridianDebug.LIMIT), apart from the Console's PAR_MAX, and need Core, because a session
-   and its steps are more than one job at a time. Returns the handle, "limit", "nocore", or what jobOpen returns. */
+   and its steps are more than one job at a time. Returns the handle, "limit", "nocore", or what jobOpen returns
+   ("busy", "missing", or a sentence). */
 function jobOpenDebug(cmd, session) {
   if (session) {
     if (!pjCore()) return "nocore";
@@ -9487,7 +9488,7 @@ familyRunCheck();
   "use strict";
   var MDB = window.MeridianDebug;
   if (!MDB) return;
-  var TERMUX_HOME = "/data/data/com.termux/files/home", LIVE_KEY = "md-debug-live", MAX_DOCS = 4, WINDOW = 400;
+  var TERMUX_HOME = "/data/data/com.termux/files/home", LIVE_KEY = "md-debug-live", MAX_DOCS = 4, WINDOW = 200;
   var dbg = { docs: [], cur: -1, path: "", list: null, listDir: "", note: "", seq: 0, watch: 0, left: false };
   var LANG = { python: "Python", javascript: "JavaScript", c: "C", cpp: "C++" };
   var E = function (s) { return esc(String(s == null ? "" : s)); };
@@ -9526,15 +9527,19 @@ familyRunCheck();
     if (h === "missing") return "Termux is not installed.";
     if (!h || typeof h === "string") return String(h || "Termux did not take the command.");
     if (opt.session) d.job = h;
-    var started = Date.now();
+    if (opt.keep) d[opt.keep] = h;
+    var started = Date.now(), told = false;
+    function finish(out, lost) { if (told) return; told = true; if (opt.keep && d[opt.keep] === h) d[opt.keep] = null; try { done(out, lost); } catch (e) { try { console.error(e); } catch (e2) {} } }
     h.dbgTimer = setInterval(function () {
       var st = null;
-      try { st = JSON.parse(jobPoll(h)); } catch (e) { return; }
-      if (!st) return;
-      if (opt.progress && st.out) opt.progress(String(st.out));
-      if (!st.done) { if (opt.maxMs && Date.now() - started > opt.maxMs) { clearInterval(h.dbgTimer); try { jobCancel(h); } catch (e2) {} done("", true); } return; }
-      clearInterval(h.dbgTimer);
-      done(String(st.out || ""), false);
+      try { st = JSON.parse(jobPoll(h)); } catch (e) { st = null; }
+      /* Core could not hand the session to Termux and Parallel moved it onto its own single slot: a session cannot step there */
+      if (opt.session && h.phone && !h.dbgMoved) { h.dbgMoved = true; d.moved = true; try { jobCancel(h); } catch (e3) {} }
+      if (st && opt.progress && st.out && !told) { try { opt.progress(String(st.out)); } catch (e4) {} }
+      if (st && st.done) { clearInterval(h.dbgTimer); finish(String(st.out || ""), false); return; }
+      /* past its time: the caller is told once, the job is cancelled, and it is still read until it ends so its slot is freed */
+      if (opt.maxMs && Date.now() - started > opt.maxMs && !told) { try { jobCancel(h); } catch (e5) {} finish("", true); }
+      if (opt.maxMs && Date.now() - started > opt.maxMs + 20000) { clearInterval(h.dbgTimer); try { jobDrop(h); } catch (e6) {} }
     }, opt.session ? 400 : 200);
     return "";
   }
@@ -9573,6 +9578,7 @@ familyRunCheck();
     var d = dbg.docs[i];
     if (!d) return;
     if (live(d)) { say("Stop the session first."); return; }
+    if (d.once) { try { jobCancel(d.once); } catch (e) {} }
     dbg.docs.splice(i, 1);
     dbg.cur = Math.min(dbg.cur, dbg.docs.length - 1);
     paint();
@@ -9581,7 +9587,7 @@ familyRunCheck();
   function askSource(d, file, from) {
     var script = MDB.sourceScript(d.s, file, from, WINDOW);
     if (!script) { fail(d, "That file name cannot be read from here."); return; }
-    var why = "Reads lines " + from + " to " + (from + WINDOW - 1) + " of " + shortPath(file) + " so you can see the program and choose where it should stop. Nothing is changed and nothing is run.";
+    var why = "Reads lines " + from + " to " + (from + WINDOW - 1) + " of " + shortPath(file) + " so you can see the program and choose where it should stop. Long lines are shown cut. Nothing is changed and nothing is run.";
     if (d.approved) { fetchSource(d, file, from, script); return; }
     approve(d, "Read file", script, why, function () { fetchSource(d, file, from, script); });
   }
@@ -9627,8 +9633,9 @@ familyRunCheck();
     if (liveCount() >= MDB.LIMIT) { say("Two debug sessions are already running. Stop one of them first."); return; }
     var input = MDB.readsInput(s.lang, s.source);
     if (input && s.lang === "python") { fail(d, input); return; }
-    var script = MDB.sessionScript(s), tool = s.tool || "lldb";
-    var buttons = MDB.declared(tool).map(function (b) { return b[0] + " sends " + b[1]; }).join("; ");
+    var script = MDB.sessionScript(s);
+    var list = function (tool) { return MDB.declared(tool).map(function (b) { return b[0] + " sends " + b[1]; }).join("; "); };
+    var buttons = s.tool ? list(s.tool) : "with lldb: " + list("lldb") + ". With gdb, when lldb is not installed: " + list("gdb");
     var why = MDB.purpose(s) + " While it runs, each button writes one debugger command into its pipe (" + buttons + "), Pause interrupts the program, and the page reads the source lines around where the program stops." + (input ? " " + input : "");
     approve(d, "Start debug session", script, why, function () {
       if (liveCount() >= MDB.LIMIT) { say("Two debug sessions are already running. Stop one of them first."); return; }
@@ -9648,9 +9655,16 @@ familyRunCheck();
   }
   function sessionEnded(d, out) {
     var s = d.s;
+    if (d.stopping) MDB.userStopped(s);   /* the user's own Stop is never read as a kill, whatever exit status the debugger left */
     MDB.readSession(s, out);
-    if (!s.over) { if (d.stopping) MDB.userStopped(s); else MDB.jobLost(s); }
-    d.job = null; d.busy = false; d.phase = "ended"; d.approved = false; d.stopping = false;
+    if (!s.over) {
+      MDB.jobLost(s);
+      /* the session's shell is gone without a word. Its debugger may have outlived it: end that and remove the folder now */
+      var script = MDB.stopScript(s);
+      if (dbgRun(d, script, function () { d.approved = false; }, { maxMs: 12000 })) d.approved = false;
+    } else d.approved = false;
+    if (d.moved) { d.moved = false; d.msg = "Meridian Core could not start the session in Termux, so nothing is running. Open Meridian Core and allow it to run Termux commands, or use this page without Core for one run to a breakpoint."; }
+    d.job = null; d.busy = false; d.phase = "ended"; d.stopping = false; d.pausing = false;
     remember(); paint();
     try { announce("Debug session ended. " + s.view.note); } catch (e) {}
   }
@@ -9662,19 +9676,19 @@ familyRunCheck();
     if (a.error) { say(a.error); paint(); return; }
     if (!a.script) { paint(); return; }
     d.busy = true; d.msg = "";
-    runStep(d, a.script, a.n);
+    runStep(d, a.script, a.n, kind);
     paint();
   }
-  function runStep(d, script, n) {
+  function runStep(d, script, n, kind) {
     var s = d.s;
     var no = dbgRun(d, script, function (out, lost) {
       var r = lost ? { state: "partial" } : MDB.readAnswer(s, out);
       if (r.state === "running" && live(d)) {
         paint();
-        setTimeout(function () { if (!live(d)) { d.busy = false; return; } var c = MDB.collectScript(s, n); if (c) runStep(d, c, n); else { d.busy = false; paint(); } }, 250);
+        setTimeout(function () { if (!live(d)) { d.busy = false; return; } var c = MDB.collectScript(s, n); if (c) runStep(d, c, n, kind); else { d.busy = false; MDB.forget(s, n); paint(); } }, 250);
         return;
       }
-      d.busy = false;
+      d.busy = false; d.pausing = false;
       if (r.state === "partial") MDB.forget(s, n);
       if (r.state === "done") {
         follow(d);
@@ -9684,13 +9698,21 @@ familyRunCheck();
       }
       paint();
     }, { maxMs: (MDB.WAIT_SECS + 40) * 1000 });
-    if (no) { d.busy = false; MDB.forget(s, n); fail(d, no); }
+    if (no) {
+      d.busy = false; MDB.forget(s, n); fail(d, no);
+      /* a session whose first command could not be sent has nothing to show and nothing to step: it is ended */
+      if (kind === "start") stop(d);
+    }
   }
   function pause(d) {
-    if (!live(d) || d.s.view.status !== "running") return;
+    if (!live(d) || d.pausing) return;
+    var why = MDB.pauseRefusal(d.s);
+    if (why) { say(why); return; }
     var script = MDB.pauseScript(d.s);
-    var no = dbgRun(d, script, function () {}, { maxMs: 15000 });
-    if (no) say(no);
+    d.pausing = true;
+    var no = dbgRun(d, script, function () { paint(); }, { maxMs: 15000 });
+    if (no) { d.pausing = false; say(no); }
+    paint();
   }
   function stop(d, quiet) {
     if (!d || !d.job || d.stopping) return;
@@ -9699,16 +9721,19 @@ familyRunCheck();
     var end = function () { try { jobCancel(h); } catch (e) {} };
     var no = dbgRun(d, script, end, { maxMs: 12000 });
     if (no) end();
+    /* a session whose job never reports its end (Core is gone) is still closed on the page */
+    setTimeout(function () { if (d.job === h && d.stopping) { try { clearInterval(h.dbgTimer); jobDrop(h); } catch (e) {} sessionEnded(d, ""); } }, 15000);
     if (!quiet) paint();
   }
   /* The session timers also notice two things the page is never told: the user left the Debugger, and Core went away. */
   function watch() {
     if (dbg.watch) return;
     dbg.watch = setInterval(function () {
-      var any = dbg.docs.filter(live);
-      if (!any.length) { clearInterval(dbg.watch); dbg.watch = 0; return; }
+      var any = dbg.docs.filter(live), once = dbg.docs.filter(function (d) { return !!d.once; });
+      if (!any.length && !once.length) { clearInterval(dbg.watch); dbg.watch = 0; return; }
       if (view !== "debug") {
         any.forEach(function (d) { stop(d, true); });
+        once.forEach(function (d) { try { jobCancel(d.once); } catch (e) {} });   /* the one-pass run cleans up after itself when it is cancelled */
         if (!dbg.left) { dbg.left = true; say("You left the Debugger, so its sessions were ended and their folders removed."); }
         return;
       }
@@ -9739,9 +9764,9 @@ familyRunCheck();
         if (r.state !== "done") { MDB.readSession(s, out); if (!s.over) MDB.jobLost(s); }
         follow(d); paint();
         try { announce(statusLine(d)); } catch (e) {}
-      }, { maxMs: (MDB.SNAPSHOT_SECS + 60) * 1000 });
+      }, { maxMs: (MDB.SNAPSHOT_SECS + 60) * 1000, keep: "once" });
       if (no) { d.busy = false; fail(d, no); retire(d); return; }
-      paint();
+      watch(); paint();
     });
   }
   /* a session object is used once: after a one-pass run, or a sheet that was closed, the file gets a new one */
@@ -9876,7 +9901,7 @@ familyRunCheck();
       h += '<button class="ghost" type="button" data-dbg="into"' + (paused ? "" : " disabled") + '>Step into</button>';
       h += '<button class="ghost" type="button" data-dbg="out"' + (paused ? "" : " disabled") + '>Step out</button>';
       h += '<button class="ghost" type="button" data-dbg="bp"' + (paused && d.sel && d.shown === d.file ? "" : " disabled") + '>' + E(d.sel ? (marked ? "Remove breakpoint, line " : "Breakpoint on line ") + d.sel : "Tap a line for a breakpoint") + '</button>';
-      h += '<button class="ghost" type="button" data-dbg="pause"' + (running ? "" : " disabled") + '>Pause</button>';
+      h += '<button class="ghost" type="button" data-dbg="pause"' + (running && !d.pausing ? "" : " disabled") + '>' + (d.pausing ? "Pausing" : "Pause") + '</button>';
       h += '<button class="ghost" type="button" data-dbg="refresh"' + (paused ? "" : " disabled") + '>Refresh</button>';
       h += '<button class="ghost danger" type="button" data-dbg="stop"' + (d.stopping ? " disabled" : "") + '>' + E(d.stopping ? "Stopping" : "Stop") + '</button>';
     } else if (d.phase === "ended") {
@@ -9999,7 +10024,7 @@ familyRunCheck();
     list.forEach(function (r) { if (r && r.job && window.MeridianWork) { try { MeridianWork.cancel(String(r.job)); } catch (e) {} } });
   }
   /* closing Parallel: ask Core to cancel now; if that call does not get out, the note in storage ends them at the next start */
-  window.addEventListener("pagehide", function () { dbg.docs.filter(live).forEach(function (d) { try { jobCancel(d.job); } catch (e) {} }); });
+  window.addEventListener("pagehide", function () { dbg.docs.forEach(function (d) { try { if (live(d)) jobCancel(d.job); if (d.once) jobCancel(d.once); } catch (e) {} }); });
   setTimeout(endLeftovers, 1200);
 
   /* ---------- the entry point for Diagnose and the code check ---------- */

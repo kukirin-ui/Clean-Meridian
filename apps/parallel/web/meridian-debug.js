@@ -9,8 +9,9 @@
                control lines (tool found, ready, why it ended). It ends the debugger and removes the folder when it ends
                for any reason: Stop, cancel, an idle timeout, too much output, or the debugger exiting.
      action    one short job per thing the user does (actionScript). It writes debugger commands into the pipe, waits for
-               the debugger's answer in the log, and prints only that answer, cut to a size Core's job channel carries
-               whole. Core keeps only the tail of a job's output, so the answer is never read from the session job.
+               the debugger's answer in the log, and prints only that answer, cut to under 30 000 bytes with its end
+               kept. Core keeps only the last 40 000 characters of a job's output, so the answer is never read from the
+               session job, and what must not be lost (where to resume, the stack, the variables) is at the two ends.
      markers   each answer is cut into parts by lines the debugger itself echoes (__MD<key>:<n>:<part>__). The key is
                random per session, so text printed by the user's program cannot pass for a marker.
      pause     pauseScript interrupts a running program (a signal, or node's own pause command).
@@ -36,7 +37,8 @@
   var WAIT_SECS = 20;                 /* how long one action job waits for the program to stop before it reports "running" */
   var SNAPSHOT_SECS = 60;             /* the longest the one-pass run may take */
   var FLOOD_BYTES = 67108864;         /* a session whose log grows past this is ended */
-  var LINE_BYTES = 2000, HEAD_LINES = 40, TAIL_LINES = 220;   /* the size of one answer */
+  var LINE_BYTES = 2000, HEAD_LINES = 40, TAIL_LINES = 220;   /* the size of one answer, in lines */
+  var ANSWER_BYTES = 30000, ANSWER_HEAD = 5000, ANSWER_TAIL = 22000;   /* and in bytes: Core's job channel keeps the last 40 000 characters */
   var MAX_BREAKPOINTS = 40, MAX_OUTPUT = 60000;
   var STOPPED_BY_ANDROID = "Android stopped the session";
   var ANDROID_HINT = "Android's background-process limit ended the debugger. This is the system ending background work, not a crash of your program.";
@@ -100,7 +102,8 @@
 
   /* ---------- what the program would do with the keyboard ---------- */
   /* A debug session has no keyboard: the debugger's own input is the pipe. A Python program that reads input would read
-     the debugger's commands, so it is refused before it starts. Returns the reason, or "". */
+     the debugger's commands. This looks at the text the page has loaded and returns the reason, or ""; the session script
+     checks the whole file again before it starts pdb. Neither sees input read by a module the program imports. */
   function readsInput(lang, source) {
     var src = String(source || ""), hit = null;
     if (lang === "python") {
@@ -125,7 +128,7 @@
     if (!okFile(o.file)) return { error: "The debugger needs the full path of one source file, without line breaks." };
     var lang = o.lang && LANGS[o.lang] ? o.lang : langOf(o.file);
     if (!LANGS[lang]) return { error: "The debugger handles Python (.py), JavaScript (.js, .mjs, .cjs), C (.c) and C++ (.cc, .cpp, .cxx) files." };
-    if (lang === "python" && /;;/.test(baseOf(o.file))) return { error: "pdb cannot take a file name with ;; in it." };
+    if (lang === "python" && /;;|,/.test(o.file)) return { error: "pdb cannot take a path with ;; or a comma in it." };
     var tools = toolsFor(lang), tool = null;
     if (o.tool) { if (tools.debuggers.indexOf(o.tool) < 0) return { error: "That debugger does not handle " + LANGS[lang].label + "." }; tool = o.tool; }
     else if (tools.debuggers.length === 1) tool = tools.debuggers[0];
@@ -163,20 +166,21 @@
   function nodeStack() {
     var out = [];
     for (var a = 1; a < 25; a += 6) out.push('exec (()=>{const o=Error.stackTraceLimit;Error.stackTraceLimit=40;const s=String(new Error().stack).split("\\n").filter(l=>!/^\\s*at eval \\(eval at /.test(l));Error.stackTraceLimit=o;' +
-      'return "__MDS__"+encodeURIComponent(s.slice(' + a + ',' + (a + 6) + ').map(l=>l.slice(0,220)).join("\\n")).replace(/\'/g,"%27")})()');
+      'return "__MDS__"+encodeURIComponent(s.slice(' + a + ',' + (a + 6) + ').map(l=>l.slice(0,220)).join("\\n")).replace(/\'/g,"%27").slice(0,1900)})()');
     return out;
   }
   function nodeLocals(names) {
-    names = (names || []).filter(function (n) { return /^[A-Za-z_$][\w$]{0,40}$/.test(n); }).slice(0, 30);
+    names = (names || []).filter(function (n) { return /^[A-Za-z_$][\w$]{0,40}$/.test(n) && n !== "__mdf" && n !== "__mdo"; }).slice(0, 30);
     var out = [];
-    for (var a = 0; a < names.length || a === 0; a += 6) {
-      var parts = names.slice(a, a + 6).map(function (n) { return 'try{o.push("' + n + ' = "+f(' + n + ',0))}catch(e){}'; });
-      out.push('exec (()=>{const f=(v,d)=>{try{if(v===null||v===undefined)return String(v);const t=typeof v;' +
+    /* three names to an answer, and each answer cut after encoding, so that every answer arrives whole */
+    for (var a = 0; a < names.length || a === 0; a += 3) {
+      var parts = names.slice(a, a + 3).map(function (n) { return 'try{__mdo.push("' + n + ' = "+__mdf(' + n + ',0))}catch(e){}'; });
+      out.push('exec (()=>{const __mdf=(v,d)=>{try{if(v===null||v===undefined)return String(v);const t=typeof v;' +
         'if(t==="string")return JSON.stringify(v.length>80?v.slice(0,80)+"...":v);if(t==="function")return "[Function"+(v.name?" "+v.name:"")+"]";' +
         'if(t!=="object")return String(v);if(d>1)return Array.isArray(v)?"[...]":"{...}";' +
-        'if(Array.isArray(v))return "["+v.slice(0,6).map(x=>f(x,d+1)).join(", ")+(v.length>6?", ... "+v.length+" items":"")+"]";' +
-        'const k=Object.keys(v);return "{"+k.slice(0,6).map(x=>x+": "+f(v[x],d+1)).join(", ")+(k.length>6?", ... "+k.length+" keys":"")+"}"}' +
-        'catch(e){return "[cannot show]"}};const o=[];' + parts.join("") + 'return "__MDL__"+encodeURIComponent(o.map(l=>l.slice(0,240)).join("\\n")).replace(/\'/g,"%27")})()');
+        'if(Array.isArray(v))return "["+v.slice(0,6).map(x=>__mdf(x,d+1)).join(", ")+(v.length>6?", ... "+v.length+" items":"")+"]";' +
+        'const k=Object.keys(v);return "{"+k.slice(0,6).map(x=>x+": "+__mdf(v[x],d+1)).join(", ")+(k.length>6?", ... "+k.length+" keys":"")+"}"}' +
+        'catch(e){return "[cannot show]"}};const __mdo=[];' + parts.join("") + 'return "__MDL__"+encodeURIComponent(__mdo.map(l=>l.slice(0,200)).join("\\n")).replace(/\'/g,"%27").slice(0,1900)})()');
     }
     return out;
   }
@@ -213,7 +217,9 @@
       if (t === "lldb") return "breakpoint set --name " + b.func;
       return "break " + b.func;
     }
-    if (t === "pdb") return "b " + (own ? s.real || s.file : b.file) + ":" + b.line;
+    /* a bare line number means "in the file the program is paused in"; before the first step that is the program itself,
+       under whatever name pdb gave it (a symlinked file is named by where it really is) */
+    if (t === "pdb") return own && !s.real && !s.launched ? "b " + b.line : "b " + (own ? s.real || s.file : b.file) + ":" + b.line;
     /* a bare line number means "in the script the program is paused in", which needs no name at all */
     if (t === "node") return own && (!s.launched || s.view.file === s.file) ? "sb(" + b.line + ")" : "sb(" + nodeName(s, b) + ", " + b.line + ")";
     if (t === "lldb") return "breakpoint set --file " + (own ? alias(s) : JSON.stringify(baseOf(b.file))) + " --line " + b.line;
@@ -283,7 +289,7 @@
 
   /* ---------- the session job ---------- */
   function launchLines(s, tool) {
-    var b = q(s.base), P = '"$D/' + prog(s) + '"';
+    var b = q("./" + s.base), P = '"$D/' + prog(s) + '"';
     var e = "env " + tag(s.id) + " ";
     if (tool === "pdb") return e + '"$T" -u -m pdb ' + b;
     if (tool === "node") return e + 'NODE_INSPECT_RESUME_ON_START=0 "$T" inspect --port=0 ' + b;
@@ -302,22 +308,29 @@
     L.push('echo "__MD_TOOL__:' + K + ':$U:$T"');
     if (isC) { L.push("CC=$(command -v " + (s.lang === "cpp" ? "clang++" : "clang") + ")"); L.push('echo "__MD_TOOL__:' + K + ':clang:$CC"'); }
     L.push('if [ -z "$T" ]' + (isC ? ' || [ -z "$CC" ]' : "") + '; then echo "' + ctl(s, "FAIL", "tools") + '"; exit 1; fi');
-    /* folders left by sessions that are no longer running (the app was closed, the phone restarted); a process that
-       has ended but was never collected by its parent still has a PID, and counts as not running */
-    L.push('for O in "$B"/*; do [ -d "$O" ] || continue; o=$(cat "$O/pid" 2>/dev/null); if [ -n "$o" ]; then kill -0 "$o" 2>/dev/null && ! grep -q "^State:[[:space:]]*Z" "/proc/$o/status" 2>/dev/null && continue; elif [ -z "$(find "$O" -maxdepth 0 -mmin +2 2>/dev/null)" ]; then continue; fi; rm -rf "$O"; done');
+    /* Folders left by sessions whose own shell is no longer running (Android ended it, the phone restarted). A shell
+       that has ended but was never collected by its parent still has a PID, and counts as not running. Whatever still
+       carries such a session's tag is ended with it. */
+    L.push('for O in "$B"/*; do [ -d "$O" ] || continue; o=$(cat "$O/sh" 2>/dev/null); ' +
+      'if [ -n "$o" ]; then kill -0 "$o" 2>/dev/null && ! grep -q "^State:[[:space:]]*Z" "/proc/$o/status" 2>/dev/null && continue; ' +
+      'elif [ -z "$(find "$O" -maxdepth 0 -mmin +2 2>/dev/null)" ]; then continue; fi; ' +
+      'for c in $(grep -l -a -s -F -- "MERIDIAN_DEBUG=${O##*/}:" /proc/[0-9]*/environ 2>/dev/null | cut -d/ -f3); do kill -KILL "$c" 2>/dev/null; done; rm -rf "$O"; done');
     L.push('if [ -e "$D" ]; then echo "' + ctl(s, "FAIL", "running") + '"; exit 1; fi');
-    L.push('mkdir -p "$D" || { echo "' + ctl(s, "FAIL", "folder") + '"; exit 1; }');
+    L.push('mkdir -p "$D" && echo $$ > "$D/sh" || { echo "' + ctl(s, "FAIL", "folder") + '"; exit 1; }');
     L.push(KIDS);
     L.push('fin() { p=$(cat "$D/pid" 2>/dev/null); if [ -n "$p" ]; then ' + ENDALL + ' fi; for c in $(tagged); do kill -KILL "$c" 2>/dev/null; done; rm -rf "$D"; rmdir "$B" 2>/dev/null; }');
     L.push("trap fin EXIT");
     L.push("trap 'exit 143' INT TERM HUP");
     L.push('mkfifo "$D/in" && : > "$D/out" || { echo "' + ctl(s, "FAIL", "pipe") + '"; exit 1; }');
-    L.push("cd " + q(s.cwd) + ' && [ -r ' + q(s.base) + ' ] || { echo "' + ctl(s, "FAIL", "file") + '"; exit 1; }');
+    var rel = q("./" + s.base);
+    L.push("cd " + q(s.cwd) + ' && [ -r ' + rel + ' ] || { echo "' + ctl(s, "FAIL", "file") + '"; exit 1; }');
+    /* pdb reads its commands on the same input the program reads: a Python file that reads the keyboard is not started */
+    if (s.lang === "python") L.push("if grep -v '^[[:space:]]*#' " + rel + " | grep -q -E '(^|[^A-Za-z0-9_.])(input|raw_input)[[:space:]]*\\(|sys[[:space:]]*\\.[[:space:]]*stdin' 2>/dev/null; then echo \"" + ctl(s, "FAIL", "input") + '"; exit 1; fi');
     /* pdb and node name a symlinked file by where it really is; breakpoints have to use that name */
-    L.push('echo "__MD_REAL__:' + K + ':$(realpath -- ' + q(s.base) + ' 2>/dev/null || readlink -f -- ' + q(s.base) + ' 2>/dev/null)"');
+    L.push('echo "__MD_REAL__:' + K + ':$(realpath -- ' + rel + ' 2>/dev/null || readlink -f -- ' + rel + ' 2>/dev/null)"');
     if (isC) {
       L.push('ln -s "$PWD"/' + q(s.base) + ' "$D/' + alias(s) + '"');
-      L.push('"$CC" ' + s.cflags + ' -iquote . -o "$D/' + prog(s) + '" "$D/' + alias(s) + '" 2>&1 || { echo "' + ctl(s, "FAIL", "build") + '"; exit 1; }');
+      L.push('"$CC" ' + s.cflags + ' -iquote . -o "$D/' + prog(s) + '" "$D/' + alias(s) + '" -lm 2>&1 || { echo "' + ctl(s, "FAIL", "build") + '"; exit 1; }');
     }
     L.push('exec 3<>"$D/in"');
     L.push('date +%s > "$D/last"');
@@ -351,35 +364,38 @@
   /* The shell that writes into the pipe and waits for the answer. plan = { n, ready, first [lines], second [lines] | null }.
      With `second`, the first lines are a step: the second lines are written once the log shows the program stopped.
      resume = { at, phase } continues waiting for an action that was still running when its job gave up. */
-  function body(s, plan, wait, resume) {
-    var L = [], n = plan.n, see = SEES[s.tool], tries = Math.max(1, Math.round(wait * 10));
+  function body(s, plan, wait, resume, once) {
+    var L = [], n = plan.n, see = SEES[s.tool], tries = Math.max(1, Math.round(wait * 5));
     function say(lines) { return "printf '%s\\n' " + lines.map(q).join(" ") + ' > "$D/in"'; }
-    L.push('w() { i=0; while [ $i -lt "$2" ]; do tail -c +"$((S + 1))" "$D/out" 2>/dev/null | grep -a -q -E -- "$1" && return 0; kill -0 "$p" 2>/dev/null || return 2; sleep 0.1; i=$((i + 1)); done; return 1; }');
-    L.push('emit() { tail -c +"$((S + 1))" "$D/out" 2>/dev/null | cut -b1-' + LINE_BYTES + ' > "$D/a' + n + '"; l=$(wc -l < "$D/a' + n + '"); echo "' + ctl(s, "BEGIN", n) + '"; ' +
-      'if [ "$l" -gt ' + (HEAD_LINES + TAIL_LINES) + ' ]; then head -n ' + HEAD_LINES + ' "$D/a' + n + '"; echo; echo "' + ctl(s, "CUT", "") + '$((l - ' + (HEAD_LINES + TAIL_LINES) + '))"; tail -n ' + TAIL_LINES + ' "$D/a' + n + '"; else cat "$D/a' + n + '"; fi; rm -f "$D/a' + n + '"; echo; }');
-    L.push('date +%s > "$D/last.n" && mv -f "$D/last.n" "$D/last"');
+    /* what the debugger wrote since this action began; only its last part is searched, which is where a stop shows */
+    L.push('w() { i=0; while [ $i -lt "$2" ]; do tail -c +"$((S + 1))" "$D/out" 2>/dev/null | tail -c 200000 | grep -a -q -E -- "$1" && return 0; kill -0 "$p" 2>/dev/null || return 2; sleep 0.2; i=$((i + 1)); done; return 1; }');
+    /* the answer: at most HEAD + TAIL lines and at most ANSWER_BYTES, the end kept, because the end holds the stack and the variables */
+    L.push('emit() { f="$D/a' + n + '"; tail -c +"$((S + 1))" "$D/out" 2>/dev/null | cut -b1-' + LINE_BYTES + ' > "$f"; l=$(wc -l < "$f"); echo "' + ctl(s, "BEGIN", n) + '"; ' +
+      'if [ "$(wc -c < "$f")" -gt ' + ANSWER_BYTES + ' ]; then head -c ' + ANSWER_HEAD + ' "$f"; echo; echo "' + ctl(s, "CUT", "") + '$((l - $(head -c ' + ANSWER_HEAD + ' "$f" | wc -l) - $(tail -c ' + ANSWER_TAIL + ' "$f" | wc -l)))"; tail -c ' + ANSWER_TAIL + ' "$f"; ' +
+      'elif [ "$l" -gt ' + (HEAD_LINES + TAIL_LINES) + ' ]; then head -n ' + HEAD_LINES + ' "$f"; echo; echo "' + ctl(s, "CUT", "") + '$((l - ' + (HEAD_LINES + TAIL_LINES) + '))"; tail -n ' + TAIL_LINES + ' "$f"; else cat "$f"; fi; rm -f "$f"; echo; }');
     if (resume) L.push("S=" + Number(resume.at));
     else {
+      L.push('date +%s > "$D/last.n" && mv -f "$D/last.n" "$D/last"');
       if (plan.ready) {
         L.push("S=0");
-        L.push("w " + q(see.ready) + ' 200 || { emit; echo "' + ctl(s, "NOTREADY", n) + '"; exit 4; }');
+        L.push("w " + q(see.ready) + ' 100 || { emit; echo "' + ctl(s, "NOTREADY", n) + '"; ' + (once ? "r=4; " : "exit 4; ") + "}");
         if (s.tool === "node") L.push("sleep 0.3");
       }
       L.push('S=$(wc -c < "$D/out")');
       L.push('echo "' + ctl(s, "AT", n) + ':$S"');
-      L.push(say(plan.first));
+      L.push((once ? '[ "$r" = 4 ] || ' : "") + say(plan.first));
     }
+    var end = once ? "" : " exit 0;";
     var phase1 = plan.second && !(resume && resume.phase === 2);
     if (phase1) {
-      L.push("w " + q(see.stop) + " " + tries + "; r=$?");
-      L.push('if [ $r -eq 1 ]; then emit; echo "' + ctl(s, "RUNNING", n) + ':1"; exit 0; fi');
-      L.push('if [ $r -eq 0 ] && ! tail -c +"$((S + 1))" "$D/out" | grep -a -q -E -- ' + q(see.end) + "; then " + say(plan.second) + "; else r=3; fi");
-      L.push('if [ $r -eq 0 ]; then w ' + q(mark(s, n, "end")) + " 80; r=$?; fi");
+      L.push((once ? 'if [ "$r" != 4 ]; then ' : "") + "w " + q(see.stop) + " " + tries + "; r=$?" + (once ? "; fi" : ""));
+      L.push('if [ $r -eq 1 ]; then emit; echo "' + ctl(s, "RUNNING", n) + ':1";' + end + " fi");
+      L.push('if [ $r -eq 0 ]; then if tail -c +"$((S + 1))" "$D/out" | tail -c 200000 | grep -a -q -E -- ' + q(see.end) + "; then r=3; else " + say(plan.second) + "; w " + q(mark(s, n, "end")) + " 40; r=$?; [ $r -eq 1 ] && r=5; fi; fi");
+      L.push('if [ $r -ne 1 ] && [ $r -ne 4 ]; then emit; if [ $r -eq 2 ]; then echo "' + ctl(s, "GONE", n) + '"; else echo "' + ctl(s, "DONE", n) + '"; fi; fi');
     } else {
-      L.push("w " + q(mark(s, n, "end")) + " " + tries + "; r=$?");
+      L.push((once ? 'if [ "$r" != 4 ]; then ' : "") + "w " + q(mark(s, n, "end")) + " " + tries + "; r=$?" + (once ? "; fi" : ""));
+      L.push('if [ $r -ne 4 ]; then emit; if [ $r -eq 1 ]; then echo "' + ctl(s, "RUNNING", n) + ":" + (plan.second ? 2 : 0) + '"; elif [ $r -eq 2 ]; then echo "' + ctl(s, "GONE", n) + '"; else echo "' + ctl(s, "DONE", n) + '"; fi; fi');
     }
-    L.push("emit");
-    L.push('if [ $r -eq 1 ]; then echo "' + ctl(s, "RUNNING", n) + ":" + (plan.second ? 2 : 0) + '"; elif [ $r -eq 2 ]; then echo "' + ctl(s, "GONE", n) + '"; else echo "' + ctl(s, "DONE", n) + '"; fi');
     return L;
   }
   function head(s) {
@@ -395,7 +411,7 @@
   function breakRefusal(s, b) {
     if (b.func) return okName(b.func) ? "" : "A function breakpoint needs a plain function name.";
     if (!okLine(b.line)) return "A breakpoint needs a line number.";
-    if (b.file && b.file !== s.file) { if (!okFile(b.file) || /["\\;]/.test(baseOf(b.file))) return "That file name cannot be given to the debugger."; return ""; }
+    if (b.file && b.file !== s.file) { if (!okFile(b.file) || /["\\;]/.test(baseOf(b.file)) || (s.lang === "python" && /;;|,/.test(b.file))) return "That file name cannot be given to the debugger."; return ""; }
     if (s.src.total && b.line > s.src.total) return "Line " + b.line + " is past the end of the file (" + s.src.total + " lines).";
     var text = s.src.map[b.line];
     if (text !== undefined) {
@@ -508,8 +524,16 @@
     return actionScript(s, p, { waitSecs: (opt && opt.waitSecs) || WAIT_SECS, resume: { at: p.at, phase: p.phase || 1 } });
   }
   /* Interrupts a running program so that it stops where it is. */
+  /* Why Pause cannot be used right now, or "". pdb stops cleanly on an interrupt only while it runs under Continue;
+     during a single step the interrupt would land in the program as a KeyboardInterrupt. */
+  function pauseRefusal(s) {
+    if (!s.tool || s.view.status !== "running") return "The program is not running.";
+    var kind = ""; for (var k in s.pending) kind = s.pending[k].kind;
+    if (s.tool === "pdb" && kind !== "continue") return "pdb can pause a program only after Continue, not in the middle of a step. Wait for the step, or press Stop.";
+    return "";
+  }
   function pauseScript(s) {
-    if (!s.tool) return null;
+    if (!s.tool || pauseRefusal(s)) return null;
     var L = head(s);
     if (s.tool === "pdb") L.push('kill -INT "$p"');
     else if (s.tool === "node") L.push("printf '%s\\n' pause > \"$D/in\"");
@@ -536,7 +560,8 @@
     if (!s || !okId(s.id)) return null;
     return [KIDS, "D=" + sdir(s) + "; G=" + q(tag(s.id))].concat(stopLines(quitWords(s.tool || "gdb")), ['rmdir "$HOME/' + HOME_DIR + '" 2>/dev/null', 'echo "' + ctl(s, "STOPPED") + '"']).join("\n");
   }
-  /* Ends every debug session on the phone and removes every folder: for leaving the Debugger. */
+  /* Ends every debug session on the phone and removes every folder. The page ends its own sessions one by one with
+     stopScript; this is the whole-phone version, for a cleanup the owner asks for and for the tests. */
   function stopAllScript() {
     var L = [KIDS, 'B="$HOME/' + HOME_DIR + '"', '[ -d "$B" ] || { echo "__MD_SWEPT__:0"; exit 0; }', "n=0", 'for D in "$B"/*; do', '  [ -d "$D" ] || continue', '  G="MERIDIAN_DEBUG=${D##*/}:"'];
     stopLines("q").forEach(function (l) { L.push("  " + l); });
@@ -545,7 +570,7 @@
   }
 
   /* ---------- reading source, read-only ---------- */
-  var SRC_LINES = 400, SRC_BYTES = 300;
+  var SRC_LINES = 200, SRC_BYTES = 160;   /* 32 000 bytes at most: one read arrives whole */
   /* Prints `count` lines of a file from line `from`, each cut to a length that travels whole, and the file's line count.
      file is the session's own file when it is left out. */
   function sourceScript(s, file, from, count) {
@@ -620,8 +645,9 @@
     else p = plan(s, "continue", shown, first, function (n) { return report(s, n); }, { bps: [b], ready: true });
     p.first = [].concat.apply([], p.first);
     s.breakpoints = [b]; s.launched = true; s.snapshot = true; s.view.status = "running";
-    var L = preamble(s).concat(['p=$P'], body(s, p, secs, null));
-    L.push('echo "' + ctl(s, "EXIT") + ':0"');
+    var L = preamble(s).concat(['p=$P; r=0'], body(s, p, secs, null, true));
+    /* how it ended: the debugger's own exit status when it died under the run (137 is a kill), 124 for the time limit */
+    L.push('if [ $r -eq 2 ]; then wait "$P"; echo "' + ctl(s, "EXIT") + ':$?"; elif [ $r -eq 1 ]; then echo "' + ctl(s, "EXIT") + ':124"; else echo "' + ctl(s, "EXIT") + ':0"; fi');
     return { n: p.n, kind: "snapshot", script: L.join("\n"), shown: shown,
       purpose: (s.lang === "c" || s.lang === "cpp" ? "Builds " + s.base + " with debug information, runs it" : "Runs " + s.base) + " once under " + TOOLS[s.tool].name + " until " +
         (b.func ? b.func + "()" : "line " + b.line) + ", prints the call stack and the local variables there, and ends. Its private folder is removed when it ends. It waits at most " + secs + " seconds." };
@@ -784,7 +810,7 @@
       else if (word === "RUNNING") { endAt = i; state = "running"; var r = rest.split(":"); n = +r[0]; if (s.pending[n]) s.pending[n].phase = +r[1] || 1; }
       else if (word === "GONE" || word === "NOTREADY") { endAt = i; state = word === "GONE" ? "gone" : "notready"; n = +rest || n; }
       else if (word === "TOOL") noteTool(s, rest);
-      else if (word === "REAL" && okFile(rest) && !(s.lang === "python" && /;;/.test(rest))) s.real = rest;
+      else if (word === "REAL" && okFile(rest) && !(s.lang === "python" && /;;|,/.test(rest))) s.real = rest;
     }
     if (state === "partial") { readSession(s, text); return { state: state, n: n }; }
     var p = s.pending[n] || null;
@@ -797,10 +823,17 @@
     }
     if (state === "gone") {
       if (p) delete s.pending[n];
-      if (!s.ended && v.status === "running") v.note = "";
+      for (var g in s.pending) delete s.pending[g];
+      readSession(s, lines.slice(endAt + 1).join("\n"));
       return { state: state, n: n };
     }
-    if (state === "running") { v.status = "running"; return { state: state, n: n }; }
+    if (state === "running") {
+      v.status = "running";
+      /* the answer's first lines were lost on the way, and with them the place to resume from: the step is given up */
+      if (p && p.at == null) { delete s.pending[n]; v.status = "paused"; v.note = "The program printed too much for the step's answer to arrive whole. Press Refresh."; state = "done"; }
+      readSession(s, lines.slice(endAt + 1).join("\n"));
+      return { state: state, n: n };
+    }
     /* the answer, cut into parts by the markers */
     var bodyLines = lines.slice(begin + 1, endAt), parts = [], cur = { part: "out", lines: [], cut: 0 };
     var mk = new RegExp("__MD" + K + ":(\\d+):([a-z0-9]+)__"), cutRe = new RegExp("^__MD_CUT__:" + K + ":(\\d+)$");
@@ -851,7 +884,7 @@
         if (s.breakpoints.length && s.breakpoints.every(function (b3) { return b3.state === "refused"; }) && /no debug information/.test(s.breakpoints[0].note)) { v.status = "failed"; v.note = "The program has no debug information: rebuild with -g."; }
         else { v.status = "failed"; v.note = out.warn || "The debugger did not say where the program is."; }
         s.ended = v.status === "failed" && s.snapshot ? true : s.ended;
-      } else if (begin < 0) { v.status = "paused"; v.note = "The answer was too long to read whole. Press Refresh."; }
+      } else { v.status = "paused"; v.note = "The debugger's answer did not arrive whole. Press Refresh to ask where the program is."; }
     } else if (out.warn) v.note = out.warn;
     if (p) delete s.pending[n];
     if (s.refused && s.refused.length) { v.note = (v.note ? v.note + " " : "") + s.refused.join(" "); s.refused = null; }
@@ -869,7 +902,7 @@
       seen[m[1]] = m[2] == null ? "" : m[2];
       if (m[1] === "TOOL") noteTool(s, m[2] || "");
       if (m[1] === "READY") s.ready = true;
-      if (m[1] === "REAL" && okFile(m[2]) && !(s.lang === "python" && /;;/.test(m[2]))) s.real = m[2];
+      if (m[1] === "REAL" && okFile(m[2]) && !(s.lang === "python" && /;;|,/.test(m[2]))) s.real = m[2];
     });
     if (s.over) return false;
     if ("FAIL" in seen) {
@@ -877,6 +910,7 @@
       if (why === "tools") { var need = missing(s); v.note = need.reason; v.install = need.install; }
       else if (why === "build") { v.note = "The build failed. The compiler's messages are in the output."; v.output += build.join("\n") + "\n"; }
       else if (why === "running") v.note = "A session with this name is already running. Stop it first.";
+      else if (why === "input") v.note = "This program reads from the keyboard (input() or sys.stdin). A debug session has no keyboard: pdb's own commands arrive on that input. Give the program its input another way (a file or fixed values), then debug it. Nothing was started.";
       else if (why === "file") v.note = "The file " + s.base + " could not be opened.";
       else v.note = "The session's private folder could not be prepared.";
     } else if ("IDLE" in seen) { v.status = "stopped"; v.note = "The session was idle for " + Math.round(IDLE_SECS / 60) + " minutes and was ended. Its folder is removed."; s.ended = true; s.over = true; }
@@ -887,7 +921,7 @@
       s.over = true;
       if (code === 137) { v.status = "killed"; v.note = STOPPED_BY_ANDROID + ". " + ANDROID_HINT; }
       else if (s.snapshot && (v.status === "paused" || v.status === "fault" || v.status === "finished" || v.status === "failed")) { /* the one pass ends by design */ }
-      else if (s.snapshot) { v.status = "stopped"; v.note = "The program did not reach the breakpoint within the time allowed, so the run was ended."; }
+      else if (s.snapshot) { v.status = "stopped"; v.note = "The program did not reach the breakpoint within the time allowed, so the run was ended."; for (var k9 in s.pending) delete s.pending[k9]; }
       else if (v.status !== "finished" && v.status !== "failed" && v.status !== "stopped" && v.status !== "killed") { v.status = "stopped"; v.note = "The debugger ended" + (isNaN(code) || code === 0 ? "." : " (exit status " + code + ")."); }
       s.ended = true;
     }
@@ -967,7 +1001,7 @@
     LIMIT: LIMIT, HOME_DIR: HOME_DIR, IDLE_SECS: IDLE_SECS, WAIT_SECS: WAIT_SECS, SNAPSHOT_SECS: SNAPSHOT_SECS,
     STOPPED_BY_ANDROID: STOPPED_BY_ANDROID, ANDROID_HINT: ANDROID_HINT, LANGS: LANGS, TOOLS: TOOLS,
     langOf: langOf, toolsFor: toolsFor, readsInput: readsInput, createSession: createSession, purpose: purpose, declared: declared,
-    sessionScript: sessionScript, action: action, collectScript: collectScript, pauseScript: pauseScript,
+    sessionScript: sessionScript, action: action, collectScript: collectScript, pauseScript: pauseScript, pauseRefusal: pauseRefusal,
     stopScript: stopScript, stopAllScript: stopAllScript, snapshotScript: snapshotScript,
     readAnswer: readAnswer, readSession: readSession, jobLost: jobLost, userStopped: userStopped, forget: forget, preview: preview, useTool: useTool,
     sourceScript: sourceScript, readSource: readSource, setSource: setSource, listScript: listScript, parseList: parseList,
