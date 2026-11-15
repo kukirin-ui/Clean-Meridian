@@ -8985,6 +8985,8 @@ familyRunCheck();
      kept (last 30) and can be replayed. Beginner and Technical show the same record. */
   var MD = window.MeridianDiag;
   var dg = { text: "", rec: null, phase: "", busyFix: -1, unlocked: {}, replay: false, mode: "beginner" };
+  /* for the page tests: show a stored report as the page would (it only paints; it runs nothing) */
+  window.__dgShow = function (rec) { dg.phase = ""; dg.replay = false; dg.unlocked = {}; dg.rec = rec; dgPaint(); };
   try { if (localStorage.getItem("md-diag-mode") === "advanced") dg.mode = "advanced"; } catch (e) {}
   var LEVEL_NAME = { inspect: ["Inspect", "Pregled"], repair: ["Repair", "Popravak"], reconfigure: ["Reconfigure", "Rekonfiguracija"], advanced: ["Advanced recovery", "Napredni oporavak"] };
   var CONF_NAME = { high: ["HIGH", "VISOKA"], medium: ["MEDIUM", "SREDNJA"], low: ["LOW", "NISKA"] };

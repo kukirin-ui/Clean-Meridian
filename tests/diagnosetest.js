@@ -209,13 +209,11 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
   /* Owner's 340px page checks: local time, wrapped output, content-sized commands, plural grammar and fixed tab label. */
   await p.evaluate(() => goNav({ view: "diagnose", more: "menu", openCmd: "" })); await p.waitForTimeout(300);
   await p.evaluate(() => {
-    dg.phase = ""; dg.replay = false; dg.unlocked = {};
-    dg.rec = { snapshot: { id: "PH-3400", at: "2026-11-15T19:00:00.000Z", cmd: "curl https://github.com", keyLine: "curl: (6) Could not resolve host: github.com", cwd: "", missing: ["CPU architecture: not collected"], facts: { env: {}, secretNames: [] }, exit: null, signal: null, cascade: 0, out: "" },
+    window.__dgShow({ snapshot: { id: "PH-3400", at: "2026-11-15T19:00:00.000Z", cmd: "curl https://github.com", keyLine: "curl: (6) Could not resolve host: github.com", cwd: "", missing: ["CPU architecture: not collected"], facts: { env: {}, secretNames: [] }, exit: null, signal: null, cascade: 0, out: "" },
       cls: { primary: "network", contributing: [] }, checks: [], finding: { causes: [] },
       fixes: [{ level: "repair", title: "Completed check", changes: "Changes nothing.", why: "Verified.", risk: "none", perms: "none", cmd: "true", verify: "true", status: "verified", tail: "" },
         { level: "repair", title: "Unused next step", changes: "Not needed.", why: "The first step passed.", risk: "low", perms: "none", cmd: "echo next", verify: "", status: "", tail: "" }],
-      verdict: { ok: true, text: "Fixed and verified." }, cases: [] };
-    dgPaint();
+      verdict: { ok: true, text: "Fixed and verified." }, cases: [] });
   });
   await p.setViewportSize({ width: 340, height: 780 }); await p.waitForTimeout(150);
   ok(await p.evaluate(() => /2026-11-15 20:00/.test(document.querySelector("#dgres .dghead span").textContent) || document.querySelector("#dgres .dghead span").textContent === new Date("2026-11-15T19:00:00.000Z").getFullYear() + "-11-15 " + String(new Date("2026-11-15T19:00:00.000Z").getHours()).padStart(2,"0") + ":00"),
