@@ -164,7 +164,6 @@
   .gpugrid b { display: block; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
   .gpugrid span { font-size: 0.72rem; opacity: 0.7; }
   .gpuclk { margin: 8px 0 0; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
-  .gpusrc { margin: 2px 0 0; font-size: 0.66rem; line-height: 1.35; opacity: 0.6; overflow-wrap: anywhere; }
   pre.tuneout { background: var(--field); border: 1px solid var(--line); border-radius: 10px; padding: 8px; margin: 0; max-height: 220px; overflow: auto; font: 0.75rem/1.4 ui-monospace, monospace; white-space: pre-wrap; }
   .ghost.danger { color: #e05a4f; border-color: #e05a4f55; }
   .aboutbtn { width: auto; align-self: center; min-height: 44px; margin: 0; padding: 0 14px; display: inline-flex; align-items: center; gap: 7px; border-radius: 999px; background: var(--accent); color: var(--btnfg); border: 0; font-size: 0.8125rem; font-weight: 700; letter-spacing: .02em; }
@@ -1536,7 +1535,7 @@ function hardwarePage() {
   if (vulkan && !sameText(vulkan, renderer)) html += row("Vulkan", vulkan);
   if (p.gpuHz > 0) html += '<div class="kv"><span>Clock now</span><b data-k="H-GPU">' + esc(p.gpuHz + " MHz") + '</b></div>';
   const gk = window.G4 && G4.tele && G4.tele.last && G4.tele.last.clk && G4.tele.last.clk.gpu;
-  if (gk) html += '<div class="kv"><span>Limit</span><b data-k="H-GPULIM">' + esc(gk.limit ? gk.limit + " MHz" + (gk.hw ? " of " + gk.hw + " MHz" : "") : "not readable") + '</b></div><p class="gpusrc">' + esc(MClock.src(gk)) + '</p>';
+  if (gk) html += '<div class="kv"><span>Limit</span><b data-k="H-GPULIM">' + esc(gk.limit ? gk.limit + " MHz" + (gk.hw ? " of " + gk.hw + " MHz" : "") : "not readable") + '</b></div>';
   if (p.gpuLoad >= 0) html += '<div class="kv"><span>Load</span><b data-k="H-LOAD">' + esc(p.gpuLoad + "%") + '</b></div>';
   html += '</article><p class="sec">Display</p><article class="plate">';
   html += row("Resolution", s.width && s.height ? s.width + " × " + s.height : "");
@@ -2353,7 +2352,7 @@ function prettyGpu(o, div) {
   const mc = window.MClock ? MClock.parse(o).gpu : null, mz = function (n) { return n ? n + " MHz" : "—"; };
   return '<div class="gpugrid">' + cell(mc ? mz(mc.now) : mhzOf(v.CUR), t("gpuNow")) + cell(mc ? mz(mc.limit) : mhzOf(v.MAX), "Limit") + cell(mc ? mz(mc.hw) : "—", "Hardware max")
     + cell(mhzOf(v.MIN), t("gpuMin")) + cell(v.GOV || "—", t("gpuGov")) + cell(busy, t("gpuBusy")) + cell(temp, t("gpuTemp")) + '</div>'
-    + (mc ? '<p class="gpuclk">' + esc(MClock.text(mc)) + '</p><p class="gpusrc">' + esc(MClock.src(mc)) + '</p>' : '');
+    + (mc ? '<p class="gpuclk">' + esc(MClock.text(mc)) + '</p>' : '');
 }
 function memMb(x) { const m = String(x || "").match(/^([0-9.]+)([KMGT]?)/i); if (!m) return 0; const n = Number(m[1]); const u = m[2].toUpperCase(); return u === "G" ? n * 1024 : u === "T" ? n * 1048576 : u === "K" ? n / 1024 : u === "M" ? n : n / 1048576; }
 function sysLabel(cmd) {
@@ -4673,7 +4672,7 @@ mFamilyPrefsPull();
       + (opt.ram === false ? '' : '<div class="g4ram"><div><small>Usable RAM</small><b id="' + id + '-ram">—</b><span id="' + id + '-ramsub"></span></div><div class="g4ringwrap"><svg viewBox="0 0 36 36" class="g4ring"><circle cx="18" cy="18" r="15.5"/><circle id="' + id + '-ringv" cx="18" cy="18" r="15.5" pathLength="100" style="stroke-dasharray:0 100"/></svg></div></div>')
       + (opt.graphs === false ? '' : '<button type="button" class="g4metric" data-g4cpu="' + id + '"><div class="g4mt"><small>CPU</small><b id="' + id + '-cpu">—</b><em id="' + id + '-load"></em><i class="g4chev">›</i></div><canvas class="g4g" id="' + id + '-gcpu"></canvas></button>'
       + '<div class="g4cores" id="' + id + '-cores" hidden></div>'
-      + '<div class="g4metric"><div class="g4mt"><small>GPU</small><b id="' + id + '-gpu">—</b><em id="' + id + '-gpusub"></em><em class="g4src" id="' + id + '-gpusrc"></em></div><canvas class="g4g" id="' + id + '-ggpu"></canvas></div>')
+      + '<div class="g4metric"><div class="g4mt"><small>GPU</small><b id="' + id + '-gpu">—</b><em id="' + id + '-gpusub"></em></div><canvas class="g4g" id="' + id + '-ggpu"></canvas></div>')
       + (opt.power === false ? '' : '<div class="g4row3" id="' + id + '-row3" hidden><div><small>CPU temp</small><b id="' + id + '-tc">—</b></div><div><small>Battery</small><b id="' + id + '-tb">—</b></div><div><small>Power</small><b id="' + id + '-pw">—</b></div></div>')
       + '</section>';
   };
@@ -4690,7 +4689,6 @@ mFamilyPrefsPull();
       var gp = $(id + '-gpu'); if (gp) gp.textContent = r.gpu.busy != null ? Math.round(r.gpu.busy) + ' %' : r.gpu.mhz ? Math.round(r.gpu.mhz) + ' MHz' : (r.local ? 'needs Core' : '—');
       var gk = r.clk && r.clk.gpu;
       var gs = $(id + '-gpusub'); if (gs) gs.textContent = [gk ? MClock.text(gk) : '', r.gpuTemp ? r.gpuTemp.toFixed(1) + ' °C' : '', r.gpu.gov || ''].filter(Boolean).join(' · ');
-      var gsr = $(id + '-gpusrc'); if (gsr) gsr.textContent = gk ? MClock.src(gk) : '';
       var tc = $(id + '-tc'); if (tc) tc.textContent = r.cpuTemp ? r.cpuTemp.toFixed(1) + ' °C' : '—';
       var tb = $(id + '-tb'); if (tb) tb.textContent = r.bat.t ? r.bat.t.toFixed(1) + ' °C' : '—';
       var pw = $(id + '-pw'); if (pw) pw.textContent = r.bat.w != null ? r.bat.w.toFixed(2) + ' W · ' + Math.round(Math.abs(r.bat.ma)) + ' mA' : '—';
@@ -4701,9 +4699,9 @@ mFamilyPrefsPull();
       if (cs && !cs.hidden) {
         var tg = targeted(), h = '';
         groups(r).forEach(function (cl) {
-          var mk = cl.p, fx = mk ? MClock.facts(mk) : '';
-          h += '<div class="g4cl"><small>' + E(cl.label) + (fx ? ' · ' + E(fx) : '') + '</small>'
-            + (mk ? '<p class="g4clk" data-clk="' + E(mk.name) + '">' + E(MClock.text(mk)) + '</p><p class="g4src">' + E(MClock.src(mk)) + '</p>' : '');
+          var mk = cl.p;
+          h += '<div class="g4cl"><small>' + E(cl.label) + '</small>'
+            + (mk ? '<p class="g4clk" data-clk="' + E(mk.name) + '">' + E(MClock.text(mk)) + '</p>' : '');
           cl.cs.forEach(function (c) { var pc2 = c.max ? c.cur / c.max * 100 : 0;
             h += '<div class="g4core' + (tg[c.i] ? ' tg' : '') + (c.on ? '' : ' off') + '"><span>cpu' + c.i + (tg[c.i] ? ' <i>targeted</i>' : '') + '</span><b>' + (c.on ? (c.cur / 1000).toFixed(2) + ' GHz' : 'offline') + '</b><em>' + (c.load != null ? Math.round(c.load) + ' %' : '') + '</em><div class="g4bar"><i style="width:' + Math.round(pc2) + '%"></i><u style="width:' + Math.round(c.load || 0) + '%"></u></div></div>'; });
           h += '</div>';
@@ -4895,9 +4893,9 @@ mFamilyPrefsPull();
     else if (cat === 'memory') h = cell('Usable', r.mem.MemAvailable ? (r.mem.MemAvailable / 1024).toFixed(2) + ' GB' : '—') + cell('Total', r.mem.MemTotal ? (r.mem.MemTotal / 1024).toFixed(1) + ' GB' : '—') + cell('Swap used', r.mem.SwapTotal ? ((r.mem.SwapTotal - (r.mem.SwapFree || 0)) / 1024).toFixed(2) + ' GB' : '—');
     else if (cat === 'game') h = cell('In front', r.fg || '—') + cell('CPU', r.avgGHz ? r.avgGHz.toFixed(2) + ' GHz' : '—') + cell('GPU', r.gpu.busy != null ? Math.round(r.gpu.busy) + ' %' : '—') + cell('Power', r.bat.w != null ? r.bat.w.toFixed(2) + ' W' : '—');
     else h = cell('CPU', r.avgGHz ? r.avgGHz.toFixed(2) + ' GHz' : '—') + cell('Load', r.load != null ? Math.round(r.load) + ' %' : '—') + cell('Usable RAM', r.mem.MemAvailable ? (r.mem.MemAvailable / 1024).toFixed(2) + ' GB' : '—') + cell('Power', r.bat.w != null ? r.bat.w.toFixed(2) + ' W' : '—');
-    var foot = '';   /* 2.4.5: the three clock values in words, and the file behind each */
-    if (cat === 'gpu' && r.clk && r.clk.gpu) foot = '<p class="g4clk">' + E(MClock.text(r.clk.gpu)) + '</p><p class="g4src">' + E(MClock.src(r.clk.gpu)) + '</p>';
-    if ((cat === 'cpu' || cat === 'cores') && r.clk) r.clk.cpu.forEach(function (c) { var fx = MClock.facts(c); foot += '<p class="g4clk" data-clk="' + E(c.name) + '">' + E(MClock.label(c)) + ': ' + E(MClock.text(c)) + '</p><p class="g4src">' + (fx ? E(fx) + ' · ' : '') + E(MClock.src(c)) + '</p>'; });
+    var foot = '';   /* the three clock values in words */
+    if (cat === 'gpu' && r.clk && r.clk.gpu) foot = '<p class="g4clk">' + E(MClock.text(r.clk.gpu)) + '</p>';
+    if ((cat === 'cpu' || cat === 'cores') && r.clk) r.clk.cpu.forEach(function (c) { foot += '<p class="g4clk" data-clk="' + E(c.name) + '">' + E(MClock.label(c)) + ': ' + E(MClock.text(c)) + '</p>'; });
     return '<div class="g4cells">' + h + '</div>' + foot + (r.local ? '<p class="g4note">Core is not connected: only clocks, memory and battery temperature can be read.</p>' : '');
   }
   /* 2.5.0: Advanced opens on the category list (the only way in); a category opens its own page with its live card */
@@ -5206,7 +5204,7 @@ mFamilyPrefsPull();
     '.g4cat.on{color:#fff;background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 26%,transparent),transparent);box-shadow:inset 3px 0 0 var(--accent),0 0 24px -12px var(--accent)}.g4cat.on svg{filter:drop-shadow(0 0 6px var(--accent))}',
     '.g4dfoot{margin-top:auto;display:flex;flex-wrap:wrap;gap:8px;padding-top:14px}',
     '.g4catlive{margin-bottom:12px}',
-    '.g4clk{margin:6px 0 0;font-size:12px;font-variant-numeric:tabular-nums}.g4src{display:block;margin:2px 0 4px;font-size:10px;line-height:1.35;font-style:normal;color:var(--muted);opacity:.8;overflow-wrap:anywhere;text-transform:none;letter-spacing:0}',
+    '.g4clk{margin:6px 0 0;font-size:12px;font-variant-numeric:tabular-nums}',
     '.g4ctl{border-radius:18px;margin:8px 0;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.012));box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}',
     '.g4ctl>summary{display:flex;align-items:center;gap:10px;padding:14px 16px;cursor:pointer;list-style:none;font-weight:650}.g4ctl>summary::-webkit-details-marker{display:none}.g4ctl>summary::after{content:"›";margin-left:8px;color:var(--muted);transition:transform .3s}.g4ctl[open]>summary::after{transform:rotate(90deg)}.g4ctl>summary em{margin-left:auto;font-style:normal;font-weight:500;font-size:12px;color:var(--accent);max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
     '.g4ctl>.tune{padding:0 16px 14px}.g4ctl .tunehead{display:none}',

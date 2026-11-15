@@ -73,7 +73,7 @@ const same = (got, label) => { ok(got.length === 4 && got.every((g, i) => g === 
       cores: Array.from(document.querySelectorAll("#tl .g4cl")).map(g => g.querySelectorAll(".g4core").length), text: document.getElementById("tl").innerText }));
     same(live.heads.map((h, i) => h.split(" · ")[0] + ": " + live.clk[i]), "Gaming live panel");
     ok(live.cores.join() === "3,3,3,1", "Gaming live panel: each cluster holds its own cores (3, 3, 3, 1)", live.cores.join());
-    ok(!INVENTED.test(live.text) && /CPU part 0xd8b · capacity 380/.test(live.heads[0]), "Gaming live panel: no invented names; the kernel's facts", live.heads[0]);
+    ok(!INVENTED.test(live.text) && !/CPU part|capacity|\/sys\//.test(live.text), "Gaming live panel: no invented names, no CPU part, capacity or file lines", live.heads[0]);
     // the Advanced page (category drawer): live card and controls, with a scan that is stale (2688 everywhere) and lacks policy9
     const adv = await p.evaluate(() => {
       tune.ready = true; tune.access = { core: true, su: false, rish: false };

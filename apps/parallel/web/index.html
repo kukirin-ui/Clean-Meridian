@@ -4569,20 +4569,17 @@ function phMonHtml(o) {
   h += '<div class="phgrid" style="margin-top:8px">' + pwPowerCells(v, cell) + '</div>';
   const locked = cores.length && cores.every(function (f) { return Number(f[2]) > 0 && f[2] === f[3]; });
   if (locked) h += '<p class="tuneno">' + esc(v.FIX === "true" ? t("monLockedFix") : t("monLocked")) + '</p>';
-  /* 2.4.5: three facts per clock (Now, Limit = the current cap, Hardware max), the file behind each, no reasons guessed */
-  const SRC = 'grid-column:1/-1;font-size:.66rem;line-height:1.35;opacity:.6;overflow-wrap:anywhere;text-align:left';
+  /* three facts per clock (Now, Limit = the current cap, Hardware max), no reasons guessed */
   const gk = window.MClock ? MClock.parse(o).gpu : null;
-  h += '<div class="phrow"><span style="grid-column:1/-1" id="phgpuclk">' + esc(t("phGpu")) + ' · ' + esc(gk ? MClock.text(gk) : "not readable") + '</span>'
-    + (gk ? '<span style="' + SRC + '" class="phsrc">' + esc(MClock.src(gk)) + '</span>' : '') + '</div>';
+  h += '<div class="phrow"><span style="grid-column:1/-1" id="phgpuclk">' + esc(t("phGpu")) + ' · ' + esc(gk ? MClock.text(gk) : "not readable") + '</span></div>';
   /* 2.5.0: one row per kernel policy, exactly as related_cpus says (MClock, the reader every screen uses), never merged and
      never named by guess; the governor is the one its cores report */
   const pols = window.MClock ? MClock.parse(o).cpu : [];
   pols.forEach(function (c) {
-    const f = cores.filter(function (x) { return c.ids.indexOf(Number(x[0])) >= 0; })[0] || [], fx = MClock.facts(c);
+    const f = cores.filter(function (x) { return c.ids.indexOf(Number(x[0])) >= 0; })[0] || [];
     h += '<div class="phrow"><span style="grid-column:1/-1" data-clk="' + esc(c.name) + '">' + esc(MClock.label(c)) + ' · ' + esc(MClock.text(c)) + '</span>'
       + '<i class="phbar"><b style="width:' + Math.round(MClock.pct(c)) + '%"></b></i>'
-      + '<span style="grid-column:1/-1;font-size:.72rem;opacity:.6">' + esc([f[4] || "", fx].filter(Boolean).join(" · ")) + '</span>'
-      + '<span style="' + SRC + '" class="phsrc">' + esc(MClock.src(c)) + '</span></div>';
+      + '<span style="grid-column:1/-1;font-size:.72rem;opacity:.6">' + esc(f[4] || "") + '</span></div>';
   });
   return h;
 }

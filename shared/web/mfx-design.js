@@ -149,7 +149,7 @@
     Q + '#dock textarea#line{padding:var(--dock-pad) 14px var(--dock-pad) 32px!important;border-width:1px!important;border-radius:14px!important;background:rgb(8 9 20 / .94)!important;box-shadow:0 14px 34px -10px rgba(0,0,0,.85),inset 0 1px 0 var(--g-hi)!important}',
     'html.mfx-q.mfx-light:root body #dock textarea#line{background:rgb(252 252 255 / .96)!important}',
     /* the readings speak for themselves: no file-path lines under them */
-    'html.mfx-q .g4src,html.mfx-q .gpusrc,html.mfx-q .phsrc,html.mfx-q .x-src{display:none!important}',
+    'html.mfx-q .x-src{display:none!important}',
     /* no grey box on a press, and none behind the Meridian logo */
     'html.mfx-q *{-webkit-tap-highlight-color:transparent}',
     Q + '[data-mshell-logo]{background:transparent!important;border:0!important;box-shadow:none!important;outline-offset:2px;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}',

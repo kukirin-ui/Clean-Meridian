@@ -96,7 +96,8 @@
     if (c.hw) return now + ' of ' + c.hw + ' MHz · Limit: not readable';
     return now + (c.now ? ' MHz' : '') + ' · Limit: not readable · Hardware max: ' + hwTxt;
   }
-  /* the file behind each number; one folder is written once */
+  /* the file behind each number; one folder is written once. Never shown on a screen (only the numbers are); the tests use it to
+     prove each number was read from the right file on Samsung, Adreno and devfreq GPUs */
   function src(c) {
     if (!c || !c.src) return '';
     var s = c.src, parts = [['now', s.now], ['limit', s.limit], ['min', c.min ? s.min : ''], ['hardware max', s.hw]].filter(function (x) { return x[1]; });

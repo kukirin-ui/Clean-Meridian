@@ -779,7 +779,7 @@ function phoneBody(r) {
   if (coresPaused && coresSnap) r = Object.assign({}, r, { cores: coresSnap }); else coresSnap = r.cores;
   h += '<div class="x-stat"><div class="x-stath"><b>CPU</b><span>' + (coresPaused ? "paused · " : "") + r.cores.filter(function (c) { return !c.off; }).length + " of " + r.cores.length + ' cores on</span></div><div class="x-cores">'
     + r.cores.map(function (c) { return c.off ? '<span class="off">cpu' + c.i + '<em>off</em></span>' : '<span>cpu' + c.i + '<em>' + c.cur + '</em>' + bar(c.max ? 100 * c.cur / c.max : 0) + '</span>'; }).join("") + '</div><p class="x-muted">MHz now; the bar is the share of each core\'s hardware maximum.</p>'
-    + (r.clusters || []).map(function (c) { const fx = MClock.facts(c); return '<p class="x-muted x-clk" data-clk="' + esc(c.name) + '">' + esc(MClock.label(c)) + ': ' + esc(MClock.text(c)) + '</p>'; }).join("") + '</div>';
+    + (r.clusters || []).map(function (c) { return '<p class="x-muted x-clk" data-clk="' + esc(c.name) + '">' + esc(MClock.label(c)) + ': ' + esc(MClock.text(c)) + '</p>'; }).join("") + '</div>';
   h += '<div class="x-stat"><div class="x-stath"><b>GPU</b><span id="xgpuline">' + (r.gpu ? esc(MClock.text(r.gpu)) : r.coreDown ? "needs Core" : "not readable here") + '</span></div>'
     + (r.gpu && r.gpu.hw ? bar(MClock.pct(r.gpu)) : "")
     + (r.gpuMhz ? '<p class="x-muted">' + (r.gpuBusy != null ? "Load " + r.gpuBusy + "%" : "") + (r.gpuC ? (r.gpuBusy != null ? " · " : "") + r.gpuC + " °C" : "") + (r.viaCore ? " · read through Meridian Core" : "") + '</p>' : '<p class="x-muted">' + (r.coreDown ? "Start Meridian Core (helper) to see the GPU here." : "Android hides the GPU from apps. Install and start Meridian Core to read it here.") + '</p>') + '</div>';
@@ -2364,11 +2364,11 @@ function benchCard(m) {
 }
 /* ---- "?" help windows ---- */
 /* 2.5.0: one group per kernel policy, exactly as related_cpus says (MClock, the reader every screen uses); never merged by
-   clock and never named by guess. The small line shows only what the kernel says (CPU part, capacity). */
+   clock and never named by guess. */
 function coreGroups() {
   return (readPhone().clusters || []).filter(function (c) { return c.ids && c.ids.length; }).map(function (c) {
     const a = c.ids[0], b = c.ids[c.ids.length - 1];
-    return { from: a, to: b, n: c.ids.length, max: c.hw, range: a === b ? String(a) : a + "-" + b, kind: MClock.facts(c) || MClock.label(c) };
+    return { from: a, to: b, n: c.ids.length, max: c.hw, range: a === b ? String(a) : a + "-" + b, };
   });
 }
 function coreLayoutHtml() {
@@ -2377,7 +2377,7 @@ function coreLayoutHtml() {
   const fast = g.slice().sort(function (a, b) { return b.max - a.max; }), top = fast.filter(function (x) { return x.n > 1; })[0] || fast[0], two = fast.slice(0, 2).sort(function (a, b) { return a.from - b.from; });
   const pair = two.length === 2 && two[0].to + 1 === two[1].from ? { range: two[0].from + "-" + two[1].to, n: two[0].n + two[1].n } : null;
   const cores = function (n) { return n + (n === 1 ? " core" : " cores"); };
-  return '<p class="x-hsub">' + esc("This phone") + '</p><div class="x-hcores">' + g.map(function (x) { return '<div><b>' + x.range + '</b><span>' + esc(cores(x.n) + " · up to ") + (x.max / 1000).toFixed(2) + ' GHz</span><small>' + esc(x.kind) + '</small></div>'; }).join("") + '</div>'
+  return '<p class="x-hsub">' + esc("This phone") + '</p><div class="x-hcores">' + g.map(function (x) { return '<div><b>' + x.range + '</b><span>' + esc(cores(x.n) + " · up to ") + (x.max / 1000).toFixed(2) + ' GHz</span></div>'; }).join("") + '</div>'
     + '<p class="x-muted">' + esc("Examples for this phone:") + ' <code>' + top.range + '</code> ' + esc("with threads") + ' <code>' + top.n + '</code>' + (pair ? ', ' + esc("or") + ' <code>' + pair.range + '</code> ' + esc("with threads") + ' <code>' + pair.n + '</code>' : '') + '.</p>';
 }
 /* each entry: English and Croatian [title, text]; cores: add this phone's core layout; layers: add the model's layer count */

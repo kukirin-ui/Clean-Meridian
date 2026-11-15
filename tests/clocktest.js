@@ -101,10 +101,10 @@ const sh = (script, root) => { try { return execFileSync("sh", ["-c", String(scr
     const r = await p.evaluate(() => ({ big: document.getElementById("cp-gpu").textContent, sub: document.getElementById("cp-gpu-s").textContent, src: (document.getElementById("cp-gpu-src") || {}).textContent || "" }));
     if (label === "new Core build") {
       ok(r.big === "461 MHz" && r.sub.startsWith(want), "Core card (" + label + "): " + want, JSON.stringify(r));
-      ok(/\/sys\/kernel\/gpu\/ now gpu_clock · limit gpu_max_clock · hardware max highest in gpu_freq_table/.test(r.src), "Core card: source line", r.src);
+      ok(r.src === "" && !/\/sys\//.test(r.sub), "Core card: no source-file line", r.src);
     } else {
       ok(r.sub.startsWith("Now 461 · Limit 461 MHz · Hardware max: needs the next Core build") && !/max 461/.test(r.sub), "Core card (" + label + "): the cap is called Limit, the hardware max is said to need the next build", r.sub);
-      ok(/limit \/sys\/kernel\/gpu\/gpu_max_clock/.test(r.src), "Core card (" + label + "): source line", r.src);
+      ok(r.src === "" && !/\/sys\//.test(r.sub), "Core card (" + label + "): no source-file line", r.src);
     }
     ok(!REASONS.test(r.sub + r.src) && (await wide(p)) <= 340, "Core card (" + label + "): no reason words, fits 340 px");
     await p.close();
@@ -136,16 +136,17 @@ const sh = (script, root) => { try { return execFileSync("sh", ["-c", String(scr
     await p.evaluate(() => { const d = document.createElement("div"); d.id = "tbox"; d.innerHTML = G4.livePanel("tl"); document.body.prepend(d); G4.bindLive("tl"); G4.tele.start(2000); });
     await p.waitForFunction(() => G4.tele.last && G4.tele.last.clk && G4.tele.last.clk.gpu, null, { timeout: 12000 }).catch(() => {});
     await p.evaluate(() => document.querySelector('#tl [data-g4cpu]').click()); await p.waitForTimeout(200);
-    const r = await p.evaluate(() => ({ sub: document.getElementById("tl-gpusub").textContent, src: document.getElementById("tl-gpusrc").textContent,
+    const r = await p.evaluate(() => ({ sub: document.getElementById("tl-gpusub").textContent, src: document.getElementById("tl-gpusrc") ? document.getElementById("tl-gpusrc").textContent : null, txt: document.getElementById("tl").innerText,
       cl: Array.from(document.querySelectorAll("#tl .g4clk")).map(e => e.textContent), pct: G4.tele.last && G4.tele.last.gpu.clockPct, lim: G4.tele.last && G4.tele.last.gpu.limitMhz, hw: G4.tele.last && G4.tele.last.gpu.maxMhz }));
     ok(r.sub.startsWith(want), "Gaming live panel: " + want, r.sub);
-    ok(/^source: \/sys\/kernel\/gpu\/ now gpu_clock/.test(r.src), "Gaming: GPU source line", r.src);
+    ok(r.src === null, "Gaming: no source-file line", String(r.src));
+    ok(!/\/sys\/|CPU part|capacity/.test(r.txt), "Gaming live panel: no file paths, no CPU part or capacity lines");
     ok(r.cl.join(" | ") === "Now 1300 · Limit 2000 of 2000 MHz | Now 1100 · Limit 1500 of 2750 MHz", "Gaming: each cluster with Now, Limit and Hardware max", r.cl.join(" | "));
     ok(Math.round(r.pct) === 47 && r.lim === 461 && r.hw === 980, "Gaming: the GPU clock share is of the hardware max (was 100 % at 461 of 461)", String(r.pct));
     const panel = await p.evaluate(o => { const d = document.createElement("div"); d.innerHTML = prettyGpu(o + "\nCUR=461000\nMIN=302000\nMAX=461000\nGOV=interactive", 1000); document.body.prepend(d);
       return { cells: Array.from(d.querySelectorAll(".gpugrid div")).map(c => c.querySelector("span").textContent + "=" + c.querySelector("b").textContent), line: (d.querySelector(".gpuclk") || {}).textContent, src: (d.querySelector(".gpusrc") || {}).textContent }; }, newAns);
     ok(panel.cells.includes("Limit=461 MHz") && panel.cells.includes("Hardware max=980 MHz") && !panel.cells.some(c => /^Max=/.test(c)), "Gaming GPU panel: Now, Limit, Hardware max (no 'Max' for the cap)", panel.cells.join(", "));
-    ok(panel.line === want && /gpu_freq_table/.test(panel.src || ""), "Gaming GPU panel: the line and its files", panel.line);
+    ok(panel.line === want && !panel.src, "Gaming GPU panel: the line, and no source-file line", panel.line + " | " + panel.src);
     ok((await wide(p)) <= 340, "Gaming: fits 340 px");
     await p.close();
   }
@@ -155,12 +156,11 @@ const sh = (script, root) => { try { return execFileSync("sh", ["-c", String(scr
     const p = await page("www_parallel", root);
     const out = sh(await p.evaluate(() => PH_MON), root).split("==THR==")[0];
     const r = await p.evaluate(o => { const d = document.createElement("div"); d.style.width = "308px"; d.innerHTML = phMonHtml(o); document.body.prepend(d);
-      return { gpu: d.querySelector("#phgpuclk").textContent, src: Array.from(d.querySelectorAll(".phsrc")).map(e => e.textContent), c4: (d.querySelector('[data-clk="cpu4-7"]') || {}).textContent || "", w: d.scrollWidth }; }, out);
+      return { gpu: d.querySelector("#phgpuclk").textContent, src: Array.from(d.querySelectorAll(".phsrc")).map(e => e.textContent), c4: (d.querySelector('[data-clk="cpu4-7"]') || {}).textContent || "", all: d.innerText, w: d.scrollWidth }; }, out);
     ok(r.gpu === "GPU · " + want, "Parallel monitor (" + label + "): GPU " + want, r.gpu);
-    ok(r.src[0] && /hardware max highest in /.test(r.src[0]), "Parallel (" + label + "): GPU source line", r.src[0]);
+    ok(!r.src.length && !/\/sys\//.test(r.all), "Parallel (" + label + "): no source-file lines", r.src.join(" | "));
     if (label === "Samsung") {
       ok(/^Cluster 4-7 · Now 1100 · Limit 1500 of 2750 MHz$/.test(r.c4), "Parallel: policy 4 (cpu4-7) with Now, Limit and Hardware max", r.c4);
-      ok(r.src.some(s => s === "source: /sys/devices/system/cpu/cpufreq/policy4/ now scaling_cur_freq · limit scaling_max_freq · hardware max cpuinfo_max_freq"), "Parallel: policy source line");
     }
     ok(r.w <= 308 && (await wide(p)) <= 340, "Parallel (" + label + "): fits 340 px");
     await p.close();

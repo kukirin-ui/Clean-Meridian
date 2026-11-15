@@ -42,8 +42,7 @@
     '#cpnote{margin:14px 2px 0;font-size:11px;opacity:.5;line-height:1.45}',
     /* core-243 */'@media (orientation:landscape) and (min-width:700px){#cpblocks{grid-template-columns:repeat(4,minmax(0,1fr))}.cpb.wide{grid-column:span 2}.cpb{min-height:96px}#cpwrap{padding-left:calc(env(safe-area-inset-left,0px) + 14px);padding-right:calc(env(safe-area-inset-right,0px) + 14px)}}',
     '.cpb:focus-visible,.cpbtn:focus-visible{outline:2px solid #fff;outline-offset:2px}',
-    /* 2.5.0: CPU clusters, one line each */'.cpb .cpcl{display:block;margin-top:6px;text-align:left;font-style:normal}',
-    /* 2.4.5: the file behind each clock number */'.cpb .cpsrc{display:block;margin-top:4px;font-size:9.5px;line-height:1.3;font-style:normal;opacity:.6;overflow-wrap:anywhere;text-align:left}'
+    /* 2.5.0: CPU clusters, one line each */'.cpb .cpcl{display:block;margin-top:6px;text-align:left;font-style:normal}'
   ].join('\n');
   var st = D.createElement('style'); st.textContent = css; D.head.appendChild(st);
   var page = D.createElement('div'); page.id = 'corepage';
@@ -123,12 +122,12 @@
     $('cp-settings-s').textContent = (s.theme === 'LIGHT' ? 'Light' : 'Dark') + ' · ' + String(s.textSize || 'DEFAULT').toLowerCase();
     if (s.total) { $('cp-ram').textContent = gb(s.avail); $('cp-ram-s').textContent = 'of ' + gb(s.total) + ' · tap to release'; }
     if (st2 && st2.gpu) { var gc = gpuClock(String(st2.gpu)); $('cp-gpu').textContent = gc.c && gc.c.now ? gc.c.now + ' MHz' : '—';
-      $('cp-gpu-s').innerHTML = gc.c ? esc(MC.text(gc.c, gc.note)) + '<span class="cpsrc" id="cp-gpu-src">' + esc(MC.src(gc.c)) + '</span>' : 'Through the helper'; }
+      $('cp-gpu-s').innerHTML = gc.c ? esc(MC.text(gc.c, gc.note)) : 'Through the helper'; }
     else if (!up) { $('cp-gpu').textContent = '—'; $('cp-gpu-s').textContent = 'Needs the helper'; }
     /* 2.5.0: one line per kernel policy, exactly as related_cpus says (MClock, the reader every screen uses) */
     var pol = st2 && st2.gpu && MC ? MC.parse(String(st2.gpu)).cpu : [];
     if (pol.length) { $('cp-cpu').textContent = pol.length + (pol.length === 1 ? ' cluster' : ' clusters');
-      $('cp-cpu-s').innerHTML = pol.map(function (c) { var fx = MC.facts(c); return '<span class="cpcl" data-clk="' + esc(c.name) + '">' + esc(MC.label(c) + ': ' + MC.text(c)) + '</span><span class="cpsrc">' + esc((fx ? fx + ' · ' : '') + MC.src(c)) + '</span>'; }).join(''); }
+      $('cp-cpu-s').innerHTML = pol.map(function (c) { return '<span class="cpcl" data-clk="' + esc(c.name) + '">' + esc(MC.label(c) + ': ' + MC.text(c)) + '</span>'; }).join(''); }
     else if (!up) { $('cp-cpu').textContent = '—'; $('cp-cpu-s').textContent = 'Needs the helper'; }
     if (sheetKind) paintSheet();
   }
