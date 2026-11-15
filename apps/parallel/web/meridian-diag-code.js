@@ -15,11 +15,19 @@
   var q = D.util.q;
   var LANGS = {
     python: { name: "Python", ext: "py" }, javascript: { name: "JavaScript", ext: "js" }, cpp: { name: "C++", ext: "cpp" }, c: { name: "C", ext: "c" }, shell: { name: "Shell script", ext: "sh" },
-    json: { name: "JSON", ext: "json" }, yaml: { name: "YAML", ext: "yml" }, env: { name: ".env file", ext: "env" }, sql: { name: "SQL", ext: "sql" }
+    json: { name: "JSON", ext: "json" }, yaml: { name: "YAML", ext: "yml" }, env: { name: ".env file", ext: "env" }, sql: { name: "SQL", ext: "sql" }, toml: { name: "TOML", ext: "toml" }
   };
 
   /* ---------- what was pasted: code, and in which language ---------- */
+  /* code copied out of a chat or a web page often keeps its Markdown fence (```sql ... ```): the language is read from inside it,
+     and the fence itself is reported as a finding, because a program fed the text as it is fails on it */
+  var FENCE = /^\s*```[ \t]*([\w+#.-]*)[ \t]*\n([\s\S]*?)\n?\s*```\s*$/;
+  var FENCE_LANG = { py: "python", python: "python", js: "javascript", javascript: "javascript", node: "javascript", c: "c", cpp: "cpp", "c++": "cpp", sh: "shell", bash: "shell", shell: "shell", json: "json", yaml: "yaml", yml: "yaml", env: "env", dotenv: "env", sql: "sql", toml: "toml" };
   function detect(text) {
+    var fm = String(text || "").replace(/\r/g, "").match(FENCE);
+    if (fm) { var inner = detect(fm[2]), hinted = FENCE_LANG[(fm[1] || "").toLowerCase()];
+      if (hinted && LANGS[hinted] && (!inner || inner.lang !== hinted)) inner = { lang: hinted, name: LANGS[hinted].name, ext: LANGS[hinted].ext, score: 9 };
+      return inner; }
     var t = String(text || "").replace(/\r/g, ""), lines = t.split("\n").filter(function (l) { return l.trim(); });
     if (lines.length < 2 && t.length < 60 && !/[{};]\s*$/.test(t)) return null;
     if (/^Traceback \(most recent call last\)|^\s*File "[^"]+", line \d+|\bexit \d+\s*$|: command not found|^E: |fatal error:|^make(\[\d+\])?: \*\*\*|^\S+:\d+:\d+: (error|warning):/m.test(t)) return null;   /* an error log, not code */
@@ -27,6 +35,8 @@
     var body = lines.filter(function (l) { return !/^\s*(#|\/\/|--)/.test(l); }), share = function (re) { return body.length ? body.filter(function (l) { return re.test(l); }).length / body.length : 0; };
     function as(k) { return { lang: k, name: LANGS[k].name, ext: LANGS[k].ext, score: 9 }; }
     var codey = /\b(function|const|let|var|def|class|import|#include|return)\b|=>/.test(t);
+    /* TOML: [sections] or [[arrays]] with key = value lines, or key = "quoted" lines only */
+    if (!codey && body.length >= 1 && (/^\s*\[\[?[\w.\-" ]+\]\]?\s*$/m.test(t) && share(/^\s*\[\[?[\w.\-" ]+\]\]?\s*$|^\s*[\w.\-"]+\s*=\s*\S/) >= 0.8 || share(/^\s*[\w.-]+\s*=\s*(?:"[^"\n]*"|'[^'\n]*'|\d[\d._]*|true|false|\[)/) >= 0.8 && share(/^\s*[A-Z_][A-Z0-9_]*\s*=/) < 0.6)) return as("toml");
     if (/^\s*[\[{]/.test(t) && /[\]}],?\s*$/.test(t) && /["']?[\w$-]+["']?\s*:/.test(t) && !codey) return as("json");
     if (!/^#!/.test(t) && body.length >= 2 && share(/^\s*(?:export\s+)?[A-Za-z_][A-Za-z0-9_.-]*\s*=\s*[^=]*$/) >= 0.75 && share(/^\s*(?:export\s+)?[A-Z_][A-Z0-9_]*\s*=/) >= 0.6 && !/\$\(|`|\bif \[|;\s*then\b|\bfi\b/.test(t) && !codey) return as("env");
     if (/^\s*(?:SELECT|INSERT\s+INTO|UPDATE|DELETE\s+FROM|CREATE\s+(?:TABLE|INDEX|VIEW)|ALTER\s+TABLE|DROP\s+(?:TABLE|INDEX|VIEW)|WITH\s+\w+\s+AS)\b/im.test(t) && !codey && !/[`$]\{|\bdb\.|\bexecute\(/.test(t) && share(/^\s*(?:SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER|DROP|WITH|FROM|WHERE|SET|VALUES|JOIN|LEFT|RIGHT|INNER|ORDER|GROUP|HAVING|LIMIT|AND|OR|ON|\(|\)|[\w"`.]+\s+[\w()]+[, ]|\w+,?$|.*;\s*$)/i) >= 0.8) return as("sql");
@@ -40,7 +50,7 @@
     add("shell", /^#!.*\b(?:ba|z|da)?sh\b/gm, 6); add("shell", /^\s*(?:if \[|fi\b|done\b|esac\b|then\b|for \w+ in )|\$\{?\w+\}?|\becho\b/gm, 1);
     if (s.cpp > 0) s.c = Math.max(0, s.c - 3);
     var best = Object.keys(s).sort(function (a, b) { return s[b] - s[a]; })[0];
-    if (s[best] < 5) return null;
+    if (s[best] < 5 && !(best === "javascript" && s[best] >= 3 && /;\s*$/.test(t))) return null;
     return { lang: best, name: LANGS[best].name, ext: LANGS[best].ext, score: s[best] };
   }
 
@@ -71,6 +81,9 @@
     } else if (lang === "yaml") {
       tool("cc.yml.parse", "PyYAML can read the file", "PyYAML", "command -v python >/dev/null || { echo NOPYYAML; exit 0; }; python -c 'import sys\ntry:\n    import yaml\nexcept ImportError:\n    print(\"NOPYYAML\"); sys.exit(0)\ntry:\n    list(yaml.safe_load_all(open(sys.argv[1])))\nexcept yaml.YAMLError as e:\n    m = getattr(e, \"problem_mark\", None)\n    print(\"YAMLERR:%d:%s\" % ((m.line + 1) if m else 0, (getattr(e, \"problem\", None) or str(e)).replace(chr(10), \" \"))); sys.exit(1)' " + f, 10,
         function (o) { if (/NOPYYAML/.test(o)) return null; var m = String(o).match(/YAMLERR:(\d+):(.*)/); return m ? [{ line: Number(m[1]), sev: "error", title: "YAML cannot be read: " + m[2].trim(), detail: "A program that loads this file stops here.", fix: "" }] : []; });
+    } else if (lang === "toml") {
+      tool("cc.toml.parse", "Python's TOML parser can read the file", "python", "command -v python >/dev/null || { echo NOTOML; exit 0; }; python -c 'import sys\ntry:\n    import tomllib\nexcept ImportError:\n    print(\"NOTOML\"); sys.exit(0)\ntry:\n    tomllib.load(open(sys.argv[1], \"rb\"))\nexcept tomllib.TOMLDecodeError as e:\n    print(\"TOMLERR:%s\" % str(e).replace(chr(10), \" \")); sys.exit(1)' " + f, 10,
+        function (o) { if (/NOTOML/.test(o)) return null; var m = String(o).match(/TOMLERR:(.*)/); if (!m) return []; var ln = (m[1].match(/line (\d+)/) || [0, 0])[1]; return [{ line: Number(ln), sev: "error", title: "TOML cannot be read: " + m[1].replace(/\s*\(at line \d+, column \d+\)/, "").trim(), detail: "A program that loads this file stops here.", fix: "" }]; });
     } else if (lang === "sql") {
       tool("cc.sql.syntax", "SQLite can read the statements (syntax only, by SQLite's rules)", "sqlite3", "command -v sqlite3 >/dev/null || { echo NOSQLITE; exit 0; }; sqlite3 :memory: \".read $__md_f\" 2>&1 | grep -iE 'syntax error|incomplete input|unrecognized token' ; true", 10,
         function (o) { if (/NOSQLITE/.test(o)) return null; var F = [], re = /(?:near line (\d+): )?(.*(?:syntax error|incomplete input|unrecognized token).*)/gi, m; while ((m = re.exec(o))) F.push({ line: Number(m[1] || 0), sev: "error", title: m[2].replace(/^(Parse error|Error):?\s*/i, "").trim(), detail: "Checked with SQLite. Syntax that only MySQL or PostgreSQL know can be reported here although it is right there.", fix: "" }); return F; });
@@ -84,6 +97,14 @@
   function patterns(lang, text) {
     var F = [];
     function add(line, sev, title, detail, fix) { F.push({ line: line, sev: sev, source: "pattern", title: title, detail: detail, fix: fix }); }
+    if (FENCE.test(String(text).replace(/\r/g, ""))) add(1, "error", "The text is wrapped in a Markdown fence (```)", "Copied from a chat or a web page with its ``` lines. A program or database fed the text as it is fails on them.", "Remove the first and the last line (the ``` lines).");
+    if (lang === "toml") {
+      each(text, /^\s*[\w.-]+\s*=\s*'[^'\n]*\\'/gm, function (m, ln) { add(ln, "error", "A backslash in a single-quoted TOML string", "Single quotes in TOML are literal: \\' is not an escape, so the string ends at the next quote.", "Use double quotes (\"I'm here\") or triple single quotes."); });
+      each(text, /^\s*[\w.-]+\s*=\s*[A-Za-z][\w ./-]*$/gm, function (m, ln) { if (/=\s*(?:true|false|inf|nan)\s*$/.test(m[0])) return; add(ln, "error", "A text value without quotes", "TOML needs quotes around text; only numbers, dates, true and false go without.", "Put the value in double quotes."); });
+      var seenT = {}, sect = ""; String(text).split("\n").forEach(function (l, i) { var h = l.match(/^\s*\[([^\[\]]+)\]\s*$/); if (h) { sect = h[1].trim(); return; } var k = l.match(/^\s*([\w.-]+)\s*=/); if (!k) return; var key = sect + "." + k[1];
+        if (seenT[key]) add(i + 1, "error", "'" + k[1] + "' is set twice" + (sect ? " in [" + sect + "]" : ""), "TOML does not allow the same key twice; the file is rejected (first one on line " + seenT[key] + ").", "Keep one."); else seenT[key] = i + 1; });
+    }
+    if (lang === "javascript") each(text, /\b\d+(?:_\d+)+\b/g, function (m, ln) { add(ln, "warning", "A number written with _ separators (" + m[0] + ")", "Older Node.js releases and older browsers cannot read this and stop with a SyntaxError.", "If the code must run on an old runtime, write " + m[0].replace(/_/g, "") + "."); });
     /* any language: a secret written into the code */
     each(text, /\b([A-Za-z_]*(?:SECRET|TOKEN|API_?KEY|PASSWORD|PASSWD|PRIVATE_KEY)[A-Za-z_]*)\s*[:=]\s*["'`]([^"'`\s]{8,})["'`]/gi, function (m, ln) {
       if (/^(?:process\.env|os\.environ|getenv|<|\$\{|your|xxx|changeme)/i.test(m[2])) return;
@@ -179,12 +200,13 @@
   function plan(snapId, det, text) {
     var file = "$HOME/.meridian/check/" + snapId + "." + det.ext, real = file, tag = "MD_CODE_" + Math.random().toString(36).slice(2, 10).toUpperCase();
     var tools = toolsFor(det.lang, "__MD_FILE__");
-    var prelude = ["mkdir -p \"$HOME/.meridian/check\"", "export __md_f=\"" + real + "\"", "cat > \"$__md_f\" <<'" + tag + "'", String(text).replace(/\r/g, ""), tag].join("\n");
+    var src = String(text).replace(/\r/g, ""), fm = src.match(FENCE); if (fm) src = fm[2];   /* the tools read the code without its ``` fence */
+    var prelude = ["mkdir -p \"$HOME/.meridian/check\"", "export __md_f=\"" + real + "\"", "cat > \"$__md_f\" <<'" + tag + "'", src, tag].join("\n");
     tools.forEach(function (t) { t.cmd = t.cmd.split("'__MD_FILE__'").join("\"$__md_f\""); });
     return { file: file, tools: tools, prelude: prelude, total: 90 };
   }
   function report(det, text, tools, probe) {
-    var S = probe ? probe.sections : {}, lines = String(text).replace(/\r/g, "").split("\n"), trail = [], F = [], have = true, missingTool = "";
+    var S = probe ? probe.sections : {}, lines = String(text).replace(/\r/g, "").split("\n"), trail = [], F = [], have = true, missingTool = "", fenced = FENCE.test(lines.join("\n"));
     tools.forEach(function (t) {
       var r = S[t.id], row = { id: t.id, label: t.label, cmd: t.cmd, out: "", rc: null, result: "unknown", note: "" };
       if (!r) { row.note = probe ? "not run" : "Termux did not answer"; trail.push(row); return; }
@@ -196,7 +218,7 @@
       if (fs === null) { row.note = t.tool + " is not installed (optional)"; trail.push(row); return; }
       if (!fs.length && r.rc !== 0) { row.note = "the tool could not run: " + (row.out.trim().split("\n")[0] || "exit " + r.rc).slice(0, 80); trail.push(row); return; }   /* never a pass by silence */
       row.result = fs.length ? "fail" : "pass"; row.note = fs.length ? fs.length + (fs.length === 1 ? " finding" : " findings") : "";
-      fs.forEach(function (x) { x.source = "tool:" + t.tool; F.push(x); });
+      fs.forEach(function (x) { x.source = "tool:" + t.tool; if (fenced && x.line > 0) x.line += 1; F.push(x); });
       trail.push(row);
     });
     var P = patterns(det.lang, String(text));
