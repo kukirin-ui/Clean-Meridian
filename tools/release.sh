@@ -75,6 +75,14 @@ NOTES="$STAGE/notes.md"
 {
   echo "Meridian Family $VNAME, beta. Android 11 or newer."
   echo
+  # What's new: the commit subjects since the previous "Version x.y.z" commit (merges and version bumps left out).
+  PREV=$(git log --format=%H --grep='^Version [0-9]' -n 2 | sed -n 2p)
+  if [ -n "$PREV" ]; then
+    NEW=$(git log --no-merges --format='- %s' "$PREV"..HEAD | grep -v '^- Version [0-9]')
+    if [ -n "$NEW" ]; then echo "## What's new"; echo; echo "$NEW"; echo; fi
+  fi
+  echo "## Install"
+  echo
   echo "Install **Meridian Core** first: the other four link through it, and each one also works alone."
   echo "Android asks once to allow installing from your browser."
   echo
@@ -94,6 +102,12 @@ NOTES="$STAGE/notes.md"
 } > "$NOTES"
 
 # 5. show, ask, publish
+echo
+echo "Release notes:"
+echo "----------------------------------------"
+cat "$NOTES"
+echo "----------------------------------------"
+echo "Answer no to stop. You can also edit the notes on GitHub after publishing."
 echo
 echo "Release $TAG on $REPO, files:"
 ls -l "$STAGE"/meridian-*.apk "$STAGE/SHA256SUMS.txt" | awk '{print "  " $5 "  " $NF}' | sed "s#$STAGE/##"
