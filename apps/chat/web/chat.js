@@ -650,7 +650,7 @@ function renderShell() {
 }
 function connState() {
   const out = {};
-  try { out.termux = String(MeridianPhone.termuxLinked()) === "1"; } catch (e) { out.termux = false; }
+  out.termux = tcLinked();
   try { out.core = String(MeridianCoreLink.state(true)) === "running"; } catch (e) { out.core = false; }
   out.parallel = installed("com.meridian.parallel");
   out.nullcloud = installed("com.meridian.nullcloud");
@@ -683,7 +683,7 @@ function drawerHtml() {
         + (rowMenu === c.id ? '<div class="x-rowmenu"><button type="button" data-xren="' + esc(c.id) + '">' + svg("pen") + 'Rename</button><button type="button" class="danger" data-xdel="' + esc(c.id) + '">' + svg("trash") + 'Delete</button></div>' : "");
     }).join("")
     + '<p class="x-sec">App</p>'
-    + (window.MeridianClusterSwitch ? it("cluster", "chip", "Cluster", "") : "") + it("about", "doc", "About", "") + it("settings", "gear", "Settings", "")
+    + it("phone", "chip", "Phone", "") + (window.MeridianClusterSwitch ? it("cluster", "chip", "Cluster", "") : "") + it("about", "doc", "About", "") + it("settings", "gear", "Settings", "")
     + '</aside>';
 }
 
@@ -790,7 +790,7 @@ function phoneBody(r) {
 }
 let phoneTimer = 0;
 function phoneTick() {
-  if (xsheet !== "phone" && xsheet !== "settings") { clearInterval(phoneTimer); phoneTimer = 0; return; }
+  if (xsheet !== "phone") { clearInterval(phoneTimer); phoneTimer = 0; return; }
   const el = document.getElementById("xphone"); if (el) el.innerHTML = phoneBody(readPhone());
 }
 
@@ -803,28 +803,26 @@ function linkLine() {
 }
 let tc = { line: "", step: "", poll: 0 };
 function tcHtml() {
-  const note = tc.step === "waiting" ? "Waiting for Termux. Press Enter there; Termux brings you back here." : tc.step === "missing" ? "Termux is not installed." : tc.step === "done" ? "Connected." : "";
-  return '<p class="x-muted">One step, like Gaming and Parallel. Check the line below (you can edit it), tap Run in Termux, press Enter in Termux and it brings you back here connected. Running it again is safe.</p>'
-    + '<textarea id="xtline" rows="6" spellcheck="false" class="x-mono">' + esc(tc.line || linkLine()) + '</textarea>'
-    + '<div class="x-btns"><button type="button" class="x-btn" id="xtrun">Run in Termux</button><button type="button" class="x-btn ghost" id="xtopen">Open Termux</button><button type="button" class="x-btn ghost" id="xtcheck">Check</button></div>'
+  const on = tcLinked();
+  const note = on ? "Connected. Termux answered a test command." : tc.step === "waiting" ? "Paste in Termux and press Enter. Termux brings you back here." : tc.step === "missing" ? "Termux is not installed. Get it from F-Droid." : "";
+  return '<p class="x-muted">One tap copies the setup line and opens Termux. Paste it there and press Enter; it brings you back here connected. You do this once.</p>'
+    + '<div class="x-btns"><button type="button" class="x-btn" id="xtrun">' + (on ? "Check the link" : tc.step === "waiting" ? "Copy and open Termux again" : "Connect Termux") + '</button></div>'
     + (note ? '<p class="x-muted" role="status">' + esc(note) + '</p>' : "")
-    + '<p class="x-muted">The line turns on allow-external-apps in ~/.termux/termux.properties, reloads Termux settings and reopens Meridian Chat.</p>';
+    + '<details class="x-mset"><summary>The setup line</summary><p class="x-muted">It turns on allow-external-apps in ~/.termux/termux.properties, reloads Termux settings and reopens Meridian Chat. You can edit it before you connect.</p>'
+    + '<textarea id="xtline" rows="5" spellcheck="false" class="x-mono">' + esc(tc.line || linkLine()) + '</textarea></details>';
 }
 /* Chat opens like any app; the Connect Termux sheet comes up the first time something needs Termux and it is not there */
 function needTermux() { if (xsheet === "tconnect" || document.hidden) return; tc.step = ""; xsheet = "tconnect"; paint(); }
-function tcLinked() { try { return String(MeridianPhone.termuxLinked()) === "1"; } catch (e) { return false; } }
-function tcTestRun() {
-  // A real round trip: Chat asks Termux to list the home folder.
-  let raw = ""; try { raw = String(MeridianPhone.entries("$HOME")); } catch (e) { raw = String(e && e.message || e); }
-  return { ok: !/exit [1-9]|not installed|asleep|blocked|permission/i.test(raw) && /\S/.test(raw), raw: raw };
-}
+/* connected = Termux really answered a job (the shared shell measures it); the old "linked" flag alone says nothing */
+function tcLinked() { try { return window.MeridianFamilyUi && MeridianFamilyUi.termux ? MeridianFamilyUi.termux() === "on" : String(MeridianPhone.termuxLinked()) === "1"; } catch (e) { return false; } }
 function tcDone() {
   if (tc.poll) { clearInterval(tc.poll); tc.poll = 0; }
   tc.step = "done";
   if (xsheet === "tconnect") { xsheet = null; toast("Termux connected"); }
   paint();
 }
-window.meridianLinked = function () { if (xsheet === "tconnect" || tc.step === "waiting") tcDone(); };
+window.meridianLinked = function () { if (xsheet === "tconnect" || tc.step === "waiting") { if (tcLinked()) tcDone(); else { tc.step = "waiting"; paint(); } } };
+document.addEventListener("mshell-termux", function (e) { if (e.detail && e.detail.state === "on" && (xsheet === "tconnect" || tc.step === "waiting")) tcDone(); else paint(); });
 
 /* ---------- sheets ---------- */
 function sheetWrap(title, inner) { return '<div class="x-dim2" id="xsdim"></div><div class="x-sheet"><div class="x-grab"></div><div class="x-sheeth"><b>' + esc(title) + '</b><button type="button" class="x-ib sm" id="xsclose">' + svg("x") + '</button></div>' + inner + '</div>'; }
@@ -832,8 +830,6 @@ function xsheetHtml() {
   if (xsheet === "mesh") return sheetWrap("Local models", meshBody());
   if (xsheet === "online") return sheetWrap("Online (BYOK)", onlineBody());
   if (xsheet === "fit") return sheetWrap("Fit check", fitBody());
-  if (xsheet === "tweaks") return sheetWrap("Tweaks", tweaksBody());
-  if (xsheet === "choose") return sheetWrap("How should Chat answer?", chooseBody());
   if (xsheet === "plus") return sheetWrap("Add to this message",
     '<div class="x-grid"><button type="button" data-xpick="image">' + svg("img") + 'Image</button><button type="button" data-xpick="file">' + svg("zip") + 'File or .zip</button>'
     + '<button type="button" data-xgo="files">' + svg("file") + 'From Files</button><button type="button" data-xgo="prompts">' + svg("lib") + 'Prompt</button><button type="button" id="xwebonce">' + svg("search") + 'Search the web</button><button type="button" data-xgo="web">' + svg("cloud") + 'Web settings</button></div>'
@@ -878,14 +874,15 @@ function xsheetHtml() {
   }
   if (xsheet === "lessons") return sheetWrap("Shared library", lessonsHtml());
   if (xsheet === "tconnect") return sheetWrap("Connect Termux", tcHtml());
-  if (xsheet === "pick") return sheetWrap("Choose model", pickBody());
+  if (xsheet === "pick") return sheetWrap("Model", pickBody());
   if (xsheet === "settings") return sheetWrap("Settings", settingsBody());
   if (xsheet === "tfiles") return sheetWrap("Termux files", termuxBody());
   if (xsheet === "about") return sheetWrap("About", aboutBody());
-  if (xsheet === "phone") return sheetWrap("Phone and model",
+  if (xsheet === "phone") return sheetWrap("Phone",
     '<div id="xphone">' + phoneBody(readPhone()) + '</div>'
-    + '<div class="x-btns"><button type="button" class="x-btn" id="xask">Ask the phone</button><button type="button" class="x-btn ghost" id="xfreeram">Release RAM</button><button type="button" class="x-btn ghost" id="xpausecores">' + (coresPaused ? "Resume cores" : "Pause cores") + '</button><button type="button" class="x-btn ghost" data-xgo="' + (X.mesh && X.mesh.on ? "mesh" : "models") + '">Model settings</button><button type="button" class="x-btn ghost" data-open-pkg="com.meridian.shell.gaming">Gaming monitor</button></div>'
-    + '<p class="x-muted">Ask the phone sends these live numbers with your question, so the model answers from real readings.</p>');
+    + '<div class="x-btns"><button type="button" class="x-btn" id="xask">Ask the phone</button><button type="button" class="x-btn ghost" id="xfreeram">Release RAM</button><button type="button" class="x-btn ghost" id="xpausecores">' + (coresPaused ? "Resume cores" : "Pause cores") + '</button></div>'
+    + '<p class="x-muted">Ask the phone sends these live numbers with your question, so the model answers from real readings. Tweaks are in Meridian Gaming.</p>'
+    + '<div class="x-btns"><button type="button" class="x-btn ghost" data-open-pkg="com.meridian.shell.gaming">Tweaks in Meridian Gaming</button></div>');
   if (xsheet === "family") return sheetWrap("Meridian Family", window.MeridianFamilyUi.plate(BUILD.pkg));
   if (xsheet === "recipes") {
     const man = LIB.manifest; const total = (man && man.total) || 124;
@@ -974,7 +971,7 @@ function lessonsLoad() {
       if (l.indexOf("@@F ") === 0) { const p = l.slice(4).replace(/^\.\//, ""); const parts = p.split("/"); cur = { path: p, br: parts.length > 1 ? parts[0] : "13", when: (parts[parts.length - 1].match(/^(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})/) || []).slice(1).join(" ").replace(/ (\d{2}) (\d{2})$/, " $1:$2") }; return; }
       if (cur && /LESSON|^- /.test(l)) { list.push({ path: cur.path, br: cur.br, when: cur.when, text: l.replace(/^-\s*/, "").replace(/^\**LESSON\b[^:]*:\s*/i, "").trim() }); }
     });
-    LES.list = list; if (!r.ok) LES.msg = "Termux did not answer. Connect Termux in the menu."; paint();
+    LES.list = list; if (!r.ok) LES.msg = r.out || "Termux did not answer."; paint();
   });
 }
 document.addEventListener("click", function (ev) {
@@ -1417,12 +1414,13 @@ function runTermux(cmd) {
   mfConfirm("Run this in Termux?\n\n" + cmd, { ok: "Run" }).then(function (ok) {
     if (!ok) return;
     let r = ""; try { r = String(MeridianPhone.startJob(cmd)); } catch (e) { r = "error"; }
-    if (r !== "ok" && r !== "open") { toast("Termux did not start it (" + r + ")."); needTermux(); return; }
+    if (r !== "ok" && r !== "open") { toast(termuxWhy(r)); return; }
     toast("Running in Termux…"); let n = 0;
     const t = setInterval(function () {
       n++; let st = null; try { st = JSON.parse(MeridianPhone.jobStatus() || "{}"); } catch (e) {}
       if ((!st || !st.done) && n < 240) return;
       clearInterval(t);
+      if (!st || !st.done) jobGiveUp();
       const out = st && st.done ? String(st.out || "").slice(-6000) : "(no answer from Termux after 2 minutes)";
       const code = st && st.code != null ? st.code : "?";
       draft = "Output of `" + cmd + "` (exit " + code + "):\n```\n" + out + "\n```\nContinue with this output.";
@@ -1524,51 +1522,6 @@ try { if (window.MeridianData) { MeridianData.watch("work.chat"); MeridianData.w
    (MeridianData "commands" "gaming"), so there is one copy of every script. They run with Chat's own Core client after the
    command is shown. No root is asked for: cluster and GPU limits go through Core and are read back, and a phone that refuses
    them without root says so; the Clock profile works without root on every phone. */
-const TW_GROUPS = [["Clusters", /^(cpugov|cpumax|cpumin|cpulock|cpucap|profile|fixperf|enhcpu|powermode|loadtest)/], ["GPU", /^gpu/], ["Heat", /^(thermover|heatguard|gametemp)/],
-  ["Memory", /^(freeram)/], ["Termux and background", /^(keeptermux|phantom|restrict|gos|samstop|bench)/]];
-const tw = { open: "", val: {}, out: {}, busy: "" };
-function twCmds() { try { return JSON.parse((window.MeridianData && MeridianData.get("commands", "gaming")) || "{}") || {}; } catch (e) { return {}; } }
-function twOpts(c) { return String(c.labels || "").split(/, (?=[\w.:-]+=)/).map(function (x) { const i = x.indexOf("="); return i > 0 ? [x.slice(0, i), x.slice(i + 1)] : null; }).filter(Boolean).filter(function (o) { return c.opts && c.opts[o[0]] != null; }); }
-function twScript(id, c) { return c.opts ? c.opts[tw.val[id] != null ? tw.val[id] : (twOpts(c)[0] || [""])[0]] || "" : c.cmd || ""; }
-function tweaksBody() {
-  const cmds = twCmds(), ids = Object.keys(cmds);
-  let h = '<p class="x-muted">The same tweaks as Meridian Gaming, run through Meridian Core without root. Every command is shown before it runs; values are read back, so you see what the phone really did.</p>'
-    + '<p class="x-sec2">Clusters now</p><div id="xphone">' + phoneBody(readPhone()) + '</div>';
-  if (!window.MeridianData || !ids.length) return h + '<div class="x-card"><p class="x-muted">No tweaks yet. Open Meridian Gaming once while Meridian Core is running; it shares its tweaks through Core.</p><div class="x-btns"><button type="button" class="x-btn" id="xtwgaming">Open Gaming</button></div></div>';
-  const used = {};
-  TW_GROUPS.concat([["More", /./]]).forEach(function (g) {
-    const mine = ids.filter(function (id) { return !used[id] && g[1].test(id); });
-    if (!mine.length) return;
-    h += '<p class="x-sec2">' + esc(g[0]) + '</p>';
-    mine.forEach(function (id) {
-      used[id] = 1;
-      const c = cmds[id], opts = twOpts(c), cur = tw.val[id] != null ? tw.val[id] : (opts[0] || [""])[0];
-      h += '<div class="x-card"><div class="x-cardh"><b>' + esc(c.title || id) + '</b><span>' + (c.level === "core" ? "no root · Core" : "Core") + '</span></div>'
-        + (c.desc ? '<p class="x-muted">' + esc(c.desc) + '</p>' : '')
-        + (opts.length ? '<select class="x-input" data-xtwval="' + esc(id) + '">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === cur ? " selected" : "") + '>' + esc(o[1]) + '</option>'; }).join("") + '</select>' : '')
-        + (tw.open === id ? '<p class="x-muted">Runs through Meridian Core:</p><pre class="x-pre">' + esc(twScript(id, c)) + '</pre>' : '')
-        + '<div class="x-btns">' + (tw.open === id ? '<button type="button" class="x-btn" data-xtwrun="' + esc(id) + '"' + (tw.busy ? " disabled" : "") + '>' + (tw.busy === id ? "Running…" : "Approve and run") + '</button><button type="button" class="x-btn ghost" data-xtwshow="">Cancel</button>' : '<button type="button" class="x-btn ghost" data-xtwshow="' + esc(id) + '">Apply…</button>') + '</div>'
-        + (tw.out[id] ? '<p class="x-muted">' + esc(tw.out[id]) + '</p>' : '') + '</div>';
-    });
-  });
-  return h;
-}
-function twResult(o, ok) {
-  const s = String(o || ""), den = s.match(/MERIDIAN_REFUSED (\S+)/g), now = (s.match(/NOW=([^\n]*)/) || [])[1];
-  if (den) return "This phone refused it without root: " + den.map(function (x) { return x.split(" ")[1]; }).join(", ") + ". The Clock profile changes the clocks without root.";
-  if (/MERIDIAN_NOACCESS/.test(s)) return "Meridian Core is not running. Open Core and tap Connect.";
-  const lines = s.replace(/NOW=[^\n]*\n?/g, "").trim().split("\n").filter(Boolean).slice(-3).join(" · ");
-  return (ok ? "Done" : "Failed") + (now ? ": now " + now.trim() : "") + (lines ? " — " + lines.slice(0, 300) : "");
-}
-async function twRun(id) {
-  const c = twCmds()[id]; if (!c || tw.busy) return;
-  const script = twScript(id, c); if (!script) return;
-  tw.busy = id; paint();
-  const r = await coreRunTimed(script), good = !!r.ok && Number(r.code) === 0;
-  tw.busy = ""; tw.open = ""; tw.out[id] = r.ok ? twResult(String(r.out || "") + (r.err ? "\n" + r.err : ""), good) : "Meridian Core is not running. Open Core and tap Connect.";
-  try { MeridianData.add("inbox.gaming", JSON.stringify({ kind: "result", from: "chat", action: id, arg: tw.val[id] || "", title: c.title || id, ok: good, ts: Date.now() })); } catch (e) {}
-  paint();
-}
 /* Meridian Doctor: an answer with a plan of recipe ids gets "Run in Parallel"; the plan waits in Parallel's inbox in Core,
    Parallel runs it step by step after approval, and the result comes back into this chat. */
 function doctorPlan(m) { if (!window.MeridianDoctor || !m || m.role !== "assistant") return null; const p = MeridianDoctor.parsePlan(m.content); return p.ids.length ? p : null; }
@@ -1701,9 +1654,9 @@ function hfCheck() {
 }
 function hfBody() {
   const vpnTxt = cfg.vpnOnly ? " VPN-only is on: the search needs an active VPN." : "";
-  let h = '<details class="x-mset"><summary>Search Hugging Face</summary>'
-    + '<p class="x-muted">GGUF files download into Termux ' + esc(hfDir()) + ', where the mesh loads them.' + esc(vpnTxt) + '</p>'
-    + '<div class="x-pathrow"><input class="field" id="hf-q" placeholder="Search, e.g. 1b instruct" autocapitalize="off" value="' + esc(hfUi.q) + '"><button type="button" class="x-btn ghost" id="hf-search"' + (hfUi.busy ? " disabled" : "") + '>' + (hfUi.busy ? "Searching…" : "Search") + '</button></div>';
+  let h = '<p class="x-sec2">Get a model from Hugging Face</p>'
+    + '<p class="x-muted">Search here, pick a file, it downloads straight into ' + esc(hfDir().replace(TERMUX_HOME, "~")) + ' and joins your list. A huggingface.co link pasted in the box works too.' + esc(vpnTxt) + '</p>'
+    + '<div class="x-pathrow"><input class="field" id="hf-q" placeholder="e.g. 1b instruct, or a huggingface.co link" autocapitalize="off" value="' + esc(hfUi.q) + '"><button type="button" class="x-btn ghost" id="hf-search"' + (hfUi.busy ? " disabled" : "") + '>' + (hfUi.busy ? "Searching…" : "Search") + '</button></div>';
   const d = X.mesh.hfdl;
   if (d) h += '<div class="x-card"><div class="x-cardh"><b>' + esc(d.name) + '</b><span>' + (d.bytes ? (d.bytes / 1073741824).toFixed(1) + " GB" : "") + '</span></div><p class="x-muted">' + esc(d.msg || "Downloading in Termux. Keep Termux running.") + '</p>'
     + '<div class="x-btns"><button type="button" class="x-btn ghost" id="hfcheck">Check download</button><button type="button" class="x-btn ghost" id="hfclear">Forget</button></div></div>';
@@ -1724,13 +1677,25 @@ function hfBody() {
         + '<div class="x-btns"><button type="button" class="x-btn ghost" data-hfrepo="' + i + '">Show files</button></div></div>';
     });
   }
-  return h + '</details>';
+  return h;
+}
+/* a huggingface.co link: a repository, or one file in it (blob or resolve) */
+function hfLink(q) {
+  const m = String(q).trim().match(/^(?:https?:\/\/)?(?:www\.)?(?:huggingface\.co|hf\.co)\/([\w.-]+\/[\w.-]+)(?:\/(?:blob|resolve)\/[^\/]+\/(.+?\.gguf))?(?:[?#].*)?\/?$/i);
+  if (!m || /^(models|datasets|spaces|docs)\//i.test(m[1])) return null;
+  return { repo: m[1], path: m[2] ? decodeURIComponent(m[2]) : "" };
 }
 function wireHf() {
   const $ = function (id) { return document.getElementById(id); };
   const on = function (id, fn) { const el = $(id); if (el) el.onclick = fn; };
   const vpn = !!cfg.vpnOnly;
-  const go = function () { const q = $("hf-q"); hfUi.q = (q && q.value || "").trim(); if (!hfUi.q) return; hfUi.busy = true; hfUi.files = null; hfUi.repo = ""; hfUi.msg = ""; paint(); try { MeridianPhone.hfSearch(hfUi.q, vpn); } catch (e) { hfUi.busy = false; hfUi.msg = "Search is not available"; paint(); } };
+  const go = function () {
+    const q = $("hf-q"); hfUi.q = (q && q.value || "").trim(); if (!hfUi.q) return;
+    const ln = hfLink(hfUi.q);
+    if (ln && ln.path) { hfUi.repo = ln.repo; hfUi.files = [{ name: ln.path.replace(/^.*\//, ""), path: ln.path, repo: ln.repo, bytes: 0, quant: "", split: hfParts(ln.path).length > 1 }]; hfUi.msg = ""; paint(); return; }
+    hfUi.busy = true; hfUi.files = null; hfUi.repo = ""; hfUi.msg = ""; paint();
+    try { if (ln) MeridianPhone.hfFiles(ln.repo, vpn); else MeridianPhone.hfSearch(hfUi.q, vpn); } catch (e) { hfUi.busy = false; hfUi.msg = "Search is not available in this build"; paint(); }
+  };
   on("hf-search", go);
   const q = $("hf-q"); if (q) q.onkeydown = function (e) { if (e.key === "Enter") go(); };
   on("hfback", function () { hfUi.files = null; hfUi.repo = ""; paint(); });
@@ -1875,7 +1840,7 @@ function meshScript(m) {
     + 'termux-wake-lock 2>/dev/null; pkill -x llama-server; sleep 1; mkdir -p ~/.meridian; L=~/.meridian/llama-server.log\n'
     + '[ -s $HOME/.meridian/vk_icd ] && export VK_ICD_FILENAMES="$(cat $HOME/.meridian/vk_icd)"\n'
     + 'NGL=' + ngl + '; BK=' + (ngl === 0 ? "cpu" : tu.backend === "hybrid" ? "cpu+gpu" : "gpu") + '; AUTO=' + (tu.backend === "auto" ? 1 : 0) + '; THINK="' + (tu.think ? '' : '--reasoning-budget 0') + '"; OPT="' + meshOpts(tu).replace(/"/g, "") + '"\n'
-    + 'start() { setsid nohup $TS llama-server -m "$F" $MMF -ngl $NGL -t ' + tu.threads + ' -c ' + tu.ctx + ' --jinja $THINK $OPT --host 127.0.0.1 --port 8080 > $L 2>&1 & P=$!; }\n'
+    + 'start() { setsid nohup $TS llama-server -m "$F" $MMF -ngl $NGL -t ' + tu.threads + ' -c ' + tu.ctx + ' --jinja $THINK $OPT --host 127.0.0.1 --port 8080 > $L 2>&1 < /dev/null & P=$!; }\n'
     + 'while :; do\n'
     + '  start; i=0\n'
     + '  while [ $i -lt 170 ]; do\n'
@@ -1906,16 +1871,28 @@ function benchScript(m) {
     + 'echo "CFG ngl=' + ngl + ' t=' + tu.threads + ' cores=' + (tu.cores || "all") + '"\n'
     + 'timeout 400 $TS llama-bench -m "$F" -ngl ' + ngl + ' -t ' + tu.threads + ' -p 128 -n 32 -r 1' + (tu.fa === "on" ? " -fa 1" : "") + ' 2>&1 | tail -n 14; true';
 }
+/* Why Termux did not take a job, in words that say what to do. Only a link problem opens Connect. */
+function termuxWhy(r) {
+  r = String(r || "");
+  if (r === "missing") return "Termux is not installed. Get it from F-Droid.";
+  if (r === "busy") return "Termux is still running another job. Try again when it finishes.";
+  if (r === "setup" || r === "refused" || r === "permission" || r === "asked") { needTermux(); return "Termux is not connected. Tap Connect at the top right."; }
+  if (r === "asleep") return "Termux was asleep. Open Termux once, then try again.";
+  return "Termux did not take the job (" + (r || "no answer") + ").";
+}
+/* a job whose answer stopped coming is stopped, so the one Termux slot is free for the next one */
+function jobGiveUp() { try { MeridianPhone.cancelJob(); } catch (e) {} }
 /* run a Termux job and wait for its output (one job at a time, like loading a model) */
 function termuxRun(script, maxPolls) {
   return new Promise(function (resolve) {
     let r = ""; try { r = String(MeridianPhone.startJob(script)); } catch (e) { r = "error"; }
-    if (r !== "ok" && r !== "open") { needTermux(); resolve({ ok: false, out: ("Termux did not start the job (" + r + "). Connect Termux in the menu.") }); return; }
+    if (r !== "ok" && r !== "open") { resolve({ ok: false, out: termuxWhy(r) }); return; }
     let n = 0;
     const t = setInterval(function () {
       n++; let st = null; try { st = JSON.parse(MeridianPhone.jobStatus() || "{}"); } catch (e) {}
       if ((!st || !st.done) && n < (maxPolls || 400)) return;
       clearInterval(t);
+      if (!st || !st.done) jobGiveUp();
       resolve({ ok: !!(st && st.done), out: st && st.done ? String(st.out || "") : "" });
     }, 500);
   });
@@ -2027,12 +2004,13 @@ function meshLoad(m) {
     if (live) { live.status = "Freeing RAM, then loading " + m.name + "…"; paint(); }
     meshFreeRam();
     let r = ""; try { r = String(MeridianPhone.startJob(meshScript(m))); } catch (e) { r = "error"; }
-    if (r !== "ok" && r !== "open") { resolve({ ok: false, msg: ("Termux did not start the model (" + r + "). Connect Termux in the menu.") }); return; }
+    if (r !== "ok" && r !== "open") { resolve({ ok: false, msg: termuxWhy(r) }); return; }
     let n = 0;
     const t = setInterval(function () {
       n++; let st = null; try { st = JSON.parse(MeridianPhone.jobStatus() || "{}"); } catch (e) {}
       if ((!st || !st.done) && n < 400) return;
       clearInterval(t);
+      if (!st || !st.done) jobGiveUp();
       const out = st && st.done ? String(st.out || "") : "";
       if (/READY/.test(out)) { const nc = out.match(/NCTX (\d+)/); m.nctx = nc ? Number(nc[1]) : 0; m.ctxAsked = meshTuneFor(m).ctx; X.mesh.loaded = m.id; m.missing = false; m.ran = /BACKEND cpu\+gpu/.test(out) ? "CPU+GPU" : /BACKEND cpu/.test(out) ? "CPU" : "GPU"; m.note = (out.match(/NOTE ([^\n]*)/) || [])[1] || ""; saveX(); resolve({ ok: true }); return; }
       X.mesh.loaded = ""; saveX();
@@ -2191,27 +2169,46 @@ function meshBody() {
     const inList = meshModels().some(function (m) { return meshPath(m.file) === f.path; }), mm = /mmproj/i.test(f.path);
     h += '<div class="x-memrow"><span><b>' + esc(f.path.replace(/^.*\//, "")) + '</b><small style="word-break:break-all">' + (f.bytes / 1073741824).toFixed(2) + ' GB · ' + esc(f.path.replace(/\/[^\/]*$/, "")) + '</small></span><span class="x-mini">' + (inList ? esc("added") : mm ? esc("image projector") : '<button type="button" data-xmaddscan="' + k + '">' + esc("Add") + '</button>') + '</span></div>';
   });
-  h += '<input class="field" id="xmfile" placeholder="' + esc("or one file: ~/models/model.gguf or /sdcard/…/model.gguf") + '" autocapitalize="off"><input class="field" id="xmmm" placeholder="' + esc("mmproj path (optional, for images)") + '" autocapitalize="off">'
+  h += '<details class="x-mset"><summary>' + esc("Add one file by its path") + '</summary><input class="field" id="xmfile" placeholder="' + esc("~/models/model.gguf or /sdcard/…/model.gguf") + '" autocapitalize="off"><input class="field" id="xmmm" placeholder="' + esc("mmproj path (optional, for images)") + '" autocapitalize="off">'
     + '<div class="x-btns"><button type="button" class="x-btn ghost" id="xmadd">' + esc("Add this file") + '</button></div>'
-    + '<label class="x-muted">' + esc("Default models folder (Termux ~/models unless you change it; used for file names without a path)") + '</label><input class="field" id="xmeshdir" value="' + esc(X.mesh.dir) + '">'
+    + '<label class="x-muted">' + esc("Default models folder (used for file names without a path)") + '</label><input class="field" id="xmeshdir" value="' + esc(X.mesh.dir) + '"></details>'
     + hfBody();
   h += '<div class="x-btns" style="margin-top:14px"><button type="button" class="x-btn ghost" data-xgo2="fit">' + esc("Fit check: will it run?") + '</button><button type="button" class="x-btn ghost" data-xgo2="online">' + esc("Online (BYOK)") + '</button></div>';
   return h;
 }
 
 /* ---------- how Chat answers: chosen by you, nothing loads before ---------- */
-/* 2.5.0: Choose model (top right) only picks which model answers: one of the local models, or online */
+/* The model button (top right): the models really on this phone, one tap to answer with one of them.
+   Nothing online is offered until you saved a key for a provider. */
+let pickSend = false;   /* the picker was opened by Send: the message goes out once a model is picked */
+function pickRow(id, name, sub, on) {
+  return '<button type="button" class="x-pickrow' + (on ? " on" : "") + '" data-xpickl="' + esc(id) + '"><span><b>' + esc(name) + '</b><small>' + esc(sub) + '</small></span><em>' + (on ? "In use" : "Use") + '</em></button>';
+}
 function pickBody() {
-  const ms = meshModels(), sel = X.choice;
+  refreshKeyFlag();
+  const ms = meshModels().slice().sort(bySize), local = X.choice === "local", sc = X.mesh.scan || {};
   let h = '<p class="x-sec2">On this phone</p>';
-  h += ms.length ? ms.map(function (m, i) {
-    const on = sel === "local" && X.mesh && X.mesh.loaded === m.id;
-    return '<div class="x-card' + (on ? " on" : "") + '"><div class="x-cardh"><b>' + esc(m.name) + '</b><span>' + (on ? "answering" : X.mesh && X.mesh.loaded === m.id ? "loaded" : "") + '</span></div>'
-      + '<div class="x-btns"><button type="button" class="x-btn' + (on ? " ghost" : "") + '" data-xpickl="' + esc(m.id) + '">' + (on ? "In use" : "Use this model") + '</button></div></div>';
-  }).join("") : '<p class="x-muted">No local model yet. Add models in Settings, Models.</p>';
-  h += '<p class="x-sec2">Online</p><div class="x-card' + (sel === "online" ? " on" : "") + '"><div class="x-cardh"><b>' + esc(cfg.provider || "groq") + '</b><span>' + esc(provModel(cfg.provider || "groq") || "") + '</span></div>'
-    + '<div class="x-btns"><button type="button" class="x-btn' + (sel === "online" ? " ghost" : "") + '" data-xpicko="1">' + (sel === "online" ? "In use" : "Answer online") + '</button></div></div>';
-  return h + '<p class="x-muted">Loading, several models at once, keys and limits are in Settings (menu, bottom).</p>';
+  if (ms.length) {
+    h += pickRow("", "Auto", "The smallest model that can answer; harder questions go to a bigger one", local && !X.mesh.lock);
+    ms.forEach(function (m) {
+      const st = X.mesh.loaded === m.id ? "loaded" + (m.ran ? " on " + m.ran : "") : m.missing ? "file not found" : "loads when you use it";
+      h += pickRow(m.id, m.name, paramsOf(m) + "B" + (m.bytes ? " · " + (m.bytes / 1073741824).toFixed(1) + " GB" : "") + " · " + st, local && X.mesh.lock === m.id);
+    });
+  } else h += '<p class="x-muted">No model in the list yet. Find the .gguf files on this phone and pick one.</p>';
+  const found = (sc.list || []).filter(function (f) { return !/mmproj/i.test(f.path) && !meshModels().some(function (m) { return meshPath(m.file) === f.path; }); });
+  h += '<div class="x-btns"><button type="button" class="x-btn' + (ms.length ? " ghost" : "") + '" id="xmscan"' + (sc.busy ? " disabled" : "") + '>' + (sc.busy ? "Looking…" : found.length ? "Look again" : "Find models on this phone") + '</button><button type="button" class="x-btn ghost" data-xgo="mesh">Model settings</button></div>';
+  if (sc.msg) h += '<p class="x-muted">' + esc(sc.msg) + '</p>';
+  if (found.length) {
+    h += '<p class="x-sec2">Found, not in the list</p>';
+    found.forEach(function (f) {
+      const k = sc.list.indexOf(f);
+      h += '<button type="button" class="x-pickrow" data-xpickadd="' + k + '"><span><b>' + esc(f.path.replace(/^.*\//, "").replace(/\.gguf$/i, "")) + '</b><small>' + (f.bytes / 1073741824).toFixed(1) + ' GB · ' + esc(f.path.replace(/\/[^\/]*$/, "").replace(TERMUX_HOME, "~")) + '</small></span><em>Add and use</em></button>';
+    });
+  }
+  if (keyPresent || X.choice === "online") {
+    h += '<p class="x-sec2">Online</p>' + '<button type="button" class="x-pickrow' + (X.choice === "online" ? " on" : "") + '" data-xpicko="1"><span><b>' + esc(shortModel(provModel(cfg.provider) || cfg.provider)) + '</b><small>' + esc(provById(cfg.provider).name || cfg.provider) + ' · your key</small></span><em>' + (X.choice === "online" ? "In use" : "Use") + '</em></button>';
+  } else h += '<div class="x-btns"><button type="button" class="x-btn ghost" data-xgo="online">Online with your own key…</button></div>';
+  return h;
 }
 /* Settings (bottom of the menu, and the gear top right): models, this phone, the family part (look, feel), data */
 function settingsBody() {
@@ -2220,16 +2217,7 @@ function settingsBody() {
     + '<p class="x-sec2">Models</p>'
     + '<div class="x-card"><div class="x-cardh"><b>Local models</b><span>' + meshModels().length + ' in the list</span></div><p class="x-muted">Load models from this phone, more than one at a time, each with its own settings.</p>'
     + '<div class="x-btns"><button type="button" class="x-btn" data-xgo="mesh">Local models</button><button type="button" class="x-btn ghost" data-xgo="online">Online (BYOK)</button><button type="button" class="x-btn ghost" data-xgo="fit">Fit check</button></div></div>'
-    + '<p class="x-sec2">This phone</p><div id="xphone">' + phoneBody(readPhone()) + '</div>'
-    + '<div class="x-btns"><button type="button" class="x-btn" id="xask">Ask the phone</button><button type="button" class="x-btn ghost" id="xfreeram">Release RAM</button><button type="button" class="x-btn ghost" id="xpausecores">' + (coresPaused ? "Resume cores" : "Pause cores") + '</button><button type="button" class="x-btn ghost" data-xgo="tweaks">Tweaks</button></div>'
-    + '<p class="x-muted">Ask the phone sends these live numbers with your question, so the model answers from real readings.</p>'
     + '<p class="x-sec2">Data</p><div class="x-btns">' + (window.MeridianImport ? '<button type="button" class="x-btn ghost" id="ximport">Import from Meridian Family</button>' : '') + '<button type="button" class="x-btn ghost" id="xwipe">Delete all chats</button></div>';
-}
-function chooseBody() {
-  const n = meshModels().length;
-  return '<p class="x-muted">Chat does not load anything by itself. Pick how it answers; you can change it any time in the menu under Models.</p>'
-    + '<div class="x-card"><div class="x-cardh"><b>Local models</b><span>' + (n ? n + " in the list" : "pick files") + '</span></div><p class="x-muted">Your .gguf files on this phone, through llama-server in Termux. The smallest model that does the job answers; harder questions climb to a bigger one. Every model has its own settings.</p><div class="x-btns"><button type="button" class="x-btn" data-xchoose="local">Use local models</button></div></div>'
-    + '<div class="x-card"><div class="x-cardh"><b>Online (BYOK)</b><span>your own key</span></div><p class="x-muted">Groq, OpenRouter, OpenAI-compatible and others, with your own API key, stored encrypted on this phone.</p><div class="x-btns"><button type="button" class="x-btn ghost" data-xchoose="online">Use online</button></div></div>';
 }
 function onlineBody() {
   refreshKeyFlag();
@@ -2491,7 +2479,7 @@ function fitTest(m, ctx, ctk) {
 /* ---------- send ---------- */
 async function sendMessage() {
   if (busy) return;
-  if (!X.choice) { xsheet = "choose"; paint(); return; }
+  if (!X.choice) { pickSend = true; xsheet = "pick"; paint(); return; }
   if (X.choice === "local" && !meshUsable().length) { toast("Add a model first (Local models)."); xsheet = "mesh"; paint(); return; }
   if (listening) stopVoice();
   if (!view.id || !chats.some(function (x) { return x.id === view.id; })) {
@@ -2827,10 +2815,6 @@ function bind() {
     if (undoChat.open) view = { name: "room", id: undoChat.chat.id };
     undoChat = null; paint();
   });
-  document.querySelectorAll("[data-xtwval]").forEach(function (s) { s.onchange = function () { tw.val[s.getAttribute("data-xtwval")] = s.value; if (tw.open) paint(); }; });
-  document.querySelectorAll("[data-xtwshow]").forEach(function (b) { b.onclick = function () { tw.open = b.getAttribute("data-xtwshow"); paint(); }; });
-  document.querySelectorAll("[data-xtwrun]").forEach(function (b) { b.onclick = function () { twRun(b.getAttribute("data-xtwrun")); }; });
-  const twg = document.getElementById("xtwgaming"); if (twg) twg.onclick = function () { openPkg("com.meridian.shell.gaming"); };
   document.querySelectorAll("[data-xdoctor]").forEach(function (b) { b.onclick = function () { doctorSend(Number(b.getAttribute("data-xdoctor"))); }; });
   document.querySelectorAll("[data-xcopymsg]").forEach(function (b) { b.onclick = function () {
     const c = curChat(), m = c && c.messages[Number(b.getAttribute("data-xcopymsg"))]; if (!m) return;
@@ -2955,7 +2939,7 @@ function bind() {
   on("xsdim", function () { xsheet = null; paint(); });
   on("xsclose", function () { xsheet = null; paint(); });
   on("xplus", function () { xsheet = "plus"; paint(); });
-  on("xmodel", function () { xsheet = "pick"; haptic(); paint(); });   /* 2.5.0: Choose model only chooses; the phone panel is in Settings */
+  on("xmodel", function () { pickSend = false; xsheet = "pick"; haptic(); paint(); });
   on("xlibsync", function () { syncLibrary(); });
   on("xlibopen", function () { try { MeridianPhone.openTermux(); } catch (e) {} });
   document.querySelectorAll("[data-xcopycmd]").forEach(function (b) { b.onclick = function () { try { MeridianPhone.clip(b.getAttribute("data-xcopycmd")); toast("Copied. Paste it in Termux"); } catch (e) {} }; });
@@ -2986,29 +2970,40 @@ function bind() {
   document.querySelectorAll("[data-xrun]").forEach(function (b) { b.onclick = function () { runTermux(b.getAttribute("data-xrun")); }; });
   document.querySelectorAll("[data-xurl]").forEach(function (b) { b.onclick = function () { try { MeridianPhone.open(b.getAttribute("data-xurl")); } catch (e) {} }; });
   on("xtrun", function () {
-    const box = $("xtline"); const line = String((box && box.value) || linkLine()).trim(); if (!line) return;
+    if (tcLinked()) { try { MeridianFamilyUi.checkTermux(true); } catch (e) {} return; }
+    const box = $("xtline"); const line = String((box && box.value) || tc.line || linkLine()).trim(); if (!line) return;
     tc.line = line; let r = "";
-    const fc = window.__fcNative || MeridianPhone.firstConnect; try { r = String(fc.call(MeridianPhone, line, "Long-press in Termux, tap Paste, press Enter")); } catch (e) { r = ""; }
+    try { r = String(MeridianPhone.firstConnect(line, "Copied. Paste it in Termux and press Enter; Termux brings you back.")); } catch (e) { r = ""; }
     if (r === "missing") { tc.step = "missing"; paint(); return; }
+    if (r === "busy") return;
     if (!r) { try { MeridianPhone.clip(line); } catch (e) {} try { MeridianPhone.openTermux(); } catch (e) {} }
     tc.step = "waiting"; paint();
-    if (!tc.poll) { let n = 0; tc.poll = setInterval(function () { n++; if (n > 300 || tc.step !== "waiting") { clearInterval(tc.poll); tc.poll = 0; return; } if (tcLinked() && document.visibilityState === "visible" && n % 3 === 0) { const t = tcTestRun(); if (t.ok) tcDone(); } }, 1000); }
   });
-  on("xtopen", function () { try { MeridianPhone.openTermux(); } catch (e) {} });
-  on("xtcheck", function () { const t = tcTestRun(); if (t.ok) tcDone(); else toast("Not connected yet: " + String(t.raw).split("\n")[0].slice(0, 90)); });
   on("xask", function () {
     pendingFacts = phoneFacts(readPhone());
     if (!(draft || "").trim()) draft = ("How much RAM, CPU and GPU do I have, and which model fits this phone best?");
     xsheet = null; paint(); doSend();
   });
-  if ((xsheet === "phone" || xsheet === "settings") && !phoneTimer) phoneTimer = setInterval(function () { if (!document.hidden) phoneTick(); }, 2000);   /* live readings only while on screen */
-  document.querySelectorAll("[data-xpickl]").forEach(function (b) { b.onclick = function () {
-    const m = meshModels().find(function (x) { return x.id === b.getAttribute("data-xpickl"); }); if (!m) return;
+  if (xsheet === "phone" && !phoneTimer) phoneTimer = setInterval(function () { if (!document.hidden) phoneTick(); }, 2000);   /* live readings only while on screen */
+  const useLocal = function (m) {
     if (busy) { toast("Wait for the answer to finish"); return; }
-    X.choice = "local"; saveX(); xsheet = null; paint();
-    if (!(X.mesh && X.mesh.loaded === m.id)) meshLoad(m);
+    setChoice("local"); X.mesh.lock = m ? m.id : ""; saveX(); xsheet = null; paint();
+    if (pickSend && (draft || "").trim()) { pickSend = false; doSend(); return; }
+    if (!m) { toast("Auto: the smallest model that can answer"); return; }
+    if (X.mesh.loaded === m.id) { toast(m.name + " is answering"); return; }
+    toast("Loading " + m.name + "…");
+    meshLoad(m).then(function (r) { paint(); toast(r.ok ? m.name + " is ready" : String(r.msg).split("\n")[0]); });
+  };
+  document.querySelectorAll("[data-xpickl]").forEach(function (b) { b.onclick = function () {
+    const id = b.getAttribute("data-xpickl"); if (!id) { useLocal(null); return; }
+    const m = meshModels().find(function (x) { return x.id === id; }); if (m) useLocal(m);
   }; });
-  document.querySelectorAll("[data-xpicko]").forEach(function (b) { b.onclick = function () { X.choice = "online"; saveX(); xsheet = null; paint(); }; });
+  document.querySelectorAll("[data-xpickadd]").forEach(function (b) { b.onclick = function () {
+    const f = ((X.mesh.scan || {}).list || [])[Number(b.getAttribute("data-xpickadd"))]; if (!f) return;
+    addModel(f.path, "", f.bytes);
+    const m = meshModels().find(function (x) { return meshPath(x.file) === meshPath(f.path); }); if (m) useLocal(m);
+  }; });
+  document.querySelectorAll("[data-xpicko]").forEach(function (b) { b.onclick = function () { setChoice("online"); xsheet = null; paint(); if (pickSend && (draft || "").trim()) { pickSend = false; doSend(); } }; });
   on("ximport", function () { MeridianPort.banner("import"); });
   on("xwipe", function () { mfConfirm("Delete all chats?", { ok: "Delete", danger: true }).then(function (ok) { if (!ok) return; chats = []; saveChats(chats); xsheet = null; openNewChat(); toast("All chats deleted"); }); });
   on("xtools", function () { xsheet = proj() ? "projects" : "plus"; paint(); });
@@ -3058,11 +3053,6 @@ function bind() {
   const mon = $("xmeshon"); if (mon) mon.onchange = function () { setChoice(mon.checked ? "local" : ""); paint(); };
   const oon = $("xonlineon"); if (oon) oon.onchange = function () { setChoice(oon.checked ? "online" : ""); paint(); };
 
-  document.querySelectorAll("[data-xchoose]").forEach(function (b) { b.onclick = function () {
-    const c = b.getAttribute("data-xchoose"); setChoice(c);
-    if (c === "local") { xsheet = meshUsable().length ? null : "mesh"; paint(); if (!xsheet && (draft || "").trim()) doSend(); }
-    else { let key = false; try { key = !!MeridianPhone.hasProviderKey(cfg.provider || "groq"); } catch (e) {} xsheet = key ? null : "online"; paint(); if (!xsheet && (draft || "").trim()) doSend(); }
-  }; });
   document.querySelectorAll("[data-xgo2]").forEach(function (b) { b.onclick = function () { xsheet = b.getAttribute("data-xgo2"); paint(); }; });
   const fck = $("xfitctk"); if (fck) { fck.value = fitUi.ctk; fck.onchange = function () { fitUi.ctk = fck.value; paint(); }; }
   document.querySelectorAll("[data-xfitmeta]").forEach(function (b) { b.onclick = function () { const m = X.mesh.models[Number(b.getAttribute("data-xfitmeta"))]; if (m) fitReadMeta(m); }; });

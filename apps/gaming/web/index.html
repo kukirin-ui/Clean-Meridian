@@ -1704,6 +1704,9 @@ function openFirstConnect() {
   try { installed = String(MeridianPhone.bond()) !== "missing"; } catch (e) {}
   firstConn = { on: true, step: installed ? "" : "missing", tries: 0, poll: 0 };
   paintFirstConnect();
+  /* one tap: Connect copies the setup line and opens Termux right away; the sheet stays to show the progress */
+  const go = installed ? document.getElementById("fcgo") : null;
+  if (go && go.onclick) go.onclick();
 }
 function closeFirstConnect() {
   firstConn.on = false;

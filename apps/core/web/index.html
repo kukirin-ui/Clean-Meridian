@@ -106,6 +106,10 @@ html,body{overflow:hidden;overscroll-behavior:none}html::-webkit-scrollbar,body:
  <p class="muted">On shows the full picture with every effect. Off keeps a calm window behind the text.</p>
  <div class="sec">Haptics</div><div class="seg" data-k="haptics"><button data-v="true">On</button><button data-v="false">Off</button></div>
  <div class="grp">Core</div>
+ <div class="sec">Termux</div>
+ <p class="muted">Core runs long work in Termux. One tap copies the setup line and opens Termux; paste it there and press Enter, and Termux brings you back to Core. You do this once.</p>
+ <div class="row" style="margin-top:10px;justify-content:flex-start;gap:8px"><button class="btn" type="button" id="txconnect">Connect Termux</button></div>
+ <p class="muted" id="txnote" role="status" hidden></p>
  <div class="sec">Self-test</div>
  <p class="muted">Checks Core, the ADB helper, Termux, the shared providers and the local model servers. Nothing is changed.</p>
  <div class="row" style="margin-top:10px;justify-content:flex-start;gap:8px"><button class="btn" type="button" id="strun">Run self-test</button><button class="ghost" type="button" id="stcopy" hidden>Copy report</button></div>

@@ -62,10 +62,9 @@ Object.keys(apps).forEach(owner => {
   ok(uses(owner, "watch", "inbox." + owner), owner + " watches inbox." + owner, (senders.join(",") || "doctor") + " write to it");
   ok(takes(owner, owner) || (owner === "parallel" && /MeridianDoctor\.inbox\("parallel"/.test(src.parallel)), owner + " takes the messages from inbox." + owner);
 });
-ok(sendersFound >= 4, "inbox add() senders found: " + sendersFound, sendersFound >= 4 ? "" : "need at least 4");
+ok(sendersFound >= 3, "inbox add() senders found: " + sendersFound, sendersFound >= 3 ? "" : "need at least 3");   /* 2.5.2: Chat no longer runs Gaming's tweaks, so it sends Gaming no results */
 
 // 2. Named paths that exist today
-ok(sends("chat", "gaming") && uses("gaming", "clear", "inbox.gaming"), "Chat -> Gaming: result in inbox.gaming, Gaming clears it");
 ok(sends("chat", "nullcloud") && uses("nullcloud", "clear", "inbox.nullcloud"), "Chat -> NullCloud: note in inbox.nullcloud, NullCloud clears it");
 ok(/MeridianData\.add\("inbox\.parallel"/.test(src.chat) && /doctorInbox/.test(src.parallel), "Chat/NullCloud -> Parallel: doctor plan in inbox.parallel, Parallel opens it");
 ok(uses("gaming", "put", "commands") && uses("chat", "get", "commands"), "Gaming publishes commands, Chat reads them");
@@ -77,9 +76,6 @@ const noteLine = (chatJs.match(/MeridianData\.add\("inbox\.nullcloud",[^\n]*/) |
 ok(!!noteLine, "Chat NullCloud add() line found: " + (noteLine ? 1 : 0), noteLine ? "" : "need 1");
 ["kind: \"note\"", "from: \"chat\"", "url:", "text:", "subject:"].forEach(f => ok(noteLine.indexOf(f) >= 0, "Chat's NullCloud note has " + f));
 ok(/\.kind\s*===?\s*["']note["']|kind\s*!==?\s*["']note["']|["']note["']/.test(ncHtml) && /\.url\b/.test(ncHtml), "NullCloud reads kind 'note' and url");
-const resLine = (chatJs.match(/MeridianData\.add\("inbox\.gaming",[^\n]*/) || [""])[0];
-ok(!!resLine, "Chat Gaming add() line found: " + (resLine ? 1 : 0), resLine ? "" : "need 1");
-["kind: \"result\"", "from: \"chat\"", "title:", "ok:"].forEach(f => ok(resLine.indexOf(f) >= 0, "Chat's Gaming result has " + f));
 
 // 4. work.<app>: Core writes it, each app that waits on Core work watches its own
 const ws = read(path.join(ROOT, "apps/core/android/core/src/main/java/com/meridian/core/work/WorkService.java"));

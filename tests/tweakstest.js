@@ -1,8 +1,7 @@
 /* Tweaks and clusters without root (2.5.1). Phone size 340 x 740.
    - Gaming: cluster and GPU limits run through Core without root (no "Root only"); root-only controls (prime core, ZRAM,
      drop caches) show only when root answers; the family gets every no-root control, the cluster limits included
-   - Chat: Settings > This phone > Tweaks lists Gaming's shared controls by group, shows the command first, runs it through
-     Core after Approve, and says when the phone refused a value without root
+   - Chat no longer repeats these tweaks (2.5.2): its Phone sheet points to Meridian Gaming (tests/termuxconnect.js)
    node tests/tweakstest.js */
 const fs = require("fs");
 const path = require("path");
@@ -65,34 +64,9 @@ const DATA = () => {
     ok(r.pub.profile && r.pub.profile.opts && r.pub.profile.opts.cool, "Gaming: the Clock profile is shared too");
     ok(!r.pub.zram && !r.pub.drop, "Gaming: root-only controls are not shared");
     ok(errs.length === 0, "Gaming: no page errors", errs.join(" | "));
-    fs.writeFileSync("/tmp/gaming-commands.json", JSON.stringify(r.pub));
     await p.close();
   }
 
-  /* Chat */
-  {
-    const { p, errs } = await open("www");
-    await p.evaluate(c => { MeridianData.put("commands", "gaming", c); }, fs.readFileSync("/tmp/gaming-commands.json", "utf8"));
-    await p.evaluate(() => { xsheet = "settings"; paint(); });
-    ok(await p.$('[data-xgo="tweaks"]') !== null, "Chat: Settings > This phone has Tweaks");
-    await p.click('[data-xgo="tweaks"]'); await p.waitForTimeout(150);
-    const secs = await p.$$eval(".x-sheet .x-sec2", a => a.map(e => e.textContent));
-    ok(secs.includes("Clusters") && secs.includes("Clusters now"), "Chat: Tweaks shows the clusters first", secs.join(","));
-    await p.selectOption('[data-xtwval="cpumax0"]', "1248000");
-    await p.click('[data-xtwshow="cpumax0"]'); await p.waitForTimeout(100);
-    const shown = await p.textContent(".x-sheet .x-pre");
-    ok(/scaling_max_freq/.test(shown) && /1248000/.test(shown), "Chat: the command is shown before it runs");
-    ok(await p.evaluate(() => window.__ran.length) === 0, "Chat: nothing ran before Approve");
-    await p.click('[data-xtwrun="cpumax0"]'); await p.waitForTimeout(300);
-    let txt = await p.textContent(".x-sheet");
-    ok(/refused it without root/.test(txt), "Chat: a value the phone refused without root says so", txt.slice(txt.indexOf("refused") - 40, txt.indexOf("refused") + 80));
-    await p.selectOption('[data-xtwval="profile"]', "cool");
-    await p.click('[data-xtwshow="profile"]'); await p.click('[data-xtwrun="profile"]'); await p.waitForTimeout(300);
-    txt = await p.textContent(".x-sheet");
-    ok(/Done: now cool/.test(txt), "Chat: the Clock profile runs without root and reports the new state", txt.slice(txt.indexOf("Clock profile (no root)"), txt.indexOf("Clock profile (no root)") + 500));
-    ok(errs.length === 0, "Chat: no page errors", errs.join(" | "));
-    await p.close();
-  }
   await b.close();
   console.log(fails ? fails + " FAILED" : "all ok");
   process.exit(fails ? 1 : 0);

@@ -101,7 +101,7 @@ const same = (got, label) => { ok(got.length === 4 && got.every((g, i) => g === 
   {
     const p = await page("www");
     if (await p.$("#xsclose")) await p.click("#xsclose");
-    await p.evaluate(() => window.mshellSettings()); await p.waitForTimeout(700);
+    await p.evaluate(() => { xsheet = "phone"; paint(); }); await p.waitForTimeout(700);   /* 2.5.2: menu > Phone */
     const r = await p.evaluate(() => ({ cl: Array.from(document.querySelectorAll(".x-clk")).map(e => e.textContent), text: (document.querySelector(".x-sheet") || document.body).innerText }));
     same(r.cl, "Chat phone panel");
     ok(!INVENTED.test(r.text), "Chat phone panel: no invented names");

@@ -52,7 +52,8 @@ final class NcFamily {
 
     static String open(Context ctx, String pkg, String text) {
         try {
-            if (pkg == null || !pkg.startsWith("com.meridian.")) return "bad";
+            /* the Meridian apps, and Termux (its launcher screen, for the one-tap Connect) */
+            if (pkg == null || !(pkg.startsWith("com.meridian.") || ("com.termux".equals(pkg) && (text == null || text.length() == 0)))) return "bad";
             Intent i;
             if (text != null && text.length() > 0) {
                 i = new Intent("android.intent.action.SEND");

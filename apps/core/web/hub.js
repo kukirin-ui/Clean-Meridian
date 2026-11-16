@@ -394,6 +394,14 @@
     }, 30);
   }
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  /* Termux: the same one-tap setup line as the other apps; it reopens Core's 3D menu when it is done */
+  var TX_LINE = "mkdir -p ~/.termux && grep -q '^allow-external-apps' ~/.termux/termux.properties 2>/dev/null && sed -i 's/^allow-external-apps.*/allow-external-apps=true/' ~/.termux/termux.properties || echo 'allow-external-apps=true' >> ~/.termux/termux.properties; termux-reload-settings; am start -n com.meridian.core/com.meridian.hub.HubActivity >/dev/null 2>&1";
+  var txb = document.getElementById('txconnect'); if (txb) txb.addEventListener('click', function () {
+    var note = document.getElementById('txnote'), opened = false;
+    try { if (window.HubNative && HubNative.copy) HubNative.copy(TX_LINE); else if (navigator.clipboard) navigator.clipboard.writeText(TX_LINE); } catch (e) { }
+    try { if (window.HubNative) opened = !!HubNative.launch('termux'); } catch (e) { }
+    if (note) { note.hidden = false; note.textContent = opened ? 'Copied. Paste it in Termux and press Enter; Termux brings you back.' : 'Copied. Termux is not installed or Core cannot open it: install Termux from F-Droid, open it, paste and press Enter.'; }
+  });
   var strun = document.getElementById('strun'); if (strun) strun.addEventListener('click', runSelfTest);
   var stcopy = document.getElementById('stcopy'); if (stcopy) stcopy.addEventListener('click', function () {
     try { if (window.HubNative && HubNative.copy) HubNative.copy(stReport); else if (navigator.clipboard) navigator.clipboard.writeText(stReport); } catch (e) { }

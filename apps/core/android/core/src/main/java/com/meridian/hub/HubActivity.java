@@ -349,6 +349,7 @@ public class HubActivity extends Activity {
             /* 2.5.0: five apps again. The centre opens Core's own screen; the others are their own packages (null when not installed). */
             Intent i = null;
             if ("core".equals(id)) i = new Intent("android.intent.action.MAIN").setClassName(getPackageName(), "app.meridian.core.MainActivity");
+            else if ("termux".equals(id)) { try { i = getPackageManager().getLaunchIntentForPackage("com.termux"); } catch (Throwable t) { i = null; } }
             else {
                 String pkg = "chat".equals(id) ? "com.meridian.chat" : "parallel".equals(id) ? "com.meridian.parallel"
                         : "gaming".equals(id) ? "com.meridian.shell.gaming" : "nullcloud".equals(id) ? "com.meridian.nullcloud" : null;

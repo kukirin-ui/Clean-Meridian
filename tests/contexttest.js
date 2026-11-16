@@ -109,7 +109,7 @@ const est = list => Math.ceil(list.reduce((n, x) => n + String(typeof x.content 
   ok(mod(r, "g1").sysInUser === true, "remembered for that model");
 
   // 6. Phone and model shows the real context and the last prompt tokens
-  await closeSheet(); await p.evaluate(() => window.mshellSettings()); await p.waitForTimeout(300);   /* the phone panel is in Settings (2.5.0) */
+  await closeSheet(); await p.evaluate(() => { xsheet = "phone"; paint(); }); await p.waitForTimeout(300);   /* the phone panel is the Phone sheet (2.5.2) */
   const ph = await p.evaluate(() => ({ c: (document.getElementById("xctxline") || {}).textContent || "", l: (document.getElementById("xpromptline") || {}).textContent || "" }));
   ok(/Context: 4096 tokens \(read from llama-server; setting 8192\)/.test(ph.c), "Phone and model: real context", ph.c);
   ok(/Last answer: /.test(ph.l), "Phone and model: last answer's prompt tokens", ph.l);

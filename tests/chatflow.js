@@ -57,8 +57,8 @@ function fakes(ddg) {
 
   /* 1. the first send asks Local or Online */
   await p.fill("#draft", "hello"); await p.click("#send"); await W(200);
-  ok(await p.evaluate(() => xsheet === "choose" && !!document.querySelector('[data-xchoose="online"]')), "the first send asks: Local models or Online");
-  await p.click('[data-xchoose="online"]'); await p.waitForFunction(() => !!document.getElementById("send") && !document.getElementById("stop"), null, { timeout: 8000 }).catch(() => null); await W(300);
+  ok(await p.evaluate(() => xsheet === "pick" && !!document.querySelector('[data-xpicko]')), "the first send opens the model picker (phone models, online only with a key)");
+  await p.click('[data-xpicko]'); await p.waitForFunction(() => !!document.getElementById("send") && !document.getElementById("stop"), null, { timeout: 8000 }).catch(() => null); await W(300);
   ok(await p.evaluate(() => X.choice === "online" && curChat() && curChat().messages.length === 2 && curChat().title === "hello"), "Online is kept and the message goes out; the chat is named after it");
   ok(/hello/.test(await lastReq()) && await p.evaluate(() => __t.reqs[0].messages[0].role === "system"), "the request has the rules as a system message and the message");
   ok(await p.evaluate(() => /Plain answer\./.test(document.getElementById("msgs").innerText)), "the answer shows");
@@ -157,10 +157,13 @@ function fakes(ddg) {
   ok(await p.evaluate(() => !listening && /water the plants/.test(document.getElementById("draft").value)), "speech lands in the box; a second tap stops");
 
   /* 11. Connect Termux when a Termux job cannot start */
-  await p.evaluate(() => { draft = ""; __mf.over["MeridianPhone.startJob"] = function () { return "denied"; }; termuxRun("echo hi"); }); await W(300);
+  await p.evaluate(() => { draft = ""; __mf.over["MeridianPhone.startJob"] = function () { return "setup"; }; termuxRun("echo hi"); }); await W(300);
   ok(await p.evaluate(() => xsheet === "tconnect" && /Connect Termux/.test(document.body.innerText)), "a Termux job that cannot start opens Connect Termux");
-  await p.evaluate(() => window.meridianLinked()); await W();
+  /* Termux reopens Chat (meridian_linked); the shell's test job is answered, so the sheet closes */
+  await p.evaluate(() => { __mf.over["MeridianPhone.startJob"] = function () { window.__lj = { done: true, out: "MERIDIAN_TERMUX_OK\n", code: 0 }; return "ok"; }; __mf.over["MeridianPhone.jobStatus"] = function () { return JSON.stringify(window.__lj || { done: false }); }; window.meridianLinked(); });
+  await W(2200);
   ok(await p.evaluate(() => xsheet !== "tconnect"), "when Termux answers, the sheet closes", await toast());
+  await p.evaluate(() => { delete __mf.over["MeridianPhone.startJob"]; delete __mf.over["MeridianPhone.jobStatus"]; });
 
   /* 12. delete all chats */
   await sheet("settings"); await p.click("#xwipe"); await dialogOk(null);

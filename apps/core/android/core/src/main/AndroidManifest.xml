@@ -38,6 +38,7 @@
         <package android:name="com.meridian.chat.private" />
         <package android:name="com.meridian.nullcloud" />
         <package android:name="com.termux" />
+        <package android:name="com.termux" />
     </queries>
 
     <application

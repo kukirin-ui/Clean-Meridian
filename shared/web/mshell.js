@@ -3,7 +3,7 @@
    - The Meridian logo, top-left, opens the apps drawer: every Meridian app with Installed / Connected and an Open button.
      Installed = Android has the package. Connected = the app has checked in with Meridian Core's shared data (each app
      does that by itself when it starts and Core is there); for Core itself, Connected = its helper is running.
-   - Top-right, every app: the settings button and the Connect / Connected status (Core).
+   - Top-right, every app: the settings button and the Termux button (Connect / Connected). One tap connects; Core's state is in the drawer.
    - The apps are standalone: no family list on any page and no "built in" text; the drawer is the only place.
    window.MeridianFamilyUi: open(), close(), status(pkg), head(), plate() / rowHtml() (empty: the old lists are gone). */
 (function () {
@@ -75,7 +75,9 @@
       ".mshell-app p{grid-column:2/-1;margin:0;font-size:12px;line-height:1.35;opacity:.72}",
       ".mshell-st{grid-column:2/-1;display:flex;align-items:center;gap:6px;font-size:12px;opacity:.9}",
       ".mshell-app .mshell-btn{min-height:36px;font-size:12.5px}",
-      ".mshell-note{margin:4px 0 0;font-size:11.5px;line-height:1.4;opacity:.6}"
+      ".mshell-note{margin:4px 0 0;font-size:11.5px;line-height:1.4;opacity:.6}",
+      "#mshell-toast{position:fixed;z-index:10060;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 88px);transform:translate(-50%,12px);max-width:min(92vw,420px);padding:10px 14px;border-radius:var(--fs-r,14px);background:rgba(14,14,18,.94);border:1px solid rgba(255,255,255,.14);color:#E9E7E2;font-size:13px;line-height:1.4;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}",
+      "#mshell-toast.on{opacity:1;transform:translate(-50%,0)}"
     ].join("\n");
     D.head.appendChild(st);
   }
@@ -116,17 +118,18 @@
   function refresh() { var d = D.getElementById("mshell-drawer"); if (d) d.innerHTML = drawerHtml(); paintHead(); }
   function openPkg(pkg) { try { if (window.MeridianPhone && MeridianPhone.openApp) MeridianPhone.openApp(pkg); } catch (e) { } }
 
-  /* ---- header pieces: settings + Connect / Connected (Core) ---- */
+  /* ---- header pieces: settings + the Termux button (Connect / Connected). Core's state is in the logo's drawer. ---- */
   var GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg>';
+  function connWord(st) { return st === "on" ? "Connected" : st === "busy" ? "Checking…" : "Connect"; }
   function head(opt) {
     css(); opt = opt || {};
-    var on = status("core") === "connected";
+    var st = txState();
     return '<span class="mshell-head">' + (opt.settings === false ? "" : '<button type="button" class="mshell-btn icon" data-mshell-set aria-label="Settings">' + GEAR + '</button>')
-      + '<button type="button" class="mshell-btn" data-mshell-conn aria-label="Meridian Core connection"><i class="mshell-dot' + (on ? " on" : "") + '"></i><span>' + (on ? "Connected" : "Connect") + '</span></button></span>';
+      + '<button type="button" class="mshell-btn" data-mshell-conn aria-label="Termux: ' + connWord(st) + '"><i class="mshell-dot' + (st === "on" ? " on" : "") + '"></i><span>' + connWord(st) + '</span></button></span>';
   }
   function paintHead() {
-    var on = status("core") === "connected";
-    D.querySelectorAll("[data-mshell-conn]").forEach(function (b) { var dot = b.querySelector(".mshell-dot"), s = b.querySelector("span"); if (dot) dot.classList.toggle("on", on); if (s) s.textContent = on ? "Connected" : "Connect"; });
+    var st = txState();
+    D.querySelectorAll("[data-mshell-conn]").forEach(function (b) { var dot = b.querySelector(".mshell-dot"), s = b.querySelector("span"); if (dot) dot.classList.toggle("on", st === "on"); if (s) s.textContent = connWord(st); b.setAttribute("aria-label", "Termux: " + connWord(st)); });
   }
   /* the logo in the header becomes the drawer button (pages that build their header in code call MeridianFamilyUi.logoAttrs()) */
   function armLogo() {
@@ -148,7 +151,7 @@
       else if (k === "connect") { checkIn(); if (status(SELF) === "connected" && status("core") === "connected") refresh(); else if (status("core") === "missing") refresh(); else openPkg("com.meridian.core"); }
       return;
     }
-    if (t.closest("[data-mshell-conn]")) { ev.preventDefault(); ev.stopPropagation(); open(); return; }
+    if (t.closest("[data-mshell-conn]")) { ev.preventDefault(); ev.stopPropagation(); haptic(); var st = txState(); if (st === "busy") return; if (st === "on") txVerify(true); else txConnect(); return; }
     if (t.closest("[data-mshell-set]")) { ev.preventDefault(); ev.stopPropagation(); haptic(); if (typeof window.mshellSettings === "function") window.mshellSettings(); return; }
   }, true);
   /* Back on an inner page: the app's own back step */
@@ -164,51 +167,197 @@
   if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", start); else start();
   try { new MutationObserver(function () { armLogo(); fillHeads(); }).observe(D.documentElement, { childList: true, subtree: true }); } catch (e) { }
 
-  /* ---- Termux: the one-tap link the apps already use (unchanged) ---- */
+  /* ---- Termux: one tap to connect, a state that is measured, and a job slot that cannot stay stuck ----
+     State: "on" only after Termux really answered a job; "off" after a refusal; it is kept per app in localStorage.
+     Connect (the header button): if Termux already takes commands from Meridian, a short job proves it and nothing opens.
+     Otherwise the setup line is copied and Termux opens; paste, Enter, and the line brings you back to this app. */
+  var TX_KEY = "mshell-termux", txBusy = false, txOverride = "";
+  var TX_ACT = { chat: "com.meridian.chat/com.meridian.shell.MainActivity", gaming: "com.meridian.shell.gaming/com.meridian.shell.MainActivity",
+    parallel: "com.meridian.parallel/com.meridian.shell.MainActivity", nullcloud: "com.meridian.nullcloud/com.meridian.nullcloud.MainActivity" };
+  var BOND = "mkdir -p ~/.termux && grep -q '^allow-external-apps' ~/.termux/termux.properties 2>/dev/null && sed -i 's/^allow-external-apps.*/allow-external-apps=true/' ~/.termux/termux.properties || echo 'allow-external-apps=true' >> ~/.termux/termux.properties; termux-reload-settings";
+  var REFUSED = /allow-external-apps|command permission is off|Termux is not installed/i, ASLEEP = /Termux was asleep/i;
+  function txState() { return txBusy ? "busy" : txStored(); }
+  function txStored() { if (txOverride) return txOverride; try { return localStorage.getItem(TX_KEY) === "on" ? "on" : "off"; } catch (e) { return "off"; } }
+  function txSet(on) {
+    var was = txStored(), now = on ? "on" : "off";
+    try { localStorage.setItem(TX_KEY, now); } catch (e) { txOverride = now; }
+    paintHead();
+    if (was !== now) try { D.dispatchEvent(new CustomEvent("mshell-termux", { detail: { state: now } })); } catch (e) { }
+  }
+  function txLine() {
+    var id = ""; try { id = String(window.MeridianPhone && MeridianPhone.appId ? MeridianPhone.appId() : ""); } catch (e) { }
+    var act = TX_ACT[SELF] || "";
+    if (/^[A-Za-z0-9_.]+$/.test(id) && act) act = id + act.slice(act.indexOf("/"));
+    return BOND + (act ? "; am start -n " + act + " --ez meridian_linked true >/dev/null 2>&1" : "");
+  }
+  function toast(msg) {
+    css();
+    var el = D.getElementById("mshell-toast");
+    if (!el) { el = D.createElement("div"); el.id = "mshell-toast"; el.setAttribute("role", "status"); D.body.appendChild(el); }
+    el.textContent = msg; el.className = "on";
+    clearTimeout(toast.t); toast.t = setTimeout(function () { el.className = ""; }, 3800);
+  }
+  /* what a finished job says about the link */
+  function txSeen(out) { out = String(out || ""); if (REFUSED.test(out)) txSet(false); else if (!ASLEEP.test(out)) txSet(true); }
+  function txCode(r) { if (r === "setup" || r === "refused" || r === "permission" || r === "missing" || r === "denied" || r === "no-termux" || r === "blocked") txSet(false); }
+
+  var orig = {};
   function armTermux() {
     var phone = window.MeridianPhone;
-    if (!phone || phone.__meridianAuto || !phone.startJob) return;
-    phone.__meridianAuto = true;
-    var start = phone.startJob.bind(phone);
-    var mark = phone.markLinked ? phone.markLinked.bind(phone) : function () {};
-    var ask = phone.askTermuxPermission ? phone.askTermuxPermission.bind(phone) : function () { return ""; };
-    var first = phone.firstConnect ? phone.firstConnect.bind(phone) : null;
-    var stat = phone.jobStatus ? phone.jobStatus.bind(phone) : function () { return "{\"done\":true,\"out\":\"\",\"code\":1}"; };
+    if (!phone || window.__mshellPhoneArmed === phone || !phone.startJob) return;
+    window.__mshellPhoneArmed = phone;   /* a flag on the page, not on the bridge: a bridge answers any property */
+    orig.start = phone.startJob.bind(phone);
+    orig.mark = phone.markLinked ? phone.markLinked.bind(phone) : function () { };
+    orig.ask = phone.askTermuxPermission ? phone.askTermuxPermission.bind(phone) : function () { return ""; };
+    orig.first = phone.firstConnect ? phone.firstConnect.bind(phone) : null;
+    orig.stat = phone.jobStatus ? phone.jobStatus.bind(phone) : function () { return "{\"done\":true,\"out\":\"\",\"code\":1}"; };
+    orig.cancel = phone.cancelJob ? phone.cancelJob.bind(phone) : function () { return "none"; };
+    var lastRead = 0;
+    phone.jobStatus = function () {
+      lastRead = Date.now();
+      var raw = orig.stat(), s = null;
+      try { s = JSON.parse(raw); } catch (e) { s = null; }
+      if (s && s.done && !/^status error/.test(String(s.out || ""))) txSeen(s.out);
+      return raw;
+    };
     phone.startJob = function (cmd) {
-      try { mark(); } catch (e) {}
+      try { orig.mark(); } catch (e) { }
       var r = "";
-      try { r = String(start(cmd)); } catch (e) { return "error"; }
-      if (r === "setup") {
-        try { mark(); } catch (e2) {}
-        try { r = String(start(cmd)); } catch (e3) { r = "setup"; }
+      try { r = String(orig.start(cmd)); } catch (e) { return "error"; }
+      if (r === "setup") { try { orig.mark(); } catch (e2) { } try { r = String(orig.start(cmd)); } catch (e3) { r = "setup"; } }
+      /* "busy" while nobody has read the job's status for 15 s: the last job finished (or was lost) and its answer was never
+         read, so the one slot stays taken until the app restarts. Reading the status frees a finished job; a lost one is stopped. */
+      if (r === "busy" && Date.now() - lastRead > 15000) {
+        try { phone.jobStatus(); } catch (e) { }
+        try { r = String(orig.start(cmd)); } catch (e) { r = "busy"; }
+        if (r === "busy") { try { orig.cancel(); } catch (e) { } try { r = String(orig.start(cmd)); } catch (e) { r = "busy"; } }
       }
+      if (r === "ok" || r === "open") lastRead = Date.now();
+      txCode(r);
       return r;
     };
-    if (!first) return;
-    phone.firstConnect = function (line, msg) {
-      try { mark(); } catch (e) {}
-      try { ask(); } catch (e) {}
-      var r = "";
-      try { r = String(phone.startJob(line)); } catch (e) { r = ""; }
-      if (r === "ok") {
-        var n = 0;
-        var timer = setInterval(function () {
-          n += 1;
-          var s = null;
-          try { s = JSON.parse(stat()); } catch (e) { s = null; }
-          if (!s || !s.done) { if (n > 40) clearInterval(timer); return; }
-          clearInterval(timer);
-          if (/allow-external-apps|external apps|permission is off|was asleep/i.test(String(s.out || ""))) { try { first(line, msg); } catch (e) {} }
-        }, 500);
-        return "open";
-      }
-      try { return first(line, msg); } catch (e) { return r || "asked"; }
-    };
+    if (orig.first) phone.firstConnect = function (line, msg) { return txConnect(line, msg); };
   }
-  armTermux();
-  D.addEventListener("DOMContentLoaded", armTermux);
-  setTimeout(armTermux, 0);
+  /* the shell's own test job: never frees a slot (an app's running job is left alone; busy is simply busy) */
+  function quickStart(cmd) {
+    var r = "";
+    try { orig.mark(); r = String(orig.start(cmd)); if (r === "setup") { orig.mark(); r = String(orig.start(cmd)); } } catch (e) { r = "error"; }
+    txCode(r);
+    return r;
+  }
+  /* NullCloud: its own bridge (NC.termuxJob, answers in window.ncJob) */
+  function armNc() {
+    var nc = window.NC;
+    if (!nc || window.__mshellNcArmed === nc) return;
+    window.__mshellNcArmed = nc;
+    ["termux", "termuxJob"].forEach(function (k) {
+      if (typeof nc[k] !== "function") return;
+      var f = nc[k].bind(nc);
+      nc[k] = function () { var r = String(f.apply(null, arguments)); txCode(r); return r; };
+    });
+    var hook = function (fn) { return function (id, json) {
+      try {
+        var o = JSON.parse(json) || {};
+        if (o.errmsg && !o.out) { if (REFUSED.test(o.errmsg)) txSet(false); }
+        else txSeen(String(o.out || "") + String(o.err || ""));
+        if (id === window.__mshellNcCheck) { window.__mshellNcCheck = ""; txBusy = false; paintHead(); if (txState() === "on") toast("Termux connected"); else txHandOff(txLine(), "Copied. Paste it in Termux and press Enter; Termux brings you back."); return; }
+      } catch (e) { }
+      return fn ? fn.apply(this, arguments) : undefined;
+    }; };
+    var app = window.ncJob || null;
+    try { Object.defineProperty(window, "ncJob", { configurable: true, get: function () { return hook(app); }, set: function (f) { app = f; } }); } catch (e) { }
+  }
+  /* copy the setup line and open Termux */
+  function txHandOff(line, msg) {
+    var P = window.MeridianPhone, nc = window.NC;
+    if (orig.first) {
+      var r = ""; try { r = String(orig.first(line, msg)); } catch (e) { r = ""; }
+      if (r === "missing") { toast("Termux is not installed. Get it from F-Droid."); txSet(false); return "missing"; }
+      if (r) return r;
+    }
+    var copied = false;
+    try { if (P && P.clip) { P.clip(line); copied = true; } else if (P && P.copy) { P.copy(line); copied = true; } } catch (e) { }
+    if (!copied) try { navigator.clipboard.writeText(line); copied = true; } catch (e) { }
+    var opened = false;
+    try { if (P && P.openTermux) { P.openTermux(); opened = true; } } catch (e) { }
+    if (!opened && nc && nc.openApp) try { opened = String(nc.openApp("com.termux", "")) === "ok"; } catch (e) { }
+    toast(copied ? (opened ? msg : "Copied. Open Termux, paste and press Enter.") : "Open Termux and run the setup line.");
+    return opened ? "asked" : "copied";
+  }
+  /* the header button when Termux is not connected (also what the apps' own Connect buttons call) */
+  function txConnect(line, msg) {
+    line = line || txLine(); msg = msg || "Copied. Paste it in Termux and press Enter; Termux brings you back.";
+    var P = window.MeridianPhone;
+    if (!orig.start) {   /* NullCloud: one check job first; the hand-off only when Termux does not answer in 5 s */
+      var nc = window.NC;
+      if (!nc || !nc.termuxJob) return txHandOff(line, msg);
+      var id = "mshell" + Date.now(), r0 = "";
+      window.__mshellNcCheck = id;
+      try { r0 = String(nc.termuxJob(id, "echo MERIDIAN_TERMUX_OK")); } catch (e) { r0 = ""; }
+      if (r0 === "no-termux") { window.__mshellNcCheck = ""; toast("Termux is not installed. Get it from F-Droid."); return "missing"; }
+      if (r0 !== "sent") { window.__mshellNcCheck = ""; return txHandOff(line, msg); }
+      txBusy = true; paintHead();
+      setTimeout(function () { txBusy = false; paintHead(); if (window.__mshellNcCheck === id) { window.__mshellNcCheck = ""; txHandOff(line, msg); } }, 5000);
+      return "open";
+    }
+    try { orig.ask(); } catch (e) { }
+    /* Termux may already take commands from Meridian (set up from another app): then one short job proves it, no trip. */
+    var r = ""; r = quickStart("echo MERIDIAN_TERMUX_OK");
+    if (r === "busy") { toast("Termux is busy with a job. Try again when it finishes."); return "busy"; }
+    if (r !== "ok") return txHandOff(line, msg);
+    txBusy = true; paintHead();
+    var n = 0, timer = setInterval(function () {
+      n += 1;
+      var s = null; try { s = JSON.parse(P.jobStatus()); } catch (e) { s = null; }
+      if ((!s || !s.done) && n < 12) return;
+      clearInterval(timer); txBusy = false;
+      if (s && s.done && /MERIDIAN_TERMUX_OK/.test(String(s.out || ""))) { txSet(true); toast("Termux connected"); try { if (typeof appLinked === "function") appLinked(); } catch (e) { } return; }
+      if (!s || !s.done) { try { orig.cancel(); } catch (e) { } }
+      paintHead();
+      txHandOff(line, msg);
+    }, 500);
+    return "open";
+  }
+  /* the header button when Termux is connected: a real round trip */
+  function txVerify(say) {
+    var P = window.MeridianPhone, nc = window.NC;
+    if (orig.start) {
+      var r = ""; r = quickStart("echo MERIDIAN_TERMUX_OK");
+      if (r === "busy") { if (say) toast("Termux is connected and busy with a job."); return; }
+      if (r !== "ok") { if (say) toast("Termux did not take the command (" + (r || "error") + ")."); txSet(false); if (say) txConnect(); return; }
+      txBusy = true; paintHead();
+      var t0 = Date.now(), n = 0, timer = setInterval(function () {
+        n += 1;
+        var s = null; try { s = JSON.parse(P.jobStatus()); } catch (e) { s = null; }
+        if ((!s || !s.done) && n < 20) return;
+        clearInterval(timer); txBusy = false;
+        if (s && s.done && /MERIDIAN_TERMUX_OK/.test(String(s.out || ""))) { txSet(true); if (say) toast("Termux answered in " + ((Date.now() - t0) / 1000).toFixed(1) + " s"); return; }
+        if (!s || !s.done) { try { orig.cancel(); } catch (e) { } }
+        txSet(false); if (say) toast("Termux did not answer. Tap Connect.");
+      }, 500);
+      return;
+    }
+    if (nc && nc.termuxJob) {
+      var id = "mshell" + Date.now();
+      var prev = window.__mshellNcCheck; window.__mshellNcCheck = id;
+      var r2 = String(nc.termuxJob(id, "echo MERIDIAN_TERMUX_OK"));
+      if (r2 !== "sent" && r2 !== "asking") { window.__mshellNcCheck = prev || ""; if (say) toast("Termux did not take the command (" + r2 + ")."); return; }
+      if (say) toast("Asking Termux…");
+      setTimeout(function () { if (window.__mshellNcCheck === id) { window.__mshellNcCheck = ""; if (say) toast("Termux did not answer. Tap Connect."); } }, 10000);
+    }
+  }
+  /* Termux's setup line ends by reopening this app with meridian_linked: prove the link, then let the app finish its own flow */
+  var appLinked = window.meridianLinked || null;
+  function linkedHook() {
+    setTimeout(function () { if (txState() !== "on") txVerify(false); }, 900);
+    if (typeof appLinked === "function") return appLinked.apply(this, arguments);
+  }
+  try { Object.defineProperty(window, "meridianLinked", { configurable: true, get: function () { return linkedHook; }, set: function (f) { appLinked = f; } }); } catch (e) { }
+  armTermux(); armNc();
+  D.addEventListener("DOMContentLoaded", function () { armTermux(); armNc(); paintHead(); });
+  setTimeout(function () { armTermux(); armNc(); }, 0);
 
   window.MeridianFamilyUi = { shell: true, apps: APPS, self: SELF, open: open, close: close, status: status, head: head, refresh: refresh,
+    termux: txState, connectTermux: function () { return txConnect(); }, checkTermux: function (say) { return txVerify(say !== false); }, termuxLine: txLine, toast: toast,
     plate: function () { return ""; }, rowHtml: function () { return ""; } };
 })();

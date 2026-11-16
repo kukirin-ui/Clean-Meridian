@@ -97,6 +97,7 @@ const PHONE = () => {
   await p.evaluate(() => stopEngine()); await W();
   ok(await p.evaluate(() => state.engine === "off" && __ph.jobs.some(j => /pkill/.test(j))), "Stop model stops llama-server");
   await p.evaluate(() => go("tools")); await W();
+  await p.evaluate(() => { const d = document.getElementById("pickmodel").closest("details"); if (d) d.open = true; });   /* 2.5.2: the file picker is under "Or choose a file" */
   await click("#pickmodel"); await W(200);
   ok(await p.evaluate(() => !!state.pickedModel && /Mine-1B/.test(document.getElementById("main").innerText)), "Pick a .gguf shows the file");
   const mp = await p.$("#mpath");
