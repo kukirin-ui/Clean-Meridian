@@ -1,0 +1,47 @@
+{
+  "id": "curl-resolve-offline",
+  "title": "curl model download: Could not resolve host (phone offline)",
+  "category": "system",
+  "tags": [
+    "ambiguous"
+  ],
+  "transcript": "curl: (6) Could not resolve host: huggingface.co\n",
+  "provenance": {
+    "method": "captured",
+    "command": "env -u http_proxy -u HTTP_PROXY -u https_proxy -u HTTPS_PROXY -u all_proxy -u ALL_PROXY curl -sS -L -o qwen.gguf https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf",
+    "cwd": "tests/diag-heldout/fixtures/curl-resolve-offline",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout/fixtures/curl-resolve-offline",
+    "exit_code": 6,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone",
+    "env_dependent": "needs no DNS in the sandbox"
+  },
+  "observations": [
+    {
+      "source": "curl",
+      "component": "net.dns",
+      "kind": "log",
+      "ok": false,
+      "severity": "error",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": "curl:6",
+      "message": "Could not resolve host: huggingface.co",
+      "evidence": "huggingface.co",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "net.reach": false,
+    "net.dns": false,
+    "pkg.curl": true
+  },
+  "truth": [
+    "net.reach"
+  ],
+  "notes": "Airplane mode / no data. A DNS probe also fails because nothing is reachable; the root cause is reachability."
+}

@@ -1,0 +1,38 @@
+{
+  "id": "sdcard-python-model",
+  "title": "Python open() on /sdcard model: PermissionError",
+  "category": "system",
+  "tags": [
+    "ambiguous"
+  ],
+  "transcript": "Traceback (most recent call last):\n  File \"/data/data/com.termux/files/home/meridian/load.py\", line 3, in <module>\n    with open(\"/sdcard/Download/qwen2.5-0.5b-q4_k_m.gguf\", \"rb\") as f:\n         ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nPermissionError: [Errno 13] Permission denied: '/sdcard/Download/qwen2.5-0.5b-q4_k_m.gguf'\n",
+  "provenance": {
+    "method": "format-of-real-message, not captured on a phone",
+    "basis": "CPython 3.12+ traceback format with Termux paths"
+  },
+  "observations": [
+    {
+      "source": "python3",
+      "component": "code.python.type",
+      "kind": "diagnostic",
+      "ok": false,
+      "severity": "error",
+      "file": "load.py",
+      "line": 3,
+      "col": null,
+      "code": "PermissionError",
+      "message": "[Errno 13] Permission denied: '/sdcard/Download/qwen2.5-0.5b-q4_k_m.gguf'",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "termux.storage": false,
+    "code.python.type": true,
+    "project.folder": true
+  },
+  "truth": [
+    "termux.storage"
+  ],
+  "notes": "Analyser files the runtime exception under code.python; the code is fine."
+}

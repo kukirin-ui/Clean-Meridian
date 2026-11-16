@@ -1,0 +1,38 @@
+{
+  "id": "llama-oom",
+  "title": "llama.cpp: failed to allocate buffer (model too large for RAM)",
+  "category": "system",
+  "tags": [
+    "ambiguous"
+  ],
+  "transcript": "llama_model_loader: loaded meta data with 34 key-value pairs and 339 tensors from models/qwen2.5-7b-instruct-q4_k_m.gguf (version GGUF V3 (latest))\nggml_aligned_malloc: insufficient memory (attempted to allocate 4460.45 MB)\nggml_backend_cpu_buffer_type_alloc_buffer: failed to allocate buffer of size 4677150752\nllama_model_load: error loading model: unable to allocate CPU buffer\nllama_model_load_from_file_impl: failed to load model\nmain: error: unable to load model\n",
+  "provenance": {
+    "method": "format-of-real-message, not captured on a phone",
+    "basis": "llama.cpp (2025 builds) loader log lines"
+  },
+  "observations": [
+    {
+      "source": "llama-cli",
+      "component": "engine.llama",
+      "kind": "log",
+      "ok": false,
+      "severity": "error",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": "alloc",
+      "message": "failed to allocate buffer of size 4677150752",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "resource.memory": false,
+    "engine.llama": true,
+    "termux.storage": true
+  },
+  "truth": [
+    "resource.memory"
+  ],
+  "notes": "Phone has ~3 GB available; a 7B Q4 model needs ~4.4 GB. Binary is fine."
+}

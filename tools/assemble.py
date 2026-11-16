@@ -44,6 +44,23 @@ def licences_js():
 
 
 
+DIAG_TOOLS = [os.path.join(ROOT, "tools", "diag", n) for n in ("analyze.py", "monitor.py")]
+
+
+def diag_tools_js():
+    """meridian-diag-tools.js (Parallel only): tools/diag/analyze.py and monitor.py, gzip + base64, for Diagnose to write
+    into Termux (~/.meridian/diag) in the same way the page already writes its helper scripts (printf ... | base64 -d),
+    only after the user taps Run on the command that does it. version = the first 12 hex digits of their SHA-256."""
+    import base64, gzip, hashlib
+    h, files = hashlib.sha256(), {}
+    for f in DIAG_TOOLS:
+        data = open(f, "rb").read()
+        h.update(os.path.basename(f).encode() + b"\0" + data + b"\0")
+        files[os.path.basename(f)] = {"bytes": len(data), "gz64": base64.b64encode(gzip.compress(data, 9, mtime=0)).decode("ascii")}
+    return ("/* Built by tools/assemble.py from tools/diag/*.py. Do not edit. */\nwindow.MERIDIAN_DIAG_TOOLS = "
+            + json.dumps({"version": h.hexdigest()[:12], "files": files}, sort_keys=True) + ";\n")
+
+
 def copy(src, dst):
     if os.path.isdir(src):
         shutil.copytree(src, dst, dirs_exist_ok=True)
@@ -70,6 +87,8 @@ def main():
                 copy(os.path.join(SHARED, name.rstrip("/")), os.path.join(out, name.rstrip("/")))
         copy(os.path.join(ROOT, "apps", app, "web"), out)   # the app's own files win over shared ones
         open(os.path.join(out, "meridian-licenses.js"), "w", encoding="utf-8").write(licences)
+        if app == "parallel":
+            open(os.path.join(out, "meridian-diag-tools.js"), "w", encoding="utf-8").write(diag_tools_js())
         page = os.path.join(out, "index.html")
         html = open(page, encoding="utf-8").read()
         open(page, "w", encoding="utf-8").write(INCLUDE.sub(include, html))

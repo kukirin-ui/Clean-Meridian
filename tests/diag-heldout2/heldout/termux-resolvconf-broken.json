@@ -1,0 +1,94 @@
+{
+  "id": "termux-resolvconf-broken",
+  "title": "ollama pull: lookup on [::1]:53 refused while Android DNS works (Termux resolv.conf missing)",
+  "category": "system",
+  "tags": [
+    "dns-only",
+    "android-net",
+    "dependency-up",
+    "misleading"
+  ],
+  "transcript": "~ $ ollama pull qwen2.5:0.5b\npulling manifest \nError: pull model manifest: Get \"https://registry.ollama.ai/v2/library/qwen2.5/manifests/0.5b\": dial tcp: lookup registry.ollama.ai on [::1]:53: read udp [::1]:43816->[::1]:53: read: connection refused\n",
+  "provenance": {
+    "method": "format-of-real-message, not captured on a phone",
+    "basis": "ollama CLI error; Go net resolver falling back to [::1]:53 when resolv.conf is absent"
+  },
+  "observations": [
+    {
+      "source": "ollama",
+      "component": "net.dns",
+      "kind": "log",
+      "ok": false,
+      "severity": "error",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": "lookup",
+      "message": "lookup registry.ollama.ai on [::1]:53: read udp [::1]:43816->[::1]:53: read: connection refused",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    },
+    {
+      "source": "android:net",
+      "component": "android.net",
+      "kind": "probe",
+      "ok": true,
+      "severity": "info",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": null,
+      "message": "active network: WIFI",
+      "evidence": "capabilities: INTERNET, VALIDATED",
+      "ts": "2026-11-15T10:00:00Z"
+    },
+    {
+      "source": "android:net",
+      "component": "net.dns",
+      "kind": "probe",
+      "ok": true,
+      "severity": "info",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": null,
+      "message": "lookup registry.ollama.ai ok",
+      "evidence": "2 addresses",
+      "ts": "2026-11-15T10:00:00Z"
+    },
+    {
+      "source": "android:net",
+      "component": "net.reach",
+      "kind": "probe",
+      "ok": true,
+      "severity": "info",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": null,
+      "message": "TCP connect 1.1.1.1:443 ok",
+      "evidence": "37 ms",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "termux.app": true,
+    "termux.storage": true,
+    "resource.memory": true,
+    "resource.storage": true,
+    "android.net": true,
+    "net.dns": true,
+    "net.reach": true,
+    "project.folder": true,
+    "project.runsh": true,
+    "hw.cpu": true,
+    "pkg.ollama": true,
+    "pkg.resolv-conf": false,
+    "proc.ollama": true,
+    "net.port.11434": true
+  },
+  "truth": [
+    "pkg.resolv-conf"
+  ],
+  "notes": "$PREFIX/etc/resolv.conf (package resolv-conf) was deleted, so Go's resolver falls back to [::1]:53. Android's own resolver is fine, so net.dns (the network's DNS service) passes. 'connection refused' refers to the local DNS fallback, not to ollama's port."
+}

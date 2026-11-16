@@ -1,0 +1,46 @@
+{
+  "id": "py-nameerror-typo",
+  "title": "Python: near-miss typo pirnt",
+  "category": "code",
+  "tags": [
+    "near-miss"
+  ],
+  "transcript": "Traceback (most recent call last):\n  File \"/home/claude/bbb/repo/tests/diag-heldout/fixtures/py-nameerror-typo/app.py\", line 2, in <module>\n    pirnt(reply)\n    ^^^^^\nNameError: name 'pirnt' is not defined. Did you mean: 'print'?\n",
+  "provenance": {
+    "method": "captured",
+    "command": "python3 app.py",
+    "cwd": "tests/diag-heldout/fixtures/py-nameerror-typo",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout/fixtures/py-nameerror-typo",
+    "exit_code": 1,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone"
+  },
+  "observations": [
+    {
+      "source": "python3",
+      "component": "code.python.type",
+      "kind": "diagnostic",
+      "ok": false,
+      "severity": "error",
+      "file": "app.py",
+      "line": 2,
+      "col": null,
+      "code": "NameError",
+      "message": "name 'pirnt' is not defined. Did you mean: 'print'?",
+      "evidence": "pirnt(reply)",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "code.python.type": false,
+    "code.python.syntax": true,
+    "pkg.python": true
+  },
+  "truth": [
+    "code.python.type"
+  ],
+  "notes": "Name-resolution errors are filed under 'type' (semantic) by convention, see manifest."
+}

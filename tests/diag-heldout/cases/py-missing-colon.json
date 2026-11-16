@@ -1,0 +1,44 @@
+{
+  "id": "py-missing-colon",
+  "title": "Python: missing colon after def",
+  "category": "code",
+  "tags": [],
+  "transcript": "  File \"/home/claude/bbb/repo/tests/diag-heldout/fixtures/py-missing-colon/app.py\", line 1\n    def load(path)\n                  ^\nSyntaxError: expected ':'\n",
+  "provenance": {
+    "method": "captured",
+    "command": "python3 app.py",
+    "cwd": "tests/diag-heldout/fixtures/py-missing-colon",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout/fixtures/py-missing-colon",
+    "exit_code": 1,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone"
+  },
+  "observations": [
+    {
+      "source": "python3",
+      "component": "code.python.syntax",
+      "kind": "diagnostic",
+      "ok": false,
+      "severity": "error",
+      "file": "app.py",
+      "line": 1,
+      "col": null,
+      "code": "SyntaxError",
+      "message": "expected ':'",
+      "evidence": "def load(path)",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "code.python.syntax": false,
+    "pkg.python": true,
+    "code.python.import": true
+  },
+  "truth": [
+    "code.python.syntax"
+  ],
+  "notes": ""
+}

@@ -1,0 +1,36 @@
+{
+  "id": "llama-illegal-instruction",
+  "title": "llama-cli killed with Illegal instruction",
+  "category": "system",
+  "tags": [],
+  "transcript": "Illegal instruction\n",
+  "provenance": {
+    "method": "format-of-real-message, not captured on a phone",
+    "basis": "bash job status message for SIGILL in an interactive shell"
+  },
+  "observations": [
+    {
+      "source": "bash",
+      "component": "proc.llama-cli",
+      "kind": "process",
+      "ok": false,
+      "severity": "fatal",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": "signal:SIGILL",
+      "message": "Illegal instruction",
+      "evidence": "exit status 132",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "engine.llama": false,
+    "resource.memory": true,
+    "resource.thermal": true
+  },
+  "truth": [
+    "engine.llama"
+  ],
+  "notes": "Built with -march flags for a newer core (e.g. SVE/i8mm) than the phone has."
+}

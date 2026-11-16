@@ -1,0 +1,80 @@
+{
+  "id": "js-max-call-stack",
+  "title": "Node: RangeError Maximum call stack size exceeded",
+  "category": "code",
+  "tags": [
+    "memory-bug",
+    "runtime-vs-code"
+  ],
+  "transcript": "/home/claude/bbb/repo/tests/diag-heldout2/fixtures/js-max-call-stack/walk.js:3\n  return 1 + countFiles(dir);\n  ^\n\nRangeError: Maximum call stack size exceeded\n    at countFiles (/home/claude/bbb/repo/tests/diag-heldout2/fixtures/js-max-call-stack/walk.js:3:3)\n    at countFiles (/home/claude/bbb/repo/tests/diag-heldout2/fixtures/js-max-call-stack/walk.js:3:14)\n    at countFiles (/home/claude/bbb/repo/tests/diag-heldout2/fixtures/js-max-call-stack/walk.js:3:14)\n    at countFiles (/home/claude/bbb/repo/tests/diag-heldout2/fixtures/js-max-call-stack/walk.js:3:14)\n    at countFiles (/home/claude/bbb/repo/tests/diag-heldout2/fixtures/js-max-call-stack/walk.js:3:14)\n    at countFiles (/home/claude/bbb/repo/tests/diag-heldout2/fixtures/js-max-call-stack/walk.js:3:14)\n    at countFiles (/home/claude/bbb/repo/tests/diag-heldout2/fixtures/js-max-call-stack/walk.js:3:14)\n    at countFiles (/home/claude/bbb/repo/tests/diag-heldout2/fixtures/js-max-call-stack/walk.js:3:14)\n    at countFiles (/home/claude/bbb/repo/tests/diag-heldout2/fixtures/js-max-call-stack/walk.js:3:14)\n    at countFiles (/home/claude/bbb/repo/tests/diag-heldout2/fixtures/js-max-call-stack/walk.js:3:14)\n\nNode.js v22.22.0\n",
+  "provenance": {
+    "method": "captured",
+    "command": "node walk.js",
+    "cwd": "tests/diag-heldout2/fixtures/js-max-call-stack",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout2/fixtures/js-max-call-stack",
+    "exit_code": 1,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone",
+    "normalize": [
+      [
+        "^Node\\.js v[0-9.]+$",
+        "Node.js vX"
+      ]
+    ],
+    "env_dependent": "node version line"
+  },
+  "observations": [
+    {
+      "source": "node",
+      "component": "code.javascript.memory",
+      "kind": "crash",
+      "ok": false,
+      "severity": "error",
+      "file": "walk.js",
+      "line": 3,
+      "col": 3,
+      "code": "RangeError",
+      "message": "Maximum call stack size exceeded",
+      "evidence": "return 1 + countFiles(dir);",
+      "ts": "2026-11-15T10:00:00Z"
+    },
+    {
+      "source": "monitor",
+      "component": "resource.memory",
+      "kind": "resource",
+      "ok": true,
+      "severity": "info",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": null,
+      "message": "MemAvailable 3.1 GB of 7.5 GB",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "termux.app": true,
+    "termux.storage": true,
+    "resource.memory": true,
+    "resource.storage": true,
+    "android.net": true,
+    "net.dns": true,
+    "net.reach": true,
+    "project.folder": true,
+    "project.runsh": true,
+    "hw.cpu": true,
+    "pkg.nodejs": true,
+    "code.javascript.syntax": true,
+    "code.javascript.type": true,
+    "code.javascript.import": true,
+    "code.javascript.memory": false
+  },
+  "truth": [
+    "code.javascript.memory"
+  ],
+  "notes": "Mentions /sdcard but never touches the filesystem; storage permission is irrelevant."
+}

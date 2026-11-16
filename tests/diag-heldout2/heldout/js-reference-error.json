@@ -1,0 +1,66 @@
+{
+  "id": "js-reference-error",
+  "title": "Node: ReferenceError prot is not defined",
+  "category": "code",
+  "tags": [
+    "clean-code"
+  ],
+  "transcript": "/home/claude/bbb/repo/tests/diag-heldout2/fixtures/js-reference-error/status.js:5\n  return \"http://127.0.0.1:\" + prot + path;\n                               ^\n\nReferenceError: prot is not defined\n    at url (/home/claude/bbb/repo/tests/diag-heldout2/fixtures/js-reference-error/status.js:5:32)\n    at Object.<anonymous> (/home/claude/bbb/repo/tests/diag-heldout2/fixtures/js-reference-error/status.js:7:25)\n    at Module._compile (node:internal/modules/cjs/loader:1706:14)\n    at Object..js (node:internal/modules/cjs/loader:1839:10)\n    at Module.load (node:internal/modules/cjs/loader:1441:32)\n    at Function._load (node:internal/modules/cjs/loader:1263:12)\n    at TracingChannel.traceSync (node:diagnostics_channel:328:14)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:237:24)\n    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)\n    at node:internal/main/run_main_module:36:49\n\nNode.js v22.22.0\n",
+  "provenance": {
+    "method": "captured",
+    "command": "node status.js",
+    "cwd": "tests/diag-heldout2/fixtures/js-reference-error",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout2/fixtures/js-reference-error",
+    "exit_code": 1,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone",
+    "normalize": [
+      [
+        "^Node\\.js v[0-9.]+$",
+        "Node.js vX"
+      ]
+    ],
+    "env_dependent": "the node version line at the end of the stack is printed by the installed node"
+  },
+  "observations": [
+    {
+      "source": "node",
+      "component": "code.javascript.type",
+      "kind": "diagnostic",
+      "ok": false,
+      "severity": "error",
+      "file": "status.js",
+      "line": 5,
+      "col": 32,
+      "code": "ReferenceError",
+      "message": "prot is not defined",
+      "evidence": "return \"http://127.0.0.1:\" + prot + path;",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "termux.app": true,
+    "termux.storage": true,
+    "resource.memory": true,
+    "resource.storage": true,
+    "android.net": true,
+    "net.dns": true,
+    "net.reach": true,
+    "project.folder": true,
+    "project.runsh": true,
+    "hw.cpu": true,
+    "pkg.nodejs": true,
+    "code.javascript.syntax": true,
+    "code.javascript.type": false,
+    "code.javascript.import": true,
+    "code.javascript.memory": true,
+    "net.port.18090": true
+  },
+  "truth": [
+    "code.javascript.type"
+  ],
+  "notes": "Mentions a localhost URL and port but no network operation happened."
+}

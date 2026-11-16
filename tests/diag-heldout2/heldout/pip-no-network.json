@@ -1,0 +1,65 @@
+{
+  "id": "pip-no-network",
+  "title": "pip install with the phone fully offline (no Android probe)",
+  "category": "system",
+  "tags": [
+    "no-network",
+    "ambiguous"
+  ],
+  "transcript": "WARNING: Retrying (Retry(total=4, connect=None, read=None, redirect=None, status=None)) after connection broken by 'NewConnectionError('<pip._vendor.urllib3.connection.HTTPSConnection object at 0x7b3c9a1d54>: Failed to establish a new connection: [Errno 7] No address associated with hostname')': /simple/flask/\nWARNING: Retrying (Retry(total=3, connect=None, read=None, redirect=None, status=None)) after connection broken by 'NewConnectionError('<pip._vendor.urllib3.connection.HTTPSConnection object at 0x7b3c9a1d53>: Failed to establish a new connection: [Errno 7] No address associated with hostname')': /simple/flask/\nWARNING: Retrying (Retry(total=2, connect=None, read=None, redirect=None, status=None)) after connection broken by 'NewConnectionError('<pip._vendor.urllib3.connection.HTTPSConnection object at 0x7b3c9a1d52>: Failed to establish a new connection: [Errno 7] No address associated with hostname')': /simple/flask/\nWARNING: Retrying (Retry(total=1, connect=None, read=None, redirect=None, status=None)) after connection broken by 'NewConnectionError('<pip._vendor.urllib3.connection.HTTPSConnection object at 0x7b3c9a1d51>: Failed to establish a new connection: [Errno 7] No address associated with hostname')': /simple/flask/\nWARNING: Retrying (Retry(total=0, connect=None, read=None, redirect=None, status=None)) after connection broken by 'NewConnectionError('<pip._vendor.urllib3.connection.HTTPSConnection object at 0x7b3c9a1d50>: Failed to establish a new connection: [Errno 7] No address associated with hostname')': /simple/flask/\nERROR: Could not find a version that satisfies the requirement flask (from versions: none)\nERROR: No matching distribution found for flask\n",
+  "provenance": {
+    "method": "format-of-real-message, not captured on a phone",
+    "basis": "pip 24/25 retry warnings on Termux (bionic errno 7 text)"
+  },
+  "observations": [
+    {
+      "source": "pip",
+      "component": "net.dns",
+      "kind": "log",
+      "ok": false,
+      "severity": "error",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": "EAI_NODATA",
+      "message": "Failed to establish a new connection: [Errno 7] No address associated with hostname",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    },
+    {
+      "source": "pip",
+      "component": "project.deps",
+      "kind": "log",
+      "ok": false,
+      "severity": "error",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": "ResolutionImpossible",
+      "message": "No matching distribution found for flask",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "termux.app": true,
+    "termux.storage": true,
+    "resource.memory": true,
+    "resource.storage": true,
+    "android.net": false,
+    "net.dns": false,
+    "net.reach": false,
+    "project.folder": true,
+    "project.runsh": true,
+    "hw.cpu": true,
+    "pkg.python": true,
+    "pkg.python-pip": true,
+    "pkg.openssl": true,
+    "pkg.resolv-conf": true,
+    "project.deps": false
+  },
+  "truth": [
+    "android.net"
+  ],
+  "notes": "Same visible symptom as a DNS-only failure; only probes separate them (android.net false here). project.deps is false only because flask could not be downloaded."
+}

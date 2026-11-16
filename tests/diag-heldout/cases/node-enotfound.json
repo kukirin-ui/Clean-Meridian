@@ -1,0 +1,53 @@
+{
+  "id": "node-enotfound",
+  "title": "Node https.get: getaddrinfo ENOTFOUND",
+  "category": "system",
+  "tags": [
+    "ambiguous"
+  ],
+  "transcript": "Error: getaddrinfo ENOTFOUND huggingface.co\n    at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:122:26) {\n  errno: -3008,\n  code: 'ENOTFOUND',\n  syscall: 'getaddrinfo',\n  hostname: 'huggingface.co'\n}\n",
+  "provenance": {
+    "method": "captured",
+    "command": "env -u http_proxy -u HTTP_PROXY -u https_proxy -u HTTPS_PROXY -u all_proxy -u ALL_PROXY /opt/node22/bin/node fetch.js",
+    "cwd": "tests/diag-heldout/fixtures/node-enotfound",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout/fixtures/node-enotfound",
+    "exit_code": 1,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone",
+    "normalize": [
+      [
+        "\\(node:[a-z_/]+:[0-9]+:[0-9]+\\)",
+        "(node:internal)"
+      ]
+    ],
+    "env_dependent": "needs the sandbox to have no DNS resolution (network off)"
+  },
+  "observations": [
+    {
+      "source": "node",
+      "component": "net.dns",
+      "kind": "log",
+      "ok": false,
+      "severity": "error",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": "ENOTFOUND",
+      "message": "getaddrinfo ENOTFOUND huggingface.co",
+      "evidence": "huggingface.co",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "net.dns": false,
+    "net.reach": true,
+    "code.javascript.type": true
+  },
+  "truth": [
+    "net.dns"
+  ],
+  "notes": "Scenario: Android Private DNS set to an unreachable provider; ping to 1.1.1.1 works. Captured in a sandbox with networking off."
+}

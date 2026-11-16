@@ -1,0 +1,91 @@
+{
+  "id": "wget-no-network-androidnet",
+  "title": "wget model download with no active network (Android probe says none)",
+  "category": "system",
+  "tags": [
+    "no-network",
+    "android-net"
+  ],
+  "transcript": "--2026-11-15 09:58:12--  https://huggingface.co/bartowski/Llama-3.2-1B-Instruct-GGUF/resolve/main/Llama-3.2-1B-Instruct-Q4_K_M.gguf\nResolving huggingface.co (huggingface.co)... failed: No address associated with hostname.\nwget: unable to resolve host address 'huggingface.co'\n",
+  "provenance": {
+    "method": "format-of-real-message, not captured on a phone",
+    "basis": "GNU wget 1.2x resolve failure; bionic EAI_NODATA text"
+  },
+  "observations": [
+    {
+      "source": "wget",
+      "component": "net.dns",
+      "kind": "log",
+      "ok": false,
+      "severity": "error",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": "exit:4",
+      "message": "wget: unable to resolve host address 'huggingface.co'",
+      "evidence": "failed: No address associated with hostname.",
+      "ts": "2026-11-15T10:00:00Z"
+    },
+    {
+      "source": "android:net",
+      "component": "android.net",
+      "kind": "probe",
+      "ok": false,
+      "severity": "error",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": null,
+      "message": "no active network",
+      "evidence": "ConnectivityManager.getActiveNetwork() = null",
+      "ts": "2026-11-15T10:00:00Z"
+    },
+    {
+      "source": "android:net",
+      "component": "net.dns",
+      "kind": "probe",
+      "ok": false,
+      "severity": "error",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": null,
+      "message": "lookup huggingface.co failed",
+      "evidence": "UnknownHostException",
+      "ts": "2026-11-15T10:00:00Z"
+    },
+    {
+      "source": "android:net",
+      "component": "net.reach",
+      "kind": "probe",
+      "ok": false,
+      "severity": "error",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": null,
+      "message": "TCP connect 1.1.1.1:443 failed",
+      "evidence": "ENETUNREACH (Network is unreachable)",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "termux.app": true,
+    "termux.storage": true,
+    "resource.memory": true,
+    "resource.storage": true,
+    "android.net": false,
+    "net.dns": false,
+    "net.reach": false,
+    "project.folder": true,
+    "project.runsh": true,
+    "hw.cpu": true,
+    "pkg.wget": true,
+    "pkg.openssl": true,
+    "pkg.resolv-conf": true
+  },
+  "truth": [
+    "android.net"
+  ],
+  "notes": "Airplane mode / Wi-Fi and data off. DNS and reach fail only as a consequence."
+}

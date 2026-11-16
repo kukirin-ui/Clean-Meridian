@@ -1,0 +1,48 @@
+{
+  "id": "py-module-not-installed",
+  "title": "Python: dependency listed in requirements.txt but not installed",
+  "category": "code",
+  "tags": [
+    "ambiguous",
+    "dependency-up"
+  ],
+  "transcript": "Traceback (most recent call last):\n  File \"/home/claude/bbb/repo/tests/diag-heldout/fixtures/py-module-not-installed/app.py\", line 1, in <module>\n    from llama_cpp import Llama\nModuleNotFoundError: No module named 'llama_cpp'\n",
+  "provenance": {
+    "method": "captured",
+    "command": "python3 app.py",
+    "cwd": "tests/diag-heldout/fixtures/py-module-not-installed",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout/fixtures/py-module-not-installed",
+    "exit_code": 1,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone"
+  },
+  "observations": [
+    {
+      "source": "python3",
+      "component": "code.python.import",
+      "kind": "diagnostic",
+      "ok": false,
+      "severity": "error",
+      "file": "app.py",
+      "line": 1,
+      "col": null,
+      "code": "ModuleNotFoundError",
+      "message": "No module named 'llama_cpp'",
+      "evidence": "from llama_cpp import Llama",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "project.deps": false,
+    "code.python.import": false,
+    "pkg.python": true,
+    "code.python.syntax": true
+  },
+  "truth": [
+    "project.deps"
+  ],
+  "notes": "Code is correct and matches requirements.txt; pip install -r requirements.txt was never run. Same observation shape as py-module-typo."
+}

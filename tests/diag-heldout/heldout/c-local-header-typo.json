@@ -1,0 +1,48 @@
+{
+  "id": "c-local-header-typo",
+  "title": "C: missing project header (misspelled include, utils.h exists)",
+  "category": "code",
+  "tags": [
+    "missing-header",
+    "ambiguous"
+  ],
+  "transcript": "main.c:2:10: fatal error: 'utlis.h' file not found\n    2 | #include \"utlis.h\"\n      |          ^~~~~~~~~\n1 error generated.\n",
+  "provenance": {
+    "method": "captured",
+    "command": "clang -fsyntax-only main.c",
+    "cwd": "tests/diag-heldout/fixtures/c-local-header-typo",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout/fixtures/c-local-header-typo",
+    "exit_code": 1,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone"
+  },
+  "observations": [
+    {
+      "source": "clang",
+      "component": "code.c.import",
+      "kind": "diagnostic",
+      "ok": false,
+      "severity": "fatal",
+      "file": "main.c",
+      "line": 2,
+      "col": 10,
+      "code": "pp_file_not_found",
+      "message": "'utlis.h' file not found",
+      "evidence": "#include \"utlis.h\"",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "code.c.import": false,
+    "project.folder": true,
+    "project.deps": true,
+    "pkg.clang": true
+  },
+  "truth": [
+    "code.c.import"
+  ],
+  "notes": "Same observation shape as cpp-fmt-header-missing-pkg; here the header is a local typo and nothing needs installing."
+}

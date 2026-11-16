@@ -1,0 +1,36 @@
+{
+  "id": "logcat-sigsegv",
+  "title": "Meridian Gaming native crash (SIGSEGV)",
+  "category": "system",
+  "tags": [],
+  "transcript": "11-15 11:02:07.881  4521  4567 F libc    : Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0 in tid 4567 (RenderThread), pid 4521 (meridian.gaming)\n11-15 11:02:07.990  4601  4601 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***\n11-15 11:02:07.990  4601  4601 F DEBUG   : pid: 4521, tid: 4567, name: RenderThread  >>> com.meridian.gaming <<<\n11-15 11:02:07.990  4601  4601 F DEBUG   : signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0000000000000000\n",
+  "provenance": {
+    "method": "format-of-real-message, not captured on a phone",
+    "basis": "adb logcat -v threadtime libc fatal signal + debuggerd tombstone header"
+  },
+  "observations": [
+    {
+      "source": "logcat",
+      "component": "app.com.meridian.gaming.crash",
+      "kind": "crash",
+      "ok": false,
+      "severity": "fatal",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": "SIGSEGV",
+      "message": "Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0",
+      "evidence": "RenderThread",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "app.com.meridian.gaming.crash": false,
+    "resource.memory": true,
+    "resource.thermal": true
+  },
+  "truth": [
+    "app.com.meridian.gaming.crash"
+  ],
+  "notes": ""
+}

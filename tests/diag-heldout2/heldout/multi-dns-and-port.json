@@ -1,0 +1,111 @@
+{
+  "id": "multi-dns-and-port",
+  "title": "run.sh: git pull cannot resolve, then llama-server cannot bind 8080",
+  "category": "system",
+  "tags": [
+    "multi-fault",
+    "android-net",
+    "port-taken"
+  ],
+  "transcript": "+ git pull --ff-only\nfatal: unable to access 'https://github.com/ggml-org/llama.cpp.git/': Could not resolve host: github.com\n+ llama-server -m /data/data/com.termux/files/home/models/qwen2.5-1.5b-instruct-q4_k_m.gguf --host 127.0.0.1 --port 8080\nbuild: 6123 (a1b2c3d4) with clang version 20.1.8 for aarch64-unknown-linux-android24\nmain: couldn't bind HTTP server socket, hostname: 127.0.0.1, port: 8080\n",
+  "provenance": {
+    "method": "format-of-real-message, not captured on a phone",
+    "basis": "bash -x trace, git/libcurl resolve error, llama-server bind error"
+  },
+  "observations": [
+    {
+      "source": "git",
+      "component": "net.dns",
+      "kind": "log",
+      "ok": false,
+      "severity": "error",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": "curl:6",
+      "message": "Could not resolve host: github.com",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    },
+    {
+      "source": "llama-server",
+      "component": "net.port.8080",
+      "kind": "process",
+      "ok": false,
+      "severity": "fatal",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": "bind",
+      "message": "couldn't bind HTTP server socket, hostname: 127.0.0.1, port: 8080",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    },
+    {
+      "source": "android:net",
+      "component": "android.net",
+      "kind": "probe",
+      "ok": true,
+      "severity": "info",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": null,
+      "message": "active network: MOBILE",
+      "evidence": "capabilities: INTERNET",
+      "ts": "2026-11-15T10:00:00Z"
+    },
+    {
+      "source": "android:net",
+      "component": "net.dns",
+      "kind": "probe",
+      "ok": false,
+      "severity": "error",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": null,
+      "message": "lookup github.com failed",
+      "evidence": "UnknownHostException after 5000 ms",
+      "ts": "2026-11-15T10:00:00Z"
+    },
+    {
+      "source": "android:net",
+      "component": "net.reach",
+      "kind": "probe",
+      "ok": true,
+      "severity": "info",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": null,
+      "message": "TCP connect 1.1.1.1:443 ok",
+      "evidence": "88 ms",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "termux.app": true,
+    "termux.storage": true,
+    "resource.memory": true,
+    "resource.storage": true,
+    "android.net": true,
+    "net.dns": false,
+    "net.reach": true,
+    "project.folder": true,
+    "project.runsh": true,
+    "hw.cpu": true,
+    "pkg.git": true,
+    "pkg.libcurl": true,
+    "pkg.llama-cpp": true,
+    "pkg.resolv-conf": true,
+    "engine.llama": true,
+    "proc.llama-server": false,
+    "net.port.8080": false
+  },
+  "truth": [
+    "net.dns",
+    "net.port.8080"
+  ],
+  "notes": "Two independent faults: carrier DNS is down, and an old server from yesterday still holds 8080. proc.llama-server (ours) is not running only because the bind failed."
+}

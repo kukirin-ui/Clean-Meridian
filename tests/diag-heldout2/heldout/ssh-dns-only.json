@@ -1,0 +1,49 @@
+{
+  "id": "ssh-dns-only",
+  "title": "ssh: Could not resolve hostname (DNS down, no Android probe)",
+  "category": "system",
+  "tags": [
+    "dns-only",
+    "ambiguous"
+  ],
+  "transcript": "ssh: Could not resolve hostname vps.example.net: No address associated with hostname\n",
+  "provenance": {
+    "method": "format-of-real-message, not captured on a phone",
+    "basis": "OpenSSH client resolve failure on Termux (bionic gai_strerror)"
+  },
+  "observations": [
+    {
+      "source": "ssh",
+      "component": "net.dns",
+      "kind": "log",
+      "ok": false,
+      "severity": "error",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": "exit:255",
+      "message": "Could not resolve hostname vps.example.net: No address associated with hostname",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "termux.app": true,
+    "termux.storage": true,
+    "resource.memory": true,
+    "resource.storage": true,
+    "android.net": true,
+    "net.dns": false,
+    "net.reach": true,
+    "project.folder": true,
+    "project.runsh": true,
+    "hw.cpu": true,
+    "pkg.openssh": true,
+    "pkg.openssl": true,
+    "pkg.resolv-conf": true
+  },
+  "truth": [
+    "net.dns"
+  ],
+  "notes": "Same error text as an offline phone; here Wi-Fi is up and IPs are reachable."
+}

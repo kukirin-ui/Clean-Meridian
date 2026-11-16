@@ -1,0 +1,45 @@
+{
+  "id": "port-in-use",
+  "title": "Python server: port 8080 already taken by a leftover server",
+  "category": "system",
+  "tags": [],
+  "transcript": "Traceback (most recent call last):\n  File \"/home/claude/bbb/repo/tests/diag-heldout/fixtures/port-in-use/server.py\", line 3, in <module>\n    HTTPServer((\"127.0.0.1\", 8080), SimpleHTTPRequestHandler).serve_forever()\n    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.13/socketserver.py\", line 457, in __init__\n    self.server_bind()\n    ~~~~~~~~~~~~~~~~^^\n  File \"/usr/lib/python3.13/http/server.py\", line 140, in server_bind\n    socketserver.TCPServer.server_bind(self)\n    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^\n  File \"/usr/lib/python3.13/socketserver.py\", line 478, in server_bind\n    self.socket.bind(self.server_address)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^\nOSError: [Errno 98] Address already in use\n",
+  "provenance": {
+    "method": "captured",
+    "command": "python3 holder.py >/dev/null 2>&1 & sleep 1; python3 server.py; rc=$?; wait; exit $rc",
+    "cwd": "tests/diag-heldout/fixtures/port-in-use",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout/fixtures/port-in-use",
+    "exit_code": 1,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone",
+    "env_dependent": "needs TCP port 8080 free in the sandbox before the run"
+  },
+  "observations": [
+    {
+      "source": "python3",
+      "component": "proc.server.py",
+      "kind": "crash",
+      "ok": false,
+      "severity": "error",
+      "file": "server.py",
+      "line": 3,
+      "col": null,
+      "code": "EADDRINUSE",
+      "message": "[Errno 98] Address already in use",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "net.port.8080": false,
+    "code.python.syntax": true,
+    "net.reach": true
+  },
+  "truth": [
+    "net.port.8080"
+  ],
+  "notes": "holder.py stands in for an old llama-server still bound to 8080; its output is discarded."
+}

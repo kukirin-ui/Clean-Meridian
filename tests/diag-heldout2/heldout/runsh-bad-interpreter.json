@@ -1,0 +1,46 @@
+{
+  "id": "runsh-bad-interpreter",
+  "title": "run.sh shebang points to /usr/local/bin/bash (not remapped by termux-exec)",
+  "category": "system",
+  "tags": [],
+  "transcript": "bash: ./run.sh: /usr/local/bin/bash: bad interpreter: No such file or directory\n",
+  "provenance": {
+    "method": "format-of-real-message, not captured on a phone",
+    "basis": "bash ENOENT-on-interpreter message"
+  },
+  "observations": [
+    {
+      "source": "bash",
+      "component": "proc.run.sh",
+      "kind": "process",
+      "ok": false,
+      "severity": "error",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": "exit:126",
+      "message": "./run.sh: /usr/local/bin/bash: bad interpreter: No such file or directory",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "termux.app": true,
+    "termux.storage": true,
+    "resource.memory": true,
+    "resource.storage": true,
+    "android.net": true,
+    "net.dns": true,
+    "net.reach": true,
+    "project.folder": true,
+    "project.runsh": false,
+    "hw.cpu": true,
+    "pkg.bash": true,
+    "pkg.termux-exec": true,
+    "proc.run.sh": false
+  },
+  "truth": [
+    "project.runsh"
+  ],
+  "notes": "run.sh exists and is executable; only its first line is wrong."
+}

@@ -1,0 +1,68 @@
+{
+  "id": "js-heap-oom",
+  "title": "Node: JavaScript heap out of memory from unbounded cache",
+  "category": "code",
+  "tags": [],
+  "transcript": "<--- Last few GCs --->\nFATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory\n 1: 0xe40d24 node::OOMErrorHandler(char const*, v8::OOMDetails const&) [/opt/node22/bin/node]\n",
+  "provenance": {
+    "method": "captured",
+    "command": "/opt/node22/bin/node --max-old-space-size=24 cache.js 2>&1 | grep -E 'FATAL ERROR|Last few GCs|^ ?1: |Allocation failed'",
+    "cwd": "tests/diag-heldout/fixtures/js-heap-oom",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout/fixtures/js-heap-oom",
+    "exit_code": 0,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone",
+    "normalize": [
+      [
+        "0x[0-9a-f]+",
+        "0xADDR"
+      ],
+      [
+        "^ ?1: 0xADDR .*$",
+        "1: 0xADDR <native frame>"
+      ]
+    ]
+  },
+  "observations": [
+    {
+      "source": "node",
+      "component": "proc.node",
+      "kind": "crash",
+      "ok": false,
+      "severity": "fatal",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": "ERR_HEAP_OOM",
+      "message": "Reached heap limit Allocation failed - JavaScript heap out of memory",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    },
+    {
+      "source": "monitor",
+      "component": "resource.memory",
+      "kind": "resource",
+      "ok": true,
+      "severity": "info",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": null,
+      "message": "MemAvailable 3.1 GiB at crash time",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "code.javascript.memory": false,
+    "resource.memory": true,
+    "pkg.nodejs": true
+  },
+  "truth": [
+    "code.javascript.memory"
+  ],
+  "notes": "Transcript is filtered with grep to the stable lines (GC timings and native frame addresses vary run to run); the full output is longer. Heap limit artificially lowered so it reproduces quickly."
+}

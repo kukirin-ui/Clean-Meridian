@@ -1,0 +1,79 @@
+{
+  "id": "py-memoryerror-lowmem",
+  "title": "Python MemoryError loading a 1.2 GB table with little free RAM",
+  "category": "system",
+  "tags": [
+    "runtime-vs-code"
+  ],
+  "transcript": "Traceback (most recent call last):\n  File \"/home/claude/bbb/repo/tests/diag-heldout2/fixtures/py-memoryerror-lowmem/embed.py\", line 4, in <module>\n    table = array.array(\"f\", bytes(4 * DIM * ROWS))\n                             ~~~~~^^^^^^^^^^^^^^^^\nMemoryError\n",
+  "provenance": {
+    "method": "captured",
+    "command": "ulimit -v 600000; python3 embed.py",
+    "cwd": "tests/diag-heldout2/fixtures/py-memoryerror-lowmem",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout2/fixtures/py-memoryerror-lowmem",
+    "exit_code": 1,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone",
+    "normalize": [
+      [
+        "^\\s+[~^]+\\s*$\\n",
+        ""
+      ]
+    ],
+    "env_dependent": "the address-space limit stands in for low free RAM on the phone"
+  },
+  "observations": [
+    {
+      "source": "python3",
+      "component": "resource.memory",
+      "kind": "crash",
+      "ok": false,
+      "severity": "error",
+      "file": "embed.py",
+      "line": 4,
+      "col": null,
+      "code": "MemoryError",
+      "message": "MemoryError",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    },
+    {
+      "source": "monitor",
+      "component": "resource.memory",
+      "kind": "resource",
+      "ok": false,
+      "severity": "warning",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": null,
+      "message": "MemAvailable 540 MB of 5.6 GB",
+      "evidence": "swap 0 B free",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "termux.app": true,
+    "termux.storage": true,
+    "resource.memory": false,
+    "resource.storage": true,
+    "android.net": true,
+    "net.dns": true,
+    "net.reach": true,
+    "project.folder": true,
+    "project.runsh": true,
+    "hw.cpu": true,
+    "pkg.python": true,
+    "code.python.syntax": true,
+    "code.python.type": true,
+    "code.python.import": true,
+    "code.python.memory": true
+  },
+  "truth": [
+    "resource.memory"
+  ],
+  "notes": "The table genuinely needs ~1.2 GB; the code is not leaking or looping. Captured with ulimit -v standing in for low free RAM."
+}

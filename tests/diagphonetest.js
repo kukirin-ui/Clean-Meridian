@@ -50,7 +50,7 @@ const run = (cmd, noNode) => {
   const paste = async (text) => { await p.evaluate(t => { const e = document.getElementById("dgnew"); if (e) e.click(); }, null); await p.waitForTimeout(100);
     await p.click("#dgin"); await p.keyboard.insertText(text); };
   const go = async () => { await p.click("#dggo");
-    await p.waitForFunction(() => { const r = document.getElementById("dgres"); return r && !r.querySelector(".dgwait") && /CODE CHECK|DIAGNOSTIC|Which language|command, not an error/.test(r.innerText); }, null, { timeout: 90000 }).catch(() => { });
+    await p.waitForFunction(() => { const r = document.getElementById("dgres"); return r && !r.querySelector(".dgwait") && /CODE CHECK|DIAGNOSTIC|DIAGNOSIS|Which language|command, not an error/.test(r.innerText); }, null, { timeout: 90000 }).catch(() => { });
     await p.waitForTimeout(300); return p.evaluate(() => document.getElementById("dgres").innerText); };
 
   /* 1. Python, his three lines */
@@ -115,7 +115,7 @@ const run = (cmd, noNode) => {
 
   /* pasted program messages stay errors; code too short to name asks which language */
   r = await go.call(null, await paste("curl: (6) Could not resolve host: example.invalid\nexit 6"));
-  ok(/PARALLEL DIAGNOSTIC/.test(r) && !/Which language/.test(r), "a pasted program message is diagnosed as an error, not offered as code");
+  ok(/PARALLEL DIAGNOSIS #MB-\d{4}/.test(r) && /From what you pasted: process curl failed \(exit 6\)/.test(r) && !/Which language/.test(r), "a pasted program message is diagnosed as an error (by the model-based engine), not offered as code", (r.match(/From what you pasted[^\n]*/) || [""])[0]);
   r = await go.call(null, await paste("x = load(cfg)\nrun(x, 3)"));
   ok(/Which language is this\?/.test(r), "two lines too short to name their language: it asks which language");
   await p.click('[data-dglang="python"]');

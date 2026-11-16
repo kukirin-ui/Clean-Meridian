@@ -1,0 +1,74 @@
+{
+  "id": "c-multi-syntax-and-type",
+  "title": "C: two independent faults (unclosed call paren and pointer-to-int)",
+  "category": "code",
+  "tags": [
+    "multi-fault",
+    "clean-code"
+  ],
+  "transcript": "meter.c:7:9: error: incompatible pointer to integer conversion initializing 'int' with an expression of type 'const char *' [-Wint-conversion]\n    7 |     int mhz = r.name;\n      |         ^     ~~~~~~\nmeter.c:8:34: error: expected ')'\n    8 |     printf(\"%s %d\\n\", r.name, mhz;\n      |                                  ^\nmeter.c:8:11: note: to match this '('\n    8 |     printf(\"%s %d\\n\", r.name, mhz;\n      |           ^\n2 errors generated.\n",
+  "provenance": {
+    "method": "captured",
+    "command": "clang -std=c11 -Werror=int-conversion -fsyntax-only meter.c",
+    "cwd": "tests/diag-heldout2/fixtures/c-multi-syntax-and-type",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout2/fixtures/c-multi-syntax-and-type",
+    "exit_code": 1,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone"
+  },
+  "observations": [
+    {
+      "source": "clang",
+      "component": "code.c.type",
+      "kind": "diagnostic",
+      "ok": false,
+      "severity": "error",
+      "file": "meter.c",
+      "line": 7,
+      "col": 9,
+      "code": "-Wint-conversion",
+      "message": "incompatible pointer to integer conversion initializing 'int' with an expression of type 'const char *'",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    },
+    {
+      "source": "clang",
+      "component": "code.c.syntax",
+      "kind": "diagnostic",
+      "ok": false,
+      "severity": "error",
+      "file": "meter.c",
+      "line": 8,
+      "col": 34,
+      "code": "err_expected",
+      "message": "expected ')'",
+      "evidence": "note: to match this '('",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "termux.app": true,
+    "termux.storage": true,
+    "resource.memory": true,
+    "resource.storage": true,
+    "android.net": true,
+    "net.dns": true,
+    "net.reach": true,
+    "project.folder": true,
+    "project.runsh": true,
+    "hw.cpu": true,
+    "pkg.clang": true,
+    "code.c.syntax": false,
+    "code.c.type": false,
+    "code.c.import": true,
+    "code.c.memory": true
+  },
+  "truth": [
+    "code.c.syntax",
+    "code.c.type"
+  ],
+  "notes": ""
+}

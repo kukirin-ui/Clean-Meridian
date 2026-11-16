@@ -1,0 +1,55 @@
+{
+  "id": "python-ssl-two-level",
+  "title": "pip: SSL module not available (openssl missing under python)",
+  "category": "system",
+  "tags": [
+    "dependency-up",
+    "misleading"
+  ],
+  "transcript": "WARNING: pip is configured with locations that require TLS/SSL, however the ssl module in Python is not available.\nCould not fetch URL https://pypi.org/simple/llama-cpp-python/: There was a problem confirming the ssl certificate: HTTPSConnectionPool(host='pypi.org', port=443): Max retries exceeded with url: /simple/llama-cpp-python/ (Caused by SSLError(\"Can't connect to HTTPS URL because the SSL module is not available.\")) - skipping\nERROR: Could not find a version that satisfies the requirement llama-cpp-python (from versions: none)\nERROR: No matching distribution found for llama-cpp-python\n",
+  "provenance": {
+    "method": "format-of-real-message, not captured on a phone",
+    "basis": "pip 23/24 output when CPython's _ssl cannot load"
+  },
+  "observations": [
+    {
+      "source": "pip",
+      "component": "project.deps",
+      "kind": "log",
+      "ok": false,
+      "severity": "error",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": "ERROR",
+      "message": "No matching distribution found for llama-cpp-python",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    },
+    {
+      "source": "pip",
+      "component": "log.pip",
+      "kind": "log",
+      "ok": false,
+      "severity": "warning",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": "WARNING",
+      "message": "the ssl module in Python is not available",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "pkg.openssl": false,
+    "pkg.python": true,
+    "project.deps": false,
+    "net.reach": true,
+    "net.dns": true
+  },
+  "truth": [
+    "pkg.openssl"
+  ],
+  "notes": "Reads like a missing PyPI package; the chain is project.deps <- python ssl module <- pkg.openssl. Check of project.deps fails (not installed) as a consequence."
+}

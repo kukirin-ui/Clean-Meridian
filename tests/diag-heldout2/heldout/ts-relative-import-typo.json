@@ -1,0 +1,59 @@
+{
+  "id": "ts-relative-import-typo",
+  "title": "TypeScript: TS2307 relative module path typo",
+  "category": "code",
+  "tags": [
+    "clean-code"
+  ],
+  "transcript": "index.ts(1,30): error TS2307: Cannot find module './utls' or its corresponding type declarations.\n",
+  "provenance": {
+    "method": "captured",
+    "command": "tsc --noEmit --strict index.ts",
+    "cwd": "tests/diag-heldout2/fixtures/ts-relative-import-typo",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout2/fixtures/ts-relative-import-typo",
+    "exit_code": 2,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone"
+  },
+  "observations": [
+    {
+      "source": "tsc",
+      "component": "code.typescript.import",
+      "kind": "diagnostic",
+      "ok": false,
+      "severity": "error",
+      "file": "index.ts",
+      "line": 1,
+      "col": 30,
+      "code": "TS2307",
+      "message": "Cannot find module './utls' or its corresponding type declarations.",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "termux.app": true,
+    "termux.storage": true,
+    "resource.memory": true,
+    "resource.storage": true,
+    "android.net": true,
+    "net.dns": true,
+    "net.reach": true,
+    "project.folder": true,
+    "project.runsh": true,
+    "hw.cpu": true,
+    "pkg.nodejs": true,
+    "code.typescript.syntax": true,
+    "code.typescript.type": true,
+    "code.typescript.import": false,
+    "code.typescript.memory": true,
+    "project.deps": true
+  },
+  "truth": [
+    "code.typescript.import"
+  ],
+  "notes": "utils.ts exists next to index.ts; the import path is misspelled. Nothing to install."
+}

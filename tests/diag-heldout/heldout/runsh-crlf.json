@@ -1,0 +1,46 @@
+{
+  "id": "runsh-crlf",
+  "title": "run.sh saved with Windows line endings (message names bash)",
+  "category": "system",
+  "tags": [
+    "misleading"
+  ],
+  "transcript": "/usr/bin/env: ‘bash\\r’: No such file or directory\n/usr/bin/env: use -[v]S to pass options in shebang lines\n",
+  "provenance": {
+    "method": "captured",
+    "command": "bash -c './run.sh'",
+    "cwd": "tests/diag-heldout/fixtures/runsh-crlf",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout/fixtures/runsh-crlf",
+    "exit_code": 127,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone"
+  },
+  "observations": [
+    {
+      "source": "bash",
+      "component": "proc.run.sh",
+      "kind": "process",
+      "ok": false,
+      "severity": "error",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": "exit:127",
+      "message": "/usr/bin/env: ‘bash\\r’: No such file or directory",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "project.runsh": false,
+    "pkg.bash": true,
+    "pkg.coreutils": true
+  },
+  "truth": [
+    "project.runsh"
+  ],
+  "notes": "Text suggests bash is missing; the real fault is CRLF in run.sh. On the phone env lives at /data/data/com.termux/files/usr/bin/env."
+}

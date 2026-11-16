@@ -1,0 +1,84 @@
+{
+  "id": "py-urlopen-refused-ollama",
+  "title": "Python urllib to Ollama 11434: [Errno 111] Connection refused",
+  "category": "system",
+  "tags": [
+    "server-down"
+  ],
+  "transcript": "Traceback (most recent call last):\n  File \"/usr/lib/python3.13/urllib/request.py\", line 1331, in do_open\n    h.request(req.get_method(), req.selector, req.data, headers,\n    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n              encode_chunked=req.has_header('Transfer-encoding'))\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.13/http/client.py\", line 1386, in request\n    self._send_request(method, url, body, headers, encode_chunked)\n    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.13/http/client.py\", line 1432, in _send_request\n    self.endheaders(body, encode_chunked=encode_chunked)\n    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.13/http/client.py\", line 1381, in endheaders\n    self._send_output(message_body, encode_chunked=encode_chunked)\n    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.13/http/client.py\", line 1141, in _send_output\n    self.send(msg)\n    ~~~~~~~~~^^^^^\n  File \"/usr/lib/python3.13/http/client.py\", line 1085, in send\n    self.connect()\n    ~~~~~~~~~~~~^^\n  File \"/usr/lib/python3.13/http/client.py\", line 1051, in connect\n    self.sock = self._create_connection(\n                ~~~~~~~~~~~~~~~~~~~~~~~^\n        (self.host,self.port), self.timeout, self.source_address)\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.13/socket.py\", line 868, in create_connection\n    raise exceptions[0]\n  File \"/usr/lib/python3.13/socket.py\", line 853, in create_connection\n    sock.connect(sa)\n    ~~~~~~~~~~~~^^^^\nConnectionRefusedError: [Errno 111] Connection refused\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"/home/claude/bbb/repo/tests/diag-heldout2/fixtures/py-urlopen-refused-ollama/ask.py\", line 10, in <module>\n    print(json.load(opener.open(req, timeout=5))[\"response\"])\n                    ~~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.13/urllib/request.py\", line 489, in open\n    response = self._open(req, data)\n  File \"/usr/lib/python3.13/urllib/request.py\", line 506, in _open\n    result = self._call_chain(self.handle_open, protocol, protocol +\n                              '_open', req)\n  File \"/usr/lib/python3.13/urllib/request.py\", line 466, in _call_chain\n    result = func(*args)\n  File \"/usr/lib/python3.13/urllib/request.py\", line 1360, in http_open\n    return self.do_open(http.client.HTTPConnection, req)\n           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.13/urllib/request.py\", line 1334, in do_open\n    raise URLError(err)\nurllib.error.URLError: <urlopen error [Errno 111] Connection refused>\n",
+  "provenance": {
+    "method": "captured",
+    "command": "python3 ask.py",
+    "cwd": "tests/diag-heldout2/fixtures/py-urlopen-refused-ollama",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout2/fixtures/py-urlopen-refused-ollama",
+    "exit_code": 1,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone",
+    "normalize": [
+      [
+        "File \"/\\S+/urllib/",
+        "File \"<stdlib>/urllib/"
+      ],
+      [
+        "File \"/\\S+/http/",
+        "File \"<stdlib>/http/"
+      ],
+      [
+        "File \"/\\S+/socket\\.py\"",
+        "File \"<stdlib>/socket.py\""
+      ],
+      [
+        ", line [0-9]+, in (?!<module>)",
+        ", line N, in "
+      ],
+      [
+        "^\\s+[~^]+\\s*$\\n",
+        ""
+      ]
+    ],
+    "env_dependent": "stdlib frame paths and line numbers depend on the python3 build"
+  },
+  "observations": [
+    {
+      "source": "python3",
+      "component": "proc.ollama",
+      "kind": "process",
+      "ok": false,
+      "severity": "error",
+      "file": "ask.py",
+      "line": 10,
+      "col": null,
+      "code": "ECONNREFUSED",
+      "message": "<urlopen error [Errno 111] Connection refused>",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "termux.app": true,
+    "termux.storage": true,
+    "resource.memory": true,
+    "resource.storage": true,
+    "android.net": true,
+    "net.dns": true,
+    "net.reach": true,
+    "project.folder": true,
+    "project.runsh": true,
+    "hw.cpu": true,
+    "pkg.python": true,
+    "pkg.ollama": true,
+    "code.python.syntax": true,
+    "code.python.type": true,
+    "code.python.import": true,
+    "code.python.memory": true,
+    "net.port.11434": true,
+    "proc.ollama": false
+  },
+  "truth": [
+    "proc.ollama"
+  ],
+  "notes": "`ollama serve` is not running. Loopback connection, the Wi-Fi state is irrelevant."
+}

@@ -1,0 +1,39 @@
+{
+  "id": "cannot-link-node-icu",
+  "title": "node fails to link: libicui18n missing",
+  "category": "system",
+  "tags": [
+    "misleading",
+    "dependency-up"
+  ],
+  "transcript": "CANNOT LINK EXECUTABLE \"node\": library \"libicui18n.so.76\" not found: needed by main executable\n",
+  "provenance": {
+    "method": "format-of-real-message, not captured on a phone",
+    "basis": "Android bionic linker error format"
+  },
+  "observations": [
+    {
+      "source": "linker",
+      "component": "proc.node",
+      "kind": "process",
+      "ok": false,
+      "severity": "fatal",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": "exit:1",
+      "message": "CANNOT LINK EXECUTABLE \"node\": library \"libicui18n.so.76\" not found",
+      "evidence": "needed by main executable",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "pkg.libicu": false,
+    "pkg.nodejs": true,
+    "termux.app": true
+  },
+  "truth": [
+    "pkg.libicu"
+  ],
+  "notes": "Names node; the fault is the libicu package (nodejs upgraded without libicu)."
+}

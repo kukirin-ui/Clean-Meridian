@@ -1,0 +1,61 @@
+{
+  "id": "c-multi-fault",
+  "title": "C: syntax error in one file and type error in another",
+  "category": "code",
+  "tags": [
+    "multi-fault"
+  ],
+  "transcript": "a.c: In function ‘add’:\na.c:2:17: error: expected ‘;’ before ‘}’ token\n    2 |     return a + b\n      |                 ^\n      |                 ;\n    3 | }\n      | ~                \nb.c: In function ‘run’:\nb.c:7:18: error: incompatible type for argument 1 of ‘score’\n    7 |     return score(t);\n      |                  ^\n      |                  |\n      |                  struct tok\nb.c:3:15: note: expected ‘int’ but argument is of type ‘struct tok’\n    3 | int score(int x) { return x * 2; }\n      |           ~~~~^\n",
+  "provenance": {
+    "method": "captured",
+    "command": "gcc -fsyntax-only a.c b.c",
+    "cwd": "tests/diag-heldout/fixtures/c-multi-fault",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout/fixtures/c-multi-fault",
+    "exit_code": 1,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone"
+  },
+  "observations": [
+    {
+      "source": "gcc",
+      "component": "code.c.syntax",
+      "kind": "diagnostic",
+      "ok": false,
+      "severity": "error",
+      "file": "a.c",
+      "line": 2,
+      "col": 17,
+      "code": null,
+      "message": "expected ‘;’ before ‘}’ token",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    },
+    {
+      "source": "gcc",
+      "component": "code.c.type",
+      "kind": "diagnostic",
+      "ok": false,
+      "severity": "error",
+      "file": "b.c",
+      "line": 7,
+      "col": 18,
+      "code": null,
+      "message": "incompatible type for argument 1 of ‘score’",
+      "evidence": "score(t)",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "code.c.syntax": false,
+    "code.c.type": false,
+    "code.c.import": true
+  },
+  "truth": [
+    "code.c.syntax",
+    "code.c.type"
+  ],
+  "notes": "Two independent faults."
+}

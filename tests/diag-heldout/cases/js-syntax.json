@@ -1,0 +1,49 @@
+{
+  "id": "js-syntax",
+  "title": "JavaScript: missing parenthesis",
+  "category": "code",
+  "tags": [],
+  "transcript": "/home/claude/bbb/repo/tests/diag-heldout/fixtures/js-syntax/server.js:4\n  res.end('ok';\n          ^^^^\n\nSyntaxError: missing ) after argument list\n    at wrapSafe (node:internal/modules/cjs/loader:1638:18)\n    at checkSyntax (node:internal/main/check_syntax:78:3)\n\nNode.js v22.22.0\n",
+  "provenance": {
+    "method": "captured",
+    "command": "/opt/node22/bin/node --check server.js",
+    "cwd": "tests/diag-heldout/fixtures/js-syntax",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout/fixtures/js-syntax",
+    "exit_code": 1,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone",
+    "normalize": [
+      [
+        "Node\\.js v[0-9.]+",
+        "Node.js vX"
+      ]
+    ]
+  },
+  "observations": [
+    {
+      "source": "node",
+      "component": "code.javascript.syntax",
+      "kind": "diagnostic",
+      "ok": false,
+      "severity": "error",
+      "file": "server.js",
+      "line": 4,
+      "col": null,
+      "code": "SyntaxError",
+      "message": "missing ) after argument list",
+      "evidence": "res.end('ok';",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "code.javascript.syntax": false,
+    "pkg.nodejs": true
+  },
+  "truth": [
+    "code.javascript.syntax"
+  ],
+  "notes": ""
+}

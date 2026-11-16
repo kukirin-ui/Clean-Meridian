@@ -1,0 +1,65 @@
+{
+  "id": "curl-connrefused-llama-server",
+  "title": "curl to llama-server: connection refused (server not running)",
+  "category": "system",
+  "tags": [
+    "server-down"
+  ],
+  "transcript": "curl: (7) Failed to connect to 127.0.0.1 port 18081 after 0 ms: Couldn't connect to server\n",
+  "provenance": {
+    "method": "captured",
+    "command": "curl -sS --noproxy '*' -X POST http://127.0.0.1:18081/completion -H 'Content-Type: application/json' -d @prompt.json",
+    "cwd": "tests/diag-heldout2/fixtures/curl-connrefused-llama-server",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout2/fixtures/curl-connrefused-llama-server",
+    "exit_code": 7,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone",
+    "normalize": [
+      [
+        "after [0-9]+ ms",
+        "after N ms"
+      ]
+    ]
+  },
+  "observations": [
+    {
+      "source": "curl",
+      "component": "proc.llama-server",
+      "kind": "process",
+      "ok": false,
+      "severity": "error",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": "curl:7",
+      "message": "Failed to connect to 127.0.0.1 port 18081",
+      "evidence": "Couldn't connect to server",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "termux.app": true,
+    "termux.storage": true,
+    "resource.memory": true,
+    "resource.storage": true,
+    "android.net": true,
+    "net.dns": true,
+    "net.reach": true,
+    "project.folder": true,
+    "project.runsh": true,
+    "hw.cpu": true,
+    "pkg.curl": true,
+    "pkg.libcurl": true,
+    "pkg.llama-cpp": true,
+    "net.port.18081": true,
+    "engine.llama": true,
+    "proc.llama-server": false
+  },
+  "truth": [
+    "proc.llama-server"
+  ],
+  "notes": "llama-server was never started (or exited). Port 18081 is free; nothing foreign holds it."
+}

@@ -1,0 +1,44 @@
+{
+  "id": "c-analyzer-use-after-free",
+  "title": "C: use-after-free found by clang static analyzer",
+  "category": "code",
+  "tags": [],
+  "transcript": "main.c:8:5: warning: Use of memory after it is freed [unix.Malloc]\n    8 |     return buf;\n      |     ^\nmain.c:12:15: note: Calling 'load_prompt'\n   12 |     char *p = load_prompt();\n      |               ^~~~~~~~~~~~~\nmain.c:5:17: note: Memory is allocated\n    5 |     char *buf = malloc(64);\n      |                 ^~~~~~~~~~\nmain.c:7:5: note: Memory is released\n    7 |     free(buf);\n      |     ^~~~~~~~~\nmain.c:8:5: note: Use of memory after it is freed\n    8 |     return buf;\n      |     ^      ~~~\n1 warning generated.\n",
+  "provenance": {
+    "method": "captured",
+    "command": "clang --analyze -Xclang -analyzer-output=text -o /dev/null main.c",
+    "cwd": "tests/diag-heldout/fixtures/c-analyzer-use-after-free",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout/fixtures/c-analyzer-use-after-free",
+    "exit_code": 0,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone"
+  },
+  "observations": [
+    {
+      "source": "clang-analyzer",
+      "component": "code.c.memory",
+      "kind": "diagnostic",
+      "ok": false,
+      "severity": "warning",
+      "file": "main.c",
+      "line": 8,
+      "col": 5,
+      "code": "unix.Malloc",
+      "message": "Use of memory after it is freed",
+      "evidence": "return buf;",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "code.c.memory": false,
+    "code.c.syntax": true,
+    "code.c.type": true
+  },
+  "truth": [
+    "code.c.memory"
+  ],
+  "notes": "Compiler exit status is 0; only the analyzer warning reveals the fault."
+}

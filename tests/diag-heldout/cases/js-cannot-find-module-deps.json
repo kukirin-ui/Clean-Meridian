@@ -1,0 +1,58 @@
+{
+  "id": "js-cannot-find-module-deps",
+  "title": "Node: dependency in package.json, node_modules missing",
+  "category": "code",
+  "tags": [
+    "ambiguous",
+    "dependency-up"
+  ],
+  "transcript": "node:internal/modules/cjs/loader:1386\n  throw err;\n  ^\n\nError: Cannot find module 'express'\nRequire stack:\n- /home/claude/bbb/repo/tests/diag-heldout/fixtures/js-cannot-find-module-deps/server.js\n    at Function._resolveFilename (node:internal/modules/cjs/loader:1383:15)\n    at defaultResolveImpl (node:internal/modules/cjs/loader:1025:19)\n    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1030:22)\n    at Function._load (node:internal/modules/cjs/loader:1192:37)\n    at TracingChannel.traceSync (node:diagnostics_channel:328:14)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:237:24)\n    at Module.require (node:internal/modules/cjs/loader:1463:12)\n    at require (node:internal/modules/helpers:147:16)\n    at Object.<anonymous> (/home/claude/bbb/repo/tests/diag-heldout/fixtures/js-cannot-find-module-deps/server.js:1:17)\n    at Module._compile (node:internal/modules/cjs/loader:1706:14) {\n  code: 'MODULE_NOT_FOUND',\n  requireStack: [\n    '/home/claude/bbb/repo/tests/diag-heldout/fixtures/js-cannot-find-module-deps/server.js'\n  ]\n}\n\nNode.js v22.22.0\n",
+  "provenance": {
+    "method": "captured",
+    "command": "/opt/node22/bin/node server.js",
+    "cwd": "tests/diag-heldout/fixtures/js-cannot-find-module-deps",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout/fixtures/js-cannot-find-module-deps",
+    "exit_code": 1,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone",
+    "normalize": [
+      [
+        "Node\\.js v[0-9.]+",
+        "Node.js vX"
+      ],
+      [
+        "\\(node:internal[^)]*\\)",
+        "(node:internal)"
+      ]
+    ]
+  },
+  "observations": [
+    {
+      "source": "node",
+      "component": "code.javascript.import",
+      "kind": "diagnostic",
+      "ok": false,
+      "severity": "error",
+      "file": "server.js",
+      "line": 1,
+      "col": null,
+      "code": "MODULE_NOT_FOUND",
+      "message": "Cannot find module 'express'",
+      "evidence": "require('express')",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "project.deps": false,
+    "code.javascript.import": false,
+    "pkg.nodejs": true,
+    "net.reach": true
+  },
+  "truth": [
+    "project.deps"
+  ],
+  "notes": "npm install was never run in the project folder."
+}

@@ -1,0 +1,51 @@
+{
+  "id": "meridian-chat-connect-refused",
+  "title": "Meridian Chat logcat: ConnectException to 127.0.0.1:8080 (server not started)",
+  "category": "system",
+  "tags": [
+    "server-down",
+    "misleading"
+  ],
+  "transcript": "11-15 10:12:03.551 14522 14610 E MeridianChat: request failed\n11-15 10:12:03.551 14522 14610 E MeridianChat: java.net.ConnectException: Failed to connect to /127.0.0.1:8080\n11-15 10:12:03.551 14522 14610 E MeridianChat: \tat okhttp3.internal.connection.RealConnection.connectSocket(RealConnection.kt:297)\n11-15 10:12:03.551 14522 14610 E MeridianChat: \tat okhttp3.internal.connection.RealConnection.connect(RealConnection.kt:207)\n11-15 10:12:03.551 14522 14610 E MeridianChat: Caused by: java.net.ConnectException: failed to connect to /127.0.0.1 (port 8080) from /127.0.0.1 (port 45672) after 10000ms: isConnected failed: ECONNREFUSED (Connection refused)\n",
+  "provenance": {
+    "method": "format-of-real-message, not captured on a phone",
+    "basis": "logcat threadtime format; OkHttp 4 / libcore ConnectException text"
+  },
+  "observations": [
+    {
+      "source": "logcat",
+      "component": "proc.llama-server",
+      "kind": "log",
+      "ok": false,
+      "severity": "error",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": "ECONNREFUSED",
+      "message": "Failed to connect to /127.0.0.1:8080",
+      "evidence": "isConnected failed: ECONNREFUSED (Connection refused)",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "termux.app": true,
+    "termux.storage": true,
+    "resource.memory": true,
+    "resource.storage": true,
+    "android.net": true,
+    "net.dns": true,
+    "net.reach": true,
+    "project.folder": true,
+    "project.runsh": true,
+    "hw.cpu": true,
+    "pkg.llama-cpp": true,
+    "engine.llama": true,
+    "proc.llama-server": false,
+    "net.port.8080": true,
+    "app.com.meridian.chat.crash": true
+  },
+  "truth": [
+    "proc.llama-server"
+  ],
+  "notes": "A handled exception in the app (no crash). The user never started llama-server in Termux. Loopback only: Wi-Fi state is irrelevant."
+}

@@ -1,0 +1,47 @@
+{
+  "id": "c-prinft-typo",
+  "title": "C: near-miss typo prinft instead of printf",
+  "category": "code",
+  "tags": [
+    "near-miss"
+  ],
+  "transcript": "main.c:5:5: error: call to undeclared function 'prinft'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]\n    5 |     prinft(\"tokens: %d\\n\", tokens);\n      |     ^\nmain.c:5:5: note: did you mean 'printf'?\n/usr/include/stdio.h:363:12: note: 'printf' declared here\n  363 | extern int printf (const char *__restrict __format, ...);\n      |            ^\n1 error generated.\n",
+  "provenance": {
+    "method": "captured",
+    "command": "clang -std=c11 -fsyntax-only main.c",
+    "cwd": "tests/diag-heldout/fixtures/c-prinft-typo",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout/fixtures/c-prinft-typo",
+    "exit_code": 1,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone"
+  },
+  "observations": [
+    {
+      "source": "clang",
+      "component": "code.c.type",
+      "kind": "diagnostic",
+      "ok": false,
+      "severity": "error",
+      "file": "main.c",
+      "line": 5,
+      "col": 5,
+      "code": "-Wimplicit-function-declaration",
+      "message": "call to undeclared function 'prinft'; ISO C99 and later do not support implicit function declarations",
+      "evidence": "prinft(\"tokens: %d\\n\", tokens);",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "code.c.type": false,
+    "code.c.syntax": true,
+    "code.c.import": true,
+    "pkg.clang": true
+  },
+  "truth": [
+    "code.c.type"
+  ],
+  "notes": "Undeclared identifier is a semantic (type/name) error, not a parse error. stdio.h is present; the clang note points at printf."
+}

@@ -1,0 +1,64 @@
+{
+  "id": "llama-selfbuilt-sigill",
+  "title": "Self-built llama-cli: Illegal instruction (built for SVE, CPU has none)",
+  "category": "system",
+  "tags": [
+    "cpu-mismatch"
+  ],
+  "transcript": "~/llama.cpp $ ./build/bin/llama-cli -m ~/models/Llama-3.2-3B-Instruct-Q4_K_M.gguf -p \"hello\" -n 32\nIllegal instruction\n",
+  "provenance": {
+    "method": "format-of-real-message, not captured on a phone",
+    "basis": "bash job report for SIGILL in a Termux session"
+  },
+  "observations": [
+    {
+      "source": "bash",
+      "component": "proc.llama-cli",
+      "kind": "crash",
+      "ok": false,
+      "severity": "fatal",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": "SIGILL",
+      "message": "Illegal instruction",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    },
+    {
+      "source": "monitor",
+      "component": "hw.cpu",
+      "kind": "resource",
+      "ok": true,
+      "severity": "info",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": null,
+      "message": "CPU features read from /proc/cpuinfo",
+      "evidence": "fp asimd evtstrm aes pmull sha1 sha2 crc32 atomics fphp asimdhp cpuid asimdrdm lrcpc dcpop asimddp",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "termux.app": true,
+    "termux.storage": true,
+    "resource.memory": true,
+    "resource.storage": true,
+    "android.net": true,
+    "net.dns": true,
+    "net.reach": true,
+    "project.folder": true,
+    "project.runsh": true,
+    "hw.cpu": true,
+    "pkg.llama-cpp": true,
+    "pkg.clang": true,
+    "pkg.cmake": true,
+    "engine.llama": false,
+    "proc.llama-cli": false
+  },
+  "truth": [
+    "engine.llama"
+  ],
+  "notes": "The user's own build used GGML_CPU_ARM_ARCH=armv9-a+sve2 from a guide for a newer SoC. The CPU is a normal armv8.2 core; the packaged llama-cpp (pkg) works."
+}

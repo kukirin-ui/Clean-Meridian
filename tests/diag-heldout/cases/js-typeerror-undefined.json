@@ -1,0 +1,54 @@
+{
+  "id": "js-typeerror-undefined",
+  "title": "Node: reading property of undefined",
+  "category": "code",
+  "tags": [],
+  "transcript": "/home/claude/bbb/repo/tests/diag-heldout/fixtures/js-typeerror-undefined/app.js:2\nconsole.log(cfg.model.path);\n                      ^\n\nTypeError: Cannot read properties of undefined (reading 'path')\n    at Object.<anonymous> (/home/claude/bbb/repo/tests/diag-heldout/fixtures/js-typeerror-undefined/app.js:2:23)\n    at Module._compile (node:internal/modules/cjs/loader:1706:14)\n    at Object..js (node:internal/modules/cjs/loader:1839:10)\n    at Module.load (node:internal/modules/cjs/loader:1441:32)\n    at Function._load (node:internal/modules/cjs/loader:1263:12)\n    at TracingChannel.traceSync (node:diagnostics_channel:328:14)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:237:24)\n    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)\n    at node:internal/main/run_main_module:36:49\n\nNode.js v22.22.0\n",
+  "provenance": {
+    "method": "captured",
+    "command": "/opt/node22/bin/node app.js",
+    "cwd": "tests/diag-heldout/fixtures/js-typeerror-undefined",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout/fixtures/js-typeerror-undefined",
+    "exit_code": 1,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone",
+    "normalize": [
+      [
+        "Node\\.js v[0-9.]+",
+        "Node.js vX"
+      ],
+      [
+        "\\(node:internal[^)]*\\)",
+        "(node:internal)"
+      ]
+    ]
+  },
+  "observations": [
+    {
+      "source": "node",
+      "component": "code.javascript.type",
+      "kind": "diagnostic",
+      "ok": false,
+      "severity": "error",
+      "file": "app.js",
+      "line": 2,
+      "col": 23,
+      "code": "TypeError",
+      "message": "Cannot read properties of undefined (reading 'path')",
+      "evidence": "console.log(cfg.model.path);",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "code.javascript.type": false,
+    "code.javascript.syntax": true,
+    "pkg.nodejs": true
+  },
+  "truth": [
+    "code.javascript.type"
+  ],
+  "notes": ""
+}

@@ -1,0 +1,51 @@
+{
+  "id": "rsync-xxhash-dep-broken",
+  "title": "rsync: libxxhash.so.0 not found (rsync package intact)",
+  "category": "system",
+  "tags": [
+    "dependency-up"
+  ],
+  "transcript": "CANNOT LINK EXECUTABLE \"rsync\": library \"libxxhash.so.0\" not found: needed by main executable\n",
+  "provenance": {
+    "method": "format-of-real-message, not captured on a phone",
+    "basis": "Android bionic linker error format, direct dependency"
+  },
+  "observations": [
+    {
+      "source": "linker",
+      "component": "proc.rsync",
+      "kind": "process",
+      "ok": false,
+      "severity": "fatal",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": "exit:1",
+      "message": "CANNOT LINK EXECUTABLE \"rsync\": library \"libxxhash.so.0\" not found",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "termux.app": true,
+    "termux.storage": true,
+    "resource.memory": true,
+    "resource.storage": true,
+    "android.net": true,
+    "net.dns": true,
+    "net.reach": true,
+    "project.folder": true,
+    "project.runsh": true,
+    "hw.cpu": true,
+    "pkg.rsync": true,
+    "pkg.xxhash": false,
+    "pkg.openssl": true,
+    "pkg.zstd": true,
+    "pkg.liblz4": true,
+    "proc.rsync": false
+  },
+  "truth": [
+    "pkg.xxhash"
+  ],
+  "notes": "dpkg check of rsync passes; xxhash files were deleted."
+}

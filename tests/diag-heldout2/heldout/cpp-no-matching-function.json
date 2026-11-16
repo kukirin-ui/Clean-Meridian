@@ -1,0 +1,59 @@
+{
+  "id": "cpp-no-matching-function",
+  "title": "C++: no matching function (std::string passed as int)",
+  "category": "code",
+  "tags": [
+    "clean-code"
+  ],
+  "transcript": "probe.cpp:14:25: error: no matching function for call to 'score'\n   14 |     std::printf(\"%d\\n\", score(temps, limit));\n      |                         ^~~~~\nprobe.cpp:5:12: note: candidate function not viable: no known conversion from 'std::string' (aka 'basic_string<char>') to 'int' for 2nd argument\n    5 | static int score(const std::vector<int>& temps, int limit) {\n      |            ^                                    ~~~~~~~~~\n1 error generated.\n",
+  "provenance": {
+    "method": "captured",
+    "command": "clang++ -std=c++17 -fsyntax-only probe.cpp",
+    "cwd": "tests/diag-heldout2/fixtures/cpp-no-matching-function",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout2/fixtures/cpp-no-matching-function",
+    "exit_code": 1,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone"
+  },
+  "observations": [
+    {
+      "source": "clang++",
+      "component": "code.cpp.type",
+      "kind": "diagnostic",
+      "ok": false,
+      "severity": "error",
+      "file": "probe.cpp",
+      "line": 14,
+      "col": 25,
+      "code": "err_ovl_no_viable_function_in_call",
+      "message": "no matching function for call to 'score'",
+      "evidence": "no known conversion from 'std::string' (aka 'basic_string<char>') to 'int' for 2nd argument",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "termux.app": true,
+    "termux.storage": true,
+    "resource.memory": true,
+    "resource.storage": true,
+    "android.net": true,
+    "net.dns": true,
+    "net.reach": true,
+    "project.folder": true,
+    "project.runsh": true,
+    "hw.cpu": true,
+    "pkg.clang": true,
+    "pkg.libc++": true,
+    "code.cpp.syntax": true,
+    "code.cpp.type": false,
+    "code.cpp.import": true,
+    "code.cpp.memory": true
+  },
+  "truth": [
+    "code.cpp.type"
+  ],
+  "notes": ""
+}

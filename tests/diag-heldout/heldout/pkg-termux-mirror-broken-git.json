@@ -1,0 +1,38 @@
+{
+  "id": "pkg-termux-mirror-broken-git",
+  "title": "git clone: Could not resolve host github.com",
+  "category": "system",
+  "tags": [
+    "ambiguous"
+  ],
+  "transcript": "Cloning into 'llama.cpp'...\nfatal: unable to access 'https://github.com/ggml-org/llama.cpp.git/': Could not resolve host: github.com\n",
+  "provenance": {
+    "method": "format-of-real-message, not captured on a phone",
+    "basis": "git over libcurl error format"
+  },
+  "observations": [
+    {
+      "source": "git",
+      "component": "net.dns",
+      "kind": "log",
+      "ok": false,
+      "severity": "error",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": "curl:6",
+      "message": "Could not resolve host: github.com",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "net.reach": false,
+    "net.dns": false,
+    "pkg.git": true
+  },
+  "truth": [
+    "net.reach"
+  ],
+  "notes": "Mobile data off. Like curl-resolve-offline, the root is reachability."
+}

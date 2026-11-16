@@ -1,0 +1,36 @@
+{
+  "id": "sdcard-ls",
+  "title": "ls /sdcard Permission denied (no termux-setup-storage)",
+  "category": "system",
+  "tags": [],
+  "transcript": "ls: cannot open directory '/sdcard/': Permission denied\n",
+  "provenance": {
+    "method": "format-of-real-message, not captured on a phone",
+    "basis": "GNU coreutils ls message"
+  },
+  "observations": [
+    {
+      "source": "ls",
+      "component": "termux.storage",
+      "kind": "log",
+      "ok": false,
+      "severity": "error",
+      "file": "/sdcard/",
+      "line": null,
+      "col": null,
+      "code": "EACCES",
+      "message": "cannot open directory '/sdcard/': Permission denied",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "termux.storage": false,
+    "termux.app": true,
+    "resource.storage": true
+  },
+  "truth": [
+    "termux.storage"
+  ],
+  "notes": ""
+}

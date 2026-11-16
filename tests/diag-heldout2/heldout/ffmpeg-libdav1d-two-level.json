@@ -1,0 +1,49 @@
+{
+  "id": "ffmpeg-libdav1d-two-level",
+  "title": "ffmpeg: libdav1d.so.7 not found, needed by libavcodec",
+  "category": "system",
+  "tags": [
+    "library-depth-2",
+    "dependency-up"
+  ],
+  "transcript": "CANNOT LINK EXECUTABLE \"ffmpeg\": library \"libdav1d.so.7\" not found: needed by /data/data/com.termux/files/usr/lib/libavcodec.so.61 in namespace (default)\n",
+  "provenance": {
+    "method": "format-of-real-message, not captured on a phone",
+    "basis": "Android bionic linker error format (Android 10+)"
+  },
+  "observations": [
+    {
+      "source": "linker",
+      "component": "proc.ffmpeg",
+      "kind": "process",
+      "ok": false,
+      "severity": "fatal",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": "exit:1",
+      "message": "CANNOT LINK EXECUTABLE \"ffmpeg\": library \"libdav1d.so.7\" not found",
+      "evidence": "needed by /data/data/com.termux/files/usr/lib/libavcodec.so.61",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "termux.app": true,
+    "termux.storage": true,
+    "resource.memory": true,
+    "resource.storage": true,
+    "android.net": true,
+    "net.dns": true,
+    "net.reach": true,
+    "project.folder": true,
+    "project.runsh": true,
+    "hw.cpu": true,
+    "pkg.ffmpeg": true,
+    "pkg.libdav1d": false,
+    "proc.ffmpeg": false
+  },
+  "truth": [
+    "pkg.libdav1d"
+  ],
+  "notes": "ffmpeg -> libavcodec (both from package ffmpeg, intact) -> libdav1d (removed by a partial upgrade)."
+}

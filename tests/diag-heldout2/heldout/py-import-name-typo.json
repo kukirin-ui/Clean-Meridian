@@ -1,0 +1,66 @@
+{
+  "id": "py-import-name-typo",
+  "title": "Python: cannot import name 'loadz' from json",
+  "category": "code",
+  "tags": [
+    "clean-code"
+  ],
+  "transcript": "Traceback (most recent call last):\n  File \"/home/claude/bbb/repo/tests/diag-heldout2/fixtures/py-import-name-typo/cfg.py\", line 1, in <module>\n    from json import loadz\nImportError: cannot import name 'loadz' from 'json' (/usr/lib/python3.13/json/__init__.py). Did you mean: 'load'?\n",
+  "provenance": {
+    "method": "captured",
+    "command": "python3 cfg.py",
+    "cwd": "tests/diag-heldout2/fixtures/py-import-name-typo",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout2/fixtures/py-import-name-typo",
+    "exit_code": 1,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone",
+    "normalize": [
+      [
+        "\\(/\\S+/json/__init__\\.py\\)",
+        "(<stdlib>/json/__init__.py)"
+      ]
+    ],
+    "env_dependent": "the stdlib path in the ImportError depends on where python3 is installed"
+  },
+  "observations": [
+    {
+      "source": "python3",
+      "component": "code.python.import",
+      "kind": "diagnostic",
+      "ok": false,
+      "severity": "error",
+      "file": "cfg.py",
+      "line": 1,
+      "col": null,
+      "code": "ImportError",
+      "message": "cannot import name 'loadz' from 'json'",
+      "evidence": "from json import loadz",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "termux.app": true,
+    "termux.storage": true,
+    "resource.memory": true,
+    "resource.storage": true,
+    "android.net": true,
+    "net.dns": true,
+    "net.reach": true,
+    "project.folder": true,
+    "project.runsh": true,
+    "hw.cpu": true,
+    "pkg.python": true,
+    "code.python.syntax": true,
+    "code.python.type": true,
+    "code.python.import": false,
+    "code.python.memory": true,
+    "project.deps": true
+  },
+  "truth": [
+    "code.python.import"
+  ],
+  "notes": "json is the standard library; the name is misspelled, nothing is missing from the system."
+}

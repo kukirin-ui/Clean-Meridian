@@ -1,0 +1,58 @@
+{
+  "id": "java-unclosed-brace",
+  "title": "Java: reached end of file while parsing (unclosed if block)",
+  "category": "code",
+  "tags": [
+    "clean-code"
+  ],
+  "transcript": "Main.java:7: error: reached end of file while parsing\n    }\n     ^\n1 error\n",
+  "provenance": {
+    "method": "captured",
+    "command": "env -u JAVA_TOOL_OPTIONS javac -d /tmp/diag-heldout2-javac Main.java",
+    "cwd": "tests/diag-heldout2/fixtures/java-unclosed-brace",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout2/fixtures/java-unclosed-brace",
+    "exit_code": 1,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone"
+  },
+  "observations": [
+    {
+      "source": "javac",
+      "component": "code.java.syntax",
+      "kind": "diagnostic",
+      "ok": false,
+      "severity": "error",
+      "file": "Main.java",
+      "line": 7,
+      "col": 6,
+      "code": "compiler.err.premature.eof",
+      "message": "reached end of file while parsing",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "termux.app": true,
+    "termux.storage": true,
+    "resource.memory": true,
+    "resource.storage": true,
+    "android.net": true,
+    "net.dns": true,
+    "net.reach": true,
+    "project.folder": true,
+    "project.runsh": true,
+    "hw.cpu": true,
+    "pkg.openjdk-21": true,
+    "code.java.syntax": false,
+    "code.java.type": true,
+    "code.java.import": true,
+    "code.java.memory": true
+  },
+  "truth": [
+    "code.java.syntax"
+  ],
+  "notes": ""
+}

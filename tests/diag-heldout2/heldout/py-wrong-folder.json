@@ -1,0 +1,56 @@
+{
+  "id": "py-wrong-folder",
+  "title": "python3 main.py from the parent folder of the project",
+  "category": "system",
+  "tags": [],
+  "transcript": "python3: can't open file '/home/claude/bbb/repo/tests/diag-heldout2/fixtures/py-wrong-folder/main.py': [Errno 2] No such file or directory\n",
+  "provenance": {
+    "method": "captured",
+    "command": "python3 main.py",
+    "cwd": "tests/diag-heldout2/fixtures/py-wrong-folder",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout2/fixtures/py-wrong-folder",
+    "exit_code": 2,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone"
+  },
+  "observations": [
+    {
+      "source": "python3",
+      "component": "project.folder",
+      "kind": "process",
+      "ok": false,
+      "severity": "error",
+      "file": "main.py",
+      "line": null,
+      "col": null,
+      "code": "ENOENT",
+      "message": "can't open file",
+      "evidence": "[Errno 2] No such file or directory",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "termux.app": true,
+    "termux.storage": true,
+    "resource.memory": true,
+    "resource.storage": true,
+    "android.net": true,
+    "net.dns": true,
+    "net.reach": true,
+    "project.folder": false,
+    "project.runsh": true,
+    "hw.cpu": true,
+    "pkg.python": true,
+    "code.python.syntax": true,
+    "code.python.type": true,
+    "code.python.import": true,
+    "code.python.memory": true
+  },
+  "truth": [
+    "project.folder"
+  ],
+  "notes": "main.py lives in meridian-bot/; the user ran it one directory up."
+}

@@ -1,0 +1,59 @@
+{
+  "id": "go-unused-import",
+  "title": "Go: imported and not used",
+  "category": "code",
+  "tags": [
+    "clean-code"
+  ],
+  "transcript": "# command-line-arguments\n./main.go:5:2: \"os\" imported and not used\n",
+  "provenance": {
+    "method": "captured",
+    "command": "go build -o /dev/null main.go",
+    "cwd": "tests/diag-heldout2/fixtures/go-unused-import",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout2/fixtures/go-unused-import",
+    "exit_code": 1,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8",
+      "GO111MODULE": "off"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone"
+  },
+  "observations": [
+    {
+      "source": "go build",
+      "component": "code.go.import",
+      "kind": "diagnostic",
+      "ok": false,
+      "severity": "error",
+      "file": "main.go",
+      "line": 5,
+      "col": 2,
+      "code": "UnusedImport",
+      "message": "\"os\" imported and not used",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "termux.app": true,
+    "termux.storage": true,
+    "resource.memory": true,
+    "resource.storage": true,
+    "android.net": true,
+    "net.dns": true,
+    "net.reach": true,
+    "project.folder": true,
+    "project.runsh": true,
+    "hw.cpu": true,
+    "pkg.golang": true,
+    "code.go.syntax": true,
+    "code.go.type": true,
+    "code.go.import": false,
+    "code.go.memory": true
+  },
+  "truth": [
+    "code.go.import"
+  ],
+  "notes": ""
+}

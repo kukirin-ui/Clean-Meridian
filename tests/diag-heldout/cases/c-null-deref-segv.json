@@ -1,0 +1,65 @@
+{
+  "id": "c-null-deref-segv",
+  "title": "C: NULL dereference segfault at runtime",
+  "category": "code",
+  "tags": [],
+  "transcript": "bash: line 1:  2125 Segmentation fault      ./crash\n",
+  "provenance": {
+    "method": "captured",
+    "command": "ulimit -c 0; clang -O0 -o crash main.c && ./crash; rc=$?; rm -f crash; exit $rc",
+    "cwd": "tests/diag-heldout/fixtures/c-null-deref-segv",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout/fixtures/c-null-deref-segv",
+    "exit_code": 139,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone",
+    "normalize": [
+      [
+        "line 1: +[0-9]+ Segmentation fault",
+        "line 1: <PID> Segmentation fault"
+      ]
+    ]
+  },
+  "observations": [
+    {
+      "source": "bash",
+      "component": "proc.crash",
+      "kind": "process",
+      "ok": false,
+      "severity": "error",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": "signal:SIGSEGV",
+      "message": "Segmentation fault",
+      "evidence": "./crash exited with status 139",
+      "ts": "2026-11-15T10:00:00Z"
+    },
+    {
+      "source": "monitor",
+      "component": "resource.memory",
+      "kind": "resource",
+      "ok": true,
+      "severity": "info",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": null,
+      "message": "MemAvailable normal",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "code.c.memory": false,
+    "resource.memory": true,
+    "code.c.syntax": true,
+    "code.c.type": true
+  },
+  "truth": [
+    "code.c.memory"
+  ],
+  "notes": "Only the shell's crash line is visible; a static analyzer probe of code.c.memory would flag the NULL deref."
+}

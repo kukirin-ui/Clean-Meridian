@@ -1,0 +1,45 @@
+{
+  "id": "runsh-missing",
+  "title": "Project folder present but run.sh missing",
+  "category": "system",
+  "tags": [
+    "ambiguous"
+  ],
+  "transcript": "bash: line 1: ./run.sh: No such file or directory\n",
+  "provenance": {
+    "method": "captured",
+    "command": "bash -c './run.sh'",
+    "cwd": "tests/diag-heldout/fixtures/runsh-missing",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout/fixtures/runsh-missing",
+    "exit_code": 127,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone"
+  },
+  "observations": [
+    {
+      "source": "bash",
+      "component": "proc.run.sh",
+      "kind": "process",
+      "ok": false,
+      "severity": "error",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": "exit:127",
+      "message": "./run.sh: No such file or directory",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "project.runsh": false,
+    "project.folder": true
+  },
+  "truth": [
+    "project.runsh"
+  ],
+  "notes": "Pair with node-wrong-folder: 'No such file' can mean the launcher or the whole folder."
+}

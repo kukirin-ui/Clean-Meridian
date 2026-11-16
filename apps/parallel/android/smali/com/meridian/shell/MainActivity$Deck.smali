@@ -5229,3 +5229,27 @@
 
     return-void
 .end method
+
+.method public netEvidence()Ljava/lang/String;
+    .locals 1
+    .annotation runtime Landroid/webkit/JavascriptInterface;
+    .end annotation
+
+    # Diagnose: the phone's own network evidence (build-java NetEvidence.poll). Never blocks: the first call starts one
+    # measurement on a background thread and answers {"state":"running"}; a later call answers the result.
+    :try_start_0
+    iget-object v0, p0, Lcom/meridian/shell/MainActivity$Deck;->this$0:Lcom/meridian/shell/MainActivity;
+
+    invoke-static {v0}, Lcom/meridian/shell/NetEvidence;->poll(Landroid/content/Context;)Ljava/lang/String;
+
+    move-result-object v0
+    :try_end_0
+    .catch Ljava/lang/Throwable; {:try_start_0 .. :try_end_0} :catch_0
+
+    return-object v0
+
+    :catch_0
+    const-string v0, ""
+
+    return-object v0
+.end method

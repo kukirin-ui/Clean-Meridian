@@ -1,0 +1,38 @@
+{
+  "id": "termux-api-cmd-missing",
+  "title": "termux-battery-status: command not found",
+  "category": "system",
+  "tags": [
+    "ambiguous"
+  ],
+  "transcript": "bash: termux-battery-status: command not found\n",
+  "provenance": {
+    "method": "format-of-real-message, not captured on a phone",
+    "basis": "bash command-not-found message"
+  },
+  "observations": [
+    {
+      "source": "bash",
+      "component": "proc.termux-battery-status",
+      "kind": "process",
+      "ok": false,
+      "severity": "error",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": "exit:127",
+      "message": "termux-battery-status: command not found",
+      "evidence": "termux-battery-status",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "pkg.termux-api": false,
+    "termux.api": true,
+    "termux.app": true
+  },
+  "truth": [
+    "pkg.termux-api"
+  ],
+  "notes": "The Termux:API Android app is installed; the termux-api CLI package is not. Engines must not blame termux.api."
+}

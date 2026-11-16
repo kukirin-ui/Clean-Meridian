@@ -1,0 +1,43 @@
+{
+  "id": "ts-type",
+  "title": "TypeScript: string passed where number expected",
+  "category": "code",
+  "tags": [],
+  "transcript": "app.ts(5,9): error TS2345: Argument of type 'string' is not assignable to parameter of type 'number'.\n",
+  "provenance": {
+    "method": "captured",
+    "command": "tsc --noEmit --pretty false app.ts",
+    "cwd": "tests/diag-heldout/fixtures/ts-type",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout/fixtures/ts-type",
+    "exit_code": 2,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone"
+  },
+  "observations": [
+    {
+      "source": "tsc",
+      "component": "code.typescript.type",
+      "kind": "diagnostic",
+      "ok": false,
+      "severity": "error",
+      "file": "app.ts",
+      "line": 5,
+      "col": 9,
+      "code": "TS2345",
+      "message": "Argument of type 'string' is not assignable to parameter of type 'number'.",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "code.typescript.type": false,
+    "code.typescript.syntax": true
+  },
+  "truth": [
+    "code.typescript.type"
+  ],
+  "notes": ""
+}

@@ -78,7 +78,7 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
   ok(await p.evaluate(() => { const d = document.querySelector('[data-pdiag="0"]'); return planSteps[0].st === "bad" && d && !d.hidden; }), "a failed step shows Diagnose", await p.evaluate(() => planSteps[0].txt));
   await p.evaluate(() => document.querySelector('[data-pdiag="0"]').click()); await p.waitForTimeout(1500);
   const dgx = await p.evaluate(() => ({ view: typeof view === "string" ? view : "", text: (document.getElementById("dgres") || document.body).innerText }));
-  ok(dgx.view === "diagnose" && /PARALLEL DIAGNOSTIC/.test(dgx.text) && /explode-now --hard/.test(dgx.text), "Diagnose opens the diagnosis for that step", dgx.view + " / " + dgx.text.slice(0, 80).replace(/\n/g, " "));
+  ok(dgx.view === "diagnose" && /PARALLEL DIAGNOSIS #MB-\d{4}/.test(dgx.text) && /explode-now --hard/.test(dgx.text), "Diagnose opens the diagnosis for that step", dgx.view + " / " + dgx.text.slice(0, 80).replace(/\n/g, " "));
   ok(!errs.length, "no page errors", errs.slice(0, 3).join(" | "));
   await b.close(); process.exit(fails ? 1 : 0);
 })();

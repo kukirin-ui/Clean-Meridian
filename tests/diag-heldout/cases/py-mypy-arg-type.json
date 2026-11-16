@@ -1,0 +1,43 @@
+{
+  "id": "py-mypy-arg-type",
+  "title": "Python: mypy argument type error",
+  "category": "code",
+  "tags": [],
+  "transcript": "app.py:5: error: Argument 1 to \"set_threads\" has incompatible type \"str\"; expected \"int\"  [arg-type]\n",
+  "provenance": {
+    "method": "captured",
+    "command": "mypy --no-error-summary --cache-dir=/dev/null app.py",
+    "cwd": "tests/diag-heldout/fixtures/py-mypy-arg-type",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout/fixtures/py-mypy-arg-type",
+    "exit_code": 1,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone"
+  },
+  "observations": [
+    {
+      "source": "mypy",
+      "component": "code.python.type",
+      "kind": "diagnostic",
+      "ok": false,
+      "severity": "error",
+      "file": "app.py",
+      "line": 5,
+      "col": null,
+      "code": "arg-type",
+      "message": "Argument 1 to \"set_threads\" has incompatible type \"str\"; expected \"int\"",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "code.python.type": false,
+    "code.python.syntax": true
+  },
+  "truth": [
+    "code.python.type"
+  ],
+  "notes": "Program would run (prints 'threads 4'); only the type checker reports it."
+}

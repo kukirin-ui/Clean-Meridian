@@ -1,0 +1,81 @@
+{
+  "id": "node-signal9-phantom-killer",
+  "title": "Termux session ends with signal 9, plenty of RAM (phantom process killer)",
+  "category": "system",
+  "tags": [
+    "signal9",
+    "misleading"
+  ],
+  "transcript": "~/meridian-web $ node server.js &\n[1] 23456\n~/meridian-web $ dashboard on 8090\n\n[Process completed (signal 9) - press Enter]\n",
+  "provenance": {
+    "method": "format-of-real-message, not captured on a phone",
+    "basis": "Termux terminal session end banner"
+  },
+  "observations": [
+    {
+      "source": "termux",
+      "component": "proc.node",
+      "kind": "process",
+      "ok": false,
+      "severity": "fatal",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": "SIGKILL",
+      "message": "[Process completed (signal 9) - press Enter]",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    },
+    {
+      "source": "monitor",
+      "component": "resource.memory",
+      "kind": "resource",
+      "ok": true,
+      "severity": "info",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": null,
+      "message": "MemAvailable 5.9 GB of 11.2 GB",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    },
+    {
+      "source": "monitor",
+      "component": "termux.app",
+      "kind": "log",
+      "ok": false,
+      "severity": "warning",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": null,
+      "message": "ActivityManager: Killing PhantomProcessRecord {b2c9e5f 23456:com.termux/u0a287}: Trying to kill phantom processes, too many phantom processes",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "termux.app": false,
+    "termux.storage": true,
+    "resource.memory": true,
+    "resource.storage": true,
+    "android.net": true,
+    "net.dns": true,
+    "net.reach": true,
+    "project.folder": true,
+    "project.runsh": true,
+    "hw.cpu": true,
+    "pkg.nodejs": true,
+    "code.javascript.syntax": true,
+    "code.javascript.type": true,
+    "code.javascript.import": true,
+    "code.javascript.memory": true,
+    "proc.node": false,
+    "net.port.8090": true
+  },
+  "truth": [
+    "termux.app"
+  ],
+  "notes": "Android 12+ phantom-process limit kills Termux children. termux.app here covers the Android-side restrictions applied to the Termux app (fix: disable child-process restrictions / phantom killer)."
+}

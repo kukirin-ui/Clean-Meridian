@@ -1,0 +1,43 @@
+{
+  "id": "py-indentation",
+  "title": "Python: inconsistent dedent",
+  "category": "code",
+  "tags": [],
+  "transcript": "  File \"/home/claude/bbb/repo/tests/diag-heldout/fixtures/py-indentation/app.py\", line 3\n    print(model)\n                ^\nIndentationError: unindent does not match any outer indentation level\n",
+  "provenance": {
+    "method": "captured",
+    "command": "python3 app.py",
+    "cwd": "tests/diag-heldout/fixtures/py-indentation",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout/fixtures/py-indentation",
+    "exit_code": 1,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone"
+  },
+  "observations": [
+    {
+      "source": "python3",
+      "component": "code.python.syntax",
+      "kind": "diagnostic",
+      "ok": false,
+      "severity": "error",
+      "file": "app.py",
+      "line": 3,
+      "col": null,
+      "code": "IndentationError",
+      "message": "unindent does not match any outer indentation level",
+      "evidence": "print(model)",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "code.python.syntax": false,
+    "pkg.python": true
+  },
+  "truth": [
+    "code.python.syntax"
+  ],
+  "notes": ""
+}

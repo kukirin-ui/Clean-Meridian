@@ -1,0 +1,49 @@
+{
+  "id": "no-space-left",
+  "title": "cp model: No space left on device",
+  "category": "system",
+  "tags": [],
+  "transcript": "cp: error writing '/data/data/com.termux/files/home/models/qwen2.5-3b-instruct-q4_k_m.gguf': No space left on device\n",
+  "provenance": {
+    "method": "format-of-real-message, not captured on a phone",
+    "basis": "GNU coreutils cp ENOSPC message"
+  },
+  "observations": [
+    {
+      "source": "cp",
+      "component": "log.shell",
+      "kind": "log",
+      "ok": false,
+      "severity": "error",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": "ENOSPC",
+      "message": "No space left on device",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    },
+    {
+      "source": "monitor",
+      "component": "resource.storage",
+      "kind": "resource",
+      "ok": false,
+      "severity": "warning",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": null,
+      "message": "/data free 112 MB (99% used)",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "resource.storage": false,
+    "termux.storage": true
+  },
+  "truth": [
+    "resource.storage"
+  ],
+  "notes": ""
+}

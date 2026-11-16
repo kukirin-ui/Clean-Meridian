@@ -1,0 +1,46 @@
+{
+  "id": "go-undefined",
+  "title": "Go: undefined fmt.Printn",
+  "category": "code",
+  "tags": [
+    "near-miss"
+  ],
+  "transcript": "# command-line-arguments\n./main.go:6:6: undefined: fmt.Printn\n",
+  "provenance": {
+    "method": "captured",
+    "command": "go build -o /dev/null main.go",
+    "cwd": "tests/diag-heldout/fixtures/go-undefined",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout/fixtures/go-undefined",
+    "exit_code": 1,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone"
+  },
+  "observations": [
+    {
+      "source": "go",
+      "component": "code.go.type",
+      "kind": "diagnostic",
+      "ok": false,
+      "severity": "error",
+      "file": "main.go",
+      "line": 6,
+      "col": 6,
+      "code": "UndeclaredImportedName",
+      "message": "undefined: fmt.Printn",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "code.go.type": false,
+    "code.go.import": true,
+    "pkg.golang": true
+  },
+  "truth": [
+    "code.go.type"
+  ],
+  "notes": ""
+}

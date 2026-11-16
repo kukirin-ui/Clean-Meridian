@@ -1,0 +1,49 @@
+{
+  "id": "cpp-fmt-header-missing-pkg",
+  "title": "C++: system header from an uninstalled package (fmt)",
+  "category": "code",
+  "tags": [
+    "missing-header",
+    "ambiguous",
+    "dependency-up"
+  ],
+  "transcript": "main.cpp:1:10: fatal error: 'fmt/core.h' file not found\n    1 | #include <fmt/core.h>\n      |          ^~~~~~~~~~~~\n1 error generated.\n",
+  "provenance": {
+    "method": "captured",
+    "command": "clang++ -std=c++17 -fsyntax-only main.cpp",
+    "cwd": "tests/diag-heldout/fixtures/cpp-fmt-header-missing-pkg",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout/fixtures/cpp-fmt-header-missing-pkg",
+    "exit_code": 1,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone"
+  },
+  "observations": [
+    {
+      "source": "clang",
+      "component": "code.cpp.import",
+      "kind": "diagnostic",
+      "ok": false,
+      "severity": "fatal",
+      "file": "main.cpp",
+      "line": 1,
+      "col": 10,
+      "code": "pp_file_not_found",
+      "message": "'fmt/core.h' file not found",
+      "evidence": "#include <fmt/core.h>",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "pkg.fmt": false,
+    "code.cpp.import": false,
+    "project.deps": true,
+    "pkg.clang": true
+  },
+  "truth": [
+    "pkg.fmt"
+  ],
+  "notes": "Code is correct; Termux package 'fmt' is not installed. An import check of the code fails too (it depends on the package), so the root cause is only decidable by probing pkg.fmt."
+}

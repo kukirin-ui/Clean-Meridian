@@ -1,0 +1,53 @@
+{
+  "id": "multi-storage-dns",
+  "title": "Setup script: /sdcard denied and DNS failure",
+  "category": "system",
+  "tags": [
+    "multi-fault"
+  ],
+  "transcript": "ls: cannot open directory '/sdcard/Download': Permission denied\ncurl: (6) Could not resolve host: huggingface.co\n",
+  "provenance": {
+    "method": "format-of-real-message, not captured on a phone",
+    "basis": "coreutils ls + curl error formats, as two lines from one setup script"
+  },
+  "observations": [
+    {
+      "source": "ls",
+      "component": "termux.storage",
+      "kind": "log",
+      "ok": false,
+      "severity": "error",
+      "file": "/sdcard/Download",
+      "line": null,
+      "col": null,
+      "code": "EACCES",
+      "message": "cannot open directory '/sdcard/Download': Permission denied",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    },
+    {
+      "source": "curl",
+      "component": "net.dns",
+      "kind": "log",
+      "ok": false,
+      "severity": "error",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": "curl:6",
+      "message": "Could not resolve host: huggingface.co",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "termux.storage": false,
+    "net.dns": false,
+    "net.reach": true
+  },
+  "truth": [
+    "termux.storage",
+    "net.dns"
+  ],
+  "notes": "Two independent faults."
+}

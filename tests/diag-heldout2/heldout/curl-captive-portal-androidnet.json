@@ -1,0 +1,94 @@
+{
+  "id": "curl-captive-portal-androidnet",
+  "title": "curl TLS name mismatch on hotel Wi-Fi (captive portal, Android probe)",
+  "category": "system",
+  "tags": [
+    "captive-portal",
+    "misleading",
+    "android-net"
+  ],
+  "transcript": "curl: (60) SSL: no alternative certificate subject name matches target host name 'huggingface.co'\nMore details here: https://curl.se/docs/sslcerts.html\n\ncurl failed to verify the legitimacy of the server and therefore could not\nestablish a secure connection to it. To learn more about this situation and\nhow to fix it, please visit the webpage mentioned above.\n",
+  "provenance": {
+    "method": "format-of-real-message, not captured on a phone",
+    "basis": "curl 8.x error 60 text"
+  },
+  "observations": [
+    {
+      "source": "curl",
+      "component": "pkg.ca-certificates",
+      "kind": "log",
+      "ok": false,
+      "severity": "error",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": "curl:60",
+      "message": "SSL: no alternative certificate subject name matches target host name 'huggingface.co'",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    },
+    {
+      "source": "android:net",
+      "component": "android.net",
+      "kind": "probe",
+      "ok": true,
+      "severity": "info",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": null,
+      "message": "active network: WIFI",
+      "evidence": "capabilities: INTERNET; not VALIDATED",
+      "ts": "2026-11-15T10:00:00Z"
+    },
+    {
+      "source": "android:net",
+      "component": "net.dns",
+      "kind": "probe",
+      "ok": true,
+      "severity": "info",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": null,
+      "message": "lookup huggingface.co ok",
+      "evidence": "1 address: 10.10.0.1",
+      "ts": "2026-11-15T10:00:00Z"
+    },
+    {
+      "source": "android:net",
+      "component": "net.reach",
+      "kind": "probe",
+      "ok": false,
+      "severity": "error",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": null,
+      "message": "TCP connect 1.1.1.1:443 failed",
+      "evidence": "timeout after 5000 ms",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "termux.app": true,
+    "termux.storage": true,
+    "resource.memory": true,
+    "resource.storage": true,
+    "android.net": true,
+    "net.dns": true,
+    "net.reach": false,
+    "project.folder": true,
+    "project.runsh": true,
+    "hw.cpu": true,
+    "pkg.curl": true,
+    "pkg.libcurl": true,
+    "pkg.openssl": true,
+    "pkg.ca-certificates": true,
+    "pkg.resolv-conf": true
+  },
+  "truth": [
+    "net.reach"
+  ],
+  "notes": "The portal answers every DNS query with its own address and blocks all other traffic until the user signs in. The certificate error is a symptom; CA bundle and openssl are fine."
+}

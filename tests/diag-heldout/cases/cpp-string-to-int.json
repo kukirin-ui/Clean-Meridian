@@ -1,0 +1,44 @@
+{
+  "id": "cpp-string-to-int",
+  "title": "C++: assigning std::string to int",
+  "category": "code",
+  "tags": [],
+  "transcript": "main.cpp:4:9: error: no viable conversion from 'const std::string' (aka 'const basic_string<char>') to 'int'\n    4 |     int n = s;\n      |         ^   ~\n/usr/bin/../lib/gcc/x86_64-linux-gnu/13/../../../../include/c++/13/bits/basic_string.h:944:7: note: candidate function\n  944 |       operator __sv_type() const noexcept\n      |       ^\n1 error generated.\n",
+  "provenance": {
+    "method": "captured",
+    "command": "clang++ -std=c++17 -fsyntax-only main.cpp",
+    "cwd": "tests/diag-heldout/fixtures/cpp-string-to-int",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout/fixtures/cpp-string-to-int",
+    "exit_code": 1,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone"
+  },
+  "observations": [
+    {
+      "source": "clang",
+      "component": "code.cpp.type",
+      "kind": "diagnostic",
+      "ok": false,
+      "severity": "error",
+      "file": "main.cpp",
+      "line": 4,
+      "col": 9,
+      "code": "err_typecheck_convert_incompatible",
+      "message": "no viable conversion from 'const std::string' (aka 'const basic_string<char>') to 'int'",
+      "evidence": "int n = s;",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "code.cpp.type": false,
+    "code.cpp.syntax": true,
+    "code.cpp.import": true
+  },
+  "truth": [
+    "code.cpp.type"
+  ],
+  "notes": ""
+}

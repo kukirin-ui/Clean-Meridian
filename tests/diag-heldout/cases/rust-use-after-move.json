@@ -1,0 +1,44 @@
+{
+  "id": "rust-use-after-move",
+  "title": "Rust: borrow of moved value",
+  "category": "code",
+  "tags": [],
+  "transcript": "error[E0382]: borrow of moved value: `prompts`\n --> main.rs:6:26\n  |\n4 |     let prompts = vec![String::from(\"hi\")];\n  |         ------- move occurs because `prompts` has type `Vec<String>`, which does not implement the `Copy` trait\n5 |     let n = consume(prompts);\n  |                     ------- value moved here\n6 |     println!(\"{} {}\", n, prompts.len());\n  |                          ^^^^^^^ value borrowed here after move\n  |\nnote: consider changing this parameter type in function `consume` to borrow instead if owning the value isn't necessary\n --> main.rs:1:15\n  |\n1 | fn consume(v: Vec<String>) -> usize { v.len() }\n  |    -------    ^^^^^^^^^^^ this parameter takes ownership of the value\n  |    |\n  |    in this function\nhelp: consider cloning the value if the performance cost is acceptable\n  |\n5 |     let n = consume(prompts.clone());\n  |                            ++++++++\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0382`.\n",
+  "provenance": {
+    "method": "captured",
+    "command": "rustc --edition 2021 --emit=metadata -o /dev/null main.rs",
+    "cwd": "tests/diag-heldout/fixtures/rust-use-after-move",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout/fixtures/rust-use-after-move",
+    "exit_code": 1,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone"
+  },
+  "observations": [
+    {
+      "source": "rustc",
+      "component": "code.rust.memory",
+      "kind": "diagnostic",
+      "ok": false,
+      "severity": "error",
+      "file": "main.rs",
+      "line": 6,
+      "col": 26,
+      "code": "E0382",
+      "message": "borrow of moved value: `prompts`",
+      "evidence": "prompts.len()",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "code.rust.memory": false,
+    "code.rust.type": true,
+    "pkg.rust": true
+  },
+  "truth": [
+    "code.rust.memory"
+  ],
+  "notes": "Ownership errors are filed under memory by convention."
+}

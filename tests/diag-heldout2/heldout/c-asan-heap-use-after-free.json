@@ -1,0 +1,81 @@
+{
+  "id": "c-asan-heap-use-after-free",
+  "title": "C: AddressSanitizer heap-use-after-free",
+  "category": "code",
+  "tags": [
+    "memory-bug"
+  ],
+  "transcript": "=================================================================\n==4453==ERROR: AddressSanitizer: heap-use-after-free on address 0x503000000040 at pc 0x7f7c0386cf85 bp 0x7ffcbdf4a750 sp 0x7ffcbdf49ef8\nREAD of size 2 at 0x503000000040 thread T0\n    #0 0x7f7c0386cf84 in puts ../../../../src/libsanitizer/sanitizer_common/sanitizer_common_interceptors.inc:1236\n    #1 0x55aa6b1512fb in main /home/claude/bbb/repo/tests/diag-heldout2/fixtures/c-asan-heap-use-after-free/ring.c:17\n    #2 0x7f7c0342a1c9 in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:58\n    #3 0x7f7c0342a28a in __libc_start_main_impl ../csu/libc-start.c:360\n    #4 0x55aa6b151184 in _start (/home/claude/bbb/repo/tests/diag-heldout2/fixtures/c-asan-heap-use-after-free/ring+0x1184) (BuildId: a7997ea2f71ee1093c157f554338ad42ce5007d7)\n\n0x503000000040 is located 0 bytes inside of 32-byte region [0x503000000040,0x503000000060)\nfreed by thread T0 here:\n    #0 0x7f7c038fc4d8 in free ../../../../src/libsanitizer/asan/asan_malloc_linux.cpp:52\n    #1 0x55aa6b1512ef in main /home/claude/bbb/repo/tests/diag-heldout2/fixtures/c-asan-heap-use-after-free/ring.c:16\n    #2 0x7f7c0342a1c9 in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:58\n    #3 0x7f7c0342a28a in __libc_start_main_impl ../csu/libc-start.c:360\n    #4 0x55aa6b151184 in _start (/home/claude/bbb/repo/tests/diag-heldout2/fixtures/c-asan-heap-use-after-free/ring+0x1184) (BuildId: a7997ea2f71ee1093c157f554338ad42ce5007d7)\n\npreviously allocated by thread T0 here:\n    #0 0x7f7c038fd9c7 in malloc ../../../../src/libsanitizer/asan/asan_malloc_linux.cpp:69\n    #1 0x55aa6b151262 in make /home/claude/bbb/repo/tests/diag-heldout2/fixtures/c-asan-heap-use-after-free/ring.c:8\n    #2 0x55aa6b1512df in main /home/claude/bbb/repo/tests/diag-heldout2/fixtures/c-asan-heap-use-after-free/ring.c:15\n    #3 0x7f7c0342a1c9 in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:58\n    #4 0x7f7c0342a28a in __libc_start_main_impl ../csu/libc-start.c:360\n    #5 0x55aa6b151184 in _start (/home/claude/bbb/repo/tests/diag-heldout2/fixtures/c-asan-heap-use-after-free/ring+0x1184) (BuildId: a7997ea2f71ee1093c157f554338ad42ce5007d7)\n\nSUMMARY: AddressSanitizer: heap-use-after-free ../../../../src/libsanitizer/sanitizer_common/sanitizer_common_interceptors.inc:1236 in puts\nShadow bytes around the buggy address:\n  0x502ffffffd80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  0x502ffffffe00: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  0x502ffffffe80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  0x502fffffff00: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  0x502fffffff80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n=>0x503000000000: fa fa 00 00 00 fa fa fa[fd]fd fd fd fa fa fa fa\n  0x503000000080: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa\n  0x503000000100: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa\n  0x503000000180: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa\n  0x503000000200: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa\n  0x503000000280: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa\nShadow byte legend (one shadow byte represents 8 application bytes):\n  Addressable:           00\n  Partially addressable: 01 02 03 04 05 06 07 \n  Heap left redzone:       fa\n  Freed heap region:       fd\n  Stack left redzone:      f1\n  Stack mid redzone:       f2\n  Stack right redzone:     f3\n  Stack after return:      f5\n  Stack use after scope:   f8\n  Global redzone:          f9\n  Global init order:       f6\n  Poisoned by user:        f7\n  Container overflow:      fc\n  Array cookie:            ac\n  Intra object redzone:    bb\n  ASan internal:           fe\n  Left alloca redzone:     ca\n  Right alloca redzone:    cb\n==4453==ABORTING\n",
+  "provenance": {
+    "method": "captured",
+    "command": "gcc -g -O0 -fsanitize=address -o ring ring.c && ASAN_OPTIONS=detect_leaks=0:symbolize=1 ./ring",
+    "cwd": "tests/diag-heldout2/fixtures/c-asan-heap-use-after-free",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout2/fixtures/c-asan-heap-use-after-free",
+    "exit_code": 1,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone",
+    "normalize": [
+      [
+        "0x[0-9a-f]+",
+        "0xADDR"
+      ],
+      [
+        "==[0-9]+==",
+        "==PID=="
+      ],
+      [
+        "\\(\\S*?/lib[^ )]*\\+0x[0-9a-f]+\\)",
+        "(LIB+OFF)"
+      ],
+      [
+        "^(=>|  )0xADDR:.*$",
+        ""
+      ],
+      [
+        "BuildId: [0-9a-f]+",
+        "BuildId: X"
+      ]
+    ],
+    "env_dependent": "ASan report addresses, PIDs and sanitizer source paths depend on the gcc build"
+  },
+  "observations": [
+    {
+      "source": "asan",
+      "component": "code.c.memory",
+      "kind": "crash",
+      "ok": false,
+      "severity": "fatal",
+      "file": "ring.c",
+      "line": 17,
+      "col": null,
+      "code": "heap-use-after-free",
+      "message": "AddressSanitizer: heap-use-after-free on address",
+      "evidence": "freed by thread T0 here: ring.c:16",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "termux.app": true,
+    "termux.storage": true,
+    "resource.memory": true,
+    "resource.storage": true,
+    "android.net": true,
+    "net.dns": true,
+    "net.reach": true,
+    "project.folder": true,
+    "project.runsh": true,
+    "hw.cpu": true,
+    "pkg.clang": true,
+    "code.c.syntax": true,
+    "code.c.type": true,
+    "code.c.import": true,
+    "code.c.memory": false
+  },
+  "truth": [
+    "code.c.memory"
+  ],
+  "notes": ""
+}

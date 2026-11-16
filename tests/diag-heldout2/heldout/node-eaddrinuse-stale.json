@@ -1,0 +1,70 @@
+{
+  "id": "node-eaddrinuse-stale",
+  "title": "Node server: EADDRINUSE, a stale process holds 18080",
+  "category": "system",
+  "tags": [
+    "port-taken"
+  ],
+  "transcript": "node:events:497\n      throw er; // Unhandled 'error' event\n      ^\n\nError: listen EADDRINUSE: address already in use 127.0.0.1:18080\n    at Server.setupListenHandle [as _listen2] (node:net:1940:16)\n    at listenInCluster (node:net:1997:12)\n    at node:net:2206:7\n    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)\nEmitted 'error' event on Server instance at:\n    at emitErrorNT (node:net:1976:8)\n    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {\n  code: 'EADDRINUSE',\n  errno: -98,\n  syscall: 'listen',\n  address: '127.0.0.1',\n  port: 18080\n}\n\nNode.js v22.22.0\n",
+  "provenance": {
+    "method": "captured",
+    "command": "python3 hold_port.py 18080 node server.js",
+    "cwd": "tests/diag-heldout2/fixtures/node-eaddrinuse-stale",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout2/fixtures/node-eaddrinuse-stale",
+    "exit_code": 1,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone",
+    "normalize": [
+      [
+        "^Node\\.js v[0-9.]+$",
+        "Node.js vX"
+      ],
+      [
+        "node:[a-z_/]+:[0-9]+:[0-9]+",
+        "node:internal:L:C"
+      ]
+    ],
+    "env_dependent": "node internals line numbers and version line depend on the node build"
+  },
+  "observations": [
+    {
+      "source": "node",
+      "component": "net.port.18080",
+      "kind": "process",
+      "ok": false,
+      "severity": "fatal",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": "EADDRINUSE",
+      "message": "listen EADDRINUSE: address already in use 127.0.0.1:18080",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "termux.app": true,
+    "termux.storage": true,
+    "resource.memory": true,
+    "resource.storage": true,
+    "android.net": true,
+    "net.dns": true,
+    "net.reach": true,
+    "project.folder": true,
+    "project.runsh": true,
+    "hw.cpu": true,
+    "pkg.nodejs": true,
+    "code.javascript.syntax": true,
+    "code.javascript.type": true,
+    "code.javascript.import": true,
+    "code.javascript.memory": true,
+    "net.port.18080": false
+  },
+  "truth": [
+    "net.port.18080"
+  ],
+  "notes": "hold_port.py stands in for a stale server left running in another Termux session. The JS code is fine; the port is taken."
+}

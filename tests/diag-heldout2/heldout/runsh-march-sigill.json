@@ -1,0 +1,90 @@
+{
+  "id": "runsh-march-sigill",
+  "title": "run.sh builds with a foreign -march, binary dies with Illegal instruction",
+  "category": "system",
+  "tags": [
+    "cpu-mismatch",
+    "misleading"
+  ],
+  "transcript": "run.sh: line 3:  4504 Illegal instruction     ./tok\n",
+  "provenance": {
+    "method": "captured",
+    "command": "bash run.sh",
+    "cwd": "tests/diag-heldout2/fixtures/runsh-march-sigill",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout2/fixtures/runsh-march-sigill",
+    "exit_code": 132,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone",
+    "normalize": [
+      [
+        "line 3: +[0-9]+ ",
+        "line 3: PID "
+      ],
+      [
+        " \\(core dumped\\)",
+        ""
+      ],
+      [
+        "\\s+\\./tok",
+        " ./tok"
+      ]
+    ],
+    "env_dependent": "needs an x86 CPU without AMD XOP/FMA4 (the sandbox's Intel Xeon); PID varies"
+  },
+  "observations": [
+    {
+      "source": "bash",
+      "component": "proc.tok",
+      "kind": "crash",
+      "ok": false,
+      "severity": "fatal",
+      "file": "run.sh",
+      "line": 3,
+      "col": null,
+      "code": "SIGILL",
+      "message": "Illegal instruction",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    },
+    {
+      "source": "monitor",
+      "component": "hw.cpu",
+      "kind": "resource",
+      "ok": true,
+      "severity": "info",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": null,
+      "message": "CPU flags read: avx2 avx512f ... (no xop, no fma4)",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "termux.app": true,
+    "termux.storage": true,
+    "resource.memory": true,
+    "resource.storage": true,
+    "android.net": true,
+    "net.dns": true,
+    "net.reach": true,
+    "project.folder": true,
+    "project.runsh": false,
+    "hw.cpu": true,
+    "pkg.clang": true,
+    "pkg.bash": true,
+    "code.c.syntax": true,
+    "code.c.type": true,
+    "code.c.import": true,
+    "code.c.memory": true,
+    "proc.tok": false
+  },
+  "truth": [
+    "project.runsh"
+  ],
+  "notes": "Sandbox analogue of copying -march flags for another CPU: -march=bdver2 emits AMD-only XOP/FMA4 instructions on an Intel CPU. On a phone the equivalent is e.g. -march=armv9-a+sve2 on a CPU without SVE. The CPU and the C code are fine; the build line in run.sh is wrong."
+}

@@ -1,0 +1,53 @@
+{
+  "id": "apt-locate-dns",
+  "title": "apt: Unable to locate package after index fetch failed on DNS",
+  "category": "system",
+  "tags": [
+    "dependency-up"
+  ],
+  "transcript": "Err:1 https://packages-cf.termux.dev/apt/termux-main stable InRelease\n  Could not resolve 'packages-cf.termux.dev'\nReading package lists... Done\nW: Failed to fetch https://packages-cf.termux.dev/apt/termux-main/dists/stable/InRelease  Could not resolve 'packages-cf.termux.dev'\nW: Some index files failed to download. They have been ignored, or old ones used instead.\nReading package lists... Done\nBuilding dependency tree... Done\nE: Unable to locate package llama-cpp\n",
+  "provenance": {
+    "method": "format-of-real-message, not captured on a phone",
+    "basis": "apt update followed by apt install output format (apt 2.x)"
+  },
+  "observations": [
+    {
+      "source": "apt",
+      "component": "log.apt",
+      "kind": "log",
+      "ok": false,
+      "severity": "warning",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": "W",
+      "message": "Failed to fetch https://packages-cf.termux.dev/apt/termux-main/dists/stable/InRelease  Could not resolve 'packages-cf.termux.dev'",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    },
+    {
+      "source": "apt",
+      "component": "pkg.llama-cpp",
+      "kind": "log",
+      "ok": false,
+      "severity": "error",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": "E",
+      "message": "Unable to locate package llama-cpp",
+      "evidence": "llama-cpp",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "net.dns": false,
+    "net.reach": true,
+    "pkg.llama-cpp": false,
+    "termux.app": true
+  },
+  "truth": [
+    "net.dns"
+  ],
+  "notes": "The package exists in the repo; the index was never downloaded because DNS failed. pkg.llama-cpp check fails (not installed) but it is a consequence."
+}

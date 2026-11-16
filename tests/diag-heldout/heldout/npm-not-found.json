@@ -1,0 +1,38 @@
+{
+  "id": "npm-not-found",
+  "title": "bash: npm: command not found (nodejs not installed)",
+  "category": "system",
+  "tags": [
+    "misleading"
+  ],
+  "transcript": "bash: npm: command not found\n",
+  "provenance": {
+    "method": "format-of-real-message, not captured on a phone",
+    "basis": "bash command-not-found message when Termux's command-not-found handler is absent"
+  },
+  "observations": [
+    {
+      "source": "bash",
+      "component": "proc.npm",
+      "kind": "process",
+      "ok": false,
+      "severity": "error",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": "exit:127",
+      "message": "npm: command not found",
+      "evidence": "npm",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "pkg.nodejs": false,
+    "termux.app": true,
+    "project.deps": true
+  },
+  "truth": [
+    "pkg.nodejs"
+  ],
+  "notes": "Text names npm; in Termux npm ships inside the nodejs package, so pkg.nodejs is the fault. There is no pkg.npm."
+}

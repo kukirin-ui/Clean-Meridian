@@ -1,0 +1,52 @@
+{
+  "id": "git-https-libnghttp2-three-level",
+  "title": "git clone: git-remote-https -> libcurl -> libnghttp2 missing",
+  "category": "system",
+  "tags": [
+    "library-depth-3",
+    "dependency-up"
+  ],
+  "transcript": "Cloning into 'whisper.cpp'...\nCANNOT LINK EXECUTABLE \"/data/data/com.termux/files/usr/libexec/git-core/git-remote-https\": library \"libnghttp2.so\" not found: needed by /data/data/com.termux/files/usr/lib/libcurl.so in namespace (default)\n",
+  "provenance": {
+    "method": "format-of-real-message, not captured on a phone",
+    "basis": "git spawning its https remote helper; bionic linker error format"
+  },
+  "observations": [
+    {
+      "source": "linker",
+      "component": "proc.git-remote-https",
+      "kind": "process",
+      "ok": false,
+      "severity": "fatal",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": "exit:1",
+      "message": "library \"libnghttp2.so\" not found",
+      "evidence": "needed by /data/data/com.termux/files/usr/lib/libcurl.so",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "termux.app": true,
+    "termux.storage": true,
+    "resource.memory": true,
+    "resource.storage": true,
+    "android.net": true,
+    "net.dns": true,
+    "net.reach": true,
+    "project.folder": true,
+    "project.runsh": true,
+    "hw.cpu": true,
+    "pkg.git": true,
+    "pkg.libcurl": true,
+    "pkg.openssl": true,
+    "pkg.libnghttp2": false,
+    "pkg.resolv-conf": true,
+    "proc.git-remote-https": false
+  },
+  "truth": [
+    "pkg.libnghttp2"
+  ],
+  "notes": "git (ok) -> git-remote-https (ok) -> libcurl (ok) -> libnghttp2 (files missing). Network is fine."
+}

@@ -1,0 +1,58 @@
+{
+  "id": "py-unterminated-string",
+  "title": "Python: unterminated f-string literal",
+  "category": "code",
+  "tags": [
+    "clean-code"
+  ],
+  "transcript": "  File \"/home/claude/bbb/repo/tests/diag-heldout2/fixtures/py-unterminated-string/bot.py\", line 4\n    return f\"hello {name}\n           ^\nSyntaxError: unterminated f-string literal (detected at line 4)\n",
+  "provenance": {
+    "method": "captured",
+    "command": "python3 bot.py",
+    "cwd": "tests/diag-heldout2/fixtures/py-unterminated-string",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout2/fixtures/py-unterminated-string",
+    "exit_code": 1,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone"
+  },
+  "observations": [
+    {
+      "source": "python3",
+      "component": "code.python.syntax",
+      "kind": "diagnostic",
+      "ok": false,
+      "severity": "error",
+      "file": "bot.py",
+      "line": 4,
+      "col": 12,
+      "code": "SyntaxError",
+      "message": "unterminated f-string literal (detected at line 4)",
+      "evidence": "return f\"hello {name}",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "termux.app": true,
+    "termux.storage": true,
+    "resource.memory": true,
+    "resource.storage": true,
+    "android.net": true,
+    "net.dns": true,
+    "net.reach": true,
+    "project.folder": true,
+    "project.runsh": true,
+    "hw.cpu": true,
+    "pkg.python": true,
+    "code.python.syntax": false,
+    "code.python.type": true,
+    "code.python.import": true,
+    "code.python.memory": true
+  },
+  "truth": [
+    "code.python.syntax"
+  ],
+  "notes": ""
+}

@@ -1,0 +1,44 @@
+{
+  "id": "runsh-not-executable",
+  "title": "run.sh exists but has no execute bit",
+  "category": "system",
+  "tags": [],
+  "transcript": "bash: line 1: ./run.sh: Permission denied\n",
+  "provenance": {
+    "method": "captured",
+    "command": "bash -c './run.sh'",
+    "cwd": "tests/diag-heldout/fixtures/runsh-not-executable",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout/fixtures/runsh-not-executable",
+    "exit_code": 126,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone"
+  },
+  "observations": [
+    {
+      "source": "bash",
+      "component": "proc.run.sh",
+      "kind": "process",
+      "ok": false,
+      "severity": "error",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": "exit:126",
+      "message": "./run.sh: Permission denied",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "project.runsh": false,
+    "project.folder": true,
+    "termux.storage": true
+  },
+  "truth": [
+    "project.runsh"
+  ],
+  "notes": "Captured in the sandbox with bash -c (hence 'line 1:'); interactive Termux prints 'bash: ./run.sh: Permission denied'."
+}

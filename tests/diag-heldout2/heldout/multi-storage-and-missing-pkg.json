@@ -1,0 +1,63 @@
+{
+  "id": "multi-storage-and-missing-pkg",
+  "title": "cp from /sdcard denied, then llama-cli not installed",
+  "category": "system",
+  "tags": [
+    "multi-fault"
+  ],
+  "transcript": "~ $ cp /sdcard/Download/qwen2.5-0.5b-instruct-q4_k_m.gguf ~/models/\ncp: cannot stat '/sdcard/Download/qwen2.5-0.5b-instruct-q4_k_m.gguf': Permission denied\n~ $ llama-cli -m ~/models/qwen2.5-0.5b-instruct-q4_k_m.gguf\nThe program llama-cli is not installed. Install it by executing:\n pkg install llama-cpp\n",
+  "provenance": {
+    "method": "format-of-real-message, not captured on a phone",
+    "basis": "GNU coreutils cp error; Termux command-not-found handler text"
+  },
+  "observations": [
+    {
+      "source": "cp",
+      "component": "termux.storage",
+      "kind": "log",
+      "ok": false,
+      "severity": "error",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": "EACCES",
+      "message": "cannot stat '/sdcard/Download/qwen2.5-0.5b-instruct-q4_k_m.gguf': Permission denied",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    },
+    {
+      "source": "command-not-found",
+      "component": "pkg.llama-cpp",
+      "kind": "log",
+      "ok": false,
+      "severity": "error",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": "exit:127",
+      "message": "The program llama-cli is not installed.",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "termux.app": true,
+    "termux.storage": false,
+    "resource.memory": true,
+    "resource.storage": true,
+    "android.net": true,
+    "net.dns": true,
+    "net.reach": true,
+    "project.folder": true,
+    "project.runsh": true,
+    "hw.cpu": true,
+    "pkg.coreutils": true,
+    "engine.llama": false,
+    "pkg.llama-cpp": false
+  },
+  "truth": [
+    "termux.storage",
+    "pkg.llama-cpp"
+  ],
+  "notes": "termux-setup-storage never run, and llama-cpp never installed. engine.llama fails only because there is no binary."
+}

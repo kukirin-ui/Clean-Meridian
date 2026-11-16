@@ -1,0 +1,38 @@
+{
+  "id": "signal9-lowmem",
+  "title": "Termux session killed with signal 9 (low memory killer)",
+  "category": "system",
+  "tags": [
+    "ambiguous"
+  ],
+  "transcript": "llama_perf_context_print: load time = 2210.38 ms\n[Process completed (signal 9) - press Enter]\n",
+  "provenance": {
+    "method": "format-of-real-message, not captured on a phone",
+    "basis": "Termux session end message"
+  },
+  "observations": [
+    {
+      "source": "termux",
+      "component": "proc.llama-cli",
+      "kind": "process",
+      "ok": false,
+      "severity": "fatal",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": "signal:SIGKILL",
+      "message": "Process completed (signal 9)",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "resource.memory": false,
+    "termux.app": true,
+    "engine.llama": true
+  },
+  "truth": [
+    "resource.memory"
+  ],
+  "notes": "lmkd killed it; phantom-process monitoring is already disabled on this phone."
+}

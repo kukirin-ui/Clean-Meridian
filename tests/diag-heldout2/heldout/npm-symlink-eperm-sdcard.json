@@ -1,0 +1,51 @@
+{
+  "id": "npm-symlink-eperm-sdcard",
+  "title": "npm install on /storage/emulated/0: EPERM symlink",
+  "category": "system",
+  "tags": [
+    "misleading"
+  ],
+  "transcript": "npm error code EPERM\nnpm error syscall symlink\nnpm error path ../acorn/bin/acorn\nnpm error dest /storage/emulated/0/Projects/meridian-web/node_modules/.bin/acorn\nnpm error errno -1\nnpm error Error: EPERM: operation not permitted, symlink '../acorn/bin/acorn' -> '/storage/emulated/0/Projects/meridian-web/node_modules/.bin/acorn'\nnpm error  [Error: EPERM: operation not permitted, symlink '../acorn/bin/acorn' -> '/storage/emulated/0/Projects/meridian-web/node_modules/.bin/acorn'] {\nnpm error   errno: -1,\nnpm error   code: 'EPERM',\nnpm error   syscall: 'symlink',\nnpm error   path: '../acorn/bin/acorn',\nnpm error   dest: '/storage/emulated/0/Projects/meridian-web/node_modules/.bin/acorn'\nnpm error }\nnpm error\nnpm error The operation was rejected by your operating system.\nnpm error It is likely you do not have the permissions to access this file as the current user\nnpm error\nnpm error If you believe this might be a permissions issue, please double-check the\nnpm error permissions of the file and its containing directories, or try running\nnpm error the command again as root/Administrator.\nnpm error A complete log of this run can be found in: /data/data/com.termux/files/home/.npm/_logs/2026-11-15T09_41_07_312Z-debug-0.log\n",
+  "provenance": {
+    "method": "format-of-real-message, not captured on a phone",
+    "basis": "npm 10/11 error block"
+  },
+  "observations": [
+    {
+      "source": "npm",
+      "component": "termux.storage",
+      "kind": "log",
+      "ok": false,
+      "severity": "error",
+      "file": "/storage/emulated/0/Projects/meridian-web/node_modules/.bin/acorn",
+      "line": null,
+      "col": null,
+      "code": "EPERM",
+      "message": "EPERM: operation not permitted, symlink '../acorn/bin/acorn'",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "termux.app": true,
+    "termux.storage": true,
+    "resource.memory": true,
+    "resource.storage": true,
+    "android.net": true,
+    "net.dns": true,
+    "net.reach": true,
+    "project.folder": false,
+    "project.runsh": true,
+    "hw.cpu": true,
+    "pkg.nodejs": true,
+    "code.javascript.syntax": true,
+    "code.javascript.type": true,
+    "code.javascript.import": true,
+    "code.javascript.memory": true,
+    "project.deps": false
+  },
+  "truth": [
+    "project.folder"
+  ],
+  "notes": "Shared storage (FUSE/sdcardfs) does not support symlinks; storage permission is granted and writes work. Fix: keep the project under $HOME. project.deps false only as a consequence."
+}

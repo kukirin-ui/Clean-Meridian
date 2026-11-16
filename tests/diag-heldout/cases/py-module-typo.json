@@ -1,0 +1,47 @@
+{
+  "id": "py-module-typo",
+  "title": "Python: misspelled module name in import",
+  "category": "code",
+  "tags": [
+    "ambiguous",
+    "near-miss"
+  ],
+  "transcript": "Traceback (most recent call last):\n  File \"/home/claude/bbb/repo/tests/diag-heldout/fixtures/py-module-typo/app.py\", line 1, in <module>\n    import lama_cpp\nModuleNotFoundError: No module named 'lama_cpp'\n",
+  "provenance": {
+    "method": "captured",
+    "command": "python3 app.py",
+    "cwd": "tests/diag-heldout/fixtures/py-module-typo",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout/fixtures/py-module-typo",
+    "exit_code": 1,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone"
+  },
+  "observations": [
+    {
+      "source": "python3",
+      "component": "code.python.import",
+      "kind": "diagnostic",
+      "ok": false,
+      "severity": "error",
+      "file": "app.py",
+      "line": 1,
+      "col": null,
+      "code": "ModuleNotFoundError",
+      "message": "No module named 'lama_cpp'",
+      "evidence": "import lama_cpp",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "code.python.import": false,
+    "project.deps": true,
+    "pkg.python": true
+  },
+  "truth": [
+    "code.python.import"
+  ],
+  "notes": "In the scenario the dependency (llama-cpp-python) IS installed on the phone (project.deps check passes); the import name is misspelled."
+}

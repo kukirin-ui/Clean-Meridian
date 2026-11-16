@@ -1,0 +1,43 @@
+{
+  "id": "py-type-concat",
+  "title": "Python: str + int TypeError",
+  "category": "code",
+  "tags": [],
+  "transcript": "Traceback (most recent call last):\n  File \"/home/claude/bbb/repo/tests/diag-heldout/fixtures/py-type-concat/app.py\", line 2, in <module>\n    print(\"generated \" + tokens + \" tokens\")\n          ~~~~~~~~~~~~~^~~~~~~~\nTypeError: can only concatenate str (not \"int\") to str\n",
+  "provenance": {
+    "method": "captured",
+    "command": "python3 app.py",
+    "cwd": "tests/diag-heldout/fixtures/py-type-concat",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout/fixtures/py-type-concat",
+    "exit_code": 1,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone"
+  },
+  "observations": [
+    {
+      "source": "python3",
+      "component": "code.python.type",
+      "kind": "diagnostic",
+      "ok": false,
+      "severity": "error",
+      "file": "app.py",
+      "line": 2,
+      "col": null,
+      "code": "TypeError",
+      "message": "can only concatenate str (not \"int\") to str",
+      "evidence": "print(\"generated \" + tokens + \" tokens\")",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "code.python.type": false,
+    "code.python.syntax": true
+  },
+  "truth": [
+    "code.python.type"
+  ],
+  "notes": ""
+}

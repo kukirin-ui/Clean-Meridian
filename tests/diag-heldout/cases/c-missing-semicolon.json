@@ -1,0 +1,44 @@
+{
+  "id": "c-missing-semicolon",
+  "title": "C: missing semicolon (gcc)",
+  "category": "code",
+  "tags": [],
+  "transcript": "main.c: In function ‘main’:\nmain.c:5:5: error: expected ‘,’ or ‘;’ before ‘printf’\n    5 |     printf(\"listening on %d\\n\", port);\n      |     ^~~~~~\n",
+  "provenance": {
+    "method": "captured",
+    "command": "gcc -fsyntax-only main.c",
+    "cwd": "tests/diag-heldout/fixtures/c-missing-semicolon",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout/fixtures/c-missing-semicolon",
+    "exit_code": 1,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone"
+  },
+  "observations": [
+    {
+      "source": "gcc",
+      "component": "code.c.syntax",
+      "kind": "diagnostic",
+      "ok": false,
+      "severity": "error",
+      "file": "main.c",
+      "line": 5,
+      "col": 5,
+      "code": null,
+      "message": "expected ‘,’ or ‘;’ before ‘printf’",
+      "evidence": "printf(\"listening on %d\\n\", port);",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "code.c.syntax": false,
+    "code.c.type": true,
+    "code.c.import": true
+  },
+  "truth": [
+    "code.c.syntax"
+  ],
+  "notes": "gcc reports the line after the missing ';' (line 4 is the real culprit). Termux ships clang, not gcc; gcc is used here because it exists in the sandbox."
+}

@@ -1,0 +1,40 @@
+{
+  "id": "cannot-link-curl-libssl",
+  "title": "curl fails to link: libssl.so.3 needed by libcurl",
+  "category": "system",
+  "tags": [
+    "dependency-up",
+    "misleading"
+  ],
+  "transcript": "CANNOT LINK EXECUTABLE \"curl\": library \"libssl.so.3\" not found: needed by /data/data/com.termux/files/usr/lib/libcurl.so in namespace (default)\n",
+  "provenance": {
+    "method": "format-of-real-message, not captured on a phone",
+    "basis": "Android bionic linker error format (Android 10+)"
+  },
+  "observations": [
+    {
+      "source": "linker",
+      "component": "proc.curl",
+      "kind": "process",
+      "ok": false,
+      "severity": "fatal",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": "exit:1",
+      "message": "CANNOT LINK EXECUTABLE \"curl\": library \"libssl.so.3\" not found",
+      "evidence": "needed by /data/data/com.termux/files/usr/lib/libcurl.so",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "pkg.openssl": false,
+    "pkg.libcurl": true,
+    "pkg.curl": true,
+    "termux.app": true
+  },
+  "truth": [
+    "pkg.openssl"
+  ],
+  "notes": "Two levels up: curl -> libcurl -> openssl. Partial upgrade left openssl at an old ABI / removed. dpkg checks of curl and libcurl pass."
+}

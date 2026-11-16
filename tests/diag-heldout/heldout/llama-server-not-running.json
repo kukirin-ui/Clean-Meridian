@@ -1,0 +1,48 @@
+{
+  "id": "llama-server-not-running",
+  "title": "curl to local llama-server: connection refused",
+  "category": "system",
+  "tags": [
+    "ambiguous"
+  ],
+  "transcript": "curl: (7) Failed to connect to 127.0.0.1 port 8080 after 0 ms: Couldn't connect to server\n",
+  "provenance": {
+    "method": "captured",
+    "command": "env -u http_proxy -u HTTP_PROXY -u https_proxy -u HTTPS_PROXY -u all_proxy -u ALL_PROXY bash ask.sh",
+    "cwd": "tests/diag-heldout/fixtures/llama-server-not-running",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout/fixtures/llama-server-not-running",
+    "exit_code": 7,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone",
+    "env_dependent": "needs nothing listening on 127.0.0.1:8080"
+  },
+  "observations": [
+    {
+      "source": "curl",
+      "component": "net.port.8080",
+      "kind": "process",
+      "ok": false,
+      "severity": "error",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": "curl:7",
+      "message": "Failed to connect to 127.0.0.1 port 8080 after 0 ms: Couldn't connect to server",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "proc.llama-server": false,
+    "net.port.8080": true,
+    "engine.llama": true,
+    "net.reach": true
+  },
+  "truth": [
+    "proc.llama-server"
+  ],
+  "notes": "The server process was never started / died; port check (is the port free/usable) passes. Curl 8.5.0 wording."
+}

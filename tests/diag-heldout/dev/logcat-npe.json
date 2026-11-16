@@ -1,0 +1,36 @@
+{
+  "id": "logcat-npe",
+  "title": "Meridian Core crashes on launch (NullPointerException)",
+  "category": "system",
+  "tags": [],
+  "transcript": "11-15 10:21:33.412 12345 12345 E AndroidRuntime: FATAL EXCEPTION: main\n11-15 10:21:33.412 12345 12345 E AndroidRuntime: Process: com.meridian.core, PID: 12345\n11-15 10:21:33.412 12345 12345 E AndroidRuntime: java.lang.RuntimeException: Unable to start activity ComponentInfo{com.meridian.core/com.meridian.core.MainActivity}: java.lang.NullPointerException: Attempt to invoke virtual method 'java.lang.String java.io.File.getAbsolutePath()' on a null object reference\n11-15 10:21:33.412 12345 12345 E AndroidRuntime: \tat android.app.ActivityThread.performLaunchActivity(ActivityThread.java:3782)\n11-15 10:21:33.412 12345 12345 E AndroidRuntime: \tat android.app.ActivityThread.handleLaunchActivity(ActivityThread.java:3922)\n11-15 10:21:33.412 12345 12345 E AndroidRuntime: Caused by: java.lang.NullPointerException: Attempt to invoke virtual method 'java.lang.String java.io.File.getAbsolutePath()' on a null object reference\n11-15 10:21:33.412 12345 12345 E AndroidRuntime: \tat com.meridian.core.MainActivity.onCreate(MainActivity.kt:58)\n",
+  "provenance": {
+    "method": "format-of-real-message, not captured on a phone",
+    "basis": "adb logcat -v threadtime AndroidRuntime fatal exception format"
+  },
+  "observations": [
+    {
+      "source": "logcat",
+      "component": "app.com.meridian.core.crash",
+      "kind": "crash",
+      "ok": false,
+      "severity": "fatal",
+      "file": "MainActivity.kt",
+      "line": 58,
+      "col": null,
+      "code": "java.lang.NullPointerException",
+      "message": "Unable to start activity ComponentInfo{com.meridian.core/com.meridian.core.MainActivity}",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "app.com.meridian.core.crash": false,
+    "termux.app": true,
+    "termux.storage": true
+  },
+  "truth": [
+    "app.com.meridian.core.crash"
+  ],
+  "notes": ""
+}

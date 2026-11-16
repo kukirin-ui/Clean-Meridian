@@ -1,0 +1,44 @@
+{
+  "id": "py-shell-injection",
+  "title": "Python: subprocess with shell=True on user input (ruff/bandit rule)",
+  "category": "code",
+  "tags": [],
+  "transcript": "tool.py:4:1: S602 `subprocess` call with `shell=True` identified, security issue\nFound 1 error.\n",
+  "provenance": {
+    "method": "captured",
+    "command": "ruff check --no-cache --isolated --select S602 --output-format concise tool.py",
+    "cwd": "tests/diag-heldout/fixtures/py-shell-injection",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout/fixtures/py-shell-injection",
+    "exit_code": 1,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone"
+  },
+  "observations": [
+    {
+      "source": "ruff",
+      "component": "code.python.security",
+      "kind": "diagnostic",
+      "ok": false,
+      "severity": "warning",
+      "file": "tool.py",
+      "line": 4,
+      "col": 1,
+      "code": "S602",
+      "message": "`subprocess` call with `shell=True` identified, security issue",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "code.python.security": false,
+    "code.python.syntax": true,
+    "code.python.type": true
+  },
+  "truth": [
+    "code.python.security"
+  ],
+  "notes": "Program runs; only a security linter flags it."
+}

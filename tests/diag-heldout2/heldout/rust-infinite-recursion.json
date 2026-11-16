@@ -1,0 +1,92 @@
+{
+  "id": "rust-infinite-recursion",
+  "title": "Rust: main thread overflowed its stack (infinite recursion)",
+  "category": "code",
+  "tags": [
+    "memory-bug",
+    "runtime-vs-code"
+  ],
+  "transcript": "\nthread 'main' (4475) has overflowed its stack\nfatal runtime error: stack overflow, aborting\nbash: line 1:  4475 Aborted                 ./tree\n",
+  "provenance": {
+    "method": "captured",
+    "command": "rustc --edition 2021 -o tree main.rs && ./tree; exit $?",
+    "cwd": "tests/diag-heldout2/fixtures/rust-infinite-recursion",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout2/fixtures/rust-infinite-recursion",
+    "exit_code": 134,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone",
+    "normalize": [
+      [
+        "line 1: +[0-9]+ ",
+        "line 1: PID "
+      ],
+      [
+        " \\(core dumped\\)",
+        ""
+      ],
+      [
+        "Aborted\\s+",
+        "Aborted "
+      ],
+      [
+        "thread 'main' \\([0-9]+\\)",
+        "thread 'main' (TID)"
+      ]
+    ],
+    "env_dependent": "PID varies; core-dump suffix depends on ulimit -c"
+  },
+  "observations": [
+    {
+      "source": "tree",
+      "component": "code.rust.memory",
+      "kind": "crash",
+      "ok": false,
+      "severity": "fatal",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": "SIGABRT",
+      "message": "has overflowed its stack",
+      "evidence": "fatal runtime error: stack overflow, aborting",
+      "ts": "2026-11-15T10:00:00Z"
+    },
+    {
+      "source": "monitor",
+      "component": "resource.memory",
+      "kind": "resource",
+      "ok": true,
+      "severity": "info",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": null,
+      "message": "MemAvailable 3.4 GB of 7.5 GB",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "termux.app": true,
+    "termux.storage": true,
+    "resource.memory": true,
+    "resource.storage": true,
+    "android.net": true,
+    "net.dns": true,
+    "net.reach": true,
+    "project.folder": true,
+    "project.runsh": true,
+    "hw.cpu": true,
+    "pkg.rust": true,
+    "code.rust.syntax": true,
+    "code.rust.type": true,
+    "code.rust.import": true,
+    "code.rust.memory": false
+  },
+  "truth": [
+    "code.rust.memory"
+  ],
+  "notes": "depth() recurses on the same node. Stack overflow is a code bug, not low RAM."
+}

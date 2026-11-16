@@ -1,0 +1,88 @@
+{
+  "id": "runsh-pkill-own-server",
+  "title": "run.sh kills its own freshly started server (signal 9, memory fine)",
+  "category": "system",
+  "tags": [
+    "signal9",
+    "misleading"
+  ],
+  "transcript": "meridian bridge listening on 127.0.0.1:18082\nrun.sh: line 4:  4507 Killed                  python3 server.py\n",
+  "provenance": {
+    "method": "captured",
+    "command": "bash run.sh",
+    "cwd": "tests/diag-heldout2/fixtures/runsh-pkill-own-server",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout2/fixtures/runsh-pkill-own-server",
+    "exit_code": 0,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone",
+    "normalize": [
+      [
+        "line [0-9]+: +[0-9]+ ",
+        "line L: PID "
+      ],
+      [
+        "Killed\\s+",
+        "Killed "
+      ]
+    ],
+    "env_dependent": "PID varies"
+  },
+  "observations": [
+    {
+      "source": "bash",
+      "component": "proc.python3",
+      "kind": "process",
+      "ok": false,
+      "severity": "error",
+      "file": "run.sh",
+      "line": 4,
+      "col": null,
+      "code": "SIGKILL",
+      "message": "Killed",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    },
+    {
+      "source": "monitor",
+      "component": "resource.memory",
+      "kind": "resource",
+      "ok": true,
+      "severity": "info",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": null,
+      "message": "MemAvailable 4.2 GB of 7.5 GB",
+      "evidence": null,
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "termux.app": true,
+    "termux.storage": true,
+    "resource.memory": true,
+    "resource.storage": true,
+    "android.net": true,
+    "net.dns": true,
+    "net.reach": true,
+    "project.folder": true,
+    "project.runsh": false,
+    "hw.cpu": true,
+    "pkg.python": true,
+    "pkg.bash": true,
+    "pkg.procps": true,
+    "code.python.syntax": true,
+    "code.python.type": true,
+    "code.python.import": true,
+    "code.python.memory": true,
+    "proc.python3": false,
+    "net.port.18082": true
+  },
+  "truth": [
+    "project.runsh"
+  ],
+  "notes": "pkill -9 meant for an old instance runs after the new server started."
+}

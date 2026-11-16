@@ -655,6 +655,19 @@ html:root body .cmdlock .cmdedit { position: absolute; right: 6px; top: 6px; wid
 .pmdiag .dgkv span { color: var(--muted, #9aa3b5); } .pmdiag .dgkv b { font: 12px/1.4 ui-monospace, monospace; font-weight: 500; overflow-wrap: anywhere; }
 .pmdiag .dgmiss { margin: 4px 0 0; font-size: 12px; }
 .pmdiag pre, .pmdiag .dgtail { max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; overflow-x: hidden; }
+/* Diagnose with the model-based engine: bubbles (COLLECT, SETUP, CHECK, REPAIR), diagnoses and the engine's reasoning */
+.pmdiag .mbb { display: flex; flex-direction: column; gap: 7px; padding: 10px; border: 1px solid var(--q-frame, var(--line)); border-radius: 12px; min-width: 0; }
+.pmdiag .mbbh { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .pmdiag .mbbh b { overflow-wrap: anywhere; }
+.pmdiag .mbl { font: 700 10.5px/1.2 ui-monospace, monospace; font-style: normal; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); }
+.pmdiag .mbb.k-repair { border-color: #fbbf24; } .pmdiag .mbb.k-repair .mbl { color: #fbbf24; }
+.pmdiag .mbb.k-setup .mbl { color: var(--muted, #9aa3b5); }
+.pmdiag .mbwhy, .pmdiag .mbconf { margin: 0; font-size: 12.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.pmdiag .mbdx { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.pmdiag .mbdx small, .pmdiag .mbnet { overflow-wrap: anywhere; }
+.pmdiag .mbexplain { margin: 0; padding: 8px; border-radius: 8px; background: rgba(0,0,0,.4); font: 11.5px/1.45 ui-monospace, monospace; }
+.pmdiag .mbwait { color: var(--accent); }
+.pmdiag .mbsmall { width: auto; min-height: 28px; padding: 0 10px; font-size: 11px; }
+.pmdiag .mbrep, .pmdiag .mbrep * { max-width: 100%; }
 
 .pmdiag .dghist { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
 .pmdiag .dgh { all: unset; cursor: pointer; display: grid; grid-template-columns: 64px minmax(0, 1fr) max-content; gap: 8px; align-items: baseline; padding: 6px 8px; border-radius: 8px; font-size: 12px; border: 1px solid transparent; }
@@ -840,6 +853,8 @@ html:root body .winbody details > summary:not(.v16sum) { min-height: 44px; displ
 <script src="meridian-diag.js"></script>
 <script src="meridian-diag-methods.js"></script>
 <script src="meridian-diag-code.js"></script>
+<script src="meridian-mbd.js"></script>
+<script src="meridian-diag-tools.js"></script>
 <script src="meridian-debug.js"></script>
 <script src="mfx-sound.js"></script>
 <script>
@@ -8981,7 +8996,10 @@ familyRunCheck();
     };
   };
 
-  /* ---------- Diagnose: the page of the diagnostic engine (meridian-diag.js + meridian-diag-methods.js).
+  /* ---------- Diagnose. A pasted or failed error is diagnosed by the model-based engine (meridian-mbd.js, see mbStart below);
+     source code is checked by the code check (meridian-diag-code.js). The old error engine below (dgStart) is kept only as
+     the fallback when meridian-mbd.js is missing, and to paint the old saved reports.
+     Old notes: the page of the diagnostic engine (meridian-diag.js + meridian-diag-methods.js).
      Paste an error or take a failed command. The engine takes a snapshot, classifies the failure, the page runs the engine's
      read-only checks in one batch (each under a timeout), and the report shows the investigation trail, the ranked causes with
      their evidence, and the fix ladder. A fix runs only on Run; a failed verification stops the ladder. Every diagnostic is
@@ -9057,9 +9075,9 @@ familyRunCheck();
   window.pmDiagnose = function (b) {
     dg.text = "$ " + String(b.cmd || "").split("\n")[0] + "\n" + bodyOf(b.out);
     goNav({ view: "diagnose", more: "menu", openCmd: "" });
-    dgStart({ cmd: String(b.cmd || ""), out: String(b.out || ""), cwd: b.cwd || "", exitKnown: true });
+    mbStart({ cmd: String(b.cmd || ""), out: String(b.out || ""), cwd: b.cwd || "", exitKnown: true });
   };
-  function famName(id) { if (id === "code") return "Code check"; var f = MD.family(id); return f ? f.name : "Not recognised"; }
+  function famName(id) { if (id === "code") return "Code check"; if (id === "mbd") return "Diagnosis"; var f = MD.family(id); return f ? f.name : "Not recognised"; }
   function dgMark(r) { return r === "pass" ? '<i class="dgm ok">✓</i>' : r === "fail" ? '<i class="dgm er">✗</i>' : '<i class="dgm un">?</i>'; }
   function dgSec(title, inner, cls) { return '<section class="dgsec' + (cls ? " " + cls : "") + '"><h3>' + E(title) + '</h3>' + inner + '</section>'; }
   function dgKv(k, v) { return '<div class="dgkv"><span>' + E(k) + '</span><b>' + E(v == null || v === "" ? "not collected" : v) + '</b></div>'; }
@@ -9107,8 +9125,9 @@ familyRunCheck();
       + ["python", "javascript", "c", "cpp", "shell", "json", "yaml", "toml", "sql", "env"].filter(function (k) { return MD.code.LANGS[k]; }).map(function (k) { return '<button class="ghost" type="button" data-dglang="' + k + '">' + E(MD.code.LANGS[k].name) + '</button>'; }).join("")
       + '<button class="ghost" type="button" data-dglang="error">' + E("It is an error message") + '</button></div></div>';
     if (!rec && dg.note) { var nt = dg.note; dg.note = ""; return '<div class="dgrep" id="dgres"><p class="dgst ok">' + E(nt) + '</p></div>'; }
-    if (!rec) return '<div class="dgrep" id="dgres"><p class="muted dgidle">' + E("The report appears here: what was checked, the most likely cause with its evidence, and the fixes from the smallest to the strongest. Nothing is changed until you press Run.") + '</p></div>';
+    if (!rec) return '<div class="dgrep" id="dgres"><p class="muted dgidle">' + E("The report appears here: the evidence, the most likely fault, the next check and, once a check has confirmed it, a repair. Nothing runs in Termux until you tap its Run.") + '</p></div>';
     if (rec.kind === "code") return dgCodeHtml(rec);
+    if (rec.kind === "mbd") return mbHtml(rec);
     var s = rec.snapshot, f = s.facts, adv = dg.mode === "advanced";
     var h = '<div class="dgrep" id="dgres"><div class="dghead"><b>PARALLEL DIAGNOSTIC #' + E(s.id) + '</b><span>' + E(dgLocalTime(s.at)) + '</span>'
       + '<div class="dgmode" role="group"><button type="button" data-dgmode="beginner" class="' + (adv ? "" : "on") + '">' + E("Beginner") + '</button><button type="button" data-dgmode="advanced" class="' + (adv ? "on" : "") + '">' + E("Technical") + '</button></div></div>';
@@ -9207,6 +9226,7 @@ familyRunCheck();
     if (!a.length) return "";
     return '<div class="dghist"><span class="pmkick">' + E("History") + '</span>' + a.slice(0, 8).map(function (r) {
       var v = r.verdict ? (r.verdict.ok ? "fixed" : "not fixed") : "diagnosed";
+      if (r.kind === "mbd") v = r.repairs && Object.keys(r.repairs).some(function (k) { return r.repairs[k].rc === 0; }) ? "repair ran" : "diagnosed";
       if (r.kind === "code") { var nf = r.report ? r.report.findings.length : 0; v = nf ? nf + (nf === 1 ? " finding" : " findings") : r.report && (r.report.unchecked || []).length ? "not fully checked" : "nothing found"; }
       return '<button type="button" class="dgh" data-dghist="' + E(r.snapshot.id) + '"><b>' + E(r.snapshot.id) + '</b><span>' + E(famName(r.cls.primary) + (r.kind === "code" ? " · " + r.code.name : "") + " · " + dgLocalTime(r.snapshot.at)) + '</span><i class="' + (r.kind === "code" ? (v === "nothing found" ? "ok" : "") : r.verdict ? (r.verdict.ok ? "ok" : "er") : "") + '">' + E(v) + '</i></button>'; }).join("") + '</div>';
   }
@@ -9283,6 +9303,319 @@ familyRunCheck();
       dgBack();
     });
   }
+  /* ---------- Diagnose with the model-based engine (meridian-mbd.js, window.MeridianMBD).
+     A pasted error becomes evidence (observations); the engine reasons from a model of Termux and the phone, not from the
+     error text. Evidence comes from: what was pasted (which program failed, with its exit status), Android's own network
+     measurement (MeridianPhone.netEvidence, no Termux command), and two read-only tools that run in Termux
+     (tools/diag/monitor.py once --json, and tools/diag/analyze.py <project> --json when a project folder is known).
+     Every Termux command is shown first in a bubble and runs only on its own tap: COLLECT (the tools), SETUP (writes the
+     tools into ~/.meridian/diag), CHECK (the engine's next read-only probe; pass or fail is its exit status), REPAIR (only
+     when the engine offers one, with the checks that confirmed it). Jobs are quiet: nothing navigates, nothing scrolls.
+     Source code is still checked by the code check (meridian-diag-code.js); the old error engine only paints old reports. */
+  var MBD = window.MeridianMBD || null;
+  var MB_TOOLS = window.MERIDIAN_DIAG_TOOLS || null;
+  var MB_PACK_VER = "p1";
+  /* pack.py (written by SETUP next to the tools): reads a tool's JSON, keeps the failing observations first, cuts long text,
+     and prints two marker lines, so the answer fits the job channel (Parallel keeps the last 24 000 characters). */
+  var MB_PACK = [
+    "import json, sys",
+    "raw = sys.stdin.read()",
+    "try:",
+    "    d = json.loads(raw)",
+    "except ValueError:",
+    "    print('@@MBD-BAD ' + json.dumps(raw[-600:]))",
+    "    sys.exit(4)",
+    "o = d.get('observations', []) if isinstance(d, dict) else d",
+    "o = [x for x in (o if isinstance(o, list) else []) if isinstance(x, dict)]",
+    "o.sort(key=lambda x: (x.get('ok') is not False, str(x.get('severity')) in ('info', 'hint')))",
+    "keep = []",
+    "for x in o[:int(sys.argv[1]) if len(sys.argv) > 1 else 40]:",
+    "    x = dict(x)",
+    "    for k, n in (('message', 200), ('evidence', 160)):",
+    "        if isinstance(x.get(k), str): x[k] = x[k][:n]",
+    "    keep.append(x)",
+    "meta = dict((k, d.get(k)) for k in ('folder', 'languages', 'tools_ran', 'tools_missing')) if isinstance(d, dict) else {}",
+    "meta['total'] = len(o)",
+    "meta['failing'] = sum(1 for x in o if x.get('ok') is False and str(x.get('severity')) not in ('info', 'hint'))",
+    "print('@@MBD-META ' + json.dumps(meta, separators=(',', ':')))",
+    "print('@@MBD-OBS ' + json.dumps(keep, separators=(',', ':')))"].join("\n");
+  var MB_LIMIT = { monitor: 180000, analyze: 900000, setup: 180000, check: 60000, recheck: 60000, repair: 1800000 };
+  function mbVer() { return (MB_TOOLS && MB_TOOLS.version ? MB_TOOLS.version : "none") + "-" + MB_PACK_VER; }
+  /* a folder as a shell word: ~ stays the Termux home */
+  function mbPath(p) { p = String(p || ""); var m = p.match(/^~(\/.*)?$/); return m ? '"$HOME"' + (m[1] ? q(m[1]) : "") : q(p); }
+  function mbProject(cwd) {
+    var c = String(cwd || ""); if (!c) { try { c = String(window.pmCwd ? window.pmCwd() : ""); } catch (e) { c = ""; } }
+    c = c.trim(); return !c || /^~\/?$/.test(c) || /[\r\n\0]/.test(c) || c.length > 300 ? "" : c;
+  }
+  function mbKeyLine(out) {
+    var L = bodyOf(out).split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
+    for (var i = 0; i < L.length; i++) if (/\b(error|fatal|not found|denied|failed|cannot|could not|exception|traceback|refused|unable|killed|timed out)\b|^E: /i.test(L[i])) return L[i];
+    return L.length ? L[L.length - 1] : "";
+  }
+  /* the program a pasted command ran: the last command of the line (after && or ;), first of a pipe, without VAR=x and
+     sudo/env/time/nohup; for an interpreter, the script it ran (python app.py -> app.py) */
+  function mbProcName(cmd) {
+    var line = String(cmd || "").split("\n")[0], segs = line.split(/&&|\|\||;/).map(function (s) { return s.trim(); }).filter(Boolean);
+    if (!segs.length) return "";
+    var tk = segs[segs.length - 1].split("|")[0].trim().split(/\s+/), i = 0;
+    while (i < tk.length && (/^[A-Za-z_]\w*=/.test(tk[i]) || /^(sudo|env|time|nohup|exec|command|builtin)$/.test(tk[i]))) i++;
+    var base = String(tk[i] || "").replace(/^.*\//, "");
+    if (/^(python[0-9.]*|node|nodejs|bash|sh|zsh|dash)$/.test(base)) {
+      for (var j = i + 1; j < tk.length; j++) { if (/^-/.test(tk[j])) continue; if (/\.(py|js|mjs|cjs|sh)$/.test(tk[j])) base = tk[j].replace(/^.*\//, ""); break; }
+    }
+    return base.replace(/[^A-Za-z0-9._+-]/g, "").slice(0, 60);
+  }
+  function mbFromPaste(cmd, out) {
+    var o = String(out || "").replace(/\r/g, ""), m = ("\n" + o).match(/\nexit (-?\d+)\s*$/), exit = m ? Number(m[1]) : null;
+    if (exit === 0) return [];
+    var name = mbProcName(cmd);
+    if (!name) { var nf = o.match(/(?:^|\n)(?:[\w./-]+: )?(?:line \d+: )?([A-Za-z0-9_.+-]+): (?:command )?not found/); if (nf) { name = nf[1]; if (exit == null) exit = 127; } }
+    /* no command given: a first line in the form "program: message" (curl: (6) ..., git: ..., clang: error: ...) names it */
+    if (!name) { var pm = o.trim().match(/^([a-z][a-z0-9_.+-]{1,40}): \S/); if (pm && !/^(error|warning|fatal|note|info|hint|exception|traceback|caused|usage|e|w|npm|err|exit)$/i.test(pm[1])) name = pm[1]; }
+    if (!name) return [];
+    var red = MD && MD.redact ? MD.redact : function (x) { return x; };
+    return [{ source: "user:paste", component: "proc." + name, kind: "process", ok: false, severity: "error", file: null, line: null, col: null,
+      code: exit == null ? null : "exit:" + exit, message: red(mbKeyLine(o)).slice(0, 200), evidence: red(bodyOf(o).split("\n").slice(-6).join("\n")).slice(0, 300), ts: Math.floor(Date.now() / 1000) }];
+  }
+  /* the same shape as MeridianMBD.observationsFromAndroidNet, for an engine without it */
+  function mbNetObs(j) {
+    if (MBD && typeof MBD.observationsFromAndroidNet === "function") return MBD.observationsFromAndroidNet(j);
+    var out = [], ev = { privateDns: j.privateDns == null ? null : j.privateDns, dnsServers: Array.isArray(j.dnsServers) ? j.dnsServers.slice() : null };
+    function add(c, ok, code, extra, err) { var e = {}; Object.keys(ev).forEach(function (k) { e[k] = ev[k]; }); Object.keys(extra).forEach(function (k) { e[k] = extra[k]; });
+      out.push({ source: "android:net", component: c, kind: "probe", ok: ok, severity: ok ? "info" : "error", file: null, line: null, col: null, code: code, message: err ? String(err) : "", evidence: e, ts: j.ts || null }); }
+    var t = j.transport; if (t && typeof t === "object" && ["wifi", "cell", "vpn"].some(function (k) { return typeof t[k] === "boolean"; })) add("android.net", !!(t.wifi || t.cell || t.vpn), "android:transport", { transport: t }, null);
+    var c = j.connect; if (c && typeof c.ok === "boolean") add("net.reach", c.ok, "android:connect", { ip: c.ip, port: c.port, ms: c.ms }, c.error);
+    var r = j.resolve; if (r && typeof r.ok === "boolean") add("net.dns", r.ok, "android:resolve", { host: r.host, ms: r.ms }, r.error);
+    return out;
+  }
+  function mbId() { var n = 0; try { n = (Number(localStorage.getItem("md-mbd-seq")) || 0) + 1; localStorage.setItem("md-mbd-seq", String(n)); } catch (e) { n = 1; } return "MB-" + String(n).padStart(4, "0"); }
+  function mbStart(p) {
+    if (!MBD) { dgStart(p); return; }
+    var red = MD && MD.redact ? MD.redact : function (x) { return x; };
+    var rec = { kind: "mbd", id: mbId(), at: new Date().toISOString(), cmd: red(String(p.cmd || "")), out: red(String(p.out || "")), proj: mbProject(p.cwd),
+      sess: MBD.session({}), paste: [], net: { state: "" }, monitor: { state: "" }, analyze: { state: "" }, checks: [], rechecks: [], repairs: {}, busy: "", needSetup: false, setup: { state: "" }, scripts: {} };
+    rec.keyLine = mbKeyLine(rec.out);
+    rec.paste = mbFromPaste(String(p.cmd || ""), String(p.out || ""));
+    if (rec.paste.length) mbObserve(rec, rec.paste);
+    dg.rec = rec; dg.phase = ""; dg.replay = false; dg.ask = ""; dg.pick = false; dg.unlocked = {};
+    mbSave(rec); dgPaint();
+    mbNet(rec);
+  }
+  /* every observation and check result goes through these two, so a saved diagnosis can be rebuilt exactly (the engine is
+     deterministic: the same observations and check results give the same diagnoses) */
+  function mbObserve(rec, arr) { arr = Array.isArray(arr) ? arr : [arr]; rec.obsLog = (rec.obsLog || []).concat(arr); rec.sess.observe(arr); }
+  function mbRecord(rec, id, okd) { rec.probeLog = (rec.probeLog || []).concat([[id, okd]]); rec.sess.recordProbe(id, okd); }
+  /* kept in the Diagnose history (md-diag-v1, last 30) next to the old reports and the code checks; replay rebuilds it */
+  function mbSave(rec) {
+    if (!MD || !MD.history) return;
+    var keep = {}; Object.keys(rec).forEach(function (k) { if (k !== "sess" && k !== "scripts" && k !== "busy") keep[k] = rec[k]; });
+    keep.snapshot = { id: rec.id, at: rec.at, cmd: rec.cmd, out: rec.out, cwd: rec.proj };
+    keep.cls = { primary: "mbd", contributing: [] }; keep.verdict = null; keep.cases = [];
+    var ds = []; try { ds = rec.sess.diagnoses(); } catch (e) { ds = []; }
+    keep.top = ds[0] && ds[0].abnormal.length ? ds[0].abnormal.join(" + ") : "";
+    try { MD.history.save(localStorage, keep); } catch (e) { }
+  }
+  function mbHydrate(r) {
+    var rec = {}; Object.keys(r).forEach(function (k) { rec[k] = r[k]; });
+    rec.sess = MBD.session({}); rec.scripts = {}; rec.busy = "";
+    if ((rec.obsLog || []).length) rec.sess.observe(rec.obsLog);
+    (rec.probeLog || []).forEach(function (x) { try { rec.sess.recordProbe(x[0], x[1]); } catch (e) { } });
+    return rec;
+  }
+  /* Android's own network measurement: no Termux command, so no bubble; the page shows what was measured */
+  function mbNet(rec) {
+    var P = window.MeridianPhone, t0 = Date.now();
+    if (dg.replay) return;
+    if (!P || typeof P.netEvidence !== "function") { rec.net = { state: "absent" }; if (dg.rec === rec) dgPaint(); return; }
+    rec.net = { state: "measuring" }; if (dg.rec === rec) dgPaint();
+    (function poll() {
+      var j = null; try { j = JSON.parse(String(P.netEvidence() || "")); } catch (e) { j = null; }
+      if (!j || typeof j !== "object") { rec.net = { state: "absent" }; if (dg.rec === rec) dgPaint(); return; }
+      if (j.state === "running") { if (Date.now() - t0 < 10000) { setTimeout(poll, 400); return; } rec.net = { state: "noanswer" }; if (dg.rec === rec) dgPaint(); return; }
+      var obs = []; try { obs = mbNetObs(j); } catch (e) { obs = []; }
+      if (obs.length) mbObserve(rec, obs);
+      rec.net = { state: "done", data: j, obs: obs };
+      mbSave(rec); if (dg.rec === rec) dgPaint();
+    })();
+  }
+  function mbSetupScript() {
+    if (!MB_TOOLS || !MB_TOOLS.files) return "";
+    var f = MB_TOOLS.files, names = Object.keys(f).sort(), kb = function (n) { return Math.max(1, Math.round(f[n].bytes / 1024)) + " KB"; };
+    var s = "# Writes the diagnosis tools that ship with this app (" + names.map(function (n) { return n + " " + kb(n); }).join(", ") + ", pack.py) into ~/.meridian/diag. Nothing else is changed.\n"
+      + 'd="$HOME/.meridian/diag"; mkdir -p "$d" || exit 1\n';
+    names.forEach(function (n) { s += "printf %s '" + f[n].gz64 + "' | base64 -d | gzip -dc > \"$d/" + n + ".new\" && mv \"$d/" + n + ".new\" \"$d/" + n + "\" || exit 1\n"; });
+    s += "cat > \"$d/pack.py\" <<'MBD_PACK'\n" + MB_PACK + "\nMBD_PACK\n";
+    s += "echo " + mbVer() + " > \"$d/VERSION\"\necho \"@@MBD-INSTALLED $(cat \"$d/VERSION\")\"";
+    return s;
+  }
+  function mbToolScript(which, rec) {
+    var head = 'd="$HOME/.meridian/diag"\ncommand -v python3 >/dev/null || { echo "@@MBD-NO-PYTHON"; exit 127; }\n'
+      + '[ "$(cat "$d/VERSION" 2>/dev/null)" = "' + mbVer() + '" ] || { echo "@@MBD-SETUP-NEEDED"; exit 3; }\n';
+    if (which === "monitor") return "# Reads the phone's state: memory, storage, temperature, battery, Termux processes and logs. Read-only.\n" + head + 'python3 "$d/monitor.py" once --json | python3 "$d/pack.py" 40';
+    return "# Runs the analysers that are installed on the project folder. Read-only: nothing in the folder is changed.\n" + head + 'python3 "$d/analyze.py" ' + mbPath(rec.proj) + ' --json | python3 "$d/pack.py" 40';
+  }
+  function mbCheckScript(pr, rec) {
+    return "# CHECK: " + (pr.title || pr.id) + " (read-only, 30 s limit)\n" + (rec.proj ? "export MERIDIAN_PROJECT=" + mbPath(rec.proj) + "\n" : "")
+      + "timeout 30 bash <<'MBD_CHECK'\n" + pr.command + "\nMBD_CHECK\necho \"@@MBD-RC $?\"";
+  }
+  /* this runner has no keyboard: an install or upgrade gets -y, shown in the bubble */
+  function mbYes(c) { return String(c).replace(/^(\s*(?:pkg|apt|apt-get)\s+(?:install|reinstall|upgrade))(?![^\n]*\s-y\b)/, "$1 -y"); }
+  function mbRepairScript(rp, step, rec) {
+    var inProject = /^project\./.test(rp.component) && rec.proj;
+    return "# REPAIR: " + step.text + "\n" + (inProject ? "cd " + mbPath(rec.proj) + " || exit 1\n" : "") + mbYes(step.command) + "\necho \"@@MBD-RC $?\"";
+  }
+  function mbLabel(rec, id) { var c = null; try { c = rec.sess.component(id); } catch (e) { c = null; } return c && c.label ? c.label : id; }
+  function mbPct(p) { return Math.round(p * 100) + "%"; }
+  function mbBubble(rec, key, kind, label, title, body, script, runLabel) {
+    rec.scripts[key] = script;
+    var running = rec.busy === key, off = !!rec.busy || dg.replay;
+    return '<article class="mbb k-' + kind + '" data-mbkey="' + E(key) + '"><div class="mbbh"><em class="mbl">' + E(label) + '</em><b>' + E(title) + '</b></div>' + body
+      + cmdField(script, ' data-mbcmd="' + E(key) + '" aria-label="' + E(label + " command") + '"')
+      + '<button class="' + (kind === "repair" ? "btn" : "ghost") + '" type="button" data-mbrun="' + E(key) + '"' + (off ? " disabled" : "") + '>' + E(running ? "Running in Termux…" : runLabel) + '</button></article>';
+  }
+  function mbNetHtml(rec) {
+    var n = rec.net || {};
+    if (n.state === "absent") return '<li><i class="dgm un">?</i><span>' + E("Android network: this Parallel cannot measure it (no netEvidence on its bridge). Nothing was assumed.") + '</span></li>';
+    if (n.state === "noanswer") return '<li><i class="dgm un">?</i><span>' + E("Android network: no answer within 10 s. Nothing was assumed.") + '</span></li>';
+    if (n.state !== "done") return '<li><i class="dgm un">·</i><span class="mbwait">' + E("Android network: measuring (no Termux command)…") + '</span></li>';
+    var j = n.data || {}, t = j.transport || {}, pd = j.privateDns, r = j.resolve || {}, c = j.connect || {}, parts = [];
+    parts.push("Transport: " + (["wifi", "cell", "vpn"].filter(function (k) { return t[k]; }).map(function (k) { return { wifi: "Wi-Fi", cell: "mobile data", vpn: "VPN" }[k]; }).join(" + ") || "none"));
+    if (pd != null) parts.push("Private DNS: " + (typeof pd === "object" ? (pd.mode || "unknown") + (pd.host ? " (" + pd.host + ")" : "") + (pd.active ? ", active" : "") : String(pd)));
+    if (Array.isArray(j.dnsServers)) parts.push("DNS servers: " + (j.dnsServers.join(", ") || "none"));
+    if (typeof r.ok === "boolean") parts.push((r.host || "host") + " " + (r.ok ? "resolved in " + r.ms + " ms" : "did not resolve" + (r.error ? " (" + r.error + ")" : "")));
+    if (typeof c.ok === "boolean") parts.push((c.ip || "IP") + ":" + (c.port || "") + " " + (c.ok ? "connected in " + c.ms + " ms" : "did not connect" + (c.error ? " (" + c.error + ")" : "")));
+    var bad = (n.obs || []).some(function (o) { return !o.ok; });
+    return '<li>' + dgMark(bad ? "fail" : "pass") + '<span>' + E("Android network (measured by the app, no Termux command): ") + '<small class="mbnet">' + E(parts.join(" · ")) + '</small>'
+      + ' <button class="ghost mbsmall" type="button" data-mbnet="1"' + (rec.busy || dg.replay ? " disabled" : "") + '>' + E("Measure again") + '</button></span></li>';
+  }
+  function mbToolLine(rec, which, name) {
+    var st = rec[which] || {};
+    if (st.state === "done") { var m = st.meta || {}; return '<li>' + dgMark(m.failing ? "fail" : "pass") + '<span>' + E(name + ": " + (m.total || 0) + " observations, " + (m.failing || 0) + " failing" + (st.cut ? " (the " + st.n + " most important were used)" : "")
+      + (which === "analyze" && m.tools_ran ? ". Tools that ran: " + (m.tools_ran.join(", ") || "none") + (m.tools_missing && m.tools_missing.length ? "; not installed: " + m.tools_missing.join(", ") : "") : "") + ".") + '</span></li>'; }
+    if (st.state === "error") return '<li><i class="dgm un">?</i><span>' + E(name + ": " + st.note) + '</span></li>';
+    return "";
+  }
+  function mbHtml(rec) {
+    var s = rec.sess, ds = s.diagnoses(), top = ds[0], np = s.nextProbe(), rp = s.repair();
+    var h = '<div class="dgrep mbrep" id="dgres"><div class="dghead"><b>PARALLEL DIAGNOSIS #' + E(rec.id) + '</b><span>' + E(dgLocalTime(rec.at)) + '</span></div>';
+    if (dg.replay) h += '<p class="dgreplay">' + E("Replay of a saved diagnosis. Nothing runs from here.") + ' <button class="ghost" type="button" id="dgredo">' + E("Diagnose this again now") + '</button></p>';
+    h += '<p class="dgprob"><span>' + E("Most likely") + '</span><b>' + E(top && top.abnormal.length ? top.abnormal.map(function (id) { return mbLabel(rec, id); }).join(" + ") + " (" + mbPct(top.p) + ")" : "No fault found in the evidence yet") + '</b></p>';
+    if (rec.cmd) h += '<code class="pmfcmd">$ ' + E(rec.cmd.split("\n")[0].slice(0, 200)) + '</code>';
+    if (rec.keyLine) h += '<pre class="pmferr">' + E(rec.keyLine) + '</pre>';
+    /* evidence */
+    var ev = '<ul class="dgtrail mbev">';
+    ev += rec.paste.length ? '<li>' + dgMark("fail") + '<span>' + E("From what you pasted: " + mbLabel(rec, rec.paste[0].component) + " failed" + (rec.paste[0].code ? " (" + rec.paste[0].code.replace(":", " ") + ")" : "") + ".") + '</span></li>'
+      : '<li><i class="dgm un">?</i><span>' + E("What you pasted does not name the program that failed, so it adds no evidence by itself.") + '</span></li>';
+    ev += mbNetHtml(rec) + mbToolLine(rec, "monitor", "Phone state (monitor.py)") + mbToolLine(rec, "analyze", "Project analysers (analyze.py)") + '</ul>';
+    if (rec.needSetup) {
+      var ss = mbSetupScript();
+      ev += ss ? mbBubble(rec, "setup", "setup", "SETUP", "Put the diagnosis tools into Termux", '<p class="mbwhy">' + E("The tools are not in ~/.meridian/diag yet, or they are an older version. This writes the copies that ship with this app. Afterwards, tap the COLLECT step again.") + '</p>', ss, "Run setup")
+        : '<p class="dgman">' + E("This build has no copy of the diagnosis tools (meridian-diag-tools.js is missing), so they cannot be put into Termux from here.") + '</p>';
+    }
+    if (rec.setup.state === "error") ev += '<p class="dgst er">' + E(rec.setup.note) + '</p>';
+    ev += mbBubble(rec, "monitor", "collect", "COLLECT", "Read the phone's state", "", mbToolScript("monitor", rec), rec.monitor.state === "done" ? "Read again" : "Run");
+    if (rec.proj) ev += mbBubble(rec, "analyze", "collect", "COLLECT", "Analyse the project " + rec.proj, '<p class="mbwhy">' + E("Project folder: " + rec.proj + ". Change it with Edit if this is not the project.") + '</p>', mbToolScript("analyze", rec), rec.analyze.state === "done" ? "Analyse again" : "Run");
+    else ev += '<p class="pmfine">' + E("No project folder is known (the Console is in the home folder), so the project analysers are not offered. cd into the project in the Console, then diagnose again.") + '</p>';
+    h += dgSec("Evidence", ev);
+    /* diagnoses */
+    var dx = ds.filter(function (d) { return d.abnormal.length; }).slice(0, 4).map(function (d, i) {
+      return '<li class="dgcause ' + (i === 0 ? "c-medium" : "") + '"><p><em>' + E(i === 0 ? "Top diagnosis" : "Also consistent") + '</em><i class="dgconf">' + E(mbPct(d.p)) + '</i></p><b>' + E(d.abnormal.map(function (id) { return mbLabel(rec, id); }).join(" + ")) + '</b><small>' + E(d.abnormal.join(" + ")) + '</small></li>'; }).join("");
+    h += dgSec("Diagnoses", dx ? '<ul class="mbdx">' + dx + '</ul><p class="pmfine">' + E("Each diagnosis is a smallest set of parts whose fault explains every failure seen, with its probability from the evidence so far.") + '</p>'
+      : '<p class="muted">' + E("No failing evidence yet, so nothing is suspected. Collect evidence above.") + '</p>');
+    /* the engine's own reasoning, as it says it */
+    h += dgSec("Why (the engine's reasoning)", '<pre class="mbexplain">' + E(s.explain()) + '</pre>');
+    /* the next check */
+    var ck = "";
+    if (np && np.probe) { rec.probeInfo = rec.probeInfo || {}; rec.probeInfo[np.probe.id] = { id: np.probe.id, title: np.probe.title, command: np.probe.command }; }
+    if (np && np.probe) ck = mbBubble(rec, "check:" + np.probe.id, "check", "CHECK", np.probe.title || np.probe.id, '<p class="mbwhy">' + E(np.why) + '</p>', mbCheckScript(np.probe, rec), "Run this check");
+    else ck = '<p class="muted">' + E(top && top.abnormal.length ? "No check left that would narrow the diagnosis down further." : "No check is needed until something fails.") + '</p>';
+    rec.rechecks.forEach(function (id) { var pr = (rec.probeInfo || {})[id]; if (pr) ck += mbBubble(rec, "recheck:" + id, "check", "CHECK AGAIN", pr.title || pr.id, '<p class="mbwhy">' + E("A repair step ran. This check failed before; run it again to see whether the repair worked.") + '</p>', mbCheckScript(pr, rec), "Run this check again"); });
+    if (rec.checks.length) ck += '<ul class="dgtrail mbchecks">' + rec.checks.map(function (c) { return '<li>' + dgMark(c.ok === true ? "pass" : c.ok === false ? "fail" : "") + '<span>' + E((c.again ? "again: " : "") + c.title) + (c.note ? ' <small>' + E(c.note) + '</small>' : "") + '</span></li>'; }).join("") + '</ul>';
+    h += dgSec("Next check", ck);
+    /* repair: only when the engine offers one */
+    if (rp) {
+      var rb = '<p class="mbwhy">' + E("For " + mbLabel(rec, rp.component) + " (" + rp.component + "), confidence " + mbPct(rp.confidence) + (rp.risk ? ", risk " + rp.risk : "") + ".") + '</p>'
+        + '<p class="mbconf"><b>' + E("Confirmed by:") + '</b></p><ul class="dgev">' + (rp.confirmedBy || []).map(function (x) { return '<li>' + E(x) + '</li>'; }).join("") + '</ul>';
+      (rp.steps || []).forEach(function (st, i) {
+        var key = "repair:" + rp.component + ":" + i, done = rec.repairs[key];
+        if (st.command) rb += mbBubble(rec, key, "repair", "REPAIR", st.text, done ? '<p class="dgst ' + (done.rc === 0 ? "ok" : "er") + '">' + E(done.note) + '</p>' + (done.tail ? '<pre class="dgtail">' + E(done.tail) + '</pre>' : "") : "", mbRepairScript(rp, st, rec), done ? "Run again" : "Run this repair step");
+        else rb += '<p class="dgman">' + E(st.text) + '</p>';
+      });
+      h += '<section class="dgsec mbrepair"><h3>' + E("Repair") + '</h3>' + rb + '</section>';
+    }
+    h += '<p class="dgnochange">' + E(Object.keys(rec.repairs).some(function (k) { return rec.repairs[k].rc === 0; }) ? "A repair step was run." : "No changes have been made. Checks only read.") + '</p>';
+    return h + '</div>';
+  }
+  function mbMarker(out, name) { var m = String(out || "").match(new RegExp("^@@MBD-" + name + " (.*)$", "m")); return m ? m[1] : null; }
+  function mbTail(out) { return bodyOf(out).split("\n").filter(function (l) { return l.trim() && !/^@@MBD-/.test(l); }).slice(-12).join("\n"); }
+  /* one bubble's tap: its own text (Edit may have changed it) runs as a quiet job; nothing navigates */
+  function mbRun(key) {
+    var rec = dg.rec; if (!rec || rec.kind !== "mbd" || rec.busy || dg.replay) return;
+    var box = doc.querySelector('textarea[data-mbcmd="' + key + '"]'), script = String(box ? box.value : "").trim();
+    if (!script) return;
+    if (typeof bond !== "undefined" && bond !== "termux") { try { toast("Parallel is not connected to Termux, so nothing ran."); } catch (e) {} return; }
+    var kind = key.split(":")[0], edited = script !== String(rec.scripts[key] || "").trim(), finished = false;
+    rec.busy = key; dgPaint();
+    function done(out, why) {
+      if (finished) return; finished = true; rec.busy = "";
+      try { mbSettle(rec, key, kind, out, why, edited); } catch (e) { }
+      mbSave(rec); if (dg.rec === rec) dgPaint();
+    }
+    quietRetry(script, function (o) { done(o, ""); }, function () { done(null, "Termux is busy with another command, so this did not start. Nothing was recorded. Tap Run again when it is done."); });
+    setTimeout(function () { done(null, "No answer from Termux within " + Math.round(MB_LIMIT[kind] / 60000) + " min. Nothing was recorded."); }, MB_LIMIT[kind] || 120000);
+  }
+  function mbSettle(rec, key, kind, out, why, edited) {
+    var s = rec.sess, txt = out == null ? "" : String(out);
+    if (kind === "monitor" || kind === "analyze") {
+      if (out == null) { rec[kind] = { state: "error", note: why }; return; }
+      if (/@@MBD-NO-PYTHON/.test(txt)) {
+        rec[kind] = { state: "error", note: "python3 is not installed in Termux, so the tool could not run." };
+        mbObserve(rec, { source: "parallel:termux", component: "pkg.python", kind: "probe", ok: false, severity: "error", file: null, line: null, col: null, code: "exit:127", message: "command -v python3 found nothing", evidence: "", ts: Math.floor(Date.now() / 1000) });
+        return;
+      }
+      if (/@@MBD-SETUP-NEEDED/.test(txt)) { rec.needSetup = true; rec[kind] = { state: "error", note: "the tools are not set up in Termux yet (see SETUP)." }; return; }
+      var o = mbMarker(txt, "OBS"), meta = mbMarker(txt, "META"), arr = null, mt = {};
+      try { arr = JSON.parse(o); } catch (e) { arr = null; }
+      try { mt = JSON.parse(meta) || {}; } catch (e) { mt = {}; }
+      if (!Array.isArray(arr)) { rec[kind] = { state: "error", note: "its answer could not be read. Last lines: " + mbTail(txt).slice(-300) }; return; }
+      var red = MD && MD.redact ? MD.redact : function (x) { return x; };
+      arr = arr.filter(function (x) { return x && typeof x === "object"; }).map(function (x) { if (typeof x.message === "string") x.message = red(x.message); if (typeof x.evidence === "string") x.evidence = red(x.evidence); return x; });
+      mbObserve(rec, arr);
+      rec[kind] = { state: "done", meta: mt, n: arr.length, cut: (mt.total || 0) > arr.length };
+      return;
+    }
+    if (kind === "setup") {
+      if (out != null && mbMarker(txt, "INSTALLED") === mbVer()) { rec.needSetup = false; rec.setup = { state: "done" }; return; }
+      rec.setup = { state: "error", note: out == null ? why : "Setup did not finish. Last lines: " + mbTail(txt).slice(-300) };
+      return;
+    }
+    var rcs = mbMarker(txt, "RC"), rc = rcs == null ? null : Number(rcs);
+    if (kind === "check" || kind === "recheck") {
+      var id = key.slice(kind.length + 1), pr = (rec.probeInfo || {})[id] || { id: id, title: id };
+      var entry = { id: id, title: pr.title || id, again: kind === "recheck", ok: null, note: "" };
+      if (out == null || rc == null) entry.note = why || "no exit status came back; nothing was recorded";
+      else if (rc === 124) entry.note = "timed out after 30 s; nothing was recorded";
+      else if (edited) entry.note = "the command was edited, so its result (exit " + rc + ") was not recorded for this check";
+      else { entry.ok = rc === 0; entry.note = rc === 0 ? "passed" : "failed (exit " + rc + ")"; mbRecord(rec, id, rc === 0); if (kind === "recheck") rec.rechecks = rec.rechecks.filter(function (x) { return x !== id; }); }
+      rec.checks.push(entry);
+      return;
+    }
+    if (kind === "repair") {
+      var r = { rc: rc, tail: mbTail(txt), note: "" };
+      if (out == null || rc == null) r.note = why || "No exit status came back.";
+      else if (rc === 0) {
+        r.note = "Ran (exit 0). Run the check again below to see whether it helped.";
+        var rp = s.repair(); (rp && rp.confirmedBy || []).forEach(function (c) { var m = String(c).match(/^check (\S+) failed$/); if (m && rec.rechecks.indexOf(m[1]) < 0) rec.rechecks.push(m[1]); });
+      } else r.note = "The repair step failed (exit " + rc + ").";
+      rec.repairs[key] = r;
+    }
+  }
+  doc.addEventListener("click", function (ev) {
+    var b = ev.target && ev.target.closest && ev.target.closest("[data-mbrun],[data-mbnet]"); if (!b || b.disabled) return;
+    ev.preventDefault();
+    if (b.hasAttribute("data-mbrun")) mbRun(b.getAttribute("data-mbrun"));
+    else if (dg.rec && dg.rec.kind === "mbd" && !dg.rec.busy) mbNet(dg.rec);
+  }, true);
   doc.addEventListener("input", function (ev) { if (ev.target && ev.target.id === "dgin") dg.text = ev.target.value; }, true);
   doc.addEventListener("click", function (ev) {
     var b = ev.target && ev.target.closest && ev.target.closest("#dggo,#dglast,#dgagain,#dgredo,#dgcard,#dgrunask,#dgnew,#dgwipe,#dgcodeagain,[data-dglang],[data-dgrun],[data-dgundo],[data-dgunlock],[data-dgmode],[data-dghist],[data-dgdoc],[data-dgcardid]"); if (!b) return;
@@ -9299,17 +9632,17 @@ familyRunCheck();
       if (dgLooksLikeCode(dg.text)) { dg.rec = null; dg.ask = ""; dg.pick = true; dgPaint(); return; }
       if (asCmd) { dg.rec = null; dg.ask = asCmd; dg.pick = false; dgPaint(); return; }
       if (!p) { say("Paste the error text the command printed, not only the command."); return; }
-      dgStart(p);
+      mbStart(p);
     } else if (b.id === "dglast" || b.id === "dgagain") {
       var lf = dgLastFailed(b.id === "dgagain"); if (!lf) { say("No failed command in this session."); return; }
       dg.text = "$ " + String(lf.cmd || "").split("\n")[0] + "\n" + bodyOf(lf.out);
       var ta = doc.getElementById("dgin"); if (ta) ta.value = dg.text;
-      dgStart({ cmd: String(lf.cmd || ""), out: String(lf.out || ""), cwd: lf.cwd || "", exitKnown: true });
+      mbStart({ cmd: String(lf.cmd || ""), out: String(lf.out || ""), cwd: lf.cwd || "", exitKnown: true });
     } else if (b.id === "dgredo" && dg.rec.kind === "code") { var d3 = MD.code.detect(dg.rec.code.text); if (d3) { dg.text = dg.rec.code.text; var f3 = doc.getElementById("dgin"); if (f3) f3.value = dg.text; dgCodeStart(dg.text, d3, null); }
-    } else if (b.id === "dgredo") { var s = dg.rec.snapshot; dgStart({ cmd: s.cmd, out: s.out, cwd: s.cwd, exitKnown: s.exit != null }); }
+    } else if (b.id === "dgredo") { var s = dg.rec.snapshot; mbStart({ cmd: s.cmd, out: s.out, cwd: s.cwd, exitKnown: s.exit != null }); }
     else if (b.hasAttribute("data-dglang")) {
       var lg = b.getAttribute("data-dglang"); dg.pick = false;
-      if (lg === "error") { var pe = dgParse(dg.text); if (pe) dgStart(pe); else dgPaint(); }
+      if (lg === "error") { var pe = dgParse(dg.text); if (pe) mbStart(pe); else dgPaint(); }
       else { var dl = MD.code.forLang(lg); if (dl) dgCodeStart(dg.text, dl, null); }
     }
     else if (b.hasAttribute("data-dgrun")) dgRunFix(Number(b.getAttribute("data-dgrun")));
@@ -9343,7 +9676,7 @@ familyRunCheck();
     else if (b.hasAttribute("data-dgundo")) dgUndo(Number(b.getAttribute("data-dgundo")));
     else if (b.hasAttribute("data-dgunlock")) { dg.unlocked[Number(b.getAttribute("data-dgunlock"))] = true; dgPaint(); }
     else if (b.hasAttribute("data-dgmode")) { dg.mode = b.getAttribute("data-dgmode"); try { localStorage.setItem("md-diag-mode", dg.mode); } catch (e) {} dgPaint(); }
-    else if (b.hasAttribute("data-dghist")) { var id = b.getAttribute("data-dghist"), r = MD.history.load(localStorage).filter(function (x) { return x.snapshot.id === id; })[0]; if (r && !dg.phase) { dg.rec = r; dg.replay = true; dg.text = r.kind === "code" ? r.code.text : (r.snapshot.cmd ? "$ " + r.snapshot.cmd.split("\n")[0] + "\n" : "") + bodyOf(r.snapshot.out); var t2 = doc.getElementById("dgin"); if (t2) t2.value = dg.text; dgPaint(); } }
+    else if (b.hasAttribute("data-dghist")) { var id = b.getAttribute("data-dghist"), r = MD.history.load(localStorage).filter(function (x) { return x.snapshot.id === id; })[0]; if (r && r.kind === "mbd") r = MBD ? mbHydrate(r) : null; if (r && !dg.phase && !(dg.rec && dg.rec.busy)) { dg.rec = r; dg.replay = true; dg.text = r.kind === "code" ? r.code.text : (r.snapshot.cmd ? "$ " + r.snapshot.cmd.split("\n")[0] + "\n" : "") + bodyOf(r.snapshot.out); var t2 = doc.getElementById("dgin"); if (t2) t2.value = dg.text; dgPaint(); } }
     else if (b.hasAttribute("data-dgdoc")) openDoctor(b.getAttribute("data-dgdoc"));
     else if (b.id === "dgcard") { if (dg.rec && dg.rec.recipe) window.pmOpenPack("", dg.rec.recipe.id); }
   }, true);

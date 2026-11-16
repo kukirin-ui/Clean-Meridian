@@ -1,0 +1,35 @@
+{
+  "id": "termux-cnf-python",
+  "title": "Termux command-not-found handler: python",
+  "category": "system",
+  "tags": [],
+  "transcript": "The program python is not installed. Install it by executing:\n pkg install python\n",
+  "provenance": {
+    "method": "format-of-real-message, not captured on a phone",
+    "basis": "termux command-not-found handler output (single matching package)"
+  },
+  "observations": [
+    {
+      "source": "bash",
+      "component": "proc.python",
+      "kind": "process",
+      "ok": false,
+      "severity": "error",
+      "file": null,
+      "line": null,
+      "col": null,
+      "code": "exit:127",
+      "message": "The program python is not installed.",
+      "evidence": "python",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "pkg.python": false,
+    "termux.app": true
+  },
+  "truth": [
+    "pkg.python"
+  ],
+  "notes": ""
+}

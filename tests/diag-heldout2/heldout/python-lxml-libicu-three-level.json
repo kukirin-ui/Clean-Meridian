@@ -1,0 +1,56 @@
+{
+  "id": "python-lxml-libicu-three-level",
+  "title": "Python import lxml: libicuuc not found, needed by libxml2",
+  "category": "system",
+  "tags": [
+    "library-depth-3",
+    "misleading",
+    "dependency-up"
+  ],
+  "transcript": "Traceback (most recent call last):\n  File \"/data/data/com.termux/files/home/scraper/scrape.py\", line 2, in <module>\n    from lxml import etree\nImportError: dlopen failed: library \"libicuuc.so.76\" not found: needed by /data/data/com.termux/files/usr/lib/libxml2.so.2 in namespace (default)\n",
+  "provenance": {
+    "method": "format-of-real-message, not captured on a phone",
+    "basis": "CPython 3.12 traceback on Termux with bionic dlopen error"
+  },
+  "observations": [
+    {
+      "source": "python3",
+      "component": "code.python.import",
+      "kind": "diagnostic",
+      "ok": false,
+      "severity": "error",
+      "file": "scrape.py",
+      "line": 2,
+      "col": null,
+      "code": "ImportError",
+      "message": "dlopen failed: library \"libicuuc.so.76\" not found",
+      "evidence": "needed by /data/data/com.termux/files/usr/lib/libxml2.so.2",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "termux.app": true,
+    "termux.storage": true,
+    "resource.memory": true,
+    "resource.storage": true,
+    "android.net": true,
+    "net.dns": true,
+    "net.reach": true,
+    "project.folder": true,
+    "project.runsh": true,
+    "hw.cpu": true,
+    "pkg.python": true,
+    "pkg.python-lxml": true,
+    "pkg.libxml2": true,
+    "pkg.libicu": false,
+    "code.python.syntax": true,
+    "code.python.type": true,
+    "code.python.import": true,
+    "code.python.memory": true,
+    "project.deps": true
+  },
+  "truth": [
+    "pkg.libicu"
+  ],
+  "notes": "python -> lxml/etree.so (python-lxml, intact) -> libxml2 (intact) -> libicu (old soname left after an interrupted upgrade). The Python code and the import line are correct."
+}

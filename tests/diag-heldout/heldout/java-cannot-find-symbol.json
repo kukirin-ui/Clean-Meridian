@@ -1,0 +1,46 @@
+{
+  "id": "java-cannot-find-symbol",
+  "title": "Java: misspelled method name",
+  "category": "code",
+  "tags": [
+    "near-miss"
+  ],
+  "transcript": "Main.java:3: error: cannot find symbol\n        int threads = Runtime.getRuntime().availableProcesors();\n                                          ^\n  symbol:   method availableProcesors()\n  location: class Runtime\n1 error\n",
+  "provenance": {
+    "method": "captured",
+    "command": "env -u JAVA_TOOL_OPTIONS javac -d /tmp/mbdh-javac-out Main.java",
+    "cwd": "tests/diag-heldout/fixtures/java-cannot-find-symbol",
+    "captured_abs_cwd": "/home/claude/bbb/repo/tests/diag-heldout/fixtures/java-cannot-find-symbol",
+    "exit_code": 1,
+    "stream": "stdout+stderr merged",
+    "env": {
+      "LC_ALL": "C.UTF-8"
+    },
+    "host": "Linux sandbox (x86_64, glibc), not the phone"
+  },
+  "observations": [
+    {
+      "source": "javac",
+      "component": "code.java.type",
+      "kind": "diagnostic",
+      "ok": false,
+      "severity": "error",
+      "file": "Main.java",
+      "line": 3,
+      "col": null,
+      "code": "compiler.err.cant.resolve.location.args",
+      "message": "cannot find symbol",
+      "evidence": "availableProcesors()",
+      "ts": "2026-11-15T10:00:00Z"
+    }
+  ],
+  "probe_truth": {
+    "code.java.type": false,
+    "code.java.syntax": true,
+    "pkg.openjdk-17": true
+  },
+  "truth": [
+    "code.java.type"
+  ],
+  "notes": "Sandbox javac is 21; Termux ships openjdk-17/21 with identical message format."
+}
