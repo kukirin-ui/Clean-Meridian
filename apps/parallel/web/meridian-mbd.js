@@ -219,7 +219,7 @@
        classifier, "old:<family>"), not from a tool. They never become hard conflicts and never confirm a repair. Each one
        is a noisy report with reliability weakReliability: a candidate diagnosis that explains it is weighted by r, one
        that does not by (1 - r). So text can only lean the ranking and suggest which check to run; it never decides. */
-    weakSources: ["old:"],
+    weakSources: ["old:", "learned:"],
     weakReliability: 0.7
   };
 

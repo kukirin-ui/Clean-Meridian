@@ -26,11 +26,13 @@ public final class Data {
 
     Data(WebView w) { web = w; ctx = w.getContext().getApplicationContext(); }
 
-    private Bundle call(String method, String ns, String k, String v) {
+    private Bundle call(String method, String ns, String k, String v) { return call(method, ns, k, v, null); }
+    private Bundle call(String method, String ns, String k, String v, String t) {
         Bundle x = new Bundle();
         if (k != null) x.putString("k", k);
         if (v != null) x.putString("v", v);
-        try { return ctx.getContentResolver().call(BASE, method, ns, x); } catch (Throwable t) { return null; }
+        if (t != null) x.putString("t", t);
+        try { return ctx.getContentResolver().call(BASE, method, ns, x); } catch (Throwable e) { return null; }
     }
 
     @JavascriptInterface public String available() { Bundle b = call("get", "meta", "ping", null); return b != null ? "1" : "0"; }
@@ -39,6 +41,20 @@ public final class Data {
     @JavascriptInterface public String del(String ns, String k) { return call("del", ns, k, null) != null ? "ok" : ""; }
     @JavascriptInterface public String list(String ns) { Bundle b = call("list", ns, null, null); return b == null || b.getString("v") == null ? "{}" : b.getString("v"); }
     @JavascriptInterface public String add(String ns, String v) { Bundle b = call("add", ns, null, v); return b == null || b.getString("k") == null ? "" : b.getString("k"); }
+    /** 2026-11-16: the rows written after a cursor ({rows, next, more}); "" when Core does not know "since" (an older Core). */
+    @JavascriptInterface public String since(String ns, String cursor) { Bundle b = call("since", ns, cursor == null ? "" : cursor, null); return b == null || b.getString("v") == null ? "" : b.getString("v"); }
+    /** 2026-11-16: write only when the row's time is still t: {"ok":true,"t":..} or {"conflict":true,"v":..,"t":..}; "" when it could not ask. */
+    @JavascriptInterface public String putIf(String ns, String k, String v, String t) {
+        Bundle b = call("putif", ns, k, v, t == null ? "0" : t);
+        if (b == null || b.getString("err") != null) return "";
+        try {
+            org.json.JSONObject o = new org.json.JSONObject();
+            if (b.getBoolean("ok", false)) { o.put("ok", true); o.put("t", b.getString("t")); }
+            else if (b.getBoolean("conflict", false)) { o.put("conflict", true); o.put("t", b.getString("t")); if (b.getString("v") != null) o.put("v", b.getString("v")); }
+            else return "";
+            return o.toString();
+        } catch (Throwable e) { return ""; }
+    }
     @JavascriptInterface public String clear(String ns) { return call("clear", ns, null, null) != null ? "ok" : ""; }
 
     @JavascriptInterface
