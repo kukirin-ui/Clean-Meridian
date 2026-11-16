@@ -14,7 +14,13 @@ APPS = {"chat": ("chat", "www", 1), "gaming": ("gaming", "www_gaming", 1),
         "parallel": ("parallel", "www_parallel", 1), "nullcloud": ("nullcloud", "www_nullcloud", 0)}
 JSI = "Landroid/webkit/JavascriptInterface;"
 # Calls a shared page snippet makes only when the method is there; the app does not need it.
-OPTIONAL = {("nullcloud", "MeridianPhone", "startJob"): "the shared Termux auto-link shim returns when there is no startJob"}
+OPTIONAL = {("nullcloud", "MeridianPhone", "startJob"): "the shared Termux auto-link shim returns when there is no startJob",
+            ("nullcloud", "MeridianPhone", "jobStatus"): "the shim reads it only after startJob is there",
+            ("nullcloud", "MeridianPhone", "appId"): "the Termux setup line uses the app id when the bridge has it",
+            ("nullcloud", "MeridianPhone", "clip"): "Connect copies with clip, else copy, else the web clipboard",
+            ("nullcloud", "MeridianPhone", "openTermux"): "Connect opens Termux with openTermux, else NC.openApp",
+            ("chat", "MeridianPhone", "copy"): "Connect copies with clip, else copy",
+            ("gaming", "MeridianPhone", "copy"): "Connect copies with clip, else copy"}
 fails = 0
 def ok(c, n, x=""):
     global fails

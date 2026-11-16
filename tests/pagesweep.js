@@ -28,7 +28,7 @@ const APPS = {
     .concat(["clients", "commands", "desk", "docs", "fixes", "mesh", "pc", "phone", "doctor", "privacy", "about"].map(m => ["tools/" + m, nav("tools", m)]))
     .concat([["settings", nav("settings")], ["setup", nav("setup")]]),
   www_nullcloud: ["home", "read", "library", "tools", "settings", "about", "privacy"].map(v => [v, 'go("' + v + '")']),
-  www: [["room", ""], ["menu", "drawerOpen = true; paint()"]].concat(["choose", "connectors", "family", "files", "fit", "instructions", "lessons", "memory", "mesh", "online", "phone", "plus", "projects", "prompts", "recipes", "settings", "skills", "tconnect", "web", "tfiles", "about"].map(k => [k, 'xsheet = "' + k + '"; paint()']))
+  www: [["room", ""], ["menu", "drawerOpen = true; paint()"]].concat(["pick", "connectors", "family", "files", "fit", "instructions", "lessons", "memory", "mesh", "online", "phone", "plus", "projects", "prompts", "recipes", "settings", "skills", "tconnect", "web", "tfiles", "about"].map(k => [k, 'xsheet = "' + k + '"; paint()']))
 };
 const SNAP = () => {
   const ls = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); ls.push(k + "=" + localStorage.getItem(k)); }

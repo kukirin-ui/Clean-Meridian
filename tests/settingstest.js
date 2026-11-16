@@ -25,24 +25,24 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
   const menu = async () => { await closeSheet(); if (!(await p.isVisible('[data-xgo="mesh"]'))) { await p.click("#xmenu"); await p.waitForTimeout(200); } };
   ok(await p.evaluate(() => Number(getComputedStyle(document.documentElement).getPropertyValue("--ui")) === 0.8), "start size 0.8");
 
-  // 1. Settings (bottom of the menu, 2.5.0): Models, This phone, Look, Feel, Data in one themed sheet; the old settings sheet is gone
+  // 1. Settings (bottom of the menu): Models, Look, Feel, Data in one themed sheet; the phone monitor is the Phone sheet (2.5.2)
   await menu(); await p.click('[data-xgo="settings"]'); await p.waitForTimeout(400);
-  const st = await p.evaluate(() => ({ title: (document.querySelector(".x-sheeth b") || {}).textContent || "", text: (document.querySelector(".x-sheet") || document.body).innerText, old: !!document.getElementById("settingsheet") }));
+  const st = await p.evaluate(() => ({ title: (document.querySelector(".x-sheeth b") || {}).textContent || "", text: (document.querySelector(".x-sheet") || document.body).innerText, old: !!document.getElementById("settingsheet"), phone: !!document.querySelector(".x-sheet #xphone") }));
   ok(st.title === "Settings" && !st.old, "the menu's Settings opens the Settings sheet (the old settings sheet is gone)", st.title);
-  ok(/MODELS|Models/.test(st.text) && /THIS PHONE|This phone/.test(st.text) && /LOOK|Look/.test(st.text) && /FEEL|Feel/.test(st.text) && /DATA|Data/.test(st.text) && /Motion/.test(st.text) && !/Language/.test(st.text), "Models, This phone, Look, Feel and Data are there");
+  ok(/MODELS|Models/.test(st.text) && !/THIS PHONE|This phone/.test(st.text) && !st.phone && /LOOK|Look/.test(st.text) && /FEEL|Feel/.test(st.text) && /DATA|Data/.test(st.text) && /Motion/.test(st.text) && !/Language/.test(st.text), "Models, Look, Feel and Data are there; no phone monitor in Settings");
   ok(!(await p.$("#modeseg")) && !(await p.$("#localbox")), "no Mode switch and no native engine box");
   await p.click('.x-sheet [data-xgo="mesh"]'); await p.waitForTimeout(400);
   ok(/Local models/.test(await p.evaluate(() => (document.querySelector(".x-sheeth b") || {}).textContent || "")), "Local models opens the Local models sheet");
 
-  // 1b. Choose model (top right) only chooses
+  // 1b. Model (top right) only chooses: Auto or one of the phone's models; online only with a saved key
   await closeSheet(); await p.click("#xmodel"); await p.waitForTimeout(300);
   const pk = await p.evaluate(() => ({ t: (document.querySelector(".x-sheeth b") || {}).textContent || "", use: document.querySelectorAll("[data-xpickl]").length, online: !!document.querySelector("[data-xpicko]"), phone: !!document.getElementById("xphone") }));
-  ok(pk.t === "Choose model" && pk.use === 2 && pk.online && !pk.phone, "Choose model only chooses: the local models and online, no phone panel", JSON.stringify(pk));
+  ok(pk.t === "Model" && pk.use === 3 && !pk.online && !pk.phone, "Model only chooses: Auto and the two local models, no online without a key, no phone panel", JSON.stringify(pk));
   await closeSheet(); await menu(); await p.click('[data-xgo="settings"]'); await p.waitForTimeout(300); await p.click('.x-sheet [data-xgo="mesh"]'); await p.waitForTimeout(300);
 
   // 2. the Local models sheet holds the defaults and fits the screen
   const sh = await p.evaluate(() => document.querySelector(".x-sheet").innerText);
-  ok(/Max reply/.test(sh) && /Heat stop/.test(sh) && /Search Hugging Face/.test(sh), "defaults: Max reply, Heat stop; Search Hugging Face");
+  ok(/Max reply/.test(sh) && /Heat stop/.test(sh) && /Get a model from Hugging Face/i.test(sh), "defaults: Max reply, Heat stop; Get a model from Hugging Face");
   ok(!/Small models to download|Copy download command/.test(sh), "no list of named models to download");
   const wide = await p.evaluate(() => {
     const out = [];
