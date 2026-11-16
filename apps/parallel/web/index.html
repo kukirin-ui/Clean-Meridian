@@ -854,6 +854,8 @@ html:root body .winbody details > summary:not(.v16sum) { min-height: 44px; displ
 <script src="meridian-diag-methods.js"></script>
 <script src="meridian-diag-code.js"></script>
 <script src="meridian-mbd.js"></script>
+<script src="meridian-mbd-tree.js"></script>
+<script src="meridian-diag-bridge.js"></script>
 <script src="meridian-diag-tools.js"></script>
 <script src="meridian-debug.js"></script>
 <script src="mfx-sound.js"></script>
@@ -9314,6 +9316,41 @@ familyRunCheck();
      Source code is still checked by the code check (meridian-diag-code.js); the old error engine only paints old reports. */
   var MBD = window.MeridianMBD || null;
   var MB_TOOLS = window.MERIDIAN_DIAG_TOOLS || null;
+  var MTREE = window.MeridianTree || null, MBRIDGE = window.MeridianDiagBridge || null;
+  /* Old = eyes, new = brain: the old error engine reads the pasted text (which program, which kind of failure, which line,
+     which library) and that reading goes to the engine as WEAK observations (sources old:<family>). It leans the ranking
+     and suggests checks; it never decides and never confirms a repair. Its fix texts come back under REPAIR only when the
+     engine itself offers a repair for the same part. The dependency tree (meridian-mbd-tree.js) is read on the phone with
+     a read-only COLLECT step and becomes part of the model. */
+  function mbSession(rec) { return MBD.session(rec && rec.tree ? { tree: rec.tree } : {}); }
+  /* a library's owner: the tree read on this phone first, then the engine's own map; never a guess from the name */
+  function mbLibOwner(rec) {
+    var sd = rec && rec.tree && MBD.applyTree ? MBD.applyTree(MBD.DEFAULT_SD, rec.tree) : MBD.DEFAULT_SD;
+    return function (so) { try { return MBD.libPackage ? MBD.libPackage(so, sd) : null; } catch (e) { return null; } };
+  }
+  function mbOldSnap(rec) { return MD && MD.snapshot ? MD.snapshot({ cmd: rec.cmd, out: rec.out, cwd: rec.proj, exitKnown: rec.exitKnown !== false }) : null; }
+  function mbEyes(rec) {
+    if (!MBRIDGE || !MD || !MD.classify) return [];
+    var snap = mbOldSnap(rec); if (!snap) return [];
+    var cls = MD.classify(snap);
+    rec.old = { primary: cls.primary, contributing: cls.contributing, libs: MBRIDGE.libsNamed(snap, cls) };
+    var have = {}; (rec.obsLog || []).forEach(function (o) { if (/^old:/.test(o.source)) have[o.source + "|" + o.component] = 1; });
+    return MBRIDGE.observations(snap, cls, { lib: mbLibOwner(rec), ts: Math.floor(Date.now() / 1000) }).filter(function (o) { return !have[o.source + "|" + o.component]; });
+  }
+  /* the old engine's fixes for one part, when it has them (shown under REPAIR only for the part the engine repairs) */
+  function mbOldRecipes(rec, comp) {
+    if (!MBRIDGE || !MD) return [];
+    var snap = mbOldSnap(rec); if (!snap) return [];
+    var want = rec.sess.canonical(comp);
+    return MBRIDGE.recipes(snap, MD.classify(snap), { lib: mbLibOwner(rec) }).filter(function (r) { return rec.sess.canonical(r.component) === want; });
+  }
+  /* the programs and libraries to read the tree for: the failing programs, the libraries the error names */
+  function mbTreeTargets(rec) {
+    var cmds = [];
+    (rec.obsLog || []).forEach(function (o) { if (!o.ok && /^proc\./.test(o.component)) { var n = o.component.slice(5); if (/^[A-Za-z0-9._+-]{1,80}$/.test(n) && !/\.(py|js|mjs|cjs|sh)$/.test(n) && cmds.indexOf(n) < 0) cmds.push(n); } });
+    return { cmds: cmds.slice(0, 6), libs: ((rec.old && rec.old.libs) || []).slice(0, 6) };
+  }
+  function mbTreeScript(rec) { if (!MTREE) return ""; var t = mbTreeTargets(rec); return t.cmds.length || t.libs.length ? MTREE.script(t.cmds, { libs: t.libs }) : ""; }
   var MB_PACK_VER = "p1";
   /* pack.py (written by SETUP next to the tools): reads a tool's JSON, keeps the failing observations first, cuts long text,
      and prints two marker lines, so the answer fits the job channel (Parallel keeps the last 24 000 characters). */
@@ -9339,7 +9376,7 @@ familyRunCheck();
     "meta['failing'] = sum(1 for x in o if x.get('ok') is False and str(x.get('severity')) not in ('info', 'hint'))",
     "print('@@MBD-META ' + json.dumps(meta, separators=(',', ':')))",
     "print('@@MBD-OBS ' + json.dumps(keep, separators=(',', ':')))"].join("\n");
-  var MB_LIMIT = { monitor: 180000, analyze: 900000, setup: 180000, check: 60000, recheck: 60000, repair: 1800000 };
+  var MB_LIMIT = { monitor: 180000, analyze: 900000, setup: 180000, check: 60000, recheck: 60000, repair: 1800000, tree: 180000 };
   function mbVer() { return (MB_TOOLS && MB_TOOLS.version ? MB_TOOLS.version : "none") + "-" + MB_PACK_VER; }
   /* a folder as a shell word: ~ stays the Termux home */
   function mbPath(p) { p = String(p || ""); var m = p.match(/^~(\/.*)?$/); return m ? '"$HOME"' + (m[1] ? q(m[1]) : "") : q(p); }
@@ -9393,10 +9430,12 @@ familyRunCheck();
     if (!MBD) { dgStart(p); return; }
     var red = MD && MD.redact ? MD.redact : function (x) { return x; };
     var rec = { kind: "mbd", id: mbId(), at: new Date().toISOString(), cmd: red(String(p.cmd || "")), out: red(String(p.out || "")), proj: mbProject(p.cwd),
-      sess: MBD.session({}), paste: [], net: { state: "" }, monitor: { state: "" }, analyze: { state: "" }, checks: [], rechecks: [], repairs: {}, busy: "", needSetup: false, setup: { state: "" }, scripts: {} };
+      sess: MBD.session({}), paste: [], net: { state: "" }, monitor: { state: "" }, analyze: { state: "" }, tree: null, treeRun: { state: "" }, checks: [], rechecks: [], repairs: {}, busy: "", needSetup: false, setup: { state: "" }, scripts: {} };
+    rec.exitKnown = p.exitKnown !== false;
     rec.keyLine = mbKeyLine(rec.out);
     rec.paste = mbFromPaste(String(p.cmd || ""), String(p.out || ""));
     if (rec.paste.length) mbObserve(rec, rec.paste);
+    try { var eyes = mbEyes(rec); if (eyes.length) mbObserve(rec, eyes); } catch (e) { }
     dg.rec = rec; dg.phase = ""; dg.replay = false; dg.ask = ""; dg.pick = false; dg.unlocked = {};
     mbSave(rec); dgPaint();
     mbNet(rec);
@@ -9417,7 +9456,7 @@ familyRunCheck();
   }
   function mbHydrate(r) {
     var rec = {}; Object.keys(r).forEach(function (k) { rec[k] = r[k]; });
-    rec.sess = MBD.session({}); rec.scripts = {}; rec.busy = "";
+    rec.sess = mbSession(rec); rec.scripts = {}; rec.busy = "";
     if ((rec.obsLog || []).length) rec.sess.observe(rec.obsLog);
     (rec.probeLog || []).forEach(function (x) { try { rec.sess.recordProbe(x[0], x[1]); } catch (e) { } });
     return rec;
@@ -9506,7 +9545,12 @@ familyRunCheck();
     var ev = '<ul class="dgtrail mbev">';
     ev += rec.paste.length ? '<li>' + dgMark("fail") + '<span>' + E("From what you pasted: " + mbLabel(rec, rec.paste[0].component) + " failed" + (rec.paste[0].code ? " (" + rec.paste[0].code.replace(":", " ") + ")" : "") + ".") + '</span></li>'
       : '<li><i class="dgm un">?</i><span>' + E("What you pasted does not name the program that failed, so it adds no evidence by itself.") + '</span></li>';
-    ev += mbNetHtml(rec) + mbToolLine(rec, "monitor", "Phone state (monitor.py)") + mbToolLine(rec, "analyze", "Project analysers (analyze.py)") + '</ul>';
+    var weakObs = (rec.obsLog || []).filter(function (o) { return /^old:/.test(o.source) && !o.ok; });
+    if (weakObs.length) ev += '<li><i class="dgm un">~</i><span>' + E("Read from the error text (weak evidence: it suggests, it never decides): " + weakObs.map(function (o) { return mbLabel(rec, o.component); }).join(", ") + ".") + '</span></li>';
+    ev += mbNetHtml(rec) + mbToolLine(rec, "monitor", "Phone state (monitor.py)") + mbToolLine(rec, "analyze", "Project analysers (analyze.py)");
+    if (rec.tree && rec.tree.read && MTREE) ev += '<li>' + dgMark(MTREE.observations(rec.tree).some(function (o) { return !o.ok; }) ? "fail" : "pass") + '<span>' + E("Dependency tree (read on this phone): ") + '<small class="mbnet">' + E(MTREE.summary(rec.tree).join(" · ").slice(0, 700)) + '</small></span></li>';
+    if (rec.treeRun && rec.treeRun.state === "error") ev += '<li><i class="dgm un">?</i><span>' + E("Dependency tree: " + rec.treeRun.note) + '</span></li>';
+    ev += '</ul>';
     if (rec.needSetup) {
       var ss = mbSetupScript();
       ev += ss ? mbBubble(rec, "setup", "setup", "SETUP", "Put the diagnosis tools into Termux", '<p class="mbwhy">' + E("The tools are not in ~/.meridian/diag yet, or they are an older version. This writes the copies that ship with this app. Afterwards, tap the COLLECT step again.") + '</p>', ss, "Run setup")
@@ -9514,6 +9558,9 @@ familyRunCheck();
     }
     if (rec.setup.state === "error") ev += '<p class="dgst er">' + E(rec.setup.note) + '</p>';
     ev += mbBubble(rec, "monitor", "collect", "COLLECT", "Read the phone's state", "", mbToolScript("monitor", rec), rec.monitor.state === "done" ? "Read again" : "Run");
+    var tsc = mbTreeScript(rec);
+    if (tsc) ev += mbBubble(rec, "tree", "collect", "COLLECT", "Read how " + mbTreeTargets(rec).cmds.concat(mbTreeTargets(rec).libs).join(", ") + " is built (its real dependency tree)",
+      '<p class="mbwhy">' + E("Asks dpkg and readelf which package owns the program, which libraries it really loads, which package owns each one, what those packages depend on, and whether their files are intact. Without it the engine uses its built-in maps, which stop at programs they do not know.") + '</p>', tsc, rec.tree ? "Read again" : "Run");
     if (rec.proj) ev += mbBubble(rec, "analyze", "collect", "COLLECT", "Analyse the project " + rec.proj, '<p class="mbwhy">' + E("Project folder: " + rec.proj + ". Change it with Edit if this is not the project.") + '</p>', mbToolScript("analyze", rec), rec.analyze.state === "done" ? "Analyse again" : "Run");
     else ev += '<p class="pmfine">' + E("No project folder is known (the Console is in the home folder), so the project analysers are not offered. cd into the project in the Console, then diagnose again.") + '</p>';
     h += dgSec("Evidence", ev);
@@ -9540,6 +9587,16 @@ familyRunCheck();
         var key = "repair:" + rp.component + ":" + i, done = rec.repairs[key];
         if (st.command) rb += mbBubble(rec, key, "repair", "REPAIR", st.text, done ? '<p class="dgst ' + (done.rc === 0 ? "ok" : "er") + '">' + E(done.note) + '</p>' + (done.tail ? '<pre class="dgtail">' + E(done.tail) + '</pre>' : "") : "", mbRepairScript(rp, st, rec), done ? "Run again" : "Run this repair step");
         else rb += '<p class="dgman">' + E(st.text) + '</p>';
+      });
+      /* the old engine's recipe for the same part, with its own explanation (only because the engine offers this repair) */
+      mbOldRecipes(rec, rp.component).forEach(function (r) {
+        rb += '<p class="mbwhy"><b>' + E(r.fixes.length ? "The error engine's recipe for this: " : "The error engine says: ") + '</b>' + E(r.text) + '</p>';
+        r.fixes.forEach(function (f, j) {
+          var key = "repair:old:" + rp.component + ":" + r.cause + ":" + j, done = rec.repairs[key];
+          var info = '<p class="mbwhy">' + E([f.why, f.changes ? "Changes: " + f.changes : "", f.risk ? "Risk: " + f.risk : "", f.undo ? "Undo: " + f.undo : ""].filter(Boolean).join(" ")) + '</p>';
+          if (f.cmd && !f.manual) rb += mbBubble(rec, key, "repair", "REPAIR", f.title, info + (done ? '<p class="dgst ' + (done.rc === 0 ? "ok" : "er") + '">' + E(done.note) + '</p>' : ""), mbRepairScript(rp, { text: f.title, command: f.cmd }, rec), done ? "Run again" : "Run this repair step");
+          else rb += '<p class="dgman"><b>' + E("REPAIR: " + f.title) + '</b> ' + E(f.why || f.changes || "") + '</p>';
+        });
       });
       h += '<section class="dgsec mbrepair"><h3>' + E("Repair") + '</h3>' + rb + '</section>';
     }
@@ -9582,6 +9639,20 @@ familyRunCheck();
       arr = arr.filter(function (x) { return x && typeof x === "object"; }).map(function (x) { if (typeof x.message === "string") x.message = red(x.message); if (typeof x.evidence === "string") x.evidence = red(x.evidence); return x; });
       mbObserve(rec, arr);
       rec[kind] = { state: "done", meta: mt, n: arr.length, cut: (mt.total || 0) > arr.length };
+      return;
+    }
+    if (kind === "tree") {
+      if (out == null) { rec.treeRun = { state: "error", note: why }; return; }
+      var tr = MTREE ? MTREE.parse(txt) : null;
+      if (!tr || !tr.read) { rec.treeRun = { state: "error", note: "its answer could not be read. Last lines: " + mbTail(txt).slice(-300) }; return; }
+      if (edited) tr.notes.push("the script was edited before it ran");
+      rec.tree = tr; rec.treeRun = { state: "done" };
+      /* the model changes: rebuild the session from the same evidence and check results, then add what the tree showed */
+      rec.sess = mbSession(rec);
+      if ((rec.obsLog || []).length) rec.sess.observe(rec.obsLog);
+      (rec.probeLog || []).forEach(function (x) { try { rec.sess.recordProbe(x[0], x[1]); } catch (e) { } });
+      var tobs = MTREE.observations(tr); if (tobs.length) mbObserve(rec, tobs);
+      try { var eyes2 = mbEyes(rec); if (eyes2.length) mbObserve(rec, eyes2); } catch (e) { }
       return;
     }
     if (kind === "setup") {

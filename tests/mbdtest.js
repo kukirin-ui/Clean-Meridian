@@ -336,8 +336,12 @@ const show = s => s.diagnoses().slice(0, 3).map(d => d.abnormal.join("+") + "=" 
 (function () {
   const dnsObs = { source: "curl", component: "net.dns", kind: "log", ok: false, code: "curl:6" };
   const s = M.session(); s.observe(dnsObs);
-  ok(setOfSets(s.diagnoses().map(d => d.abnormal)) === setOfSets([["net.dns"], ["net.reach"], ["android.net"]]),
-    "a resolution failure keeps net.dns, net.reach and android.net as suspects", show(s));
+  /* 2026-11: a lookup made in Termux may also read Termux's own resolver config (pkg.resolv-conf, side "termux") */
+  ok(setOfSets(s.diagnoses().map(d => d.abnormal)) === setOfSets([["net.dns"], ["net.reach"], ["android.net"], ["pkg.resolv-conf"], ["termux.app"]]),
+    "a resolution failure keeps net.dns, net.reach, android.net and Termux's resolver config (and Termux under it) as suspects", show(s));
+  const sA = M.session(); sA.observe({ source: "android:net", component: "net.dns", kind: "probe", ok: false, code: "android:resolve" });
+  ok(setOfSets(sA.diagnoses().map(d => d.abnormal)) === setOfSets([["net.dns"], ["net.reach"], ["android.net"]]),
+    "Android's own lookup failing never implicates Termux's resolver config (side termux edge skipped)", show(sA));
   ok(s.component("net.reach").deps.some(d => d.id === "android.net") && !s.component("net.reach").deps.some(d => d.id === "net.dns") &&
      s.component("net.dns").deps.some(d => d.id === "net.reach" && !d.exercised), "android.net is an ancestor of net.reach; net.dns needs net.reach (not exercised by a working lookup)");
   const ip = M.DEFAULT_PROBES.find(p => p.id === "check.net.ip");

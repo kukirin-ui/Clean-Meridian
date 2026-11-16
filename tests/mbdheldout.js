@@ -3,7 +3,13 @@
 //
 //   /opt/node22/bin/node tests/mbdheldout.js [--min 0.7] [--split dev|heldout|both]
 //        [--engine apps/parallel/web/meridian-mbd.js] [--sd file.json] [--max-probes 6]
-//        [--timeout-ms 5000] [--verbose]
+//        [--timeout-ms 5000] [--verbose] [--merged] [--tree file]
+//
+//   --merged   the old error engine (meridian-diag.js + methods) reads each case's transcript and its reading is added as
+//              WEAK observations (meridian-diag-bridge.js, sources "old:<family>"), as the Parallel page does.
+//   --tree f   a dependency tree in the marker format meridian-mbd-tree.js reads (what its read-only script prints on a
+//              phone), given to every case as model structure: session({tree}). Structure only: whether a file is broken
+//              still comes from the checks (probe_truth), never from the tree file.
 //
 // Data: tests/diag-heldout/{dev,heldout}/*.json (see manifest.json).
 // Engine API used: MeridianMBD.session({sd,probes,repairs}); s.observe(obs);
@@ -20,7 +26,7 @@ const DATA = (function () { const i = process.argv.indexOf('--data'); return i >
 
 function parseArgs(argv) {
   const a = { min: 0.7, split: 'both', engine: path.join(REPO, 'apps/parallel/web/meridian-mbd.js'),
-    sd: null, maxProbes: 6, timeoutMs: 5000, verbose: false };
+    sd: null, maxProbes: 6, timeoutMs: 5000, verbose: false, merged: false, tree: null };
   for (let i = 2; i < argv.length; i++) {
     const k = argv[i];
     const v = () => { if (i + 1 >= argv.length) throw new Error('missing value for ' + k); return argv[++i]; };
@@ -32,6 +38,8 @@ function parseArgs(argv) {
     else if (k === '--max-probes') a.maxProbes = Number(v());
     else if (k === '--timeout-ms') a.timeoutMs = Number(v());
     else if (k === '--verbose' || k === '-v') a.verbose = true;
+    else if (k === '--merged') a.merged = true;
+    else if (k === '--tree') a.tree = path.resolve(v());
     else if (k === '--help' || k === '-h') { console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(1, 12).join('\n')); process.exit(0); }
     else throw new Error('unknown argument ' + k);
   }
@@ -74,6 +82,24 @@ async function call(ctx, expr, args, timeoutMs) {
   if (v === undefined) return undefined;
   const s = ctx.__JSON.stringify(v);
   return s === undefined ? undefined : JSON.parse(s);
+}
+
+// ---------------------------------------------------------------- the old engine as eyes (--merged)
+function loadEyes() {
+  const W = { console };
+  const ctx = vm.createContext({ window: W, console, globalThis: W });
+  for (const f of ['meridian-diag.js', 'meridian-diag-methods.js', 'meridian-diag-bridge.js']) {
+    const file = path.join(REPO, 'apps/parallel/web', f);
+    vm.runInContext(fs.readFileSync(file, 'utf8'), ctx, { filename: file, timeout: 5000 });
+  }
+  if (!W.MeridianDiag || !W.MeridianDiagBridge) throw new Error('old engine or bridge did not load');
+  return W;
+}
+function eyesObservations(W, c, libOwner) {
+  const D = W.MeridianDiag, B = W.MeridianDiagBridge;
+  const snap = D.snapshot({ cmd: c.command || '', out: String(c.transcript || ''), cwd: '', exitKnown: false });
+  const cls = D.classify(snap);
+  return JSON.parse(JSON.stringify(B.observations(snap, cls, { lib: libOwner, ts: null })));
 }
 
 // ---------------------------------------------------------------- helpers
@@ -135,6 +161,12 @@ async function runCase(ctx, c, opts, a) {
       ptruth = p2;
     }
     for (const o of c.observations) await call(ctx, '__s.observe(__args)', o, T);
+    if (a.eyes) {
+      const libOwner = (so) => a.libOwner(so);
+      const weak = eyesObservations(a.eyes, c, libOwner);
+      res.weak = weak.map((o) => o.component);
+      for (const o of weak) await call(ctx, '__s.observe(__args)', o, T);
+    }
     const before = rankDiagnoses(await call(ctx, '__s.diagnoses()', undefined, T));
     res.top1Before = !!before[0] && sameSet(before[0].abnormal, truth);
     for (let i = 0; i < a.maxProbes; i++) {
@@ -204,6 +236,20 @@ async function main() {
   }
   let opts;
   try { opts = sessionOptions(ctx.__MBD, a); } catch (e) { console.log('bad --sd: ' + e.message); process.exit(2); }
+  if (a.tree) {
+    const T = require(path.join(REPO, 'apps/parallel/web/meridian-mbd-tree.js'));
+    const tree = T.parse(fs.readFileSync(a.tree, 'utf8'));
+    if (!tree.read) { console.log('bad --tree: nothing readable in ' + a.tree); process.exit(2); }
+    opts.tree = tree;
+    console.log('tree: ' + Object.keys(tree.cmds).length + ' programs, ' + Object.keys(tree.pkgs).length + ' packages, ' + Object.keys(tree.libs).length + ' libraries from ' + path.relative(process.cwd(), a.tree));
+  }
+  if (a.merged) {
+    try { a.eyes = loadEyes(); } catch (e) { console.log('old engine could not be loaded: ' + e.message); process.exit(2); }
+    /* a library's owner: the tree first, then the engine's own map (never a guess from the name) */
+    const sdT = opts.tree && ctx.__MBD.applyTree ? ctx.__MBD.applyTree(opts.sd || ctx.__MBD.DEFAULT_SD, opts.tree) : (opts.sd || ctx.__MBD.DEFAULT_SD);
+    a.libOwner = (so) => ctx.__MBD.libPackage(so, sdT);
+    console.log('merged: the old engine reads each transcript; its reading is weak evidence (sources old:*)');
+  }
   const manifest = JSON.parse(fs.readFileSync(path.join(DATA, 'manifest.json'), 'utf8'));
   const splits = a.split === 'both' ? ['dev', 'heldout'] : [a.split];
   const totals = {};
@@ -219,7 +265,7 @@ async function main() {
       const flag = r.wrongRepair ? 'WRONG-REPAIR' : r.error ? 'ERROR' : r.top1 ? 'ok' : r.top3 ? 'top3' : 'miss';
       console.log('  ' + flag.padEnd(13) + c.id.padEnd(30) + ' top1=' + (r.top1 ? 1 : 0) + ' top3=' + (r.top3 ? 1 : 0) +
         ' probes=' + r.probes + ' truth=[' + c.truth.join(',') + '] got=[' + (r.top || []).join(',') + ']' +
-        ' repair=[' + (r.repair || []).join(',') + ']');
+        ' repair=[' + (r.repair || []).join(',') + ']' + (r.weak && r.weak.length ? ' weak=[' + r.weak.join(',') + ']' : ''));
       if (r.error) console.log('      error: ' + r.error);
       if (r.unknownProbeComps.length) console.log('      probe component without truth entry (answered pass): ' + r.unknownProbeComps.join(' '));
       if (a.verbose) console.log('      top1 before probes=' + (r.top1Before ? 1 : 0) + ' tags=' + (c.tags || []).join(','));

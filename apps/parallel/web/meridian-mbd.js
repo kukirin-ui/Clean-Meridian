@@ -65,7 +65,11 @@
          prove reachability (it may come from a cache), hence exercised:false on that edge. */
       "android.net":     { p: 0.05, deps: [], label: "the phone's active network (Wi-Fi, mobile data or VPN)" },
       "net.reach":       { p: 0.08, deps: ["android.net"], label: "internet reachability (IP traffic gets out)" },
-      "net.dns":         { p: 0.05, deps: [{ id: "net.reach", exercised: false }], label: "DNS name resolution" },
+      /* a lookup made inside Termux also reads Termux's own resolver config ($PREFIX/etc/resolv.conf, package resolv-conf)
+         when the program does not use Android's resolver (Go programs, some static builds). Android's own measurement does
+         not read that file: side "termux" edges are left out of what an Android-side observation can implicate. */
+      "net.dns":         { p: 0.05, deps: [{ id: "net.reach", exercised: false }, { id: "pkg.resolv-conf", exercised: false, side: "termux" }], label: "DNS name resolution" },
+      "pkg.resolv-conf": { p: 0.05, deps: ["termux.app"], label: "Termux's own resolver config (package resolv-conf, $PREFIX/etc/resolv.conf)" },
       "hw.cpu":          { p: 0.02, deps: [], label: "the CPU instruction set (features a native build expects)" },
       "engine.llama":    { p: 0.10, deps: [{ fromMap: "cmdpkg", key: "llama-cli", prefix: "pkg.", closure: "pkgdeps" }, "hw.cpu", "resource.memory"], label: "the local llama engine" },
       "resource.memory": { p: 0.10, deps: [], label: "free memory" },
@@ -164,6 +168,8 @@
         "llama-cpp": ["libc++"], libicu: ["libc++"], clang: ["libllvm", "libc++"], libllvm: ["libc++", "zlib", "libxml2", "ncurses"],
         apt: ["libcurl", "openssl", "zlib"]
       },
+      /* SIGILL: a program -> the build that would explain it (else its package) */
+      sigillbuild: { "llama-*": "engine.llama", "llama.cpp": "engine.llama" },
       /* servers: command -> the TCP port it listens on by default */
       serverport: { "llama-server": "8080" },
       /* file extension -> code.<lang> (lang of a project file named by an observation) */
@@ -187,6 +193,18 @@
        (the phantom process killer, modelled as termux.app). The free-memory check separates the two. */
     externalKill: { kinds: ["killed"], codes: ["signal:9", "sig:9", "sigkill", "signal:sigkill", "exit:137"],
                     explainers: ["resource.memory", "termux.app"] },
+    /* An illegal instruction (SIGILL) means the binary holds instructions this CPU does not run: it is explained by how the
+       binary was BUILT, not by the running process: the package that ships it, or a build the user made (map sigillbuild:
+       llama-* -> engine.llama), or the project's launcher when the program was started from it (see launcher). */
+    illegalInstruction: { codes: ["sigill", "signal:4", "sig:4", "signal:sigill", "exit:132"], buildMap: "sigillbuild" },
+    /* A failure reported at a line of the project's launcher script (the observation's file is such a script) can be caused
+       by that script: the flags it builds with, what it starts, what it kills. project.runsh is added as an explainer. */
+    launcher: { files: ["run.sh", "start.sh", "build.sh", "launch.sh", "serve.sh", "dev.sh"], component: "project.runsh" },
+    /* Where the project sits: a failure of a component the project folder depends on (shared storage ...) on a file inside
+       the project can also be explained by the project's location (project.folder). */
+    projectPlace: "project.folder",
+    /* sources that measure from Android's side (they never go through Termux's own files: side "termux" edges skipped) */
+    androidSources: ["android:net"],
     /* A crash or out-of-memory of a process that runs user code can be the code's own memory use or safety
        (code.<lang>.memory). When the observation names a project file, that is likelier: the diagnosis weight of
        code.<lang>.memory is multiplied by locationWeight (a likelihood ratio P(location in project | code at fault) /
@@ -194,8 +212,15 @@
     userCodeKinds: ["crash", "resource"],
     locationWeight: 8,
     runtimePaths: ["/usr/lib/", "/files/usr/", "site-packages/", "dist-packages/", "node_modules/", "node:", "<"],
-    /* observations from these sources are read-only checks (first-class probe evidence) whatever their kind says */
-    probeSources: ["android:net"]
+    /* observations from these sources are read-only checks (first-class probe evidence) whatever their kind says:
+       Android's own network measurement, and the dependency-tree reader (dpkg -V, a linked library not on disk) */
+    probeSources: ["android:net", "tree:dpkg-verify", "tree:ldpath"],
+    /* Weak evidence: observations whose source starts with one of these prefixes come from reading text (the old error
+       classifier, "old:<family>"), not from a tool. They never become hard conflicts and never confirm a repair. Each one
+       is a noisy report with reliability weakReliability: a candidate diagnosis that explains it is weighted by r, one
+       that does not by (1 - r). So text can only lean the ranking and suggest which check to run; it never decides. */
+    weakSources: ["old:"],
+    weakReliability: 0.7
   };
 
   /* ------------------------------------------------------------------ default probe catalogue (CHECK, read-only) */
@@ -246,6 +271,8 @@
       title: "at least 512 MB memory available", command: "awk '/MemAvailable/{exit !($2>524288)}' /proc/meminfo" },
     { id: "check.resource.storage", label: "CHECK", tests: ["resource.storage"], cost: 1,
       title: "at least 1 GB free in $HOME", command: "test \"$(df -k \"$HOME\" | awk 'NR==2{print $4}')\" -gt 1048576" },
+    { id: "check.pkg.resolv-conf", label: "CHECK", tests: ["pkg.resolv-conf"], exact: true, cost: 1,
+      title: "Termux's own resolver config has a nameserver", command: "grep -qE '^[[:space:]]*nameserver[[:space:]]+[0-9a-fA-F:.]+' \"$PREFIX/etc/resolv.conf\"" },
     { id: "check.engine.llama", label: "CHECK", tests: ["engine.llama"], cost: 2,
       title: "local llama server answers /health", command: "curl -s --max-time 3 http://127.0.0.1:8080/health >/dev/null" }
   ];
@@ -282,6 +309,8 @@
     { component: "pkg.clang", label: "REPAIR", risk: "low", steps: [{ text: "Install clang.", command: "pkg install clang" }] },
     { component: "pkg.git", label: "REPAIR", risk: "low", steps: [{ text: "Install git.", command: "pkg install git" }] },
     { component: "pkg.llama-cpp", label: "REPAIR", risk: "low", steps: [{ text: "Install llama.cpp.", command: "pkg install llama-cpp" }] },
+    { component: "pkg.resolv-conf", label: "REPAIR", risk: "low", steps: [
+      { text: "Termux's own resolver config ($PREFIX/etc/resolv.conf) has no working nameserver. Put the package's original file back (your edited copy is kept as resolv.conf.dpkg-old).", command: "pkg reinstall resolv-conf -o Dpkg::Options::=--force-confnew" }] },
     { match: "pkg.{name}", label: "REPAIR", risk: "low", steps: [
       { text: "Install the package if it is missing.", command: "pkg install {name}" },
       { text: "If it is installed but broken (files changed or a library at the wrong version after a partial upgrade), reinstall it.", command: "pkg reinstall {name}" },
@@ -478,9 +507,11 @@
   };
   Model.prototype._normDeps = function (deps, vars) {
     var out = [], maps = this.sd.maps || {}, self = this;
-    function push(id, ex) { if (typeof id === "string" && id) out.push({ id: self.canonical(id), exercised: ex }); }
+    var side = null;
+    function push(id, ex) { if (typeof id === "string" && id) out.push(side ? { id: self.canonical(id), exercised: ex, side: side } : { id: self.canonical(id), exercised: ex }); }
     (deps || []).forEach(function (d) {
       var ex = typeof d === "string" ? true : d.exercised !== false;
+      side = d && typeof d === "object" && d.side ? String(d.side) : null;
       if (d && typeof d === "object" && d.fromMap) {
         var key = fill(d.key, vars || {}), v = mapLookup(maps[d.fromMap], key), pre = d.prefix || "", names = [];
         if (v === undefined || v === null) {
@@ -511,7 +542,7 @@
     });
     /* no self-dependency, one edge per target (exercised wins) */
     var by = Object.create(null), res = [];
-    out.forEach(function (e) { if (by[e.id]) { by[e.id].exercised = by[e.id].exercised || e.exercised; } else { by[e.id] = e; res.push(e); } });
+    out.forEach(function (e) { if (by[e.id]) { by[e.id].exercised = by[e.id].exercised || e.exercised; if (!e.side) delete by[e.id].side; } else { by[e.id] = e; res.push(e); } });
     return res;
   };
   Model.prototype._add = function (id, spec, origin, vars) {
@@ -549,12 +580,12 @@
     return this.comps[id];
   };
   /* all ancestors (every dependency edge): the possible explainers of a failure */
-  Model.prototype.conflictScope = function (id) {
+  Model.prototype.conflictScope = function (id, skipSide) {
     var out = [], seen = Object.create(null), stack = [this.canonical(id)], self = this;
     while (stack.length) {
       var x = stack.pop(); if (seen[x]) continue; seen[x] = true; out.push(x);
       var c = self.ensure(x);
-      for (var i = 0; i < c.deps.length; i++) stack.push(c.deps[i].id);
+      for (var i = 0; i < c.deps.length; i++) if (!skipSide || c.deps[i].side !== skipSide) stack.push(c.deps[i].id);
     }
     return uniqSorted(out);
   };
@@ -570,10 +601,47 @@
   };
   Model.prototype.depth = function (id) { return this.conflictScope(id).length - 1; };
 
+  /* ------------------------------------------------------------------ the real dependency tree (meridian-mbd-tree.js) */
+  /* A tree read on the phone (command -> package, the libraries the binary links, library -> package, package -> the
+     installed packages it depends on) replaces the hand-written maps for every program and package it names. The maps
+     stay only as the fallback for what the tree does not cover. Returns a new system description. */
+  function applyTree(sd, tree) {
+    sd = clone(sd);
+    var maps = sd.maps = sd.maps || {}, info = { read: !!(tree && tree.read), cmds: [], pkgs: 0, libs: 0, notes: [] };
+    ["cmdpkg", "cmdlibs", "libpkg", "pkgdeps", "cmdextra"].forEach(function (k) { maps[k] = maps[k] || {}; });
+    if (!tree || !tree.read) { sd.tree = info; return sd; }
+    var NAME = /^[A-Za-z0-9._+-]{1,80}$/;
+    function installed(p) { var x = tree.pkgs && tree.pkgs[p]; return !x || x.installed !== false; }
+    Object.keys(tree.libs || {}).forEach(function (so) {
+      var l = tree.libs[so];
+      if (!l || !l.pkg || !NAME.test(l.pkg)) return;
+      var base = String(so).replace(/^.*\//, "").replace(/\.so(\.[0-9.]+)?$/, "");
+      maps.libpkg[so] = l.pkg; maps.libpkg[base] = l.pkg; info.libs++;
+    });
+    Object.keys(tree.cmds || {}).forEach(function (c) {
+      var x = tree.cmds[c];
+      if (!x || x.missing || !NAME.test(c)) return;
+      if (x.pkg && NAME.test(x.pkg)) maps.cmdpkg[c] = x.pkg;
+      /* the libraries it really links that a package owns (system libraries such as libc.so are Android's, not packages) */
+      maps.cmdlibs[c] = (x.libs || []).filter(function (so) { var l = tree.libs[so]; return l && l.pkg; });
+      info.cmds.push(c);
+    });
+    Object.keys(tree.pkgs || {}).forEach(function (p) {
+      var x = tree.pkgs[p];
+      if (!x || x.installed === false || !NAME.test(p)) return;
+      maps.pkgdeps[p] = (x.depends || []).filter(function (d) { return NAME.test(d) && installed(d) && d !== p; });
+      info.pkgs++;
+    });
+    info.notes = (tree.notes || []).slice();
+    sd.tree = info;
+    return sd;
+  }
+
   /* ------------------------------------------------------------------ session */
   function session(cfg) {
     cfg = cfg || {};
     var sd = clone(cfg.sd || DEFAULT_SD);
+    if (cfg.tree) sd = applyTree(sd, cfg.tree);
     var probes = clone(cfg.probes || DEFAULT_PROBES);
     var repairs = clone(cfg.repairs || DEFAULT_REPAIRS);
     var opt = {
@@ -619,8 +687,18 @@
     var cache = null;
 
     var probeSources = toSet(sd.probeSources || []);
+    var weakPrefixes = (sd.weakSources || []).map(String), weakR = Number(sd.weakReliability);
+    if (!(weakR > 0.5 && weakR < 1)) weakR = 0.7;
+    function isWeak(source) { return weakPrefixes.some(function (pre) { return pre && source.indexOf(pre) === 0; }); }
     var kill = sd.externalKill || {}, killKinds = toSet(kill.kinds || []), killCodes = toSet((kill.codes || []).map(function (x) { return String(x).toLowerCase(); }));
     var userCodeKinds = toSet(sd.userCodeKinds || []);
+    var sigill = sd.illegalInstruction || {}, sigillCodes = toSet((sigill.codes || []).map(function (x) { return String(x).toLowerCase(); }));
+    var launcher = sd.launcher || {}, launcherFiles = toSet((launcher.files || []).map(String));
+    var androidSources = toSet(sd.androidSources || []);
+    /* a file in the user's data (an absolute path outside Termux's own prefix and Android's system folders): where a
+       project can sit. Dependencies installed inside the project (node_modules ...) count: they sit where the project sits. */
+    function userDataFile(f) { return typeof f === "string" && /^\//.test(f) && !/\/files\/usr\/|^\/usr\/|^\/system\/|^\/apex\/|^\/proc\//.test(f); }
+    function launcherFile(f) { return typeof f === "string" && !!launcherFiles[f.replace(/^.*\//, "")]; }
     var locationWeight = cfg.locationWeight != null ? cfg.locationWeight : sd.locationWeight != null ? sd.locationWeight : 1;
 
     /* a file named by an observation is a project file unless its path is a runtime's own (data: sd.runtimePaths) */
@@ -645,8 +723,10 @@
       if (typeof o.ok !== "boolean") { ignored.push("an observation on " + o.component + " without ok:true/false"); return null; }
       var comp = model.ensure(o.component).id;
       var sev = String(o.severity || "").toLowerCase(), source = String(o.source || "?");
-      var kind = probeSources[source] ? "probe" : String(o.kind || "");
-      var rec = { seq: seq, src: o, source: source, component: comp, kind: kind, ok: o.ok, file: o.file || "",
+      var weak = isWeak(source);
+      /* weak (text) evidence is never a check, whatever kind it claims */
+      var kind = weak ? (String(o.kind || "") === "probe" ? "log" : String(o.kind || "")) : probeSources[source] ? "probe" : String(o.kind || "");
+      var rec = { seq: seq, src: o, source: source, component: comp, kind: kind, ok: o.ok, file: o.file || "", weak: weak,
                   informational: !o.ok && (sev === "info" || sev === "hint"), superseded: false };
       var extra = o.evidence && Array.isArray(o.evidence.requires) ? o.evidence.requires.filter(function (x) { return typeof x === "string"; }) : [];
       extra = extra.map(function (x) { return model.ensure(x).id; });
@@ -658,8 +738,19 @@
           rec.externalKill = true;
           sc = [];
           (kill.explainers || []).forEach(function (x) { sc = sc.concat(model.conflictScope(x)); });
+        } else if (sigillCodes[code] && comp.indexOf("proc.") === 0) {
+          /* built for another CPU: the build explains it (sigillbuild map, else the package), not the process */
+          rec.illegal = true;
+          var pname = comp.slice(5), maps = sd.maps || {}, b = mapLookup(maps[sigill.buildMap], pname);
+          sc = [];
+          [].concat(b || []).forEach(function (x) { sc = sc.concat(model.conflictScope(x)); });
+          if (!b) {
+            var pk = mapLookup(maps.cmdpkg, pname);
+            sc = sc.concat(model.conflictScope("pkg." + (typeof pk === "string" && pk ? pk : pname)));
+          }
+          if (!sc.length) sc = model.conflictScope(comp);
         } else {
-          sc = model.conflictScope(comp);
+          sc = model.conflictScope(comp, androidSources[source] ? "termux" : null);
           if (userCodeKinds[kind]) {
             var lang = userCodeLang(comp, rec.file);
             if (lang) {
@@ -668,6 +759,13 @@
               if (projectFile(rec.file)) rec.located = cm;
             }
           }
+        }
+        /* reported at a line of the project's launcher script: the script can be the cause */
+        if (launcher.component && launcherFile(rec.file)) { sc = sc.concat(model.conflictScope(launcher.component)); rec.launcher = true; }
+        /* a part the project folder depends on failed on a file inside the project: where the project sits can be the cause */
+        if (sd.projectPlace && userDataFile(rec.file) && !rec.externalKill) {
+          var place = model.ensure(sd.projectPlace).id;
+          if (comp !== place && model.conflictScope(place).indexOf(comp) >= 0) sc = sc.concat(model.conflictScope(place));
         }
         extra.forEach(function (x) { sc = sc.concat(model.conflictScope(x)); });
         rec.conflict = uniqSorted(sc);
@@ -719,9 +817,9 @@
       var live = obs.filter(function (r) { return !r.superseded; });
       var pr = Object.keys(probeResults).sort(cmpStr).map(function (k) { return probeResults[k]; });
       function addNormal(list, why) { list.forEach(function (c) { if (!normals[c]) { normals[c] = true; normalWhy[c] = why; } }); }
-      live.forEach(function (r) { if (r.ok) addNormal(r.normal, "seen working (" + r.source + " on " + r.component + ")"); });
+      live.forEach(function (r) { if (r.ok && !r.weak) addNormal(r.normal, "seen working (" + r.source + " on " + r.component + ")"); });
       pr.forEach(function (r) { if (r.ok) addNormal(r.normal, "check " + r.probe.id + " passed"); });
-      live.forEach(function (r) { if (!r.ok && !r.informational) rawConflicts.push({ set: r.conflict, from: r.source + " reported " + r.component + " failing" }); });
+      live.forEach(function (r) { if (!r.ok && !r.informational && !r.weak) rawConflicts.push({ set: r.conflict, from: r.source + " reported " + r.component + " failing" }); });
       pr.forEach(function (r) { if (!r.ok) rawConflicts.push({ set: r.conflict, from: "check " + r.probe.id + " failed" }); });
       var conflicts = rawConflicts.map(function (rc) {
         var reduced = rc.set.filter(function (c) { return !normals[c]; });
@@ -733,20 +831,37 @@
         return { set: reduced, full: rc.set, from: rc.from };
       });
       var hs = hittingSets(conflicts.map(function (c) { return c.set; }), { maxCard: opt.maxCard, nodeBudget: opt.nodeBudget });
-      /* weight = prior odds of the faulty set x likelihood ratio of located failures (see locationWeight) */
+      /* weak (text) failures: soft conflicts, reduced by what checks and tools have shown working */
+      var soft = [];
+      live.forEach(function (r) {
+        if (r.ok || r.informational || !r.weak) return;
+        var red = r.conflict.filter(function (c) { return !normals[c]; });
+        if (red.length) soft.push({ set: red, from: r.source + " (text) suggests " + r.component });
+      });
+      /* candidates: the minimal diagnoses of the hard evidence, plus those that also explain the soft reports */
+      var candSets = hs.sets.slice(), hsAll = null;
+      if (soft.length) {
+        hsAll = hittingSets(conflicts.map(function (c) { return c.set; }).concat(soft.map(function (c) { return c.set; })), { maxCard: opt.maxCard, nodeBudget: opt.nodeBudget });
+        var have = toSet(candSets.map(setKey));
+        hsAll.sets.forEach(function (x) { if (!have[setKey(x)]) { have[setKey(x)] = true; candSets.push(x); } });
+      }
+      /* weight = prior odds of the faulty set x likelihood ratio of located failures (see locationWeight)
+                  x for each soft report: r if the set explains it, (1 - r) if not */
       var located = [];
-      live.forEach(function (r) { if (!r.ok && !r.informational && r.located) located.push(r.located); });
-      var ds = hs.sets.map(function (s) {
+      live.forEach(function (r) { if (!r.ok && !r.informational && !r.weak && r.located) located.push(r.located); });
+      var ds = candSets.map(function (s) {
         var w = 1;
         for (var i = 0; i < s.length; i++) { var p = model.comps[s[i]].p; w *= p / (1 - p); }
         for (i = 0; i < located.length; i++) if (s.indexOf(located[i]) >= 0) w *= locationWeight;
+        var ss = toSet(s);
+        for (i = 0; i < soft.length; i++) w *= intersects(soft[i].set, ss) ? weakR : 1 - weakR;
         return { abnormal: s.slice(), w: w };
       });
       var tot = ds.reduce(function (a, d) { return a + d.w; }, 0);
       ds.forEach(function (d) { d.p = tot > 0 ? d.w / tot : 0; });
       ds.sort(function (a, b) { return b.p - a.p || a.abnormal.length - b.abnormal.length || cmpStr(setKey(a.abnormal), setKey(b.abnormal)); });
       cache = { ds: ds, conflicts: conflicts, minimal: hs.conflicts, hs: hs, normals: normals, normalWhy: normalWhy,
-                contradictions: contradictions, live: live, probeList: pr };
+                contradictions: contradictions, live: live, probeList: pr, soft: soft };
       return cache;
     }
 
@@ -855,7 +970,8 @@
 
     function explain() {
       var st = compute(), L = [];
-      var fails = st.live.filter(function (r) { return !r.ok && !r.informational; }), oks = st.live.filter(function (r) { return r.ok; });
+      var fails = st.live.filter(function (r) { return !r.ok && !r.informational && !r.weak; }), oks = st.live.filter(function (r) { return r.ok && !r.weak; });
+      var weakFails = st.live.filter(function (r) { return !r.ok && !r.informational && r.weak; });
       var info = st.live.filter(function (r) { return r.informational; });
       L.push("Evidence: " + fails.length + " failing and " + oks.length + " passing observation(s), " + st.probeList.length + " check result(s).");
       fails.forEach(function (r) {
@@ -865,6 +981,14 @@
       oks.forEach(function (r) { L.push("  - working: " + r.component + " (" + r.source + ")"); });
       st.probeList.forEach(function (r) { L.push("  - check " + r.probe.id + (r.ok ? " passed" : " failed")); });
       if (info.length) L.push("  (" + info.length + " info/hint observation(s) recorded but not treated as faults)");
+      if (weakFails.length) {
+        L.push("Read from the error text (weak evidence: it leans the ranking and suggests checks, it never decides and never confirms a repair):");
+        weakFails.forEach(function (r) { var o = r.src; L.push("  - suggests: " + r.component + " (" + r.source + (o.message ? ": " + String(o.message).slice(0, 120) : "") + ")"); });
+      }
+      var ti = sd.tree;
+      if (ti && ti.read) L.push("Dependency tree: read on this phone (dpkg, " + (ti.cmds.length ? "programs " + ti.cmds.join(", ") + ", " : "") + ti.pkgs + " packages, " + ti.libs + " libraries); built-in maps are used only for what it does not cover." + (ti.notes.length ? " " + ti.notes.join("; ") + "." : ""));
+      else if (st.live.some(function (r) { return !r.ok && r.component.indexOf("proc.") === 0; }))
+        L.push("Dependency tree: not read on this phone yet, so the built-in maps were used (fallback): a program they do not know ends at its own package.");
       var ex = Object.keys(st.normals).sort(cmpStr);
       if (ex.length) L.push("Shown to be working: " + ex.join(", ") + ".");
       if (st.conflicts.length) {
@@ -938,10 +1062,11 @@
   }
 
   var MeridianMBD = {
-    version: "1.1.0",
+    version: "1.2.0",
     observationsFromAndroidNet: observationsFromAndroidNet,
     session: session,
     hittingSets: hittingSets,
+    applyTree: applyTree,
     minimiseConflicts: minimiseConflicts,
     entropy: entropy,
     DEFAULT_SD: DEFAULT_SD,
