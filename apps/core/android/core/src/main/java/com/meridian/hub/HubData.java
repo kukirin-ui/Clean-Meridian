@@ -1,0 +1,68 @@
+package com.meridian.hub;
+
+import android.content.Context;
+import android.database.ContentObserver;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebView;
+
+import com.meridian.core.data.FamilyDataProvider;
+
+import java.util.HashSet;
+import java.util.Set;
+
+/**
+ * 2026-11-16: window.MeridianData on Core's own page (the 3D menu and its Settings), with the same methods the four apps have
+ * (com.meridian.port.Data), so the same meridian-learn.js runs here for the Merge review. Core owns the data, so this calls
+ * FamilyDataProvider.handle() directly instead of going through the provider and its permission check.
+ */
+final class HubData {
+    private final Context ctx;
+    private final WebView web;
+    private final Set<String> watched = new HashSet<String>();
+
+    HubData(Context c, WebView w) { ctx = c.getApplicationContext(); web = w; }
+
+    private Bundle call(String method, String ns, String k, String v, String t) {
+        Bundle x = new Bundle();
+        if (k != null) x.putString("k", k);
+        if (v != null) x.putString("v", v);
+        if (t != null) x.putString("t", t);
+        try { return FamilyDataProvider.handle(ctx, method, ns, x); } catch (Throwable e) { return null; }
+    }
+    private static boolean err(Bundle b) { return b == null || b.getString("err") != null; }
+
+    @JavascriptInterface public String available() { return "1"; }
+    @JavascriptInterface public String get(String ns, String k) { Bundle b = call("get", ns, k, null, null); return b == null || b.getString("v") == null ? "" : b.getString("v"); }
+    @JavascriptInterface public String put(String ns, String k, String v) { return err(call("put", ns, k, v, null)) ? "" : "ok"; }
+    @JavascriptInterface public String del(String ns, String k) { return err(call("del", ns, k, null, null)) ? "" : "ok"; }
+    @JavascriptInterface public String list(String ns) { Bundle b = call("list", ns, null, null, null); return b == null || b.getString("v") == null ? "{}" : b.getString("v"); }
+    @JavascriptInterface public String since(String ns, String cursor) { Bundle b = call("since", ns, cursor == null ? "" : cursor, null, null); return b == null || b.getString("v") == null ? "" : b.getString("v"); }
+    @JavascriptInterface public String putIf(String ns, String k, String v, String t) {
+        Bundle b = call("putif", ns, k, v, t == null ? "0" : t);
+        if (err(b)) return "";
+        try {
+            org.json.JSONObject o = new org.json.JSONObject();
+            if (b.getBoolean("ok", false)) { o.put("ok", true); o.put("t", b.getString("t")); }
+            else if (b.getBoolean("conflict", false)) { o.put("conflict", true); o.put("t", b.getString("t")); if (b.getString("v") != null) o.put("v", b.getString("v")); }
+            else return "";
+            return o.toString();
+        } catch (Throwable e) { return ""; }
+    }
+    @JavascriptInterface
+    public String watch(final String ns) {
+        synchronized (watched) { if (!watched.add(ns)) return "ok"; }
+        try {
+            ctx.getContentResolver().registerContentObserver(Uri.parse("content://" + FamilyDataProvider.AUTHORITY + "/" + ns), false,
+                new ContentObserver(new Handler(Looper.getMainLooper())) {
+                    @Override public void onChange(boolean self) {
+                        try { web.evaluateJavascript("window.__meridianData&&window.__meridianData(" + org.json.JSONObject.quote(ns) + ")", null); } catch (Throwable t) { }
+                    }
+                });
+            return "ok";
+        } catch (Throwable t) { synchronized (watched) { watched.remove(ns); } return ""; }
+    }
+}

@@ -30,7 +30,20 @@ public class HubActivity extends Activity {
         s.setAllowFileAccess(true);
         web.setWebViewClient(new HubNavigation());
         web.addJavascriptInterface(new Bridge(), "HubNative");
+        web.addJavascriptInterface(new HubData(this, web), "MeridianData");   /* 2026-11-16: the shared data, for the Merge review */
+        takeIntent(getIntent());
+        LearnDaily.schedule(this);
         web.loadUrl("file:///android_asset/hub/index.html");
+    }
+
+    /* 2026-11-16: the daily notice opens Core on the Merge review; the page asks for it with HubNative.takeOpen() */
+    private volatile String openWhat = "";
+    private void takeIntent(Intent i) { try { String w = i == null ? null : i.getStringExtra("open"); if ("knowledge".equals(w)) openWhat = w; } catch (Throwable t) { } }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i); setIntent(i); takeIntent(i);
+        if (web != null && openWhat.length() > 0) web.evaluateJavascript("window.hubOpenAsked&&hubOpenAsked()", null);
     }
 
     @Override
@@ -260,6 +273,8 @@ public class HubActivity extends Activity {
     }
 
     public class Bridge {
+        @JavascriptInterface
+        public String takeOpen() { String w = openWhat; openWhat = ""; return w; }
         @JavascriptInterface
         public String coreInfo() { return coreInfoJson(); }
 
