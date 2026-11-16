@@ -21,7 +21,10 @@ const LEARN = (title, method, extra) => "LEARN_CARD\nTitle: " + title + "\nInten
   const ML = W.MeridianLearn, K = W.MeridianKnowledge;
   const copies = ["www", "www_gaming", "www_parallel", "www_nullcloud"].map(d => fs.readFileSync(A(d + "/meridian-learn.js"), "utf8"));
   ok(copies.every(c => c === copies[0]), "meridian-learn.js is one file in Chat, Gaming, Parallel and NullCloud");
-  ok(!fs.existsSync(A("hub/meridian-learn.js")) && !fs.existsSync(A("hub/meridian-knowledge.js")), "Core (hub) has no model, no pack and no meridian-learn.js");
+  /* 2026-11-16: Core carries meridian-learn.js for the owner's Merge review of the shared cards; it still has no model and no pack */
+  const hubLearn = fs.existsSync(A("hub/meridian-learn.js")) ? fs.readFileSync(A("hub/meridian-learn.js"), "utf8") : "";
+  const hubJs = ["index.html", "hub.js", "core.js", "hub-knowledge.js"].map(f => fs.existsSync(A("hub/" + f)) ? fs.readFileSync(A("hub/" + f), "utf8") : "").join("\n");
+  ok(!fs.existsSync(A("hub/meridian-knowledge.js")) && hubLearn === copies[0] && !/forModel|fromReply|agentRequest/.test(hubJs), "Core (hub) has no model and no pack; its meridian-learn.js is the same file, used only for the Merge review");
 
   let r = ML.fromReply("Evo rješenja.\n\n```\n" + LEARN("Wake lock for long llama runs", "termux-wake-lock\nllama-server -m model.gguf\ntermux-wake-unlock", { sources: "https://wiki.termux.com/wiki/Termux-wake-lock, a forum post I remember" }) + "\n```\nOPEN_APP: parallel", { app: "chat", verified: ["https://wiki.termux.com/wiki/Termux-wake-lock"] });
   const c1 = r.saved[0] && r.saved[0].card;

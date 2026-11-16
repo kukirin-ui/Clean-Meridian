@@ -72,26 +72,39 @@ public class FamilyDataProvider extends ContentProvider {
 
     @Override public boolean onCreate() { db = open(getContext()); return true; }
 
-    private void notifyNs(String ns) {
-        try { getContext().getContentResolver().notifyChange(Uri.parse("content://" + AUTHORITY + "/" + ns), null); } catch (Throwable t) { }
+    private static void notifyNs(Context c, String ns) {
+        try { c.getContentResolver().notifyChange(Uri.parse("content://" + AUTHORITY + "/" + ns), null); } catch (Throwable t) { }
     }
 
     @Override
     public Bundle call(String method, String ns, Bundle x) {
         if (getContext().checkCallingOrSelfPermission(PERM) != PackageManager.PERMISSION_GRANTED) throw new SecurityException("FAMILY_PREFS needed");
+        return handle(getContext(), method, ns, x);
+    }
+
+    /** Every value of a namespace (Core's own code: the daily look at the learned cards). */
+    public static java.util.List<String> values(Context c, String ns) {
+        java.util.List<String> out = new java.util.ArrayList<String>();
+        Cursor q = open(c).getWritableDatabase().rawQuery("SELECT v FROM data WHERE ns=?", new String[] { ns });
+        try { while (q.moveToNext()) out.add(q.getString(0)); } finally { q.close(); }
+        return out;
+    }
+
+    /** The API itself. The provider checks the family permission first; Core's own page (HubData) calls it directly, as Core. */
+    public static Bundle handle(Context ctx, String method, String ns, Bundle x) {
         Bundle out = new Bundle();
         if (ns == null || ns.length() == 0 || ns.length() > 64) { out.putString("err", "namespace"); return out; }
         String k = x == null ? null : x.getString("k"), v = x == null ? null : x.getString("v");
-        SQLiteDatabase d = db.getWritableDatabase();
+        SQLiteDatabase d = open(ctx).getWritableDatabase();
         long now = System.currentTimeMillis();
         if ("get".equals(method)) {
             Cursor c = d.rawQuery("SELECT v FROM data WHERE ns=? AND k=?", new String[] { ns, k == null ? "" : k });
             try { if (c.moveToFirst()) out.putString("v", c.getString(0)); } finally { c.close(); }
         } else if ("put".equals(method) && k != null) {
             ContentValues cv = new ContentValues(); cv.put("ns", ns); cv.put("k", k); cv.put("v", v); cv.put("t", tick());
-            d.insertWithOnConflict("data", null, cv, SQLiteDatabase.CONFLICT_REPLACE); out.putBoolean("ok", true); notifyNs(ns);
+            d.insertWithOnConflict("data", null, cv, SQLiteDatabase.CONFLICT_REPLACE); out.putBoolean("ok", true); notifyNs(ctx, ns);
         } else if ("del".equals(method) && k != null) {
-            d.delete("data", "ns=? AND k=?", new String[] { ns, k }); out.putBoolean("ok", true); notifyNs(ns);
+            d.delete("data", "ns=? AND k=?", new String[] { ns, k }); out.putBoolean("ok", true); notifyNs(ctx, ns);
         } else if ("list".equals(method)) {
             JSONObject o = new JSONObject();
             Cursor c = d.rawQuery("SELECT k, v FROM data WHERE ns=? ORDER BY t DESC", new String[] { ns });
@@ -102,7 +115,7 @@ public class FamilyDataProvider extends ContentProvider {
             ContentValues cv = new ContentValues(); cv.put("ns", ns); cv.put("k", key); cv.put("v", v); cv.put("t", now);
             d.insert("data", null, cv);
             d.execSQL("DELETE FROM data WHERE ns=? AND k NOT IN (SELECT k FROM data WHERE ns=? ORDER BY t DESC LIMIT " + KEEP + ")", new Object[] { ns, ns });
-            out.putString("k", key); notifyNs(ns);
+            out.putString("k", key); notifyNs(ctx, ns);
         } else if ("since".equals(method)) {
             long st = 0; String sk = "";
             if (k != null && k.length() > 0) {
@@ -143,9 +156,9 @@ public class FamilyDataProvider extends ContentProvider {
                 }
                 d.setTransactionSuccessful();
             } finally { d.endTransaction(); }
-            if (changed) notifyNs(ns);
+            if (changed) notifyNs(ctx, ns);
         } else if ("clear".equals(method)) {
-            d.delete("data", "ns=?", new String[] { ns }); out.putBoolean("ok", true); notifyNs(ns);
+            d.delete("data", "ns=?", new String[] { ns }); out.putBoolean("ok", true); notifyNs(ctx, ns);
         } else out.putString("err", "method");
         return out;
     }
