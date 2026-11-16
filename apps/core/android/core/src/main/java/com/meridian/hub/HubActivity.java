@@ -243,6 +243,11 @@ public class HubActivity extends Activity {
                 Object note = call(rt, "openWirelessDebugging");   /* "" when the screen opened, else what to tell the user */
                 if (note != null && String.valueOf(note).length() > 0) return "{\"ok\":true,\"note\":" + js(String.valueOf(note)) + "}";
             }
+            else if ("usb".equals(name)) {   /* 2026-11-16: connect without Wi-Fi, over adb in TCP mode (adb tcpip 5555) */
+                Object elev = callStatic("com.meridian.core.elevation.Elevation", "get", getApplicationContext());
+                elev.getClass().getMethod("connectUsb").invoke(elev);
+                return "{\"ok\":true,\"note\":\"Connecting over USB mode. If the phone asks Allow USB debugging?, tick Always allow and confirm.\"}";
+            }
             else if ("priority".equals(name)) call(rt, "setAppPriority", getPackageName(), "high".equals(arg) ? "high" : "normal");
             else if ("clearlog".equals(name)) call(rt, "clearLog");
             else if ("update".equals(name)) call(kInstance("app.meridian.core.bridge.FamilyCenter"), "checkForUpdate");

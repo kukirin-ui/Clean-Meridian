@@ -141,7 +141,12 @@
     var s = info || {}, h = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h3>' + sheetKind.toUpperCase() + '</h3><button type="button" class="cpbtn" data-act="closesheet">Close</button></div>';
     if (sheetKind === 'pair') h += '<p><b>1.</b> Tap Start: Meridian shows a pairing notification and opens Wireless debugging.<br><b>2.</b> Tap "Pair device with pairing code". The code window opens; leave it open.<br><b>3.</b> Pull the notification shade down, tap <b>Enter code</b> on the Meridian notification and type the 6 digits. Settings stays in front, so the code window does not close.</p>'
       + '<button type="button" class="cpbtn solid" style="width:100%;height:44px" data-act="pairnotify">Start pairing</button><p id="cppairmsg"></p>'
-      + '<details style="margin-top:10px"><summary style="font-size:12px;opacity:.7">Type the code here instead (only works if the code window stays open)</summary><input id="cppaircode" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code"><button type="button" class="cpbtn" style="width:100%;height:40px" data-act="pair">Pair</button></details>';
+      + '<details style="margin-top:10px"><summary style="font-size:12px;opacity:.7">Type the code here instead (only works if the code window stays open)</summary><input id="cppaircode" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code"><button type="button" class="cpbtn" style="width:100%;height:40px" data-act="pair">Pair</button></details>'
+      /* 2026-11-16: Wireless debugging needs Wi-Fi. adb in TCP mode, started once over USB, does not. */
+      + '<details id="cpusb" style="margin-top:10px"><summary style="font-size:12px;opacity:.7">No Wi-Fi? Connect over USB instead</summary>'
+      + '<p style="font-size:13px"><b>1.</b> Developer options: turn on <b>USB debugging</b>.<br><b>2.</b> Connect this phone by cable to a computer (or another phone with Termux and adb) and allow it.<br><b>3.</b> There, run: <code>adb tcpip 5555</code><br><b>4.</b> Unplug and tap Connect. If the phone asks "Allow USB debugging?", tick Always allow and confirm.</p>'
+      + '<p style="font-size:12px;opacity:.7">It works until the phone restarts. After a restart, run step 3 again.</p>'
+      + '<button type="button" class="cpbtn" style="width:100%;height:40px" data-act="usb">Connect over USB</button><p id="cpusbmsg"></p></details>';
     else if (sheetKind === 'family') h += (s.apps || []).map(function (a) { return '<div class="li"><span>' + esc(a) + '</span><span>connected</span></div>'; }).join('') || '<p>No family app has connected yet. Chat, Gaming, Parallel and NullCloud connect to Core when they are installed and used.</p>';
     else if (sheetKind === 'log') { h += (s.log || []).map(function (e) { return '<div class="li"><span>' + esc(e.app) + '<br><small style="opacity:.6">' + esc(String(e.action).replace(/_/g, ' ').toLowerCase()) + '</small></span><span>' + esc(e.time) + '</span></div>'; }).join('') || '<p>Nothing yet.</p>'; h += '<button type="button" class="cpbtn" style="margin-top:12px" data-act="clearlog">Clear log</button>'; }
     else if (sheetKind === 'settings') h += '<p>Theme (classic Core screen)</p>' + seg('theme', [['DARK', 'Dark'], ['LIGHT', 'Light']], s.theme) + '<p>Text size (classic Core screen)</p>' + seg('textsize', [['SMALL', 'Small'], ['DEFAULT', 'Default'], ['LARGE', 'Large']], s.textSize) + '<p>Colours, motion and the text size of every app are in the menu gear.</p>';
@@ -177,6 +182,7 @@
         else if (r.need === 'notifications') msg.textContent = 'Allow notifications for Meridian Family, then tap Start pairing again.';
         else msg.textContent = 'Notification is ready. Settings is opening: tap "Pair device with pairing code", then use the notification.';
       }
+      else if (k === 'usb') { var um = $('cpusbmsg'); if (um) um.textContent = 'Connecting… Watch for the "Allow USB debugging?" question on your screen.'; act('usb'); }
       else if (k === 'pair') { var code = (($('cppaircode') || {}).value || '').replace(/\D/g, ''); if (code.length !== 6) { $('cppairmsg').textContent = 'Type the 6 digits.'; return; } $('cppairmsg').textContent = 'Pairing…'; act('pair', code); }
       else act(k, arg);
       return;
