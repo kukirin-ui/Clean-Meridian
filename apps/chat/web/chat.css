@@ -360,3 +360,18 @@ html[data-theme="light"] .x-top .x-mark.flat,html.mfx-light .x-top .x-mark.flat{
 .x-pickrow.on{border-color:color-mix(in srgb,var(--x-a) 60%,transparent)}
 .x-pickrow.on em{background:color-mix(in srgb,var(--x-a) 30%,transparent)}
 .x-pickrow:focus-visible{outline:2px solid var(--x-a);outline-offset:2px}
+
+/* 2.5.7: the model's number fields in one grid of two columns. Labels may wrap; every field sits at the bottom of its cell, so
+   fields in a row line up and no label or field runs into the row below. Tweaks fold at the end of the sheet. */
+.x-sheet details.x-mset[open] .x-tune{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;align-items:stretch}
+.x-sheet details.x-mset[open] .x-tune>label{display:flex;flex-direction:column;min-width:0;line-height:1.35}
+.x-sheet details.x-mset[open] .x-tune>label>.field{margin-top:auto}
+.x-sheet details.x-mset[open] .x-tune .x-tl{display:block;padding-bottom:2px}
+.x-sheet details.x-mset[open] .x-tune .x-tl .x-help{margin-left:6px;vertical-align:-3px}
+.x-sheet details.x-twk{margin:6px 0 12px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.x-sheet details.x-twk>summary{cursor:pointer;font-weight:700;font-size:14px;list-style:none}
+.x-sheet details.x-twk>summary::-webkit-details-marker{display:none}
+.x-sheet details.x-twk>summary::after{content:" ▾";opacity:.6}
+.x-sheet details.x-twk[open]>summary::after{content:" ▴"}
+.x-sheet details.x-twk .x-card{margin:8px 0}
+.x-sheet details.x-twk .x-pre{white-space:pre-wrap;word-break:break-all;font-size:11.5px}

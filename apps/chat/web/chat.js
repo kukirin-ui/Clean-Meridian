@@ -881,7 +881,7 @@ function xsheetHtml() {
   if (xsheet === "phone") return sheetWrap("Phone",
     '<div id="xphone">' + phoneBody(readPhone()) + '</div>'
     + '<div class="x-btns"><button type="button" class="x-btn" id="xask">Ask the phone</button><button type="button" class="x-btn ghost" id="xfreeram">Release RAM</button><button type="button" class="x-btn ghost" id="xpausecores">' + (coresPaused ? "Resume cores" : "Pause cores") + '</button></div>'
-    + '<p class="x-muted">Ask the phone sends these live numbers with your question, so the model answers from real readings. Tweaks are in Meridian Gaming.</p>'
+    + '<p class="x-muted">Ask the phone sends these live numbers with your question, so the model answers from real readings. Tweaks are in Settings for this model (Local models) and in Meridian Gaming.</p>'
     + '<div class="x-btns"><button type="button" class="x-btn ghost" data-open-pkg="com.meridian.shell.gaming">Tweaks in Meridian Gaming</button></div>');
   if (xsheet === "family") return sheetWrap("Meridian Family", window.MeridianFamilyUi.plate(BUILD.pkg));
   if (xsheet === "recipes") {
@@ -1522,6 +1522,54 @@ try { if (window.MeridianData) { MeridianData.watch("work.chat"); MeridianData.w
    (MeridianData "commands" "gaming"), so there is one copy of every script. They run with Chat's own Core client after the
    command is shown. No root is asked for: cluster and GPU limits go through Core and are read back, and a phone that refuses
    them without root says so; the Clock profile works without root on every phone. */
+const TW_GROUPS = [["Clusters", /^(cpugov|cpumax|cpumin|cpulock|cpucap|profile|fixperf|enhcpu|powermode|loadtest)/], ["GPU", /^gpu/], ["Heat", /^(thermover|heatguard|gametemp)/],
+  ["Memory", /^(freeram)/], ["Termux and background", /^(keeptermux|phantom|restrict|gos|samstop|bench)/]];
+const tw = { open: "", val: {}, out: {}, busy: "" };
+function twCmds() { try { return JSON.parse((window.MeridianData && MeridianData.get("commands", "gaming")) || "{}") || {}; } catch (e) { return {}; } }
+function twOpts(c) { return String(c.labels || "").split(/, (?=[\w.:-]+=)/).map(function (x) { const i = x.indexOf("="); return i > 0 ? [x.slice(0, i), x.slice(i + 1)] : null; }).filter(Boolean).filter(function (o) { return c.opts && c.opts[o[0]] != null; }); }
+function twScript(id, c) { return c.opts ? c.opts[tw.val[id] != null ? tw.val[id] : (twOpts(c)[0] || [""])[0]] || "" : c.cmd || ""; }
+/* 2.5.7: Tweaks are back in Chat, inside "Settings for this model", folded under the model's own settings. They change the
+   phone (clusters, GPU, heat, memory), not only this model, so the section says so. */
+function tweaksBody() {
+  const cmds = twCmds(), ids = Object.keys(cmds);
+  let h = '<details class="x-twk"><summary>' + esc("Phone tweaks") + '</summary>'
+    + '<p class="x-muted">' + esc("The same tweaks as Meridian Gaming, run through Meridian Core without root. They change the phone, not only this model. Every command is shown before it runs; values are read back, so you see what the phone really did.") + '</p>'
+    + '<div class="x-btns"><button type="button" class="x-btn ghost" data-xtwram="1">' + esc("Release RAM") + '</button></div>';
+  if (!window.MeridianData || !ids.length) return h + '<div class="x-card"><p class="x-muted">' + esc("No tweaks yet. Open Meridian Gaming once while Meridian Core is running; it shares its tweaks through Core.") + '</p><div class="x-btns"><button type="button" class="x-btn" data-xtwgaming="1">' + esc("Open Gaming") + '</button></div></div></details>';
+  const used = {};
+  TW_GROUPS.concat([["More", /./]]).forEach(function (g) {
+    const mine = ids.filter(function (id) { return !used[id] && g[1].test(id); });
+    if (!mine.length) return;
+    h += '<p class="x-sec2">' + esc(g[0]) + '</p>';
+    mine.forEach(function (id) {
+      used[id] = 1;
+      const c = cmds[id], opts = twOpts(c), cur = tw.val[id] != null ? tw.val[id] : (opts[0] || [""])[0];
+      h += '<div class="x-card"><div class="x-cardh"><b>' + esc(c.title || id) + '</b><span>' + (c.level === "core" ? "no root · Core" : "Core") + '</span></div>'
+        + (c.desc ? '<p class="x-muted">' + esc(c.desc) + '</p>' : '')
+        + (opts.length ? '<select class="field" data-xtwval="' + esc(id) + '">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === cur ? " selected" : "") + '>' + esc(o[1]) + '</option>'; }).join("") + '</select>' : '')
+        + (tw.open === id ? '<p class="x-muted">' + esc("Runs through Meridian Core:") + '</p><pre class="x-pre">' + esc(twScript(id, c)) + '</pre>' : '')
+        + '<div class="x-btns">' + (tw.open === id ? '<button type="button" class="x-btn" data-xtwrun="' + esc(id) + '"' + (tw.busy ? " disabled" : "") + '>' + (tw.busy === id ? "Running…" : "Approve and run") + '</button><button type="button" class="x-btn ghost" data-xtwshow="">Cancel</button>' : '<button type="button" class="x-btn ghost" data-xtwshow="' + esc(id) + '">Apply…</button>') + '</div>'
+        + (tw.out[id] ? '<p class="x-muted">' + esc(tw.out[id]) + '</p>' : '') + '</div>';
+    });
+  });
+  return h + '</details>';
+}
+function twResult(o, ok) {
+  const s = String(o || ""), den = s.match(/MERIDIAN_REFUSED (\S+)/g), now = (s.match(/NOW=([^\n]*)/) || [])[1];
+  if (den) return "This phone refused it without root: " + den.map(function (x) { return x.split(" ")[1]; }).join(", ") + ". The Clock profile changes the clocks without root.";
+  if (/MERIDIAN_NOACCESS/.test(s)) return "Meridian Core is not running. Open Core and tap Connect.";
+  const lines = s.replace(/NOW=[^\n]*\n?/g, "").trim().split("\n").filter(Boolean).slice(-3).join(" · ");
+  return (ok ? "Done" : "Failed") + (now ? ": now " + now.trim() : "") + (lines ? " — " + lines.slice(0, 300) : "");
+}
+async function twRun(id) {
+  const c = twCmds()[id]; if (!c || tw.busy) return;
+  const script = twScript(id, c); if (!script) return;
+  tw.busy = id; paint();
+  const r = await coreRunTimed(script), good = !!r.ok && Number(r.code) === 0;
+  tw.busy = ""; tw.open = ""; tw.out[id] = r.ok ? twResult(String(r.out || "") + (r.err ? "\n" + r.err : ""), good) : (r.err || "Meridian Core is not running. Open Core and tap Connect.");
+  try { MeridianData.add("inbox.gaming", JSON.stringify({ kind: "result", from: "chat", action: id, arg: tw.val[id] || "", title: c.title || id, ok: good, ts: Date.now() })); } catch (e) {}
+  paint();
+}
 /* Meridian Doctor: an answer with a plan of recipe ids gets "Run in Parallel"; the plan waits in Parallel's inbox in Core,
    Parallel runs it step by step after approval, and the result comes back into this chat. */
 function doctorPlan(m) { if (!window.MeridianDoctor || !m || m.role !== "assistant") return null; const p = MeridianDoctor.parsePlan(m.content); return p.ids.length ? p : null; }
@@ -2136,7 +2184,7 @@ function meshBody() {
     const i = X.mesh.models.indexOf(m), tu = meshTuneFor(m), jb = jobsOf(m), pb = paramsOf(m);
     const sel = function (k, opts) { return '<select class="field" data-xmt="' + i + '|' + k + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(tu[k]) === String(o[0]) ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select>'; };
     const hb = function (k) { return ' <button type="button" class="x-help" data-xhelp="' + k + '|' + i + '" aria-label="' + esc("Help") + '">?</button>'; };
-    const num = function (k, lab, ph, mode) { return '<label class="x-muted">' + lab + hb(k) + '<input class="field" data-xmt="' + i + '|' + k + '" inputmode="' + (mode || "numeric") + '" autocapitalize="off" value="' + esc(String(tu[k])) + '" placeholder="' + (ph || "") + '"></label>'; };
+    const num = function (k, lab, ph, mode) { return '<label class="x-muted"><span class="x-tl">' + lab + hb(k) + '</span><input class="field" data-xmt="' + i + '|' + k + '" inputmode="' + (mode || "numeric") + '" autocapitalize="off" value="' + esc(String(tu[k])) + '" placeholder="' + (ph || "") + '"></label>'; };
     h += '<div class="x-card' + (X.mesh.loaded === m.id ? " on" : "") + '"><div class="x-cardh"><b>' + esc(m.name) + '</b><label class="x-muted">' + esc("In mesh") + ' <input type="checkbox" data-xmon="' + i + '"' + (modelOn(m) ? " checked" : "") + '></label></div>'
       + '<p class="x-muted">' + pb + 'B' + (m.paramSrc ? ' <small style="opacity:.7">(' + esc(srcName(m.paramSrc)) + ')</small>' : (!m.meta && !m.missing && !m.paramsManual ? ' <small style="opacity:.7">(' + esc("reading size…") + ')</small>' : '')) + (m.bytes ? " · " + (m.bytes / 1073741824).toFixed(1) + " GB" : "") + (X.mesh.loaded === m.id ? " · " + esc("loaded on ") + (m.ran || "GPU") + (m.nctx ? " · context " + m.nctx : "") : "") + (m.missing ? ' · <b style="color:#ff8a6a">' + esc("file not found") + '</b>' : "") + '<br><small style="word-break:break-all">' + esc(meshPath(m.file)) + (m.mmproj ? " + " + esc(meshPath(m.mmproj)) : "") + '</small></p>'
       + '<p class="x-muted" style="margin:6px 0 2px">' + esc("Answers") + '</p><div class="x-chips">' + [1, 2, 3, 4].map(function (j) { const on = jb.indexOf(j) >= 0; return '<button type="button" class="x-chip ' + (on ? "p" : "f") + '" data-xmjob="' + i + '|' + j + '" title="' + esc(jobHint(j)) + '">' + (on ? "✓ " : "") + esc(jobName(j)) + '</button>'; }).join("") + '</div>'
@@ -2144,9 +2192,8 @@ function meshBody() {
       + '<label class="x-muted">' + esc("Name") + '<input class="field" data-xmt="' + i + '|name" value="' + esc(m.name) + '"></label>'
       + '<label class="x-muted">' + esc("Size (billions)") + '<input class="field" data-xmt="' + i + '|params" inputmode="decimal" value="' + pb + '"></label>'
       + '<label class="x-muted">' + esc("Backend") + hb("backend") + sel("backend", [["gpu", "GPU (Vulkan)"], ["cpu", "CPU only"], ["hybrid", "CPU + GPU (split layers)"], ["auto", "Auto (for beginners)"]]) + '</label>'
-      + '<div class="x-tune">' + num("threads", "Threads (-t)") + num("cores", "CPU cores", "all", "text") + num("ctx", "Context (-c)") + '</div>'
-      + '<div class="x-tune">' + num("ngl", "GPU layers (-ngl)", tu.backend === "hybrid" ? String(meshNgl(m, tu)) : "") + '</div>'
-      + '<div class="x-tune">' + num("b", "Batch (-b)", "default") + num("ub", "Micro batch (-ub)", "default") + num("n", "Max reply (-n)", "no limit") + '</div>'
+      + '<div class="x-tune">' + num("threads", "Threads (-t)") + num("cores", "CPU cores", "all", "text") + num("ctx", "Context (-c)") + num("ngl", "GPU layers (-ngl)", tu.backend === "hybrid" ? String(meshNgl(m, tu)) : "")
+        + num("b", "Batch (-b)", "default") + num("ub", "Micro batch (-ub)", "default") + num("n", "Max reply (-n)", "no limit") + '</div>'
       + '<label class="x-muted">' + esc("Flash attention (-fa)") + hb("fa") + sel("fa", [["auto", "Auto"], ["on", "On"], ["off", "Off"]]) + '</label>'
       + '<label class="x-muted">' + esc("KV cache (-ctk/-ctv)") + hb("ctk") + sel("ctk", [["f16", "f16 (default)"], ["q8_0", "q8_0: half the RAM"], ["q4_0", "q4_0: least RAM"]]) + '</label>'
       + '<label class="x-toggle"><span><b>' + esc("Thinking") + '</b><small>' + esc("Off is much faster.") + '</small></span><input type="checkbox" data-xmthink="' + i + '"' + (tu.think ? " checked" : "") + '></label>'
@@ -2154,6 +2201,7 @@ function meshBody() {
       + '<label class="x-muted">' + esc("Image projector (mmproj, optional)") + '<input class="field" data-xmt="' + i + '|mmproj" value="' + esc(m.mmproj || "") + '" placeholder="' + esc("full path or file name") + '" autocapitalize="off"></label>'
       + (m.note ? '<p class="x-muted">' + esc(m.note) + '</p>' : "")
       + '<p class="x-muted">' + esc("-p is used only by the speed test (prompt tokens). Q8/Q4 KV cache may need flash attention on.") + '</p>'
+      + tweaksBody()
       + '</details>'
       + benchCard(m)
       + '<div class="x-btns"><button type="button" class="x-btn ghost" data-xmload="' + i + '">' + esc("Load now") + '</button><button type="button" class="x-btn ghost" data-xmbench="' + i + '">' + esc("Speed test") + '</button><button type="button" class="x-btn ghost" data-xmdel="' + i + '">' + esc("Remove") + '</button></div>'
@@ -3008,6 +3056,11 @@ function bind() {
   on("xwipe", function () { mfConfirm("Delete all chats?", { ok: "Delete", danger: true }).then(function (ok) { if (!ok) return; chats = []; saveChats(chats); xsheet = null; openNewChat(); toast("All chats deleted"); }); });
   on("xtools", function () { xsheet = proj() ? "projects" : "plus"; paint(); });
   on("xfreeram", function () { releaseRam(); });
+  document.querySelectorAll("[data-xtwval]").forEach(function (el) { el.onchange = function () { tw.val[el.getAttribute("data-xtwval")] = el.value; if (tw.open) paint(); }; });
+  document.querySelectorAll("[data-xtwshow]").forEach(function (b) { b.onclick = function () { tw.open = b.getAttribute("data-xtwshow"); paint(); }; });
+  document.querySelectorAll("[data-xtwrun]").forEach(function (b) { b.onclick = function () { twRun(b.getAttribute("data-xtwrun")); }; });
+  document.querySelectorAll("[data-xtwram]").forEach(function (b) { b.onclick = function () { releaseRam(); }; });
+  document.querySelectorAll("[data-xtwgaming]").forEach(function (b) { b.onclick = function () { openPkg("com.meridian.shell.gaming"); }; });
   on("xpausecores", function () { coresPaused = !coresPaused; const b = $("xpausecores"); if (b) b.textContent = coresPaused ? "Resume cores" : "Pause cores"; phoneTick(); });
   on("xmic", function () { listening ? stopVoice() : startVoice(); });
   const s = $("xsearch"); if (s) { s.oninput = function () { xsearch = s.value; const pos = s.selectionStart; paint(); const s2 = $("xsearch"); if (s2) { s2.focus(); try { s2.setSelectionRange(pos, pos); } catch (e) {} } }; }
