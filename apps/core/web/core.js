@@ -145,19 +145,22 @@
 
   /* ---------- sheets: pair, family, log, settings ---------- */
   var sheet = $('cpsheet'), sheetKind = '';
+  var pairMode = 'wifi'; try { if (localStorage.getItem('m-core-pairmode') === 'usb') pairMode = 'usb'; } catch (e) { }
   function openSheet(kind) { sheetKind = kind; paintSheet(); sheet.classList.add('on'); }
   function closeSheet() { sheetKind = ''; usbAt = 0; sheet.classList.remove('on'); }
   function seg(act, opts, cur) { return '<div class="seg">' + opts.map(function (o) { return '<button type="button" class="cpbtn' + (o[0] === cur ? ' solid' : '') + '" data-act="' + act + '" data-arg="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>'; }
   function paintSheet() {
     var s = info || {}, h = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h3>' + sheetKind.toUpperCase() + '</h3><button type="button" class="cpbtn" data-act="closesheet">Close</button></div>';
-    if (sheetKind === 'pair') h += '<p><b>1.</b> Tap Start: Meridian shows a pairing notification and opens Wireless debugging.<br><b>2.</b> Tap "Pair device with pairing code". The code window opens; leave it open.<br><b>3.</b> Pull the notification shade down, tap <b>Enter code</b> on the Meridian notification and type the 6 digits. Settings stays in front, so the code window does not close.</p>'
-      + '<button type="button" class="cpbtn solid" style="width:100%;height:44px" data-act="pairnotify">Start pairing</button><p id="cppairmsg"></p>'
-      + '<details style="margin-top:10px"><summary style="font-size:12px;opacity:.7">Type the code here instead (only works if the code window stays open)</summary><input id="cppaircode" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code"><button type="button" class="cpbtn" style="width:100%;height:40px" data-act="pair">Pair</button></details>'
-      /* 2026-11-16: Wireless debugging needs Wi-Fi. adb in TCP mode, started once over USB, does not. */
-      + '<details id="cpusb" style="margin-top:10px"><summary style="font-size:12px;opacity:.7">No Wi-Fi? Connect over USB instead</summary>'
-      + '<p style="font-size:13px"><b>1.</b> Developer options: turn on <b>USB debugging</b>.<br><b>2.</b> Connect this phone by cable to a computer (or another phone with Termux and adb) and allow it.<br><b>3.</b> There, run: <code>adb tcpip 5555</code><br><b>4.</b> Unplug and tap Connect. If the phone asks "Allow USB debugging?", tick Always allow and confirm.</p>'
-      + '<p style="font-size:12px;opacity:.7">It works until the phone restarts. After a restart, run step 3 again.</p>'
-      + '<button type="button" class="cpbtn" style="width:100%;height:40px" data-act="usb">Connect over USB</button><p id="cpusbmsg"></p></details>';
+    /* 2.5.8: two clear ways in, side by side: Wi-Fi debugging (the pairing that was always here, unchanged) and
+       USB debugging (adb tcpip 5555 over a cable, for a phone without working Wi-Fi). Each shows only its own steps. */
+    if (sheetKind === 'pair') h += seg('pairmode', [['wifi', 'Wi-Fi debugging'], ['usb', 'USB debugging']], pairMode)
+      + (pairMode === 'usb'
+        ? '<div id="cpusb"><p style="font-size:13px"><b>1.</b> Developer options: turn on <b>USB debugging</b>.<br><b>2.</b> Connect this phone by cable to a computer (or another phone with Termux and adb) and allow it.<br><b>3.</b> There, run: <code>adb tcpip 5555</code><br><b>4.</b> Unplug and tap Connect over USB. When the phone asks "Allow USB debugging?", tick Always allow and confirm.</p>'
+          + '<p style="font-size:12px;opacity:.7">It works until the phone restarts. After a restart, run step 3 again.</p>'
+          + '<button type="button" class="cpbtn solid" style="width:100%;height:44px" data-act="usb">Connect over USB</button><p id="cpusbmsg"></p></div>'
+        : '<p><b>1.</b> Tap Start: Meridian shows a pairing notification and opens Wireless debugging.<br><b>2.</b> Tap "Pair device with pairing code". The code window opens; leave it open.<br><b>3.</b> Pull the notification shade down, tap <b>Enter code</b> on the Meridian notification and type the 6 digits. Settings stays in front, so the code window does not close.</p>'
+          + '<button type="button" class="cpbtn solid" style="width:100%;height:44px" data-act="pairnotify">Start pairing</button><p id="cppairmsg"></p>'
+          + '<details style="margin-top:10px"><summary style="font-size:12px;opacity:.7">Type the code here instead (only works if the code window stays open)</summary><input id="cppaircode" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code"><button type="button" class="cpbtn" style="width:100%;height:40px" data-act="pair">Pair</button></details>');
     else if (sheetKind === 'family') h += (s.apps || []).map(function (a) { return '<div class="li"><span>' + esc(a) + '</span><span>connected</span></div>'; }).join('') || '<p>No family app has connected yet. Chat, Gaming, Parallel and NullCloud connect to Core when they are installed and used.</p>';
     else if (sheetKind === 'log') { h += (s.log || []).map(function (e) { return '<div class="li"><span>' + esc(e.app) + '<br><small style="opacity:.6">' + esc(String(e.action).replace(/_/g, ' ').toLowerCase()) + '</small></span><span>' + esc(e.time) + '</span></div>'; }).join('') || '<p>Nothing yet.</p>'; h += '<button type="button" class="cpbtn" style="margin-top:12px" data-act="clearlog">Clear log</button>'; }
     else if (sheetKind === 'settings') h += '<p>Theme (classic Core screen)</p>' + seg('theme', [['DARK', 'Dark'], ['LIGHT', 'Light']], s.theme) + '<p>Text size (classic Core screen)</p>' + seg('textsize', [['SMALL', 'Small'], ['DEFAULT', 'Default'], ['LARGE', 'Large']], s.textSize) + '<p>Colours, motion and the text size of every app are in the menu gear.</p>';
@@ -184,6 +187,7 @@
       if (k === 'link') act(info && (info.phase === 'CONNECTED') ? 'stop' : 'start');
       else if (k === 'wireless') act('wireless');
       else if (k === 'pairsheet') openSheet('pair');
+      else if (k === 'pairmode') { pairMode = arg === 'usb' ? 'usb' : 'wifi'; try { localStorage.setItem('m-core-pairmode', pairMode); } catch (er) { } usbAt = 0; paintSheet(); }
       else if (k === 'prio') act('priority', arg);
       else if (k === 'closesheet') closeSheet();
       else if (k === 'pairnotify') {

@@ -347,9 +347,12 @@ function boxFind(key, root){
   const k = key.split("|"); if(k.length===1) return root.querySelector(key);
   return root.querySelectorAll(k[0])[Number(k[1])] || null;
 }
-let paintedChat = null;
+let paintedChat = null, paintedSheet;
 function uiSnap(root){
-  const s = { boxes:[], open:[], focus:null, win:[scrollX, scrollY], msgs:null };
+  const s = { boxes:[], open:[], focus:null, win:[scrollX, scrollY], msgs:null,
+    /* 2.5.8: what was already on screen, so a repaint does not play its entry animation again (the flicker and the
+       sheet sliding in again after every Apply, Load or Add) */
+    seen:{ sheet: root.querySelector(".x-sheet") ? paintedSheet : undefined, drawer: !!root.querySelector(".x-drawer"), dim: !!root.querySelector(".x-dim,.x-dim2"), nmsg: root.querySelectorAll(".x-me,.x-ai").length } };
   root.querySelectorAll("*").forEach(function(el){ if(el.scrollTop>0 && el.id!=="msgs") s.boxes.push([boxKey(el, root), el.scrollTop]); });
   const ds = root.querySelectorAll("details");
   ds.forEach(function(d, i){ if(d.open){ const sm=d.querySelector("summary"); s.open.push([(sm?sm.textContent:"")+"|"+Array.prototype.filter.call(ds, x=>(x.querySelector("summary")||{}).textContent===(sm||{}).textContent).indexOf(d)]); } });
@@ -360,8 +363,14 @@ function uiSnap(root){
   return s;
 }
 function uiRestore(root, s){
+  const still = function(el){ el.classList.add("x-still"); };
+  if(s.seen.sheet !== undefined && s.seen.sheet === xsheet) root.querySelectorAll(".x-sheet").forEach(still);
+  if(s.seen.drawer) root.querySelectorAll(".x-drawer").forEach(still);
+  if(s.seen.dim) root.querySelectorAll(".x-dim,.x-dim2").forEach(still);
+  Array.prototype.slice.call(root.querySelectorAll(".x-me,.x-ai"), 0, s.seen.nmsg).forEach(still);
+  paintedSheet = xsheet;
   const ds = root.querySelectorAll("details");
-  s.open.forEach(function(o){ const k=o[0].split("|"), n=Number(k.pop()), txt=k.join("|"); const same=Array.prototype.filter.call(ds, d=>(d.querySelector("summary")||{textContent:""}).textContent===txt); if(same[n]) same[n].open=true; });
+  s.open.forEach(function(o){ const k=o[0].split("|"), n=Number(k.pop()), txt=k.join("|"); const same=Array.prototype.filter.call(ds, d=>(d.querySelector("summary")||{textContent:""}).textContent===txt); if(same[n]){ still(same[n]); same[n].open=true; } });
   s.boxes.forEach(function(b){ const el=boxFind(b[0], root); if(el) el.scrollTop=b[1]; });
   const m = document.getElementById("msgs");
   const chatNow = (typeof view==="object" && view) ? view.id : null;
@@ -1533,7 +1542,7 @@ function twScript(id, c) { return c.opts ? c.opts[tw.val[id] != null ? tw.val[id
 function tweaksBody() {
   const cmds = twCmds(), ids = Object.keys(cmds);
   let h = '<details class="x-twk"><summary>' + esc("Phone tweaks") + '</summary>'
-    + '<p class="x-muted">' + esc("The same tweaks as Meridian Gaming, run through Meridian Core without root. They change the phone, not only this model. Every command is shown before it runs; values are read back, so you see what the phone really did.") + '</p>'
+    + '<p class="x-muted x-twnote">' + esc("Same as Gaming, through Core, no root. They change the phone, not only this model.") + '</p>'
     + '<div class="x-btns"><button type="button" class="x-btn ghost" data-xtwram="1">' + esc("Release RAM") + '</button></div>';
   if (!window.MeridianData || !ids.length) return h + '<div class="x-card"><p class="x-muted">' + esc("No tweaks yet. Open Meridian Gaming once while Meridian Core is running; it shares its tweaks through Core.") + '</p><div class="x-btns"><button type="button" class="x-btn" data-xtwgaming="1">' + esc("Open Gaming") + '</button></div></div></details>';
   const used = {};
@@ -1544,12 +1553,14 @@ function tweaksBody() {
     mine.forEach(function (id) {
       used[id] = 1;
       const c = cmds[id], opts = twOpts(c), cur = tw.val[id] != null ? tw.val[id] : (opts[0] || [""])[0];
-      h += '<div class="x-card"><div class="x-cardh"><b>' + esc(c.title || id) + '</b><span>' + (c.level === "core" ? "no root · Core" : "Core") + '</span></div>'
-        + (c.desc ? '<p class="x-muted">' + esc(c.desc) + '</p>' : '')
-        + (opts.length ? '<select class="field" data-xtwval="' + esc(id) + '">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === cur ? " selected" : "") + '>' + esc(o[1]) + '</option>'; }).join("") + '</select>' : '')
-        + (tw.open === id ? '<p class="x-muted">' + esc("Runs through Meridian Core:") + '</p><pre class="x-pre">' + esc(twScript(id, c)) + '</pre>' : '')
-        + '<div class="x-btns">' + (tw.open === id ? '<button type="button" class="x-btn" data-xtwrun="' + esc(id) + '"' + (tw.busy ? " disabled" : "") + '>' + (tw.busy === id ? "Running…" : "Approve and run") + '</button><button type="button" class="x-btn ghost" data-xtwshow="">Cancel</button>' : '<button type="button" class="x-btn ghost" data-xtwshow="' + esc(id) + '">Apply…</button>') + '</div>'
-        + (tw.out[id] ? '<p class="x-muted">' + esc(tw.out[id]) + '</p>' : '') + '</div>';
+      /* 2.5.8: compact: title, one line of description (the rest on its tooltip), choice and Apply on one row */
+      const first = String(c.desc || "").split(/(?<=\.)\s/)[0];
+      h += '<div class="x-card x-twc"><div class="x-cardh"><b>' + esc(String(c.title || id).replace(/\s*\(no root\)$/i, "")) + '</b></div>'
+        + (first ? '<p class="x-muted x-twd" title="' + esc(c.desc) + '">' + esc(first) + '</p>' : '')
+        + (tw.open === id
+          ? '<pre class="x-pre">' + esc(twScript(id, c)) + '</pre><div class="x-twrow"><button type="button" class="x-btn" data-xtwrun="' + esc(id) + '"' + (tw.busy ? " disabled" : "") + '>' + (tw.busy === id ? "Running…" : "Run") + '</button><button type="button" class="x-btn ghost" data-xtwshow="">Cancel</button></div>'
+          : '<div class="x-twrow">' + (opts.length ? '<select class="field" data-xtwval="' + esc(id) + '">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === cur ? " selected" : "") + '>' + esc(o[1]) + '</option>'; }).join("") + '</select>' : '<span></span>') + '<button type="button" class="x-btn ghost" data-xtwshow="' + esc(id) + '">Apply</button></div>')
+        + (tw.out[id] ? '<p class="x-muted x-twout">' + esc(tw.out[id]) + '</p>' : '') + '</div>';
     });
   });
   return h + '</details>';

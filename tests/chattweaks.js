@@ -18,7 +18,7 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
       gpumax: { title: "GPU top clock", cmd: "echo NOW=max", level: "core" }, freeram: { title: "Free memory", cmd: "echo done" } };
     window.MeridianData = { get: (ns, k) => ns === "commands" && k === "gaming" ? JSON.stringify(cmds) : null, add: () => true, watch: () => true };
   });
-  await p.addInitScript(chatSeed, { x: { mesh: { models: [model("a1", "Qwen3.5-4B", 4.5)] } } });
+  await p.addInitScript(chatSeed, { x: { mesh: { models: [model("a1", "Qwen3.5-4B", 4.5), model("b1", "K2-Horizon-4B", 5.1)], loaded: "a1" } } });
   await p.goto("file://" + path.join(ROOT, "out/assets/www/index.html")); await p.waitForTimeout(800);
   if (!(await p.isVisible('[data-xgo="mesh"]'))) { await p.click("#xmenu"); await p.waitForTimeout(200); }
   await p.click('[data-xgo="mesh"]'); await p.waitForTimeout(300);
@@ -43,16 +43,32 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
   ok(!!t && t.last, "Phone tweaks sit at the end of Settings for this model");
   ok(!!t && /change the phone, not only this model/.test(t.text), "and say that they change the phone, not only the model");
   await p.evaluate(() => { document.querySelector("details.x-twk").open = true; }); await p.waitForTimeout(200);
-  const list = await p.evaluate(() => Array.prototype.map.call(document.querySelectorAll("details.x-twk .x-card b"), function (x) { return x.textContent; }).join(","));
+  const list = await p.evaluate(() => Array.prototype.map.call(document.querySelectorAll("details.x-mset[open] details.x-twk .x-card b"), function (x) { return x.textContent; }).join(","));
   ok(/CPU governor/.test(list) && /GPU top clock/.test(list) && /Free memory/.test(list), "the tweaks Gaming shares are listed", list);
   ok(await p.evaluate(() => !!document.querySelector('details.x-twk [data-xtwram]')), "Release RAM is there too");
   await p.evaluate(() => { const s = document.querySelector('[data-xtwval="cpugov"]'); s.value = "performance"; s.dispatchEvent(new Event("change")); document.querySelector('[data-xtwshow="cpugov"]').click(); });
   await p.waitForTimeout(300);
   const shown = await p.evaluate(() => ({ sheet: !!document.querySelector("details.x-mset[open]"), tw: !!document.querySelector("details.x-twk[open]"), pre: (document.querySelector("details.x-twk .x-pre") || {}).textContent || "", run: !!document.querySelector('[data-xtwrun="cpugov"]') }));
   ok(shown.sheet && shown.tw, "Apply… keeps the sheet and the tweaks open");
-  ok(shown.pre === "echo NOW=performance" && shown.run, "Apply… shows the exact command for the chosen option before Approve and run", shown.pre);
-  await p.evaluate(() => { const d = document.querySelector("details.x-mset[open]"); d.scrollTop = d.scrollHeight; }); await p.waitForTimeout(200);
+  ok(shown.pre === "echo NOW=performance" && shown.run, "Apply shows the exact command for the chosen option before Run", shown.pre);
+  const cards = await p.evaluate(() => Array.prototype.map.call(document.querySelectorAll("details.x-mset[open] details.x-twk .x-twc"), c => Math.round(c.getBoundingClientRect().height)));
+  ok(cards.length === 3 && cards.filter((h, i) => i !== 0).every(h => h <= 110), "2.5.8: tweak cards are compact (title, one line, one row)", cards.join(","));
+  /* 2.5.8: Apply, Cancel, Load or Add repaint the screen; what was on screen must stay still and where it was */
+  await p.evaluate(() => { document.querySelector('[data-xtwshow=""]').click(); }); await p.waitForTimeout(200);
+  await p.evaluate(() => { const d = document.querySelector("details.x-mset[open]"); d.scrollTop = 420; }); await p.waitForTimeout(150);
+  const y0 = await p.evaluate(() => document.querySelector("details.x-mset[open]").scrollTop);
+  await p.evaluate(() => document.querySelector('[data-xtwshow="gpumax"]').click()); await p.waitForTimeout(40);
+  const still = await p.evaluate(() => { const d = document.querySelector("details.x-mset[open]"), sh = document.querySelector(".x-sheet"); return { y: d.scrollTop, a: getComputedStyle(d).animationName, s: getComputedStyle(sh).animationName }; });
+  ok(still.a === "none" && still.s === "none", "Apply does not play the sheets' slide-in again (no flicker)", JSON.stringify(still));
+  ok(Math.abs(still.y - y0) < 2, "Apply keeps the sheet where it was", y0 + " → " + still.y);
   await p.screenshot({ path: "/tmp/chattweaks-2.png" });
+  await p.evaluate(() => { document.querySelector("details.x-mset[open]").open = false; }); await p.waitForTimeout(200);
+  const sy0 = await p.evaluate(() => { const s = document.querySelector(".x-sheet"); s.scrollTop = 300; return s.scrollTop; });
+  await p.evaluate(() => document.querySelectorAll("[data-xmload]")[1].click()); await p.waitForTimeout(40);
+  const ld = await p.evaluate(() => { const s = document.querySelector(".x-sheet"); return { y: s.scrollTop, a: getComputedStyle(s).animationName }; });
+  ok(ld.a === "none" && Math.abs(ld.y - sy0) < 2, "Load now keeps the models sheet still and where it was", sy0 + " → " + JSON.stringify(ld));
+  const badge = await p.evaluate(() => { const c = Array.prototype.find.call(document.querySelectorAll(".x-sheet .x-card"), x => x.querySelector("[data-xmload]")); if (!c) return null; const prev = c.previousElementSibling.getBoundingClientRect(), r = c.getBoundingClientRect(); return { gap: Math.round(r.top - 8 - prev.bottom) }; });
+  ok(badge && badge.gap >= 4, "the LOADED badge does not sit on the button above its card", JSON.stringify(badge));
   ok(errs.length === 0, "no console errors", errs.join(" | "));
   await b.close();
   console.log(fails ? fails + " FAILED" : "all ok"); process.exit(fails ? 1 : 0);

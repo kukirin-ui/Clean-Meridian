@@ -86,6 +86,8 @@ public final class Elevation {
     private volatile int state = STATE_IDLE;
     @Nullable private volatile String endpoint;
     private final AtomicBoolean connecting = new AtomicBoolean(false);
+    /* 2.5.8: a tap on "Connect over USB" while another attempt runs is kept and runs right after it, never dropped */
+    private volatile boolean usbWanted;
     private final Runnable watchTick = new Runnable() {
         @Override public void run() {
             if (state != STATE_CONNECTED && state != STATE_RUNNING) return;
@@ -243,7 +245,9 @@ public final class Elevation {
             /* 2026-11-16: a phone that never paired (no Wi-Fi, so no Wireless debugging) may have adb in TCP mode,
                started over USB with "adb tcpip 5555". A refused socket answers at once, so this costs nothing. */
             io.execute(() -> {
-                if (usbPortOpen()) connectAndStart(5_000L, true);
+                /* quiet: only a key the phone already trusts. No "Allow USB debugging?" at launch with a 5 s wait
+                   that ends before anyone can answer it; the question comes from the Connect over USB button. */
+                if (usbPortOpen()) connectAndStart(5_000L, true, true);
                 else notifyState(STATE_IDLE, null);
             });
             return;
@@ -258,7 +262,8 @@ public final class Elevation {
      */
     public void connectUsb() {
         if (keepRunningHelper()) return;
-        connectAndStart(45_000L, true);
+        usbWanted = true;
+        connectAndStart(45_000L, true, false);
     }
 
     /** Whether anything listens on the phone's own port 5555 (adb in TCP mode). Not on the main thread. */
@@ -354,12 +359,14 @@ public final class Elevation {
     }
 
     private void connectAndStart(long timeoutMs) {
-        connectAndStart(timeoutMs, false);
+        connectAndStart(timeoutMs, false, false);
     }
 
-    private void connectAndStart(long timeoutMs, boolean usbOnly) {
+    private void connectAndStart(long timeoutMs, boolean usbOnly, boolean quiet) {
         if (keepRunningHelper()) return;
         if (!connecting.compareAndSet(false, true)) return;
+        final boolean userUsb = usbOnly && !quiet;
+        if (userUsb) usbWanted = false;
         io.execute(() -> {
             Exception last = null;
             try {
@@ -370,9 +377,10 @@ public final class Elevation {
                             break;
                         }
                         ensureManager();
-                        notifyState(state, usbOnly ? USB_WAIT : attempt == 0 ? "connecting…" : "connecting again…");
+                        manager.setThrowOnUnauthorised(quiet);
+                        if (!quiet) notifyState(state, usbOnly ? USB_WAIT : attempt == 0 ? "connecting…" : "connecting again…");
                         if (!manager.isConnected()) {
-                            boolean ok = usbOnly ? connectUsbPort(timeoutMs) : connectWireless(timeoutMs);
+                            boolean ok = usbOnly ? connectUsbPort(timeoutMs, quiet) : connectWireless(timeoutMs);
                             if (!ok && !manager.isConnected()) {
                                 throw new java.io.IOException(usbOnly ? (usbPortOpen() ? USB_KEY : USB_NONE) : "Could not find Wireless debugging");
                             }
@@ -412,11 +420,15 @@ public final class Elevation {
                 if (last != null) {
                     int fallback = prefs.getBoolean("paired", false) ? STATE_PAIRED : STATE_IDLE;
                     String message = String.valueOf(last.getMessage());
-                    /* the Wireless debugging hints do not fit the adb tcpip route; its own messages say what to do */
-                    setState(fallback, usbOnly ? "USB connect failed: " + message : "reconnect failed: " + message + LinkFailure.hint(message));
+                    /* the Wireless debugging hints do not fit the adb tcpip route; its own messages say what to do.
+                       A quiet launch check that found no trusted key says nothing: nobody has asked for it yet. */
+                    if (quiet) setState(fallback, null);
+                    else setState(fallback, usbOnly ? "USB connect failed: " + message : "reconnect failed: " + message + LinkFailure.hint(message));
                 }
             } finally {
+                if (manager != null) manager.setThrowOnUnauthorised(false);
                 connecting.set(false);
+                if (usbWanted && !userUsb && !keepRunningHelper()) connectAndStart(45_000L, true, false);
             }
         });
     }
@@ -492,9 +504,12 @@ public final class Elevation {
     }
 
     /** The adb in TCP mode route only, with time for the "Allow USB debugging?" answer. */
-    private boolean connectUsbPort(long timeoutMs) {
+    private boolean connectUsbPort(long timeoutMs, boolean quiet) {
         if (!usbPortOpen()) return false;
-        return connectDirect("127.0.0.1", USB_PORT, Math.max(3_000L, timeoutMs));
+        if (connectDirect("127.0.0.1", USB_PORT, Math.max(3_000L, timeoutMs))) return true;
+        /* 2.5.8: "Always allow" saves Core's key even when the connection that asked has already closed, so one fresh
+           connection right after finds the key trusted. Not for the quiet launch check. */
+        return !quiet && usbPortOpen() && connectDirect("127.0.0.1", USB_PORT, 15_000L);
     }
 
     private boolean connectDirect(String host, int port) {
