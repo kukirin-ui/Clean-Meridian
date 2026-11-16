@@ -240,11 +240,45 @@ public final class Elevation {
     public void probe() {
         if (keepRunningHelper()) return;
         if (!paired()) {
-            notifyState(STATE_IDLE, null);
+            /* 2026-11-16: a phone that never paired (no Wi-Fi, so no Wireless debugging) may have adb in TCP mode,
+               started over USB with "adb tcpip 5555". A refused socket answers at once, so this costs nothing. */
+            io.execute(() -> {
+                if (usbPortOpen()) connectAndStart(5_000L, true);
+                else notifyState(STATE_IDLE, null);
+            });
             return;
         }
         connectAndStart(5_000L);
     }
+
+    /**
+     * 2026-11-16: connect without Wi-Fi. adb in TCP mode ("adb tcpip 5555", run once from a computer or another
+     * phone over USB) listens on this phone's own loopback until it restarts. The first time, Android asks
+     * "Allow USB debugging?" for Core's key, so this waits long enough for the person to answer.
+     */
+    public void connectUsb() {
+        if (keepRunningHelper()) return;
+        connectAndStart(45_000L, true);
+    }
+
+    /** Whether anything listens on the phone's own port 5555 (adb in TCP mode). Not on the main thread. */
+    private static boolean usbPortOpen() {
+        java.net.Socket s = new java.net.Socket();
+        try {
+            s.connect(new java.net.InetSocketAddress("127.0.0.1", USB_PORT), 400);
+            return true;
+        } catch (Exception e) {
+            return false;
+        } finally {
+            try { s.close(); } catch (Exception ignored) { }
+        }
+    }
+
+    private static final int USB_PORT = 5555;
+    /** Shown while Core waits on the adb in TCP mode route (the phone may be asking about Core's key). */
+    public static final String USB_WAIT = "connecting over adb tcpip 5555: if the phone asks \"Allow USB debugging?\", tick Always allow and confirm";
+    public static final String USB_KEY = "port 5555 answered, but the phone did not accept Core's key yet. Tap Connect over USB and answer \"Allow USB debugging?\" (tick Always allow)";
+    public static final String USB_NONE = "nothing answers on port 5555. Run \"adb tcpip 5555\" again from a computer or another phone over USB (it resets when the phone restarts)";
 
     public void disconnect() {
         main.removeCallbacks(watchTick);
@@ -320,6 +354,10 @@ public final class Elevation {
     }
 
     private void connectAndStart(long timeoutMs) {
+        connectAndStart(timeoutMs, false);
+    }
+
+    private void connectAndStart(long timeoutMs, boolean usbOnly) {
         if (keepRunningHelper()) return;
         if (!connecting.compareAndSet(false, true)) return;
         io.execute(() -> {
@@ -332,13 +370,14 @@ public final class Elevation {
                             break;
                         }
                         ensureManager();
-                        notifyState(state, attempt == 0 ? "connecting…" : "connecting again…");
+                        notifyState(state, usbOnly ? USB_WAIT : attempt == 0 ? "connecting…" : "connecting again…");
                         if (!manager.isConnected()) {
-                            boolean ok = connectWireless(timeoutMs);
+                            boolean ok = usbOnly ? connectUsbPort(timeoutMs) : connectWireless(timeoutMs);
                             if (!ok && !manager.isConnected()) {
-                                throw new java.io.IOException("Could not find Wireless debugging");
+                                throw new java.io.IOException(usbOnly ? (usbPortOpen() ? USB_KEY : USB_NONE) : "Could not find Wireless debugging");
                             }
                         }
+                        if (usbOnly) prefs.edit().putBoolean("usbRoute", true).apply();
                         rememberEndpoint();
                         setState(STATE_CONNECTED, "adb connected");
                         HelperStarter.Started started = new HelperStarter(app, manager).start();
@@ -373,7 +412,8 @@ public final class Elevation {
                 if (last != null) {
                     int fallback = prefs.getBoolean("paired", false) ? STATE_PAIRED : STATE_IDLE;
                     String message = String.valueOf(last.getMessage());
-                    setState(fallback, "reconnect failed: " + message + LinkFailure.hint(message));
+                    /* the Wireless debugging hints do not fit the adb tcpip route; its own messages say what to do */
+                    setState(fallback, usbOnly ? "USB connect failed: " + message : "reconnect failed: " + message + LinkFailure.hint(message));
                 }
             } finally {
                 connecting.set(false);
@@ -451,13 +491,23 @@ public final class Elevation {
         return manager.connectTls(app, timeoutMs);
     }
 
+    /** The adb in TCP mode route only, with time for the "Allow USB debugging?" answer. */
+    private boolean connectUsbPort(long timeoutMs) {
+        if (!usbPortOpen()) return false;
+        return connectDirect("127.0.0.1", USB_PORT, Math.max(3_000L, timeoutMs));
+    }
+
     private boolean connectDirect(String host, int port) {
+        return connectDirect(host, port, 3_000L);
+    }
+
+    private boolean connectDirect(String host, int port, long timeoutMs) {
         if (manager == null || port <= 0) return false;
         try {
             manager.disconnect();
         } catch (Exception ignored) { }
         try {
-            manager.setTimeout(3, TimeUnit.SECONDS);
+            manager.setTimeout(timeoutMs, TimeUnit.MILLISECONDS);
             return manager.connect(host, port);
         } catch (Exception ignored) {
             try {

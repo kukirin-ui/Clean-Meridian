@@ -68,6 +68,9 @@ object CoreRuntime {
         if (CoreState.link.everPaired && idle) {
             publish(LinkMachine.onProbeStarted(CoreState.link))
             Elevation.get(requireNotNull(app)).probe()
+        } else if (idle) {
+            // 2026-11-16: never paired (no Wi-Fi): probe() only checks adb in TCP mode on port 5555, quietly.
+            Elevation.get(requireNotNull(app)).probe()
         }
     }
 
