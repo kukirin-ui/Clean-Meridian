@@ -129,13 +129,24 @@
     if (pol.length) { $('cp-cpu').textContent = pol.length + (pol.length === 1 ? ' cluster' : ' clusters');
       $('cp-cpu-s').innerHTML = pol.map(function (c) { return '<span class="cpcl" data-clk="' + esc(c.name) + '">' + esc(MC.label(c) + ': ' + MC.text(c)) + '</span>'; }).join(''); }
     else if (!up) { $('cp-cpu').textContent = '—'; $('cp-cpu-s').textContent = 'Needs the helper'; }
-    if (sheetKind) paintSheet();
+    /* 2.5.7: the pair sheet is never rebuilt by the 2.5 s refresh: rebuilding closed its folded parts and wiped the typed code and
+       the messages within a second. Only the USB message follows Core's live state while a USB connect is under way. */
+    if (sheetKind === 'pair') usbLive(s, up);
+    else if (sheetKind) paintSheet();
+  }
+  var usbAt = 0;
+  function usbLive(s, up) {
+    var um = $('cpusbmsg'); if (!um || !usbAt) return;
+    if (up) { um.textContent = 'Connected over USB. Core is running.'; usbAt = 0; setTimeout(closeSheet, 1500); return; }
+    var d = String(s.detail || '').replace(/^USB connect failed: /, 'Not connected: ');
+    if (d) um.textContent = d.charAt(0).toUpperCase() + d.slice(1);
+    if (Date.now() - usbAt > 60000) usbAt = 0;   /* Core gives up after 45 s; keep its last word on screen */
   }
 
   /* ---------- sheets: pair, family, log, settings ---------- */
   var sheet = $('cpsheet'), sheetKind = '';
   function openSheet(kind) { sheetKind = kind; paintSheet(); sheet.classList.add('on'); }
-  function closeSheet() { sheetKind = ''; sheet.classList.remove('on'); }
+  function closeSheet() { sheetKind = ''; usbAt = 0; sheet.classList.remove('on'); }
   function seg(act, opts, cur) { return '<div class="seg">' + opts.map(function (o) { return '<button type="button" class="cpbtn' + (o[0] === cur ? ' solid' : '') + '" data-act="' + act + '" data-arg="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>'; }
   function paintSheet() {
     var s = info || {}, h = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h3>' + sheetKind.toUpperCase() + '</h3><button type="button" class="cpbtn" data-act="closesheet">Close</button></div>';
@@ -182,7 +193,7 @@
         else if (r.need === 'notifications') msg.textContent = 'Allow notifications for Meridian Family, then tap Start pairing again.';
         else msg.textContent = 'Notification is ready. Settings is opening: tap "Pair device with pairing code", then use the notification.';
       }
-      else if (k === 'usb') { var um = $('cpusbmsg'); if (um) um.textContent = 'Connecting… Watch for the "Allow USB debugging?" question on your screen.'; act('usb'); }
+      else if (k === 'usb') { var um = $('cpusbmsg'); if (um) um.textContent = 'Connecting… Watch for the "Allow USB debugging?" question on your screen.'; usbAt = Date.now(); act('usb'); setTimeout(refresh, 1500); }
       else if (k === 'pair') { var code = (($('cppaircode') || {}).value || '').replace(/\D/g, ''); if (code.length !== 6) { $('cppairmsg').textContent = 'Type the 6 digits.'; return; } $('cppairmsg').textContent = 'Pairing…'; act('pair', code); }
       else act(k, arg);
       return;
