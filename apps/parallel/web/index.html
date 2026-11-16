@@ -9426,6 +9426,48 @@ familyRunCheck();
     return out;
   }
   function mbId() { var n = 0; try { n = (Number(localStorage.getItem("md-mbd-seq")) || 0) + 1; localStorage.setItem("md-mbd-seq", String(n)); } catch (e) { n = 1; } return "MB-" + String(n).padStart(4, "0"); }
+  /* 2026-11-16: learned cards from Diagnose (shared/web/meridian-learn.js, shared with the other apps through Core). A card is
+     written only when a REPAIR ran (exit 0) and the check that failed before it passed when run again: the fix is verified on this
+     phone. The same fix again adds a confirmation; a repair after which that check still failed marks the card failed. Read back,
+     a card is weak evidence for the part it names, matched by structure (the parts that failed), never by the error's wording;
+     it suggests, it never decides, and it never unlocks a repair by itself. */
+  function mbFailComps(rec) { var o = {}; (rec.paste || []).forEach(function (x) { if (x && x.ok === false && x.component) o[x.component] = 1; }); return Object.keys(o).sort(); }
+  function mbLearnedObs(rec) {
+    var MLEARN = window.MeridianLearn; if (!MLEARN) return [];
+    var fail = mbFailComps(rec); if (!fail.length) return [];
+    var have = {}; (rec.obsLog || []).forEach(function (o) { if (/^learned:/.test(o.source)) have[o.source] = 1; });
+    var hits = []; try { hits = MLEARN.all(); } catch (e) { hits = []; }
+    hits = hits.filter(function (c) {
+      var m = c.mbd; if (!m || !m.comp || c.failed || c.tier !== "verified" || !Array.isArray(m.fail) || !m.fail.length) return false;
+      return m.fail.every(function (x) { return fail.indexOf(x) >= 0; });
+    });
+    rec.learnedHits = hits.map(function (c) { return { id: c.id, title: c.title, comp: c.mbd.comp, n: MLEARN.counts(c, "confirms") }; });
+    return hits.filter(function (c) { return !have["learned:" + c.id]; }).map(function (c) {
+      return { source: "learned:" + c.id, component: c.mbd.comp, kind: "log", ok: false, severity: "warning", file: null, line: null, col: null, code: "learned", message: "learned on this phone: " + c.title, evidence: "", ts: Math.floor(Date.now() / 1000) };
+    });
+  }
+  function mbLearnOutcome(rec, checkId, passed) {
+    var MLEARN = window.MeridianLearn; if (!MLEARN || dg.replay) return;
+    var key = rec.lastRepair, info = key && (rec.repairInfo || {})[key], r = key && rec.repairs[key];
+    if (!info || !r || r.rc !== 0 || !String(info.cmd || "").trim()) return;
+    var fail = mbFailComps(rec); if (!fail.length) return;
+    var sc = MLEARN.scrub, cmd = sc(String(info.cmd).trim()), comp = info.comp, pr = (rec.probeInfo || {})[checkId] || { title: checkId };
+    var fp = "mbd:" + fail.join(",") + "|" + comp + "|" + cmd.replace(/\s+/g, " ");
+    if (!passed) {
+      var c0 = MLEARN.byFp(fp);
+      if (c0) { MLEARN.fail(c0.id, "On " + new Date().toISOString().slice(0, 10) + " the check \"" + (pr.title || checkId) + "\" still failed after this repair."); rec.learned = { state: "failed", id: c0.id }; }
+      return;
+    }
+    var prog = mbLabel(rec, fail[0]), what = mbLabel(rec, comp);
+    var title = sc(prog + " failed: " + what + " was the cause"), intent = sc(rec.keyLine || String(rec.out || "").split("\n")[0] || title);
+    var before = (r.confirmedBy || []).join("; ");
+    var ctx = sc("Found by Parallel's Diagnose: " + what + " (" + comp + ")." + (before ? " Before the repair: " + before + "." : "") + " After it, the check \"" + (pr.title || checkId) + "\" passed on this phone." + (rec.tree && rec.tree.read ? " The dependency tree was read on this phone." : ""));
+    if (MLEARN.personal([title, intent, ctx, cmd].join("\n"))) { rec.learned = { state: "skipped", note: "Not saved as a learned card: it would carry personal data." }; return; }
+    var res = null;
+    try { res = MLEARN.save({ title: title, intent: intent, context: ctx, method: cmd, category: "termux", grade: "verified on this phone", from: "parallel", tier: "verified", fp: fp,
+      keys: fail.concat([comp]).map(function (x) { return x.replace(/^[a-z]+\./, ""); }), mbd: { fail: fail, comp: comp, check: checkId, cmd: cmd }, confirm: true }); } catch (e) { res = null; }
+    rec.learned = res ? { state: res.merged ? "confirmed" : "saved", id: res.card.id, n: MLEARN.counts(res.card, "confirms") } : { state: "skipped", note: "The learned card could not be saved." };
+  }
   function mbStart(p) {
     if (!MBD) { dgStart(p); return; }
     var red = MD && MD.redact ? MD.redact : function (x) { return x; };
@@ -9436,6 +9478,7 @@ familyRunCheck();
     rec.paste = mbFromPaste(String(p.cmd || ""), String(p.out || ""));
     if (rec.paste.length) mbObserve(rec, rec.paste);
     try { var eyes = mbEyes(rec); if (eyes.length) mbObserve(rec, eyes); } catch (e) { }
+    try { var lo = mbLearnedObs(rec); if (lo.length) mbObserve(rec, lo); } catch (e) { }
     dg.rec = rec; dg.phase = ""; dg.replay = false; dg.ask = ""; dg.pick = false; dg.unlocked = {};
     mbSave(rec); dgPaint();
     mbNet(rec);
@@ -9547,6 +9590,7 @@ familyRunCheck();
       : '<li><i class="dgm un">?</i><span>' + E("What you pasted does not name the program that failed, so it adds no evidence by itself.") + '</span></li>';
     var weakObs = (rec.obsLog || []).filter(function (o) { return /^old:/.test(o.source) && !o.ok; });
     if (weakObs.length) ev += '<li><i class="dgm un">~</i><span>' + E("Read from the error text (weak evidence: it suggests, it never decides): " + weakObs.map(function (o) { return mbLabel(rec, o.component); }).join(", ") + ".") + '</span></li>';
+    if ((rec.learnedHits || []).length) ev += '<li><i class="dgm un">~</i><span>' + E("Learned on this phone (weak evidence: it suggests, it never decides): " + rec.learnedHits.map(function (x) { return x.title + " (confirmed " + x.n + (x.n === 1 ? " time)" : " times)"); }).join("; ") + ".") + '</span></li>';
     ev += mbNetHtml(rec) + mbToolLine(rec, "monitor", "Phone state (monitor.py)") + mbToolLine(rec, "analyze", "Project analysers (analyze.py)");
     if (rec.tree && rec.tree.read && MTREE) ev += '<li>' + dgMark(MTREE.observations(rec.tree).some(function (o) { return !o.ok; }) ? "fail" : "pass") + '<span>' + E("Dependency tree (read on this phone): ") + '<small class="mbnet">' + E(MTREE.summary(rec.tree).join(" · ").slice(0, 700)) + '</small></span></li>';
     if (rec.treeRun && rec.treeRun.state === "error") ev += '<li><i class="dgm un">?</i><span>' + E("Dependency tree: " + rec.treeRun.note) + '</span></li>';
@@ -9576,7 +9620,11 @@ familyRunCheck();
     if (np && np.probe) { rec.probeInfo = rec.probeInfo || {}; rec.probeInfo[np.probe.id] = { id: np.probe.id, title: np.probe.title, command: np.probe.command }; }
     if (np && np.probe) ck = mbBubble(rec, "check:" + np.probe.id, "check", "CHECK", np.probe.title || np.probe.id, '<p class="mbwhy">' + E(np.why) + '</p>', mbCheckScript(np.probe, rec), "Run this check");
     else ck = '<p class="muted">' + E(top && top.abnormal.length ? "No check left that would narrow the diagnosis down further." : "No check is needed until something fails.") + '</p>';
-    rec.rechecks.forEach(function (id) { var pr = (rec.probeInfo || {})[id]; if (pr) ck += mbBubble(rec, "recheck:" + id, "check", "CHECK AGAIN", pr.title || pr.id, '<p class="mbwhy">' + E("A repair step ran. This check failed before; run it again to see whether the repair worked.") + '</p>', mbCheckScript(pr, rec), "Run this check again"); });
+    rec.rechecks.forEach(function (id) { var pr = (rec.probeInfo || {})[id], fresh = (rec.recheckFresh || {})[id]; if (pr) ck += mbBubble(rec, "recheck:" + id, "check", fresh ? "CHECK" : "CHECK AGAIN", pr.title || pr.id, '<p class="mbwhy">' + E(fresh ? "A repair step ran. The evidence above pointed here; run this check to see whether the repair worked." : "A repair step ran. This check failed before; run it again to see whether the repair worked.") + '</p>', mbCheckScript(pr, rec), fresh ? "Run this check" : "Run this check again"); });
+    if (rec.learned) ck += '<p class="mbwhy mblearned">' + E(rec.learned.state === "saved" ? "Verified on this phone, so it was saved as learned card " + rec.learned.id + ". The other Meridian apps can use it."
+      : rec.learned.state === "confirmed" ? "Verified again: learned card " + rec.learned.id + " is now confirmed " + rec.learned.n + " times on this phone."
+      : rec.learned.state === "failed" ? "The check still failed after this repair, so learned card " + rec.learned.id + " is marked as failed."
+      : rec.learned.note || "") + '</p>';
     if (rec.checks.length) ck += '<ul class="dgtrail mbchecks">' + rec.checks.map(function (c) { return '<li>' + dgMark(c.ok === true ? "pass" : c.ok === false ? "fail" : "") + '<span>' + E((c.again ? "again: " : "") + c.title) + (c.note ? ' <small>' + E(c.note) + '</small>' : "") + '</span></li>'; }).join("") + '</ul>';
     h += dgSec("Next check", ck);
     /* repair: only when the engine offers one */
@@ -9585,6 +9633,7 @@ familyRunCheck();
         + '<p class="mbconf"><b>' + E("Confirmed by:") + '</b></p><ul class="dgev">' + (rp.confirmedBy || []).map(function (x) { return '<li>' + E(x) + '</li>'; }).join("") + '</ul>';
       (rp.steps || []).forEach(function (st, i) {
         var key = "repair:" + rp.component + ":" + i, done = rec.repairs[key];
+        if (st.command) { rec.repairInfo = rec.repairInfo || {}; rec.repairInfo[key] = { comp: rp.component, cmd: st.command, title: st.text }; }
         if (st.command) rb += mbBubble(rec, key, "repair", "REPAIR", st.text, done ? '<p class="dgst ' + (done.rc === 0 ? "ok" : "er") + '">' + E(done.note) + '</p>' + (done.tail ? '<pre class="dgtail">' + E(done.tail) + '</pre>' : "") : "", mbRepairScript(rp, st, rec), done ? "Run again" : "Run this repair step");
         else rb += '<p class="dgman">' + E(st.text) + '</p>';
       });
@@ -9593,6 +9642,7 @@ familyRunCheck();
         rb += '<p class="mbwhy"><b>' + E(r.fixes.length ? "The error engine's recipe for this: " : "The error engine says: ") + '</b>' + E(r.text) + '</p>';
         r.fixes.forEach(function (f, j) {
           var key = "repair:old:" + rp.component + ":" + r.cause + ":" + j, done = rec.repairs[key];
+          if (f.cmd && !f.manual) { rec.repairInfo = rec.repairInfo || {}; rec.repairInfo[key] = { comp: rp.component, cmd: f.cmd, title: f.title }; }
           var info = '<p class="mbwhy">' + E([f.why, f.changes ? "Changes: " + f.changes : "", f.risk ? "Risk: " + f.risk : "", f.undo ? "Undo: " + f.undo : ""].filter(Boolean).join(" ")) + '</p>';
           if (f.cmd && !f.manual) rb += mbBubble(rec, key, "repair", "REPAIR", f.title, info + (done ? '<p class="dgst ' + (done.rc === 0 ? "ok" : "er") + '">' + E(done.note) + '</p>' : ""), mbRepairScript(rp, { text: f.title, command: f.cmd }, rec), done ? "Run again" : "Run this repair step");
           else rb += '<p class="dgman"><b>' + E("REPAIR: " + f.title) + '</b> ' + E(f.why || f.changes || "") + '</p>';
@@ -9653,6 +9703,7 @@ familyRunCheck();
       (rec.probeLog || []).forEach(function (x) { try { rec.sess.recordProbe(x[0], x[1]); } catch (e) { } });
       var tobs = MTREE.observations(tr); if (tobs.length) mbObserve(rec, tobs);
       try { var eyes2 = mbEyes(rec); if (eyes2.length) mbObserve(rec, eyes2); } catch (e) { }
+      try { var lo2 = mbLearnedObs(rec); if (lo2.length) mbObserve(rec, lo2); } catch (e) { }
       return;
     }
     if (kind === "setup") {
@@ -9667,7 +9718,7 @@ familyRunCheck();
       if (out == null || rc == null) entry.note = why || "no exit status came back; nothing was recorded";
       else if (rc === 124) entry.note = "timed out after 30 s; nothing was recorded";
       else if (edited) entry.note = "the command was edited, so its result (exit " + rc + ") was not recorded for this check";
-      else { entry.ok = rc === 0; entry.note = rc === 0 ? "passed" : "failed (exit " + rc + ")"; mbRecord(rec, id, rc === 0); if (kind === "recheck") rec.rechecks = rec.rechecks.filter(function (x) { return x !== id; }); }
+      else { entry.ok = rc === 0; entry.note = rc === 0 ? "passed" : "failed (exit " + rc + ")"; mbRecord(rec, id, rc === 0); if (kind === "recheck") { rec.rechecks = rec.rechecks.filter(function (x) { return x !== id; }); try { mbLearnOutcome(rec, id, rc === 0); } catch (e) { } } }
       rec.checks.push(entry);
       return;
     }
@@ -9675,8 +9726,14 @@ familyRunCheck();
       var r = { rc: rc, tail: mbTail(txt), note: "" };
       if (out == null || rc == null) r.note = why || "No exit status came back.";
       else if (rc === 0) {
-        r.note = "Ran (exit 0). Run the check again below to see whether it helped.";
-        var rp = s.repair(); (rp && rp.confirmedBy || []).forEach(function (c) { var m = String(c).match(/^check (\S+) failed$/); if (m && rec.rechecks.indexOf(m[1]) < 0) rec.rechecks.push(m[1]); });
+        r.note = "Ran (exit 0). Run the check again below to see whether it helped."; rec.lastRepair = key;
+        var rp = s.repair(), added = 0; (rp && rp.confirmedBy || []).forEach(function (c) { var m = String(c).match(/^check (\S+) failed$/); if (m) { added++; if (rec.rechecks.indexOf(m[1]) < 0) rec.rechecks.push(m[1]); } });
+        if (rp) r.confirmedBy = (rp.confirmedBy || []).slice(0, 6);
+        /* the repair was confirmed by other read-only evidence (the dependency tree): the part's own check verifies it */
+        if (rp && !added) {
+          var own = []; try { own = s.probes().filter(function (pb) { return (pb.tests || []).indexOf(rp.component) >= 0 && pb.command; }).sort(function (a, b) { return (a.cost || 1) - (b.cost || 1); }); } catch (e) { own = []; }
+          if (own[0]) { var pb = own[0]; rec.probeInfo = rec.probeInfo || {}; rec.probeInfo[pb.id] = { id: pb.id, title: pb.title || pb.id, command: pb.command }; rec.recheckFresh = rec.recheckFresh || {}; rec.recheckFresh[pb.id] = true; if (rec.rechecks.indexOf(pb.id) < 0) rec.rechecks.push(pb.id); }
+        }
       } else r.note = "The repair step failed (exit " + rc + ").";
       rec.repairs[key] = r;
     }

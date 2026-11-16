@@ -11,6 +11,10 @@ const CARD = { id: "L-test1", title: "frobctl run fails with wobble mismatch", i
   context: "", method: "Run frobctl reset, then frobctl run again.", sources: ["https://example.org/frob"], category: "general", grade: "E1", from: "web",
   keys: ["frobctl", "wobble", "mismatch", "error"], at: "2026-11-06T19:00:00Z", uses: 1 };
 const FAIL = { cmd: "frobctl run", out: "error: wobble mismatch\nexit 1" };
+/* 2026-11-16: Gaming keeps only gaming cards (the owner: Gaming does not need the others' knowledge) */
+const GCARD = { id: "L-game1", title: "fps drops after ten minutes of play", intent: "fps drops after ten minutes of play in a game",
+  context: "", method: "Watch the GPU clock in Monitor; the owner sets the profile in Tweaks.", sources: [], category: "gaming", grade: "", from: "model:gaming",
+  keys: ["fps", "drops", "minutes", "play"], at: "2026-11-15T19:00:00Z", uses: 1 };
 
 let fails = 0;
 const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " + x : "")); if (!c) fails++; };
@@ -24,21 +28,24 @@ const sheetText = p => p.evaluate(() => (document.getElementById("sheet") || doc
     p.on("pageerror", e => errs.push("pageerror: " + e.message));
     p.on("console", m => { if (m.type() === "error") errs.push(m.text().slice(0, 200)); });
     await p.addInitScript({ path: path.join(__dirname, "bridges.js") });
-    await p.addInitScript(card => { try { localStorage.setItem("m-learned", JSON.stringify([card])); } catch (e) {} }, CARD);
+    await p.addInitScript(cards => { try { localStorage.setItem("m-learned", JSON.stringify(cards)); } catch (e) {} }, app === "www_gaming" ? [CARD, GCARD] : [CARD]);
     await p.goto("file://" + path.join(ROOT, "out/assets", app, "index.html")); await p.waitForTimeout(900);
     const loaded = await p.evaluate(() => [!!window.MeridianKnowledge, !!window.MeridianLearn]);
     ok(loaded[0] && loaded[1], app + ": meridian-knowledge.js and meridian-learn.js load", JSON.stringify(loaded));
 
     if (app === "www_gaming") {
-      /* Gaming (2026-11-12): the learned card is in its Recipe library and goes to its agent's model */
+      /* Gaming: its own gaming card is in its Recipe library and goes to its agent's model; since 2026-11-16 the others' cards do not */
       await p.click('nav [data-view="tools"], [data-view="tools"]'); await p.waitForTimeout(400); await p.click("[data-kpack]"); await p.waitForTimeout(300);
       const lf = await p.$('#mkb [data-mks="learned"]');
       ok(!!lf, "Gaming Recipe library: the Learned filter is there");
       if (lf) { await lf.click(); await p.waitForTimeout(200); }
-      ok(/frobctl run fails with wobble mismatch/.test(await p.evaluate(() => (document.getElementById("mkb") || document.body).innerText)), "Gaming Recipe library: the learned card shows under Learned");
+      const lib = await p.evaluate(() => (document.getElementById("mkb") || document.body).innerText);
+      ok(/fps drops after ten minutes of play/.test(lib) && !/frobctl run fails/.test(lib), "Gaming Recipe library: its gaming card shows under Learned, the general card does not");
       await p.evaluate(() => window.MeridianKnowledge.close());
-      const rq = await p.evaluate(() => G4.agentRequest("frobctl run fails with error: wobble mismatch"));
-      ok(/L-test1/.test(rq.messages[rq.messages.length - 1].content) && /Meridian agent in Meridian Gaming/.test(rq.messages[0].content) && rq.used.indexOf("L-test1") >= 0, "Gaming agent: the model gets the learned card with the agent layer");
+      const rq = await p.evaluate(() => G4.agentRequest("fps drops after ten minutes of play in a game"));
+      ok(/L-game1/.test(rq.messages[rq.messages.length - 1].content) && /Meridian agent in Meridian Gaming/.test(rq.messages[0].content) && rq.used.indexOf("L-game1") >= 0, "Gaming agent: the model gets its gaming card with the agent layer");
+      const rq2 = await p.evaluate(() => G4.agentRequest("frobctl run fails with error: wobble mismatch"));
+      ok(rq2.used.indexOf("L-test1") < 0, "Gaming agent: a card that is not about gaming does not reach Gaming's model");
     } else if (app === "www_nullcloud") {
       const n = await p.evaluate(() => window.MeridianKnowledge.stats().total);
       await p.evaluate(() => go("about")); await p.waitForTimeout(300);   /* 2.5.0 Y: the line is on About (gear menu) */

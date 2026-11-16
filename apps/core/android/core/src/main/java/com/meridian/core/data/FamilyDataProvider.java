@@ -10,6 +10,7 @@ import android.database.sqlite.SQLiteOpenHelper;
 import android.net.Uri;
 import android.os.Bundle;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
@@ -23,6 +24,13 @@ import org.json.JSONObject;
  *   list  -          -> {v: JSON}      {key: value} of the namespace, newest first
  *   add   {v}        -> {k}            a new entry with a time key (inbox entries); the namespace keeps the newest 100
  *   clear -          -> {ok}
+ *   since {k: cursor} -> {v: JSON}     2026-11-16: the rows of the namespace written after the cursor ("t|key", "" for all), oldest
+ *                                      first: {rows:[{k,v,t}], next, more}. One answer stays under SINCE_BUDGET characters (Android's
+ *                                      Binder limit is about 1 MB a call); "more" means call again with "next".
+ *   putif {k, v, t}  -> {ok, t} | {conflict, v, t}   2026-11-16: write only when the row's time is still t ("0": the row must not
+ *                                      exist), so two apps never overwrite each other's change unseen; on a conflict the current
+ *                                      row comes back to be merged.
+ * Row times only grow (tick()), so "since" never misses a row written in the same millisecond.
  * Each change notifies content://com.meridian.core.data/<namespace>, so an open app sees it at once (no polling).
  * Namespaces in use: brain (Chat's current model), learned (learned cards), commands (each app's published commands),
  * inbox.<app> (results and notes for that app).
@@ -31,6 +39,11 @@ public class FamilyDataProvider extends ContentProvider {
     public static final String AUTHORITY = "com.meridian.core.data";
     private static final String PERM = "com.meridian.permission.FAMILY_PREFS";
     private static final int KEEP = 100;
+    private static final int SINCE_BUDGET = 200000, SINCE_ROWS = 500;
+    private static long lastTick;
+
+    /** A row time that is never smaller than the one before it (the clock can stand still within a millisecond or step back). */
+    static synchronized long tick() { long t = Math.max(System.currentTimeMillis(), lastTick + 1); lastTick = t; return t; }
     private Db db;
     private static Db shared;
 
@@ -39,7 +52,7 @@ public class FamilyDataProvider extends ContentProvider {
 
     /** Core's own writes (no permission check: same app). */
     public static void write(Context c, String ns, String k, String v) {
-        ContentValues cv = new ContentValues(); cv.put("ns", ns); cv.put("k", k); cv.put("v", v); cv.put("t", System.currentTimeMillis());
+        ContentValues cv = new ContentValues(); cv.put("ns", ns); cv.put("k", k); cv.put("v", v); cv.put("t", tick());
         open(c).getWritableDatabase().insertWithOnConflict("data", null, cv, SQLiteDatabase.CONFLICT_REPLACE);
         try { c.getContentResolver().notifyChange(Uri.parse("content://" + AUTHORITY + "/" + ns), null); } catch (Throwable t) { }
     }
@@ -75,7 +88,7 @@ public class FamilyDataProvider extends ContentProvider {
             Cursor c = d.rawQuery("SELECT v FROM data WHERE ns=? AND k=?", new String[] { ns, k == null ? "" : k });
             try { if (c.moveToFirst()) out.putString("v", c.getString(0)); } finally { c.close(); }
         } else if ("put".equals(method) && k != null) {
-            ContentValues cv = new ContentValues(); cv.put("ns", ns); cv.put("k", k); cv.put("v", v); cv.put("t", now);
+            ContentValues cv = new ContentValues(); cv.put("ns", ns); cv.put("k", k); cv.put("v", v); cv.put("t", tick());
             d.insertWithOnConflict("data", null, cv, SQLiteDatabase.CONFLICT_REPLACE); out.putBoolean("ok", true); notifyNs(ns);
         } else if ("del".equals(method) && k != null) {
             d.delete("data", "ns=? AND k=?", new String[] { ns, k }); out.putBoolean("ok", true); notifyNs(ns);
@@ -90,6 +103,47 @@ public class FamilyDataProvider extends ContentProvider {
             d.insert("data", null, cv);
             d.execSQL("DELETE FROM data WHERE ns=? AND k NOT IN (SELECT k FROM data WHERE ns=? ORDER BY t DESC LIMIT " + KEEP + ")", new Object[] { ns, ns });
             out.putString("k", key); notifyNs(ns);
+        } else if ("since".equals(method)) {
+            long st = 0; String sk = "";
+            if (k != null && k.length() > 0) {
+                int bar = k.indexOf('|');
+                try { st = Long.parseLong(bar < 0 ? k : k.substring(0, bar)); } catch (NumberFormatException e) { st = 0; }
+                sk = bar < 0 ? "" : k.substring(bar + 1);
+            }
+            JSONArray rows = new JSONArray(); int size = 0; boolean more = false; long lt = st; String lk = sk;
+            Cursor c = d.rawQuery("SELECT k, v, t FROM data WHERE ns=? AND (t>? OR (t=? AND k>?)) ORDER BY t, k LIMIT " + (SINCE_ROWS + 1),
+                new String[] { ns, String.valueOf(st), String.valueOf(st), sk });
+            try {
+                while (c.moveToNext()) {
+                    String ck = c.getString(0), cv = c.getString(1); long ct = c.getLong(2);
+                    int n = ck.length() + (cv == null ? 0 : cv.length()) + 40;
+                    if (rows.length() > 0 && (size + n > SINCE_BUDGET || rows.length() >= SINCE_ROWS)) { more = true; break; }
+                    JSONObject r = new JSONObject(); r.put("k", ck); r.put("v", cv == null ? JSONObject.NULL : cv); r.put("t", ct);
+                    rows.put(r); size += n; lt = ct; lk = ck;
+                }
+            } catch (Throwable t) { } finally { c.close(); }
+            JSONObject o = new JSONObject();
+            try { o.put("rows", rows); o.put("next", lt + "|" + lk); o.put("more", more); } catch (Throwable t) { }
+            out.putString("v", o.toString());
+        } else if ("putif".equals(method) && k != null) {
+            long want; try { want = Long.parseLong(x.getString("t")); } catch (Throwable e) { want = -1; }
+            boolean changed = false;
+            d.beginTransaction();
+            try {
+                Cursor c = d.rawQuery("SELECT v, t FROM data WHERE ns=? AND k=?", new String[] { ns, k });
+                boolean has = false; String cur = null; long ct = 0;
+                try { if (c.moveToFirst()) { has = true; cur = c.getString(0); ct = c.getLong(1); } } finally { c.close(); }
+                if ((has ? ct : 0) != want) {
+                    out.putBoolean("conflict", true); if (has) out.putString("v", cur); out.putString("t", String.valueOf(has ? ct : 0));
+                } else {
+                    long t = tick();
+                    ContentValues cv = new ContentValues(); cv.put("ns", ns); cv.put("k", k); cv.put("v", v); cv.put("t", t);
+                    d.insertWithOnConflict("data", null, cv, SQLiteDatabase.CONFLICT_REPLACE);
+                    out.putBoolean("ok", true); out.putString("t", String.valueOf(t)); changed = true;
+                }
+                d.setTransactionSuccessful();
+            } finally { d.endTransaction(); }
+            if (changed) notifyNs(ns);
         } else if ("clear".equals(method)) {
             d.delete("data", "ns=?", new String[] { ns }); out.putBoolean("ok", true); notifyNs(ns);
         } else out.putString("err", "method");

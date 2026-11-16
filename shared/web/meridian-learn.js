@@ -11,22 +11,178 @@
    placeholders are refused; a source is evidence only for the exact URL the app used; "don't open X" gives no button; learned
    cards go to a model marked unreviewed with their evidence grade. The model can still ignore LEARN_CARD or OPEN_APP: then
    nothing is saved and no button appears (a save or a button only comes from a block or line really in the reply). */
+/* 2026-11-16 (shared knowledge, standalone and linked): every app keeps its own full copy (m-learned) and works alone. With Core, each card
+   is its own row in Core's shared data (namespace "learned.c", key = card id), with a version (rev, upd, by). sync() pulls the rows
+   that changed since the last pull (Core's "since", in pages under Android's Binder limit) and pushes this app's changes with
+   "putIf", which writes only when nobody wrote that card in between; on a conflict the two versions are merged and written again.
+   So a stale copy never overwrites a newer one, a deleted card leaves a tombstone and does not come back, and no single call carries
+   the whole library. Counters (uses, confirms, fails) are per app and merge by maximum, so two apps counting at once lose nothing.
+   Duplicates: a card has a fingerprint (fp). The same fp is the same knowledge and is joined at once, the same way in every app
+   (the oldest id stays, the other becomes a tombstone pointing to it). Cards that are only similar are never joined by themselves:
+   duplicates() lists them for the Merge button, which joins (merge) or keeps both (keepBoth) on the owner's choice.
+   Each app takes what it needs: Gaming keeps only gaming cards (APPS below); the others take all.
+   Older Core without "since"/"putIf": the old way (one shared list), with the newer version of each card winning. */
 window.MeridianLearn = (function () {
-  var KEY = "m-learned", MAX = 3000;
+  var KEY = "m-learned", MAX = 3000, SYNC_KEY = "m-learned-sync", NS = "learned.c", TOMB_DAYS = 120;
   var STOP = /^(the|and|for|with|that|this|from|what|how|why|when|where|which|your|you|are|was|can|does|kako|sto|što|koji|koja|koje|zašto|gdje|kada|ili|ali|the)$/;
-  /* 2.5.0: the learned cards are shared through Meridian Core (window.MeridianData, namespace "learned"); each app also keeps its
-     own copy, so it works alone. all() joins both (one card per id); put() writes both. */
-  function coreCards() { try { if (!window.MeridianData) return []; var v = JSON.parse(MeridianData.get("learned", "cards") || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
-  function all() {
-    var mine = []; try { var v = JSON.parse(localStorage.getItem(KEY) || "[]"); mine = Array.isArray(v) ? v : []; } catch (e) { }
-    var seen = {}, out = [];
-    mine.concat(coreCards()).forEach(function (c) { if (c && c.id && !seen[c.id]) { seen[c.id] = 1; out.push(c); } });
-    return out;
+  function app() { return String((typeof window !== "undefined" && window.MERIDIAN_APP) || "app"); }
+  /* what each app keeps: Gaming has no use for the others' knowledge, only its own kind */
+  var APPS = { gaming: function (c) { return c.category === "gaming" || c.from === "gaming" || c.from === "model:gaming"; } };
+  function accepts(c) { var f = APPS[app()]; return !f || !!f(c); }
+  function now() { return Date.now(); }
+  function local() { try { var v = JSON.parse(localStorage.getItem(KEY) || "[]"); return Array.isArray(v) ? v.filter(function (c) { return c && c.id; }) : []; } catch (e) { return []; } }
+  function writeLocal(list) {
+    var cut = now() - TOMB_DAYS * 864e5;
+    list = list.filter(function (c) { return !c.deleted || (c.upd || 0) > cut; });
+    try { localStorage.setItem(KEY, JSON.stringify(list.slice(0, MAX))); } catch (e) {}
   }
-  function put(list) {
-    var s = JSON.stringify(list.slice(0, MAX));
-    try { localStorage.setItem(KEY, s); } catch (e) {}
-    try { if (window.MeridianData) MeridianData.put("learned", "cards", s); } catch (e) {}
+  function cnt(c, f) { var m = c && c[f]; if (typeof m === "number") return m; if (!m || typeof m !== "object") return 0; var n = 0; Object.keys(m).forEach(function (k) { n += Number(m[k]) || 0; }); return n; }
+  function joinCounts(a, b) { var o = {}; [a || {}, b || {}].forEach(function (m) { if (typeof m === "number") m = { old: m }; if (typeof m !== "object") return; Object.keys(m).forEach(function (k) { o[k] = Math.max(o[k] || 0, Number(m[k]) || 0); }); }); return o; }
+  function union(a, b, n) { var out = (a || []).slice(); (b || []).forEach(function (x) { if (out.indexOf(x) < 0) out.push(x); }); return out.slice(0, n || 12); }
+  /* the newer version of one card: higher rev, then later change, then app name (the same answer in every app) */
+  function newer(a, b) {
+    if ((a.rev || 0) !== (b.rev || 0)) return (a.rev || 0) > (b.rev || 0) ? a : b;
+    if ((a.upd || 0) !== (b.upd || 0)) return (a.upd || 0) > (b.upd || 0) ? a : b;
+    if (!!a.deleted !== !!b.deleted) return a.deleted ? a : b;
+    return String(a.by || "") >= String(b.by || "") ? a : b;
+  }
+  function same(a, b) { return (a.rev || 0) === (b.rev || 0) && (a.upd || 0) === (b.upd || 0) && String(a.by || "") === String(b.by || "") && !!a.deleted === !!b.deleted; }
+  /* one card from two versions: the newer wins; counters, sources and "keep both" choices from both stay */
+  function pick(a, b) {
+    if (!a) return b; if (!b) return a;
+    var w = newer(a, b), o = w === a ? b : a, c = JSON.parse(JSON.stringify(w));
+    if (c.deleted) return c;
+    ["uses", "confirms", "fails"].forEach(function (f) { var j = joinCounts(a[f], b[f]); if (Object.keys(j).length) c[f] = j; });
+    if (!o.deleted) { c.sources = union(w.sources, o.sources); c.distinct = union(w.distinct, o.distinct, 200); }
+    return c;
+  }
+  /* the same content in the same text, whatever order the fields were set in */
+  function canon(v) { if (Array.isArray(v)) return "[" + v.map(canon).join(",") + "]"; if (v && typeof v === "object") return "{" + Object.keys(v).sort().map(function (k) { return JSON.stringify(k) + ":" + canon(v[k]); }).join(",") + "}"; return JSON.stringify(v === undefined ? null : v); }
+  function body(c) { return canon(strip(c)); }
+  function strip(c) { var o = {}; Object.keys(c).forEach(function (k) { if (k !== "dirty" && k !== "ct") o[k] = c[k]; }); return o; }
+  function touch(c) { c.rev = (c.rev || 0) + 1; c.upd = Math.max(now(), (c.upd || 0) + 1); c.by = app(); c.dirty = true; c.at = new Date(c.upd).toISOString(); return c; }
+  function hash(t) { var h = 5381, s = String(t); for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h.toString(36); }
+  /* the same text (title and intent, word by word) is the same card; a caller with a stronger identity passes its own fp */
+  function textFp(title, intent) { return "t:" + hash(words(title).join(" ") + "|" + words(intent || title).join(" ")); }
+  function fpOf(c) { return c.fp || textFp(c.title, c.intent); }
+
+  /* ---------- Core ---------- */
+  var mode = "", lastSync = 0, syncing = false;
+  function D() { return typeof window !== "undefined" ? window.MeridianData : null; }
+  /* "rows": Core keeps each card as its own row; "list": an older Core (one shared list); "": no Core, this app alone */
+  function coreMode() {
+    var d = D(); if (!d) return "";
+    if (mode) return mode;
+    try {
+      if (typeof d.since === "function" && typeof d.putIf === "function") { var r = JSON.parse(d.since(NS, "9000000000000000") || "null"); if (r && Array.isArray(r.rows)) return (mode = "rows"); }
+    } catch (e) { }
+    try { if (typeof d.available === "function" && d.available() !== "1") return ""; } catch (e) { return ""; }
+    return (mode = "list");
+  }
+  function legacyCards() { try { var d = D(); if (!d) return []; var v = JSON.parse(d.get("learned", "cards") || "[]"); return Array.isArray(v) ? v.filter(function (c) { return c && c.id; }) : []; } catch (e) { return []; } }
+  function syncState() { try { return JSON.parse(localStorage.getItem(SYNC_KEY) || "{}") || {}; } catch (e) { return {}; } }
+  function saveSyncState(st) { try { localStorage.setItem(SYNC_KEY, JSON.stringify(st)); } catch (e) {} }
+  function index(list) { var m = {}; list.forEach(function (c, i) { m[c.id] = i; }); return m; }
+  /* the same fingerprint twice (two apps learned the same thing apart): the oldest id stays, the other points to it. Every app
+     reaches the same result, so the tombstones agree. */
+  function joinSameFp(list) {
+    var by = {}, changed = false;
+    list.forEach(function (c) { if (!c.deleted) { var f = fpOf(c); (by[f] = by[f] || []).push(c); } });
+    Object.keys(by).forEach(function (f) {
+      var g = by[f]; if (g.length < 2) return;
+      g.sort(function (a, b) { return String(a.id) < String(b.id) ? -1 : 1; });
+      var keep = g[0];
+      g.slice(1).forEach(function (o) { absorb(keep, o, false); bury(o, keep.id); });
+      touch(keep); changed = true;
+    });
+    return changed;
+  }
+  /* keep takes o's knowledge: new method lines (when asked), sources, context, and o's counters under o's own name */
+  function absorb(keep, o, lines) {
+    if (lines) {
+      var have = String(keep.method || "");
+      String(o.method || "").split("\n").forEach(function (l) { if (l.trim() && have.indexOf(l.trim()) < 0) have += "\n" + l; });
+      keep.method = have.slice(0, 6000);
+    }
+    keep.sources = union(keep.sources, o.sources);
+    if (o.context && String(keep.context || "").indexOf(o.context) < 0) keep.context = ((keep.context ? keep.context + "\n" : "") + o.context).slice(0, 2400);
+    ["uses", "confirms", "fails"].forEach(function (f) { var n = cnt(o, f); if (n) { keep[f] = keep[f] || {}; keep[f]["from:" + o.id] = Math.max(keep[f]["from:" + o.id] || 0, n); } });
+    keep.distinct = union(keep.distinct, o.distinct, 200);
+    if (o.mbd && !keep.mbd) keep.mbd = o.mbd;
+  }
+  function bury(c, into) { c.deleted = true; if (into) c.mergedInto = into; touch(c); }
+  /* pull what changed in Core, join the same fingerprints, push this app's changes. Returns false when Core has no rows. */
+  function sync() {
+    var d = D(); if (syncing || coreMode() !== "rows") return false;
+    syncing = true;
+    try {
+      var list = local(), at = index(list), st = syncState(), changed = false;
+      function take(card, t) {
+        if (!card || !card.id) return;
+        var i = at[card.id];
+        if (i === undefined) { if (!card.deleted && !accepts(card)) return; card.ct = t; card.dirty = false; at[card.id] = list.length; list.push(card); changed = true; return; }
+        var mine = list[i], m = pick(mine, card), win = newer(mine, card), was = JSON.stringify(mine);
+        if (body(m) === body(card)) m.dirty = false;            /* Core already holds exactly this */
+        else if (win === card || same(win, card)) touch(m);     /* Core's version is newer, but this copy adds counts or sources: a new version */
+        else m.dirty = true;                                    /* this copy is newer: it goes to Core */
+        m.ct = t; list[i] = m; if (JSON.stringify(m) !== was) changed = true;
+      }
+      /* once: the cards of the old shared list come along, nothing is lost */
+      if (!st.legacy) {
+        list.forEach(function (c) { if (c.ct === undefined) c.dirty = true; });   /* this app's own cards from before go to Core too */
+        legacyCards().forEach(function (c) { var i = at[c.id]; if (i === undefined) { if (accepts(c)) { c.dirty = true; at[c.id] = list.length; list.push(c); } } else { var m = pick(list[i], c); m.dirty = true; list[i] = m; } });
+        st.legacy = 1; changed = true;
+      }
+      for (var page = 0; page < 200; page++) {
+        var r = null; try { r = JSON.parse(d.since(NS, st.cursor || "") || "null"); } catch (e) { r = null; }
+        if (!r || !Array.isArray(r.rows)) break;
+        r.rows.forEach(function (row) { var c = null; try { c = JSON.parse(row.v); } catch (e) { } take(c, Number(row.t) || 0); });
+        if (r.next) st.cursor = r.next;
+        if (!r.more) break;
+      }
+      if (joinSameFp(list)) changed = true;
+      list.forEach(function (c) {
+        if (!c.dirty) return;
+        for (var tries = 0; tries < 4; tries++) {
+          var res = null; try { res = JSON.parse(d.putIf(NS, c.id, JSON.stringify(strip(c)), String(c.ct || 0)) || "null"); } catch (e) { res = null; }
+          if (!res) return;
+          if (res.ok) { c.ct = Number(res.t) || 0; c.dirty = false; changed = true; return; }
+          if (!res.conflict) return;
+          var other = null; try { other = res.v ? JSON.parse(res.v) : null; } catch (e) { }
+          var m = other ? pick(c, other) : c;
+          Object.keys(c).forEach(function (k) { delete c[k]; }); Object.keys(m).forEach(function (k) { c[k] = m[k]; });
+          c.ct = Number(res.t) || 0; changed = true;
+          if (other && body(c) === body(other)) { c.dirty = false; return; }   /* the other version already says all of it */
+          touch(c);
+        }
+      });
+      if (changed) writeLocal(list);
+      saveSyncState(st); lastSync = now();
+      return true;
+    } finally { syncing = false; }
+  }
+  function all() {
+    var m = coreMode(), list;
+    if (m === "rows") { if (now() - lastSync > 2000) { try { sync(); } catch (e) { } } list = local(); }
+    else if (m === "list") {   /* older Core: one shared list; the newer version of each card wins */
+      list = local(); var at = index(list);
+      legacyCards().forEach(function (c) { var i = at[c.id]; if (i === undefined) { at[c.id] = list.length; list.push(c); } else list[i] = pick(list[i], c); });
+    } else list = local();
+    return list.filter(function (c) { return !c.deleted && accepts(c); });
+  }
+  /* changed cards: into this app's copy, and to Core (rows: sync; older Core: the whole list, as before) */
+  function commit(list) {
+    writeLocal(list);
+    var m = coreMode();
+    if (m === "rows") { lastSync = 0; try { sync(); } catch (e) { } }
+    else if (m === "list") { try { D().put("learned", "cards", JSON.stringify(list.filter(function (c) { return !c.deleted; }).map(strip).slice(0, MAX))); } catch (e) { } }
+  }
+  /* this app's copy with Core's list joined in (older Core), so a change never drops a card that came from Core */
+  function working() {
+    var list = local(), at = index(list);
+    if (coreMode() === "list") legacyCards().forEach(function (c) { var i = at[c.id]; if (i === undefined) { at[c.id] = list.length; list.push(c); } else list[i] = pick(list[i], c); });
+    else if (coreMode() === "rows" && now() - lastSync > 2000) { try { sync(); } catch (e) { } list = local(); }
+    return list;
   }
   function words(s) { return (String(s || "").toLowerCase().match(/[a-z0-9čćžšđ_.+-]{3,}/g) || []).filter(function (w) { return !STOP.test(w); }); }
   function bag(s) { var o = {}; words(s).forEach(function (w) { o[w] = 1; }); return o; }
@@ -41,7 +197,7 @@ window.MeridianLearn = (function () {
     return all().filter(function (c) { return !c.failed; })
       .map(function (c) { return { c: c, s: cover(c, q) }; })
       .filter(function (x) { return x.s >= (min || 0.5); })
-      .sort(function (a, b) { return b.s - a.s || (b.c.uses || 0) - (a.c.uses || 0); })
+      .sort(function (a, b) { return b.s - a.s || cnt(b.c, "uses") - cnt(a.c, "uses"); })
       .slice(0, n || 3).map(function (x) { return x.c; });
   }
   function slug(s) { return String(s || "card").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "card"; }
@@ -67,37 +223,86 @@ window.MeridianLearn = (function () {
       else if (io.writeFile) { if (io.makeDir) io.makeDir(dir); io.writeFile(f, toMd(c)); io.writeFile(base + "/INDEX.md", indexMd()); }
     } catch (e) {}
   }
-  /* save: { title, intent, context, method, sources[], category, grade, from, keys[] } → { card, merged } */
+  /* save: { title, intent, context, method, sources[], category, grade, from, keys[], fp?, tier?, mbd?, confirm? } → { card, merged }
+     The same fingerprint (fp, or the same title and intent) is the same card: it is improved (new method lines, sources, context) and
+     counted (uses; confirms when confirm is set). A card that is only similar is a new card; duplicates() shows the pair. */
   function save(card, run) {
     if (!card || !String(card.title || card.intent || "").trim() || !String(card.method || "").trim()) return null;
-    var list = all(), now = new Date().toISOString();
-    var near = null, best = 0;
-    list.forEach(function (c) { var s = Math.max(cover(c, card.title), cover(c, card.intent || card.title)); if (s > best) { best = s; near = c; } });
-    var c, merged = !!(near && best >= 0.75);
+    var list = working(), fp = card.fp || textFp(card.title || card.intent, card.intent || card.title), me = app();
+    var c = null; list.forEach(function (x) { if (!c && !x.deleted && fpOf(x) === fp) c = x; });
+    var merged = !!c;
     if (merged) {
-      c = near;
       var have = String(c.method || ""), added = 0;
       String(card.method || "").split("\n").forEach(function (l) { if (l.trim() && have.indexOf(l.trim()) < 0) { have += "\n" + l; added++; } });
       c.method = have.slice(0, 6000);
-      c.sources = (c.sources || []).concat((card.sources || []).filter(function (u) { return (c.sources || []).indexOf(u) < 0; })).slice(0, 12);
-      if (card.context && String(c.context || "").indexOf(card.context) < 0) c.context = (c.context ? c.context + "\n" : "") + card.context;
-      c.grade = card.grade || c.grade; c.at = now; c.uses = (c.uses || 0) + 1;
-      /* a card that failed in real use stays marked until a save really adds a new method line (the same text again fixes nothing) */
-      if (added) delete c.failed;
+      c.sources = union(c.sources, card.sources);
+      if (card.context && String(c.context || "").indexOf(card.context) < 0) c.context = ((c.context ? c.context + "\n" : "") + card.context).slice(0, 2400);
+      c.grade = card.grade || c.grade;
+      if (card.tier) c.tier = card.tier;
+      if (card.mbd) c.mbd = card.mbd;
+      /* a card that failed in real use stays marked until a save really adds a new method line, or a check confirms it again */
+      if (added || card.confirm) delete c.failed;
     } else {
-      c = { id: "L-" + Date.now().toString(36), title: String(card.title || card.intent).slice(0, 120), intent: String(card.intent || card.title).slice(0, 600),
+      c = { id: "L-" + now().toString(36) + Math.floor(Math.random() * 1296).toString(36), title: String(card.title || card.intent).slice(0, 120), intent: String(card.intent || card.title).slice(0, 600),
         context: String(card.context || "").slice(0, 1200), method: String(card.method).slice(0, 6000), sources: (card.sources || []).slice(0, 12),
-        category: card.category || "general", grade: card.grade || "", from: card.from || "model", keys: card.keys || [], at: now, uses: 1 };
+        category: card.category || "general", grade: card.grade || "", from: card.from || "model", keys: card.keys || [], fp: fp };
+      if (card.tier) c.tier = card.tier;
+      if (card.mbd) c.mbd = card.mbd;
       list.unshift(c);
     }
-    put(list); writeOut(c, run);
+    c.uses = c.uses && typeof c.uses === "object" ? c.uses : (c.uses ? { old: Number(c.uses) || 0 } : {});
+    c.uses[me] = (c.uses[me] || 0) + 1;
+    if (card.confirm) { c.confirms = c.confirms || {}; c.confirms[me] = (c.confirms[me] || 0) + 1; }
+    touch(c);
+    commit(list); writeOut(c, run);
     return { card: c, merged: merged };
   }
   /* a learned card that failed in real use is marked with the reason, never silently kept */
   function fail(id, why, run) {
-    var list = all(), c = list.find(function (x) { return x.id === id; }); if (!c) return;
-    c.failed = String(why || "failed").slice(0, 300); c.at = new Date().toISOString(); put(list); writeOut(c, run);
+    var list = working(), c = list.filter(function (x) { return x.id === id && !x.deleted; })[0]; if (!c) return;
+    c.failed = String(why || "failed").slice(0, 300); c.fails = c.fails && typeof c.fails === "object" ? c.fails : {}; c.fails[app()] = (c.fails[app()] || 0) + 1;
+    touch(c); commit(list); writeOut(c, run);
   }
+  function remove(id) { var list = working(), c = list.filter(function (x) { return x.id === id && !x.deleted; })[0]; if (!c) return false; bury(c, ""); commit(list); return true; }
+  function byFp(fp) { return all().filter(function (c) { return fpOf(c) === fp; })[0] || null; }
+  /* pairs that look alike but are not the same card (different fingerprints), for the owner's Merge button; a pair the owner kept
+     apart (keepBoth) is not shown again */
+  function duplicates(min) {
+    var list = all(), out = [];
+    for (var i = 0; i < list.length; i++) for (var j = i + 1; j < list.length; j++) {
+      var a = list[i], b = list[j];
+      if (fpOf(a) === fpOf(b) || (a.distinct || []).indexOf(b.id) >= 0 || (b.distinct || []).indexOf(a.id) >= 0) continue;
+      var sc = Math.max(cover(a, b.title), cover(b, a.title), cover(a, b.intent || b.title), cover(b, a.intent || a.title));
+      if (sc >= (min || 0.75)) out.push({ a: a.id, b: b.id, score: Math.round(sc * 100) / 100, titles: [a.title, b.title] });
+      if (out.length >= 200) return out;
+    }
+    return out.sort(function (x, y) { return y.score - x.score; });
+  }
+  /* the owner's choice: join b into a (a stays, b points to it) */
+  function merge(aId, bId) {
+    var list = working(), at = index(list), a = list[at[aId]], b = list[at[bId]];
+    if (!a || !b || a.deleted || b.deleted || aId === bId) return null;
+    absorb(a, b, true); if (b.failed && !a.failed) a.failed = b.failed;
+    bury(b, a.id); touch(a); commit(list); return a;
+  }
+  /* the owner's choice: they are different, keep both and do not ask again */
+  function keepBoth(aId, bId) {
+    var list = working(), at = index(list), a = list[at[aId]], b = list[at[bId]];
+    if (!a || !b || a.deleted || b.deleted) return false;
+    a.distinct = union(a.distinct, [bId], 200); b.distinct = union(b.distinct, [aId], 200); touch(a); touch(b); commit(list); return true;
+  }
+  /* text that would go into a card, without what is personal: home and storage paths, the Android user, addresses, keys and tokens */
+  function scrub(t) {
+    return String(t == null ? "" : t)
+      .replace(/\/data\/(?:data|user\/\d+)\/com\.termux\/files\/home/g, "~").replace(/\/data\/(?:data|user\/\d+)\/com\.termux\/files\/usr/g, "$PREFIX")
+      .replace(/\/(?:storage\/emulated\/\d+|sdcard)\/[^\s'"]*/g, "/sdcard/…").replace(/\bu\d+_a\d+\b/g, "<user>")
+      .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z.]{2,}\b/g, "<address>")
+      .replace(/\b(?:sk-|gh[pousr]_|hf_|xox[abprs]-|AKIA|AIza)[A-Za-z0-9_-]{8,}/g, "<key>").replace(/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}[A-Za-z0-9._-]*/g, "<key>")
+      .replace(/\b(pass(?:word|wd)?|token|secret|api[_-]?key|authorization|bearer)(\s*[:=]\s*|\s+)["']?[^\s"']{4,}/gi, "$1$2<hidden>")
+      .replace(/\b[0-9a-f]{32,}\b/gi, "<hex>");
+  }
+  /* true when text still holds something a card must never carry */
+  function personal(t) { var s2 = String(t || ""); for (var i = 0; i < 3; i++) if (SECRET_RX[i].test(s2)) return true; return false; }
   /* text for a model: the matching learned cards, inside a character budget */
   function forModel(q, budget) {
     var hits = search(q, 3, 0.5); if (!hits.length) return { text: "", used: [] };
@@ -242,6 +447,7 @@ window.MeridianLearn = (function () {
     var b = ev.target && ev.target.closest && ev.target.closest("[data-ml-open]"); if (!b) return;
     ev.preventDefault(); ev.stopPropagation(); openApp(b.getAttribute("data-ml-open"));
   }, true);
-  return { all: all, search: search, save: save, fail: fail, forModel: forModel, toMd: toMd, parse: parse, check: check, fromReply: fromReply, note: note,
-    chipsHtml: chipsHtml, openApp: openApp, family: FAMILY };
+  return { all: all, search: search, save: save, fail: fail, remove: remove, forModel: forModel, toMd: toMd, parse: parse, check: check, fromReply: fromReply, note: note,
+    chipsHtml: chipsHtml, openApp: openApp, family: FAMILY, sync: sync, duplicates: duplicates, merge: merge, keepBoth: keepBoth, byFp: byFp, fingerprint: textFp,
+    scrub: scrub, personal: personal, counts: cnt, mode: function () { return coreMode(); }, _reset: function () { mode = ""; lastSync = 0; } };
 })();
