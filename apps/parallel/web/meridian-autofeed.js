@@ -116,13 +116,7 @@
         tTries = t.tries; t = t.fix;
         if (t) { fix = t; emit("fix", { n: n, id: c.id, changed: true, note: t.note, by: "template", pattern: t.pattern, tries: t.tries }); return t.verdict; }
         if (!r.on) throw { stopped: true };
-        stage = "fix"; return W.MeridianDiag.fixCase(c).then(function (fx) {
-          fix = fx; fix.by = "model"; if (fx.cards && fx.cards.length) c.cards = fx.cards;   /* goes into proven/<id>/case.json for MeridianRouter.recheck */
-          emit("fix", { n: n, id: c.id, changed: !!fx.changed, note: fx.note, slice: fx.slice, model: fx.model, by: "model" });
-          if (!fx.changed) return { pass: false, diff: "No fix: " + (fx.note || "Diagnose changed nothing."), skipped: true };
-          if (!r.on) throw { stopped: true };
-          stage = "verify"; return W.MeridianSandbox.verify(c, fx.files);
-        });
+        stage = "fix"; return modelFix(r, n, c).then(function (m) { fix = m.fix; return m.v; });
       })
       .then(function (v) {
         if (v.error) { var e = new Error(v.error); e.stage = "verify"; throw e; }   /* the Sandbox did not run: not a verdict on the fix */
@@ -151,6 +145,38 @@
         bump("errors", lang);
         emit("error", { n: n, id: c && c.id, stage: (e && e.stage) || stage, message: String(e && e.message || e) });
       });
+  }
+  /* The model's turn (Agentless: several candidates, each validated; then self-debug): up to 3 candidates from
+     MeridianDiag.fixCandidates, each verified in the Sandbox until one passes; if none does, one more attempt that is shown
+     the best failed attempt and the error it produced. Resolves { fix, v } with v the verdict of the last verify. */
+  function modelFix(r, n, c) {
+    var D = W.MeridianDiag, last = null, lastV = null;
+    var note = function (fx) { fix0(fx); emit("fix", { n: n, id: c.id, changed: !!fx.changed, note: fx.note, slice: fx.slice, model: fx.model, by: "model" }); };
+    var fix0 = function (fx) { fx.by = "model"; if (fx.cards && fx.cards.length) c.cards = fx.cards; };   /* cards go into proven/<id>/case.json for MeridianRouter.recheck */
+    var tryOne = function (fx) {
+      note(fx);
+      if (!fx.changed) return Promise.resolve({ pass: false, diff: "No fix: " + (fx.note || "Diagnose changed nothing."), skipped: true });
+      if (!r.on) return Promise.reject({ stopped: true });
+      return W.MeridianSandbox.verify(c, fx.files).then(function (v) { if (!v.error) { last = fx; lastV = v; } return v; });
+    };
+    var list = typeof D.fixCandidates === "function" ? D.fixCandidates(c, 3) : D.fixCase(c).then(function (fx) { return [fx]; });
+    return Promise.resolve(list).then(function (cands) {
+      cands = (cands || []).filter(Boolean); if (!cands.length) cands = [{ changed: false, note: "The model gave no candidate." }];
+      var i = 0;
+      var next = function () {
+        var fx = cands[i++];
+        return tryOne(fx).then(function (v) {
+          if (v.pass || v.error) return { fix: fx, v: v };
+          if (i < cands.length && r.on) return next();
+          if (!last || !r.on) return { fix: fx, v: v };
+          /* self-debug: the best failed attempt and its new error go back to the model once */
+          return D.fixCase(c, { feedback: { files: last.files, error: lastV.diff || lastV.err || "" } }).then(function (fb) {
+            return tryOne(fb).then(function (v2) { return { fix: fb, v: v2 }; });
+          });
+        });
+      };
+      return next();
+    });
   }
   /* Fix templates (meridian-repair.js): resolves { fix, tries }; fix is set only when a candidate passed verify, else the
      model gets the case. A missing module or a Sandbox error is not a verdict: the model still gets its turn. */
