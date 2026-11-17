@@ -9316,7 +9316,7 @@ familyRunCheck();
       R.counts.cases++; var b = R.counts.by[c.lang] = R.counts.by[c.lang] || { cases: 0, fixed: 0 }; b.cases++;
       livePaint();
     });
-    A.on("try", function (t) { R.phase = t && t.stage ? (t.note || "Working") + ", then the " + t.stage + " tries" : "Trying fix templates · " + ((t && t.n) || 0) + " of " + ((t && t.of) || 0) + " Sandbox runs"; livePaint(); });
+    A.on("try", function (t) { R.phase = t && t.stage ? (t.note || "Working") + ", then " + (({ fixer: "1", helper: "2", judge: "3" })[t.stage] || t.stage) + " tries" : "Trying fix templates · " + ((t && t.n) || 0) + " of " + ((t && t.of) || 0) + " Sandbox runs"; livePaint(); });
     A.on("fix", function () { R.phase = "Fix written; the Sandbox runs the whole program"; livePaint(); });
     A.on("verdict", function (v) {
       v = v || {}; var pass = v.pass != null ? !!v.pass : !!v.ok, c = v.case || v.caseObj || {}, lang = c.lang || (R.cur && R.cur.lang) || "";
@@ -9399,7 +9399,7 @@ familyRunCheck();
       + kv("Sandbox", sesHtml(), true) + '</div>';
     h += '<div class="dgsec"><h3>' + E("Counters") + '</h3><div class="gnstats"><div class="gnstat"><b>' + cnt.cases + '</b><span>' + E("Cases") + '</span></div>'
       + '<div class="gnstat ok"><b>' + cnt.fixed + '</b><span>' + E("Fixed") + '</span></div><div class="gnstat er"><b>' + cnt.failed + '</b><span>' + E("Failed") + '</span></div></div>';
-    if (cnt.tpl != null) h += '<p class="gnby">' + E((cnt.tpl || 0) + " by template · " + (cnt.fx || 0) + " by the fixer · " + (cnt.hp || 0) + " by the helper · " + (cnt.jd || 0) + " by the judge") + '</p>';
+    if (cnt.tpl != null) h += '<p class="gnby">' + E((cnt.tpl || 0) + " by template · " + (cnt.fx || 0) + " by 1 · " + (cnt.hp || 0) + " by 2 · " + (cnt.jd || 0) + " by 3") + '</p>';
     var by = Object.keys(cnt.by || {}); if (by.length) h += '<p class="gnby">' + by.map(function (l) { var b = cnt.by[l]; return E(NAME[l] || l) + ' <b>' + (b.fixed || 0) + '/' + (b.cases || 0) + '</b>'; }).join("") + '</p>';
     if (cnt.cases) h += '<div class="gnfoot"><button class="ghost" type="button" data-genreset="1"' + (on ? " disabled" : "") + '>' + E(on ? "Stop the Auto feed to reset" : "Reset counters") + '</button></div>';
     h += '</div>';

@@ -106,7 +106,7 @@
      judge) has its own full settings; one chip per model, named by the jobs it does */
   function llamaGroups() {
     var g = [];
-    [["Answers", focus()], ["Fixer", fixerModel()], ["Helper", roleModel("helper")], ["Judge", roleModel("judge")]].forEach(function (x) {
+    [["1", fixerModel()], ["2", roleModel("helper")], ["3", roleModel("judge")], ["Chat", focus()]].forEach(function (x) {
       if (!x[1]) return; var have = g.filter(function (y) { return y.m.id === x[1].id; })[0];
       if (have) have.jobs.push(x[0]); else g.push({ m: x[1], jobs: [x[0]] });
     });
@@ -200,35 +200,66 @@
     return dcard("mem", "ram", "Memory", "", "", '<div class="pg-mem" id="pgmem">' + memHtml(r) + '</div>'
       + '<div class="x-btns"><button type="button" class="x-btn ghost" id="xfreeram">Release RAM</button><button type="button" class="x-btn ghost" id="xask">Ask about this phone</button></div>');
   }
+  /* 2.6.19: the model board. No system picker: three slots on top (1 answers in Chat and fixes first, 2 looks at a
+     failed fix anew, 3 decides last), and every model in the list is one row with its own 1 2 3 boxes and an ×.
+     Ticking a number puts that model there (a model holds one number); × takes it off the list, the file stays. */
+  function slotOf(m) {
+    var p = pipeState(), f = fixerModel();
+    if (f && f.id === m.id) return 1; if (p.helper === m.id) return 2; if (p.judge === m.id) return 3; return 0;
+  }
+  function slotModel(n) { return n === 1 ? fixerModel() : pipeModel(pipeState()[n === 2 ? "helper" : "judge"]); }
+  function slotUp(n, m) {
+    if (!m) return false; var p = pipeState();
+    return n === 1 ? X.mesh.loaded === m.id : p.up[n === 2 ? "helper" : "judge"] === m.id;
+  }
+  function slotState(n, m) {
+    if (!m) return "empty"; if (m.missing) return "file not found";
+    if (slotUp(n, m)) return "running · :" + (8079 + n);
+    return roleBusy === (n === 2 ? "helper" : n === 3 ? "judge" : "") ? "starting…" : "off";
+  }
+  function setSlot(m, n) {
+    var p = pipeState(), cur = slotOf(m);
+    if (n === 1 && pickSend && (draft || "").trim() && window.__useLocal) { p.fixer = m.id; saveX(); window.__useLocal(m); return; }
+    if (cur === 1) { p.fixer = ""; X.mesh.lock = ""; } else if (cur === 2) p.helper = ""; else if (cur === 3) p.judge = "";
+    if (n && n !== cur) {
+      if (n === 1) { p.fixer = m.id; setChoice("local"); X.mesh.lock = m.id; }
+      else p[n === 2 ? "helper" : "judge"] = m.id;
+    }
+    p.note = ""; saveX(); pipeSync();
+    paint();
+  }
+  function shortQ(m) { var q = qOf(m); return q ? q.replace(/^Q(\d)_K_M$/, "Q$1_K_M") : ""; }
   function modelCard() {
     refreshKeyFlag();
-    var ms = meshModels().slice().sort(bySize), m = focus(), local = X.choice === "local", sc = X.mesh.scan || {};
-    var cur = X.choice === "online" ? "online" : local ? (X.mesh.lock || "auto") : "";
-    var opts = (cur ? "" : '<option value="" selected>Choose the model that answers</option>')
-      + (ms.length ? '<option value="auto"' + (cur === "auto" ? " selected" : "") + '>Auto: the smallest model that can answer</option>' : '')
-      + ms.map(function (x) { return '<option value="' + esc(x.id) + '"' + (cur === x.id ? " selected" : "") + '>' + esc(mLabel(x)) + (x.missing ? " · file not found" : "") + '</option>'; }).join("")
-      + (keyPresent || X.choice === "online" ? '<option value="online"' + (cur === "online" ? " selected" : "") + '>Online: ' + esc(shortModel(provModel(cfg.provider) || cfg.provider)) + '</option>' : '');
-    var h = '<div class="pg-model"><select id="pgmodel" aria-label="Model">' + opts + foundOpts() + '</select>'
-      + '<button type="button" class="x-ib" id="xmscan" aria-label="Find models on this phone"' + (sc.busy ? " disabled" : "") + '>' + svg("folder") + '</button>'
-      + (m ? '<button type="button" class="x-ib" data-xmload="' + X.mesh.models.indexOf(m) + '" aria-label="Load now">' + svg("play") + '</button>' : '') + '</div>';
-    if (m) {
-      var tu = meshTuneFor(m), q = (String(m.file).match(/(I?Q\d_[A-Z0-9_]+|Q\d_\d|F16|BF16|F32)/i) || [])[1];
-      var loaded = X.mesh.loaded === m.id;
-      h += '<div class="pg-meta"><span>Format</span><b>GGUF' + (q ? " · " + esc(q.toUpperCase()) : "") + '</b><span>Size</span><b>' + (m.bytes ? (m.bytes / 1073741824).toFixed(1) + " GB" : paramsOf(m) + "B") + '</b>'
-        + '<span>Backend</span><b>' + esc(loaded && m.ran ? m.ran : ({ gpu: "GPU (Vulkan)", cpu: "CPU", hybrid: "CPU + GPU", auto: "Auto" })[tu.backend] || tu.backend) + '</b>'
-        + '<span>State</span><b class="' + (loaded ? "pg-ok" : "") + '">' + (m.missing ? "file not found" : loaded ? "loaded" + (m.nctx ? " · context " + m.nctx : "") : "loads on the first message") + '</b></div>';
-      h += speedHtml(m, benchLast(m), "Speed test");
-    } else h += '<p class="pg-note">No model in the list yet. The folder button finds the .gguf files on this phone.</p>';
+    var ms = meshModels().slice().sort(bySize), sc = X.mesh.scan || {}, online = X.choice === "online";
+    var slots = [1, 2, 3].map(function (n) {
+      var m = slotModel(n), up = slotUp(n, m);
+      return '<button type="button" class="pg-slot' + (m ? " on" : "") + (up ? " up" : "") + '" data-pgslot="' + n + '" aria-label="Slot ' + n + (m ? ": " + esc(m.name) : ", empty") + '">'
+        + '<i>' + n + '</i><b>' + (m ? esc(m.name) : "—") + '</b><small>' + (m ? esc(shortQ(m) ? shortQ(m) + " · " : "") : "") + esc(slotState(n, m)) + '</small></button>';
+    }).join("");
+    var h = '<div class="pg-slots">' + slots + '</div>';
+    if (keyPresent || online) h += '<div class="pg-chat"><span>Chat answers with</span><div class="pg-seg"><button type="button" data-pgchat="local" class="' + (online ? "" : "on") + '">1</button><button type="button" data-pgchat="online" class="' + (online ? "on" : "") + '">Online</button></div></div>';
+    h += ms.map(function (m) {
+      var i = X.mesh.models.indexOf(m), n = slotOf(m), b = benchLast(m), q = shortQ(m), up = n && slotUp(n, m);
+      var tags = [q, m.bytes ? (m.bytes / 1073741824).toFixed(1) + " GB" : paramsOf(m) + "B", b ? benchFmt(b.tg) + " tok/s" : "", m.missing ? "file not found" : ""].filter(Boolean);
+      return '<div class="pg-mrow' + (n ? " on" : "") + (m.missing ? " miss" : "") + '"><button type="button" class="pg-mname" data-pgset="' + esc(m.id) + '" aria-label="Settings of ' + esc(m.name) + '">'
+        + '<b>' + (up ? '<em class="pg-dot"></em>' : '') + esc(m.name) + '</b><small>' + tags.map(esc).join(" · ") + '</small><small class="pg-path">' + esc(meshPath(m.file).replace(/\/[^\/]*$/, "").replace(TERMUX_HOME, "~")) + '</small></button>'
+        + '<div class="pg-nums">' + [1, 2, 3].map(function (k) { return '<button type="button" class="pg-num' + (n === k ? " on" : "") + '" data-pgnum="' + i + '|' + k + '" aria-pressed="' + (n === k) + '" aria-label="' + esc(m.name) + ' as ' + k + '"' + (m.missing ? " disabled" : "") + '>' + k + '</button>'; }).join("")
+        + '<button type="button" class="pg-x" data-pgrm="' + i + '" aria-label="Remove ' + esc(m.name) + ' from the list">×</button></div></div>';
+    }).join("");
+    if (!ms.length) h += '<p class="pg-note">No model in the list yet. The folder button finds the .gguf files on this phone.</p>';
+    var found = foundList();
+    if (found.length) h += '<p class="pg-sub">On this phone, not in the list</p>' + found.map(function (x) {
+      return '<div class="pg-mrow add"><span class="pg-mname"><b>' + esc(x.f.path.replace(/^.*\//, "").replace(/\.gguf$/i, "")) + '</b><small>' + (x.f.bytes / 1073741824).toFixed(1) + ' GB</small><small class="pg-path">' + esc(x.f.path.replace(/\/[^\/]*$/, "").replace(TERMUX_HOME, "~")) + '</small></span>'
+        + '<div class="pg-nums"><button type="button" class="pg-add" data-pgadd="' + x.i + '">+ Add</button></div></div>';
+    }).join("");
     if (sc.msg) h += '<p class="pg-note">' + esc(sc.msg) + '</p>';
-    var found = (sc.list || []).filter(function (f) { return !/mmproj/i.test(f.path) && !meshModels().some(function (x) { return meshPath(x.file) === f.path; }); });
-    found.forEach(function (f) {
-      h += '<button type="button" class="x-pickrow" data-xpickadd="' + sc.list.indexOf(f) + '"><span><b>' + esc(f.path.replace(/^.*\//, "").replace(/\.gguf$/i, "")) + '</b><small>' + (f.bytes / 1073741824).toFixed(1) + ' GB · ' + esc(f.path.replace(/\/[^\/]*$/, "").replace(TERMUX_HOME, "~")) + '</small></span><em>Add and use</em></button>';
-    });
-    h += '<div class="x-btns"><button type="button" class="x-btn ghost" id="pgfit">Fit check</button>'
-      + (m ? '<button type="button" class="x-btn ghost" data-xmbench="' + X.mesh.models.indexOf(m) + '"' + (benchBusy ? " disabled" : "") + '>' + (benchBusy === m.id ? "Testing…" : "Speed test") + '</button>' : '') + '</div>';
-    if (m && fixerStale(m)) h += '<p class="pg-note">' + esc(m.name) + ' runs with older settings than the ones shown.</p><div class="x-btns"><button type="button" class="x-btn" id="pgrestart1">Restart with the new settings</button></div>';
+    var f = fixerModel();
+    h += '<div class="x-btns"><button type="button" class="x-btn ghost" id="xmscan"' + (sc.busy ? " disabled" : "") + '>' + (sc.busy ? "Looking…" : "Find models") + '</button><button type="button" class="x-btn ghost" id="pgfit">Fit check</button>'
+      + (f ? '<button type="button" class="x-btn ghost" data-xmbench="' + X.mesh.models.indexOf(f) + '"' + (benchBusy ? " disabled" : "") + '>' + (benchBusy === f.id ? "Testing…" : "Speed test 1") + '</button>' : '') + '</div>';
+    if (f && fixerStale(f)) h += '<p class="pg-note">1 runs with older settings than the ones shown.</p><div class="x-btns"><button type="button" class="x-btn" id="pgrestart1">Restart 1 with the new settings</button></div>';
     h += missingNote();
-    return card("bolt", "Local model", "llama.cpp in Termux", "", h);
+    return card("bolt", "Models", ms.length + " in the list · tap a name for its settings", "", h);
   }
   /* the last speed test of one model: writing and reading tok/s, then the settings it ran with (llama-bench in Termux) */
   function speedHtml(m, r, label) {
@@ -241,10 +272,6 @@
   function foundList() {
     var sc = X.mesh.scan || {};
     return (sc.list || []).map(function (f, i) { return { f: f, i: i }; }).filter(function (x) { return !/mmproj/i.test(x.f.path) && !meshModels().some(function (m) { return meshPath(m.file) === x.f.path; }); });
-  }
-  function foundOpts() {
-    var fl = foundList(); if (!fl.length) return "";
-    return '<optgroup label="Found on this phone, not in the list">' + fl.map(function (x) { return '<option value="add:' + x.i + '">add: ' + esc(x.f.path.replace(/^.*\//, "").replace(/\.gguf$/i, "")) + ' · ' + (x.f.bytes / 1073741824).toFixed(1) + ' GB</option>'; }).join("") + '</optgroup>';
   }
   /* "add:<i>" -> the model added from the last scan (or already in the list), else null */
   function addFound(v) {
@@ -315,37 +342,29 @@
 
   /* ---------- Pipeline: the fix ladder (chat.js runs the servers, Parallel's Diagnose asks them) ---------- */
   function pipeCard(r) {
-    var p = pipeState(), ms = meshModels().slice().sort(bySize), fx = fixerModel(), answer = pipeModel(X.mesh.lock) || pipeModel(X.mesh.loaded);
-    var opt = function (v, cur, label) { return '<option value="' + esc(v) + '"' + (cur === v ? " selected" : "") + '>' + esc(label) + '</option>'; };
-    var list = function (cur) { return ms.map(function (x) { return opt(x.id, cur, mLabel(x) + (x.missing ? " · file not found" : "")); }).join(""); };
-    var sel = function (k, none) { return '<label class="x-muted">' + (k === "fixer" ? "1 · Fixer" : k === "helper" ? "2 · Helper" : "3 · Judge") + '<select data-ppsel="' + k + '">' + opt("", p[k] || "", none) + list(p[k] || "") + foundOpts() + '</select></label>'; };
-    var h = '<p class="pg-math">f = F(x, e)<i>V(f)=1 ✓</i><br>h = H(x, e, f, D(f))<i>V(h)=1 ✓</i><br>j = J(x, e, f, h, D)<i>V(j)=1 ✓ · else ✗</i></p>'
-      + sel("fixer", "Same as the model that answers" + (answer && !p.fixer ? " (" + answer.name + ")" : "")) + sel("helper", "None: the fixer looks again") + sel("judge", "None: stop after the helper");
-    /* where each one is now, and its last speed */
-    var row = function (title, m, port, up, busyNow) {
-      var st = !m ? "not picked" : m.missing ? "file not found" : up ? "running · port " + port : busyNow ? "starting…" : "starts with Load all, or when Parallel needs it";
-      var b = m ? benchLast(m) : null;
-      return '<span>' + title + (m ? " · " + esc(m.name) : "") + '</span><b class="' + (up ? "pg-ok" : "") + '">' + esc(st) + (b ? '<small class="pg-note" style="display:block;margin:2px 0 0;font-weight:400">' + benchFmt(b.tg) + ' tok/s writing · ' + benchFmt(b.pp) + ' reading</small>' : "") + '</b>';
-    };
-    h += '<div class="pg-meta" style="margin-top:10px">' + row("Fixer", fx, 8080, fx && X.mesh.loaded === fx.id, false)
-      + ROLE_KEYS.map(function (k) { var m = roleModel(k); return row(ROLES[k].title, m, ROLES[k].port, m && p.up[k] === m.id, roleBusy === k); }).join("") + '</div>';
-    if (pipeModel(p.helper) && !roleModel("helper") || pipeModel(p.judge) && !roleModel("judge")) h += '<p class="pg-note">A helper or judge that is the fixer itself is left out: the fixer already looks again on its own.</p>';
+    var p = pipeState(), f = fixerModel();
+    var h = '<p class="pg-math">y₁ = M₁(x, e)<i>V(y₁)=1 ✓</i><br>y₂ = M₂(x, e, y₁, D(y₁))<i>V(y₂)=1 ✓</i><br>y₃ = M₃(x, e, y₁, y₂, D(y₁), D(y₂))<i>V(y₃)=1 ✓ · else ✗</i></p>'
+      + '<p class="pg-note">Pick 1, 2 and 3 in Models above. No 2: 1 looks again with D. No 3: it stops after 2.</p>';
+    h += '<div class="pg-meta" style="margin-top:10px">' + [1, 2, 3].map(function (n) {
+      var m = n === 1 ? f : roleModel(n === 2 ? "helper" : "judge"), b = m ? benchLast(m) : null, up = slotUp(n, m);
+      return '<span>' + n + (m ? " · " + esc(m.name) : "") + '</span><b class="' + (up ? "pg-ok" : "") + '">' + esc(!m ? (n === 1 ? "empty" : "empty: skipped") : up ? "running · port " + (8079 + n) : slotState(n, m) === "starting…" ? "starting…" : m.missing ? "file not found" : "starts with Load all, or when Parallel needs it")
+        + (b ? '<small class="pg-note" style="display:block;margin:2px 0 0;font-weight:400">' + benchFmt(b.tg) + ' tok/s writing · ' + benchFmt(b.pp) + ' reading</small>' : "") + '</b>';
+    }).join("") + '</div>';
     if (p.note) h += '<p class="pg-note">' + esc(p.note) + '</p>';
     if (anyStale()) h += '<p class="pg-note">A model runs with older settings than the ones shown.</p><div class="x-btns"><button type="button" class="x-btn" id="pprestart">Restart with the new settings</button></div>';
-    h += '<div class="x-btns"><button type="button" class="x-btn ghost" id="ppload"' + (fx ? "" : " disabled") + '>Load all now</button>'
-      + '<button type="button" class="x-btn ghost" id="ppbench"' + (fx && !benchBusy ? "" : " disabled") + '>' + (benchBusy ? "Testing…" : "Test all") + '</button></div>';
-    h += '<details class="pg-d" data-pgopen="pphow"' + (pg.open.pphow ? " open" : "") + ' style="margin-top:8px"><summary><small class="pg-note" style="margin:0">How it works</small></summary>'
-      + '<p class="pg-note">x is the program, e its error, V the Sandbox (1 = the program now gives the expected output), D what the debugger sees when it runs an attempt (call stack and variables at the line that matters).</p>'
-      + '<p class="pg-note">1 · The fixer writes three candidates. 2 · If none passes, the debugger runs the best failed one and the helper gets the error, that attempt and the debugger\'s view, and looks at the problem anew. 3 · If that fails too, the debugger runs the helper\'s attempt and the judge gets both attempts and both views and writes the last fix. Every fix that passes becomes a card in Core\'s library.</p>'
-      + '<p class="pg-note">Each model has its own full llama.cpp settings (pick it in llama.cpp settings above). Each one runs on its own port and stays in RAM; Parallel starts any that is not running. A helper or judge whose Thinking is on may think before it answers.</p></details>';
-    return dcard("pipe", "search", "Pipeline", "Fixer → helper → judge", "", h);
+    h += '<div class="x-btns"><button type="button" class="x-btn ghost" id="ppload"' + (f ? "" : " disabled") + '>Load all now</button>'
+      + '<button type="button" class="x-btn ghost" id="ppbench"' + (f && !benchBusy ? "" : " disabled") + '>' + (benchBusy ? "Testing…" : "Test all") + '</button></div>';
+    h += '<details class="pg-d" data-pgopen="pphow"' + (pg.open.pphow ? " open" : "") + ' style="margin-top:8px"><summary><small class="pg-note" style="margin:0">What the letters mean</small></summary>'
+      + '<p class="pg-note">x the program, e its error, Mₙ model n, yₙ its fix, V the Sandbox (1 = the expected output), D the debugger\'s view of a failed fix (call stack and variables at the line that matters).</p>'
+      + '<p class="pg-note">1 writes three fixes. If none passes, 2 gets the best failed one with D. If that fails, 3 gets both with both views. Every fix that passes becomes a card in Core. Each model keeps its own llama.cpp settings, runs on its own port (8080, 8081, 8082) and stays in RAM.</p></details>';
+    return dcard("pipe", "search", "Pipeline", "1 → 2 → 3", "", h);
   }
   function llamaCard(r) {
     var m = llamaModel(); if (!m) return "";
     var gs = llamaGroups();
     var forHtml = gs.length > 1 ? '<div class="x-chips" style="margin:10px 0 2px">' + gs.map(function (x) {
       var on = x.m.id === m.id;
-      return '<button type="button" class="x-chip' + (on ? " on" : "") + '" data-pgfor="' + esc(x.m.id) + '" aria-pressed="' + on + '">' + esc(x.jobs.join(" + ") + ": " + mLabel(x.m)) + '</button>'; }).join("") + '</div>' : "";
+      return '<button type="button" class="x-chip' + (on ? " on" : "") + '" data-pgfor="' + esc(x.m.id) + '" aria-pressed="' + on + '">' + esc(x.jobs.join(" · ") + "  " + mLabel(x.m)) + '</button>'; }).join("") + '</div>' : "";
     var i = X.mesh.models.indexOf(m), tu = meshTuneFor(m), L = m.meta && m.meta.layers, nC = Math.max(1, (r.cores || []).length || 8);
     var ctxMax = Math.max(4096, Math.min(131072, (m.meta && m.meta.trainCtx) || 32768)), ngl = meshNgl(m, tu);
     var sel = function (k, opts) { return '<select data-xmt="' + i + '|' + k + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(tu[k]) === String(o[0]) ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select>'; };
@@ -372,7 +391,7 @@
   /* every model: in the mesh or not, what it answers, speed test, move, copy, remove; adding and downloading (chat.js) */
   function modelsCard() {
     var tu = meshTune(), n = meshModels().length;
-    return '<section class="pg-c"><details class="pg-d" data-pgopen="models"' + (pg.open.models ? " open" : "") + '><summary><span class="pg-ic">' + svg("layers") + '</span><span style="flex:1;min-width:0"><b style="font-size:14.5px">Models</b><small style="display:block;color:var(--x-mut);font-size:12px">' + n + ' in the list · add, download, speed test</small></span></summary>'
+    return '<section class="pg-c"><details class="pg-d" data-pgopen="models"' + (pg.open.models ? " open" : "") + '><summary><span class="pg-ic">' + svg("layers") + '</span><span style="flex:1;min-width:0"><b style="font-size:14.5px">Model files</b><small style="display:block;color:var(--x-mut);font-size:12px">rename, move, download, models per chat</small></span></summary>'
       + '<div class="pg-row2" style="grid-template-columns:1fr auto"><span style="font-size:13px">Smallest model first<small style="display:block;color:var(--x-mut);font-size:12px">With Auto: each message goes to the smallest model that does the job.</small></span>' + sw('id="xmauto"', tu.auto) + '</div>'
       + '<div class="pg-row2" style="grid-template-columns:1fr auto"><span style="font-size:13px">Free RAM before loading<small style="display:block;color:var(--x-mut);font-size:12px">Core closes cached background apps first.</small></span>' + sw('id="xmfree"', tu.freeRam) + '</div>'
       + missingNote() + meshListBody() + '</details></section>';
@@ -474,7 +493,7 @@
       var sc = 'command -v taskset >/dev/null 2>&1 && echo "TASKSET yes" || echo "TASKSET no"\n'
         + 'for p in $(pgrep -x llama-server); do echo "SRV $(tr \'\\0\' \' \' < /proc/$p/cmdline | grep -o -- \'--port [0-9]*\' | grep -o \'[0-9]*$\') $(grep Cpus_allowed_list /proc/$p/status | awk \'{print $2}\')"; done; echo END';
       termuxRun(sc, 40).then(function (res) {
-        var out = String(res.out || ""), lines = [], name = { "8080": "fixer / chat", "8081": "helper", "8082": "judge" };
+        var out = String(res.out || ""), lines = [], name = { "8080": "1, also Chat", "8081": "2", "8082": "3" };
         if (!res.ok) lines.push(String(res.out || "Termux did not answer."));
         else {
           lines.push(/TASKSET yes/.test(out) ? "taskset is installed." : "taskset is missing, so every model runs on all cores. In Termux: pkg install util-linux, then Load all now.");
@@ -484,11 +503,23 @@
         pg.cluChk = lines.join("\n"); pg.cluBusy = false; paint();
       });
     };
-    q("[data-ppsel]").forEach(function (el) {
-      el.onchange = function () {
-        var p = pipeState(), v = el.value;
-        if (/^add:/.test(v)) { var m = addFound(v); if (!m) { paint(); return; } v = m.id; }
-        p[el.getAttribute("data-ppsel")] = v; p.note = ""; saveX(); pipeSync(); paint();
+    q("[data-pgnum]").forEach(function (bt) { bt.onclick = function () { var a = bt.getAttribute("data-pgnum").split("|"), m = X.mesh.models[Number(a[0])]; if (m) setSlot(m, Number(a[1])); }; });
+    q("[data-pgslot]").forEach(function (bt) { bt.onclick = function () { var m = slotModel(Number(bt.getAttribute("data-pgslot"))); if (!m) { toast("Tick " + bt.getAttribute("data-pgslot") + " on a model below"); return; } pg.llamaFor = m.id; pg.open.llama = true; paint(); var el = document.querySelector('[data-pgopen="llama"]'); if (el) el.scrollIntoView({ block: "start", behavior: "smooth" }); }; });
+    q("[data-pgset]").forEach(function (bt) { bt.onclick = function () { var id = bt.getAttribute("data-pgset"); if (!slotOf(pipeModel(id) || {})) { toast("Settings open for models 1, 2 and 3. Tick a number first."); return; } pg.llamaFor = id; pg.open.llama = true; paint(); var el = document.querySelector('[data-pgopen="llama"]'); if (el) el.scrollIntoView({ block: "start", behavior: "smooth" }); }; });
+    q("[data-pgadd]").forEach(function (bt) { bt.onclick = function () { var m = addFound("add:" + bt.getAttribute("data-pgadd")); if (m) toast(m.name + " added. Tick 1, 2 or 3 to use it."); paint(); }; });
+    q("[data-pgchat]").forEach(function (bt) { bt.onclick = function () { var on = bt.getAttribute("data-pgchat"); if (on === "online") { setChoice("online"); if (pickSend && (draft || "").trim()) { pickSend = false; xsheet = null; paint(); doSend(); return; } toast("Chat answers online"); } else { setChoice("local"); var f = fixerModel(); X.mesh.lock = f ? f.id : ""; saveX(); toast("Chat answers with 1"); } paint(); }; });
+    q("[data-pgrm]").forEach(function (bt) {
+      bt.onclick = function () {
+        var i = Number(bt.getAttribute("data-pgrm")), m = X.mesh.models[i]; if (!m) return;
+        var go = function () {
+          X.mesh.models.splice(i, 1);
+          if (X.mesh.lock === m.id) X.mesh.lock = ""; if (X.mesh.loaded === m.id) X.mesh.loaded = "";
+          var pp = pipeState(); ["fixer", "helper", "judge"].forEach(function (k) { if (pp[k] === m.id) pp[k] = ""; });
+          if (typeof chats !== "undefined") chats.forEach(function (c) { if (c.meshOn) delete c.meshOn[m.id]; });
+          if (typeof saveChats === "function") saveChats(chats);
+          saveX(); pipeSync(); paint(); toast(m.name + " removed from the list. The file stays.");
+        };
+        if (window.mfConfirm) window.mfConfirm("Remove " + m.name + " from the list? The file stays on the phone.", { ok: "Remove", danger: true }).then(function (ok) { if (ok) go(); }); else go();
       };
     });
     var ppl = document.getElementById("ppload"); if (ppl) ppl.onclick = function () { ppl.disabled = true; pipeLoad(); };
@@ -509,14 +540,6 @@
     };
     if (!pg.scanned && !(X.mesh.scan || {}).busy && typeof scanModels === "function") { pg.scanned = true; setTimeout(function () { if (xsheet === "phone" && !busy) scanModels(); }, 600); }
     var fit = document.getElementById("pgfit"); if (fit) fit.onclick = function () { xsheet = "fit"; paint(); };
-    var sel = document.getElementById("pgmodel");
-    if (sel) sel.onchange = function () {
-      var v = sel.value; if (!v) return;
-      if (v === "online") { setChoice("online"); if (pickSend && (draft || "").trim()) { pickSend = false; xsheet = null; paint(); doSend(); return; } paint(); toast("Online answers"); return; }
-      var m = v === "auto" ? null : /^add:/.test(v) ? addFound(v) : meshModels().find(function (x) { return x.id === v; });
-      if (v !== "auto" && !m) { paint(); return; }
-      if (window.__useLocal) window.__useLocal(m);
-    };
   }
 
   /* ---------- Heat Guard at work: while a local model answers ---------- */

@@ -19,7 +19,7 @@ Usage: python3 knowledge/pack/build_knowledge.py [--check]   (--check: build in 
 import hashlib, io, json, os, re, sys, zipfile
 from collections import Counter, OrderedDict
 
-VERSION = '2026-11-13'
+VERSION = '2026-11-18'
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 SRC = os.path.join(ROOT, 'knowledge', 'sources')
@@ -98,6 +98,20 @@ def area_of(card):
 cards = []
 
 
+def icm(c):
+    """the card in Core's ICM form (LibCards.java): intent = what is wanted, context = where and how it shows,
+    method = the steps, then how to verify. Small models get this when the whole card does not fit."""
+    md = c['body']
+    ctx = c['symptoms'] or clean((re.search(r'\*\*Symptoms[^:*]*:\*\*\s*(.*?)(?=\n- \*\*|\Z)', md, re.S) or [None, ''])[1])
+    steps = field(md, 'Steps')
+    lines = [re.sub(r'^\s*(\d+[.)]|[-*])\s*', '', l).strip() for l in steps.split('\n')]
+    method = ' ; '.join(clean(l) for l in lines if clean(l))
+    ver = clean(field(md, 'Verify'))
+    if ver:
+        method = (method + ' ; ' if method else '') + 'verify: ' + ver
+    return OrderedDict(intent=c['problem'][:300], context=ctx[:300], method=method[:900])
+
+
 def add_fix(md, cid, status, cat, src):
     md = md.strip()
     if not md.startswith('#'):
@@ -114,6 +128,7 @@ def add_fix(md, cid, status, cat, src):
     c['area'] = area_of(c)
     # the Area line is for the builder, not for the reader
     c['body'] = re.sub(r'^- \*\*Area:\*\* *\w+ *\n?', '', c['body'], flags=re.M).rstrip()
+    c['icm'] = icm(c)
     cards.append(c)
     return True
 
@@ -136,6 +151,16 @@ def main(check):
         if re.match(r'^[a-z]\d', f) and f.endswith('.md'):
             expect['inbox'] += 1
             assert add_fix(ak.read(rel), f[:-3], 'inbox', 'inbox', 'app-knowledge/' + rel), rel
+        elif re.match(r'^\d{8}_[\w-]+\.md$', f):
+            #    a dated note in Q/A form (Q:, A:, Sources:, Used:) becomes one inbox card in the template's form
+            note = ak.read(rel)
+            qa = dict((k.lower(), v.strip()) for k, v in re.findall(r'^(Q|A|Sources|Used):\s*(.+)$', note, re.M))
+            if not (qa.get('q') and qa.get('a')):
+                continue
+            md = ('# ' + note.split('\n', 1)[0].lstrip('# ').strip() + '\n- **Problem:** ' + qa['q'] + '\n- **Steps:**\n  1. ' + qa['a']
+                  + '\n- **Verify:** UNFILLED (not confirmed yet)\n- **Sources:** ' + qa.get('sources', 'UNFILLED') + '\n- **Used:** ' + qa.get('used', 'UNFILLED'))
+            expect['inbox'] += 1
+            assert add_fix(md, f[:-3].split('_', 1)[1], 'inbox', 'inbox', 'app-knowledge/' + rel), rel
     #    xda_inbox.md keeps unreviewed claims as "## title" sections with "- Claim:" lines: one inbox card per claim
     xi = ak.read('recipes/inbox/xda_inbox.md')
     for sec in re.split(r'\n(?=## )', xi)[1:]:
