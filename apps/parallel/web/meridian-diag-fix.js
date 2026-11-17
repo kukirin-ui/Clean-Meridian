@@ -510,11 +510,49 @@
       catch (e) { done = true; delete askWaits[ticket]; reject(new Error("The online model could not be asked.")); }
     });
   }
+  /* ---------- waking Chat's models (2.6.11) ----------
+     Chat's llama-servers stop when a speed test or Fit check runs, or when Termux is restarted, and only Chat started them
+     again (on its next message). Chat now keeps the exact script it last started each one with in
+     ~/.meridian/engine/fixer.sh and reader.sh; when a server does not answer at all (connection refused), Parallel runs
+     that script through the Sandbox's runner, waits for its READY, and asks once more. One wake at a time per server; a
+     wake that failed is not tried again for WAKE_PAUSE_MS, so a missing model does not cost minutes on every case. */
+  var WAKE_MS = 200000, WAKE_PAUSE_MS = 120000, waking = {}, wakeFail = {};
+  function refused(e) { return /Failed to connect|ConnectException|ECONNREFUSED|Connection refused|connect timed out/i.test(String(e && e.message || e)); }
+  function wake(which) {
+    if (waking[which]) return waking[which];
+    if (wakeFail[which] && Date.now() - wakeFail[which].at < WAKE_PAUSE_MS) return Promise.resolve({ ok: false, why: wakeFail[which].why });
+    var SB = W.MeridianSandbox;
+    if (!SB || typeof SB.job !== "function") return Promise.resolve({ ok: false, why: "the Sandbox runner is not on this page" });
+    var cmd = 'S="$HOME/.meridian/engine/' + which + '.sh"; [ -f "$S" ] || { echo NOWAKE; exit 0; }; sh "$S"';
+    var pr = SB.job(cmd, WAKE_MS).then(function (r) {
+      var out = String(r.out || "");
+      if (/READY/.test(out)) return { ok: true };
+      var why = /NOWAKE/.test(out) ? "Chat has not started the " + which + " yet on this version (open Chat › Tweaks › Pipeline › Load both now once)"
+        : /MISSING/.test(out) ? "the " + which + "'s model file is not on the phone" : "the " + which + " did not start: " + out.split("\n").filter(Boolean).slice(-2).join(" ").slice(0, 160);
+      return { ok: false, why: why };
+    }, function (e) { return { ok: false, why: String(e && e.message || e) }; }).then(function (r) {
+      delete waking[which];
+      if (r.ok) delete wakeFail[which]; else wakeFail[which] = { at: Date.now(), why: r.why };
+      return r;
+    });
+    waking[which] = pr; return pr;
+  }
+  /* ask once; a server that is not running is woken and asked again (with a fresh deadline) */
+  function askWoken(p, eng, which) {
+    return askCore(p, eng).catch(function (e) {
+      if (!refused(e)) throw e;
+      return wake(which).then(function (w) {
+        if (!w.ok) { var x = new Error(String(e && e.message || e) + " (woke the " + which + ": " + w.why + ")"); x.wake = w.why; throw x; }
+        var q = Object.assign({}, p); delete q.until;   /* a fresh deadline (ASK_MS) after the wake */
+        return askCore(q, eng);
+      });
+    });
+  }
   /* p: { system, user, schema, temperature, maxTokens }; a custom model gets all of it and uses what its endpoint takes */
   function ask(p) {
     if (custom) return Promise.resolve(custom(p)).then(function (r) { return { text: String(r || ""), model: "custom" }; });
     var eng = engine();
-    if (eng && coreReady()) return askCore(p, eng).then(function (r) { return { text: r, model: "chat:" + (eng.name || "local") }; });
+    if (eng && coreReady()) return askWoken(p, eng, "fixer").then(function (r) { return { text: r, model: "chat:" + (eng.name || "local") }; });
     if (onlineReady()) return askOnline(p).then(function (r) { return { text: r, model: "online" }; });
     return Promise.reject(new Error("No model: start Chat's model (with Meridian Core) or save an API platform in Parallel."));
   }
@@ -622,9 +660,19 @@
     if (memo) return Promise.resolve({ info: Object.assign({}, memo.res.info, { cached: true }), ans: memo.res.ans });
     var ctx = Number(rd.ctx) || 4096, budget = Math.max(40, Math.min(READER_LINES, Math.floor((ctx - READER_TOKENS - READER_ERR / 3 - 500) / 12)));
     var p = readerPrompt(c, files, readerSegs(sl, budget), paths, q), t0 = Date.now();
-    p.schema = readerSchema(paths); p.temperature = 0.1; p.maxTokens = READER_TOKENS; p.until = t0 + READER_MS; p.label = "The reader model";
-    var late = new Promise(function (res, rej) { setTimeout(function () { rej(new Error("The reader model did not answer in time.")); }, READER_MS + 1500); });
-    return Promise.race([askCore(p, rd), late]).then(function (raw) {
+    p.schema = readerSchema(paths); p.temperature = 0.1; p.maxTokens = READER_TOKENS; p.until = t0 + READER_MS; p.t0 = t0; p.label = "The reader model";
+    /* the deadline counts from the first answer attempt; a wake (up to WAKE_MS) comes on top of it */
+    var lateT = 0, late = new Promise(function (res, rej) { lateT = setTimeout(function () { rej(new Error("The reader model did not answer in time.")); }, READER_MS + 1500); });
+    var asked = askCore(p, rd).catch(function (e) {
+      if (!refused(e)) throw e;
+      clearTimeout(lateT);   /* the first deadline no longer applies; the asked-again answer has its own */
+      return wake("reader").then(function (w) {
+        if (!w.ok) throw new Error("The reader is not running (" + w.why + ")");
+        var q = Object.assign({}, p), t1 = Date.now(); q.until = t1 + READER_MS; t0 = t1;
+        return Promise.race([askCore(q, rd), new Promise(function (res, rej) { setTimeout(function () { rej(new Error("The reader model did not answer in time.")); }, READER_MS + 1500); })]);
+      });
+    });
+    return Promise.race([asked, late]).then(function (raw) {
       var chk = readerCheck(raw, files, paths, c.lang); info.ms = Date.now() - t0;
       if (!chk.ok) { info.why = "invalid answer: " + chk.why; return { info: info }; }
       info.kind = chk.ans.kind; info.summary = chk.ans.summary; info.used = true; info.why = chk.why || "valid";
