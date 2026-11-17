@@ -721,5 +721,389 @@
   "end",
   "",
   "os.exit(main() == 0 and 0 or 1)"
+ ],
+ "snippets": [
+  {
+   "id": "sum",
+   "size": 1,
+   "p": {
+    "A": [
+     1,
+     99
+    ],
+    "B": [
+     1,
+     99
+    ],
+    "C": [
+     1,
+     99
+    ],
+    "D": [
+     2,
+     9
+    ]
+   },
+   "code": [
+    "print((@A@ + @B@ + @C@) §wrong_operator§//§/§ @D@, §undefined_name§math§maths§.max(@A@, @B@, @C@))"
+   ]
+  },
+  {
+   "id": "slice",
+   "size": 1,
+   "p": {
+    "W": [
+     "meridian",
+     "parallel",
+     "sandbox",
+     "compiler",
+     "diagnose",
+     "library",
+     "terminal",
+     "debugger"
+    ],
+    "A": [
+     3,
+     6
+    ],
+    "B": [
+     1,
+     99
+    ]
+   },
+   "code": [
+    "print(string.§undefined_name§upper§uppr§(string.sub(\"@W@\", §off_by_one§2§1§, @A@)) .. §type_mismatch§@B@§{}§)"
+   ]
+  },
+  {
+   "id": "parity",
+   "size": 1,
+   "p": {
+    "A": [
+     1,
+     99
+    ],
+    "B": [
+     2,
+     12
+    ]
+   },
+   "code": [
+    "print(@A@ % 2 §inverted_condition§==§~=§ 0 and \"even\" or \"odd\", @A@ §wrong_operator§*§-§ @B@)"
+   ]
+  },
+  {
+   "id": "factorial",
+   "size": 5,
+   "p": {
+    "A": [
+     3,
+     10
+    ]
+   },
+   "code": [
+    "local n = @A@",
+    "local total = 1",
+    "for i = 1, §off_by_one§n§n - 1§ do total = total §wrong_operator§*§+§ i end",
+    "print(n, §undefined_name§total§totl§)"
+   ]
+  },
+  {
+   "id": "clamp",
+   "size": 5,
+   "p": {
+    "A": [
+     1,
+     50
+    ],
+    "B": [
+     5,
+     20
+    ],
+    "C": [
+     25,
+     60
+    ]
+   },
+   "code": [
+    "local function clamp(x, lo, hi)",
+    "  if x §inverted_condition§<§>§ lo then §wrong_return§return lo§return hi§ end",
+    "  return math.min(x, hi)",
+    "end",
+    "print(clamp(@A@, @B@, @C@), clamp(-@A@, @B@, @C@))"
+   ]
+  },
+  {
+   "id": "vowels",
+   "size": 5,
+   "p": {
+    "W": [
+     "meridian",
+     "parallel",
+     "sandbox",
+     "compiler",
+     "diagnose",
+     "library",
+     "terminal",
+     "debugger"
+    ]
+   },
+   "code": [
+    "local word = \"@W@\"",
+    "local _, vowels = string.gsub(word, §inverted_condition§\"[aeiou]\"§\"[^aeiou]\"§, \"\")",
+    "print(word:§undefined_name§reverse§revers§(), §type_mismatch§vowels§vowels + \"x\"§)"
+   ]
+  },
+  {
+   "id": "primes",
+   "size": 10,
+   "p": {
+    "A": [
+     20,
+     200
+    ]
+   },
+   "code": [
+    "local function is_prime(n)",
+    "  if n < 2 then return false end",
+    "  for d = 2, math.floor(math.sqrt(n)) §off_by_one§§ - 1§ do",
+    "    if n % d §inverted_condition§==§~=§ 0 then return false end",
+    "  end",
+    "  §wrong_return§return true§return false§",
+    "end",
+    "local primes = {}",
+    "for n = 0, @A@ - 1 do if §undefined_name§is_prime§is_prim§(n) then primes[#primes + 1] = n end end",
+    "print(#primes, primes[#primes])"
+   ]
+  },
+  {
+   "id": "gcd",
+   "size": 10,
+   "p": {
+    "A": [
+     12,
+     240
+    ],
+    "B": [
+     8,
+     180
+    ]
+   },
+   "code": [
+    "local function gcd(a, b)",
+    "  while b ~= 0 do a, b = b, §wrong_operator§a % b§b % a§ end",
+    "  §wrong_return§return a§return b§",
+    "end",
+    "",
+    "local function lcm(a, b)",
+    "  return a * b // §undefined_name§gcd§gdc§(a, b)",
+    "end",
+    "",
+    "print(gcd(@A@, @B@), lcm(@A@, @B@))"
+   ]
+  },
+  {
+   "id": "rle",
+   "size": 25,
+   "p": {
+    "A": [
+     1,
+     12
+    ],
+    "B": [
+     1,
+     12
+    ],
+    "C": [
+     1,
+     12
+    ]
+   },
+   "code": [
+    "local function encode(s)",
+    "  local out, i = {}, 1",
+    "  while i <= #s do",
+    "    local j = i",
+    "    while j <= #s and s:sub(j, j) == s:sub(i, i) do j = j + 1 end",
+    "    out[#out + 1] = §off_by_one§(j - i)§(j - i - 1)§ .. s:sub(i, i)",
+    "    i = j",
+    "  end",
+    "  return table.concat(out)",
+    "end",
+    "",
+    "local function decode(s)",
+    "  local out = {}",
+    "  for num, ch in s:gmatch(\"(%d+)(%D)\") do",
+    "    out[#out + 1] = string.rep(ch, §type_mismatch§tonumber(num)§{}§)",
+    "  end",
+    "  §wrong_return§return table.concat(out)§return s§",
+    "end",
+    "",
+    "local text = string.rep(\"a\", @A@) .. string.rep(\"b\", @B@) .. string.rep(\"c\", @C@) .. \"a\"",
+    "local packed = encode(text)",
+    "print(packed, decode(packed) §inverted_condition§==§~=§ text, §undefined_name§#text§#txt§)"
+   ]
+  },
+  {
+   "id": "ledger",
+   "size": 25,
+   "p": {
+    "A": [
+     20,
+     90
+    ],
+    "B": [
+     10,
+     80
+    ],
+    "C": [
+     5,
+     60
+    ],
+    "D": [
+     30,
+     120
+    ]
+   },
+   "code": [
+    "local function apply(balance, kind, amount)",
+    "  if kind == \"deposit\" then return balance §wrong_operator§+§-§ amount, true end",
+    "  if amount §inverted_condition§>§<§ balance then return balance, false end",
+    "  return balance - amount, true",
+    "end",
+    "",
+    "local moves = { { \"deposit\", @A@ }, { \"withdraw\", @B@ }, { \"deposit\", @C@ }, { \"withdraw\", @D@ }, { \"withdraw\", @B@ } }",
+    "local balance, rejected, history = 0, 0, {}",
+    "for _, m in ipairs(moves) do",
+    "  local ok",
+    "  balance, ok = apply(balance, m[1], m[2])",
+    "  if not ok then rejected = rejected §wrong_operator§+ 1§- 1§ end",
+    "  history[#history + 1] = §undefined_name§balance§balanse§",
+    "end",
+    "print(\"balance\", balance, \"rejected\", rejected, \"moves\", #moves)",
+    "print(\"history \" .. table.concat(history, \" \"))"
+   ]
+  },
+  {
+   "id": "stats",
+   "size": 50,
+   "p": {
+    "A": [
+     1,
+     9999
+    ],
+    "B": [
+     7,
+     20
+    ]
+   },
+   "code": [
+    "local function lcg(seed, n)",
+    "  local out, x = {}, seed",
+    "  for i = 1, n do",
+    "    x = (x * 75 §wrong_operator§+§-§ 74) % 65537",
+    "    out[i] = x % 100",
+    "  end",
+    "  return out",
+    "end",
+    "",
+    "local function insertion_sort(xs)",
+    "  local a = { table.unpack(xs) }",
+    "  for i = 2, #a do",
+    "    local key, j = a[i], i - 1",
+    "    while j >= 1 and a[j] §inverted_condition§>§<§ key do",
+    "      a[j + 1] = a[j]",
+    "      j = j - 1",
+    "    end",
+    "    §off_by_one§a[j + 1] = key§a[j] = key§",
+    "  end",
+    "  return a",
+    "end",
+    "",
+    "local function median(xs)",
+    "  local n = #xs",
+    "  local mid = n // 2",
+    "  if n % 2 §inverted_condition§==§~=§ 1 then return xs[mid + 1] end",
+    "  return (xs[mid] + xs[mid + 1]) // 2",
+    "end",
+    "",
+    "local function mode(xs)",
+    "  local counts = {}",
+    "  for _, x in ipairs(xs) do counts[x] = (§undefined_name§counts§count§[x] or 0) + 1 end",
+    "  local best = xs[1]",
+    "  for _, x in ipairs(xs) do if counts[x] > counts[best] then best = x end end",
+    "  §wrong_return§return best§return xs[#xs]§",
+    "end",
+    "",
+    "local data = lcg(@A@, @B@)",
+    "local s = insertion_sort(data)",
+    "local sum = 0",
+    "for _, x in ipairs(data) do sum = sum + x end",
+    "print(\"data: \" .. table.concat(data, \" \"))",
+    "print(\"sorted: \" .. table.concat(s, \" \"))",
+    "print(\"min \" .. s[1] .. \" max \" .. s[#s] .. \" sum \" .. sum)",
+    "print(\"median \" .. median(s) .. \" mode \" .. mode(data))"
+   ]
+  },
+  {
+   "id": "cipher",
+   "size": 50,
+   "p": {
+    "A": [
+     1,
+     25
+    ],
+    "W": [
+     "the quick brown fox jumps over the lazy dog",
+     "pack my box with five dozen liquor jugs",
+     "sphinx of black quartz judge my vow",
+     "how vexingly quick daft zebras jump"
+    ],
+    "V": [
+     "radar",
+     "civic",
+     "kayak",
+     "rotor",
+     "stats"
+    ]
+   },
+   "code": [
+    "local SENTENCE = \"@W@\"",
+    "",
+    "local function shift(text, key)",
+    "  return (text:gsub(\"%l\", function(ch)",
+    "    return string.char((ch:byte() - 97 §wrong_operator§+§-§ key) % 26 + 97)",
+    "  end))",
+    "end",
+    "",
+    "local function longest(words)",
+    "  local best = \"\"",
+    "  for _, w in ipairs(words) do",
+    "    if #w §inverted_condition§>§<§ #best then best = w end",
+    "  end",
+    "  return best",
+    "end",
+    "",
+    "local function is_palindrome(w)",
+    "  local i, j = 1, #w §off_by_one§§ + 1§",
+    "  while i < j do",
+    "    if w:sub(i, i) ~= w:sub(j, j) then §wrong_return§return false§return true§ end",
+    "    i, j = i + 1, j - 1",
+    "  end",
+    "  return true",
+    "end",
+    "",
+    "local words = {}",
+    "for w in SENTENCE:gmatch(\"%S+\") do words[#words + 1] = w end",
+    "for _, w in ipairs({ \"level\", \"@V@\", \"noon\" }) do words[#words + 1] = w end",
+    "local secret = shift(SENTENCE, @A@)",
+    "print(secret)",
+    "print(shift(secret, 26 - @A@) == SENTENCE)",
+    "print(\"words \" .. #words .. \" longest \" .. §undefined_name§longest§longst§(words))",
+    "local count = 0",
+    "for _, w in ipairs(words) do if is_palindrome(w) then count = count + 1 end end",
+    "print(\"palindromes \" .. count)"
+   ]
+  }
  ]
 }

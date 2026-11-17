@@ -613,5 +613,398 @@
   "",
   "if __name__ == \"__main__\":",
   "    sys.exit(main())"
+ ],
+ "snippets": [
+  {
+   "id": "sum",
+   "size": 1,
+   "p": {
+    "A": [
+     1,
+     99
+    ],
+    "B": [
+     1,
+     99
+    ],
+    "C": [
+     1,
+     99
+    ],
+    "D": [
+     2,
+     9
+    ]
+   },
+   "code": [
+    "print(§undefined_name§sum§summ§([@A@, @B@, @C@]) §wrong_operator§//§/§ @D@)"
+   ]
+  },
+  {
+   "id": "slice",
+   "size": 1,
+   "p": {
+    "W": [
+     "meridian",
+     "parallel",
+     "sandbox",
+     "compiler",
+     "diagnose",
+     "library",
+     "terminal",
+     "debugger"
+    ],
+    "A": [
+     3,
+     6
+    ],
+    "B": [
+     1,
+     99
+    ]
+   },
+   "code": [
+    "print(\"@W@\"[§off_by_one§1§0§:@A@].§undefined_name§upper§uper§() + §type_mismatch§str(@B@)§@B@§)"
+   ]
+  },
+  {
+   "id": "parity",
+   "size": 1,
+   "p": {
+    "A": [
+     1,
+     99
+    ],
+    "B": [
+     2,
+     12
+    ]
+   },
+   "code": [
+    "print(\"even\" if @A@ % 2 §inverted_condition§==§!=§ 0 else \"odd\", @A@ §wrong_operator§*§-§ @B@)"
+   ]
+  },
+  {
+   "id": "factorial",
+   "size": 5,
+   "p": {
+    "A": [
+     3,
+     10
+    ]
+   },
+   "code": [
+    "n = @A@",
+    "total = 1",
+    "for i in range(1, §off_by_one§n + 1§n§):",
+    "    total §wrong_operator§*=§+=§ i",
+    "print(n, §undefined_name§total§totl§)"
+   ]
+  },
+  {
+   "id": "clamp",
+   "size": 5,
+   "p": {
+    "A": [
+     1,
+     50
+    ],
+    "B": [
+     5,
+     20
+    ],
+    "C": [
+     25,
+     60
+    ]
+   },
+   "code": [
+    "def clamp(x, lo, hi):",
+    "    if x §inverted_condition§<§>§ lo:",
+    "        §wrong_return§return lo§return hi§",
+    "    return min(x, hi)",
+    "print(clamp(@A@, @B@, @C@), clamp(-@A@, @B@, @C@))"
+   ]
+  },
+  {
+   "id": "vowels",
+   "size": 5,
+   "p": {
+    "W": [
+     "meridian",
+     "parallel",
+     "sandbox",
+     "compiler",
+     "diagnose",
+     "library",
+     "terminal",
+     "debugger"
+    ]
+   },
+   "code": [
+    "word = \"@W@\"",
+    "vowels = 0",
+    "for ch in word:",
+    "    vowels += 1 if ch §inverted_condition§in§not in§ \"aeiou\" else 0",
+    "print(word[§off_by_one§::-1§:-1§], §type_mismatch§vowels§\"vowels: \" + vowels§)"
+   ]
+  },
+  {
+   "id": "primes",
+   "size": 10,
+   "p": {
+    "A": [
+     20,
+     200
+    ]
+   },
+   "code": [
+    "def is_prime(n):",
+    "    if n < 2:",
+    "        return False",
+    "    for d in range(2, int(n ** 0.5) §off_by_one§+ 1§§):",
+    "        if n % d §inverted_condition§==§!=§ 0:",
+    "            return False",
+    "    §wrong_return§return True§return False§",
+    "",
+    "primes = [n for n in range(@A@) if §undefined_name§is_prime§is_prim§(n)]",
+    "print(len(primes), primes[-1])"
+   ]
+  },
+  {
+   "id": "gcd",
+   "size": 10,
+   "p": {
+    "A": [
+     12,
+     240
+    ],
+    "B": [
+     8,
+     180
+    ]
+   },
+   "code": [
+    "def gcd(a, b):",
+    "    while b:",
+    "        a, b = b, a §wrong_operator§%§//§ b",
+    "    §wrong_return§return a§return b§",
+    "",
+    "",
+    "def lcm(a, b):",
+    "    return a * b // §undefined_name§gcd§gdc§(a, b)",
+    "",
+    "print(gcd(@A@, @B@), lcm(@A@, @B@))"
+   ]
+  },
+  {
+   "id": "rle",
+   "size": 25,
+   "p": {
+    "A": [
+     1,
+     12
+    ],
+    "B": [
+     1,
+     12
+    ],
+    "C": [
+     1,
+     12
+    ]
+   },
+   "code": [
+    "def encode(s):",
+    "    out = []",
+    "    i = 0",
+    "    while i < len(s):",
+    "        j = i",
+    "        while j §off_by_one§<§<=§ len(s) and s[j] == s[i]:",
+    "            j += 1",
+    "        out.append(§type_mismatch§str(j - i)§j - i§ + s[i])",
+    "        i = j",
+    "    return \"\".join(out)",
+    "",
+    "def decode(s):",
+    "    out, num = [], \"\"",
+    "    for ch in s:",
+    "        if §inverted_condition§ch.isdigit()§not ch.isdigit()§:",
+    "            num += ch",
+    "        else:",
+    "            out.append(ch * int(num))",
+    "            num = \"\"",
+    "    §wrong_return§return \"\".join(out)§return s§",
+    "",
+    "",
+    "text = \"a\" * @A@ + \"b\" * @B@ + \"c\" * @C@ + \"a\"",
+    "packed = encode(text)",
+    "print(packed, decode(packed) == text, len(text))"
+   ]
+  },
+  {
+   "id": "ledger",
+   "size": 25,
+   "p": {
+    "A": [
+     20,
+     90
+    ],
+    "B": [
+     10,
+     80
+    ],
+    "C": [
+     5,
+     60
+    ],
+    "D": [
+     30,
+     120
+    ]
+   },
+   "code": [
+    "def apply(balance, kind, amount):",
+    "    if kind == \"deposit\":",
+    "        return balance §wrong_operator§+§-§ amount, True",
+    "    if amount §inverted_condition§>§<§ balance:",
+    "        return balance, False",
+    "    return balance - amount, True",
+    "",
+    "",
+    "moves = [(\"deposit\", @A@), (\"withdraw\", @B@), (\"deposit\", @C@), (\"withdraw\", @D@), (\"withdraw\", @B@)]",
+    "balance, rejected = 0, 0",
+    "history = []",
+    "for kind, amount in moves:",
+    "    balance, ok = apply(balance, kind, amount)",
+    "    if not ok:",
+    "        rejected §wrong_operator§+=§=§ 1",
+    "    history.append(balance)",
+    "print(\"balance\", balance, \"rejected\", rejected, \"moves\", len(moves))",
+    "print(\"history\", \" \".join(§type_mismatch§str(b)§b§ for b in history))"
+   ]
+  },
+  {
+   "id": "stats",
+   "size": 50,
+   "p": {
+    "A": [
+     1,
+     9999
+    ],
+    "B": [
+     7,
+     20
+    ]
+   },
+   "code": [
+    "def lcg(seed, n):",
+    "    out, x = [], seed",
+    "    for _ in range(n):",
+    "        x = (x * 75 §wrong_operator§+§-§ 74) % 65537",
+    "        out.append(x % 100)",
+    "    return out",
+    "",
+    "",
+    "def insertion_sort(xs):",
+    "    a = list(xs)",
+    "    for i in range(1, len(a)):",
+    "        key, j = a[i], i - 1",
+    "        while j >= 0 and a[j] §inverted_condition§>§<§ key:",
+    "            a[j + 1] = a[j]",
+    "            j -= 1",
+    "        §off_by_one§a[j + 1] = key§a[j] = key§",
+    "    return a",
+    "",
+    "",
+    "def median(xs):",
+    "    n = len(xs)",
+    "    mid = n // 2",
+    "    if n % 2 §inverted_condition§==§!=§ 1:",
+    "        return xs[mid]",
+    "    return (xs[mid - 1] + xs[mid]) // 2",
+    "",
+    "",
+    "def mode(xs):",
+    "    counts = {}",
+    "    for x in xs:",
+    "        counts[x] = §undefined_name§counts§count§.get(x, 0) + 1",
+    "    best = xs[0]",
+    "    for x in xs:",
+    "        if counts[x] > counts[best]:",
+    "            best = x",
+    "    §wrong_return§return best§return xs[-1]§",
+    "",
+    "",
+    "data = lcg(@A@, @B@)",
+    "s = insertion_sort(data)",
+    "print(\"data:\", \" \".join(§type_mismatch§str(x)§x§ for x in data))",
+    "print(\"sorted:\", \" \".join(str(x) for x in s))",
+    "print(\"min\", s[0], \"max\", s[-1], \"sum\", sum(data))",
+    "print(\"median\", median(s), \"mode\", mode(data))"
+   ]
+  },
+  {
+   "id": "cipher",
+   "size": 50,
+   "p": {
+    "A": [
+     1,
+     25
+    ],
+    "W": [
+     "the quick brown fox jumps over the lazy dog",
+     "pack my box with five dozen liquor jugs",
+     "sphinx of black quartz judge my vow",
+     "how vexingly quick daft zebras jump"
+    ],
+    "V": [
+     "radar",
+     "civic",
+     "kayak",
+     "rotor",
+     "stats"
+    ]
+   },
+   "code": [
+    "SENTENCE = \"@W@\"",
+    "",
+    "",
+    "def shift(text, key):",
+    "    out = []",
+    "    for ch in text:",
+    "        if \"a\" <= ch <= \"z\":",
+    "            out.append(chr((ord(ch) - 97 §wrong_operator§+§-§ key) % 26 + 97))",
+    "        else:",
+    "            out.append(ch)",
+    "    return \"\".join(out)",
+    "",
+    "",
+    "def longest(words):",
+    "    best = \"\"",
+    "    for w in words:",
+    "        if len(w) §inverted_condition§>§<§ len(best):",
+    "            best = w",
+    "    return best",
+    "",
+    "",
+    "def is_palindrome(w):",
+    "    i, j = 0, len(w) §off_by_one§- 1§§",
+    "    while i < j:",
+    "        if w[i] != w[j]:",
+    "            §wrong_return§return False§return True§",
+    "        i += 1",
+    "        j -= 1",
+    "    return True",
+    "",
+    "",
+    "words = SENTENCE.split() + [\"level\", \"@V@\", \"noon\"]",
+    "secret = shift(SENTENCE, @A@)",
+    "print(secret)",
+    "print(shift(secret, 26 - @A@) == SENTENCE)",
+    "print(\"words\", len(words), \"longest\", §undefined_name§longest§longst§(words))",
+    "print(\"palindromes\", sum(1 for w in words if is_palindrome(w)))"
+   ]
+  }
  ]
 }

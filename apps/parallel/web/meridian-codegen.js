@@ -60,7 +60,7 @@
 
   /* ---------- premium: the gates from the contract when Core's switch is off ---------- */
   function premium() { try { return W.MeridianPremium ? W.MeridianPremium.on() : true; } catch (e) { return true; } }
-  function capLines(n) { n = Math.max(1, Math.min(MAX_LINES, Math.round(Number(n)) || 250)); return premium() ? n : Math.min(n, 100); }
+  function capLines(n) { n = Math.max(1, Math.min(MAX_LINES, Math.round(Number(n)) || 250)); return premium() ? n : Math.min(n, 100); }   /* from 1 line: a real bug is often 1-3 lines */
 
   /* ---------- the model ---------- */
   function engine() {   /* Chat's engine (prm.engine): { url, name, ctx, tune } or null */
@@ -182,8 +182,10 @@
   function writePrompt(prompt, lang, lines) {
     var c = L[lang];
     /* a tiny request gets a tiny prompt: a small model follows a short ask better, and there is little to plan */
-    if (lines < TINY) return "Task: " + prompt + "\n\nWrite " + c.main + " (about " + lines + " line" + (lines === 1 ? "" : "s") + " of logic) and " + c.test + " (a few checks). Keep both short.";
-    return "Task: " + prompt + "\n\nWrite the program in about " + lines + " lines (" + c.main + " plus modules if useful) and the tests in " + c.test
+    if (lines < TINY) return "Task: " + prompt + "\n\nWrite " + c.main + " (at most " + lines + " line" + (lines === 1 ? "" : "s") + " of its own logic) and " + c.test + " (a few checks). Keep both short.";
+    /* below 100 lines the size is a ceiling, not a target ("about 60 lines" invites padding) */
+    var size = lines < 100 ? "with its own code in at most " + lines + " lines (the layout lines asked for below do not count)" : "in about " + lines + " lines (" + c.main + " plus modules if useful)";
+    return "Task: " + prompt + "\n\nWrite the program " + size + " and the tests in " + c.test
       + " (about " + testLines(lines) + " lines) that check its real behaviour.";
   }
   function planPrompt(prompt, lang, lines, partLines) {

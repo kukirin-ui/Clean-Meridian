@@ -9261,14 +9261,22 @@ familyRunCheck();
   var PKG = { python: "pkg install -y python", c: "pkg install -y clang", cpp: "pkg install -y clang", javascript: "pkg install -y nodejs",
     typescript: "pkg install -y nodejs && npm install -g typescript", bash: "pkg install -y bash", go: "pkg install -y golang", rust: "pkg install -y rust",
     lua: "pkg install -y lua54", ruby: "pkg install -y ruby" };
-  var SIZES = [100, 250, 500, 1000, 2500, 5000];
+  /* every size starts at 1 line: real bugs are often 1-3 lines; below 100 the generator writes one-file snippets */
+  var SIZES = [1, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000], MULTI_MIN = 100;
   var PAUSE = [0, 5, 10, 30, 60, 120, 300];
   var CYCLES = [0, 1, 5, 10, 25, 50, 100, 250];
   var KEY = "pm-gen-v1";
-  var G = { langs: ["python"], size: 1, files: 1, faults: 1, pause: 2, cycles: 0 };
-  var C = { prompt: "", lang: "python", size: 1, via: "" };
-  try { var sv = JSON.parse(localStorage.getItem(KEY) || "null"); if (sv) { Object.assign(G, sv.g || {}); Object.assign(C, sv.c || {}); } } catch (e) { }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify({ g: G, c: { prompt: C.prompt, lang: C.lang, size: C.size, via: C.via } })); } catch (e) { } }
+  var G = { langs: ["python"], size: SIZES.indexOf(250), files: 1, faults: 1, pause: 2, cycles: 0 };
+  var C = { prompt: "", lang: "python", size: SIZES.indexOf(250), via: "" };
+  try {
+    var sv = JSON.parse(localStorage.getItem(KEY) || "null");
+    if (sv) {
+      Object.assign(G, sv.g || {}); Object.assign(C, sv.c || {});
+      /* sizes are saved as slider stops; saves from before v2 count stops in the old list that began at 100 */
+      if (sv.v !== 2) [G, C].forEach(function (o) { var n = [100, 250, 500, 1000, 2500, 5000][o.size]; o.size = n ? SIZES.indexOf(n) : SIZES.indexOf(250); });
+    }
+  } catch (e) { }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify({ v: 2, g: G, c: { prompt: C.prompt, lang: C.lang, size: C.size, via: C.via } })); } catch (e) { } }
   var R = { inst: null, instAt: 0, cur: null, phase: "", verdict: null, err: "", counts: { cases: 0, fixed: 0, failed: 0, by: {} }, fixes: [], hooked: false, cycle: 0 };
   var CS = { busy: false, est: null, prog: "", res: null };
 
@@ -9283,6 +9291,8 @@ familyRunCheck();
   function has(l) { return !!(R.inst && R.inst[l]); }
   function chosen() { var L = G.langs.filter(has); return P.on() ? L : L.slice(0, 1); }
   function sizeNow() { return Math.min(SIZES[G.size] || 250, P.limits().maxLines); }
+  function filesNow() { return sizeNow() < MULTI_MIN ? 1 : G.files; }   /* multi-file only from 100 lines up */
+  function filesText() { return sizeNow() < MULTI_MIN ? "1 file (several files from 100 lines)" : G.files === 1 ? "1 file" : G.files + " files, " + sizeNow() + " lines in total"; }
 
   /* ---------- Auto feed events ---------- */
   function hook() {
@@ -9315,7 +9325,7 @@ familyRunCheck();
     if (feedOn()) { try { A.stop(); } catch (e) { } R.phase = ""; ctlPaint(); livePaint(); return; }
     var L = chosen(); if (!L.length) { say("Pick at least one installed language."); return; }
     var cyc = CYCLES[G.cycles] || 0; if (!P.limits().campaigns && cyc !== 1) cyc = 1;   /* premium off: single runs, no campaigns */
-    var opts = { langs: L, size: sizeNow(), files: G.files, faults: G.faults, intervalS: PAUSE[G.pause] || 0, cycles: cyc };
+    var opts = { langs: L, size: sizeNow(), files: filesNow(), faults: G.faults, intervalS: PAUSE[G.pause] || 0, cycles: cyc };
     try { Promise.resolve(A.start(opts)).catch(function (e) { R.err = String(e && e.message || e); livePaint(); }); } catch (e) { R.err = String(e && e.message || e); }
     R.err = ""; R.phase = "Making a case"; ctlPaint(); livePaint();
   }
@@ -9328,7 +9338,7 @@ familyRunCheck();
       + (ticks ? '<div class="gnticks" aria-hidden="true">' + ticks.map(function (t) { return '<span>' + E(t) + '</span>'; }).join("") + '</div>' : "") + '</div>';
   }
   function short(n) { return n >= 1000 ? (n / 1000) + "k" : String(n); }
-  function sizeText() { var n = sizeNow(); return G.files > 1 ? n + " lines in " + G.files + " files" : n + " lines"; }
+  function sizeText() { var n = sizeNow(), f = filesNow(); return (n === 1 ? "1 line" : n + " lines") + (f > 1 ? " in " + f + " files" : ""); }
   function langChips(sel, attr, single) {
     var S = mod("MeridianSandbox");
     if (!S) return '<p class="pmfine">' + E("The Sandbox module (meridian-sandbox.js) is not in this build, so no language can run.") + '</p>';
@@ -9343,7 +9353,7 @@ familyRunCheck();
     var lim = P.limits(), on = feedOn(), maxIdx = SIZES.filter(function (s) { return s <= lim.maxLines; }).length - 1;
     var h = '<span class="gnsec">' + E("Languages") + '</span>' + langChips(G.langs, "data-genlang", false);
     h += slider("gnsize", "Program size", Math.min(G.size, maxIdx), SIZES.length - 1, sizeText(), SIZES.map(short), on);
-    h += slider("gnfiles", "Files (project mode above 1)", G.files - 1, 2, G.files === 1 ? "1 file" : G.files + " files, " + sizeNow() + " lines in total", ["1", "2", "3"], on);
+    h += slider("gnfiles", "Files (project mode above 1)", filesNow() - 1, 2, filesText(), ["1", "2", "3"], on || sizeNow() < MULTI_MIN);
     h += slider("gnfaults", "Faults per case", G.faults - 1, 2, String(G.faults), ["1", "2", "3"], on);
     h += slider("gnpause", "Pause between cycles", G.pause, PAUSE.length - 1, pauseText(), null, on);
     h += slider("gncycles", "Cycles", G.cycles, CYCLES.length - 1, cycText(), null, on || !lim.campaigns);
@@ -9399,7 +9409,7 @@ familyRunCheck();
     var h = '<div class="gnpane"><p class="pmfine">' + E("Describe a program. The model writes it with tests, the Sandbox runs the tests, Diagnose fixes failures (at most 5 rounds). It is called working only when the tests pass.") + '</p>'
       + '<textarea id="gcprompt" autocomplete="off" spellcheck="false" placeholder="' + E("e.g. a command-line inventory tool that reads a fixed list, sorts by value and prints a report") + '">' + E(C.prompt) + '</textarea>'
       + '<span class="gnsec">' + E("Language") + '</span>' + codeLangs()
-      + slider("gcsize", "Size", Math.min(C.size, maxIdx), SIZES.length - 1, n + " lines" + (n > 1000 ? ", written in parts" : ""), SIZES.map(short), CS.busy)
+      + slider("gcsize", "Size", Math.min(C.size, maxIdx), SIZES.length - 1, codeSizeText(n), SIZES.map(short), CS.busy)
       + '<span class="gnsec">' + E("Model") + '</span><div class="gnseg" role="group">'
       + '<button type="button" data-gcvia="local" class="' + (v === "local" ? "on" : "") + '"' + (s.local ? "" : " disabled") + '>' + E("Local · " + (s.local ? s.local.name : "none")) + '</button>'
       + '<button type="button" data-gcvia="online" class="' + (v === "online" ? "on" : "") + '"' + (s.online ? "" : " disabled") + '>' + E("Online · " + (s.online ? s.online.name : "none")) + '</button></div>'
@@ -9489,6 +9499,7 @@ familyRunCheck();
 
   /* ---------- Code on request: estimate (local), then write ---------- */
   function codeSize() { return Math.min(SIZES[C.size] || 250, P.limits().maxLines); }
+  function codeSizeText(n) { return (n === 1 ? "1 line" : n + " lines") + (n > 1000 ? ", written in parts" : ""); }
   function codeGo() {
     var CG = mod("MeridianCodegen"); if (!CG || CS.busy) return;
     if (!C.prompt.trim()) { say("Describe the program first."); var f = doc.getElementById("gcprompt"); if (f) f.focus(); return; }
@@ -9560,9 +9571,10 @@ familyRunCheck();
     else if (k === "gnpause") G.pause = v; else if (k === "gncycles") G.cycles = v; else if (k === "gcsize") { C.size = v; CS.est = null; }
     save();
     var lab = function (id, s) { var el = doc.getElementById(id + "v"); if (el) el.textContent = s; };
-    lab("gnsize", sizeText()); lab("gnfiles", G.files === 1 ? "1 file" : G.files + " files, " + sizeNow() + " lines in total"); lab("gnfaults", String(G.faults));
+    lab("gnsize", sizeText()); lab("gnfiles", filesText()); lab("gnfaults", String(G.faults));
+    if (k === "gnsize") { var fl = doc.getElementById("gnfiles"); if (fl) { fl.disabled = feedOn() || sizeNow() < MULTI_MIN; fl.value = String(filesNow() - 1); fl.style.setProperty("--p", (filesNow() - 1) * 50 + "%"); } }
     lab("gnpause", pauseText()); lab("gncycles", cycText());
-    if (k === "gcsize") { var n = codeSize(); lab("gcsize", n + " lines" + (n > 1000 ? ", written in parts" : "")); }
+    if (k === "gcsize") lab("gcsize", codeSizeText(codeSize()));
   }, true);
 
   /* ---------- Plan: the ICM router (kind "plan") picks proven library cards and recipes above its bar, or nothing; the
