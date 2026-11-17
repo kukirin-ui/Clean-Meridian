@@ -681,7 +681,7 @@ function drawerHtml() {
     + it("projects", "folder", "Projects", cnt(X.projects.length), !!proj()) + it("instructions", "doc", "Instructions", "") + it("memory", "mem", "Memory", cnt(X.memory.length))
     + it("files", "file", "Files", cnt(X.files.length)) + it("tfiles", "term", "Termux files", "") + it("prompts", "lib", "Prompt library", cnt(X.prompts.length))
     + '<p class="x-sec">Connectors</p>'
-    + it("termux", "term", "Termux", dot(st.termux)) + it("core", "core", "Meridian Core", dot(st.core)) + it("parallel", "par", "Parallel · local models", dot(st.parallel)) + it("nullcloud", "cloud", "NullCloud", dot(st.nullcloud))
+    + it("termux", "term", "Termux", dot(st.termux)) + it("core", "core", "Meridian Core", dot(st.core)) + it("parallel", "par", "Parallel", dot(st.parallel)) + it("nullcloud", "cloud", "NullCloud", dot(st.nullcloud))
     + '<p class="x-sec">Models</p>'
     + it("mesh", "chip", "Local models", X.choice === "local" ? "on" : cnt(meshModels().length)) + it("online", "cloud", "Online (BYOK)", X.choice === "online" ? "on" : "") + it("fit", "star", "Fit check", cnt((fitStore() || []).filter(function (r) { return r.ok; }).length))
     + '<p class="x-sec">Plugins</p>'
@@ -933,7 +933,7 @@ function xsheetHtml() {
     return sheetWrap("Connectors",
       row("Termux", st.termux, "The assistant can propose commands; each one runs in Termux only after you confirm.", '<div class="x-btns"><button type="button" class="x-btn" data-xgo="termux">Connect Termux</button><button type="button" class="x-btn ghost" data-xgo="tfiles">Termux files</button></div>')
       + row("Meridian Core", st.core, "Phone state, clock profiles and Android settings, through Core's helper. Works with Wi-Fi off.")
-      + row("Parallel", st.parallel, "Local models, the mesh and scheduled work.")
+      + row("Parallel", st.parallel, "Plans, the Console, fixes and scheduled work in Termux.")
       + row("NullCloud", st.nullcloud, "Your on-device documents."));
   }
   return "";

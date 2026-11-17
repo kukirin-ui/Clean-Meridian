@@ -1,1 +1,0 @@
-Set B. Extract (level 1), then the recipe (level 2), then the E-E-A-T check (level 3) prints SCORE: N; under 7 the recipe is written again once, one level up. Then the plan, by the strongest model in the set. Models are in ~/models2. Thermal policy pause-69-resume-49.

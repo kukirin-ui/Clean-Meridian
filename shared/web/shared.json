@@ -1,7 +1,6 @@
 {
  "config.json": [
-  "chat",
-  "parallel"
+  "chat"
  ],
  "core-link.js": [
   "chat",
@@ -38,8 +37,7 @@
   "core"
  ],
  "mesh-v2/": [
-  "chat",
-  "parallel"
+  "chat"
  ],
  "mfx-design.js": [],
  "mfx-gl.js": [

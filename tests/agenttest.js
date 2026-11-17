@@ -191,7 +191,7 @@ const keepCore = async p => { CORE = await p.evaluate(() => window.__coreDb); };
     await keepCore(p); await p.close();
   }
 
-  /* ===== Parallel: fix sheet, plan (online), mesh, Console assistant ===== */
+  /* ===== Parallel: fix sheet, plan (online), Console assistant ===== */
   {
     const p = await page("www_parallel", [[() => localStorage.clear(), null], [coreMock, CORE]]);
     const shared = await p.evaluate(() => MeridianLearn.all().map(c => c.id));
@@ -217,12 +217,8 @@ const keepCore = async p => { CORE = await p.evaluate(() => window.__coreDb); };
     ok(a0 && /^You are the Meridian agent in Parallel/.test(a0.goal) && /zork the quux/.test(a0.goal), "Parallel plan: the online model gets the one-line agent layer first");
     await p.evaluate(t => window.onAskDone(t, JSON.stringify({ answer: "Ovo čita NullCloud.\nOPEN_APP: nullcloud", steps: [] })), a0 && a0.t); await p.waitForTimeout(100);
     ok(/data-ml-open="com.meridian.nullcloud"/.test(await p.evaluate(() => document.getElementById("steps").innerHTML)), "Parallel plan: OPEN_APP in the answer gives 'Open NullCloud'");
-    /* the mesh */
-    const mesh = await p.evaluate(() => { window.meshPickModels = () => [{ file: "/data/data/com.termux/files/home/models/test.gguf" }]; return meshOrchestrator("fix unable to locate mirror", { id: "S-1", title: "Test skill", how: "do it", proof: "see it" }, null); });
-    ok(/You are the Meridian agent in Parallel/.test(mesh) && /Learned cards/.test(mesh), "Parallel mesh: the agent layer and the learned cards (memory) go in the mesh prompt");
-    await p.evaluate(() => { if (!document.getElementById("meshlog")) { const d = document.createElement("pre"); d.id = "meshlog"; document.body.appendChild(d); } window.MeridianPhone.meshSpeak = function (t) { window.__spoken = t; };
-      meshCatchAnswer("MERIDIAN_MESH_ANSWER\nZa grijanje otvori Gaming.\nOPEN_APP: gaming\nMERIDIAN_MESH_ANSWER_END\n"); });
-    ok(/data-ml-open="com.meridian.shell.gaming"/.test(await p.evaluate(() => (document.getElementById("meshopen") || {}).innerHTML || "")), "Parallel mesh: OPEN_APP in the mesh answer gives 'Open Meridian Gaming' under the mesh log");
+    /* Phase C: the hidden mesh is gone from Parallel */
+    ok(await p.evaluate(() => typeof meshOrchestrator === "undefined" && typeof meshCatchAnswer === "undefined"), "Parallel: the hidden mesh is removed");
     /* the Console assistant (one command): the one-line layer */
     const src = fs.readFileSync(A("www_parallel/index.html"), "utf8");
     ok(/var sys = \(window\.pmAgent \? window\.pmAgent\("mini"\)/.test(src) && /var goal = \(window\.pmAgent \? window\.pmAgent\("mini"\)/.test(src), "Parallel Console assistant: offline and online prompts start with the one-line layer");
