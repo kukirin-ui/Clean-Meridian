@@ -5,7 +5,9 @@
      STOP and CONT signals); with Safeguard off the answer stops instead;
    - CPU clusters as the kernel lists them (one per cpufreq policy): ticked clusters are where llama-server runs
      (Termux starts it with taskset);
-   - memory, the model that answers, every llama.cpp setting of that model, and Fit check as a sub-page.
+   - memory, the model that answers, every llama.cpp setting of that model, and Fit check as a sub-page;
+   - Pipeline (2.6.7): a reader and a fixer model for Parallel's Diagnose, the reader on its own llama-server (chat.js);
+   - Speed test of the model in focus and of the reader and fixer, with the last result next to the button.
    It uses Chat's own state and helpers (chat.js); it adds no second store. */
 (function () {
   "use strict";
@@ -194,14 +196,58 @@
       h += '<div class="pg-meta"><span>Format</span><b>GGUF' + (q ? " · " + esc(q.toUpperCase()) : "") + '</b><span>Size</span><b>' + (m.bytes ? (m.bytes / 1073741824).toFixed(1) + " GB" : paramsOf(m) + "B") + '</b>'
         + '<span>Backend</span><b>' + esc(loaded && m.ran ? m.ran : ({ gpu: "GPU (Vulkan)", cpu: "CPU", hybrid: "CPU + GPU", auto: "Auto" })[tu.backend] || tu.backend) + '</b>'
         + '<span>State</span><b class="' + (loaded ? "pg-ok" : "") + '">' + (m.missing ? "file not found" : loaded ? "loaded" + (m.nctx ? " · context " + m.nctx : "") : "loads on the first message") + '</b></div>';
+      h += speedHtml(m, benchLast(m), "Speed test");
     } else h += '<p class="pg-note">No model in the list yet. The folder button finds the .gguf files on this phone.</p>';
     if (sc.msg) h += '<p class="pg-note">' + esc(sc.msg) + '</p>';
     var found = (sc.list || []).filter(function (f) { return !/mmproj/i.test(f.path) && !meshModels().some(function (x) { return meshPath(x.file) === f.path; }); });
     found.forEach(function (f) {
       h += '<button type="button" class="x-pickrow" data-xpickadd="' + sc.list.indexOf(f) + '"><span><b>' + esc(f.path.replace(/^.*\//, "").replace(/\.gguf$/i, "")) + '</b><small>' + (f.bytes / 1073741824).toFixed(1) + ' GB · ' + esc(f.path.replace(/\/[^\/]*$/, "").replace(TERMUX_HOME, "~")) + '</small></span><em>Add and use</em></button>';
     });
-    h += '<div class="x-btns"><button type="button" class="x-btn ghost" id="pgfit">Fit check</button></div>';
+    h += '<div class="x-btns"><button type="button" class="x-btn ghost" id="pgfit">Fit check</button>'
+      + (m ? '<button type="button" class="x-btn ghost" data-xmbench="' + X.mesh.models.indexOf(m) + '"' + (benchBusy ? " disabled" : "") + '>' + (benchBusy === m.id ? "Testing…" : "Speed test") + '</button>' : '') + '</div>';
     return card("bolt", "Local model", "llama.cpp in Termux", "", h);
+  }
+  /* the last speed test of one model: writing and reading tok/s, then the settings it ran with (llama-bench in Termux) */
+  function speedHtml(m, r, label) {
+    if (!r) return '<p class="pg-note">' + esc(label) + ': not run yet' + (m.benchErr ? ' · ' + esc(m.benchErr) : '') + '</p>';
+    return '<div class="pg-meta"><span>' + esc(label) + '</span><b>' + benchFmt(r.tg) + ' tok/s writing · ' + benchFmt(r.pp) + ' reading</b></div>'
+      + '<p class="pg-note">' + esc(benchCfg(r)) + (r.at ? ' · ' + esc(new Date(r.at).toLocaleDateString()) : '') + '</p>';
+  }
+
+  /* ---------- Pipeline: a reader finds the place, a fixer writes the fix (chat.js runs both servers) ---------- */
+  function pipeCard(r) {
+    var p = pipeState(), ms = meshModels().slice().sort(bySize), rd = pipeModel(p.reader), rdOk = readerModel(), fx = fixerModel(), rt = readerRt();
+    var nC = Math.max(1, (r.cores || []).length || 8);
+    var opt = function (v, cur, label) { return '<option value="' + esc(v) + '"' + (cur === v ? " selected" : "") + '>' + esc(label) + '</option>'; };
+    var list = function (cur) { return ms.map(function (x) { return opt(x.id, cur, x.name + " · " + paramsOf(x) + "B" + (x.missing ? " · file not found" : "")); }).join(""); };
+    var answer = pipeModel(X.mesh.lock) || pipeModel(X.mesh.loaded);
+    var h = '<div class="pg-grid">'
+      + '<label class="x-muted">Reader<select data-ppsel="reader">' + opt("", p.reader || "", "None (off)") + list(p.reader || "") + '</select></label>'
+      + '<label class="x-muted">Fixer<select data-ppsel="fixer">' + opt("", p.fixer || "", "Same as the model that answers" + (answer && !p.fixer ? " (" + answer.name + ")" : "")) + list(p.fixer || "") + '</select></label></div>';
+    /* where each one is now */
+    var rState = !rd ? "off" : rd.missing ? "file not found" : !rdOk ? "same model as the fixer: off" : p.up === rdOk.id ? "running · port 8081" + (p.nctx ? " · context " + p.nctx : "") + (p.ran ? " · " + p.ran : "") : readerBusy ? "starting…" : "starts when the fixer is loaded";
+    var fState = !fx ? "choose the model that answers, or a fixer" : X.mesh.loaded === fx.id ? "loaded · port 8080" : "loads with Load both, or on a message";
+    h += '<div class="pg-meta"><span>Reader</span><b class="' + (rdOk && p.up === rdOk.id ? "pg-ok" : "") + '">' + esc(rState) + '</b>'
+      + '<span>Fixer' + (fx ? ": " + esc(fx.name) : "") + '</span><b class="' + (fx && X.mesh.loaded === fx.id ? "pg-ok" : "") + '">' + esc(fState) + '</b></div>';
+    if (p.note) h += '<p class="pg-note">' + esc(p.note) + '</p>';
+    /* the last speed of each, side by side */
+    var sp = function (m, role, title) {
+      var b = m ? benchLast(m, role) : null;
+      return '<div><small class="pg-note" style="display:block;margin:0">' + title + (m ? " · " + esc(m.name) : "") + '</small>'
+        + (b ? '<b style="font-size:15px;font-variant-numeric:tabular-nums">' + benchFmt(b.tg) + '</b><small class="pg-note" style="margin:0"> tok/s writing · ' + benchFmt(b.pp) + ' reading</small><small class="pg-note" style="display:block;margin:2px 0 0">' + esc(benchCfg(b)) + '</small>'
+          : '<small class="pg-note" style="display:block;margin:2px 0 0">' + (m ? "not tested yet" : "none picked") + '</small>') + '</div>';
+    };
+    h += '<div class="pg-grid" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--x-line)">' + sp(rdOk, "reader", "Reader") + sp(fx, "", "Fixer") + '</div>';
+    /* the reader's own small settings */
+    h += '<details class="pg-d" data-pgopen="pipers"' + (pg.open.pipers ? " open" : "") + ' style="margin-top:10px;border-top:1px solid var(--x-line);padding-top:10px"><summary><b style="font-size:13.5px;font-weight:600">Reader settings</b></summary>'
+      + '<label class="x-muted">Backend<select data-pprt="backend">' + [["cpu", "CPU only"], ["gpu", "GPU (Vulkan)"], ["hybrid", "CPU + GPU (split layers)"], ["auto", "Auto"]].map(function (o) { return opt(o[0], rt.backend, o[1]); }).join("") + '</select></label>'
+      + '<div class="pg-row2"><label>Context (-c) <em data-pgvx="rctx">' + rt.ctx + ' tokens</em></label>' + range('data-pprt="ctx" data-pgunit=" tokens"', rt.ctx, 1024, 32768, 1024) + '</div>'
+      + '<div class="pg-row2"><label>Threads (-t) <em data-pgvx="rthr">' + rt.threads + '</em></label>' + range('data-pprt="threads" data-pgunit=""', rt.threads, 1, nC, 1) + '</div>'
+      + '<p class="pg-note">Thinking stays off for the reader. KV cache, flags and cores come from the model\'s own llama.cpp settings. A change restarts a running reader.</p></details>';
+    h += '<div class="x-btns"><button type="button" class="x-btn ghost" id="ppload"' + (fx ? "" : " disabled") + '>Load both now</button>'
+      + '<button type="button" class="x-btn ghost" id="ppbench"' + (rdOk || fx ? "" : " disabled") + (benchBusy ? " disabled" : "") + '>' + (benchBusy && ((rdOk && benchBusy === rdOk.id) || (fx && benchBusy === fx.id)) ? "Testing…" : "Test both") + '</button></div>';
+    h += '<p class="pg-note">The reader is a small, fast model: it only reads the error and finds the place. The fixer writes the fix. Both stay in RAM; they never compute at the same moment. Chat\'s own answers use the fixer\'s server too, so chatting with another model swaps the fixer out until it loads again. Test both runs one speed test after the other; the models load again when needed.</p>';
+    return card("search", "Pipeline", "A reader finds the place, a fixer writes the fix", "", h);
   }
   function llamaCard(r) {
     var m = focus(); if (!m) return "";
@@ -261,7 +307,7 @@
     if (hasCore() && !pg.core && !pg.busy) readCore(function () { if (xsheet === "phone") paint(); });
     return '<div class="x-sheet pg"><div class="pg-h"><button type="button" class="x-ib sm" id="xsclose" aria-label="Close">' + svg("back") + '</button><b>Tweaks</b><small>this phone and its models</small></div>'
       + (pickSend ? '<p class="pg-note" style="margin:0 0 10px">Choose the model that answers; your message goes out then.</p>' + modelCard() : '')
-      + deviceCard() + (pickSend ? '' : modelCard()) + llamaCard(r) + modelsCard() + guardCard("heat") + guardCard("safe") + clustersCard(r) + memCard(r)
+      + deviceCard() + (pickSend ? '' : modelCard()) + llamaCard(r) + pipeCard(r) + modelsCard() + guardCard("heat") + guardCard("safe") + clustersCard(r) + memCard(r)
       + '</div>';
   }
   function fitPage() {
@@ -321,6 +367,18 @@
         saveX(); toast(m.name + ": " + (tu.cores ? "cores " + tu.cores + ", " + meshTuneFor(m).threads + " threads" : "all cores") + ". Applies on the next load."); paint();
       };
     });
+    q("[data-ppsel]").forEach(function (el) {
+      el.onchange = function () { var p = pipeState(); p[el.getAttribute("data-ppsel")] = el.value; p.note = ""; saveX(); pipeSync(); paint(); };
+    });
+    q("[data-pprt]").forEach(function (el) {
+      el.onchange = function () {
+        var p = pipeState(), k = el.getAttribute("data-pprt"); p.rt = Object.assign({}, p.rt || {}); p.rt[k] = k === "backend" ? el.value : Number(el.value); saveX();
+        if (p.up && readerModel()) { if (termuxFree()) { toast("Restarting the reader with the new settings…"); readerStart().then(function (r2) { paint(); if (!r2.ok) toast(String(r2.msg).split("\n")[0]); }); } else toast("Saved. Applies when the reader starts next."); }
+        else toast("Saved. Applies when the reader starts.");
+      };
+    });
+    var ppl = document.getElementById("ppload"); if (ppl) ppl.onclick = function () { pipeLoad(); };
+    var ppb = document.getElementById("ppbench"); if (ppb) ppb.onclick = function () { ppb.disabled = true; ppb.textContent = "Testing…"; pipeBench(); };
     var ref = document.getElementById("pgref"); if (ref) ref.onclick = function () { pg.core = null; readCore(function () { paint(); }); };
     var fit = document.getElementById("pgfit"); if (fit) fit.onclick = function () { xsheet = "fit"; paint(); };
     var sel = document.getElementById("pgmodel");
@@ -398,5 +456,7 @@
     }
     return L.join("\n");
   }
-  window.PhonePage = { page: page, fitPage: fitPage, wire: wire, guardStart: guardStart, guardStop: guardStop, temps: temps, report: report, open: open };
+  /* Heat Guard sends STOP and CONT to every llama-server by name (pkill -x), so the pipeline's reader on 8081 pauses and
+     resumes with the model on 8080; while paused, chat.js starts no reader */
+  window.PhonePage = { page: page, fitPage: fitPage, wire: wire, guardStart: guardStart, guardStop: guardStop, guardPaused: function () { return !!run.paused; }, temps: temps, report: report, open: open };
 })();

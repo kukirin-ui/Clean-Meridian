@@ -175,7 +175,7 @@ public class HubActivity extends Activity {
         String h1 = http("http://127.0.0.1:8080/health");
         row(o, "Local model server :8080", h1 != null, h1 == null ? "not running (starts when a local model answers)" : "HTTP " + h1);
         String h2 = http("http://127.0.0.1:8081/health");
-        row(o, "NullCloud engine :8081", h2 != null, h2 == null ? "not running (starts when NullCloud loads a model)" : "HTTP " + h2);
+        row(o, "Second model server :8081", h2 != null, h2 == null ? "not running (Chat's pipeline reader, or NullCloud's own model)" : "HTTP " + h2);
         try {
             android.app.ActivityManager am = (android.app.ActivityManager) getSystemService(android.content.Context.ACTIVITY_SERVICE);
             android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo(); am.getMemoryInfo(mi);

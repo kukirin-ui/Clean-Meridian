@@ -1805,21 +1805,30 @@ function meshOpts(tu) {
   if (String(tu.extra || "").trim()) o.push(String(tu.extra).replace(/[;&|`$<>\\n]/g, " ").trim());
   return o.join(" ");
 }
-function meshScript(m) {
-  const tu = meshTuneFor(m);
+/* 2.6.7: the model that answers (and fixes) listens on 8080; the pipeline's reader is a second llama-server on 8081 */
+const MAIN_PORT = 8080, READER_PORT = 8081;
+/* stop only the llama-server on one port: pgrep -x matches the process name, so this job's own shell is never hit, and the
+   command line names the port (it is the last argument of every start, hence the trailing space after tr) */
+function killPort(port, sig) { return 'for p in $(pgrep -x llama-server); do tr "\\0" " " < /proc/$p/cmdline | grep -q -- "--port ' + port + ' " && kill ' + (sig ? sig + " " : "") + '$p; done\n'; }
+/* o (optional): { port, tu, log, kill, noMm } - the reader passes its own port, settings and log; the main model keeps
+   the old behaviour (stop every llama-server first) unless a reader is running, then only the one on 8080 stops */
+function meshScript(m, o) {
+  o = o || {};
+  const tu = o.tu || meshTuneFor(m), port = o.port || MAIN_PORT;
   const ngl = meshNgl(m, tu);
+  const kill = o.kill || (pipeState().up ? killPort(MAIN_PORT) : 'pkill -x llama-server; ');
   return 'F=' + sq(meshPath(m.file)) + '\n'
     + '[ -f "$F" ] || { echo "MISSING $F"; exit 3; }\n'
     + meshTs(tu)
-    + (m.mmproj ? 'MM=' + sq(meshPath(m.mmproj)) + '; [ -f "$MM" ] && MMF="--mmproj $MM" || MMF=""\n' : 'MMF=""\n')
-    + 'termux-wake-lock 2>/dev/null; pkill -x llama-server; sleep 1; mkdir -p ~/.meridian; L=~/.meridian/llama-server.log\n'
+    + (m.mmproj && !o.noMm ? 'MM=' + sq(meshPath(m.mmproj)) + '; [ -f "$MM" ] && MMF="--mmproj $MM" || MMF=""\n' : 'MMF=""\n')
+    + 'termux-wake-lock 2>/dev/null; ' + kill + 'sleep 1; mkdir -p ~/.meridian; L=' + (o.log || '~/.meridian/llama-server.log') + '\n'
     + '[ -s $HOME/.meridian/vk_icd ] && export VK_ICD_FILENAMES="$(cat $HOME/.meridian/vk_icd)"\n'
     + 'NGL=' + ngl + '; BK=' + (ngl === 0 ? "cpu" : tu.backend === "hybrid" ? "cpu+gpu" : "gpu") + '; AUTO=' + (tu.backend === "auto" ? 1 : 0) + '; THINK="' + (tu.think ? '' : '--reasoning-budget 0') + '"; OPT="' + meshOpts(tu).replace(/"/g, "") + '"\n'
-    + 'start() { setsid nohup $TS llama-server -m "$F" $MMF -ngl $NGL -t ' + tu.threads + ' -c ' + tu.ctx + ' --jinja $THINK $OPT --host 127.0.0.1 --port 8080 > $L 2>&1 < /dev/null & P=$!; }\n'
+    + 'start() { setsid nohup $TS llama-server -m "$F" $MMF -ngl $NGL -t ' + tu.threads + ' -c ' + tu.ctx + ' --jinja $THINK $OPT --host 127.0.0.1 --port ' + port + ' > $L 2>&1 < /dev/null & P=$!; }\n'
     + 'while :; do\n'
     + '  start; i=0\n'
     + '  while [ $i -lt 170 ]; do\n'
-    + '    curl -s -m 2 http://127.0.0.1:8080/health 2>/dev/null | grep -q ok && { echo READY; echo "BACKEND $BK"; N=$(curl -s -m 3 http://127.0.0.1:8080/props 2>/dev/null | grep -o "n_ctx.:[0-9]*" | head -1 | grep -o "[0-9]*$"); [ -n "$N" ] && echo "NCTX $N"; exit 0; }\n'
+    + '    curl -s -m 2 http://127.0.0.1:' + port + '/health 2>/dev/null | grep -q ok && { echo READY; echo "BACKEND $BK"; N=$(curl -s -m 3 http://127.0.0.1:' + port + '/props 2>/dev/null | grep -o "n_ctx.:[0-9]*" | head -1 | grep -o "[0-9]*$"); [ -n "$N" ] && echo "NCTX $N"; exit 0; }\n'
     + '    kill -0 $P 2>/dev/null || break\n'
     + '    sleep 1; i=$((i+1))\n'
     + '  done\n'
@@ -1837,8 +1846,8 @@ function meshScript(m) {
     + 'done\n'
     + 'echo FAIL; tail -12 $L; exit 1';
 }
-function benchScript(m) {
-  const tu = meshTuneFor(m), ngl = meshNgl(m, tu);
+function benchScript(m, tu) {   /* tu: the settings to test with (the reader passes its own) */
+  tu = tu || meshTuneFor(m); const ngl = meshNgl(m, tu);
   return 'F=' + sq(meshPath(m.file)) + '\n[ -f "$F" ] || { echo "MISSING $F"; exit 3; }\n'
     + 'command -v llama-bench >/dev/null 2>&1 || { echo "NOBENCH"; exit 4; }\npkill -x llama-server; sleep 1\n'
     + '[ -s $HOME/.meridian/vk_icd ] && export VK_ICD_FILENAMES="$(cat $HOME/.meridian/vk_icd)"\n'
@@ -1975,7 +1984,7 @@ function meshLoad(m) {
       clearInterval(t);
       if (!st || !st.done) jobGiveUp();
       const out = st && st.done ? String(st.out || "") : "";
-      if (/READY/.test(out)) { const nc = out.match(/NCTX (\d+)/); m.nctx = nc ? Number(nc[1]) : 0; m.ctxAsked = meshTuneFor(m).ctx; X.mesh.loaded = m.id; m.missing = false; m.ran = /BACKEND cpu\+gpu/.test(out) ? "CPU+GPU" : /BACKEND cpu/.test(out) ? "CPU" : "GPU"; m.note = (out.match(/NOTE ([^\n]*)/) || [])[1] || ""; saveX(); resolve({ ok: true }); return; }
+      if (/READY/.test(out)) { const nc = out.match(/NCTX (\d+)/); m.nctx = nc ? Number(nc[1]) : 0; m.ctxAsked = meshTuneFor(m).ctx; X.mesh.loaded = m.id; m.missing = false; m.ran = /BACKEND cpu\+gpu/.test(out) ? "CPU+GPU" : /BACKEND cpu/.test(out) ? "CPU" : "GPU"; m.note = (out.match(/NOTE ([^\n]*)/) || [])[1] || ""; saveX(); resolve({ ok: true }); if (!busy) setTimeout(readerKick, 400); return; }
       X.mesh.loaded = ""; saveX();
       if (/MISSING/.test(out) && OLD_BUILTIN.indexOf(m.id) >= 0) { X.mesh.models = X.mesh.models.filter(function (x) { return x !== m; }); saveX(); resolve({ ok: false, missing: true, msg: m.name + " was a built-in example and its file is not on the phone, so it was removed from the list." }); }
       else if (/MISSING/.test(out)) { m.missing = true; saveX(); resolve({ ok: false, missing: true, msg: m.name + (": the file is not on the phone (" + meshPath(m.file) + "). Fix the path in Models, or remove it.") }); }
@@ -1983,6 +1992,105 @@ function meshLoad(m) {
     }, 500);
   });
 }
+/* ---------- 2.6.7: two-model pipeline (Tweaks › Pipeline) ----------
+   READER: a small fast model that only reads an error and finds the place (Parallel's Diagnose asks it for JSON).
+   FIXER: the model that writes the fix; it is the model on 8080 (prm.engine.url), by default the one chosen to answer.
+   The reader runs as a second llama-server on 8081 with small settings of its own. It starts only when a reader is
+   picked and the fixer is loaded (nothing loads before), stays running, and stops when the reader is set to none. Both
+   stay in RAM; they never compute at the same moment, because Diagnose asks one, then the other. */
+function pipeState() { if (!X.pipe || typeof X.pipe !== "object") X.pipe = { reader: "", fixer: "", up: "", nctx: 0, note: "" }; return X.pipe; }
+function pipeModel(id) { return id ? meshModels().find(function (m) { return m.id === id; }) || null : null; }
+/* the fixer: the one picked, else the model chosen to answer (locked), else the one loaded */
+function fixerModel() { const p = pipeState(); return pipeModel(p.fixer) || pipeModel(X.mesh.lock) || pipeModel(X.mesh.loaded) || null; }
+/* the reader, if one is picked, its file is there and it is not the fixer itself */
+function readerModel() { const r = pipeModel(pipeState().reader), f = fixerModel(); return r && !r.missing && !(f && f.id === r.id) ? r : null; }
+/* the reader's own settings (Tweaks › Pipeline › Reader settings, kept in X.pipe.rt, apart from the model's settings as
+   the model that answers): context 8192, 2 threads, CPU, thinking off unless picked otherwise there. The rest (KV cache,
+   flags, cores) comes from the model's own llama.cpp settings. */
+const READER_DEF = { ctx: 8192, threads: 2, backend: "cpu", think: false };
+function readerRt() { const rt = pipeState().rt || {}; return { ctx: Number(rt.ctx) || READER_DEF.ctx, threads: Number(rt.threads) || READER_DEF.threads, backend: /^(cpu|gpu|hybrid|auto)$/.test(rt.backend) ? rt.backend : READER_DEF.backend, think: rt.think === true }; }
+function readerTune(m) {
+  const tu = meshTuneFor(m), rt = readerRt();
+  tu.ctx = rt.ctx; tu.threads = rt.threads; tu.backend = rt.backend; tu.think = rt.think;
+  return tu;
+}
+/* after a change in the Pipeline card: stop, swap or (lazily) start the reader */
+function pipeSync() {
+  const p = pipeState(), m = readerModel();
+  if (!m) {
+    if (p.up) readerStop().then(function (ok) { if (!ok) toast("Termux was busy. The reader stops with the next model load."); });
+    brainSync(); return;
+  }
+  readerKick(!!p.up && p.up !== m.id);   /* another reader was running: swap it now; else only once the fixer is loaded */
+}
+function readerScript(m) { return meshScript(m, { port: READER_PORT, tu: readerTune(m), log: "~/.meridian/llama-reader.log", kill: killPort(READER_PORT), noMm: true }); }
+/* something else stopped every llama-server (speed test, Fit check): the reader is not running any more */
+function readerDown() { const p = pipeState(); if (p.up) { p.up = ""; p.nctx = 0; } }
+let readerBusy = false;
+function termuxFree() { return !busy && !readerBusy && !benchBusy && !autoSizing && !(typeof fitUi === "object" && fitUi.busy); }
+/* start (or restart with another model) the reader on 8081; one Termux job, like loading the main model */
+function readerStart() {
+  const m = readerModel();
+  if (!m) return Promise.resolve({ ok: false, msg: "No reader is picked." });
+  if (readerBusy) return Promise.resolve({ ok: false, msg: "The reader is already starting." });
+  readerBusy = true; meshFreeRam();
+  return termuxRun(readerScript(m), 400).then(function (r) {
+    readerBusy = false;
+    const out = String(r.out || ""), p = pipeState();
+    if (/READY/.test(out)) {
+      const nc = out.match(/NCTX (\d+)/);
+      p.up = m.id; p.nctx = nc ? Number(nc[1]) : 0; p.ran = /BACKEND cpu\+gpu/.test(out) ? "CPU+GPU" : /BACKEND cpu/.test(out) ? "CPU" : "GPU";
+      p.note = (out.match(/NOTE ([^\n]*)/) || [])[1] || ""; saveX(); brainSync();
+      return { ok: true };
+    }
+    p.up = ""; p.nctx = 0;
+    if (/MISSING/.test(out)) { m.missing = true; p.note = m.name + ": the file is not on the phone."; }
+    else p.note = m.name + " did not start as the reader. " + (out.split("\n").filter(Boolean).slice(-2).join(" ").slice(0, 200) || r.out || "");
+    saveX(); brainSync();
+    return { ok: false, msg: p.note };
+  });
+}
+/* lazy start: only when a reader is picked, the fixer is loaded (or force), Termux is free and Heat Guard is not pausing */
+function readerKick(force) {
+  const m = readerModel(), f = fixerModel(), p = pipeState();
+  if (!m || p.up === m.id || !termuxFree() || !(X.mesh && X.mesh.on)) return;
+  if (window.PhonePage && PhonePage.guardPaused && PhonePage.guardPaused()) return;
+  if (!force && !(f && X.mesh.loaded === f.id)) return;
+  readerStart().then(function (r) { if (xsheet === "phone") paint(); if (!r.ok) toast(String(r.msg).split("\n")[0]); });
+}
+/* the reader set to none (or Chat stops it): only the llama-server on 8081 stops; the main model keeps running */
+function readerStop() {
+  const p = pipeState(); if (!p.up) return Promise.resolve(true);
+  p.up = ""; p.nctx = 0; saveX(); brainSync();
+  return termuxRun(killPort(READER_PORT) + "echo STOPPED", 40).then(function (r) { return /STOPPED/.test(String(r.out || "")); });
+}
+/* "Load both now": the fixer on 8080 (if another model is there), then the reader on 8081, one after the other */
+function pipeLoad() {
+  const f = fixerModel();
+  if (!f) { toast("Pick a fixer, or choose the model that answers first"); return; }
+  if (!termuxFree()) { toast("Wait for the current job to finish"); return; }
+  const fx = X.mesh.loaded === f.id ? Promise.resolve({ ok: true }) : (toast("Loading " + f.name + " as the fixer…"), meshLoad(f));
+  fx.then(function (r) {
+    paint();
+    if (!r.ok) { toast(String(r.msg).split("\n")[0]); return; }
+    const m = readerModel();
+    if (!m) { toast(f.name + " is ready as the fixer. No reader picked."); return; }
+    if (pipeState().up === m.id) { toast("Both are ready"); return; }
+    toast("Starting " + m.name + " as the reader…");
+    readerStart().then(function (r2) { paint(); toast(r2.ok ? "Both are ready" : String(r2.msg).split("\n")[0]); });
+  });
+}
+/* "Test both": the reader with its own settings, then the fixer with its settings; never two at once */
+function pipeBench() {
+  const rd = readerModel(), f = fixerModel();
+  if (!rd && !f) { toast("Pick a reader or a fixer first"); return; }
+  if (!termuxFree()) { toast("Wait for the current job to finish"); return; }
+  let chain = Promise.resolve();
+  if (rd) chain = chain.then(function () { toast("Speed test: " + rd.name + " (reader)…"); return benchRun(rd, readerTune(rd), "reader").then(paint); });
+  if (f) chain = chain.then(function () { toast("Speed test: " + f.name + " (fixer)…"); return benchRun(f).then(paint); });
+  chain.then(function () { toast("Speed tests done. Models load again when needed."); });
+}
+
 /* ---------- 2.4.5: old built-in entries, real context, prompt fit, errors ---------- */
 /* ids of the three models that 2.1-2.4 put in the list by themselves; dropped when their file is not on the phone */
 const OLD_BUILTIN = ["q4", "q9", "g4"];
@@ -2263,6 +2371,35 @@ function benchCard(m) {
   if (raw) h += '<details class="x-benchrawd"><summary>' + esc("Raw output") + '</summary><pre class="x-benchraw">' + esc(raw) + '</pre></details>';
   return h + '</div>';
 }
+/* ---- speed test run: one at a time (llama-bench needs the whole phone, so every llama-server stops first, the reader
+   too). tu: the settings to test with, role "reader" when the reader's own settings are tested. Resolves when stored. */
+let benchBusy = "";
+function benchRun(m, tu, role) {
+  if (benchBusy) return Promise.resolve(false);
+  tu = tu || meshTuneFor(m); benchBusy = m.id;
+  X.mesh.loaded = ""; readerDown(); saveX();
+  return termuxRun(benchScript(m, tu), 900).then(function (r) {
+    benchBusy = "";
+    const o = String(r.out || "");
+    const raw = o.split("\n").filter(function (l) { return l.trim() && !/^CFG /.test(l); }).join("\n").slice(-1500);
+    m.benchErr = ""; m.bench = "";
+    if (/MISSING/.test(o)) m.benchErr = "Model file not found.";
+    else if (/NOBENCH/.test(o)) m.benchErr = "llama-bench is not installed. In Termux: pkg install llama-cpp";
+    else {
+      const p = benchParse(o);
+      if (p.pp || p.tg) { p.cores = tu.cores; p.mode = tu.backend; p.fa = tu.fa === "on"; p.at = Date.now(); p.raw = raw; if (role) p.role = role; m.benchRuns = [p].concat(m.benchRuns || []).slice(0, 5); }
+      else { m.benchErr = "The test did not finish. See the raw output." + (/NOTE ([^\n]*)/.test(o) ? " " + o.match(/NOTE ([^\n]*)/)[1] : ""); m.bench = raw || "(no output)"; }
+    }
+    saveX(); return true;
+  });
+}
+/* the last run of one model, for one role (reader runs are marked; any other run counts for the model that answers) */
+function benchLast(m, role) {
+  const runs = (m && m.benchRuns) || [];
+  return runs.find(function (r) { return role === "reader" ? r.role === "reader" : r.role !== "reader"; }) || null;
+}
+/* one line: writing and reading speed, then the settings it ran with */
+function benchLine(r) { return r ? "Writing " + benchFmt(r.tg) + " tok/s · reading " + benchFmt(r.pp) + " tok/s · " + benchCfg(r) : ""; }
 /* ---- "?" help windows ---- */
 /* 2.5.0: one group per kernel policy, exactly as related_cpus says (MClock, the reader every screen uses); never merged by
    clock and never named by guess. */
@@ -2361,7 +2498,7 @@ function fitTest(m, ctx, ctk) {
   const tune = Object.assign({}, m.tune || {}, { ctx: ctx, ctk: ctk, n: "" });
   const mm = Object.assign({}, m, { tune: tune });
   const lines = Math.max(16, Math.floor((ctx - 160) / 10.2));
-  const script = meshScript(mm).replace("echo READY; echo \"BACKEND $BK\"; exit 0;", "OKSRV=1; break 2;").replace(/echo FAIL; tail -12 \$L; exit 1$/, '[ "$OKSRV" = 1 ] || { echo FAIL; tail -12 $L; exit 1; }')
+  const script = meshScript(mm, { kill: 'pkill -x llama-server; ' }).replace(/echo READY; echo "BACKEND \$BK";.*?exit 0;/, "OKSRV=1; break 2;")   /* the ready line grew an NCTX step; match it whole so Fit check goes on to its fill test */.replace(/echo FAIL; tail -12 \$L; exit 1$/, '[ "$OKSRV" = 1 ] || { echo FAIL; tail -12 $L; exit 1; }')
     + '\n' + 'curl -s -m 2 http://127.0.0.1:8080/health | grep -q ok || { echo "TESTFAIL server did not start"; tail -8 $L; exit 1; }\n'
     + 'P=$(yes "The quick brown fox jumps over the lazy dog near the river bank" | head -n ' + lines + ' | tr "\\n" " ")\n'
     + 'printf \'{"prompt":"%s","n_predict":16,"cache_prompt":false}\' "$P" > ~/.meridian/fit-req.json\n'
@@ -2370,7 +2507,7 @@ function fitTest(m, ctx, ctk) {
     + 'BK=CPU; grep -qiE "offloaded [1-9][0-9]*/" $L && { grep -qi opencl $L && BK=OpenCL || BK=Vulkan; }\n'
     + 'echo "TEST|$(echo "$R" | grep -o \'"prompt_n":[0-9]*\' | head -1 | tr -dc 0-9)|$(echo "$R" | grep -o \'"predicted_per_second":[0-9.]*\' | head -1 | cut -d: -f2)|$(echo "$R" | grep -o \'"prompt_per_second":[0-9.]*\' | head -1 | cut -d: -f2)|${HWM:-0}|$BK|$(getprop ro.product.model)"\n'
     + 'echo "$R" | grep -o \'"error"[^}]*\' | head -1\n';
-  X.mesh.loaded = ""; saveX();
+  X.mesh.loaded = ""; readerDown(); saveX();   /* the test stops every llama-server, the reader too */
   termuxRun(script, 1600).then(function (r) {
     fitUi.busy = "";
     const o = String(r.out || ""), t = (o.match(/TEST\|([^\n]*)/) || [])[1];
@@ -2586,6 +2723,7 @@ async function sendMessage() {
   if (window.PhonePage) PhonePage.guardStop();
   turnPayload = null; clearInterval(turnTimer); turnStart = 0;
   busy = false; haptic(); paint();
+  setTimeout(readerKick, 1000);   /* 2.6.7: the fixer is loaded now; a picked reader starts once Termux is free */
 }
 
 /* ---------- attachments ---------- */
@@ -2999,22 +3137,11 @@ function bind() {
   document.querySelectorAll("[data-xmjob]").forEach(function (b) { b.onclick = function () { const v = b.getAttribute("data-xmjob").split("|"); const m = X.mesh.models[Number(v[0])]; if (!m) return; const j = Number(v[1]); const js = jobsOf(m).slice(); const k = js.indexOf(j); if (k >= 0) js.splice(k, 1); else js.push(j); m.jobs = js.sort(); m.jobsManual = true; saveX(); paint(); }; });
   if (document.querySelector("[data-xmbench]")) setTimeout(autoSizeNext, 800);
   document.querySelectorAll("[data-xmbench]").forEach(function (b) { b.onclick = function () {
-    if (busy) { toast("Wait for the answer to finish"); return; }
     const m = X.mesh.models[Number(b.getAttribute("data-xmbench"))]; if (!m) return;
-    b.disabled = true; b.textContent = "Testing…"; X.mesh.loaded = ""; saveX();
-    termuxRun(benchScript(m), 900).then(function (r) {
-      const o = String(r.out || "");
-      const tu = meshTuneFor(m), raw = o.split("\n").filter(function (l) { return l.trim() && !/^CFG /.test(l); }).join("\n").slice(-1500);
-      m.benchErr = ""; m.bench = "";
-      if (/MISSING/.test(o)) m.benchErr = "Model file not found.";
-      else if (/NOBENCH/.test(o)) m.benchErr = "llama-bench is not installed. In Termux: pkg install llama-cpp";
-      else {
-        const p = benchParse(o);
-        if (p.pp || p.tg) { p.cores = tu.cores; p.mode = tu.backend; p.fa = tu.fa === "on"; p.at = Date.now(); p.raw = raw; m.benchRuns = [p].concat(m.benchRuns || []).slice(0, 5); }
-        else { m.benchErr = "The test did not finish. See the raw output." + (/NOTE ([^\n]*)/.test(o) ? " " + o.match(/NOTE ([^\n]*)/)[1] : ""); m.bench = raw || "(no output)"; }
-      }
-      saveX(); paint();
-    });
+    if (busy) { toast("Wait for the answer to finish"); return; }
+    if (benchBusy) { toast("A speed test is already running"); return; }
+    b.disabled = true; b.textContent = "Testing…";
+    benchRun(m).then(paint);
   }; });
   on("xmscan", function () { scanModels(""); });
   if (xsheet === "phone") wireHf();
@@ -3039,13 +3166,19 @@ function brainState() {
   let o = { v: 1, url: "", name: "", file: "", mmproj: "", ctx: 8192, mesh: false, at: Date.now() };
   if (X.mesh && X.mesh.on) {
     const ms = meshModels().filter(modelOn);
-    const m = ms.find(function (x) { return x.id === X.mesh.lock; }) || ms.find(function (x) { return x.id === X.mesh.loaded; }) || ms[0];
-    o.mesh = true; o.url = "http://127.0.0.1:8080/v1";
+    /* 2.6.7: a fixer picked in Tweaks › Pipeline is the model 8080 is for; without one, as before */
+    const fx = pipeModel(pipeState().fixer);
+    const m = fx || ms.find(function (x) { return x.id === X.mesh.lock; }) || ms.find(function (x) { return x.id === X.mesh.loaded; }) || ms[0];
+    o.mesh = true; o.url = "http://127.0.0.1:" + MAIN_PORT + "/v1";
     if (m) { o.name = m.name; o.file = meshPath(m.file); o.mmproj = m.mmproj ? meshPath(m.mmproj) : ""; }
-    /* The model other apps should use for reading work (level 3 or the strongest there is). */
+    /* The model NullCloud should use for reading pages (level 3 or the strongest there is). Until 2.6.6 this was "reader";
+       2.6.7 gives that name to the pipeline's reader server, so NullCloud reads "reading" (and still the old shape). */
     const byLevel = ms.slice().sort(function (x, y) { return meshLevel(x) - meshLevel(y); });
     const rd = byLevel.find(function (x) { return meshLevel(x) >= 3; }) || byLevel[byLevel.length - 1];
-    if (rd) o.reader = { name: rd.name, file: meshPath(rd.file), mmproj: rd.mmproj ? meshPath(rd.mmproj) : "", level: meshLevel(rd) };
+    if (rd) o.reading = { name: rd.name, file: meshPath(rd.file), mmproj: rd.mmproj ? meshPath(rd.mmproj) : "", level: meshLevel(rd) };
+    /* the pipeline's reader: a second llama-server on 8081, published only while Chat has it running */
+    const rm = readerModel(), ps = pipeState();
+    if (rm && ps.up === rm.id) o.reader = { url: "http://127.0.0.1:" + READER_PORT + "/v1", name: rm.name, ctx: ps.nctx || readerTune(rm).ctx };
     o.tune = meshTune();
   } else if (/^http:\/\/(127\.0\.0\.1|localhost):\d+/.test(cfg.baseUrl || "")) {
     o.url = String(cfg.baseUrl).replace(/\/+$/, ""); if (!/\/v1$/.test(o.url)) o.url += "/v1"; o.name = "Local model";
