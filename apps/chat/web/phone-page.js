@@ -258,6 +258,61 @@
     return n ? '<p class="pg-note">' + n + ' model' + (n > 1 ? "s" : "") + ' in the list ' + (n > 1 ? "are" : "is") + ' no longer on the phone.</p><div class="x-btns"><button type="button" class="x-btn ghost" id="pgrmmiss">Remove ' + (n > 1 ? "them" : "it") + ' from the list</button></div>' : '';
   }
 
+  /* ---------- Focus (2.6.15): Gaming's Isolate for the models. Every running app is force-stopped through Core's shell
+     except Termux (the models run there), the Meridian apps, what Android needs (System UI, phone, keyboard, launcher,
+     WebView, Bluetooth, media) and, unless turned off, Google Play services. Only apps the user installed are stopped,
+     plus the Samsung and Google extras when ticked. The RAM it gave back is measured. ---------- */
+  var FOCUS_KEEP = ["com.termux", "com.termux.api", "com.termux.x11", "com.termux.boot", "com.android.systemui", "com.android.phone", "com.android.server.telecom",
+    "com.android.webview", "com.google.android.webview", "com.google.android.trichromelibrary", "com.samsung.android.honeyboard", "com.sec.android.app.launcher",
+    "com.android.providers.media", "com.android.bluetooth", "com.samsung.android.networkstack", "com.android.networkstack"];
+  var FOCUS_GMS = ["com.google.android.gms", "com.google.android.gsf", "com.android.vending"];
+  var FOCUS_EXTRAS = ["com.samsung.android.bixby.agent", "com.samsung.android.app.spage", "com.samsung.android.app.tips", "com.sec.android.app.shealth", "com.samsung.android.voc",
+    "com.sec.android.app.samsungapps", "com.sec.android.app.sbrowser", "com.google.android.youtube", "com.google.android.gm", "com.google.android.googlequicksearchbox",
+    "com.android.chrome", "com.google.android.apps.photos", "com.samsung.android.app.sharelive", "com.samsung.android.visionintelligence", "com.facebook.services", "com.facebook.appmanager"];
+  function focusOpt() { if (!X.focus || typeof X.focus !== "object") X.focus = { gms: true, extras: true, auto: false }; return X.focus; }
+  function focusScript(o) {
+    var keep = FOCUS_KEEP.concat(o.gms ? FOCUS_GMS : []).join(" "), extra = (o.extras ? FOCUS_EXTRAS.join(" ") : "") + (o.gms ? "" : " " + FOCUS_GMS.join(" "));
+    return [
+      "KEEP=' " + keep + " '",
+      'IME=$(settings get secure default_input_method 2>/dev/null | cut -d/ -f1); HP=$(cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME 2>/dev/null | tail -n1 | cut -d/ -f1)',
+      'KEEP="$KEEP $IME $HP "',
+      'STOPOK=" $(pm list packages -3 2>/dev/null | cut -d: -f2 | tr "\\n" " ") ' + extra + ' "',
+      'B=$(grep MemAvailable /proc/meminfo | awk \'{print $2}\'); N=0',
+      'for p in $(ps -A -o NAME 2>/dev/null | grep -E "^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z0-9_]+)+" | sed "s/:.*//" | sort -u); do',
+      '  case "$p" in com.meridian.*) continue;; esac',
+      '  case "$KEEP" in *" $p "*) continue;; esac',
+      '  case "$STOPOK" in *" $p "*) am force-stop "$p" 2>/dev/null && N=$((N+1));; esac',
+      'done',
+      'sleep 2; A=$(grep MemAvailable /proc/meminfo | awk \'{print $2}\'); echo "FOCUS $N $B $A"'
+    ].join("\n");
+  }
+  /* -> Promise<{ ok, msg }>; also run before Load all when "Focus before loading" is on */
+  function focusRun() {
+    return new Promise(function (resolve) {
+      if (!hasCore()) { resolve({ ok: false, msg: "Focus needs Meridian Core running (open Core, start the helper)." }); return; }
+      pg.focusBusy = true;
+      MeridianExec.run(focusScript(focusOpt()), "shell", function (r) {
+        pg.focusBusy = false;
+        var m = String((r && r.out) || "").match(/FOCUS (\d+) (\d+) (\d+)/);
+        var msg = m ? "Stopped " + m[1] + " app" + (m[1] === "1" ? "" : "s") + " · " + (Math.max(0, m[3] - m[2]) / 1048576).toFixed(2) + " GB back · " + (m[3] / 1048576).toFixed(1) + " GB free"
+          : "Core did not run Focus" + (r && r.why ? ": " + r.why : ".");
+        pg.focusMsg = msg; resolve({ ok: !!m, msg: msg });
+      });
+    });
+  }
+  window.PhoneFocus = { run: focusRun, auto: function () { return !!focusOpt().auto; } };
+  function focusCard() {
+    var o = focusOpt();
+    var row = function (k, t, d) { return '<div class="pg-row2" style="grid-template-columns:1fr auto"><span style="font-size:13px">' + t + '<small style="display:block;color:var(--x-mut);font-size:12px">' + d + '</small></span>' + sw('data-pgfocus="' + k + '"', o[k]) + '</div>'; };
+    var h = '<p class="pg-note">Like Gaming\'s Isolate, for the models: every running app is stopped through Core, except Termux, the Meridian apps and what Android needs (System UI, phone and network, keyboard, launcher, WebView, Bluetooth).</p>'
+      + row("gms", "Keep Google Play services", "Most apps need it to sign in; it starts again by itself when asked.")
+      + row("extras", "Also stop Samsung and Google extras", "Bixby, Samsung Free, Tips, Galaxy Store, Samsung Internet, YouTube, Gmail, Chrome, Google Photos, Quick Share, Facebook services.")
+      + row("auto", "Focus before loading models", "Load all and Restart run Focus first, so the models get the RAM.")
+      + (pg.focusMsg ? '<p class="pg-note">' + esc(pg.focusMsg) + '</p>' : '')
+      + '<div class="x-btns"><button type="button" class="x-btn" id="pgfocus"' + (pg.focusBusy || !hasCore() ? " disabled" : "") + '>' + (pg.focusBusy ? "Stopping apps…" : "Focus now") + '</button></div>';
+    return dcard("focus", "shield", "Focus", hasCore() ? "Stop everything the models do not need" : "Needs Meridian Core", "", h);
+  }
+
   /* ---------- Pipeline: the fix ladder (chat.js runs the servers, Parallel's Diagnose asks them) ---------- */
   function pipeCard(r) {
     var p = pipeState(), ms = meshModels().slice().sort(bySize), fx = fixerModel(), answer = pipeModel(X.mesh.lock) || pipeModel(X.mesh.loaded);
@@ -347,7 +402,7 @@
     if (hasCore() && !pg.core && !pg.busy) readCore(function () { if (xsheet === "phone") paint(); });
     return '<div class="x-sheet pg"><div class="pg-h"><button type="button" class="x-ib sm" id="xsclose" aria-label="Close">' + svg("back") + '</button><b>Tweaks</b><small>this phone and its models</small></div>'
       + (pickSend ? '<p class="pg-note" style="margin:0 0 10px">Choose the model that answers; your message goes out then.</p>' + modelCard() : '')
-      + deviceCard() + (pickSend ? '' : modelCard()) + llamaCard(r) + pipeCard(r) + modelsCard() + guardCard("heat") + guardCard("safe") + clustersCard(r) + memCard(r)
+      + deviceCard() + (pickSend ? '' : modelCard()) + llamaCard(r) + pipeCard(r) + focusCard() + modelsCard() + guardCard("heat") + guardCard("safe") + clustersCard(r) + memCard(r)
       + '</div>';
   }
   function fitPage() {
@@ -408,6 +463,9 @@
         saveX(); toast(m.name + ": " + (tu.cores ? "cores " + tu.cores + ", " + meshTuneFor(m).threads + " threads" : "all cores") + ". Applies on the next load."); paint();
       };
     });
+    q("[data-pgfocus]").forEach(function (c) { c.onchange = function () { focusOpt()[c.getAttribute("data-pgfocus")] = c.checked; saveX(); }; });
+    var fb = document.getElementById("pgfocus");
+    if (fb) fb.onclick = function () { fb.disabled = true; fb.textContent = "Stopping apps…"; focusRun().then(function (r) { toast(r.msg); paint(); }); };
     /* proof, not a promise: the CPUs each running llama-server may use, read from the kernel (/proc/<pid>/status) */
     var chk = document.getElementById("pgcluchk");
     if (chk) chk.onclick = function () {
