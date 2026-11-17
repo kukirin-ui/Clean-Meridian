@@ -11,13 +11,22 @@
      run     { build, cmd } or variants      %SRC% = source files, %MAIN% = main file
      rx      [{ kind, re, to, zone, balanced?, desc? }]   line faults found by pattern (syntax, wrong import)
      blocks  [{ id, p:{A:[lo,hi]}, code:[] }]
+     snippets [{ id, size, p:{A:[lo,hi], W:["word", ...]}, code:[] }]   whole programs for the sizes below 100 lines
+     minProgram, snippetNote                 languages that need boilerplate (C, C++, Go): the smallest valid program's lines
    In block code: @N@ name suffix of the instance, @T@ its test function, @P@ pub/export prefix, @M@ the file's table
    (Lua), @A@..@D@ constants. A fault site is written inline as §kind§clean text§broken text§ (one line, no § inside).
-   Each test prints one line and returns its number of failed checks; main exits 1 when any check failed. */
+   Each test prints one line and returns its number of failed checks; main exits 1 when any check failed.
+
+   Sizes below 100 lines (1, 5, 10, 25, 50) use the snippet tier instead: one tiny real program of that tier, no
+   self-test harness (it would not fit), always one file. Real bugs are often 1 to 3 lines, and small cases let the
+   knowledge cards grow from simple to complex. A snippet prints a computed result, so the clean stdout is the expected
+   output. Its line count is at most the size; where a language needs boilerplate (C needs #include and main, Go needs
+   package, import and func main) "1 line" means the smallest valid program, given as minProgram in its data file. */
 (function (W) {
   "use strict";
   var LANGS = ["python", "c", "cpp", "javascript", "typescript", "bash", "go", "rust", "lua", "ruby"];
-  var SIZES = [100, 250, 500, 1000, 2500, 5000], MAX_LINES = 5000;
+  var SIZES = [1, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000], MAX_LINES = 5000;
+  var MULTI_MIN = 100;   /* the harness (and so project mode) starts here; below it the snippet tier is used */
   var LABEL = {
     syntax: "syntax error", undefined_name: "undefined name", wrong_import: "wrong import", type_mismatch: "type mismatch",
     off_by_one: "off-by-one", null_deref: "null dereference", inverted_condition: "inverted condition",
@@ -64,7 +73,9 @@
   function instance(L, blk, idx, rng, role) {
     var suf = "_" + String.fromCharCode(97 + rng.int(0, 25), 97 + rng.int(0, 25)) + idx.toString(36);
     var vals = { N: suf, T: "t_" + blk.id + suf, P: L.pub[role] || "", M: "T" };
-    Object.keys(blk.p || {}).forEach(function (k) { vals[k] = String(rng.int(blk.p[k][0], blk.p[k][1])); });
+    Object.keys(blk.p || {}).forEach(function (k) {   /* [lo, hi] is a number range, a list of strings is a choice */
+      var r = blk.p[k]; vals[k] = typeof r[0] === "string" ? rng.pick(r) : String(rng.int(r[0], r[1]));
+    });
     var lines = [], sites = [];
     blk.code.forEach(function (raw) {
       var t = raw.replace(/@(\w)@/g, function (m, k) { return k in vals ? vals[k] : m; });
@@ -83,7 +94,21 @@
   function srcName(L, i) { return i === 0 ? L.names.main : fill(L.names.mod, { x: "bc"[i - 1] }); }
   function modName(L, i) { return srcName(L, i).replace(/\.\w+$/, ""); }
 
+  /* below MULTI_MIN lines: one snippet of exactly this size tier, as a one-file program */
+  function snippet(L, size, rng) {
+    var tier = (L.snippets || []).filter(function (s) { return s.size === size; });
+    if (!tier.length) throw new Error("no " + size + "-line snippets for " + L.lang);
+    var blk = rng.pick(tier), it = instance(L, blk, 0, rng, "main"), path = L.names.main;
+    if (it.lines.length > Math.max(size, L.minProgram || 1)) throw new Error("generator bug: snippet " + blk.id + " has " + it.lines.length + " lines, more than " + size);
+    return {
+      files: [{ path: path, lines: it.lines, zone: it.lines.map(function () { return "block"; }) }],
+      sites: it.sites.map(function (s) { return { file: path, line: s.at + 1, kind: s.kind, to: s.to }; }),
+      tests: 0, suffixes: {}   /* no generated names: undefined-name faults are the snippet's own inline sites */
+    };
+  }
+
   function build(L, size, nfiles, rng) {
+    if (size < MULTI_MIN) return snippet(L, size, rng);
     var target = Math.min(size, MAX_LINES), files = [], idx = 0;
     /* lines that do not depend on the blocks (heads, imports, runner, tails, headers): measured on an empty program */
     var empty = [], fixed = 0;
@@ -281,6 +306,7 @@
   function make(opts) {
     opts = opts || {};
     var lang = opts.lang, size = +opts.size || 100, nfiles = Math.max(1, Math.min(3, +opts.files || 1));
+    if (size < MULTI_MIN) nfiles = 1;   /* multi-file only from 100 lines up */
     var nf = Math.max(1, Math.min(3, +opts.faults || 1)), seed = opts.seed == null ? 1 : opts.seed;
     if (LANGS.indexOf(lang) < 0) return Promise.reject(new Error("no blocks for language " + lang));
     if (SIZES.indexOf(size) < 0) return Promise.reject(new Error("size must be one of " + SIZES.join(", ")));
@@ -341,6 +367,7 @@
           });
         }
         var c = choose(chosen);
+        if (!c && chosen.length) { nf = chosen.length; return next(chosen); }   /* a 1-line program holds one fault, whatever was asked */
         if (!c) throw new Error("not enough fault sites in this " + lang + " program");
         /* with several faults, each one must matter on its own; faults that cannot compile or parse always do */
         if (nf === 1 || certain.indexOf(c.kind) >= 0) return next(chosen.concat([c]));

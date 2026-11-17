@@ -705,5 +705,412 @@
   "    std::cout << \"== \" << %N% << \" self-tests, \" << fails << \" failed ==\" << std::endl;",
   "    return fails ? 1 : 0;",
   "}"
- ]
+ ],
+ "snippets": [
+  {
+   "id": "sum",
+   "size": 1,
+   "p": {
+    "A": [
+     1,
+     99
+    ],
+    "B": [
+     1,
+     99
+    ],
+    "C": [
+     1,
+     99
+    ],
+    "D": [
+     2,
+     9
+    ]
+   },
+   "code": [
+    "#include <iostream>",
+    "int main() { std::cout << (@A@ + @B@ + @C@) §wrong_operator§/§*§ @D@ << §undefined_name§std::endl§std::endll§; }"
+   ]
+  },
+  {
+   "id": "slice",
+   "size": 1,
+   "p": {
+    "W": [
+     "meridian",
+     "parallel",
+     "sandbox",
+     "compiler",
+     "diagnose",
+     "library",
+     "terminal",
+     "debugger"
+    ],
+    "A": [
+     3,
+     6
+    ],
+    "B": [
+     1,
+     99
+    ]
+   },
+   "code": [
+    "#include <iostream>",
+    "int main() { std::cout.§undefined_name§write§writ§(&\"@W@\"[§off_by_one§1§0§], §type_mismatch§@A@ - 1§\"@A@\" - 1§) << @B@ << \"\\n\"; }"
+   ]
+  },
+  {
+   "id": "parity",
+   "size": 1,
+   "p": {
+    "A": [
+     1,
+     99
+    ],
+    "B": [
+     2,
+     12
+    ]
+   },
+   "code": [
+    "#include <iostream>",
+    "int main() { int n = @A@; std::cout << (n % 2 §inverted_condition§==§!=§ 0 ? \"even \" : \"odd \") << n §wrong_operator§*§-§ @B@ << \"\\n\"; }"
+   ]
+  },
+  {
+   "id": "factorial",
+   "size": 5,
+   "p": {
+    "A": [
+     3,
+     10
+    ]
+   },
+   "code": [
+    "#include <iostream>",
+    "int main() {",
+    "    long total = 1; for (int i = 1; i §off_by_one§<=§<§ @A@; i++) total §wrong_operator§*=§+=§ i;",
+    "    std::cout << @A@ << \" \" << §undefined_name§total§totl§ << \"\\n\";",
+    "}"
+   ]
+  },
+  {
+   "id": "clamp",
+   "size": 5,
+   "p": {
+    "A": [
+     1,
+     50
+    ],
+    "B": [
+     5,
+     20
+    ],
+    "C": [
+     25,
+     60
+    ]
+   },
+   "code": [
+    "#include <algorithm>",
+    "#include <iostream>",
+    "int clamp(int x, int lo, int hi) { return x §inverted_condition§<§>§ lo ? §wrong_return§lo§hi§ : std::min(x, hi); }",
+    "int main() { std::cout << clamp(@A@, @B@, @C@) << \" \" << §undefined_name§clamp§clmap§(-@A@, @B@, @C@) << \"\\n\"; }"
+   ]
+  },
+  {
+   "id": "vowels",
+   "size": 5,
+   "p": {
+    "W": [
+     "meridian",
+     "parallel",
+     "sandbox",
+     "compiler",
+     "diagnose",
+     "library",
+     "terminal",
+     "debugger"
+    ]
+   },
+   "code": [
+    "#include <algorithm>",
+    "#include <iostream>",
+    "#include <string>",
+    "int main() { std::string w = \"@W@\"; auto v = std::count_if(w.begin(), w.end(), [](char c) { return std::string(\"aeiou\").find(c) §inverted_condition§!=§==§ std::string::npos; });",
+    "    std::cout << std::string(w.§off_by_one§rbegin()§rbegin() + 1§, w.rend()) << \" \" << §undefined_name§v§vv§ << \"\\n\"; }"
+   ]
+  },
+  {
+   "id": "primes",
+   "size": 10,
+   "p": {
+    "A": [
+     20,
+     200
+    ]
+   },
+   "code": [
+    "#include <iostream>",
+    "bool is_prime(int n) {",
+    "    for (int d = 2; d * d §off_by_one§<=§<§ n; d++) if (n % d §inverted_condition§==§!=§ 0) return false;",
+    "    §wrong_return§return n >= 2;§return true;§",
+    "}",
+    "int main() {",
+    "    int count = 0, last = 0;",
+    "    for (int n = 0; n < @A@; n++) if (§undefined_name§is_prime§is_prim§(n)) { count++; last = n; }",
+    "    std::cout << count << \" \" << last << \"\\n\";",
+    "}"
+   ]
+  },
+  {
+   "id": "gcd",
+   "size": 10,
+   "p": {
+    "A": [
+     12,
+     240
+    ],
+    "B": [
+     8,
+     180
+    ]
+   },
+   "code": [
+    "#include <iostream>",
+    "int gcd(int a, int b) {",
+    "    while (b) { int t = §wrong_operator§a % b§b % a§; a = b; b = t; }",
+    "    §wrong_return§return a;§return b;§",
+    "}",
+    "int lcm(int a, int b) { return a / §undefined_name§gcd§gdc§(a, b) * b; }",
+    "int main() {",
+    "    std::cout << gcd(@A@, @B@) << \" \" << lcm(@A@, @B@) << \"\\n\";",
+    "    return 0;",
+    "}"
+   ]
+  },
+  {
+   "id": "rle",
+   "size": 25,
+   "p": {
+    "W": [
+     "aaabccdddd",
+     "wwwwbbbwwwww",
+     "xxyzzzzzzx",
+     "mmmmmmnnooop",
+     "kkkkkkkkqrrs",
+     "abbcccdddde"
+    ]
+   },
+   "code": [
+    "#include <iostream>",
+    "#include <string>",
+    "std::string encode(const std::string &s) {",
+    "    std::string out;",
+    "    for (size_t i = 0, j; i < s.size(); i = j) {",
+    "        for (j = i; j < s.size() && s[j] == s[i]; j++) {}",
+    "        out += std::to_string(§off_by_one§j - i§j - i - 1§) + s[i];",
+    "    }",
+    "    return out;",
+    "}",
+    "",
+    "std::string decode(const std::string &s) {",
+    "    std::string out;",
+    "    int num = 0;",
+    "    for (char c : s) {",
+    "        if (§inverted_condition§c >= '0' && c <= '9'§c < '0' || c > '9'§) num = num * 10 + (c - '0');",
+    "        else { out += std::string(num, c); num = 0; }",
+    "    }",
+    "    §wrong_return§return out;§return s;§",
+    "}",
+    "",
+    "int main() {",
+    "    std::string text = \"@W@\", packed = encode(text);",
+    "    std::cout << packed << \" \" << std::boolalpha << (§undefined_name§decode§decod§(packed) == text) << \" \" << text.size() << \"\\n\";",
+    "}"
+   ]
+  },
+  {
+   "id": "ledger",
+   "size": 25,
+   "p": {
+    "A": [
+     20,
+     90
+    ],
+    "B": [
+     10,
+     80
+    ],
+    "C": [
+     5,
+     60
+    ],
+    "D": [
+     30,
+     120
+    ]
+   },
+   "code": [
+    "#include <iostream>",
+    "#include <string>",
+    "#include <utility>",
+    "#include <vector>",
+    "",
+    "bool apply(int &balance, const std::string &kind, int amount) {",
+    "    if (kind == \"deposit\") { balance §wrong_operator§+=§-=§ amount; return true; }",
+    "    if (amount §inverted_condition§>§<§ balance) return false;",
+    "    balance -= amount;",
+    "    return true;",
+    "}",
+    "",
+    "int main() {",
+    "    std::vector<std::pair<std::string, int>> moves = { { \"deposit\", @A@ }, { \"withdraw\", @B@ }, { \"deposit\", @C@ }, { \"withdraw\", @D@ }, { \"withdraw\", @B@ } };",
+    "    int balance = 0, rejected = 0;",
+    "    std::vector<int> history;",
+    "    for (const auto &m : moves) {",
+    "        if (!apply(balance, m.first, §type_mismatch§m.second§m.first§)) §undefined_name§rejected§rejectd§++;",
+    "        history.push_back(balance);",
+    "    }",
+    "    std::cout << \"balance \" << balance << \" rejected \" << rejected << \" moves \" << moves.size() << \"\\nhistory\";",
+    "    for (size_t i = 0; i < §off_by_one§history.size()§history.size() - 1§; i++) std::cout << \" \" << history[i];",
+    "    std::cout << \"\\n\";",
+    "}"
+   ]
+  },
+  {
+   "id": "stats",
+   "size": 50,
+   "p": {
+    "A": [
+     1,
+     9999
+    ],
+    "B": [
+     7,
+     20
+    ]
+   },
+   "code": [
+    "#include <iostream>",
+    "#include <map>",
+    "#include <numeric>",
+    "#include <vector>",
+    "std::vector<int> lcg(int seed, int n) {",
+    "    std::vector<int> out(n);",
+    "    for (int &v : out) v = (seed = (seed * 75 §wrong_operator§+§-§ 74) % 65537) % 100;",
+    "    return out;",
+    "}",
+    "",
+    "std::vector<int> insertion_sort(std::vector<int> a) {",
+    "    for (size_t i = 1; i < a.size(); i++) {",
+    "        int key = a[i];",
+    "        size_t j = i;",
+    "        while (j > 0 && a[j - 1] §inverted_condition§>§<§ key) {",
+    "            a[j] = a[j - 1];",
+    "            j--;",
+    "        }",
+    "        a[j] = key;",
+    "    }",
+    "    return a;",
+    "}",
+    "",
+    "int median(const std::vector<int> &xs) {",
+    "    size_t mid = xs.size() / 2;",
+    "    if (xs.size() % 2 §inverted_condition§==§!=§ 1) return xs[mid];",
+    "    return (xs[mid - 1] + xs[mid]) / 2;",
+    "}",
+    "",
+    "int mode(const std::vector<int> &xs) {",
+    "    std::map<int, int> counts;",
+    "    for (int x : xs) §undefined_name§counts§count§[x]++;",
+    "    int best = xs[0];",
+    "    for (int x : xs) if (counts[x] > counts[best]) best = x;",
+    "    §wrong_return§return best;§return xs.back();§",
+    "}",
+    "",
+    "void show(const char *label, const std::vector<int> &xs) {",
+    "    std::cout << label;",
+    "    for (size_t i = 0; i < §off_by_one§xs.size()§xs.size() - 1§; i++) std::cout << \" \" << xs[i];",
+    "    std::cout << \"\\n\";",
+    "}",
+    "",
+    "int main() {",
+    "    std::vector<int> data = lcg(@A@, @B@), s = insertion_sort(data);",
+    "    show(\"data:\", data);",
+    "    show(\"sorted:\", s);",
+    "    std::cout << \"min \" << s.front() << \" max \" << s.back() << \" sum \" << std::accumulate(data.begin(), data.end(), 0) << \"\\n\";",
+    "    std::cout << \"median \" << median(s) << \" mode \" << mode(data) << \"\\n\";",
+    "}"
+   ]
+  },
+  {
+   "id": "cipher",
+   "size": 50,
+   "p": {
+    "A": [
+     1,
+     25
+    ],
+    "W": [
+     "the quick brown fox jumps over the lazy dog",
+     "pack my box with five dozen liquor jugs",
+     "sphinx of black quartz judge my vow",
+     "how vexingly quick daft zebras jump"
+    ],
+    "V": [
+     "radar",
+     "civic",
+     "kayak",
+     "rotor",
+     "stats"
+    ]
+   },
+   "code": [
+    "#include <iostream>",
+    "#include <sstream>",
+    "#include <string>",
+    "#include <vector>",
+    "",
+    "std::string shift(std::string text, int key) {",
+    "    for (char &c : text)",
+    "        if (c >= 'a' && c <= 'z') c = static_cast<char>((c - 'a' §wrong_operator§+§-§ key + 26) % 26 + 'a');",
+    "    return text;",
+    "}",
+    "",
+    "std::string longest(const std::vector<std::string> &words) {",
+    "    std::string best;",
+    "    for (const auto &w : words) if (w.size() §inverted_condition§>§<§ best.size()) best = w;",
+    "    return best;",
+    "}",
+    "",
+    "bool is_palindrome(const std::string &w) {",
+    "    size_t i = 0, j = w.size() §off_by_one§- 1§§;",
+    "    while (i < j) {",
+    "        if (w[i] != w[j]) §wrong_return§return false;§return true;§",
+    "        i++;",
+    "        j--;",
+    "    }",
+    "    return true;",
+    "}",
+    "",
+    "int main() {",
+    "    const std::string sentence = \"@W@\";",
+    "    std::vector<std::string> words;",
+    "    std::istringstream in(sentence + \" level @V@ noon\");",
+    "    for (std::string w; in >> w;) words.push_back(w);",
+    "    std::string secret = shift(sentence, @A@);",
+    "    std::cout << secret << \"\\n\" << std::boolalpha << (shift(secret, 26 - @A@) == sentence) << \"\\n\";",
+    "    std::cout << \"words \" << words.size() << \" longest \" << §undefined_name§longest§longst§(words) << \"\\n\";",
+    "    int count = 0;",
+    "    for (const auto &w : words) count += is_palindrome(w);",
+    "    std::cout << \"palindromes \" << count << \"\\n\";",
+    "}"
+   ]
+  }
+ ],
+ "minProgram": 2,
+ "snippetNote": "C++ needs an #include and main, so a 1-line case is the smallest valid program: 2 lines whose main body is one statement."
 }

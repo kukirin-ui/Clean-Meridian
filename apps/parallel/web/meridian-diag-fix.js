@@ -1,16 +1,28 @@
 /* Meridian Diag fix: Diagnose's code-fix step for whole programs (the generator's cases, Code on request).
-   window.MeridianDiag.fixCase(caseObj) -> Promise<{ files: [{ path, text }], note, slice, changed, model, cards }>
+   window.MeridianDiag.fixCase(caseObj, opts) -> Promise<{ files: [{ path, text }], note, slice, changed, model, cards, reply?, candidates? }>
+   window.MeridianDiag.fixCandidates(caseObj, n, opts) -> Promise<[{ files, note, changed, temperature, ... }]>
+     opts: candidates n (1-3)  fixCase samples n replies (temperatures 0.2, 0.6, 0.9) and returns the first changed one,
+                               all of them in .candidates; the caller verifies each (Agentless: sample, then test).
+           feedback { files, error }  self-debug: an earlier attempt and the error it got go into the prompt.
+           editable [paths]    only these files may change (Code on request locks its tests; or repairs only the tests).
+           goal "<text>"       replaces the default task line (e.g. "the test file is broken, fix only it").
+           sample k            use temperature k of 0.2, 0.6, 0.9 for a single reply.
    Built on the existing Diagnose engine, which it does not change:
      1. read   MeridianDiag.readError / snapshot / classify (meridian-diag.js) read the real error the Sandbox printed:
                its key line and failure family; every file:line the error names is taken from the text (per language).
      2. slice  for a program over SMALL_LINES, only the error, the lines around each named line, the whole function they
                sit in and the functions those lines call go to the model (about 50-300 lines, numbered with the real
                line numbers). A program of up to 5000 lines is sliced the same way; the Sandbox always runs all of it.
-     3. ask    the model returns EDIT blocks on those line numbers. Models, in order: a model set with setModel() (the
-               integrator can point it at Code on request's runner), Chat's engine through Meridian Core (prm.engine, a
-               Core "http" job, the way Chat itself asks it), then the online platform saved in Parallel (Parallel's
-               existing ask channel, MeridianPhone.askNetStart). No new bridge method.
-     4. apply  edits go back into the whole file, bottom-up, only inside the lines the model was shown.
+     3. ask    the model rewrites whole regions (the function or block around the error) and answers with one JSON object
+               { cause, regions: [{ file, start, end, code }] } (1-3 regions). Whole regions, not diffs: small models
+               apply a whole-region rewrite far more reliably than a line-exact edit (Aider's finding). Chat's local
+               llama-server gets the JSON schema in response_format, so its decoder cannot leave the form at all.
+               Models, in order: a model set with setModel() (Code on request's runner), Chat's engine through Meridian
+               Core (prm.engine, a Core "http" job, the way Chat itself asks it), then the online platform saved in
+               Parallel (Parallel's existing ask channel, MeridianPhone.askNetStart). No new bridge method.
+               Replies that are not JSON are still read: a JSON object inside text or a fence, the old EDIT blocks, a
+               fenced code block for a single suggested region, or a whole small file.
+     4. apply  regions go back into the whole file, bottom-up, only inside the lines the model was shown.
    The prompt also carries what the ICM router (meridian-router.js, kind "diagnose") picked for the error: proven fixes, the
    pinned skill card for the language (types, interfaces, errors) and a recipe, or nothing; cards = [{ id, version, src }].
    The case's faults list is never read here: it is the generator's answer key, and Diagnose must find the fault from the
@@ -133,15 +145,20 @@
   }
   function count(segs) { return segs.reduce(function (n, s) { return n + s.b - s.a + 1; }, 0); }
 
-  function makeSlice(c, files) {
-    var total = files.reduce(function (n, f) { return n + f.L.length; }, 0);
-    if (total <= SMALL_LINES) return { whole: true, segs: files.map(function (f) { return { file: f.path, a: 1, b: f.L.length }; }), total: total, hits: [] };
-    var err = String((c.error && c.error.text) || ""), lang = c.lang, segs = [], hits = locations(err, files);
+  /* the lines the error points at, best first */
+  function hitsOf(c, files) {
+    var err = String((c.error && c.error.text) || ""), lang = c.lang, hits = locations(err, files);
     /* no file:line in the error (wrong output, a bare exception): names the error mentions, then printed text that differs */
     if (!hits.length) hits = namedLines(err, files, lang);
     if (!hits.length) hits = outputLines(c, files);
     if (!hits.length) files.forEach(function (f) { var m = mainLine(f.L, lang); if (m) hits.push({ file: f.path, line: m }); });
-    hits = hits.slice(0, 6);
+    return hits.slice(0, 6);
+  }
+  function makeSlice(c, files) {
+    var total = files.reduce(function (n, f) { return n + f.L.length; }, 0), hits = hitsOf(c, files);
+    /* a short program is shown whole; its hits still pick the regions the model is asked to rewrite */
+    if (total <= SMALL_LINES) return { whole: true, segs: files.map(function (f) { return { file: f.path, a: 1, b: f.L.length }; }), total: total, hits: hits };
+    var lang = c.lang, segs = [];
     /* 1. each named line: its function (cut to BLOCK_MAX), at least AROUND lines either side */
     hits.forEach(function (h) {
       var f = files.filter(function (x) { return x.path === h.file; })[0];
@@ -204,6 +221,55 @@
     return L.length ? 1 : 0;
   }
 
+  /* ---------- the regions the model is asked to rewrite whole ---------- */
+  var MAX_REGIONS = 3, REGION_AROUND = 8, REGION_MAX = 120;
+  function fileOf(files, p) { return files.filter(function (x) { return x.path === p; })[0]; }
+  function headName(line) {
+    var m = /\b(?:def|class|function|fn|func|module)\s+([\w.:]+)/.exec(line || "") || /([A-Za-z_]\w*)\s*\([^()]*\)?[^()]*$/.exec(line || "");
+    return m ? m[1] : "";
+  }
+  /* where called functions are defined in files that may change */
+  function defsOf(names, files, lang, ok) {
+    var out = [];
+    names.forEach(function (name) {
+      files.some(function (f) {
+        if (!ok(f.path)) return false;
+        var re = defRe(lang, name);
+        for (var i = 0; i < f.L.length; i++) if (re.test(f.L[i])) { var b = blockFrom(f.L, i + 1, lang); out.push({ file: f.path, a: i + 1, b: Math.min(b[1], i + REGION_MAX), name: name }); return true; }
+        return false;
+      });
+    });
+    return out;
+  }
+  /* The function (or a few lines) around each hit, then the functions the failing line calls. When the hit is in a file
+     that may not change (a locked test), the bug is in what that line calls, so those definitions are the regions. */
+  function regionsFor(c, files, sl, ok) {
+    var lang = c.lang, out = [];
+    sl.hits.forEach(function (h) {
+      var f = fileOf(files, h.file); if (!f) return;
+      var blk = enclosing(f.L, h.line, lang);
+      if (ok(h.file)) {
+        if (blk && blk[1] - blk[0] < REGION_MAX) out.push({ file: h.file, a: blk[0], b: blk[1], name: headName(f.L[blk[0] - 1]) });
+        else out.push({ file: h.file, a: h.line - REGION_AROUND, b: h.line + REGION_AROUND });
+      }
+      var names = calls(f.L.slice(Math.max(0, h.line - 2), h.line + 1).join("\n"));
+      if (!ok(h.file) && !names.length && blk) names = calls(f.L.slice(blk[0] - 1, blk[1]).join("\n"));
+      defsOf(names, files, lang, ok).forEach(function (r) { out.push(r); });
+    });
+    /* only lines the model is shown; overlapping regions become one */
+    var clipped = [];
+    out.forEach(function (r) {
+      var s = sl.segs.filter(function (x) { return x.file === r.file && x.a <= r.b && x.b >= r.a; })[0]; if (!s) return;
+      var a = Math.max(r.a, s.a), b = Math.min(r.b, s.b), f = fileOf(files, r.file);
+      while (b > a && !String(f.L[b - 1]).trim()) b--;   /* a Python block ends at the next header: its trailing blank lines are not part of it */
+      var same = clipped.filter(function (x) { return x.file === r.file && a <= x.b + 1 && b >= x.a - 1; })[0];
+      if (same) { same.a = Math.min(same.a, a); same.b = Math.max(same.b, b); if (same.name !== r.name) same.name = ""; }
+      else clipped.push({ file: r.file, a: a, b: b, name: r.name || "" });
+    });
+    if (!clipped.length) clipped = sl.segs.filter(function (s) { return ok(s.file); }).map(function (s) { return { file: s.file, a: s.a, b: s.b, name: "" }; });
+    return clipped.slice(0, MAX_REGIONS + 1);
+  }
+
   /* ---------- the prompt ---------- */
   function numbered(f, s) { var out = []; for (var i = s.a; i <= s.b; i++) out.push(i + "| " + f.L[i - 1]); return out.join("\n"); }
   function errorPart(c) {
@@ -211,22 +277,55 @@
     if (t.length > ERR_CHARS) t = t.slice(0, ERR_CHARS / 4) + "\n[...]\n" + t.slice(-ERR_CHARS * 3 / 4);
     return t;
   }
-  function prompt(c, files, sl, reading, knowledge) {
-    var lang = LABEL[c.lang] || c.lang, parts = [];
+  /* self-debug: what an earlier attempt changed (common lines cut from both ends) and the error it got next */
+  function attemptPart(files, fb) {
+    var out = [];
+    (fb.files || []).forEach(function (g) {
+      var f = fileOf(files, g.path); if (!f) return;
+      var a = f.L, b = String(g.text == null ? "" : g.text).split("\n"), s = 0, ea = a.length, eb = b.length;
+      while (s < ea && s < eb && a[s] === b[s]) s++;
+      while (ea > s && eb > s && a[ea - 1] === b[eb - 1]) { ea--; eb--; }
+      if (s === ea && s === eb) return;
+      var nl = b.slice(s, eb); if (nl.length > 60) nl = nl.slice(0, 60).concat(["[... " + (eb - s - 60) + " more lines]"]);
+      out.push(g.path + (ea > s ? " lines " + (s + 1) + "-" + ea + " were replaced with:\n" : " got these lines after line " + s + ":\n") + (nl.join("\n") || "(nothing: the lines were deleted)"));
+    });
+    var err = String(fb.error || "").replace(/\r/g, ""); if (err.length > 1500) err = err.slice(0, 300) + "\n[...]\n" + err.slice(-1200);
+    return "An earlier attempt was tested and failed. " + (out.length ? "It changed:\n" + out.join("\n\n") : "It changed nothing.") +
+      "\nThe test run then printed:\n" + (err || "(no output)") + "\nDo not repeat that attempt; fix the real cause.";
+  }
+  /* x: { regions, ok, feedback, goal } (all optional, so the old five-argument call still works) */
+  function prompt(c, files, sl, reading, knowledge, x) {
+    x = x || {};
+    var lang = LABEL[c.lang] || c.lang, parts = [], ok = x.ok || function () { return true; };
     parts.push("Language: " + lang + ". Build: " + ((c.run && c.run.build) || "(none)") + ". Run: " + ((c.run && c.run.cmd) || "") + ".");
     parts.push("The program fails. What the real run printed (exit " + (c.error && c.error.exit != null ? c.error.exit : "?") + ", from " + ((c.error && c.error.tool) || "the run") + "):\n" + errorPart(c));
     if (reading) parts.push("Diagnose's reading of the error: " + reading);
     /* it ran to the end but printed the wrong thing: the expected output is the test it failed, as a user's test would show */
     if (c.error && Number(c.error.exit) === 0 && c.expect) parts.push("It runs, but its output is wrong. The expected output starts:\n" + String(c.expect).split("\n").slice(0, 15).join("\n"));
-    var code = sl.segs.map(function (s) { var f = files.filter(function (x) { return x.path === s.file; })[0]; return "=== " + s.file + " lines " + s.a + "-" + s.b + " of " + f.L.length + " ===\n" + numbered(f, s); }).join("\n\n");
+    var code = sl.segs.map(function (s) { var f = fileOf(files, s.file); return "=== " + s.file + " lines " + s.a + "-" + s.b + " of " + f.L.length + " ===\n" + numbered(f, s); }).join("\n\n");
     parts.push((sl.whole ? "The whole program" : "The parts of the program that matter (" + sl.total + " lines in all; lines not shown are correct and stay as they are)") +
       ". Each line starts with its line number and \"| \", which are not part of the code:\n" + code);
-    /* the ICM router's cards go before the reply rules, so the last thing the model reads is still the EDIT form */
+    /* the ICM router's cards go before the reply rules, so the last thing the model reads is still the reply form */
     if (knowledge) parts.push("Knowledge for this error (picked by the ICM router; it is guidance, not part of the program):\n" + knowledge);
-    parts.push("Fix the cause of the failure with the smallest change. Reply with edits in exactly this form and nothing else:\n" +
-      "EDIT <file> <first line>-<last line>\n<the new text for those lines, without line numbers, with the original indentation>\nEND\n" +
-      "The new text replaces the given lines (it may have more or fewer lines). Leave it empty to delete them. Only edit lines that are shown.");
-    return { system: "You fix bugs in programs. You answer only with EDIT blocks.", user: parts.join("\n\n") };
+    if (x.feedback) parts.push(attemptPart(files, x.feedback));
+    var may = files.map(function (f) { return f.path; }).filter(ok), regs = x.regions || [];
+    var first = regs[0] || { file: may[0] || "", a: 1, b: 1 };
+    parts.push((x.goal || "Fix the cause of the failure.") +
+      (may.length < files.length ? " Only " + may.join(", ") + " may change; the other files are shown for reference and stay as they are." : "") +
+      " Rewrite whole regions: for each region give its first and last line number and ALL of its new lines (the whole function or block, not only the changed line)," +
+      " with the original indentation and without the line numbers. 1 to " + MAX_REGIONS + " regions, only lines that are shown." +
+      (regs.length ? "\nThe regions around the error: " + regs.map(function (r) { return r.file + " " + r.a + "-" + r.b + (r.name ? " (" + r.name + ")" : ""); }).join(", ") + "." : "") +
+      "\nReply with one JSON object and nothing else, in this form:\n" +
+      JSON.stringify({ cause: "<one sentence: what is wrong>", regions: [{ file: first.file, start: first.a, end: first.b, code: "<all new lines for " + first.a + "-" + first.b + ">" }] }));
+    return { system: "You fix bugs in programs. You answer only with one JSON object.", user: parts.join("\n\n") };
+  }
+  /* the reply form as a JSON schema: llama-server turns it into a grammar, so a small model's reply always parses;
+     the file enum keeps it to the files that may change */
+  function schemaFor(paths) {
+    return { type: "object", additionalProperties: false, required: ["cause", "regions"], properties: {
+      cause: { type: "string", maxLength: 300 },
+      regions: { type: "array", minItems: 1, maxItems: MAX_REGIONS, items: { type: "object", additionalProperties: false, required: ["file", "start", "end", "code"], properties: {
+        file: { type: "string", enum: paths }, start: { type: "integer", minimum: 1 }, end: { type: "integer", minimum: 0 }, code: { type: "string" } } } } } };
   }
   function readingOf(c) {
     try {
@@ -236,31 +335,115 @@
     } catch (e) { return ""; }
   }
 
-  /* ---------- the reply: EDIT blocks -> whole files ---------- */
+  /* ---------- the reply -> edits [{ file, a, b, lines }] ---------- */
+  function stripThink(t) { return String(t || "").replace(/\r/g, "").replace(/<think>[\s\S]*?(<\/think>|$)/g, ""); }
+  function cleanLines(body) {
+    body = String(body).replace(/\n$/, ""); var lines = body === "" ? [] : body.split("\n");
+    lines = lines.filter(function (l, i) { return !(i === 0 || i === lines.length - 1) || !/^\s*```/.test(l); });   /* a fence around the text */
+    if (lines.length && lines.every(function (l) { return /^\s*\d+\| ?/.test(l); })) lines = lines.map(function (l) { return l.replace(/^\s*\d+\| ?/, ""); });   /* echoed numbers */
+    return lines;
+  }
+  /* the first balanced JSON value in free text that want() accepts (strings and escapes respected) */
+  function firstJson(t, want) {
+    for (var start = 0, tries = 0; tries < 8; tries++) {
+      var i = t.slice(start).search(/[{\[]/); if (i < 0) return null; i += start;
+      var depth = 0, str = false, esc = false;
+      for (var j = i; j < t.length; j++) {
+        var ch = t[j];
+        if (str) { if (esc) esc = false; else if (ch === "\\") esc = true; else if (ch === "\"") str = false; continue; }
+        if (ch === "\"") str = true;
+        else if (ch === "{" || ch === "[") depth++;
+        else if ((ch === "}" || ch === "]") && --depth === 0) { try { var v = JSON.parse(t.slice(i, j + 1)); if (want(v)) return v; } catch (e) { } break; }
+      }
+      start = i + 1;
+    }
+    return null;
+  }
+  function jsonOf(t, want) {
+    var s = t.trim(), v;
+    try { v = JSON.parse(s); if (want(v)) return v; } catch (e) { }
+    var m = /```(?:json)?[ \t]*\n([\s\S]*?)\n?```/.exec(s);
+    if (m) { try { v = JSON.parse(m[1]); if (want(v)) return v; } catch (e) { } }
+    return firstJson(s, want);
+  }
+  function listOf(j) {
+    if (!j || typeof j !== "object") return [];
+    if (Array.isArray(j)) return j.filter(function (x) { return x && typeof x === "object"; });
+    var l = j.regions || j.edits || j.changes || j.fixes;
+    if (Array.isArray(l)) return l.filter(function (x) { return x && typeof x === "object"; });
+    return j.start != null || j.from != null ? [j] : [];
+  }
+  function pick(o, keys) { for (var i = 0; i < keys.length; i++) if (o[keys[i]] != null) return o[keys[i]]; return null; }
+  /* a region that names no file: the one file, else the suggested region or shown segment holding its first line */
+  function placeOf(a, files, hint) {
+    if (files.length === 1) return files[0];
+    var pools = [hint.regions || [], hint.segs || []];
+    for (var k = 0; k < pools.length; k++) { var r = pools[k].filter(function (s) { return s.a <= a && s.b >= a; })[0]; if (r) return matchFile(r.file, files); }
+    return null;
+  }
+  function parseRegions(reply, files, hint) {
+    hint = hint || {};
+    var j = jsonOf(stripThink(reply), function (v) { return listOf(v).length > 0; }), out = [];
+    listOf(j).forEach(function (it) {
+      var a = Number(pick(it, ["start", "first", "from"])), b = Number(pick(it, ["end", "last", "to"])), code = pick(it, ["code", "text", "replacement", "new", "lines"]);
+      if (!(a >= 1) || !(b >= 0) || code == null) return;
+      code = (Array.isArray(code) ? code.map(String).join("\n") : String(code)).replace(/\r/g, "");
+      if (/^\s*<[^>\n]*>\s*$/.test(code)) return;   /* the form's placeholder copied back */
+      if (code.indexOf("\n") < 0 && b > a && /\\n/.test(code)) code = code.replace(/\\n/g, "\n").replace(/\\t/g, "\t");   /* escaped twice */
+      var f = it.file || it.path ? matchFile(it.file || it.path, files) : placeOf(a, files, hint);
+      if (f) out.push({ file: f.path, a: a, b: b, lines: cleanLines(code) });
+    });
+    return { edits: out, cause: j && !Array.isArray(j) && typeof j.cause === "string" ? j.cause.trim().slice(0, 300) : "" };
+  }
+  /* the old form, kept as a fallback for online models that still answer with it */
   function parseEdits(reply, files) {
-    var t = String(reply || "").replace(/\r/g, "").replace(/^ANSWER:\s*/m, ""), out = [], re = /^EDIT\s+(\S+)\s+(\d+)\s*-\s*(\d+)\s*\n([\s\S]*?)^END\s*$/gm, m;
+    var t = stripThink(reply).replace(/^ANSWER:\s*/m, ""), out = [], re = /^EDIT\s+(\S+)\s+(\d+)\s*-\s*(\d+)\s*\n([\s\S]*?)^END\s*$/gm, m;
     while ((m = re.exec(t))) {
       var f = matchFile(m[1], files); if (!f) continue;
-      var body = m[4].replace(/\n$/, ""), lines = body === "" ? [] : body.split("\n");
-      lines = lines.filter(function (l, i) { return !(i === 0 || i === lines.length - 1) || !/^\s*```/.test(l); });   /* a fence around the text */
-      if (lines.length && lines.every(function (l) { return /^\s*\d+\| ?/.test(l); })) lines = lines.map(function (l) { return l.replace(/^\s*\d+\| ?/, ""); });   /* echoed numbers */
-      out.push({ file: f.path, a: Number(m[2]), b: Number(m[3]), lines: lines });
+      out.push({ file: f.path, a: Number(m[2]), b: Number(m[3]), lines: cleanLines(m[4]) });
     }
     return out;
   }
-  function fencedWhole(reply) { var m = /```[\w+#-]*\n([\s\S]*?)\n```/.exec(String(reply || "")); return m ? m[1] : null; }
-  function applyEdits(files, edits, sl) {
+  function fencedWhole(reply) { var m = /```[\w+#-]*\n([\s\S]*?)\n```/.exec(stripThink(reply)); return m ? m[1] : null; }
+  /* a bare code block is taken as the rewrite only when exactly one region was suggested: otherwise its place is a guess */
+  function fencedRegion(reply, regs) {
+    if (regs.length !== 1) return null;
+    var m = /```(?!json)[\w+#-]*\n([\s\S]*?)\n```/.exec(stripThink(reply));
+    return m ? [{ file: regs[0].file, a: regs[0].a, b: regs[0].b, lines: cleanLines(m[1]) }] : null;
+  }
+  /* small models often drop a region's leading indentation, or repeat the line just outside the region */
+  function tidy(e, f) {
+    if (e.a < 1 || e.b > f.L.length) return e;
+    var orig = f.L.slice(e.a - 1, e.b), lines = e.lines.slice();
+    var o = orig.filter(function (l) { return l.trim(); })[0], n = lines.filter(function (l) { return l.trim(); })[0];
+    if (o != null && n != null) {
+      var oi = /^[ \t]*/.exec(o)[0], ni = /^[ \t]*/.exec(n)[0];
+      if (ni.length < oi.length && oi.indexOf(ni) === 0) { var add = oi.slice(ni.length); lines = lines.map(function (l) { return l.trim() ? add + l : l; }); }
+    }
+    var above = f.L[e.a - 2], below = f.L[e.b];
+    if (lines.length > 1 && above != null && above.trim() && lines[0].trim() === above.trim() && (orig[0] || "").trim() !== above.trim()) lines.shift();
+    if (lines.length > 1 && below != null && below.trim() && lines[lines.length - 1].trim() === below.trim() && (orig[orig.length - 1] || "").trim() !== below.trim()) lines.pop();
+    return { file: e.file, a: e.a, b: e.b, lines: lines };
+  }
+  function applyEdits(files, edits, sl, ok) {
     var applied = [], refused = [];
+    ok = ok || function () { return true; };
     function shown(e) { return sl.segs.some(function (s) { return s.file === e.file && e.a >= s.a - 2 && e.b <= s.b + 2; }); }
     files.forEach(function (f) {
       var mine = edits.filter(function (e) { return e.file === f.path; }).sort(function (x, y) { return y.a - x.a; }), lastA = Infinity;
       mine.forEach(function (e) {
-        if (e.a < 1 || e.b < e.a - 1 || e.b > f.L.length || e.b >= lastA || !shown(e)) { refused.push(e.file + " " + e.a + "-" + e.b); return; }
-        f.L.splice(e.a - 1, e.b - e.a + 1, ...e.lines);   /* bottom-up, so earlier line numbers still hold */
+        if (!ok(e.file) || e.a < 1 || e.b < e.a - 1 || e.b > f.L.length || e.b >= lastA || !shown(e)) { refused.push(e.file + " " + e.a + "-" + e.b); return; }
+        f.L.splice.apply(f.L, [e.a - 1, e.b - e.a + 1].concat(e.lines));   /* bottom-up, so earlier line numbers still hold */
         lastA = e.a; applied.push(e.file + " " + e.a + "-" + e.b);
       });
     });
     return { applied: applied, refused: refused };
+  }
+  function unusable(raw) {
+    var t = stripThink(raw).trim();
+    if (!String(raw || "").trim()) return "The model returned nothing.";
+    if (!t) return "The model returned only its thinking and no answer (" + String(raw).length + " characters).";
+    return "The model's reply had no usable edit (no JSON regions, no EDIT block). It returned: \"" + t.slice(0, 200).replace(/\s+/g, " ") + (t.length > 200 ? "…" : "") + "\"";
   }
 
   /* ---------- the model ---------- */
@@ -268,27 +451,41 @@
   function setModel(fn) { custom = typeof fn === "function" ? fn : null; }
   function engine() { try { var e = W.MeridianBus && W.MeridianBus.read("prm.engine"); return e && e.data && e.data.url ? e.data : null; } catch (e) { return null; } }
   function coreReady() { try { return !!(W.MeridianWork && W.MeridianData && W.MeridianWork.available() === "1"); } catch (e) { return false; } }
-  /* Chat's engine through Core: a Core "http" job, read back from the tlm.work.parallel port (as Chat's coreAnswer does) */
+  /* Chat's engine through Core: a Core "http" job to its OpenAI-style /v1/chat/completions, read back from the
+     tlm.work.parallel port (as Chat's coreAnswer does). response_format json_schema makes llama-server decode under the
+     schema's grammar. Thinking is switched off: a small thinking model otherwise spends the whole token budget thinking
+     and never reaches the answer. A server that refuses the schema (HTTP 4xx/5xx) is asked once more without it. */
   function askCore(p, eng) {
-    return new Promise(function (resolve, reject) {
-      var id = "fx" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t0 = Date.now();
-      var body = { model: eng.name || "local", stream: false, temperature: 0, max_tokens: 1500, messages: [{ role: "system", content: p.system }, { role: "user", content: p.user }] };
-      var url = String(eng.url).replace(/\/+$/, "") + "/chat/completions";
-      if (W.MeridianWork.start("http", id, JSON.stringify({ url: url, body: JSON.stringify(body) })) !== "ok") { reject(new Error("Meridian Core did not take the request.")); return; }
-      var timer = setInterval(function () {
-        var rec = null; try { var e = W.MeridianBus.read("tlm.work.parallel", id); rec = e ? e.data : null; } catch (e2) { rec = null; }
-        if (rec && rec.state !== "running") {
-          clearInterval(timer);
-          if (rec.state !== "done") { reject(new Error(rec.err || "Chat's model did not answer.")); return; }
-          try { var j = JSON.parse(rec.text || "{}"); resolve(String((((j.choices || [])[0] || {}).message || {}).content || "")); } catch (e3) { reject(new Error("Chat's model sent something that is not an answer.")); }
-          return;
-        }
-        if (Date.now() - t0 > ASK_MS) { clearInterval(timer); try { W.MeridianWork.cancel(id); } catch (e4) { } reject(new Error("Chat's model did not answer in time.")); }
-      }, 700);
-    });
+    function once(useSchema) {
+      return new Promise(function (resolve, reject) {
+        var id = "fx" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t0 = Date.now();
+        var body = { model: eng.name || "local", stream: false, temperature: p.temperature != null ? p.temperature : 0.2, max_tokens: p.maxTokens || 2048,
+          cache_prompt: true, chat_template_kwargs: { enable_thinking: false }, messages: [{ role: "system", content: p.system }, { role: "user", content: p.user }] };
+        if (useSchema) body.response_format = { type: "json_schema", json_schema: { name: "fix", strict: true, schema: p.schema } };
+        var url = String(eng.url).replace(/\/+$/, "") + "/chat/completions";
+        if (W.MeridianWork.start("http", id, JSON.stringify({ url: url, body: JSON.stringify(body) })) !== "ok") { reject(new Error("Meridian Core did not take the request.")); return; }
+        var timer = setInterval(function () {
+          var rec = null; try { var e = W.MeridianBus.read("tlm.work.parallel", id); rec = e ? e.data : null; } catch (e2) { rec = null; }
+          if (rec && rec.state !== "running") {
+            clearInterval(timer);
+            if (rec.state !== "done") { reject(new Error(rec.err || "Chat's model did not answer.")); return; }
+            if (Number(rec.code) >= 400) { var x = new Error("Chat's model answered HTTP " + rec.code + "."); x.refused = useSchema; reject(x); return; }
+            try {
+              var m = (((JSON.parse(rec.text || "{}").choices || [])[0] || {}).message) || {};
+              /* thinking that came back apart from the answer is kept wrapped, so an answer-less reply can be told apart */
+              resolve(String(m.content || "") || (m.reasoning_content ? "<think>" + m.reasoning_content + "</think>" : ""));
+            } catch (e3) { reject(new Error("Chat's model sent something that is not an answer.")); }
+            return;
+          }
+          if (Date.now() - t0 > ASK_MS) { clearInterval(timer); try { W.MeridianWork.cancel(id); } catch (e4) { } reject(new Error("Chat's model did not answer in time.")); }
+        }, 700);
+      });
+    }
+    return once(!!p.schema).catch(function (e) { if (e && e.refused) return once(false); throw e; });
   }
   /* The online platform through Parallel's own ask channel. Its native side frames the text for shell answers; the reply
-     comes back as { answer, steps }, so both are joined before the EDIT blocks are read. */
+     comes back as { answer, steps }, so both are joined before the JSON (or EDIT blocks) is read. No schema here: the
+     tolerant parser reads the JSON out of the text. */
   function onlineReady() { try { return typeof W.apiSecret === "function" && !!W.apiSecret() && W.MeridianPhone && typeof W.MeridianPhone.askNetStart === "function" && typeof askWaits === "object"; } catch (e) { return false; } }
   function askOnline(p) {
     return new Promise(function (resolve, reject) {
@@ -302,10 +499,11 @@
       };
       setTimeout(function () { if (!done) { done = true; delete askWaits[ticket]; reject(new Error("The online model did not answer in time.")); } }, 120000);
       var model = (typeof W.apiModel === "function" && W.apiModel()) || "openai/gpt-oss-120b";
-      try { W.MeridianPhone.askNetStart(ticket, W.apiBase(), W.apiSecret(), model, "ANSWER: only EDIT blocks.\n" + p.system + "\n\n" + p.user); }
+      try { W.MeridianPhone.askNetStart(ticket, W.apiBase(), W.apiSecret(), model, "ANSWER: only one JSON object.\n" + p.system + "\n\n" + p.user); }
       catch (e) { done = true; delete askWaits[ticket]; reject(new Error("The online model could not be asked.")); }
     });
   }
+  /* p: { system, user, schema, temperature, maxTokens }; a custom model gets all of it and uses what its endpoint takes */
   function ask(p) {
     if (custom) return Promise.resolve(custom(p)).then(function (r) { return { text: String(r || ""), model: "custom" }; });
     var eng = engine();
@@ -320,41 +518,91 @@
   function knowledgeFor(c, files, sl) {
     var R = W.MeridianRouter, none = { text: "", used: [] };
     if (!R || typeof R.route !== "function") return Promise.resolve(none);
-    var shown = sl.segs.map(function (s) { var f = files.filter(function (x) { return x.path === s.file; })[0]; return f ? f.L.slice(s.a - 1, s.b).join("\n") : ""; }).join("\n");
+    var shown = sl.segs.map(function (s) { var f = fileOf(files, s.file); return f ? f.L.slice(s.a - 1, s.b).join("\n") : ""; }).join("\n");
     var late = new Promise(function (res) { setTimeout(function () { res(null); }, ROUTE_MS); });
     return Promise.race([Promise.resolve(R.route(errorPart(c), { kind: "diagnose", lang: c.lang, error: c.error, slice: shown })), late])
       .then(function (r) { return r && !r.empty ? { text: r.text, used: r.used } : none; }, function () { return none; });
   }
 
-  /* ---------- fixCase ---------- */
-  function fixCase(c) {
+  /* ---------- fixCase, fixCandidates ---------- */
+  var TEMPS = [0.2, 0.6, 0.9];   /* one per candidate: the first stays close to the likeliest patch, the others spread out */
+  function textsOf(files) { return files.map(function (f) { return { path: f.path, text: f.L.join("\n") }; }); }
+  function unchanged(files, note, slice) { return { files: textsOf(files), note: note, slice: slice || null, changed: false, model: "" }; }
+  /* what every sample of one case shares: the slice, the regions, the router's cards and the prompt (asked once) */
+  function prepare(c, o) {
     c = c || {};
     var files = (c.files || []).map(function (f) { return { path: String(f.path), L: String(f.broken == null ? "" : f.broken).split("\n") }; });
-    function unchanged(note, sl) { return { files: files.map(function (f) { return { path: f.path, text: f.L.join("\n") }; }), note: note, slice: sl || null, changed: false, model: "" }; }
-    if (!files.length) return Promise.resolve(unchanged("The case has no files."));
+    var only = Array.isArray(o.editable) && o.editable.length ? o.editable.map(String) : null;
+    function ok(p) { return !only || only.indexOf(p) >= 0; }
+    if (!files.length) return Promise.resolve({ done: unchanged(files, "The case has no files.") });
     var total = files.reduce(function (n, f) { return n + f.L.length; }, 0);
-    if (total > MAX_PROGRAM + 50) return Promise.resolve(unchanged("The program has " + total + " lines; Diagnose takes up to " + MAX_PROGRAM + "."));
-    var sl = makeSlice(c, files), cards = [];
+    if (total > MAX_PROGRAM + 50) return Promise.resolve({ done: unchanged(files, "The program has " + total + " lines; Diagnose takes up to " + MAX_PROGRAM + ".") });
+    var sl = makeSlice(c, files);
     var slice = { whole: sl.whole, lines: count(sl.segs), total: sl.total, segments: sl.segs.map(function (s) { return { file: s.file, from: s.a, to: s.b }; }), hits: sl.hits };
-    /* cards: [{ id, version, src }] of the router cards the model got; AutoFeed keeps them in case.json and the library card */
-    function tag(res) { res.cards = cards; return res; }
+    if (!files.some(function (f) { return ok(f.path); })) return Promise.resolve({ done: unchanged(files, "None of the files may change.", slice) });
+    var regs = regionsFor(c, files, sl, ok);
+    /* tokens for the reply: the regions rewritten whole, JSON-escaped (about 16 tokens a line), plus the cause */
+    var lines = regs.reduce(function (n, r) { return n + r.b - r.a + 1; }, 0);
     return knowledgeFor(c, files, sl).then(function (kn) {
-      cards = kn.used;
-      return ask(prompt(c, files, sl, readingOf(c), kn.text));
-    }).then(function (r) {
-      var edits = parseEdits(r.text, files);
-      if (!edits.length && sl.whole && files.length === 1) {
-        var whole = fencedWhole(r.text);
-        if (whole != null) { files[0].L = whole.split("\n"); return tag({ files: [{ path: files[0].path, text: whole }], note: "The model returned the whole file.", slice: slice, changed: true, model: r.model }); }
+      var p = prompt(c, files, sl, readingOf(c), kn.text, { regions: regs, ok: ok, feedback: o.feedback, goal: o.goal });
+      p.schema = schemaFor(files.map(function (f) { return f.path; }).filter(ok));
+      p.maxTokens = Math.max(1024, Math.min(6144, lines * 16 + 400));
+      /* cards: [{ id, version, src }] of the router cards the model got; AutoFeed keeps them in case.json and the library card */
+      return { files: files, sl: sl, slice: slice, ok: ok, regs: regs, p: p, cards: kn.used };
+    });
+  }
+  /* one reply at one temperature, applied to a fresh copy of the files */
+  function sample(ctx, temp) {
+    var files = ctx.files.map(function (f) { return { path: f.path, L: f.L.slice() }; });
+    function tag(res) { res.cards = ctx.cards; res.temperature = temp; return res; }
+    return ask(Object.assign({}, ctx.p, { temperature: temp })).then(function (r) {
+      var raw = String(r.text || ""), parsed = parseRegions(raw, files, { regions: ctx.regs, segs: ctx.sl.segs }), edits = parsed.edits, how = "json";
+      if (!edits.length) { edits = parseEdits(raw, files); how = "edit"; }
+      if (!edits.length && ctx.sl.whole && files.length === 1 && ctx.ok(files[0].path)) {
+        var whole = fencedWhole(raw);
+        if (whole != null && (ctx.regs.length !== 1 || whole.split("\n").length >= files[0].L.length * 0.6))
+          return tag({ files: [{ path: files[0].path, text: whole }], note: "The model returned the whole file. Not verified yet.", slice: ctx.slice, changed: true, model: r.model, format: "whole" });
       }
-      if (!edits.length) { var u = unchanged("The model's reply had no usable EDIT block.", slice); u.model = r.model; u.reply = String(r.text).slice(0, 2000); return tag(u); }
-      var res = applyEdits(files, edits, sl);
-      var note = "Edited " + (res.applied.join(", ") || "nothing") + (res.refused.length ? "; refused (outside the lines shown, or overlapping) " + res.refused.join(", ") : "") + ". Not verified yet.";
-      return tag({ files: files.map(function (f) { return { path: f.path, text: f.L.join("\n") }; }), note: note, slice: slice, changed: res.applied.length > 0, model: r.model });
-    }, function (e) { return tag(unchanged(String(e && e.message || e), slice)); });
+      if (!edits.length) { edits = fencedRegion(raw, ctx.regs) || []; how = "fence"; }
+      if (!edits.length) { var u = unchanged(files, unusable(raw), ctx.slice); u.model = r.model; u.reply = raw.slice(0, 2000); return tag(u); }
+      var res = applyEdits(files, edits.map(function (e) { var f = fileOf(files, e.file); return f ? tidy(e, f) : e; }), ctx.sl, ctx.ok);
+      var note = "Edited " + (res.applied.join(", ") || "nothing") + (res.refused.length ? "; refused (outside the lines shown, overlapping, or in a file that may not change) " + res.refused.join(", ") : "") +
+        "." + (parsed.cause && how === "json" ? " The model's reading: " + parsed.cause.replace(/([^.!?])$/, "$1.") : "") + " Not verified yet.";
+      return tag({ files: textsOf(files), note: note, slice: ctx.slice, changed: res.applied.length > 0, model: r.model, format: how });
+    }, function (e) { return tag(unchanged(files, String(e && e.message || e), ctx.slice)); });
+  }
+  function clampN(n) { return Math.max(1, Math.min(TEMPS.length, Math.round(Number(n)) || 1)); }
+  /* n samples, one after the other (one phone, one model: asking at once would only queue); an identical patch is kept once */
+  function fixCandidates(c, n, o) {
+    o = o || {}; n = clampN(n);
+    return prepare(c, o).then(function (ctx) {
+      if (ctx.done) return [ctx.done];
+      var list = [], seen = {};
+      function next(k) {
+        if (k >= n) return list;
+        return sample(ctx, TEMPS[k]).then(function (r) {
+          var key = r.changed ? r.files.map(function (f) { return f.text; }).join("\u0000") : null;
+          if (key == null || !seen[key]) { if (key != null) seen[key] = 1; list.push(r); }
+          return next(k + 1);
+        });
+      }
+      return next(0);
+    });
+  }
+  function fixCase(c, o) {
+    o = o || {};
+    if (clampN(o.candidates) > 1) return fixCandidates(c, o.candidates, o).then(function (list) {
+      var first = Object.assign({}, list.filter(function (x) { return x.changed; })[0] || list[0]);
+      first.candidates = list; return first;
+    });
+    var t = TEMPS[Math.max(0, Math.min(TEMPS.length - 1, Math.round(Number(o.sample)) || 0))];
+    return prepare(c, o).then(function (ctx) { return ctx.done || sample(ctx, t); });
   }
 
   D.fixCase = fixCase;
+  D.fixCandidates = fixCandidates;
   D.fix = { setModel: setModel, slice: function (c) { var f = (c.files || []).map(function (x) { return { path: String(x.path), L: String(x.broken || "").split("\n") }; }); return makeSlice(c, f); },
-            parseEdits: parseEdits, prompt: prompt };
+            parseEdits: parseEdits, parseRegions: parseRegions, prompt: prompt, schema: schemaFor, temps: TEMPS.slice(),
+            /* file:line places an error names, innermost first for a Python traceback; files: [{ path }] */
+            locate: function (text, files) { return locations(String(text || ""), (files || []).map(function (f) { return { path: String(f.path) }; })); } };
 })(typeof window !== "undefined" ? window : globalThis);

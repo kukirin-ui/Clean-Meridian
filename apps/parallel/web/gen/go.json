@@ -791,5 +791,420 @@
   "\t\tos.Exit(1)",
   "\t}",
   "}"
- ]
+ ],
+ "snippets": [
+  {
+   "id": "sum",
+   "size": 1,
+   "p": {
+    "A": [
+     1,
+     99
+    ],
+    "B": [
+     1,
+     99
+    ],
+    "C": [
+     1,
+     99
+    ],
+    "D": [
+     2,
+     9
+    ]
+   },
+   "code": [
+    "package main",
+    "import \"fmt\"",
+    "func main() { fmt.§undefined_name§Println§Printn§((@A@ + @B@ + @C@) §wrong_operator§/§*§ @D@)§syntax§ }§§"
+   ]
+  },
+  {
+   "id": "slice",
+   "size": 1,
+   "p": {
+    "W": [
+     "meridian",
+     "parallel",
+     "sandbox",
+     "compiler",
+     "diagnose",
+     "library",
+     "terminal",
+     "debugger"
+    ],
+    "A": [
+     3,
+     6
+    ],
+    "B": [
+     1,
+     99
+    ]
+   },
+   "code": [
+    "package main",
+    "import \"fmt\"",
+    "func main() { fmt.Println(\"@W@\"[§off_by_one§1§0§:@A@] + §type_mismatch§fmt.Sprint(@B@)§@B@§) }"
+   ]
+  },
+  {
+   "id": "parity",
+   "size": 1,
+   "p": {
+    "A": [
+     1,
+     99
+    ],
+    "B": [
+     2,
+     12
+    ]
+   },
+   "code": [
+    "package main",
+    "import \"fmt\"",
+    "func main() { n := @A@; if §undefined_name§n§m§%2 §inverted_condition§==§!=§ 0 { fmt.Println(\"even\", n§wrong_operator§*§-§@B@) } else { fmt.Println(\"odd\", n*@B@) } }"
+   ]
+  },
+  {
+   "id": "factorial",
+   "size": 5,
+   "p": {
+    "A": [
+     3,
+     10
+    ]
+   },
+   "code": [
+    "package main",
+    "import \"fmt\"",
+    "func fact(n int) int { if n <= 1 { return 1 }; return n §wrong_operator§*§+§ fact(n§off_by_one§-1§-2§) }",
+    "func main() { fmt.Println(@A@, §undefined_name§fact§fac§(@A@)) }"
+   ]
+  },
+  {
+   "id": "clamp",
+   "size": 5,
+   "p": {
+    "A": [
+     1,
+     50
+    ],
+    "B": [
+     5,
+     20
+    ],
+    "C": [
+     25,
+     60
+    ]
+   },
+   "code": [
+    "package main",
+    "import \"fmt\"",
+    "func clamp(x, lo, hi int) int { if x §inverted_condition§<§>§ lo { §wrong_return§return lo§return hi§ }; if x > hi { return hi }; return x }",
+    "func main() { fmt.Println(clamp(@A@, @B@, @C@), §undefined_name§clamp§clmap§(-@A@, @B@, @C@)) }"
+   ]
+  },
+  {
+   "id": "vowels",
+   "size": 5,
+   "p": {
+    "W": [
+     "meridian",
+     "parallel",
+     "sandbox",
+     "compiler",
+     "diagnose",
+     "library",
+     "terminal",
+     "debugger"
+    ]
+   },
+   "code": [
+    "package main",
+    "import (\"fmt\"; \"strings\")",
+    "func vowels(w string) (n int) { for _, c := range \"aeiou\" { n += strings.Count(w, §type_mismatch§string(c)§c§) }; §wrong_return§return§return len(w)§ }",
+    "func main() { fmt.Println(strings.§undefined_name§ToUpper§Toupper§(\"@W@\"[§off_by_one§1§2§:]), vowels(\"@W@\")) }"
+   ]
+  },
+  {
+   "id": "primes",
+   "size": 10,
+   "p": {
+    "A": [
+     20,
+     200
+    ]
+   },
+   "code": [
+    "package main",
+    "import \"fmt\"",
+    "func isPrime(n int) bool {",
+    "\tfor d := 2; d*d §off_by_one§<=§<§ n; d++ { if n%d §inverted_condition§==§!=§ 0 { return false } }; §wrong_return§return n >= 2§return true§",
+    "}",
+    "func main() {",
+    "\tcount, last := 0, 0",
+    "\tfor n := 0; n < @A@; n++ { if §undefined_name§isPrime§isPrim§(n) { count, last = count+1, n } }",
+    "\tfmt.Println(count, last)",
+    "}"
+   ]
+  },
+  {
+   "id": "gcd",
+   "size": 10,
+   "p": {
+    "A": [
+     12,
+     240
+    ],
+    "B": [
+     8,
+     180
+    ]
+   },
+   "code": [
+    "package main",
+    "import \"fmt\"",
+    "func gcd(a, b int) int {",
+    "\tfor b != 0 { a, b = b, §wrong_operator§a%b§b%a§ }",
+    "\t§wrong_return§return a§return b§",
+    "}",
+    "func lcm(a, b int) int { return a / §undefined_name§gcd§gdc§(a, b) * b }",
+    "func main() {",
+    "\tfmt.Println(gcd(@A@, @B@), lcm(@A@, @B@))",
+    "}"
+   ]
+  },
+  {
+   "id": "rle",
+   "size": 25,
+   "p": {
+    "W": [
+     "aaabccdddd",
+     "wwwwbbbwwwww",
+     "xxyzzzzzzx",
+     "mmmmmmnnooop",
+     "kkkkkkkkqrrs",
+     "abbcccdddde"
+    ]
+   },
+   "code": [
+    "package main",
+    "",
+    "import \"fmt\"",
+    "",
+    "func encode(s string) (out string) {",
+    "\tfor i, j := 0, 0; i < len(s); i = j {",
+    "\t\tfor j = i; j < len(s) && s[j] == s[i]; j++ {}",
+    "\t\tout += fmt.Sprintf(\"%d%c\", §off_by_one§j-i§j-i-1§, s[i])",
+    "\t}",
+    "\treturn out",
+    "}",
+    "",
+    "func decode(s string) (out string) {",
+    "\tnum := 0",
+    "\tfor _, c := range s {",
+    "\t\tif §inverted_condition§c >= '0' && c <= '9'§c < '0' || c > '9'§ { num = num*10 + int(c-'0'); continue }",
+    "\t\tfor ; num > 0; num-- { out += string(c) }",
+    "\t}",
+    "\t§wrong_return§return out§return s§",
+    "}",
+    "",
+    "func main() {",
+    "\tpacked := encode(\"@W@\")",
+    "\tfmt.Println(packed, §undefined_name§decode§decod§(packed) == \"@W@\", len(\"@W@\"))",
+    "}"
+   ]
+  },
+  {
+   "id": "ledger",
+   "size": 25,
+   "p": {
+    "A": [
+     20,
+     90
+    ],
+    "B": [
+     10,
+     80
+    ],
+    "C": [
+     5,
+     60
+    ],
+    "D": [
+     30,
+     120
+    ]
+   },
+   "code": [
+    "package main",
+    "",
+    "import \"fmt\"",
+    "",
+    "func apply(balance int, kind string, amount int) (int, bool) {",
+    "\tif kind == \"deposit\" {",
+    "\t\treturn balance §wrong_operator§+§-§ amount, true",
+    "\t}",
+    "\tif amount §inverted_condition§>§<§ balance { return balance, false }",
+    "\treturn balance - amount, true",
+    "}",
+    "",
+    "func main() {",
+    "\tkinds := []string{\"deposit\", \"withdraw\", \"deposit\", \"withdraw\", \"withdraw\"}",
+    "\tamounts := []int{@A@, @B@, @C@, @D@, §type_mismatch§@B@§\"@B@\"§}",
+    "\tbalance, rejected, history := 0, 0, []int{}",
+    "\tfor i, kind := range kinds {",
+    "\t\tvar ok bool",
+    "\t\tbalance, ok = apply(balance, kind, amounts[i])",
+    "\t\tif !ok { §undefined_name§rejected§rejectd§++ }",
+    "\t\thistory = append(history, balance)",
+    "\t}",
+    "\tfmt.Println(\"balance\", balance, \"rejected\", rejected, \"moves\", len(kinds), \"history\", history)",
+    "}"
+   ]
+  },
+  {
+   "id": "stats",
+   "size": 50,
+   "p": {
+    "A": [
+     1,
+     9999
+    ],
+    "B": [
+     7,
+     20
+    ]
+   },
+   "code": [
+    "package main",
+    "import \"fmt\"",
+    "",
+    "func lcg(seed, n int) []int {",
+    "\tout := make([]int, n)",
+    "\tfor i := range out {",
+    "\t\tseed = (seed*75 §wrong_operator§+§-§ 74) % 65537",
+    "\t\tout[i] = seed % 100",
+    "\t}",
+    "\treturn out",
+    "}",
+    "",
+    "func insertionSort(xs []int) []int {",
+    "\ta := append([]int(nil), xs...)",
+    "\tfor i := 1; i < len(a); i++ {",
+    "\t\tkey, j := a[i], i-1",
+    "\t\tfor j >= 0 && a[j] §inverted_condition§>§<§ key { a[j+1], j = a[j], j-1 }",
+    "\t\t§off_by_one§a[j+1] = key§a[j] = key§",
+    "\t}",
+    "\treturn a",
+    "}",
+    "",
+    "func median(xs []int) int {",
+    "\tmid := len(xs) / 2",
+    "\tif len(xs)%2 §inverted_condition§==§!=§ 1 { return xs[mid] }",
+    "\treturn (xs[mid-1] + xs[mid]) / 2",
+    "}",
+    "",
+    "func mode(xs []int) int {",
+    "\tcounts := map[int]int{}",
+    "\tfor _, x := range xs { §undefined_name§counts§count§[x]++ }",
+    "\tbest := xs[0]",
+    "\tfor _, x := range xs { if counts[x] > counts[best] { best = x } }",
+    "\t§wrong_return§return best§return xs[len(xs)-1]§",
+    "}",
+    "",
+    "func main() {",
+    "\tdata := lcg(@A@, @B@)",
+    "\ts := insertionSort(data)",
+    "\tsum := 0",
+    "\tfor _, x := range data { sum += x }",
+    "\tfmt.Println(\"data:\", data)",
+    "\tfmt.Println(\"sorted:\", s)",
+    "\tfmt.Println(\"min\", s[0], \"max\", s[len(s)-1], \"sum\", sum)",
+    "\tfmt.Println(\"median\", median(s), \"mode\", mode(data))",
+    "}"
+   ]
+  },
+  {
+   "id": "cipher",
+   "size": 50,
+   "p": {
+    "A": [
+     1,
+     25
+    ],
+    "W": [
+     "the quick brown fox jumps over the lazy dog",
+     "pack my box with five dozen liquor jugs",
+     "sphinx of black quartz judge my vow",
+     "how vexingly quick daft zebras jump"
+    ],
+    "V": [
+     "radar",
+     "civic",
+     "kayak",
+     "rotor",
+     "stats"
+    ]
+   },
+   "code": [
+    "package main",
+    "import (",
+    "\t\"fmt\"",
+    "\t\"strings\"",
+    ")",
+    "",
+    "func shift(text string, key int) string {",
+    "\tout := []byte(text)",
+    "\tfor i, c := range out {",
+    "\t\tif c >= 'a' && c <= 'z' {",
+    "\t\t\tout[i] = byte((int(c-'a') §wrong_operator§+§-§ key + 26) % 26 + 'a')",
+    "\t\t}",
+    "\t}",
+    "\treturn string(out)",
+    "}",
+    "",
+    "func longest(words []string) string {",
+    "\tbest := \"\"",
+    "\tfor _, w := range words {",
+    "\t\tif len(w) §inverted_condition§>§<§ len(best) {",
+    "\t\t\tbest = w",
+    "\t\t}",
+    "\t}",
+    "\treturn best",
+    "}",
+    "",
+    "func isPalindrome(w string) bool {",
+    "\tfor i, j := 0, len(w)§off_by_one§-1§§; i < j; i, j = i+1, j-1 {",
+    "\t\tif w[i] != w[j] {",
+    "\t\t\t§wrong_return§return false§return true§",
+    "\t\t}",
+    "\t}",
+    "\treturn true",
+    "}",
+    "",
+    "func main() {",
+    "\tsentence := \"@W@\"",
+    "\twords := append(strings.Fields(sentence), \"level\", \"@V@\", \"noon\")",
+    "\tsecret := shift(sentence, @A@)",
+    "\tfmt.Println(secret)",
+    "\tfmt.Println(shift(secret, 26-@A@) == sentence)",
+    "\tfmt.Println(\"words\", len(words), \"longest\", §undefined_name§longest§longst§(words))",
+    "\tcount := 0",
+    "\tfor _, w := range words {",
+    "\t\tif isPalindrome(w) {",
+    "\t\t\tcount++",
+    "\t\t}",
+    "\t}",
+    "\tfmt.Println(\"palindromes\", count)",
+    "}"
+   ]
+  }
+ ],
+ "minProgram": 3,
+ "snippetNote": "Go needs package, import and func main, so a 1-line case is the smallest valid program: 3 lines whose main body is one statement. Short tiers keep one-line if/for bodies to stay within their line count."
 }
