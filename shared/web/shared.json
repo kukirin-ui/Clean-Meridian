@@ -33,6 +33,11 @@
   "nullcloud",
   "core"
  ],
+ "meridian-library.js": [
+  "chat",
+  "parallel",
+  "nullcloud"
+ ],
  "meridian-report.js": [
   "core"
  ],

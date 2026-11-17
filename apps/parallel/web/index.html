@@ -851,6 +851,7 @@ html:root body .winbody details > summary:not(.v16sum) { min-height: 44px; displ
 </style>
 <script src="meridian-knowledge.js" data-app="parallel"></script>
 <script src="meridian-learn.js"></script>
+<script src="meridian-library.js"></script>
 <script src="meridian-doctor.js"></script>
 <script src="meridian-diag.js"></script>
 <script src="meridian-diag-methods.js"></script>
@@ -8067,6 +8068,10 @@ familyRunCheck();
     try { res = MLEARN.save({ title: title, intent: intent, context: ctx, method: cmd, category: "termux", grade: "verified on this phone", from: "parallel", tier: "verified", fp: fp,
       keys: fail.concat([comp]).map(function (x) { return x.replace(/^[a-z]+\./, ""); }), mbd: { fail: fail, comp: comp, check: checkId, cmd: cmd }, confirm: true }); } catch (e) { res = null; }
     rec.learned = res ? { state: res.merged ? "confirmed" : "saved", id: res.card.id, n: MLEARN.counts(res.card, "confirms") } : { state: "skipped", note: "The learned card could not be saved." };
+    /* 2026-11-17: the verified repair also goes to the family's fix library in Core (meridian-library.js; queued when Core is
+       away). Core merges the same repair and counts it, so each confirmation adds one. The learned card above stays: memory,
+       Merge review and these hints read it. */
+    try { var LIB = window.MeridianLibrary, lc = res && LIB ? LIB.fromLearned(res.card) : null; if (lc) { lc.test.cmd = sc(String(pr.command || "")).slice(0, 1000); LIB.put(lc); } } catch (e) { }
   }
   function mbStart(p) {
     if (!MBD) { dgStart(p); return; }

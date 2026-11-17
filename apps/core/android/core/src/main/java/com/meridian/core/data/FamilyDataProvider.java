@@ -42,6 +42,8 @@ import org.json.JSONObject;
  * The stored value is {seq, at, from, data}; seq only grows per port, "from" is the app Android says is calling.
  * Namespaces in use: brain (Chat's current model), learned (learned cards), commands (each app's published commands),
  * inbox.<app> (results and notes for that app).
+ * 2026-11-17: methods "lib.put", "lib.search", "lib.get", "lib.stats" are the family's fix library (LibStore, its own database);
+ * the namespace is not used for them. They go there before any namespace rule, with the caller Android reported.
  */
 public class FamilyDataProvider extends ContentProvider {
     public static final String AUTHORITY = "com.meridian.core.data";
@@ -157,6 +159,7 @@ public class FamilyDataProvider extends ContentProvider {
 
     /** app: the calling family app ("chat"), from the package Android reports; null when it is not one. */
     static Bundle handle(Context ctx, String method, String ns, Bundle x, String app) {
+        if (method != null && method.startsWith("lib.")) return LibStore.handle(ctx, method, x, app);
         Bundle out = new Bundle();
         if (ns == null || ns.length() == 0 || ns.length() > 64) { out.putString("err", "namespace"); return out; }
         String k = x == null ? null : x.getString("k"), v = x == null ? null : x.getString("v");

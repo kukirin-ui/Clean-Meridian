@@ -1,0 +1,280 @@
+package com.meridian.core.data;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * The rules of the family's fix library (Core owns it; LibStore keeps it in SQLite). Plain Java, no Android classes, so the JVM
+ * test runs it as it is. Card shape (docs: gen-contract, window.MeridianLibrary):
+ *   { id, kind: "fix", tier, lang, error: { signature, text }, wrong, fixed, file, line, lines, test: { cmd, hash },
+ *     tools: { name: version }, source, app, at }   plus Core's own: count, first
+ * Core decides here, never the app: what a valid card is (size limits per field, so one bad writer cannot fill the store or
+ * a Binder answer), which cards are the same (lang + error signature + hash of the fixed text), and how two of them merge.
+ */
+public final class LibCards {
+    private LibCards() { }
+
+    /* Size limits per field. A whole card stays under the port limit, so a search answer of a few cards fits one Binder call. */
+    public static final int MAX_CARD = PortRules.MAX_BYTES, MAX_SIG = 300, MAX_ETEXT = 4000, MAX_CODE = 16000, MAX_FILE = 400,
+        MAX_CMD = 1000, MAX_HASH = 128, MAX_TOOLS = 32, MAX_TOOL = 64, MAX_LINES = 2000, MAX_Q = 500, MAX_TERMS = 12;
+    public static final String[] SOURCES = { "generator", "diagnose", "code", "user" };
+    /* "proven": the Sandbox ran it. "verified": a check passed again on the phone after the repair (Parallel's Diagnose).
+       Two words, so a card never claims more than what really happened to it. */
+    public static final String[] TIERS = { "proven", "verified" };
+    /* the apps that may add cards; Gaming carries no knowledge (suite decision) */
+    public static final String[] WRITERS = { "chat", "parallel", "nullcloud" };
+
+    /** A checked card: the stored map plus the parts LibStore indexes. */
+    public static final class Card {
+        public final Map<String, Object> m;
+        public final String lang, sig, etext, file, code, source, key, id;
+        Card(Map<String, Object> m, String lang, String sig, String etext, String file, String code, String source, String key) {
+            this.m = m; this.lang = lang; this.sig = sig; this.etext = etext; this.file = file; this.code = code; this.source = source;
+            this.key = key; this.id = idOf(key);
+        }
+    }
+
+    static boolean in(String[] a, String v) { for (String x : a) if (x.equals(v)) return true; return false; }
+    public static boolean mayWrite(String app) { return app != null && in(WRITERS, app); }
+
+    /**
+     * The card an app sent, checked and cleaned: Core sets id, app (the caller Android reported), at, count and first; anything
+     * outside the card shape is dropped. Throws IllegalArgumentException with the reason when the card is refused.
+     */
+    @SuppressWarnings("unchecked")
+    public static Card check(String json, String app, long now) {
+        if (json == null) throw new IllegalArgumentException("no card");
+        if (json.length() > MAX_CARD) throw new IllegalArgumentException("card over " + MAX_CARD + " bytes");
+        Object v;
+        try { v = PortRules.parse(json); } catch (IllegalArgumentException e) { throw new IllegalArgumentException("not JSON: " + e.getMessage()); }
+        if (!(v instanceof Map)) throw new IllegalArgumentException("a card is a JSON object");
+        Map<String, Object> in = (Map<String, Object>) v;
+        String kind = str(in, "kind", 16, "fix");
+        if (!"fix".equals(kind)) throw new IllegalArgumentException("kind must be fix");
+        String tier = str(in, "tier", 16, "proven");
+        if (!in(TIERS, tier)) throw new IllegalArgumentException("tier must be proven or verified");
+        String lang = str(in, "lang", 16, "").toLowerCase(Locale.ROOT);
+        if (!lang.matches("[a-z0-9+#-]{1,16}")) throw new IllegalArgumentException("lang is missing or not a language name");
+        Object eo = in.get("error");
+        if (!(eo instanceof Map)) throw new IllegalArgumentException("error { signature, text } is missing");
+        Map<String, Object> err = (Map<String, Object>) eo;
+        String sig = oneLine(str(err, "signature", MAX_SIG, ""));
+        if (sig.isEmpty()) throw new IllegalArgumentException("error.signature is missing");
+        String etext = str(err, "text", MAX_ETEXT, "");
+        String fixed = str(in, "fixed", MAX_CODE, "");
+        if (fixed.trim().isEmpty()) throw new IllegalArgumentException("fixed is missing");
+        String wrong = str(in, "wrong", MAX_CODE, "");
+        String file = str(in, "file", MAX_FILE, "");
+        String source = str(in, "source", 16, "user");
+        if (!in(SOURCES, source)) throw new IllegalArgumentException("source must be generator, diagnose, code or user");
+
+        Map<String, Object> m = new LinkedHashMap<String, Object>();
+        String key = key(lang, sig, fixed);
+        m.put("id", idOf(key)); m.put("kind", kind); m.put("tier", tier); m.put("lang", lang);
+        Map<String, Object> e2 = new LinkedHashMap<String, Object>(); e2.put("signature", sig); e2.put("text", etext); m.put("error", e2);
+        m.put("wrong", wrong); m.put("fixed", fixed); m.put("file", file);
+        m.put("line", count(in.get("line"), "line"));
+        m.put("lines", lines(in.get("lines")));
+        Map<String, Object> t2 = new LinkedHashMap<String, Object>();
+        Object to = in.get("test");
+        if (to != null && !(to instanceof Map)) throw new IllegalArgumentException("test must be { cmd, hash }");
+        Map<String, Object> test = to == null ? new LinkedHashMap<String, Object>() : (Map<String, Object>) to;
+        t2.put("cmd", str(test, "cmd", MAX_CMD, "")); t2.put("hash", str(test, "hash", MAX_HASH, "")); m.put("test", t2);
+        m.put("tools", tools(in.get("tools")));
+        m.put("source", source); m.put("app", app == null ? "" : app); m.put("at", (double) now);
+        m.put("count", 1.0); m.put("first", (double) now);
+        return new Card(m, lang, sig, etext, file, wrong + "\n" + fixed, source, key);
+    }
+
+    /** The same card: the same language, the same error signature and the same fixed text (line ends and trailing spaces aside). */
+    public static String key(String lang, String sig, String fixed) { return lang + "\n" + oneLine(sig) + "\n" + sha(normCode(fixed)); }
+    /** An id that follows from the key, so two apps queueing the same card offline end with the same id in Core. */
+    public static String idOf(String key) { return "F-" + sha(key).substring(0, 16); }
+
+    /**
+     * old stays the same card (its id, its first time); the newer card's text wins (it is the newest wording of the same fix);
+     * count goes up by one, because the same fix was found again.
+     */
+    public static Map<String, Object> merge(Map<String, Object> old, Map<String, Object> newer) {
+        Map<String, Object> m = new LinkedHashMap<String, Object>(newer);
+        m.put("id", old.get("id"));
+        m.put("count", num(old.get("count"), 1) + 1);
+        m.put("first", old.containsKey("first") ? old.get("first") : old.get("at"));
+        return m;
+    }
+
+    /* ---------- search ---------- */
+
+    /** the words of a query: letters and digits only, lower case, at most MAX_TERMS (so no FTS syntax can come from the user) */
+    public static List<String> terms(String q) {
+        Set<String> out = new LinkedHashSet<String>();
+        if (q == null) return new ArrayList<String>(out);
+        String s = q.length() > MAX_Q ? q.substring(0, MAX_Q) : q;
+        StringBuilder w = new StringBuilder();
+        for (int i = 0; i <= s.length(); i++) {
+            char c = i < s.length() ? s.charAt(i) : ' ';
+            if (Character.isLetterOrDigit(c)) { w.append(Character.toLowerCase(c)); continue; }
+            if (w.length() >= 2 && out.size() < MAX_TERMS) out.add(w.toString());
+            w.setLength(0);
+        }
+        return new ArrayList<String>(out);
+    }
+
+    /** the FTS4 MATCH text: any of the words, each as a prefix; LibStore ranks the hits itself (score) */
+    public static String match(List<String> terms) {
+        StringBuilder b = new StringBuilder();
+        for (String t : terms) { if (b.length() > 0) b.append(" OR "); b.append(t).append('*'); }
+        return b.toString();
+    }
+
+    /**
+     * How well a card answers the query: the share of query words it holds counts most (weighted by where: the error signature,
+     * then the error text, then the file name, then the code); a fix found more often wins a tie.
+     */
+    public static double score(List<String> terms, String sig, String etext, String file, String code, double count) {
+        if (terms.isEmpty()) return Math.log(1 + count);
+        Set<String> ws = words(sig), we = words(etext), wf = words(file), wc = words(code);
+        double s = 0; int hit = 0;
+        for (String t : terms) {
+            double best = has(ws, t) ? 3 : has(we, t) ? 2 : has(wf, t) ? 1.5 : has(wc, t) ? 1 : 0;
+            if (best > 0) hit++;
+            s += best;
+        }
+        return 10.0 * hit / terms.size() + s / terms.size() + 0.1 * Math.log(1 + count);
+    }
+
+    static Set<String> words(String s) { return new LinkedHashSet<String>(termsAll(s)); }
+    private static List<String> termsAll(String s) {
+        List<String> out = new ArrayList<String>();
+        if (s == null) return out;
+        StringBuilder w = new StringBuilder();
+        for (int i = 0; i <= s.length(); i++) {
+            char c = i < s.length() ? s.charAt(i) : ' ';
+            if (Character.isLetterOrDigit(c)) { w.append(Character.toLowerCase(c)); continue; }
+            if (w.length() > 0) out.add(w.toString());
+            w.setLength(0);
+        }
+        return out;
+    }
+    /* the query word is a prefix of a card word, the same way FTS matched it ("tok*") */
+    private static boolean has(Set<String> ws, String t) { for (String w : ws) if (w.startsWith(t)) return true; return false; }
+
+    /* ---------- fields ---------- */
+
+    private static String str(Map<String, Object> o, String k, int max, String dflt) {
+        Object v = o.get(k);
+        if (v == null) return dflt;
+        if (!(v instanceof String)) throw new IllegalArgumentException(k + " must be text");
+        String s = (String) v;
+        if (s.length() > max) throw new IllegalArgumentException(k + " is longer than " + max);
+        return s;
+    }
+    private static double count(Object v, String k) {
+        if (v == null) return 0;
+        if (!(v instanceof Number) || ((Number) v).doubleValue() < 0 || ((Number) v).doubleValue() != Math.rint(((Number) v).doubleValue()))
+            throw new IllegalArgumentException(k + " must be a whole number");
+        return ((Number) v).doubleValue();
+    }
+    /* lines: a count, a range text ("12-30"), or a list of line numbers; the contract leaves the form to the writer */
+    @SuppressWarnings("unchecked")
+    private static Object lines(Object v) {
+        if (v == null) return 0.0;
+        if (v instanceof Number) return count(v, "lines");
+        if (v instanceof String) { if (((String) v).length() > 64) throw new IllegalArgumentException("lines is longer than 64"); return v; }
+        if (v instanceof List) {
+            List<Object> l = (List<Object>) v;
+            if (l.size() > MAX_LINES) throw new IllegalArgumentException("lines has more than " + MAX_LINES + " entries");
+            List<Object> out = new ArrayList<Object>();
+            for (Object x : l) out.add(count(x, "lines[]"));
+            return out;
+        }
+        throw new IllegalArgumentException("lines must be a number, a text or a list of numbers");
+    }
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> tools(Object v) {
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        if (v == null) return out;
+        if (!(v instanceof Map)) throw new IllegalArgumentException("tools must be { name: version }");
+        Map<String, Object> m = (Map<String, Object>) v;
+        if (m.size() > MAX_TOOLS) throw new IllegalArgumentException("more than " + MAX_TOOLS + " tools");
+        for (Map.Entry<String, Object> e : m.entrySet()) {
+            if (!(e.getValue() instanceof String) || e.getKey().length() > MAX_TOOL || ((String) e.getValue()).length() > MAX_TOOL)
+                throw new IllegalArgumentException("tools: name and version are short texts");
+            out.put(e.getKey(), e.getValue());
+        }
+        return out;
+    }
+    static double num(Object v, double dflt) { return v instanceof Number ? ((Number) v).doubleValue() : dflt; }
+
+    /** one line, single spaces: a signature copied with different wrapping is the same signature */
+    static String oneLine(String s) { return s == null ? "" : s.trim().replaceAll("\\s+", " "); }
+    /** code compared without \r, trailing spaces or blank lines at either end (editors and copies change only those) */
+    static String normCode(String s) {
+        String[] ls = (s == null ? "" : s).replace("\r\n", "\n").replace('\r', '\n').split("\n", -1);
+        StringBuilder b = new StringBuilder();
+        for (String l : ls) b.append(l.replaceAll("[ \\t]+$", "")).append('\n');
+        return b.toString().replaceAll("^\\n+", "").replaceAll("\\n+$", "");
+    }
+    static String sha(String s) {
+        try {
+            byte[] d = MessageDigest.getInstance("SHA-256").digest(s.getBytes(StandardCharsets.UTF_8));
+            StringBuilder b = new StringBuilder();
+            for (byte x : d) b.append(String.format(Locale.ROOT, "%02x", x & 0xff));
+            return b.toString();
+        } catch (Exception e) { throw new IllegalStateException(e); }
+    }
+
+    /* ---------- JSON out (PortRules.parse reads it back) ---------- */
+
+    @SuppressWarnings("unchecked")
+    public static String json(Object v) {
+        StringBuilder b = new StringBuilder(); write(b, v); return b.toString();
+    }
+    @SuppressWarnings("unchecked")
+    private static void write(StringBuilder b, Object v) {
+        if (v == null) { b.append("null"); return; }
+        if (v instanceof String) { quote(b, (String) v); return; }
+        if (v instanceof Boolean) { b.append(v.toString()); return; }
+        if (v instanceof Number) {
+            double d = ((Number) v).doubleValue();
+            if (Double.isNaN(d) || Double.isInfinite(d)) b.append("null");
+            else if (d == Math.rint(d) && Math.abs(d) < 9e15) b.append((long) d);   /* counts, lines and times stay whole numbers */
+            else b.append(d);
+            return;
+        }
+        if (v instanceof Map) {
+            b.append('{'); boolean first = true;
+            for (Map.Entry<String, Object> e : ((Map<String, Object>) v).entrySet()) {
+                if (!first) b.append(','); first = false; quote(b, e.getKey()); b.append(':'); write(b, e.getValue());
+            }
+            b.append('}'); return;
+        }
+        if (v instanceof List) {
+            b.append('['); boolean first = true;
+            for (Object x : (List<Object>) v) { if (!first) b.append(','); first = false; write(b, x); }
+            b.append(']'); return;
+        }
+        quote(b, v.toString());
+    }
+    private static void quote(StringBuilder b, String s) {
+        b.append('"');
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            switch (c) {
+                case '"': b.append("\\\""); break; case '\\': b.append("\\\\"); break;
+                case '\n': b.append("\\n"); break; case '\r': b.append("\\r"); break; case '\t': b.append("\\t"); break;
+                default:
+                    if (c < 0x20 || c == 0x2028 || c == 0x2029) b.append(String.format(Locale.ROOT, "\\u%04x", (int) c));
+                    else b.append(c);
+            }
+        }
+        b.append('"');
+    }
+}
