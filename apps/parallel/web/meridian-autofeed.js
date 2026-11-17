@@ -1,14 +1,18 @@
 /* Meridian AutoFeed: the generator feeds Diagnose on its own, and every fix the Sandbox proves becomes a card.
-   One cycle:  MeridianGen.make -> MeridianDiag.fixCase -> MeridianSandbox.verify
+   One cycle:  MeridianGen.make -> MeridianRepair.repair (fix templates, each candidate verified in the Sandbox)
+               -> only if no template passed within its budget: MeridianDiag.fixCase (the model) -> MeridianSandbox.verify
                pass -> MeridianSandbox.keep (proven/<id>/) + MeridianLibrary.put(card, source "generator"), no questions
                fail -> recorded (counters and the recent-failures list)
                then wait intervalS and start the next case.
+   Templates go first because they need no model: a small local model rarely writes a usable EDIT block, and a template
+   pass is proven exactly like a model's (same verify). The card says which one made it: tools.repair = "template:<pattern>"
+   or "model:<model>".
    Up to two cycles run side by side (the Sandbox's own limit of 2 sessions; 1 without Meridian Core, the Sandbox queues the
    rest). A card is written only for a fix verify() passed: stdout byte-for-byte the clean program's, exit 0.
    API (window.MeridianAutoFeed): start({ langs, size, files, faults, intervalS, cycles }), stop(), status(), on(event, fn)
-   Events: "case" (a new case), "fix" (Diagnose's answer), "verdict" (pass or fail), "error" (a step could not run),
-   "idle" (the loop ended). Each listener gets one object; the same objects go out as the DOM event "meridian-autofeed".
-   Counters (cases, fixed, failed, errors, by language) and the last failures are kept in localStorage. */
+   Events: "case" (a new case), "try" (one template candidate was run), "fix" (the fix to verify: by template or Diagnose),
+   "verdict" (pass or fail, with by: "template"|"model"), "error" (a step could not run), "idle" (the loop ended). Each listener gets one object; the same objects go out as the DOM event "meridian-autofeed".
+   Counters (cases, fixed, byTemplate, byModel, failed, errors, by language) and the last failures are kept in localStorage. */
 (function (W) {
   "use strict";
 
@@ -21,6 +25,7 @@
     var s = null; try { s = JSON.parse(localStorage.getItem(STORE) || "null"); } catch (e) { s = null; }
     if (!s || typeof s !== "object") s = {};
     s.cases = s.cases || 0; s.fixed = s.fixed || 0; s.failed = s.failed || 0; s.errors = s.errors || 0;
+    s.byTemplate = s.byTemplate || 0; s.byModel = s.byModel || 0;
     s.byLang = s.byLang || {}; s.failures = Array.isArray(s.failures) ? s.failures : [];
     return s;
   }
@@ -28,6 +33,7 @@
   function bump(field, lang, extra) {
     var s = load(); s[field]++;
     var b = s.byLang[lang] = s.byLang[lang] || { cases: 0, fixed: 0, failed: 0, errors: 0 }; b[field] = (b[field] || 0) + 1;
+    if (field === "fixed" && extra && extra.by) { var k = extra.by === "template" ? "byTemplate" : "byModel"; s[k]++; b[k] = (b[k] || 0) + 1; extra = null; }
     if (extra) { s.failures.unshift(extra); s.failures = s.failures.slice(0, FAIL_MAX); }
     save(s);
   }
@@ -83,13 +89,13 @@
     Object.keys(more).forEach(function (k) { if (Object.keys(tools).length < 32) tools[k] = more[k]; });
     return tools;
   }
-  function makeCard(c, fixed, versions) {
+  function makeCard(c, fixed, versions, via) {
     var r = region(c, fixed); if (!r) return Promise.resolve(null);
     var test = (c.run && c.run.cmd) || "";
     return hash(test + "\n" + String(c.expect || "")).then(function (h) {
       return { kind: "fix", tier: "proven", lang: c.lang, error: { signature: signature(c), text: String((c.error && c.error.text) || "").slice(0, 2000) },
                wrong: r.wrong, fixed: r.fixed, file: r.file, line: r.line, lines: r.lines, test: { cmd: test, hash: h },
-               tools: withCards(toolsFor(c.lang, versions || {}), c.cards), source: "generator", app: "parallel", at: new Date().toISOString() };
+               tools: Object.assign(withCards(toolsFor(c.lang, versions || {}), c.cards), via ? { repair: via } : {}), source: "generator", app: "parallel", at: new Date().toISOString() };
     });
   }
 
@@ -97,27 +103,33 @@
   function sleep(ms, r) { return new Promise(function (res) { var t = setTimeout(res, ms); r.wake.push(function () { clearTimeout(t); res(); }); }); }
   function pickSize(o, n) { return Array.isArray(o.size) ? o.size[(n - 1) % o.size.length] : o.size; }
   function cycle(r, n) {
-    var o = r.opts, lang = o.langs[(n - 1) % o.langs.length], size = pickSize(o, n), c = null, fix = null, stage = "make";
+    var o = r.opts, lang = o.langs[(n - 1) % o.langs.length], size = pickSize(o, n), c = null, fix = null, stage = "make", tTries = 0;
     var seed = (Date.now() + n * 7919) % 2147483647;
     return W.MeridianGen.make({ lang: lang, size: size, files: o.files, faults: o.faults, seed: seed })
       .then(function (cs) {
         if (!cs || !cs.id) throw new Error("The generator returned no case.");
         c = cs; bump("cases", lang); emit("case", { n: n, id: c.id, lang: c.lang, size: c.size, faults: (c.faults || []).length, error: c.error });
         if (!r.on) throw { stopped: true };
-        stage = "fix"; return W.MeridianDiag.fixCase(c);
+        stage = "repair"; return templates(r, n, c);
       })
-      .then(function (fx) {
-        fix = fx; if (fx.cards && fx.cards.length) c.cards = fx.cards;   /* goes into proven/<id>/case.json for MeridianRouter.recheck */
-        emit("fix", { n: n, id: c.id, changed: !!fx.changed, note: fx.note, slice: fx.slice, model: fx.model });
-        if (!fx.changed) return { pass: false, diff: "No fix: " + (fx.note || "Diagnose changed nothing."), skipped: true };
+      .then(function (t) {
+        tTries = t.tries; t = t.fix;
+        if (t) { fix = t; emit("fix", { n: n, id: c.id, changed: true, note: t.note, by: "template", pattern: t.pattern, tries: t.tries }); return t.verdict; }
         if (!r.on) throw { stopped: true };
-        stage = "verify"; return W.MeridianSandbox.verify(c, fx.files);
+        stage = "fix"; return W.MeridianDiag.fixCase(c).then(function (fx) {
+          fix = fx; fix.by = "model"; if (fx.cards && fx.cards.length) c.cards = fx.cards;   /* goes into proven/<id>/case.json for MeridianRouter.recheck */
+          emit("fix", { n: n, id: c.id, changed: !!fx.changed, note: fx.note, slice: fx.slice, model: fx.model, by: "model" });
+          if (!fx.changed) return { pass: false, diff: "No fix: " + (fx.note || "Diagnose changed nothing."), skipped: true };
+          if (!r.on) throw { stopped: true };
+          stage = "verify"; return W.MeridianSandbox.verify(c, fx.files);
+        });
       })
       .then(function (v) {
         if (v.error) { var e = new Error(v.error); e.stage = "verify"; throw e; }   /* the Sandbox did not run: not a verdict on the fix */
-        var verdict = { n: n, id: c.id, lang: c.lang, size: c.size, pass: !!v.pass, diff: v.diff || "", ms: v.ms };
-        if (!v.pass) { bump("failed", c.lang, { id: c.id, lang: c.lang, size: c.size, diff: v.diff || "", note: fix && fix.note || "", model: fix && fix.model || "", at: new Date().toISOString() }); emit("verdict", verdict); return; }
-        bump("fixed", c.lang);
+        var verdict = { n: n, id: c.id, lang: c.lang, size: c.size, pass: !!v.pass, diff: v.diff || "", ms: v.ms, by: fix && fix.by || "model" };
+        if (!v.pass) { bump("failed", c.lang, { id: c.id, lang: c.lang, size: c.size, diff: v.diff || "", note: fix && fix.note || "", model: fix && fix.model || "", templateRuns: tTries, at: new Date().toISOString() }); emit("verdict", verdict); return; }
+        bump("fixed", c.lang, { by: verdict.by });
+        if (fix.pattern) verdict.pattern = fix.pattern;
         /* a pass is announced once, after it is kept and stored, with where it went (kept, card id, merged) */
         stage = "keep";
         return Promise.all([W.MeridianSandbox.keep(c, fix.files), W.MeridianSandbox.tools()]).then(function (res) {
@@ -125,7 +137,8 @@
           if (!res[0].ok) emit("error", { n: n, id: c.id, stage: "keep", message: res[0].error || "Not kept in proven/." });
           if (!W.MeridianLibrary || typeof W.MeridianLibrary.put !== "function") { emit("error", { n: n, id: c.id, stage: "library", message: "MeridianLibrary is not loaded; the proven fix is kept in proven/ only." }); emit("verdict", verdict); return; }
           stage = "library";
-          return makeCard(c, fix.files, res[1]).then(function (card) {
+          var via = fix.by === "template" ? "template:" + fix.pattern : "model:" + (fix.model || "unknown");
+          return makeCard(c, fix.files, res[1], via).then(function (card) {
             if (!card) { emit("verdict", verdict); return; }
             card.case = c.id;
             return W.MeridianLibrary.put(card).then(function (p) { verdict.card = p && p.id; verdict.merged = !!(p && p.merged); verdict.stored = !!(p && p.ok); emit("verdict", verdict); },
@@ -138,6 +151,17 @@
         bump("errors", lang);
         emit("error", { n: n, id: c && c.id, stage: (e && e.stage) || stage, message: String(e && e.message || e) });
       });
+  }
+  /* Fix templates (meridian-repair.js): resolves { fix, tries }; fix is set only when a candidate passed verify, else the
+     model gets the case. A missing module or a Sandbox error is not a verdict: the model still gets its turn. */
+  function templates(r, n, c) {
+    var M = W.MeridianRepair; if (!M || typeof M.repair !== "function") return Promise.resolve({ fix: null, tries: 0 });
+    return M.repair(c, { stop: function () { return !r.on; }, onTry: function (t) { emit("try", Object.assign({ id: c.id }, t, { cycle: n })); } }).then(function (res) {
+      if (!res.ok) { if (res.error) emit("error", { n: n, id: c.id, stage: "repair", message: res.error }); return { fix: null, tries: res.tries || 0 }; }
+      return { tries: res.tries, fix: { files: res.files, changed: true, by: "template", pattern: res.pattern, model: "", tries: res.tries,
+               note: "Fix template " + res.pattern + ": " + res.desc + " (" + res.tries + " Sandbox runs).",
+               verdict: { pass: true, diff: "", ms: res.ms } } };   /* repair() returns only what MeridianSandbox.verify passed */
+    }, function (e) { emit("error", { n: n, id: c.id, stage: "repair", message: String(e && e.message || e) }); return { fix: null, tries: 0 }; });
   }
   function worker(r) {
     if (!r.on || (r.opts.cycles > 0 && r.started >= r.opts.cycles)) return Promise.resolve();
@@ -184,7 +208,7 @@
     var s = load();
     return { running: !!(run && run.on), started: run ? run.started : 0, done: run ? run.done : 0, since: run ? run.since : null, opts: run ? run.opts : null,
              sessions: W.MeridianSandbox && W.MeridianSandbox.sessions ? W.MeridianSandbox.sessions() : null,
-             counters: { cases: s.cases, fixed: s.fixed, failed: s.failed, errors: s.errors, byLang: s.byLang }, failures: s.failures.slice(0, 10) };
+             counters: { cases: s.cases, fixed: s.fixed, byTemplate: s.byTemplate, byModel: s.byModel, failed: s.failed, errors: s.errors, byLang: s.byLang }, failures: s.failures.slice(0, 10) };
   }
 
   W.MeridianAutoFeed = { start: start, stop: stop, status: status, on: on,
