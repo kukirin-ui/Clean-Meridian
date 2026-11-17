@@ -536,11 +536,56 @@ public final class Elevation {
         // adb in TCP mode ("adb tcpip 5555") listens on every interface until reboot; Core uses it on loopback only.
         // It needs no Wi-Fi and no Wireless debugging, so try it before the TLS discovery.
         if (connectDirect("127.0.0.1", 5555)) return true;
+        /* Wireless debugging gets a new port every time it is turned on. Android publishes it in a system property;
+           when Core may read it, that is the current port and no network discovery is needed. */
+        int prop = tlsPortProperty();
+        if (prop > 0 && prop != port && connectDirect("127.0.0.1", prop)) return true;
         try {
             manager.disconnect();
         } catch (Exception ignored) { }
         if (manager != null) manager.setTimeout(15, TimeUnit.SECONDS);
-        return manager.connectTls(app, timeoutMs);
+        return connectTlsAnyPort(timeoutMs);
+    }
+
+    /** service.adb.tls.port, or -1 when it is not set or this app may not read it. */
+    private static int tlsPortProperty() {
+        try {
+            Class<?> sp = Class.forName("android.os.SystemProperties");
+            String v = (String) sp.getMethod("get", String.class, String.class).invoke(null, "service.adb.tls.port", "");
+            int p = Integer.parseInt(v == null ? "" : v.trim());
+            return p > 0 && p < 65536 ? p : -1;
+        } catch (Throwable t) {
+            return -1;
+        }
+    }
+
+    /**
+     * Network discovery of Wireless debugging that tries every port it hears, not only the first: after Wireless
+     * debugging was turned off and on, Android can still report the old port first ("ECONNREFUSED"), and the library's
+     * own connectTls gave up on it. Only this phone's own addresses are reported (AdbMdns checks that).
+     */
+    private boolean connectTlsAnyPort(long timeoutMs) throws InterruptedException {
+        final java.util.concurrent.LinkedBlockingQueue<String> found = new java.util.concurrent.LinkedBlockingQueue<>();
+        io.github.muntashirakon.adb.android.AdbMdns mdns = new io.github.muntashirakon.adb.android.AdbMdns(app,
+                io.github.muntashirakon.adb.android.AdbMdns.SERVICE_TYPE_TLS_CONNECT, (host, p) -> {
+                    if (host != null && p > 0) found.offer(host.getHostAddress() + "|" + p);
+                });
+        java.util.Set<String> tried = new java.util.HashSet<>();
+        long end = System.currentTimeMillis() + timeoutMs;
+        mdns.start();
+        try {
+            while (System.currentTimeMillis() < end) {
+                String hit = found.poll(500, TimeUnit.MILLISECONDS);
+                if (hit == null || !tried.add(hit)) continue;
+                int bar = hit.indexOf('|');
+                String host = hit.substring(0, bar);
+                int p = Integer.parseInt(hit.substring(bar + 1));
+                if (connectDirect("127.0.0.1", p) || connectDirect(host, p)) return true;
+            }
+            return false;
+        } finally {
+            mdns.stop();
+        }
     }
 
     /** The adb in TCP mode route only, with time for the "Allow USB debugging?" answer. */
