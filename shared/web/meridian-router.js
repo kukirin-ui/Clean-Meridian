@@ -263,7 +263,10 @@
      error; a card whose wrong code is in the lines Diagnose shows is the strongest sign. Plan: the job's words in the card. */
   function provenFor(q, o, mode) {
     var L = W.MeridianLibrary; if (!L || !L.search) return Promise.resolve([]);
-    return withTimeout(L.search(q, { lang: o.lang || "", limit: 6 }), 1200, []).then(function (cards) {
+    /* o.provenMax (2.6.14): how many proven fixes may go in (default 2, up to 5): the library grows with every fix the
+       Sandbox proves, so a caller with room (the helper, the judge) learns from more of them */
+    var want = Math.max(1, Math.min(5, Number(o.provenMax) || 2));
+    return withTimeout(L.search(q, { lang: o.lang || "", limit: Math.max(6, want * 3) }), 1200, []).then(function (cards) {
       var qt = terms(q), qs = {}; qt.forEach(function (t) { qs[t] = 1; });
       return (cards || []).map(function (c) {
         if (!c || !c.fixed || (o.lang && c.lang && String(c.lang).toLowerCase() !== o.lang)) return null;
@@ -278,10 +281,12 @@
           if (wrong && o.slice && String(o.slice).indexOf(wrong) >= 0) rel += 0.3;
         }
         return rel >= (mode === "plan" ? THRESH : PROVEN_MIN) ? { c: c, rel: Math.min(1, rel) } : null;
-      }).filter(Boolean).sort(function (a, b) { return b.rel - a.rel; }).slice(0, mode === "plan" ? 3 : 2).map(function (x) {
+      }).filter(Boolean).sort(function (a, b) { return b.rel - a.rel || (Number(b.c.count) || 1) - (Number(a.c.count) || 1); }).slice(0, mode === "plan" ? Math.max(3, want) : want).map(function (x) {
         var c = x.c, id = c.id || ("queued-" + fnv((c.error && c.error.signature) + c.fixed)), w = String(c.wrong || "").split("\n").slice(0, 4).join("\n"), f = String(c.fixed).split("\n").slice(0, 10).join("\n");
         return { id: id, title: (c.error && c.error.signature) || id, version: fnv(c.fixed), src: "proven", rel: x.rel, card: c,
-          text: "--- PROVEN FIX " + id + " [" + (c.lang || "?") + ", Sandbox-tested] ---\nerror: " + ((c.error && c.error.signature) || "") + (w ? "\nwrong:\n" + w : "") + "\nfixed:\n" + f };
+          text: "--- PROVEN FIX " + id + " [" + (c.lang || "?") + ", Sandbox-tested" + (Number(c.count) > 1 ? ", found " + c.count + " times" : "") + "] ---\n" +
+            (c.icm ? "intent: " + c.icm.intent + "\ncontext: " + c.icm.context + "\nmethod: " + c.icm.method + "\n" : "") +
+            "error: " + ((c.error && c.error.signature) || "") + (w ? "\nwrong:\n" + w : "") + "\nfixed:\n" + f };
       });
     });
   }
@@ -334,7 +339,7 @@
     var kind = KINDS[o.kind] ? o.kind : "chat", lang = String(o.lang || "").toLowerCase();
     var budget = Math.max(MIN_BUDGET, Math.min(MAX_BUDGET, Number(o.budgetTokens) || DEFAULT_BUDGET));
     var why = [], picked = { proven: [], learned: [], skills: [], recipes: [] };
-    var ctx = { lang: lang, slice: typeof o.slice === "string" ? o.slice : "" };
+    var ctx = { lang: lang, slice: typeof o.slice === "string" ? o.slice : "", provenMax: o.provenMax };
     var steps = Promise.resolve();
     if (kind === "chat" && chatty(task)) return Promise.resolve(finish("chat", budget, picked, ["small talk: nothing attached"]));
 

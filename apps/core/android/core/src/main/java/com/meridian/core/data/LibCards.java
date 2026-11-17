@@ -88,9 +88,32 @@ public final class LibCards {
         Map<String, Object> test = to == null ? new LinkedHashMap<String, Object>() : (Map<String, Object>) to;
         t2.put("cmd", str(test, "cmd", MAX_CMD, "")); t2.put("hash", str(test, "hash", MAX_HASH, "")); m.put("test", t2);
         m.put("tools", tools(in.get("tools")));
+        m.put("icm", icm(in.get("icm"), lang, sig, file, source, (Map<String, Object>) m.get("tools"), t2));
         m.put("source", source); m.put("app", app == null ? "" : app); m.put("at", (double) now);
         m.put("count", 1.0); m.put("first", (double) now);
         return new Card(m, lang, sig, etext, file, wrong + "\n" + fixed, source, key);
+    }
+
+    /**
+     * 2026-11-17: every card in Core follows the one ICM policy (Intent, Context, Method), whichever app wrote it. An app's
+     * own icm lines are kept (one line each, bounded); what is missing Core writes from the card itself, so a router or a
+     * model reading the library always finds the three parts.
+     */
+    @SuppressWarnings("unchecked")
+    static Map<String, Object> icm(Object o, String lang, String sig, String file, String source, Map<String, Object> tools, Map<String, Object> test) {
+        Map<String, Object> in = o instanceof Map ? (Map<String, Object>) o : new LinkedHashMap<String, Object>();
+        Object rep = tools == null ? null : tools.get("repair");
+        String cmd = test == null || test.get("cmd") == null ? "" : String.valueOf(test.get("cmd"));
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        out.put("intent", line(in.get("intent"), 300, "Fix a " + lang + " program that fails with: " + sig));
+        out.put("context", line(in.get("context"), 600, lang + (file.isEmpty() ? "" : ", " + file) + (cmd.isEmpty() ? "" : ", tested by: " + cmd)));
+        out.put("method", line(in.get("method"), 600, (rep == null ? "fix from " + source : String.valueOf(rep)) + "; proven when the test passes in the Sandbox"));
+        return out;
+    }
+    private static String line(Object v, int max, String dflt) {
+        String s = v instanceof String ? oneLine((String) v).trim() : "";
+        if (s.isEmpty()) s = oneLine(dflt).trim();
+        return s.length() > max ? s.substring(0, max) : s;
     }
 
     /** The same card: the same language, the same error signature and the same fixed text (line ends and trailing spaces aside). */
