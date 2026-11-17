@@ -70,6 +70,19 @@ public final class Data {
             return o.toString();
         } catch (Throwable e) { return "{\"ok\":false}"; }
     }
+    /**
+     * 2026-11-17: the family's fix library in Core (window.MeridianLibrary, shared/web/meridian-library.js). op: put, search, get,
+     * stats; json: the card or the arguments. Core answers JSON ({ok, ...} or {ok:false, why}). "" when Core did not answer (not
+     * installed, not running), and {ok:false, old:true} when Core is older than the library: the page keeps the card in its queue.
+     * One method for the four operations, because Core checks and shapes every answer itself.
+     */
+    @JavascriptInterface public String lib(String op, String json) {
+        if (op == null || !op.matches("[a-z]{1,16}")) return "{\"ok\":false,\"why\":\"unknown library method\"}";
+        Bundle b = call("lib." + op, "lib", null, json == null ? "" : json);
+        if (b == null) return "";
+        if (b.getString("v") == null) return "{\"ok\":false,\"old\":true,\"why\":\"Meridian Core is older than this app: update Core\"}";
+        return b.getString("v");
+    }
     @JavascriptInterface public String clear(String ns) { return call("clear", ns, null, null) != null ? "ok" : ""; }
 
     @JavascriptInterface

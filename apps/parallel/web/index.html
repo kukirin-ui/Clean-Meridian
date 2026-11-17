@@ -681,6 +681,73 @@ html:root body .cmdlock .cmdedit { position: absolute; right: 6px; top: 6px; wid
 @media (min-width: 720px), (orientation: landscape) and (min-width: 560px) {
   .pmdiag { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: 16px; align-items: start; }
 }
+/* Generator inside Diagnose (practice cases, Auto feed, Code on request): the Diagnose look, sliders for ranges */
+.pmdiag .pmgen { grid-column: 1 / -1; }
+.pmgen .gnhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.pmgen .gnhead > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.pmgen .gnkick, .pmgen .gnsec { font: 700 11px/1.2 ui-monospace, monospace; text-transform: uppercase; letter-spacing: .1em; color: var(--accent); }
+.pmgen .gnsec { display: block; margin: 0 0 6px; }
+.pmgen .gnbody { display: grid; gap: 14px; min-width: 0; }
+@media (min-width: 720px), (orientation: landscape) and (min-width: 560px) { .pmgen .gnbody { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; } }
+.pmgen .gnpane { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.pmgen .gnsw { all: unset; flex: none; display: inline-flex; align-items: center; gap: 9px; min-height: 36px; cursor: pointer; font: 600 12.5px/1 system-ui, sans-serif; color: var(--fg); -webkit-tap-highlight-color: transparent; }
+.pmgen .gnsw i { position: relative; width: 40px; height: 22px; border-radius: 11px; background: var(--q-frame, var(--line)); transition: background .18s; }
+.pmgen .gnsw i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--fg); transition: transform .18s; }
+.pmgen .gnsw[aria-checked="true"] i { background: var(--accent); }
+.pmgen .gnsw[aria-checked="true"] i::after { transform: translateX(18px); background: #05060c; }
+.pmgen .gnsw:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 12px; }
+.pmgen .gnsw[aria-disabled="true"] { opacity: .45; cursor: default; }
+.pmgen .gnchips { display: flex; flex-wrap: wrap; gap: 6px; }
+.pmgen .gnchip { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--q-frame, var(--line)); font: 600 12px/1 ui-monospace, monospace; color: var(--muted, #9aa3b5); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pmgen .gnchip.on { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.pmgen .gnchip.miss { border-style: dashed; cursor: default; }
+.pmgen .gnchip.wait { opacity: .5; cursor: default; }
+.pmgen .gnchip .gninst { all: unset; cursor: pointer; font: 700 10px/1 system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); padding: 4px 0 4px 6px; border-left: 1px solid var(--q-frame, var(--line)); }
+.pmgen .gnchip:focus-visible, .pmgen .gnchip .gninst:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pmgen .gnrow { display: flex; flex-direction: column; gap: 2px; }
+.pmgen .gnrow label { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 13px; color: var(--fg); }
+.pmgen .gnrow label em { font: 600 12px/1.2 ui-monospace, monospace; font-style: normal; color: var(--accent); text-align: right; }
+html:root body .pmgen input.gnr { -webkit-appearance: none; appearance: none; width: 100%; height: 30px !important; min-height: 0 !important; margin: 0; padding: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: transparent !important; cursor: pointer; }   /* not the app's field look */
+html:root body .pmgen input.gnr::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--accent) var(--p, 0%), var(--q-frame, var(--line)) var(--p, 0%)); }
+html:root body .pmgen input.gnr::-moz-range-track { height: 4px; border-radius: 2px; background: var(--q-frame, var(--line)); }
+html:root body .pmgen input.gnr::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--accent); }
+html:root body .pmgen input.gnr::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -8px; border-radius: 50%; background: var(--fg); border: 2px solid var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent); }
+html:root body .pmgen input.gnr::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--fg); border: 2px solid var(--accent); }
+html:root body .pmgen input.gnr:disabled { opacity: .4; cursor: default; }
+html:root body .pmgen input.gnr:focus-visible { outline: none; } html:root body .pmgen input.gnr:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 40%, transparent); }
+.pmgen .gnticks { display: flex; justify-content: space-between; font: 10.5px/1 ui-monospace, monospace; color: var(--muted, #9aa3b5); padding: 0 2px; }
+.pmgen .gnstate { margin: 0; display: flex; align-items: center; gap: 8px; font: 600 13px/1.3 system-ui, sans-serif; }
+.pmgen .gnstate::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--muted, #9aa3b5); flex: none; }
+.pmgen .gnstate.run::before { background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+.pmgen .gnstate.er::before { background: var(--pm-er, #f87171); }
+.pmgen .gnstats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.pmgen .gnstat { padding: 8px 10px; border: 1px solid var(--q-frame, var(--line)); border-radius: 12px; min-width: 0; }
+.pmgen .gnstat b { display: block; font: 600 20px/1.15 ui-monospace, monospace; }
+.pmgen .gnstat span { font: 700 10px/1.2 ui-monospace, monospace; text-transform: uppercase; letter-spacing: .08em; color: var(--muted, #9aa3b5); }
+.pmgen .gnstat.ok b { color: var(--pm-ok, #34d399); } .pmgen .gnstat.er b { color: var(--pm-er, #f87171); }
+.pmgen .gnby { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; font: 11.5px/1.4 ui-monospace, monospace; color: var(--muted, #9aa3b5); }
+.pmgen .gnby b { color: var(--fg); font-weight: 600; }
+.pmgen .gnses { display: inline-flex; align-items: center; gap: 5px; }
+.pmgen .gnses i { width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--accent); }
+.pmgen .gnses i.run { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+.pmgen .gnses i.q { border-style: dashed; border-color: var(--muted, #9aa3b5); }
+.pmgen .gnnote { margin: 0; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.05); font-size: 12px; line-height: 1.45; }
+.pmgen .gnfoot { display: flex; flex-wrap: wrap; gap: 8px; }
+.pmgen .gnfoot .ghost, .pmgen .gnfoot .btn { width: auto; flex: 1 1 140px; }
+.pmgen .gncode { border-top: 1px solid var(--q-frame, var(--line)); padding-top: 10px; }
+.pmgen .gncode > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; min-height: 40px; font: 700 11px/1.2 ui-monospace, monospace; text-transform: uppercase; letter-spacing: .1em; color: var(--accent); }
+.pmgen .gncode > summary::-webkit-details-marker { display: none; }
+.pmgen .gncode > summary::after { content: ""; width: 7px; height: 7px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform .18s; }
+.pmgen .gncode[open] > summary::after { transform: rotate(225deg); }
+.pmgen .gncode .gnpane { padding-top: 8px; }
+.pmgen #gcprompt { width: 100%; box-sizing: border-box; min-height: 76px; padding: 10px 12px; font: 14px/1.45 system-ui, sans-serif; resize: vertical; }
+.pmgen .gnseg { display: inline-flex; border: 1px solid var(--q-frame, var(--line)); border-radius: 999px; overflow: hidden; align-self: flex-start; }
+.pmgen .gnseg button { all: unset; cursor: pointer; padding: 7px 14px; font: 600 12px/1.2 system-ui, sans-serif; color: var(--muted, #9aa3b5); }
+.pmgen .gnseg button.on { background: var(--accent); color: #05060c; }
+.pmgen .gnseg button[disabled] { opacity: .4; cursor: default; }
+.pmgen .gnfiles details { border: 1px solid var(--q-frame, var(--line)); border-radius: 10px; padding: 6px 10px; }
+.pmgen .gnfiles summary { font: 12px/1.4 ui-monospace, monospace !important; color: var(--fg) !important; }
+.pmgen .gnfiles { display: flex; flex-direction: column; gap: 6px; }
 .pmtools { margin-top: 6px; }
 /* ---------- Debugger (meridian-debug.js) ---------- */
 .dbg .dbgtabs { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -851,8 +918,11 @@ html:root body .winbody details > summary:not(.v16sum) { min-height: 44px; displ
 </style>
 <script src="meridian-knowledge.js" data-app="parallel"></script>
 <script src="meridian-learn.js"></script>
+<script src="meridian-library.js"></script>
+<script src="meridian-router.js"></script>
 <script src="meridian-doctor.js"></script>
 <script src="meridian-diag.js"></script>
+<script src="meridian-diag-fix.js"></script>
 <script src="meridian-diag-methods.js"></script>
 <script src="meridian-diag-code.js"></script>
 <script src="meridian-mbd.js"></script>
@@ -860,6 +930,13 @@ html:root body .winbody details > summary:not(.v16sum) { min-height: 44px; displ
 <script src="meridian-diag-bridge.js"></script>
 <script src="meridian-diag-tools.js"></script>
 <script src="meridian-debug.js"></script>
+<!-- the generator for Diagnose: knowledge cards (shared, kept by Core), Sandbox, case maker, Auto feed, Code on request.
+     Each one is optional: the page checks for it before every call. -->
+<script src="meridian-sandbox.js"></script>
+<script src="meridian-gen-data.js"></script>
+<script src="meridian-gen.js"></script>
+<script src="meridian-autofeed.js"></script>
+<script src="meridian-codegen.js"></script>
 <script src="mfx-sound.js"></script>
 <script>
 /*#include mshell.js#*/
@@ -5475,7 +5552,7 @@ function planOnline() {
   }, 25000);
   let started = false;
   /* 2026-11-12: the online model gets the one-line Meridian agent layer before the job */
-  const ask = (window.pmAgent ? window.pmAgent("mini") + "\n" : "") + goal;
+  const ask = (window.pmAgent ? window.pmAgent("mini") + "\n" : "") + (window.pmPlanCardsText ? window.pmPlanCardsText() : "") + goal;   /* + proven library cards for this job */
   try { MeridianPhone.askNetStart(ticket, base, key, model, ask); started = true; } catch (e) { started = false; }
   if (!started) {
     // Older bridge without askNetStart: fall back to the blocking call.
@@ -7370,7 +7447,8 @@ familyRunCheck();
         + '<textarea id="goal" placeholder="' + E(tt("goalPh")) + '" enterkeyhint="send" autocomplete="off" autocapitalize="sentences" inputmode="text">' + E(gd) + '</textarea>'
         + '<div id="planmatch" class="v16list">' + planMatchHtml(gd) + '</div>'
         + '<button class="btn" type="button" id="plan">' + E(t("writeSteps") !== "writeSteps" ? t("writeSteps") : "Write the steps") + '</button>'
-        + '<p class="pmfine">' + E(tt("fine")) + '</p><div id="steps">' + stepsHtml() + '</div></section>';
+        + '<p class="pmfine">' + E(tt("fine")) + '</p><div id="steps">' + stepsHtml() + '</div>'
+        + '<div id="planlib">' + (window.pmPlanLibHtml ? window.pmPlanLibHtml() : "") + '</div></section>';   /* proven cards the plan used (Generator block) */
       h += '<label class="pmsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><input id="pmq" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="' + E(tt("search", { n: total })) + '" aria-label="' + E(tt("search", { n: total })) + '" value="' + E(lastQuery) + '"></label>';
       h += '<div id="pmcats" class="pmcats">' + phoneFold() + folds + '<p class="pmempty" hidden>' + E(tt("noMatch")) + '</p>'
         + (window.pmBuildCats ? '<p class="pmsec pmtools">' + E("Tools to install") + '</p>' + window.pmBuildCats() : "") + '</div>';
@@ -8067,6 +8145,10 @@ familyRunCheck();
     try { res = MLEARN.save({ title: title, intent: intent, context: ctx, method: cmd, category: "termux", grade: "verified on this phone", from: "parallel", tier: "verified", fp: fp,
       keys: fail.concat([comp]).map(function (x) { return x.replace(/^[a-z]+\./, ""); }), mbd: { fail: fail, comp: comp, check: checkId, cmd: cmd }, confirm: true }); } catch (e) { res = null; }
     rec.learned = res ? { state: res.merged ? "confirmed" : "saved", id: res.card.id, n: MLEARN.counts(res.card, "confirms") } : { state: "skipped", note: "The learned card could not be saved." };
+    /* 2026-11-17: the verified repair also goes to the family's fix library in Core (meridian-library.js; queued when Core is
+       away). Core merges the same repair and counts it, so each confirmation adds one. The learned card above stays: memory,
+       Merge review and these hints read it. */
+    try { var LIB = window.MeridianLibrary, lc = res && LIB ? LIB.fromLearned(res.card) : null; if (lc) { lc.test.cmd = sc(String(pr.command || "")).slice(0, 1000); LIB.put(lc); } } catch (e) { }
   }
   function mbStart(p) {
     if (!MBD) { dgStart(p); return; }
@@ -8475,7 +8557,7 @@ familyRunCheck();
       doc.getElementById("pmoffline").onclick = function () {
         var ans = doc.getElementById("pmplanans"), btn = this; btn.disabled = true;
         ans.innerHTML = '<p class="muted">' + E("Asking the offline model…") + '</p>';
-        askOffline(modelPrompt("Job on Termux (Android, no root): " + goal + "\nGive at most 6 shell commands, one per line, in order.", hits, hits.length ? null : learnedFor(goal)), 220, function (r) {
+        askOffline(modelPrompt((window.pmPlanCardsText ? window.pmPlanCardsText({ recipes: false }) : "") + "Job on Termux (Android, no root): " + goal + "\nGive at most 6 shell commands, one per line, in order.", hits, hits.length ? null : learnedFor(goal)), 220, function (r) {
           btn.disabled = false;
           if (r.err) { ans.innerHTML = '<p class="muted">' + E(r.err) + '</p>'; return; }
           var ar = window.pmAgentReply(r.text, hits.map(function (x) { return x.card.id; })); r.text = ar.text;
@@ -9138,6 +9220,391 @@ familyRunCheck();
     if (req.file && MDB.langOf(req.file)) openFile(req.file, req.line || 0);
     else { dbg.cur = -1; dbg.note = req.file ? "The debugger handles Python, JavaScript, C and C++ files." : ""; paint(); }
   });
+})();
+</script>
+<script id="parallel-generator-js">
+/* ---------- Generator in Diagnose, Code on request, Plan with proven cards, Premium gates ----------
+   Modules (each optional, checked before every call): MeridianLibrary (meridian-library.js, cards kept by Core),
+   MeridianRouter (meridian-router.js, the ICM router that picks the Plan's cards),
+   MeridianSandbox (meridian-sandbox.js), MeridianGen (meridian-gen.js), MeridianAutoFeed (meridian-autofeed.js),
+   MeridianCodegen (meridian-codegen.js). This block only draws them and passes the user's choices on. */
+(function () {
+  "use strict";
+  var doc = document, W = window;
+  function E(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function say(m) { try { toast(m); } catch (e) { } }
+  function mod(n) { return W[n] || null; }
+  function onDiag() { try { return view === "diagnose"; } catch (e) { return false; } }
+
+  /* ---------- Premium (prm.premium, owned by Core; never published = on) ---------- */
+  W.MeridianPremium = W.MeridianPremium || (function () {
+    var on = true, fns = [];
+    function set(d) { if (d && typeof d.on === "boolean" && d.on !== on) { on = d.on; fns.forEach(function (f) { try { f(on); } catch (e) { } }); } }
+    try { var e = W.MeridianBus && MeridianBus.read("prm.premium"); if (e && e.data && typeof e.data.on === "boolean") on = e.data.on; } catch (x) { }
+    try { if (W.MeridianBus) MeridianBus.subscribe("prm.premium", set); } catch (x) { }
+    return {
+      on: function () { return on; },
+      /* the gates from the contract when it is off */
+      limits: function () { return on ? { langs: 10, maxLines: 5000, sessions: 2, campaigns: true, export: true } : { langs: 1, maxLines: 100, sessions: 1, campaigns: false, export: false }; },
+      onChange: function (f) { fns.push(f); }
+    };
+  })();
+  var P = W.MeridianPremium;
+  function sandboxLimit() { var S = mod("MeridianSandbox"); try { if (S && typeof S.setLimit === "function") S.setLimit(P.limits().sessions); } catch (e) { } }   /* only if the Sandbox offers it */
+  P.onChange(function () { sandboxLimit(); gatePaint(); });
+  setTimeout(sandboxLimit, 0);
+
+  /* ---------- state ---------- */
+  var LANGS = ["python", "c", "cpp", "javascript", "typescript", "bash", "go", "rust", "lua", "ruby"];
+  var NAME = { python: "Python", c: "C", cpp: "C++", javascript: "JavaScript", typescript: "TypeScript", bash: "Bash", go: "Go", rust: "Rust", lua: "Lua", ruby: "Ruby" };
+  /* the Termux packages each language needs (installed through the Run sheet, read first, then Run) */
+  var PKG = { python: "pkg install -y python", c: "pkg install -y clang", cpp: "pkg install -y clang", javascript: "pkg install -y nodejs",
+    typescript: "pkg install -y nodejs && npm install -g typescript", bash: "pkg install -y bash", go: "pkg install -y golang", rust: "pkg install -y rust",
+    lua: "pkg install -y lua54", ruby: "pkg install -y ruby" };
+  var SIZES = [100, 250, 500, 1000, 2500, 5000];
+  var PAUSE = [0, 5, 10, 30, 60, 120, 300];
+  var CYCLES = [0, 1, 5, 10, 25, 50, 100, 250];
+  var KEY = "pm-gen-v1";
+  var G = { langs: ["python"], size: 1, files: 1, faults: 1, pause: 2, cycles: 0 };
+  var C = { prompt: "", lang: "python", size: 1, via: "" };
+  try { var sv = JSON.parse(localStorage.getItem(KEY) || "null"); if (sv) { Object.assign(G, sv.g || {}); Object.assign(C, sv.c || {}); } } catch (e) { }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify({ g: G, c: { prompt: C.prompt, lang: C.lang, size: C.size, via: C.via } })); } catch (e) { } }
+  var R = { inst: null, instAt: 0, cur: null, phase: "", verdict: null, err: "", counts: { cases: 0, fixed: 0, failed: 0, by: {} }, fixes: [], hooked: false, cycle: 0 };
+  var CS = { busy: false, est: null, prog: "", res: null };
+
+  /* ---------- tools installed in Termux (MeridianSandbox.installed) ---------- */
+  function loadInstalled(force) {
+    var S = mod("MeridianSandbox");
+    if (!S || !S.installed) return;
+    if (!force && R.inst && Date.now() - R.instAt < 60000) return;
+    R.instAt = Date.now();
+    Promise.resolve(S.installed()).then(function (m) { R.inst = m || {}; ctlPaint(); codePaintLangs(); }, function () { R.inst = R.inst || {}; ctlPaint(); });
+  }
+  function has(l) { return !!(R.inst && R.inst[l]); }
+  function chosen() { var L = G.langs.filter(has); return P.on() ? L : L.slice(0, 1); }
+  function sizeNow() { return Math.min(SIZES[G.size] || 250, P.limits().maxLines); }
+
+  /* ---------- Auto feed events ---------- */
+  function hook() {
+    var A = mod("MeridianAutoFeed"); if (!A || R.hooked || typeof A.on !== "function") return;
+    R.hooked = true;
+    A.on("case", function (c) {
+      c = c || {}; R.cur = { id: c.id || "", lang: c.lang || "", size: c.size || 0, files: typeof c.files === "number" ? c.files : (c.files || []).length || G.files, faults: typeof c.faults === "number" ? c.faults : (c.faults || []).length,
+        err: c.error && c.error.text ? String(c.error.text).split("\n").filter(function (l) { return l.trim(); }).pop() || "" : "", at: Date.now() };
+      R.phase = "Diagnose is reading the case"; R.verdict = null; R.err = ""; R.cycle++;
+      R.counts.cases++; var b = R.counts.by[c.lang] = R.counts.by[c.lang] || { cases: 0, fixed: 0 }; b.cases++;
+      livePaint();
+    });
+    A.on("fix", function () { R.phase = "Fix written; the Sandbox runs the whole program"; livePaint(); });
+    A.on("verdict", function (v) {
+      v = v || {}; var pass = v.pass != null ? !!v.pass : !!v.ok, c = v.case || v.caseObj || {}, lang = c.lang || (R.cur && R.cur.lang) || "";
+      R.verdict = { pass: pass, ms: Number(v.ms) || (R.cur ? Date.now() - R.cur.at : 0), note: v.note || v.diff || "" };
+      R.phase = "";
+      if (pass) { R.counts.fixed++; if (R.counts.by[lang]) R.counts.by[lang].fixed++; } else R.counts.failed++;
+      var id = typeof v.card === "string" ? v.card : v.cardId || (v.card && v.card.id) || "";   /* meridian-autofeed.js: verdict.card is the stored card's id */
+      if (pass && id) { R.fixes.unshift({ id: id, lang: lang, sig: (R.cur && R.cur.err || "").slice(0, 80), at: Date.now() }); R.fixes = R.fixes.slice(0, 8); }
+      livePaint();
+    });
+    A.on("error", function (e) { R.err = String((e && (e.message || e.text || e.error)) || e || "Error"); R.phase = ""; livePaint(); });
+    A.on("idle", function () { R.phase = ""; livePaint(); });
+  }
+  function feedOn() { var A = mod("MeridianAutoFeed"); try { var s = A && A.status ? A.status() : null; return !!(s && (s.running || s.on || s.state === "running" || s.state === "waiting")); } catch (e) { return false; } }
+  function feedToggle() {
+    var A = mod("MeridianAutoFeed"); if (!A) { say("The Auto feed module (meridian-autofeed.js) is not in this build."); return; }
+    hook();
+    if (feedOn()) { try { A.stop(); } catch (e) { } R.phase = ""; ctlPaint(); livePaint(); return; }
+    var L = chosen(); if (!L.length) { say("Pick at least one installed language."); return; }
+    var cyc = CYCLES[G.cycles] || 0; if (!P.limits().campaigns && cyc !== 1) cyc = 1;   /* premium off: single runs, no campaigns */
+    var opts = { langs: L, size: sizeNow(), files: G.files, faults: G.faults, intervalS: PAUSE[G.pause] || 0, cycles: cyc };
+    try { Promise.resolve(A.start(opts)).catch(function (e) { R.err = String(e && e.message || e); livePaint(); }); } catch (e) { R.err = String(e && e.message || e); }
+    R.err = ""; R.phase = "Making a case"; ctlPaint(); livePaint();
+  }
+
+  /* ---------- html: controls ---------- */
+  function slider(id, label, idx, max, val, ticks, dis) {
+    var p = max ? Math.round(idx / max * 100) : 0;
+    return '<div class="gnrow"><label for="' + id + '">' + E(label) + ' <em id="' + id + 'v">' + E(val) + '</em></label>'
+      + '<input type="range" class="gnr" id="' + id + '" data-gens="' + id + '" min="0" max="' + max + '" step="1" value="' + idx + '" style="--p:' + p + '%"' + (dis ? " disabled" : "") + '>'
+      + (ticks ? '<div class="gnticks" aria-hidden="true">' + ticks.map(function (t) { return '<span>' + E(t) + '</span>'; }).join("") + '</div>' : "") + '</div>';
+  }
+  function short(n) { return n >= 1000 ? (n / 1000) + "k" : String(n); }
+  function sizeText() { var n = sizeNow(); return G.files > 1 ? n + " lines in " + G.files + " files" : n + " lines"; }
+  function langChips(sel, attr, single) {
+    var S = mod("MeridianSandbox");
+    if (!S) return '<p class="pmfine">' + E("The Sandbox module (meridian-sandbox.js) is not in this build, so no language can run.") + '</p>';
+    return '<div class="gnchips" role="group">' + LANGS.map(function (l) {
+      if (!R.inst) return '<span class="gnchip wait">' + E(NAME[l]) + '</span>';
+      if (!has(l)) return '<span class="gnchip miss">' + E(NAME[l]) + '<button type="button" class="gninst" data-geninst="' + l + '" aria-label="' + E("Install " + NAME[l]) + '">' + E("Install") + '</button></span>';
+      var on = single ? sel === l : sel.indexOf(l) >= 0;
+      return '<button type="button" class="gnchip' + (on ? " on" : "") + '" ' + attr + '="' + l + '" aria-pressed="' + on + '">' + E(NAME[l]) + '</button>';
+    }).join("") + '</div>' + (R.inst ? "" : '<p class="pmfine">' + E("Checking which languages are installed in Termux…") + '</p>');
+  }
+  function ctlHtml() {
+    var lim = P.limits(), on = feedOn(), maxIdx = SIZES.filter(function (s) { return s <= lim.maxLines; }).length - 1;
+    var h = '<span class="gnsec">' + E("Languages") + '</span>' + langChips(G.langs, "data-genlang", false);
+    h += slider("gnsize", "Program size", Math.min(G.size, maxIdx), SIZES.length - 1, sizeText(), SIZES.map(short), on);
+    h += slider("gnfiles", "Files (project mode above 1)", G.files - 1, 2, G.files === 1 ? "1 file" : G.files + " files, " + sizeNow() + " lines in total", ["1", "2", "3"], on);
+    h += slider("gnfaults", "Faults per case", G.faults - 1, 2, String(G.faults), ["1", "2", "3"], on);
+    h += slider("gnpause", "Pause between cycles", G.pause, PAUSE.length - 1, pauseText(), null, on);
+    h += slider("gncycles", "Cycles", G.cycles, CYCLES.length - 1, cycText(), null, on || !lim.campaigns);
+    if (!P.on()) h += '<p class="gnnote">' + E("Premium is off in Core: one language at a time, programs up to 100 lines, one Sandbox session, one cycle per run, no export.") + '</p>';
+    return h;
+  }
+  function pauseText() { var s = PAUSE[G.pause] || 0; return s ? (s >= 60 ? s / 60 + " min" : s + " s") : "none"; }
+  function cycText() { if (!P.limits().campaigns) return "1 (Premium off)"; var c = CYCLES[G.cycles] || 0; return c ? String(c) : "until stopped"; }
+
+  /* ---------- html: live ---------- */
+  function sesHtml() {
+    var S = mod("MeridianSandbox"), s = null; try { s = S && S.sessions ? S.sessions() : null; } catch (e) { s = null; }
+    if (!s) return E("not available");
+    var lim = Math.min(Number(s.limit) || 2, P.limits().sessions), dots = "";
+    for (var i = 0; i < lim; i++) dots += '<i class="' + (i < s.running ? "run" : "") + '"></i>';
+    for (var j = 0; j < Math.min(3, s.queued || 0); j++) dots += '<i class="q"></i>';
+    return '<span class="gnses" aria-hidden="true">' + dots + '</span> ' + E(s.running + " running · " + (s.queued || 0) + " queued · of " + lim);
+  }
+  function kv(k, v, raw) { return '<div class="dgkv"><span>' + E(k) + '</span><b>' + (raw ? v : E(v)) + '</b></div>'; }
+  function liveHtml() {
+    var on = feedOn(), A = mod("MeridianAutoFeed"), st = null; try { st = A && A.status ? A.status() : null; } catch (e) { st = null; }
+    var cnt = R.counts, sc = st && (st.counters || st.counts);   /* the Auto feed's own counters are kept across runs; this page's are the fallback */
+    if (sc) cnt = { cases: sc.cases != null ? sc.cases : cnt.cases, fixed: sc.fixed != null ? sc.fixed : cnt.fixed, failed: sc.failed != null ? sc.failed : cnt.failed, by: sc.byLang || cnt.by };
+    var state = R.err ? "Stopped by an error: " + R.err : on ? (R.phase || (st && st.state === "waiting" ? "Waiting " + pauseText() + " before the next case" : "Running")) + (st && st.opts ? " · cycle " + ((st.done || 0) + 1) + (st.opts.cycles ? " of " + st.opts.cycles : "") : "") : "Idle";
+    var h = '<p class="gnstate' + (R.err ? " er" : on ? " run" : "") + '" role="status">' + E(state) + '</p>';
+    var c = R.cur;
+    h += '<div class="dgsec"><h3>' + E("Current case") + '</h3>'
+      + kv("Case", c ? NAME[c.lang] + " · " + c.size + " lines" + (c.files > 1 ? " in " + c.files + " files" : "") + " · " + c.faults + (c.faults === 1 ? " fault" : " faults") : "none yet")
+      + kv("Verdict", R.verdict ? (R.verdict.pass ? '<i class="dgm ok">✓</i> ' + E("Fixed, proven in the Sandbox") : '<i class="dgm er">✗</i> ' + E("Not fixed")) : c ? '<i class="dgm un">·</i> ' + E("working") : "—", true)
+      + kv("Timing", R.verdict && R.verdict.ms ? (R.verdict.ms / 1000).toFixed(1) + " s" : c && on ? Math.round((Date.now() - c.at) / 1000) + " s so far" : "—")
+      + kv("Sandbox", sesHtml(), true) + '</div>';
+    h += '<div class="dgsec"><h3>' + E("Counters") + '</h3><div class="gnstats"><div class="gnstat"><b>' + cnt.cases + '</b><span>' + E("Cases") + '</span></div>'
+      + '<div class="gnstat ok"><b>' + cnt.fixed + '</b><span>' + E("Fixed") + '</span></div><div class="gnstat er"><b>' + cnt.failed + '</b><span>' + E("Failed") + '</span></div></div>';
+    var by = Object.keys(cnt.by || {}); if (by.length) h += '<p class="gnby">' + by.map(function (l) { var b = cnt.by[l]; return E(NAME[l] || l) + ' <b>' + (b.fixed || 0) + '/' + (b.cases || 0) + '</b>'; }).join("") + '</p>';
+    h += '</div><div class="dgsec"><h3>' + E("Last proven fixes") + '</h3>';
+    h += R.fixes.length ? '<div class="dghist">' + R.fixes.map(function (f) { return '<button type="button" class="dgh" data-gencard="' + E(f.id) + '"><b>' + E(String(f.id).slice(0, 8)) + '</b><span>' + E((NAME[f.lang] || f.lang) + (f.sig ? " · " + f.sig : "")) + '</span><i class="ok">' + E("open") + '</i></button>'; }).join("") + '</div>'
+      : '<p class="pmfine">' + E("Fixes appear here once the Sandbox has proven them.") + '</p>';
+    if (R.fixes.length) h += '<div class="gnfoot"><button class="ghost" type="button" data-genexport="1"' + (P.limits().export ? "" : " disabled") + '>' + E(P.limits().export ? "Copy as JSON" : "Export needs Premium") + '</button></div>';
+    return h + '</div>';
+  }
+
+  /* ---------- html: Code on request ---------- */
+  function viaNow() {
+    var CG = mod("MeridianCodegen"), s = CG ? CG.sources() : { local: null, online: null };
+    if (C.via === "local" && s.local) return "local"; if (C.via === "online" && s.online) return "online";
+    return s.local ? "local" : s.online ? "online" : "";
+  }
+  function codeLangs() { return '<div id="gclangs">' + langChips(C.lang, "data-gclang", true) + '</div>'; }
+  function codeHtml() {
+    var CG = mod("MeridianCodegen");
+    if (!CG) return '<p class="pmfine">' + E("Code on request needs meridian-codegen.js, which is not in this build.") + '</p>';
+    var s = CG.sources(), v = viaNow(), maxIdx = SIZES.filter(function (x) { return x <= P.limits().maxLines; }).length - 1, n = Math.min(SIZES[Math.min(C.size, maxIdx)], P.limits().maxLines);
+    var h = '<div class="gnpane"><p class="pmfine">' + E("Describe a program. The model writes it with tests, the Sandbox runs the tests, Diagnose fixes failures (at most 5 rounds). It is called working only when the tests pass.") + '</p>'
+      + '<textarea id="gcprompt" autocomplete="off" spellcheck="false" placeholder="' + E("e.g. a command-line inventory tool that reads a fixed list, sorts by value and prints a report") + '">' + E(C.prompt) + '</textarea>'
+      + '<span class="gnsec">' + E("Language") + '</span>' + codeLangs()
+      + slider("gcsize", "Size", Math.min(C.size, maxIdx), SIZES.length - 1, n + " lines" + (n > 1000 ? ", written in parts" : ""), SIZES.map(short), CS.busy)
+      + '<span class="gnsec">' + E("Model") + '</span><div class="gnseg" role="group">'
+      + '<button type="button" data-gcvia="local" class="' + (v === "local" ? "on" : "") + '"' + (s.local ? "" : " disabled") + '>' + E("Local · " + (s.local ? s.local.name : "none")) + '</button>'
+      + '<button type="button" data-gcvia="online" class="' + (v === "online" ? "on" : "") + '"' + (s.online ? "" : " disabled") + '>' + E("Online · " + (s.online ? s.online.name : "none")) + '</button></div>'
+      + (!s.core ? '<p class="gnnote">' + E("Meridian Core is needed: the model is reached through Core.") + '</p>' : !s.local && !s.online ? '<p class="gnnote">' + E("No model: load one in Chat (it shares it through Core), or save an API platform on the APIs page.") + '</p>' : "")
+      + '<div class="gnfoot"><button class="btn" type="button" data-gcgo="1"' + (CS.busy || !v || !s.core ? " disabled" : "") + '>' + E(CS.busy ? "Working…" : "Write it") + '</button>'
+      + (CS.busy ? '<button class="ghost" type="button" data-gcstop="1">' + E("Stop") + '</button>' : "") + '</div>'
+      + '<div id="gcout">' + codeOutHtml() + '</div></div>';
+    return h;
+  }
+  function dur(s) { return s < 90 ? Math.max(1, Math.round(s)) + " s" : s < 5400 ? Math.round(s / 60) + " min" : (s / 3600).toFixed(1) + " h"; }
+  function codeOutHtml() {
+    var h = "";
+    if (CS.est) {
+      var e = CS.est;
+      h += '<div class="dgsec"><h3>' + E("Before it starts") + '</h3>'
+        + (e.wait ? '<p class="dgwait">' + E("Measuring the local model's speed…") + '</p>'
+          : '<p class="gnnote">' + E(e.seconds ? "About " + dur(e.seconds) + " with " + (e.model || "the local model") + " at " + (Math.round(e.tps * 10) / 10) + " tokens/s (" + e.source + "): ~" + e.lines + " lines plus tests ≈ " + e.tokens + " tokens, about 10 tokens a line. Fix rounds add to this."
+            : "The local model's speed could not be measured" + (e.err ? " (" + e.err + ")" : "") + ", so there is no estimate. It writes about 10 tokens a line: ~" + e.tokens + " tokens.") + '</p>'
+          + '<div class="gnfoot"><button class="btn" type="button" data-gcstart="1">' + E("Start") + '</button><button class="ghost" type="button" data-gccancel="1">' + E("Cancel") + '</button></div>') + '</div>';
+    }
+    if (CS.prog) h += '<p class="dgwait" role="status">' + E(CS.prog) + '</p>';
+    var r = CS.res; if (!r) return h;
+    var rep = r.report || {};
+    h += '<div class="dgsec"><h3>' + E("Result") + '</h3><p class="dgst ' + (r.ok ? "ok" : "er") + '">' + E(r.ok ? "Working: the tests pass in the Sandbox." : "Not working.") + '</p><p class="pmfine">' + E(rep.note || "") + '</p>';
+    if (!r.ok && (rep.failures || []).length) h += '<details open><summary>' + E("Failures of the last attempt") + '</summary><pre>' + E(rep.failures.join("\n\n")) + '</pre></details>';
+    if ((rep.parts || []).length) h += '<ul class="dgtrail">' + rep.parts.map(function (p) { return '<li><i class="dgm ' + (p.ok === true ? "ok" : p.ok === false ? "er" : "un") + '">' + (p.ok === true ? "✓" : p.ok === false ? "✗" : "·") + '</i><span>' + E(p.path + " · " + p.lines + " lines") + ' <small>' + E(p.what) + '</small></span></li>'; }).join("") + '</ul>';
+    h += '</div>';
+    if ((rep.attempts || []).length) h += '<div class="dgsec"><h3>' + E("Sandbox report") + '</h3><ul class="dgtrail">' + rep.attempts.map(function (a) {
+      return '<li><i class="dgm ' + (a.ok ? "ok" : "er") + '">' + (a.ok ? "✓" : "✗") + '</i><span>' + E((a.part ? a.part + " · " : "") + "round " + a.round + " · " + (a.ok ? "tests pass" : a.timedOut ? "timed out" : a.phase === "build" ? "build failed (exit " + a.exit + ")" : "tests failed (exit " + a.exit + ")") + " · " + (a.ms / 1000).toFixed(1) + " s")
+        + (a.fixedBy ? ' <small>' + E("then fixed by " + a.fixedBy + (a.note ? ". " + a.note : "")) + '</small>' : "") + '</span>'
+        + (a.err || a.out ? '<details><summary>' + E("output") + '</summary><pre>' + E((a.err || "") + (a.out ? "\n" + a.out : "")) + '</pre></details>' : "") + '</li>';
+    }).join("") + '</ul></div>';
+    if ((r.files || []).length) h += '<div class="dgsec"><h3>' + E((r.ok ? "Files" : "Files of the last attempt (not working)") + " · " + (rep.lines || 0) + " lines") + '</h3><div class="gnfiles">' + r.files.map(function (f) {
+      return '<details><summary>' + E(f.path + " · " + (String(f.text).split("\n").length - 1) + " lines") + '</summary><pre>' + E(f.text) + '</pre></details>'; }).join("")
+      + '</div><div class="gnfoot"><button class="ghost" type="button" data-gccopy="1">' + E("Copy all files") + '</button></div></div>';
+    if ((rep.cards || []).length) h += '<p class="pmfine">' + E("Kept as proven cards: ") + rep.cards.map(function (id) { return '<button type="button" class="ghost mbsmall" data-gencard="' + E(id) + '">' + E(String(id).slice(0, 8)) + '</button>'; }).join(" ") + '</p>';
+    return h;
+  }
+
+  function genHtml() {
+    setTimeout(function () { hook(); loadInstalled(false); }, 0);
+    var on = feedOn(), A = mod("MeridianAutoFeed");
+    return '<section class="pmcard pmgen" id="genroot"><div class="gnhead"><div><span class="gnkick">' + E("Generator") + '</span><b class="pmlbl">' + E("Practice cases for Diagnose") + '</b></div>'
+      + '<button type="button" class="gnsw" role="switch" data-genfeed="1" aria-checked="' + on + '"' + (A ? "" : ' aria-disabled="true"') + '><i></i><span>' + E("Auto feed") + '</span></button></div>'
+      + '<p class="pmfine">' + E(A ? "Writes programs with known faults, lets Diagnose fix them and keeps every fix the Sandbox proves as a card. Nothing to approve: each case runs in its own Sandbox folder." : "The Auto feed module (meridian-autofeed.js) is not in this build.") + '</p>'
+      + '<div class="gnbody"><div class="gnpane" id="genctl">' + ctlHtml() + '</div><div class="gnpane" id="genlive">' + liveHtml() + '</div></div>'
+      + '<details class="gncode" id="gncode"' + (CS.busy || CS.res || CS.est ? " open" : "") + '><summary>' + E("Code on request") + '</summary>' + codeHtml() + '</details></section>';
+  }
+  var baseDiag = W.diagnosePage;
+  W.diagnosePage = function () {
+    var h = baseDiag ? baseDiag.apply(this, arguments) : '<div class="stack pmdiag"></div>';
+    return h.replace(/<\/div>\s*$/, genHtml() + "</div>");
+  };
+
+  /* ---------- partial paints (the rest of the page stays as it is) ---------- */
+  function swap(id, html) { var el = doc.getElementById(id); if (el && el.innerHTML !== html) el.innerHTML = html; }
+  function ctlPaint() { if (!onDiag()) return; swap("genctl", ctlHtml()); var sw = doc.querySelector("[data-genfeed]"); if (sw) sw.setAttribute("aria-checked", String(feedOn())); }
+  function livePaint() { if (onDiag()) swap("genlive", liveHtml()); }
+  function codePaint() { if (!onDiag()) return; var d = doc.getElementById("gncode"); if (!d) return; var keep = doc.getElementById("gcprompt"), had = keep && doc.activeElement === keep; d.open = true;
+    var t = doc.createElement("div"); t.innerHTML = codeHtml(); var old = d.querySelector(".gnpane, p.pmfine"); if (old) old.replaceWith(t.firstChild); else d.appendChild(t.firstChild);
+    if (had) { var nk = doc.getElementById("gcprompt"); if (nk) { nk.focus(); try { nk.setSelectionRange(nk.value.length, nk.value.length); } catch (e) { } } } }
+  function codeOut() { if (onDiag()) swap("gcout", codeOutHtml()); }
+  function codePaintLangs() { if (onDiag()) swap("gclangs", langChips(C.lang, "data-gclang", true)); }
+  function gatePaint() { if (!onDiag()) return; ctlPaint(); livePaint(); codePaint(); }
+  setInterval(function () { if (onDiag() && !doc.hidden && doc.getElementById("genlive")) { livePaint(); var sw = doc.querySelector("[data-genfeed]"); if (sw) sw.setAttribute("aria-checked", String(feedOn())); } }, 1000);
+  doc.addEventListener("visibilitychange", function () { if (!doc.hidden && onDiag()) loadInstalled(true); });
+
+  /* ---------- the card sheet (MeridianLibrary.get) ---------- */
+  function openCard(id) {
+    var ML = mod("MeridianLibrary"), el = doc.getElementById("sheet"); if (!el) return;
+    if (!ML || !ML.get) { say("The knowledge library (meridian-library.js) is not in this build."); return; }
+    Promise.resolve(ML.get(id)).then(function (c) {
+      if (!c) { say("Card " + id + " is not in the library."); return; }
+      var h = '<div class="stack pmfix"><button class="ghost" type="button" id="gncardback">' + E("Back") + '</button><article class="plate stack">'
+        + '<div class="pmkch"><span class="pmbadge ok">' + E(c.tier === "proven" ? "Proven" : String(c.tier || "card")) + '</span><code class="pmkid">' + E(c.id) + '</code></div>'
+        + '<b class="pmkt">' + E((NAME[c.lang] || c.lang || "") + (c.error && c.error.signature ? " · " + c.error.signature : "")) + '</b>'
+        + '<p class="muted">' + E("Source: " + (c.source || "?") + (c.app ? " (" + c.app + ")" : "") + (c.count > 1 ? " · seen " + c.count + " times" : "") + (c.file ? " · " + c.file + (c.line ? ":" + c.line : "") : "")) + '</p>'
+        + (c.error && c.error.text ? '<span class="pmkick">' + E("Error") + '</span><pre class="pmferr">' + E(c.error.text) + '</pre>' : "")
+        + (c.wrong ? '<span class="pmkick">' + E("Wrong") + '</span><pre class="pmfscript">' + E(c.wrong) + '</pre>' : "")
+        + (c.fixed ? '<span class="pmkick">' + E("Fixed") + '</span><pre class="pmfscript">' + E(c.fixed) + '</pre>' : "")
+        + (c.test && c.test.cmd ? '<p class="muted">' + E("Proven by: ") + '<code>' + E(c.test.cmd) + '</code></p>' : "") + '</article></div>';
+      el.innerHTML = h; el.hidden = false; el.scrollTop = 0;
+      var b = doc.getElementById("gncardback"); if (b) b.onclick = function () { el.hidden = true; el.innerHTML = ""; };
+    }, function () { say("The library did not answer."); });
+  }
+  W.pmOpenLibCard = openCard;
+
+  /* ---------- Code on request: estimate (local), then write ---------- */
+  function codeSize() { return Math.min(SIZES[C.size] || 250, P.limits().maxLines); }
+  function codeGo() {
+    var CG = mod("MeridianCodegen"); if (!CG || CS.busy) return;
+    if (!C.prompt.trim()) { say("Describe the program first."); var f = doc.getElementById("gcprompt"); if (f) f.focus(); return; }
+    if (!has(C.lang)) { say(NAME[C.lang] + " is not installed in Termux."); return; }
+    CS.res = null;
+    if (viaNow() !== "local") { codeRun(); return; }
+    /* a local model: an honest time estimate first; the user starts or cancels */
+    CS.est = { wait: true }; codeOut();
+    Promise.resolve(CG.estimate(codeSize())).then(function (e) { e.model = (CG.sources().local || {}).name; CS.est = e; codeOut(); }, function () { CS.est = { tokens: codeSize() * 13, seconds: 0, err: "no answer" }; codeOut(); });
+  }
+  function codeRun() {
+    var CG = mod("MeridianCodegen"); if (!CG) return;
+    CS.est = null; CS.busy = true; CS.res = null; CS.prog = "Asking the model…"; codePaint();
+    var STEP = { write: "The model is writing", plan: "The model is splitting the program into parts", sandbox: "The Sandbox runs the tests", fix: "Diagnose is fixing the failure" };
+    CG.write(C.prompt, { lang: C.lang, maxLines: codeSize(), via: viaNow(), onProgress: function (p) {
+      if (p.step === "result") return;
+      CS.prog = (STEP[p.step] || p.step) + (p.part ? " · " + p.part + (p.of ? " (" + (p.k + 1) + " of " + p.of + ")" : "") : "") + (p.round ? " · round " + p.round : "") + "…"; codeOut();
+    } }).then(function (r) { CS.busy = false; CS.prog = ""; CS.res = r; codePaint(); }, function (e) { CS.busy = false; CS.prog = ""; CS.res = { ok: false, files: [], report: { note: String(e && e.message || e), failures: [String(e && e.message || e)] } }; codePaint(); });
+  }
+
+  /* ---------- taps and sliders ---------- */
+  doc.addEventListener("click", function (ev) {
+    if (!onDiag()) return;
+    var b = ev.target && ev.target.closest ? ev.target.closest("[data-genfeed],[data-genlang],[data-geninst],[data-gencard],[data-genexport],[data-gclang],[data-gcvia],[data-gcgo],[data-gcstart],[data-gccancel],[data-gcstop],[data-gccopy]") : null;
+    if (!b || b.disabled || b.getAttribute("aria-disabled") === "true") return;
+    ev.preventDefault();
+    try { tap(); } catch (e) { }
+    if (b.hasAttribute("data-genfeed")) feedToggle();
+    else if (b.hasAttribute("data-genlang")) {
+      var l = b.getAttribute("data-genlang"), i = G.langs.indexOf(l);
+      if (!P.on()) G.langs = [l];   /* premium off: one language at a time */
+      else if (i >= 0) G.langs.splice(i, 1); else G.langs.push(l);
+      save(); ctlPaint();
+    }
+    else if (b.hasAttribute("data-geninst")) {
+      var lg = b.getAttribute("data-geninst");
+      askRun("Install " + NAME[lg], PKG[lg], function () { loadInstalled(true); }, "Installs what " + NAME[lg] + " programs need in Termux, so the generator, the Sandbox and Code on request can use it. It needs the internet and adds only these packages.");
+    }
+    else if (b.hasAttribute("data-gencard")) openCard(b.getAttribute("data-gencard"));
+    else if (b.hasAttribute("data-genexport")) {
+      if (!P.limits().export) { say("Export needs Premium (Core settings)."); return; }
+      var ML = mod("MeridianLibrary");
+      Promise.all(R.fixes.map(function (f) { return ML && ML.get ? Promise.resolve(ML.get(f.id)).catch(function () { return null; }) : null; })).then(function (cards) {
+        var txt = JSON.stringify(cards.filter(Boolean), null, 2);
+        try { MeridianPhone.copy(txt); } catch (e) { try { navigator.clipboard.writeText(txt); } catch (x) { } }
+        say(cards.filter(Boolean).length + " cards copied as JSON.");
+      });
+    }
+    else if (b.hasAttribute("data-gclang")) { C.lang = b.getAttribute("data-gclang"); save(); codePaintLangs(); }
+    else if (b.hasAttribute("data-gcvia")) { C.via = b.getAttribute("data-gcvia"); CS.est = null; save(); codePaint(); }
+    else if (b.hasAttribute("data-gcgo")) codeGo();
+    else if (b.hasAttribute("data-gcstart")) codeRun();
+    else if (b.hasAttribute("data-gccancel")) { CS.est = null; codeOut(); }
+    else if (b.hasAttribute("data-gcstop")) { var CG = mod("MeridianCodegen"); if (CG) CG.cancel(); CS.prog = "Stopping…"; codeOut(); }
+    else if (b.hasAttribute("data-gccopy")) {
+      var fs = CS.res && CS.res.files || [], all = fs.map(function (f) { return "// ---- " + f.path + "\n" + f.text; }).join("\n");
+      try { MeridianPhone.copy(all); } catch (e) { try { navigator.clipboard.writeText(all); } catch (x) { } }
+      say(fs.length + " files copied" + (CS.res.ok ? "." : " (not working code)."));
+    }
+  }, true);
+  doc.addEventListener("input", function (ev) {
+    var t = ev.target; if (!t || !onDiag()) return;
+    if (t.id === "gcprompt") { C.prompt = t.value; save(); return; }
+    var k = t.getAttribute && t.getAttribute("data-gens"); if (!k) return;
+    var v = Number(t.value), max = Number(t.max) || 1;
+    if (k === "gnsize" || k === "gcsize") { var cap = SIZES.filter(function (s) { return s <= P.limits().maxLines; }).length - 1; if (v > cap) { v = cap; t.value = String(v); } }
+    t.style.setProperty("--p", Math.round(v / max * 100) + "%");
+    if (k === "gnsize") G.size = v; else if (k === "gnfiles") G.files = v + 1; else if (k === "gnfaults") G.faults = v + 1;
+    else if (k === "gnpause") G.pause = v; else if (k === "gncycles") G.cycles = v; else if (k === "gcsize") { C.size = v; CS.est = null; }
+    save();
+    var lab = function (id, s) { var el = doc.getElementById(id + "v"); if (el) el.textContent = s; };
+    lab("gnsize", sizeText()); lab("gnfiles", G.files === 1 ? "1 file" : G.files + " files, " + sizeNow() + " lines in total"); lab("gnfaults", String(G.faults));
+    lab("gnpause", pauseText()); lab("gncycles", cycText());
+    if (k === "gcsize") { var n = codeSize(); lab("gcsize", n + " lines" + (n > 1000 ? ", written in parts" : "")); }
+  }, true);
+
+  /* ---------- Plan: the ICM router (kind "plan") picks proven library cards and recipes above its bar, or nothing; the
+     proven cards' ids show under the plan ---------- */
+  var PL = { goal: "", cards: [], recipes: [], policy: "", given: false };
+  function cardLine(c) {
+    var w = String(c.wrong || "").split("\n").slice(0, 3).join("\n"), f = String(c.fixed || "").split("\n").slice(0, 6).join("\n");
+    return "CARD " + c.id + " [" + (c.lang || "?") + ", proven]" + (c.error && c.error.signature ? " error: " + c.error.signature : "") + (w ? "\nwrong:\n" + w : "") + (f ? "\nfixed:\n" + f : "");
+  }
+  /* opt.recipes === false: the caller already gives the model the pack's cards (the offline plan does) */
+  W.pmPlanCardsText = function (opt) {
+    var g = doc.getElementById("goal"), goal = g ? g.value.trim() : "", rec = !(opt && opt.recipes === false) ? PL.recipes : [];
+    if ((!PL.cards.length && !rec.length) || goal !== PL.goal) return "";
+    var out = PL.policy ? PL.policy + "\n" : "";
+    if (PL.cards.length) { PL.given = true; planLibPaint(); out += "PROVEN CARDS from the library (each fix was tested in the Sandbox); use one if it fits this job and name its id:\n" + PL.cards.map(cardLine).join("\n\n").slice(0, 1800) + "\n"; }
+    if (rec.length) out += rec.map(function (r) { return r.text; }).join("\n\n").slice(0, 1800) + "\n";
+    return out + "\n";
+  };
+  W.pmPlanLibHtml = function () {
+    if (!PL.cards.length) return "";
+    return '<p class="pmfine">' + E(PL.given ? "Proven cards given to the plan: " : "Proven cards that match this job: ")
+      + PL.cards.map(function (c) { return '<button type="button" class="ghost mbsmall" data-plancard="' + E(c.id) + '">' + E(String(c.id).slice(0, 8)) + '</button>'; }).join(" ") + '</p>';
+  };
+  function planLibPaint() { var el = doc.getElementById("planlib"); if (el) el.innerHTML = W.pmPlanLibHtml(); }
+  doc.addEventListener("click", function (ev) { var b = ev.target && ev.target.closest && ev.target.closest("[data-plancard]"); if (!b) return; ev.preventDefault(); openCard(b.getAttribute("data-plancard")); }, true);
+  var basePlan = W.planGoal;
+  if (typeof basePlan === "function") W.planGoal = function () {
+    var self = this, args = arguments, g = doc.getElementById("goal"), goal = g ? g.value.trim() : "", RT = mod("MeridianRouter");
+    PL = { goal: goal, cards: [], recipes: [], policy: "", given: false }; planLibPaint();
+    if (!goal || !RT || !RT.route) return basePlan.apply(self, args);
+    var went = false;
+    function go(r) {
+      if (went) return; went = true;
+      if (r && !r.empty) {
+        PL.cards = (r.proven || []).map(function (x) { return x.card; }).filter(function (c) { return c && c.id && (c.tier === "proven" || !c.tier); }).slice(0, 3);
+        PL.recipes = r.recipes || []; PL.policy = r.policy || "";
+      }
+      planLibPaint(); basePlan.apply(self, args);
+    }
+    setTimeout(function () { go(null); }, 1500);   /* a slow library never holds the plan back */
+    try { Promise.resolve(RT.route(goal, { kind: "plan" })).then(go, function () { go(null); }); } catch (e) { go(null); }
+  };
 })();
 </script>
 <script>

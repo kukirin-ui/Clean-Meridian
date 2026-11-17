@@ -1,0 +1,91 @@
+package com.meridian.core.data;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+
+import org.junit.Test;
+
+/** The fix library's rules (LibCards): which cards are refused, which are the same, how they merge, how hits rank. */
+public class LibCardsTest {
+    private static String card(String lang, String sig, String fixed) {
+        return "{\"kind\":\"fix\",\"tier\":\"proven\",\"lang\":\"" + lang + "\",\"error\":{\"signature\":\"" + sig + "\",\"text\":\"Traceback\"},"
+            + "\"wrong\":\"print(x)\",\"fixed\":\"" + fixed + "\",\"file\":\"main.py\",\"line\":3,\"source\":\"generator\",\"app\":\"gaming\"}";
+    }
+    private static void refused(String json, String why) {
+        try { LibCards.check(json, "parallel", 1); fail("accepted: " + json); }
+        catch (IllegalArgumentException e) { assertTrue(e.getMessage(), e.getMessage().contains(why)); }
+    }
+
+    @Test public void malformedCardsAreRefused() {
+        refused("{not json", "not JSON");
+        refused("[1]", "JSON object");
+        refused("{\"lang\":\"python\",\"fixed\":\"x\"}", "error");
+        refused(card("python", "", "x=1"), "signature");
+        refused(card("python", "E", ""), "fixed");
+        refused(card("py thon", "E", "x=1"), "lang");
+        refused(card("python", "E", "x=1").replace("\"generator\"", "\"spam\""), "source");
+        refused(card("python", "E", "x=1").replace("\"line\":3", "\"line\":-1"), "line");
+        StringBuilder big = new StringBuilder(); for (int i = 0; i < LibCards.MAX_SIG + 1; i++) big.append('a');
+        refused(card("python", big.toString(), "x=1"), "signature is longer");
+    }
+
+    @Test public void coreSetsIdAppAndCount() {
+        Map<String, Object> m = LibCards.check(card("Python", "NameError: x", "x = 1\\nprint(x)"), "parallel", 1000).m;
+        assertEquals("python", m.get("lang"));
+        assertEquals("parallel", m.get("app"));   /* the caller Android reported, not what the card claims */
+        assertEquals(1.0, m.get("count"));
+        assertTrue(String.valueOf(m.get("id")).startsWith("F-"));
+    }
+
+    @Test public void sameLangSignatureAndFixedTextIsTheSameCard() {
+        LibCards.Card a = LibCards.check(card("python", "NameError:  name 'x'", "x = 1\\nprint(x)"), "chat", 1);
+        LibCards.Card b = LibCards.check(card("python", "NameError: name 'x'", "x = 1   \\r\\nprint(x)\\n\\n"), "parallel", 2);
+        assertEquals(a.key, b.key);
+        assertEquals(a.id, b.id);
+        assertNotEquals(a.key, LibCards.check(card("python", "NameError: name 'x'", "x = 2\\nprint(x)"), "chat", 3).key);
+        assertNotEquals(a.key, LibCards.check(card("ruby", "NameError: name 'x'", "x = 1\\nprint(x)"), "chat", 3).key);
+    }
+
+    @Test public void mergeCountsAndKeepsTheNewestText() {
+        Map<String, Object> old = LibCards.check(card("python", "E", "x=1"), "chat", 100).m;
+        Map<String, Object> newer = LibCards.check(card("python", "E", "x=1").replace("Traceback", "Traceback (newer)"), "parallel", 200).m;
+        Map<String, Object> m = LibCards.merge(old, newer);
+        assertEquals(old.get("id"), m.get("id"));
+        assertEquals(2.0, m.get("count"));
+        assertEquals(100.0, m.get("first"));
+        assertEquals(200.0, m.get("at"));
+        assertEquals("Traceback (newer)", ((Map<?, ?>) m.get("error")).get("text"));
+        assertEquals(3.0, LibCards.merge(m, newer).get("count"));
+    }
+
+    @Test public void storedJsonReadsBack() {
+        Map<String, Object> m = LibCards.check(card("python", "E \\\"q\\\"", "a\\tb\\u2028"), "chat", 5).m;
+        Object back = PortRules.parse(LibCards.json(m));
+        assertEquals(LibCards.json(m), LibCards.json(back));
+        assertTrue(LibCards.json(m).contains("\"line\":3"));
+    }
+
+    @Test public void queriesCarryNoSearchSyntax() {
+        List<String> t = LibCards.terms("NameError: \"x\" OR (y*) NEAR -- ć");
+        assertEquals(Arrays.asList("nameerror", "or", "near"), t);
+        assertEquals("nameerror* OR or* OR near*", LibCards.match(t));
+        assertTrue(LibCards.terms("").isEmpty());
+    }
+
+    @Test public void aSignatureHitOutranksACodeHit() {
+        List<String> t = LibCards.terms("segmentation fault");
+        double sig = LibCards.score(t, "Segmentation fault (core dumped)", "", "a.c", "int *p = 0;", 1);
+        double code = LibCards.score(t, "undefined reference", "", "a.c", "// segmentation fault here", 1);
+        double half = LibCards.score(t, "segmentation error", "", "a.c", "", 50);
+        assertTrue(sig > code);
+        assertTrue(sig > half);   /* covering every word beats being found often */
+        assertFalse(LibCards.score(t, "x", "", "", "", 1) > 0.5);
+    }
+}

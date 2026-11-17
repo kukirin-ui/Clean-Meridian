@@ -65,6 +65,14 @@ def diag_tools_js():
             + json.dumps({"version": h.hexdigest()[:12], "files": files}, sort_keys=True) + ";\n")
 
 
+def gen_data_js():
+    """meridian-gen-data.js (Parallel only): the generator's code blocks, apps/parallel/web/gen/<lang>.json, as one script.
+    The page reads files from file:// and the WebView does not allow fetching local files, so the data is inlined here."""
+    d = os.path.join(ROOT, "apps", "parallel", "web", "gen")
+    data = {n[:-5]: json.load(open(os.path.join(d, n), encoding="utf-8")) for n in sorted(os.listdir(d)) if n.endswith(".json")}
+    return "/* Built by tools/assemble.py from apps/parallel/web/gen/*.json. Do not edit. */\nwindow.MERIDIAN_GEN = " + json.dumps(data, separators=(",", ":"), sort_keys=True) + ";\n"
+
+
 def copy(src, dst):
     if os.path.isdir(src):
         shutil.copytree(src, dst, dirs_exist_ok=True)
@@ -115,6 +123,7 @@ def main():
         open(os.path.join(out, "meridian-licenses.js"), "w", encoding="utf-8").write(licences)
         if app == "parallel":
             open(os.path.join(out, "meridian-diag-tools.js"), "w", encoding="utf-8").write(diag_tools_js())
+            open(os.path.join(out, "meridian-gen-data.js"), "w", encoding="utf-8").write(gen_data_js())
         page = os.path.join(out, "index.html")
         html = open(page, encoding="utf-8").read()
         inc = lambda m: open(resolve(app, m.group(1), lock), encoding="utf-8").read().strip()

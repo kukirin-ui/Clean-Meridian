@@ -52,6 +52,19 @@ final class HubData {
             return o.toString();
         } catch (Throwable e) { return ""; }
     }
+    /* 2026-11-17: Core's own port writes from its page (the Premium switch, prm.premium). The same PortRules check as every
+       app, as app "core"; the answer has the shape of com.meridian.port.Data.pub, so meridian-bus.js reads it the same way. */
+    @JavascriptInterface public String pub(String port, String json) {
+        Bundle b = null;
+        try { b = FamilyDataProvider.publish(ctx, port, json); } catch (Throwable e) { b = null; }
+        try {
+            org.json.JSONObject o = new org.json.JSONObject();
+            if (b == null) { o.put("ok", false); o.put("why", "Core could not write the port"); }
+            else if (b.getString("err") != null) { o.put("ok", false); o.put("why", b.getString("err")); }
+            else { o.put("ok", b.getBoolean("ok", false)); if (b.getString("seq") != null) o.put("seq", Long.parseLong(b.getString("seq"))); }
+            return o.toString();
+        } catch (Throwable e) { return "{\"ok\":false}"; }
+    }
     @JavascriptInterface
     public String watch(final String ns) {
         synchronized (watched) { if (!watched.add(ns)) return "ok"; }
