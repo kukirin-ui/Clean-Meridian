@@ -31,7 +31,7 @@
   "use strict";
 
   var VERSION = 1;
-  var LIMIT = 2;                 /* sessions at once (contract); without Core the runner itself allows only 1 */
+  var LIMIT = 4;                 /* sessions at once (2.6.13: 4, so templates, the debugger and model wakes do not queue); without Core the runner itself allows only 1 */
   var CHUNK = 60000;             /* characters of base64 per upload job, well under the runner's 100 000 */
   var OUT_CAP = 22000;           /* stdout bytes kept: base64 of it plus stderr must stay under Core's 40 000 */
   var ERR_CAP = 2400;            /* stderr bytes kept (head and tail) */

@@ -41,7 +41,7 @@
     "prm.engine": {
       "type": "prm",
       "owner": "chat",
-      "desc": "Chat's model engine (llama-server): where it answers and which model it runs (url: the fixer, port 8080). Optional reader: the two-model pipeline's reader, a second llama-server on 8081, present only while Chat runs it. reading: the model NullCloud reads pages with. NullCloud uses this engine instead of running its own.",
+      "desc": "Chat's model engine (llama-server): where it answers and which model it runs (url: the fixer, port 8080). Optional helper (8081) and judge (8082): the fix ladder's second and third models, present while picked in Chat's Tweaks (Parallel wakes them when they are down). reader: the old 2.6.7 reader, no longer published. reading: the model NullCloud reads pages with. NullCloud uses this engine instead of running its own.",
       "schema": {
         "type": "object",
         "required": [
@@ -91,6 +91,54 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 1048576
+              }
+            }
+          },
+          "helper": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "name": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "ctx": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1048576
+              },
+              "up": {
+                "type": "boolean"
+              },
+              "think": {
+                "type": "boolean"
+              }
+            }
+          },
+          "judge": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "name": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "ctx": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1048576
+              },
+              "up": {
+                "type": "boolean"
+              },
+              "think": {
+                "type": "boolean"
               }
             }
           },
