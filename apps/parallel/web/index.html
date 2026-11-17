@@ -9316,7 +9316,7 @@ familyRunCheck();
       R.counts.cases++; var b = R.counts.by[c.lang] = R.counts.by[c.lang] || { cases: 0, fixed: 0 }; b.cases++;
       livePaint();
     });
-    A.on("try", function (t) { R.phase = "Trying fix templates · " + ((t && t.n) || 0) + " of " + ((t && t.of) || 0) + " Sandbox runs"; livePaint(); });
+    A.on("try", function (t) { R.phase = t && t.stage ? (t.note || "Working") + ", then the " + t.stage + " tries" : "Trying fix templates · " + ((t && t.n) || 0) + " of " + ((t && t.of) || 0) + " Sandbox runs"; livePaint(); });
     A.on("fix", function () { R.phase = "Fix written; the Sandbox runs the whole program"; livePaint(); });
     A.on("verdict", function (v) {
       v = v || {}; var pass = v.pass != null ? !!v.pass : !!v.ok, c = v.case || v.caseObj || {}, lang = c.lang || (R.cur && R.cur.lang) || "";
@@ -9388,7 +9388,7 @@ familyRunCheck();
   function liveHtml() {
     var on = feedOn(), A = mod("MeridianAutoFeed"), st = null; try { st = A && A.status ? A.status() : null; } catch (e) { st = null; }
     var cnt = R.counts, sc = st && (st.counters || st.counts);   /* the Auto feed's own counters are kept across runs; this page's are the fallback */
-    if (sc) cnt = { cases: sc.cases != null ? sc.cases : cnt.cases, fixed: sc.fixed != null ? sc.fixed : cnt.fixed, failed: sc.failed != null ? sc.failed : cnt.failed, by: sc.byLang || cnt.by, tpl: sc.byTemplate, mdl: sc.byModel, mdlR: sc.byModelReader, mdlP: sc.byModelPlain };
+    if (sc) cnt = { cases: sc.cases != null ? sc.cases : cnt.cases, fixed: sc.fixed != null ? sc.fixed : cnt.fixed, failed: sc.failed != null ? sc.failed : cnt.failed, by: sc.byLang || cnt.by, tpl: sc.byTemplate, mdl: sc.byModel, fx: sc.byFixer || 0, hp: sc.byHelper || 0, jd: sc.byJudge || 0 };
     var state = R.err ? "Stopped by an error: " + R.err : on ? (R.phase || (st && st.state === "waiting" ? "Waiting " + pauseText() + " before the next case" : "Running")) + (st && st.opts ? " · cycle " + ((st.done || 0) + 1) + (st.opts.cycles ? " of " + st.opts.cycles : "") : "") : "Idle";
     var h = '<p class="gnstate' + (R.err ? " er" : on ? " run" : "") + '" role="status">' + E(state) + '</p>';
     var c = R.cur;
@@ -9399,7 +9399,7 @@ familyRunCheck();
       + kv("Sandbox", sesHtml(), true) + '</div>';
     h += '<div class="dgsec"><h3>' + E("Counters") + '</h3><div class="gnstats"><div class="gnstat"><b>' + cnt.cases + '</b><span>' + E("Cases") + '</span></div>'
       + '<div class="gnstat ok"><b>' + cnt.fixed + '</b><span>' + E("Fixed") + '</span></div><div class="gnstat er"><b>' + cnt.failed + '</b><span>' + E("Failed") + '</span></div></div>';
-    if (cnt.tpl != null) h += '<p class="gnby">' + E((cnt.tpl || 0) + " by template · " + (cnt.mdl || 0) + " by model" + (cnt.mdlR ? " (" + cnt.mdlR + " with reader, " + (cnt.mdlP || 0) + " without)" : "")) + '</p>';
+    if (cnt.tpl != null) h += '<p class="gnby">' + E((cnt.tpl || 0) + " by template · " + (cnt.fx || 0) + " by the fixer · " + (cnt.hp || 0) + " by the helper · " + (cnt.jd || 0) + " by the judge") + '</p>';
     var by = Object.keys(cnt.by || {}); if (by.length) h += '<p class="gnby">' + by.map(function (l) { var b = cnt.by[l]; return E(NAME[l] || l) + ' <b>' + (b.fixed || 0) + '/' + (b.cases || 0) + '</b>'; }).join("") + '</p>';
     if (cnt.cases) h += '<div class="gnfoot"><button class="ghost" type="button" data-genreset="1"' + (on ? " disabled" : "") + '>' + E(on ? "Stop the Auto feed to reset" : "Reset counters") + '</button></div>';
     h += '</div>';
@@ -9408,7 +9408,7 @@ familyRunCheck();
       h += '<div class="dgsec"><h3>' + E("Last failures") + '</h3><div class="gnfail">' + fl.slice(0, 6).map(function (f) {
         var why = String(f.note || f.diff || "").split("\n").filter(function (l) { return l.trim(); })[0] || "no note";
         return '<div class="gnf"><b>' + E((NAME[f.lang] || f.lang) + " · " + (f.size === 1 ? "1 line" : f.size + " lines") + (f.model ? " · " + f.model : "") + (f.templateRuns ? " · " + f.templateRuns + " template runs" : "")) + '</b><span>' + E(why.slice(0, 240)) + '</span>'
-          + (f.reader ? '<small>' + E("Reader " + f.reader.slice(0, 160)) + '</small>' : "") + '</div>';
+          + (f.steps ? '<small>' + E("Steps: " + f.steps) + '</small>' : "") + '</div>';
       }).join("") + '</div><div class="gnfoot"><button class="ghost" type="button" data-genfails="1">' + E("Copy failures") + '</button></div></div>';
     }
     h += '<div class="dgsec"><h3>' + E("Last proven fixes") + '</h3>';

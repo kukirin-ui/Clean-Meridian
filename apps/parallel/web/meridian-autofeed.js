@@ -17,7 +17,7 @@
 (function (W) {
   "use strict";
 
-  var STORE = "md-autofeed-v1", FAIL_MAX = 30, WORKERS = 2;
+  var STORE = "md-autofeed-v1", FAIL_MAX = 30, WORKERS = 3;
   var SIZES = [1, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000];   /* MeridianGen's sizes: below 100 lines it writes one-file snippets */
   var listeners = {}, run = null;
 
@@ -27,7 +27,7 @@
     if (!s || typeof s !== "object") s = {};
     s.cases = s.cases || 0; s.fixed = s.fixed || 0; s.failed = s.failed || 0; s.errors = s.errors || 0;
     s.byTemplate = s.byTemplate || 0; s.byModel = s.byModel || 0;
-    s.byModelReader = s.byModelReader || 0; s.byModelPlain = s.byModelPlain || 0;   /* byModel split: the reader's region used or not */
+    s.byFixer = s.byFixer || 0; s.byHelper = s.byHelper || 0; s.byJudge = s.byJudge || 0;   /* byModel split by ladder step */
     s.byLang = s.byLang || {}; s.failures = Array.isArray(s.failures) ? s.failures : [];
     return s;
   }
@@ -37,7 +37,7 @@
     var b = s.byLang[lang] = s.byLang[lang] || { cases: 0, fixed: 0, failed: 0, errors: 0 }; b[field] = (b[field] || 0) + 1;
     if (field === "fixed" && extra && extra.by) {
       var k = extra.by === "template" ? "byTemplate" : "byModel"; s[k]++; b[k] = (b[k] || 0) + 1;
-      if (k === "byModel") { var k2 = extra.reader ? "byModelReader" : "byModelPlain"; s[k2]++; b[k2] = (b[k2] || 0) + 1; }
+      if (k === "byModel") { var k2 = extra.by === "helper" ? "byHelper" : extra.by === "judge" ? "byJudge" : "byFixer"; s[k2]++; b[k2] = (b[k2] || 0) + 1; }
       extra = null;
     }
     if (extra) { s.failures.unshift(extra); s.failures = s.failures.slice(0, FAIL_MAX); }
@@ -127,11 +127,9 @@
       .then(function (v) {
         if (v.error) { var e = new Error(v.error); e.stage = "verify"; throw e; }   /* the Sandbox did not run: not a verdict on the fix */
         var verdict = { n: n, id: c.id, lang: c.lang, size: c.size, pass: !!v.pass, diff: v.diff || "", ms: v.ms, by: fix && fix.by || "model" };
-        var rd = fix && fix.reader;   /* Diagnose's reader step: { name, ms, kind, summary, used, why } or none */
-        if (rd) verdict.reader = rd.used ? rd.name : "";
         if (!v.pass) { bump("failed", c.lang, { id: c.id, lang: c.lang, size: c.size, diff: v.diff || "", note: fix && fix.note || "", model: fix && fix.model || "", templateRuns: tTries,
-                                                 reader: rd ? (rd.used ? rd.kind + ": " + rd.summary : "not used: " + rd.why) : "", at: new Date().toISOString() }); emit("verdict", verdict); return; }
-        bump("fixed", c.lang, { by: verdict.by, reader: !!(rd && rd.used) });
+                                                 steps: fix && fix.steps || "", at: new Date().toISOString() }); emit("verdict", verdict); return; }
+        bump("fixed", c.lang, { by: verdict.by });
         if (fix.pattern) verdict.pattern = fix.pattern;
         /* a pass is announced once, after it is kept and stored, with where it went (kept, card id, merged) */
         stage = "keep";
@@ -158,79 +156,112 @@
   /* The model's turn (Agentless: several candidates, each validated; then self-debug): up to 3 candidates from
      MeridianDiag.fixCandidates, each verified in the Sandbox until one passes; if none does, one more attempt that is shown
      the best failed attempt and the error it produced. Resolves { fix, v } with v the verdict of the last verify. */
-  /* ---------- runtime trace (2.6.12) ----------
-     Logic faults print no traceback, only wrong output, so the self-debug round also gets what the failed attempt really
-     did: Python runs under a small sys.settrace tracer (the variables that changed at each line of the file the attempt
-     edited, around the edited lines), Bash under bash -x (each command with its values). One more Sandbox run; any
-     problem just means no trace. The Debugger page (pdb, node inspect, lldb, gdb) stays for stepping by hand. */
-  var TRACER = [
-    "import sys, runpy",
-    "T = sys.argv[1]; A = int(sys.argv[2]); B = int(sys.argv[3]); MAIN = sys.argv[4]",
-    "sys.argv = sys.argv[4:]; ev = []; last = {}",
-    "def fm(v):",
-    "    try: r = repr(v)",
-    "    except Exception: r = '?'",
-    "    return r if len(r) <= 60 else r[:57] + '...'",
-    "def tr(f, e, a):",
-    "    if not f.f_code.co_filename.endswith(T): return tr",
-    "    if e == 'line' and A <= f.f_lineno <= B:",
-    "        k = id(f); old = last.get(k, {}); now = {}",
-    "        for n, v in f.f_locals.items():",
-    "            if n.startswith('__') or callable(v) or type(v).__name__ == 'module': continue",
-    "            now[n] = fm(v)",
-    "        ch = [n + '=' + v for n, v in now.items() if old.get(n) != v]; last[k] = now",
-    "        ev.append(str(f.f_lineno) + (' (' + f.f_code.co_name + ')' if f.f_code.co_name != '<module>' else '') + ': ' + (', '.join(ch)[:300] if ch else '-'))",
-    "        if len(ev) > 4000: del ev[30:1000]",
-    "    return tr",
-    "sys.settrace(tr)",
-    "try: runpy.run_path(MAIN, run_name='__main__')",
-    "except SystemExit: pass",
-    "except BaseException as x: ev.append('raised ' + type(x).__name__ + ': ' + str(x)[:200])",
-    "finally:",
-    "    sys.settrace(None)",
-    "    out = ev if len(ev) <= 60 else ev[:15] + ['[... ' + str(len(ev) - 55) + ' more lines ...]'] + ev[-40:]",
-    "    sys.stderr.write('\\n__MTRACE__\\n' + '\\n'.join(out) + '\\n')"
-  ].join("\n");
-  /* the lines the attempt changed (first file that differs): { path, a, b } with a few lines around, or null */
-  function changedSpan(c, files) {
-    var out = null;
-    (c.files || []).some(function (f) {
-      var g = (files || []).filter(function (x) { return x.path === f.path; })[0]; if (!g) return false;
-      var a = String(f.broken || "").split("\n"), b = String(g.text == null ? "" : g.text).split("\n"), s0 = 0, ea = a.length, eb = b.length;
-      while (s0 < ea && s0 < eb && a[s0] === b[s0]) s0++;
-      while (ea > s0 && eb > s0 && a[ea - 1] === b[eb - 1]) { ea--; eb--; }
-      if (s0 === ea && s0 === eb) return false;
-      out = { path: f.path, a: Math.max(1, s0 + 1 - 4), b: Math.max(s0 + 1, eb) + 4 }; return true;
-    });
-    return out;
+  /* ---------- the debugger's view (2.6.13) ----------
+     D(f): the failed attempt runs once under the real debugger of Parallel's Debugger (meridian-debug.js: pdb, node
+     inspect, lldb or gdb) to the line that matters, and the call stack and local variables there come back as text for
+     the next step. The line: where the error points in the main file, else the first line the attempt changed, else the
+     last line. Bash has no debugger: it gets bash -x (each command with its real values). One job; any problem means no
+     view, never a failed case. The files go to ~/meridian-sandbox/dbg/<id>, removed when the job ends. */
+  var HOME = "/data/data/com.termux/files/home", dbgTools = {};
+  function b64(t) { return btoa(unescape(encodeURIComponent(String(t)))); }
+  function mainOf(c) {
+    var cmd = String((c.run && c.run.cmd) || ""), m = cmd.match(/(?:python3?|node)\s+(\S+\.(?:py|m?js|cjs))/), fs = c.files || [];
+    if (m) return m[1];
+    var src = fs.filter(function (f) { return /\.(c|cc|cpp|cxx)$/.test(f.path); });
+    return src.length === 1 ? src[0].path : "";
   }
-  function traceOf(c, files) {
-    var SB = W.MeridianSandbox, cmd = String((c.run && c.run.cmd) || "").trim(), sp = changedSpan(c, files), m;
-    if (!SB || typeof SB.run !== "function" || !sp) return Promise.resolve("");
-    var all = (c.files || []).map(function (f) { var g = (files || []).filter(function (x) { return x.path === f.path; })[0]; return { path: f.path, text: g ? String(g.text) : String(f.broken || "") }; });
-    var o = { lang: c.lang, files: all, build: c.run && c.run.build, timeoutS: c.run && c.run.timeoutS, memMB: c.run && c.run.memMB };
-    if (c.lang === "python" && (m = cmd.match(/^python3?\s+(\S+\.py)(.*)$/))) {
-      o.files = all.concat([{ path: "__mtrace.py", text: TRACER }]);
-      o.cmd = "python3 __mtrace.py " + sp.path.replace(/^.*\//, "") + " " + sp.a + " " + sp.b + " " + m[1] + m[2];
-    } else if (c.lang === "bash" && (m = cmd.match(/^(?:ba)?sh\s+(\S+)(.*)$/))) {
-      o.cmd = "PS4='+${LINENO}: ' bash -x " + m[1] + m[2];
-    } else return Promise.resolve("");
-    return SB.run(o).then(function (rr) {
-      var e = String(rr && rr.err || "");
-      if (c.lang === "python") { var i = e.lastIndexOf("__MTRACE__"); return i < 0 ? "" : e.slice(i + 11).trim(); }
-      var t = e.split("\n").filter(function (l) { return /^\++(\d+: | )/.test(l); });   /* with line numbers when PS4 is taken from the environment */
-      return (t.length > 50 ? ["[... " + (t.length - 40) + " earlier lines ...]"].concat(t.slice(-40)) : t).join("\n");
-    }, function () { return ""; });
+  function textsFor(c, files) { return (c.files || []).map(function (f) { var g = (files || []).filter(function (x) { return x.path === f.path; })[0]; return { path: f.path, text: g ? String(g.text) : String(f.broken || "") }; }); }
+  function lineFor(c, all, main, errText) {
+    var D = W.MeridianDiag, L = (all.filter(function (f) { return f.path === main; })[0] || { text: "" }).text.split("\n");
+    try { var at = D && D.fix && D.fix.locate ? D.fix.locate(errText, all).filter(function (x) { return x.file === main; })[0] : null; if (at && at.line >= 1 && at.line <= L.length) return at.line; } catch (e) { }
+    var b = String((c.files || []).filter(function (f) { return f.path === main; }).map(function (f) { return f.broken; })[0] || "").split("\n"), k = 0;
+    while (k < L.length && k < b.length && L[k] === b[k]) k++;
+    if (k < L.length && k !== b.length) return k + 1;
+    for (var i = L.length; i >= 1; i--) if (L[i - 1].trim()) return i;
+    return 1;
   }
+  function toolFor(lang) {
+    var MD = W.MeridianDebug, SB = W.MeridianSandbox, t = MD && MD.toolsFor(lang);
+    if (!t) return Promise.resolve(null);
+    if (t.debuggers.length === 1 && !t.needs.length) return Promise.resolve(t.debuggers[0]);
+    if (dbgTools[lang] !== undefined) return Promise.resolve(dbgTools[lang]);
+    return SB.job(MD.probeScript(lang), 30000).then(function (r) { var p = MD.parseProbe(lang, r.out); dbgTools[lang] = p.ok ? p.tool : null; return dbgTools[lang]; }, function () { return null; });
+  }
+  function viewText(s, line) {
+    var v = s.view, cut = function (x) { x = String(x); return x.length > 90 ? x.slice(0, 87) + "..." : x; };
+    var stack = (v.stack || []).filter(function (f) { return !f.lib; }).slice(0, 6).map(function (f) { return f.func + (f.file ? " (" + String(f.file).replace(/^.*\//, "") + (f.line ? ":" + f.line : "") + ")" : ""); });
+    var vars = (v.locals || []).slice(0, 30).map(function (l) { return l.name + " = " + cut(l.value); });
+    if (!stack.length && !vars.length) {
+      var out = String(v.output || "").trim().split("\n").slice(-6).join("\n");
+      return v.status === "finished" ? "The debugger did not stop at line " + line + " of " + s.base + "; the program ran to its end." + (out ? " It printed:\n" + out : "") : "";
+    }
+    return MDTOOL[s.tool] + " stopped at " + s.base + ":" + (v.line || line) + (v.func ? " in " + v.func + "()" : "") + ", before that line ran.\n" +
+      (vars.length ? "Variables there: " + vars.join(", ") : "No local variables there.") + (stack.length ? "\nCall stack (innermost first): " + stack.join(" < ") : "");
+  }
+  var MDTOOL = { pdb: "pdb", node: "node inspect", lldb: "lldb", gdb: "gdb" };
+  function debugView(c, files, errText) {
+    var MD = W.MeridianDebug, SB = W.MeridianSandbox, all = textsFor(c, files);
+    if (!SB || typeof SB.job !== "function") return Promise.resolve("");
+    var id = ("v" + Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 6)).slice(0, 10), dir = HOME + "/meridian-sandbox/dbg/" + id;
+    var put = all.map(function (f) { return 'mkdir -p "$(dirname "' + f.path + '")" && printf %s \'' + b64(f.text) + '\' | base64 -d > "' + f.path + '"'; }).join("\n");
+    var head = 'DBGD="' + dir + '"; trap \'rm -rf "$DBGD"\' EXIT; mkdir -p "$DBGD" && cd "$DBGD" || exit 3\n' + put + "\n";
+    if (c.lang === "bash") {
+      var m = String((c.run && c.run.cmd) || "").match(/^(?:ba)?sh\s+(\S+)(.*)$/); if (!m) return Promise.resolve("");
+      return SB.job(head + "PS4='+${LINENO}: ' timeout 30 bash -x " + m[1] + m[2] + " 2>&1 >/dev/null | tail -n 60", 60000).then(function (r) {
+        var t = String(r.out || "").split("\n").filter(function (l) { return /^\++(\d+: | )/.test(l); }).slice(-40);
+        return t.length ? "bash -x, each command with its real values (the last " + t.length + "):\n" + t.join("\n") : "";
+      }, function () { return ""; });
+    }
+    var main = mainOf(c); if (!MD || !main) return Promise.resolve("");
+    var lang = c.lang === "cpp" || c.lang === "c" || c.lang === "javascript" || c.lang === "python" ? c.lang : MD.langOf(main);
+    return toolFor(lang).then(function (tool) {
+      if (!tool) return "";
+      var src = (all.filter(function (f) { return f.path === main; })[0] || { text: "" }).text, line = lineFor(c, all, main, errText);
+      var s = MD.createSession({ id: id, file: dir + "/" + main, lang: lang, source: src, tool: tool });
+      if (!s || s.error) return "";
+      var a = MD.snapshotScript(s, line, { secs: 40 }); if (!a || a.error) return "";
+      return SB.job(head + a.script, 120000).then(function (r) {
+        try { MD.readAnswer(s, r.out); MD.readSession(s, r.out); } catch (e) { return ""; }
+        return viewText(s, line);
+      }, function () { return ""; });
+    }).catch(function () { return ""; });
+  }
+
+  /* ---------- the fix ladder (2.6.13) ----------
+       f_k = F(x, e), k = 1..3          the fixer's candidates          V(f_k) = 1  -> fixed by the fixer
+       h   = H(x, e, f*, D(f*))         the helper sees it anew          V(h) = 1    -> fixed by the helper
+       j   = J(x, e, f*, h, D(f*), D(h)) the judge weighs both           V(j) = 1    -> fixed by the judge, else failed
+     x the program, e its error, V the Sandbox verdict, f* the fixer's last failed attempt, D the debugger's view of it.
+     No helper picked: the fixer itself looks again with D(f*) (the old self-debug). No judge picked: the ladder ends at
+     the helper. Resolves { fix, v } with v the verdict of the last verify; fix.steps says what each step did. */
   function modelFix(r, n, c) {
-    var D = W.MeridianDiag, last = null, lastV = null;
-    var note = function (fx) { fix0(fx); emit("fix", { n: n, id: c.id, changed: !!fx.changed, note: fx.note, slice: fx.slice, model: fx.model, by: "model", reader: fx.reader || null }); };
-    var fix0 = function (fx) { fx.by = "model"; if (fx.cards && fx.cards.length) c.cards = fx.cards; };   /* cards go into proven/<id>/case.json for MeridianRouter.recheck */
-    var tryOne = function (fx) {
-      note(fx);
+    var D = W.MeridianDiag, hist = [], steps = [], last = null;
+    var R = D.fix && D.fix.roles ? D.fix.roles() : { helper: false, judge: false };
+    var tryOne = function (fx, by) {
+      fx.by = by; if (fx.cards && fx.cards.length) c.cards = fx.cards;   /* cards go into proven/<id>/case.json for MeridianRouter.recheck */
+      emit("fix", { n: n, id: c.id, changed: !!fx.changed, note: fx.note, slice: fx.slice, model: fx.model, by: by });
       if (!fx.changed) return Promise.resolve({ pass: false, diff: "No fix: " + (fx.note || "Diagnose changed nothing."), skipped: true });
       if (!r.on) return Promise.reject({ stopped: true });
-      return W.MeridianSandbox.verify(c, fx.files).then(function (v) { if (!v.error) { last = fx; lastV = v; } return v; });
+      return W.MeridianSandbox.verify(c, fx.files).then(function (v) {
+        if (!v.error && !v.pass) { last = { by: by, files: fx.files, error: v.diff || v.err || "" }; hist.push(last); }
+        return v;
+      });
+    };
+    var done = function (fx, v, word) { steps.push(word + (v.pass ? " ✓" : " ✗")); fx.steps = steps.join(" · "); return { fix: fx, v: v }; };
+    var step = function (by, prev) {
+      if (!r.on) return Promise.reject({ stopped: true });
+      if (!last) return Promise.resolve(prev);   /* nothing ran that a next step could learn from */
+      var errText = last.error;
+      emit("try", { id: c.id, stage: by, note: "The debugger runs the failed attempt" });
+      return debugView(c, last.files, errText).then(function (view) {
+        emit("trace", { n: n, id: c.id, lines: view ? view.split("\n").length : 0, stage: by });
+        var ask = by === "fixer" ? D.fixCase(c, { feedback: { files: last.files, error: errText }, debug: view })
+                                 : D.fixRole(c, by, { history: hist.slice(-3), debug: view });
+        return ask.then(function (fx) {
+          if (view) fx.note = (fx.note || "") + " The debugger's view went with it.";
+          return tryOne(fx, by).then(function (v) { return done(fx, v, by === "fixer" ? "fixer again" : by); });
+        });
+      });
     };
     var list = typeof D.fixCandidates === "function" ? D.fixCandidates(c, 3) : D.fixCase(c).then(function (fx) { return [fx]; });
     return Promise.resolve(list).then(function (cands) {
@@ -238,21 +269,19 @@
       var i = 0;
       var next = function () {
         var fx = cands[i++];
-        return tryOne(fx).then(function (v) {
-          if (v.pass || v.error) return { fix: fx, v: v };
+        return tryOne(fx, "fixer").then(function (v) {
+          if (v.pass || v.error) return done(fx, v, "fixer");
           if (i < cands.length && r.on) return next();
-          if (!last || !r.on) return { fix: fx, v: v };
-          /* self-debug: the best failed attempt, its new error and a trace of what it did go back to the model once */
-          return traceOf(c, last.files).then(function (trace) {
-            emit("trace", { n: n, id: c.id, lines: trace ? trace.split("\n").length : 0 });
-            return D.fixCase(c, { feedback: { files: last.files, error: lastV.diff || lastV.err || "", trace: trace } }).then(function (fb) {
-              if (trace) fb.note = (fb.note || "") + " Self-debug with a " + trace.split("\n").length + "-line trace.";
-              return tryOne(fb).then(function (v2) { return { fix: fb, v: v2 }; });
-            });
-          });
+          return done(fx, v, "fixer");
         });
       };
       return next();
+    }).then(function (res) {
+      if (res.v.pass || res.v.error) return res;
+      return step(R.helper ? "helper" : "fixer", res);
+    }).then(function (res) {
+      if (res.v.pass || res.v.error || !R.judge) return res;
+      return step("judge", res);
     });
   }
   /* Fix templates (meridian-repair.js): resolves { fix, tries }; fix is set only when a candidate passed verify, else the
@@ -316,5 +345,5 @@
 
   W.MeridianAutoFeed = { start: start, stop: stop, status: status, on: on,
                          reset: function () { save({}); return status(); },
-                         _card: makeCard, _signature: signature };
+                         _card: makeCard, _debugView: debugView, _signature: signature };
 })(typeof window !== "undefined" ? window : globalThis);

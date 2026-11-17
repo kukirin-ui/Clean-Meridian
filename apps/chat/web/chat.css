@@ -446,3 +446,6 @@ details.pg-d[open]>summary::after{transform:rotate(-135deg);margin-bottom:-2px}
 .pg-c .x-chips [data-pgfor]{white-space:normal;text-align:left;max-width:100%}
 .pg-c .x-chip.on{border-color:var(--x-b);background:rgba(120,170,255,.14)}
 .pg-c .x-chips [data-pgfor]:not(.on){opacity:.55;border-color:var(--x-line);background:rgba(255,255,255,.03)}
+/* 2.6.13: the fix ladder in mathematics */
+.pg-math{font:12.5px/1.75 ui-monospace,monospace;color:var(--x-fg);margin:10px 0 8px;padding:8px 10px;border:1px solid var(--x-line);border-radius:10px;background:rgba(255,255,255,.03)}
+.pg-math i{font-style:normal;color:var(--x-mut);float:right}
