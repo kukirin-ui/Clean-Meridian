@@ -25,6 +25,7 @@
     '.cpb small{font-size:9.5px;letter-spacing:.3em;opacity:.65;text-transform:uppercase}',
     '.cpb strong{font-size:23px;font-weight:300;line-height:1.1;margin-top:8px}',
     '.cpb em{font-style:normal;font-size:11px;opacity:.6;margin-top:5px;line-height:1.35}',
+    '.cpb em.warn{opacity:1;color:#ffb020;font-weight:600}',
     '.cpb .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}',
     '.cpb i.gl{position:absolute;inset:-40%;background:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.2) 50%,transparent 58%);pointer-events:none;transform:translateX(var(--gx,0px))}',
     '.cpb .dot{position:absolute;right:12px;top:12px;width:9px;height:9px;border-radius:50%;border:1px solid #fff}',
@@ -48,7 +49,7 @@
   var page = D.createElement('div'); page.id = 'corepage';
   page.innerHTML = '<div id="cpwrap"><div id="cphead"><button id="cpback" class="cpbtn" type="button">&#8249; MENU</button><b>CORE</b><span style="width:70px"></span></div>'
     + '<div id="cpblocks">'
-    + '<div class="cpb wide" data-cp="helper"><i class="gl"></i><span class="dot" id="cpdot"></span><small>Helper on this phone</small><strong id="cp-helper">—</strong><em id="cp-helper-s">Reading…</em>'
+    + '<div class="cpb wide" data-cp="helper"><i class="gl"></i><span class="dot" id="cpdot"></span><small>Helper on this phone</small><strong id="cp-helper">—</strong><em id="cp-helper-s">Reading…</em><em id="cp-portwarn" class="warn" role="alert" hidden></em>'
     + '<div class="row"><button type="button" class="cpbtn solid" data-act="link" id="cp-link">Connect</button><button type="button" class="cpbtn" data-act="wireless" id="cp-wl" hidden>Wireless debugging</button><button type="button" class="cpbtn" data-act="pairsheet" id="cp-pairbtn">Pair</button></div></div>'
     + '<div class="cpb wide" data-cp="priority"><i class="gl"></i><small>This phone</small><strong id="cp-priority">Priority</strong><em id="cp-priority-s">High keeps Meridian awake and in front for long model runs.</em>'
     + '<div class="row"><button type="button" class="cpbtn" data-act="prio" data-arg="high">High priority</button><button type="button" class="cpbtn" data-act="prio" data-arg="normal">Normal</button></div></div>'
@@ -110,6 +111,9 @@
     $('cp-helper-s').textContent = up ? 'Wi-Fi can be off, mobile data can be on. After a reboot, turn Wireless debugging on once and tap Reconnect.'
       : s.paired ? 'Paired before. Turn Wireless debugging on, then Reconnect.' : 'Not paired yet: tap Pair and follow the three steps.';
     if (s.detail && !up) $('cp-helper-s').textContent += ' (' + s.detail + ')';
+    /* adb in TCP mode (adb tcpip 5555) reachable from the Wi-Fi: say so plainly while it lasts */
+    var pw = $('cp-portwarn'), pt = s.ports || {};
+    if (pw) { pw.hidden = !(up && pt.warn); pw.textContent = pt.warn || ''; }
     /* not paired: only Pair (its sheet opens Wireless debugging itself). Paired: Wireless debugging for after a reboot, and Pair again */
     var wl = $('cp-wl'), pr = $('cp-pairbtn'); if (wl && pr) { wl.hidden = !s.paired; pr.textContent = s.paired ? 'Pair again' : 'Pair'; }
     $('cpdot').className = 'dot' + (up ? ' on' : '');
@@ -163,7 +167,10 @@
           + '<details style="margin-top:10px"><summary style="font-size:12px;opacity:.7">Type the code here instead (only works if the code window stays open)</summary><input id="cppaircode" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code"><button type="button" class="cpbtn" style="width:100%;height:40px" data-act="pair">Pair</button></details>');
     else if (sheetKind === 'family') h += (s.apps || []).map(function (a) { return '<div class="li"><span>' + esc(a) + '</span><span>connected</span></div>'; }).join('') || '<p>No family app has connected yet. Chat, Gaming, Parallel and NullCloud connect to Core when they are installed and used.</p>';
     else if (sheetKind === 'log') { h += (s.log || []).map(function (e) { return '<div class="li"><span>' + esc(e.app) + '<br><small style="opacity:.6">' + esc(String(e.action).replace(/_/g, ' ').toLowerCase()) + '</small></span><span>' + esc(e.time) + '</span></div>'; }).join('') || '<p>Nothing yet.</p>'; h += '<button type="button" class="cpbtn" style="margin-top:12px" data-act="clearlog">Clear log</button>'; }
-    else if (sheetKind === 'settings') h += '<p>Theme (classic Core screen)</p>' + seg('theme', [['DARK', 'Dark'], ['LIGHT', 'Light']], s.theme) + '<p>Text size (classic Core screen)</p>' + seg('textsize', [['SMALL', 'Small'], ['DEFAULT', 'Default'], ['LARGE', 'Large']], s.textSize) + '<p>Colours, motion and the text size of every app are in the menu gear.</p>';
+    else if (sheetKind === 'settings') h += '<p>Theme (classic Core screen)</p>' + seg('theme', [['DARK', 'Dark'], ['LIGHT', 'Light']], s.theme) + '<p>Text size (classic Core screen)</p>' + seg('textsize', [['SMALL', 'Small'], ['DEFAULT', 'Default'], ['LARGE', 'Large']], s.textSize) + '<p>Colours, motion and the text size of every app are in the menu gear.</p>'
+      /* once the helper runs, the debugging port is not needed: Wireless debugging is switched off, port 5555 blocked with root */
+      + '<p>Close the debugging port after connecting</p>' + seg('closeports', [['on', 'On'], ['off', 'Off']], (s.ports || {}).closeAfter === false ? 'off' : 'on')
+      + '<p style="font-size:12px;opacity:.7">On: once Core\'s helper runs, Wireless debugging is switched off (after a restart, turn it on once to reconnect); on a rooted phone port 5555 is closed to the network. Core keeps working.</p>';
     sheet.innerHTML = h;
   }
   W.coreActionDone = function (name, r) {

@@ -257,7 +257,8 @@ public final class Elevation {
 
     /**
      * 2026-11-16: connect without Wi-Fi. adb in TCP mode ("adb tcpip 5555", run once from a computer or another
-     * phone over USB) listens on this phone's own loopback until it restarts. The first time, Android asks
+     * phone over USB) listens on port 5555 on every interface (Wi-Fi included, unencrypted) until the phone restarts;
+     * Core connects to it on 127.0.0.1. Once the helper runs, secureDebugPorts() blocks or flags that port. The first time, Android asks
      * "Allow USB debugging?" for Core's key, so this waits long enough for the person to answer.
      */
     public void connectUsb() {
@@ -400,6 +401,7 @@ public final class Elevation {
                                 .putString("helperToken", started.token)
                                 .apply();
                         setState(STATE_RUNNING, LinkTokens.LOCAL_HELPER);
+                        io.execute(() -> secureDebugPorts(false));
                         last = null;
                         break;
                     } catch (Exception e) {
@@ -455,11 +457,50 @@ public final class Elevation {
             }
             client = null;
             setState(STATE_RUNNING, LinkTokens.LOCAL_HELPER);
+            io.execute(() -> secureDebugPorts(false));
             return true;
         } catch (Exception e) {
             if (client != null) client.abandon();
             return false;
         }
+    }
+
+    // ---- the debugging ports after the helper runs (DebugPortPolicy says what and why) ----
+
+    private volatile String ports = "{}";
+    /** the helper token the ports were last handled for: once per helper, so a reattach never asks su again */
+    private volatile String securedFor = "";
+
+    /** The owner's "Close the debugging port after connecting" (default on). */
+    public boolean closePortsAfterConnect() { return prefs.getBoolean("closePorts", true); }
+    public void setClosePortsAfterConnect(boolean on) {
+        prefs.edit().putBoolean("closePorts", on).apply();
+        if (on && state == STATE_RUNNING) io.execute(() -> secureDebugPorts(true));
+    }
+    /** For Core's page: {closeAfter, wifiClosed, tcpOpen, tcpBlocked, warn} as JSON. */
+    @NonNull public String debugPorts() { return ports; }
+
+    /** Runs on io once the helper answers: through the helper itself, logged in Core's command log like any command. */
+    private void secureDebugPorts(boolean force) {
+        if (state != STATE_RUNNING) return;
+        String tok = prefs.getString("helperToken", "");
+        if (!force && tok != null && tok.equals(securedFor)) return;
+        securedFor = tok == null ? "" : tok;
+        boolean setting = closePortsAfterConnect();
+        boolean wifiOn = DebugPortPolicy.wifiOn(helperOut(DebugPortPolicy.WIFI_STATE));
+        boolean tcpOpen = usbPortOpen();
+        Boolean root = DebugPortPolicy.needsRootCheck(setting, tcpOpen) ? Boolean.valueOf(DebugPortPolicy.rootAnswer(helperOut(DebugPortPolicy.ROOT_CHECK))) : null;
+        DebugPortPolicy.Plan plan = DebugPortPolicy.decide(setting, wifiOn, tcpOpen, root);
+        boolean wifiClosed = false, blocked = false;
+        if (plan.closeWifi) wifiClosed = helperOut(DebugPortPolicy.WIFI_OFF) != null;
+        if (plan.firewallTcp) { String b = helperOut(DebugPortPolicy.FIREWALL_5555); blocked = b != null && b.contains("BLOCKED"); }
+        boolean warn = tcpOpen && !blocked;
+        ports = "{\"closeAfter\":" + setting + ",\"wifiClosed\":" + wifiClosed + ",\"tcpOpen\":" + tcpOpen + ",\"tcpBlocked\":" + blocked
+                + ",\"warn\":" + (warn ? "\"" + DebugPortPolicy.WARN_TCP.replace("\"", "\\\"") + "\"" : "\"\"") + "}";
+    }
+    /** stdout of a helper command, or null when it failed */
+    @Nullable private String helperOut(@NonNull String cmd) {
+        try { ElevationResult r = runCommand("core", cmd); return r.isOk() ? r.stdout : null; } catch (Exception e) { return null; }
     }
 
     private boolean keepRunningHelper() {
@@ -493,7 +534,7 @@ public final class Elevation {
                 && connectDirect(savedHost, port)) {
             return true;
         }
-        // adb in TCP mode ("adb tcpip 5555") listens on the phone's own loopback until reboot.
+        // adb in TCP mode ("adb tcpip 5555") listens on every interface until reboot; Core uses it on loopback only.
         // It needs no Wi-Fi and no Wireless debugging, so try it before the TLS discovery.
         if (connectDirect("127.0.0.1", 5555)) return true;
         try {

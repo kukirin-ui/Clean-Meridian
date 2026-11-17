@@ -240,6 +240,8 @@ public class HubActivity extends Activity {
             o.append(",\"ok\":true");
         } catch (Throwable t) { if (o.length() > 1) o.append(','); o.append("\"ok\":false,\"error\":").append(js(String.valueOf(t))); }
         try { o.append(",\"paired\":").append(call(callStatic("com.meridian.core.elevation.Elevation", "get", getApplicationContext()), "paired")); } catch (Throwable t) { }
+        /* the debugging ports once the helper runs (Elevation.secureDebugPorts, DebugPortPolicy) */
+        try { o.append(",\"ports\":").append(String.valueOf(call(callStatic("com.meridian.core.elevation.Elevation", "get", getApplicationContext()), "debugPorts"))); } catch (Throwable t) { }
         long[] m = mem(); o.append(",\"avail\":").append(m[0]).append(",\"total\":").append(m[1]);
         return o.append('}').toString();
     }
@@ -263,6 +265,10 @@ public class HubActivity extends Activity {
                 Object elev = callStatic("com.meridian.core.elevation.Elevation", "get", getApplicationContext());
                 elev.getClass().getMethod("connectUsb").invoke(elev);
                 return "{\"ok\":true,\"note\":\"Connecting over USB mode. If the phone asks Allow USB debugging?, tick Always allow and confirm.\"}";
+            }
+            else if ("closeports".equals(name)) {   /* the owner's "Close the debugging port after connecting" */
+                Object elev = callStatic("com.meridian.core.elevation.Elevation", "get", getApplicationContext());
+                elev.getClass().getMethod("setClosePortsAfterConnect", boolean.class).invoke(elev, "on".equals(arg));
             }
             else if ("priority".equals(name)) call(rt, "setAppPriority", getPackageName(), "high".equals(arg) ? "high" : "normal");
             else if ("clearlog".equals(name)) call(rt, "clearLog");
