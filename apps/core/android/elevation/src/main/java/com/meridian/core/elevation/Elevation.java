@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.meridian.core.elevation;
 
+import io.github.muntashirakon.adb.android.AdbMdns;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Handler;
@@ -566,8 +567,8 @@ public final class Elevation {
      */
     private boolean connectTlsAnyPort(long timeoutMs) throws InterruptedException {
         final java.util.concurrent.LinkedBlockingQueue<String> found = new java.util.concurrent.LinkedBlockingQueue<>();
-        io.github.muntashirakon.adb.android.AdbMdns mdns = new io.github.muntashirakon.adb.android.AdbMdns(app,
-                io.github.muntashirakon.adb.android.AdbMdns.SERVICE_TYPE_TLS_CONNECT, (host, p) -> {
+        AdbMdns mdns = new AdbMdns(app,
+                AdbMdns.SERVICE_TYPE_TLS_CONNECT, (host, p) -> {
                     if (host != null && p > 0) found.offer(host.getHostAddress() + "|" + p);
                 });
         java.util.Set<String> tried = new java.util.HashSet<>();
