@@ -25,13 +25,11 @@
  "meridian-fx.js": [],
  "meridian-knowledge.js": [
   "chat",
-  "gaming",
   "parallel",
   "nullcloud"
  ],
  "meridian-learn.js": [
   "chat",
-  "gaming",
   "parallel",
   "nullcloud",
   "core"

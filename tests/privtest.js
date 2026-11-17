@@ -125,12 +125,12 @@ const runP = (p, s, need) => p.evaluate(([s, need]) => MeridianExec.runP(s, need
   };
   ok((await chatTweaks("none")) === "00" && (await chatTweaks("shell")) === "10" && (await chatTweaks("root")) === "11", "Chat: tweaks follow the same rule");
 
-  /* Chat: a shared tweak runs through the engine with what its owner said it needs */
+  /* Chat: Release RAM goes through the same engine (MeridianExec, Core's helper) */
   p = await open(b, "chat", phones.shell); await p.waitForTimeout(300);
-  r = await p.evaluate(() => coreRunTimed("echo NOW=5", 3000, twNeed("rish")));
-  ok(r.ok && /NOW=5/.test(r.out), "Chat: a tweak runs in Core's helper", JSON.stringify(r));
-  r = await p.evaluate(() => coreRunTimed("echo NOW=5", 3000, twNeed("root")));
-  ok(!r.ok && /no root/.test(r.err), "Chat: a root tweak is refused on a phone without root", JSON.stringify(r));
+  const got0 = await p.evaluate(() => window.__helper.got.length);
+  await p.evaluate(() => releaseRam()); await p.waitForTimeout(300);
+  const ram = await p.evaluate(() => window.__helper.got.slice(-1)[0] || "");
+  ok(/am kill-all/.test(ram) && (await p.evaluate(() => window.__helper.got.length)) > got0, "Chat: Release RAM runs in Core's helper", ram);
   await p.close();
 
   await b.close();

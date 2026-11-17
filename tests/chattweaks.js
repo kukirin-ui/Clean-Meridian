@@ -1,6 +1,6 @@
 /* 2.5.7: Chat's "Settings for this model" sheet: the number fields line up in one grid (no field or label running into the
-   row below), and the Phone tweaks from Meridian Gaming are back, folded at the end of the sheet.
-   MeridianData is a stand-in that holds Gaming's shared commands; nothing runs through Core here.
+   row below). Phase C: the copy of Meridian Gaming's tweaks is gone from Chat (Gaming owns them).
+   MeridianData is a stand-in that still holds an old commands list, to prove Chat no longer shows it.
    node tests/chattweaks.js */
 const path = require("path"), { chromium } = require("playwright");
 const { launchOpts } = require("./chrome");
@@ -39,34 +39,17 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
   ok(g.aligned, "the fields in a row line up, even when a label wraps");
   ok(g.overlap === 0 && g.inside, "no cell runs into another, and each field stays inside its cell");
   ok(g.wide, "360 px: nothing wider than the screen");
-  const t = await p.evaluate(() => { const d = document.querySelector("details.x-mset[open] details.x-twk"); return d ? { last: !d.nextElementSibling, text: d.textContent } : null; });
-  ok(!!t && t.last, "Phone tweaks sit at the end of Settings for this model");
-  ok(!!t && /change the phone, not only this model/.test(t.text), "and say that they change the phone, not only the model");
-  await p.evaluate(() => { document.querySelector("details.x-twk").open = true; }); await p.waitForTimeout(200);
-  const list = await p.evaluate(() => Array.prototype.map.call(document.querySelectorAll("details.x-mset[open] details.x-twk .x-card b"), function (x) { return x.textContent; }).join(","));
-  ok(/CPU governor/.test(list) && /GPU top clock/.test(list) && /Free memory/.test(list), "the tweaks Gaming shares are listed", list);
-  ok(await p.evaluate(() => !!document.querySelector('details.x-twk [data-xtwram]')), "Release RAM is there too");
-  await p.evaluate(() => { const s = document.querySelector('[data-xtwval="cpugov"]'); s.value = "performance"; s.dispatchEvent(new Event("change")); document.querySelector('[data-xtwshow="cpugov"]').click(); });
-  await p.waitForTimeout(300);
-  const shown = await p.evaluate(() => ({ sheet: !!document.querySelector("details.x-mset[open]"), tw: !!document.querySelector("details.x-twk[open]"), pre: (document.querySelector("details.x-twk .x-pre") || {}).textContent || "", run: !!document.querySelector('[data-xtwrun="cpugov"]') }));
-  ok(shown.sheet && shown.tw, "Apply… keeps the sheet and the tweaks open");
-  ok(shown.pre === "echo NOW=performance" && shown.run, "Apply shows the exact command for the chosen option before Run", shown.pre);
-  const cards = await p.evaluate(() => Array.prototype.map.call(document.querySelectorAll("details.x-mset[open] details.x-twk .x-twc"), c => Math.round(c.getBoundingClientRect().height)));
-  ok(cards.length === 3 && cards.filter((h, i) => i !== 0).every(h => h <= 110), "2.5.8: tweak cards are compact (title, one line, one row)", cards.join(","));
-  /* 2.5.8: Apply, Cancel, Load or Add repaint the screen; what was on screen must stay still and where it was */
-  await p.evaluate(() => { document.querySelector('[data-xtwshow=""]').click(); }); await p.waitForTimeout(200);
-  await p.evaluate(() => { const d = document.querySelector("details.x-mset[open]"); d.scrollTop = 420; }); await p.waitForTimeout(150);
-  const y0 = await p.evaluate(() => document.querySelector("details.x-mset[open]").scrollTop);
-  await p.evaluate(() => document.querySelector('[data-xtwshow="gpumax"]').click()); await p.waitForTimeout(40);
-  const still = await p.evaluate(() => { const d = document.querySelector("details.x-mset[open]"), sh = document.querySelector(".x-sheet"); return { y: d.scrollTop, a: getComputedStyle(d).animationName, s: getComputedStyle(sh).animationName }; });
-  ok(still.a === "none" && still.s === "none", "Apply does not play the sheets' slide-in again (no flicker)", JSON.stringify(still));
-  ok(Math.abs(still.y - y0) < 2, "Apply keeps the sheet where it was", y0 + " → " + still.y);
+  /* Phase C: Gaming's tweaks are Gaming's; Chat keeps no copy of them (no Phone tweaks, no Release RAM in this sheet) */
+  const tw = await p.evaluate(() => ({ sec: !!document.querySelector("details.x-twk"), btn: document.querySelectorAll("[data-xtwrun],[data-xtwshow],[data-xtwval],[data-xtwram]").length,
+    text: /Phone tweaks/.test((document.querySelector("details.x-mset[open]") || {}).textContent || "") }));
+  ok(!tw.sec && !tw.btn && !tw.text, "no copy of Gaming's tweaks in Settings for this model", JSON.stringify(tw));
   await p.screenshot({ path: "/tmp/chattweaks-2.png" });
   await p.evaluate(() => { document.querySelector("details.x-mset[open]").open = false; }); await p.waitForTimeout(200);
   const sy0 = await p.evaluate(() => { const s = document.querySelector(".x-sheet"); s.scrollTop = 300; return s.scrollTop; });
   await p.evaluate(() => document.querySelectorAll("[data-xmload]")[1].click()); await p.waitForTimeout(40);
-  const ld = await p.evaluate(() => { const s = document.querySelector(".x-sheet"); return { y: s.scrollTop, a: getComputedStyle(s).animationName }; });
-  ok(ld.a === "none" && Math.abs(ld.y - sy0) < 2, "Load now keeps the models sheet still and where it was", sy0 + " → " + JSON.stringify(ld));
+  /* still = no slide-in running on the sheet (a finished animation keeps its name in getComputedStyle, so count running ones) */
+  const ld = await p.evaluate(() => { const s = document.querySelector(".x-sheet"); return { y: s.scrollTop, running: s.getAnimations().length }; });
+  ok(ld.running === 0 && Math.abs(ld.y - sy0) < 2, "Load now keeps the models sheet still and where it was", sy0 + " → " + JSON.stringify(ld));
   const badge = await p.evaluate(() => { const c = Array.prototype.find.call(document.querySelectorAll(".x-sheet .x-card"), x => x.querySelector("[data-xmload]")); if (!c) return null; const prev = c.previousElementSibling.getBoundingClientRect(), r = c.getBoundingClientRect(); return { gap: Math.round(r.top - 8 - prev.bottom) }; });
   ok(badge && badge.gap >= 4, "the LOADED badge does not sit on the button above its card", JSON.stringify(badge));
   ok(errs.length === 0, "no console errors", errs.join(" | "));

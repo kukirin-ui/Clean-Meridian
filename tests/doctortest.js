@@ -102,8 +102,8 @@ const PHONE = () => {
     await p.click('[data-mdocgo="net-pdns-auto"]'); await until(/Fixed: the checks|still there|Next fix/);
     txt = await p.textContent("#mdoc");
     ok(/Fixed: the checks pass now/.test(txt) && /: OK/.test(txt), "after Approve: it runs, checks again and says Fixed", txt.slice(0, 260));
-    const learned = await p.evaluate(() => JSON.parse(window.__db.doctor.learned));
-    ok(Object.values(learned).some(c => c.fixes["net-pdns-auto"] && c.fixes["net-pdns-auto"].ok === 1), "the outcome is a learned card shared through Core");
+    const doc = await p.evaluate(() => window.__portRows("prm.doctor")[0] || null);   /* Parallel's prm.doctor port */
+    ok(doc && doc.from === "parallel" && Object.values(doc.data).some(c => c.fixes["net-pdns-auto"] && c.fixes["net-pdns-auto"].ok === 1), "the outcome is on Parallel's prm.doctor port in Core");
     const lc = await p.evaluate(() => (window.MeridianLearn ? MeridianLearn.all() : []).filter(c => /Phone fix: Private DNS to Automatic/.test(c.title)));
     ok(lc.length === 1 && /private_dns_mode opportunistic/.test(lc[0].method), "the fix that worked is an ICM learned card the models read", lc.length);
     /* a fix that fails: logged, next fix offered */

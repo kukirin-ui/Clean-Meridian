@@ -8,7 +8,7 @@ const fs = require("fs"), path = require("path"), vm = require("vm"), cp = requi
 const ROOT = path.resolve(__dirname, "..");
 let fails = 0;
 const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x !== undefined && x !== "" ? "  | " + x : "")); if (!c) fails++; };
-const APPS = ["www", "www_gaming", "www_parallel", "www_nullcloud"];
+const APPS = ["www", "www_parallel", "www_nullcloud"];   /* Phase C: Gaming carries no knowledge */
 function load(file) {
   const W = { location: { pathname: "" } }; W.window = W;
   const ctx = vm.createContext(W); vm.runInContext(fs.readFileSync(file, "utf8"), ctx); return W;

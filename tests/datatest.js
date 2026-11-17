@@ -1,9 +1,6 @@
 /* The family's shared data in Meridian Core (window.MeridianData -> content://com.meridian.core.data) in the pages:
-   - Gaming publishes its commands (tune controls and power profiles with options, each the Core script its Apply runs) and shows
-     what others ran there (its cmd port), then clears it; it watches its cmd port (no polling)
-   - Chat: "gaming: list", "gaming: <command> <option>" runs through Chat's own Core client (MeridianAsync.run, the same call as
-     Gaming's Apply) and leaves the result in Gaming's inbox; a NullCloud request goes to NullCloud's inbox, nothing is opened;
-     Chat's current model is written to Core
+   - Phase C: Gaming publishes no copy of its tweaks, and Chat runs no Gaming command ("gaming: ..." says where to change it)
+   - Chat: a NullCloud request goes to NullCloud's cmd port, nothing is opened; Chat's engine is published (prm.engine)
    - NullCloud reads Chat's model from Core and takes the note from its inbox
    - learned cards: Core's list joins the app's own; a saved card goes to Core
    The mock behaves like the provider: synchronous calls, a change notice for a watched namespace.
@@ -54,34 +51,23 @@ function data(seed) {
     return p;
   }
 
-  // Gaming
+  // Gaming: its tweaks stay in Gaming
   {
-    const p = await page("www_gaming", { "port.cmd.gaming": cmdRow({ kind: "result", from: "chat", title: "Performance restriction 0,0", ok: true }, "chat") });
-    const r = await p.evaluate(() => { tune.access = tune.access || {}; tune.access.core = true; corePublish(true); return { cmds: JSON.parse(window.__db.commands.gaming || "{}"), toast: (document.querySelector(".toast") || document.getElementById("toast") || {}).textContent || "", inbox: window.__db["port.cmd.gaming"], watched: window.__watched }; });
-    const names = Object.keys(r.cmds), first = r.cmds[names[0]] || {};
-    ok(names.length >= 3 && first.opts && Object.values(first.opts).every(s => typeof s === "string" && s.length > 10), "Gaming publishes its commands in Core", names.slice(0, 5).join(", "));
-    ok(/Chat ran Performance restriction 0,0 here: done/.test(r.toast) && !Object.keys(r.inbox).length, "Gaming shows what Chat ran there and clears its cmd port", r.toast);
-    ok(r.watched.indexOf("port.cmd.gaming") >= 0, "Gaming watches its cmd port (no polling)");
+    const p = await page("www_gaming", {});
+    await p.waitForTimeout(300);
+    const r = await p.evaluate(() => ({ cmds: window.__db.commands, fn: typeof corePublish }));
+    ok(!r.cmds && r.fn === "undefined", "Gaming publishes no copy of its tweaks in Core", JSON.stringify(r));
     await p.close();
   }
 
   // Chat
   {
-    const cmds = { restrict: { title: "Performance restriction", opts: { "default": "#core\nsettings delete global restricted_device_performance", "0,0": "#core\nsettings put global restricted_device_performance 0,0" }, labels: "default=Default, 0,0=Off" } };
-    const p = await page("www", { commands: { gaming: JSON.stringify(cmds) } }, { fn: chatSeed, arg: { chats: [{ id: "c1", title: "Test", updated: Date.now(), messages: [] }] } });
+    const p = await page("www", {}, { fn: chatSeed, arg: { chats: [{ id: "c1", title: "Test", updated: Date.now(), messages: [] }] } });
     await p.evaluate(() => { if (!view.id) view.id = JSON.parse(localStorage.getItem("m-chat-threads"))[0].id; });
     const last = () => p.evaluate(() => { const c = JSON.parse(localStorage.getItem("m-chat-threads")).find(x => x.id === view.id) || {}; const m = (c.messages || []).filter(x => x.role === "assistant").pop(); return m ? m.content : ""; });
     const say = async t => { if (await p.$("#xsclose")) await p.click("#xsclose"); await p.fill("#draft", t); await p.click("#send"); await p.waitForTimeout(600); return last(); };
-    let a = await say("gaming: list");
-    ok(/restrict — Performance restriction \(default=Default, 0,0=Off\)/.test(a), "Chat lists Gaming's commands from Core");
-    a = await say("gaming: restrict 0,0");
-    const runs = await p.evaluate(() => window.__runs);
-    ok(runs.length === 1 && /restricted_device_performance 0,0/.test(runs[0]), "Chat runs the command with its own Core client (MeridianAsync.run)");
-    ok(/^_Gaming · restrict 0,0 through Core: done in \d+ ms\._/.test(a), "Chat shows the result", a.split("\n")[0]);
-    const inbox = await p.evaluate(() => window.__portRows("cmd.gaming"));
-    ok(inbox.length === 1 && inbox[0].from === "chat" && inbox[0].data.ok === true && /Performance restriction 0,0/.test(inbox[0].data.title), "the result waits on Gaming's cmd port in Core, from chat");
-    a = await say("gaming: turbo on");
-    ok(/No command gaming turbo on/.test(a), "an unknown command says so");
+    let a = await say("gaming: restrict 0,0");
+    ok(/Gaming's settings are changed in Gaming/.test(a) && (await p.evaluate(() => window.__runs.length)) === 0, "Chat runs no Gaming command and says where to change it", a.split("\n")[0]);
     await say("nullcloud summarize https://example.com/a");
     const r = await p.evaluate(() => ({ notes: window.__portRows("cmd.nullcloud").map(function (e) { return e.data; }), opened: window.__mf.calls.filter(c => /openNullCloud|openApp/.test(c.method)).length, brain: window.__portRows("prm.engine")[0] }));
     ok(r.notes.length === 1 && r.notes[0].url === "https://example.com/a" && r.notes[0].subject === "nullcloud:action=summary" && r.opened === 0, "a NullCloud request goes to NullCloud's cmd port, nothing opened", JSON.stringify(r.notes[0]));

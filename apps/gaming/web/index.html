@@ -761,14 +761,10 @@ html:root body .ftab small { display: block; opacity: .65; font-size: .72rem; li
   <button type="button" data-view="tools" data-i18n="navTools"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6a4 4 0 0 0 5 5l-8 8a2 2 0 0 1-3-3l8-8a4 4 0 0 0-2-2z"/></svg>Tools</button>
 </nav>
 <div id="sheet" class="sheet" hidden></div>
-<script src="meridian-knowledge.js" data-app="gaming"></script>
-<script src="meridian-learn.js"></script>
 <script src="core-link.js"></script>
 <script src="mfx-sound.js"></script>
 <script>
 let view = "home";
-let bond = "off";
-let userOff = false;
 const PREFS_KEY = "m-prefs";
 function hydrateSharedPrefs(p){ try{ const s=JSON.parse(localStorage.getItem(PREFS_KEY)||"null"); if(s&&typeof s==="object"){ ["theme","accent","refresh","haptics","motion","lang","notices"].forEach(function(k){ if(s[k]!==undefined) p[k]=s[k]; }); } }catch(e){} return p; }
 const prefs = hydrateSharedPrefs({ theme: "oled", accent: "meridian", refresh: "normal", haptics: true, motion: "system", lang: "en", notices: true });
@@ -833,7 +829,7 @@ const EF_I18N = {"en":{
 "bnTitle":"Benchmark","bnLead":"CPU, GPU and RAM tests with a fixed duration. Each run stores score, temp and clock. Nothing starts on its own.","bnHonest":"Verified means this install signed the result and it was not edited. It is not tamper-proof on a rooted phone.","bnCpu1":"CPU single","bnCpuN":"CPU multi","bnGpu":"GPU","bnRam":"RAM","bnAll":"Run all","bnAbort":"Abort","bnHistory":"History","bnVerify":"Verify result","bnHistLead":"Newest first. Same-kind neighbours show percent change.","bnNeedTwo":"Run at least two tests of the same kind to compare.","bnDelta":"Change vs previous: {p}%","bnVerifyLead":"Paste a signed result JSON from an export. Checks the signature against this install's key.","bnCheck":"Check","bnTemp":"Temp avg / max","bnClock":"Clock avg","bnWhen":"When","bnDevice":"Device","bnSig":"Signature","bnVerified":"Verified","bnUnverified":"Unverified","bnBadSig":"Signature does not match.","bnBadJson":"That is not valid JSON.","bnRunning":"Running","bnHeat":"Heat stop reached. Aborting.","bnAborted":"Aborted.","bnScale":"Scaling","bnPerCore":"Per-core","bnDone":"Done. Score","bnNoGpu":"WebGL is not available.","bnExport":"Export card","bnExportAsk":"Choose where to save the card.","bnExportOk":"Card saved.","bnExportCancel":"Not saved.","bnExportFail":"Could not export."
 }};
 Object.keys(I18N).forEach(function (l) { EXTRA[l] = Object.assign(EXTRA[l] || {}, EF_I18N[l] || EF_I18N.en); });
-const GAMING_I18N = {"en": {"navTools": "Tools", "titleTools": "Tools", "titleKiller": "Isolate", "toolsMachD": "Tune this phone, stop background apps, set game profiles and run benchmarks.", "toolsLibD": "Reference links for Android, GPUs and hardware, and Parallel, the companion app.", "parallelBody": "Parallel is the companion app for builds, plans, files and automation. It takes over Build, Plan, the Console, Files, the scheduler and local models, so Meridian stays a fast gaming and monitoring app.", "parallelStatus": "Status", "parallelSoon": "Coming soon", "advSystemG": "The Termux link and access check live in {setup}. {tuning} holds the CPU, GPU, thermal and memory controls.", "advHardwareG": "CPU, GPU, memory and thread controls are in {tuning}. {killer} stops apps that hold memory.", "advBatteryG": "The heat stop and the CPU, GPU, thermal and power controls are in {tuning}.", "setupGuideG": "Meridian reads this phone without Termux. Termux is needed only for Advanced tuning and the strong task killer. Install Termux from F-Droid, not Play, then connect it here.", "accessTitle": "Shizuku or root", "accessBody": "Writing CPU, GPU and thermal values and force stopping apps needs Shizuku's rish in the Termux home folder, or root. One of them is enough. Without either, every value can still be read.", "accRish": "Shizuku (rish)", "accRoot": "Root (su)", "accFound": "Found", "accMissing": "Not found", "accNeedTermux": "Connect Termux first", "termuxApiBody": "Optional. Lets Termux read the battery for the heat stop.", "heatStopInfo": "Off until you set it. One shared limit for heavy work in Termux, such as local models started from Parallel. A guard there reads the battery every 30 seconds and stops that work at this temperature. Meridian only saves the limit and can stop the work now. It never starts anything.", "stopHeavyNow": "Stop heavy work now", "stopHeavyWhy": "Stops the mesh, its worker, every llama process and the heat guard in Termux, then releases the wake lock. It starts nothing.", "heavyStopDone": "Stopped. Nothing heavy is running.", "heavyStopped": "Stopped. Still running: {n}.", "aboutBlurbG": "A gaming and monitoring dashboard for this phone: live gauges, a speed test, tuning and a task killer.", "aboutReadingsG": "Readings come from the device. There is no account and no server. Termux is used only for Advanced tuning and the strong task killer.", "killIntro": "Lists the apps you used in the last hours. Tick the ones to stop, then tap Stop. Meridian never stops anything on its own. System apps, the launcher, the keyboard, Termux, Core and Meridian are never listed.", "killRamAvail": "RAM available", "killOf": "of", "killMethod": "Stop method", "killModeRish": "Force stop through Shizuku", "killModeRoot": "Force stop through root", "killModeStd": "Android background stop", "killModeCore": "Force stop through Meridian Core", "killCoreWhy": "Meridian Core force-stops {apps} as the shell user. Apps on screen close too.", "killModeInfo": "App info, one app at a time", "killStop": "Stop selected ({n})", "killAll": "Select all", "killNone": "Clear", "killRefresh": "Refresh", "killUsageTitle": "Usage access", "killUsageBody": "Android shows Meridian which apps ran recently only after you allow usage access. Without it the list shows every app you installed.", "killUsageBtn": "Allow usage access", "killStrongTitle": "Strong stop", "killNeedTermux": "On Android 14 and newer an app can stop only its own processes. The real stop is a force stop through Shizuku or root in Termux. Connect Termux in Setup first. Until then, App info opens each app's page where Force stop is one tap.", "killChecking": "Checking Termux for Shizuku and root.", "killNeedAccess": "Termux has no Shizuku (rish) and no root. Set one up for a force stop from here. App info still opens each app's page where Force stop is one tap.", "killListRecent": "Recently used apps", "killListAll": "Installed apps", "killEmpty": "No other app ran in the last hours.", "killEmptyAll": "No apps found.", "killAppInfo": "App info", "killCareTitle": "Phone care app", "killCareBody": "Opens the phone maker's own memory and care screen, when this phone has one.", "killCareBtn": "Open care app", "careOpen": "The phone's care app is open.", "careSettings": "This phone has no care app Meridian can open. Settings is open.", "careNone": "This phone has no care app Meridian can open.", "killJustNow": "used just now", "killMinAgo": "used {n} min ago", "killHourAgo": "used {n} h ago", "killNothing": "None of the selected apps can be stopped.", "killStrongWhy": "Force stops {apps} through Shizuku or root. Each app closes fully and starts fresh the next time you open it.", "killStdWhy": "Asks Android to stop the background processes of {apps}. Apps on screen are not touched.", "killStopping": "Stopping…", "killNoAccess": "Shizuku or root refused the command. Open Shizuku, check that it is running, then check again in Setup.", "killDone": "Stopped {n}. RAM available {before} before, {after} after.", "killGained": "Freed about {x}.", "killNoGain": "Android had little to free, so the number barely moved.", "copyMarkdown": "Copy as Markdown", "copiedMarkdown": "Markdown report copied."}};
+const GAMING_I18N = {"en": {"navTools": "Tools", "titleTools": "Tools", "titleKiller": "Isolate", "toolsMachD": "Tune this phone, stop background apps, set game profiles and run benchmarks.", "toolsLibD": "Reference links for Android, GPUs and hardware, and Parallel, the companion app.", "parallelBody": "Parallel is the companion app for builds, plans, files and automation. It takes over Build, Plan, the Console, Files, the scheduler and local models, so Meridian stays a fast gaming and monitoring app.", "parallelStatus": "Status", "parallelSoon": "Coming soon", "advSystemG": "{tuning} holds the CPU, GPU, thermal and memory controls.", "advHardwareG": "CPU, GPU, memory and thread controls are in {tuning}. {killer} stops apps that hold memory.", "advBatteryG": "The heat stop and the CPU, GPU, thermal and power controls are in {tuning}.", "setupGuideG": "Meridian reads this phone without Termux. Termux is needed only for Advanced tuning and the strong task killer. Install Termux from F-Droid, not Play, then connect it here.", "accessTitle": "Shizuku or root", "accessBody": "Writing CPU, GPU and thermal values and force stopping apps needs Shizuku's rish in the Termux home folder, or root. One of them is enough. Without either, every value can still be read.", "accRish": "Shizuku (rish)", "accRoot": "Root (su)", "accFound": "Found", "accMissing": "Not found", "accNeedTermux": "Connect Termux first", "termuxApiBody": "Optional. Lets Termux read the battery for the heat stop.", "heatStopInfo": "Off until you set it. One shared limit for heavy work in Termux, such as local models started from Parallel. A guard there reads the battery every 30 seconds and stops that work at this temperature. Meridian only saves the limit and can stop the work now. It never starts anything.", "stopHeavyNow": "Stop heavy work now", "stopHeavyWhy": "Stops the mesh, its worker, every llama process and the heat guard in Termux, then releases the wake lock. It starts nothing.", "heavyStopDone": "Stopped. Nothing heavy is running.", "heavyStopped": "Stopped. Still running: {n}.", "aboutBlurbG": "A gaming and monitoring dashboard for this phone: live gauges, a speed test, tuning and a task killer.", "aboutReadingsG": "Readings come from the device. There is no account and no server. Termux is used only for Advanced tuning and the strong task killer.", "killIntro": "Lists the apps you used in the last hours. Tick the ones to stop, then tap Stop. Meridian never stops anything on its own. System apps, the launcher, the keyboard, Termux, Core and Meridian are never listed.", "killRamAvail": "RAM available", "killOf": "of", "killMethod": "Stop method", "killModeRish": "Force stop through Shizuku", "killModeRoot": "Force stop through root", "killModeStd": "Android background stop", "killModeCore": "Force stop through Meridian Core", "killCoreWhy": "Meridian Core force-stops {apps} as the shell user. Apps on screen close too.", "killModeInfo": "App info, one app at a time", "killStop": "Stop selected ({n})", "killAll": "Select all", "killNone": "Clear", "killRefresh": "Refresh", "killUsageTitle": "Usage access", "killUsageBody": "Android shows Meridian which apps ran recently only after you allow usage access. Without it the list shows every app you installed.", "killUsageBtn": "Allow usage access", "killStrongTitle": "Strong stop", "killNeedTermux": "On Android 14 and newer an app can stop only its own processes. The real stop is a force stop through Shizuku or root in Termux. Connect Termux in Setup first. Until then, App info opens each app's page where Force stop is one tap.", "killChecking": "Checking Termux for Shizuku and root.", "killNeedAccess": "Termux has no Shizuku (rish) and no root. Set one up for a force stop from here. App info still opens each app's page where Force stop is one tap.", "killListRecent": "Recently used apps", "killListAll": "Installed apps", "killEmpty": "No other app ran in the last hours.", "killEmptyAll": "No apps found.", "killAppInfo": "App info", "killCareTitle": "Phone care app", "killCareBody": "Opens the phone maker's own memory and care screen, when this phone has one.", "killCareBtn": "Open care app", "careOpen": "The phone's care app is open.", "careSettings": "This phone has no care app Meridian can open. Settings is open.", "careNone": "This phone has no care app Meridian can open.", "killJustNow": "used just now", "killMinAgo": "used {n} min ago", "killHourAgo": "used {n} h ago", "killNothing": "None of the selected apps can be stopped.", "killStrongWhy": "Force stops {apps} through Shizuku or root. Each app closes fully and starts fresh the next time you open it.", "killStdWhy": "Asks Android to stop the background processes of {apps}. Apps on screen are not touched.", "killStopping": "Stopping…", "killNoAccess": "Shizuku or root refused the command. Open Shizuku, check that it is running, then check again in Setup.", "killDone": "Stopped {n}. RAM available {before} before, {after} after.", "killGained": "Freed about {x}.", "killNoGain": "Android had little to free, so the number barely moved.", "copyMarkdown": "Copy as Markdown", "copiedMarkdown": "Markdown report copied."}};
 Object.keys(GAMING_I18N).forEach(function (l) { EXTRA[l] = Object.assign(EXTRA[l] || {}, GAMING_I18N[l]); });
 // Run sheet and heat safety strings.
 const RUNSHEET_I18N = {"en": {"runSheetNote": "Read the command below. You can change it. Nothing runs until you press Run.", "runCmdLabel": "Command", "runEmpty": "The command is empty.", "tuneApplyWhy": "Writes this value to the phone through root or Shizuku. The original value is saved first so Reset can bring it back.", "tuneResetWhy": "Puts the value Meridian saved before the first change back.", "heatStopTitle": "Mesh heat stop", "heatStopLabel": "Stop at battery temperature (C)", "heatStopSave": "Save heat stop", "heatStopSaved": "Saved: {n} C.", "heatStopRange": "Pick a value from 38 to 60 C.", "heatStopWhy": "Writes {n} C to ~/.meridian/heat-stop-c. A running guard reads it within 30 seconds.", }};
@@ -968,43 +964,11 @@ function tap() { if (!prefs.haptics) return; try { MeridianPhone.haptic(); } cat
 let statusCache = {};
 let probeCache = {};
 let probeAt = 0;
-const BOND_LINE = "mkdir -p ~/.termux && grep -q '^allow-external-apps' ~/.termux/termux.properties 2>/dev/null && sed -i 's/^allow-external-apps.*/allow-external-apps=true/' ~/.termux/termux.properties || echo 'allow-external-apps=true' >> ~/.termux/termux.properties; termux-reload-settings";
 /* the heat stop is the owner's: off (null) until a value is saved */
 function heatLimit() {
   let v = NaN;
   try { v = Math.round(Number(localStorage.getItem("m-heat-stop"))); } catch (e) {}
   return v >= 30 && v <= 95 ? v : null;
-}
-// Stops the mesh, the worker, every llama process and the heat guard, and releases the wake lock.
-// Heavy Termux work that Parallel can start (local models, the mesh, its worker and heat guard).
-// Meridian only stops it, from the heat stop card. It never starts any of it.
-const HEAVY_STOP = 'v2="$HOME/meridian-mesh-v2"; md="$HOME/.meridian"\n'
-  + 'rm -f "$md/mesh-on"\n'
-  + 'pkill -f "python3? [w]orker.py" 2>/dev/null\n'
-  + 'pkill -f "bash [s]tart-mesh.sh" 2>/dev/null\n'
-  + 'for p in "$v2"/logs/*.pid; do [ -f "$p" ] && kill -CONT "$(cat "$p")" 2>/dev/null; [ -f "$p" ] && kill "$(cat "$p")" 2>/dev/null; rm -f -- "$p"; done\n'
-  + 'pkill -CONT -f "[l]lama-(server|cli)" 2>/dev/null\n'
-  + 'pkill -f "[l]lama-(server|cli)" 2>/dev/null\n'
-  + 'sleep 2\n'
-  + 'pkill -9 -f "[l]lama-(server|cli)" 2>/dev/null\n'
-  + '[ -f "$md/heat-guard.pid" ] && kill "$(cat "$md/heat-guard.pid")" 2>/dev/null; rm -f "$md/heat-guard.pid"\n'
-  + 'command -v termux-wake-unlock >/dev/null 2>&1 && termux-wake-unlock\n'
-  + 'left=$(pgrep -f "[l]lama-(server|cli)|python3? [w]orker.py|bash [s]tart-mesh.sh" 2>/dev/null | wc -l)\n'
-  + 'echo "Stopped the mesh, the worker and every llama process. Wake lock released. Still running: $left."\n';
-function askStopHeavy() {
-  askRun(t("stopHeavyNow"), HEAVY_STOP, t("stopHeavyWhy"), function (line) {
-    const note = document.getElementById("heatstopnote");
-    if (note) note.textContent = t("reading");
-    quietRetry(line, function (out) {
-      const m = String(out).match(/Still running: (\d+)/);
-      const left = m ? Number(m[1]) : 0;
-      const el = document.getElementById("heatstopnote");
-      if (el) el.textContent = left ? t("heavyStopped").replace("{n}", String(left)) : t("heavyStopDone");
-    }, function () {
-      const el = document.getElementById("heatstopnote");
-      if (el) el.textContent = t("tuneBusy");
-    });
-  });
 }
 function cleanOut(s) {
   return String(s || "").replace(/\u001b\[[0-9;]*[A-Za-z]/g, "").replace(/\[[0-9;]*m/g, "").split("\n").filter(function (l) {
@@ -1242,7 +1206,7 @@ function navBack() {
   }
   if (openCmd !== "") { openCmd = ""; render(); return true; }
   if (view === "tools" && more !== "menu") { more = "menu"; render(); return true; }
-  if (view === "setup" || view === "support") { view = "tools"; more = "menu"; openCmd = ""; render(); return true; }
+  if (view === "support") { view = "tools"; more = "menu"; openCmd = ""; render(); return true; }
   if (view !== "home") { view = "home"; more = "menu"; openCmd = ""; render(); return true; }
   return false;
 }
@@ -1515,8 +1479,7 @@ function systemPage() {
   html += row("Kernel", shortKernel(p.kernel));
   html += row("Fingerprint", p.fingerprint);
   html += '</article>';
-  html += termuxInfoCard();
-  html += advCard(t("advSystemG").replace("{setup}", t("titleSetup")).replace("{tuning}", t("titleTuning")), [["setup", t("titleSetup")], ["tuning", t("titleTuning")]]);
+  html += advCard(t("advSystemG").replace("{tuning}", t("titleTuning")), [["tuning", t("titleTuning")]]);
   return html + '</div>';
 }
 function hardwarePage() {
@@ -1641,194 +1604,6 @@ function askRun(title, cmd, why, runner) {
     runner(line);
   };
 }
-// First connect: one clean step, nothing is sent to Termux before its setup line has run.
-// The package id comes from the app itself, so the line opens this install and never another Meridian.
-function linkSetupLine() {
-  let id = "";
-  try { id = String(MeridianPhone.appId() || ""); } catch (e) {}
-  if (!/^[A-Za-z0-9_.]+$/.test(id)) id = "com.meridian.shell.gaming";
-  return BOND_LINE + "; am start -n " + id + "/com.meridian.shell.MainActivity --ez meridian_linked true >/dev/null 2>&1";
-}
-const FC_I18N = {"en": {"fcTitle": "Connect Termux", "fcBody": "One step. Meridian copies a setup line, asks Android to let it send commands to Termux, and opens Termux. Meridian runs that setup in Termux. It opens Termux only if Termux still refuses outside commands.", "fcGo": "Connect Termux", "fcShowLine": "Show the setup line", "fcLineWhat": "It turns on allow-external-apps in ~/.termux/termux.properties, reloads the Termux settings and reopens Meridian. Running it again is safe.", "fcWaiting": "Connecting. Termux is running the setup on this phone.", "fcChecking": "Connecting to Termux.", "fcPermission": "Android has not allowed Meridian to send commands to Termux yet.", "fcAllow": "Allow", "fcNoAnswer": "Termux has not answered yet. Open Termux once, then tap Check again.", "fcMissing": "Termux is not installed. Get it from F-Droid, open it once, then come back.", "fcOpenTermux": "Open Termux", "termuxWhySetup": "Termux is not set up for Meridian yet. One step connects it.", "fcDone": "Connected"}};
-Object.keys(FC_I18N).forEach(function (l) { EXTRA[l] = Object.assign(EXTRA[l] || {}, FC_I18N[l]); });
-let firstConn = { on: false, step: "", tries: 0, poll: 0 };
-function termuxLinkedNow() {
-  try { return String(MeridianPhone.termuxLinked()) === "1"; } catch (e) { return true; }
-}
-function firstConnectHtml() {
-  const st = firstConn.step;
-  let h = '<button class="ghost" type="button" id="sheetback">' + esc(t("back")) + '</button>';
-  h += '<article class="plate stack fcplate"><h2>' + esc(t("fcTitle")) + '</h2>';
-  if (st === "missing") {
-    h += '<p class="muted">' + esc(t("fcMissing")) + '</p><button class="btn" type="button" data-open="https://f-droid.org/packages/com.termux/">' + esc(t("getTermux")) + '</button>';
-    return h + '</article>';
-  }
-  h += '<p class="muted">' + esc(t("fcBody")) + '</p>';
-  if (st === "permission") h += '<button class="btn" type="button" id="fcallow">' + esc(t("fcAllow")) + '</button>';
-  else h += '<button class="btn" type="button" id="fcgo">' + esc(t("fcGo")) + '</button>';
-  const note = st === "waiting" ? t("fcWaiting") : st === "checking" ? t("fcChecking") : st === "permission" ? t("fcPermission") : st === "noanswer" ? t("fcNoAnswer") : "";
-  h += '<p class="muted fcnote" id="fcnote" role="status"' + (note ? "" : " hidden") + '>' + esc(note) + '</p>';
-  if (st === "waiting" || st === "noanswer") h += '<div class="tools"><button class="ghost" type="button" id="fcopen">' + esc(t("fcOpenTermux")) + '</button>' + (st === "noanswer" ? '<button class="ghost" type="button" id="fcagain">' + esc(t("checkAgain")) + '</button>' : "") + '</div>';
-  h += '<details class="fcline"><summary class="muted">' + esc(t("fcShowLine")) + '</summary><p class="muted">' + esc(t("fcLineWhat")) + '</p>' + cmdField(firstConn.line || linkSetupLine(), ' id="fccmd" aria-label="' + esc(t("runCmdLabel")) + '"') + '</details>';
-  return h + '</article>';
-}
-function paintFirstConnect() {
-  const el = document.getElementById("sheet");
-  if (!el || !firstConn.on) return;
-  const keepLine = !!(el.querySelector("details.fcline") || {}).open;
-  const edited = document.getElementById("fccmd");
-  if (edited) firstConn.line = edited.value;
-  el.innerHTML = firstConnectHtml();
-  el.hidden = false;
-  if (keepLine) { const d = el.querySelector("details.fcline"); if (d) d.open = true; }
-  const back = document.getElementById("sheetback");
-  if (back) back.onclick = closeFirstConnect;
-  const go = document.getElementById("fcgo");
-  if (go) go.onclick = function () {
-    const box = document.getElementById("fccmd");
-    const line = String((box ? box.value : firstConn.line) || linkSetupLine()).trim();
-    if (!line) { toast(t("runEmpty")); return; }
-    firstConn.line = line;
-    let r = "";
-    try { r = String(MeridianPhone.firstConnect(line, t("fixTermuxToast"))); } catch (e) { r = ""; }
-    if (r === "missing") { firstConn.step = "missing"; paintFirstConnect(); return; }
-    if (!r) { try { MeridianPhone.clip(line); } catch (e) {} try { MeridianPhone.openTermux(); } catch (e) {} }
-    firstConn.step = "waiting";
-    paintFirstConnect();
-    firstConnectPoll();
-  };
-  const allow = document.getElementById("fcallow");
-  if (allow) allow.onclick = function () { try { MeridianPhone.askTermuxPermission(); } catch (e) {} };
-  const open = document.getElementById("fcopen");
-  if (open) open.onclick = function () { try { MeridianPhone.openTermux(); } catch (e) {} };
-  const again = document.getElementById("fcagain");
-  if (again) again.onclick = function () { if (termuxLinkedNow()) firstConnectLinked(); else { firstConn.step = "waiting"; paintFirstConnect(); firstConnectPoll(); } };
-  el.querySelectorAll("[data-open]").forEach(function (b) { b.onclick = function () { try { MeridianPhone.open(b.getAttribute("data-open")); } catch (e) {} }; });
-}
-function openFirstConnect() {
-  let installed = true;
-  try { installed = String(MeridianPhone.bond()) !== "missing"; } catch (e) {}
-  firstConn = { on: true, step: installed ? "" : "missing", tries: 0, poll: 0 };
-  paintFirstConnect();
-  /* one tap: Connect copies the setup line and opens Termux right away; the sheet stays to show the progress */
-  const go = installed ? document.getElementById("fcgo") : null;
-  if (go && go.onclick) go.onclick();
-}
-function closeFirstConnect() {
-  firstConn.on = false;
-  if (firstConn.poll) { clearInterval(firstConn.poll); firstConn.poll = 0; }
-  const el = document.getElementById("sheet");
-  if (el) el.hidden = true;
-}
-// Silent: reads a local flag only. No command goes to Termux and nothing runs in the background.
-function firstConnectPoll() {
-  if (firstConn.poll) return;
-  let n = 0;
-  firstConn.poll = setInterval(function () {
-    n++;
-    if (!firstConn.on || n > 300) { clearInterval(firstConn.poll); firstConn.poll = 0; return; }
-    if (firstConn.step === "waiting" && termuxLinkedNow()) firstConnectLinked();
-  }, 1000);
-}
-function firstConnectLinked() {
-  if (!firstConn.on) return;
-  if (firstConn.poll) { clearInterval(firstConn.poll); firstConn.poll = 0; }
-  firstConn.step = "checking";
-  paintFirstConnect();
-  let b = "";
-  try { b = String(MeridianPhone.bond()); } catch (e) { b = ""; }
-  if (b === "ask") { firstConn.step = "permission"; paintFirstConnect(); return; }
-  checkTermuxLink(true);
-}
-function firstConnectState(state) {
-  if (!firstConn.on || firstConn.step === "" || firstConn.step === "waiting" || firstConn.step === "missing") return;
-  if (state === "ok") {
-    closeFirstConnect();
-    userOff = false;
-    bond = "termux";
-    probeAt = 0;
-    goNav({ view: "home", more: "menu", openCmd: "", editing: false });
-    toast(t("fcDone"));
-    return;
-  }
-  if (state === "unknown" && firstConn.step === "permission") { firstConnectLinked(); return; }
-  if (state === "checking" || state === "unknown") return;
-  if (state === "permission") { firstConn.step = "permission"; paintFirstConnect(); return; }
-  if (state === "setup") { firstConn.step = "waiting"; paintFirstConnect(); firstConnectPoll(); return; }
-  if (state === "missing") { firstConn.step = "missing"; paintFirstConnect(); return; }
-  if (++firstConn.tries <= 3) { setTimeout(function () { if (firstConn.on) checkTermuxLink(true); }, 2500); return; }
-  firstConn.step = "noanswer";
-  paintFirstConnect();
-}
-window.meridianLinked = function () {
-  if (firstConn.on) firstConnectLinked();
-  else if (!userOff && bond !== "termux") { try { bond = MeridianPhone.bond(); } catch (e) {} render(); }
-};
-// Termux link: Setup shows it first, the console offers the same fix when a command is refused.
-let termuxLink = { state: "unknown", detail: "", at: 0 };
-function linkBad(state) { return state !== "ok" && state !== "checking" && state !== "unknown"; }
-function termuxLinkCard() {
-  const st = termuxLink.state;
-  const ok = st === "ok";
-  const label = ok ? t("termuxLinkOk") : st === "checking" ? t("termuxLinkChecking") : st === "unknown" ? t("termuxLinkUnknown") : t("termuxLinkOff");
-  const whyKey = { ok: "termuxWhyOk", external: "termuxWhyExternal", permission: "termuxWhyPermission", asleep: "termuxWhyAsleep", timeout: "termuxWhyTimeout", missing: "termuxWhyMissing", refused: "termuxWhyRefused", setup: "termuxWhySetup" }[st];
-  let html = '<article class="plate stack" id="termuxlink"><b>1. ' + esc(t("termuxLinkTitle")) + '</b>';
-  html += '<div><span class="healthpill' + (linkBad(st) ? " bad" : "") + '" id="termuxpill" role="status">' + esc(label) + '</span></div>';
-  if (whyKey) html += '<p class="muted" id="termuxwhy">' + esc(t(whyKey)) + '</p>';
-  html += '<div class="tools">';
-  if (st === "missing") html += '<button class="btn" type="button" data-open="https://f-droid.org/packages/com.termux/">' + esc(t("getTermux")) + '</button>';
-  else if (st === "permission") html += '<button class="btn" type="button" data-termuxfix="permission">' + esc(t("allowTermuxPerm")) + '</button>';
-  else if (st === "asleep") html += '<button class="btn" type="button" id="linkopen">' + "Open Termux" + '</button>';
-  else if (!ok) html += '<button class="btn" type="button" data-termuxfix="external">' + esc(t("fixTermux")) + '</button>';
-  html += '<button class="ghost" type="button" id="linkcheck">' + esc(t("checkAgain")) + '</button></div></article>';
-  return html;
-}
-function checkTermuxLink(force) {
-  const now = Date.now();
-  if (!force && termuxLink.state === "checking" && now - termuxLink.at < 9000) return;
-  if (!force && now - termuxLink.at < 2500) return;
-  termuxLink.at = now;
-  let r = "";
-  try { r = String(MeridianPhone.termuxCheck()); } catch (e) { r = ""; }
-  if (!r) return;
-  window.meridianTermux(r, "");
-}
-function paintTermuxLink() {
-  const card = document.getElementById("termuxlink");
-  if (!card) return;
-  const box = document.createElement("div");
-  box.innerHTML = termuxLinkCard();
-  card.replaceWith(box.firstChild);
-  bindTermuxFix(document);
-}
-window.meridianTermux = function (state, detail) {
-  termuxLink.state = String(state || "unknown");
-  termuxLink.detail = String(detail || "");
-  if (termuxLink.state === "ok") bond = "termux";
-  else if (termuxLink.state === "permission") bond = "ask";
-  else if (termuxLink.state === "missing") bond = "missing";
-  else if (termuxLink.state === "setup") bond = "setup";
-  paintTermuxLink();
-  paintTermuxInfo();
-  firstConnectState(termuxLink.state);
-};
-function fixTermux(kind) {
-  if (kind === "permission") {
-    try { MeridianPhone.askTermuxPermission(); } catch (e) {}
-    return;
-  }
-  openFirstConnect();
-}
-function bindTermuxFix(root) {
-  (root || document).querySelectorAll("[data-termuxfix]").forEach(function (b) {
-    b.onclick = function () { fixTermux(b.getAttribute("data-termuxfix")); };
-  });
-  const again = document.getElementById("linkcheck");
-  if (again) again.onclick = function () { checkTermuxLink(true); };
-  const open = document.getElementById("linkopen");
-  if (open) open.onclick = function () { try { MeridianPhone.openTermux(); } catch (e) {} };
-  (root || document).querySelectorAll("#termuxlink [data-open]").forEach(function (b) { b.onclick = function () { try { MeridianPhone.open(b.getAttribute("data-open")); } catch (e) {} }; });
-}
 // Pinch to zoom. Inside the window, two fingers zoom the page content. The bottom bar never zooms.
 // Sizes are remembered per screen. One finger still scrolls; nothing happens until a second finger lands.
 const ZOOM_PAGE_MIN = 0.65, ZOOM_PAGE_MAX = 2, ZOOM_PAGE_START = 0.8;
@@ -1897,12 +1672,6 @@ applyZoom();
   document.addEventListener("touchend", end, { passive: true });
   document.addEventListener("touchcancel", end, { passive: true });
 })();
-// Read-only Termux facts for the System screen. Values come from Android's package manager; nothing here runs a command.
-function termuxInfo() {
-  let o = {};
-  try { o = JSON.parse(MeridianPhone.termuxState()) || {}; } catch (e) { o = {}; }
-  return o;
-}
 // Read-only pointer from an info screen to where its advanced settings already live.
 function advCard(text, targets) {
   let html = '<article class="plate stack advcard"><b>' + esc(t("advTitle")) + '</b><p class="muted">' + esc(text) + '</p><div class="tools">';
@@ -1914,46 +1683,6 @@ function advGo(where) {
     goNav({ view: "tools", more: where, openCmd: "" });
     return;
   }
-  if (where === "setup") {
-    goNav({ view: "setup", more: "menu", openCmd: "" });
-    setTimeout(function () { const c = document.getElementById("termuxlink"); if (c) c.scrollIntoView({ block: "start" }); }, 80);
-  }
-}
-function termuxInfoCard() {
-  const o = termuxInfo();
-  const installed = o.installed !== false && (o.installed === true || bond !== "missing");
-  if (o.state && o.state !== "unknown" && o.state !== "checking" && termuxLink.state === "unknown") termuxLink.state = o.state;
-  const st = installed ? termuxLink.state : "missing";
-  const ok = st === "ok";
-  const label = ok ? t("termuxLinkOk") : st === "checking" ? t("termuxLinkChecking") : st === "unknown" ? t("termuxLinkUnknown") : t("termuxLinkOff");
-  let html = '<p class="sec">Termux</p><article class="plate" id="termuxinfo">';
-  html += '<div class="kv"><span>' + esc(t("termuxInstalled")) + '</span><b>' + esc(installed ? t("yes") : t("no")) + '</b></div>';
-  if (installed && o.version) html += row(t("termuxVersion"), o.version);
-  html += '<div class="kv"><span>Termux:API</span><b>' + esc(o.api ? t("yes") : t("no")) + '</b></div>';
-  html += '<div class="kv linkrow"><span>' + esc(t("termuxConnection")) + '</span><b><i class="linkdot' + (ok ? " on" : linkBad(st) ? " off" : "") + '" aria-hidden="true"></i>' + esc(label)
-    + (installed && linkBad(st) ? ' <button class="ghost mini" type="button" data-termuxfix="' + (st === "permission" ? "permission" : "external") + '">' + esc(t("fixShort")) + '</button>' : "") + '</b></div>';
-  return html + '</article>';
-}
-function paintTermuxInfo() {
-  const card = document.getElementById("termuxinfo");
-  if (!card) return;
-  const box = document.createElement("div");
-  box.innerHTML = termuxInfoCard();
-  card.previousElementSibling && card.previousElementSibling.classList.contains("sec") && card.previousElementSibling.remove();
-  card.replaceWith.apply(card, Array.prototype.slice.call(box.childNodes));
-  bindTermuxFix(document);
-}
-// Setup holds only what Meridian needs from Termux: the link, and the privileged access that
-// Advanced tuning and the strong task killer use. Build tools and models live in Parallel.
-function setupPage() {
-  let html = '<div class="stack">' + guide(t("setupGuideG")) + termuxLinkCard();
-  html += '<article class="plate stack" id="accesscard"><b>2. ' + esc(t("accessTitle")) + '</b><p class="muted">' + esc(t("accessBody")) + '</p>';
-  html += '<div class="kv"><span>' + esc(t("coreRow")) + '</span><b id="acc-core">' + esc(coreWord()) + '</b></div>';
-  html += '<p class="muted" id="corediag">' + esc(coreDiag()) + '</p>';
-  html += '<div class="kv"><span>' + esc(t("accRoot")) + '</span><b id="acc-su">' + esc(accessWord("su")) + '</b></div>';
-  html += '<div class="tools"><button class="ghost" type="button" id="accesscheck">' + esc(t("checkAgain")) + '</button></div></article>';
-  html += '<article class="plate stack"><b>3. Termux:API</b><p class="muted">' + esc(t("termuxApiBody")) + '</p><div class="tools"><button class="ghost" type="button" data-open="https://f-droid.org/packages/com.termux.api/">F-Droid</button></div></article>';
-  return html + '</div>';
 }
 /* Advanced tuning: one place for CPU, GPU, Thermal, Memory, Battery and General controls.
    Everything is button driven. Dropdowns are filled from the phone's own list commands,
@@ -1984,7 +1713,7 @@ function noAccessWhy(o) { const m = String(o || "").match(/CORE_WHY=(.*)/); retu
 /* kept name, one path: everything that used Core directly now goes through MeridianExec */
 function coreJob(script, done) { return execJob(script, "rish", done, !!coreJob.live); }
 function privJob(line, done, level) { return execJob(line, level || "rish", done); }
-function anyJob(cmd, done) { return coreUp() ? coreJob("#core\n" + cmd, done) : quietJob(cmd, done); }
+function anyJob(cmd, done) { return coreUp() ? coreJob("#core\n" + cmd, done) : false; }   /* reads go through Core's helper only */
 function helpText(kind, v) { const k = "hlp" + kind + "_" + String(v).replace(/[^A-Za-z0-9_]/g, ""); const r = t(k); return r === k ? "" : r; }
 function tuneProbeCmd() {
   return [
@@ -2039,12 +1768,9 @@ function refreshTune(force) {
     const onProbe = function (out) {
       tune = tuneParse((String(out || "").split("TUNE_BEGIN")[1] || out));
       tune.access.core = MeridianCap.has("shell"); tune.access.rish = false; tune.access.su = MeridianCap.has("root");
-      access = { known: true, rish: false, su: !!tune.access.su, asking: false };
       if (view === "tools" && more === "tuning") render();
     };
-    if (coreUp()) { coreJob(tuneProbeCmd(), onProbe); return; }
-    const ok = probeJob(tuneProbeCmd(), onProbe);
-    if (ok) return;
+    if (coreUp()) { coreJob(tuneProbeCmd(), onProbe); return; }   /* the scan needs Core's helper (Phase C: no Termux in Gaming) */
     if (++tries <= 12) { setTimeout(attempt, 500); return; }
     tune.scanning = false; const s = document.getElementById("tunestatus"); if (s) s.textContent = t("tuneBusy");
   })();
@@ -2225,9 +1951,6 @@ function tuneControls() {
     opts: [["0", t("pmOff")], ["1", t("pmLow")]], cur: "", nowCmd: 'echo "NOW=$(settings get global low_power 2>/dev/null)"',
     action: function (v) { return tunePrelude("rish") + 'R "cmd power set-mode ' + v + '"\n' + 'echo "NOW=$(settings get global low_power 2>/dev/null)"\n'; },
     reset: function () { return tunePrelude("rish") + 'R "cmd power set-mode 0"\n'; } });
-  list.push({ cat: "general", id: "keeptermux", level: "rish", name: t("pwKeep"), desc: t("pwKeepD"),
-    opts: [["off", t("off")], ["on", t("on")]], cur: "", nowCmd: PW_KEEP_READ,
-    action: function (v) { return tunePrelude("rish") + 'R ' + shq(pwKeepSet(v)) + '\n'; }, reset: function () { return tunePrelude("rish") + 'R ' + shq(pwKeepSet("off")) + '\n'; } });
   list.push({ cat: "general", id: "bench", level: "rish", name: t("pwBench"), desc: t("pwBenchD"),
     opts: [["off", t("off")], ["on", t("on")]], cur: "", nowCmd: PW_BENCH_READ,
     action: function (v) { return tunePrelude("rish") + 'R ' + shq(pwBenchSet(v)) + '\n'; }, reset: function () { return tunePrelude("rish") + 'R ' + shq(pwBenchSet("off")) + '\n'; } });
@@ -2301,7 +2024,7 @@ function tuneCtlHtml(c) {
 function heatStopCard() {
   return '<article class="plate stack" id="heatstopcard"><b>' + esc(t("heatStopTitle")) + '</b><p class="muted">' + esc(t("heatStopInfo")) + '</p>'
     + '<label class="muted" for="heatstop-c">' + esc(t("heatStopLabel")) + '</label><input id="heatstop-c" type="number" inputmode="numeric" min="30" max="95" step="1" placeholder="Off" value="' + (heatLimit() == null ? "" : heatLimit()) + '" />'
-    + '<div class="tools"><button class="btn" type="button" id="heatstopsave">' + esc(t("heatStopSave")) + '</button><button class="ghost danger" type="button" id="heavystop">' + esc(t("stopHeavyNow")) + '</button></div>'
+    + '<div class="tools"><button class="btn" type="button" id="heatstopsave">' + esc(t("heatStopSave")) + '</button></div>'
     + '<p class="muted" id="heatstopnote" role="status"></p></article>';
 }
 function saveHeatStop() {
@@ -2311,7 +2034,6 @@ function saveHeatStop() {
   if (!raw) {   /* an empty field turns the heat stop off */
     try { localStorage.removeItem("m-heat-stop"); } catch (e) {}
     if (note) note.textContent = "Heat stop is off.";
-    if (bond === "termux") askRun(t("heatStopSave"), 'rm -f "$HOME/.meridian/heat-stop-c" && echo "Heat stop is off."', "Removes ~/.meridian/heat-stop-c, so nothing stops on heat.", function (line) { quietRetry(line, function () {}); });
     return;
   }
   const v = Math.round(Number(raw));
@@ -2319,8 +2041,6 @@ function saveHeatStop() {
   if (v > 60 && note) setTimeout(function () { note.textContent += " Your risk above 60 °C: the phone may slow down or shut itself off."; }, 0);
   try { localStorage.setItem("m-heat-stop", String(v)); } catch (e) {}
   if (note) note.textContent = t("heatStopSaved").replace("{n}", String(v));
-  if (bond !== "termux") return;
-  askRun(t("heatStopSave"), 'mkdir -p "$HOME/.meridian" && echo ' + v + ' > "$HOME/.meridian/heat-stop-c" && echo "Heat stop is ' + v + ' C."', t("heatStopWhy").replace("{n}", String(v)), function (line) { quietRetry(line, function () {}); });
 }
 function tuningPage() {
   if (!tune.ready) {
@@ -2414,7 +2134,7 @@ function startLiveTune() {
       if (!c.live) return;
       if (!document.getElementById("cur-" + c.id)) return;
       any = true;
-      // Live refresh only through Core; without Core use Read current (Termux) by hand.
+      // Live refresh only through Core.
       if (document.hidden) return;
       if ((tick * 1000) % c.live === 0 && coreUp()) tuneRead(c.id);
     });
@@ -2456,13 +2176,6 @@ function pwThrHtml(o) {
 }
 const PW_FREE = 'mem(){ a=$(grep MemAvailable: /proc/meminfo | awk \'{print $2}\'); s=$(grep SwapFree: /proc/meminfo | awk \'{print $2}\'); echo "$((a/1024)) MB available, swap free $((s/1024)) MB"; }\n'
   + 'echo "Before: $(mem)"\ncmd activity kill-all >/dev/null 2>&1; am kill-all >/dev/null 2>&1; sleep 1\necho "After: $(mem)"\necho "NOW=done"\n';
-const PW_KEEP_READ = 'b=$(am get-standby-bucket com.termux 2>/dev/null); w=$(dumpsys deviceidle whitelist 2>/dev/null | grep -c com.termux); if [ "$w" -gt 0 ] && [ "$b" = 10 -o "$b" = active ]; then echo "NOW=on"; else echo "NOW=off"; fi; echo "standby bucket: $b, whitelisted: $w"';
-function pwKeepSet(v) {
-  return (v === "on"
-    ? 'dumpsys deviceidle whitelist +com.termux >/dev/null 2>&1; for op in RUN_IN_BACKGROUND RUN_ANY_IN_BACKGROUND WAKE_LOCK; do cmd appops set com.termux $op allow; done; am set-standby-bucket com.termux active; cmd activity set-inactive com.termux false\n'
-    : 'dumpsys deviceidle whitelist -com.termux >/dev/null 2>&1; for op in RUN_IN_BACKGROUND RUN_ANY_IN_BACKGROUND WAKE_LOCK; do cmd appops set com.termux $op default; done; am set-standby-bucket com.termux working_set\n')
-    + PW_KEEP_READ + '\n';
-}
 const PW_BENCH_READ = 'if [ -f /data/local/tmp/.meridian/refresh-orig ]; then echo "NOW=on"; else echo "NOW=off"; fi; echo "peak $(settings get system peak_refresh_rate) Hz, min $(settings get system min_refresh_rate) Hz"';
 function pwBenchSet(v) {
   const f = '/data/local/tmp/.meridian/refresh-orig';
@@ -2774,8 +2487,6 @@ function tuneResetAll() {
 function bindTune() {
   const hs = document.getElementById("heatstopsave");
   if (hs) hs.onclick = saveHeatStop;
-  const hv = document.getElementById("heavystop");
-  if (hv) hv.onclick = askStopHeavy;
   const scan = document.getElementById("tunescan");
   if (scan) scan.onclick = function () { refreshTune(true); };
   const rescan = document.getElementById("tunerescan");
@@ -2793,35 +2504,11 @@ function bindTune() {
   document.querySelectorAll("[data-treset]").forEach(function (b) { b.onclick = function () { tuneResetOne(b.getAttribute("data-treset")); }; });
   G4.bindAdvanced();
 }
-// Privileged access in Termux: Shizuku's rish, or su on a rooted phone. Read on demand, never required.
-let access = { known: false, rish: false, su: false, asking: false };
-const ACCESS_PROBE = 'r=0; [ -x "$HOME/rish" ] && r=1; command -v rish >/dev/null 2>&1 && r=1\nu=0; [ "$(timeout 5 su -c \"id -u\" 2>/dev/null)" = 0 ] && u=1\necho "ACCESS|rish=$r|su=$u"';
-function checkAccess(force) {
-  if (access.asking || (access.known && !force) || bond !== "termux") return;
-  access.asking = true;
-  const ok = probeJob(ACCESS_PROBE, function (out) {
-    const m = String(out).match(/ACCESS\|rish=(\d)\|su=(\d)/);
-    access = { known: !!m, rish: !!(m && m[1] === "1"), su: !!(m && m[2] === "1"), asking: false };
-    paintAccess();
-  });
-  if (!ok) access.asking = false;
-}
 function coreWord() {
   if (!familyInstalled("com.meridian.core")) return t("coreMissing");
   if (coreUp()) return t("coreReady");
   const d = coreDiag(); const m = d.match(/state=(-?\d+)/); const st = m ? m[1] : "-1";
   return t("coreNotReady") + " (" + (st === "0" ? t("coreHelperOff") : st === "-1" ? t("coreNoLink") : "state " + st) + ")";
-}
-function accessWord(kind) {
-  if (bond !== "termux") return t("accNeedTermux");
-  if (!access.known) return access.asking ? t("reading") : "—";
-  return access[kind] ? t("accFound") : t("accMissing");
-}
-function paintAccess() {
-  ["su"].forEach(function (k) { const el = document.getElementById("acc-" + k); if (el) el.textContent = accessWord(k); });
-  const ce = document.getElementById("acc-core"); if (ce) ce.textContent = coreWord();
-  const cd = document.getElementById("corediag"); if (cd) cd.textContent = coreDiag();
-  if (view === "tools" && more === "killer") render();
 }
 
 // Task killer. Lists the apps used in the last hours (usage access) and stops only what the user ticks.
@@ -2844,7 +2531,6 @@ function killerLoad() {
   killer.picked = keep;
   killer.core = coreUp();
 }
-// What the strong stop needs, in order: Termux, then Shizuku or root.
 function killerPage() {
   return G4.isolateHtml();
 }
@@ -2872,9 +2558,6 @@ const MARKS = {
   recipes: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6"/>',
   agent: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>'
 };
-const AGENT_I18N = { en: "Meridian agent" };
-/* Tools > Library: the offline recipe library (meridian-knowledge.js), with Gaming's GPU / Vulkan / game cards first */
-const KPACK_I18N = { en: "Recipe library" };
 function mark(name) {
   const inner = MARKS[String(name || "").toLowerCase()] || '<path d="M7 4h10v16H7z"/>';
   return '<svg class="mark" viewBox="0 0 24 24">' + inner + "</svg>";
@@ -2969,7 +2652,6 @@ function docsPage() {
     return '<button class="ghost" type="button" ' + attr + '="' + value + '">' + esc(label) + '</button>';
   }
   return '<div class="doclist">'
-    + row("setup", "Getting Started", "How to connect Termux", "Every reading works without Termux. Advanced tuning and the strong task killer need it. Install F-Droid, then Termux from F-Droid, not Play. Come back and press Connect. If Android says permission denied, it is asking for the Termux command permission. Allow it. That is not a ban.", jump("data-go", "setup", "Open Setup"))
     + row("tuning", "Advanced tuning", "CPU, GPU, thermal and memory", "Tuning reads each control first and shows what this phone allows. Writing a value needs Meridian Core or root. You read every command before it runs, and Reset puts the phone's own value back.", jump("data-more", "tuning", "Open Tuning"))
     + row("killer", "Task killer", "Stop apps you are not using", "Allow usage access so Meridian can list the apps that ran in the last hours. Tick the ones to stop. On Android 14 and newer only a force stop through Meridian Core or root really stops another app. Without it, App info opens each app's page where Force stop is one tap.", jump("data-more", "killer", "Open Task killer"))
     + '</div>';
@@ -2980,7 +2662,7 @@ function privacyPage() {
   }
   return '<div class="stack"><h2 class="policyhead">Your data is your own</h2>'
     + card("1", "Zero servers and accounts", "Meridian has no account and no server of its own. Readings stay on this handset. We cannot view, store, or access what this phone measures.")
-    + card("2", "Termux", "Advanced tuning and the strong task killer send commands to Termux on this phone. There is no relay. You read a command before it runs.")
+    + card("2", "Meridian Core", "Advanced tuning and the strong task killer send commands to Meridian Core's helper on this phone (127.0.0.1 only, with a one-time key). There is no relay. You read a command before it runs.")
     + card("3", "Usage access", "The task killer reads which apps ran recently only after you allow usage access. That list stays on this phone and is never sent anywhere.")
     + card("4", "Support mail", "Support mail is manual. The message contains only what you choose to write. The About page can also ask GitHub for the public download count of release files. That request sends no identifier from this phone.")
     + '</div>';
@@ -3254,7 +2936,7 @@ function benchSaveAll(list) { try { localStorage.setItem(BENCH_KEY, JSON.stringi
 function benchPage() {
   if (openCmd === "history") return benchHistoryPage();
   if (openCmd === "verify") return benchVerifyPage();
-  let html = '<div class="stack g4page">' + G4.benchHtml() + '</div><div class="stack"><article class="plate stack"><b>' + esc(t("bnTitle")) + '</b><p class="muted">' + esc(t("bnLead")) + '</p>';
+  let html = '<div class="stack"><article class="plate stack"><b>' + esc(t("bnTitle")) + '</b><p class="muted">' + esc(t("bnLead")) + '</p>';
   html += '<p class="muted">' + esc(t("bnHonest")) + '</p><div class="tools">';
   [["cpu1", "bnCpu1"], ["cpuN", "bnCpuN"], ["gpu", "bnGpu"], ["ram", "bnRam"], ["all", "bnAll"]].forEach(function (x) {
     html += '<button class="btn" type="button" data-bench="' + x[0] + '">' + esc(t(x[1])) + '</button>';
@@ -3323,7 +3005,6 @@ function bindBench() {
   const exp = document.getElementById("benchexport");
   if (exp) exp.onclick = function () { benchExport(bench.last); };
   if (bench.last) benchDrawSpark(bench.last);
-  if (openCmd !== "history" && openCmd !== "verify") G4.bindBench();
 }
 function benchCanonical(o) {
   // Stable subset used for the signature.
@@ -3635,11 +3316,8 @@ function toolsPage() {
     + '<button class="ico" type="button" data-more="killer">' + mark("killer") + '<em>' + esc(t("titleKiller")) + '</em></button>'
     + '<button class="ico" type="button" data-more="profiles">' + mark("profiles") + '<em>' + esc(t("gpTitle")) + '</em></button>'
     + '<button class="ico" type="button" data-more="bench">' + mark("bench") + '<em>' + esc(t("bnTitle")) + '</em></button>'
-    + '<button class="ico" type="button" data-go="setup">' + mark("Setup") + '<em>' + esc(t("setup")) + '</em></button>'
     + '</div><div class="bend"></div><p class="sec lib">' + esc(t("library")) + '</p>' + '<p class="deskhint">' + esc(t("toolsLibD")) + '</p><div class="grid">'
     + '<button class="ico" type="button" data-more="links">' + mark("Links") + '<em>' + esc(t("links")) + '</em></button>'
-    + (window.MeridianKnowledge ? '<button class="ico" type="button" data-kpack="1">' + mark("recipes") + '<em>' + esc(KPACK_I18N[prefs.lang] || KPACK_I18N.en) + '</em></button>' : '')
-    + (window.MeridianKnowledge ? '<button class="ico" type="button" data-g4agent="1">' + mark("agent") + '<em>' + esc(AGENT_I18N[prefs.lang] || AGENT_I18N.en) + '</em></button>' : '')
     + '<button class="ico" type="button" data-more="parallel">' + mark("parallel") + '<em>Parallel</em></button>'
     + '</div>';
   return html + '</div>';
@@ -3653,7 +3331,6 @@ function parallelPage() {
 function windowTitle() {
   if (view === "tools" && more === "killer") return "Isolate";
   if (view === "tools" && more === "tuning") return "Advanced";
-  if (view === "setup") return t("titleSetup");
   if (view === "hardware") return t("titleHardware");
   if (view === "system") return t("titleSystem");
   if (view === "battery") return t("titleBattery");
@@ -3695,7 +3372,7 @@ function fillEmptyCards() {
 }
 function render() {
   const main = document.getElementById("main");
-  const map = { home: homePage, hardware: hardwarePage, system: systemPage, battery: batteryPage, security: securityPage, tools: toolsPage, setup: setupPage, support: supportPage, settings: settingsPage };
+  const map = { home: homePage, hardware: hardwarePage, system: systemPage, battery: batteryPage, security: securityPage, tools: toolsPage, support: supportPage, settings: settingsPage };
   const place = [view, more, openCmd].join(":");
   const same = place === window.__place;
   window.__sameRender = same;
@@ -3717,14 +3394,14 @@ function render() {
   const imeOn = document.body.classList.contains("ime");
   const kbOn = document.body.classList.contains("kbopen");
   document.body.className = (imeOn ? "ime" : "") + (kbOn ? " kbopen" : "");
-  const tab = (view === "setup" || view === "tools" || view === "support" || view === "settings") ? "tools" : view;
+  const tab = (view === "tools" || view === "support" || view === "settings") ? "tools" : view;
   document.querySelectorAll("nav button").forEach(function (b) {
     const name = b.getAttribute("data-view");
     b.className = name === tab ? "on" : "";
     b.setAttribute("aria-current", name === tab ? "page" : "false");
   });
   const line = document.getElementById("bondline");
-  line.textContent = bond === "termux" ? t("connected") : bond === "ask" ? t("allowTermux") : bond === "setup" ? t("notConnected") : bond === "missing" ? t("noTermux") : t("notConnected");
+  line.textContent = MeridianCap.has("shell") ? t("connected") : t("notConnected");   /* Gaming's access is Meridian Core's helper, not Termux */
   applyZoom();
   bind();
   paintChrome();
@@ -3802,7 +3479,6 @@ function closeSetMenu() {
   if (btn) btn.setAttribute("aria-expanded", "false");
 }
 window.meridianBack = function () {
-  if (firstConn.on) { closeFirstConnect(); return "true"; }
   const menu = document.getElementById("setmenu");
   if (menu && !menu.hidden) { closeSetMenu(); return "true"; }
   const cheat = document.getElementById("cheat");
@@ -4046,15 +3722,8 @@ function bind() {
   });
   document.querySelectorAll("[data-open]").forEach(function (b) { b.onclick = function () { try { MeridianPhone.open(b.getAttribute("data-open")); } catch (e) {} }; });
   document.querySelectorAll("[data-advgo]").forEach(function (b) { b.onclick = function () { advGo(b.getAttribute("data-advgo")); }; });
-  bindTermuxFix(document);
   if (view === "tools" && more === "tuning") { bindTune(); setTimeout(function () { refreshTune(false); }, 60); }
   if (view === "tools" && more === "killer") bindKiller();
-  if (view === "setup") {
-    setTimeout(function () { checkTermuxLink(false); checkAccess(false); }, 60);
-    const accesscheck = document.getElementById("accesscheck");
-    if (accesscheck) accesscheck.onclick = function () { checkAccess(true); paintAccess(); };
-  }
-  if (view === "system" && (termuxLink.state === "unknown" || Date.now() - termuxLink.at > 30000)) setTimeout(function () { checkTermuxLink(false); }, 60);
   const hold = document.getElementById("hold");
   if (hold) {
     hold.textContent = held ? t("live") : t("hold");
@@ -4100,22 +3769,11 @@ function bind() {
   document.documentElement.onclick = null;
   const link = document.getElementById("link");
   if (link) {
-    /* 2.5.0 family shell: the same Connect / Connected status as every app (a dot and the state); a tap still links or unlinks */
-    link.innerHTML = '<i class="mshell-dot' + (bond === "termux" ? ' on' : '') + '" style="display:inline-block;margin-right:6px;vertical-align:middle"></i>' + esc(bond === "termux" ? t("connected") : t("connect"));
-    link.setAttribute("aria-label", bond === "termux" ? t("connected") + ", " + t("disconnect") : t("connect"));
-    link.onclick = function () {
-      if (bond === "termux") {
-        userOff = true;
-        bond = "off";
-        render();
-        return;
-      }
-      userOff = false;
-      try { bond = MeridianPhone.bond(); } catch (e) { bond = "off"; }
-      probeAt = 0;
-      render();
-      if (bond === "setup" || bond === "missing") openFirstConnect();
-    };
+    /* the family Connect / Connected status: for Gaming that is Meridian Core's helper (Phase C: no Termux in Gaming); a tap opens Core */
+    const up = MeridianCap.has("shell");
+    link.innerHTML = '<i class="mshell-dot' + (up ? ' on' : '') + '" style="display:inline-block;margin-right:6px;vertical-align:middle"></i>' + esc(up ? t("connected") : t("connect"));
+    link.setAttribute("aria-label", up ? t("connected") + " (Meridian Core)" : t("connect") + " (Meridian Core)");
+    link.onclick = function () { try { MeridianPhone.openApp("com.meridian.core"); } catch (e) { } };
   }
   armKeyboard();
   const speed = document.getElementById("speed");
@@ -4161,44 +3819,13 @@ function bind() {
 }
 // Runs a command without showing it in any session. Uses the same async job channel as exec(),
 // so it never blocks the UI thread the way the synchronous MeridianPhone.run() did.
-// Read-only probes that run on their own (page open, resume). Always under timeout, never nohup or wake lock.
-function probeJob(cmd, done) {
-  const b64 = btoa(unescape(encodeURIComponent(String(cmd))));
-  return quietJob("printf %s '" + b64 + "' | base64 -d | timeout 30 bash", done);
-}
-// A quiet run the user confirmed in the run sheet. If a read probe is still running, wait for it (up to 6 s).
-function quietRetry(cmd, done, fail) {
-  let tries = 0;
-  (function attempt() {
-    if (quietJob(cmd, done)) return;
-    if (++tries > 12) { if (fail) fail(); return; }
-    setTimeout(attempt, 500);
-  })();
-}
-function quietJob(cmd, done) {
-  if (bond === "setup" || bond === "missing") return false;
-  if (quiet) return false;
-  let r = "ok";
-  try { r = String(MeridianPhone.startJob(cmd)); } catch (e) { return false; }
-  if (r !== "ok") return false;
-  quiet = true;
-  const timer = setInterval(function () {
-    let s = null;
-    try { s = JSON.parse(MeridianPhone.jobStatus()); } catch (e) { return; }
-    if (!s || !s.done) return;
-    clearInterval(timer);
-    quiet = false;
-    done(cleanOut(clipOut(s.out || "")));
-  }, 400);
-  return true;
-}
 function openSheet(kind) {
   const el = document.getElementById("sheet");
   if (!el) return;
   const ver = esc(appVersion());
   let body = '<button class="ghost" type="button" id="sheetback">Back</button>';
   if (kind === "help") {
-    body += '<h2>Help</h2><p><b>Where do commands run?</b></p><p>Advanced tuning and the strong task killer run commands in Termux on this phone. Everything else only reads. There is no account and no server.</p><p><b>Permission denied</b></p><p>Android is asking for the Termux command permission. Allow it. That is not a ban.</p><p><b>Network looks stuck</b></p><p>If the phone closes its counters, the gauge shows the link speed instead of a dash.</p><button class="btn" type="button" id="sheetsetup">Open Setup</button><button class="ghost" type="button" id="sheetmail">Contact Support</button>';
+    body += '<h2>Help</h2><p><b>Where do commands run?</b></p><p>Advanced tuning and the strong task killer run commands through Meridian Core on this phone (its helper has the same access as adb). Everything else only reads. There is no account and no server.</p><p><b>Network looks stuck</b></p><p>If the phone closes its counters, the gauge shows the link speed instead of a dash.</p><button class="ghost" type="button" id="sheetmail">Contact Support</button>';
   } else if (kind === "terms") {
     body += '<h2>Terms</h2><p>Meridian Gaming is proprietary software. Copyright (c) 2026 Alen Požun (kukirin-ui). All rights reserved.</p><p>Everything in the app is free.</p><p>Commands run in Termux on this phone. You read a command before it runs.</p>';
   } else {
@@ -4208,15 +3835,9 @@ function openSheet(kind) {
   el.hidden = false;
   const back = document.getElementById("sheetback");
   if (back) back.onclick = function () { el.hidden = true; };
-  const setup = document.getElementById("sheetsetup");
-  if (setup) setup.onclick = function () {
-    el.hidden = true;
-    goNav({ view: "setup", more: "menu", openCmd: "" });
-  };
   const mail = document.getElementById("sheetmail");
   if (mail) mail.onclick = function () { try { MeridianPhone.open("mailto:kalyx.solutions@proton.me"); } catch (e) {} };
 }
-try { if (!userOff) bond = MeridianPhone.bond(); } catch (e) {}
 readPrefs();
 applySkin();
 if (window.matchMedia) {
@@ -4255,39 +3876,8 @@ if (cheatclose) cheatclose.onclick = function () { showCheat(false); };
 const cheatbox = document.getElementById("cheat");
 if (cheatbox) cheatbox.addEventListener("click", function (e) { if (e.target === cheatbox) showCheat(false); });
 render();
-/* 2.5.0: Gaming's commands for the family, kept in Meridian Core (MeridianData "commands"): every tune control and power profile
-   with its options, as the same Core script its own Apply runs. Chat runs them with "gaming: <command> <option>"; what others ran
-   here waits in Gaming's inbox in Core and shows when Gaming is opened. */
-function corePublish(retry) {
-  if (!window.MeridianData) return;
-  if (!coreUp()) { if (!retry) setTimeout(function () { corePublish(true); }, 3500); return; }
-  const out = {};
-  try {
-    tuneControls().forEach(function (c) {
-      if (!c || c.readonly) return;   /* root ones too: each app hides what the phone cannot run (MeridianCap) */
-      const act = typeof c.action === "function" ? c.action : c.node ? function (v) { return tuneWrite(c.level, c.node, v, c.node); } : null;
-      if (!act) return;
-      const base = { title: c.name || c.id, cat: c.cat, desc: c.desc || "", level: c.level, warn: !!c.warn };
-      if (!c.opts) { try { out[c.id] = Object.assign(base, { cmd: act("") }); } catch (e) {} return; }
-      const opts = {};
-      c.opts.forEach(function (o) { try { opts[o[0]] = act(o[0]); } catch (e) {} });
-      if (Object.keys(opts).length) out[c.id] = Object.assign(base, { opts: opts, labels: c.opts.map(function (o) { return o[0] + "=" + o[1]; }).join(", "), cur: c.cur != null ? String(c.cur) : "" });
-    });
-  } catch (e) {}
-  try { MeridianData.put("commands", "gaming", JSON.stringify(out)); } catch (e) {}
-}
-function coreInbox() {
-  if (!window.MeridianBus || document.hidden) return;
-  const ents = MeridianBus.inbox("cmd.gaming").filter(function (e) { return e.data && e.data.kind === "result"; });   /* Gaming's cmd port */
-  const list = ents.map(function (e) { return e.data; });
-  if (!list.length) return;
-  const m = list[list.length - 1];
-  toast((m.from === "chat" ? "Chat" : m.from || "Another app") + " ran " + (m.title || m.action) + " here: " + (m.ok ? "done" : "failed") + (list.length > 1 ? " (+" + (list.length - 1) + " more)" : ""));
-  ents.forEach(function (e) { MeridianBus.take("cmd.gaming", e.key); });
-}
-try { if (window.MeridianBus) MeridianBus.subscribe("cmd.gaming", function () { coreInbox(); }); } catch (e) {}
-corePublish(); coreInbox();
-document.addEventListener("visibilitychange", function () { if (!document.hidden) { corePublish(true); coreInbox(); } });
+/* Gaming's settings are Gaming's: no copy of its tweaks goes to other apps (Phase C). Its cmd.gaming port in Core is where
+   a change asked from another app will arrive (not wired yet). */
 /* the Meridian emblem (M + Earth, brand/README.md): the metal one; the flat one on the light theme */
 function meridianMark() {
   return '<img class="brandmark metal" src="img/meridian-emblem.webp" alt="" draggable="false">'
@@ -4300,9 +3890,7 @@ paintMarks();
 startRefresh();
 document.addEventListener("visibilitychange", function () {
   if (!document.hidden) {
-    if (firstConn.on && firstConn.step === "waiting" && termuxLinkedNow()) firstConnectLinked();
     probeAt = 0; paintMeters(); paintGraph(); paintHardware(); paintBattery();
-    if (view === "setup" || view === "system") checkTermuxLink(true);
     // Usage access may have been granted in Settings meanwhile, so the list is read again.
     if (view === "tools" && more === "killer") { killerLoad(); render(); }
   }
@@ -4670,7 +4258,6 @@ mFamilyPrefsPull();
     var lv = pts[pts.length - 1], ly = Y(lv); g.beginPath(); g.arc(lastX - 1, ly, 3.2, 0, 6.283); g.fillStyle = '#fff'; g.shadowColor = col; g.shadowBlur = 14; g.fill(); g.shadowBlur = 0;
   }
   G4.graph = graph;
-  function fmt(v, d, u) { return v == null || !isFinite(v) ? '—' : Number(v).toFixed(d) + (u || ''); }
   /* 2.5.0: one group per kernel policy, exactly as related_cpus says (MClock, the one reader for every screen), with that
      policy's cores. Never merged by clock, never named by guess: "Cluster 0-2". */
   function groups(r) {
@@ -4679,7 +4266,6 @@ mFamilyPrefsPull();
     return pol.map(function (p) { return { label: MClock.label(p), p: p, cs: (r.cores || []).filter(function (c) { return p.ids.indexOf(c.i) >= 0; }) }; });
   }
   G4.groups = groups;
-  function targeted() { var s = String((lsGet('g4-bench', {}) || {}).cores || ''), out = {}; s.split(',').forEach(function (p) { var m = p.match(/^(\d+)(?:-(\d+))?$/); if (m) for (var i = +m[1]; i <= +(m[2] || m[1]); i++) out[i] = 1; }); return out; }
 
   /* the live panel: CPU (tap for every core), GPU, usable RAM, power. Same layout as the Dashboard clocks. */
   G4.livePanel = function (id, opt) {
@@ -4714,54 +4300,20 @@ mFamilyPrefsPull();
       graph($(id + '-ggpu'), T.hist.gpu, { max: 100, empty: r.local ? 'GPU load needs Core' : 'waiting for readings…' });
       var cs = $(id + '-cores');
       if (cs && !cs.hidden) {
-        var tg = targeted(), h = '';
+        var h = '';
         groups(r).forEach(function (cl) {
           var mk = cl.p;
           h += '<div class="g4cl"><small>' + E(cl.label) + '</small>'
             + (mk ? '<p class="g4clk" data-clk="' + E(mk.name) + '">' + E(MClock.text(mk)) + '</p>' : '');
           cl.cs.forEach(function (c) { var pc2 = c.max ? c.cur / c.max * 100 : 0;
-            h += '<div class="g4core' + (tg[c.i] ? ' tg' : '') + (c.on ? '' : ' off') + '"><span>cpu' + c.i + (tg[c.i] ? ' <i>targeted</i>' : '') + '</span><b>' + (c.on ? (c.cur / 1000).toFixed(2) + ' GHz' : 'offline') + '</b><em>' + (c.load != null ? Math.round(c.load) + ' %' : '') + '</em><div class="g4bar"><i style="width:' + Math.round(pc2) + '%"></i><u style="width:' + Math.round(c.load || 0) + '%"></u></div></div>'; });
+            h += '<div class="g4core' + (c.on ? '' : ' off') + '"><span>cpu' + c.i + '</span><b>' + (c.on ? (c.cur / 1000).toFixed(2) + ' GHz' : 'offline') + '</b><em>' + (c.load != null ? Math.round(c.load) + ' %' : '') + '</em><div class="g4bar"><i style="width:' + Math.round(pc2) + '%"></i><u style="width:' + Math.round(c.load || 0) + '%"></u></div></div>'; });
           h += '</div>';
         });
-        cs.innerHTML = h + '<p class="g4note">Bar: clock of the hardware max (light) and load (bright).' + (Object.keys(tg).length ? ' "Targeted" = the cores set in the model benchmark.' : '') + '</p>';
+        cs.innerHTML = h + '<p class="g4note">Bar: clock of the hardware max (light) and load (bright).' + '</p>';
       }
       var src = $(id + '-src'); if (src) src.textContent = r.local ? 'Core not connected: load, GPU and power need Core' : 'read through Meridian Core every ' + Math.round(T.every / 1000) + ' s' + (r.ts ? ' · thermal status ' + r.ts : '');
     }
     T.sub(paint); if (!T.on) T.start(2000);
-  };
-
-  /* ===================== 3. Vulkan drivers for Termux ===================== */
-  var VK_FIND = [
-    'for f in $PREFIX/share/vulkan/icd.d/*.json $HOME/.meridian/drivers/*.json; do [ -f "$f" ] && echo "ICD|$f|$(grep -o "\\"library_path\\"[^,}]*" "$f" | head -n1 | sed "s/.*: *//;s/\\"//g")"; done',
-    'echo "CUR|$(cat $HOME/.meridian/vk_icd 2>/dev/null)"',
-    'if command -v vulkaninfo >/dev/null 2>&1; then vulkaninfo --summary 2>/dev/null | grep -E "deviceName|driverName|driverInfo|driverVersion|apiVersion" | head -n 10 | sed "s/^ */VI|/"; else echo "NOVI"; fi'
-  ].join('\n');
-  G4.vk = { list: null, cur: '', info: [], busy: false };
-  G4.vkHtml = function () {
-    var v = G4.vk, h = '<div class="g4vk"><div class="g4vkh"><b>Vulkan drivers (Termux)</b><button type="button" class="ghost" id="g4vkscan">' + (v.busy ? 'Looking…' : v.list ? 'Look again' : 'Find drivers') + '</button></div>';
-    if (!v.list) return h + '<p class="g4note">Lists the drivers Termux can use for llama.cpp. The one you pick is used by Chat\'s models and the model benchmark.</p></div>';
-    h += '<button type="button" class="g4drv' + (!v.cur ? ' on' : '') + '" data-g4vk=""><b>Android system driver</b><small>the phone\'s own GPU driver (default)</small></button>';
-    v.list.forEach(function (d) { h += '<button type="button" class="g4drv' + (v.cur === d.f ? ' on' : '') + '" data-g4vk="' + E(d.f) + '"><b>' + E(d.f.split('/').pop().replace(/\.json$/, '')) + '</b><small>' + E(d.lib || d.f) + (/lvp|lavapipe/.test(d.f + d.lib) ? ' · runs on the CPU (software)' : '') + '</small></button>'; });
-    if (v.info.length) h += '<pre class="g4pre">' + E(v.info.join('\n')) + '</pre>';
-    else h += '<p class="g4note">Install vulkan-tools in Termux to see the driver name and version.</p>';
-    return h + '<p class="g4note">Add your own driver: put its .json (and the .so it names) in ~/.meridian/drivers, then Look again.</p></div>';
-  };
-  G4.bindVk = function () {
-    var s = $('g4vkscan'); if (s) s.onclick = function () {
-      if (G4.vk.busy) return; G4.vk.busy = true; s.textContent = 'Looking…';
-      var ok = quietJob(VK_FIND, function (out) {
-        G4.vk.busy = false; var v = G4.vk; v.list = []; v.info = []; v.cur = '';
-        String(out || '').split('\n').forEach(function (l) { var p = l.split('|'); if (p[0] === 'ICD') v.list.push({ f: p[1], lib: p[2] || '' }); else if (p[0] === 'CUR') v.cur = p[1] || ''; else if (p[0] === 'VI') v.info.push(p.slice(1).join('|').trim()); });
-        var box = $('g4vkbox'); if (box) { box.innerHTML = G4.vkHtml(); G4.bindVk(); }
-      });
-      if (!ok) { G4.vk.busy = false; s.textContent = 'Find drivers'; toast('Termux is busy or not connected'); }
-    };
-    D.querySelectorAll('[data-g4vk]').forEach(function (b) { b.onclick = function () {
-      var f = b.getAttribute('data-g4vk');
-      var cmd = 'mkdir -p $HOME/.meridian && ' + (f ? 'printf %s ' + sq(f) + ' > $HOME/.meridian/vk_icd' : 'rm -f $HOME/.meridian/vk_icd') + ' && echo DONE';
-      if (quietJob(cmd, function (o) { if (/DONE/.test(o)) { G4.vk.cur = f; var box = $('g4vkbox'); if (box) { box.innerHTML = G4.vkHtml(); G4.bindVk(); } toast(f ? 'Driver set for Termux models' : 'Back to the system driver'); } })) return;
-      toast('Termux is busy or not connected');
-    }; });
   };
 
   /* ===================== 4. Isolate ===================== */
@@ -4814,7 +4366,6 @@ mFamilyPrefsPull();
     var names = {}; list.forEach(function (a) { names[a.pkg] = a.label; });
     var h = '<div class="stack g4page">';
     h += G4.livePanel('g4iso-live', { graphs: false, power: false });   /* Isolate is about memory: the clocks and graphs live on the Dashboard only */
-    h += '<div id="g4vkbox">' + G4.vkHtml() + '</div>';
     h += '<article class="g4card"><div class="g4ch"><b>Isolate</b><small>' + sel.length + ' kept running</small></div>'
       + '<p class="g4note">Tick the app (or apps) you want to use. Everything else that is running is force-stopped through Meridian Core, except what Android and your chosen apps need: System UI, phone and network, keyboard, launcher, WebView, Meridian Family and Termux' + (opt.gms ? ', and Google Play services' : '') + '.</p>';
     if (!core) h += '<p class="g4warn">Needs Meridian Core (ADB). Pair Core once, then Isolate can stop other apps. Termux alone cannot stop Android apps.</p>';
@@ -4842,7 +4393,7 @@ mFamilyPrefsPull();
     return h + '</div>';
   };
   G4.bindIsolate = function () {
-    G4.bindLive('g4iso-live'); G4.bindVk();
+    G4.bindLive('g4iso-live');
     var q = $('g4isoq'); if (q) q.oninput = function () { ISO.q = q.value; var box = $('g4apps'); if (!box) return; var lw = q.value.toLowerCase(); box.querySelectorAll('.g4app').forEach(function (l) { l.style.display = !lw || l.textContent.toLowerCase().indexOf(lw) >= 0 ? '' : 'none'; }); };
     D.querySelectorAll('[data-g4iso]').forEach(function (c) { c.onchange = function () { var s = isoSel(), p = c.getAttribute('data-g4iso'); s = s.filter(function (x) { return x !== p; }); if (c.checked) s.push(p); lsSet('g4-iso-sel', s); c.closest('.g4app').classList.toggle('on', c.checked); var go = $('g4isogo'); if (go) go.disabled = !haveCore() || !s.length; }; });
     var x = $('g4isox'); if (x) x.onchange = function () { var o = isoOpt(); o.extras = x.checked; lsSet('g4-iso-opt', o); };
@@ -4867,7 +4418,7 @@ mFamilyPrefsPull();
     ['thermal', 'Thermal', 'M12 3v10M9 17a3 3 0 1 0 6 0c0-1-.5-2-1-2.5V5a2 2 0 0 0-4 0v9.5C9.5 15 9 16 9 17z'], ['power', 'Power and battery', 'M7 7h10v12H7zM10 4h4v3h-4zM11 10l-2 4h3l-1 3'],
     ['display', 'Display', 'M3 5h18v12H3zM8 21h8'], ['game', 'Game mode', 'M6 9h12a3 3 0 0 1 3 3v2a3 3 0 0 1-5.4 1.8L14 14h-4l-1.6 1.8A3 3 0 0 1 3 14v-2a3 3 0 0 1 3-3z'],
     ['memory', 'Memory', 'M4 7h16v10H4zM8 7v10M12 7v10M16 7v10'], ['general', 'System', 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM3 12h2M19 12h2M12 3v2M12 19v2']];
-  function catOf(c) { if (c.cat === 'battery') return 'power'; if (c.cat === 'general' && /powermode|fixperf|keeptermux|bench|restrict/.test(c.id)) return c.id === 'keeptermux' || c.id === 'restrict' ? 'general' : 'power'; if (/primecore|cpulock|cpucap/.test(c.id)) return 'cores'; return c.cat; }
+  function catOf(c) { if (c.cat === 'battery') return 'power'; if (c.cat === 'general' && /powermode|fixperf|bench|restrict/.test(c.id)) return c.id === 'restrict' ? 'general' : 'power'; if (/primecore|cpulock|cpucap/.test(c.id)) return 'cores'; return c.cat; }
   function rishSet(lines) { return tunePrelude('rish') + lines.map(function (l) { return 'R ' + sq(l); }).join('\n') + '\n'; }
   function extraControls() {
     var L = [];
@@ -4894,9 +4445,6 @@ mFamilyPrefsPull();
         var mn = { '1': 'standard', '2': 'performance', '3': 'battery' }[m] || 'standard';
         return rishSet(['cmd game mode ' + mn + ' ' + p, 'cmd game set --mode ' + m + ' --downscale ' + ds + (f !== '0' ? ' --fps ' + f : '') + ' ' + p]) + 'echo ' + sq(p) + ' > /data/local/tmp/meridian-gm\necho "NOW=$(cmd game list-modes ' + p + ' 2>/dev/null | head -n 2 | tr "\\n" " ")"\n'; },
       reset: function () { var p = ($('g4gm-pkg') || {}).value; return rishSet(['cmd game reset ' + p, 'cmd game mode standard ' + p]); } });
-    L.push({ cat: 'cores', id: 'g4taskset', level: 'noroot', name: 'Cores for Termux models', desc: 'Which cores llama.cpp may use in Chat\'s models and the model benchmark (taskset -c). Write a range like 6-8 or a list like 2,3,6. The live panel marks these as "targeted".', cur: '',
-      custom: function () { return '<input id="g4ts" type="text" placeholder="all cores" value="' + E((lsGet('g4-bench', {}) || {}).cores || '') + '">'; },
-      nowCmd: 'echo "NOW=set in Meridian"', action: function () { var b = lsGet('g4-bench', {}) || {}; b.cores = String(($('g4ts') || {}).value || '').replace(/\s+/g, ''); lsSet('g4-bench', b); return 'echo "NOW=' + (b.cores || 'all') + '"\n'; }, reset: function () { var b = lsGet('g4-bench', {}) || {}; b.cores = ''; lsSet('g4-bench', b); return 'echo "NOW=all"\n'; } });
     return L;
   }
   G4.extraControls = extraControls;
@@ -4935,7 +4483,6 @@ mFamilyPrefsPull();
     h += '<section class="g4catlive"><div class="g4lhead"><span class="g4dot"></span><b>' + E(name) + ' · live</b><small>every 2 s</small></div><div id="g4catlive">' + catLive(cat, G4.tele.last) + '</div>'
       + (cat === 'cpu' || cat === 'gpu' ? '<canvas class="g4g" id="g4catg"></canvas>' : '') + '</section>';
     if (!tune.access.core && !tune.access.su) h += '<p class="g4warn">' + E(coreWord()) + ' ' + E(t('tuneNoAccess')) + '</p>';
-    if (cat === 'gpu') h += '<div id="g4vkbox">' + G4.vkHtml() + '</div>';
     if (cat === 'thermal') h += heatStopCard();
     ctls.filter(function (c) { return catOf(c) === cat; }).forEach(function (c) {
       h += '<details class="g4ctl"' + (lsGet('g4-open-' + c.id, false) ? ' open' : '') + ' data-g4open="' + c.id + '"><summary><span>' + E(c.name) + '</span><em id="sum-' + c.id + '">' + E(c.cur ? (c.curfmt ? c.curfmt(c.cur) : c.cur) : '') + '</em></summary>' + tuneCtlHtml(c) + '</details>';
@@ -4955,226 +4502,6 @@ mFamilyPrefsPull();
     G4.tele.wantFg = ADV.cat === 'game';
     var paint = function (r) { var box = $('g4catlive'); if (!box) { G4.tele.unsub(paint); return; } box.innerHTML = catLive(ADV.cat, r); var g = $('g4catg'); if (g) graph(g, ADV.cat === 'gpu' ? G4.tele.hist.gpu : G4.tele.hist.cpu, ADV.cat === 'gpu' ? { max: 100 } : {}); };
     G4.tele.sub(paint); if (!G4.tele.on) G4.tele.start(2000);
-    if (ADV.cat === 'gpu') G4.bindVk();
-  };
-
-  /* ===================== 6. model benchmark ===================== */
-  var BN = G4.bn = { busy: false, models: null, res: lsGet('g4-bn-hist', []), samp: [], errCard: null };
-  /* raw = llama-bench's own output: the tool's name is in every run, so it is not a search word there */
-  G4.benchCard = function (text, raw) {
-    var K = window.MeridianKnowledge; if (!K) return null;
-    if (raw) text = String(text).replace(/llama-bench|benchmark|\bbench\b|did not finish|raw output/gi, ' ');
-    var r = K.search(text, { kinds: ['fix'], k: 1, minScore: 14, minCover: 0.3, app: 'gaming' })[0];
-    return r ? r.card : null;
-  };
-  /* Tools > Recipe library and "Open card": the offline library view (read and copy; nothing runs from it in Gaming) */
-  D.addEventListener('click', function (ev) {
-    var b = ev.target && ev.target.closest && ev.target.closest('[data-kpack]'); if (!b || !window.MeridianKnowledge) return;
-    ev.preventDefault(); ev.stopPropagation();
-    window.MeridianKnowledge.browse({ lang: 'en', app: 'gaming', cardId: b.getAttribute('data-kcard') || '', copy: function (t) { MeridianPhone.clip(t); } });
-  }, true);
-  /* ===================== 6b. the Meridian agent in Gaming (2026-11-12) =====================
-     Tools > Meridian agent: talk with the model that runs on this phone (llama-server on 127.0.0.1:8080, the one Chat and
-     NullCloud use). Whatever model is loaded, each question gets the Meridian agent layer (meridian-knowledge.js turn():
-     the user's language, library, memory, LEARN_CARD, the five apps and OPEN_APP), 1..3 recipe cards or NO CARD, the learned
-     cards (meridian-learn.js, shared through Core) and Gaming's live readings. With Meridian Core the request runs in Core's
-     work service, so closing Gaming does not kill it; without Core the page asks the server itself. A LEARN_CARD in the answer
-     is saved as learned (never proven); OPEN_APP gives an Open button. Nothing opens or runs without a tap. */
-  var AG = G4.agent = { busy: false, log: lsGet('g4-agent-log', []) || [], url: lsGet('g4-agent-url', '') || 'http://127.0.0.1:8080', draft: '' };
-  function agLive() {
-    /* only a reading from the last 15 s is sent as "now"; an old one (telemetry stopped) is left out, never passed off as live */
-    var r = G4.tele && G4.tele.last, p = []; if (!r || !r.at || Date.now() - r.at > 15000) return '';
-    if (r.avgGHz) p.push('CPU ' + Number(r.avgGHz).toFixed(2) + ' GHz average');
-    if (r.load != null) p.push('CPU load ' + Math.round(r.load) + '%');
-    if (r.gpu && r.gpu.busy != null) p.push('GPU busy ' + Math.round(r.gpu.busy) + '%');
-    if (r.cpuTemp) p.push('CPU ' + Math.round(r.cpuTemp) + ' °C'); else if (r.bat && r.bat.t) p.push('battery ' + Math.round(r.bat.t) + ' °C');
-    return p.length ? 'Gaming live readings now: ' + p.join(', ') + '.' : '';
-  }
-  /* the request any model gets in Gaming: the agent layer as the system message, the last turns, then the question with the
-     cards, the learned cards and the live readings */
-  G4.agentRequest = function (q, opt) {
-    opt = opt || {};
-    var K = window.MeridianKnowledge, tr = K && K.turn ? K.turn(q, { app: 'gaming', size: opt.size || 'small' }) : { system: '', context: '', used: [], noCard: true };
-    var msgs = [{ role: 'system', content: tr.system || "You are the Meridian agent in Meridian Gaming. Reply in the language of the user's last message." }];
-    (opt.history || AG.log).filter(function (m) { return !m.err && m.content; }).slice(-6).forEach(function (m) { msgs.push({ role: m.role, content: String(m.content).slice(0, 1200) }); });
-    var live = agLive();
-    msgs.push({ role: 'user', content: String(q) + (tr.context ? '\n\n' + tr.context : '') + (live ? '\n\n' + live : '') });
-    return { messages: msgs, used: tr.used || [], noCard: tr.noCard };
-  };
-  function agCore() { try { return !!(window.MeridianWork && window.MeridianData) && MeridianWork.available() === '1'; } catch (e) { return false; } }
-  function agSend(q, done) {
-    var rq = G4.agentRequest(q), url = AG.url.replace(/\/+$/, '') + '/v1/chat/completions';
-    var body = JSON.stringify({ messages: rq.messages, stream: false, temperature: 0.4, max_tokens: 700, cache_prompt: true });
-    var fin = function (code, text, err) {
-      var j = null; try { j = JSON.parse(text); } catch (e) { }
-      var out = j && j.choices && j.choices[0] && j.choices[0].message ? String(j.choices[0].message.content || '') : '';
-      out = out.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
-      done(out ? '' : (err || (code ? 'HTTP ' + code : 'No answer.')), out, rq.used);
-    };
-    var noServer = ('No model answers at ' + AG.url + '. Start a model in Meridian Chat (Local models) or Parallel, then ask again.');
-    if (agCore()) {
-      var id = 'ga' + Date.now().toString(36), n = 0;
-      if (MeridianWork.start('http', id, JSON.stringify({ url: url, body: body, stream: false })) !== 'ok') return fin(0, '', 'Meridian Core did not take the request.');
-      var tm = setInterval(function () {
-        if (D.hidden) return;   /* no Core reads while Gaming is off screen; Core keeps working */
-        n++; var r = null; try { var e = MeridianBus.read('tlm.work.gaming', id); r = e ? e.data : null; } catch (e) { }   /* the tlm.work.gaming port */
-        if (r && r.state && r.state !== 'running') { clearInterval(tm); return fin(r.code || 0, r.text || '', r.err ? noServer + ' (' + r.err + ')' : ''); }
-        if (n > 600) { clearInterval(tm); try { MeridianWork.cancel(id); } catch (e) { } fin(0, '', 'No answer after 6 minutes.'); }
-      }, 600);
-      return;
-    }
-    try {
-      var x = new XMLHttpRequest(); x.open('POST', url, true); x.setRequestHeader('Content-Type', 'application/json'); x.timeout = 360000;
-      x.onload = function () { fin(x.status, x.responseText, x.status >= 400 ? 'HTTP ' + x.status : ''); };
-      x.onerror = x.ontimeout = function () { fin(0, '', noServer); };
-      x.send(body);
-    } catch (e) { fin(0, '', noServer); }
-  }
-  function agReply(err, text, used) {
-    AG.busy = false;
-    if (err) AG.log.push({ role: 'assistant', content: '', err: err });
-    else {
-      var ML = window.MeridianLearn, lr = null;
-      try { lr = ML && ML.fromReply ? ML.fromReply(text, { app: 'gaming', injected: used }) : null; } catch (e) { lr = null; }
-      AG.log.push({ role: 'assistant', content: lr ? (lr.clean || text) : text, used: used || [], open: lr ? lr.open.map(function (f) { return f.id; }) : [], learned: lr ? lr.saved.map(function (r) { return r.card.id; }) : [] });
-      var n = lr ? ML.note(lr, 'en') : ''; if (n) toast(n);
-    }
-    AG.log = AG.log.slice(-24); lsSet('g4-agent-log', AG.log); agPaint();
-  }
-  G4.agentAsk = function (q) {
-    q = String(q || '').trim(); if (!q || AG.busy) return false;
-    var qa = D.getElementById('g4aq'); if (qa) qa.value = '';
-    AG.busy = true; AG.draft = ''; AG.log.push({ role: 'user', content: q }); lsSet('g4-agent-log', AG.log.slice(-24)); agPaint();
-    agSend(q, agReply); return true;
-  };
-  G4.agentReply = agReply;
-  function agCss() {
-    if (D.getElementById('g4agent-css')) return;
-    var st = D.createElement('style'); st.id = 'g4agent-css';
-    st.textContent = '#g4agent{position:fixed;inset:0;z-index:2147482000;background:rgba(7,8,12,.97);color:#ece9f2;display:flex;flex-direction:column;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px calc(env(safe-area-inset-bottom,0px) + 10px);box-sizing:border-box;font:14px/1.45 system-ui,sans-serif}'
-      + '#g4agent .g4ah{display:flex;align-items:center;gap:8px}#g4agent .g4ah b{flex:1;font-size:16px}#g4agent .g4ah small{display:block;opacity:.7;font-weight:400;font-size:12px}'
-      + '#g4agent button{min-height:40px;min-width:40px}#g4agent .g4alog{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px}'
-      + '#g4agent .g4am{padding:8px 10px;border-radius:12px;max-width:92%;word-wrap:break-word}#g4agent .g4am.me{align-self:flex-end;background:rgba(255,90,31,.18)}'
-      + '#g4agent .g4am.ai{align-self:flex-start;background:rgba(255,255,255,.06)}#g4agent .g4am small{display:block;opacity:.7;margin-top:4px}#g4agent .g4aerr{color:#ffb4a0}'
-      + '#g4agent .ml-open{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}#g4agent .g4ain{display:flex;gap:8px;align-items:stretch}#g4agent .g4ain .btn{flex:0 0 auto;width:auto;margin:0;padding:0 18px;min-height:44px}#g4agent textarea{flex:1 1 auto;min-width:0;width:auto;min-height:44px;resize:none;border-radius:12px;padding:8px;background:rgba(255,255,255,.07);color:inherit;border:1px solid rgba(255,255,255,.16);font:inherit}'
-      + '#g4agent .g4arow{display:flex;gap:8px;align-items:center}#g4agent input{flex:1;min-height:40px;border-radius:10px;padding:0 8px;background:rgba(255,255,255,.05);color:inherit;border:1px solid rgba(255,255,255,.14);font:inherit;font-size:12px}';
-    D.head.appendChild(st);
-  }
-  function agPaint() {
-    var el = D.getElementById('g4agent'); if (!el) return;
-    var q0 = D.getElementById('g4aq'); if (q0) AG.draft = q0.value;
-    var lang = 'en', ML = window.MeridianLearn;
-    var h = '<div class="g4ah"><b>' + E('Meridian agent') + '<small>' + E('Gaming · the model running on this phone, with matching recipe and learned cards') + '</small></b><button class="ghost" type="button" data-g4ax="close">' + E('Close') + '</button></div><div class="g4alog" id="g4alog">';
-    if (!AG.log.length) h += '<p class="g4note">' + E('Ask in Croatian or English: heat, GPU, Vulkan, a game profile, a benchmark. The model is told what the five Meridian apps do and can point you to one: you get an Open button, nothing opens by itself. Answers are only as good as the model you run.') + '</p>';
-    AG.log.forEach(function (m) {
-      if (m.role === 'user') { h += '<div class="g4am me">' + E(m.content) + '</div>'; return; }
-      h += '<div class="g4am ai">' + (m.err ? '<span class="g4aerr">' + E(m.err) + '</span>' : E(m.content).replace(/\n/g, '<br>'))
-        + ((m.used || []).length ? '<small>' + E('Cards: ' + m.used.map(function (x) { return String(x).split('-')[0].toUpperCase() === 'L' ? x : String(x).split('-')[0].toUpperCase(); }).join(', ')) + '</small>' : '')
-        + ((m.learned || []).length ? '<small>' + E('Saved as learned card ' + m.learned.join(', ')) + '</small>' : '')
-        + (ML && ML.chipsHtml ? ML.chipsHtml(m.open || [], { lang: lang, cls: 'ghost' }) : '') + '</div>';
-    });
-    if (AG.busy) h += '<p class="g4note">' + E('Thinking…') + '</p>';
-    h += '</div><div class="g4ain"><textarea id="g4aq" rows="2" placeholder="' + E('Message the agent…') + '">' + E(AG.draft) + '</textarea><button class="btn" type="button" data-g4ax="send"' + (AG.busy ? ' disabled' : '') + '>' + E('Send') + '</button></div>'
-      + '<div class="g4arow"><input id="g4aurl" aria-label="Model server" value="' + E(AG.url) + '"><button class="ghost" type="button" data-g4ax="clear">' + E('Clear') + '</button></div>';
-    el.innerHTML = h;
-    var lg = D.getElementById('g4alog'); if (lg) lg.scrollTop = lg.scrollHeight;
-  }
-  G4.agentOpen = function () {
-    agCss();
-    var el = D.getElementById('g4agent');
-    if (!el) {
-      el = D.createElement('div'); el.id = 'g4agent'; el.setAttribute('role', 'dialog'); D.body.appendChild(el);
-      el.addEventListener('click', function (ev) {
-        var b = ev.target && ev.target.closest && ev.target.closest('[data-g4ax]'); if (!b) return;
-        var k = b.getAttribute('data-g4ax');
-        if (k === 'close') { var q1 = D.getElementById('g4aq'); if (q1) AG.draft = q1.value; el.parentNode.removeChild(el); return; }
-        if (k === 'clear') { AG.log = []; lsSet('g4-agent-log', []); agPaint(); return; }
-        if (k === 'send') { var q = D.getElementById('g4aq'); G4.agentAsk(q ? q.value : ''); }
-      });
-      el.addEventListener('change', function (ev) { if (ev.target && ev.target.id === 'g4aurl') { var v = String(ev.target.value || '').trim(); if (/^https?:\/\/(127\.0\.0\.1|localhost):\d+\/?$/.test(v) || /^https:\/\//.test(v)) { AG.url = v.replace(/\/+$/, ''); lsSet('g4-agent-url', AG.url); } else ev.target.value = AG.url; } });
-    }
-    agPaint(); return el;
-  };
-  D.addEventListener('click', function (ev) {
-    var b = ev.target && ev.target.closest && ev.target.closest('[data-g4agent]'); if (!b) return;
-    ev.preventDefault(); ev.stopPropagation(); G4.agentOpen();
-  }, true);
-  function chatModels() { var X = lsGet('mchat-v17', {}) || {}; return ((X.mesh && X.mesh.models) || []).map(function (m) { var f = String(m.file || ''); return { name: m.name || f.split('/').pop(), path: f.charAt(0) === '/' ? f : String((X.mesh && X.mesh.dir) || '').replace(/\/+$/, '') + '/' + f }; }); }
-  function bnCfg() { return Object.assign({ model: '', backend: 'gpu', ngl: '99', t: '4', cores: '', fa: 'auto', ctk: 'f16', p: '512', n: '128', r: '3', b: '', ub: '' }, lsGet('g4-bench', {}) || {}); }
-  G4.benchHtml = function () {
-    var c = bnCfg(), ms = (BN.models || []).concat(chatModels()).filter(function (m, i, a) { return m.path && a.findIndex(function (x) { return x.path === m.path; }) === i; });
-    var sel = function (k, lab, opts) { return '<label>' + lab + '<select data-g4b="' + k + '">' + opts.map(function (o) { return '<option value="' + E(o[0]) + '"' + (String(c[k]) === String(o[0]) ? ' selected' : '') + '>' + E(o[1]) + '</option>'; }).join('') + '</select></label>'; };
-    var inp = function (k, lab, ph, mode) { return '<label>' + lab + '<input data-g4b="' + k + '" inputmode="' + (mode || 'numeric') + '" value="' + E(c[k]) + '" placeholder="' + E(ph || '') + '"></label>'; };
-    var h = '<article class="g4card" id="g4bn"><div class="g4ch"><b>AI model benchmark</b><small>llama-bench in Termux, with live readings</small></div>';
-    h += '<label>Model<select data-g4b="model"><option value="">Pick a model…</option>' + ms.map(function (m) { return '<option value="' + E(m.path) + '"' + (c.model === m.path ? ' selected' : '') + '>' + E(m.name) + '</option>'; }).join('') + '</select></label>';
-    h += '<div class="tools"><button class="ghost" type="button" id="g4bnscan">' + (BN.scanning ? 'Looking…' : 'Find models on this phone') + '</button></div>';
-    h += '<div class="g4grid3">' + sel('backend', 'Backend', [['gpu', 'GPU (Vulkan)'], ['hybrid', 'CPU + GPU'], ['cpu', 'CPU only']]) + inp('ngl', 'GPU layers -ngl', '99') + inp('t', 'Threads -t', '4')
-      + inp('cores', 'Cores (taskset)', 'all', 'text') + sel('fa', 'Flash attn -fa', [['auto', 'Auto'], ['1', 'On'], ['0', 'Off']]) + sel('ctk', 'KV cache', [['f16', 'f16'], ['q8_0', 'q8_0'], ['q4_0', 'q4_0']])
-      + inp('p', 'Prompt -p', '512') + inp('n', 'Generate -n', '128') + inp('r', 'Repeats -r', '3') + inp('b', 'Batch -b', 'default') + inp('ub', 'Micro -ub', 'default') + '</div>';
-    h += '<p class="g4note">The driver chosen under Vulkan drivers is used. KV q8_0/q4_0 turn flash attention on by themselves. The quantization is the model file you pick.</p>';
-    h += G4.livePanel('g4bn-live', { ram: false });
-    h += '<div class="tools"><button class="btn" type="button" id="g4bngo"' + (BN.busy || !c.model ? ' disabled' : '') + '>' + (BN.busy ? 'Running… (see live readings)' : 'Run benchmark') + '</button></div>';
-    BN.res.slice(0, 6).forEach(function (r, i) {
-      h += '<div class="g4res' + (i ? '' : ' first') + '"><div class="g4big3"><div><small>Prompt</small><b>' + fmt(r.pp, r.pp >= 100 ? 0 : 1) + '</b><span>t/s</span></div><div><small>Generation</small><b>' + fmt(r.tg, 1) + '</b><span>t/s</span></div><div><small>Per watt</small><b>' + (r.w ? (r.tg / r.w).toFixed(1) : '—') + '</b><span>t/s/W</span></div></div>'
-        + '<p class="g4note">' + E([r.name, r.cfg, r.w ? 'avg ' + r.w.toFixed(2) + ' W' : '', r.tmax ? 'CPU max ' + r.tmax.toFixed(1) + ' °C' : '', r.ghz ? 'avg ' + r.ghz.toFixed(2) + ' GHz' : '', r.thr ? 'throttled' : '', new Date(r.at).toLocaleString()].filter(Boolean).join(' · ')) + '</p>'
-        + (r.raw && !i ? '<details class="g4det"><summary>Raw output</summary><pre class="g4pre">' + E(r.raw) + '</pre></details>' : '') + '</div>';
-    });
-    if (BN.err) h += '<p class="g4warn">' + E(BN.err) + '</p>';
-    if (BN.err && BN.errCard) h += '<p class="g4note">Recipe card ' + E(BN.errCard.id.split('-')[0].toUpperCase()) + ': ' + E(BN.errCard.title.replace(/^[A-Z]+\d+\.\s*/, '')) + ' <button class="ghost" type="button" data-kpack="1" data-kcard="' + E(BN.errCard.id) + '">Open card</button></p>';
-    /* 2026-11-12: llama-bench is installed from Termux: one tap opens Parallel (never by itself) */
-    if (BN.err && /NOBENCH|not installed/i.test(BN.err) && window.MeridianLearn) h += MeridianLearn.chipsHtml(['parallel'], { lang: 'en', cls: 'ghost' });
-    return h + '</article>';
-  };
-  function benchCmd(c) {
-    var ngl = c.backend === 'cpu' ? 0 : (Number(c.ngl) >= 0 && c.ngl !== '' ? Number(c.ngl) : 99), fa = c.ctk !== 'f16' ? '1' : c.fa;
-    var cores = String(c.cores || '').replace(/[^0-9,\-]/g, '');
-    return ['F=' + sq(c.model), '[ -f "$F" ] || { echo "MISSING"; exit 3; }', 'command -v llama-bench >/dev/null 2>&1 || { echo "NOBENCH"; exit 4; }',
-      '[ -s $HOME/.meridian/vk_icd ] && export VK_ICD_FILENAMES="$(cat $HOME/.meridian/vk_icd)"', 'pkill -x llama-server; sleep 1',
-      'TS=""; ' + (cores ? 'command -v taskset >/dev/null 2>&1 && TS="taskset -c ' + cores + '"' : 'true'),
-      'timeout 900 $TS llama-bench -m "$F" -ngl ' + ngl + ' -t ' + (Number(c.t) || 4) + ' -p ' + (Number(c.p) || 512) + ' -n ' + (Number(c.n) || 128) + ' -r ' + (Number(c.r) || 3)
-        + (fa !== 'auto' ? ' -fa ' + fa : '') + (c.ctk !== 'f16' ? ' -ctk ' + c.ctk + ' -ctv ' + c.ctk : '') + (Number(c.b) ? ' -b ' + Number(c.b) : '') + (Number(c.ub) ? ' -ub ' + Number(c.ub) : '') + ' 2>&1 | tail -n 16'].join('\n');
-  }
-  G4.benchCmd = benchCmd;
-  function parseBench(o) {
-    var r = { pp: 0, tg: 0 }, head = null;
-    String(o || '').split('\n').forEach(function (l) { var s = l.trim(); if (s.charAt(0) !== '|' || /^\|\s*-/.test(s)) return; var c = s.replace(/^\||\|$/g, '').split('|').map(function (x) { return x.trim(); });
-      if (c.indexOf('test') >= 0) { head = c; return; } var ti = head ? head.indexOf('test') : -1, test = ti >= 0 ? c[ti] : c.filter(function (x) { return /^(pp|tg)\d+/.test(x); })[0] || '', ts = parseFloat(head ? c[head.indexOf('t/s')] : c[c.length - 1]);
-      if (/^pp/.test(test)) r.pp = ts; else if (/^tg/.test(test)) r.tg = ts; });
-    return r;
-  }
-  G4.parseBench = parseBench;
-  G4.bindBench = function () {
-    G4.bindLive('g4bn-live');
-    D.querySelectorAll('[data-g4b]').forEach(function (el) { el.onchange = function () { var c = lsGet('g4-bench', {}) || {}; c[el.getAttribute('data-g4b')] = el.value.trim(); lsSet('g4-bench', c); var go = $('g4bngo'); if (go) go.disabled = BN.busy || !bnCfg().model; }; });
-    var sc = $('g4bnscan'); if (sc) sc.onclick = function () {
-      if (BN.scanning) return; BN.scanning = true; sc.textContent = 'Looking…';
-      var ok = quietJob('find /sdcard /storage/emulated/0 $HOME -maxdepth 6 -name "*.gguf" -size +20M 2>/dev/null | grep -v mmproj | sort -u | head -n 60', function (o) {
-        BN.scanning = false; BN.models = String(o || '').split('\n').filter(function (l) { return /\.gguf$/.test(l.trim()); }).map(function (l) { l = l.trim(); return { name: l.split('/').pop(), path: l }; }); render(); });
-      if (!ok) { BN.scanning = false; sc.textContent = 'Find models on this phone'; toast('Termux is busy or not connected'); }
-    };
-    var go = $('g4bngo'); if (go) go.onclick = function () {
-      var c = bnCfg(); if (!c.model || BN.busy) return;
-      BN.busy = true; BN.err = ''; BN.samp = []; go.disabled = true; go.textContent = 'Running… (see live readings)';
-      if (G4.tele.every !== 1000) G4.tele.start(1000);
-      var rec = function (r) { if (BN.busy) BN.samp.push({ w: r.bat.w, t: r.cpuTemp, g: r.avgGHz, ts: r.ts }); };
-      G4.tele.sub(rec);
-      var ok = quietJob(benchCmd(c), function (o) {
-        G4.tele.unsub(rec); G4.tele.start(2000); BN.busy = false; BN.errCard = null;
-        if (/MISSING/.test(o)) BN.err = 'Model file not found: ' + c.model;
-        else if (/NOBENCH/.test(o)) BN.err = 'llama-bench is not installed. In Termux: pkg install llama-cpp';
-        else {
-          var p = parseBench(o), s = BN.samp, avg = function (k) { var v = s.map(function (x) { return x[k]; }).filter(function (x) { return x != null && x > 0; }); return v.length ? v.reduce(function (a, b) { return a + b; }, 0) / v.length : 0; };
-          if (!p.pp && !p.tg) BN.err = 'The benchmark did not finish. Raw output: ' + String(o).slice(-400);
-          else BN.res.unshift({ at: Date.now(), name: c.model.split('/').pop(), pp: p.pp, tg: p.tg, w: avg('w'), ghz: avg('g'), tmax: Math.max.apply(null, s.map(function (x) { return x.t || 0; }).concat([0])), thr: s.some(function (x) { return x.ts >= 3; }),
-            cfg: (c.backend === 'cpu' ? 'CPU' : c.backend === 'hybrid' ? 'CPU+GPU ngl ' + c.ngl : 'GPU ngl ' + (c.ngl || 99)) + ' · t ' + c.t + (c.cores ? ' · cores ' + c.cores : '') + ' · fa ' + c.fa + ' · kv ' + c.ctk + ' · p' + c.p + '/n' + c.n + ' ×' + c.r, raw: String(o).slice(-1500) });
-          BN.res = BN.res.slice(0, 20); lsSet('g4-bn-hist', BN.res);
-        }
-        /* a failed run: the one recipe card that matches the error and its output (fail closed: no card, no hint) */
-        if (BN.err) BN.errCard = /NOBENCH|MISSING/.test(o) ? G4.benchCard(BN.err) : G4.benchCard(String(o).slice(-600), true);
-        render();
-      });
-      if (!ok) { BN.busy = false; G4.tele.unsub(rec); toast('Termux is busy or not connected'); render(); }
-    };
   };
 
   /* ===================== 7. hook into the Gaming pages ===================== */

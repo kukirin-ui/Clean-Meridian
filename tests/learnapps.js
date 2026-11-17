@@ -22,7 +22,7 @@ const sheetText = p => p.evaluate(() => (document.getElementById("sheet") || doc
 
 (async () => {
   const b = await chromium.launch(launchOpts({ args: ["--allow-file-access-from-files"] }));
-  for (const app of ["www_nullcloud", "www_parallel", "www_gaming"]) {
+  for (const app of ["www_nullcloud", "www_parallel"]) {   /* Phase C: Gaming carries no knowledge and no cards */
     const p = await b.newPage({ viewport: { width: 340, height: 740 }, reducedMotion: "reduce" });
     const errs = [];
     p.on("pageerror", e => errs.push("pageerror: " + e.message));

@@ -27,7 +27,7 @@ const takes = (a, box) => bus(a, "inbox", "cmd." + box) || new RegExp("MeridianD
 const sends = (a, box) => bus(a, "send", "cmd." + box);
 const writeCalls = text => text.match(/MeridianData\.(put|add|clear|del)\(\s*["'][^"']+["']/g) || [];
 const busWrites = text => text.match(/MeridianBus\.(publish|send|log|take)\(\s*["'][^"']+/g) || [];
-const shared = /^(commands|learned)$/;   /* the rest moved to ports (docs/ports.json); commands goes in Phase C */
+const shared = /^(learned)$/;   /* the rest moved to ports (docs/ports.json); commands went in Phase C */
 const WORK_APPS = ["chat", "parallel", "nullcloud"];
 
 /* tlm.work.<app>: Core publishes one entry per job (keyed port); each app reads its own entries and subscribes */
@@ -72,7 +72,7 @@ ok(sendersFound >= 2, "cmd send() senders found: " + sendersFound, sendersFound 
 // 2. Named paths that exist today
 ok(sends("chat", "nullcloud") && bus("nullcloud", "take", "cmd.nullcloud"), "Chat -> NullCloud: note on cmd.nullcloud, NullCloud takes it");
 ok(/MeridianBus\.send\("cmd\.parallel"/.test(src.chat) && /doctorInbox/.test(src.parallel), "Chat/NullCloud -> Parallel: doctor plan on cmd.parallel, Parallel opens it");
-ok(uses("gaming", "put", "commands") && uses("chat", "get", "commands"), "Gaming publishes commands, Chat reads them");
+ok(!uses("gaming", "put", "commands") && !uses("chat", "get", "commands"), "Phase C: Gaming publishes no copy of its tweaks, Chat reads none");
 ok(bus("chat", "publish", "prm.engine") && bus("nullcloud", "read", "prm.engine"), "Chat publishes its engine (prm.engine), NullCloud reads it");
 
 // 3. Record fields the consumer reads are the ones the producer writes
@@ -91,7 +91,7 @@ ok(negWork.nGet === 0 && negWork.nWatch === 0 && negWork.items.some(it => !it[1]
   "section 4 FAIL when tlm.work.<app> pattern is absent",
   negWork.items.filter(it => !it[1]).length + " of " + negWork.items.length + " failed on empty fixture");
 
-// 5. No page writes a namespace outside the ports, except the two left (commands, learned)
+// 5. No page writes a namespace outside the ports, except the one left (learned)
 const writes = writeSection(src);
 writes.items.forEach(([n, c, x]) => ok(c, n, x));
 const emptyApps = {}; Object.keys(apps).forEach(a => { emptyApps[a] = "MeridianData.get(\"work." + a + "\")"; });
