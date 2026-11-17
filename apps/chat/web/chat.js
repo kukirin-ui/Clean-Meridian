@@ -2498,7 +2498,7 @@ function fitTest(m, ctx, ctk) {
   const tune = Object.assign({}, m.tune || {}, { ctx: ctx, ctk: ctk, n: "" });
   const mm = Object.assign({}, m, { tune: tune });
   const lines = Math.max(16, Math.floor((ctx - 160) / 10.2));
-  const script = meshScript(mm, { kill: 'pkill -x llama-server; ' }).replace("echo READY; echo \"BACKEND $BK\"; exit 0;", "OKSRV=1; break 2;").replace(/echo FAIL; tail -12 \$L; exit 1$/, '[ "$OKSRV" = 1 ] || { echo FAIL; tail -12 $L; exit 1; }')
+  const script = meshScript(mm, { kill: 'pkill -x llama-server; ' }).replace(/echo READY; echo "BACKEND \$BK";.*?exit 0;/, "OKSRV=1; break 2;")   /* the ready line grew an NCTX step; match it whole so Fit check goes on to its fill test */.replace(/echo FAIL; tail -12 \$L; exit 1$/, '[ "$OKSRV" = 1 ] || { echo FAIL; tail -12 $L; exit 1; }')
     + '\n' + 'curl -s -m 2 http://127.0.0.1:8080/health | grep -q ok || { echo "TESTFAIL server did not start"; tail -8 $L; exit 1; }\n'
     + 'P=$(yes "The quick brown fox jumps over the lazy dog near the river bank" | head -n ' + lines + ' | tr "\\n" " ")\n'
     + 'printf \'{"prompt":"%s","n_predict":16,"cache_prompt":false}\' "$P" > ~/.meridian/fit-req.json\n'
