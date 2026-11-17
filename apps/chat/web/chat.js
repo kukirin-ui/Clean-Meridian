@@ -1893,7 +1893,9 @@ function scanModels(folder) {
     const list = String(r.out || "").split("\n").filter(function (l) { return l.indexOf("GGUF|") === 0; }).map(function (l) { const q = l.split("|"); return { bytes: Number(q[1]) || 0, path: q.slice(2).join("|") }; });
     const none = folder ? ("No .gguf files in " + folder + ".") : "No .gguf files found. Put them in Termux ~/models, or type a folder below.";
     X.mesh.scan = { busy: false, list: list, folder: folder, msg: r.ok ? (list.length ? "" : none) : r.out };
-    paint();
+    /* a full look (not one folder) also tells which listed models are no longer on the phone */
+    if (!folder && r.ok) meshModels().forEach(function (m) { m.missing = !list.some(function (f) { return f.path === meshPath(m.file); }); });
+    saveX(); paint();
   });
 }
 function addModel(path, mmproj, bytes) {

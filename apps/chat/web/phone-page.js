@@ -187,7 +187,7 @@
       + (ms.length ? '<option value="auto"' + (cur === "auto" ? " selected" : "") + '>Auto: the smallest model that can answer</option>' : '')
       + ms.map(function (x) { return '<option value="' + esc(x.id) + '"' + (cur === x.id ? " selected" : "") + '>' + esc(x.name) + ' · ' + paramsOf(x) + 'B' + (x.missing ? " · file not found" : "") + '</option>'; }).join("")
       + (keyPresent || X.choice === "online" ? '<option value="online"' + (cur === "online" ? " selected" : "") + '>Online: ' + esc(shortModel(provModel(cfg.provider) || cfg.provider)) + '</option>' : '');
-    var h = '<div class="pg-model"><select id="pgmodel" aria-label="Model">' + opts + '</select>'
+    var h = '<div class="pg-model"><select id="pgmodel" aria-label="Model">' + opts + foundOpts() + '</select>'
       + '<button type="button" class="x-ib" id="xmscan" aria-label="Find models on this phone"' + (sc.busy ? " disabled" : "") + '>' + svg("folder") + '</button>'
       + (m ? '<button type="button" class="x-ib" data-xmload="' + X.mesh.models.indexOf(m) + '" aria-label="Load now">' + svg("play") + '</button>' : '') + '</div>';
     if (m) {
@@ -205,6 +205,7 @@
     });
     h += '<div class="x-btns"><button type="button" class="x-btn ghost" id="pgfit">Fit check</button>'
       + (m ? '<button type="button" class="x-btn ghost" data-xmbench="' + X.mesh.models.indexOf(m) + '"' + (benchBusy ? " disabled" : "") + '>' + (benchBusy === m.id ? "Testing…" : "Speed test") + '</button>' : '') + '</div>';
+    h += missingNote();
     return card("bolt", "Local model", "llama.cpp in Termux", "", h);
   }
   /* the last speed test of one model: writing and reading tok/s, then the settings it ran with (llama-bench in Termux) */
@@ -212,6 +213,27 @@
     if (!r) return '<p class="pg-note">' + esc(label) + ': not run yet' + (m.benchErr ? ' · ' + esc(m.benchErr) : '') + '</p>';
     return '<div class="pg-meta"><span>' + esc(label) + '</span><b>' + benchFmt(r.tg) + ' tok/s writing · ' + benchFmt(r.pp) + ' reading</b></div>'
       + '<p class="pg-note">' + esc(benchCfg(r)) + (r.at ? ' · ' + esc(new Date(r.at).toLocaleDateString()) : '') + '</p>';
+  }
+
+  /* files found on the phone that are not in the list yet: offered in every model picker as "add: name", picking adds them */
+  function foundList() {
+    var sc = X.mesh.scan || {};
+    return (sc.list || []).map(function (f, i) { return { f: f, i: i }; }).filter(function (x) { return !/mmproj/i.test(x.f.path) && !meshModels().some(function (m) { return meshPath(m.file) === x.f.path; }); });
+  }
+  function foundOpts() {
+    var fl = foundList(); if (!fl.length) return "";
+    return '<optgroup label="Found on this phone, not in the list">' + fl.map(function (x) { return '<option value="add:' + x.i + '">add: ' + esc(x.f.path.replace(/^.*\//, "").replace(/\.gguf$/i, "")) + ' · ' + (x.f.bytes / 1073741824).toFixed(1) + ' GB</option>'; }).join("") + '</optgroup>';
+  }
+  /* "add:<i>" -> the model added from the last scan (or already in the list), else null */
+  function addFound(v) {
+    var f = ((X.mesh.scan || {}).list || [])[Number(String(v).slice(4))]; if (!f) return null;
+    var have = meshModels().find(function (m) { return meshPath(m.file) === f.path; });
+    if (!have) { addModel(f.path, "", f.bytes); have = meshModels().find(function (m) { return meshPath(m.file) === f.path; }); }
+    return have || null;
+  }
+  function missingNote() {
+    var n = meshModels().filter(function (m) { return m.missing; }).length;
+    return n ? '<p class="pg-note">' + n + ' model' + (n > 1 ? "s" : "") + ' in the list ' + (n > 1 ? "are" : "is") + ' no longer on the phone.</p><div class="x-btns"><button type="button" class="x-btn ghost" id="pgrmmiss">Remove ' + (n > 1 ? "them" : "it") + ' from the list</button></div>' : '';
   }
 
   /* ---------- Pipeline: a reader finds the place, a fixer writes the fix (chat.js runs both servers) ---------- */
@@ -222,8 +244,8 @@
     var list = function (cur) { return ms.map(function (x) { return opt(x.id, cur, x.name + " · " + paramsOf(x) + "B" + (x.missing ? " · file not found" : "")); }).join(""); };
     var answer = pipeModel(X.mesh.lock) || pipeModel(X.mesh.loaded);
     var h = '<div class="pg-grid">'
-      + '<label class="x-muted">Reader<select data-ppsel="reader">' + opt("", p.reader || "", "None (off)") + list(p.reader || "") + '</select></label>'
-      + '<label class="x-muted">Fixer<select data-ppsel="fixer">' + opt("", p.fixer || "", "Same as the model that answers" + (answer && !p.fixer ? " (" + answer.name + ")" : "")) + list(p.fixer || "") + '</select></label></div>';
+      + '<label class="x-muted">Reader<select data-ppsel="reader">' + opt("", p.reader || "", "None (off)") + list(p.reader || "") + foundOpts() + '</select></label>'
+      + '<label class="x-muted">Fixer<select data-ppsel="fixer">' + opt("", p.fixer || "", "Same as the model that answers" + (answer && !p.fixer ? " (" + answer.name + ")" : "")) + list(p.fixer || "") + foundOpts() + '</select></label></div>';
     /* where each one is now */
     var rState = !rd ? "off" : rd.missing ? "file not found" : !rdOk ? "same model as the fixer: off" : p.up === rdOk.id ? "running · port 8081" + (p.nctx ? " · context " + p.nctx : "") + (p.ran ? " · " + p.ran : "") : readerBusy ? "starting…" : "starts when the fixer is loaded";
     var fState = !fx ? "choose the model that answers, or a fixer" : X.mesh.loaded === fx.id ? "loaded · port 8080" : "loads with Load both, or on a message";
@@ -280,7 +302,7 @@
     return '<section class="pg-c"><details class="pg-d" data-pgopen="models"' + (pg.open.models ? " open" : "") + '><summary><span class="pg-ic">' + svg("layers") + '</span><span style="flex:1;min-width:0"><b style="font-size:14.5px">Models</b><small style="display:block;color:var(--x-mut);font-size:12px">' + n + ' in the list · add, download, speed test</small></span></summary>'
       + '<div class="pg-row2" style="grid-template-columns:1fr auto"><span style="font-size:13px">Smallest model first<small style="display:block;color:var(--x-mut);font-size:12px">With Auto: each message goes to the smallest model that does the job.</small></span>' + sw('id="xmauto"', tu.auto) + '</div>'
       + '<div class="pg-row2" style="grid-template-columns:1fr auto"><span style="font-size:13px">Free RAM before loading<small style="display:block;color:var(--x-mut);font-size:12px">Core closes cached background apps first.</small></span>' + sw('id="xmfree"', tu.freeRam) + '</div>'
-      + meshListBody() + '</details></section>';
+      + missingNote() + meshListBody() + '</details></section>';
   }
   function open(section) { pg.open[section] = true; }
   /* llama-server's own options beyond the usual ones; chat.js turns each into one checked flag (ADV_FLAGS) */
@@ -368,7 +390,11 @@
       };
     });
     q("[data-ppsel]").forEach(function (el) {
-      el.onchange = function () { var p = pipeState(); p[el.getAttribute("data-ppsel")] = el.value; p.note = ""; saveX(); pipeSync(); paint(); };
+      el.onchange = function () {
+        var p = pipeState(), v = el.value;
+        if (/^add:/.test(v)) { var m = addFound(v); if (!m) { paint(); return; } v = m.id; }
+        p[el.getAttribute("data-ppsel")] = v; p.note = ""; saveX(); pipeSync(); paint();
+      };
     });
     q("[data-pprt]").forEach(function (el) {
       el.onchange = function () {
@@ -380,12 +406,22 @@
     var ppl = document.getElementById("ppload"); if (ppl) ppl.onclick = function () { pipeLoad(); };
     var ppb = document.getElementById("ppbench"); if (ppb) ppb.onclick = function () { ppb.disabled = true; ppb.textContent = "Testing…"; pipeBench(); };
     var ref = document.getElementById("pgref"); if (ref) ref.onclick = function () { pg.core = null; readCore(function () { paint(); }); };
+    var rm = document.getElementById("pgrmmiss");
+    if (rm) rm.onclick = function () {
+      var gone = meshModels().filter(function (m) { return m.missing; }), ids = gone.map(function (m) { return m.id; });
+      X.mesh.models = X.mesh.models.filter(function (m) { return !m.missing; });
+      if (ids.indexOf(X.mesh.lock) >= 0) X.mesh.lock = ""; if (ids.indexOf(X.mesh.loaded) >= 0) X.mesh.loaded = "";
+      var pp = X.pipe; if (pp) { if (ids.indexOf(pp.reader) >= 0) pp.reader = ""; if (ids.indexOf(pp.fixer) >= 0) pp.fixer = ""; }
+      saveX(); paint(); toast("Removed " + gone.length + " from the list (no files were deleted)");
+    };
+    if (!pg.scanned && !(X.mesh.scan || {}).busy && typeof scanModels === "function") { pg.scanned = true; setTimeout(function () { if (xsheet === "phone" && !busy) scanModels(); }, 600); }
     var fit = document.getElementById("pgfit"); if (fit) fit.onclick = function () { xsheet = "fit"; paint(); };
     var sel = document.getElementById("pgmodel");
     if (sel) sel.onchange = function () {
       var v = sel.value; if (!v) return;
       if (v === "online") { setChoice("online"); if (pickSend && (draft || "").trim()) { pickSend = false; xsheet = null; paint(); doSend(); return; } paint(); toast("Online answers"); return; }
-      var m = v === "auto" ? null : meshModels().find(function (x) { return x.id === v; });
+      var m = v === "auto" ? null : /^add:/.test(v) ? addFound(v) : meshModels().find(function (x) { return x.id === v; });
+      if (v !== "auto" && !m) { paint(); return; }
       if (window.__useLocal) window.__useLocal(m);
     };
   }
