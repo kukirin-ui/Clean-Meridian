@@ -182,8 +182,12 @@
     'html.mfx-q .ambient-scan,html.mfx-q .x-floor{display:none!important}',
     Q + '.mark{background-image:none!important}',
     /* 2026-11-17: dial rings run from the accent to violet with a soft halo; the centre is a raised glass disc */
-    Q + '.gauge{background:conic-gradient(' + A + ',#b45cff calc(var(--p, 0) * 1%),rgba(255,255,255,.08) 0)!important;border:0!important;border-radius:50%!important;box-shadow:0 0 20px -4px color-mix(in srgb,' + A + ' 70%,transparent),0 0 30px -8px rgba(180,92,255,.55),inset 0 0 0 1px rgba(255,255,255,.08)!important}',
-    Q + '.gauge b{border-radius:50%!important;background:radial-gradient(circle at 50% 22%,rgba(255,255,255,.14),rgba(12,16,32,.92) 58%,#060914 100%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 -6px 12px rgba(0,0,0,.55),0 4px 10px rgba(0,0,0,.45)!important}',
+    /* the ring is made of ticks: the lit ones run from the accent to violet up to the value, the rest stay faint; a thin
+       chrome circle sits around it */
+    Q + '.gauge{position:relative;background:none!important;border:0!important;border-radius:50%!important;box-shadow:0 0 22px -6px color-mix(in srgb,' + A + ' 60%,transparent),inset 0 0 0 1px rgba(255,255,255,.07)!important}',
+    Q + '.gauge::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(' + A + ',#b45cff calc(var(--p, 0) * 1%),rgba(255,255,255,.13) 0);-webkit-mask:repeating-conic-gradient(#000 0 5.5deg,transparent 5.5deg 7.5deg),radial-gradient(farthest-side,transparent 79%,#000 80.5%);-webkit-mask-composite:source-in;mask:repeating-conic-gradient(#000 0 5.5deg,transparent 5.5deg 7.5deg) intersect,radial-gradient(farthest-side,transparent 79%,#000 80.5%);filter:drop-shadow(0 0 5px color-mix(in srgb,' + A + ' 75%,transparent))}',
+    Q + '.gauge::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:1px solid rgba(255,255,255,.10);box-shadow:0 0 12px -4px rgba(180,92,255,.45);pointer-events:none}',
+    Q + '.gauge b{position:relative;z-index:1;border-radius:50%!important;background:radial-gradient(circle at 50% 22%,rgba(255,255,255,.14),rgba(12,16,32,.92) 58%,#060914 100%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 -6px 12px rgba(0,0,0,.55),0 4px 10px rgba(0,0,0,.45)!important}',
     /* the dashboard card glows at its edge and has a light streak on top; a violet card is violet */
     Q + '.hero{border-color:color-mix(in srgb,' + A + ' 45%,transparent)!important;box-shadow:0 0 26px -6px color-mix(in srgb,' + A + ' 60%,transparent),0 0 2px rgba(180,92,255,.5),inset 0 1px 0 rgba(255,255,255,.08)!important}',
     Q + '.tile.virt{background:linear-gradient(150deg,rgba(255,255,255,.04) 30%,rgba(180,92,255,.22))!important;border-color:rgba(180,92,255,.45)!important}',
