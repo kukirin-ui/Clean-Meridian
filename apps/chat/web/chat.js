@@ -1794,7 +1794,9 @@ const ADV_FLAGS = {
 };
 function meshOpts(tu) {
   const o = ["-np 1"];
-  ADV_KEYS.forEach(function (k) { const v = tu.adv && tu.adv[k], f = ADV_FLAGS[k]; if (v && f[0].test(v)) o.push(f[1](v)); });
+  const okAdv = function (k) { const v = tu.adv && tu.adv[k]; return !!(v && ADV_FLAGS[k][0].test(v)); };
+  /* draft tokens mean nothing without a draft model: llama-server would ignore --draft-max, so it is left out */
+  ADV_KEYS.forEach(function (k) { if (okAdv(k) && !(k === "dmax" && !okAdv("draft"))) o.push(ADV_FLAGS[k][1](tu.adv[k])); });
   if (/^\d+$/.test(String(tu.b))) o.push("-b " + tu.b);
   if (/^\d+$/.test(String(tu.ub))) o.push("-ub " + tu.ub);
   const qkv = tu.ctk && tu.ctk !== "f16";

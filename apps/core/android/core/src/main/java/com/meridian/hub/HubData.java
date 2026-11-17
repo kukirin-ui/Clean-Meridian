@@ -65,6 +65,13 @@ final class HubData {
             return o.toString();
         } catch (Throwable e) { return "{\"ok\":false}"; }
     }
+    /* 2026-11-17: the family's fix library on Core's own page (Settings > Knowledge shows what the apps proved). Read only:
+       Core's page is app "core", which LibStore does not let add cards. Same answer shape as com.meridian.port.Data.lib. */
+    @JavascriptInterface public String lib(String op, String json) {
+        if (op == null || !op.matches("[a-z]{1,16}")) return "{\"ok\":false,\"why\":\"unknown library method\"}";
+        Bundle b = call("lib." + op, "lib", null, json == null ? "" : json, null);
+        return b == null || b.getString("v") == null ? "" : b.getString("v");
+    }
     @JavascriptInterface
     public String watch(final String ns) {
         synchronized (watched) { if (!watched.add(ns)) return "ok"; }

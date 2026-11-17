@@ -62,8 +62,11 @@
     /* a Python traceback: the cause is the exception line that closes the first traceback, not "Traceback" itself */
     var tb = -1; for (i = 0; i < lines.length; i++) if (/^Traceback \(most recent call last\)/.test(lines[i])) { tb = i; break; }
     if (tb >= 0) { for (i = tb + 1; i < lines.length; i++) if (lines[i].trim() && !/^\s/.test(lines[i]) && !/^Traceback|^During handling|^The above exception/.test(lines[i])) { key = lines[i].trim(); break; } }
+    /* Node.js: the "SyntaxError: …" / "TypeError [ERR_X]: …" line above the stack; the closing "Node.js v26.1.0" names only the version */
+    var node = false; for (i = lines.length - 1; i >= 0; i--) if (/^Node\.js v\d/.test(lines[i].trim())) { node = true; break; }
+    if (!key && node) { for (i = 0; i < lines.length; i++) if (/^(?:Uncaught\s+)?(?:[A-Z]\w*)?(?:Error|Exception)(?:\s\[[\w-]+\])?:/.test(lines[i].trim())) { key = lines[i].trim(); break; } }
     if (!key && firstIx >= 0) key = lines[firstIx].trim();
-    if (!key) { for (i = lines.length - 1; i >= 0; i--) if (lines[i].trim()) { key = lines[i].trim(); break; } }
+    if (!key) { for (i = lines.length - 1; i >= 0; i--) if (lines[i].trim() && !/^Node\.js v\d/.test(lines[i].trim())) { key = lines[i].trim(); break; } }
     return { firstLine: firstIx >= 0 ? lines[firstIx].trim() : "", keyLine: key.slice(0, 400), cascade: later };
   }
   var SIGNALS = { 2: "SIGINT", 4: "SIGILL", 6: "SIGABRT", 7: "SIGBUS", 9: "SIGKILL", 11: "SIGSEGV", 13: "SIGPIPE", 15: "SIGTERM" };
