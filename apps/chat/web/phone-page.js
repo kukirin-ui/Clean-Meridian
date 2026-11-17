@@ -4,7 +4,7 @@
    - Heat Guard pauses the local model at a limit and Safeguard resumes it (Termux owns llama-server, so Termux sends the
      STOP and CONT signals); with Safeguard off the answer stops instead;
    - CPU clusters as the kernel lists them (one per cpufreq policy): ticked clusters are where llama-server runs
-     (taskset), and with root through Core each cluster's limit can be set here; only Chat changes clusters;
+     (Termux starts it with taskset);
    - memory, the model that answers, every llama.cpp setting of that model, and Fit check as a sub-page.
    It uses Chat's own state and helpers (chat.js); it adds no second store. */
 (function () {
@@ -18,7 +18,6 @@
   var RANGE = { heat: { batt: [30, 55], cpu: [50, 100], gpu: [50, 100], ap: [45, 95] }, safe: { batt: [25, 50], cpu: [40, 95], gpu: [40, 95], ap: [35, 90] } };
 
   function hasCore() { try { return MeridianCap.has("shell"); } catch (e) { return false; } }
-  function hasRoot() { try { return MeridianCap.has("root"); } catch (e) { return false; } }
 
   /* ---------- readings from Core ---------- */
   function cel(raw) { var v = Number(String(raw).trim()); if (!isFinite(v)) return null; if (Math.abs(v) >= 1000) v = v / 1000; else if (Math.abs(v) >= 150) v = v / 10; return v > -30 && v < 150 ? Math.round(v * 10) / 10 : null; }
@@ -129,21 +128,19 @@
     return c.cap === lo ? "efficiency" : c.cap === hi && all.length > 2 ? "prime" : "performance";
   }
   function clustersCard(r) {
-    var cl = r.clusters || [], m = focus(), tu = m ? meshTuneFor(m) : null, use = coreSet(tu ? tu.cores : ""), root = hasRoot();
+    var cl = r.clusters || [], m = focus(), tu = m ? meshTuneFor(m) : null, use = coreSet(tu ? tu.cores : "");
     var rows = cl.map(function (c, i) {
       var on = !use || c.ids.every(function (id) { return use.indexOf(id) >= 0; }), k = kindOf(c, cl);
       return '<div class="pg-clu"><input type="checkbox" data-pgclu="' + i + '"' + (on ? " checked" : "") + (m ? "" : " disabled") + ' aria-label="Run the model on ' + esc(MClock.label(c)) + '">'
         + '<b>' + esc(MClock.label(c)) + (k ? '<em>' + k + '</em>' : '') + '</b><span data-pgnow="' + i + '">' + (c.now || "—") + ' MHz</span>'
         + '<small>Cores ' + esc(c.ids.length ? c.ids[0] + (c.ids.length > 1 ? "–" + c.ids[c.ids.length - 1] : "") : c.name) + ' · ' + (c.min || 0) + '–' + (c.limit || c.hw) + ' MHz · hardware max ' + c.hw + ' MHz</small>'
         + '<div class="pg-bar"><i data-pgbar="' + i + '" style="width:' + (c.hw ? Math.round(100 * c.now / c.hw) : 0) + '%"></i></div>'
-        + (root && c.hw && /^\/sys\/devices\/system\/cpu\/cpufreq\/policy\d+\/scaling_max_freq$/.test(c.src.limit || "")
-          ? '<div class="pg-row2"><label>Limit <em data-pgvl="' + i + '">' + (c.limit || c.hw) + ' MHz</em></label>' + range('data-pglim="' + i + '" aria-label="Limit"', c.limit || c.hw, Math.max(c.min || 300, 300), c.hw, 1) + '</div>' : '')
         + '</div>';
     }).join("");
     return card("chip", "CPU clusters (" + cl.length + ")", m ? "Ticked clusters run " + esc(m.name) + "." : "Add a model to choose where it runs.",
       '<button type="button" class="x-ib sm" id="pgref" aria-label="Read again">' + svg("refresh") + '</button>',
       (rows || '<p class="pg-note">The kernel lists no CPU policies here.</p>')
-      + '<p class="pg-note">' + (root ? "Limits are written with root through Core." : "Limits need root through Core; without root they are shown, not changed.") + ' Clusters change only here, in Chat.</p>');
+      + '<p class="pg-note">Termux starts llama-server on the ticked clusters only (taskset). No root needed.</p>');
   }
   function coreSet(str) {
     str = String(str || ""); if (!str) return null; var out = [];
@@ -256,7 +253,7 @@
       el.addEventListener("input", function () {
         el.style.setProperty("--p", pct(Number(el.value), Number(el.min), Number(el.max)));
         var row = el.closest(".pg-row2"), em = row && row.querySelector("label em");
-        if (em) em.textContent = el.value + (el.getAttribute("data-pgunit") || (el.hasAttribute("data-pglim") ? " MHz" : ""));
+        if (em) em.textContent = el.value + (el.getAttribute("data-pgunit") || "");
       });
     });
     q("details.pg-d").forEach(function (d) { d.addEventListener("toggle", function () { pg.open[d.getAttribute("data-pgopen")] = d.open; }); });
@@ -280,17 +277,6 @@
         if (Number(tu.threads || meshTuneFor(m).threads) > ids.length) tu.threads = ids.length;
         if (X.mesh.loaded === m.id) m.dirty = true;
         saveX(); toast(m.name + ": " + (tu.cores ? "cores " + tu.cores + ", " + meshTuneFor(m).threads + " threads" : "all cores") + ". Applies on the next load."); paint();
-      };
-    });
-    q("[data-pglim]").forEach(function (el) {
-      el.onchange = function () {
-        var c = (readPhone().clusters || [])[Number(el.getAttribute("data-pglim"))]; if (!c) return;
-        var p = c.src.limit, khz = Math.round(Number(el.value)) * 1000;
-        if (!/^\/sys\/devices\/system\/cpu\/cpufreq\/policy\d+\/scaling_max_freq$/.test(p) || !(khz > 0)) return;
-        MeridianExec.run("echo " + khz + " > " + p + " && cat " + p, "root", function (r) {
-          var got = Math.round(Number(String((r && r.out) || "").trim()) / 1000);
-          toast(got ? MClock.label(c) + ": limit " + got + " MHz" : "Root did not accept the limit"); paint();
-        });
       };
     });
     var ref = document.getElementById("pgref"); if (ref) ref.onclick = function () { pg.core = null; readCore(function () { paint(); }); };
