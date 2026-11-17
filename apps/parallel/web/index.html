@@ -919,6 +919,7 @@ html:root body .winbody details > summary:not(.v16sum) { min-height: 44px; displ
 <script src="meridian-knowledge.js" data-app="parallel"></script>
 <script src="meridian-learn.js"></script>
 <script src="meridian-library.js"></script>
+<script src="meridian-router.js"></script>
 <script src="meridian-doctor.js"></script>
 <script src="meridian-diag.js"></script>
 <script src="meridian-diag-fix.js"></script>
@@ -8555,7 +8556,7 @@ familyRunCheck();
       doc.getElementById("pmoffline").onclick = function () {
         var ans = doc.getElementById("pmplanans"), btn = this; btn.disabled = true;
         ans.innerHTML = '<p class="muted">' + E("Asking the offline model…") + '</p>';
-        askOffline(modelPrompt((window.pmPlanCardsText ? window.pmPlanCardsText() : "") + "Job on Termux (Android, no root): " + goal + "\nGive at most 6 shell commands, one per line, in order.", hits, hits.length ? null : learnedFor(goal)), 220, function (r) {
+        askOffline(modelPrompt((window.pmPlanCardsText ? window.pmPlanCardsText({ recipes: false }) : "") + "Job on Termux (Android, no root): " + goal + "\nGive at most 6 shell commands, one per line, in order.", hits, hits.length ? null : learnedFor(goal)), 220, function (r) {
           btn.disabled = false;
           if (r.err) { ans.innerHTML = '<p class="muted">' + E(r.err) + '</p>'; return; }
           var ar = window.pmAgentReply(r.text, hits.map(function (x) { return x.card.id; })); r.text = ar.text;
@@ -9223,6 +9224,7 @@ familyRunCheck();
 <script id="parallel-generator-js">
 /* ---------- Generator in Diagnose, Code on request, Plan with proven cards, Premium gates ----------
    Modules (each optional, checked before every call): MeridianLibrary (meridian-library.js, cards kept by Core),
+   MeridianRouter (meridian-router.js, the ICM router that picks the Plan's cards),
    MeridianSandbox (meridian-sandbox.js), MeridianGen (meridian-gen.js), MeridianAutoFeed (meridian-autofeed.js),
    MeridianCodegen (meridian-codegen.js). This block only draws them and passes the user's choices on. */
 (function () {
@@ -9562,18 +9564,21 @@ familyRunCheck();
     if (k === "gcsize") { var n = codeSize(); lab("gcsize", n + " lines" + (n > 1000 ? ", written in parts" : "")); }
   }, true);
 
-  /* ---------- Plan: proven cards from the library go to the plan step; their ids show under the plan ---------- */
-  var PL = { goal: "", cards: [], given: false };
+  /* ---------- Plan: the ICM router (kind "plan") picks proven library cards and recipes above its bar, or nothing; the
+     proven cards' ids show under the plan ---------- */
+  var PL = { goal: "", cards: [], recipes: [], policy: "", given: false };
   function cardLine(c) {
     var w = String(c.wrong || "").split("\n").slice(0, 3).join("\n"), f = String(c.fixed || "").split("\n").slice(0, 6).join("\n");
     return "CARD " + c.id + " [" + (c.lang || "?") + ", proven]" + (c.error && c.error.signature ? " error: " + c.error.signature : "") + (w ? "\nwrong:\n" + w : "") + (f ? "\nfixed:\n" + f : "");
   }
-  W.pmPlanCardsText = function () {
-    var g = doc.getElementById("goal"), goal = g ? g.value.trim() : "";
-    if (!PL.cards.length || goal !== PL.goal) return "";
-    PL.given = true; planLibPaint();
-    var t = PL.cards.map(cardLine).join("\n\n");
-    return "PROVEN CARDS from the library (each fix was tested in the Sandbox); use one if it fits this job and name its id:\n" + t.slice(0, 1800) + "\n\n";
+  /* opt.recipes === false: the caller already gives the model the pack's cards (the offline plan does) */
+  W.pmPlanCardsText = function (opt) {
+    var g = doc.getElementById("goal"), goal = g ? g.value.trim() : "", rec = !(opt && opt.recipes === false) ? PL.recipes : [];
+    if ((!PL.cards.length && !rec.length) || goal !== PL.goal) return "";
+    var out = PL.policy ? PL.policy + "\n" : "";
+    if (PL.cards.length) { PL.given = true; planLibPaint(); out += "PROVEN CARDS from the library (each fix was tested in the Sandbox); use one if it fits this job and name its id:\n" + PL.cards.map(cardLine).join("\n\n").slice(0, 1800) + "\n"; }
+    if (rec.length) out += rec.map(function (r) { return r.text; }).join("\n\n").slice(0, 1800) + "\n";
+    return out + "\n";
   };
   W.pmPlanLibHtml = function () {
     if (!PL.cards.length) return "";
@@ -9584,17 +9589,20 @@ familyRunCheck();
   doc.addEventListener("click", function (ev) { var b = ev.target && ev.target.closest && ev.target.closest("[data-plancard]"); if (!b) return; ev.preventDefault(); openCard(b.getAttribute("data-plancard")); }, true);
   var basePlan = W.planGoal;
   if (typeof basePlan === "function") W.planGoal = function () {
-    var self = this, args = arguments, g = doc.getElementById("goal"), goal = g ? g.value.trim() : "", ML = mod("MeridianLibrary");
-    PL = { goal: goal, cards: [], given: false }; planLibPaint();
-    if (!goal || !ML || !ML.search) return basePlan.apply(self, args);
+    var self = this, args = arguments, g = doc.getElementById("goal"), goal = g ? g.value.trim() : "", RT = mod("MeridianRouter");
+    PL = { goal: goal, cards: [], recipes: [], policy: "", given: false }; planLibPaint();
+    if (!goal || !RT || !RT.route) return basePlan.apply(self, args);
     var went = false;
-    function go(cards) {
+    function go(r) {
       if (went) return; went = true;
-      PL.cards = (cards || []).filter(function (c) { return c && c.id && (c.tier === "proven" || !c.tier); }).slice(0, 3);
+      if (r && !r.empty) {
+        PL.cards = (r.proven || []).map(function (x) { return x.card; }).filter(function (c) { return c && c.id && (c.tier === "proven" || !c.tier); }).slice(0, 3);
+        PL.recipes = r.recipes || []; PL.policy = r.policy || "";
+      }
       planLibPaint(); basePlan.apply(self, args);
     }
-    setTimeout(function () { go([]); }, 1500);   /* a slow library never holds the plan back */
-    try { Promise.resolve(ML.search(goal, { limit: 3 })).then(go, function () { go([]); }); } catch (e) { go([]); }
+    setTimeout(function () { go(null); }, 1500);   /* a slow library never holds the plan back */
+    try { Promise.resolve(RT.route(goal, { kind: "plan" })).then(go, function () { go(null); }); } catch (e) { go(null); }
   };
 })();
 </script>

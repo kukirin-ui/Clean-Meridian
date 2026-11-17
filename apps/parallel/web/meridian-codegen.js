@@ -10,7 +10,9 @@
    Size: up to 1000 lines in one go. Above that (or when the local model's context is too small for one go) the model
    first lists the parts (one module/file each), then writes one part at a time; each part is tested in the Sandbox
    (with the parts before it) before the next is written. Up to 5000 lines in total.
-   Tests are the specification: a fix may change program files, never the test files written in round 1. */
+   Tests are the specification: a fix may change program files, never the test files written in round 1.
+   Each part (one go: the whole program) gets one focused skill card from the ICM router (meridian-router.js, kind "code")
+   as a strict contract; report.contracts and the library cards' tools ("card:<id>": version) record which version. */
 (function () {
   "use strict";
   if (window.MeridianCodegen) return;
@@ -254,6 +256,26 @@
     return round(1, files, null);
   }
 
+  /* ---------- the ICM router: one focused skill card (a strict contract) per part, or none ---------- */
+  var ROUTE_MS = 2500;
+  function contract(prompt, lang, part) {
+    var R = W.MeridianRouter, none = { text: "", used: [] };
+    if (!R || typeof R.route !== "function") return Promise.resolve(none);
+    var late = new Promise(function (res) { setTimeout(function () { res(null); }, ROUTE_MS); });   /* never holds the run back */
+    return Promise.race([Promise.resolve(R.route(prompt, { kind: "code", lang: lang, part: part || null })), late])
+      .then(function (r) { return r && !r.empty ? { text: "\n\nSkill card for this part (picked by the ICM router):\n" + r.text, used: r.used } : none; }, function () { return none; });
+  }
+  /* a passing part that relied on cards is kept in the Sandbox's proven/ folder with those cards' versions, so that
+     MeridianRouter.recheck can run its tests again when one of the cards changes (an older chunk must not break silently) */
+  function keepPart(lang, files, used, label) {
+    var S = W.MeridianSandbox; if (!used.length || !S || typeof S.keep !== "function") return;
+    var c = L[lang], all = merge(EXTRA_FILES[lang] || [], files);
+    var cs = { id: ("code-" + Date.now().toString(36) + "-" + label).replace(/[^A-Za-z0-9_-]/g, "-").slice(0, 64), lang: lang, size: lineCount(all),
+      files: all.map(function (f) { return { path: f.path, clean: f.text, broken: f.text }; }), run: { build: c.build, cmd: c.cmd, timeoutS: timeoutFor(lang), buildTimeoutS: timeoutFor(lang) * 2, memMB: 1024 },
+      expect: "", faults: [], error: null, source: "code", cards: used, created: Date.now() };
+    Promise.resolve(S.keep(cs, all)).catch(function () { });
+  }
+
   /* ---------- cards for MeridianLibrary (source "code"): one per fix the Sandbox proved ---------- */
   function hash(s) { var h = 2166136261; s = String(s); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16); }
   function signature(err) {
@@ -274,7 +296,8 @@
       });
       if (!best) return null;
       return { kind: "fix", tier: "proven", lang: lang, error: { signature: signature(p.error), text: tail(p.error, 1200) }, wrong: best.wrong.slice(0, 4000), fixed: best.fixed.slice(0, 4000),
-        file: best.file, line: best.line, lines: best.fixed.split("\n").length, test: { cmd: (c.build ? c.build + " && " : "") + c.cmd, hash: hash(testText) }, tools: {}, source: "code", app: "parallel", at: Date.now() };
+        file: best.file, line: best.line, lines: best.fixed.split("\n").length, test: { cmd: (c.build ? c.build + " && " : "") + c.cmd, hash: hash(testText) },
+        tools: W.MeridianRouter && p.cards ? W.MeridianRouter.toolsOf(p.cards) : {}, source: "code", app: "parallel", at: Date.now() };   /* "card:<id>": version of the part's contract */
     }).filter(Boolean);
   }
   function putCards(cards) {
@@ -289,7 +312,8 @@
     o = o || {}; stopped = false;
     var lang = L[o.lang] ? o.lang : "python", lines = capLines(o.maxLines), emit = typeof o.onProgress === "function" ? function (x) { try { o.onProgress(x); } catch (e) { } } : function () { };
     var src = sources(), via = o.via === "online" ? "online" : o.via === "local" ? "local" : src.local ? "local" : "online";
-    var report = { lang: lang, lines: lines, via: via, model: via === "online" ? (src.online || {}).name : (src.local || {}).name, parts: [], attempts: [], failures: [], cards: [], note: "" };
+    /* contracts: [{ part, cards: [{ id, version, src }] }], the router cards each part was written with (one-go: part "") */
+    var report = { lang: lang, lines: lines, via: via, model: via === "online" ? (src.online || {}).name : (src.local || {}).name, parts: [], attempts: [], failures: [], cards: [], contracts: [], note: "" };
     function finish(ok, files, note) {
       report.note = note || ""; report.lines = lineCount(files);
       if (!ok) { var last = report.attempts[report.attempts.length - 1]; report.failures = last && !last.ok ? [(last.part ? last.part + ": " : "") + (last.timedOut ? "timed out" : (last.phase === "build" ? "build failed" : "tests failed") + " (exit " + last.exit + ")") + (last.err || last.out ? "\n" + tail(last.err || last.out, 800) : "")] : [note || "Not proven in the Sandbox."]; }
@@ -322,8 +346,11 @@
     var oneGo = Math.max(100, Math.min(ONE_GO, budget));
     if (lines <= oneGo) {
       emit({ step: "write", part: "" });
-      return ask([{ role: "system", content: sysPrompt(lang) }, { role: "user", content: writePrompt(prompt, lang, lines) }], { via: via, maxTokens: Math.min(16384, (lines + testLines(lines)) * 14 + 400) })
-        .then(function (m) {
+      var kn0 = null;
+      return contract(prompt, lang, null).then(function (kn) {
+        kn0 = kn; report.contracts.push({ part: "", cards: kn.used });
+        return ask([{ role: "system", content: sysPrompt(lang) }, { role: "user", content: writePrompt(prompt, lang, lines) + kn.text }], { via: via, maxTokens: Math.min(16384, (lines + testLines(lines)) * 14 + 400) });
+      }).then(function (m) {
           return oneRun(m);
         }).then(unplug, function (e) { unplug(); throw e; });
       function oneRun(m) {
@@ -331,7 +358,11 @@
           var files = filesOf(m.text);
           if (!files.length) return finish(false, [], "The model's answer had no files in the asked form.");
           if (!files.some(function (f) { return L[lang].isTest.test(f.path); })) return finish(false, files, "The model wrote no tests (" + L[lang].test + "), so nothing could be proven.");
-          return prove(lang, files, via, prompt, "", emit).then(function (r) { report.attempts = r.attempts; proven = r.proven; return done(r, r.files); });
+          return prove(lang, files, via, prompt, "", emit).then(function (r) {
+            report.attempts = r.attempts; proven = r.proven; proven.forEach(function (p) { p.cards = kn0.used; });
+            if (r.ok) keepPart(lang, r.files, kn0.used, "all");
+            return done(r, r.files);
+          });
       }
     }
     /* in parts: the plan, then one part at a time, each tested before the next */
@@ -346,14 +377,20 @@
         if (k >= plan.length) return done({ ok: true }, files);
         if (stopped) return done({ ok: false, stopped: true }, files);
         emit({ step: "write", part: plan[k].path, k: k, of: plan.length });
-        return ask([{ role: "system", content: sysPrompt(lang) }, { role: "user", content: partPrompt(prompt, lang, plan[k], plan, sigsOf(files, lang), k) }],
-          { via: via, maxTokens: Math.min(16384, (plan[k].lines + testLines(plan[k].lines)) * 14 + 400) }).then(function (a) {
+        var kn = null;
+        return contract(prompt, lang, { path: plan[k].path, what: plan[k].what, k: k, of: plan.length }).then(function (x) {
+          kn = x; report.parts[k].cards = x.used; report.contracts.push({ part: plan[k].path, cards: x.used });
+          return ask([{ role: "system", content: sysPrompt(lang) }, { role: "user", content: partPrompt(prompt, lang, plan[k], plan, sigsOf(files, lang), k) + x.text }],
+            { via: via, maxTokens: Math.min(16384, (plan[k].lines + testLines(plan[k].lines)) * 14 + 400) });
+        }).then(function (a) {
           if (!a.ok) return finish(false, files, "Part " + plan[k].path + ": " + a.err);
           var got = filesOf(a.text);
           if (!got.length) return finish(false, files, "Part " + plan[k].path + ": the answer had no files in the asked form.");
           return prove(lang, merge(files, got), via, prompt, plan[k].path, emit).then(function (r) {
+            r.proven.forEach(function (p) { p.cards = kn.used; });
             report.attempts = report.attempts.concat(r.attempts); proven = proven.concat(r.proven); report.parts[k].ok = r.ok;
             files = r.files;
+            if (r.ok) keepPart(lang, files, kn.used, "p" + (k + 1));
             if (!r.ok) return done(r, files);
             return next(k + 1);
           });
