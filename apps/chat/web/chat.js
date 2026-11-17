@@ -1986,7 +1986,7 @@ function meshLoad(m) {
       clearInterval(t);
       if (!st || !st.done) jobGiveUp();
       const out = st && st.done ? String(st.out || "") : "";
-      if (/READY/.test(out)) { const nc = out.match(/NCTX (\d+)/); m.nctx = nc ? Number(nc[1]) : 0; m.ctxAsked = meshTuneFor(m).ctx; X.mesh.loaded = m.id; m.missing = false; m.ran = /BACKEND cpu\+gpu/.test(out) ? "CPU+GPU" : /BACKEND cpu/.test(out) ? "CPU" : "GPU"; m.note = (out.match(/NOTE ([^\n]*)/) || [])[1] || ""; saveX(); resolve({ ok: true }); if (!busy) setTimeout(readerKick, 400); return; }
+      if (/READY/.test(out)) { const nc = out.match(/NCTX (\d+)/); m.nctx = nc ? Number(nc[1]) : 0; m.ctxAsked = meshTuneFor(m).ctx; m.sig = tuneSig(meshTuneFor(m)); X.mesh.loaded = m.id; m.missing = false; m.ran = /BACKEND cpu\+gpu/.test(out) ? "CPU+GPU" : /BACKEND cpu/.test(out) ? "CPU" : "GPU"; m.note = (out.match(/NOTE ([^\n]*)/) || [])[1] || ""; saveX(); resolve({ ok: true }); if (!busy) setTimeout(readerKick, 400); return; }
       X.mesh.loaded = ""; saveX();
       if (/MISSING/.test(out) && OLD_BUILTIN.indexOf(m.id) >= 0) { X.mesh.models = X.mesh.models.filter(function (x) { return x !== m; }); saveX(); resolve({ ok: false, missing: true, msg: m.name + " was a built-in example and its file is not on the phone, so it was removed from the list." }); }
       else if (/MISSING/.test(out)) { m.missing = true; saveX(); resolve({ ok: false, missing: true, msg: m.name + (": the file is not on the phone (" + meshPath(m.file) + "). Fix the path in Models, or remove it.") }); }
@@ -2011,6 +2011,11 @@ function readerModel() { const r = pipeModel(pipeState().reader), f = fixerModel
    flags, cores) comes from the model's own llama.cpp settings. */
 const READER_DEF = { ctx: 8192, threads: 2, backend: "cpu", think: false };
 function readerRt() { const rt = pipeState().rt || {}; return { ctx: Number(rt.ctx) || READER_DEF.ctx, threads: Number(rt.threads) || READER_DEF.threads, backend: /^(cpu|gpu|hybrid|auto)$/.test(rt.backend) ? rt.backend : READER_DEF.backend, think: rt.think === true }; }
+/* what a server was started with: a running model whose settings changed since shows "Restart with the new settings" */
+function tuneSig(tu) { return JSON.stringify([tu.ctx, tu.threads, tu.backend, tu.ngl, tu.cores, tu.ctk, tu.fa, tu.b, tu.ub, tu.n, tu.think, tu.extra, tu.adv]); }
+/* no record at all (started by an older Chat) counts as old too: one restart and it is known */
+function fixerStale(m) { return !!(m && X.mesh.loaded === m.id && m.sig !== tuneSig(meshTuneFor(m))); }
+function readerStale() { const p = pipeState(), m = readerModel(); return !!(m && p.up === m.id && p.sig !== tuneSig(readerTune(m))); }
 function readerTune(m) {
   const tu = meshTuneFor(m), rt = readerRt();
   tu.ctx = rt.ctx; tu.threads = rt.threads; tu.backend = rt.backend; tu.think = rt.think;
@@ -2041,7 +2046,7 @@ function readerStart() {
     const out = String(r.out || ""), p = pipeState();
     if (/READY/.test(out)) {
       const nc = out.match(/NCTX (\d+)/);
-      p.up = m.id; p.nctx = nc ? Number(nc[1]) : 0; p.ran = /BACKEND cpu\+gpu/.test(out) ? "CPU+GPU" : /BACKEND cpu/.test(out) ? "CPU" : "GPU";
+      p.up = m.id; p.nctx = nc ? Number(nc[1]) : 0; p.sig = tuneSig(readerTune(m)); p.ran = /BACKEND cpu\+gpu/.test(out) ? "CPU+GPU" : /BACKEND cpu/.test(out) ? "CPU" : "GPU";
       p.note = (out.match(/NOTE ([^\n]*)/) || [])[1] || ""; saveX(); brainSync();
       return { ok: true };
     }

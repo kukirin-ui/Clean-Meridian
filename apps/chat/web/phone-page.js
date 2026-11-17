@@ -205,6 +205,7 @@
     });
     h += '<div class="x-btns"><button type="button" class="x-btn ghost" id="pgfit">Fit check</button>'
       + (m ? '<button type="button" class="x-btn ghost" data-xmbench="' + X.mesh.models.indexOf(m) + '"' + (benchBusy ? " disabled" : "") + '>' + (benchBusy === m.id ? "Testing…" : "Speed test") + '</button>' : '') + '</div>';
+    if (m && fixerStale(m)) h += '<p class="pg-note">' + esc(m.name) + ' runs with older settings than the ones shown.</p><div class="x-btns"><button type="button" class="x-btn" id="pgrestart1">Restart with the new settings</button></div>';
     h += missingNote();
     return card("bolt", "Local model", "llama.cpp in Termux", "", h);
   }
@@ -266,6 +267,7 @@
       + '<div class="pg-row2"><label>Context (-c) <em data-pgvx="rctx">' + rt.ctx + ' tokens</em></label>' + range('data-pprt="ctx" data-pgunit=" tokens"', rt.ctx, 1024, 32768, 1024) + '</div>'
       + '<div class="pg-row2"><label>Threads (-t) <em data-pgvx="rthr">' + rt.threads + '</em></label>' + range('data-pprt="threads" data-pgunit=""', rt.threads, 1, nC, 1) + '</div>'
       + '<p class="pg-note">Thinking stays off for the reader. KV cache, flags and cores come from the model\'s own llama.cpp settings. A change restarts a running reader.</p></details>';
+    if (readerStale() || fixerStale(fx)) h += '<p class="pg-note">' + (fixerStale(fx) && readerStale() ? "Both servers run" : fixerStale(fx) ? "The fixer runs" : "The reader runs") + ' with older settings than the ones shown.</p><div class="x-btns"><button type="button" class="x-btn" id="pprestart">Restart with the new settings</button></div>';
     h += '<div class="x-btns"><button type="button" class="x-btn ghost" id="ppload"' + (fx ? "" : " disabled") + '>Load both now</button>'
       + '<button type="button" class="x-btn ghost" id="ppbench"' + (rdOk || fx ? "" : " disabled") + (benchBusy ? " disabled" : "") + '>' + (benchBusy && ((rdOk && benchBusy === rdOk.id) || (fx && benchBusy === fx.id)) ? "Testing…" : "Test both") + '</button></div>';
     h += '<p class="pg-note">The reader is a small, fast model: it only reads the error and finds the place. The fixer writes the fix. Both stay in RAM; they never compute at the same moment. Chat\'s own answers use the fixer\'s server too, so chatting with another model swaps the fixer out until it loads again. Test both runs one speed test after the other; the models load again when needed.</p>';
@@ -401,11 +403,25 @@
         var p = pipeState(), k = el.getAttribute("data-pprt"); p.rt = Object.assign({}, p.rt || {}); p.rt[k] = k === "backend" ? el.value : Number(el.value); saveX();
         if (p.up && readerModel()) { if (termuxFree()) { toast("Restarting the reader with the new settings…"); readerStart().then(function (r2) { paint(); if (!r2.ok) toast(String(r2.msg).split("\n")[0]); }); } else toast("Saved. Applies when the reader starts next."); }
         else toast("Saved. Applies when the reader starts.");
+        paint();
       };
     });
     var ppl = document.getElementById("ppload"); if (ppl) ppl.onclick = function () { pipeLoad(); };
+    /* restart what runs with old settings: the fixer through a normal load, then the reader */
+    var ppr = document.getElementById("pprestart");
+    if (ppr) ppr.onclick = function () {
+      if (!termuxFree()) { toast("Termux is busy. Try again when it is free."); return; }
+      ppr.disabled = true; ppr.textContent = "Restarting…";
+      var fx = fixerModel(), first = fixerStale(fx) ? (X.mesh.loaded = "", meshLoad(fx)) : Promise.resolve({ ok: true });
+      first.then(function (r1) {
+        if (!r1.ok) { toast(String(r1.msg || "The fixer did not start.").split("\n")[0]); paint(); return; }
+        return (readerStale() || !pipeState().up ? readerStart() : Promise.resolve({ ok: true })).then(function (r2) { if (!r2.ok) toast(String(r2.msg).split("\n")[0]); paint(); });
+      });
+    };
     var ppb = document.getElementById("ppbench"); if (ppb) ppb.onclick = function () { ppb.disabled = true; ppb.textContent = "Testing…"; pipeBench(); };
     var ref = document.getElementById("pgref"); if (ref) ref.onclick = function () { pg.core = null; readCore(function () { paint(); }); };
+    var r1 = document.getElementById("pgrestart1");
+    if (r1) r1.onclick = function () { var m = focus(); if (!m || !termuxFree()) { toast("Termux is busy. Try again when it is free."); return; } r1.disabled = true; r1.textContent = "Restarting…"; X.mesh.loaded = ""; meshLoad(m).then(function (r) { if (!r.ok) toast(String(r.msg || "").split("\n")[0]); if (pipeState().reader) readerKick(); paint(); }); };
     var rm = document.getElementById("pgrmmiss");
     if (rm) rm.onclick = function () {
       var gone = meshModels().filter(function (m) { return m.missing; }), ids = gone.map(function (m) { return m.id; });
