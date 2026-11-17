@@ -23,6 +23,10 @@
                Replies that are not JSON are still read: a JSON object inside text or a fence, the old EDIT blocks, a
                fenced code block for a single suggested region, or a whole small file.
      4. apply  regions go back into the whole file, bottom-up, only inside the lines the model was shown.
+   Two-model pipeline (2.6.7): when Chat publishes a reader model in prm.engine.reader, step 2 asks it first (JSON schema,
+   20 s cap) where the bug is; a checked answer replaces Diagnose's reading and guessed regions, and the fixer is shown only
+   the reader's region plus the definitions it uses. No reader, a late or an invalid answer: steps 1-4 as before.
+   Every result carries reader: { name, ms, kind, summary, used, why } (null when Chat runs no reader).
    The prompt also carries what the ICM router (meridian-router.js, kind "diagnose") picked for the error: proven fixes, the
    pinned skill card for the language (types, interfaces, errors) and a recipe, or nothing; cards = [{ id, version, src }].
    The case's faults list is never read here: it is the generator's answer key, and Diagnose must find the fault from the
@@ -293,13 +297,15 @@
     return "An earlier attempt was tested and failed. " + (out.length ? "It changed:\n" + out.join("\n\n") : "It changed nothing.") +
       "\nThe test run then printed:\n" + (err || "(no output)") + "\nDo not repeat that attempt; fix the real cause.";
   }
-  /* x: { regions, ok, feedback, goal } (all optional, so the old five-argument call still works) */
+  /* x: { regions, ok, feedback, goal, reader } (all optional, so the old five-argument call still works) */
   function prompt(c, files, sl, reading, knowledge, x) {
     x = x || {};
     var lang = LABEL[c.lang] || c.lang, parts = [], ok = x.ok || function () { return true; };
     parts.push("Language: " + lang + ". Build: " + ((c.run && c.run.build) || "(none)") + ". Run: " + ((c.run && c.run.cmd) || "") + ".");
     parts.push("The program fails. What the real run printed (exit " + (c.error && c.error.exit != null ? c.error.exit : "?") + ", from " + ((c.error && c.error.tool) || "the run") + "):\n" + errorPart(c));
     if (reading) parts.push("Diagnose's reading of the error: " + reading);
+    /* the reader's answer replaces Diagnose's own reading and guessed regions (two-model pipeline) */
+    if (x.reader) parts.push("Where the bug is (a reader model's reading): kind " + x.reader.kind + ", " + x.reader.file + " line " + x.reader.line + ". " + x.reader.summary.replace(/([^.!?])$/, "$1."));
     /* it ran to the end but printed the wrong thing: the expected output is the test it failed, as a user's test would show */
     if (c.error && Number(c.error.exit) === 0 && c.expect) parts.push("It runs, but its output is wrong. The expected output starts:\n" + String(c.expect).split("\n").slice(0, 15).join("\n"));
     var code = sl.segs.map(function (s) { var f = fileOf(files, s.file); return "=== " + s.file + " lines " + s.a + "-" + s.b + " of " + f.L.length + " ===\n" + numbered(f, s); }).join("\n\n");
@@ -314,7 +320,7 @@
       (may.length < files.length ? " Only " + may.join(", ") + " may change; the other files are shown for reference and stay as they are." : "") +
       " Rewrite whole regions: for each region give its first and last line number and ALL of its new lines (the whole function or block, not only the changed line)," +
       " with the original indentation and without the line numbers. 1 to " + MAX_REGIONS + " regions, only lines that are shown." +
-      (regs.length ? "\nThe regions around the error: " + regs.map(function (r) { return r.file + " " + r.a + "-" + r.b + (r.name ? " (" + r.name + ")" : ""); }).join(", ") + "." : "") +
+      (regs.length ? (x.reader ? "\nThe region to rewrite: " : "\nThe regions around the error: ") + regs.map(function (r) { return r.file + " " + r.a + "-" + r.b + (r.name ? " (" + r.name + ")" : ""); }).join(", ") + "." : "") +
       "\nReply with one JSON object and nothing else, in this form:\n" +
       JSON.stringify({ cause: "<one sentence: what is wrong>", regions: [{ file: first.file, start: first.a, end: first.b, code: "<all new lines for " + first.a + "-" + first.b + ">" }] }));
     return { system: "You fix bugs in programs. You answer only with one JSON object.", user: parts.join("\n\n") };
@@ -464,24 +470,25 @@
         if (useSchema) body.response_format = { type: "json_schema", json_schema: { name: "fix", strict: true, schema: p.schema } };
         var url = String(eng.url).replace(/\/+$/, "") + "/chat/completions";
         if (W.MeridianWork.start("http", id, JSON.stringify({ url: url, body: JSON.stringify(body) })) !== "ok") { reject(new Error("Meridian Core did not take the request.")); return; }
+        var who = p.label || "Chat's model", lim = p.until || t0 + ASK_MS;   /* the reader passes its own label and deadline */
         var timer = setInterval(function () {
           var rec = null; try { var e = W.MeridianBus.read("tlm.work.parallel", id); rec = e ? e.data : null; } catch (e2) { rec = null; }
           if (rec && rec.state !== "running") {
             clearInterval(timer);
-            if (rec.state !== "done") { reject(new Error(rec.err || "Chat's model did not answer.")); return; }
-            if (Number(rec.code) >= 400) { var x = new Error("Chat's model answered HTTP " + rec.code + "."); x.refused = useSchema; reject(x); return; }
+            if (rec.state !== "done") { reject(new Error(rec.err || who + " did not answer.")); return; }
+            if (Number(rec.code) >= 400) { var x = new Error(who + " answered HTTP " + rec.code + "."); x.refused = useSchema; reject(x); return; }
             try {
               var m = (((JSON.parse(rec.text || "{}").choices || [])[0] || {}).message) || {};
               /* thinking that came back apart from the answer is kept wrapped, so an answer-less reply can be told apart */
               resolve(String(m.content || "") || (m.reasoning_content ? "<think>" + m.reasoning_content + "</think>" : ""));
-            } catch (e3) { reject(new Error("Chat's model sent something that is not an answer.")); }
+            } catch (e3) { reject(new Error(who + " sent something that is not an answer.")); }
             return;
           }
-          if (Date.now() - t0 > ASK_MS) { clearInterval(timer); try { W.MeridianWork.cancel(id); } catch (e4) { } reject(new Error("Chat's model did not answer in time.")); }
+          if (Date.now() > lim) { clearInterval(timer); try { W.MeridianWork.cancel(id); } catch (e4) { } var t = new Error(who + " did not answer in time."); t.late = true; reject(t); }
         }, 700);
       });
     }
-    return once(!!p.schema).catch(function (e) { if (e && e.refused) return once(false); throw e; });
+    return once(!!p.schema).catch(function (e) { if (e && e.refused && (!p.until || Date.now() < p.until)) return once(false); throw e; });
   }
   /* The online platform through Parallel's own ask channel. Its native side frames the text for shell answers; the reply
      comes back as { answer, steps }, so both are joined before the JSON (or EDIT blocks) is read. No schema here: the
@@ -515,13 +522,150 @@
   /* ---------- the ICM router: proven fixes for this error, the one skill card for this language's types, interfaces and
      errors, and a recipe; nothing when nothing scores high enough. A slow library never holds Diagnose back. ---------- */
   var ROUTE_MS = 2500;
-  function knowledgeFor(c, files, sl) {
+  /* rd: the reader's answer or null. With one, its kind and symbols go into the error the router matches on (the router
+     reads error.text's key lines plus error.signature), so recipes and proven fixes for that kind of error rank first. */
+  function knowledgeFor(c, files, sl, rd) {
     var R = W.MeridianRouter, none = { text: "", used: [] };
     if (!R || typeof R.route !== "function") return Promise.resolve(none);
     var shown = sl.segs.map(function (s) { var f = fileOf(files, s.file); return f ? f.L.slice(s.a - 1, s.b).join("\n") : ""; }).join("\n");
+    var err = c.error, q = { kind: "diagnose", lang: c.lang, error: err, slice: shown };
+    if (rd) {
+      err = Object.assign({}, c.error || {}); err.signature = [err.signature || "", rd.kind + " error", rd.symbols.join(" ")].filter(Boolean).join(" ");
+      q.error = err; q.readerKind = rd.kind; q.symbols = rd.symbols;
+    }
     var late = new Promise(function (res) { setTimeout(function () { res(null); }, ROUTE_MS); });
-    return Promise.race([Promise.resolve(R.route(errorPart(c), { kind: "diagnose", lang: c.lang, error: c.error, slice: shown })), late])
+    return Promise.race([Promise.resolve(R.route(errorPart(c), q)), late])
       .then(function (r) { return r && !r.empty ? { text: r.text, used: r.used } : none; }, function () { return none; });
+  }
+
+  /* ---------- the reader (two-model pipeline): a small fast model says where the bug is, the fixer only rewrites ----------
+     prm.engine.reader = { url, name, ctx } is a second llama-server Chat runs (port 8081) when a reader model is picked in
+     Tweaks. Asked through the same Core "http" path as the fixer, with the contract's JSON schema enforced, thinking off,
+     temperature 0.1 and 300 tokens: it never writes code, it only answers { file, line, start, end, kind, symbols, summary }.
+     Its answer is checked against the real files before it is used; a slow (over READER_MS), failed or invalid answer
+     leaves Diagnose on its own localization, exactly as without a reader. */
+  var READER_MS = 20000, READER_TOKENS = 300, READER_LINES = 240, READER_ERR = 2000, READER_CTX = 3;
+  var READER_KINDS = ["syntax", "name", "import", "type", "logic", "null", "resource", "overflow", "test", "other"];
+  function readerEngine() {
+    try { var e = W.MeridianBus && W.MeridianBus.read("prm.engine"), r = e && e.data && e.data.reader; return r && r.url ? r : null; } catch (x) { return null; }
+  }
+  function hasReader() { return !!readerEngine() && coreReady(); }
+  function readerSchema(paths) {
+    return { type: "object", additionalProperties: false, required: ["file", "line", "start", "end", "kind", "symbols", "summary"], properties: {
+      file: { type: "string", enum: paths }, line: { type: "integer", minimum: 1 }, start: { type: "integer", minimum: 1 }, end: { type: "integer", minimum: 1 },
+      kind: { type: "string", enum: READER_KINDS }, symbols: { type: "array", maxItems: 8, items: { type: "string", maxLength: 60 } },
+      summary: { type: "string", maxLength: 300 } } };
+  }
+  /* the reader sees the slice Diagnose already cut (the named lines, their functions, what they call), cut further to what
+     its context holds: segments holding a named line first, a too-long one cut around its line */
+  function readerSegs(sl, budget) {
+    if (count(sl.segs) <= budget) return sl.segs;
+    var h = sl.hits, out = [], left = budget;
+    function holds(s) { return h.some(function (x) { return x.file === s.file && x.line >= s.a && x.line <= s.b; }); }
+    sl.segs.filter(holds).concat(sl.segs.filter(function (s) { return !holds(s); })).forEach(function (s) {
+      if (left < 10) return;
+      var n = s.b - s.a + 1, a = s.a, b = s.b;
+      if (n > left) { var at = (h.filter(function (x) { return x.file === s.file && x.line >= s.a && x.line <= s.b; })[0] || { line: s.a }).line; a = Math.max(s.a, at - Math.floor(left / 2)); b = Math.min(s.b, a + left - 1); }
+      out.push({ file: s.file, a: a, b: b }); left -= b - a + 1;
+    });
+    return out.sort(function (x, y) { return x.file === y.file ? x.a - y.a : 0; });
+  }
+  /* q: "fix" (where is the bug, in the files that may change) or "test" (is the cause in a test file or the program?) */
+  function readerPrompt(c, files, segs, paths, q) {
+    var t = errorPart(c); if (t.length > READER_ERR) t = t.slice(0, READER_ERR / 4) + "\n[...]\n" + t.slice(-READER_ERR * 3 / 4);
+    var parts = ["Language: " + (LABEL[c.lang] || c.lang) + ". Run: " + ((c.run && c.run.cmd) || "") + ".", "The program fails. The run printed:\n" + t];
+    if (c.error && Number(c.error.exit) === 0 && c.expect) parts.push("It runs, but its output is wrong. The expected output starts:\n" + String(c.expect).split("\n").slice(0, 8).join("\n"));
+    parts.push("The code (each line starts with its line number and \"| \"):\n" + segs.map(function (s) { var f = fileOf(files, s.file); return "=== " + s.file + " lines " + s.a + "-" + s.b + " of " + f.L.length + " ===\n" + numbered(f, s); }).join("\n\n"));
+    parts.push((q === "test" ? "Is the cause in a test file (the test itself is broken: it fails before it checks the program; then kind is \"test\") or in the program? Point at the line of the cause."
+        : "Where is the cause of the failure" + (paths.length < files.length ? " (in " + paths.join(", ") + ")" : "") + "? Point at the line of the cause.") +
+      " start and end: the smallest block around it that must be rewritten (at most " + REGION_MAX + " lines). symbols: the names involved. summary: one or two sentences, what is wrong and where. Do not write code.\nReply with one JSON object and nothing else:\n" +
+      JSON.stringify({ file: paths[0], line: 1, start: 1, end: 1, kind: "logic", symbols: ["<name>"], summary: "<what is wrong and where>" }));
+    return { system: "You read a failing program and say where the bug is. You never write code. You answer only with one JSON object.", user: parts.join("\n\n") };
+  }
+  /* the reader's reply -> { ok, ans: { file, line, start, end, kind, symbols, summary }, why } checked against the files */
+  function readerCheck(raw, files, paths, lang) {
+    var j = jsonOf(stripThink(raw), function (v) { return v && typeof v === "object" && !Array.isArray(v) && (v.line != null || v.start != null); });
+    if (!j) return { ok: false, why: "the reply was not the asked JSON" };
+    var f = j.file ? matchFile(j.file, files) : files.length === 1 ? files[0] : null;
+    if (!f) return { ok: false, why: "it named a file that is not in the program (" + String(j.file || "none").slice(0, 60) + ")" };
+    if (paths.indexOf(f.path) < 0) return { ok: false, why: "it named " + f.path + ", which may not change" };
+    var n = f.L.length, line = Math.round(Number(j.line)), a = Math.round(Number(j.start)), b = Math.round(Number(j.end)), notes = [];
+    if (!(a >= 1)) a = line; if (!(b >= 1)) b = line;
+    if (!(line >= 1) && a >= 1 && a <= n) line = a;   /* no line given: the block's first line */
+    if (!(line >= 1 && line <= n)) return { ok: false, why: "line " + j.line + " is outside " + f.path + " (" + n + " lines)" };
+    if (a > b) return { ok: false, why: "start " + a + " is after end " + b };
+    if (b < 1 || a > n) return { ok: false, why: "lines " + a + "-" + b + " are outside " + f.path };
+    if (a < 1 || b > n) { a = Math.max(1, a); b = Math.min(n, b); notes.push("region clamped to the file"); }
+    if (line < a || line > b) { a = Math.min(a, line); b = Math.max(b, line); notes.push("region widened to hold line " + line); }
+    if (b - a + 1 > REGION_MAX) {   /* a huge region is no localization: the function around the line, or a few lines */
+      var blk = enclosing(f.L, line, lang);
+      if (blk && blk[1] - blk[0] < REGION_MAX) { a = blk[0]; b = blk[1]; } else { a = Math.max(1, line - REGION_AROUND); b = Math.min(n, line + REGION_AROUND); }
+      while (b > line && !String(f.L[b - 1]).trim()) b--;   /* a Python block ends at the next header, after its blank lines */
+      notes.push("region narrowed to " + a + "-" + b);
+    }
+    var summary = String(j.summary == null ? "" : j.summary).replace(/\s+/g, " ").trim().slice(0, 300);
+    if (!summary) return { ok: false, why: "the reply had no summary" };
+    var kind = READER_KINDS.indexOf(String(j.kind)) >= 0 ? String(j.kind) : "other";
+    var symbols = (Array.isArray(j.symbols) ? j.symbols : []).map(function (x) { return String(x).trim(); }).filter(function (x) { return /^[A-Za-z_$][\w$.:]{0,59}$/.test(x); }).slice(0, 8);
+    return { ok: true, ans: { file: f.path, line: line, start: a, end: b, kind: kind, symbols: symbols, summary: summary }, why: notes.join("; ") };
+  }
+  /* -> Promise<null (no reader) | { info: { name, ms, kind, summary, used, why }, ans (only when used) }>. One answer per
+     error, files and question is kept, so the candidates and the self-debug ask of one case do not ask it again. */
+  var readerMemo = [];
+  function readerAsk(c, files, sl, ok, q) {
+    var rd = readerEngine(); if (!rd) return Promise.resolve(null);
+    var name = rd.name || "reader", info = { name: name, ms: 0, kind: "", summary: "", used: false, why: "" };
+    if (!coreReady()) { info.why = "Meridian Core is not reachable"; return Promise.resolve({ info: info }); }
+    var paths = files.map(function (f) { return f.path; }).filter(ok);
+    var key = hashText([q, name, paths.join(","), errorPart(c)].concat(files.map(function (f) { return f.path + "\n" + f.L.join("\n"); })).join("\u0000"));
+    var memo = readerMemo.filter(function (m) { return m.key === key; })[0];
+    if (memo) return Promise.resolve({ info: Object.assign({}, memo.res.info, { cached: true }), ans: memo.res.ans });
+    var ctx = Number(rd.ctx) || 4096, budget = Math.max(40, Math.min(READER_LINES, Math.floor((ctx - READER_TOKENS - READER_ERR / 3 - 500) / 12)));
+    var p = readerPrompt(c, files, readerSegs(sl, budget), paths, q), t0 = Date.now();
+    p.schema = readerSchema(paths); p.temperature = 0.1; p.maxTokens = READER_TOKENS; p.until = t0 + READER_MS; p.label = "The reader model";
+    var late = new Promise(function (res, rej) { setTimeout(function () { rej(new Error("The reader model did not answer in time.")); }, READER_MS + 1500); });
+    return Promise.race([askCore(p, rd), late]).then(function (raw) {
+      var chk = readerCheck(raw, files, paths, c.lang); info.ms = Date.now() - t0;
+      if (!chk.ok) { info.why = "invalid answer: " + chk.why; return { info: info }; }
+      info.kind = chk.ans.kind; info.summary = chk.ans.summary; info.used = true; info.why = chk.why || "valid";
+      info.region = chk.ans.file + " " + chk.ans.start + "-" + chk.ans.end;
+      return { info: info, ans: chk.ans };
+    }, function (e) { info.ms = Date.now() - t0; info.why = String(e && e.message || e); return { info: info }; }).then(function (res) {
+      if (res.ans || !/time|Core did not take/.test(info.why)) { readerMemo.unshift({ key: key, res: res }); readerMemo = readerMemo.slice(0, 8); }   /* a timeout may pass next time */
+      return res;
+    });
+  }
+  function hashText(s) { var h = 0x811c9dc5; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16) + ":" + s.length; }
+  /* What the fixer is shown when the reader was used: the reader's region (with READER_CTX lines either side) and the
+     definitions of what it calls and of the reader's symbols, within MAX_LINES; nothing else of the program. */
+  function readerSlice(c, files, ans, ok, total) {
+    var f = fileOf(files, ans.file), segs = [{ file: ans.file, a: Math.max(1, ans.start - READER_CTX), b: Math.min(f.L.length, ans.end + READER_CTX) }];
+    var names = calls(f.L.slice(ans.start - 1, ans.end).join("\n")), seen = {};
+    ans.symbols.map(function (x) { return x.replace(/^.*[.:]/, ""); }).concat(names).forEach(function (name) {
+      if (seen[name] || !/^[A-Za-z_$][\w$]*$/.test(name) || count(segs) >= MAX_LINES) return; seen[name] = 1;
+      files.some(function (g) {
+        var re = defRe(c.lang, name);
+        for (var i = 0; i < g.L.length; i++) if (re.test(g.L[i])) {
+          if (segs.some(function (s) { return s.file === g.path && s.a <= i + 1 && s.b >= i + 1; })) return true;
+          var b = blockFrom(g.L, i + 1, c.lang), end = Math.min(b[1], i + CALLEE_LINES, i + MAX_LINES - count(segs));
+          if (end > i) { segs.push({ file: g.path, a: i + 1, b: end }); segs = merge(segs, files); }
+          return true;
+        }
+        return false;
+      });
+    });
+    segs = merge(segs, files);
+    return { whole: total <= SMALL_LINES && count(segs) >= total, segs: segs, total: total, hits: [{ file: ans.file, line: ans.line }] };
+  }
+  /* the reader's region is the region to rewrite; the definitions its line calls (in files that may change) follow it */
+  function readerRegions(c, files, sl, ans, ok) {
+    var f = fileOf(files, ans.file), blk = enclosing(f.L, ans.line, c.lang), out = [{ file: ans.file, a: ans.start, b: ans.end, name: blk && blk[0] <= ans.start && blk[1] >= ans.end ? headName(f.L[blk[0] - 1]) : "" }];
+    defsOf(calls(f.L.slice(Math.max(0, ans.line - 2), ans.line + 1).join("\n")), files, c.lang, ok).forEach(function (r) {
+      var s = sl.segs.filter(function (x) { return x.file === r.file && x.a <= r.b && x.b >= r.a; })[0]; if (!s) return;
+      var a = Math.max(r.a, s.a), b = Math.min(r.b, s.b);
+      if (!out.some(function (x) { return x.file === r.file && a <= x.b && b >= x.a; })) out.push({ file: r.file, a: a, b: b, name: r.name || "" });
+    });
+    return out.slice(0, MAX_REGIONS);
   }
 
   /* ---------- fixCase, fixCandidates ---------- */
@@ -538,23 +682,28 @@
     var total = files.reduce(function (n, f) { return n + f.L.length; }, 0);
     if (total > MAX_PROGRAM + 50) return Promise.resolve({ done: unchanged(files, "The program has " + total + " lines; Diagnose takes up to " + MAX_PROGRAM + ".") });
     var sl = makeSlice(c, files);
-    var slice = { whole: sl.whole, lines: count(sl.segs), total: sl.total, segments: sl.segs.map(function (s) { return { file: s.file, from: s.a, to: s.b }; }), hits: sl.hits };
-    if (!files.some(function (f) { return ok(f.path); })) return Promise.resolve({ done: unchanged(files, "None of the files may change.", slice) });
-    var regs = regionsFor(c, files, sl, ok);
-    /* tokens for the reply: the regions rewritten whole, JSON-escaped (about 16 tokens a line), plus the cause */
-    var lines = regs.reduce(function (n, r) { return n + r.b - r.a + 1; }, 0);
-    return knowledgeFor(c, files, sl).then(function (kn) {
-      var p = prompt(c, files, sl, readingOf(c), kn.text, { regions: regs, ok: ok, feedback: o.feedback, goal: o.goal });
-      p.schema = schemaFor(files.map(function (f) { return f.path; }).filter(ok));
-      p.maxTokens = Math.max(1024, Math.min(6144, lines * 16 + 400));
-      /* cards: [{ id, version, src }] of the router cards the model got; AutoFeed keeps them in case.json and the library card */
-      return { files: files, sl: sl, slice: slice, ok: ok, regs: regs, p: p, cards: kn.used };
+    function sliceInfo(x) { return { whole: x.whole, lines: count(x.segs), total: x.total, segments: x.segs.map(function (s) { return { file: s.file, from: s.a, to: s.b }; }), hits: x.hits }; }
+    if (!files.some(function (f) { return ok(f.path); })) return Promise.resolve({ done: unchanged(files, "None of the files may change.", sliceInfo(sl)) });
+    /* the reader first (when Chat runs one); without it, or when its answer is unusable, Diagnose's own regions as in 2.6.6 */
+    return readerAsk(c, files, sl, ok, "fix").then(function (rd) {
+      var ans = rd && rd.ans, regs;
+      if (ans) { sl = readerSlice(c, files, ans, ok, sl.total); regs = readerRegions(c, files, sl, ans, ok); }
+      else regs = regionsFor(c, files, sl, ok);
+      /* tokens for the reply: the regions rewritten whole, JSON-escaped (about 16 tokens a line), plus the cause */
+      var lines = regs.reduce(function (n, r) { return n + r.b - r.a + 1; }, 0);
+      return knowledgeFor(c, files, sl, ans).then(function (kn) {
+        var p = prompt(c, files, sl, ans ? "" : readingOf(c), kn.text, { regions: regs, ok: ok, feedback: o.feedback, goal: o.goal, reader: ans });
+        p.schema = schemaFor(files.map(function (f) { return f.path; }).filter(ok));
+        p.maxTokens = Math.max(1024, Math.min(6144, lines * 16 + 400));
+        /* cards: [{ id, version, src }] of the router cards the model got; AutoFeed keeps them in case.json and the library card */
+        return { files: files, sl: sl, slice: sliceInfo(sl), ok: ok, regs: regs, p: p, cards: kn.used, reader: rd ? rd.info : null };
+      });
     });
   }
   /* one reply at one temperature, applied to a fresh copy of the files */
   function sample(ctx, temp) {
     var files = ctx.files.map(function (f) { return { path: f.path, L: f.L.slice() }; });
-    function tag(res) { res.cards = ctx.cards; res.temperature = temp; return res; }
+    function tag(res) { res.cards = ctx.cards; res.temperature = temp; if (ctx.reader) res.reader = Object.assign({}, ctx.reader); return res; }
     return ask(Object.assign({}, ctx.p, { temperature: temp })).then(function (r) {
       var raw = String(r.text || ""), parsed = parseRegions(raw, files, { regions: ctx.regs, segs: ctx.sl.segs }), edits = parsed.edits, how = "json";
       if (!edits.length) { edits = parseEdits(raw, files); how = "edit"; }
@@ -567,7 +716,8 @@
       if (!edits.length) { var u = unchanged(files, unusable(raw), ctx.slice); u.model = r.model; u.reply = raw.slice(0, 2000); return tag(u); }
       var res = applyEdits(files, edits.map(function (e) { var f = fileOf(files, e.file); return f ? tidy(e, f) : e; }), ctx.sl, ctx.ok);
       var note = "Edited " + (res.applied.join(", ") || "nothing") + (res.refused.length ? "; refused (outside the lines shown, overlapping, or in a file that may not change) " + res.refused.join(", ") : "") +
-        "." + (parsed.cause && how === "json" ? " The model's reading: " + parsed.cause.replace(/([^.!?])$/, "$1.") : "") + " Not verified yet.";
+        "." + (ctx.reader && ctx.reader.used ? " Region from the reader model (" + ctx.reader.name + ", " + ctx.reader.kind + "): " + ctx.reader.region + "." : "") +
+        (parsed.cause && how === "json" ? " The model's reading: " + parsed.cause.replace(/([^.!?])$/, "$1.") : "") + " Not verified yet.";
       return tag({ files: textsOf(files), note: note, slice: ctx.slice, changed: res.applied.length > 0, model: r.model, format: how });
     }, function (e) { return tag(unchanged(files, String(e && e.message || e), ctx.slice)); });
   }
@@ -603,6 +753,15 @@
   D.fixCandidates = fixCandidates;
   D.fix = { setModel: setModel, slice: function (c) { var f = (c.files || []).map(function (x) { return { path: String(x.path), L: String(x.broken || "").split("\n") }; }); return makeSlice(c, f); },
             parseEdits: parseEdits, parseRegions: parseRegions, prompt: prompt, schema: schemaFor, temps: TEMPS.slice(),
+            /* the reader alone (Code on request's test-or-program question): hasReader(), read(caseObj, { question: "fix"|"test", editable })
+               -> Promise<null | { info, ans }>; ans only when the answer passed the checks */
+            hasReader: hasReader, readerSchema: readerSchema,
+            read: function (c, o) {
+              o = o || {}; var files = (c.files || []).map(function (x) { return { path: String(x.path), L: String(x.broken == null ? "" : x.broken).split("\n") }; });
+              var only = Array.isArray(o.editable) && o.editable.length ? o.editable.map(String) : null;
+              if (!files.length) return Promise.resolve(null);
+              return readerAsk(c, files, makeSlice(c, files), function (p) { return !only || only.indexOf(p) >= 0; }, o.question === "test" ? "test" : "fix");
+            },
             /* file:line places an error names, innermost first for a Python traceback; files: [{ path }] */
             locate: function (text, files) { return locations(String(text || ""), (files || []).map(function (f) { return { path: String(f.path) }; })); } };
 })(typeof window !== "undefined" ? window : globalThis);
