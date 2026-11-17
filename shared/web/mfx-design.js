@@ -181,8 +181,12 @@
     'html.mfx-q body::before{background-image:none!important}',
     'html.mfx-q .ambient-scan,html.mfx-q .x-floor{display:none!important}',
     Q + '.mark{background-image:none!important}',
-    Q + '.gauge{background:conic-gradient(' + A + ' calc(var(--p, 0) * 1%),rgba(255,255,255,.1) 0)!important;border:0!important;border-radius:50%!important;box-shadow:0 0 16px -6px ' + A + '!important}',
-    Q + '.gauge b{border-radius:50%!important;background:rgba(8,10,16,.9)!important}',
+    /* 2026-11-17: dial rings run from the accent to violet with a soft halo; the centre is a raised glass disc */
+    Q + '.gauge{background:conic-gradient(' + A + ',#b45cff calc(var(--p, 0) * 1%),rgba(255,255,255,.08) 0)!important;border:0!important;border-radius:50%!important;box-shadow:0 0 20px -4px color-mix(in srgb,' + A + ' 70%,transparent),0 0 30px -8px rgba(180,92,255,.55),inset 0 0 0 1px rgba(255,255,255,.08)!important}',
+    Q + '.gauge b{border-radius:50%!important;background:radial-gradient(circle at 50% 22%,rgba(255,255,255,.14),rgba(12,16,32,.92) 58%,#060914 100%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 -6px 12px rgba(0,0,0,.55),0 4px 10px rgba(0,0,0,.45)!important}',
+    /* the dashboard card glows at its edge and has a light streak on top; a violet card is violet */
+    Q + '.hero{border-color:color-mix(in srgb,' + A + ' 45%,transparent)!important;box-shadow:0 0 26px -6px color-mix(in srgb,' + A + ' 60%,transparent),0 0 2px rgba(180,92,255,.5),inset 0 1px 0 rgba(255,255,255,.08)!important}',
+    Q + '.tile.virt{background:linear-gradient(150deg,rgba(255,255,255,.04) 30%,rgba(180,92,255,.22))!important;border-color:rgba(180,92,255,.45)!important}',
     LIGHT('.gauge') + '{background:conic-gradient(' + A + ' calc(var(--p, 0) * 1%),rgba(20,24,40,.12) 0)!important}', LIGHT('.gauge b') + '{background:rgba(255,255,255,.92)!important}',
     Q + '.stack>.plate+.plate,' + Q + '.stack>article+article,' + Q + '.page>.plate+.plate,' + Q + '.page>article+article{margin-top:var(--fam-gap)!important}',
     Q + '.stack{row-gap:var(--fam-gap)}',
