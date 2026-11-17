@@ -383,7 +383,7 @@ html[data-theme="light"] .x-top .x-mark.flat,html.mfx-light .x-top .x-mark.flat{
 
 /* ===== Phone page (phone-page.js): one page, quiet colours, one accent ===== */
 .x-sheet.pg{top:0;max-height:none;background:color-mix(in srgb,var(--x-bg) 97%,transparent);border-radius:0;border-top:0;padding:calc(6px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom));animation:xfade .18s}
-.pg-h{display:flex;align-items:center;gap:10px;margin:0 0 12px;position:sticky;top:calc(-6px - env(safe-area-inset-top));z-index:2;padding:8px 0;background:var(--x-glass2)}
+.pg-h{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:8px 0;background:none}
 .pg-h b{font-size:17px;flex:1}.pg-h small{color:var(--x-mut);font-size:12px}
 .pg-c{border:1px solid var(--x-line);border-radius:16px;padding:12px 12px 10px;margin-bottom:10px;background:rgba(255,255,255,.025)}
 .pg-ch{display:flex;align-items:center;gap:10px;margin-bottom:8px}
@@ -437,4 +437,8 @@ details.pg-d[open]>summary::after{transform:rotate(-135deg);margin-bottom:-2px}
 .pg-sens{font-size:12px;display:grid;grid-template-columns:1fr auto;gap:3px 10px;margin-top:8px;max-height:260px;overflow-y:auto}.pg-sens span{color:var(--x-mut);word-break:break-all}.pg-sens b{font-weight:500;font-variant-numeric:tabular-nums}
 .pg-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
 .pg-note{font-size:12px;color:var(--x-mut);margin:6px 0 0}
+/* the header: the connection button back in the right corner (the model button left the header) */
+.x-top>.mshell-head{flex:1;display:flex;align-items:center;gap:10px;min-width:0}
+.x-top>.mshell-head>[data-mshell-conn]{margin-left:auto}
+.pg-c details.x-mset{margin-top:8px}
 

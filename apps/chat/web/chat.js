@@ -671,7 +671,7 @@ function drawerHtml() {
     + it("projects", "folder", "Projects", cnt(X.projects.length), !!proj()) + it("instructions", "doc", "Instructions", "") + it("memory", "mem", "Memory", cnt(X.memory.length))
     + it("files", "file", "Files", cnt(X.files.length)) + it("tfiles", "term", "Termux files", "") + it("prompts", "lib", "Prompt library", cnt(X.prompts.length))
     + '<p class="x-sec">Models</p>'
-    + it("mesh", "chip", "Local models", X.choice === "local" ? "on" : cnt(meshModels().length)) + it("online", "cloud", "Online (BYOK)", X.choice === "online" ? "on" : "")
+    + it("phone", "chip", "Tweaks", X.choice === "local" ? "on" : cnt(meshModels().length)) + it("online", "cloud", "Online (BYOK)", X.choice === "online" ? "on" : "")
     + '<p class="x-sec">Connectors</p>'
     + it("gh", "git", "GitHub", dot(!!(X.conn && X.conn.gh && X.conn.gh.token))) + it("hf", "hf", "Hugging Face", dot(!!(X.conn && X.conn.hf && X.conn.hf.token))) + it("web", "search", "Web search", '<em>' + esc(webEngineName()) + '</em>')
     + '<p class="x-sec">Plugins</p>'
@@ -682,7 +682,7 @@ function drawerHtml() {
         + (rowMenu === c.id ? '<div class="x-rowmenu"><button type="button" data-xren="' + esc(c.id) + '">' + svg("pen") + 'Rename</button><button type="button" class="danger" data-xdel="' + esc(c.id) + '">' + svg("trash") + 'Delete</button></div>' : "");
     }).join("")
     + '<p class="x-sec">App</p>'
-    + it("phone", "phone", "Phone", "") + (window.MeridianClusterSwitch ? it("cluster", "chip", "Cluster", "") : "") + it("about", "doc", "About", "")   /* Settings: one entry, the gear in the family header (Phase C) */
+    + it("about", "doc", "About", "")   /* Settings: one entry, the gear in the family header (Phase C) */
     + '</aside>';
 }
 
@@ -799,7 +799,7 @@ document.addEventListener("mshell-termux", function (e) { if (e.detail && e.deta
 /* ---------- sheets ---------- */
 function sheetWrap(title, inner) { return '<div class="x-dim2" id="xsdim"></div><div class="x-sheet"><div class="x-grab"></div><div class="x-sheeth"><b>' + esc(title) + '</b><button type="button" class="x-ib sm" id="xsclose">' + svg("x") + '</button></div>' + inner + '</div>'; }
 function xsheetHtml() {
-  if (xsheet === "mesh") return sheetWrap("Local models", meshBody());
+  if (xsheet === "mesh") { xsheet = "phone"; if (window.PhonePage) { PhonePage.open("models"); return PhonePage.page(); } }   /* Local models live in Tweaks */
   if (xsheet === "online") return sheetWrap("Online (BYOK)", onlineBody());
   if (xsheet === "fit") return window.PhonePage ? PhonePage.fitPage() : sheetWrap("Fit check", fitBody());
   if (xsheet === "plus") return sheetWrap("Add to this message",
@@ -1673,7 +1673,7 @@ function wireHf() {
   }; });
 }
 /* index.html calls this when search results arrive; Settings opens this sheet with the Local models… button */
-function hfRepaint() { if (xsheet === "mesh") paint(); }
+function hfRepaint() { if (xsheet === "phone") paint(); }
 function xferRow(m, i) {
   const x = X.mesh.xfer; if (!x || x.i !== i) return "";
   const mv = x.op === "mv", here = meshPath(m.file).replace(/\/[^\/]*$/, "");
@@ -1691,7 +1691,7 @@ function meshTuneFor(m) {
   const d = meshTune(), t = (m && m.tune) || {};
   const v = function (k, def) { return t[k] === undefined || t[k] === "" ? def : t[k]; };
   return { backend: v("backend", "gpu"), threads: Number(v("threads", d.threads)) || 2, ngl: Number(v("ngl", d.ngl)), ctx: Number(v("ctx", d.ctx)) || 8192,
-    b: v("b", ""), ub: v("ub", ""), fa: v("fa", "auto"), ctk: v("ctk", "f16"), n: v("n", d.n), think: v("think", d.think) === true || v("think", d.think) === "true", extra: v("extra", ""), cores: (String(v("cores", "")).replace(/\s+/g, "").match(/^\d+(-\d+)?(,\d+(-\d+)?)*/) || [""])[0] };
+    b: v("b", ""), ub: v("ub", ""), fa: v("fa", "auto"), ctk: v("ctk", "f16"), n: v("n", d.n), think: v("think", d.think) === true || v("think", d.think) === "true", extra: v("extra", ""), adv: ADV_KEYS.reduce(function (o, k) { o[k] = String(v(k, "")); return o; }, {}), cores: (String(v("cores", "")).replace(/\s+/g, "").match(/^\d+(-\d+)?(,\d+(-\d+)?)*/) || [""])[0] };
 }
 /* GPU layers for the chosen backend. CPU+GPU: the number typed; if none (or 99), half of the model's layers. */
 function meshNgl(m, tu) {
@@ -1704,22 +1704,6 @@ function meshNgl(m, tu) {
 function meshTs(tu) {
   if (!tu.cores) return 'TS=""\n';
   return 'TS=""; if command -v taskset >/dev/null 2>&1; then TS="taskset -c ' + tu.cores + '"; else echo "NOTE taskset is missing (pkg install util-linux); running on all cores"; fi\n';
-}
-function meshTuneBody() {
-  const tu = meshTune();
-  const core = coreUpNow() ? 1 : -1;
-  return '<div class="x-card on"><div class="x-cardh"><b>' + esc("How the mesh works") + '</b><span>' + (X.mesh.loaded ? esc(meshName(X.mesh.loaded)) : esc("nothing loaded")) + '</span></div>'
-    + '<label class="x-toggle"><span><b>' + esc("Smallest model first") + '</b><small>' + esc("Each message goes to the smallest model that does that job. If it cannot answer, the next bigger model takes over by itself.") + '</small></span><input type="checkbox" id="xmauto"' + (tu.auto ? " checked" : "") + '></label>'
-    + '<label class="x-toggle"><span><b>' + esc("Free RAM before loading") + '</b><small>' + esc(core === 1 ? "Uses Meridian Core to close cached background apps first." : "Needs Meridian Core running (it is not connected now). Without it the model still loads.") + '</small></span><input type="checkbox" id="xmfree"' + (tu.freeRam ? " checked" : "") + '></label>'
-    + '<p class="x-sec2">' + esc("Defaults for new models") + '</p>'
-    + '<div class="x-tune"><label class="x-muted">' + esc("Threads") + '<input class="field" id="xmthreads" type="number" min="1" max="12" value="' + tu.threads + '"></label>'
-    + '<label class="x-muted">' + esc("GPU layers") + '<input class="field" id="xmngl" type="number" min="0" max="999" value="' + tu.ngl + '"></label>'
-    + '<label class="x-muted">' + esc("Context") + '<input class="field" id="xmctx" type="number" min="512" step="512" value="' + tu.ctx + '"></label></div>'
-    + '<div class="x-tune"><label class="x-muted">Max reply<input class="field" id="xmn" type="number" min="0" placeholder="no limit" value="' + esc(tu.n) + '"></label>'
-    + '<label class="x-muted">Heat stop °C<input class="field" id="xmheat" type="number" min="30" max="95" placeholder="Off" value="' + (tu.heatC || "") + '"></label></div>'
-    + '<label class="x-toggle"><span><b>' + esc("Thinking") + '</b><small>' + esc("Off is much faster. Each model can override it.") + '</small></span><input type="checkbox" id="xmthink"' + (tu.think ? " checked" : "") + '></label>'
-    + '<p class="x-muted">Heat stop: off when empty. With a value, a local answer stops when the battery reaches it.</p>'
-    + '<div class="x-btns"><button type="button" class="x-btn ghost" id="xmtunesave">' + esc("Save defaults") + '</button></div></div>';
 }
 function meshModels() { return (X.mesh && X.mesh.models) || []; }
 function meshName(id) { const m = meshModels().find(function (x) { return x.id === id; }); return m ? m.name : id; }
@@ -1778,8 +1762,22 @@ function meshWeak(reply, need) {
   return need >= 3 && r.length < 40;
 }
 function sq(v) { return "'" + String(v).replace(/'/g, "'\\''") + "'"; }
+/* llama-server's own options beyond the usual ones (Tweaks page, "Advanced"): each key is checked against its pattern and
+   turned into exactly one flag; anything else is ignored */
+const ADV_KEYS = ["mlock", "mmap", "ncmoe", "prio", "poll", "nkvo", "creuse", "temp", "topk", "topp", "minp", "rep", "draft", "dmax"];
+const ADV_FLAGS = {
+  mlock: [/^on$/, function () { return "--mlock"; }], mmap: [/^off$/, function () { return "--no-mmap"; }],
+  ncmoe: [/^\d{1,3}$/, function (v) { return "--n-cpu-moe " + v; }], prio: [/^[0-3]$/, function (v) { return "--prio " + v; }],
+  poll: [/^\d{1,3}$/, function (v) { return "--poll " + Math.min(100, Number(v)); }], nkvo: [/^on$/, function () { return "-nkvo"; }],
+  creuse: [/^\d{1,5}$/, function (v) { return "--cache-reuse " + v; }],
+  temp: [/^\d(\.\d{1,2})?$/, function (v) { return "--temp " + v; }], topk: [/^\d{1,3}$/, function (v) { return "--top-k " + v; }],
+  topp: [/^(0(\.\d{1,3})?|1(\.0+)?)$/, function (v) { return "--top-p " + v; }], minp: [/^(0(\.\d{1,3})?|1(\.0+)?)$/, function (v) { return "--min-p " + v; }],
+  rep: [/^\d(\.\d{1,2})?$/, function (v) { return "--repeat-penalty " + v; }],
+  draft: [/^[\w.\/~-]+\.gguf$/i, function (v) { return "-md " + sq(meshPath(v)); }], dmax: [/^\d{1,2}$/, function (v) { return "--draft-max " + v; }]
+};
 function meshOpts(tu) {
   const o = ["-np 1"];
+  ADV_KEYS.forEach(function (k) { const v = tu.adv && tu.adv[k], f = ADV_FLAGS[k]; if (v && f[0].test(v)) o.push(f[1](v)); });
   if (/^\d+$/.test(String(tu.b))) o.push("-b " + tu.b);
   if (/^\d+$/.test(String(tu.ub))) o.push("-ub " + tu.ub);
   const qkv = tu.ctk && tu.ctk !== "f16";
@@ -2065,16 +2063,12 @@ function errShort(er) {
   const m = String(er).match(/"message"\s*:\s*"([^"]{1,200})"/);
   return (m ? m[1] : String(er).replace(/^[^:\n]{1,40}:\s*/, "").replace(/\{[\s\S]*\}/, "").trim() || "no answer").slice(0, 120);
 }
-function meshBody() {
+/* the Models part of the Tweaks page (phone-page.js): the list, the mesh choices per chat, adding and downloading.
+   Which model answers and its llama.cpp settings are on the Tweaks page itself. */
+function meshListBody() {
   const ms = meshModels().slice().sort(bySize);
   const ch = meshChat(), nOn = ms.filter(modelOn).length;
-  let h = '<label class="x-toggle"><span><b>' + esc("Answer with my local models") + '</b><small>' + esc(X.choice === "local" ? "On. Nothing loads until you send a message." : "Off. Chat does not load any model until you switch this on (or pick Online).") + '</small></span><input type="checkbox" id="xmeshon"' + (X.choice === "local" ? " checked" : "") + '></label>'
-    + '<label class="x-muted">' + esc("Who answers") + '</label><select id="xmeshlock"><option value="">' + esc("Auto: smallest model that does the job") + '</option>' + ms.map(function (m) { return '<option value="' + esc(m.id) + '"' + (X.mesh.lock === m.id ? " selected" : "") + '>' + esc("Always " + m.name) + '</option>'; }).join("") + '</select>'
-    + '<p class="x-muted">' + esc("Loaded now: " + (X.mesh.loaded ? meshName(X.mesh.loaded) : "none") + ". Switching models restarts llama-server in Termux.") + '</p>'
-    + meshTuneBody()
-    + '<p class="x-sec2">' + esc("Your models (smallest first)") + '</p>'
-    /* 2.4.5: models on per conversation */
-    + '<p class="x-muted" id="xmeshscope">' + esc(!ch ? "Default for new chats" + " (" + (nOn + " on") + ")"
+  let h = '<p class="x-muted" id="xmeshscope">' + esc(!ch ? "Default for new chats" + " (" + (nOn + " on") + ")"
         : ch.meshOn ? ("This chat: its own models (" + nOn + " on)")
         : ("This chat uses the default (" + nOn + " on)")) + '</p>'
     + (ch && ms.length ? '<div class="x-btns"><button type="button" class="x-btn ghost" id="xmeshdef">' + esc("Make this the default for new chats") + '</button>'
@@ -2088,19 +2082,11 @@ function meshBody() {
     h += '<div class="x-card' + (X.mesh.loaded === m.id ? " on" : "") + '"><div class="x-cardh"><b>' + esc(m.name) + '</b><label class="x-muted">' + esc("In mesh") + ' <input type="checkbox" data-xmon="' + i + '"' + (modelOn(m) ? " checked" : "") + '></label></div>'
       + '<p class="x-muted">' + pb + 'B' + (m.paramSrc ? ' <small style="opacity:.7">(' + esc(srcName(m.paramSrc)) + ')</small>' : (!m.meta && !m.missing && !m.paramsManual ? ' <small style="opacity:.7">(' + esc("reading size…") + ')</small>' : '')) + (m.bytes ? " · " + (m.bytes / 1073741824).toFixed(1) + " GB" : "") + (X.mesh.loaded === m.id ? " · " + esc("loaded on ") + (m.ran || "GPU") + (m.nctx ? " · context " + m.nctx : "") : "") + (m.missing ? ' · <b style="color:#ff8a6a">' + esc("file not found") + '</b>' : "") + '<br><small style="word-break:break-all">' + esc(meshPath(m.file)) + (m.mmproj ? " + " + esc(meshPath(m.mmproj)) : "") + '</small></p>'
       + '<p class="x-muted" style="margin:6px 0 2px">' + esc("Answers") + '</p><div class="x-chips">' + [1, 2, 3, 4].map(function (j) { const on = jb.indexOf(j) >= 0; return '<button type="button" class="x-chip ' + (on ? "p" : "f") + '" data-xmjob="' + i + '|' + j + '" title="' + esc(jobHint(j)) + '">' + (on ? "✓ " : "") + esc(jobName(j)) + '</button>'; }).join("") + '</div>'
-      + '<details class="x-mset"><summary>' + esc("Settings for this model") + '</summary>'
+      + '<details class="x-mset"><summary>' + esc("Name, size and image projector") + '</summary>'
       + '<label class="x-muted">' + esc("Name") + '<input class="field" data-xmt="' + i + '|name" value="' + esc(m.name) + '"></label>'
       + '<label class="x-muted">' + esc("Size (billions)") + '<input class="field" data-xmt="' + i + '|params" inputmode="decimal" value="' + pb + '"></label>'
-      + '<label class="x-muted">' + esc("Backend") + hb("backend") + sel("backend", [["gpu", "GPU (Vulkan)"], ["cpu", "CPU only"], ["hybrid", "CPU + GPU (split layers)"], ["auto", "Auto (for beginners)"]]) + '</label>'
-      + '<div class="x-tune">' + num("threads", "Threads (-t)") + num("cores", "CPU cores", "all", "text") + num("ctx", "Context (-c)") + num("ngl", "GPU layers (-ngl)", tu.backend === "hybrid" ? String(meshNgl(m, tu)) : "")
-        + num("b", "Batch (-b)", "default") + num("ub", "Micro batch (-ub)", "default") + num("n", "Max reply (-n)", "no limit") + '</div>'
-      + '<label class="x-muted">' + esc("Flash attention (-fa)") + hb("fa") + sel("fa", [["auto", "Auto"], ["on", "On"], ["off", "Off"]]) + '</label>'
-      + '<label class="x-muted">' + esc("KV cache (-ctk/-ctv)") + hb("ctk") + sel("ctk", [["f16", "f16 (default)"], ["q8_0", "q8_0: half the RAM"], ["q4_0", "q4_0: least RAM"]]) + '</label>'
-      + '<label class="x-toggle"><span><b>' + esc("Thinking") + '</b><small>' + esc("Off is much faster.") + '</small></span><input type="checkbox" data-xmthink="' + i + '"' + (tu.think ? " checked" : "") + '></label>'
-      + '<label class="x-muted">' + esc("Extra flags") + hb("extra") + '<input class="field" data-xmt="' + i + '|extra" value="' + esc(tu.extra) + '" placeholder="' + esc("e.g. --temp 0.6 --top-k 20") + '" autocapitalize="off"></label>'
       + '<label class="x-muted">' + esc("Image projector (mmproj, optional)") + '<input class="field" data-xmt="' + i + '|mmproj" value="' + esc(m.mmproj || "") + '" placeholder="' + esc("full path or file name") + '" autocapitalize="off"></label>'
       + (m.note ? '<p class="x-muted">' + esc(m.note) + '</p>' : "")
-      + '<p class="x-muted">' + esc("-p is used only by the speed test (prompt tokens). Q8/Q4 KV cache may need flash attention on.") + '</p>'
       + '</details>'
       + benchCard(m)
       + '<div class="x-btns"><button type="button" class="x-btn ghost" data-xmload="' + i + '">' + esc("Load now") + '</button><button type="button" class="x-btn ghost" data-xmbench="' + i + '">' + esc("Speed test") + '</button><button type="button" class="x-btn ghost" data-xmdel="' + i + '">' + esc("Remove") + '</button></div>'
@@ -2120,7 +2106,6 @@ function meshBody() {
     + '<div class="x-btns"><button type="button" class="x-btn ghost" id="xmadd">' + esc("Add this file") + '</button></div>'
     + '<label class="x-muted">' + esc("Default models folder (used for file names without a path)") + '</label><input class="field" id="xmeshdir" value="' + esc(X.mesh.dir) + '"></details>'
     + hfBody();
-  h += '<div class="x-btns" style="margin-top:14px"><button type="button" class="x-btn ghost" data-xgo2="fit">' + esc("Fit check: will it run?") + '</button><button type="button" class="x-btn ghost" data-xgo2="online">' + esc("Online (BYOK)") + '</button></div>';
   return h;
 }
 
@@ -2486,6 +2471,7 @@ async function sendMessage() {
     if (i === 0 && startFail.length) notes.push(startFail.join(" and ") + " did not start");
     /* 2.4.5: an error from llama-server is not shown raw. A chat template that refuses the system message gets the rules
        in the first user message (once per model); a context error or another error steps up to the next bigger model. */
+    let grown = false;
     for (let tries = 0; meshPick && i === 0 && failed && !heat && tries < 4; tries++) {
       const m0 = meshPick.m, er = String(reply);
       if (TPL_RX.test(er) && !m0.sysInUser) { m0.sysInUser = true; saveX(); reply = await ask(seat); continue; }
@@ -2495,10 +2481,23 @@ async function sendMessage() {
         if (cx.prompt && lastFit && lastFit.model === m0.id) { m0.lastPrompt = { tokens: cx.prompt, est: lastFit.est, at: Date.now(), exact: true }; noteOverhead(m0, cx.prompt - lastFit.est); }
         saveX();
       }
+      if (X.mesh.lock === m0.id) {
+        const tu0 = meshTuneFor(m0), cap = Math.min(131072, (m0.meta && m0.meta.trainCtx) || 32768), have = cx && cx.nctx ? cx.nctx : tu0.ctx;
+        const want = cx ? Math.ceil(Math.min(cap, Math.max(have * 2, (cx.prompt || 0) * 1.5)) / 1024) * 1024 : 0;
+        if (cx && !grown && want > have) {
+          grown = true; m0.tune = Object.assign({}, m0.tune || {}, { ctx: want }); saveX();
+          live = { id: "", text: "", status: m0.name + " · context " + have + " → " + want + " · reloading…", seat: m0.name }; paint();
+          X.mesh.loaded = ""; const lr = await meshLoad(m0);
+          if (lr.ok) { notes.push(m0.name + "'s context was raised to " + want + " tokens"); reply = await ask(seat); continue; }
+        }
+        reply = cx ? m0.name + "'s context (" + have + " tokens) is too small for this message" + (want > have ? "" : " and cannot grow further") + ". Lower it in Tweaks or start a new chat; Chat stays on the model you chose."
+          : m0.name + " could not answer: " + errShort(er) + ".";
+        failed = false; break;
+      }
       const why = cx ? m0.name + "'s context was too small" + (cx.nctx ? " (" + cx.nctx + " tokens)" : "") : m0.name + " could not answer (" + errShort(er) + ")";
       let nx = meshNext(m0);
       if (!nx) {
-        reply = cx ? m0.name + "'s context" + (cx.nctx ? " (" + cx.nctx + " tokens)" : "") + " is too small for this message. Raise Context in Local models, or add a bigger model."
+        reply = cx ? m0.name + "'s context" + (cx.nctx ? " (" + cx.nctx + " tokens)" : "") + " is too small for this message. Raise Context in Tweaks, or add a bigger model."
           : m0.name + " could not answer: " + errShort(er) + ".";
         failed = false; break;
       }
@@ -2878,9 +2877,9 @@ function bind() {
     tc.step = "waiting"; paint();
   });
   on("xask", function () {
-    pendingFacts = phoneFacts(readPhone());
-    if (!(draft || "").trim()) draft = ("How much RAM, CPU and GPU do I have, and which model fits this phone best?");
-    xsheet = null; paint(); doSend();
+    if (busy) { toast("This reply is still running."); return; }
+    if (!curChat()) openNewChat();
+    xsheet = null; sayHere("How much RAM, CPU and GPU do I have, and which model fits this phone best?", window.PhonePage ? PhonePage.report() : phoneFacts(readPhone()));
   });
   if (window.PhonePage) PhonePage.wire();
   if (window.MeridianConnectors) MeridianConnectors.wire();   /* the Phone page and Fit check (phone-page.js): live readings only while on screen */
@@ -2910,7 +2909,6 @@ function bind() {
       if (k === "new") { xsheet = null; openNewChat(); return; }
       if (k === "tfiles") { xsheet = k; loadTermux(); return; }
       if (k === "settings") { xsheet = "settings"; paint(); return; }
-      if (k === "cluster") { xsheet = null; paint(); try { MeridianClusterSwitch.open(); } catch (e) {} return; }
       if (k === "kpack") { xsheet = null; paint(); openPack(""); return; }
       if (k === "termux") { tc.step = ""; xsheet = "tconnect"; paint(); return; }
       xsheet = k; paint();
@@ -2965,18 +2963,6 @@ function bind() {
   const tuneSet = function (k, v) { X.mesh.tune = Object.assign({}, X.mesh.tune || {}, (function () { const o = {}; o[k] = v; return o; })()); saveX(); };
   const ma = $("xmauto"); if (ma) ma.onchange = function () { tuneSet("auto", ma.checked); };
   const mf = $("xmfree"); if (mf) mf.onchange = function () { tuneSet("freeRam", mf.checked); };
-  const mt = $("xmthink"); if (mt) mt.onchange = function () { tuneSet("think", mt.checked); };
-  on("xmtunesave", function () {
-    tuneSet("threads", Math.max(1, Math.min(12, Number(($("xmthreads") || {}).value) || 2)));
-    tuneSet("ngl", Math.max(0, Number(($("xmngl") || {}).value) || 0));
-    const ctx0 = meshTune().ctx;
-    tuneSet("ctx", Math.max(512, Number(($("xmctx") || {}).value) || 8192));
-    const nv = String(($("xmn") || {}).value || "").trim(); tuneSet("n", /^\d+$/.test(nv) && Number(nv) > 0 ? nv : "");
-    tuneSet("heatC", (function (v) { v = Number(v); return v ? Math.max(30, Math.min(95, v)) : 0; })(($("xmheat") || {}).value));
-    const lm = meshModels().find(function (m) { return m.id === X.mesh.loaded; });
-    if (lm && meshTune().ctx !== ctx0 && !(lm.tune && lm.tune.ctx)) { ctxRestart(lm); return; }
-    toast("Defaults saved. Models without their own value use them on the next load.");
-  });
   const mSet = function (i, k, v) {
     const m = X.mesh.models[i]; if (!m) return;
     if (k === "name") { m.name = String(v).slice(0, 40) || m.name; }
@@ -3014,7 +3000,7 @@ function bind() {
     });
   }; });
   on("xmscan", function () { scanModels(""); });
-  if (xsheet === "mesh") wireHf();
+  if (xsheet === "phone") wireHf();
   on("xmlookgo", function () { scanModels((($("xmlook") || {}).value || "")); });
   document.querySelectorAll("[data-xmxfer]").forEach(function (b) { b.onclick = function () { const q = b.getAttribute("data-xmxfer").split("|"); const x = X.mesh.xfer; if (x && x.busy) { toast("Wait, a file is still being moved"); return; } X.mesh.xfer = { i: Number(q[0]), op: q[1] }; paint(); }; });
   document.querySelectorAll("[data-xmxpick]").forEach(function (b) { b.onclick = function () { const d = $("xmxdest"); if (d) d.value = b.getAttribute("data-xmxpick"); }; });
