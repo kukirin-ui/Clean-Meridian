@@ -442,3 +442,7 @@ details.pg-d[open]>summary::after{transform:rotate(-135deg);margin-bottom:-2px}
 .x-top>.mshell-head>[data-mshell-conn]{margin-left:auto}
 .pg-c details.x-mset{margin-top:8px}
 
+/* 2.6.11: llama.cpp settings for the model that answers or the fixer */
+.pg-c .x-chips [data-pgfor]{white-space:normal;text-align:left;max-width:100%}
+.pg-c .x-chip.on{border-color:var(--x-b);background:rgba(120,170,255,.14)}
+.pg-c .x-chips [data-pgfor]:not(.on){opacity:.55;border-color:var(--x-line);background:rgba(255,255,255,.03)}

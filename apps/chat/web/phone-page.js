@@ -99,6 +99,11 @@
     var ms = meshModels();
     return ms.find(function (m) { return m.id === X.mesh.lock; }) || ms.find(function (m) { return m.id === X.mesh.loaded; }) || ms.slice().sort(bySize)[0] || null;
   }
+  /* the quantization in the file name: two files of one model (Q4_K_M and Q8_0) have the same name in the list */
+  function qOf(m) { return ((String(m && m.file || "").match(/(I?Q\d_[A-Z0-9_]+|Q\d_\d|F16|BF16|F32)/i) || [])[1] || "").toUpperCase(); }
+  function mLabel(x) { var q = qOf(x); return x.name + (q ? " · " + q : "") + " · " + paramsOf(x) + "B"; }
+  /* which model the llama.cpp settings card edits: the model that answers, or the fixer when it is another model */
+  function llamaModel() { var a = focus(), f = fixerModel(); return pg.llamaFor === "fixer" && f && (!a || f.id !== a.id) ? f : a; }
 
   /* ---------- pieces ---------- */
   function sw(attr, on) { return '<label class="pg-sw"><input type="checkbox" ' + attr + (on ? " checked" : "") + '><i></i></label>'; }
@@ -185,7 +190,7 @@
     var cur = X.choice === "online" ? "online" : local ? (X.mesh.lock || "auto") : "";
     var opts = (cur ? "" : '<option value="" selected>Choose the model that answers</option>')
       + (ms.length ? '<option value="auto"' + (cur === "auto" ? " selected" : "") + '>Auto: the smallest model that can answer</option>' : '')
-      + ms.map(function (x) { return '<option value="' + esc(x.id) + '"' + (cur === x.id ? " selected" : "") + '>' + esc(x.name) + ' · ' + paramsOf(x) + 'B' + (x.missing ? " · file not found" : "") + '</option>'; }).join("")
+      + ms.map(function (x) { return '<option value="' + esc(x.id) + '"' + (cur === x.id ? " selected" : "") + '>' + esc(mLabel(x)) + (x.missing ? " · file not found" : "") + '</option>'; }).join("")
       + (keyPresent || X.choice === "online" ? '<option value="online"' + (cur === "online" ? " selected" : "") + '>Online: ' + esc(shortModel(provModel(cfg.provider) || cfg.provider)) + '</option>' : '');
     var h = '<div class="pg-model"><select id="pgmodel" aria-label="Model">' + opts + foundOpts() + '</select>'
       + '<button type="button" class="x-ib" id="xmscan" aria-label="Find models on this phone"' + (sc.busy ? " disabled" : "") + '>' + svg("folder") + '</button>'
@@ -242,7 +247,7 @@
     var p = pipeState(), ms = meshModels().slice().sort(bySize), rd = pipeModel(p.reader), rdOk = readerModel(), fx = fixerModel(), rt = readerRt();
     var nC = Math.max(1, (r.cores || []).length || 8);
     var opt = function (v, cur, label) { return '<option value="' + esc(v) + '"' + (cur === v ? " selected" : "") + '>' + esc(label) + '</option>'; };
-    var list = function (cur) { return ms.map(function (x) { return opt(x.id, cur, x.name + " · " + paramsOf(x) + "B" + (x.missing ? " · file not found" : "")); }).join(""); };
+    var list = function (cur) { return ms.map(function (x) { return opt(x.id, cur, mLabel(x) + (x.missing ? " · file not found" : "")); }).join(""); };
     var answer = pipeModel(X.mesh.lock) || pipeModel(X.mesh.loaded);
     var h = '<div class="pg-grid">'
       + '<label class="x-muted">Reader<select data-ppsel="reader">' + opt("", p.reader || "", "None (off)") + list(p.reader || "") + foundOpts() + '</select></label>'
@@ -274,15 +279,20 @@
     return card("search", "Pipeline", "A reader finds the place, a fixer writes the fix", "", h);
   }
   function llamaCard(r) {
-    var m = focus(); if (!m) return "";
+    var m = llamaModel(); if (!m) return "";
+    var ans = focus(), fxm = fixerModel(), two = !!(ans && fxm && fxm.id !== ans.id);
+    /* the fixer is another model (another file, or another quantization of the same one): its settings are its own */
+    var forHtml = two ? '<div class="x-chips" style="margin:10px 0 2px">' + [["answer", "Model that answers: " + mLabel(ans)], ["fixer", "Fixer: " + mLabel(fxm)]].map(function (o) {
+      var on = (o[0] === "fixer") === (m.id === fxm.id);
+      return '<button type="button" class="x-chip' + (on ? " on" : "") + '" data-pgfor="' + o[0] + '" aria-pressed="' + on + '">' + esc(o[1]) + '</button>'; }).join("") + '</div>' : "";
     var i = X.mesh.models.indexOf(m), tu = meshTuneFor(m), L = m.meta && m.meta.layers, nC = Math.max(1, (r.cores || []).length || 8);
     var ctxMax = Math.max(4096, Math.min(131072, (m.meta && m.meta.trainCtx) || 32768)), ngl = meshNgl(m, tu);
     var sel = function (k, opts) { return '<select data-xmt="' + i + '|' + k + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(tu[k]) === String(o[0]) ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select>'; };
     var slide = function (k, lab, v, a, b, step, dis, unit) { return '<div class="pg-row2"><label>' + lab + ' <em data-pgvx="' + k + '">' + v + (unit || "") + '</em></label>' + range('data-xmt="' + i + '|' + k + '" data-pgunit="' + (unit || "") + '"', v, a, b, step, dis) + '</div>'; };
     var num = function (k, lab, ph) { return '<label class="x-muted">' + lab + '<input data-xmt="' + i + '|' + k + '" inputmode="numeric" autocapitalize="off" value="' + esc(String(tu[k] || "")) + '" placeholder="' + ph + '"></label>'; };
     var sum = '<div class="pg-sum"><span>CTX ' + (tu.ctx >= 1024 ? Math.round(tu.ctx / 1024) + "K" : tu.ctx) + '</span><span>KV ' + esc(tu.ctk.toUpperCase()) + '</span><span>GPU ' + (tu.backend === "cpu" ? 0 : ngl) + '</span><span>Threads ' + tu.threads + '</span>' + (tu.cores ? '<span>Cores ' + esc(tu.cores) + '</span>' : '') + '</div>';
-    return '<section class="pg-c"><details class="pg-d" data-pgopen="llama"' + (pg.open.llama ? " open" : "") + '><summary><span class="pg-ic">' + svg("gear") + '</span><span style="flex:1;min-width:0"><b style="font-size:14.5px">llama.cpp settings</b><small style="display:block;color:var(--x-mut);font-size:12px">' + esc(m.name) + '</small></span></summary>'
-      + '<div style="margin:10px 0 4px">' + sum + '</div>'
+    return '<section class="pg-c"><details class="pg-d" data-pgopen="llama"' + (pg.open.llama ? " open" : "") + '><summary><span class="pg-ic">' + svg("gear") + '</span><span style="flex:1;min-width:0"><b style="font-size:14.5px">llama.cpp settings</b><small style="display:block;color:var(--x-mut);font-size:12px">' + esc(mLabel(m)) + '</small></span></summary>'
+      + forHtml + '<div style="margin:10px 0 4px">' + sum + '</div>'
       + '<label class="x-muted">Backend' + sel("backend", [["gpu", "GPU (Vulkan)"], ["cpu", "CPU only"], ["hybrid", "CPU + GPU (split layers)"], ["auto", "Auto"]]) + '</label>'
       + slide("ctx", "Context (-c)", tu.ctx, 1024, ctxMax, 1024, false, " tokens")
       + slide("threads", "Threads (-t)", tu.threads, 1, nC, 1, false, "")
@@ -368,6 +378,7 @@
         if (em) em.textContent = el.value + (el.getAttribute("data-pgunit") || "");
       });
     });
+    q("[data-pgfor]").forEach(function (b) { b.onclick = function () { pg.llamaFor = b.getAttribute("data-pgfor"); paint(); }; });
     q("details.pg-d").forEach(function (d) { d.addEventListener("toggle", function () { pg.open[d.getAttribute("data-pgopen")] = d.open; }); });
     q("[data-pgon]").forEach(function (c) { c.onchange = function () { guard()[c.getAttribute("data-pgon")].on = c.checked; saveX(); paint(); }; });
     var showG = function (side, key) { var v = guard()[side][key], el = document.getElementById("pgv-" + side + key), rg = document.querySelector('[data-pgg="' + side + '|' + key + '"]'); if (el) el.textContent = "≤ " + v + "°C"; if (rg) { rg.value = v; rg.style.setProperty("--p", pct(v, Number(rg.min), Number(rg.max))); } };

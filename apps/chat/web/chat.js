@@ -1979,7 +1979,7 @@ function meshLoad(m) {
   return new Promise(function (resolve) {
     if (live) { live.status = "Freeing RAM, then loading " + m.name + "…"; paint(); }
     meshFreeRam();
-    let r = ""; try { r = String(MeridianPhone.startJob(meshScript(m))); } catch (e) { r = "error"; }
+    let r = ""; try { r = String(MeridianPhone.startJob(wakeWrite() + meshScript(m))); } catch (e) { r = "error"; }
     if (r !== "ok" && r !== "open") { resolve({ ok: false, msg: termuxWhy(r) }); return; }
     let n = 0;
     const t = setInterval(function () {
@@ -2032,6 +2032,20 @@ function pipeSync() {
   }
   readerKick(!!p.up && p.up !== m.id);   /* another reader was running: swap it now; else only once the fixer is loaded */
 }
+/* 2.6.11: Parallel can wake the fixer and the reader. With every model job Chat also writes the exact script each one
+   starts with (its current settings) to ~/.meridian/engine/fixer.sh and reader.sh; when Parallel's Diagnose finds a server
+   not running, it runs that file and asks again. The fixer's script stops only what runs on its own port, so waking it
+   never stops the reader. No reader picked: reader.sh is removed. */
+function wakeWrite() {
+  const f = fixerModel(), r = readerModel(), D = "$HOME/.meridian/engine";
+  const put = function (name, sc) { return 'printf %s ' + sq(btoa(unescape(encodeURIComponent("#!/data/data/com.termux/files/usr/bin/sh\n# written by Meridian Chat; Parallel runs it to wake this model\n" + sc + "\n")))) + ' | base64 -d > "' + D + '/' + name + '.$$" && mv "' + D + '/' + name + '.$$" "' + D + '/' + name + '"\n'; };
+  let out = 'mkdir -p "' + D + '"\n';
+  try {
+    out += f && !f.missing ? put("fixer.sh", meshScript(f, { kill: killPort(MAIN_PORT) })) : 'rm -f "' + D + '/fixer.sh"\n';
+    out += r ? put("reader.sh", readerScript(r)) : 'rm -f "' + D + '/reader.sh"\n';
+  } catch (e) { return ""; }
+  return out;
+}
 function readerScript(m) { return meshScript(m, { port: READER_PORT, tu: readerTune(m), log: "~/.meridian/llama-reader.log", kill: killPort(READER_PORT), noMm: true }); }
 /* something else stopped every llama-server (speed test, Fit check): the reader is not running any more */
 function readerDown() { const p = pipeState(); if (p.up) { p.up = ""; p.nctx = 0; } }
@@ -2043,7 +2057,7 @@ function readerStart() {
   if (!m) return Promise.resolve({ ok: false, msg: "No reader is picked." });
   if (readerBusy) return Promise.resolve({ ok: false, msg: "The reader is already starting." });
   readerBusy = true; meshFreeRam();
-  return termuxRun(readerScript(m), 400).then(function (r) {
+  return termuxRun(wakeWrite() + readerScript(m), 400).then(function (r) {
     readerBusy = false;
     const out = String(r.out || ""), p = pipeState();
     if (/READY/.test(out)) {
@@ -2387,7 +2401,7 @@ function benchRun(m, tu, role) {
   if (benchBusy) return Promise.resolve(false);
   tu = tu || meshTuneFor(m); benchBusy = m.id;
   X.mesh.loaded = ""; readerDown(); saveX();
-  return termuxRun(benchScript(m, tu), 900).then(function (r) {
+  return termuxRun(wakeWrite() + benchScript(m, tu), 900).then(function (r) {
     benchBusy = "";
     const o = String(r.out || "");
     const raw = o.split("\n").filter(function (l) { return l.trim() && !/^CFG /.test(l); }).join("\n").slice(-1500);
