@@ -3,7 +3,7 @@
    window.MeridianDiag.fixCandidates(caseObj, n, opts) -> Promise<[{ files, note, changed, temperature, ... }]>
      opts: candidates n (1-3)  fixCase samples n replies (temperatures 0.2, 0.6, 0.9) and returns the first changed one,
                                all of them in .candidates; the caller verifies each (Agentless: sample, then test).
-           feedback { files, error }  self-debug: an earlier attempt and the error it got go into the prompt.
+           feedback { files, error, trace }  self-debug: an earlier attempt and the error it got go into the prompt.
            editable [paths]    only these files may change (Code on request locks its tests; or repairs only the tests).
            goal "<text>"       replaces the default task line (e.g. "the test file is broken, fix only it").
            sample k            use temperature k of 0.2, 0.6, 0.9 for a single reply.
@@ -294,8 +294,11 @@
       out.push(g.path + (ea > s ? " lines " + (s + 1) + "-" + ea + " were replaced with:\n" : " got these lines after line " + s + ":\n") + (nl.join("\n") || "(nothing: the lines were deleted)"));
     });
     var err = String(fb.error || "").replace(/\r/g, ""); if (err.length > 1500) err = err.slice(0, 300) + "\n[...]\n" + err.slice(-1200);
+    var tr = String(fb.trace || "").trim(); if (tr.length > 2500) tr = tr.slice(0, 600) + "\n[...]\n" + tr.slice(-1900);
     return "An earlier attempt was tested and failed. " + (out.length ? "It changed:\n" + out.join("\n\n") : "It changed nothing.") +
-      "\nThe test run then printed:\n" + (err || "(no output)") + "\nDo not repeat that attempt; fix the real cause.";
+      "\nThe test run then printed:\n" + (err || "(no output)") +
+      (tr ? "\nA trace of that attempt while it ran (line number, then the variables that changed there; read it to see what the program really did):\n" + tr : "") +
+      "\nDo not repeat that attempt; fix the real cause.";
   }
   /* x: { regions, ok, feedback, goal, reader } (all optional, so the old five-argument call still works) */
   function prompt(c, files, sl, reading, knowledge, x) {
