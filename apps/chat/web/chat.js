@@ -550,7 +550,7 @@ const ic = {
   chip: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9z"/>', desk: '<rect x="4" y="5" width="16" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>',
   book: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12a7 7 0 0 0 .1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6A7 7 0 0 0 19 12z"/>',
   img: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/>', zip: '<path d="M6 3h12v18H6zM11 5h2M11 8h2M11 11h2M10 14h4v3h-4z"/>',
-  x: '<path d="M6 6l12 12M18 6L6 18"/>', copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>', back: '<path d="M15 5l-7 7 7 7"/>', git: '<circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 8v8M18 10c0 4-6 3-10 6"/>', hf: '<circle cx="12" cy="12" r="8"/><path d="M9 10h.01M15 10h.01M8.5 14c1.8 2 5.2 2 7 0"/>', bolt: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>', therm: '<path d="M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0z"/>', shield: '<path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z"/>', bat: '<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 11v2"/>', gpu: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h4v4H7zM14 10h3M14 14h3"/>', layers: '<path d="M12 4l9 5-9 5-9-5zM3 14l9 5 9-5"/>', phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>', ram: '<rect x="3" y="7" width="18" height="10" rx="1.5"/><path d="M7 7v10M11 7v10M15 7v10M5 17v2M19 17v2"/>', play: '<path d="M8 5l11 7-11 7z"/>', refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/>', copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
   pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>', trash: '<path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13"/>', fam: '<circle cx="12" cy="12" r="8"/><path d="M12 3v18M13.5 9.5 16 12l-2.5 2.5"/>', pulse: '<path d="M3 12h4l2-5 4 10 2-5h6"/>', search: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/>'
 };
 function svg(n) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ic[n] || "") + '</svg>'; }
@@ -650,24 +650,14 @@ function renderShell() {
   const head = '<header class="x-top"><span class="x-logo" data-mshell-logo role="button" tabindex="0" aria-label="Meridian apps">' + LOGO + '</span>'
     + '<button type="button" class="x-ib" id="xmenu" aria-label="Chats">' + svg("menu") + '</button>'
     + '<div class="x-ttl"><b>' + esc(title) + '</b><span>' + esc(p ? "Project · " + p.name : "Meridian Chat") + '</span></div>'
-    + '<button type="button" class="x-model" id="xmodel">' + esc(pillText(s)) + '</button>'
     + (window.MeridianFamilyUi && MeridianFamilyUi.head ? MeridianFamilyUi.head() : '') + '</header>';
   return '<div class="x-bg"><div class="x-orb"></div><div class="x-floor"></div></div>' + head
     + '<div id="main" class="x-main"><div class="x-page">' + body + '</div></div>'
     + drawerHtml() + (xsheet ? xsheetHtml() : "") + toastEl()
     + (undoChat ? '<div class="x-undo" role="status"><span>Chat deleted</span><button type="button" id="xundo">Undo</button></div>' : "");
 }
-function connState() {
-  const out = {};
-  out.termux = tcLinked();
-  try { out.core = String(MeridianCoreLink.state(true)) === "running"; } catch (e) { out.core = false; }
-  out.parallel = installed("com.meridian.parallel");
-  out.nullcloud = installed("com.meridian.nullcloud");
-  return out;
-}
 function drawerHtml() {
   if (!drawerOpen) return "";
-  const st = connState();
   const it = function (key, icon, label, tail, on) { return '<button type="button" class="x-it' + (on ? " on" : "") + '" data-xgo="' + key + '">' + svg(icon) + '<span>' + esc(label) + '</span>' + (tail || "") + '</button>'; };
   const dot = function (ok) { return '<i class="x-st' + (ok ? "" : " off") + '"></i>'; };
   const cnt = function (n) { return n ? '<em>' + n + '</em>' : ""; };
@@ -680,10 +670,10 @@ function drawerHtml() {
     + '<p class="x-sec">Workspace</p>'
     + it("projects", "folder", "Projects", cnt(X.projects.length), !!proj()) + it("instructions", "doc", "Instructions", "") + it("memory", "mem", "Memory", cnt(X.memory.length))
     + it("files", "file", "Files", cnt(X.files.length)) + it("tfiles", "term", "Termux files", "") + it("prompts", "lib", "Prompt library", cnt(X.prompts.length))
-    + '<p class="x-sec">Connectors</p>'
-    + it("termux", "term", "Termux", dot(st.termux)) + it("core", "core", "Meridian Core", dot(st.core)) + it("parallel", "par", "Parallel", dot(st.parallel)) + it("nullcloud", "cloud", "NullCloud", dot(st.nullcloud))
     + '<p class="x-sec">Models</p>'
-    + it("mesh", "chip", "Local models", X.choice === "local" ? "on" : cnt(meshModels().length)) + it("online", "cloud", "Online (BYOK)", X.choice === "online" ? "on" : "") + it("fit", "star", "Fit check", cnt((fitStore() || []).filter(function (r) { return r.ok; }).length))
+    + it("mesh", "chip", "Local models", X.choice === "local" ? "on" : cnt(meshModels().length)) + it("online", "cloud", "Online (BYOK)", X.choice === "online" ? "on" : "")
+    + '<p class="x-sec">Connectors</p>'
+    + it("gh", "git", "GitHub", dot(!!(X.conn && X.conn.gh && X.conn.gh.token))) + it("hf", "hf", "Hugging Face", dot(!!(X.conn && X.conn.hf && X.conn.hf.token))) + it("web", "search", "Web search", '<em>' + esc(webEngineName()) + '</em>')
     + '<p class="x-sec">Plugins</p>'
     + it("recipes", "lib", "Recipes", cnt(LIB.items.length)) + it("kpack", "book", "Recipe pack", cnt(packCount())) + it("lessons", "book", "Shared library", cnt((X.kept || []).length)) + it("skills", "star", "Skills", cnt(skillsOn))
     + '<p class="x-sec">' + (q ? "Results" : "Recent") + '</p>'
@@ -692,7 +682,7 @@ function drawerHtml() {
         + (rowMenu === c.id ? '<div class="x-rowmenu"><button type="button" data-xren="' + esc(c.id) + '">' + svg("pen") + 'Rename</button><button type="button" class="danger" data-xdel="' + esc(c.id) + '">' + svg("trash") + 'Delete</button></div>' : "");
     }).join("")
     + '<p class="x-sec">App</p>'
-    + it("phone", "chip", "Phone", "") + (window.MeridianClusterSwitch ? it("cluster", "chip", "Cluster", "") : "") + it("about", "doc", "About", "")   /* Settings: one entry, the gear in the family header (Phase C) */
+    + it("phone", "phone", "Phone", "") + (window.MeridianClusterSwitch ? it("cluster", "chip", "Cluster", "") : "") + it("about", "doc", "About", "")   /* Settings: one entry, the gear in the family header (Phase C) */
     + '</aside>';
 }
 
@@ -718,7 +708,6 @@ function coreAsync(kind, script, cb) {
 function coreUpNow() { try { if (window.MeridianAsync) return Number(MeridianAsync.state()) === 1; return !!window.MeridianElevate && MeridianElevate.state() === 1; } catch (e) { return false; } }
 try { if (window.MeridianAsync) MeridianAsync.state(); } catch (e) { }
 const gpuCache = { at: 0, busy: false, g: null };
-let coresPaused = false, coresSnap = null;
 function readPhone() {
   const out = { cores: [] };
   const mi = sys("/proc/meminfo");
@@ -777,32 +766,6 @@ function phoneFacts(r) {
   lines.push("Local model: " + (r.model ? r.modelFile + (r.loaded ? " (loaded" + (r.loadedDesc ? ", " + r.loadedDesc : "") + ")" : " (selected, not loaded yet)") + ", " + r.threads + " threads, context " + r.ctx : "none selected") + ".");
   return "Live readings from this phone (measured just now by Meridian Chat, use these numbers and do not guess others):\n" + lines.join("\n");
 }
-function phoneBody(r) {
-  const lm = X.mesh ? meshModels().find(function (m) { return m.id === X.mesh.loaded; }) : null;
-  const used = r.memTotal ? Math.round(100 * (1 - r.memAvail / r.memTotal)) : 0;
-  const bar = function (pct, cls) { return '<div class="x-bar' + (cls ? " " + cls : "") + '"><i style="width:' + Math.max(2, Math.min(100, pct)) + '%"></i></div>'; };
-  let h = '<div class="x-stat"><div class="x-stath"><b>Model</b><span>' + esc(r.model || "none") + '</span></div><p class="x-muted">' + (r.model ? (r.loaded ? "Loaded" + (r.loadedDesc ? " · " + esc(r.loadedDesc) : "") : "Selected, loads on the first message") + " · " + r.threads + " threads" : "None loaded. Add models in Local models.") + '</p>'
-    /* 2.4.5: the context llama-server really has, and the prompt size of the last answer */
-    + (lm ? '<p class="x-muted" id="xctxline">Context: ' + (lm.nctx ? lm.nctx + " tokens (read from llama-server; setting " + meshTuneFor(lm).ctx + ")" : "not read yet (setting " + meshTuneFor(lm).ctx + ")") + '</p>'
-      + '<p class="x-muted" id="xpromptline">Last answer: ' + (lm.lastPrompt ? lm.lastPrompt.tokens + " prompt tokens" + (lm.lastPrompt.exact ? " (from llama-server)" : " (from the reply's token count)") : "no token count yet") + '</p>' : '')
-    + '</div>';
-  h += '<div class="x-stat"><div class="x-stath"><b>RAM</b><span>' + (r.memTotal ? gb(r.memAvail) + " free of " + gb(r.memTotal) : "—") + '</span></div>' + bar(used, used > 85 ? "hot" : "") + (r.swapTotal ? '<p class="x-muted">Swap ' + gb(r.swapTotal - r.swapFree) + " used of " + gb(r.swapTotal) + '</p>' : "") + '</div>';
-  if (coresPaused && coresSnap) r = Object.assign({}, r, { cores: coresSnap }); else coresSnap = r.cores;
-  h += '<div class="x-stat"><div class="x-stath"><b>CPU</b><span>' + (coresPaused ? "paused · " : "") + r.cores.filter(function (c) { return !c.off; }).length + " of " + r.cores.length + ' cores on</span></div><div class="x-cores">'
-    + r.cores.map(function (c) { return c.off ? '<span class="off">cpu' + c.i + '<em>off</em></span>' : '<span>cpu' + c.i + '<em>' + c.cur + '</em>' + bar(c.max ? 100 * c.cur / c.max : 0) + '</span>'; }).join("") + '</div><p class="x-muted">MHz now; the bar is the share of each core\'s hardware maximum.</p>'
-    + (r.clusters || []).map(function (c) { return '<p class="x-muted x-clk" data-clk="' + esc(c.name) + '">' + esc(MClock.label(c)) + ': ' + esc(MClock.text(c)) + '</p>'; }).join("") + '</div>';
-  h += '<div class="x-stat"><div class="x-stath"><b>GPU</b><span id="xgpuline">' + (r.gpu ? esc(MClock.text(r.gpu)) : r.coreDown ? "needs Core" : "not readable here") + '</span></div>'
-    + (r.gpu && r.gpu.hw ? bar(MClock.pct(r.gpu)) : "")
-    + (r.gpuMhz ? '<p class="x-muted">' + (r.gpuBusy != null ? "Load " + r.gpuBusy + "%" : "") + (r.gpuC ? (r.gpuBusy != null ? " · " : "") + r.gpuC + " °C" : "") + (r.viaCore ? " · read through Meridian Core" : "") + '</p>' : '<p class="x-muted">' + (r.coreDown ? "Start Meridian Core (helper) to see the GPU here." : "Android hides the GPU from apps. Install and start Meridian Core to read it here.") + '</p>') + '</div>';
-  h += '<div class="x-stat"><div class="x-stath"><b>Battery</b><span>' + (r.battC != null ? r.battC + " °C" : "—") + '</span></div>' + (r.battC != null ? bar(100 * r.battC / 60, r.battC >= 45 ? "hot" : "") : "") + '</div>';
-  return h;
-}
-let phoneTimer = 0;
-function phoneTick() {
-  if (xsheet !== "phone") { clearInterval(phoneTimer); phoneTimer = 0; return; }
-  const el = document.getElementById("xphone"); if (el) el.innerHTML = phoneBody(readPhone());
-}
-
 /* ---------- Termux connect, same flow as Gaming and Parallel ---------- */
 const BOND = "mkdir -p ~/.termux && grep -q '^allow-external-apps' ~/.termux/termux.properties 2>/dev/null && sed -i 's/^allow-external-apps.*/allow-external-apps=true/' ~/.termux/termux.properties || echo 'allow-external-apps=true' >> ~/.termux/termux.properties; termux-reload-settings";
 function linkLine() {
@@ -838,10 +801,10 @@ function sheetWrap(title, inner) { return '<div class="x-dim2" id="xsdim"></div>
 function xsheetHtml() {
   if (xsheet === "mesh") return sheetWrap("Local models", meshBody());
   if (xsheet === "online") return sheetWrap("Online (BYOK)", onlineBody());
-  if (xsheet === "fit") return sheetWrap("Fit check", fitBody());
+  if (xsheet === "fit") return window.PhonePage ? PhonePage.fitPage() : sheetWrap("Fit check", fitBody());
   if (xsheet === "plus") return sheetWrap("Add to this message",
     '<div class="x-grid"><button type="button" data-xpick="image">' + svg("img") + 'Image</button><button type="button" data-xpick="file">' + svg("zip") + 'File or .zip</button>'
-    + '<button type="button" data-xgo="files">' + svg("file") + 'From Files</button><button type="button" data-xgo="prompts">' + svg("lib") + 'Prompt</button><button type="button" id="xwebonce">' + svg("search") + 'Search the web</button><button type="button" data-xgo="web">' + svg("cloud") + 'Web settings</button></div>'
+    + '<button type="button" data-xgo="files">' + svg("file") + 'From Files</button><button type="button" data-xgo="prompts">' + svg("lib") + 'Prompt</button><button type="button" id="xwebonce">' + svg("search") + 'Search the web</button><button type="button" data-xgo="web">' + svg("cloud") + 'Web settings</button><button type="button" data-xgo="gh">' + svg("git") + 'From GitHub</button></div>'
     + '<p class="x-muted">Images go to models that can see images. A .zip is opened on the phone; its text files (code, md, json, txt, logs) are added to the message. Max 10 MB per file.</p>');
   if (xsheet === "projects") {
     const list = X.projects.map(function (p) {
@@ -883,15 +846,10 @@ function xsheetHtml() {
   }
   if (xsheet === "lessons") return sheetWrap("Shared library", lessonsHtml());
   if (xsheet === "tconnect") return sheetWrap("Connect Termux", tcHtml());
-  if (xsheet === "pick") return sheetWrap("Model", pickBody());
   if (xsheet === "settings") return sheetWrap("Settings", settingsBody());
   if (xsheet === "tfiles") return sheetWrap("Termux files", termuxBody());
   if (xsheet === "about") return sheetWrap("About", aboutBody());
-  if (xsheet === "phone") return sheetWrap("Phone",
-    '<div id="xphone">' + phoneBody(readPhone()) + '</div>'
-    + '<div class="x-btns"><button type="button" class="x-btn" id="xask">Ask the phone</button><button type="button" class="x-btn ghost" id="xfreeram">Release RAM</button><button type="button" class="x-btn ghost" id="xpausecores">' + (coresPaused ? "Resume cores" : "Pause cores") + '</button></div>'
-    + '<p class="x-muted">Ask the phone sends these live numbers with your question, so the model answers from real readings. Tweaks are in Settings for this model (Local models) and in Meridian Gaming.</p>'
-    + '<div class="x-btns"><button type="button" class="x-btn ghost" data-open-pkg="com.meridian.shell.gaming">Tweaks in Meridian Gaming</button></div>');
+  if (xsheet === "phone" && window.PhonePage) return PhonePage.page();
   if (xsheet === "family") return sheetWrap("Meridian Family", window.MeridianFamilyUi.plate(BUILD.pkg));
   if (xsheet === "recipes") {
     const man = LIB.manifest; const total = (man && man.total) || 124;
@@ -927,15 +885,8 @@ function xsheetHtml() {
       + '<p class="x-muted">' + esc(L.fallback) + '</p>'
       + '<div class="x-btns"><button type="button" class="x-btn" id="xwebsave">' + esc(L.save) + '</button><button type="button" class="x-btn ghost" id="xbraveimport">' + esc(L.importEnv) + '</button>' + (X.braveKey ? '<button type="button" class="x-btn ghost danger" id="xbraveclear">' + esc(L.removeBrave) + '</button>' : '') + '</div>');
   }
-  if (xsheet === "connectors") {
-    const st = connState();
-    const row = function (name, ok, desc, act) { return '<div class="x-card"><div class="x-cardh"><b>' + esc(name) + '</b><span class="' + (ok ? "ok" : "") + '">' + (ok ? "Connected" : "Not connected") + '</span></div><p class="x-muted">' + esc(desc) + '</p>' + (act || "") + '</div>'; };
-    return sheetWrap("Connectors",
-      row("Termux", st.termux, "The assistant can propose commands; each one runs in Termux only after you confirm.", '<div class="x-btns"><button type="button" class="x-btn" data-xgo="termux">Connect Termux</button><button type="button" class="x-btn ghost" data-xgo="tfiles">Termux files</button></div>')
-      + row("Meridian Core", st.core, "Phone state, clock profiles and Android settings, through Core's helper. Works with Wi-Fi off.")
-      + row("Parallel", st.parallel, "Plans, the Console, fixes and scheduled work in Termux.")
-      + row("NullCloud", st.nullcloud, "Your on-device documents."));
-  }
+  if (xsheet === "gh" && window.MeridianConnectors) return sheetWrap("GitHub", MeridianConnectors.ghBody());
+  if (xsheet === "hf" && window.MeridianConnectors) return sheetWrap("Hugging Face", MeridianConnectors.hfBody());
   return "";
 }
 
@@ -1219,6 +1170,7 @@ const WEB_COPY = {
 function uiLang() { return "en"; }   /* English only for now */
 function webCopy() { return WEB_COPY[uiLang()] || WEB_COPY.en; }
 function webEngine() { return X.engine || (X.braveKey ? "brave" : "ddg"); }
+function webEngineName() { const e = ENGINES[webEngine()]; return e ? e.name : webEngine(); }
 /* the chosen engine first, then Brave (with a key), then DuckDuckGo */
 function webSearch(q) {
   const order = [webEngine(), "brave", "ddg"].filter(function (k, i, a) { return ENGINES[k] && a.indexOf(k) === i; });
@@ -1632,6 +1584,8 @@ function defaultJobs(pb) { return pb <= 1 ? [1] : pb <= 2.5 ? [1, 2] : pb <= 6 ?
 function jobsOf(m) { return (m.jobs && m.jobs.length) ? m.jobs.map(Number) : defaultJobs(paramsOf(m)); }
 /* the folder row of a model card, shown after Move to… or Copy to… */
 /* ---------- 2.4.5: Hugging Face search. Files download into Termux (where the mesh runs), not into the app ---------- */
+/* the Hugging Face connector's token, for gated and private models (only hf_ followed by letters and digits is used) */
+function hfAuth() { const t = String((X.conn && X.conn.hf && X.conn.hf.token) || ""); return /^hf_[A-Za-z0-9]+$/.test(t) ? "-H " + sq("Authorization: Bearer " + t) + " " : ""; }
 function hfUrl(repo, path) { return "https://huggingface.co/" + repo + "/resolve/main/" + String(path).split("/").map(encodeURIComponent).join("/"); }
 function hfParts(path) {   /* a split GGUF (name-00001-of-00003.gguf) is all of its parts */
   const m = String(path).match(/^(.*-)(\d{5})-of-(\d{5})(\.gguf)$/i); if (!m) return [path];
@@ -1640,10 +1594,10 @@ function hfParts(path) {   /* a split GGUF (name-00001-of-00003.gguf) is all of 
 }
 function hfDir() { return String(X.mesh.dir || TERMUX_MODELS).replace(/\/+$/, ""); }
 function hfCmd(f) {   /* the same download, to run by hand in Termux */
-  return "mkdir -p " + sq(hfDir()) + " && cd " + sq(hfDir()) + " && " + hfParts(f.path).map(function (p) { return "curl -L --fail -C - -o " + sq(p.replace(/^.*\//, "")) + " " + sq(hfUrl(f.repo, p)); }).join(" && ");
+  return "mkdir -p " + sq(hfDir()) + " && cd " + sq(hfDir()) + " && " + hfParts(f.path).map(function (p) { return "curl -L --fail -C - " + hfAuth() + "-o " + sq(p.replace(/^.*\//, "")) + " " + sq(hfUrl(f.repo, p)); }).join(" && ");
 }
 function hfScript(f) {
-  const lines = hfParts(f.path).map(function (p) { const n = p.replace(/^.*\//, ""); return "curl -L --fail -C - -o " + sq(n + ".part") + " " + sq(hfUrl(f.repo, p)) + " && mv " + sq(n + ".part") + " " + sq(n) + " || { echo FAIL " + sq(n) + "; exit 1; }"; });
+  const lines = hfParts(f.path).map(function (p) { const n = p.replace(/^.*\//, ""); return "curl -L --fail -C - " + hfAuth() + "-o " + sq(n + ".part") + " " + sq(hfUrl(f.repo, p)) + " && mv " + sq(n + ".part") + " " + sq(n) + " || { echo FAIL " + sq(n) + "; exit 1; }"; });
   return "mkdir -p " + sq(hfDir()) + " ~/.meridian\ncat > ~/.meridian/hf-dl.sh <<'MFEOF'\ncd " + sq(hfDir()) + " || exit 1\n" + lines.join("\n") + "\necho DONE\nMFEOF\n"
     + "nohup sh ~/.meridian/hf-dl.sh > ~/.meridian/hf-dl.log 2>&1 &\necho STARTED";
 }
@@ -1989,7 +1943,7 @@ function releaseRam() {
     setTimeout(function () {
       const after = readPhone().memAvail, gain = Math.max(0, after - before);
       toast(r.ok ? "Released " + (gain / 1048576).toFixed(2) + " GB · " + (after / 1048576).toFixed(1) + " GB free" : "Core did not run the command" + (r.why ? ": " + r.why : "."));
-      phoneTick();
+      if (xsheet === "phone") paint();
     }, 1200);
   });
 }
@@ -2170,48 +2124,10 @@ function meshBody() {
   return h;
 }
 
-/* ---------- how Chat answers: chosen by you, nothing loads before ---------- */
-/* The model button (top right): the models really on this phone, one tap to answer with one of them.
-   Nothing online is offered until you saved a key for a provider. */
-let pickSend = false;   /* the picker was opened by Send: the message goes out once a model is picked */
-function pickRow(id, name, sub, on) {
-  return '<button type="button" class="x-pickrow' + (on ? " on" : "") + '" data-xpickl="' + esc(id) + '"><span><b>' + esc(name) + '</b><small>' + esc(sub) + '</small></span><em>' + (on ? "In use" : "Use") + '</em></button>';
-}
-function pickBody() {
-  refreshKeyFlag();
-  const ms = meshModels().slice().sort(bySize), local = X.choice === "local", sc = X.mesh.scan || {};
-  let h = '<p class="x-sec2">On this phone</p>';
-  if (ms.length) {
-    h += pickRow("", "Auto", "The smallest model that can answer; harder questions go to a bigger one", local && !X.mesh.lock);
-    ms.forEach(function (m) {
-      const st = X.mesh.loaded === m.id ? "loaded" + (m.ran ? " on " + m.ran : "") : m.missing ? "file not found" : "loads when you use it";
-      h += pickRow(m.id, m.name, paramsOf(m) + "B" + (m.bytes ? " · " + (m.bytes / 1073741824).toFixed(1) + " GB" : "") + " · " + st, local && X.mesh.lock === m.id);
-    });
-  } else h += '<p class="x-muted">No model in the list yet. Find the .gguf files on this phone and pick one.</p>';
-  const found = (sc.list || []).filter(function (f) { return !/mmproj/i.test(f.path) && !meshModels().some(function (m) { return meshPath(m.file) === f.path; }); });
-  h += '<div class="x-btns"><button type="button" class="x-btn' + (ms.length ? " ghost" : "") + '" id="xmscan"' + (sc.busy ? " disabled" : "") + '>' + (sc.busy ? "Looking…" : found.length ? "Look again" : "Find models on this phone") + '</button><button type="button" class="x-btn ghost" data-xgo="mesh">Model settings</button></div>';
-  if (sc.msg) h += '<p class="x-muted">' + esc(sc.msg) + '</p>';
-  if (found.length) {
-    h += '<p class="x-sec2">Found, not in the list</p>';
-    found.forEach(function (f) {
-      const k = sc.list.indexOf(f);
-      h += '<button type="button" class="x-pickrow" data-xpickadd="' + k + '"><span><b>' + esc(f.path.replace(/^.*\//, "").replace(/\.gguf$/i, "")) + '</b><small>' + (f.bytes / 1073741824).toFixed(1) + ' GB · ' + esc(f.path.replace(/\/[^\/]*$/, "").replace(TERMUX_HOME, "~")) + '</small></span><em>Add and use</em></button>';
-    });
-  }
-  if (keyPresent || X.choice === "online") {
-    h += '<p class="x-sec2">Online</p>' + '<button type="button" class="x-pickrow' + (X.choice === "online" ? " on" : "") + '" data-xpicko="1"><span><b>' + esc(shortModel(provModel(cfg.provider) || cfg.provider)) + '</b><small>' + esc(provById(cfg.provider).name || cfg.provider) + ' · your key</small></span><em>' + (X.choice === "online" ? "In use" : "Use") + '</em></button>';
-  } else h += '<div class="x-btns"><button type="button" class="x-btn ghost" data-xgo="online">Online with your own key…</button></div>';
-  return h;
-}
-/* Settings (bottom of the menu, and the gear top right): models, this phone, the family part (look, feel), data */
-function settingsBody() {
-  /* the family part (Look, Feel) first, the same in all five apps; then Chat's own groups */
-  return '<div class="x-card">' + MfxFamily.html() + '</div>'
-    + '<p class="x-sec2">Models</p>'
-    + '<div class="x-card"><div class="x-cardh"><b>Local models</b><span>' + meshModels().length + ' in the list</span></div><p class="x-muted">Load models from this phone, more than one at a time, each with its own settings.</p>'
-    + '<div class="x-btns"><button type="button" class="x-btn" data-xgo="mesh">Local models</button><button type="button" class="x-btn ghost" data-xgo="online">Online (BYOK)</button><button type="button" class="x-btn ghost" data-xgo="fit">Fit check</button></div></div>'
-    + '<p class="x-sec2">Data</p><div class="x-btns">' + (window.MeridianImport ? '<button type="button" class="x-btn ghost" id="ximport">Import from Meridian Family</button>' : '') + '<button type="button" class="x-btn ghost" id="xwipe">Delete all chats</button></div>';
-}
+/* ---------- how Chat answers: chosen by you on the Phone page (phone-page.js), nothing loads before ---------- */
+let pickSend = false;   /* Send was pressed with no model: the message goes out once a model is picked */
+/* Settings (the gear top right): the family part (look, feel), the same in all five apps */
+function settingsBody() { return '<div class="x-card">' + MfxFamily.html() + '</div>'; }
 function onlineBody() {
   refreshKeyFlag();
   const p = provById(cfg.provider);
@@ -2472,7 +2388,7 @@ function fitTest(m, ctx, ctk) {
 /* ---------- send ---------- */
 async function sendMessage() {
   if (busy) return;
-  if (!X.choice) { pickSend = true; xsheet = "pick"; paint(); return; }
+  if (!X.choice) { pickSend = true; xsheet = "phone"; paint(); toast("Choose a model first"); return; }
   if (X.choice === "local" && !meshUsable().length) { toast("Add a model first (Local models)."); xsheet = "mesh"; paint(); return; }
   if (listening) stopVoice();
   if (!view.id || !chats.some(function (x) { return x.id === view.id; })) {
@@ -2542,19 +2458,10 @@ async function sendMessage() {
   if (needOk) turnPayload.text = (turnPayload.text ? turnPayload.text + "\n\n" : "") + NEED_HINT;
   const escHint = "[If this needs knowledge or reasoning you do not have, reply with only the word ESCALATE.]";
   if (meshPick && meshTune().auto && !X.mesh.lock && meshNext(meshPick.m)) turnPayload.text = (turnPayload.text ? turnPayload.text + "\n\n" : "") + escHint;
-  /* 2.4.5: heat stop for local answers: the battery is read every 5 s while the model answers */
-  let heat = null, heatT = 0;
-  if (meshPick && meshTune().heatC) {
-    const lim = meshTune().heatC;
-    const watch = function () {
-      if (!busy) return;
-      let v = -1000; try { v = Number(MeridianPhone.batteryTemp()); } catch (e) {}
-      const t = v > 200 ? v / 10 : v;
-      if (t >= lim && live && live.id) { heat = { t: t, lim: lim }; cancelTurn(live.id); return; }
-      heatT = setTimeout(watch, 5000);
-    };
-    heatT = setTimeout(watch, 5000);
-  }
+  /* Heat Guard (Phone page): while a local model answers, Core's readings are checked every 5 s; at a limit the model
+     pauses (or stops, with Safeguard off) and resumes once every reading is at or below Safeguard. */
+  let heat = null;
+  if (meshPick && window.PhonePage) PhonePage.guardStart(function (info) { heat = info; if (live && live.id) cancelTurn(live.id); }, function (msg) { if (live) { live.status = msg; paint(); } });
   let failed = false;
   /* one answer from a seat; an error comes back as text with failed = true; repeated rules are taken out */
   const ask = async function (s2) {
@@ -2605,7 +2512,7 @@ async function sendMessage() {
       seat = Object.assign({}, seat, { name: nx.name });
       reply = await ask(seat);
     }
-    if (heat) reply = "Stopped: battery at " + Math.round(heat.t) + " °C (limit " + heat.lim + " °C). Let the phone cool down, then ask again.";
+    if (heat) reply = "Stopped: " + heat.what + " at " + Math.round(heat.t) + " °C (Heat Guard limit " + heat.lim + " °C). Let the phone cool down, then ask again.";
     /* NEED_WEB: one search and one retry, never more; the other seats do not get the hint */
     if (i === 0 && needOk) {
       needOk = false;
@@ -2660,7 +2567,7 @@ async function sendMessage() {
     if (i === 0 && ctx.web && ctx.noCard && !outBlock) saveWebCard(text, shownReply, ctx, seat.name);
     c.updated = Date.now(); saveChats(chats); paint();
   }
-  clearTimeout(heatT);
+  if (window.PhonePage) PhonePage.guardStop();
   turnPayload = null; clearInterval(turnTimer); turnStart = 0;
   busy = false; haptic(); paint();
 }
@@ -2758,7 +2665,6 @@ window.__meridianEvent = function (ev) {
   else if(ev.type==="agent-done"){ const p=pending[ev.id]; delete pending[ev.id]; if(p) p.resolve(ev.result||{ok:false,message:"no result"}); }
   else if(ev.type==="hf-search"){ hfUi.busy=false; hfUi.msg=ev.ok?"":(ev.message||"Search failed"); hfUi.repos=ev.ok?(ev.repos||[]):hfUi.repos; hfRepaint(); }
   else if(ev.type==="hf-files"){ hfUi.busy=false; if(ev.ok){ hfUi.repo=ev.repo; hfUi.files=ev.files||[]; hfUi.msg=""; } else hfUi.msg=ev.message||"Could not list files"; hfRepaint(); }
-  if (/^local-/.test(ev.type) && !busy) { const m = document.getElementById("xmodel"); if (m) m.textContent = pillText(activeSeat()); }
 };
 function pick(kind) {
   xsheet = null; paint();
@@ -2932,7 +2838,6 @@ function bind() {
   on("xsdim", function () { xsheet = null; paint(); });
   on("xsclose", function () { xsheet = null; paint(); });
   on("xplus", function () { xsheet = "plus"; paint(); });
-  on("xmodel", function () { pickSend = false; xsheet = "pick"; haptic(); paint(); });
   on("xlibsync", function () { syncLibrary(); });
   on("xlibopen", function () { try { MeridianPhone.openTermux(); } catch (e) {} });
   document.querySelectorAll("[data-xcopycmd]").forEach(function (b) { b.onclick = function () { try { MeridianPhone.clip(b.getAttribute("data-xcopycmd")); toast("Copied. Paste it in Termux"); } catch (e) {} }; });
@@ -2977,31 +2882,26 @@ function bind() {
     if (!(draft || "").trim()) draft = ("How much RAM, CPU and GPU do I have, and which model fits this phone best?");
     xsheet = null; paint(); doSend();
   });
-  if (xsheet === "phone" && !phoneTimer) phoneTimer = setInterval(function () { if (!document.hidden) phoneTick(); }, 2000);   /* live readings only while on screen */
+  if (window.PhonePage) PhonePage.wire();
+  if (window.MeridianConnectors) MeridianConnectors.wire();   /* the Phone page and Fit check (phone-page.js): live readings only while on screen */
   const useLocal = function (m) {
     if (busy) { toast("Wait for the answer to finish"); return; }
-    setChoice("local"); X.mesh.lock = m ? m.id : ""; saveX(); xsheet = null; paint();
-    if (pickSend && (draft || "").trim()) { pickSend = false; doSend(); return; }
+    setChoice("local"); X.mesh.lock = m ? m.id : ""; saveX();
+    if (pickSend && (draft || "").trim()) { pickSend = false; xsheet = null; paint(); doSend(); return; }
+    paint();
     if (!m) { toast("Auto: the smallest model that can answer"); return; }
     if (X.mesh.loaded === m.id) { toast(m.name + " is answering"); return; }
     toast("Loading " + m.name + "…");
     meshLoad(m).then(function (r) { paint(); toast(r.ok ? m.name + " is ready" : String(r.msg).split("\n")[0]); });
   };
-  document.querySelectorAll("[data-xpickl]").forEach(function (b) { b.onclick = function () {
-    const id = b.getAttribute("data-xpickl"); if (!id) { useLocal(null); return; }
-    const m = meshModels().find(function (x) { return x.id === id; }); if (m) useLocal(m);
-  }; });
+  window.__useLocal = useLocal;
   document.querySelectorAll("[data-xpickadd]").forEach(function (b) { b.onclick = function () {
     const f = ((X.mesh.scan || {}).list || [])[Number(b.getAttribute("data-xpickadd"))]; if (!f) return;
     addModel(f.path, "", f.bytes);
     const m = meshModels().find(function (x) { return meshPath(x.file) === meshPath(f.path); }); if (m) useLocal(m);
   }; });
-  document.querySelectorAll("[data-xpicko]").forEach(function (b) { b.onclick = function () { setChoice("online"); xsheet = null; paint(); if (pickSend && (draft || "").trim()) { pickSend = false; doSend(); } }; });
-  on("ximport", function () { MeridianPort.banner("import"); });
-  on("xwipe", function () { mfConfirm("Delete all chats?", { ok: "Delete", danger: true }).then(function (ok) { if (!ok) return; chats = []; saveChats(chats); xsheet = null; openNewChat(); toast("All chats deleted"); }); });
   on("xtools", function () { xsheet = proj() ? "projects" : "plus"; paint(); });
   on("xfreeram", function () { releaseRam(); });
-  on("xpausecores", function () { coresPaused = !coresPaused; const b = $("xpausecores"); if (b) b.textContent = coresPaused ? "Resume cores" : "Pause cores"; phoneTick(); });
   on("xmic", function () { listening ? stopVoice() : startVoice(); });
   const s = $("xsearch"); if (s) { s.oninput = function () { xsearch = s.value; const pos = s.selectionStart; paint(); const s2 = $("xsearch"); if (s2) { s2.focus(); try { s2.setSelectionRange(pos, pos); } catch (e) {} } }; }
   document.querySelectorAll("[data-xgo]").forEach(function (b) {
@@ -3013,7 +2913,6 @@ function bind() {
       if (k === "cluster") { xsheet = null; paint(); try { MeridianClusterSwitch.open(); } catch (e) {} return; }
       if (k === "kpack") { xsheet = null; paint(); openPack(""); return; }
       if (k === "termux") { tc.step = ""; xsheet = "tconnect"; paint(); return; }
-      if (["core", "parallel", "nullcloud"].indexOf(k) >= 0) { xsheet = "connectors"; paint(); return; }
       xsheet = k; paint();
     };
   });

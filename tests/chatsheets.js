@@ -31,7 +31,7 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
   ok(seats === "Seat 1,Research", "an old default seat name becomes Seat 1; your own name stays", seats);
   ok(!/\b(Clerk|Scout|Scribe)\b/.test(fs_src), "no role names left in Chat's code");
 
-  ok(await p.evaluate(() => { const e = document.getElementById("xmodel"); return e && e.scrollWidth <= e.clientWidth; }), "the model button fits the header at 340 px");
+  ok(await p.evaluate(() => !document.getElementById("xmodel")), "no model button in the header: the model is chosen on the Phone page");
 
   // 1. the menu: Termux files and About, no Desk or Library
   await menu();

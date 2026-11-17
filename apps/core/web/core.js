@@ -128,10 +128,10 @@
     if (st2 && st2.gpu) { var gc = gpuClock(String(st2.gpu)); $('cp-gpu').textContent = gc.c && gc.c.now ? gc.c.now + ' MHz' : '—';
       $('cp-gpu-s').innerHTML = gc.c ? esc(MC.text(gc.c, gc.note)) : 'Through the helper'; }
     else if (!up) { $('cp-gpu').textContent = '—'; $('cp-gpu-s').textContent = 'Needs the helper'; }
-    /* 2.5.0: one line per kernel policy, exactly as related_cpus says (MClock, the reader every screen uses) */
+    /* the number of kernel policies, as related_cpus says (MClock); Chat's Phone page shows each one and changes them */
     var pol = st2 && st2.gpu && MC ? MC.parse(String(st2.gpu)).cpu : [];
     if (pol.length) { $('cp-cpu').textContent = pol.length + (pol.length === 1 ? ' cluster' : ' clusters');
-      $('cp-cpu-s').innerHTML = pol.map(function (c) { return '<span class="cpcl" data-clk="' + esc(c.name) + '">' + esc(MC.label(c) + ': ' + MC.text(c)) + '</span>'; }).join(''); }
+      $('cp-cpu-s').textContent = 'Details and changes in Chat'; }   /* only Chat changes clusters (Phone page) */
     else if (!up) { $('cp-cpu').textContent = '—'; $('cp-cpu-s').textContent = 'Needs the helper'; }
     /* 2.5.7: the pair sheet is never rebuilt by the 2.5 s refresh: rebuilding closed its folded parts and wiped the typed code and
        the messages within a second. Only the USB message follows Core's live state while a USB connect is under way. */
