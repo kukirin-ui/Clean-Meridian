@@ -8,27 +8,21 @@ import org.junit.Test;
 
 /** What Core does with the debugging ports once its helper runs. */
 public class DebugPortPolicyTest {
-    private static String plan(boolean setting, boolean wifi, boolean tcp, Boolean root) {
-        DebugPortPolicy.Plan p = DebugPortPolicy.decide(setting, wifi, tcp, root);
-        return (p.closeWifi ? "W" : "-") + (p.firewallTcp ? "F" : "-") + (p.warnTcp ? "!" : "-");
-    }
-
-    @Test public void wirelessDebuggingIsSwitchedOffWhenAllowed() {
-        assertEquals("W--", plan(true, true, false, null));
-        assertEquals("---", plan(false, true, false, null));
+    private static String plan(boolean setting, boolean tcp, Boolean root) {
+        DebugPortPolicy.Plan p = DebugPortPolicy.decide(setting, tcp, root);
+        return (p.firewallTcp ? "F" : "-") + (p.warnTcp ? "!" : "-");
     }
 
     @Test public void port5555IsBlockedWithRootOnly() {
-        assertEquals("-F-", plan(true, false, true, true));
-        assertEquals("--!", plan(true, false, true, false));
-        assertEquals("--!", plan(true, false, true, null));
-        assertEquals("WF-", plan(true, true, true, true));
-        assertEquals("W-!", plan(true, true, true, false));
+        assertEquals("F-", plan(true, true, true));
+        assertEquals("-!", plan(true, true, false));
+        assertEquals("-!", plan(true, true, null));
+        assertEquals("--", plan(true, false, null));
     }
 
     @Test public void theWarningStaysWhenTheOwnerTurnedClosingOff() {
-        assertEquals("--!", plan(false, false, true, true));
-        assertEquals("---", plan(false, false, false, null));
+        assertEquals("-!", plan(false, true, true));
+        assertEquals("--", plan(false, false, null));
     }
 
     @Test public void suIsAskedOnlyWhenItCanChangeSomething() {
@@ -38,10 +32,6 @@ public class DebugPortPolicyTest {
     }
 
     @Test public void answersAreReadStrictly() {
-        assertTrue(DebugPortPolicy.wifiOn("1\n"));
-        assertFalse(DebugPortPolicy.wifiOn("0"));
-        assertFalse(DebugPortPolicy.wifiOn("null"));
-        assertFalse(DebugPortPolicy.wifiOn(null));
         assertTrue(DebugPortPolicy.rootAnswer("0\n"));
         assertFalse(DebugPortPolicy.rootAnswer(""));
         assertFalse(DebugPortPolicy.rootAnswer("2000"));

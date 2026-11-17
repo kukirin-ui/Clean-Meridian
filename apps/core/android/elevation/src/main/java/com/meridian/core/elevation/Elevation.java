@@ -467,7 +467,8 @@ public final class Elevation {
 
     // ---- the debugging ports after the helper runs (DebugPortPolicy says what and why) ----
 
-    private volatile String ports = "{}";
+    /* the last check of the ports, without the setting (the setting is read live, so the page always shows what is saved) */
+    private volatile String ports = "";
     /** the helper token the ports were last handled for: once per helper, so a reattach never asks su again */
     private volatile String securedFor = "";
 
@@ -477,8 +478,8 @@ public final class Elevation {
         prefs.edit().putBoolean("closePorts", on).apply();
         if (on && state == STATE_RUNNING) io.execute(() -> secureDebugPorts(true));
     }
-    /** For Core's page: {closeAfter, wifiClosed, tcpOpen, tcpBlocked, warn} as JSON. */
-    @NonNull public String debugPorts() { return ports; }
+    /** For Core's page: {closeAfter, tcpOpen, tcpBlocked, warn} as JSON. */
+    @NonNull public String debugPorts() { return "{\"closeAfter\":" + closePortsAfterConnect() + ports + "}"; }
 
     /** Runs on io once the helper answers: through the helper itself, logged in Core's command log like any command. */
     private void secureDebugPorts(boolean force) {
@@ -487,16 +488,14 @@ public final class Elevation {
         if (!force && tok != null && tok.equals(securedFor)) return;
         securedFor = tok == null ? "" : tok;
         boolean setting = closePortsAfterConnect();
-        boolean wifiOn = DebugPortPolicy.wifiOn(helperOut(DebugPortPolicy.WIFI_STATE));
         boolean tcpOpen = usbPortOpen();
         Boolean root = DebugPortPolicy.needsRootCheck(setting, tcpOpen) ? Boolean.valueOf(DebugPortPolicy.rootAnswer(helperOut(DebugPortPolicy.ROOT_CHECK))) : null;
-        DebugPortPolicy.Plan plan = DebugPortPolicy.decide(setting, wifiOn, tcpOpen, root);
-        boolean wifiClosed = false, blocked = false;
-        if (plan.closeWifi) wifiClosed = helperOut(DebugPortPolicy.WIFI_OFF) != null;
+        DebugPortPolicy.Plan plan = DebugPortPolicy.decide(setting, tcpOpen, root);
+        boolean blocked = false;
         if (plan.firewallTcp) { String b = helperOut(DebugPortPolicy.FIREWALL_5555); blocked = b != null && b.contains("BLOCKED"); }
         boolean warn = tcpOpen && !blocked;
-        ports = "{\"closeAfter\":" + setting + ",\"wifiClosed\":" + wifiClosed + ",\"tcpOpen\":" + tcpOpen + ",\"tcpBlocked\":" + blocked
-                + ",\"warn\":" + (warn ? "\"" + DebugPortPolicy.WARN_TCP.replace("\"", "\\\"") + "\"" : "\"\"") + "}";
+        ports = ",\"tcpOpen\":" + tcpOpen + ",\"tcpBlocked\":" + blocked
+                + ",\"warn\":" + (warn ? "\"" + DebugPortPolicy.WARN_TCP.replace("\"", "\\\"") + "\"" : "\"\"");
     }
     /** stdout of a helper command, or null when it failed */
     @Nullable private String helperOut(@NonNull String cmd) {
