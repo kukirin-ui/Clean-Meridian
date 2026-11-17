@@ -675,7 +675,7 @@ function drawerHtml() {
     + '<p class="x-sec">Connectors</p>'
     + it("gh", "git", "GitHub", dot(!!(X.conn && X.conn.gh && X.conn.gh.token))) + it("hf", "hf", "Hugging Face", dot(!!(X.conn && X.conn.hf && X.conn.hf.token))) + it("web", "search", "Web search", '<em>' + esc(webEngineName()) + '</em>')
     + '<p class="x-sec">Plugins</p>'
-    + it("recipes", "lib", "Recipes", cnt(LIB.items.length)) + it("kpack", "book", "Recipe pack", cnt(packCount())) + it("lessons", "book", "Shared library", cnt((X.kept || []).length)) + it("skills", "star", "Skills", cnt(skillsOn))
+    + it("recipes", "lib", "Recipes", cnt(LIB.items.length)) + it("kpack", "book", "Recipe pack", cnt(packCount())) + it("lessons", "book", "Shared library", cnt((X.kept || []).length)) + it("fixlib", "star", "Fix library", cnt(fixLib.total)) + it("skills", "star", "Skills", cnt(skillsOn))
     + '<p class="x-sec">' + (q ? "Results" : "Recent") + '</p>'
     + recent.map(function (c) {   /* long-press a chat: Rename, Delete */
       return '<button type="button" class="x-recent' + (c.id === view.id ? " on" : "") + '" data-open="' + esc(c.id) + '">' + esc(c.title || "New chat") + '</button>'
@@ -845,6 +845,7 @@ function xsheetHtml() {
       }).join(""));
   }
   if (xsheet === "lessons") return sheetWrap("Shared library", lessonsHtml());
+  if (xsheet === "fixlib") return sheetWrap("Fix library", fixLibHtml());
   if (xsheet === "tconnect") return sheetWrap("Connect Termux", tcHtml());
   if (xsheet === "settings") return sheetWrap("Settings", settingsBody());
   if (xsheet === "tfiles") return sheetWrap("Termux files", termuxBody());
@@ -896,6 +897,35 @@ function brName(br) {
   const T = window.ONE_TREE || {}, top = String(br).split(".")[0];
   const b = (T.branches || []).find(function (x) { return String(x.n) === top; }); if (!b) return "Branch " + br;
   const sb = b.subs.find(function (x) { return x.id === br; }); return br + " " + (sb ? sb.name : b.name);
+}
+/* 2.6.18: Core's fix library in the menu. Every fix the Sandbox proved (Parallel's generator, Diagnose, Code on request)
+   is a card there in the ICM form; Parallel's fixer, helper and judge get the matching ones before each attempt. */
+const fixLib = { total: 0, byLang: {}, bySource: {}, at: 0, recent: [], err: "" };
+const FIX_LANG = { python: "Python", c: "C", cpp: "C++", javascript: "JavaScript", typescript: "TypeScript", bash: "Bash", go: "Go", rust: "Rust", lua: "Lua", ruby: "Ruby" };
+const FIX_SRC = { generator: "the generator", diagnose: "Diagnose", code: "Code on request", user: "you" };
+function fixLibRead(withRecent) {
+  const L = window.MeridianLibrary; if (!L || !L.stats) { fixLib.err = "The library is not on this page."; return; }
+  Promise.resolve(L.stats()).then(function (r) {
+    if (!r || r.ok === false) { fixLib.err = "Meridian Core is not reachable, so the library cannot be read."; return; }
+    fixLib.total = Number(r.total) || 0; fixLib.byLang = r.byLang || {}; fixLib.bySource = r.bySource || {}; fixLib.at = Date.now(); fixLib.err = "";
+    if (!withRecent || !L.search) return;
+    return Promise.resolve(L.search("error fix", { limit: 8 })).then(function (cards) { fixLib.recent = (cards || []).slice(0, 8); });
+  }).then(function () { if (drawerOpen || xsheet === "fixlib") paint(); }, function () { fixLib.err = "The library did not answer."; });
+}
+setTimeout(function () { fixLibRead(false); }, 1500);
+setInterval(function () { if (!document.hidden && (drawerOpen || xsheet === "fixlib")) fixLibRead(xsheet === "fixlib"); }, 15000);
+function fixLibHtml() {
+  let h = '<p class="x-muted">Every fix the Sandbox proved, kept by Meridian Core in one form: intent, context, method. Parallel\'s fixer, helper and judge get the matching ones before each attempt, so the models get better as this grows.</p>';
+  if (fixLib.err) return h + '<p class="x-muted">' + esc(fixLib.err) + '</p>';
+  const langs = Object.keys(fixLib.byLang).sort(function (a, b) { return fixLib.byLang[b] - fixLib.byLang[a]; });
+  h += '<div class="x-card"><div class="x-cardh"><b>' + fixLib.total + (fixLib.total === 1 ? " proven fix" : " proven fixes") + '</b><span>' + esc(Object.keys(fixLib.bySource).map(function (k) { return fixLib.bySource[k] + " from " + (FIX_SRC[k] || k); }).join(" · ")) + '</span></div>'
+    + (langs.length ? '<div class="x-chips">' + langs.map(function (l) { return '<span class="x-chip">' + esc((FIX_LANG[l] || l) + " " + fixLib.byLang[l]) + '</span>'; }).join("") + '</div>' : '<p class="x-muted">None yet. Run Parallel\'s generator with Auto feed on.</p>') + '</div>';
+  if (fixLib.recent.length) h += fixLib.recent.map(function (c) {
+    const icm = c.icm || {};
+    return '<div class="x-card"><div class="x-cardh"><b>' + esc((c.error && c.error.signature) || c.id || "fix") + '</b><span>' + esc((FIX_LANG[c.lang] || c.lang || "") + (Number(c.count) > 1 ? " · found " + c.count + " times" : "")) + '</span></div>'
+      + (icm.method ? '<p class="x-muted">' + esc(icm.method) + '</p>' : '') + '<pre class="x-pre">' + esc(String(c.fixed || "").split("\n").slice(0, 8).join("\n")) + '</pre></div>';
+  }).join("");
+  return h;
 }
 function lessonsHtml() {
   let h = '<p class="x-muted">What the models learn is saved here, sorted by the One Knowledge Tree. A lesson you keep is attached to future questions in the same branch, for every model.</p>';
@@ -1889,14 +1919,29 @@ function scanModels(folder) {
   folder = typeof folder === "string" ? folder.trim().replace(/^~(?=\/|$)/, TERMUX_HOME).replace(/\/+$/, "") : "";
   if (folder && folder.charAt(0) !== "/") { toast("Type a full folder path, like /sdcard/Download or ~/models"); return; }
   X.mesh.scan = { busy: true, list: [], folder: folder }; paint();
-  const want = folder ? [folder] : [TERMUX_MODELS, X.mesh.dir, TERMUX_HOME, "/sdcard/Download", "/sdcard/Documents", "/sdcard"];
+  /* 2.6.18: the whole phone. Termux's home, all of shared storage (/sdcard) and any SD card or USB drive under /storage,
+     every folder depth; Android/data and Android/obb (closed to other apps) and hidden caches are skipped, links are
+     followed once (Termux's ~/storage/shared points into /sdcard). NOSTORAGE: Termux has no storage permission yet. */
+  const want = folder ? [folder] : [TERMUX_HOME, "/sdcard"].concat(X.mesh.dir ? [X.mesh.dir] : []);
   const dirs = want.filter(function (d, k) { return d && want.indexOf(d) === k; }).map(sq).join(" ");
-  termuxRun('mkdir -p ' + sq(TERMUX_MODELS) + ' 2>/dev/null\nfor d in ' + dirs + '; do [ -d "$d" ] && find "$d" -maxdepth ' + (folder ? 6 : 5) + ' -iname "*.gguf" -size +20M 2>/dev/null; done | sort -u | while IFS= read -r f; do echo "GGUF|$(stat -c %s "$f" 2>/dev/null)|$f"; done; echo SCAN_END', 240).then(function (r) {
-    const list = String(r.out || "").split("\n").filter(function (l) { return l.indexOf("GGUF|") === 0; }).map(function (l) { const q = l.split("|"); return { bytes: Number(q[1]) || 0, path: q.slice(2).join("|") }; });
-    const none = folder ? ("No .gguf files in " + folder + ".") : "No .gguf files found. Put them in Termux ~/models, or type a folder below.";
-    X.mesh.scan = { busy: false, list: list, folder: folder, msg: r.ok ? (list.length ? "" : none) : r.out };
-    /* a full look (not one folder) also tells which listed models are no longer on the phone */
-    if (!folder && r.ok) meshModels().forEach(function (m) { m.missing = !list.some(function (f) { return f.path === meshPath(m.file); }); });
+  const ext = folder ? "" : 'for v in /storage/*; do case "$v" in /storage/emulated|/storage/self) continue;; esac; [ -d "$v" ] && [ -r "$v" ] && echo "$v"; done';
+  termuxRun('mkdir -p ' + sq(TERMUX_MODELS) + ' 2>/dev/null\n[ -r /sdcard/ ] && ls /sdcard/ >/dev/null 2>&1 || echo NOSTORAGE\n'
+    + '{ for d in ' + dirs + '; do echo "$d"; done; ' + ext + '; } | while IFS= read -r d; do [ -d "$d" ] && find "$d" \\( -path "*/Android/data" -o -path "*/Android/obb" -o -path "*/.cache" -o -path "*/.git" -o -path "*/node_modules" -o -path "$HOME/storage" \\) -prune -o -type f -iname "*.gguf" -size +20M -print 2>/dev/null; done'
+    + ' | while IFS= read -r f; do echo "GGUF|$(stat -c %s "$f" 2>/dev/null)|$(readlink -f "$f" 2>/dev/null || echo "$f")"; done | sort -u -t"|" -k3,3; echo SCAN_END', 400).then(function (r) {
+    const list = String(r.out || "").split("\n").filter(function (l) { return l.indexOf("GGUF|") === 0; }).map(function (l) { const q = l.split("|"); return { bytes: Number(q[1]) || 0, path: q.slice(2).join("|") }; })
+      .filter(function (f, i, a) { return a.findIndex(function (g) { return g.path === f.path; }) === i; });
+    const noStore = /NOSTORAGE/.test(String(r.out || ""));
+    const none = folder ? ("No .gguf files in " + folder + ".") : "No .gguf files found on the phone." + (noStore ? " Termux cannot read phone storage yet: in Termux run termux-setup-storage and allow it, then scan again." : "");
+    X.mesh.scan = { busy: false, list: list, folder: folder, msg: r.ok ? (list.length ? (noStore && !folder ? "Only Termux's own folders were searched: run termux-setup-storage in Termux to include phone storage." : "") : none) : r.out };
+    /* a full look also re-links a listed model whose file moved (same file name, found elsewhere) and only then calls
+       it missing */
+    if (!folder && r.ok) meshModels().forEach(function (m) {
+      const at = meshPath(m.file);
+      if (list.some(function (f) { return f.path === at; })) { m.missing = false; return; }
+      const base = at.replace(/^.*\//, ""), moved = list.filter(function (f) { return f.path.replace(/^.*\//, "") === base; })[0];
+      if (moved) { m.file = moved.path; m.missing = false; if (X.mesh.loaded === m.id) X.mesh.loaded = ""; }
+      else m.missing = true;
+    });
     saveX(); paint();
   });
 }
@@ -3085,6 +3130,7 @@ function bind() {
       if (k === "settings") { xsheet = "settings"; paint(); return; }
       if (k === "kpack") { xsheet = null; paint(); openPack(""); return; }
       if (k === "termux") { tc.step = ""; xsheet = "tconnect"; paint(); return; }
+      if (k === "fixlib") fixLibRead(true);
       xsheet = k; paint();
     };
   });
