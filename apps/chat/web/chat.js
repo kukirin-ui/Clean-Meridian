@@ -2088,7 +2088,8 @@ function pipeLoad(onlyStale) {
   if (!termuxFree()) { toast("Wait for the current job to finish"); return Promise.resolve(); }
   const need = function (r) { const m = roleModel(r); return m && (onlyStale ? roleStale(r) : pipeState().up[r] !== m.id || roleStale(r)); };
   const fNeed = onlyStale ? fixerStale(f) : X.mesh.loaded !== f.id || fixerStale(f);
-  let chain = fNeed ? (toast("Loading " + f.name + " as the fixer…"), X.mesh.loaded = "", meshLoad(f)) : Promise.resolve({ ok: true });
+  const focus = window.PhoneFocus && PhoneFocus.auto() && (fNeed || ROLE_KEYS.some(need)) ? PhoneFocus.run().then(function (r) { toast(r.msg); }) : Promise.resolve();
+  let chain = focus.then(function () { return fNeed ? (toast("Loading " + f.name + " as the fixer…"), X.mesh.loaded = "", meshLoad(f)) : { ok: true }; });
   ROLE_KEYS.forEach(function (r) {
     chain = chain.then(function (prev) {
       paint();
