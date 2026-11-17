@@ -158,6 +158,70 @@
   /* The model's turn (Agentless: several candidates, each validated; then self-debug): up to 3 candidates from
      MeridianDiag.fixCandidates, each verified in the Sandbox until one passes; if none does, one more attempt that is shown
      the best failed attempt and the error it produced. Resolves { fix, v } with v the verdict of the last verify. */
+  /* ---------- runtime trace (2.6.12) ----------
+     Logic faults print no traceback, only wrong output, so the self-debug round also gets what the failed attempt really
+     did: Python runs under a small sys.settrace tracer (the variables that changed at each line of the file the attempt
+     edited, around the edited lines), Bash under bash -x (each command with its values). One more Sandbox run; any
+     problem just means no trace. The Debugger page (pdb, node inspect, lldb, gdb) stays for stepping by hand. */
+  var TRACER = [
+    "import sys, runpy",
+    "T = sys.argv[1]; A = int(sys.argv[2]); B = int(sys.argv[3]); MAIN = sys.argv[4]",
+    "sys.argv = sys.argv[4:]; ev = []; last = {}",
+    "def fm(v):",
+    "    try: r = repr(v)",
+    "    except Exception: r = '?'",
+    "    return r if len(r) <= 60 else r[:57] + '...'",
+    "def tr(f, e, a):",
+    "    if not f.f_code.co_filename.endswith(T): return tr",
+    "    if e == 'line' and A <= f.f_lineno <= B:",
+    "        k = id(f); old = last.get(k, {}); now = {}",
+    "        for n, v in f.f_locals.items():",
+    "            if n.startswith('__') or callable(v) or type(v).__name__ == 'module': continue",
+    "            now[n] = fm(v)",
+    "        ch = [n + '=' + v for n, v in now.items() if old.get(n) != v]; last[k] = now",
+    "        ev.append(str(f.f_lineno) + (' (' + f.f_code.co_name + ')' if f.f_code.co_name != '<module>' else '') + ': ' + (', '.join(ch)[:300] if ch else '-'))",
+    "        if len(ev) > 4000: del ev[30:1000]",
+    "    return tr",
+    "sys.settrace(tr)",
+    "try: runpy.run_path(MAIN, run_name='__main__')",
+    "except SystemExit: pass",
+    "except BaseException as x: ev.append('raised ' + type(x).__name__ + ': ' + str(x)[:200])",
+    "finally:",
+    "    sys.settrace(None)",
+    "    out = ev if len(ev) <= 60 else ev[:15] + ['[... ' + str(len(ev) - 55) + ' more lines ...]'] + ev[-40:]",
+    "    sys.stderr.write('\\n__MTRACE__\\n' + '\\n'.join(out) + '\\n')"
+  ].join("\n");
+  /* the lines the attempt changed (first file that differs): { path, a, b } with a few lines around, or null */
+  function changedSpan(c, files) {
+    var out = null;
+    (c.files || []).some(function (f) {
+      var g = (files || []).filter(function (x) { return x.path === f.path; })[0]; if (!g) return false;
+      var a = String(f.broken || "").split("\n"), b = String(g.text == null ? "" : g.text).split("\n"), s0 = 0, ea = a.length, eb = b.length;
+      while (s0 < ea && s0 < eb && a[s0] === b[s0]) s0++;
+      while (ea > s0 && eb > s0 && a[ea - 1] === b[eb - 1]) { ea--; eb--; }
+      if (s0 === ea && s0 === eb) return false;
+      out = { path: f.path, a: Math.max(1, s0 + 1 - 4), b: Math.max(s0 + 1, eb) + 4 }; return true;
+    });
+    return out;
+  }
+  function traceOf(c, files) {
+    var SB = W.MeridianSandbox, cmd = String((c.run && c.run.cmd) || "").trim(), sp = changedSpan(c, files), m;
+    if (!SB || typeof SB.run !== "function" || !sp) return Promise.resolve("");
+    var all = (c.files || []).map(function (f) { var g = (files || []).filter(function (x) { return x.path === f.path; })[0]; return { path: f.path, text: g ? String(g.text) : String(f.broken || "") }; });
+    var o = { lang: c.lang, files: all, build: c.run && c.run.build, timeoutS: c.run && c.run.timeoutS, memMB: c.run && c.run.memMB };
+    if (c.lang === "python" && (m = cmd.match(/^python3?\s+(\S+\.py)(.*)$/))) {
+      o.files = all.concat([{ path: "__mtrace.py", text: TRACER }]);
+      o.cmd = "python3 __mtrace.py " + sp.path.replace(/^.*\//, "") + " " + sp.a + " " + sp.b + " " + m[1] + m[2];
+    } else if (c.lang === "bash" && (m = cmd.match(/^(?:ba)?sh\s+(\S+)(.*)$/))) {
+      o.cmd = "PS4='+${LINENO}: ' bash -x " + m[1] + m[2];
+    } else return Promise.resolve("");
+    return SB.run(o).then(function (rr) {
+      var e = String(rr && rr.err || "");
+      if (c.lang === "python") { var i = e.lastIndexOf("__MTRACE__"); return i < 0 ? "" : e.slice(i + 11).trim(); }
+      var t = e.split("\n").filter(function (l) { return /^\++(\d+: | )/.test(l); });   /* with line numbers when PS4 is taken from the environment */
+      return (t.length > 50 ? ["[... " + (t.length - 40) + " earlier lines ...]"].concat(t.slice(-40)) : t).join("\n");
+    }, function () { return ""; });
+  }
   function modelFix(r, n, c) {
     var D = W.MeridianDiag, last = null, lastV = null;
     var note = function (fx) { fix0(fx); emit("fix", { n: n, id: c.id, changed: !!fx.changed, note: fx.note, slice: fx.slice, model: fx.model, by: "model", reader: fx.reader || null }); };
@@ -178,9 +242,13 @@
           if (v.pass || v.error) return { fix: fx, v: v };
           if (i < cands.length && r.on) return next();
           if (!last || !r.on) return { fix: fx, v: v };
-          /* self-debug: the best failed attempt and its new error go back to the model once */
-          return D.fixCase(c, { feedback: { files: last.files, error: lastV.diff || lastV.err || "" } }).then(function (fb) {
-            return tryOne(fb).then(function (v2) { return { fix: fb, v: v2 }; });
+          /* self-debug: the best failed attempt, its new error and a trace of what it did go back to the model once */
+          return traceOf(c, last.files).then(function (trace) {
+            emit("trace", { n: n, id: c.id, lines: trace ? trace.split("\n").length : 0 });
+            return D.fixCase(c, { feedback: { files: last.files, error: lastV.diff || lastV.err || "", trace: trace } }).then(function (fb) {
+              if (trace) fb.note = (fb.note || "") + " Self-debug with a " + trace.split("\n").length + "-line trace.";
+              return tryOne(fb).then(function (v2) { return { fix: fb, v: v2 }; });
+            });
           });
         });
       };
