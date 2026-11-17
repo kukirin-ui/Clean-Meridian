@@ -9378,7 +9378,7 @@ familyRunCheck();
   function liveHtml() {
     var on = feedOn(), A = mod("MeridianAutoFeed"), st = null; try { st = A && A.status ? A.status() : null; } catch (e) { st = null; }
     var cnt = R.counts, sc = st && (st.counters || st.counts);   /* the Auto feed's own counters are kept across runs; this page's are the fallback */
-    if (sc) cnt = { cases: sc.cases != null ? sc.cases : cnt.cases, fixed: sc.fixed != null ? sc.fixed : cnt.fixed, failed: sc.failed != null ? sc.failed : cnt.failed, by: sc.byLang || cnt.by, tpl: sc.byTemplate, mdl: sc.byModel };
+    if (sc) cnt = { cases: sc.cases != null ? sc.cases : cnt.cases, fixed: sc.fixed != null ? sc.fixed : cnt.fixed, failed: sc.failed != null ? sc.failed : cnt.failed, by: sc.byLang || cnt.by, tpl: sc.byTemplate, mdl: sc.byModel, mdlR: sc.byModelReader, mdlP: sc.byModelPlain };
     var state = R.err ? "Stopped by an error: " + R.err : on ? (R.phase || (st && st.state === "waiting" ? "Waiting " + pauseText() + " before the next case" : "Running")) + (st && st.opts ? " · cycle " + ((st.done || 0) + 1) + (st.opts.cycles ? " of " + st.opts.cycles : "") : "") : "Idle";
     var h = '<p class="gnstate' + (R.err ? " er" : on ? " run" : "") + '" role="status">' + E(state) + '</p>';
     var c = R.cur;
@@ -9389,7 +9389,7 @@ familyRunCheck();
       + kv("Sandbox", sesHtml(), true) + '</div>';
     h += '<div class="dgsec"><h3>' + E("Counters") + '</h3><div class="gnstats"><div class="gnstat"><b>' + cnt.cases + '</b><span>' + E("Cases") + '</span></div>'
       + '<div class="gnstat ok"><b>' + cnt.fixed + '</b><span>' + E("Fixed") + '</span></div><div class="gnstat er"><b>' + cnt.failed + '</b><span>' + E("Failed") + '</span></div></div>';
-    if (cnt.tpl != null) h += '<p class="gnby">' + E((cnt.tpl || 0) + " by template · " + (cnt.mdl || 0) + " by model") + '</p>';
+    if (cnt.tpl != null) h += '<p class="gnby">' + E((cnt.tpl || 0) + " by template · " + (cnt.mdl || 0) + " by model" + (cnt.mdlR ? " (" + cnt.mdlR + " with reader, " + (cnt.mdlP || 0) + " without)" : "")) + '</p>';
     var by = Object.keys(cnt.by || {}); if (by.length) h += '<p class="gnby">' + by.map(function (l) { var b = cnt.by[l]; return E(NAME[l] || l) + ' <b>' + (b.fixed || 0) + '/' + (b.cases || 0) + '</b>'; }).join("") + '</p>';
     h += '</div><div class="dgsec"><h3>' + E("Last proven fixes") + '</h3>';
     h += R.fixes.length ? '<div class="dghist">' + R.fixes.map(function (f) { return '<button type="button" class="dgh" data-gencard="' + E(f.id) + '"><b>' + E(String(f.id).slice(0, 8)) + '</b><span>' + E((NAME[f.lang] || f.lang) + (f.sig ? " · " + f.sig : "")) + '</span><i class="ok">' + E("open") + '</i></button>'; }).join("") + '</div>'

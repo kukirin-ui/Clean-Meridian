@@ -19,6 +19,8 @@
    to 2 candidates per round, each run in the Sandbox; the second one is told how the first failed (self-debug). A slow
    model (a fix ask over 3 min) drops to 1 candidate for the rest of the run.
    Sizes go down to 1 line; under TINY lines the request is one short prompt.
+   Reader model (2.6.7, when Chat runs one): Diagnose asks it where the bug is in every repair round (attempt.reader), and
+   the test-or-program question asks it first (attempt.testReader); testFault stays the rule that decides.
    Each part (one go: the whole program) gets one focused skill card from the ICM router (meridian-router.js, kind "code")
    as a strict contract; report.contracts and the library cards' tools ("card:<id>": version) record which version. */
 (function () {
@@ -267,14 +269,32 @@
   function preview(t) { t = String(t || "").trim().replace(/\s+/g, " "); return t ? "It returned: \"" + t.slice(0, 200) + (t.length > 200 ? "…" : "") + "\"" : "It returned nothing."; }
   /* One fix: Diagnose (JSON regions) changes only the files in o.editable; its note says what the model returned when
      nothing was usable. o: { editable, goal, sample, feedback }. -> { files (changed, editable only), by, note } */
-  function fix(lang, files, r, via, prompt, o) {
-    var D = W.MeridianDiag, c = L[lang];
-    var cs = { id: "code-" + Date.now().toString(36), lang: lang, size: lineCount(files), files: files.map(function (f) { return { path: f.path, clean: "", broken: f.text }; }),
+  /* the failing run as a Diagnose case (no expected output: the tests are the check) */
+  function caseOf(lang, files, r) {
+    var c = L[lang];
+    return { id: "code-" + Date.now().toString(36), lang: lang, size: lineCount(files), files: files.map(function (f) { return { path: f.path, clean: "", broken: f.text }; }),
       run: { build: c.build, cmd: c.cmd }, expect: "", faults: [], error: { tool: r.phase === "build" ? "build" : "test", exit: Number(r.exit), text: errText(r) }, created: Date.now(), source: "code" };
+  }
+  /* Test or program? The rule (testFault) decides; the reader model, when Chat runs one, is asked first and checked against
+     it: when both put the cause in the test, the reader's summary goes into the repair goal; when they disagree, the rule
+     is trusted and the disagreement is noted. -> Promise<{ tf, reader, note }> */
+  function judge(lang, files, r) {
+    var rule = testFault(lang, files, r), DF = W.MeridianDiag && W.MeridianDiag.fix;
+    if (!DF || typeof DF.read !== "function" || !(DF.hasReader && DF.hasReader())) return Promise.resolve({ tf: rule, reader: null, note: "" });
+    return Promise.resolve(DF.read(caseOf(lang, files, r), { question: "test" })).then(function (rd) {
+      if (!rd || !rd.ans) return { tf: rule, reader: rd ? rd.info : null, note: "" };
+      var says = rd.ans.kind === "test" || L[lang].isTest.test(rd.ans.file) ? "test" : "program", rs = rule ? "test" : "program";
+      if (says !== rs) return { tf: rule, reader: rd.info, note: "The reader model put the cause in the " + says + " (" + rd.ans.summary + "); the rule says the " + rs + " and is trusted." };
+      if (rule) rule.why += "; the reader model: " + rd.ans.summary;
+      return { tf: rule, reader: rd.info, note: "" };
+    }, function () { return { tf: rule, reader: null, note: "" }; });
+  }
+  function fix(lang, files, r, via, prompt, o) {
+    var D = W.MeridianDiag, cs = caseOf(lang, files, r);
     var viaDiag = D && typeof D.fixCase === "function"
       ? Promise.resolve(D.fixCase(cs, { editable: o.editable, goal: o.goal, sample: o.sample, feedback: o.feedback })).then(function (a) {
           if (!a) return { files: [], by: "Diagnose", note: "Diagnose gave no answer." };
-          return { files: a.changed ? a.files || [] : [], by: "Diagnose", note: a.note || (a.changed ? "" : "Diagnose changed nothing.") };
+          return { files: a.changed ? a.files || [] : [], by: "Diagnose", note: a.note || (a.changed ? "" : "Diagnose changed nothing."), reader: a.reader || null };
         }, function (e) { return { files: [], by: "Diagnose", note: "Diagnose failed: " + String(e && e.message || e) }; })
       : Promise.resolve(null);
     return viaDiag.then(function (a) {
@@ -290,7 +310,7 @@
       var old = {}; files.forEach(function (f) { old[f.path] = f.text; });
       var changed = (a.files || []).filter(function (f) { return old[f.path] !== f.text; });
       var keep = changed.filter(function (f) { return o.editable.indexOf(f.path) >= 0; });
-      return { files: keep, by: a.by, note: a.note + (keep.length < changed.length ? " Changes to locked files were left out." : "") };
+      return { files: keep, by: a.by, note: a.note + (keep.length < changed.length ? " Changes to locked files were left out." : ""), reader: a.reader || null };
     });
   }
   function addNote(a, t) { a.note = (a.note ? a.note + " " : "") + t; }
@@ -319,7 +339,15 @@
       }
       if (stopped) return out(false, cur, { stopped: true });
       if (r.missing || (r.error && r.exit == null)) return out(false, cur);
-      var tf = tests.lockedAt ? null : testFault(lang, cur, r);
+      /* test or program: asked only while the tests are not locked yet */
+      return (tests.lockedAt ? Promise.resolve({ tf: null }) : judge(lang, cur, r)).then(function (j) {
+        if (j.reader) a.testReader = j.reader;
+        if (j.note) addNote(a, j.note);
+        return repair(n, cur, run, prevFail, j.tf);
+      });
+    }
+    function repair(n, cur, run, prevFail, tf) {
+      var r = run.r, a = run.a;
       if (tf && (held || []).indexOf(tf.file) >= 0) tf = null;
       if (!tests.lockedAt && !tf) { tests.lockedAt = n; addNote(a, "The tests ran (they fail on the program), so they are locked from round " + n + "."); }
       if (n >= MAX_ROUNDS) return out(false, cur);
@@ -336,6 +364,7 @@
         return fix(lang, cur, r, via, prompt, { editable: editable, goal: goal, sample: k, feedback: feedback }).then(function (fx) {
           if (Date.now() - t0 > SLOW_FIX_MS) st.cands = 1;
           k++; a.fixedBy = fx.by + (tf ? " (test repair " + tests.repairs + " of " + TEST_REPAIRS + ")" : "");
+          if (fx.reader) a.reader = fx.reader;   /* { name, ms, kind, summary, used, why } of Diagnose's reader step */
           notes.push((want > 1 ? "Candidate " + k + ": " : "") + (fx.note || ""));
           if (!fx.files.length) return k < Math.min(want, st.cands) && !stopped ? tryOne(feedback) : null;
           var next = merge(cur, fx.files);

@@ -12,7 +12,8 @@
    API (window.MeridianAutoFeed): start({ langs, size, files, faults, intervalS, cycles }), stop(), status(), on(event, fn)
    Events: "case" (a new case), "try" (one template candidate was run), "fix" (the fix to verify: by template or Diagnose),
    "verdict" (pass or fail, with by: "template"|"model"), "error" (a step could not run), "idle" (the loop ended). Each listener gets one object; the same objects go out as the DOM event "meridian-autofeed".
-   Counters (cases, fixed, byTemplate, byModel, failed, errors, by language) and the last failures are kept in localStorage. */
+   Counters (cases, fixed, byTemplate, byModel = byModelReader + byModelPlain, failed, errors, by language) and the last
+   failures (with the reader model's summary when Diagnose used one) are kept in localStorage. */
 (function (W) {
   "use strict";
 
@@ -26,6 +27,7 @@
     if (!s || typeof s !== "object") s = {};
     s.cases = s.cases || 0; s.fixed = s.fixed || 0; s.failed = s.failed || 0; s.errors = s.errors || 0;
     s.byTemplate = s.byTemplate || 0; s.byModel = s.byModel || 0;
+    s.byModelReader = s.byModelReader || 0; s.byModelPlain = s.byModelPlain || 0;   /* byModel split: the reader's region used or not */
     s.byLang = s.byLang || {}; s.failures = Array.isArray(s.failures) ? s.failures : [];
     return s;
   }
@@ -33,7 +35,11 @@
   function bump(field, lang, extra) {
     var s = load(); s[field]++;
     var b = s.byLang[lang] = s.byLang[lang] || { cases: 0, fixed: 0, failed: 0, errors: 0 }; b[field] = (b[field] || 0) + 1;
-    if (field === "fixed" && extra && extra.by) { var k = extra.by === "template" ? "byTemplate" : "byModel"; s[k]++; b[k] = (b[k] || 0) + 1; extra = null; }
+    if (field === "fixed" && extra && extra.by) {
+      var k = extra.by === "template" ? "byTemplate" : "byModel"; s[k]++; b[k] = (b[k] || 0) + 1;
+      if (k === "byModel") { var k2 = extra.reader ? "byModelReader" : "byModelPlain"; s[k2]++; b[k2] = (b[k2] || 0) + 1; }
+      extra = null;
+    }
     if (extra) { s.failures.unshift(extra); s.failures = s.failures.slice(0, FAIL_MAX); }
     save(s);
   }
@@ -121,8 +127,11 @@
       .then(function (v) {
         if (v.error) { var e = new Error(v.error); e.stage = "verify"; throw e; }   /* the Sandbox did not run: not a verdict on the fix */
         var verdict = { n: n, id: c.id, lang: c.lang, size: c.size, pass: !!v.pass, diff: v.diff || "", ms: v.ms, by: fix && fix.by || "model" };
-        if (!v.pass) { bump("failed", c.lang, { id: c.id, lang: c.lang, size: c.size, diff: v.diff || "", note: fix && fix.note || "", model: fix && fix.model || "", templateRuns: tTries, at: new Date().toISOString() }); emit("verdict", verdict); return; }
-        bump("fixed", c.lang, { by: verdict.by });
+        var rd = fix && fix.reader;   /* Diagnose's reader step: { name, ms, kind, summary, used, why } or none */
+        if (rd) verdict.reader = rd.used ? rd.name : "";
+        if (!v.pass) { bump("failed", c.lang, { id: c.id, lang: c.lang, size: c.size, diff: v.diff || "", note: fix && fix.note || "", model: fix && fix.model || "", templateRuns: tTries,
+                                                 reader: rd ? (rd.used ? rd.kind + ": " + rd.summary : "not used: " + rd.why) : "", at: new Date().toISOString() }); emit("verdict", verdict); return; }
+        bump("fixed", c.lang, { by: verdict.by, reader: !!(rd && rd.used) });
         if (fix.pattern) verdict.pattern = fix.pattern;
         /* a pass is announced once, after it is kept and stored, with where it went (kept, card id, merged) */
         stage = "keep";
@@ -151,7 +160,7 @@
      the best failed attempt and the error it produced. Resolves { fix, v } with v the verdict of the last verify. */
   function modelFix(r, n, c) {
     var D = W.MeridianDiag, last = null, lastV = null;
-    var note = function (fx) { fix0(fx); emit("fix", { n: n, id: c.id, changed: !!fx.changed, note: fx.note, slice: fx.slice, model: fx.model, by: "model" }); };
+    var note = function (fx) { fix0(fx); emit("fix", { n: n, id: c.id, changed: !!fx.changed, note: fx.note, slice: fx.slice, model: fx.model, by: "model", reader: fx.reader || null }); };
     var fix0 = function (fx) { fx.by = "model"; if (fx.cards && fx.cards.length) c.cards = fx.cards; };   /* cards go into proven/<id>/case.json for MeridianRouter.recheck */
     var tryOne = function (fx) {
       note(fx);
@@ -234,7 +243,7 @@
     var s = load();
     return { running: !!(run && run.on), started: run ? run.started : 0, done: run ? run.done : 0, since: run ? run.since : null, opts: run ? run.opts : null,
              sessions: W.MeridianSandbox && W.MeridianSandbox.sessions ? W.MeridianSandbox.sessions() : null,
-             counters: { cases: s.cases, fixed: s.fixed, byTemplate: s.byTemplate, byModel: s.byModel, failed: s.failed, errors: s.errors, byLang: s.byLang }, failures: s.failures.slice(0, 10) };
+             counters: { cases: s.cases, fixed: s.fixed, byTemplate: s.byTemplate, byModel: s.byModel, byModelReader: s.byModelReader, byModelPlain: s.byModelPlain, failed: s.failed, errors: s.errors, byLang: s.byLang }, failures: s.failures.slice(0, 10) };
   }
 
   W.MeridianAutoFeed = { start: start, stop: stop, status: status, on: on,
