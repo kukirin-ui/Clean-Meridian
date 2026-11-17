@@ -74,6 +74,36 @@ public class PortRulesTest {
         assertTrue(PortRules.check("log", "evr.log", "chat", b.append("\"}").toString()).contains("over"));
     }
 
+    @Test public void keyedPortsTakeOneEntryPerJob() {
+        assertTrue(PortRules.keyed("tlm.work.chat"));
+        assertNull(PortRules.checkKey("tlm.work.chat", "c1a2:watch-1794879063752"));
+        assertTrue(PortRules.checkKey("tlm.work.chat", null).contains("needs a key"));
+        assertTrue(PortRules.checkKey("tlm.work.chat", "a/b").contains("needs a key"));
+        assertTrue(PortRules.checkKey("prm.engine", "x").contains("no key"));
+        assertNull(PortRules.checkKey("prm.engine", null));
+        assertNull(PortRules.check("pub", "tlm.work.chat", "core", "{\"state\":\"done\",\"kind\":\"http\",\"text\":\"hi\",\"code\":200}"));
+        assertTrue(PortRules.check("pub", "tlm.work.chat", "chat", "{\"state\":\"done\"}").contains("does not own"));
+        assertTrue(PortRules.check("pub", "tlm.work.chat", "core", "{\"state\":\"lost\"}").contains("not one of"));
+    }
+
+    @Test public void eachPortHasItsOwnSizeLimit() {
+        StringBuilder b = new StringBuilder("{\"state\":\"done\",\"text\":\"");
+        while (b.length() < 200000) b.append('a');
+        String answer = b.append("\"}").toString();
+        assertNull(PortRules.check("pub", "tlm.work.chat", "core", answer));             /* a long model answer fits its job port */
+        assertTrue(PortRules.check("pub", "prm.engine", "chat", answer).contains("over 65536"));
+        assertEquals(900000, PortRules.maxBytes("tlm.work.chat"));
+    }
+
+    @Test public void secondBatchOwners() {
+        assertNull(PortRules.check("pub", "tlm.watch", "core", "{\"on\":true,\"game\":\"com.game\"}"));
+        assertNotNull(PortRules.check("pub", "tlm.watch", "gaming", "{\"on\":true,\"game\":\"\"}"));
+        assertNull(PortRules.check("pub", "prm.games", "gaming", "[{\"pkg\":\"com.game\",\"rotate\":true}]"));
+        assertTrue(PortRules.check("pub", "prm.games", "gaming", "[{\"rotate\":true}]").contains("pkg is missing"));
+        assertNull(PortRules.check("pub", "prm.doctor", "parallel", "{\"net:x\":{\"fixes\":{}}}"));
+        assertNotNull(PortRules.check("pub", "prm.doctor", "chat", "{}"));
+    }
+
     @Test public void parserReadsEscapesAndNumbers() {
         Object o = PortRules.parse("{\"s\":\"a\\\"b\\u00e9\\n\",\"n\":-1.5e3,\"t\":true,\"z\":null,\"l\":[]}");
         java.util.Map<?, ?> m = (java.util.Map<?, ?>) o;

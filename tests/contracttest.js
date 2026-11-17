@@ -26,17 +26,20 @@ const bus = (a, op, port) => new RegExp("MeridianBus\\." + op + "\\(\\s*[\"']" +
 const takes = (a, box) => bus(a, "inbox", "cmd." + box) || new RegExp("MeridianDoctor\\.inbox\\(\\s*[\"']" + box + "[\"']").test(src[a]);
 const sends = (a, box) => bus(a, "send", "cmd." + box);
 const writeCalls = text => text.match(/MeridianData\.(put|add|clear|del)\(\s*["'][^"']+["']/g) || [];
-const shared = /^(inbox\.(chat|gaming|parallel|nullcloud)|commands|brain|family|learned|doctor|gaming|core|work\.(chat|gaming|parallel|nullcloud))$/;
+const busWrites = text => text.match(/MeridianBus\.(publish|send|log|take)\(\s*["'][^"']+/g) || [];
+const shared = /^(commands|learned)$/;   /* the rest moved to ports (docs/ports.json); commands goes in Phase C */
 const WORK_APPS = ["chat", "parallel", "nullcloud"];
 
+/* tlm.work.<app>: Core publishes one entry per job (keyed port); each app reads its own entries and subscribes */
+const busIn = (text, op, port) => new RegExp("MeridianBus\\." + op + "\\(\\s*[\"']" + port.replace(/\./g, "\\.") + "[\"']").test(text || "");
 function workSection(srcMap, wsSrc) {
   const items = [];
-  items.push(["Core WorkService writes work.<app>", /FamilyDataProvider\.write\(c,\s*"work\."\s*\+\s*app/.test(wsSrc || "")]);
-  const nGet = WORK_APPS.filter(a => usesIn(srcMap[a], "get", "work." + a)).length;
-  const nWatch = WORK_APPS.filter(a => usesIn(srcMap[a], "watch", "work." + a)).length;
-  items.push(["work.<app> get() found: " + nGet, nGet >= WORK_APPS.length, nGet >= WORK_APPS.length ? "" : "need " + WORK_APPS.length]);
-  items.push(["work.<app> watch() found: " + nWatch, nWatch >= WORK_APPS.length, nWatch >= WORK_APPS.length ? "" : "need " + WORK_APPS.length]);
-  WORK_APPS.forEach(a => items.push([a + " reads work." + a + " and watches it (no polling)", usesIn(srcMap[a], "get", "work." + a) && usesIn(srcMap[a], "watch", "work." + a)]));
+  items.push(["Core WorkService publishes tlm.work.<app>", /FamilyDataProvider\.publish\(c,\s*"tlm\.work\."\s*\+\s*app/.test(wsSrc || "")]);
+  const nGet = WORK_APPS.filter(a => busIn(srcMap[a], "read", "tlm.work." + a)).length;
+  const nWatch = WORK_APPS.filter(a => busIn(srcMap[a], "subscribe", "tlm.work." + a)).length;
+  items.push(["tlm.work.<app> read() found: " + nGet, nGet >= WORK_APPS.length, nGet >= WORK_APPS.length ? "" : "need " + WORK_APPS.length]);
+  items.push(["tlm.work.<app> subscribe() found: " + nWatch, nWatch >= WORK_APPS.length, nWatch >= WORK_APPS.length ? "" : "need " + WORK_APPS.length]);
+  WORK_APPS.forEach(a => items.push([a + " reads tlm.work." + a + " and subscribes to it (no polling)", busIn(srcMap[a], "read", "tlm.work." + a) && busIn(srcMap[a], "subscribe", "tlm.work." + a)]));
   return { items, nGet, nWatch };
 }
 
@@ -44,12 +47,12 @@ function writeSection(srcMap) {
   const items = [];
   const counts = {};
   Object.keys(apps).forEach(a => {
-    const writes = writeCalls(srcMap[a] || "");
-    counts[a] = writes.length;
-    items.push([a + " write calls found: " + writes.length, writes.length >= 1, writes.length >= 1 ? "" : "need at least 1"]);
+    const writes = writeCalls(srcMap[a] || ""), viaBus = busWrites(srcMap[a] || "");
+    counts[a] = writes.length + viaBus.length;
+    items.push([a + " write calls found: " + counts[a] + " (" + viaBus.length + " through ports)", counts[a] >= 1, counts[a] >= 1 ? "" : "need at least 1"]);
     const bad = [];
-    writes.forEach(m => { const ns = m.replace(/.*\(\s*["']/, "").replace(/["']$/, ""); if (!shared.test(ns) && ns !== "inbox.") bad.push(ns); });
-    items.push([a + " writes only known namespaces", writes.length > 0 && !bad.length, bad.join(",")]);
+    writes.forEach(m => { const ns = m.replace(/.*\(\s*["']/, "").replace(/["']$/, ""); if (!shared.test(ns)) bad.push(ns); });
+    items.push([a + " writes directly only to the namespaces not yet on ports", counts[a] > 0 && !bad.length, bad.join(",")]);
   });
   return { items, counts };
 }
@@ -79,16 +82,16 @@ ok(!!noteLine, "Chat NullCloud send() line found: " + (noteLine ? 1 : 0), noteLi
 ["kind: \"note\"", "from: \"chat\"", "url:", "text:", "subject:"].forEach(f => ok(noteLine.indexOf(f) >= 0, "Chat's NullCloud note has " + f));
 ok(/\.kind\s*===?\s*["']note["']|kind\s*!==?\s*["']note["']|["']note["']/.test(ncHtml) && /\.url\b/.test(ncHtml), "NullCloud reads kind 'note' and url");
 
-// 4. work.<app>: Core writes it, each app that waits on Core work watches its own
+// 4. tlm.work.<app>: Core publishes it, each app that waits on Core work subscribes to its own
 const ws = read(path.join(ROOT, "apps/core/android/core/src/main/java/com/meridian/core/work/WorkService.java"));
 const work = workSection(src, ws);
 work.items.forEach(([n, c, x]) => ok(c, n, x));
 const negWork = workSection({ chat: "/* no MeridianData */", parallel: "var x = 1;", nullcloud: "" }, "class WorkService {}");
 ok(negWork.nGet === 0 && negWork.nWatch === 0 && negWork.items.some(it => !it[1]),
-  "section 4 FAIL when work.<app> pattern is absent",
+  "section 4 FAIL when tlm.work.<app> pattern is absent",
   negWork.items.filter(it => !it[1]).length + " of " + negWork.items.length + " failed on empty fixture");
 
-// 5. No page writes into another app's private namespace (only inbox.*, commands, brain, family, learned, doctor, gaming, core)
+// 5. No page writes a namespace outside the ports, except the two left (commands, learned)
 const writes = writeSection(src);
 writes.items.forEach(([n, c, x]) => ok(c, n, x));
 const emptyApps = {}; Object.keys(apps).forEach(a => { emptyApps[a] = "MeridianData.get(\"work." + a + "\")"; });

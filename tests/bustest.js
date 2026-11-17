@@ -122,9 +122,31 @@ function fakeCore() {
   const cap = await pg.gaming.evaluate(() => [document.documentElement.getAttribute("data-cap"), MeridianCap.root()]);
   ok(cap[0] === "root" && cap[1] === true, "Gaming applies Core's cap.now at once (rooted phone)", cap.join());
 
+  /* second batch: Core's job entries (keyed), the watch state, Gaming's profiles, the Doctor's lessons */
+  await pg.chat.evaluate(() => localStorage.setItem("fc|port.tlm.work.chat|j1", JSON.stringify({ seq: 1, at: Date.now(), from: "core", data: { state: "done", kind: "http", text: "Through Core.", code: 200 } })));
+  await settle();
+  const job = await pg.chat.evaluate(() => { const r = coreRecord("j1"); return r && r.state + " " + r.text; });
+  ok(job === "done Through Core.", "Chat reads its job entry from tlm.work.chat by job id", String(job));
+  r = await pg.chat.evaluate(() => MeridianBus.publish("tlm.work.chat", { state: "done" }));
+  ok(!r.ok, "no app writes job entries (Core's port)", r.why);
+  await pg.chat.evaluate(() => localStorage.setItem("fc|port.tlm.watch|v", JSON.stringify({ seq: 3, at: Date.now(), from: "core", data: { on: true, game: "com.example.game" } })));
+  await settle();
+  const gs = await pg.gaming.evaluate(() => { MeridianPhone.profilesStatus = function () { return "{}"; }; window.gpCore = function () { return true; }; const st = gpStatus(); return st.watch + " " + st.active; });
+  ok(gs === "true com.example.game", "Gaming shows Core's watch state from tlm.watch", gs);
+  await pg.gaming.evaluate(() => gpPublish([{ pkg: "com.example.game", rotate: true }, { name: "no package" }]));
+  await settle();
+  const games = await pg.chat.evaluate(() => { const e = MeridianBus.read("prm.games"); return e ? e.from + " " + e.data.map(function (p) { return p.pkg; }).join() : ""; });
+  ok(games === "gaming com.example.game", "Gaming publishes its profiles on prm.games (a profile without a package is left out)", games);
+  await pg.parallel.evaluate(() => MeridianBus.publish("prm.doctor", { "net:dns": { area: "net", problem: "dns", fixes: { "net-pdns-auto": { ok: 1, fail: 0 } } } }));
+  await settle();
+  const doc = await pg.chat.evaluate(() => { const e = MeridianBus.read("prm.doctor"); return e ? e.from + " " + Object.keys(e.data).join() : ""; });
+  ok(doc === "parallel net:dns", "Parallel records the Doctor's lessons on prm.doctor; Chat reads them", doc);
+  r = await pg.chat.evaluate(() => MeridianBus.publish("prm.doctor", {}));
+  ok(!r.ok && /does not own/.test(r.why), "Chat cannot overwrite the Doctor's lessons", r.why);
+
   /* no app writes the old shared names any more */
-  const old = await pg.chat.evaluate(() => Object.keys(localStorage).filter(function (k) { return /^fc\|(brain|family|inbox\.)/.test(k); }));
-  ok(!old.length, "nothing was written to brain, family or inbox.*", old.join());
+  const old = await pg.chat.evaluate(() => Object.keys(localStorage).filter(function (k) { return /^fc\|(brain|family|inbox\.|work\.|doctor\||gaming\||core\|watch\|)/.test(k); }));
+  ok(!old.length, "nothing was written to the retired names (brain, family, inbox.*, work.*, doctor, gaming, core watch)", old.join());
   ok(!errs.length, "no page errors", errs.join(" | "));
   await b.close();
   console.log(fails ? fails + " FAILED" : "all ok"); process.exit(fails ? 1 : 0);

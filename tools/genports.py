@@ -33,7 +33,12 @@ def load():
                 sys.exit("genports: %s: owner %s is not an app" % (n, owner))
             if p["type"] in ("tlm", "prm") and owner == "*":
                 sys.exit("genports: %s: a %s port has one owner" % (n, p["type"]))
-            ports[n] = {"type": p["type"], "owner": owner, "schema": p.get("schema", {}), "desc": p.get("desc", "")}
+            if p.get("keyed") and p["type"] not in ("tlm", "prm"):
+                sys.exit("genports: %s: only tlm and prm ports can be keyed" % n)
+            mb = int(p.get("maxBytes", 65536))
+            if not 0 < mb <= 900000:
+                sys.exit("genports: %s: maxBytes must be 1..900000 (Android allows about 1 MB per call)" % n)
+            ports[n] = {"type": p["type"], "owner": owner, "schema": p.get("schema", {}), "desc": p.get("desc", ""), "keyed": bool(p.get("keyed")), "maxBytes": mb}
     return apps, dict(sorted(ports.items()))
 
 
@@ -47,15 +52,16 @@ def java(apps, ports):
          "final class Ports {", "    private Ports() { }",
          "    static final String[][] APPS = {"]
     o += ["        { %s, %s }," % (jstr(a), jstr(p)) for a, p in apps.items()]
-    o += ["    };", "    /** name, type, owner, schema (JSON) */", "    static final String[][] ALL = {"]
-    o += ["        { %s, %s, %s, %s }," % (jstr(n), jstr(p["type"]), jstr(p["owner"]), jstr(json.dumps(p["schema"], separators=(",", ":"), sort_keys=True)))
+    o += ["    };", "    /** name, type, owner, schema (JSON), keyed (\"1\" or \"\"), maxBytes */", "    static final String[][] ALL = {"]
+    o += ["        { %s, %s, %s, %s, %s, %s }," % (jstr(n), jstr(p["type"]), jstr(p["owner"]), jstr(json.dumps(p["schema"], separators=(",", ":"), sort_keys=True)),
+                                            jstr("1" if p["keyed"] else ""), jstr(str(p["maxBytes"])))
           for n, p in ports.items()]
     o += ["    };", "}", ""]
     return "\n".join(o)
 
 
 def block(apps, ports):
-    t = {"apps": apps, "ports": {n: {"type": p["type"], "owner": p["owner"], "schema": p["schema"]} for n, p in ports.items()}}
+    t = {"apps": apps, "ports": {n: {"type": p["type"], "owner": p["owner"], "schema": p["schema"], "keyed": p["keyed"], "maxBytes": p["maxBytes"]} for n, p in ports.items()}}
     return BEGIN + "\n  var TOPOLOGY = " + json.dumps(t, separators=(",", ":"), sort_keys=True) + ";\n  " + END
 
 

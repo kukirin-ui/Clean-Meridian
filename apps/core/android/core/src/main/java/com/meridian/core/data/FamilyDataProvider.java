@@ -35,6 +35,7 @@ import org.json.JSONObject;
  * Ports (suite plan, Phase B): namespaces "port.<name>" are the family's typed ports, declared in docs/ports.json and checked
  * by PortRules before every write. Plain put/del/putif/add/clear on them is refused; they take:
  *   pub  {v}  -> {ok, seq} | {err}   tlm and prm ports, the owner only: replaces the value
+ *   pub  {k,v} -> {ok, seq} | {err}  keyed ports (one entry per job id), the owner only: replaces entry k; newest 100 kept
  *   send {v}  -> {ok, seq} | {err}   cmd ports, any family app: one more entry (newest 100 kept)
  *   log  {v}  -> {ok, seq} | {err}   evr ports, any family app: one more entry (newest 100 kept)
  *   take {k}  -> {ok} | {err}        cmd ports, the owner only: removes entry k after reading it ("" or none: all of them)
@@ -87,7 +88,9 @@ public class FamilyDataProvider extends ContentProvider {
             out.putString("err", name + " is a port: use pub, send, log or take"); return out;
         }
         String why = PortRules.check(method, name, app, v);
+        if (why == null && "pub".equals(method)) why = PortRules.checkKey(name, k);
         if (why != null) { out.putString("err", why); return out; }
+        boolean keyed = PortRules.keyed(name);
         if ("take".equals(method)) {
             if (k == null || k.length() == 0) d.delete("data", "ns=?", new String[] { ns });
             else d.delete("data", "ns=? AND k=?", new String[] { ns, k });
@@ -104,10 +107,11 @@ public class FamilyDataProvider extends ContentProvider {
             ContentValues sv = new ContentValues(); sv.put("ns", "portseq"); sv.put("k", name); sv.put("v", String.valueOf(seq)); sv.put("t", t);
             d.insertWithOnConflict("data", null, sv, SQLiteDatabase.CONFLICT_REPLACE);
             ContentValues cv = new ContentValues(); cv.put("ns", ns);
-            cv.put("k", "pub".equals(method) ? "v" : String.format(java.util.Locale.ROOT, "%012d", seq));
+            cv.put("k", "pub".equals(method) ? (keyed ? k : "v") : String.format(java.util.Locale.ROOT, "%012d", seq));
             cv.put("v", PortRules.envelope(seq, System.currentTimeMillis(), app, v)); cv.put("t", t);
             d.insertWithOnConflict("data", null, cv, SQLiteDatabase.CONFLICT_REPLACE);
             if (!"pub".equals(method)) d.execSQL("DELETE FROM data WHERE ns=? AND k NOT IN (SELECT k FROM data WHERE ns=? ORDER BY k DESC LIMIT " + KEEP + ")", new Object[] { ns, ns });
+            else if (keyed) d.execSQL("DELETE FROM data WHERE ns=? AND k NOT IN (SELECT k FROM data WHERE ns=? ORDER BY t DESC LIMIT " + KEEP + ")", new Object[] { ns, ns });
             d.setTransactionSuccessful();
         } finally { d.endTransaction(); }
         out.putBoolean("ok", true); out.putString("seq", String.valueOf(seq)); notifyNs(ctx, ns);
@@ -138,9 +142,17 @@ public class FamilyDataProvider extends ContentProvider {
     public static Bundle handle(Context ctx, String method, String ns, Bundle x) { return handle(ctx, method, ns, x, "core"); }
 
     /** Core's own port writes (the capability probe): checked by the same rules, as app "core". */
-    public static Bundle publish(Context ctx, String port, String json) {
-        Bundle x = new Bundle(); x.putString("v", json);
+    public static Bundle publish(Context ctx, String port, String json) { return publish(ctx, port, null, json); }
+    /** key: the entry of a keyed port (a job id); null for a port with one value. The answer has "err" when the rules refused it. */
+    public static Bundle publish(Context ctx, String port, String key, String json) {
+        Bundle x = new Bundle(); x.putString("v", json); if (key != null) x.putString("k", key);
         return handle(ctx, "pub", "port." + port, x, "core");
+    }
+    /** Core's own read of a port: the data only (the value of the stored envelope), or null. key: as for publish. */
+    public static String portData(Context ctx, String port, String key) {
+        String env = read(ctx, "port." + port, key == null ? "v" : key);
+        if (env == null) return null;
+        try { Object d = new JSONObject(env).opt("data"); return d == null || d == JSONObject.NULL ? null : d.toString(); } catch (Throwable t) { return null; }
     }
 
     /** app: the calling family app ("chat"), from the package Android reports; null when it is not one. */

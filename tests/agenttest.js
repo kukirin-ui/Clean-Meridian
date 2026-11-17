@@ -211,7 +211,7 @@ const keepCore = async p => { CORE = await p.evaluate(() => window.__coreDb); };
     await p.evaluate(() => {
       window.__work = [];
       window.MeridianWork = { available: () => "1", cancel: () => "ok", start: (k, id, json) => { window.__work.push({ k: k, id: id, o: JSON.parse(json) });
-        setTimeout(() => MeridianData.put("work.gaming", id, JSON.stringify({ state: "done", code: 200, text: JSON.stringify({ choices: [{ message: { content: "Hladnije je s nižim FPS-om." } }] }) })), 50); return "ok"; } };
+        setTimeout(() => MeridianData.put("port.tlm.work.gaming", id, JSON.stringify({ seq: 1, at: Date.now(), from: "core", data: { state: "done", code: 200, text: JSON.stringify({ choices: [{ message: { content: "Hladnije je s nižim FPS-om." } }] }) } })), 50); return "ok"; } };   /* Core's tlm.work.gaming entry */
     });
     const n0 = reqs.length;
     await p.evaluate(() => G4.agentAsk("A sada?")); await p.waitForFunction(() => !G4.agent.busy, null, { timeout: 10000 });

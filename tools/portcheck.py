@@ -3,7 +3,7 @@
   - publishes or takes a port it does not own (MeridianBus.publish / take with a literal name)
   - sends, logs or subscribes to a port that is not declared
   - writes a port namespace directly through MeridianData (only MeridianBus may, so Core's rules apply)
-  - writes one of the retired shared names (brain, family, inbox.*): they moved to ports
+  - uses one of the retired shared names (brain, family, inbox.*, work.*, doctor, gaming, core): they moved to ports
 Names built at run time (e.g. "tlm.app." + me.id) are checked by Core at run time (PortRules) instead.
 
   python3 tools/portcheck.py"""
@@ -11,7 +11,7 @@ import json, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APPS = ["chat", "gaming", "parallel", "nullcloud", "core"]
-RETIRED = re.compile(r"""MeridianData\.(put|add|putIf|del|clear)\(\s*["'](brain|family|inbox\.[a-z]*)["']""")
+RETIRED = re.compile(r"""MeridianData\.(put|add|putIf|del|clear|get|list|watch)\(\s*["'](brain|family|inbox\.[a-z]*|work\.[a-z]*|doctor|gaming)["']|MeridianData\.(get|watch)\(\s*["']core["']""")
 RAW_PORT = re.compile(r"""MeridianData\.(put|add|putIf|del|clear)\(\s*["']port\.""")
 CALL = re.compile(r"""MeridianBus\.(publish|send|take|subscribe|read|inbox)\(\s*["']([a-z.]+)["']""")
 
@@ -46,7 +46,7 @@ def main():
             continue
         for n, line in enumerate(text.split("\n"), 1):
             for m in RETIRED.finditer(line):
-                errs.append("%s:%d writes the retired name %s; use its port (docs/ports.json)" % (rel, n, m.group(2)))
+                errs.append("%s:%d uses the retired name %s; use its port (docs/ports.json)" % (rel, n, m.group(2) or "core"))
             if RAW_PORT.search(line) and not rel.endswith("meridian-bus.js"):
                 errs.append("%s:%d writes a port through MeridianData; use MeridianBus so Core's rules apply" % (rel, n))
             for m in CALL.finditer(line):

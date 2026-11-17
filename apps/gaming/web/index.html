@@ -3035,22 +3035,28 @@ function gpSave(list) {
   if (!(list || []).length) { try { if (gpStatus().watch) gpWatchSet(false); } catch (e) {} }
   try { localStorage.setItem(GP_KEY, json); } catch (e) {}
   try { if (typeof MeridianPhone !== "undefined" && MeridianPhone.profilesSave) MeridianPhone.profilesSave(json); } catch (e) {}
-  try { if (window.MeridianData) MeridianData.put("gaming", "profiles", json); } catch (e) {}
+  gpPublish(list || []);
+}
+/* Gaming's prm.games port: the profiles Core applies while it watches (docs/ports.json) */
+function gpPublish(list) {
+  if (!window.MeridianBus) return;
+  const r = MeridianBus.publish("prm.games", (list || []).filter(function (p) { return p && typeof p.pkg === "string"; }));
+  if (!r.ok) try { console.warn("prm.games: " + r.why); } catch (e) {}
 }
 function gpStatus() {
   let st = {};
   try { st = JSON.parse(MeridianPhone.profilesStatus() || "{}"); } catch (e) { st = {}; }
   if (gpCore()) {
-    let prev = "";
-    try { st.watch = MeridianData.get("core", "watch") === "on"; prev = String(MeridianData.get("core", "watch.prev") || ""); } catch (e) { st.watch = false; }
-    st.active = prev ? prev.split("\n")[0] : "";
+    /* Core's tlm.watch port: watching or not, and the game whose profile is on now */
+    const w = window.MeridianBus ? MeridianBus.read("tlm.watch") : null;
+    st.watch = !!(w && w.data.on); st.active = w ? String(w.data.game || "") : "";
     st.core = true;
   }
   return st;
 }
 function gpWatchSet(on) {
   if (gpCore()) {
-    try { MeridianData.put("gaming", "profiles", JSON.stringify(gpLoad())); } catch (e) {}
+    gpPublish(gpLoad());
     try { MeridianWork.start("watch", "watch", JSON.stringify({ on: !!on })); } catch (e) {}
     try { MeridianPhone.profilesWatch("0"); } catch (e) {}   /* one watcher: Core's */
     return;
@@ -5011,7 +5017,7 @@ mFamilyPrefsPull();
       if (MeridianWork.start('http', id, JSON.stringify({ url: url, body: body, stream: false })) !== 'ok') return fin(0, '', 'Meridian Core did not take the request.');
       var tm = setInterval(function () {
         if (D.hidden) return;   /* no Core reads while Gaming is off screen; Core keeps working */
-        n++; var r = null; try { r = JSON.parse(MeridianData.get('work.gaming', id) || 'null'); } catch (e) { }
+        n++; var r = null; try { var e = MeridianBus.read('tlm.work.gaming', id); r = e ? e.data : null; } catch (e) { }   /* the tlm.work.gaming port */
         if (r && r.state && r.state !== 'running') { clearInterval(tm); return fin(r.code || 0, r.text || '', r.err ? noServer + ' (' + r.err + ')' : ''); }
         if (n > 600) { clearInterval(tm); try { MeridianWork.cancel(id); } catch (e) { } fin(0, '', 'No answer after 6 minutes.'); }
       }, 600);

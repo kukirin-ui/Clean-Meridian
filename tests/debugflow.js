@@ -80,7 +80,8 @@ const folders = () => { try { return fs.readdirSync(BASE); } catch (e) { return 
       o["MeridianPhone.cancelJob"] = function () { return call("/cancel"); };
       window.__core = coreOn ? "1" : "0";
       window.MeridianWork = { available: function () { return window.__core; }, start: function (kind, id, json) { return call("/work/start", { id: id, script: JSON.parse(json).script }); }, cancel: function (id) { return call("/work/cancel", { id: id }); } };
-      window.MeridianData = { get: function (ns, id) { const r = call("/work/get", { id: id }); return r === "null" ? "" : r; }, put: function () { return "ok"; }, watch: function () { return "ok"; } };
+      /* Core's job entries: the keyed port tlm.work.parallel, stored as {seq, at, from, data} */
+      window.MeridianData = { available: function () { return "1"; }, get: function (ns, id) { if (ns !== "port.tlm.work.parallel") return ""; const r = call("/work/get", { id: id }); return r === "null" || !r ? "" : JSON.stringify({ seq: 1, at: Date.now(), from: "core", data: JSON.parse(r) }); }, put: function () { return "ok"; }, watch: function () { return "ok"; } };
       /* [25] every job the page starts, and every sheet whose Run was pressed */
       window.__jobs = []; window.__sheets = [];
       document.addEventListener("click", function (ev) { const t = ev.target && ev.target.closest ? ev.target.closest("#askrun") : null; if (t) { const box = document.getElementById("askcmd"); window.__sheets.push(box ? box.value : ""); } }, true);

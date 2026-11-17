@@ -5866,7 +5866,8 @@ const PAR_MAX = 4;
 const JOBS = [];
 let jobSeq = 0;
 function pjCore() { return !PJ.noCore && bond === "termux" && !!(window.MeridianWork && window.MeridianData) && MeridianWork.available() === "1"; }
-function pjRec(id) { try { return JSON.parse(MeridianData.get("work.parallel", id) || "null"); } catch (e) { return null; } }
+function pjRec(id) { try { const e = MeridianBus.read("tlm.work.parallel", id); return e ? e.data : null; } catch (e) { return null; } }   /* the tlm.work.parallel port */
+let pjWorkSub = false;
 function pjPend(list) { if (list) { try { localStorage.setItem(PJ_PENDING, JSON.stringify(list)); } catch (e) {} return list; } try { return JSON.parse(localStorage.getItem(PJ_PENDING) || "[]"); } catch (e) { return []; } }
 function pjOut(r) {
   let out = String(r.text || "");
@@ -5954,7 +5955,7 @@ function pjSweep() {
   pjPend().forEach(function (p) {
     if (JOBS.some(function (j) { return j.id === p.id; })) return;
     const r = pjRec(p.id);
-    if (r && r.state === "running") { try { MeridianData.watch("work.parallel"); } catch (e) {} return; }
+    if (r && r.state === "running") { if (!pjWorkSub && window.MeridianBus) { pjWorkSub = true; MeridianBus.subscribe("tlm.work.parallel", pjSweep); } return; }
     pjPend(pjPend().filter(function (x) { return x.id !== p.id; }));
     if (!r) return;
     const ix = p.ses ? sessions.findIndex(function (x, i) { return sessionLabel(i) === p.ses; }) : -1;
@@ -5963,7 +5964,6 @@ function pjSweep() {
     toast("A command finished while Parallel was closed. Its output is in the console.");
   });
 }
-window.__meridianData = function (ns) { if (ns === "work.parallel") pjSweep(); };
 try { if (window.MeridianBus) MeridianBus.subscribe("cmd.parallel", function () { doctorInbox(); }); } catch (e) {}   /* Parallel's cmd port */
 document.addEventListener("visibilitychange", function () { if (!document.hidden) doctorInbox(); });
 setTimeout(doctorInbox, 600);

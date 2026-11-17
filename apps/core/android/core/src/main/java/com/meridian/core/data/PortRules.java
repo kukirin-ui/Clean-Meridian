@@ -14,25 +14,35 @@ import java.util.Map;
  *   - the calling app may write it: the owner for tlm/prm ports, any family app for cmd (send) and evr (log),
  *     only the owner may clear its own cmd port (take)
  *   - the value is JSON and matches the port's schema (type, required, properties, enum, minimum, maximum, maxLength, items)
- *   - it is at most MAX_BYTES long
+ *   - it is at most the port's maxBytes long (MAX_BYTES unless the topology says otherwise)
+ *   - a keyed port is written one entry per key (a job id): Core checks the key with checkKey
  * Android tells Core which package is calling (ContentProvider.getCallingPackage), so an app cannot write as another.
  */
 public final class PortRules {
     public static final int MAX_BYTES = 65536;
     private PortRules() { }
 
-    static final Map<String, String[]> PORTS = new HashMap<String, String[]>();      // name -> {type, owner, schema}
+    static final Map<String, String[]> PORTS = new HashMap<String, String[]>();      // name -> {type, owner, schema, keyed, maxBytes}
     static final Map<String, String> APP_OF_PKG = new HashMap<String, String>();
     static final Map<String, Object> SCHEMA = new HashMap<String, Object>();
     static {
         for (String[] a : Ports.APPS) APP_OF_PKG.put(a[1], a[0]);
-        for (String[] p : Ports.ALL) { PORTS.put(p[0], new String[] { p[1], p[2], p[3] }); SCHEMA.put(p[0], parse(p[3])); }
+        for (String[] p : Ports.ALL) { PORTS.put(p[0], new String[] { p[1], p[2], p[3], p[4], p[5] }); SCHEMA.put(p[0], parse(p[3])); }
     }
 
     /** The family app id of a package ("chat"), or null when it is not a family app. */
     public static String appOf(String pkg) { return pkg == null ? null : APP_OF_PKG.get(pkg); }
     public static boolean declared(String port) { return PORTS.containsKey(port); }
     public static String typeOf(String port) { String[] p = PORTS.get(port); return p == null ? null : p[0]; }
+    public static boolean keyed(String port) { String[] p = PORTS.get(port); return p != null && "1".equals(p[3]); }
+    public static int maxBytes(String port) { String[] p = PORTS.get(port); try { return p == null ? MAX_BYTES : Integer.parseInt(p[4]); } catch (NumberFormatException e) { return MAX_BYTES; } }
+
+    /** null when key fits the port: a keyed port needs a key (letters, digits, _ . : -, at most 64), any other port none */
+    public static String checkKey(String port, String key) {
+        boolean has = key != null && key.length() > 0;
+        if (keyed(port)) return has && key.length() <= 64 && key.matches("[A-Za-z0-9_.:-]+") ? null : port + " needs a key (a-z, 0-9, _ . : -, at most 64)";
+        return has ? port + " has one value, no key" : null;
+    }
 
     /**
      * null when the write is allowed, otherwise why not.
@@ -56,7 +66,8 @@ public final class PortRules {
             return null;
         } else return "unknown op " + op;
         if (json == null) return "no value";
-        if (json.length() > MAX_BYTES) return "value over " + MAX_BYTES + " bytes";
+        int max = maxBytes(port);
+        if (json.length() > max) return "value over " + max + " bytes";
         Object v;
         try { v = parse(json); } catch (IllegalArgumentException e) { return "not JSON: " + e.getMessage(); }
         return validate(SCHEMA.get(port), v, "$");

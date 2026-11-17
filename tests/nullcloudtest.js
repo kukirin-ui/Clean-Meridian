@@ -184,8 +184,9 @@ const PHONE = () => {
   ok(await p.evaluate(() => state.view === "read" && /from-chat/.test(state.src)), "a link shared from Chat opens in the reader", await toastText());
   await p.evaluate(() => {
     window.__work = {};
-    window.MeridianWork = { available: () => "1", start: (kind, id, json) => { __work[id] = { state: "running", text: "" }; setTimeout(() => { __work[id] = { state: "done", code: 200, text: 'data: {"choices":[{"delta":{"content":"Through Core."}}]}\n' }; window.__meridianData("work.nullcloud"); }, 60); return "ok"; }, cancel: () => "ok" };
-    window.MeridianData.get = (ns, id) => ns === "work.nullcloud" ? JSON.stringify(__work[id] || null) : "";
+    window.MeridianWork = { available: () => "1", start: (kind, id, json) => { __work[id] = { state: "running", text: "" }; setTimeout(() => { __work[id] = { state: "done", code: 200, text: 'data: {"choices":[{"delta":{"content":"Through Core."}}]}\n' }; window.__meridianData("port.tlm.work.nullcloud"); }, 60); return "ok"; }, cancel: () => "ok" };
+    /* Core's job entries: the keyed port tlm.work.nullcloud, {seq, at, from, data} */
+    window.MeridianData.get = (ns, id) => ns === "port.tlm.work.nullcloud" && __work[id] ? JSON.stringify({ seq: 1, at: 1, from: "core", data: __work[id] }) : "";
     __ph.engine = true; checkEngine();
   });
   const viaCore = await run("summary", "https://example.org/solar");

@@ -769,11 +769,12 @@ window.ncFetched = function (id, json) { const p = pending[id]; if (!p) return; 
 const ncCore = {};
 const NC_PENDING = "nc-core-pending";
 function ncPend(list) { if (list) { try { localStorage.setItem(NC_PENDING, JSON.stringify(list)); } catch (e) {} return list; } try { return JSON.parse(localStorage.getItem(NC_PENDING) || "[]"); } catch (e) { return []; } }
-function ncRec(id) { try { return JSON.parse(MeridianData.get("work.nullcloud", id) || "null"); } catch (e) { return null; } }
+function ncRec(id) { try { const e = MeridianBus.read("tlm.work.nullcloud", id); return e ? e.data : null; } catch (e) { return null; } }   /* the tlm.work.nullcloud port */
+let ncWorkSub = false;
 function ncCoreLlm(id, url, body) {
   ncCore[id] = { sent: 0 };
   ncPend(ncPend().concat([{ id: id, ts: Date.now() }]).slice(-10));
-  try { MeridianData.watch("work.nullcloud"); } catch (e) {}
+  if (!ncWorkSub && window.MeridianBus) { ncWorkSub = true; MeridianBus.subscribe("tlm.work.nullcloud", function () { Object.keys(ncCore).forEach(ncCoreStep); }); }
   if (MeridianWork.start("http", id, JSON.stringify({ url: url, body: body, stream: true })) !== "ok") { delete ncCore[id]; window.ncLlmDone(id, 0, "Meridian Core did not take the request."); }
 }
 function ncCoreStep(id) {
@@ -1596,7 +1597,6 @@ function ncInbox() {
   toast("From " + (m.from === "chat" ? "Chat" : m.from || "another app") + ": " + String(m.url || m.text).slice(0, 60));
 }
 /* Core tells the page when shared data changed: Core work answers, or the inbox */
-window.__meridianData = function (ns) { if (ns === "work.nullcloud") Object.keys(ncCore).forEach(ncCoreStep); };
 document.addEventListener("visibilitychange", ncInbox);
 document.addEventListener("DOMContentLoaded", function () { try { if (window.MeridianBus) MeridianBus.subscribe("cmd.nullcloud", function () { ncInbox(); }); } catch (e) {} setTimeout(ncInbox, 0); });
 window.ncShared = function (text, subject) {

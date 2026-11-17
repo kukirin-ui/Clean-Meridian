@@ -1507,7 +1507,8 @@ function startTurn(history, seat) {
 const coreWaits = {};
 const CORE_PENDING = "m-core-pending";
 function corePending(list) { if (list) { try { localStorage.setItem(CORE_PENDING, JSON.stringify(list)); } catch (e) {} return list; } try { return JSON.parse(localStorage.getItem(CORE_PENDING) || "[]"); } catch (e) { return []; } }
-function coreRecord(id) { try { return JSON.parse(MeridianData.get("work.chat", id) || "null"); } catch (e) { return null; } }
+/* Core's work for Chat: the tlm.work.chat port, one entry per job id (docs/ports.json) */
+function coreRecord(id) { try { const e = MeridianBus.read("tlm.work.chat", id); return e ? e.data : null; } catch (e) { return null; } }
 function coreResult(rec) {
   if (!rec) return { ok: false, message: "No answer from Meridian Core." };
   if (rec.state === "cancelled") return { ok: false, message: "Stopped." };
@@ -1525,8 +1526,7 @@ function coreCheck(id) {
   corePending(corePending().filter(function (p) { return p.id !== id; }));
   w(coreResult(rec));
 }
-window.__meridianData = function (ns) { if (ns === "work.chat") Object.keys(coreWaits).forEach(coreCheck); };
-try { if (window.MeridianData) MeridianData.watch("work.chat"); } catch (e) {}
+try { if (window.MeridianBus) MeridianBus.subscribe("tlm.work.chat", function () { Object.keys(coreWaits).forEach(coreCheck); }); } catch (e) {}
 try { if (window.MeridianBus) MeridianBus.subscribe("cmd.chat", function () { doctorResults(); }); } catch (e) {}   /* Chat's requests port */
 /* Tweaks: the same controls as Gaming (clusters, GPU, heat, memory, Termux and background), shared through Meridian Core
    (MeridianData "commands" "gaming"), so there is one copy of every script. They run with Chat's own Core client after the

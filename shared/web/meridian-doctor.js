@@ -315,14 +315,15 @@
   var LOG_KEY = "m-doctor-learned", failedNow = {};
   function logGet() {
     var l = null;
-    try { if (window.MeridianData) l = JSON.parse(MeridianData.get("doctor", "learned") || "null"); } catch (e) { l = null; }
+    try { var e = window.MeridianBus && MeridianBus.read("prm.doctor"); l = e ? e.data : null; } catch (e) { l = null; }   /* the prm.doctor port */
     if (!l) try { l = JSON.parse(localStorage.getItem(LOG_KEY) || "null"); } catch (e) { l = null; }
     return l && typeof l === "object" ? l : {};
   }
   function logPut(l) {
     var s = JSON.stringify(l);
     try { localStorage.setItem(LOG_KEY, s); } catch (e) {}
-    try { if (window.MeridianData) MeridianData.put("doctor", "learned", s); } catch (e) {}
+    /* fixes run in Parallel, so Parallel owns the prm.doctor port; Chat and NullCloud read it */
+    try { if (window.MeridianBus && MeridianBus.me() === "parallel") MeridianBus.publish("prm.doctor", l); } catch (e) {}
   }
   function problemKey(area, findings) { return area + ":" + (findings || []).map(function (x) { return String(x).replace(/[\d.]+/g, "#").slice(0, 60); }).join("|"); }
   function record(area, findings, fixId, worked) {
