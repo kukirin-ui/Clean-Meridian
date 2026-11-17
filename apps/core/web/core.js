@@ -168,9 +168,9 @@
     else if (sheetKind === 'family') h += (s.apps || []).map(function (a) { return '<div class="li"><span>' + esc(a) + '</span><span>connected</span></div>'; }).join('') || '<p>No family app has connected yet. Chat, Gaming, Parallel and NullCloud connect to Core when they are installed and used.</p>';
     else if (sheetKind === 'log') { h += (s.log || []).map(function (e) { return '<div class="li"><span>' + esc(e.app) + '<br><small style="opacity:.6">' + esc(String(e.action).replace(/_/g, ' ').toLowerCase()) + '</small></span><span>' + esc(e.time) + '</span></div>'; }).join('') || '<p>Nothing yet.</p>'; h += '<button type="button" class="cpbtn" style="margin-top:12px" data-act="clearlog">Clear log</button>'; }
     else if (sheetKind === 'settings') h += '<p>Theme (classic Core screen)</p>' + seg('theme', [['DARK', 'Dark'], ['LIGHT', 'Light']], s.theme) + '<p>Text size (classic Core screen)</p>' + seg('textsize', [['SMALL', 'Small'], ['DEFAULT', 'Default'], ['LARGE', 'Large']], s.textSize) + '<p>Colours, motion and the text size of every app are in the menu gear.</p>'
-      /* once the helper runs, the debugging port is not needed: Wireless debugging is switched off, port 5555 blocked with root */
-      + '<p>Close the debugging port after connecting</p>' + seg('closeports', [['on', 'On'], ['off', 'Off']], (s.ports || {}).closeAfter === false ? 'off' : 'on')
-      + '<p style="font-size:12px;opacity:.7">On: once Core\'s helper runs, Wireless debugging is switched off (after a restart, turn it on once to reconnect); on a rooted phone port 5555 is closed to the network. Core keeps working.</p>';
+      /* once the helper runs, port 5555 (adb tcpip) is not needed: blocked from the network on a rooted phone */
+      + '<p>Close port 5555 after connecting</p>' + seg('closeports', [['on', 'On'], ['off', 'Off']], (s.ports || {}).closeAfter === false ? 'off' : 'on')
+      + '<p style="font-size:12px;opacity:.7">On a rooted phone, once Core\'s helper runs, port 5555 (adb tcpip) is closed to the network; Core keeps using it on the phone itself. Wireless debugging is left as it is: it is encrypted and needs your pairing key.</p>';
     sheet.innerHTML = h;
   }
   W.coreActionDone = function (name, r) {
