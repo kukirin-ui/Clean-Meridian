@@ -19,7 +19,22 @@
     var n = confirms(c), meta = [from(c), c.tier === "verified" ? "verified" : "not reviewed", n ? "confirmed " + n + (n === 1 ? " time" : " times") : "", c.failed ? "marked failed" : "", c.id].filter(Boolean).join(" · ");
     return '<div class="kc"><small class="kt">' + esc(tag) + '</small><b>' + esc(c.title) + '</b><span>' + esc(String(c.intent || "").split("\n")[0].slice(0, 160)) + '</span><code>' + esc(String(c.method || "").split("\n")[0].slice(0, 120)) + '</code><small>' + esc(meta) + '</small></div>';
   }
+  /* the fix library (LibStore): every fix an app proved, by the generator, Diagnose or Code on request. It fills by itself;
+     nothing to do here but read it. */
+  var LANG = { python: "Python", c: "C", cpp: "C++", javascript: "JavaScript", typescript: "TypeScript", bash: "Bash", go: "Go", rust: "Rust", lua: "Lua", ruby: "Ruby" };
+  var SRC = { generator: "the generator", diagnose: "Diagnose", code: "Code on request", user: "you" };
+  function libLine() {
+    var el = $("klib"); if (!el) return;
+    var r = null; try { r = W.MeridianData && MeridianData.lib ? JSON.parse(String(MeridianData.lib("stats", "{}") || "null")) : null; } catch (e) { r = null; }
+    if (!r || !r.ok) { el.textContent = "The fix library could not be read."; return; }
+    var n = Number(r.total) || 0;
+    if (!n) { el.textContent = "Fix library: no proven fixes yet. Parallel's generator, Diagnose and Code on request add them by themselves."; return; }
+    var by = Object.keys(r.byLang || {}).sort(function (a, b) { return r.byLang[b] - r.byLang[a]; }).map(function (l) { return (LANG[l] || l) + " " + r.byLang[l]; });
+    var src = Object.keys(r.bySource || {}).map(function (k) { return r.bySource[k] + " from " + (SRC[k] || k); });
+    el.textContent = "Fix library: " + n + (n === 1 ? " proven fix" : " proven fixes") + " (" + by.join(", ") + "). " + src.join(", ") + ". They come in by themselves, and Plan and Diagnose look in them.";
+  }
   function paint() {
+    libLine();
     var line = $("kline"), btn = $("kmerge"), all = $("kall"), box = $("kpairs"); if (!line || !btn || !box) return;
     var L = ML();
     if (!L) { line.textContent = "The learned-card library is not loaded."; btn.disabled = true; if (all) all.hidden = true; box.innerHTML = ""; return; }
