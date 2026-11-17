@@ -88,6 +88,25 @@
         }
       }
     },
+    "prm.premium": {
+      "type": "prm",
+      "owner": "core",
+      "desc": "The Premium switch for diagnostics (generator, Sandbox, Code on request). Set in Core's settings sheet; default on, so everything is unlocked until the owner turns it off. Parallel reads it and applies the free limits when it is off.",
+      "schema": {
+        "type": "object",
+        "required": [
+          "on"
+        ],
+        "properties": {
+          "on": {
+            "type": "boolean"
+          },
+          "at": {
+            "type": "number"
+          }
+        }
+      }
+    },
     "tlm.app.{app}": {
       "type": "tlm",
       "owner": "{app}",

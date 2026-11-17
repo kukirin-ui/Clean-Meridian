@@ -152,6 +152,17 @@
   var pairMode = 'wifi'; try { if (localStorage.getItem('m-core-pairmode') === 'usb') pairMode = 'usb'; } catch (e) { }
   function openSheet(kind) { sheetKind = kind; paintSheet(); sheet.classList.add('on'); }
   function closeSheet() { sheetKind = ''; usbAt = 0; sheet.classList.remove('on'); }
+  /* prm.premium: the stored port value wins; without Core's data (preview) the last choice on this page; never set = on */
+  function premiumOn() {
+    try { var env = JSON.parse(W.MeridianData && MeridianData.get ? MeridianData.get('port.prm.premium', 'v') || 'null' : 'null'); if (env && env.data && typeof env.data.on === 'boolean') return env.data.on; } catch (e) { }
+    try { var l = localStorage.getItem('m-core-premium'); if (l === 'off') return false; } catch (e) { }
+    return true;
+  }
+  function premiumSet(on) {
+    try { localStorage.setItem('m-core-premium', on ? 'on' : 'off'); } catch (e) { }
+    var r = null; try { r = JSON.parse(W.MeridianData && MeridianData.pub ? MeridianData.pub('prm.premium', JSON.stringify({ on: on, at: Date.now() })) : 'null'); } catch (e) { r = null; }
+    toast(r && r.ok ? 'Premium ' + (on ? 'on' : 'off') + ': the family apps see it now' : 'Saved here; Core\'s shared data did not take it' + (r && r.why ? ' (' + r.why + ')' : ''));
+  }
   function seg(act, opts, cur) { return '<div class="seg">' + opts.map(function (o) { return '<button type="button" class="cpbtn' + (o[0] === cur ? ' solid' : '') + '" data-act="' + act + '" data-arg="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>'; }
   function paintSheet() {
     var s = info || {}, h = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h3>' + sheetKind.toUpperCase() + '</h3><button type="button" class="cpbtn" data-act="closesheet">Close</button></div>';
@@ -170,7 +181,10 @@
     else if (sheetKind === 'settings') h += '<p>Colours, motion and the text size of every app are in the menu gear.</p>'
       /* once the helper runs, port 5555 (adb tcpip) is not needed: blocked from the network on a rooted phone */
       + '<p>Close port 5555 after connecting</p>' + seg('closeports', [['on', 'On'], ['off', 'Off']], (s.ports || {}).closeAfter === false ? 'off' : 'on')
-      + '<p style="font-size:12px;opacity:.7">On a rooted phone, once Core\'s helper runs, port 5555 (adb tcpip) is closed to the network; Core keeps using it on the phone itself. Wireless debugging is left as it is: it is encrypted and needs your pairing key.</p>';
+      + '<p style="font-size:12px;opacity:.7">On a rooted phone, once Core\'s helper runs, port 5555 (adb tcpip) is closed to the network; Core keeps using it on the phone itself. Wireless debugging is left as it is: it is encrypted and needs your pairing key.</p>'
+      /* 2026-11-17: the Premium switch (prm.premium, owned by Core); Parallel reads it. On by default: everything unlocked */
+      + '<p>Premium diagnostics</p>' + seg('premium', [['on', 'On'], ['off', 'Off']], premiumOn() ? 'on' : 'off')
+      + '<p style="font-size:12px;opacity:.7">Parallel\'s generator, Sandbox and Code on request. On unlocks everything. Off: one language at a time, programs up to 100 lines, one Sandbox session, no campaigns, no export.</p>';
     sheet.innerHTML = h;
   }
   W.coreActionDone = function (name, r) {
@@ -195,6 +209,7 @@
       else if (k === 'pairsheet') openSheet('pair');
       else if (k === 'pairmode') { pairMode = arg === 'usb' ? 'usb' : 'wifi'; try { localStorage.setItem('m-core-pairmode', pairMode); } catch (er) { } usbAt = 0; paintSheet(); }
       else if (k === 'prio') act('priority', arg);
+      else if (k === 'premium') { premiumSet(arg === 'on'); paintSheet(); }
       else if (k === 'closesheet') closeSheet();
       else if (k === 'pairnotify') {
         var r = null; try { r = JSON.parse(N && N.pairNotify ? N.pairNotify() : 'null'); } catch (er) { }
