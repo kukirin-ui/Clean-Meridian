@@ -162,7 +162,7 @@
     return c.cap === lo ? "efficiency" : c.cap === hi && all.length > 2 ? "prime" : "performance";
   }
   function clustersCard(r) {
-    var cl = r.clusters || [], m = focus(), tu = m ? meshTuneFor(m) : null, use = coreSet(tu ? tu.cores : "");
+    var cl = r.clusters || [], m = llamaModel(), tu = m ? meshTuneFor(m) : null, use = coreSet(tu ? tu.cores : "");
     var rows = cl.map(function (c, i) {
       var on = !use || c.ids.every(function (id) { return use.indexOf(id) >= 0; }), k = kindOf(c, cl);
       return '<div class="pg-clu"><input type="checkbox" data-pgclu="' + i + '"' + (on ? " checked" : "") + (m ? "" : " disabled") + ' aria-label="Run the model on ' + esc(MClock.label(c)) + '">'
@@ -174,7 +174,9 @@
     return dcard("clu", "chip", "CPU clusters (" + cl.length + ")", m ? "Ticked clusters run " + esc(m.name) + "." : "Add a model to choose where it runs.",
       '<button type="button" class="x-ib sm" id="pgref" aria-label="Read again">' + svg("refresh") + '</button>',
       (rows || '<p class="pg-note">The kernel lists no CPU policies here.</p>')
-      + '<p class="pg-note">Termux starts llama-server on the ticked clusters only (taskset). No root needed.</p>');
+      + '<p class="pg-note">Termux starts llama-server on the ticked clusters only (taskset). No root needed. The model is the one chosen in llama.cpp settings; each model keeps its own clusters.</p>'
+      + '<div class="x-btns"><button type="button" class="x-btn ghost" id="pgcluchk"' + (pg.cluBusy ? " disabled" : "") + '>' + (pg.cluBusy ? "Checking…" : "Check where the models run") + '</button></div>'
+      + (pg.cluChk ? '<p class="pg-note" style="white-space:pre-line">' + esc(pg.cluChk) + '</p>' : ''));
   }
   function coreSet(str) {
     str = String(str || ""); if (!str) return null; var out = [];
@@ -395,7 +397,7 @@
     q("[data-pgpm]").forEach(function (b) { b.onclick = function () { var a = b.getAttribute("data-pgpm").split("|"), g = guard(); if (!g[a[0]].on) return; guardSet(a[0], a[1], g[a[0]][a[1]] + Number(a[2])); bothG(a[1]); }; });
     q("[data-pgclu]").forEach(function (c) {
       c.onchange = function () {
-        var m = focus(); if (!m) return;
+        var m = llamaModel(); if (!m) return;
         var cl = readPhone().clusters || [], ids = [];
         q("[data-pgclu]").forEach(function (x) { if (x.checked) ids = ids.concat((cl[Number(x.getAttribute("data-pgclu"))] || { ids: [] }).ids); });
         if (!ids.length) { c.checked = true; toast("Keep at least one cluster"); return; }
@@ -406,6 +408,24 @@
         saveX(); toast(m.name + ": " + (tu.cores ? "cores " + tu.cores + ", " + meshTuneFor(m).threads + " threads" : "all cores") + ". Applies on the next load."); paint();
       };
     });
+    /* proof, not a promise: the CPUs each running llama-server may use, read from the kernel (/proc/<pid>/status) */
+    var chk = document.getElementById("pgcluchk");
+    if (chk) chk.onclick = function () {
+      if (!termuxFree()) { toast("Termux is busy. Try again when it is free."); return; }
+      pg.cluBusy = true; paint();
+      var sc = 'command -v taskset >/dev/null 2>&1 && echo "TASKSET yes" || echo "TASKSET no"\n'
+        + 'for p in $(pgrep -x llama-server); do echo "SRV $(tr \'\\0\' \' \' < /proc/$p/cmdline | grep -o -- \'--port [0-9]*\' | grep -o \'[0-9]*$\') $(grep Cpus_allowed_list /proc/$p/status | awk \'{print $2}\')"; done; echo END';
+      termuxRun(sc, 40).then(function (res) {
+        var out = String(res.out || ""), lines = [], name = { "8080": "fixer / chat", "8081": "helper", "8082": "judge" };
+        if (!res.ok) lines.push(String(res.out || "Termux did not answer."));
+        else {
+          lines.push(/TASKSET yes/.test(out) ? "taskset is installed." : "taskset is missing, so every model runs on all cores. In Termux: pkg install util-linux, then Load all now.");
+          out.split("\n").forEach(function (l) { var m2 = l.match(/^SRV (\d*) (\S+)/); if (m2) lines.push("Port " + (m2[1] || "?") + " (" + (name[m2[1]] || "model") + "): cores " + m2[2]); });
+          if (lines.length === 1) lines.push("No llama-server is running now. Load a model, then check again.");
+        }
+        pg.cluChk = lines.join("\n"); pg.cluBusy = false; paint();
+      });
+    };
     q("[data-ppsel]").forEach(function (el) {
       el.onchange = function () {
         var p = pipeState(), v = el.value;

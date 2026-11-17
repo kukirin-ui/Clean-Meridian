@@ -588,11 +588,13 @@
   var ROUTE_MS = 2500;
   /* rd: the reader's answer or null. With one, its kind and symbols go into the error the router matches on (the router
      reads error.text's key lines plus error.signature), so recipes and proven fixes for that kind of error rank first. */
-  function knowledgeFor(c, files, sl, rd) {
+  function knowledgeFor(c, files, sl, rd, role) {
     var R = W.MeridianRouter, none = { text: "", used: [] };
     if (!R || typeof R.route !== "function") return Promise.resolve(none);
     var shown = sl.segs.map(function (s) { var f = fileOf(files, s.file); return f ? f.L.slice(s.a - 1, s.b).join("\n") : ""; }).join("\n");
-    var err = c.error, q = { kind: "diagnose", lang: c.lang, error: err, slice: shown };
+    /* the more the library holds, the more a step may take: the fixer up to 3 proven fixes, the helper and judge 5 */
+    var big = role === "helper" || role === "judge";
+    var err = c.error, q = { kind: "diagnose", lang: c.lang, error: err, slice: shown, budgetTokens: big ? 3000 : 1600, provenMax: big ? 5 : 3 };
     if (rd) {
       err = Object.assign({}, c.error || {}); err.signature = [err.signature || "", rd.kind + " error", rd.symbols.join(" ")].filter(Boolean).join(" ");
       q.error = err; q.readerKind = rd.kind; q.symbols = rd.symbols;
@@ -621,7 +623,7 @@
     var regs = regionsFor(c, files, sl, ok), role = o.role === "helper" || o.role === "judge" ? o.role : "fixer";
     /* tokens for the reply: the regions rewritten whole, JSON-escaped (about 16 tokens a line), plus the cause */
     var lines = regs.reduce(function (n, r) { return n + r.b - r.a + 1; }, 0);
-    return knowledgeFor(c, files, sl, null).then(function (kn) {
+    return knowledgeFor(c, files, sl, null, role).then(function (kn) {
       var p = prompt(c, files, sl, readingOf(c), kn.text, { regions: regs, ok: ok, feedback: o.feedback, goal: o.goal || GOALS[role], history: o.history, debug: o.debug });
       if (role !== "fixer") p.system = SYSTEMS[role];
       p.schema = schemaFor(files.map(function (f) { return f.path; }).filter(ok));

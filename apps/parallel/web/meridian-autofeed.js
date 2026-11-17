@@ -101,7 +101,11 @@
     return hash(test + "\n" + String(c.expect || "")).then(function (h) {
       return { kind: "fix", tier: "proven", lang: c.lang, error: { signature: signature(c), text: String((c.error && c.error.text) || "").slice(0, 2000) },
                wrong: r.wrong, fixed: r.fixed, file: r.file, line: r.line, lines: r.lines, test: { cmd: test, hash: h },
-               tools: Object.assign(withCards(toolsFor(c.lang, versions || {}), c.cards), via ? { repair: via } : {}), source: "generator", app: "parallel", at: new Date().toISOString() };
+               tools: Object.assign(withCards(toolsFor(c.lang, versions || {}), c.cards), via ? { repair: via } : {}), source: "generator", app: "parallel", at: new Date().toISOString(),
+               /* ICM (Core keeps it on every card, and writes it itself when an app leaves it out) */
+               icm: { intent: "Fix a " + c.lang + " program that fails with: " + signature(c),
+                      context: c.lang + ", " + (c.size || "?") + " lines in " + ((c.files || []).length || 1) + " file(s); the fault at " + r.file + ":" + r.line + "; tested by: " + test,
+                      method: (via || "fix") + (c.steps ? " (" + c.steps + ")" : "") + "; rewrite " + r.file + " lines " + r.lines[0] + "-" + r.lines[1] + "; proven when the test passes in the Sandbox" } };
     });
   }
 
@@ -138,7 +142,7 @@
           if (!res[0].ok) emit("error", { n: n, id: c.id, stage: "keep", message: res[0].error || "Not kept in proven/." });
           if (!W.MeridianLibrary || typeof W.MeridianLibrary.put !== "function") { emit("error", { n: n, id: c.id, stage: "library", message: "MeridianLibrary is not loaded; the proven fix is kept in proven/ only." }); emit("verdict", verdict); return; }
           stage = "library";
-          var via = fix.by === "template" ? "template:" + fix.pattern : "model:" + (fix.model || "unknown");
+          var via = fix.by === "template" ? "template:" + fix.pattern : "model:" + (fix.model || "unknown"); c.steps = fix.steps || "";
           return makeCard(c, fix.files, res[1], via).then(function (card) {
             if (!card) { emit("verdict", verdict); return; }
             card.case = c.id;
