@@ -76,13 +76,20 @@
     names.some(function (n) { if (versions[n]) { out[n] = versions[n]; return true; } return false; });
     return out;
   }
+  /* the router cards the fix was made with, as "card:<id>": version (Core keeps tools, not unknown fields), so a card
+     change can be traced to the fixes that relied on it */
+  function withCards(tools, cards) {
+    var R = W.MeridianRouter, more = R && typeof R.toolsOf === "function" ? R.toolsOf(cards) : {};
+    Object.keys(more).forEach(function (k) { if (Object.keys(tools).length < 32) tools[k] = more[k]; });
+    return tools;
+  }
   function makeCard(c, fixed, versions) {
     var r = region(c, fixed); if (!r) return Promise.resolve(null);
     var test = (c.run && c.run.cmd) || "";
     return hash(test + "\n" + String(c.expect || "")).then(function (h) {
       return { kind: "fix", tier: "proven", lang: c.lang, error: { signature: signature(c), text: String((c.error && c.error.text) || "").slice(0, 2000) },
                wrong: r.wrong, fixed: r.fixed, file: r.file, line: r.line, lines: r.lines, test: { cmd: test, hash: h },
-               tools: toolsFor(c.lang, versions || {}), source: "generator", app: "parallel", at: new Date().toISOString() };
+               tools: withCards(toolsFor(c.lang, versions || {}), c.cards), source: "generator", app: "parallel", at: new Date().toISOString() };
     });
   }
 
@@ -100,7 +107,8 @@
         stage = "fix"; return W.MeridianDiag.fixCase(c);
       })
       .then(function (fx) {
-        fix = fx; emit("fix", { n: n, id: c.id, changed: !!fx.changed, note: fx.note, slice: fx.slice, model: fx.model });
+        fix = fx; if (fx.cards && fx.cards.length) c.cards = fx.cards;   /* goes into proven/<id>/case.json for MeridianRouter.recheck */
+        emit("fix", { n: n, id: c.id, changed: !!fx.changed, note: fx.note, slice: fx.slice, model: fx.model });
         if (!fx.changed) return { pass: false, diff: "No fix: " + (fx.note || "Diagnose changed nothing."), skipped: true };
         if (!r.on) throw { stopped: true };
         stage = "verify"; return W.MeridianSandbox.verify(c, fx.files);

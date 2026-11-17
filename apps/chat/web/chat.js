@@ -1333,14 +1333,31 @@ async function gatherContext(text, modelB, hasAtt, tiny) {
   if (ML && !smallTalk(text)) {
     try { const lc = ML.forModel(text, tiny ? 500 : smallM ? 1200 : 3000); if (lc.used.length) { parts.push(lc.text); lc.used.forEach(function (id) { used.push(id); }); cards += lc.used.length; } } catch (e) {}
   }
-  if (!tiny && !(smallM && kHit)) pickRecipes(text, 1).forEach(function (r) {
-    parts.push("Recipe from the shared library (" + r.id + ", made from the skill card; follow it):\n\n" + String(r.body).slice(0, 3600));
-    recipes.push(r.id);
-  });
-  const sk = (tiny || (smallM && kHit)) ? [] : pickSkills(text, recipes.length ? 1 : 2).filter(function (id) { return recipes.indexOf(id) < 0; });
-  if (sk.length) {
-    parts.push("Skill cards for this message (follow them):\n\n" + sk.map(function (id) { return window.SKILL_CARDS[id].body.slice(0, 2600); }).join("\n\n---\n\n"));
-    sk.forEach(function (id) { used.push(id); });
+  /* 2026-11-17: skill cards and shared-library recipes go through the ICM router (meridian-router.js, kind "chat"): only
+     cards above its relevance bar are attached, and nothing for small talk (a small model made an answer up from loosely
+     related recipe cards). Without the router file, the older pick below still works. */
+  const RT = window.MeridianRouter;
+  if (RT && RT.route) {
+    if (!tiny && !(smallM && kHit) && !smallTalk(text)) {
+      try {
+        const rt = await RT.route(text, { kind: "chat", pool: LIB.items, filter: function (id) { return X.skills[cardBranch(id)] !== false; }, budgetTokens: smallM ? 900 : 2400 });
+        if (rt && !rt.empty) {
+          parts.push(rt.text);
+          rt.recipes.forEach(function (r) { recipes.push(r.id); });
+          rt.skills.forEach(function (c) { used.push(c.id); });
+        }
+      } catch (e) {}
+    }
+  } else {
+    if (!tiny && !(smallM && kHit)) pickRecipes(text, 1).forEach(function (r) {
+      parts.push("Recipe from the shared library (" + r.id + ", made from the skill card; follow it):\n\n" + String(r.body).slice(0, 3600));
+      recipes.push(r.id);
+    });
+    const sk = (tiny || (smallM && kHit)) ? [] : pickSkills(text, recipes.length ? 1 : 2).filter(function (id) { return recipes.indexOf(id) < 0; });
+    if (sk.length) {
+      parts.push("Skill cards for this message (follow them):\n\n" + sk.map(function (id) { return window.SKILL_CARDS[id].body.slice(0, 2600); }).join("\n\n---\n\n"));
+      sk.forEach(function (id) { used.push(id); });
+    }
   }
   const kp = tiny ? [] : pickKept(text, used);
   if (kp.length) parts.push("Lessons from the shared library (kept by the user; follow them):\n" + kp.map(function (k) { return "- [" + k.br + "] " + k.text; }).join("\n"));

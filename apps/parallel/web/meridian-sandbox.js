@@ -25,7 +25,8 @@
      keep(caseObj, fixedFiles)   -> Promise<{ ok, path, error? }>   copies clean, broken, fixed and case.json to proven/<id>/
      sessions() -> { running, queued, limit }      installed() -> Promise<{ python: bool, ... }>
      tools() -> Promise<{ <tool>: "<version line>" }>   setLimit(n) (1 or 2; the premium switch uses it)
-     timeouts(lang, lines) -> { build, run }        the size-scaled defaults run() uses */
+     timeouts(lang, lines) -> { build, run }        the size-scaled defaults run() uses
+     job(cmd, maxMs) -> Promise<{ out, code }>      one job through Parallel's runner (no session slot; for short reads) */
 (function (W) {
   "use strict";
 
@@ -395,6 +396,7 @@
     run: run, verify: verify, keep: keep, installed: installed, tools: tools, timeouts: timeouts,
     sessions: function () { return { running: running, queued: queue.length, limit: limit() }; },
     setLimit: function (n) { cap = n === 1 ? 1 : LIMIT; pump(); return cap; },
+    job: runJob,   /* one quiet job through the same runner, for modules that read proven/ back (meridian-router.js recheck) */
     _runSh: RUN_SH, _shortDiff: shortDiff   /* for the integrator's smoke test */
   };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -41,6 +41,11 @@
  "meridian-report.js": [
   "core"
  ],
+ "meridian-router.js": [
+  "chat",
+  "parallel",
+  "nullcloud"
+ ],
  "mfx-design.js": [],
  "mfx-gl.js": [
   "core"
@@ -62,6 +67,10 @@
  ],
  "port.js": [],
  "sandbox-sets/": [
+  "chat",
+  "parallel"
+ ],
+ "skill-cards.js": [
   "chat",
   "parallel"
  ],

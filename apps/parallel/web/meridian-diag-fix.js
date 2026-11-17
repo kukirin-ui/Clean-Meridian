@@ -1,5 +1,5 @@
 /* Meridian Diag fix: Diagnose's code-fix step for whole programs (the generator's cases, Code on request).
-   window.MeridianDiag.fixCase(caseObj) -> Promise<{ files: [{ path, text }], note, slice, changed, model }>
+   window.MeridianDiag.fixCase(caseObj) -> Promise<{ files: [{ path, text }], note, slice, changed, model, cards }>
    Built on the existing Diagnose engine, which it does not change:
      1. read   MeridianDiag.readError / snapshot / classify (meridian-diag.js) read the real error the Sandbox printed:
                its key line and failure family; every file:line the error names is taken from the text (per language).
@@ -11,6 +11,8 @@
                Core "http" job, the way Chat itself asks it), then the online platform saved in Parallel (Parallel's
                existing ask channel, MeridianPhone.askNetStart). No new bridge method.
      4. apply  edits go back into the whole file, bottom-up, only inside the lines the model was shown.
+   The prompt also carries what the ICM router (meridian-router.js, kind "diagnose") picked for the error: proven fixes, the
+   pinned skill card for the language (types, interfaces, errors) and a recipe, or nothing; cards = [{ id, version, src }].
    The case's faults list is never read here: it is the generator's answer key, and Diagnose must find the fault from the
    error alone. Nothing here says a fix works: only MeridianSandbox.verify can. */
 (function (W) {
@@ -209,7 +211,7 @@
     if (t.length > ERR_CHARS) t = t.slice(0, ERR_CHARS / 4) + "\n[...]\n" + t.slice(-ERR_CHARS * 3 / 4);
     return t;
   }
-  function prompt(c, files, sl, reading) {
+  function prompt(c, files, sl, reading, knowledge) {
     var lang = LABEL[c.lang] || c.lang, parts = [];
     parts.push("Language: " + lang + ". Build: " + ((c.run && c.run.build) || "(none)") + ". Run: " + ((c.run && c.run.cmd) || "") + ".");
     parts.push("The program fails. What the real run printed (exit " + (c.error && c.error.exit != null ? c.error.exit : "?") + ", from " + ((c.error && c.error.tool) || "the run") + "):\n" + errorPart(c));
@@ -219,6 +221,8 @@
     var code = sl.segs.map(function (s) { var f = files.filter(function (x) { return x.path === s.file; })[0]; return "=== " + s.file + " lines " + s.a + "-" + s.b + " of " + f.L.length + " ===\n" + numbered(f, s); }).join("\n\n");
     parts.push((sl.whole ? "The whole program" : "The parts of the program that matter (" + sl.total + " lines in all; lines not shown are correct and stay as they are)") +
       ". Each line starts with its line number and \"| \", which are not part of the code:\n" + code);
+    /* the ICM router's cards go before the reply rules, so the last thing the model reads is still the EDIT form */
+    if (knowledge) parts.push("Knowledge for this error (picked by the ICM router; it is guidance, not part of the program):\n" + knowledge);
     parts.push("Fix the cause of the failure with the smallest change. Reply with edits in exactly this form and nothing else:\n" +
       "EDIT <file> <first line>-<last line>\n<the new text for those lines, without line numbers, with the original indentation>\nEND\n" +
       "The new text replaces the given lines (it may have more or fewer lines). Leave it empty to delete them. Only edit lines that are shown.");
@@ -310,6 +314,18 @@
     return Promise.reject(new Error("No model: start Chat's model (with Meridian Core) or save an API platform in Parallel."));
   }
 
+  /* ---------- the ICM router: proven fixes for this error, the one skill card for this language's types, interfaces and
+     errors, and a recipe; nothing when nothing scores high enough. A slow library never holds Diagnose back. ---------- */
+  var ROUTE_MS = 2500;
+  function knowledgeFor(c, files, sl) {
+    var R = W.MeridianRouter, none = { text: "", used: [] };
+    if (!R || typeof R.route !== "function") return Promise.resolve(none);
+    var shown = sl.segs.map(function (s) { var f = files.filter(function (x) { return x.path === s.file; })[0]; return f ? f.L.slice(s.a - 1, s.b).join("\n") : ""; }).join("\n");
+    var late = new Promise(function (res) { setTimeout(function () { res(null); }, ROUTE_MS); });
+    return Promise.race([Promise.resolve(R.route(errorPart(c), { kind: "diagnose", lang: c.lang, error: c.error, slice: shown })), late])
+      .then(function (r) { return r && !r.empty ? { text: r.text, used: r.used } : none; }, function () { return none; });
+  }
+
   /* ---------- fixCase ---------- */
   function fixCase(c) {
     c = c || {};
@@ -318,19 +334,24 @@
     if (!files.length) return Promise.resolve(unchanged("The case has no files."));
     var total = files.reduce(function (n, f) { return n + f.L.length; }, 0);
     if (total > MAX_PROGRAM + 50) return Promise.resolve(unchanged("The program has " + total + " lines; Diagnose takes up to " + MAX_PROGRAM + "."));
-    var sl = makeSlice(c, files), p = prompt(c, files, sl, readingOf(c));
+    var sl = makeSlice(c, files), cards = [];
     var slice = { whole: sl.whole, lines: count(sl.segs), total: sl.total, segments: sl.segs.map(function (s) { return { file: s.file, from: s.a, to: s.b }; }), hits: sl.hits };
-    return ask(p).then(function (r) {
+    /* cards: [{ id, version, src }] of the router cards the model got; AutoFeed keeps them in case.json and the library card */
+    function tag(res) { res.cards = cards; return res; }
+    return knowledgeFor(c, files, sl).then(function (kn) {
+      cards = kn.used;
+      return ask(prompt(c, files, sl, readingOf(c), kn.text));
+    }).then(function (r) {
       var edits = parseEdits(r.text, files);
       if (!edits.length && sl.whole && files.length === 1) {
         var whole = fencedWhole(r.text);
-        if (whole != null) { files[0].L = whole.split("\n"); return { files: [{ path: files[0].path, text: whole }], note: "The model returned the whole file.", slice: slice, changed: true, model: r.model }; }
+        if (whole != null) { files[0].L = whole.split("\n"); return tag({ files: [{ path: files[0].path, text: whole }], note: "The model returned the whole file.", slice: slice, changed: true, model: r.model }); }
       }
-      if (!edits.length) { var u = unchanged("The model's reply had no usable EDIT block.", slice); u.model = r.model; u.reply = String(r.text).slice(0, 2000); return u; }
+      if (!edits.length) { var u = unchanged("The model's reply had no usable EDIT block.", slice); u.model = r.model; u.reply = String(r.text).slice(0, 2000); return tag(u); }
       var res = applyEdits(files, edits, sl);
       var note = "Edited " + (res.applied.join(", ") || "nothing") + (res.refused.length ? "; refused (outside the lines shown, or overlapping) " + res.refused.join(", ") : "") + ". Not verified yet.";
-      return { files: files.map(function (f) { return { path: f.path, text: f.L.join("\n") }; }), note: note, slice: slice, changed: res.applied.length > 0, model: r.model };
-    }, function (e) { return unchanged(String(e && e.message || e), slice); });
+      return tag({ files: files.map(function (f) { return { path: f.path, text: f.L.join("\n") }; }), note: note, slice: slice, changed: res.applied.length > 0, model: r.model });
+    }, function (e) { return tag(unchanged(String(e && e.message || e), slice)); });
   }
 
   D.fixCase = fixCase;
