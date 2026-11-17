@@ -36,9 +36,6 @@
  "meridian-report.js": [
   "core"
  ],
- "mesh-v2/": [
-  "chat"
- ],
  "mfx-design.js": [],
  "mfx-gl.js": [
   "core"
