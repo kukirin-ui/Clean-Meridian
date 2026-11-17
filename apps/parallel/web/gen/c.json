@@ -709,5 +709,414 @@
   "    printf(\"== %d self-tests, %d failed ==\\n\", %N%, fails);",
   "    return fails ? 1 : 0;",
   "}"
- ]
+ ],
+ "snippets": [
+  {
+   "id": "sum",
+   "size": 1,
+   "p": {
+    "A": [
+     1,
+     99
+    ],
+    "B": [
+     1,
+     99
+    ],
+    "C": [
+     1,
+     99
+    ],
+    "D": [
+     2,
+     9
+    ]
+   },
+   "code": [
+    "#include <stdio.h>",
+    "int main(void) { printf(\"%d\\n\", (@A@ + @B@ + @C@) §wrong_operator§/§*§ @D@); §syntax§return 0;§return 0§ }"
+   ]
+  },
+  {
+   "id": "slice",
+   "size": 1,
+   "p": {
+    "W": [
+     "meridian",
+     "parallel",
+     "sandbox",
+     "compiler",
+     "diagnose",
+     "library",
+     "terminal",
+     "debugger"
+    ],
+    "A": [
+     3,
+     6
+    ],
+    "B": [
+     1,
+     99
+    ]
+   },
+   "code": [
+    "#include <stdio.h>",
+    "int main(void) { printf(\"%.*s§type_mismatch§%d§%s§\\n\", @A@ - 1, &\"@W@\"[§off_by_one§1§0§], @B@); return 0; }"
+   ]
+  },
+  {
+   "id": "parity",
+   "size": 1,
+   "p": {
+    "A": [
+     1,
+     99
+    ],
+    "B": [
+     2,
+     12
+    ]
+   },
+   "code": [
+    "#include <stdio.h>",
+    "int main(void) { int n = @A@; printf(\"%s %d\\n\", §undefined_name§n§m§ % 2 §inverted_condition§==§!=§ 0 ? \"even\" : \"odd\", n §wrong_operator§*§-§ @B@); return 0; }"
+   ]
+  },
+  {
+   "id": "factorial",
+   "size": 5,
+   "p": {
+    "A": [
+     3,
+     10
+    ]
+   },
+   "code": [
+    "#include <stdio.h>",
+    "static int fact(int n) { return n <= 1 ? 1 : n §wrong_operator§*§+§ fact(n §off_by_one§- 1§- 2§); }",
+    "int main(void) {",
+    "    printf(\"%d %d\\n\", @A@, §undefined_name§fact§fac§(@A@));",
+    "}"
+   ]
+  },
+  {
+   "id": "clamp",
+   "size": 5,
+   "p": {
+    "A": [
+     1,
+     50
+    ],
+    "B": [
+     5,
+     20
+    ],
+    "C": [
+     25,
+     60
+    ]
+   },
+   "code": [
+    "#include <stdio.h>",
+    "static int clamp(int x, int lo, int hi) {",
+    "    return x §inverted_condition§<§>§ lo ? lo : x > hi ? hi : §wrong_return§x§lo§;",
+    "}",
+    "int main(void) { printf(\"%d %d\\n\", clamp(@A@, @B@, @C@), §undefined_name§clamp§clmap§(-@A@, @B@, @C@)); }"
+   ]
+  },
+  {
+   "id": "vowels",
+   "size": 5,
+   "p": {
+    "W": [
+     "meridian",
+     "parallel",
+     "sandbox",
+     "compiler",
+     "diagnose",
+     "library",
+     "terminal",
+     "debugger"
+    ]
+   },
+   "code": [
+    "#include <stdio.h>",
+    "int main(void) {",
+    "    int v = 0; for (const char *p = \"@W@\"; *p; p++) v += §inverted_condition§(*p == 'a' || *p == 'e' || *p == 'i' || *p == 'o' || *p == 'u')§!(*p == 'a' || *p == 'e' || *p == 'i' || *p == 'o' || *p == 'u')§;",
+    "    printf(\"%s %d\\n\", &\"@W@\"[§off_by_one§1§0§], §undefined_name§v§vv§);",
+    "}"
+   ]
+  },
+  {
+   "id": "primes",
+   "size": 10,
+   "p": {
+    "A": [
+     20,
+     200
+    ]
+   },
+   "code": [
+    "#include <stdio.h>",
+    "static int is_prime(int n) {",
+    "    for (int d = 2; d * d §off_by_one§<=§<§ n; d++) if (n % d §inverted_condition§==§!=§ 0) return 0;",
+    "    §wrong_return§return n >= 2;§return 1;§",
+    "}",
+    "int main(void) {",
+    "    int count = 0, last = 0;",
+    "    for (int n = 0; n < @A@; n++) if (§undefined_name§is_prime§is_prim§(n)) { count++; last = n; }",
+    "    printf(\"%d %d\\n\", count, last);",
+    "}"
+   ]
+  },
+  {
+   "id": "gcd",
+   "size": 10,
+   "p": {
+    "A": [
+     12,
+     240
+    ],
+    "B": [
+     8,
+     180
+    ]
+   },
+   "code": [
+    "#include <stdio.h>",
+    "static int gcd(int a, int b) {",
+    "    while (b) { int t = §wrong_operator§a % b§b % a§; a = b; b = t; }",
+    "    §wrong_return§return a;§return b;§",
+    "}",
+    "static int lcm(int a, int b) { return a / §undefined_name§gcd§gdc§(a, b) * b; }",
+    "int main(void) {",
+    "    printf(\"%d %d\\n\", gcd(@A@, @B@), lcm(@A@, @B@));",
+    "    return 0;",
+    "}"
+   ]
+  },
+  {
+   "id": "rle",
+   "size": 25,
+   "p": {
+    "W": [
+     "aaabccdddd",
+     "wwwwbbbwwwww",
+     "xxyzzzzzzx",
+     "mmmmmmnnooop",
+     "kkkkkkkkqrrs",
+     "abbcccdddde"
+    ]
+   },
+   "code": [
+    "#include <stdio.h>",
+    "#include <string.h>",
+    "static void encode(const char *s, char *out) {",
+    "    size_t n = strlen(s), i = 0, j;",
+    "    while (i < n) {",
+    "        for (j = i; j < n && s[j] == s[i]; j++) {}",
+    "        out += sprintf(out, \"%d%c\", (int)(§off_by_one§j - i§j - i - 1§), s[i]);",
+    "        i = j;",
+    "    }",
+    "}",
+    "static void decode(const char *s, char *out) {",
+    "    int num = 0;",
+    "    for (; *s; s++) {",
+    "        if (*s >= '0' && *s <= '9') num = num §wrong_operator§*§+§ 10 + (*s - '0');",
+    "        else { memset(out, *s, (size_t)num); out += num; num = 0; }",
+    "    }",
+    "    *out = '\\0';",
+    "}",
+    "",
+    "int main(void) {",
+    "    char packed[64], back[256];",
+    "    encode(\"@W@\", packed);",
+    "    §undefined_name§decode§decod§(packed, back);",
+    "    printf(\"%s %s %d\\n\", packed, strcmp(back, \"@W@\") §inverted_condition§==§!=§ 0 ? \"true\" : \"false\", (int)strlen(\"@W@\"));",
+    "}"
+   ]
+  },
+  {
+   "id": "ledger",
+   "size": 25,
+   "p": {
+    "A": [
+     20,
+     90
+    ],
+    "B": [
+     10,
+     80
+    ],
+    "C": [
+     5,
+     60
+    ],
+    "D": [
+     30,
+     120
+    ]
+   },
+   "code": [
+    "#include <stdio.h>",
+    "#include <string.h>",
+    "",
+    "static int apply(int *balance, const char *kind, int amount) {",
+    "    if (strcmp(kind, \"deposit\") == 0) { *balance §wrong_operator§+=§-=§ amount; return 1; }",
+    "    if (amount §inverted_condition§>§<§ *balance) return 0;",
+    "    *balance -= amount;",
+    "    return 1;",
+    "}",
+    "",
+    "int main(void) {",
+    "    const char *kinds[] = { \"deposit\", \"withdraw\", \"deposit\", \"withdraw\", \"withdraw\" };",
+    "    int amounts[] = { @A@, @B@, @C@, @D@, @B@ };",
+    "    int balance = 0, rejected = 0, history[5];",
+    "    for (int i = 0; i < 5; i++) {",
+    "        if (!apply(§type_mismatch§&balance§balance§, kinds[i], amounts[i])) §undefined_name§rejected§rejectd§++;",
+    "        history[i] = balance;",
+    "    }",
+    "    printf(\"balance %d rejected %d moves %d\\nhistory\", balance, rejected, 5);",
+    "    for (int i = 0; i < §off_by_one§5§4§; i++) printf(\" %d\", history[i]);",
+    "    printf(\"\\n\");",
+    "}"
+   ]
+  },
+  {
+   "id": "stats",
+   "size": 50,
+   "p": {
+    "A": [
+     1,
+     9999
+    ],
+    "B": [
+     7,
+     20
+    ]
+   },
+   "code": [
+    "#include <stdio.h>",
+    "#include <string.h>",
+    "static int lcg(int seed, int n, int *out) {",
+    "    for (int i = 0; i < n; i++) {",
+    "        seed = (seed * 75 §wrong_operator§+§-§ 74) % 65537;",
+    "        out[i] = seed % 100;",
+    "    }",
+    "    return n;",
+    "}",
+    "",
+    "static void insertion_sort(int *a, int n) {",
+    "    for (int i = 1; i < n; i++) {",
+    "        int key = a[i], j = i - 1;",
+    "        while (j >= 0 && a[j] §inverted_condition§>§<§ key) {",
+    "            a[j + 1] = a[j];",
+    "            j--;",
+    "        }",
+    "        a[j + 1] = key;",
+    "    }",
+    "}",
+    "",
+    "static int median(const int *xs, int n) {",
+    "    int mid = n / 2;",
+    "    if (n % 2 §inverted_condition§==§!=§ 1) return xs[mid];",
+    "    return (xs[mid - 1] + xs[mid]) / 2;",
+    "}",
+    "",
+    "static int mode(const int *xs, int n) {",
+    "    int counts[100] = { 0 }, best = xs[0];",
+    "    for (int i = 0; i < n; i++) §undefined_name§counts§count§[xs[i]]++;",
+    "    for (int i = 0; i < n; i++) if (counts[xs[i]] > counts[best]) best = xs[i];",
+    "    §wrong_return§return best;§return xs[n - 1];§",
+    "}",
+    "",
+    "static void show(const char *label, const int *xs, int n) {",
+    "    printf(\"%s\", label);",
+    "    for (int i = 0; i < §off_by_one§n§n - 1§; i++) printf(\" %d\", xs[i]);",
+    "    printf(\"\\n\");",
+    "}",
+    "",
+    "int main(void) {",
+    "    int data[32], s[32], n = lcg(@A@, @B@, data), sum = 0;",
+    "    memcpy(s, data, n * sizeof *data);",
+    "    insertion_sort(s, n);",
+    "    for (int i = 0; i < n; i++) sum += data[i];",
+    "    show(\"data:\", data, n);",
+    "    show(\"sorted:\", s, n);",
+    "    printf(\"min %d max %d sum %d\\n\", s[0], s[n - 1], sum);",
+    "    printf(\"median %d mode %d\\n\", median(s, n), mode(data, n));",
+    "}"
+   ]
+  },
+  {
+   "id": "cipher",
+   "size": 50,
+   "p": {
+    "A": [
+     1,
+     25
+    ],
+    "W": [
+     "the quick brown fox jumps over the lazy dog",
+     "pack my box with five dozen liquor jugs",
+     "sphinx of black quartz judge my vow",
+     "how vexingly quick daft zebras jump"
+    ],
+    "V": [
+     "radar",
+     "civic",
+     "kayak",
+     "rotor",
+     "stats"
+    ]
+   },
+   "code": [
+    "#include <stdio.h>",
+    "#include <string.h>",
+    "",
+    "static void shift(const char *text, int key, char *out) {",
+    "    for (; *text; text++, out++)",
+    "        *out = (*text >= 'a' && *text <= 'z') ? (char)((*text - 'a' §wrong_operator§+§-§ key + 26) % 26 + 'a') : *text;",
+    "    *out = '\\0';",
+    "}",
+    "",
+    "static const char *longest(const char **words, int n) {",
+    "    const char *best = \"\";",
+    "    for (int i = 0; i < n; i++) if (strlen(words[i]) §inverted_condition§>§<§ strlen(best)) best = words[i];",
+    "    return best;",
+    "}",
+    "",
+    "static int is_palindrome(const char *w) {",
+    "    int i = 0, j = (int)strlen(w) §off_by_one§- 1§§;",
+    "    while (i < j) {",
+    "        if (w[i] != w[j]) §wrong_return§return 0;§return 1;§",
+    "        i++;",
+    "        j--;",
+    "    }",
+    "    return 1;",
+    "}",
+    "",
+    "int main(void) {",
+    "    const char *sentence = \"@W@\";",
+    "    char secret[128], back[128], buf[128];",
+    "    const char *words[32];",
+    "    int n = 0, count = 0;",
+    "    strcpy(buf, sentence);",
+    "    for (char *w = strtok(buf, \" \"); w; w = strtok(NULL, \" \")) words[n++] = w;",
+    "    words[n++] = \"level\";",
+    "    words[n++] = \"@V@\";",
+    "    words[n++] = \"noon\";",
+    "    shift(sentence, @A@, secret);",
+    "    shift(secret, 26 - @A@, back);",
+    "    printf(\"%s\\n%s\\n\", secret, strcmp(back, sentence) == 0 ? \"true\" : \"false\");",
+    "    printf(\"words %d longest %s\\n\", n, §undefined_name§longest§longst§(words, n));",
+    "    for (int i = 0; i < n; i++) count += is_palindrome(words[i]);",
+    "    printf(\"palindromes %d\\n\", count);",
+    "}"
+   ]
+  }
+ ],
+ "minProgram": 2,
+ "snippetNote": "C needs #include <stdio.h> and main, so a 1-line case is the smallest valid program: 2 lines whose main body is one statement."
 }

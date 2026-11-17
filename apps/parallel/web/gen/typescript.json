@@ -615,5 +615,394 @@
   "}",
   "",
   "main();"
+ ],
+ "snippets": [
+  {
+   "id": "sum",
+   "size": 1,
+   "p": {
+    "A": [
+     1,
+     99
+    ],
+    "B": [
+     1,
+     99
+    ],
+    "C": [
+     1,
+     99
+    ],
+    "D": [
+     2,
+     9
+    ]
+   },
+   "code": [
+    "console.log(Math.§undefined_name§floor§flor§([@A@, @B@, @C@].reduce((a: number, b: number) => a + b, 0) §wrong_operator§/§*§ @D@));"
+   ]
+  },
+  {
+   "id": "slice",
+   "size": 1,
+   "p": {
+    "W": [
+     "meridian",
+     "parallel",
+     "sandbox",
+     "compiler",
+     "diagnose",
+     "library",
+     "terminal",
+     "debugger"
+    ],
+    "A": [
+     3,
+     6
+    ],
+    "B": [
+     1,
+     99
+    ]
+   },
+   "code": [
+    "console.log(\"@W@\".slice(§off_by_one§1§0§, @A@).§undefined_name§toUpperCase§toUppercase§() + §type_mismatch§String(@B@)§@B@ * true§);"
+   ]
+  },
+  {
+   "id": "parity",
+   "size": 1,
+   "p": {
+    "A": [
+     1,
+     99
+    ],
+    "B": [
+     2,
+     12
+    ]
+   },
+   "code": [
+    "const parity: string = @A@ % 2 §inverted_condition§===§!==§ 0 ? \"even\" : \"odd\"; console.log(parity, @A@ §wrong_operator§*§-§ @B@);"
+   ]
+  },
+  {
+   "id": "factorial",
+   "size": 5,
+   "p": {
+    "A": [
+     3,
+     10
+    ]
+   },
+   "code": [
+    "const n: number = @A@;",
+    "let total: §type_mismatch§number§string§ = 1;",
+    "for (let i = 1; i §off_by_one§<=§<§ n; i++) total §wrong_operator§*=§+=§ i;",
+    "console.log(n, §undefined_name§total§totl§);"
+   ]
+  },
+  {
+   "id": "clamp",
+   "size": 5,
+   "p": {
+    "A": [
+     1,
+     50
+    ],
+    "B": [
+     5,
+     20
+    ],
+    "C": [
+     25,
+     60
+    ]
+   },
+   "code": [
+    "function clamp(x: number, lo: number, hi: number): number {",
+    "  if (x §inverted_condition§<§>§ lo) §wrong_return§return lo;§return hi;§",
+    "  return Math.min(x, hi);",
+    "}",
+    "console.log(clamp(@A@, @B@, @C@), clamp(-@A@, @B@, §type_mismatch§@C@§\"@C@\"§));"
+   ]
+  },
+  {
+   "id": "vowels",
+   "size": 5,
+   "p": {
+    "W": [
+     "meridian",
+     "parallel",
+     "sandbox",
+     "compiler",
+     "diagnose",
+     "library",
+     "terminal",
+     "debugger"
+    ]
+   },
+   "code": [
+    "const word: string = \"@W@\";",
+    "let vowels = 0;",
+    "for (const ch of word) if (§inverted_condition§\"aeiou\".includes(ch)§!\"aeiou\".includes(ch)§) vowels++;",
+    "console.log([...word].§undefined_name§reverse§revers§().join(\"\"), vowels);"
+   ]
+  },
+  {
+   "id": "primes",
+   "size": 10,
+   "p": {
+    "A": [
+     20,
+     200
+    ]
+   },
+   "code": [
+    "function isPrime(n: number): boolean {",
+    "  if (n < 2) return false;",
+    "  for (let d = 2; d * d §off_by_one§<=§<§ n; d++) {",
+    "    if (n % d §inverted_condition§===§!==§ 0) return false;",
+    "  }",
+    "  §wrong_return§return true;§return false;§",
+    "}",
+    "const primes: number[] = [];",
+    "for (let n = 0; n < @A@; n++) if (§undefined_name§isPrime§isPrim§(n)) primes.push(n);",
+    "console.log(primes.length, primes[primes.length - 1]);"
+   ]
+  },
+  {
+   "id": "gcd",
+   "size": 10,
+   "p": {
+    "A": [
+     12,
+     240
+    ],
+    "B": [
+     8,
+     180
+    ]
+   },
+   "code": [
+    "function gcd(a: number, b: number): number {",
+    "  while (b) [a, b] = [b, §wrong_operator§a % b§b % a§];",
+    "  §wrong_return§return a;§return b;§",
+    "}",
+    "",
+    "function lcm(a: number, b: number): §type_mismatch§number§string§ {",
+    "  return (a * b) / §undefined_name§gcd§gdc§(a, b);",
+    "}",
+    "",
+    "console.log(gcd(@A@, @B@), lcm(@A@, @B@));"
+   ]
+  },
+  {
+   "id": "rle",
+   "size": 25,
+   "p": {
+    "A": [
+     1,
+     12
+    ],
+    "B": [
+     1,
+     12
+    ],
+    "C": [
+     1,
+     12
+    ]
+   },
+   "code": [
+    "function encode(s: string): string {",
+    "  let out = \"\";",
+    "  for (let i = 0; i < s.length; ) {",
+    "    let j = i;",
+    "    while (j < s.length && s[j] === s[i]) j++;",
+    "    out += §off_by_one§(j - i)§(j - i - 1)§ + s[i];",
+    "    i = j;",
+    "  }",
+    "  return out;",
+    "}",
+    "",
+    "function decode(s: string): string {",
+    "  let out = \"\", num = \"\";",
+    "  for (const ch of s) {",
+    "    if (§inverted_condition§ch >= \"0\" && ch <= \"9\"§ch < \"0\" || ch > \"9\"§) num += ch;",
+    "    else { out += ch.§undefined_name§repeat§repeats§(§type_mismatch§Number(num)§num§); num = \"\"; }",
+    "  }",
+    "  §wrong_return§return out;§return s;§",
+    "}",
+    "",
+    "const text = \"a\".repeat(@A@) + \"b\".repeat(@B@) + \"c\".repeat(@C@) + \"a\";",
+    "const packed = encode(text);",
+    "console.log(packed, decode(packed) === text, text.length);"
+   ]
+  },
+  {
+   "id": "ledger",
+   "size": 25,
+   "p": {
+    "A": [
+     20,
+     90
+    ],
+    "B": [
+     10,
+     80
+    ],
+    "C": [
+     5,
+     60
+    ],
+    "D": [
+     30,
+     120
+    ]
+   },
+   "code": [
+    "type Move = [string, number];",
+    "",
+    "function apply(balance: number, kind: string, amount: number): [number, boolean] {",
+    "  if (kind === \"deposit\") return [balance §wrong_operator§+§-§ amount, true];",
+    "  if (amount §inverted_condition§>§<§ balance) return [balance, false];",
+    "  return [balance - amount, true];",
+    "}",
+    "",
+    "const moves: Move[] = [[\"deposit\", @A@], [\"withdraw\", @B@], [\"deposit\", @C@], [\"withdraw\", @D@], [\"withdraw\", §type_mismatch§@B@§\"@B@\"§]];",
+    "let balance = 0, rejected = 0;",
+    "const history: number[] = [];",
+    "for (const [kind, amount] of moves) {",
+    "  let ok: boolean;",
+    "  [balance, ok] = apply(balance, kind, amount);",
+    "  if (!ok) rejected §wrong_operator§+=§=§ 1;",
+    "  history.§undefined_name§push§pushh§(balance);",
+    "}",
+    "console.log(\"balance\", balance, \"rejected\", rejected, \"moves\", moves.length);",
+    "console.log(\"history\", history.join(\" \"));"
+   ]
+  },
+  {
+   "id": "stats",
+   "size": 50,
+   "p": {
+    "A": [
+     1,
+     9999
+    ],
+    "B": [
+     7,
+     20
+    ]
+   },
+   "code": [
+    "function lcg(seed: number, n: number): number[] {",
+    "  const out: number[] = [];",
+    "  let x = seed;",
+    "  for (let i = 0; i < n; i++) {",
+    "    x = (x * 75 §wrong_operator§+§-§ 74) % 65537;",
+    "    out.push(x % 100);",
+    "  }",
+    "  return out;",
+    "}",
+    "",
+    "function insertionSort(xs: number[]): number[] {",
+    "  const a = xs.slice();",
+    "  for (let i = 1; i < a.length; i++) {",
+    "    const key = a[i];",
+    "    let j = i - 1;",
+    "    while (j >= 0 && a[j] §inverted_condition§>§<§ key) {",
+    "      a[j + 1] = a[j];",
+    "      j--;",
+    "    }",
+    "    §off_by_one§a[j + 1] = key;§a[j] = key;§",
+    "  }",
+    "  return a;",
+    "}",
+    "",
+    "function median(xs: number[]): number {",
+    "  const mid = Math.floor(xs.length / 2);",
+    "  if (xs.length % 2 §inverted_condition§===§!==§ 1) return xs[mid];",
+    "  return Math.floor((xs[mid - 1] + xs[mid]) / 2);",
+    "}",
+    "",
+    "function mode(xs: number[]): number {",
+    "  const counts = new Map<number, number>();",
+    "  for (const x of xs) counts.set(x, (§undefined_name§counts§count§.get(x) || 0) + 1);",
+    "  let best = xs[0];",
+    "  for (const x of xs) if ((counts.get(x) || 0) > (counts.get(best) || 0)) best = x;",
+    "  §wrong_return§return best;§return xs[xs.length - 1];§",
+    "}",
+    "",
+    "const data = lcg(@A@, @B@);",
+    "const sorted = insertionSort(data);",
+    "console.log(\"data:\", data.join(\" \"));",
+    "console.log(\"sorted:\", sorted.join(\" \"));",
+    "console.log(\"min\", sorted[0], \"max\", sorted[sorted.length - 1], \"sum\", data.reduce((a, b) => a + b, 0));",
+    "console.log(\"median\", median(sorted), \"mode\", mode(data));"
+   ]
+  },
+  {
+   "id": "cipher",
+   "size": 50,
+   "p": {
+    "A": [
+     1,
+     25
+    ],
+    "W": [
+     "the quick brown fox jumps over the lazy dog",
+     "pack my box with five dozen liquor jugs",
+     "sphinx of black quartz judge my vow",
+     "how vexingly quick daft zebras jump"
+    ],
+    "V": [
+     "radar",
+     "civic",
+     "kayak",
+     "rotor",
+     "stats"
+    ]
+   },
+   "code": [
+    "const SENTENCE = \"@W@\";",
+    "",
+    "function shift(text: string, key: number): string {",
+    "  let out = \"\";",
+    "  for (const ch of text) {",
+    "    if (ch >= \"a\" && ch <= \"z\") {",
+    "      out += String.fromCharCode(((ch.charCodeAt(0) - 97 §wrong_operator§+§-§ key) % 26 + 26) % 26 + 97);",
+    "    } else {",
+    "      out += ch;",
+    "    }",
+    "  }",
+    "  return out;",
+    "}",
+    "",
+    "function longest(words: string[]): string {",
+    "  let best = \"\";",
+    "  for (const w of words) if (w.length §inverted_condition§>§<§ best.length) best = w;",
+    "  return best;",
+    "}",
+    "",
+    "function isPalindrome(w: string): boolean {",
+    "  let i = 0, j = w.length §off_by_one§- 1§§;",
+    "  while (i < j) {",
+    "    if (w[i] !== w[j]) §wrong_return§return false;§return true;§",
+    "    i++;",
+    "    j--;",
+    "  }",
+    "  return true;",
+    "}",
+    "",
+    "const words: string[] = SENTENCE.split(\" \").concat([\"level\", \"@V@\", \"noon\"]);",
+    "const secret = shift(SENTENCE, @A@);",
+    "console.log(secret);",
+    "console.log(shift(secret, 26 - @A@) === SENTENCE);",
+    "console.log(\"words\", words.length, \"longest\", §undefined_name§longest§longst§(words));",
+    "console.log(\"palindromes\", words.filter(isPalindrome).length);"
+   ]
+  }
  ]
 }

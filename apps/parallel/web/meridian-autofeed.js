@@ -13,7 +13,7 @@
   "use strict";
 
   var STORE = "md-autofeed-v1", FAIL_MAX = 30, WORKERS = 2;
-  var SIZES = [100, 250, 500, 1000, 2500, 5000];
+  var SIZES = [1, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000];   /* MeridianGen's sizes: below 100 lines it writes one-file snippets */
   var listeners = {}, run = null;
 
   /* ---------- counters ---------- */

@@ -51,7 +51,7 @@
 
   /* ---------- premium: the gates from the contract when Core's switch is off ---------- */
   function premium() { try { return W.MeridianPremium ? W.MeridianPremium.on() : true; } catch (e) { return true; } }
-  function capLines(n) { n = Math.max(20, Math.min(MAX_LINES, Number(n) || 250)); return premium() ? n : Math.min(n, 100); }
+  function capLines(n) { n = Math.max(1, Math.min(MAX_LINES, Number(n) || 250)); return premium() ? n : Math.min(n, 100); }   /* from 1 line: a real bug is often 1-3 lines */
 
   /* ---------- the model ---------- */
   function engine() {   /* Chat's engine (prm.engine): { url, name, ctx, tune } or null */
@@ -163,7 +163,9 @@
   }
   function writePrompt(prompt, lang, lines) {
     var c = L[lang];
-    return "Task: " + prompt + "\n\nWrite the program in about " + lines + " lines (" + c.main + " plus modules if useful) and the tests in " + c.test
+    /* small sizes are a ceiling, not a target ("about 5 lines" invites padding); the layout's guard lines cannot fit in 1 */
+    var size = lines < 100 ? "with its own code in at most " + lines + (lines === 1 ? " line" : " lines") + " (the layout lines asked for below do not count)" : "in about " + lines + " lines (" + c.main + " plus modules if useful)";
+    return "Task: " + prompt + "\n\nWrite the program " + size + " and the tests in " + c.test
       + " (about " + testLines(lines) + " lines) that check its real behaviour.";
   }
   function planPrompt(prompt, lang, lines, partLines) {

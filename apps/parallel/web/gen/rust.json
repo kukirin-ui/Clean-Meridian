@@ -738,5 +738,397 @@
   "    println!(\"== {} self-tests, {} failed ==\", %N%, fails);",
   "    std::process::exit(if fails > 0 { 1 } else { 0 });",
   "}"
+ ],
+ "snippets": [
+  {
+   "id": "sum",
+   "size": 1,
+   "p": {
+    "A": [
+     1,
+     99
+    ],
+    "B": [
+     1,
+     99
+    ],
+    "C": [
+     1,
+     99
+    ],
+    "D": [
+     2,
+     9
+    ]
+   },
+   "code": [
+    "fn main() { println!(\"{}\", [@A@, @B@, @C@].§undefined_name§iter§itr§().sum::<i32>() §wrong_operator§/§*§ @D@§type_mismatch§§ as f64§); }"
+   ]
+  },
+  {
+   "id": "slice",
+   "size": 1,
+   "p": {
+    "W": [
+     "meridian",
+     "parallel",
+     "sandbox",
+     "compiler",
+     "diagnose",
+     "library",
+     "terminal",
+     "debugger"
+    ],
+    "A": [
+     3,
+     6
+    ],
+    "B": [
+     1,
+     99
+    ]
+   },
+   "code": [
+    "fn main() { println!(\"{}{}\", \"@W@\"[§off_by_one§1§0§..@A@].§undefined_name§to_uppercase§to_upper§(), @B@); }"
+   ]
+  },
+  {
+   "id": "parity",
+   "size": 1,
+   "p": {
+    "A": [
+     1,
+     99
+    ],
+    "B": [
+     2,
+     12
+    ]
+   },
+   "code": [
+    "fn main() { let n = @A@; println!(\"{} {}\", if n % 2 §inverted_condition§==§!=§ 0 { \"even\" } else { \"odd\" }, n §wrong_operator§*§-§ @B@); }"
+   ]
+  },
+  {
+   "id": "factorial",
+   "size": 5,
+   "p": {
+    "A": [
+     3,
+     10
+    ]
+   },
+   "code": [
+    "fn main() {",
+    "    let mut total: u64 = 1;",
+    "    for i in 1..§off_by_one§=§§@A@ { total §wrong_operator§*=§+=§ i; }",
+    "    println!(\"{} {}\", @A@, §undefined_name§total§totl§);",
+    "}"
+   ]
+  },
+  {
+   "id": "clamp",
+   "size": 5,
+   "p": {
+    "A": [
+     1,
+     50
+    ],
+    "B": [
+     5,
+     20
+    ],
+    "C": [
+     25,
+     60
+    ]
+   },
+   "code": [
+    "fn clamp(x: i32, lo: i32, hi: i32) -> i32 {",
+    "    if x §inverted_condition§<§>§ lo { return §wrong_return§lo§hi§; }",
+    "    x.min(hi)",
+    "}",
+    "fn main() { println!(\"{} {}\", clamp(@A@, @B@, @C@), §undefined_name§clamp§clmap§(-@A@, @B@, @C@)); }"
+   ]
+  },
+  {
+   "id": "vowels",
+   "size": 5,
+   "p": {
+    "W": [
+     "meridian",
+     "parallel",
+     "sandbox",
+     "compiler",
+     "diagnose",
+     "library",
+     "terminal",
+     "debugger"
+    ]
+   },
+   "code": [
+    "fn main() {",
+    "    let word = \"@W@\";",
+    "    let vowels§type_mismatch§: usize§: i32§ = word.chars().filter(|c| §inverted_condition§\"aeiou\".contains(*c)§!\"aeiou\".contains(*c)§).count();",
+    "    println!(\"{} {}\", word.chars().§undefined_name§rev§rv§().collect::<String>(), vowels);",
+    "}"
+   ]
+  },
+  {
+   "id": "primes",
+   "size": 10,
+   "p": {
+    "A": [
+     20,
+     200
+    ]
+   },
+   "code": [
+    "fn is_prime(n: u32) -> bool {",
+    "    if n < 2 { return false; }",
+    "    let mut d = 2;",
+    "    while d * d §off_by_one§<=§<§ n { if n % d §inverted_condition§==§!=§ 0 { return false; } d += 1; }",
+    "    §wrong_return§true§false§",
+    "}",
+    "fn main() {",
+    "    let primes: Vec<u32> = (0..@A@).filter(|&n| §undefined_name§is_prime§is_prim§(n)).collect();",
+    "    println!(\"{} {}\", primes.len(), primes[primes.len() - 1]);",
+    "}"
+   ]
+  },
+  {
+   "id": "gcd",
+   "size": 10,
+   "p": {
+    "A": [
+     12,
+     240
+    ],
+    "B": [
+     8,
+     180
+    ]
+   },
+   "code": [
+    "fn gcd(mut a: u64, mut b: u64) -> u64 {",
+    "    while b != 0 { let t = §wrong_operator§a % b§b % a§; a = b; b = t; }",
+    "    §wrong_return§a§b§",
+    "}",
+    "",
+    "fn lcm(a: u64, b: u64) -> u64 { a / §undefined_name§gcd§gdc§(a, b) * b }",
+    "",
+    "fn main() {",
+    "    println!(\"{} {}\", gcd(@A@, @B@), lcm(@A@, @B@));",
+    "}"
+   ]
+  },
+  {
+   "id": "rle",
+   "size": 25,
+   "p": {
+    "W": [
+     "aaabccdddd",
+     "wwwwbbbwwwww",
+     "xxyzzzzzzx",
+     "mmmmmmnnooop",
+     "kkkkkkkkqrrs",
+     "abbcccdddde"
+    ]
+   },
+   "code": [
+    "fn encode(s: &str) -> String {",
+    "    let b = s.as_bytes();",
+    "    let (mut out, mut i) = (String::new(), 0);",
+    "    while i < b.len() {",
+    "        let mut j = i;",
+    "        while j < b.len() && b[j] == b[i] { j += 1; }",
+    "        out += &format!(\"{}{}\", §off_by_one§j - i§j - i - 1§, b[i] as char);",
+    "        i = j;",
+    "    }",
+    "    out",
+    "}",
+    "",
+    "fn decode(s: &str) -> String {",
+    "    let (mut out, mut num) = (String::new(), 0);",
+    "    for c in s.chars() {",
+    "        if §inverted_condition§c.is_ascii_digit()§!c.is_ascii_digit()§ { num = num * 10 + c.to_digit(10).unwrap() as usize; }",
+    "        else { out += &c.to_string().repeat(num); num = 0; }",
+    "    }",
+    "    §wrong_return§out§s.to_string()§",
+    "}",
+    "",
+    "fn main() {",
+    "    let packed = encode(\"@W@\");",
+    "    println!(\"{} {} {}\", packed, §undefined_name§decode§decod§(&packed) == \"@W@\", \"@W@\".len());",
+    "}"
+   ]
+  },
+  {
+   "id": "ledger",
+   "size": 25,
+   "p": {
+    "A": [
+     20,
+     90
+    ],
+    "B": [
+     10,
+     80
+    ],
+    "C": [
+     5,
+     60
+    ],
+    "D": [
+     30,
+     120
+    ]
+   },
+   "code": [
+    "fn apply(balance: i32, kind: &str, amount: i32) -> (i32, bool) {",
+    "    if kind == \"deposit\" { return (balance §wrong_operator§+§-§ amount, true); }",
+    "    if amount §inverted_condition§>§<§ balance { return (balance, false); }",
+    "    (balance - amount, true)",
+    "}",
+    "",
+    "fn main() {",
+    "    let moves = [(\"deposit\", @A@), (\"withdraw\", @B@), (\"deposit\", @C@), (\"withdraw\", @D@), (\"withdraw\", @B@)];",
+    "    let (mut balance, mut rejected) = (0, 0);",
+    "    let mut history = Vec::new();",
+    "    for (kind, amount) in moves.iter() {",
+    "        let (b, ok) = apply(balance, kind, §type_mismatch§*amount§amount§);",
+    "        balance = b;",
+    "        if !ok { §undefined_name§rejected§rejectd§ += 1; }",
+    "        history.push(balance.to_string());",
+    "    }",
+    "    println!(\"balance {} rejected {} moves {}\", balance, rejected, moves.len());",
+    "    println!(\"history {}\", history.join(\" \"));",
+    "}"
+   ]
+  },
+  {
+   "id": "stats",
+   "size": 50,
+   "p": {
+    "A": [
+     1,
+     9999
+    ],
+    "B": [
+     7,
+     20
+    ]
+   },
+   "code": [
+    "fn lcg(mut seed: u32, n: usize) -> Vec<u32> {",
+    "    let mut out = Vec::new();",
+    "    for _ in 0..n {",
+    "        seed = (seed * 75 §wrong_operator§+§-§ 74) % 65537;",
+    "        out.push(seed % 100);",
+    "    }",
+    "    out",
+    "}",
+    "",
+    "fn insertion_sort(xs: &[u32]) -> Vec<u32> {",
+    "    let mut a = xs.to_vec();",
+    "    for i in §off_by_one§1§2§..a.len() {",
+    "        let key = a[i];",
+    "        let mut j = i;",
+    "        while j > 0 && a[j - 1] §inverted_condition§>§<§ key {",
+    "            a[j] = a[j - 1];",
+    "            j -= 1;",
+    "        }",
+    "        a[j] = key;",
+    "    }",
+    "    a",
+    "}",
+    "",
+    "fn median(xs: &[u32]) -> u32 {",
+    "    let mid = xs.len() / 2;",
+    "    if xs.len() % 2 §inverted_condition§==§!=§ 1 { return xs[mid]; }",
+    "    (xs[mid - 1] + xs[mid]) / 2",
+    "}",
+    "",
+    "fn mode(xs: &[u32]) -> u32 {",
+    "    let mut counts = std::collections::HashMap::new();",
+    "    for &x in xs { *§undefined_name§counts§count§.entry(x).or_insert(0) += 1; }",
+    "    let mut best = xs[0];",
+    "    for &x in xs { if counts[&x] > counts[&best] { best = x; } }",
+    "    §wrong_return§best§xs[xs.len() - 1]§",
+    "}",
+    "",
+    "fn join(xs: &[u32]) -> String {",
+    "    xs.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(\" \")",
+    "}",
+    "",
+    "fn main() {",
+    "    let data = lcg(@A@, @B@);",
+    "    let s = insertion_sort(&data);",
+    "    println!(\"data: {}\", join(&data));",
+    "    println!(\"sorted: {}\", join(&s));",
+    "    println!(\"min {} max {} sum {}\", s[0], s[s.len() - 1], data.iter().sum::<u32>());",
+    "    println!(\"median {} mode {}\", median(&s), mode(&data));",
+    "}"
+   ]
+  },
+  {
+   "id": "cipher",
+   "size": 50,
+   "p": {
+    "A": [
+     1,
+     25
+    ],
+    "W": [
+     "the quick brown fox jumps over the lazy dog",
+     "pack my box with five dozen liquor jugs",
+     "sphinx of black quartz judge my vow",
+     "how vexingly quick daft zebras jump"
+    ],
+    "V": [
+     "radar",
+     "civic",
+     "kayak",
+     "rotor",
+     "stats"
+    ]
+   },
+   "code": [
+    "const SENTENCE: &str = \"@W@\";",
+    "",
+    "fn shift(text: &str, key: u8) -> String {",
+    "    text.chars()",
+    "        .map(|c| if c.is_ascii_lowercase() { ((c as u8 - b'a' §wrong_operator§+§-§ key + 26) % 26 + b'a') as char } else { c })",
+    "        .collect()",
+    "}",
+    "",
+    "fn longest<'a>(words: &[&'a str]) -> &'a str {",
+    "    let mut best = \"\";",
+    "    for &w in words { if w.len() §inverted_condition§>§<§ best.len() { best = w; } }",
+    "    best",
+    "}",
+    "",
+    "fn is_palindrome(w: &str) -> bool {",
+    "    let b = w.as_bytes();",
+    "    let (mut i, mut j) = (0, b.len() §off_by_one§- 1§§);",
+    "    while i < j {",
+    "        if b[i] != b[j] { §wrong_return§return false;§return true;§ }",
+    "        i += 1;",
+    "        j -= 1;",
+    "    }",
+    "    true",
+    "}",
+    "",
+    "fn main() {",
+    "    let mut words: Vec<&str> = SENTENCE.split_whitespace().collect();",
+    "    words.extend([\"level\", \"@V@\", \"noon\"]);",
+    "    let secret = shift(SENTENCE, @A@);",
+    "    println!(\"{}\", secret);",
+    "    println!(\"{}\", shift(&secret, 26 - @A@) == SENTENCE);",
+    "    println!(\"words {} longest {}\", words.len(), §undefined_name§longest§longst§(&words));",
+    "    println!(\"palindromes {}\", words.iter().filter(|w| is_palindrome(w)).count());",
+    "}"
+   ]
+  }
  ]
 }
