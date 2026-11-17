@@ -13,9 +13,12 @@
   var PROPS = ["ro.product.marketname", "ro.product.vendor.marketname", "ro.config.marketing_name", "ro.product.manufacturer", "ro.product.model",
     "ro.soc.manufacturer", "ro.soc.model", "ro.hardware.chipname", "ro.board.platform", "ro.build.version.release"];
   var READ = 'echo "PROP|' + PROPS.map(function (p) { return "$(getprop " + p + ")"; }).join("|") + '"\n'
+    + 'dumpsys thermalservice 2>/dev/null | grep -o "Temperature{mValue=[^}]*}"\n'
     + 'for z in /sys/class/thermal/thermal_zone*; do t=$(cat $z/temp 2>/dev/null) || continue; echo "Z|$(cat $z/type 2>/dev/null)|$t"; done';
+  /* Android's thermal service (adb shell may read it on every phone; /sys/class/thermal is closed on many): its types */
+  var HAL_TYPE = { 0: "cpu", 1: "gpu", 2: "batt", 3: "skin", 9: "npu", 13: "soc" };
   var KEYS = [["batt", "Battery", "bat"], ["cpu", "CPU", "chip"], ["gpu", "GPU", "gpu"], ["ap", "AP", "layers"]];
-  var RANGE = { heat: { batt: [30, 55], cpu: [50, 100], gpu: [50, 100], ap: [45, 95] }, safe: { batt: [25, 50], cpu: [40, 95], gpu: [40, 95], ap: [35, 90] } };
+  var RANGE = { heat: { batt: [30, 65], cpu: [50, 100], gpu: [50, 100], ap: [45, 95] }, safe: { batt: [25, 60], cpu: [40, 95], gpu: [40, 95], ap: [35, 90] } };
 
   function hasCore() { try { return MeridianCap.has("shell"); } catch (e) { return false; } }
 
@@ -26,26 +29,36 @@
     pg.busy = true;
     MeridianExec.run(READ, "shell", function (r) {
       pg.busy = false; pg.at = Date.now();
-      var out = String((r && r.out) || ""), c = { props: {}, zones: [] };
+      var out = String((r && r.out) || ""), c = { props: {}, zones: [], hal: [] }, seen = {};
       out.split("\n").forEach(function (l) {
+        var h = l.match(/mValue=(-?[\d.]+), mType=(-?\d+), mName=([^,}]+)/);
+        if (h) { var nm = h[3].trim(), tv = Number(h[1]); if (!seen[nm] && tv > -30 && tv < 150) { seen[nm] = 1; c.hal.push([nm, Math.round(tv * 10) / 10, Number(h[2])]); } return; }
         var f = l.split("|");
         if (f[0] === "PROP") PROPS.forEach(function (p, i) { c.props[p] = String(f[i + 1] || "").trim(); });
         else if (f[0] === "Z" && f[1]) { var t = cel(f[2]); if (t != null) c.zones.push([f[1].trim(), t]); }
       });
+      if (c.hal.length) c.zones = c.hal.map(function (z) { return [z[0], z[1], z[2]]; }).concat(c.zones);
       if (c.props["ro.product.model"] || c.zones.length) pg.core = c;
       if (cb) cb();
     });
   }
-  function maxOf(rx, not) {
-    var best = null; ((pg.core && pg.core.zones) || []).forEach(function (z) { if (rx.test(z[0]) && !(not && not.test(z[0])) && (best == null || z[1] > best)) best = z[1]; });
+  /* the highest reading of one kind: Android's own type when the thermal service gave one, else the zone's name */
+  function maxOf(rx, not, kind) {
+    var zs = (pg.core && pg.core.zones) || [], typed = zs.filter(function (z) { return z[2] != null && HAL_TYPE[z[2]] === kind; }), best = null;
+    (typed.length ? typed : zs.filter(function (z) { return z[2] == null && rx.test(z[0]) && !(not && not.test(z[0])); })).forEach(function (z) { if (best == null || z[1] > best) best = z[1]; });
     return best;
   }
-  function apZone() { var z = ((pg.core && pg.core.zones) || []).filter(function (z) { return /^(ap|soc|skin)|ap_?therm|skin|soc_?therm/i.test(z[0]); }); return z.length ? z.sort(function (a, b) { return b[1] - a[1]; })[0] : null; }
+  function apZone() {
+    var zs = (pg.core && pg.core.zones) || [];
+    var z = zs.filter(function (z) { return /^ap$|^ap[_ -]|ap_?therm/i.test(z[0]); });
+    if (!z.length) z = zs.filter(function (z) { return z[2] === 3 || z[2] === 13 || (z[2] == null && /^(soc|skin)|skin|soc_?therm/i.test(z[0])); });
+    return z.length ? z.slice().sort(function (a, b) { return b[1] - a[1]; })[0] : null;
+  }
   function temps() {
     var b = null; try { var v = Number(MeridianPhone.batteryTemp()); if (v > -1000) b = cel(v > 200 ? v / 10 : v); } catch (e) { }
-    if (b == null) b = maxOf(/batt|battery/i);
+    if (b == null) b = maxOf(/batt|battery/i, null, "batt");
     var ap = apZone();
-    return { batt: b, cpu: maxOf(/cpu|big|mid|little|prime|cluster|silver|gold|tsens/i, /gpu|ddr|batt|g3d/i), gpu: maxOf(/gpu|g3d|mali|adreno|kgsl/i), ap: ap ? ap[1] : null, apName: ap ? (/^ap/i.test(ap[0]) ? "AP" : /skin/i.test(ap[0]) ? "Skin" : "SoC") : "AP" };
+    return { batt: b, cpu: maxOf(/cpu|big|mid|little|prime|cluster|silver|gold|tsens/i, /gpu|ddr|batt|g3d/i, "cpu"), gpu: maxOf(/gpu|g3d|mali|adreno|kgsl/i, null, "gpu"), ap: ap ? ap[1] : null, apName: ap ? (/^ap/i.test(ap[0]) ? "AP" : (ap[2] === 3 || /skin/i.test(ap[0])) ? "Skin" : "SoC") : "AP" };
   }
   function deviceName() {
     var p = (pg.core && pg.core.props) || {}; if (!p["ro.product.model"]) return "";
@@ -187,7 +200,7 @@
     found.forEach(function (f) {
       h += '<button type="button" class="x-pickrow" data-xpickadd="' + sc.list.indexOf(f) + '"><span><b>' + esc(f.path.replace(/^.*\//, "").replace(/\.gguf$/i, "")) + '</b><small>' + (f.bytes / 1073741824).toFixed(1) + ' GB · ' + esc(f.path.replace(/\/[^\/]*$/, "").replace(TERMUX_HOME, "~")) + '</small></span><em>Add and use</em></button>';
     });
-    h += '<div class="x-btns"><button type="button" class="x-btn ghost" id="pgfit">Fit check</button><button type="button" class="x-btn ghost" data-xgo="mesh">All local models</button></div>';
+    h += '<div class="x-btns"><button type="button" class="x-btn ghost" id="pgfit">Fit check</button></div>';
     return card("bolt", "Local model", "llama.cpp in Termux", "", h);
   }
   function llamaCard(r) {
@@ -210,16 +223,45 @@
       + '<div class="pg-grid">' + num("n", "Max reply (-n)", "no limit") + '<label class="x-muted">Cores (taskset)<input data-xmt="' + i + '|cores" autocapitalize="off" value="' + esc(tu.cores) + '" placeholder="all"></label></div>'
       + '<div class="pg-row2" style="grid-template-columns:1fr auto"><span style="font-size:13px">Thinking<small style="display:block;color:var(--x-mut);font-size:12px">Off is much faster.</small></span>' + sw('data-xmthink="' + i + '"', tu.think) + '</div>'
       + '<label class="x-muted">Extra flags<input data-xmt="' + i + '|extra" value="' + esc(tu.extra) + '" placeholder="e.g. --temp 0.6 --top-k 20" autocapitalize="off"></label>'
+      + advHtml(i, tu)
       + '<p class="pg-note">Saved at once; applies on the next load. A new context restarts the loaded model.</p>'
       + '</details></section>';
   }
 
+  /* every model: in the mesh or not, what it answers, speed test, move, copy, remove; adding and downloading (chat.js) */
+  function modelsCard() {
+    var tu = meshTune(), n = meshModels().length;
+    return '<section class="pg-c"><details class="pg-d" data-pgopen="models"' + (pg.open.models ? " open" : "") + '><summary><span class="pg-ic">' + svg("layers") + '</span><span style="flex:1;min-width:0"><b style="font-size:14.5px">Models</b><small style="display:block;color:var(--x-mut);font-size:12px">' + n + ' in the list · add, download, speed test</small></span></summary>'
+      + '<div class="pg-row2" style="grid-template-columns:1fr auto"><span style="font-size:13px">Smallest model first<small style="display:block;color:var(--x-mut);font-size:12px">With Auto: each message goes to the smallest model that does the job.</small></span>' + sw('id="xmauto"', tu.auto) + '</div>'
+      + '<div class="pg-row2" style="grid-template-columns:1fr auto"><span style="font-size:13px">Free RAM before loading<small style="display:block;color:var(--x-mut);font-size:12px">Core closes cached background apps first.</small></span>' + sw('id="xmfree"', tu.freeRam) + '</div>'
+      + meshListBody() + '</details></section>';
+  }
+  function open(section) { pg.open[section] = true; }
+  /* llama-server's own options beyond the usual ones; chat.js turns each into one checked flag (ADV_FLAGS) */
+  function advHtml(i, tu) {
+    var a = tu.adv || {};
+    var sel = function (k, lab, opts, note) { return '<label class="x-muted">' + lab + '<select data-xmt="' + i + '|' + k + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(a[k] || "") === o[0] ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select>' + (note ? '<small style="display:block;color:var(--x-mut);font-size:11.5px;margin-top:3px">' + note + '</small>' : '') + '</label>'; };
+    var num = function (k, lab, ph, note) { return '<label class="x-muted">' + lab + '<input data-xmt="' + i + '|' + k + '" inputmode="decimal" autocapitalize="off" value="' + esc(a[k] || "") + '" placeholder="' + ph + '">' + (note ? '<small style="display:block;color:var(--x-mut);font-size:11.5px;margin-top:3px">' + note + '</small>' : '') + '</label>'; };
+    return '<details class="pg-d" data-pgopen="adv"' + (pg.open.adv ? " open" : "") + ' style="margin-top:10px;border-top:1px solid var(--x-line);padding-top:10px"><summary><b style="font-size:13.5px;font-weight:600">Advanced llama-server options</b></summary>'
+      + '<p class="pg-note">Memory and speed</p>'
+      + '<div class="pg-grid">' + sel("mlock", "Lock in RAM (--mlock)", [["", "Off"], ["on", "On"]], "Keeps the model from being swapped out.") + sel("mmap", "Memory map (--no-mmap)", [["", "On (default)"], ["off", "Off: read fully"]], "Off loads slower, can run steadier.") + '</div>'
+      + '<div class="pg-grid">' + num("ncmoe", "MoE experts on CPU (--n-cpu-moe)", "none", "MoE models: first N layers' experts on the CPU.") + sel("nkvo", "KV cache on CPU (-nkvo)", [["", "Off"], ["on", "On"]], "Frees GPU memory, slower.") + '</div>'
+      + '<div class="pg-grid">' + sel("prio", "Thread priority (--prio)", [["", "Normal"], ["1", "Medium"], ["2", "High"], ["3", "Realtime"]]) + num("poll", "Polling (--poll)", "50", "0 to 100: busy-wait level of idle threads.") + '</div>'
+      + '<div class="pg-grid">' + num("creuse", "Cache reuse (--cache-reuse)", "off", "Tokens: reuses the prompt cache between chats.") + '<span></span></div>'
+      + '<p class="pg-note">Sampling (defaults of the server)</p>'
+      + '<div class="pg-grid">' + num("temp", "Temperature (--temp)", "0.8") + num("topk", "Top-k (--top-k)", "40") + '</div>'
+      + '<div class="pg-grid">' + num("topp", "Top-p (--top-p)", "0.95") + num("minp", "Min-p (--min-p)", "0.05") + '</div>'
+      + '<div class="pg-grid">' + num("rep", "Repeat penalty", "1.0") + '<span></span></div>'
+      + '<p class="pg-note">Speculative decoding</p>'
+      + '<div class="pg-grid"><label class="x-muted">Draft model (-md)<input data-xmt="' + i + '|draft" autocapitalize="off" value="' + esc(a.draft || "") + '" placeholder="small.gguf"><small style="display:block;color:var(--x-mut);font-size:11.5px;margin-top:3px">A small model of the same family.</small></label>' + num("dmax", "Draft tokens (--draft-max)", "16") + '</div>'
+      + '<p class="pg-note">A value in the wrong form is ignored; empty means llama-server\'s default.</p></details>';
+  }
   function page() {
     var r = readPhone();
     if (hasCore() && !pg.core && !pg.busy) readCore(function () { if (xsheet === "phone") paint(); });
-    return '<div class="x-sheet pg"><div class="pg-h"><button type="button" class="x-ib sm" id="xsclose" aria-label="Close">' + svg("back") + '</button><b>Phone</b></div>'
+    return '<div class="x-sheet pg"><div class="pg-h"><button type="button" class="x-ib sm" id="xsclose" aria-label="Close">' + svg("back") + '</button><b>Tweaks</b><small>this phone and its models</small></div>'
       + (pickSend ? '<p class="pg-note" style="margin:0 0 10px">Choose the model that answers; your message goes out then.</p>' + modelCard() : '')
-      + deviceCard() + guardCard("heat") + guardCard("safe") + clustersCard(r) + memCard(r) + (pickSend ? '' : modelCard()) + llamaCard(r)
+      + deviceCard() + (pickSend ? '' : modelCard()) + llamaCard(r) + modelsCard() + guardCard("heat") + guardCard("safe") + clustersCard(r) + memCard(r)
       + '</div>';
   }
   function fitPage() {
@@ -323,5 +365,38 @@
   }
   function guardStop() { clearTimeout(run.t); run.t = 0; if (run.paused) { run.paused = false; signal("CONT"); } }
 
-  window.PhonePage = { page: page, fitPage: fitPage, wire: wire, guardStart: guardStart, guardStop: guardStop, temps: temps };
+  /* "Ask about this phone": the readings and what was measured here, never a model's guess */
+  function report() {
+    var r = readPhone(), t = temps(), name = deviceName(), L = [];
+    L.push("**This phone**" + (name ? ": " + name + " · " + socName() : "") + (pg.core && pg.core.props["ro.build.version.release"] ? " · Android " + pg.core.props["ro.build.version.release"] : ""));
+    if (r.memTotal) L.push("- RAM: " + gb(r.memTotal) + ", " + gb(r.memAvail) + " free now" + (r.swapTotal ? " · swap " + gb(r.swapTotal - r.swapFree) + " of " + gb(r.swapTotal) + " used" : ""));
+    var cl = r.clusters || [];
+    if (cl.length) L.push("- CPU: " + (r.cores || []).length + " cores in " + cl.length + " clusters: " + cl.map(function (c) { return MClock.label(c) + " up to " + c.hw + " MHz"; }).join(", "));
+    L.push("- GPU: " + (r.gpu ? MClock.text(r.gpu) : "clock not readable here"));
+    var tt = [["Battery", t.batt], ["CPU", t.cpu], ["GPU", t.gpu], [t.apName, t.ap]].filter(function (x) { return x[1] != null; });
+    if (tt.length) L.push("- Temperatures: " + tt.map(function (x) { return x[0] + " " + Math.round(x[1]) + " °C"; }).join(", "));
+    var ms = meshModels().slice().sort(bySize), runs = [];
+    ms.forEach(function (m) { (m.benchRuns || []).forEach(function (b) { if (b.tg) runs.push({ m: m, b: b }); }); });
+    L.push(""); L.push("**Measured on this phone** (Speed test, best run per model)");
+    var best = {};
+    runs.forEach(function (x) { if (!best[x.m.id] || x.b.tg > best[x.m.id].b.tg) best[x.m.id] = x; });
+    var rows = Object.keys(best).map(function (k) { return best[k]; }).sort(function (a, b) { return paramsOf(b.m) - paramsOf(a.m); });
+    if (!rows.length) L.push("- No speed test yet. Run Speed test on your models in Tweaks › Models: the answer then comes from measured numbers.");
+    rows.forEach(function (x) {
+      var b = x.b, cfg = [b.mode || b.backend, b.threads ? b.threads + " threads" : "", b.cores ? "cores " + b.cores : "", b.ngl !== "" && b.ngl != null ? "ngl " + b.ngl : "", b.fa ? "flash attention" : ""].filter(Boolean).join(", ");
+      L.push("- " + x.m.name + " (" + paramsOf(x.m) + "B" + (x.m.bytes ? ", " + (x.m.bytes / 1073741824).toFixed(1) + " GB" : "") + "): **" + Math.round(b.tg * 10) / 10 + " tok/s** writing, " + Math.round(b.pp) + " tok/s reading" + (cfg ? " · " + cfg : ""));
+    });
+    var fits = (typeof fitStore === "function" ? fitStore() : []).filter(function (f) { return f.ok; });
+    if (fits.length) L.push("- Fit check passed: " + fits.slice(0, 6).map(function (f) { return String(f.file || "").replace(/^.*\//, "").replace(/\.gguf$/i, "") + " at " + f.ctx + " context"; }).join("; "));
+    L.push("");
+    var good = rows.filter(function (x) { return x.b.tg >= 8; })[0];
+    if (good) L.push("**Best fit:** " + good.m.name + ", the largest model that writes at 8 tok/s or more here (" + Math.round(good.b.tg * 10) / 10 + " tok/s with the settings above).");
+    else if (rows.length) L.push("**Best fit:** " + rows[rows.length - 1].m.name + " is the fastest measured (" + Math.round(rows[rows.length - 1].b.tg * 10) / 10 + " tok/s); none reached 8 tok/s yet.");
+    else if (r.memAvail) {
+      var room = r.memAvail / 1048576 - 1.5, est = ms.filter(function (m) { return m.bytes && m.bytes / 1073741824 <= room; }).pop();
+      L.push("**Estimate, not measured:** " + (est ? est.name + " is the largest of your models that fits in the free RAM now (" + (est.bytes / 1073741824).toFixed(1) + " GB of " + room.toFixed(1) + " GB)." : "none of your models fits in the free RAM now; release RAM in Tweaks first."));
+    }
+    return L.join("\n");
+  }
+  window.PhonePage = { page: page, fitPage: fitPage, wire: wire, guardStart: guardStart, guardStop: guardStop, temps: temps, report: report, open: open };
 })();
