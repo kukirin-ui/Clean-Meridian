@@ -57,8 +57,8 @@
     + blk('cpu', 'CPU clusters', '—', 'Through the helper').replace('class="cpb"', 'class="cpb wide"')
     + blk('apps', 'Family', '—', 'Connected apps').replace('class="cpb"', 'class="cpb wide"')
     + blk('test', 'Self-test', 'Run', 'Checks everything') + blk('log', 'Activity log', '—', 'What the helper did')
-    + blk('settings', 'Settings', 'Core', 'Language, theme, text size') + blk('update', 'Update', 'Check', 'Only when you tap')
-    + '</div><p id="cpnote">Core\'s own code does every job here. <a href="#" id="cpclassic" style="color:#fff">Classic Core screen</a></p></div>'
+    + blk('settings', 'Settings', 'Core', 'Port 5555') + blk('update', 'Update', 'Check', 'Only when you tap')
+    + '</div><p id="cpnote">Core\'s own code does every job here.</p></div>'
     + '<div id="cpsheet"></div><div id="cpshutter"></div>';
   function blk(id, label, big, sub) { return '<button type="button" class="cpb" data-cp="' + id + '"><i class="gl"></i><small>' + label + '</small><strong id="cp-' + id + '">' + big + '</strong><em id="cp-' + id + '-s">' + sub + '</em></button>'; }
   var mapLabels = D.createElement('div'); mapLabels.id = 'cp-family-map'; mapLabels.setAttribute('aria-hidden', 'true');
@@ -167,7 +167,7 @@
           + '<details style="margin-top:10px"><summary style="font-size:12px;opacity:.7">Type the code here instead (only works if the code window stays open)</summary><input id="cppaircode" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code"><button type="button" class="cpbtn" style="width:100%;height:40px" data-act="pair">Pair</button></details>');
     else if (sheetKind === 'family') h += (s.apps || []).map(function (a) { return '<div class="li"><span>' + esc(a) + '</span><span>connected</span></div>'; }).join('') || '<p>No family app has connected yet. Chat, Gaming, Parallel and NullCloud connect to Core when they are installed and used.</p>';
     else if (sheetKind === 'log') { h += (s.log || []).map(function (e) { return '<div class="li"><span>' + esc(e.app) + '<br><small style="opacity:.6">' + esc(String(e.action).replace(/_/g, ' ').toLowerCase()) + '</small></span><span>' + esc(e.time) + '</span></div>'; }).join('') || '<p>Nothing yet.</p>'; h += '<button type="button" class="cpbtn" style="margin-top:12px" data-act="clearlog">Clear log</button>'; }
-    else if (sheetKind === 'settings') h += '<p>Theme (classic Core screen)</p>' + seg('theme', [['DARK', 'Dark'], ['LIGHT', 'Light']], s.theme) + '<p>Text size (classic Core screen)</p>' + seg('textsize', [['SMALL', 'Small'], ['DEFAULT', 'Default'], ['LARGE', 'Large']], s.textSize) + '<p>Colours, motion and the text size of every app are in the menu gear.</p>'
+    else if (sheetKind === 'settings') h += '<p>Colours, motion and the text size of every app are in the menu gear.</p>'
       /* once the helper runs, port 5555 (adb tcpip) is not needed: blocked from the network on a rooted phone */
       + '<p>Close port 5555 after connecting</p>' + seg('closeports', [['on', 'On'], ['off', 'Off']], (s.ports || {}).closeAfter === false ? 'off' : 'on')
       + '<p style="font-size:12px;opacity:.7">On a rooted phone, once Core\'s helper runs, port 5555 (adb tcpip) is closed to the network; Core keeps using it on the phone itself. Wireless debugging is left as it is: it is encrypted and needs your pairing key.</p>';
@@ -181,13 +181,12 @@
     setTimeout(refresh, 400); setTimeout(refresh, 1800);
   };
   W.corePaired = function (ok, d) { var m = $('cppairmsg'); if (m) m.textContent = ok ? 'Paired. Connecting…' : 'Pairing failed' + (d ? ': ' + d : '') + '. Check the code and try again.'; if (ok) { act('start'); setTimeout(closeSheet, 1200); } };
-  function toast(t) { var n = $('cpnote'); if (!n) return; n.setAttribute('data-t', n.innerHTML); n.textContent = t; clearTimeout(toast.t); toast.t = setTimeout(function () { n.innerHTML = 'Core\'s own code does every job here. <a href="#" id="cpclassic" style="color:#fff">Classic Core screen</a>'; }, 2600); }
+  function toast(t) { var n = $('cpnote'); if (!n) return; n.setAttribute('data-t', n.innerHTML); n.textContent = t; clearTimeout(toast.t); toast.t = setTimeout(function () { n.innerHTML = 'Core\'s own code does every job here.'; }, 2600); }
   function act(name, arg) { try { if (N && N.coreAction) N.coreAction(name, arg || ''); else toast('Only inside the app'); } catch (e) { toast(String(e)); } }
 
   page.addEventListener('click', function (e) {
     var t = e.target;
     if (t.id === 'cpback') { haptic(); close(); if (W.hubResume) W.hubResume(); return; }
-    if (t.id === 'cpclassic') { e.preventDefault(); try { N && N.launch && N.launch('core'); } catch (er) { } return; }
     var a = t.closest && t.closest('[data-act]');
     if (a) {
       haptic(); var k = a.getAttribute('data-act'), arg = a.getAttribute('data-arg') || '';
