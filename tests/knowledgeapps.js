@@ -14,7 +14,7 @@ const SHOTS = process.env.SHOTS || "";
 const VW = SHOTS ? 390 : 340, VH = SHOTS ? 844 : 740;
 let fails = 0;
 const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x !== undefined && x !== "" ? "  | " + x : "")); if (!c) fails++; };
-const APPS = { www: "chat", www_gaming: "gaming", www_parallel: "parallel", www_nullcloud: "nullcloud" };
+const APPS = { www: "chat", www_parallel: "parallel", www_nullcloud: "nullcloud" };   /* Phase C: Gaming carries no knowledge */
 
 function fakes() {
   const T = window.__t = { reqs: [], answers: [] };

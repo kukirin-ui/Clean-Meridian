@@ -1,7 +1,6 @@
 {
  "config.json": [
-  "chat",
-  "parallel"
+  "chat"
  ],
  "core-link.js": [
   "chat",
@@ -25,23 +24,17 @@
  "meridian-fx.js": [],
  "meridian-knowledge.js": [
   "chat",
-  "gaming",
   "parallel",
   "nullcloud"
  ],
  "meridian-learn.js": [
   "chat",
-  "gaming",
   "parallel",
   "nullcloud",
   "core"
  ],
  "meridian-report.js": [
   "core"
- ],
- "mesh-v2/": [
-  "chat",
-  "parallel"
  ],
  "mfx-design.js": [],
  "mfx-gl.js": [

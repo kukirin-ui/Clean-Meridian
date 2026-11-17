@@ -1,7 +1,8 @@
 /* Chat knows which of the five apps are on the phone (meridian-family.js) and every family path answers plainly instead of
    failing: 1 app (Chat only, no Core, no shared data), 3 apps (Chat + Core + Gaming, helper down, then up), 5 apps (Parallel
-   installed but not commandable). Also: the model's RUN_COMMAND line becomes a Run button that waits for a yes, OPEN_APP for a
-   missing app shows "not installed" instead of a button, and a Core call that never answers ends with a message, not a hang.
+   installed but not commandable). Phase C: Chat keeps no copy of Gaming's settings, so "gaming: ..." runs nothing and says so.
+   Also: the model's RUN_COMMAND line (a NullCloud handoff) becomes a button that waits for a yes, and OPEN_APP for a missing
+   app shows "not installed" instead of a button.
    Desktop Chromium at 340 x 740 with tests/bridges.js; not the phone.   node tests/familytest.js   (needs playwright) */
 const path = require("path");
 const { chromium } = require("playwright");
@@ -28,7 +29,6 @@ function mocks(o) {
     run: function (id, s) { window.__runs.push(s); if (!window.__silent) setTimeout(function () { window.__coreAsync(id, { ok: 1, code: 0, out: "done", err: "" }); }, 10); } };
   window.__helper = !!o.helper;
 }
-const CMDS = { restrict: { title: "Performance restriction", opts: { "0,0": "#core\nsettings put global restricted_device_performance 0,0" }, labels: "0,0=Off" } };
 
 (async () => {
   const b = await chromium.launch(launchOpts({ args: ["--allow-file-access-from-files"] }));
@@ -39,6 +39,7 @@ const CMDS = { restrict: { title: "Performance restriction", opts: { "0,0": "#co
     p.on("pageerror", e => errs.push("pageerror: " + e.message));
     await p.addInitScript({ path: path.join(__dirname, "bridges.js") });
     await p.addInitScript(mocks, o);
+    if (o.data) await p.addInitScript({ path: path.join(__dirname, "fakeports.js") });   /* Core's port methods (cmd.nullcloud) */
     await p.addInitScript(chatSeed, { chats: [{ id: "c1", title: "Test", updated: Date.now(), messages: [] }] });
     await p.goto("file://" + path.join(ROOT, "out/assets/www/index.html"), { timeout: 60000 });
     await p.waitForTimeout(1300);
@@ -63,7 +64,7 @@ const CMDS = { restrict: { title: "Performance restriction", opts: { "0,0": "#co
     ok(/NullCloud is not installed on this phone, so nothing was sent/.test(await p.say("nullcloud summary https://example.com/a")), "1 app: a NullCloud request says not installed");
     ok(/Meridian Core is not installed/.test(await p.say("core: status")), "1 app: core: status says Core is missing");
     const cat = await p.say("family: commands");
-    ok(/not now: Gaming is not installed/.test(cat) && /Parallel does not publish|Parallel is not installed/.test(cat), "1 app: the catalog marks what is not ready and why");
+    ok(/not now: Gaming is not installed/.test(cat) && /Parallel is not installed/.test(cat), "1 app: the catalog marks what is not ready and why");
     const pr = await p.evaluate(() => MeridianRoster.proposals("Try this.\nRUN_COMMAND: gaming: restrict 0,0"));
     ok(!pr.cmds.length && /Gaming is not installed/.test(pr.refused[0]) && pr.clean === "Try this.", "1 app: a model's RUN_COMMAND for a missing app is refused, not offered", pr.refused[0]);
     const html = await p.evaluate(() => { const c = chats.find(x => x.id === view.id); c.messages.push({ role: "assistant", content: "Use Gaming.", open: ["gaming"], ts: Date.now(), seat: "M" }); paint(); return document.getElementById("main").innerHTML; });
@@ -74,45 +75,44 @@ const CMDS = { restrict: { title: "Performance restriction", opts: { "0,0": "#co
 
   // 3 apps: Chat + Core + Gaming; shared data on, helper first down
   {
-    const p = await chat({ installed: [PK.core, PK.gaming], data: true, async: true, helper: false, db: { commands: { gaming: JSON.stringify(CMDS) } } });
+    const p = await chat({ installed: [PK.core, PK.gaming], data: true, async: true, helper: false, db: {} });
     const list = await p.evaluate(() => MeridianRoster.roster().filter(a => a.installed).map(a => a.id).join(","));
     ok(list === "core,chat,gaming", "3 apps: the roster sees Core, Chat, Gaming", list);
     ok(/3 of the 5/.test(await p.say("family: apps")) , "3 apps: family: apps says 3 of 5");
-    let a = await p.say("gaming: restrict 0,0");
-    ok(/helper is not running/.test(a) && (await p.evaluate(() => window.__runs.length)) === 0, "3 apps: helper down → plain message, nothing run", a);
-    await p.evaluate(() => { window.__helper = true; });
-    a = await p.say("gaming: restrict 0,0");
-    ok(/^_Gaming · restrict 0,0 through Core: done/.test(a) && (await p.evaluate(() => window.__runs.length)) === 1, "3 apps: helper up → the Gaming command runs through Core", a.split("\n")[0]);
+    for (const up of [false, true]) {
+      await p.evaluate((u) => { window.__helper = u; }, up);
+      const a = await p.say("gaming: restrict 0,0");
+      ok(/Gaming's settings are changed in Gaming/.test(a) && /Nothing ran/.test(a) && (await p.evaluate(() => window.__runs.length)) === 0,
+        "3 apps, helper " + (up ? "up" : "down") + ": gaming: runs nothing in Chat and says where it is changed", a);
+    }
     ok(/NullCloud is not installed/.test(await p.say("nullcloud: summary https://example.com/b")), "3 apps: nullcloud: (colon form) says not installed, not 'no commands from NullCloud'");
-    // Core never answers: ends with a message, the chat is usable again
-    await p.evaluate(() => { window.__silent = true; });
-    const r = await p.evaluate(() => coreRunTimed("echo x", 300));
-    ok(r.ok === 0 && /No answer from Meridian Core in 1 s/.test(r.err), "3 apps: a Core call that never answers times out with a message", r.err);
     await p.context().close();
   }
 
   // 5 apps: Parallel installed but not commandable; the model's Run button waits for a yes
   {
-    const p = await chat({ installed: Object.values(PK), data: true, async: true, helper: true, db: { commands: { gaming: JSON.stringify(CMDS) } } });
+    const p = await chat({ installed: Object.values(PK), data: true, async: true, helper: true, db: {} });
     ok(/5 of the 5/.test(await p.say("family: apps")), "5 apps: family: apps says 5 of 5");
     let a = await p.say("parallel: plan build llama");
-    ok(/Parallel is installed but does not publish commands yet/.test(a) && /Nothing ran/.test(a), "5 apps: Parallel says it is not commandable yet", a);
+    ok(/Parallel cannot be driven from Chat yet/.test(a) && /Nothing ran/.test(a), "5 apps: Parallel says it is not commandable yet", a);
     const line = await p.evaluate(() => MeridianRoster.promptLine("full"));
-    ok(/RUN_COMMAND/.test(line) && /gaming: <command> <option>/.test(line) && /Parallel cannot be commanded yet/.test(line), "5 apps: the model gets the ready commands and the Parallel limit", line);
-    await p.evaluate(() => { const c = chats.find(x => x.id === view.id); const pr = MeridianRoster.proposals("Lower the limit.\nRUN_COMMAND: gaming: restrict 0,0"); c.messages.push({ role: "assistant", content: pr.clean, cmds: pr.cmds, ts: Date.now(), seat: "M" }); paint(); });
-    ok((await p.evaluate(() => window.__runs.length)) === 0, "5 apps: a proposed command does not run by itself");
-    await p.click('[data-xruncmd="gaming: restrict 0,0"]'); await p.waitForTimeout(600);
-    const st = await p.evaluate(() => ({ runs: window.__runs.length, confirm: window.__confirm }));
-    ok(st.confirm === 1 && st.runs === 1 && /^_Gaming · restrict 0,0 through Core: done/.test(await p.last()), "5 apps: Run asks for a yes, then runs through Core", JSON.stringify(st));
+    ok(/RUN_COMMAND/.test(line) && /nullcloud: <action> <url>/.test(line) && !/gaming: </.test(line) && /Parallel cannot be commanded yet/.test(line), "5 apps: the model gets the ready commands (no Gaming copy) and the Parallel limit", line);
+    const g = await p.evaluate(() => MeridianRoster.proposals("Lower the limit.\nRUN_COMMAND: gaming: restrict 0,0"));
+    ok(!g.cmds.length && /Gaming's settings are changed in Gaming/.test(g.refused[0] || ""), "5 apps: a model's Gaming command is refused, not offered", g.refused[0]);
+    await p.evaluate(() => { const c = chats.find(x => x.id === view.id); const pr = MeridianRoster.proposals("Read it later.\nRUN_COMMAND: nullcloud: summary https://example.com/c"); c.messages.push({ role: "assistant", content: pr.clean, cmds: pr.cmds, ts: Date.now(), seat: "M" }); paint(); });
+    ok((await p.evaluate(() => window.__portRows("cmd.nullcloud").length)) === 0, "5 apps: a proposed handoff does not go by itself");
+    await p.click('[data-xruncmd="nullcloud: summary https://example.com/c"]'); await p.waitForTimeout(600);
+    const st = await p.evaluate(() => ({ sent: window.__portRows("cmd.nullcloud").map(function (e) { return e.from + ":" + e.data.url; }), confirm: window.__confirm }));
+    ok(st.confirm === 1 && st.sent.join() === "chat:https://example.com/c", "5 apps: the button asks for a yes, then leaves it on NullCloud's cmd port", JSON.stringify(st));
     ok((await p.evaluate(() => document.documentElement.scrollWidth)) <= 340, "5 apps: Chat fits 340 px");
     await p.context().close();
   }
   // a declined confirm runs nothing
   {
-    const p = await chat({ installed: Object.values(PK), data: true, async: true, helper: true, yes: false, db: { commands: { gaming: JSON.stringify(CMDS) } } });
-    await p.evaluate(() => { const c = chats.find(x => x.id === view.id); c.messages.push({ role: "assistant", content: "x", cmds: ["gaming: restrict 0,0"], ts: Date.now(), seat: "M" }); paint(); });
-    await p.click('[data-xruncmd="gaming: restrict 0,0"]'); await p.waitForTimeout(400);
-    ok((await p.evaluate(() => window.__runs.length)) === 0, "a No on the confirm runs nothing");
+    const p = await chat({ installed: Object.values(PK), data: true, async: true, helper: true, yes: false, db: {} });
+    await p.evaluate(() => { const c = chats.find(x => x.id === view.id); c.messages.push({ role: "assistant", content: "x", cmds: ["nullcloud: summary https://example.com/d"], ts: Date.now(), seat: "M" }); paint(); });
+    await p.click('[data-xruncmd="nullcloud: summary https://example.com/d"]'); await p.waitForTimeout(400);
+    ok((await p.evaluate(() => window.__portRows("cmd.nullcloud").length + window.__runs.length)) === 0, "a No on the confirm sends nothing");
     await p.context().close();
   }
 

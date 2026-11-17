@@ -1,0 +1,184 @@
+# www_gaming
+  view:battery | H: Advanced settings
+     B: Open Advanced · Home · Hardware · System · Battery · Security · Tools
+  view:hardware | H: Advanced settings
+     B: SHARE HARDWARE REPORT · ZRAM · Copy as Markdown · Open Advanced · Open Isolate · Home · Hardware · System · Battery · Security · Tools
+  view:home | H: 63% · 2.0 GB · 2.10 GHz · 12%
+     B: Hold · Test network speed · Device care · Home · Hardware · System · Battery · Security · Tools
+  view:security | H: Network posture
+     B: Home · Hardware · System · Battery · Security · Tools
+  view:system | H: Advanced settings
+     B: Open Setup · Open Advanced · Home · Hardware · System · Battery · Security · Tools
+  view:tools | H: 
+     B: Home · Hardware · System · Battery · Security · Tools
+  view:setup | H: 1. Termux connection · 2. Meridian Core or root · 3. Termux:API
+     B: Check again · F-Droid · Home · Hardware · System · Battery · Security · Tools
+  view:settings | H: LOOK · FEEL · Gaming
+     C: slider: Window
+     B: System · Dark · Light · OLED · On · Off · High · Mid · Low · Auto · Full · Licenses · Report a problem · Battery-saver 2s · Normal 1s · Live 250ms · Help · Keyboard shortcuts · Home · Hardware · Battery · Security · Tools
+  view:support | H: Support
+     B: Get support · Home · Hardware · System · Battery · Security · Tools
+  more:about | H: i About Meridian Gaming · Gaming and monitoring · Offline on this phone Local only · About Meridian
+     B: Contact Support · Website · Documentation · Home · Hardware · System · Battery · Security · Tools
+  more:bench | H: Benchmark
+     C: select: Model Pick a model… ; select: Backend GPU (Vulkan) CPU + GPU CPU only ; number: GPU layers -ngl ; number: Threads -t ; text: Cores (taskset) ; select: Flash attn -fa Auto On Off ; select: KV cache f16 q8_0 q4_0 ; number: Prompt -p ; number: Generate -n ; number: Repeats -r ; number: Batch -b ; number: Micro -ub
+     B: Find models on this phone · CPU — › · Run benchmark · CPU single · CPU multi · GPU · RAM · Run all · History · Verify result · Home · Hardware · System · Battery · Security · Tools
+  more:docs | H: Getting Started How to connect Termux · Advanced tuning CPU, GPU, thermal and memory · Task killer Stop apps you are not using
+     B: Open Setup · Open Tuning · Open Task killer · Home · Hardware · System · Battery · Security · Tools
+  more:killer | H: 
+     C: search: Tick the app (or apps) you want to use. Everything else that is runnin ; toggle: Keep Google Play services A system service most games use for login, c ; toggle: Also stop Samsung and Google extras Bixby, Samsung Free, Tips, Samsung ; toggle: Keep it isolated while the app is open Core checks every 15 s and stop
+     B: Find drivers · Isolate now · Home · Hardware · System · Battery · Security · Tools
+  more:links | H: Links
+     B: GOGA PC game store with DRM-free games. · Home · Hardware · System · Battery · Security · Tools
+  more:parallel | H: Parallel
+     B: Home · Hardware · System · Battery · Security · Tools
+  more:privacy | H: Your data is your own · 1. Zero servers and accounts · 2. Termux · 3. Usage access · 4. Support mail
+     B: Home · Hardware · System · Battery · Security · Tools
+  more:profiles | H: Game profiles · Detected games
+     C: toggle: Auto-add new games (a game you install gets a profile by itself)
+     B: Start watching · Add profile · Allow write settings · Allow Do Not Disturb access · Allow overlay bubble · Add any app · Home · Hardware · System · Battery · Security · Tools
+  more:support | H: Support
+     B: Get support · Home · Hardware · System · Battery · Security · Tools
+  more:tuning | H: Mesh heat stop
+     C: number: Stop at battery temperature (C)
+     B: Save heat stop · Stop heavy work now · Scanning the phone... · Home · Hardware · System · Battery · Security · Tools
+# www_parallel
+  view:apis | H: 
+     B: Groq · Gemini · OpenRouter · Mistral · Cerebras · NVIDIA NIM · OpenAI · Grok (xAI) · Anthropic · Custom · Home · Diagnose · Plan · Console · Files · APIs · Tools
+  view:build | H: Care 7 · Languages 9 · Build tools 5 · Files 8 · Run 8 · Systems 2
+     B: Node2 stepsRun JavaScript with Node.js. · Rust2 stepsThe Rust compiler. · Go2 stepsThe Go compiler. · Ruby2 stepsRuby. · PHP2 stepsPHP. · Lua2 stepsLua. · Java2 stepsA Java compiler. · Clang2 stepsThe C and C++ compiler. · jq2 stepsRead and filter JSON. · Tree2 stepsShow a folder as a tree. · Unzip1 stepOpen and make zip files. · Rsync2 stepsCopy folders. · Disk1 stepHow full the storage is. · Home · Diagnose · Plan · Console · Files · APIs · Tools
+  view:console | H: 
+     C: text: Type a command
+     B: ☰ Session 1 ▾ · Open Termux · Storage · Battery · Run · Home · Diagnose · Plan · Console · Files · APIs · Tools
+  view:debug | H: 
+     C: text: Debug a program
+     B: Open file · Find source files · Home · Diagnose · Plan · Console · Files · APIs · Tools
+  view:diagnose | H: 
+     C: text: Paste the error
+     B: Diagnose · Use last failed command · New · Clear history · Home · Plan · Console · Files · APIs · Tools
+  view:files | H: 
+     B: Home · Downloads · Shared · DCIM · Models · Projects · Notes · Logs · Bin · Meridian · home · Up · Select · New project · New folder · New file · Reload · meridian-library · models · Diagnose · Plan · Console · Files · APIs · Tools
+  view:home | H: Put Termux to work.
+     B: TERMUX Connected Ready for commands · Diagnose · Plan · Console · Files · Scheduler · Fix recipes · Extensions · Home · APIs · Tools
+  view:key | H: 
+     C: text: API address ; text: Model name ; text: API key
+     B: Groq · Gemini · OpenRouter · Mistral · Cerebras · NVIDIA NIM · OpenAI · Grok (xAI) · Anthropic · Save on this phone · Forget the key · Home · Diagnose · Plan · Console · Files · APIs · Tools
+  view:plan | H: For this phone 6 · Termux basics 16 · AI on this phone 19 · Web and servers 23 · Developer tools 22 · Languages and builds 26 · Files and media 35 · Phone and system 43 · Linux desktop 7 · Care 7 · Languages 9 · Build tools 5 · Files 8 · Run 8
+     C: text: Describe the job ; search: Search 191 plans and commands
+     B: Write the steps · Node2 stepsRun JavaScript with Node.js. · Rust2 stepsThe Rust compiler. · Go2 stepsThe Go compiler. · Ruby2 stepsRuby. · PHP2 stepsPHP. · Lua2 stepsLua. · Java2 stepsA Java compiler. · Clang2 stepsThe C and C++ compiler. · Node.js+NPM3 stepsNode.js and npm. · Git+Curl3 stepsGit and curl. · Java JDK2 stepsOpenJDK 21. · jq2 stepsRead and filter JSON. · Tree2 stepsShow a folder as a tree. · Rsync2 stepsCopy folders. · Unzip1 stepOpen and make zip files. · Disk1 stepHow full the st
+  view:settings | H: LOOK · FEEL · Parallel
+     C: slider: Window
+     B: System · Dark · Light · OLED · On · Off · High · Mid · Low · Auto · Full · Licenses · Report a problem · A− · A+ · Help · Keyboard shortcuts · Home · Diagnose · Plan · Console · Files · APIs · Tools
+  view:setup | H: 1. Termux connection
+     B: Check again · F-Droid · Termux:API · Update · Storage · Reload settings · Wake lock · Compilers · llama.cpp · Python · Node · Git · GPU · Readout · Download · SSH · Home · Diagnose · Plan · Console · Files · APIs · Tools
+  view:support | H: Support
+     B: Get support · Home · Diagnose · Plan · Console · Files · APIs · Tools
+  view:tools | H: 
+     B: Installed · Update · Upgrade · Search · Show package · Apt cache · Repair · Reinstall core · Format · Python+Pip · Node.js+NPM · Rust · Go · Ruby · PHP · Lua · Java JDK · Clang · CMake · Make · C/C++ build-essential · Git · Docker CLI · Folders · Storage · Home files · Find · Disk use · Vim · Neovim · Micro · Ripgrep · jq · Tree · Unzip · Rsync · Curl · Wget · Local model · On-device AI · llama server · GPU compute · Python job · Node service · Web page · Media box · Remote shell · Debian · Ubun
+  more:about | H: i About Parallel · Deep Termux integration · Offline on this phone Local only · Local key security · About Meridian
+     B: Contact Support · Website · Documentation · Home · Diagnose · Plan · Console · Files · APIs · Tools
+  more:clients | H: Client mode · Add client
+     C: text: Client name ; text: Contact (optional)
+     B: Add client · Home · Diagnose · Plan · Console · Files · APIs · Tools
+  more:commands | H: 
+     B: Installed · Update · Upgrade · Search · Show package · Apt cache · Repair · Reinstall core · Format · Python+Pip · Node.js+NPM · Rust · Go · Ruby · PHP · Lua · Java JDK · Clang · CMake · Make · C/C++ build-essential · Git · Docker CLI · Folders · Storage · Home files · Find · Disk use · Vim · Neovim · Micro · Ripgrep · jq · Tree · Unzip · Rsync · Curl · Wget · Local model · On-device AI · llama server · GPU compute · Python job · Node service · Web page · Media box · Remote shell · Debian · Ubun
+  more:desk | H: Scheduler · Automatic tasks · Show command
+     C: select: What to run ; select: How often
+     B: Schedule · Refresh · Stop all · Home · Diagnose · Plan · Console · Files · APIs · Tools
+  more:docs | H: Getting Started How to bond with Termux · Troubleshooting Reading logs and solving errors · API configuration Keys stay on this phone · Termux setup guide Prerequisites and commands
+     B: Open Setup · Open Doctor · Open API Platforms · Home · Diagnose · Plan · Console · Files · APIs · Tools
+  more:doctor | H: 
+     B: Network · Storage · Memory · Heat · Battery · Termux · Packages · Local model · Meridian Core · Permissions · Home · Diagnose · Plan · Console · Files · APIs · Tools
+  more:fixes | H: 
+     B: Phantom processes · Android 14 checklist · Termux battery page · CPU and GPU · System check · Vulkan repair · Package lock · Broken install · Missing files · Core tools · Shebang · Repo check · Repo refresh · Package lists · Change mirror · Keyring · Certificates · X11 repo · Audit · API check · Phone report · Command cache · Reload Termux · Storage link · Clean cache · Temp folder · Home · Diagnose · Plan · Console · Files · APIs · Tools
+  more:mesh | H: Mesh · Models · Heat limits (advanced)
+     C: text: Add a .gguf path ; number: Keep up to this many models loaded ; text: Wake word ; select: Voice ; select: One Knowledge Tree branch ; select: Skill card ; select: Revenue layer ; text: Command ; text: Links to learn from ; number: Pause models at (°C) ; number: Start again at (°C) ; number: Processor cores to use while warm
+     B: Find models · Add · Save identity · Apply local patch · ICM heal · Start mesh · Stop mesh · Add links · Show learned · Fire command · Save heat limits · Use phone defaults · Home · Diagnose · Plan · Console · Files · APIs · Tools
+  more:pc | H: Debian or Ubuntu in Termux
+     B: Check proot-distro · Install Debian · Open Debian · Install Ubuntu · Open Ubuntu · Home · Diagnose · Plan · Console · Files · APIs · Tools
+  more:phone | H: Live monitor · Throttling now · Fixed performance mode · Enhanced CPU responsiveness · Heat guard · Game auto temperature control · Restricted device performance · Samsung Game Optimizing Service (GOS) · Phantom process killer · Stop Samsung game services now · Restore everything to factory · Highest-clock core · Lock all CPU clusters to max · Cap CPU 2 steps below max
+     C: select: Now: — ; select: Now: — ; select: Now: — ; number: CPU limit °C ; number: GPU limit °C ; number: Battery limit °C ; select: When hot ; select: Now: — ; select: Now: — ; select: Now: — ; select: Now: — ; select: Now: —
+     B: Read · Apply · Copy · Home · Diagnose · Plan · Console · Files · APIs · Tools
+  more:privacy | H: Your data is your own · 1. Zero servers and accounts · 2. Termux bonding · 3. Encrypted keys · 4. Support mail
+     B: Home · Diagnose · Plan · Console · Files · APIs · Tools
+# www_nullcloud
+  view:home | H: Any page, the way you need it.
+     B: MODEL Not running None yet · MODE Standalone Uses its own model · Open Model · Read a link · PDF · Paste text · Library · Home · Read · Model
+  view:read | H: 
+     C: text: SOURCE ; text: Answer language (optional)
+     B: Paste · PDF · Clear · Summarize · Bullet points · Key points · What it's about · Knowledge & facts · Recipe · How-to steps · Claims check · Simple words · Translate · Ask · Run on this phone · Home · Read · Library · Model
+  view:tools | H: Not right? Enter your phone · Or choose a file · Advanced
+     C: text: Phone name ; select: RAM2 GB3 GB4 GB6 GB8 GB10 GB12 GB16 GB18 GB24 GB ; text: Chip ; number: Threads ; number: GPU layers ; number: Context
+     B: Auto: Chat's model when one is loaded · Always standalone · Save · Auto · LFM Open License · Download · 1.1 GB · Download · 1.6 GB · Apache 2.0 · Download · 5.3 GB · Find models on this phone · Choose model file (.gguf) · Start model · Install engine · Home · Read · Library · Model
+  view:library | H: Your reads land here
+     B: Read something · Home · Read · Library · Model
+  view:settings | H: LOOK · FEEL
+     C: slider: Window
+     B: System · Dark · Light · OLED · On · Off · High · Mid · Low · Auto · Full · Licenses · Report a problem · Home · Read · Library · Model
+# www
+  view:home | H: 
+     C: text: 
+     B: Choose model · Explain like a senior engineer · Review this code · Summarise the files
+  sheet:projects | H: 
+     C: text: 
+     B: Choose model · Explain like a senior engineer · Review this code · Summarise the files · New project
+  sheet:instructions | H: 
+     C: text:  ; text: Sent with every message in every chat. Projects can add their own. ; select: Tone ; toggle: ICM headings Answer under Inputs, Process, Outputs
+     B: Choose model · Explain like a senior engineer · Review this code · Summarise the files · Save
+  sheet:memory | H: 
+     C: text:  ; text: Add
+     B: Choose model · Explain like a senior engineer · Review this code · Summarise the files · Add
+  sheet:files | H: 
+     C: text: 
+     B: Choose model · Explain like a senior engineer · Review this code · Summarise the files
+  sheet:tfiles | H: $HOME
+     C: text: 
+     B: Choose model · Explain like a senior engineer · Review this code · Summarise the files · Refresh · Allow Termux
+  sheet:prompts | H: 
+     C: text:  ; text: Summarise the files Summarise every attached file in 3 bullet points e ; text: Summarise the files Summarise every attached file in 3 bullet points e
+     B: Choose model · Explain like a senior engineer · Review this code · Summarise the files · Use · × · Save prompt
+  sheet:termux | H: 
+     C: text: 
+     B: Choose model · Explain like a senior engineer · Review this code · Summarise the files
+  sheet:mesh | H: How the mesh works · DEFAULTS FOR NEW MODELS · YOUR MODELS (SMALLEST FIRST) · Qwen3.5-4B · Settings for this model · Phone tweaks · ADD A MODEL · Add one file by its path · GET A MODEL FROM HUGGING FACE
+     C: text:  ; toggle: Answer with my local models Off. Chat does not load any model until yo ; select: Who answers ; toggle: Smallest model first Each message goes to the smallest model that does ; toggle: Free RAM before loading Uses Meridian Core to close cached background  ; number: Threads ; number: GPU layers ; number: Context ; number: Max reply ; number: Heat stop °C ; toggle: Thinking Off is much faster. Each model can override it. ; toggle: In mesh ; text: NAME ; number: SIZE (BILLIONS) ; select: BACKEND ? GPU (Vulkan) CPU only CPU + GPU (split layers) Auto (for beg ; number: THREADS (-T) ? ; text: CPU CORES ? ; number: CONTEXT (-C) ? ; number: GPU LAYERS (-NGL) ? ; number: BATCH (-B) ? ; number: MICRO BATCH (-UB) ? ; number: MAX REPLY (-N) ? ; select: FLASH ATTENTION (-FA) ? Auto On Off ; select: KV CACHE (-CTK/-CTV) ? f16 (default) q8_0: half the RAM q4_0: least RA ; toggle: THINKI
+     B: Choose model · Explain like a senior engineer · Review this code · Summarise the files · Save defaults · Talk · ✓ Quick questions · ✓ Code and reasoning · Hard thinking · ? · Release RAM · Open Gaming · Load now · Speed test · Remove · Move to… · Copy to… · Find models on this phone · Look here · Add this file · Search · Fit check: will it run? · Online (BYOK)
+  sheet:online | H: Provider · ANSWERS · PRIVACY · SEATS · Seat 1 · chosen · Seat 2 · Seat 3
+     C: text:  ; toggle: Answer online Off. Nothing is sent online until you switch this on. ; select: Online provider ; text: Model id ; text: API key ; select: Quality ; number: Step budget (tool rounds) ; number: Cost cap per answer (USD, 0 = off) ; toggle: ICM answers Inputs, Process, Outputs; unknowns labelled. ; toggle: Block online without a VPN No VPN is running now. ; text: Your VPN config ; toggle: In ; toggle: In ; select: Provider for Seat 2 ; text: Groq Gemini OpenRouter Mistral Cerebras NVIDIA NIM OpenAI Grok (xAI) C ; toggle: In ; select: Provider for Seat 3 ; text: Groq Gemini OpenRouter Mistral Cerebras NVIDIA NIM OpenAI Grok (xAI) C ; text: Add
+     B: Choose model · Explain like a senior engineer · Review this code · Summarise the files · Get a key · Official limits · Save · Save to Termux home · Android VPN settings · Online · Local · Add
+  sheet:fit | H: This phone now · Qwen3.5-4B
+     C: text:  ; select: KV cache for the estimate Each model's own setting f16 q8_0 q4_0
+     B: Choose model · Explain like a senior engineer · Review this code · Summarise the files · Test · Read model details
+  sheet:recipes | H: BUILD RECIPES (ONLINE AGENT, IN TERMUX)
+     C: text: 
+     B: Choose model · Explain like a senior engineer · Review this code · Summarise the files · Sync library · Open Termux · Browse the recipe pack (493 cards) · Copy
+  sheet:kpack | H: 
+     C: text: 
+     B: Choose model · Explain like a senior engineer · Review this code · Summarise the files
+  sheet:lessons | H: English dictionary · KEPT LESSONS · 0 · LESSONS BY BRANCH
+     C: text: 
+     B: Choose model · Explain like a senior engineer · Review this code · Summarise the files · Install (about 30 MB) · Read the library
+  sheet:skills | H: Sub-branches
+     C: text:  ; toggle: 1. Foundations of Knowledge 4 sub-branches · 6 skill cards ; toggle: 2. Natural and Formal Sciences 6 sub-branches · 11 skill cards ; toggle: 3. Life and Health Sciences 6 sub-branches · 6 skill cards ; toggle: 4. Engineering and Technology 7 sub-branches · 3 skill cards ; toggle: 5. Computing and Artificial Intelligence 10 sub-branches · 39 skill ca ; toggle: 6. Human and Social Sciences 7 sub-branches · 5 skill cards ; toggle: 7. Humanities and Languages 5 sub-branches · 6 skill cards ; toggle: 8. Arts, Design and Creative Practice 5 sub-branches · 35 skill cards ; toggle: 9. Business, Economics and Finance 3 sub-branches · 18 skill cards ; toggle: 10. Law, Governance and Ethics 3 sub-branches · 4 skill cards ; toggle: 11. Practical, Industrial and Vocational Skills 3 sub-branches · 4 ski ; toggle: 12. Emerging and Interdisciplinary Knowledge 2 sub-branches · 2 skill  
+     B: Choose model · Explain like a senior engineer · Review this code · Summarise the files
+  sheet:phone | H: 
+     C: text: 
+     B: Choose model · Explain like a senior engineer · Review this code · Summarise the files · Ask the phone · Release RAM · Pause cores · Tweaks in Meridian Gaming
+  sheet:cluster | H: 
+     C: text: 
+     B: Choose model · Explain like a senior engineer · Review this code · Summarise the files
+  sheet:about | H: ICM answers · QUESTIONS · LEGAL · About Meridian
+     C: text: 
+     B: Choose model · Explain like a senior engineer · Review this code · Summarise the files · Support: kalyx.solutions@proton.me · Website · Documentation
+  sheet:settings | H: LOOK · FEEL · MODELS · Local models · DATA
+     C: text:  ; slider: Window
+     B: Choose model · Explain like a senior engineer · Review this code · Summarise the files · System · Dark · Light · OLED · On · Off · High · Mid · Low · Auto · Full · Licenses · Report a problem · Local models · Online (BYOK) · Fit check · Delete all chats
+  sheet:family | H: 
+     C: text: 
+     B: Choose model · Explain like a senior engineer · Review this code · Summarise the files
+  sheet:tconnect | H: The setup line
+     C: text:  ; text: It turns on allow-external-apps in ~/.termux/termux.properties, reload
+     B: Choose model · Explain like a senior engineer · Review this code · Summarise the files · Connect Termux
+  sheet:pick | H: ON THIS PHONE
+     C: text: 
+     B: Choose model · Explain like a senior engineer · Review this code · Summarise the files · Find models on this phone · Model settings · Online with your own key…

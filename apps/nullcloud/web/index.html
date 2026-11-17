@@ -5,6 +5,12 @@
 /*#include port.js#*/
 </script>
 <script>window.MERIDIAN_APP="nullcloud";</script>
+<script>
+/*#include meridian-bus.js#*/
+</script>
+<script>
+/*#include meridian-priv.js#*/
+</script>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=5, user-scalable=yes, viewport-fit=cover" />
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:;" />
@@ -424,12 +430,11 @@ html:root #clock { white-space: nowrap; }
 </header>
 <main id="main"></main>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<nav aria-label="Main">
+<nav aria-label="Main"><!-- Settings: one entry, the gear menu in the header (Phase C) -->
   <button type="button" data-view="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 9.2 4.5 4.5 0 0 0 7 18z"/></svg><span data-t="navHome"></span></button>
   <button type="button" data-view="read"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5zM9 12h6M9 16h6"/></svg><span data-t="navRead"></span></button>
   <button type="button" data-view="library"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M10 4v16M15 5l4 15"/></svg><span data-t="navLibrary"></span></button>
   <button type="button" data-view="tools"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 12h10M4 16h16"/></svg><span data-t="navTools"></span></button>
-  <button type="button" data-view="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg><span data-t="navSettings"></span></button>
 </nav>
 <script>
 /* Meridian Core onboarding card. Usage: MeridianCoreCard.html(opts) returns markup ("" when not
@@ -704,7 +709,7 @@ const FAMILY = [
 const SELF_PKG = "com.meridian.nullcloud";
 function readBrain() {
   if (!NC) return null;
-  try { if (window.MeridianData) { const s = MeridianData.get("brain", "chat"); if (s) { const b = JSON.parse(s); if (b && b.url) return b; } } } catch (e) {}   /* 2.5.0: Chat's model, shared through Core */
+  try { const e = window.MeridianBus && MeridianBus.read("prm.engine"); if (e && e.data && e.data.url) return e.data; } catch (e) {}   /* Chat's engine: the prm.engine port (docs/ports.json) */
   try { const s = NC.brain(); if (s) { const b = JSON.parse(s); if (b && b.url) return b; } } catch (e) {}
   /* Chat older than v22, or Chat has not shared yet: a model already running on 8080 is Chat's model. */
   if (NC.installed("com.meridian.chat") === "1" && healthOf("http://127.0.0.1:8080/health").code === 200) {
@@ -763,11 +768,12 @@ window.ncFetched = function (id, json) { const p = pending[id]; if (!p) return; 
 const ncCore = {};
 const NC_PENDING = "nc-core-pending";
 function ncPend(list) { if (list) { try { localStorage.setItem(NC_PENDING, JSON.stringify(list)); } catch (e) {} return list; } try { return JSON.parse(localStorage.getItem(NC_PENDING) || "[]"); } catch (e) { return []; } }
-function ncRec(id) { try { return JSON.parse(MeridianData.get("work.nullcloud", id) || "null"); } catch (e) { return null; } }
+function ncRec(id) { try { const e = MeridianBus.read("tlm.work.nullcloud", id); return e ? e.data : null; } catch (e) { return null; } }   /* the tlm.work.nullcloud port */
+let ncWorkSub = false;
 function ncCoreLlm(id, url, body) {
   ncCore[id] = { sent: 0 };
   ncPend(ncPend().concat([{ id: id, ts: Date.now() }]).slice(-10));
-  try { MeridianData.watch("work.nullcloud"); } catch (e) {}
+  if (!ncWorkSub && window.MeridianBus) { ncWorkSub = true; MeridianBus.subscribe("tlm.work.nullcloud", function () { Object.keys(ncCore).forEach(ncCoreStep); }); }
   if (MeridianWork.start("http", id, JSON.stringify({ url: url, body: body, stream: true })) !== "ok") { delete ncCore[id]; window.ncLlmDone(id, 0, "Meridian Core did not take the request."); }
 }
 function ncCoreStep(id) {
@@ -1579,20 +1585,19 @@ function ncDoctorResults() {
   toast(r.ok ? "Parallel fixed it." : "Parallel: not fixed yet."); render();
 }
 function ncInbox() {
-  if (!window.MeridianData || document.hidden) return;
+  if (!window.MeridianBus || document.hidden) return;
   ncDoctorResults();
-  let box = {};
-  try { box = JSON.parse(MeridianData.list("inbox.nullcloud") || "{}"); } catch (e) {}
-  const m = Object.keys(box).map(function (k) { try { return JSON.parse(box[k]); } catch (e) { return null; } }).filter(function (x) { return x && x.kind === "note" && (x.url || x.text); })[0];
-  if (!m) return;
-  try { MeridianData.clear("inbox.nullcloud"); } catch (e) {}
+  /* NullCloud's cmd port: take the newest note, leave other kinds for whoever reads them */
+  const e = MeridianBus.inbox("cmd.nullcloud").filter(function (x) { return x.data && x.data.kind === "note" && (x.data.url || x.data.text); }).pop();
+  if (!e) return;
+  const m = e.data;
+  MeridianBus.take("cmd.nullcloud", e.key);
   window.ncShared(m.url || m.text, m.subject || "");
   toast("From " + (m.from === "chat" ? "Chat" : m.from || "another app") + ": " + String(m.url || m.text).slice(0, 60));
 }
 /* Core tells the page when shared data changed: Core work answers, or the inbox */
-window.__meridianData = function (ns) { if (ns === "inbox.nullcloud") ncInbox(); else if (ns === "work.nullcloud") Object.keys(ncCore).forEach(ncCoreStep); };
 document.addEventListener("visibilitychange", ncInbox);
-document.addEventListener("DOMContentLoaded", function () { try { if (window.MeridianData) MeridianData.watch("inbox.nullcloud"); } catch (e) {} setTimeout(ncInbox, 0); });
+document.addEventListener("DOMContentLoaded", function () { try { if (window.MeridianBus) MeridianBus.subscribe("cmd.nullcloud", function () { ncInbox(); }); } catch (e) {} setTimeout(ncInbox, 0); });
 window.ncShared = function (text, subject) {
   const s = String(text || "");
   const m = s.match(/https?:\/\/\S+/);

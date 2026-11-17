@@ -36,7 +36,8 @@
     if (a.id === "core" && dataUp()) return true;
     try { return !!(window.MeridianPhone && MeridianPhone.appInstalled && MeridianPhone.appInstalled(a.pkg)); } catch (e) { return false; }
   }
-  function checkedIn(a) { if (!dataUp()) return false; try { return !!MeridianData.get("family", a.pkg); } catch (e) { return false; } }
+  /* the tlm.app.<app> port (docs/ports.json): each app says it is here, only it may say so */
+  function checkedIn(a) { try { return !!(window.MeridianBus && MeridianBus.read("tlm.app." + a.id)); } catch (e) { return false; } }
   /* "missing" | "installed" | "connected" */
   function status(k) {
     var a = app(k); if (!a) return "missing";
@@ -46,7 +47,7 @@
   }
   function checkIn() {
     var me = app(SELF); if (!me || !dataUp()) return;
-    try { MeridianData.put("family", me.pkg, JSON.stringify({ app: me.id, at: Date.now(), v: "2.5.0" })); } catch (e) { }
+    try { if (window.MeridianBus) MeridianBus.publish("tlm.app." + me.id, { app: me.id, at: Date.now(), v: "2.5.0" }); } catch (e) { }
   }
 
   /* ---- look: family tokens only (the page's --accent, --fs-r and glass) ---- */

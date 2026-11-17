@@ -681,7 +681,7 @@ function drawerHtml() {
     + it("projects", "folder", "Projects", cnt(X.projects.length), !!proj()) + it("instructions", "doc", "Instructions", "") + it("memory", "mem", "Memory", cnt(X.memory.length))
     + it("files", "file", "Files", cnt(X.files.length)) + it("tfiles", "term", "Termux files", "") + it("prompts", "lib", "Prompt library", cnt(X.prompts.length))
     + '<p class="x-sec">Connectors</p>'
-    + it("termux", "term", "Termux", dot(st.termux)) + it("core", "core", "Meridian Core", dot(st.core)) + it("parallel", "par", "Parallel · local models", dot(st.parallel)) + it("nullcloud", "cloud", "NullCloud", dot(st.nullcloud))
+    + it("termux", "term", "Termux", dot(st.termux)) + it("core", "core", "Meridian Core", dot(st.core)) + it("parallel", "par", "Parallel", dot(st.parallel)) + it("nullcloud", "cloud", "NullCloud", dot(st.nullcloud))
     + '<p class="x-sec">Models</p>'
     + it("mesh", "chip", "Local models", X.choice === "local" ? "on" : cnt(meshModels().length)) + it("online", "cloud", "Online (BYOK)", X.choice === "online" ? "on" : "") + it("fit", "star", "Fit check", cnt((fitStore() || []).filter(function (r) { return r.ok; }).length))
     + '<p class="x-sec">Plugins</p>'
@@ -692,7 +692,7 @@ function drawerHtml() {
         + (rowMenu === c.id ? '<div class="x-rowmenu"><button type="button" data-xren="' + esc(c.id) + '">' + svg("pen") + 'Rename</button><button type="button" class="danger" data-xdel="' + esc(c.id) + '">' + svg("trash") + 'Delete</button></div>' : "");
     }).join("")
     + '<p class="x-sec">App</p>'
-    + it("phone", "chip", "Phone", "") + (window.MeridianClusterSwitch ? it("cluster", "chip", "Cluster", "") : "") + it("about", "doc", "About", "") + it("settings", "gear", "Settings", "")
+    + it("phone", "chip", "Phone", "") + (window.MeridianClusterSwitch ? it("cluster", "chip", "Cluster", "") : "") + it("about", "doc", "About", "")   /* Settings: one entry, the gear in the family header (Phase C) */
     + '</aside>';
 }
 
@@ -933,7 +933,7 @@ function xsheetHtml() {
     return sheetWrap("Connectors",
       row("Termux", st.termux, "The assistant can propose commands; each one runs in Termux only after you confirm.", '<div class="x-btns"><button type="button" class="x-btn" data-xgo="termux">Connect Termux</button><button type="button" class="x-btn ghost" data-xgo="tfiles">Termux files</button></div>')
       + row("Meridian Core", st.core, "Phone state, clock profiles and Android settings, through Core's helper. Works with Wi-Fi off.")
-      + row("Parallel", st.parallel, "Local models, the mesh and scheduled work.")
+      + row("Parallel", st.parallel, "Plans, the Console, fixes and scheduled work in Termux.")
       + row("NullCloud", st.nullcloud, "Your on-device documents."));
   }
   return "";
@@ -1507,7 +1507,8 @@ function startTurn(history, seat) {
 const coreWaits = {};
 const CORE_PENDING = "m-core-pending";
 function corePending(list) { if (list) { try { localStorage.setItem(CORE_PENDING, JSON.stringify(list)); } catch (e) {} return list; } try { return JSON.parse(localStorage.getItem(CORE_PENDING) || "[]"); } catch (e) { return []; } }
-function coreRecord(id) { try { return JSON.parse(MeridianData.get("work.chat", id) || "null"); } catch (e) { return null; } }
+/* Core's work for Chat: the tlm.work.chat port, one entry per job id (docs/ports.json) */
+function coreRecord(id) { try { const e = MeridianBus.read("tlm.work.chat", id); return e ? e.data : null; } catch (e) { return null; } }
 function coreResult(rec) {
   if (!rec) return { ok: false, message: "No answer from Meridian Core." };
   if (rec.state === "cancelled") return { ok: false, message: "Stopped." };
@@ -1525,62 +1526,8 @@ function coreCheck(id) {
   corePending(corePending().filter(function (p) { return p.id !== id; }));
   w(coreResult(rec));
 }
-window.__meridianData = function (ns) { if (ns === "work.chat") Object.keys(coreWaits).forEach(coreCheck); else if (ns === "inbox.chat") doctorResults(); };
-try { if (window.MeridianData) { MeridianData.watch("work.chat"); MeridianData.watch("inbox.chat"); } } catch (e) {}
-/* Tweaks: the same controls as Gaming (clusters, GPU, heat, memory, Termux and background), shared through Meridian Core
-   (MeridianData "commands" "gaming"), so there is one copy of every script. They run with Chat's own Core client after the
-   command is shown. No root is asked for: cluster and GPU limits go through Core and are read back, and a phone that refuses
-   them without root says so; the Clock profile works without root on every phone. */
-const TW_GROUPS = [["Clusters", /^(cpugov|cpumax|cpumin|cpulock|cpucap|profile|fixperf|enhcpu|powermode|loadtest)/], ["GPU", /^gpu/], ["Heat", /^(thermover|heatguard|gametemp)/],
-  ["Memory", /^(freeram)/], ["Termux and background", /^(keeptermux|phantom|restrict|gos|samstop|bench)/]];
-const tw = { open: "", val: {}, out: {}, busy: "" };
-function twCmds() { try { return JSON.parse((window.MeridianData && MeridianData.get("commands", "gaming")) || "{}") || {}; } catch (e) { return {}; } }
-function twOpts(c) { return String(c.labels || "").split(/, (?=[\w.:-]+=)/).map(function (x) { const i = x.indexOf("="); return i > 0 ? [x.slice(0, i), x.slice(i + 1)] : null; }).filter(Boolean).filter(function (o) { return c.opts && c.opts[o[0]] != null; }); }
-function twScript(id, c) { return c.opts ? c.opts[tw.val[id] != null ? tw.val[id] : (twOpts(c)[0] || [""])[0]] || "" : c.cmd || ""; }
-/* 2.5.7: Tweaks are back in Chat, inside "Settings for this model", folded under the model's own settings. They change the
-   phone (clusters, GPU, heat, memory), not only this model, so the section says so. */
-function tweaksBody() {
-  const cmds = twCmds(), ids = Object.keys(cmds);
-  let h = '<details class="x-twk"><summary>' + esc("Phone tweaks") + '</summary>'
-    + '<p class="x-muted x-twnote">' + esc("Same as Gaming, through Core, no root. They change the phone, not only this model.") + '</p>'
-    + '<div class="x-btns"><button type="button" class="x-btn ghost" data-xtwram="1">' + esc("Release RAM") + '</button></div>';
-  if (!window.MeridianData || !ids.length) return h + '<div class="x-card"><p class="x-muted">' + esc("No tweaks yet. Open Meridian Gaming once while Meridian Core is running; it shares its tweaks through Core.") + '</p><div class="x-btns"><button type="button" class="x-btn" data-xtwgaming="1">' + esc("Open Gaming") + '</button></div></div></details>';
-  const used = {};
-  TW_GROUPS.concat([["More", /./]]).forEach(function (g) {
-    const mine = ids.filter(function (id) { return !used[id] && g[1].test(id); });
-    if (!mine.length) return;
-    h += '<p class="x-sec2">' + esc(g[0]) + '</p>';
-    mine.forEach(function (id) {
-      used[id] = 1;
-      const c = cmds[id], opts = twOpts(c), cur = tw.val[id] != null ? tw.val[id] : (opts[0] || [""])[0];
-      /* 2.5.8: compact: title, one line of description (the rest on its tooltip), choice and Apply on one row */
-      const first = String(c.desc || "").split(/(?<=\.)\s/)[0];
-      h += '<div class="x-card x-twc"><div class="x-cardh"><b>' + esc(String(c.title || id).replace(/\s*\(no root\)$/i, "")) + '</b></div>'
-        + (first ? '<p class="x-muted x-twd" title="' + esc(c.desc) + '">' + esc(first) + '</p>' : '')
-        + (tw.open === id
-          ? '<pre class="x-pre">' + esc(twScript(id, c)) + '</pre><div class="x-twrow"><button type="button" class="x-btn" data-xtwrun="' + esc(id) + '"' + (tw.busy ? " disabled" : "") + '>' + (tw.busy === id ? "Running…" : "Run") + '</button><button type="button" class="x-btn ghost" data-xtwshow="">Cancel</button></div>'
-          : '<div class="x-twrow">' + (opts.length ? '<select class="field" data-xtwval="' + esc(id) + '">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === cur ? " selected" : "") + '>' + esc(o[1]) + '</option>'; }).join("") + '</select>' : '<span></span>') + '<button type="button" class="x-btn ghost" data-xtwshow="' + esc(id) + '">Apply</button></div>')
-        + (tw.out[id] ? '<p class="x-muted x-twout">' + esc(tw.out[id]) + '</p>' : '') + '</div>';
-    });
-  });
-  return h + '</details>';
-}
-function twResult(o, ok) {
-  const s = String(o || ""), den = s.match(/MERIDIAN_REFUSED (\S+)/g), now = (s.match(/NOW=([^\n]*)/) || [])[1];
-  if (den) return "This phone refused it without root: " + den.map(function (x) { return x.split(" ")[1]; }).join(", ") + ". The Clock profile changes the clocks without root.";
-  if (/MERIDIAN_NOACCESS/.test(s)) return "Meridian Core is not running. Open Core and tap Connect.";
-  const lines = s.replace(/NOW=[^\n]*\n?/g, "").trim().split("\n").filter(Boolean).slice(-3).join(" · ");
-  return (ok ? "Done" : "Failed") + (now ? ": now " + now.trim() : "") + (lines ? " — " + lines.slice(0, 300) : "");
-}
-async function twRun(id) {
-  const c = twCmds()[id]; if (!c || tw.busy) return;
-  const script = twScript(id, c); if (!script) return;
-  tw.busy = id; paint();
-  const r = await coreRunTimed(script), good = !!r.ok && Number(r.code) === 0;
-  tw.busy = ""; tw.open = ""; tw.out[id] = r.ok ? twResult(String(r.out || "") + (r.err ? "\n" + r.err : ""), good) : (r.err || "Meridian Core is not running. Open Core and tap Connect.");
-  try { MeridianData.add("inbox.gaming", JSON.stringify({ kind: "result", from: "chat", action: id, arg: tw.val[id] || "", title: c.title || id, ok: good, ts: Date.now() })); } catch (e) {}
-  paint();
-}
+try { if (window.MeridianBus) MeridianBus.subscribe("tlm.work.chat", function () { Object.keys(coreWaits).forEach(coreCheck); }); } catch (e) {}
+try { if (window.MeridianBus) MeridianBus.subscribe("cmd.chat", function () { doctorResults(); }); } catch (e) {}   /* Chat's requests port */
 /* Meridian Doctor: an answer with a plan of recipe ids gets "Run in Parallel"; the plan waits in Parallel's inbox in Core,
    Parallel runs it step by step after approval, and the result comes back into this chat. */
 function doctorPlan(m) { if (!window.MeridianDoctor || !m || m.role !== "assistant") return null; const p = MeridianDoctor.parsePlan(m.content); return p.ids.length ? p : null; }
@@ -2029,34 +1976,22 @@ function autoSizeNext() {
 }
 /* Free RAM before a model loads: Core's shell helper asks Android to stop cached background apps. */
 function meshFreeRam() {
-  if (!meshTune().freeRam) return false;
-  if (window.MeridianAsync) { if (!coreUpNow()) return false; return coreAsync("run", "am kill-all; echo ok", null); }
-  if (!window.MeridianElevate) return false;
-  try { if (MeridianElevate.state() !== 1) return false; const r = JSON.parse(MeridianElevate.run("am kill-all; echo ok") || "{}"); return r.code === 0; } catch (e) { return false; }
+  if (!meshTune().freeRam || !MeridianCap.has("shell")) return false;
+  MeridianExec.run("am kill-all; echo ok", "shell", function () { });
+  return true;
 }
 /* Release RAM: Core's shell helper stops cached background apps; the card shows how much came back. */
 function releaseRam() {
   const before = readPhone().memAvail;
-  const up = coreUpNow();
-  if (!up) { toast("Release RAM needs Meridian Core running (open Core, start the helper)."); return; }
+  if (!MeridianCap.has("shell")) { toast("Release RAM needs Meridian Core running (open Core, start the helper)."); return; }
   toast("Releasing RAM…"); haptic();
-  const finish = function (ok) {
+  MeridianExec.run("am kill-all; echo ok", "shell", function (r) {
     setTimeout(function () {
       const after = readPhone().memAvail, gain = Math.max(0, after - before);
-      toast(ok ? "Released " + (gain / 1048576).toFixed(2) + " GB · " + (after / 1048576).toFixed(1) + " GB free" : "Core did not run the command.");
+      toast(r.ok ? "Released " + (gain / 1048576).toFixed(2) + " GB · " + (after / 1048576).toFixed(1) + " GB free" : "Core did not run the command" + (r.why ? ": " + r.why : "."));
       phoneTick();
     }, 1200);
-  };
-  if (coreAsync("run", "am kill-all; echo ok", function (r) { finish(!!(r && r.ok)); })) return;
-  setTimeout(function () {
-    let ok = false;
-    try { const r = JSON.parse(MeridianElevate.run("am kill-all; echo ok") || "{}"); ok = r.code === 0 || /ok/.test(String(r.out || "")); } catch (e) { ok = false; }
-    setTimeout(function () {
-      const after = readPhone().memAvail, gain = Math.max(0, after - before);
-      toast(ok ? "Released " + (gain / 1048576).toFixed(2) + " GB · " + (after / 1048576).toFixed(1) + " GB free" : "Core did not run the command.");
-      phoneTick();
-    }, 1500);
-  }, 40);
+  });
 }
 function meshLoad(m) {
   return new Promise(function (resolve) {
@@ -2212,7 +2147,6 @@ function meshBody() {
       + '<label class="x-muted">' + esc("Image projector (mmproj, optional)") + '<input class="field" data-xmt="' + i + '|mmproj" value="' + esc(m.mmproj || "") + '" placeholder="' + esc("full path or file name") + '" autocapitalize="off"></label>'
       + (m.note ? '<p class="x-muted">' + esc(m.note) + '</p>' : "")
       + '<p class="x-muted">' + esc("-p is used only by the speed test (prompt tokens). Q8/Q4 KV cache may need flash attention on.") + '</p>'
-      + tweaksBody()
       + '</details>'
       + benchCard(m)
       + '<div class="x-btns"><button type="button" class="x-btn ghost" data-xmload="' + i + '">' + esc("Load now") + '</button><button type="button" class="x-btn ghost" data-xmbench="' + i + '">' + esc("Speed test") + '</button><button type="button" class="x-btn ghost" data-xmdel="' + i + '">' + esc("Remove") + '</button></div>'
@@ -3067,11 +3001,6 @@ function bind() {
   on("xwipe", function () { mfConfirm("Delete all chats?", { ok: "Delete", danger: true }).then(function (ok) { if (!ok) return; chats = []; saveChats(chats); xsheet = null; openNewChat(); toast("All chats deleted"); }); });
   on("xtools", function () { xsheet = proj() ? "projects" : "plus"; paint(); });
   on("xfreeram", function () { releaseRam(); });
-  document.querySelectorAll("[data-xtwval]").forEach(function (el) { el.onchange = function () { tw.val[el.getAttribute("data-xtwval")] = el.value; if (tw.open) paint(); }; });
-  document.querySelectorAll("[data-xtwshow]").forEach(function (b) { b.onclick = function () { tw.open = b.getAttribute("data-xtwshow"); paint(); }; });
-  document.querySelectorAll("[data-xtwrun]").forEach(function (b) { b.onclick = function () { twRun(b.getAttribute("data-xtwrun")); }; });
-  document.querySelectorAll("[data-xtwram]").forEach(function (b) { b.onclick = function () { releaseRam(); }; });
-  document.querySelectorAll("[data-xtwgaming]").forEach(function (b) { b.onclick = function () { openPkg("com.meridian.shell.gaming"); }; });
   on("xpausecores", function () { coresPaused = !coresPaused; const b = $("xpausecores"); if (b) b.textContent = coresPaused ? "Resume cores" : "Pause cores"; phoneTick(); });
   on("xmic", function () { listening ? stopVoice() : startVoice(); });
   const s = $("xsearch"); if (s) { s.oninput = function () { xsearch = s.value; const pos = s.selectionStart; paint(); const s2 = $("xsearch"); if (s2) { s2.focus(); try { s2.setSelectionRange(pos, pos); } catch (e) {} } }; }
@@ -3228,7 +3157,7 @@ function brainSync() {
   if (s === brainLast) return;
   brainLast = s;
   try { MeridianBrain.put(JSON.stringify(o)); } catch (e) {}
-  try { if (window.MeridianData) MeridianData.put("brain", "chat", JSON.stringify(o)); } catch (e) {}   /* 2.5.0: shared through Core */
+  try { if (window.MeridianBus) MeridianBus.publish("prm.engine", o); } catch (e) {}   /* the prm.engine port (docs/ports.json): Chat owns the engine, NullCloud uses it */
 }
 setInterval(function () { if (!document.hidden) brainSync(); }, 4000);
 setTimeout(brainSync, 300);
@@ -3248,41 +3177,8 @@ function nullcloudCommand(text) {
   for (let i = 0; i < NC_ACTIONS.length; i++) if (NC_ACTIONS[i][1].test(rest)) { action = NC_ACTIONS[i][0]; break; }
   return { url: url, action: action };
 }
-/* 2.5.0: commands other apps publish in Meridian Core (MeridianData "commands"). "gaming: list", "gaming: <command> <option>":
-   Chat runs the command with its own Core client (MeridianAsync.run, the same elevation call as Gaming's own Apply, so just as
-   fast), shows the result and leaves it in Gaming's inbox in Core. No app is opened. */
-function appCommand(text) {
-  const m = String(text || "").match(/^\s*(gaming|parallel|nullcloud)\s*:\s*(.*)$/i);
-  if (!m || !window.MeridianData) return null;
-  /* NullCloud publishes no commands: "nullcloud: summary https://…" is a NullCloud request (nullcloudCommand), not a Core command */
-  if (m[1].toLowerCase() === "nullcloud" && !(window.MeridianRoster && Object.keys(MeridianRoster.published("nullcloud")).length)) return null;
-  const w = m[2].trim().split(/\s+/).filter(Boolean);
-  return { app: m[1].toLowerCase(), action: w[0] || "", arg: w.slice(1).join(" ") };
-}
-function coreRunTimed(script, waitMs) {
-  return new Promise(function (done) {
-    const t0 = performance.now(); let over = false;
-    const fin = function (r) { if (over) return; over = true; clearTimeout(tm); r = r || {}; r.pageMs = Math.round(performance.now() - t0); done(r); };
-    /* 2026-11-13: never wait forever for Core: no answer in time is a plain failure, the chat stays usable */
-    const tm = setTimeout(function () { fin({ ok: 0, err: ("No answer from Meridian Core in " + Math.ceil((waitMs || 60000) / 1000) + " s. Nothing else in Chat changed.") }); }, waitMs || 60000);
-    if (!coreAsync("run", script, fin)) fin({ ok: 0, err: "Meridian Core is not running." });
-  });
-}
-async function runAppCommand(c) {
-  let cmds = {}; try { cmds = JSON.parse(MeridianData.get("commands", c.app) || "{}"); } catch (e) {}
-  const names = Object.keys(cmds), title = c.app.charAt(0).toUpperCase() + c.app.slice(1);
-  if (!names.length) return "No commands from " + title + " yet. Open " + title + " once with Meridian Core running, so it can list them.";
-  if (!c.action || /^(list|help|\?)$/i.test(c.action)) return title + " commands (" + c.app + ": <command> <option>):\n" + names.map(function (n) { return "- " + n + " — " + (cmds[n].title || n) + (cmds[n].labels ? " (" + cmds[n].labels + ")" : ""); }).join("\n");
-  const a = cmds[c.action], script = a ? (a.opts ? a.opts[c.arg] : a.cmd) : "";
-  if (!script) return "No command " + c.app + " " + c.action + (c.arg ? " " + c.arg : "") + ". Type " + c.app + ": list.";
-  if (!coreUpNow()) return ("Meridian Core's helper is not running, so " + title + " " + c.action + " did not run. Open Meridian Core and connect it, then try again.");
-  const r = await coreRunTimed(script), good = !!r.ok && Number(r.code) === 0;
-  try { MeridianData.add("inbox." + c.app, JSON.stringify({ kind: "result", from: "chat", action: c.action, arg: c.arg, title: (a.title || c.action) + (c.arg ? " " + c.arg : ""), ok: good, ts: Date.now() })); } catch (e) {}
-  const out = String(r.out || "").trim();
-  return "_" + title + " · " + c.action + (c.arg ? " " + c.arg : "") + " through Core: " + (good ? "done" : "failed" + (r.code != null ? " (exit " + r.code + ")" : "")) + " in " + r.pageMs + " ms" + (r.ms != null ? " (helper " + r.ms + " ms)" : "") + "._"
-    + (out ? "\n\n```\n" + out.slice(-1500) + "\n```" : "") + (!good && r.err ? "\n\n" + String(r.err).slice(-600) : "");
-}
-/* send: an app command, a NullCloud request, or a message for the model */
+/* send: a family answer, a NullCloud request, or a message for the model.
+   Gaming's settings are Gaming's: Chat keeps no copy of its tweaks (a change from Chat will be a request on cmd.gaming). */
 function sayHere(text, reply) {
   const c0 = curChat(); draft = "";
   if (c0) { c0.messages.push({ role: "user", content: text, shown: text, ts: Date.now() }); c0.messages.push({ role: "assistant", ts: Date.now(), seat: "Meridian", content: reply }); c0.updated = Date.now(); saveChats(chats); }
@@ -3291,10 +3187,7 @@ function sayHere(text, reply) {
 /* a Run button under a reply: show what will run, wait for yes, then the same path as typing it */
 async function runProposed(cmd) {
   if (busy) { toast("This reply is still running."); return; }
-  const ac = appCommand(cmd);
-  let what = cmd;
-  if (ac) { try { const cm = JSON.parse(MeridianData.get("commands", ac.app) || "{}")[ac.action]; const sc = cm ? (cm.opts ? cm.opts[ac.arg] : cm.cmd) : ""; if (sc) what = (cm.title || ac.action) + (ac.arg ? " " + ac.arg : "") + "\n\n" + String(sc).slice(0, 400); } catch (e) {} }
-  let ok = false; try { ok = window.confirm("Run this through Meridian Core?\n\n" + what); } catch (e) {}
+  let ok = false; try { ok = window.confirm("Send this?\n\n" + cmd); } catch (e) {}
   if (!ok) return;
   draft = cmd; await doSend();
 }
@@ -3307,23 +3200,13 @@ async function doSend() {
   /* 2026-11-13: family: apps / family: commands / core: status, and plain "not installed" / "not commandable yet" answers */
   const fam = (!busy && !pendingAtt.length && text && window.MeridianRoster) ? (function () { try { return MeridianRoster.answer(text); } catch (e) { return null; } })() : null;
   if (fam) { sayHere(text, fam); return; }
-  const ac = (!busy && !pendingAtt.length) ? appCommand(text) : null;
-  if (ac) {
-    const c0 = curChat(); draft = "";
-    if (c0) { c0.messages.push({ role: "user", content: text, shown: text, ts: Date.now() }); c0.updated = Date.now(); saveChats(chats); }
-    paint();
-    let reply;
-    try { reply = await runAppCommand(ac); } catch (e) { reply = "That command could not run: " + String(e && e.message || e).slice(0, 300); }
-    if (c0) { c0.messages.push({ role: "assistant", ts: Date.now(), seat: "Meridian", content: reply }); c0.updated = Date.now(); saveChats(chats); }
-    paint(); return;
-  }
   const cmd = (!busy && !pendingAtt.length) ? nullcloudCommand(text) : null;
   if (cmd && window.MeridianRoster && !MeridianRoster.has("nullcloud")) { sayHere(text, "NullCloud is not installed on this phone, so nothing was sent."); return; }
   if (!cmd || !(window.MeridianData || window.MeridianBrain)) return sendMessage();
   brainSync();
   let r = "missing";
-  if (window.MeridianData && MeridianData.available() === "1") {   /* left in NullCloud's inbox in Core; NullCloud takes it when opened */
-    try { r = MeridianData.add("inbox.nullcloud", JSON.stringify({ kind: "note", from: "chat", url: cmd.url, text: cmd.url || text, subject: cmd.action ? "nullcloud:action=" + cmd.action : "nullcloud:from=chat", ts: Date.now() })) ? "sent" : "missing"; } catch (e) {}
+  if (window.MeridianData && MeridianData.available() === "1") {   /* NullCloud's cmd port in Core; NullCloud takes it when opened */
+    try { r = MeridianBus.send("cmd.nullcloud", { kind: "note", from: "chat", url: cmd.url, text: cmd.url || text, subject: cmd.action ? "nullcloud:action=" + cmd.action : "nullcloud:from=chat", ts: Date.now() }).ok ? "sent" : "missing"; } catch (e) {}
   } else {
     try { r = String(MeridianBrain.openNullCloud(cmd.url, cmd.action ? "nullcloud:action=" + cmd.action : "nullcloud:from=chat")); } catch (e) {}
   }

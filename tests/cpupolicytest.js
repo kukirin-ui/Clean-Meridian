@@ -91,7 +91,7 @@ const same = (got, label) => { ok(got.length === 4 && got.every((g, i) => g === 
     ok(adv.ctl.some(c => /^Cluster 9=Now 2016 · Limit 2016 · Min 768 · Hardware max 3801 MHz$/.test(c)), "Gaming Advanced: policy9, missing from the scan, still shows (read live)", adv.ctl.filter(c => /9/.test(c)).join(" | "));
     ok(!adv.ctl.some(c => /max speed|2688|2592/.test(c)) && !INVENTED.test(adv.text), "Gaming Advanced: no 'max speed' for the limit, no stale values, no invented names");
     /* the prime-core switch (CPU hotplug) is root-only: it shows when root answers (2.5.1) */
-    const prime = await p.evaluate(() => { const was = tune.access.su; tune.access.su = true; const n = (tuneControls().filter(function (c) { return c.id === "primecore"; })[0] || {}).name || ""; tune.access.su = was; return n; });
+    const prime = await p.evaluate(() => { const was = MeridianCap.has; MeridianCap.has = function () { return true; }; const n = (tuneControls().filter(function (c) { return c.id === "primecore"; })[0] || {}).name || ""; MeridianCap.has = was; return n; });
     ok(prime === "Highest-clock core (CPU 9)", "Gaming: the highest-clock core is found by measurement (cpu9, 3801 MHz)", prime);
     ok((await p.evaluate(() => document.documentElement.scrollWidth)) <= 340, "Gaming: fits 340 px");
     await p.close();

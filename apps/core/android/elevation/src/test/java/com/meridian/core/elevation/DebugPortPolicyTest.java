@@ -1,0 +1,57 @@
+package com.meridian.core.elevation;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import org.junit.Test;
+
+/** What Core does with the debugging ports once its helper runs. */
+public class DebugPortPolicyTest {
+    private static String plan(boolean setting, boolean wifi, boolean tcp, Boolean root) {
+        DebugPortPolicy.Plan p = DebugPortPolicy.decide(setting, wifi, tcp, root);
+        return (p.closeWifi ? "W" : "-") + (p.firewallTcp ? "F" : "-") + (p.warnTcp ? "!" : "-");
+    }
+
+    @Test public void wirelessDebuggingIsSwitchedOffWhenAllowed() {
+        assertEquals("W--", plan(true, true, false, null));
+        assertEquals("---", plan(false, true, false, null));
+    }
+
+    @Test public void port5555IsBlockedWithRootOnly() {
+        assertEquals("-F-", plan(true, false, true, true));
+        assertEquals("--!", plan(true, false, true, false));
+        assertEquals("--!", plan(true, false, true, null));
+        assertEquals("WF-", plan(true, true, true, true));
+        assertEquals("W-!", plan(true, true, true, false));
+    }
+
+    @Test public void theWarningStaysWhenTheOwnerTurnedClosingOff() {
+        assertEquals("--!", plan(false, false, true, true));
+        assertEquals("---", plan(false, false, false, null));
+    }
+
+    @Test public void suIsAskedOnlyWhenItCanChangeSomething() {
+        assertTrue(DebugPortPolicy.needsRootCheck(true, true));
+        assertFalse(DebugPortPolicy.needsRootCheck(true, false));
+        assertFalse(DebugPortPolicy.needsRootCheck(false, true));
+    }
+
+    @Test public void answersAreReadStrictly() {
+        assertTrue(DebugPortPolicy.wifiOn("1\n"));
+        assertFalse(DebugPortPolicy.wifiOn("0"));
+        assertFalse(DebugPortPolicy.wifiOn("null"));
+        assertFalse(DebugPortPolicy.wifiOn(null));
+        assertTrue(DebugPortPolicy.rootAnswer("0\n"));
+        assertFalse(DebugPortPolicy.rootAnswer(""));
+        assertFalse(DebugPortPolicy.rootAnswer("2000"));
+        assertFalse(DebugPortPolicy.rootAnswer("01"));
+        assertFalse(DebugPortPolicy.rootAnswer(null));
+    }
+
+    @Test public void theFirewallKeepsThePhonesOwnRoute() {
+        assertTrue(DebugPortPolicy.FIREWALL_5555.contains("! -i lo"));
+        assertTrue(DebugPortPolicy.FIREWALL_5555.contains("ip6tables"));
+        assertFalse(DebugPortPolicy.FIREWALL_5555.contains("stop adbd"));
+    }
+}

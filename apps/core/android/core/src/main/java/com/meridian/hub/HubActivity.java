@@ -36,6 +36,22 @@ public class HubActivity extends Activity {
         web.loadUrl("file:///android_asset/hub/index.html");
     }
 
+    /* Capability probe (suite step 2): Core is the one place that grants access, so Core is the one place that finds out
+       whether this phone has root. Once per helper session, off the page thread: su must answer uid 0 within 5 s inside
+       Core's helper. The answer goes on the cap.now port (docs/ports.json, checked by PortRules like any write); every app reads it
+       (shared/web/meridian-priv.js) and hides what the phone cannot run. The apps never run su by themselves to find out. */
+    private static volatile boolean capProbed = false;
+    private void capProbe(final IBinder b) {
+        if (capProbed) return;
+        capProbed = true;
+        new Thread(new Runnable() { public void run() {
+            String[] r = elevationRun(b, "command -v su >/dev/null 2>&1 && timeout 5 su -c 'id -u' 2>/dev/null | head -n 1");
+            boolean root = r != null && r.length > 1 && r[1] != null && r[1].trim().equals("0");
+            if (r == null) { capProbed = false; return; }   /* the helper did not answer: try again on the next status */
+            com.meridian.core.data.FamilyDataProvider.publish(HubActivity.this, "cap.now", "{\"level\":\"" + (root ? "root" : "shell") + "\",\"root\":" + root + ",\"shell\":true}");
+        } }, "meridian-cap").start();
+    }
+
     /* 2026-11-16: the daily notice opens Core on the Merge review; the page asks for it with HubNative.takeOpen() */
     private volatile String openWhat = "";
     private void takeIntent(Intent i) { try { String w = i == null ? null : i.getStringExtra("open"); if ("knowledge".equals(w)) openWhat = w; } catch (Throwable t) { } }
@@ -224,6 +240,8 @@ public class HubActivity extends Activity {
             o.append(",\"ok\":true");
         } catch (Throwable t) { if (o.length() > 1) o.append(','); o.append("\"ok\":false,\"error\":").append(js(String.valueOf(t))); }
         try { o.append(",\"paired\":").append(call(callStatic("com.meridian.core.elevation.Elevation", "get", getApplicationContext()), "paired")); } catch (Throwable t) { }
+        /* the debugging ports once the helper runs (Elevation.secureDebugPorts, DebugPortPolicy) */
+        try { o.append(",\"ports\":").append(String.valueOf(call(callStatic("com.meridian.core.elevation.Elevation", "get", getApplicationContext()), "debugPorts"))); } catch (Throwable t) { }
         long[] m = mem(); o.append(",\"avail\":").append(m[0]).append(",\"total\":").append(m[1]);
         return o.append('}').toString();
     }
@@ -247,6 +265,10 @@ public class HubActivity extends Activity {
                 Object elev = callStatic("com.meridian.core.elevation.Elevation", "get", getApplicationContext());
                 elev.getClass().getMethod("connectUsb").invoke(elev);
                 return "{\"ok\":true,\"note\":\"Connecting over USB mode. If the phone asks Allow USB debugging?, tick Always allow and confirm.\"}";
+            }
+            else if ("closeports".equals(name)) {   /* the owner's "Close the debugging port after connecting" */
+                Object elev = callStatic("com.meridian.core.elevation.Elevation", "get", getApplicationContext());
+                elev.getClass().getMethod("setClosePortsAfterConnect", boolean.class).invoke(elev, "on".equals(arg));
             }
             else if ("priority".equals(name)) call(rt, "setAppPriority", getPackageName(), "high".equals(arg) ? "high" : "normal");
             else if ("clearlog".equals(name)) call(rt, "clearLog");
@@ -318,7 +340,9 @@ public class HubActivity extends Activity {
             IBinder b = elevationBinder();
             int st = b == null ? -1 : elevationState(b);
             o.append(",\"helper\":").append(st);
+            if (st != 1) capProbed = false;   /* a new helper session (another phone state) is probed again */
             if (st == 1) {
+                capProbe(b);
                 /* 2.4.5: now, limit and the hardware table, each with its file (same lines as kit/hubweb/mclock.js MClock.SH) */
                 String[] g = elevationRun(b, GPU_CLOCK_SH);
                 if (g != null) o.append(",\"gpu\":").append(js(g[1].trim()));

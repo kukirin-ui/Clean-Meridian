@@ -95,10 +95,25 @@ public class WorkService extends Service {
     static void put(Context c, String app, String id, String state, String kind, String text, int code, String err, long ms) {
         try {
             JSONObject o = new JSONObject();
-            o.put("state", state).put("kind", kind).put("text", text == null ? "" : text).put("code", code).put("err", err == null ? "" : err)
+            o.put("state", state).put("kind", kind).put("text", text == null ? "" : text).put("code", code).put("err", err == null ? "" : err.length() > 4000 ? err.substring(err.length() - 4000) : err)
              .put("ms", ms).put("at", System.currentTimeMillis());
-            FamilyDataProvider.write(c, "work." + app, id, o.toString());
+            /* the tlm.work.<app> port, one entry per job (docs/ports.json); Core's own write passes the same rules (PortRules) */
+            android.os.Bundle r = FamilyDataProvider.publish(c, "tlm.work." + app, id, o.toString());
+            if (r.getString("err") != null) {
+                /* refused (too large, bad field): the app gets a plain error instead of waiting for ever */
+                JSONObject e = new JSONObject();
+                e.put("state", "error").put("kind", kind).put("text", "").put("code", code).put("err", "Core could not keep the result: " + r.getString("err"))
+                 .put("ms", ms).put("at", System.currentTimeMillis());
+                FamilyDataProvider.publish(c, "tlm.work." + app, id, e.toString());
+            }
         } catch (Throwable ignored) { }
+    }
+    /** the tlm.watch port: watching or not, and the game whose profile is applied now ("" when none).
+     *  watchOn is set by setWatch only; enter() and leave() run later on the watch thread and keep it as it is,
+     *  so turning the watch off is never followed by an "on" from the last leave(). */
+    private volatile boolean watchOn = false;
+    private void watchState(boolean on, String game) {
+        try { FamilyDataProvider.publish(this, "tlm.watch", new JSONObject().put("on", on).put("game", game == null ? "" : game).toString()); } catch (Throwable ignored) { }
     }
 
     private void begin(String app, String id, String label) { RUNNING.put(app + ":" + id, label); foreground(label); }
@@ -300,7 +315,8 @@ public class WorkService extends Service {
 
     /* ---------------------------------------------------------------- Gaming's game profiles */
     private void setWatch(boolean on) {
-        FamilyDataProvider.write(this, "core", "watch", on ? "on" : "off");
+        watchOn = on;
+        watchState(on, "");
         if (!on) {
             if (watch != null) { watch.removeCallbacksAndMessages(null); final String pkg = watchPkg; watch.post(new Runnable() { public void run() { leave(pkg); } }); watchThread.quitSafely(); }
             watch = null; watchThread = null; watchPkg = "";
@@ -342,7 +358,7 @@ public class WorkService extends Service {
 
     private JSONObject profile(String pkg) {
         try {
-            JSONArray a = new JSONArray(String.valueOf(FamilyDataProvider.read(this, "gaming", "profiles")));
+            JSONArray a = new JSONArray(String.valueOf(FamilyDataProvider.portData(this, "prm.games", null)));   /* Gaming's prm.games port */
             for (int i = 0; i < a.length(); i++) { JSONObject p = a.optJSONObject(i); if (p != null && pkg.equals(p.optString("pkg"))) return p; }
         } catch (Throwable ignored) { }
         return null;
@@ -351,7 +367,8 @@ public class WorkService extends Service {
     /** saves the settings a profile changes, then applies the profile (one elevated command) */
     private void enter(String pkg, JSONObject p) {
         Elev.Result was = Elev.run(this, "settings get system screen_brightness; settings get system screen_brightness_mode; settings get system accelerometer_rotation; settings get system screen_off_timeout; settings get global zen_mode");
-        FamilyDataProvider.write(this, "core", "watch.prev", pkg + "\n" + (was.out == null ? "" : was.out.trim()));
+        FamilyDataProvider.write(this, "core", "watch.prev", pkg + "\n" + (was.out == null ? "" : was.out.trim()));   /* Core's own: what leave() restores */
+        watchState(watchOn, pkg);
         StringBuilder s = new StringBuilder();
         JSONArray kill = p.optJSONArray("kill");
         for (int i = 0; kill != null && i < kill.length(); i++) { String k = kill.optString(i).replaceAll("[^A-Za-z0-9_.]", ""); if (k.length() > 0) s.append("am force-stop ").append(k).append("; "); }
@@ -375,6 +392,7 @@ public class WorkService extends Service {
             + "; cmd notification set_dnd " + ("0".equals(v[4]) ? "off" : "priority") + "; true";
         Elev.Result r = Elev.run(this, s);
         FamilyDataProvider.write(this, "core", "watch.prev", "");
+        watchState(watchOn, "");
         put(this, "gaming", "watch-" + System.currentTimeMillis(), r.ok ? "done" : "error", "watch", "Profile undone: " + pkg, r.code, r.err, 0);
     }
 

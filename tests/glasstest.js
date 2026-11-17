@@ -21,7 +21,7 @@ const WINDOWS = {
   www: [["settings sheet", 'drawerOpen = false; xsheet = "settings"; paint()', ".x-sheet", "sheet"], ["menu drawer", "drawerOpen = true; paint()", ".x-drawer", "drawer"],
     ["apps drawer", fam, "#mshell-drawer", "drawer"], ["dialog", dlg, ".mf-dlg", "card"], ["Recipe library", kb, "#mkb", "full"], ["Cluster sheet", "MeridianClusterSwitch.open()", ".mcs-sheet", "card"]],
   www_gaming: [["gear menu", 'document.getElementById("openset").click()', ".setmenu", "card"], ["apps drawer", fam, "#mshell-drawer", "drawer"], ["dialog", dlg, ".mf-dlg", "card"],
-    ["Recipe library", kb, "#mkb", "full"], ["Help sheet", 'openSheet("help")', ".sheet", "full"], ["toast", toast, ".toast", "chip"]],
+    ["Help sheet", 'openSheet("help")', ".sheet", "full"], ["toast", toast, ".toast", "chip"]],
   www_parallel: [["gear menu", 'document.getElementById("openset").click()', ".setmenu", "card"], ["apps drawer", fam, "#mshell-drawer", "drawer"], ["dialog", dlg, ".mf-dlg", "card"],
     ["Recipe library", kb, "#mkb", "full"], ["Help sheet", 'openSheet("help")', ".sheet", "full"]],
   www_nullcloud: [["apps drawer", fam, "#mshell-drawer", "drawer"], ["dialog", dlg, ".mf-dlg", "card"], ["Recipe library", kb, "#mkb", "full"], ["toast", toast, ".toast", "chip"]]

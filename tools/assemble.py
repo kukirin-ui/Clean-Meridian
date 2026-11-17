@@ -4,6 +4,9 @@
 Each app's own files are in apps/<app>/web. Code and files used by more than one app exist once, in shared/web:
   - shared/web/shared.json says which apps get which shared file or folder as a file;
   - a page pulls shared code inline with /*#include <file>#*/ (the file is taken from shared/web).
+  - 2.5.9 isolation: each app builds from the version of every shared item it pinned in apps/<app>/web/shared.lock.json
+    (Git object ids, see tools/pins.py). An edit in shared/web reaches an app only after "tools/pins.py pin <app> <item>",
+    so a mistake there cannot break the apps that were not pinned to it. An item the app uses without a pin stops the build.
 
     python3 tools/assemble.py          build out/assets/{www,www_gaming,www_parallel,www_nullcloud,hub}
 
@@ -12,6 +15,7 @@ www_parallel = Parallel, www_nullcloud = NullCloud, hub = Core.
 """
 import json
 import os
+import tempfile
 import re
 import shutil
 import sys
@@ -69,11 +73,28 @@ def copy(src, dst):
         shutil.copyfile(src, dst)
 
 
-def include(match):
-    path = os.path.join(SHARED, match.group(1))
-    if not os.path.isfile(path):
-        sys.exit("assemble: include not found: shared/web/" + match.group(1))
-    return open(path, encoding="utf-8").read().strip()
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import pins  # noqa: E402
+
+
+def resolve(app, item, lock):
+    """the path of the version of shared/web/<item> this app is pinned to (the working tree when it is the same)"""
+    oid = lock.get(item)
+    if not oid:
+        sys.exit("assemble: %s uses shared/web/%s without a pin. Run: python3 tools/pins.py pin %s %s" % (app, item, app, item))
+    path = os.path.join(SHARED, item)
+    if os.path.exists(path) and pins.current_id(item) == oid:
+        return path
+    dst = os.path.join(PINNED, app, item)
+    if not os.path.exists(dst):
+        try:
+            pins.extract(oid, dst)
+        except RuntimeError as e:
+            sys.exit("assemble: the pinned %s of %s (%s) is not in Git: %s" % (item, app, oid[:12], e))
+    return dst
+
+
+PINNED = os.path.join(tempfile.gettempdir(), "meridian-pinned-%d" % os.getpid())
 
 
 def main():
@@ -82,18 +103,27 @@ def main():
     for app, folder in APPS.items():
         out = os.path.join(OUT, folder)
         shutil.rmtree(out, ignore_errors=True)
+        lock = pins.read_lock(app)
         for name, apps in manifest.items():
             if app in apps:
-                copy(os.path.join(SHARED, name.rstrip("/")), os.path.join(out, name.rstrip("/")))
+                copy(resolve(app, name.rstrip("/"), lock), os.path.join(out, name.rstrip("/")))
         copy(os.path.join(ROOT, "apps", app, "web"), out)   # the app's own files win over shared ones
+        try:
+            os.remove(os.path.join(out, "shared.lock.json"))   # the pins are build input, not part of the app
+        except FileNotFoundError:
+            pass
         open(os.path.join(out, "meridian-licenses.js"), "w", encoding="utf-8").write(licences)
         if app == "parallel":
             open(os.path.join(out, "meridian-diag-tools.js"), "w", encoding="utf-8").write(diag_tools_js())
         page = os.path.join(out, "index.html")
         html = open(page, encoding="utf-8").read()
-        open(page, "w", encoding="utf-8").write(INCLUDE.sub(include, html))
+        inc = lambda m: open(resolve(app, m.group(1), lock), encoding="utf-8").read().strip()
+        open(page, "w", encoding="utf-8").write(INCLUDE.sub(inc, html))
         print("assembled out/assets/%s (%s)" % (folder, app))
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    finally:
+        shutil.rmtree(PINNED, ignore_errors=True)

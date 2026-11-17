@@ -94,8 +94,8 @@ const W = ms => new Promise(r => setTimeout(r, ms));
     ok(!!await p.$('#xdrawer [data-xgo="phone"]'), "the menu has Phone");
     await p.evaluate(() => { drawerOpen = false; xsheet = "phone"; paint(); });
     ok(await p.$$eval(".x-sheet #xphone", a => a.length) === 1 && !!await p.$('.x-sheet [data-open-pkg="com.meridian.shell.gaming"]'), "Phone: one monitor, and tweaks open Meridian Gaming");
-    /* 2.5.7: Tweaks are back, but only inside a model's "Settings for this model", never as a second sheet of their own */
-    ok(await p.evaluate(() => typeof chooseBody === "undefined" && !document.querySelector('[data-xgo="tweaks"]') && typeof tweaksBody === "function" && !/xsheet === "tweaks"/.test(document.documentElement.innerHTML + Array.prototype.map.call(document.scripts, function (x) { return x.text; }).join(""))), "no separate Tweaks sheet and no old chooser");
+    /* Phase C: Chat keeps no copy of Gaming's tweaks: no Tweaks sheet, no tweaks section (Gaming owns them) */
+    ok(await p.evaluate(() => typeof chooseBody === "undefined" && !document.querySelector('[data-xgo="tweaks"]') && typeof tweaksBody === "undefined" && !/xsheet === "tweaks"/.test(document.documentElement.innerHTML + Array.prototype.map.call(document.scripts, function (x) { return x.text; }).join(""))), "no separate Tweaks sheet and no old chooser");
     /* Hugging Face: a pasted link goes straight to its file */
     await p.evaluate(() => { xsheet = "mesh"; paint(); }); await W(1500);   /* the new model's size is read first (one repaint) */
     await p.fill("#hf-q", "https://huggingface.co/unsloth/Qwen3-4B-GGUF/blob/main/Qwen3-4B-Q4_K_M.gguf"); await p.click("#hf-search"); await W(150);

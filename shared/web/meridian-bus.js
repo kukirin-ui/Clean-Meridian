@@ -1,0 +1,125 @@
+/* MERIDIAN_BUS  meridian-bus.js: the family's port bus (F Prime pattern), in every app (inlined, pinned per app).
+
+   Apps never talk to each other directly. A port is a named, typed channel kept in Meridian Core's data provider
+   (content://com.meridian.core.data, namespace "port.<name>"), declared once in docs/ports.json:
+     tlm  live reading      MeridianBus.publish (owner only)      MeridianBus.subscribe / read (anyone)
+     prm  setting           MeridianBus.publish (owner only)      MeridianBus.subscribe / read (anyone)
+     cmd  request to an app MeridianBus.send (any family app)     MeridianBus.inbox / take (that app)
+     evr  event log         MeridianBus.log (any family app)      MeridianBus.inbox("evr.log")
+   Core enforces the rules (PortRules.java): the port is declared, the calling app may write it (Android tells Core which
+   app is calling), the value matches the port's schema, and Core numbers every write (seq only grows). This file checks
+   the same before it asks, so a mistake shows at once in the app that made it. Stored form: {seq, at, from, data}.
+   A keyed port (topology "keyed") holds one entry per key, e.g. tlm.work.chat per job id: read(name, key); its
+   subscribers are called with no value on every change and read the entries they wait for.
+   Change notices come from Core over ContentObserver as window.__meridianData("port.<name>"); this file is the one
+   dispatcher, and an app's own window.__meridianData handler still gets every notice. */
+(function () {
+  "use strict";
+  if (window.MeridianBus) return;
+  var W = window;
+  /*PORTS-BEGIN (tools/genports.py, do not edit)*/
+  var TOPOLOGY = {"apps":{"chat":"com.meridian.chat","core":"com.meridian.core","gaming":"com.meridian.shell.gaming","nullcloud":"com.meridian.nullcloud","parallel":"com.meridian.parallel"},"ports":{"cap.now":{"keyed":false,"maxBytes":65536,"owner":"core","schema":{"properties":{"level":{"enum":["none","shell","root"],"type":"string"},"root":{"type":"boolean"},"shell":{"type":"boolean"}},"required":["level","shell","root"],"type":"object"},"type":"tlm"},"cmd.chat":{"keyed":false,"maxBytes":65536,"owner":"chat","schema":{"properties":{"from":{"maxLength":16,"type":"string"},"kind":{"maxLength":32,"type":"string"},"ts":{"type":"number"}},"required":["kind"],"type":"object"},"type":"cmd"},"cmd.core":{"keyed":false,"maxBytes":65536,"owner":"core","schema":{"properties":{"from":{"maxLength":16,"type":"string"},"kind":{"maxLength":32,"type":"string"},"ts":{"type":"number"}},"required":["kind"],"type":"object"},"type":"cmd"},"cmd.gaming":{"keyed":false,"maxBytes":65536,"owner":"gaming","schema":{"properties":{"from":{"maxLength":16,"type":"string"},"kind":{"maxLength":32,"type":"string"},"ts":{"type":"number"}},"required":["kind"],"type":"object"},"type":"cmd"},"cmd.nullcloud":{"keyed":false,"maxBytes":65536,"owner":"nullcloud","schema":{"properties":{"from":{"maxLength":16,"type":"string"},"kind":{"maxLength":32,"type":"string"},"ts":{"type":"number"}},"required":["kind"],"type":"object"},"type":"cmd"},"cmd.parallel":{"keyed":false,"maxBytes":65536,"owner":"parallel","schema":{"properties":{"from":{"maxLength":16,"type":"string"},"kind":{"maxLength":32,"type":"string"},"ts":{"type":"number"}},"required":["kind"],"type":"object"},"type":"cmd"},"evr.log":{"keyed":false,"maxBytes":65536,"owner":"*","schema":{"properties":{"level":{"enum":["info","warn","error"],"type":"string"},"what":{"maxLength":200,"type":"string"}},"required":["what"],"type":"object"},"type":"evr"},"prm.doctor":{"keyed":false,"maxBytes":65536,"owner":"parallel","schema":{"type":"object"},"type":"prm"},"prm.engine":{"keyed":false,"maxBytes":65536,"owner":"chat","schema":{"properties":{"at":{"type":"number"},"ctx":{"maximum":1048576,"minimum":0,"type":"integer"},"file":{"maxLength":400,"type":"string"},"mesh":{"type":"boolean"},"mmproj":{"maxLength":400,"type":"string"},"name":{"maxLength":200,"type":"string"},"reader":{"type":"object"},"tune":{"type":"object"},"url":{"maxLength":200,"type":"string"},"v":{"type":"integer"}},"required":["url","name"],"type":"object"},"type":"prm"},"prm.games":{"keyed":false,"maxBytes":65536,"owner":"gaming","schema":{"items":{"properties":{"pkg":{"maxLength":200,"type":"string"}},"required":["pkg"],"type":"object"},"type":"array"},"type":"prm"},"tlm.app.chat":{"keyed":false,"maxBytes":65536,"owner":"chat","schema":{"properties":{"app":{"maxLength":16,"type":"string"},"at":{"type":"number"},"v":{"maxLength":16,"type":"string"}},"required":["app"],"type":"object"},"type":"tlm"},"tlm.app.core":{"keyed":false,"maxBytes":65536,"owner":"core","schema":{"properties":{"app":{"maxLength":16,"type":"string"},"at":{"type":"number"},"v":{"maxLength":16,"type":"string"}},"required":["app"],"type":"object"},"type":"tlm"},"tlm.app.gaming":{"keyed":false,"maxBytes":65536,"owner":"gaming","schema":{"properties":{"app":{"maxLength":16,"type":"string"},"at":{"type":"number"},"v":{"maxLength":16,"type":"string"}},"required":["app"],"type":"object"},"type":"tlm"},"tlm.app.nullcloud":{"keyed":false,"maxBytes":65536,"owner":"nullcloud","schema":{"properties":{"app":{"maxLength":16,"type":"string"},"at":{"type":"number"},"v":{"maxLength":16,"type":"string"}},"required":["app"],"type":"object"},"type":"tlm"},"tlm.app.parallel":{"keyed":false,"maxBytes":65536,"owner":"parallel","schema":{"properties":{"app":{"maxLength":16,"type":"string"},"at":{"type":"number"},"v":{"maxLength":16,"type":"string"}},"required":["app"],"type":"object"},"type":"tlm"},"tlm.watch":{"keyed":false,"maxBytes":65536,"owner":"core","schema":{"properties":{"game":{"maxLength":200,"type":"string"},"on":{"type":"boolean"}},"required":["on","game"],"type":"object"},"type":"tlm"},"tlm.work.chat":{"keyed":true,"maxBytes":900000,"owner":"core","schema":{"properties":{"at":{"type":"number"},"code":{"type":"integer"},"err":{"maxLength":4000,"type":"string"},"kind":{"maxLength":16,"type":"string"},"ms":{"type":"number"},"state":{"enum":["running","done","error","cancelled"],"type":"string"},"text":{"type":"string"}},"required":["state"],"type":"object"},"type":"tlm"},"tlm.work.core":{"keyed":true,"maxBytes":900000,"owner":"core","schema":{"properties":{"at":{"type":"number"},"code":{"type":"integer"},"err":{"maxLength":4000,"type":"string"},"kind":{"maxLength":16,"type":"string"},"ms":{"type":"number"},"state":{"enum":["running","done","error","cancelled"],"type":"string"},"text":{"type":"string"}},"required":["state"],"type":"object"},"type":"tlm"},"tlm.work.gaming":{"keyed":true,"maxBytes":900000,"owner":"core","schema":{"properties":{"at":{"type":"number"},"code":{"type":"integer"},"err":{"maxLength":4000,"type":"string"},"kind":{"maxLength":16,"type":"string"},"ms":{"type":"number"},"state":{"enum":["running","done","error","cancelled"],"type":"string"},"text":{"type":"string"}},"required":["state"],"type":"object"},"type":"tlm"},"tlm.work.nullcloud":{"keyed":true,"maxBytes":900000,"owner":"core","schema":{"properties":{"at":{"type":"number"},"code":{"type":"integer"},"err":{"maxLength":4000,"type":"string"},"kind":{"maxLength":16,"type":"string"},"ms":{"type":"number"},"state":{"enum":["running","done","error","cancelled"],"type":"string"},"text":{"type":"string"}},"required":["state"],"type":"object"},"type":"tlm"},"tlm.work.parallel":{"keyed":true,"maxBytes":900000,"owner":"core","schema":{"properties":{"at":{"type":"number"},"code":{"type":"integer"},"err":{"maxLength":4000,"type":"string"},"kind":{"maxLength":16,"type":"string"},"ms":{"type":"number"},"state":{"enum":["running","done","error","cancelled"],"type":"string"},"text":{"type":"string"}},"required":["state"],"type":"object"},"type":"tlm"}}};
+  /*PORTS-END*/
+  var ME = String(W.MERIDIAN_APP || "");
+
+  function data() { try { return W.MeridianData && String(MeridianData.available()) === "1" ? MeridianData : null; } catch (e) { return null; } }
+  function port(name) { return TOPOLOGY.ports && TOPOLOGY.ports[name] || null; }
+
+  /* the JSON Schema keywords the topology uses (the same check as PortRules.validate) */
+  function isType(t, v) {
+    if (t === "object") return v !== null && typeof v === "object" && !Array.isArray(v);
+    if (t === "array") return Array.isArray(v);
+    if (t === "integer") return typeof v === "number" && isFinite(v) && Math.floor(v) === v;
+    if (t === "number") return typeof v === "number" && isFinite(v);
+    if (t === "null") return v === null;
+    return typeof v === t;
+  }
+  function validate(s, v, at) {
+    if (!s || typeof s !== "object") return "";
+    if (s.type && !isType(s.type, v)) return at + " should be " + s.type;
+    if (s["enum"] && s["enum"].indexOf(v) < 0) return at + " is not one of " + JSON.stringify(s["enum"]);
+    if (typeof v === "number") { if (s.minimum != null && v < s.minimum) return at + " is below " + s.minimum; if (s.maximum != null && v > s.maximum) return at + " is above " + s.maximum; }
+    if (typeof v === "string" && s.maxLength != null && v.length > s.maxLength) return at + " is longer than " + s.maxLength;
+    if (isType("object", v)) {
+      var i, k;
+      if (s.required) for (i = 0; i < s.required.length; i++) if (!(s.required[i] in v)) return at + "." + s.required[i] + " is missing";
+      if (s.properties) for (k in v) if (Object.prototype.hasOwnProperty.call(s.properties, k)) { var e = validate(s.properties[k], v[k], at + "." + k); if (e) return e; }
+    }
+    if (Array.isArray(v) && s.items) for (var j = 0; j < v.length; j++) { var e2 = validate(s.items, v[j], at + "[" + j + "]"); if (e2) return e2; }
+    return "";
+  }
+  /* null when allowed, else why not (the same rules Core applies) */
+  function check(op, name, value) {
+    var p = port(name);
+    if (!p) return "undeclared port " + name + " (add it to docs/ports.json)";
+    if (op === "pub") { if (p.type !== "tlm" && p.type !== "prm") return name + " is a " + p.type + " port"; if (p.owner !== ME) return ME + " does not own " + name + " (owner: " + p.owner + ")"; if (p.keyed) return name + " is keyed: only its owner's native side writes it"; }
+    if (op === "send" && p.type !== "cmd") return name + " is not a cmd port";
+    if (op === "log" && p.type !== "evr") return name + " is not an evr port";
+    if (op === "take") return p.type !== "cmd" ? name + " is not a cmd port" : p.owner !== ME ? "only " + p.owner + " clears " + name : null;
+    var json; try { json = JSON.stringify(value); } catch (e) { return "not JSON"; }
+    if (json == null) return "no value";
+    var max = p.maxBytes || 65536;
+    if (json.length > max) return "value over " + max + " bytes";
+    return validate(p.schema, value, "$") || null;
+  }
+  function answer(s) { var r = null; try { r = JSON.parse(s || "null"); } catch (e) { } return r && typeof r === "object" ? r : { ok: false, why: "Meridian Core did not answer (is it installed and up to date?)" }; }
+  function write(op, name, value) {
+    var why = check(op, name, value);
+    if (why) { try { console.warn("MeridianBus " + op + " " + name + ": " + why); } catch (e) { } return { ok: false, why: why }; }
+    var D = data(); if (!D) return { ok: false, why: "Meridian Core is not installed" };
+    if (typeof D[op] !== "function") return { ok: false, why: "this app's Core bridge has no " + op };
+    try { return answer(op === "take" ? D.take(name, value == null ? "" : String(value)) : D[op](name, JSON.stringify(value))); } catch (e) { return { ok: false, why: String(e) }; }
+  }
+
+  /* ---------- read and subscribe ---------- */
+  function read(name, key) {   /* key: the entry of a keyed port */
+    var D = data(); if (!D || !port(name)) return null;
+    try { var env = JSON.parse(D.get("port." + name, key == null ? "v" : String(key)) || "null"); return env && typeof env === "object" && "data" in env ? env : null; } catch (e) { return null; }
+  }
+  /* cmd and evr: every entry, oldest first, as {seq, at, from, data, key}. "from" is the app Core saw calling; data.from
+     is set to it, so a message cannot claim to be from another app */
+  function inbox(name) {
+    var D = data(); if (!D || !port(name)) return [];
+    var o = {}; try { o = JSON.parse(D.list("port." + name) || "{}"); } catch (e) { o = {}; }
+    return Object.keys(o).map(function (k) { try { var e = JSON.parse(o[k]); e.key = k; if (e.data && typeof e.data === "object") e.data.from = e.from; return e; } catch (x) { return null; } })
+      .filter(Boolean).sort(function (a, b) { return (a.seq || 0) - (b.seq || 0); });
+  }
+  var subs = {}, seen = {};
+  function fire(name) {
+    var list = subs[name]; if (!list || !list.length) return;
+    var p = port(name), env;
+    if (p && p.keyed) { list.slice().forEach(function (f) { try { f(); } catch (e) { } }); return; }
+    if (p && (p.type === "cmd" || p.type === "evr")) { var all = inbox(name); env = all.length ? all[all.length - 1] : null; }
+    else env = read(name);
+    if (!env || env.seq === seen[name]) return;
+    seen[name] = env.seq;
+    list.slice().forEach(function (f) { try { f(env.data, env); } catch (e) { } });
+  }
+  function subscribe(name, fn) {
+    if (!port(name)) { try { console.warn("MeridianBus subscribe: undeclared port " + name); } catch (e) { } return function () { }; }
+    (subs[name] = subs[name] || []).push(fn);
+    var D = data(); try { if (D && D.watch) D.watch("port." + name); } catch (e) { }
+    var env = !port(name).keyed && (port(name).type === "tlm" || port(name).type === "prm") ? read(name) : null;
+    if (env) { seen[name] = env.seq; try { fn(env.data, env); } catch (e) { } }
+    return function () { subs[name] = (subs[name] || []).filter(function (f) { return f !== fn; }); };
+  }
+
+  /* the one dispatcher for Core's change notices; the app's own handler keeps getting all of them */
+  var prev = W.__meridianData;
+  function onData(ns) {
+    ns = String(ns || "");
+    if (ns.indexOf("port.") === 0) fire(ns.slice(5));
+    if (typeof prev === "function") return prev.apply(this, arguments);
+  }
+  try { Object.defineProperty(W, "__meridianData", { configurable: true, get: function () { return onData; }, set: function (fn) { if (fn !== onData) prev = fn; } }); }
+  catch (e) { W.__meridianData = onData; }
+
+  W.MeridianBus = {
+    publish: function (name, value) { return write("pub", name, value); },
+    send: function (name, value) { return write("send", name, value); },
+    log: function (what, level) { return write("log", "evr.log", { what: String(what).slice(0, 200), level: level || "info" }); },
+    take: function (name, key) { return write("take", name, key); },   /* key from inbox(); none: all entries */
+    read: read, inbox: inbox, subscribe: subscribe,
+    check: check, ports: function () { return TOPOLOGY; }, me: function () { return ME; }
+  };
+})();

@@ -91,7 +91,7 @@ public final class ElevationServer {
              DataInputStream in = new DataInputStream(sock.getInputStream());
              DataOutputStream out = new DataOutputStream(sock.getOutputStream())) {
             JSONObject hello = Protocol.readFrame(in);
-            if (!token.equals(hello.optString("token", ""))) {
+            if (!TokenCheck.matches(token, hello.optString("token", ""))) {
                 writeError(out, "unauthorized");
                 return;
             }

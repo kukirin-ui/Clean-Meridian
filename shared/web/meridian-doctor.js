@@ -15,7 +15,7 @@
    Nothing here needs root.
 
    Chat and NullCloud: skill() is the model's instruction. The model answers with a JSON array of recipe ids; parsePlan() keeps
-   only ids from this library. The plan goes to Parallel through Meridian Core (MeridianData inbox.parallel); Parallel runs it
+   only ids from this library. The plan goes to Parallel through Meridian Core (the cmd.parallel port); Parallel runs it
    here and sends the result back to the app and chat thread it came from. */
 (function () {
   "use strict";
@@ -315,14 +315,15 @@
   var LOG_KEY = "m-doctor-learned", failedNow = {};
   function logGet() {
     var l = null;
-    try { if (window.MeridianData) l = JSON.parse(MeridianData.get("doctor", "learned") || "null"); } catch (e) { l = null; }
+    try { var e = window.MeridianBus && MeridianBus.read("prm.doctor"); l = e ? e.data : null; } catch (e) { l = null; }   /* the prm.doctor port */
     if (!l) try { l = JSON.parse(localStorage.getItem(LOG_KEY) || "null"); } catch (e) { l = null; }
     return l && typeof l === "object" ? l : {};
   }
   function logPut(l) {
     var s = JSON.stringify(l);
     try { localStorage.setItem(LOG_KEY, s); } catch (e) {}
-    try { if (window.MeridianData) MeridianData.put("doctor", "learned", s); } catch (e) {}
+    /* fixes run in Parallel, so Parallel owns the prm.doctor port; Chat and NullCloud read it */
+    try { if (window.MeridianBus && MeridianBus.me() === "parallel") MeridianBus.publish("prm.doctor", l); } catch (e) {}
   }
   function problemKey(area, findings) { return area + ":" + (findings || []).map(function (x) { return String(x).replace(/[\d.]+/g, "#").slice(0, 60); }).join("|"); }
   function record(area, findings, fixId, worked) {
@@ -422,23 +423,22 @@
   }
   /* Chat / NullCloud -> Parallel: the plan waits in Parallel's inbox in Meridian Core */
   function sendPlan(plan) {
-    if (!window.MeridianData) return false;
+    if (!window.MeridianBus) return false;
     var msg = { kind: "doctor-plan", id: "d" + Date.now().toString(36), from: plan.from || "", thread: plan.thread || "", ids: plan.ids || [], area: plan.area || "", note: String(plan.note || "").slice(0, 600), ts: Date.now() };
-    try { MeridianData.add("inbox.parallel", JSON.stringify(msg)); } catch (e) { return false; }
+    if (!MeridianBus.send("cmd.parallel", msg).ok) return false;
     try { if (window.MeridianPhone && MeridianPhone.openApp) MeridianPhone.openApp("com.meridian.parallel"); } catch (e) {}
     return msg.id;
   }
   function inbox(app, kind) {
-    if (!window.MeridianData) return [];
-    var box = {}; try { box = JSON.parse(MeridianData.list("inbox." + app) || "{}"); } catch (e) { box = {}; }
-    var out = [], keep = [];
-    Object.keys(box).forEach(function (k) { var m = null; try { m = JSON.parse(box[k]); } catch (e) { m = null; } if (m && m.kind === kind) out.push(m); else if (m) keep.push(box[k]); });
-    if (out.length) { try { MeridianData.clear("inbox." + app); keep.forEach(function (v) { MeridianData.add("inbox." + app, v); }); } catch (e) {} }
-    return out.sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); });
+    if (!window.MeridianBus) return [];
+    /* this app's cmd port: take only the entries of this kind, the rest stay for whoever reads them */
+    var out = [];
+    MeridianBus.inbox("cmd." + app).forEach(function (e) { if (e.data && e.data.kind === kind) { out.push(e.data); MeridianBus.take("cmd." + app, e.key); } });
+    return out;
   }
   function sendResult(plan, text, ok) {
-    if (!window.MeridianData || !plan || !plan.from) return;
-    try { MeridianData.add("inbox." + plan.from, JSON.stringify({ kind: "doctor-result", id: plan.id, thread: plan.thread || "", ok: !!ok, text: String(text || "").slice(0, 4000), ts: Date.now() })); } catch (e) {}
+    if (!window.MeridianBus || !plan || !plan.from) return;
+    try { MeridianBus.send("cmd." + plan.from, ({ kind: "doctor-result", id: plan.id, thread: plan.thread || "", ok: !!ok, text: String(text || "").slice(0, 4000), ts: Date.now() })); } catch (e) {}
   }
 
   /* ------------------------------------------------------------------ Parallel's page: areas, diagnosis, the fix ladder */

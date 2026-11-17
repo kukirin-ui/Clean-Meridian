@@ -55,6 +55,21 @@ public final class Data {
             return o.toString();
         } catch (Throwable e) { return ""; }
     }
+    /* Ports (docs/ports.json): Core checks every write (PortRules) and answers {"ok":true,"seq":n} or {"ok":false,"why":..} */
+    @JavascriptInterface public String pub(String port, String json) { return portAnswer(call("pub", "port." + port, null, json)); }
+    @JavascriptInterface public String send(String port, String json) { return portAnswer(call("send", "port." + port, null, json)); }
+    @JavascriptInterface public String log(String port, String json) { return portAnswer(call("log", "port." + port, null, json)); }
+    /** key: one entry of a cmd port (its key from list), "" for all of them */
+    @JavascriptInterface public String take(String port, String key) { return portAnswer(call("take", "port." + port, key == null || key.length() == 0 ? null : key, null)); }
+    private static String portAnswer(Bundle b) {
+        try {
+            org.json.JSONObject o = new org.json.JSONObject();
+            if (b == null) { o.put("ok", false); o.put("why", "Meridian Core did not answer"); }
+            else if (b.getString("err") != null) { o.put("ok", false); o.put("why", "method".equals(b.getString("err")) ? "Meridian Core is older than this app: update Core" : b.getString("err")); }
+            else { o.put("ok", b.getBoolean("ok", false)); if (b.getString("seq") != null) o.put("seq", Long.parseLong(b.getString("seq"))); }
+            return o.toString();
+        } catch (Throwable e) { return "{\"ok\":false}"; }
+    }
     @JavascriptInterface public String clear(String ns) { return call("clear", ns, null, null) != null ? "ok" : ""; }
 
     @JavascriptInterface

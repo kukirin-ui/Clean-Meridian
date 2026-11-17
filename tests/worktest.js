@@ -1,5 +1,5 @@
 /* Long work runs in Meridian Core's work service (window.MeridianWork -> com.meridian.core WorkService), results in Core's shared
-   data (work.<app>), so closing an app no longer kills it:
+   data (the tlm.work.<app> port), so closing an app no longer kills it:
    - Chat: a local model answer goes to Core (http to the model on this phone), not to the app's own agent; an answer that
      finished while Chat was closed is added to its chat when Chat is opened again
    - NullCloud: the model stream goes through Core; the text that grows in Core reaches the reader as it grows; Stop cancels in Core
@@ -38,7 +38,9 @@ function core(on) {
     watch: function (n) { if (watched.indexOf(n) < 0) watched.push(n); return "ok"; }
   };
   window.__starts = []; window.__cancels = [];
-  window.__set = function (app, id, rec) { window.MeridianData.put("work." + app, id, JSON.stringify(Object.assign({ kind: "x", text: "", code: 0, err: "", ms: 5, at: Date.now() }, rec))); };
+  /* Core's job entry: the keyed port tlm.work.<app>, stored as {seq, at, from, data} (docs/ports.json) */
+  window.__env = function (rec) { return JSON.stringify({ seq: Date.now(), at: Date.now(), from: "core", data: rec }); };
+  window.__set = function (app, id, rec) { window.MeridianData.put("port.tlm.work." + app, id, window.__env(Object.assign({ kind: "x", text: "", code: 0, err: "", ms: 5, at: Date.now() }, rec))); };
   window.MeridianWork = {
     available: function () { return "1"; },
     app: function () { return ""; },
@@ -62,6 +64,7 @@ const reopen = async p => { await p.evaluate(() => { const o = {}; for (let i = 
     await p.addInitScript({ path: path.join(__dirname, "bridges.js") });
     await p.addInitScript(keep);
     await p.addInitScript(core, withCore);
+    await p.addInitScript({ path: path.join(__dirname, "fakeports.js") });   /* Core's port methods (prm.games, tlm.watch) */
     for (const e of extra || []) await p.addInitScript(e.fn, e.arg);
     await p.goto("file://" + path.join(ROOT, "out/assets", app, "index.html"), { timeout: 60000 }); await p.waitForTimeout(1200);
     return { p: p, ctx: c };
@@ -105,7 +108,7 @@ const reopen = async p => { await p.evaluate(() => { const o = {}; for (let i = 
     const id = await p.evaluate(() => (window.__starts.filter(x => x.kind === "http").pop() || {}).id);
     await p.evaluate(i => { window.__set("chat", i, { state: "running", kind: "http" }); }, id);
     // Chat closes; Core finishes the answer in the meantime
-    await p.evaluate(i => { const db = JSON.parse(sessionStorage.getItem("core-db") || "{}"); db["work.chat"][i] = JSON.stringify({ state: "done", kind: "http", code: 200, text: JSON.stringify({ choices: [{ message: { content: "Done while closed." } }] }), err: "", ms: 9000, at: Date.now() }); sessionStorage.setItem("core-db", JSON.stringify(db)); }, id);
+    await p.evaluate(i => { const db = JSON.parse(sessionStorage.getItem("core-db") || "{}"); db["port.tlm.work.chat"][i] = JSON.stringify({ seq: 99, at: Date.now(), from: "core", data: { state: "done", kind: "http", code: 200, text: JSON.stringify({ choices: [{ message: { content: "Done while closed." } }] }), err: "", ms: 9000, at: Date.now() } }); sessionStorage.setItem("core-db", JSON.stringify(db)); }, id);
     await reopen(p); await p.waitForTimeout(1500);
     const msgs = await p.evaluate(() => (JSON.parse(localStorage.getItem("m-chat-threads")).find(x => x.id === "ca") || {}).messages || []);
     const m = msgs.filter(x => x.role === "assistant").pop() || {};
@@ -170,7 +173,7 @@ const reopen = async p => { await p.evaluate(() => { const o = {}; for (let i = 
     // closed while running, finished in Core, opened again
     await p.evaluate(() => { exec("Console", "sleep 60"); });
     const id = await waitJob();
-    await p.evaluate(i => { window.__set("parallel", i, { state: "running", kind: "termux" }); const db = JSON.parse(sessionStorage.getItem("core-db")); db["work.parallel"][i] = JSON.stringify({ state: "done", kind: "termux", text: "slept\n\nexit 0\n", code: 0, err: "", ms: 60000, at: Date.now() }); sessionStorage.setItem("core-db", JSON.stringify(db)); }, id);
+    await p.evaluate(i => { window.__set("parallel", i, { state: "running", kind: "termux" }); const db = JSON.parse(sessionStorage.getItem("core-db")); db["port.tlm.work.parallel"][i] = JSON.stringify({ seq: 99, at: Date.now(), from: "core", data: { state: "done", kind: "termux", text: "slept\n\nexit 0\n", code: 0, err: "", ms: 60000, at: Date.now() } }); sessionStorage.setItem("core-db", JSON.stringify(db)); }, id);
     await reopen(p); await p.waitForTimeout(1800);
     const back = await p.evaluate(() => ({ last: (blocks[blocks.length - 1] || {}).out || "", cmd: (blocks[blocks.length - 1] || {}).cmd, pend: JSON.parse(localStorage.getItem("p-core-pending") || "[]").length }));
     ok(/slept/.test(back.last) && back.cmd === "sleep 60" && !back.pend, "a command that finished while Parallel was closed shows in the console", JSON.stringify(back).slice(0, 120));
@@ -252,12 +255,12 @@ const reopen = async p => { await p.evaluate(() => { const o = {}; for (let i = 
       const n = window.__mf.calls.length;
       const d = document.createElement("div"); d.id = "gptest"; d.innerHTML = profilesPage(); document.body.prepend(d); bindProfiles();
       document.getElementById("gpwatch").click();
-      return { starts: window.__starts, profiles: window.__db.gaming && window.__db.gaming.profiles, native: window.__mf.calls.slice(n).filter(c => c.method === "profilesWatch").map(c => c.args[0]) };
+      return { starts: window.__starts, profiles: JSON.stringify(window.__portRows("prm.games")), native: window.__mf.calls.slice(n).filter(c => c.method === "profilesWatch").map(c => c.args[0]) };
     });
     const w = r.starts.find(s => s.kind === "watch");
-    ok(/com\.game/.test(r.profiles || "") , "the game profiles are in Core's shared data");
+    ok(/"from":"gaming"/.test(r.profiles || "") && /com\.game/.test(r.profiles || ""), "the game profiles are on Gaming's prm.games port in Core");
     ok(w && w.o.on === true && r.native.join() === "0", "Watch starts Core's watch and stops Gaming's own", JSON.stringify({ w: w, native: r.native }));
-    const st = await p.evaluate(() => { MeridianData.put("core", "watch", "on"); MeridianData.put("core", "watch.prev", "com.game\n128 1 1 60000 0"); return gpStatus(); });
+    const st = await p.evaluate(() => { window.__portPut("tlm.watch", { on: true, game: "com.game" }, "core"); return gpStatus(); });
     ok(st.watch === true && st.active === "com.game", "Gaming shows Core's watch and the active game", JSON.stringify(st));
     const off = await p.evaluate(() => { const n = window.__starts.length; gpSave([]); return window.__starts.slice(n).filter(s => s.kind === "watch").map(s => s.o.on); });
     ok(off.join() === "false", "deleting the last profile switches Core's watch off");

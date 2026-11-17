@@ -32,6 +32,14 @@ import org.json.JSONObject;
  *                                      row comes back to be merged.
  * Row times only grow (tick()), so "since" never misses a row written in the same millisecond.
  * Each change notifies content://com.meridian.core.data/<namespace>, so an open app sees it at once (no polling).
+ * Ports (suite plan, Phase B): namespaces "port.<name>" are the family's typed ports, declared in docs/ports.json and checked
+ * by PortRules before every write. Plain put/del/putif/add/clear on them is refused; they take:
+ *   pub  {v}  -> {ok, seq} | {err}   tlm and prm ports, the owner only: replaces the value
+ *   pub  {k,v} -> {ok, seq} | {err}  keyed ports (one entry per job id), the owner only: replaces entry k; newest 100 kept
+ *   send {v}  -> {ok, seq} | {err}   cmd ports, any family app: one more entry (newest 100 kept)
+ *   log  {v}  -> {ok, seq} | {err}   evr ports, any family app: one more entry (newest 100 kept)
+ *   take {k}  -> {ok} | {err}        cmd ports, the owner only: removes entry k after reading it ("" or none: all of them)
+ * The stored value is {seq, at, from, data}; seq only grows per port, "from" is the app Android says is calling.
  * Namespaces in use: brain (Chat's current model), learned (learned cards), commands (each app's published commands),
  * inbox.<app> (results and notes for that app).
  */
@@ -72,6 +80,44 @@ public class FamilyDataProvider extends ContentProvider {
 
     @Override public boolean onCreate() { db = open(getContext()); return true; }
 
+    /** A write to a port: PortRules decides, Core numbers it (seq per port, kept in namespace "portseq"). */
+    private static Bundle port(Context ctx, SQLiteDatabase d, String method, String ns, String k, String v, String app) {
+        Bundle out = new Bundle();
+        String name = ns.substring(5);
+        if (!"pub".equals(method) && !"send".equals(method) && !"log".equals(method) && !"take".equals(method)) {
+            out.putString("err", name + " is a port: use pub, send, log or take"); return out;
+        }
+        String why = PortRules.check(method, name, app, v);
+        if (why == null && "pub".equals(method)) why = PortRules.checkKey(name, k);
+        if (why != null) { out.putString("err", why); return out; }
+        boolean keyed = PortRules.keyed(name);
+        if ("take".equals(method)) {
+            if (k == null || k.length() == 0) d.delete("data", "ns=?", new String[] { ns });
+            else d.delete("data", "ns=? AND k=?", new String[] { ns, k });
+            out.putBoolean("ok", true); notifyNs(ctx, ns); return out;
+        }
+        long seq;
+        d.beginTransaction();
+        try {
+            Cursor c = d.rawQuery("SELECT v FROM data WHERE ns='portseq' AND k=?", new String[] { name });
+            long last = 0;
+            try { if (c.moveToFirst()) last = Long.parseLong(c.getString(0)); } catch (NumberFormatException e) { last = 0; } finally { c.close(); }
+            seq = last + 1;
+            long t = tick();
+            ContentValues sv = new ContentValues(); sv.put("ns", "portseq"); sv.put("k", name); sv.put("v", String.valueOf(seq)); sv.put("t", t);
+            d.insertWithOnConflict("data", null, sv, SQLiteDatabase.CONFLICT_REPLACE);
+            ContentValues cv = new ContentValues(); cv.put("ns", ns);
+            cv.put("k", "pub".equals(method) ? (keyed ? k : "v") : String.format(java.util.Locale.ROOT, "%012d", seq));
+            cv.put("v", PortRules.envelope(seq, System.currentTimeMillis(), app, v)); cv.put("t", t);
+            d.insertWithOnConflict("data", null, cv, SQLiteDatabase.CONFLICT_REPLACE);
+            if (!"pub".equals(method)) d.execSQL("DELETE FROM data WHERE ns=? AND k NOT IN (SELECT k FROM data WHERE ns=? ORDER BY k DESC LIMIT " + KEEP + ")", new Object[] { ns, ns });
+            else if (keyed) d.execSQL("DELETE FROM data WHERE ns=? AND k NOT IN (SELECT k FROM data WHERE ns=? ORDER BY t DESC LIMIT " + KEEP + ")", new Object[] { ns, ns });
+            d.setTransactionSuccessful();
+        } finally { d.endTransaction(); }
+        out.putBoolean("ok", true); out.putString("seq", String.valueOf(seq)); notifyNs(ctx, ns);
+        return out;
+    }
+
     private static void notifyNs(Context c, String ns) {
         try { c.getContentResolver().notifyChange(Uri.parse("content://" + AUTHORITY + "/" + ns), null); } catch (Throwable t) { }
     }
@@ -79,7 +125,9 @@ public class FamilyDataProvider extends ContentProvider {
     @Override
     public Bundle call(String method, String ns, Bundle x) {
         if (getContext().checkCallingOrSelfPermission(PERM) != PackageManager.PERMISSION_GRANTED) throw new SecurityException("FAMILY_PREFS needed");
-        return handle(getContext(), method, ns, x);
+        String pkg = null;
+        try { pkg = getCallingPackage(); } catch (Throwable t) { pkg = null; }
+        return handle(getContext(), method, ns, x, PortRules.appOf(pkg));
     }
 
     /** Every value of a namespace (Core's own code: the daily look at the learned cards). */
@@ -91,12 +139,31 @@ public class FamilyDataProvider extends ContentProvider {
     }
 
     /** The API itself. The provider checks the family permission first; Core's own page (HubData) calls it directly, as Core. */
-    public static Bundle handle(Context ctx, String method, String ns, Bundle x) {
+    public static Bundle handle(Context ctx, String method, String ns, Bundle x) { return handle(ctx, method, ns, x, "core"); }
+
+    /** Core's own port writes (the capability probe): checked by the same rules, as app "core". */
+    public static Bundle publish(Context ctx, String port, String json) { return publish(ctx, port, null, json); }
+    /** key: the entry of a keyed port (a job id); null for a port with one value. The answer has "err" when the rules refused it. */
+    public static Bundle publish(Context ctx, String port, String key, String json) {
+        Bundle x = new Bundle(); x.putString("v", json); if (key != null) x.putString("k", key);
+        return handle(ctx, "pub", "port." + port, x, "core");
+    }
+    /** Core's own read of a port: the data only (the value of the stored envelope), or null. key: as for publish. */
+    public static String portData(Context ctx, String port, String key) {
+        String env = read(ctx, "port." + port, key == null ? "v" : key);
+        if (env == null) return null;
+        try { Object d = new JSONObject(env).opt("data"); return d == null || d == JSONObject.NULL ? null : d.toString(); } catch (Throwable t) { return null; }
+    }
+
+    /** app: the calling family app ("chat"), from the package Android reports; null when it is not one. */
+    static Bundle handle(Context ctx, String method, String ns, Bundle x, String app) {
         Bundle out = new Bundle();
         if (ns == null || ns.length() == 0 || ns.length() > 64) { out.putString("err", "namespace"); return out; }
         String k = x == null ? null : x.getString("k"), v = x == null ? null : x.getString("v");
         SQLiteDatabase d = open(ctx).getWritableDatabase();
         long now = System.currentTimeMillis();
+        if ("portseq".equals(ns) && !"get".equals(method) && !"list".equals(method) && !"since".equals(method)) { out.putString("err", "portseq is Core's"); return out; }
+        if (ns.startsWith("port.") && !"get".equals(method) && !"list".equals(method) && !"since".equals(method)) return port(ctx, d, method, ns, k, v, app);
         if ("get".equals(method)) {
             Cursor c = d.rawQuery("SELECT v FROM data WHERE ns=? AND k=?", new String[] { ns, k == null ? "" : k });
             try { if (c.moveToFirst()) out.putString("v", c.getString(0)); } finally { c.close(); }

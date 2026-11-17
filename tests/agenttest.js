@@ -19,8 +19,9 @@ const LEARN = (title, method, extra) => "LEARN_CARD\nTitle: " + title + "\nInten
   vm.runInContext(fs.readFileSync(A("www/meridian-knowledge.js"), "utf8"), ctx);
   vm.runInContext(fs.readFileSync(A("www/meridian-learn.js"), "utf8"), ctx);
   const ML = W.MeridianLearn, K = W.MeridianKnowledge;
-  const copies = ["www", "www_gaming", "www_parallel", "www_nullcloud"].map(d => fs.readFileSync(A(d + "/meridian-learn.js"), "utf8"));
-  ok(copies.every(c => c === copies[0]), "meridian-learn.js is one file in Chat, Gaming, Parallel and NullCloud");
+  const copies = ["www", "www_parallel", "www_nullcloud"].map(d => fs.readFileSync(A(d + "/meridian-learn.js"), "utf8"));
+  ok(copies.every(c => c === copies[0]), "meridian-learn.js is one file in Chat, Parallel and NullCloud");
+  ok(!fs.existsSync(A("www_gaming/meridian-learn.js")) && !fs.existsSync(A("www_gaming/meridian-knowledge.js")), "Phase C: Gaming carries no knowledge and no learned cards");
   /* 2026-11-16: Core carries meridian-learn.js for the owner's Merge review of the shared cards; it still has no model and no pack */
   const hubLearn = fs.existsSync(A("hub/meridian-learn.js")) ? fs.readFileSync(A("hub/meridian-learn.js"), "utf8") : "";
   const hubJs = ["index.html", "hub.js", "core.js", "hub-knowledge.js"].map(f => fs.existsSync(A("hub/" + f)) ? fs.readFileSync(A("hub/" + f), "utf8") : "").join("\n");
@@ -176,60 +177,25 @@ const keepCore = async p => { CORE = await p.evaluate(() => window.__coreDb); };
     await keepCore(p); await p.close();
   }
 
-  /* ===== Gaming: Tools > Meridian agent ===== */
+  /* ===== Gaming has no agent and no cards (Phase C); a card saved in Chat is the one the others must see ===== */
   let gamingCard = "";
   {
-    const p = await page("www_gaming", [[() => localStorage.clear(), null], [coreMock, CORE]]);
-    ok(await p.evaluate(() => !!window.MeridianLearn && !!window.MeridianKnowledge && document.querySelectorAll('script[src="meridian-learn.js"]').length === 1), "Gaming: meridian-learn.js loads next to the pack");
-    const reqs = [];
-    await p.route("http://127.0.0.1:8080/**", route => {
-      const body = JSON.parse(route.request().postData() || "{}"); reqs.push(body);
-      const content = reqs.length === 1 ? "Bok! Grijanje: smanji FPS u profilu igre. Naredbu za llama-bench pokreni u Parallelu.\nOPEN_APP: parallel\n\n" + LEARN("Game profile for hot phones", "lower the FPS cap in the game profile\nwatch the CPU temperature in Gaming live") : "Ok.";
-      route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify({ choices: [{ message: { content: content } }] }) });
-    });
-    await p.click('nav [data-view="tools"], [data-view="tools"]'); await p.waitForTimeout(400);
-    ok(!!(await p.$("[data-g4agent]")), "Gaming: Tools has 'Meridian agent'");
-    await shot(p, "gaming-tools-agent");
-    await p.click("[data-g4agent]"); await p.waitForTimeout(200);
-    ok(!!(await p.$("#g4agent #g4aq")), "Gaming: the agent sheet opens");
-    await p.fill("#g4aq", "Mobitel mi se pregrijava dok igram, što da napravim?"); await p.click('[data-g4ax="send"]');
-    await p.waitForFunction(() => !G4.agent.busy, null, { timeout: 10000 }); await p.waitForTimeout(200);
-    const q = reqs[0] || { messages: [] }, gsys = (q.messages[0] || {}).content || "", gu = (q.messages[q.messages.length - 1] || {}).content || "";
-    ok(/^You are the Meridian agent in Meridian Gaming/.test(gsys) && /Croatian/.test(gsys) && /LEARN_CARD/.test(gsys) && /OPEN_APP/.test(gsys) && /You cannot run commands or change settings/.test(gsys), "Gaming: any model gets the agent layer with Gaming's tools line", gsys.slice(0, 70));
-    ok(/pregrijava/.test(gu) && (/--- CARD /.test(gu) || /INDEX SEARCH: NO CARD/.test(gu)), "Gaming: the question goes with the library search (cards or NO CARD)", (gu.match(/--- CARD \S+/g) || ["NO CARD"]).join(","));
-    const gl = await p.evaluate(() => JSON.parse(localStorage.getItem("m-learned") || "[]"));
-    const gc = gl.find(c => /Game profile for hot phones/.test(c.title)); gamingCard = gc ? gc.id : "";
-    ok(gc && gc.from === "model:gaming" && gc.grade === "UNFILLED", "Gaming: LEARN_CARD saved as learned", gamingCard);
-    const sheet = await p.evaluate(() => document.getElementById("g4agent").innerText);
-    ok(/Bok! Grijanje/.test(sheet) && !/LEARN_CARD|OPEN_APP/.test(sheet) && /Saved as learned card L-/.test(sheet), "Gaming: the answer without the block, with 'Saved as learned card'");
-    ok(!(await opens(p)).length && !!(await p.$('#g4agent [data-ml-open="com.meridian.parallel"]')), "Gaming: 'Open Parallel' button; nothing opened by itself");
-    ok((await p.evaluate(() => document.getElementById("g4aq").value)) === "", "Gaming: the message field is empty after Send");
-    await shot(p, "gaming-agent-open-parallel");
-    await p.click('#g4agent [data-ml-open="com.meridian.parallel"]'); await p.waitForTimeout(150);
-    ok((await opens(p)).join() === "com.meridian.parallel", "Gaming: a tap opens Parallel");
-    /* through Core's work service when Core is there: the request goes to Core, the answer comes from work.gaming */
-    await p.evaluate(() => {
-      window.__work = [];
-      window.MeridianWork = { available: () => "1", cancel: () => "ok", start: (k, id, json) => { window.__work.push({ k: k, id: id, o: JSON.parse(json) });
-        setTimeout(() => MeridianData.put("work.gaming", id, JSON.stringify({ state: "done", code: 200, text: JSON.stringify({ choices: [{ message: { content: "Hladnije je s nižim FPS-om." } }] }) })), 50); return "ok"; } };
-    });
-    const n0 = reqs.length;
-    await p.evaluate(() => G4.agentAsk("A sada?")); await p.waitForFunction(() => !G4.agent.busy, null, { timeout: 10000 });
-    const w = await p.evaluate(() => window.__work[0]);
-    ok(w && w.k === "http" && /127\.0\.0\.1:8080\/v1\/chat\/completions/.test(w.o.url) && JSON.parse(w.o.body).messages.length >= 3 && reqs.length === n0, "Gaming: with Core the request runs in Core's work service, with the earlier turns");
-    ok(/Hladnije je s nižim FPS-om/.test(await p.evaluate(() => document.getElementById("g4agent").innerText)), "Gaming: Core's answer is shown");
-    await p.evaluate(() => { G4.bn.err = "llama-bench is not installed. In Termux: pkg install llama-cpp"; });
-    ok(/data-ml-open="com.meridian.parallel"/.test(await p.evaluate(() => G4.benchHtml())), "Gaming: 'llama-bench is not installed' offers Open Parallel");
-    ok(await p.evaluate(() => document.documentElement.scrollWidth <= 340), "Gaming: no sideways scroll at 340 px");
-    ok(!p.errs.length, "Gaming: no console errors", p.errs.slice(0, 2).join(" | "));
+    const g = await page("www_gaming", [[() => localStorage.clear(), null], [coreMock, CORE]]);
+    await g.click('nav [data-view="tools"], [data-view="tools"]'); await g.waitForTimeout(400);
+    ok(!(await g.$("[data-g4agent]")) && !(await g.$("[data-kpack]")) && !(await g.evaluate(() => !!window.MeridianLearn || !!window.MeridianKnowledge)), "Gaming: no Meridian agent, no recipe library, no cards");
+    ok(!g.errs.length, "Gaming: no console errors", g.errs.slice(0, 2).join(" | "));
+    await keepCore(g); await g.close();
+    const p = await page("www", [[coreMock, CORE]]);
+    gamingCard = await p.evaluate(() => { MeridianLearn.save({ title: "Game profile for hot phones", intent: "phone overheats while gaming", context: "Gaming", method: "lower the frame rate in the game profile", cat: "phone", sources: ["https://example.com"] }); const c = MeridianLearn.all().find(x => x.title === "Game profile for hot phones"); return c ? c.id : ""; });
+    ok(!!gamingCard, "Chat: a learned card is saved for the others", gamingCard);
     await keepCore(p); await p.close();
   }
 
-  /* ===== Parallel: fix sheet, plan (online), mesh, Console assistant ===== */
+  /* ===== Parallel: fix sheet, plan (online), Console assistant ===== */
   {
     const p = await page("www_parallel", [[() => localStorage.clear(), null], [coreMock, CORE]]);
     const shared = await p.evaluate(() => MeridianLearn.all().map(c => c.id));
-    ok(gamingCard && shared.indexOf(gamingCard) >= 0, "Parallel: the card Gaming saved is here through Core", shared.join(","));
+    ok(gamingCard && shared.indexOf(gamingCard) >= 0, "Parallel: the card Chat saved is here through Core", shared.join(","));
     await p.evaluate(() => { window.__prompts = []; window.quietRetry = function (script, done) { window.__prompts.push(script); if (/llama-cli/.test(script)) done("MODEL test.gguf\npkg update\n" + "LEARN_CARD\nTitle: Mirror first\nIntent: fix unable to locate\nContext: Termux\nMethod: termux-change-repo then pkg update\nSources: UNFILLED\nCategory: termux\nEND_CARD\nOPEN_APP: chat\nexit 0"); }; });
     await p.evaluate(() => window.pmOpenFix({ cmd: "pkg install llama-cpp", out: "E: Unable to locate package llama-cpp\nexit 100" }, null)); await p.waitForTimeout(300);
     await p.evaluate(() => document.getElementById("pmfixask").click()); await p.waitForTimeout(300);
@@ -251,12 +217,8 @@ const keepCore = async p => { CORE = await p.evaluate(() => window.__coreDb); };
     ok(a0 && /^You are the Meridian agent in Parallel/.test(a0.goal) && /zork the quux/.test(a0.goal), "Parallel plan: the online model gets the one-line agent layer first");
     await p.evaluate(t => window.onAskDone(t, JSON.stringify({ answer: "Ovo čita NullCloud.\nOPEN_APP: nullcloud", steps: [] })), a0 && a0.t); await p.waitForTimeout(100);
     ok(/data-ml-open="com.meridian.nullcloud"/.test(await p.evaluate(() => document.getElementById("steps").innerHTML)), "Parallel plan: OPEN_APP in the answer gives 'Open NullCloud'");
-    /* the mesh */
-    const mesh = await p.evaluate(() => { window.meshPickModels = () => [{ file: "/data/data/com.termux/files/home/models/test.gguf" }]; return meshOrchestrator("fix unable to locate mirror", { id: "S-1", title: "Test skill", how: "do it", proof: "see it" }, null); });
-    ok(/You are the Meridian agent in Parallel/.test(mesh) && /Learned cards/.test(mesh), "Parallel mesh: the agent layer and the learned cards (memory) go in the mesh prompt");
-    await p.evaluate(() => { if (!document.getElementById("meshlog")) { const d = document.createElement("pre"); d.id = "meshlog"; document.body.appendChild(d); } window.MeridianPhone.meshSpeak = function (t) { window.__spoken = t; };
-      meshCatchAnswer("MERIDIAN_MESH_ANSWER\nZa grijanje otvori Gaming.\nOPEN_APP: gaming\nMERIDIAN_MESH_ANSWER_END\n"); });
-    ok(/data-ml-open="com.meridian.shell.gaming"/.test(await p.evaluate(() => (document.getElementById("meshopen") || {}).innerHTML || "")), "Parallel mesh: OPEN_APP in the mesh answer gives 'Open Meridian Gaming' under the mesh log");
+    /* Phase C: the hidden mesh is gone from Parallel */
+    ok(await p.evaluate(() => typeof meshOrchestrator === "undefined" && typeof meshCatchAnswer === "undefined"), "Parallel: the hidden mesh is removed");
     /* the Console assistant (one command): the one-line layer */
     const src = fs.readFileSync(A("www_parallel/index.html"), "utf8");
     ok(/var sys = \(window\.pmAgent \? window\.pmAgent\("mini"\)/.test(src) && /var goal = \(window\.pmAgent \? window\.pmAgent\("mini"\)/.test(src), "Parallel Console assistant: offline and online prompts start with the one-line layer");
@@ -277,7 +239,7 @@ const keepCore = async p => { CORE = await p.evaluate(() => window.__coreDb); };
       over["NC.termux"] = () => "sent"; over["NC.termuxJob"] = () => "sent";
     };
     const p = await page("www_nullcloud", [[() => localStorage.clear(), null], [coreMock, CORE], [PH, null]]);
-    ok(gamingCard && (await p.evaluate(() => MeridianLearn.all().map(c => c.id))).indexOf(gamingCard) >= 0, "NullCloud: the card Gaming saved is here through Core");
+    ok(gamingCard && (await p.evaluate(() => MeridianLearn.all().map(c => c.id))).indexOf(gamingCard) >= 0, "NullCloud: the card Chat saved is here through Core");
     await p.evaluate(() => { cfg.mode = "solo"; saveCfg(); checkEngine(); }); await p.waitForTimeout(300);
     await p.evaluate(() => { state.output = ""; go("read"); state.action = "ask"; render(); }); await p.waitForTimeout(200);
     await p.fill("#src", "https://example.org/mirrors"); await p.fill("#q", "pkg install fails with E: Unable to locate package, what now?");

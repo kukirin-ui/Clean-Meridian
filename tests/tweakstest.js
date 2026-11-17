@@ -49,20 +49,18 @@ const DATA = () => {
       const lv = function (id) { const c = noRoot.filter(function (x) { return x.id === id; })[0]; return c ? c.level : "missing"; };
       const res = { cpumax: lv("cpumax0"), cpugov: lv("cpugov0"), cpulock: lv("cpulock"), profile: lv("profile"), zram: lv("zram"), drop: lv("drop"),
         okCore: accOk("core"), okRoot: accOk("root"), badge: accLabel("core"), html: tuneCtlHtml(noRoot.filter(function (x) { return x.id === "cpumax0"; })[0]) };
-      tune.access = { core: true, su: true };
+      /* root comes from Core's probe (cap.now through MeridianCap), not from a flag the page sets */
+      const has = MeridianCap.has; MeridianCap.has = function () { return true; };
       res.zramRoot = tuneControls().some(function (x) { return x.id === "zram"; });
-      tune.access = { core: true, su: false };
-      corePublish();
-      res.pub = JSON.parse(MeridianData.get("commands", "gaming") || "{}");
+      MeridianCap.has = has;
+      res.pub = (typeof corePublish === "function") || /"commands"/.test(document.documentElement.innerHTML);   /* Phase C: no copy for other apps */
       return res;
     });
     ok(r.cpumax === "core" && r.cpugov === "core" && r.cpulock === "core", "Gaming: cluster limits run through Core without root", JSON.stringify([r.cpumax, r.cpugov, r.cpulock]));
     ok(r.okCore && !r.okRoot, "Gaming: Core is enough for the cluster limits; root-only stays root-only");
     ok(!/Root only/.test(r.html) && /No root/.test(r.badge) && !/>tuneCoreNote</.test(r.html), "Gaming: no Root only label on a cluster limit", r.badge);
     ok(r.zram === "missing" && r.drop === "missing" && r.zramRoot, "Gaming: root-only controls show only when root answers");
-    ok(r.pub.cpumax0 && r.pub.cpumax0.opts && r.pub.cpumax0.opts["1248000"] && r.pub.cpumax0.level === "core", "Gaming: the cluster limits are shared with the family", Object.keys(r.pub).join(","));
-    ok(r.pub.profile && r.pub.profile.opts && r.pub.profile.opts.cool, "Gaming: the Clock profile is shared too");
-    ok(!r.pub.zram && !r.pub.drop, "Gaming: root-only controls are not shared");
+    ok(!r.pub, "Gaming keeps its tweaks: no copy is published for other apps (Phase C)");
     ok(errs.length === 0, "Gaming: no page errors", errs.join(" | "));
     await p.close();
   }

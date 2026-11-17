@@ -1,10 +1,10 @@
 /* Meridian family roster and command catalog (Chat, 2026-11-13). The start of the command layer, not the whole of it.
    - roster(): which of the five apps are on THIS phone, read every time (MeridianFamilyUi.status from the family shell,
      else MeridianPhone.appInstalled). Nothing assumes all five are there.
-   - catalog(): the named commands Chat can really use now, per app, with ready / why-not. What is not wired says so:
-     Parallel publishes no commands yet (it gets an Open button only, unless it starts publishing in Core "commands").
+   - catalog(): the named commands Chat can really use now, per app, with ready / why-not. What is not wired says so.
+     Chat keeps no copy of Gaming's settings: Gaming owns them (a change from Chat will be a request on its cmd.gaming port).
    - answer(text): the typed commands Chat answers itself (family: apps, family: commands, core: status) and the plain
-     "not installed / Core missing / not commandable yet" replies; null = not handled here (chat.js runs gaming: and nullcloud:).
+     "not installed / Core missing / not commandable yet" replies; null = not handled here (chat.js sends nullcloud:).
    - promptLine(size): the live roster and the commands for the model, so it only offers apps that are installed.
    - proposals(reply): RUN_COMMAND: lines a model wrote → buttons the person taps (and confirms); the model never runs them.
    Changing anything still goes through the person's tap and Core; Termux/agent commands keep their own yes. */
@@ -42,9 +42,6 @@
   }
   function roster() { return APPS.map(function (a) { var s = state(a); return { id: a.id, name: a.name, pkg: a.pkg, state: s, installed: s !== "missing" }; }); }
   function has(id) { var a = app(id); return !!a && state(a) !== "missing"; }
-  function published(id) {
-    try { if (!window.MeridianData) return {}; var o = JSON.parse(MeridianData.get("commands", id) || "{}"); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; }
-  }
 
   /* ---- the catalog: one entry per command Chat knows, with ready and why-not */
   function catalog() {
@@ -55,19 +52,11 @@
     add("chat", "family: cluster", "read", !!window.MeridianClusterSwitch, "no cluster sheet in this app",
       "the cluster phones, which are up, and who would take which job by role (sends nothing)");
     add("core", "core: status", "read", true, "", "is Core installed, sharing data, helper running");
-    var gNames = Object.keys(published("gaming"));
-    var gWhy = !has("gaming") ? ("Gaming is not installed")
-      : !c.installed ? ("needs Meridian Core (not installed)")
-      : !c.data ? ("Core is not sharing data")
-      : !gNames.length ? ("Gaming has not published its commands yet (open Gaming once with Core running)")
-      : !c.helper ? ("Core's helper is not running (open Core and connect)") : "";
-    add("gaming", "gaming: list", "read", has("gaming") && c.data && gNames.length, gWhy, "Gaming's commands from Core");
-    add("gaming", "gaming: <command> <option>", "change", !gWhy, gWhy, "runs a Gaming command through Core, after you send or tap it");
     add("nullcloud", "nullcloud: <action> <url>", "handoff", has("nullcloud"), "NullCloud is not installed",
       "leaves a task in NullCloud's inbox (through Core) or opens NullCloud; the result stays in NullCloud");
-    var pNames = Object.keys(published("parallel"));
-    add("parallel", pNames.length ? "parallel: <command> <option>" : "parallel: —", pNames.length ? "change" : "stub",
-      has("parallel") && pNames.length && c.helper, !has("parallel") ? ("Parallel is not installed") : ("Parallel does not publish commands yet; Chat can only open it"),
+    add("gaming", "gaming: —", "stub", false, !has("gaming") ? "Gaming is not installed" : "Gaming's settings are changed in Gaming; Chat can only open it",
+      "changing Gaming's settings from Chat: not wired yet (it will go through Core)");
+    add("parallel", "parallel: —", "stub", false, !has("parallel") ? "Parallel is not installed" : "Parallel cannot be driven from Chat yet; Chat can only open it",
       "plan, build, run: not wired yet");
     return out;
   }
@@ -78,7 +67,7 @@
     var r = roster(), n = r.filter(function (a) { return a.installed; }).length, c = coreInfo();
     var lines = r.map(function (a) { return "- " + a.name + ": " + L[a.state]; });
     var head = ("On this phone: " + n + " of the 5 Meridian apps.");
-    var tail = !c.installed ? (("Without Meridian Core there is no system access and no shared data: Gaming commands from Chat do not work" + (has("nullcloud") ? ", NullCloud can only be opened." : ".")))
+    var tail = !c.installed ? (("Without Meridian Core there is no system access and no shared data" + (has("nullcloud") ? ": NullCloud can only be opened." : ".")))
       : !c.helper ? ("Core is installed but its helper is not running: commands that change the system wait until you connect it.") : "";
     return head + "\n" + lines.join("\n") + (tail ? "\n\n" + tail : "");
   }
@@ -114,14 +103,10 @@
     if (who === "core") return coreText();
     var a = app(who);
     if (!has(who)) return a.name + (" is not installed on this phone, so Chat did not run anything.");
-    if (who === "gaming") {
-      var c = coreInfo();
-      if (!c.installed) return "Gaming's commands run through Meridian Core, and Core is not installed. Chat did not run anything.";
-      if (!c.data) return "Meridian Core is not sharing data, so Gaming's command list is not reachable. Open Core, then try again.";
-      return null;
-    }
-    if (who === "parallel" && !Object.keys(published("parallel")).length)
-      return "Parallel is installed but does not publish commands yet, so Chat cannot drive it. Chat can only open it (an Open button under a reply, or the apps drawer). Nothing ran.";
+    if (who === "gaming")
+      return "Gaming's settings are changed in Gaming. Changing them from Chat is not wired yet (it will go through Meridian Core). Nothing ran.";
+    if (who === "parallel")
+      return "Parallel cannot be driven from Chat yet. Chat can only open it (an Open button under a reply, or the apps drawer). Nothing ran.";
     return null;
   }
 
@@ -133,11 +118,11 @@
     var cmds = catalog().filter(function (x) { return x.ready && x.kind !== "read"; }).map(function (x) { return x.how; });
     return "APPS ON THIS PHONE (checked by the app now, not assumed): " + have + "." + (!c.installed ? " Meridian Core is missing: no system access or shared data; say so if a task needs it." : !c.helper ? " Core's helper is not running: system changes wait until the user connects it." : "")
       + " Only offer or hand off to installed apps; for a missing one say plainly it is not installed."
-      + (cmds.length ? " Commands the user can run: " + cmds.join("; ") + ". To propose one, end with one line RUN_COMMAND: <app>: <command> <option> (for example RUN_COMMAND: gaming: list). The user gets a Run button and confirms; never say it ran." : " No app commands are ready on this phone right now.")
+      + (cmds.length ? " Commands the user can run: " + cmds.join("; ") + ". To propose one, end with one line RUN_COMMAND: <app>: <command> <option> (for example RUN_COMMAND: nullcloud: summary https://example.org). The user gets a Run button and confirms; never say it ran." : " No app commands are ready on this phone right now.")
       + (has("parallel") ? " Parallel cannot be commanded yet (Open button only)." : "");
   }
   var RUN_RX = /^[ \t>*_`-]*RUN_COMMAND[*_`]*\s*:\s*[*_`]*\s*([a-z]+)\s*:?\s*([^`*\n]*?)[*_`]*\s*$/i;
-  /* reply → { clean, cmds: ["gaming: restrict 0,0"], refused: ["…why…"] } */
+  /* reply → { clean, cmds: ["nullcloud: summary https://…"], refused: ["…why…"] } */
   function proposals(reply) {
     var keep = [], cmds = [], refused = [];
     String(reply || "").split("\n").forEach(function (l) {
@@ -147,7 +132,6 @@
       if (!a || who === "chat" || who === "core") { refused.push(cmd + (" — not a known command")); return; }
       if (!has(who)) { refused.push(cmd + " — " + a.name + (" is not installed")); return; }
       var row = catalog().filter(function (x) { return x.app === who && x.kind !== "read"; })[0];
-      if (who === "gaming" && /^(list|help|\?)?$/i.test(rest)) row = catalog().filter(function (x) { return x.how === "gaming: list"; })[0];
       if (!row || !row.ready) { refused.push(cmd + " — " + (row ? row.why : ("not ready"))); return; }
       if (cmds.indexOf(cmd) < 0 && cmds.length < 3) cmds.push(cmd);
     });
@@ -155,5 +139,5 @@
   }
 
   window.MeridianRoster = { apps: APPS, roster: roster, has: has, core: coreInfo, catalog: catalog, answer: answer, promptLine: promptLine,
-    proposals: proposals, rosterText: rosterText, catalogText: catalogText, published: published };
+    proposals: proposals, rosterText: rosterText, catalogText: catalogText };
 })();

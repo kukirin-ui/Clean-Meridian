@@ -16,7 +16,9 @@ let fails = 0;
 const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " + x : "")); if (!c) fails++; };
 
 function mocks(o) {
-  const db = { family: {} }; (o.checked || []).forEach(function (p) { db.family[p] = JSON.stringify({ at: 1 }); });
+  /* checked in = the app's tlm.app.<app> port in Core (docs/ports.json) */
+  const ID = { "com.meridian.chat": "chat", "com.meridian.shell.gaming": "gaming", "com.meridian.parallel": "parallel", "com.meridian.nullcloud": "nullcloud" };
+  const db = {}; (o.checked || []).forEach(function (p) { const id = ID[p]; db["port.tlm.app." + id] = { v: JSON.stringify({ seq: 1, at: 1, from: id, data: { app: id } }) }; });
   window.MeridianData = { available: function () { return "1"; }, get: function (n, k) { return (db[n] || {})[k] || ""; }, put: function (n, k, v) { (db[n] = db[n] || {})[k] = v; return "ok"; }, watch: function () { return "ok"; }, list: function (n) { return JSON.stringify(db[n] || {}); }, add: function () { return "1"; }, del: function () { return "ok"; }, clear: function () { return "ok"; } };
   window.MeridianAsync = { state: function () { return o.helper ? "1" : "0"; }, live: function () {}, run: function () {} };
   window.__opened = [];
@@ -37,6 +39,7 @@ const PKG = { www: "com.meridian.chat", www_gaming: "com.meridian.shell.gaming",
     p.on("pageerror", e => errs.push(app + " pageerror: " + e.message));
     await p.addInitScript({ path: path.join(__dirname, "bridges.js") });
     await p.addInitScript(mocks, o);
+    await p.addInitScript({ path: path.join(__dirname, "fakeports.js") });   /* Core's port methods: an app checks itself in */
     await p.goto("file://" + path.join(ROOT, "out/assets", app, "index.html"), { timeout: 60000 }); await p.waitForTimeout(1300);
     if (await p.$("#xsclose")) { await p.click("#xsclose"); await p.waitForTimeout(200); }
     return { p, ctx };

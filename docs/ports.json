@@ -1,0 +1,258 @@
+{
+  "_doc": "Meridian port topology (F Prime pattern: components, typed ports, one topology). The only place a shared port is declared. tools/genports.py turns it into Core's rules (Ports.java) and the apps' copy (meridian-bus.js); CI fails when either is out of date. Types: tlm = live reading, prm = setting others read, cmd = request to one app (anyone sends, only that app reads and clears), evr = event log (any app appends). A name with {app} is one port per app, owned by that app. Schemas use JSON Schema keywords: type, required, properties, enum, minimum, maximum, maxLength, items. keyed: the owner writes one entry per key (a job id), Core keeps the newest 100. maxBytes: the largest value Core accepts (default 65536; Android allows about 1 MB per call).",
+  "version": 1,
+  "apps": {
+    "core": "com.meridian.core",
+    "chat": "com.meridian.chat",
+    "gaming": "com.meridian.shell.gaming",
+    "parallel": "com.meridian.parallel",
+    "nullcloud": "com.meridian.nullcloud"
+  },
+  "ports": {
+    "cap.now": {
+      "type": "tlm",
+      "owner": "core",
+      "desc": "What access this phone gives: Core's helper (shell user) and root. Core finds out (HubActivity.capProbe); every app hides what the phone cannot run.",
+      "schema": {
+        "type": "object",
+        "required": [
+          "level",
+          "shell",
+          "root"
+        ],
+        "properties": {
+          "level": {
+            "type": "string",
+            "enum": [
+              "none",
+              "shell",
+              "root"
+            ]
+          },
+          "shell": {
+            "type": "boolean"
+          },
+          "root": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "prm.engine": {
+      "type": "prm",
+      "owner": "chat",
+      "desc": "Chat's model engine (llama-server): where it answers and which model it runs. NullCloud uses this engine instead of running its own.",
+      "schema": {
+        "type": "object",
+        "required": [
+          "url",
+          "name"
+        ],
+        "properties": {
+          "v": {
+            "type": "integer"
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "file": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "mmproj": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "ctx": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1048576
+          },
+          "mesh": {
+            "type": "boolean"
+          },
+          "reader": {
+            "type": "object"
+          },
+          "tune": {
+            "type": "object"
+          },
+          "at": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "tlm.app.{app}": {
+      "type": "tlm",
+      "owner": "{app}",
+      "desc": "This app is installed and has opened (the family check-in the logo drawer uses).",
+      "schema": {
+        "type": "object",
+        "required": [
+          "app"
+        ],
+        "properties": {
+          "app": {
+            "type": "string",
+            "maxLength": 16
+          },
+          "v": {
+            "type": "string",
+            "maxLength": 16
+          },
+          "at": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "cmd.{app}": {
+      "type": "cmd",
+      "owner": "{app}",
+      "desc": "Requests and results for this app (was inbox.<app>): any family app sends, only this app reads and clears.",
+      "schema": {
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "from": {
+            "type": "string",
+            "maxLength": 16
+          },
+          "ts": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "evr.log": {
+      "type": "evr",
+      "owner": "*",
+      "desc": "The family's event log: what an app did that another may want to know (applied, failed, refused). Newest 100 kept.",
+      "schema": {
+        "type": "object",
+        "required": [
+          "what"
+        ],
+        "properties": {
+          "what": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "info",
+              "warn",
+              "error"
+            ]
+          }
+        }
+      }
+    },
+    "tlm.work.{app}": {
+      "type": "tlm",
+      "owner": "core",
+      "keyed": true,
+      "maxBytes": 900000,
+      "desc": "Progress and result of work Core runs for this app (model calls, Termux and shell jobs, game profiles), one entry per job id (was work.<app>).",
+      "schema": {
+        "type": "object",
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "running",
+              "done",
+              "error",
+              "cancelled"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "maxLength": 16
+          },
+          "text": {
+            "type": "string"
+          },
+          "code": {
+            "type": "integer"
+          },
+          "err": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "ms": {
+            "type": "number"
+          },
+          "at": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "tlm.watch": {
+      "type": "tlm",
+      "owner": "core",
+      "desc": "Core's game watch: on or off, and the game whose profile is applied now (was core/watch; the settings Core restores stay private to Core).",
+      "schema": {
+        "type": "object",
+        "required": [
+          "on",
+          "game"
+        ],
+        "properties": {
+          "on": {
+            "type": "boolean"
+          },
+          "game": {
+            "type": "string",
+            "maxLength": 200
+          }
+        }
+      }
+    },
+    "prm.games": {
+      "type": "prm",
+      "owner": "gaming",
+      "desc": "Gaming's game profiles; Core applies them while it watches (was gaming/profiles).",
+      "schema": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "pkg"
+          ],
+          "properties": {
+            "pkg": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        }
+      }
+    },
+    "prm.doctor": {
+      "type": "prm",
+      "owner": "parallel",
+      "desc": "What the Meridian Doctor learned: which fix worked for which problem. Recorded in Parallel, where fixes run; Chat and NullCloud read it (was doctor/learned).",
+      "schema": {
+        "type": "object"
+      }
+    }
+  }
+}
