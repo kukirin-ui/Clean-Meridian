@@ -129,7 +129,7 @@ const same = (got, label) => { ok(got.length === 4 && got.every((g, i) => g === 
       return "null"; }; } }); }, arg: ans });
     await p.evaluate(() => window.MeridianCorePage.open()); await p.waitForTimeout(600);
     const r = await p.evaluate(() => ({ big: document.getElementById("cp-cpu").textContent, cl: Array.from(document.querySelectorAll("#cp-cpu-s .cpcl")).map(e => e.textContent), text: document.getElementById("corepage").innerText }));
-    same(r.cl, "Core screen");
+    ok(r.cl.length === 0, "Core screen: only the count; the clusters themselves are on Chat's Phone page");
     ok(r.big === "4 clusters" && !INVENTED.test(r.text), "Core screen: 4 clusters, no invented names", r.big);
     ok((await p.evaluate(() => document.documentElement.scrollWidth)) <= 340, "Core screen: fits 340 px");
     await p.close();

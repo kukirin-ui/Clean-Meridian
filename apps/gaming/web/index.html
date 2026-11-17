@@ -702,6 +702,17 @@ html:root body details.tunesub > .stack { padding-bottom: 10px; }
 html:root body .ftab b { display: block; }
 html:root body .ftab small { display: block; opacity: .65; font-size: .72rem; line-height: 1.5; word-spacing: 2px; }
 </style>
+<style id="gslider">
+/* Sliders (2.6.2): every bounded number field gets the same quiet slider as Chat's Phone page; the field stays for exact values */
+.gsl{display:grid;grid-template-columns:76px 30px 1fr 30px;gap:8px;align-items:center;margin:2px 0 10px}
+.gsl>input[type=number]{margin:0!important;text-align:center;padding:8px 4px!important;font-variant-numeric:tabular-nums}
+.gsl button{width:30px;height:30px;min-height:0;padding:0;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--muted);font-size:16px;line-height:1}
+.gsl input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:24px;margin:0;padding:0;background:transparent;border:0;--p:50%}
+.gsl input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 65%,transparent) var(--p),var(--line) var(--p))}
+.gsl input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-7px;border-radius:50%;background:var(--fg);border:3px solid var(--plate);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 55%,transparent),0 2px 6px rgba(0,0,0,.35)}
+.gsl input[type=range]:disabled,.gsl button:disabled{opacity:.35}
+.gsl.empty input[type=range]::-webkit-slider-runnable-track{background:var(--line)}
+</style>
 <script>/* Meridian clocks (kit/hubweb/mclock.js, verbatim) */
 /*#include mclock.js#*/
 </script>
@@ -4562,5 +4573,29 @@ mFamilyPrefsPull();
 /* links from the shared About and Licenses pages open through this app's own bridge */
 document.addEventListener("mfam-open", function (e) { try { MeridianPhone.open(String(e.detail.url)); e.preventDefault(); } catch (er) {} });
 </script>
+<script>/* Sliders (2.6.2): each number field with min and max gets [-] slider [+] beside it. The field keeps its id and
+   handlers; the slider writes into it and fires input and change, so every existing save path works unchanged. */
+(function () {
+  function pct(el) { var a = Number(el.min), b = Number(el.max), v = Number(el.value); return Math.max(0, Math.min(100, 100 * (v - a) / ((b - a) || 1))) + "%"; }
+  function up(n) {
+    if (n.dataset.gsl || !n.hasAttribute("min") || !n.hasAttribute("max") || !n.parentNode) return;
+    var a = Number(n.min), b = Number(n.max), st = Number(n.step) || 1; if (!(b > a) || (b - a) / st > 5000) return;
+    n.dataset.gsl = "1";
+    var w = document.createElement("div"); w.className = "gsl";
+    var r = document.createElement("input"); r.type = "range"; r.min = a; r.max = b; r.step = st; r.setAttribute("aria-label", (n.labels && n.labels[0] ? n.labels[0].textContent : "Value"));
+    var mk = function (d, t) { var x = document.createElement("button"); x.type = "button"; x.textContent = t; x.setAttribute("aria-label", d < 0 ? "Lower" : "Higher"); x.onclick = function () { var v = n.value === "" ? (d < 0 ? b : a) : Number(n.value) + d * st; set(Math.max(a, Math.min(b, v)), true); }; return x; };
+    var sync = function () { w.classList.toggle("empty", n.value === ""); r.value = n.value === "" ? a : n.value; r.style.setProperty("--p", n.value === "" ? "0%" : pct(r)); r.disabled = n.disabled; };
+    var set = function (v, fire) { n.value = v; sync(); n.dispatchEvent(new Event("input", { bubbles: true })); if (fire) n.dispatchEvent(new Event("change", { bubbles: true })); };
+    n.parentNode.insertBefore(w, n); w.appendChild(n); w.appendChild(mk(-1, "\u2212")); w.appendChild(r); w.appendChild(mk(1, "+"));
+    r.addEventListener("input", function () { set(r.value, false); });
+    r.addEventListener("change", function () { n.dispatchEvent(new Event("change", { bubbles: true })); });
+    n.addEventListener("input", sync); n.addEventListener("change", sync);
+    sync();
+  }
+  function scan(root) { (root.querySelectorAll ? root : document).querySelectorAll('input[type="number"]').forEach(up); }
+  new MutationObserver(function (ms) { ms.forEach(function (m) { m.addedNodes.forEach(function (x) { if (x.nodeType === 1) { if (x.matches && x.matches('input[type="number"]')) up(x); else scan(x); } }); }); })
+    .observe(document.documentElement, { childList: true, subtree: true });
+  if (document.readyState !== "loading") scan(document); else document.addEventListener("DOMContentLoaded", function () { scan(document); });
+})();</script>
 </body>
 </html>
