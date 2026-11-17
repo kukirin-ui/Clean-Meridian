@@ -5,6 +5,9 @@
 /*#include port.js#*/
 </script>
 <script>window.MERIDIAN_APP="parallel";</script>
+<script>
+/*#include meridian-priv.js#*/
+</script>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=5, user-scalable=yes, viewport-fit=cover" />
 <title>Parallel</title>
@@ -4554,14 +4557,8 @@ function coreAsync(kind, script, cb) {
 }
 try { if (window.MeridianAsync) MeridianAsync.state(); } catch (e) { }
 function phoneCoreUp() { if (window.MeridianAsync) { try { return Number(MeridianAsync.state()) === 1; } catch (e) { } } try { return Number(MeridianCoreLink.coreState()) === 1; } catch (e) { return false; } }
-function phoneRun(script, done) {
-  if (coreAsync("run", script, function (r) { if (!r || !r.ok) { done(null); return; } done(String(r.out || "") + (r.err ? "\n" + String(r.err) : "")); })) return;
-  setTimeout(function () {
-    let r = null;
-    try { r = JSON.parse(MeridianCoreLink.coreRun(String(script))); } catch (e) { r = null; }
-    if (!r || !r.ok) { done(null); return; }
-    done(String(r.out || "") + (r.err ? "\n" + String(r.err) : ""));
-  }, 20);
+function phoneRun(script, done) {   /* the suite's one privileged path (MeridianExec, Core's helper) */
+  MeridianExec.run(String(script || ""), "shell", function (r) { if (r.via === "none") { done(null); return; } done(r.out + (r.err ? "\n" + r.err : "")); });
 }
 // HOME for saved originals; R uses su when the phone is rooted and su answers, else the shell user.
 const PH_PRE = 'HOME=/data/local/tmp\nif [ "$(timeout 5 su -c "id -u" 2>/dev/null)" = 0 ]; then R(){ su -c "$1"; }; else R(){ sh -c "$1"; }; fi\n';
@@ -4794,8 +4791,7 @@ function doctorRun() {
   return {
     core: function (script, done) {   /* the exit code matters here: a fix that failed must say so */
       const fin = function (r) { if (!r || !r.ok) { done(null); return; } done(String(r.out || "") + (r.err ? "\n" + String(r.err) : "") + "\nexit " + Number(r.code != null ? r.code : r.exit || 0)); };
-      if (coreAsync("run", script, fin)) return;
-      setTimeout(function () { let r = null; try { r = JSON.parse(MeridianCoreLink.coreRun(String(script))); } catch (e) { r = null; } fin(r); }, 20);
+      MeridianExec.run(String(script || ""), "shell", function (r) { fin(r.via === "none" ? null : { ok: 1, code: r.code, out: r.out, err: r.err }); });
     },
     termux: function (script, done) { quietRetry(script, function (o) { done(o); }, function () { done(null); }); },
     open: function (pkg) { try { MeridianPhone.openApp(pkg); } catch (e) {} }

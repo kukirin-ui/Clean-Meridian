@@ -30,10 +30,28 @@ public class HubActivity extends Activity {
         s.setAllowFileAccess(true);
         web.setWebViewClient(new HubNavigation());
         web.addJavascriptInterface(new Bridge(), "HubNative");
-        web.addJavascriptInterface(new HubData(this, web), "MeridianData");   /* 2026-11-16: the shared data, for the Merge review */
+        data = new HubData(this, web);
+        web.addJavascriptInterface(data, "MeridianData");   /* 2026-11-16: the shared data, for the Merge review */
         takeIntent(getIntent());
         LearnDaily.schedule(this);
         web.loadUrl("file:///android_asset/hub/index.html");
+    }
+
+    private HubData data;
+    /* Capability probe (suite step 2): Core is the one place that grants access, so Core is the one place that finds out
+       whether this phone has root. Once per helper session, off the page thread: su must answer uid 0 within 5 s inside
+       Core's helper. The answer goes to Core's data provider (ns "cap", key "now"); every app reads it from there
+       (shared/web/meridian-priv.js) and hides what the phone cannot run. The apps never run su by themselves to find out. */
+    private static volatile boolean capProbed = false;
+    private void capProbe(final IBinder b) {
+        if (capProbed || data == null) return;
+        capProbed = true;
+        new Thread(new Runnable() { public void run() {
+            String[] r = elevationRun(b, "command -v su >/dev/null 2>&1 && timeout 5 su -c 'id -u' 2>/dev/null | head -n 1");
+            boolean root = r != null && r.length > 1 && r[1] != null && r[1].trim().equals("0");
+            if (r == null) { capProbed = false; return; }   /* the helper did not answer: try again on the next status */
+            data.put("cap", "now", "{\"level\":\"" + (root ? "root" : "shell") + "\",\"root\":" + root + ",\"shell\":true,\"at\":" + System.currentTimeMillis() + ",\"by\":\"core\"}");
+        } }, "meridian-cap").start();
     }
 
     /* 2026-11-16: the daily notice opens Core on the Merge review; the page asks for it with HubNative.takeOpen() */
@@ -318,7 +336,9 @@ public class HubActivity extends Activity {
             IBinder b = elevationBinder();
             int st = b == null ? -1 : elevationState(b);
             o.append(",\"helper\":").append(st);
+            if (st != 1) capProbed = false;   /* a new helper session (another phone state) is probed again */
             if (st == 1) {
+                capProbe(b);
                 /* 2.4.5: now, limit and the hardware table, each with its file (same lines as kit/hubweb/mclock.js MClock.SH) */
                 String[] g = elevationRun(b, GPU_CLOCK_SH);
                 if (g != null) o.append(",\"gpu\":").append(js(g[1].trim()));

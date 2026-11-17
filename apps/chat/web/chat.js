@@ -1555,7 +1555,7 @@ function tweaksBody() {
       const c = cmds[id], opts = twOpts(c), cur = tw.val[id] != null ? tw.val[id] : (opts[0] || [""])[0];
       /* 2.5.8: compact: title, one line of description (the rest on its tooltip), choice and Apply on one row */
       const first = String(c.desc || "").split(/(?<=\.)\s/)[0];
-      h += '<div class="x-card x-twc"><div class="x-cardh"><b>' + esc(String(c.title || id).replace(/\s*\(no root\)$/i, "")) + '</b></div>'
+      h += '<div class="x-card x-twc" data-needs="' + (c.level === "root" ? "root" : "shell") + '"><div class="x-cardh"><b>' + esc(String(c.title || id).replace(/\s*\(no root\)$/i, "")) + '</b></div>'
         + (first ? '<p class="x-muted x-twd" title="' + esc(c.desc) + '">' + esc(first) + '</p>' : '')
         + (tw.open === id
           ? '<pre class="x-pre">' + esc(twScript(id, c)) + '</pre><div class="x-twrow"><button type="button" class="x-btn" data-xtwrun="' + esc(id) + '"' + (tw.busy ? " disabled" : "") + '>' + (tw.busy === id ? "Running…" : "Run") + '</button><button type="button" class="x-btn ghost" data-xtwshow="">Cancel</button></div>'
@@ -1576,7 +1576,7 @@ async function twRun(id) {
   const c = twCmds()[id]; if (!c || tw.busy) return;
   const script = twScript(id, c); if (!script) return;
   tw.busy = id; paint();
-  const r = await coreRunTimed(script), good = !!r.ok && Number(r.code) === 0;
+  const r = await coreRunTimed(script, 0, twNeed(c.level)), good = !!r.ok && Number(r.code) === 0;
   tw.busy = ""; tw.open = ""; tw.out[id] = r.ok ? twResult(String(r.out || "") + (r.err ? "\n" + r.err : ""), good) : (r.err || "Meridian Core is not running. Open Core and tap Connect.");
   try { MeridianData.add("inbox.gaming", JSON.stringify({ kind: "result", from: "chat", action: id, arg: tw.val[id] || "", title: c.title || id, ok: good, ts: Date.now() })); } catch (e) {}
   paint();
@@ -2029,34 +2029,22 @@ function autoSizeNext() {
 }
 /* Free RAM before a model loads: Core's shell helper asks Android to stop cached background apps. */
 function meshFreeRam() {
-  if (!meshTune().freeRam) return false;
-  if (window.MeridianAsync) { if (!coreUpNow()) return false; return coreAsync("run", "am kill-all; echo ok", null); }
-  if (!window.MeridianElevate) return false;
-  try { if (MeridianElevate.state() !== 1) return false; const r = JSON.parse(MeridianElevate.run("am kill-all; echo ok") || "{}"); return r.code === 0; } catch (e) { return false; }
+  if (!meshTune().freeRam || !MeridianCap.has("shell")) return false;
+  MeridianExec.run("am kill-all; echo ok", "shell", function () { });
+  return true;
 }
 /* Release RAM: Core's shell helper stops cached background apps; the card shows how much came back. */
 function releaseRam() {
   const before = readPhone().memAvail;
-  const up = coreUpNow();
-  if (!up) { toast("Release RAM needs Meridian Core running (open Core, start the helper)."); return; }
+  if (!MeridianCap.has("shell")) { toast("Release RAM needs Meridian Core running (open Core, start the helper)."); return; }
   toast("Releasing RAM…"); haptic();
-  const finish = function (ok) {
+  MeridianExec.run("am kill-all; echo ok", "shell", function (r) {
     setTimeout(function () {
       const after = readPhone().memAvail, gain = Math.max(0, after - before);
-      toast(ok ? "Released " + (gain / 1048576).toFixed(2) + " GB · " + (after / 1048576).toFixed(1) + " GB free" : "Core did not run the command.");
+      toast(r.ok ? "Released " + (gain / 1048576).toFixed(2) + " GB · " + (after / 1048576).toFixed(1) + " GB free" : "Core did not run the command" + (r.why ? ": " + r.why : "."));
       phoneTick();
     }, 1200);
-  };
-  if (coreAsync("run", "am kill-all; echo ok", function (r) { finish(!!(r && r.ok)); })) return;
-  setTimeout(function () {
-    let ok = false;
-    try { const r = JSON.parse(MeridianElevate.run("am kill-all; echo ok") || "{}"); ok = r.code === 0 || /ok/.test(String(r.out || "")); } catch (e) { ok = false; }
-    setTimeout(function () {
-      const after = readPhone().memAvail, gain = Math.max(0, after - before);
-      toast(ok ? "Released " + (gain / 1048576).toFixed(2) + " GB · " + (after / 1048576).toFixed(1) + " GB free" : "Core did not run the command.");
-      phoneTick();
-    }, 1500);
-  }, 40);
+  });
 }
 function meshLoad(m) {
   return new Promise(function (resolve) {
@@ -3259,13 +3247,15 @@ function appCommand(text) {
   const w = m[2].trim().split(/\s+/).filter(Boolean);
   return { app: m[1].toLowerCase(), action: w[0] || "", arg: w.slice(1).join(" ") };
 }
-function coreRunTimed(script, waitMs) {
+/* what a shared command needs from the engine, from the access level its owner (Gaming) published with it */
+function twNeed(level) { return level === "root" ? "root" : level === "core" && MeridianCap.has("root") ? "root" : "shell"; }
+function coreRunTimed(script, waitMs, need) {
   return new Promise(function (done) {
     const t0 = performance.now(); let over = false;
     const fin = function (r) { if (over) return; over = true; clearTimeout(tm); r = r || {}; r.pageMs = Math.round(performance.now() - t0); done(r); };
     /* 2026-11-13: never wait forever for Core: no answer in time is a plain failure, the chat stays usable */
     const tm = setTimeout(function () { fin({ ok: 0, err: ("No answer from Meridian Core in " + Math.ceil((waitMs || 60000) / 1000) + " s. Nothing else in Chat changed.") }); }, waitMs || 60000);
-    if (!coreAsync("run", script, fin)) fin({ ok: 0, err: "Meridian Core is not running." });
+    MeridianExec.run(script, need || "shell", function (r) { fin(r.via === "none" ? { ok: 0, err: r.why } : { ok: 1, code: r.code, out: r.out, err: r.err }); });
   });
 }
 async function runAppCommand(c) {
@@ -3275,8 +3265,9 @@ async function runAppCommand(c) {
   if (!c.action || /^(list|help|\?)$/i.test(c.action)) return title + " commands (" + c.app + ": <command> <option>):\n" + names.map(function (n) { return "- " + n + " — " + (cmds[n].title || n) + (cmds[n].labels ? " (" + cmds[n].labels + ")" : ""); }).join("\n");
   const a = cmds[c.action], script = a ? (a.opts ? a.opts[c.arg] : a.cmd) : "";
   if (!script) return "No command " + c.app + " " + c.action + (c.arg ? " " + c.arg : "") + ". Type " + c.app + ": list.";
-  if (!coreUpNow()) return ("Meridian Core's helper is not running, so " + title + " " + c.action + " did not run. Open Meridian Core and connect it, then try again.");
-  const r = await coreRunTimed(script), good = !!r.ok && Number(r.code) === 0;
+  if (!MeridianCap.has("shell")) return ("Meridian Core's helper is not running, so " + title + " " + c.action + " did not run. Open Meridian Core and connect it, then try again.");
+  if (a.level === "root" && !MeridianCap.has("root")) return (title + " " + c.action + " needs root, and this phone has none.");
+  const r = await coreRunTimed(script, 0, twNeed(a.level)), good = !!r.ok && Number(r.code) === 0;
   try { MeridianData.add("inbox." + c.app, JSON.stringify({ kind: "result", from: "chat", action: c.action, arg: c.arg, title: (a.title || c.action) + (c.arg ? " " + c.arg : ""), ok: good, ts: Date.now() })); } catch (e) {}
   const out = String(r.out || "").trim();
   return "_" + title + " · " + c.action + (c.arg ? " " + c.arg : "") + " through Core: " + (good ? "done" : "failed" + (r.code != null ? " (exit " + r.code + ")" : "")) + " in " + r.pageMs + " ms" + (r.ms != null ? " (helper " + r.ms + " ms)" : "") + "._"

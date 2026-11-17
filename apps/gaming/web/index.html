@@ -5,6 +5,9 @@
 /*#include port.js#*/
 </script>
 <script>window.MERIDIAN_APP="gaming";</script>
+<script>
+/*#include meridian-priv.js#*/
+</script>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=5, user-scalable=yes, viewport-fit=cover" />
 <title>Meridian Gaming</title>
@@ -1963,7 +1966,6 @@ let tune = { ready: false, scanning: false, access: { rish: null, su: null, core
 const CORE_PRELUDE = '#core\nfor d in /data/local/tmp /sdcard; do if mkdir -p "$d/.meridian" 2>/dev/null && [ -w "$d/.meridian" ]; then HOME=$d; break; fi; done\nR(){ sh -c "$1"; }\n';
 // Apply only when the original value can be kept; otherwise refuse, so Reset never has nothing to restore.
 const ORIG_DIR = 'O="$HOME/.meridian/tuning-orig"; if [ -z "$HOME" ] || [ "$HOME" = / ] || ! mkdir -p "$O" 2>/dev/null || [ ! -w "$O" ]; then echo "MERIDIAN_NOACCESS"; echo "CORE_WHY=no writable folder to keep the original values"; exit 1; fi\n';
-const SU_PRELUDE = 'R(){ if [ "$(timeout 5 su -c "id -u" 2>/dev/null)" = 0 ]; then su -c "$1"; else echo MERIDIAN_NOACCESS; return 1; fi; }\n';
 /* 2.3.2: Core commands run off the page thread (window.MeridianAsync); the page never waits for a shell command. */
 var __ca = {}, __caN = 0;
 window.__coreAsync = function (id, r) { var f = __ca[id]; delete __ca[id]; if (f) try { f(r || { ok: 0 }); } catch (e) { } };
@@ -1976,24 +1978,9 @@ try { if (window.MeridianAsync) MeridianAsync.state(); } catch (e) { }
 function coreUp() { if (window.MeridianAsync) { try { return Number(MeridianAsync.state()) === 1; } catch (e) { } } try { return Number(MeridianPhone.coreElevationState()) === 1; } catch (e) { return false; } }
 function coreDiag() { try { return String(MeridianPhone.coreDiag()); } catch (e) { return "state=-1 bound=false err=" + e; } }
 function noAccessWhy(o) { const m = String(o || "").match(/CORE_WHY=(.*)/); return m ? " (" + m[1].trim() + ")" : ""; }
-function coreJob(script, done) {
-  const asLive = !!coreJob.live;
-  if (coreAsync(asLive ? "live" : "run", script, function (r) {
-    let text;
-    if (!r || !r.ok) text = "MERIDIAN_NOACCESS\nCORE_WHY=" + coreDiag() + "\nexit 1";
-    else text = String(r.out || "") + (r.err ? "\n" + String(r.err) : "") + "\nexit " + Number(r.exit);
-    try { done(cleanOut(clipOut(text))); } catch (e) { done(text); }
-  })) return true;
-  setTimeout(function () {
-    let r = null, text = "";
-    try { r = JSON.parse(MeridianPhone.coreRun(String(script || ""))); } catch (e) { r = null; }
-    if (!r || !r.ok) text = "MERIDIAN_NOACCESS\nCORE_WHY=" + coreDiag() + "\nexit 1";
-    else text = String(r.out || "") + (r.err ? "\n" + String(r.err) : "") + "\nexit " + Number(r.exit);
-    try { done(cleanOut(clipOut(text))); } catch (e) { done(text); }
-  }, 30);
-  return true;
-}
-function privJob(line, done) { return /^\s*#core\b/.test(String(line)) ? coreJob(line, done) : quietJob(line, done); }
+/* kept name, one path: everything that used Core directly now goes through MeridianExec */
+function coreJob(script, done) { return execJob(script, "rish", done, !!coreJob.live); }
+function privJob(line, done, level) { return execJob(line, level || "rish", done); }
 function anyJob(cmd, done) { return coreUp() ? coreJob("#core\n" + cmd, done) : quietJob(cmd, done); }
 function helpText(kind, v) { const k = "hlp" + kind + "_" + String(v).replace(/[^A-Za-z0-9_]/g, ""); const r = t(k); return r === k ? "" : r; }
 function tuneProbeCmd() {
@@ -2047,9 +2034,8 @@ function refreshTune(force) {
   let tries = 0;
   (function attempt() {
     const onProbe = function (out) {
-      const suKeep = !!(access.known && access.su);
       tune = tuneParse((String(out || "").split("TUNE_BEGIN")[1] || out));
-      tune.access.core = coreUp(); tune.access.rish = false; tune.access.su = !!(tune.access.su || suKeep);
+      tune.access.core = MeridianCap.has("shell"); tune.access.rish = false; tune.access.su = MeridianCap.has("root");
       access = { known: true, rish: false, su: !!tune.access.su, asking: false };
       if (view === "tools" && more === "tuning") render();
     };
@@ -2060,6 +2046,8 @@ function refreshTune(force) {
     tune.scanning = false; const s = document.getElementById("tunestatus"); if (s) s.textContent = t("tuneBusy");
   })();
 }
+/* the phone's access changed (Core connected or stopped, root proven): rebuild the controls it can run */
+MeridianCap.onChange(function () { if (typeof view !== "undefined" && view === "tools" && more === "tuning") refreshTune(true); });
 function tuneDevName() {
   if (tune.kind === "sgpu") return "Exynos (Xclipse GPU)";
   if (tune.kind === "mali") return "Exynos (Mali GPU)";
@@ -2067,17 +2055,33 @@ function tuneDevName() {
   if (tune.kind === "devfreq") return "Generic (devfreq GPU)";
   return t("tuneNoGpu");
 }
-function accOk(level) { if (level === "noroot") return true; if (level === "root") return !!tune.access.su; return !!(tune.access.core || tune.access.su); }
-function accLabel(level) { return level === "noroot" ? t("accNoRoot") : level === "rish" ? t("accRish") : level === "core" ? (tune.access.su ? t("accRoot") : t("accCoreTry")) : t("accRoot"); }
+function accOk(level) { if (level === "noroot") return true; if (level === "root") return MeridianCap.has("root"); return MeridianCap.has("shell"); }
+function accLabel(level) { return level === "noroot" ? t("accNoRoot") : level === "rish" ? t("accRish") : level === "core" ? (MeridianCap.has("root") ? t("accRoot") : t("accCoreTry")) : t("accRoot"); }
 function accWhy(level) { return level === "rish" || level === "core" ? t("needRish") : level === "root" ? t("needRoot") : ""; }
 function accBadge(level) { return '<span class="acc ' + level + (accOk(level) ? "" : " off") + '">' + esc(accLabel(level)) + "</span>"; }
 function mhz(raw, div) { const n = Number(raw); if (!n) return String(raw || ""); return Math.round(n / (div || 1000)) + " MHz"; }
 function tuneKey(path) { return String(path).replace(/[^A-Za-z0-9]+/g, "_"); }
 function tunePrelude(level) {
-  // Root controls use su in Termux when the phone has it; otherwise, and for every other control, Meridian Core.
-  if ((level === "root" || level === "core") && tune.access && tune.access.su) return SU_PRELUDE;
-  if (coreUp()) return CORE_PRELUDE;
-  return SU_PRELUDE;
+  // Every tweak runs in Meridian Core's helper (MeridianExec); a root control is wrapped in su there. Never Termux.
+  return CORE_PRELUDE;
+}
+/* access level of a control -> what the engine needs: "root" controls need su, "core" ones use su when the phone has
+   it (sysfs writes the shell user may not make), "rish" ones need the shell user, "noroot" ones are plain reads */
+function needOf(level) {
+  if (level === "root") return "root";
+  if (level === "core") return MeridianCap.has("root") ? "root" : "shell";
+  if (level === "rish") return "shell";
+  return "";
+}
+/* the one privileged runner: MeridianExec, answer in the text shape the tuning screen already reads */
+function execJob(script, level, done, live) {
+  const need = needOf(level) || "shell";
+  MeridianExec.run(String(script || ""), need, function (r) {
+    const text = r.via === "none" ? "MERIDIAN_NOACCESS\nCORE_WHY=" + r.why + "\nexit 1"
+      : r.out + (r.err ? "\n" + r.err : "") + "\nexit " + r.code;
+    try { done(cleanOut(clipOut(text))); } catch (e) { done(text); }
+  }, { live: !!live });
+  return true;
 }
 function tuneWrite(level, path, val, read) {
   const k = tuneKey(path);
@@ -2248,7 +2252,7 @@ function tuneControls() {
   return list.map(function (c, i) { return [c, i]; }).sort(function (a, b) {
     return ((a[0].level === "root") - (b[0].level === "root")) || (a[1] - b[1]);
   }).map(function (x) { return x[0]; }).concat(typeof G4 !== "undefined" && G4.extraControls ? G4.extraControls() : []).filter(function (c, i, all) { return all.findIndex(function (x) { return x.id === c.id; }) === i; })
-    .filter(function (c) { return c.level !== "root" || !!(tune.access && tune.access.su); });
+    .filter(function (c) { return c.level !== "root" || MeridianCap.has("root"); });
 }
 function tuneExtraName(n) {
   if (n === "gpu_cl_boost_disable") return t("gxBoost");
@@ -2258,11 +2262,12 @@ function tuneExtraName(n) {
 }
 function tuneCtlHtml(c) {
   const ok = accOk(c.level);
-  let h = '<div class="tune" data-ctl="' + c.id + '"><div class="tunehead"><b>' + esc(c.name) + '</b>' + accBadge(c.level) + '</div>';
+  const nd = c.level === "root" ? "root" : needOf(c.level) ? "shell" : "";
+  let h = '<div class="tune" data-ctl="' + c.id + '"' + (nd ? ' data-needs="' + nd + '"' : "") + '><div class="tunehead"><b>' + esc(c.name) + '</b>' + accBadge(c.level) + '</div>';
   h += '<p class="muted">' + esc(c.desc) + '</p>';
   if (c.warn) h += '<p class="tunewarn">' + esc(t("tuneRisk")) + '</p>';
   if (!ok) h += '<p class="tuneno">' + esc(accWhy(c.level)) + '</p>';
-  if (ok && c.level === "core" && !tune.access.su) h += '<p class="muted">' + esc(t("tuneCoreNote")) + '</p>';
+  if (ok && c.level === "core" && !MeridianCap.has("root")) h += '<p class="muted">' + esc(t("tuneCoreNote")) + '</p>';
   if (!c.readonly) {
     const curtxt = c.cur ? (c.curfmt ? c.curfmt(c.cur) : c.cur) : "—";
     h += '<div class="tunecur">' + esc(t("current")) + ' <b id="cur-' + c.id + '">' + esc(curtxt) + '</b></div>';
@@ -2699,7 +2704,7 @@ function tuneRead(id) {
   privJob(script, function (o) {
     const now = parseNow(o); const el = document.getElementById("cur-" + id);
     if (el) el.textContent = now ? (c.curfmt ? c.curfmt(now) : nowLabel(c, now)) : "—";
-  });
+  }, c.level);
 }
 function tuneApply(id) {
   const c = tuneCtlById(id); if (!c || !accOk(c.level)) return;
@@ -2722,7 +2727,7 @@ function tuneApply(id) {
       const den = String(o || "").match(/MERIDIAN_REFUSED (\S+)/g);
       if (den && note) { note.textContent = t("tuneRefused").replace("{p}", den.map(function (x) { return x.split(" ")[1]; }).join(", ")); return; }
       if (note) note.textContent = refused ? t("tuneFailAccess") + noAccessWhy(o) : (c.node && !same ? t("tuneMismatch").replace("{v}", c.curfmt ? c.curfmt(now) : now) : t("tuneApplied"));
-    });
+    }, c.level);
     if (note) note.textContent = ok ? t("tuneApplying") : t("tuneBusy");
   });
 }
@@ -2738,7 +2743,7 @@ function tuneResetOne(id) {
       const now = parseNow(o); const el = document.getElementById("cur-" + id);
       if (el && c.node && now) el.textContent = c.curfmt ? c.curfmt(now) : now;
       if (note) note.textContent = t("tuneResetDone");
-    });
+    }, c.level);
     if (note) note.textContent = ok ? t("tuneApplying") : t("tuneBusy");
   });
 }
@@ -2759,7 +2764,7 @@ function tuneResetAll() {
     + 'if [ -f "$O/.index" ]; then while read k p; do [ -n "$p" ] && [ -f "$O/$k" ] && R "echo $(cat \"$O/$k\") > $p"; done < "$O/.index"; fi\n'
     + 'echo "NOW=done"\n';
   askRun(t("tuneResetAll"), cmd, t("tuneResetAllAsk"), function (line) {
-    const ok = privJob(line, function () { if (note) note.textContent = t("tuneResetAllDone"); setTimeout(function () { refreshTune(true); }, 300); });
+    const ok = privJob(line, function () { if (note) note.textContent = t("tuneResetAllDone"); setTimeout(function () { refreshTune(true); }, 300); }, "core");
     if (note) note.textContent = ok ? t("tuneApplying") : t("tuneBusy");
   });
 }
@@ -4250,7 +4255,7 @@ function corePublish(retry) {
   const out = {};
   try {
     tuneControls().forEach(function (c) {
-      if (!c || c.level === "root" || c.readonly) return;
+      if (!c || c.readonly) return;   /* root ones too: each app hides what the phone cannot run (MeridianCap) */
       const act = typeof c.action === "function" ? c.action : c.node ? function (v) { return tuneWrite(c.level, c.node, v, c.node); } : null;
       if (!act) return;
       const base = { title: c.name || c.id, cat: c.cat, desc: c.desc || "", level: c.level, warn: !!c.warn };
