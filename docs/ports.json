@@ -41,7 +41,7 @@
     "prm.engine": {
       "type": "prm",
       "owner": "chat",
-      "desc": "Chat's model engine (llama-server): where it answers and which model it runs. NullCloud uses this engine instead of running its own.",
+      "desc": "Chat's model engine (llama-server): where it answers and which model it runs (url: the fixer, port 8080). Optional reader: the two-model pipeline's reader, a second llama-server on 8081, present only while Chat runs it. reading: the model NullCloud reads pages with. NullCloud uses this engine instead of running its own.",
       "schema": {
         "type": "object",
         "required": [
@@ -77,6 +77,24 @@
             "type": "boolean"
           },
           "reader": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "name": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "ctx": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1048576
+              }
+            }
+          },
+          "reading": {
             "type": "object"
           },
           "tune": {

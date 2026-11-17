@@ -878,12 +878,13 @@ function shq(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'"; }
 /* One model at a time on the phone: every start first stops any llama-server (pkill -x matches the
    program name only, so the script never kills itself). The job waits for /health and answers
    READY, or FAIL with the end of the log. */
-function startScript(file, mmproj, port, ctx, ngl, threads, log, minBuild) {
+/* kill (optional): the shell line that stops the old server; default every llama-server (solo frees the phone) */
+function startScript(file, mmproj, port, ctx, ngl, threads, log, minBuild, kill) {
   return "F=" + shq(file) + "; [ -r \"$F\" ] || { echo \"MISSING $F\"; exit 2; }\n" +
     "command -v llama-server >/dev/null || { echo NOENGINE; exit 3; }\n" +
     (minBuild ? "V=$(llama-server --version 2>&1 | sed -n 's/^version: *\\([0-9][0-9]*\\).*/\\1/p' | head -n 1); " +
       "[ -n \"$V\" ] && [ \"$V\" -lt " + Number(minBuild) + " ] && { echo \"OLDENGINE $V " + Number(minBuild) + "\"; exit 4; }\n" : "") +
-    "termux-wake-lock 2>/dev/null; pkill -x llama-server; sleep 1; mkdir -p \"$(dirname " + log + ")\"\n" +
+    "termux-wake-lock 2>/dev/null; " + (kill || "pkill -x llama-server; ") + "sleep 1; mkdir -p \"$(dirname " + log + ")\"\n" +
     "setsid nohup llama-server -m \"$F\"" + (mmproj ? " --mmproj " + shq(mmproj) : "") + " -ngl " + Number(ngl) + " -t " + Number(threads) + " -c " + Number(ctx) +
     " --jinja --host 127.0.0.1 --port " + port + " > " + log + " 2>&1 < /dev/null &\n" +
     "P=$!; i=0; while [ $i -lt 240 ]; do curl -s -m 2 http://127.0.0.1:" + port + "/health 2>/dev/null | grep -q ok && { echo READY; exit 0; }; kill -0 $P 2>/dev/null || break; sleep 1; i=$((i+1)); done\n" +
@@ -895,19 +896,24 @@ function soloScript(m) {
 }
 function familyScript(b, tune) {
   const tu = tune || {};
-  return startScript(b.file, b.mmproj || "", 8080, tu.ctx || b.ctx || 8192, tu.ngl == null ? 99 : tu.ngl, tu.threads || 2, "\"$HOME/.meridian/llama-server.log\"");
+  /* only Chat's server on 8080 is swapped: Chat's pipeline reader on 8081 (Chat 2.6.7) keeps running */
+  return startScript(b.file, b.mmproj || "", 8080, tu.ctx || b.ctx || 8192, tu.ngl == null ? 99 : tu.ngl, tu.threads || 2, "\"$HOME/.meridian/llama-server.log\"", 0,
+    "for p in $(pgrep -x llama-server); do tr '\\0' ' ' < /proc/$p/cmdline | grep -q -- '--port 8080 ' && kill $p; done\n");
 }
+/* Chat's model for reading pages: "reading" since Chat 2.6.7 ("reader" is now Chat's pipeline server); older Chat sent it as "reader" with a file */
+function readingOf(b) { return b && b.reading && b.reading.file ? b.reading : b && b.reader && b.reader.file ? b.reader : null; }
 function sizeOf(name) { const g = String(name || "").match(/(\d+(?:\.\d+)?)\s*[bB]\b/); return g ? Number(g[1]) : 0; }
 /* Family: Chat may have a tiny model loaded for chit-chat. Reading needs Chat's reader model (level 3+). */
 function ensureReader() {
   return new Promise(function (resolve) {
     const b = state.brain;
-    if (!isFamily() || !b || !b.reader || !b.reader.file) return resolve(true);
+    const rd = readingOf(b);
+    if (!isFamily() || !rd) return resolve(true);
     const cur = (state.engineInfo && state.engineInfo.model) || "";
-    const want = b.reader.file.split("/").pop();
+    const want = rd.file.split("/").pop();
     if (state.engine === "ready" && (cur === want || (sizeOf(cur) === 0 || sizeOf(cur) > 2.5))) return resolve(true);
-    toast(t("swapReader") + " " + b.reader.name);
-    startJob(familyScript(b.reader, b.tune), function (ok) { resolve(ok); });
+    toast(t("swapReader") + " " + rd.name);
+    startJob(familyScript(rd, b.tune), function (ok) { resolve(ok); });
   });
 }
 const STOP_SOLO = "for p in $(pgrep -x llama-server); do tr '\\0' ' ' < /proc/$p/cmdline | grep -q -- '--port 8081' && kill $p; done; echo stopped";
@@ -950,7 +956,7 @@ window.ncJob = function (id, json) { const p = pending[id]; if (!p) return; dele
 function startEngine() {
   if (isFamily()) {
     if (!state.brain.file) { toast(t("famNone")); if (NC) NC.openApp("com.meridian.chat", ""); return; }
-    startJob(familyScript(state.brain.reader && state.brain.reader.file ? state.brain.reader : state.brain, state.brain.tune));
+    startJob(familyScript(readingOf(state.brain) || state.brain, state.brain.tune));
     return;
   }
   if (!cfg.model || !cfg.model.path) { go("tools"); toast(t("noModel")); return; }
