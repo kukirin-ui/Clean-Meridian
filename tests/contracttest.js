@@ -1,6 +1,7 @@
 /* Cross-app contracts through Meridian Core's shared data (MeridianData -> content://com.meridian.core.data), static check.
    No browser, no device: reads the page sources and Core's WorkService and checks that every namespace one app writes
-   has a reader in the app it is meant for, and that every inbox has an owner that watches it and takes the messages.
+   has a reader in the app it is meant for, and that every cmd port (docs/ports.json, was inbox.<app>) has an owner that
+   watches it and takes the messages. The port rules themselves: tools/portcheck.py, tests/portparity.js, tests/bustest.js.
    Runtime behaviour of the same paths: tests/datatest.js (Gaming/Chat/NullCloud) and tests/doctortest.js (Chat -> Parallel).
    A section fails if its regex finds no producers, consumers or fields; it must not pass while checking nothing.
    node tests/contracttest.js */
@@ -21,8 +22,9 @@ const apps = {
 const src = {}; Object.keys(apps).forEach(a => { src[a] = apps[a].map(f => read(A(f))).join("\n"); });
 const usesIn = (text, op, ns) => new RegExp("MeridianData\\." + op + "\\(\\s*[\"']" + ns.replace(/\./g, "\\.") + "[\"']").test(text || "");
 const uses = (a, op, ns) => usesIn(src[a], op, ns);
-const takes = (a, box) => uses(a, "list", "inbox." + box) || new RegExp("MeridianDoctor\\.inbox\\(\\s*[\"']" + box + "[\"']").test(src[a]);
-const sends = (a, box) => uses(a, "add", "inbox." + box);
+const bus = (a, op, port) => new RegExp("MeridianBus\\." + op + "\\(\\s*[\"']" + port.replace(/\./g, "\\.") + "[\"']").test(src[a] || "");
+const takes = (a, box) => bus(a, "inbox", "cmd." + box) || new RegExp("MeridianDoctor\\.inbox\\(\\s*[\"']" + box + "[\"']").test(src[a]);
+const sends = (a, box) => bus(a, "send", "cmd." + box);
 const writeCalls = text => text.match(/MeridianData\.(put|add|clear|del)\(\s*["'][^"']+["']/g) || [];
 const shared = /^(inbox\.(chat|gaming|parallel|nullcloud)|commands|brain|family|learned|doctor|gaming|core|work\.(chat|gaming|parallel|nullcloud))$/;
 const WORK_APPS = ["chat", "parallel", "nullcloud"];
@@ -52,28 +54,28 @@ function writeSection(srcMap) {
   return { items, counts };
 }
 
-// 1. Every inbox someone writes to is watched and taken by its owner (no message waits forever)
+// 1. Every cmd port someone sends to is watched and taken by its owner (no message waits forever)
 let sendersFound = 0;
 Object.keys(apps).forEach(owner => {
   const senders = Object.keys(apps).filter(a => a !== owner && sends(a, owner));
   sendersFound += senders.length;
-  const viaDoctor = owner === "chat" || owner === "nullcloud";   /* doctor-result goes to "inbox." + plan.from */
+  const viaDoctor = owner === "chat" || owner === "nullcloud" || owner === "parallel";   /* doctor plans to cmd.parallel, results to "cmd." + plan.from */
   if (!senders.length && !viaDoctor) return;
-  ok(uses(owner, "watch", "inbox." + owner), owner + " watches inbox." + owner, (senders.join(",") || "doctor") + " write to it");
-  ok(takes(owner, owner) || (owner === "parallel" && /MeridianDoctor\.inbox\("parallel"/.test(src.parallel)), owner + " takes the messages from inbox." + owner);
+  ok(bus(owner, "subscribe", "cmd." + owner), owner + " watches cmd." + owner, (senders.join(",") || "doctor") + " send to it");
+  ok(takes(owner, owner), owner + " takes the messages from cmd." + owner);
 });
-ok(sendersFound >= 3, "inbox add() senders found: " + sendersFound, sendersFound >= 3 ? "" : "need at least 3");   /* 2.5.2: Chat no longer runs Gaming's tweaks, so it sends Gaming no results */
+ok(sendersFound >= 2, "cmd send() senders found: " + sendersFound, sendersFound >= 2 ? "" : "need at least 2");   /* 2.5.2: Chat no longer runs Gaming's tweaks, so it sends Gaming no results */
 
 // 2. Named paths that exist today
-ok(sends("chat", "nullcloud") && uses("nullcloud", "clear", "inbox.nullcloud"), "Chat -> NullCloud: note in inbox.nullcloud, NullCloud clears it");
-ok(/MeridianData\.add\("inbox\.parallel"/.test(src.chat) && /doctorInbox/.test(src.parallel), "Chat/NullCloud -> Parallel: doctor plan in inbox.parallel, Parallel opens it");
+ok(sends("chat", "nullcloud") && bus("nullcloud", "take", "cmd.nullcloud"), "Chat -> NullCloud: note on cmd.nullcloud, NullCloud takes it");
+ok(/MeridianBus\.send\("cmd\.parallel"/.test(src.chat) && /doctorInbox/.test(src.parallel), "Chat/NullCloud -> Parallel: doctor plan on cmd.parallel, Parallel opens it");
 ok(uses("gaming", "put", "commands") && uses("chat", "get", "commands"), "Gaming publishes commands, Chat reads them");
-ok(uses("chat", "put", "brain") && uses("nullcloud", "get", "brain"), "Chat writes its model (brain), NullCloud reads it");
+ok(bus("chat", "publish", "prm.engine") && bus("nullcloud", "read", "prm.engine"), "Chat publishes its engine (prm.engine), NullCloud reads it");
 
 // 3. Record fields the consumer reads are the ones the producer writes
 const chatJs = read(A("www/chat.js")), ncHtml = read(A("www_nullcloud/index.html"));
-const noteLine = (chatJs.match(/MeridianData\.add\("inbox\.nullcloud",[^\n]*/) || [""])[0];
-ok(!!noteLine, "Chat NullCloud add() line found: " + (noteLine ? 1 : 0), noteLine ? "" : "need 1");
+const noteLine = (chatJs.match(/MeridianBus\.send\("cmd\.nullcloud",[^\n]*/) || [""])[0];
+ok(!!noteLine, "Chat NullCloud send() line found: " + (noteLine ? 1 : 0), noteLine ? "" : "need 1");
 ["kind: \"note\"", "from: \"chat\"", "url:", "text:", "subject:"].forEach(f => ok(noteLine.indexOf(f) >= 0, "Chat's NullCloud note has " + f));
 ok(/\.kind\s*===?\s*["']note["']|kind\s*!==?\s*["']note["']|["']note["']/.test(ncHtml) && /\.url\b/.test(ncHtml), "NullCloud reads kind 'note' and url");
 

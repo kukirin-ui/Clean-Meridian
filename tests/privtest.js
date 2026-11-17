@@ -24,7 +24,8 @@ function helper(phone) {
   o["MeridianElevate.state"] = function () { return H.up ? 1 : 0; };
   o["MeridianCoreLink.coreState"] = function () { return H.up ? "1" : "0"; };
   /* Core's record of the phone (Core probes root; the apps only read it) */
-  const store = { "cap/now": phone.root ? JSON.stringify({ level: "root", root: true, shell: true, at: Date.now(), by: "core" }) : phone.up ? JSON.stringify({ level: "shell", root: false, shell: true, at: Date.now(), by: "core" }) : null };
+  const rec = phone.root ? { level: "root", root: true, shell: true } : phone.up ? { level: "shell", root: false, shell: true } : null;
+  const store = { "port.cap.now/v": rec ? JSON.stringify({ seq: 1, at: Date.now(), from: "core", data: rec }) : null };   /* the cap.now port */
   window.MeridianData = new Proxy({ get: function (ns, k) { return store[ns + "/" + k] || null; }, put: function (ns, k, v) { store[ns + "/" + k] = v; return "ok"; }, available: function () { return "1"; }, watch: function () { return true; } },
     { get: function (t, k) { return k in t ? t[k] : function () { return ""; }; } });
 }

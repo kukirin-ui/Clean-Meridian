@@ -3,7 +3,7 @@
    About, Privacy), Settings (accent dots, theme, language kept across a restart), Model (download with progress, the
    model starts, stop, a .gguf you already have, mode switch), Read (a link, pasted text, PDF, all 11 actions, Ask with
    a question, Translate with a language, a long page in parts, Stop), Library (save, search, open, delete), a link
-   shared from Chat through Core's inbox, and model calls through Core.   node tests/nullcloudtest.js */
+   shared from Chat through NullCloud's cmd port in Core, and model calls through Core.   node tests/nullcloudtest.js */
 const fs = require("fs");
 const path = require("path");
 const { chromium } = require("playwright");
@@ -176,8 +176,9 @@ const PHONE = () => {
 
   /* 6. a link shared from Chat, and model calls through Core */
   await p.evaluate(() => {
-    const box = { "1": JSON.stringify({ kind: "note", from: "chat", url: "https://example.org/from-chat" }) };
-    window.MeridianData = { available: () => "1", list: () => JSON.stringify(box), clear: () => { delete box["1"]; return "ok"; }, get: () => "", put: () => "ok", watch: () => "ok" };
+    /* NullCloud's cmd port as Core keeps it: {seq, at, from, data} */
+    const box = { "000000000001": JSON.stringify({ seq: 1, at: 1, from: "chat", data: { kind: "note", from: "chat", url: "https://example.org/from-chat" } }) };
+    window.MeridianData = { available: () => "1", list: (ns) => ns === "port.cmd.nullcloud" ? JSON.stringify(box) : "{}", take: (port, k) => { if (k) delete box[k]; return JSON.stringify({ ok: true }); }, get: () => "", put: () => "ok", watch: () => "ok" };
     ncInbox();
   }); await W(300);
   ok(await p.evaluate(() => state.view === "read" && /from-chat/.test(state.src)), "a link shared from Chat opens in the reader", await toastText());

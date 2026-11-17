@@ -1525,8 +1525,9 @@ function coreCheck(id) {
   corePending(corePending().filter(function (p) { return p.id !== id; }));
   w(coreResult(rec));
 }
-window.__meridianData = function (ns) { if (ns === "work.chat") Object.keys(coreWaits).forEach(coreCheck); else if (ns === "inbox.chat") doctorResults(); };
-try { if (window.MeridianData) { MeridianData.watch("work.chat"); MeridianData.watch("inbox.chat"); } } catch (e) {}
+window.__meridianData = function (ns) { if (ns === "work.chat") Object.keys(coreWaits).forEach(coreCheck); };
+try { if (window.MeridianData) MeridianData.watch("work.chat"); } catch (e) {}
+try { if (window.MeridianBus) MeridianBus.subscribe("cmd.chat", function () { doctorResults(); }); } catch (e) {}   /* Chat's requests port */
 /* Tweaks: the same controls as Gaming (clusters, GPU, heat, memory, Termux and background), shared through Meridian Core
    (MeridianData "commands" "gaming"), so there is one copy of every script. They run with Chat's own Core client after the
    command is shown. No root is asked for: cluster and GPU limits go through Core and are read back, and a phone that refuses
@@ -1578,7 +1579,7 @@ async function twRun(id) {
   tw.busy = id; paint();
   const r = await coreRunTimed(script, 0, twNeed(c.level)), good = !!r.ok && Number(r.code) === 0;
   tw.busy = ""; tw.open = ""; tw.out[id] = r.ok ? twResult(String(r.out || "") + (r.err ? "\n" + r.err : ""), good) : (r.err || "Meridian Core is not running. Open Core and tap Connect.");
-  try { MeridianData.add("inbox.gaming", JSON.stringify({ kind: "result", from: "chat", action: id, arg: tw.val[id] || "", title: c.title || id, ok: good, ts: Date.now() })); } catch (e) {}
+  try { MeridianBus.send("cmd.gaming", { kind: "result", from: "chat", action: id, arg: tw.val[id] || "", title: c.title || id, ok: good, ts: Date.now() }); } catch (e) {}
   paint();
 }
 /* Meridian Doctor: an answer with a plan of recipe ids gets "Run in Parallel"; the plan waits in Parallel's inbox in Core,
@@ -3216,7 +3217,7 @@ function brainSync() {
   if (s === brainLast) return;
   brainLast = s;
   try { MeridianBrain.put(JSON.stringify(o)); } catch (e) {}
-  try { if (window.MeridianData) MeridianData.put("brain", "chat", JSON.stringify(o)); } catch (e) {}   /* 2.5.0: shared through Core */
+  try { if (window.MeridianBus) MeridianBus.publish("prm.engine", o); } catch (e) {}   /* the prm.engine port (docs/ports.json): Chat owns the engine, NullCloud uses it */
 }
 setInterval(function () { if (!document.hidden) brainSync(); }, 4000);
 setTimeout(brainSync, 300);
@@ -3268,7 +3269,7 @@ async function runAppCommand(c) {
   if (!MeridianCap.has("shell")) return ("Meridian Core's helper is not running, so " + title + " " + c.action + " did not run. Open Meridian Core and connect it, then try again.");
   if (a.level === "root" && !MeridianCap.has("root")) return (title + " " + c.action + " needs root, and this phone has none.");
   const r = await coreRunTimed(script, 0, twNeed(a.level)), good = !!r.ok && Number(r.code) === 0;
-  try { MeridianData.add("inbox." + c.app, JSON.stringify({ kind: "result", from: "chat", action: c.action, arg: c.arg, title: (a.title || c.action) + (c.arg ? " " + c.arg : ""), ok: good, ts: Date.now() })); } catch (e) {}
+  try { MeridianBus.send("cmd." + c.app, ({ kind: "result", from: "chat", action: c.action, arg: c.arg, title: (a.title || c.action) + (c.arg ? " " + c.arg : ""), ok: good, ts: Date.now() })); } catch (e) {}
   const out = String(r.out || "").trim();
   return "_" + title + " · " + c.action + (c.arg ? " " + c.arg : "") + " through Core: " + (good ? "done" : "failed" + (r.code != null ? " (exit " + r.code + ")" : "")) + " in " + r.pageMs + " ms" + (r.ms != null ? " (helper " + r.ms + " ms)" : "") + "._"
     + (out ? "\n\n```\n" + out.slice(-1500) + "\n```" : "") + (!good && r.err ? "\n\n" + String(r.err).slice(-600) : "");
@@ -3313,8 +3314,8 @@ async function doSend() {
   if (!cmd || !(window.MeridianData || window.MeridianBrain)) return sendMessage();
   brainSync();
   let r = "missing";
-  if (window.MeridianData && MeridianData.available() === "1") {   /* left in NullCloud's inbox in Core; NullCloud takes it when opened */
-    try { r = MeridianData.add("inbox.nullcloud", JSON.stringify({ kind: "note", from: "chat", url: cmd.url, text: cmd.url || text, subject: cmd.action ? "nullcloud:action=" + cmd.action : "nullcloud:from=chat", ts: Date.now() })) ? "sent" : "missing"; } catch (e) {}
+  if (window.MeridianData && MeridianData.available() === "1") {   /* NullCloud's cmd port in Core; NullCloud takes it when opened */
+    try { r = MeridianBus.send("cmd.nullcloud", { kind: "note", from: "chat", url: cmd.url, text: cmd.url || text, subject: cmd.action ? "nullcloud:action=" + cmd.action : "nullcloud:from=chat", ts: Date.now() }).ok ? "sent" : "missing"; } catch (e) {}
   } else {
     try { r = String(MeridianBrain.openNullCloud(cmd.url, cmd.action ? "nullcloud:action=" + cmd.action : "nullcloud:from=chat")); } catch (e) {}
   }

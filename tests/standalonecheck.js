@@ -72,7 +72,9 @@ ok(/-keep class com\.meridian\.hub\.\*\* \{ \*; \}/.test(rd(core + "proguard-rul
 const gone = ["kit/merge.py", "kit/idmap.py", "kit/pmpatch.py", "kit/audit.py", "kit/build-hub.sh", "kit/native245.py", "kit/javasrc", "kit/stubs2", "tools/build-native.sh", "tools/build.sh"].filter(ex);
 ok(!gone.length, "the merge kit is gone", gone.join(", "));
 const wf = rd(".github/workflows/build.yml");
-ok(/:core:assembleRelease/.test(wf) && /for app in chat gaming parallel nullcloud; do sh tools\/build-app\.sh/.test(wf) && /upload-artifact/.test(wf), "the workflow builds Core (Gradle) and the four apps (apktool) into one artifact");
+/* isolation (step 1): each app builds in its own matrix job, so one broken app leaves the others' APKs; one merged artifact */
+ok(/:core:assembleRelease/.test(wf) && /app:\s*\[\s*chat,\s*gaming,\s*parallel,\s*nullcloud\s*\]/.test(wf) && /fail-fast:\s*false/.test(wf)
+  && /sh tools\/build-app\.sh "\$\{\{ matrix\.app \}\}"/.test(wf) && /upload-artifact\/merge@/.test(wf) && /name:\s*meridian-unsigned/.test(wf), "the workflow builds Core (Gradle) and the four apps (apktool) into one artifact");
 ok(!/\.p12|KS_PASS|MF_KEY|secrets\./.test(wf), "no key, password or secret in the workflow");
 ok(/android:name="com\.meridian\.core\.data\.FamilyDataProvider"/.test(man) && /checkCallingOrSelfPermission\(PERM\)/.test(rd(core + "src/main/java/com/meridian/core/data/FamilyDataProvider.java")), "Core declares FamilyDataProvider and checks the family permission in call()");
 ok(/"MeridianData"/.test(rd("shared/java/port/com/meridian/port/Port.java")), "the apps get MeridianData through Port.attach");

@@ -145,9 +145,9 @@ function fakes(ddg) {
   ok(await p.evaluate(() => __mf.clip() === "console.log(1)" || /console\.log\(1\)/.test(__mf.clip())), "Copy on a code block copies the code");
 
   /* 9. a link for NullCloud */
-  await p.evaluate(() => { window.__inbox = []; window.MeridianData = { available: () => "1", add: (ns, v) => { __inbox.push([ns, v]); return "sent"; }, get: () => "", put: () => "ok", list: () => "{}", watch: () => "ok" }; });
+  await p.evaluate(() => { window.__inbox = []; window.MeridianData = { available: () => "1", send: (port, v) => { __inbox.push([port, v]); return JSON.stringify({ ok: true, seq: __inbox.length }); }, pub: () => JSON.stringify({ ok: true, seq: 1 }), get: () => "", put: () => "ok", list: () => "{}", watch: () => "ok" }; });
   await send("nullcloud summarize https://example.org/article");
-  ok(await p.evaluate(() => __inbox.length === 1 && __inbox[0][0] === "inbox.nullcloud" && /Left for NullCloud/.test(document.getElementById("msgs").innerText)), "nullcloud summarize <link> leaves it for NullCloud");
+  ok(await p.evaluate(() => __inbox.length === 1 && __inbox[0][0] === "cmd.nullcloud" && /Left for NullCloud/.test(document.getElementById("msgs").innerText)), "nullcloud summarize <link> leaves it for NullCloud");
 
   /* 10. voice */
   await closeSheet(); await p.click("#xmic"); await W();

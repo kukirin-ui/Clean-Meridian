@@ -61,13 +61,8 @@
 
   /* ---------- the probe ---------- */
   var cap = { level: "none", root: false, shell: false, at: 0 };
-  var coreRec = null, coreAt = 0;
-  function fromCore() {   /* Core's record of this phone, read at most every 3 s (a Binder call) */
-    if (Date.now() - coreAt < 3000) return coreRec;
-    coreAt = Date.now();
-    try { if (W.MeridianData) { var o = JSON.parse(MeridianData.get("cap", "now") || "null"); coreRec = o && typeof o.root === "boolean" ? o : null; } } catch (e) { coreRec = null; }
-    return coreRec;
-  }
+  /* Core's record of this phone: the cap.now port (Core owns it; meridian-bus.js reads it and tells us when it changes) */
+  function fromCore() { var e = W.MeridianBus ? MeridianBus.read("cap.now") : null; return e && e.data && typeof e.data.root === "boolean" ? e.data : null; }
   var listeners = [];
   function evaluate() {
     var before = cap.level, o = fromCore();
@@ -79,11 +74,8 @@
     if (cap.level !== before) listeners.forEach(function (f) { try { f(cap.level, before); } catch (e) { } });
     return cap.level;
   }
-  /* Core changed its record: read it now, not on the next tick */
-  var prevData = W.__meridianData;
-  try { Object.defineProperty(W, "__meridianData", { configurable: true, get: function () { return onData; }, set: function (fn) { if (fn !== onData) prevData = fn; } }); } catch (e) { }
-  function onData(ns) { if (ns === "cap") { coreAt = 0; evaluate(); } if (typeof prevData === "function") return prevData.apply(this, arguments); }
-  try { if (W.MeridianData && MeridianData.watch) MeridianData.watch("cap"); } catch (e) { }
+  /* Core changed its record: apply it now, not on the next tick */
+  if (W.MeridianBus) MeridianBus.subscribe("cap.now", function () { evaluate(); });
 
   /* ---------- gating: one rule removes what the phone cannot run ---------- */
   function css() {

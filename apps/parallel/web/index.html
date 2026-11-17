@@ -6,6 +6,9 @@
 </script>
 <script>window.MERIDIAN_APP="parallel";</script>
 <script>
+/*#include meridian-bus.js#*/
+</script>
+<script>
 /*#include meridian-priv.js#*/
 </script>
 <meta charset="utf-8" />
@@ -5960,8 +5963,8 @@ function pjSweep() {
     toast("A command finished while Parallel was closed. Its output is in the console.");
   });
 }
-window.__meridianData = function (ns) { if (ns === "work.parallel") pjSweep(); else if (ns === "inbox.parallel") doctorInbox(); };
-try { if (window.MeridianData) MeridianData.watch("inbox.parallel"); } catch (e) {}
+window.__meridianData = function (ns) { if (ns === "work.parallel") pjSweep(); };
+try { if (window.MeridianBus) MeridianBus.subscribe("cmd.parallel", function () { doctorInbox(); }); } catch (e) {}   /* Parallel's cmd port */
 document.addEventListener("visibilitychange", function () { if (!document.hidden) doctorInbox(); });
 setTimeout(doctorInbox, 600);
 document.addEventListener("visibilitychange", pjSweep);

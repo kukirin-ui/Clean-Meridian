@@ -27,6 +27,11 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-35" "build-tools;$BUILD_TOOLS" "ndk;$NDK" > /dev/null
       - name: Pins of shared web code
         run: python3 tools/pins.py check
+      - name: Ports (topology up to date, owners respected, Core and apps agree)
+        run: |
+          python3 tools/genports.py --check
+          python3 tools/portcheck.py
+          node tests/portparity.js
       - name: Core (Gradle, release, unsigned)
         run: |
           python3 tools/assemble.py

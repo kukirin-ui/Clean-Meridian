@@ -1,0 +1,190 @@
+package com.meridian.core.data;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The port rules Core enforces (suite plan, Phase B). Plain Java, no Android: the JVM tests run it as it is.
+ *
+ * Every write to a port (namespace "port.<name>" in FamilyDataProvider) is checked here first:
+ *   - the port is declared in docs/ports.json (compiled into Ports.java by tools/genports.py)
+ *   - the calling app may write it: the owner for tlm/prm ports, any family app for cmd (send) and evr (log),
+ *     only the owner may clear its own cmd port (take)
+ *   - the value is JSON and matches the port's schema (type, required, properties, enum, minimum, maximum, maxLength, items)
+ *   - it is at most MAX_BYTES long
+ * Android tells Core which package is calling (ContentProvider.getCallingPackage), so an app cannot write as another.
+ */
+public final class PortRules {
+    public static final int MAX_BYTES = 65536;
+    private PortRules() { }
+
+    static final Map<String, String[]> PORTS = new HashMap<String, String[]>();      // name -> {type, owner, schema}
+    static final Map<String, String> APP_OF_PKG = new HashMap<String, String>();
+    static final Map<String, Object> SCHEMA = new HashMap<String, Object>();
+    static {
+        for (String[] a : Ports.APPS) APP_OF_PKG.put(a[1], a[0]);
+        for (String[] p : Ports.ALL) { PORTS.put(p[0], new String[] { p[1], p[2], p[3] }); SCHEMA.put(p[0], parse(p[3])); }
+    }
+
+    /** The family app id of a package ("chat"), or null when it is not a family app. */
+    public static String appOf(String pkg) { return pkg == null ? null : APP_OF_PKG.get(pkg); }
+    public static boolean declared(String port) { return PORTS.containsKey(port); }
+    public static String typeOf(String port) { String[] p = PORTS.get(port); return p == null ? null : p[0]; }
+
+    /**
+     * null when the write is allowed, otherwise why not.
+     * op: "pub" (tlm, prm), "send" (cmd), "log" (evr), "take" (cmd, clears it; json may be null)
+     */
+    public static String check(String op, String port, String app, String json) {
+        String[] p = PORTS.get(port);
+        if (p == null) return "undeclared port " + port + " (add it to docs/ports.json)";
+        if (app == null) return "not a family app";
+        String type = p[0], owner = p[1];
+        if ("pub".equals(op)) {
+            if (!"tlm".equals(type) && !"prm".equals(type)) return port + " is a " + type + " port: use " + ("cmd".equals(type) ? "send" : "log");
+            if (!owner.equals(app)) return app + " does not own " + port + " (owner: " + owner + ")";
+        } else if ("send".equals(op)) {
+            if (!"cmd".equals(type)) return port + " is not a cmd port";
+        } else if ("log".equals(op)) {
+            if (!"evr".equals(type)) return port + " is not an evr port";
+        } else if ("take".equals(op)) {
+            if (!"cmd".equals(type)) return port + " is not a cmd port";
+            if (!owner.equals(app)) return "only " + owner + " clears " + port;
+            return null;
+        } else return "unknown op " + op;
+        if (json == null) return "no value";
+        if (json.length() > MAX_BYTES) return "value over " + MAX_BYTES + " bytes";
+        Object v;
+        try { v = parse(json); } catch (IllegalArgumentException e) { return "not JSON: " + e.getMessage(); }
+        return validate(SCHEMA.get(port), v, "$");
+    }
+
+    /** The stored form: what was written, by whom, in which order. seq only grows per port. */
+    public static String envelope(long seq, long at, String from, String json) {
+        return "{\"seq\":" + seq + ",\"at\":" + at + ",\"from\":\"" + from + "\",\"data\":" + json + "}";
+    }
+    /** seq of a stored envelope, 0 when there is none. */
+    public static long seqOf(String env) {
+        if (env == null) return 0;
+        try { Object o = parse(env); if (o instanceof Map) { Object s = ((Map<?, ?>) o).get("seq"); if (s instanceof Number) return ((Number) s).longValue(); } }
+        catch (IllegalArgumentException e) { }
+        return 0;
+    }
+
+    /* ---------- schema check (the JSON Schema keywords the topology uses) ---------- */
+    @SuppressWarnings("unchecked")
+    static String validate(Object schema, Object v, String at) {
+        if (!(schema instanceof Map)) return null;
+        Map<String, Object> s = (Map<String, Object>) schema;
+        Object type = s.get("type");
+        if (type instanceof String && !isType((String) type, v)) return at + " should be " + type;
+        Object en = s.get("enum");
+        if (en instanceof List && !((List<Object>) en).contains(v)) return at + " is not one of " + en;
+        if (v instanceof Number) {
+            double d = ((Number) v).doubleValue();
+            if (s.get("minimum") instanceof Number && d < ((Number) s.get("minimum")).doubleValue()) return at + " is below " + s.get("minimum");
+            if (s.get("maximum") instanceof Number && d > ((Number) s.get("maximum")).doubleValue()) return at + " is above " + s.get("maximum");
+        }
+        if (v instanceof String && s.get("maxLength") instanceof Number && ((String) v).length() > ((Number) s.get("maxLength")).intValue()) return at + " is longer than " + s.get("maxLength");
+        if (v instanceof Map) {
+            Map<String, Object> o = (Map<String, Object>) v;
+            if (s.get("required") instanceof List) for (Object r : (List<Object>) s.get("required")) if (!o.containsKey(r)) return at + "." + r + " is missing";
+            if (s.get("properties") instanceof Map) {
+                Map<String, Object> props = (Map<String, Object>) s.get("properties");
+                for (Map.Entry<String, Object> e : o.entrySet()) {
+                    if (!props.containsKey(e.getKey())) continue;
+                    String err = validate(props.get(e.getKey()), e.getValue(), at + "." + e.getKey());
+                    if (err != null) return err;
+                }
+            }
+        }
+        if (v instanceof List && s.get("items") != null) {
+            List<Object> l = (List<Object>) v;
+            for (int i = 0; i < l.size(); i++) { String err = validate(s.get("items"), l.get(i), at + "[" + i + "]"); if (err != null) return err; }
+        }
+        return null;
+    }
+    static boolean isType(String t, Object v) {
+        if ("object".equals(t)) return v instanceof Map;
+        if ("array".equals(t)) return v instanceof List;
+        if ("string".equals(t)) return v instanceof String;
+        if ("boolean".equals(t)) return v instanceof Boolean;
+        if ("number".equals(t)) return v instanceof Number;
+        if ("integer".equals(t)) return v instanceof Number && ((Number) v).doubleValue() == Math.rint(((Number) v).doubleValue());
+        if ("null".equals(t)) return v == null;
+        return true;
+    }
+
+    /* ---------- a small strict JSON reader (RFC 8259): Map, List, String, Double, Boolean, null ---------- */
+    public static Object parse(String s) {
+        if (s == null) throw new IllegalArgumentException("null");
+        int[] i = { 0 };
+        Object v = value(s, i);
+        ws(s, i);
+        if (i[0] != s.length()) throw new IllegalArgumentException("text after the value at " + i[0]);
+        return v;
+    }
+    private static void ws(String s, int[] i) { while (i[0] < s.length() && " \t\r\n".indexOf(s.charAt(i[0])) >= 0) i[0]++; }
+    private static Object value(String s, int[] i) {
+        ws(s, i);
+        if (i[0] >= s.length()) throw new IllegalArgumentException("end of text");
+        char c = s.charAt(i[0]);
+        if (c == '{') {
+            Map<String, Object> o = new LinkedHashMap<String, Object>(); i[0]++; ws(s, i);
+            if (i[0] < s.length() && s.charAt(i[0]) == '}') { i[0]++; return o; }
+            while (true) {
+                ws(s, i); if (i[0] >= s.length() || s.charAt(i[0]) != '"') throw new IllegalArgumentException("key expected at " + i[0]);
+                String k = str(s, i); ws(s, i);
+                if (i[0] >= s.length() || s.charAt(i[0]) != ':') throw new IllegalArgumentException(": expected at " + i[0]);
+                i[0]++; o.put(k, value(s, i)); ws(s, i);
+                if (i[0] < s.length() && s.charAt(i[0]) == ',') { i[0]++; continue; }
+                if (i[0] < s.length() && s.charAt(i[0]) == '}') { i[0]++; return o; }
+                throw new IllegalArgumentException(", or } expected at " + i[0]);
+            }
+        }
+        if (c == '[') {
+            List<Object> l = new ArrayList<Object>(); i[0]++; ws(s, i);
+            if (i[0] < s.length() && s.charAt(i[0]) == ']') { i[0]++; return l; }
+            while (true) {
+                l.add(value(s, i)); ws(s, i);
+                if (i[0] < s.length() && s.charAt(i[0]) == ',') { i[0]++; continue; }
+                if (i[0] < s.length() && s.charAt(i[0]) == ']') { i[0]++; return l; }
+                throw new IllegalArgumentException(", or ] expected at " + i[0]);
+            }
+        }
+        if (c == '"') return str(s, i);
+        if (s.startsWith("true", i[0])) { i[0] += 4; return Boolean.TRUE; }
+        if (s.startsWith("false", i[0])) { i[0] += 5; return Boolean.FALSE; }
+        if (s.startsWith("null", i[0])) { i[0] += 4; return null; }
+        int b = i[0];
+        if (i[0] < s.length() && s.charAt(i[0]) == '-') i[0]++;
+        while (i[0] < s.length() && "0123456789.eE+-".indexOf(s.charAt(i[0])) >= 0) i[0]++;
+        if (b == i[0]) throw new IllegalArgumentException("unexpected " + c + " at " + b);
+        try { return Double.valueOf(s.substring(b, i[0])); } catch (NumberFormatException e) { throw new IllegalArgumentException("bad number at " + b); }
+    }
+    private static String str(String s, int[] i) {
+        StringBuilder o = new StringBuilder(); i[0]++;
+        while (i[0] < s.length()) {
+            char c = s.charAt(i[0]++);
+            if (c == '"') return o.toString();
+            if (c < 0x20) throw new IllegalArgumentException("control character in a string");
+            if (c != '\\') { o.append(c); continue; }
+            if (i[0] >= s.length()) break;
+            char e = s.charAt(i[0]++);
+            switch (e) {
+                case '"': o.append('"'); break; case '\\': o.append('\\'); break; case '/': o.append('/'); break;
+                case 'b': o.append('\b'); break; case 'f': o.append('\f'); break; case 'n': o.append('\n'); break;
+                case 'r': o.append('\r'); break; case 't': o.append('\t'); break;
+                case 'u':
+                    if (i[0] + 4 > s.length()) throw new IllegalArgumentException("bad \\u escape");
+                    try { o.append((char) Integer.parseInt(s.substring(i[0], i[0] + 4), 16)); } catch (NumberFormatException x) { throw new IllegalArgumentException("bad \\u escape"); }
+                    i[0] += 4; break;
+                default: throw new IllegalArgumentException("bad escape \\" + e);
+            }
+        }
+        throw new IllegalArgumentException("unterminated string");
+    }
+}

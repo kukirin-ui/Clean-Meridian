@@ -49,9 +49,10 @@ const DATA = () => {
       const lv = function (id) { const c = noRoot.filter(function (x) { return x.id === id; })[0]; return c ? c.level : "missing"; };
       const res = { cpumax: lv("cpumax0"), cpugov: lv("cpugov0"), cpulock: lv("cpulock"), profile: lv("profile"), zram: lv("zram"), drop: lv("drop"),
         okCore: accOk("core"), okRoot: accOk("root"), badge: accLabel("core"), html: tuneCtlHtml(noRoot.filter(function (x) { return x.id === "cpumax0"; })[0]) };
-      tune.access = { core: true, su: true };
+      /* root comes from Core's probe (cap.now through MeridianCap), not from a flag the page sets */
+      const has = MeridianCap.has; MeridianCap.has = function () { return true; };
       res.zramRoot = tuneControls().some(function (x) { return x.id === "zram"; });
-      tune.access = { core: true, su: false };
+      MeridianCap.has = has;
       corePublish();
       res.pub = JSON.parse(MeridianData.get("commands", "gaming") || "{}");
       return res;

@@ -5,8 +5,8 @@
    - Parallel: Diagnose & fix > Network reads the phone, shows the cause, runs a fix only after Approve, checks again,
      and says Fixed; a fix that failed is logged and the next fix is offered
    - Autofix: "Could not resolve host" in the Console offers Diagnose network
-   - Chat -> Parallel -> Chat: a plan from Chat waits in Parallel's inbox in Core, opens in the Doctor, runs, and the result
-     goes back to inbox.chat for the same chat thread
+   - Chat -> Parallel -> Chat: a plan from Chat waits on Parallel's cmd port in Core, opens in the Doctor, runs, and the result
+     goes back to cmd.chat for the same chat thread
    - Chat: a phone problem gets the skill; an answer with a plan gets Run in Parallel
    node tests/doctortest.js */
 const fs = require("fs");
@@ -78,6 +78,7 @@ const PHONE = () => {
     await p.addInitScript({ path: path.join(__dirname, "bridges.js") });
     await p.addInitScript(() => { try { localStorage.setItem("m-prefs", JSON.stringify({ motion: "off" })); } catch (e) {} });
     await p.addInitScript(PHONE);
+    await p.addInitScript({ path: path.join(__dirname, "fakeports.js") });   /* Core's port methods (cmd.parallel, cmd.chat) */
     await p.goto("file://" + path.join(ROOT, "out/assets", app, "index.html"));
     await p.waitForTimeout(900);
     return { p, errs };
@@ -117,15 +118,15 @@ const PHONE = () => {
     const fx = await p.evaluate(() => window.v16FixFor("git clone https://github.com/x/y", "Cloning into 'y'...\nfatal: unable to access 'https://github.com/x/y/': Could not resolve host: github.com\nexit 128"));
     ok(fx && fx.doctor === "net" && /Diagnose network/.test(fx.label), "autofix: Could not resolve host offers Diagnose network", JSON.stringify(fx));
     /* a plan from Chat */
-    await p.evaluate(() => { window.__phone.fail = {}; window.__phone.pdns = "hostname"; MeridianData.add("inbox.parallel", JSON.stringify({ kind: "doctor-plan", id: "d1", from: "chat", thread: "c42", ids: ["net-check-dns", "net-pdns-auto"], note: "DNS looks broken.", ts: Date.now() })); window.__meridianData("inbox.parallel"); });
+    await p.evaluate(() => { window.__phone.fail = {}; window.__phone.pdns = "hostname"; window.__portPut("cmd.parallel", { kind: "doctor-plan", id: "d1", from: "chat", thread: "c42", ids: ["net-check-dns", "net-pdns-auto"], note: "DNS looks broken.", ts: Date.now() }, "chat"); window.__meridianData("port.cmd.parallel"); });
     await until(/Plan from Chat[\s\S]*(needs a fix|: OK)/);
     txt = await p.textContent("#mdoc");
     ok(/Plan from Chat/.test(txt) && /net-check-dns, net-pdns-auto/.test(txt), "a plan from Chat opens in the Doctor", txt.slice(0, 160));
-    ok(!(await p.evaluate(() => window.__db["inbox.parallel"])), "the plan is taken out of Parallel's inbox");
+    ok((await p.evaluate(() => window.__portRows("cmd.parallel").length)) === 0, "the plan is taken off Parallel's cmd port");
     await p.click('[data-mdocgo="net-check-dns"]'); await p.waitForFunction(() => /Done\./.test((document.querySelector('[data-mdoc="net-check-dns"] .mdoc-note') || {}).textContent || ""), null, { timeout: 8000 }).catch(() => {});
     await p.click('[data-mdocgo="net-pdns-auto"]'); await until(/Fixed: the checks/); await p.waitForTimeout(200);
-    const back = await p.evaluate(() => Object.values(window.__db["inbox.chat"] || {}).map(v => JSON.parse(v)));
-    ok(back.length === 1 && back[0].kind === "doctor-result" && back[0].thread === "c42" && back[0].ok, "the result goes back to the same Chat thread", JSON.stringify(back).slice(0, 200));
+    const back = await p.evaluate(() => window.__portRows("cmd.chat"));
+    ok(back.length === 1 && back[0].from === "parallel" && back[0].data.kind === "doctor-result" && back[0].data.thread === "c42" && back[0].data.ok, "the result goes back to the same Chat thread, from parallel", JSON.stringify(back).slice(0, 200));
     await p.close();
   }
 
@@ -141,9 +142,9 @@ const PHONE = () => {
     ok(r.btn && /Run in Parallel \(2 steps\)/.test(r.label), "Chat: an answer with a plan shows Run in Parallel", r.label);
     ok(r.skill, "Chat: a phone problem gets the Doctor skill, small talk does not");
     await p.click("[data-xdoctor]"); await p.waitForTimeout(200);
-    const sent = await p.evaluate(() => Object.values(window.__db["inbox.parallel"] || {}).map(v => JSON.parse(v)));
-    ok(sent.length === 1 && sent[0].from === "chat" && sent[0].thread === "c42" && sent[0].ids.join() === "net-check-dns,net-pdns-auto", "Chat: the plan waits in Parallel's inbox in Core", JSON.stringify(sent).slice(0, 160));
-    await p.evaluate(() => { MeridianData.add("inbox.chat", JSON.stringify({ kind: "doctor-result", thread: "c42", ok: true, text: "Private DNS to Automatic fixed it.", ts: Date.now() })); window.__meridianData("inbox.chat"); });
+    const sent = await p.evaluate(() => window.__portRows("cmd.parallel"));
+    ok(sent.length === 1 && sent[0].from === "chat" && sent[0].data.thread === "c42" && sent[0].data.ids.join() === "net-check-dns,net-pdns-auto", "Chat: the plan waits on Parallel's cmd port in Core, from chat", JSON.stringify(sent).slice(0, 160));
+    await p.evaluate(() => { window.__portPut("cmd.chat", { kind: "doctor-result", thread: "c42", ok: true, text: "Private DNS to Automatic fixed it.", ts: Date.now() }, "parallel"); window.__meridianData("port.cmd.chat"); });
     await p.waitForTimeout(200);
     const last = await p.evaluate(() => { const c = chats.find(x => x.id === "c42"); return c.messages[c.messages.length - 1]; });
     ok(last.seat === "Parallel" && /fixed/.test(last.content), "Chat: Parallel's result lands in the same chat", last.content);

@@ -6,6 +6,9 @@
 </script>
 <script>window.MERIDIAN_APP="nullcloud";</script>
 <script>
+/*#include meridian-bus.js#*/
+</script>
+<script>
 /*#include meridian-priv.js#*/
 </script>
 <meta charset="utf-8" />
@@ -707,7 +710,7 @@ const FAMILY = [
 const SELF_PKG = "com.meridian.nullcloud";
 function readBrain() {
   if (!NC) return null;
-  try { if (window.MeridianData) { const s = MeridianData.get("brain", "chat"); if (s) { const b = JSON.parse(s); if (b && b.url) return b; } } } catch (e) {}   /* 2.5.0: Chat's model, shared through Core */
+  try { const e = window.MeridianBus && MeridianBus.read("prm.engine"); if (e && e.data && e.data.url) return e.data; } catch (e) {}   /* Chat's engine: the prm.engine port (docs/ports.json) */
   try { const s = NC.brain(); if (s) { const b = JSON.parse(s); if (b && b.url) return b; } } catch (e) {}
   /* Chat older than v22, or Chat has not shared yet: a model already running on 8080 is Chat's model. */
   if (NC.installed("com.meridian.chat") === "1" && healthOf("http://127.0.0.1:8080/health").code === 200) {
@@ -1582,20 +1585,20 @@ function ncDoctorResults() {
   toast(r.ok ? "Parallel fixed it." : "Parallel: not fixed yet."); render();
 }
 function ncInbox() {
-  if (!window.MeridianData || document.hidden) return;
+  if (!window.MeridianBus || document.hidden) return;
   ncDoctorResults();
-  let box = {};
-  try { box = JSON.parse(MeridianData.list("inbox.nullcloud") || "{}"); } catch (e) {}
-  const m = Object.keys(box).map(function (k) { try { return JSON.parse(box[k]); } catch (e) { return null; } }).filter(function (x) { return x && x.kind === "note" && (x.url || x.text); })[0];
-  if (!m) return;
-  try { MeridianData.clear("inbox.nullcloud"); } catch (e) {}
+  /* NullCloud's cmd port: take the newest note, leave other kinds for whoever reads them */
+  const e = MeridianBus.inbox("cmd.nullcloud").filter(function (x) { return x.data && x.data.kind === "note" && (x.data.url || x.data.text); }).pop();
+  if (!e) return;
+  const m = e.data;
+  MeridianBus.take("cmd.nullcloud", e.key);
   window.ncShared(m.url || m.text, m.subject || "");
   toast("From " + (m.from === "chat" ? "Chat" : m.from || "another app") + ": " + String(m.url || m.text).slice(0, 60));
 }
 /* Core tells the page when shared data changed: Core work answers, or the inbox */
-window.__meridianData = function (ns) { if (ns === "inbox.nullcloud") ncInbox(); else if (ns === "work.nullcloud") Object.keys(ncCore).forEach(ncCoreStep); };
+window.__meridianData = function (ns) { if (ns === "work.nullcloud") Object.keys(ncCore).forEach(ncCoreStep); };
 document.addEventListener("visibilitychange", ncInbox);
-document.addEventListener("DOMContentLoaded", function () { try { if (window.MeridianData) MeridianData.watch("inbox.nullcloud"); } catch (e) {} setTimeout(ncInbox, 0); });
+document.addEventListener("DOMContentLoaded", function () { try { if (window.MeridianBus) MeridianBus.subscribe("cmd.nullcloud", function () { ncInbox(); }); } catch (e) {} setTimeout(ncInbox, 0); });
 window.ncShared = function (text, subject) {
   const s = String(text || "");
   const m = s.match(/https?:\/\/\S+/);

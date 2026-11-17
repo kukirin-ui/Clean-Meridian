@@ -6,6 +6,9 @@
 </script>
 <script>window.MERIDIAN_APP="gaming";</script>
 <script>
+/*#include meridian-bus.js#*/
+</script>
+<script>
 /*#include meridian-priv.js#*/
 </script>
 <meta charset="utf-8" />
@@ -4268,17 +4271,15 @@ function corePublish(retry) {
   try { MeridianData.put("commands", "gaming", JSON.stringify(out)); } catch (e) {}
 }
 function coreInbox() {
-  if (!window.MeridianData || document.hidden) return;
-  let box = {};
-  try { box = JSON.parse(MeridianData.list("inbox.gaming") || "{}"); } catch (e) {}
-  const list = Object.keys(box).map(function (k) { try { return JSON.parse(box[k]); } catch (e) { return null; } }).filter(function (m) { return m && m.kind === "result"; });
+  if (!window.MeridianBus || document.hidden) return;
+  const ents = MeridianBus.inbox("cmd.gaming").filter(function (e) { return e.data && e.data.kind === "result"; });   /* Gaming's cmd port */
+  const list = ents.map(function (e) { return e.data; });
   if (!list.length) return;
-  const m = list[0];
+  const m = list[list.length - 1];
   toast((m.from === "chat" ? "Chat" : m.from || "Another app") + " ran " + (m.title || m.action) + " here: " + (m.ok ? "done" : "failed") + (list.length > 1 ? " (+" + (list.length - 1) + " more)" : ""));
-  try { MeridianData.clear("inbox.gaming"); } catch (e) {}
+  ents.forEach(function (e) { MeridianBus.take("cmd.gaming", e.key); });
 }
-window.__meridianData = function (ns) { if (ns === "inbox.gaming") coreInbox(); };
-try { if (window.MeridianData) MeridianData.watch("inbox.gaming"); } catch (e) {}
+try { if (window.MeridianBus) MeridianBus.subscribe("cmd.gaming", function () { coreInbox(); }); } catch (e) {}
 corePublish(); coreInbox();
 document.addEventListener("visibilitychange", function () { if (!document.hidden) { corePublish(true); coreInbox(); } });
 /* the Meridian emblem (M + Earth, brand/README.md): the metal one; the flat one on the light theme */
