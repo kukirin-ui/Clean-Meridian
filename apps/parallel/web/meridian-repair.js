@@ -831,7 +831,7 @@
     var stopped = typeof opts.stop === "function" ? opts.stop : function () { return false; };
     var width = Math.max(1, Math.min(2, (S.sessions && S.sessions().limit) || 1)), expect = String(caseObj.expect == null ? "" : caseObj.expect);
     var start = (caseObj.files || []).map(function (f) { return { path: f.path, text: String(f.broken == null ? "" : f.broken) }; });
-    var tries = 0, seen = {}, win = null, fatal = null, frontier = [];
+    var tries = 0, seen = {}, win = null, fatal = null, frontier = [], best = null, base = -1;   /* best: the furthest a failed run got */
     seen[start.map(function (f) { return f.text; }).join("\u0000")] = 1;
 
     function explore(st, depth, cap) {
@@ -857,6 +857,7 @@
               (sc === st.s && sc < 2 && loc && st.loc && loc.file === st.loc.file && loc.line > st.loc.line && loc.line !== c.line);
             onTry({ n: n, of: budget, depth: depth, pattern: c.pattern, desc: c.desc, file: c.file, line: c.line, pass: !!v.pass, progress: !!prog && !v.pass, diff: v.diff || "", ms: v.ms || 0 });
             if (v.pass) { if (!win) win = { files: c.files, pattern: st.chain.concat([c.pattern]).join("+"), desc: st.chain.concat([c.desc]).join("; "), depth: depth }; return; }
+            if (!v.pass && sc > (best ? best.s : base) + 1e-9) best = { files: c.files, error: err, s: sc, chain: st.chain.concat([c.pattern]) };
             if (prog && depth < DEPTH) found.push({ files: c.files, error: err, s: sc, loc: loc, chain: st.chain.concat([c.pattern]), descs: c.desc });
           }, function (e) { fatal = String(e && e.message || e); }).then(function () { busy--; pump(); });
         }
@@ -883,12 +884,15 @@
       if (v && v.error) { fatal = v.error; return; }
       if (v.pass) { fatal = "The broken program already passes; nothing to repair."; return; }
       var err = Object.assign({}, caseObj.error || errorFrom(v, expect), { out: v.out, phase: v.phase });
-      frontier = [{ files: start, error: err, s: score(v, expect), loc: firstLoc(err, progOf({ files: start })), chain: [] }];
+      base = score(v, expect);
+      frontier = [{ files: start, error: err, s: base, loc: firstLoc(err, progOf({ files: start })), chain: [] }];
       return level(1);
     }, function (e) { fatal = String(e && e.message || e); }).then(function () {
       var ms = Date.now() - t0;
       if (win) return { ok: true, files: win.files, tries: tries, pattern: win.pattern, desc: win.desc, depth: win.depth, ms: ms };
-      return { ok: false, files: null, tries: tries, pattern: "", ms: ms, error: fatal || "" };
+      /* 2.6.22: no full fix, but how far the templates got (a build error fixed, one of three faults gone): the models
+         start from there instead of from the original */
+      return { ok: false, files: null, tries: tries, pattern: "", ms: ms, error: fatal || "", best: !fatal && best ? best : null };
     });
   }
 

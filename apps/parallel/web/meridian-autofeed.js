@@ -149,7 +149,8 @@
     return once();
   }
   function cycle(r, n) {
-    var o = r.opts, lang = o.langs[(n - 1) % o.langs.length], size = pickSize(o, n), c = null, fix = null, stage = "make", tTries = 0;
+    var o = r.opts, live = o.langs.filter(function (l) { return !r.skip || !r.skip[l]; }), size = pickSize(o, n), c = null, fix = null, stage = "make", tTries = 0;
+    var lang = (live.length ? live : o.langs)[(n - 1) % (live.length || o.langs.length)];
     return makeFresh(r, n, lang, size)
       .then(function (cs) {
         c = cs; bump("cases", lang); emit("case", { n: n, id: c.id, lang: c.lang, size: c.size, grownFrom: c.grown || 0, faults: (c.faults || []).length, error: c.error });
@@ -157,10 +158,17 @@
         stage = "repair"; return templates(r, n, c);
       })
       .then(function (t) {
-        tTries = t.tries; t = t.fix;
+        tTries = t.tries; var part = t.best; t = t.fix;
         if (t) { fix = t; emit("fix", { n: n, id: c.id, changed: true, note: t.note, by: "template", pattern: t.pattern, tries: t.tries }); return t.verdict; }
         if (!r.on) throw { stopped: true };
-        stage = "fix"; return withModels(r, c, function () { return modelFix(r, n, c); }).then(function (m) { fix = m.fix; return m.v; });
+        /* the templates got part of the way: the models get that program and its error, not the original */
+        var mc = c;
+        if (part && part.files && part.error) {
+          var byPath = {}; part.files.forEach(function (f) { byPath[f.path] = f.text; });
+          mc = Object.assign({}, c, { error: part.error, files: c.files.map(function (f) { return Object.assign({}, f, { broken: byPath.hasOwnProperty(f.path) ? byPath[f.path] : f.broken }); }) });
+          emit("try", { id: c.id, stage: "part", note: "Templates fixed part of it (" + part.chain.join(" + ") + "): the models get the rest" });
+        }
+        stage = "fix"; return withModels(r, c, function () { return modelFix(r, n, mc); }).then(function (m) { fix = m.fix; if (fix && part && part.chain) fix.steps = "templates: " + part.chain.join("+") + " · " + (fix.steps || ""); return m.v; });
       })
       .then(function (v) {
         if (v.error) { var e = new Error(v.error); e.stage = "verify"; throw e; }   /* the Sandbox did not run: not a verdict on the fix */
@@ -187,6 +195,12 @@
       })
       .catch(function (e) {
         if (e && e.stopped) return;
+        /* 2.6.22: a language without its tools (TypeScript without tsc) is left out for the rest of the run, not retried */
+        if (stage === "make" && /needs tsc|not installed|tools are not/i.test(String(e && e.message || e))) {
+          r.skip = r.skip || {}; r.skip[lang] = 1;
+          emit("error", { n: n, stage: "make", message: lang + " is left out of this run: " + String(e && e.message || e) });
+          return;
+        }
         bump("errors", lang);
         emit("error", { n: n, id: c && c.id, stage: (e && e.stage) || stage, message: String(e && e.message || e) });
       });
@@ -298,7 +312,15 @@
         return v;
       });
     };
-    var done = function (fx, v, word) { steps.push((({ fixer: "1", "fixer again": "1 again", helper: "2", judge: "3" })[word] || word) + (v.pass ? " ✓" : " ✗")); fx.steps = steps.join(" · "); return { fix: fx, v: v }; };
+    var why = function (fx, v) {   /* 2.6.22: why a step failed, so the counters can be read */
+      if (v.pass) return "";
+      if (v.error) return " (Sandbox error)";
+      if (v.skipped) return /in time|timeout/i.test(String(fx.note || "")) ? " (no answer in time)" : " (no change)";
+      if (v.timedOut) return " (program too slow)";
+      if (v.phase === "build") return " (does not build)";
+      return " (wrong output)";
+    };
+    var done = function (fx, v, word) { steps.push((({ fixer: "1", "fixer again": "1 again", helper: "2", judge: "3" })[word] || word) + (v.pass ? " ✓" : " ✗" + why(fx, v))); fx.steps = steps.join(" · "); return { fix: fx, v: v }; };
     var step = function (by, prev) {
       if (!r.on) return Promise.reject({ stopped: true });
       if (!last) return Promise.resolve(prev);   /* nothing ran that a next step could learn from */
@@ -341,7 +363,7 @@
   function templates(r, n, c) {
     var M = W.MeridianRepair; if (!M || typeof M.repair !== "function") return Promise.resolve({ fix: null, tries: 0 });
     return M.repair(c, { stop: function () { return !r.on; }, onTry: function (t) { emit("try", Object.assign({ id: c.id }, t, { cycle: n })); } }).then(function (res) {
-      if (!res.ok) { if (res.error) emit("error", { n: n, id: c.id, stage: "repair", message: res.error }); return { fix: null, tries: res.tries || 0 }; }
+      if (!res.ok) { if (res.error) emit("error", { n: n, id: c.id, stage: "repair", message: res.error }); return { fix: null, tries: res.tries || 0, best: res.best || null }; }
       return { tries: res.tries, fix: { files: res.files, changed: true, by: "template", pattern: res.pattern, model: "", tries: res.tries,
                note: "Fix template " + res.pattern + ": " + res.desc + " (" + res.tries + " Sandbox runs).",
                verdict: { pass: true, diff: "", ms: res.ms } } };   /* repair() returns only what MeridianSandbox.verify passed */
