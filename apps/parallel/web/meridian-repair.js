@@ -401,6 +401,24 @@
     });
     return out;
   }
+  /* 2.6.28: type bugs. A number written as text ("3" - 1, '36') loses its quotes; in Python, a str + int join gets str()
+     around the number or name after the +. Lines the error points to come first, then every line that has the shape. */
+  function textNumberPatterns(ctx) {
+    var out = [], t = String(ctx.text || ""), py = ctx.lang === "python";
+    var concat = py && /can only concatenate str|unsupported operand type\(s\) for \+: '(int|str)' and '(str|int)'/.test(t);
+    ctx.prog.forEach(function (F) {
+      F.L.forEach(function (L, i) {
+        if (/^\s*(#|\/\/)/.test(L)) return;
+        var q = L.replace(/(["'])(-?\d+(?:\.\d+)?)\1(?=\s*[-+*\/%)\],;]|\s*$)/g, "$2");
+        if (q !== L) { var c = replaceLine("type", "a number written as text loses its quotes", F, i + 1, q, 0.8); if (c) out.push(c); }
+        if (concat && /["'][^"']*["']\s*\+|\+\s*["']/.test(L)) {
+          var w = L.replace(/(["'][^"']*["']\s*\+\s*)(-?\d+(?:\.\d+)?|[A-Za-z_]\w*(?:\[[^\]]*\])?)(?!\s*\()/g, function (m, a, b) { return /^str$/.test(b) ? m : a + "str(" + b + ")"; });
+          if (w !== L) { var d = replaceLine("type", "str() around the number joined to text", F, i + 1, w, 0.85); if (d) out.push(d); }
+        }
+      });
+    });
+    return out;
+  }
   function importPatterns(ctx) {
     var bad = missingModule(ctx.text); if (!bad) return [];
     var out = [], prog = ctx.prog, base = bad.replace(/^.*\//, ""), pool = (STD[ctx.lang] || "").split(" ");
@@ -842,7 +860,7 @@
     var ctx = { lang: lang, prog: prog, text: text, ranked: ranked, first: locations(text, prog)[0] || null,
                 file: function (p) { return byFile[p]; }, top: function (k) { return ranked.filter(function (h) { return h.w > 1; }).slice(0, k); } };
     var tier0 = replayPatterns(ctx, caseLike.cards);
-    tier0 = tier0.concat(namePatterns(ctx), importPatterns(ctx));
+    tier0 = tier0.concat(namePatterns(ctx), importPatterns(ctx), textNumberPatterns(ctx));
     if (isSyntax(text) || (error && /build/.test(String(error.phase || "")))) tier0 = tier0.concat(syntaxPatterns(ctx));
     tier0 = tier0.concat(nullPatterns(ctx), typePatterns(ctx), lonePatterns(ctx));
     if (isDiff(error) || /\b(0 rows|empty|EOF|no such file)/i.test(text)) tier0 = tier0.concat(closePatterns(ctx));
