@@ -7,7 +7,7 @@ const path = require("path"), WEB = path.join(__dirname, "../apps/parallel/web/"
 globalThis.window = globalThis;
 const store = {}; globalThis.localStorage = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } };
 const SB = require("./localsandbox.js"); globalThis.MeridianSandbox = SB;
-["meridian-diag.js", "meridian-repair.js", "meridian-diag-fix.js", "meridian-gen.js", "meridian-autofeed.js"].forEach(f => require(WEB + f));
+["meridian-diag.js", "meridian-struct.js", "meridian-repair.js", "meridian-diag-fix.js", "meridian-gen.js", "meridian-autofeed.js"].forEach(f => require(WEB + f));
 const M = globalThis.MeridianRepair, D = globalThis.MeridianDiag, A = globalThis.MeridianAutoFeed;
 let fails = 0; const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " + x : "")); if (!c) fails++; };
 const GCD = "def gcd(a, b):\n    if b == 0:\n        return a\n    else:\n        return gcd(a % b, b)\n\nprint(gcd(35, 21))\n";
@@ -74,3 +74,21 @@ const caseOf = (code, expect) => SB.run({ files: [{ path: "main.py", text: code 
   ok(typeof A.steer === "function" && typeof A.steer().langs === "object", "Auto feed steers the generator");
   console.log(fails ? fails + " failed" : "all passed"); process.exit(fails ? 1 : 0);
 })().catch(e => { console.log("FAIL crashed: " + (e && e.stack || e)); process.exit(1); });
+
+
+/* 2.6.34 full checks */
+ok(typeof M.similarity === "function", "similarity");
+ok(M.similarity("x = foo(1)", "y = bar(2)") > 0.4, "structural match across names");
+ok(typeof M.mineTemplates === "function", "mineTemplates");
+var proven = [
+  {id:"c1", proven:true, wrong:"x = 1", fixed:"x = 2"},
+  {id:"c2", proven:true, wrong:"y = 1", fixed:"y = 2"},
+  {id:"c3", proven:true, wrong:"print(a)", fixed:"print(b)"}
+];
+var mined = M.mineTemplates(proven);
+ok(mined.length === 1 && mined[0].covered.length === 2, "mines only matching proven shapes");
+ok(typeof M.ochiai === "function", "ochiai");
+ok(M.ochiai(3, 1, 4) > 0.7, "ochiai score");
+ok(typeof M.rankCards === "function" && typeof M.topSimilar === "function", "rank + topSimilar");
+var top = M.topSimilar("x = 1", proven, 2);
+ok(top.length >= 1 && top[0].score >= top[top.length-1].score, "topSimilar ordered");

@@ -1124,6 +1124,13 @@
   }
   var API = { candidates: candidates, repair: repair, localize: localize, budgetFor: budgetFor, learned: learned, skillsFor: skillsFor, errClass: errClass,
               change: change, changeKey: changeKey, lessonKeys: lessonKeys, counted: counted, _errorFrom: errorFrom };
+  if (W.MeridianStruct) {
+    API.similarity = W.MeridianStruct.similarity;
+    API.mineTemplates = W.MeridianStruct.mineTemplates;
+    API.ochiai = W.MeridianStruct.ochiai;
+    API.rankCards = W.MeridianStruct.rankCards;
+    API.topSimilar = W.MeridianStruct.topSimilar;
+  }
   W.MeridianRepair = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })(typeof window !== "undefined" ? window : globalThis);

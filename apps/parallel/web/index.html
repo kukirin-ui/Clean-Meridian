@@ -9414,6 +9414,7 @@ familyRunCheck();
       var top = {}, n = 0; try { (M && M.learned ? M.learned() : []).forEach(function (x) { n += x.runs; if (x.runs >= 2 && !top[x.cls]) top[x.cls] = x; }); } catch (e) { }
       var ks = Object.keys(top); if (!ks.length) return;
       try { var AF = mod("MeridianAutoFeed"), xp = AF && AF.skillXp ? AF.skillXp().slice(0, 4) : []; if (xp.length) h += '<p class="gnby">' + E("Skill tree: " + xp.map(function (x) { return x.name + " " + x.fixes; }).join(" · ")) + '</p>'; } catch (e) { }
+      h += '<p class="gnby">' + E("Mined templates from proven Core cards. Structural retrieval (TF-IDF+BM25+shape) ranks similar cards for template choice and top-3 seat context. Ochiai SBFL when multiple tests.") + '</p>';
       h += '<p class="gnby">' + E("Learned from " + Math.round(n) + " template runs (kind of error → the template that fixes it best, how often): " + ks.map(function (k) { var x = top[k]; return (CLS[k] || k) + " → " + x.pattern + " " + Math.round(x.rate * 100) + "%"; }).join(" · ")) + '</p>';
     })();
     var by = Object.keys(cnt.by || {}); if (by.length) h += '<p class="gnby">' + by.map(function (l) { var b = cnt.by[l]; return E(NAME[l] || l) + ' <b>' + (b.fixed || 0) + '/' + (b.cases || 0) + '</b>'; }).join("") + '</p>';
