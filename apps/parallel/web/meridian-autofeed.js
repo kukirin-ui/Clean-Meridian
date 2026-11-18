@@ -10,6 +10,7 @@
    Up to two cycles run side by side (the Sandbox's own limit of 2 sessions; 1 without Meridian Core, the Sandbox queues the
    rest). A card is written only for a fix verify() passed: stdout byte-for-byte the clean program's, exit 0.
    API (window.MeridianAutoFeed): start({ langs, size, files, faults, intervalS, cycles }), stop(), status(), on(event, fn)
+   2.6.30: runOwn({ lang, code, expect }, onStep) and stopOwn(): your own code through the same path (see "your own code" below).
    Events: "case" (a new case), "try" (one template candidate was run), "fix" (the fix to verify: by template or Diagnose),
    "verdict" (pass or fail, with by: "template"|"model"), "error" (a step could not run), "idle" (the loop ended). Each listener gets one object; the same objects go out as the DOM event "meridian-autofeed".
    Counters (cases, fixed, byTemplate, byModel = byModelReader + byModelPlain, failed, errors, by language) and the last
@@ -48,6 +49,8 @@
   function on(ev, fn) { (listeners[ev] = listeners[ev] || []).push(fn); return function () { listeners[ev] = (listeners[ev] || []).filter(function (f) { return f !== fn; }); }; }
   function emit(ev, data) {
     data = Object.assign({ event: ev, at: Date.now() }, data || {});
+    /* 2.6.30: the steps of your own code go to its own listener, not to the generator's counters and live view */
+    if (/^own-/.test(String(data.id || ""))) { if (ownFn) try { ownFn(data); } catch (e) { } return; }
     (listeners[ev] || []).slice().forEach(function (fn) { try { fn(data); } catch (e) { } });
     try { if (W.document && W.CustomEvent) W.document.dispatchEvent(new W.CustomEvent("meridian-autofeed", { detail: data })); } catch (e) { }
   }
@@ -435,7 +438,104 @@
              counters: { cases: s.cases, fixed: s.fixed, byTemplate: s.byTemplate, byModel: s.byModel, byModelReader: s.byModelReader, byModelPlain: s.byModelPlain, failed: s.failed, errors: s.errors, byLang: s.byLang }, failures: s.failures.slice(0, 10) };
   }
 
+  /* ---------- your own code (2.6.30) ----------
+     Code pasted in Diagnose goes the way a generated case goes: one real Sandbox run as it is, then the fix templates,
+     then the models (the same ladder, one case at a time with them), and every fix is checked by MeridianSandbox.verify:
+     it passes only when a real run prints exactly the expected output and exits with 0. Without an expected output the
+     code runs once and the run is shown: nothing can be proven then. Your code is not counted in the generator's
+     counters, not kept in proven/ and not made into a card (there is no clean copy of it to keep).
+     runOwn({ lang, code, expect, maxLines }, onStep) -> Promise<{ pass, already, ranOnly, first, verdict, fix, stopped }>
+     onStep gets the same step objects the generator's listeners get ("try", "fix", "trace", "error", "verdict"). */
+  var OWN = {   /* the generator's own commands for one file (gen/<lang>.json), with the file named */
+    python: { path: "main.py", build: "", cmd: "python3 main.py", tool: "python3", memMB: 512 },
+    c: { path: "main.c", build: "clang -std=c11 -O0 -o app main.c -lm", cmd: "./app", tool: "app", buildTool: "clang", memMB: 1024 },
+    cpp: { path: "main.cpp", build: "clang++ -std=c++17 -O0 -o app main.cpp", cmd: "./app", tool: "app", buildTool: "clang++", memMB: 1536 },
+    javascript: { path: "main.js", build: "", cmd: "node main.js", tool: "node", memMB: 1024 }
+  };
+  var own = null, ownFn = null;
+  /* the first run's real result in the generator's error shape (meridian-gen.js errorOf) */
+  function ownError(o, v, want) {
+    var a = want.split("\n"), b = String(v.out || "").split("\n"), i = 0;
+    while (i < a.length && a[i] === b[i]) i++;
+    var diff = "stdout differs from the expected output at line " + (i + 1) + "\nexpected: " + (a[i] === undefined ? "(end of output)" : a[i]) +
+      "\ngot:      " + (b[i] === undefined ? "(end of output)" : b[i]);
+    var tool = v.phase === "build" ? o.buildTool : o.tool;
+    if (v.timedOut) return { tool: tool, exit: v.exit, text: ("timed out\n" + (v.err || "")).slice(-4000) };
+    if (v.phase === "build") return { tool: tool, exit: v.exit, text: ((v.err || "") + (v.out || "")).slice(-4000) };
+    if (v.exit === 0) return { tool: "diff", exit: 0, text: "exit 0, but " + diff };
+    if (v.err && String(v.err).trim()) return { tool: tool, exit: v.exit, text: String(v.err).slice(-4000) };
+    return { tool: tool, exit: v.exit, text: ("exit " + v.exit + ", " + diff + "\n--- stdout (end) ---\n" + String(v.out || "").slice(-3000)) };
+  }
+  function runOwn(spec, onStep) {
+    spec = spec || {};
+    var S = W.MeridianSandbox, o = OWN[spec.lang];
+    if (own && own.on) return Promise.reject(new Error("Your code is already in the Sandbox. Stop it first."));
+    if (!S || typeof S.verify !== "function") return Promise.reject(new Error("Not loaded: MeridianSandbox (meridian-sandbox.js)."));
+    if (!o) return Promise.reject(new Error("Your own code runs as Python, C, C++ or JavaScript."));
+    var code = String(spec.code == null ? "" : spec.code).replace(/\r\n?/g, "\n");
+    if (!code.trim()) return Promise.reject(new Error("Paste the code first."));
+    if (!/\n$/.test(code)) code += "\n";
+    var lines = code.split("\n").length - 1, cap = Math.max(1, Math.min(5000, Number(spec.maxLines) || 5000));
+    if (lines > cap) return Promise.reject(new Error("This code has " + lines + " lines; the Sandbox takes up to " + cap + " here."));
+    /* the expected output as print() writes it: the same text, ending with one line break */
+    var given = spec.expect != null && String(spec.expect).trim() !== "";
+    var want = given ? String(spec.expect).replace(/\r\n?/g, "\n").replace(/\n+$/, "") + "\n" : "";
+    var r = own = { on: true, wake: [], opts: { intervalS: 0, cycles: 1 }, own: true };
+    ownFn = typeof onStep === "function" ? onStep : function () { };
+    var c = { id: "own-" + spec.lang + "-" + Date.now().toString(36), lang: spec.lang, size: lines, own: true,
+              files: [{ path: o.path, broken: code }], run: { build: o.build, cmd: o.cmd, memMB: o.memMB }, expect: want, faults: [], created: new Date().toISOString() };
+    var first = null, fix = null;
+    var end = function (res) { if (own === r) r.on = false; if (ownFn && res.verdict) emit("verdict", Object.assign({ id: c.id }, res.verdict)); ownFn = null; return res; };
+    emit("try", { id: c.id, stage: "run", note: "The Sandbox runs your code as it is" + (o.build ? " (build, then run)" : "") });
+    var firstRun = given ? S.verify(c, null)
+      : S.run({ lang: c.lang, files: [{ path: o.path, text: code }], build: o.build, cmd: o.cmd, memMB: o.memMB }).then(function (x) {
+          return { pass: false, out: x.out, err: x.err, ms: x.ms, exit: x.exit, timedOut: x.timedOut, phase: x.phase, error: x.error, cut: x.cut };
+        });
+    return firstRun.then(function (v) {
+      if (v.error) throw new Error("The Sandbox could not run: " + v.error);
+      first = { exit: v.exit, out: v.out || "", err: v.err || "", ms: v.ms, timedOut: !!v.timedOut, phase: v.phase, diff: v.diff || "" };
+      if (!given) return end({ ranOnly: true, pass: false, first: first });
+      if (v.pass) return end({ already: true, pass: true, first: first, verdict: { pass: true, ms: v.ms, by: "", diff: "" } });
+      if (/more than the Sandbox keeps/.test(v.diff || "")) return end({ pass: false, first: first, verdict: { pass: false, diff: v.diff, by: "" } });
+      if (!r.on) throw { stopped: true };
+      c.error = ownError(o, v, want);
+      return templates(r, 1, c).then(function (t) {
+        var part = t.best;
+        if (t.fix) { fix = t.fix; emit("fix", { id: c.id, changed: true, note: fix.note, by: "template", pattern: fix.pattern, tries: fix.tries }); return fix.verdict; }
+        if (!r.on) throw { stopped: true };
+        var D = W.MeridianDiag;
+        if (!D || typeof D.fixCase !== "function") return { pass: false, diff: "The fix templates did not fix it, and Diagnose's model step (meridian-diag-fix.js) is not loaded." };
+        var mc = c;   /* the templates got part of the way: the models get that program and its error, as with a generated case */
+        if (part && part.files && part.error) {
+          var byPath = {}; part.files.forEach(function (f) { byPath[f.path] = f.text; });
+          mc = Object.assign({}, c, { error: part.error, files: c.files.map(function (f) { return Object.assign({}, f, { broken: byPath.hasOwnProperty(f.path) ? byPath[f.path] : f.broken }); }) });
+          emit("try", { id: c.id, stage: "part", note: "Templates fixed part of it (" + part.chain.join(" + ") + "): the models get the rest" });
+        }
+        return withModels(r, c, function () { return modelFix(r, 1, mc); }).then(function (m) {
+          fix = m.fix; if (fix && part && part.chain) fix.steps = "templates: " + part.chain.join("+") + " · " + (fix.steps || "");
+          return m.v;
+        });
+      }).then(function (v2) {
+        if (v2.error) throw new Error("The Sandbox could not run the fix: " + v2.error);
+        var ok = !!v2.pass && !!fix;
+        return end({ pass: ok, first: first,
+          verdict: { pass: ok, ms: v2.ms, diff: v2.diff || "", by: fix ? fix.by || "model" : "", out: ok ? (v2.out != null ? v2.out : want) : v2.out },
+          fix: fix ? { by: fix.by || "model", pattern: fix.pattern || "", model: fix.model || "", note: fix.note || "", steps: fix.steps || "",
+                       files: (fix.files || []).map(function (f) { return { path: f.path, text: String(f.text) }; }) } : null });
+      });
+    }).catch(function (e) {
+      if (e && e.stopped) return end({ stopped: true, pass: false, first: first });
+      if (own === r) r.on = false; ownFn = null; throw e;
+    });
+  }
+  function stopOwn() {
+    if (!own || !own.on) return false;
+    own.on = false; own.wake.splice(0).forEach(function (f) { f(); });   /* the step that runs now ends first */
+    return true;
+  }
+
   W.MeridianAutoFeed = { start: start, stop: stop, status: status, on: on, skillXp: function () { var x = skillXp(); return Object.keys(x).map(function (id) { return { id: id, name: skillName(id), fixes: x[id] }; }).sort(function (a, b) { return b.fixes - a.fixes; }); },
                          reset: function () { save({}); return status(); },
+                         runOwn: runOwn, stopOwn: stopOwn, ownLangs: function () { return Object.keys(OWN); },
                          _card: makeCard, _debugView: debugView, _signature: signature };
 })(typeof window !== "undefined" ? window : globalThis);
