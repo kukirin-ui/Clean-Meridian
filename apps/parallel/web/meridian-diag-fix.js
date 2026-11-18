@@ -705,8 +705,17 @@
     var lines = mode === "whole" ? mayLines : regs.reduce(function (n, r) { return n + r.b - r.a + 1; }, 0);
     return knowledgeFor(c, files, sl, null, role).then(function (kn) {
       var ctx = { files: files, sl: sl, slice: sliceInfo(sl), ok: ok, regs: regs, mode: mode, lang: c.lang, cards: kn.used, role: role, tried: tried, base: base };
+            var top3txt = "";
+      if (W.MeridianRepair && W.MeridianRepair.seatContext && kn.used) {
+        var top3 = W.MeridianRepair.seatContext(String((c.error && c.error.text) || ""), kn.used);
+        if (top3.length) {
+          top3txt = "\n\nTop similar fixes from Core:\n" + top3.map(function (x, i) {
+            return (i+1) + ". " + String(x.card.wrong || "").slice(0, 80) + " -> " + String(x.card.fixed || "").slice(0, 80);
+          }).join("\n");
+        }
+      }
       ctx.p = prompt(c, files, sl, readingOf(c), kn.text, { mode: mode, regions: regs, ok: ok, role: role, goal: o.goal || GOALS[role], history: history, lessons: o.lessons, debug: o.debug });
-      ctx.p.grammar = grammarFor(c.lang, mode, targets(ctx));
+      if (top3txt) ctx.p.user = (ctx.p.user || '') + top3txt;\n      ctx.p.grammar = grammarFor(c.lang, mode, targets(ctx));
       ctx.p.think_grammar = grammarFor(c.lang, mode, targets(ctx), true);
       if (o.deadline) ctx.p.deadline = o.deadline;
       ctx.p.maxTokens = Math.max(512, Math.min(6144, lines * 12 + 300));

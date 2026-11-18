@@ -1122,6 +1122,37 @@
     Object.keys(p).forEach(function (k) { var a = k.split("|"); if (a.length !== 2) return; Object.keys(p[k]).forEach(function (b) { var st = p[k][b]; out.push({ lang: a[0], cls: a[1], pattern: b, wins: st[0], runs: st[1], rate: (st[0] + 1) / (st[1] + 2) }); }); });
     return out.sort(function (x, y) { return y.rate - x.rate || y.runs - x.runs; });
   }
+
+  function top3ForSeat(query, cards) {
+    if (!W.MeridianStruct || !cards) return [];
+    return W.MeridianStruct.topSimilar(query, cards.filter(function (c) { return c && c.proven; }), 3);
+  }
+  function proposeMined(cards) {
+    if (!W.MeridianStruct) return null;
+    var m = W.MeridianStruct.mineTemplates(cards || []);
+    return m.length ? { kind: "mined-template", template: m[0].template, covered: m[0].covered, status: "proposed" } : null;
+  }
+  function acceptMined(entry, ok) {
+    if (!entry) return null;
+    entry.status = ok ? "accepted" : "rejected";
+    if (!ok) entry.reason = "regression";
+    return entry;
+  }
+  function seatContext(query, cards) { return top3ForSeat(query, cards); }
+  function applyOchiai(ranked, coverage) {
+    if (!W.MeridianStruct || !coverage || !coverage.totalFailed) return ranked;
+    return ranked.map(function (h) {
+      var k = h.file + ":" + h.line;
+      var f = (coverage.failed && coverage.failed[k]) || 0;
+      var p = (coverage.passed && coverage.passed[k]) || 0;
+      var o = W.MeridianStruct.ochiai(f, p, coverage.totalFailed);
+      return { file: h.file, line: h.line, w: h.w * (1 + o) };
+    }).sort(function (a, b) { return b.w - a.w; });
+  }
+  function regressionOk(results) {
+    if (!results || !results.length) return true;
+    return results.every(function (r) { return r && r.pass; });
+  }
   var API = { candidates: candidates, repair: repair, localize: localize, budgetFor: budgetFor, learned: learned, skillsFor: skillsFor, errClass: errClass,
               change: change, changeKey: changeKey, lessonKeys: lessonKeys, counted: counted, _errorFrom: errorFrom };
   if (W.MeridianStruct) {
@@ -1130,6 +1161,19 @@
     API.ochiai = W.MeridianStruct.ochiai;
     API.rankCards = W.MeridianStruct.rankCards;
     API.topSimilar = W.MeridianStruct.topSimilar;
+  }
+  if (W.MeridianStruct) {
+    API.similarity = W.MeridianStruct.similarity;
+    API.mineTemplates = W.MeridianStruct.mineTemplates;
+    API.ochiai = W.MeridianStruct.ochiai;
+    API.rankCards = W.MeridianStruct.rankCards;
+    API.topSimilar = W.MeridianStruct.topSimilar;
+    API.top3ForSeat = top3ForSeat;
+    API.proposeMined = proposeMined;
+    API.acceptMined = acceptMined;
+    API.seatContext = seatContext;
+    API.applyOchiai = applyOchiai;
+    API.regressionOk = regressionOk;
   }
   W.MeridianRepair = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;

@@ -92,3 +92,7 @@ ok(M.ochiai(3, 1, 4) > 0.7, "ochiai score");
 ok(typeof M.rankCards === "function" && typeof M.topSimilar === "function", "rank + topSimilar");
 var top = M.topSimilar("x = 1", proven, 2);
 ok(top.length >= 1 && top[0].score >= top[top.length-1].score, "topSimilar ordered");
+
+ok(typeof M.top3ForSeat === "function", "top3ForSeat");
+ok(typeof M.proposeMined === "function", "proposeMined");
+ok(typeof M.seatContext === "function", "seatContext");
