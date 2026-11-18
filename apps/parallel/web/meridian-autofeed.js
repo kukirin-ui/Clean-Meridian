@@ -160,7 +160,7 @@
         tTries = t.tries; t = t.fix;
         if (t) { fix = t; emit("fix", { n: n, id: c.id, changed: true, note: t.note, by: "template", pattern: t.pattern, tries: t.tries }); return t.verdict; }
         if (!r.on) throw { stopped: true };
-        stage = "fix"; return modelFix(r, n, c).then(function (m) { fix = m.fix; return m.v; });
+        stage = "fix"; return withModels(r, c, function () { return modelFix(r, n, c); }).then(function (m) { fix = m.fix; return m.v; });
       })
       .then(function (v) {
         if (v.error) { var e = new Error(v.error); e.stage = "verify"; throw e; }   /* the Sandbox did not run: not a verdict on the fix */
@@ -272,6 +272,19 @@
      x the program, e its error, V the Sandbox verdict, f* the fixer's last failed attempt, D the debugger's view of it.
      No helper picked: the fixer itself looks again with D(f*) (the old self-debug). No judge picked: the ladder ends at
      the helper. Resolves { fix, v } with v the verdict of the last verify; fix.steps says what each step did. */
+  /* 2.6.21: one case at a time with the models. Templates run in up to 3 workers, but each llama-server answers one
+     request at a time: three cases with three candidates each queued nine requests on model 1 and every one ran out of
+     time while it waited. Now the next case waits its turn here, and its deadline starts when its own request starts. */
+  var modelQ = Promise.resolve();
+  function withModels(r, c, fn) {
+    var turn = modelQ.then(function () {
+      if (!r.on) throw { stopped: true };
+      return fn();
+    });
+    modelQ = turn.then(function () { }, function () { });
+    emit("try", { id: c.id, stage: "wait", note: "Templates did not fix it: waiting for the models (another case is with them)" });
+    return turn;
+  }
   function modelFix(r, n, c) {
     var D = W.MeridianDiag, hist = [], steps = [], last = null;
     var R = D.fix && D.fix.roles ? D.fix.roles() : { helper: false, judge: false };

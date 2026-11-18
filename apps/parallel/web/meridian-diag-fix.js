@@ -479,12 +479,16 @@
     function once(useSchema) {
       return new Promise(function (resolve, reject) {
         var id = "fx" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t0 = Date.now();
+        var who = p.label || "Chat's model", lim = p.until || t0 + ASK_MS;   /* the reader passes its own label and deadline */
         var body = { model: eng.name || "local", stream: false, temperature: p.temperature != null ? p.temperature : 0.2, max_tokens: p.maxTokens || 2048,
+          /* 2.6.21: llama-server stops writing by itself before our deadline. A request we give up on otherwise keeps the
+             model's only slot busy until max_tokens, and every request behind it times out too. llama-server applies the
+             limit to the writing phase once the answer has a line break. */
+          t_max_predict_ms: Math.max(15000, lim - Date.now() - 8000),
           cache_prompt: true, chat_template_kwargs: { enable_thinking: !!p.think }, messages: [{ role: "system", content: p.system }, { role: "user", content: p.user }] };
         if (useSchema) body.response_format = { type: "json_schema", json_schema: { name: "fix", strict: true, schema: p.schema } };
         var url = String(eng.url).replace(/\/+$/, "") + "/chat/completions";
         if (W.MeridianWork.start("http", id, JSON.stringify({ url: url, body: JSON.stringify(body) })) !== "ok") { reject(new Error("Meridian Core did not take the request.")); return; }
-        var who = p.label || "Chat's model", lim = p.until || t0 + ASK_MS;   /* the reader passes its own label and deadline */
         var timer = setInterval(function () {
           var rec = null; try { var e = W.MeridianBus.read("tlm.work.parallel", id); rec = e ? e.data : null; } catch (e2) { rec = null; }
           if (rec && rec.state !== "running") {
@@ -575,7 +579,7 @@
     if (role !== "fixer") {
       if (!eng || !coreReady()) return Promise.reject(new Error("No " + role + " model is picked in Chat › Tweaks › Pipeline."));
       p = Object.assign({}, p, { label: "The " + role + " model" });
-      if (eng.think) p = Object.assign(p, { schema: null, think: true, maxTokens: (p.maxTokens || 2048) + 6000 });
+      if (eng.think) p = Object.assign(p, { schema: null, think: true, maxTokens: (p.maxTokens || 2048) + 3000 });   /* 2.6.21: was +6000, longer than a 2B model can think in the time it has */
       return askWoken(p, eng, role).then(function (r) { return { text: r, model: role + ":" + (eng.name || "local") }; });
     }
     if (eng && coreReady()) return askWoken(p, eng, "fixer").then(function (r) { return { text: r, model: "chat:" + (eng.name || "local") }; });
