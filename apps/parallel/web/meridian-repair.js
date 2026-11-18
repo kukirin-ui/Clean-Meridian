@@ -758,6 +758,37 @@
   }
 
   /* ---------- candidates ---------- */
+  /* ---------- learning (2.6.24): every Sandbox run of a template updates a Beta(wins + 1, losses + 1) estimate per
+     language, error class and pattern; the generic templates are ranked by it (posterior mean against the 0.5 prior), so
+     the patterns that keep fixing a kind of error move up and the ones that never do sink, for every error class. A
+     progress run (the program got further) counts as half a win. Stored in localStorage, so it grows across runs. ---------- */
+  var PRI_KEY = "meridian-repair-priors", pri = null;
+  function priors() {
+    if (pri) return pri;
+    try { pri = JSON.parse((W.localStorage && W.localStorage.getItem(PRI_KEY)) || "{}") || {}; } catch (e) { pri = {}; }
+    return pri;
+  }
+  function savePriors() { try { if (W.localStorage) W.localStorage.setItem(PRI_KEY, JSON.stringify(priors())); } catch (e) { } }
+  function errClass(error) {
+    var t = String((error && error.text) || "");
+    if (isDiff(error)) return "diff";
+    if (isSyntax(t)) return "syntax";
+    if (/timed out/i.test(t)) return "timeout";
+    if (/not defined|undeclared|was not declared|cannot find symbol|NameError|ReferenceError|undefined (reference|variable|name)/i.test(t)) return "name";
+    if (/ModuleNotFound|No module|cannot find module|No such file|import|include/i.test(t)) return "import";
+    if (/TypeError|type mismatch|incompatible|invalid operands|cannot convert/i.test(t)) return "type";
+    return "crash";
+  }
+  function patBase(p) { return String(p || "").split(/[+:(]/)[0]; }
+  function learnedWeight(lang, cls, pattern) {
+    var st = (priors()[lang + "|" + cls] || {})[patBase(pattern)];
+    return st ? 2 * (st[0] + 1) / (st[1] + 2) : 1;   /* posterior mean / prior mean: 1 = nothing learned yet */
+  }
+  function learn(lang, cls, pattern, gain) {
+    var p = priors(), k = lang + "|" + cls, m = p[k] = p[k] || {}, b = patBase(pattern), st = m[b] = m[b] || [0, 0];
+    st[0] += gain; st[1] += 1;
+    if (st[1] > 400) { st[0] *= 0.5; st[1] *= 0.5; }   /* old evidence fades, so the ranking follows the cases of now */
+  }
   function candidates(caseLike, error) {
     var prog = progOf(caseLike), lang = caseLike.lang, text = String((error && error.text) || "");
     if (!FAM[lang] || !prog.length) return [];
@@ -771,7 +802,7 @@
     tier0 = tier0.concat(nullPatterns(ctx), typePatterns(ctx), lonePatterns(ctx));
     if (isDiff(error) || /\b(0 rows|empty|EOF|no such file)/i.test(text)) tier0 = tier0.concat(closePatterns(ctx));
     /* generic templates, ordered by how suspicious the line is, then by pattern cost */
-    var gen = [], doneFn = {};
+    var gen = [], doneFn = {}, cls = errClass(error);
     ranked.slice(0, 160).forEach(function (h) {
       var F = byFile[h.file], sc = scopeOf(F, h.line, lang), w = h.w;
       if (!doneFn[F.path + sc.a] && !sc.top) { doneFn[F.path + sc.a] = 1; donorPatterns(ctx, F, sc).forEach(function (c) { c._s = w * 1.3 / c.cost; gen.push(c); }); }
@@ -782,6 +813,7 @@
         p[0].forEach(function (c) { c._s = w * p[1] / c.cost; line.push(c); });
       });
       /* the 2nd, 3rd... candidate of one line counts less, so the budget reaches more lines (localization is rough) */
+      line.forEach(function (c) { c._s *= learnedWeight(lang, cls, c.pattern); });
       line.sort(function (a, b) { return b._s - a._s; }).forEach(function (c, k) { c._s = c._s / (1 + 0.35 * k); gen.push(c); });
     });
     gen.sort(function (a, b) { return b._s - a._s; });
@@ -855,6 +887,7 @@
             /* progress: the run got further, or a build/crash error moved past the old one and not onto the edited line */
             var prog = sc > st.s + 1e-9 && sc >= 1 ||
               (sc === st.s && sc < 2 && loc && st.loc && loc.file === st.loc.file && loc.line > st.loc.line && loc.line !== c.line);
+            learn(caseObj.lang, errClass(st.error), c.pattern, v.pass ? 1 : prog ? 0.5 : 0);
             onTry({ n: n, of: budget, depth: depth, pattern: c.pattern, desc: c.desc, file: c.file, line: c.line, pass: !!v.pass, progress: !!prog && !v.pass, diff: v.diff || "", ms: v.ms || 0 });
             if (v.pass) { if (!win) win = { files: c.files, pattern: st.chain.concat([c.pattern]).join("+"), desc: st.chain.concat([c.desc]).join("; "), depth: depth }; return; }
             if (!v.pass && sc > (best ? best.s : base) + 1e-9) best = { files: c.files, error: err, s: sc, chain: st.chain.concat([c.pattern]) };
@@ -888,6 +921,7 @@
       frontier = [{ files: start, error: err, s: base, loc: firstLoc(err, progOf({ files: start })), chain: [] }];
       return level(1);
     }, function (e) { fatal = String(e && e.message || e); }).then(function () {
+      savePriors();
       var ms = Date.now() - t0;
       if (win) return { ok: true, files: win.files, tries: tries, pattern: win.pattern, desc: win.desc, depth: win.depth, ms: ms };
       /* 2.6.22: no full fix, but how far the templates got (a build error fixed, one of three faults gone): the models
@@ -896,7 +930,13 @@
     });
   }
 
-  var API = { candidates: candidates, repair: repair, localize: localize, budgetFor: budgetFor, _errorFrom: errorFrom };
+  /* what the templates learned: [{ lang, cls, pattern, wins, runs, rate }] best first */
+  function learned() {
+    var p = priors(), out = [];
+    Object.keys(p).forEach(function (k) { var a = k.split("|"); Object.keys(p[k]).forEach(function (b) { var st = p[k][b]; out.push({ lang: a[0], cls: a[1], pattern: b, wins: st[0], runs: st[1], rate: (st[0] + 1) / (st[1] + 2) }); }); });
+    return out.sort(function (x, y) { return y.rate - x.rate || y.runs - x.runs; });
+  }
+  var API = { candidates: candidates, repair: repair, localize: localize, budgetFor: budgetFor, learned: learned, _errorFrom: errorFrom };
   W.MeridianRepair = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })(typeof window !== "undefined" ? window : globalThis);

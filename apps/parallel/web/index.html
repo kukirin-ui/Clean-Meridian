@@ -9400,6 +9400,13 @@ familyRunCheck();
     h += '<div class="dgsec"><h3>' + E("Counters") + '</h3><div class="gnstats"><div class="gnstat"><b>' + cnt.cases + '</b><span>' + E("Cases") + '</span></div>'
       + '<div class="gnstat ok"><b>' + cnt.fixed + '</b><span>' + E("Fixed") + '</span></div><div class="gnstat er"><b>' + cnt.failed + '</b><span>' + E("Failed") + '</span></div></div>';
     if (cnt.tpl != null) h += '<p class="gnby">' + E((cnt.tpl || 0) + " by template · " + (cnt.fx || 0) + " by 1 · " + (cnt.hp || 0) + " by 2 · " + (cnt.jd || 0) + " by 3") + '</p>';
+    /* 2.6.24: what the templates learned, per kind of error (wins out of Sandbox runs; a run that got further counts half) */
+    (function () {
+      var M = mod("MeridianRepair"), CLS = { diff: "wrong output", syntax: "syntax", name: "unknown name", import: "import", type: "type", crash: "crash", timeout: "too slow" };
+      var top = {}, n = 0; try { (M && M.learned ? M.learned() : []).forEach(function (x) { n += x.runs; if (x.runs >= 2 && !top[x.cls]) top[x.cls] = x; }); } catch (e) { }
+      var ks = Object.keys(top); if (!ks.length) return;
+      h += '<p class="gnby">' + E("Learned from " + Math.round(n) + " template runs: " + ks.map(function (k) { var x = top[k]; return (CLS[k] || k) + " → " + x.pattern + " " + Math.round(x.rate * 100) + "%"; }).join(" · ")) + '</p>';
+    })();
     var by = Object.keys(cnt.by || {}); if (by.length) h += '<p class="gnby">' + by.map(function (l) { var b = cnt.by[l]; return E(NAME[l] || l) + ' <b>' + (b.fixed || 0) + '/' + (b.cases || 0) + '</b>'; }).join("") + '</p>';
     if (cnt.cases) h += '<div class="gnfoot"><button class="ghost" type="button" data-genreset="1"' + (on ? " disabled" : "") + '>' + E(on ? "Stop the Auto feed to reset" : "Reset counters") + '</button></div>';
     h += '</div>';
