@@ -176,6 +176,12 @@
     /undefined (?:local variable or )?method [`'](\w+[?!]?)'/, /\((?:global|field|method|upvalue|local) '(\w+)'\)/, /Cannot find name '(\w+)'/,
     /unknown type name '(\w+)'/, /no member named '(\w+)'/, /Property '(\w+)' does not exist/, /uninitialized constant (\w+)/, /identifier "(\w+)" is undefined/
   ];
+  var BUILTINS = {
+    javascript: "toUpperCase toLowerCase slice substring split join reverse replace replaceAll includes indexOf trim padStart padEnd repeat charAt charCodeAt startsWith endsWith map filter reduce forEach push pop shift unshift sort concat toFixed parseInt parseFloat length log".split(" "),
+    python: "upper lower strip split join replace append extend insert pop remove sort reverse items keys values get startswith endswith find count format isdigit isalpha range len print sum min max sorted enumerate".split(" "),
+    go: "Println Printf Sprintf Itoa Atoi ToUpper ToLower Split Join Contains Repeat TrimSpace len append".split(" ")
+  };
+  BUILTINS.typescript = BUILTINS.javascript;
   function namesIn(text) {
     var out = [];
     NAME_RX.forEach(function (re) { var m = re.exec(text); if (m && out.indexOf(m[1]) < 0 && !KEYWORDS[m[1]]) out.push(m[1]); });
@@ -387,6 +393,7 @@
     namesIn(text).forEach(function (bad) {
       var pool = [];
       prog.forEach(function (F) { F.L.forEach(function (t, i) { idsIn(mask(t, ctx.lang)).forEach(function (x) { pool.push(x); }); }); });
+      (BUILTINS[ctx.lang] || []).forEach(function (x) { pool.push(x); });   /* 2.6.29: toUppercase -> toUpperCase, revers -> reverse */
       var pick = sugg.filter(function (s) { return s !== bad; }).concat(nearest(bad, pool, 3)).filter(function (x, i, a) { return a.indexOf(x) === i; }).slice(0, 4);
       var re = new RegExp("(^|[^\\w$])" + esc(bad) + "(?![\\w$])", "g");
       pick.forEach(function (good) {
@@ -405,12 +412,18 @@
      around the number or name after the +. Lines the error points to come first, then every line that has the shape. */
   function textNumberPatterns(ctx) {
     var out = [], t = String(ctx.text || ""), py = ctx.lang === "python";
+    /* Go (and other typed languages): a number joined to a string becomes a string literal: "x"[1:6] + 47 -> + "47" */
+    var mixed = /mismatched types string and untyped (int|float)|invalid operands? .*(string|str).*(int|untyped)/i.test(t);
     var concat = py && /can only concatenate str|unsupported operand type\(s\) for \+: '(int|str)' and '(str|int)'/.test(t);
     ctx.prog.forEach(function (F) {
       F.L.forEach(function (L, i) {
         if (/^\s*(#|\/\/)/.test(L)) return;
         var q = L.replace(/(["'])(-?\d+(?:\.\d+)?)\1(?=\s*[-+*\/%)\],;]|\s*$)/g, "$2");
         if (q !== L) { var c = replaceLine("type", "a number written as text loses its quotes", F, i + 1, q, 0.8); if (c) out.push(c); }
+        if (mixed) {
+          var g = L.replace(/((?:["'][^"']*["']|\])\s*(?:\[[^\]]*\])?\s*\+\s*)(-?\d+(?:\.\d+)?)(?![\w.])/g, '$1"$2"');
+          if (g !== L) { var e = replaceLine("type", "the number joined to a string becomes text", F, i + 1, g, 0.85); if (e) out.push(e); }
+        }
         if (concat && /["'][^"']*["']\s*\+|\+\s*["']/.test(L)) {
           var w = L.replace(/(["'][^"']*["']\s*\+\s*)(-?\d+(?:\.\d+)?|[A-Za-z_]\w*(?:\[[^\]]*\])?)(?!\s*\()/g, function (m, a, b) { return /^str$/.test(b) ? m : a + "str(" + b + ")"; });
           if (w !== L) { var d = replaceLine("type", "str() around the number joined to text", F, i + 1, w, 0.85); if (d) out.push(d); }
