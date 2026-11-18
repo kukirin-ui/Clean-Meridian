@@ -849,9 +849,24 @@
     if (v.pass) return 4;
     if (v.phase === "build" || (v.exit !== 0 && isSyntax(String(v.err || "")))) return 0;
     if (v.timedOut || (v.exit !== 0 && String(v.err || "").trim())) return 1;
-    var a = String(expect).split("\n"), b = String(v.out || "").split("\n"), same = 0;
-    for (var i = 0; i < a.length; i++) if (a[i] === b[i]) same++;
-    return 2 + same / Math.max(1, a.length);
+    var a = String(expect).split("\n"), b = String(v.out || "").split("\n"), sum = 0;
+    for (var i = 0; i < a.length; i++) sum += lineSim(a[i], b[i]);
+    return 2 + sum / Math.max(1, a.length);
+  }
+  /* 2.6.25: how close a wrong line is, not only whether it is right. Words that match count 1, a number counts by how
+     near it is (1 - |a-b| / max(|a|, |b|, 1)) at half weight, and only an exact line reaches 1. With two faults, fixing
+     one moves the output closer, the search sees that as progress and builds the second fix on top of it. */
+  function lineSim(x, y) {
+    if (x === y) return 1;
+    if (y == null) return 0;
+    var ta = String(x).trim().split(/\s+/), tb = String(y).trim().split(/\s+/), m = 0, num = /^-?\d+(\.\d+)?$/;
+    for (var j = 0; j < ta.length; j++) {
+      var p = ta[j], q = tb[j];
+      if (q == null) continue;
+      if (p === q) m += 1;
+      else if (num.test(p) && num.test(q)) { var u = Number(p), w = Number(q); m += 0.5 * (1 - Math.min(1, Math.abs(u - w) / Math.max(Math.abs(u), Math.abs(w), 1))); }
+    }
+    return 0.9 * m / Math.max(ta.length, tb.length);
   }
   function firstLoc(err, prog) { var l = locations(String(err.text || ""), prog)[0]; return l ? { file: l.file, line: l.line } : null; }
 
