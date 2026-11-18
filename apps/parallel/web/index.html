@@ -9387,8 +9387,10 @@ familyRunCheck();
   function kv(k, v, raw) { return '<div class="dgkv"><span>' + E(k) + '</span><b>' + (raw ? v : E(v)) + '</b></div>'; }
   function liveHtml() {
     var on = feedOn(), A = mod("MeridianAutoFeed"), st = null; try { st = A && A.status ? A.status() : null; } catch (e) { st = null; }
+    /* 2.6.29: totals saved by older versions lack the per-model counts; the per-language ones have them */
+    var sumBy = function (sc, k) { if (sc[k]) return sc[k]; var t = 0, b = sc.byLang || {}; Object.keys(b).forEach(function (l) { t += Number(b[l][k]) || 0; }); return t; };
     var cnt = R.counts, sc = st && (st.counters || st.counts);   /* the Auto feed's own counters are kept across runs; this page's are the fallback */
-    if (sc) cnt = { cases: sc.cases != null ? sc.cases : cnt.cases, fixed: sc.fixed != null ? sc.fixed : cnt.fixed, failed: sc.failed != null ? sc.failed : cnt.failed, by: sc.byLang || cnt.by, tpl: sc.byTemplate, mdl: sc.byModel, fx: sc.byFixer || 0, hp: sc.byHelper || 0, jd: sc.byJudge || 0 };
+    if (sc) cnt = { cases: sc.cases != null ? sc.cases : cnt.cases, fixed: sc.fixed != null ? sc.fixed : cnt.fixed, failed: sc.failed != null ? sc.failed : cnt.failed, by: sc.byLang || cnt.by, tpl: sc.byTemplate, mdl: sc.byModel, fx: sumBy(sc, 'byFixer'), hp: sumBy(sc, 'byHelper'), jd: sumBy(sc, 'byJudge') };
     var state = R.err ? (on ? "Last case skipped, going on: " : "Stopped by an error: ") + R.err : on ? (R.phase || (st && st.state === "waiting" ? "Waiting " + pauseText() + " before the next case" : "Running")) + (st && st.opts ? " · cycle " + ((st.done || 0) + 1) + (st.opts.cycles ? " of " + st.opts.cycles : "") : "") : "Idle";
     var h = '<p class="gnstate' + (R.err ? " er" : on ? " run" : "") + '" role="status">' + E(state) + '</p>';
     var c = R.cur;
