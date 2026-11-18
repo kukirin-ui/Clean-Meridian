@@ -1,24 +1,24 @@
 {
- "version": "2026-11-13",
- "total": 493,
+ "version": "2026-11-18",
+ "total": 498,
  "status": {
-  "proven": 61,
-  "inbox": 293,
+  "proven": 65,
+  "inbox": 294,
   "method": 139
  },
  "area": {
-  "android": 46,
+  "android": 48,
   "coding": 67,
-  "localai": 20,
+  "localai": 22,
   "meridian": 34,
   "method": 139,
   "reference": 63,
   "termux": 84,
-  "windows": 40
+  "windows": 41
  },
  "inboxBySource": {
   "apex-bridge": 5,
-  "inbox": 25,
+  "inbox": 26,
   "meridian-app": 263
  },
  "cardsWithoutStepsOrVerify": [
@@ -196,10 +196,10 @@
   "small": 996,
   "mini": 325
  },
- "bytes": 1060231,
- "sha256": "22576aba9dd3f70ec5d70049421854eb10f1972680f4bca31850b580e78e1399",
+ "bytes": 1260039,
+ "sha256": "9559b28092d1886f801a5558b425ce2f58f0de63ed2ae3b5f13833c33201827a",
  "sources": {
-  "appKnowledge": "3f3c4ad86b516467",
+  "appKnowledge": "ded46048b067344f",
   "apexRecipes": "9d17a6f42142a071",
   "icmBridge": "71ef43b8644dee17"
  }

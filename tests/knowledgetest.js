@@ -29,16 +29,23 @@ const inboxIds = ak.map(n => n.match(/^app-knowledge\/recipes\/inbox\/([a-z]\d[^
 const bridgeIds = br.map(n => n.match(/^icm-bridge\/inbox\/([^/]+)\.md$/)).filter(Boolean).map(m => m[1]);
 const mcIds = fs.readdirSync(path.join(ROOT, "knowledge/pack/meridian-cards")).filter(f => f.endsWith(".md")).map(f => f.slice(0, -3));
 const apexN = ax.filter(n => /^apex-recipes\/[^/]+\/.+\.md$/.test(n) && !/^apex-recipes\/(00_core|app)\//.test(n)).length;
+function fixesAll() { return D.cards.filter(c => c.kind === "fix"); }
 const st = K.stats(), byId = {}; D.cards.forEach(c => { byId[c.id] = c; });
 const missing = (ids, status) => ids.filter(id => !byId[id] || byId[id].status !== status);
-ok(provenIds.length === 61 && !missing(provenIds, "proven").length && st.proven === provenIds.length, "all " + provenIds.length + " app-knowledge category cards are PROVEN, and only they", JSON.stringify(st));
+ok(provenIds.length === 65 && !missing(provenIds, "proven").length && st.proven === provenIds.length, "all " + provenIds.length + " app-knowledge category cards are PROVEN, and only they", JSON.stringify(st));
 ok(!missing(inboxIds, "inbox").length, "all " + inboxIds.length + " app-knowledge inbox cards stay INBOX", missing(inboxIds, "inbox").join(","));
 ok(!missing(bridgeIds, "inbox").length && bridgeIds.length === 5, "all " + bridgeIds.length + " icm-bridge drafts stay INBOX (not promoted)");
 ok(!missing(mcIds, "inbox").length && mcIds.length >= 41, "all " + mcIds.length + " Meridian / Termux cards are INBOX (unmeasured)");
 ok(D.cards.some(c => /^xda-/.test(c.id) && c.status === "inbox"), "the xda_inbox.md claim is an INBOX card");
 ok(st.method === apexN && D.cards.filter(c => c.kind === "method").every(c => c.status === "method"), "all " + apexN + " APEX recipes are METHOD cards, none proven");
 ok(st.total === st.proven + st.inbox + st.method, "no other status", JSON.stringify(st));
-ok(D.version === "2026-11-13" && K.version === D.version, "pack version 2026-11-13");
+ok(D.version === "2026-11-18" && K.version === D.version, "pack version 2026-11-18");
+/* 2026-11-18: the 2026-11-17 export merged: only what was new (R35-R38 proven, the PyMuPDF note as inbox) */
+ok(["r35-vanguard-iommu-restriction-bsod","r36-phone-local-inference-battery-drain","r37-termux-local-vision-llama-mtmd","r38-openstick-4g-dongle-edl-backup-before-debian"].every(id => byId[id] && byId[id].status === "proven"), "R35-R38 from the 2026-11-17 export are PROVEN");
+ok(byId["pymupdf-import-name"] && byId["pymupdf-import-name"].status === "inbox" && /\*\*Verify:\*\* UNFILLED/.test(byId["pymupdf-import-name"].body), "the dated Q/A note is an INBOX card, Verify UNFILLED");
+ok(fixesAll().every(c => c.icm && typeof c.icm.intent === "string" && typeof c.icm.method === "string" && c.icm.intent), "every fix card carries its ICM form (intent, context, method)");
+const r37 = byId["r37-termux-local-vision-llama-mtmd"], small = K.forModel("vision model in termux describe screenshots llama mtmd mmproj", 0.6, { brief: false });
+ok(r37.icm.method.indexOf("verify:") > 0 && small.used[0] === r37.id && /Intent: .*\nContext: .*\nMethod: /s.test(small.text) && /no-mmproj-offload/.test(small.text), "a 0.6B model gets R37 in ICM form with every step", small.text.slice(0, 160));
 const nov13 = ["c01-carbridge-aa18.1-hooks","d44-dell-xcd35-volume-flex-torn","h01-honor-magicpad3-sm8650-arb","i01-infinix-gt20-pro-preloader-fingerprint","o01-oneplus13-pjz110-coloros17-abl","o02-oppo-reno10-cph2531-no-unlock","o03-oppo-f25-pro-battery-drain","p01-pixel5-lineage-bootloop-usb","q01-qin-f22-nonpro-recovery","x01-mi12pro-zeus-damaged-xbl"];
 ok(nov13.every(id => byId[id] && byId[id].status === "inbox" && /\*\*Used:\*\* UNFILLED/.test(byId[id].body)), "2026-11-13 device cards are inbox, Used UNFILLED", nov13.filter(id => !byId[id]).join(","));
 ok(K.search("d01")[0].card.id === "d01-termux-broken-after-android-17-ld-library-path", "short id d01 still opens the proven Termux card");

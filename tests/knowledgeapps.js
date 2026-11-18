@@ -42,7 +42,7 @@ function fakes() {
     if (app === "chat") { await p.addInitScript(fakes); await p.addInitScript(chatSeed, { x: { choice: "", web: "off" } }); }
     await p.goto("file://" + path.join(ROOT, "out/assets", dir, "index.html")); await p.waitForTimeout(1200);
     const info = await p.evaluate(() => { const K = window.MeridianKnowledge; return K ? { app: K.app, v: K.version, n: K.stats().total, browse: typeof K.browse } : null; });
-    ok(info && info.app === app && info.v === "2026-11-13" && info.n > 250 && info.browse === "function", app + ": the pack loads with app context '" + app + "'", JSON.stringify(info));
+    ok(info && info.app === app && info.v === "2026-11-18" && info.n > 250 && info.browse === "function", app + ": the pack loads with app context '" + app + "'", JSON.stringify(info));
 
     /* 2026-11-12: the agent layer this app's models get names this app, and the app loads meridian-learn.js (memory) */
     const ag = await p.evaluate(() => ({ a: window.MeridianKnowledge.agent({ size: "small" }), p: window.MeridianKnowledge.prefixSmall, ml: !!(window.MeridianLearn && window.MeridianLearn.fromReply) }));
@@ -94,7 +94,7 @@ function fakes() {
       await p.evaluate(() => { __t.answers = ["Card T16 (INBOX, unreviewed). Android's phantom process killer stops the job.\n\n1. Android 14+: Developer options > Disable child process restrictions.\n2. Then run `termux-wake-lock` and start the build again.\n\nVerify: the job survives. Card id: t16-phantom-process-killer"]; });
       await p.fill("#draft", "Termux build dies with [Process completed (signal 9) - press Enter]");
       await p.click("#send"); await p.waitForTimeout(300);
-      if (await p.$('[data-xpicko]')) await p.click('[data-xpicko]');
+      if (await p.$('[data-pgchat="online"]')) await p.click('[data-pgchat="online"]');   /* 2.6.19: the model board, Chat answers online */
       await p.waitForFunction(() => !!document.getElementById("send") && !document.getElementById("stop"), null, { timeout: 10000 }).catch(() => null); await p.waitForTimeout(400);
       const req = await p.evaluate(() => JSON.stringify((__t.reqs[__t.reqs.length - 1] || {}).messages || []));
       ok(/--- CARD t16-phantom-process-killer \[INBOX \(unreviewed\)\] ---/.test(req) && (req.match(/--- CARD /g) || []).length <= 3, "chat: the model gets the T16 card (1..3 cards, never the library)", (req.match(/--- CARD [^\s]+/g) || []).join(","));

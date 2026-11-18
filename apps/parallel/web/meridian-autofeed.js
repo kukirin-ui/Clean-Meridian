@@ -251,7 +251,7 @@
         return v;
       });
     };
-    var done = function (fx, v, word) { steps.push(word + (v.pass ? " ✓" : " ✗")); fx.steps = steps.join(" · "); return { fix: fx, v: v }; };
+    var done = function (fx, v, word) { steps.push((({ fixer: "1", "fixer again": "1 again", helper: "2", judge: "3" })[word] || word) + (v.pass ? " ✓" : " ✗")); fx.steps = steps.join(" · "); return { fix: fx, v: v }; };
     var step = function (by, prev) {
       if (!r.on) return Promise.reject({ stopped: true });
       if (!last) return Promise.resolve(prev);   /* nothing ran that a next step could learn from */

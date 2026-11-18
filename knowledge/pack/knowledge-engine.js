@@ -218,9 +218,13 @@
       b = pick.join("\n");
     }
     b = b.replace(/\n{3,}/g, "\n\n").trim();
+    /* too long for this model: the card's ICM form (intent, context, method with verify) instead of a cut-off card,
+       so a small model still gets every step and how to check it */
+    if (maxChars && b.length > maxChars && c.icm && c.icm.method) b = icmText(c);
     if (maxChars && b.length > maxChars) b = b.slice(0, maxChars - 1).replace(/\s+\S*$/, "") + " …";
     return b;
   }
+  function icmText(c) { var i = c.icm || {}; return "# " + c.title + "\nIntent: " + (i.intent || c.problem || "") + (i.context ? "\nContext: " + i.context : "") + "\nMethod: " + i.method; }
   function label(c) { return c.status === "proven" ? "PROVEN " + c.cat : c.status === "inbox" ? "INBOX (unreviewed)" : "APEX method"; }
   /* which helper a question belongs to: the area of its best card, else none */
   function route(q, opt) {

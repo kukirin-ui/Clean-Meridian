@@ -675,7 +675,7 @@ function drawerHtml() {
     + '<p class="x-sec">Connectors</p>'
     + it("gh", "git", "GitHub", dot(!!(X.conn && X.conn.gh && X.conn.gh.token))) + it("hf", "hf", "Hugging Face", dot(!!(X.conn && X.conn.hf && X.conn.hf.token))) + it("web", "search", "Web search", '<em>' + esc(webEngineName()) + '</em>')
     + '<p class="x-sec">Plugins</p>'
-    + it("recipes", "lib", "Recipes", cnt(LIB.items.length)) + it("kpack", "book", "Recipe pack", cnt(packCount())) + it("lessons", "book", "Shared library", cnt((X.kept || []).length)) + it("fixlib", "star", "Fix library", cnt(fixLib.total)) + it("skills", "star", "Skills", cnt(skillsOn))
+    + it("recipes", "lib", "Recipes", cnt(LIB.items.length)) + it("kpack", "book", "Recipe pack", cnt(packCount())) + it("lessons", "book", "Shared library", cnt((X.kept || []).length)) + it("skills", "star", "Skills", cnt(skillsOn))
     + '<p class="x-sec">' + (q ? "Results" : "Recent") + '</p>'
     + recent.map(function (c) {   /* long-press a chat: Rename, Delete */
       return '<button type="button" class="x-recent' + (c.id === view.id ? " on" : "") + '" data-open="' + esc(c.id) + '">' + esc(c.title || "New chat") + '</button>'
@@ -845,7 +845,6 @@ function xsheetHtml() {
       }).join(""));
   }
   if (xsheet === "lessons") return sheetWrap("Shared library", lessonsHtml());
-  if (xsheet === "fixlib") return sheetWrap("Fix library", fixLibHtml());
   if (xsheet === "tconnect") return sheetWrap("Connect Termux", tcHtml());
   if (xsheet === "settings") return sheetWrap("Settings", settingsBody());
   if (xsheet === "tfiles") return sheetWrap("Termux files", termuxBody());
@@ -897,35 +896,6 @@ function brName(br) {
   const T = window.ONE_TREE || {}, top = String(br).split(".")[0];
   const b = (T.branches || []).find(function (x) { return String(x.n) === top; }); if (!b) return "Branch " + br;
   const sb = b.subs.find(function (x) { return x.id === br; }); return br + " " + (sb ? sb.name : b.name);
-}
-/* 2.6.18: Core's fix library in the menu. Every fix the Sandbox proved (Parallel's generator, Diagnose, Code on request)
-   is a card there in the ICM form; Parallel's fixer, helper and judge get the matching ones before each attempt. */
-const fixLib = { total: 0, byLang: {}, bySource: {}, at: 0, recent: [], err: "" };
-const FIX_LANG = { python: "Python", c: "C", cpp: "C++", javascript: "JavaScript", typescript: "TypeScript", bash: "Bash", go: "Go", rust: "Rust", lua: "Lua", ruby: "Ruby" };
-const FIX_SRC = { generator: "the generator", diagnose: "Diagnose", code: "Code on request", user: "you" };
-function fixLibRead(withRecent) {
-  const L = window.MeridianLibrary; if (!L || !L.stats) { fixLib.err = "The library is not on this page."; return; }
-  Promise.resolve(L.stats()).then(function (r) {
-    if (!r || r.ok === false) { fixLib.err = "Meridian Core is not reachable, so the library cannot be read."; return; }
-    fixLib.total = Number(r.total) || 0; fixLib.byLang = r.byLang || {}; fixLib.bySource = r.bySource || {}; fixLib.at = Date.now(); fixLib.err = "";
-    if (!withRecent || !L.search) return;
-    return Promise.resolve(L.search("error fix", { limit: 8 })).then(function (cards) { fixLib.recent = (cards || []).slice(0, 8); });
-  }).then(function () { if (drawerOpen || xsheet === "fixlib") paint(); }, function () { fixLib.err = "The library did not answer."; });
-}
-setTimeout(function () { fixLibRead(false); }, 1500);
-setInterval(function () { if (!document.hidden && (drawerOpen || xsheet === "fixlib")) fixLibRead(xsheet === "fixlib"); }, 15000);
-function fixLibHtml() {
-  let h = '<p class="x-muted">Every fix the Sandbox proved, kept by Meridian Core in one form: intent, context, method. Parallel\'s fixer, helper and judge get the matching ones before each attempt, so the models get better as this grows.</p>';
-  if (fixLib.err) return h + '<p class="x-muted">' + esc(fixLib.err) + '</p>';
-  const langs = Object.keys(fixLib.byLang).sort(function (a, b) { return fixLib.byLang[b] - fixLib.byLang[a]; });
-  h += '<div class="x-card"><div class="x-cardh"><b>' + fixLib.total + (fixLib.total === 1 ? " proven fix" : " proven fixes") + '</b><span>' + esc(Object.keys(fixLib.bySource).map(function (k) { return fixLib.bySource[k] + " from " + (FIX_SRC[k] || k); }).join(" · ")) + '</span></div>'
-    + (langs.length ? '<div class="x-chips">' + langs.map(function (l) { return '<span class="x-chip">' + esc((FIX_LANG[l] || l) + " " + fixLib.byLang[l]) + '</span>'; }).join("") + '</div>' : '<p class="x-muted">None yet. Run Parallel\'s generator with Auto feed on.</p>') + '</div>';
-  if (fixLib.recent.length) h += fixLib.recent.map(function (c) {
-    const icm = c.icm || {};
-    return '<div class="x-card"><div class="x-cardh"><b>' + esc((c.error && c.error.signature) || c.id || "fix") + '</b><span>' + esc((FIX_LANG[c.lang] || c.lang || "") + (Number(c.count) > 1 ? " · found " + c.count + " times" : "")) + '</span></div>'
-      + (icm.method ? '<p class="x-muted">' + esc(icm.method) + '</p>' : '') + '<pre class="x-pre">' + esc(String(c.fixed || "").split("\n").slice(0, 8).join("\n")) + '</pre></div>';
-  }).join("");
-  return h;
 }
 function lessonsHtml() {
   let h = '<p class="x-muted">What the models learn is saved here, sorted by the One Knowledge Tree. A lesson you keep is attached to future questions in the same branch, for every model.</p>';
@@ -2049,7 +2019,7 @@ function meshLoad(m) {
    A step runs only when the one before failed the Sandbox (f_k = F(x,e); h = H(x,e,f*,D); j = J(x,e,f*,h,D)).
    Every model runs with its own full llama.cpp settings (its card in Tweaks). Load all starts the three; Parallel wakes
    any that is not running from ~/.meridian/engine/<role>.sh, which Chat writes with every model job. */
-const ROLES = { helper: { port: 8081, log: "~/.meridian/llama-helper.log", title: "Helper" }, judge: { port: 8082, log: "~/.meridian/llama-judge.log", title: "Judge" } };
+const ROLES = { helper: { port: 8081, log: "~/.meridian/llama-helper.log", title: "2", n: 2 }, judge: { port: 8082, log: "~/.meridian/llama-judge.log", title: "3", n: 3 } };
 const ROLE_KEYS = ["helper", "judge"];
 function pipeState() {
   if (!X.pipe || typeof X.pipe !== "object") X.pipe = {};
@@ -2105,7 +2075,7 @@ function roleStart(r) {
     }
     p.up[r] = ""; p.nctx[r] = 0;
     if (/MISSING/.test(out)) { m.missing = true; p.note = m.name + ": the file is not on the phone."; }
-    else p.note = m.name + " did not start as the " + r + ". " + (out.split("\n").filter(Boolean).slice(-2).join(" ").slice(0, 200) || res.out || "");
+    else p.note = m.name + " did not start as " + ROLES[r].title + ". " + (out.split("\n").filter(Boolean).slice(-2).join(" ").slice(0, 200) || res.out || "");
     saveX(); brainSync();
     return { ok: false, msg: p.note };
   });
@@ -2129,18 +2099,18 @@ function pipeSync() {
 /* "Load all now": the fixer on 8080, then the helper on 8081 and the judge on 8082, one after the other */
 function pipeLoad(onlyStale) {
   const f = fixerModel();
-  if (!f) { toast("Pick a fixer, or choose the model that answers first"); return Promise.resolve(); }
+  if (!f) { toast("Tick 1 on a model in Tweaks first"); return Promise.resolve(); }
   if (!termuxFree()) { toast("Wait for the current job to finish"); return Promise.resolve(); }
   const need = function (r) { const m = roleModel(r); return m && (onlyStale ? roleStale(r) : pipeState().up[r] !== m.id || roleStale(r)); };
   const fNeed = onlyStale ? fixerStale(f) : X.mesh.loaded !== f.id || fixerStale(f);
   const focus = window.PhoneFocus && PhoneFocus.auto() && (fNeed || ROLE_KEYS.some(need)) ? PhoneFocus.run().then(function (r) { toast(r.msg); }) : Promise.resolve();
-  let chain = focus.then(function () { return fNeed ? (toast("Loading " + f.name + " as the fixer…"), X.mesh.loaded = "", meshLoad(f)) : { ok: true }; });
+  let chain = focus.then(function () { return fNeed ? (toast("Loading " + f.name + " as 1…"), X.mesh.loaded = "", meshLoad(f)) : { ok: true }; });
   ROLE_KEYS.forEach(function (r) {
     chain = chain.then(function (prev) {
       paint();
       if (prev && !prev.ok) return prev;
       if (!need(r)) return { ok: true };
-      toast("Starting " + roleModel(r).name + " as the " + r + "…");
+      toast("Starting " + roleModel(r).name + " as " + ROLES[r].title + "…");
       return roleStart(r);
     });
   });
@@ -2149,7 +2119,7 @@ function pipeLoad(onlyStale) {
 /* "Test all": each picked model with its own settings, one after the other */
 function pipeBench() {
   const ms = [fixerModel()].concat(ROLE_KEYS.map(roleModel)).filter(function (m, i, a) { return m && a.indexOf(m) === i; });
-  if (!ms.length) { toast("Pick a fixer first"); return; }
+  if (!ms.length) { toast("Tick 1 on a model in Tweaks first"); return; }
   if (!termuxFree()) { toast("Wait for the current job to finish"); return; }
   let chain = Promise.resolve();
   ms.forEach(function (m) { chain = chain.then(function () { toast("Speed test: " + m.name + "…"); return benchRun(m).then(paint); }); });
@@ -3113,11 +3083,6 @@ function bind() {
     meshLoad(m).then(function (r) { paint(); toast(r.ok ? m.name + " is ready" : String(r.msg).split("\n")[0]); });
   };
   window.__useLocal = useLocal;
-  document.querySelectorAll("[data-xpickadd]").forEach(function (b) { b.onclick = function () {
-    const f = ((X.mesh.scan || {}).list || [])[Number(b.getAttribute("data-xpickadd"))]; if (!f) return;
-    addModel(f.path, "", f.bytes);
-    const m = meshModels().find(function (x) { return meshPath(x.file) === meshPath(f.path); }); if (m) useLocal(m);
-  }; });
   on("xtools", function () { xsheet = proj() ? "projects" : "plus"; paint(); });
   on("xfreeram", function () { releaseRam(); });
   on("xmic", function () { listening ? stopVoice() : startVoice(); });
@@ -3130,7 +3095,6 @@ function bind() {
       if (k === "settings") { xsheet = "settings"; paint(); return; }
       if (k === "kpack") { xsheet = null; paint(); openPack(""); return; }
       if (k === "termux") { tc.step = ""; xsheet = "tconnect"; paint(); return; }
-      if (k === "fixlib") fixLibRead(true);
       xsheet = k; paint();
     };
   });

@@ -72,6 +72,24 @@
   "source": "app-knowledge/recipes/categories/01-local-ai/r26-ollama-flash-attention-kv-cache-q8.md"
  },
  {
+  "id": "r36-phone-local-inference-battery-drain",
+  "status": "proven",
+  "category": "01-local-ai",
+  "area": "localai",
+  "title": "R36. Phone local inference draining the battery by evening",
+  "problem": "Running a local LLM on the phone kills the pack by late afternoon/evening.",
+  "source": "app-knowledge/recipes/categories/01-local-ai/r36-phone-local-inference-battery-drain.md"
+ },
+ {
+  "id": "r37-termux-local-vision-llama-mtmd",
+  "status": "proven",
+  "category": "01-local-ai",
+  "area": "localai",
+  "title": "R37. Describe screenshots locally on Android: vision model in Termux (llama.cpp mtmd)",
+  "problem": "You want an on-device vision model on a phone (describe screenshots or photos) with no cloud.",
+  "source": "app-knowledge/recipes/categories/01-local-ai/r37-termux-local-vision-llama-mtmd.md"
+ },
+ {
   "id": "a3-android-udp-broadcast-stops-screen-locked",
   "status": "proven",
   "category": "02-termux-android",
@@ -297,6 +315,15 @@
   "source": "app-knowledge/recipes/categories/03-root-roms-recovery/r17-lineageos-banking-apps-play-integrity.md"
  },
  {
+  "id": "r38-openstick-4g-dongle-edl-backup-before-debian",
+  "status": "proven",
+  "category": "03-root-roms-recovery",
+  "area": "android",
+  "title": "R38. 4G USB dongle (MSM8916 UZ801/UFI) to Debian: back up in EDL first (OpenStick)",
+  "problem": "You are turning a cheap 4G USB modem into a Debian mini PC (OpenStick) and need a backup that can restore LTE/IMEI.",
+  "source": "app-knowledge/recipes/categories/03-root-roms-recovery/r38-openstick-4g-dongle-edl-backup-before-debian.md"
+ },
+ {
   "id": "r7-can-this-device-flash-a-gsi",
   "status": "proven",
   "category": "03-root-roms-recovery",
@@ -394,6 +421,15 @@
   "title": "R29. Stop Windows Update from installing BIOS/driver packages",
   "problem": "Windows Update keeps pushing BIOS or OEM driver packages that break the system (or force a BIOS reflash).",
   "source": "app-knowledge/recipes/categories/04-windows-pc-repair/r29-exclude-drivers-from-windows-update.md"
+ },
+ {
+  "id": "r35-vanguard-iommu-restriction-bsod",
+  "status": "proven",
+  "category": "04-windows-pc-repair",
+  "area": "windows",
+  "title": "R35. Vanguard IOMMU restriction → BSOD (not a fried motherboard)",
+  "problem": "After enabling Vanguard's IOMMU / Secure Boot / BIOS restrictions and restarting, Windows BSODs (often DMA/IOMMU related). Users think the motherboard is dead.",
+  "source": "app-knowledge/recipes/categories/04-windows-pc-repair/r35-vanguard-iommu-restriction-bsod.md"
  },
  {
   "id": "r4-windows-bsod-0xc0000221-status-image-checksum-mism",
@@ -547,6 +583,15 @@
   "title": "L5. micro1 job application won't submit (\"Please answer all questions\")",
   "problem": "the micro1 application form (jobs.micro1.ai) refuses to submit.",
   "source": "app-knowledge/recipes/categories/08-scripts-automation/l5-micro1-application-blocked-by-skip-question.md"
+ },
+ {
+  "id": "pymupdf-import-name",
+  "status": "inbox",
+  "category": "inbox",
+  "area": "android",
+  "title": "PyMuPDF: install/import name (pymupdf vs fitz)",
+  "problem": "import fitz fails or behaves oddly / which package do I install for PyMuPDF?",
+  "source": "app-knowledge/recipes/inbox/20261117_pymupdf-import-name.md"
  },
  {
   "id": "d20-kindle-tate-root-to-twrp",
