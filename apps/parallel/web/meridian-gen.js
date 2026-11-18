@@ -296,7 +296,7 @@
     if (r.timedOut) return { tool: r.phase === "build" ? L.tools.build : L.tools.run, exit: r.exit, text: ("timed out\n" + (r.err || "")).slice(-4000) };
     if (r.ok) return { tool: "diff", exit: r.exit, text: "exit 0, but " + diff };
     var tool = r.phase === "build" ? L.tools.build : L.tools.run;
-    if (r.phase === "build") return { tool: tool, exit: r.exit, text: ((r.err || "") + (r.out || "")).slice(-4000) };   /* tsc reports on stdout */
+    if (r.phase === "build") return { tool: tool, exit: r.exit, phase: "build", text: ((r.err || "") + (r.out || "")).slice(-4000) };   /* tsc reports on stdout */
     if (r.err && r.err.trim()) return { tool: tool, exit: r.exit, text: r.err.slice(-4000) };
     /* no stderr: the program's own self-tests failed and it exited non-zero */
     return { tool: tool, exit: r.exit, text: ("exit " + r.exit + ", " + diff + "\n--- stdout (end) ---\n" + (r.out || "").slice(-3000)) };
@@ -354,8 +354,17 @@
         var kinds = {}; free.forEach(function (c) { kinds[c.kind] = 1; });
         var ks = Object.keys(kinds).sort(), fresh = ks.filter(function (k) { return !used[k]; });
         if (!ks.length) return null;
-        var k = rng.pick(fresh.length ? fresh : ks), of = free.filter(function (c) { return c.kind === k; });
+        var k = pickKind(fresh.length ? fresh : ks), of = free.filter(function (c) { return c.kind === k; });
         return rng.pick(of);
+      }
+      /* opts.weights { kind: w } (Auto feed's steering: kinds the ladder finds hard weigh more); none: every kind alike.
+         Still drawn with the case's own rng, so a seed gives the same case for the same weights. */
+      function pickKind(ks) {
+        var w = opts.weights || {}, t = 0, i;
+        for (i = 0; i < ks.length; i++) t += w[ks[i]] > 0 ? w[ks[i]] : 0.65;
+        var u = rng() * t;
+        for (i = 0; i < ks.length; i++) { u -= w[ks[i]] > 0 ? w[ks[i]] : 0.65; if (u < 0) return ks[i]; }
+        return ks[ks.length - 1];
       }
       function drop(c) { pool = pool.filter(function (x) { return x !== c; }); }
       function next(chosen) {

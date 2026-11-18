@@ -88,4 +88,34 @@ public class LibCardsTest {
         assertTrue(sig > half);   /* covering every word beats being found often */
         assertFalse(LibCards.score(t, "x", "", "", "", 1) > 0.5);
     }
+
+    /* 2.6.31: lessons, a change a model tried that the Sandbox refused */
+    private static String lesson(String wrong, String tried, String outcome) {
+        return "{\"kind\":\"lesson\",\"tier\":\"failed\",\"lang\":\"python\",\"error\":{\"signature\":\"python: RecursionError: maximum recursion depth exceeded\",\"text\":\"Traceback\"},"
+            + "\"wrong\":\"" + wrong + "\",\"tried\":\"" + tried + "\",\"file\":\"main.py\",\"line\":5,\"outcome\":\"" + outcome + "\",\"by\":\"helper:qwen\",\"view\":\"pdb stopped at main.py:5\",\"source\":\"generator\"}";
+    }
+
+    @Test public void lessonsAreCheckedLikeCards() {
+        refused(lesson("return gcd(a % b, b)", "return gcd(a % b, b)  ", "crash"), "nothing was changed");
+        refused(lesson("x", "", "crash"), "tried is missing");
+        refused(lesson("x", "y", "maybe"), "outcome");
+        refused(lesson("x", "y", "crash").replace("\"failed\"", "\"proven\""), "tier is failed");
+        refused(card("python", "E", "x=1").replace("\"fix\"", "\"note\""), "kind");
+        Map<String, Object> m = LibCards.check(lesson("return gcd(a % b, b)", "return gcd(a // b, b)", "crash"), "parallel", 7).m;
+        assertTrue(String.valueOf(m.get("id")).startsWith("T-"));
+        assertEquals("return gcd(a // b, b)", m.get("tried"));
+        assertFalse(m.containsKey("fixed"));
+        assertEquals("helper:qwen", m.get("by"));
+        assertTrue(String.valueOf(((Map<?, ?>) m.get("icm")).get("method")).contains("do not repeat"));
+    }
+
+    @Test public void aLessonAndTheFixOfTheSameChangeShareTheContradictionKey() {
+        LibCards.Card l = LibCards.check(lesson("return gcd(a % b, b)", "return gcd(b, a % b)", "output"), "parallel", 1);
+        LibCards.Card f = LibCards.check(card("python", "python: RecursionError: maximum recursion depth exceeded", "return gcd(b, a % b)"), "parallel", 2);
+        assertEquals(f.key, l.ckey);     /* LibStore refuses the lesson when that fix is stored, and retires it when the fix arrives */
+        assertEquals(f.key, f.ckey);
+        assertNotEquals(f.key, l.key);   /* never merged into one row */
+        assertNotEquals(l.key, LibCards.check(lesson("return gcd(a, b)", "return gcd(b, a % b)", "output"), "parallel", 3).key);
+        assertEquals(l.key, LibCards.check(lesson("return gcd(a % b, b)", "return gcd(b, a % b)", "crash"), "chat", 4).key);
+    }
 }

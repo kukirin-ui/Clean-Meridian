@@ -94,11 +94,16 @@
         done = true; delete live[id]; clearInterval(tick); if (unsub) { try { unsub(); } catch (e) { } }
         resolve({ ok: r.state === "done" && !(r.code >= 400), text: String(r.text || ""), code: r.code || 0, err: r.state === "cancelled" ? "Stopped." : String(r.err || (r.code >= 400 ? "HTTP " + r.code : "")), ms: r.ms || 0 });
       }
-      var spec = { url: url, body: JSON.stringify(body) }; if (headers) spec.headers = JSON.stringify(headers);
-      if (String(MeridianWork.start("http", id, JSON.stringify(spec))) !== "ok") { resolve({ ok: false, err: "Meridian Core did not take the request." }); return; }
-      live[id] = true;
-      try { unsub = MeridianBus.subscribe("tlm.work.parallel", check); } catch (e) { }
-      tick = setInterval(check, 1500);   /* change notices can be missed while the WebView sleeps */
+      var spec = JSON.stringify({ url: url, body: JSON.stringify(body), headers: headers ? JSON.stringify(headers) : undefined });
+      /* 2.6.31: Core is woken and waited for first (MeridianDiag.fix.coreWait), and a refused start is tried once more */
+      var D = W.MeridianDiag, wait = D && D.fix && D.fix.coreWait ? function () { return D.fix.coreWait(); } : function () { return Promise.resolve(); };
+      var start = function () { return String(MeridianWork.start("http", id, spec)) === "ok"; };
+      wait().then(function () { return start() || wait().then(start); }).then(function (ok) {
+        if (!ok) { resolve({ ok: false, err: "Meridian Core did not take the request twice; open Meridian Core once, then try again." }); return; }
+        live[id] = true;
+        try { unsub = MeridianBus.subscribe("tlm.work.parallel", check); } catch (e) { }
+        tick = setInterval(check, 1500);   /* change notices can be missed while the WebView sleeps */
+      }, function (e) { resolve({ ok: false, err: String(e && e.message || e) }); });
     });
   }
   /* ask(messages, { via: "local"|"online", maxTokens, temperature, json }) -> { ok, text, err, tps, model }

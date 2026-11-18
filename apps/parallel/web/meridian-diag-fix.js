@@ -3,31 +3,44 @@
    window.MeridianDiag.fixCandidates(caseObj, n, opts) -> Promise<[{ files, note, changed, temperature, ... }]>
      opts: candidates n (1-3)  fixCase samples n replies (temperatures 0.2, 0.6, 0.9) and returns the first changed one,
                                all of them in .candidates; the caller verifies each (Agentless: sample, then test).
-           feedback { files, error, trace }  self-debug: an earlier attempt and the error it got go into the prompt.
+           feedback { files, error, trace }  self-debug: one earlier attempt and the error it got (one more history entry).
            editable [paths]    only these files may change (Code on request locks its tests; or repairs only the tests).
            goal "<text>"       replaces the default task line (e.g. "the test file is broken, fix only it").
            sample k            use temperature k of 0.2, 0.6, 0.9 for a single reply.
+           role "fixer"|"helper"|"judge"   the model line that answers (1, 2, 3; default 1), with that line's task.
    Built on the existing Diagnose engine, which it does not change:
      1. read   MeridianDiag.readError / snapshot / classify (meridian-diag.js) read the real error the Sandbox printed:
                its key line and failure family; every file:line the error names is taken from the text (per language).
      2. slice  for a program over SMALL_LINES, only the error, the lines around each named line, the whole function they
                sit in and the functions those lines call go to the model (about 50-300 lines, numbered with the real
                line numbers). A program of up to 5000 lines is sliced the same way; the Sandbox always runs all of it.
-     3. ask    the model rewrites whole regions (the function or block around the error) and answers with one JSON object
-               { cause, regions: [{ file, start, end, code }] } (1-3 regions). Whole regions, not diffs: small models
-               apply a whole-region rewrite far more reliably than a line-exact edit (Aider's finding). Chat's local
-               llama-server gets the JSON schema in response_format, so its decoder cannot leave the form at all.
-               Models, in order: a model set with setModel() (Code on request's runner), Chat's engine through Meridian
-               Core (prm.engine, a Core "http" job, the way Chat itself asks it), then the online platform saved in
+     3. ask    the model answers in the block form (2.6.31), with no JSON around the code:
+                 CAUSE: <one sentence>
+                 FILE main.py            (a short program: the whole corrected file)   or   REGION 2   (a numbered region)
+                 ```python
+                 <the code as it is written, nothing escaped>
+                 ```
+               Why: code inside a JSON string has to be escaped, and a small model loses count of the escapes (\" and
+               \n). On the real qwen2.5-coder-1.5b that closed the string early or left the JSON closers in the code
+               (`7}]}]}]}`, SyntaxError: unmatched '}'), and the old form, whose example held the current lines, was
+               copied back unchanged by almost every sample. A short program comes back whole, so no line numbers are
+               needed at all; in a long one Parallel numbers the regions, so the model never has to name lines. A local
+               llama-server gets a GBNF grammar of the form (not a model that thinks first: a grammar forbids thinking).
+               Models, in order: a model set with setModel() (Code on request's runner), Chat's engines through Meridian
+               Core (prm.engine, a Core "http" job, the way Chat itself asks them), then the online platform saved in
                Parallel (Parallel's existing ask channel, MeridianPhone.askNetStart). No new bridge method.
-               Replies that are not JSON are still read: a JSON object inside text or a fence, the old EDIT blocks, a
-               fenced code block for a single suggested region, or a whole small file.
+               Local models need Meridian Core: its work service makes the request to llama-server. Core is woken and
+               waited for (CORE_WAIT_MS) before a request counts as refused.
+               Model lines by memory (2.6.31): line(role) loads a line, and stops the other lines first only when the
+               phone's free memory cannot hold it next to them, so a phone that holds one model still runs the ladder. There is no model-size
+               limit: each line's model is whatever is picked in Chat; only the phone's free memory decides.
      4. apply  regions go back into the whole file, bottom-up, only inside the lines the model was shown.
-   The fix ladder (2.6.13), driven by meridian-autofeed.js:  x program, e error, V Sandbox verdict, D debugger view
-     f_k = F(x, e)                          k = 1..3 candidates from the fixer (8080); V(f_k) = 1 -> fixed
-     h   = H(x, e, f*, V(f*), D(f*))        the helper (8081): the problem seen anew;  V(h) = 1 -> fixed
-     j   = J(x, e, f*, h, V, D(f*), D(h))   the judge (8082) weighs both;            V(j) = 1 -> fixed, else failed
-   fixRole(c, "helper"|"judge", { history, debug }) asks one of them; roles() says which ones Chat publishes.
+   The fix ladder, driven by meridian-autofeed.js:  x program, e error, V Sandbox verdict, D debugger view, T failed tries
+     f_k = F(x, e, D(x), T)                 line 1, the fixer (8080): up to 12 small patches;  V(f_k) = 1 -> fixed
+     h   = H(x, e, T, D(f*))                line 2, the helper (8081): the problem seen anew;   V(h) = 1 -> fixed
+     j   = J(x, e, T, D(h))                 line 3, the judge (8082);                         V(j) = 1 -> fixed, else not fixed
+   T holds every distinct attempt that failed, from every line, and Core's lessons for the error: a reply that repeats one
+   is not run again. fixCase(c, { role: "helper", history, debug, lessons }) asks one line; roles() says which Chat publishes.
    The prompt also carries what the ICM router (meridian-router.js, kind "diagnose") picked for the error: proven fixes, the
    pinned skill card for the language (types, interfaces, errors) and a recipe, or nothing; cards = [{ id, version, src }].
    The case's faults list is never read here: it is the generator's answer key, and Diagnose must find the fault from the
@@ -308,10 +321,39 @@
     judge: "Two models could not fix this; both attempts, what each did and the debugger's values are above. Compare them, decide what is really wrong, and write the final fix."
   };
   var SYSTEMS = {
-    helper: "You are a second debugger. Another model failed to fix this program. You find the real cause and fix it. You answer with one JSON object.",
-    judge: "You are the last debugger. Two models failed to fix this program. You weigh their attempts and the real values, then fix it. You answer with one JSON object."
+    fixer: "You fix bugs in programs. You answer only in the reply form you are given.",
+    helper: "You are a second debugger. Another model failed to fix this program. You find the real cause and fix it. You answer only in the reply form you are given.",
+    judge: "You are the last debugger. Two models failed to fix this program. You weigh their attempts and the real values, then fix it. You answer only in the reply form you are given."
   };
-  /* x: { regions, ok, feedback, goal, history, debug } (all optional, so the old five-argument call still works) */
+  /* the names a code block of this language may carry (```python); a block tagged for another language (```json) is not
+     code for this program */
+  var TAGS = { python: "python|py|python3", c: "c|h", cpp: "cpp|c\\+\\+|cc|cxx|hpp", javascript: "javascript|js|node|mjs", typescript: "typescript|ts",
+               bash: "bash|sh|shell", go: "go|golang", rust: "rust|rs", lua: "lua", ruby: "ruby|rb" };
+  function tagOk(lang, tag) { tag = String(tag || "").trim().toLowerCase(); return !tag || new RegExp("^(" + (TAGS[lang] || "[a-z0-9+#]+") + ")$").test(tag); }
+  function tagOf(lang) { return String(TAGS[lang] || lang || "").split("|")[0]; }
+  /* the reply form: whole files for a short program, numbered regions otherwise. It holds no code: an example with the
+     current lines in it was copied back unchanged. */
+  function replyPart(c, mode, may, regs) {
+    var fence = "```" + tagOf(c.lang);
+    if (mode === "whole") return "Reply in this form and nothing else:\nCAUSE: <what is wrong, in one sentence>\nFILE <file name>\n" + fence +
+      "\n<the whole corrected file: every line, with its indentation, without the line numbers>\n```\nOne FILE block for each file you change (" + may.join(", ") + "); a file you do not change is left out.";
+    return "The regions you may rewrite:\n" + regs.map(function (r, i) { return (i + 1) + ". " + r.file + " lines " + r.a + "-" + r.b + (r.name ? " (" + r.name + ")" : ""); }).join("\n") +
+      "\nReply in this form and nothing else:\nCAUSE: <what is wrong, in one sentence>\nREGION <its number>\n" + fence +
+      "\n<ALL the new lines of that region, with their indentation, without the line numbers>\n```\nOne REGION block for each region you change" + (regs.length > 1 ? " (1 to " + regs.length + ")" : "") + ".";
+  }
+  /* what failed before: the newest three attempts in full (what changed, what the run printed, the trace), older ones and
+     Core's lessons one line each, so no line of the ladder tries them again */
+  function triedPart(files, history, lessons) {
+    var full = history.slice(-3), out = [];
+    full.forEach(function (h, i) { out.push("Attempt " + (history.length - full.length + i + 1) + (h.by ? ", by " + h.by : "") + ", failed in the Sandbox" + ":\n" + attemptPart(files, h)); });
+    var rest = history.slice(0, -3).map(function (h) { return h.change; }).concat((lessons || []).map(function (l) { return { wrong: l.wrong, fixed: l.tried, outcome: l.outcome }; }))
+      .filter(function (x) { return x && x.fixed != null; }).slice(0, 8)
+      .map(function (x) { return "- `" + oneLine(x.wrong) + "` -> `" + oneLine(x.fixed) + "`" + (x.outcome ? " (" + x.outcome + ")" : ""); });
+    if (rest.length) out.push("Changes already tried for this error that failed in the Sandbox (do not make them again):\n" + rest.join("\n"));
+    return out;
+  }
+  function oneLine(t) { t = String(t || "").replace(/\s+/g, " ").trim(); return t.length > 120 ? t.slice(0, 117) + "..." : t; }
+  /* x: { mode, regions, ok, role, goal, history, lessons, debug } (all optional) */
   function prompt(c, files, sl, reading, knowledge, x) {
     x = x || {};
     var lang = LABEL[c.lang] || c.lang, parts = [], ok = x.ok || function () { return true; };
@@ -325,27 +367,24 @@
       ". Each line starts with its line number and \"| \", which are not part of the code:\n" + code);
     /* the ICM router's cards go before the reply rules, so the last thing the model reads is still the reply form */
     if (knowledge) parts.push("Knowledge for this error (picked by the ICM router; it is guidance, not part of the program):\n" + knowledge);
-    if (x.feedback) parts.push(attemptPart(files, x.feedback));
-    (x.history || []).forEach(function (h, i) { parts.push("Attempt " + (i + 1) + ", by the " + (h.by || "fixer") + " model:\n" + attemptPart(files, h)); });
+    triedPart(files, x.history || [], x.lessons).forEach(function (t) { parts.push(t); });
     if (x.debug) parts.push("What the debugger saw when it ran the program (real values, not guesses):\n" + String(x.debug).slice(0, 3000));
     var may = files.map(function (f) { return f.path; }).filter(ok), regs = x.regions || [];
-    var first = regs[0] || { file: may[0] || "", a: 1, b: 1 };
     parts.push((x.goal || "Fix the cause of the failure.") +
-      (may.length < files.length ? " Only " + may.join(", ") + " may change; the other files are shown for reference and stay as they are." : "") +
-      " Rewrite whole regions: for each region give its first and last line number and ALL of its new lines (the whole function or block, not only the changed line)," +
-      " with the original indentation and without the line numbers. 1 to " + MAX_REGIONS + " regions, only lines that are shown." +
-      (regs.length ? "\nThe regions around the error: " + regs.map(function (r) { return r.file + " " + r.a + "-" + r.b + (r.name ? " (" + r.name + ")" : ""); }).join(", ") + "." : "") +
-      "\nReply with one JSON object and nothing else. The form, with code still holding the lines as they are now (write them corrected; the same lines again fix nothing):\n" +
-      JSON.stringify({ cause: "what is wrong, in one sentence", regions: [{ file: first.file, start: first.a, end: first.b, code: (fileOf(files, first.file) || { L: [] }).L.slice(first.a - 1, first.b).join("\n") }] }));
-    return { system: "You fix bugs in programs. You answer only with one JSON object.", user: parts.join("\n\n") };
+      (may.length < files.length ? " Only " + may.join(", ") + " may change; the other files are shown for reference and stay as they are." : ""));
+    parts.push(replyPart(c, x.mode, may, regs));   /* last, so the last thing the model reads is the form */
+    return { system: SYSTEMS[x.role] || SYSTEMS.fixer, user: parts.join("\n\n") };
   }
-  /* the reply form as a JSON schema: llama-server turns it into a grammar, so a small model's reply always parses;
-     the file enum keeps it to the files that may change */
-  function schemaFor(paths) {
-    return { type: "object", additionalProperties: false, required: ["cause", "regions"], properties: {
-      cause: { type: "string", maxLength: 300 },
-      regions: { type: "array", minItems: 1, maxItems: MAX_REGIONS, items: { type: "object", additionalProperties: false, required: ["file", "start", "end", "code"], properties: {
-        file: { type: "string", enum: paths }, start: { type: "integer", minimum: 1 }, end: { type: "integer", minimum: 0 }, code: { type: "string" } } } } } };
+  /* the reply form as a GBNF grammar for llama-server: a CAUSE line, then 1..n blocks, each a header naming one of the
+     targets and one fenced block that cannot hold ``` (so the block ends where the model means it to) */
+  function gbnf(s) { return "\"" + String(s).replace(/["\\]/g, "\\$&") + "\""; }
+  function grammarFor(lang, mode, targets) {
+    var heads = mode === "whole" ? targets.map(function (p) { return gbnf("FILE " + p); }) : targets.map(function (r, i) { return gbnf("REGION " + (i + 1)); });
+    var more = ""; for (var i = 1; i < targets.length; i++) more += " (\"\\n\" blk";
+    for (i = 1; i < targets.length; i++) more += ")?";
+    return "root ::= \"CAUSE: \" [^\\n]+ \"\\n\" blk" + more + "\n" +
+      "blk ::= (" + heads.join(" | ") + ") \"\\n```" + tagOf(lang).replace(/[^a-z0-9+#]/gi, "") + "\\n\" body \"```\"\n" +
+      "body ::= ( [^`] | \"`\" [^`] | \"``\" [^`] )*\n";
   }
   function readingOf(c) {
     try {
@@ -357,79 +396,34 @@
 
   /* ---------- the reply -> edits [{ file, a, b, lines }] ---------- */
   function stripThink(t) { return String(t || "").replace(/\r/g, "").replace(/<think>[\s\S]*?(<\/think>|$)/g, ""); }
-  function cleanLines(body) {
-    body = String(body).replace(/\n$/, ""); var lines = body === "" ? [] : body.split("\n");
-    lines = lines.filter(function (l, i) { return !(i === 0 || i === lines.length - 1) || !/^\s*```/.test(l); });   /* a fence around the text */
-    if (lines.length && lines.every(function (l) { return /^\s*\d+\| ?/.test(l); })) lines = lines.map(function (l) { return l.replace(/^\s*\d+\| ?/, ""); });   /* echoed numbers */
-    return lines;
+  /* the block's lines; line numbers a model copied from the prompt ("12| x = 1") come off when every line has one */
+  function unnumber(body) {
+    var lines = String(body).replace(/\n$/, "").split("\n");
+    var code = lines.filter(function (l) { return l.trim(); });
+    return code.length && code.every(function (l) { return /^\s*\d+\| ?/.test(l); }) ? lines.map(function (l) { return l.replace(/^\s*\d+\| ?/, ""); }) : lines;
   }
-  /* the first balanced JSON value in free text that want() accepts (strings and escapes respected) */
-  function firstJson(t, want) {
-    for (var start = 0, tries = 0; tries < 8; tries++) {
-      var i = t.slice(start).search(/[{\[]/); if (i < 0) return null; i += start;
-      var depth = 0, str = false, esc = false;
-      for (var j = i; j < t.length; j++) {
-        var ch = t[j];
-        if (str) { if (esc) esc = false; else if (ch === "\\") esc = true; else if (ch === "\"") str = false; continue; }
-        if (ch === "\"") str = true;
-        else if (ch === "{" || ch === "[") depth++;
-        else if ((ch === "}" || ch === "]") && --depth === 0) { try { var v = JSON.parse(t.slice(i, j + 1)); if (want(v)) return v; } catch (e) { } break; }
-      }
-      start = i + 1;
+  /* The block form: "FILE <path>" or "REGION <n>" over a fenced block of this program's language. A lone block with no header
+     is the one target there is, when there is only one (a model that leaves the header out still means it). Returns
+     { edits, cause, why } with why set when nothing could be read. */
+  function parseReply(raw, ctx) {
+    var t = stripThink(raw), cause = ((/^[ \t]*CAUSE:[ \t]*(.+)$/m.exec(t) || [])[1] || "").trim(), lang = ctx.lang, tg = targets(ctx), edits = [], seen = {};
+    function put(target, tag, body) {
+      if (!target || !tagOk(lang, tag) || seen[target.file + ":" + target.a]) return;
+      seen[target.file + ":" + target.a] = 1;
+      edits.push({ file: target.file, a: target.a, b: target.b, lines: unnumber(body) });
     }
-    return null;
-  }
-  function jsonOf(t, want) {
-    var s = t.trim(), v;
-    try { v = JSON.parse(s); if (want(v)) return v; } catch (e) { }
-    var m = /```(?:json)?[ \t]*\n([\s\S]*?)\n?```/.exec(s);
-    if (m) { try { v = JSON.parse(m[1]); if (want(v)) return v; } catch (e) { } }
-    return firstJson(s, want);
-  }
-  function listOf(j) {
-    if (!j || typeof j !== "object") return [];
-    if (Array.isArray(j)) return j.filter(function (x) { return x && typeof x === "object"; });
-    var l = j.regions || j.edits || j.changes || j.fixes;
-    if (Array.isArray(l)) return l.filter(function (x) { return x && typeof x === "object"; });
-    return j.start != null || j.from != null ? [j] : [];
-  }
-  function pick(o, keys) { for (var i = 0; i < keys.length; i++) if (o[keys[i]] != null) return o[keys[i]]; return null; }
-  /* a region that names no file: the one file, else the suggested region or shown segment holding its first line */
-  function placeOf(a, files, hint) {
-    if (files.length === 1) return files[0];
-    var pools = [hint.regions || [], hint.segs || []];
-    for (var k = 0; k < pools.length; k++) { var r = pools[k].filter(function (s) { return s.a <= a && s.b >= a; })[0]; if (r) return matchFile(r.file, files); }
-    return null;
-  }
-  function parseRegions(reply, files, hint) {
-    hint = hint || {};
-    var j = jsonOf(stripThink(reply), function (v) { return listOf(v).length > 0; }), out = [];
-    listOf(j).forEach(function (it) {
-      var a = Number(pick(it, ["start", "first", "from"])), b = Number(pick(it, ["end", "last", "to"])), code = pick(it, ["code", "text", "replacement", "new", "lines"]);
-      if (!(a >= 1) || !(b >= 0) || code == null) return;
-      code = (Array.isArray(code) ? code.map(String).join("\n") : String(code)).replace(/\r/g, "");
-      if (/^\s*<[^>\n]*>\s*$/.test(code)) return;   /* the form's placeholder copied back */
-      if (code.indexOf("\n") < 0 && b > a && /\\n/.test(code)) code = code.replace(/\\n/g, "\n").replace(/\\t/g, "\t");   /* escaped twice */
-      var f = it.file || it.path ? matchFile(it.file || it.path, files) : placeOf(a, files, hint);
-      if (f) out.push({ file: f.path, a: a, b: b, lines: cleanLines(code) });
-    });
-    return { edits: out, cause: j && !Array.isArray(j) && typeof j.cause === "string" ? j.cause.trim().slice(0, 300) : "" };
-  }
-  /* the old form, kept as a fallback for online models that still answer with it */
-  function parseEdits(reply, files) {
-    var t = stripThink(reply).replace(/^ANSWER:\s*/m, ""), out = [], re = /^EDIT\s+(\S+)\s+(\d+)\s*-\s*(\d+)\s*\n([\s\S]*?)^END\s*$/gm, m;
+    function byPath(p) { var f = fileOf(ctx.files, String(p).replace(/^[`"']|[`"':]$/g, "").replace(/^\.\//, "")) || matchFile(String(p).replace(/^[`"']|[`"':]$/g, ""), ctx.files); return f && ctx.ok(f.path) && tg.indexOf(f.path) >= 0 ? { file: f.path, a: 1, b: f.L.length } : null; }
+    var re = /^[ \t]*(?:\*\*)?(FILE|REGION)\b[ \t:#]*([^\s*`]+)[^\n]*\n+[ \t]*```([^\n`]*)\n([\s\S]*?)\n?[ \t]*```/gm, m, headed = 0;
     while ((m = re.exec(t))) {
-      var f = matchFile(m[1], files); if (!f) continue;
-      out.push({ file: f.path, a: Number(m[2]), b: Number(m[3]), lines: cleanLines(m[4]) });
+      headed++;
+      if (m[1] === "FILE" && ctx.mode === "whole") put(byPath(m[2]), m[3], m[4]);
+      else if (m[1] === "REGION" && ctx.mode !== "whole") put(ctx.regs[Number(m[2]) - 1], m[3], m[4]);
     }
-    return out;
-  }
-  function fencedWhole(reply) { var m = /```[\w+#-]*\n([\s\S]*?)\n```/.exec(stripThink(reply)); return m ? m[1] : null; }
-  /* a bare code block is taken as the rewrite only when exactly one region was suggested: otherwise its place is a guess */
-  function fencedRegion(reply, regs) {
-    if (regs.length !== 1) return null;
-    var m = /```(?!json)[\w+#-]*\n([\s\S]*?)\n```/.exec(stripThink(reply));
-    return m ? [{ file: regs[0].file, a: regs[0].a, b: regs[0].b, lines: cleanLines(m[1]) }] : null;
+    if (!headed && tg.length === 1) {
+      var fences = t.match(/```[^\n`]*\n[\s\S]*?\n?```/g) || [];
+      if (fences.length === 1) { var f = /```([^\n`]*)\n([\s\S]*?)\n?```/.exec(fences[0]); put(ctx.mode === "whole" ? byPath(tg[0]) : ctx.regs[0], f[1], f[2]); }
+    }
+    return { edits: edits, cause: cause.slice(0, 300), why: edits.length ? "" : unusable(raw, headed) };
   }
   /* small models often drop a region's leading indentation, or repeat the line just outside the region */
   function tidy(e, f) {
@@ -443,6 +437,12 @@
     var above = f.L[e.a - 2], below = f.L[e.b];
     if (lines.length > 1 && above != null && above.trim() && lines[0].trim() === above.trim() && (orig[0] || "").trim() !== above.trim()) lines.shift();
     if (lines.length > 1 && below != null && below.trim() && lines[lines.length - 1].trim() === below.trim() && (orig[orig.length - 1] || "").trim() !== below.trim()) lines.pop();
+    return { file: e.file, a: e.a, b: e.b, lines: lines };
+  }
+  /* a whole file keeps the file's own ending: the fence takes the last line break, which is not a change */
+  function wholeEnd(e, f) {
+    var lines = e.lines.slice();
+    if (f.L[f.L.length - 1] === "" && lines[lines.length - 1] !== "") lines.push("");
     return { file: e.file, a: e.a, b: e.b, lines: lines };
   }
   function applyEdits(files, edits, sl, ok) {
@@ -459,42 +459,66 @@
     });
     return { applied: applied, refused: refused };
   }
-  function unusable(raw) {
+  function unusable(raw, headed) {
     var t = stripThink(raw).trim();
     if (!String(raw || "").trim()) return "The model returned nothing.";
     if (!t) return "The model returned only its thinking and no answer (" + String(raw).length + " characters).";
-    return "The model's reply had no usable edit (no JSON regions, no EDIT block). It returned: \"" + t.slice(0, 200).replace(/\s+/g, " ") + (t.length > 200 ? "…" : "") + "\"";
+    return "The model's reply had no usable block (" + (headed ? "its FILE or REGION headers name nothing it may change, or the block is in another language" : "no FILE or REGION block") +
+      "). It returned: \"" + t.slice(0, 200).replace(/\s+/g, " ") + (t.length > 200 ? "…" : "") + "\"";
   }
 
   /* ---------- the model ---------- */
   var custom = null;
   function setModel(fn) { custom = typeof fn === "function" ? fn : null; }
   function engine() { try { var e = W.MeridianBus && W.MeridianBus.read("prm.engine"); return e && e.data && e.data.url ? e.data : null; } catch (e) { return null; } }
-  function coreReady() { try { return !!(W.MeridianWork && W.MeridianData && W.MeridianWork.available() === "1"); } catch (e) { return false; } }
+  /* ---------- Meridian Core: the local models' only way out of the WebView ----------
+     Installed and allowed (MeridianWork.available) is not the same as running: a Core that is not running yet takes a
+     ping (MeridianData.available: one call to its provider, which starts it), then the request. coreWait() pings until
+     Core answers or CORE_WAIT_MS pass; a start() that is refused once is tried again after the next ping. The first
+     request after the phone woke used to fail with "Meridian Core did not take the request" while Core was starting. */
+  var CORE_WAIT_MS = 15000, CORE_NEED = "Meridian Core is needed for the local models: Core's work service sends each request to llama-server in Termux.";
+  function coreInstalled() { try { return !!(W.MeridianWork && W.MeridianData && W.MeridianWork.available() === "1"); } catch (e) { return false; } }
+  function corePing() { try { return W.MeridianData.available() === "1"; } catch (e) { return false; } }
+  function coreWait(ms) {
+    if (!coreInstalled()) return Promise.reject(new Error(CORE_NEED + " It is not installed here, or Parallel may not use it yet (open Core once)."));
+    var until = Date.now() + (ms || CORE_WAIT_MS);
+    return new Promise(function (resolve, reject) {
+      (function again() {
+        if (corePing()) { resolve(); return; }
+        if (Date.now() > until) { reject(new Error(CORE_NEED + " It did not answer within " + Math.round((ms || CORE_WAIT_MS) / 1000) + " s; open Meridian Core once, then try again.")); return; }
+        setTimeout(again, 700);
+      })();
+    });
+  }
+  function coreStart(kind, id, spec) {
+    return coreWait().then(function () {
+      if (W.MeridianWork.start(kind, id, spec) === "ok") return;
+      return coreWait().then(function () { if (W.MeridianWork.start(kind, id, spec) !== "ok") throw new Error(CORE_NEED + " Core answered but did not take the request twice; open Meridian Core once, then try again."); });
+    });
+  }
   /* Chat's engine through Core: a Core "http" job to its OpenAI-style /v1/chat/completions, read back from the
-     tlm.work.parallel port (as Chat's coreAnswer does). response_format json_schema makes llama-server decode under the
-     schema's grammar. Thinking is switched off: a small thinking model otherwise spends the whole token budget thinking
-     and never reaches the answer. A server that refuses the schema (HTTP 4xx/5xx) is asked once more without it. */
+     tlm.work.parallel port (as Chat's coreAnswer does). p.grammar makes llama-server decode under the reply form's grammar.
+     Thinking is switched off unless the line thinks: a small thinking model otherwise spends the whole token budget thinking
+     and never reaches the answer. */
   function askCore(p, eng) {
-    function once(useSchema) {
+    var id = "fx" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), who = p.label || "Chat's model", lim = Date.now() + ASK_MS;
+    var body = { model: eng.name || "local", stream: false, temperature: p.temperature != null ? p.temperature : 0.2, max_tokens: p.maxTokens || 2048,
+      /* 2.6.21: llama-server stops writing by itself before our deadline. A request we give up on otherwise keeps the
+         model's only slot busy until max_tokens, and every request behind it times out too. llama-server applies the
+         limit to the writing phase once the answer has a line break. */
+      t_max_predict_ms: Math.max(15000, lim - Date.now() - 8000),
+      cache_prompt: true, chat_template_kwargs: { enable_thinking: !!p.think }, messages: [{ role: "system", content: p.system }, { role: "user", content: p.user }] };
+    if (p.grammar) body.grammar = p.grammar;
+    var url = String(eng.url).replace(/\/+$/, "") + "/chat/completions";
+    return coreStart("http", id, JSON.stringify({ url: url, body: JSON.stringify(body) })).then(function () {
+      lim = Date.now() + ASK_MS;   /* the wait for Core is not the model's time */
       return new Promise(function (resolve, reject) {
-        var id = "fx" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t0 = Date.now();
-        var who = p.label || "Chat's model", lim = p.until || t0 + ASK_MS;   /* the reader passes its own label and deadline */
-        var body = { model: eng.name || "local", stream: false, temperature: p.temperature != null ? p.temperature : 0.2, max_tokens: p.maxTokens || 2048,
-          /* 2.6.21: llama-server stops writing by itself before our deadline. A request we give up on otherwise keeps the
-             model's only slot busy until max_tokens, and every request behind it times out too. llama-server applies the
-             limit to the writing phase once the answer has a line break. */
-          t_max_predict_ms: Math.max(15000, lim - Date.now() - 8000),
-          cache_prompt: true, chat_template_kwargs: { enable_thinking: !!p.think }, messages: [{ role: "system", content: p.system }, { role: "user", content: p.user }] };
-        if (useSchema) body.response_format = { type: "json_schema", json_schema: { name: "fix", strict: true, schema: p.schema } };
-        var url = String(eng.url).replace(/\/+$/, "") + "/chat/completions";
-        if (W.MeridianWork.start("http", id, JSON.stringify({ url: url, body: JSON.stringify(body) })) !== "ok") { reject(new Error("Meridian Core did not take the request.")); return; }
         var timer = setInterval(function () {
           var rec = null; try { var e = W.MeridianBus.read("tlm.work.parallel", id); rec = e ? e.data : null; } catch (e2) { rec = null; }
           if (rec && rec.state !== "running") {
             clearInterval(timer);
             if (rec.state !== "done") { reject(new Error(rec.err || who + " did not answer.")); return; }
-            if (Number(rec.code) >= 400) { var x = new Error(who + " answered HTTP " + rec.code + "."); x.refused = useSchema; reject(x); return; }
+            if (Number(rec.code) >= 400) { reject(new Error(who + " answered HTTP " + rec.code + ".")); return; }
             try {
               var m = (((JSON.parse(rec.text || "{}").choices || [])[0] || {}).message) || {};
               /* thinking that came back apart from the answer is kept wrapped, so an answer-less reply can be told apart */
@@ -505,12 +529,10 @@
           if (Date.now() > lim) { clearInterval(timer); try { W.MeridianWork.cancel(id); } catch (e4) { } var t = new Error(who + " did not answer in time."); t.late = true; reject(t); }
         }, 700);
       });
-    }
-    return once(!!p.schema).catch(function (e) { if (e && e.refused && (!p.until || Date.now() < p.until)) return once(false); throw e; });
+    });
   }
   /* The online platform through Parallel's own ask channel. Its native side frames the text for shell answers; the reply
-     comes back as { answer, steps }, so both are joined before the JSON (or EDIT blocks) is read. No schema here: the
-     tolerant parser reads the JSON out of the text. */
+     comes back as { answer, steps }, so both are joined before the blocks are read. No grammar here. */
   function onlineReady() { try { return typeof W.apiSecret === "function" && !!W.apiSecret() && W.MeridianPhone && typeof W.MeridianPhone.askNetStart === "function" && typeof askWaits === "object"; } catch (e) { return false; } }
   function askOnline(p) {
     return new Promise(function (resolve, reject) {
@@ -524,67 +546,96 @@
       };
       setTimeout(function () { if (!done) { done = true; delete askWaits[ticket]; reject(new Error("The online model did not answer in time.")); } }, 120000);
       var model = (typeof W.apiModel === "function" && W.apiModel()) || "openai/gpt-oss-120b";
-      try { W.MeridianPhone.askNetStart(ticket, W.apiBase(), W.apiSecret(), model, "ANSWER: only one JSON object.\n" + p.system + "\n\n" + p.user); }
+      try { W.MeridianPhone.askNetStart(ticket, W.apiBase(), W.apiSecret(), model, "ANSWER: in the reply form below, nothing else.\n" + p.system + "\n\n" + p.user); }
       catch (e) { done = true; delete askWaits[ticket]; reject(new Error("The online model could not be asked.")); }
     });
   }
-  /* ---------- waking Chat's models (2.6.11) ----------
-     Chat's llama-servers stop when a speed test or Fit check runs, or when Termux is restarted, and only Chat started them
-     again (on its next message). Chat now keeps the exact script it last started each one with in
-     ~/.meridian/engine/fixer.sh, helper.sh and judge.sh; when a server does not answer at all (connection refused), Parallel runs
-     that script through the Sandbox's runner, waits for its READY, and asks once more. One wake at a time per server; a
-     wake that failed is not tried again for WAKE_PAUSE_MS, so a missing model does not cost minutes on every case. */
-  var WAKE_MS = 200000, WAKE_PAUSE_MS = 120000, waking = {}, wakeFail = {};
-  function refused(e) { return /Failed to connect|ConnectException|ECONNREFUSED|Connection refused|connect timed out/i.test(String(e && e.message || e)); }
-  function wake(which) {
-    if (waking[which]) return waking[which];
-    if (wakeFail[which] && Date.now() - wakeFail[which].at < WAKE_PAUSE_MS) return Promise.resolve({ ok: false, why: wakeFail[which].why });
+  /* ---------- the model lines, one in memory at a time (2.6.31) ----------
+     Chat runs each line on its own llama-server (1 fixer 8080, 2 helper 8081, 3 judge 8082) and keeps the exact script it
+     started each one with in ~/.meridian/engine/<role>.sh. A phone that cannot hold three models at once used to run out of
+     memory (or Android killed one) when the ladder reached line 2. line(role) is one Termux job: keep this line if it
+     already answers /health; else compare MemAvailable with what its model needs (1.2 x the file + 400 MB for the context
+     and the runtime) and, only when it does not fit, stop the other lines' servers first (only Meridian's own ports,
+     matched on the command line); then start it with Chat's script. A phone with room for all three keeps all three; a
+     phone with room for one runs them one after the other. No state is kept here: every call looks at what really runs, so a ladder that was interrupted (Parallel
+     closed, the phone slept) just goes on from what it finds. done() puts line 1 back when the ladder moved past it, so
+     Chat's own model answers again. A line that cannot load (no script, no file, no memory) is skipped with its reason. */
+  var LINE_MS = 240000, LINE_PAUSE_MS = 120000, lineBusy = {}, lineFail = {}, lineMoved = false;
+  var ROLE_N = { fixer: 1, helper: 2, judge: 3 };
+  function portOf(url) { var m = /:(\d+)(?:\/|$)/.exec(String(url || "")); return m ? Number(m[1]) : 0; }
+  function roleEngine(role) { var e = engine(); return role === "fixer" || !role ? e : e && e[role] && e[role].url ? e[role] : null; }
+  function linePorts() { var out = {}; ["fixer", "helper", "judge"].forEach(function (r) { var e = roleEngine(r), p = e ? portOf(e.url) : 0; if (p) out[r] = p; }); return out; }
+  function lineScript(role) {
+    var ports = linePorts(), mine = ports[role], stop = Object.keys(ports).filter(function (r) { return r !== role && ports[r] !== mine; }).map(function (r) { return ports[r]; });
+    return 'S="$HOME/.meridian/engine/' + role + '.sh"\n' +
+      'curl -s -m 2 http://127.0.0.1:' + mine + '/health 2>/dev/null | grep -q ok && { echo READY; echo UP; exit 0; }\n' +
+      '[ -f "$S" ] || { echo NOWAKE; exit 0; }\n' +
+      'F=$(sed -n "s/^F=\'\\(.*\\)\'$/\\1/p" "$S" | head -n 1); NEED=0\n' +
+      '[ -n "$F" ] && [ -f "$F" ] && NEED=$(( $(stat -c %s "$F") / 1048576 * 12 / 10 + 400 ))\n' +
+      'free_mb() { awk \'/MemAvailable/ {print int($2 / 1024)}\' /proc/meminfo; }\n' +
+      'FREE=$(free_mb)\n' +
+      'if [ -n "$FREE" ] && [ "$FREE" -lt "$NEED" ]; then\n' +
+      '  for P in ' + (stop.join(" ") || "none") + '; do [ "$P" = none ] && continue; for p in $(pgrep -x llama-server); do tr "\\0" " " < /proc/$p/cmdline | grep -q -- "--port $P " && { kill $p; echo "STOPPED $P"; }; done; done\n' +
+      '  sleep 3; FREE=$(free_mb)\n' +
+      '  [ "$FREE" -lt "$NEED" ] && { echo "NOMEM $NEED $FREE"; exit 0; }\n' +
+      'fi\n' +
+      'sh "$S"';
+  }
+  function line(role) {
+    role = ROLE_N[role] ? role : "fixer";
+    var eng = roleEngine(role), online = role === "fixer" && onlineReady();
+    if (custom) return Promise.resolve({ ok: true });
+    if (!eng) return Promise.resolve(online ? { ok: true, online: true } : { ok: false, why: role === "fixer" ? "Chat has not shared a model yet, and no API platform is saved in Parallel" : "no model is picked for line " + ROLE_N[role] + " in Chat › Tweaks › Pipeline" });
+    if (!coreInstalled()) return Promise.resolve(online ? { ok: true, online: true } : { ok: false, why: CORE_NEED + " It is not installed, or Parallel may not use it yet (open Core once)" });
+    if (lineBusy[role]) return lineBusy[role];
+    if (lineFail[role] && Date.now() - lineFail[role].at < LINE_PAUSE_MS) return Promise.resolve({ ok: false, why: lineFail[role].why });
     var SB = W.MeridianSandbox;
     if (!SB || typeof SB.job !== "function") return Promise.resolve({ ok: false, why: "the Sandbox runner is not on this page" });
-    var cmd = 'S="$HOME/.meridian/engine/' + which + '.sh"; [ -f "$S" ] || { echo NOWAKE; exit 0; }; sh "$S"';
-    var pr = SB.job(cmd, WAKE_MS).then(function (r) {
-      var out = String(r.out || "");
-      if (/READY/.test(out)) return { ok: true };
-      var why = /NOWAKE/.test(out) ? "Chat has not started the " + which + " yet on this version (open Chat › Tweaks › Pipeline › Load both now once)"
-        : /MISSING/.test(out) ? "the " + which + "'s model file is not on the phone" : "the " + which + " did not start: " + out.split("\n").filter(Boolean).slice(-2).join(" ").slice(0, 160);
+    var pr = SB.job(lineScript(role), LINE_MS).then(function (r) {
+      var out = String(r.out || ""), nm = /NOMEM (\d+) (\d+)/.exec(out);
+      if (/READY/.test(out)) return { ok: true, loaded: !/\bUP\b/.test(out), stopped: (out.match(/STOPPED \d+/g) || []).length };
+      var why = nm ? "not enough free memory for " + (eng.name || "its model") + " (about " + nm[1] + " MB needed, " + nm[2] + " MB free)"
+        : /NOWAKE/.test(out) ? "Chat has not started line " + ROLE_N[role] + " yet on this version (open Chat › Tweaks › Pipeline › Load all now once)"
+        : /MISSING/.test(out) ? "the model file of line " + ROLE_N[role] + " is not on the phone" : "line " + ROLE_N[role] + " did not start: " + out.split("\n").filter(Boolean).slice(-2).join(" ").slice(0, 160);
       return { ok: false, why: why };
     }, function (e) { return { ok: false, why: String(e && e.message || e) }; }).then(function (r) {
-      delete waking[which];
-      if (r.ok) delete wakeFail[which]; else wakeFail[which] = { at: Date.now(), why: r.why };
+      delete lineBusy[role];
+      if (r.ok) { delete lineFail[role]; if (role !== "fixer" && r.stopped) lineMoved = true; } else lineFail[role] = { at: Date.now(), why: r.why };
       return r;
     });
-    waking[which] = pr; return pr;
+    lineBusy[role] = pr; return pr;
   }
-  /* ask once; a server that is not running is woken and asked again (with a fresh deadline) */
-  function askWoken(p, eng, which) {
+  /* the ladder is over: line 1 back in memory if a later line took its place (Chat answers with it) */
+  function lineDone() { if (!lineMoved) return Promise.resolve({ ok: true }); lineMoved = false; return line("fixer"); }
+  function refused(e) { return /Failed to connect|ConnectException|ECONNREFUSED|Connection refused|connect timed out/i.test(String(e && e.message || e)); }
+  /* ask once; a server that is not running (stopped, or killed for memory) is loaded and asked once more */
+  function askLine(p, eng, role) {
     return askCore(p, eng).catch(function (e) {
       if (!refused(e)) throw e;
-      return wake(which).then(function (w) {
-        if (!w.ok) { var x = new Error(String(e && e.message || e) + " (woke the " + which + ": " + w.why + ")"); x.wake = w.why; throw x; }
-        var q = Object.assign({}, p); delete q.until;   /* a fresh deadline (ASK_MS) after the wake */
-        return askCore(q, eng);
+      return line(role).then(function (w) {
+        if (!w.ok) { var x = new Error(String(e && e.message || e) + " (loading line " + ROLE_N[role] + ": " + w.why + ")"); x.wake = w.why; throw x; }
+        return askCore(p, eng);
       });
     });
   }
-  /* p: { system, user, schema, temperature, maxTokens }; a custom model gets all of it and uses what its endpoint takes */
-  /* role: "fixer" (prm.engine.url, 8080), "helper" (8081) or "judge" (8082), each a model of its own that Chat runs.
-     A helper or judge whose thinking is on in its llama.cpp settings may think: no schema then (a grammar would forbid
-     the thinking), more tokens, and the tolerant parser reads the JSON after it. */
-  function roleEngine(role) { var e = engine(); return role === "fixer" || !role ? e : e && e[role] && e[role].url ? e[role] : null; }
-  function roles() { return { helper: !!(roleEngine("helper") && coreReady()), judge: !!(roleEngine("judge") && coreReady()) }; }
+  /* p: { system, user, grammar, temperature, maxTokens }; a custom model gets all of it and uses what its endpoint takes.
+     A helper or judge whose thinking is on in its llama.cpp settings may think: no grammar then, more tokens, and the
+     parser reads the blocks after the thinking. Lines 2 and 3 exist only through Core. */
+  function roles() { var c = coreInstalled(); return { helper: !!(roleEngine("helper") && c), judge: !!(roleEngine("judge") && c) }; }
   function ask(p, role) {
     role = role || "fixer";
     if (custom) return Promise.resolve(custom(p)).then(function (r) { return { text: String(r || ""), model: "custom" }; });
     var eng = roleEngine(role);
     if (role !== "fixer") {
-      if (!eng || !coreReady()) return Promise.reject(new Error("No " + role + " model is picked in Chat › Tweaks › Pipeline."));
-      p = Object.assign({}, p, { label: "The " + role + " model" });
-      if (eng.think) p = Object.assign(p, { schema: null, think: true, maxTokens: (p.maxTokens || 2048) + 3000 });   /* 2.6.21: was +6000, longer than a 2B model can think in the time it has */
-      return askWoken(p, eng, role).then(function (r) { return { text: r, model: role + ":" + (eng.name || "local") }; });
+      if (!eng) return Promise.reject(new Error("No model is picked for line " + ROLE_N[role] + " in Chat › Tweaks › Pipeline."));
+      if (!coreInstalled()) return Promise.reject(new Error(CORE_NEED));
+      p = Object.assign({}, p, { label: "Line " + ROLE_N[role] + " (" + (eng.name || role) + ")" });
+      if (eng.think) p = Object.assign(p, { grammar: null, think: true, maxTokens: (p.maxTokens || 2048) + 3000 });   /* 2.6.21: was +6000, longer than a 2B model can think in the time it has */
+      return askLine(p, eng, role).then(function (r) { return { text: r, model: role + ":" + (eng.name || "local") }; });
     }
-    if (eng && coreReady()) return askWoken(p, eng, "fixer").then(function (r) { return { text: r, model: "chat:" + (eng.name || "local") }; });
-    if (onlineReady()) return askOnline(p).then(function (r) { return { text: r, model: "online" }; });
-    return Promise.reject(new Error("No model: start Chat's model (with Meridian Core) or save an API platform in Parallel."));
+    if (eng && coreInstalled()) return askLine(Object.assign({}, p, { label: "Line 1 (" + (eng.name || "Chat's model") + ")" }), eng, "fixer").then(function (r) { return { text: r, model: "chat:" + (eng.name || "local") }; });
+    if (onlineReady()) return askOnline(Object.assign({}, p, { grammar: null })).then(function (r) { return { text: r, model: "online" }; });
+    return Promise.reject(new Error("No model: " + (eng ? CORE_NEED + " Install or open Meridian Core," : "start Chat's model (with Meridian Core),") + " or save an API platform in Parallel."));
   }
 
   /* ---------- the ICM router: proven fixes for this error, the one skill card for this language's types, interfaces and
@@ -613,9 +664,13 @@
 
   /* ---------- fixCase, fixCandidates ---------- */
   var TEMPS = [0.2, 0.6, 0.9];   /* one per candidate: the first stays close to the likeliest patch, the others spread out */
+  var WHOLE_LINES = 150;         /* a program up to this many changeable lines comes back whole: no line numbers to get wrong */
   function textsOf(files) { return files.map(function (f) { return { path: f.path, text: f.L.join("\n") }; }); }
   function unchanged(files, note, slice) { return { files: textsOf(files), note: note, slice: slice || null, changed: false, model: "" }; }
-  /* what every sample of one case shares: the slice, the regions, the router's cards and the prompt (asked once) */
+  /* the key of what a patch changes (MeridianRepair.changeKey of its first changed hunk), or "" */
+  function keyOf(before, after) { var MR = W.MeridianRepair, ch = MR && MR.change ? MR.change(before, after) : null; return ch ? MR.changeKey(ch.wrong, ch.fixed) : ""; }
+  /* what every sample of one case shares: the slice, the regions, the router's cards, the prompt (asked once) and the
+     changes already known to fail (every earlier attempt on this case and Core's lessons), which are never run again */
   function prepare(c, o) {
     c = c || {};
     var files = (c.files || []).map(function (f) { return { path: String(f.path), L: String(f.broken == null ? "" : f.broken).split("\n") }; });
@@ -627,44 +682,53 @@
     var sl = makeSlice(c, files);
     function sliceInfo(x) { return { whole: x.whole, lines: count(x.segs), total: x.total, segments: x.segs.map(function (s) { return { file: s.file, from: s.a, to: s.b }; }), hits: x.hits }; }
     if (!files.some(function (f) { return ok(f.path); })) return Promise.resolve({ done: unchanged(files, "None of the files may change.", sliceInfo(sl)) });
-    var regs = regionsFor(c, files, sl, ok), role = o.role === "helper" || o.role === "judge" ? o.role : "fixer";
-    /* tokens for the reply: the regions rewritten whole, JSON-escaped (about 16 tokens a line), plus the cause */
-    var lines = regs.reduce(function (n, r) { return n + r.b - r.a + 1; }, 0);
+    var role = o.role === "helper" || o.role === "judge" ? o.role : "fixer", base = textsOf(files);
+    var mayLines = files.filter(function (f) { return ok(f.path); }).reduce(function (n, f) { return n + f.L.length; }, 0);
+    var mode = sl.whole && mayLines <= WHOLE_LINES ? "whole" : "region", regs = mode === "whole" ? [] : regionsFor(c, files, sl, ok);
+    /* every attempt that failed, with what it changed; o.feedback (one attempt, MeridianCodegen's fix loop) is one of them */
+    var MR = W.MeridianRepair, tried = {}, history = (o.history || []).concat(o.feedback ? [o.feedback] : []).map(function (h) {
+      var ch = MR && MR.change ? MR.change(base, h.files || []) : null;
+      if (ch) tried[MR.changeKey(ch.wrong, ch.fixed)] = 1;
+      return Object.assign({}, h, { change: ch });
+    });
+    if (MR && MR.lessonKeys) Object.assign(tried, MR.lessonKeys(o.lessons, c.lang));
+    /* tokens for the reply: the lines it rewrites (about 12 tokens a line, nothing escaped) plus the cause */
+    var lines = mode === "whole" ? mayLines : regs.reduce(function (n, r) { return n + r.b - r.a + 1; }, 0);
     return knowledgeFor(c, files, sl, null, role).then(function (kn) {
-      var p = prompt(c, files, sl, readingOf(c), kn.text, { regions: regs, ok: ok, feedback: o.feedback, goal: o.goal || GOALS[role], history: o.history, debug: o.debug });
-      if (role !== "fixer") p.system = SYSTEMS[role];
-      p.schema = schemaFor(files.map(function (f) { return f.path; }).filter(ok));
-      p.maxTokens = Math.max(1024, Math.min(6144, lines * 16 + 400));
+      var ctx = { files: files, sl: sl, slice: sliceInfo(sl), ok: ok, regs: regs, mode: mode, lang: c.lang, cards: kn.used, role: role, tried: tried, base: base };
+      ctx.p = prompt(c, files, sl, readingOf(c), kn.text, { mode: mode, regions: regs, ok: ok, role: role, goal: o.goal || GOALS[role], history: history, lessons: o.lessons, debug: o.debug });
+      ctx.p.grammar = grammarFor(c.lang, mode, targets(ctx));
+      ctx.p.maxTokens = Math.max(512, Math.min(6144, lines * 12 + 300));
+      if (o.minimal) ctx.p.user += "\n\nChange as little as possible: the bug is almost always one line or one expression (an operator, a comparison, a number, a name, the order of arguments). Leave every other line exactly as it is.";
       /* cards: [{ id, version, src }] of the router cards the model got; AutoFeed keeps them in case.json and the library card */
-      return { files: files, sl: sl, slice: sliceInfo(sl), ok: ok, regs: regs, p: p, cards: kn.used, role: role };
+      return ctx;
     });
   }
+  /* the files or regions the reply may name: paths (whole) or the numbered regions */
+  function targets(ctx) { return ctx.mode === "whole" ? ctx.files.filter(function (f) { return ctx.ok(f.path); }).map(function (f) { return f.path; }) : ctx.regs; }
   /* one reply at one temperature, applied to a fresh copy of the files */
   function sample(ctx, temp) {
     var files = ctx.files.map(function (f) { return { path: f.path, L: f.L.slice() }; });
     function tag(res) { res.cards = ctx.cards; res.temperature = temp; res.role = ctx.role; return res; }
     return ask(Object.assign({}, ctx.p, { temperature: temp }), ctx.role).then(function (r) {
-      var raw = String(r.text || ""), parsed = parseRegions(raw, files, { regions: ctx.regs, segs: ctx.sl.segs }), edits = parsed.edits, how = "json";
-      if (!edits.length) { edits = parseEdits(raw, files); how = "edit"; }
-      if (!edits.length && ctx.sl.whole && files.length === 1 && ctx.ok(files[0].path)) {
-        var whole = fencedWhole(raw);
-        if (whole != null && (ctx.regs.length !== 1 || whole.split("\n").length >= files[0].L.length * 0.6))
-          return tag({ files: [{ path: files[0].path, text: whole }], note: "The model returned the whole file. Not verified yet.", slice: ctx.slice, changed: true, model: r.model, format: "whole" });
-      }
-      if (!edits.length) { edits = fencedRegion(raw, ctx.regs) || []; how = "fence"; }
-      if (!edits.length) { var u = unchanged(files, unusable(raw), ctx.slice); u.model = r.model; u.reply = raw.slice(0, 2000); return tag(u); }
-      var res = applyEdits(files, edits.map(function (e) { var f = fileOf(files, e.file); return f ? tidy(e, f) : e; }), ctx.sl, ctx.ok);
+      var raw = String(r.text || ""), parsed = parseReply(raw, ctx);
+      if (!parsed.edits.length) { var u = unchanged(files, parsed.why, ctx.slice); u.model = r.model; u.reply = raw.slice(0, 2000); return tag(u); }
+      var res = applyEdits(files, parsed.edits.map(function (e) { var f = fileOf(files, e.file); return !f ? e : ctx.mode === "whole" ? wholeEnd(e, f) : tidy(e, f); }), ctx.sl, ctx.ok);
+      var out = textsOf(files), key = res.applied.length ? keyOf(ctx.base, out) : "";
+      if (res.applied.length && !key) { var same = unchanged(files, "The model wrote the program back unchanged.", ctx.slice); same.model = r.model; return tag(same); }
+      if (key && ctx.tried[key]) { var rep = unchanged(files, "The model repeated a change that already failed in the Sandbox; not run again.", ctx.slice); rep.model = r.model; rep.repeat = true; return tag(rep); }
       var note = "Edited " + (res.applied.join(", ") || "nothing") + (res.refused.length ? "; refused (outside the lines shown, overlapping, or in a file that may not change) " + res.refused.join(", ") : "") +
-        "." + (ctx.role !== "fixer" ? " By the " + ctx.role + "." : "") +
-        (parsed.cause && how === "json" ? " The model's reading: " + parsed.cause.replace(/([^.!?])$/, "$1.") : "") + " Not verified yet.";
-      return tag({ files: textsOf(files), note: note, slice: ctx.slice, changed: res.applied.length > 0, model: r.model, format: how });
+        "." + (ctx.role !== "fixer" ? " By line " + ROLE_N[ctx.role] + "." : "") +
+        (parsed.cause ? " The model's reading: " + parsed.cause.replace(/([^.!?])$/, "$1.") : "") + " Not verified yet.";
+      return tag({ files: out, note: note, slice: ctx.slice, changed: res.applied.length > 0, model: r.model, format: ctx.mode, key: key });
     }, function (e) { return tag(unchanged(files, String(e && e.message || e), ctx.slice)); });
   }
   function clampN(n) { return Math.max(1, Math.min(TEMPS.length, Math.round(Number(n)) || 1)); }
-  /* n samples, one after the other (one phone, one model: asking at once would only queue); an identical patch is kept once */
-  /* 2.6.23, the wide search: o.wide asks for up to 16 samples (temperatures rise past the list), o.minimal tells the model
-     to change one line or one expression and keeps its answer short, o.maxLines drops a patch that changes more lines,
-     o.onEach(r) -> Promise<true to stop> checks each kept patch as it arrives (the Sandbox stops the search at a pass). */
+  /* n samples, one after the other (one phone, one model: asking at once would only queue); an identical patch is kept once.
+     2.6.23, the wide search: o.wide asks for up to 16 samples (temperatures rise past the list), o.minimal tells the model
+     to change one line or one expression, o.maxLines drops a patch that changes more lines, o.onEach(r) -> Promise<true to
+     stop> checks each kept patch as it arrives (the Sandbox stops the search at a pass). A repeat of a failed change is
+     passed on (changed: false, repeat: true) so the caller can count it, and is never run. */
   function changedLines(ctx, r) {
     var n = 0;
     r.files.forEach(function (f) {
@@ -678,15 +742,13 @@
     o = o || {}; n = o.wide ? Math.max(1, Math.min(16, Math.round(Number(n)) || 1)) : clampN(n);
     return prepare(c, o).then(function (ctx) {
       if (ctx.done) return [ctx.done];
-      if (o.minimal) ctx.p = Object.assign({}, ctx.p, { maxTokens: 700, user: ctx.p.user + "\n\nChange as little as possible: the bug is almost always one line or one expression (an operator, a comparison, a number, a name). Do not rewrite blocks or functions." });
       var list = [], seen = {};
       function next(k) {
         if (k >= n) return list;
         var t = Math.min(1.2, TEMPS[k % TEMPS.length] + 0.15 * Math.floor(k / TEMPS.length));
         return sample(ctx, t).then(function (r) {
-          var key = r.changed ? r.files.map(function (f) { return f.text; }).join("\u0000") : null;
-          if (key != null && seen[key]) return next(k + 1);
-          if (key != null) seen[key] = 1;
+          if (r.key && seen[r.key]) return next(k + 1);
+          if (r.key) seen[r.key] = 1;
           if (r.changed && o.maxLines && changedLines(ctx, r) > o.maxLines) return next(k + 1);   /* a rewrite, not a fix */
           list.push(r);
           if (typeof o.onEach !== "function") return next(k + 1);
@@ -707,12 +769,10 @@
   }
 
   D.fixCase = fixCase;
-  /* one fix by the helper or the judge: o { history: [{ by, files, error }], debug } */
-  D.fixRole = function (c, role, o) { o = Object.assign({}, o || {}, { role: role }); return prepare(c, o).then(function (ctx) { return ctx.done || sample(ctx, 0.3); }); };
   D.fixCandidates = fixCandidates;
   D.fix = { setModel: setModel, slice: function (c) { var f = (c.files || []).map(function (x) { return { path: String(x.path), L: String(x.broken || "").split("\n") }; }); return makeSlice(c, f); },
-            parseEdits: parseEdits, parseRegions: parseRegions, prompt: prompt, schema: schemaFor, temps: TEMPS.slice(),
-            roles: roles,
+            parse: function (raw, ctx) { return parseReply(raw, ctx); }, prepare: function (c, o) { return prepare(c, o || {}); }, prompt: prompt, grammar: grammarFor, temps: TEMPS.slice(),
+            roles: roles, line: line, lineDone: lineDone, coreWait: coreWait, coreNeed: CORE_NEED,
             /* file:line places an error names, innermost first for a Python traceback; files: [{ path }] */
             locate: function (text, files) { return locations(String(text || ""), (files || []).map(function (f) { return { path: String(f.path) }; })); } };
 })(typeof window !== "undefined" ? window : globalThis);

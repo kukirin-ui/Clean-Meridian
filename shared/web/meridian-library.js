@@ -3,13 +3,16 @@
    app's side only: it reaches Core through the same native bridge every app already has (window.MeridianData, one method
    lib(op, json)), and Core decides everything else: what a valid card is, duplicates (same lang + error signature + fixed text
    -> merged, count + 1), size limits.
-     put(card)                 -> Promise<{ ok, id, merged }>        (+ queued: true when Core was not reachable)
-     search(q, { lang, limit }) -> Promise<card[]>
+     put(card)                 -> Promise<{ ok, id, merged, retired? }>   (+ queued: true when Core was not reachable)
+     search(q, { lang, limit, kind }) -> Promise<card[]>   kind: "fix" (the default) or "lesson".
      get(id)                   -> Promise<card | null>
      stats()                   -> Promise<{ total, byLang, bySource }>
      queued(), flush()         the offline queue (cards waiting for Core)
    card = { id, kind: "fix", tier: "proven", lang, error: { signature, text }, wrong, fixed, file, line, lines,
             test: { cmd, hash }, tools: { name: version }, source: "generator"|"diagnose"|"code"|"user", app, at }
+   2.6.31, lesson = { kind: "lesson", tier: "failed", lang, error, wrong, tried, file, line, outcome, by, view, source }: a change
+   a model tried that the Sandbox refused. Core accepts or refuses it (a lesson never stands against a proven fix) and
+   serves it back with search(q, { kind: "lesson" }), so no step tries the same change again.
    Standalone: without Core (not installed, not running, or older than the library) a card waits in localStorage and is sent
    the next time Core answers; search and stats then look at the waiting cards, so the app still finds what it just learned.
    One-time move: Parallel's Diagnose kept its verified repairs as learned cards (meridian-learn.js, tier "verified"); the first
@@ -68,14 +71,15 @@
     if (!card || typeof card !== "object" || Array.isArray(card)) return "a card is an object";
     if (!card.lang || typeof card.lang !== "string") return "lang is missing";
     if (!card.error || typeof card.error.signature !== "string" || !card.error.signature.trim()) return "error.signature is missing";
-    if (typeof card.fixed !== "string" || !card.fixed.trim()) return "fixed is missing";
+    var what = card.kind === "lesson" ? "tried" : "fixed";
+    if (typeof card[what] !== "string" || !card[what].trim()) return what + " is missing";
     return "";
   }
   function put(card) {
     return new Promise(function (resolve) {
       var why = shape(card); if (why) { resolve({ ok: false, why: why }); return; }
       var c = {}; Object.keys(card).forEach(function (k) { c[k] = card[k]; });
-      c.kind = c.kind || "fix"; c.tier = c.tier || "proven"; c.app = ME; c.at = c.at || Date.now();
+      c.kind = c.kind || "fix"; c.tier = c.tier || (c.kind === "lesson" ? "failed" : "proven"); c.app = ME; c.at = c.at || Date.now();
       if (queue().length) flush();   /* older cards first, so Core sees them in the order they were found */
       var r = core("put", c);
       if (r) { resolve({ ok: !!r.ok, id: r.id || null, merged: !!r.merged, why: r.ok ? undefined : r.why }); return; }
@@ -85,11 +89,11 @@
   }
   function words(s) { return String(s || "").toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) || []; }
   /* offline: the waiting cards that hold any of the words, best cover first (Core does the real search) */
-  function searchQueue(q, lang, limit) {
+  function searchQueue(q, lang, limit, kind) {
     var qs = words(q);
-    return queue().filter(function (c) { return !lang || String(c.lang).toLowerCase() === lang; })
+    return queue().filter(function (c) { return (c.kind || "fix") === kind && (!lang || String(c.lang).toLowerCase() === lang); })
       .map(function (c) {
-        var hay = words([c.error && c.error.signature, c.error && c.error.text, c.file, c.fixed].join(" ")).join(" "), hit = 0;
+        var hay = words([c.error && c.error.signature, c.error && c.error.text, c.file, c.fixed || c.tried].join(" ")).join(" "), hit = 0;
         qs.forEach(function (w) { if (hay.indexOf(w) >= 0) hit++; });
         return { c: c, s: qs.length ? hit / qs.length : 1 };
       })
@@ -98,12 +102,13 @@
   }
   function search(q, opt) {
     opt = opt || {};
-    var lang = opt.lang ? String(opt.lang).toLowerCase() : "", limit = Math.max(1, Math.min(50, Number(opt.limit) || 10));
+    var lang = opt.lang ? String(opt.lang).toLowerCase() : "", limit = Math.max(1, Math.min(50, Number(opt.limit) || 10)), kind = opt.kind === "lesson" ? "lesson" : "fix";
     return new Promise(function (resolve) {
-      var r = core("search", { q: String(q == null ? "" : q).slice(0, 500), lang: lang, limit: limit });
+      var a = { q: String(q == null ? "" : q).slice(0, 500), lang: lang, limit: limit }; if (kind !== "fix") a.kind = kind;
+      var r = core("search", a);
       if (r && r.ok && Array.isArray(r.cards)) { if (queue().length) soon(); resolve(r.cards); return; }
       if (r && !r.ok) { try { console.warn("MeridianLibrary.search: " + r.why); } catch (e) { } resolve([]); return; }
-      resolve(searchQueue(q, lang, limit));
+      resolve(searchQueue(q, lang, limit, kind));
     });
   }
   function get(id) {

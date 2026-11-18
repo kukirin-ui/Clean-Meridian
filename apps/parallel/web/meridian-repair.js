@@ -6,10 +6,17 @@
    API (window.MeridianRepair):
      candidates(caseLike, error) -> [{ file, line, desc, pattern, files }]   ordered, cheapest and most likely first
        caseLike = { lang, files: [{ path, text | broken }], expect? }; error = { tool, exit, text, out? }
-     repair(caseObj, { budget, onTry, stop }) -> Promise<{ ok, files, tries, pattern, desc, ms, depth, error? }>
+     repair(caseObj, { budget, onTry, stop, cards, lessons }) -> Promise<{ ok, files, tries, pattern, desc, ms, depth, best?, error? }>
+       cards: Core's proven fixes (replayed first, seed the ranking); lessons: Core's lessons (changes that failed before,
+       never run again); best: the furthest real progress when nothing passed (see progress below), else null
        onTry({ n, of, depth, pattern, desc, file, line, pass, progress, diff, ms }) after every Sandbox run of a candidate;
        stop() -> true ends the search after the runs in flight (Auto feed's Stop)
      localize(caseLike, error) -> [{ file, line, w }]   the ranked fault locations the patterns use
+     change(before, after) -> { file, line, lines, wrong, fixed } | null   the changed region of the first file that changed
+     changeKey(wrong, fixed) -> text   one change, spacing inside a line aside: the same key for a template, a model and a
+                                       lesson; "" when nothing that counts changed. Indentation and numbers count (n - 1 ->
+                                       n - 2 that failed says nothing about n - 1 -> n).
+     counted(cardId)   a proven card this phone already learned from (its runs counted): seeding skips it
 
    Where it looks, from the error alone (caseObj.faults is the generator's answer key and is never read here):
      file:line in tracebacks and compiler messages of the 10 languages, the identifier an error names, and for a wrong
@@ -19,9 +26,14 @@
    Patterns, cheapest first: unknown name -> nearest identifier; missing module/header -> nearest existing name; syntax
    (missing : ; ) ] } end fi done then do, found by line shape and indentation); null/None/nil defaults; missing close
    before read-back; then on ranked lines: same code from a sibling function, operator swaps, inverted condition,
-   off-by-one, wrong return / wrong variable, type conversions, integer widening.
-   Search: beam of width 2, depth 3. A candidate that turns the error into a later one (multi-fault case) is kept and
-   repaired further. Budget: 40 Sandbox runs, fewer for slow compiles. */
+   off-by-one, wrong return / wrong variable, swapped call arguments, type conversions, integer widening.
+   Search: beam of width 2, depth 3. A candidate that makes real progress (multi-fault case) is kept and repaired further.
+   Progress (2.6.31) means the run got further and nothing else: more of the expected output printed in order, a build
+   error gone, or the same kind of failure at a later line. A crash or a hang that turns into a wrong output with no more
+   correct output is not progress: an early return or an inverted base case "stops the crash" and fixes nothing (the
+   gcd case: invert + return looked closer, 21 instead of 35 for 7, and taught the ranking a false win). A number that is
+   only nearer the expected one orders equal progress, it never makes progress. Budget: 40 Sandbox runs, fewer for slow
+   compiles. */
 (function (W) {
   "use strict";
 
@@ -719,6 +731,34 @@
     while ((k = ci.exec(m))) loops.forEach(function (lv2) { put(s.slice(0, k.index + 1) + lv2 + s.slice(k.index + 2), "index `" + k[1] + "` changed to `" + lv2 + "`", 1.2); });
     return out;
   }
+  /* 2.6.31: a call whose arguments are in the wrong order (gcd(a % b, b) for gcd(b, a % b)): every pair of top-level
+     arguments swapped, for calls of 2 or 3 arguments. A call to the function the line is in (recursion) comes first. */
+  function argsPatterns(F, n, lang, scope) {
+    var s = F.L[n - 1], m = mask(s, lang), out = [], re = /([A-Za-z_][\w.]*)\s*\(/g, k;
+    while ((k = re.exec(m))) {
+      var name = k[1], open = k.index + k[0].length - 1;
+      if (KEYWORDS[name] || PRINT.test(name)) continue;
+      var depth = 0, cut = [open], i = open;
+      for (; i < m.length; i++) {
+        var ch = m[i];
+        if (ch === "(" || ch === "[" || ch === "{") depth++;
+        else if (ch === ")" || ch === "]" || ch === "}") { if (--depth === 0) break; }
+        else if (ch === "," && depth === 1) cut.push(i);
+      }
+      if (i >= m.length || cut.length < 2 || cut.length > 3) continue;
+      cut.push(i);
+      var args = []; for (var j = 0; j + 1 < cut.length; j++) args.push(s.slice(cut[j] + 1, cut[j + 1]));
+      var self = scope && scope.name && (name === scope.name || name.split(".").pop() === scope.name);
+      for (var a = 0; a < args.length; a++) for (var b = a + 1; b < args.length; b++) {
+        if (args[a].trim() === args[b].trim()) continue;
+        var sw = args.slice(), lead = function (x) { return /^\s*/.exec(x)[0]; };
+        sw[a] = lead(args[a]) + args[b].trim(); sw[b] = lead(args[b]) + args[a].trim();
+        var c = replaceLine("args", "`" + name + "(...)`: arguments " + (a + 1) + " and " + (b + 1) + " swapped", F, n, s.slice(0, open + 1) + sw.join(",") + s.slice(i), self ? 0.8 : 1.2);
+        if (c) out.push(c);
+      }
+    }
+    return out;
+  }
   /* a conversion call that changes what a value is: drop it */
   function unwrapPatterns(F, n, lang) {
     var s = F.L[n - 1], m = mask(s, lang), out = [], re = /\b(String|Number|parseInt|parseFloat|str|int|float|tostring|tonumber|Integer|Float)\(([^()]*)\)/g, k;
@@ -788,11 +828,38 @@
     return out;
   }
 
+  /* ---------- one change, in one form for templates, models, cards and lessons ---------- */
+  /* the changed region of the first file that changed: common lines cut from both ends */
+  function change(before, after) {
+    var byPath = {}; (after || []).forEach(function (f) { byPath[f.path] = String(f.text); });
+    for (var i = 0; i < (before || []).length; i++) {
+      var f = before[i], t = String(f.text != null ? f.text : f.broken || ""), a = t.split("\n"), b = (byPath.hasOwnProperty(f.path) ? byPath[f.path] : t).split("\n");
+      var s = 0; while (s < a.length && s < b.length && a[s] === b[s]) s++;
+      if (s === a.length && s === b.length) continue;
+      var ea = a.length - 1, eb = b.length - 1; while (ea >= s && eb >= s && a[ea] === b[eb]) { ea--; eb--; }
+      return { file: f.path, line: s + 1, lines: [s + 1, Math.max(s + 1, ea + 1)], wrong: a.slice(s, ea + 1).slice(0, 200).join("\n"), fixed: b.slice(s, eb + 1).slice(0, 200).join("\n") };
+    }
+    return null;
+  }
+  function changeKey(wrong, fixed) {
+    var n = function (t) { return String(t).split("\n").map(function (l) { var ind = /^[ \t]*/.exec(l)[0]; return l.trim() ? ind + l.trim().replace(/\s+/g, " ") : ""; }).filter(Boolean).join("\n"); };
+    var w = n(wrong), f = n(fixed);
+    return w === f ? "" : w + "\u0001" + f;   /* "": nothing that counts changed (spacing inside a line, blank lines) */
+  }
+  function lessonKeys(lessons, lang) {
+    var out = {};
+    (lessons || []).forEach(function (l) { if (l && l.kind === "lesson" && l.lang === lang && l.tried != null) { var k = changeKey(l.wrong || "", l.tried); if (k) out[k] = 1; } });
+    return out;
+  }
+
   /* ---------- candidates ---------- */
   /* ---------- learning (2.6.24): every Sandbox run of a template updates a Beta(wins + 1, losses + 1) estimate per
      language, error class and pattern; the generic templates are ranked by it (posterior mean against the 0.5 prior), so
      the patterns that keep fixing a kind of error move up and the ones that never do sink, for every error class. A
-     progress run (the program got further) counts as half a win. Stored in localStorage, so it grows across runs. ---------- */
+     progress run (the program really got further, see progress()) counts as half a win. Stored in localStorage, so it
+     grows across runs. Why here and not in Core: these are this phone's ranking statistics, written on every Sandbox run
+     (hundreds an hour) and read for every candidate; Core holds the knowledge they are learned from (proven cards) and
+     seeds them, so nothing is kept twice: a card this phone proved itself is marked counted() and never seeded again. ---------- */
   var PRI_KEY = "meridian-repair-priors", pri = null;
   function priors() {
     if (pri) return pri;
@@ -853,6 +920,11 @@
     });
     return out;
   }
+  /* a card this phone made from its own runs (already learned run by run): never seeded on top */
+  function counted(id) {
+    if (!id) return;
+    var p = priors(), done = p.__cards = p.__cards || {}; done[id] = 1; savePriors();
+  }
   function seedFromCards(cards) {
     var p = priors(), done = p.__cards = p.__cards || {}, n = 0;
     (cards || []).forEach(function (card) {
@@ -866,7 +938,7 @@
     return n;
   }
   function candidates(caseLike, error) {
-    var prog = progOf(caseLike), lang = caseLike.lang, text = String((error && error.text) || "");
+    var prog = progOf(caseLike), lang = caseLike.lang, text = String((error && error.text) || ""), failed = lessonKeys(caseLike.lessons, lang);
     if (!FAM[lang] || !prog.length) return [];
     var ranked = localize(caseLike, error, prog), byFile = {};
     prog.forEach(function (F) { byFile[F.path] = F; });
@@ -885,7 +957,7 @@
       if (/^\s*(#include|import |from |require|use |package |source )/.test(F.L[h.line - 1])) return;
       var line = [];
       [[operatorPatterns(F, h.line, lang), 1], [invertPatterns(F, h.line, lang), 0.9], [offByOnePatterns(F, h.line, lang), 0.8],
-       [returnPatterns(F, h.line, lang, sc), 0.7], [unwrapPatterns(F, h.line, lang), 0.95], [widenPatterns(F, h.line, lang), 0.4]].forEach(function (p) {
+       [returnPatterns(F, h.line, lang, sc), 0.7], [argsPatterns(F, h.line, lang, sc), 0.85], [unwrapPatterns(F, h.line, lang), 0.95], [widenPatterns(F, h.line, lang), 0.4]].forEach(function (p) {
         p[0].forEach(function (c) { c._s = w * p[1] / c.cost; line.push(c); });
       });
       /* the 2nd, 3rd... candidate of one line counts less, so the budget reaches more lines (localization is rough) */
@@ -896,6 +968,7 @@
     var seen = {}, out = [];
     tier0.concat(gen).forEach(function (c) {
       if (!c || out.length >= MAX_CANDS) return;
+      var F = byFile[c.file]; if (F && failed[changeKey(F.L.slice(c.line - 1, c.line - 1 + c.del).join("\n"), c.ins.join("\n"))]) return;   /* Core: it failed before */
       var files = applyEdit(prog, c), key = files.map(function (f) { return f.text; }).join("\u0000");
       if (seen[key]) return; seen[key] = 1;
       out.push({ file: c.file, line: c.line, desc: c.desc, pattern: c.pattern, files: files });
@@ -920,18 +993,27 @@
     return { tool: v.exit === 0 ? "diff" : tool, exit: v.exit, out: v.out,
              text: (v.exit === 0 ? "exit 0, but " : "exit " + v.exit + ", ") + "stdout differs from the expected output at line " + (i + 1) + "\nexpected: " + (a[i] == null ? "(end of output)" : a[i]) + "\ngot:      " + (b[i] == null ? "(end of output)" : b[i]) };
   }
-  /* how far a run got: build or parse failure < crash < wrong output (more matching lines is better) < pass */
-  function score(v, expect) {
-    if (v.pass) return 4;
-    if (v.phase === "build" || (v.exit !== 0 && isSyntax(String(v.err || "")))) return 0;
-    if (v.timedOut || (v.exit !== 0 && String(v.err || "").trim())) return 1;
-    var a = String(expect).split("\n"), b = String(v.out || "").split("\n"), sum = 0;
-    for (var i = 0; i < a.length; i++) sum += lineSim(a[i], b[i]);
-    return 2 + sum / Math.max(1, a.length);
+  /* How far a run got (2.6.31): { pass, cls: 0 does not build or parse, 1 crash or hang, 2 ran to its end; prefix: expected
+     lines printed in order; sim: how near the first differing line is }. */
+  function reach(v, expect) {
+    var a = String(expect).split("\n"), b = String(v.out || "").split("\n"), k = 0;
+    while (k < a.length && a[k] === b[k]) k++;
+    var cls = v.pass ? 3 : v.phase === "build" || (v.exit !== 0 && isSyntax(String(v.err || ""))) ? 0 : v.timedOut || (v.exit !== 0 && String(v.err || "").trim()) ? 1 : 2;
+    return { pass: !!v.pass, cls: cls, prefix: cls === 0 ? 0 : k, sim: cls === 0 || k >= a.length ? 0 : lineSim(a[k], b[k]) };
   }
-  /* 2.6.25: how close a wrong line is, not only whether it is right. Words that match count 1, a number counts by how
-     near it is (1 - |a-b| / max(|a|, |b|, 1)) at half weight, and only an exact line reaches 1. With two faults, fixing
-     one moves the output closer, the search sees that as progress and builds the second fix on top of it. */
+  /* real progress from s to t: more of the expected output, or a build error gone, or the same failure at a later line
+     (loc: where each error points). Never: a crash or hang that became a wrong output with no more correct lines. */
+  function progress(s, t, sLoc, tLoc, editLine) {
+    if (t.pass) return true;
+    if (t.prefix > s.prefix) return true;
+    if (t.prefix < s.prefix) return false;
+    if (s.cls === 0 && t.cls > 0) return true;
+    return t.cls === s.cls && t.cls < 2 && !!(sLoc && tLoc && sLoc.file === tLoc.file && tLoc.line > sLoc.line && tLoc.line !== editLine);
+  }
+  /* the order of equal progress: further output, then a later kind of failure, then a nearer first differing line */
+  function better(t, s) { return !s || t.prefix - s.prefix || t.cls - s.cls || t.sim - s.sim; }
+  /* 2.6.25: how close a wrong line is. Words that match count 1, a number counts by how near it is
+     (1 - |a-b| / max(|a|, |b|, 1)) at half weight, and only an exact line reaches 1. It orders runs of equal progress. */
   function lineSim(x, y) {
     if (x === y) return 1;
     if (y == null) return 0;
@@ -955,11 +1037,11 @@
     if (opts.cards && opts.cards.length) seedFromCards(opts.cards);
     var width = Math.max(1, Math.min(2, (S.sessions && S.sessions().limit) || 1)), expect = String(caseObj.expect == null ? "" : caseObj.expect);
     var start = (caseObj.files || []).map(function (f) { return { path: f.path, text: String(f.broken == null ? "" : f.broken) }; });
-    var tries = 0, seen = {}, win = null, fatal = null, frontier = [], best = null, base = -1;   /* best: the furthest a failed run got */
+    var tries = 0, seen = {}, win = null, fatal = null, frontier = [], best = null;   /* best: the furthest real progress of a failed run */
     seen[start.map(function (f) { return f.text; }).join("\u0000")] = 1;
 
     function explore(st, depth, cap) {
-      var list = candidates({ lang: caseObj.lang, files: st.files, expect: expect, cards: opts.cards }, st.error).filter(function (c) {
+      var list = candidates({ lang: caseObj.lang, files: st.files, expect: expect, cards: opts.cards, lessons: opts.lessons }, st.error).filter(function (c) {
         var k = c.files.map(function (f) { return f.text; }).join("\u0000"); if (seen[k]) return false; seen[k] = 1; return true;
       });
       var idx = 0, busy = 0, used = 0, found = [];
@@ -975,15 +1057,15 @@
         function run(c, n) {
           S.verify(caseObj, c.files).then(function (v) {
             if (v && v.error) { fatal = v.error; return; }
-            var sc = score(v, expect), err = sc < 4 ? errorFrom(v, expect) : null, loc = err ? firstLoc(err, progOf({ files: c.files })) : null;
-            /* progress: the run got further, or a build/crash error moved past the old one and not onto the edited line */
-            var prog = sc > st.s + 1e-9 && sc >= 1 ||
-              (sc === st.s && sc < 2 && loc && st.loc && loc.file === st.loc.file && loc.line > st.loc.line && loc.line !== c.line);
+            var sc = reach(v, expect), err = sc.pass ? null : errorFrom(v, expect), loc = err ? firstLoc(err, progOf({ files: c.files })) : null;
+            var prog = progress(st.s, sc, st.loc, loc, c.line);
             learn(caseObj.lang, errClass(st.error), c.pattern, v.pass ? 1 : prog ? 0.5 : 0);
-            onTry({ n: n, of: budget, depth: depth, pattern: c.pattern, desc: c.desc, file: c.file, line: c.line, pass: !!v.pass, progress: !!prog && !v.pass, diff: v.diff || "", ms: v.ms || 0 });
+            onTry({ n: n, of: budget, depth: depth, pattern: c.pattern, desc: c.desc, file: c.file, line: c.line, pass: !!v.pass, progress: prog && !v.pass, diff: v.diff || "", ms: v.ms || 0 });
             if (v.pass) { if (!win) win = { files: c.files, pattern: st.chain.concat([c.pattern]).join("+"), desc: st.chain.concat([c.desc]).join("; "), depth: depth }; return; }
-            if (!v.pass && sc > (best ? best.s : base) + 1e-9) best = { files: c.files, error: err, s: sc, chain: st.chain.concat([c.pattern]) };
-            if (prog && depth < DEPTH) found.push({ files: c.files, error: err, s: sc, loc: loc, chain: st.chain.concat([c.pattern]), descs: c.desc });
+            if (!prog) return;
+            var at = { files: c.files, error: err, s: sc, loc: loc, chain: st.chain.concat([c.pattern]), descs: c.desc };
+            if (better(sc, best && best.s) > 0) best = at;
+            if (depth < DEPTH) found.push(at);
           }, function (e) { fatal = String(e && e.message || e); }).then(function () { busy--; pump(); });
         }
         pump();
@@ -998,7 +1080,7 @@
         return explore(st, depth, cap).then(function (f) { next = next.concat(f); return one(); });
       }
       return one().then(function () {
-        frontier = next.sort(function (a, b) { return b.s - a.s; }).slice(0, BEAM);
+        frontier = next.sort(function (a, b) { return better(b.s, a.s); }).slice(0, BEAM);
         return level(depth + 1);
       });
     }
@@ -1009,15 +1091,14 @@
       if (v && v.error) { fatal = v.error; return; }
       if (v.pass) { fatal = "The broken program already passes; nothing to repair."; return; }
       var err = Object.assign({}, caseObj.error || errorFrom(v, expect), { out: v.out, phase: v.phase });
-      base = score(v, expect);
-      frontier = [{ files: start, error: err, s: base, loc: firstLoc(err, progOf({ files: start })), chain: [] }];
+      frontier = [{ files: start, error: err, s: reach(v, expect), loc: firstLoc(err, progOf({ files: start })), chain: [] }];
       return level(1);
     }, function (e) { fatal = String(e && e.message || e); }).then(function () {
       savePriors();
       var ms = Date.now() - t0;
       if (win) return { ok: true, files: win.files, tries: tries, pattern: win.pattern, desc: win.desc, depth: win.depth, ms: ms };
-      /* 2.6.22: no full fix, but how far the templates got (a build error fixed, one of three faults gone): the models
-         start from there instead of from the original */
+      /* 2.6.22: no full fix, but how far the templates really got (a build error fixed, one of three faults gone): the
+         models start from there. Only real progress counts (2.6.31); without any, best is null and they get the original. */
       return { ok: false, files: null, tries: tries, pattern: "", ms: ms, error: fatal || "", best: !fatal && best ? best : null };
     });
   }
@@ -1027,7 +1108,7 @@
      are in every fix. One map for the cards, the router and the counters. ---------- */
   var SK_LANG = { python: "L-11", c: "L-12", cpp: "L-12", javascript: "L-13", typescript: "L-13", rust: "L-14", go: "L-14", bash: "L-05", lua: "L-10", ruby: "L-10" };
   var SK_CLS = { diff: "L-16", crash: "L-17", import: "L-07", type: "L-22", timeout: "L-20" };
-  var SK_PAT = { "off-by-one": "L-08", operator: "L-08", invert: "L-08", "return": "L-08", widen: "L-09", "null-guard": "L-21", donor: "L-18",
+  var SK_PAT = { "off-by-one": "L-08", operator: "L-08", invert: "L-08", "return": "L-08", args: "L-08", widen: "L-09", "null-guard": "L-21", donor: "L-18",
                  replay: "L-32", "missing-import": "L-07", "undefined-name": "L-10", type: "L-22", syntax: "L-10", close: "L-26" };
   function skillsFor(lang, cls, via) {
     var list = [SK_CLS[cls] || SK_LANG[lang] || "L-16", SK_LANG[lang]];
@@ -1041,7 +1122,8 @@
     Object.keys(p).forEach(function (k) { var a = k.split("|"); if (a.length !== 2) return; Object.keys(p[k]).forEach(function (b) { var st = p[k][b]; out.push({ lang: a[0], cls: a[1], pattern: b, wins: st[0], runs: st[1], rate: (st[0] + 1) / (st[1] + 2) }); }); });
     return out.sort(function (x, y) { return y.rate - x.rate || y.runs - x.runs; });
   }
-  var API = { candidates: candidates, repair: repair, localize: localize, budgetFor: budgetFor, learned: learned, skillsFor: skillsFor, errClass: errClass, _errorFrom: errorFrom };
+  var API = { candidates: candidates, repair: repair, localize: localize, budgetFor: budgetFor, learned: learned, skillsFor: skillsFor, errClass: errClass,
+              change: change, changeKey: changeKey, lessonKeys: lessonKeys, counted: counted, _errorFrom: errorFrom };
   W.MeridianRepair = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })(typeof window !== "undefined" ? window : globalThis);

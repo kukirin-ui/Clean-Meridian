@@ -17,6 +17,13 @@ import java.util.Set;
  *     tools: { name: version }, source, app, at }   plus Core's own: count, first
  * Core decides here, never the app: what a valid card is (size limits per field, so one bad writer cannot fill the store or
  * a Binder answer), which cards are the same (lang + error signature + hash of the fixed text), and how two of them merge.
+ * 2.6.31, lessons: kind "lesson" is a change a model tried that the Sandbox ran and refused (tier "failed"):
+ *   { kind: "lesson", tier: "failed", lang, error: { signature, text }, wrong, tried, file, line, outcome, by, view, source }
+ * outcome: "output" (ran, printed something else), "crash", "build" (did not build or parse) or "timeout"; by: which model
+ * line tried it; view: what the debugger saw when that attempt ran. The same lesson is lang + signature + wrong + tried.
+ * A lesson never stands against a proven fix: one whose tried text is a fix's fixed text for the same error is refused,
+ * and a fix that arrives later retires the lessons it contradicts (LibStore). Contradiction key: lang + signature +
+ * the changed text (fixed for a fix, tried for a lesson), see ckey().
  */
 public final class LibCards {
     private LibCards() { }
@@ -28,16 +35,19 @@ public final class LibCards {
     /* "proven": the Sandbox ran it. "verified": a check passed again on the phone after the repair (Parallel's Diagnose).
        Two words, so a card never claims more than what really happened to it. */
     public static final String[] TIERS = { "proven", "verified" };
+    public static final String[] KINDS = { "fix", "lesson" };
+    public static final String[] OUTCOMES = { "output", "crash", "build", "timeout" };
+    public static final int MAX_VIEW = 2000, MAX_BY = 64;
     /* the apps that may add cards; Gaming carries no knowledge (suite decision) */
     public static final String[] WRITERS = { "chat", "parallel", "nullcloud" };
 
     /** A checked card: the stored map plus the parts LibStore indexes. */
     public static final class Card {
         public final Map<String, Object> m;
-        public final String lang, sig, etext, file, code, source, key, id;
-        Card(Map<String, Object> m, String lang, String sig, String etext, String file, String code, String source, String key) {
-            this.m = m; this.lang = lang; this.sig = sig; this.etext = etext; this.file = file; this.code = code; this.source = source;
-            this.key = key; this.id = idOf(key);
+        public final String kind, lang, sig, etext, file, code, source, key, ckey, id;
+        Card(Map<String, Object> m, String kind, String lang, String sig, String etext, String file, String code, String source, String key, String ckey) {
+            this.m = m; this.kind = kind; this.lang = lang; this.sig = sig; this.etext = etext; this.file = file; this.code = code; this.source = source;
+            this.key = key; this.ckey = ckey; this.id = idOf(kind, key);
         }
     }
 
@@ -57,9 +67,10 @@ public final class LibCards {
         if (!(v instanceof Map)) throw new IllegalArgumentException("a card is a JSON object");
         Map<String, Object> in = (Map<String, Object>) v;
         String kind = str(in, "kind", 16, "fix");
-        if (!"fix".equals(kind)) throw new IllegalArgumentException("kind must be fix");
-        String tier = str(in, "tier", 16, "proven");
-        if (!in(TIERS, tier)) throw new IllegalArgumentException("tier must be proven or verified");
+        if (!in(KINDS, kind)) throw new IllegalArgumentException("kind must be fix or lesson");
+        boolean lesson = "lesson".equals(kind);
+        String tier = str(in, "tier", 16, lesson ? "failed" : "proven");
+        if (lesson ? !"failed".equals(tier) : !in(TIERS, tier)) throw new IllegalArgumentException(lesson ? "a lesson's tier is failed" : "tier must be proven or verified");
         String lang = str(in, "lang", 16, "").toLowerCase(Locale.ROOT);
         if (!lang.matches("[a-z0-9+#-]{1,16}")) throw new IllegalArgumentException("lang is missing or not a language name");
         Object eo = in.get("error");
@@ -68,18 +79,23 @@ public final class LibCards {
         String sig = oneLine(str(err, "signature", MAX_SIG, ""));
         if (sig.isEmpty()) throw new IllegalArgumentException("error.signature is missing");
         String etext = str(err, "text", MAX_ETEXT, "");
-        String fixed = str(in, "fixed", MAX_CODE, "");
-        if (fixed.trim().isEmpty()) throw new IllegalArgumentException("fixed is missing");
         String wrong = str(in, "wrong", MAX_CODE, "");
+        /* a fix's changed text is "fixed"; a lesson's is "tried", and a lesson that changed nothing teaches nothing */
+        String changed = str(in, lesson ? "tried" : "fixed", MAX_CODE, "");
+        if (changed.trim().isEmpty()) throw new IllegalArgumentException(lesson ? "tried is missing" : "fixed is missing");
+        if (lesson && normCode(changed).equals(normCode(wrong))) throw new IllegalArgumentException("tried is the same as wrong: nothing was changed");
+        String outcome = lesson ? str(in, "outcome", 16, "") : "";
+        if (lesson && !in(OUTCOMES, outcome)) throw new IllegalArgumentException("outcome must be output, crash, build or timeout");
         String file = str(in, "file", MAX_FILE, "");
         String source = str(in, "source", 16, "user");
         if (!in(SOURCES, source)) throw new IllegalArgumentException("source must be generator, diagnose, code or user");
 
         Map<String, Object> m = new LinkedHashMap<String, Object>();
-        String key = key(lang, sig, fixed);
-        m.put("id", idOf(key)); m.put("kind", kind); m.put("tier", tier); m.put("lang", lang);
+        String ckey = key(lang, sig, changed), key = lesson ? "lesson\n" + ckey + "\n" + sha(normCode(wrong)) : ckey;
+        m.put("id", idOf(kind, key)); m.put("kind", kind); m.put("tier", tier); m.put("lang", lang);
         Map<String, Object> e2 = new LinkedHashMap<String, Object>(); e2.put("signature", sig); e2.put("text", etext); m.put("error", e2);
-        m.put("wrong", wrong); m.put("fixed", fixed); m.put("file", file);
+        m.put("wrong", wrong); m.put(lesson ? "tried" : "fixed", changed); m.put("file", file);
+        if (lesson) { m.put("outcome", outcome); m.put("by", oneLine(str(in, "by", MAX_BY, ""))); m.put("view", str(in, "view", MAX_VIEW, "")); }
         m.put("line", count(in.get("line"), "line"));
         m.put("lines", lines(in.get("lines")));
         Map<String, Object> t2 = new LinkedHashMap<String, Object>();
@@ -88,10 +104,10 @@ public final class LibCards {
         Map<String, Object> test = to == null ? new LinkedHashMap<String, Object>() : (Map<String, Object>) to;
         t2.put("cmd", str(test, "cmd", MAX_CMD, "")); t2.put("hash", str(test, "hash", MAX_HASH, "")); m.put("test", t2);
         m.put("tools", tools(in.get("tools")));
-        m.put("icm", icm(in.get("icm"), lang, sig, file, source, (Map<String, Object>) m.get("tools"), t2));
+        m.put("icm", icm(in.get("icm"), kind, lang, sig, file, source, (Map<String, Object>) m.get("tools"), t2));
         m.put("source", source); m.put("app", app == null ? "" : app); m.put("at", (double) now);
         m.put("count", 1.0); m.put("first", (double) now);
-        return new Card(m, lang, sig, etext, file, wrong + "\n" + fixed, source, key);
+        return new Card(m, kind, lang, sig, etext, file, wrong + "\n" + changed, source, key, ckey);
     }
 
     /**
@@ -100,14 +116,15 @@ public final class LibCards {
      * model reading the library always finds the three parts.
      */
     @SuppressWarnings("unchecked")
-    static Map<String, Object> icm(Object o, String lang, String sig, String file, String source, Map<String, Object> tools, Map<String, Object> test) {
+    static Map<String, Object> icm(Object o, String kind, String lang, String sig, String file, String source, Map<String, Object> tools, Map<String, Object> test) {
         Map<String, Object> in = o instanceof Map ? (Map<String, Object>) o : new LinkedHashMap<String, Object>();
         Object rep = tools == null ? null : tools.get("repair");
         String cmd = test == null || test.get("cmd") == null ? "" : String.valueOf(test.get("cmd"));
         Map<String, Object> out = new LinkedHashMap<String, Object>();
         out.put("intent", line(in.get("intent"), 300, "Fix a " + lang + " program that fails with: " + sig));
         out.put("context", line(in.get("context"), 600, lang + (file.isEmpty() ? "" : ", " + file) + (cmd.isEmpty() ? "" : ", tested by: " + cmd)));
-        out.put("method", line(in.get("method"), 600, (rep == null ? "fix from " + source : String.valueOf(rep)) + "; proven when the test passes in the Sandbox"));
+        out.put("method", line(in.get("method"), 600, "lesson".equals(kind) ? "a change that was tried and failed in the Sandbox; do not repeat it"
+            : (rep == null ? "fix from " + source : String.valueOf(rep)) + "; proven when the test passes in the Sandbox"));
         return out;
     }
     private static String line(Object v, int max, String dflt) {
@@ -118,12 +135,12 @@ public final class LibCards {
 
     /** The same card: the same language, the same error signature and the same fixed text (line ends and trailing spaces aside). */
     public static String key(String lang, String sig, String fixed) { return lang + "\n" + oneLine(sig) + "\n" + sha(normCode(fixed)); }
-    /** An id that follows from the key, so two apps queueing the same card offline end with the same id in Core. */
-    public static String idOf(String key) { return "F-" + sha(key).substring(0, 16); }
+    /** An id that follows from the key, so two apps queueing the same card offline end with the same id in Core (F- fix, T- lesson). */
+    public static String idOf(String kind, String key) { return ("lesson".equals(kind) ? "T-" : "F-") + sha(key).substring(0, 16); }
 
     /**
      * old stays the same card (its id, its first time); the newer card's text wins (it is the newest wording of the same fix);
-     * count goes up by one, because the same fix was found again.
+     * count goes up by one, because the same fix was found again (for a lesson: the same change failed again).
      */
     public static Map<String, Object> merge(Map<String, Object> old, Map<String, Object> newer) {
         Map<String, Object> m = new LinkedHashMap<String, Object>(newer);

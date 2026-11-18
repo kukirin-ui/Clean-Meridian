@@ -9324,7 +9324,7 @@ familyRunCheck();
     A.on("fix", function () { R.phase = "Fix written; the Sandbox runs the whole program"; livePaint(); });
     A.on("verdict", function (v) {
       v = v || {}; var pass = v.pass != null ? !!v.pass : !!v.ok, c = v.case || v.caseObj || {}, lang = c.lang || (R.cur && R.cur.lang) || "";
-      R.verdict = { pass: pass, ms: Number(v.ms) || (R.cur ? Date.now() - R.cur.at : 0), note: v.note || v.diff || "" };
+      R.verdict = { pass: pass, ms: Number(v.ms) || (R.cur ? Date.now() - R.cur.at : 0), note: v.note || v.diff || "", steps: v.steps || "" };
       R.phase = "";
       if (pass) { R.counts.fixed++; if (R.counts.by[lang]) R.counts.by[lang].fixed++; } else R.counts.failed++;
       var id = typeof v.card === "string" ? v.card : v.cardId || (v.card && v.card.id) || "";   /* meridian-autofeed.js: verdict.card is the stored card's id */
@@ -9401,6 +9401,8 @@ familyRunCheck();
     h += '<div class="dgsec"><h3>' + E("Current case") + '</h3>'
       + kv("Case", c ? NAME[c.lang] + " · " + (c.size === 1 ? "1 line" : c.size + " lines") + (c.files > 1 ? " in " + c.files + " files" : "") + " · " + c.faults + (c.faults === 1 ? " fault" : " faults") : "none yet")
       + kv("Verdict", R.verdict ? (R.verdict.pass ? '<i class="dgm ok">✓</i> ' + E("Fixed, proven in the Sandbox") : '<i class="dgm er">✗</i> ' + E("Not fixed")) : c ? '<i class="dgm un">·</i> ' + E("working") : "—", true)
+      /* 2.6.31: what each step of the ladder did (templates, model lines 1-3, the debugger), pass or fail */
+      + (R.verdict && R.verdict.steps ? kv("Steps", R.verdict.steps) : "")
       + kv("Timing", R.verdict && R.verdict.ms ? (R.verdict.ms / 1000).toFixed(1) + " s" : c && on ? Math.round((Date.now() - c.at) / 1000) + " s so far" : "—")
       + kv("Sandbox", sesHtml(), true) + '</div>';
     h += '<div class="dgsec"><h3>' + E("Counters") + '</h3><div class="gnstats"><div class="gnstat"><b>' + cnt.cases + '</b><span>' + E("Cases") + '</span></div>'
