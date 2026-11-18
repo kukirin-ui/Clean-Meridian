@@ -238,7 +238,9 @@
     if (isDiff(error) || !Object.keys(map).length) outputSlice(caseLike, error, prog, map);
     /* everything else stays reachable, last: a tiny program is tried whole, a big one rarely gets this far */
     prog.forEach(function (F) { F.L.forEach(function (t, i) { if (!blank(t)) addW(map, F.path, i + 1, 1); }); });
-    return Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) { return b.w - a.w || (a.file < b.file ? -1 : a.file > b.file ? 1 : a.line - b.line); });
+    var ranked = Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) { return b.w - a.w || (a.file < b.file ? -1 : a.file > b.file ? 1 : a.line - b.line); });
+    if (caseLike.coverage && W.MeridianStruct) ranked = applyOchiai(ranked, caseLike.coverage);
+    return ranked;
   }
   function isDiff(error) { return !!error && (error.tool === "diff" || /stdout differs/.test(String(error.text || ""))); }
 
@@ -945,6 +947,7 @@
     var ctx = { lang: lang, prog: prog, text: text, ranked: ranked, first: locations(text, prog)[0] || null,
                 file: function (p) { return byFile[p]; }, top: function (k) { return ranked.filter(function (h) { return h.w > 1; }).slice(0, k); } };
     var tier0 = replayPatterns(ctx, caseLike.cards);
+    if (W.MeridianStruct && caseLike.cards) { var pm = proposeMined(caseLike.cards); if (pm) ctx.proposed = pm; }
     tier0 = tier0.concat(namePatterns(ctx), importPatterns(ctx), textNumberPatterns(ctx));
     if (isSyntax(text) || (error && /build/.test(String(error.phase || "")))) tier0 = tier0.concat(syntaxPatterns(ctx));
     tier0 = tier0.concat(nullPatterns(ctx), typePatterns(ctx), lonePatterns(ctx));
