@@ -9250,7 +9250,7 @@ familyRunCheck();
     return {
       on: function () { return on; },
       /* the gates from the contract when it is off */
-      limits: function () { return on ? { langs: 10, maxLines: 5000, sessions: 2, campaigns: true, export: true } : { langs: 1, maxLines: 100, sessions: 1, campaigns: false, export: false }; },
+      limits: function () { return on ? { langs: 10, maxLines: 5000, sessions: 4, campaigns: true, export: true } : { langs: 1, maxLines: 100, sessions: 1, campaigns: false, export: false }; },
       onChange: function (f) { fns.push(f); }
     };
   })();
@@ -9312,11 +9312,11 @@ familyRunCheck();
     A.on("case", function (c) {
       c = c || {}; R.cur = { id: c.id || "", lang: c.lang || "", size: c.size || 0, files: typeof c.files === "number" ? c.files : (c.files || []).length || ((c.size || 0) < MULTI_MIN ? 1 : G.files), faults: typeof c.faults === "number" ? c.faults : (c.faults || []).length,
         err: errLine(c.error && c.error.text), at: Date.now() };
-      R.phase = "Diagnose is reading the case"; R.verdict = null; R.err = ""; R.cycle++;
+      R.phase = c.grownFrom ? "New case: the " + c.grownFrom + "-line programs are used up, so this one has up to " + c.size + " lines" : "Fix templates try first"; R.verdict = null; R.err = ""; R.cycle++;
       R.counts.cases++; var b = R.counts.by[c.lang] = R.counts.by[c.lang] || { cases: 0, fixed: 0 }; b.cases++;
       livePaint();
     });
-    A.on("try", function (t) { R.phase = t && t.stage ? (t.note || "Working") + ", then " + (({ fixer: "1", helper: "2", judge: "3" })[t.stage] || t.stage) + " tries" : "Trying fix templates · " + ((t && t.n) || 0) + " of " + ((t && t.of) || 0) + " Sandbox runs"; livePaint(); });
+    A.on("try", function (t) { R.phase = t && t.note ? t.note : "Trying fix templates · " + ((t && t.n) || 0) + " of " + ((t && t.of) || 0) + " Sandbox runs"; livePaint(); });
     A.on("fix", function () { R.phase = "Fix written; the Sandbox runs the whole program"; livePaint(); });
     A.on("verdict", function (v) {
       v = v || {}; var pass = v.pass != null ? !!v.pass : !!v.ok, c = v.case || v.caseObj || {}, lang = c.lang || (R.cur && R.cur.lang) || "";
@@ -9379,7 +9379,7 @@ familyRunCheck();
   function sesHtml() {
     var S = mod("MeridianSandbox"), s = null; try { s = S && S.sessions ? S.sessions() : null; } catch (e) { s = null; }
     if (!s) return E("not available");
-    var lim = Math.min(Number(s.limit) || 2, P.limits().sessions), dots = "";
+    var lim = Math.min(Number(s.limit) || 4, P.limits().sessions), dots = "";
     for (var i = 0; i < lim; i++) dots += '<i class="' + (i < s.running ? "run" : "") + '"></i>';
     for (var j = 0; j < Math.min(3, s.queued || 0); j++) dots += '<i class="q"></i>';
     return '<span class="gnses" aria-hidden="true">' + dots + '</span> ' + E(s.running + " running · " + (s.queued || 0) + " queued · of " + lim);
