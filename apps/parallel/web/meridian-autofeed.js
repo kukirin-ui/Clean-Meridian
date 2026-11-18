@@ -9,8 +9,10 @@
      2. the debugger (meridian-debug.js) runs the failing program once and reads the real values where it fails; a program
         that does not build skips it and the compiler's message goes on instead (there is nothing to run).
      3. model line 1 (the fixer, 8080): up to WIDE small patches, each verified as it arrives.
-     4. model line 2 (the helper, 8081) with the debugger's view of the best failed attempt; no line 2: line 1 looks again.
+     4. model line 2 (the helper, 8081) with the debugger's view of the best failed attempt.
      5. model line 3 (the judge, 8082).
+     Steps 1 and 2 are tools that need no model and always run. The model seats are optional, in this order; an empty
+     seat is skipped and nothing stands in for it. With no model at all the debugger's findings are shown with the verdict.
      Every failed attempt goes to the next line (what it changed, what the run printed), and a reply that repeats one is
      not run again. One model line is in memory at a time (MeridianDiag.fix.line): a phone that cannot hold three models
      still runs all of them, one after the other; line 1 is put back when the queue of cases is empty. When every step
@@ -328,16 +330,14 @@
   }
 
   /* ---------- the models' part of the ladder (2.6.31) ----------
-       D(x)  = the debugger on the failing program (skipped when it does not build: the compiler's message is the view)
-       f_k   = F(x, e, D(x), T)      line 1, the fixer: up to WIDE small patches       V(f_k) = 1 -> fixed by line 1
-       h     = H(x, e, T, D(f*))     line 2, the helper: the problem seen anew         V(h) = 1   -> fixed by line 2
-       j     = J(x, e, T, D(h*))     line 3, the judge                                  V(j) = 1   -> fixed by line 3, else not fixed
-     x the program, e its error, V the Sandbox verdict, T every distinct failed attempt so far (all lines) plus Core's
-     lessons for this error, f* / h* the last failed attempt, D the debugger's view. No line 2 picked: line 1 looks again
-     with D(f*) (self-debug). No line 3: the ladder ends at line 2. Each line is loaded on its own (MeridianDiag.fix.line):
-     the lines before it are stopped first, so only one model is in memory. A line that cannot load (not picked, no
-     memory, no Meridian Core) is skipped with its reason in the steps. Resolves { fix, v } with v the verdict of the
-     last verify; fix.steps says what each step did. */
+       f_k   = F(x, e, D(x), T)      seat 1, the fixer, with the templates: up to WIDE small patches   V(f_k) = 1 -> fixed
+       h     = H(x, e, T, D(f*))     seat 2, the helper: the problem seen anew                         V(h) = 1   -> fixed
+       j     = J(x, e, T, D(h*))     seat 3, the judge                                                  V(j) = 1   -> fixed, else not fixed
+     x the program, e its error, V the Sandbox verdict, D(x) the debugger's view of the program (taken before any model,
+     see afterTemplates), T every distinct failed attempt so far plus Core's lessons, f* / h* the last failed attempt.
+     Only the seats Chat has a model for run, in order; an empty seat is skipped. Each seat is loaded on its own
+     (MeridianDiag.fix.line), stopping the others first only when memory is short. A seat that cannot load is skipped with
+     its reason in the steps. Resolves { fix, v } with v the verdict of the last verify; fix.steps says what each step did. */
   /* 2.6.21: one case at a time with the models. Templates run in up to 3 workers, but each llama-server answers one
      request at a time: three cases with three candidates each queued nine requests on model 1 and every one ran out of
      time while it waited. Now the next case waits its turn here, and its deadline starts when its own request starts.
@@ -362,9 +362,9 @@
     var e = c.error || {}, MR = W.MeridianRepair;
     return e.phase === "build" || !!(MR && MR.errClass && MR.errClass(e) === "syntax");
   }
-  function modelFix(r, n, c, lessons) {
-    var D = W.MeridianDiag, MR = W.MeridianRepair, hist = [], steps = [], keys = {}, repeats = 0;
-    var R = D.fix && D.fix.roles ? D.fix.roles() : { helper: false, judge: false };
+  function seats() { var D = W.MeridianDiag; return D && D.fix && D.fix.roles ? D.fix.roles() : { fixer: false, helper: false, judge: false }; }
+  function modelFix(r, n, c, lessons, view0) {
+    var D = W.MeridianDiag, MR = W.MeridianRepair, hist = [], steps = [], keys = {}, repeats = 0, R = seats();
     var compiled = !noBuild(c);
     var tryOne = function (fx, by, view) {
       fx.by = by; if (fx.cards && fx.cards.length) c.cards = fx.cards;   /* cards go into proven/<id>/case.json for MeridianRouter.recheck */
@@ -406,23 +406,23 @@
     /* load one line, with what it means for memory in the status line */
     var load = function (role) {
       var k = LINE[role];
-      emit("try", { id: c.id, stage: "line", line: k, note: "Loading model line " + k + (k > 1 ? " (the other lines are stopped first, so one model is in memory)" : "") });
+      emit("try", { id: c.id, stage: "line", line: k, note: "Loading model seat " + k + " (other seats are stopped first only when memory is short)" });
       return D.fix && D.fix.line ? D.fix.line(role) : Promise.resolve({ ok: true });
     };
-    /* the debugger's view of a program (the original, or a failed attempt), or the compiler's message when it does not build */
+    /* the debugger's view of a failed attempt (the original program's view, view0, came before any model) */
     var look = function (files, errText, stage) {
-      if (!compiled) { emit("try", { id: c.id, stage: stage, note: "The program does not build: no debugger run, the compiler's message goes to the model" }); return Promise.resolve(""); }
-      emit("try", { id: c.id, stage: stage, note: "The debugger runs " + (files ? "the best failed attempt" : "the program") + " and reads the real values where it fails" });
-      return debugView(c, files, errText).then(function (view) { emit("trace", { n: n, id: c.id, lines: view ? view.split("\n").length : 0, stage: stage }); return view; });
+      if (!compiled || !files) return Promise.resolve(files ? "" : view0);
+      emit("try", { id: c.id, stage: stage, note: "The debugger runs the best failed attempt and reads the real values where it fails" });
+      return debugView(c, files, errText).then(function (view) { emit("trace", { n: n, id: c.id, lines: view ? view.split("\n").length : 0, stage: stage, view: view }); return view || view0; });
     };
-    /* one more line (2 or 3), or line 1 again when no line 2 is picked: one patch, with all that failed before */
-    var step = function (role, prev) {
+    /* seat 2 or 3: one patch, with every attempt that failed before and the debugger's view of the last one */
+    var seat = function (role, prev) {
       if (!r.on) return Promise.reject({ stopped: true });
-      var word = role === "fixer" ? "1 again" : String(LINE[role]), last = hist[hist.length - 1];
+      var word = String(LINE[role]), last = hist[hist.length - 1];
       return load(role).then(function (w) {
         if (!w.ok) return skipped(prev, word, w.why);
-        return look(last ? last.files : null, last ? last.error : String((c.error && c.error.text) || ""), role).then(function (view) {
-          emit("try", { id: c.id, stage: role, note: "Model line " + LINE[role] + (role === "fixer" ? " looks again" : " tries") + ", knowing the " + hist.length + " failed attempt" + (hist.length === 1 ? "" : "s") + " before it" });
+        return look(last ? last.files : null, last ? last.error : "", role).then(function (view) {
+          emit("try", { id: c.id, stage: role, note: "Model seat " + LINE[role] + " tries, knowing the " + hist.length + " failed attempt" + (hist.length === 1 ? "" : "s") + " before it" });
           return D.fixCase(c, { role: role, history: hist, lessons: lessons, debug: view }).then(function (fx) {
             if (view) fx.note = (fx.note || "") + " The debugger's view went with it.";
             return tryOne(fx, role, view).then(function (v) { return done(fx, v, word); });
@@ -430,13 +430,12 @@
         });
       });
     };
-    /* 2.6.23: model 1 searches wide like the templates do: up to WIDE small patches (one line or one expression each,
-       rising temperature), each checked by the Sandbox as it arrives, stopping at the first pass. Rewrites of whole
-       blocks are dropped before they cost a Sandbox run. 2.6.31: it starts with the debugger's view of the program. */
-    return load("fixer").then(function (w) {
-      if (!w.ok) return skipped(null, "1", w.why);
-      return look(null, String((c.error && c.error.text) || ""), "fixer").then(function (view0) {
-        emit("try", { id: c.id, stage: "fixer", note: "Model line 1 tries up to " + WIDE + " small fixes, each checked in the Sandbox" });
+    /* seat 1: up to WIDE small patches (one line or one expression each, rising temperature), each checked by the Sandbox
+       as it arrives, stopping at the first pass; the templates refine each failed one (see refine) */
+    var seatOne = function () {
+      return load("fixer").then(function (w) {
+        if (!w.ok) return skipped(null, "1", w.why);
+        emit("try", { id: c.id, stage: "fixer", note: "Model seat 1 tries up to " + WIDE + " small fixes with the templates, each checked in the Sandbox" });
         var win = null, lastFx = null, lastV = null, tried = 0, refined = 0;
         var each = function (fx) {
           tried++;
@@ -446,38 +445,40 @@
             if (!r.on) return true;
             if (!fx.changed || v.skipped || refined >= REFINE) return false;
             refined++;
-            return refine(fx, v).then(function (w) { if (w) { win = w; return true; } return !r.on; });
+            return refine(fx, v).then(function (x) { if (x) { win = x; return true; } return !r.on; });
           });
-        };
-        /* Seat 1 is the model and the templates together: the model's patch points at the place and the kind of change,
-           and the templates finish it from there (its new error localizes them): a patch that fixed the call but left
-           an off-by-one, or one fault of two, is completed instead of thrown away. REFINE patches, REFINE_RUNS runs each. */
-        var refine = function (fx, v) {
-          var M = W.MeridianRepair; if (!M || typeof M.repair !== "function") return Promise.resolve(null);
-          var byPath = {}; fx.files.forEach(function (f) { byPath[f.path] = f.text; });
-          var mc = Object.assign({}, c, { files: c.files.map(function (f) { return Object.assign({}, f, { broken: byPath.hasOwnProperty(f.path) ? byPath[f.path] : f.broken }); }),
-                                          error: Object.assign({ tool: "diff", exit: v.exit, text: v.diff || v.err || "" }, v.phase === "build" ? { phase: "build" } : {}) });
-          emit("try", { id: c.id, stage: "fixer", note: "The templates refine model line 1's patch" });
-          return Promise.resolve(M.repair(mc, { budget: REFINE_RUNS, lessons: lessons, stop: function () { return !r.on; } })).then(function (res) {
-            if (!res || !res.ok) return null;
-            var both = Object.assign({}, fx, { files: res.files, by: "fixer", pattern: res.pattern, note: (fx.note || "") + " The templates finished it: " + res.desc + "." });
-            return { fx: both, v: { pass: true, diff: "", ms: res.ms } };   /* repair() returns only what MeridianSandbox.verify passed */
-          }, function () { return null; });
         };
         return D.fixCandidates(c, WIDE, { wide: true, minimal: true, maxLines: 3, history: hist, lessons: lessons, debug: view0, onEach: each }).then(function () {
           if (win) return done(win.fx, win.v, "1", tried);
           if (lastFx) return done(lastFx, lastV, "1", tried);
-          var none = { changed: false, note: "Model line 1 gave no small fix." };
+          var none = { changed: false, note: "Model seat 1 gave no small fix." };
           return tryOne(none, "fixer").then(function (v) { return done(none, v, "1", 0); });
         });
       });
-    }).then(function (res) {
-      if (res.v.pass || res.v.error) return res;
-      return step(R.helper ? "helper" : "fixer", res);
-    }).then(function (res) {
-      if (res.v.pass || res.v.error || !R.judge) return res;
-      return step("judge", res);
-    });
+    };
+    /* The model's patch shows the place and the kind of change; the templates finish it from there (its new error
+       localizes them): a patch that fixed the call but left an off-by-one, or one fault of two, is completed instead of
+       thrown away. REFINE patches, REFINE_RUNS runs each. */
+    var refine = function (fx, v) {
+      var M = W.MeridianRepair; if (!M || typeof M.repair !== "function") return Promise.resolve(null);
+      var byPath = {}; fx.files.forEach(function (f) { byPath[f.path] = f.text; });
+      var mc = Object.assign({}, c, { files: c.files.map(function (f) { return Object.assign({}, f, { broken: byPath.hasOwnProperty(f.path) ? byPath[f.path] : f.broken }); }),
+                                      error: Object.assign({ tool: "diff", exit: v.exit, text: v.diff || v.err || "" }, v.phase === "build" ? { phase: "build" } : {}) });
+      emit("try", { id: c.id, stage: "fixer", note: "The templates refine model seat 1's patch" });
+      return Promise.resolve(M.repair(mc, { budget: REFINE_RUNS, lessons: lessons, stop: function () { return !r.on; } })).then(function (res) {
+        if (!res || !res.ok) return null;
+        var both = Object.assign({}, fx, { files: res.files, by: "fixer", pattern: res.pattern, note: (fx.note || "") + " The templates finished it: " + res.desc + "." });
+        return { fx: both, v: { pass: true, diff: "", ms: res.ms } };   /* repair() returns only what MeridianSandbox.verify passed */
+      }, function () { return null; });
+    };
+    /* the seats in order; an empty seat is not there, and nothing stands in for it */
+    var order = ["fixer", "helper", "judge"].filter(function (role) { return R[role]; });
+    return order.reduce(function (pr, role) {
+      return pr.then(function (res) {
+        if (res && (res.v.pass || res.v.error)) return res;
+        return role === "fixer" ? seatOne() : seat(role, res);
+      });
+    }, Promise.resolve(null));
   }
   /* Core's lesson for one failed model attempt on a generated case: the change, how it failed, and the debugger's view.
      Core keeps it unless a proven fix of the same change exists, and drops it when such a fix arrives. Your own code
@@ -526,9 +527,24 @@
       mc = Object.assign({}, c, { error: part.error, files: c.files.map(function (f) { return Object.assign({}, f, { broken: byPath.hasOwnProperty(f.path) ? byPath[f.path] : f.broken }); }) });
       emit("try", { id: c.id, stage: "part", note: "Templates fixed part of it (" + part.chain.join(" + ") + "): the models get the rest" });
     }
-    return withModels(r, c, function () { return modelFix(r, n, mc, t.lessons); }).then(function (m) {
-      if (m.fix && part && part.chain) m.fix.steps = "templates: " + part.chain.join("+") + " · " + (m.fix.steps || "");
-      return m;
+    var pre = "templates ✗" + (part && part.chain ? " (part: " + part.chain.join("+") + ")" : "");
+    /* the debugger is a tool of its own: it runs whether models exist or not, and what it found is shown */
+    var errText = String((mc.error && mc.error.text) || "");
+    var dbg = noBuild(mc) ? (emit("try", { id: c.id, stage: "debugger", note: "The program does not build: no debugger run; the compiler's message is the finding" }), Promise.resolve(""))
+      : (emit("try", { id: c.id, stage: "debugger", note: "The debugger runs the program and reads the real values where it fails" }), debugView(mc, null, errText));
+    return dbg.then(function (view) {
+      emit("trace", { n: n, id: c.id, lines: view ? view.split("\n").length : 0, stage: "debugger", view: view });
+      pre += " · debugger " + (view ? "ran" : noBuild(mc) ? "skipped (does not build)" : "found nothing");
+      var R = seats();
+      if (!R.fixer && !R.helper && !R.judge) {
+        var finding = view || (noBuild(mc) ? errText.split("\n").filter(function (l) { return l.trim(); }).slice(-3).join("\n") : "");
+        var none = { changed: false, by: "template", note: "No model is set up; the templates and the debugger did not fix it.", steps: pre + " · no model seats" };
+        return { fix: none, v: { pass: false, skipped: true, diff: "Not fixed. " + none.note + (finding ? "\nWhat the debugger found:\n" + finding : "") } };
+      }
+      return withModels(r, c, function () { return modelFix(r, n, mc, t.lessons, view); }).then(function (m) {
+        if (m.fix) m.fix.steps = pre + " · " + (m.fix.steps || "");
+        return m;
+      });
     });
   }
   function worker(r) {
@@ -668,6 +684,6 @@
                          runOwn: runOwn, stopOwn: stopOwn, ownLangs: function () { return Object.keys(OWN); },
                          steer: function () { return steer(W.MeridianGen && W.MeridianGen.langs ? W.MeridianGen.langs() : []); },
                          _card: makeCard, _debugView: debugView, _signature: signature,
-                         /* the models' ladder for one case, outside a run (tests): resolves { fix, v } */
-                         _ladder: function (c, lessons) { var r = { on: true, wake: [] }; return modelFix(r, 1, c, lessons || []); } };
+                         /* the ladder after the templates (debugger, then the model seats) for one case, outside a run (tests): { fix, v } */
+                         _ladder: function (c, lessons) { var r = { on: true, wake: [] }; return afterTemplates(r, 1, c, { fix: null, lessons: lessons || [] }); } };
 })(typeof window !== "undefined" ? window : globalThis);

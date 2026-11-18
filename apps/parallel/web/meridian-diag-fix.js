@@ -621,7 +621,8 @@
   /* p: { system, user, grammar, temperature, maxTokens }; a custom model gets all of it and uses what its endpoint takes.
      A helper or judge whose thinking is on in its llama.cpp settings may think: no grammar then, more tokens, and the
      parser reads the blocks after the thinking. Lines 2 and 3 exist only through Core. */
-  function roles() { var c = coreInstalled(); return { helper: !!(roleEngine("helper") && c), judge: !!(roleEngine("judge") && c) }; }
+  /* which seats have a model: seat 1 through Chat's engine (with Core), the online platform or a custom model; 2 and 3 only through Core */
+  function roles() { var c = coreInstalled(); return { fixer: !!custom || !!(roleEngine("fixer") && c) || onlineReady(), helper: !!(roleEngine("helper") && c), judge: !!(roleEngine("judge") && c) }; }
   function ask(p, role) {
     role = role || "fixer";
     if (custom) return Promise.resolve(custom(p)).then(function (r) { return { text: String(r || ""), model: "custom" }; });

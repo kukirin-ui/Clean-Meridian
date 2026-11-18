@@ -50,16 +50,27 @@ const caseOf = (code, expect) => SB.run({ files: [{ path: "main.py", text: code 
   const BAD = "print(1 +)\n";
   c = await caseOf(BAD, "hello world\n");
   asked.length = 0;
-  D.fix.setModel(q => { asked.push(q); return "CAUSE: x\nFILE main.py\n```python\nprint(1 + 0)\n```"; });
+  let k = 0;
+  D.fix.setModel(q => { asked.push(q); return "CAUSE: x\nFILE main.py\n```python\nprint(1 + " + (k++ % 2 ? 5 : 0) + ")\n```"; });
   const lessons = [{ kind: "lesson", lang: "python", wrong: "print(1 +)", tried: "print(1 + 5)", outcome: "output" }];
   const r2 = await A._ladder(c, lessons);
   ok(!r2.v.pass, "nothing passes: the case stays not fixed", r2.fix.steps);
   ok(/repeat/.test(r2.fix.steps || ""), "a repeated change is not run again", r2.fix.steps);
-  ok(asked.length > 1 && /print\(1 \+ 0\)/.test(asked[asked.length - 1].user) && /print\(1 \+ 5\)/.test(asked[0].user), "earlier attempts and Core's lessons go into the prompt");
+  ok(/print\(1 \+ 5\)/.test(asked[0].user), "Core's lessons go into the prompt");
   ok(steps.some(s => /does not build/.test(s || "")), "a program that does not parse skips the debugger");
-  off(); D.fix.setModel(null);
+  ok(/^templates ✗ · debugger [^·]+ · 1 /.test(r2.fix.steps || ""), "only seat 1 is set: templates, debugger, then seat 1 and nothing for 2 or 3", r2.fix.steps);
+  D.fix.setModel(null);
 
-  /* 5. the generator's kind weights: drawn with the case's own rng */
+  /* 5. no model at all: the templates and the debugger still run, and the case is honestly not fixed */
+  const LOOP = "def last(xs):\n    i = 0\n    while i < len(xs):\n        i = i + 1\n    return xs[i]\n\nprint(last([4, 5, 6]))\n";
+  c = await caseOf(LOOP, "6\n"); steps.length = 0;
+  ok(!D.fix.roles().fixer && !D.fix.roles().helper && !D.fix.roles().judge, "no model seat is set up");
+  const r3 = await A._ladder(c, []);
+  ok(!r3.v.pass && /Not fixed/.test(r3.v.diff) && /no model seats/.test(r3.fix.steps), "no models: Not fixed, said plainly", r3.fix.steps);
+  ok(steps.some(s => /debugger runs the program/.test(s || "")), "no models: the debugger still runs on its own");
+  off();
+
+  /* 6. the generator's kind weights: drawn with the case's own rng */
   ok(typeof A.steer === "function" && typeof A.steer().langs === "object", "Auto feed steers the generator");
   console.log(fails ? fails + " failed" : "all passed"); process.exit(fails ? 1 : 0);
 })().catch(e => { console.log("FAIL crashed: " + (e && e.stack || e)); process.exit(1); });
