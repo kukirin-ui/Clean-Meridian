@@ -659,17 +659,35 @@
   }
   function clampN(n) { return Math.max(1, Math.min(TEMPS.length, Math.round(Number(n)) || 1)); }
   /* n samples, one after the other (one phone, one model: asking at once would only queue); an identical patch is kept once */
+  /* 2.6.23, the wide search: o.wide asks for up to 16 samples (temperatures rise past the list), o.minimal tells the model
+     to change one line or one expression and keeps its answer short, o.maxLines drops a patch that changes more lines,
+     o.onEach(r) -> Promise<true to stop> checks each kept patch as it arrives (the Sandbox stops the search at a pass). */
+  function changedLines(ctx, r) {
+    var n = 0;
+    r.files.forEach(function (f) {
+      var a = ((ctx.files.filter(function (g) { return g.path === f.path; })[0] || {}).L || []), b = String(f.text).split("\n");
+      if (a.length !== b.length) { n += Math.abs(a.length - b.length) + 1; return; }
+      for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) n++;
+    });
+    return n;
+  }
   function fixCandidates(c, n, o) {
-    o = o || {}; n = clampN(n);
+    o = o || {}; n = o.wide ? Math.max(1, Math.min(16, Math.round(Number(n)) || 1)) : clampN(n);
     return prepare(c, o).then(function (ctx) {
       if (ctx.done) return [ctx.done];
+      if (o.minimal) ctx.p = Object.assign({}, ctx.p, { maxTokens: 700, user: ctx.p.user + "\n\nChange as little as possible: the bug is almost always one line or one expression (an operator, a comparison, a number, a name). Do not rewrite blocks or functions." });
       var list = [], seen = {};
       function next(k) {
         if (k >= n) return list;
-        return sample(ctx, TEMPS[k]).then(function (r) {
+        var t = Math.min(1.2, TEMPS[k % TEMPS.length] + 0.15 * Math.floor(k / TEMPS.length));
+        return sample(ctx, t).then(function (r) {
           var key = r.changed ? r.files.map(function (f) { return f.text; }).join("\u0000") : null;
-          if (key == null || !seen[key]) { if (key != null) seen[key] = 1; list.push(r); }
-          return next(k + 1);
+          if (key != null && seen[key]) return next(k + 1);
+          if (key != null) seen[key] = 1;
+          if (r.changed && o.maxLines && changedLines(ctx, r) > o.maxLines) return next(k + 1);   /* a rewrite, not a fix */
+          list.push(r);
+          if (typeof o.onEach !== "function") return next(k + 1);
+          return Promise.resolve(o.onEach(r)).then(function (stop) { return stop ? list : next(k + 1); });
         });
       }
       return next(0);

@@ -17,7 +17,7 @@
 (function (W) {
   "use strict";
 
-  var STORE = "md-autofeed-v1", FAIL_MAX = 30, WORKERS = 3;
+  var STORE = "md-autofeed-v1", FAIL_MAX = 30, WORKERS = 3, WIDE = 12;
   var SIZES = [1, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000];   /* MeridianGen's sizes: below 100 lines it writes one-file snippets */
   var listeners = {}, run = null;
 
@@ -318,9 +318,10 @@
       if (v.skipped) return /in time|timeout/i.test(String(fx.note || "")) ? " (no answer in time)" : " (no change)";
       if (v.timedOut) return " (program too slow)";
       if (v.phase === "build") return " (does not build)";
+      if (v.exit !== 0 && String(v.err || "").trim()) { var l = String(v.err).trim().split("\n").pop().trim(); return " (crashes: " + (l.length > 70 ? l.slice(0, 67) + "..." : l) + ")"; }
       return " (wrong output)";
     };
-    var done = function (fx, v, word) { steps.push((({ fixer: "1", "fixer again": "1 again", helper: "2", judge: "3" })[word] || word) + (v.pass ? " ✓" : " ✗" + why(fx, v))); fx.steps = steps.join(" · "); return { fix: fx, v: v }; };
+    var done = function (fx, v, word, tries) { steps.push((({ fixer: "1", "fixer again": "1 again", helper: "2", judge: "3" })[word] || word) + (tries > 1 ? " ×" + tries : "") + (v.pass ? " ✓" : " ✗" + why(fx, v))); fx.steps = steps.join(" · "); return { fix: fx, v: v }; };
     var step = function (by, prev) {
       if (!r.on) return Promise.reject({ stopped: true });
       if (!last) return Promise.resolve(prev);   /* nothing ran that a next step could learn from */
@@ -336,20 +337,22 @@
         });
       });
     };
-    emit("try", { id: c.id, stage: "fixer", note: "Templates did not fix it: model 1 writes 3 fixes (if it is not running, Termux starts it first, up to 3 min)" });
-    var list = typeof D.fixCandidates === "function" ? D.fixCandidates(c, 3) : D.fixCase(c).then(function (fx) { return [fx]; });
-    return Promise.resolve(list).then(function (cands) {
-      cands = (cands || []).filter(Boolean); if (!cands.length) cands = [{ changed: false, note: "The model gave no candidate." }];
-      var i = 0;
-      var next = function () {
-        var fx = cands[i++];
-        return tryOne(fx, "fixer").then(function (v) {
-          if (v.pass || v.error) return done(fx, v, "fixer");
-          if (i < cands.length && r.on) return next();
-          return done(fx, v, "fixer");
-        });
-      };
-      return next();
+    /* 2.6.23: model 1 searches wide like the templates do: up to 12 small patches (one line or one expression each,
+       rising temperature), each checked by the Sandbox as it arrives, stopping at the first pass. Rewrites of whole
+       blocks are dropped before they cost a Sandbox run. */
+    emit("try", { id: c.id, stage: "fixer", note: "Model 1 tries up to " + WIDE + " small fixes, each checked in the Sandbox (if it is not running, Termux starts it first)" });
+    var win = null, lastFx = null, lastV = null, tried = 0;
+    var each = function (fx) {
+      tried++;
+      return tryOne(fx, "fixer").then(function (v) { lastFx = fx; lastV = v; if (v.pass || v.error) { win = { fx: fx, v: v }; return true; } return !r.on; });
+    };
+    var search = typeof D.fixCandidates === "function" ? D.fixCandidates(c, WIDE, { wide: true, minimal: true, maxLines: 3, onEach: each })
+                                                       : D.fixCase(c).then(function (fx) { return each(fx); });
+    return Promise.resolve(search).then(function () {
+      if (win) return done(win.fx, win.v, "fixer", tried);
+      if (lastFx) return done(lastFx, lastV, "fixer", tried);
+      var none = { changed: false, note: "Model 1 gave no small fix." };
+      return tryOne(none, "fixer").then(function (v) { return done(none, v, "fixer", 0); });
     }).then(function (res) {
       if (res.v.pass || res.v.error) return res;
       return step(R.helper ? "helper" : "fixer", res);
