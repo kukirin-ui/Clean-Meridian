@@ -789,6 +789,51 @@
     st[0] += gain; st[1] += 1;
     if (st[1] > 400) { st[0] *= 0.5; st[1] *= 0.5; }   /* old evidence fades, so the ranking follows the cases of now */
   }
+  /* ---------- cards (2.6.26): Core's proven fixes go into the search two ways. Replay: a card's wrong line whose shape
+     (numbers masked, spaces collapsed) matches a line here gets the card's change applied to it, tried first. Seed: each
+     card a template proved counts once as a win for its patterns in its error class, so the ranking starts from what the
+     library knows, not from zero. ---------- */
+  function shapeLine(t) { return String(t).replace(/\d+(\.\d+)?/g, "#").replace(/\s+/g, " ").trim(); }
+  function toks(t) { return String(t).match(/\w+|\s+|[^\s\w]+/g) || []; }
+  function replayPatterns(ctx, cards) {
+    var out = [];
+    (cards || []).forEach(function (card) {
+      if (!card || card.lang !== ctx.lang || card.wrong == null || card.fixed == null) return;
+      var w = String(card.wrong).split("\n"), f = String(card.fixed).split("\n");
+      if (w.length !== f.length || w.length > 6) return;
+      w.forEach(function (wl, k) {
+        var fl = f[k]; if (wl === fl || !wl.trim()) return;
+        var tw = toks(wl), tf = toks(fl), a = 0, z = 0;
+        while (a < tw.length && a < tf.length && tw[a] === tf[a]) a++;
+        while (z < tw.length - a && z < tf.length - a && tw[tw.length - 1 - z] === tf[tf.length - 1 - z]) z++;
+        var key = shapeLine(wl);
+        ctx.prog.forEach(function (F) {
+          F.L.forEach(function (L, i) {
+            if (shapeLine(L) !== key) return;
+            var tl = toks(L.trim()), lead = indentOf(L); if (tl.length !== toks(wl.trim()).length) return;
+            var tw2 = toks(wl.trim()), a2 = a - (toks(wl).length - tw2.length);   /* the same span, measured without the indent */
+            if (a2 < 0) return;
+            var text = lead + tl.slice(0, a2).concat(tf.slice(a, tf.length - z), tl.slice(tl.length - z)).join("");
+            var c = replaceLine("replay", "the change of card " + (card.id || "?") + " (" + short(wl) + " -> " + short(fl) + ")", F, i + 1, text, 0.5);
+            if (c) out.push(c);
+          });
+        });
+      });
+    });
+    return out;
+  }
+  function seedFromCards(cards) {
+    var p = priors(), done = p.__cards = p.__cards || {}, n = 0;
+    (cards || []).forEach(function (card) {
+      var via = String((card && card.tools && card.tools.repair) || ""), id = card && card.id;
+      if (!id || done[id] || via.indexOf("template:") !== 0) return;
+      done[id] = 1; n++;
+      var cls = errClass({ text: (card.error && card.error.text) || "" });
+      via.slice(9).split("+").forEach(function (pat) { learn(card.lang, cls, pat, 1); });
+    });
+    var ids = Object.keys(done); if (ids.length > 2000) ids.slice(0, ids.length - 2000).forEach(function (k) { delete done[k]; });
+    return n;
+  }
   function candidates(caseLike, error) {
     var prog = progOf(caseLike), lang = caseLike.lang, text = String((error && error.text) || "");
     if (!FAM[lang] || !prog.length) return [];
@@ -796,7 +841,7 @@
     prog.forEach(function (F) { byFile[F.path] = F; });
     var ctx = { lang: lang, prog: prog, text: text, ranked: ranked, first: locations(text, prog)[0] || null,
                 file: function (p) { return byFile[p]; }, top: function (k) { return ranked.filter(function (h) { return h.w > 1; }).slice(0, k); } };
-    var tier0 = [];
+    var tier0 = replayPatterns(ctx, caseLike.cards);
     tier0 = tier0.concat(namePatterns(ctx), importPatterns(ctx));
     if (isSyntax(text) || (error && /build/.test(String(error.phase || "")))) tier0 = tier0.concat(syntaxPatterns(ctx));
     tier0 = tier0.concat(nullPatterns(ctx), typePatterns(ctx), lonePatterns(ctx));
@@ -849,9 +894,24 @@
     if (v.pass) return 4;
     if (v.phase === "build" || (v.exit !== 0 && isSyntax(String(v.err || "")))) return 0;
     if (v.timedOut || (v.exit !== 0 && String(v.err || "").trim())) return 1;
-    var a = String(expect).split("\n"), b = String(v.out || "").split("\n"), same = 0;
-    for (var i = 0; i < a.length; i++) if (a[i] === b[i]) same++;
-    return 2 + same / Math.max(1, a.length);
+    var a = String(expect).split("\n"), b = String(v.out || "").split("\n"), sum = 0;
+    for (var i = 0; i < a.length; i++) sum += lineSim(a[i], b[i]);
+    return 2 + sum / Math.max(1, a.length);
+  }
+  /* 2.6.25: how close a wrong line is, not only whether it is right. Words that match count 1, a number counts by how
+     near it is (1 - |a-b| / max(|a|, |b|, 1)) at half weight, and only an exact line reaches 1. With two faults, fixing
+     one moves the output closer, the search sees that as progress and builds the second fix on top of it. */
+  function lineSim(x, y) {
+    if (x === y) return 1;
+    if (y == null) return 0;
+    var ta = String(x).trim().split(/\s+/), tb = String(y).trim().split(/\s+/), m = 0, num = /^-?\d+(\.\d+)?$/;
+    for (var j = 0; j < ta.length; j++) {
+      var p = ta[j], q = tb[j];
+      if (q == null) continue;
+      if (p === q) m += 1;
+      else if (num.test(p) && num.test(q)) { var u = Number(p), w = Number(q); m += 0.5 * (1 - Math.min(1, Math.abs(u - w) / Math.max(Math.abs(u), Math.abs(w), 1))); }
+    }
+    return 0.9 * m / Math.max(ta.length, tb.length);
   }
   function firstLoc(err, prog) { var l = locations(String(err.text || ""), prog)[0]; return l ? { file: l.file, line: l.line } : null; }
 
@@ -861,13 +921,14 @@
     if (!S || typeof S.verify !== "function") return Promise.resolve({ ok: false, files: null, tries: 0, pattern: "", error: "MeridianSandbox is not loaded." });
     var budget = Math.max(1, Number(opts.budget) || budgetFor(caseObj)), onTry = typeof opts.onTry === "function" ? opts.onTry : function () { };
     var stopped = typeof opts.stop === "function" ? opts.stop : function () { return false; };
+    if (opts.cards && opts.cards.length) seedFromCards(opts.cards);
     var width = Math.max(1, Math.min(2, (S.sessions && S.sessions().limit) || 1)), expect = String(caseObj.expect == null ? "" : caseObj.expect);
     var start = (caseObj.files || []).map(function (f) { return { path: f.path, text: String(f.broken == null ? "" : f.broken) }; });
     var tries = 0, seen = {}, win = null, fatal = null, frontier = [], best = null, base = -1;   /* best: the furthest a failed run got */
     seen[start.map(function (f) { return f.text; }).join("\u0000")] = 1;
 
     function explore(st, depth, cap) {
-      var list = candidates({ lang: caseObj.lang, files: st.files, expect: expect }, st.error).filter(function (c) {
+      var list = candidates({ lang: caseObj.lang, files: st.files, expect: expect, cards: opts.cards }, st.error).filter(function (c) {
         var k = c.files.map(function (f) { return f.text; }).join("\u0000"); if (seen[k]) return false; seen[k] = 1; return true;
       });
       var idx = 0, busy = 0, used = 0, found = [];
@@ -930,13 +991,26 @@
     });
   }
 
+  /* ---------- the skill tree (2.6.27): which Code Master skills a fix uses. The kind of error gives the main skill, the
+     language and the patterns that fixed it add theirs; surgical editing, the debugging method and the self-learning loop
+     are in every fix. One map for the cards, the router and the counters. ---------- */
+  var SK_LANG = { python: "L-11", c: "L-12", cpp: "L-12", javascript: "L-13", typescript: "L-13", rust: "L-14", go: "L-14", bash: "L-05", lua: "L-10", ruby: "L-10" };
+  var SK_CLS = { diff: "L-16", crash: "L-17", import: "L-07", type: "L-22", timeout: "L-20" };
+  var SK_PAT = { "off-by-one": "L-08", operator: "L-08", invert: "L-08", "return": "L-08", widen: "L-09", "null-guard": "L-21", donor: "L-18",
+                 replay: "L-32", "missing-import": "L-07", "undefined-name": "L-10", type: "L-22", syntax: "L-10", close: "L-26" };
+  function skillsFor(lang, cls, via) {
+    var list = [SK_CLS[cls] || SK_LANG[lang] || "L-16", SK_LANG[lang]];
+    String(via || "").replace(/^(template|model):/, "").split("+").forEach(function (p) { list.push(SK_PAT[patBase(p)]); });
+    list.push("L-03", "L-16", "L-32");
+    return list.filter(function (x, i) { return x && list.indexOf(x) === i; });
+  }
   /* what the templates learned: [{ lang, cls, pattern, wins, runs, rate }] best first */
   function learned() {
     var p = priors(), out = [];
-    Object.keys(p).forEach(function (k) { var a = k.split("|"); Object.keys(p[k]).forEach(function (b) { var st = p[k][b]; out.push({ lang: a[0], cls: a[1], pattern: b, wins: st[0], runs: st[1], rate: (st[0] + 1) / (st[1] + 2) }); }); });
+    Object.keys(p).forEach(function (k) { var a = k.split("|"); if (a.length !== 2) return; Object.keys(p[k]).forEach(function (b) { var st = p[k][b]; out.push({ lang: a[0], cls: a[1], pattern: b, wins: st[0], runs: st[1], rate: (st[0] + 1) / (st[1] + 2) }); }); });
     return out.sort(function (x, y) { return y.rate - x.rate || y.runs - x.runs; });
   }
-  var API = { candidates: candidates, repair: repair, localize: localize, budgetFor: budgetFor, learned: learned, _errorFrom: errorFrom };
+  var API = { candidates: candidates, repair: repair, localize: localize, budgetFor: budgetFor, learned: learned, skillsFor: skillsFor, errClass: errClass, _errorFrom: errorFrom };
   W.MeridianRepair = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })(typeof window !== "undefined" ? window : globalThis);
