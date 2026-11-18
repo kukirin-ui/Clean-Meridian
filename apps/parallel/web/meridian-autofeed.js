@@ -112,13 +112,47 @@
   /* ---------- one cycle ---------- */
   function sleep(ms, r) { return new Promise(function (res) { var t = setTimeout(res, ms); r.wake.push(function () { clearTimeout(t); res(); }); }); }
   function pickSize(o, n) { return Array.isArray(o.size) ? o.size[(n - 1) % o.size.length] : o.size; }
+  /* 2.6.20: no repeats. A case's shape (language, fault kinds, the broken program with its numbers masked) is remembered
+     across runs; a case seen before is made again with another seed, and after 4 repeats at one size the next size up is
+     used, at most 3 sizes above the chosen one. Small sizes hold only a few programs, so the feed grows out of them by
+     itself instead of feeding the same 'never closed' bracket again. */
+  var SEEN_KEY = "meridian-gen-seen", SEEN_MAX = 3000, seen = null;
+  function seenSet() {
+    if (seen) return seen;
+    try { seen = JSON.parse(localStorage.getItem(SEEN_KEY) || "[]"); } catch (e) { seen = []; }
+    if (!Array.isArray(seen)) seen = [];
+    return seen;
+  }
+  function shapeOf(c) {
+    var t = c.lang + "|" + (c.faults || []).map(function (f) { return f.kind; }).sort().join(",") + "|"
+      + (c.files || []).map(function (f) { return String(f.broken || "").replace(/\d+(\.\d+)?/g, "#").replace(/\s+/g, " "); }).join("\u0000");
+    var h = 2166136261; for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }   /* FNV-1a */
+    return h.toString(36);
+  }
+  function remember(k) {
+    var s = seenSet(); s.push(k); if (s.length > SEEN_MAX) s.splice(0, s.length - SEEN_MAX);
+    try { localStorage.setItem(SEEN_KEY, JSON.stringify(s)); } catch (e) { }
+  }
+  function makeFresh(r, n, lang, size) {
+    var o = r.opts, start = SIZES.indexOf(size), at = start, dupes = 0, k = 0;
+    var once = function () {
+      var seed = (Date.now() + n * 7919 + k++ * 104729) % 2147483647, sz = SIZES[at];
+      return W.MeridianGen.make({ lang: lang, size: sz, files: o.files, faults: o.faults, seed: seed }).then(function (cs) {
+        if (!cs || !cs.id) throw new Error("The generator returned no case.");
+        var key = shapeOf(cs);
+        if (seenSet().indexOf(key) < 0 || !r.on) { remember(key); if (at !== start) cs.grown = SIZES[start]; return cs; }
+        if (++dupes >= 4 && at < SIZES.length - 1 && at - start < 3) { at++; dupes = 0; }
+        else if (dupes >= 4) { remember(key); return cs; }   /* nothing new left even 3 sizes up: take it */
+        return once();
+      });
+    };
+    return once();
+  }
   function cycle(r, n) {
     var o = r.opts, lang = o.langs[(n - 1) % o.langs.length], size = pickSize(o, n), c = null, fix = null, stage = "make", tTries = 0;
-    var seed = (Date.now() + n * 7919) % 2147483647;
-    return W.MeridianGen.make({ lang: lang, size: size, files: o.files, faults: o.faults, seed: seed })
+    return makeFresh(r, n, lang, size)
       .then(function (cs) {
-        if (!cs || !cs.id) throw new Error("The generator returned no case.");
-        c = cs; bump("cases", lang); emit("case", { n: n, id: c.id, lang: c.lang, size: c.size, faults: (c.faults || []).length, error: c.error });
+        c = cs; bump("cases", lang); emit("case", { n: n, id: c.id, lang: c.lang, size: c.size, grownFrom: c.grown || 0, faults: (c.faults || []).length, error: c.error });
         if (!r.on) throw { stopped: true };
         stage = "repair"; return templates(r, n, c);
       })
@@ -256,7 +290,7 @@
       if (!r.on) return Promise.reject({ stopped: true });
       if (!last) return Promise.resolve(prev);   /* nothing ran that a next step could learn from */
       var errText = last.error;
-      emit("try", { id: c.id, stage: by, note: "The debugger runs the failed attempt" });
+      emit("try", { id: c.id, stage: by, note: "The debugger runs the failed attempt, then " + ({ fixer: "1 looks again", helper: "2 tries", judge: "3 tries" })[by] });
       return debugView(c, last.files, errText).then(function (view) {
         emit("trace", { n: n, id: c.id, lines: view ? view.split("\n").length : 0, stage: by });
         var ask = by === "fixer" ? D.fixCase(c, { feedback: { files: last.files, error: errText }, debug: view })
@@ -267,6 +301,7 @@
         });
       });
     };
+    emit("try", { id: c.id, stage: "fixer", note: "Templates did not fix it: model 1 writes 3 fixes (if it is not running, Termux starts it first, up to 3 min)" });
     var list = typeof D.fixCandidates === "function" ? D.fixCandidates(c, 3) : D.fixCase(c).then(function (fx) { return [fx]; });
     return Promise.resolve(list).then(function (cands) {
       cands = (cands || []).filter(Boolean); if (!cands.length) cands = [{ changed: false, note: "The model gave no candidate." }];
