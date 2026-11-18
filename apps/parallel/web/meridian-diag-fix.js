@@ -25,7 +25,8 @@
                (`7}]}]}]}`, SyntaxError: unmatched '}'), and the old form, whose example held the current lines, was
                copied back unchanged by almost every sample. A short program comes back whole, so no line numbers are
                needed at all; in a long one Parallel numbers the regions, so the model never has to name lines. A local
-               llama-server gets a GBNF grammar of the form (not a model that thinks first: a grammar forbids thinking).
+               llama-server gets a GBNF grammar of the form, always (2.6.33): a line that thinks may think first, inside
+               <think>...</think>, and the grammar then still asks for the CAUSE line and the block.
                Models, in order: a model set with setModel() (Code on request's runner), Chat's engines through Meridian
                Core (prm.engine, a Core "http" job, the way Chat itself asks them), then the online platform saved in
                Parallel (Parallel's existing ask channel, MeridianPhone.askNetStart). No new bridge method.
@@ -378,11 +379,12 @@
   /* the reply form as a GBNF grammar for llama-server: a CAUSE line, then 1..n blocks, each a header naming one of the
      targets and one fenced block that cannot hold ``` (so the block ends where the model means it to) */
   function gbnf(s) { return "\"" + String(s).replace(/["\\]/g, "\\$&") + "\""; }
-  function grammarFor(lang, mode, targets) {
+  function grammarFor(lang, mode, targets, think) {
     var heads = mode === "whole" ? targets.map(function (p) { return gbnf("FILE " + p); }) : targets.map(function (r, i) { return gbnf("REGION " + (i + 1)); });
     var more = ""; for (var i = 1; i < targets.length; i++) more += " (\"\\n\" blk";
     for (i = 1; i < targets.length; i++) more += ")?";
-    return "root ::= \"CAUSE: \" [^\\n]+ \"\\n\" blk" + more + "\n" +
+    return "root ::= " + (think ? "thought? " : "") + "\"CAUSE: \" [^\\n]+ \"\\n\" blk" + more + "\n" +
+      (think ? "thought ::= \"<think>\" ( [^<] | \"<\" [^/] | \"</\" [^t] )* \"</think>\" [ \\n]*\n" : "") +
       "blk ::= (" + heads.join(" | ") + ") \"\\n```" + tagOf(lang).replace(/[^a-z0-9+#]/gi, "") + "\\n\" body \"```\"\n" +
       "body ::= ( [^`] | \"`\" [^`] | \"``\" [^`] )*\n";
   }
@@ -463,6 +465,7 @@
     var t = stripThink(raw).trim();
     if (!String(raw || "").trim()) return "The model returned nothing.";
     if (!t) return "The model returned only its thinking and no answer (" + String(raw).length + " characters).";
+    if (/^[ \t]*```[^\n`]*\n/m.test(t) && (t.match(/^[ \t]*```/gm) || []).length % 2) return "The model's reply was cut off inside its code block (its token or time limit ended it).";
     return "The model's reply had no usable block (" + (headed ? "its FILE or REGION headers name nothing it may change, or the block is in another language" : "no FILE or REGION block") +
       "). It returned: \"" + t.slice(0, 200).replace(/\s+/g, " ") + (t.length > 200 ? "…" : "") + "\"";
   }
@@ -500,8 +503,10 @@
      tlm.work.parallel port (as Chat's coreAnswer does). p.grammar makes llama-server decode under the reply form's grammar.
      Thinking is switched off unless the line thinks: a small thinking model otherwise spends the whole token budget thinking
      and never reaches the answer. */
+  /* a request's deadline: ASK_MS, or less when the case's own deadline (p.deadline, the ladder's time budget) is nearer */
+  function until(p) { return Math.min(Date.now() + ASK_MS, p.deadline || Infinity); }
   function askCore(p, eng) {
-    var id = "fx" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), who = p.label || "Chat's model", lim = Date.now() + ASK_MS;
+    var id = "fx" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), who = p.label || "Chat's model", lim = until(p);
     var body = { model: eng.name || "local", stream: false, temperature: p.temperature != null ? p.temperature : 0.2, max_tokens: p.maxTokens || 2048,
       /* 2.6.21: llama-server stops writing by itself before our deadline. A request we give up on otherwise keeps the
          model's only slot busy until max_tokens, and every request behind it times out too. llama-server applies the
@@ -511,13 +516,13 @@
     if (p.grammar) body.grammar = p.grammar;
     var url = String(eng.url).replace(/\/+$/, "") + "/chat/completions";
     return coreStart("http", id, JSON.stringify({ url: url, body: JSON.stringify(body) })).then(function () {
-      lim = Date.now() + ASK_MS;   /* the wait for Core is not the model's time */
+      lim = until(p);   /* the wait for Core is not the model's time, but the case's deadline still holds */
       return new Promise(function (resolve, reject) {
         var timer = setInterval(function () {
           var rec = null; try { var e = W.MeridianBus.read("tlm.work.parallel", id); rec = e ? e.data : null; } catch (e2) { rec = null; }
           if (rec && rec.state !== "running") {
             clearInterval(timer);
-            if (rec.state !== "done") { reject(new Error(rec.err || who + " did not answer.")); return; }
+            if (rec.state !== "done") { reject(dropped(rec.err) ? dropErr(who, rec.err) : new Error(rec.err || who + " did not answer.")); return; }
             if (Number(rec.code) >= 400) { reject(new Error(who + " answered HTTP " + rec.code + ".")); return; }
             try {
               var m = (((JSON.parse(rec.text || "{}").choices || [])[0] || {}).message) || {};
@@ -607,11 +612,14 @@
   }
   /* the ladder is over: line 1 back in memory if a later line took its place (Chat answers with it) */
   function lineDone() { if (!lineMoved) return Promise.resolve({ ok: true }); lineMoved = false; return line("fixer"); }
-  function refused(e) { return /Failed to connect|ConnectException|ECONNREFUSED|Connection refused|connect timed out/i.test(String(e && e.message || e)); }
-  /* ask once; a server that is not running (stopped, or killed for memory) is loaded and asked once more */
+  /* the line's server is not there or went away mid-answer: refused, or the stream cut (okhttp "unexpected end of
+     stream", a reset) when Android killed llama-server for memory or another line's load stopped it */
+  function dropped(e) { return /Failed to connect|ConnectException|ECONNREFUSED|Connection refused|connect timed out|unexpected end of stream|Connection reset|ECONNRESET|EOFException|Broken pipe|[Ss]ocket closed|stream closed/i.test(String(e && e.message || e)); }
+  function dropErr(who, raw) { var x = new Error(who + " stopped before it finished answering: its server was stopped or killed for memory (" + String(raw).replace(/com\.android\.okhttp\.Address@\w+/g, "the model server").slice(0, 120) + ")."); x.dropped = true; return x; }
+  /* ask once; a server that is not running or went away mid-answer is loaded and asked once more */
   function askLine(p, eng, role) {
     return askCore(p, eng).catch(function (e) {
-      if (!refused(e)) throw e;
+      if (!dropped(e) || Date.now() > until(p) - 15000) throw e;
       return line(role).then(function (w) {
         if (!w.ok) { var x = new Error(String(e && e.message || e) + " (loading line " + ROLE_N[role] + ": " + w.why + ")"); x.wake = w.why; throw x; }
         return askCore(p, eng);
@@ -619,8 +627,8 @@
     });
   }
   /* p: { system, user, grammar, temperature, maxTokens }; a custom model gets all of it and uses what its endpoint takes.
-     A helper or judge whose thinking is on in its llama.cpp settings may think: no grammar then, more tokens, and the
-     parser reads the blocks after the thinking. Lines 2 and 3 exist only through Core. */
+     A helper or judge whose thinking is on in its llama.cpp settings may think: the grammar lets it think first
+     (grammarFor's thought), it gets more tokens, and the parser reads the blocks after the thinking. Lines 2 and 3 exist only through Core. */
   /* which seats have a model: seat 1 through Chat's engine (with Core), the online platform or a custom model; 2 and 3 only through Core */
   function roles() { var c = coreInstalled(); return { fixer: !!custom || !!(roleEngine("fixer") && c) || onlineReady(), helper: !!(roleEngine("helper") && c), judge: !!(roleEngine("judge") && c) }; }
   function ask(p, role) {
@@ -631,7 +639,7 @@
       if (!eng) return Promise.reject(new Error("No model is picked for line " + ROLE_N[role] + " in Chat › Tweaks › Pipeline."));
       if (!coreInstalled()) return Promise.reject(new Error(CORE_NEED));
       p = Object.assign({}, p, { label: "Line " + ROLE_N[role] + " (" + (eng.name || role) + ")" });
-      if (eng.think) p = Object.assign(p, { grammar: null, think: true, maxTokens: (p.maxTokens || 2048) + 3000 });   /* 2.6.21: was +6000, longer than a 2B model can think in the time it has */
+      if (eng.think) p = Object.assign(p, { grammar: p.think_grammar || p.grammar, think: true, maxTokens: (p.maxTokens || 2048) + 3000 });   /* 2.6.21: was +6000, longer than a 2B model can think in the time it has */
       return askLine(p, eng, role).then(function (r) { return { text: r, model: role + ":" + (eng.name || "local") }; });
     }
     if (eng && coreInstalled()) return askLine(Object.assign({}, p, { label: "Line 1 (" + (eng.name || "Chat's model") + ")" }), eng, "fixer").then(function (r) { return { text: r, model: "chat:" + (eng.name || "local") }; });
@@ -699,6 +707,8 @@
       var ctx = { files: files, sl: sl, slice: sliceInfo(sl), ok: ok, regs: regs, mode: mode, lang: c.lang, cards: kn.used, role: role, tried: tried, base: base };
       ctx.p = prompt(c, files, sl, readingOf(c), kn.text, { mode: mode, regions: regs, ok: ok, role: role, goal: o.goal || GOALS[role], history: history, lessons: o.lessons, debug: o.debug });
       ctx.p.grammar = grammarFor(c.lang, mode, targets(ctx));
+      ctx.p.think_grammar = grammarFor(c.lang, mode, targets(ctx), true);
+      if (o.deadline) ctx.p.deadline = o.deadline;
       ctx.p.maxTokens = Math.max(512, Math.min(6144, lines * 12 + 300));
       if (o.minimal) ctx.p.user += "\n\nChange as little as possible: the bug is almost always one line or one expression (an operator, a comparison, a number, a name, the order of arguments). Leave every other line exactly as it is.";
       /* cards: [{ id, version, src }] of the router cards the model got; AutoFeed keeps them in case.json and the library card */

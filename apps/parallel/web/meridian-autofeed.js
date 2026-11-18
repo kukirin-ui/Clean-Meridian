@@ -353,7 +353,11 @@
     modelQ = turn.then(after, after).then(function () { }, function () { });
     return turn;
   }
-  var LINE = { fixer: 1, helper: 2, judge: 3 }, REFINE = 3, REFINE_RUNS = 8;
+  /* CASE_MS (2.6.33): the models' whole time for one case, every seat together. Cases with the models go one at a time
+     (withModels), so a case without a limit held every other case back; a request never runs past it (p.deadline), and
+     a seat that would start after it is skipped with that reason. IDLE: seat 1 stops after this many replies in a row that
+     changed nothing (no block, the program back unchanged, a repeat); more of them only cost minutes. */
+  var LINE = { fixer: 1, helper: 2, judge: 3 }, REFINE = 3, REFINE_RUNS = 8, CASE_MS = 240000, SEAT_MIN_MS = 30000, IDLE = 2;
   /* what a failed run says: "build", "timeout", "crash" or "output" (Core's lesson outcomes) */
   function outcomeOf(v) { return v.phase === "build" ? "build" : v.timedOut ? "timeout" : v.exit !== 0 ? "crash" : "output"; }
   /* the program does not build (the build step failed) or does not parse (MeridianRepair's syntax class): nothing to run
@@ -365,7 +369,9 @@
   function seats() { var D = W.MeridianDiag; return D && D.fix && D.fix.roles ? D.fix.roles() : { fixer: false, helper: false, judge: false }; }
   function modelFix(r, n, c, lessons, view0) {
     var D = W.MeridianDiag, MR = W.MeridianRepair, hist = [], steps = [], keys = {}, repeats = 0, R = seats();
-    var compiled = !noBuild(c);
+    var compiled = !noBuild(c), deadline = Date.now() + CASE_MS;
+    var late = function () { return Date.now() > deadline - SEAT_MIN_MS; };
+    var outOfTime = "the models' " + Math.round(CASE_MS / 60000) + " minutes for this case ran out";
     var tryOne = function (fx, by, view) {
       fx.by = by; if (fx.cards && fx.cards.length) c.cards = fx.cards;   /* cards go into proven/<id>/case.json for MeridianRouter.recheck */
       emit("fix", { n: n, id: c.id, changed: !!fx.changed, note: fx.note, slice: fx.slice, model: fx.model, by: by });
@@ -419,12 +425,13 @@
     var seat = function (role, prev) {
       if (!r.on) return Promise.reject({ stopped: true });
       var word = String(LINE[role]), last = hist[hist.length - 1];
+      if (late()) return Promise.resolve(skipped(prev, word, outOfTime));
       return load(role).then(function (w) {
         if (!w.ok) return skipped(prev, word, w.why);
         return look(last ? last.files : null, last ? last.error : "", role).then(function (view) {
           emit("try", { id: c.id, stage: role, note: "Model seat " + LINE[role] + " tries, knowing the " + hist.length + " failed attempt" + (hist.length === 1 ? "" : "s") + " before it" });
-          return D.fixCase(c, { role: role, history: hist, lessons: lessons, debug: view }).then(function (fx) {
-            if (view) fx.note = (fx.note || "") + " The debugger's view went with it.";
+          return D.fixCase(c, { role: role, history: hist, lessons: lessons, debug: view, deadline: deadline }).then(function (fx) {
+            if (view) fx.note = (fx.note || "") + " Seat " + word + " had the debugger's view.";
             return tryOne(fx, role, view).then(function (v) { return done(fx, v, word); });
           });
         });
@@ -436,19 +443,21 @@
       return load("fixer").then(function (w) {
         if (!w.ok) return skipped(null, "1", w.why);
         emit("try", { id: c.id, stage: "fixer", note: "Model seat 1 tries up to " + WIDE + " small fixes with the templates, each checked in the Sandbox" });
-        var win = null, lastFx = null, lastV = null, tried = 0, refined = 0;
+        var win = null, lastFx = null, lastV = null, tried = 0, refined = 0, idle = 0;
         var each = function (fx) {
           tried++;
           return tryOne(fx, "fixer", view0).then(function (v) {
             lastFx = fx; lastV = v;
             if (v.pass || v.error) { win = { fx: fx, v: v }; return true; }
-            if (!r.on) return true;
+            if (!r.on || late()) return true;
+            idle = fx.changed ? 0 : idle + 1;
+            if (idle >= IDLE || (!fx.changed && /in time|stopped before it finished/i.test(String(fx.note || "")))) return true;
             if (!fx.changed || v.skipped || refined >= REFINE) return false;
             refined++;
             return refine(fx, v).then(function (x) { if (x) { win = x; return true; } return !r.on; });
           });
         };
-        return D.fixCandidates(c, WIDE, { wide: true, minimal: true, maxLines: 3, history: hist, lessons: lessons, debug: view0, onEach: each }).then(function () {
+        return D.fixCandidates(c, WIDE, { wide: true, minimal: true, maxLines: 3, history: hist, lessons: lessons, debug: view0, deadline: deadline, onEach: each }).then(function () {
           if (win) return done(win.fx, win.v, "1", tried);
           if (lastFx) return done(lastFx, lastV, "1", tried);
           var none = { changed: false, note: "Model seat 1 gave no small fix." };
