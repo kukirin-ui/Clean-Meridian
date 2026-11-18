@@ -991,13 +991,26 @@
     });
   }
 
+  /* ---------- the skill tree (2.6.27): which Code Master skills a fix uses. The kind of error gives the main skill, the
+     language and the patterns that fixed it add theirs; surgical editing, the debugging method and the self-learning loop
+     are in every fix. One map for the cards, the router and the counters. ---------- */
+  var SK_LANG = { python: "L-11", c: "L-12", cpp: "L-12", javascript: "L-13", typescript: "L-13", rust: "L-14", go: "L-14", bash: "L-05", lua: "L-10", ruby: "L-10" };
+  var SK_CLS = { diff: "L-16", crash: "L-17", import: "L-07", type: "L-22", timeout: "L-20" };
+  var SK_PAT = { "off-by-one": "L-08", operator: "L-08", invert: "L-08", "return": "L-08", widen: "L-09", "null-guard": "L-21", donor: "L-18",
+                 replay: "L-32", "missing-import": "L-07", "undefined-name": "L-10", type: "L-22", syntax: "L-10", close: "L-26" };
+  function skillsFor(lang, cls, via) {
+    var list = [SK_CLS[cls] || SK_LANG[lang] || "L-16", SK_LANG[lang]];
+    String(via || "").replace(/^(template|model):/, "").split("+").forEach(function (p) { list.push(SK_PAT[patBase(p)]); });
+    list.push("L-03", "L-16", "L-32");
+    return list.filter(function (x, i) { return x && list.indexOf(x) === i; });
+  }
   /* what the templates learned: [{ lang, cls, pattern, wins, runs, rate }] best first */
   function learned() {
     var p = priors(), out = [];
     Object.keys(p).forEach(function (k) { var a = k.split("|"); if (a.length !== 2) return; Object.keys(p[k]).forEach(function (b) { var st = p[k][b]; out.push({ lang: a[0], cls: a[1], pattern: b, wins: st[0], runs: st[1], rate: (st[0] + 1) / (st[1] + 2) }); }); });
     return out.sort(function (x, y) { return y.rate - x.rate || y.runs - x.runs; });
   }
-  var API = { candidates: candidates, repair: repair, localize: localize, budgetFor: budgetFor, learned: learned, _errorFrom: errorFrom };
+  var API = { candidates: candidates, repair: repair, localize: localize, budgetFor: budgetFor, learned: learned, skillsFor: skillsFor, errClass: errClass, _errorFrom: errorFrom };
   W.MeridianRepair = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })(typeof window !== "undefined" ? window : globalThis);

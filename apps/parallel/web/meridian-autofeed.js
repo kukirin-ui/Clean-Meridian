@@ -54,6 +54,14 @@
 
   /* ---------- the card ---------- */
   /* The changed region of the first file that changed: common lines cut from both ends. */
+  /* 2.6.27: a skill id with its title from the skill tree (skill-trees.js), and how many proven fixes each skill holds */
+  function skillName(id) {
+    try { var T = typeof SKILL_TREES !== "undefined" ? SKILL_TREES : W.SKILL_TREES; for (var k in T) { var hit = (T[k].skills || []).filter(function (x) { return x.id === id; })[0]; if (hit) return id + " " + hit.title; } } catch (e) { }
+    return id;
+  }
+  var XP_KEY = "meridian-skill-xp";
+  function skillXp() { try { return JSON.parse(localStorage.getItem(XP_KEY) || "{}") || {}; } catch (e) { return {}; } }
+  function addXp(ids) { var x = skillXp(); (ids || []).forEach(function (id) { x[id] = (x[id] || 0) + 1; }); try { localStorage.setItem(XP_KEY, JSON.stringify(x)); } catch (e) { } }
   function region(c, fixed) {
     var byPath = {}; (fixed || []).forEach(function (f) { byPath[f.path] = String(f.text); });
     for (var i = 0; i < (c.files || []).length; i++) {
@@ -99,11 +107,12 @@
     var r = region(c, fixed); if (!r) return Promise.resolve(null);
     var test = (c.run && c.run.cmd) || "";
     return hash(test + "\n" + String(c.expect || "")).then(function (h) {
-      return { kind: "fix", tier: "proven", lang: c.lang, error: { signature: signature(c), text: String((c.error && c.error.text) || "").slice(0, 2000) },
+      var M = W.MeridianRepair, sk = M && M.skillsFor ? M.skillsFor(c.lang, M.errClass(c.error), via) : [];
+      return { kind: "fix", tier: "proven", lang: c.lang, skills: sk, error: { signature: signature(c), text: String((c.error && c.error.text) || "").slice(0, 2000) },
                wrong: r.wrong, fixed: r.fixed, file: r.file, line: r.line, lines: r.lines, test: { cmd: test, hash: h },
                tools: Object.assign(withCards(toolsFor(c.lang, versions || {}), c.cards), via ? { repair: via } : {}), source: "generator", app: "parallel", at: new Date().toISOString(),
                /* ICM (Core keeps it on every card, and writes it itself when an app leaves it out) */
-               icm: { intent: "Fix a " + c.lang + " program that fails with: " + signature(c),
+               icm: { intent: "Fix a " + c.lang + " program that fails with: " + signature(c), skills: sk.map(skillName).join(", "),
                       context: c.lang + ", " + (c.size || "?") + " lines in " + ((c.files || []).length || 1) + " file(s); the fault at " + r.file + ":" + r.line + "; tested by: " + test,
                       method: (via || "fix") + (c.steps ? " (" + c.steps + ")" : "") + "; rewrite " + r.file + " lines " + r.lines[0] + "-" + r.lines[1] + "; proven when the test passes in the Sandbox" } };
     });
@@ -187,7 +196,7 @@
           var via = fix.by === "template" ? "template:" + fix.pattern : "model:" + (fix.model || "unknown"); c.steps = fix.steps || "";
           return makeCard(c, fix.files, res[1], via).then(function (card) {
             if (!card) { emit("verdict", verdict); return; }
-            card.case = c.id;
+            card.case = c.id; addXp(card.skills);
             return W.MeridianLibrary.put(card).then(function (p) { verdict.card = p && p.id; verdict.merged = !!(p && p.merged); verdict.stored = !!(p && p.ok); emit("verdict", verdict); },
               function (e) { emit("verdict", verdict); throw e; });
           });
@@ -426,7 +435,7 @@
              counters: { cases: s.cases, fixed: s.fixed, byTemplate: s.byTemplate, byModel: s.byModel, byModelReader: s.byModelReader, byModelPlain: s.byModelPlain, failed: s.failed, errors: s.errors, byLang: s.byLang }, failures: s.failures.slice(0, 10) };
   }
 
-  W.MeridianAutoFeed = { start: start, stop: stop, status: status, on: on,
+  W.MeridianAutoFeed = { start: start, stop: stop, status: status, on: on, skillXp: function () { var x = skillXp(); return Object.keys(x).map(function (id) { return { id: id, name: skillName(id), fixes: x[id] }; }).sort(function (a, b) { return b.fixes - a.fixes; }); },
                          reset: function () { save({}); return status(); },
                          _card: makeCard, _debugView: debugView, _signature: signature };
 })(typeof window !== "undefined" ? window : globalThis);

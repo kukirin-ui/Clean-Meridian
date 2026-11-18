@@ -349,11 +349,19 @@
         picked.proven = p; why.push(p.length ? p.length + " proven fix(es) match the error signature" : "no proven fix above " + PROVEN_MIN);
         picked.learned = learnedFor(err, 1);
         var id = LANG_CARD[lang], ix = skills();
-        if (id && ix.at[id] !== undefined) { why.push(id + " pinned: types, interfaces and errors of " + (LANG_NAME[lang] || lang)); return skillEntry({ e: ix.list[ix.at[id]].e, rel: 1 }, why); }
+        /* 2.6.27: a skill the caller names (an L-xx id in the task: Parallel names the one the kind of error calls for)
+           comes as a second card next to the language card */
+        var want = Object.keys(idsIn(task)).filter(function (x) { return x !== id && ix.at[x] !== undefined; })[0];
+        var plus = function (s) {
+          if (!want) return s;
+          why.push(want + " asked for by the kind of error");
+          return skillEntry({ e: ix.list[ix.at[want]].e, rel: 1 }, why).then(function (s2) { return s2 ? (s ? [s, s2] : s2) : s; });
+        };
+        if (id && ix.at[id] !== undefined) { why.push(id + " pinned: types, interfaces and errors of " + (LANG_NAME[lang] || lang)); return Promise.resolve(skillEntry({ e: ix.list[ix.at[id]].e, rel: 1 }, why)).then(plus); }
         var h = pick(ix, terms(err), { only: function (e) { return e.tree === "code"; } })[0];
         if (!h) why.push("no skill card for " + (LANG_NAME[lang] || lang || "this language") + " above the bar");
         return h ? skillEntry(h, why) : null;
-      }).then(function (s) { if (s) picked.skills = [s]; picked.recipes = recipesFor(err, ["fix", "method"], 1); });
+      }).then(function (s) { if (s) picked.skills = Array.isArray(s) ? s : [s]; picked.recipes = recipesFor(err, ["fix", "method"], 1); });
     } else if (kind === "code") {
       /* one focused contract per part: the part's own topic, or the language card when nothing fits better */
       var part = o.part || {}, q = terms([task, part.what || "", part.path || ""].join(" ")), lc = LANG_CARD[lang];

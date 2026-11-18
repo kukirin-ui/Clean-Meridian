@@ -604,7 +604,10 @@
       q.error = err; q.readerKind = rd.kind; q.symbols = rd.symbols;
     }
     var late = new Promise(function (res) { setTimeout(function () { res(null); }, ROUTE_MS); });
-    return Promise.race([Promise.resolve(R.route(errorPart(c), q)), late])
+    /* 2.6.27: the skill this kind of error calls for (MeridianRepair's skill map) goes with the request, so the router
+       brings that skill card from the skill tree with the proven fixes */
+    var MR = W.MeridianRepair, sid = MR && MR.skillsFor ? MR.skillsFor(c.lang, MR.errClass(c.error))[0] : "";
+    return Promise.race([Promise.resolve(R.route(errorPart(c) + (sid ? " " + sid : ""), q)), late])
       .then(function (r) { return r && !r.empty ? { text: r.text, used: r.used } : none; }, function () { return none; });
   }
 
