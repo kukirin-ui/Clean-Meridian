@@ -789,6 +789,51 @@
     st[0] += gain; st[1] += 1;
     if (st[1] > 400) { st[0] *= 0.5; st[1] *= 0.5; }   /* old evidence fades, so the ranking follows the cases of now */
   }
+  /* ---------- cards (2.6.26): Core's proven fixes go into the search two ways. Replay: a card's wrong line whose shape
+     (numbers masked, spaces collapsed) matches a line here gets the card's change applied to it, tried first. Seed: each
+     card a template proved counts once as a win for its patterns in its error class, so the ranking starts from what the
+     library knows, not from zero. ---------- */
+  function shapeLine(t) { return String(t).replace(/\d+(\.\d+)?/g, "#").replace(/\s+/g, " ").trim(); }
+  function toks(t) { return String(t).match(/\w+|\s+|[^\s\w]+/g) || []; }
+  function replayPatterns(ctx, cards) {
+    var out = [];
+    (cards || []).forEach(function (card) {
+      if (!card || card.lang !== ctx.lang || card.wrong == null || card.fixed == null) return;
+      var w = String(card.wrong).split("\n"), f = String(card.fixed).split("\n");
+      if (w.length !== f.length || w.length > 6) return;
+      w.forEach(function (wl, k) {
+        var fl = f[k]; if (wl === fl || !wl.trim()) return;
+        var tw = toks(wl), tf = toks(fl), a = 0, z = 0;
+        while (a < tw.length && a < tf.length && tw[a] === tf[a]) a++;
+        while (z < tw.length - a && z < tf.length - a && tw[tw.length - 1 - z] === tf[tf.length - 1 - z]) z++;
+        var key = shapeLine(wl);
+        ctx.prog.forEach(function (F) {
+          F.L.forEach(function (L, i) {
+            if (shapeLine(L) !== key) return;
+            var tl = toks(L.trim()), lead = indentOf(L); if (tl.length !== toks(wl.trim()).length) return;
+            var tw2 = toks(wl.trim()), a2 = a - (toks(wl).length - tw2.length);   /* the same span, measured without the indent */
+            if (a2 < 0) return;
+            var text = lead + tl.slice(0, a2).concat(tf.slice(a, tf.length - z), tl.slice(tl.length - z)).join("");
+            var c = replaceLine("replay", "the change of card " + (card.id || "?") + " (" + short(wl) + " -> " + short(fl) + ")", F, i + 1, text, 0.5);
+            if (c) out.push(c);
+          });
+        });
+      });
+    });
+    return out;
+  }
+  function seedFromCards(cards) {
+    var p = priors(), done = p.__cards = p.__cards || {}, n = 0;
+    (cards || []).forEach(function (card) {
+      var via = String((card && card.tools && card.tools.repair) || ""), id = card && card.id;
+      if (!id || done[id] || via.indexOf("template:") !== 0) return;
+      done[id] = 1; n++;
+      var cls = errClass({ text: (card.error && card.error.text) || "" });
+      via.slice(9).split("+").forEach(function (pat) { learn(card.lang, cls, pat, 1); });
+    });
+    var ids = Object.keys(done); if (ids.length > 2000) ids.slice(0, ids.length - 2000).forEach(function (k) { delete done[k]; });
+    return n;
+  }
   function candidates(caseLike, error) {
     var prog = progOf(caseLike), lang = caseLike.lang, text = String((error && error.text) || "");
     if (!FAM[lang] || !prog.length) return [];
@@ -796,7 +841,7 @@
     prog.forEach(function (F) { byFile[F.path] = F; });
     var ctx = { lang: lang, prog: prog, text: text, ranked: ranked, first: locations(text, prog)[0] || null,
                 file: function (p) { return byFile[p]; }, top: function (k) { return ranked.filter(function (h) { return h.w > 1; }).slice(0, k); } };
-    var tier0 = [];
+    var tier0 = replayPatterns(ctx, caseLike.cards);
     tier0 = tier0.concat(namePatterns(ctx), importPatterns(ctx));
     if (isSyntax(text) || (error && /build/.test(String(error.phase || "")))) tier0 = tier0.concat(syntaxPatterns(ctx));
     tier0 = tier0.concat(nullPatterns(ctx), typePatterns(ctx), lonePatterns(ctx));
@@ -876,13 +921,14 @@
     if (!S || typeof S.verify !== "function") return Promise.resolve({ ok: false, files: null, tries: 0, pattern: "", error: "MeridianSandbox is not loaded." });
     var budget = Math.max(1, Number(opts.budget) || budgetFor(caseObj)), onTry = typeof opts.onTry === "function" ? opts.onTry : function () { };
     var stopped = typeof opts.stop === "function" ? opts.stop : function () { return false; };
+    if (opts.cards && opts.cards.length) seedFromCards(opts.cards);
     var width = Math.max(1, Math.min(2, (S.sessions && S.sessions().limit) || 1)), expect = String(caseObj.expect == null ? "" : caseObj.expect);
     var start = (caseObj.files || []).map(function (f) { return { path: f.path, text: String(f.broken == null ? "" : f.broken) }; });
     var tries = 0, seen = {}, win = null, fatal = null, frontier = [], best = null, base = -1;   /* best: the furthest a failed run got */
     seen[start.map(function (f) { return f.text; }).join("\u0000")] = 1;
 
     function explore(st, depth, cap) {
-      var list = candidates({ lang: caseObj.lang, files: st.files, expect: expect }, st.error).filter(function (c) {
+      var list = candidates({ lang: caseObj.lang, files: st.files, expect: expect, cards: opts.cards }, st.error).filter(function (c) {
         var k = c.files.map(function (f) { return f.text; }).join("\u0000"); if (seen[k]) return false; seen[k] = 1; return true;
       });
       var idx = 0, busy = 0, used = 0, found = [];
@@ -948,7 +994,7 @@
   /* what the templates learned: [{ lang, cls, pattern, wins, runs, rate }] best first */
   function learned() {
     var p = priors(), out = [];
-    Object.keys(p).forEach(function (k) { var a = k.split("|"); Object.keys(p[k]).forEach(function (b) { var st = p[k][b]; out.push({ lang: a[0], cls: a[1], pattern: b, wins: st[0], runs: st[1], rate: (st[0] + 1) / (st[1] + 2) }); }); });
+    Object.keys(p).forEach(function (k) { var a = k.split("|"); if (a.length !== 2) return; Object.keys(p[k]).forEach(function (b) { var st = p[k][b]; out.push({ lang: a[0], cls: a[1], pattern: b, wins: st[0], runs: st[1], rate: (st[0] + 1) / (st[1] + 2) }); }); });
     return out.sort(function (x, y) { return y.rate - x.rate || y.runs - x.runs; });
   }
   var API = { candidates: candidates, repair: repair, localize: localize, budgetFor: budgetFor, learned: learned, _errorFrom: errorFrom };

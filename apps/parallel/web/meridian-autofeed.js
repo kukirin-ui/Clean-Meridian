@@ -365,7 +365,13 @@
      model gets the case. A missing module or a Sandbox error is not a verdict: the model still gets its turn. */
   function templates(r, n, c) {
     var M = W.MeridianRepair; if (!M || typeof M.repair !== "function") return Promise.resolve({ fix: null, tries: 0 });
-    return M.repair(c, { stop: function () { return !r.on; }, onTry: function (t) { emit("try", Object.assign({ id: c.id }, t, { cycle: n })); } }).then(function (res) {
+    /* 2.6.26: Core's proven cards for this kind of error go with the templates (replayed first, and they seed the ranking) */
+    var L = W.MeridianLibrary, cardsP = L && typeof L.search === "function"
+      ? Promise.resolve(L.search(signature(c) + " " + String((c.error && c.error.text) || "").slice(0, 200), { lang: c.lang, limit: 12 })).catch(function () { return []; })
+      : Promise.resolve([]);
+    return cardsP.then(function (cards) {
+      return M.repair(c, { cards: cards || [], stop: function () { return !r.on; }, onTry: function (t) { emit("try", Object.assign({ id: c.id }, t, { cycle: n })); } });
+    }).then(function (res) {
       if (!res.ok) { if (res.error) emit("error", { n: n, id: c.id, stage: "repair", message: res.error }); return { fix: null, tries: res.tries || 0, best: res.best || null }; }
       return { tries: res.tries, fix: { files: res.files, changed: true, by: "template", pattern: res.pattern, model: "", tries: res.tries,
                note: "Fix template " + res.pattern + ": " + res.desc + " (" + res.tries + " Sandbox runs).",
