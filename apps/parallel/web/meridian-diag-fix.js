@@ -785,7 +785,9 @@
         else {
           var codeish = raw.split(/\n/).filter(function(l){ return /[{};=]|function |def |class |int |void |return /.test(l); }).join("\n");
           if (codeish.length > 40) { raw = "```\n" + codeish + "\n```"; }
-          else { var t = unchanged(files, "Model returned only thinking, no code.", ctx.slice); t.model = r.model; t.thinking = raw.slice(0, 800); audit({ kind: "thinking-only", model: r.model, len: raw.length }); return tag(t); }
+          else { var t = unchanged(files, "Model returned only thinking, no code.", ctx.slice); t.model = r.model; t.thinking = raw.slice(0, 800); audit({ kind: "thinking-only", model: r.model, len: raw.length });
+          try { var c = JSON.parse(localStorage.getItem("md-measure") || "{}"); c.thinkingOnly = (c.thinkingOnly||0)+1; localStorage.setItem("md-measure", JSON.stringify(c)); } catch(e) {}
+          return tag(t); }
         }
       }
       var parsed = parseReply(raw, ctx);
@@ -800,6 +802,7 @@
       var note = "Edited " + (res.applied.join(", ") || "nothing") + (res.refused.length ? "; refused (outside the lines shown, overlapping, or in a file that may not change) " + res.refused.join(", ") : "") +
         "." + (ctx.role !== "fixer" ? " By line " + ROLE_N[ctx.role] + "." : "") +
         (parsed.cause ? " The model's reading: " + parsed.cause.replace(/([^.!?])$/, "$1.") : "") + " Not verified yet.";
+      try { var c = JSON.parse(localStorage.getItem("md-measure") || "{}"); c.modelReturned = (c.modelReturned||0)+1; if (res.applied.length) c.modelApplied = (c.modelApplied||0)+1; localStorage.setItem("md-measure", JSON.stringify(c)); } catch(e) {}
       return tag({ files: out, note: note, slice: ctx.slice, changed: res.applied.length > 0, model: r.model, format: ctx.mode, key: key });
     }, function (e) { return tag(unchanged(files, String(e && e.message || e), ctx.slice)); });
   }
