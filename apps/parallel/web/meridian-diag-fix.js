@@ -355,6 +355,20 @@
   }
   function oneLine(t) { t = String(t || "").replace(/\s+/g, " ").trim(); return t.length > 120 ? t.slice(0, 117) + "..." : t; }
   /* x: { mode, regions, ok, role, goal, history, lessons, debug } (all optional) */
+  function modelProfile(name) {
+    var n = (name || "").toLowerCase();
+    var isReason = /deepcoder|r1|reason|think|o1|qwq/.test(n);
+    var isCoder = /coder|code/.test(n) && !isReason;
+    var size = 0;
+    var m = n.match(/([0-9.]+)b/);
+    if (m) size = parseFloat(m[1]);
+    var preset = "default";
+    if (isReason && size && size <= 2) preset = "reason-small";
+    else if (isReason) preset = "reason";
+    else if (isCoder) preset = "coder";
+    return { isReason: isReason, isCoder: isCoder, size: size, preset: preset };
+  }
+  function presetOn() { try { return localStorage.getItem("md-preset") !== "off"; } catch (e) { return true; } }
   function prompt(c, files, sl, reading, knowledge, x) {
     x = x || {};
     var lang = LABEL[c.lang] || c.lang, parts = [], ok = x.ok || function () { return true; };
@@ -374,7 +388,14 @@
     parts.push((x.goal || "Fix the cause of the failure.") +
       (may.length < files.length ? " Only " + may.join(", ") + " may change; the other files are shown for reference and stay as they are." : ""));
     parts.push(replyPart(c, x.mode, may, regs));   /* last, so the last thing the model reads is the form */
-    return { system: SYSTEMS[x.role] || SYSTEMS.fixer, user: parts.join("\n\n") };
+    var prof = modelProfile(x.model);
+    var usePreset = presetOn();
+    var sys = (usePreset && prof.isReason) ? "" : (SYSTEMS[x.role] || SYSTEMS.fixer);
+    var user = parts.join("\n\n");
+    if (usePreset && prof.isReason) {
+      user = "Start your reply with <think>\\n. Reason about the bug. Close with </think>. Then put the corrected code in one ``` block and stop.\n\n" + user;
+    }
+    return { system: sys, user: user, isReason: prof.isReason, preset: usePreset ? prof.preset : "default" };
   }
   /* the reply form as a GBNF grammar for llama-server: a CAUSE line, then 1..n blocks, each a header naming one of the
      targets and one fenced block that cannot hold ``` (so the block ends where the model means it to) */
@@ -525,7 +546,7 @@
   function until(p) { return Math.min(Date.now() + ASK_MS, p.deadline || Infinity); }
   function askCore(p, eng) {
     var id = "fx" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), who = p.label || "Chat's model", lim = until(p);
-    var body = { model: eng.name || "local", stream: false, temperature: p.temperature != null ? p.temperature : 0.2, max_tokens: p.maxTokens || 2048,
+    var body = { model: eng.name || "local", stream: false, temperature: p.temperature != null ? p.temperature : (p.preset === "reason-small" || p.preset === "reason" ? 0.6 : p.preset === "coder" ? 0.2 : 0.2), max_tokens: p.maxTokens || 2048,
       /* 2.6.21: llama-server stops writing by itself before our deadline. A request we give up on otherwise keeps the
          model's only slot busy until max_tokens, and every request behind it times out too. llama-server applies the
          limit to the writing phase once the answer has a line break. */
@@ -657,7 +678,11 @@
       if (!eng) return Promise.reject(new Error("No model is picked for line " + ROLE_N[role] + " in Chat › Tweaks › Pipeline."));
       if (!coreInstalled()) return Promise.reject(new Error(CORE_NEED));
       p = Object.assign({}, p, { label: "Line " + ROLE_N[role] + " (" + (eng.name || role) + ")" });
-      if (eng.think) p = Object.assign(p, { grammar: p.think_grammar || p.grammar, think: true, maxTokens: (p.maxTokens || 2048) + 3000 });   /* 2.6.21: was +6000, longer than a 2B model can think in the time it has */
+      if (eng.think) {
+        var base = p.maxTokens || 2048;
+        var ctxLeft = Math.max(1024, (eng.ctx || 8192) - 1500);
+        p = Object.assign(p, { grammar: p.think_grammar || p.grammar, think: true, maxTokens: Math.min(base + 3000, ctxLeft) });
+      }   /* 2.6.21: was +6000, longer than a 2B model can think in the time it has */
       return askLine(p, eng, role).then(function (r) { return { text: r, model: role + ":" + (eng.name || "local") }; });
     }
     if (eng && coreInstalled()) return askLine(Object.assign({}, p, { label: "Line 1 (" + (eng.name || "Chat's model") + ")" }), eng, "fixer").then(function (r) { return { text: r, model: "chat:" + (eng.name || "local") }; });
@@ -752,7 +777,9 @@
     return ask(Object.assign({}, ctx.p, { temperature: temp }), ctx.role).then(function (r) {
       var raw = String(r.text || "");
       if (isGarbage(raw)) { var g = unchanged(files, "Model returned a placeholder, not code.", ctx.slice); g.model = r.model; audit({ kind: "reject", reason: "garbage", model: r.model }); return tag(g); }
-      if (raw.length > 4000 && !/```/.test(raw)) {
+      var thinkEnd = raw.indexOf("</think>");
+      if (thinkEnd >= 0) { raw = raw.slice(thinkEnd + 8); }
+      if (!/```/.test(raw)) {
         var m = raw.match(/```[\s\S]*?```/);
         if (m) { raw = m[0]; }
         else {
