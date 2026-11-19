@@ -397,6 +397,14 @@
   }
 
   /* ---------- the reply -> edits [{ file, a, b, lines }] ---------- */
+  
+  /* 2.6.39: reject replies that are instructions or placeholders, not real code */
+  function isGarbage(reply) {
+    var t = String(reply || "");
+    if (/<the corrected|<what is wrong|<one sentence>|<file name>|<its number>/i.test(t)) return true;
+    if (/\b(the corrected code|insert the fixed|replace with the)\b/i.test(t) && t.indexOf("```") < 0) return true;
+    return false;
+  }
   function stripThink(t) { return String(t || "").replace(/\r/g, "").replace(/<think>[\s\S]*?(<\/think>|$)/g, ""); }
   /* the block's lines; line numbers a model copied from the prompt ("12| x = 1") come off when every line has one */
   function unnumber(body) {
@@ -732,7 +740,7 @@
     var files = ctx.files.map(function (f) { return { path: f.path, L: f.L.slice() }; });
     function tag(res) { res.cards = ctx.cards; res.temperature = temp; res.role = ctx.role; return res; }
     return ask(Object.assign({}, ctx.p, { temperature: temp }), ctx.role).then(function (r) {
-      var raw = String(r.text || ""), parsed = parseReply(raw, ctx);
+      var raw = String(r.text || ""); if (isGarbage(raw)) { var g = unchanged(files, "Model returned a placeholder, not code.", ctx.slice); g.model = r.model; return tag(g); } var parsed = parseReply(raw, ctx);
       if (!parsed.edits.length) { var u = unchanged(files, parsed.why, ctx.slice); u.model = r.model; u.reply = raw.slice(0, 2000); return tag(u); }
       var res = applyEdits(files, parsed.edits.map(function (e) { var f = fileOf(files, e.file); return !f ? e : ctx.mode === "whole" ? wholeEnd(e, f) : tidy(e, f); }), ctx.sl, ctx.ok);
       var out = textsOf(files), key = res.applied.length ? keyOf(ctx.base, out) : "";
