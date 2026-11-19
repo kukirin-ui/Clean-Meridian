@@ -715,7 +715,8 @@
         }
       }
       ctx.p = prompt(c, files, sl, readingOf(c), kn.text, { mode: mode, regions: regs, ok: ok, role: role, goal: o.goal || GOALS[role], history: history, lessons: o.lessons, debug: o.debug });
-      if (top3txt) ctx.p.user = (ctx.p.user || '') + top3txt;\n      ctx.p.grammar = grammarFor(c.lang, mode, targets(ctx));
+      if (top3txt) ctx.p.user = (ctx.p.user || '') + top3txt;
+      ctx.p.grammar = grammarFor(c.lang, mode, targets(ctx));
       ctx.p.think_grammar = grammarFor(c.lang, mode, targets(ctx), true);
       if (o.deadline) ctx.p.deadline = o.deadline;
       ctx.p.maxTokens = Math.max(512, Math.min(6144, lines * 12 + 300));
