@@ -399,6 +399,16 @@
   /* ---------- the reply -> edits [{ file, a, b, lines }] ---------- */
   
   /* 2.6.39: reject replies that are instructions or placeholders, not real code */
+  
+  /* 2.6.40: append-only audit of every repair attempt */
+  function audit(ev) {
+    try {
+      var k = "md-audit-v1", a = JSON.parse(localStorage.getItem(k) || "[]");
+      a.push(Object.assign({ t: Date.now() }, ev));
+      if (a.length > 2000) a = a.slice(-2000);
+      localStorage.setItem(k, JSON.stringify(a));
+    } catch (e) { }
+  }
   function isGarbage(reply) {
     var t = String(reply || "");
     if (/<the corrected|<what is wrong|<one sentence>|<file name>|<its number>/i.test(t)) return true;
@@ -740,7 +750,12 @@
     var files = ctx.files.map(function (f) { return { path: f.path, L: f.L.slice() }; });
     function tag(res) { res.cards = ctx.cards; res.temperature = temp; res.role = ctx.role; return res; }
     return ask(Object.assign({}, ctx.p, { temperature: temp }), ctx.role).then(function (r) {
-      var raw = String(r.text || ""); if (isGarbage(raw)) { var g = unchanged(files, "Model returned a placeholder, not code.", ctx.slice); g.model = r.model; return tag(g); } var parsed = parseReply(raw, ctx);
+      var raw = String(r.text || "");
+      if (isGarbage(raw)) { var g = unchanged(files, "Model returned a placeholder, not code.", ctx.slice); g.model = r.model; audit({ kind: "reject", reason: "garbage", model: r.model }); return tag(g); }
+      var parsed = parseReply(raw, ctx);
+      if (parsed.edits.length && parsed.edits.every(function (e) { return !e.lines || !e.lines.some(function (l) { return l.trim() && !/^\s*\/\//.test(l) && !/^\s*#/.test(l); }); })) {
+        var cmt = unchanged(files, "Model returned only comments.", ctx.slice); cmt.model = r.model; audit({ kind: "reject", reason: "comments", model: r.model }); return tag(cmt);
+      }
       if (!parsed.edits.length) { var u = unchanged(files, parsed.why, ctx.slice); u.model = r.model; u.reply = raw.slice(0, 2000); return tag(u); }
       var res = applyEdits(files, parsed.edits.map(function (e) { var f = fileOf(files, e.file); return !f ? e : ctx.mode === "whole" ? wholeEnd(e, f) : tidy(e, f); }), ctx.sl, ctx.ok);
       var out = textsOf(files), key = res.applied.length ? keyOf(ctx.base, out) : "";
