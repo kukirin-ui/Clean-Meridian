@@ -401,6 +401,16 @@
     };
     var done = function (fx, v, word, tries) {
       steps.push(word + (tries > 1 ? " ×" + tries : "") + (v.pass ? " ✓" : " ✗" + why(fx, v)));
+      /* Calibration learns only from the Sandbox verdict, never from the model's confidence or its own claims. */
+      try {
+        var D = W.MeridianDiag, MI = D && D.fix && D.fix.modelIntelligence;
+        if (MI && typeof MI.recordOutcome === "function" && fx && fx.changed && fx.model && !fx.pattern && v && !v.error && !v.skipped) {
+          /* Only a real Sandbox execution of a model-produced candidate counts. Missing answers, template-only
+             repairs, repeated patches and Sandbox infrastructure errors must not train model calibration. */
+          var role = word === "1" ? "fixer" : word === "2" ? "helper" : word === "3" ? "judge" : String(word || "fixer");
+          MI.recordOutcome({ role: role, model: fx.model, passed: v.pass === true, changed: true, tries: tries || 1 });
+        }
+      } catch (e) { /* advisory metrics must never interrupt a verified repair */ }
       fx.steps = steps.join(" · ") + (repeats ? " · " + repeats + " repeat" + (repeats > 1 ? "s" : "") + " not run" : ""); return { fix: fx, v: v };
     };
     var skipped = function (prev, word, reason) {

@@ -318,13 +318,13 @@
   /* the fix ladder (2.6.13): what each step is asked */
   var GOALS = {
     fixer: "",
-    helper: "The fixer model could not fix this; its attempts and their results are above. Look at the problem from another side: read the error and the debugger's values again, find the real cause (it may be somewhere the fixer did not look), then fix it.",
-    judge: "Two models could not fix this; both attempts, what each did and the debugger's values are above. Compare them, decide what is really wrong, and write the final fix."
+    helper: "Take an independent second pass. Treat earlier attempts as hypotheses, not facts. Read the original error, code, ICM evidence and debugger values again; identify a plausible alternative root cause, avoid every failed change listed above, and provide a distinct repair when the evidence supports one.",
+    judge: "Act as an independent final reviewer. Compare the original failure, every prior candidate and its actual Sandbox result. Do not trust a model's explanation or confidence. Reject unsupported assumptions, identify the best evidence-backed root cause, and provide a repair only when the evidence supports it."
   };
   var SYSTEMS = {
     fixer: "You fix bugs in programs. You answer only in the reply form you are given.",
-    helper: "You are a second debugger. Another model failed to fix this program. You find the real cause and fix it. You answer only in the reply form you are given.",
-    judge: "You are the last debugger. Two models failed to fix this program. You weigh their attempts and the real values, then fix it. You answer only in the reply form you are given."
+    helper: "You are an independent second debugger. Earlier attempts are hypotheses, not facts. Find an alternative evidence-backed cause, avoid failed changes, and answer only in the reply form you are given.",
+    judge: "You are an independent final reviewer. Compare candidate changes against actual Sandbox evidence; do not trust model confidence or explanations. Reject unsupported fixes and answer only in the reply form you are given."
   };
   /* the names a code block of this language may carry (```python); a block tagged for another language (```json) is not
      code for this program */
@@ -367,6 +367,85 @@
     else if (isReason) preset = "reason";
     else if (isCoder) preset = "coder";
     return { isReason: isReason, isCoder: isCoder, size: size, preset: preset };
+  }
+  /* ---------- model intelligence: model-agnostic orchestration, context budgeting and measured outcomes ----------
+     This layer never owns knowledge and never promotes a fix. Core remains authoritative; Sandbox verdicts are the
+     only source of success labels. Metrics are advisory and stored locally, with no model prompt or source code. */
+  var MODEL_METRICS_KEY = "md-model-calibration-v1";
+  function metricRead() {
+    try { var x = JSON.parse(localStorage.getItem(MODEL_METRICS_KEY) || "{}"); return x && typeof x === "object" ? x : {}; }
+    catch (e) { return {}; }
+  }
+  function metricWrite(x) { try { localStorage.setItem(MODEL_METRICS_KEY, JSON.stringify(x)); return true; } catch (e) { return false; } }
+  function modelName(role, name) {
+    var n = String(name || "unknown").trim();
+    /* The ladder reports chat:<name>, helper:<name>, and judge:<name>; settings store only <name>. */
+    n = n.replace(/^(?:chat|fixer|helper|judge):/i, "");
+    return n.toLowerCase().replace(/[^a-z0-9._:+-]/g, "_").slice(0, 100) || "unknown";
+  }
+  function modelKey(role, name) { return String(role || "fixer") + "|" + modelName(role, name); }
+  function recordModelOutcome(info) {
+    info = info || {}; var role = /^(fixer|helper|judge)$/.test(String(info.role || "")) ? String(info.role) : "fixer";
+    var name = String(info.model || "unknown").slice(0, 120), key = modelKey(role, name), all = metricRead();
+    var m = all[key] || { role: role, model: modelName(role, name), attempts: 0, passed: 0, failed: 0, changed: 0, lastAt: 0 };
+    m.attempts = Math.max(0, Number(m.attempts) || 0) + 1;
+    if (info.passed === true) m.passed = (Number(m.passed) || 0) + 1; else m.failed = (Number(m.failed) || 0) + 1;
+    if (info.changed === true) m.changed = (Number(m.changed) || 0) + 1;
+    m.lastAt = Date.now(); m.lastOutcome = info.passed === true ? "sandbox-pass" : "sandbox-fail";
+    m.lastTries = Math.max(1, Math.min(100, Math.round(Number(info.tries) || 1)));
+    all[key] = m;
+    /* Keep calibration bounded on long-running phones; evict oldest model-role rows, never Core cards. */
+    var keys = Object.keys(all);
+    if (keys.length > 64) keys.sort(function (a, b) { return (Number(all[a].lastAt) || 0) - (Number(all[b].lastAt) || 0); }).slice(0, keys.length - 64).forEach(function (k) { delete all[k]; });
+    metricWrite(all);
+    return calibrationRow(m);
+  }
+  function calibrationRow(m) {
+    var n = Number(m.attempts) || 0, p = Number(m.passed) || 0;
+    return { role: m.role, model: m.model, attempts: n, passed: p, failed: Number(m.failed) || 0,
+      changed: Number(m.changed) || 0, reliability: (p + 1) / (n + 2), evidence: n >= 5 ? "measured" : "provisional", lastAt: m.lastAt || 0 };
+  }
+  function calibration() { var all = metricRead(); return Object.keys(all).map(function (k) { return calibrationRow(all[k]); }).sort(function (a, b) { return b.reliability - a.reliability || b.attempts - a.attempts; }); }
+  function taskComplexity(task) {
+    task = task || {}; var files = Array.isArray(task.files) ? task.files : [], lines = 0;
+    files.forEach(function (f) { lines += String(f.broken == null ? f.text || "" : f.broken).split("\n").length; });
+    var error = String(task.error && task.error.text || task.error || "");
+    var score = (files.length > 1 ? 2 : 0) + (lines > 300 ? 2 : lines > 100 ? 1 : 0) + (error.length > 1200 ? 1 : 0) + (task.run && task.run.build ? 1 : 0);
+    return { score: score, level: score >= 4 ? "high" : score >= 2 ? "medium" : "low", files: files.length, lines: lines, errorChars: error.length };
+  }
+  function recommendModels(task) {
+    var available = roles(), complexity = taskComplexity(task), rows = calibration(), out = [];
+    ["fixer", "helper", "judge"].forEach(function (role) {
+      if (!available[role]) return;
+      var e = roleEngine(role), name = e && e.name || (role === "fixer" && onlineReady() ? "online" : "custom"), profile = modelProfile(name);
+      var row = rows.filter(function (x) { return x.role === role && modelKey(role, x.model) === modelKey(role, name); })[0];
+      out.push({ role: role, model: name, preset: profile.preset, context: Number(e && e.ctx) || null,
+        measuredReliability: row && row.evidence === "measured" ? row.reliability : null,
+        calibration: row ? row.evidence : "unmeasured", recommended: role === "fixer" || (complexity.level !== "low" && role === "helper") || (complexity.level === "high" && role === "judge") });
+    });
+    return { complexity: complexity, models: out, policy: "Role responsibilities and the fixer→helper→judge validation ladder are fixed; calibration is advisory only." };
+  }
+  function fitModelContext(p, eng, role) {
+    /* Respect the model's declared context, including small contexts; never silently pretend it has 2K/8K. */
+    var declared = Number(eng && eng.ctx), ctx = isFinite(declared) && declared > 0 ? Math.max(256, Math.floor(declared)) : 8192;
+    var reserve = Math.min(4096, Math.max(128, Math.floor(ctx * 0.22)));
+    var maxInput = ctx - reserve, user = String(p.user || ""), system = String(p.system || "");
+    /* Conservative source-code estimate (roughly 3 chars/token) plus message framing. It is a guard, not tokenizer output. */
+    var tokens = Math.ceil((user.length + system.length) / 3) + 32;
+    /* Trim only optional debugger detail first. ICM knowledge, code, recent failed attempts and reply contract stay intact. */
+    if (tokens > maxInput) {
+      user = user.replace(/What the debugger saw when it ran the program \(real values, not guesses\):\n([\s\S]*?)(?=\n\n|$)/, function (whole, detail) {
+        return "What the debugger saw (compact):\n" + detail.slice(0, 900) + (detail.length > 900 ? "\n[debugger detail compacted to fit model context]" : "");
+      });
+      tokens = Math.ceil((user.length + system.length) / 3) + 32;
+    }
+    if (tokens > maxInput) {
+      return { ok: false, why: "Context budget exceeded for " + (eng && eng.name || role) + ": prompt needs about " + tokens + " tokens, available input budget is " + maxInput + ". No Core cards or code were silently dropped; reduce the selected code/context or choose a larger-context model.", context: ctx, inputTokens: tokens, maxInput: maxInput };
+    }
+    var outTokens = Math.max(128, Math.min(Number(p.maxTokens) || 2048, ctx - tokens - 128));
+    var out = Object.assign({}, p, { user: user, maxTokens: outTokens });
+    return { ok: true, request: out, context: ctx, inputTokens: tokens, maxInput: maxInput, outputTokens: out.maxTokens,
+      estimated: true, estimator: "conservative-3-char" };
   }
   function presetOn() { try { return localStorage.getItem("md-preset") !== "off"; } catch (e) { return true; } }
   function prompt(c, files, sl, reading, knowledge, x) {
@@ -692,6 +771,9 @@
   function dropErr(who, raw) { var x = new Error(who + " stopped before it finished answering: its server was stopped or killed for memory (" + String(raw).replace(/com\.android\.okhttp\.Address@\w+/g, "the model server").slice(0, 120) + ")."); x.dropped = true; return x; }
   /* ask once; a server that is not running or went away mid-answer is loaded and asked once more */
   function askLine(p, eng, role) {
+    var fit = fitModelContext(p, eng, role);
+    if (!fit.ok) return Promise.reject(new Error(fit.why));
+    p = fit.request;
     return askCore(p, eng).catch(function (e) {
       if (!dropped(e) || Date.now() > until(p) - 15000) throw e;
       return line(role).then(function (w) {
@@ -903,6 +985,8 @@
   D.fix = { setModel: setModel, slice: function (c) { var f = (c.files || []).map(function (x) { return { path: String(x.path), L: String(x.broken || "").split("\n") }; }); return makeSlice(c, f); },
             parse: function (raw, ctx) { return parseReply(raw, ctx); }, prepare: function (c, o) { return prepare(c, o || {}); }, prompt: prompt, grammar: grammarFor, temps: TEMPS.slice(),
             roles: roles, line: line, lineDone: lineDone, coreWait: coreWait, coreNeed: CORE_NEED,
+            modelIntelligence: { recommend: recommendModels, complexity: taskComplexity, calibration: calibration, recordOutcome: recordModelOutcome,
+              contextBudget: function (p, role) { var e = roleEngine(role || "fixer"); return fitModelContext(p || {}, e, role || "fixer"); } },
             audit: function () { return auditRead().slice(); }, verifyAudit: verifyAudit,
             recordAudit: function (event) { return audit(event); },
             /* file:line places an error names, innermost first for a Python traceback; files: [{ path }] */
