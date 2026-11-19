@@ -89,6 +89,23 @@ public class LibCardsTest {
         assertFalse(LibCards.score(t, "x", "", "", "", 1) > 0.5);
     }
 
+
+    @Test public void threeIndependentProvenSolutionsForOneErrorRemainThreeCards() {
+        String sig = "TypeError: cannot read property length";
+        LibCards.Card a = LibCards.check(card("javascript", sig, "if (value) return value.length;"), "parallel", 10);
+        LibCards.Card b = LibCards.check(card("javascript", sig, "return value?.length ?? 0;"), "chat", 11);
+        LibCards.Card c = LibCards.check(card("javascript", sig, "return Array.isArray(value) ? value.length : 0;"), "nullcloud", 12);
+        assertNotEquals(a.id, b.id);
+        assertNotEquals(a.id, c.id);
+        assertNotEquals(b.id, c.id);
+        assertEquals("proven", a.m.get("tier"));
+        assertEquals("proven", b.m.get("tier"));
+        assertEquals("proven", c.m.get("tier"));
+        assertTrue(((Map<?, ?>) a.m.get("icm")).get("intent") instanceof String);
+        assertTrue(((Map<?, ?>) b.m.get("icm")).get("context") instanceof String);
+        assertTrue(((Map<?, ?>) c.m.get("icm")).get("method") instanceof String);
+    }
+
     /* 2.6.31: lessons, a change a model tried that the Sandbox refused */
     private static String lesson(String wrong, String tried, String outcome) {
         return "{\"kind\":\"lesson\",\"tier\":\"failed\",\"lang\":\"python\",\"error\":{\"signature\":\"python: RecursionError: maximum recursion depth exceeded\",\"text\":\"Traceback\"},"

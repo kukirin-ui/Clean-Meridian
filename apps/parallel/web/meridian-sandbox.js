@@ -273,6 +273,21 @@
              out: out1, err: err1, cut: ob > OUT_CAP, outBytes: ob };
   }
   function fail(msg, ms) { return { ok: false, exit: null, out: "", err: String(msg), ms: ms || 0, timedOut: false, phase: "build", cut: false, error: String(msg) }; }
+  function auditEvent(event) {
+    try {
+      var fn = W.MeridianDiag && W.MeridianDiag.fix && W.MeridianDiag.fix.recordAudit;
+      if (typeof fn !== "function") return Promise.resolve({ ok: false, error: "The repair audit service is unavailable." });
+      return Promise.resolve(fn(event)).then(function (r) {
+        return r && r.ok === true ? r : { ok: false, error: r && r.error || "The audit event was not persisted." };
+      }, function (e) { return { ok: false, error: String(e && e.message || e) }; });
+    } catch (e) { return Promise.resolve({ ok: false, error: String(e && e.message || e) }); }
+  }
+  function sha256Hex(value) {
+    if (!W.crypto || !W.crypto.subtle || typeof W.TextEncoder !== "function") return Promise.reject(new Error("WebCrypto SHA-256 is unavailable."));
+    return W.crypto.subtle.digest("SHA-256", new W.TextEncoder().encode(String(value == null ? "" : value))).then(function (b) {
+      return Array.prototype.map.call(new Uint8Array(b), function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+    });
+  }
 
   function normFiles(files) {
     var out = [], seen = {};
@@ -295,19 +310,36 @@
     var build = String(o.build || "").trim(), lines = lineCount(nf.files), dt = timeouts(o.lang, lines);
     var rt = clampInt(o.timeoutS, 1, 600, dt.run), bt = clampInt(o.buildTimeoutS, 5, 1200, dt.build);
     var mem = clampInt(o.memMB, 32, 4096, 512), bmem = Math.max(mem, BUILD_MEM[o.lang] || 768);
-    return session(function () {
-      var id = newId(), key = randomKey(), jobMax = (bt + rt + 90) * 1000;
-      var runCmd = INSTALL_CHECK + "d=" + inDir(id) + "\nmkdir -p \"$d\" && printf %s '" + b64(build) + "' > \"$d/build\" && printf %s '" + b64(cmd) + "' > \"$d/cmd\" || exit 3\n" +
-        "sh \"$S\" run " + id + " " + key + " " + (build ? bt : 0) + " " + rt + " " + mem + " " + bmem + " " + OUT_CAP + " " + ERR_CAP + "\n";
-      return upload(id, key, nf.files, 120000)
-        .then(function () { return runJob(runCmd, jobMax); })
-        .then(function (r) {
-          var p = parseRun(r.out, key);
-          if (!p) { wipe(id); return fail("The Sandbox printed no result: " + tail(r.out, 300), Date.now() - t0); }
-          p.ok = p.phase === "run" && p.exit === 0 && !p.timedOut;
-          return p;
-        }, function (e) { wipe(id); return fail(e && e.message || e, Date.now() - t0); });
-    });
+    var auditId = "sandbox-" + Date.now().toString(36) + "-" + randomKey().slice(0, 8);
+    return Promise.all([sha256Hex(cmd), build ? sha256Hex(build) : Promise.resolve("")]).then(function (hashes) {
+      return auditEvent({ kind: "sandbox-start", runId: auditId, language: o.lang, fileCount: nf.files.length, lines: lines,
+        hasBuild: !!build, commandHash: hashes[0], buildHash: hashes[1], timeoutS: rt, buildTimeoutS: bt, memMB: mem });
+    }).then(function (saved) {
+      if (!saved.ok) return fail("Sandbox was not started because its audit event could not be persisted: " + (saved.error || "unknown audit error"), Date.now() - t0);
+      return session(function () {
+        var id = newId(), key = randomKey(), jobMax = (bt + rt + 90) * 1000;
+        var runCmd = INSTALL_CHECK + "d=" + inDir(id) + "\nmkdir -p \"$d\" && printf %s '" + b64(build) + "' > \"$d/build\" && printf %s '" + b64(cmd) + "' > \"$d/cmd\" || exit 3\n" +
+          "sh \"$S\" run " + id + " " + key + " " + (build ? bt : 0) + " " + rt + " " + mem + " " + bmem + " " + OUT_CAP + " " + ERR_CAP + "\n";
+        return upload(id, key, nf.files, 120000)
+          .then(function () { return runJob(runCmd, jobMax); })
+          .then(function (r) {
+            var p = parseRun(r.out, key);
+            if (!p) { wipe(id); return fail("The Sandbox printed no result: " + tail(r.out, 300), Date.now() - t0); }
+            p.ok = p.phase === "run" && p.exit === 0 && !p.timedOut;
+            return p;
+          }, function (e) { wipe(id); return fail(e && e.message || e, Date.now() - t0); });
+      }).then(function (result) { return result; }, function (e) { return fail(e && e.message || e, Date.now() - t0); })
+        .then(function (result) {
+          return sha256Hex(result.error || result.err || "").catch(function () { return ""; }).then(function (errorHash) {
+            return auditEvent({ kind: "sandbox-finish", runId: auditId, language: o.lang, ok: !!result.ok, phase: result.phase || "unknown",
+              exit: result.exit == null ? null : result.exit, timedOut: !!result.timedOut, durationMs: result.ms || (Date.now() - t0), errorHash: errorHash })
+              .then(function (savedEnd) {
+                if (!savedEnd.ok) result.auditWarning = "Sandbox finished, but its completion event could not be persisted.";
+                return result;
+              });
+          });
+        });
+    }, function (e) { return fail("Sandbox was not started because command hashing failed: " + String(e && e.message || e), Date.now() - t0); });
   }
 
   /* fixed files for every file of the case: what the fix returned, else the broken text (a fix may skip unchanged files) */

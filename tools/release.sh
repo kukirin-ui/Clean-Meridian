@@ -12,8 +12,13 @@
 # The key and its password are not read, not needed and never touched. Only the five APKs and the checksum file are uploaded.
 # Needs: gh (logged in), python3 with python-cryptography (the same as sign-all.sh).
 set -e
+
+# The orchestrator asks once, before CI/sign/install/publish. Standalone use asks here.
+if [ "${MF_RELEASE_APPROVED:-}" != "yes" ]; then
+  [ -t 0 ] || { echo "Interactive terminal required; refusing non-interactive publish." >&2; exit 1; }
+fi
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-REPO="kukirin-ui/meridian-releases"
+REPO="${MF_RELEASE_REPO:-kukirin-ui/meridian-releases}"
 VNAME=$(sed -n 's/^versionName=//p' "$ROOT/version.properties")
 [ -n "$VNAME" ] || { echo "version.properties has no versionName" >&2; exit 1; }
 TAG="v$VNAME-beta"
@@ -111,8 +116,12 @@ echo "Answer no to stop. You can also edit the notes on GitHub after publishing.
 echo
 echo "Release $TAG on $REPO, files:"
 ls -l "$STAGE"/meridian-*.apk "$STAGE/SHA256SUMS.txt" | awk '{print "  " $5 "  " $NF}' | sed "s#$STAGE/##"
-printf "Publish? Type yes: "; read -r a
-[ "$a" = "yes" ] || { echo "Nothing was published."; exit 0; }
+if [ "${MF_RELEASE_APPROVED:-}" != "yes" ]; then
+  printf "Publish? Type yes: "; read -r a
+  [ "$a" = "yes" ] || { echo "Nothing was published."; exit 0; }
+else
+  echo "Publication approved by the single confirmation in termux-release-all.sh."
+fi
 if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
   echo "$TAG exists: replacing its files."
   gh release upload "$TAG" "$STAGE"/meridian-*.apk "$STAGE/SHA256SUMS.txt" --repo "$REPO" --clobber
@@ -122,4 +131,27 @@ else
     --title "Meridian $VNAME beta" --notes-file "$NOTES" --latest
 fi
 echo "Published: https://github.com/$REPO/releases/tag/$TAG"
-echo "Stable download links (what the website uses): https://github.com/$REPO/releases/latest/download/meridian-core.apk  (and chat, gaming, parallel, nullcloud)"
+# Verify GitHub has the exact release and all five fixed-name assets before reporting success.
+ASSETS=$(gh api "repos/$REPO/releases/tags/$TAG" --jq '[.assets[].name] | sort | join(" ")')
+for app in core chat gaming parallel nullcloud; do
+  case " $ASSETS " in *" meridian-$app.apk "*) : ;; *) echo "Release verification failed: meridian-$app.apk is missing from $TAG." >&2; exit 1 ;; esac
+done
+# Update the separate website repository's What's New page from the exact release notes.
+sh "$ROOT/tools/update-website.sh" "$NOTES" "$VNAME"
+SITE_URL="${MF_SITE_URL:-https://kukirin-ui.github.io/meridian-site}"
+command -v curl >/dev/null 2>&1 || { echo "curl is required to verify the live website." >&2; exit 1; }
+SITE_HTML=$(mktemp)
+trap 'rm -rf "$STAGE"; rm -f "$SITE_HTML"' EXIT
+# Pages deployment is asynchronous. Wait for the new version to be visible, and fail
+# visibly if the source commit was accepted but Pages has not deployed within 3 minutes.
+DEPLOYED=no
+n=0
+while [ "$n" -lt 36 ]; do
+  if curl -fsSL "$SITE_URL/whatsnew.html?release=$VNAME" -o "$SITE_HTML" 2>/dev/null && grep -q "$VNAME" "$SITE_HTML"; then DEPLOYED=yes; break; fi
+  n=$((n+1)); sleep 5
+done
+[ "$DEPLOYED" = yes ] || { echo "Release published and website source committed, but live Pages deployment did not show $VNAME within 3 minutes. Check Actions in $SITE_REPO." >&2; exit 1; }
+curl -fsSL "$SITE_URL/explore.html?release=$VNAME" -o "$SITE_HTML" || { echo "Release published and What's New deployed, but Explore page verification failed." >&2; exit 1; }
+grep -q 'kukirin-ui/meridian-releases' "$SITE_HTML" || { echo "Live Explore page does not reference meridian-releases." >&2; exit 1; }
+echo "Website deployed and verified: $SITE_URL (What's New includes $VNAME; download cards use latest release)."
+echo "Stable downloads: https://github.com/$REPO/releases/latest/download/meridian-core.apk (and chat, gaming, parallel, nullcloud)."

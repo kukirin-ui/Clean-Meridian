@@ -70,6 +70,19 @@ const caseOf = (code, expect) => SB.run({ files: [{ path: "main.py", text: code 
   ok(steps.some(s => /debugger runs the program/.test(s || "")), "no models: the debugger still runs on its own");
   off();
 
+  await D.fix.recordAudit({ kind: "sandbox-start", runId: "sandbox-test-1", language: "python", fileCount: 1, lines: 3, commandHash: "test-hash" });
+  await D.fix.recordAudit({ kind: "sandbox-finish", runId: "sandbox-test-1", language: "python", ok: true, phase: "run", exit: 0, durationMs: 12 });
+  ok(D.fix.audit().some(x => x.kind === "sandbox-start") && D.fix.audit().some(x => x.kind === "sandbox-finish"), "audit ledger accepts Sandbox lifecycle events");
+
+  const auditRows = D.fix.audit();
+  ok(auditRows.some(x => x.kind === "attempt-start") && auditRows.some(x => x.kind === "attempt-finish"), "audit records every model repair attempt lifecycle", auditRows.length + " events");
+  const auditCheck = await D.fix.verifyAudit();
+  ok(auditCheck.ok && auditCheck.count === auditRows.length, "audit hash chain verifies end-to-end", JSON.stringify(auditCheck));
+  const tampered = auditRows.slice(); tampered[0] = Object.assign({}, tampered[0], { role: "tampered" });
+  localStorage.setItem("md-audit-v2", JSON.stringify(tampered));
+  const tamperCheck = await D.fix.verifyAudit();
+  ok(!tamperCheck.ok && tamperCheck.reason === "hash-mismatch", "audit detects modified historical records", JSON.stringify(tamperCheck));
+
   /* 6. the generator's kind weights: drawn with the case's own rng */
   ok(typeof A.steer === "function" && typeof A.steer().langs === "object", "Auto feed steers the generator");
   console.log(fails ? fails + " failed" : "all passed"); process.exit(fails ? 1 : 0);

@@ -265,8 +265,8 @@
     var L = W.MeridianLibrary; if (!L || !L.search) return Promise.resolve([]);
     /* o.provenMax (2.6.14): how many proven fixes may go in (default 2, up to 5): the library grows with every fix the
        Sandbox proves, so a caller with room (the helper, the judge) learns from more of them */
-    var want = Math.max(1, Math.min(5, Number(o.provenMax) || 2));
-    return withTimeout(L.search(q, { lang: o.lang || "", limit: Math.max(6, want * 3) }), 1200, []).then(function (cards) {
+    var want = Math.max(1, Math.min(5, Number(o.provenMax) || 3));
+    return withTimeout(L.search(q, { lang: o.lang || "", limit: Math.max(12, want * 4) }), 1200, []).then(function (cards) {
       var qt = terms(q), qs = {}; qt.forEach(function (t) { qs[t] = 1; });
       return (cards || []).map(function (c) {
         if (!c || !c.fixed || (o.lang && c.lang && String(c.lang).toLowerCase() !== o.lang)) return null;
@@ -276,7 +276,17 @@
         else {
           if (sig.length < 2) return null;   /* a one-word signature would match every error of its kind */
           var inQ = sig.filter(function (t) { return qs[t]; }).length, inC = qt.filter(function (t) { return sig.indexOf(t) >= 0; }).length;
-          rel = 0.7 * inQ / sig.length + 0.3 * (qt.length ? inC / qt.length : 0);
+          var signatureRel = 0.7 * inQ / sig.length + 0.3 * (qt.length ? inC / qt.length : 0);
+          /* Model-free structural retrieval is secondary, never a substitute for an error-signature match. */
+          var structuralRel = 0;
+          try {
+            var SR = W.MeridianStruct;
+            if (SR && SR.rankCards) {
+              var ranked = SR.rankCards(q, [{ wrong: c.wrong, fixed: c.fixed, error: (c.error && c.error.signature) || "" }]);
+              structuralRel = ranked.length ? Math.min(1, ranked[0].score) : 0;
+            }
+          } catch (structErr) { structuralRel = 0; }
+          rel = 0.8 * signatureRel + 0.2 * structuralRel;
           var wrong = String(c.wrong || "").split("\n").map(function (l) { return l.trim(); }).filter(function (l) { return l.length >= 8; })[0];
           if (wrong && o.slice && String(o.slice).indexOf(wrong) >= 0) rel += 0.3;
         }

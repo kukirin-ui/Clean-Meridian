@@ -8,7 +8,7 @@
 # Key: ~/meridian-keys/meridian-family-243.p12 (alias family), or MF_KEY=…  Password: asked, or MF_KEY_PASS=…
 # The key and its password stay on the phone; nothing here is sent anywhere.
 # Once: pkg install python python-cryptography unzip   (tools/apksign.py aligns and signs, APK Signature Scheme v2)
-set -e
+set -eu
 HERE=$(pwd)
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 KEY="${MF_KEY:-$HOME/meridian-keys/meridian-family-243.p12}"
@@ -24,14 +24,16 @@ unzip_into() { unzip -q -o "$1" -d "$2"; f=$(find "$2" -name "*.apk" | head -n 1
 has_apks() { ls "$1"/*.apk >/dev/null 2>&1; }
 
 IN=""
-if [ "$1" = "--gh" ]; then
+ARG1=${1:-}
+ARG2=${2:-}
+if [ "$ARG1" = "--gh" ]; then
   command -v gh >/dev/null 2>&1 || { echo "The GitHub CLI is missing: pkg install gh, then gh auth login" >&2; exit 1; }
   TMP=$(mktemp -d)
   # "--gh RUN" takes that build's artifact; plain "--gh" takes the newest one, which right after a push can be the previous commit's
-  (cd "$ROOT" && gh run download ${2:+"$2"} --name meridian-unsigned --dir "$TMP") || { echo "gh could not download the meridian-unsigned artifact (is the newest build finished?)" >&2; exit 1; }
+  (cd "$ROOT" && gh run download ${ARG2:+"$ARG2"} --name meridian-unsigned --dir "$TMP") || { echo "gh could not download the meridian-unsigned artifact (is the newest build finished?)" >&2; exit 1; }
   IN="$TMP"
-elif [ -n "$1" ]; then
-  P=$(abs "$1")
+elif [ -n "$ARG1" ]; then
+  P=$(abs "$ARG1")
   if [ -d "$P" ]; then IN="$P"
   elif [ -f "$P" ] && [ "${P%.zip}" != "$P" ]; then TMP=$(mktemp -d); IN=$(unzip_into "$P" "$TMP")
   else echo "Not a folder or a .zip: $1" >&2; exit 1; fi
@@ -48,13 +50,26 @@ fi
 has_apks "$IN" || { echo "No .apk files in $IN" >&2; exit 1; }
 echo "Unsigned APKs from: $IN"
 [ -f "$KEY" ] || { echo "Key not found: $KEY" >&2; exit 1; }
-if [ -z "$MF_KEY_PASS" ]; then printf "Key password: "; stty -echo 2>/dev/null; read -r MF_KEY_PASS; stty echo 2>/dev/null; echo; fi
-mkdir -p "$DEST"
-n=0
+# Fail closed: resolve exactly one input APK for every app before asking for the key password
+# or writing any signed output. A partial CI artifact must never look like a successful update.
+set --
 for app in core chat gaming parallel nullcloud; do
-  f=$(ls "$IN"/*"$app"*.apk 2>/dev/null | head -n 1)
-  [ -n "$f" ] || { echo "missing: $app in $IN" >&2; continue; }
-  KS_PASS="$MF_KEY_PASS" python3 "$ROOT/tools/apksign.py" "$f" - "$DEST/meridian-$app-$VNAME.apk" "$VCODE" "$VNAME" "$KEY"
-  n=$((n + 1))
+  matches=$(find "$IN" -maxdepth 1 -type f -name "*${app}*.apk" -print)
+  count=$(printf '%s\n' "$matches" | awk 'NF {n++} END {print n+0}')
+  [ "$count" -eq 1 ] || { echo "Expected exactly one unsigned APK for $app in $IN; found $count. Nothing signed." >&2; exit 1; }
+  set -- "$@" "$matches"
 done
-echo "$n of 5 signed into $DEST. Install Core first, then the others."
+if [ -z "${MF_KEY_PASS:-}" ]; then printf "Key password: "; stty -echo 2>/dev/null || true; read -r MF_KEY_PASS; stty echo 2>/dev/null || true; echo; fi
+mkdir -p "$DEST"
+STAGE=$(mktemp -d "$DEST/.signing.XXXXXX")
+cleanup_stage() { rm -rf "$STAGE"; }
+trap 'cleanup_stage; cleanup' EXIT
+apps="core chat gaming parallel nullcloud"
+for app in $apps; do
+  f=$1
+  shift
+  KS_PASS="$MF_KEY_PASS" python3 "$ROOT/tools/apksign.py" "$f" - "$STAGE/meridian-$app-$VNAME.apk" "$VCODE" "$VNAME" "$KEY"
+done
+# Publish the signed set to Download only after all five signing operations succeeded.
+for app in $apps; do mv "$STAGE/meridian-$app-$VNAME.apk" "$DEST/meridian-$app-$VNAME.apk"; done
+echo "5 of 5 signed into $DEST. Install Core first, then the others."

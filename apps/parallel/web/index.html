@@ -944,6 +944,7 @@ html:root body .winbody details > summary:not(.v16sum) { min-height: 44px; displ
 <script src="meridian-repair.js"></script>
 <script src="meridian-autofeed.js"></script>
 <script src="meridian-codegen.js"></script>
+<script src="meridian-codegen-save.js"></script>
 <script src="mfx-sound.js"></script>
 <script>
 /*#include mshell.js#*/
@@ -9484,7 +9485,8 @@ familyRunCheck();
     }).join("") + '</ul></div>';
     if ((r.files || []).length) h += '<div class="dgsec"><h3>' + E((r.ok ? "Files" : "Files of the last attempt (not working)") + " · " + (rep.lines || 0) + " lines") + '</h3><div class="gnfiles">' + r.files.map(function (f) {
       return '<details><summary>' + E(f.path + " · " + (String(f.text).split("\n").length - 1) + " lines") + '</summary><pre>' + E(f.text) + '</pre></details>'; }).join("")
-      + '</div><div class="gnfoot"><button class="ghost" type="button" data-gccopy="1">' + E("Copy all files") + '</button></div></div>';
+      + '</div><div class="gnfoot"><button class="ghost" type="button" data-gccopy="1">' + E("Copy all files") + '</button>'
+      + (r.ok ? '<button class="btn" type="button" data-gcsave="1">' + E("Save to Termux project") + '</button>' : '') + '</div></div>';
     if ((rep.cards || []).length) h += '<p class="pmfine">' + E("Kept as proven cards: ") + rep.cards.map(function (id) { return '<button type="button" class="ghost mbsmall" data-gencard="' + E(id) + '">' + E(String(id).slice(0, 8)) + '</button>'; }).join(" ") + '</p>';
     return h;
   }
@@ -9640,7 +9642,7 @@ familyRunCheck();
   /* ---------- taps and sliders ---------- */
   doc.addEventListener("click", function (ev) {
     if (!onDiag()) return;
-    var b = ev.target && ev.target.closest ? ev.target.closest("[data-genfeed],[data-genlang],[data-geninst],[data-gencard],[data-genexport],[data-genreset],[data-genfails],[data-gclang],[data-gcvia],[data-gcgo],[data-gcstart],[data-gccancel],[data-gcstop],[data-gccopy],[data-ownlang],[data-owngo],[data-ownstop],[data-owncopy]") : null;
+    var b = ev.target && ev.target.closest ? ev.target.closest("[data-genfeed],[data-genlang],[data-geninst],[data-gencard],[data-genexport],[data-genreset],[data-genfails],[data-gclang],[data-gcvia],[data-gcgo],[data-gcstart],[data-gccancel],[data-gcstop],[data-gccopy],[data-gcsave],[data-ownlang],[data-owngo],[data-ownstop],[data-owncopy]") : null;
     if (!b || b.disabled || b.getAttribute("aria-disabled") === "true") return;
     ev.preventDefault();
     try { tap(); } catch (e) { }
@@ -9690,6 +9692,22 @@ familyRunCheck();
       var ofs = OC.res && OC.res.fix && OC.res.fix.files || [], otx = ofs.map(function (f) { return f.text; }).join("\n");
       try { MeridianPhone.copy(otx); } catch (e) { try { navigator.clipboard.writeText(otx); } catch (x) { } }
       say("Fixed code copied.");
+    }
+    else if (b.hasAttribute("data-gcsave")) {
+      var Saver = mod("MeridianCodegenSave"), generated = CS.res && CS.res.files || [];
+      if (!CS.res || !CS.res.ok) { say("Only Sandbox-proven output can be saved as a working project."); return; }
+      if (!Saver || !MeridianPhone) { say("The CodeGen save module or Termux link is unavailable."); return; }
+      mfPrompt("Termux project folder (inside home)", "projects/meridian-generated").then(function (folder) {
+        if (folder == null) return;
+        return mfConfirm("Save " + generated.length + " files to " + folder + "? Existing files with the same names will be overwritten.", { ok: "Save files", danger: true }).then(function (ok) {
+          if (!ok) return;
+          return Saver.save(generated, folder, MeridianPhone).then(function (result) {
+            say("Saved " + result.files.length + " files to " + result.folder + ".");
+          }, function (err) {
+            say((err && err.partial ? "Partial save: " + (err.written || []).length + " files written. " : "Save failed: ") + String(err && err.message || err));
+          });
+        });
+      });
     }
     else if (b.hasAttribute("data-gccopy")) {
       var fs = CS.res && CS.res.files || [], all = fs.map(function (f) { return "// ---- " + f.path + "\n" + f.text; }).join("\n");

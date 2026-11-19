@@ -5,7 +5,7 @@
 # Needs the GitHub CLI (pkg install gh, then gh auth login once). The key password is asked and never stored.
 # Install: with adb connected to this phone (wireless debugging) the apps install with no prompts;
 # otherwise Android's installer opens for each app and you tap Install.
-set -e
+set -eu
 cd "$(dirname "$0")/.."
 command -v gh >/dev/null 2>&1 || { echo "The GitHub CLI is missing: pkg install gh, then gh auth login" >&2; exit 1; }
 VNAME=$(sed -n 's/^versionName=//p' version.properties)
@@ -27,18 +27,48 @@ gh run watch "$RUN" --exit-status > /dev/null || { echo "The build failed. Open 
 
 sh tools/sign-all.sh --gh "$RUN"
 
-if command -v adb >/dev/null 2>&1 && [ "$(adb get-state 2>/dev/null)" = "device" ]; then
+# Verify every signed APK and the shared family certificate BEFORE installing anything.
+PIN="$PWD/tools/family-cert.sha256"
+[ -s "$PIN" ] || { echo "Missing tools/family-cert.sha256; refusing installation." >&2; exit 1; }
+python3 - "$PWD/tools" "$DEST" "$VNAME" "$PIN" <<'PYVERIFY'
+import os, sys
+sys.path.insert(0, sys.argv[1])
+from apksign import verify_v2
+from cryptography.hazmat.primitives import hashes
+folder, version, pin = sys.argv[2], sys.argv[3], sys.argv[4]
+expected = open(pin, encoding="utf-8").read().strip().replace(":", "").upper()
+seen = set()
+for app in ("core", "chat", "gaming", "parallel", "nullcloud"):
+    path = os.path.join(folder, "meridian-%s-%s.apk" % (app, version))
+    if not os.path.isfile(path) or os.path.getsize(path) == 0:
+        raise SystemExit("Missing/empty signed APK: " + path)
+    cert = verify_v2(path)
+    fp = cert.fingerprint(hashes.SHA256()).hex().upper()
+    if fp != expected:
+        raise SystemExit("Wrong family signing certificate on " + app)
+    seen.add(fp)
+if len(seen) != 1:
+    raise SystemExit("The five APKs do not share one signing certificate")
+print("All five APK signatures and the pinned family certificate verified before installation.")
+PYVERIFY
+
+# Preflight the complete signed set before installing the first app.
+for app in core chat gaming parallel nullcloud; do
+  f="$DEST/meridian-$app-$VNAME.apk"
+  [ -s "$f" ] || { echo "Missing or empty signed APK: $f. No apps installed." >&2; exit 1; }
+done
+if command -v adb >/dev/null 2>&1 && [ "$(adb get-state 2>/dev/null || true)" = "device" ]; then
   for app in core chat gaming parallel nullcloud; do
     f="$DEST/meridian-$app-$VNAME.apk"
-    [ -f "$f" ] || { echo "missing: $f" >&2; continue; }
     echo "Installing $app..."
-    adb install -r "$f" > /dev/null && echo "  installed" || echo "  failed: install $f by hand"
+    adb install -r "$f" || { echo "Install failed for $app; stopping. Remaining apps were not attempted." >&2; exit 1; }
+    echo "  installed"
   done
 else
-  echo "adb is not connected, so Android's installer opens for each app. Tap Install, come back here, press Enter."
+  command -v termux-open >/dev/null 2>&1 || { echo "termux-open is missing. Install termux-tools; no apps installed." >&2; exit 1; }
+  echo "Android's installer opens for each app. Confirm installation, then return and press Enter."
   for app in core chat gaming parallel nullcloud; do
     f="$DEST/meridian-$app-$VNAME.apk"
-    [ -f "$f" ] || { echo "missing: $f" >&2; continue; }
     termux-open "$f"
     printf "%s: press Enter when it is installed " "$app"; read -r _
   done

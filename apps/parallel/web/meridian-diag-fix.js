@@ -421,14 +421,49 @@
   
   /* 2.6.39: reject replies that are instructions or placeholders, not real code */
   
-  /* 2.6.40: append-only audit of every repair attempt */
+  /* 2.6.45: tamper-evident local audit chain. This is NOT immutable storage:
+     local users/devtools can rewrite localStorage; verification detects accidental/partial edits.
+     No source code, prompts, credentials, or raw model output are recorded. */
+  var AUDIT_KEY = "md-audit-v2";
+  function auditDigest(s) {
+    if (W.crypto && W.crypto.subtle && W.TextEncoder) return W.crypto.subtle.digest("SHA-256", new W.TextEncoder().encode(s)).then(function (b) {
+      return Array.prototype.map.call(new Uint8Array(b), function (x) { return x.toString(16).padStart(2, "0"); }).join("");
+    });
+    return Promise.resolve("");
+  }
+  function auditRead() {
+    try { var a = JSON.parse(localStorage.getItem(AUDIT_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+  }
+  var auditTail = Promise.resolve();
   function audit(ev) {
-    try {
-      var k = "md-audit-v1", a = JSON.parse(localStorage.getItem(k) || "[]");
-      a.push(Object.assign({ t: Date.now() }, ev));
-      if (a.length > 2000) a = a.slice(-2000);
-      localStorage.setItem(k, JSON.stringify(a));
-    } catch (e) { }
+    var task = auditTail.then(function () {
+      var a = auditRead(), prev = a.length ? String(a[a.length - 1].hash || "") : "GENESIS";
+      var body = Object.assign({ seq: a.length + 1, t: Date.now(), prev: prev }, ev || {});
+      delete body.hash;
+      return auditDigest(JSON.stringify(body)).then(function (hash) {
+        body.hash = hash || "UNSEALED";
+        body.integrity = hash ? "sha256-chain" : "unsealed-no-webcrypto";
+        a.push(body);
+        try { localStorage.setItem(AUDIT_KEY, JSON.stringify(a)); return { ok: true, seq: body.seq, sealed: !!hash }; }
+        catch (e) { return { ok: false, seq: body.seq, sealed: false, error: String(e && e.message || e) }; }
+      });
+    });
+    auditTail = task.catch(function () { return null; });
+    return task;
+  }
+  function verifyAudit() {
+    var a = auditRead(), prev = "GENESIS", i = 0;
+    function step() {
+      if (i >= a.length) return Promise.resolve({ ok: true, count: a.length, lastHash: prev });
+      var row = a[i++], hash = row && row.hash, body = Object.assign({}, row);
+      delete body.hash; delete body.integrity;
+      if (!row || row.seq !== i || row.prev !== prev || !hash || hash === "UNSEALED") return Promise.resolve({ ok: false, index: i - 1, reason: "sequence-or-link", count: a.length });
+      return auditDigest(JSON.stringify(body)).then(function (actual) {
+        if (!actual || actual !== hash) return { ok: false, index: i - 1, reason: "hash-mismatch", count: a.length };
+        prev = hash; return step();
+      });
+    }
+    return step();
   }
   function isGarbage(reply) {
     var t = String(reply || "");
@@ -773,8 +808,20 @@
   /* one reply at one temperature, applied to a fresh copy of the files */
   function sample(ctx, temp) {
     var files = ctx.files.map(function (f) { return { path: f.path, L: f.L.slice() }; });
-    function tag(res) { res.cards = ctx.cards; res.temperature = temp; res.role = ctx.role; return res; }
-    return ask(Object.assign({}, ctx.p, { temperature: temp }), ctx.role).then(function (r) {
+    var attemptId = "repair-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 9), finalized = false;
+    function tag(res) {
+      res.cards = ctx.cards; res.temperature = temp; res.role = ctx.role;
+      if (finalized) return Promise.resolve(res);
+      finalized = true;
+      return audit({ kind: "attempt-finish", attemptId: attemptId, role: ctx.role, model: res.model || "", changed: !!res.changed, repeat: !!res.repeat, outcome: res.changed ? "candidate-produced" : "no-candidate" })
+        .then(function (saved) { if (!saved.ok) res.auditWarning = "Repair result was produced, but its audit finish event could not be persisted."; return res; });
+    }
+    return audit({ kind: "attempt-start", attemptId: attemptId, role: ctx.role, language: ctx.lang || "", temperature: temp, fileCount: files.length })
+      .then(function (saved) {
+        if (!saved.ok) { finalized = true; return unchanged(files, "Repair was not sent because the audit start event could not be persisted.", ctx.slice); }
+        return ask(Object.assign({}, ctx.p, { temperature: temp }), ctx.role);
+      }).then(function (r) {
+      if (!r || typeof r.text !== "string") { var empty = unchanged(files, "Model returned no usable response.", ctx.slice); return tag(empty); }
       var raw = String(r.text || "");
       if (isGarbage(raw)) { var g = unchanged(files, "Model returned a placeholder, not code.", ctx.slice); g.model = r.model; audit({ kind: "reject", reason: "garbage", model: r.model }); return tag(g); }
       var thinkEnd = raw.indexOf("</think>");
@@ -804,7 +851,7 @@
         (parsed.cause ? " The model's reading: " + parsed.cause.replace(/([^.!?])$/, "$1.") : "") + " Not verified yet.";
       try { var c = JSON.parse(localStorage.getItem("md-measure") || "{}"); c.modelReturned = (c.modelReturned||0)+1; if (res.applied.length) c.modelApplied = (c.modelApplied||0)+1; localStorage.setItem("md-measure", JSON.stringify(c)); } catch(e) {}
       return tag({ files: out, note: note, slice: ctx.slice, changed: res.applied.length > 0, model: r.model, format: ctx.mode, key: key });
-    }, function (e) { return tag(unchanged(files, String(e && e.message || e), ctx.slice)); });
+    }, function (e) { var failed = unchanged(files, String(e && e.message || e), ctx.slice); audit({ kind: "attempt-error", attemptId: attemptId, role: ctx.role, error: String(e && e.message || e).slice(0, 240) }); return tag(failed); });
   }
   function clampN(n) { return Math.max(1, Math.min(TEMPS.length, Math.round(Number(n)) || 1)); }
   /* n samples, one after the other (one phone, one model: asking at once would only queue); an identical patch is kept once.
@@ -856,6 +903,8 @@
   D.fix = { setModel: setModel, slice: function (c) { var f = (c.files || []).map(function (x) { return { path: String(x.path), L: String(x.broken || "").split("\n") }; }); return makeSlice(c, f); },
             parse: function (raw, ctx) { return parseReply(raw, ctx); }, prepare: function (c, o) { return prepare(c, o || {}); }, prompt: prompt, grammar: grammarFor, temps: TEMPS.slice(),
             roles: roles, line: line, lineDone: lineDone, coreWait: coreWait, coreNeed: CORE_NEED,
+            audit: function () { return auditRead().slice(); }, verifyAudit: verifyAudit,
+            recordAudit: function (event) { return audit(event); },
             /* file:line places an error names, innermost first for a Python traceback; files: [{ path }] */
             locate: function (text, files) { return locations(String(text || ""), (files || []).map(function (f) { return { path: String(f.path) }; })); } };
 })(typeof window !== "undefined" ? window : globalThis);

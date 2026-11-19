@@ -32,7 +32,7 @@ import java.util.Map;
 public final class LibStore {
     private LibStore() { }
 
-    static final int MAX_CARDS = 20000, MAX_LESSONS = 5000, MAX_LIMIT = 50, DEFAULT_LIMIT = 10, CANDIDATES = 300;
+    static final int MAX_CARDS = 20000, MAX_LESSONS = 5000, MAX_LIMIT = 50, DEFAULT_LIMIT = 10, CANDIDATES = 500;
     /* one answer stays well under Android's Binder limit (about 1 MB a call, shared by everything in flight) */
     static final int ANSWER_BUDGET = 400000;
 
@@ -99,7 +99,17 @@ public final class LibStore {
             if (n >= 0) { d.update("cards", cv, "n=?", new String[] { String.valueOf(n) }); d.delete("cards_fts", "docid=?", new String[] { String.valueOf(n) }); }
             else n = d.insertOrThrow("cards", null, cv);
             ContentValues fv = new ContentValues();
-            fv.put("docid", n); fv.put("sig", c.sig); fv.put("etext", c.etext); fv.put("file", c.file); fv.put("code", c.code);
+            fv.put("docid", n); fv.put("sig", c.sig); /* Model-free retrieval also indexes Core-authored ICM. This lets a query find a proven fix by its intent,
+               environment or method even when the exact error wording differs. Keep the original card JSON untouched. */
+            Object io = m.get("icm");
+            String icmText = "";
+            if (io instanceof Map) {
+                Map<?, ?> im = (Map<?, ?>) io;
+                icmText = " " + String.valueOf(im.get("intent") == null ? "" : im.get("intent"))
+                    + " " + String.valueOf(im.get("context") == null ? "" : im.get("context"))
+                    + " " + String.valueOf(im.get("method") == null ? "" : im.get("method"));
+            }
+            fv.put("etext", c.etext + icmText); fv.put("file", c.file); fv.put("code", c.code);
             d.insertOrThrow("cards_fts", null, fv);
             if (!merged) trim(d, c.kind, lesson ? MAX_LESSONS : MAX_CARDS);
             d.setTransactionSuccessful();
@@ -143,20 +153,26 @@ public final class LibStore {
             String m = LibCards.match(terms);
             q = d.rawQuery(sql, lang.isEmpty() ? new String[] { m, kind } : new String[] { m, kind, lang });
         }
-        final List<Object[]> hits = new ArrayList<Object[]>();   /* {score, json} */
+        final List<Object[]> hits = new ArrayList<Object[]>();   /* {score, count, at, json} */
         try {
             while (q.moveToNext()) {
                 double sc = LibCards.score(terms, q.getString(2), q.getString(3), q.getString(4), q.getString(5), q.getLong(1));
-                hits.add(new Object[] { sc, q.getString(0) });
+                Map<String, Object> card = asMap(q.getString(0));
+                hits.add(new Object[] { sc, q.getLong(1), LibCards.num(card.get("at"), 0), q.getString(0) });
             }
         } finally { q.close(); }
         if (!terms.isEmpty()) Collections.sort(hits, new Comparator<Object[]>() {
-            @Override public int compare(Object[] x, Object[] y) { return Double.compare((Double) y[0], (Double) x[0]); }
+            @Override public int compare(Object[] x, Object[] y) {
+                int relevance = Double.compare((Double) y[0], (Double) x[0]);
+                if (relevance != 0) return relevance;
+                int confirmations = Long.compare((Long) y[1], (Long) x[1]);
+                return confirmations != 0 ? confirmations : Double.compare((Double) y[2], (Double) x[2]);
+            }
         });
         List<Object> cards = new ArrayList<Object>(); int size = 0; boolean more = false;
         for (Object[] h : hits) {
             if (cards.size() >= limit) break;
-            String js = (String) h[1];
+            String js = (String) h[3];
             if (!cards.isEmpty() && size + js.length() > ANSWER_BUDGET) { more = true; break; }
             cards.add(asMap(js)); size += js.length();
         }

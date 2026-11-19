@@ -83,6 +83,7 @@
 
   var live = {};   /* job id -> true while Core works on it, for cancel() */
   var stopped = false;
+  var writeActive = false;
   function rec(id) { try { var e = MeridianBus.read("tlm.work.parallel", id); return e ? e.data : null; } catch (x) { return null; } }
   /* one request through Core's work service; resolves { ok, text, code, err, ms } */
   function coreHttp(url, body, headers) {
@@ -165,9 +166,29 @@
 
   /* ---------- reading the model's files ---------- */
   function safePath(p) { return /^[\w][\w.\/-]{0,120}$/.test(p) && p.split("/").indexOf("..") < 0; }
-  function filesOf(text) {
+  function validateFiles(files, lang) {
+    if (!Array.isArray(files) || !files.length) return "No files were returned.";
+    if (files.length > 64) return "The model returned more than 64 files; split the request into smaller modules.";
+    var seen = Object.create(null), total = 0, tests = 0, main = false;
+    for (var i = 0; i < files.length; i++) {
+      var f = files[i], path = String(f && f.path || ""), body = String(f && f.text || "");
+      if (!safePath(path)) return "Unsafe or invalid file path: " + path;
+      if (seen[path]) return "Duplicate file path: " + path;
+      seen[path] = true;
+      if (body.length > 512 * 1024) return "File is larger than 512 KiB: " + path;
+      total += body.length;
+      if (total > 2 * 1024 * 1024) return "Generated files exceed the 2 MiB total limit.";
+      if (L[lang].isTest.test(path)) tests++;
+      if (path === L[lang].main) main = true;
+    }
+    if (!main) return "The generated project is missing its entry file: " + L[lang].main;
+    if (!tests) return "The generated project has no test file (expected " + L[lang].test + ").";
+    return "";
+  }
+  function filesOf(text, lang) {
     var out = [], re = /^#{2,4}\s*FILE:\s*`?([^\s`]+)`?\s*\n+```[^\n]*\n([\s\S]*?)\n```/gm, m;
     while ((m = re.exec(String(text)))) if (safePath(m[1])) out.push({ path: m[1], text: m[2] + "\n" });
+    if (lang && validateFiles(out, lang)) return [];
     return out;
   }
   function merge(base, add) {   /* add replaces files with the same path */
@@ -222,18 +243,37 @@
       return "-- " + f.path + "\n" + String(f.text).split("\n").filter(function (l) { return rx && rx.test(l); }).slice(0, 60).join("\n");
     }).join("\n");
   }
+  function planExtensionOK(path, lang) {
+    var ext = String(path).split(".").pop().toLowerCase(), allowed = { c: ["c", "h"], cpp: ["cpp", "cc", "cxx", "hpp", "hh", "hxx"], rust: ["rs"] };
+    return (allowed[lang] || [L[lang].ext]).indexOf(ext) >= 0;
+  }
   function planOf(text, lang, total) {
-    var parts = [];
+    if (!L[lang]) return [];
+    var parts = [], seen = Object.create(null), invalid = false;
     String(text).split("\n").forEach(function (l) {
-      var m = l.match(/^\s*PART\s+`?([^\s`|]+)`?\s*\|\s*(\d+)\s*\|\s*(.+)$/); if (!m || !safePath(m[1]) || L[lang].isTest.test(m[1])) return;
-      parts.push({ path: m[1], lines: Math.max(20, Math.min(ONE_GO, Number(m[2]))), what: m[3].trim().slice(0, 300) });
+      var m = l.match(/^\s*PART\s+`?([^\s`|]+)`?\s*\|\s*(\d+)\s*\|\s*(.+)$/);
+      if (!m) return;
+      var path = m[1], count = Number(m[2]), what = m[3].trim();
+      if (!safePath(path) || path.split("/").some(function (x) { return !x || x === "." || x === ".."; }) ||
+          !planExtensionOK(path, lang) || L[lang].isTest.test(path) || seen[path] || !isFinite(count) || count < 1 || !what) { invalid = true; return; }
+      seen[path] = true;
+      parts.push({ path: path, requestedLines: Math.max(20, Math.min(ONE_GO, count)), lines: 0, what: what.slice(0, 300) });
     });
-    if (!parts.length) return [];
-    var main = parts.filter(function (p) { return p.path === L[lang].main; });   /* the entry file goes last, as asked */
+    total = Math.max(1, Math.floor(Number(total) || ONE_GO));
+    if (invalid || !parts.length || parts.length > 12 || !seen[L[lang].main] || total < parts.length * 20) return [];
+    var main = parts.filter(function (p) { return p.path === L[lang].main; });
     parts = parts.filter(function (p) { return p.path !== L[lang].main; }).concat(main);
-    var sum = parts.reduce(function (n, p) { return n + p.lines; }, 0);
-    if (sum > total) parts.forEach(function (p) { p.lines = Math.max(20, Math.floor(p.lines * total / sum)); });
-    return parts.slice(0, 12);
+    var requested = parts.reduce(function (n, p) { return n + p.requestedLines; }, 0);
+    if (requested <= total) parts.forEach(function (p) { p.lines = p.requestedLines; });
+    else {
+      var remaining = total - parts.length * 20, weights = parts.map(function (p) { return Math.max(0, p.requestedLines - 20); });
+      var weightTotal = weights.reduce(function (a, b) { return a + b; }, 0), used = 0;
+      parts.forEach(function (p, i) { var extra = weightTotal ? Math.floor(remaining * weights[i] / weightTotal) : 0; p.lines = 20 + extra; used += extra; });
+      for (var j = 0; used < remaining; j = (j + 1) % parts.length, used++) parts[j].lines++;
+    }
+    if (parts.reduce(function (n, p) { return n + p.lines; }, 0) > total) return [];
+    parts.forEach(function (p) { delete p.requestedLines; });
+    return parts;
   }
 
   /* ---------- the Sandbox and Diagnose ---------- */
@@ -443,7 +483,7 @@
 
   /* ---------- write ---------- */
   /* write(prompt, { lang, maxLines, via: "local"|"online", onProgress }) -> Promise<{ ok, files, rounds, report }> */
-  function write(prompt, o) {
+  function writeRun(prompt, o) {
     o = o || {}; stopped = false;
     var lang = L[o.lang] ? o.lang : "python", lines = capLines(o.maxLines), emit = typeof o.onProgress === "function" ? function (x) { try { o.onProgress(x); } catch (e) { } } : function () { };
     var src = sources(), via = o.via === "online" ? "online" : o.via === "local" ? "local" : src.local ? "local" : "online";
@@ -498,9 +538,8 @@
         }).then(unplug, function (e) { unplug(); throw e; });
       function oneRun(m) {
           if (!m.ok) return finish(false, [], m.err);
-          var files = filesOf(m.text);
-          if (!files.length) return finish(false, [], "The model's answer had no files in the asked form. " + preview(m.text));
-          if (!files.some(function (f) { return L[lang].isTest.test(f.path); })) return finish(false, files, "The model wrote no tests (" + L[lang].test + "), so nothing could be proven.");
+          var files = filesOf(m.text, lang), validation = validateFiles(files, lang);
+          if (validation) return finish(false, files, validation + " The model's answer: " + preview(m.text));
           return prove(lang, files, via, prompt, "", emit, st).then(function (r) {
             lockInfo("", r); report.attempts = r.attempts; proven = r.proven; proven.forEach(function (p) { p.cards = kn0.used; });
             if (r.ok) keepPart(lang, r.files, kn0.used, "all");
@@ -527,9 +566,11 @@
             { via: via, maxTokens: Math.min(16384, (plan[k].lines + testLines(plan[k].lines)) * 14 + 400) });
         }).then(function (a) {
           if (!a.ok) return finish(false, files, "Part " + plan[k].path + ": " + a.err);
-          var got = filesOf(a.text);
-          if (!got.length) return finish(false, files, "Part " + plan[k].path + ": the answer had no files in the asked form. " + preview(a.text));
-          return prove(lang, merge(files, got), via, prompt, plan[k].path, emit, st, files.map(function (f) { return f.path; }).filter(function (p) { return L[lang].isTest.test(p); })).then(function (r) {
+          var got = filesOf(a.text), validation = got.length ? "" : "No valid files were returned.";
+          if (validation) return finish(false, files, "Part " + plan[k].path + ": " + validation + " " + preview(a.text));
+          var combined = merge(files, got), combinedValidation = validateFiles(combined, lang);
+          if (combinedValidation) return finish(false, files, "Part " + plan[k].path + ": " + combinedValidation);
+          return prove(lang, combined, via, prompt, plan[k].path, emit, st, files.map(function (f) { return f.path; }).filter(function (p) { return L[lang].isTest.test(p); })).then(function (r) {
             lockInfo(plan[k].path, r); report.parts[k].testsLockedAt = r.tests.lockedAt; r.proven.forEach(function (p) { p.cards = kn.used; });
             report.attempts = report.attempts.concat(r.attempts); proven = proven.concat(r.proven); report.parts[k].ok = r.ok;
             files = r.files;
@@ -542,7 +583,21 @@
       return next(0);
     }).then(unplug, function (e) { unplug(); throw e; });
   }
+  /* Only one CodeGen run may own the shared Diagnose model override and cancellation state. */
+  function write(prompt, o) {
+    if (writeActive) return Promise.resolve({ ok: false, files: [], rounds: 0, report: {
+      lang: o && L[o.lang] ? o.lang : "python", attempts: [], failures: ["Another CodeGen task is already running."],
+      parts: [], cards: [], contracts: [], tests: [], note: "Another CodeGen task is already running. Wait for it to finish or stop it first."
+    } });
+    writeActive = true;
+    var result;
+    try { result = writeRun(prompt, o); }
+    catch (e) { writeActive = false; throw e; }
+    return Promise.resolve(result).then(function (r) { writeActive = false; return r; }, function (e) { writeActive = false; throw e; });
+  }
   function cancel() { stopped = true; Object.keys(live).forEach(function (id) { try { MeridianWork.cancel(id); } catch (e) { } }); }
 
-  W.MeridianCodegen = { write: write, estimate: estimate, sources: sources, cancel: cancel, langs: function () { return Object.keys(L); }, limits: { oneGo: ONE_GO, max: MAX_LINES, rounds: MAX_ROUNDS, tokPerLine: TOK_PER_LINE } };
+  W.MeridianCodegen = { write: write, estimate: estimate, sources: sources, cancel: cancel, langs: function () { return Object.keys(L); },
+    validateFiles: validateFiles, parseFiles: filesOf, parsePlan: planOf,
+    limits: { oneGo: ONE_GO, max: MAX_LINES, rounds: MAX_ROUNDS, tokPerLine: TOK_PER_LINE, maxFiles: 64, maxFileBytes: 524288, maxTotalBytes: 2097152 } };
 })();
