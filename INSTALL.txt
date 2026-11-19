@@ -1,0 +1,11 @@
+Meridian 2.6.54 one-confirmation release pipeline fix
+
+From ~/meridian, after downloading this archive to ~/storage/downloads:
+  tar -xzf ~/storage/downloads/MERIDIAN-2.6.54-ONE-YES-RELEASE-FIX.tar.gz -C .
+  chmod +x tools/termux-release-all.sh tools/release.sh tools/update-website.sh
+  sh -n tools/termux-release-all.sh && sh -n tools/release.sh && sh -n tools/update-website.sh
+  git add tools/termux-release-all.sh tools/release.sh tools/update-website.sh
+
+Then review and commit the staged changes. The orchestrator asks once; release.sh
+uses that approval and calls update-website.sh after all five assets are verified.
+The signing password and Android installer confirmations may still be requested.
