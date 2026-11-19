@@ -752,7 +752,15 @@
     return ask(Object.assign({}, ctx.p, { temperature: temp }), ctx.role).then(function (r) {
       var raw = String(r.text || "");
       if (isGarbage(raw)) { var g = unchanged(files, "Model returned a placeholder, not code.", ctx.slice); g.model = r.model; audit({ kind: "reject", reason: "garbage", model: r.model }); return tag(g); }
-      if (raw.length > 4000 && !/```/.test(raw)) { var t = unchanged(files, "Model returned only thinking, no code.", ctx.slice); t.model = r.model; audit({ kind: "reject", reason: "thinking-only", model: r.model, len: raw.length }); return tag(t); }
+      if (raw.length > 4000 && !/```/.test(raw)) {
+        var m = raw.match(/```[\s\S]*?```/);
+        if (m) { raw = m[0]; }
+        else {
+          var codeish = raw.split(/\n/).filter(function(l){ return /[{};=]|function |def |class |int |void |return /.test(l); }).join("\n");
+          if (codeish.length > 40) { raw = "```\n" + codeish + "\n```"; }
+          else { var t = unchanged(files, "Model returned only thinking, no code.", ctx.slice); t.model = r.model; t.thinking = raw.slice(0, 800); audit({ kind: "thinking-only", model: r.model, len: raw.length }); return tag(t); }
+        }
+      }
       var parsed = parseReply(raw, ctx);
       if (parsed.edits.length && parsed.edits.every(function (e) { return !e.lines || !e.lines.some(function (l) { return l.trim() && !/^\s*\/\//.test(l) && !/^\s*#/.test(l); }); })) {
         var cmt = unchanged(files, "Model returned only comments.", ctx.slice); cmt.model = r.model; audit({ kind: "reject", reason: "comments", model: r.model }); return tag(cmt);
