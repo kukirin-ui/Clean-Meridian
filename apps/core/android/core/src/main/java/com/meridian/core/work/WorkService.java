@@ -52,6 +52,11 @@ import java.util.concurrent.Executors;
  *   watch   "on" true/false: Gaming's game profiles (shared data gaming/profiles): when a game with a profile comes to the front,
  *           Core saves the current settings and applies the profile; when it leaves, Core puts them back
  *   cancel  stops job "id"
+ *
+ * 2.6.58 shared model servers (ModelGate): an http job of another app to one of Chat's model servers (8080, 8081, 8082) waits
+ * while that server is busy. The job stays "running" with a "gate" field ({port, state: "waiting"}), so every app that waits
+ * for "running" to end keeps working unchanged; Core asks on the phone (Allow / Deny) and sends it at once when allowed or as
+ * soon as the server is free. Chat's own jobs are never held.
  * The service runs in the foreground (one notification) while any job or the watch runs, and stops itself when none is left.
  */
 public class WorkService extends Service {
@@ -93,10 +98,15 @@ public class WorkService extends Service {
 
     /* ---------------------------------------------------------------- results in Core's shared data */
     static void put(Context c, String app, String id, String state, String kind, String text, int code, String err, long ms) {
+        put(c, app, id, state, kind, text, code, err, ms, null);
+    }
+    /** gate: the tlm.work "gate" field while a job is held for one of Chat's model servers ({port, state, role}), or null */
+    static void put(Context c, String app, String id, String state, String kind, String text, int code, String err, long ms, JSONObject gate) {
         try {
             JSONObject o = new JSONObject();
             o.put("state", state).put("kind", kind).put("text", text == null ? "" : text).put("code", code).put("err", err == null ? "" : err.length() > 4000 ? err.substring(err.length() - 4000) : err)
              .put("ms", ms).put("at", System.currentTimeMillis());
+            if (gate != null) o.put("gate", gate);
             /* the tlm.work.<app> port, one entry per job (docs/ports.json); Core's own write passes the same rules (PortRules) */
             android.os.Bundle r = FamilyDataProvider.publish(c, "tlm.work." + app, id, o.toString());
             if (r.getString("err") != null) {
@@ -145,7 +155,18 @@ public class WorkService extends Service {
         if (!WorkUrls.allowed(url)) { put(this, app, id, "error", "http", "", 0, "Only a model on this phone or an https address.", 0); return; }
         begin(app, id, label(app) + " answer");
         put(this, app, id, "running", "http", "", 0, "", 0);
+        final int held = ModelGate.heldPort(app, url, ModelGate.chatPorts(FamilyDataProvider.portData(this, "prm.engine", null)));
+        if (held > 0) GATES.put(app + ":" + id, new Gate(held));
         POOL.execute(new Runnable() { public void run() {
+            if (held > 0) {
+                String why = hold(app, id, held);
+                if (why != null) {
+                    boolean stopped = why.length() == 0;
+                    put(WorkService.this, app, id, stopped ? "cancelled" : "error", "http", "", 0, stopped ? "" : why, 0);
+                    end(app, id);
+                    return;
+                }
+            }
             long t0 = System.currentTimeMillis();
             HttpURLConnection c = null;
             StringBuilder sb = new StringBuilder();
@@ -153,6 +174,8 @@ public class WorkService extends Service {
             try {
                 c = (HttpURLConnection) new URL(url).openConnection();
                 LIVE.put(app + ":" + id, c);
+                int lp = ModelGate.loopbackPort(url);
+                if (lp > 0) IN_USE.put(app + ":" + id, lp);
                 c.setConnectTimeout(8000); c.setReadTimeout(900000);
                 c.setRequestMethod("POST"); c.setDoOutput(true);
                 c.setRequestProperty("Content-Type", "application/json");
@@ -175,7 +198,7 @@ public class WorkService extends Service {
                     rd.close();
                 }
             } catch (Throwable t) { err = t.getClass().getSimpleName() + ": " + t.getMessage(); }
-            finally { if (c != null) try { c.disconnect(); } catch (Throwable ignored) { } }
+            finally { if (c != null) try { c.disconnect(); } catch (Throwable ignored) { } IN_USE.remove(app + ":" + id); }
             boolean cancelled = LIVE.remove(app + ":" + id) == null;
             put(WorkService.this, app, id, cancelled ? "cancelled" : err.length() > 0 || code >= 400 ? "error" : "done", "http", sb.toString(), code, err, System.currentTimeMillis() - t0);
             end(app, id);
@@ -183,11 +206,118 @@ public class WorkService extends Service {
     }
 
     private void cancel(String app, String id) {
+        Gate g = GATES.get(app + ":" + id);
+        if (g != null) { g.cancelled = true; synchronized (g) { g.notifyAll(); } }
         HttpURLConnection c = LIVE.remove(app + ":" + id);
         if (c != null) try { c.disconnect(); } catch (Throwable ignored) { }
         Integer pid = PIDS.remove(app + ":" + id);
         if (pid != null) runTermux("kill -TERM " + pid + " 2>/dev/null; pkill -TERM -P " + pid + " 2>/dev/null; true", null);
     }
+
+    /* ---------------------------------------------------------------- Chat's model servers, shared (ModelGate) */
+    /** a held job: its port and the owner's answer */
+    static final class Gate {
+        final int port; volatile boolean allowed, denied, cancelled, asked;
+        Gate(int port) { this.port = port; }
+    }
+    static final Map<String, Gate> GATES = new ConcurrentHashMap<String, Gate>();   // app:id -> held job
+    static final Map<String, Integer> IN_USE = new ConcurrentHashMap<String, Integer>();   // app:id -> loopback port it streams from now
+
+    /** Holds the job until its Chat server is free or the owner allows it. null: go; "": stopped (cancel); else why not (Deny, or busy too long). */
+    private String hold(String app, String id, int port) {
+        String key = app + ":" + id;
+        Gate g = GATES.get(key);
+        if (g == null) return null;
+        long t0 = System.currentTimeMillis();
+        try {
+            while (true) {
+                boolean busy = serverBusy(port) || portInUse(port, key);
+                ModelGate.Step step = ModelGate.next(busy, g.allowed, g.denied, g.cancelled, System.currentTimeMillis() - t0);
+                if (step == ModelGate.Step.GO) {
+                    if (g.asked) gateState(app, id, port, g.allowed ? "allowed" : "free");
+                    return null;
+                }
+                if (step == ModelGate.Step.CANCELLED) return "";
+                if (step == ModelGate.Step.DENIED) { gateState(app, id, port, "denied"); return "Not allowed: Chat's " + ModelGate.role(port) + " on " + port + " stays with Chat."; }
+                if (step == ModelGate.Step.TIMEOUT) return "Chat's " + ModelGate.role(port) + " on " + port + " stayed busy for 10 minutes. Try again later, or use the app's own model.";
+                if (!g.asked) { g.asked = true; gateState(app, id, port, "waiting"); ask(app, id, port); }
+                synchronized (g) { try { g.wait(ModelGate.POLL_MS); } catch (InterruptedException e) { return ""; } }
+            }
+        } finally {
+            GATES.remove(key);
+            unask(app, id);
+        }
+    }
+
+    /** the owner's answer from the question on the phone (GateAction) */
+    private void gateAnswer(String app, String id, boolean allow) {
+        Gate g = GATES.get(app + ":" + id);
+        if (g == null) return;
+        if (allow) g.allowed = true; else g.denied = true;
+        synchronized (g) { g.notifyAll(); }
+    }
+
+    private boolean portInUse(int port, String self) {
+        for (Map.Entry<String, Integer> e : IN_USE.entrySet()) if (e.getValue() == port && !e.getKey().equals(self)) return true;
+        return false;
+    }
+
+    /** llama-server's own view: /slots (is_processing), else /health 503 */
+    private static boolean serverBusy(int port) {
+        String base = "http://127.0.0.1:" + port;
+        String[] s = quickGet(base + "/slots");
+        int sc = Integer.parseInt(s[0]);
+        if (sc == 200 && ModelGate.busy(sc, s[1], 0)) return true;
+        if (sc == 200) return false;
+        return ModelGate.busy(sc, s[1], Integer.parseInt(quickGet(base + "/health")[0]));
+    }
+
+    /** GET with short timeouts: {code, body}; code "0" when nothing answered */
+    private static String[] quickGet(String url) {
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL(url).openConnection();
+            c.setConnectTimeout(400); c.setReadTimeout(800);
+            int code = c.getResponseCode();
+            InputStream is = code >= 400 ? c.getErrorStream() : c.getInputStream();
+            StringBuilder sb = new StringBuilder();
+            if (is != null) { Reader rd = new InputStreamReader(is, "UTF-8"); char[] b = new char[4096]; int n; while ((n = rd.read(b)) > 0 && sb.length() < 65536) sb.append(b, 0, n); rd.close(); }
+            return new String[] { String.valueOf(code), sb.toString() };
+        } catch (Throwable t) { return new String[] { "0", "" }; }
+        finally { if (c != null) try { c.disconnect(); } catch (Throwable ignored) { } }
+    }
+
+    private void gateState(String app, String id, int port, String st) {
+        try { put(this, app, id, "running", "http", "", 0, "", 0, new JSONObject().put("port", port).put("state", st).put("role", ModelGate.role(port))); }
+        catch (Throwable ignored) { }
+    }
+
+    private static int gateNote(String app, String id) { return 7500 + ((app + ":" + id).hashCode() & 0x3ff); }
+
+    /** the question on the phone: Allow (send now, beside Chat's work) or Deny */
+    private void ask(String who, String id, int port) {
+        try {
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            nm.createNotificationChannel(new NotificationChannel("core_gate", "Meridian Core: shared model", NotificationManager.IMPORTANCE_HIGH));
+            String text = label(who) + " wants Chat's " + ModelGate.role(port) + " (" + port + "). Chat is using it now. It goes on its own when the model is free.";
+            Notification n = new Notification.Builder(this, "core_gate").setSmallIcon(app.meridian.core.R.drawable.ic_stat_meridian)
+                .setContentTitle(label(who) + " is waiting for the model").setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text))
+                .setOnlyAlertOnce(true).setAutoCancel(true)
+                .addAction(new Notification.Action.Builder(null, "Allow now", gatePi(who, id, "allow")).build())
+                .addAction(new Notification.Action.Builder(null, "Deny", gatePi(who, id, "deny")).build())
+                .build();
+            nm.notify(gateNote(who, id), n);
+        } catch (Throwable t) { Log.w("MeridianWork", "gate question failed: " + t); }
+    }
+    private void unask(String app, String id) {
+        try { ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).cancel(gateNote(app, id)); } catch (Throwable ignored) { }
+    }
+    private PendingIntent gatePi(String app, String id, String answer) {
+        Intent i = new Intent(this, GateAction.class).putExtra("app", app).putExtra("id", id).putExtra("answer", answer);
+        return PendingIntent.getBroadcast(this, (app + id + answer).hashCode(), i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+    /** GateAction's way in (Core's own notification only: not a WorkService kind, so no app can allow its own job) */
+    static void answer(String app, String id, boolean allow) { WorkService s = self; if (s != null) s.gateAnswer(app, id, allow); }
 
     /* ---------------------------------------------------------------- shell through Core's elevation helper */
     private void shell(final String app, final String id, final String cmd) {
