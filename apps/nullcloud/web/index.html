@@ -435,6 +435,7 @@ html:root #clock { white-space: nowrap; }
 <nav aria-label="Main"><!-- Settings: one entry, the gear menu in the header (Phase C) -->
   <button type="button" data-view="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 9.2 4.5 4.5 0 0 0 7 18z"/></svg><span data-t="navHome"></span></button>
   <button type="button" data-view="read"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5zM9 12h6M9 16h6"/></svg><span data-t="navRead"></span></button>
+  <button type="button" data-view="research"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5M8 10h5M10.5 7.5v5"/></svg><span>Research</span></button>
   <button type="button" data-view="library"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M10 4v16M15 5l4 15"/></svg><span data-t="navLibrary"></span></button>
   <button type="button" data-view="tools"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 12h10M4 16h16"/></svg><span data-t="navTools"></span></button>
 </nav>
@@ -563,7 +564,7 @@ const LANGS = [["en", "English"]];   /* English only for now */
 /* ---------- NullCloud's own settings (this app only) ---------- */
 const CFG_KEY = "nc16-cfg";
 const cfg = (function () {
-  const c = { mode: "auto", model: null, phone: null, threads: 2, ngl: 99, ctx: 0, outLang: "", dl: null, readerMode: "manual", autoSave: false };
+  const c = { mode: "auto", model: null, phone: null, threads: 2, ngl: 99, ctx: 0, outLang: "", dl: null, readerMode: "manual", autoSave: false, powerMode: "manual" };
   try { const s = JSON.parse(localStorage.getItem(CFG_KEY) || "null"); if (s && typeof s === "object") Object.keys(c).forEach(function (k) { if (s[k] !== undefined) c[k] = s[k]; }); } catch (e) {}
   return c;
 })();
@@ -1536,6 +1537,7 @@ function privacyView() {
   const card = function (n, k) { return '<article class="plate policycard"><h3>' + n + '. ' + esc(t(k + "t")) + '</h3><p>' + esc(t(k)) + '</p></article>'; };
   return win(t("privacyTitle"), '<div class="stack">' + card(1, "p1") + card(2, "p2") + card(3, "p3") + card(4, "p4") + card(5, "p5") + '</div>');
 }const VIEWS = { home: homeView, read: readView, library: libraryView, tools: toolsView, settings: settingsView, about: aboutView, privacy: privacyView };
+/*#include nullcloud-research.js#*/
 function render() {
   const qEl = document.getElementById("q");
   const qv = qEl ? qEl.value : null;
