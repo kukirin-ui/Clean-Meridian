@@ -843,8 +843,7 @@ function startScript(file, mmproj, port, ctx, ngl, threads, log, minBuild, kill)
     "echo FAIL; tail -15 " + log + "; exit 1";
 }
 function soloScript(m) {
-  const pre = presetOf(m);
-  return startScript(m.path, "", 8083, cfg.ctx || m.ctx || 4096, cfg.ngl, cfg.threads, "\"$HOME/.nullcloud-llm.log\"", pre ? pre.minBuild : 0,
+  return startScript(m.path, "", 8083, cfg.ctx || m.ctx || 4096, cfg.ngl, cfg.threads, "\"$HOME/.nullcloud-llm.log\"", 0,
     "for p in $(pgrep -x llama-server); do tr '\\0' ' ' < /proc/$p/cmdline | grep -q -- '--port 8083' && kill $p; done\n");
 }
 const STOP_SOLO = "for p in $(pgrep -x llama-server); do tr '\\0' ' ' < /proc/$p/cmdline | grep -q -- '--port 8083' && kill $p; done; echo stopped";
