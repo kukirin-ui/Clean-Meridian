@@ -1,4 +1,4 @@
-/* NullCloud end to end: Reader, PDF, all 11 actions, Library, Core/Chat inference, Suite links and model-free UI. node tests/nullcloudtest.js */
+/* NullCloud end to end: Reader, PDF, all 11 actions, Library, shared Core/Chat bridge, Suite links and model-free UI. node tests/nullcloudtest.js */
 const fs = require("fs");
 const path = require("path");
 const { chromium } = require("playwright");
@@ -9,31 +9,43 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x !== undef
 
 /* the simulated phone: everything NullCloud's native side answers, with the same callbacks the app gets */
 const PHONE = () => {
-  const S = window.__ph = { engine: true, llm: [], fetch: [], jobs: [], stops: [], dl: null, saved: [], mode: "local", core: [] };
+  const S = window.__ph = { engine: true, core: [], fetch: [], stops: [], saved: [], inbox: {}, work: {}, reply: "Solar panels make power." };
   const later = (f, ms) => setTimeout(f, ms || 30);
   const over = window.__mf.over;
-  over["NC.health"] = function (url) { if (!S.engine) return "0"; return /\/props$/.test(url) ? '200|{"model_path":"/sdcard/m/Qwen3.5-4B-Q4.gguf","n_ctx":4096}' : "200"; };
+  over["NC.health"] = function (url) { if (!S.engine) return "0"; return /\/props$/.test(url) ? '200|{"model_path":"/models/local-chat.gguf","n_ctx":4096}' : "200"; };
   over["NC.fetch"] = function (id, url) { S.fetch.push(url); later(function () {
     if (/fail/.test(url)) return window.ncFetched(id, { status: 0, error: "offline" });
     const big = /long/.test(url);
     const body = big ? Array.from({ length: 900 }, function (_, i) { return "<p>Paragraph " + i + " about solar panels and batteries on small houses.</p>"; }).join("") : "<p>" + "Solar panels turn light into power. Batteries keep it for the night. ".repeat(6) + "</p>";
     window.ncFetched(id, { status: 200, url: url, html: "<html><head><title>Solar at home</title></head><body><article>" + body + "</article></body></html>" }); }); };
-  over["NC.llm"] = function (id, url, body) { const b = JSON.parse(body); S.llm.push({ id: id, url: url, body: b });
-    if (S.hold) return;   // a long answer that the test stops
-    const words = ["Solar ", "panels ", "make ", "power."];
-    words.forEach(function (w, i) { later(function () { window.ncTok(id, 'data: {"choices":[{"delta":{"content":' + JSON.stringify(w) + '}}]}\n'); }, 10 + i * 10); });
-    later(function () { window.ncTok(id, "data: [DONE]\n"); window.ncLlmDone(id, 200, ""); }, 70); };
-  over["NC.stop"] = function (id) { S.stops.push(id); later(function () { window.ncLlmDone(id, 0, "Stopped."); }); return "ok"; };
-  over["NC.termuxJob"] = function (id, script) { S.jobs.push(script); later(function () { S.engine = true; window.ncJob(id, JSON.stringify({ out: "READY" })); }, 40); return "sent"; };
-  over["NC.termux"] = function (script) { S.jobs.push(script); if (/pkill/.test(script)) S.engine = false; return "sent"; };
-  over["NC.download"] = function (url, file) { S.dl = { url: url, file: file, n: 0 }; return "77"; };
-  over["NC.dlStatus"] = function () { S.dl.n++; return JSON.stringify(S.dl.n < 2 ? { status: 2, done: 1e9, total: 3e9 } : { status: 8, done: 3e9, total: 3e9 }); };
   over["NC.pickPdf"] = function () { later(function () { window.ncPdfText(JSON.stringify({ name: "manual.pdf", pages: 3, text: "How to fit a solar panel. Step one: check the roof. ".repeat(5) })); }); };
-  over["NC.pickModel"] = function () { later(function () { window.ncModel(JSON.stringify({ name: "Mine-1B.gguf", size: 8e8, path: "/storage/emulated/0/Download/Mine-1B.gguf" })); }); };
   over["NC.saveText"] = function (name, text) { S.saved.push(name); return "Download/" + name; };
   over["NC.clip"] = function () { return S.clip || ""; };
-  over["NC.brain"] = function () { return JSON.stringify({ url: "http://127.0.0.1:8080/v1", name: "Meridian Chat", ctx: 4096 }); };
-  over["NC.installed"] = function (pkg) { return pkg === "com.meridian.chat" ? "0" : "1"; };
+  window.MeridianData = {
+    available: function () { return "1"; },
+    get: function (ns, key) {
+      if (ns === "port.prm.engine" && key === "v") return JSON.stringify({ seq: 1, at: 1, from: "chat", data: { url: "http://127.0.0.1:8080/v1", name: "Meridian Chat", file: "/models/local-chat.gguf", ctx: 4096 } });
+      if (ns === "port.tlm.work.nullcloud") return S.work[key] ? JSON.stringify(S.work[key]) : "";
+      return "";
+    },
+    list: function (ns) { return ns === "port.cmd.nullcloud" ? JSON.stringify(S.inbox) : "{}"; },
+    take: function (ns, key) { delete S.inbox[key]; return JSON.stringify({ ok: true }); },
+    watch: function () { return "ok"; }, put: function () { return "ok"; }
+  };
+  window.MeridianWork = {
+    available: function () { return "1"; },
+    start: function (kind, id, json) {
+      const req = JSON.parse(json); S.core.push({ id: id, kind: kind, url: req.url, body: req.body });
+      S.work[id] = { seq: 1, at: 1, from: "core", data: { state: "running", text: "" } };
+      later(function () {
+        const chunk = "data: " + JSON.stringify({ choices: [{ delta: { content: S.reply } }] }) + "\n";
+        S.work[id] = { seq: 2, at: 2, from: "core", data: { state: "done", code: 200, text: chunk } };
+        window.__meridianData("port.tlm.work.nullcloud");
+      }, 45);
+      return "ok";
+    },
+    cancel: function (id) { S.stops.push(id); S.work[id] = { seq: 3, at: 3, from: "core", data: { state: "cancelled", code: 0, err: "Stopped." } }; window.__meridianData("port.tlm.work.nullcloud"); return "ok"; }
+  };
 };
 
 (async () => {
@@ -79,7 +91,7 @@ const PHONE = () => {
 
   /* 3. NullCloud has no local model catalogue; Chat supplies inference. */
   await p.evaluate(() => { checkEngine(); go("tools"); }); await W();
-  ok(await p.evaluate(() => state.engine === "ready" && !!chatEndpoint()), "Tools detects the active Meridian Chat model endpoint");
+  ok(await p.evaluate(() => state.engine === "ready" && !!chatEndpoint() && coreBridgeReady()), "Tools detects Chat through the shared Core bridge");
   ok(await p.evaluate(() => !/model catalogue|Download model|Local model|\.gguf/i.test(document.getElementById("main").innerText) && !document.querySelector("[data-dl], #pickmodel, #usemodel, #enginego")), "model management controls are absent");
   ok(await p.evaluate(() => !!document.querySelector('[data-openpkg="com.meridian.chat"]') && !!document.querySelector('[data-openpkg="com.meridian.core"]')), "Tools keeps the Meridian app links");
   ok(await p.evaluate(() => typeof readView === "function" && typeof libraryView === "function" && typeof toolsView === "function"), "Reader, Library and Tools views are restored");
@@ -90,23 +102,23 @@ const PHONE = () => {
     await p.evaluate(a => { state.output = ""; go("read"); state.action = a; render(); }, action); await W();
     if (src !== null) { await p.fill("#src", src); }
     if (extra) await extra();
-    const n0 = await p.evaluate(() => __ph.llm.length);
+    const n0 = await p.evaluate(() => __ph.core.length);
     await click("#run"); await p.waitForTimeout(500);
-    return p.evaluate(n0 => ({ out: state.output, calls: __ph.llm.slice(n0), running: state.running }), n0);
+    return p.evaluate(n0 => ({ out: state.output, calls: __ph.core.slice(n0), running: state.running }), n0);
   };
   const ACTIONS = await p.evaluate(() => ACTIONS);
   for (const a of ACTIONS) {
     const r = await run(a, "https://example.org/solar", a === "ask" ? async () => { await p.fill("#q", "How do batteries help?"); } : a === "translate" ? async () => { await p.fill("#lang", "Hrvatski"); } : null);
     const task = r.calls.length ? r.calls[r.calls.length - 1].body.messages[1].content : "";
     const extraOk = a === "ask" ? /How do batteries help\?/.test(task) : a === "translate" ? /Hrvatski/.test(task) : true;
-    ok(r.out === "Solar panels make power." && !r.running && /Solar panels turn light/.test(task) && extraOk, "Read a link: " + a, r.out || (r.calls.length + " calls"));
+    ok(r.out === "Solar panels make power." && !r.running && r.calls.length === 1 && r.calls[0].kind === "http" && /Solar panels turn light/.test(task) && extraOk, "Read a link through Core: " + a, r.out || (r.calls.length + " calls"));
   }
   ok(await p.evaluate(() => __ph.fetch.length >= 11), "each run opened the page", await p.evaluate(() => __ph.fetch.length));
   await p.evaluate(() => { state.action = "ask"; go("read"); }); await W(); await p.fill("#src", "https://example.org/solar"); await p.fill("#q", "");
-  const nAsk = await p.evaluate(() => __ph.llm.length); await click("#run");
-  ok(await p.evaluate(n => __ph.llm.length === n, nAsk) && /question/i.test(await toastText()), "Ask without a question says so and sends nothing", await toastText());
+  const nAsk = await p.evaluate(() => __ph.core.length); await click("#run");
+  ok(await p.evaluate(n => __ph.core.length === n, nAsk) && /question/i.test(await toastText()), "Ask without a question says so and sends nothing", await toastText());
   const long = await run("summary", "https://example.org/long");
-  ok(long.calls.length >= 3 && long.out === "Solar panels make power.", "a long page is read in parts, then summed up", long.calls.length + " model calls");
+  ok(long.calls.length >= 3 && long.out === "Solar panels make power." && long.calls.every(c => c.kind === "http"), "a long page is read in parts through Core, then summed up", long.calls.length + " Core calls");
   const bad = await run("summary", "https://example.org/fail");
   ok(!bad.calls.length && /open the page/i.test(await toastText()), "a page that does not open is reported", await toastText());
 
@@ -129,7 +141,7 @@ const PHONE = () => {
   await p.fill("#src", "https://example.org/solar"); await click("#run"); await W(300);
   ok(await p.evaluate(() => state.running && !!document.getElementById("stoprun")), "a run shows Stop");
   await click("#stoprun"); await W(200);
-  ok(await p.evaluate(() => !state.running && __ph.stops.length === 1), "Stop ends the run and stops the model call");
+  ok(await p.evaluate(() => !state.running && __ph.stops.length === 1), "Stop cancels the Core model job");
   await p.evaluate(() => { __ph.hold = false; });
 
   /* 5. library */
@@ -152,21 +164,14 @@ const PHONE = () => {
 
   /* 6. a link shared from Chat, and model calls through Core */
   await p.evaluate(() => {
-    /* NullCloud's cmd port as Core keeps it: {seq, at, from, data} */
-    const box = { "000000000001": JSON.stringify({ seq: 1, at: 1, from: "chat", data: { kind: "note", from: "chat", url: "https://example.org/from-chat" } }) };
-    window.MeridianData = { available: () => "1", list: (ns) => ns === "port.cmd.nullcloud" ? JSON.stringify(box) : "{}", take: (port, k) => { if (k) delete box[k]; return JSON.stringify({ ok: true }); }, get: () => "", put: () => "ok", watch: () => "ok" };
+    /* Core shared cmd port: the standard {seq, at, from, data} envelope. */
+    __ph.inbox["000000000001"] = JSON.stringify({ seq: 1, at: 1, from: "chat", data: { kind: "note", from: "chat", url: "https://example.org/from-chat" } });
     ncInbox();
   }); await W(300);
   ok(await p.evaluate(() => state.view === "read" && /from-chat/.test(state.src)), "a link shared from Chat opens in the reader", await toastText());
-  await p.evaluate(() => {
-    window.__work = {};
-    window.MeridianWork = { available: () => "1", start: (kind, id, json) => { __work[id] = { state: "running", text: "" }; setTimeout(() => { __work[id] = { state: "done", code: 200, text: 'data: {"choices":[{"delta":{"content":"Through Core."}}]}\n' }; window.__meridianData("port.tlm.work.nullcloud"); }, 60); return "ok"; }, cancel: () => "ok" };
-    /* Core's job entries: the keyed port tlm.work.nullcloud, {seq, at, from, data} */
-    window.MeridianData.get = (ns, id) => ns === "port.tlm.work.nullcloud" && __work[id] ? JSON.stringify({ seq: 1, at: 1, from: "core", data: __work[id] }) : "";
-    __ph.engine = true; checkEngine();
-  });
+  await p.evaluate(() => { __ph.reply = "Through Core."; __ph.engine = true; checkEngine(); });
   const viaCore = await run("summary", "https://example.org/solar");
-  ok(viaCore.out === "Through Core." && !viaCore.calls.length, "with Core the model call goes through Core", JSON.stringify(viaCore) + await toastText() + await p.evaluate(() => JSON.stringify(window.__work)));
+  ok(viaCore.out === "Through Core." && viaCore.calls.length === 1 && viaCore.calls[0].kind === "http", "with Core the model call goes through MeridianWork", JSON.stringify(viaCore));
 
   ok(!errs.length, "no console errors", errs.slice(0, 3).join(" | "));
   await b.close();
