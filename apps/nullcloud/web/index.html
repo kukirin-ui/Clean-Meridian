@@ -1125,10 +1125,11 @@ async function getSource() {
 }
 async function runAction(action) {
   if (state.running) return;
-  if (action) state.action = action;
+  const autoMode = action === "auto" || (!action && cfg.readerMode === "auto");
+  if (action && action !== "auto") state.action = action;
   const q = (document.getElementById("q") || {}).value || "";
   const lang = ((document.getElementById("lang") || {}).value || cfg.outLang || "").trim();
-  if (state.action === "ask" && !q.trim()) { toast(t("e_q")); return; }
+  if (!autoMode && state.action === "ask" && !q.trim()) { toast(t("e_q")); return; }
   checkEngine();
   if (state.engine !== "ready") { toast(t("e_noModel")); if (state.engine === "off") startEngine(); return; }
   if (!(await ensureReader())) return;
@@ -1141,13 +1142,14 @@ async function runAction(action) {
   if (runId !== state.runId) return;
   if (!src.ok) { state.running = false; setOut("", ""); toast(src.error); render(); return; }
   const limit = maxChars();
-  let task = taskFor(state.action, q, lang) + nmCards(state.action, q);
-  state.meta = { title: src.title, url: src.url, chars: src.text.length, cut: false };
+  state.readerPlan = autoMode ? autoReadPlan(src) : null;
+  let task = autoMode ? autoReadTask(state.readerPlan, lang) : taskFor(state.action, q, lang) + nmCards(state.action, q);
+  state.meta = { title: src.title, url: src.url, chars: src.text.length, cut: false, kind: state.readerPlan ? state.readerPlan.kind : "" };
   /* a phone problem in the source or the question: steps and answers may end with a Meridian Doctor plan for Parallel */
   state.doctor = "";
   if (window.MeridianDoctor && (state.action === "howto" || state.action === "ask") && MeridianDoctor.isProblem(src.text.slice(0, 6000) + " " + q)) task += "\n\n" + MeridianDoctor.skill();
   let res;
-  const chunked = ["summary", "bullets", "keypoints", "facts", "about", "eli5"].indexOf(state.action) >= 0 && src.text.length > limit * 1.15;
+  const chunked = (autoMode || ["summary", "bullets", "keypoints", "facts", "about", "eli5"].indexOf(state.action) >= 0) && src.text.length > limit * 1.15;
   if (!chunked) {
     let text = src.text;
     if (text.length > limit) { text = text.slice(0, limit); state.meta.cut = true; }
@@ -1162,7 +1164,7 @@ async function runAction(action) {
     for (let i = 0; i < parts.length; i++) {
       if (runId !== state.runId) return;
       setOut(notes.join("\n"), t("partOf") + (i + 1) + t("of") + parts.length);
-      const r = await llmStream([{ role: "system", content: SYSTEM }, { role: "user", content: "SOURCE PART " + (i + 1) + " of " + parts.length + ":\n" + parts[i] + "\n\nTASK: Write compact bullet notes with every important point, fact and number in this part." }], 600, null);
+      const r = await llmStream([{ role: "system", content: SYSTEM }, { role: "user", content: "SOURCE PART " + (i + 1) + " of " + parts.length + ":\n" + parts[i] + "\n\nTASK: " + (autoMode ? "Extract compact notes for an automatic report: key claims, facts, names, dates, numbers, procedures and limitations. Preserve exact source wording where precision matters." : "Write compact bullet notes with every important point, fact and number in this part.") + "" }], 600, null);
       if (!r.ok) { res = r; break; }
       notes.push(r.text);
     }
@@ -1186,7 +1188,7 @@ async function runAction(action) {
     } catch (e) {}
   }
   state.status = "";
-  state.last = { action: state.action, title: src.title, url: src.url, output: state.output, at: new Date().toISOString() };
+  state.last = { action: autoMode ? "auto" : state.action, title: src.title, url: src.url, output: state.output, at: new Date().toISOString(), kind: state.readerPlan ? state.readerPlan.kind : "" };
   render();
   setTimeout(function () { const o = document.getElementById("runstatus"); if (o && o.scrollIntoView) o.scrollIntoView({ block: "start" }); }, 30);
 }
@@ -1242,10 +1244,10 @@ function addToLibrary(it) {
 }
 function fileFor(it) {
   const base = String(it.title || "nullcloud").replace(/[^\w .()-]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60) || "nullcloud";
-  return base + " - " + t("a_" + it.action) + ".md";
+  return base + " - " + (it.action === "auto" ? "Auto Read" : t("a_" + it.action)) + ".md";
 }
 function asMarkdown(it) {
-  return "# " + (it.title || "NullCloud") + "\n\n" + (it.url ? "Source: " + it.url + "\n" : "") + "Task: " + t("a_" + it.action) + "\nMade on this phone with NullCloud, " + String(it.at || "").slice(0, 10) + "\n\n" + it.output + "\n";
+  return "# " + (it.title || "NullCloud") + "\n\n" + (it.url ? "Source: " + it.url + "\n" : "") + "Task: " + (it.action === "auto" ? "Auto Read" : t("a_" + it.action)) + (it.kind ? "\nDetected source type: " + it.kind : "") + "\nMade on this phone with NullCloud, " + String(it.at || "").slice(0, 10) + "\n\n" + it.output + "\n";
 }
 function saveFile(it) {
   if (!NC || !it) return;
@@ -1742,6 +1744,7 @@ document.addEventListener("click", function (ev) {
   if (el.hasAttribute("data-menu")) { closeMenu(); return go(el.getAttribute("data-menu")); }
   if (el.hasAttribute("data-view")) return go(el.getAttribute("data-view"));
   if (el.hasAttribute("data-go")) return go(el.getAttribute("data-go"));
+  if (el.hasAttribute("data-reader-mode")) { cfg.readerMode = el.getAttribute("data-reader-mode") === "auto" ? "auto" : "manual"; saveCfg(); state.readerPlan = null; return render(); }
   if (el.hasAttribute("data-run")) { state.action = el.getAttribute("data-run"); return render(); }
   if (el.hasAttribute("data-quick")) { const c = state.clip; try { localStorage.setItem("nc16-clip-used", c); } catch (e) {} state.clip = ""; return useSource(c, el.getAttribute("data-quick")); }
   if (el.hasAttribute("data-lib")) { loadLibrary(); state.openItem = state.library[Number(el.getAttribute("data-lib"))] || null; state.view = "library"; return render(); }
@@ -1766,7 +1769,7 @@ document.addEventListener("click", function (ev) {
   if (el.hasAttribute("data-fam-pkg")) { if (Phone) Phone.openApp(el.getAttribute("data-fam-pkg")); return; }
   switch (id) {
     case "enginego": if (state.engine === "off") { if (!isFamily() && !cfg.model) { go("tools"); toast(t("noModel")); } else startEngine(); } else stopEngine(); break;
-    case "run": runAction(); break;
+    case "run": runAction(cfg.readerMode === "auto" ? "auto" : null); break;
     case "stoprun": stopRun(); break;
     case "pickpdf": if (NC) NC.pickPdf(); break;
     case "clearpdf": state.pdf = null; render(); break;
