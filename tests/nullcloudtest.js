@@ -243,6 +243,11 @@ const PHONE = () => {
   const beforeCards = await p.evaluate(() => MeridianLearn.all().length);
   await p.evaluate(() => NullCloudResearch.sendToCore());
   ok(await p.evaluate(n => MeridianLearn.all().length > n, beforeCards), "model-free Core bridge stores source-provenance reference cards");
+  ok(await p.evaluate(() => {
+    const cards=MeridianLearn.all().filter(x => String(x.from||"").indexOf("nullcloud:")===0);
+    return cards.some(x => x.from==="nullcloud:fetcher" && x.grade==="UNFILLED" && x.sources && x.sources.includes("https://example.org/research") && /Fetched/.test(x.context||""))
+      && cards.some(x => x.from==="nullcloud:research" && /AI synthesis/.test(x.context||""));
+  }), "Core bridge preserves source URL, unverified status and the separate AI synthesis record");
   await p.evaluate(() => NullCloudResearch.setPower("off"));
   ok(await p.evaluate(() => cfg.powerMode === "off" && state.engine === "off"), "OFF stops NullCloud's standalone engine and preserves sandbox data");
   await p.evaluate(() => NullCloudResearch.setPower("manual"));
