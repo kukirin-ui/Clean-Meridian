@@ -122,14 +122,57 @@ if [ "${MF_RELEASE_APPROVED:-}" != "yes" ]; then
 else
   echo "Publication approved by the single confirmation in termux-release-all.sh."
 fi
+# Create the release shell first, then upload each asset independently.
+# GitHub's upload endpoint can return HTTP 408 on large APK transfers. A single
+# multi-file upload aborts at the first timeout; per-file retries preserve assets
+# already uploaded and resume safely on the next run.
 if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
-  echo "$TAG exists: replacing its files."
-  gh release upload "$TAG" "$STAGE"/meridian-*.apk "$STAGE/SHA256SUMS.txt" --repo "$REPO" --clobber
+  echo "$TAG already exists; preserving it and repairing missing/failed assets."
   gh release edit "$TAG" --repo "$REPO" --notes-file "$NOTES" --latest
 else
-  gh release create "$TAG" "$STAGE"/meridian-*.apk "$STAGE/SHA256SUMS.txt" --repo "$REPO" \
-    --title "Meridian $VNAME beta" --notes-file "$NOTES" --latest
+  gh release create "$TAG" --repo "$REPO" --title "Meridian $VNAME beta" --notes-file "$NOTES" --latest
 fi
+
+asset_present() {
+  gh api "repos/$REPO/releases/tags/$TAG" --jq "[.assets[].name] | index(\"$1\") != null" 2>/dev/null | grep -qx true
+}
+
+upload_asset() {
+  file="$1"
+  name=$(basename "$file")
+  attempt=1
+  while [ "$attempt" -le 5 ]; do
+    if asset_present "$name"; then
+      echo "Verified on GitHub: $name"
+      return 0
+    fi
+    echo "Uploading $name (attempt $attempt/5)..."
+    if gh release upload "$TAG" "$file" --repo "$REPO" --clobber; then
+      if asset_present "$name"; then
+        echo "Verified on GitHub: $name"
+        return 0
+      fi
+      echo "Upload command succeeded but GitHub asset listing has not confirmed $name yet."
+    else
+      echo "Upload attempt $attempt failed for $name."
+    fi
+    case "$attempt" in
+      1) sleep 3 ;;
+      2) sleep 8 ;;
+      3) sleep 15 ;;
+      4) sleep 30 ;;
+    esac
+    attempt=$((attempt + 1))
+  done
+  echo "ERROR: Could not upload/verify $name after 5 attempts. Re-run this script to resume; verified assets will be skipped." >&2
+  exit 1
+}
+
+for app in core chat gaming parallel nullcloud; do
+  upload_asset "$STAGE/meridian-$app.apk"
+done
+upload_asset "$STAGE/SHA256SUMS.txt"
+gh release edit "$TAG" --repo "$REPO" --notes-file "$NOTES" --latest
 echo "Published: https://github.com/$REPO/releases/tag/$TAG"
 # Verify GitHub has the exact release and all five fixed-name assets before reporting success.
 ASSETS=$(gh api "repos/$REPO/releases/tags/$TAG" --jq '[.assets[].name] | sort | join(" ")')
