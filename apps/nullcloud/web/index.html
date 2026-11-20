@@ -723,7 +723,12 @@ function readBrain() {
 }
 function isFamily() { return cfg.mode !== "solo" && !!state.brain; }
 function endpoint() {
-  if (isFamily()) return String(state.brain.url).replace(/\/+$/, "");
+  if (isFamily()) {
+    /* A dedicated Chat reading model runs beside Chat on NullCloud's own port. */
+    const rd = readingOf(state.brain);
+    if (rd && rd.file) return "http://127.0.0.1:8083/v1";
+    return String(state.brain.url).replace(/\/+$/, "");
+  }
   return "http://127.0.0.1:8083/v1";
 }
 function serverRoot() { return endpoint().replace(/\/v1$/, ""); }
@@ -892,13 +897,14 @@ function startScript(file, mmproj, port, ctx, ngl, threads, log, minBuild, kill)
 }
 function soloScript(m) {
   const pre = presetOf(m);
-  return startScript(m.path, "", 8083, cfg.ctx || m.ctx || 4096, cfg.ngl, cfg.threads, "\"$HOME/.nullcloud-llm.log\"", pre ? pre.minBuild : 0);
+  return startScript(m.path, "", 8083, cfg.ctx || m.ctx || 4096, cfg.ngl, cfg.threads, "\"$HOME/.nullcloud-llm.log\"", pre ? pre.minBuild : 0,
+    "for p in $(pgrep -x llama-server); do tr '\\0' ' ' < /proc/$p/cmdline | grep -q -- '--port 8083' && kill $p; done\n");
 }
 function familyScript(b, tune) {
   const tu = tune || {};
-  /* only Chat's server on 8080 is swapped: Chat's pipeline reader on 8081 (Chat 2.6.7) keeps running */
-  return startScript(b.file, b.mmproj || "", 8080, tu.ctx || b.ctx || 8192, tu.ngl == null ? 99 : tu.ngl, tu.threads || 2, "\"$HOME/.meridian/llama-server.log\"", 0,
-    "for p in $(pgrep -x llama-server); do tr '\\0' ' ' < /proc/$p/cmdline | grep -q -- '--port 8080 ' && kill $p; done\n");
+  /* NullCloud's reading model runs beside Chat on 8083; Chat's 8080/8081/8082 servers remain untouched. */
+  return startScript(b.file, b.mmproj || "", 8083, tu.ctx || b.ctx || 8192, tu.ngl == null ? 99 : tu.ngl, tu.threads || 2, "\"$HOME/.nullcloud-llm.log\"", 0,
+    "for p in $(pgrep -x llama-server); do tr '\\0' ' ' < /proc/$p/cmdline | grep -q -- '--port 8083' && kill $p; done\n");
 }
 /* Chat's model for reading pages: "reading" since Chat 2.6.7 ("reader" is now Chat's pipeline server); older Chat sent it as "reader" with a file */
 function readingOf(b) { return b && b.reading && b.reading.file ? b.reading : b && b.reader && b.reader.file ? b.reader : null; }
