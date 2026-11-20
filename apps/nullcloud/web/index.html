@@ -535,7 +535,7 @@ html:root #clock { white-space: nowrap; }
 "use strict";
 /* NullCloud v16. Offline reading assistant.
    Standalone: NullCloud runs its own model (llama-server on 127.0.0.1:8083 in Termux).
-   Family: NullCloud uses Chat's shared model on 8080 unless Chat provides a separate reading model; that reader runs on NullCloud's 8083.
+   Family: NullCloud starts its selected Chat model (or reading model) independently on 8083; Chat's own 8080/8081/8082 servers remain untouched.
    Pages are fetched by the phone, read by the phone and answered by a model on the phone. */
 const Phone = window.MeridianPhone || null;
 const NC = window.NC || null;
