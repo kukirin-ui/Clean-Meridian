@@ -660,7 +660,7 @@ function myPhone() { return cfg.phone || state.device; }
 function coreBridgeReady() {
   try {
     return !!(window.MeridianBus && window.MeridianData && window.MeridianWork &&
-      MeridianData.available() === "1" && MeridianWork.available() === "1");
+      String(MeridianData.available()) === "1" && String(MeridianWork.available()) === "1");
   } catch (e) { return false; }
 }
 function readBrain() {
@@ -724,7 +724,7 @@ let ncWorkSub = false;
 function ncCoreLlm(id, url, body) {
   ncCore[id] = { sent: 0 };
   ncPend(ncPend().concat([{ id: id, ts: Date.now() }]).slice(-10));
-  if (!coreBridgeReady()) { delete ncCore[id]; window.ncLlmDone(id, 0, "Meridian Core bridge is unavailable."); return; }
+  if (!coreBridgeReady()) { delete ncCore[id]; ncPend(ncPend().filter(function (p) { return p.id !== id; })); window.ncLlmDone(id, 0, "Meridian Core bridge is unavailable."); return; }
   if (!ncWorkSub) { ncWorkSub = true; MeridianBus.subscribe("tlm.work.nullcloud", function () { Object.keys(ncCore).forEach(ncCoreStep); }); }
   let started = "";
   try { started = MeridianWork.start("http", id, JSON.stringify({ url: url, body: body, stream: true })); }
