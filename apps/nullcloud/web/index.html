@@ -848,7 +848,6 @@ function healthOf(url) {
   return { code: Number(i < 0 ? r : r.slice(0, i)), body: i < 0 ? "" : r.slice(i + 1) };
 }
 function checkEngine() {
-  state.brain = readBrain();
   const h = healthOf(serverRoot() + "/health");
   const before = state.engine;
   if (h.code === 200) state.engine = "ready";
@@ -888,28 +887,6 @@ function soloScript(m) {
   return startScript(m.path, "", 8083, cfg.ctx || m.ctx || 4096, cfg.ngl, cfg.threads, "\"$HOME/.nullcloud-llm.log\"", pre ? pre.minBuild : 0,
     "for p in $(pgrep -x llama-server); do tr '\\0' ' ' < /proc/$p/cmdline | grep -q -- '--port 8083' && kill $p; done\n");
 }
-function familyScript(b, tune) {
-  const tu = tune || {};
-  /* NullCloud's reading model runs beside Chat on 8083; Chat's 8080/8081/8082 servers remain untouched. */
-  return startScript(b.file, b.mmproj || "", 8083, tu.ctx || b.ctx || 8192, tu.ngl == null ? 99 : tu.ngl, tu.threads || 2, "\"$HOME/.nullcloud-llm.log\"", 0,
-    "for p in $(pgrep -x llama-server); do tr '\\0' ' ' < /proc/$p/cmdline | grep -q -- '--port 8083' && kill $p; done\n");
-}
-/* Chat's model for reading pages: "reading" since Chat 2.6.7 ("reader" is now Chat's pipeline server); older Chat sent it as "reader" with a file */
-function readingOf(b) { return b && b.reading && b.reading.file ? b.reading : b && b.reader && b.reader.file ? b.reader : null; }
-function sizeOf(name) { const g = String(name || "").match(/(\d+(?:\.\d+)?)\s*[bB]\b/); return g ? Number(g[1]) : 0; }
-/* Family: Chat may have a tiny model loaded for chit-chat. Reading needs Chat's reader model (level 3+). */
-function ensureReader() {
-  return new Promise(function (resolve) {
-    const b = state.brain;
-    const rd = readingOf(b);
-    if (!isFamily() || !rd) return resolve(true);
-    const cur = (state.engineInfo && state.engineInfo.model) || "";
-    const want = rd.file.split("/").pop();
-    if (state.engine === "ready" && (cur === want || (sizeOf(cur) === 0 || sizeOf(cur) > 2.5))) return resolve(true);
-    toast(t("swapReader") + " " + rd.name);
-    startJob(familyScript(rd, b.tune), function (ok) { resolve(ok); });
-  });
-}
 const STOP_SOLO = "for p in $(pgrep -x llama-server); do tr '\\0' ' ' < /proc/$p/cmdline | grep -q -- '--port 8083' && kill $p; done; echo stopped";
 function termuxToast(r) { const map = { sent: "t_sent", asking: "t_asking", denied: "t_denied", "no-termux": "t_no", blocked: "t_blocked" }; toast(t(map[r] || "t_sent")); }
 window.ncTermuxResult = function (r, job) {
@@ -948,17 +925,10 @@ function startJob(script, onDone) {
 }
 window.ncJob = function (id, json) { const p = pending[id]; if (!p) return; delete pending[id]; let o = {}; try { o = JSON.parse(json) || {}; } catch (e) {} p(o); };
 function startEngine() {
-  if (isFamily()) {
-    const model = readingOf(state.brain) || state.brain;
-    if (!model.file) { toast(t("famNone")); if (NC) NC.openApp("com.meridian.chat", ""); return; }
-    startJob(familyScript(model, state.brain.tune));
-    return;
-  }
   if (!cfg.model || !cfg.model.path) { go("tools"); toast(t("noModel")); return; }
   startJob(soloScript(cfg.model));
 }
 function stopEngine() {
-  if (isFamily()) { toast(t("famUses")); return; }
   runTermux(STOP_SOLO, true, function () { setTimeout(checkEngine, 1500); });
   state.engine = "off"; state.engineInfo = null; render();
 }
@@ -1079,7 +1049,6 @@ async function runAction(action) {
   if (state.action === "ask" && !q.trim()) { toast(t("e_q")); return; }
   checkEngine();
   if (state.engine !== "ready") { toast(t("e_noModel")); return; }
-  if (!(await ensureReader())) return;
   state.running = true;
   const runId = ++state.runId;
   state.output = ""; state.status = t("reading"); state.meta = null;
@@ -1516,48 +1485,8 @@ function useSource(text, action) {
 }
 
 /* ---------- downloads ---------- */
-function startDownload() { toast("Model downloads are disabled. Select an existing .gguf file."); return; /* legacy code retained unreachable */ toast("Automatic model downloads are disabled. Select an existing .gguf file."); return;
-  const m = CATALOG.filter(function (x) { return x.id === id; })[0];
-  if (!m || !NC) return;
-  const r = NC.download(m.url, m.file);
-  if (String(r).indexOf("err") === 0) { toast(t("dlFail") + ": " + r.slice(4)); return; }
-  cfg.dl = { id: m.id, dm: r };
-  saveCfg();
-  pollDownload();
-  render();
-}
-function pollDownload() {
-  clearInterval(state.dlTimer);
-  if (!cfg.dl || !NC) return;
-  state.dlTimer = setInterval(function () {
-    let s = {};
-    try { s = JSON.parse(NC.dlStatus(cfg.dl.dm)) || {}; } catch (e) {}
-    state.dlInfo = s;
-    if (s.status === 8) {
-      const m = CATALOG.filter(function (x) { return x.id === cfg.dl.id; })[0];
-      clearInterval(state.dlTimer);
-      cfg.dl = null; state.dlInfo = null;
-      if (m) { cfg.model = { id: m.id, name: m.name, file: m.file, path: "/storage/emulated/0/Download/MeridianModels/" + m.file, ctx: m.ctx }; cfg.ctx = 0; }
-      saveCfg();
-      toast(t("dlDone"));
-      if (!isFamily()) startEngine();
-      render();
-      return;
-    }
-    if (s.status === 16 || s.status === -1) {
-      clearInterval(state.dlTimer);
-      toast(t("dlFail") + (s.reason ? " (" + s.reason + ")" : ""));
-      cfg.dl = null; state.dlInfo = null; saveCfg(); render();
-      return;
-    }
-    if (state.view === "tools") {
-      const pct = s.total > 0 ? Math.floor(s.done * 100 / s.total) : 0;
-      const bar = document.querySelector(".bar i");
-      if (bar) { bar.style.width = pct + "%"; const p = bar.parentNode.nextSibling; if (p) p.textContent = t("downloading") + " " + pct + "% · " + gb(s.done || 0) + " / " + (s.total > 0 ? gb(s.total) : "…"); }
-      else render();
-    }
-  }, 1500);
-}
+function startDownload() { toast("Model downloads are disabled. Select an existing .gguf file."); }
+function pollDownload() { /* intentionally disabled */ }
 
 /* ---------- bridge callbacks ---------- */
 /* 2.5.0: Chat leaves a link or text in NullCloud's inbox in Meridian Core instead of opening NullCloud; NullCloud takes the newest
