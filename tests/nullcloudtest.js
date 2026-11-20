@@ -228,7 +228,7 @@ const PHONE = () => {
   await p.evaluate(() => NullCloudResearch.setPower("off"));
   const offFetchCount = await p.evaluate(() => __ph.fetch.length);
   await p.evaluate(() => NullCloudResearch.search("solar energy research"));
-  ok(await p.evaluate(() => cfg.powerMode === "off" && __ph.fetch.length === 0+offFetchCount && __ph.llm.length === 0+llmBeforeResearch), "OFF blocks Fetcher and model work");
+  ok(await p.evaluate(n => cfg.powerMode === "off" && __ph.fetch.length === n.fetch && __ph.llm.length === n.llm, { fetch: offFetchCount, llm: llmBeforeResearch }), "OFF blocks Fetcher and model work");
   await p.evaluate(() => NullCloudResearch.setPower("manual"));
   await p.evaluate(() => NullCloudResearch.search("solar energy research"));
   await p.waitForTimeout(500);
