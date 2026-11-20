@@ -658,7 +658,29 @@ function toast(text) {
 function tap() { if (prefs.haptics && Phone) try { Phone.haptic(); } catch (e) {} }
 function gb(bytes) { return (bytes / 1073741824).toFixed(bytes >= 10737418240 ? 0 : 1) + " GB"; }
 
-/* NullCloud deliberately has no model catalogue or model downloader. */
+/* ---------- the three presets NullCloud offers, one per phone size ----------
+   Picked for speed on phones (Artificial Analysis on-device test and Liquid's llama.cpp edge test, checked
+   15 Nov 2026); files checked on huggingface.co. speed/depth are relative to each other (1-3), shown as two
+   small meters. minBuild: the oldest llama.cpp build that runs the model (0 = no known limit). */
+const LIC = {
+  lfm: { name: "LFM Open License", url: "https://www.liquid.ai/lfm-license", note: "Free, also for business under 10 M USD a year." },
+  apache: { name: "Apache 2.0", url: "https://www.apache.org/licenses/LICENSE-2.0", note: "Free for any use." }
+};
+const CATALOG = [
+  { id: "fast", tier: "Fast", name: "LFM3 1.7B", maker: "Liquid AI", lic: "lfm", speed: 3, depth: 1,
+    file: "LFM3-1.7B-Q4_K_M.gguf", size: "1.1 GB", minRam: 4, ctx: 4096, minBuild: 11960,
+    url: "https://huggingface.co/bartowski/LFM3-1.7B-GGUF/resolve/main/LFM3-1.7B-Q4_K_M.gguf",
+    note: "Answers in seconds. Summaries, key points, short pages." },
+  { id: "balanced", tier: "Balanced", name: "LFM2.5 2.6B", maker: "Liquid AI", lic: "lfm", speed: 2, depth: 2,
+    file: "LFM2.5-2.6B-QAD-Q4_0.gguf", size: "1.6 GB", minRam: 6, ctx: 8192, minBuild: 0,
+    url: "https://huggingface.co/LiquidAI/LFM2.5-2.6B-GGUF/resolve/main/LFM2.5-2.6B-QAD-Q4_0.gguf",
+    note: "The best quality per second on a phone. Long articles and recipes." },
+  { id: "strong", tier: "Strong", name: "Gemma 4 E4B", maker: "Google", lic: "apache", speed: 1, depth: 3,
+    file: "gemma-4-E4B-it-Q4_K_M.gguf", size: "5.3 GB", minRam: 12, ctx: 8192, minBuild: 0,
+    url: "https://huggingface.co/ggml-org/gemma-4-E4B-it-GGUF/resolve/main/gemma-4-E4B-it-Q4_K_M.gguf",
+    note: "The most careful reading. Slower and warmer." }
+];
+function presetOf(m) { return m ? CATALOG.filter(function (x) { return x.id === m.id || x.file === m.file; })[0] || null : null; }
 const RAM_STEPS = [2, 3, 4, 6, 8, 10, 12, 16, 18, 24];
 function marketingRam(bytes) {
   const g = bytes / 1073741824;
@@ -673,7 +695,47 @@ function detectDevice() {
   return { name: name || "Android phone", ram: d.ramBytes ? marketingRam(d.ramBytes) : 0, chip: chip, cores: d.cores || 0, sdk: d.sdk || 0, raw: d };
 }
 function myPhone() { return cfg.phone || state.device; }
-function isFamily() { return false; }
+function recommendFor(ram) {
+  let best = CATALOG[0];
+  CATALOG.forEach(function (m) { if (ram >= m.minRam) best = m; });
+  return best;
+}
+
+/* ---------- family ---------- */
+const FAMILY = [
+  { label: "Meridian Core", pkg: "com.meridian.core" },
+  { label: "Meridian Chat", pkg: "com.meridian.chat" },
+  { label: "Meridian Gaming", pkg: "com.meridian.shell.gaming" },
+  { label: "Parallel", pkg: "com.meridian.parallel" }
+];
+const SELF_PKG = "com.meridian.nullcloud";
+function enrichBrain(b) {
+  if (!b || !b.url || b.file) return b;
+  const out = Object.assign({}, b);
+  try {
+    const root = String(out.url).replace(/\/+$/, "").replace(/\/v1$/, "");
+    const props = JSON.parse(healthOf(root + "/props").body || "{}");
+    out.file = props.model_path || "";
+    if (!out.name && out.file) out.name = out.file.split("/").pop();
+  } catch (e) {}
+  return out;
+}
+function readBrain() {
+  if (!NC) return null;
+  try { const e = window.MeridianBus && MeridianBus.read("prm.engine"); if (e && e.data && e.data.url) return enrichBrain(e.data); } catch (e) {}   /* Chat's engine: the prm.engine port (docs/ports.json) */
+  try { const s = NC.brain(); if (s) { const b = JSON.parse(s); if (b && b.url) return enrichBrain(b); } } catch (e) {}
+  /* Chat older than v22, or Chat has not shared yet: a model already running on 8080 is Chat's model. */
+  if (NC.installed("com.meridian.chat") === "1" && healthOf("http://127.0.0.1:8080/health").code === 200) {
+    let name = "", file = "";
+    try {
+      file = JSON.parse(healthOf("http://127.0.0.1:8080/props").body || "{}").model_path || "";
+      name = file.split("/").pop();
+    } catch (e) {}
+    return { url: "http://127.0.0.1:8080/v1", name: name || "Chat's model", file: file, ctx: 8192, guessed: true };
+  }
+  return null;
+}
+function isFamily() { return cfg.mode !== "solo" && !!state.brain; }
 function endpoint() {
   /* NullCloud always owns its inference endpoint. Family mode starts Chat's selected
      reading model (or its active model as fallback) on 8083, never on Chat's ports. */
@@ -683,7 +745,7 @@ function serverRoot() { return endpoint().replace(/\/v1$/, ""); }
 
 /* ---------- state ---------- */
 const state = {
-  view: "home", device: null, engine: "off", engineInfo: null, clip: "",
+  view: "home", device: null, brain: null, engine: "off", engineInfo: null, clip: "",
   src: "", pdf: null, action: "summary", running: false, runId: 0, output: "", status: "", meta: null, last: null,
   library: [], libQuery: "", openItem: null, pickedModel: null, dlTimer: null, dlInfo: null,
   scan: { busy: false, list: [], msg: "" }, engineChecking: false, engineMsg: ""
@@ -808,6 +870,7 @@ function healthOf(url) {
   return { code: Number(i < 0 ? r : r.slice(0, i)), body: i < 0 ? "" : r.slice(i + 1) };
 }
 function checkEngine() {
+  state.brain = readBrain();
   const h = healthOf(serverRoot() + "/health");
   const before = state.engine;
   if (h.code === 200) state.engine = "ready";
@@ -843,8 +906,31 @@ function startScript(file, mmproj, port, ctx, ngl, threads, log, minBuild, kill)
     "echo FAIL; tail -15 " + log + "; exit 1";
 }
 function soloScript(m) {
-  return startScript(m.path, "", 8083, cfg.ctx || m.ctx || 4096, cfg.ngl, cfg.threads, "\"$HOME/.nullcloud-llm.log\"", 0,
+  const pre = presetOf(m);
+  return startScript(m.path, "", 8083, cfg.ctx || m.ctx || 4096, cfg.ngl, cfg.threads, "\"$HOME/.nullcloud-llm.log\"", pre ? pre.minBuild : 0,
     "for p in $(pgrep -x llama-server); do tr '\\0' ' ' < /proc/$p/cmdline | grep -q -- '--port 8083' && kill $p; done\n");
+}
+function familyScript(b, tune) {
+  const tu = tune || {};
+  /* NullCloud's reading model runs beside Chat on 8083; Chat's 8080/8081/8082 servers remain untouched. */
+  return startScript(b.file, b.mmproj || "", 8083, tu.ctx || b.ctx || 8192, tu.ngl == null ? 99 : tu.ngl, tu.threads || 2, "\"$HOME/.nullcloud-llm.log\"", 0,
+    "for p in $(pgrep -x llama-server); do tr '\\0' ' ' < /proc/$p/cmdline | grep -q -- '--port 8083' && kill $p; done\n");
+}
+/* Chat's model for reading pages: "reading" since Chat 2.6.7 ("reader" is now Chat's pipeline server); older Chat sent it as "reader" with a file */
+function readingOf(b) { return b && b.reading && b.reading.file ? b.reading : b && b.reader && b.reader.file ? b.reader : null; }
+function sizeOf(name) { const g = String(name || "").match(/(\d+(?:\.\d+)?)\s*[bB]\b/); return g ? Number(g[1]) : 0; }
+/* Family: Chat may have a tiny model loaded for chit-chat. Reading needs Chat's reader model (level 3+). */
+function ensureReader() {
+  return new Promise(function (resolve) {
+    const b = state.brain;
+    const rd = readingOf(b);
+    if (!isFamily() || !rd) return resolve(true);
+    const cur = (state.engineInfo && state.engineInfo.model) || "";
+    const want = rd.file.split("/").pop();
+    if (state.engine === "ready" && (cur === want || (sizeOf(cur) === 0 || sizeOf(cur) > 2.5))) return resolve(true);
+    toast(t("swapReader") + " " + rd.name);
+    startJob(familyScript(rd, b.tune), function (ok) { resolve(ok); });
+  });
 }
 const STOP_SOLO = "for p in $(pgrep -x llama-server); do tr '\\0' ' ' < /proc/$p/cmdline | grep -q -- '--port 8083' && kill $p; done; echo stopped";
 function termuxToast(r) { const map = { sent: "t_sent", asking: "t_asking", denied: "t_denied", "no-termux": "t_no", blocked: "t_blocked" }; toast(t(map[r] || "t_sent")); }
@@ -884,16 +970,23 @@ function startJob(script, onDone) {
 }
 window.ncJob = function (id, json) { const p = pending[id]; if (!p) return; delete pending[id]; let o = {}; try { o = JSON.parse(json) || {}; } catch (e) {} p(o); };
 function startEngine() {
+  if (isFamily()) {
+    const model = readingOf(state.brain) || state.brain;
+    if (!model.file) { toast(t("famNone")); if (NC) NC.openApp("com.meridian.chat", ""); return; }
+    startJob(familyScript(model, state.brain.tune));
+    return;
+  }
   if (!cfg.model || !cfg.model.path) { go("tools"); toast(t("noModel")); return; }
   startJob(soloScript(cfg.model));
 }
 function stopEngine() {
+  if (isFamily()) { toast(t("famUses")); return; }
   runTermux(STOP_SOLO, true, function () { setTimeout(checkEngine, 1500); });
   state.engine = "off"; state.engineInfo = null; render();
 }
 function engineWord() { return state.engine === "ready" ? t("ready") : state.engine === "off" ? t("off") : t("loading"); }
 function maxChars() {
-  const ctx = (state.engineInfo && state.engineInfo.ctx) || cfg.ctx || (cfg.model && cfg.model.ctx) || 4096;
+  const ctx = (state.engineInfo && state.engineInfo.ctx) || (isFamily() ? (state.brain.ctx || 8192) : (cfg.ctx || (cfg.model && cfg.model.ctx) || 4096));
   return Math.max(3000, Math.floor(ctx * 2.6) - 3500);
 }
 
@@ -1008,6 +1101,7 @@ async function runAction(action) {
   if (state.action === "ask" && !q.trim()) { toast(t("e_q")); return; }
   checkEngine();
   if (state.engine !== "ready") { toast(t("e_noModel")); return; }
+  if (!(await ensureReader())) return;
   state.running = true;
   const runId = ++state.runId;
   state.output = ""; state.status = t("reading"); state.meta = null;
@@ -1177,22 +1271,206 @@ function engineErr() {
   return '<pre class="err">' + esc(state.engineError) + '</pre>' + (state.engineOld ? '<button class="btn" type="button" id="updateengine">' + esc(t("updateEngine")) + '</button>' : "");
 }
 function engineLine() {
+  if (isFamily()) {
+    const b = state.brain;
+    return kv(t("chatModel"), (b.name || (b.file || "").split("/").pop() || "—")) + kv("", engineWord()) + engineErr();
+  }
   const m = cfg.model;
   return kv(t("active"), m ? (m.name || m.file) : t("none")) + (m && m.path ? '<p class="muted mpath">' + esc(m.path) + '</p>' : "") + kv("", engineWord()) + engineErr();
 }
 function homeView() {
-  const m = cfg.model;
-  const ready = state.engine === "ready";
-  const modelName = m ? (m.name || m.file) : "No model selected";
-  let h = '<div class="stack nmhome">';
-  h += '<section class="nmhero"><p class="nmkick">Offline reader</p><h2>Any page, the way you need it.</h2><p class="nmlead">A link, a PDF or pasted text becomes a summary, key points, steps or answers. NullCloud uses one independent local model server on this phone.</p></section>';
-  h += '<div class="nmstat"><button type="button" class="nmst' + (ready ? "" : " warn") + '" data-go="tools"><span class="k">Model</span><span class="v"><i></i>' + (ready ? "Ready" : state.engine === "off" ? "Not running" : "Loading") + '</span><small>' + E(modelName) + '</small></button><button type="button" class="nmst" data-go="tools"><span class="k">Server</span><span class="v"><i class="m"></i>127.0.0.1:8083</span><small>One NullCloud server · no Chat connection</small></button></div>';
-  if (state.clip) h += '<article class="plate nmclip"><p class="sec">Copied link</p><p class="cliptext">' + E(state.clip) + '</p>' + actionGrid("quick") + '</article>';
-  if (!m) h += '<section class="nmcta"><b>Choose a local model</b><p>Select a .gguf file already stored on this phone. Models are never downloaded automatically.</p><button class="btn" type="button" data-go="tools">Open Model</button></section>';
-  h += '<section><p class="nmsec">Start</p><div class="nmgrid"><button type="button" class="nmtile" data-go="read"><em>Read a link</em></button><button type="button" class="nmtile" data-nm="pdf"><em>PDF</em></button><button type="button" class="nmtile" data-nm="paste"><em>Paste text</em></button><button type="button" class="nmtile" data-go="library"><em>Library</em></button></div></section>';
-  const lib = state.library.slice(0, 4);
-  if (lib.length) h += '<section><p class="nmsec">Recent</p><div class="list">' + lib.map(function (it, i) { return '<button class="row" type="button" data-lib="' + i + '"><span><b>' + E(it.title) + '</b><br><span class="muted">' + E(t("a_" + it.action)) + '</span></span><span class="pill">' + E(t("open")) + '</span></button>'; }).join("") + '</div></section>';
+  var fam = false; try { fam = isFamily(); } catch (e) {}
+  var m = null; try { m = cfg.model; } catch (e) {}
+  var eng = ""; try { eng = state.engine; } catch (e) {}
+  var ready = eng === "ready";
+  var modelName = fam ? ((state.brain && (state.brain.name || (state.brain.file || "").split("/").pop())) || "Chat has none loaded") : (m ? (m.name || m.file) : "None yet");
+  var h = '<div class="stack nmhome">';
+  h += '<section class="nmhero"><p class="nmkick">' + E("Offline reader") + '</p><h2>' + E("Any page, the way you need it.") + '</h2><p class="nmlead">' + E("A link, a PDF or pasted text becomes a summary, key points, steps or answers. The model runs on this phone.") + '</p></section>';
+  h += '<div class="nmstat">'
+    + '<button type="button" class="nmst' + (ready ? "" : " warn") + '" data-go="tools"><span class="k">' + E("Model") + '</span><span class="v"><i></i>' + E(ready ? "Ready" : eng === "off" ? "Not running" : "Loading") + '</span><small>' + E(modelName) + '</small></button>'
+    + '<button type="button" class="nmst" data-go="settings"><span class="k">' + E("Mode") + '</span><span class="v"><i class="m"></i>' + E(fam ? "With Chat" : "Standalone") + '</span><small>' + E(fam ? "Uses Meridian Chat's model" : "Uses its own model") + '</small></button>'
+    + '</div>';
+  var clip = ""; try { clip = state.clip; } catch (e) {}
+  if (clip) h += '<article class="plate nmclip"><p class="sec">' + E("Copied link") + '</p><p class="cliptext">' + E(clip) + '</p>' + actionGrid("quick") + '</article>';
+  if (!fam && !m) h += '<section class="nmcta"><b>' + E("Set up a model") + '</b><p>' + E("Pick a recommended model for this phone, or a .gguf you already have.") + '</p><button class="btn" type="button" data-go="tools">' + E("Open Model") + '</button></section>';
+  h += '<section><p class="nmsec">' + E("Start") + '</p><div class="nmgrid">'
+    + '<button type="button" class="nmtile" data-go="read"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 1 0-6l2-2a4 4 0 0 1 6 6l-1 1M14 10a4 4 0 0 1 0 6l-2 2a4 4 0 0 1-6-6l1-1"/></svg><em>' + E("Read a link") + '</em></button>'
+    + '<button type="button" class="nmtile" data-nm="pdf"><svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7zM14 3v5h5"/></svg><em>PDF</em></button>'
+    + '<button type="button" class="nmtile" data-nm="paste"><svg viewBox="0 0 24 24"><path d="M9 4h6v3H9zM7 6H5v15h14V6h-2"/></svg><em>' + E("Paste text") + '</em></button>'
+    + '<button type="button" class="nmtile" data-go="library"><svg viewBox="0 0 24 24"><path d="M5 4h4v16H5zM11 4h4v16h-4zM17 5l3 .8-3.6 14.4-3-.8"/></svg><em>' + E("Library") + '</em></button>'
+    + '</div></section>';
+  var lib = []; try { lib = state.library.slice(0, 4); } catch (e) {}
+  if (lib.length) h += '<section><p class="nmsec">' + E("Recent") + '</p><div class="list">' + lib.map(function (it, i) { return '<button class="row" type="button" data-lib="' + i + '"><span><b>' + E(it.title) + '</b><br><span class="muted">' + E(t("a_" + it.action)) + '</span></span><span class="pill">' + E(t("open")) + '</span></button>'; }).join("") + '</div></section>';
   return win("NullCloud", h + '</div>');
+}
+function readView() {
+  const pdf = state.pdf ? '<div class="row"><span>PDF · ' + esc(state.pdf.name) + ' · ' + state.pdf.text.length + ' ' + esc(t("chars")) + '</span><button class="ghost danger" type="button" id="clearpdf">' + esc(t("clear")) + '</button></div>' : "";
+  const ask = state.action === "ask" ? '<label class="f">' + esc(t("question")) + '<input id="q" autocomplete="off" /></label>' : "";
+  const meta = state.meta ? '<p class="muted">' + esc(state.meta.title || "") + " · " + state.meta.chars + " " + esc(t("chars")) + (state.meta.cut ? " · " + esc(t("cut")) : "") + '</p>' : "";
+  return win(t("readTitle"),
+    '<div class="stack">' +
+      '<article class="plate"><p class="sec">' + esc(t("source")) + '</p>' +
+        (state.pdf ? pdf : '<textarea id="src" rows="2" placeholder="' + esc(t("urlPh")) + '" autocapitalize="off" spellcheck="false">' + esc(state.src) + '</textarea>') +
+        '<div class="btnrow"><button class="ghost" type="button" id="pastebtn">' + esc(t("paste")) + '</button><button class="ghost" type="button" id="pickpdf">' + esc(t("pickPdf")) + '</button><button class="ghost" type="button" id="clearsrc">' + esc(t("clear")) + '</button></div>' +
+      '</article>' +
+      '<article class="plate"><p class="sec">' + esc(t("action")) + '</p>' + actionGrid("run") + ask +
+        '<label class="f">' + esc(t("outLang")) + '<input id="lang" autocomplete="off" placeholder="English, Hrvatski…" value="' + esc(cfg.outLang) + '" /></label>' +
+        (state.running ? '<button class="ghost danger" type="button" id="stoprun">' + esc(t("stopRun")) + '</button>' : '<button class="btn" type="button" id="run">' + esc(t("run")) + '</button>') +
+      '</article>' +
+      '<article class="plate"><p class="sec">' + esc(t("result")) + '</p>' + meta + '<p class="muted" id="runstatus">' + esc(state.status) + '</p>' +
+        '<div class="out md" id="out" aria-live="polite" data-empty="' + esc(t("resultEmpty")) + '">' + md(state.output) + '</div>' + ncDoctorHtml() + ncOpenHtml() +
+        (state.output && !state.running ? '<div class="btnrow"><button class="ghost" type="button" id="copy">' + esc(t("copy")) + '</button><button class="ghost" type="button" id="share">' + esc(t("share")) + '</button><button class="ghost" type="button" id="savefile">' + esc(t("saveFile")) + '</button><button class="ghost" type="button" id="savelib">' + esc(t("saveLib")) + '</button></div>' : "") +
+      '</article>' +
+    '</div>');
+}
+function libraryView() {
+  if (!state.openItem && !state.library.length) {
+    return win(t("libTitle") || "Library", '<div class="stack"><article class="plate nmempty"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4v16H5zM11 4h4v16h-4zM17 5l3 .8-3.6 14.4-3-.8"/></svg><b>' + E("Your reads land here") + '</b><p class="muted">' + E("Every summary, list of key points or answer you save stays on this phone. Search them later.") + '</p><button class="btn" type="button" data-go="read">' + E("Read something") + '</button></article></div>');
+  }
+  if (state.openItem) {
+    const it = state.openItem;
+    return win(it.title || t("libTitle"),
+      '<div class="stack"><article class="plate">' + (it.url ? kv("URL", it.url) : "") + kv(t("action"), t("a_" + it.action)) + kv("", String(it.at || "").replace("T", " ").slice(0, 16)) +
+      '</article><article class="plate"><div class="out md">' + md(it.output) + '</div>' +
+      '<div class="btnrow"><button class="ghost" type="button" id="libback">' + esc(t("back")) + '</button><button class="ghost" type="button" id="libcopy">' + esc(t("copy")) + '</button><button class="ghost" type="button" id="libshare">' + esc(t("share")) + '</button><button class="ghost" type="button" id="libfile">' + esc(t("saveFile")) + '</button><button class="ghost danger" type="button" id="libdel">' + esc(t("del")) + '</button></div></article></div>');
+  }
+  const q = state.libQuery.toLowerCase();
+  const rows = state.library.map(function (it, i) { return [it, i]; }).filter(function (p) { return !q || (p[0].title + " " + p[0].output + " " + p[0].url).toLowerCase().indexOf(q) >= 0; }).map(function (p) {
+    const it = p[0];
+    return '<button class="row" type="button" data-lib="' + p[1] + '"><span><b>' + esc(it.title) + '</b><br><span class="muted">' + esc(t("a_" + it.action) + " · " + String(it.at || "").slice(0, 10)) + '</span></span><span class="pill">' + esc(t("open")) + '</span></button>';
+  }).join("");
+  return win(t("libTitle"),
+    '<div class="stack"><article class="plate"><input id="libq" type="search" autocomplete="off" placeholder="' + esc(t("search")) + '" value="' + esc(state.libQuery) + '" /></article>' +
+    '<article class="plate"><div class="list">' + (rows || '<p class="muted">' + esc(t("empty")) + '</p>') + '</div></article></div>');
+}
+function meter(n) { return '<span class="meter" aria-hidden="true">' + [1, 2, 3].map(function (i) { return '<i' + (i <= n ? ' class="on"' : '') + '></i>'; }).join("") + '</span>'; }
+/* one preset: tier, model, what it is for, two meters, size / RAM / license, one button */
+function presetCard(m, rec, ram) {
+  const dl = cfg.dl && cfg.dl.id === m.id ? state.dlInfo : null;
+  const pct = dl && dl.total > 0 ? Math.floor(dl.done * 100 / dl.total) : 0;
+  const prog = dl ? '<div class="bar"><i style="width:' + pct + '%"></i></div><p class="muted">' + esc(t("downloading")) + " " + pct + "% · " + gb(dl.done || 0) + " / " + (dl.total > 0 ? gb(dl.total) : m.size) + '</p>' : "";
+  const active = cfg.model && cfg.model.file === m.file;
+  const big = ram > 0 && ram < m.minRam;
+  const lic = LIC[m.lic];
+  return '<div class="preset' + (rec ? " rec" : "") + (big ? " big" : "") + '" data-preset="' + m.id + '">' +
+    '<div class="presethd"><span class="presettier">' + esc(m.tier) + '</span>' +
+      (active ? '<span class="pill">' + esc(t("active")) + '</span>' : rec ? '<span class="presetfit">' + esc(t("fits")) + '</span>' : "") + '</div>' +
+    '<div class="presetname"><b>' + esc(m.name) + '</b><span class="muted">' + esc(m.maker) + '</span></div>' +
+    '<p class="presetnote">' + esc(m.note) + '</p>' +
+    '<div class="presetmeters"><span>' + esc(t("speedL")) + meter(m.speed) + '</span><span>' + esc(t("depthL")) + meter(m.depth) + '</span></div>' +
+    '<div class="presetfacts"><span>' + esc(m.size) + '</span><span>' + m.minRam + '+ GB RAM</span>' +
+      '<button class="presetlic" type="button" data-lic="' + m.lic + '" aria-label="' + esc(t("licL") + ": " + lic.name) + '">' + esc(lic.name) + '</button></div>' +
+    (big ? '<p class="presetwarn">' + esc(t("tooBig")) + '</p>' : "") + prog +
+    (dl ? '<button class="ghost danger" type="button" id="dlcancel">' + esc(t("stopRun")) + '</button>'
+        : active ? "" : '<button class="' + (rec ? "btn" : "ghost") + '" type="button" data-dl="' + m.id + '">' + esc(t("download")) + ' · ' + esc(m.size) + '</button>') +
+  '</div>';
+}
+/* the .gguf files already on this phone: Termux ~/models first, then Download and Documents (one background Termux job) */
+const MODEL_DIRS = ["/data/data/com.termux/files/home/models", "/data/data/com.termux/files/home", "/sdcard/Download", "/sdcard/Documents", "/sdcard/Models", "/sdcard"];
+function scanModels() {
+  if (!NC || !NC.termuxJob || state.scan.busy) return;
+  const id = nid();
+  state.scan = { busy: true, list: state.scan.list || [], msg: "" }; render();
+  pending[id] = function (o) {
+    const out = String((o && o.out) || "");
+    const list = out.split("\n").filter(function (l) { return l.indexOf("GGUF|") === 0; }).map(function (l) { const q = l.split("|"); return { bytes: Number(q[1]) || 0, path: q.slice(2).join("|") }; })
+      .filter(function (f) { return !/mmproj/i.test(f.path); }).sort(function (a, b) { return a.bytes - b.bytes; });
+    state.scan = { busy: false, list: list, msg: list.length ? "" : (o && o.errmsg ? o.errmsg : t("foundNone")) };
+    render();
+  };
+  const r = NC.termuxJob(id, "for d in " + MODEL_DIRS.map(shq).join(" ") + "; do [ -d \"$d\" ] && find \"$d\" -maxdepth 5 -iname '*.gguf' -size +20M 2>/dev/null; done | sort -u | while IFS= read -r f; do echo \"GGUF|$(stat -c %s \"$f\" 2>/dev/null)|$f\"; done; echo SCAN_END");
+  if (r === "asking") return;
+  if (r !== "sent") { delete pending[id]; state.scan = { busy: false, list: [], msg: "" }; termuxToast(r); render(); }
+}
+function scanHtml() {
+  const sc = state.scan;
+  let h = '<div class="btnrow"><button class="btn" type="button" id="scanmodels"' + (sc.busy ? " disabled" : "") + '>' + esc(sc.busy ? t("findingModels") : t("findModels")) + '</button></div>';
+  if (sc.msg) h += '<p class="muted">' + esc(sc.msg) + '</p>';
+  if (sc.list && sc.list.length) h += '<div class="list">' + sc.list.map(function (f, i) {
+    const on = cfg.model && cfg.model.path === f.path;
+    return '<button class="row" type="button" data-usescan="' + i + '"><span><b>' + esc(f.path.split("/").pop().replace(/\.gguf$/i, "")) + '</b><br><span class="muted">' + gb(f.bytes) + " · " + esc(f.path.replace(/\/[^\/]*$/, "").replace("/data/data/com.termux/files/home", "~")) + '</span></span><span class="pill">' + esc(on ? t("inUse") : t("useThis")) + '</span></button>';
+  }).join("") + '</div>';
+  return h;
+}
+function useModelPath(p) {
+  const name = p.split("/").pop();
+  cfg.model = { id: "own", name: name.replace(/\.gguf$/i, ""), file: name, path: p, ctx: (myPhone() && myPhone().ram >= 8) ? 8192 : 4096 };
+  saveCfg(); state.pickedModel = null;
+  startEngine(); render();
+}
+/* Install engine: a background job first reads what Termux has; only the missing packages are installed (in a visible session) */
+const ENGINE_PKGS = ["llama-cpp", "llama-cpp-backend-vulkan", "vulkan-loader-android"];
+function installEngine() {
+  if (!NC || !NC.termuxJob) return;
+  const id = nid();
+  state.engineChecking = true; state.engineMsg = ""; render();
+  pending[id] = function (o) {
+    state.engineChecking = false;
+    const out = String((o && o.out) || "");
+    if (!/CHECK_END/.test(out)) { state.engineMsg = (o && o.errmsg) || out.slice(-200) || t("t_blocked"); render(); return; }
+    const need = (out.match(/^NEED (\S+)$/gm) || []).map(function (l) { return l.slice(5); });
+    const storage = /^STORAGE ok$/m.test(out);
+    if (!need.length && /^ENGINE ok$/m.test(out)) {
+      cfg.engineOk = true; saveCfg(); state.engineMsg = "";
+      toast(t("engineHave"));
+      if (!storage) runTermux("termux-setup-storage; echo; echo 'Storage allowed. Go back to NullCloud.'", false, null);
+      render(); return;
+    }
+    state.engineMsg = t("engineMissing") + " " + (need.length ? need.join(", ") : "llama-cpp");
+    render();
+    runTermux("pkg update -y && pkg install -y " + (need.length ? need : ["llama-cpp"]).join(" ") + (storage ? "" : "; termux-setup-storage") + "; echo; command -v llama-server >/dev/null && echo 'NullCloud engine ready. Go back to NullCloud.' || echo 'llama-server is still missing. Look at the lines above.'", false, null);
+  };
+  const r = NC.termuxJob(id, "for p in " + ENGINE_PKGS.join(" ") + "; do dpkg -s \"$p\" >/dev/null 2>&1 && echo \"HAVE $p\" || echo \"NEED $p\"; done; command -v llama-server >/dev/null && echo 'ENGINE ok'; [ -d \"$HOME/storage/shared\" ] && echo 'STORAGE ok'; echo CHECK_END");
+  if (r === "asking") return;
+  if (r !== "sent") { delete pending[id]; state.engineChecking = false; termuxToast(r); render(); }
+}
+function toolsView() {
+  const ph = myPhone() || { name: "", ram: 0, chip: "" };
+  const rec = recommendFor(ph.ram || 4);
+  const famRows = FAMILY.map(function (a) {
+    const ok = NC && NC.installed(a.pkg) === "1";
+    return '<div class="row"><span><b>' + esc(a.label) + '</b><br><span class="muted">' + esc((t("famRole") || {})[a.pkg] || "") + '</span></span>' +
+      (ok ? '<button class="ghost" type="button" data-openpkg="' + a.pkg + '">' + esc(t("openApp")) + '</button>' : '<span class="pill">' + esc(t("missing")) + '</span>') + '</div>';
+  }).join("");
+  const solo = '<article class="plate"><p class="sec">' + esc(t("device")) + '</p>' +
+      kv(t("phone"), ph.name || "—") + kv(t("ram"), ph.ram ? ph.ram + " GB" : "—") + kv(t("chip"), ph.chip || "—") +
+      '<p class="muted">' + esc(cfg.phone ? t("notRight") : t("detected")) + '</p>' +
+      '<details><summary>' + esc(t("notRight")) + '</summary>' +
+        '<label class="f">' + esc(t("phoneName")) + '<input id="phname" value="' + esc(ph.name) + '" /></label>' +
+        '<label class="f">' + esc(t("ram")) + '<select id="phram">' + RAM_STEPS.map(function (r) { return '<option value="' + r + '"' + (r === ph.ram ? " selected" : "") + '>' + r + ' GB</option>'; }).join("") + '</select></label>' +
+        '<label class="f">' + esc(t("chip")) + '<input id="phchip" value="' + esc(ph.chip) + '" placeholder="Exynos 2600, Snapdragon 8 Elite…" /></label>' +
+        '<div class="btnrow"><button class="ghost" type="button" id="savephone">' + esc(t("saveDevice")) + '</button><button class="ghost" type="button" id="autophone">' + esc(t("auto")) + '</button></div>' +
+      '</details></article>' +
+    '<article class="plate"><p class="sec">' + esc(t("presetsT")) + '</p><p class="muted">' + esc(t("presetsIntro")) + '</p>' +
+      '<div class="presets">' + CATALOG.map(function (m) { return presetCard(m, m === rec, ph.ram || 0); }).join("") + '</div></article>' +
+    '<article class="plate"><p class="sec">' + esc(t("haveModel")) + '</p>' + scanHtml() +
+      '<details' + (state.pickedModel ? " open" : "") + '><summary>' + esc(t("orPick")) + '</summary><button class="ghost" type="button" id="pickmodel">' + esc(t("pickModel")) + '</button>' +
+      (state.pickedModel ? '<p class="muted">' + esc(state.pickedModel.name) + (state.pickedModel.size > 0 ? " · " + gb(state.pickedModel.size) : "") + '</p>' +
+        '<label class="f">' + esc(t("pathLabel")) + '<input id="mpath" autocapitalize="off" spellcheck="false" value="' + esc(state.pickedModel.path || "") + '" placeholder="/storage/emulated/0/…/model.gguf" /></label>' +
+        '<button class="btn" type="button" id="usemodel">' + esc(t("useModel")) + '</button>' : "") +
+    '</details></article>' +
+    '<article class="plate"><p class="sec">' + esc(t("active")) + '</p>' + engineLine() +
+      '<div class="btnrow"><button class="btn" type="button" id="enginego">' + esc(state.engine === "off" ? t("start") : t("stop")) + '</button></div>' +
+      '<details><summary>' + esc(t("advanced")) + '</summary>' +
+        '<label class="f">' + esc(t("threads")) + '<input id="cthreads" type="number" min="1" max="8" value="' + Number(cfg.threads) + '" /></label>' +
+        '<label class="f">' + esc(t("gpu")) + '<input id="cngl" type="number" min="0" max="999" value="' + Number(cfg.ngl) + '" /></label>' +
+        '<label class="f">' + esc(t("ctx")) + '<input id="cctx" type="number" min="0" step="1024" value="' + Number(cfg.ctx) + '" placeholder="0 = ' + esc(t("auto")) + '" /></label>' +
+        '<button class="ghost" type="button" id="saveadv">' + esc(t("saveDevice")) + '</button></details>' +
+    '</article>' +
+    (cfg.engineOk ? "" : '<article class="plate"><p class="sec">' + esc(t("engine")) + '</p><ol class="steps">' + t("engineSteps").map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") + '</ol>' +
+      (state.engineMsg ? '<p class="muted" role="status">' + esc(state.engineMsg) + '</p>' : '') +
+      '<div class="btnrow"><button class="btn" type="button" id="installengine"' + (state.engineChecking ? " disabled" : "") + '>' + esc(state.engineChecking ? t("engineChecking") : t("installEngine")) + '</button></div></article>');
+  const fam = '<article class="plate"><p class="sec">' + esc(t("famMode")) + '</p><p class="muted">' + esc(t("famUses")) + '</p>' + engineLine() +
+      (state.engine === "off" ? '<button class="btn" type="button" id="enginego">' + esc(t("startChat")) + '</button>' : "") +
+      '<button class="ghost" type="button" data-openpkg="com.meridian.chat">Meridian Chat</button></article>';
+  return win(t("modelTitle"),
+    '<div class="stack">' +
+      '<article class="plate"><p class="sec">' + esc(t("modeLabel")) + '</p><div class="seg">' +
+        '<button class="ghost' + (cfg.mode !== "solo" ? " on" : "") + '" type="button" data-cmode="auto">' + esc(t("modeAuto")) + '</button>' +
+        '<button class="ghost' + (cfg.mode === "solo" ? " on" : "") + '" type="button" data-cmode="solo">' + esc(t("modeSolo")) + '</button></div></article>' +
+      (isFamily() ? fam : solo) +
+      (window.MeridianFamilyUi ? window.MeridianFamilyUi.plate(SELF_PKG) : "") +
+    '</div>');
 }
 function seg(key, opts) {
   return '<div class="seg">' + opts.map(function (o) { return '<button class="ghost' + (String(prefs[key]) === String(o[0]) ? " on" : "") + '" type="button" data-pref="' + key + '" data-val="' + o[0] + '">' + esc(o[1]) + '</button>'; }).join("") + '</div>';
@@ -1261,8 +1539,48 @@ function useSource(text, action) {
 }
 
 /* ---------- downloads ---------- */
-function startDownload() { toast("Model downloads are disabled. Select an existing .gguf file."); }
-function pollDownload() { /* intentionally disabled */ }
+function startDownload(id) { toast("Automatic model downloads are disabled. Select an existing .gguf file."); return;
+  const m = CATALOG.filter(function (x) { return x.id === id; })[0];
+  if (!m || !NC) return;
+  const r = NC.download(m.url, m.file);
+  if (String(r).indexOf("err") === 0) { toast(t("dlFail") + ": " + r.slice(4)); return; }
+  cfg.dl = { id: m.id, dm: r };
+  saveCfg();
+  pollDownload();
+  render();
+}
+function pollDownload() {
+  clearInterval(state.dlTimer);
+  if (!cfg.dl || !NC) return;
+  state.dlTimer = setInterval(function () {
+    let s = {};
+    try { s = JSON.parse(NC.dlStatus(cfg.dl.dm)) || {}; } catch (e) {}
+    state.dlInfo = s;
+    if (s.status === 8) {
+      const m = CATALOG.filter(function (x) { return x.id === cfg.dl.id; })[0];
+      clearInterval(state.dlTimer);
+      cfg.dl = null; state.dlInfo = null;
+      if (m) { cfg.model = { id: m.id, name: m.name, file: m.file, path: "/storage/emulated/0/Download/MeridianModels/" + m.file, ctx: m.ctx }; cfg.ctx = 0; }
+      saveCfg();
+      toast(t("dlDone"));
+      if (!isFamily()) startEngine();
+      render();
+      return;
+    }
+    if (s.status === 16 || s.status === -1) {
+      clearInterval(state.dlTimer);
+      toast(t("dlFail") + (s.reason ? " (" + s.reason + ")" : ""));
+      cfg.dl = null; state.dlInfo = null; saveCfg(); render();
+      return;
+    }
+    if (state.view === "tools") {
+      const pct = s.total > 0 ? Math.floor(s.done * 100 / s.total) : 0;
+      const bar = document.querySelector(".bar i");
+      if (bar) { bar.style.width = pct + "%"; const p = bar.parentNode.nextSibling; if (p) p.textContent = t("downloading") + " " + pct + "% · " + gb(s.done || 0) + " / " + (s.total > 0 ? gb(s.total) : "…"); }
+      else render();
+    }
+  }, 1500);
+}
 
 /* ---------- bridge callbacks ---------- */
 /* 2.5.0: Chat leaves a link or text in NullCloud's inbox in Meridian Core instead of opening NullCloud; NullCloud takes the newest
@@ -1397,6 +1715,12 @@ document.addEventListener("click", function (ev) {
   if (el.hasAttribute("data-usescan")) { const f = (state.scan.list || [])[Number(el.getAttribute("data-usescan"))]; if (f) useModelPath(f.path); return; }
   if (el.hasAttribute("data-lic")) { const l = LIC[el.getAttribute("data-lic")]; if (l) { toast(l.name + ": " + l.note); if (Phone && Phone.openUrl) Phone.openUrl(l.url); } return; }
   if (el.hasAttribute("data-openpkg")) { if (NC) NC.openApp(el.getAttribute("data-openpkg"), ""); return; }
+  if (el.hasAttribute("data-cmode")) {
+    cfg.mode = el.getAttribute("data-cmode"); saveCfg();
+    state.engineInfo = null; state.engine = "off";
+    if (cfg.mode !== "solo") runTermux(STOP_SOLO, true, null);
+    checkEngine(); return render();
+  }
   if (el.hasAttribute("data-pref")) {
     const k = el.getAttribute("data-pref");
     let v = el.getAttribute("data-val");
@@ -1441,12 +1765,12 @@ document.addEventListener("click", function (ev) {
       cfg.ctx = Math.max(0, Number(document.getElementById("cctx").value) || 0);
       saveCfg(); toast(t("saveDevice")); break;
     }
-
+    case "dlcancel": if (cfg.dl && NC) NC.dlCancel(cfg.dl.dm); clearInterval(state.dlTimer); cfg.dl = null; state.dlInfo = null; saveCfg(); render(); break;
     /* the engine is there but too old for this model: upgrade llama.cpp (and its Vulkan backend when it is installed) */
     case "updateengine": runTermux("pkg update -y && pkg install -y llama-cpp $(dpkg -s llama-cpp-backend-vulkan >/dev/null 2>&1 && echo llama-cpp-backend-vulkan); echo; llama-server --version 2>&1 | head -n 2; echo 'Go back to NullCloud and start the model again.'", false, null); break;
     case "installengine": installEngine(); break;
     case "scanmodels": scanModels(); break;
-
+    case "importfam": MeridianPort.banner("import"); break;
     case "supportmail": if (Phone && Phone.openUrl) Phone.openUrl("mailto:kalyx.solutions@proton.me?subject=NullCloud%20support"); break;
   }
 });
