@@ -563,7 +563,7 @@ const LANGS = [["en", "English"]];   /* English only for now */
 /* ---------- NullCloud's own settings (this app only) ---------- */
 const CFG_KEY = "nc16-cfg";
 const cfg = (function () {
-  const c = { mode: "solo", model: null, phone: null, threads: 2, ngl: 99, ctx: 0, outLang: "" };
+  const c = { mode: "auto", model: null, phone: null, threads: 2, ngl: 99, ctx: 0, outLang: "" };
   try { const s = JSON.parse(localStorage.getItem(CFG_KEY) || "null"); if (s && typeof s === "object") Object.keys(c).forEach(function (k) { if (s[k] !== undefined) c[k] = s[k]; }); } catch (e) {}
   return c;
 })();
@@ -600,10 +600,15 @@ const I18N = {
     engineHave: "llama.cpp is already installed in Termux. Nothing to install.", engineChecking: "Checking what Termux already has…", engineMissing: "Installing only what is missing:",
     findModels: "Find models on this phone", findingModels: "Looking…", foundNone: "No .gguf files found in Termux ~/models, Download or Documents.", useThis: "Use", inUse: "In use", orPick: "Or choose a file",
     installEngine: "Install engine", advanced: "Advanced", threads: "Threads", gpu: "GPU layers", ctx: "Context", auto: "Auto",
-    modeLabel: "Mode", modeAuto: "Auto: Chat's model when one is loaded", modeSolo: "Always standalone",
+    modeLabel: "Mode", modeAuto: "Auto: own model first, then Chat's free model through Core", modeSolo: "Always standalone",
+    routeOwn: "NullCloud's own model (8083)", routeChat: "Chat's {role} ({port})", routeHeld: "Chat is using its {role} ({port}). Meridian Core asked you on the phone: Allow now or Deny. It also goes on its own as soon as the model is free.",
+    routeFree: "Chat's model is free. Reading…", routeAllowed: "Allowed. Reading with Chat's model…", routeDenied: "Not allowed: Chat keeps its model.",
+    e_chatBusyNoCore: "Chat is using its model, and Meridian Core is not installed to ask you. Start NullCloud's own model, or try again when Chat is done.",
+    e_noRoute: "No model is running. Start NullCloud's own model, or load one in Meridian Chat.",
+    chatServers: "Chat's model servers", srvFree: "free", srvBusy: "busy", srvOff: "not running", role_main: "main model", role_helper: "helper model", role_judge: "judge model", viaCore: "Through Meridian Core", noCore: "Meridian Core is not installed: only a free Chat model is used",
     family: "Meridian family", famRole: { "com.meridian.core": "Gives the family its system access (wireless debugging).", "com.meridian.chat": "The boss: runs the one model for all apps and gives the commands.", "com.meridian.shell.gaming": "Monitors and tunes CPU, GPU and heat.", "com.meridian.parallel": "Console, plan and tools." },
     installed: "Installed", missing: "Not installed", openApp: "Open",
-    chatModel: "Chat's model", startChat: "Start Chat's model",
+    chatModel: "Chat's model", startChat: "Load Chat's reading model on 8083 (second copy)",
     t_sent: "Sent to Termux.", t_asking: "Allow NullCloud to run Termux commands.", t_denied: "Termux permission was denied.", t_no: "Install Termux first.", t_blocked: "Termux refused. Run the first line from Model → Engine in Termux.",
     e_input: "Add a link, text or PDF.", e_net: "Could not open the page: ", e_noModel: "No model is running. Open Model to start one.", e_short: "The page has almost no readable text.",
     e_model: "The model stopped: ", e_q: "Type your question first.", e_path: "Enter the file path Termux will use.",
@@ -743,6 +748,67 @@ function endpoint() {
 }
 function serverRoot() { return endpoint().replace(/\/v1$/, ""); }
 
+/* ---------- 2.6.58: where a model call goes ----------
+   Everything goes through Meridian Core when it is installed (MeridianWork http; Core is the hub, F Prime ports).
+   1. NullCloud's own llama-server on 8083 when it runs: it never disturbs Chat.
+   2. Mode Auto, with Chat: one of Chat's servers (8080 main, 8081 helper, 8082 judge), the first that is up and free
+      (llama-server /slots). When all are busy, the call still goes to Core: Core holds it, asks on the phone
+      (Allow now / Deny) and sends it as soon as the model is free (tlm.work gate, docs/ports.json).
+      Without Core there is nobody to ask, so only a free Chat server is used.
+   One route per reading (state.route), so the parts of a long page all go to the same model. */
+function coreReady() {
+  try { return !!(window.MeridianWork && window.MeridianData && String(MeridianWork.available()) === "1" && String(MeridianData.available()) === "1"); }
+  catch (e) { return false; }
+}
+function rootOf(url) { return String(url || "").replace(/\/+$/, "").replace(/\/v1$/, ""); }
+function chatServers() {
+  const b = state.brain, list = [];
+  if (!b || !b.url) return list;
+  function add(role, x) {
+    if (!x || !x.url) return;
+    const root = rootOf(x.url), m = root.match(/^http:\/\/(127\.0\.0\.1|localhost):(\d+)$/);
+    if (!m || m[2] === "8083" || list.some(function (y) { return y.root === root; })) return;
+    list.push({ role: role, root: root, port: Number(m[2]), name: x.name || "", ctx: x.ctx || 0 });
+  }
+  add("main", b);
+  if (b.helper && b.helper.up !== false) add("helper", b.helper);
+  if (b.judge && b.judge.up !== false) add("judge", b.judge);
+  return list;
+}
+/* free | busy | off, from llama-server itself: /health (503 = loading or no free slot), then /slots (is_processing) */
+function serverState(root) {
+  const h = healthOf(root + "/health");
+  if (h.code === 503) return "busy";
+  if (h.code !== 200) return "off";
+  const sl = healthOf(root + "/slots");
+  return sl.code === 200 && /"is_processing"\s*:\s*true/.test(sl.body || "") ? "busy" : "free";
+}
+function ctxOf(root, fallback) {
+  try { const j = JSON.parse(healthOf(root + "/props").body || "{}"); return (j.default_generation_settings && j.default_generation_settings.n_ctx) || j.n_ctx || fallback || 4096; }
+  catch (e) { return fallback || 4096; }
+}
+function roleWord(role) { return t("role_" + role); }
+function routeLabel(r) { return !r ? "" : r.via === "own" ? t("routeOwn") : t("routeChat").replace("{role}", roleWord(r.role)).replace("{port}", r.port); }
+/* the route for the next reading: { via: "own"|"chat", url, root, port, role, name, ctx, held } or { error } */
+function pickRoute() {
+  checkEngine();
+  if (state.engine === "ready") return { via: "own", root: serverRoot(), url: endpoint(), port: 8083, role: "main", name: (state.engineInfo && state.engineInfo.model) || "", ctx: (state.engineInfo && state.engineInfo.ctx) || 0 };
+  if (cfg.mode === "solo" || !state.brain) return { error: t("e_noModel") };
+  const core = coreReady();
+  const servers = chatServers().map(function (x) { x.st = serverState(x.root); return x; });
+  const pick = servers.find(function (x) { return x.st === "free"; }) || (core ? servers.find(function (x) { return x.st === "busy"; }) : null);
+  if (!pick) return { error: servers.some(function (x) { return x.st === "busy"; }) ? t("e_chatBusyNoCore") : t("e_noRoute") };
+  return { via: "chat", root: pick.root, url: pick.root + "/v1", port: pick.port, role: pick.role, name: pick.name, ctx: ctxOf(pick.root, pick.ctx || (state.brain && state.brain.ctx)), held: pick.st === "busy" };
+}
+/* Core's answer while it holds a call for one of Chat's servers (the tlm.work gate field) */
+function ncGate(id, g) {
+  if (!pending[id] || !g) return;
+  const r = state.route || { role: "main", port: g.port };
+  const msg = g.state === "waiting" ? t("routeHeld").replace("{role}", roleWord(r.role)).replace("{port}", g.port)
+    : g.state === "allowed" ? t("routeAllowed") : g.state === "free" ? t("routeFree") : g.state === "denied" ? t("routeDenied") : "";
+  if (msg && state.running) setOut(state.output, msg);
+}
+
 /* ---------- state ---------- */
 const state = {
   view: "home", device: null, brain: null, engine: "off", engineInfo: null, clip: "",
@@ -791,12 +857,20 @@ function ncCoreLlm(id, url, body) {
   ncCore[id] = { sent: 0 };
   ncPend(ncPend().concat([{ id: id, ts: Date.now() }]).slice(-10));
   if (!ncWorkSub && window.MeridianBus) { ncWorkSub = true; MeridianBus.subscribe("tlm.work.nullcloud", function () { Object.keys(ncCore).forEach(ncCoreStep); }); }
-  if (MeridianWork.start("http", id, JSON.stringify({ url: url, body: body, stream: true })) !== "ok") { delete ncCore[id]; window.ncLlmDone(id, 0, "Meridian Core did not take the request."); }
+  let started = "";
+  try { started = String(MeridianWork.start("http", id, JSON.stringify({ url: url, body: body, stream: true }))); }
+  catch (e) { started = String(e && e.message || e); }
+  if (started !== "ok") {
+    delete ncCore[id];
+    ncPend(ncPend().filter(function (p) { return p.id !== id; }));
+    window.ncLlmDone(id, 0, "Meridian Core did not take the request" + (started ? ": " + started : "."));
+  }
 }
 function ncCoreStep(id) {
   const w = ncCore[id]; if (!w) return;
   const r = ncRec(id); if (!r) return;
   const text = String(r.text || "");
+  if (r.gate && r.gate.state !== w.gate) { w.gate = r.gate.state; ncGate(id, r.gate); }
   if (text.length > w.sent) { const part = text.slice(w.sent); w.sent = text.length; window.ncTok(id, part); }
   if (r.state === "running") return;
   delete ncCore[id];
@@ -856,8 +930,9 @@ function llmStream(messages, maxTokens, onText) {
       }
     };
     const body = { messages: messages, stream: true, temperature: 0.3, max_tokens: maxTokens || 900, cache_prompt: true, chat_template_kwargs: { enable_thinking: false } };
-    if (window.MeridianWork && window.MeridianData && MeridianWork.available() === "1") ncCoreLlm(id, endpoint() + "/chat/completions", JSON.stringify(body));
-    else NC.llm(id, endpoint() + "/chat/completions", JSON.stringify(body));
+    const base = (state.route && state.route.url) || endpoint();
+    if (coreReady()) ncCoreLlm(id, base + "/chat/completions", JSON.stringify(body));
+    else NC.llm(id, base + "/chat/completions", JSON.stringify(body));
   });
 }
 function cleanThink(s) { return String(s).replace(/<think>[\s\S]*?(<\/think>|$)/g, "").replace(/^\s+/, ""); }
@@ -969,8 +1044,10 @@ function startJob(script, onDone) {
   if (r !== "sent") { delete pending[id]; state.engine = "off"; termuxToast(r); render(); if (onDone) onDone(false); }
 }
 window.ncJob = function (id, json) { const p = pending[id]; if (!p) return; delete pending[id]; let o = {}; try { o = JSON.parse(json) || {}; } catch (e) {} p(o); };
-function startEngine() {
-  if (isFamily()) {
+/* chatReader: load Chat's reading model on 8083 (a second copy beside Chat, for when Chat's servers stay busy).
+   Otherwise NullCloud's own model. */
+function startEngine(chatReader) {
+  if (chatReader && state.brain) {
     const model = readingOf(state.brain) || state.brain;
     if (!model.file) { toast(t("famNone")); if (NC) NC.openApp("com.meridian.chat", ""); return; }
     startJob(familyScript(model, state.brain.tune));
@@ -980,13 +1057,13 @@ function startEngine() {
   startJob(soloScript(cfg.model));
 }
 function stopEngine() {
-  if (isFamily()) { toast(t("famUses")); return; }
+  if (isFamily() && state.engine !== "ready") { toast(t("famUses")); return; }
   runTermux(STOP_SOLO, true, function () { setTimeout(checkEngine, 1500); });
   state.engine = "off"; state.engineInfo = null; render();
 }
 function engineWord() { return state.engine === "ready" ? t("ready") : state.engine === "off" ? t("off") : t("loading"); }
 function maxChars() {
-  const ctx = (state.engineInfo && state.engineInfo.ctx) || (isFamily() ? (state.brain.ctx || 8192) : (cfg.ctx || (cfg.model && cfg.model.ctx) || 4096));
+  const ctx = (state.route && state.route.ctx) || (state.engineInfo && state.engineInfo.ctx) || (isFamily() ? (state.brain.ctx || 8192) : (cfg.ctx || (cfg.model && cfg.model.ctx) || 4096));
   return Math.max(3000, Math.floor(ctx * 2.6) - 3500);
 }
 
@@ -1099,9 +1176,11 @@ async function runAction(action) {
   const q = (document.getElementById("q") || {}).value || "";
   const lang = ((document.getElementById("lang") || {}).value || cfg.outLang || "").trim();
   if (state.action === "ask" && !q.trim()) { toast(t("e_q")); return; }
-  checkEngine();
-  if (state.engine !== "ready") { toast(t("e_noModel")); return; }
-  if (!(await ensureReader())) return;
+  const route = pickRoute();
+  if (route.error) { state.route = null; toast(route.error); if (cfg.mode === "solo" || !state.brain) go("tools"); return; }
+  state.route = route;
+  /* 8083 runs a copy of Chat's reading model only when NullCloud has no model of its own: then keep it the right one */
+  if (route.via === "own" && !cfg.model && !(await ensureReader())) return;
   state.running = true;
   const runId = ++state.runId;
   state.output = ""; state.status = t("reading"); state.meta = null;
@@ -1112,7 +1191,7 @@ async function runAction(action) {
   if (!src.ok) { state.running = false; setOut("", ""); toast(src.error); render(); return; }
   const limit = maxChars();
   let task = taskFor(state.action, q, lang) + nmCards(state.action, q);
-  state.meta = { title: src.title, url: src.url, chars: src.text.length, cut: false };
+  state.meta = { title: src.title, url: src.url, chars: src.text.length, cut: false, route: routeLabel(state.route) };
   /* a phone problem in the source or the question: steps and answers may end with a Meridian Doctor plan for Parallel */
   state.doctor = "";
   if (window.MeridianDoctor && (state.action === "howto" || state.action === "ask") && MeridianDoctor.isProblem(src.text.slice(0, 6000) + " " + q)) task += "\n\n" + MeridianDoctor.skill();
@@ -1270,11 +1349,18 @@ function engineErr() {
   if (!state.engineError) return "";
   return '<pre class="err">' + esc(state.engineError) + '</pre>' + (state.engineOld ? '<button class="btn" type="button" id="updateengine">' + esc(t("updateEngine")) + '</button>' : "");
 }
+/* Chat's model servers as NullCloud sees them now (free / busy / not running) */
+function chatLine() {
+  const b = state.brain;
+  if (!b) return "";
+  const rows = chatServers().map(function (x) {
+    const st = serverState(x.root);
+    return kv(roleWord(x.role) + " · " + x.port, (x.name || "—") + " · " + t(st === "free" ? "srvFree" : st === "busy" ? "srvBusy" : "srvOff"));
+  }).join("");
+  return kv(t("chatModel"), (b.name || (b.file || "").split("/").pop() || "—")) + rows +
+    '<p class="muted">' + esc(coreReady() ? t("viaCore") : t("noCore")) + '</p>';
+}
 function engineLine() {
-  if (isFamily()) {
-    const b = state.brain;
-    return kv(t("chatModel"), (b.name || (b.file || "").split("/").pop() || "—")) + kv("", engineWord()) + engineErr();
-  }
   const m = cfg.model;
   return kv(t("active"), m ? (m.name || m.file) : t("none")) + (m && m.path ? '<p class="muted mpath">' + esc(m.path) + '</p>' : "") + kv("", engineWord()) + engineErr();
 }
@@ -1306,7 +1392,7 @@ function homeView() {
 function readView() {
   const pdf = state.pdf ? '<div class="row"><span>PDF · ' + esc(state.pdf.name) + ' · ' + state.pdf.text.length + ' ' + esc(t("chars")) + '</span><button class="ghost danger" type="button" id="clearpdf">' + esc(t("clear")) + '</button></div>' : "";
   const ask = state.action === "ask" ? '<label class="f">' + esc(t("question")) + '<input id="q" autocomplete="off" /></label>' : "";
-  const meta = state.meta ? '<p class="muted">' + esc(state.meta.title || "") + " · " + state.meta.chars + " " + esc(t("chars")) + (state.meta.cut ? " · " + esc(t("cut")) : "") + '</p>' : "";
+  const meta = state.meta ? '<p class="muted">' + esc(state.meta.title || "") + " · " + state.meta.chars + " " + esc(t("chars")) + (state.meta.cut ? " · " + esc(t("cut")) : "") + (state.meta.route ? " · " + esc(state.meta.route) : "") + '</p>' : "";
   return win(t("readTitle"),
     '<div class="stack">' +
       '<article class="plate"><p class="sec">' + esc(t("source")) + '</p>' +
@@ -1396,7 +1482,7 @@ function useModelPath(p) {
   const name = p.split("/").pop();
   cfg.model = { id: "own", name: name.replace(/\.gguf$/i, ""), file: name, path: p, ctx: (myPhone() && myPhone().ram >= 8) ? 8192 : 4096 };
   saveCfg(); state.pickedModel = null;
-  startEngine(); render();
+  startEngine(false); render();
 }
 /* Install engine: a background job first reads what Termux has; only the missing packages are installed (in a visible session) */
 const ENGINE_PKGS = ["llama-cpp", "llama-cpp-backend-vulkan", "vulkan-loader-android"];
@@ -1460,15 +1546,15 @@ function toolsView() {
     (cfg.engineOk ? "" : '<article class="plate"><p class="sec">' + esc(t("engine")) + '</p><ol class="steps">' + t("engineSteps").map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") + '</ol>' +
       (state.engineMsg ? '<p class="muted" role="status">' + esc(state.engineMsg) + '</p>' : '') +
       '<div class="btnrow"><button class="btn" type="button" id="installengine"' + (state.engineChecking ? " disabled" : "") + '>' + esc(state.engineChecking ? t("engineChecking") : t("installEngine")) + '</button></div></article>');
-  const fam = '<article class="plate"><p class="sec">' + esc(t("famMode")) + '</p><p class="muted">' + esc(t("famUses")) + '</p>' + engineLine() +
-      (state.engine === "off" ? '<button class="btn" type="button" id="enginego">' + esc(t("startChat")) + '</button>' : "") +
+  const fam = !isFamily() ? "" : '<article class="plate"><p class="sec">' + esc(t("chatServers")) + '</p><p class="muted">' + esc(t("modeAuto")) + '</p>' + chatLine() +
+      (state.engine === "off" ? '<button class="ghost" type="button" id="chatreader">' + esc(t("startChat")) + '</button>' : "") +
       '<button class="ghost" type="button" data-openpkg="com.meridian.chat">Meridian Chat</button></article>';
   return win(t("modelTitle"),
     '<div class="stack">' +
       '<article class="plate"><p class="sec">' + esc(t("modeLabel")) + '</p><div class="seg">' +
         '<button class="ghost' + (cfg.mode !== "solo" ? " on" : "") + '" type="button" data-cmode="auto">' + esc(t("modeAuto")) + '</button>' +
         '<button class="ghost' + (cfg.mode === "solo" ? " on" : "") + '" type="button" data-cmode="solo">' + esc(t("modeSolo")) + '</button></div></article>' +
-      (isFamily() ? fam : solo) +
+      (isFamily() ? fam : "") + solo +
       (window.MeridianFamilyUi ? window.MeridianFamilyUi.plate(SELF_PKG) : "") +
     '</div>');
 }
@@ -1539,7 +1625,8 @@ function useSource(text, action) {
 }
 
 /* ---------- downloads ---------- */
-function startDownload(id) { toast("Automatic model downloads are disabled. Select an existing .gguf file."); return;
+/* Only when the owner taps Download on a preset: nothing is ever downloaded on its own (restored in 2.6.58; 5dfb531 had cut it off) */
+function startDownload(id) {
   const m = CATALOG.filter(function (x) { return x.id === id; })[0];
   if (!m || !NC) return;
   const r = NC.download(m.url, m.file);
@@ -1563,7 +1650,7 @@ function pollDownload() {
       if (m) { cfg.model = { id: m.id, name: m.name, file: m.file, path: "/storage/emulated/0/Download/MeridianModels/" + m.file, ctx: m.ctx }; cfg.ctx = 0; }
       saveCfg();
       toast(t("dlDone"));
-      if (!isFamily()) startEngine();
+      startEngine(false);   /* 2.6.58: NullCloud's own model comes first in both modes */
       render();
       return;
     }
@@ -1731,7 +1818,8 @@ document.addEventListener("click", function (ev) {
   }
   if (el.hasAttribute("data-fam-pkg")) { if (Phone) Phone.openApp(el.getAttribute("data-fam-pkg")); return; }
   switch (id) {
-    case "enginego": if (state.engine === "off") { if (!isFamily() && !cfg.model) { go("tools"); toast(t("noModel")); } else startEngine(); } else stopEngine(); break;
+    case "enginego": if (state.engine === "off") { if (!cfg.model) { go("tools"); toast(t("noModel")); } else startEngine(false); } else stopEngine(); break;
+    case "chatreader": if (state.engine === "off") startEngine(true); else toast(t("routeOwn") + ": " + engineWord()); break;
     case "run": runAction(); break;
     case "stoprun": stopRun(); break;
     case "pickpdf": if (NC) NC.pickPdf(); break;
@@ -1823,7 +1911,7 @@ checkEngine();
 readClip();
 render();
 mFamilyPrefsPull();
-/* Automatic model downloads and polling are disabled. */
+if (cfg.dl) pollDownload();   /* a download the owner started goes on after a restart */
 if (Phone && Phone.ready) try { Phone.ready(); } catch (e) {}
 document.addEventListener("visibilitychange", function () { if (!document.hidden) setTimeout(onShow, 150); });
 window.addEventListener("focus", function () { setTimeout(onShow, 150); });
