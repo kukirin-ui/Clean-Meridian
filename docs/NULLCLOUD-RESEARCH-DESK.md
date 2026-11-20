@@ -45,7 +45,7 @@ NullCloud is a standalone research and publishing workspace. It must remain usef
 
 ## Current implementation files
 
-- `apps/nullcloud/web/nullcloud-research.js` — Fetcher, local sandbox, Research Studio, Core bridge, and OFF policy.
+- `shared/web/nullcloud-research.js` — Fetcher, local sandbox, Research Studio, Core bridge, and OFF policy (pinned by `apps/nullcloud/web/shared.lock.json`).
 - `apps/nullcloud/web/index.html` — Research navigation and app-specific config/include.
 - `tests/nullcloudtest.js` — fake search provider and coverage for model-free search, Core reference cards, and OFF behavior.
 
