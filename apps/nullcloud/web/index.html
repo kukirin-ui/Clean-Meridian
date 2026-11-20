@@ -1147,7 +1147,7 @@ async function runAction(action) {
   state.meta = { title: src.title, url: src.url, chars: src.text.length, cut: false, kind: state.readerPlan ? state.readerPlan.kind : "" };
   /* a phone problem in the source or the question: steps and answers may end with a Meridian Doctor plan for Parallel */
   state.doctor = "";
-  if (window.MeridianDoctor && (state.action === "howto" || state.action === "ask") && MeridianDoctor.isProblem(src.text.slice(0, 6000) + " " + q)) task += "\n\n" + MeridianDoctor.skill();
+  if (!autoMode && window.MeridianDoctor && (state.action === "howto" || state.action === "ask") && MeridianDoctor.isProblem(src.text.slice(0, 6000) + " " + q)) task += "\n\n" + MeridianDoctor.skill();
   let res;
   const chunked = (autoMode || ["summary", "bullets", "keypoints", "facts", "about", "eli5"].indexOf(state.action) >= 0) && src.text.length > limit * 1.15;
   if (!chunked) {
@@ -1339,7 +1339,7 @@ function homeView() {
 function readView() {
   const pdf = state.pdf ? '<div class="row"><span>PDF · ' + esc(state.pdf.name) + ' · ' + state.pdf.text.length + ' ' + esc(t("chars")) + '</span><button class="ghost danger" type="button" id="clearpdf">' + esc(t("clear")) + '</button></div>' : "";
   const ask = state.action === "ask" ? '<label class="f">' + esc(t("question")) + '<input id="q" autocomplete="off" /></label>' : "";
-  const meta = state.meta ? '<p class="muted">' + esc(state.meta.title || "") + (state.meta.kind ? " · " + esc(state.meta.kind) : "") + " · " + state.meta.chars + " " + esc(t("chars")) + (state.meta.cut ? " · PARTIAL SOURCE" : " · FULL SOURCE PASSED TO READER") + '</p>' : "";
+  const meta = state.meta ? '<p class="muted">' + esc(state.meta.title || "") + (state.meta.kind ? " · " + esc(state.meta.kind) : "") + " · " + state.meta.chars + " " + esc(t("chars")) + (state.meta.cut ? " · PARTIAL SOURCE — TRUNCATED" : " · NO APP TRUNCATION") + '</p>' : "";
   return win(t("readTitle"),
     '<div class="stack">' +
       '<article class="plate"><p class="sec">' + esc(t("source")) + '</p>' +
