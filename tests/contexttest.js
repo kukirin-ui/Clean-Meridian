@@ -17,7 +17,7 @@ function fakes() {
   let job = { done: true, out: "ok\n", code: 0 };
   window.__mf.over["MeridianPhone.startJob"] = function (script) {
     window.__t.jobs.push(String(script));
-    job = /^F=/.test(String(script)) ? { done: true, out: "READY\nBACKEND gpu\nNCTX " + window.__t.nctx + "\n", code: 0 } : { done: true, out: "ok\n", code: 0 };
+    job = /(^|\n)F=/.test(String(script)) ? { done: true, out: "READY\nBACKEND gpu\nNCTX " + window.__t.nctx + "\n", code: 0 } : { done: true, out: "ok\n", code: 0 };
     return "ok";
   };
   window.__mf.over["MeridianPhone.jobStatus"] = function () { return JSON.stringify(job); };
@@ -54,7 +54,7 @@ const est = list => Math.ceil(list.reduce((n, x) => n + String(typeof x.content 
   });
   await p.goto("file://" + path.join(ROOT, "out/assets/www/index.html")); await p.waitForTimeout(900);
   const closeSheet = async () => { while (await p.$("#xsclose")) { await p.click("#xsclose"); await p.waitForTimeout(150); } };
-  const menu = async () => { await closeSheet(); if (!(await p.isVisible('[data-xgo="mesh"]'))) { await p.click("#xmenu"); await p.waitForTimeout(200); } };
+  const menu = async () => { await closeSheet(); if (!(await p.isVisible('[data-xgo="new"]'))) { await p.click("#xmenu"); await p.waitForTimeout(200); } };
   async function ask(text, answers) {
     await p.evaluate(a => { window.__t.answers = a; window.__t.reqs = []; window.__t.jobs = []; }, answers);
     await closeSheet(); await p.fill("#draft", text); await p.click("#send");
@@ -95,7 +95,7 @@ const est = list => Math.ceil(list.reduce((n, x) => n + String(typeof x.content 
 
   // 4. no bigger model: a plain message, no JSON. From here "Who answers" is locked to Big 4B, whose server reports 4096.
   await p.evaluate(() => { window.__t.nctx = 4096; });
-  await menu(); await p.click('[data-xgo="mesh"]'); await p.waitForTimeout(300);
+  await p.evaluate(() => { drawerOpen = false; xsheet = "mesh"; paint(); }); await p.waitForTimeout(300);
   await p.evaluate(() => { const el = document.getElementById("xmeshlock"); el.value = "g1"; el.dispatchEvent(new Event("change")); });
   await p.waitForTimeout(200); await closeSheet();
   r = await ask("hi", [{ ok: false, message: ERR.replace('"n_ctx":2048', '"n_ctx":4096').replace("(2048 tokens)", "(4096 tokens)") }]);
@@ -115,7 +115,7 @@ const est = list => Math.ceil(list.reduce((n, x) => n + String(typeof x.content 
   ok(/Last answer: /.test(ph.l), "Phone and model: last answer's prompt tokens", ph.l);
 
   // 7. changing Context on the loaded model restarts llama-server with it, and says so
-  await closeSheet(); await menu(); await p.click('[data-xgo="mesh"]'); await p.waitForTimeout(300);
+  await closeSheet(); await p.evaluate(() => { drawerOpen = false; xsheet = "mesh"; paint(); }); await p.waitForTimeout(300);
   await p.evaluate(() => { window.__t.jobs = []; window.__t.nctx = 6144; });
   const idx = await p.evaluate(() => JSON.parse(localStorage.getItem("mchat-v17")).mesh.models.findIndex(m => m.id === "g1"));
   await p.evaluate(i => { const el = document.querySelector('[data-xmt="' + i + '|ctx"]'); el.value = "6144"; el.dispatchEvent(new Event("change")); }, idx);

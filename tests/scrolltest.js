@@ -25,11 +25,11 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
   });
   await p.goto("file://" + path.join(ROOT, "out/assets/www/index.html")); await p.waitForTimeout(900);
   const closeSheet = async () => { while (await p.$("#xsclose")) { await p.click("#xsclose"); await p.waitForTimeout(150); } };
-  const menu = async () => { await closeSheet(); if (!(await p.isVisible('[data-xgo="mesh"]'))) { await p.click("#xmenu"); await p.waitForTimeout(200); } };
+  const menu = async () => { await closeSheet(); if (!(await p.isVisible('[data-xgo="new"]'))) { await p.click("#xmenu"); await p.waitForTimeout(200); } };
   const sheetTop = () => p.evaluate(() => { const s = document.querySelector(".x-sheet"); return s ? s.scrollTop : -1; });
 
   // 1. Local models: scroll to the second model's In mesh box and untick it
-  await menu(); await p.click('[data-xgo="mesh"]'); await p.waitForTimeout(300);
+  await p.evaluate(() => { drawerOpen = false; xsheet = "mesh"; paint(); }); await p.waitForTimeout(300);
   await p.evaluate(() => { const cb = document.querySelector('[data-xmon="1"]'); cb.scrollIntoView({ block: "center" }); });
   await p.waitForTimeout(150);
   const before = await sheetTop();

@@ -1906,7 +1906,10 @@ function scanModels(folder) {
     X.mesh.scan = { busy: false, list: list, folder: folder, msg: r.ok ? (list.length ? (noStore && !folder ? "Only Termux's own folders were searched: run termux-setup-storage in Termux to include phone storage." : "") : none) : r.out };
     /* a full look also re-links a listed model whose file moved (same file name, found elsewhere) and only then calls
        it missing */
-    if (!folder && r.ok) meshModels().forEach(function (m) {
+    /* 2.6.58: only a scan that ran to its end (SCAN_END) may call a model missing: a cut or empty answer from Termux
+       (no storage permission yet, a killed job) used to mark every model missing at once */
+    const complete = /(^|\n)SCAN_END\s*$/.test(String(r.out || "").replace(/\s+$/, "") + "\n");
+    if (!folder && r.ok && complete) meshModels().forEach(function (m) {
       const at = meshPath(m.file);
       if (list.some(function (f) { return f.path === at; })) { m.missing = false; return; }
       const base = at.replace(/^.*\//, ""), moved = list.filter(function (f) { return f.path.replace(/^.*\//, "") === base; })[0];

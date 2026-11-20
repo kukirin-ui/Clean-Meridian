@@ -22,7 +22,7 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
   await p.addInitScript(chatSeed, { x: { choice: "local", mesh: { on: true, models: [model("a1", "Alpha 1B", 1, bench), model("b1", "Beta 4B", 4)] } } });
   await p.goto("file://" + path.join(ROOT, "out/assets/www/index.html")); await p.waitForTimeout(900);
   const closeSheet = async () => { while (await p.$("#xsclose")) { await p.click("#xsclose"); await p.waitForTimeout(150); } };
-  const menu = async () => { await closeSheet(); if (!(await p.isVisible('[data-xgo="mesh"]'))) { await p.click("#xmenu"); await p.waitForTimeout(200); } };
+  const menu = async () => { await closeSheet(); if (!(await p.isVisible('[data-xgo="new"]'))) { await p.click("#xmenu"); await p.waitForTimeout(200); } };
   ok(await p.evaluate(() => Number(getComputedStyle(document.documentElement).getPropertyValue("--ui")) === 0.8), "start size 0.8");
 
   // 1. Settings (the gear in the family header, its one entry since Phase C): Models, Look, Feel, Data in one themed sheet

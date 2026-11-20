@@ -24,15 +24,15 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
   const url = "file://" + path.join(ROOT, "out/assets/www/index.html");
   await p.goto(url); await p.waitForTimeout(800);
   const closeSheet = async () => { while (await p.$("#xsclose")) { await p.click("#xsclose"); await p.waitForTimeout(150); } };
-  const menu = async () => { await closeSheet(); if (!(await p.isVisible('[data-xgo="mesh"]'))) { await p.click("#xmenu"); await p.waitForTimeout(200); } };
+  const menu = async () => { await closeSheet(); if (!(await p.isVisible('[data-xgo="new"]'))) { await p.click("#xmenu"); await p.waitForTimeout(200); } };
   const openChat = async id => { await menu(); await p.click('[data-open="' + id + '"]'); await p.waitForTimeout(250); };
-  const openMesh = async () => { await menu(); await p.click('[data-xgo="mesh"]'); await p.waitForTimeout(300); };
+  const openMesh = async () => { await p.evaluate(() => { drawerOpen = false; xsheet = "mesh"; paint(); }); await p.waitForTimeout(300); };
   const scope = () => p.evaluate(() => (document.getElementById("xmeshscope") || {}).textContent || "");
 
   // 1. no conversation yet: the boxes are the default for new chats; switch on local models here
   await openMesh();
   ok(/Default for new chats \(3 on\)/.test(await scope()), "no chat open: the sheet edits the default", await scope());
-  await p.click("#xmeshon"); await p.waitForTimeout(200);
+  await p.evaluate(() => { setChoice("local"); paint(); }); await p.waitForTimeout(200);   /* the old "use local models" switch is the Tweaks page's model choice since 7b582ed */
   await closeSheet();
 
 
@@ -45,7 +45,7 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
     await p.evaluate(() => { window.__mf.calls.length = 0; });
     await closeSheet(); await p.fill("#draft", text); await p.click("#send");
     await p.waitForFunction(() => !document.getElementById("stop") && !!document.getElementById("send"), null, { timeout: 20000 });
-    return p.evaluate(() => { const c = window.__mf.calls.find(x => x.method === "startJob" && /^F=/.test(String(x.args[0]))); return c ? String(c.args[0]).split("\n")[0] : ""; });
+    return p.evaluate(() => { const c = window.__mf.calls.find(x => x.method === "startJob" && /(^|\n)F=/.test(String(x.args[0]))); return c ? (String(c.args[0]).split("\n").find(l => /^F=/.test(l)) || "") : "";   /* the engine's wake scripts come first (wakeWrite) */ });
   };
 
   /* two conversations, made the normal way: a first message in each (the mock never loads a model, so each gets a short error reply) */
@@ -104,9 +104,10 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
   // 8. English only: an old Croatian setting must still give the English sheet and help window
   await p.evaluate(() => { window.prefs = Object.assign(window.prefs || {}, { lang: "hr" }); });
   await openMesh();
-  await p.evaluate(() => document.querySelectorAll("details.x-mset").forEach(d => { d.open = true; }));
+  await p.evaluate(() => document.querySelectorAll("details.x-mset, details.pg-d").forEach(d => { d.open = true; }));
   const hr = await p.evaluate(() => (document.querySelector(".x-sheet") || document.body).innerText);
-  ok(/Who answers/.test(hr) && /Load now/.test(hr) && !/Tko odgovara/.test(hr), "an old Croatian setting still shows the English sheet");
+  /* the per-model llama.cpp settings live on the Tweaks page since 7b582ed */
+  ok(/llama\.cpp settings/.test(hr) && /Threads \(-t\)/.test(hr) && /Load now/.test(hr) && !/Tko odgovara|Dretve/.test(hr), "an old Croatian setting still shows the English sheet");
   await p.evaluate(() => document.querySelector('[data-xhelp^="threads"]').click()); await p.waitForTimeout(200);
   ok(/Threads \(-t\)/.test(await p.evaluate(() => document.getElementById("xhelp").innerText)), "and the English help window");
   await p.evaluate(() => document.getElementById("xhclose").click());

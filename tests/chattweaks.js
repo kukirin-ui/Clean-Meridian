@@ -20,8 +20,7 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
   });
   await p.addInitScript(chatSeed, { x: { mesh: { models: [model("a1", "Qwen3.5-4B", 4.5), model("b1", "K2-Horizon-4B", 5.1)], loaded: "a1" } } });
   await p.goto("file://" + path.join(ROOT, "out/assets/www/index.html")); await p.waitForTimeout(800);
-  if (!(await p.isVisible('[data-xgo="mesh"]'))) { await p.click("#xmenu"); await p.waitForTimeout(200); }
-  await p.click('[data-xgo="mesh"]'); await p.waitForTimeout(300);
+  await p.evaluate(() => { drawerOpen = false; xsheet = "mesh"; paint(); });   /* Local models: the Models part of the Tweaks page since 7b582ed */ await p.waitForTimeout(300);
   await p.evaluate(() => { document.querySelector("details.x-mset").open = true; }); await p.waitForTimeout(500);
   await p.screenshot({ path: "/tmp/chattweaks-1.png" });
   const g = await p.evaluate(() => {

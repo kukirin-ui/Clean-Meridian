@@ -76,7 +76,7 @@ const reopen = async p => { await p.evaluate(() => { const o = {}; for (let i = 
       cfg: { activeSeat: "clerk", seats: [{ id: "clerk", name: "Clerk", stay: false, mode: "online", provider: "groq", model: "openai/gpt-oss-120b" }] } } };
     const fakes = { fn: () => {
       window.__agent = 0;
-      window.__mf.over["MeridianPhone.startJob"] = function (s) { window.__job = /^F=/.test(String(s)) ? { done: true, out: "READY\nBACKEND gpu\nNCTX 4096\n", code: 0 } : { done: true, out: "ok\n", code: 0 }; return "ok"; };
+      window.__mf.over["MeridianPhone.startJob"] = function (s) { window.__job = /(^|\n)F=/.test(String(s)) ? { done: true, out: "READY\nBACKEND gpu\nNCTX 4096\n", code: 0 } : { done: true, out: "ok\n", code: 0 }; return "ok"; };
       window.__mf.over["MeridianPhone.jobStatus"] = function () { return JSON.stringify(window.__job || { done: true, out: "", code: 0 }); };
       window.__mf.over["MeridianPhone.agentStart"] = function () { window.__agent++; return "x"; };
     } };
@@ -98,7 +98,7 @@ const reopen = async p => { await p.evaluate(() => { const o = {}; for (let i = 
     const seed = { fn: chatSeed, arg: { x: { choice: "local", web: "off", mesh: { on: true, models: [model("g1", "Big 4B", 4)] } }, chats: [{ id: "ca", title: "Test", updated: Date.now(), messages: [] }],
       cfg: { activeSeat: "clerk", seats: [{ id: "clerk", name: "Clerk", stay: false, mode: "online", provider: "groq", model: "openai/gpt-oss-120b" }] } } };
     const fakes = { fn: () => {
-      window.__mf.over["MeridianPhone.startJob"] = function (s) { window.__job = /^F=/.test(String(s)) ? { done: true, out: "READY\nBACKEND gpu\nNCTX 4096\n", code: 0 } : { done: true, out: "ok\n", code: 0 }; return "ok"; };
+      window.__mf.over["MeridianPhone.startJob"] = function (s) { window.__job = /(^|\n)F=/.test(String(s)) ? { done: true, out: "READY\nBACKEND gpu\nNCTX 4096\n", code: 0 } : { done: true, out: "ok\n", code: 0 }; return "ok"; };
       window.__mf.over["MeridianPhone.jobStatus"] = function () { return JSON.stringify(window.__job || { done: true, out: "", code: 0 }); };
     } };
     const { p, ctx } = await open("www", true, [seed, fakes]);
