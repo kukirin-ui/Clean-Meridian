@@ -4077,7 +4077,9 @@ function bind() {
     if (el) el.onclick = function () { try { MeridianPhone.openTermux(); } catch (e) {} };
   });
   document.querySelectorAll("[data-shelf]").forEach(function (b) {
-    b.onclick = function () { goNav({ openCmd: b.getAttribute("data-shelf") }); };
+    /* 2.6.58: from the Plan page ("Tools to install") a tool opens on the Build page, the one view that shows openCmd;
+       before, the tap set openCmd on the Plan page, which never shows it, so nothing happened */
+    b.onclick = function () { const k = b.getAttribute("data-shelf"); goNav(view === "plan" ? { view: "build", openCmd: k } : { openCmd: k }); };
   });
   const shelfback = document.getElementById("shelfback");
   if (shelfback) shelfback.onclick = function () { navBack(); };
@@ -8621,9 +8623,8 @@ familyRunCheck();
     if (!pk || !pk.length) return false;
     var need = pkgsOf(i); return need.length > 0 && need.every(function (p) { return pk.indexOf(p) >= 0; });
   }
-  /* forPlan: on the Plan page a tap adds the tool's steps to the plan (data-chipx, as the plan's own items); on the Build page
-     it opens the tool's commands (data-shelf). 2.6.58: the Plan page used the Build page's buttons, whose openCmd the Plan
-     page does not show, so a tap there did nothing (pagesweep). */
+  /* forPlan: the same buttons on the Plan page also carry data-k, so the Plan's search finds them (2.6.58: without it any
+     search hid them all). A tap opens the tool's commands on the Build page (see the data-shelf wiring). */
   window.pmBuildCats = function (forPlan) {
       var h = "";
       CATS.forEach(function (c) {
@@ -8631,7 +8632,7 @@ familyRunCheck();
         c[3].forEach(function (name) {
           var i = ideaIndex(name); if (i < 0) return; n++;
           var st = Array.isArray(IDEAS[i][2]) ? IDEAS[i][2].length : 0;
-          items += '<button type="button" class="pmit" ' + (forPlan ? 'data-chipx="' + E(name) + '" data-k="' + E(String(name + " " + (IDEAS[i][1] || "")).toLowerCase()) + '"' : 'data-shelf="' + i + '"') + '><b>' + E(name) + '</b><i>' + (installed(i) ? '<span class="pminst">' + E("installed") + '</span>' : E(st === 1 ? ("1 step") : (st + (" steps")))) + '</i><small>' + E(IDEAS[i][1] || "") + '</small></button>';
+          items += '<button type="button" class="pmit" data-shelf="' + i + '"' + (forPlan ? ' data-k="' + E(String(name + " " + (IDEAS[i][1] || "")).toLowerCase()) + '"' : '') + '><b>' + E(name) + '</b><i>' + (installed(i) ? '<span class="pminst">' + E("installed") + '</span>' : E(st === 1 ? ("1 step") : (st + (" steps")))) + '</i><small>' + E(IDEAS[i][1] || "") + '</small></button>';
         });
         if (!n) return;
         h += '<details class="pmbcat pmcat" data-bcat="' + c[0] + '"' + (openB[c[0]] ? " open" : "") + '><summary><svg class="pmci" viewBox="0 0 24 24" aria-hidden="true">' + ICON[c[0]] + '</svg><span>' + E((c[1])) + '</span><em>' + n + '</em></summary><div class="pmitems">' + items + '</div></details>';
