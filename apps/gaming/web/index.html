@@ -784,6 +784,7 @@ html:root body .ftab small { display: block; opacity: .65; font-size: .72rem; li
 </nav>
 <div id="sheet" class="sheet" hidden></div>
 <script src="core-link.js"></script>
+<script src="core-telemetry.js"></script>
 <script src="mfx-sound.js"></script>
 <script>
 let view = "home";
@@ -1437,6 +1438,20 @@ function paintMeters() {
   const swapSub = document.querySelector("[data-s='SensSwap']");
   if (swapSub) swapSub.textContent = v.total ? gb(v.free) + " " + t("ramFree").toLowerCase() : t("noRamPlus");
 }
+/* 2.6.58: temperatures come from Meridian Core (tlm.phone, core-telemetry.js), the suite's one reader; Gaming asks for them
+   only while the Hardware or Battery page is open */
+function tlmLine() {
+  const d = window.MeridianTelemetry && MeridianTelemetry.fresh();
+  if (!d) return window.MeridianTelemetry ? "Waiting for Meridian Core…" : "";
+  const f = function (x) { return x != null ? Number(x).toFixed(1) + " °C" : "—"; };
+  return "CPU " + f(d.cpu) + " · GPU " + f(d.gpu) + " · Battery " + f(d.battery);
+}
+function paintTlm() {
+  if (window.MeridianTelemetry) MeridianTelemetry.want(!document.hidden && (view === "hardware" || view === "battery"));
+  const el = document.querySelector("[data-k='H-TEMP']"); if (el) el.textContent = tlmLine();
+}
+if (window.MeridianTelemetry) MeridianTelemetry.on(paintTlm);
+setInterval(paintTlm, 2000);
 function paintHardware() {
   if (document.hidden || view !== "hardware") return;
   const grid = document.querySelector("[data-k='CPU-C']");
@@ -1529,6 +1544,7 @@ function hardwarePage() {
   html += row("Cores", p.cores ? String(p.cores) : String((p.coresLive || []).length || ""));
   html += row("Governor", (p.clocks && p.clocks[0] && p.clocks[0].gov) || "");
   html += row("Load", p.load1 || "");
+  html += '<div class="kv"><span>Temperatures (Meridian Core)</span><b data-k="H-TEMP">' + esc(tlmLine()) + '</b></div>';
   html += coreGrid(p);
   const renderer = hw(p.renderer || s.gpu);
   const vendor = hw(p.glVendor);

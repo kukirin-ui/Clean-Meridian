@@ -14,6 +14,9 @@
   var pg = { core: null, busy: false, at: 0, timer: 0, open: {} };
   var PROPS = ["ro.product.marketname", "ro.product.vendor.marketname", "ro.config.marketing_name", "ro.product.manufacturer", "ro.product.model",
     "ro.soc.manufacturer", "ro.soc.model", "ro.hardware.chipname", "ro.board.platform", "ro.build.version.release"];
+  /* 2.6.58: with core-telemetry.js Chat reads only the phone's name (once); every temperature comes from Core's tlm.phone.
+     The thermal read below is only for an older Core that does not publish tlm.phone. */
+  var NAME_ONLY = 'echo "PROP|' + PROPS.map(function (p) { return "$(getprop " + p + ")"; }).join("|") + '"\n';
   var READ = 'echo "PROP|' + PROPS.map(function (p) { return "$(getprop " + p + ")"; }).join("|") + '"\n'
     + 'dumpsys thermalservice 2>/dev/null | grep -o "Temperature{mValue=[^}]*}"\n'
     + 'for z in /sys/class/thermal/thermal_zone*; do t=$(cat $z/temp 2>/dev/null) || continue; echo "Z|$(cat $z/type 2>/dev/null)|$t"; done';
@@ -26,15 +29,23 @@
 
   /* ---------- readings from Core ---------- */
   function cel(raw) { var v = Number(String(raw).trim()); if (!isFinite(v)) return null; if (Math.abs(v) >= 1000) v = v / 1000; else if (Math.abs(v) >= 150) v = v / 10; return v > -30 && v < 150 ? Math.round(v * 10) / 10 : null; }
+  /* 2.6.58: Core is the suite's one telemetry reader (tlm.phone, core-telemetry.js); this page reads the sensors itself only
+     when Core does not publish (an older Core, or its helper is off). The phone's name is read once. */
+  function tlm() { return window.MeridianTelemetry ? MeridianTelemetry.fresh() : null; }
+  function zonesNow() { var d = tlm(); return d && d.zones ? d.zones.map(function (z) { return [z.n, z.t, z.type]; }) : ((pg.core && pg.core.zones) || []); }
   function readCore(cb) {
     if (!hasCore() || pg.busy) { if (cb) cb(); return; }
+    var viaCore = !!(window.MeridianTelemetry && (tlm() || Date.now() - (pg.t0 || (pg.t0 = Date.now())) < 8000));   /* Core gets 8 s to answer */
+    if (viaCore && pg.core && pg.core.props && pg.core.props["ro.product.model"]) { if (cb) cb(); return; }   /* no second reader */
     pg.busy = true;
-    MeridianExec.run(READ, "shell", function (r) {
+    MeridianExec.run(viaCore ? NAME_ONLY : READ, "shell", function (r) {
       pg.busy = false; pg.at = Date.now();
       var out = String((r && r.out) || ""), c = { props: {}, zones: [], hal: [] }, seen = {};
       out.split("\n").forEach(function (l) {
         var h = l.match(/mValue=(-?[\d.]+), mType=(-?\d+), mName=([^,}]+)/);
-        if (h) { var nm = h[3].trim(), tv = Number(h[1]); if (!seen[nm] && tv > -30 && tv < 150) { seen[nm] = 1; c.hal.push([nm, Math.round(tv * 10) / 10, Number(h[2])]); } return; }
+        /* 2.6.58: dumpsys thermalservice lists "Cached temperatures" (old) before "Current temperatures from HAL": the last
+           reading of a sensor is the live one (the first one kept the numbers frozen) */
+        if (h) { var nm = h[3].trim(), tv = Number(h[1]); if (tv > -30 && tv < 150) { if (seen[nm] != null) c.hal[seen[nm]] = [nm, Math.round(tv * 10) / 10, Number(h[2])]; else { seen[nm] = c.hal.length; c.hal.push([nm, Math.round(tv * 10) / 10, Number(h[2])]); } } return; }
         var f = l.split("|");
         if (f[0] === "PROP") PROPS.forEach(function (p, i) { c.props[p] = String(f[i + 1] || "").trim(); });
         else if (f[0] === "Z" && f[1]) { var t = cel(f[2]); if (t != null) c.zones.push([f[1].trim(), t]); }
@@ -46,19 +57,21 @@
   }
   /* the highest reading of one kind: Android's own type when the thermal service gave one, else the zone's name */
   function maxOf(rx, not, kind) {
-    var zs = (pg.core && pg.core.zones) || [], typed = zs.filter(function (z) { return z[2] != null && HAL_TYPE[z[2]] === kind; }), best = null;
+    var zs = zonesNow(), typed = zs.filter(function (z) { return z[2] != null && HAL_TYPE[z[2]] === kind; }), best = null;
     (typed.length ? typed : zs.filter(function (z) { return z[2] == null && rx.test(z[0]) && !(not && not.test(z[0])); })).forEach(function (z) { if (best == null || z[1] > best) best = z[1]; });
     return best;
   }
   function apZone() {
-    var zs = (pg.core && pg.core.zones) || [];
+    var zs = zonesNow();
     var z = zs.filter(function (z) { return /^ap$|^ap[_ -]|ap_?therm/i.test(z[0]); });
     if (!z.length) z = zs.filter(function (z) { return z[2] === 3 || z[2] === 13 || (z[2] == null && /^(soc|skin)|skin|soc_?therm/i.test(z[0])); });
     return z.length ? z.slice().sort(function (a, b) { return b[1] - a[1]; })[0] : null;
   }
   function temps() {
-    var b = null; try { var v = Number(MeridianPhone.batteryTemp()); if (v > -1000) b = cel(v > 200 ? v / 10 : v); } catch (e) { }
-    if (b == null) b = maxOf(/batt|battery/i, null, "batt");
+    /* 2.6.58: Android's thermal service (type battery) first; the app's own battery reading only when it is missing, and only
+       when it makes sense once scaled (some phones report tenths, some hundredths: 140 °C was a hundredths value read as tenths) */
+    var b = tlm() && tlm().battery != null ? tlm().battery : maxOf(/^bat|battery/i, /sub/i, "batt");
+    if (b == null) try { var v = Number(MeridianPhone.batteryTemp()); [v, v / 10, v / 100].some(function (x) { if (x >= 5 && x <= 80) { b = Math.round(x * 10) / 10; return true; } return false; }); } catch (e) { }
     var ap = apZone();
     return { batt: b, cpu: maxOf(/cpu|big|mid|little|prime|cluster|silver|gold|tsens/i, /gpu|ddr|batt|g3d/i, "cpu"), gpu: maxOf(/gpu|g3d|mali|adreno|kgsl/i, null, "gpu"), ap: ap ? ap[1] : null, apName: ap ? (/^ap/i.test(ap[0]) ? "AP" : (ap[2] === 3 || /skin/i.test(ap[0])) ? "Skin" : "SoC") : "AP" };
   }
@@ -129,7 +142,7 @@
     var g = guard();
     return chip("bat", "Battery", t.batt, g.heat.batt) + chip("chip", "CPU", t.cpu, g.heat.cpu) + chip("gpu", "GPU", t.gpu, g.heat.gpu) + chip("layers", t.apName, t.ap, g.heat.ap);
   }
-  function sensHtml() { return ((pg.core && pg.core.zones) || []).map(function (z) { return '<span>' + esc(z[0]) + '</span><b>' + z[1] + ' °C</b>'; }).join(""); }
+  function sensHtml() { return (zonesNow()).map(function (z) { return '<span>' + esc(z[0]) + '</span><b>' + z[1] + ' °C</b>'; }).join(""); }
 
   function deviceCard() {
     var name = deviceName(), t = temps(), p = (pg.core && pg.core.props) || {};
@@ -137,7 +150,7 @@
       '<p class="pg-note">Start Core\'s helper and this page shows the phone, its chip and every temperature sensor.</p>'
       + '<div class="x-btns"><button type="button" class="x-btn ghost" data-open-pkg="com.meridian.core">Open Meridian Core</button></div>'
       + (t.batt != null ? '<div class="pg-temps">' + tempsHtml(t) + '</div>' : ''));
-    var n = ((pg.core && pg.core.zones) || []).length;
+    var n = (zonesNow()).length;
     return card("phone", '<span id="pgname">' + esc(name || "Reading…") + '</span>', '<span id="pgsoc">' + esc(name ? socName() + (p["ro.build.version.release"] ? " · Android " + p["ro.build.version.release"] : "") : "") + '</span>', "",
       '<div class="pg-temps" id="pgtemps">' + tempsHtml(t) + '</div>'
       + '<details class="pg-d" data-pgopen="sens"' + (pg.open.sens ? " open" : "") + '><summary><small class="pg-note" style="margin:8px 0 0">All sensors (<span id="pgsensn">' + n + '</span>)</small></summary><div class="pg-sens" id="pgsens">' + sensHtml() + '</div></details>');
@@ -457,7 +470,7 @@
       var t = temps(), r = readPhone(), el;
       if ((el = document.getElementById("pgtemps"))) el.innerHTML = tempsHtml(t);
       if ((el = document.getElementById("pgsens"))) el.innerHTML = sensHtml();
-      if ((el = document.getElementById("pgsensn"))) el.textContent = ((pg.core && pg.core.zones) || []).length;
+      if ((el = document.getElementById("pgsensn"))) el.textContent = (zonesNow()).length;
       if ((el = document.getElementById("pgmem"))) el.innerHTML = memHtml(r);
       if ((el = document.getElementById("pgname")) && deviceName() && el.textContent !== deviceName()) paint();
       (r.clusters || []).forEach(function (c, i) {
@@ -472,6 +485,7 @@
 
   function wire() {
     clearInterval(pg.timer); pg.timer = 0;
+    if (window.MeridianTelemetry) MeridianTelemetry.want(xsheet === "phone");   /* Core reads the phone only while a page shows it */
     if (xsheet === "fit") { var bk = document.getElementById("pgback"); if (bk) bk.onclick = function () { xsheet = "phone"; paint(); }; return; }
     if (xsheet !== "phone") return;
     pg.timer = setInterval(tick, 2000);

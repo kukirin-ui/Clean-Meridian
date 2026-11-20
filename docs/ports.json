@@ -361,6 +361,73 @@
       "schema": {
         "type": "object"
       }
+    },
+    "tlm.phone": {
+      "type": "tlm",
+      "owner": "core",
+      "desc": "2.6.58: the phone's live readings, read once by Core for the whole suite (Chat, Gaming, Parallel, NullCloud read them; no app reads the sensors itself when Core is there). Core reads every 2 s while an app asks for them (WorkService kind \"phone\", a lease of 30 s that the app renews), from Android's thermal service (the live HAL list, typed: 0 CPU, 1 GPU, 2 battery, 3 skin) and /proc/meminfo. net: the phone's network totals since boot from /proc/net/dev (bytes and packets in and out, every interface but lo): packet telemetry without capturing packets, so no root and no payload in memory.",
+      "schema": {
+        "type": "object",
+        "required": [
+          "at",
+          "zones"
+        ],
+        "properties": {
+          "at": {
+            "type": "number"
+          },
+          "zones": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "n": {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                "t": {
+                  "type": "number"
+                },
+                "type": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "cpu": {
+            "type": "number"
+          },
+          "gpu": {
+            "type": "number"
+          },
+          "battery": {
+            "type": "number"
+          },
+          "memTotal": {
+            "type": "number"
+          },
+          "memAvail": {
+            "type": "number"
+          },
+          "net": {
+            "type": "object",
+            "properties": {
+              "rxBytes": {
+                "type": "number"
+              },
+              "txBytes": {
+                "type": "number"
+              },
+              "rxPackets": {
+                "type": "number"
+              },
+              "txPackets": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

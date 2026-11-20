@@ -1595,7 +1595,11 @@ function render() {
   const scroller = document.querySelector(".winbody");
   const top = scroller ? scroller.scrollTop : 0;
   const same = render.last === state.view;
-  document.getElementById("main").innerHTML = VIEWS[state.view]();
+  /* 2.6.58: a page that fails to draw shows why, instead of an empty screen */
+  let html = "";
+  try { html = VIEWS[state.view](); }
+  catch (e) { html = '<div class="stack"><article class="plate"><p class="sec">This page could not be drawn</p><pre class="err">' + esc(String(e && e.stack || e).slice(0, 1200)) + '</pre><p class="muted">Send a screenshot of this to the developer. The other tabs still work.</p></article></div>'; try { console.error(e); } catch (x) {} }
+  document.getElementById("main").innerHTML = html;
   if (same) { const sc = document.querySelector(".winbody"); if (sc) sc.scrollTop = top; }
   render.last = state.view;
   if (qv != null && document.getElementById("q")) document.getElementById("q").value = qv;

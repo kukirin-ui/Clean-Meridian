@@ -7,6 +7,10 @@
   "gaming",
   "parallel"
  ],
+ "core-telemetry.js": [
+  "chat",
+  "gaming"
+ ],
  "img/": [
   "chat",
   "gaming",
