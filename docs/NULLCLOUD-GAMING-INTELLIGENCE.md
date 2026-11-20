@@ -1,6 +1,6 @@
 # NullCloud Automation & Gaming Intelligence — Product/Engineering Plan
 
-Status: Auto Read MVP implemented on the feature branch; runtime/build verification still pending. Gaming remains a research-backed implementation plan.  
+Status: NullCloud Auto Read and first Research Desk implementation are on the feature branch; runtime/build and live-device verification remain pending. Gaming remains a research-backed implementation plan.  
 Branch: `feat/nullcloud-auto-gaming-intelligence`  
 Baseline inspected: `main` at `31c018aba7d2dd5ebfd64aa2c0f8afcaf3360747` (Meridian 2.6.56)
 
@@ -16,6 +16,27 @@ Implemented in `apps/nullcloud/web/index.html`:
 - Added Playwright coverage in `tests/nullcloudtest.js` for mode separation, structured prompt, detected type, and optional auto-save.
 
 Not yet verified: the Playwright suite, Android APK build, on-device model response quality, OCR for scanned PDFs, and deeper source citations. No claim is made that these have passed.
+
+## Implementation status — Research Desk and Power Management
+
+Implemented on the feature branch:
+- Added a Research Desk navigation destination with natural-language topic search.
+- Added a model-free Fetcher using the existing native page-fetch bridge: search-result parsing, candidate URL filtering, sequential page fetching, readable-text extraction, and a bounded local sandbox.
+- Added source selection and Research Studio actions, including the existing 11 manual action types, Auto Read, and a blog/article builder with approximate page count, audience, style, focus, tables, and examples.
+- Blog generation is section-based: outline first, then sequential sections with source references.
+- Added an explicit model-free Core bridge. User-selected source excerpts become unverified reference cards through the existing MeridianLearn save/sync pipeline, with URL and fetch provenance.
+- Added Manual-only / OFF power control. OFF blocks new research/model work, cancels model generation and downloads where supported, and stops only NullCloud's standalone model server. It never stops Chat's shared model servers.
+- Added Playwright cases for model-free search, local storage, Core reference cards, and OFF behavior.
+
+Important limitations:
+- The current search adapter uses DuckDuckGo's HTML endpoint; live markup and reachability must be validated on Android.
+- The current native `NC.fetch` interface has no verified abort method. OFF stops the JavaScript workflow, but an already-started native HTTP request may finish.
+- OFF cannot force Android to immediately reclaim the app process/WebView memory. It guarantees no NullCloud-owned model server, background worker, scheduled task, or recurring model-health polling while OFF.
+- Blog page count is approximate, not exact printed pagination.
+- The sandbox is currently bounded WebView local storage, not a file-backed document store.
+- APK build, Playwright execution, live search, model output, and Core sync still require verification. Do not describe this branch as tested or APK-ready.
+
+Full contract: `docs/NULLCLOUD-RESEARCH-DESK.md`.
 
 ## Product direction
 
