@@ -960,8 +960,9 @@ function startJob(script, onDone) {
 window.ncJob = function (id, json) { const p = pending[id]; if (!p) return; delete pending[id]; let o = {}; try { o = JSON.parse(json) || {}; } catch (e) {} p(o); };
 function startEngine() {
   if (isFamily()) {
-    if (!state.brain.file) { toast(t("famNone")); if (NC) NC.openApp("com.meridian.chat", ""); return; }
-    startJob(familyScript(readingOf(state.brain) || state.brain, state.brain.tune));
+    const model = readingOf(state.brain) || state.brain;
+    if (!model.file) { toast(t("famNone")); if (NC) NC.openApp("com.meridian.chat", ""); return; }
+    startJob(familyScript(model, state.brain.tune));
     return;
   }
   if (!cfg.model || !cfg.model.path) { go("tools"); toast(t("noModel")); return; }
