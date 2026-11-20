@@ -1,14 +1,15 @@
-Meridian 2.6.58: NullCloud fixed, Chat's models shared through Core
+Meridian 2.6.58: NullCloud fixed, Chat's models shared through Core, the suite's tests green
 
 Apply (Termux, in ~/meridian on main at d3c73d2, after downloading the bundle to ~/storage/downloads):
   cd ~/meridian
   git bundle verify ~/storage/downloads/meridian-2.6.58.bundle
   git fetch ~/storage/downloads/meridian-2.6.58.bundle nullcloud-2.6.58
   git merge --ff-only FETCH_HEAD
-  git log --oneline -8
+  git log --oneline -5
 
-Then build as usual. Core changed too (ModelGate in WorkService), so all five apps are rebuilt:
-  git push            (when GitHub works again; the build workflow makes the five unsigned APKs)
-  sh tools/update.sh  (signs and installs them)
+Build, sign and install on the phone (no GitHub, no push):
+  pkg install openjdk-17 aapt aapt2 d8 git python python-cryptography zip unzip curl     (once)
+  sh tools/build-local.sh                  (Chat, Gaming, Parallel, NullCloud; Core too where Gradle + NDK are set up)
+  sh tools/build-local.sh nullcloud        (only NullCloud)
 
 What changed: docs/2.6.58-model-sharing.md
