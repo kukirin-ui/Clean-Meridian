@@ -7459,7 +7459,7 @@ familyRunCheck();
         + '<div id="planlib">' + (window.pmPlanLibHtml ? window.pmPlanLibHtml() : "") + '</div></section>';   /* proven cards the plan used (Generator block) */
       h += '<label class="pmsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><input id="pmq" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="' + E(tt("search", { n: total })) + '" aria-label="' + E(tt("search", { n: total })) + '" value="' + E(lastQuery) + '"></label>';
       h += '<div id="pmcats" class="pmcats">' + phoneFold() + folds + '<p class="pmempty" hidden>' + E(tt("noMatch")) + '</p>'
-        + (window.pmBuildCats ? '<p class="pmsec pmtools">' + E("Tools to install") + '</p>' + window.pmBuildCats() : "") + '</div>';
+        + (window.pmBuildCats ? '<p class="pmsec pmtools">' + E("Tools to install") + '</p>' + window.pmBuildCats(true) : "") + '</div>';
       return h + "</div>";
   };
   var filter = safe(function () {
@@ -8621,14 +8621,17 @@ familyRunCheck();
     if (!pk || !pk.length) return false;
     var need = pkgsOf(i); return need.length > 0 && need.every(function (p) { return pk.indexOf(p) >= 0; });
   }
-  window.pmBuildCats = function () {
+  /* forPlan: on the Plan page a tap adds the tool's steps to the plan (data-chipx, as the plan's own items); on the Build page
+     it opens the tool's commands (data-shelf). 2.6.58: the Plan page used the Build page's buttons, whose openCmd the Plan
+     page does not show, so a tap there did nothing (pagesweep). */
+  window.pmBuildCats = function (forPlan) {
       var h = "";
       CATS.forEach(function (c) {
         var items = "", n = 0;
         c[3].forEach(function (name) {
           var i = ideaIndex(name); if (i < 0) return; n++;
           var st = Array.isArray(IDEAS[i][2]) ? IDEAS[i][2].length : 0;
-          items += '<button type="button" class="pmit" data-shelf="' + i + '"><b>' + E(name) + '</b><i>' + (installed(i) ? '<span class="pminst">' + E("installed") + '</span>' : E(st === 1 ? ("1 step") : (st + (" steps")))) + '</i><small>' + E(IDEAS[i][1] || "") + '</small></button>';
+          items += '<button type="button" class="pmit" ' + (forPlan ? 'data-chipx="' + E(name) + '" data-k="' + E(String(name + " " + (IDEAS[i][1] || "")).toLowerCase()) + '"' : 'data-shelf="' + i + '"') + '><b>' + E(name) + '</b><i>' + (installed(i) ? '<span class="pminst">' + E("installed") + '</span>' : E(st === 1 ? ("1 step") : (st + (" steps")))) + '</i><small>' + E(IDEAS[i][1] || "") + '</small></button>';
         });
         if (!n) return;
         h += '<details class="pmbcat pmcat" data-bcat="' + c[0] + '"' + (openB[c[0]] ? " open" : "") + '><summary><svg class="pmci" viewBox="0 0 24 24" aria-hidden="true">' + ICON[c[0]] + '</svg><span>' + E((c[1])) + '</span><em>' + n + '</em></summary><div class="pmitems">' + items + '</div></details>';

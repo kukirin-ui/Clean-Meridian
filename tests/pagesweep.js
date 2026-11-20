@@ -61,13 +61,23 @@ if (LIST) { for (const app of Object.keys(APPS)) if (!ONLY || app === ONLY) for 
       const bad = (txt.match(/\b(undefined|NaN|\[object Object\])\b/g) || []).concat(/(^|\s)null(\s|$)/m.test(txt) ? ["null"] : []);
       ok(txt.trim().length > 20 && !bad.length && !errs.length, app + " " + name + ": draws, no bad text, no errors", (bad.join(",") + " " + errs.join(" | ")).trim());
       const list = await p.evaluate(() => Array.from(document.querySelectorAll("button, [role=button], select, input[type=checkbox], summary")).map((e, i) => { const r = e.getBoundingClientRect(); const st = getComputedStyle(e); return { i, vis: r.width > 4 && r.height > 4 && st.visibility !== "hidden" && st.display !== "none" && !e.disabled && !e.closest("[hidden]"), label: (e.getAttribute("aria-label") || e.textContent || e.id || e.tagName).trim().slice(0, 40), tag: e.tagName }; }).filter(x => x.vis));
+      { const seen = {}; list.forEach(x => { x.nth = seen[x.label] = (seen[x.label] === undefined ? 0 : seen[x.label] + 1); }); }
       await ctx.close(); pages++;
       for (const btn of list.slice(FROM, TO + 1)) {
         if (btn.tag === "SELECT" || btn.tag === "INPUT") continue;
         const o = await open(js); buttons++;
         const before = await o.p.evaluate(SNAP);
         try {
-          await o.p.evaluate(i => { const e = Array.from(document.querySelectorAll("button, [role=button], select, input[type=checkbox], summary"))[i]; e.scrollIntoView({ block: "center" }); e.click(); }, btn.i);
+          /* 2.6.58: the same button on the fresh copy is found by its label and its place among visible buttons with that label:
+             a big page (Parallel's Plan) can add or move elements while it loads, and a bare index then tapped another button */
+          await o.p.evaluate(b => {
+            const all = Array.from(document.querySelectorAll("button, [role=button], select, input[type=checkbox], summary"));
+            const vis = e => { const r = e.getBoundingClientRect(), st = getComputedStyle(e); return r.width > 4 && r.height > 4 && st.visibility !== "hidden" && st.display !== "none" && !e.disabled && !e.closest("[hidden]"); };
+            const lab = e => (e.getAttribute("aria-label") || e.textContent || e.id || e.tagName).trim().slice(0, 40);
+            const same = all.filter(e => vis(e) && lab(e) === b.label);
+            const e = same[b.nth] || all[b.i];
+            e.scrollIntoView({ block: "center" }); e.click();
+          }, btn);
         } catch (e) { o.errs.push("click: " + e.message); }
         await o.p.waitForTimeout(350);
         let after = null; try { after = await o.p.evaluate(SNAP); } catch (e) { after = { html: "navigated" }; }
