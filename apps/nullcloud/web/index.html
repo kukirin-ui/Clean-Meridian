@@ -1338,7 +1338,7 @@ function homeView() {
 function readView() {
   const pdf = state.pdf ? '<div class="row"><span>PDF · ' + esc(state.pdf.name) + ' · ' + state.pdf.text.length + ' ' + esc(t("chars")) + '</span><button class="ghost danger" type="button" id="clearpdf">' + esc(t("clear")) + '</button></div>' : "";
   const ask = state.action === "ask" ? '<label class="f">' + esc(t("question")) + '<input id="q" autocomplete="off" /></label>' : "";
-  const meta = state.meta ? '<p class="muted">' + esc(state.meta.title || "") + " · " + state.meta.chars + " " + esc(t("chars")) + (state.meta.cut ? " · " + esc(t("cut")) : "") + '</p>' : "";
+  const meta = state.meta ? '<p class="muted">' + esc(state.meta.title || "") + (state.meta.kind ? " · " + esc(state.meta.kind) : "") + " · " + state.meta.chars + " " + esc(t("chars")) + (state.meta.cut ? " · PARTIAL SOURCE" : " · FULL SOURCE PASSED TO READER") + '</p>' : "";
   return win(t("readTitle"),
     '<div class="stack">' +
       '<article class="plate"><p class="sec">' + esc(t("source")) + '</p>' +
