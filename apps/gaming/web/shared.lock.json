@@ -1,8 +1,9 @@
 {
  "core-link.js": "0ed18ad1d42e70f8fdcc2990bccf9abf7d13226d",
+ "core-telemetry.js": "1f5a0fe3edb4aa65136409ca1f914d2e06541872",
  "img": "2c2d0b1b69a1e93a6d06e57a4e44a014518f1a92",
  "mclock.js": "9d61b14385bf2b33cda2f7ff36f2c2bdb0c62967",
- "meridian-bus.js": "fee4efbacc63889f543d835b7bd1ff7dc5609e65",
+ "meridian-bus.js": "ea7c4863ae54f23442728872419d100877847f6e",
  "meridian-fx.js": "cac34f58d66f56bc29751a6538a8d5b4984037a7",
  "meridian-priv.js": "188345c6b7cc881a7973ead332064e8664454dbd",
  "meridian-report.js": "c94d4909705025b135985f9561dc777ddd9c6bd9",
