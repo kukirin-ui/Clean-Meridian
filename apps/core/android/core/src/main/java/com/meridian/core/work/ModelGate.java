@@ -67,19 +67,12 @@ public final class ModelGate {
      * /slots (on by default in llama-server) is a JSON array of slots with "is_processing". When /slots is off (501) or gives
      * no array, /health 503 means busy. No server at all is not "busy": the job then fails on its own, as before.
      */
-    @SuppressWarnings("unchecked")
     public static boolean busy(int slotsCode, String slotsBody, int healthCode) {
-        if (slotsCode == 200 && slotsBody != null) {
-            try {
-                Object o = PortRules.parse(slotsBody);
-                if (o instanceof List) {
-                    for (Object s : (List<Object>) o) if (s instanceof Map && Boolean.TRUE.equals(((Map<String, Object>) s).get("is_processing"))) return true;
-                    return false;
-                }
-            } catch (IllegalArgumentException ignored) { }
-        }
+        /* read as text, not parsed: a long /slots answer may be cut at the read limit, and a cut array still says enough */
+        if (slotsCode == 200 && slotsBody != null && slotsBody.contains("\"is_processing\"")) return IS_PROCESSING.matcher(slotsBody).find();
         return healthCode == 503;
     }
+    private static final java.util.regex.Pattern IS_PROCESSING = java.util.regex.Pattern.compile("\"is_processing\"\\s*:\\s*true");
 
     /** What a held job does next. */
     public enum Step { GO, WAIT, DENIED, CANCELLED, TIMEOUT }

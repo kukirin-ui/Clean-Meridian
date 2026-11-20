@@ -45,6 +45,7 @@ public final class ModelGateTest {
         assertTrue(ModelGate.busy(501, "{\"error\":\"slots disabled\"}", 503));
         assertFalse(ModelGate.busy(501, "", 200));
         assertFalse(ModelGate.busy(0, "", 0));   // no server: not busy, the job fails on its own as before
+        assertTrue(ModelGate.busy(200, "[{\"id\":0,\"is_processing\": true,\"params\":{\"n_predict\":-1,\"samp", 0));   // cut at the read limit
     }
 
     @Test
