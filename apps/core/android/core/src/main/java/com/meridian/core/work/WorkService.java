@@ -85,6 +85,7 @@ public class WorkService extends Service {
         String kind = str(in, "kind"), app = clean(str(in, "app")), id = clean(str(in, "id"));
         if ("watch".equals(kind)) { setWatch(in.getBooleanExtra("on", false)); done(); return START_NOT_STICKY; }
         if ("cancel".equals(kind)) { cancel(app, id); done(); return START_NOT_STICKY; }
+        if ("phone".equals(kind)) { phoneLease(app, in.getBooleanExtra("on", true)); done(); return START_NOT_STICKY; }
         if (app.length() == 0 || id.length() == 0) { done(); return START_NOT_STICKY; }
         if ("http".equals(kind)) http(app, id, str(in, "url"), str(in, "body"), str(in, "headers"), in.getBooleanExtra("stream", false));
         else if ("shell".equals(kind)) shell(app, id, str(in, "cmd"));
@@ -132,7 +133,7 @@ public class WorkService extends Service {
 
     /** stays in the foreground while work runs; stops when none is left */
     private void done() {
-        if (!RUNNING.isEmpty() || watch != null) { foreground(RUNNING.isEmpty() ? "Watching game profiles" : RUNNING.values().iterator().next()); return; }
+        if (!RUNNING.isEmpty() || watch != null || phoneOn()) { foreground(RUNNING.isEmpty() ? "Watching game profiles" : RUNNING.values().iterator().next()); return; }
         try { stopForeground(Service.STOP_FOREGROUND_REMOVE); } catch (Throwable ignored) { }
         stopSelf();
     }
@@ -318,6 +319,34 @@ public class WorkService extends Service {
     }
     /** GateAction's way in (Core's own notification only: not a WorkService kind, so no app can allow its own job) */
     static void answer(String app, String id, boolean allow) { WorkService s = self; if (s != null) s.gateAnswer(app, id, allow); }
+
+    /* ---------------------------------------------------------------- tlm.phone: the suite's one telemetry reader (2.6.58) */
+    /* An app that shows live readings asks with kind "phone" (on) and renews every 10 s; each ask is a lease of 30 s. While a lease
+       is alive Core reads Android's thermal service and /proc/meminfo every 2 s through its own helper and publishes tlm.phone,
+       so Chat and Gaming show the same numbers and only Core touches the sensors. */
+    static final Map<String, Long> PHONE_LEASE = new ConcurrentHashMap<String, Long>();
+    private HandlerThread phoneThread; private Handler phoneH;
+    private static boolean phoneOn() { long now = System.currentTimeMillis(); for (Long t : PHONE_LEASE.values()) if (t > now) return true; return false; }
+    private void phoneLease(String app, boolean on) {
+        if (app.length() == 0) app = "app";
+        if (on) PHONE_LEASE.put(app, System.currentTimeMillis() + 30000L); else PHONE_LEASE.remove(app);
+        if (phoneOn() && phoneH == null) {
+            phoneThread = new HandlerThread("core-phone"); phoneThread.start();
+            phoneH = new Handler(phoneThread.getLooper()); phoneH.post(phoneTick);
+        }
+    }
+    private static final String PHONE_CMD = "dumpsys thermalservice 2>/dev/null | sed -n '/Current temperatures from HAL/,/Current cooling devices/p'; "
+        + "echo MEM; grep -E '^(MemTotal|MemAvailable):' /proc/meminfo";
+    private final Runnable phoneTick = new Runnable() { public void run() {
+        Handler h = phoneH; if (h == null) return;
+        if (!phoneOn()) { phoneH = null; if (phoneThread != null) phoneThread.quitSafely(); phoneThread = null; PHONE_LEASE.clear(); done(); return; }
+        try {
+            Elev.Result r = Elev.run(WorkService.this, PHONE_CMD);
+            String json = PhoneTlm.json(r.out == null ? "" : r.out, System.currentTimeMillis());
+            if (json != null) FamilyDataProvider.publish(WorkService.this, "tlm.phone", json);
+        } catch (Throwable ignored) { }
+        h.postDelayed(this, 2000);
+    } };
 
     /* ---------------------------------------------------------------- shell through Core's elevation helper */
     private void shell(final String app, final String id, final String cmd) {
