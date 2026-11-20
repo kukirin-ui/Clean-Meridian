@@ -96,10 +96,12 @@ const est = list => Math.ceil(list.reduce((n, x) => n + String(typeof x.content 
   // 4. no bigger model: a plain message, no JSON. From here "Who answers" is locked to Big 4B, whose server reports 4096.
   await p.evaluate(() => { window.__t.nctx = 4096; });
   await p.evaluate(() => { drawerOpen = false; xsheet = "mesh"; paint(); }); await p.waitForTimeout(300);
-  await p.evaluate(() => { const el = document.getElementById("xmeshlock"); el.value = "g1"; el.dispatchEvent(new Event("change")); });
+  /* "Who answers" is slot 1 on the Tweaks page since 7b582ed: Big 4B as 1 locks it */
+  await p.evaluate(() => { const i = X.mesh.models.findIndex(m => m.id === "g1"); document.querySelector('[data-pgnum="' + i + '|1"]').click(); });
   await p.waitForTimeout(200); await closeSheet();
-  r = await ask("hi", [{ ok: false, message: ERR.replace('"n_ctx":2048', '"n_ctx":4096').replace("(2048 tokens)", "(4096 tokens)") }]);
-  ok(/^Big 4B's context \(4096 tokens\) is too small for this message\. Raise Context in Local models, or add a bigger model\.$/.test(r.last), "no bigger model: plain message", JSON.stringify(r.last));
+  /* since 7b582ed a chosen model is never swapped: its full context grows once and the model reloads, with a plain-words note */
+  r = await ask("hi", [{ ok: false, message: ERR.replace('"n_ctx":2048', '"n_ctx":4096').replace("(2048 tokens)", "(4096 tokens)") }, "Answer with more room."]);
+  ok(/^_Big 4B's context was raised to 8192 tokens; Big 4B answered\._/.test(r.last) && /Answer with more room\./.test(r.last) && !/\{|exceed_context_size_error|HTTP 400/.test(r.last), "the chosen model keeps answering: its context grows once, said in plain words", JSON.stringify(r.last));
 
   // 5. a chat template that refuses a second system message: the rules move into the first user message, once per model
   r = await ask("hi", [{ ok: false, message: 'HTTP 500: {"error":{"message":"Conversation roles must alternate user/assistant/user/assistant/..."}}' }, "Fine, thanks."]);

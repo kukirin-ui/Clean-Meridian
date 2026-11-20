@@ -231,7 +231,10 @@
   function setSlot(m, n) {
     var p = pipeState(), cur = slotOf(m);
     if (n === 1 && pickSend && (draft || "").trim() && window.__useLocal) { p.fixer = m.id; saveX(); window.__useLocal(m); return; }
-    if (cur === 1) { p.fixer = ""; X.mesh.lock = ""; } else if (cur === 2) p.helper = ""; else if (cur === 3) p.judge = "";
+    /* 2.6.58: a model shown as 1 only because it is loaded (fixerModel's fallback) is not chosen yet: a tap on its 1 chooses it
+       (before, the tap "cleared" a choice that did not exist and the router kept sending to another model) */
+    if (n === 1 && cur === 1 && p.fixer !== m.id && X.mesh.lock !== m.id) cur = 0;
+    else if (cur === 1) { p.fixer = ""; X.mesh.lock = ""; } else if (cur === 2) p.helper = ""; else if (cur === 3) p.judge = "";
     if (n && n !== cur) {
       if (n === 1) { p.fixer = m.id; setChoice("local"); X.mesh.lock = m.id; }
       else p[n === 2 ? "helper" : "judge"] = m.id;
@@ -249,6 +252,10 @@
         + '<i>' + n + '</i><b>' + (m ? esc(m.name) : "—") + '</b><small>' + (m ? esc(shortQ(m) ? shortQ(m) + " · " : "") : "") + esc(slotState(n, m)) + '</small></button>';
     }).join("");
     var h = '<div class="pg-slots">' + slots + '</div>';
+    /* 2.6.58: the context llama-server really has and the last answer's prompt size, for the loaded model (the old phone panel had them) */
+    var lm = meshModels().find(function (m) { return m.id === X.mesh.loaded; });
+    if (lm) h += '<p class="pg-note" id="xctxline">Context: ' + (lm.nctx ? lm.nctx + " tokens (read from llama-server; setting " + meshTuneFor(lm).ctx + ")" : "not read yet (setting " + meshTuneFor(lm).ctx + ")") + '</p>'
+      + '<p class="pg-note" id="xpromptline">Last answer: ' + (lm.lastPrompt ? lm.lastPrompt.tokens + " prompt tokens" + (lm.lastPrompt.exact ? " (from llama-server)" : " (from the reply's token count)") : "no token count yet") + '</p>';
     if (keyPresent || online) h += '<div class="pg-chat"><span>Chat answers with</span><div class="pg-seg"><button type="button" data-pgchat="local" class="' + (online ? "" : "on") + '">1</button><button type="button" data-pgchat="online" class="' + (online ? "on" : "") + '">Online</button></div></div>';
     h += ms.map(function (m) {
       var i = X.mesh.models.indexOf(m), n = slotOf(m), b = benchLast(m), q = shortQ(m), up = n && slotUp(n, m);
@@ -413,8 +420,10 @@
   /* llama-server's own options beyond the usual ones; chat.js turns each into one checked flag (ADV_FLAGS) */
   function advHtml(i, tu) {
     var a = tu.adv || {};
-    var sel = function (k, lab, opts, note) { return '<label class="x-muted">' + lab + '<select data-xmt="' + i + '|' + k + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(a[k] || "") === o[0] ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select>' + (note ? '<small style="display:block;color:var(--x-mut);font-size:11.5px;margin-top:3px">' + note + '</small>' : '') + '</label>'; };
-    var num = function (k, lab, ph, note) { return '<label class="x-muted">' + lab + '<input data-xmt="' + i + '|' + k + '" inputmode="decimal" autocapitalize="off" value="' + esc(a[k] || "") + '" placeholder="' + ph + '">' + (note ? '<small style="display:block;color:var(--x-mut);font-size:11.5px;margin-top:3px">' + note + '</small>' : '') + '</label>'; };
+    /* the note sits under the title, above the field, so two fields in a row stay level whatever the notes' length (2.6.58) */
+    var nt = function (note) { return note ? '<small style="display:block;color:var(--x-mut);font-size:11.5px;margin:2px 0 3px">' + note + '</small>' : ''; };
+    var sel = function (k, lab, opts, note) { return '<label class="x-muted">' + lab + nt(note) + '<select data-xmt="' + i + '|' + k + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(a[k] || "") === o[0] ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select></label>'; };
+    var num = function (k, lab, ph, note) { return '<label class="x-muted">' + lab + nt(note) + '<input data-xmt="' + i + '|' + k + '" inputmode="decimal" autocapitalize="off" value="' + esc(a[k] || "") + '" placeholder="' + ph + '"></label>'; };
     return '<details class="pg-d" data-pgopen="adv"' + (pg.open.adv ? " open" : "") + ' style="margin-top:10px;border-top:1px solid var(--x-line);padding-top:10px"><summary><b style="font-size:13.5px;font-weight:600">Advanced llama-server options</b></summary>'
       + '<p class="pg-note">Memory and speed</p>'
       + '<div class="pg-grid">' + sel("mlock", "Lock in RAM (--mlock)", [["", "Off"], ["on", "On"]], "Keeps the model from being swapped out.") + sel("mmap", "Memory map (--no-mmap)", [["", "On (default)"], ["off", "Off: read fully"]], "Off loads slower, can run steadier.") + '</div>'
@@ -426,7 +435,7 @@
       + '<div class="pg-grid">' + num("topp", "Top-p (--top-p)", "0.95") + num("minp", "Min-p (--min-p)", "0.05") + '</div>'
       + '<div class="pg-grid">' + num("rep", "Repeat penalty", "1.0") + '<span></span></div>'
       + '<p class="pg-note">Speculative decoding</p>'
-      + '<div class="pg-grid"><label class="x-muted">Draft model (-md)<input data-xmt="' + i + '|draft" autocapitalize="off" value="' + esc(a.draft || "") + '" placeholder="small.gguf"><small style="display:block;color:var(--x-mut);font-size:11.5px;margin-top:3px">A small model of the same family.</small></label>' + num("dmax", "Draft tokens (--draft-max)", "16") + '</div>'
+      + '<div class="pg-grid"><label class="x-muted">Draft model (-md)' + nt("A small model of the same family.") + '<input data-xmt="' + i + '|draft" autocapitalize="off" value="' + esc(a.draft || "") + '" placeholder="small.gguf"></label>' + num("dmax", "Draft tokens (--draft-max)", "16") + '</div>'
       + '<p class="pg-note">A value in the wrong form is ignored; empty means llama-server\'s default.</p></details>';
   }
   function page() {
