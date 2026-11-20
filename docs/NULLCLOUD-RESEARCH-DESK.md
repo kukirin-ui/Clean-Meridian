@@ -29,9 +29,11 @@ NullCloud is a standalone research and publishing workspace. It must remain usef
 ### 3. Core Knowledge Bridge (model-free)
 
 - Explicit user action sends selected source references to `MeridianLearn.save`, then calls `MeridianLearn.sync()`.
-- Each card is clearly labelled as unverified reference material, stores the original URL and fetch date, and includes a short extracted passage.
-- The bridge does not promote source text to a proven claim. Existing MeridianLearn/Core sync handles persistence and cross-app distribution.
-- Full source documents remain in NullCloud's local sandbox; Core receives compact reference cards, not bulk source text.
+- Each selected source is scrubbed for personal data/secrets and split into bounded segments (5,400 characters each) so the existing MeridianLearn card size limits are respected.
+- Every segment keeps the original URL, fetch timestamp, source-part position, and an explicit `UNFILLED` evidence grade. It is reference material, never a proven claim.
+- When a research report exists, a separate unverified AI-synthesis card is also sent with the selected source URLs. The source segments and generated synthesis remain distinct records.
+- The bridge calls the existing `MeridianLearn.sync()` path. Core remains the owner of durable shared learned-card storage; NullCloud does not create a competing database.
+- The local research sandbox remains intact and retains the original fetched source text. Core receives bounded, provenance-preserving segments rather than a single 1,200-character teaser.
 
 ### 4. Power management
 
