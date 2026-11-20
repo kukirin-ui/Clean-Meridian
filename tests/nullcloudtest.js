@@ -19,6 +19,7 @@ const PHONE = () => {
   const over = window.__mf.over;
   over["NC.health"] = function (url) { if (!S.engine) return "0"; return /\/props$/.test(url) ? '200|{"model_path":"/sdcard/m/Qwen3.5-4B-Q4.gguf","n_ctx":4096}' : "200"; };
   over["NC.fetch"] = function (id, url) { S.fetch.push(url); later(function () {
+    if (/html.duckduckgo.com/.test(url)) return window.ncFetched(id, { status: 200, url: url, html: '<html><body><div class="result"><a class="result__a" href="https://example.org/research">Solar research source</a></div></body></html>' });
     if (/fail/.test(url)) return window.ncFetched(id, { status: 0, error: "offline" });
     const big = /long/.test(url);
     const body = big ? Array.from({ length: 900 }, function (_, i) { return "<p>Paragraph " + i + " about solar panels and batteries on small houses.</p>"; }).join("") : "<p>" + "Solar panels turn light into power. Batteries keep it for the night. ".repeat(6) + "</p>";
@@ -218,6 +219,28 @@ const PHONE = () => {
   });
   const viaCore = await run("summary", "https://example.org/solar");
   ok(viaCore.out === "Through Core." && !viaCore.calls.length, "with Core the model call goes through Core", JSON.stringify(viaCore) + await toastText() + await p.evaluate(() => JSON.stringify(window.__work)));
+
+  /* 7. model-free Research Desk, Core references, and hard OFF policy */
+  await p.evaluate(() => { go("research"); });
+  ok(await p.evaluate(() => !!document.getElementById("r-search") && !!document.getElementById("r-power")), "Research Desk exposes topic search and independent power control");
+  const llmBeforeResearch = await p.evaluate(() => __ph.llm.length);
+  const fetchBeforeResearch = await p.evaluate(() => __ph.fetch.length);
+  await p.evaluate(() => NullCloudResearch.setPower("off"));
+  const offFetchCount = await p.evaluate(() => __ph.fetch.length);
+  await p.evaluate(() => NullCloudResearch.search("solar energy research"));
+  ok(await p.evaluate(() => cfg.powerMode === "off" && __ph.fetch.length === 0+offFetchCount && __ph.llm.length === 0+llmBeforeResearch), "OFF blocks Fetcher and model work");
+  await p.evaluate(() => NullCloudResearch.setPower("manual"));
+  await p.evaluate(() => NullCloudResearch.search("solar energy research"));
+  await p.waitForTimeout(500);
+  ok(await p.evaluate(() => state.research.sources.length === 1 && state.research.sources[0].url === "https://example.org/research" && __ph.llm.length === 0+llmBeforeResearch), "Fetcher searches, fetches and stores a source without invoking the model", await p.evaluate(() => JSON.stringify({sources:state.research.sources.length,fetch:__ph.fetch.slice(-2)})));
+  ok(await p.evaluate(() => !!document.getElementById("r-pages") && !!document.getElementById("r-style") && !!document.getElementById("r-focus")), "Blog Builder exposes page count, audience/style and focus controls");
+  await p.evaluate(() => { state.research.selected = state.research.sources.map(x=>x.id); });
+  const beforeCards = await p.evaluate(() => MeridianLearn.all().length);
+  await p.evaluate(() => NullCloudResearch.sendToCore());
+  ok(await p.evaluate(n => MeridianLearn.all().length > n, beforeCards), "model-free Core bridge stores source-provenance reference cards");
+  await p.evaluate(() => NullCloudResearch.setPower("off"));
+  ok(await p.evaluate(() => cfg.powerMode === "off" && state.engine === "off"), "OFF stops NullCloud's standalone engine and preserves sandbox data");
+  await p.evaluate(() => NullCloudResearch.setPower("manual"));
 
   ok(!errs.length, "no console errors", errs.slice(0, 3).join(" | "));
   await b.close();
