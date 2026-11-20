@@ -1256,7 +1256,7 @@ function libraryView() {
     '<article class="plate"><div class="list">' + (rows || '<p class="muted">' + esc(t("empty")) + '</p>') + '</div></article></div>');
 }
 function toolsView() {
-  const ph = state.device || { name: "Android phone", ram: 0, chip: "" };
+  const ph = cfg.phone || state.device || { name: "Android phone", ram: 0, chip: "" };
   const apps = [
     { label: "Meridian Core", pkg: "com.meridian.core", role: "System access, shared services and cross-app communication." },
     { label: "Meridian Chat", pkg: "com.meridian.chat", role: "Main assistant and model host for the Meridian Suite." },
