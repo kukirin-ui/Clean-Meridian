@@ -658,29 +658,7 @@ function toast(text) {
 function tap() { if (prefs.haptics && Phone) try { Phone.haptic(); } catch (e) {} }
 function gb(bytes) { return (bytes / 1073741824).toFixed(bytes >= 10737418240 ? 0 : 1) + " GB"; }
 
-/* ---------- the three presets NullCloud offers, one per phone size ----------
-   Picked for speed on phones (Artificial Analysis on-device test and Liquid's llama.cpp edge test, checked
-   15 Nov 2026); files checked on huggingface.co. speed/depth are relative to each other (1-3), shown as two
-   small meters. minBuild: the oldest llama.cpp build that runs the model (0 = no known limit). */
-const LIC = {
-  lfm: { name: "LFM Open License", url: "https://www.liquid.ai/lfm-license", note: "Free, also for business under 10 M USD a year." },
-  apache: { name: "Apache 2.0", url: "https://www.apache.org/licenses/LICENSE-2.0", note: "Free for any use." }
-};
-const CATALOG = [
-  { id: "fast", tier: "Fast", name: "LFM3 1.7B", maker: "Liquid AI", lic: "lfm", speed: 3, depth: 1,
-    file: "LFM3-1.7B-Q4_K_M.gguf", size: "1.1 GB", minRam: 4, ctx: 4096, minBuild: 11960,
-    url: "https://huggingface.co/bartowski/LFM3-1.7B-GGUF/resolve/main/LFM3-1.7B-Q4_K_M.gguf",
-    note: "Answers in seconds. Summaries, key points, short pages." },
-  { id: "balanced", tier: "Balanced", name: "LFM2.5 2.6B", maker: "Liquid AI", lic: "lfm", speed: 2, depth: 2,
-    file: "LFM2.5-2.6B-QAD-Q4_0.gguf", size: "1.6 GB", minRam: 6, ctx: 8192, minBuild: 0,
-    url: "https://huggingface.co/LiquidAI/LFM2.5-2.6B-GGUF/resolve/main/LFM2.5-2.6B-QAD-Q4_0.gguf",
-    note: "The best quality per second on a phone. Long articles and recipes." },
-  { id: "strong", tier: "Strong", name: "Gemma 4 E4B", maker: "Google", lic: "apache", speed: 1, depth: 3,
-    file: "gemma-4-E4B-it-Q4_K_M.gguf", size: "5.3 GB", minRam: 12, ctx: 8192, minBuild: 0,
-    url: "https://huggingface.co/ggml-org/gemma-4-E4B-it-GGUF/resolve/main/gemma-4-E4B-it-Q4_K_M.gguf",
-    note: "The most careful reading. Slower and warmer." }
-];
-function presetOf(m) { return m ? CATALOG.filter(function (x) { return x.id === m.id || x.file === m.file; })[0] || null : null; }
+/* NullCloud deliberately has no model catalogue or model downloader. */
 const RAM_STEPS = [2, 3, 4, 6, 8, 10, 12, 16, 18, 24];
 function marketingRam(bytes) {
   const g = bytes / 1073741824;
@@ -1426,7 +1404,6 @@ function installEngine() {
 }
 function toolsView() {
   const ph = myPhone() || { name: "", ram: 0, chip: "" };
-  const rec = recommendFor(ph.ram || 4);
   const famRows = FAMILY.map(function (a) {
     const ok = NC && NC.installed(a.pkg) === "1";
     return '<div class="row"><span><b>' + esc(a.label) + '</b><br><span class="muted">' + esc((t("famRole") || {})[a.pkg] || "") + '</span></span>' +
@@ -1539,7 +1516,7 @@ function useSource(text, action) {
 }
 
 /* ---------- downloads ---------- */
-function startDownload(id) { toast("Automatic model downloads are disabled. Select an existing .gguf file."); return;
+function startDownload() { toast("Model downloads are disabled. Select an existing .gguf file."); return; /* legacy code retained unreachable */ toast("Automatic model downloads are disabled. Select an existing .gguf file."); return;
   const m = CATALOG.filter(function (x) { return x.id === id; })[0];
   if (!m || !NC) return;
   const r = NC.download(m.url, m.file);
