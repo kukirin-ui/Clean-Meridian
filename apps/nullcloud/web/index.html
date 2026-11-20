@@ -880,10 +880,10 @@ function checkEngine() {
   if (before !== state.engine && (state.view === "home" || state.view === "tools")) render();
 }
 function shq(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'"; }
-/* One model at a time on the phone: every start first stops any llama-server (pkill -x matches the
-   program name only, so the script never kills itself). The job waits for /health and answers
-   READY, or FAIL with the end of the log. */
-/* kill (optional): the shell line that stops the old server; default every llama-server (solo frees the phone) */
+/* NullCloud owns port 8083. Starts and stops target only a llama-server whose command line
+   contains --port 8083; Chat's 8080/8081/8082 model processes are left untouched.
+   The job waits for /health and answers READY, or FAIL with the end of the log. */
+/* kill (optional): custom shell line to stop the previous NullCloud server on 8083. */
 function startScript(file, mmproj, port, ctx, ngl, threads, log, minBuild, kill) {
   return "F=" + shq(file) + "; [ -r \"$F\" ] || { echo \"MISSING $F\"; exit 2; }\n" +
     "command -v llama-server >/dev/null || { echo NOENGINE; exit 3; }\n" +
