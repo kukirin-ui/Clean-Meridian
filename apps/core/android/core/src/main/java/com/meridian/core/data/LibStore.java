@@ -1,12 +1,11 @@
 package com.meridian.core.data;
 
-import android.content.ContentValues;
 import android.content.Context;
-import android.database.Cursor;
-import android.database.sqlite.SQLiteDatabase;
-import android.database.sqlite.SQLiteException;
-import android.database.sqlite.SQLiteOpenHelper;
 import android.os.Bundle;
+
+import com.meridian.core.mind.Mind;
+
+import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -25,9 +24,10 @@ import java.util.Map;
  * LibCards; this class only stores and finds, and keeps proven fixes and lessons from contradicting each other (2.6.31):
  * a lesson whose tried text is a stored fix's fixed text for the same error is refused, and a fix retires such lessons.
  * Older apps never see a lesson: search without kind returns fixes only.
- * Its own database file, not family-data.db: the key-value store keeps its schema version, and the library can grow or be
- * rebuilt without touching the family's other data. Full-text search is SQLite FTS4, which every Android build has compiled in
- * (FTS5 is not in the platform SQLite at minSdk 30).
+ * 3.0.00 one library: the cards live in Core's Mind (meridian-mind.db, tables lib_cards and lib_fts, FTS5 on the SQLite
+ * compiled into Core), next to everything else the suite knows, and the mirror shows them to every app. The rules did not
+ * move: LibCards still decides what a card is, which cards are the same, how they merge and how hits rank. The old
+ * family-library.db is read once (Library.migrate) and kept as a backup.
  */
 public final class LibStore {
     private LibStore() { }
@@ -36,70 +36,47 @@ public final class LibStore {
     /* one answer stays well under Android's Binder limit (about 1 MB a call, shared by everything in flight) */
     static final int ANSWER_BUDGET = 400000;
 
-    private static Db shared;
-    static synchronized Db open(Context c) { if (shared == null) shared = new Db(c.getApplicationContext()); return shared; }
-
-    static final class Db extends SQLiteOpenHelper {
-        Db(Context c) { super(c, "family-library.db", null, 2); }
-        @Override public void onCreate(SQLiteDatabase d) {
-            d.execSQL("CREATE TABLE cards (n INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, dkey TEXT NOT NULL UNIQUE, lang TEXT NOT NULL,"
-                + " source TEXT NOT NULL, json TEXT NOT NULL, count INTEGER NOT NULL, at INTEGER NOT NULL)");
-            d.execSQL("CREATE INDEX cards_at ON cards (at)");
-            /* unicode61 folds case beyond ASCII (Croatian error texts); the simple tokenizer is the fallback if a build lacks it */
-            try { d.execSQL("CREATE VIRTUAL TABLE cards_fts USING fts4(sig, etext, file, code, tokenize=unicode61)"); }
-            catch (SQLiteException e) { d.execSQL("CREATE VIRTUAL TABLE cards_fts USING fts4(sig, etext, file, code)"); }
-            toV2(d);
-        }
-        /* 2.6.31: kind (fix or lesson) and ckey (the contradiction key, LibCards.Card.ckey). Every card of version 1 is a fix,
-           and a fix's ckey is its dkey, so the move is two columns and one copy, nothing to parse. */
-        @Override public void onUpgrade(SQLiteDatabase d, int o, int n) { if (o < 2) toV2(d); }
-        private static void toV2(SQLiteDatabase d) {
-            d.execSQL("ALTER TABLE cards ADD COLUMN kind TEXT NOT NULL DEFAULT 'fix'");
-            d.execSQL("ALTER TABLE cards ADD COLUMN ckey TEXT NOT NULL DEFAULT ''");
-            d.execSQL("UPDATE cards SET ckey = dkey");
-            d.execSQL("CREATE INDEX cards_ckey ON cards (ckey)");
-        }
-    }
-
     public static Bundle handle(Context ctx, String method, Bundle x, String app) {
         Bundle out = new Bundle();
         String v = x == null ? null : x.getString("v"), k = x == null ? null : x.getString("k");
         Map<String, Object> ans;
         try {
             if (app == null) ans = no("not a family app");
-            else if ("lib.put".equals(method)) ans = LibCards.mayWrite(app) ? put(open(ctx).getWritableDatabase(), v, app) : no(app + " does not add cards to the library");
-            else if ("lib.search".equals(method)) ans = search(open(ctx).getWritableDatabase(), args(v));
-            else if ("lib.get".equals(method)) { Map<String, Object> a = args(v); Object id = a.get("id"); ans = get(open(ctx).getWritableDatabase(), id instanceof String ? (String) id : k); }
-            else if ("lib.stats".equals(method)) ans = stats(open(ctx).getWritableDatabase());
+            else if ("lib.put".equals(method)) ans = LibCards.mayWrite(app) ? put(ctx, v, app) : no(app + " does not add cards to the library");
+            else if ("lib.search".equals(method)) ans = search(ctx, args(v));
+            else if ("lib.get".equals(method)) { Map<String, Object> a = args(v); Object id = a.get("id"); ans = get(ctx, id instanceof String ? (String) id : k); }
+            else if ("lib.stats".equals(method)) ans = stats(ctx);
             else ans = no("unknown method " + method);
         } catch (IllegalArgumentException e) { ans = no(e.getMessage()); }
+        catch (Exception e) { ans = no("the library could not be read: " + e.getMessage()); }
         out.putString("v", LibCards.json(ans));
+        if ("lib.put".equals(method)) Mind.changed();
         return out;
     }
 
     /* ---------- the four methods ---------- */
 
-    static Map<String, Object> put(SQLiteDatabase d, String json, String app) {
-        LibCards.Card c = LibCards.check(json, app, System.currentTimeMillis());
-        boolean merged = false, lesson = "lesson".equals(c.kind); String id = c.id; int retired = 0;
-        d.beginTransaction();
-        try {
+    static Map<String, Object> put(Context ctx, String json, String app) throws Exception {
+        final LibCards.Card c = LibCards.check(json, app, System.currentTimeMillis());
+        return Mind.tx(ctx, () -> {
+            boolean merged = false, lesson = "lesson".equals(c.kind); String id = c.id; int retired = 0;
             if (lesson) {   /* proven wins: a fix of this error that is exactly this change */
-                Cursor f = d.rawQuery("SELECT id FROM cards WHERE kind='fix' AND dkey=?", new String[] { c.ckey });
-                try { if (f.moveToFirst()) return no("a proven fix (" + f.getString(0) + ") is exactly this change; the lesson is refused"); } finally { f.close(); }
-            } else retired = retire(d, c.ckey);
-            Cursor q = d.rawQuery("SELECT n, json FROM cards WHERE dkey=?", new String[] { c.key });
-            long n = -1; String old = null;
-            try { if (q.moveToFirst()) { n = q.getLong(0); old = q.getString(1); } } finally { q.close(); }
+                List<JSONObject> f = Mind.q("SELECT id FROM lib_cards WHERE kind='fix' AND dkey=?", new Object[] { c.ckey }, "id");
+                if (!f.isEmpty()) return no("a proven fix (" + f.get(0).getString("id") + ") is exactly this change; the lesson is refused");
+            } else retired = retire(c.ckey);
+            List<JSONObject> q = Mind.q("SELECT n, json FROM lib_cards WHERE dkey=?", new Object[] { c.key }, "%n", "json");
+            long n = q.isEmpty() ? -1 : q.get(0).getLong("n");
             Map<String, Object> m = c.m;
-            if (n >= 0) { m = LibCards.merge(asMap(old), c.m); merged = true; id = String.valueOf(m.get("id")); }
-            ContentValues cv = new ContentValues();
-            cv.put("id", id); cv.put("dkey", c.key); cv.put("lang", c.lang); cv.put("source", c.source); cv.put("kind", c.kind); cv.put("ckey", c.ckey);
-            cv.put("json", LibCards.json(m)); cv.put("count", (long) LibCards.num(m.get("count"), 1)); cv.put("at", (long) LibCards.num(m.get("at"), 0));
-            if (n >= 0) { d.update("cards", cv, "n=?", new String[] { String.valueOf(n) }); d.delete("cards_fts", "docid=?", new String[] { String.valueOf(n) }); }
-            else n = d.insertOrThrow("cards", null, cv);
-            ContentValues fv = new ContentValues();
-            fv.put("docid", n); fv.put("sig", c.sig); /* Model-free retrieval also indexes Core-authored ICM. This lets a query find a proven fix by its intent,
+            if (n >= 0) { m = LibCards.merge(asMap(q.get(0).getString("json")), c.m); merged = true; id = String.valueOf(m.get("id")); }
+            Object[] row = { id, c.key, c.lang, c.source, c.kind, c.ckey, LibCards.json(m), (long) LibCards.num(m.get("count"), 1), (long) LibCards.num(m.get("at"), 0) };
+            if (n >= 0) {
+                Mind.q("UPDATE lib_cards SET id=?, dkey=?, lang=?, source=?, kind=?, ckey=?, json=?, count=?, at=? WHERE n=?", concat(row, n));
+                Mind.q("DELETE FROM lib_fts WHERE rowid=?", new Object[] { n });
+            } else {
+                Mind.q("INSERT INTO lib_cards (id, dkey, lang, source, kind, ckey, json, count, at) VALUES (?,?,?,?,?,?,?,?,?)", row);
+                n = Mind.q("SELECT n FROM lib_cards WHERE dkey=?", new Object[] { c.key }, "%n").get(0).getLong("n");
+            }
+            /* Model-free retrieval also indexes Core-authored ICM. This lets a query find a proven fix by its intent,
                environment or method even when the exact error wording differs. Keep the original card JSON untouched. */
             Object io = m.get("icm");
             String icmText = "";
@@ -109,58 +86,56 @@ public final class LibStore {
                     + " " + String.valueOf(im.get("context") == null ? "" : im.get("context"))
                     + " " + String.valueOf(im.get("method") == null ? "" : im.get("method"));
             }
-            fv.put("etext", c.etext + icmText); fv.put("file", c.file); fv.put("code", c.code);
-            d.insertOrThrow("cards_fts", null, fv);
-            if (!merged) trim(d, c.kind, lesson ? MAX_LESSONS : MAX_CARDS);
-            d.setTransactionSuccessful();
-        } finally { d.endTransaction(); }
-        Map<String, Object> a = yes(); a.put("id", id); a.put("merged", merged); if (retired > 0) a.put("retired", (double) retired);
-        return a;
+            Mind.q("INSERT INTO lib_fts (rowid, sig, etext, file, code) VALUES (?,?,?,?,?)", new Object[] { n, c.sig, c.etext + icmText, c.file, c.code });
+            if (!merged) trim(c.kind, lesson ? MAX_LESSONS : MAX_CARDS);
+            Map<String, Object> a = yes(); a.put("id", id); a.put("merged", merged); if (retired > 0) a.put("retired", (double) retired);
+            return a;
+        });
     }
 
+    private static Object[] concat(Object[] a, Object b) { Object[] o = java.util.Arrays.copyOf(a, a.length + 1); o[a.length] = b; return o; }
+
     /* the lessons a proven fix contradicts: the change they say failed is the change that fixed the same error */
-    private static int retire(SQLiteDatabase d, String ckey) {
-        String drop = "SELECT n FROM cards WHERE kind='lesson' AND ckey=?";
-        d.execSQL("DELETE FROM cards_fts WHERE docid IN (" + drop + ")", new Object[] { ckey });
-        return d.delete("cards", "kind='lesson' AND ckey=?", new String[] { ckey });
+    private static int retire(String ckey) throws Exception {
+        List<JSONObject> gone = Mind.q("SELECT n FROM lib_cards WHERE kind='lesson' AND ckey=?", new Object[] { ckey }, "%n");
+        for (JSONObject g : gone) Mind.q("DELETE FROM lib_fts WHERE rowid=?", new Object[] { g.getLong("n") });
+        Mind.q("DELETE FROM lib_cards WHERE kind='lesson' AND ckey=?", new Object[] { ckey });
+        return gone.size();
     }
 
     /* past its kind's limit the cards seen least and longest ago go first, so a flood from one loop cannot grow the file for
        ever, and failures never push proven fixes out */
-    private static void trim(SQLiteDatabase d, String kind, int max) {
-        Cursor q = d.rawQuery("SELECT COUNT(*) FROM cards WHERE kind=?", new String[] { kind });
-        long total; try { total = q.moveToFirst() ? q.getLong(0) : 0; } finally { q.close(); }
+    private static void trim(String kind, int max) throws Exception {
+        long total = Mind.q("SELECT COUNT(*) FROM lib_cards WHERE kind=?", new Object[] { kind }, "%c").get(0).getLong("c");
         if (total <= max) return;
-        String drop = "SELECT n FROM cards WHERE kind='" + ("lesson".equals(kind) ? "lesson" : "fix") + "' ORDER BY count ASC, at ASC LIMIT " + (total - max);
-        d.execSQL("DELETE FROM cards_fts WHERE docid IN (" + drop + ")");
-        d.execSQL("DELETE FROM cards WHERE n IN (" + drop + ")");
+        String k = "lesson".equals(kind) ? "lesson" : "fix";
+        String drop = "SELECT n FROM lib_cards WHERE kind='" + k + "' ORDER BY count ASC, at ASC LIMIT " + (total - max);
+        Mind.q("DELETE FROM lib_fts WHERE rowid IN (" + drop + ")", null);
+        Mind.q("DELETE FROM lib_cards WHERE n IN (" + drop + ")", null);
     }
 
-    static Map<String, Object> search(SQLiteDatabase d, Map<String, Object> a) {
+    static Map<String, Object> search(Context ctx, Map<String, Object> a) throws Exception {
         Object qo = a.get("q"), lo = a.get("lang"), lim = a.get("limit"), ko = a.get("kind");
         String lang = lo instanceof String ? ((String) lo).toLowerCase(java.util.Locale.ROOT) : "";
         String kind = ko == null ? "fix" : String.valueOf(ko);
         if (!LibCards.in(LibCards.KINDS, kind)) throw new IllegalArgumentException("kind must be fix or lesson");
         int limit = lim instanceof Number ? Math.max(1, Math.min(MAX_LIMIT, ((Number) lim).intValue())) : DEFAULT_LIMIT;
         final List<String> terms = LibCards.terms(qo instanceof String ? (String) qo : "");
-        Cursor q;
+        List<JSONObject> rows;
         if (terms.isEmpty()) {   /* no words: the newest cards (a list view) */
-            q = lang.isEmpty() ? d.rawQuery("SELECT json, count, '', '', '', '' FROM cards WHERE kind=? ORDER BY at DESC LIMIT " + limit, new String[] { kind })
-                : d.rawQuery("SELECT json, count, '', '', '', '' FROM cards WHERE kind=? AND lang=? ORDER BY at DESC LIMIT " + limit, new String[] { kind, lang });
+            rows = Mind.sql(ctx, "SELECT json, count, '' AS sig, '' AS etext, '' AS file, '' AS code FROM lib_cards WHERE kind=?" + (lang.isEmpty() ? "" : " AND lang=?")
+                + " ORDER BY at DESC LIMIT " + limit, lang.isEmpty() ? new Object[] { kind } : new Object[] { kind, lang }, "json", "%count", "sig", "etext", "file", "code");
         } else {
-            String sql = "SELECT c.json, c.count, f.sig, f.etext, f.file, f.code FROM cards_fts f JOIN cards c ON c.n = f.docid WHERE cards_fts MATCH ? AND c.kind=?"
-                + (lang.isEmpty() ? "" : " AND c.lang=?") + " LIMIT " + CANDIDATES;
-            String m = LibCards.match(terms);
-            q = d.rawQuery(sql, lang.isEmpty() ? new String[] { m, kind } : new String[] { m, kind, lang });
+            rows = Mind.sql(ctx, "SELECT c.json, c.count, f.sig, f.etext, f.file, f.code FROM lib_fts f JOIN lib_cards c ON c.n = f.rowid WHERE lib_fts MATCH ? AND c.kind=?"
+                + (lang.isEmpty() ? "" : " AND c.lang=?") + " LIMIT " + CANDIDATES,
+                lang.isEmpty() ? new Object[] { LibCards.match(terms), kind } : new Object[] { LibCards.match(terms), kind, lang }, "json", "%count", "sig", "etext", "file", "code");
         }
         final List<Object[]> hits = new ArrayList<Object[]>();   /* {score, count, at, json} */
-        try {
-            while (q.moveToNext()) {
-                double sc = LibCards.score(terms, q.getString(2), q.getString(3), q.getString(4), q.getString(5), q.getLong(1));
-                Map<String, Object> card = asMap(q.getString(0));
-                hits.add(new Object[] { sc, q.getLong(1), LibCards.num(card.get("at"), 0), q.getString(0) });
-            }
-        } finally { q.close(); }
+        for (JSONObject r : rows) {
+            double sc = LibCards.score(terms, r.optString("sig", ""), r.optString("etext", ""), r.optString("file", ""), r.optString("code", ""), r.getLong("count"));
+            Map<String, Object> card = asMap(r.getString("json"));
+            hits.add(new Object[] { sc, r.getLong("count"), LibCards.num(card.get("at"), 0), r.getString("json") });
+        }
         if (!terms.isEmpty()) Collections.sort(hits, new Comparator<Object[]>() {
             @Override public int compare(Object[] x, Object[] y) {
                 int relevance = Double.compare((Double) y[0], (Double) x[0]);
@@ -180,27 +155,21 @@ public final class LibStore {
         return out;
     }
 
-    static Map<String, Object> get(SQLiteDatabase d, String id) {
+    static Map<String, Object> get(Context ctx, String id) throws Exception {
         if (id == null || id.isEmpty() || id.length() > 64) return no("id is missing");
-        Cursor q = d.rawQuery("SELECT json FROM cards WHERE id=?", new String[] { id });
-        try {
-            if (!q.moveToFirst()) return no("no card " + id);
-            Map<String, Object> out = yes(); out.put("card", asMap(q.getString(0))); return out;
-        } finally { q.close(); }
+        List<JSONObject> r = Mind.sql(ctx, "SELECT json FROM lib_cards WHERE id=?", new Object[] { id }, "json");
+        if (r.isEmpty()) return no("no card " + id);
+        Map<String, Object> out = yes(); out.put("card", asMap(r.get(0).getString("json"))); return out;
     }
 
-    static Map<String, Object> stats(SQLiteDatabase d) {
+    static Map<String, Object> stats(Context ctx) throws Exception {
         Map<String, Object> out = yes(), byLang = new LinkedHashMap<String, Object>(), bySource = new LinkedHashMap<String, Object>();
         Map<String, Object> byKind = new LinkedHashMap<String, Object>(), byOutcome = new LinkedHashMap<String, Object>();
         long total = 0;
-        Cursor q = d.rawQuery("SELECT lang, COUNT(*) FROM cards WHERE kind='fix' GROUP BY lang ORDER BY lang", null);
-        try { while (q.moveToNext()) { byLang.put(q.getString(0), (double) q.getLong(1)); total += q.getLong(1); } } finally { q.close(); }
-        q = d.rawQuery("SELECT source, COUNT(*) FROM cards WHERE kind='fix' GROUP BY source ORDER BY source", null);
-        try { while (q.moveToNext()) bySource.put(q.getString(0), (double) q.getLong(1)); } finally { q.close(); }
-        q = d.rawQuery("SELECT kind, COUNT(*) FROM cards GROUP BY kind ORDER BY kind", null);
-        try { while (q.moveToNext()) byKind.put(q.getString(0), (double) q.getLong(1)); } finally { q.close(); }
-        q = d.rawQuery("SELECT json FROM cards WHERE kind='lesson'", null);
-        try { while (q.moveToNext()) { Object o = asMap(q.getString(0)).get("outcome"); String k = o == null ? "?" : String.valueOf(o); byOutcome.put(k, LibCards.num(byOutcome.get(k), 0) + 1); } } finally { q.close(); }
+        for (JSONObject r : Mind.sql(ctx, "SELECT lang, COUNT(*) FROM lib_cards WHERE kind='fix' GROUP BY lang ORDER BY lang", null, "k", "%n")) { byLang.put(r.getString("k"), (double) r.getLong("n")); total += r.getLong("n"); }
+        for (JSONObject r : Mind.sql(ctx, "SELECT source, COUNT(*) FROM lib_cards WHERE kind='fix' GROUP BY source ORDER BY source", null, "k", "%n")) bySource.put(r.getString("k"), (double) r.getLong("n"));
+        for (JSONObject r : Mind.sql(ctx, "SELECT kind, COUNT(*) FROM lib_cards GROUP BY kind ORDER BY kind", null, "k", "%n")) byKind.put(r.getString("k"), (double) r.getLong("n"));
+        for (JSONObject r : Mind.sql(ctx, "SELECT json FROM lib_cards WHERE kind='lesson'", null, "json")) { Object o = asMap(r.getString("json")).get("outcome"); String k = o == null ? "?" : String.valueOf(o); byOutcome.put(k, LibCards.num(byOutcome.get(k), 0) + 1); }
         out.put("total", (double) total); out.put("byLang", byLang); out.put("bySource", bySource); out.put("byKind", byKind); out.put("byOutcome", byOutcome);
         return out;
     }

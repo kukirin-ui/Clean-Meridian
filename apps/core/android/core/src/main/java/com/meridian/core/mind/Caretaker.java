@@ -119,6 +119,11 @@ public class Caretaker extends JobService {
         tasks.add(new Task("sessions", "Clear Parallel Console session scripts older than 7 days (in Termux)", rest ? 0.4 : 0.15, 0.3, 0.2, true,
             ctx -> termuxSessions(ctx)));
 
+        long moved = Library.movedAt(c);
+        if (moved > 0 && System.currentTimeMillis() - moved > 30 * Mind.DAY && Library.backupLeft(c))
+            tasks.add(new Task("backup", "Remove the old library files, kept as a backup since the move to one library", 0.6, 0.3, 0.1, true,
+                ctx -> Library.removeBackup(ctx)));
+
         JSONArray ran = new JSONArray(), pending = new JSONArray(), skipped = new JSONArray();
         long t0 = System.currentTimeMillis();
         boolean blocked = m.game || m.thermal >= 3;
@@ -145,6 +150,7 @@ public class Caretaker extends JobService {
         plan.put("last", last).put("pending", pending);
         sp.edit().putString("last", plan.toString()).apply();
         try { FamilyDataProvider.publish(c, "tlm.care", plan.toString()); } catch (Throwable ignored) { }
+        Mind.changed();   /* the mirror's "care" section follows */
         return plan;
     }
 
@@ -154,10 +160,9 @@ public class Caretaker extends JobService {
 
     private static double armMean(Context c, String task) {
         try {
-            JSONObject mirror = new JSONObject(Mirror.payload());
-            JSONArray arms = mirror.optJSONArray("arms");
+            JSONArray arms = new JSONArray(Mirror.arms());
             double best = 0.5;
-            for (int i = 0; arms != null && i < arms.length(); i++) {
+            for (int i = 0; i < arms.length(); i++) {
                 JSONObject a = arms.getJSONObject(i);
                 if (a.optString("key").startsWith("core:care:" + task + "|")) best = a.optDouble("mean", 0.5);
             }

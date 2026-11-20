@@ -53,7 +53,7 @@ public class FamilyDataProvider extends ContentProvider {
     private static long lastTick;
 
     /** A row time that is never smaller than the one before it (the clock can stand still within a millisecond or step back). */
-    static synchronized long tick() { long t = Math.max(System.currentTimeMillis(), lastTick + 1); lastTick = t; return t; }
+    public static synchronized long tick() { long t = Math.max(System.currentTimeMillis(), lastTick + 1); lastTick = t; return t; }
     private Db db;
     private static Db shared;
 
@@ -134,6 +134,7 @@ public class FamilyDataProvider extends ContentProvider {
 
     /** Every value of a namespace (Core's own code: the daily look at the learned cards). */
     public static java.util.List<String> values(Context c, String ns) {
+        if (com.meridian.core.mind.Library.owns(ns)) return com.meridian.core.mind.Library.values(c, ns);
         java.util.List<String> out = new java.util.ArrayList<String>();
         Cursor q = open(c).getWritableDatabase().rawQuery("SELECT v FROM data WHERE ns=?", new String[] { ns });
         try { while (q.moveToNext()) out.add(q.getString(0)); } finally { q.close(); }
@@ -162,6 +163,8 @@ public class FamilyDataProvider extends ContentProvider {
         if (method != null && method.startsWith("lib.")) return LibStore.handle(ctx, method, x, app);
         /* 3.0.00: Core's Mind (the Knowledge Tree, outcomes, Trust Ledger), the same way: its own database, the caller Android reported */
         if (method != null && method.startsWith("mind.")) return com.meridian.core.mind.Mind.handle(ctx, method, x, app);
+        /* 3.0.00 one library: the namespaces the Mind owns (learned.c) live in the Mind's database, with the same answers */
+        if (com.meridian.core.mind.Library.owns(ns) && method != null && method.matches("get|put|del|list|add|since|putif|clear")) return com.meridian.core.mind.Library.kv(ctx, method, ns, x);
         Bundle out = new Bundle();
         if (ns == null || ns.length() == 0 || ns.length() > 64) { out.putString("err", "namespace"); return out; }
         String k = x == null ? null : x.getString("k"), v = x == null ? null : x.getString("v");

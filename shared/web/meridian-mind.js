@@ -1,8 +1,9 @@
 /* MERIDIAN_MIND  meridian-mind.js: Core's Mind for every family app (3.0.00, pinned per app).
 
-   The castle of mirrors: Core keeps the suite's hot knowledge (cards, skills, context, learner arms, the Trust Ledger head) in
-   one read-only shared memory region. MeridianData.mirror(version) reads it in place; this file parses it once per version and
-   keeps one small index for in-app search. Core announces each new version on the tlm.mind port, so every app sees the same
+   The hall of mirrors: the suite has one library, in Core. Its hot knowledge (cards, skills and context, proven fixes, lessons,
+   learned cards, sources, the learners' arms, the Trust Ledger head, the Caretaker's plan) sits in one read-only shared memory
+   region, in sections. MeridianData.mirrorIndex() gives each section's version; this file reads again only the sections that
+   moved, and keeps one small index for in-app search. Core announces each new version on the tlm.mind port, so every app sees the same
    knowledge at the same moment and nothing drifts: there is no copy to go stale.
 
    Cold knowledge (every stored document and passage) stays in Core's FTS5 database: query() asks Core.
@@ -10,8 +11,8 @@
    With no Core (standalone), everything answers empty and the app keeps working on its own.
 
    MeridianMind.available()            Core's Mind answers
-   MeridianMind.mirror()               the current mirror {version, cards, docs, arms, trust} or null
-   MeridianMind.search(q, n)           in-process BM25 over the mirror's cards (no IPC): [{card, score}]
+   MeridianMind.mirror()               the current mirror {version, cards, fixes, lessons, learned, docs, arms, trust, care} or null
+   MeridianMind.search(q, n)           in-process BM25 over every knowledge section (no IPC): [{card, score}]
    MeridianMind.query(q, opts)         Core's full-text search over everything {ok, hits}
    MeridianMind.put(rec)               store knowledge {kind, title, body|text, url?, trust?}
    MeridianMind.outcome(o)             a learner result {learner, action, ctx?, reward 0..1, evidence?, card?}
@@ -33,13 +34,25 @@
     try { var env = W.MeridianBus && MeridianBus.read("tlm.mind"); return env && env.data ? Number(env.data.version) || 0 : 0; } catch (e) { return 0; }
   }
 
+  /* the hall of mirrors: the table says each section's version; only a section whose version moved is read again */
+  var SECS = ["cards", "fixes", "lessons", "learned", "docs", "arms", "trust", "care"], secV = {}, secs = {}, last = 0;
   function mirror() {
-    var d = D(); if (!d || typeof d.mirror !== "function") return null;
+    var d = D(); if (!d || typeof d.mirrorIndex !== "function") return null;
     var want = announced();
     if (cache && (!want || cache.version >= want)) return cache;
-    var s = ""; try { s = d.mirror(String(want)); } catch (e) { s = ""; }
-    if (!s) return cache;
-    try { var m = JSON.parse(s); if (!cache || m.version !== cache.version) { cache = m; index = null; } } catch (e) { }
+    var ix = null; try { ix = JSON.parse(d.mirrorIndex(String(want)) || "null"); } catch (e) { ix = null; }
+    if (!ix || !ix.sections) return cache;
+    if (cache && ix.version === cache.version) return cache;
+    var moved = false;
+    SECS.forEach(function (n) {
+      var v = ix.sections[n]; if (v == null || v === secV[n]) return;
+      var t = ""; try { t = d.mirrorSection(n); } catch (e) { t = ""; }
+      if (!t) return;
+      try { secs[n] = JSON.parse(t); secV[n] = v; moved = true; } catch (e) { }
+    });
+    cache = { version: ix.version, sections: Object.assign({}, secV) };
+    SECS.forEach(function (n) { cache[n] = secs[n] || (n === "trust" || n === "care" ? {} : []); });
+    if (moved) index = null;
     return cache;
   }
 
@@ -48,7 +61,7 @@
   /* one BM25 index per mirror version: title words weigh three times body words (the same weighting Core's FTS5 uses) */
   function build(m) {
     var docs = [], df = {}, total = 0;
-    (m.cards || []).forEach(function (c) {
+    ["cards", "fixes", "lessons", "learned"].reduce(function (all, n) { return all.concat(m[n] || []); }, []).forEach(function (c) {
       var tf = {}, len = 0;
       toks(c.title).forEach(function (w) { tf[w] = (tf[w] || 0) + 3; len += 3; });
       toks(c.body).forEach(function (w) { tf[w] = (tf[w] || 0) + 1; len++; });

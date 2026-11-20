@@ -1406,9 +1406,9 @@ function mindGate() {
   if (!window.MeridianMind) return "";
   let m = null; try { m = MeridianMind.mirror(); } catch (e) { m = null; }
   if (!m) return "";
-  const cards = m.cards || [], ver = cards.filter(function (c) { return c.trust === "VERIFIED"; }).length;
+  const all = [].concat(m.cards || [], m.fixes || [], m.lessons || [], m.learned || []), ver = all.filter(function (c) { return c.trust === "VERIFIED"; }).length;
   const t = m.trust || {};
-  return '<div class="x-mindgate"><b>Core\'s Mind</b> · ' + cards.length + ' cards (' + ver + ' verified) · ' + (m.docs || []).length + ' sources · ledger ' + (t.records || 0) + (t.ok === false ? ' · <b>integrity check failed</b>' : '') + '</div>';
+  return '<div class="x-mindgate"><b>Core\'s Mind</b> · ' + all.length + ' known (' + ver + ' verified): ' + (m.fixes || []).length + ' fixes, ' + (m.learned || []).length + ' learned, ' + (m.cards || []).length + ' cards · ' + (m.docs || []).length + ' sources · ledger ' + (t.records || 0) + (t.ok === false ? ' · <b>integrity check failed</b>' : '') + '</div>';
 }
 
 /* 3.0.00: correcting the Intelligence Router: a small sheet of the seven kinds; the pick trains Chat's router */

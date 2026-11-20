@@ -4,73 +4,98 @@ import android.content.Context;
 import android.os.SharedMemory;
 import android.system.OsConstants;
 
-import org.json.JSONObject;
-
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 
 /**
- * 3.0.00: the castle of mirrors. One shared memory region holds Core's hot knowledge; every family app maps the same region
- * read-only (MindService hands it out), so they all see the same version at the same instant. Nothing is copied into the
- * apps, so nothing can drift, and the knowledge sits in RAM once, not five times.
+ * 3.0.00: the hall of mirrors. One shared memory region holds the one library's hot knowledge in sections; every family app
+ * maps the same region read-only (MindService hands it out), so all of them see the same knowledge at the same moment and
+ * nothing is copied into them. Each section has its own version: when a fix arrives, only "fixes" changes, and an app
+ * re-reads only that section.
  *
  * Layout (little-endian ints):
- *   0  magic   0x4D52444E ("MRDN")
- *   4  seq     even = stable, odd = Core is writing (a sequence lock)
- *   8  length  bytes of the payload
- *   12 version the mirror's version (what tlm.mind publishes)
- *   16 payload UTF-8 JSON {version, at, cards, docs, arms, trust}
- * A reader reads seq, the payload, then seq again: same even number = a whole version; otherwise it reads again.
+ *   0   magic    0x4D524432 ("MRD2")
+ *   4   seq      even = stable, odd = Core is writing (a sequence lock)
+ *   8   version  the mirror's version (what tlm.mind publishes)
+ *   12  count    sections in the table
+ *   16  table    16 entries of {section number, offset, length, section version}
+ *   272 data     each section's UTF-8 JSON, one after the other
+ * A reader reads seq, what it needs, then seq again: the same even number means it read one whole version.
  *
  * Core keeps its one read-write mapping; the region's own protection is then set to read-only, so every copy handed to an app
- * can only be mapped for reading (only Core can write, enforced by the kernel, not by convention).
+ * can only be mapped for reading (only Core writes: the kernel enforces it).
  */
 public final class Mirror {
     private Mirror() { }
 
-    public static final int MAGIC = 0x4D52444E, HEADER = 16, SIZE = 4 * 1024 * 1024;
+    public static final int MAGIC = 0x4D524432, TABLE = 16, DATA = 16 + 16 * 16, SIZE = 4 * 1024 * 1024;
+    /** The sections, in table order. Every app knows these names; a new one is appended, never renumbered. */
+    public static final String[] SECTIONS = { "cards", "fixes", "lessons", "learned", "docs", "arms", "trust", "care" };
+
     private static SharedMemory mem;
     private static ByteBuffer rw;
     private static int seq, version, bytes;
-    private static String last = "{}";
+    private static final int[] secVersion = new int[SECTIONS.length];
+    private static final int[] secHash = new int[SECTIONS.length];
+    private static String arms = "[]";
 
     static synchronized SharedMemory region() throws Exception {
         if (mem != null) return mem;
         SharedMemory m = SharedMemory.create("meridian-mind", SIZE);
         ByteBuffer b = m.mapReadWrite();
-        b.order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        b.order(ByteOrder.LITTLE_ENDIAN);
         b.putInt(0, MAGIC); b.putInt(4, 0); b.putInt(8, 0); b.putInt(12, 0);
         if (!m.setProtect(OsConstants.PROT_READ)) throw new IllegalStateException("could not make the mirror read-only");
         mem = m; rw = b;
         return mem;
     }
 
-    /** Writes a new version and returns its number. A payload too big for the region loses cards from its end until it fits. */
-    static synchronized int write(Context c, JSONObject m) throws Exception {
+    /**
+     * Writes a new version from the sections' JSON (missing sections stay as they were). A section whose text did not change
+     * keeps its version. Returns the mirror's new version.
+     */
+    static synchronized int write(Context c, Map<String, String> next) throws Exception {
         region();
-        int v = version + 1;
-        m.put("version", v).put("at", System.currentTimeMillis());
-        byte[] p = m.toString().getBytes(StandardCharsets.UTF_8);
-        while (p.length > SIZE - HEADER && m.optJSONArray("cards") != null && m.getJSONArray("cards").length() > 0) {
-            org.json.JSONArray cards = m.getJSONArray("cards");
-            int keep = Math.max(0, cards.length() * 3 / 4);
-            org.json.JSONArray cut = new org.json.JSONArray();
-            for (int i = 0; i < keep; i++) cut.put(cards.get(i));
-            m.put("cards", cut).put("truncated", true);
-            p = m.toString().getBytes(StandardCharsets.UTF_8);
+        byte[][] data = new byte[SECTIONS.length][];
+        int total = 0;
+        for (int i = 0; i < SECTIONS.length; i++) {
+            String s = next.get(SECTIONS[i]);
+            if (s == null) s = current(i);
+            data[i] = s.getBytes(StandardCharsets.UTF_8);
+            total += data[i].length;
+            if (s.hashCode() != secHash[i] || secVersion[i] == 0) { secHash[i] = s.hashCode(); secVersion[i]++; }
         }
-        if (p.length > SIZE - HEADER) throw new IllegalStateException("mirror payload does not fit");
-        rw.putInt(4, ++seq);                 /* odd: writing */
-        for (int i = 0; i < p.length; i++) rw.put(HEADER + i, p[i]);
-        rw.putInt(8, p.length);
-        rw.putInt(12, v);
-        rw.putInt(4, ++seq);                 /* even: stable */
-        version = v; bytes = p.length; last = m.toString();
+        if (DATA + total > SIZE) throw new IllegalStateException("the mirror's sections do not fit: " + total + " bytes");
+        int v = version + 1;
+        rw.putInt(4, ++seq);                         /* odd: writing */
+        int at = DATA;
+        for (int i = 0; i < SECTIONS.length; i++) {
+            int e = TABLE + i * 16;
+            rw.putInt(e, i); rw.putInt(e + 4, at); rw.putInt(e + 8, data[i].length); rw.putInt(e + 12, secVersion[i]);
+            for (int j = 0; j < data[i].length; j++) rw.put(at + j, data[i][j]);
+            at += data[i].length;
+        }
+        rw.putInt(12, SECTIONS.length);
+        rw.putInt(8, v);
+        rw.putInt(4, ++seq);                         /* even: stable */
+        version = v; bytes = total;
+        String a = next.get("arms"); if (a != null) arms = a;
         return v;
     }
 
+    /** The text of section i as written last time ("[]" before the first write). */
+    private static String current(int i) {
+        if (rw == null || rw.getInt(12) <= i) return "[]";
+        int e = TABLE + i * 16, off = rw.getInt(e + 4), len = rw.getInt(e + 8);
+        byte[] b = new byte[len];
+        for (int j = 0; j < len; j++) b[j] = rw.get(off + j);
+        return new String(b, StandardCharsets.UTF_8);
+    }
+
     public static synchronized int version() { return version; }
-    /** Core's own read of the current version (the Caretaker reads its arms here, like every app reads the mirror). */
-    public static synchronized String payload() { return last; }
     public static synchronized int bytes() { return bytes; }
+    /** Core's own read of the learners' arms (the Caretaker reads its own arms here, like every app reads the mirror). */
+    public static synchronized String arms() { return arms; }
 }

@@ -99,21 +99,56 @@ public final class Data {
     private static Object mirrorMem;                 /* android.os.SharedMemory (API 27+) */
     private static java.nio.ByteBuffer mirrorBuf;
 
+    private static final String[] SECTIONS = { "cards", "fixes", "lessons", "learned", "docs", "arms", "trust", "care" };
+
     /**
-     * The mirror's payload (JSON: version, cards, docs, arms, trust), read under Core's sequence lock so it is never half a
-     * version. want: the version tlm.mind announced (0 = any): when the mapped region is older (Core restarted and made a new
-     * one), the region is fetched again. "" when there is no Core, no mirror yet, or Android is older than 8.1.
+     * The hall of mirrors' table: {"version": v, "sections": {"cards": 3, "fixes": 7, ...}} (each section's own version), read
+     * under Core's sequence lock. want: the version tlm.mind announced (0 = any): when the mapped region is older (Core
+     * restarted and made a new one), the region is fetched again. "" when there is no Core, no mirror yet, or Android is
+     * older than 8.1.
      */
-    @JavascriptInterface public String mirror(String want) {
+    @JavascriptInterface public String mirrorIndex(String want) {
         if (android.os.Build.VERSION.SDK_INT < 27) return "";
         int w = 0;
         try { w = Integer.parseInt(want == null ? "0" : want.trim()); } catch (NumberFormatException e) { w = 0; }
         synchronized (Data.class) {
-            String got = mirrorBuf == null ? null : readMirror(mirrorBuf);
-            if (got != null && (w == 0 || mirrorVersion(mirrorBuf) >= w)) return got;
-            if (!mapMirror()) return got == null ? "" : got;
-            got = readMirror(mirrorBuf);
-            return got == null ? "" : got;
+            if (mirrorBuf == null || (w > 0 && mirrorBuf.getInt(8) < w)) { if (!mapMirror() && mirrorBuf == null) return ""; }
+            for (int tries = 0; tries < 8; tries++) {
+                int s1 = mirrorBuf.getInt(4);
+                if ((s1 & 1) == 1) { Thread.yield(); continue; }
+                StringBuilder b = new StringBuilder("{\"version\":").append(mirrorBuf.getInt(8)).append(",\"sections\":{");
+                int n = Math.min(16, mirrorBuf.getInt(12));
+                for (int i = 0; i < n; i++) {
+                    int e = 16 + i * 16, id = mirrorBuf.getInt(e);
+                    if (id < 0 || id >= SECTIONS.length) continue;
+                    if (b.charAt(b.length() - 1) != '{') b.append(',');
+                    b.append('"').append(SECTIONS[id]).append("\":").append(mirrorBuf.getInt(e + 12));
+                }
+                b.append("}}");
+                if (mirrorBuf.getInt(4) == s1) return b.toString();
+            }
+            return "";
+        }
+    }
+
+    /** One section's JSON, read in place under the sequence lock; "" when it is not there or Core is writing for too long. */
+    @JavascriptInterface public String mirrorSection(String name) {
+        synchronized (Data.class) {
+            if (mirrorBuf == null || name == null) return "";
+            for (int tries = 0; tries < 8; tries++) {
+                int s1 = mirrorBuf.getInt(4);
+                if ((s1 & 1) == 1) { Thread.yield(); continue; }
+                int n = Math.min(16, mirrorBuf.getInt(12)), off = -1, len = 0;
+                for (int i = 0; i < n; i++) {
+                    int e = 16 + i * 16, id = mirrorBuf.getInt(e);
+                    if (id >= 0 && id < SECTIONS.length && SECTIONS[id].equals(name)) { off = mirrorBuf.getInt(e + 4); len = mirrorBuf.getInt(e + 8); }
+                }
+                if (off < 0 || len < 0 || off + len > mirrorBuf.capacity()) return "";
+                byte[] p = new byte[len];
+                for (int i = 0; i < len; i++) p[i] = mirrorBuf.get(off + i);
+                if (mirrorBuf.getInt(4) == s1) return new String(p, java.nio.charset.StandardCharsets.UTF_8);
+            }
+            return "";
         }
     }
 
@@ -138,7 +173,7 @@ public final class Data {
             if (m == null) return false;
             java.nio.ByteBuffer b = m.mapReadOnly();
             b.order(java.nio.ByteOrder.LITTLE_ENDIAN);
-            if (b.getInt(0) != 0x4D52444E) return false;
+            if (b.getInt(0) != 0x4D524432) return false;
             if (mirrorMem != null) { try { ((android.os.SharedMemory) mirrorMem).close(); } catch (Throwable t) { } }
             mirrorMem = m; mirrorBuf = b;
             return true;
@@ -148,22 +183,6 @@ public final class Data {
             d.recycle(); r.recycle();
             if (bound) { try { ctx.unbindService(sc); } catch (Throwable t) { } }
         }
-    }
-
-    private static int mirrorVersion(java.nio.ByteBuffer b) { return b.getInt(12); }
-
-    /** Sequence lock: read seq, the payload, seq again; the same even seq means a whole version. A few tries, then give up. */
-    private static String readMirror(java.nio.ByteBuffer b) {
-        for (int tries = 0; tries < 8; tries++) {
-            int s1 = b.getInt(4);
-            if ((s1 & 1) == 1) { Thread.yield(); continue; }
-            int len = b.getInt(8);
-            if (len <= 0 || len > b.capacity() - 16) return null;
-            byte[] p = new byte[len];
-            for (int i = 0; i < len; i++) p[i] = b.get(16 + i);
-            if (b.getInt(4) == s1) return new String(p, java.nio.charset.StandardCharsets.UTF_8);
-        }
-        return null;
     }
 
     @JavascriptInterface public String clear(String ns) { return call("clear", ns, null, null) != null ? "ok" : ""; }

@@ -69,17 +69,50 @@ public final class Mind {
         exec("CREATE TABLE IF NOT EXISTS arm (key TEXT PRIMARY KEY, alpha REAL NOT NULL, beta REAL NOT NULL, n INTEGER NOT NULL, at INTEGER NOT NULL)");
         /* records the Caretaker took out (duplicates, records that kept failing): kept whole for 90 days, restorable */
         exec("CREATE TABLE IF NOT EXISTS retired (id TEXT PRIMARY KEY, kind TEXT NOT NULL, row TEXT NOT NULL, reason TEXT NOT NULL, at INTEGER NOT NULL)");
+        /* 3.0.00 one library: the fix library (was family-library.db) and the learned cards (was namespace learned.c in
+           family-data.db) live here too, so the suite's knowledge is in one place and one mirror shows all of it.
+           lib_cards keeps LibStore's columns; lib_fts is its own index (sig, error text, file, code), the way LibCards ranks. */
+        exec("CREATE TABLE IF NOT EXISTS lib_cards (n INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, dkey TEXT NOT NULL UNIQUE, lang TEXT NOT NULL,"
+            + " source TEXT NOT NULL, json TEXT NOT NULL, count INTEGER NOT NULL, at INTEGER NOT NULL, kind TEXT NOT NULL DEFAULT 'fix', ckey TEXT NOT NULL DEFAULT '')");
+        exec("CREATE INDEX IF NOT EXISTS lib_cards_at ON lib_cards (at)");
+        exec("CREATE INDEX IF NOT EXISTS lib_cards_ckey ON lib_cards (ckey)");
+        exec("CREATE VIRTUAL TABLE IF NOT EXISTS lib_fts USING fts5(sig, etext, file, code, tokenize='unicode61 remove_diacritics 2')");
+        /* rows of the family namespaces the Mind now owns (learned.c): the same (ns, k, v, t) shape and rules as family-data */
+        exec("CREATE TABLE IF NOT EXISTS kv (ns TEXT NOT NULL, k TEXT NOT NULL, v TEXT, t INTEGER NOT NULL, PRIMARY KEY (ns, k))");
+        exec("CREATE INDEX IF NOT EXISTS kv_t ON kv (ns, t, k)");
+        exec("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)");
         /* the Trust Ledger: append-only, each record chained to the one before by SHA-256 */
         exec("CREATE TABLE IF NOT EXISTS trust (seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE, at INTEGER NOT NULL,"
             + " event TEXT NOT NULL, actor TEXT NOT NULL, subject TEXT NOT NULL, decision TEXT NOT NULL, reason TEXT NOT NULL,"
             + " prev TEXT NOT NULL, digest TEXT NOT NULL UNIQUE)");
+        try { Library.migrate(app); } catch (Throwable t) { android.util.Log.w("MeridianMind", "move into the one library: " + t); }
         return db;
     }
 
-    private static void exec(String sql) { SQLiteStatement s = db.prepare(sql); try { s.step(); } finally { s.close(); } }
+    /* ---------------------------------------------------------------- SQL for Core's own stores (LibStore, Library) */
+
+    /** One statement on the Mind's connection, under the Mind's lock. cols: "#x" a number, "%x" a whole number, else text. */
+    public static List<JSONObject> sql(Context c, String sql, Object[] args, String... cols) throws Exception {
+        synchronized (Mind.class) { db(c); return run(sql, args, cols); }
+    }
+
+    /** Statements that belong together: all of them or none (BEGIN IMMEDIATE .. COMMIT, ROLLBACK on any failure). */
+    public static <T> T tx(Context c, java.util.concurrent.Callable<T> work) throws Exception {
+        synchronized (Mind.class) {
+            db(c);
+            exec("BEGIN IMMEDIATE");
+            try { T r = work.call(); exec("COMMIT"); return r; }
+            catch (Throwable e) { try { exec("ROLLBACK"); } catch (Throwable ignored) { } if (e instanceof Exception) throw (Exception) e; throw new RuntimeException(e); }
+        }
+    }
+
+    /** Core's own statement inside sql()/tx() (already under the lock). */
+    public static List<JSONObject> q(String sql, Object[] args, String... cols) throws Exception { return run(sql, args, cols); }
+
+    static void exec(String sql) { SQLiteStatement s = db.prepare(sql); try { s.step(); } finally { s.close(); } }
 
     /** One statement with text/number arguments; returns the rows as JSON objects named by cols (null for a write). */
-    private static List<JSONObject> run(String sql, Object[] args, String... cols) throws Exception {
+    static List<JSONObject> run(String sql, Object[] args, String... cols) throws Exception {
         SQLiteStatement s = db.prepare(sql);
         try {
             for (int i = 0; args != null && i < args.length; i++) {
@@ -215,6 +248,38 @@ public final class Mind {
             h.put("text", clip(h.getString("text"), 1200));
             scored.add(h);
         }
+        /* learned cards (indexed from learned.c): trust from their tier, verified on the phone or not */
+        if (kinds == null || contains(kinds, "learned")) {
+            for (JSONObject h : run("SELECT doc, kind, title, text, -bm25(text_fts, 3.0, 1.0) FROM text_fts WHERE text_fts MATCH ? AND kind='learned'"
+                    + " ORDER BY bm25(text_fts, 3.0, 1.0) LIMIT ?", new Object[] { q, (long) limit * 2 }, "doc", "kind", "title", "text", "#bm25")) {
+                String key = h.getString("doc").substring("learned:".length());
+                List<JSONObject> row = run("SELECT v FROM kv WHERE ns='learned.c' AND k=?", new Object[] { key }, "v");
+                String tier = ""; try { tier = new JSONObject(row.get(0).getString("v")).optString("tier", ""); } catch (Throwable ignored) { }
+                String tr = "verified".equals(tier) ? "VERIFIED" : "UNVERIFIED";
+                double use = armMean("use:" + key);
+                h.put("id", key).put("trust", tr).put("url", "").put("score", round(h.getDouble("bm25") * (1 + 0.15 * Kernel.Trust.of(tr).ordinal()) * (0.5 + use)))
+                    .put("why", "bm25 " + round(h.getDouble("bm25")) + " · learned · " + (tier.isEmpty() ? "not reviewed" : tier));
+                h.remove("bm25"); h.remove("doc");
+                h.put("text", clip(h.getString("text"), 1200));
+                scored.add(h);
+            }
+        }
+        /* the fix library's own index: proven fixes and lessons answer the same query */
+        if (kinds == null || contains(kinds, "fix") || contains(kinds, "lesson")) {
+            String lq = Library.ftsMatch(toks);
+            if (!lq.isEmpty()) for (JSONObject h : run("SELECT c.id, c.kind, f.sig, f.etext, c.count, -bm25(lib_fts, 3.0, 2.0, 1.0, 1.0) FROM lib_fts f JOIN lib_cards c ON c.n=f.rowid"
+                    + " WHERE lib_fts MATCH ? ORDER BY bm25(lib_fts, 3.0, 2.0, 1.0, 1.0) LIMIT ?", new Object[] { lq, (long) limit * 2 }, "id", "kind", "title", "text", "%count", "#bm25")) {
+                if (kinds != null && !contains(kinds, h.getString("kind"))) continue;
+                double use = armMean("use:" + h.getString("id"));
+                /* a fix in the library is proven by the generator or a run: VERIFIED; a lesson is what failed: OBSERVED */
+                String tr = "fix".equals(h.getString("kind")) ? "VERIFIED" : "OBSERVED";
+                double score = h.getDouble("bm25") * (1 + 0.15 * Kernel.Trust.of(tr).ordinal()) * (0.5 + use) * (1 + 0.05 * Math.log(1 + h.getLong("count")));
+                h.put("trust", tr).put("url", "").put("score", round(score)).put("why", "bm25 " + round(h.getDouble("bm25")) + " · " + h.getString("kind") + " · seen " + h.getLong("count") + "x");
+                h.remove("bm25"); h.remove("count");
+                h.put("text", clip(h.getString("text"), 1200));
+                scored.add(h);
+            }
+        }
         scored.sort((a, b) -> Double.compare(b.optDouble("score"), a.optDouble("score")));
         for (int i = 0; i < Math.min(limit, scored.size()); i++) hits.put(scored.get(i));
         return new JSONObject().put("ok", true).put("hits", hits);
@@ -322,6 +387,9 @@ public final class Mind {
             .put("cards", count("SELECT COUNT(*) FROM doc WHERE kind<>'doc'"))
             .put("passages", count("SELECT COUNT(*) FROM text_fts"))
             .put("outcomes", count("SELECT COUNT(*) FROM outcome"))
+            .put("fixes", count("SELECT COUNT(*) FROM lib_cards WHERE kind='fix'"))
+            .put("lessons", count("SELECT COUNT(*) FROM lib_cards WHERE kind='lesson'"))
+            .put("learned", count("SELECT COUNT(*) FROM kv WHERE ns='learned.c'"))
             .put("trust", count("SELECT COUNT(*) FROM trust"))
             .put("mirror", Mirror.version());
     }
@@ -329,6 +397,9 @@ public final class Mind {
     private static long count(String sql) throws Exception { return (long) run(sql, null, "#c").get(0).getDouble("c"); }
 
     /* ---------------------------------------------------------------- the mirror's content */
+
+    /** Something in the one library changed outside the Mind's own methods (LibStore): the mirror follows. */
+    public static void changed() { queueMirror(); }
 
     /** Rebuild the mirror at most every 300 ms: many writes in a burst become one new version. */
     static void queueMirror() {
@@ -340,29 +411,61 @@ public final class Mind {
         }, 300, TimeUnit.MILLISECONDS);
     }
 
-    /** The hot knowledge every app sees: cards, skills and context by trust and use, the best-known arms, the ledger head. */
+    /**
+     * The hot knowledge every app sees, section by section, all in one shape where it is knowledge ({id, kind, title, body, trust,
+     * ...}): the Mind's cards, skills and context; the library's proven fixes and lessons; the learned cards; recent sources; the
+     * learners' arms; the Trust Ledger's head; the Caretaker's plan. Everything else stays one query away (mind.query).
+     */
     public static void refreshMirror() throws Exception {
         if (app == null) return;
-        JSONObject m = new JSONObject();
+        java.util.Map<String, String> sec = new java.util.HashMap<>();
         JSONObject head;
+        long records;
         synchronized (Mind.class) {
             db(app);
-            m.put("cards", rows("SELECT id, kind, title, body, trust, app, hits FROM doc WHERE kind IN ('card','skill','ctx')"
+            sec.put("cards", rows("SELECT id, kind, title, body, trust, app, hits FROM doc WHERE kind IN ('card','skill','ctx')"
                 + " ORDER BY CASE trust WHEN 'VERIFIED' THEN 4 WHEN 'OBSERVED' THEN 3 WHEN 'SOURCE' THEN 2 WHEN 'INFERRED' THEN 1 ELSE 0 END DESC,"
-                + " hits DESC, at DESC LIMIT 400", "id", "kind", "title", "body", "trust", "app", "hits"));
-            m.put("docs", rows("SELECT id, title, url, trust, app FROM doc WHERE kind='doc' ORDER BY at DESC LIMIT 100", "id", "title", "url", "trust", "app"));
+                + " hits DESC, at DESC LIMIT 400", "id", "kind", "title", "body", "trust", "app", "hits").toString());
+            sec.put("fixes", library("fix", 600, "VERIFIED"));
+            sec.put("lessons", library("lesson", 200, "OBSERVED"));
+            JSONArray learned = new JSONArray();
+            for (JSONObject r : run("SELECT k, v FROM kv WHERE ns='learned.c' ORDER BY t DESC LIMIT 1200", null, "k", "v")) {
+                if (learned.length() >= 800 || r.isNull("v")) continue;
+                JSONObject c; try { c = new JSONObject(r.getString("v")); } catch (Throwable e) { continue; }
+                if (c.optBoolean("deleted", false)) continue;
+                learned.put(new JSONObject().put("id", r.getString("k")).put("kind", "learned").put("title", clip(c.optString("title", ""), 200))
+                    .put("body", clip((c.optString("intent", "") + "\n" + c.optString("method", "")).trim(), 600))
+                    .put("trust", "verified".equals(c.optString("tier", "")) ? "VERIFIED" : "UNVERIFIED").put("app", c.optString("from", "")));
+            }
+            sec.put("learned", learned.toString());
+            sec.put("docs", rows("SELECT id, title, url, trust, app FROM doc WHERE kind='doc' ORDER BY at DESC LIMIT 100", "id", "title", "url", "trust", "app").toString());
             JSONArray arms = new JSONArray();
             for (JSONObject a : run("SELECT key, alpha, beta, n FROM arm ORDER BY n DESC LIMIT 300", null, "key", "#a", "#b", "#n"))
                 arms.put(new JSONObject().put("key", a.getString("key")).put("mean", round(a.getDouble("a") / (a.getDouble("a") + a.getDouble("b")))).put("n", (long) a.getDouble("n")));
-            m.put("arms", arms);
+            sec.put("arms", arms.toString());
             head = verify();
-            m.put("trust", new JSONObject().put("records", count("SELECT COUNT(*) FROM trust")).put("head", head.getString("head")).put("ok", head.getBoolean("ok")));
+            records = count("SELECT COUNT(*) FROM trust");
+            sec.put("trust", new JSONObject().put("records", records).put("head", head.getString("head")).put("ok", head.getBoolean("ok")).toString());
         }
-        int v = Mirror.write(app, m);
+        String care = app.getSharedPreferences(Caretaker.STORE, Context.MODE_PRIVATE).getString("last", "{}");
+        sec.put("care", care);
+        int v = Mirror.write(app, sec);
         FamilyDataProvider.publish(app, "tlm.mind", new JSONObject().put("version", v).put("at", System.currentTimeMillis())
-            .put("bytes", Mirror.bytes()).put("sections", new JSONArray().put("cards").put("docs").put("arms").put("trust")).toString());
-        FamilyDataProvider.publish(app, "tlm.trust", new JSONObject().put("records", m.getJSONObject("trust").getLong("records"))
+            .put("bytes", Mirror.bytes()).put("sections", new JSONArray(java.util.Arrays.asList(Mirror.SECTIONS))).toString());
+        FamilyDataProvider.publish(app, "tlm.trust", new JSONObject().put("records", records)
             .put("head", head.getString("head")).put("ok", head.getBoolean("ok")).put("at", System.currentTimeMillis()).toString());
+    }
+
+    /** The library's cards of one kind for the mirror: the most confirmed first, signature as title, error text and change as body. */
+    private static String library(String kind, int limit, String trust) throws Exception {
+        JSONArray a = new JSONArray();
+        for (JSONObject r : run("SELECT c.id, c.lang, c.source, c.count, f.sig, f.etext, f.code FROM lib_cards c JOIN lib_fts f ON f.rowid=c.n"
+                + " WHERE c.kind=? ORDER BY c.count DESC, c.at DESC LIMIT " + limit, new Object[] { kind }, "id", "lang", "source", "%count", "sig", "etext", "code")) {
+            a.put(new JSONObject().put("id", r.getString("id")).put("kind", kind).put("title", clip(r.optString("sig", ""), 200))
+                .put("body", clip(r.optString("etext", ""), 300) + ("".equals(r.optString("code", "")) ? "" : "\n" + ("fix".equals(kind) ? "Change: " : "Tried: ") + clip(r.optString("code", ""), 400)))
+                .put("trust", trust).put("lang", r.getString("lang")).put("app", r.getString("source")).put("hits", r.getLong("count")));
+        }
+        return a.toString();
     }
 
     private static JSONArray rows(String sql, String... cols) throws Exception {

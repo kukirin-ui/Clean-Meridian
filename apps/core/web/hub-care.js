@@ -16,7 +16,7 @@
     if (!A) { mind.textContent = "Core's Mind is not in this build."; return; }
     var st = J(A.mind("stats", "{}")) || {}, tr = J(A.mind("trust", '{"limit":1}')) || {};
     var v = tr.verify || {};
-    mind.textContent = st.ok ? (st.cards + " cards · " + st.docs + " sources (" + st.passages + " passages) · " + st.outcomes + " outcomes · ledger " + (v.checked || 0) + " records " + (v.ok ? "verified" : "FAILED its integrity check")) : "Core's Mind could not be read.";
+    mind.textContent = st.ok ? ("One library: " + (st.fixes || 0) + " proven fixes, " + (st.lessons || 0) + " lessons, " + (st.learned || 0) + " learned cards, " + st.cards + " cards · " + st.docs + " sources (" + st.passages + " passages) · " + st.outcomes + " outcomes · ledger " + (v.checked || 0) + " records " + (v.ok ? "verified" : "FAILED its integrity check")) : "Core's Mind could not be read.";
     var c = J(A.care("state")) || {};
     if (!c.at) { care.textContent = "The Caretaker has not run yet. It runs by itself while the phone charges and rests, or now with Run now."; box.innerHTML = ""; setSwitch(false); return; }
     var r = c.rest || {};
