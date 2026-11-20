@@ -145,6 +145,19 @@ const PHONE = () => {
   ok(await p.evaluate(n => __ph.llm.length === n, nAsk) && /question/i.test(await toastText()), "Ask without a question says so and sends nothing", await toastText());
   const long = await run("summary", "https://example.org/long");
   ok(long.calls.length >= 3 && long.out === "Solar panels make power.", "a long page is read in parts, then summed up", long.calls.length + " model calls");
+
+  /* Auto Read: separate from Manual, classifies locally, creates a structured source-only task, and can auto-save. */
+  await p.evaluate(() => { cfg.readerMode = "auto"; cfg.autoSave = false; saveCfg(); go("read"); });
+  ok(await p.evaluate(() => !!document.querySelector('[data-reader-mode="auto"].on') && !document.querySelector('[data-run]')), "Auto Read is a distinct reading mode; Manual actions are hidden");
+  const auto = await run("summary", "https://example.org/solar");
+  const autoTask = auto.calls.length ? auto.calls[0].body.messages[1].content : "";
+  ok(auto.calls.length === 1 && /AUTOMATIC READING PLAN/.test(autoTask) && /Executive summary/.test(autoTask) && /Key findings/.test(autoTask), "Auto Read builds a structured report prompt", autoTask.slice(-240));
+  ok(await p.evaluate(() => state.last && state.last.action === "auto" && state.readerPlan && state.readerPlan.kind), "Auto Read records its detected source type and action", await p.evaluate(() => state.readerPlan && state.readerPlan.kind));
+  await click('[data-auto-save="toggle"]');
+  await run("summary", "https://example.org/solar");
+  ok(await p.evaluate(() => cfg.autoSave && state.library.some(x => x.action === "auto")), "Auto-save stores completed Auto Read reports in the local Library");
+  await p.evaluate(() => { cfg.readerMode = "manual"; cfg.autoSave = false; saveCfg(); go("read"); });
+
   const bad = await run("summary", "https://example.org/fail");
   ok(!bad.calls.length && /open the page/i.test(await toastText()), "a page that does not open is reported", await toastText());
 
