@@ -1060,6 +1060,36 @@ function collectLd(node, out) {
 }
 function isoDur(s) { const m = String(s).match(/PT(?:(\d+)H)?(?:(\d+)M)?/); return m ? ((m[1] ? m[1] + " h " : "") + (m[2] ? m[2] + " min" : "")).trim() || s : s; }
 
+/* ---------- automatic source understanding ---------- */
+/* First pass is deterministic and local: classify extracted text without spending a second model call. */
+function autoReadPlan(src) {
+  const sample = (String(src.title || "") + "\n" + String(src.text || "").slice(0, 18000)).toLowerCase();
+  let kind = "General article";
+  if (/\b(api reference|sdk|readme|repository|source code|class |function |import |package\.json|stack trace|http endpoint)\b/.test(sample)) kind = "Technical documentation / code";
+  else if (/\b(abstract|methodology|methods and materials|doi:|references|bibliography|hypothesis|dataset)\b/.test(sample)) kind = "Research / academic paper";
+  else if (/\b(terms of service|privacy policy|regulation|statute|agreement|contract|liability|compliance)\b/.test(sample)) kind = "Policy / legal document";
+  else if (/\b(specifications|specs|versus|\bvs\.?\b|comparison|benchmark|pros and cons|price)\b/.test(sample)) kind = "Product / comparison";
+  else if (/\b(tutorial|step by step|installation|getting started|how to|walkthrough|prerequisites)\b/.test(sample)) kind = "Tutorial / guide";
+  const intent = /\b(error|exception|failed|failure|not working|troubleshoot|debug|crash|fix)\b/.test(sample) ? "Troubleshoot"
+    : /\b(compare|versus|\bvs\.?\b|difference between)\b/.test(sample) ? "Compare"
+    : /\b(command|install|configure|setup|api|code|function|script)\b/.test(sample) ? "Technical reference"
+    : /\b(learn|explain|tutorial|guide|introduction|overview)\b/.test(sample) ? "Learn"
+    : "Understand and extract";
+  return { kind: kind, intent: intent };
+}
+function autoReadTask(plan, lang) {
+  return "AUTOMATIC READING PLAN (detected from the source; not guaranteed metadata):\nSource type: " + plan.kind + "\nLikely reader intent: " + plan.intent +
+    "\n\nAnalyze the SOURCE only. Produce a useful report with these sections, omitting a section only when it genuinely does not apply:\n" +
+    "1. Executive summary — the central point in plain language.\n" +
+    "2. Key findings — important ideas, facts, names, dates and numbers. Preserve exact values.\n" +
+    "3. Concepts and context — explain important terminology and relationships.\n" +
+    "4. Practical steps / technical details — extract procedures, commands, APIs, dependencies and version constraints exactly when present. Do not invent commands.\n" +
+    "5. Risks, limitations and caveats — include only those supported by the source.\n" +
+    "6. Open questions / missing information — identify what the source does not establish.\n" +
+    "7. Source map — point to headings, page labels, sections or URLs only when those identifiers are actually present in the supplied source. Never invent page numbers or citations.\n\n" +
+    "Be precise and concise. Separate explicit source facts from reasonable interpretation. If only part of a long source was processed, state that limitation. Do not claim to have read omitted material." +
+    (lang ? "\nWrite the report in " + lang + "." : "");
+}
 /* ---------- run an action ---------- */
 function taskFor(action, q, lang) {
   let p = PROMPTS[action] || PROMPTS.summary;
