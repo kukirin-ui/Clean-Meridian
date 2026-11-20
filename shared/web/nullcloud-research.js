@@ -24,7 +24,11 @@
     try {
       const u = new URL(String(raw || "").trim());
       if (u.protocol !== "https:" && u.protocol !== "http:") return "";
-      if (/^(localhost|127\.|10\.|192\.168\.|169\.254\.|0\.|::1|\[::1\])/i.test(u.hostname)) return "";
+      const host=u.hostname.toLowerCase();
+      if (host==="localhost" || host.endsWith(".localhost") || /^(127\\.|10\\.|192\\.168\\.|169\\.254\\.|0\\.|::1|\\[::1\\])/i.test(host)) return "";
+      const ip=host.split(".").map(Number);
+      if(ip.length===4 && ip.every(n=>Number.isInteger(n)&&n>=0&&n<=255) && ((ip[0]===172&&ip[1]>=16&&ip[1]<=31)||(ip[0]===100&&ip[1]>=64&&ip[1]<=127)||ip[0]===255)) return "";
+      if(/^(fc|fd|fe80:)/i.test(host)) return "";
       if (u.username || u.password) return "";
       u.hash = "";
       return u.toString();
