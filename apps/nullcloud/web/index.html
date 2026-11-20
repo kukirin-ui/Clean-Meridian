@@ -673,12 +673,6 @@ function detectDevice() {
   return { name: name || "Android phone", ram: d.ramBytes ? marketingRam(d.ramBytes) : 0, chip: chip, cores: d.cores || 0, sdk: d.sdk || 0, raw: d };
 }
 function myPhone() { return cfg.phone || state.device; }
-function recommendFor(ram) {
-  let best = CATALOG[0];
-  CATALOG.forEach(function (m) { if (ram >= m.minRam) best = m; });
-  return best;
-}
-
 /* ---------- family ---------- */
 const FAMILY = [
   { label: "Meridian Core", pkg: "com.meridian.core" },
@@ -687,8 +681,7 @@ const FAMILY = [
   { label: "Parallel", pkg: "com.meridian.parallel" }
 ];
 const SELF_PKG = "com.meridian.nullcloud";
-function enrichBrain(b) {
-  function isFamily() { return false; }
+function isFamily() { return false; }
 function endpoint() {
   /* NullCloud always owns its inference endpoint. Family mode starts Chat's selected
      reading model (or its active model as fallback) on 8083, never on Chat's ports. */
@@ -1348,49 +1341,32 @@ function installEngine() {
 }
 function toolsView() {
   const ph = myPhone() || { name: "", ram: 0, chip: "" };
-  const famRows = FAMILY.map(function (a) {
-    const ok = NC && NC.installed(a.pkg) === "1";
-    return '<div class="row"><span><b>' + esc(a.label) + '</b><br><span class="muted">' + esc((t("famRole") || {})[a.pkg] || "") + '</span></span>' +
-      (ok ? '<button class="ghost" type="button" data-openpkg="' + a.pkg + '">' + esc(t("openApp")) + '</button>' : '<span class="pill">' + esc(t("missing")) + '</span>') + '</div>';
-  }).join("");
-  const solo = '<article class="plate"><p class="sec">' + esc(t("device")) + '</p>' +
-      kv(t("phone"), ph.name || "—") + kv(t("ram"), ph.ram ? ph.ram + " GB" : "—") + kv(t("chip"), ph.chip || "—") +
-      '<p class="muted">' + esc(cfg.phone ? t("notRight") : t("detected")) + '</p>' +
-      '<details><summary>' + esc(t("notRight")) + '</summary>' +
-        '<label class="f">' + esc(t("phoneName")) + '<input id="phname" value="' + esc(ph.name) + '" /></label>' +
-        '<label class="f">' + esc(t("ram")) + '<select id="phram">' + RAM_STEPS.map(function (r) { return '<option value="' + r + '"' + (r === ph.ram ? " selected" : "") + '>' + r + ' GB</option>'; }).join("") + '</select></label>' +
-        '<label class="f">' + esc(t("chip")) + '<input id="phchip" value="' + esc(ph.chip) + '" placeholder="Exynos 2600, Snapdragon 8 Elite…" /></label>' +
-        '<div class="btnrow"><button class="ghost" type="button" id="savephone">' + esc(t("saveDevice")) + '</button><button class="ghost" type="button" id="autophone">' + esc(t("auto")) + '</button></div>' +
-      '</details></article>' +
-    '<article class="plate"><p class="sec">Local models only</p><p class="muted">NullCloud never downloads models. Select an existing .gguf file on this phone.</p></article>' +
-    '<article class="plate"><p class="sec">' + esc(t("haveModel")) + '</p>' + scanHtml() +
-      '<details' + (state.pickedModel ? " open" : "") + '><summary>' + esc(t("orPick")) + '</summary><button class="ghost" type="button" id="pickmodel">' + esc(t("pickModel")) + '</button>' +
-      (state.pickedModel ? '<p class="muted">' + esc(state.pickedModel.name) + (state.pickedModel.size > 0 ? " · " + gb(state.pickedModel.size) : "") + '</p>' +
-        '<label class="f">' + esc(t("pathLabel")) + '<input id="mpath" autocapitalize="off" spellcheck="false" value="' + esc(state.pickedModel.path || "") + '" placeholder="/storage/emulated/0/…/model.gguf" /></label>' +
-        '<button class="btn" type="button" id="usemodel">' + esc(t("useModel")) + '</button>' : "") +
-    '</details></article>' +
-    '<article class="plate"><p class="sec">' + esc(t("active")) + '</p>' + engineLine() +
-      '<div class="btnrow"><button class="btn" type="button" id="enginego">' + esc(state.engine === "off" ? t("start") : t("stop")) + '</button></div>' +
-      '<details><summary>' + esc(t("advanced")) + '</summary>' +
-        '<label class="f">' + esc(t("threads")) + '<input id="cthreads" type="number" min="1" max="8" value="' + Number(cfg.threads) + '" /></label>' +
-        '<label class="f">' + esc(t("gpu")) + '<input id="cngl" type="number" min="0" max="999" value="' + Number(cfg.ngl) + '" /></label>' +
-        '<label class="f">' + esc(t("ctx")) + '<input id="cctx" type="number" min="0" step="1024" value="' + Number(cfg.ctx) + '" placeholder="0 = ' + esc(t("auto")) + '" /></label>' +
-        '<button class="ghost" type="button" id="saveadv">' + esc(t("saveDevice")) + '</button></details>' +
-    '</article>' +
-    (cfg.engineOk ? "" : '<article class="plate"><p class="sec">' + esc(t("engine")) + '</p><ol class="steps">' + t("engineSteps").map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") + '</ol>' +
-      (state.engineMsg ? '<p class="muted" role="status">' + esc(state.engineMsg) + '</p>' : '') +
-      '<div class="btnrow"><button class="btn" type="button" id="installengine"' + (state.engineChecking ? " disabled" : "") + '>' + esc(state.engineChecking ? t("engineChecking") : t("installEngine")) + '</button></div></article>');
-  const fam = '<article class="plate"><p class="sec">' + esc(t("famMode")) + '</p><p class="muted">' + esc(t("famUses")) + '</p>' + engineLine() +
-      (state.engine === "off" ? '<button class="btn" type="button" id="enginego">' + esc(t("startChat")) + '</button>' : "") +
-      '<button class="ghost" type="button" data-openpkg="com.meridian.chat">Meridian Chat</button></article>';
-  return win(t("modelTitle"),
-    '<div class="stack">' +
-      '<article class="plate"><p class="sec">' + esc(t("modeLabel")) + '</p><div class="seg">' +
-        '<button class="ghost' + (cfg.mode !== "solo" ? " on" : "") + '" type="button" data-cmode="auto">' + esc(t("modeAuto")) + '</button>' +
-        '<button class="ghost' + (cfg.mode === "solo" ? " on" : "") + '" type="button" data-cmode="solo">' + esc(t("modeSolo")) + '</button></div></article>' +
-      (isFamily() ? fam : solo) +
-      (window.MeridianFamilyUi ? window.MeridianFamilyUi.plate(SELF_PKG) : "") +
-    '</div>');
+  const device = '<article class="plate"><p class="sec">' + esc(t("device")) + '</p>' +
+    kv(t("phone"), ph.name || "—") + kv(t("ram"), ph.ram ? ph.ram + " GB" : "—") + kv(t("chip"), ph.chip || "—") +
+    '<p class="muted">' + esc(cfg.phone ? t("notRight") : t("detected")) + '</p>' +
+    '<details><summary>' + esc(t("notRight")) + '</summary>' +
+    '<label class="f">' + esc(t("phoneName")) + '<input id="phname" value="' + esc(ph.name) + '" /></label>' +
+    '<label class="f">' + esc(t("ram")) + '<select id="phram">' + RAM_STEPS.map(function (r) { return '<option value="' + r + '"' + (r === ph.ram ? " selected" : "") + '>' + r + ' GB</option>'; }).join("") + '</select></label>' +
+    '<label class="f">' + esc(t("chip")) + '<input id="phchip" value="' + esc(ph.chip) + '" /></label>' +
+    '<div class="btnrow"><button class="ghost" type="button" id="savephone">' + esc(t("saveDevice")) + '</button><button class="ghost" type="button" id="autophone">' + esc(t("auto")) + '</button></div></details></article>';
+  const model = '<article class="plate"><p class="sec">Local model</p><p class="muted">No model catalogue or automatic downloads. Select a .gguf file already stored on this phone.</p>' +
+    '<div class="btnrow"><button class="btn" type="button" id="scanmodels">' + esc(t("findModels")) + '</button></div>' +
+    (state.scan.msg ? '<p class="muted">' + esc(state.scan.msg) + '</p>' : '') +
+    (state.scan.list.length ? '<div class="list">' + state.scan.list.map(function (f, i) { return '<button class="row" type="button" data-usescan="' + i + '"><span><b>' + esc(f.path.split("/").pop()) + '</b><br><span class="muted">' + gb(f.bytes) + '</span></span><span class="pill">' + esc(t("useThis")) + '</span></button>'; }).join("") + '</div>' : '') +
+    '<details' + (state.pickedModel ? " open" : "") + '><summary>' + esc(t("orPick")) + '</summary><button class="ghost" type="button" id="pickmodel">' + esc(t("pickModel")) + '</button>' +
+    (state.pickedModel ? '<p class="muted">' + esc(state.pickedModel.name) + '</p><label class="f">' + esc(t("pathLabel")) + '<input id="mpath" autocapitalize="off" spellcheck="false" value="' + esc(state.pickedModel.path || "") + '" /></label><button class="btn" type="button" id="usemodel">' + esc(t("useModel")) + '</button>' : "") +
+    '</details></article>';
+  const active = '<article class="plate"><p class="sec">Single NullCloud server · 127.0.0.1:8083</p>' + engineLine() +
+    '<div class="btnrow"><button class="btn" type="button" id="enginego">' + esc(state.engine === "off" ? t("start") : t("stop")) + '</button></div>' +
+    '<details><summary>' + esc(t("advanced")) + '</summary>' +
+    '<label class="f">' + esc(t("threads")) + '<input id="cthreads" type="number" min="1" max="8" value="' + Number(cfg.threads) + '" /></label>' +
+    '<label class="f">' + esc(t("gpu")) + '<input id="cngl" type="number" min="0" max="999" value="' + Number(cfg.ngl) + '" /></label>' +
+    '<label class="f">' + esc(t("ctx")) + '<input id="cctx" type="number" min="0" step="1024" value="' + Number(cfg.ctx) + '" /></label>' +
+    '<button class="ghost" type="button" id="saveadv">' + esc(t("saveDevice")) + '</button></details></article>';
+  const install = cfg.engineOk ? "" : '<article class="plate"><p class="sec">' + esc(t("engine")) + '</p><ol class="steps">' + t("engineSteps").map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") + '</ol>' +
+    (state.engineMsg ? '<p class="muted" role="status">' + esc(state.engineMsg) + '</p>' : '') +
+    '<div class="btnrow"><button class="btn" type="button" id="installengine"' + (state.engineChecking ? " disabled" : "") + '>' + esc(state.engineChecking ? t("engineChecking") : t("installEngine")) + '</button></div></article>';
+  return win(t("modelTitle"), '<div class="stack">' + device + model + active + install + '</div>');
 }
 function seg(key, opts) {
   return '<div class="seg">' + opts.map(function (o) { return '<button class="ghost' + (String(prefs[key]) === String(o[0]) ? " on" : "") + '" type="button" data-pref="' + key + '" data-val="' + o[0] + '">' + esc(o[1]) + '</button>'; }).join("") + '</div>';
