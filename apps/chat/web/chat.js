@@ -1266,7 +1266,10 @@ function saveLessons(reply, question, ids) {
       try {
         if (window.MeridianLearn && text) window.MeridianLearn.save({ title: text.slice(0, 120), intent: String(question).trim().slice(0, 600) || text,
           context: "LESSON written by the model in Meridian Chat. Branch " + br + "; cards: " + (ids.join(", ") || "none") + ".",
-          method: text, sources: [], category: "branch-" + br, grade: "E0", from: "lesson" }, LEARN_IO);
+          method: text, sources: [], category: "branch-" + br, grade: "E0", from: "lesson",
+          /* 2.6.58: a lesson is the same card whatever question brought it up: its branch and its text are its fingerprint
+             (title + intent made every new question a duplicate of the same lesson) */
+          fp: "lesson|" + br + "|" + text.toLowerCase().replace(/\s+/g, " ").trim().slice(0, 300) }, LEARN_IO);
       } catch (e) {}
     });
     if (err && !saved) toast("Lesson not saved: " + err);
@@ -1435,7 +1438,7 @@ function startTurn(history, seat) {
      (the native agent sends its own first) gets them at the top of the first user message instead, with no label. */
   const inUser = !!(isLocalSeat && lm && lm.sysInUser);
   if (brief) messages.unshift({ role: "system", content: brief });
-  const learn = (isLocalSeat ? (!lm || (paramsOf(lm) >= 4 && !small)) : true) && turnPayload && /Skill cards for this message|Web results \(|Recipe from the shared library|Dictionary entry/.test(turnPayload.text || "");
+  const learn = (isLocalSeat ? (!lm || (paramsOf(lm) >= 4 && !small)) : true) && turnPayload && /Skill cards for this message|ICM router:|Web results \(|Recipe from the shared library|Dictionary entry/.test(turnPayload.text || "");   /* 2.6.58: cards picked by the router (a41020e) count too */
   for (let i = messages.length - 1; i >= 0; i--) {
     if (messages[i].role !== "user") continue;
     let text = messages[i].content;

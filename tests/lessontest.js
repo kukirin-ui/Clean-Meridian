@@ -49,7 +49,9 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
   ok(!/LESSON \[5\]/.test(shown), "the LESSON line is not shown in the answer");
 
   r = await ask("My Termux build stops when the screen is off, why?", "Same cause as before.\n\nLESSON [5]: " + LESSON);
-  ok(r.learned.length === 1 && r.learned[0].uses === 2, "the same lesson again improves the card, no duplicate", "cards=" + r.learned.length + " uses=" + (r.learned[0] || {}).uses);
+  /* uses is counted per app since the shared library (meridian-learn.js): { chat: 2 } */
+  const usesOf = c => c && c.uses && typeof c.uses === "object" ? Object.values(c.uses).reduce((a, b) => a + b, 0) : (c || {}).uses;
+  ok(r.learned.length === 1 && usesOf(r.learned[0]) === 2, "the same lesson again improves the card, no duplicate", "cards=" + r.learned.length + " uses=" + JSON.stringify((r.learned[0] || {}).uses));
 
   r = await ask("Hello there, tell me about llama.cpp threads", "Use as many threads as fast cores.\n\nLESSON [1.2]: Set llama threads to the number of fast cores you pin.");
   ok(r.learned.length === 2 && r.learned[0].category === "branch-1.2", "a different lesson is a second card in its own branch", JSON.stringify(r.learned.map(c => c.category)));

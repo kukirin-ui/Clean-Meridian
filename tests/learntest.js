@@ -59,9 +59,10 @@ function fakes(ddg) {
   ok(r.learned.length === 1 && r.learned[0].grade === "E1" && r.learned[0].sources.join() === "https://example.org/a", "learned card saved, cited source only, E1", JSON.stringify(r.learned.map(c => [c.id, c.grade, c.category, c.sources])));
   ok(r.files.some(f => /meridian-library\/learned\/general\/.+\.md$/.test(f)) && r.files.some(f => /learned\/INDEX\.md$/.test(f)), "card and INDEX.md written to ~/meridian-library/learned", r.files.join(" "));
 
-  // 2. a skill card matches ("level" -> U-31) but is guidance only: it goes to the model and the search still runs
-  r = await ask("What is the boiling point of ethanol at sea level?", ["Ethanol boils at about 78 °C at sea level [1][2]."]);
-  ok(/Skill cards for this message/.test(r.reqs[0] || ""), "ethanol: the skill card still goes to the model");
+  // 2. a skill card matches (explained simply -> U-31, picked by the ICM router since a41020e) but is guidance only: it goes to
+  //    the model and the search still runs ("sea level" alone no longer pulls U-31: the router reads the task, not one word)
+  r = await ask("What is the boiling point of ethanol at sea level, explained simply for a child?", ["Ethanol boils at about 78 °C at sea level [1][2]."]);
+  ok(/ICM router:/.test(r.reqs[0] || "") && /U-31/.test(r.reqs[0] || ""), "ethanol: the skill card still goes to the model");
   ok(r.web === 1 && /No recipe card covers this question/.test(r.reqs[0] || ""), "ethanol: the skill card does not block the search", "searches=" + r.web);
   ok(r.learned.length === 2 && r.learned[0].grade === "E2", "ethanol: learned card saved with two cited sources, E2", JSON.stringify(r.learned.map(c => [c.id, c.grade])));
 
