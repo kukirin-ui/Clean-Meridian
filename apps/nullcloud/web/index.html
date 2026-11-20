@@ -534,8 +534,8 @@ html:root #clock { white-space: nowrap; }
 <script>
 "use strict";
 /* NullCloud v16. Offline reading assistant.
-   Standalone: NullCloud runs its own model (llama-server on 127.0.0.1:8083 in Termux).
-   Family: NullCloud starts its selected Chat model (or reading model) independently on 8083; Chat's own 8080/8081/8082 servers remain untouched.
+   Standalone: NullCloud runs its own model (llama-server on 127.0.0.1:8084 in Termux).
+   Family: NullCloud starts its selected Chat model (or reading model) independently on 8084; Chat's own 8080/8081/8082 servers remain untouched.
    Pages are fetched by the phone, read by the phone and answered by a model on the phone. */
 const Phone = window.MeridianPhone || null;
 const NC = window.NC || null;
@@ -738,8 +738,8 @@ function readBrain() {
 function isFamily() { return cfg.mode !== "solo" && !!state.brain; }
 function endpoint() {
   /* NullCloud always owns its inference endpoint. Family mode starts Chat's selected
-     reading model (or its active model as fallback) on 8083, never on Chat's ports. */
-  return "http://127.0.0.1:8083/v1";
+     reading model (or its active model as fallback) on 8084, never on Chat's ports. */
+  return "http://127.0.0.1:8084/v1";
 }
 function serverRoot() { return endpoint().replace(/\/v1$/, ""); }
 
@@ -890,10 +890,10 @@ function checkEngine() {
   if (before !== state.engine && (state.view === "home" || state.view === "tools")) render();
 }
 function shq(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'"; }
-/* NullCloud owns port 8083. Starts and stops target only a llama-server whose command line
-   contains --port 8083; Chat's 8080/8081/8082 model processes are left untouched.
+/* NullCloud owns port 8084. Starts and stops target only a llama-server whose command line
+   contains --port 8084; Chat's 8080/8081/8082 model processes are left untouched.
    The job waits for /health and answers READY, or FAIL with the end of the log. */
-/* kill (optional): custom shell line to stop the previous NullCloud server on 8083. */
+/* kill (optional): custom shell line to stop the previous NullCloud server on 8084. */
 function startScript(file, mmproj, port, ctx, ngl, threads, log, minBuild, kill) {
   return "F=" + shq(file) + "; [ -r \"$F\" ] || { echo \"MISSING $F\"; exit 2; }\n" +
     "command -v llama-server >/dev/null || { echo NOENGINE; exit 3; }\n" +
@@ -907,14 +907,14 @@ function startScript(file, mmproj, port, ctx, ngl, threads, log, minBuild, kill)
 }
 function soloScript(m) {
   const pre = presetOf(m);
-  return startScript(m.path, "", 8083, cfg.ctx || m.ctx || 4096, cfg.ngl, cfg.threads, "\"$HOME/.nullcloud-llm.log\"", pre ? pre.minBuild : 0,
-    "for p in $(pgrep -x llama-server); do tr '\\0' ' ' < /proc/$p/cmdline | grep -q -- '--port 8083' && kill $p; done\n");
+  return startScript(m.path, "", 8084, cfg.ctx || m.ctx || 4096, cfg.ngl, cfg.threads, "\"$HOME/.nullcloud-llm.log\"", pre ? pre.minBuild : 0,
+    "for p in $(pgrep -x llama-server); do tr '\\0' ' ' < /proc/$p/cmdline | grep -q -- '--port 8084' && kill $p; done\n");
 }
 function familyScript(b, tune) {
   const tu = tune || {};
-  /* NullCloud's reading model runs beside Chat on 8083; Chat's 8080/8081/8082 servers remain untouched. */
-  return startScript(b.file, b.mmproj || "", 8083, tu.ctx || b.ctx || 8192, tu.ngl == null ? 99 : tu.ngl, tu.threads || 2, "\"$HOME/.nullcloud-llm.log\"", 0,
-    "for p in $(pgrep -x llama-server); do tr '\\0' ' ' < /proc/$p/cmdline | grep -q -- '--port 8083' && kill $p; done\n");
+  /* NullCloud's reading model runs beside Chat on 8084; Chat's 8080/8081/8082 servers remain untouched. */
+  return startScript(b.file, b.mmproj || "", 8084, tu.ctx || b.ctx || 8192, tu.ngl == null ? 99 : tu.ngl, tu.threads || 2, "\"$HOME/.nullcloud-llm.log\"", 0,
+    "for p in $(pgrep -x llama-server); do tr '\\0' ' ' < /proc/$p/cmdline | grep -q -- '--port 8084' && kill $p; done\n");
 }
 /* Chat's model for reading pages: "reading" since Chat 2.6.7 ("reader" is now Chat's pipeline server); older Chat sent it as "reader" with a file */
 function readingOf(b) { return b && b.reading && b.reading.file ? b.reading : b && b.reader && b.reader.file ? b.reader : null; }
@@ -932,7 +932,7 @@ function ensureReader() {
     startJob(familyScript(rd, b.tune), function (ok) { resolve(ok); });
   });
 }
-const STOP_SOLO = "for p in $(pgrep -x llama-server); do tr '\\0' ' ' < /proc/$p/cmdline | grep -q -- '--port 8083' && kill $p; done; echo stopped";
+const STOP_SOLO = "for p in $(pgrep -x llama-server); do tr '\\0' ' ' < /proc/$p/cmdline | grep -q -- '--port 8084' && kill $p; done; echo stopped";
 function termuxToast(r) { const map = { sent: "t_sent", asking: "t_asking", denied: "t_denied", "no-termux": "t_no", blocked: "t_blocked" }; toast(t(map[r] || "t_sent")); }
 window.ncTermuxResult = function (r, job) {
   if (r !== "sent") { termuxToast(r); if (job) { state.engine = "off"; render(); } return; }
