@@ -83,6 +83,89 @@ public final class Data {
         if (b.getString("v") == null) return "{\"ok\":false,\"old\":true,\"why\":\"Meridian Core is older than this app: update Core\"}";
         return b.getString("v");
     }
+    /**
+     * 3.0.00: Core's Mind (window.MeridianMind, shared/web/meridian-mind.js). op: put, query, outcome, trust, stats; json: the
+     * arguments. Core answers JSON ({ok, ...} or {ok:false, why}); "" when Core did not answer (not installed, older Core).
+     */
+    @JavascriptInterface public String mind(String op, String json) {
+        if (op == null || !op.matches("[a-z]{1,16}")) return "{\"ok\":false,\"why\":\"unknown Mind method\"}";
+        Bundle b = call("mind." + op, "mind", null, json == null ? "{}" : json);
+        return b == null || b.getString("v") == null ? "" : b.getString("v");
+    }
+
+    /* 3.0.00: the castle of mirrors. Core's knowledge is one read-only shared memory region (MindService); this app maps it
+       and reads it in place, no copy kept. The binding is released as soon as the region is mapped, so this app never keeps
+       Core running; the mapping stays valid on its own. */
+    private static Object mirrorMem;                 /* android.os.SharedMemory (API 27+) */
+    private static java.nio.ByteBuffer mirrorBuf;
+
+    /**
+     * The mirror's payload (JSON: version, cards, docs, arms, trust), read under Core's sequence lock so it is never half a
+     * version. want: the version tlm.mind announced (0 = any): when the mapped region is older (Core restarted and made a new
+     * one), the region is fetched again. "" when there is no Core, no mirror yet, or Android is older than 8.1.
+     */
+    @JavascriptInterface public String mirror(String want) {
+        if (android.os.Build.VERSION.SDK_INT < 27) return "";
+        int w = 0;
+        try { w = Integer.parseInt(want == null ? "0" : want.trim()); } catch (NumberFormatException e) { w = 0; }
+        synchronized (Data.class) {
+            String got = mirrorBuf == null ? null : readMirror(mirrorBuf);
+            if (got != null && (w == 0 || mirrorVersion(mirrorBuf) >= w)) return got;
+            if (!mapMirror()) return got == null ? "" : got;
+            got = readMirror(mirrorBuf);
+            return got == null ? "" : got;
+        }
+    }
+
+    private boolean mapMirror() {
+        final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+        final android.os.IBinder[] got = new android.os.IBinder[1];
+        android.content.ServiceConnection sc = new android.content.ServiceConnection() {
+            public void onServiceConnected(android.content.ComponentName n, android.os.IBinder b) { got[0] = b; done.countDown(); }
+            public void onServiceDisconnected(android.content.ComponentName n) { }
+        };
+        android.content.Intent i = new android.content.Intent().setComponent(new android.content.ComponentName("com.meridian.core", "com.meridian.core.mind.MindService"));
+        boolean bound = false;
+        android.os.Parcel d = android.os.Parcel.obtain(), r = android.os.Parcel.obtain();
+        try {
+            bound = ctx.bindService(i, sc, android.content.Context.BIND_AUTO_CREATE);
+            if (!bound || !done.await(3000, java.util.concurrent.TimeUnit.MILLISECONDS) || got[0] == null) return false;
+            d.writeInterfaceToken("com.meridian.core.mind.IMind");
+            got[0].transact(1, d, r, 0);
+            r.readException();
+            if (r.readInt() != 1) return false;
+            android.os.SharedMemory m = r.readParcelable(android.os.SharedMemory.class.getClassLoader());
+            if (m == null) return false;
+            java.nio.ByteBuffer b = m.mapReadOnly();
+            b.order(java.nio.ByteOrder.LITTLE_ENDIAN);
+            if (b.getInt(0) != 0x4D52444E) return false;
+            if (mirrorMem != null) { try { ((android.os.SharedMemory) mirrorMem).close(); } catch (Throwable t) { } }
+            mirrorMem = m; mirrorBuf = b;
+            return true;
+        } catch (Throwable t) {
+            return false;
+        } finally {
+            d.recycle(); r.recycle();
+            if (bound) { try { ctx.unbindService(sc); } catch (Throwable t) { } }
+        }
+    }
+
+    private static int mirrorVersion(java.nio.ByteBuffer b) { return b.getInt(12); }
+
+    /** Sequence lock: read seq, the payload, seq again; the same even seq means a whole version. A few tries, then give up. */
+    private static String readMirror(java.nio.ByteBuffer b) {
+        for (int tries = 0; tries < 8; tries++) {
+            int s1 = b.getInt(4);
+            if ((s1 & 1) == 1) { Thread.yield(); continue; }
+            int len = b.getInt(8);
+            if (len <= 0 || len > b.capacity() - 16) return null;
+            byte[] p = new byte[len];
+            for (int i = 0; i < len; i++) p[i] = b.get(16 + i);
+            if (b.getInt(4) == s1) return new String(p, java.nio.charset.StandardCharsets.UTF_8);
+        }
+        return null;
+    }
+
     @JavascriptInterface public String clear(String ns) { return call("clear", ns, null, null) != null ? "ok" : ""; }
 
     @JavascriptInterface

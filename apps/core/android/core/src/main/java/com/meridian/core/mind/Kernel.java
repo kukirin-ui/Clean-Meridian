@@ -1,0 +1,336 @@
+package com.meridian.core.mind;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Random;
+
+/**
+ * 3.0.00: the Learning Kernel. The suite's shared learning primitives, written once, used by every learner through Core.
+ * Pure Java (no Android), so the math is tested on any JVM.
+ *
+ *   Trust     the five evidence labels and how a record moves between them
+ *   Arm       Beta-Bernoulli with a forgetting factor; Thompson sampling chooses, the mean ranks
+ *   Ranker    one Arm per (action, context bucket)
+ *   Detector  EWMA baseline + two-sided CUSUM: "this metric has moved", not "this value is high"
+ *   Text      tokens, PATH abstraction (numbers, hex, paths, strings become slots), BM25, TF-IDF cosine, SimHash
+ *   Unify     anti-unification: two concrete texts that worked become one rule with holes, plus the guard that accepts it
+ *
+ * No model anywhere: a model may add candidates to a Ranker, never decide.
+ */
+public final class Kernel {
+    private Kernel() { }
+
+    /* ---------------------------------------------------------------- Trust */
+
+    /** Evidence labels, weakest first. A record only moves up on new evidence and moves down when a check fails. */
+    public enum Trust {
+        UNVERIFIED, INFERRED, SOURCE, OBSERVED, VERIFIED;
+
+        public static Trust of(String s) {
+            if (s == null) return UNVERIFIED;
+            try { return valueOf(s.trim().toUpperCase(Locale.ROOT)); } catch (IllegalArgumentException e) { return UNVERIFIED; }
+        }
+
+        /**
+         * evidence: "verify-pass" (a test or measurement passed), "verify-fail", "measured" (observed directly),
+         * "source" (taken from a documented source), "inferred" (concluded from other records), "confirm" (another app
+         * independently reached the same record). Returns the new label.
+         */
+        public Trust after(String evidence) {
+            if (evidence == null) return this;
+            switch (evidence) {
+                case "verify-pass": return VERIFIED;
+                case "verify-fail": return this == VERIFIED || this == OBSERVED ? INFERRED : UNVERIFIED;
+                case "measured": return max(this, OBSERVED);
+                case "source": return max(this, SOURCE);
+                case "inferred": return max(this, INFERRED);
+                case "confirm": return this == UNVERIFIED ? INFERRED : this == INFERRED || this == SOURCE ? OBSERVED : this;
+                default: return this;
+            }
+        }
+
+        private static Trust max(Trust a, Trust b) { return a.ordinal() >= b.ordinal() ? a : b; }
+    }
+
+    /* ---------------------------------------------------------------- Arm and Ranker */
+
+    /** Beta(alpha, beta) belief that an action succeeds. lambda in (0,1]: older outcomes weigh less (1 = never forget). */
+    public static final class Arm {
+        public double alpha, beta;
+        public final double lambda;
+        public long n;
+
+        public Arm(double lambda) { this(1, 1, lambda); }
+        public Arm(double alpha, double beta, double lambda) {
+            if (!(lambda > 0 && lambda <= 1)) throw new IllegalArgumentException("lambda must be in (0,1]");
+            this.alpha = alpha; this.beta = beta; this.lambda = lambda;
+        }
+
+        /** reward in [0,1]: 1 verified success, 0 verified failure, in between for a partial result. */
+        public void update(double reward) {
+            double r = Math.max(0, Math.min(1, reward));
+            alpha = lambda * alpha + r;
+            beta = lambda * beta + (1 - r);
+            /* the prior Beta(1,1) is the floor: forgetting never makes the belief more certain than knowing nothing */
+            if (alpha < 1e-3) alpha = 1e-3;
+            if (beta < 1e-3) beta = 1e-3;
+            n++;
+        }
+
+        public double mean() { return alpha / (alpha + beta); }
+
+        public double sample(Random rnd) {
+            double x = gamma(alpha, rnd), y = gamma(beta, rnd);
+            return x + y == 0 ? 0.5 : x / (x + y);
+        }
+    }
+
+    /** Marsaglia-Tsang gamma sampler; shape below 1 uses the boost x * U^(1/shape). */
+    static double gamma(double shape, Random rnd) {
+        if (shape < 1) return gamma(shape + 1, rnd) * Math.pow(rnd.nextDouble(), 1 / shape);
+        double d = shape - 1.0 / 3, c = 1 / Math.sqrt(9 * d);
+        while (true) {
+            double x, v;
+            do { x = rnd.nextGaussian(); v = 1 + c * x; } while (v <= 0);
+            v = v * v * v;
+            double u = rnd.nextDouble();
+            if (u < 1 - 0.0331 * x * x * x * x) return d * v;
+            if (Math.log(u) < 0.5 * x * x + d * (1 - v + Math.log(v))) return d * v;
+        }
+    }
+
+    /** One Arm per action and context bucket ("template-7|python:ImportError"). */
+    public static final class Ranker {
+        private final Map<String, Arm> arms = new HashMap<>();
+        private final double lambda;
+
+        public Ranker(double lambda) { this.lambda = lambda; }
+
+        public Arm arm(String action, String ctx) { return arms.computeIfAbsent(key(action, ctx), k -> new Arm(lambda)); }
+        public void update(String action, String ctx, double reward) { arm(action, ctx).update(reward); }
+
+        /** Thompson sampling: the candidate whose sampled success is highest. Explores what is uncertain, exploits what works. */
+        public String choose(Collection<String> candidates, String ctx, Random rnd) {
+            String best = null; double top = -1;
+            for (String a : candidates) {
+                double s = arm(a, ctx).sample(rnd);
+                if (s > top) { top = s; best = a; }
+            }
+            return best;
+        }
+
+        /** Candidates by believed success, best first (for showing a list; choose() is for acting). */
+        public List<String> rank(Collection<String> candidates, String ctx) {
+            List<String> out = new ArrayList<>(candidates);
+            out.sort((a, b) -> Double.compare(arm(b, ctx).mean(), arm(a, ctx).mean()));
+            return out;
+        }
+
+        public Map<String, Arm> arms() { return arms; }
+
+        static String key(String action, String ctx) { return action + "|" + (ctx == null ? "" : ctx); }
+    }
+
+    /* ---------------------------------------------------------------- Detector */
+
+    /**
+     * Has a metric moved? EWMA keeps the baseline (mean and variance); CUSUM adds up standardised deviations beyond a slack k
+     * and says "up" or "down" once the sum passes h. Ignores single spikes, catches a sustained shift (throttling onset,
+     * a slower boot after an update). warmup: samples before it may speak.
+     */
+    public static final class Detector {
+        private final double alpha, k, h; private final int warmup;
+        private double mean, var, up, down; private int n;
+
+        public Detector(double alpha, double k, double h, int warmup) { this.alpha = alpha; this.k = k; this.h = h; this.warmup = warmup; }
+        public Detector() { this(0.05, 0.5, 5, 20); }
+
+        /** +1 the metric shifted up, -1 down, 0 no change. After a signal the sums restart, so one shift signals once. */
+        public int add(double x) {
+            n++;
+            if (n == 1) { mean = x; var = 0; return 0; }
+            double sd = Math.sqrt(var), z = sd > 1e-9 ? (x - mean) / sd : 0;
+            int signal = 0;
+            if (n > warmup) {
+                up = Math.max(0, up + z - k);
+                down = Math.max(0, down - z - k);
+                if (up > h) { signal = 1; up = 0; down = 0; }
+                else if (down > h) { signal = -1; up = 0; down = 0; }
+            }
+            double d = x - mean;
+            mean += alpha * d;
+            var = (1 - alpha) * (var + alpha * d * d);
+            return signal;
+        }
+
+        public double mean() { return mean; }
+        public double sd() { return Math.sqrt(var); }
+        public int count() { return n; }
+    }
+
+    /* ---------------------------------------------------------------- Text */
+
+    public static final class Text {
+        private Text() { }
+
+        /** Lower-case letter/digit runs (any script); underscores and dots inside identifiers split. */
+        public static List<String> tokens(String s) {
+            List<String> out = new ArrayList<>();
+            if (s == null) return out;
+            StringBuilder b = new StringBuilder();
+            for (int i = 0; i < s.length(); ) {
+                int cp = s.codePointAt(i);
+                if (Character.isLetterOrDigit(cp)) b.appendCodePoint(Character.toLowerCase(cp));
+                else if (b.length() > 0) { out.add(b.toString()); b.setLength(0); }
+                i += Character.charCount(cp);
+            }
+            if (b.length() > 0) out.add(b.toString());
+            return out;
+        }
+
+        /**
+         * PATH abstraction: the concrete parts of an error or a command become typed slots, so two failures that differ only in
+         * a line number, an address or a file name look the same. Order matters: strings, then paths, then hex, then numbers.
+         */
+        public static String abstractPath(String s) {
+            if (s == null) return "";
+            return s.replaceAll("\"[^\"\\n]{0,200}\"|'[^'\\n]{0,200}'", "<S>")
+                    .replaceAll("(?:[A-Za-z]:)?(?:[~.]?/[\\w.@+-]+)+/?", "<P>")
+                    .replaceAll("\\b0x[0-9a-fA-F]+\\b", "<H>")
+                    .replaceAll("\\b\\d+(?:\\.\\d+)?\\b", "<N>");
+        }
+
+        /** BM25 of one document for a query. df: document frequency per token; n: documents; avgdl: average length. */
+        public static double bm25(List<String> query, List<String> doc, Map<String, Integer> df, int n, double avgdl) {
+            final double k1 = 1.2, b = 0.75;
+            Map<String, Integer> tf = counts(doc);
+            double s = 0, dl = doc.size();
+            for (String q : query) {
+                Integer f = tf.get(q);
+                if (f == null) continue;
+                int nq = df.getOrDefault(q, 0);
+                double idf = Math.log(1 + (n - nq + 0.5) / (nq + 0.5));
+                s += idf * f * (k1 + 1) / (f + k1 * (1 - b + b * dl / Math.max(1e-9, avgdl)));
+            }
+            return s;
+        }
+
+        /** TF-IDF cosine between two token lists; idf from df over n documents (a token never seen counts as rare). */
+        public static double cosine(List<String> a, List<String> b, Map<String, Integer> df, int n) {
+            Map<String, Integer> ta = counts(a), tb = counts(b);
+            double dot = 0, na = 0, nb = 0;
+            for (Map.Entry<String, Integer> e : ta.entrySet()) {
+                double w = e.getValue() * idf(e.getKey(), df, n);
+                na += w * w;
+                Integer o = tb.get(e.getKey());
+                if (o != null) dot += w * o * idf(e.getKey(), df, n);
+            }
+            for (Map.Entry<String, Integer> e : tb.entrySet()) { double w = e.getValue() * idf(e.getKey(), df, n); nb += w * w; }
+            return na == 0 || nb == 0 ? 0 : dot / Math.sqrt(na * nb);
+        }
+
+        static double idf(String t, Map<String, Integer> df, int n) { return Math.log(1 + (n + 1.0) / (df.getOrDefault(t, 0) + 1.0)); }
+
+        public static Map<String, Integer> counts(List<String> toks) {
+            Map<String, Integer> m = new HashMap<>();
+            for (String t : toks) m.merge(t, 1, Integer::sum);
+            return m;
+        }
+
+        /** 64-bit SimHash of a token list: near-duplicate texts differ in few bits. */
+        public static long simhash(List<String> toks) {
+            int[] v = new int[64];
+            for (String t : toks) {
+                long h = fnv(t);
+                for (int i = 0; i < 64; i++) v[i] += ((h >>> i) & 1) == 1 ? 1 : -1;
+            }
+            long out = 0;
+            for (int i = 0; i < 64; i++) if (v[i] > 0) out |= 1L << i;
+            return out;
+        }
+
+        public static int hamming(long a, long b) { return Long.bitCount(a ^ b); }
+
+        /** Near duplicates: 3 bits of 64 or fewer apart (the usual threshold for SimHash dedup). */
+        public static boolean nearDuplicate(String a, String b) { return hamming(simhash(tokens(a)), simhash(tokens(b))) <= 3; }
+
+        static long fnv(String s) {
+            long h = 0xcbf29ce484222325L;
+            for (int i = 0; i < s.length(); i++) { h ^= s.charAt(i); h *= 0x100000001b3L; }
+            return h;
+        }
+    }
+
+    /* ---------------------------------------------------------------- Unify */
+
+    /**
+     * Anti-unification on token sequences. generalize("pip install numpy==1.2", "pip install pandas==2.0") gives
+     * "pip install ?1 ?2" style rules: the shared tokens stay, each differing run becomes one hole. A rule is only worth
+     * keeping when most of it is shared (accept()), and it must still match every case it was mined from (the guard).
+     */
+    public static final class Unify {
+        private Unify() { }
+
+        public static final String HOLE = "\u2047";   /* ⁇: a hole in a mined rule */
+
+        /** The least general pattern of a and b at token level (LCS alignment); differing runs become one HOLE each. */
+        public static List<String> generalize(List<String> a, List<String> b) {
+            int n = a.size(), m = b.size();
+            int[][] L = new int[n + 1][m + 1];
+            for (int i = n - 1; i >= 0; i--)
+                for (int j = m - 1; j >= 0; j--)
+                    L[i][j] = a.get(i).equals(b.get(j)) ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+            List<String> out = new ArrayList<>();
+            int i = 0, j = 0; boolean gap = false;
+            while (i < n && j < m) {
+                if (a.get(i).equals(b.get(j))) { out.add(a.get(i)); i++; j++; gap = false; }
+                else {
+                    if (!gap) { out.add(HOLE); gap = true; }
+                    if (L[i + 1][j] >= L[i][j + 1]) i++; else j++;
+                }
+            }
+            if ((i < n || j < m) && !gap) out.add(HOLE);
+            return out;
+        }
+
+        /** The text bound to each hole when pattern matches s, or null when it does not match. Holes take one or more tokens. */
+        public static List<List<String>> match(List<String> pattern, List<String> s) {
+            List<List<String>> out = new ArrayList<>();
+            return match(pattern, 0, s, 0, out) ? out : null;
+        }
+
+        private static boolean match(List<String> p, int pi, List<String> s, int si, List<List<String>> out) {
+            if (pi == p.size()) return si == s.size();
+            if (!HOLE.equals(p.get(pi))) return si < s.size() && p.get(pi).equals(s.get(si)) && match(p, pi + 1, s, si + 1, out);
+            for (int end = si + 1; end <= s.size(); end++) {
+                out.add(new ArrayList<>(s.subList(si, end)));
+                if (match(p, pi + 1, s, end, out)) return true;
+                out.remove(out.size() - 1);
+            }
+            return false;
+        }
+
+        /** Share of a pattern that is fixed tokens, not holes (0..1). */
+        public static double specificity(List<String> pattern) {
+            if (pattern.isEmpty()) return 0;
+            int fixed = 0;
+            for (String t : pattern) if (!HOLE.equals(t)) fixed++;
+            return (double) fixed / pattern.size();
+        }
+
+        /**
+         * The regression guard for a mined rule: at least minSpecificity of it is fixed, it matches every case it came from,
+         * and it matches none of the cases known to be different (counter-examples). Null = accepted, else the reason.
+         */
+        public static String accept(List<String> pattern, List<List<String>> sources, List<List<String>> counter, double minSpecificity) {
+            if (specificity(pattern) < minSpecificity) return "too general: " + Math.round(specificity(pattern) * 100) + "% fixed";
+            for (List<String> s : sources) if (match(pattern, s) == null) return "does not match a case it was mined from";
+            for (List<String> c : counter) if (match(pattern, c) != null) return "also matches a case that is known to differ";
+            return null;
+        }
+    }
+}

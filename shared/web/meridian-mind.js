@@ -1,0 +1,97 @@
+/* MERIDIAN_MIND  meridian-mind.js: Core's Mind for every family app (3.0.00, pinned per app).
+
+   The castle of mirrors: Core keeps the suite's hot knowledge (cards, skills, context, learner arms, the Trust Ledger head) in
+   one read-only shared memory region. MeridianData.mirror(version) reads it in place; this file parses it once per version and
+   keeps one small index for in-app search. Core announces each new version on the tlm.mind port, so every app sees the same
+   knowledge at the same moment and nothing drifts: there is no copy to go stale.
+
+   Cold knowledge (every stored document and passage) stays in Core's FTS5 database: query() asks Core.
+   Writes go to Core only: put() for knowledge, outcome() for what a learner tried and what the check measured.
+   With no Core (standalone), everything answers empty and the app keeps working on its own.
+
+   MeridianMind.available()            Core's Mind answers
+   MeridianMind.mirror()               the current mirror {version, cards, docs, arms, trust} or null
+   MeridianMind.search(q, n)           in-process BM25 over the mirror's cards (no IPC): [{card, score}]
+   MeridianMind.query(q, opts)         Core's full-text search over everything {ok, hits}
+   MeridianMind.put(rec)               store knowledge {kind, title, body|text, url?, trust?}
+   MeridianMind.outcome(o)             a learner result {learner, action, ctx?, reward 0..1, evidence?, card?}
+   MeridianMind.trust() / stats()      the ledger (recent + verify), counts
+   MeridianMind.onChange(fn)           fn(mirror) on every new version */
+(function () {
+  "use strict";
+  if (window.MeridianMind) return;
+  var W = window, cache = null, index = null, fns = [];
+
+  function D() { try { return W.MeridianData && typeof MeridianData.mind === "function" ? MeridianData : null; } catch (e) { return null; } }
+  function ask(op, args) {
+    var d = D(); if (!d) return { ok: false, why: "Meridian Core is not installed" };
+    var s = ""; try { s = d.mind(op, JSON.stringify(args || {})); } catch (e) { s = ""; }
+    if (!s) return { ok: false, why: "Meridian Core did not answer (is it 3.0.00 or newer?)" };
+    try { return JSON.parse(s); } catch (e) { return { ok: false, why: "bad answer from Core" }; }
+  }
+  function announced() {
+    try { var env = W.MeridianBus && MeridianBus.read("tlm.mind"); return env && env.data ? Number(env.data.version) || 0 : 0; } catch (e) { return 0; }
+  }
+
+  function mirror() {
+    var d = D(); if (!d || typeof d.mirror !== "function") return null;
+    var want = announced();
+    if (cache && (!want || cache.version >= want)) return cache;
+    var s = ""; try { s = d.mirror(String(want)); } catch (e) { s = ""; }
+    if (!s) return cache;
+    try { var m = JSON.parse(s); if (!cache || m.version !== cache.version) { cache = m; index = null; } } catch (e) { }
+    return cache;
+  }
+
+  function toks(s) { return String(s || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").match(/[\p{L}\p{N}]+/gu) || []; }
+
+  /* one BM25 index per mirror version: title words weigh three times body words (the same weighting Core's FTS5 uses) */
+  function build(m) {
+    var docs = [], df = {}, total = 0;
+    (m.cards || []).forEach(function (c) {
+      var tf = {}, len = 0;
+      toks(c.title).forEach(function (w) { tf[w] = (tf[w] || 0) + 3; len += 3; });
+      toks(c.body).forEach(function (w) { tf[w] = (tf[w] || 0) + 1; len++; });
+      Object.keys(tf).forEach(function (w) { df[w] = (df[w] || 0) + 1; });
+      docs.push({ c: c, tf: tf, len: len }); total += len;
+    });
+    return { docs: docs, df: df, n: docs.length || 1, avg: docs.length ? total / docs.length : 1, version: m.version };
+  }
+  var TW = { VERIFIED: 1.6, OBSERVED: 1.45, SOURCE: 1.3, INFERRED: 1.15, UNVERIFIED: 1 };
+  function search(q, n) {
+    var m = mirror(); if (!m) return [];
+    if (!index || index.version !== m.version) index = build(m);
+    var qt = toks(q); if (!qt.length) return [];
+    var k1 = 1.2, b = 0.75, out = [];
+    index.docs.forEach(function (d) {
+      var s = 0;
+      qt.forEach(function (w) {
+        var f = d.tf[w]; if (!f) return;
+        var nq = index.df[w] || 0, idf = Math.log(1 + (index.n - nq + 0.5) / (nq + 0.5));
+        s += idf * f * (k1 + 1) / (f + k1 * (1 - b + b * d.len / index.avg));
+      });
+      if (s > 0) out.push({ card: d.c, score: s * (TW[d.c.trust] || 1) });
+    });
+    out.sort(function (a, b2) { return b2.score - a.score; });
+    return out.slice(0, n || 8);
+  }
+
+  function changed() {
+    var m = mirror();
+    if (m) fns.slice().forEach(function (f) { try { f(m); } catch (e) { } });
+  }
+  try { if (W.MeridianBus) MeridianBus.subscribe("tlm.mind", function () { changed(); }); } catch (e) { }
+
+  W.MeridianMind = {
+    available: function () { return !!D() && ask("stats").ok === true; },
+    mirror: mirror,
+    search: search,
+    query: function (q, o) { o = o || {}; return ask("query", { q: String(q || "").slice(0, 2000), limit: o.limit || 8, kinds: o.kinds }); },
+    put: function (rec) { return ask("put", rec || {}); },
+    outcome: function (o) { return ask("outcome", o || {}); },
+    trust: function (n) { return ask("trust", { limit: n || 20 }); },
+    stats: function () { return ask("stats"); },
+    onChange: function (fn) { if (typeof fn === "function") fns.push(fn); },
+    tokens: toks
+  };
+})();

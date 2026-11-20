@@ -428,6 +428,113 @@
           }
         }
       }
+    },
+    "evr.outcome": {
+      "type": "evr",
+      "owner": "*",
+      "desc": "3.0.00: one learner result (Learning Kernel). Any family app logs what its learner tried, in which context, and what the verifier measured. Core's consolidator turns these into the ranker's counts and trust promotions. reward is 0..1 (1 = verified success). evidence is a short reference (a job id, a test name, a URL), never raw output.",
+      "schema": {
+        "type": "object",
+        "required": [
+          "learner",
+          "action",
+          "reward"
+        ],
+        "properties": {
+          "learner": {
+            "type": "string",
+            "enum": [
+              "core",
+              "chat",
+              "gaming",
+              "parallel",
+              "nullcloud"
+            ]
+          },
+          "action": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "ctx": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "reward": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "evidence": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "card": {
+            "type": "string",
+            "maxLength": 64
+          }
+        }
+      }
+    },
+    "tlm.mind": {
+      "type": "tlm",
+      "owner": "core",
+      "desc": "3.0.00: the castle of mirrors. Core's hot knowledge (cards, skills, context, learner state) lives in one read-only shared memory region that every family app maps (FamilyDataProvider method mind.mirror). This port only says that the mirror changed: its version and which sections, so an app re-reads just those. The knowledge itself is never copied into a port.",
+      "schema": {
+        "type": "object",
+        "required": [
+          "version",
+          "at"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "at": {
+            "type": "number"
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 32
+            }
+          }
+        }
+      }
+    },
+    "tlm.trust": {
+      "type": "tlm",
+      "owner": "core",
+      "desc": "3.0.00: the Trust Ledger's head: how many records, the newest hash and whether the hash chain verified. Records themselves are read with mind.trust.",
+      "schema": {
+        "type": "object",
+        "required": [
+          "records",
+          "head",
+          "ok"
+        ],
+        "properties": {
+          "records": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "head": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "at": {
+            "type": "number"
+          }
+        }
+      }
     }
   }
 }

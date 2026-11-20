@@ -160,6 +160,8 @@ public class FamilyDataProvider extends ContentProvider {
     /** app: the calling family app ("chat"), from the package Android reports; null when it is not one. */
     static Bundle handle(Context ctx, String method, String ns, Bundle x, String app) {
         if (method != null && method.startsWith("lib.")) return LibStore.handle(ctx, method, x, app);
+        /* 3.0.00: Core's Mind (the Knowledge Tree, outcomes, Trust Ledger), the same way: its own database, the caller Android reported */
+        if (method != null && method.startsWith("mind.")) return com.meridian.core.mind.Mind.handle(ctx, method, x, app);
         Bundle out = new Bundle();
         if (ns == null || ns.length() == 0 || ns.length() > 64) { out.putString("err", "namespace"); return out; }
         String k = x == null ? null : x.getString("k"), v = x == null ? null : x.getString("v");

@@ -13,3 +13,6 @@
 # NoSuchMethodException: Connect, Wireless debugging, priority, the readings.
 -keep class app.meridian.core.bridge.** { *; }
 -keep class app.meridian.core.state.** { *; }
+
+# 3.0.00: the bundled SQLite driver is reached through JNI
+-keep class androidx.sqlite.driver.bundled.** { *; }

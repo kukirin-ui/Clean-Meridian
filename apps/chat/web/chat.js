@@ -593,6 +593,7 @@ function renderRoom() {
   h += '<div class="x-msgs" id="msgs">';
   if (!msgs.length && !(busy && live)) {
     h += '<div class="x-empty"><div class="x-orbbig"></div><b>What are we building?</b><p>Attach a screenshot, a file or a whole .zip with +. Pick a project in the menu to give every chat the same instructions and files.</p>'
+      + mindGate()
       + '<div class="x-sugs">' + X.prompts.slice(0, 3).map(function (p) { return '<button type="button" data-xprompt="' + esc(p.id) + '">' + esc(p.title) + '</button>'; }).join("") + '</div></div>';
   }
   const copyBtn = function (i, cls) { return '<div class="x-acts' + cls + '"><button type="button" class="x-act" data-xcopymsg="' + i + '" aria-label="Copy message">' + svg("copy") + '<span>Copy</span></button></div>'; };
@@ -602,7 +603,7 @@ function renderRoom() {
       h += '<div class="x-me' + (m.tool ? " tool" : "") + '">' + (att ? '<div class="x-att">' + att + '</div>' : "") + esc(m.shown != null ? m.shown : m.content).replace(/\n/g, "<br>") + '</div>' + copyBtn(i, " me");
     } else {
       h += '<div class="x-ai"><div class="x-who"><span class="x-dot"></span>' + esc(m.seat || seatName(cfg.activeSeat)) + '</div><div class="x-body">' + md(m.content) + '</div>' + doctorBtn(m, i) + openBtns(m) + cmdBtns(m)
-        + ((m.mesh || (m.skills || []).length || (m.web || []).length || (m.recipes || []).length) ? '<div class="x-meta">' + (m.mesh ? '<span class="x-chip p"><i></i>' + esc(m.mesh) + '</span>' : '') + (m.recipes || []).map(function (id) { const r = LIB.items.find(function (x) { return x.id === id; }); return '<span class="x-chip p"><i></i>Recipe ' + esc(id + (r ? " " + r.title : "")) + '</span>'; }).join("") + (m.skills || []).map(function (id) { const c = (window.SKILL_CARDS || {})[id] || (/^L-/.test(id) ? learnedAll().find(function (x) { return x.id === id; }) : null); return '<span class="x-chip s"><i></i>' + esc(id + (c ? " " + c.title : "")) + '</span>'; }).join("") + (m.web || []).map(function (w, i) { return '<button type="button" class="x-chip f" data-xurl="' + esc(w.u) + '"><i></i>[' + (i + 1) + '] ' + esc(String(w.t || w.u).slice(0, 40)) + '</button>'; }).join("") + '</div>' : '')
+        + ((m.mesh || m.route || (m.skills || []).length || (m.web || []).length || (m.recipes || []).length) ? '<div class="x-meta">' + (window.ChatMind ? ChatMind.chips(m, i) : '') + (m.mesh ? '<span class="x-chip p"><i></i>' + esc(m.mesh) + '</span>' : '') + (m.recipes || []).map(function (id) { const r = LIB.items.find(function (x) { return x.id === id; }); return '<span class="x-chip p"><i></i>Recipe ' + esc(id + (r ? " " + r.title : "")) + '</span>'; }).join("") + (m.skills || []).map(function (id) { const c = (window.SKILL_CARDS || {})[id] || (/^L-/.test(id) ? learnedAll().find(function (x) { return x.id === id; }) : null); return '<span class="x-chip s"><i></i>' + esc(id + (c ? " " + c.title : "")) + '</span>'; }).join("") + (m.web || []).map(function (w, i) { return '<button type="button" class="x-chip f" data-xurl="' + esc(w.u) + '"><i></i>[' + (i + 1) + '] ' + esc(String(w.t || w.u).slice(0, 40)) + '</button>'; }).join("") + '</div>' : '')
         + copyBtn(i, "") + '</div>';
     }
   });
@@ -1320,6 +1321,10 @@ function dictText(d) {
 }
 async function gatherContext(text, modelB, hasAtt, tiny) {
   const parts = []; const used = []; let sources = []; const recipes = [];
+  /* 3.0.00: the Intelligence Router (cognitive.js) reads the message first, with no model: what kind of message it is decides
+     how much of Core's knowledge comes along, whether the web is searched, and which model slots fit (a suggestion only) */
+  const CM = window.ChatMind; const route = CM ? CM.route(text) : null;
+  if (route && route.plan.web === true && X.web !== "off") webOnce = true;
   /* 2.4.3: your recipe library first (proven > inbox > APEX method), sized to the model */
   const KN = window.MeridianKnowledge; let kHit = false, kNo = "", cards = 0;
   /* tiny (2.4.5): a small context or a model of 2B or less gets one short card, no skill cards or recipes */
@@ -1369,6 +1374,11 @@ async function gatherContext(text, modelB, hasAtt, tiny) {
   if (dw && X.dict) { try { const d = await dictLookup(dw); if (d) { parts.push(dictText(d)); used.push("dictionary"); } } catch (e) {} }
   /* a phone problem: the Meridian Doctor skill (recipe ids Parallel can run; the reply gets a Run in Parallel button) */
   if (window.MeridianDoctor && MeridianDoctor.isProblem(text)) { parts.push(MeridianDoctor.skill()); used.push("doctor"); }
+  /* 3.0.00: Core's knowledge (the mirror's cards, Core's documents when the route needs them), each with its trust label */
+  let mind = [];
+  if (CM && route) {
+    try { const mc = CM.context(text, route, tiny ? 600 : smallM ? 1200 : 3000, parts.join("\n")); if (mc.text) { parts.push(mc.text); mind = mc.used; cards += mc.used.length; } } catch (e) {}
+  }
   /* no card = no pack card (proven or inbox), shared-library recipe or learned card. Skill cards and APEX method cards are
      guidance only: they still go to the model, but the search runs. Then a task or a real question goes to the web
      (not small talk, not a message with attachments, and not when the dictionary already answered) */
@@ -1385,7 +1395,36 @@ async function gatherContext(text, modelB, hasAtt, tiny) {
   }
   /* no card and no web results: the model is told NO CARD (discovery only) */
   if (kNo && noCard && !web) parts.unshift(kNo);
-  return { text: parts.join("\n\n"), used: used, sources: sources, recipes: recipes, web: web, noCard: noCard, query: query, engine: engine };
+  return { text: parts.join("\n\n"), used: used, sources: sources, recipes: recipes, web: web, noCard: noCard, query: query, engine: engine, route: route, mind: mind };
+}
+
+/* 3.0.00: a new mirror version (Core learned something) redraws the screen when Chat is idle */
+if (window.MeridianMind) MeridianMind.onChange(function () { if (!busy) { try { paint(); } catch (e) {} } });
+
+/* 3.0.00: Core's Mind at the gate: what the suite knows right now, read from the mirror (no wait, no copy) */
+function mindGate() {
+  if (!window.MeridianMind) return "";
+  let m = null; try { m = MeridianMind.mirror(); } catch (e) { m = null; }
+  if (!m) return "";
+  const cards = m.cards || [], ver = cards.filter(function (c) { return c.trust === "VERIFIED"; }).length;
+  const t = m.trust || {};
+  return '<div class="x-mindgate"><b>Core\'s Mind</b> · ' + cards.length + ' cards (' + ver + ' verified) · ' + (m.docs || []).length + ' sources · ledger ' + (t.records || 0) + (t.ok === false ? ' · <b>integrity check failed</b>' : '') + '</div>';
+}
+
+/* 3.0.00: correcting the Intelligence Router: a small sheet of the seven kinds; the pick trains Chat's router */
+function routePick(i) {
+  const c = curChat(); const m = c && c.messages[i]; if (!m || !m.route || !window.ChatMind) return;
+  let u = null; for (let j = i - 1; j >= 0; j--) if (c.messages[j].role === "user") { u = c.messages[j]; break; }
+  const old = document.getElementById("xroutesheet"); if (old) old.remove();
+  const box = document.createElement("div"); box.id = "xroutesheet"; box.className = "x-routesheet";
+  box.innerHTML = '<p>What was this message?</p>' + ChatMind.INTENTS.map(function (k) { return '<button type="button" class="x-chip' + (k === m.route.intent ? ' p' : '') + '" data-rk="' + k + '">' + esc(ChatMind.LABEL[k]) + '</button>'; }).join("") + '<button type="button" class="x-chip" data-rk="">Cancel</button>';
+  document.body.appendChild(box);
+  box.querySelectorAll("[data-rk]").forEach(function (b) { b.onclick = function () {
+    const k = b.getAttribute("data-rk"); box.remove(); if (!k || k === m.route.intent) return;
+    ChatMind.correct(u ? u.content : "", m.route.intent, k);
+    m.route = Object.assign({}, m.route, { intent: k, corrected: true, settled: true, plan: ChatMind.PLAN[k] });
+    saveChats(chats); paint(); toast("Chat will remember: " + ChatMind.LABEL[k]);
+  }; });
 }
 
 /* ---------- Termux commands proposed by the model ---------- */
@@ -2603,6 +2642,8 @@ async function sendMessage() {
   pendingFacts = "";
   draft = ""; busy = true;
   const shownLabel = xShown; xShown = null;
+  /* 3.0.00: the previous answer's route was not corrected before this message: it counts as half a confirmation */
+  if (window.ChatMind) { for (let j = c.messages.length - 1; j >= 0; j--) { const pm = c.messages[j]; if (pm.role !== "assistant") continue; if (pm.route && !pm.route.settled) { ChatMind.settled(pm.route); pm.route.settled = true; } break; } }
   c.messages.push({ role: "user", content: text || "(see attachments)", shown: shownLabel || text, tool: !!shownLabel, ts: Date.now(), att: att.map(function (a) { return { name: a.name, size: a.size, kind: a.kind, count: a.count, thumb: a.thumb }; }) });
   if (c.messages.length === 1 && !c.named) c.title = (text || att.map(function (a) { return a.name; }).join(", ")).slice(0, 40);
   c.updated = Date.now(); saveChats(chats); paint();
@@ -2765,7 +2806,7 @@ async function sendMessage() {
     let runCmds = [];
     if (!outBlock && window.MeridianRoster) { try { const pr = MeridianRoster.proposals(shownReply); runCmds = pr.cmds; if (pr.cmds.length || pr.refused.length) shownReply = (pr.clean || shownReply) + (pr.refused.length ? "\n\n_" + "Not offered" + ": " + pr.refused.join("; ") + "._" : ""); } catch (e) {} }
     if (meshPick && i === 0 && notes.length && !failed && !heat) shownReply = "_" + notes.join("; ") + "; " + meshPick.m.name + " answered._\n\n" + shownReply;
-    c.messages.push({ role: "assistant", content: shownReply, cmds: runCmds, open: lr ? lr.open.map(function (f) { return f.id; }) : [], learned: lr ? lr.saved.map(function (r) { return r.card.id; }) : [], ts: Date.now(), seat: seat.name, mesh: (meshPick && i === 0) ? "Mesh · " + meshPick.why : "", skills: i === 0 ? ctx.used : [], web: i === 0 ? ctx.sources : [], recipes: i === 0 ? (ctx.recipes || []) : [] });
+    c.messages.push({ role: "assistant", content: shownReply, cmds: runCmds, open: lr ? lr.open.map(function (f) { return f.id; }) : [], learned: lr ? lr.saved.map(function (r) { return r.card.id; }) : [], ts: Date.now(), seat: seat.name, mesh: (meshPick && i === 0) ? "Mesh · " + meshPick.why : "", skills: i === 0 ? ctx.used : [], web: i === 0 ? ctx.sources : [], recipes: i === 0 ? (ctx.recipes || []) : [], route: i === 0 ? (ctx.route || null) : null, mind: i === 0 ? (ctx.mind || []) : [] });
     if (i === 0) saveLessons(reply, text, (ctx.recipes || []).concat(ctx.used || []).filter(function (x) { return x !== "dictionary"; }));
     if (i === 0 && ctx.web && ctx.noCard && !outBlock) saveWebCard(text, shownReply, ctx, seat.name);
     c.updated = Date.now(); saveChats(chats); paint();
@@ -3070,6 +3111,8 @@ function bind() {
   });
   document.querySelectorAll("[data-xrun]").forEach(function (b) { b.onclick = function () { runTermux(b.getAttribute("data-xrun")); }; });
   document.querySelectorAll("[data-xurl]").forEach(function (b) { b.onclick = function () { try { MeridianPhone.open(b.getAttribute("data-xurl")); } catch (e) {} }; });
+  /* 3.0.00: tap the route chip to tell Chat what the message really was; the router learns it and Core gets the outcome */
+  document.querySelectorAll("[data-xroute]").forEach(function (b) { b.onclick = function () { routePick(Number(b.getAttribute("data-xroute"))); }; });
   on("xtrun", function () {
     if (tcLinked()) { try { MeridianFamilyUi.checkTermux(true); } catch (e) {} return; }
     const box = $("xtline"); const line = String((box && box.value) || tc.line || linkLine()).trim(); if (!line) return;

@@ -110,6 +110,11 @@
                 android:value="Runs model answers, elevated commands and Termux jobs that the family's apps started, after those apps close." />
         </service>
         <receiver android:name="com.meridian.core.work.TermuxDone" android:exported="false" />
+        <!-- 3.0.00: hands out the mirror (Core's knowledge, read-only shared memory) to family apps; bound only, no work of its own -->
+        <service
+            android:name="com.meridian.core.mind.MindService"
+            android:exported="true"
+            android:permission="com.meridian.permission.CORE" />
         <!-- 2.6.58: Allow / Deny for a job held while Chat's model server is busy (ModelGate) -->
         <receiver android:name="com.meridian.core.work.GateAction" android:exported="false" />
         <!-- 2026-11-16: once a day, how many learned cards look alike (a notice only; the owner merges in Core) -->

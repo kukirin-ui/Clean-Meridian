@@ -1,0 +1,166 @@
+/* Meridian Chat · Cognitive Engine (3.0.00). Chat's own learner on the suite's Learning Kernel; no model needed.
+
+   Intelligence Router: every message is classified (conversation, question, research, code, diagnosis, task, writing) by an
+   online naive Bayes over words and the message's shape (a question mark, code, an error, a link, an order, its length).
+   It starts from a small seed in English and Croatian and learns from you: tap the route chip under an answer to correct it.
+   Each correction is also an outcome for Core (learner "chat"), so the suite's Mind knows how well Chat routes.
+
+   The route decides a plan: how much of Core's knowledge to bring, whether to search the web, which model slots fit
+   (1, 1+2, 1+2+3). The slots are only a suggestion: you choose models.
+
+   Context Engine: brings Core's knowledge into the prompt inside a budget. Cards come from the mirror (in-process, no wait);
+   documents and passages come from Core's full-text search when the route needs them. Each line carries its trust label, so
+   the model weighs a tested fix above a guess. Duplicates of what the prompt already holds are left out.
+
+   window.ChatMind: route(text), context(text, route, budgetChars, already), chips(message, index), correct(index, intent),
+   INTENTS, LABEL. */
+(function () {
+  "use strict";
+  if (window.ChatMind) return;
+  var W = window, KEY = "chatMind.nb.v1";
+  var INTENTS = ["chat", "question", "research", "code", "diagnose", "task", "write"];
+  var LABEL = { chat: "Conversation", question: "Question", research: "Research", code: "Code", diagnose: "Diagnosis", task: "Task", write: "Writing" };
+  var PLAN = {
+    chat:     { slots: "1",     mind: 0, docs: false, web: false },
+    question: { slots: "1",     mind: 4, docs: false, web: null },
+    research: { slots: "1+2",   mind: 5, docs: true,  web: true },
+    code:     { slots: "1+2",   mind: 4, docs: false, web: null },
+    diagnose: { slots: "1+2+3", mind: 6, docs: true,  web: null },
+    task:     { slots: "1+2",   mind: 4, docs: false, web: null },
+    write:    { slots: "1+3",   mind: 3, docs: true,  web: null }
+  };
+  var SEED = {
+    chat: ["hi how are you", "thanks that was great", "good morning", "bok kako si", "hvala puno", "lol nice", "what's up", "laku noć"],
+    question: ["what is a gguf file?", "how does thermal throttling work?", "why is my battery draining?", "što je kontekst modela?", "koliko ram treba za 7b model?", "explain kv cache", "is snapdragon faster than exynos?"],
+    research: ["research the best llama.cpp settings for android", "compare local llm architectures with sources", "find the latest news about android 17", "istraži najbolje postavke za lokalne modele", "look up benchmarks for exynos gpu", "what are the newest papers on speculative decoding"],
+    code: ["write a python function that parses json", "```js\nconst x = 1;\n``` why does this fail", "refactor this kotlin class", "napiši bash skriptu za backup", "fix this code: def f(x) return x", "add a unit test for this function"],
+    diagnose: ["termux says permission denied when i run pkg install", "parallel ne sprema python datoteke", "my game stutters after 10 minutes", "error: cannot find module express", "app crashes on start traceback", "zašto mi se mobitel grije", "build failed with exit code 1"],
+    task: ["install python in termux", "set up a cron job for backups", "napravi novi projekt u parallelu", "run the benchmark on my phone", "clean the cache", "pokreni server na portu 8083"],
+    write: ["write a blog post about local ai on phones", "draft an email to my team", "napiši članak o meridianu", "make a readme for this repo", "write a short story", "summarise this into a report"]
+  };
+  var GREET = /^(hi|hello|hey|yo|bok|hej|ej|hvala|thanks|thank you|ok|okay|lol|good (morning|night|evening))\b[\s!.,]*$/i;
+  var IMPER = /^(make|build|create|install|set ?up|run|start|stop|clean|delete|add|configure|napravi|instaliraj|pokreni|zaustavi|očisti|obriši|dodaj|postavi)\b/i;
+  var ERR = /(error|exception|traceback|failed|failure|exit code|segfault|crash|denied|not found|cannot|can't|ne radi|ne štima|greška|pada|ruši|grije|stutter|lag)/i;
+  var CODE = /```|\b(def|function|class|import|const|let|var|return|#include|public static)\b|[{};]\s*$/m;
+  var WRITE = /\b(write|draft|compose|blog|article|essay|story|email|report|readme|napiši|članak|blog|esej|priču|izvještaj)\b/i;
+  var RESEARCH = /\b(research|compare|sources|papers|latest|newest|benchmark|istraži|usporedi|izvori|najnovij)/i;
+
+  function toks(s) { return W.MeridianMind ? MeridianMind.tokens(s) : (String(s || "").toLowerCase().match(/[\p{L}\p{N}]+/gu) || []); }
+  function features(text) {
+    var t = String(text || ""), w = toks(t), f = [];
+    var seen = {};
+    w.slice(0, 60).forEach(function (x) { if (x.length > 1 && !seen[x]) { seen[x] = 1; f.push("w:" + x); } });
+    var n = w.length;
+    f.push(n < 6 ? "s:short" : n < 25 ? "s:mid" : "s:long");
+    if (/\?\s*$|\?\s/.test(t)) f.push("s:q");
+    if (CODE.test(t)) f.push("s:code");
+    if (ERR.test(t)) f.push("s:err");
+    if (/https?:\/\//.test(t)) f.push("s:url");
+    if (IMPER.test(t.trim())) f.push("s:imp");
+    if (GREET.test(t.trim())) f.push("s:greet");
+    if (WRITE.test(t)) f.push("s:write");
+    if (RESEARCH.test(t)) f.push("s:research");
+    return f;
+  }
+
+  /* the model: per intent, a document count and a count per feature (multinomial naive Bayes, Laplace smoothing) */
+  var M = null;
+  function fresh() {
+    var m = { v: 1, docs: {}, feat: {}, total: {}, vocab: {} };
+    INTENTS.forEach(function (k) { m.docs[k] = 0; m.feat[k] = {}; m.total[k] = 0; });
+    Object.keys(SEED).forEach(function (k) { SEED[k].forEach(function (s) { learn(m, s, k, 1); }); });
+    return m;
+  }
+  function learn(m, text, intent, weight) {
+    if (INTENTS.indexOf(intent) < 0) return;
+    m.docs[intent] += weight;
+    features(text).forEach(function (x) { m.feat[intent][x] = (m.feat[intent][x] || 0) + weight; m.total[intent] += weight; m.vocab[x] = 1; });
+  }
+  function model() {
+    if (M) return M;
+    try { var s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.v === 1 && s.docs) M = s; } catch (e) { }
+    if (!M) { M = fresh(); save(); }
+    return M;
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(M)); } catch (e) { } }
+
+  /** {intent, conf, plan, alt}: the most likely intent, its posterior, the plan, and the runner-up. */
+  function route(text) {
+    var m = model(), f = features(text), V = Object.keys(m.vocab).length + 1, all = 0, lp = {};
+    INTENTS.forEach(function (k) { all += m.docs[k]; });
+    INTENTS.forEach(function (k) {
+      var s = Math.log((m.docs[k] + 1) / (all + INTENTS.length));
+      f.forEach(function (x) { s += Math.log(((m.feat[k][x] || 0) + 1) / (m.total[k] + V)); });
+      lp[k] = s;
+    });
+    var top = Math.max.apply(null, INTENTS.map(function (k) { return lp[k]; })), z = 0, p = {};
+    INTENTS.forEach(function (k) { p[k] = Math.exp(lp[k] - top); z += p[k]; });
+    var order = INTENTS.slice().sort(function (a, b) { return p[b] - p[a]; });
+    var best = order[0];
+    return { intent: best, conf: Math.round(p[best] / z * 100) / 100, alt: order[1], plan: PLAN[best], at: Date.now() };
+  }
+
+  /**
+   * Core's knowledge for this message, inside budgetChars. already: the prompt text gathered so far (no repeats).
+   * Returns {text, used:[{id, title, trust}]}. Empty for a conversation, or with no Core.
+   */
+  function context(text, r, budgetChars, already) {
+    var out = { text: "", used: [] };
+    if (!W.MeridianMind || !r || !r.plan || !r.plan.mind) return out;
+    var have = String(already || "").toLowerCase(), lines = [], used = {}, size = 0, budget = Math.max(300, budgetChars || 2400);
+    function add(id, title, trust, body, url) {
+      if (used[id] || size >= budget) return;
+      if (title && have.indexOf(String(title).toLowerCase()) >= 0) return;
+      var line = "- [" + (trust || "UNVERIFIED") + "] " + (title || id) + (url ? " (" + url + ")" : "") + ": " + String(body || "").replace(/\s+/g, " ").trim();
+      if (size + line.length > budget) line = line.slice(0, Math.max(0, budget - size));
+      if (line.length < 40) return;
+      lines.push(line); size += line.length; used[id] = { id: id, title: title || id, trust: trust || "UNVERIFIED" };
+    }
+    try { MeridianMind.search(text, r.plan.mind).forEach(function (h) { add(h.card.id, h.card.title, h.card.trust, String(h.card.body).slice(0, 700)); }); } catch (e) { }
+    if (r.plan.docs && size < budget) {
+      try {
+        var q = MeridianMind.query(text, { limit: 4, kinds: ["doc"] });
+        if (q && q.ok) (q.hits || []).forEach(function (h) { add(h.id + "#" + String(h.text).length, h.title, h.trust, String(h.text).slice(0, 600), h.url); });
+      } catch (e) { }
+    }
+    if (!lines.length) return out;
+    out.text = "Knowledge from Meridian Core (each line has its trust: VERIFIED = tested, OBSERVED = measured, SOURCE = from a document, INFERRED = concluded, UNVERIFIED = not checked; prefer the higher ones and say when you rely on an unverified one):\n" + lines.join("\n");
+    out.used = Object.keys(used).map(function (k) { return used[k]; });
+    return out;
+  }
+
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+
+  /** The chips under an answer: the route (tap to correct) and the Core knowledge that went into it. */
+  function chips(m, i) {
+    if (!m || !m.route) return "";
+    var r = m.route;
+    var h = '<button type="button" class="x-chip p" data-xroute="' + i + '" title="Tap if Chat understood this message wrong"><i></i>' + esc(LABEL[r.intent] || r.intent) + (r.corrected ? " ✓" : " · " + Math.round((r.conf || 0) * 100) + "%") + (r.plan && r.plan.slots ? " · models " + esc(r.plan.slots) : "") + '</button>';
+    (m.mind || []).slice(0, 6).forEach(function (u) { h += '<span class="x-chip s"><i></i>' + esc("[" + String(u.trust || "").slice(0, 4) + "] " + String(u.title).slice(0, 40)) + '</span>'; });
+    return h;
+  }
+
+  /**
+   * You said the route was wrong: learn it (three times the weight of a seed example) and tell Core, so the suite knows how
+   * well Chat routes. text: the user message the route was for.
+   */
+  function correct(text, from, to) {
+    if (INTENTS.indexOf(to) < 0 || from === to) return;
+    var m = model();
+    learn(m, text, to, 3);
+    save();
+    try {
+      if (W.MeridianMind) {
+        MeridianMind.outcome({ learner: "chat", action: "route:" + from, ctx: "router", reward: 0, evidence: "user correction" });
+        MeridianMind.outcome({ learner: "chat", action: "route:" + to, ctx: "router", reward: 1, evidence: "user correction" });
+      }
+    } catch (e) { }
+  }
+
+  /** A route nobody corrected by the next message counts as half a confirmation (no evidence: it never raises trust). */
+  function settled(r) {
+    try { if (W.MeridianMind && r && r.intent && !r.corrected) MeridianMind.outcome({ learner: "chat", action: "route:" + r.intent, ctx: "router", reward: 0.75 }); } catch (e) { }
+  }
+
+  W.ChatMind = { route: route, context: context, chips: chips, correct: correct, settled: settled, features: features, INTENTS: INTENTS, LABEL: LABEL, PLAN: PLAN, reset: function () { M = fresh(); save(); } };
+})();
