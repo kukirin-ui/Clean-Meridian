@@ -38,7 +38,13 @@ const TREE = fs.readFileSync(path.join(__dirname, "diag-tree", "termux-rsync-xxh
   const report = () => p.evaluate(() => { const R = document.getElementById("dgres"); return { text: R.innerText,
     bubbles: [...R.querySelectorAll(".mbb")].map(x => ({ key: x.getAttribute("data-mbkey"), label: x.querySelector(".mbl").textContent, cmd: (x.querySelector("textarea[data-mbcmd]") || {}).value || "" })),
     top: (R.querySelector(".dgprob b") || {}).textContent || "", repair: !!R.querySelector(".mbrepair") }; });
-  const tap = async key => { await p.evaluate(k => document.querySelector('#dgres [data-mbrun="' + k + '"]').click(), key); await p.waitForTimeout(700); };
+  /* without Core Parallel has one Termux runner, and its own start-up reads go first: wait until the tapped job is read back
+     (at most 8 s) instead of a fixed 0.7 s */
+  const tap = async key => {
+    await p.evaluate(k => document.querySelector('#dgres [data-mbrun="' + k + '"]').click(), key); await p.waitForTimeout(300);
+    await p.waitForFunction(k => { const b = document.querySelector('#dgres [data-mbrun="' + k + '"]'); return !b || !/Running/.test(b.textContent); }, key, { timeout: 8000 }).catch(() => {});
+    await p.waitForTimeout(300);
+  };
 
   await p.click("#dgin"); await p.keyboard.insertText("$ rsync -a notes/ backup/\nCANNOT LINK EXECUTABLE \"rsync\": library \"libxxhash.so.0\" not found: needed by main executable\nexit 1");
   const s0 = await scrollTops();

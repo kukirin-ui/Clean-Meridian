@@ -44,7 +44,13 @@ const ERR = "$ rsync -a /data/data/com.termux/files/home/notes/ /storage/emulate
   const report = () => p.evaluate(() => { const R = document.getElementById("dgres"); return { text: R.innerText,
     bubbles: [...R.querySelectorAll(".mbb")].map(x => ({ key: x.getAttribute("data-mbkey"), label: x.querySelector(".mbl").textContent, cmd: (x.querySelector("textarea[data-mbcmd]") || {}).value || "" })),
     repair: !!R.querySelector(".mbrepair") }; });
-  const tap = async key => { await p.evaluate(k => document.querySelector('#dgres [data-mbrun="' + k + '"]').click(), key); await p.waitForTimeout(700); };
+  /* without Core Parallel has one Termux runner, and its own start-up reads go first: wait until the tapped job is read back
+     (at most 8 s) instead of a fixed 0.7 s */
+  const tap = async key => {
+    await p.evaluate(k => document.querySelector('#dgres [data-mbrun="' + k + '"]').click(), key); await p.waitForTimeout(300);
+    await p.waitForFunction(k => { const b = document.querySelector('#dgres [data-mbrun="' + k + '"]'); return !b || !/Running/.test(b.textContent); }, key, { timeout: 8000 }).catch(() => {});
+    await p.waitForTimeout(300);
+  };
   const jobs = () => p.evaluate(() => window.__ran.filter(c => /@@MBD|@@T-/.test(c)).length);
   const cards = () => p.evaluate(() => MeridianLearn.all().filter(c => c.mbd));
   async function diagnose() {
