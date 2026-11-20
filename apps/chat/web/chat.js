@@ -682,6 +682,7 @@ function drawerHtml() {
         + (rowMenu === c.id ? '<div class="x-rowmenu"><button type="button" data-xren="' + esc(c.id) + '">' + svg("pen") + 'Rename</button><button type="button" class="danger" data-xdel="' + esc(c.id) + '">' + svg("trash") + 'Delete</button></div>' : "");
     }).join("")
     + '<p class="x-sec">App</p>'
+    + (window.MeridianClusterSwitch ? it("cluster", "chip", "Phone cluster", "") : "")   /* 2.6.58: back (7b582ed dropped it with the CPU clusters, but this is the multi-phone cluster) */
     + it("about", "doc", "About", "")   /* Settings: one entry, the gear in the family header (Phase C) */
     + '</aside>';
 }
@@ -3105,6 +3106,7 @@ function bind() {
       if (k === "settings") { xsheet = "settings"; paint(); return; }
       if (k === "kpack") { xsheet = null; paint(); openPack(""); return; }
       if (k === "termux") { tc.step = ""; xsheet = "tconnect"; paint(); return; }
+      if (k === "cluster") { xsheet = null; paint(); try { MeridianClusterSwitch.open(); } catch (e) {} return; }
       xsheet = k; paint();
     };
   });
