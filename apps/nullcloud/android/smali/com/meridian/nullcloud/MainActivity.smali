@@ -537,7 +537,7 @@
     :pswitch_1
     const-string v1, "-lc"
 
-    const-string v2, "set +e; echo NULLCLOUD_URL=http://127.0.0.1:8080; if [ ! -f $HOME/nullcloud/termux/start.sh ]; then pkg install -y git || true; if [ ! -d $HOME/nullcloud/.git ]; then git clone --depth 1 https://github.com/kukirin-ui/Nullcloud $HOME/nullcloud || true; fi; bash $HOME/nullcloud/setup.sh || true; fi; if [ -f $HOME/nullcloud/termux/start.sh ]; then bash $HOME/nullcloud/termux/start.sh; fi; echo NULLCLOUD_URL=http://127.0.0.1:8080; tok=$(cat $HOME/.nullcloud-token 2>/dev/null || true); echo NULLCLOUD_TOKEN=$tok"
+    const-string v2, "set +e; echo NULLCLOUD_URL=http://127.0.0.1:8083; if [ ! -f $HOME/nullcloud/termux/start.sh ]; then pkg install -y git || true; if [ ! -d $HOME/nullcloud/.git ]; then git clone --depth 1 https://github.com/kukirin-ui/Nullcloud $HOME/nullcloud || true; fi; bash $HOME/nullcloud/setup.sh || true; fi; if [ -f $HOME/nullcloud/termux/start.sh ]; then bash $HOME/nullcloud/termux/start.sh; fi; echo NULLCLOUD_URL=http://127.0.0.1:8083; tok=$(cat $HOME/.nullcloud-token 2>/dev/null || true); echo NULLCLOUD_TOKEN=$tok"
 
     filled-new-array {v1, v2}, [Ljava/lang/String;
 
