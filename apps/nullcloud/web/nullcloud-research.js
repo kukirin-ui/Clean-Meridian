@@ -92,6 +92,7 @@
   function taskPrompt(kind, options) {
     const refs = chosen().map((s,i)=>"["+ (i+1) +"] "+s.title+" — "+s.url).join("\n");
     if (kind === "blog") return "Create a complete, original, source-grounded blog article based only on the supplied research sources.\nTarget length: about "+(options.pages*450)+" words, approximately "+options.pages+" A4 pages at normal formatting. Audience: "+options.audience+". Style: "+options.style+". Main focus: "+options.focus+". Include tables: "+options.tables+". Include practical examples: "+options.examples+".\nStructure: compelling title, short introduction, coherent numbered sections, conclusion, and Sources. Cite factual claims inline as [1], [2] matching this exact source list:\n"+refs+"\nNever invent facts, quotations, dates, page numbers, or references. If sources disagree, explain the disagreement. Mark unsupported points as unknown. Write in "+(cfg.outLang || "English")+".";
+    if (kind === "ask") return taskFor(kind, (R.query.split("\nQuestion: ").pop() || ""), cfg.outLang || "English") + "\nUse only the selected source set and cite sources [1], [2].";
     if (kind === "auto") return autoReadTask({kind:"multi-source research",intent:"Understand and synthesize multiple sources"},cfg.outLang || "English")+"\nUse inline source references [1], [2] and include a source map. Source list:\n"+refs;
     return taskFor(kind, "", cfg.outLang || "English")+"\nYou are processing a multi-source research collection. Cite claims with [1], [2] and distinguish consensus, disagreement, and single-source claims. Never invent references.\nSource list:\n"+refs;
   }
@@ -204,9 +205,11 @@
       case "r-none": R.selected=[]; rsave(); render(); break;
       case "r-core": sendResearchToCore(); break;
       case "r-export": exportResearch(); break;
+      case "r-cancel": R.cancelled=true; R.busy=false; R.stage="Cancelled"; try { if(state.liveId && ncCore[state.liveId]) MeridianWork.cancel(state.liveId); else if(state.liveId && NC) NC.stop(state.liveId); } catch(_){} render(); break;
     }
   });
   document.addEventListener("change",function(ev){
+    if(ev.target.id==="r-kind") { const q=document.getElementById("r-question-wrap"); if(q) q.style.display=ev.target.value==="ask"?"flex":"none"; }
     if(ev.target.matches("[data-rsource]")) {
       const id=ev.target.getAttribute("data-rsource");
       R.selected=ev.target.checked?R.selected.concat([id]):R.selected.filter(x=>x!==id); rsave();
