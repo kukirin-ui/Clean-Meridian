@@ -25,7 +25,7 @@ const PHONE = () => {
   window.MeridianData = {
     available: function () { return "1"; },
     get: function (ns, key) {
-      if (ns === "port.prm.engine" && key === "v") return JSON.stringify({ seq: 1, at: 1, from: "chat", data: { url: "http://127.0.0.1:8080/v1", name: "Meridian Chat", file: "/models/local-chat.gguf", ctx: 4096 } });
+      if (ns === "port.prm.engine" && key === "v") return JSON.stringify({ seq: 1, at: 1, from: "chat", data: { url: "http://127.0.0.1:8080/v1", name: "Meridian Chat", file: "/models/local-chat.gguf", ctx: 4096, reader: { url: "http://127.0.0.1:8081/v1", name: "Chat Reader", ctx: 2048 } } });
       if (ns === "port.tlm.work.nullcloud") return S.work[key] ? JSON.stringify(S.work[key]) : "";
       return "";
     },
@@ -93,7 +93,7 @@ const PHONE = () => {
 
   /* 3. NullCloud has no local model catalogue; Chat supplies inference. */
   await p.evaluate(() => { checkEngine(); go("tools"); }); await W();
-  ok(await p.evaluate(() => state.engine === "ready" && !!chatEndpoint() && coreBridgeReady()), "Tools detects Chat through the shared Core bridge");
+  ok(await p.evaluate(() => state.engine === "ready" && chatEndpoint() === "http://127.0.0.1:8081/v1" && coreBridgeReady()), "Tools detects Chat reader endpoint through the shared Core bridge");
   ok(await p.evaluate(() => !/model catalogue|Download model|Local model|\.gguf/i.test(document.getElementById("main").innerText) && !document.querySelector("[data-dl], #pickmodel, #usemodel, #enginego") && !/8083/.test(document.documentElement.innerHTML)), "model controls and the former standalone endpoint are absent");
   ok(await p.evaluate(() => !!document.querySelector('[data-openpkg="com.meridian.chat"]') && !!document.querySelector('[data-openpkg="com.meridian.core"]')), "Tools keeps the Meridian app links");
   ok(await p.evaluate(() => typeof readView === "function" && typeof libraryView === "function" && typeof toolsView === "function"), "Reader, Library and Tools views are restored");
