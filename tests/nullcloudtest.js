@@ -235,7 +235,7 @@ const PHONE = () => {
   ok(await p.evaluate(() => state.research.sources.length === 1 && state.research.sources[0].url === "https://example.org/research" && __ph.llm.length === 0+llmBeforeResearch), "Fetcher searches, fetches and stores a source without invoking the model", await p.evaluate(() => JSON.stringify({sources:state.research.sources.length,fetch:__ph.fetch.slice(-2)})));
   await p.evaluate(() => { cfg.autoSave = true; saveCfg(); });
   await p.evaluate(() => NullCloudResearch.generate("auto", {}));
-  await p.waitForFunction(() => !NullCloudResearch.state.busy, { timeout: 10000 });
+  await p.waitForFunction(() => !NullCloudResearch.state.busy, null, { timeout: 10000 });
   ok(await p.evaluate(() => !!state.research.report && /Sources/.test(state.research.report) && /https:\/\/example\.org\/research/.test(state.research.report)), "Research report is generated from the selected sources and retains provenance");
   ok(await p.evaluate(() => state.library.some(x => x.kind === "Research · auto")), "opt-in auto-save places the completed report in Library");
   ok(await p.evaluate(() => !!document.getElementById("r-pages") && !!document.getElementById("r-style") && !!document.getElementById("r-focus")), "Blog Builder exposes page count, audience/style and focus controls");
