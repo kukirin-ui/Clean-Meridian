@@ -21,6 +21,7 @@ const PHONE = () => {
   over["NC.pickPdf"] = function () { later(function () { window.ncPdfText(JSON.stringify({ name: "manual.pdf", pages: 3, text: "How to fit a solar panel. Step one: check the roof. ".repeat(5) })); }); };
   over["NC.saveText"] = function (name, text) { S.saved.push(name); return "Download/" + name; };
   over["NC.clip"] = function () { return S.clip || ""; };
+  over["NC.installed"] = function () { return "1"; };
   window.MeridianData = {
     available: function () { return "1"; },
     get: function (ns, key) {
@@ -71,7 +72,7 @@ const PHONE = () => {
   const items = await p.evaluate(() => Array.from(document.querySelectorAll("#setmenu button")).map(b => b.textContent));
   ok(!(await p.evaluate(() => document.getElementById("setmenu").hidden)) && items.join(",") === "About,Privacy,App preferences", "the gear opens About, Privacy, App preferences", items.join(","));
   await click('[data-menu="about"]');
-  ok(await p.evaluate(() => state.view === "about" && document.getElementById("setmenu").hidden && /NullCloud turns a link/.test(document.getElementById("main").innerText)), "About opens and the menu closes");
+  ok(await p.evaluate(() => state.view === "about" && document.getElementById("setmenu").hidden && /NullCloud turns links/.test(document.getElementById("main").innerText)), "About opens and the menu closes");
   await click("#openset"); await click('[data-menu="privacy"]');
   ok(await p.evaluate(() => state.view === "privacy" && document.querySelectorAll(".policycard").length === 5), "Privacy shows five cards");
   ok(await p.evaluate(() => ncBack() && state.view === "settings"), "Back from Privacy goes to Settings");
