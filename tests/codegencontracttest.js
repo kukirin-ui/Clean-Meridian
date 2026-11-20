@@ -10,7 +10,8 @@ const good = [
 assert.strictEqual(C.validateFiles(good, "python"), "", "valid project passes contract");
 assert.match(C.validateFiles([good[0], good[0], good[1]], "python"), /Duplicate file path/);
 assert.match(C.validateFiles([{path:"../main.py",text:"x"}, good[1]], "python"), /Unsafe or invalid file path/);
-assert.match(C.validateFiles([{path:"main.py",text:"x".repeat(524289)}, good[1]], "python"), /512 KiB/);
+/* 3.0.00, Constitution C7: no artificial size cap; a file over the old 512 KiB limit is accepted (paths are still checked) */
+assert.strictEqual(C.validateFiles([{path:"main.py",text:"x".repeat(524289)}, good[1]], "python"), "", "a large file is accepted (C7)");
 assert.match(C.validateFiles([{path:"main.py",text:"x"}], "python"), /no test file/);
 assert.match(C.validateFiles([{path:"test_main.py",text:"x"}], "python"), /missing its entry file/);
 assert.strictEqual(C.parsePlan("PART lib.py | 40 | helpers\nPART main.py | 50 | entry", "python", 100).slice(-1)[0].path, "main.py");

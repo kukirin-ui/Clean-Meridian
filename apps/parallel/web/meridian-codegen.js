@@ -9,7 +9,10 @@
 
    Size: up to 1000 lines in one go. Above that (or when the local model's context is too small for one go) the model
    first lists the parts (one module/file each), then writes one part at a time; each part is tested in the Sandbox
-   (with the parts before it) before the next is written. Up to 5000 lines in total.
+   (with the parts before it) before the next is written. 3.0.00 (Constitution C7): no total cap; a program is as large
+   as its parts add up to. ONE_GO is the size of one part, a shape, not a limit. Premium off keeps its own product tier.
+   3.0.00 hooks for the Forge (meridian-forge.js): o.knowledge (text added to every write prompt: Core's knowledge with
+   trust labels), o.reviewPlan(plan) -> Promise<plan> (the plan is reviewed before any part is written).
    Tests are the specification once they are proven to run: LLM-written tests are often broken themselves (a call to a
    test function that was never defined, a bad import), and broken tests locked in round 1 could never pass. So the
    tests are locked only after a Sandbox run shows they run (pass, or fail on the program); a failure that starts in a
@@ -27,7 +30,7 @@
   "use strict";
   if (window.MeridianCodegen) return;
   var W = window;
-  var MAX_ROUNDS = 5, ONE_GO = 1000, MAX_LINES = 5000, TOK_PER_LINE = 10, TINY = 50;
+  var MAX_ROUNDS = 5, ONE_GO = 1000, MAX_LINES = Infinity, TOK_PER_LINE = 10, TINY = 50;
   var CANDIDATES = 2, SLOW_FIX_MS = 180000, TEST_REPAIRS = 2;
   var SPEED_KEY = "pm-codegen-tps";
 
@@ -62,7 +65,7 @@
 
   /* ---------- premium: the gates from the contract when Core's switch is off ---------- */
   function premium() { try { return W.MeridianPremium ? W.MeridianPremium.on() : true; } catch (e) { return true; } }
-  function capLines(n) { n = Math.max(1, Math.min(MAX_LINES, Math.round(Number(n)) || 250)); return premium() ? n : Math.min(n, 100); }   /* from 1 line: a real bug is often 1-3 lines */
+  function capLines(n) { n = Math.max(1, Math.round(Number(n)) || 250); return premium() ? n : Math.min(n, 100); }   /* from 1 line: a real bug is often 1-3 lines */
 
   /* ---------- the model ---------- */
   function engine() {   /* Chat's engine (prm.engine): { url, name, ctx, tune } or null */
@@ -168,16 +171,13 @@
   function safePath(p) { return /^[\w][\w.\/-]{0,120}$/.test(p) && p.split("/").indexOf("..") < 0; }
   function validateFiles(files, lang) {
     if (!Array.isArray(files) || !files.length) return "No files were returned.";
-    if (files.length > 64) return "The model returned more than 64 files; split the request into smaller modules.";
     var seen = Object.create(null), total = 0, tests = 0, main = false;
     for (var i = 0; i < files.length; i++) {
       var f = files[i], path = String(f && f.path || ""), body = String(f && f.text || "");
       if (!safePath(path)) return "Unsafe or invalid file path: " + path;
       if (seen[path]) return "Duplicate file path: " + path;
       seen[path] = true;
-      if (body.length > 512 * 1024) return "File is larger than 512 KiB: " + path;
       total += body.length;
-      if (total > 2 * 1024 * 1024) return "Generated files exceed the 2 MiB total limit.";
       if (L[lang].isTest.test(path)) tests++;
       if (path === L[lang].main) main = true;
     }
@@ -491,6 +491,7 @@
     var report = { lang: lang, lines: lines, via: via, model: via === "online" ? (src.online || {}).name : (src.local || {}).name, parts: [], attempts: [], failures: [], cards: [], contracts: [], tests: [], note: "" };
     /* tests: [{ part, lockedAt, repairs }]: the round whose Sandbox run showed the tests run (0 = never locked) */
     var st = { cands: CANDIDATES };
+    var extra = o.knowledge ? "\n\n" + String(o.knowledge) : "";
     function finish(ok, files, note) {
       report.note = note || ""; report.lines = lineCount(files);
       if (!ok) { var last = report.attempts[report.attempts.length - 1]; report.failures = last && !last.ok ? [(last.part ? last.part + ": " : "") + (last.timedOut ? "timed out" : (last.phase === "build" ? "build failed" : "tests failed") + " (exit " + last.exit + ")") + (last.err || last.out ? "\n" + tail(last.err || last.out, 800) : "")] : [note || "Not proven in the Sandbox."]; }
@@ -532,7 +533,7 @@
       var kn0 = null;
       return contract(prompt, lang, null).then(function (kn) {
         kn0 = kn; report.contracts.push({ part: "", cards: kn.used });
-        return ask([{ role: "system", content: sysPrompt(lang) }, { role: "user", content: writePrompt(prompt, lang, lines) + kn.text }], { via: via, maxTokens: Math.max(800, Math.min(16384, (lines + testLines(lines)) * 14 + 400)) });
+        return ask([{ role: "system", content: sysPrompt(lang) }, { role: "user", content: writePrompt(prompt, lang, lines) + kn.text + extra }], { via: via, maxTokens: Math.max(800, Math.min(16384, (lines + testLines(lines)) * 14 + 400)) });
       }).then(function (m) {
           return oneRun(m);
         }).then(unplug, function (e) { unplug(); throw e; });
@@ -553,6 +554,10 @@
       if (!m.ok) return finish(false, [], m.err);
       var plan = planOf(m.text, lang, lines);
       if (!plan.length) return finish(false, [], "The model did not list the parts in the asked form.");
+      if (typeof o.reviewPlan === "function") return Promise.resolve(o.reviewPlan(plan)).then(function (p2) { return build(Array.isArray(p2) && p2.length ? p2 : plan); }, function () { return build(plan); });
+      return build(plan);
+    }).then(unplug, function (e) { unplug(); throw e; });
+    function build(plan) {
       report.parts = plan.map(function (p) { return { path: p.path, lines: p.lines, what: p.what, ok: null }; });
       var files = [];
       function next(k) {
@@ -562,7 +567,7 @@
         var kn = null;
         return contract(prompt, lang, { path: plan[k].path, what: plan[k].what, k: k, of: plan.length }).then(function (x) {
           kn = x; report.parts[k].cards = x.used; report.contracts.push({ part: plan[k].path, cards: x.used });
-          return ask([{ role: "system", content: sysPrompt(lang) }, { role: "user", content: partPrompt(prompt, lang, plan[k], plan, sigsOf(files, lang), k) + x.text }],
+          return ask([{ role: "system", content: sysPrompt(lang) }, { role: "user", content: partPrompt(prompt, lang, plan[k], plan, sigsOf(files, lang), k) + x.text + extra }],
             { via: via, maxTokens: Math.min(16384, (plan[k].lines + testLines(plan[k].lines)) * 14 + 400) });
         }).then(function (a) {
           if (!a.ok) return finish(false, files, "Part " + plan[k].path + ": " + a.err);
@@ -581,7 +586,7 @@
         });
       }
       return next(0);
-    }).then(unplug, function (e) { unplug(); throw e; });
+    }
   }
   /* Only one CodeGen run may own the shared Diagnose model override and cancellation state. */
   function write(prompt, o) {
@@ -597,7 +602,16 @@
   }
   function cancel() { stopped = true; Object.keys(live).forEach(function (id) { try { MeridianWork.cancel(id); } catch (e) { } }); }
 
+  /* 3.0.00: one model at an address (Chat's helper 8081 or judge 8082, from prm.engine), the same way through Core as ask().
+     The Forge's diagnosis panel and plan review use it; Core's ModelGate holds the request while that server is busy. */
+  function askAt(url, name, messages, o) {
+    o = o || {};
+    var u = String(url || "").replace(/\/+$/, ""); if (!u) return Promise.resolve({ ok: false, err: "no address" });
+    if (!/\/v1$/.test(u)) u += "/v1";
+    var b = { model: name || "local", messages: messages, stream: false, temperature: o.temperature != null ? o.temperature : 0.2, max_tokens: o.maxTokens || 2048, cache_prompt: true, chat_template_kwargs: { enable_thinking: false } };
+    return coreHttp(u + "/chat/completions", b).then(function (r) { return parse(r, name || "model", false); });
+  }
   W.MeridianCodegen = { write: write, estimate: estimate, sources: sources, cancel: cancel, langs: function () { return Object.keys(L); },
-    validateFiles: validateFiles, parseFiles: filesOf, parsePlan: planOf,
-    limits: { oneGo: ONE_GO, max: MAX_LINES, rounds: MAX_ROUNDS, tokPerLine: TOK_PER_LINE, maxFiles: 64, maxFileBytes: 524288, maxTotalBytes: 2097152 } };
+    validateFiles: validateFiles, parseFiles: filesOf, parsePlan: planOf, ask: ask, askAt: askAt, engine: engine, layout: function (lang) { return L[lang] || null; },
+    limits: { oneGo: ONE_GO, max: MAX_LINES, rounds: MAX_ROUNDS, tokPerLine: TOK_PER_LINE } };
 })();

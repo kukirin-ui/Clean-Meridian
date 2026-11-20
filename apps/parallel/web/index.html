@@ -751,6 +751,28 @@ html:root body .pmgen input.gnr:focus-visible { outline: none; } html:root body 
 .pmgen .gnseg button { all: unset; cursor: pointer; padding: 7px 14px; font: 600 12px/1.2 system-ui, sans-serif; color: var(--muted, #9aa3b5); }
 .pmgen .gnseg button.on { background: var(--accent); color: #05060c; }
 .pmgen .gnseg button[disabled] { opacity: .4; cursor: default; }
+/* 3.0.00: the Forge (meridian-forge.js): the stage line, the product card */
+.pmforge textarea#fgprompt { min-height: 74px; }
+.pmforge .fgline { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.pmforge .fgline li { display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; align-items: start; padding: 7px 4px; border-bottom: 1px solid var(--q-frame, var(--line)); font: 13px/1.35 system-ui, sans-serif; }
+.pmforge .fgline li:last-child { border-bottom: 0; }
+.pmforge .fgdot { width: 10px; height: 10px; margin-top: 4px; border-radius: 50%; border: 2px solid var(--muted, #9aa3b5); }
+.pmforge li[data-st="running"] .fgdot { border-color: var(--accent); border-right-color: transparent; animation: fgspin .8s linear infinite; }
+.pmforge li[data-st="ok"] .fgdot { background: #3ccf8e; border-color: #3ccf8e; }
+.pmforge li[data-st="warn"] .fgdot { background: #f5b84a; border-color: #f5b84a; }
+.pmforge li[data-st="fail"] .fgdot, .pmforge li[data-st="stopped"] .fgdot { background: #ff5d6c; border-color: #ff5d6c; }
+.pmforge li[data-st="skipped"] .fgdot { opacity: .35; }
+.pmforge li b { font-weight: 600; }
+.pmforge li small { display: block; color: var(--muted, #9aa3b5); overflow-wrap: anywhere; }
+.pmforge li .fgms { font: 11px/1.4 ui-monospace, monospace; color: var(--muted, #9aa3b5); }
+.pmforge li details { grid-column: 2 / 4; }
+.pmforge li details summary { cursor: pointer; font-size: 12px; color: var(--muted, #9aa3b5); }
+.pmforge li details ul { margin: 4px 0 0; padding-left: 16px; font-size: 12px; }
+.pmforge .fgprod { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--q-frame, var(--line)); border-radius: 14px; }
+.pmforge .fgprod pre { max-height: 220px; overflow: auto; font-size: 11.5px; white-space: pre-wrap; }
+.pmforge .fgsec { font-size: 12px; } .pmforge .fgsec .high { color: #ff5d6c; font-weight: 700; } .pmforge .fgsec .medium { color: #f5b84a; font-weight: 700; }
+@keyframes fgspin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .pmforge li[data-st="running"] .fgdot { animation: none; } }
 .pmgen .gnfiles details { border: 1px solid var(--q-frame, var(--line)); border-radius: 10px; padding: 6px 10px; }
 .pmgen .gnfiles summary { font: 12px/1.4 ui-monospace, monospace !important; color: var(--fg) !important; }
 .pmgen .gnfiles { display: flex; flex-direction: column; gap: 6px; }
@@ -926,6 +948,7 @@ html:root body .winbody details > summary:not(.v16sum) { min-height: 44px; displ
 <script src="meridian-learn.js"></script>
 <script src="meridian-library.js"></script>
 <script src="meridian-router.js"></script>
+<script src="meridian-mind.js"></script>
 <script src="meridian-doctor.js"></script>
 <script src="meridian-diag.js"></script>
 <script src="meridian-diag-fix.js"></script>
@@ -945,6 +968,7 @@ html:root body .winbody details > summary:not(.v16sum) { min-height: 44px; displ
 <script src="meridian-autofeed.js"></script>
 <script src="meridian-codegen.js"></script>
 <script src="meridian-codegen-save.js"></script>
+<script src="meridian-forge.js"></script>
 <script src="mfx-sound.js"></script>
 <script>
 /*#include mshell.js#*/
@@ -9263,7 +9287,7 @@ familyRunCheck();
     return {
       on: function () { return on; },
       /* the gates from the contract when it is off */
-      limits: function () { return on ? { langs: 10, maxLines: 5000, sessions: 4, campaigns: true, export: true } : { langs: 1, maxLines: 100, sessions: 1, campaigns: false, export: false }; },
+      limits: function () { return on ? { langs: 10, maxLines: Infinity, sessions: 4, campaigns: true, export: true } : { langs: 1, maxLines: 100, sessions: 1, campaigns: false, export: false }; },
       onChange: function (f) { fns.push(f); }
     };
   })();
@@ -9787,6 +9811,92 @@ familyRunCheck();
     setTimeout(function () { go(null); }, 1500);   /* a slow library never holds the plan back */
     try { Promise.resolve(RT.route(goal, { kind: "plan" })).then(go, function () { go(null); }); } catch (e) { go(null); }
   };
+})();
+</script>
+<script id="parallel-forge-js">
+/* 3.0.00: the Forge on the Diagnose page (meridian-forge.js does the work; this draws it and passes the owner's choices) */
+(function () {
+  "use strict";
+  var doc = document, W = window;
+  function E(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function say(m) { try { toast(m); } catch (e) { } }
+  function onDiag() { try { return view === "diagnose"; } catch (e) { return false; } }
+  var NAME = { python: "Python", c: "C", cpp: "C++", javascript: "JavaScript", typescript: "TypeScript", bash: "Bash", go: "Go", rust: "Rust", lua: "Lua", ruby: "Ruby" };
+  var SIZES = [0, 100, 300, 1000, 3000, 10000, 30000, 100000];
+  var KEY = "pm-forge-v1", F = { prompt: "", lang: "", size: 0, rep: null, saved: null, saving: false };
+  try { var sv = JSON.parse(localStorage.getItem(KEY) || "null"); if (sv) { F.prompt = sv.prompt || ""; F.lang = sv.lang || ""; F.size = sv.size || 0; } } catch (e) { }
+  function keep() { try { localStorage.setItem(KEY, JSON.stringify({ prompt: F.prompt, lang: F.lang, size: F.size })); } catch (e) { } }
+  function FG() { return W.MeridianForge || null; }
+  function ms(n) { return !n ? "" : n < 1000 ? n + " ms" : n < 60000 ? (n / 1000).toFixed(1) + " s" : Math.floor(n / 60000) + " min " + Math.round(n % 60000 / 1000) + " s"; }
+
+  function lineHtml(rep) {
+    var st = rep ? rep.stages : (FG() ? FG().stages().map(function (s) { return { id: s.id, name: s.name, status: "pending", detail: "", evidence: [] }; }) : []);
+    return '<ol class="fgline">' + st.map(function (s) {
+      return '<li data-st="' + E(s.status) + '"><i class="fgdot" aria-hidden="true"></i><span><b>' + E(s.name) + '</b>' + (s.detail ? '<small>' + E(s.detail) + '</small>' : '') + '</span><span class="fgms">' + E(s.status === "running" ? "…" : ms(s.ms)) + '</span>'
+        + ((s.evidence || []).length ? '<details><summary>Evidence (' + s.evidence.length + ')</summary><ul>' + s.evidence.map(function (x) { return '<li>' + E(x) + '</li>'; }).join("") + '</ul></details>' : '') + '</li>';
+    }).join("") + '</ol>';
+  }
+  function prodHtml(rep) {
+    if (!rep || rep.ok === undefined) return "";
+    var h = '<div class="fgprod"><b>' + E(rep.ok ? "Product ready" : "Not proven") + '</b><p class="pmfine">' + E(rep.why) + (rep.ms ? " Total " + ms(rep.ms) + "." : "") + '</p>';
+    if (rep.install) h += '<p class="pmfine">Install, then start again:</p><pre>' + E(rep.install) + '</pre>';
+    if (rep.product) {
+      h += '<p class="pmfine">' + E(rep.product.files.length + " files · " + rep.product.lines + " lines of code · " + Math.round(rep.product.bytes / 1024) + " KB · " + NAME[rep.lang] + " · " + (rep.kindLabel || "")) + '</p>'
+        + '<pre>' + E(rep.product.files.map(function (f) { return f.path + "  (" + String(f.text).split("\n").length + " lines)"; }).join("\n")) + '</pre>';
+      var sec = rep.security || { findings: [] };
+      if (sec.findings.length) h += '<div class="fgsec">' + sec.findings.slice(0, 20).map(function (x) { return '<div><span class="' + E(x.severity) + '">' + E(x.severity.toUpperCase()) + '</span> ' + E(x.file + ":" + x.line + " " + x.what + ". " + x.fix + ".") + '</div>'; }).join("") + (sec.findings.length > 20 ? '<div>… ' + (sec.findings.length - 20) + ' more in FORGE.json</div>' : '') + '</div>';
+      h += '<div class="gnfoot"><button class="btn" type="button" data-fgsave="1"' + (F.saving ? " disabled" : "") + '>' + E(F.saving ? "Saving…" : "Save to Termux") + '</button>'
+        + '<button class="ghost" type="button" data-fgcopy="1">Copy report</button>'
+        + (sec.high && rep.ok ? '<button class="ghost" type="button" data-fgharden="1">Harden and rebuild</button>' : '') + '</div>';
+      if (F.saved) h += '<p class="pmfine">' + E(F.saved.ok ? "Saved to " + F.saved.folder + ". Every file verified by sha256sum" + (F.saved.proof ? "; proof " + F.saved.proof + " in Core's Trust Ledger." : ".") : "Not saved: " + (F.saved.why || "")) + '</p>';
+    }
+    return h + '</div>';
+  }
+  function forgeHtml() {
+    var f = FG(), busy = f && f.running();
+    if (!f) return "";
+    var size = SIZES.indexOf(Number(F.size)); if (size < 0) size = 0;
+    return '<section class="pmcard pmgen pmforge" id="fgroot"><div class="gnhead"><div><span class="gnkick">Forge</span><b class="pmlbl">From an idea to a proven product</b></div></div>'
+      + '<p class="pmfine">The whole suite builds it: the specification, what Core already knows, a system check, a reviewed architecture, every part written with tests and proven in the Sandbox, a diagnosis panel when something fails, the checkers, a security review, and a product with its README, record and hashes. Nothing is called done that was not checked.</p>'
+      + '<textarea id="fgprompt" autocomplete="off" spellcheck="false" placeholder="e.g. a 3D software renderer with a physics step · a snake game · an antivirus scanner for a folder · a CLI that turns CSV into a report">' + E(F.prompt) + '</textarea>'
+      + '<span class="gnsec">Language</span><div class="gnseg" role="group"><button type="button" data-fglang=""' + (F.lang ? "" : ' class="on"') + '>Auto</button>' + Object.keys(NAME).map(function (k) { return '<button type="button" data-fglang="' + k + '"' + (F.lang === k ? ' class="on"' : '') + '>' + E(NAME[k]) + '</button>'; }).join("") + '</div>'
+      + '<span class="gnsec">Size</span><div class="gnseg" role="group">' + SIZES.map(function (n) { return '<button type="button" data-fgsize="' + n + '"' + (Number(F.size) === n ? ' class="on"' : '') + '>' + E(n ? (n >= 1000 ? n / 1000 + "k" : n) + " lines" : "Auto") + '</button>'; }).join("") + '</div>'
+      + '<div class="gnfoot"><button class="btn" type="button" data-fggo="1"' + (busy ? " disabled" : "") + '>' + E(busy ? "Building…" : "Build it") + '</button>' + (busy ? '<button class="ghost" type="button" data-fgstop="1">Stop</button>' : '') + '</div>'
+      + '<div id="fgline">' + lineHtml(F.rep) + '</div><div id="fgprod">' + prodHtml(F.rep) + '</div></section>';
+  }
+  function swap(id, html) { var el = doc.getElementById(id); if (el && el.innerHTML !== html) el.innerHTML = html; }
+  function paintLive() { if (!onDiag()) return; swap("fgline", lineHtml(F.rep)); swap("fgprod", prodHtml(F.rep)); }
+  function paintAll() { var r = doc.getElementById("fgroot"); if (!r || !onDiag()) return; var t = doc.createElement("div"); t.innerHTML = forgeHtml(); r.replaceWith(t.firstChild); }
+
+  var base = W.diagnosePage;
+  W.diagnosePage = function () {
+    var h = base ? base.apply(this, arguments) : '<div class="stack pmdiag"></div>';
+    return h.replace(/(<section class="pmcard pmgen" id="genroot")/, forgeHtml() + "$1");
+  };
+
+  function go(hardenNote) {
+    var f = FG(); if (!f || f.running()) return;
+    if (!F.prompt.trim()) { say("Describe what to build first."); return; }
+    F.saved = null;
+    var prompt = F.prompt + (hardenNote ? "\n\nSecurity review of the previous build found (fix all of these without changing behaviour, keep every test passing):\n" + hardenNote : "");
+    f.run({ prompt: prompt, lang: F.lang, size: Number(F.size) || 0 }, function (rep) { F.rep = rep; paintLive(); }).then(function (rep) { F.rep = rep; paintAll(); });
+    setTimeout(paintAll, 0);
+  }
+  doc.addEventListener("input", function (e) { if (e.target && e.target.id === "fgprompt") { F.prompt = e.target.value; keep(); } });
+  doc.addEventListener("click", function (e) {
+    var b = e.target && e.target.closest ? e.target.closest("[data-fggo],[data-fgstop],[data-fglang],[data-fgsize],[data-fgsave],[data-fgcopy],[data-fgharden]") : null;
+    if (!b || !doc.getElementById("fgroot")) return;
+    if (b.hasAttribute("data-fglang")) { F.lang = b.getAttribute("data-fglang"); keep(); paintAll(); }
+    else if (b.hasAttribute("data-fgsize")) { F.size = Number(b.getAttribute("data-fgsize")) || 0; keep(); paintAll(); }
+    else if (b.hasAttribute("data-fggo")) go("");
+    else if (b.hasAttribute("data-fgstop")) { FG().stop(); say("Stopping after the step in flight…"); }
+    else if (b.hasAttribute("data-fgharden")) { var s = F.rep && F.rep.security; go(s ? s.findings.filter(function (x) { return x.severity === "high" || x.severity === "medium"; }).map(function (x) { return "- " + x.file + ":" + x.line + " " + x.what + " -> " + x.fix; }).join("\n") : ""); }
+    else if (b.hasAttribute("data-fgcopy")) { try { navigator.clipboard.writeText(JSON.stringify(F.rep, null, 1)); say("Report copied"); } catch (x) { say("Could not copy"); } }
+    else if (b.hasAttribute("data-fgsave")) {
+      F.saving = true; paintLive();
+      FG().save(F.rep).then(function (r) { F.saving = false; F.saved = r; paintLive(); say(r.ok ? "Saved to " + r.folder : "Not saved: " + r.why); }, function (x) { F.saving = false; F.saved = { ok: false, why: String(x) }; paintLive(); });
+    }
+  });
 })();
 </script>
 <script>

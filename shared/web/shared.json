@@ -43,7 +43,8 @@
   "nullcloud"
  ],
  "meridian-mind.js": [
-  "chat"
+  "chat",
+  "parallel"
  ],
  "meridian-report.js": [
   "core"
