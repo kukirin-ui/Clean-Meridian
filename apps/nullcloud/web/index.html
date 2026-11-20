@@ -1864,7 +1864,7 @@ checkEngine();
 readClip();
 render();
 mFamilyPrefsPull();
-if (cfg.dl) pollDownload();
+if (cfg.dl && cfg.powerMode !== "off") pollDownload();
 if (Phone && Phone.ready) try { Phone.ready(); } catch (e) {}
 document.addEventListener("visibilitychange", function () { if (!document.hidden) setTimeout(onShow, 150); });
 window.addEventListener("focus", function () { setTimeout(onShow, 150); });
