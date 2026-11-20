@@ -167,16 +167,27 @@
       var on = !use || c.ids.every(function (id) { return use.indexOf(id) >= 0; }), k = kindOf(c, cl);
       return '<div class="pg-clu"><input type="checkbox" data-pgclu="' + i + '"' + (on ? " checked" : "") + (m ? "" : " disabled") + ' aria-label="Run the model on ' + esc(MClock.label(c)) + '">'
         + '<b>' + esc(MClock.label(c)) + (k ? '<em>' + k + '</em>' : '') + '</b><span data-pgnow="' + i + '">' + (c.now || "—") + ' MHz</span>'
-        + '<small>Cores ' + esc(c.ids.length ? c.ids[0] + (c.ids.length > 1 ? "–" + c.ids[c.ids.length - 1] : "") : c.name) + ' · ' + (c.min || 0) + '–' + (c.limit || c.hw) + ' MHz · hardware max ' + c.hw + ' MHz</small>'
+        + '<small class="x-clk" data-pgclk="' + i + '">' + esc(clkText(c)) + '</small>'
         + '<div class="pg-bar"><i data-pgbar="' + i + '" style="width:' + (c.hw ? Math.round(100 * c.now / c.hw) : 0) + '%"></i></div>'
         + '</div>';
     }).join("");
-    return dcard("clu", "chip", "CPU clusters (" + cl.length + ")", m ? "Ticked clusters run " + esc(m.name) + "." : "Add a model to choose where it runs.",
+    return gpuStat(r) + dcard("clu", "chip", "CPU clusters (" + cl.length + ")", m ? "Ticked clusters run " + esc(m.name) + "." : "Add a model to choose where it runs.",
       '<button type="button" class="x-ib sm" id="pgref" aria-label="Read again">' + svg("refresh") + '</button>',
       (rows || '<p class="pg-note">The kernel lists no CPU policies here.</p>')
       + '<p class="pg-note">Termux starts llama-server on the ticked clusters only (taskset). No root needed. The model is the one chosen in llama.cpp settings; each model keeps its own clusters.</p>'
       + '<div class="x-btns"><button type="button" class="x-btn ghost" id="pgcluchk"' + (pg.cluBusy ? " disabled" : "") + '>' + (pg.cluBusy ? "Checking…" : "Check where the models run") + '</button></div>'
       + (pg.cluChk ? '<p class="pg-note" style="white-space:pre-line">' + esc(pg.cluChk) + '</p>' : ''));
+  }
+  /* 2.6.58: "Cluster 0-3: Now 1300 · Limit 2000 of 2000 MHz", the same words as Core and Gaming (MClock); the cap is never
+     called max. 45ce482 had dropped these lines and the GPU clock from Chat's phone panel. */
+  function clkText(c) { return MClock.label(c) + ": " + MClock.text(c); }
+  function gpuText(r) { return r.gpu ? MClock.text(r.gpu) : r.coreDown ? "needs Core" : "not readable here"; }
+  function gpuStat(r) {
+    var g = r.gpu, w = g && g.hw ? MClock.pct(g) : 0;
+    return '<div class="x-stat" id="pggpu"><div class="x-stath"><b>GPU</b><span id="xgpuline">' + esc(gpuText(r)) + '</span></div>'
+      + (g && g.hw ? '<div class="x-bar"><i id="pggpubar" style="width:' + w + '%"></i></div>' : '')
+      + '<p class="x-muted">' + (r.gpuMhz ? [r.gpuBusy != null ? "Load " + r.gpuBusy + "%" : "", r.gpuC ? r.gpuC + " °C" : "", r.viaCore ? "read through Meridian Core" : ""].filter(Boolean).join(" · ")
+        : r.coreDown ? "Start Meridian Core (helper) to see the GPU here." : "Android hides the GPU from apps. Install and start Meridian Core to read it here.") + '</p></div>';
   }
   function coreSet(str) {
     str = String(str || ""); if (!str) return null; var out = [];
@@ -441,7 +452,10 @@
       (r.clusters || []).forEach(function (c, i) {
         var n = document.querySelector('[data-pgnow="' + i + '"]'), b = document.querySelector('[data-pgbar="' + i + '"]');
         if (n) n.textContent = (c.now || "—") + " MHz"; if (b) b.style.width = (c.hw ? Math.round(100 * c.now / c.hw) : 0) + "%";
+        var k = document.querySelector('[data-pgclk="' + i + '"]'); if (k) k.textContent = clkText(c);
       });
+      if ((el = document.getElementById("xgpuline"))) el.textContent = gpuText(r);
+      if ((el = document.getElementById("pggpubar")) && r.gpu && r.gpu.hw) el.style.width = MClock.pct(r.gpu) + "%";
     });
   }
 

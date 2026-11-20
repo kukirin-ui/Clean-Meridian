@@ -125,7 +125,9 @@ const sh = (script, root) => { try { return execFileSync("sh", ["-c", String(scr
     ok(r.cl.join(" | ") === "Cluster 0-3: Now 1300 · Limit 2000 of 2000 MHz | Cluster 4-7: Now 1100 · Limit 1500 of 2750 MHz", "Chat: CPU clusters (one per policy)", r.cl.join(" | "));
     ok(r.bar && r.bar.width === "47.0408%" || (r.bar && Math.round(parseFloat(r.bar.width)) === 47), "Chat: the GPU bar is 461 of 980 (47 %)", r.bar && r.bar.width);
     const txt = await p.evaluate(() => document.querySelector(".x-sheet").innerText);
-    ok(!REASONS.test(txt.replace(/Heat stop/g, "")) && !/max 461|of 461/.test(txt), "Chat: no reason words, the cap is never called max");
+    /* the Tweaks page also holds Heat Guard and the thermal sensors (7b582ed): their own names are not a reason given for a clock */
+    const rest = txt.replace(/Heat (stop|Guard)|thermal sensors?/gi, "");
+    ok(!REASONS.test(rest) && !/max 461|of 461/.test(txt), "Chat: no reason words, the cap is never called max", (rest.match(REASONS) || [""])[0]);
     ok((await wide(p)) <= 340, "Chat: fits 340 px");
     await p.close();
   }
