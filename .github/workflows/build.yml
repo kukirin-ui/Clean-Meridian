@@ -7,6 +7,9 @@ name: build
 on:
   push:
   workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 env:
   APKTOOL_VERSION: "2.10.0"
   BUILD_TOOLS: "35.0.0"
