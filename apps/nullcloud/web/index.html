@@ -709,10 +709,21 @@ const FAMILY = [
   { label: "Parallel", pkg: "com.meridian.parallel" }
 ];
 const SELF_PKG = "com.meridian.nullcloud";
+function enrichBrain(b) {
+  if (!b || !b.url || b.file) return b;
+  const out = Object.assign({}, b);
+  try {
+    const root = String(out.url).replace(/\/+$/, "").replace(/\/v1$/, "");
+    const props = JSON.parse(healthOf(root + "/props").body || "{}");
+    out.file = props.model_path || "";
+    if (!out.name && out.file) out.name = out.file.split("/").pop();
+  } catch (e) {}
+  return out;
+}
 function readBrain() {
   if (!NC) return null;
-  try { const e = window.MeridianBus && MeridianBus.read("prm.engine"); if (e && e.data && e.data.url) return e.data; } catch (e) {}   /* Chat's engine: the prm.engine port (docs/ports.json) */
-  try { const s = NC.brain(); if (s) { const b = JSON.parse(s); if (b && b.url) return b; } } catch (e) {}
+  try { const e = window.MeridianBus && MeridianBus.read("prm.engine"); if (e && e.data && e.data.url) return enrichBrain(e.data); } catch (e) {}   /* Chat's engine: the prm.engine port (docs/ports.json) */
+  try { const s = NC.brain(); if (s) { const b = JSON.parse(s); if (b && b.url) return enrichBrain(b); } } catch (e) {}
   /* Chat older than v22, or Chat has not shared yet: a model already running on 8080 is Chat's model. */
   if (NC.installed("com.meridian.chat") === "1" && healthOf("http://127.0.0.1:8080/health").code === 200) {
     let name = "", file = "";
