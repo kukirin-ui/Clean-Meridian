@@ -563,7 +563,7 @@ const LANGS = [["en", "English"]];   /* English only for now */
 /* ---------- NullCloud's own settings (this app only) ---------- */
 const CFG_KEY = "nc16-cfg";
 const cfg = (function () {
-  const c = { mode: "auto", model: null, phone: null, threads: 2, ngl: 99, ctx: 0, outLang: "", dl: null, readerMode: "manual" };
+  const c = { mode: "auto", model: null, phone: null, threads: 2, ngl: 99, ctx: 0, outLang: "", dl: null, readerMode: "manual", autoSave: false };
   try { const s = JSON.parse(localStorage.getItem(CFG_KEY) || "null"); if (s && typeof s === "object") Object.keys(c).forEach(function (k) { if (s[k] !== undefined) c[k] = s[k]; }); } catch (e) {}
   return c;
 })();
@@ -1189,6 +1189,7 @@ async function runAction(action) {
   }
   state.status = "";
   state.last = { action: autoMode ? "auto" : state.action, title: src.title, url: src.url, output: state.output, at: new Date().toISOString(), kind: state.readerPlan ? state.readerPlan.kind : "" };
+  if (autoMode && cfg.autoSave && res.ok) addToLibrary(state.last);
   render();
   setTimeout(function () { const o = document.getElementById("runstatus"); if (o && o.scrollIntoView) o.scrollIntoView({ block: "start" }); }, 30);
 }
@@ -1238,7 +1239,7 @@ function loadLibrary() {
 function saveLibrary() { try { localStorage.setItem(LIB_KEY, JSON.stringify(state.library.slice(0, 300))); } catch (e) {} }
 function addToLibrary(it) {
   loadLibrary();
-  state.library.unshift({ id: "i" + Date.now().toString(36), title: it.title || "Result", action: it.action, url: it.url || "", output: it.output, at: it.at || new Date().toISOString() });
+  state.library.unshift({ id: "i" + Date.now().toString(36), title: it.title || "Result", action: it.action, url: it.url || "", output: it.output, at: it.at || new Date().toISOString(), kind: it.kind || "" });
   saveLibrary();
   toast(t("savedLib"));
 }
@@ -1349,7 +1350,7 @@ function readView() {
         '<button class="ghost' + (cfg.readerMode === "manual" ? " on" : "") + '" type="button" data-reader-mode="manual">Manual</button>' +
         '<button class="ghost' + (cfg.readerMode === "auto" ? " on" : "") + '" type="button" data-reader-mode="auto">Auto Read</button></div>' +
         (cfg.readerMode === "manual" ? '<p class="muted">Choose exactly what NullCloud should do with this source.</p>' + actionGrid("run") + ask :
-          '<div class="nmcta"><b>Read → Understand → Extract → Learn</b><p>NullCloud identifies the source type and likely intent, then builds a structured, source-grounded report. You can still switch back to Manual at any time.</p></div>') +
+          '<div class="nmcta"><b>Read → Understand → Extract → Learn</b><p>NullCloud identifies the source type and likely intent, then builds a structured, source-grounded report. You can still switch back to Manual at any time.</p><button class="ghost" type="button" data-auto-save="toggle">Auto-save results: ' + (cfg.autoSave ? "On" : "Off") + '</button><p class="muted">When enabled, completed Auto Read reports are saved to this phone’s Library.</p></div>') +
         '<label class="f">' + esc(t("outLang")) + '<input id="lang" autocomplete="off" placeholder="English, Hrvatski…" value="' + esc(cfg.outLang) + '" /></label>' +
         (state.running ? '<button class="ghost danger" type="button" id="stoprun">' + esc(t("stopRun")) + '</button>' : '<button class="btn" type="button" id="run">' + (cfg.readerMode === "auto" ? "Run Auto Read" : esc(t("run"))) + '</button>') +
       '</article>' +
@@ -1745,6 +1746,7 @@ document.addEventListener("click", function (ev) {
   if (el.hasAttribute("data-view")) return go(el.getAttribute("data-view"));
   if (el.hasAttribute("data-go")) return go(el.getAttribute("data-go"));
   if (el.hasAttribute("data-reader-mode")) { cfg.readerMode = el.getAttribute("data-reader-mode") === "auto" ? "auto" : "manual"; saveCfg(); state.readerPlan = null; return render(); }
+  if (el.hasAttribute("data-auto-save")) { cfg.autoSave = !cfg.autoSave; saveCfg(); return render(); }
   if (el.hasAttribute("data-run")) { state.action = el.getAttribute("data-run"); return render(); }
   if (el.hasAttribute("data-quick")) { const c = state.clip; try { localStorage.setItem("nc16-clip-used", c); } catch (e) {} state.clip = ""; return useSource(c, el.getAttribute("data-quick")); }
   if (el.hasAttribute("data-lib")) { loadLibrary(); state.openItem = state.library[Number(el.getAttribute("data-lib"))] || null; state.view = "library"; return render(); }
