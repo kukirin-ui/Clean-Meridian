@@ -41,7 +41,7 @@
     "prm.engine": {
       "type": "prm",
       "owner": "chat",
-      "desc": "Chat's model engine (llama-server): fixer on port 8080, optional helper on 8081 and judge on 8082. NullCloud is independent and uses one local llama-server for inference on port 8083. It does not read Chat's model settings, start a second inference server, or use Chat's 8080/8081/8082 processes.",
+      "desc": "Meridian Chat's active model engine and optional reader endpoint. NullCloud selects the reader endpoint when Chat publishes one, otherwise it uses Chat's active model endpoint. All inference requests run through Meridian Core's keyed tlm.work.nullcloud channel; NullCloud never starts or owns a model server.",
       "schema": {
         "type": "object",
         "required": [
