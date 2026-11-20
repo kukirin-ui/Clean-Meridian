@@ -97,6 +97,15 @@ const PHONE = () => {
   ok(/Ready/.test(await p.evaluate(() => document.querySelector(".nmst").innerText)), "Home shows the model as Ready");
   await p.evaluate(() => stopEngine()); await W();
   ok(await p.evaluate(() => state.engine === "off" && __ph.jobs.some(j => /pgrep -x llama-server/.test(j) && /--port 8083/.test(j))), "Stop model targets only NullCloud's port 8083");
+  const familyPort = await p.evaluate(() => {
+    cfg.mode = "auto";
+    state.brain = { url: "http://127.0.0.1:8080/v1", file: "/models/chat.gguf", reading: { file: "/models/reader.gguf", name: "Reader" }, tune: {} };
+    const script = familyScript(readingOf(state.brain), state.brain.tune);
+    const url = endpoint();
+    cfg.mode = "solo"; state.brain = null;
+    return { url, script };
+  });
+  ok(familyPort.url === "http://127.0.0.1:8083/v1" && /--port 8083/.test(familyPort.script) && !/--port 8080 /.test(familyPort.script), "Family reading model uses 8083 and leaves Chat on 8080");
   await p.evaluate(() => go("tools")); await W();
   await p.evaluate(() => { const d = document.getElementById("pickmodel").closest("details"); if (d) d.open = true; });   /* 2.5.2: the file picker is under "Or choose a file" */
   await click("#pickmodel"); await W(200);
