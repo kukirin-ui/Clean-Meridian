@@ -39,6 +39,7 @@ const PHONE = () => {
       const req = JSON.parse(json); S.core.push({ id: id, kind: kind, url: req.url, body: req.body });
       S.work[id] = { seq: 1, at: 1, from: "core", data: { state: "running", text: "" } };
       later(function () {
+        if (S.hold) return;
         const chunk = "data: " + JSON.stringify({ choices: [{ delta: { content: S.reply } }] }) + "\n";
         S.work[id] = { seq: 2, at: 2, from: "core", data: { state: "done", code: 200, text: chunk } };
         window.__meridianData("port.tlm.work.nullcloud");
@@ -93,7 +94,7 @@ const PHONE = () => {
   /* 3. NullCloud has no local model catalogue; Chat supplies inference. */
   await p.evaluate(() => { checkEngine(); go("tools"); }); await W();
   ok(await p.evaluate(() => state.engine === "ready" && !!chatEndpoint() && coreBridgeReady()), "Tools detects Chat through the shared Core bridge");
-  ok(await p.evaluate(() => !/model catalogue|Download model|Local model|\.gguf/i.test(document.getElementById("main").innerText) && !document.querySelector("[data-dl], #pickmodel, #usemodel, #enginego")), "model management controls are absent");
+  ok(await p.evaluate(() => !/model catalogue|Download model|Local model|\.gguf/i.test(document.getElementById("main").innerText) && !document.querySelector("[data-dl], #pickmodel, #usemodel, #enginego") && !/8083/.test(document.documentElement.innerHTML)), "model controls and the former standalone endpoint are absent");
   ok(await p.evaluate(() => !!document.querySelector('[data-openpkg="com.meridian.chat"]') && !!document.querySelector('[data-openpkg="com.meridian.core"]')), "Tools keeps the Meridian app links");
   ok(await p.evaluate(() => typeof readView === "function" && typeof libraryView === "function" && typeof toolsView === "function"), "Reader, Library and Tools views are restored");
   await p.evaluate(() => go("home")); await W();
