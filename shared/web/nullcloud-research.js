@@ -96,6 +96,33 @@
     if (kind === "auto") return autoReadTask({kind:"multi-source research",intent:"Understand and synthesize multiple sources"},cfg.outLang || "English")+"\nUse inline source references [1], [2] and include a source map. Source list:\n"+refs;
     return taskFor(kind, "", cfg.outLang || "English")+"\nYou are processing a multi-source research collection. Cite claims with [1], [2] and distinguish consensus, disagreement, and single-source claims. Never invent references.\nSource list:\n"+refs;
   }
+  async function prepareResearchMaterial() {
+    const sources=chosen(), direct=sourceBundle(), limit=Math.max(2500,Math.min(Number(maxChars())||8000,8000));
+    if(direct.length<=limit) return direct;
+    const queues=sources.map((src,i)=>({src,index:i,parts:Math.ceil(src.text.length/limit),next:0,covered:0}));
+    const parts=[];
+    /* Round-robin so every selected source gets a chance before a long source consumes the context budget. */
+    while(parts.length<6) {
+      let added=false;
+      queues.forEach(q=>{
+        if(parts.length>=6 || q.next>=q.parts) return;
+        const start=q.next*limit, piece=q.src.text.slice(start,start+limit);
+        if(piece) { parts.push({source:q,index:q.next+1,total:q.parts,text:piece}); q.covered+=piece.length; q.next++; added=true; }
+      });
+      if(!added) break;
+    }
+    const notes=[];
+    for(let i=0;i<parts.length;i++) {
+      if(R.cancelled||isOff()) throw new Error("Research cancelled.");
+      R.stage="Extracting source evidence "+(i+1)+" of "+parts.length+"…"; render();
+      const p=parts[i], head="SOURCE "+(sources.indexOf(p.source)+1)+": "+p.source.title+"\nURL: "+p.source.url+"\nPART "+p.index+" OF "+p.total+"\n";
+      const r=await llmStream([{role:"system",content:SYSTEM},{role:"user",content:head+p.text+"\n\nExtract concise, source-faithful notes: claims, exact facts/numbers, definitions, procedures, limitations and disagreements. Keep this source's URL attached. Do not infer missing facts."}],520,null);
+      if(!r.ok) throw new Error(r.error||"Could not extract source evidence.");
+      notes.push(head+r.text);
+    }
+    const coverage=queues.map(q=>"Source "+(q.index+1)+" ("+q.src.url+"): "+q.covered+" of "+q.src.text.length+" extracted characters"+(q.covered<q.src.text.length?" — PARTIAL COVERAGE":" — FULL EXTRACT COVERED")).join("\n");
+    return "SOURCE EVIDENCE NOTES (derived from selected source extracts):\n"+notes.join("\n\n---\n\n")+"\n\nCOVERAGE REPORT:\n"+coverage+"\nUse only these notes; explicitly disclose partial coverage.";
+  }
   async function generateResearch(kind, options) {
     if (!requirePower() || R.busy) return;
     const sources=chosen();
@@ -105,7 +132,7 @@
     if (state.engine !== "ready") { toast(t("e_noModel")); if (state.engine === "off") startEngine(); return; }
     R.busy=true; R.cancelled=false; R.error=""; R.report=""; R.reportKind=kind; R.reportTitle=R.query; R.stage="Preparing research…"; R.project={kind:kind,options:options || {},at:new Date().toISOString(),sourceIds:sources.map(x=>x.id)};
     render();
-    const bundle=sourceBundle(), prompt=taskPrompt(kind,options || {});
+    const bundle=await prepareResearchMaterial();\n      if(R.cancelled || isOff()) return;\n      const prompt=taskPrompt(kind,options || {});
     try {
       if (kind === "blog") {
         R.stage="Creating the article…"; render();
