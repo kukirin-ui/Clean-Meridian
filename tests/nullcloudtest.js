@@ -90,7 +90,7 @@ const PHONE = () => {
   ok(await p.evaluate(() => !!document.querySelector(".bar i") && /\d+%/.test(document.getElementById("main").innerText)), "a download shows its progress");
   await p.waitForTimeout(1700);
   ok(await p.evaluate(() => !!cfg.model && /MeridianModels/.test(cfg.model.path) && __ph.jobs.length > 0), "a finished download becomes the model and starts it", await p.evaluate(() => cfg.model && cfg.model.file));
-  ok(await p.evaluate(() => __ph.jobs.some(j => /setsid nohup llama-server/.test(j) && /--port 8083/.test(j)) && __ph.jobs.every(j => !/setsid nohup llama-server/.test(j) || !/--port 8081/.test(j)), "NullCloud standalone server uses dedicated port 8083");
+  ok(await p.evaluate(() => __ph.jobs.some(j => /setsid nohup llama-server/.test(j) && /--port 8083/.test(j)) && __ph.jobs.every(j => !/setsid nohup llama-server/.test(j) || !/--port 8081/.test(j))), "NullCloud standalone server uses dedicated port 8083");
   await W(300); await p.evaluate(() => checkEngine()); await W();
   ok(await p.evaluate(() => state.engine === "ready"), "the model answers: Ready");
   await p.evaluate(() => go("home")); await W();
