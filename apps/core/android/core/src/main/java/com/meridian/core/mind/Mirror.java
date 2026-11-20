@@ -32,6 +32,7 @@ public final class Mirror {
     private static SharedMemory mem;
     private static ByteBuffer rw;
     private static int seq, version, bytes;
+    private static String last = "{}";
 
     static synchronized SharedMemory region() throws Exception {
         if (mem != null) return mem;
@@ -64,10 +65,12 @@ public final class Mirror {
         rw.putInt(8, p.length);
         rw.putInt(12, v);
         rw.putInt(4, ++seq);                 /* even: stable */
-        version = v; bytes = p.length;
+        version = v; bytes = p.length; last = m.toString();
         return v;
     }
 
     public static synchronized int version() { return version; }
+    /** Core's own read of the current version (the Caretaker reads its arms here, like every app reads the mirror). */
+    public static synchronized String payload() { return last; }
     public static synchronized int bytes() { return bytes; }
 }

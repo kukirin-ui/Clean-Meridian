@@ -67,6 +67,8 @@ public final class Mind {
         exec("CREATE TABLE IF NOT EXISTS outcome (n INTEGER PRIMARY KEY, learner TEXT NOT NULL, action TEXT NOT NULL, ctx TEXT,"
             + " reward REAL NOT NULL, evidence TEXT, card TEXT, at INTEGER NOT NULL)");
         exec("CREATE TABLE IF NOT EXISTS arm (key TEXT PRIMARY KEY, alpha REAL NOT NULL, beta REAL NOT NULL, n INTEGER NOT NULL, at INTEGER NOT NULL)");
+        /* records the Caretaker took out (duplicates, records that kept failing): kept whole for 90 days, restorable */
+        exec("CREATE TABLE IF NOT EXISTS retired (id TEXT PRIMARY KEY, kind TEXT NOT NULL, row TEXT NOT NULL, reason TEXT NOT NULL, at INTEGER NOT NULL)");
         /* the Trust Ledger: append-only, each record chained to the one before by SHA-256 */
         exec("CREATE TABLE IF NOT EXISTS trust (seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE, at INTEGER NOT NULL,"
             + " event TEXT NOT NULL, actor TEXT NOT NULL, subject TEXT NOT NULL, decision TEXT NOT NULL, reason TEXT NOT NULL,"
@@ -120,6 +122,7 @@ public final class Mind {
                     case "mind.outcome": r = outcome(ctx, in, caller); break;
                     case "mind.trust": r = trust(in.optInt("limit", 20)); break;
                     case "mind.stats": r = stats(); break;
+                    case "mind.restore": if (!"core".equals(caller)) throw new IllegalArgumentException("only Core restores"); r = restore(in.optString("id", "")); break;
                     default: throw new IllegalArgumentException("unknown Mind method " + method);
                 }
             }
@@ -169,6 +172,7 @@ public final class Mind {
             for (String part : split(body, CHUNK)) { run("INSERT INTO text_fts (title, text, doc, kind) VALUES (?,?,?,?)", new Object[] { title, part, id, kind }); chunks++; }
         } else run("INSERT INTO text_fts (title, text, doc, kind) VALUES (?,?,?,?)", new Object[] { title, body, id, kind });
         ledger("knowledge.put", caller, kind + ":" + id, trust.name(), clip(title, 200));
+        writes++;
         queueMirror();
         return res.put("id", id).put("chunks", chunks).put("trust", trust.name());
     }
@@ -364,6 +368,145 @@ public final class Mind {
     private static JSONArray rows(String sql, String... cols) throws Exception {
         JSONArray a = new JSONArray();
         for (JSONObject o : run(sql, null, cols)) a.put(o);
+        return a;
+    }
+
+    /* ---------------------------------------------------------------- the Caretaker's upkeep (called by Caretaker) */
+
+    static final long DAY = 24L * 60 * 60 * 1000;
+    private static int writes;
+
+    /** What upkeep would find right now: how much there is to do, for the Caretaker's scores. */
+    static synchronized JSONObject careLook(Context c) throws Exception {
+        db(c);
+        long now = System.currentTimeMillis();
+        long pages = count("PRAGMA page_count"), free = count("PRAGMA freelist_count");
+        return new JSONObject()
+            .put("oldOutcomes", count("SELECT COUNT(*) FROM outcome WHERE at < " + (now - 30 * DAY)))
+            .put("freeShare", pages == 0 ? 0 : (double) free / pages)
+            .put("writes", writes)
+            .put("cards", count("SELECT COUNT(*) FROM doc WHERE kind<>'doc'"))
+            .put("failing", failing().size())
+            .put("oldRetired", count("SELECT COUNT(*) FROM retired WHERE at < " + (now - 90 * DAY)));
+    }
+
+    /** Outcomes older than 30 days: their effect already lives in the arms, so the rows go. */
+    static synchronized int careRollup(Context c) throws Exception {
+        db(c);
+        long cut = System.currentTimeMillis() - 30 * DAY;
+        int n = (int) count("SELECT COUNT(*) FROM outcome WHERE at < " + cut);
+        run("DELETE FROM outcome WHERE at < ?", new Object[] { cut });
+        return n;
+    }
+
+    /** FTS5 merges its index segments; the write-ahead log is folded back into the database. */
+    static synchronized void careOptimize(Context c) throws Exception {
+        db(c);
+        exec("INSERT INTO text_fts(text_fts) VALUES('optimize')");
+        exec("PRAGMA wal_checkpoint(TRUNCATE)");
+        writes = 0;
+    }
+
+    /** The database gives back the pages it no longer uses. */
+    static synchronized void careVacuum(Context c) throws Exception { db(c); exec("VACUUM"); }
+
+    /**
+     * Near-duplicate cards (SimHash within 3 bits, same kind): the stronger one stays (higher trust, then more uses), takes the
+     * other's use count, and the other is retired, not deleted: it stays in "retired" for 90 days and can be restored.
+     */
+    static synchronized int careMerge(Context c) throws Exception {
+        db(c);
+        List<JSONObject> rows = run("SELECT id, kind, sim, trust, hits FROM doc WHERE kind<>'doc' ORDER BY at DESC LIMIT 3000", null, "id", "kind", "%sim", "trust", "%hits");
+        java.util.Set<String> gone = new java.util.HashSet<>();
+        int merged = 0;
+        for (int i = 0; i < rows.size(); i++) {
+            JSONObject a = rows.get(i);
+            if (gone.contains(a.getString("id"))) continue;
+            for (int j = i + 1; j < rows.size(); j++) {
+                JSONObject b = rows.get(j);
+                if (gone.contains(b.getString("id")) || !a.getString("kind").equals(b.getString("kind"))) continue;
+                if (Kernel.Text.hamming(a.getLong("sim"), b.getLong("sim")) > 3) continue;
+                int ta = Kernel.Trust.of(a.getString("trust")).ordinal(), tb = Kernel.Trust.of(b.getString("trust")).ordinal();
+                boolean keepA = ta > tb || (ta == tb && a.getLong("hits") >= b.getLong("hits"));
+                JSONObject keep = keepA ? a : b, drop = keepA ? b : a;
+                run("UPDATE doc SET hits = hits + ? WHERE id=?", new Object[] { drop.getLong("hits"), keep.getString("id") });
+                retire(drop.getString("id"), "near duplicate of " + keep.getString("id"));
+                gone.add(drop.getString("id")); merged++;
+                if (drop == a) break;
+            }
+        }
+        if (merged > 0) queueMirror();
+        return merged;
+    }
+
+    /** Cards whose use kept failing (5 or more uses, success under 20%): retired, restorable, with the reason. */
+    static synchronized int careRetireFailing(Context c) throws Exception {
+        db(c);
+        int n = 0;
+        for (String id : failing()) { retire(id, "kept failing when used"); n++; }
+        if (n > 0) queueMirror();
+        return n;
+    }
+
+    /** Retired records older than 90 days leave for good. */
+    static synchronized int carePurgeRetired(Context c) throws Exception {
+        db(c);
+        long cut = System.currentTimeMillis() - 90 * DAY;
+        int n = (int) count("SELECT COUNT(*) FROM retired WHERE at < " + cut);
+        run("DELETE FROM retired WHERE at < ?", new Object[] { cut });
+        return n;
+    }
+
+    private static List<String> failing() throws Exception {
+        List<String> out = new ArrayList<>();
+        for (JSONObject a : run("SELECT key, alpha, beta, n FROM arm WHERE key LIKE 'use:%' AND n >= 5", null, "key", "#a", "#b", "#n"))
+            if (a.getDouble("a") / (a.getDouble("a") + a.getDouble("b")) < 0.2) {
+                String id = a.getString("key").substring(4);
+                if (!run("SELECT id FROM doc WHERE id=?", new Object[] { id }, "id").isEmpty()) out.add(id);
+            }
+        return out;
+    }
+
+    private static void retire(String id, String reason) throws Exception {
+        List<JSONObject> r = run("SELECT id, kind, url, title, body, trust, app, hash, sim, hits, at FROM doc WHERE id=?", new Object[] { id },
+            "id", "kind", "url", "title", "body", "trust", "app", "hash", "%sim", "%hits", "%at");
+        if (r.isEmpty()) return;
+        JSONArray parts = new JSONArray();
+        for (JSONObject p : run("SELECT title, text FROM text_fts WHERE doc=?", new Object[] { id }, "title", "text")) parts.put(p);
+        r.get(0).put("parts", parts);
+        run("INSERT OR REPLACE INTO retired (id, kind, row, reason, at) VALUES (?,?,?,?,?)",
+            new Object[] { id, r.get(0).getString("kind"), r.get(0).toString(), reason, System.currentTimeMillis() });
+        run("DELETE FROM text_fts WHERE doc=?", new Object[] { id });
+        run("DELETE FROM doc WHERE id=?", new Object[] { id });
+        ledger("care.retire", "core", id, "retired", reason);
+    }
+
+    /** Brings a retired record back, whole (Core's page: Caretaker > Retired > Restore). */
+    static JSONObject restore(String id) throws Exception {
+        List<JSONObject> r = run("SELECT row FROM retired WHERE id=?", new Object[] { id }, "row");
+        if (r.isEmpty()) throw new IllegalArgumentException("nothing retired with id " + id);
+        JSONObject o = new JSONObject(r.get(0).getString("row"));
+        run("INSERT OR REPLACE INTO doc (id, kind, url, title, body, trust, app, hash, sim, hits, at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            new Object[] { o.getString("id"), o.getString("kind"), o.optString("url", ""), o.optString("title", ""), o.optString("body", ""),
+                o.getString("trust"), o.getString("app"), o.getString("hash"), o.getLong("sim"), o.getLong("hits"), o.getLong("at") });
+        JSONArray parts = o.optJSONArray("parts");
+        for (int i = 0; parts != null && i < parts.length(); i++)
+            run("INSERT INTO text_fts (title, text, doc, kind) VALUES (?,?,?,?)", new Object[] { parts.getJSONObject(i).optString("title", ""), parts.getJSONObject(i).optString("text", ""), id, o.getString("kind") });
+        run("DELETE FROM retired WHERE id=?", new Object[] { id });
+        ledger("care.restore", "core", id, "restored", "by the owner");
+        queueMirror();
+        return new JSONObject().put("ok", true).put("id", id);
+    }
+
+    /** The retired list for Core's page (newest first). */
+    static synchronized JSONArray retiredList(Context c, int limit) throws Exception {
+        db(c);
+        JSONArray a = new JSONArray();
+        for (JSONObject o : run("SELECT id, kind, reason, at, row FROM retired ORDER BY at DESC LIMIT ?", new Object[] { (long) Math.max(1, Math.min(100, limit)) }, "id", "kind", "reason", "%at", "row")) {
+            JSONObject row = new JSONObject(o.getString("row"));
+            a.put(new JSONObject().put("id", o.getString("id")).put("kind", o.getString("kind")).put("reason", o.getString("reason"))
+                .put("at", o.getLong("at")).put("title", row.optString("title", "")));
+        }
         return a;
     }
 

@@ -67,6 +67,20 @@ final class HubData {
     }
     /* 2026-11-17: the family's fix library on Core's own page (Settings > Knowledge shows what the apps proved). Read only:
        Core's page is app "core", which LibStore does not let add cards. Same answer shape as com.meridian.port.Data.lib. */
+    /* 3.0.00: Core's Mind on Core's own page (as app "core") and the Caretaker: state, run now, the file answer, restore */
+    @JavascriptInterface public String mind(String op, String json) {
+        if (op == null || !op.matches("[a-z]{1,16}")) return "{\"ok\":false,\"why\":\"unknown Mind method\"}";
+        try { return com.meridian.core.mind.Mind.coreCall(ctx, "mind." + op, new org.json.JSONObject(json == null || json.isEmpty() ? "{}" : json)).toString(); }
+        catch (Throwable e) { return "{\"ok\":false}"; }
+    }
+    @JavascriptInterface public String care(String op) {
+        try {
+            /* a run can take up to a minute: it runs on its own thread; the page reads the state again when tlm.care changes */
+            if ("run".equals(op)) { new Thread(new Runnable() { public void run() { try { com.meridian.core.mind.Caretaker.run(ctx, false, true); } catch (Throwable t) { } } }, "meridian-care").start(); return "{\"ok\":true,\"started\":true}"; }
+            if ("once".equals(op) || "always".equals(op) || "off".equals(op)) { com.meridian.core.mind.Caretaker.answerFromPage(ctx, op); return "{\"ok\":true}"; }
+            return com.meridian.core.mind.Caretaker.state(ctx);
+        } catch (Throwable e) { return "{}"; }
+    }
     @JavascriptInterface public String lib(String op, String json) {
         if (op == null || !op.matches("[a-z]{1,16}")) return "{\"ok\":false,\"why\":\"unknown library method\"}";
         Bundle b = call("lib." + op, "lib", null, json == null ? "" : json, null);

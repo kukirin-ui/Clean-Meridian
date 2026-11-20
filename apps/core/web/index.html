@@ -61,9 +61,9 @@ html,body{overflow:hidden;overscroll-behavior:none}html::-webkit-scrollbar,body:
 #st div{display:grid;grid-template-columns:18px 1fr;gap:2px 8px;font-size:12.5px;padding:8px 10px;border-radius:16px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.13)}
 #kpairs{margin-top:10px;display:grid;gap:10px}
 #kpairs .kp{display:grid;gap:6px;padding:10px;border-radius:16px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.13)}
-#kpairs .kc{display:grid;gap:2px;font-size:12.5px;min-width:0}#kpairs .kc b{font-size:13px;overflow-wrap:anywhere}#kpairs .kc span{color:rgba(226,232,245,.8);overflow-wrap:anywhere}
-#kpairs .kc code{font-size:11.5px;color:rgba(226,232,245,.75);overflow-wrap:anywhere;white-space:normal}#kpairs .kc small{color:rgba(226,232,245,.6)}#kpairs .kt{letter-spacing:.14em;text-transform:uppercase;color:var(--acc,#48d8ff)!important}
-#kpairs .kc+.kc{border-top:1px solid rgba(255,255,255,.1);padding-top:6px}#kpairs .kbtns{justify-content:flex-start;gap:8px;margin-top:4px}
+#carebox .kc,#kpairs .kc{display:grid;gap:2px;font-size:12.5px;min-width:0}#kpairs .kc b{font-size:13px;overflow-wrap:anywhere}#kpairs .kc span{color:rgba(226,232,245,.8);overflow-wrap:anywhere}
+#kpairs .kc code{font-size:11.5px;color:rgba(226,232,245,.75);overflow-wrap:anywhere;white-space:normal}#kpairs .kc small{color:rgba(226,232,245,.6)}#carebox .kt,#kpairs .kt{letter-spacing:.14em;text-transform:uppercase;color:var(--acc,#48d8ff)!important}
+#carebox .kc+.kc,#kpairs .kc+.kc{border-top:1px solid rgba(255,255,255,.1);padding-top:6px}#carebox .kbtns,#kpairs .kbtns{justify-content:flex-start;gap:8px;margin-top:4px}
 #st i{font-style:normal;font-weight:700}#st .ok i{color:#48d597}#st .no i{color:#ff7a59}#st small{grid-column:2;color:rgba(226,232,245,.66)}
 /* 2.5.0 AC: the start reveal. The full Meridian logo comes out of the dark, a light runs over the metal, the glow breathes once,
    and it opens onto the 3D menu that is already running behind it. Cold start only; a tap skips it; Motion Off shows it still. */
@@ -125,6 +125,12 @@ html,body{overflow:hidden;overscroll-behavior:none}html::-webkit-scrollbar,body:
  <p class="muted" id="kline" role="status"></p>
  <div class="row" style="margin-top:10px;justify-content:flex-start;gap:8px"><button class="btn" type="button" id="kmerge">Merge</button><button class="ghost" type="button" id="kall" hidden>Merge all</button></div>
  <div id="kpairs"></div>
+ <div class="sec">Mind &amp; Caretaker · 3.0.00</div>
+ <p class="muted">Core's Mind is what the whole suite knows; every app sees it through one read-only mirror. The Caretaker looks after it: it learns your week, works while the phone charges and rests, and never during a game or when the phone is hot. Files are only cleared when you allow it.</p>
+ <p class="muted" id="mindline" role="status"></p>
+ <p class="muted" id="careline" role="status"></p>
+ <div class="row" style="margin-top:10px;justify-content:flex-start;gap:8px"><button class="btn" type="button" id="carerun">Run now</button><span class="muted">Clean temporary files on its own</span><button class="ghost" type="button" id="careauto" aria-pressed="false">Off</button></div>
+ <div id="carebox"></div>
  <div class="grp">About</div>
  <div class="about">
  <p>Meridian Family is five apps for your phone: Core, Chat, Gaming, Parallel and NullCloud. Each one works alone, and they work together when more are installed. Designed, built and tested on a phone, in Termux, with no PC.</p>
@@ -144,4 +150,5 @@ html,body{overflow:hidden;overscroll-behavior:none}html::-webkit-scrollbar,body:
 <script src="core.js"></script>
 <script src="meridian-learn.js"></script>
 <script src="hub-knowledge.js"></script>
+<script src="hub-care.js"></script>
 </body></html>

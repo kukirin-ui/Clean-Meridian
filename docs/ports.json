@@ -535,6 +535,67 @@
           }
         }
       }
+    },
+    "tlm.care": {
+      "type": "tlm",
+      "owner": "core",
+      "desc": "3.0.00: the Caretaker (the organism looking after itself). Core's plan and last upkeep: the focus of the moment (gaming, building, thinking, researching, using the phone, resting), the moment's load (0..1), the learned rest window (the quiet, charging hours when heavy upkeep runs), what ran, what was skipped and why, and file upkeep waiting for the owner's answer.",
+      "schema": {
+        "type": "object",
+        "required": [
+          "at",
+          "focus",
+          "load"
+        ],
+        "properties": {
+          "at": {
+            "type": "number"
+          },
+          "focus": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "load": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "moment": {
+            "type": "object"
+          },
+          "rest": {
+            "type": "object",
+            "properties": {
+              "day": {
+                "type": "string",
+                "maxLength": 3
+              },
+              "from": {
+                "type": "string",
+                "maxLength": 5
+              },
+              "hours": {
+                "type": "integer"
+              },
+              "quiet": {
+                "type": "number"
+              },
+              "sure": {
+                "type": "boolean"
+              }
+            }
+          },
+          "allowFiles": {
+            "type": "boolean"
+          },
+          "last": {
+            "type": "object"
+          },
+          "pending": {
+            "type": "array"
+          }
+        }
+      }
     }
   }
 }

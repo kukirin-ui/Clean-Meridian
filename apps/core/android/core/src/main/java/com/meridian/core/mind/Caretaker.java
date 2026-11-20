@@ -1,0 +1,357 @@
+package com.meridian.core.mind;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.job.JobInfo;
+import android.app.job.JobParameters;
+import android.app.job.JobScheduler;
+import android.app.job.JobService;
+import android.app.usage.UsageEvents;
+import android.app.usage.UsageStatsManager;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.os.BatteryManager;
+import android.os.PowerManager;
+
+import com.meridian.core.data.FamilyDataProvider;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.List;
+import java.util.Locale;
+import java.util.Random;
+
+/**
+ * 3.0.00: the Caretaker, the organism looking after itself. No model, no fixed timetable: Core learns the owner's week (Rhythm),
+ * reads the moment (heat, battery, charging, screen, a game in front) and scores every upkeep task in that moment (Kernel.Care).
+ * Heavy upkeep waits for the rest window: Android runs the rest job only while the phone charges, is idle and has battery.
+ *
+ * Two kinds of upkeep:
+ *   the body's own metabolism, always on: roll old outcomes into the arms, compact the search index, give back free pages,
+ *     merge near-duplicate cards and retire cards that kept failing (both restorable for 90 days), purge what was retired
+ *     before that;
+ *   files, asked first: Core's own temporary files and Parallel Console's old session scripts in Termux. Core shows a notice
+ *     with Allow / Always allow / Not now until the owner chooses "Caretaker may clean temporary files on its own".
+ * Never: models, the owner's files, another app's data.
+ *
+ * Every task's result is a learner outcome (learner "core", action "care:<task>"), so the Caretaker learns which upkeep
+ * finishes well at which moments. The plan and the last run are published on tlm.care.
+ */
+public class Caretaker extends JobService {
+    static final int JOB_REST = 4301, JOB_DAILY = 4302;
+    static final String STORE = "meridian-care", CH = "meridian-care";
+    static final long BUDGET_MS = 60_000;
+    private static final String[] DAYS = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" };
+
+    /** Called when Core opens: the rest job (charging + idle + battery not low) and a light daily look. */
+    public static void schedule(Context c) {
+        try {
+            JobScheduler js = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
+            if (js == null) return;
+            ComponentName me = new ComponentName(c, Caretaker.class);
+            if (js.getPendingJob(JOB_REST) == null)
+                js.schedule(new JobInfo.Builder(JOB_REST, me).setRequiresCharging(true).setRequiresDeviceIdle(true)
+                    .setRequiresBatteryNotLow(true).setPeriodic(12L * 60 * 60 * 1000).build());
+            if (js.getPendingJob(JOB_DAILY) == null)
+                js.schedule(new JobInfo.Builder(JOB_DAILY, me).setRequiresBatteryNotLow(true).setPeriodic(24L * 60 * 60 * 1000).build());
+        } catch (Throwable t) { }
+    }
+
+    @Override public boolean onStartJob(final JobParameters p) {
+        final boolean rest = p.getJobId() == JOB_REST;
+        new Thread(() -> {
+            try { run(getApplicationContext(), rest, false); } catch (Throwable t) { }
+            jobFinished(p, false);
+        }, "meridian-care").start();
+        return true;
+    }
+
+    @Override public boolean onStopJob(JobParameters p) { return false; }
+
+    /* ---------------------------------------------------------------- one run */
+
+    interface Work { String run(Context c) throws Exception; }
+
+    static final class Task {
+        final String name, what; final double urgency, benefit, cost; final boolean files; final Work work;
+        Task(String name, String what, double urgency, double benefit, double cost, boolean files, Work work) {
+            this.name = name; this.what = what; this.urgency = urgency; this.benefit = benefit; this.cost = cost; this.files = files; this.work = work;
+        }
+    }
+
+    /**
+     * One Caretaker run. rest: Android started the rest job (charging, idle). manual: the owner pressed Run now on Core's page
+     * (then the moment's load is shown but does not stop the run, except a game in front or a hot phone).
+     */
+    public static synchronized JSONObject run(Context c, boolean rest, boolean manual) throws Exception {
+        SharedPreferences sp = c.getSharedPreferences(STORE, Context.MODE_PRIVATE);
+        Kernel.Rhythm rh = rhythm(sp);
+        observe(c, sp, rh);
+        Moment m = moment(c);
+        double load = Kernel.Care.load(m.thermal, m.battery, m.charging, m.screenOn, m.game);
+        boolean allowFiles = sp.getBoolean("allowFiles", false);
+        JSONObject look = Mind.careLook(c);
+        long cacheBytes = oldBytes(c.getCacheDir(), 3);
+
+        List<Task> tasks = new ArrayList<>();
+        tasks.add(new Task("rollup", "Fold old outcomes into what Core learned", Math.min(1, look.getLong("oldOutcomes") / 5000.0), 0.4, 0.1, false,
+            ctx -> Mind.careRollup(ctx) + " outcomes folded"));
+        tasks.add(new Task("optimize", "Compact the knowledge index", Math.min(1, look.getInt("writes") / 200.0), 0.5, 0.2, false,
+            ctx -> { Mind.careOptimize(ctx); return "index compacted"; }));
+        tasks.add(new Task("merge", "Merge near-duplicate cards", Math.min(1, look.getLong("cards") / 400.0), 0.7, 0.3, false,
+            ctx -> Mind.careMerge(ctx) + " merged"));
+        tasks.add(new Task("retire", "Retire cards that kept failing", Math.min(1, look.getInt("failing") / 3.0), 0.8, 0.1, false,
+            ctx -> Mind.careRetireFailing(ctx) + " retired"));
+        tasks.add(new Task("vacuum", "Give back unused database space", Math.min(1, look.getDouble("freeShare") * 3), 0.4, 0.6, false,
+            ctx -> { Mind.careVacuum(ctx); return "space given back"; }));
+        tasks.add(new Task("purge", "Remove records retired 90+ days ago", Math.min(1, look.getLong("oldRetired") / 20.0), 0.3, 0.1, false,
+            ctx -> Mind.carePurgeRetired(ctx) + " removed"));
+        tasks.add(new Task("cache", "Clear Core's temporary files older than 3 days (" + mb(cacheBytes) + ")", Math.min(1, cacheBytes / (50.0 * 1024 * 1024)), 0.5, 0.1, true,
+            ctx -> mb(clearOld(ctx.getCacheDir(), 3)) + " cleared"));
+        tasks.add(new Task("sessions", "Clear Parallel Console session scripts older than 7 days (in Termux)", rest ? 0.4 : 0.15, 0.3, 0.2, true,
+            ctx -> termuxSessions(ctx)));
+
+        JSONArray ran = new JSONArray(), pending = new JSONArray(), skipped = new JSONArray();
+        long t0 = System.currentTimeMillis();
+        boolean blocked = m.game || m.thermal >= 3;
+        Random rnd = new Random();
+        tasks.sort((a, b) -> Double.compare(score(c, b, load, rnd), score(c, a, load, rnd)));
+        for (Task t : tasks) {
+            double s = score(c, t, manual ? Math.min(load, 0.2) : load, rnd);
+            if (blocked) { skipped.put(new JSONObject().put("task", t.name).put("why", m.game ? "a game is in front" : "the phone is hot")); continue; }
+            if (s <= 0 && !(manual && t.urgency > 0)) continue;
+            if (System.currentTimeMillis() - t0 > BUDGET_MS) { skipped.put(new JSONObject().put("task", t.name).put("why", "time budget used")); continue; }
+            if (t.files && !allowFiles) { pending.put(new JSONObject().put("task", t.name).put("what", t.what)); continue; }
+            long s0 = System.currentTimeMillis(); boolean ok; String note;
+            try { note = t.work.run(c); ok = true; } catch (Throwable e) { note = String.valueOf(e.getMessage()); ok = false; }
+            long ms = System.currentTimeMillis() - s0;
+            ran.put(new JSONObject().put("task", t.name).put("ok", ok).put("ms", ms).put("note", Mind.clip(note, 120)));
+            /* finished well = ok and quick for its cost; slow upkeep teaches the Caretaker to wait for a better moment */
+            double reward = !ok ? 0 : ms < 5000 + 30000 * t.cost ? 1 : 0.5;
+            try { Mind.coreCall(c, "mind.outcome", new JSONObject().put("learner", "core").put("action", "care:" + t.name).put("ctx", rest ? "rest" : "day").put("reward", reward).put("evidence", ok ? "ran " + ms + " ms" : "failed")); } catch (Throwable ignored) { }
+        }
+        if (pending.length() > 0 && !blocked) ask(c, pending);
+
+        JSONObject plan = plan(c, sp, rh, m, load, allowFiles);
+        JSONObject last = new JSONObject().put("at", System.currentTimeMillis()).put("rest", rest).put("manual", manual).put("ran", ran).put("skipped", skipped);
+        plan.put("last", last).put("pending", pending);
+        sp.edit().putString("last", plan.toString()).apply();
+        try { FamilyDataProvider.publish(c, "tlm.care", plan.toString()); } catch (Throwable ignored) { }
+        return plan;
+    }
+
+    private static double score(Context c, Task t, double load, Random rnd) {
+        return Kernel.Care.score(t.urgency, t.benefit, t.cost, load, armMean(c, t.name));
+    }
+
+    private static double armMean(Context c, String task) {
+        try {
+            JSONObject mirror = new JSONObject(Mirror.payload());
+            JSONArray arms = mirror.optJSONArray("arms");
+            double best = 0.5;
+            for (int i = 0; arms != null && i < arms.length(); i++) {
+                JSONObject a = arms.getJSONObject(i);
+                if (a.optString("key").startsWith("core:care:" + task + "|")) best = a.optDouble("mean", 0.5);
+            }
+            return best;
+        } catch (Throwable t) { return 0.5; }
+    }
+
+    /* ---------------------------------------------------------------- the moment */
+
+    static final class Moment { int thermal, battery = 100; boolean charging, screenOn, game; String focus = "idle"; }
+
+    static Moment moment(Context c) {
+        Moment m = new Moment();
+        try { PowerManager pm = (PowerManager) c.getSystemService(Context.POWER_SERVICE); m.thermal = pm.getCurrentThermalStatus(); m.screenOn = pm.isInteractive(); } catch (Throwable t) { }
+        try { BatteryManager bm = (BatteryManager) c.getSystemService(Context.BATTERY_SERVICE); m.battery = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY); m.charging = bm.isCharging(); } catch (Throwable t) { }
+        try {
+            String w = FamilyDataProvider.portData(c, "tlm.watch", null);
+            if (w != null) { JSONObject o = new JSONObject(w); m.game = o.optBoolean("on", false) && o.optString("game", "").length() > 0; }
+        } catch (Throwable t) { }
+        String front = frontApp(c);
+        m.focus = m.game ? "gaming" : front.startsWith("com.meridian.parallel") || front.equals("com.termux") ? "building"
+            : front.equals("com.meridian.chat") ? "thinking" : front.equals("com.meridian.nullcloud") ? "researching" : m.screenOn ? "using the phone" : "resting";
+        return m;
+    }
+
+    /** The package in front in the last minute, from usage events (empty without usage access). */
+    static String frontApp(Context c) {
+        try {
+            UsageStatsManager um = (UsageStatsManager) c.getSystemService(Context.USAGE_STATS_SERVICE);
+            long now = System.currentTimeMillis();
+            UsageEvents ev = um.queryEvents(now - 60_000, now);
+            UsageEvents.Event e = new UsageEvents.Event();
+            String last = "";
+            while (ev.hasNextEvent()) { ev.getNextEvent(e); if (e.getEventType() == UsageEvents.Event.ACTIVITY_RESUMED) last = e.getPackageName(); }
+            return last;
+        } catch (Throwable t) { return ""; }
+    }
+
+    /* ---------------------------------------------------------------- the rhythm */
+
+    static Kernel.Rhythm rhythm(SharedPreferences sp) {
+        Kernel.Rhythm r = new Kernel.Rhythm();
+        try {
+            JSONArray u = new JSONArray(sp.getString("use", "[]")), ch = new JSONArray(sp.getString("charge", "[]"));
+            for (int i = 0; i < 168 && i < u.length(); i++) r.use[i] = u.getDouble(i);
+            for (int i = 0; i < 168 && i < ch.length(); i++) r.charge[i] = ch.getDouble(i);
+            r.weeks = sp.getInt("hours", 0) / 168;
+        } catch (Throwable t) { }
+        return r;
+    }
+
+    /**
+     * Learns the hours since the last look (at most 48): screen-on minutes per hour from usage events (screen interactive /
+     * not interactive), charging from this moment for the current hour and from the rest job itself (it only runs on charge).
+     */
+    static void observe(Context c, SharedPreferences sp, Kernel.Rhythm r) {
+        long hourMs = 3_600_000L, nowH = System.currentTimeMillis() / hourMs;
+        long from = Math.max(sp.getLong("seenHour", nowH - 48), nowH - 48);
+        if (from >= nowH) return;
+        double[] minutes = new double[(int) (nowH - from)];
+        try {
+            UsageStatsManager um = (UsageStatsManager) c.getSystemService(Context.USAGE_STATS_SERVICE);
+            UsageEvents ev = um.queryEvents(from * hourMs, nowH * hourMs);
+            UsageEvents.Event e = new UsageEvents.Event();
+            long on = -1;
+            while (ev.hasNextEvent()) {
+                ev.getNextEvent(e);
+                if (e.getEventType() == UsageEvents.Event.SCREEN_INTERACTIVE) on = e.getTimeStamp();
+                else if (e.getEventType() == UsageEvents.Event.SCREEN_NON_INTERACTIVE && on > 0) { spread(minutes, from, on, e.getTimeStamp()); on = -1; }
+            }
+            if (on > 0) spread(minutes, from, on, nowH * hourMs);
+        } catch (Throwable t) { return; }   /* no usage access: no guesses */
+        boolean chargingNow = moment(c).charging;
+        for (int i = 0; i < minutes.length; i++) {
+            long h = from + i;
+            r.observe(bin(h * hourMs), minutes[i], i == minutes.length - 1 && chargingNow);
+        }
+        JSONArray u = new JSONArray(), ch = new JSONArray();
+        try { for (int i = 0; i < 168; i++) { u.put(r.use[i]); ch.put(r.charge[i]); } } catch (Throwable t) { }
+        sp.edit().putString("use", u.toString()).putString("charge", ch.toString()).putLong("seenHour", nowH)
+            .putInt("hours", sp.getInt("hours", 0) + minutes.length).apply();
+    }
+
+    private static void spread(double[] minutes, long fromHour, long start, long end) {
+        long hourMs = 3_600_000L;
+        for (long t = start; t < end; ) {
+            long h = t / hourMs, next = Math.min(end, (h + 1) * hourMs);
+            int i = (int) (h - fromHour);
+            if (i >= 0 && i < minutes.length) minutes[i] = Math.min(60, minutes[i] + (next - t) / 60_000.0);
+            t = next;
+        }
+    }
+
+    /** Monday 00:00 = bin 0, in the phone's time zone. */
+    static int bin(long ms) {
+        Calendar k = Calendar.getInstance(); k.setTimeInMillis(ms);
+        return ((k.get(Calendar.DAY_OF_WEEK) + 5) % 7) * 24 + k.get(Calendar.HOUR_OF_DAY);
+    }
+
+    static JSONObject plan(Context c, SharedPreferences sp, Kernel.Rhythm rh, Moment m, double load, boolean allowFiles) throws Exception {
+        int now = bin(System.currentTimeMillis());
+        double[] w = rh.restWindow(now);
+        int start = (int) w[0];
+        boolean sure = sp.getInt("hours", 0) >= 72 && w[2] > 0.5;
+        return new JSONObject().put("at", System.currentTimeMillis())
+            .put("focus", m.focus).put("load", Mind.round(load))
+            .put("moment", new JSONObject().put("thermal", m.thermal).put("battery", m.battery).put("charging", m.charging).put("screenOn", m.screenOn).put("game", m.game))
+            .put("rest", new JSONObject().put("day", DAYS[start / 24]).put("from", String.format(Locale.ROOT, "%02d:00", start % 24))
+                .put("hours", (int) w[1]).put("quiet", Mind.round(w[2])).put("sure", sure).put("learnedHours", sp.getInt("hours", 0)))
+            .put("allowFiles", allowFiles);
+    }
+
+    /* ---------------------------------------------------------------- files (asked first) */
+
+    static long oldBytes(File dir, int days) {
+        long cut = System.currentTimeMillis() - days * Mind.DAY, n = 0;
+        File[] fs = dir == null ? null : dir.listFiles();
+        if (fs == null) return 0;
+        for (File f : fs) n += f.isDirectory() ? oldBytes(f, days) : f.lastModified() < cut ? f.length() : 0;
+        return n;
+    }
+
+    static long clearOld(File dir, int days) {
+        long cut = System.currentTimeMillis() - days * Mind.DAY, n = 0;
+        File[] fs = dir == null ? null : dir.listFiles();
+        if (fs == null) return 0;
+        for (File f : fs) {
+            if (f.isDirectory()) { n += clearOld(f, days); File[] left = f.listFiles(); if (left != null && left.length == 0) f.delete(); }
+            else if (f.lastModified() < cut) { long l = f.length(); if (f.delete()) n += l; }
+        }
+        return n;
+    }
+
+    /** Through Core's own Termux path (WorkService, kind termux): only *.sh and their state files, only older than 7 days. */
+    static String termuxSessions(Context c) {
+        Intent i = new Intent(com.meridian.core.work.WorkService.ACTION).setClass(c, com.meridian.core.work.WorkService.class)
+            .putExtra("kind", "termux").putExtra("app", "core").putExtra("id", "care-sessions-" + System.currentTimeMillis())
+            .putExtra("script", "d=\"$HOME/.meridian/sessions\"; [ -d \"$d\" ] && find \"$d\" -maxdepth 1 -type f \\( -name '*.sh' -o -name '*.tmp' \\) -mtime +7 -print -delete | wc -l");
+        c.startForegroundService(i);
+        return "asked Termux to clear old session scripts";
+    }
+
+    static String mb(long b) { return String.format(Locale.ROOT, "%.1f MB", b / 1048576.0); }
+
+    /** One quiet notice for file upkeep: Allow once, Always allow, Not now. */
+    static void ask(Context c, JSONArray pending) {
+        try {
+            NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+            nm.createNotificationChannel(new NotificationChannel(CH, "Caretaker", NotificationManager.IMPORTANCE_LOW));
+            StringBuilder b = new StringBuilder();
+            for (int i = 0; i < pending.length(); i++) b.append(i > 0 ? "\n" : "").append(pending.getJSONObject(i).getString("what"));
+            Notification n = new Notification.Builder(c, CH).setSmallIcon(android.R.drawable.ic_menu_manage)
+                .setContentTitle("Caretaker: temporary files can be cleared")
+                .setStyle(new Notification.BigTextStyle().bigText(b.toString())).setContentText(b.toString())
+                .addAction(new Notification.Action.Builder(null, "Allow", act(c, "once")).build())
+                .addAction(new Notification.Action.Builder(null, "Always allow", act(c, "always")).build())
+                .addAction(new Notification.Action.Builder(null, "Not now", act(c, "no")).build())
+                .setAutoCancel(true).build();
+            nm.notify(4301, n);
+        } catch (Throwable t) { }
+    }
+
+    private static PendingIntent act(Context c, String what) {
+        Intent i = new Intent(c, CareAction.class).putExtra("what", what);
+        return PendingIntent.getBroadcast(c, what.hashCode(), i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
+    /** The owner's answer (notice or Core's page): once = this time; always = from now on (switchable off on Core's page). */
+    static void answer(Context c, String what) {
+        SharedPreferences sp = c.getSharedPreferences(STORE, Context.MODE_PRIVATE);
+        try { ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(4301); } catch (Throwable t) { }
+        if ("no".equals(what)) return;
+        if ("always".equals(what)) sp.edit().putBoolean("allowFiles", true).apply();
+        if ("off".equals(what)) { sp.edit().putBoolean("allowFiles", false).apply(); return; }
+        final boolean once = "once".equals(what);
+        new Thread(() -> {
+            try {
+                if (once) { sp.edit().putBoolean("allowFiles", true).commit(); }
+                run(c, false, true);
+            } catch (Throwable t) { } finally {
+                if (once) sp.edit().putBoolean("allowFiles", false).apply();
+            }
+        }, "meridian-care").start();
+    }
+
+    /** Core's page answers the same way as the notice (it is public: HubData lives in another package). */
+    public static void answerFromPage(Context c, String what) { answer(c, what); }
+
+    /** Core's page: the last plan (or a fresh one), and the retired records. */
+    public static String state(Context c) {
+        try {
+            JSONObject o = new JSONObject(c.getSharedPreferences(STORE, Context.MODE_PRIVATE).getString("last", "{}"));
+            o.put("retired", Mind.retiredList(c, 30));
+            return o.toString();
+        } catch (Throwable t) { return "{}"; }
+    }
+}

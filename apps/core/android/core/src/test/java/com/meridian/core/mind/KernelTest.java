@@ -51,6 +51,17 @@ public class KernelTest {
         List<String> loose = Kernel.Unify.generalize(Kernel.Text.tokens("a b c"), Kernel.Text.tokens("x y z"));
         assertTrue(Kernel.Unify.accept(loose, Collections.emptyList(), Collections.emptyList(), 0.6) != null);
 
+        /* Rhythm: three weeks of nights quiet and charging (00-07), days busy; from Monday noon the rest window is that night */
+        Kernel.Rhythm rh = new Kernel.Rhythm();
+        for (int wk = 0; wk < 3; wk++) for (int hb = 0; hb < 168; hb++) { int h = hb % 24; rh.observe(hb, h < 7 ? 0 : 45, h < 7); }
+        double[] w = rh.restWindow(12);
+        assertTrue("rest window starts at night, got bin " + w[0], w[0] >= 24 && w[0] % 24 < 7);
+        assertTrue("quiet enough: " + w[2], w[2] > 0.4);
+
+        /* Care: an urgent cheap task runs when the phone rests; a costly one waits while a game is in front */
+        assertTrue(Kernel.Care.score(0.9, 0.8, 0.2, Kernel.Care.load(0, 90, true, false, false), 0.5) > 0);
+        assertTrue(Kernel.Care.score(0.9, 0.8, 0.6, Kernel.Care.load(0, 90, true, true, true), 0.5) < 0);
+
         /* Trust: evidence moves a record up; a failed check moves it down */
         assertEquals(Kernel.Trust.VERIFIED, Kernel.Trust.UNVERIFIED.after("verify-pass"));
         assertEquals(Kernel.Trust.INFERRED, Kernel.Trust.VERIFIED.after("verify-fail"));
