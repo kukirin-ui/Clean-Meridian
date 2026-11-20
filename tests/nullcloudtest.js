@@ -156,7 +156,7 @@ const PHONE = () => {
   await click('[data-auto-save="toggle"]');
   await run("summary", "https://example.org/solar");
   ok(await p.evaluate(() => cfg.autoSave && state.library.some(x => x.action === "auto")), "Auto-save stores completed Auto Read reports in the local Library");
-  await p.evaluate(() => { cfg.readerMode = "manual"; cfg.autoSave = false; saveCfg(); go("read"); });
+  await p.evaluate(() => { cfg.readerMode = "manual"; cfg.autoSave = false; saveCfg(); state.library = []; saveLibrary(); go("read"); });
 
   const bad = await run("summary", "https://example.org/fail");
   ok(!bad.calls.length && /open the page/i.test(await toastText()), "a page that does not open is reported", await toastText());
