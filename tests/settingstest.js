@@ -1,6 +1,6 @@
-/* One place for local models: Models and online has no old Local section or Performance block, its "Local models…"
-   button opens the Local models sheet, which holds the defaults (with Max reply and Heat stop) and fits
-   the screen at 340 px and start size 0.8. The speed test card shows only measured numbers.
+/* One place for local models: Settings has Models (Local models, Online, Fit check), Look, Feel and Data; "Local models"
+   opens the Tweaks page (phone-page.js), which holds the list, the model that answers and the defaults (Max reply,
+   Heat Guard, Hugging Face) and fits the screen at 340 px and start size 0.8. The speed test card shows only measured numbers.
    Phone size 340 x 740, shared bridge mock tests/bridges.js.   node tests/settingstest.js   (needs the Node playwright package) */
 const fs = require("fs");
 const path = require("path");
@@ -34,17 +34,16 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
   ok(/MODELS|Models/.test(st.text) && !/THIS PHONE|This phone/.test(st.text) && !st.phone && /LOOK|Look/.test(st.text) && /FEEL|Feel/.test(st.text) && /DATA|Data/.test(st.text) && /Motion/.test(st.text) && !/Language/.test(st.text), "Models, Look, Feel and Data are there; no phone monitor in Settings");
   ok(!(await p.$("#modeseg")) && !(await p.$("#localbox")), "no Mode switch and no native engine box");
   await p.click('.x-sheet [data-xgo="mesh"]'); await p.waitForTimeout(400);
-  ok(/Local models/.test(await p.evaluate(() => (document.querySelector(".x-sheeth b") || {}).textContent || "")), "Local models opens the Local models sheet");
+  /* since 7b582ed / 45ce482 Local models live on the Tweaks page (phone-page.js): the list, the model that answers, llama.cpp settings */
+  ok(await p.evaluate(() => xsheet === "phone" && /Tweaks/.test(document.querySelector(".x-sheet").innerText) && /Models/.test(document.querySelector(".x-sheet").innerText)), "Local models opens the Tweaks page with the models");
 
-  // 1b. Model (top right) only chooses: Auto or one of the phone's models; online only with a saved key
-  await closeSheet(); await p.click("#xmodel"); await p.waitForTimeout(300);
-  const pk = await p.evaluate(() => ({ t: (document.querySelector(".x-sheeth b") || {}).textContent || "", use: document.querySelectorAll("[data-xpickl]").length, online: !!document.querySelector("[data-xpicko]"), phone: !!document.getElementById("xphone") }));
-  ok(pk.t === "Model" && pk.use === 3 && !pk.online && !pk.phone, "Model only chooses: Auto and the two local models, no online without a key, no phone panel", JSON.stringify(pk));
-  await closeSheet(); await p.click("[data-mshell-set]"); await p.waitForTimeout(300); await p.click('.x-sheet [data-xgo="mesh"]'); await p.waitForTimeout(300);
+  // 1b. the model that answers is chosen on the Tweaks page: the phone's models; online only with a saved key
+  const pk = await p.evaluate(() => { const t = document.querySelector(".x-sheet").innerText; return { a: /Alpha 1B/.test(t), b: /Beta 4B/.test(t), online: !!document.querySelector('[data-pgchat="online"]'), oldButton: !!document.getElementById("xmodel") }; });
+  ok(pk.a && pk.b && !pk.online && !pk.oldButton, "Tweaks lists the two local models, no online without a key (no second model picker)", JSON.stringify(pk));
 
-  // 2. the Local models sheet holds the defaults and fits the screen
-  const sh = await p.evaluate(() => document.querySelector(".x-sheet").innerText);
-  ok(/Max reply/.test(sh) && /Heat stop/.test(sh) && /Get a model from Hugging Face/i.test(sh), "defaults: Max reply, Heat stop; Get a model from Hugging Face");
+  // 2. the Tweaks page holds the defaults and fits the screen
+  const sh = await p.evaluate(() => document.querySelector(".x-sheet").textContent);
+  ok(/Max reply/.test(sh) && /Heat Guard/.test(sh) && /Get a model from Hugging Face/i.test(sh), "defaults: Max reply, Heat Guard; Get a model from Hugging Face");
   ok(!/Small models to download|Copy download command/.test(sh), "no list of named models to download");
   const wide = await p.evaluate(() => {
     const out = [];

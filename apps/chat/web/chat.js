@@ -2272,7 +2272,15 @@ function meshListBody() {
 /* ---------- how Chat answers: chosen by you on the Phone page (phone-page.js), nothing loads before ---------- */
 let pickSend = false;   /* Send was pressed with no model: the message goes out once a model is picked */
 /* Settings (the gear top right): the family part (look, feel), the same in all five apps */
-function settingsBody() { return '<div class="x-card">' + MfxFamily.html() + '</div>'; }
+/* 2.6.58: Models and Data are back under the family part (45ce482 had dropped them, and with them Import from Meridian
+   Family and Delete all chats, which lived nowhere else). The models themselves are still chosen on the Phone page. */
+function settingsBody() {
+  return '<div class="x-card">' + MfxFamily.html() + '</div>'
+    + '<p class="x-sec2">Models</p>'
+    + '<div class="x-card"><div class="x-cardh"><b>Local models</b><span>' + meshModels().length + ' in the list</span></div><p class="x-muted">Load models from this phone, more than one at a time, each with its own settings. The model that answers is picked on the Phone page.</p>'
+    + '<div class="x-btns"><button type="button" class="x-btn" data-xgo="mesh">Local models</button><button type="button" class="x-btn ghost" data-xgo="online">Online (BYOK)</button><button type="button" class="x-btn ghost" data-xgo="fit">Fit check</button></div></div>'
+    + '<p class="x-sec2">Data</p><div class="x-btns">' + (window.MeridianImport ? '<button type="button" class="x-btn ghost" id="ximport">Import from Meridian Family</button>' : '') + '<button type="button" class="x-btn ghost" id="xwipe">Delete all chats</button></div>';
+}
 function onlineBody() {
   refreshKeyFlag();
   const p = provById(cfg.provider);
@@ -3083,6 +3091,8 @@ function bind() {
     meshLoad(m).then(function (r) { paint(); toast(r.ok ? m.name + " is ready" : String(r.msg).split("\n")[0]); });
   };
   window.__useLocal = useLocal;
+  on("ximport", function () { MeridianPort.banner("import"); });
+  on("xwipe", function () { mfConfirm("Delete all chats?", { ok: "Delete", danger: true }).then(function (ok) { if (!ok) return; chats = []; saveChats(chats); xsheet = null; openNewChat(); toast("All chats deleted"); }); });
   on("xtools", function () { xsheet = proj() ? "projects" : "plus"; paint(); });
   on("xfreeram", function () { releaseRam(); });
   on("xmic", function () { listening ? stopVoice() : startVoice(); });

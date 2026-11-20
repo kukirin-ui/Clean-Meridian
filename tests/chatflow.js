@@ -55,10 +55,10 @@ function fakes(ddg) {
   };
   const dialogOk = async value => { await p.waitForSelector(".mf-yes", { timeout: 3000 }); if (value != null) await p.fill(".mf-in", value); await p.click(".mf-yes"); await W(200); };
 
-  /* 1. the first send asks Local or Online */
+  /* 1. the first send asks for the model: since 45ce482 the Phone page is the one model picker (local models, Online only with a key) */
   await p.fill("#draft", "hello"); await p.click("#send"); await W(200);
-  ok(await p.evaluate(() => xsheet === "pick" && !!document.querySelector('[data-xpicko]')), "the first send opens the model picker (phone models, online only with a key)");
-  await p.click('[data-xpicko]'); await p.waitForFunction(() => !!document.getElementById("send") && !document.getElementById("stop"), null, { timeout: 8000 }).catch(() => null); await W(300);
+  ok(await p.evaluate(() => xsheet === "phone" && pickSend && !!document.querySelector('[data-pgchat="online"]')), "the first send opens the Phone page to pick the model (Online only with a key)");
+  await p.click('[data-pgchat="online"]'); await p.waitForFunction(() => !!document.getElementById("send") && !document.getElementById("stop"), null, { timeout: 8000 }).catch(() => null); await W(300);
   ok(await p.evaluate(() => X.choice === "online" && curChat() && curChat().messages.length === 2 && curChat().title === "hello"), "Online is kept and the message goes out; the chat is named after it");
   ok(/hello/.test(await lastReq()) && await p.evaluate(() => __t.reqs[0].messages[0].role === "system"), "the request has the rules as a system message and the message");
   ok(await p.evaluate(() => /Plain answer\./.test(document.getElementById("msgs").innerText)), "the answer shows");
