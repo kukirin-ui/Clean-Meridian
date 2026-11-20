@@ -21,6 +21,11 @@ OPTIONAL = {("nullcloud", "MeridianPhone", "startJob"): "the shared Termux auto-
             ("nullcloud", "MeridianPhone", "openTermux"): "Connect opens Termux with openTermux, else NC.openApp",
             ("chat", "MeridianPhone", "copy"): "Connect copies with clip, else copy",
             ("gaming", "MeridianPhone", "copy"): "Connect copies with clip, else copy"}
+# 2.6.58: meridian-priv.js (shared) and the apps' own core checks try the older bridge names only when they are there
+# (if (X && X.m) / try): MeridianAsync first, then MeridianPhone.coreElevationState / coreRun, then MeridianCoreLink.coreState / coreRun
+for _a in ("chat", "gaming", "parallel", "nullcloud"):
+    for _b, _m in (("MeridianPhone", "coreElevationState"), ("MeridianPhone", "coreRun"), ("MeridianCoreLink", "coreState"), ("MeridianCoreLink", "coreRun")):
+        OPTIONAL[(_a, _b, _m)] = "older Core bridge name, called only when the bridge has it (meridian-priv.js)"
 fails = 0
 def ok(c, n, x=""):
     global fails
@@ -80,7 +85,11 @@ def calls(web):
         for m in re.finditer(r"(?<![\w.$])(?:window\.|W\.)?(" + BRIDGES + r")\??\.(\w+)\s*\(", t): c[(m.group(1), m.group(2))].add(rel)
         for a in re.finditer(r"(?:var|let|const)\s+(\w+)\s*=\s*(?:window|W)\.(" + BRIDGES + r")\b\s*(?:\|\|\s*null\s*)?;", t):
             if a.group(1) == a.group(2): continue
-            for m in re.finditer(r"(?<![\w.$])" + a.group(1) + r"\??\.(\w+)\s*\(", t): c[(a.group(2), m.group(1))].add(rel)
+            # 2.6.58: an alias counts until the same name is declared again (var P = W.MeridianPremium later in the page is
+            # another object, not MeridianPhone)
+            nxt = re.compile(r"(?:var|let|const)\s+" + re.escape(a.group(1)) + r"\s*=").search(t, a.end())
+            region = t[a.end():nxt.start() if nxt else len(t)]
+            for m in re.finditer(r"(?<![\w.$])" + a.group(1) + r"\??\.(\w+)\s*\(", region): c[(a.group(2), m.group(1))].add(rel)
     return c
 
 for app, (src, web, core) in APPS.items():
