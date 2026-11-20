@@ -62,13 +62,25 @@ page=page.replace(marker, section+marker, 1)
 Path(page_path).write_text(page, encoding="utf-8")
 PYEDIT
 
-ENCODED=$(base64 "$TMP/whatsnew.html" | tr -d '\n')
+# Build the JSON request body in a file. Passing the base64-encoded HTML
+# through -f content=... can exceed the operating system argument limit on
+# Android/Termux (E2BIG: Argument list too long).
 RESPONSE="$TMP/update.json"
-gh api -X PUT "repos/$SITE_REPO/contents/$PAGE" \
-  -f message="Meridian $VERSION release notes" \
-  -f content="$ENCODED" \
-  -f sha="$BLOB_SHA" \
-  -f branch="$SITE_BRANCH" > "$RESPONSE"
+python3 - "$TMP/whatsnew.html" "$RESPONSE" "$VERSION" "$BLOB_SHA" "$SITE_BRANCH" <<'PYREQUEST'
+import base64, json, sys
+page_path, output_path, version, sha, branch = sys.argv[1:]
+content = base64.b64encode(open(page_path, "rb").read()).decode("ascii")
+payload = {
+    "message": "Meridian " + version + " release notes",
+    "content": content,
+    "sha": sha,
+    "branch": branch,
+}
+with open(output_path, "w", encoding="utf-8") as f:
+    json.dump(payload, f, separators=(",", ":"))
+PYREQUEST
+gh api -X PUT "repos/$SITE_REPO/contents/$PAGE" --input "$RESPONSE" > "$TMP/api-response.json"
+mv "$TMP/api-response.json" "$RESPONSE"
 COMMIT=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["commit"]["sha"])' "$RESPONSE")
 [ -n "$COMMIT" ] || { echo "GitHub did not confirm the website commit." >&2; exit 1; }
 echo "Website source updated: $SITE_REPO/$PAGE ($COMMIT)"
