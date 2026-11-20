@@ -563,7 +563,7 @@ const LANGS = [["en", "English"]];   /* English only for now */
 /* ---------- NullCloud's own settings (this app only) ---------- */
 const CFG_KEY = "nc16-cfg";
 const cfg = (function () {
-  const c = { mode: "auto", model: null, phone: null, threads: 2, ngl: 99, ctx: 0, outLang: "", dl: null };
+  const c = { mode: "auto", model: null, phone: null, threads: 2, ngl: 99, ctx: 0, outLang: "", dl: null, readerMode: "manual" };
   try { const s = JSON.parse(localStorage.getItem(CFG_KEY) || "null"); if (s && typeof s === "object") Object.keys(c).forEach(function (k) { if (s[k] !== undefined) c[k] = s[k]; }); } catch (e) {}
   return c;
 })();
@@ -589,7 +589,7 @@ const I18N = {
     result: "Result", resultEmpty: "The answer appears here.", copy: "Copy", share: "Share", saveFile: "Save file", saveLib: "Library",
     copiedT: "Copied", savedLib: "Saved to library", savedFile: "Saved to ", fetching: "Opening the page…", reading: "Reading…", thinking: "Model is working…",
     partOf: "Long source: part ", of: " of ",
-    a_summary: "Summarize", a_bullets: "Bullet points", a_keypoints: "Key points", a_about: "What it's about", a_facts: "Knowledge & facts",
+    a_summary: "Summarize", a_bullets: "Bullet points", a_keypoints: "Key points", a_about: "What it's about", a_facts: "Knowledge & facts", a_auto: "Auto Read",
     a_recipe: "Recipe", a_howto: "How-to steps", a_claims: "Claims check", a_eli5: "Simple words", a_translate: "Translate", a_ask: "Ask",
     libTitle: "Library", search: "Search", empty: "Nothing saved yet.", del: "Delete", deleted: "Deleted", back: "Back", open: "Open",
     modelTitle: "Model", device: "This phone", phone: "Phone", ram: "RAM", chip: "Chip", detected: "Detected automatically",
@@ -745,7 +745,7 @@ function serverRoot() { return endpoint().replace(/\/v1$/, ""); }
 
 /* ---------- state ---------- */
 const state = {
-  view: "home", device: null, brain: null, engine: "off", engineInfo: null, clip: "",
+  view: "home", device: null, brain: null, engine: "off", engineInfo: null, clip: "", readerPlan: null,
   src: "", pdf: null, action: "summary", running: false, runId: 0, output: "", status: "", meta: null, last: null,
   library: [], libQuery: "", openItem: null, pickedModel: null, dlTimer: null, dlInfo: null,
   scan: { busy: false, list: [], msg: "" }, engineChecking: false, engineMsg: ""
