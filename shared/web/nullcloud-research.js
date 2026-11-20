@@ -146,9 +146,10 @@
     if (!window.MeridianLearn || !chosen().length) { toast("No selected research sources."); return; }
     let saved=0, rejected=0;
     chosen().forEach(s=>{
-      const excerpt=s.text.slice(0,1200).trim();
-      if(!excerpt || MeridianLearn.personal(excerpt)) { rejected++; return; }
-      const card=MeridianLearn.save({title:("Research source: "+s.title).slice(0,120),intent:"Reference material collected by NullCloud Fetcher; not independently verified.",context:"Fetched "+s.storedAt+". Source text is an extract and may be incomplete. This is a reference card, not a verified claim.",method:excerpt,sources:[s.url],category:"general",grade:"UNFILLED",from:"nullcloud:fetcher"});
+      const excerpt=MeridianLearn.scrub(s.text.slice(0,1200).trim());
+      const title=MeridianLearn.scrub(s.title);
+      if(!excerpt || MeridianLearn.personal(excerpt) || /\\b[A-Z]{2}\\d{2}[A-Z0-9]{11,30}\\b|\\+?\\d[\\d ()-]{7,}\\d|[$€£]\\s?\\d/i.test(excerpt)) { rejected++; return; }
+      const card=MeridianLearn.save({title:("Research source: "+title).slice(0,120),intent:"Reference material collected by NullCloud Fetcher; not independently verified.",context:"Fetched "+s.storedAt+". Source text is an extract and may be incomplete. This is a reference card, not a verified claim.",method:excerpt,sources:[s.url],category:"general",grade:"UNFILLED",from:"nullcloud:fetcher"});
       if(card) saved++; else rejected++;
     });
     try { if (MeridianLearn.sync) MeridianLearn.sync(); } catch (_) {}
