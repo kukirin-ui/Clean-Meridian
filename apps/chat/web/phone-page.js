@@ -34,7 +34,9 @@
       var out = String((r && r.out) || ""), c = { props: {}, zones: [], hal: [] }, seen = {};
       out.split("\n").forEach(function (l) {
         var h = l.match(/mValue=(-?[\d.]+), mType=(-?\d+), mName=([^,}]+)/);
-        if (h) { var nm = h[3].trim(), tv = Number(h[1]); if (!seen[nm] && tv > -30 && tv < 150) { seen[nm] = 1; c.hal.push([nm, Math.round(tv * 10) / 10, Number(h[2])]); } return; }
+        /* 2.6.58: dumpsys thermalservice lists "Cached temperatures" (old) before "Current temperatures from HAL": the last
+           reading of a sensor is the live one (the first one kept the numbers frozen) */
+        if (h) { var nm = h[3].trim(), tv = Number(h[1]); if (tv > -30 && tv < 150) { if (seen[nm] != null) c.hal[seen[nm]] = [nm, Math.round(tv * 10) / 10, Number(h[2])]; else { seen[nm] = c.hal.length; c.hal.push([nm, Math.round(tv * 10) / 10, Number(h[2])]); } } return; }
         var f = l.split("|");
         if (f[0] === "PROP") PROPS.forEach(function (p, i) { c.props[p] = String(f[i + 1] || "").trim(); });
         else if (f[0] === "Z" && f[1]) { var t = cel(f[2]); if (t != null) c.zones.push([f[1].trim(), t]); }
@@ -57,8 +59,10 @@
     return z.length ? z.slice().sort(function (a, b) { return b[1] - a[1]; })[0] : null;
   }
   function temps() {
-    var b = null; try { var v = Number(MeridianPhone.batteryTemp()); if (v > -1000) b = cel(v > 200 ? v / 10 : v); } catch (e) { }
-    if (b == null) b = maxOf(/batt|battery/i, null, "batt");
+    /* 2.6.58: Android's thermal service (type battery) first; the app's own battery reading only when it is missing, and only
+       when it makes sense once scaled (some phones report tenths, some hundredths: 140 °C was a hundredths value read as tenths) */
+    var b = maxOf(/^bat|battery/i, /sub/i, "batt");
+    if (b == null) try { var v = Number(MeridianPhone.batteryTemp()); [v, v / 10, v / 100].some(function (x) { if (x >= 5 && x <= 80) { b = Math.round(x * 10) / 10; return true; } return false; }); } catch (e) { }
     var ap = apZone();
     return { batt: b, cpu: maxOf(/cpu|big|mid|little|prime|cluster|silver|gold|tsens/i, /gpu|ddr|batt|g3d/i, "cpu"), gpu: maxOf(/gpu|g3d|mali|adreno|kgsl/i, null, "gpu"), ap: ap ? ap[1] : null, apName: ap ? (/^ap/i.test(ap[0]) ? "AP" : (ap[2] === 3 || /skin/i.test(ap[0])) ? "Skin" : "SoC") : "AP" };
   }
