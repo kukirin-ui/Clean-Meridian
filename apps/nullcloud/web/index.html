@@ -1313,9 +1313,13 @@ function readView() {
         (state.pdf ? pdf : '<textarea id="src" rows="2" placeholder="' + esc(t("urlPh")) + '" autocapitalize="off" spellcheck="false">' + esc(state.src) + '</textarea>') +
         '<div class="btnrow"><button class="ghost" type="button" id="pastebtn">' + esc(t("paste")) + '</button><button class="ghost" type="button" id="pickpdf">' + esc(t("pickPdf")) + '</button><button class="ghost" type="button" id="clearsrc">' + esc(t("clear")) + '</button></div>' +
       '</article>' +
-      '<article class="plate"><p class="sec">' + esc(t("action")) + '</p>' + actionGrid("run") + ask +
+      '<article class="plate"><p class="sec">Reading mode</p><div class="seg">' +
+        '<button class="ghost' + (cfg.readerMode === "manual" ? " on" : "") + '" type="button" data-reader-mode="manual">Manual</button>' +
+        '<button class="ghost' + (cfg.readerMode === "auto" ? " on" : "") + '" type="button" data-reader-mode="auto">Auto Read</button></div>' +
+        (cfg.readerMode === "manual" ? '<p class="muted">Choose exactly what NullCloud should do with this source.</p>' + actionGrid("run") + ask :
+          '<div class="nmcta"><b>Read → Understand → Extract → Learn</b><p>NullCloud identifies the source type and likely intent, then builds a structured, source-grounded report. You can still switch back to Manual at any time.</p></div>') +
         '<label class="f">' + esc(t("outLang")) + '<input id="lang" autocomplete="off" placeholder="English, Hrvatski…" value="' + esc(cfg.outLang) + '" /></label>' +
-        (state.running ? '<button class="ghost danger" type="button" id="stoprun">' + esc(t("stopRun")) + '</button>' : '<button class="btn" type="button" id="run">' + esc(t("run")) + '</button>') +
+        (state.running ? '<button class="ghost danger" type="button" id="stoprun">' + esc(t("stopRun")) + '</button>' : '<button class="btn" type="button" id="run">' + (cfg.readerMode === "auto" ? "Run Auto Read" : esc(t("run"))) + '</button>') +
       '</article>' +
       '<article class="plate"><p class="sec">' + esc(t("result")) + '</p>' + meta + '<p class="muted" id="runstatus">' + esc(state.status) + '</p>' +
         '<div class="out md" id="out" aria-live="polite" data-empty="' + esc(t("resultEmpty")) + '">' + md(state.output) + '</div>' + ncDoctorHtml() + ncOpenHtml() +
