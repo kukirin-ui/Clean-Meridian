@@ -82,46 +82,24 @@ const PHONE = () => {
   ok(await p.evaluate(() => prefs.accent === "violet" && prefs.theme === "light"), "settings are kept across a restart");
   await p.evaluate(() => { prefs.lang = "en"; prefs.theme = "oled"; prefs.accent = "teal"; savePrefs(); applySkin(); go("home"); }); await W();
 
-  /* 3. model: download, start, stop, own .gguf, mode */
+  /* 3. one standalone model server: no catalogue, no download, no Chat inference link */
   await p.evaluate(() => { cfg.mode = "solo"; saveCfg(); checkEngine(); go("tools"); }); await W();
-  ok(await p.evaluate(() => state.engine === "off"), "no model running at the start");
-  await click("[data-dl]");
-  await p.waitForTimeout(1700);
-  ok(await p.evaluate(() => !!document.querySelector(".bar i") && /\d+%/.test(document.getElementById("main").innerText)), "a download shows its progress");
-  await p.waitForTimeout(1700);
-  ok(await p.evaluate(() => !!cfg.model && /MeridianModels/.test(cfg.model.path) && __ph.jobs.length > 0), "a finished download becomes the model and starts it", await p.evaluate(() => cfg.model && cfg.model.file));
-  ok(await p.evaluate(() => __ph.jobs.some(j => /setsid nohup llama-server/.test(j) && /--port 8083/.test(j)) && __ph.jobs.every(j => !/setsid nohup llama-server/.test(j) || !/--port 8081/.test(j))), "NullCloud standalone server uses dedicated port 8083");
-  await W(300); await p.evaluate(() => checkEngine()); await W();
-  ok(await p.evaluate(() => state.engine === "ready"), "the model answers: Ready");
+  ok(await p.evaluate(() => state.engine === "off"), "no model starts in the background");
+  ok(await p.evaluate(() => !document.querySelector("[data-dl]") && !/Download model|Downloading/.test(document.getElementById("main").innerText)), "there is no model catalogue or download control");
+  await p.evaluate(() => { const d = document.getElementById("pickmodel").closest("details"); if (d) d.open = true; });
+  await click("#pickmodel"); await W(200);
+  ok(await p.evaluate(() => !!state.pickedModel && /Mine-1B/.test(document.getElementById("main").innerText)), "choose an existing .gguf file");
+  await p.fill("#mpath", "/storage/emulated/0/Download/Mine-1B.gguf");
+  await click("#usemodel"); await W(300);
+  ok(await p.evaluate(() => cfg.model && cfg.model.file === "Mine-1B.gguf" && __ph.jobs.some(j => /setsid nohup llama-server/.test(j) && /--port 8083/.test(j))), "manual model selection starts the only NullCloud server on 8083");
+  ok(await p.evaluate(() => __ph.jobs.every(j => !/setsid nohup llama-server/.test(j) || !/--port 8084/.test(j) && !/--port 8080/.test(j))), "no duplicate 8084 server and no Chat 8080 server is launched");
+  await p.evaluate(() => checkEngine()); await W();
+  ok(await p.evaluate(() => state.engine === "ready"), "the local model reports Ready");
   await p.evaluate(() => go("home")); await W();
   ok(/Ready/.test(await p.evaluate(() => document.querySelector(".nmst").innerText)), "Home shows the model as Ready");
   await p.evaluate(() => stopEngine()); await W();
-  ok(await p.evaluate(() => state.engine === "off" && __ph.jobs.some(j => /pgrep -x llama-server/.test(j) && /--port 8083/.test(j))), "Stop model targets only NullCloud's port 8083");
-  const familyPort = await p.evaluate(() => {
-    cfg.mode = "auto";
-    state.brain = { url: "http://127.0.0.1:8080/v1", file: "/models/chat.gguf", reading: { file: "/models/reader.gguf", name: "Reader" }, tune: {} };
-    const script = familyScript(readingOf(state.brain), state.brain.tune);
-    const url = endpoint();
-    state.brain = { url: "http://127.0.0.1:8080/v1", file: "/models/chat.gguf", tune: {} };
-    const fallbackUrl = endpoint();
-    const fallbackScript = familyScript(state.brain, state.brain.tune);
-    cfg.mode = "solo"; state.brain = null;
-    return { url, script, fallbackUrl, fallbackScript };
-  });
-  ok(familyPort.url === "http://127.0.0.1:8083/v1" && /--port 8083/.test(familyPort.script) && !/--port 8080 /.test(familyPort.script), "Family reading model uses 8083 and leaves Chat on 8080");
-  ok(familyPort.fallbackUrl === "http://127.0.0.1:8083/v1" && /--port 8083/.test(familyPort.fallbackScript), "Family mode also isolates Chat's primary model on 8083 when no reader is configured");
-  await p.evaluate(() => go("tools")); await W();
-  await p.evaluate(() => { const d = document.getElementById("pickmodel").closest("details"); if (d) d.open = true; });   /* 2.5.2: the file picker is under "Or choose a file" */
-  await click("#pickmodel"); await W(200);
-  ok(await p.evaluate(() => !!state.pickedModel && /Mine-1B/.test(document.getElementById("main").innerText)), "Pick a .gguf shows the file");
-  const mp = await p.$("#mpath");
-  if (mp) { await p.fill("#mpath", "/storage/emulated/0/Download/Mine-1B.gguf"); await click("#usemodel"); await W(300); }
-  ok(await p.evaluate(() => cfg.model && cfg.model.file === "Mine-1B.gguf" && state.engine !== "off"), "Use this model starts the .gguf you already have", await p.evaluate(() => state.engine));
-  await p.evaluate(() => checkEngine()); await W();
-  const modes = await p.$$("[data-cmode]");
-  if (modes.length) { await p.evaluate(() => document.querySelector('[data-cmode]:not(.on)') && document.querySelector('[data-cmode]:not(.on)').click()); await W(); }
-  ok(modes.length === 2, "the mode switch has Auto and Always standalone");
-  await p.evaluate(() => { cfg.mode = "solo"; saveCfg(); __ph.engine = true; checkEngine(); }); await W();
+  ok(await p.evaluate(() => state.engine === "off" && __ph.jobs.some(j => /pgrep -x llama-server/.test(j) && /--port 8083/.test(j))), "Stop targets only the NullCloud server on 8083");
+  await p.evaluate(() => { __ph.engine = true; checkEngine(); }); await W();
 
   /* 4. read: a link with every action */
   const run = async (action, src, extra) => {
