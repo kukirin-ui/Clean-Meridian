@@ -1398,12 +1398,6 @@ document.addEventListener("click", function (ev) {
   if (el.hasAttribute("data-usescan")) { const f = (state.scan.list || [])[Number(el.getAttribute("data-usescan"))]; if (f) useModelPath(f.path); return; }
   if (el.hasAttribute("data-lic")) { const l = LIC[el.getAttribute("data-lic")]; if (l) { toast(l.name + ": " + l.note); if (Phone && Phone.openUrl) Phone.openUrl(l.url); } return; }
   if (el.hasAttribute("data-openpkg")) { if (NC) NC.openApp(el.getAttribute("data-openpkg"), ""); return; }
-  if (el.hasAttribute("data-cmode")) {
-    cfg.mode = el.getAttribute("data-cmode"); saveCfg();
-    state.engineInfo = null; state.engine = "off";
-    if (cfg.mode !== "solo") runTermux(STOP_SOLO, true, null);
-    checkEngine(); return render();
-  }
   if (el.hasAttribute("data-pref")) {
     const k = el.getAttribute("data-pref");
     let v = el.getAttribute("data-val");
