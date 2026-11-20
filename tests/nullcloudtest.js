@@ -1,9 +1,4 @@
-/* 2.5.0 Y: NullCloud end to end with a simulated phone (tests/bridges.js plus a fake Termux, model server, page fetch,
-   PDF picker, downloads and Core). Phone size 340 x 740. Covers the family header (clock, network line, gear menu,
-   About, Privacy), Settings (accent dots, theme, language kept across a restart), Model (download with progress, the
-   model starts, stop, a .gguf you already have, mode switch), Read (a link, pasted text, PDF, all 11 actions, Ask with
-   a question, Translate with a language, a long page in parts, Stop), Library (save, search, open, delete), a link
-   shared from Chat through NullCloud's cmd port in Core, and model calls through Core.   node tests/nullcloudtest.js */
+/* NullCloud end to end: Reader, PDF, all 11 actions, Library, Core/Chat inference, Suite links and model-free UI. node tests/nullcloudtest.js */
 const fs = require("fs");
 const path = require("path");
 const { chromium } = require("playwright");
@@ -14,7 +9,7 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x !== undef
 
 /* the simulated phone: everything NullCloud's native side answers, with the same callbacks the app gets */
 const PHONE = () => {
-  const S = window.__ph = { engine: false, llm: [], fetch: [], jobs: [], stops: [], dl: null, saved: [], mode: "local", core: [] };
+  const S = window.__ph = { engine: true, llm: [], fetch: [], jobs: [], stops: [], dl: null, saved: [], mode: "local", core: [] };
   const later = (f, ms) => setTimeout(f, ms || 30);
   const over = window.__mf.over;
   over["NC.health"] = function (url) { if (!S.engine) return "0"; return /\/props$/.test(url) ? '200|{"model_path":"/sdcard/m/Qwen3.5-4B-Q4.gguf","n_ctx":4096}' : "200"; };
@@ -37,7 +32,7 @@ const PHONE = () => {
   over["NC.pickModel"] = function () { later(function () { window.ncModel(JSON.stringify({ name: "Mine-1B.gguf", size: 8e8, path: "/storage/emulated/0/Download/Mine-1B.gguf" })); }); };
   over["NC.saveText"] = function (name, text) { S.saved.push(name); return "Download/" + name; };
   over["NC.clip"] = function () { return S.clip || ""; };
-  over["NC.brain"] = function () { return ""; };
+  over["NC.brain"] = function () { return JSON.stringify({ url: "http://127.0.0.1:8080/v1", name: "Meridian Chat", ctx: 4096 }); };
   over["NC.installed"] = function (pkg) { return pkg === "com.meridian.chat" ? "0" : "1"; };
 };
 
@@ -82,24 +77,13 @@ const PHONE = () => {
   ok(await p.evaluate(() => prefs.accent === "violet" && prefs.theme === "light"), "settings are kept across a restart");
   await p.evaluate(() => { prefs.lang = "en"; prefs.theme = "oled"; prefs.accent = "teal"; savePrefs(); applySkin(); go("home"); }); await W();
 
-  /* 3. one standalone model server: no catalogue, no download, no Chat inference link */
-  await p.evaluate(() => { cfg.mode = "solo"; saveCfg(); checkEngine(); go("tools"); }); await W();
-  ok(await p.evaluate(() => state.engine === "off"), "no model starts in the background");
-  ok(await p.evaluate(() => !document.querySelector("[data-dl]") && !/Download model|Downloading/.test(document.getElementById("main").innerText)), "there is no model catalogue or download control");
-  await p.evaluate(() => { const d = document.getElementById("pickmodel").closest("details"); if (d) d.open = true; });
-  await click("#pickmodel"); await W(200);
-  ok(await p.evaluate(() => !!state.pickedModel && /Mine-1B/.test(document.getElementById("main").innerText)), "choose an existing .gguf file");
-  await p.fill("#mpath", "/storage/emulated/0/Download/Mine-1B.gguf");
-  await click("#usemodel"); await W(300);
-  ok(await p.evaluate(() => cfg.model && cfg.model.file === "Mine-1B.gguf" && __ph.jobs.some(j => /setsid nohup llama-server/.test(j) && /--port 8083/.test(j))), "manual model selection starts the only NullCloud server on 8083");
-  ok(await p.evaluate(() => __ph.jobs.every(j => !/setsid nohup llama-server/.test(j) || !/--port 8084/.test(j) && !/--port 8080/.test(j))), "no duplicate 8084 server and no Chat 8080 server is launched");
-  await p.evaluate(() => checkEngine()); await W();
-  ok(await p.evaluate(() => state.engine === "ready"), "the local model reports Ready");
+  /* 3. NullCloud has no local model catalogue; Chat supplies inference. */
+  await p.evaluate(() => { checkEngine(); go("tools"); }); await W();
+  ok(await p.evaluate(() => state.engine === "ready" && !!chatEndpoint()), "Tools detects the active Meridian Chat model endpoint");
+  ok(await p.evaluate(() => !/model catalogue|Download model|Local model|\.gguf/i.test(document.getElementById("main").innerText) && !document.querySelector("[data-dl], #pickmodel, #usemodel, #enginego")), "model management controls are absent");
+  ok(await p.evaluate(() => !!document.querySelector('[data-openpkg="com.meridian.chat"]') && !!document.querySelector('[data-openpkg="com.meridian.core"]')), "Tools keeps the Meridian app links");
+  ok(await p.evaluate(() => typeof readView === "function" && typeof libraryView === "function" && typeof toolsView === "function"), "Reader, Library and Tools views are restored");
   await p.evaluate(() => go("home")); await W();
-  ok(/Ready/.test(await p.evaluate(() => document.querySelector(".nmst").innerText)), "Home shows the model as Ready");
-  await p.evaluate(() => stopEngine()); await W();
-  ok(await p.evaluate(() => state.engine === "off" && __ph.jobs.some(j => /pgrep -x llama-server/.test(j) && /--port 8083/.test(j))), "Stop targets only the NullCloud server on 8083");
-  await p.evaluate(() => { __ph.engine = true; checkEngine(); }); await W();
 
   /* 4. read: a link with every action */
   const run = async (action, src, extra) => {
