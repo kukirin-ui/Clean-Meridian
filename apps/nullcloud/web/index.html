@@ -571,7 +571,7 @@ function saveCfg() { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); }
 
 const I18N = {
   en: {
-    navHome: "Home", navRead: "Read", navLibrary: "Library", navTools: "Model", navSettings: "Settings",
+    navHome: "Home", navRead: "Read", navLibrary: "Library", navTools: "Tools", navSettings: "Settings",
     privacyTitle: "Privacy", appPrefs: "App preferences", net_wifi: "Wi-Fi", net_cell: "Mobile data", net_eth: "Ethernet", net_on: "Online", net_off: "Offline",
     aboutWhat: "NullCloud turns a link, a PDF or pasted text into a summary, key points, steps or answers with a model on this phone. It can also use the model Meridian Chat has loaded.",
     p1t: "No account, no cloud AI", p1: "NullCloud has no account and no server of its own. Answers come from a model running on this phone.",
@@ -1181,18 +1181,85 @@ function engineLine() {
   return kv(t("active"), m ? (m.name || m.file) : t("none")) + (m && m.path ? '<p class="muted mpath">' + esc(m.path) + '</p>' : "") + kv("", engineWord()) + engineErr();
 }
 function homeView() {
-  const m = cfg.model;
-  const ready = state.engine === "ready";
-  const modelName = m ? (m.name || m.file) : "No model selected";
   let h = '<div class="stack nmhome">';
-  h += '<section class="nmhero"><p class="nmkick">Offline reader</p><h2>Any page, the way you need it.</h2><p class="nmlead">A link, a PDF or pasted text becomes a summary, key points, steps or answers. NullCloud uses one independent local model server on this phone.</p></section>';
-  h += '<div class="nmstat"><button type="button" class="nmst' + (ready ? "" : " warn") + '" data-go="tools"><span class="k">Model</span><span class="v"><i></i>' + (ready ? "Ready" : state.engine === "off" ? "Not running" : "Loading") + '</span><small>' + E(modelName) + '</small></button><button type="button" class="nmst" data-go="tools"><span class="k">Server</span><span class="v"><i class="m"></i>127.0.0.1:8083</span><small>One NullCloud server · no Chat connection</small></button></div>';
+  h += '<section class="nmhero"><p class="nmkick">NullCloud · Reader & Knowledge</p><h2>Any page, the way you need it.</h2><p class="nmlead">Open a link, read a PDF or paste text. Extract facts, summaries, recipes, instructions and answers. Save useful results to your local Library and share them with Meridian.</p></section>';
+  h += '<section class="nmcta"><b>Ready to read</b><p>Use the reader to process a source. NullCloud does not contain a model catalogue or local model controls.</p><button class="btn" type="button" data-go="read">Open Reader</button></section>';
+  h += '<section><p class="nmsec">Start</p><div class="nmgrid">' +
+    '<button type="button" class="nmtile" data-go="read"><em>Read a link</em></button>' +
+    '<button type="button" class="nmtile" data-nm="pdf"><em>PDF</em></button>' +
+    '<button type="button" class="nmtile" data-nm="paste"><em>Paste text</em></button>' +
+    '<button type="button" class="nmtile" data-go="library"><em>Library</em></button></div></section>';
   if (state.clip) h += '<article class="plate nmclip"><p class="sec">Copied link</p><p class="cliptext">' + E(state.clip) + '</p>' + actionGrid("quick") + '</article>';
-  if (!m) h += '<section class="nmcta"><b>Choose a local model</b><p>Select a .gguf file already stored on this phone. Models are never downloaded automatically.</p><button class="btn" type="button" data-go="tools">Open Model</button></section>';
-  h += '<section><p class="nmsec">Start</p><div class="nmgrid"><button type="button" class="nmtile" data-go="read"><em>Read a link</em></button><button type="button" class="nmtile" data-nm="pdf"><em>PDF</em></button><button type="button" class="nmtile" data-nm="paste"><em>Paste text</em></button><button type="button" class="nmtile" data-go="library"><em>Library</em></button></div></section>';
   const lib = state.library.slice(0, 4);
   if (lib.length) h += '<section><p class="nmsec">Recent</p><div class="list">' + lib.map(function (it, i) { return '<button class="row" type="button" data-lib="' + i + '"><span><b>' + E(it.title) + '</b><br><span class="muted">' + E(t("a_" + it.action)) + '</span></span><span class="pill">' + E(t("open")) + '</span></button>'; }).join("") + '</div></section>';
   return win("NullCloud", h + '</div>');
+}
+function readView() {
+  const pdf = state.pdf ? '<div class="row"><span>PDF · ' + esc(state.pdf.name) + ' · ' + state.pdf.text.length + ' ' + esc(t("chars")) + '</span><button class="ghost danger" type="button" id="clearpdf">' + esc(t("clear")) + '</button></div>' : "";
+  const ask = state.action === "ask" ? '<label class="f">' + esc(t("question")) + '<input id="q" autocomplete="off" /></label>' : "";
+  const meta = state.meta ? '<p class="muted">' + esc(state.meta.title || "") + " · " + state.meta.chars + " " + esc(t("chars")) + (state.meta.cut ? " · " + esc(t("cut")) : "") + '</p>' : "";
+  return win(t("readTitle"),
+    '<div class="stack">' +
+      '<article class="plate"><p class="sec">' + esc(t("source")) + '</p>' +
+        (state.pdf ? pdf : '<textarea id="src" rows="2" placeholder="' + esc(t("urlPh")) + '" autocapitalize="off" spellcheck="false">' + esc(state.src) + '</textarea>') +
+        '<div class="btnrow"><button class="ghost" type="button" id="pastebtn">' + esc(t("paste")) + '</button><button class="ghost" type="button" id="pickpdf">' + esc(t("pickPdf")) + '</button><button class="ghost" type="button" id="clearsrc">' + esc(t("clear")) + '</button></div>' +
+      '</article>' +
+      '<article class="plate"><p class="sec">' + esc(t("action")) + '</p>' + actionGrid("run") + ask +
+        '<label class="f">' + esc(t("outLang")) + '<input id="lang" autocomplete="off" placeholder="English, Hrvatski…" value="' + esc(cfg.outLang) + '" /></label>' +
+        (state.running ? '<button class="ghost danger" type="button" id="stoprun">' + esc(t("stopRun")) + '</button>' : '<button class="btn" type="button" id="run">' + esc(t("run")) + '</button>') +
+      '</article>' +
+      '<article class="plate"><p class="sec">' + esc(t("result")) + '</p>' + meta + '<p class="muted" id="runstatus">' + esc(state.status) + '</p>' +
+        '<div class="out md" id="out" aria-live="polite" data-empty="' + esc(t("resultEmpty")) + '">' + md(state.output) + '</div>' + ncDoctorHtml() + ncOpenHtml() +
+        (state.output && !state.running ? '<div class="btnrow"><button class="ghost" type="button" id="copy">' + esc(t("copy")) + '</button><button class="ghost" type="button" id="share">' + esc(t("share")) + '</button><button class="ghost" type="button" id="savefile">' + esc(t("saveFile")) + '</button><button class="ghost" type="button" id="savelib">' + esc(t("saveLib")) + '</button></div>' : "") +
+      '</article>' +
+    '</div>');
+}
+function libraryView() {
+  if (!state.openItem && !state.library.length) {
+    return win(t("libTitle") || "Library", '<div class="stack"><article class="plate nmempty"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4v16H5zM11 4h4v16h-4zM17 5l3 .8-3.6 14.4-3-.8"/></svg><b>' + E("Your reads land here") + '</b><p class="muted">' + E("Every summary, list of key points or answer you save stays on this phone. Search them later.") + '</p><button class="btn" type="button" data-go="read">' + E("Read something") + '</button></article></div>');
+  }
+  if (state.openItem) {
+    const it = state.openItem;
+    return win(it.title || t("libTitle"),
+      '<div class="stack"><article class="plate">' + (it.url ? kv("URL", it.url) : "") + kv(t("action"), t("a_" + it.action)) + kv("", String(it.at || "").replace("T", " ").slice(0, 16)) +
+      '</article><article class="plate"><div class="out md">' + md(it.output) + '</div>' +
+      '<div class="btnrow"><button class="ghost" type="button" id="libback">' + esc(t("back")) + '</button><button class="ghost" type="button" id="libcopy">' + esc(t("copy")) + '</button><button class="ghost" type="button" id="libshare">' + esc(t("share")) + '</button><button class="ghost" type="button" id="libfile">' + esc(t("saveFile")) + '</button><button class="ghost danger" type="button" id="libdel">' + esc(t("del")) + '</button></div></article></div>');
+  }
+  const q = state.libQuery.toLowerCase();
+  const rows = state.library.map(function (it, i) { return [it, i]; }).filter(function (p) { return !q || (p[0].title + " " + p[0].output + " " + p[0].url).toLowerCase().indexOf(q) >= 0; }).map(function (p) {
+    const it = p[0];
+    return '<button class="row" type="button" data-lib="' + p[1] + '"><span><b>' + esc(it.title) + '</b><br><span class="muted">' + esc(t("a_" + it.action) + " · " + String(it.at || "").slice(0, 10)) + '</span></span><span class="pill">' + esc(t("open")) + '</span></button>';
+  }).join("");
+  return win(t("libTitle"),
+    '<div class="stack"><article class="plate"><input id="libq" type="search" autocomplete="off" placeholder="' + esc(t("search")) + '" value="' + esc(state.libQuery) + '" /></article>' +
+    '<article class="plate"><div class="list">' + (rows || '<p class="muted">' + esc(t("empty")) + '</p>') + '</div></article></div>');
+}
+function toolsView() {
+  const ph = state.device || { name: "Android phone", ram: 0, chip: "" };
+  const apps = [
+    { label: "Meridian Core", pkg: "com.meridian.core", role: "System access, shared services and cross-app communication." },
+    { label: "Meridian Chat", pkg: "com.meridian.chat", role: "Main assistant and model host for the Meridian Suite." },
+    { label: "Meridian Gaming", pkg: "com.meridian.shell.gaming", role: "Device monitoring, gaming profiles and performance controls." },
+    { label: "Meridian Parallel", pkg: "com.meridian.parallel", role: "Termux workstation, diagnostics, plans and tools." }
+  ];
+  const rows = apps.map(function (a) {
+    const ok = NC && NC.installed(a.pkg) === "1";
+    return '<div class="row"><span><b>' + esc(a.label) + '</b><br><span class="muted">' + esc(a.role) + '</span></span>' +
+      (ok ? '<button class="ghost" type="button" data-openpkg="' + a.pkg + '">' + esc(t("openApp")) + '</button>' : '<span class="pill">' + esc(t("missing")) + '</span>') + '</div>';
+  }).join("");
+  const device = '<article class="plate"><p class="sec">Device</p>' +
+    kv("Phone", ph.name || "—") + kv("RAM", ph.ram ? ph.ram + " GB" : "—") + kv("Chip", ph.chip || "—") +
+    '<p class="muted">Detected from Android. Device details are informational; NullCloud does not tune system settings.</p>' +
+    '<details><summary>Edit device details</summary>' +
+    '<label class="f">Phone name<input id="phname" value="' + esc(ph.name || "") + '" /></label>' +
+    '<label class="f">RAM<select id="phram">' + [2,3,4,6,8,12,16,24,32].map(function (r) { return '<option value="' + r + '"' + (r === ph.ram ? " selected" : "") + '>' + r + ' GB</option>'; }).join("") + '</select></label>' +
+    '<label class="f">Chip<input id="phchip" value="' + esc(ph.chip || "") + '" /></label>' +
+    '<div class="btnrow"><button class="ghost" type="button" id="savephone">Save</button><button class="ghost" type="button" id="autophone">Auto detect</button></div></details></article>';
+  return win("Tools", '<div class="stack">' +
+    '<article class="plate"><p class="sec">Meridian Suite</p><p class="muted">NullCloud remains a reader and knowledge workspace. Model selection, downloads and local model management are intentionally absent; inference belongs to Meridian Chat.</p><div class="list">' + rows + '</div></article>' +
+    device +
+    (window.MeridianFamilyUi ? window.MeridianFamilyUi.plate("com.meridian.nullcloud") : "") +
+    '</div>');
 }
 function seg(key, opts) {
   return '<div class="seg">' + opts.map(function (o) { return '<button class="ghost' + (String(prefs[key]) === String(o[0]) ? " on" : "") + '" type="button" data-pref="' + key + '" data-val="' + o[0] + '">' + esc(o[1]) + '</button>'; }).join("") + '</div>';
