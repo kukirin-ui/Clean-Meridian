@@ -172,10 +172,13 @@ public class HubActivity extends Activity {
         }
         String[][] auth = { { "Chat brain provider", "com.meridian.chat.brain" }, { "NullCloud ask provider", "com.meridian.nullcloud.ask" } };
         for (String[] a : auth) { boolean ok = false; try { ok = getPackageManager().resolveContentProvider(a[1], 0) != null; } catch (Throwable t) { } row(o, a[0], ok, ok ? a[1] : "missing"); }
-        String h1 = http("http://127.0.0.1:8080/health");
-        row(o, "Local model server :8080", h1 != null, h1 == null ? "not running (starts when a local model answers)" : "HTTP " + h1);
-        String h2 = http("http://127.0.0.1:8081/health");
-        row(o, "Second model server :8081", h2 != null, h2 == null ? "not running (Chat's pipeline reader, or NullCloud's own model)" : "HTTP " + h2);
+        /* 2.6.58: the suite's model servers. Chat owns 8080-8082 (shared through Core, ModelGate); NullCloud owns 8083. */
+        String[][] servers = {
+            { "8080", "Chat main model :8080", "not running (starts when a local model answers in Chat)" },
+            { "8081", "Chat helper model :8081", "not running (only when a helper is picked in Chat)" },
+            { "8082", "Chat judge model :8082", "not running (only when a judge is picked in Chat)" },
+            { "8083", "NullCloud own model :8083", "not running (NullCloud starts it; without it NullCloud uses Chat's free model through Core)" } };
+        for (String[] sv : servers) { String h = http("http://127.0.0.1:" + sv[0] + "/health"); row(o, sv[1], h != null, h == null ? sv[2] : "HTTP " + h); }
         try {
             android.app.ActivityManager am = (android.app.ActivityManager) getSystemService(android.content.Context.ACTIVITY_SERVICE);
             android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo(); am.getMemoryInfo(mi);
