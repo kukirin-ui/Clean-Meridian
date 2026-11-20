@@ -666,7 +666,10 @@ function coreBridgeReady() {
 function readBrain() {
   try {
     const e = window.MeridianBus && MeridianBus.read("prm.engine");
-    return e && e.data && e.data.url ? e.data : null;
+    if (!e || !e.data || !e.data.url) return null;
+    const d = e.data;
+    const selected = d.reader && d.reader.url ? d.reader : d;
+    return { url: selected.url, name: selected.name || d.name, file: d.file || "", ctx: selected.ctx || d.ctx || 8192 };
   } catch (e) { return null; }
 }
 function chatEndpoint() {
@@ -723,7 +726,14 @@ function ncCoreLlm(id, url, body) {
   ncPend(ncPend().concat([{ id: id, ts: Date.now() }]).slice(-10));
   if (!coreBridgeReady()) { delete ncCore[id]; window.ncLlmDone(id, 0, "Meridian Core bridge is unavailable."); return; }
   if (!ncWorkSub) { ncWorkSub = true; MeridianBus.subscribe("tlm.work.nullcloud", function () { Object.keys(ncCore).forEach(ncCoreStep); }); }
-  if (MeridianWork.start("http", id, JSON.stringify({ url: url, body: body, stream: true })) !== "ok") { delete ncCore[id]; window.ncLlmDone(id, 0, "Meridian Core did not take the request."); }
+  let started = "";
+  try { started = MeridianWork.start("http", id, JSON.stringify({ url: url, body: body, stream: true })); }
+  catch (e) { started = String(e && e.message || e); }
+  if (started !== "ok") {
+    delete ncCore[id];
+    ncPend(ncPend().filter(function (p) { return p.id !== id; }));
+    window.ncLlmDone(id, 0, "Meridian Core did not take the request: " + (started || "unknown error"));
+  }
 }
 function ncCoreStep(id) {
   const w = ncCore[id]; if (!w) return;
