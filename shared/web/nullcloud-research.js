@@ -136,7 +136,9 @@
     if (state.engine !== "ready") { toast(t("e_noModel")); if (state.engine === "off") startEngine(); return; }
     R.busy=true; R.cancelled=false; R.error=""; R.report=""; R.reportKind=kind; R.reportTitle=R.query; R.stage="Preparing research…"; R.project={kind:kind,options:options || {},at:new Date().toISOString(),sourceIds:sources.map(x=>x.id)};
     render();
-    const bundle=await prepareResearchMaterial();\n      if(R.cancelled || isOff()) return;\n      const prompt=taskPrompt(kind,options || {});
+    const bundle=await prepareResearchMaterial();
+      if(R.cancelled || isOff()) return;
+      const prompt=taskPrompt(kind,options || {});
     try {
       if (kind === "blog") {
         R.stage="Creating the article…"; render();
