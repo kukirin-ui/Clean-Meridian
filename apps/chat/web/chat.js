@@ -2945,7 +2945,7 @@ function bind() {
   if(seatAdd) seatAdd.onclick=()=>{
     const el=document.getElementById("seat-name");
     const name=(el&&el.value||"").trim();
-    if(!name) return;
+    if(!name) { toast("Type a name for the seat first"); if (el) el.focus(); return; }   /* 2.6.58: an empty Add says why (pagesweep) */
     const cur=activeSeat()||{};
     cfg.seats.push(normalizeSeat({ id:uid(), name:name.slice(0,32), stay:true, mode:cur.mode||cfg.mode, provider:cur.provider||cfg.provider, model:cur.mode==="local"?"":(cur.model||cfg.model||"") }));
     saveCfg(cfg); paint();
@@ -3132,7 +3132,7 @@ function bind() {
   // instructions
   on("xinstsave", function () { X.icm = !!(($("xicm") || {}).checked); X.instructions = ($("xinst") || {}).value || ""; X.tone = ($("xtone") || {}).value || ""; saveX(); xsheet = null; toast("Instructions saved"); paint(); });
   // memory
-  on("xmemadd", function () { const v = (($("xmemnew") || {}).value || "").trim(); if (!v) return; X.memory.push(v.slice(0, 300)); saveX(); paint(); });
+  on("xmemadd", function () { const v = (($("xmemnew") || {}).value || "").trim(); if (!v) { toast("Type the fact first"); const f = $("xmemnew"); if (f) f.focus(); return; } X.memory.push(v.slice(0, 300)); saveX(); paint(); });
   document.querySelectorAll("[data-xmemdel]").forEach(function (b) { b.onclick = function () { X.memory.splice(Number(b.getAttribute("data-xmemdel")), 1); saveX(); paint(); }; });
   // files
   document.querySelectorAll("[data-xfatt]").forEach(function (b) { b.onclick = function () { const f = X.files.find(function (x) { return x.id === b.getAttribute("data-xfatt"); }); if (f && !pendingAtt.some(function (a) { return a.id === f.id; })) pendingAtt.push(f); xsheet = null; paint(); }; });
