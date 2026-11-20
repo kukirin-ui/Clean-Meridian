@@ -102,10 +102,14 @@ const PHONE = () => {
     state.brain = { url: "http://127.0.0.1:8080/v1", file: "/models/chat.gguf", reading: { file: "/models/reader.gguf", name: "Reader" }, tune: {} };
     const script = familyScript(readingOf(state.brain), state.brain.tune);
     const url = endpoint();
+    state.brain = { url: "http://127.0.0.1:8080/v1", file: "/models/chat.gguf", tune: {} };
+    const fallbackUrl = endpoint();
+    const fallbackScript = familyScript(state.brain, state.brain.tune);
     cfg.mode = "solo"; state.brain = null;
-    return { url, script };
+    return { url, script, fallbackUrl, fallbackScript };
   });
   ok(familyPort.url === "http://127.0.0.1:8083/v1" && /--port 8083/.test(familyPort.script) && !/--port 8080 /.test(familyPort.script), "Family reading model uses 8083 and leaves Chat on 8080");
+  ok(familyPort.fallbackUrl === "http://127.0.0.1:8083/v1" && /--port 8083/.test(familyPort.fallbackScript), "Family mode also isolates Chat's primary model on 8083 when no reader is configured");
   await p.evaluate(() => go("tools")); await W();
   await p.evaluate(() => { const d = document.getElementById("pickmodel").closest("details"); if (d) d.open = true; });   /* 2.5.2: the file picker is under "Or choose a file" */
   await click("#pickmodel"); await W(200);
