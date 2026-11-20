@@ -41,7 +41,7 @@
     "prm.engine": {
       "type": "prm",
       "owner": "chat",
-      "desc": "Chat's model engine (llama-server): where it answers and which model it runs (url: the fixer, port 8080). Optional helper (8081) and judge (8082): the fix ladder's second and third models, present while picked in Chat's Tweaks (Parallel wakes them when they are down). reader: the old 2.6.7 reader, no longer published. reading: the model NullCloud reads pages with. NullCloud uses this engine instead of running its own.",
+      "desc": "Chat's model engine (llama-server): where it answers and which model it runs (url: the fixer, port 8080). Optional helper (8081) and judge (8082): the fix ladder's second and third models, present while picked in Chat's Tweaks (Parallel wakes them when they are down). NullCloud standalone inference uses its own llama-server on 8083; in Family mode NullCloud uses Chat's shared engine URL and does not start its own server.",
       "schema": {
         "type": "object",
         "required": [
