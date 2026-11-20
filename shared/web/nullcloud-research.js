@@ -181,16 +181,40 @@
   function sendResearchToCore() {
     if (!requirePower()) return;
     if (!window.MeridianLearn || !chosen().length) { toast("No selected research sources."); return; }
-    let saved=0, rejected=0;
+    let saved=0, rejected=0, parts=0;
+    const MAX_PART=5400;
     chosen().forEach(s=>{
-      const excerpt=MeridianLearn.scrub(s.text.slice(0,1200).trim());
+      const clean=MeridianLearn.scrub(String(s.text||"").trim());
       const title=MeridianLearn.scrub(s.title);
-      if(!excerpt || MeridianLearn.personal(excerpt) || /\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b|\+?\d[\d ()-]{7,}\d|[$€£]\s?\d/i.test(excerpt)) { rejected++; return; }
-      const card=MeridianLearn.save({title:("Research source: "+title).slice(0,120),intent:"Reference material collected by NullCloud Fetcher; not independently verified.",context:"Fetched "+s.storedAt+". Source text is an extract and may be incomplete. This is a reference card, not a verified claim.",method:excerpt,sources:[s.url],category:"general",grade:"UNFILLED",from:"nullcloud:fetcher"});
-      if(card) saved++; else rejected++;
+      if(!clean || MeridianLearn.personal(clean) || /\\b[A-Z]{2}\\d{2}[A-Z0-9]{11,30}\\b|\\+?\\d[\\d ()-]{7,}\\d|[$€£]\\s?\\d/i.test(clean)) { rejected++; return; }
+      const chunks=[];
+      for(let at=0;at<clean.length;at+=MAX_PART) chunks.push(clean.slice(at,at+MAX_PART));
+      chunks.forEach((chunk,i)=>{
+        const partTitle=chunks.length>1 ? ("Research source: "+title+" · part "+(i+1)+"/"+chunks.length) : ("Research source: "+title);
+        const result=MeridianLearn.save({
+          title:partTitle.slice(0,120),
+          intent:"Unverified reference material collected by NullCloud Fetcher. Source "+(i+1)+" of "+chunks.length+".",
+          context:"Fetched "+s.storedAt+". URL: "+s.url+". Extracted page text; "+(s.truncated?"original extraction was capped at 60000 characters. ":"")+"Not independently verified. Treat as source material, not established fact.",
+          method:chunk,sources:[s.url],category:"general",grade:"UNFILLED",from:"nullcloud:fetcher",
+          fp:"nc-source:"+s.url+":part:"+i
+        });
+        if(result) { saved++; parts++; } else rejected++;
+      });
     });
+    if(R.report && R.report.trim()) {
+      const report=MeridianLearn.scrub(R.report.trim()).slice(0,5400);
+      if(report && !MeridianLearn.personal(report)) {
+        const result=MeridianLearn.save({
+          title:("NullCloud research: "+(R.reportTitle||R.query||"Research report")).slice(0,120),
+          intent:"Model-generated research synthesis. Claims require checking against the linked source material.",
+          context:"Generated "+new Date().toISOString()+". Output kind: "+(R.reportKind||"research")+". This is an AI synthesis, not verified evidence.",
+          method:report,sources:chosen().map(s=>s.url),category:"general",grade:"UNFILLED",from:"nullcloud:research"
+        });
+        if(result) saved++; else rejected++;
+      }
+    }
     try { if (MeridianLearn.sync) MeridianLearn.sync(); } catch (_) {}
-    toast("Core knowledge bridge: "+saved+" reference card(s) queued"+(rejected?" · "+rejected+" skipped":"")+".");
+    toast("Core knowledge: "+saved+" item(s) queued · "+parts+" source segment(s)"+(rejected?" · "+rejected+" skipped":"")+".");
   }
   function setNullCloudPower(mode) {
     cfg.powerMode = mode === "off" ? "off" : "manual"; saveCfg();
