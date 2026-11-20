@@ -715,20 +715,19 @@ function readBrain() {
   try { const s = NC.brain(); if (s) { const b = JSON.parse(s); if (b && b.url) return b; } } catch (e) {}
   /* Chat older than v22, or Chat has not shared yet: a model already running on 8080 is Chat's model. */
   if (NC.installed("com.meridian.chat") === "1" && healthOf("http://127.0.0.1:8080/health").code === 200) {
-    let name = "";
-    try { name = (JSON.parse(healthOf("http://127.0.0.1:8080/props").body || "{}").model_path || "").split("/").pop(); } catch (e) {}
-    return { url: "http://127.0.0.1:8080/v1", name: name || "Chat's model", file: "", ctx: 8192, guessed: true };
+    let name = "", file = "";
+    try {
+      file = JSON.parse(healthOf("http://127.0.0.1:8080/props").body || "{}").model_path || "";
+      name = file.split("/").pop();
+    } catch (e) {}
+    return { url: "http://127.0.0.1:8080/v1", name: name || "Chat's model", file: file, ctx: 8192, guessed: true };
   }
   return null;
 }
 function isFamily() { return cfg.mode !== "solo" && !!state.brain; }
 function endpoint() {
-  if (isFamily()) {
-    /* A dedicated Chat reading model runs beside Chat on NullCloud's own port. */
-    const rd = readingOf(state.brain);
-    if (rd && rd.file) return "http://127.0.0.1:8083/v1";
-    return String(state.brain.url).replace(/\/+$/, "");
-  }
+  /* NullCloud always owns its inference endpoint. Family mode starts Chat's selected
+     reading model (or its active model as fallback) on 8083, never on Chat's ports. */
   return "http://127.0.0.1:8083/v1";
 }
 function serverRoot() { return endpoint().replace(/\/v1$/, ""); }
