@@ -98,3 +98,26 @@ jobs:
         with:
           name: meridian-unsigned
           pattern: apk-*
+
+
+  nullcloud-test:
+    name: NullCloud end-to-end tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Playwright and Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Assemble web assets
+        run: python3 tools/assemble.py
+      - name: NullCloud end-to-end suite
+        run: node tests/nullcloudtest.js
