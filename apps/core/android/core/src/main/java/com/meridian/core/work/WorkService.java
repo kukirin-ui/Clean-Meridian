@@ -336,7 +336,7 @@ public class WorkService extends Service {
         }
     }
     private static final String PHONE_CMD = "dumpsys thermalservice 2>/dev/null | sed -n '/Current temperatures from HAL/,/Current cooling devices/p'; "
-        + "echo MEM; grep -E '^(MemTotal|MemAvailable):' /proc/meminfo";
+        + "echo MEM; grep -E '^(MemTotal|MemAvailable):' /proc/meminfo; echo NETDEV; cat /proc/net/dev";
     private final Runnable phoneTick = new Runnable() { public void run() {
         Handler h = phoneH; if (h == null) return;
         if (!phoneOn()) { phoneH = null; if (phoneThread != null) phoneThread.quitSafely(); phoneThread = null; PHONE_LEASE.clear(); done(); return; }

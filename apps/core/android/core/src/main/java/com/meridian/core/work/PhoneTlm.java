@@ -39,6 +39,18 @@ public final class PhoneTlm {
         if (bat > -999) sb.append(",\"battery\":").append(bat);
         Matcher mm = M.matcher(out);
         while (mm.find()) sb.append(",\"").append("MemTotal".equals(mm.group(1)) ? "memTotal" : "memAvail").append("\":").append(mm.group(2));
+        /* /proc/net/dev: "iface: rxBytes rxPackets errs drop fifo frame compressed multicast txBytes txPackets ..." */
+        int at0 = out.indexOf("NETDEV");
+        if (at0 >= 0) {
+            long rb = 0, rp = 0, tb = 0, tp = 0; boolean any = false;
+            for (String l : out.substring(at0).split("\n")) {
+                int c = l.indexOf(':'); if (c < 0) continue;
+                String name = l.substring(0, c).trim(); if (name.equals("lo") || name.contains(" ") || name.length() == 0) continue;
+                String[] f = l.substring(c + 1).trim().split("\\s+"); if (f.length < 10) continue;
+                try { rb += Long.parseLong(f[0]); rp += Long.parseLong(f[1]); tb += Long.parseLong(f[8]); tp += Long.parseLong(f[9]); any = true; } catch (NumberFormatException e) { }
+            }
+            if (any) sb.append(",\"net\":{\"rxBytes\":").append(rb).append(",\"txBytes\":").append(tb).append(",\"rxPackets\":").append(rp).append(",\"txPackets\":").append(tp).append('}');
+        }
         return sb.append('}').toString();
     }
 }

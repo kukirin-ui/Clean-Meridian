@@ -14,6 +14,9 @@
   var pg = { core: null, busy: false, at: 0, timer: 0, open: {} };
   var PROPS = ["ro.product.marketname", "ro.product.vendor.marketname", "ro.config.marketing_name", "ro.product.manufacturer", "ro.product.model",
     "ro.soc.manufacturer", "ro.soc.model", "ro.hardware.chipname", "ro.board.platform", "ro.build.version.release"];
+  /* 2.6.58: with core-telemetry.js Chat reads only the phone's name (once); every temperature comes from Core's tlm.phone.
+     The thermal read below is only for an older Core that does not publish tlm.phone. */
+  var NAME_ONLY = 'echo "PROP|' + PROPS.map(function (p) { return "$(getprop " + p + ")"; }).join("|") + '"\n';
   var READ = 'echo "PROP|' + PROPS.map(function (p) { return "$(getprop " + p + ")"; }).join("|") + '"\n'
     + 'dumpsys thermalservice 2>/dev/null | grep -o "Temperature{mValue=[^}]*}"\n'
     + 'for z in /sys/class/thermal/thermal_zone*; do t=$(cat $z/temp 2>/dev/null) || continue; echo "Z|$(cat $z/type 2>/dev/null)|$t"; done';
@@ -32,9 +35,10 @@
   function zonesNow() { var d = tlm(); return d && d.zones ? d.zones.map(function (z) { return [z.n, z.t, z.type]; }) : ((pg.core && pg.core.zones) || []); }
   function readCore(cb) {
     if (!hasCore() || pg.busy) { if (cb) cb(); return; }
-    if (pg.core && pg.core.props && pg.core.props["ro.product.model"] && tlm()) { if (cb) cb(); return; }
+    var viaCore = !!(window.MeridianTelemetry && (tlm() || Date.now() - (pg.t0 || (pg.t0 = Date.now())) < 8000));   /* Core gets 8 s to answer */
+    if (viaCore && pg.core && pg.core.props && pg.core.props["ro.product.model"]) { if (cb) cb(); return; }   /* no second reader */
     pg.busy = true;
-    MeridianExec.run(READ, "shell", function (r) {
+    MeridianExec.run(viaCore ? NAME_ONLY : READ, "shell", function (r) {
       pg.busy = false; pg.at = Date.now();
       var out = String((r && r.out) || ""), c = { props: {}, zones: [], hal: [] }, seen = {};
       out.split("\n").forEach(function (l) {
