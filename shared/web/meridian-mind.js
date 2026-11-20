@@ -105,6 +105,24 @@
     trust: function (n) { return ask("trust", { limit: n || 20 }); },
     stats: function () { return ask("stats"); },
     onChange: function (fn) { if (typeof fn === "function") fns.push(fn); },
+    /* Survival Mode, as Core published it: {state, reasons, constitution}; {state: "OFFLINE"} with no Core (the app runs standalone) */
+    health: function () {
+      try { var env = W.MeridianBus && MeridianBus.read("tlm.health"); if (env && env.data) return env.data; } catch (e) { }
+      return { state: D() ? "UNKNOWN" : "OFFLINE", reasons: [] };
+    },
+    /* a document of any size, in parts under Binder's per-call size: {ok, id, parts} or the first refusal */
+    putDoc: function (rec) {
+      var text = String((rec && rec.text) || ""), size = 400000, id = rec && rec.id ? String(rec.id) : "", parts = 0, r = null;
+      for (var at = 0, part = 1; at < text.length || part === 1; at += size, part++) {
+        r = ask("put", Object.assign({}, rec, { kind: "doc", text: text.slice(at, at + size), part: part, id: id }));
+        if (!r || !r.ok) return r || { ok: false, why: "Core did not answer" };
+        id = r.id; parts++;
+        if (at + size >= text.length) break;
+      }
+      return { ok: true, id: id, parts: parts };
+    },
+    proof: function (action, p) { return ask("proof", { action: action, proof: p || {} }); },
+    verify: function (id, ok, result) { return ask("verify", { id: id, ok: !!ok, result: String(result || "") }); },
     tokens: toks
   };
 })();

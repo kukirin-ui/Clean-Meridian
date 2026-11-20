@@ -32,6 +32,7 @@ import java.util.Map;
 public final class LibStore {
     private LibStore() { }
 
+    /* MAX_CARDS and MAX_LESSONS apply only in Survival Mode STORAGE_CRITICAL; MAX_LIMIT is one answer's page */
     static final int MAX_CARDS = 20000, MAX_LESSONS = 5000, MAX_LIMIT = 50, DEFAULT_LIMIT = 10, CANDIDATES = 500;
     /* one answer stays well under Android's Binder limit (about 1 MB a call, shared by everything in flight) */
     static final int ANSWER_BUDGET = 400000;
@@ -42,6 +43,8 @@ public final class LibStore {
         Map<String, Object> ans;
         try {
             if (app == null) ans = no("not a family app");
+            else if ("lib.put".equals(method) && !com.meridian.core.mind.Kernel.Health.writeAllowed(com.meridian.core.mind.Health.current(), v == null ? 0 : v.length()))
+                ans = no("Survival Mode " + com.meridian.core.mind.Health.current().name() + ": Core is not taking new cards now; keep it and send it again");
             else if ("lib.put".equals(method)) ans = LibCards.mayWrite(app) ? put(ctx, v, app) : no(app + " does not add cards to the library");
             else if ("lib.search".equals(method)) ans = search(ctx, args(v));
             else if ("lib.get".equals(method)) { Map<String, Object> a = args(v); Object id = a.get("id"); ans = get(ctx, id instanceof String ? (String) id : k); }
@@ -87,7 +90,9 @@ public final class LibStore {
                     + " " + String.valueOf(im.get("method") == null ? "" : im.get("method"));
             }
             Mind.q("INSERT INTO lib_fts (rowid, sig, etext, file, code) VALUES (?,?,?,?,?)", new Object[] { n, c.sig, c.etext + icmText, c.file, c.code });
-            if (!merged) trim(c.kind, lesson ? MAX_LESSONS : MAX_CARDS);
+            /* Constitution C7: no count cap while there is room. Only when storage is critical do the cards seen least and longest
+               ago make room (a flood from one loop must not fill the phone). */
+            if (!merged && com.meridian.core.mind.Health.current() == com.meridian.core.mind.Kernel.State.STORAGE_CRITICAL) trim(c.kind, lesson ? MAX_LESSONS : MAX_CARDS);
             Map<String, Object> a = yes(); a.put("id", id); a.put("merged", merged); if (retired > 0) a.put("retired", (double) retired);
             return a;
         });
@@ -127,7 +132,7 @@ public final class LibStore {
                 + " ORDER BY at DESC LIMIT " + limit, lang.isEmpty() ? new Object[] { kind } : new Object[] { kind, lang }, "json", "%count", "sig", "etext", "file", "code");
         } else {
             rows = Mind.sql(ctx, "SELECT c.json, c.count, f.sig, f.etext, f.file, f.code FROM lib_fts f JOIN lib_cards c ON c.n = f.rowid WHERE lib_fts MATCH ? AND c.kind=?"
-                + (lang.isEmpty() ? "" : " AND c.lang=?") + " LIMIT " + CANDIDATES,
+                + (lang.isEmpty() ? "" : " AND c.lang=?") + " ORDER BY bm25(lib_fts, 3.0, 2.0, 1.5, 1.0) LIMIT " + CANDIDATES,   /* the best FTS matches, then LibCards ranks them */
                 lang.isEmpty() ? new Object[] { LibCards.match(terms), kind } : new Object[] { LibCards.match(terms), kind, lang }, "json", "%count", "sig", "etext", "file", "code");
         }
         final List<Object[]> hits = new ArrayList<Object[]>();   /* {score, count, at, json} */

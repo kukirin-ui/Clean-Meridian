@@ -596,6 +596,63 @@
           }
         }
       }
+    },
+    "tlm.health": {
+      "type": "tlm",
+      "owner": "core",
+      "desc": "3.0.00: Survival Mode. Core's state (ONLINE, DEGRADED, STORAGE_CRITICAL, RECOVERY), why it is not ONLINE, free and total storage, when the deep check last ran, and the Constitution in force (version, SHA-256, whether the owner has suspended autonomy). Apps read it to know what Core will take: in RECOVERY Core takes no writes from apps; in STORAGE_CRITICAL only small ones.",
+      "schema": {
+        "type": "object",
+        "required": [
+          "state",
+          "at"
+        ],
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "ONLINE",
+              "DEGRADED",
+              "STORAGE_CRITICAL",
+              "RECOVERY"
+            ]
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 300
+            }
+          },
+          "at": {
+            "type": "number"
+          },
+          "free": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          },
+          "checked": {
+            "type": "number"
+          },
+          "constitution": {
+            "type": "object",
+            "properties": {
+              "version": {
+                "type": "integer"
+              },
+              "hash": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "suspended": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

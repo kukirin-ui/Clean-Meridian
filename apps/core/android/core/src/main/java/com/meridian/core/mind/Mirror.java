@@ -16,13 +16,16 @@ import java.util.Map;
  * re-reads only that section.
  *
  * Layout (little-endian ints):
- *   0   magic    0x4D524432 ("MRD2")
+ *   0   magic    0x4D524433 ("MRD3")
  *   4   seq      even = stable, odd = Core is writing (a sequence lock)
  *   8   version  the mirror's version (what tlm.mind publishes)
  *   12  count    sections in the table
- *   16  table    16 entries of {section number, offset, length, section version}
- *   272 data     each section's UTF-8 JSON, one after the other
- * A reader reads seq, what it needs, then seq again: the same even number means it read one whole version.
+ *   16  table    16 entries of 32 bytes: {section number, offset, length, section version, CRC32 of the section's bytes}
+ *   528 data     each section's UTF-8 JSON, one after the other
+ * A reader reads seq, what it needs, then seq again: the same even number means it read one whole version. Two more guards,
+ * because ARM cores may reorder plain memory writes and another app reads this memory from another core: a full memory
+ * barrier between the writer's steps and between the reader's steps (a monitor enter/exit, which ART turns into a barrier),
+ * and the CRC32 of each section, which the reader checks before it trusts the bytes.
  *
  * Core keeps its one read-write mapping; the region's own protection is then set to read-only, so every copy handed to an app
  * can only be mapped for reading (only Core writes: the kernel enforces it).
@@ -30,7 +33,8 @@ import java.util.Map;
 public final class Mirror {
     private Mirror() { }
 
-    public static final int MAGIC = 0x4D524432, TABLE = 16, DATA = 16 + 16 * 16, SIZE = 4 * 1024 * 1024;
+    public static final int MAGIC = 0x4D524433, TABLE = 16, ENTRY = 32, DATA = 16 + 16 * ENTRY, SIZE = 32 * 1024 * 1024;
+    private static final Object FENCE = new Object();
     /** The sections, in table order. Every app knows these names; a new one is appended, never renumbered. */
     public static final String[] SECTIONS = { "cards", "fixes", "lessons", "learned", "docs", "arms", "trust", "care" };
 
@@ -70,16 +74,20 @@ public final class Mirror {
         if (DATA + total > SIZE) throw new IllegalStateException("the mirror's sections do not fit: " + total + " bytes");
         int v = version + 1;
         rw.putInt(4, ++seq);                         /* odd: writing */
+        fence();
         int at = DATA;
         for (int i = 0; i < SECTIONS.length; i++) {
-            int e = TABLE + i * 16;
-            rw.putInt(e, i); rw.putInt(e + 4, at); rw.putInt(e + 8, data[i].length); rw.putInt(e + 12, secVersion[i]);
-            for (int j = 0; j < data[i].length; j++) rw.put(at + j, data[i][j]);
+            int e = TABLE + i * ENTRY;
+            java.util.zip.CRC32 crc = new java.util.zip.CRC32(); crc.update(data[i], 0, data[i].length);
+            rw.putInt(e, i); rw.putInt(e + 4, at); rw.putInt(e + 8, data[i].length); rw.putInt(e + 12, secVersion[i]); rw.putInt(e + 16, (int) crc.getValue());
+            rw.position(at); rw.put(data[i]); rw.position(0);
             at += data[i].length;
         }
         rw.putInt(12, SECTIONS.length);
         rw.putInt(8, v);
+        fence();
         rw.putInt(4, ++seq);                         /* even: stable */
+        fence();
         version = v; bytes = total;
         String a = next.get("arms"); if (a != null) arms = a;
         return v;
@@ -88,11 +96,14 @@ public final class Mirror {
     /** The text of section i as written last time ("[]" before the first write). */
     private static String current(int i) {
         if (rw == null || rw.getInt(12) <= i) return "[]";
-        int e = TABLE + i * 16, off = rw.getInt(e + 4), len = rw.getInt(e + 8);
+        int e = TABLE + i * ENTRY, off = rw.getInt(e + 4), len = rw.getInt(e + 8);
         byte[] b = new byte[len];
-        for (int j = 0; j < len; j++) b[j] = rw.get(off + j);
+        rw.position(off); rw.get(b); rw.position(0);
         return new String(b, StandardCharsets.UTF_8);
     }
+
+    /** A full memory barrier: ART emits one for a monitor enter and exit. */
+    private static void fence() { synchronized (FENCE) { seq += 0; } }
 
     public static synchronized int version() { return version; }
     public static synchronized int bytes() { return bytes; }

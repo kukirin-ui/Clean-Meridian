@@ -17,8 +17,15 @@ val syncNavGuard by tasks.registering(Sync::class) {
     into(layout.buildDirectory.dir("generated/source/navGuard"))
 }
 
+// 3.0.00: the Meridian Constitution ships inside Core, read-only (docs/constitution.json is the only place it is written)
+val syncConstitution by tasks.registering(Sync::class) {
+    from("../../../../docs") { include("constitution.json") }
+    into(layout.buildDirectory.dir("generated/assets/constitution"))
+}
+
 android {
     sourceSets.getByName("main").java.srcDir(layout.buildDirectory.dir("generated/source/navGuard"))
+    sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/assets/constitution"))
 
     namespace = "app.meridian.core"
     compileSdk = 35
@@ -86,4 +93,4 @@ dependencies {
 }
 
 // Android resource/lint and Java compilation both consume the generated source directory.
-tasks.named("preBuild").configure { dependsOn(syncNavGuard) }
+tasks.named("preBuild").configure { dependsOn(syncNavGuard, syncConstitution) }

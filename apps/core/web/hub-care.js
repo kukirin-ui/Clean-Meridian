@@ -31,6 +31,15 @@
     box.innerHTML = h;
     setSwitch(!!c.allowFiles);
   }
+  /* the Constitution and Survival Mode */
+  var STATE = { ONLINE: "Online: everything works.", DEGRADED: "Degraded: one service is isolated; the rest works.", STORAGE_CRITICAL: "Storage critical: only small writes; space-hungry upkeep waits.", RECOVERY: "Recovery: apps' writes wait while Core checks its knowledge." };
+  function paintConst() {
+    var A = api(), line = $("healthline"), box = $("constbox"); if (!A || !A.constitution || !line || !box) return;
+    var h = J(A.health(false)) || {}, k = J(A.constitution()) || {};
+    line.textContent = (STATE[h.state] || "Survival Mode unknown.") + ((h.reasons || []).length ? " " + h.reasons.join("; ") + "." : "") + (h.total ? " Free storage " + Math.round(h.free / 1073741824) + " of " + Math.round(h.total / 1073741824) + " GB." : "") + (h.checked ? " Deep check " + ago(h.checked) + "." : " No deep check yet.");
+    var on = !!k.suspended, b = $("suspend"); if (b) { b.textContent = on ? "On" : "Off"; b.setAttribute("aria-pressed", on ? "true" : "false"); }
+    box.innerHTML = '<div class="kc"><small class="kt">Constitution v' + esc(k.version || "?") + ' · SHA-256 ' + esc(String(k.hash || "not readable").slice(0, 16)) + '…</small>' + (k.rules || []).map(function (r) { return '<div><b>' + esc(r.id) + '</b> ' + esc(r.rule) + '<br><small>Enforced by: ' + esc((r.enforcedBy || []).join("; ")) + '</small></div>'; }).join("") + '</div>';
+  }
   function setSwitch(on) { var b = $("careauto"); if (b) { b.textContent = on ? "On" : "Off"; b.setAttribute("aria-pressed", on ? "true" : "false"); } }
   function after() { clearInterval(timer); var n = 0; timer = setInterval(function () { paint(); if (++n > 35) clearInterval(timer); }, 2000); }
 
@@ -41,6 +50,8 @@
     else if (t.closest("#careauto")) { var on = $("careauto").getAttribute("aria-pressed") === "true"; A.care(on ? "off" : "always"); setTimeout(paint, 300); }
     else if (t.closest("[data-care]")) { A.care(t.closest("[data-care]").getAttribute("data-care")); after(); }
     else if (t.closest("[data-restore]")) { var r = J(A.mind("restore", JSON.stringify({ id: t.closest("[data-restore]").getAttribute("data-restore") }))); paint(); if (r && !r.ok && W.toast) toast(r.why || "Could not restore"); }
-    else if (t.closest("#gear")) setTimeout(paint, 0);
+    else if (t.closest("#suspend")) { var sOn = $("suspend").getAttribute("aria-pressed") === "true"; A.suspend(!sOn); setTimeout(function () { paintConst(); paint(); }, 200); }
+    else if (t.closest("#healthdeep")) { A.health(true); $("healthline").textContent = "Checking the knowledge database and the whole ledger…"; setTimeout(paintConst, 1500); setTimeout(paintConst, 6000); }
+    else if (t.closest("#gear")) setTimeout(function () { paint(); paintConst(); }, 0);
   });
 })();

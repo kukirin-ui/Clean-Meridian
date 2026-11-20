@@ -336,6 +336,111 @@ public final class Kernel {
         }
     }
 
+    /* ---------------------------------------------------------------- Env: trust has a scope */
+
+    /**
+     * The environment a piece of evidence was gathered in: "sdk=37;dev=SM-S942B;core=118". A record verified in one environment
+     * is not automatically verified in another (an Android update, another phone): its trust is scoped. Unknown parts are empty.
+     */
+    public static final class Env {
+        private Env() { }
+
+        public static String of(int sdk, String device, int core) {
+            return "sdk=" + sdk + ";dev=" + (device == null ? "" : device.replace(';', ' ')) + ";core=" + core;
+        }
+
+        static String part(String env, String key) {
+            if (env == null) return "";
+            for (String p : env.split(";")) if (p.startsWith(key + "=")) return p.substring(key.length() + 1);
+            return "";
+        }
+
+        /**
+         * The trust a record has here and now. Evidence from the same phone and Android version counts in full. Evidence from
+         * another Android version or another phone counts as INFERRED at most (it was true there; here it is a reasonable
+         * guess until it is tested again). A record with no recorded environment keeps its label: its scope is unknown, and
+         * scopeNote says so. Core's own version does not narrow trust (Core does not change how the phone behaves).
+         */
+        public static Trust scoped(Trust t, String recordEnv, String now) {
+            if (recordEnv == null || recordEnv.isEmpty() || t.ordinal() <= Trust.INFERRED.ordinal()) return t;
+            boolean same = part(recordEnv, "sdk").equals(part(now, "sdk")) && part(recordEnv, "dev").equals(part(now, "dev"));
+            return same ? t : Trust.INFERRED;
+        }
+
+        /** Words for the label: "" when in scope, else where the evidence came from. */
+        public static String scopeNote(Trust t, String recordEnv, String now) {
+            if (t.ordinal() <= Trust.INFERRED.ordinal()) return "";
+            if (recordEnv == null || recordEnv.isEmpty()) return "environment not recorded";
+            if (scoped(t, recordEnv, now) == t) return "";
+            String sdk = part(recordEnv, "sdk"), dev = part(recordEnv, "dev");
+            return t.name().toLowerCase(Locale.ROOT) + " on " + (dev.isEmpty() ? "another phone" : dev) + (sdk.isEmpty() ? "" : ", Android API " + sdk) + "; not re-tested here";
+        }
+    }
+
+    /* ---------------------------------------------------------------- Proof */
+
+    /**
+     * The Proof Engine's contract: a consequential action is an engineering transaction with eight parts. With any part
+     * missing it stays a proposal. A model may draft the parts; this check, not the model, decides whether they are there.
+     */
+    public static final class Proof {
+        private Proof() { }
+
+        public static final String[] FIELDS = { "intent", "justification", "evidence", "preconditions", "expected", "verification", "rollback", "uncertainty" };
+
+        /** The parts that are missing or empty (a list counts when it has one non-empty item; "rollback" may say "none: <why>"). */
+        public static List<String> missing(Map<String, Object> p) {
+            List<String> out = new ArrayList<>();
+            for (String f : FIELDS) {
+                Object v = p == null ? null : p.get(f);
+                boolean has;
+                if (v instanceof Collection) { has = false; for (Object o : (Collection<?>) v) if (o != null && !o.toString().trim().isEmpty()) has = true; }
+                else has = v != null && !v.toString().trim().isEmpty();
+                if (!has) out.add(f);
+            }
+            return out;
+        }
+
+        /** After the action: did the measured result meet the expectation? expectedMin..expectedMax, measured. */
+        public static boolean verified(double measured, double expectedMin, double expectedMax) {
+            return measured >= expectedMin && measured <= expectedMax;
+        }
+    }
+
+    /* ---------------------------------------------------------------- Health (Survival Mode) */
+
+    /**
+     * Survival Mode: the state Core is in, from what it can check. Each state says what still works:
+     *   ONLINE            everything
+     *   DEGRADED          one service is unhealthy and isolated (e.g. the mirror): the others go on
+     *   STORAGE_CRITICAL  free space under the floor: no large writes, no space-hungry upkeep; small cards still accepted
+     *   RECOVERY          the knowledge database or the ledger failed its integrity check: apps' writes wait, Core checks
+     * (Core offline is the apps' view: they run standalone.)
+     */
+    public enum State { ONLINE, DEGRADED, STORAGE_CRITICAL, RECOVERY }
+
+    public static final class Health {
+        private Health() { }
+
+        /** free and total in bytes; floor: max(512 MB, 3% of total). reasons receives why the state is not ONLINE. */
+        public static State state(boolean dbOk, boolean ledgerOk, boolean mirrorOk, long free, long total, List<String> reasons) {
+            if (!dbOk) reasons.add("the knowledge database failed its integrity check");
+            if (!ledgerOk) reasons.add("the Trust Ledger's hash chain does not verify");
+            if (!dbOk || !ledgerOk) return State.RECOVERY;
+            long floor = Math.max(512L * 1024 * 1024, total / 33);
+            if (total > 0 && free < floor) { reasons.add("free storage " + (free >> 20) + " MB is under the floor of " + (floor >> 20) + " MB"); return State.STORAGE_CRITICAL; }
+            if (!mirrorOk) { reasons.add("the mirror could not be written; apps read the last version"); return State.DEGRADED; }
+            return State.ONLINE;
+        }
+
+        /** Whether a write of this size from an app is allowed in this state (Core's own upkeep is decided by the Caretaker). */
+        public static boolean writeAllowed(State s, long bytes) {
+            if (s == State.RECOVERY) return false;
+            if (s == State.STORAGE_CRITICAL) return bytes <= 16 * 1024;
+            return true;
+        }
+    }
+
     /* ---------------------------------------------------------------- Unify */
 
     /**

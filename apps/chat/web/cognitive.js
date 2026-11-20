@@ -108,19 +108,20 @@
     var out = { text: "", used: [] };
     if (!W.MeridianMind || !r || !r.plan || !r.plan.mind) return out;
     var have = String(already || "").toLowerCase(), lines = [], used = {}, size = 0, budget = Math.max(300, budgetChars || 2400);
-    function add(id, title, trust, body, url) {
+    function add(id, title, trust, body, url, scope) {
       if (used[id] || size >= budget) return;
       if (title && have.indexOf(String(title).toLowerCase()) >= 0) return;
-      var line = "- [" + (trust || "UNVERIFIED") + "] " + (title || id) + (url ? " (" + url + ")" : "") + ": " + String(body || "").replace(/\s+/g, " ").trim();
+      /* the trust as it holds here: a record verified on another phone or Android says so (Constitution C8) */
+      var line = "- [" + (trust || "UNVERIFIED") + (scope ? ": " + scope : "") + "] " + (title || id) + (url ? " (" + url + ")" : "") + ": " + String(body || "").replace(/\s+/g, " ").trim();
       if (size + line.length > budget) line = line.slice(0, Math.max(0, budget - size));
       if (line.length < 40) return;
       lines.push(line); size += line.length; used[id] = { id: id, title: title || id, trust: trust || "UNVERIFIED" };
     }
-    try { MeridianMind.search(text, r.plan.mind).forEach(function (h) { add(h.card.id, h.card.title, h.card.trust, String(h.card.body).slice(0, 700)); }); } catch (e) { }
+    try { MeridianMind.search(text, r.plan.mind).forEach(function (h) { add(h.card.id, h.card.title, h.card.trust, String(h.card.body).slice(0, 700), "", h.card.scope); }); } catch (e) { }
     if (r.plan.docs && size < budget) {
       try {
         var q = MeridianMind.query(text, { limit: 4, kinds: ["doc"] });
-        if (q && q.ok) (q.hits || []).forEach(function (h) { add(h.id + "#" + String(h.text).length, h.title, h.trust, String(h.text).slice(0, 600), h.url); });
+        if (q && q.ok) (q.hits || []).forEach(function (h) { add(h.id + "#" + String(h.text).length, h.title, h.trust, String(h.text).slice(0, 600), h.url, h.scope); });
       } catch (e) { }
     }
     if (!lines.length) return out;

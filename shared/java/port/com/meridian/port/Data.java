@@ -116,15 +116,17 @@ public final class Data {
             for (int tries = 0; tries < 8; tries++) {
                 int s1 = mirrorBuf.getInt(4);
                 if ((s1 & 1) == 1) { Thread.yield(); continue; }
+                fence();
                 StringBuilder b = new StringBuilder("{\"version\":").append(mirrorBuf.getInt(8)).append(",\"sections\":{");
                 int n = Math.min(16, mirrorBuf.getInt(12));
                 for (int i = 0; i < n; i++) {
-                    int e = 16 + i * 16, id = mirrorBuf.getInt(e);
+                    int e = 16 + i * 32, id = mirrorBuf.getInt(e);
                     if (id < 0 || id >= SECTIONS.length) continue;
                     if (b.charAt(b.length() - 1) != '{') b.append(',');
                     b.append('"').append(SECTIONS[id]).append("\":").append(mirrorBuf.getInt(e + 12));
                 }
                 b.append("}}");
+                fence();
                 if (mirrorBuf.getInt(4) == s1) return b.toString();
             }
             return "";
@@ -138,19 +140,29 @@ public final class Data {
             for (int tries = 0; tries < 8; tries++) {
                 int s1 = mirrorBuf.getInt(4);
                 if ((s1 & 1) == 1) { Thread.yield(); continue; }
-                int n = Math.min(16, mirrorBuf.getInt(12)), off = -1, len = 0;
+                fence();
+                int n = Math.min(16, mirrorBuf.getInt(12)), off = -1, len = 0, crc = 0;
                 for (int i = 0; i < n; i++) {
-                    int e = 16 + i * 16, id = mirrorBuf.getInt(e);
-                    if (id >= 0 && id < SECTIONS.length && SECTIONS[id].equals(name)) { off = mirrorBuf.getInt(e + 4); len = mirrorBuf.getInt(e + 8); }
+                    int e = 16 + i * 32, id = mirrorBuf.getInt(e);
+                    if (id >= 0 && id < SECTIONS.length && SECTIONS[id].equals(name)) { off = mirrorBuf.getInt(e + 4); len = mirrorBuf.getInt(e + 8); crc = mirrorBuf.getInt(e + 16); }
                 }
                 if (off < 0 || len < 0 || off + len > mirrorBuf.capacity()) return "";
                 byte[] p = new byte[len];
-                for (int i = 0; i < len; i++) p[i] = mirrorBuf.get(off + i);
-                if (mirrorBuf.getInt(4) == s1) return new String(p, java.nio.charset.StandardCharsets.UTF_8);
+                java.nio.ByteBuffer view = mirrorBuf.duplicate(); view.position(off); view.get(p);
+                fence();
+                if (mirrorBuf.getInt(4) != s1) continue;
+                /* the bytes are the section Core wrote only when their CRC32 matches the table's */
+                java.util.zip.CRC32 c = new java.util.zip.CRC32(); c.update(p, 0, p.length);
+                if ((int) c.getValue() == crc) return new String(p, java.nio.charset.StandardCharsets.UTF_8);
             }
             return "";
         }
     }
+
+    /** A full memory barrier (ART emits one for a monitor enter and exit): the reader's side of Core's barriers. */
+    private static final Object FENCE = new Object();
+    private static int fenceTick;
+    private static void fence() { synchronized (FENCE) { fenceTick++; } }
 
     private boolean mapMirror() {
         final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
@@ -173,7 +185,7 @@ public final class Data {
             if (m == null) return false;
             java.nio.ByteBuffer b = m.mapReadOnly();
             b.order(java.nio.ByteOrder.LITTLE_ENDIAN);
-            if (b.getInt(0) != 0x4D524432) return false;
+            if (b.getInt(0) != 0x4D524433) return false;
             if (mirrorMem != null) { try { ((android.os.SharedMemory) mirrorMem).close(); } catch (Throwable t) { } }
             mirrorMem = m; mirrorBuf = b;
             return true;

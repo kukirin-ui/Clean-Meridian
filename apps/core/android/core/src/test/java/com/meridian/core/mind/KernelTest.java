@@ -67,4 +67,31 @@ public class KernelTest {
         assertEquals(Kernel.Trust.INFERRED, Kernel.Trust.VERIFIED.after("verify-fail"));
         assertEquals(Kernel.Trust.OBSERVED, Kernel.Trust.SOURCE.after("confirm"));
     }
+
+    /** The Constitution's machinery: trust has a scope, a consequential action needs all eight proof parts, Survival Mode states. */
+    @Test public void constitutionScopesProofsAndSurvival() {
+        String here = Kernel.Env.of(37, "SM-S942B", 119), update = Kernel.Env.of(38, "SM-S942B", 119), other = Kernel.Env.of(37, "Pixel 9", 119);
+        assertEquals(Kernel.Trust.VERIFIED, Kernel.Env.scoped(Kernel.Trust.VERIFIED, here, Kernel.Env.of(37, "SM-S942B", 120)));
+        assertEquals("after an Android update a verified record is a reasonable guess, not a fact", Kernel.Trust.INFERRED, Kernel.Env.scoped(Kernel.Trust.VERIFIED, update, here));
+        assertEquals(Kernel.Trust.INFERRED, Kernel.Env.scoped(Kernel.Trust.OBSERVED, other, here));
+        assertTrue(Kernel.Env.scopeNote(Kernel.Trust.VERIFIED, other, here).contains("Pixel 9"));
+        assertEquals("environment not recorded", Kernel.Env.scopeNote(Kernel.Trust.VERIFIED, "", here));
+
+        java.util.Map<String, Object> p = new java.util.HashMap<>();
+        p.put("intent", "clear Core's old temporary files"); p.put("justification", "storage"); p.put("evidence", Arrays.asList("12 MB older than 3 days"));
+        p.put("preconditions", Arrays.asList("only Core's cache")); p.put("expected", "12 MB freed"); p.put("verification", "measure again");
+        p.put("rollback", "none: temporary files"); p.put("uncertainty", "a file in use may come back");
+        assertTrue(Kernel.Proof.missing(p).isEmpty());
+        p.put("evidence", Arrays.asList(" ")); p.remove("rollback");
+        assertEquals(Arrays.asList("evidence", "rollback"), Kernel.Proof.missing(p));
+
+        java.util.List<String> why = new java.util.ArrayList<>();
+        long gb = 1L << 30;
+        assertEquals(Kernel.State.ONLINE, Kernel.Health.state(true, true, true, 40 * gb, 256 * gb, why));
+        assertEquals(Kernel.State.STORAGE_CRITICAL, Kernel.Health.state(true, true, true, 3 * gb, 256 * gb, why));
+        assertEquals(Kernel.State.RECOVERY, Kernel.Health.state(true, false, true, 40 * gb, 256 * gb, why));
+        assertEquals(Kernel.State.DEGRADED, Kernel.Health.state(true, true, false, 40 * gb, 256 * gb, why));
+        assertTrue(Kernel.Health.writeAllowed(Kernel.State.STORAGE_CRITICAL, 2000) && !Kernel.Health.writeAllowed(Kernel.State.STORAGE_CRITICAL, 500000));
+        assertTrue(!Kernel.Health.writeAllowed(Kernel.State.RECOVERY, 10));
+    }
 }

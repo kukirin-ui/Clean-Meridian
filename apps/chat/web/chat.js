@@ -1404,11 +1404,15 @@ if (window.MeridianMind) MeridianMind.onChange(function () { if (!busy) { try { 
 /* 3.0.00: Core's Mind at the gate: what the suite knows right now, read from the mirror (no wait, no copy) */
 function mindGate() {
   if (!window.MeridianMind) return "";
+  const hl = MeridianMind.health();
+  if (hl.state === "OFFLINE") return '<div class="x-mindgate"><b>Standalone</b> · Meridian Core is not installed or not running: Chat works on its own, without the suite\'s shared knowledge.</div>';
   let m = null; try { m = MeridianMind.mirror(); } catch (e) { m = null; }
   if (!m) return "";
+  const warn = hl.state && hl.state !== "ONLINE" && hl.state !== "UNKNOWN" ? ' · <b>' + esc(String(hl.state).replace("_", " ").toLowerCase()) + '</b>' + ((hl.reasons || []).length ? ': ' + esc(hl.reasons[0]) : '') : '';
+  const susp = hl.constitution && hl.constitution.suspended ? ' · autonomy suspended' : '';
   const all = [].concat(m.cards || [], m.fixes || [], m.lessons || [], m.learned || []), ver = all.filter(function (c) { return c.trust === "VERIFIED"; }).length;
   const t = m.trust || {};
-  return '<div class="x-mindgate"><b>Core\'s Mind</b> · ' + all.length + ' known (' + ver + ' verified): ' + (m.fixes || []).length + ' fixes, ' + (m.learned || []).length + ' learned, ' + (m.cards || []).length + ' cards · ' + (m.docs || []).length + ' sources · ledger ' + (t.records || 0) + (t.ok === false ? ' · <b>integrity check failed</b>' : '') + '</div>';
+  return '<div class="x-mindgate"><b>Core\'s Mind</b> · ' + all.length + ' known (' + ver + ' verified): ' + (m.fixes || []).length + ' fixes, ' + (m.learned || []).length + ' learned, ' + (m.cards || []).length + ' cards · ' + (m.docs || []).length + ' sources · ledger ' + (t.records || 0) + (t.ok === false ? ' · <b>integrity check failed</b>' : '') + warn + susp + '</div>';
 }
 
 /* 3.0.00: correcting the Intelligence Router: a small sheet of the seven kinds; the pick trains Chat's router */

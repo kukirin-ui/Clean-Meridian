@@ -43,7 +43,9 @@ import java.util.concurrent.TimeUnit;
 public final class Mind {
     private Mind() { }
 
-    static final int CHUNK = 1200, MAX_TEXT = 400000, MAX_FIELD = 4000, MAX_LIMIT = 50;
+    /* no caps on what is stored (Constitution C7): CHUNK is the size of one searchable passage, PAGE the most hits one answer
+       carries (more come with offset), both shapes, not limits */
+    static final int CHUNK = 1200, MAX_LIMIT = 50;
     static final double LAMBDA = 0.98;
     private static SQLiteConnection db;
     private static Context app;
@@ -81,6 +83,12 @@ public final class Mind {
         exec("CREATE TABLE IF NOT EXISTS kv (ns TEXT NOT NULL, k TEXT NOT NULL, v TEXT, t INTEGER NOT NULL, PRIMARY KEY (ns, k))");
         exec("CREATE INDEX IF NOT EXISTS kv_t ON kv (ns, t, k)");
         exec("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)");
+        /* Constitution C8 and the Knowledge Immune System: where a record's trust was earned, and records kept out of advice */
+        try { exec("ALTER TABLE doc ADD COLUMN env TEXT NOT NULL DEFAULT ''"); } catch (Throwable alreadyThere) { }
+        try { exec("ALTER TABLE doc ADD COLUMN quarantine TEXT NOT NULL DEFAULT ''"); } catch (Throwable alreadyThere) { }
+        /* the Proof Engine (Constitution C4): every consequential action's eight parts, the decision and the verification */
+        exec("CREATE TABLE IF NOT EXISTS proof (id TEXT PRIMARY KEY, at INTEGER NOT NULL, actor TEXT NOT NULL, action TEXT NOT NULL, json TEXT NOT NULL,"
+            + " missing TEXT NOT NULL, decision TEXT NOT NULL, verified INTEGER NOT NULL DEFAULT -1, result TEXT NOT NULL DEFAULT '', env TEXT NOT NULL)");
         /* the Trust Ledger: append-only, each record chained to the one before by SHA-256 */
         exec("CREATE TABLE IF NOT EXISTS trust (seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE, at INTEGER NOT NULL,"
             + " event TEXT NOT NULL, actor TEXT NOT NULL, subject TEXT NOT NULL, decision TEXT NOT NULL, reason TEXT NOT NULL,"
@@ -146,7 +154,11 @@ public final class Mind {
         JSONObject r;
         try {
             if (caller == null) throw new IllegalArgumentException("only family apps can use Core's Mind");
-            JSONObject in = new JSONObject(x == null || x.getString("v") == null ? "{}" : x.getString("v"));
+            String raw = x == null || x.getString("v") == null ? "{}" : x.getString("v");
+            JSONObject in = new JSONObject(raw);
+            /* Survival Mode: an app's write waits while Core recovers, and only small writes pass while storage is critical */
+            if (!"core".equals(caller) && method.matches("mind\\.(put|outcome|proof|verify)") && !Kernel.Health.writeAllowed(Health.current(), raw.length()))
+                throw new IllegalStateException("Survival Mode " + Health.current().name() + ": Core is not taking this write now; it stays with the app and can be sent again");
             synchronized (Mind.class) {
                 db(ctx);
                 switch (method) {
@@ -155,6 +167,8 @@ public final class Mind {
                     case "mind.outcome": r = outcome(ctx, in, caller); break;
                     case "mind.trust": r = trust(in.optInt("limit", 20)); break;
                     case "mind.stats": r = stats(); break;
+                    case "mind.proof": r = proof(ctx, in, caller); break;
+                    case "mind.verify": r = verifyProof(ctx, in, caller); break;
                     case "mind.restore": if (!"core".equals(caller)) throw new IllegalArgumentException("only Core restores"); r = restore(in.optString("id", "")); break;
                     default: throw new IllegalArgumentException("unknown Mind method " + method);
                 }
@@ -178,9 +192,18 @@ public final class Mind {
         if (!kind.matches("doc|card|skill|ctx")) throw new IllegalArgumentException("kind must be doc, card, skill or ctx");
         String title = clip(in.optString("title", ""), 300), url = clip(in.optString("url", ""), 2000);
         String body = in.optString("doc".equals(kind) ? "text" : "body", "");
-        if (body.length() > MAX_TEXT) body = body.substring(0, MAX_TEXT);
         if (body.trim().isEmpty()) throw new IllegalArgumentException("nothing to store");
-        if (!"doc".equals(kind) && body.length() > MAX_FIELD) body = body.substring(0, MAX_FIELD);
+        /* a document of any size comes in parts (Binder carries about 1 MB per call): part 1 creates it, later parts add to it */
+        int part = in.optInt("part", 0);
+        if ("doc".equals(kind) && part > 1) {
+            String did = in.optString("id", "");
+            if (run("SELECT id FROM doc WHERE id=? AND kind='doc' AND app=?", new Object[] { did, caller }, "id").isEmpty())
+                throw new IllegalArgumentException("part " + part + " of a document that is not there (send part 1 first, with its id)");
+            int chunks = 0;
+            for (String piece : split(body, CHUNK)) { run("INSERT INTO text_fts (title, text, doc, kind) VALUES (?,?,?,?)", new Object[] { title, piece, did, kind }); chunks++; }
+            writes++; queueMirror();
+            return new JSONObject().put("ok", true).put("id", did).put("part", part).put("chunks", chunks);
+        }
         Kernel.Trust asked = Kernel.Trust.of(in.optString("trust", "UNVERIFIED"));
         /* a writer may say where it came from (SOURCE at most); only Core's evidence raises it further */
         Kernel.Trust trust = asked.ordinal() > Kernel.Trust.SOURCE.ordinal() && !"core".equals(caller) ? Kernel.Trust.SOURCE : asked;
@@ -192,7 +215,8 @@ public final class Mind {
         List<JSONObject> same = run("SELECT id FROM doc WHERE kind=? AND hash=?", new Object[] { kind, hash }, "id");
         if (!same.isEmpty()) return res.put("id", same.get(0).getString("id")).put("dup", "exact");
         /* near copy: SimHash within 3 bits among the closest full-text hits */
-        String near = nearCopy(kind, toks, sim);
+        /* the first part of a large document is only its beginning: a near-copy check on it would misjudge; exact copies still count */
+        String near = part == 1 ? null : nearCopy(kind, toks, sim);
         if (near != null) return res.put("id", near).put("dup", "near");
         String id = in.optString("id", "");
         if (id.isEmpty() || id.length() > 64) id = kind.charAt(0) + "-" + UUID.randomUUID().toString().substring(0, 13);
@@ -202,7 +226,7 @@ public final class Mind {
         run("DELETE FROM text_fts WHERE doc=?", new Object[] { id });
         int chunks = 0;
         if ("doc".equals(kind)) {
-            for (String part : split(body, CHUNK)) { run("INSERT INTO text_fts (title, text, doc, kind) VALUES (?,?,?,?)", new Object[] { title, part, id, kind }); chunks++; }
+            for (String passage : split(body, CHUNK)) { run("INSERT INTO text_fts (title, text, doc, kind) VALUES (?,?,?,?)", new Object[] { title, passage, id, kind }); chunks++; }
         } else run("INSERT INTO text_fts (title, text, doc, kind) VALUES (?,?,?,?)", new Object[] { title, body, id, kind });
         ledger("knowledge.put", caller, kind + ":" + id, trust.name(), clip(title, 200));
         writes++;
@@ -231,19 +255,28 @@ public final class Mind {
         String q = ftsQuery(toks, 24);
         JSONArray hits = new JSONArray();
         if (q.isEmpty()) return new JSONObject().put("ok", true).put("hits", hits);
-        List<JSONObject> rows = run("SELECT d.id, d.kind, d.title, f.text, d.trust, d.url, -bm25(text_fts, 3.0, 1.0) AS s FROM text_fts f JOIN doc d ON d.id=f.doc"
-            + " WHERE text_fts MATCH ? ORDER BY bm25(text_fts, 3.0, 1.0) LIMIT ?", new Object[] { q, (long) limit * 4 },
-            "id", "kind", "title", "text", "trust", "url", "#bm25");
+        int offset = Math.max(0, in.optInt("offset", 0));
+        boolean quarantined = in.optBoolean("quarantined", false);
+        String here = envNow(app);
+        List<JSONObject> rows = run("SELECT d.id, d.kind, d.title, f.text, d.trust, d.url, d.env, d.quarantine, -bm25(text_fts, 3.0, 1.0) AS s FROM text_fts f JOIN doc d ON d.id=f.doc"
+            + " WHERE text_fts MATCH ? ORDER BY bm25(text_fts, 3.0, 1.0) LIMIT ? OFFSET ?", new Object[] { q, (long) limit * 4, (long) offset },
+            "id", "kind", "title", "text", "trust", "url", "env", "quarantine", "#bm25");
         List<JSONObject> scored = new ArrayList<>();
         java.util.Set<String> seen = new java.util.HashSet<>();
         for (JSONObject h : rows) {
             if (kinds != null && !contains(kinds, h.getString("kind"))) continue;
             if (!seen.add(h.getString("id") + "|" + h.getString("text").hashCode())) continue;
-            Kernel.Trust t = Kernel.Trust.of(h.getString("trust"));
+            /* the Knowledge Immune System: quarantined records are not advice unless asked for */
+            if (!quarantined && !h.optString("quarantine", "").isEmpty()) continue;
+            Kernel.Trust stored = Kernel.Trust.of(h.getString("trust"));
+            Kernel.Trust t = Kernel.Env.scoped(stored, h.optString("env", ""), here);
+            String note = Kernel.Env.scopeNote(stored, h.optString("env", ""), here);
             double tw = 1 + 0.15 * t.ordinal();
             double use = armMean("use:" + h.getString("id"));
             double score = h.getDouble("bm25") * tw * (0.5 + use);
-            h.put("score", round(score)).put("why", "bm25 " + round(h.getDouble("bm25")) + " · trust " + t.name() + " · use " + round(use));
+            h.put("trust", t.name()).put("stored", stored.name()).put("scope", note);
+            h.put("score", round(score)).put("why", "bm25 " + round(h.getDouble("bm25")) + " · trust " + t.name() + (note.isEmpty() ? "" : " (" + note + ")") + " · use " + round(use));
+            h.remove("env");
             h.remove("bm25");
             h.put("text", clip(h.getString("text"), 1200));
             scored.add(h);
@@ -312,6 +345,8 @@ public final class Mind {
                 else if (reward >= 0.5 && !rec.get(0).getString("app").equals(learner)) now = was.after("confirm");
                 if (now != was) {
                     run("UPDATE doc SET trust=? WHERE id=?", new Object[] { now.name(), card });
+                    /* the trust was earned here: on this phone, this Android (Constitution C8) */
+                    if (now.ordinal() >= Kernel.Trust.OBSERVED.ordinal()) run("UPDATE doc SET env=? WHERE id=?", new Object[] { envNow(ctx), card });
                     ledger("trust.move", learner, card, was.name() + "->" + now.name(), clip(action + " " + evidence, 300));
                 }
                 run("UPDATE doc SET hits=hits+1 WHERE id=?", new Object[] { card });
@@ -423,33 +458,49 @@ public final class Mind {
         long records;
         synchronized (Mind.class) {
             db(app);
-            sec.put("cards", rows("SELECT id, kind, title, body, trust, app, hits FROM doc WHERE kind IN ('card','skill','ctx')"
-                + " ORDER BY CASE trust WHEN 'VERIFIED' THEN 4 WHEN 'OBSERVED' THEN 3 WHEN 'SOURCE' THEN 2 WHEN 'INFERRED' THEN 1 ELSE 0 END DESC,"
-                + " hits DESC, at DESC LIMIT 400", "id", "kind", "title", "body", "trust", "app", "hits").toString());
-            sec.put("fixes", library("fix", 600, "VERIFIED"));
-            sec.put("lessons", library("lesson", 200, "OBSERVED"));
-            JSONArray learned = new JSONArray();
-            for (JSONObject r : run("SELECT k, v FROM kv WHERE ns='learned.c' ORDER BY t DESC LIMIT 1200", null, "k", "v")) {
-                if (learned.length() >= 800 || r.isNull("v")) continue;
+            /* each section holds as much as its share of the region allows, the most valuable first; the rest is one query away.
+               A budget in bytes, never a count (Constitution C7): a phone with more knowledge mirrors more when it fits. */
+            String here = envNow(app);
+            Budget bc = new Budget(BUDGET_CARDS);
+            for (JSONObject r : run("SELECT id, kind, title, body, trust, app, hits, env FROM doc WHERE kind IN ('card','skill','ctx') AND quarantine=''"
+                    + " ORDER BY CASE trust WHEN 'VERIFIED' THEN 4 WHEN 'OBSERVED' THEN 3 WHEN 'SOURCE' THEN 2 WHEN 'INFERRED' THEN 1 ELSE 0 END DESC,"
+                    + " hits DESC, at DESC LIMIT " + BUDGET_CARDS / 80, null, "id", "kind", "title", "body", "trust", "app", "hits", "env")) {
+                Kernel.Trust stored = Kernel.Trust.of(r.getString("trust"));
+                r.put("trust", Kernel.Env.scoped(stored, r.optString("env", ""), here).name()).put("scope", Kernel.Env.scopeNote(stored, r.optString("env", ""), here));
+                r.remove("env");
+                if (!bc.add(r)) break;
+            }
+            sec.put("cards", bc.a.toString());
+            sec.put("fixes", library("fix", BUDGET_FIXES, "VERIFIED"));
+            sec.put("lessons", library("lesson", BUDGET_LESSONS, "OBSERVED"));
+            Budget bl = new Budget(BUDGET_LEARNED);
+            for (JSONObject r : run("SELECT k, v FROM kv WHERE ns='learned.c' ORDER BY t DESC LIMIT " + BUDGET_LEARNED / 80, null, "k", "v")) {
+                if (bl.full() || r.isNull("v")) continue;
                 JSONObject c; try { c = new JSONObject(r.getString("v")); } catch (Throwable e) { continue; }
                 if (c.optBoolean("deleted", false)) continue;
-                learned.put(new JSONObject().put("id", r.getString("k")).put("kind", "learned").put("title", clip(c.optString("title", ""), 200))
-                    .put("body", clip((c.optString("intent", "") + "\n" + c.optString("method", "")).trim(), 600))
+                bl.add(new JSONObject().put("id", r.getString("k")).put("kind", "learned").put("title", c.optString("title", ""))
+                    .put("body", (c.optString("intent", "") + "\n" + c.optString("method", "")).trim())
                     .put("trust", "verified".equals(c.optString("tier", "")) ? "VERIFIED" : "UNVERIFIED").put("app", c.optString("from", "")));
             }
-            sec.put("learned", learned.toString());
-            sec.put("docs", rows("SELECT id, title, url, trust, app FROM doc WHERE kind='doc' ORDER BY at DESC LIMIT 100", "id", "title", "url", "trust", "app").toString());
-            JSONArray arms = new JSONArray();
-            for (JSONObject a : run("SELECT key, alpha, beta, n FROM arm ORDER BY n DESC LIMIT 300", null, "key", "#a", "#b", "#n"))
-                arms.put(new JSONObject().put("key", a.getString("key")).put("mean", round(a.getDouble("a") / (a.getDouble("a") + a.getDouble("b")))).put("n", (long) a.getDouble("n")));
-            sec.put("arms", arms.toString());
-            head = verify();
+            sec.put("learned", bl.a.toString());
+            Budget bd = new Budget(BUDGET_DOCS);
+            for (JSONObject r : run("SELECT id, title, url, trust, app FROM doc WHERE kind='doc' ORDER BY at DESC LIMIT " + BUDGET_DOCS / 80, null, "id", "title", "url", "trust", "app")) if (!bd.add(r)) break;
+            sec.put("docs", bd.a.toString());
+            Budget ba = new Budget(BUDGET_ARMS);
+            for (JSONObject a : run("SELECT key, alpha, beta, n FROM arm ORDER BY n DESC LIMIT " + BUDGET_ARMS / 60, null, "key", "#a", "#b", "#n"))
+                if (!ba.add(new JSONObject().put("key", a.getString("key")).put("mean", round(a.getDouble("a") / (a.getDouble("a") + a.getDouble("b")))).put("n", (long) a.getDouble("n")))) break;
+            sec.put("arms", ba.a.toString());
+            boolean chain = verifyNew(app);
+            head = new JSONObject().put("head", chainHead()).put("ok", chain);
             records = count("SELECT COUNT(*) FROM trust");
-            sec.put("trust", new JSONObject().put("records", records).put("head", head.getString("head")).put("ok", head.getBoolean("ok")).toString());
+            sec.put("trust", new JSONObject().put("records", records).put("head", chainHead()).put("ok", chain).toString());
         }
         String care = app.getSharedPreferences(Caretaker.STORE, Context.MODE_PRIVATE).getString("last", "{}");
         sec.put("care", care);
-        int v = Mirror.write(app, sec);
+        int v;
+        try { v = Mirror.write(app, sec); Health.mirrorOk = true; }
+        catch (Throwable t) { Health.mirrorOk = false; Health.publish(app); throw t instanceof Exception ? (Exception) t : new RuntimeException(t); }
+        Health.publish(app);
         FamilyDataProvider.publish(app, "tlm.mind", new JSONObject().put("version", v).put("at", System.currentTimeMillis())
             .put("bytes", Mirror.bytes()).put("sections", new JSONArray(java.util.Arrays.asList(Mirror.SECTIONS))).toString());
         FamilyDataProvider.publish(app, "tlm.trust", new JSONObject().put("records", records)
@@ -457,21 +508,170 @@ public final class Mind {
     }
 
     /** The library's cards of one kind for the mirror: the most confirmed first, signature as title, error text and change as body. */
-    private static String library(String kind, int limit, String trust) throws Exception {
-        JSONArray a = new JSONArray();
+    private static String library(String kind, int budget, String trust) throws Exception {
+        Budget b = new Budget(budget);
         for (JSONObject r : run("SELECT c.id, c.lang, c.source, c.count, f.sig, f.etext, f.code FROM lib_cards c JOIN lib_fts f ON f.rowid=c.n"
-                + " WHERE c.kind=? ORDER BY c.count DESC, c.at DESC LIMIT " + limit, new Object[] { kind }, "id", "lang", "source", "%count", "sig", "etext", "code")) {
-            a.put(new JSONObject().put("id", r.getString("id")).put("kind", kind).put("title", clip(r.optString("sig", ""), 200))
-                .put("body", clip(r.optString("etext", ""), 300) + ("".equals(r.optString("code", "")) ? "" : "\n" + ("fix".equals(kind) ? "Change: " : "Tried: ") + clip(r.optString("code", ""), 400)))
-                .put("trust", trust).put("lang", r.getString("lang")).put("app", r.getString("source")).put("hits", r.getLong("count")));
+                + " WHERE c.kind=? ORDER BY c.count DESC, c.at DESC LIMIT " + budget / 80, new Object[] { kind }, "id", "lang", "source", "%count", "sig", "etext", "code")) {
+            if (!b.add(new JSONObject().put("id", r.getString("id")).put("kind", kind).put("title", r.optString("sig", ""))
+                .put("body", r.optString("etext", "") + ("".equals(r.optString("code", "")) ? "" : "\n" + ("fix".equals(kind) ? "Change: " : "Tried: ") + r.optString("code", "")))
+                .put("trust", trust).put("scope", "environment not recorded").put("lang", r.getString("lang")).put("app", r.getString("source")).put("hits", r.getLong("count")))) break;
         }
-        return a.toString();
+        return b.a.toString();
+    }
+
+    /* the mirror's share per section, in bytes (Mirror.SIZE is 32 MB of address space; RAM is used only for what is written) */
+    static final int BUDGET_CARDS = 6 << 20, BUDGET_FIXES = 8 << 20, BUDGET_LESSONS = 2 << 20, BUDGET_LEARNED = 6 << 20, BUDGET_DOCS = 1 << 20, BUDGET_ARMS = 1 << 20;
+
+    /* each budgeted query reads at most budget / 80 rows (no record is smaller than about 80 bytes of JSON), so the mirror's
+       refresh never loads a whole large library into memory to keep a part of it */
+    /** A JSON array filled up to a byte budget: add() says false once the next item would not fit. */
+    static final class Budget {
+        final JSONArray a = new JSONArray(); final int max; int size = 2; boolean full;
+        Budget(int max) { this.max = max; }
+        boolean add(JSONObject o) {
+            int n = o.toString().length() + 1;
+            if (size + n > max) { full = true; return false; }
+            a.put(o); size += n; return true;
+        }
+        boolean full() { return full; }
     }
 
     private static JSONArray rows(String sql, String... cols) throws Exception {
         JSONArray a = new JSONArray();
         for (JSONObject o : run(sql, null, cols)) a.put(o);
         return a;
+    }
+
+    /* ---------------------------------------------------------------- the Proof Engine (Constitution C4) */
+
+    /**
+     * An app (or Core) proposes a consequential action with its proof. The Constitution decides: permitted, a proposal (parts
+     * missing) or refused (autonomy suspended). Kept in "proof" and referenced from the Trust Ledger.
+     */
+    static JSONObject proof(Context ctx, JSONObject in, String caller) throws Exception {
+        String action = clip(in.optString("action", ""), 64);
+        if (!action.matches("[a-z]+(\\.[a-z-]+)+")) throw new IllegalArgumentException("action is a dotted name such as helper.apply");
+        JSONObject p = in.optJSONObject("proof");
+        if (p == null) p = new JSONObject();
+        List<String> miss = Kernel.Proof.missing(Constitution.toMap(p));
+        String why = Constitution.permit(ctx, caller, action, p);
+        String decision = why == null ? "permitted" : miss.isEmpty() ? "refused" : "proposal";
+        String id = "p-" + UUID.randomUUID().toString().substring(0, 18);
+        run("INSERT INTO proof (id, at, actor, action, json, missing, decision, env) VALUES (?,?,?,?,?,?,?,?)",
+            new Object[] { id, System.currentTimeMillis(), caller, action, p.toString(), String.join(",", miss), decision, envNow(ctx) });
+        if (why == null) ledger("proof.permit", caller, action, "permitted", id + ": " + clip(p.optString("intent", ""), 300));
+        JSONObject r = new JSONObject().put("ok", true).put("id", id).put("decision", decision).put("missing", new JSONArray(miss));
+        if (why != null) r.put("why", why);
+        return r;
+    }
+
+    /** After the action: the measured result against the proof's expectation. Only the proposer (or Core) verifies. */
+    static JSONObject verifyProof(Context ctx, JSONObject in, String caller) throws Exception {
+        String id = in.optString("id", "");
+        List<JSONObject> p = run("SELECT actor, action, decision FROM proof WHERE id=?", new Object[] { id }, "actor", "action", "decision");
+        if (p.isEmpty()) throw new IllegalArgumentException("no proof " + id);
+        if (!caller.equals(p.get(0).getString("actor")) && !"core".equals(caller)) throw new IllegalArgumentException("only the proposer verifies its proof");
+        if (!"permitted".equals(p.get(0).getString("decision"))) throw new IllegalArgumentException("this proof was not permitted; there is nothing to verify");
+        boolean ok = in.optBoolean("ok", false);
+        String result = clip(in.optString("result", ""), 1000);
+        run("UPDATE proof SET verified=?, result=? WHERE id=?", new Object[] { ok ? 1L : 0L, result, id });
+        ledger("proof.verify", caller, p.get(0).getString("action"), ok ? "verified" : "failed", id + ": " + clip(result, 300));
+        double mean = updateArm(caller + ":proof:" + p.get(0).getString("action") + "|" + envNow(ctx), ok ? 1 : 0);
+        queueMirror();
+        return new JSONObject().put("ok", true).put("id", id).put("verified", ok).put("mean", round(mean));
+    }
+
+    /** Core's own proof, the same gate: {id, decision, why?}. */
+    public static JSONObject coreProof(Context ctx, String action, JSONObject proof) {
+        try { return coreCall(ctx, "mind.proof", new JSONObject().put("action", action).put("proof", proof)); } catch (Throwable t) { return new JSONObject(); }
+    }
+
+    public static void coreVerify(Context ctx, String id, boolean ok, String result) {
+        try { coreCall(ctx, "mind.verify", new JSONObject().put("id", id).put("ok", ok).put("result", result)); } catch (Throwable ignored) { }
+    }
+
+    /* ---------------------------------------------------------------- the environment (Constitution C8) */
+
+    private static String env = null;
+
+    /** This phone, this Android, this Core: "sdk=37;dev=SM-S942B;core=118". */
+    public static String envNow(Context c) {
+        if (env != null) return env;
+        int core = 0;
+        try { core = (int) c.getPackageManager().getPackageInfo(c.getPackageName(), 0).getLongVersionCode(); } catch (Throwable ignored) { }
+        env = Kernel.Env.of(android.os.Build.VERSION.SDK_INT, android.os.Build.MODEL, core);
+        return env;
+    }
+
+    /* ---------------------------------------------------------------- the ledger, checked as it grows */
+
+    private static long verifiedSeq = 0;
+    private static String verifiedHead = "";
+    private static boolean chainOk = true;
+
+    /** Checks only the records written since the last check (cheap, every publish). The whole chain: verify(), in the rest window. */
+    static boolean verifyNew(Context c) throws Exception {
+        synchronized (Mind.class) {
+            db(c);
+            if (!chainOk) return false;
+            for (JSONObject r : run("SELECT seq, id, at, event, actor, subject, decision, reason, prev, digest FROM trust WHERE seq > ? ORDER BY seq",
+                    new Object[] { verifiedSeq }, "%seq", "id", "at", "event", "actor", "subject", "decision", "reason", "prev", "digest")) {
+                String want = sha256(canonical(r.getString("id"), Long.parseLong(r.getString("at")), r.getString("event"), r.getString("actor"),
+                    r.getString("subject"), r.getString("decision"), r.getString("reason"), r.getString("prev")));
+                if (!verifiedHead.equals(r.getString("prev")) || !want.equals(r.getString("digest"))) { chainOk = false; return false; }
+                verifiedSeq = r.getLong("seq"); verifiedHead = r.getString("digest");
+            }
+            return true;
+        }
+    }
+
+    /** After a whole-chain check: start the incremental check from its result. */
+    static void resetVerified(boolean ok) {
+        synchronized (Mind.class) {
+            chainOk = ok;
+            try {
+                List<JSONObject> r = run("SELECT seq, digest FROM trust ORDER BY seq DESC LIMIT 1", null, "%seq", "digest");
+                verifiedSeq = ok && !r.isEmpty() ? r.get(0).getLong("seq") : 0; verifiedHead = ok && !r.isEmpty() ? r.get(0).getString("digest") : "";
+            } catch (Throwable t) { chainOk = false; }
+        }
+    }
+
+    static String chainHead() { return verifiedHead; }
+    static boolean chainOk() { return chainOk; }
+
+    /* ---------------------------------------------------------------- the Knowledge Immune System */
+
+    /**
+     * Records whose use is going wrong (3 or more uses, success under 35%) leave advice: quarantined, with the reason, kept whole.
+     * A record that recovers (a later verify-pass) comes back by itself. Returns how many changed.
+     */
+    static synchronized int careImmune(Context c) throws Exception {
+        db(c);
+        int n = 0;
+        for (JSONObject a : run("SELECT key, alpha, beta, n FROM arm WHERE key LIKE 'use:%' AND n >= 3", null, "key", "#a", "#b", "#n")) {
+            String id = a.getString("key").substring(4);
+            double mean = a.getDouble("a") / (a.getDouble("a") + a.getDouble("b"));
+            List<JSONObject> d = run("SELECT quarantine FROM doc WHERE id=?", new Object[] { id }, "q");
+            if (d.isEmpty()) continue;
+            boolean q = !d.get(0).getString("q").isEmpty();
+            if (mean < 0.35 && !q) {
+                String why = "success " + Math.round(mean * 100) + "% over " + (long) a.getDouble("n") + " uses";
+                run("UPDATE doc SET quarantine=? WHERE id=?", new Object[] { why, id });
+                ledger("immune.quarantine", "core", id, "quarantined", why); n++;
+            } else if (mean >= 0.6 && q) {
+                run("UPDATE doc SET quarantine='' WHERE id=?", new Object[] { id });
+                ledger("immune.release", "core", id, "released", "success back to " + Math.round(mean * 100) + "%"); n++;
+            }
+        }
+        /* the phone changed (an Android update, another phone): what was verified elsewhere is listed for a re-test */
+        String now = envNow(c), was = run("SELECT v FROM meta WHERE k='env'", null, "v").isEmpty() ? "" : run("SELECT v FROM meta WHERE k='env'", null, "v").get(0).getString("v");
+        if (!now.equals(was)) {
+            long scoped = count("SELECT COUNT(*) FROM doc WHERE env<>'' AND env<>'" + now.replace("'", "") + "'");
+            run("INSERT OR REPLACE INTO meta (k, v) VALUES ('env', ?)", new Object[] { now });
+            if (!was.isEmpty()) ledger("immune.environment", "core", "environment", was + " -> " + now, scoped + " records were verified in the old environment; they count as INFERRED here until re-tested");
+        }
+        if (n > 0) queueMirror();
+        return n;
     }
 
     /* ---------------------------------------------------------------- the Caretaker's upkeep (called by Caretaker) */

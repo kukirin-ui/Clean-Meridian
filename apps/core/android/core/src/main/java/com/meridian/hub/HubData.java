@@ -73,6 +73,14 @@ final class HubData {
         try { return com.meridian.core.mind.Mind.coreCall(ctx, "mind." + op, new org.json.JSONObject(json == null || json.isEmpty() ? "{}" : json)).toString(); }
         catch (Throwable e) { return "{\"ok\":false}"; }
     }
+    /* 3.0.00: the Constitution (rules, version, SHA-256, suspension) and Survival Mode (state, deep check) on Core's page */
+    @JavascriptInterface public String constitution() { return com.meridian.core.mind.Constitution.summary(ctx).toString(); }
+    @JavascriptInterface public String suspend(boolean on) { com.meridian.core.mind.Constitution.suspend(ctx, on); return "{\"ok\":true}"; }
+    @JavascriptInterface public String health(boolean deep) {
+        if (!deep) return com.meridian.core.mind.Health.publish(ctx).toString();
+        new Thread(new Runnable() { public void run() { com.meridian.core.mind.Health.deepCheck(ctx); } }, "meridian-health").start();
+        return "{\"ok\":true,\"started\":true}";
+    }
     @JavascriptInterface public String care(String op) {
         try {
             /* a run can take up to a minute: it runs on its own thread; the page reads the state again when tlm.care changes */

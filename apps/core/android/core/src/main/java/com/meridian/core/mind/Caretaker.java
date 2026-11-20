@@ -112,6 +112,10 @@ public class Caretaker extends JobService {
             ctx -> Mind.careRetireFailing(ctx) + " retired"));
         tasks.add(new Task("vacuum", "Give back unused database space", Math.min(1, look.getDouble("freeShare") * 3), 0.4, 0.6, false,
             ctx -> { Mind.careVacuum(ctx); return "space given back"; }));
+        tasks.add(new Task("immune", "Keep failing knowledge out of advice; note what the phone's changes leave untested", 0.6, 0.8, 0.1, false,
+            ctx -> Mind.careImmune(ctx) + " records quarantined or released"));
+        if (rest) tasks.add(new Task("deepcheck", "Check the knowledge database and the whole Trust Ledger chain", 0.5, 0.9, 0.3, false,
+            ctx -> { JSONObject h = Health.deepCheck(ctx); return "Survival Mode: " + h.optString("state", "?"); }));
         tasks.add(new Task("purge", "Remove records retired 90+ days ago", Math.min(1, look.getLong("oldRetired") / 20.0), 0.3, 0.1, false,
             ctx -> Mind.carePurgeRetired(ctx) + " removed"));
         tasks.add(new Task("cache", "Clear Core's temporary files older than 3 days (" + mb(cacheBytes) + ")", Math.min(1, cacheBytes / (50.0 * 1024 * 1024)), 0.5, 0.1, true,
@@ -127,16 +131,32 @@ public class Caretaker extends JobService {
         JSONArray ran = new JSONArray(), pending = new JSONArray(), skipped = new JSONArray();
         long t0 = System.currentTimeMillis();
         boolean blocked = m.game || m.thermal >= 3;
+        /* Constitution C5: while the owner has suspended autonomy, the Caretaker only observes */
+        boolean suspended = Constitution.suspended(c);
         Random rnd = new Random();
         tasks.sort((a, b) -> Double.compare(score(c, b, load, rnd), score(c, a, load, rnd)));
         for (Task t : tasks) {
             double s = score(c, t, manual ? Math.min(load, 0.2) : load, rnd);
+            if (suspended) { skipped.put(new JSONObject().put("task", t.name).put("why", "autonomy is suspended by the owner")); continue; }
             if (blocked) { skipped.put(new JSONObject().put("task", t.name).put("why", m.game ? "a game is in front" : "the phone is hot")); continue; }
             if (s <= 0 && !(manual && t.urgency > 0)) continue;
             if (System.currentTimeMillis() - t0 > BUDGET_MS) { skipped.put(new JSONObject().put("task", t.name).put("why", "time budget used")); continue; }
             if (t.files && !allowFiles) { pending.put(new JSONObject().put("task", t.name).put("what", t.what)); continue; }
+            /* Constitution C4: file upkeep is consequential; it runs only with a complete, permitted proof, verified after */
+            String proofId = null;
+            if (t.files) {
+                JSONObject pr = Mind.coreProof(c, "care.files", proofFor(c, t));
+                if (!"permitted".equals(pr.optString("decision"))) { skipped.put(new JSONObject().put("task", t.name).put("why", pr.optString("why", "the proof was not permitted"))); continue; }
+                proofId = pr.optString("id");
+            }
+            long before = "cache".equals(t.name) ? oldBytes(c.getCacheDir(), 3) : 0;
             long s0 = System.currentTimeMillis(); boolean ok; String note;
             try { note = t.work.run(c); ok = true; } catch (Throwable e) { note = String.valueOf(e.getMessage()); ok = false; }
+            if (proofId != null) {
+                /* verification: for the cache, what was older than 3 days must be gone; elsewhere the task's own result */
+                boolean v = ok && (!"cache".equals(t.name) || oldBytes(c.getCacheDir(), 3) == 0);
+                Mind.coreVerify(c, proofId, v, ("cache".equals(t.name) ? mb(before) + " before, " + mb(oldBytes(c.getCacheDir(), 3)) + " after; " : "") + note);
+            }
             long ms = System.currentTimeMillis() - s0;
             ran.put(new JSONObject().put("task", t.name).put("ok", ok).put("ms", ms).put("note", Mind.clip(note, 120)));
             /* finished well = ok and quick for its cost; slow upkeep teaches the Caretaker to wait for a better moment */
@@ -168,6 +188,39 @@ public class Caretaker extends JobService {
             }
             return best;
         } catch (Throwable t) { return 0.5; }
+    }
+
+    /** The eight parts for a file task (Kernel.Proof.FIELDS), from what the Caretaker measured. */
+    static JSONObject proofFor(Context c, Task t) {
+        try {
+            JSONObject p = new JSONObject().put("intent", t.what)
+                .put("justification", "temporary data that nothing reads any more takes storage; upkeep keeps the phone light")
+                .put("uncertainty", "a file that another process still uses could be recreated at once; nothing else is touched");
+            switch (t.name) {
+                case "cache":
+                    long b = oldBytes(c.getCacheDir(), 3);
+                    p.put("evidence", new JSONArray().put(mb(b) + " in Core's cache directory older than 3 days (measured now)"))
+                     .put("preconditions", new JSONArray().put("only Core's own cache directory").put("only files not modified for 3 days"))
+                     .put("expected", mb(b) + " freed; no file newer than 3 days touched")
+                     .put("verification", "measure the cache again: nothing older than 3 days remains")
+                     .put("rollback", "none: these are temporary files Core recreates when needed");
+                    break;
+                case "sessions":
+                    p.put("evidence", new JSONArray().put("Parallel Console keeps one script and state file per session in ~/.meridian/sessions"))
+                     .put("preconditions", new JSONArray().put("only *.sh and *.tmp in ~/.meridian/sessions").put("only files not modified for 7 days").put("Termux reachable"))
+                     .put("expected", "old session files removed; current sessions untouched")
+                     .put("verification", "Termux reports how many files it removed")
+                     .put("rollback", "none: an old session's saved shell state is lost; its commands and files are not");
+                    break;
+                default:
+                    p.put("evidence", new JSONArray().put("the move to one library finished more than 30 days ago (Trust Ledger: library.move)"))
+                     .put("preconditions", new JSONArray().put("the one library holds everything that was moved").put("the owner allowed file upkeep"))
+                     .put("expected", "family-library.db and the old learned rows removed")
+                     .put("verification", "the files are gone and the Mind still answers")
+                     .put("rollback", "none for the files themselves; everything they held was copied into the Mind and checked by the move");
+            }
+            return p;
+        } catch (Throwable e) { return new JSONObject(); }
     }
 
     /* ---------------------------------------------------------------- the moment */
