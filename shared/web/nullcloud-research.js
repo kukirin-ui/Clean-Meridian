@@ -190,7 +190,7 @@
       try { if (state.liveId && ncCore[state.liveId]) MeridianWork.cancel(state.liveId); else if (state.liveId && NC) NC.stop(state.liveId); } catch (_) {}
       try { if (cfg.dl && NC) NC.dlCancel(cfg.dl.dm); } catch (_) {}
       clearInterval(state.dlTimer); state.dlTimer=null; cfg.dl=null; state.dlInfo=null; saveCfg();
-      state.running=false; state.liveId=null;
+      state.runId++; state.running=false; state.liveId=null;
       if (!isFamily() && state.engine !== "off") stopEngine();
       state.engine="off"; state.engineInfo=null;
       toast("NullCloud OFF · new work disabled; local research and projects preserved.");
