@@ -688,32 +688,7 @@ const FAMILY = [
 ];
 const SELF_PKG = "com.meridian.nullcloud";
 function enrichBrain(b) {
-  if (!b || !b.url || b.file) return b;
-  const out = Object.assign({}, b);
-  try {
-    const root = String(out.url).replace(/\/+$/, "").replace(/\/v1$/, "");
-    const props = JSON.parse(healthOf(root + "/props").body || "{}");
-    out.file = props.model_path || "";
-    if (!out.name && out.file) out.name = out.file.split("/").pop();
-  } catch (e) {}
-  return out;
-}
-function readBrain() {
-  if (!NC) return null;
-  try { const e = window.MeridianBus && MeridianBus.read("prm.engine"); if (e && e.data && e.data.url) return enrichBrain(e.data); } catch (e) {}   /* Chat's engine: the prm.engine port (docs/ports.json) */
-  try { const s = NC.brain(); if (s) { const b = JSON.parse(s); if (b && b.url) return enrichBrain(b); } } catch (e) {}
-  /* Chat older than v22, or Chat has not shared yet: a model already running on 8080 is Chat's model. */
-  if (NC.installed("com.meridian.chat") === "1" && healthOf("http://127.0.0.1:8080/health").code === 200) {
-    let name = "", file = "";
-    try {
-      file = JSON.parse(healthOf("http://127.0.0.1:8080/props").body || "{}").model_path || "";
-      name = file.split("/").pop();
-    } catch (e) {}
-    return { url: "http://127.0.0.1:8080/v1", name: name || "Chat's model", file: file, ctx: 8192, guessed: true };
-  }
-  return null;
-}
-function isFamily() { return cfg.mode !== "solo" && !!state.brain; }
+  function isFamily() { return false; }
 function endpoint() {
   /* NullCloud always owns its inference endpoint. Family mode starts Chat's selected
      reading model (or its active model as fallback) on 8083, never on Chat's ports. */
@@ -934,7 +909,7 @@ function stopEngine() {
 }
 function engineWord() { return state.engine === "ready" ? t("ready") : state.engine === "off" ? t("off") : t("loading"); }
 function maxChars() {
-  const ctx = (state.engineInfo && state.engineInfo.ctx) || (isFamily() ? (state.brain.ctx || 8192) : (cfg.ctx || (cfg.model && cfg.model.ctx) || 4096));
+  const ctx = (state.engineInfo && state.engineInfo.ctx) || cfg.ctx || (cfg.model && cfg.model.ctx) || 4096;
   return Math.max(3000, Math.floor(ctx * 2.6) - 3500);
 }
 
@@ -1387,8 +1362,7 @@ function toolsView() {
         '<label class="f">' + esc(t("chip")) + '<input id="phchip" value="' + esc(ph.chip) + '" placeholder="Exynos 2600, Snapdragon 8 Elite…" /></label>' +
         '<div class="btnrow"><button class="ghost" type="button" id="savephone">' + esc(t("saveDevice")) + '</button><button class="ghost" type="button" id="autophone">' + esc(t("auto")) + '</button></div>' +
       '</details></article>' +
-    '<article class="plate"><p class="sec">' + esc(t("presetsT")) + '</p><p class="muted">' + esc(t("presetsIntro")) + '</p>' +
-      '<div class="presets">' + CATALOG.map(function (m) { return presetCard(m, m === rec, ph.ram || 0); }).join("") + '</div></article>' +
+    '<article class="plate"><p class="sec">Local models only</p><p class="muted">NullCloud never downloads models. Select an existing .gguf file on this phone.</p></article>' +
     '<article class="plate"><p class="sec">' + esc(t("haveModel")) + '</p>' + scanHtml() +
       '<details' + (state.pickedModel ? " open" : "") + '><summary>' + esc(t("orPick")) + '</summary><button class="ghost" type="button" id="pickmodel">' + esc(t("pickModel")) + '</button>' +
       (state.pickedModel ? '<p class="muted">' + esc(state.pickedModel.name) + (state.pickedModel.size > 0 ? " · " + gb(state.pickedModel.size) : "") + '</p>' +
