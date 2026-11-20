@@ -140,6 +140,7 @@
         if (!outline.ok) throw new Error(outline.error || "Could not create the outline.");
         let sections=outline.text.split("\n").filter(x=>/^\s*(\d+)[.)]\s+/.test(x)).slice(0,options.pages);
         if (!sections.length) sections=Array.from({length:options.pages},(_,i)=>(i+1)+". Section "+(i+1));
+        while(sections.length<options.pages) sections.push((sections.length+1)+". Additional section");
         R.report="# "+R.query+"\n\n"+outline.text.trim()+"\n\n";
         for(let i=0;i<sections.length;i++) {
           if(R.cancelled || isOff()) return;
@@ -157,7 +158,7 @@
       }
       if(R.cancelled || isOff()) return;
       rsave();
-      if(cfg.autoSave) addToLibrary({title:R.reportTitle,action:"research",url:sources[0].url,output:R.report,kind:kind,at:new Date().toISOString()});
+      
       R.stage="Complete";
     } catch(e) { R.error=String(e && e.message || e); R.stage=""; }
     finally { R.busy=false; render(); }
@@ -214,7 +215,7 @@
   function researchView() {
     const on=!isOff(), sources=R.sources||[];
     const cards=sources.map((s,i)=>'<label class="row"><span><input type="checkbox" data-rsource="'+esc(s.id)+'" '+(R.selected.indexOf(s.id)>=0?'checked':'')+' style="width:auto;margin-right:8px">'+esc(s.title)+'<br><span class="muted">'+esc(s.url)+' · '+Math.round(s.chars/1000)+'k chars'+(s.truncated?' · stored extract capped':'')+'</span></span><span class="pill">'+(R.selected.indexOf(s.id)>=0?'Selected':'Excluded')+'</span></label>').join("");
-    const report=R.report?'<article class="plate"><p class="sec">Research output</p><div class="out md">'+md(R.report)+'</div><div class="btnrow"><button class="ghost" type="button" id="r-export">Export</button><button class="ghost" type="button" id="r-core">Send references to Core</button></div></article>':"";
+    const report=R.report?'<article class="plate"><p class="sec">Research output</p><div class="out md">'+md(R.report)+'</div><div class="btnrow"><button class="ghost" type="button" id="r-export">Export</button><button class="ghost" type="button" id="r-save-lib">Save to Library</button><button class="ghost" type="button" id="r-core">Send references to Core</button></div></article>':"";
     const blog=R.reportKind==="blog"||!R.report?'<article class="plate"><p class="sec">Project helper</p><label class="f">Target length · pages<select id="r-pages">'+[1,2,3,4,5,6,7,8].map(n=>'<option '+(n===3?'selected':'')+'>'+n+'</option>').join("")+'</select></label><label class="f">Audience<select id="r-audience"><option>Advanced readers</option><option>Beginners</option><option>Technical professionals</option><option>General public</option></select></label><label class="f">Writing style<select id="r-style"><option>Technical and precise</option><option>Educational and clear</option><option>Popular science</option><option>Editorial and engaging</option></select></label><label class="f">Main focus<input id="r-focus" placeholder="What should the article emphasize?"></label><label class="f">Tables<select id="r-tables"><option>Yes, when useful</option><option>No</option></select></label><label class="f">Practical examples<select id="r-examples"><option>Yes</option><option>No</option></select></label><button class="btn" type="button" id="r-blog" '+(!sources.length||!on||R.busy?'disabled':'')+'>Create complete blog</button></article>':"";
     return win("Research Desk",'<div class="stack"><article class="plate"><p class="sec">Power management</p><div class="kv"><span>NullCloud engine</span><b>'+(on?'ACTIVE · MANUAL ONLY':'OFF · NO NEW WORK')+'</b></div><p class="muted">OFF blocks fetching, analysis, model startup and downloads. Your local sandbox remains saved. A shared Chat model is never stopped by NullCloud.</p><div class="btnrow"><button class="'+(on?'ghost danger':'btn')+'" type="button" id="r-power">'+(on?'Turn NullCloud OFF':'Turn NullCloud ON')+'</button></div></article><article class="plate"><p class="sec">What do you want to explore today?</p><textarea id="r-query" rows="2" placeholder="Research a topic, investigate a technology, prepare an article…">'+esc(R.query)+'</textarea><button class="btn" id="r-search" type="button" '+(!on||R.busy?'disabled':'')+'>Search and collect sources</button><p class="muted">Fetcher works without an LLM. It searches, fetches, extracts readable text, removes duplicate URLs and stores source records on this device.</p><p class="muted">'+esc(R.stage||R.error)+'</p></article>'+(sources.length?'<article class="plate"><p class="sec">Local research sandbox · '+sources.length+' sources</p><div class="list">'+cards+'</div><div class="btnrow"><button class="ghost" id="r-all" type="button">Select all</button><button class="ghost" id="r-none" type="button">Select none</button></div><label class="f">What should NullCloud create?<select id="r-kind">'+[['auto','Auto research report'],['summary','Summary'],['bullets','Bullet points'],['keypoints','Key points'],['facts','Facts'],['about','Explain topic'],['claims','Claims and evidence'],['eli5','Explain simply'],['translate','Translate'],['recipe','Recipe / procedure'],['howto','How-to guide'],['ask','Ask a question'],['blog','Complete blog / article']].map(x=>'<option value="'+x[0]+'" '+(R.reportKind===x[0]?'selected':'')+'>'+x[1]+'</option>').join("")+'</select></label><label class="f" id="r-question-wrap" style="display:none">Your question<input id="r-question" placeholder="What do you want to know?"></label><button class="btn" id="r-generate" type="button" '+(!on||R.busy?'disabled':'')+'>Generate from selected sources</button><p class="muted">Only selected sources are sent to the model. Every report retains its source list.</p></article>':'')+blog+report+'<article class="plate"><p class="sec">Model-free Core bridge</p><p class="muted">Send selected source extracts to Core as explicitly unverified reference cards. Core sync uses MeridianLearn; no model is required.</p><button class="ghost" id="r-core" type="button" '+(!on||!sources.length?'disabled':'')+'>Send selected references to Core</button></article></div>');
   }
@@ -233,6 +234,7 @@
       case "r-none": R.selected=[]; rsave(); render(); break;
       case "r-core": sendResearchToCore(); break;
       case "r-export": exportResearch(); break;
+      case "r-save-lib": addToLibrary({title:R.reportTitle,action:"summary",url:(chosen()[0]||{}).url||"",output:R.report,kind:"Research · "+R.reportKind,at:new Date().toISOString()}); break;
       case "r-cancel": R.cancelled=true; R.busy=false; R.stage="Cancelled"; try { if(state.liveId && ncCore[state.liveId]) MeridianWork.cancel(state.liveId); else if(state.liveId && NC) NC.stop(state.liveId); } catch(_){} render(); break;
     }
   });
