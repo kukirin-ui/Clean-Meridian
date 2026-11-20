@@ -680,10 +680,29 @@ function endpoint() {
   return "http://127.0.0.1:8083/v1";
 }
 function serverRoot() { return endpoint().replace(/\/v1$/, ""); }
+function readBrain() {
+  if (!NC) return null;
+  try {
+    const e = window.MeridianBus && MeridianBus.read("prm.engine");
+    if (e && e.data && e.data.url) return e.data;
+  } catch (e) {}
+  try { const raw = NC.brain(); if (raw) { const b = JSON.parse(raw); if (b && b.url) return b; } } catch (e) {}
+  if (NC.installed("com.meridian.chat") === "1" && healthOf("http://127.0.0.1:8080/health").code === 200) {
+    let props = {};
+    try { props = JSON.parse(healthOf("http://127.0.0.1:8080/props").body || "{}"); } catch (e) {}
+    return { url: "http://127.0.0.1:8080/v1", name: "Meridian Chat", file: props.model_path || "", ctx: 8192 };
+  }
+  return null;
+}
+function chatEndpoint() {
+  const b = state.brain || readBrain();
+  return b && b.url ? String(b.url).replace(/\/+$/, "") : "";
+}
+
 
 /* ---------- state ---------- */
 const state = {
-  view: "home", device: null, engine: "off", engineInfo: null, clip: "",
+  view: "home", device: null, brain: null, engine: "off", engineInfo: null, clip: "",
   src: "", pdf: null, action: "summary", running: false, runId: 0, output: "", status: "", meta: null, last: null,
   library: [], libQuery: "", openItem: null, pickedModel: null, dlTimer: null, dlInfo: null,
   scan: { busy: false, list: [], msg: "" }, engineChecking: false, engineMsg: ""
@@ -794,8 +813,11 @@ function llmStream(messages, maxTokens, onText) {
       }
     };
     const body = { messages: messages, stream: true, temperature: 0.3, max_tokens: maxTokens || 900, cache_prompt: true, chat_template_kwargs: { enable_thinking: false } };
-    if (window.MeridianWork && window.MeridianData && MeridianWork.available() === "1") ncCoreLlm(id, endpoint() + "/chat/completions", JSON.stringify(body));
-    else NC.llm(id, endpoint() + "/chat/completions", JSON.stringify(body));
+    const base = chatEndpoint();
+    if (!base) { delete pending[id]; state.liveId = null; resolve({ ok: false, text: "", error: "Open Meridian Chat, load a model and connect Meridian Core.", code: 0 }); return; }
+    if (window.MeridianWork && window.MeridianData && MeridianWork.available() === "1") ncCoreLlm(id, base + "/chat/completions", JSON.stringify(body));
+    else if (NC) NC.llm(id, base + "/chat/completions", JSON.stringify(body));
+    else { delete pending[id]; state.liveId = null; resolve({ ok: false, text: "", error: "Meridian Chat connection is unavailable.", code: 0 }); }
   });
 }
 function cleanThink(s) { return String(s).replace(/<think>[\s\S]*?(<\/think>|$)/g, "").replace(/^\s+/, ""); }
@@ -808,22 +830,21 @@ function healthOf(url) {
   return { code: Number(i < 0 ? r : r.slice(0, i)), body: i < 0 ? "" : r.slice(i + 1) };
 }
 function checkEngine() {
-  const h = healthOf(serverRoot() + "/health");
+  state.brain = readBrain();
+  const base = chatEndpoint();
+  const h = base ? healthOf(base.replace(/\/v1$/, "") + "/health") : { code: 0 };
   const before = state.engine;
-  if (h.code === 200) state.engine = "ready";
-  else if (h.code === 503) state.engine = "loading";
-  else if (state.engine !== "starting") state.engine = "off";
-  if (state.engine === "ready" && !isFamily() && !cfg.engineOk) { cfg.engineOk = true; saveCfg(); }
-  if (state.engine === "ready") { state.engineError = ""; if (!state.engineInfo || before !== "ready") {
-    const p = healthOf(serverRoot() + "/props");
-    try {
-      const j = JSON.parse(p.body || "{}");
-      const path = j.model_path || "";
-      state.engineInfo = { model: path.split("/").pop() || "", ctx: (j.default_generation_settings && j.default_generation_settings.n_ctx) || j.n_ctx || 0 };
-    } catch (e) { state.engineInfo = { model: "", ctx: 0 }; }
-  } }
-  if (state.engine === "off") state.engineInfo = null;
-  if (NC) try { NC.setPref("endpoint", isFamily() ? "" : (state.engine === "ready" ? endpoint() : "")); NC.setPref("maxChars", String(maxChars())); } catch (e) {}
+  state.engine = h.code === 200 ? "ready" : h.code === 503 ? "loading" : "off";
+  if (state.engine === "ready") {
+    state.engineError = "";
+    if (!state.engineInfo || before !== "ready") {
+      let j = {};
+      try { j = JSON.parse(healthOf(base.replace(/\/v1$/, "") + "/props").body || "{}"); } catch (e) {}
+      const path = j.model_path || state.brain.file || "";
+      state.engineInfo = { model: path.split("/").pop() || state.brain.name || "Meridian Chat", ctx: (j.default_generation_settings && j.default_generation_settings.n_ctx) || j.n_ctx || state.brain.ctx || 8192 };
+    }
+  } else state.engineInfo = null;
+  if (NC) try { NC.setPref("endpoint", ""); NC.setPref("maxChars", String(maxChars())); } catch (e) {}
   if (before !== state.engine && (state.view === "home" || state.view === "tools")) render();
 }
 function shq(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'"; }
@@ -1007,7 +1028,7 @@ async function runAction(action) {
   const lang = ((document.getElementById("lang") || {}).value || cfg.outLang || "").trim();
   if (state.action === "ask" && !q.trim()) { toast(t("e_q")); return; }
   checkEngine();
-  if (state.engine !== "ready") { toast(t("e_noModel")); return; }
+  if (state.engine !== "ready" || !chatEndpoint()) { toast("Open Meridian Chat, load a model and connect Meridian Core."); return; }
   state.running = true;
   const runId = ++state.runId;
   state.output = ""; state.status = t("reading"); state.meta = null;
