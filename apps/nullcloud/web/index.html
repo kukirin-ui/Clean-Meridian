@@ -840,72 +840,6 @@ function checkEngine() {
   } else state.engineInfo = null;
   if (before !== state.engine && (state.view === "home" || state.view === "tools")) render();
 }
-function shq(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'"; }
-/* NullCloud owns port 8083. Starts and stops target only a llama-server whose command line
-   contains --port 8083; Chat's 8080/8081/8082 model processes are left untouched.
-   The job waits for /health and answers READY, or FAIL with the end of the log. */
-/* kill (optional): custom shell line to stop the previous NullCloud server on 8083. */
-function startScript(file, mmproj, port, ctx, ngl, threads, log, minBuild, kill) {
-  return "F=" + shq(file) + "; [ -r \"$F\" ] || { echo \"MISSING $F\"; exit 2; }\n" +
-    "command -v llama-server >/dev/null || { echo NOENGINE; exit 3; }\n" +
-    (minBuild ? "V=$(llama-server --version 2>&1 | sed -n 's/^version: *\\([0-9][0-9]*\\).*/\\1/p' | head -n 1); " +
-      "[ -n \"$V\" ] && [ \"$V\" -lt " + Number(minBuild) + " ] && { echo \"OLDENGINE $V " + Number(minBuild) + "\"; exit 4; }\n" : "") +
-    "termux-wake-lock 2>/dev/null; " + (kill || "pkill -x llama-server; ") + "sleep 1; mkdir -p \"$(dirname " + log + ")\"\n" +
-    "setsid nohup llama-server -m \"$F\"" + (mmproj ? " --mmproj " + shq(mmproj) : "") + " -ngl " + Number(ngl) + " -t " + Number(threads) + " -c " + Number(ctx) +
-    " --jinja --host 127.0.0.1 --port " + port + " > " + log + " 2>&1 < /dev/null &\n" +
-    "P=$!; i=0; while [ $i -lt 240 ]; do curl -s -m 2 http://127.0.0.1:" + port + "/health 2>/dev/null | grep -q ok && { echo READY; exit 0; }; kill -0 $P 2>/dev/null || break; sleep 1; i=$((i+1)); done\n" +
-    "echo FAIL; tail -15 " + log + "; exit 1";
-}
-function soloScript(m) {
-  return startScript(m.path, "", 8083, cfg.ctx || m.ctx || 4096, cfg.ngl, cfg.threads, "\"$HOME/.nullcloud-llm.log\"", 0,
-    "for p in $(pgrep -x llama-server); do tr '\\0' ' ' < /proc/$p/cmdline | grep -q -- '--port 8083' && kill $p; done\n");
-}
-const STOP_SOLO = "for p in $(pgrep -x llama-server); do tr '\\0' ' ' < /proc/$p/cmdline | grep -q -- '--port 8083' && kill $p; done; echo stopped";
-function termuxToast(r) { const map = { sent: "t_sent", asking: "t_asking", denied: "t_denied", "no-termux": "t_no", blocked: "t_blocked" }; toast(t(map[r] || "t_sent")); }
-window.ncTermuxResult = function (r, job) {
-  if (r !== "sent") { termuxToast(r); if (job) { state.engine = "off"; render(); } return; }
-  if (!job && state.afterTermux) { const f = state.afterTermux; state.afterTermux = null; f(); }
-};
-function runTermux(script, bg, after) {
-  if (!NC) return;
-  const r = NC.termux(script, bg !== false);
-  if (r === "asking") { state.afterTermux = after || null; toast(t("t_asking")); return; }
-  if (r !== "sent") termuxToast(r);
-  if (r === "sent" && after) after();
-}
-/* Start a model and listen for the real answer from Termux. */
-function startJob(script, onDone) {
-  if (!NC) { if (onDone) onDone(false); return; }
-  const id = nid();
-  state.engine = "starting"; state.engineError = ""; render();
-  pending[id] = function (o) {
-    const out = String((o && o.out) || "") + String((o && o.err) || "");
-    state.engineOld = false;
-    if (/READY/.test(out)) { if (!cfg.engineOk) { cfg.engineOk = true; saveCfg(); } state.engineError = ""; state.engineInfo = null; checkEngine(); render(); if (onDone) onDone(true); return; }
-    let msg = (o && o.errmsg) || "";
-    if (/MISSING/.test(out)) msg = t("e_missing") + " " + out.replace(/[\s\S]*MISSING\s*/, "").split("\n")[0];
-    else if (/NOENGINE/.test(out)) { msg = t("e_noengine"); if (cfg.engineOk) { cfg.engineOk = false; saveCfg(); } }
-    else if (/OLDENGINE/.test(out)) { const v = out.match(/OLDENGINE (\d+) (\d+)/) || []; msg = t("e_oldengine").replace("{have}", v[1] || "?").replace("{need}", v[2] || "?"); state.engineOld = true; }
-    else if (/FAIL/.test(out)) msg = t("e_fail") + "\n" + out.replace(/^[\s\S]*?FAIL\s*/, "").slice(-900);
-    else if (!msg) msg = t("e_fail") + " " + out.slice(-300);
-    state.engine = "off"; state.engineError = msg; render();
-    toast(msg.split("\n")[0]);
-    if (onDone) onDone(false);
-  };
-  const r = NC.termuxJob ? NC.termuxJob(id, script) : NC.termux(script, true);
-  if (r === "asking") { toast(t("t_asking")); return; }
-  if (r !== "sent") { delete pending[id]; state.engine = "off"; termuxToast(r); render(); if (onDone) onDone(false); }
-}
-window.ncJob = function (id, json) { const p = pending[id]; if (!p) return; delete pending[id]; let o = {}; try { o = JSON.parse(json) || {}; } catch (e) {} p(o); };
-function startEngine() {
-  if (!cfg.model || !cfg.model.path) { go("tools"); toast(t("noModel")); return; }
-  startJob(soloScript(cfg.model));
-}
-function stopEngine() {
-  runTermux(STOP_SOLO, true, function () { setTimeout(checkEngine, 1500); });
-  state.engine = "off"; state.engineInfo = null; render();
-}
-function engineWord() { return state.engine === "ready" ? t("ready") : state.engine === "off" ? t("off") : t("loading"); }
 function maxChars() {
   const ctx = (state.engineInfo && state.engineInfo.ctx) || (state.brain && state.brain.ctx) || 4096;
   return Math.max(3000, Math.floor(ctx * 2.6) - 3500);
@@ -1186,14 +1120,6 @@ function actionGrid(prefix) {
     return '<button class="ghost' + (state.action === a && prefix === "run" ? " on" : "") + '" type="button" data-' + prefix + '="' + a + '">' + esc(t("a_" + a)) + '</button>';
   }).join("") + '</div>';
 }
-function engineErr() {
-  if (!state.engineError) return "";
-  return '<pre class="err">' + esc(state.engineError) + '</pre>' + (state.engineOld ? '<button class="btn" type="button" id="updateengine">' + esc(t("updateEngine")) + '</button>' : "");
-}
-function engineLine() {
-  const m = cfg.model;
-  return kv(t("active"), m ? (m.name || m.file) : t("none")) + (m && m.path ? '<p class="muted mpath">' + esc(m.path) + '</p>' : "") + kv("", engineWord()) + engineErr();
-}
 function homeView() {
   let h = '<div class="stack nmhome">';
   h += '<section class="nmhero"><p class="nmkick">NullCloud · Reader & Knowledge</p><h2>Any page, the way you need it.</h2><p class="nmlead">Open a link, read a PDF or paste text. Extract facts, summaries, recipes, instructions and answers. Save useful results to your local Library and share them with Meridian.</p></section>';
@@ -1341,10 +1267,6 @@ function useSource(text, action) {
   if (action) runAction(action);
 }
 
-/* ---------- downloads ---------- */
-function startDownload() { toast("Model downloads are disabled. Select an existing .gguf file."); }
-function pollDownload() { /* intentionally disabled */ }
-
 /* ---------- bridge callbacks ---------- */
 /* 2.5.0: Chat leaves a link or text in NullCloud's inbox in Meridian Core instead of opening NullCloud; NullCloud takes the newest
    one when it is on screen (at start, when it comes back, or at once through Core's change notice). */
@@ -1474,8 +1396,6 @@ document.addEventListener("click", function (ev) {
   if (el.hasAttribute("data-run")) { state.action = el.getAttribute("data-run"); return render(); }
   if (el.hasAttribute("data-quick")) { const c = state.clip; try { localStorage.setItem("nc16-clip-used", c); } catch (e) {} state.clip = ""; return useSource(c, el.getAttribute("data-quick")); }
   if (el.hasAttribute("data-lib")) { loadLibrary(); state.openItem = state.library[Number(el.getAttribute("data-lib"))] || null; state.view = "library"; return render(); }
-  if (el.hasAttribute("data-dl")) return startDownload(el.getAttribute("data-dl"));
-  if (el.hasAttribute("data-usescan")) { const f = (state.scan.list || [])[Number(el.getAttribute("data-usescan"))]; if (f) useModelPath(f.path); return; }
   if (el.hasAttribute("data-lic")) { const l = LIC[el.getAttribute("data-lic")]; if (l) { toast(l.name + ": " + l.note); if (Phone && Phone.openUrl) Phone.openUrl(l.url); } return; }
   if (el.hasAttribute("data-openpkg")) { if (NC) NC.openApp(el.getAttribute("data-openpkg"), ""); return; }
   if (el.hasAttribute("data-pref")) {
@@ -1509,15 +1429,6 @@ document.addEventListener("click", function (ev) {
       saveCfg(); render(); break;
     }
     case "autophone": cfg.phone = null; saveCfg(); render(); break;
-    case "saveadv": {
-      saveCfg(); toast(t("saveDevice")); break;
-    }
-
-    /* the engine is there but too old for this model: upgrade llama.cpp (and its Vulkan backend when it is installed) */
-    case "updateengine": runTermux("pkg update -y && pkg install -y llama-cpp $(dpkg -s llama-cpp-backend-vulkan >/dev/null 2>&1 && echo llama-cpp-backend-vulkan); echo; llama-server --version 2>&1 | head -n 2; echo 'Go back to NullCloud and start the model again.'", false, null); break;
-    case "installengine": installEngine(); break;
-    case "scanmodels": scanModels(); break;
-
     case "supportmail": if (Phone && Phone.openUrl) Phone.openUrl("mailto:kalyx.solutions@proton.me?subject=NullCloud%20support"); break;
   }
 });
