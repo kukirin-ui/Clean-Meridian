@@ -1868,7 +1868,7 @@ if (cfg.dl) pollDownload();
 if (Phone && Phone.ready) try { Phone.ready(); } catch (e) {}
 document.addEventListener("visibilitychange", function () { if (!document.hidden) setTimeout(onShow, 150); });
 window.addEventListener("focus", function () { setTimeout(onShow, 150); });
-setInterval(function () { if (!state.running && !document.hidden) checkEngine(); }, 8000);
+setInterval(function () { if (cfg.powerMode !== "off" && !state.running && !document.hidden) checkEngine(); }, 8000);
 
 </script>
 <script id="meridian-shell-v14-js">window.__FAM_APP="nullcloud";
