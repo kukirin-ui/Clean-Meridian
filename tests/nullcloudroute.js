@@ -1,9 +1,10 @@
 /* 2.6.58: where NullCloud's model calls go (docs/ports.json prm.engine, tlm.work gate; Core's ModelGate).
-   1. NullCloud's own server on 8083 first, when it runs (Chat is not touched).
-   2. Auto mode: Chat's first free server (8080 main, 8081 helper, 8082 judge), through Meridian Core.
-   3. All of Chat's servers busy: the call still goes to Core (Core holds it and asks on the phone); NullCloud shows
+   1. Auto mode: Chat's first free server (8080 main, 8081 helper, 8082 judge), through Meridian Core, even when
+      NullCloud's own 8083 runs.
+   2. All of Chat's servers busy: the call still goes to Core (Core holds it and asks on the phone); NullCloud shows
       Core's gate ("waiting" -> "allowed") and the answer arrives when Core sends it.
-   4. Busy and no Core: nobody can ask, so nothing is sent and NullCloud says why.
+   3. NullCloud's own 8083 only when Chat has no server running, or all are busy and there is no Core to ask.
+   4. Busy, no Core, no own model: nothing is sent and NullCloud says why.
    5. Always standalone: Chat's servers are never used.
    Simulated phone: tests/bridges.js plus fake llama-servers and a fake Core.   node tests/nullcloudroute.js */
 const path = require("path");
@@ -80,13 +81,22 @@ const PHONE = () => {
 
   ok(await p.evaluate(() => cfg.mode === "auto"), "a new install starts in Auto");
 
-  /* 1. own server first */
-  await setup({ servers: { 8080: "free", 8083: "free" } });
+  /* 1. Chat's models first, even when NullCloud's own one runs */
+  await setup({ servers: { 8080: "free", 8081: "off", 8082: "off", 8083: "free" } });
   let r = await run();
-  ok(r.out === "Core:8083" && r.core.length === 1 && /:8083\//.test(r.core[0]), "own model on 8083 comes first, through Core", JSON.stringify(r));
+  ok(r.out === "Core:8080" && r.core.length === 1, "Chat's free model comes first, even with NullCloud's own 8083 running", JSON.stringify(r));
+
+  /* own 8083 only as the fallback */
+  await setup({ servers: { 8080: "off", 8081: "off", 8082: "off", 8083: "free" } });
+  r = await run();
+  ok(r.out === "Core:8083" && /:8083\//.test(r.core[0] || ""), "Chat has no model running: NullCloud's own 8083, through Core", JSON.stringify(r));
   ok(/8083/.test(r.meta || ""), "the result says which model answered", r.meta);
 
-  /* 2. Chat's free server, through Core */
+  await setup({ servers: { 8080: "busy", 8081: "off", 8082: "off", 8083: "free" }, core: false });
+  r = await run();
+  ok(r.out === "Direct." && /:8083\//.test(r.direct[0] || ""), "Chat busy and no Core to ask: NullCloud's own 8083", JSON.stringify(r));
+
+  /* Chat's free server, through Core */
   await setup({ servers: { 8080: "free", 8081: "off", 8082: "off", 8083: "off" } });
   r = await run();
   ok(r.out === "Core:8080" && /:8080\/v1\/chat\/completions$/.test(r.core[0] || ""), "no own model: Chat's free main model (8080) through Core", JSON.stringify(r));
@@ -101,10 +111,10 @@ const PHONE = () => {
   ok(r.out === "Core:8082", "8080 loading, 8081 off: judge (8082)", JSON.stringify(r));
 
   /* 3. all busy: Core holds the call and asks; NullCloud shows it, the answer comes after Allow */
-  await setup({ servers: { 8080: "busy", 8081: "busy", 8082: "off", 8083: "off" } });
+  await setup({ servers: { 8080: "busy", 8081: "busy", 8082: "off", 8083: "free" } });
   r = await run();
   const held = await p.evaluate(() => ({ status: state.status, running: state.running }));
-  ok(r.core.length === 1 && /:8080\//.test(r.core[0]) && held.running && /Allow now or Deny/.test(held.status), "all busy: the call waits in Core and NullCloud says Core asked on the phone", JSON.stringify(held));
+  ok(r.core.length === 1 && /:8080\//.test(r.core[0]) && held.running && /Allow now or Deny/.test(held.status), "all busy (own 8083 running too): the call waits in Core for Chat and NullCloud says Core asked on the phone", JSON.stringify(held));
   await p.evaluate(() => __ph.gate()); await W(400);
   ok(await p.evaluate(() => state.output === "Core:8080" && !state.running), "after Allow the answer arrives", await p.evaluate(() => state.output + " " + state.status));
 
