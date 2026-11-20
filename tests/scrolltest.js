@@ -38,20 +38,17 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
   ok(before > 100 && Math.abs(after - before) <= 2, "ticking a box keeps the sheet's scroll", before + " -> " + after);
   ok(await p.evaluate(() => document.activeElement && document.activeElement.getAttribute("data-xmon") === "1"), "focus stays on the box you used");
 
-  // 2. the second model's settings panel: scroll inside it to Backend and change it (that redraws)
-  await p.evaluate(() => { const card = document.querySelector('[data-xmon="1"]').closest(".x-card"); card.querySelector("details.x-mset > summary").click(); });
+  // 2. llama.cpp settings (the Tweaks page since 7b582ed): change Backend (that redraws); the card stays open, the sheet keeps its scroll
+  await p.evaluate(() => { const d = document.querySelector('details.pg-d[data-pgopen="llama"]'); d.open = true; d.dispatchEvent(new Event("toggle")); });
   await p.waitForTimeout(250);
-  await p.evaluate(() => { const sel = document.querySelector('[data-xmt="1|backend"]'), d = sel.closest("details"); d.scrollTop = Math.max(0, sel.getBoundingClientRect().top - d.getBoundingClientRect().top - 90 + d.scrollTop); });
-  await p.waitForTimeout(100);
-  const panelTop = () => p.evaluate(() => { const d = document.querySelector('[data-xmt="1|backend"]').closest("details"); return d ? d.scrollTop : -1; });
-  const b2 = await panelTop(), s2 = await sheetTop();
-  await p.focus('[data-xmt="1|backend"]');
-  await p.selectOption('[data-xmt="1|backend"]', "cpu"); await p.waitForTimeout(300);
-  ok(await p.evaluate(() => { const d = document.querySelector('[data-xmt="1|backend"]').closest("details"); return !!(d && d.open); }), "the settings panel stays open after the change");
-  const a2 = await panelTop();
-  ok(b2 > 50 && Math.abs(a2 - b2) <= 2 && Math.abs((await sheetTop()) - s2) <= 2, "the panel and the sheet keep their scroll", "panel " + b2 + " -> " + a2);
-  ok(await p.evaluate(() => document.activeElement && document.activeElement.getAttribute("data-xmt") === "1|backend"), "focus stays on Backend");
-  await p.evaluate(() => { const d = document.querySelector('[data-xmt="1|backend"]').closest("details"); d.open = false; });
+  const be = await p.evaluate(() => { const sel = document.querySelector('details.pg-d[data-pgopen="llama"] [data-xmt$="|backend"]'); sel.scrollIntoView({ block: "center" }); return sel.getAttribute("data-xmt"); });
+  await p.waitForTimeout(150);
+  const s2 = await sheetTop();
+  await p.focus('[data-xmt="' + be + '"]');
+  await p.selectOption('[data-xmt="' + be + '"]', "cpu"); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => { const d = document.querySelector('details.pg-d[data-pgopen="llama"]'); return !!(d && d.open); }), "the llama.cpp settings stay open after the change");
+  ok(s2 > 50 && Math.abs((await sheetTop()) - s2) <= 2, "the sheet keeps its scroll", s2 + " -> " + (await sheetTop()));
+  ok(await p.evaluate(b => document.activeElement && document.activeElement.getAttribute("data-xmt") === b, be), "focus stays on Backend");
 
   // 3. typing in a field keeps the cursor across a redraw
   await p.evaluate(() => { const f = document.getElementById("xmlook"); f.scrollIntoView({ block: "center" }); });
