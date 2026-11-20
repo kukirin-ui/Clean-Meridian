@@ -38,7 +38,7 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
   // Gaming: round gauges that fill with the value, and 8 px between cards
   {
     const p = await page("www_gaming");
-    const g = await p.evaluate(() => Array.from(document.querySelectorAll(".gauge[data-g]")).map(e => { e.style.setProperty("--p", "63"); const cs = getComputedStyle(e); return { id: e.getAttribute("data-g"), r: cs.borderTopLeftRadius, bg: cs.backgroundImage }; }));
+    const g = await p.evaluate(() => Array.from(document.querySelectorAll(".gauge[data-g]")).map(e => { e.style.setProperty("--p", "63"); const cs = getComputedStyle(e), ring = getComputedStyle(e, "::before"); return { id: e.getAttribute("data-g"), r: cs.borderTopLeftRadius, bg: cs.backgroundImage + " " + ring.backgroundImage };   /* 041c6fc: the ring is drawn in ::before, as ticks */ }));
     ok(g.length === 6 && g.map(x => x.id).sort().join() === "BAT,CPU,GPU,MEM,NET,STO", "Gaming dashboard: six gauges", g.map(x => x.id).join());
     ok(g.every(x => x.r === "50%" && /conic-gradient/.test(x.bg) && /63%/.test(x.bg)), "Gaming dashboard: each gauge is a round ring filled to its value", (g[0] || {}).bg && g[0].bg.slice(0, 90));
     await p.evaluate(() => { view = "system"; more = ""; render(); }); await p.waitForTimeout(400);
