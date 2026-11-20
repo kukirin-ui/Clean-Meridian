@@ -1,8 +1,21 @@
 # NullCloud Automation & Gaming Intelligence — Product/Engineering Plan
 
-Status: research-backed implementation plan  
+Status: Auto Read MVP implemented on the feature branch; runtime/build verification still pending. Gaming remains a research-backed implementation plan.  
 Branch: `feat/nullcloud-auto-gaming-intelligence`  
 Baseline inspected: `main` at `31c018aba7d2dd5ebfd64aa2c0f8afcaf3360747` (Meridian 2.6.56)
+
+## Implementation status — NullCloud Auto Read
+
+Implemented in `apps/nullcloud/web/index.html`:
+- Persistent Manual / Auto Read selector; Manual retains the existing 11 actions.
+- Local, deterministic first-pass classification for technical documentation/code, research, policy/legal, product comparison, tutorials, and general articles; it also infers a likely reading intent.
+- Auto Read structured report prompt covering summary, findings, concepts, practical/technical details, caveats, missing information, and source map. It explicitly forbids invented citations, page numbers, and commands.
+- Long-source Auto Read uses the existing multi-part reader path and exposes whether the app truncated the source.
+- Optional Auto Read auto-save to the on-device Library; detected source type is retained in saved metadata and Markdown exports.
+- Auto Read results continue through the existing Meridian Learn extraction path.
+- Added Playwright coverage in `tests/nullcloudtest.js` for mode separation, structured prompt, detected type, and optional auto-save.
+
+Not yet verified: the Playwright suite, Android APK build, on-device model response quality, OCR for scanned PDFs, and deeper source citations. No claim is made that these have passed.
 
 ## Product direction
 
