@@ -385,7 +385,6 @@ html:root #clock { white-space: nowrap; }
   .presetwarn { margin: 0; font-size: .75rem; color: var(--warn, #f0b35a); }
   html[data-theme="light"] .preset { background: rgba(255,255,255,.62); }
   html[data-theme="light"] .presetwarn { color: #9a5800; }
-  .preset > button[data-dl], .preset > #dlcancel { margin-top: 4px; width: 100%; }
   .bar { height: 6px; border-radius: 6px; background: var(--line); overflow: hidden; margin-top: 8px; }
   .bar i { display: block; height: 100%; background: var(--accent); transition: width .4s var(--ease); }
   details { border-top: 1px solid var(--line); padding-top: 8px; }
@@ -579,11 +578,8 @@ const I18N = {
     p3t: "Your reads", p3: "The Library stays in this app on this phone. Save file writes a copy only when you tap it.",
     p4t: "Meridian Core", p4: "Model requests, shared links and cross-app tasks use the same Meridian Core bridge as the other Meridian apps. Nothing is routed to a cloud AI service.",
     p5t: "Support mail", p5: "Support mail is manual. The message holds only what you write.",
-    famMode: "Family", soloMode: "Standalone", ready: "Model ready", loading: "Model loading…", off: "No model", start: "Start model", stop: "Stop model",
-    homeIntro: "Copy a link, open NullCloud, pick what you want. The model runs on this phone; nothing goes to a cloud AI.",
     copied: "Copied link", useCopied: "Use the copied link", pasteOwn: "Or paste a link or text",
-    readSomething: "Read something", recent: "Recent", noModel: "No model yet", setupModel: "Set up a model",
-    famUses: "Uses Meridian Chat's model", famNone: "Chat has no local model running yet.",
+    readSomething: "Read something", recent: "Recent",
     readTitle: "Read", source: "Source", urlPh: "Link (https://…) or text", pickPdf: "PDF", clear: "Clear", paste: "Paste",
     action: "What do you want?", question: "Your question", outLang: "Answer language (optional)", run: "Run on this phone", stopRun: "Stop",
     result: "Result", resultEmpty: "The answer appears here.", copy: "Copy", share: "Share", saveFile: "Save file", saveLib: "Library",
@@ -592,30 +588,18 @@ const I18N = {
     a_summary: "Summarize", a_bullets: "Bullet points", a_keypoints: "Key points", a_about: "What it's about", a_facts: "Knowledge & facts",
     a_recipe: "Recipe", a_howto: "How-to steps", a_claims: "Claims check", a_eli5: "Simple words", a_translate: "Translate", a_ask: "Ask",
     libTitle: "Library", search: "Search", empty: "Nothing saved yet.", del: "Delete", deleted: "Deleted", back: "Back", open: "Open",
-    modelTitle: "Model", device: "This phone", phone: "Phone", ram: "RAM", chip: "Chip", detected: "Detected automatically",
+    device: "This phone", phone: "Phone", ram: "RAM", chip: "Chip", detected: "Detected automatically",
     notRight: "Not right? Enter your phone", phoneName: "Phone name", saveDevice: "Save",
-    download: "Download", downloading: "Downloading", dlDone: "Downloaded. Starting the model…", dlFail: "Download failed",
-    haveModel: "I already have a model", pickModel: "Choose model file (.gguf)", pathLabel: "File path Termux will open", useModel: "Use this model",
-    active: "Active model", none: "None", engine: "Engine (Termux)", engineSteps: ["Install Termux from F-Droid.", "Tap Connect at the top right (once).", "Tap Install engine. It checks Termux first and installs only what is missing."],
-    engineHave: "llama.cpp is already installed in Termux. Nothing to install.", engineChecking: "Checking what Termux already has…", engineMissing: "Installing only what is missing:",
-    findModels: "Find models on this phone", findingModels: "Looking…", foundNone: "No .gguf files found in Termux ~/models, Download or Documents.", useThis: "Use", inUse: "In use", orPick: "Or choose a file",
-    installEngine: "Install engine", advanced: "Advanced", threads: "Threads", gpu: "GPU layers", ctx: "Context", auto: "Auto",
-    modeLabel: "Mode", modeAuto: "Auto: Chat's model when one is loaded", modeSolo: "Always standalone",
     family: "Meridian family", famRole: { "com.meridian.core": "Gives the family its system access (wireless debugging).", "com.meridian.chat": "The boss: runs the one model for all apps and gives the commands.", "com.meridian.shell.gaming": "Monitors and tunes CPU, GPU and heat.", "com.meridian.parallel": "Console, plan and tools." },
     installed: "Installed", missing: "Not installed", openApp: "Open",
-    chatModel: "Chat's model", startChat: "Start Chat's model",
-    t_sent: "Sent to Termux.", t_asking: "Allow NullCloud to run Termux commands.", t_denied: "Termux permission was denied.", t_no: "Install Termux first.", t_blocked: "Termux refused. Run the first line from Model → Engine in Termux.",
-    e_input: "Add a link, text or PDF.", e_net: "Could not open the page: ", e_noModel: "No model is running. Open Model to start one.", e_short: "The page has almost no readable text.",
-    e_model: "The model stopped: ", e_q: "Type your question first.", e_path: "Enter the file path Termux will use.",
+    e_input: "Add a link, text or PDF.", e_net: "Could not open the page: ", e_short: "The page has almost no readable text.",
+    e_q: "Type your question first.",
     setTitle: "Settings", look: "Look", feel: "Feel", theme: "Theme", accent: "Accent", language: "Language", motion: "Motion", haptics: "Haptics", notices: "Notices", on: "On", off2: "Off",
     th_system: "System", th_dark: "Dark", th_oled: "OLED", th_light: "Light", mo_system: "System", mo_full: "On", mo_reduce: "Off",
     sharedNote: "Theme, language, motion, haptics and notices are shared with the other Meridian apps on this phone.",
-    about: "About", privacy: "Pages and answers stay on this phone. NullCloud has no account and no cloud AI. Internet is only used to open the link you give it and to download a model.", version: "Version",
+    about: "About", privacy: "Pages and answers stay on this phone. NullCloud has no account and no cloud AI. Internet is used only when you ask it to open a link.", version: "Version",
     libLine: "Recipe library: {s} · Learned cards: {m}", libOn: "loaded ({n} cards)", libOff: "not loaded", libOpen: "Recipe library",
-    cut: "The source was cut to fit the model.", chars: "characters",
-    swapReader: "Switching Chat's model for reading:", e_missing: "Termux cannot find the model file:", e_noengine: "llama.cpp is not installed in Termux. Tap Install engine.",
-    e_oldengine: "This model needs a newer engine. Termux has llama.cpp build {have}; this model needs build {need} or newer. Tap Update the engine. If Termux has no newer build yet, choose another model.", updateEngine: "Update the engine",
-    presetsT: "Models", presetsIntro: "Three presets, picked for speed on phones. The one that fits this phone is marked.", fits: "Fits this phone", tooBig: "Needs more RAM than this phone has", speedL: "Speed", depthL: "Depth", licL: "License", e_fail: "The model did not start. Termux says:"
+    cut: "The source was cut to fit the active context.", chars: "characters", e_fail: "Meridian Chat could not complete the request."
   }
 };
 function t(k) { const pack = I18N[prefs.lang] || I18N.en; return pack[k] !== undefined ? pack[k] : (I18N.en[k] !== undefined ? I18N.en[k] : k); }
@@ -695,8 +679,7 @@ function chatEndpoint() {
 const state = {
   view: "home", device: null, brain: null, engine: "off", engineInfo: null, clip: "",
   src: "", pdf: null, action: "summary", running: false, runId: 0, output: "", status: "", meta: null, last: null,
-  library: [], libQuery: "", openItem: null, pickedModel: null, dlTimer: null, dlInfo: null,
-  scan: { busy: false, list: [], msg: "" }, engineChecking: false, engineMsg: ""
+  library: [], libQuery: "", openItem: null
 };
 const ACTIONS = ["summary", "bullets", "keypoints", "about", "facts", "recipe", "howto", "claims", "eli5", "translate", "ask"];
 const PROMPTS = {
@@ -1327,16 +1310,7 @@ window.ncPdfText = function (json) {
   state.view = "read";
   render();
 };
-window.ncModel = function (json) {
-  let o = {};
-  try { o = JSON.parse(json) || {}; } catch (e) {}
-  if (o.cancel) return;
-  if (o.error) { toast(o.error); return; }
-  state.pickedModel = { name: o.name || "model.gguf", size: o.size || 0, path: o.path || "" };
-  state.view = "tools";
-  render();
-};
-window.ncTermux = function () {};
+
 window.ncPdf = function () {};
 window.ncBack = function () {
   if (menuOpen()) { closeMenu(); return true; }
