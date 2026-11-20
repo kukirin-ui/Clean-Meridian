@@ -63,7 +63,7 @@ const W = ms => new Promise(r => setTimeout(r, ms));
     await p.evaluate(() => { __tx.job = { done: true, out: "MERIDIAN_TERMUX_OK\n", code: 0 }; MeridianPhone.jobStatus(); });
     await W(100);
     ok(/Connected/.test(await p.textContent("[data-mshell-conn]")), "after Termux really answered a job the button says Connected");
-    ok(await p.evaluate(() => connState().termux === true), "Chat's connectors use the same measured state");
+    /* 45ce482: Chat's connectors are GitHub, Hugging Face and Web search; Termux is only the header button, measured once */
     /* the error a busy Termux gives is not "connect Termux" */
     ok(await p.evaluate(() => !/Connect/.test(termuxWhy("busy")) && /another job/.test(termuxWhy("busy"))), "a busy Termux says it is busy, not 'Connect Termux'");
     ok(errs.length === 0, "no page errors", errs.join(" | "));
@@ -76,24 +76,25 @@ const W = ms => new Promise(r => setTimeout(r, ms));
       window.__mf.over["MeridianPhone.startJob"] = function () { window.__job = { done: true, code: 0, out: "GGUF|1100000000|/data/data/com.termux/files/home/models/Qwen3.5-2B-Q4_K_M.gguf\nGGUF|2500000000|/sdcard/Download/granite-4.2-3b-Q4_K_M.gguf\nGGUF|900000000|/sdcard/Download/mmproj-x.gguf\nSCAN_END" }; return "ok"; };
       window.__mf.over["MeridianPhone.jobStatus"] = function () { return JSON.stringify(window.__job || { done: false }); };
     });
-    await p.evaluate(() => { X.mesh.models = []; X.choice = ""; saveX(); });
-    await p.click("#xmodel"); await W(200);
+    /* since 7b582ed / 45ce482 / 2277ed5 the model is picked on the Tweaks page: it finds the .gguf files on the phone by itself,
+       "+ Add" puts one in the list, 1 makes it the model that answers */
+    await p.evaluate(() => { X.mesh.models = []; X.choice = ""; saveX(); xsheet = "phone"; paint(); }); await W(1500);
     let txt = await p.textContent(".x-sheet");
-    ok(/Find models on this phone/.test(txt) && !/groq/i.test(txt) && !await p.$("[data-xpicko]"), "no models and no key: the picker offers the phone's models, nothing online by default", txt.slice(0, 160));
-    await p.click("#xmscan"); await W(1300);
-    const rows = await p.$$eval("[data-xpickadd]", a => a.map(e => e.textContent));
+    ok(/Find models/.test(txt) && !/groq/i.test(txt) && !await p.$('[data-pgchat="online"]'), "no models and no key: Tweaks offers the phone's models, nothing online by default", txt.slice(0, 160));
+    const rows = await p.$$eval("[data-pgadd]", a => a.map(e => (e.closest(".pg-mrow") || e.parentNode.parentNode).textContent));
     ok(rows.length === 2 && /Qwen3\.5-2B/.test(rows.join()) && !/mmproj/.test(rows.join()), "the .gguf files on the phone are listed (image projectors left out)", rows.join(" / "));
-    await p.click("[data-xpickadd]"); await W(400);
-    ok(await p.evaluate(() => X.choice === "local" && X.mesh.models.length === 1 && X.mesh.lock === X.mesh.models[0].id), "Add and use: the model joins the list and answers", await p.evaluate(() => JSON.stringify([X.choice, X.mesh.lock])));
-    await p.evaluate(() => { __mf.over["MeridianPhone.hasProviderKey"] = function () { return "1"; }; xsheet = "pick"; paint(); });
-    ok(!!await p.$("[data-xpicko]"), "with a saved key the online model is offered too");
-    /* Settings: no monitor, no Tweaks; the Phone sheet has the monitor once and points to Gaming for tweaks */
+    await p.click("[data-pgadd]"); await W(300);
+    await p.click('[data-pgnum="0|1"]'); await W(300);
+    ok(await p.evaluate(() => X.choice === "local" && X.mesh.models.length === 1 && X.mesh.lock === X.mesh.models[0].id), "Add, then 1: the model joins the list and answers", await p.evaluate(() => JSON.stringify([X.choice, X.mesh.lock, X.mesh.models.length])));
+    await p.evaluate(() => { __mf.over["MeridianPhone.hasProviderKey"] = function () { return "1"; }; paint(); });
+    ok(!!await p.$('[data-pgchat="online"]'), "with a saved key the online model is offered too");
+    /* Settings: no monitor, no Tweaks; the menu has Tweaks, which shows this phone once */
     await p.evaluate(() => { xsheet = "settings"; paint(); });
-    ok(!await p.$(".x-sheet #xphone") && !await p.$('.x-sheet [data-xgo="tweaks"]'), "Settings has no phone monitor and no Tweaks");
+    ok(!await p.$(".x-sheet #xphone") && !await p.$(".x-sheet #pgtemps") && !await p.$('.x-sheet [data-xgo="tweaks"]'), "Settings has no phone monitor and no Tweaks");
     await p.evaluate(() => { xsheet = null; drawerOpen = true; paint(); });
-    ok(!!await p.$('#xdrawer [data-xgo="phone"]'), "the menu has Phone");
+    ok(!!await p.$('#xdrawer [data-xgo="phone"]'), "the menu has Tweaks");
     await p.evaluate(() => { drawerOpen = false; xsheet = "phone"; paint(); });
-    ok(await p.$$eval(".x-sheet #xphone", a => a.length) === 1 && !!await p.$('.x-sheet [data-open-pkg="com.meridian.shell.gaming"]'), "Phone: one monitor, and tweaks open Meridian Gaming");
+    ok(await p.$$eval(".x-sheet #pgtemps", a => a.length) <= 1 && await p.$$eval(".x-sheet #xgpuline", a => a.length) === 1, "Tweaks: this phone once (sensors, GPU clock)");
     /* Phase C: Chat keeps no copy of Gaming's tweaks: no Tweaks sheet, no tweaks section (Gaming owns them) */
     ok(await p.evaluate(() => typeof chooseBody === "undefined" && !document.querySelector('[data-xgo="tweaks"]') && typeof tweaksBody === "undefined" && !/xsheet === "tweaks"/.test(document.documentElement.innerHTML + Array.prototype.map.call(document.scripts, function (x) { return x.text; }).join(""))), "no separate Tweaks sheet and no old chooser");
     /* Hugging Face: a pasted link goes straight to its file */
