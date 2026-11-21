@@ -24,7 +24,7 @@ const APPS = {
   www_gaming: ["home", "hardware", "system", "battery", "security", "tools"].map(v => [v, nav(v)])
     .concat(["tuning", "killer", "profiles", "bench", "links", "support", "docs", "privacy", "about", "language", "parallel"].map(m => ["tools/" + m, nav("tools", m)]))
     .concat([["settings", nav("settings")], ["setup", nav("setup")]]),
-  www_parallel: ["home", "diagnose", "plan", "console", "files", "apis", "tools"].map(v => [v, nav(v)])
+  www_parallel: ["home", "diagnose", "plan", "console", "files", "tools"].map(v => [v, nav(v)])
     .concat(["clients", "commands", "desk", "docs", "fixes", "mesh", "pc", "phone", "doctor", "privacy", "about"].map(m => ["tools/" + m, nav("tools", m)]))
     .concat([["settings", nav("settings")], ["setup", nav("setup")]]),
   www_nullcloud: ["home", "read", "library", "tools", "settings", "about", "privacy"].map(v => [v, 'go("' + v + '")']),

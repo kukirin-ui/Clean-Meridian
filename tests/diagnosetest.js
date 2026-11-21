@@ -206,8 +206,8 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
     "long diagnostic output wraps inside the report");
   ok(await p.evaluate(() => { const d = document.createElement("div"); d.innerHTML = cmdField("ls", ' data-test-short="1"'); const x = d.querySelector("textarea"); return x.rows === 1 && parseInt(x.style.height, 10) <= 50; }),
     "one-line command boxes use a one-line height");
-  ok(await p.evaluate(() => { const b = document.querySelector('nav button[data-view="apis"]'); return !!b && b.textContent.includes("APIs") && !b.textContent.includes("API Platforms"); }),
-    "the bottom tab label is APIs at 340px");
+  ok(await p.evaluate(() => !document.querySelector('nav button[data-view="apis"]')),
+    "3.0.00: no APIs tab; online models are set up in Chat");
 
   /* Plan: the tools to install are under Plan, steps are locked $ commands */
   await p.evaluate(() => goNav({ view: "plan", more: "menu", openCmd: "" })); await p.waitForTimeout(400);

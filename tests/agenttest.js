@@ -205,18 +205,20 @@ const keepCore = async p => { CORE = await p.evaluate(() => window.__coreDb); };
     ok(!/LEARN_CARD/.test(ans) && /data-ml-open="com.meridian.chat"/.test(ans) && (await p.evaluate(() => MeridianLearn.all().some(c => c.title === "Mirror first" && c.from === "model:parallel"))), "Parallel fix sheet: card saved, block hidden, 'Open Meridian Chat'");
     ok(await p.evaluate(() => window.__prompts.some(s => /meridian-library\/learned/.test(s) && /LEARN_SAVED/.test(s))), "Parallel: the learned card is written to ~/meridian-library/learned through Termux");
     await shot(p, "parallel-fix-open-chat");
-    /* plan with the online platform */
+    /* plan with the online model (3.0.00: Chat's online seat, through Chat) */
     await p.evaluate(() => {
-      window.__ask = []; window.__mf.over["MeridianPhone.askNetStart"] = function (t, base, key, model, goal) { window.__ask.push({ t: t, goal: goal }); return ""; };
-      window.apiSecret = () => "k"; window.localPlan = () => null;
+      window.__ask = [];
+      window.__mf.over["MeridianCloud.seat"] = () => JSON.stringify({ ok: true, provider: "groq", name: "Groq", model: "openai/gpt-oss-120b", key: true });
+      window.__mf.over["MeridianCloud.start"] = function (id, json) { window.__ask.push({ t: id, goal: JSON.parse(json).messages[0].content }); return "ok"; };
+      window.localPlan = () => null;
       if (!document.getElementById("goal")) { const g = document.createElement("textarea"); g.id = "goal"; document.body.appendChild(g); }
       if (!document.getElementById("steps")) { const s = document.createElement("div"); s.id = "steps"; document.body.appendChild(s); }
       document.getElementById("goal").value = "zork the quux frobnicator"; planOnline();
     }); await p.waitForTimeout(100);
     const a0 = await p.evaluate(() => window.__ask[0]);
-    ok(a0 && /^You are the Meridian agent in Parallel/.test(a0.goal) && /zork the quux/.test(a0.goal), "Parallel plan: the online model gets the one-line agent layer first");
-    await p.evaluate(t => window.onAskDone(t, JSON.stringify({ answer: "Ovo čita NullCloud.\nOPEN_APP: nullcloud", steps: [] })), a0 && a0.t); await p.waitForTimeout(100);
-    ok(/data-ml-open="com.meridian.nullcloud"/.test(await p.evaluate(() => document.getElementById("steps").innerHTML)), "Parallel plan: OPEN_APP in the answer gives 'Open NullCloud'");
+    ok(a0 && /Task: You are the Meridian agent in Parallel/.test(a0.goal) && /zork the quux/.test(a0.goal), "Parallel plan: the online model gets the one-line agent layer first");
+    await p.evaluate(t => window.__meridianCloud(t, JSON.stringify({ ok: true, text: "ANSWER: Ovo čita NullCloud.\nOPEN_APP: nullcloud" })), a0 && a0.t); await p.waitForTimeout(100);
+    ok(/data-ml-open="com.meridian.nullcloud"/.test(await p.evaluate(() => (document.getElementById("planans") || {}).innerHTML || "")), "Parallel plan: OPEN_APP in the answer gives 'Open NullCloud'");
     /* Phase C: the hidden mesh is gone from Parallel */
     ok(await p.evaluate(() => typeof meshOrchestrator === "undefined" && typeof meshCatchAnswer === "undefined"), "Parallel: the hidden mesh is removed");
     /* the Console assistant (one command): the one-line layer */

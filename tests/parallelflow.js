@@ -3,7 +3,8 @@
    - Console: a command runs and shows its output and exit code; a missing command (exit 127) gets the fix help; Stop ends
      a long command; "? ..." asks the online model for commands
    - Files: new file, write and save, rename, new folder, delete, all checked on the disk
-   - API Platforms: a key is saved through the phone and never shown back
+   - Online models (3.0.00): the keys Parallel saved move into Chat once and Parallel's file is emptied; Plan asks Chat's
+     online seat through Chat (no key in the request) and the reply becomes an answer and steps
    node tests/parallelflow.js */
 const fs = require("fs");
 const os = require("os");
@@ -60,10 +61,14 @@ const srv = http.createServer((q, res) => {
     o["MeridianPhone.makeDir"] = function (f) { return call("/makeDir", { path: f }); };
     o["MeridianPhone.renamePath"] = function (a, c) { return call("/renamePath", { from: a, to: c }); };
     o["MeridianPhone.removePath"] = function (f) { return call("/removePath", { path: f }); };
-    window.__plat = "{}";
+    /* Parallel's API platforms from before 3.0.00, and Chat's side of the cloud gate */
+    window.__plat = JSON.stringify({ active: { base: "https://api.groq.com/openai/v1", model: "openai/gpt-oss-120b", key: "sk-old-groq" }, items: [{ base: "https://api.anthropic.com/v1/", model: "claude-haiku-5-5", key: "sk-ant-old" }] });
     o["MeridianPhone.savePlatforms"] = function (j) { window.__plat = j; return "ok"; };
     o["MeridianPhone.loadPlatforms"] = function () { return window.__plat; };
-    o["MeridianPhone.askNetStart"] = function (ticket) { setTimeout(function () { window.onAskDone(ticket, JSON.stringify({ choices: [{ message: { content: "```sh\nls -la\n```" } }] })); }, 40); return "ok"; };
+    window.__chat = { keys: {}, seat: null, sent: [] };
+    o["MeridianCloud.adopt"] = function (j) { const a = JSON.parse(j); if (!__chat.keys[a.provider]) __chat.keys[a.provider] = a.key; if (!__chat.seat) __chat.seat = a; return '{"ok":true,"kept":"moved"}'; };
+    o["MeridianCloud.seat"] = function () { const t = __chat.seat; return JSON.stringify(t ? { ok: true, provider: t.provider, name: t.name, model: t.model, key: true } : { ok: false, why: "Choose an online provider in Chat (Settings, Online)." }); };
+    o["MeridianCloud.start"] = function (id, j) { __chat.sent.push(j); setTimeout(function () { window.__meridianCloud(id, JSON.stringify({ ok: true, text: "ANSWER: These show the biggest folders.\n1. du -sh ~/* | sort -h\n$ ls -la" })); }, 30); return "ok"; };
   }, PORT);
   await p.goto("file://" + path.join(ROOT, "out/assets/www_parallel/index.html")); await p.waitForTimeout(900);
   const W8 = ms => p.waitForTimeout(ms || 200);
@@ -118,14 +123,19 @@ const srv = http.createServer((q, res) => {
   await p.click("#deletefile"); await dialogOk(null);
   ok(!fs.existsSync(path.join(HOME, "todo.txt")), "Delete removes it from the disk");
 
-  /* API Platforms */
-  await p.evaluate(() => goNav({ view: "apis", more: "menu", openCmd: "" })); await W8(400);
-  await p.evaluate(() => goNav({ view: "apis", more: "menu", openCmd: String(APIS.findIndex(function (a) { return a[0] === "Groq"; })) })); await W8(300);
-  ok(!!(await p.$("#apikey")), "a platform opens its key form");
-  await p.fill("#apikey", "sk-test-123456"); await p.click("#useapi"); await W8(300);
-  ok(/sk-test-123456/.test(await p.evaluate(() => window.__plat)) && /groq/.test(await p.evaluate(() => apiBase())), "Use saves the key through the phone and makes the platform active");
-  await p.evaluate(() => render()); await W8(200);
-  ok(!/sk-test-123456/.test(await p.evaluate(() => Array.from(document.querySelectorAll("input")).map(i => i.value).join(" ") + document.body.innerText)), "the key is not shown back");
+  /* Online models (3.0.00): the old keys are in Chat now, Parallel's file is empty, Plan asks through Chat */
+  const moved = await p.evaluate(() => ({ keys: __chat.keys, seat: __chat.seat && __chat.seat.provider, plat: window.__plat }));
+  ok(moved.keys.groq === "sk-old-groq" && moved.keys.custom === "sk-ant-old" && moved.seat === "groq" && !/sk-/.test(moved.plat), "the saved keys moved into Chat (Anthropic as Chat's Custom) and Parallel's file is empty", JSON.stringify(moved.keys));
+  await p.evaluate(() => goNav({ view: "tools", more: "menu", openCmd: "" })); await W8(300);
+  ok(/Groq · openai\/gpt-oss-120b, set up in Chat/.test(await p.evaluate(() => document.getElementById("main").innerText)) && !!(await p.$("[data-openchat]")), "Tools shows Chat's online seat and an Open Chat button");
+  await p.evaluate(() => { localPlan = () => null; goNav({ view: "build", more: "", openCmd: "" }); }); await W8(300);
+  await p.evaluate(() => { if (!document.getElementById("goal")) { const g = document.createElement("textarea"); g.id = "goal"; document.body.appendChild(g); } if (!document.getElementById("steps")) { const s = document.createElement("div"); s.id = "steps"; document.body.appendChild(s); } document.getElementById("goal").value = "show the biggest folders"; planOnline(); });
+  await p.waitForFunction(() => planSteps.length === 2, null, { timeout: 5000 }).catch(() => null);
+  const sent = await p.evaluate(() => __chat.sent.join(" ")), stepsText = await p.evaluate(() => ((document.getElementById("planans") || {}).innerText || "") + " " + document.getElementById("steps").innerText);
+  ok(/in Termux\. If they want something installed/.test(sent) && /show the biggest folders/.test(sent) && !/sk-/.test(sent), "Plan sends the Termux prompt and the job through Chat, with no key");
+  const cmds = await p.evaluate(() => planSteps.map(x => x.cmd));
+  ok(/These show the biggest folders/.test(stepsText) && cmds.join("|") === "du -sh ~/* | sort -h|ls -la", "the reply becomes the answer and the steps (numbering and $ removed)", JSON.stringify(cmds));
+  ok(!/sk-/.test(await p.evaluate(() => document.body.innerText + Array.from(document.querySelectorAll("input,textarea")).map(i => i.value).join(" "))), "no key anywhere on the page");
 
   ok(!errs.length, "no console errors", errs.slice(0, 3).join(" | "));
   await b.close(); srv.close();

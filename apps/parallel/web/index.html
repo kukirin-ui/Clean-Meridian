@@ -751,6 +751,8 @@ html:root body .pmgen input.gnr:focus-visible { outline: none; } html:root body 
 .pmgen .gnseg button { all: unset; cursor: pointer; border-radius: 12px; padding: 7px 14px; font: 600 12px/1.2 system-ui, sans-serif; color: var(--muted, #9aa3b5); }
 .pmgen .gnseg button.on { background: var(--accent); color: #05060c; }
 .pmgen .gnseg button[disabled] { opacity: .4; cursor: default; }
+.cloudline { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin: 0 0 12px; }
+.cloudline p { margin: 0; }
 /* 3.0.00: the Forge (meridian-forge.js): the stage line, the product card */
 .pmforge textarea#fgprompt { min-height: 74px; }
 .pmforge .fgline { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
@@ -969,6 +971,7 @@ html:root body .winbody details > summary:not(.v16sum) { min-height: 44px; displ
 <script src="meridian-codegen.js"></script>
 <script src="meridian-codegen-save.js"></script>
 <script src="meridian-forge.js"></script>
+<script src="meridian-cloud.js"></script>
 <script src="meridian-recipes.js"></script>
 <script src="meridian-repro.js"></script>
 <script src="meridian-lab.js"></script>
@@ -1306,7 +1309,6 @@ html:root body .winbody.norise > * { animation: none !important; }
   <button type="button" data-view="plan" data-i18n="navPlan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v4H5zM5 11h9v3H5zM5 16h14v3H5z"/></svg>Plan</button>
   <button type="button" data-view="console" data-i18n="console"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l6 6-6 6M12 18h8"/></svg>Console</button>
   <button type="button" data-view="files" data-i18n="files"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h6l2 2h8v9H4z"/></svg>Files</button>
-  <button type="button" data-view="apis" data-i18n="navKeys"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="3"/><path d="M11 12h10M17 12v3M20 12v2"/></svg>APIs</button>
   <button type="button" data-view="tools" data-i18n="navTermux"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 12h10M4 16h16"/></svg>Tools</button>
 </nav>
 <div id="sheet" class="sheet" hidden></div>
@@ -1347,11 +1349,11 @@ const ACCENTS = {   /* the family colours (MfxFamily), in the order the settings
 const LANGS = [["en","English"]];   /* English only for now */
 const I18N = {
 en: {
-navHome:"Dashboard",navBuild:"Build",navDiag:"Diagnose",titleDiag:"Diagnose",navPlan:"Plan",navKeys:"APIs",navTermux:"Termux",
+navHome:"Dashboard",navBuild:"Build",navDiag:"Diagnose",titleDiag:"Diagnose",navPlan:"Plan",navTermux:"Termux",
 connect:"Connect",disconnect:"Disconnect",connected:"Connected",allowTermux:"Allow Termux",noTermux:"No Termux",notConnected:"Not connected",
 settingsAria:"Settings",commandPh:"Query the terminal or enter a command...",run:"Run",
 work:"Work",library:"Library",files:"Files",console:"Console",doctor:"Doctor",commands:"Commands",links:"Links",setup:"Setup",linuxPc:"Linux distro",
-titleFinder:"Finder",titleConsole:"Console",titleSetup:"Setup",titleBuild:"Build",titlePlan:"Plan",titleKeys:"API Platforms",titleSettings:"Settings",titleDoctor:"Doctor",titleCommands:"Commands",titleLinks:"Links",titleAbout:"About",titleSupport:"Support",titleEnvironment:"Environment",titleHome:"Dashboard",titleLinux:"Linux distro",contactSupport:"Contact Support",cpu:"CPU",gpu:"GPU",battery:"Battery",memory:"Memory",settings:"Settings",storage:"Storage",network:"Network",connectTermux:"Connect Termux",connectTermuxBody:"Install F-Droid, then Termux from F-Droid, not Play. Open Setup and follow it. When this line says Connected, Setup moves to the end of Termux.",look:"Look",theme:"Theme",themeSystem:"System",themeDark:"Dark",themeLight:"Light",themeOled:"OLED",accent:"Accent",feel:"Feel",consoleFont:"Console font",keepAwake:"Keep awake while a job runs",haptics:"Haptics",on:"On",off:"Off",motion:"Motion",motionSystem:"System",motionOff:"Off",motionOn:"On",motionTestOn:"Motion is on — this bar just faded in.",motionTestOff:"Motion is off: the background stands still.",language:"Language",shortcuts:"Keyboard shortcuts",
+titleFinder:"Finder",titleConsole:"Console",titleSetup:"Setup",titleBuild:"Build",titlePlan:"Plan",titleSettings:"Settings",titleDoctor:"Doctor",titleCommands:"Commands",titleLinks:"Links",titleAbout:"About",titleSupport:"Support",titleEnvironment:"Environment",titleHome:"Dashboard",titleLinux:"Linux distro",contactSupport:"Contact Support",cpu:"CPU",gpu:"GPU",battery:"Battery",memory:"Memory",settings:"Settings",storage:"Storage",network:"Network",connectTermux:"Connect Termux",connectTermuxBody:"Install F-Droid, then Termux from F-Droid, not Play. Open Setup and follow it. When this line says Connected, Setup moves to the end of Termux.",look:"Look",theme:"Theme",themeSystem:"System",themeDark:"Dark",themeLight:"Light",themeOled:"OLED",accent:"Accent",feel:"Feel",consoleFont:"Console font",keepAwake:"Keep awake while a job runs",haptics:"Haptics",on:"On",off:"Off",motion:"Motion",motionSystem:"System",motionOff:"Off",motionOn:"On",motionTestOn:"Motion is on — this bar just faded in.",motionTestOff:"Motion is off: the background stands still.",language:"Language",shortcuts:"Keyboard shortcuts",
 aboutBlurb:"A dashboard for this phone, bonded to Termux.",aboutReadings:"Readings come from the device. Commands run in Termux on this phone. There is no account and no server. A key, if you save one, stays here and is sent only when you press Plan.",linuxTitle:"Debian or Ubuntu in Termux",linuxBlurb:"This is a Linux userspace (Debian or Ubuntu) inside Termux via proot-distro. Android stays unrooted. It is not a VGA Windows PC emulator. QEMU can run x86 later, but that download is huge and is not started from here.",linuxCheck:"Check proot-distro",linuxInstallDeb:"Install Debian",linuxOpenDeb:"Open Debian",linuxInstallUbu:"Install Ubuntu",linuxOpenUbu:"Open Ubuntu",linuxNote:"Open Debian or Ubuntu for a real TTY in the Termux app. Doctor can also list whether proot-distro is installed.",
 shortcutsTitle:"Shortcuts",shortcutsBody:"Works from any page. Typing in a field still types.",shortcutDock:"Focus command dock",shortcutClear:"Clear this console",shortcutStop:"Stop running job",shortcutTab:"Jump to a tab",shortcutList:"This list",close:"Close",
 back:"Back",carrierUnknown:"—",mainNav:"Main"
@@ -2208,7 +2210,7 @@ function bindTermuxFix(root) {
 // Sizes are remembered per screen. One finger still scrolls; nothing happens until a second finger lands.
 const ZOOM_TERM_MIN = 8, ZOOM_TERM_MAX = 32, ZOOM_PAGE_MIN = 0.65, ZOOM_PAGE_MAX = 2, ZOOM_PAGE_START = 0.8;
 function zoomIsSettings() { return view === "settings" || view === "support" || (view === "tools" && (more === "about" || more === "privacy" || more === "docs")); }
-function zoomIsMain() { return view === "home" || view === "diagnose" || view === "debug" || view === "build" || view === "plan" || view === "files" || view === "apis" || (view === "tools" && (more === "menu" || !more)); }
+function zoomIsMain() { return view === "home" || view === "diagnose" || view === "debug" || view === "build" || view === "plan" || view === "files" || (view === "tools" && (more === "menu" || !more)); }
 var ZOOM_MAIN = 0.96;
 function zoomKey(kind) { if (kind !== "term" && view === "home") return "home-page"; if (kind !== "term" && zoomIsMain()) return "main-pages"; if (kind !== "term" && zoomIsSettings()) return "settings-pages"; return view + (more && more !== "menu" ? "/" + more : ""); }
 /* 2.5.0: one page size for every page, sheet and settings screen (key m-fs-zoom-parallel), the same 0.8 start as every Meridian app;
@@ -2611,7 +2613,6 @@ function suggestBuilds() {
 function mark(name) {
   const n = String(name || "").toLowerCase();
   if (n === "go") return '<svg class="mark" viewBox="0 0 24 24"><path d="M4 12h14M13 7l5 5-5 5"/></svg>';
-  if (typeof APIS !== "undefined" && APIS.some(function (a) { return a[0].toLowerCase() === n; })) return '<svg class="mark" viewBox="0 0 24 24"><path d="M10 14a4 4 0 1 1 1-1h8v2h-2v2h-2v-2"/></svg>';
   const hit = [
     ["f-droid", '<path d="M12 4v10M8 10l4 4 4-4M6 19h12"/>'],
     ["llama", '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/>'],
@@ -2755,50 +2756,6 @@ function buildCommandPage() {
     ["Systems", ["Debian", "Ubuntu"]]
   ]);
 }
-// API platforms. Values checked on the providers' official pages on 15.11.2026 (Groq, OpenRouter, Google AI, xAI, OpenAI,
-// Anthropic, Cerebras, Mistral and NVIDIA docs). Fields: name, note, key page, base URL, default model, official limits page, band.
-const API_CHECKED = "Checked 15.11.2026";
-const APIS = [
-  ["Groq", "Free plan, no card. openai/gpt-oss-120b and qwen/qwen3.8-27b: 30 requests a minute, 1,000 a day, 8K tokens a minute and 200K a day, counted per organization; your own limits are on the Limits page of your console. Tools work, parallel tool calls do not. Groq says it keeps no prompts by default. Llama 3.3 70B, Llama 3.1 8B, Llama 4 Scout and Qwen3 32B are shut down.", "https://console.groq.com/keys", "https://api.groq.com/openai/v1", "openai/gpt-oss-120b", "https://console.groq.com/docs/rate-limits", "Free"],
-  ["Gemini", "Free tier on gemini-3.8-flash and the other Flash models. Google uses free-tier requests to improve its products; paid requests are not used. Free limits are shown only in AI Studio, on its Rate limits page. Paid: 0.75 USD per million tokens in and 3.75 out until 31.12.2026, then 1.50 and 7.50.", "https://aistudio.google.com/apikey", "https://generativelanguage.googleapis.com/v1beta/openai", "gemini-3.8-flash", "https://ai.google.dev/gemini-api/docs/rate-limits", "Free"],
-  ["OpenRouter", "Only models ending in :free are free: 20 requests a minute and 50 a day, or 1,000 a day once you have bought 10 USD of credits in total. Training depends on the provider behind each model. A model without :free bills you.", "https://openrouter.ai/settings/keys", "https://openrouter.ai/api/v1", "google/gemma-4-31b-it:free", "https://openrouter.ai/docs/api-reference/limits", "Free"],
-  ["Mistral", "Free mode, no card. Low limits per model, shown in Admin Console, Limits. Mistral's help page says requests on the free plan may be used to train its models; you can opt out in Admin Console, Privacy.", "https://console.mistral.ai", "https://api.mistral.ai/v1", "mistral-small-2603", "https://help.mistral.ai/en/articles/698531-why-am-i-hitting-api-rate-limits-and-how-do-i-increase-them", "Free"],
-  ["Cerebras", "Trial only, not free for good. Needs a card: a one-time 5 USD credit after you add a payment method, expiring 30 days later. Trial limits per model: 5 requests a minute and 1M tokens a day (gpt-oss-120b, qwen-3.8-27b). The trial context is smaller than the paid one.", "https://cloud.cerebras.ai", "https://api.cerebras.ai/v1", "gpt-oss-120b", "https://inference-docs.cerebras.ai/support/rate-limits", "Trial"],
-  ["NVIDIA NIM", "Prototyping and testing only, not for production. No card. Limits are shown only in your build.nvidia.com account; NVIDIA staff on its forum describe the free limit as 40 requests a minute, not raised for free accounts. OpenRouter lists NVIDIA as a provider that may train on data. Tool calling is not verified here.", "https://build.nvidia.com/settings", "https://integrate.api.nvidia.com/v1", "nvidia/nemotron-3-super-120b-a12b", "https://forums.developer.nvidia.com/t/nvidia-nim-faq/300317", "Prototyping"],
-  ["OpenAI", "Paid, no free tier for text models. gpt-6-luna: 0.10 USD per million tokens in, 0.50 out. The address is api.openai.com, not openai.com or chatgpt.com.", "https://platform.openai.com/api-keys", "https://api.openai.com/v1", "gpt-6-luna", "https://developers.openai.com/api/docs/pricing", "Paid"],
-  ["Grok (xAI)", "Paid: load credits in the xAI Console before the first request. grok-4.3: 1.25 USD per million tokens in, 2.50 out, 1M-token context; prompts of 200K tokens or more cost more. The address is api.x.ai, not grok.com or x.com. xAI (Grok) is not Groq.", "https://console.x.ai", "https://api.x.ai/v1", "grok-4.3", "https://docs.x.ai/developers/rate-limits", "Paid"],
-  ["Anthropic", "Paid. claude-haiku-5-5: from 0.10 USD per million tokens in, 0.50 out. The address is api.anthropic.com, not claude.ai.", "https://console.anthropic.com/settings/keys", "https://api.anthropic.com/v1", "claude-haiku-5-5", "https://platform.claude.com/docs/en/models/overview", "Paid"],
-  ["Custom", "Any https address that speaks the OpenAI chat API or Anthropic. Write the address, the model, and the key yourself.", "", "", "", "", "Other"]
-];
-/** Groq models that were shut down; a saved one is moved to the current default. */
-const GROQ_GONE = ["llama-3.3-70b-versatile", "llama-3.1-8b-instant", "meta-llama/llama-4-scout-17b-16e-instruct", "qwen/qwen3-32b"];
-function apisPage() {
-  if (openCmd !== "") {
-    const a = APIS[Number(openCmd)];
-    if (a && a[0] === "Custom") return '<div class="stack"><button class="ghost" type="button" id="shelfback">' + esc(t("back")) + '</button>' + keyPage() + '</div>';
-    if (a) {
-      const savedKey = apiSecret();
-      const current = apiBase() === normalizeBase(a[3]);
-      const model = current && apiModel() ? apiModel() : a[4];
-      return '<div class="stack"><button class="ghost" type="button" id="shelfback">' + esc(t("back")) + '</button><article class="plate stack"><b>' + esc(a[0]) + (current ? '<span class="probadge">IN USE</span>' : "") + '</b><p class="muted">' + esc(a[1]) + '</p><pre>' + esc(a[3]) + '</pre><label class="muted" for="apimodel">Model</label><input id="apimodel" value="' + esc(model) + '" autocapitalize="off" aria-label="Model name" /><label class="muted" for="apikey">Key</label><input id="apikey" type="password" inputmode="text" placeholder="Paste the key" autocomplete="off" value="' + esc(current ? savedKey : "") + '" /><button class="ghost" type="button" data-open="' + esc(a[2]) + '">Get a key</button>' + (a[5] ? '<button class="ghost" type="button" data-open="' + esc(a[5]) + '">Official limits</button>' : "") + '<button class="btn" type="button" id="useapi">Save and open Plan</button><p class="muted">' + esc(API_CHECKED) + '</p><p class="muted" id="keystatus"></p></article></div>';
-    }
-  }
-  const items = APIS.map(function (a) { return [a[0], a[1], a[2], ""]; });
-  const using = apiSecret() ? '<p class="muted">' + esc(apiModel()) + '</p>' : "";
-  return using + bands("API Platforms", items, [["Free", ["Groq", "Gemini", "OpenRouter", "Mistral"]], ["Trial, needs a card", ["Cerebras"]], ["Prototyping only", ["NVIDIA NIM"]], ["Paid", ["OpenAI", "Grok (xAI)", "Anthropic"]], ["Other", ["Custom"]]]) + '<p class="muted">' + esc(API_CHECKED) + '. Limits change; each platform links its official limits page.</p>';
-}
-function keyPage() {
-  const key = apiSecret();
-  const base = apiBase() || "https://api.groq.com/openai/v1";
-  const model = apiModel() || "openai/gpt-oss-120b";
-  const providers = APIS.filter(function (a) { return a[3]; }).map(function (a) { return [a[0], a[3], a[4]]; });
-  let chips = '<div class="chips">';
-  providers.forEach(function (p) {
-    chips += '<button class="ghost" type="button" data-prov="' + esc(p[1]) + '" data-mod="' + esc(p[2]) + '">' + esc(p[0]) + '</button>';
-  });
-  chips += "</div>";
-  return '<div class="stack">' + chips + '<input id="k-base" value="' + esc(base) + '" placeholder="API address" aria-label="API address" autocapitalize="off" /><input id="k-model" value="' + esc(model) + '" placeholder="model name" aria-label="Model name" autocapitalize="off" /><input id="k-key" type="password" value="' + esc(key) + '" placeholder="API key" aria-label="API key" autocomplete="off" /><button class="btn" type="button" id="savekey">Save on this phone</button><button class="ghost danger" type="button" id="forgetkey">Forget the key</button><p class="muted" id="keystatus"></p></div>';
-}
 // Links, one topic per group. Every link sits in exactly one group.
 const LINK_LIB = [{"id": "termux", "items": [["Termux website", "https://termux.dev", "The official home of Termux, the Linux terminal for Android."], ["Termux on F-Droid", "https://f-droid.org/packages/com.termux/", "The recommended place to install Termux. The Play Store build is outdated."], ["Termux:API on F-Droid", "https://f-droid.org/packages/com.termux.api/", "Add-on that lets Termux read the battery, sensors and other phone features."], ["Termux Wiki", "https://wiki.termux.dev", "Community guides for packages, storage, permissions and common errors."], ["Termux app source", "https://github.com/termux/termux-app", "Source code, releases and issue tracker of the Termux app."], ["Termux packages", "https://github.com/termux/termux-packages", "Build recipes for every package that pkg can install."]]}, {"id": "android", "items": [["Android source (AOSP)", "https://source.android.com", "The Android Open Source Project: the public code and docs every Android phone is built from."], ["Android Developers", "https://developer.android.com", "Google's official guides and API reference for building Android apps."], ["Android Code Search", "https://cs.android.com", "Search and read the whole Android source code in the browser."], ["LineageOS", "https://lineageos.org", "A free, open Android system for many phones that no longer get updates."], ["GrapheneOS", "https://grapheneos.org", "A privacy and security focused Android system for Pixel phones."], ["XDA", "https://www.xda-developers.com", "The largest forum and news site for Android modding, ROMs and root."], ["Shizuku", "https://shizuku.rikka.app", "Lets apps use system APIs through adb rights, without root."]]}, {"id": "stores", "items": [["Play Store", "https://play.google.com/store", "Google's app store, preinstalled on most Android phones."], ["F-Droid", "https://f-droid.org/", "A catalog of free and open source Android apps, built from their source."], ["Galaxy Store", "https://galaxystore.samsung.com", "Samsung's app store for Galaxy phones, watches and themes."], ["Huawei AppGallery", "https://appgallery.huawei.com", "Huawei's app store, the main store on Huawei phones without Google services."], ["Aptoide", "https://en.aptoide.com", "An independent Android app store run by its community of stores."], ["Uptodown", "https://en.uptodown.com", "An app download site with older versions of many apps."], ["Accrescent", "https://accrescent.app", "A newer app store focused on privacy and signed, verified updates."]]}, {"id": "linux", "items": [["The Linux Kernel Archives", "https://www.kernel.org", "The official home of the Linux kernel, the core every Android phone runs on."], ["Kernel documentation", "https://docs.kernel.org", "The kernel's own manual: memory, scheduling, power and drivers."], ["ZRAM", "https://docs.kernel.org/admin-guide/blockdev/zram.html", "How the kernel compresses memory in RAM so more apps fit. Android uses it as swap."], ["Debian", "https://www.debian.org", "A stable, community-run Linux distribution. Linux distro can install it in Termux."], ["Debian Wiki", "https://wiki.debian.org", "Debian's community guides and how-tos."], ["Ubuntu", "https://ubuntu.com", "A popular Linux distribution based on Debian."], ["Fedora", "https://fedoraproject.org", "A Linux distribution with new software, backed by Red Hat."], ["Arch Linux", "https://archlinux.org", "A lightweight, rolling-release Linux distribution."], ["ArchWiki", "https://wiki.archlinux.org", "Detailed Linux how-tos that help on almost any distribution."], ["Alpine Linux", "https://alpinelinux.org", "A very small Linux distribution, common in containers."], ["man pages", "https://man7.org/linux/man-pages/", "The reference manual for Linux commands and system calls."], ["Bash manual", "https://www.gnu.org/software/bash/manual/", "The GNU Bash shell manual: syntax, variables and scripts."], ["GNU Project", "https://www.gnu.org", "The free software project behind Bash, coreutils and most shell tools."], ["tldr pages", "https://tldr.sh", "Short, practical examples for common commands."], ["Explainshell", "https://explainshell.com", "Paste a command and see what each part does."]]}, {"id": "code", "items": [["GitHub", "https://github.com", "The largest host for code repositories and open source projects."], ["GitLab", "https://gitlab.com", "Code hosting with built-in CI pipelines."], ["Codeberg", "https://codeberg.org", "Non-profit, community-run code hosting."], ["Git", "https://git-scm.com", "The version control tool behind GitHub, GitLab and Codeberg."], ["Python", "https://www.python.org", "The Python language: downloads and news."], ["Python docs", "https://docs.python.org", "The official Python tutorial and library reference."], ["PyPI", "https://pypi.org", "The Python package index that pip installs from."], ["Node.js", "https://nodejs.org", "JavaScript outside the browser, for tools and servers."], ["npm", "https://www.npmjs.com", "The package registry for Node.js."], ["Rust", "https://www.rust-lang.org", "A fast, memory-safe systems language."], ["crates.io", "https://crates.io", "The package registry for Rust."], ["Go", "https://go.dev", "Google's simple, fast language for tools and servers."], ["Kotlin", "https://kotlinlang.org", "The main language for modern Android apps."], ["LLVM and Clang", "https://llvm.org", "The compiler toolchain Termux uses for C and C++."], ["CMake", "https://cmake.org", "The build system used by llama.cpp and many C and C++ projects."]]}, {"id": "database", "items": [["SQLite", "https://sqlite.org", "A database in a single file. Android apps use it, and Termux has it."], ["PostgreSQL", "https://www.postgresql.org", "A powerful open source SQL database server."], ["MySQL", "https://www.mysql.com", "A widely used SQL database server from Oracle."], ["MongoDB", "https://www.mongodb.com", "A document database that stores JSON-like records."], ["Redis", "https://redis.io", "A very fast in-memory key-value store and cache."], ["Microsoft SQL Server", "https://www.microsoft.com/sql-server", "Microsoft's SQL database server."], ["Oracle Database", "https://www.oracle.com/database/", "Oracle's enterprise database."]]}, {"id": "models", "items": [["llama.cpp", "https://github.com/ggml-org/llama.cpp", "Runs language models on the CPU or GPU of this phone."], ["Hugging Face", "https://huggingface.co", "The main hub for downloading open models and datasets."], ["GGUF", "https://huggingface.co/docs/hub/gguf", "The model file format llama.cpp loads."], ["Qwen", "https://qwen.ai", "The Qwen model family."], ["Ollama", "https://ollama.com", "A simple way to download and run local models on a computer."], ["PyTorch", "https://pytorch.org", "The framework most open models are trained with."]]}, {"id": "knowledge", "items": [["Wikipedia", "https://www.wikipedia.org", "The free encyclopedia in hundreds of languages."], ["Wiktionary", "https://www.wiktionary.org", "A free dictionary with meanings, translations and pronunciation."], ["arXiv", "https://arxiv.org", "Free preprints of research papers in physics, math and computer science."], ["Google Scholar", "https://scholar.google.com", "Search engine for academic papers and citations."], ["Semantic Scholar", "https://www.semanticscholar.org", "AI-assisted search for scientific papers."], ["MDN Web Docs", "https://developer.mozilla.org", "The reference for HTML, CSS and JavaScript."], ["Internet Archive", "https://archive.org", "Archived web pages, books, software and media, with the Wayback Machine."], ["Project Gutenberg", "https://www.gutenberg.org", "Tens of thousands of free public domain ebooks."], ["OpenStreetMap", "https://www.openstreetmap.org", "A free, editable map of the world."]]}, {"id": "education", "items": [["MIT OpenCourseWare", "https://ocw.mit.edu", "Free lecture notes, videos and exams from MIT courses."], ["Harvard CS50", "https://cs50.harvard.edu", "Harvard's free introduction to computer science and programming."], ["Stanford Online", "https://online.stanford.edu", "Courses and programs from Stanford University, many free."], ["Khan Academy", "https://www.khanacademy.org", "Free lessons in math, science and computing for every level."], ["Coursera", "https://www.coursera.org", "Online courses from universities and companies."], ["edX", "https://www.edx.org", "University courses online, founded by Harvard and MIT."], ["OpenLearn", "https://www.open.edu/openlearn", "Free courses from The Open University."], ["freeCodeCamp", "https://www.freecodecamp.org", "Free, self-paced lessons in web development and programming."]]}, {"id": "societies", "items": [["IEEE", "https://www.ieee.org", "The largest technical professional society, for electronics and computing."], ["ACM", "https://www.acm.org", "The Association for Computing Machinery, the main computing society."], ["Linux Foundation", "https://www.linuxfoundation.org", "The non-profit that supports Linux and many open source projects."], ["Free Software Foundation", "https://www.fsf.org", "The non-profit behind GNU and the GPL licence."], ["Open Source Initiative", "https://opensource.org", "Defines what counts as open source and approves licences."], ["W3C", "https://www.w3.org", "Writes the web standards: HTML, CSS and accessibility."], ["IETF", "https://www.ietf.org", "Writes the internet protocols: TCP/IP, HTTP and more."], ["ISO", "https://www.iso.org", "The International Organization for Standardization."], ["Unicode", "https://home.unicode.org", "Defines how text and emoji are encoded in every language."], ["RISC-V International", "https://riscv.org", "The open CPU instruction set and its standards body."]]}, {"id": "web", "items": [["Google", "https://www.google.com", "The most used web search engine."], ["DuckDuckGo", "https://duckduckgo.com", "A search engine that does not track you."], ["Brave", "https://brave.com", "A browser with built-in ad blocking, and Brave Search."], ["Firefox", "https://www.mozilla.org/firefox/", "Mozilla's open source browser for Android and computers."], ["Tor Project", "https://www.torproject.org", "Tor Browser and the Tor network for anonymous browsing."], ["Chromium", "https://www.chromium.org", "The open source project behind Chrome, Brave and Edge."]]}, {"id": "comms", "items": [["Telegram", "https://telegram.org", "A cloud messaging app with groups and channels."], ["Signal", "https://signal.org", "An end-to-end encrypted messaging app."], ["Proton Mail", "https://proton.me/mail", "Encrypted email based in Switzerland."], ["Gmail", "https://mail.google.com", "Google's email service."], ["X", "https://x.com", "The social network formerly called Twitter."], ["Mastodon", "https://joinmastodon.org", "A decentralized social network you can join on many servers."], ["Reddit", "https://www.reddit.com", "Communities and discussions on almost any topic."], ["Discord", "https://discord.com", "Voice, video and text chat for communities."], ["Stack Overflow", "https://stackoverflow.com", "Questions and answers for programming problems."], ["Hacker News", "https://news.ycombinator.com", "Tech and startup news, voted by readers."], ["Lobsters", "https://lobste.rs", "A small, focused link site about computing."]]}, {"id": "office", "items": [["Google Sheets", "https://www.google.com/sheets/about/", "Google's online spreadsheets."], ["Google Docs", "https://www.google.com/docs/about/", "Google's online documents."], ["LibreOffice", "https://www.libreoffice.org", "A free office suite: Writer, Calc and Impress."], ["ONLYOFFICE", "https://www.onlyoffice.com", "An office suite compatible with Word, Excel and PowerPoint files."], ["FFmpeg", "https://ffmpeg.org", "Converts and remuxes audio and video. Termux can install it."], ["VLC", "https://www.videolan.org", "A free player for almost any audio or video file."], ["yt-dlp", "https://github.com/yt-dlp/yt-dlp", "Downloads videos and audio from many sites. Media box uses it."], ["GIMP", "https://www.gimp.org", "A free image editor."]]}];
 const LINKLIB_I18N = {"en": {"ls_termux": "Termux", "lp_termux": "The terminal app Parallel talks to: where to get it, its add-ons and its documentation.", "ls_android": "Android", "lp_android": "How Android is built, the official developer docs, and open systems and tools for your phone.", "ls_stores": "Stores", "lp_stores": "App stores for Android, from the big ones to open source catalogs.", "ls_linux": "Linux, kernel and shell", "lp_linux": "The Linux kernel and its memory features, the main distributions, and help for the command line.", "ls_code": "Code and languages", "lp_code": "Where code is written, hosted and run. Repositories, version control and platform documentation for putting any language into practice.", "ls_database": "Database", "lp_database": "Database engines, from a single file on the phone to large servers.", "ls_models": "AI and models", "lp_models": "Run language models on the phone: the runtime, the model files and the frameworks behind them.", "ls_knowledge": "Knowledge and reference", "lp_knowledge": "Encyclopedias, research papers, technical references and archives of books and the web.", "ls_education": "Education", "lp_education": "Open courses from universities and schools, most of them free to follow.", "ls_societies": "Societies and standards", "lp_societies": "Professional societies, open source foundations and the bodies that write the standards computers use.", "ls_web": "Web, search and browsers", "lp_web": "Search engines and web browsers, including private and anonymous ones.", "ls_comms": "Communication and community", "lp_comms": "Messaging, mail and social networks, plus the forums where people answer technical questions.", "ls_office": "Office and media", "lp_office": "Documents, spreadsheets and tools for audio, video and images."}};
@@ -2840,7 +2797,7 @@ function docsPage() {
   return '<div class="doclist">'
     + row("setup", "Getting Started", "How to bond with Termux", "Install F-Droid, then Termux from F-Droid, not Play. Come back and press Connect. If Android says permission denied, it is asking for the Termux command permission. Allow it. That is not a ban. When the line says Connected, Setup moves to the end of Termux.", jump("data-go", "setup", "Open Setup"))
     + row("doctor", "Troubleshooting", "Reading logs and solving errors", "Fix recipes read this phone and the Termux shell. Permission denied is the Termux command permission. A stuck package installer can be released from the console. On Android 14 and newer, Phantom processes turns off the child-process monitor through Shizuku or adb, with no root. APK assets stay as installed.", jump("data-more", "doctor", "Open Doctor"))
-    + row("key", "API configuration", "Keys stay on this phone", "Up to 32 API platforms can be saved. A key is encrypted with the Android Keystore into files/api-platforms.bin. It is not kept in SharedPreferences. It is sent only when you press Plan. The address must start with https://.", jump("data-go", "apis", "Open API Platforms"))
+    + row("key", "Online models", "Set up in Chat", "Chat is the one home for API platforms: it keeps the keys, encrypted with the Android Keystore, and the provider and model you chose. Parallel sends the question through Chat and gets the answer, never a key.", jump("data-openchat", "1", "Open Chat"))
     + row("command", "Termux setup guide", "Prerequisites and commands", "Termux comes from F-Droid. Setup copies the bond line and walks the first packages. Commands run in Termux on this phone. Nothing runs until you press Run.", jump("data-go", "setup", "Open Setup"))
     + '</div>';
 }
@@ -2851,7 +2808,7 @@ function privacyPage() {
   return '<div class="stack"><h2 class="policyhead">Your data is your own</h2>'
     + card("1", "Zero servers and accounts", "Parallel has no account and no server of its own. Files, client data and keys stay on this handset. We cannot view, store, or access them.")
     + card("2", "Termux bonding", "Commands run in Termux on this phone. There is no relay. You read a command before it runs.")
-    + card("3", "Encrypted keys", "API keys stay on this phone, encrypted with the Android Keystore into files/api-platforms.bin. They are not stored in SharedPreferences. A key is sent only when you press Plan.")
+    + card("3", "Keys stay in Chat", "API keys live only in Meridian Chat, encrypted with the Android Keystore. Parallel never holds one: it sends the question to Chat, and Chat sends it to the provider you chose there.")
     + card("4", "Support mail", "Support mail is manual. The message contains only what you choose to write.")
     + '</div>';
 }
@@ -3590,6 +3547,12 @@ function bindPhone() {
   if (phoneTimer) clearInterval(phoneTimer);
   phoneTimer = setInterval(function () { if (!document.hidden) phMonTick(); }, 2000); phMonTick();   /* Core shell readings only while on screen */
 }
+/* 3.0.00: the online model Parallel uses is Chat's online seat; it is chosen and keyed in Chat only */
+function cloudLine() {
+  const s = FamilyCloud.seat();
+  return '<article class="plate cloudline"><b>Online model</b><p class="muted">' + esc(s.ok ? s.name + " · " + s.model + ", set up in Chat and asked through Chat" : (s.why || "Set up an online model in Chat.")) + '</p>'
+    + '<button class="ghost" type="button" data-openchat="1">Open Chat</button></article>';
+}
 function toolsPage() {
   if (more !== "menu") {
     const pages = { recipes: function () { return window.ParallelLab ? ParallelLab.recipesHtml() : ""; }, repro: function () { return window.ParallelLab ? ParallelLab.reproHtml() : ""; }, doctor: doctorPage, phone: phonePage, commands: commandsPage, fixes: fixesPage, links: linksPage, about: aboutPage, docs: docsPage, privacy: privacyPage, support: supportPage, pc: pcPage, language: languagePage, desk: deskPage, modelfit: modelFitPage, extensions: extensionsPage, clients: clientsPage };
@@ -3599,7 +3562,7 @@ function toolsPage() {
   }
   // Order: Work, Agent, Library.
   function tile(target, icon, label) { return homeTile("more", target, icon, label); }
-  let html = '<div class="desk">'
+  let html = '<div class="desk">' + cloudLine()
     + '<p class="sec work">' + esc(t("work")) + '</p>' + '<p class="deskhint">' + esc(t("termuxWorkD")) + '</p><div class="grid">'
     + homeTile("go", "files", "Files", t("files"))
     + homeTile("go", "console", "Console", t("console"))
@@ -3634,10 +3597,6 @@ function windowTitle() {
   if (view === "diagnose") return t("titleDiag");
   if (view === "debug") return "Debugger";
   if (view === "support") return "Support";
-  if (view === "apis") {
-    if (openCmd !== "" && APIS[Number(openCmd)]) return APIS[Number(openCmd)][0];
-    return t("titleKeys");
-  }
   if (view === "settings") return t("titleSettings");
   if (view === "tools") {
     const titles = { doctor: "doctorName", phone: "phoneName", fixes: "titleDoctor", commands: "titleCommands", links: "titleLinks", about: "titleAbout", support: "titleSupport", pc: "titleLinux", language: "language", desk: "deskName", modelfit: "parModelFit", extensions: "parExtensions", clients: "parClients" };
@@ -3703,7 +3662,7 @@ function commandScreen() {
 }
 function render() {
   const main = document.getElementById("main");
-  const map = { home: homePage, build: buildPage, diagnose: diagnosePage, debug: debugPage, plan: planPage, key: keyPage, apis: apisPage, tools: toolsPage, console: consoleView, files: filesPage, setup: setupPage, support: supportPage, settings: settingsPage };
+  const map = { home: homePage, build: buildPage, diagnose: diagnosePage, debug: debugPage, plan: planPage, tools: toolsPage, console: consoleView, files: filesPage, setup: setupPage, support: supportPage, settings: settingsPage };
   const place = [view, more, openCmd, editing ? "1" : "0", cwd || "", String(sessionIx), selectMode ? "1" : "0"].join(":");
   const same = place === window.__place;
   window.__sameRender = same;
@@ -3731,7 +3690,7 @@ function render() {
   const kbOn = document.body.classList.contains("kbopen");
   document.body.className = (view === "console" ? "console" : "") + (imeOn ? " ime" : "") + (typingOn ? " typing-focus" : "") + (kbOn ? " kbopen" : "");
   document.getElementById("dock").className = view === "console" ? "on" : "";
-  const tab = (view === "setup" || view === "tools" || view === "support" || view === "settings") ? "tools" : view === "key" ? "apis" : view === "build" ? "plan" : view;
+  const tab = (view === "setup" || view === "tools" || view === "support" || view === "settings") ? "tools" : view === "build" ? "plan" : view;
   document.querySelectorAll("nav button").forEach(function (b) {
     const name = b.getAttribute("data-view");
     b.className = name === tab ? "on" : "";
@@ -3864,7 +3823,7 @@ function typingInField(e) {
   const tag = t && t.tagName;
   return tag === "INPUT" || tag === "TEXTAREA" || (t && t.isContentEditable);
 }
-const NAV_TABS = ["home", "build", "plan", "console", "files", "apis", "tools"];
+const NAV_TABS = ["home", "build", "plan", "console", "files", "tools"];
 function onKeys(e) {
   if (e.key === "Escape") {
     const cheat = document.getElementById("cheat");
@@ -4136,6 +4095,7 @@ function bind() {
       goNav({ view: next, more: next === "tools" ? "menu" : more, openCmd: "", editing: false });
     };
   });
+  document.querySelectorAll("[data-openchat]").forEach(function (b) { b.onclick = function () { try { MeridianPhone.openApp("com.meridian.chat"); } catch (e) { toast("Open Meridian Chat."); } }; });
   document.querySelectorAll("[data-go]").forEach(function (b) {
     b.onclick = function () {
       closeSetMenu();
@@ -4229,64 +4189,6 @@ function bind() {
       if (bond === "setup" || bond === "missing") openFirstConnect();
     };
   }
-  const savekey = document.getElementById("savekey");
-  if (savekey) savekey.onclick = function () {
-    const base = document.getElementById("k-base").value.trim();
-    const note = document.getElementById("keystatus");
-    if (base && !/^https:\/\//i.test(base)) {
-      const msg = "The address must start with https://";
-      if (note) note.textContent = msg;
-      toast(msg);
-      return;
-    }
-    const result = rememberPlatform(base, document.getElementById("k-model").value.trim(), document.getElementById("k-key").value.trim());
-    if (result !== "ok") {
-      if (note) note.textContent = result;
-      return;
-    }
-    savekey.textContent = "Saved";
-    if (note) note.textContent = "Saved on this phone.";
-    toast("Saved on this phone.");
-  };
-  const forgetkey = document.getElementById("forgetkey");
-  if (forgetkey) forgetkey.onclick = function () {
-    mfConfirm("Forget the saved API key?", { ok: "Forget", danger: true }).then(function (ok) {
-      if (!ok) return;
-      platforms.active = { base: "", model: "", key: "" };
-      platforms.items = [];
-      const result = persistPlatforms();
-      if (result !== "ok") return;
-      toast("The key is gone.");
-      render();
-    });
-  };
-  document.querySelectorAll("[data-prov]").forEach(function (b) {
-    b.onclick = function () {
-      const base = document.getElementById("k-base");
-      const model = document.getElementById("k-model");
-      if (base) base.value = b.getAttribute("data-prov");
-      if (model) model.value = b.getAttribute("data-mod");
-    };
-  });
-  const useapi = document.getElementById("useapi");
-  if (useapi) useapi.onclick = function () {
-    const a = APIS[Number(openCmd)];
-    if (!a) return;
-    const typed = document.getElementById("apikey");
-    const key = typed ? typed.value.trim() : "";
-    if (!key) {
-      useapi.textContent = "Paste the key first.";
-      return;
-    }
-    const mEl = document.getElementById("apimodel");
-    const result = rememberPlatform(a[3], (mEl && mEl.value.trim()) || a[4], key);
-    if (result !== "ok") {
-      const note = document.getElementById("keystatus");
-      if (note) note.textContent = result;
-      return;
-    }
-    goNav({ view: "plan", more: "menu", openCmd: "" });
-  };
   const goalBox = document.getElementById("goal");
   if (goalBox) {
     goalBox.oninput = function () {
@@ -5466,57 +5368,6 @@ function bindScheduler() {
   document.querySelectorAll("#schedcard [data-open]").forEach(function (b) { b.onclick = function () { try { MeridianPhone.open(b.getAttribute("data-open")); } catch (e) {} }; });
   document.querySelectorAll("[data-stopjob]").forEach(function (b) { b.onclick = function () { stopScheduled(b.getAttribute("data-stopjob")); }; });
 }
-let platforms = { active: { base: "", model: "", key: "" }, items: [] };
-function normalizeBase(base) {
-  base = String(base || "").trim();
-  if (!/^https:\/\//i.test(base)) return base;
-  base = base.replace(/\/+$/, "").replace(/\/chat\/completions$/i, "").replace(/\/messages$/i, "");
-  if (/^https:\/\/api\.openai\.com$/i.test(base)) return "https://api.openai.com/v1";
-  if (/^https:\/\/api\.groq\.com$/i.test(base)) return "https://api.groq.com/openai/v1";
-  if (/^https:\/\/openrouter\.ai$/i.test(base)) return "https://openrouter.ai/api/v1";
-  if (/^https:\/\/api\.anthropic\.com$/i.test(base)) return "https://api.anthropic.com/v1";
-  if (/^https:\/\/generativelanguage\.googleapis\.com$/i.test(base)) return "https://generativelanguage.googleapis.com/v1beta/openai";
-  return base;
-}
-function apiBase() {
-  return normalizeBase(platforms.active && platforms.active.base);
-}
-function apiModel() {
-  return String((platforms.active && platforms.active.model) || "");
-}
-function apiSecret() {
-  return String((platforms.active && platforms.active.key) || "");
-}
-function persistPlatforms() {
-  let result = "ok";
-  try {
-    result = String(MeridianPhone.savePlatforms(JSON.stringify(platforms)) || "ok");
-  } catch (e) {
-    result = "Could not save the platform.";
-  }
-  if (result !== "ok") toast(result);
-  return result;
-}
-function rememberPlatform(base, model, key) {
-  const item = { base: normalizeBase(base), model: String(model || "").trim(), key: String(key || "").trim() };
-  const cap = 32;
-  const items = (platforms.items || []).filter(function (it) {
-    return !(it && normalizeBase(it.base) === item.base && String(it.model || "") === item.model);
-  });
-  items.unshift(item);
-  platforms.active = item;
-  platforms.items = items.slice(0, cap);
-  return persistPlatforms();
-}
-function bootPlatforms() {
-  let raw = "{}";
-  try { if (typeof MeridianPhone !== "undefined" && MeridianPhone.loadPlatforms) raw = MeridianPhone.loadPlatforms() || "{}"; } catch (e) { raw = "{}"; }
-  let parsed = null;
-  try { parsed = JSON.parse(raw); } catch (e) { parsed = null; }
-  platforms = parsed && typeof parsed === "object" ? parsed : { active: { base: "", model: "", key: "" }, items: [] };
-  if (!platforms.active || typeof platforms.active !== "object") platforms.active = { base: "", model: "", key: "" };
-  if (!Array.isArray(platforms.items)) platforms.items = [];
-}
 function showPlanNote(text) {
   const box = document.getElementById("steps");
   if (!box) return;
@@ -5538,28 +5389,23 @@ function planOnline() {
     showPlanNote("Write a job first.");
     return;
   }
-  const key = apiSecret();
   const known = localPlan(goal);
   if (known) {
     showSteps(known);
     return;
   }
-  if (!key) {
-    showPlanNote("No built-in recipe for that, and no API platform is saved.");
+  /* 3.0.00: the online model is Chat's online seat, asked through Chat (meridian-cloud.js); Parallel holds no key */
+  const seat = FamilyCloud.seat();
+  if (!seat.ok) {
+    showPlanNote("No built-in recipe for that. " + (seat.why || "Set up an online model in Chat."));
     toast("No recipe for that.");
     return;
   }
-  const base = apiBase();
-  let model = apiModel() || "openai/gpt-oss-120b";
-  if (/api\.groq\.com/.test(base) && GROQ_GONE.indexOf(model) >= 0) {
-    model = "openai/gpt-oss-120b";
-    if (platforms.active) platforms.active.model = model;
-    persistPlatforms();
-  }
-  if (box) box.innerHTML = "<p class='muted'>Sending to " + esc(base) + "…</p>";
+  const old = document.getElementById("planans"); if (old) old.remove();
+  if (box) box.innerHTML = "<p class='muted'>Asking " + esc(seat.name + " · " + seat.model) + " through Chat…</p>";
   const planBtn = document.getElementById("plan");
   if (planBtn) { planBtn.disabled = true; planBtn.textContent = "Thinking…"; }
-  const ticket = String(Date.now()) + Math.random().toString(16).slice(2);
+  const ticket = "plan" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   askTicket = ticket;
   const finish = function (raw) {
     if (askTicket !== ticket) return;
@@ -5585,39 +5431,16 @@ function planOnline() {
       if (box) box.innerHTML = "<p class='muted'>The reply had no answer.</p>";
       return;
     }
-    if (box) box.innerHTML = html;
-    if (steps.length) {
-      const hold = document.createElement("div");
-      hold.id = "steps";
-      box.appendChild(hold);
-      showSteps(steps);
-    }
+    /* the answer sits just above the steps, so re-drawing the steps while they run keeps it */
+    if (box && html) box.insertAdjacentHTML("beforebegin", '<div id="planans">' + html + '</div>');
+    if (steps.length) showSteps(steps);
+    else if (box) box.innerHTML = "";
   };
-  askWaits[ticket] = finish;
-  setTimeout(function () {
-    if (askTicket !== ticket) return;
-    askTicket = ""; delete askWaits[ticket];
-    const btn = document.getElementById("plan");
-    if (btn) { btn.disabled = false; btn.textContent = "Write the steps"; }
-    showPlanNote("The platform did not answer.");
-  }, 25000);
-  let started = false;
   /* 2026-11-12: the online model gets the one-line Meridian agent layer before the job */
   const ask = (window.pmAgent ? window.pmAgent("mini") + "\n" : "") + (window.pmPlanCardsText ? window.pmPlanCardsText() : "") + goal;   /* + proven library cards for this job */
-  try { MeridianPhone.askNetStart(ticket, base, key, model, ask); started = true; } catch (e) { started = false; }
-  if (!started) {
-    // Older bridge without askNetStart: fall back to the blocking call.
-    setTimeout(function () {
-      let raw = "";
-      try { raw = MeridianPhone.askNet(base, key, model, ask); } catch (e) { raw = ""; }
-      finish(raw);
-    }, 40);
-  }
+  FamilyCloud.ask(ask, { id: ticket, timeoutMs: 60000 }).then(finish);
 }
 let askTicket = "";
-/* online answers come back through window.onAskDone(ticket, raw); each asker waits on its own ticket */
-const askWaits = {};
-window.onAskDone = function (t, raw) { const f = askWaits[t]; if (!f) return; delete askWaits[t]; f(raw); };
 function openSheet(kind) {
   const el = document.getElementById("sheet");
   if (!el) return;
@@ -5666,7 +5489,6 @@ const PARALLEL_I18N = {"en": {"navHome": "Home", "titleHome": "Parallel", "navTe
 // Languages without a Parallel translation get the English text for these keys, never the old Meridian wording.
 Object.keys(I18N).forEach(function (l) { EXTRA[l] = Object.assign(EXTRA[l] || {}, PARALLEL_I18N[l] || PARALLEL_I18N.en); });
 readPrefs();
-bootPlatforms();
 applySkin();
 if (window.matchMedia) {
   try {
@@ -5693,8 +5515,13 @@ if (cheatclose) cheatclose.onclick = function () { showCheat(false); };
 const cheatbox = document.getElementById("cheat");
 if (cheatbox) cheatbox.addEventListener("click", function (e) { if (e.target === cheatbox) showCheat(false); });
 try {
-  const startParams = new URLSearchParams(location.search);
-  if (startParams.get("view") === "apis") view = "apis";
+  /* 3.0.00: API platforms saved in Parallel before 3.0.00 move into Chat once; Parallel's file is emptied only when all moved */
+setTimeout(function () {
+  const r = FamilyCloud.move();
+  if (r.moved.length) toast("Moved to Chat: " + r.moved.join(", ") + ". Online models are set up in Chat now.");
+  else if (r.failed.length) toast("Your saved API key stays here until Meridian Chat can take it.");
+}, 1500);
+const startParams = new URLSearchParams(location.search);
 } catch (e) {}
 document.addEventListener("DOMContentLoaded", function () { render(); }, { once: true });   /* every script is loaded by then */
 /* the Meridian emblem (M + Earth, brand/README.md): the metal one; the flat one on the light theme */
@@ -7048,25 +6875,18 @@ familyRunCheck();
   }
   var askOnline = safe(function () {
     if (!ctx) return;
-    if (!apiSecret()) { toastMsg("Save an API platform first (Tools > API Platforms)."); ctx.note = "No API platform is saved, so the online model cannot be asked."; ctx.cards = []; paint(); return; }
-    ctx.busy = true; ctx.note = "Asking the online model\u2026"; ctx.cards = []; paint();
+    var seat = FamilyCloud.seat();
+    if (!seat.ok) { toastMsg(seat.why || "Set up an online model in Chat."); ctx.note = "No online model: " + (seat.why || "set one up in Chat."); ctx.cards = []; paint(); return; }
+    ctx.busy = true; ctx.note = "Asking " + seat.name + " through Chat\u2026"; ctx.cards = []; paint();
     var phrase = ctx.phrase, block = ctx.block;
-    var ticket = "asst" + Date.now() + Math.random().toString(16).slice(2), done = false;
     var goal = (window.pmAgent ? window.pmAgent("mini") + "\n" : "") + "Termux on Android, no root. Return exactly ONE shell command line in steps[0] (no explanation inside it) that does this: " + phrase + ". If it needs a package, check with dpkg -s first and install only if missing.";
-    function finish(raw) {
-      if (done) return; done = true; delete askWaits[ticket];
+    FamilyCloud.ask(goal, { timeoutMs: 45000 }).then(function (raw) {
       if (!ctx || ctx.block !== block) return;
       var j = null; try { j = JSON.parse(raw); } catch (e) {}
       if (!j || j.error) { ctx.busy = false; ctx.note = (j && j.error) ? String(j.error) : "The online model did not answer."; paint(); return; }
       var s = (j.steps && j.steps[0]) || ""; if (s && typeof s === "object") s = s.cmd || s.command || "";
       showSuggestion(cleanCmd(s), "the online model");
-    }
-    askWaits[ticket] = finish;
-    setTimeout(function () { if (!done) { done = true; delete askWaits[ticket]; if (ctx && ctx.block === block) { ctx.busy = false; ctx.note = "The online model did not answer in time."; paint(); } } }, 30000);
-    var base = apiBase(), model = apiModel() || "openai/gpt-oss-120b";
-    var started = false;
-    try { MeridianPhone.askNetStart(ticket, base, apiSecret(), model, goal); started = true; } catch (e) { started = false; }
-    if (!started) setTimeout(function () { var raw = ""; try { raw = MeridianPhone.askNet(base, apiSecret(), model, goal); } catch (e) {} finish(raw); }, 40);
+    });
   });
   var askOffline = safe(function () {
     if (!ctx) return;
@@ -7085,7 +6905,7 @@ familyRunCheck();
         if (!ctx || ctx.block !== block) return;
         var noOff = /NOLLAMA/.test(out) ? "llama-cli is not installed. Type  install llama  to get it (only if missing)." : /NOMODEL/.test(out) ? "No .gguf model in ~/models. Put your model there (name it assistant.gguf to prefer it)." : "";
         if (noOff) {
-          if (ctx.auto && apiSecret()) { ctx.auto = false; ctx.busy = false; askOnline(); return; }
+          if (ctx.auto && FamilyCloud.seat().ok) { ctx.auto = false; ctx.busy = false; askOnline(); return; }
           ctx.busy = false; ctx.note = noOff; paint(); return;
         }
         showSuggestion(cleanCmd(out), "your offline model");
@@ -8584,7 +8404,7 @@ familyRunCheck();
       var hits = K0.search(goal, { kinds: ["fix"], k: 3, minScore: 14, minCover: 0.5 });
       var meth = hits.length ? [] : K0.search(goal, { kinds: ["method"], k: 1, minScore: 12, minCover: 0.5 });
       var box = doc.getElementById("steps"); if (!box) return planOnline();
-      var key = false; try { key = !!apiSecret(); } catch (e) {}
+      var key = FamilyCloud.seat().ok;
       var all = hits.concat(meth);
       if (!all.length && key) return planOnline();   /* nothing in the library: the online platform as before */
       var h = '';
@@ -8687,24 +8507,6 @@ familyRunCheck();
   doc.addEventListener("toggle", function (e) { var d = e.target; if (d && d.getAttribute && d.getAttribute("data-bcat")) openB[d.getAttribute("data-bcat")] = d.open; }, true);
 })();
 
-/* ===================================================================== 2.4.3 crawl fixes, round 2
-   - API Platforms > Custom: the chosen provider chip is marked; a tap shows which one is in the fields.
-   - Small fold headers (Show command, ...) get a full-size tap area (CSS). */
-(function () {
-  "use strict";
-  function mark() {
-    var base = document.getElementById("k-base"); if (!base) return;
-    var v = String(base.value || "").replace(/\/+$/, "");
-    document.querySelectorAll("[data-prov]").forEach(function (b) {
-      var on = String(b.getAttribute("data-prov") || "").replace(/\/+$/, "") === v;
-      b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false");
-    });
-  }
-  document.addEventListener("click", function (ev) { if (ev.target && ev.target.closest && ev.target.closest("[data-prov]")) setTimeout(mark, 0); });
-  document.addEventListener("input", function (ev) { if (ev.target && ev.target.id === "k-base") mark(); });
-  var main = document.getElementById("main");
-  if (main) new MutationObserver(function () { setTimeout(mark, 0); }).observe(main, { childList: true });
-})();
 
 
 </script>
@@ -9499,7 +9301,7 @@ familyRunCheck();
       + '<span class="gnsec">' + E("Model") + '</span><div class="gnseg" role="group">'
       + '<button type="button" data-gcvia="local" class="' + (v === "local" ? "on" : "") + '"' + (s.local ? "" : " disabled") + '>' + E("Local · " + (s.local ? s.local.name : "none")) + '</button>'
       + '<button type="button" data-gcvia="online" class="' + (v === "online" ? "on" : "") + '"' + (s.online ? "" : " disabled") + '>' + E("Online · " + (s.online ? s.online.name : "none")) + '</button></div>'
-      + (!s.core ? '<p class="gnnote">' + E("Meridian Core is needed: the model is reached through Core.") + '</p>' : !s.local && !s.online ? '<p class="gnnote">' + E("No model: load one in Chat (it shares it through Core), or save an API platform on the APIs page.") + '</p>' : "")
+      + (!s.core ? '<p class="gnnote">' + E("Meridian Core is needed: the model is reached through Core.") + '</p>' : !s.local && !s.online ? '<p class="gnnote">' + E("No model: load one in Chat (it shares it through Core), or set up an online model in Chat.") + '</p>' : "")
       + '<div class="gnfoot"><button class="btn" type="button" data-gcgo="1"' + (CS.busy || !v || !s.core ? " disabled" : "") + '>' + E(CS.busy ? "Working…" : "Write it") + '</button>'
       + (CS.busy ? '<button class="ghost" type="button" data-gcstop="1">' + E("Stop") + '</button>' : "") + '</div>'
       + '<div id="gcout">' + codeOutHtml() + '</div></div>';

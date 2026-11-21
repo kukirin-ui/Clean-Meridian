@@ -49,7 +49,7 @@ ok(!hub.length, "no merged-app classes (com/meridian/hub: Life, Compat, CoreAsyn
 
 const ca = rd("shared/java/coreasync/com/meridian/shell/CoreAsync.java");
 ok(/new Intent\("com\.meridian\.core\.elevation\.BIND"\)\.setPackage\("com\.meridian\.core"\)/.test(ca) && /"MeridianAsync"/.test(ca), "CoreAsync binds Core's elevation service (com.meridian.core) as MeridianAsync");
-ok(/Class\.forName\("com\.meridian\.shell\.GameScan"\)/.test(ca) && ex("apps/gaming/build-java/com/meridian/shell/GameScan.java") && !ex("apps/chat/build-java"), "GameScan is compiled into Gaming only");
+ok(/Class\.forName\("com\.meridian\.shell\.GameScan"\)/.test(ca) && ex("apps/gaming/build-java/com/meridian/shell/GameScan.java") && ["chat", "parallel", "nullcloud"].every(a => !ex("apps/" + a + "/build-java/com/meridian/shell/GameScan.java")), "GameScan is compiled into Gaming only");
 
 const web = ["out/assets/www", "out/assets/www_gaming", "out/assets/www_parallel", "out/assets/www_nullcloud", "out/assets/hub", "apps/core/web", "shared/web"].flatMap(walk).filter(f => /\.(html|js|json)$/.test(f));
 const fam = web.filter(f => /com\.meridian\.family/.test(rd(f)));
@@ -86,6 +86,11 @@ ok(["http", "shell", "termux", "watch", "cancel"].every(k => ws.indexOf('"' + k 
 ok(/token\.equals\(r\.readLine\(\)\)/.test(ws) && /InetAddress\.getByName\("127\.0\.0\.1"\)/.test(ws), "streamed Termux jobs: local socket, only the job's own token is read");
 ok(!/cmd game mode|power-saver|thermalservice override|lowRes|setFrameRate/.test(ws), "the profile watch applies only what the profile sets (the owner controls performance); reading thermals for tlm.phone is fine");
 ok(/"MeridianWork"/.test(rd("shared/java/port/com/meridian/port/Port.java")) && /setClassName\("com\.meridian\.core", "com\.meridian\.core\.work\.WorkService"\)/.test(rd("shared/java/port/com/meridian/port/Work.java")), "the apps get MeridianWork through Port.attach, aimed at Core's WorkService");
+/* 3.0.00: Chat is the one home for API platforms: its CloudGate (family permission checked in call()) answers the other apps */
+const cg = rd("apps/chat/build-java/com/meridian/chat/CloudGate.java"), chatMan = rd("apps/chat/android/AndroidManifest.xml");
+ok(/checkCallingOrSelfPermission\(PERM\)/.test(cg) && /Binder\.getCallingUid\(\) == Process\.myUid\(\)/.test(cg) && /android:authorities="com\.meridian\.chat\.cloud"[^>]*android:name="com\.meridian\.chat\.CloudGate"[^>]*FAMILY_RUN/.test(chatMan)
+  && /"MeridianCloud"/.test(rd("shared/java/port/com/meridian/port/Port.java")) && !/getProviderKey|api-platforms/.test(rd("shared/java/port/com/meridian/port/Cloud.java")),
+  "CloudGate: Chat's provider, family permission checked in call(), only Chat sets its seat; the apps' bridge never reads a key");
 for (const app of ["chat", "gaming", "parallel", "nullcloud"]) ok(/<uses-permission android:name="com\.meridian\.permission\.CORE"/.test(rd("apps/" + app + "/android/AndroidManifest.xml")), app + ": holds the family permission for Core's work service");
 const coreJava = walk(core + "src/main/java").filter(f => /\.(kt|java)$/.test(f));
 ok(!coreJava.some(f => /ModelsScreen|HfController|ModelDownloader|\/model\//.test(f)) && !/com\.meridian\.core\.models|ModelProvider/.test(man), "Core has no models: no Models screen, model library, downloader or model provider");

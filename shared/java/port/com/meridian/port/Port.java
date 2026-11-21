@@ -9,7 +9,7 @@ import java.lang.ref.WeakReference;
 
 /**
  * 2.5.0: the app's port to the family. attach() adds window.MeridianData (Core's shared data, see Data), window.MeridianWork (Core's
- * work service, see Work) and
+ * work service, see Work), window.MeridianCloud (3.0.00: online models through Chat, see Cloud) and
  * window.MeridianImport in each of the four apps, for the one-time import from the merged Meridian Family app
  * (kit/port/port.js). pick() opens the system file picker (PickActivity); the chosen file's text comes back to the page as
  * window.__meridianImport(text), or null when nothing was picked. No storage permission: the picker grants this one file.
@@ -23,6 +23,7 @@ public final class Port {
         try { w.addJavascriptInterface(new Port(), "MeridianImport"); } catch (Throwable t) { }
         try { w.addJavascriptInterface(new Data(w), "MeridianData"); } catch (Throwable t) { }   /* Core's shared data */
         try { w.addJavascriptInterface(new Work(w), "MeridianWork"); } catch (Throwable t) { }   /* Core's work service */
+        try { w.addJavascriptInterface(new Cloud(w), "MeridianCloud"); } catch (Throwable t) { }   /* online models, through Chat */
     }
 
     @JavascriptInterface

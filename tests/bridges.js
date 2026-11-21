@@ -147,10 +147,16 @@
     hfUse: function () { return "ok"; },
     hfSetToken: function () { return "ok"; },
     loadDownloads: function () { return "[]"; },
-    askNet: function () { return ""; },
-    askNetStart: function () { return ""; },
     requestBiometricSignature: function () { return ""; },
     qrMatrix: function () { return ""; }
+  });
+  /* 3.0.00: online models through Chat's CloudGate (shared/java/port/Cloud.java). Default: Chat has no online seat. */
+  wrap("MeridianCloud", {
+    seat: function () { return JSON.stringify({ ok: false, provider: "", why: "Choose an online provider in Chat (Settings, Online)." }); },
+    start: function (id) { setTimeout(function () { if (window.__meridianCloud) window.__meridianCloud(id, JSON.stringify({ ok: false, err: "Choose an online provider in Chat (Settings, Online)." })); }, 20); return "ok"; },
+    cancel: function () { return "{\"ok\":true}"; },
+    adopt: function () { return "{\"ok\":false,\"err\":\"Meridian Chat is not installed.\"}"; },
+    setSeat: function () { return "{\"ok\":true}"; }
   });
   wrap("NC", {
     device: function () { return JSON.stringify(phoneFacts); },

@@ -28,8 +28,8 @@
                llama-server gets a GBNF grammar of the form, always (2.6.33): a line that thinks may think first, inside
                <think>...</think>, and the grammar then still asks for the CAUSE line and the block.
                Models, in order: a model set with setModel() (Code on request's runner), Chat's engines through Meridian
-               Core (prm.engine, a Core "http" job, the way Chat itself asks them), then the online platform saved in
-               Parallel (Parallel's existing ask channel, MeridianPhone.askNetStart). No new bridge method.
+               Core (prm.engine, a Core "http" job, the way Chat itself asks them), then
+               the online model (3.0.00: Chat's online seat, through Chat; Parallel holds no key).
                Local models need Meridian Core: its work service makes the request to llama-server. Core is woken and
                waited for (CORE_WAIT_MS) before a request counts as refused.
                Model lines by memory (2.6.31): line(role) loads a line, and stops the other lines first only when the
@@ -689,23 +689,13 @@
       });
     });
   }
-  /* The online platform through Parallel's own ask channel. Its native side frames the text for shell answers; the reply
-     comes back as { answer, steps }, so both are joined before the blocks are read. No grammar here. */
-  function onlineReady() { try { return typeof W.apiSecret === "function" && !!W.apiSecret() && W.MeridianPhone && typeof W.MeridianPhone.askNetStart === "function" && typeof askWaits === "object"; } catch (e) { return false; } }
+  /* 3.0.00: the online model is Chat's online seat, asked through Chat (meridian-cloud.js): the system and user parts go as
+     they are, the text comes back as it is. Parallel holds no key. No grammar here. */
+  function onlineReady() { try { return !!(W.FamilyCloud && W.FamilyCloud.seat().ok); } catch (e) { return false; } }
   function askOnline(p) {
-    return new Promise(function (resolve, reject) {
-      var ticket = "fx" + Date.now() + Math.random().toString(16).slice(2), done = false;
-      /* global const askWaits (index.html) routes window.onAskDone(ticket, raw) to us */
-      askWaits[ticket] = function (raw) {
-        if (done) return; done = true;
-        var j = null; try { j = JSON.parse(raw); } catch (e) { j = null; }
-        if (!j || j.error) { reject(new Error((j && j.error) || "The online model did not answer.")); return; }
-        resolve(String(j.answer || "") + "\n" + (j.steps || []).map(function (s) { return typeof s === "object" ? (s.cmd || s.command || "") : String(s); }).join("\n"));
-      };
-      setTimeout(function () { if (!done) { done = true; delete askWaits[ticket]; reject(new Error("The online model did not answer in time.")); } }, 120000);
-      var model = (typeof W.apiModel === "function" && W.apiModel()) || "openai/gpt-oss-120b";
-      try { W.MeridianPhone.askNetStart(ticket, W.apiBase(), W.apiSecret(), model, "ANSWER: in the reply form below, nothing else.\n" + p.system + "\n\n" + p.user); }
-      catch (e) { done = true; delete askWaits[ticket]; reject(new Error("The online model could not be asked.")); }
+    return W.FamilyCloud.chat([{ role: "system", content: p.system }, { role: "user", content: p.user }], { temperature: 0.2, timeoutMs: 120000 }).then(function (r) {
+      if (!r.ok) throw new Error(r.err || "The online model did not answer.");
+      return stripThink(r.text);
     });
   }
   /* ---------- the model lines, one in memory at a time (2.6.31) ----------
@@ -743,7 +733,7 @@
     role = ROLE_N[role] ? role : "fixer";
     var eng = roleEngine(role), online = role === "fixer" && onlineReady();
     if (custom) return Promise.resolve({ ok: true });
-    if (!eng) return Promise.resolve(online ? { ok: true, online: true } : { ok: false, why: role === "fixer" ? "Chat has not shared a model yet, and no API platform is saved in Parallel" : "no model is picked for line " + ROLE_N[role] + " in Chat › Tweaks › Pipeline" });
+    if (!eng) return Promise.resolve(online ? { ok: true, online: true } : { ok: false, why: role === "fixer" ? "Chat has not shared a model yet, and no online model is set up in Chat" : "no model is picked for line " + ROLE_N[role] + " in Chat › Tweaks › Pipeline" });
     if (!coreInstalled()) return Promise.resolve(online ? { ok: true, online: true } : { ok: false, why: CORE_NEED + " It is not installed, or Parallel may not use it yet (open Core once)" });
     if (lineBusy[role]) return lineBusy[role];
     if (lineFail[role] && Date.now() - lineFail[role].at < LINE_PAUSE_MS) return Promise.resolve({ ok: false, why: lineFail[role].why });
@@ -804,7 +794,7 @@
     }
     if (eng && coreInstalled()) return askLine(Object.assign({}, p, { label: "Line 1 (" + (eng.name || "Chat's model") + ")" }), eng, "fixer").then(function (r) { return { text: r, model: "chat:" + (eng.name || "local") }; });
     if (onlineReady()) return askOnline(Object.assign({}, p, { grammar: null })).then(function (r) { return { text: r, model: "online" }; });
-    return Promise.reject(new Error("No model: " + (eng ? CORE_NEED + " Install or open Meridian Core," : "start Chat's model (with Meridian Core),") + " or save an API platform in Parallel."));
+    return Promise.reject(new Error("No model: " + (eng ? CORE_NEED + " Install or open Meridian Core," : "start Chat's model (with Meridian Core),") + " or set up an online model in Chat."));
   }
 
   /* ---------- the ICM router: proven fixes for this error, the one skill card for this language's types, interfaces and

@@ -466,7 +466,7 @@
           sy.evidence.push(NAME[lang] + ": " + (inst[lang] ? (tv[lang] || "installed") : "NOT installed"), "Core: " + h.state, "model slots: " + (ss.length ? ss.map(function (s) { return s.id; }).join(", ") : "none") + (via === "online" ? " (+ online)" : ""), mem != null ? "free memory " + mem + " GB" : "free memory unknown (Core reads it while a page asks)");
           if (!inst[lang]) { sy.status = "fail"; sy.detail = NAME[lang] + " is not installed. Install: " + PKG[lang]; report.install = PKG[lang]; ctx.emit(); return done(false, sy.detail); }
           if (h.state === "RECOVERY") { sy.status = "fail"; sy.detail = "Core is in Recovery: it takes no writes now"; ctx.emit(); return done(false, sy.detail); }
-          if (!via) { sy.status = "fail"; sy.detail = "writing a program needs a model: load one in Chat (it is shared through Core) or save an API platform"; ctx.emit(); return done(false, sy.detail); }
+          if (!via) { sy.status = "fail"; sy.detail = "writing a program needs a model: load one in Chat (it is shared through Core) or set up an online model in Chat"; ctx.emit(); return done(false, sy.detail); }
           sy.status = "ok"; sy.detail = NAME[lang] + " " + (tv[lang] || "") + " · Core " + h.state.toLowerCase() + " · " + (via === "online" ? "online model" : ss.length + " model slot" + (ss.length > 1 ? "s" : "")); ctx.emit();
           return buildLine(ctx, lang, size, via, K, null);
         });

@@ -5,7 +5,7 @@
 
    The model is Chat's, reached through Meridian Core like Chat and NullCloud do it: the engine's address from the
    prm.engine port (Chat owns it), the request sent by Core's work service (MeridianWork "http"), the answer read from
-   the tlm.work.parallel port. Online: the API platform saved in Parallel (APIs page), sent the same way through Core.
+   the tlm.work.parallel port. Online (3.0.00): Chat's online seat, asked through Chat (meridian-cloud.js); Parallel holds no key.
 
    Size: up to 1000 lines in one go. Above that (or when the local model's context is too small for one go) the model
    first lists the parts (one module/file each), then writes one part at a time; each part is tested in the Sandbox
@@ -72,16 +72,13 @@
     try { var e = W.MeridianBus && MeridianBus.read("prm.engine"); if (e && e.data && e.data.url) return e.data; } catch (x) { }
     return null;
   }
-  function platform() {   /* the API platform saved in Parallel: { base, model, key } or null */
-    var a = null;
-    try { if (typeof W.apiSecret === "function" && W.apiSecret()) a = { base: W.apiBase(), model: W.apiModel(), key: W.apiSecret() }; } catch (e) { a = null; }
-    if (!a) { try { var p = JSON.parse(W.MeridianPhone && MeridianPhone.loadPlatforms ? MeridianPhone.loadPlatforms() || "{}" : "{}"); if (p && p.active && p.active.key) a = { base: String(p.active.base || "").replace(/\/+$/, ""), model: p.active.model || "", key: p.active.key }; } catch (e) { a = null; } }
-    return a && /^https:\/\//.test(a.base) ? a : null;
+  function platform() {   /* 3.0.00: Chat's online seat { name, model }, asked through Chat (meridian-cloud.js), or null */
+    try { var st = W.FamilyCloud ? W.FamilyCloud.seat() : null; return st && st.ok ? st : null; } catch (e) { return null; }
   }
   function core() { try { return !!(W.MeridianWork && W.MeridianBus && String(MeridianWork.available()) === "1"); } catch (e) { return false; } }
   function sources() {
     var e = engine(), p = platform();
-    return { core: core(), local: e ? { name: e.name || "Chat's model", url: e.url, ctx: Number(e.ctx) || 8192 } : null, online: p ? { name: p.model || "online model", base: p.base } : null };
+    return { core: core(), local: e ? { name: e.name || "Chat's model", url: e.url, ctx: Number(e.ctx) || 8192 } : null, online: p ? { name: p.model || p.name || "online model", provider: p.name } : null };
   }
 
   var live = {};   /* job id -> true while Core works on it, for cancel() */
@@ -121,25 +118,28 @@
     });
     var temp = o.temperature != null ? o.temperature : 0.2;
     if (o.via === "online") {
-      var p = platform(); if (!p) return Promise.resolve({ ok: false, err: "No API platform is saved (APIs page)." });
-      var anth = /api\.anthropic\.com/.test(p.base), model = p.model || (anth ? "" : "openai/gpt-oss-120b");
-      var sys = messages.filter(function (m) { return m.role === "system"; }).map(function (m) { return m.content; }).join("\n");
-      var body = anth ? { model: model, max_tokens: o.maxTokens || 4096, system: sys, messages: messages.filter(function (m) { return m.role !== "system"; }) }
-        : { model: model, messages: messages, temperature: temp, max_tokens: o.maxTokens || 4096 };
-      if (anth) body.temperature = temp;
-      else if (o.jsonOn) body.response_format = { type: "json_object" };
-      var hdr = anth ? { "x-api-key": p.key, "anthropic-version": "2023-06-01", "Content-Type": "application/json" } : { Authorization: "Bearer " + p.key, "Content-Type": "application/json" };
-      return coreHttp(p.base + (anth ? "/messages" : "/chat/completions"), body, hdr).then(function (r) { return parse(r, model, anth); });
+      var p = platform(); if (!p) return Promise.resolve({ ok: false, err: "No online model: set one up in Chat (Settings, Online)." });
+      var id = "cg" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t0 = Date.now();
+      live[id] = "cloud";
+      var opts = { id: id, temperature: temp, max_tokens: o.maxTokens || 4096 };
+      if (o.jsonOn) opts.response_format = { type: "json_object" };
+      return W.FamilyCloud.chat(messages, opts).then(function (r) {
+        delete live[id];
+        if (!r.ok) return { ok: false, err: r.err || "The model did not answer.", model: p.model, code: r.code || 0 };
+        var text = String(r.text || "").replace(/<think>[\s\S]*?(<\/think>|$)/g, ""), ms = r.ms || (Date.now() - t0);
+        var tps = r.usage && r.usage.completion_tokens && ms > 0 ? r.usage.completion_tokens / (ms / 1000) : 0;
+        return text.trim() ? { ok: true, text: text, tps: tps, model: p.model } : { ok: false, err: "The model's answer was empty.", model: p.model };
+      });
     }
     var e = engine(); if (!e) return Promise.resolve({ ok: false, err: "Chat's model is not shared yet: open Chat and load a model." });
     var url = String(e.url).replace(/\/+$/, ""); if (!/\/v1$/.test(url)) url += "/v1";
     var b = { model: e.name || "local", messages: messages, stream: false, temperature: temp, max_tokens: o.maxTokens || 2048, cache_prompt: true, chat_template_kwargs: { enable_thinking: false } };
-    return coreHttp(url + "/chat/completions", b).then(function (r) { var a = parse(r, e.name || "Chat's model", false); if (a.tps) remember(a.tps, a.model); return a; });
+    return coreHttp(url + "/chat/completions", b).then(function (r) { var a = parse(r, e.name || "Chat's model"); if (a.tps) remember(a.tps, a.model); return a; });
   }
-  function parse(r, model, anth) {
+  function parse(r, model) {
     if (!r.ok) return { ok: false, err: r.err || "The model did not answer.", model: model, code: r.code || 0 };
     try {
-      var j = JSON.parse(r.text || "{}"), text = anth ? ((j.content || [])[0] || {}).text : (((j.choices || [])[0] || {}).message || {}).content;
+      var j = JSON.parse(r.text || "{}"), text = (((j.choices || [])[0] || {}).message || {}).content;
       var tps = j.timings && j.timings.predicted_per_second ? Number(j.timings.predicted_per_second) : 0;
       if (!tps && j.usage && j.usage.completion_tokens && r.ms > 0) tps = j.usage.completion_tokens / (r.ms / 1000);
       text = String(text || "").replace(/<think>[\s\S]*?(<\/think>|$)/g, "");
@@ -500,7 +500,7 @@
     if (!String(prompt || "").trim()) return Promise.resolve(finish(false, [], "Describe the program first."));
     if (!src.core) return Promise.resolve(finish(false, [], "Meridian Core is needed: the model is reached through Core."));
     if (via === "local" && !src.local) return Promise.resolve(finish(false, [], "Chat's model is not shared yet: open Chat and load a model, or choose Online."));
-    if (via === "online" && !src.online) return Promise.resolve(finish(false, [], "No API platform is saved in Parallel (APIs page)."));
+    if (via === "online" && !src.online) return Promise.resolve(finish(false, [], "No online model: set one up in Chat (Settings, Online)."));
     var proven = [];
     /* Diagnose (meridian-diag-fix.js) asks Chat's engine first by itself; when Online was chosen here, its fixes use the
        online model too, for the length of this run (MeridianDiag.fix.setModel; the default order comes back after) */
@@ -600,7 +600,7 @@
     catch (e) { writeActive = false; throw e; }
     return Promise.resolve(result).then(function (r) { writeActive = false; return r; }, function (e) { writeActive = false; throw e; });
   }
-  function cancel() { stopped = true; Object.keys(live).forEach(function (id) { try { MeridianWork.cancel(id); } catch (e) { } }); }
+  function cancel() { stopped = true; Object.keys(live).forEach(function (id) { try { if (live[id] === "cloud") W.FamilyCloud.cancel(id); else MeridianWork.cancel(id); } catch (e) { } }); }
 
   /* 3.0.00: one model at an address (Chat's helper 8081 or judge 8082, from prm.engine), the same way through Core as ask().
      The Forge's diagnosis panel and plan review use it; Core's ModelGate holds the request while that server is busy. */
@@ -609,7 +609,7 @@
     var u = String(url || "").replace(/\/+$/, ""); if (!u) return Promise.resolve({ ok: false, err: "no address" });
     if (!/\/v1$/.test(u)) u += "/v1";
     var b = { model: name || "local", messages: messages, stream: false, temperature: o.temperature != null ? o.temperature : 0.2, max_tokens: o.maxTokens || 2048, cache_prompt: true, chat_template_kwargs: { enable_thinking: false } };
-    return coreHttp(u + "/chat/completions", b).then(function (r) { return parse(r, name || "model", false); });
+    return coreHttp(u + "/chat/completions", b).then(function (r) { return parse(r, name || "model"); });
   }
   W.MeridianCodegen = { write: write, estimate: estimate, sources: sources, cancel: cancel, langs: function () { return Object.keys(L); },
     validateFiles: validateFiles, parseFiles: filesOf, parsePlan: planOf, ask: ask, askAt: askAt, engine: engine, layout: function (lang) { return L[lang] || null; },

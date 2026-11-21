@@ -92,7 +92,7 @@ function savePrefs(p, fromFamily){
   try { MeridianFamily.put(JSON.stringify(o)); } catch (e) {}
 }
 function loadCfg(){ try{ return Object.assign({}, defaultCfg, JSON.parse(localStorage.getItem(CFG_KEY)||"{}")); }catch(e){ return Object.assign({}, defaultCfg); } }
-function saveCfg(c){ try{ localStorage.setItem(CFG_KEY, JSON.stringify(c)); }catch(e){} }
+function saveCfg(c){ try{ localStorage.setItem(CFG_KEY, JSON.stringify(c)); }catch(e){} publishSeat(c); }
 let prefs = loadPrefs();
 let cfg = loadCfg();
 if(!Array.isArray(cfg.seats) || !cfg.seats.length) cfg.seats = defaultCfg.seats.map(function(s){ return Object.assign({}, s); });
@@ -135,6 +135,29 @@ if(!cfg.models || typeof cfg.models!=="object") cfg.models={};
 if(!PROVIDERS.some(p=>p.id===cfg.provider)) cfg.provider="groq";
 if(cfg.model && !cfg.models[cfg.provider]) cfg.models[cfg.provider]=cfg.model;
 let keyPresent = false;
+
+/* 3.0.00: Chat is the family's one home for API platforms. The online seat (the active seat when it is online, else the first
+   online one) is told to Chat's CloudGate, so Parallel and NullCloud ask through Chat: they get answers, never a key. */
+function familySeat(c){
+  const ss = c.seats || [], a = ss.find(x => x.id === c.activeSeat);
+  const on = a && a.mode !== "local" && a.provider ? a : ss.find(x => x.mode !== "local" && x.provider);
+  const p = provById(on ? on.provider : c.provider), m = (on && on.model) || (c.models || {})[p.id] || p.model;
+  return { provider: p.id, name: p.name, base: p.id === "custom" ? String(c.baseUrl || "") : p.base, model: m, vpnOnly: !!c.vpnOnly };
+}
+function publishSeat(c){ try{ if(window.MeridianCloud) MeridianCloud.setSeat(JSON.stringify(familySeat(c))); }catch(e){} }
+function hasKey(p){ try{ return !!(window.MeridianPhone && MeridianPhone.hasProviderKey && MeridianPhone.hasProviderKey(p)); }catch(e){ return false; } }
+/* a key another app moved into Chat (Parallel's old API platforms): when Chat's own online seat has no key, it takes that one */
+(function takeMovedSeat(){
+  let st = null; try{ st = window.MeridianCloud ? JSON.parse(MeridianCloud.seat()) : null; }catch(e){ st = null; }
+  const mine = familySeat(cfg);
+  if(st && st.provider && st.key && st.provider !== mine.provider && !hasKey(mine.provider) && PROVIDERS.some(p => p.id === st.provider)){
+    const ss = cfg.seats || [], a = ss.find(x => x.id === cfg.activeSeat), on = a && a.mode !== "local" && a.provider ? a : ss.find(x => x.mode !== "local" && x.provider);
+    if(on){ on.provider = st.provider; on.model = st.model || provById(st.provider).model; }
+    cfg.provider = st.provider; cfg.models[st.provider] = st.model || provById(st.provider).model;
+    if(st.provider === "custom" && st.base) cfg.baseUrl = st.base;
+  }
+  saveCfg(cfg);
+})();
 
 function refreshKeyFlag(){
   const who = activeSeat();
@@ -321,6 +344,7 @@ function aboutOwnBody(){
     + '<div class="x-card"><div class="x-cardh"><b>ICM answers</b></div><p class="x-muted">When ICM is on, the model answers under Inputs, Process and Outputs and labels anything it does not know. That is Jake Van Clief\'s Interpretable Context Methodology. It keeps the answer in a shape a smaller model can follow; it does not shrink the model.</p></div>'
     + '<p class="x-sec2">Questions</p>'
     + '<div class="x-card"><b>Where is my key stored?</b><p class="x-muted">In Android Keystore, one per provider. It is never written into a chat or a log.</p></div>'
+    + '<div class="x-card"><b>Who else uses it?</b><p class="x-muted">Chat is the one place for API platforms. Parallel and NullCloud ask through Chat with your online seat; they get the answer, never the key.</p></div>'
     + '<div class="x-card"><b>Does the VPN switch start a VPN?</b><p class="x-muted">No. It blocks online answers while Android reports no VPN. A config you paste is written to the Termux home as meridian-vpn.conf; your VPN app has to connect.</p></div>'
     + '<div class="x-card"><b>Where are Termux files?</b><p class="x-muted">Menu, Termux files. Chat lists and reads under the Termux home; it does not install packages.</p></div>'
     + '<p class="x-sec2">Legal</p>'
