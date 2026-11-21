@@ -1,0 +1,38 @@
+package com.meridian.core.mind;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import org.junit.Test;
+
+/** 3.0.00: the owner's family settings: a helper switch touches only its helper, and Safeguard stays under Heat Guard. */
+public class SuiteTest {
+
+    @Test public void switchesAndLimits() {
+        Suite.State s = new Suite.State();
+        for (String a : Suite.APPS) assertTrue(a + " on by default", s.helperOn(a));
+
+        assertNull(Suite.helper(s, "gaming", false));
+        assertFalse(s.helperOn("gaming"));
+        assertTrue("the others stay on", s.helperOn("chat") && s.helperOn("core"));
+        assertNotNull(Suite.helper(s, "browser", false));
+        /* the limits are not a helper: switching Gaming's helper off leaves them as they were */
+        assertEquals(85, s.heat[1]);
+
+        /* lowering Heat Guard pulls Safeguard down with it */
+        assertNull(Suite.limit(s, "heat", "cpu", 60));
+        assertEquals(60, s.heat[1]);
+        assertEquals(58, s.safe[1]);
+        /* Safeguard cannot reach Heat Guard */
+        assertNull(Suite.limit(s, "safe", "cpu", 90));
+        assertEquals(58, s.safe[1]);
+        /* a value outside the range is kept inside it */
+        assertNull(Suite.limit(s, "heat", "batt", 200));
+        assertEquals(65, s.heat[0]);
+        assertNotNull(Suite.limit(s, "heat", "modem", 50));
+        assertNotNull(Suite.limit(s, "heat", "cpu", Double.NaN));
+    }
+}

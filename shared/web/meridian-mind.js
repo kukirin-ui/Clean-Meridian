@@ -17,7 +17,16 @@
    MeridianMind.put(rec)               store knowledge {kind, title, body|text, url?, trust?}
    MeridianMind.outcome(o)             a learner result {learner, action, ctx?, reward 0..1, evidence?, card?}
    MeridianMind.trust() / stats()      the ledger (recent + verify), counts
-   MeridianMind.onChange(fn)           fn(mirror) on every new version */
+   MeridianMind.onChange(fn)           fn(mirror) on every new version
+
+   3.0.00 the family's settings and the Core Reasoner:
+   MeridianMind.suite()                the owner's settings {helpers:{core,chat,parallel,gaming,nullcloud}, heat, safe, at} (prm.suite; no IPC)
+   MeridianMind.helperOn(app)          is that app's model-free helper on (true without Core: a standalone app keeps its helper)
+   MeridianMind.setSuite(change)       {helpers?:{gaming:false}, heat?:{on?, cpu?...}, safe?:{...}} through Core -> the settings or {ok:false, why}
+   MeridianMind.onSuite(fn)            fn(settings) whenever the owner changes them in any app
+   MeridianMind.reason(c)              Core's Reasoner {family, text?, conflicts?, checks?, attempts?, visited?, hops?}
+                                       -> {status, top:[{kind, what, p, check, why, strategy, key}], next?, visited, hops}; {off:true} when switched off
+   MeridianMind.reasonLearn(o)         the verdict {family, strategy, ok, fault?, normal?, evidence?} */
 (function () {
   "use strict";
   if (window.MeridianMind) return;
@@ -95,6 +104,14 @@
   }
   try { if (W.MeridianBus) MeridianBus.subscribe("tlm.mind", function () { changed(); }); } catch (e) { }
 
+  /* the owner's family settings, as Core published them; absent = every helper on, Chat's own limits until Core has some */
+  var suiteFns = [];
+  function suite() {
+    try { var env = W.MeridianBus && MeridianBus.read("prm.suite"); if (env && env.data && env.data.helpers) return env.data; } catch (e) { }
+    return null;
+  }
+  try { if (W.MeridianBus) MeridianBus.subscribe("prm.suite", function () { var s = suite(); if (s) suiteFns.slice().forEach(function (f) { try { f(s); } catch (e) { } }); }); } catch (e) { }
+
   W.MeridianMind = {
     available: function () { return !!D() && ask("stats").ok === true; },
     mirror: mirror,
@@ -121,6 +138,12 @@
       }
       return { ok: true, id: id, parts: parts };
     },
+    suite: suite,
+    helperOn: function (app) { var s = suite(); return !s || !s.helpers || s.helpers[app] !== false; },
+    setSuite: function (change) { var r = ask("suite", { set: change || {} }); if (r && r.ok) suiteFns.slice().forEach(function (f) { try { f(r); } catch (e) { } }); return r; },
+    onSuite: function (fn) { if (typeof fn === "function") suiteFns.push(fn); },
+    reason: function (c) { return ask("reason", Object.assign({ op: "solve" }, c || {})); },
+    reasonLearn: function (o) { return ask("reason", Object.assign({}, o || {}, { op: "learn" })); },
     proof: function (action, p) { return ask("proof", { action: action, proof: p || {} }); },
     verify: function (id, ok, result) { return ask("verify", { id: id, ok: !!ok, result: String(result || "") }); },
     tokens: toks

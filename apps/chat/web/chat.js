@@ -1457,6 +1457,8 @@ function routePick(i) {
 
 /* ---------- Termux commands proposed by the model ---------- */
 let xShown = null;
+/* 3.0.00: "Ask a model" under a knowledge answer sends the same question once more, to a model this time */
+let xForceModel = false;
 function runTermux(cmd) {
   cmd = String(cmd || "").trim(); if (!cmd) return;
   if (busy) { toast("Wait for the answer to finish"); return; }
@@ -2692,13 +2694,24 @@ async function sendMessage() {
   pendingFacts = "";
   draft = ""; busy = true;
   const shownLabel = xShown; xShown = null;
-  /* 3.0.00: the previous answer's route was not corrected before this message: it counts as half a confirmation */
-  if (window.ChatMind) { for (let j = c.messages.length - 1; j >= 0; j--) { const pm = c.messages[j]; if (pm.role !== "assistant") continue; if (pm.route && !pm.route.settled) { ChatMind.settled(pm.route); pm.route.settled = true; } break; } }
+  const forceModel = xForceModel; xForceModel = false;
+  /* 3.0.00: the previous answer's route was not corrected before this message: it counts as half a confirmation.
+     A knowledge answer the owner moved on from was enough (1); the same question asked again was not (0). */
+  if (window.ChatMind) { for (let j = c.messages.length - 1; j >= 0; j--) { const pm = c.messages[j]; if (pm.role !== "assistant") continue; if (pm.route && !pm.route.settled) { ChatMind.settled(pm.route); pm.route.settled = true; }
+    if (pm.kanswer && !pm.kanswerDone) { const q = c.messages[j - 1]; ChatMind.knowledgeResult(pm.kanswer, q && ChatMind.sameQuestion(q.content, text) ? 0 : 1); pm.kanswerDone = true; }
+    break; } }
   c.messages.push({ role: "user", content: text || "(see attachments)", shown: shownLabel || text, tool: !!shownLabel, ts: Date.now(), att: att.map(function (a) { return { name: a.name, size: a.size, kind: a.kind, count: a.count, thumb: a.thumb }; }) });
   if (c.messages.length === 1 && !c.named) c.title = (text || att.map(function (a) { return a.name; }).join(", ")).slice(0, 40);
   c.updated = Date.now(); saveChats(chats); paint();
   if (blocked) {
     live = null; c.messages.push({ role: "assistant", content: blocked, ts: Date.now(), seat: seatName(cfg.activeSeat) });
+    c.updated = Date.now(); saveChats(chats); busy = false; turnPayload = null; paint(); return;
+  }
+  /* 3.0.00 the Concierge: a question this phone already has a tested answer for is answered from Core's knowledge and no
+     model loads (cognitive.js decides and learns when that is enough; "Ask a model" under the answer overrides it) */
+  const ka = !shownLabel && !forceModel && !att.length && !projFiles.length && window.ChatMind && ChatMind.answerFromKnowledge ? ChatMind.answerFromKnowledge(text) : null;
+  if (ka) {
+    live = null; c.messages.push({ role: "assistant", content: ka.text, ts: Date.now(), seat: "Concierge · no model", route: ka.route, mind: ka.used, kanswer: ka.key });
     c.updated = Date.now(); saveChats(chats); busy = false; turnPayload = null; paint(); return;
   }
   let queue = seatsForTurn();
@@ -3163,6 +3176,12 @@ function bind() {
   document.querySelectorAll("[data-xurl]").forEach(function (b) { b.onclick = function () { try { MeridianPhone.open(b.getAttribute("data-xurl")); } catch (e) {} }; });
   /* 3.0.00: tap the route chip to tell Chat what the message really was; the router learns it and Core gets the outcome */
   document.querySelectorAll("[data-xroute]").forEach(function (b) { b.onclick = function () { routePick(Number(b.getAttribute("data-xroute"))); }; });
+  document.querySelectorAll("[data-xkmodel]").forEach(function (b) { b.onclick = function () {
+    const c = curChat(), i = Number(b.getAttribute("data-xkmodel")), m = c && c.messages[i], q = c && c.messages[i - 1];
+    if (!m || !q || m.kanswerDone || busy) return;
+    ChatMind.knowledgeResult(m.kanswer, 0); m.kanswerDone = true; saveChats(chats);
+    xForceModel = true; draft = q.content; sendMessage();
+  }; });
   on("xtrun", function () {
     if (tcLinked()) { try { MeridianFamilyUi.checkTermux(true); } catch (e) {} return; }
     const box = $("xtline"); const line = String((box && box.value) || tc.line || linkLine()).trim(); if (!line) return;

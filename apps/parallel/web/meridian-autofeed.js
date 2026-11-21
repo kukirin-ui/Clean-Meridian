@@ -8,7 +8,11 @@
         phone learned; each candidate is a real Sandbox run. A run that got really further is handed on (see repair).
      2. the debugger (meridian-debug.js) runs the failing program once and reads the real values where it fails; a program
         that does not build skips it and the compiler's message goes on instead (there is nothing to run).
+     2b. 3.0.00: Core's Reasoner (no model) names the three likeliest causes and the check that tells them apart; the models
+        get it with the debugger's view, and a case nobody fixes ends with it. The Sandbox's verdict teaches it.
      3. model line 1 (the fixer, 8080): up to WIDE small patches, each verified as it arrives.
+        3.0.00: per failure family the ladder learns which lines pay; one that keeps failing there is mostly skipped.
+        With Parallel's helper off (Core > Helpers): no templates, debugger, Reasoner or ladder learning; the models still run.
      4. model line 2 (the helper, 8081) with the debugger's view of the best failed attempt.
      5. model line 3 (the judge, 8082).
      Steps 1 and 2 are tools that need no model and always run. The model seats are optional, in this order; an empty
@@ -211,7 +215,11 @@
       .then(function (cs) {
         c = cs; bump("cases", lang); tally(c, "cases"); emit("case", { n: n, id: c.id, lang: c.lang, size: c.size, grownFrom: c.grown || 0, faults: (c.faults || []).length, error: c.error });
         if (!r.on) throw { stopped: true };
-        stage = "repair"; return templates(r, n, c);
+        stage = "repair";
+        /* 3.0.00: Parallel's helper switched off in Core's Helpers: no templates, no debugger, no Reasoner, no ladder learning;
+           the model seats still get the case, so the run goes on */
+        if (!helperOn()) { emit("try", { id: c.id, stage: "repair", note: "Parallel's helper is off: the templates and the debugger are skipped" }); return knowledge(c).then(function (k) { return { fix: null, tries: 0, lessons: k.lessons, off: true }; }); }
+        return templates(r, n, c);
       })
       .then(function (t) {
         tTries = t.tries; stage = "fix";
@@ -357,6 +365,45 @@
      (withModels), so a case without a limit held every other case back; a request never runs past it (p.deadline), and
      a seat that would start after it is skipped with that reason. IDLE: seat 1 stops after this many replies in a row that
      changed nothing (no block, the program back unchanged, a repeat); more of them only cost minutes. */
+  /* ---------- 3.0.00: the Technician's switch, the Core Reasoner and the learned ladder ---------- */
+  function helperOn() { try { return !W.MeridianMind || !MeridianMind.helperOn || MeridianMind.helperOn("parallel"); } catch (e) { return true; } }
+  /* the failure family: the language and the kind of error (TypeError, segmentation fault...), never the generator's own labels */
+  function familyOf(c) {
+    var t = String((c.error && c.error.text) || "");
+    var m = t.match(/\b([A-Z][A-Za-z]*(?:Error|Exception))\b/) || t.match(/(segmentation fault|undefined reference|syntax error|timed? ?out)/i);
+    return c.lang + ":" + (m ? m[1].toLowerCase().replace(/\s+/g, "-") : c.error && c.error.phase === "build" ? "build" : "wrong-output");
+  }
+  function reasonFor(c, t, errText) {
+    var MM = W.MeridianMind; if (!MM || typeof MM.reason !== "function") return null;
+    var locs = [];
+    try { var D = W.MeridianDiag; locs = D && D.fix && D.fix.locate ? D.fix.locate(errText, textsFor(c, null)) || [] : []; } catch (e) { locs = []; }
+    var places = locs.slice(0, 8).map(function (x) { return x.file + ":" + x.line; });
+    var attempts = t && t.best && t.best.chain ? [{ id: "templates " + t.best.chain.join("+"), edits: t.best.chain, progress: 0.5 }] : [];
+    var res = null;
+    try { res = MM.reason({ family: familyOf(c), text: (signature(c) + " " + errText.slice(-600)).slice(0, 2000), conflicts: places.length ? [places] : [],
+      checks: places.map(function (k) { return { id: "debugger at " + k, component: k, cost: 1 }; }), attempts: attempts }); } catch (e) { res = null; }
+    return res && res.ok ? res : null;
+  }
+  function reasonText(rs) {
+    if (!rs) return "";
+    if (rs.off) return "Core's Reasoner is switched off.";
+    var lines = (rs.top || []).map(function (h, i) { return (i + 1) + ". " + Math.round(h.p * 100) + "% " + h.why + (h.check ? " (check: " + h.check + ")" : ""); });
+    return lines.length ? "Core Reasoner (" + rs.status + "):\n" + lines.join("\n") + (rs.next ? "\nCheck first: " + rs.next.id : "") : "";
+  }
+  var LADDER = "autofeed.ladder.v1", LADDER_MIN = 6;
+  function ladderArms() { try { return JSON.parse(localStorage.getItem(LADDER) || "{}") || {}; } catch (e) { return {}; } }
+  /* [successes, failures, runs] with forgetting; skipped when it has run LADDER_MIN times here, fixes under 10% of them, and
+     the coin does not send it to explore (one time in five it runs anyway) */
+  function ladderSkip(fam, role) {
+    var a = ladderArms()[fam + "|" + role]; if (!a || a[2] < LADDER_MIN) return "";
+    var mean = (a[0] + 1) / (a[0] + a[1] + 2);
+    return mean < 0.1 && Math.random() >= 0.2 ? "it rarely fixes " + fam + " on this phone (" + Math.round(mean * 100) + "%); tried again now and then" : "";
+  }
+  function ladderLearn(fam, role, reward) {
+    var all = ladderArms(), k = fam + "|" + role, a = all[k] || [0, 0, 0];
+    all[k] = [0.98 * a[0] + reward, 0.98 * a[1] + (1 - reward), a[2] + 1];
+    try { localStorage.setItem(LADDER, JSON.stringify(all)); } catch (e) { }
+  }
   var LINE = { fixer: 1, helper: 2, judge: 3 }, REFINE = 3, REFINE_RUNS = 8, CASE_MS = 240000, SEAT_MIN_MS = 30000, IDLE = 2;
   /* what a failed run says: "build", "timeout", "crash" or "output" (Core's lesson outcomes) */
   function outcomeOf(v) { return v.phase === "build" ? "build" : v.timedOut ? "timeout" : v.exit !== 0 ? "crash" : "output"; }
@@ -367,7 +414,7 @@
     return e.phase === "build" || !!(MR && MR.errClass && MR.errClass(e) === "syntax");
   }
   function seats() { var D = W.MeridianDiag; return D && D.fix && D.fix.roles ? D.fix.roles() : { fixer: false, helper: false, judge: false }; }
-  function modelFix(r, n, c, lessons, view0) {
+  function modelFix(r, n, c, lessons, view0, helperOff) {
     var D = W.MeridianDiag, MR = W.MeridianRepair, hist = [], steps = [], keys = {}, repeats = 0, R = seats();
     var compiled = !noBuild(c), deadline = Date.now() + CASE_MS;
     var late = function () { return Date.now() > deadline - SEAT_MIN_MS; };
@@ -492,10 +539,18 @@
     };
     /* the seats in order; an empty seat is not there, and nothing stands in for it */
     var order = ["fixer", "helper", "judge"].filter(function (role) { return R[role]; });
+    /* 3.0.00: the ladder learns, per failure family, which model lines pay; a line that has kept failing on this family is
+       mostly skipped (and still tried now and then); with Parallel's helper off the order stays as it is */
+    var fam = familyOf(c);
     return order.reduce(function (pr, role) {
       return pr.then(function (res) {
         if (res && (res.v.pass || res.v.error)) return res;
-        return role === "fixer" ? seatOne() : seat(role, res);
+        var why = helperOff ? "" : ladderSkip(fam, role);
+        if (why) return skipped(res, String(LINE[role]), why);
+        return (role === "fixer" ? seatOne() : seat(role, res)).then(function (x) {
+          if (!helperOff && x && x.fix && x.fix.changed && x.v && !x.v.error) ladderLearn(fam, role, x.v.pass ? 1 : 0);
+          return x;
+        });
       });
     }, Promise.resolve(null));
   }
@@ -546,25 +601,40 @@
       mc = Object.assign({}, c, { error: part.error, files: c.files.map(function (f) { return Object.assign({}, f, { broken: byPath.hasOwnProperty(f.path) ? byPath[f.path] : f.broken }); }) });
       emit("try", { id: c.id, stage: "part", note: "Templates fixed part of it (" + part.chain.join(" + ") + "): the models get the rest" });
     }
-    var pre = "templates ✗" + (part && part.chain ? " (part: " + part.chain.join("+") + ")" : "");
+    var pre = t.off ? "Parallel's helper off" : "templates ✗" + (part && part.chain ? " (part: " + part.chain.join("+") + ")" : "");
     /* the debugger is a tool of its own: it runs whether models exist or not, and what it found is shown */
     var errText = String((mc.error && mc.error.text) || "");
-    var dbg = noBuild(mc) ? (emit("try", { id: c.id, stage: "debugger", note: "The program does not build: no debugger run; the compiler's message is the finding" }), Promise.resolve(""))
+    var dbg = t.off ? Promise.resolve("") : noBuild(mc) ? (emit("try", { id: c.id, stage: "debugger", note: "The program does not build: no debugger run; the compiler's message is the finding" }), Promise.resolve(""))
       : (emit("try", { id: c.id, stage: "debugger", note: "The debugger runs the program and reads the real values where it fails" }), debugView(mc, null, errText));
     return dbg.then(function (view) {
       emit("trace", { n: n, id: c.id, lines: view ? view.split("\n").length : 0, stage: "debugger", view: view });
-      pre += " · debugger " + (view ? "ran" : noBuild(mc) ? "skipped (does not build)" : "found nothing");
+      if (!t.off) pre += " · debugger " + (view ? "ran" : noBuild(mc) ? "skipped (does not build)" : "found nothing");
+      /* 3.0.00: the Core Reasoner, no model: the three likeliest causes and the check that tells them apart. The models get it
+         with the debugger's view; a case nobody fixes ends with it instead of a bare "Not fixed" */
+      var rs = t.off ? null : reasonFor(mc, t, errText), rt = reasonText(rs);
+      if (rs) { pre += rs.off ? " · Reasoner off" : " · Reasoner " + rs.status; emit("try", { id: c.id, stage: "reasoner", note: rt || "The Reasoner had nothing to add" }); }
+      var learnRs = function (v) { if (rs && !rs.off && rs.top && rs.top.length && v && !v.error && !v.skipped) W.MeridianMind.reasonLearn({ family: familyOf(mc), strategy: rs.top[0].strategy, ok: !!v.pass, evidence: "sandbox" }); };
       var R = seats();
       if (!R.fixer && !R.helper && !R.judge) {
         var finding = view || (noBuild(mc) ? errText.split("\n").filter(function (l) { return l.trim(); }).slice(-3).join("\n") : "");
-        var none = { changed: false, by: "template", note: "No model is set up; the templates and the debugger did not fix it.", steps: pre + " · no model seats" };
-        return { fix: none, v: { pass: false, skipped: true, diff: "Not fixed. " + none.note + (finding ? "\nWhat the debugger found:\n" + finding : "") } };
+        var none = { changed: false, by: "template", note: "No model is set up; " + (t.off ? "Parallel's helper is off." : "the templates and the debugger did not fix it."), steps: pre + " · no model seats" };
+        return { fix: none, v: { pass: false, skipped: true, diff: "Not fixed. " + none.note + (finding ? "\nWhat the debugger found:\n" + finding : "") + (rt ? "\n" + rt : "") } };
       }
-      return withModels(r, c, function () { return modelFix(r, n, mc, t.lessons, view); }).then(function (m) {
+      return withModels(r, c, function () { return modelFix(r, n, mc, t.lessons, rt ? (view ? view + "\n\n" : "") + rt : view, t.off); }).then(function (m) {
         if (m.fix) m.fix.steps = pre + " · " + (m.fix.steps || "");
+        learnRs(m.v);
+        if (m.v && !m.v.pass && !m.v.error && rt) m.v.diff = (m.v.diff || "Not fixed.") + "\n" + rt;
         return m;
       });
     });
+  }
+  /* 3.0.00: the Caretaker's moment (tlm.care): the next case waits while a game is in front or the phone is busy or hot,
+     and starts by itself when that passes (Stop still ends the run at once) */
+  function careBusy() { try { var e = W.MeridianBus && MeridianBus.read("tlm.care"), d = e && e.data; return !!d && (d.focus === "gaming" || Number(d.load) >= 0.8); } catch (x) { return false; } }
+  function careWait(r) {
+    if (!r.on || !careBusy()) return Promise.resolve();
+    emit("try", { stage: "wait", note: "Waiting: the Caretaker says the phone is busy (a game, or heat); the next case starts when that passes" });
+    return sleep(60000, r).then(function () { return careWait(r); });
   }
   function worker(r) {
     if (!r.on || (r.opts.cycles > 0 && r.started >= r.opts.cycles)) return Promise.resolve();
@@ -572,7 +642,7 @@
     return cycle(r, n).then(function () {
       r.done++;
       if (!r.on || (r.opts.cycles > 0 && r.started >= r.opts.cycles)) return;
-      return sleep(r.opts.intervalS * 1000, r).then(function () { return worker(r); });
+      return sleep(r.opts.intervalS * 1000, r).then(function () { return careWait(r); }).then(function () { return worker(r); });
     });
   }
 

@@ -138,6 +138,7 @@
     var r = m.route;
     var h = '<button type="button" class="x-chip p" data-xroute="' + i + '" title="Tap if Chat understood this message wrong"><i></i>' + esc(LABEL[r.intent] || r.intent) + (r.corrected ? " ✓" : " · " + Math.round((r.conf || 0) * 100) + "%") + (r.plan && r.plan.slots ? " · models " + esc(r.plan.slots) : "") + '</button>';
     (m.mind || []).slice(0, 6).forEach(function (u) { h += '<span class="x-chip s"><i></i>' + esc("[" + String(u.trust || "").slice(0, 4) + "] " + String(u.title).slice(0, 40)) + '</span>'; });
+    if (m.kanswer && !m.kanswerDone) h += '<button type="button" class="x-chip p" data-xkmodel="' + i + '"><i></i>Ask a model</button>';
     return h;
   }
 
@@ -163,5 +164,66 @@
     try { if (W.MeridianMind && r && r.intent && !r.corrected) MeridianMind.outcome({ learner: "chat", action: "route:" + r.intent, ctx: "router", reward: 0.75 }); } catch (e) { }
   }
 
-  W.ChatMind = { route: route, context: context, chips: chips, correct: correct, settled: settled, features: features, INTENTS: INTENTS, LABEL: LABEL, PLAN: PLAN, reset: function () { M = fresh(); save(); } };
+  /* ---------- 3.0.00 the Concierge: when no model is needed ----------
+     A question or a diagnosis this phone already has a tested answer for (a VERIFIED or OBSERVED record that covers the
+     question's words) is answered from Core's knowledge, and no model loads. Whether that was right is learned, per kind of
+     message, how well the record covers it and its trust: one Beta arm each, Thompson sampling decides, the prior is
+     sceptical (Beta(1,2)), so it starts by trying rarely. Reward 1: the owner moved on. Reward 0: the owner tapped
+     "Ask a model" or asked the same thing again. The answer always offers "Ask a model". Switched off in Core's Helpers:
+     every message goes to a model, as before. */
+  var KAKEY = "chatMind.kanswer.v1", KA_INTENTS = { question: 1, diagnose: 1 };
+  function kaArms() { try { return JSON.parse(localStorage.getItem(KAKEY) || "{}") || {}; } catch (e) { return {}; } }
+  function gammaS(k) {
+    if (k < 1) return gammaS(k + 1) * Math.pow(Math.random(), 1 / k);
+    var d = k - 1 / 3, c = 1 / Math.sqrt(9 * d);
+    for (;;) {
+      var x, v; do { var u1 = Math.random() || 1e-12, u2 = Math.random(); x = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2); v = 1 + c * x; } while (v <= 0);
+      v = v * v * v; var u = Math.random();
+      if (u < 1 - 0.0331 * x * x * x * x || Math.log(u) < 0.5 * x * x + d * (1 - v + Math.log(v))) return d * v;
+    }
+  }
+  function betaS(a, b) { var x = gammaS(a), y = gammaS(b); return x + y ? x / (x + y) : 0.5; }
+  function coverage(q, card) {
+    var want = toks(q).filter(function (w) { return w.length > 2; }), have = {};
+    toks(String(card.title || "") + " " + String(card.body || "")).forEach(function (w) { have[w] = 1; });
+    if (!want.length) return 0;
+    return want.filter(function (w) { return have[w]; }).length / want.length;
+  }
+  function answerFromKnowledge(text) {
+    var Mm = W.MeridianMind;
+    if (!Mm || (Mm.helperOn && !Mm.helperOn("chat"))) return null;
+    var r = route(text);
+    if (!KA_INTENTS[r.intent] || r.conf < 0.5) return null;
+    var hits = []; try { hits = Mm.search(text, 3); } catch (e) { hits = []; }
+    var top = hits[0] && hits[0].card;
+    if (!top || (top.trust !== "VERIFIED" && top.trust !== "OBSERVED")) return null;
+    var cov = coverage(text, top);
+    if (cov < 0.6) return null;
+    var key = r.intent + "|" + (cov >= 0.8 ? "hi" : "mid") + "|" + top.trust, arm = kaArms()[key] || [1, 2];
+    if (betaS(arm[0], arm[1]) <= 0.5) return null;
+    var body = String(top.body || "").trim();
+    return {
+      key: key, route: r, used: [{ id: top.id, title: top.title || top.id, trust: top.trust }],
+      text: "From Meridian's knowledge [" + top.trust + "] " + (top.title || top.id) + ":\n\n" + (body.length > 1500 ? body.slice(0, 1500) + "…" : body)
+        + "\n\nNo model was needed for this. If it does not answer your question, tap Ask a model."
+    };
+  }
+  /** what the owner did after a knowledge answer: 1 moved on, 0 asked a model or asked again */
+  function knowledgeResult(key, reward) {
+    if (!key) return;
+    var all = kaArms(), a = all[key] || [1, 2], lam = 0.98;
+    a = [Math.max(1e-3, lam * a[0] + reward), Math.max(1e-3, lam * a[1] + (1 - reward))];
+    all[key] = a; try { localStorage.setItem(KAKEY, JSON.stringify(all)); } catch (e) { }
+    try { if (W.MeridianMind) MeridianMind.outcome({ learner: "chat", action: "kanswer", ctx: key, reward: reward }); } catch (e) { }
+  }
+  /** the same question again (most of its words): the knowledge answer did not answer it */
+  function sameQuestion(a, b) {
+    var x = toks(a).filter(function (w) { return w.length > 2; }), y = {}, n = 0;
+    toks(b).forEach(function (w) { y[w] = 1; });
+    x.forEach(function (w) { if (y[w]) n++; });
+    return x.length > 0 && n / x.length >= 0.6;
+  }
+
+  W.ChatMind = { route: route, context: context, chips: chips, correct: correct, settled: settled, features: features, INTENTS: INTENTS, LABEL: LABEL, PLAN: PLAN, reset: function () { M = fresh(); save(); },
+    answerFromKnowledge: answerFromKnowledge, knowledgeResult: knowledgeResult, sameQuestion: sameQuestion };
 })();

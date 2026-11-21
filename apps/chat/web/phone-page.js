@@ -91,12 +91,27 @@
     return fam ? fam + (s && fam.toLowerCase() !== s.toLowerCase() ? " (" + s + ")" : "") : (s || man);
   }
 
-  /* ---------- Heat Guard and Safeguard settings ---------- */
+  /* ---------- Heat Guard and Safeguard settings ----------
+     3.0.00: the limits are the owner's, for the whole family: they live in Core (prm.suite) and every app follows the same
+     ones. Chat keeps its own copy (X.guard) so it still guards without Core; with Core, Core's values win, a change here goes
+     to Core (Core keeps Safeguard 2 °C under Heat Guard), and a change made in Core or another app arrives here. The first
+     time Core is there and has no limits yet, Chat hands it the ones the owner already set here. */
+  var guardPushed = false;
+  function mindApi() { return window.MeridianMind && typeof MeridianMind.suite === "function" ? MeridianMind : null; }
+  function adoptGuard(s) { ["heat", "safe"].forEach(function (side) { if (s && s[side]) X.guard[side] = Object.assign({}, X.guard[side], s[side]); }); }
+  function guardToCore(side) {
+    var m = mindApi(); if (!m) return;
+    var o = {}; o[side] = X.guard[side];
+    var r = m.setSuite(o); if (r && r.ok) adoptGuard(r);
+  }
   function guard() {
     if (!X.guard) {
       var old = meshTune().heatC;
       X.guard = { heat: { on: !!old, batt: old || 45, cpu: 85, gpu: 80, ap: 75 }, safe: { on: true, batt: 38, cpu: 70, gpu: 65, ap: 60 } };
     }
+    var m = mindApi(), s = m ? m.suite() : null;
+    if (s && s.heat && s.safe) adoptGuard(s);
+    else if (m && !guardPushed) { guardPushed = true; var r = m.setSuite({ heat: X.guard.heat, safe: X.guard.safe }); if (r && r.ok) adoptGuard(r); }
     return X.guard;
   }
   function guardSet(side, k, v) {
@@ -105,6 +120,7 @@
     if (side === "heat" && g.safe[k] > v - 2) g.safe[k] = Math.max(RANGE.safe[k][0], v - 2);
     if (side === "safe" && v > g.heat[k] - 2) g.safe[k] = g.heat[k] - 2;
     saveX();
+    guardToCore(side);
   }
 
   /* ---------- the model in focus: the one chosen, else the loaded one, else the smallest ---------- */
@@ -542,7 +558,7 @@
     });
     q("[data-pgfor]").forEach(function (b) { b.onclick = function () { pg.llamaFor = b.getAttribute("data-pgfor"); pg.open.llama = true; paint(); }; });
     q("details.pg-d").forEach(function (d) { d.addEventListener("toggle", function () { pg.open[d.getAttribute("data-pgopen")] = d.open; }); });
-    q("[data-pgon]").forEach(function (c) { c.onchange = function () { guard()[c.getAttribute("data-pgon")].on = c.checked; saveX(); paint(); }; });
+    q("[data-pgon]").forEach(function (c) { c.onchange = function () { var side = c.getAttribute("data-pgon"); guard()[side].on = c.checked; saveX(); guardToCore(side); paint(); }; });
     var showG = function (side, key) { var v = guard()[side][key], el = document.getElementById("pgv-" + side + key), rg = document.querySelector('[data-pgg="' + side + '|' + key + '"]'); if (el) el.textContent = "≤ " + v + "°C"; if (rg) { rg.value = v; rg.style.setProperty("--p", pct(v, Number(rg.min), Number(rg.max))); } };
     var bothG = function (key) { showG("heat", key); showG("safe", key); };
     q("[data-pgg]").forEach(function (el) {

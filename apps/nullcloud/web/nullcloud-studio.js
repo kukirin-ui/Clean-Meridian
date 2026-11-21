@@ -96,8 +96,12 @@
       if (u < 1 - 0.0331 * x * x * x * x || Math.log(u) < 0.5 * x * x + d * (1 - v + Math.log(v))) return d * v;
     }
   }
-  function sample(arm) { var x = gamma(arm.a), y = gamma(arm.b); return x + y > 0 ? x / (x + y) : 0.5; }
+  /* 3.0.00: the Librarian's switch (Core > Helpers): off, it neither learns nor advises; Learn and Scrape still run, with every
+     rule and provider in its plain order, and every source counts the same */
+  function libOn() { try { return !W.MeridianMind || !MeridianMind.helperOn || MeridianMind.helperOn("nullcloud"); } catch (e) { return true; } }
+  function sample(arm) { if (!libOn()) return 0.5; var x = gamma(arm.a), y = gamma(arm.b); return x + y > 0 ? x / (x + y) : 0.5; }
   function reward(key, r, evidence) {
+    if (!libOn()) return;
     var a = S.arms[key] || { a: 1, b: 1, n: 0 };
     a.a = 0.98 * a.a + r; a.b = 0.98 * a.b + (1 - r); a.n++;   /* the same forgetting factor Core uses */
     S.arms[key] = a; save();
@@ -265,9 +269,56 @@
     save();
     return out;
   }
+  /* ---------------------------------------------------------------- 3.0.00: how reliable each source is
+     A site earns trust when an independent site states the same fact (reward 1 on "source:<site>"). Two sites that state the
+     same fact with different numbers contradict each other: Core's Reasoner says which one is more likely wrong (from what
+     this phone learned about both) and what would settle it; a third site that sides with one settles it, and both sites
+     learn from that. More reliable sites are read first next time. */
+  function numbersOf(t) { return String(t).match(/\d+(?:[.,]\d+)?/g) || []; }
+  function frame(t) { return sig(String(t).replace(/\d+(?:[.,]\d+)?/g, " ")); }
+  function contradictions(factSeen) {
+    var byFrame = {};
+    Object.keys(factSeen).forEach(function (k) {
+      var f = factSeen[k], nums = numbersOf(f.text).join("|"), fr = frame(f.text); if (!nums || fr.split(" ").length < 4) return;
+      (byFrame[fr] = byFrame[fr] || []).push({ nums: nums, hosts: Object.keys(f.hosts), text: f.text });
+    });
+    var out = [];
+    Object.keys(byFrame).forEach(function (fr) {
+      var v = byFrame[fr]; if (v.length < 2) return;
+      for (var i = 0; i < v.length; i++) for (var j = i + 1; j < v.length; j++) if (v[i].nums !== v[j].nums) out.push({ a: v[i], b: v[j] });
+    });
+    return out;
+  }
+  function judgeSources(topic, factSeen) {
+    if (!libOn()) return [];
+    var notes = [];
+    Object.keys(factSeen).forEach(function (k) {
+      var hosts = Object.keys(factSeen[k].hosts);
+      if (hosts.length >= 2) hosts.forEach(function (h) { reward("source:" + h, 1, "confirmed by " + (hosts.length - 1) + " other site(s)"); });
+    });
+    var MM = W.MeridianMind;
+    contradictions(factSeen).forEach(function (c) {
+      var A = c.a.hosts, B = c.b.hosts;
+      /* a side two or more sites agree on outweighs a single site: that settles it now */
+      if (A.length !== B.length && (A.length >= 2 || B.length >= 2)) {
+        var right = A.length > B.length ? A : B, wrong = right === A ? B : A;
+        wrong.forEach(function (h) { reward("source:" + h, 0, "contradicted by " + right.join(", ")); });
+        if (MM && MM.reasonLearn) try { MM.reasonLearn({ family: "nullcloud:contradiction", strategy: "diagnose", ok: true, fault: wrong, normal: right, evidence: "settled by agreement" }); } catch (e) { }
+        notes.push("Settled: " + right.join(", ") + " agree; " + wrong.join(", ") + " said otherwise.");
+        return;
+      }
+      var r = null;
+      if (MM && MM.reason) try { r = MM.reason({ family: "nullcloud:contradiction", conflicts: [A.concat(B)], checks: [{ id: "a third site on: " + c.a.text.slice(0, 80), component: A[0], cost: 1 }] }); } catch (e) { r = null; }
+      var lead = r && r.ok && !r.off && r.top && r.top[0] ? " Likely wrong: " + r.top[0].what.join(", ") + " (" + Math.round(r.top[0].p * 100) + "%)." : "";
+      notes.push("Contradiction on " + topic + ": " + A.join(", ") + " vs " + B.join(", ") + "." + lead + " A third source will settle it.");
+    });
+    return notes;
+  }
+
   /* every fact once, with every site that said it: corroboration is counted, never assumed */
   function keepFacts(topic, factSeen) {
     var M = Mind(), n = 0;
+    judgeSources(topic, factSeen).forEach(function (t) { note(t); });
     Object.keys(factSeen).forEach(function (k) {
       var f = factSeen[k], hosts = Object.keys(f.hosts), urls = hosts.map(function (h) { return f.hosts[h]; });
       if (M) try { M.put({ kind: "card", title: topic + ": fact", body: f.text + "\nSources (" + hosts.length + "): " + urls.join(" "), url: urls[0], trust: "SOURCE", tags: ["topic:" + topic, "sources:" + hosts.length] }); } catch (e) { }
@@ -321,6 +372,8 @@
     return search(topic).then(function (s) {
       if (!s.ok) { note(s.why); end(t, "stopped"); return { ok: false, why: s.why }; }
       var queue = s.results.filter(function (r) { return !seen[r.url]; }), useful = 0, fetched = 0;
+      /* 3.0.00: the sites this phone found reliable first (a new site counts as even; with the Librarian off the order stays) */
+      if (libOn()) queue = queue.map(function (r, i) { return { r: r, i: i, m: mean("source:" + host(r.url)) }; }).sort(function (a, b) { return b.m - a.m || a.i - b.i; }).map(function (x) { return x.r; });
       function worker() {
         if (run.stop || !queue.length) return Promise.resolve();
         var r = queue.shift();
@@ -497,8 +550,10 @@
   function paintDraft() { var el = document.getElementById("studiodraft"); if (el && draft) el.innerHTML = typeof W.md === "function" ? W.md(draft.text) : E(draft.text); }
 
   /* ACTIVE: unfinished model-free work resumes by itself while NullCloud is open */
+  /* 3.0.00: the Caretaker's moment (tlm.care): background learning waits while a game is in front or the phone is busy or hot */
+  function careBusy() { try { var e = W.MeridianBus && MeridianBus.read("tlm.care"), d = e && e.data; return !!d && (d.focus === "gaming" || Number(d.load) >= 0.8); } catch (x) { return false; } }
   function resume() {
-    if (S.mode !== "ACTIVE" || run.on || document.hidden) return;
+    if (S.mode !== "ACTIVE" || run.on || document.hidden || careBusy()) return;
     var t = S.topics.filter(function (x) { return x.status === "interrupted" && (x.kind === "learn" || x.kind === "scrape"); }).pop();
     if (!t) return;
     t.status = "running";

@@ -173,6 +173,114 @@
         }
       }
     },
+    "prm.suite": {
+      "type": "prm",
+      "owner": "core",
+      "desc": "3.0.00: the owner's family settings (Core's Mind.suite; any family app changes them through Core, every change is a Trust Ledger record). helpers: one switch per app's model-free helper (core = the Reasoner, chat = the Concierge, parallel = the Technician, gaming = the Tuner, nullcloud = the Librarian); off means that helper does not act or advise, while the app, its ports and the family's data keep working and every workflow skips the step and says so. heat (Heat Guard) and safe (Safeguard): the owner's temperature limits in °C for battery, CPU, GPU and AP; a model pauses at a Heat Guard limit and resumes at Safeguard, which stays at least 2 °C under it. The limits are safety guards, not a helper: no helper switch turns them off. Absent = every helper on and the default limits.",
+      "schema": {
+        "type": "object",
+        "required": [
+          "helpers",
+          "heat",
+          "safe"
+        ],
+        "properties": {
+          "helpers": {
+            "type": "object",
+            "properties": {
+              "core": {
+                "type": "boolean"
+              },
+              "chat": {
+                "type": "boolean"
+              },
+              "parallel": {
+                "type": "boolean"
+              },
+              "gaming": {
+                "type": "boolean"
+              },
+              "nullcloud": {
+                "type": "boolean"
+              }
+            }
+          },
+          "heat": {
+            "type": "object",
+            "required": [
+              "on",
+              "batt",
+              "cpu",
+              "gpu",
+              "ap"
+            ],
+            "properties": {
+              "on": {
+                "type": "boolean"
+              },
+              "batt": {
+                "type": "integer",
+                "minimum": 25,
+                "maximum": 65
+              },
+              "cpu": {
+                "type": "integer",
+                "minimum": 40,
+                "maximum": 100
+              },
+              "gpu": {
+                "type": "integer",
+                "minimum": 40,
+                "maximum": 100
+              },
+              "ap": {
+                "type": "integer",
+                "minimum": 35,
+                "maximum": 95
+              }
+            }
+          },
+          "safe": {
+            "type": "object",
+            "required": [
+              "on",
+              "batt",
+              "cpu",
+              "gpu",
+              "ap"
+            ],
+            "properties": {
+              "on": {
+                "type": "boolean"
+              },
+              "batt": {
+                "type": "integer",
+                "minimum": 25,
+                "maximum": 65
+              },
+              "cpu": {
+                "type": "integer",
+                "minimum": 40,
+                "maximum": 100
+              },
+              "gpu": {
+                "type": "integer",
+                "minimum": 40,
+                "maximum": 100
+              },
+              "ap": {
+                "type": "integer",
+                "minimum": 35,
+                "maximum": 95
+              }
+            }
+          },
+          "at": {
+            "type": "number"
+          }
+        }
+      }
+    },
     "prm.theme": {
       "type": "prm",
       "owner": "core",

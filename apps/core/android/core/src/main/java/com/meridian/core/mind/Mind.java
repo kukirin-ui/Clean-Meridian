@@ -170,6 +170,8 @@ public final class Mind {
                     case "mind.proof": r = proof(ctx, in, caller); break;
                     case "mind.verify": r = verifyProof(ctx, in, caller); break;
                     case "mind.restore": if (!"core".equals(caller)) throw new IllegalArgumentException("only Core restores"); r = restore(in.optString("id", "")); break;
+                    case "mind.suite": r = suite(ctx, in, caller); break;
+                    case "mind.reason": r = reason(ctx, in); break;
                     default: throw new IllegalArgumentException("unknown Mind method " + method);
                 }
             }
@@ -363,6 +365,167 @@ public final class Mind {
         } catch (Throwable ignored) { }
         queueMirror();
         return res;
+    }
+
+    /* ---------------------------------------------------------------- the owner's family settings (Suite) */
+
+    static final String SUITE_PREFS = "meridian-suite";
+
+    /** The owner's helper switches and temperature limits; the defaults until the owner changes something. */
+    public static Suite.State suiteState(Context ctx) {
+        Suite.State s = new Suite.State();
+        try {
+            String raw = ctx.getSharedPreferences(SUITE_PREFS, Context.MODE_PRIVATE).getString("v", null);
+            if (raw == null) return s;
+            JSONObject o = new JSONObject(raw), h = o.optJSONObject("helpers");
+            if (h != null) for (String a : Suite.APPS) if (h.has(a)) Suite.helper(s, a, h.optBoolean(a, true));
+            for (String side : new String[] { "heat", "safe" }) {
+                JSONObject g = o.optJSONObject(side); if (g == null) continue;
+                if (g.has("on")) Suite.guard(s, side, g.optBoolean("on"));
+                /* Heat Guard first, so a stored Safeguard is checked against the stored limit */
+                for (String k : Suite.SENSORS) if (g.has(k)) Suite.limit(s, side, k, g.optDouble(k, Double.NaN));
+            }
+            s.at = o.optLong("at", 0);
+        } catch (Throwable ignored) { }
+        return s;
+    }
+
+    static JSONObject suiteJson(Suite.State s) throws Exception {
+        JSONObject h = new JSONObject(), heat = new JSONObject().put("on", s.heatOn), safe = new JSONObject().put("on", s.safeOn);
+        for (String a : Suite.APPS) h.put(a, s.helperOn(a));
+        for (int i = 0; i < Suite.SENSORS.length; i++) { heat.put(Suite.SENSORS[i], s.heat[i]); safe.put(Suite.SENSORS[i], s.safe[i]); }
+        return new JSONObject().put("helpers", h).put("heat", heat).put("safe", safe).put("at", s.at);
+    }
+
+    /**
+     * mind.suite {}            -> the settings {ok, helpers, heat, safe, at}
+     * mind.suite {set:{helpers?:{gaming:false}, heat?:{on?, cpu?...}, safe?:{...}}} -> the settings after the change
+     * Any family app may change them (it is the owner's tap in that app); nothing is stored when any part is refused.
+     * Every change is a Trust Ledger record and is published on prm.suite, so every app follows it at once.
+     */
+    static JSONObject suite(Context ctx, JSONObject in, String caller) throws Exception {
+        Suite.State s = suiteState(ctx);
+        JSONObject set = in.optJSONObject("set");
+        if (set != null) {
+            List<String> errs = new ArrayList<>(), what = new ArrayList<>();
+            JSONObject h = set.optJSONObject("helpers");
+            if (h != null) {
+                java.util.Iterator<String> it = h.keys();
+                while (it.hasNext()) {
+                    String a = it.next(); boolean on = h.optBoolean(a, true);
+                    String e = Suite.helper(s, a, on);
+                    if (e != null) errs.add(e); else what.add(a + " helper " + (on ? "on" : "off"));
+                }
+            }
+            for (String side : new String[] { "heat", "safe" }) {
+                JSONObject g = set.optJSONObject(side); if (g == null) continue;
+                if (g.has("on")) { Suite.guard(s, side, g.optBoolean("on")); what.add(side + (g.optBoolean("on") ? " on" : " off")); }
+                for (int i = 0; i < Suite.SENSORS.length; i++) {
+                    String k = Suite.SENSORS[i]; if (!g.has(k)) continue;
+                    String e = Suite.limit(s, side, k, g.optDouble(k, Double.NaN));
+                    if (e != null) errs.add(e); else what.add(k + " heat " + s.heat[i] + " / safe " + s.safe[i] + " °C");
+                }
+            }
+            if (!errs.isEmpty()) throw new IllegalArgumentException(String.join("; ", errs));
+            if (!what.isEmpty()) {
+                s.at = System.currentTimeMillis();
+                String json = suiteJson(s).toString();
+                ctx.getSharedPreferences(SUITE_PREFS, Context.MODE_PRIVATE).edit().putString("v", json).apply();
+                ledger("suite.set", caller, "suite", clip(String.join(", ", what), 300), "the owner's change");
+                FamilyDataProvider.publish(ctx, "prm.suite", json);
+            }
+        }
+        return suiteJson(s).put("ok", true);
+    }
+
+    /* ---------------------------------------------------------------- the Core Reasoner's adapter */
+
+    /**
+     * mind.reason {op:"solve", family, text?, conflicts?:[[component...]...], checks?:[{id, component, cost?}],
+     *              attempts?:[{id, edits:[...], progress 0..1}], visited?:[key...], hops?}
+     *   -> {ok, status, top:[{kind, what, p, check, why, strategy, key}], next:{id, component, gain}?, visited, hops, order, complete}
+     *   With Core's helper switched off: {ok:true, off:true, status:"off", top:[]}; the caller skips the step and says so.
+     * mind.reason {op:"learn", family, strategy, ok, fault?:[component...], normal?:[component...], evidence?}
+     *   The Sandbox's (or the check's) verdict: rewards the strategy, and teaches which components fail in this family.
+     */
+    static JSONObject reason(Context ctx, JSONObject in) throws Exception {
+        String op = in.optString("op", "solve"), family = clip(in.optString("family", ""), 64);
+        if (family.isEmpty()) throw new IllegalArgumentException("family is required");
+        if ("learn".equals(op)) {
+            String st = in.optString("strategy", "");
+            if (!java.util.Arrays.asList(Reasoner.STRATEGIES).contains(st)) throw new IllegalArgumentException("unknown strategy " + st);
+            boolean ok = in.optBoolean("ok", false);
+            String ev = clip(in.optString("evidence", ""), 200);
+            outcome(ctx, new JSONObject().put("learner", "core").put("action", "reason:" + st).put("ctx", family).put("reward", ok ? 1 : 0).put("evidence", ev), "core");
+            JSONArray f = in.optJSONArray("fault"), nm = in.optJSONArray("normal");
+            for (int i = 0; f != null && i < f.length(); i++)
+                outcome(ctx, new JSONObject().put("learner", "core").put("action", "fault:" + clip(f.optString(i), 100)).put("ctx", family).put("reward", 1), "core");
+            for (int i = 0; nm != null && i < nm.length(); i++)
+                outcome(ctx, new JSONObject().put("learner", "core").put("action", "fault:" + clip(nm.optString(i), 100)).put("ctx", family).put("reward", 0), "core");
+            return new JSONObject().put("ok", true);
+        }
+        if (!"solve".equals(op)) throw new IllegalArgumentException("op is solve or learn");
+        if (!suiteState(ctx).helperOn("core"))
+            return new JSONObject().put("ok", true).put("off", true).put("status", "off").put("top", new JSONArray()).put("why", "Core's Reasoner is switched off");
+
+        Reasoner.Case c = new Reasoner.Case();
+        c.family = family;
+        c.hops = in.optInt("hops", 4);
+        JSONArray cf = in.optJSONArray("conflicts");
+        java.util.Set<String> comps = new java.util.TreeSet<>();
+        for (int i = 0; cf != null && i < cf.length(); i++) {
+            JSONArray k = cf.optJSONArray(i); if (k == null || k.length() == 0) continue;
+            java.util.Set<String> set = new java.util.LinkedHashSet<>();
+            for (int j = 0; j < k.length(); j++) set.add(clip(k.optString(j), 100));
+            c.conflicts.add(set); comps.addAll(set);
+        }
+        for (String comp : comps) { Kernel.Arm a = armOf("core:fault:" + comp + "|" + family); if (a != null) c.priors.put(comp, a.mean()); }
+        JSONArray ck = in.optJSONArray("checks");
+        for (int i = 0; ck != null && i < ck.length(); i++) {
+            JSONObject k = ck.optJSONObject(i); if (k == null) continue;
+            c.checks.add(new Reasoner.Check(clip(k.optString("id"), 100), clip(k.optString("component"), 100), k.optDouble("cost", 1)));
+        }
+        JSONArray at = in.optJSONArray("attempts");
+        for (int i = 0; at != null && i < at.length(); i++) {
+            JSONObject a = at.optJSONObject(i); if (a == null) continue;
+            java.util.Set<String> ed = new java.util.LinkedHashSet<>(); JSONArray e = a.optJSONArray("edits");
+            for (int j = 0; e != null && j < e.length(); j++) ed.add(clip(e.optString(j), 200));
+            c.attempts.add(new Reasoner.Attempt(clip(a.optString("id"), 100), ed, a.optDouble("progress", 0)));
+        }
+        JSONArray vs = in.optJSONArray("visited");
+        for (int i = 0; vs != null && i < vs.length(); i++) c.visited.add(vs.optString(i));
+        /* analogy: proven fixes and cards this phone trusts (VERIFIED or OBSERVED), similarity scaled to the best hit */
+        String text = in.optString("text", "");
+        if (!text.isEmpty()) {
+            JSONArray hits = query(new JSONObject().put("q", clip(text, 2000)).put("limit", 5).put("kinds", new JSONArray().put("fix").put("card").put("learned"))).optJSONArray("hits");
+            double max = 0;
+            for (int i = 0; hits != null && i < hits.length(); i++) max = Math.max(max, hits.getJSONObject(i).optDouble("score", 0));
+            for (int i = 0; hits != null && i < hits.length(); i++) {
+                JSONObject h = hits.getJSONObject(i); String t = h.optString("trust", "");
+                if (max > 0 && ("VERIFIED".equals(t) || "OBSERVED".equals(t)))
+                    c.analogs.add(new Reasoner.Analog(h.optString("id"), clip(h.optString("title"), 120), h.optDouble("score", 0) / max));
+            }
+        }
+        java.util.Map<String, Kernel.Arm> arms = new java.util.HashMap<>();
+        for (String st : Reasoner.STRATEGIES) { Kernel.Arm a = armOf("core:reason:" + st + "|" + family); if (a != null) arms.put(st, a); }
+
+        Reasoner.Result r = Reasoner.solve(c, arms, new java.util.Random());
+        JSONArray top = new JSONArray();
+        for (Reasoner.Hypothesis h : r.top) {
+            JSONObject o = new JSONObject().put("kind", h.kind).put("strategy", h.strategy).put("what", new JSONArray(h.what)).put("p", round(h.p)).put("why", h.why).put("key", h.key);
+            if (h.check != null) o.put("check", h.check);
+            top.put(o);
+        }
+        JSONObject out = new JSONObject().put("ok", true).put("status", r.status).put("top", top).put("visited", new JSONArray(r.visited))
+            .put("hops", r.hops).put("order", new JSONArray(r.order)).put("complete", r.complete);
+        if (r.next != null) out.put("next", new JSONObject().put("id", r.next.id).put("component", r.next.component).put("gain", round(r.gain)));
+        return out;
+    }
+
+    /** a stored arm, or null when this phone has no outcome for it yet */
+    private static Kernel.Arm armOf(String key) throws Exception {
+        List<JSONObject> a = run("SELECT alpha, beta FROM arm WHERE key=?", new Object[] { key }, "#a", "#b");
+        return a.isEmpty() ? null : new Kernel.Arm(a.get(0).getDouble("a"), a.get(0).getDouble("b"), LAMBDA);
     }
 
     private static double armMean(String key) throws Exception {

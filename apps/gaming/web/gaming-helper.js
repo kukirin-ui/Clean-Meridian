@@ -147,12 +147,62 @@
   function bestOf(g, key) { return g.sessions.filter(function (s) { return s.key === key && s.dur >= 180; }).sort(function (a, b) { return (a.jpf || 9) - (b.jpf || 9); })[0] || null; }
   /* the change a session tried, against the setup that works */
   function changed(base, now) { var a = postureOf(base), b = postureOf(now), out = []; KNOBS.forEach(function (k) { if (String(a[k]) !== String(b[k])) out.push(k); }); return out; }
+  /* ---------------------------------------------------------------- 3.0.00: the Tuner's switch and anomalies
+     Switched off in Core's Helpers: sessions are still recorded and shown, but nothing is judged, suggested or reported.
+     An anomaly: the frame rate shifts down and stays down (EWMA baseline + CUSUM over the 5 s windows; one slow window is
+     not one). Core's Reasoner names the likeliest cause among what was there at that moment (heat, Chat's models, apps that
+     came back, the game itself) and the check that tells them apart; the next session that changes one thing teaches it. */
+  function tunerOn() { try { return !W.MeridianMind || !MeridianMind.helperOn || MeridianMind.helperOn("gaming"); } catch (e) { return true; } }
+  function dropAt(series) {
+    var mean = 0, v = 0, down = 0, n = 0, A = 0.1, K = 0.5, H = 4, WARM = 6;
+    for (var i = 0; i < series.length; i++) {
+      var x = series[i].fps; if (!(x > 0)) continue;
+      n++; if (n === 1) { mean = x; continue; }
+      var sd = Math.sqrt(v), z = sd > 1e-6 ? (x - mean) / sd : 0;
+      if (n > WARM) { down = Math.max(0, down - z - K); if (down > H) return series[i]; }
+      var d = x - mean; mean += A * d; v = (1 - A) * (v + A * d * d);
+    }
+    return null;
+  }
+  var CAUSE = { thermal: "heat (the phone was warming up or throttling)", models: "Chat's models were running beside the game", background: "apps that were stopped came back", game: "the game itself (a heavier scene)" };
+  var CHECK = { thermal: "play the same part again with an FPS cap or after the phone cools", models: "play again with the models off the game's cores", background: "play again with those apps closed" };
+  function anomaly(s) {
+    var at = dropAt(s.series || []); if (!at) return null;
+    var here = ["game"];
+    if ((s.throttle && s.throttle.at <= at.t + 30) || (s.bat && s.bat.slope > 0.3)) here.push("thermal");
+    if (s.modelsRan) here.push("models");
+    if (s.restarts && s.restarts.length) here.push("background");
+    var a = { t: at.t, fps: Math.round(at.fps), causes: here };
+    var MM = W.MeridianMind;
+    if (MM && typeof MM.reason === "function") try {
+      var r = MM.reason({ family: "gaming:fps-drop", conflicts: [here], checks: here.filter(function (c) { return CHECK[c]; }).map(function (c) { return { id: CHECK[c], component: c, cost: 1 }; }) });
+      if (r && r.ok && !r.off) a.top = (r.top || []).map(function (h) { return { what: h.what, p: h.p }; });
+    } catch (e) { }
+    return a;
+  }
+  /* what a one-change session taught about the last anomaly: which cause it removed (or did not) */
+  var KNOB_CAUSE = { models: "models", fps: "thermal", gameMode: "thermal", refresh: "thermal", downscale: "thermal" };
+  function learnAnomaly(base, s, k) {
+    var MM = W.MeridianMind, c = KNOB_CAUSE[k];
+    if (!MM || typeof MM.reasonLearn !== "function" || !base || !base.anomaly || !c || base.anomaly.causes.indexOf(c) < 0) return;
+    var gone = !s.anomaly;
+    try { MM.reasonLearn({ family: "gaming:fps-drop", strategy: "diagnose", ok: gone, fault: gone ? [c] : [], normal: gone ? [] : [c], evidence: (gone ? "the drop was gone after: " : "the drop stayed after: ") + KNOB_TEXT[k] }); } catch (e) { }
+  }
+  function anomalyLine(a) {
+    if (!a) return "";
+    var t = Math.floor(a.t / 60) + ":" + ("0" + Math.round(a.t % 60)).slice(-2);
+    var why = a.top && a.top.length ? a.top.map(function (h) { return Math.round(h.p * 100) + "% " + h.what.map(function (c) { return CAUSE[c] || c; }).join(" + "); }).join("; ") : a.causes.map(function (c) { return CAUSE[c] || c; }).join(", ");
+    return "The frame rate dropped and stayed down from " + t + " (" + a.fps + " FPS). Likely: " + why + ".";
+  }
+
   function addSession(s) {
     var g = game(s.pkg);
     g.sessions.push(s);
     if (!g.base) { g.base = s.key || keyOf({}); if (!g.target) g.target = autoTarget(s); }
     var M = Mind();
     if (M) try { M.put({ kind: "card", title: "Gaming session: " + label(s.pkg), body: verdictLine(s) + "\nSetup " + s.key + (s.model ? "\nPhone " + s.model : ""), trust: "SOURCE", tags: ["gaming", "pkg:" + s.pkg] }); } catch (e) { }
+    if (!tunerOn()) { s.verdict = "recorded; not judged (Gaming's helper is off in Core's Helpers)"; return; }
+    s.anomaly = anomaly(s);
     if (s.dur < 180) { s.verdict = "too short to judge (under 3 minutes)"; return; }
     var base = bestOf(g, g.base);
     if (s.key === g.base || !base || base === s) { s.verdict = "baseline"; return; }
@@ -162,6 +212,7 @@
     var cooler = (s.jpf != null && base.jpf != null && s.jpf <= base.jpf * 0.95) || (s.bat && base.bat && base.bat.slope > 0 && s.bat.slope <= base.bat.slope * 0.85);
     var ok = holds && cooler;
     g.tried[k] = { ok: ok, key: s.key, at: s.start };
+    learnAnomaly(base, s, k);
     if (ok) g.base = s.key;
     s.verdict = (ok ? "kept: " : "undone: ") + KNOB_TEXT[k] + (holds ? "" : " (the 1% low dropped)") + (holds && !cooler ? " (no measurable saving)" : "");
     if (M) try { M.outcome({ learner: "gaming", action: "posture:" + k, ctx: s.pkg.slice(0, 64), reward: ok ? 1 : 0, evidence: (s.verdict + " " + (s.jpf != null ? s.jpf.toFixed(3) + " J/frame" : "")).slice(0, 200) }); } catch (e) { }
@@ -174,6 +225,7 @@
   function suggest(pkg) {
     var g = game(pkg), p = postureOf(g.base || keyOf({}));
     var plan = { models: p.models, fps: p.fps, gameMode: p.gameMode, refresh: p.refresh, downscale: p.downscale, next: "" };
+    if (!tunerOn()) return plan;   /* the helper is off: the setup that works, no next change */
     var last = g.sessions[g.sessions.length - 1], modelsRan = !last || last.modelsRan;
     for (var i = 0; i < KNOBS.length; i++) {
       var k = KNOBS[i]; if (g.tried[k]) continue;
@@ -263,9 +315,18 @@
     return t;
   }
   var batHist = [];   /* battery °C per live reading: the limit is learned in battery degrees, so the trend is too */
+  /* 3.0.00: the owner's Heat Guard limits (Core > Helpers & heat limits, or Chat > Phone): one norm for the whole family */
+  function ownerLimits() { try { var x = W.MeridianMind && MeridianMind.suite ? MeridianMind.suite() : null; return x && x.heat ? x : null; } catch (e) { return null; } }
   function forecast() {
-    var T = W.G4 && G4.tele, th = learnedThrottle();
+    var T = W.G4 && G4.tele, th = learnedThrottle(), L = ownerLimits(), mine = L && L.heat.on ? Number(L.heat.batt) : null;
     if (!T || !T.last || !T.last.bat || !T.last.bat.t) return { text: "Waiting for a battery reading through Core." };
+    /* the lower of the two is the one to watch: where this phone throttled, or the limit the owner set */
+    if (mine != null && (th == null || mine < th)) {
+      var nowM = T.last.bat.t, every0 = (T.every || 2000) / 1000, slM = slope(batHist.slice(-60).map(function (v, i) { return [i * every0, v]; }));
+      if (nowM >= mine) return { text: "At " + nowM.toFixed(1) + " °C: at your Heat Guard limit (" + mine + " °C). Local models pause until Safeguard.", hot: true };
+      if (slM <= 0.02) return { text: nowM.toFixed(1) + " °C and steady. Your Heat Guard limit: " + mine + " °C" + (th != null ? " (this phone throttled at " + th.toFixed(1) + " °C)." : ".") };
+      var mM = (mine - nowM) / slM; return { text: "About " + (mM < 1 ? "<1" : Math.round(mM)) + " min to your Heat Guard limit (" + mine + " °C) at +" + slM.toFixed(2) + " °C/min.", min: mM };
+    }
     if (th == null) return { text: "Not learned yet: this phone has not throttled in a recorded session. Play one long session and the helper learns its limit." };
     var every = (T.every || 2000) / 1000, pts = batHist.slice(-60).map(function (v, i) { return [i * every, v]; });
     var now = T.last.bat.t, sl = slope(pts);
@@ -347,6 +408,7 @@
       + stat("Battery heat", s.bat ? "+" + s.bat.slope.toFixed(2) + " °C/min" : "—", s.bat ? "max " + s.bat.max.toFixed(1) + " °C" : "") + '</div>';
     h += s.throttle ? '<p class="ghwarn">Throttling began at ' + Math.floor(s.throttle.at / 60) + ':' + ('0' + Math.round(s.throttle.at % 60)).slice(-2) + (s.throttle.bat != null ? ', battery ' + s.throttle.bat.toFixed(1) + ' °C' : '') + '.</p>' : '<p class="ghnote">No throttling in this session.</p>';
     if (s.guard) h += '<p class="ghwarn">The battery guard capped the screen at 60 Hz after ' + Math.round(s.guard.at / 60) + ' min (' + s.guard.temp.toFixed(1) + ' °C).</p>';
+    if (s.anomaly) h += '<p class="ghwarn">' + E(anomalyLine(s.anomaly)) + '</p>';
     h += heatBudget(s) + ghost(s, prev);
     var back = Object.keys(s.restarts || {}).filter(function (k) { return s.restarts[k] >= 2; });
     if (back.length) h += '<p class="ghnote">These came back after being closed. Closing them again only costs battery; restricting their background work keeps them closed.</p>' + back.map(function (p) { return '<div class="ghrow"><span>' + E(label(p)) + ' <small>came back ' + s.restarts[p] + '×</small></span><button class="ghbtn" type="button" data-gh-restrict="' + E(p) + '">Restrict</button></div>'; }).join("");
@@ -414,6 +476,7 @@
     var games = []; try { games = (W.gpApps() || []).filter(function (a) { return a.game; }); } catch (e) { }
     var f = forecast(), h = '<div class="ghhero"><small>Smart gaming</small><h2>The least power that still holds the game.</h2><p>Measured per game, on this chip. Nothing changes until you tap Play.</p></div>';
     if (!W.coreUp || !W.coreUp()) h += '<p class="ghwarn">Needs Meridian Core (paired once). Core records the sessions and restores everything when a game closes.</p>';
+    if (!tunerOn()) h += '<p class="ghwarn">Gaming\'s helper is off (Core › Settings › Helpers): sessions are recorded and shown, nothing is judged, suggested or reported. Your heat limits still apply.</p>';
     h += '<article class="ghcard"><div class="ghhead"><b>Cores, live</b><small>load and clock, every 2 s</small></div>' + coreMap() + '</article>';
     h += '<article class="ghcard' + (f.hot ? " hot" : "") + '"><div class="ghhead"><b>Throttle forecast</b></div><p class="ghfc" id="ghfc">' + E(f.text) + '</p></article>';
     h += '<div class="ghtiles"><button type="button" data-gh-sub="fp"><b>Silicon Fingerprint</b><small>' + (S.fp ? "measured " + new Date(S.fp.at).toLocaleDateString() : "not measured yet") + '</small></button><button type="button" data-gh-sub="lists"><b>Task lists</b><small>' + S.never.length + ' never · ' + S.ask.length + ' ask</small></button></div>';
