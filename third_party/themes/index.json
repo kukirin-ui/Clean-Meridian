@@ -1,0 +1,62 @@
+[
+ [
+  "Catppuccin",
+  "MIT",
+  "third_party/themes/catppuccin.txt"
+ ],
+ [
+  "Dracula",
+  "MIT",
+  "third_party/themes/dracula.txt"
+ ],
+ [
+  "Nord",
+  "MIT",
+  "third_party/themes/nord.txt"
+ ],
+ [
+  "Ros\u00e9 Pine",
+  "MIT",
+  "third_party/themes/ros-pine.txt"
+ ],
+ [
+  "Everforest",
+  "MIT",
+  "third_party/themes/everforest.txt"
+ ],
+ [
+  "Kanagawa",
+  "MIT",
+  "third_party/themes/kanagawa.txt"
+ ],
+ [
+  "Tokyo Night",
+  "Apache-2.0",
+  "third_party/themes/tokyo-night.txt"
+ ],
+ [
+  "Solarized",
+  "MIT",
+  "third_party/themes/solarized.txt"
+ ],
+ [
+  "One Dark",
+  "MIT",
+  "third_party/themes/one-dark.txt"
+ ],
+ [
+  "Lucide",
+  "ISC",
+  "third_party/themes/lucide.txt"
+ ],
+ [
+  "Tabler Icons",
+  "MIT",
+  "third_party/themes/tabler-icons.txt"
+ ],
+ [
+  "Phosphor",
+  "MIT",
+  "third_party/themes/phosphor.txt"
+ ]
+]

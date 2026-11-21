@@ -26,6 +26,13 @@
   "nullcloud"
  ],
  "meridian-fx.js": [],
+ "meridian-icons.js": [
+  "chat",
+  "gaming",
+  "parallel",
+  "nullcloud",
+  "core"
+ ],
  "meridian-knowledge.js": [
   "chat",
   "parallel",
@@ -55,6 +62,13 @@
   "chat",
   "parallel",
   "nullcloud"
+ ],
+ "meridian-theme.js": [
+  "chat",
+  "gaming",
+  "parallel",
+  "nullcloud",
+  "core"
  ],
  "mfx-design.js": [],
  "mfx-gl.js": [

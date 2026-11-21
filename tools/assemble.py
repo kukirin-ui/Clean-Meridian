@@ -37,6 +37,15 @@ LICENCES = [
 ]
 
 
+# 3.0.00: the Theme Studio's presets and icon sets, each licence as its project ships it (tools/themepresets.py)
+_TI = os.path.join(ROOT, "third_party", "themes", "index.json")
+if os.path.exists(_TI):
+    for _p, _l, _f in json.load(open(_TI)):
+        LICENCES.append((_p, "Theme Studio (Meridian Core) and every app's theme", _l, [os.path.join(ROOT, _f)]))
+# Gruvbox ships no licence file; its README says MIT/X11
+LICENCES.append(("Gruvbox", "Theme Studio (Meridian Core)", "MIT/X11", "The Gruvbox palette (colors/gruvbox.vim) by Pavel Pertsev. The project's README states the MIT/X11 licence; the repository has no licence file. https://github.com/morhetz/gruvbox"))
+
+
 def licences_js():
     """meridian-licenses.js: the open-source notices, read when the Licenses page is opened."""
     rows = []

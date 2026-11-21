@@ -173,6 +173,32 @@
         }
       }
     },
+    "prm.theme": {
+      "type": "prm",
+      "owner": "core",
+      "maxBytes": 131072,
+      "desc": "3.0.00: the suite's theme, made in Core's Theme Studio. Every app applies it live (shared/web/meridian-theme.js): colours, shapes, type, spacing, glass, icons, background, and per-app changes. Absent = the Meridian default (each app's own gyro scene).",
+      "schema": {
+        "type": "object",
+        "required": [
+          "v",
+          "name"
+        ],
+        "properties": {
+          "v": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "at": {
+            "type": "number"
+          }
+        }
+      }
+    },
     "tlm.app.{app}": {
       "type": "tlm",
       "owner": "{app}",
