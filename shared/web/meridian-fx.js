@@ -624,10 +624,43 @@
           famRow(T.showcase, famSeg('showcase', [['off', T.off], ['on', T.on]], p, T.showcase) + '<p class="mfam-note">' + T.showcaseNote + '</p>') +
           famRow(T.haptics, famSeg('haptics', [['true', T.on], ['false', T.off]], p, T.haptics)) +
           famRow(T.notices, famSeg('notices', [['true', T.on], ['false', T.off]], p, T.notices) + '<p class="mfam-note">' + T.noticesNote + '</p>') +
-        '</section><div class="mfam-seg"><button type="button" class="ghost" data-mfam-lic>' + ABOUT_TXT['en'].lic + '</button>' +
+        '</section>' + netHtml() + '<div class="mfam-seg"><button type="button" class="ghost" data-mfam-lic>' + ABOUT_TXT['en'].lic + '</button>' +
         (W.MeridianReport ? W.MeridianReport.button('ghost') : '') + '</div></div>';
     }
   };
+  /* 3.0.00 Internet: this app's own switch (meridian-net.js), the family's master switch in Core, and Check: one real
+     connection attempt, so the owner sees for himself whether the phone reaches the internet */
+  function netHtml() {
+    if (!W.MeridianNetState) return '';
+    var st = W.MeridianNetState(), on = st.app;
+    var note = !st.master ? 'Off for the whole family in Meridian Core: this app stays offline whatever this switch says.'
+      : on ? 'On: this app may reach the internet (web search, online models, downloads, updates). The local models always work.'
+      : 'Off: nothing this app asks for leaves the phone. The local models always work.';
+    if (st.hard) note += ' Hard offline is on in Core: Android drops all internet traffic of the Meridian apps and Termux.';
+    return '<section class="mfam-g"><b>Internet</b>' +
+      famRow('This app', '<div class="mfam-seg seg" role="group" aria-label="Internet for this app"><button type="button" class="ghost' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-mfam-net="1">On</button><button type="button" class="ghost' + (!on ? ' on' : '') + '" aria-pressed="' + !on + '" data-mfam-net="0">Off</button></div>' +
+        '<p class="mfam-note" data-mfam-netnote>' + note + '</p>') +
+      famRow('Check', '<div class="mfam-seg"><button type="button" class="ghost" data-mfam-netcheck>Check the connection</button></div><p class="mfam-note" data-mfam-netres></p>') +
+      '</section>';
+  }
+  D.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target : null; if (!t) return;
+    var b = t.closest('[data-mfam-net]'), c = t.closest('[data-mfam-netcheck]');
+    if (b && W.MeridianNetSet) {
+      var on = b.getAttribute('data-mfam-net') === '1'; W.MeridianNetSet(on);
+      Array.prototype.forEach.call(D.querySelectorAll('[data-mfam-net]'), function (x) { var me = x.getAttribute('data-mfam-net') === (on ? '1' : '0'); x.classList.toggle('on', me); x.setAttribute('aria-pressed', String(me)); });
+      var host = b.closest('.mfam-g'); if (host) host.outerHTML = netHtml();
+    }
+    if (c && W.MeridianNetProbe) {
+      var out = c.closest('.mfam-r').querySelector('[data-mfam-netres]'); if (out) out.textContent = 'Checking…';
+      setTimeout(function () {
+        var r = W.MeridianNetProbe(), st = W.MeridianNetState();
+        if (!out) return;
+        out.textContent = r.reached === true ? 'The phone reaches the internet (' + r.ms + ' ms). ' + (st.online ? 'This app may use it.' : 'This app does not: its own requests are stopped. For nothing at all to leave, turn on hard offline in Core.')
+          : r.reached === false ? 'Offline: no connection to the internet (' + (r.why || 'blocked') + ').' : r.why;
+      }, 30);
+    }
+  });
   /* Showcase: off (the start) = a calm window behind the text and no tap effects; on = the full picture with every effect */
   function showcaseOn() { return readPrefs().showcase === 'on'; }
   function showcase() { R.classList.toggle('mfx-show', showcaseOn()); }

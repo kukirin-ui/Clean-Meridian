@@ -4,6 +4,9 @@
 <script>/* Meridian port (kit/port/port.js, verbatim) */
 /*#include port.js#*/
 </script>
+<script>
+/*#include meridian-net.js#*/
+</script>
 <script>window.MERIDIAN_APP="nullcloud";</script>
 <script>
 /*#include meridian-bus.js#*/
@@ -908,7 +911,7 @@ document.addEventListener("visibilitychange", ncCoreSweep);
 document.addEventListener("DOMContentLoaded", function () { setTimeout(ncCoreSweep, 600); });
 window.ncTok = function (id, chunk) { const p = pending[id]; if (p && p.onChunk) p.onChunk(chunk); };
 window.ncLlmDone = function (id, code, err) { const p = pending[id]; if (!p) return; delete pending[id]; p.done(Number(code), err); };
-function fetchPage(url) { return new Promise(function (resolve) { const id = nid(); pending[id] = resolve; NC.fetch(id, url); }); }
+function fetchPage(url) { const off = window.MeridianOffline ? MeridianOffline(url) : ""; if (off) return Promise.resolve({ status: 0, error: off }); return new Promise(function (resolve) { const id = nid(); pending[id] = resolve; NC.fetch(id, url); }); }
 
 /* Streams one chat completion. onText gets the full text so far. Resolves { ok, text, error }. */
 function llmStream(messages, maxTokens, onText) {
@@ -947,6 +950,7 @@ function llmStream(messages, maxTokens, onText) {
     const body = { messages: messages, stream: true, temperature: 0.3, max_tokens: maxTokens || 900, cache_prompt: true, chat_template_kwargs: { enable_thinking: false } };
     const base = (state.route && state.route.url) || endpoint();
     if (coreReady()) ncCoreLlm(id, base + "/chat/completions", JSON.stringify(body));
+    else if (window.MeridianOffline && MeridianOffline(base)) { const why = MeridianOffline(base); setTimeout(function () { window.ncLlmDone(id, 0, why); }, 0); }
     else NC.llm(id, base + "/chat/completions", JSON.stringify(body));
   });
 }
@@ -1658,7 +1662,7 @@ function useSource(text, action) {
 function startDownload(id) {
   const m = CATALOG.filter(function (x) { return x.id === id; })[0];
   if (!m || !NC) return;
-  const r = NC.download(m.url, m.file);
+  const r = window.MeridianOffline && MeridianOffline(m.url) ? "err:" + MeridianOffline(m.url) : NC.download(m.url, m.file);
   if (String(r).indexOf("err") === 0) { toast(t("dlFail") + ": " + r.slice(4)); return; }
   cfg.dl = { id: m.id, dm: r };
   saveCfg();

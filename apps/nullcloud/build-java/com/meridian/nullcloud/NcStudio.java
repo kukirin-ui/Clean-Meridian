@@ -65,6 +65,7 @@ public final class NcStudio {
 
     private final WeakReference<WebView> web;
     private final File dir;
+    private final android.content.Context app;
     private final ExecutorService pool = Executors.newFixedThreadPool(Math.max(2, Runtime.getRuntime().availableProcessors() / 2));
     private final Handler ui = new Handler(Looper.getMainLooper());
     private Dialog pane;
@@ -74,6 +75,7 @@ public final class NcStudio {
     private NcStudio(WebView w) {
         web = new WeakReference<WebView>(w);
         dir = new File(w.getContext().getCacheDir(), "studio");
+        app = w.getContext().getApplicationContext();
         dir.mkdirs();
     }
 
@@ -109,6 +111,7 @@ public final class NcStudio {
             if (!(u.startsWith("https://") || u.startsWith("http://"))) throw new Exception("Only http and https links.");
             URL url = new URL(u);
             if (!publicHost(url.getHost())) throw new Exception("That address is not on the public web.");
+            com.meridian.port.Net.check(app, u);   /* 3.0.00: NullCloud's internet switch and the family's master switch */
             if (cancelled.remove(id)) throw new Exception("Stopped.");
             HttpURLConnection c = (HttpURLConnection) url.openConnection();
             live.put(id, c);

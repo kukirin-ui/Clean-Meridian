@@ -385,16 +385,26 @@ public final class Mind {
                 /* Heat Guard first, so a stored Safeguard is checked against the stored limit */
                 for (String k : Suite.SENSORS) if (g.has(k)) Suite.limit(s, side, k, g.optDouble(k, Double.NaN));
             }
+            JSONObject n = o.optJSONObject("net");
+            if (n != null) for (String k : new String[] { "master", "core", "hard" }) if (n.has(k)) Suite.net(s, k, n.optBoolean(k));
             s.at = o.optLong("at", 0);
         } catch (Throwable ignored) { }
         return s;
+    }
+
+    /** Core's own request to url: loopback always; the internet only while the owner's master and Core's switch are on. */
+    public static boolean netAllowed(Context ctx, String url) {
+        if (Suite.local(url)) return true;
+        Suite.State s = suiteState(ctx);
+        return s.netMaster && s.netCore;
     }
 
     static JSONObject suiteJson(Suite.State s) throws Exception {
         JSONObject h = new JSONObject(), heat = new JSONObject().put("on", s.heatOn), safe = new JSONObject().put("on", s.safeOn);
         for (String a : Suite.APPS) h.put(a, s.helperOn(a));
         for (int i = 0; i < Suite.SENSORS.length; i++) { heat.put(Suite.SENSORS[i], s.heat[i]); safe.put(Suite.SENSORS[i], s.safe[i]); }
-        return new JSONObject().put("helpers", h).put("heat", heat).put("safe", safe).put("at", s.at);
+        JSONObject net = new JSONObject().put("master", s.netMaster).put("core", s.netCore).put("hard", s.netHard);
+        return new JSONObject().put("helpers", h).put("heat", heat).put("safe", safe).put("net", net).put("at", s.at);
     }
 
     /**
@@ -424,6 +434,16 @@ public final class Mind {
                     String k = Suite.SENSORS[i]; if (!g.has(k)) continue;
                     String e = Suite.limit(s, side, k, g.optDouble(k, Double.NaN));
                     if (e != null) errs.add(e); else what.add(k + " heat " + s.heat[i] + " / safe " + s.safe[i] + " °C");
+                }
+            }
+            JSONObject n = set.optJSONObject("net");
+            if (n != null) {
+                java.util.Iterator<String> it = n.keys();
+                while (it.hasNext()) {
+                    String k = it.next(); boolean on = n.optBoolean(k, true);
+                    /* hard offline is Android's VPN: only Core starts it (Android asks the owner there), so only Core records it */
+                    String e = "hard".equals(k) && !"core".equals(caller) ? "hard offline is switched in Core (Android asks you there)" : Suite.net(s, k, on);
+                    if (e != null) errs.add(e); else what.add("internet " + k + (on ? " on" : " off"));
                 }
             }
             if (!errs.isEmpty()) throw new IllegalArgumentException(String.join("; ", errs));

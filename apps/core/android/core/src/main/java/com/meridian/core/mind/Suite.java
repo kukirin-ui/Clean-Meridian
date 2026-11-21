@@ -13,6 +13,9 @@ import java.util.Map;
  *   heat     Heat Guard: the owner's limits (battery, CPU, GPU, AP in °C). A model pauses when a reading reaches its limit.
  *   safe     Safeguard: the readings a paused model waits for before it resumes. Always at least 2 °C under Heat Guard.
  * The limits are safety guards, not a helper: switching a helper off never switches them off.
+ *   net      the internet: master (the whole family), core (Core's own requests), hard (Android's VPN routes the family's and
+ *            Termux's traffic to nowhere, so nothing reaches the internet whatever asks). Each app also has its own switch,
+ *            kept in that app so it works alone; an app goes online only when its own switch and master are both on.
  *
  * Pure Java (no Android), so the rules are tested on any JVM.
  */
@@ -31,6 +34,7 @@ public final class Suite {
         public final Map<String, Boolean> helpers = new LinkedHashMap<>();
         public boolean heatOn, safeOn = true;
         public final int[] heat = { 45, 85, 80, 75 }, safe = { 38, 70, 65, 60 };
+        public boolean netMaster = true, netCore = true, netHard;
         /** when the owner last changed something (0: never, the defaults are in force) */
         public long at;
 
@@ -50,6 +54,26 @@ public final class Suite {
         if (idx(APPS, a) < 0) return "unknown app " + app;
         s.helpers.put(a, on);
         return null;
+    }
+
+    /** One internet switch: master, core or hard. */
+    public static String net(State s, String key, boolean on) {
+        if ("master".equals(key)) s.netMaster = on;
+        else if ("core".equals(key)) s.netCore = on;
+        else if ("hard".equals(key)) s.netHard = on;
+        else return "net switch must be master, core or hard";
+        return null;
+    }
+
+    /** Loopback (the phone's own model servers and helpers) is never the internet: always allowed. */
+    public static boolean local(String url) {
+        if (url == null) return false;
+        String u = url.trim().toLowerCase(Locale.ROOT);
+        int at = u.indexOf("://"); if (at >= 0) u = u.substring(at + 3);
+        int slash = u.indexOf('/'); if (slash >= 0) u = u.substring(0, slash);
+        int cred = u.lastIndexOf('@'); if (cred >= 0) u = u.substring(cred + 1);
+        String host = u.startsWith("[") ? u.substring(1, Math.max(1, u.indexOf(']'))) : (u.indexOf(':') >= 0 ? u.substring(0, u.indexOf(':')) : u);
+        return host.equals("localhost") || host.equals("::1") || host.matches("127\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}");
     }
 
     /** Heat Guard or Safeguard on or off. side: "heat" or "safe". */

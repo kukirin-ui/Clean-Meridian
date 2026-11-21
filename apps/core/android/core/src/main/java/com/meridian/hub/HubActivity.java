@@ -303,9 +303,35 @@ public class HubActivity extends Activity {
         }
     }
 
+    /* 3.0.00 hard offline: Android shows its VPN dialog once; the answer comes back here */
+    static final int VPN_ASK = 77;
+    @Override protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != VPN_ASK) return;
+        if (res == RESULT_OK) com.meridian.core.work.CoreVpn.start(this);
+        final boolean ok = res == RESULT_OK;
+        try { web.evaluateJavascript("window.coreOffline&&coreOffline(" + ok + ")", null); } catch (Throwable t) { }
+    }
+
     public class Bridge {
         @JavascriptInterface
         public String takeOpen() { String w = openWhat; openWhat = ""; return w; }
+
+        /** 3.0.00 hard offline on or off. On: Android asks the owner the first time ("ask"), then Core starts its VPN. */
+        @JavascriptInterface
+        public String hardOffline(final boolean on) {
+            if (!on) { com.meridian.core.work.CoreVpn.stop(HubActivity.this); return "{\"ok\":true}"; }
+            final Intent ask = android.net.VpnService.prepare(HubActivity.this);
+            if (ask == null) { com.meridian.core.work.CoreVpn.start(HubActivity.this); return "{\"ok\":true}"; }
+            runOnUiThread(new Runnable() { public void run() { try { startActivityForResult(ask, VPN_ASK); } catch (Throwable t) { } } });
+            return "{\"ok\":true,\"ask\":true}";
+        }
+        /** whether Android runs the hard offline VPN now */
+        @JavascriptInterface
+        public boolean hardOfflineOn() { return com.meridian.core.work.CoreVpn.running(); }
+        /** the owner's proof: one real connection attempt to the internet (runs off the page's thread, up to 3 s) */
+        @JavascriptInterface
+        public String netProbe() { return com.meridian.core.work.CoreVpn.probe().toString(); }
         @JavascriptInterface
         public String coreInfo() { return coreInfoJson(); }
 

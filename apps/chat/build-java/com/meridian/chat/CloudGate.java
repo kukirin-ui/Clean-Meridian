@@ -103,6 +103,8 @@ public final class CloudGate extends ContentProvider {
         if (in.has("max_tokens")) body.put("max_tokens", in.optInt("max_tokens", 0));
         if (in.has("temperature")) body.put("temperature", in.optDouble("temperature", 0.2));
         if (in.optJSONObject("response_format") != null) body.put("response_format", in.optJSONObject("response_format"));
+        /* 3.0.00: Chat's internet switch and the family's master switch (Settings › Internet, Meridian Core) */
+        if (!com.meridian.port.Net.allowed(c, base)) return err("Offline: the internet is switched off in Meridian (Chat's Settings › Internet or Core).");
         long t0 = System.currentTimeMillis();
         HttpURLConnection h = (HttpURLConnection) new URL(base + "/chat/completions").openConnection();
         if (id != null) LIVE.put(id, h);

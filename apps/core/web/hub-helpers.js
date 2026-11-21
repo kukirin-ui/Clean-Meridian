@@ -40,13 +40,23 @@
             + '<b>' + esc(g[k[0]]) + ' °C</b><button class="ghost" type="button" data-lim="' + side + '|' + k[0] + '|1" aria-label="Raise ' + k[1] + '">+</button></div>';
         }).join("") + '</div>';
     };
-    box.innerHTML = h
+    var n = s.net || {}, hardNow = !!(W.HubNative && HubNative.hardOfflineOn && HubNative.hardOfflineOn());
+    var net = '<div class="kc"><b>Internet</b><small>Each app also has its own switch in its Settings › Internet; an app goes online only when its own switch and this one are on. The local models always work.</small>'
+      + '<div class="row kbtns" style="justify-content:space-between"><span>Whole family</span>' + btn('data-net="master"', n.master !== false) + '</div>'
+      + '<div class="row kbtns" style="justify-content:space-between"><span>Core</span>' + btn('data-net="core"', n.core !== false) + '</div>'
+      + '<div class="row kbtns" style="justify-content:space-between"><span>Hard offline</span>' + btn('data-hard', hardNow) + '</div>'
+      + '<small>Hard offline is Android\'s own VPN with no server: every internet packet of the Meridian apps and Termux is dropped, whatever asks. The phone\'s local network and the local models keep working. Android allows one VPN at a time.</small>'
+      + '<div class="row kbtns"><button class="ghost" type="button" id="netcheck">Check the connection</button></div><small id="netres"></small></div>';
+    box.innerHTML = h + net
       + lim("heat", "Heat Guard", "A local model pauses when a reading reaches its limit.")
       + lim("safe", "Safeguard", "A paused model resumes when every reading is at or under these (at least 2 °C under Heat Guard).");
     var off = HELPERS.filter(function (x) { return s.helpers[x[0]] === false; }).map(function (x) { return x[1].split(" · ")[0]; });
     line.textContent = (off.length ? "Off: " + off.join(", ") + ". Their steps are skipped and every app says so." : "All five helpers are on.")
       + (s.at ? " Last changed " + new Date(s.at).toLocaleString() + "." : "");
   }
+
+  /* Android's answer to the VPN dialog */
+  W.coreOffline = function (ok) { var l = $("helperline"); if (l && !ok) l.textContent = "Hard offline was not started: Android's VPN was not allowed."; setTimeout(paint, 600); };
 
   D.addEventListener("click", function (e) {
     var t = e.target && e.target.closest ? e.target : null; if (!t) return;
@@ -56,6 +66,20 @@
     else if (l) {
       var p = l.getAttribute("data-lim").split("|"), s = get(); if (!s || !s[p[0]]) return;
       var ch = {}; ch[p[0]] = {}; ch[p[0]][p[1]] = Number(s[p[0]][p[1]]) + Number(p[2]); set(ch);
+    }
+    else if (t.closest("[data-net]")) { var nb = t.closest("[data-net]"), nc = {}; nc[nb.getAttribute("data-net")] = nb.getAttribute("aria-pressed") !== "true"; set({ net: nc }); }
+    else if (t.closest("[data-hard]")) {
+      var want = t.closest("[data-hard]").getAttribute("aria-pressed") !== "true";
+      var r = W.HubNative && HubNative.hardOffline ? J(HubNative.hardOffline(want)) : null;
+      if (r && r.ask) $("helperline").textContent = "Android asks you once whether Meridian may run its offline VPN.";
+      setTimeout(paint, 600);
+    }
+    else if (t.closest("#netcheck")) {
+      var out = $("netres"); if (out) out.textContent = "Checking…";
+      setTimeout(function () {
+        var p = W.MeridianNetProbe ? W.MeridianNetProbe() : null; if (!out || !p) return;
+        out.textContent = p.reached === true ? "The phone reaches the internet (" + p.ms + " ms)." : p.reached === false ? "Offline: nothing reached the internet (" + (p.why || "blocked") + ")." : (p.why || "");
+      }, 30);
     }
     else if (t.closest("#gear")) setTimeout(paint, 0);
   });

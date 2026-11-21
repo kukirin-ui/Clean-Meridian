@@ -1136,7 +1136,7 @@ function learnFromReply(reply, ctx, model) {
   return r;
 }
 function vpnOk() { if (!cfg.vpnOnly) return true; try { return !!MeridianPhone.vpnActive(); } catch (e) { return false; } }
-function webGet(url, h, v) { try { return String(MeridianPhone.webGet(url, h || "", v || "")); } catch (e) { return "ERR " + (e.message || e); } }
+function webGet(url, h, v) { const off = window.MeridianOffline ? MeridianOffline(url) : ""; if (off) return "ERR " + off; try { return String(MeridianPhone.webGet(url, h || "", v || "")); } catch (e) { return "ERR " + (e.message || e); } }
 function stripHtml(h) { return String(h || "").replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim(); }
 function parseDdgLite(h) {
   const out = []; const re = /<a\b[^>]*href=["']([^"']+)["'][^>]*class=["']result-link["'][^>]*>([\s\S]*?)<\/a>|<a\b[^>]*class=["']result-link["'][^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
@@ -1534,6 +1534,9 @@ function startTurn(history, seat) {
   const req = { mode: mode, provider: provider, baseUrl: provider === "custom" ? (cfg.baseUrl || "") : "", model: model, vpnOnly: !!cfg.vpnOnly,
     maxUsdPerTurn: Number(cfg.maxUsdPerTurn) || 0, quality: quick ? "fast" : (cfg.quality || "balanced"), stepBudget: quick ? 3 : (Number(cfg.stepBudget) || 16), messages: messages };
   if (isLocal && window.MeridianWork && window.MeridianData && MeridianWork.available() === "1") return coreAnswer(req, who, cfg, lm);
+  /* 3.0.00: an online model is the internet; the owner's switches decide (Settings › Internet, Core's master switch) */
+  const off = !isLocal && window.MeridianOffline ? MeridianOffline(provider === "custom" && cfg.baseUrl ? cfg.baseUrl : "https://api.invalid/") : "";
+  if (off) return Promise.resolve({ ok: false, message: off });
   let id;
   try { id = String(MeridianPhone.agentStart(JSON.stringify(req))); }
   catch (e) { return Promise.resolve({ ok: false, message: "Agent bridge unavailable" }); }
@@ -1744,6 +1747,8 @@ function wireHf() {
     const ln = hfLink(hfUi.q);
     if (ln && ln.path) { hfUi.repo = ln.repo; hfUi.files = [{ name: ln.path.replace(/^.*\//, ""), path: ln.path, repo: ln.repo, bytes: 0, quant: "", split: hfParts(ln.path).length > 1 }]; hfUi.msg = ""; paint(); return; }
     hfUi.busy = true; hfUi.files = null; hfUi.repo = ""; hfUi.msg = ""; paint();
+    const off = window.MeridianOffline ? MeridianOffline("https://huggingface.co/") : "";
+    if (off) { hfUi.busy = false; hfUi.msg = off; paint(); return; }
     try { if (ln) MeridianPhone.hfFiles(ln.repo, vpn); else MeridianPhone.hfSearch(hfUi.q, vpn); } catch (e) { hfUi.busy = false; hfUi.msg = "Search is not available in this build"; paint(); }
   };
   on("hf-search", go);
@@ -3135,6 +3140,7 @@ function bind() {
   if(sav) sav.onclick=()=> saveOnline(true);
   const lm=document.getElementById("loadmodels");
   if(lm) lm.onclick=function(){
+    const off = window.MeridianOffline ? MeridianOffline("https://openrouter.ai/") : ""; if (off) { toast(off); return; }
     let res={}; try{ res=JSON.parse(String(MeridianPhone.openRouterModels()||"{}")); }catch(e){ toast("Model catalog failed"); return; }
     const sel=document.getElementById("cfg-modellist"); if(!sel) return;
     sel.innerHTML=res.ok ? "" : "<option>Could not load models</option>";

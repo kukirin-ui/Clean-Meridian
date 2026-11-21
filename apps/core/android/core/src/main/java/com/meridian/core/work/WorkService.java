@@ -176,6 +176,12 @@ public class WorkService extends Service {
             HttpURLConnection c = null;
             StringBuilder sb = new StringBuilder();
             int code = 0; String err = "";
+            /* 3.0.00: the owner's internet switches (Core > Helpers & heat limits): loopback always, the internet only when on */
+            if (!com.meridian.core.mind.Mind.netAllowed(WorkService.this, url)) {
+                put(WorkService.this, app, id, "error", "http", "", 0, "Offline: the internet is switched off in Meridian Core", 0);
+                end(app, id);
+                return;
+            }
             try {
                 c = (HttpURLConnection) new URL(url).openConnection();
                 LIVE.put(app + ":" + id, c);

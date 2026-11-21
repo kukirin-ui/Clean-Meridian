@@ -34,5 +34,17 @@ public class SuiteTest {
         assertEquals(65, s.heat[0]);
         assertNotNull(Suite.limit(s, "heat", "modem", 50));
         assertNotNull(Suite.limit(s, "heat", "cpu", Double.NaN));
+
+        /* the internet: on by default; the master switch is separate from Core's own; loopback is never the internet */
+        assertTrue(s.netMaster && s.netCore && !s.netHard);
+        assertNull(Suite.net(s, "master", false));
+        assertFalse(s.netMaster);
+        assertTrue("Core's own switch untouched", s.netCore);
+        assertNotNull(Suite.net(s, "wifi", false));
+        assertTrue(Suite.local("http://127.0.0.1:8080/v1/chat/completions"));
+        assertTrue(Suite.local("http://localhost:8083/health"));
+        assertTrue(Suite.local("http://[::1]:8080/"));
+        assertFalse(Suite.local("https://huggingface.co/api/models"));
+        assertFalse("a lookalike host is not loopback", Suite.local("https://127.0.0.1.evil.example/"));
     }
 }

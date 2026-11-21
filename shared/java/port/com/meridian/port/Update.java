@@ -147,6 +147,7 @@ public final class Update {
         long have = f.exists() ? f.length() : 0;
         if (size > 0 && have == size) return;   /* already here (a checksum still follows) */
         if (size > 0 && have > size) { f.delete(); have = 0; }
+        Net.check(ctx, url);   /* 3.0.00: the owner's internet switches */
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setInstanceFollowRedirects(true); c.setConnectTimeout(20000); c.setReadTimeout(60000);
         c.setRequestProperty("User-Agent", "Meridian-Family");
@@ -256,6 +257,7 @@ public final class Update {
     static String res(String id, boolean ok, String msg) { try { JSONObject o = new JSONObject(); o.put("app", id); o.put("ok", ok); o.put("msg", msg); return o.toString(); } catch (Throwable t) { return "{}"; } }
 
     String get(String url, int max) throws Exception {
+        Net.check(ctx, url);   /* 3.0.00: the owner's internet switches */
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setInstanceFollowRedirects(true); c.setConnectTimeout(15000); c.setReadTimeout(30000);
         c.setRequestProperty("Accept", "application/vnd.github+json"); c.setRequestProperty("User-Agent", "Meridian-Family");

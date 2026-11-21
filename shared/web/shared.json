@@ -55,6 +55,9 @@
   "nullcloud",
   "gaming"
  ],
+ "meridian-net.js": [
+  "core"
+ ],
  "meridian-report.js": [
   "core"
  ],

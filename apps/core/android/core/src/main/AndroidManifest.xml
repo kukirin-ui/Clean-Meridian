@@ -111,6 +111,10 @@
         </service>
         <receiver android:name="com.meridian.core.work.TermuxDone" android:exported="false" />
         <!-- 3.0.00: the Caretaker (upkeep in the rest window: charging, idle) and the owner's answer to its file notice -->
+        <!-- 3.0.00 hard offline: Android's VPN, no server; the family's and Termux's internet traffic is dropped (CoreVpn) -->
+        <service android:name="com.meridian.core.work.CoreVpn" android:permission="android.permission.BIND_VPN_SERVICE" android:exported="false">
+            <intent-filter><action android:name="android.net.VpnService" /></intent-filter>
+        </service>
         <service android:name="com.meridian.core.mind.Caretaker" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />
         <receiver android:name="com.meridian.core.mind.CareAction" android:exported="false" />
         <!-- 3.0.00: hands out the mirror (Core's knowledge, read-only shared memory) to family apps; bound only, no work of its own -->
