@@ -14,7 +14,7 @@
 # static fields
 .field static final MAX_HTML:I = 0x2625a0
 
-.field static final MAX_PDF:I = 0x2800000
+.field static final RESERVE:J = 0x20000000L
 
 .field static final UA:Ljava/lang/String; = "Mozilla/5.0 (Linux; Android 16; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0 Mobile Safari/537.36"
 
@@ -194,7 +194,7 @@
 .end method
 
 .method static get(Ljava/lang/String;Ljava/io/File;)Lcom/meridian/nullcloud/NcNet$Page;
-    .locals 9
+    .locals 13
     .annotation system Ldalvik/annotation/Throws;
         value = {
             Ljava/lang/Exception;
@@ -550,8 +550,6 @@
 
     new-array v7, v0, [B
 
-    move v0, v1
-
     .line 97
     :cond_a
     invoke-virtual {v3, v7}, Ljava/io/InputStream;->read([B)I
@@ -563,13 +561,16 @@
     .line 98
     invoke-virtual {v6, v7, v1, v8}, Ljava/io/FileOutputStream;->write([BII)V
 
-    .line 99
-    add-int/2addr v0, v8
-
     .line 100
-    const/high16 v8, 0x2800000
+    invoke-virtual {v4}, Ljava/io/File;->getUsableSpace()J
 
-    if-le v0, v8, :cond_a
+    move-result-wide v9
+
+    const-wide/32 v11, 0x20000000
+
+    cmp-long v8, v9, v11
+
+    if-gez v8, :cond_a
 
     .line 102
     :cond_b

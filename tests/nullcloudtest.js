@@ -130,6 +130,7 @@ const PHONE = () => {
     if (extra) await extra();
     const n0 = await p.evaluate(() => __ph.llm.length);
     await click("#run"); await p.waitForTimeout(500);
+    await p.waitForFunction(() => !state.running, null, { timeout: 15000 }).catch(() => {});   /* a long page is many parts */
     return p.evaluate(n0 => ({ out: state.output, calls: __ph.llm.slice(n0), running: state.running }), n0);
   };
   const ACTIONS = await p.evaluate(() => ACTIONS);

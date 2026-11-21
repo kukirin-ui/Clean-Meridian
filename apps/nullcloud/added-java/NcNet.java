@@ -10,7 +10,8 @@ import java.net.URL;
 /** Small HTTP helpers. Pages are fetched by the phone itself; no proxy, no cloud. */
 final class NcNet {
     static final int MAX_HTML = 2500000;
-    static final int MAX_PDF = 40 * 1024 * 1024;
+    /** A PDF has no size cap; the download stops only when it would leave less than this free on the phone. */
+    static final long RESERVE = 512L * 1024 * 1024;
     static final String UA = "Mozilla/5.0 (Linux; Android 16; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0 Mobile Safari/537.36";
 
     static final class Page {
@@ -93,11 +94,10 @@ final class NcNet {
                 File f = new File(cacheDir, "fetched-" + System.nanoTime() + ".pdf");
                 FileOutputStream fo = new FileOutputStream(f);
                 byte[] buf = new byte[65536];
-                int n, total = 0;
+                int n;
                 while ((n = in.read(buf)) > 0) {
                     fo.write(buf, 0, n);
-                    total += n;
-                    if (total > MAX_PDF) break;
+                    if (f.getUsableSpace() < RESERVE) break;
                 }
                 fo.close();
                 in.close();

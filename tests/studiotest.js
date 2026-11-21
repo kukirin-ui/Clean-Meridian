@@ -77,12 +77,14 @@ const FAKES = () => {
   ok(L.outcomes.some((o) => /^extract:(article|main)@/.test(o.action)) && L.outcomes.some((o) => /^yield:ddg$/.test(o.action) && Math.abs(o.reward - 0.5) < 1e-9), "extraction rules and the provider's usable yield (2 of 4) were measured");
   const br = L.arms["search:brave"], dd = L.arms["search:ddg"];
   ok(br.b > 1.9 && br.n === 401 && dd.a / (dd.a + dd.b) > 0.6, "the arms moved: Brave earned a failure, DuckDuckGo a success");
-  /* the chain follows the arms: a provider that keeps failing falls behind */
+  /* the chain follows the arms: a provider that keeps failing falls behind (after the searches above have settled, so none
+     of them saves its own arms over these) */
+  await p.waitForTimeout(1500);
   await p.evaluate(() => {
     const s = JSON.parse(localStorage.getItem("nc-studio")); s.arms["search:brave"] = { a: 1, b: 20, n: 20 }; s.arms["search:ddg"] = { a: 20, b: 1, n: 20 }; localStorage.setItem("nc-studio", JSON.stringify(s));
     return null;
   });
-  await p.reload(); await p.waitForTimeout(600);
+  await p.reload(); await p.waitForFunction(() => window.NcStudio && NcStudio.chain, null, { timeout: 15000 });
   const c = await p.evaluate(() => { const c = {}; for (let i = 0; i < 400; i++) { const k = NcStudio.chain()[0]; c[k] = (c[k] || 0) + 1; } return c; });
   ok((c.ddg || 0) > 380, "the chain follows the measured arms: DuckDuckGo first, Brave behind", JSON.stringify(c));
 

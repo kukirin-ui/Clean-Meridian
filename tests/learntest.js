@@ -75,7 +75,8 @@ function fakes(ddg) {
   ok(r.web === 0 && !/NEED_WEB/.test(r.reqs[0] || ""), "small talk does not search", "searches=" + r.web);
 
   // 5. NEED_WEB: exactly one search and one retry, even when the retry asks again
-  r = await ask("Tell me about the Zagreb tram network", ["NEED_WEB: zagreb tram network length", "NEED_WEB: again please"]);
+  /* 3.0.00: a question with no card is searched before the model, so the hint is for a question a card only half answers */
+  r = await ask("Who designed the Eiffel Tower, and how tall is it?", ["NEED_WEB: zagreb tram network length", "NEED_WEB: again please"]);
   ok(/NEED_WEB: <search words>/.test(r.reqs[0] || ""), "first prompt has the NEED_WEB hint");
   ok(r.web === 1 && r.reqs.length === 2, "NEED_WEB gives one search and one retry", "searches=" + r.web + " turns=" + r.reqs.length);
   ok(/Web results \(DuckDuckGo/.test(r.reqs[1] || "") && !/NEED_WEB: <search words>/.test(r.reqs[1] || ""), "the retry has the results and no hint");

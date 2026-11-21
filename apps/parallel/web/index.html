@@ -747,8 +747,8 @@ html:root body .pmgen input.gnr:focus-visible { outline: none; } html:root body 
 .pmgen #gcprompt { width: 100%; box-sizing: border-box; min-height: 76px; padding: 10px 12px; font: 14px/1.45 system-ui, sans-serif; resize: vertical; }
 .pmgen #owncode, .pmgen #ownexp { width: 100%; box-sizing: border-box; min-height: 120px; padding: 10px 12px; font: 12.5px/1.45 ui-monospace, "JetBrains Mono", monospace; resize: vertical; white-space: pre; overflow-wrap: normal; }
 .pmgen #ownexp { min-height: 64px; }
-.pmgen .gnseg { display: inline-flex; border: 1px solid var(--q-frame, var(--line)); border-radius: 999px; overflow: hidden; align-self: flex-start; }
-.pmgen .gnseg button { all: unset; cursor: pointer; padding: 7px 14px; font: 600 12px/1.2 system-ui, sans-serif; color: var(--muted, #9aa3b5); }
+.pmgen .gnseg { display: inline-flex; flex-wrap: wrap; gap: 4px; max-width: 100%; box-sizing: border-box; padding: 7px; border: 1px solid var(--q-frame, var(--line)); border-radius: 20px; align-self: flex-start; }
+.pmgen .gnseg button { all: unset; cursor: pointer; border-radius: 12px; padding: 7px 14px; font: 600 12px/1.2 system-ui, sans-serif; color: var(--muted, #9aa3b5); }
 .pmgen .gnseg button.on { background: var(--accent); color: #05060c; }
 .pmgen .gnseg button[disabled] { opacity: .4; cursor: default; }
 /* 3.0.00: the Forge (meridian-forge.js): the stage line, the product card */
@@ -9906,7 +9906,7 @@ familyRunCheck();
     else if (b.hasAttribute("data-fgcopy")) { try { navigator.clipboard.writeText(JSON.stringify(F.rep, null, 1)); say("Report copied"); } catch (x) { say("Could not copy"); } }
     else if (b.hasAttribute("data-fgrepro")) {
       /* the failed build as a package: replay it, shrink it, ask for the cause, in Tools > Repro Lab */
-      if (typeof doctorRun === "function") MeridianRepro.use(doctorRun());
+      MeridianRepro.use(doctorRun());
       b.disabled = true; b.textContent = "Keeping…";
       MeridianRepro.fromForge(MeridianForge.last()).then(function (r) { b.textContent = r.ok ? "Kept in Repro Lab" : "Not kept: " + r.why; });
     }
