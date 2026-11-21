@@ -71,7 +71,7 @@ def registered(src, core):
             if k in jt: reg[m.group(2)] = java_methods(jt[k])
     return reg
 
-BRIDGES = r"(?:MeridianPhone|NC|MeridianCoreLink|MeridianAsync|MeridianElevate|MeridianBrain|MeridianFamily|MeridianFamilyRun|MeridianData|MeridianWork|MeridianImport|MeridianGames)"
+BRIDGES = r"(?:MeridianPhone|NC|MeridianCoreLink|MeridianAsync|MeridianElevate|MeridianBrain|MeridianFamily|MeridianFamilyRun|MeridianData|MeridianWork|MeridianImport|MeridianGames|MeridianStudio)"
 def web_text(web):
     return "\n".join(open(f, errors="ignore").read() for f in glob.glob(os.path.join(ROOT, "out/assets", web, "**/*"), recursive=True) if f.endswith((".js", ".html")))
 

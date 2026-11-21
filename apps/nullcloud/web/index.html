@@ -195,13 +195,22 @@
   .nmhome { display: grid !important; grid-template-columns: 1fr 1fr; column-gap: 16px; align-items: start; }
   .nmhome > .nmhero, .nmhome > .nmstat, .nmhome > .nmcta { grid-column: 1; }
   .nmhome > section:not(.nmhero):not(.nmcta), .nmhome > .nmclip { grid-column: 2; }
+  .nmhome > .ncstudio { grid-column: 1 / -1; }
 }
+/* 3.0.00: the Studio */
+.ncstudio input, .ncstudio textarea, .ncstudio select { width: 100%; box-sizing: border-box; }
+.ncsq { margin: 10px 0; }
+.ncsgo { grid-template-columns: repeat(4, 1fr); }
+.studiolog { max-height: 40vh; overflow: auto; font: 12px/1.45 ui-monospace, monospace; opacity: .85; margin-top: 8px; }
+.studiolog:empty { display: none; }
 </style>
 <script src="meridian-knowledge.js" data-app="nullcloud"></script>
 <script src="meridian-learn.js"></script>
 <script src="meridian-library.js"></script>
 <script src="meridian-router.js"></script>
 <script src="meridian-doctor.js"></script>
+<script src="meridian-mind.js"></script>
+<script src="nullcloud-studio.js"></script>
 <script src="mfx-sound.js"></script>
 <script>
 /*#include mshell.js#*/
@@ -589,7 +598,7 @@ const I18N = {
     result: "Result", resultEmpty: "The answer appears here.", copy: "Copy", share: "Share", saveFile: "Save file", saveLib: "Library",
     copiedT: "Copied", savedLib: "Saved to library", savedFile: "Saved to ", fetching: "Opening the page…", reading: "Reading…", thinking: "Model is working…",
     partOf: "Long source: part ", of: " of ",
-    a_summary: "Summarize", a_bullets: "Bullet points", a_keypoints: "Key points", a_about: "What it's about", a_facts: "Knowledge & facts",
+    a_report: "Research report", a_blog: "Blog post", a_summary: "Summarize", a_bullets: "Bullet points", a_keypoints: "Key points", a_about: "What it's about", a_facts: "Knowledge & facts",
     a_recipe: "Recipe", a_howto: "How-to steps", a_claims: "Claims check", a_eli5: "Simple words", a_translate: "Translate", a_ask: "Ask",
     libTitle: "Library", search: "Search", empty: "Nothing saved yet.", del: "Delete", deleted: "Deleted", back: "Back", open: "Open",
     modelTitle: "Model", device: "This phone", phone: "Phone", ram: "RAM", chip: "Chip", detected: "Detected automatically",
@@ -1163,7 +1172,11 @@ async function getSource() {
   const m = raw.match(/^https?:\/\/\S+$/i) || (raw.length < 600 ? raw.match(/https?:\/\/\S+/i) : null);
   if (m) {
     setOut("", t("fetching"));
-    const r = await fetchPage(m[0]);
+    /* 3.0.00: the Studio's fetcher first (any size, the page's own charset); a PDF goes through the reader's fetcher */
+    const sf = window.NcStudio ? NcStudio.fetch(m[0]) : null;
+    let r = sf ? await sf : null;
+    if (r && r.status >= 200 && r.status < 400 && !/pdf/.test(r.type || "")) r = { status: r.status, url: r.url, kind: "html", html: r.text };
+    else r = await fetchPage(m[0]);
     if (!r || r.status === 0 || r.error && !r.text) return { ok: false, error: t("e_net") + ((r && r.error) || "offline") };
     if (r.status >= 400) return { ok: false, error: t("e_net") + "HTTP " + r.status };
     if (r.kind === "pdf") return r.text && r.text.trim().length > 20 ? { ok: true, title: m[0].split("/").pop(), text: r.text, url: r.url } : { ok: false, error: r.error || t("e_short") };
@@ -1209,8 +1222,7 @@ async function runAction(action) {
   } else {
     /* Long page: short notes per part, then the task over the notes. */
     const parts = [];
-    for (let i = 0; i < src.text.length && parts.length < 6; i += limit) parts.push(src.text.slice(i, i + limit));
-    if (parts.length * limit < src.text.length) state.meta.cut = true;
+    for (let i = 0; i < src.text.length; i += limit) parts.push(src.text.slice(i, i + limit));   /* 3.0.00: every part (C7), Stop ends it */
     const notes = [];
     for (let i = 0; i < parts.length; i++) {
       if (runId !== state.runId) return;
@@ -1286,7 +1298,13 @@ function loadLibrary() {
     } catch (e) {}
   }
 }
-function saveLibrary() { try { localStorage.setItem(LIB_KEY, JSON.stringify(state.library.slice(0, 300))); } catch (e) {} }
+/* 3.0.00: the library keeps what this phone's storage holds (C7); when a save no longer fits, the oldest item goes, and you are told */
+function saveLibrary() {
+  for (let dropped = 0; ; dropped++) {
+    try { localStorage.setItem(LIB_KEY, JSON.stringify(state.library)); if (dropped) toast(dropped + " oldest library item" + (dropped > 1 ? "s" : "") + " removed: storage is full"); return; }
+    catch (e) { if (!(e && (e.name === "QuotaExceededError" || e.code === 22)) || !state.library.length) return; state.library.pop(); }
+  }
+}
 function addToLibrary(it) {
   loadLibrary();
   state.library.unshift({ id: "i" + Date.now().toString(36), title: it.title || "Result", action: it.action, url: it.url || "", output: it.output, at: it.at || new Date().toISOString() });
@@ -1375,6 +1393,7 @@ function homeView() {
   var ready = eng === "ready";
   var modelName = fam ? ((state.brain && (state.brain.name || (state.brain.file || "").split("/").pop())) || "Chat has none loaded") : (m ? (m.name || m.file) : "None yet");
   var h = '<div class="stack nmhome">';
+  if (window.NcStudio) h += NcStudio.homeCard();   /* 3.0.00: write, learn or scrape */
   h += '<section class="nmhero"><p class="nmkick">' + E("Offline reader") + '</p><h2>' + E("Any page, the way you need it.") + '</h2><p class="nmlead">' + E("A link, a PDF or pasted text becomes a summary, key points, steps or answers. The model runs on this phone.") + '</p></section>';
   h += '<div class="nmstat">'
     + '<button type="button" class="nmst' + (ready ? "" : " warn") + '" data-go="tools"><span class="k">' + E("Model") + '</span><span class="v"><i></i>' + E(ready ? "Ready" : eng === "off" ? "Not running" : "Loading") + '</span><small>' + E(modelName) + '</small></button>'
@@ -1575,7 +1594,7 @@ function settingsView() {
   return win(t("setTitle"),
     '<div class="stack">' + coreCardHtml()
     + '<article class="plate stack">' + MfxFamily.html()
-    + '</article>' + (window.MeridianImport ? '<button class="ghost" type="button" id="importfam">Import from Meridian Family</button>' : '') + '</div>');
+    + '</article>' + (window.NcStudio ? NcStudio.settingsHtml() : '') + (window.MeridianImport ? '<button class="ghost" type="button" id="importfam">Import from Meridian Family</button>' : '') + '</div>');
 }
 function aboutView() {
   const ver = Phone ? Phone.version() : "";
@@ -1588,7 +1607,7 @@ function aboutView() {
 function privacyView() {
   const card = function (n, k) { return '<article class="plate policycard"><h3>' + n + '. ' + esc(t(k + "t")) + '</h3><p>' + esc(t(k)) + '</p></article>'; };
   return win(t("privacyTitle"), '<div class="stack">' + card(1, "p1") + card(2, "p2") + card(3, "p3") + card(4, "p4") + card(5, "p5") + '</div>');
-}const VIEWS = { home: homeView, read: readView, library: libraryView, tools: toolsView, settings: settingsView, about: aboutView, privacy: privacyView };
+}const VIEWS = { studio: function () { return window.NcStudio ? NcStudio.view() : homeView(); }, home: homeView, read: readView, library: libraryView, tools: toolsView, settings: settingsView, about: aboutView, privacy: privacyView };
 function render() {
   const qEl = document.getElementById("q");
   const qv = qEl ? qEl.value : null;

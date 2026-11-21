@@ -759,6 +759,9 @@
     # 2.5.0: MeridianImport, the one-time import from the merged app (source/shared-java/port)
     invoke-static {p1}, Lcom/meridian/port/Port;->attach(Landroid/webkit/WebView;)V
 
+    # 3.0.00: MeridianStudio, the Studio's fetcher and web pane (apps/nullcloud/build-java)
+    invoke-static {p1}, Lcom/meridian/nullcloud/NcStudio;->attach(Landroid/webkit/WebView;)V
+
     iget-object p1, p0, Lcom/meridian/nullcloud/MainActivity;->a:Landroid/webkit/WebView;
 
     new-instance v0, Lcom/meridian/nullcloud/b;
