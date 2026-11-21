@@ -696,7 +696,7 @@ function drawerHtml() {
     + it("projects", "folder", "Projects", cnt(X.projects.length), !!proj()) + it("instructions", "doc", "Instructions", "") + it("memory", "mem", "Memory", cnt(X.memory.length))
     + it("files", "file", "Files", cnt(X.files.length)) + it("tfiles", "term", "Termux files", "") + it("prompts", "lib", "Prompt library", cnt(X.prompts.length))
     + '<p class="x-sec">Models</p>'
-    + it("phone", "chip", "Tweaks", X.choice === "local" ? "on" : cnt(meshModels().length)) + it("online", "cloud", "Online (BYOK)", X.choice === "online" ? "on" : "")
+    + it("phone", "chip", "Tweaks", X.choice === "local" ? "on" : cnt(meshModels().length)) + it("online", "cloud", "Online (BYOK)", X.choice === "online" ? "on" : "") + it("lab", "chip", "Model Lab", "")
     + '<p class="x-sec">Connectors</p>'
     + it("gh", "git", "GitHub", dot(!!(X.conn && X.conn.gh && X.conn.gh.token))) + it("hf", "hf", "Hugging Face", dot(!!(X.conn && X.conn.hf && X.conn.hf.token))) + it("web", "search", "Web search", '<em>' + esc(webEngineName()) + '</em>')
     + '<p class="x-sec">Plugins</p>'
@@ -828,6 +828,7 @@ function xsheetHtml() {
   if (xsheet === "mesh") { xsheet = "phone"; if (window.PhonePage) { PhonePage.open("models"); return PhonePage.page(); } }   /* Local models live in Tweaks */
   if (xsheet === "online") return sheetWrap("Online (BYOK)", onlineBody());
   if (xsheet === "fit") return window.PhonePage ? PhonePage.fitPage() : sheetWrap("Fit check", fitBody());
+  if (xsheet === "lab" && window.ModelLab) return sheetWrap("Model Lab", ModelLab.body());   /* 3.0.00: speed, tests and the Store */
   if (xsheet === "plus") return sheetWrap("Add to this message",
     '<div class="x-grid"><button type="button" data-xpick="image">' + svg("img") + 'Image</button><button type="button" data-xpick="file">' + svg("zip") + 'File or .zip</button>'
     + '<button type="button" data-xgo="files">' + svg("file") + 'From Files</button><button type="button" data-xgo="prompts">' + svg("lib") + 'Prompt</button><button type="button" id="xwebonce">' + svg("search") + 'Search the web</button><button type="button" data-xgo="web">' + svg("cloud") + 'Web settings</button><button type="button" data-xgo="gh">' + svg("git") + 'From GitHub</button></div>'
@@ -1719,7 +1720,7 @@ function hfBody() {
     if (!hfUi.files.length) h += '<p class="x-muted">No GGUF files in this repository.</p>';
     hfUi.files.forEach(function (f, i) {
       h += '<div class="x-card"><div class="x-cardh"><b style="word-break:break-all">' + esc(f.name) + '</b><span>' + (f.bytes ? (f.bytes / 1073741824).toFixed(1) + " GB" : "") + '</span></div>'
-        + '<p class="x-muted">' + esc([f.quant, f.fit === "too_big" ? "too big for this phone" : f.fit === "tight" ? "tight: may be slow" : f.fit === "fits" ? "fits this phone" : "", f.split ? hfParts(f.path).length + " parts" : ""].filter(Boolean).join(" · ")) + '</p>'
+        + '<p class="x-muted">' + esc([f.quant, f.fit === "too_big" ? "too big for this phone" : f.fit === "tight" ? "tight: may be slow" : f.fit === "fits" ? "fits this phone" : "", f.split ? hfParts(f.path).length + " parts" : "", window.ModelLab ? ModelLab.badge(f.name) : ""].filter(Boolean).join(" · ")) + '</p>'
         + '<div class="x-btns"><button type="button" class="x-btn ghost" data-hfget="' + i + '"' + (d ? " disabled" : "") + '>Download to Termux</button><button type="button" class="x-btn ghost" data-hfcopy="' + i + '">Copy command</button></div></div>';
     });
   } else if (hfUi.repos) {
@@ -1727,6 +1728,7 @@ function hfBody() {
     hfUi.repos.forEach(function (r, i) {
       h += '<div class="x-card"><div class="x-cardh"><b style="word-break:break-all">' + esc(r.id) + '</b><span>' + Number(r.downloads || 0).toLocaleString() + '</span></div>'
         + (r.gated ? '<p class="x-muted">Gated: download it in the browser, then Look here: /sdcard/Download.</p>' : '')
+        + (window.ModelLab && ModelLab.badge(r.id) ? '<p class="x-muted">' + esc(ModelLab.badge(r.id)) + '</p>' : '')
         + '<div class="x-btns"><button type="button" class="x-btn ghost" data-hfrepo="' + i + '">Show files</button></div></div>';
     });
   }
@@ -1760,6 +1762,7 @@ function wireHf() {
   document.querySelectorAll("[data-hfcopy]").forEach(function (b) { b.onclick = function () { const f = hfUi.files[Number(b.getAttribute("data-hfcopy"))]; if (!f) return; const cmd = hfCmd(f); try { MeridianPhone.clip(cmd); toast("Copied. Paste it in Termux, then tap Find models."); } catch (e) { toast(cmd); } }; });
   document.querySelectorAll("[data-hfget]").forEach(function (b) { b.onclick = function () {
     const f = hfUi.files[Number(b.getAttribute("data-hfget"))]; if (!f || X.mesh.hfdl) return;
+    const off = window.MeridianOffline ? MeridianOffline("https://huggingface.co/") : ""; if (off) { toast(off); return; }
     termuxRun(hfScript(f), 60).then(function (r) {
       if (!/STARTED/.test(String(r.out || ""))) { toast(String(r.out || "Termux did not start the download").split("\n")[0]); return; }
       X.mesh.hfdl = { name: f.name, file: String(f.path).replace(/^.*\//, ""), bytes: f.bytes || 0, msg: "" }; saveX();
@@ -1768,7 +1771,7 @@ function wireHf() {
   }; });
 }
 /* index.html calls this when search results arrive; Settings opens this sheet with the Local models… button */
-function hfRepaint() { if (xsheet === "phone") paint(); }
+function hfRepaint() { if (xsheet === "phone" || xsheet === "lab") paint(); }
 function xferRow(m, i) {
   const x = X.mesh.xfer; if (!x || x.i !== i) return "";
   const mv = x.op === "mv", here = meshPath(m.file).replace(/\/[^\/]*$/, "");
@@ -3204,6 +3207,7 @@ function bind() {
     xsheet = null; sayHere("How much RAM, CPU and GPU do I have, and which model fits this phone best?", window.PhonePage ? PhonePage.report() : phoneFacts(readPhone()));
   });
   if (window.PhonePage) PhonePage.wire();
+  if (window.ModelLab && xsheet === "lab") ModelLab.wire();
   if (window.MeridianConnectors) MeridianConnectors.wire();   /* the Phone page and Fit check (phone-page.js): live readings only while on screen */
   const useLocal = function (m) {
     if (busy) { toast("Wait for the answer to finish"); return; }

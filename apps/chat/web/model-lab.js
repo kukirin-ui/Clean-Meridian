@@ -1,0 +1,422 @@
+/* MODEL_LAB  model-lab.js: Chat's Model Lab (3.0.00). Which model is better at what, measured on this phone.
+
+   Speed   a live test against the model that is loaded (llama-server on 8080, through Core's work service, streamed): a live
+           strip with the phase, the tokens as they come, generation tok/s, the phone's temperatures and Heat Guard; at the
+           end prompt processing and generation measured apart, and where the time went (prompt vs answer).
+   Tests   every answer checked by code, never by a model:
+             tools    20 prompts, scored on the right tool AND exact arguments, with 10 tools and again with 40 (30 extra
+                      distractor tools): a model that holds at 40 can be trusted with many tools. Seconds per call and the
+                      answer's length are kept too: on a phone the answer's length often costs more than the prompt.
+             code     5 functions, run against their unit tests in Termux (python3)
+             json     5 strict JSON answers, values checked
+             follow   5 instructions with a checkable rule (all capitals, exactly 3 bullets, a number only...)
+             context  a code word hidden at 25, 50 and 75 % of a long text
+           A scorecard per model and "best for" per category. Each result is also a learner outcome for Core (learner chat,
+           action model:<test>), so the Concierge and the Reasoner know which model to use for what.
+   Store   Hugging Face's GGUF models (the existing search and download into Termux), with what this phone measured
+           next to each one, and the best model on this phone per category on top.
+   Results imported from earlier runs on this phone (the 10 / 40 tool test, 21 Nov 2026) are marked "imported".
+
+   window.ModelLab: body(), wire(), badge(name), score helpers for the tests (scoreTool, checkFollow, checkJson, sse). */
+(function () {
+  "use strict";
+  if (window.ModelLab) return;
+  var W = window, D = document;
+  var CATS = [["tools", "Tools"], ["code", "Code"], ["json", "JSON"], ["follow", "Instructions"], ["context", "Long context"], ["speed", "Speed"]];
+  var BASE = "http://127.0.0.1:8080";
+
+  /* ---------------------------------------------------------------- state */
+  var IMPORTED = {
+    "Qwen2.5-0.5B": { tools: { s10: 70, s40: 60, n: 20, at: "2026-11-21" } },
+    "LFM2.5-1.2B": { tools: { s10: 80, s40: 60, n: 20, sec10: 1.7, out: 20, at: "2026-11-21" } },
+    "LFM3-1.7B": { tools: { s10: 95, s40: 95, n: 20, sec10: 4.3, sec40: 5.3, out: 70, at: "2026-11-21" } }
+  };
+  /* Chat's settings object (chat.js: let X): a global binding, not a window property */
+  var own = {};
+  function gX() { try { return X; } catch (e) { return own; } }
+  function lab() {
+    var X = gX();
+    X.lab = X.lab || {};
+    X.lab.results = X.lab.results || {};
+    X.lab.tab = X.lab.tab || "speed";
+    Object.keys(IMPORTED).forEach(function (k) { if (!X.lab.results[k]) X.lab.results[k] = Object.assign({ imported: true }, JSON.parse(JSON.stringify(IMPORTED[k]))); });
+    return X.lab;
+  }
+  function save() { try { if (typeof W.saveX === "function") W.saveX(); } catch (e) { } }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function models() { try { return typeof W.meshModels === "function" ? W.meshModels() : []; } catch (e) { return []; } }
+  function pick() { var ms = models(), L = lab(); return ms.filter(function (m) { return m.id === L.pick; })[0] || ms.filter(function (m) { var x = gX(); return x.mesh && m.id === x.mesh.loaded; })[0] || ms[0] || null; }
+  function norm(n) { return String(n || "").toLowerCase().replace(/\.gguf$/, "").replace(/[-_.](i?q\d[\w]*|f16|bf16|f32)$/i, "").replace(/[^a-z0-9]/g, ""); }
+  var run = { on: false, cat: "", m: null, live: null, note: "" };
+  function repaint() { var el = D.getElementById("mlab"); if (el) { el.outerHTML = labHtml(); wire(); } }
+
+  /* ---------------------------------------------------------------- the model, through Core's work service */
+  function ready(m) {
+    if (!m) return Promise.resolve({ ok: false, why: "Add a local model first." });
+    if (!W.MeridianWork || !W.MeridianBus) return Promise.resolve({ ok: false, why: "The tests need Meridian Core (they run through its work service)." });
+    var gx = gX(); if (gx.mesh && gx.mesh.loaded === m.id) return Promise.resolve({ ok: true });
+    if (typeof W.meshLoad !== "function") return Promise.resolve({ ok: false, why: "Load the model in Tweaks first." });
+    run.note = "Loading " + m.name + "…"; repaint();
+    return W.meshLoad(m).then(function (r) { return r && r.ok ? { ok: true } : { ok: false, why: String((r && r.msg) || "The model did not start.").split("\n")[0] }; });
+  }
+  var seq = 0;
+  /* one request; onPart(text, ms) while it streams; resolves {ok, text, code, ms} */
+  function post(path, body, stream, onPart) {
+    var id = "lab" + Date.now().toString(36) + (++seq);
+    var r = ""; try { r = String(MeridianWork.start("http", id, JSON.stringify({ url: BASE + path, body: JSON.stringify(body), stream: !!stream }))); } catch (e) { r = ""; }
+    if (r !== "ok") return Promise.resolve({ ok: false, text: "", why: "Meridian Core did not take the request." });
+    return new Promise(function (resolve) {
+      var t = setInterval(function () {
+        var e = null; try { e = MeridianBus.read("tlm.work.chat", id); } catch (x) { e = null; }
+        var rec = e && e.data; if (!rec) return;
+        if (rec.state === "running") { if (onPart) onPart(String(rec.text || ""), rec.ms || 0); return; }
+        clearInterval(t);
+        resolve({ ok: rec.state === "done" && (rec.code || 200) < 400, text: String(rec.text || ""), code: rec.code, ms: rec.ms || 0, why: rec.err || "" });
+      }, 250);
+      run.stop = function () { try { MeridianWork.cancel(id); } catch (x) { } };
+    });
+  }
+  function chat(messages, extra) {
+    var body = Object.assign({ messages: messages, temperature: 0, stream: false, cache_prompt: true }, extra || {});
+    return post("/v1/chat/completions", body, false).then(function (r) {
+      if (!r.ok) return { ok: false, why: r.why || ("HTTP " + r.code + " " + r.text.slice(0, 200)), ms: r.ms };
+      try { var j = JSON.parse(r.text), msg = ((j.choices || [])[0] || {}).message || {}; return { ok: true, msg: msg, text: String(msg.content || ""), out: Number((j.usage || {}).completion_tokens) || 0, ms: r.ms }; }
+      catch (e) { return { ok: false, why: "not an answer", ms: r.ms }; }
+    });
+  }
+
+  /* ---------------------------------------------------------------- Speed (live) */
+  var SPEED_PROMPT = "Write a long, detailed guide about keeping a phone cool while it runs a local language model: heat, clocks, threads, "
+    + "batteries, cases, charging and what each setting does. Explain every point in full sentences.\n\n" + new Array(25).join("Context: phones throttle when the battery and the chip get hot; efficient cores waste less power; fewer threads can be faster. ");
+  /* the server's stream: one token per data line, the last one carries llama.cpp's own timings */
+  function sse(raw) {
+    var out = { tokens: 0, text: "", timings: null };
+    String(raw || "").split("\n").forEach(function (l) {
+      if (l.indexOf("data:") !== 0) return;
+      var j = null; try { j = JSON.parse(l.slice(5).trim()); } catch (e) { return; }
+      if (j.content) { out.tokens++; out.text += j.content; }
+      if (j.timings) out.timings = j.timings;
+    });
+    return out;
+  }
+  function temps() { try { return W.PhonePage && PhonePage.temps ? PhonePage.temps() : {}; } catch (e) { return {}; } }
+  function speed(m) {
+    var N = 192, L = lab(), t0 = Date.now(), first = 0, hist = [];
+    run.live = { phase: "Reading the prompt", tokens: 0, n: N, tps: 0, hist: hist };
+    repaint();
+    return post("/completion", { prompt: SPEED_PROMPT, n_predict: N, stream: true, cache_prompt: false, ignore_eos: true, temperature: 0.7 }, true, function (raw) {
+      var p = sse(raw), now = Date.now();
+      if (p.tokens && !first) first = now;
+      var tps = first && now > first ? (p.tokens - 1) / ((now - first) / 1000) : 0;
+      if (tps > 0) hist.push(tps); if (hist.length > 60) hist.shift();
+      run.live = { phase: p.tokens ? "Generating" : "Reading the prompt", tokens: p.tokens, n: N, tps: tps, hist: hist, prefill: first ? first - t0 : now - t0 };
+      paintLive();
+    }).then(function (r) {
+      var p = sse(r.text), tm = p.timings;
+      if (!r.ok || !tm) return { ok: false, why: r.why || "The server sent no timings (is it llama-server?)." };
+      var res = { pp: tm.prompt_per_second, tg: tm.predicted_per_second, ppN: tm.prompt_n, tgN: tm.predicted_n, ppMs: tm.prompt_ms, tgMs: tm.predicted_ms, at: new Date().toISOString().slice(0, 10) };
+      var R = L.results[m.name] = L.results[m.name] || {}; R.speed = res; delete R.imported; save();
+      outcome("speed", m.name, Math.min(1, res.tg / 100));
+      return { ok: true, res: res };
+    });
+  }
+  function spark(h) {
+    if (!h || h.length < 2) return "";
+    var mx = Math.max.apply(null, h) || 1, pts = h.map(function (v, i) { return (i * 100 / (h.length - 1)).toFixed(1) + "," + (28 - v / mx * 26).toFixed(1); }).join(" ");
+    return '<svg class="mlab-spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="' + pts + '"/></svg>';
+  }
+  function liveHtml() {
+    var v = run.live; if (!v) return "";
+    var t = temps(), gx = gX(), g = gx.guard ? gx.guard.heat : null;
+    var chip = function (n, x, lim) { return x == null ? "" : '<span class="mlab-t' + (lim && x >= lim ? " hot" : "") + '">' + n + " " + Math.round(x) + "°</span>"; };
+    return '<div class="mlab-live" id="mlablive"><div class="mlab-row"><b>' + esc(v.phase) + '</b><span>' + v.tokens + " / " + v.n + " tokens</span></div>"
+      + '<div class="mlab-bar"><i style="width:' + Math.round(100 * v.tokens / v.n) + '%"></i></div>'
+      + '<div class="mlab-row"><span class="mlab-big">' + (v.tps ? v.tps.toFixed(1) : "—") + '<small> tok/s</small></span>' + spark(v.hist) + "</div>"
+      + '<div class="mlab-row">' + chip("CPU", t.cpu, g && g.on ? g.cpu : 0) + chip("GPU", t.gpu, g && g.on ? g.gpu : 0) + chip("Battery", t.batt, g && g.on ? g.batt : 0) + (v.prefill ? '<span>prompt ' + (v.prefill / 1000).toFixed(1) + " s</span>" : "") + "</div></div>";
+  }
+  function paintLive() { var el = D.getElementById("mlablive"); if (el) el.outerHTML = liveHtml(); }
+  function speedCard(s) {
+    if (!s) return "";
+    var tot = (s.ppMs || 0) + (s.tgMs || 0), pp = tot ? Math.round(100 * s.ppMs / tot) : 0;
+    return '<div class="x-card"><div class="mlab-nums"><div><span>Prompt</span><b>' + Math.round(s.pp) + '</b><small>tok/s · ' + s.ppN + ' tokens</small></div><div><span>Generation</span><b>' + s.tg.toFixed(1) + '</b><small>tok/s · ' + s.tgN + ' tokens</small></div></div>'
+      + '<div class="mlab-split" title="where the time went"><i style="width:' + pp + '%"></i></div><p class="x-muted">' + pp + "% of the time reading the prompt, " + (100 - pp) + "% writing the answer (" + (tot / 1000).toFixed(1) + " s). Measured " + esc(s.at) + ".</p></div>";
+  }
+
+  /* ---------------------------------------------------------------- Tools: 10 and 40 */
+  function fn(name, desc, props, req) { return { type: "function", function: { name: name, description: desc, parameters: { type: "object", properties: props, required: req || Object.keys(props) } } }; }
+  var S = { type: "string" }, I = { type: "integer" }, B = { type: "boolean" };
+  var CORE_TOOLS = [
+    fn("read_file", "Read a text file", { path: S }), fn("write_file", "Write text to a file", { path: S, content: S }), fn("list_dir", "List a folder", { path: S }),
+    fn("git_status", "Show the status of a git repository", { repo: S }), fn("git_commit", "Commit all changes in a git repository", { repo: S, message: S }),
+    fn("web_search", "Search the web", { query: S }), fn("fetch_url", "Download the text of a web page", { url: S }), fn("get_battery", "The battery level and temperature", {}),
+    fn("set_brightness", "Set the screen brightness, 0-100", { level: I }), fn("send_notification", "Show a notification", { title: S, text: S })
+  ];
+  var EXTRA_TOOLS = [
+    fn("open_app", "Open an app", { package: S }), fn("set_alarm", "Set an alarm", { time: S }), fn("create_event", "Add a calendar event", { title: S, start: S }),
+    fn("get_weather", "The weather in a city", { city: S }), fn("translate", "Translate text", { text: S, to: S }), fn("calc", "Evaluate a math expression", { expression: S }),
+    fn("play_music", "Play a song", { song: S }), fn("set_volume", "Set the volume, 0-100", { level: I }), fn("take_screenshot", "Take a screenshot", {}),
+    fn("get_location", "The phone's location", {}), fn("toggle_wifi", "Wi-Fi on or off", { on: B }), fn("toggle_bluetooth", "Bluetooth on or off", { on: B }),
+    fn("send_sms", "Send a text message", { to: S, text: S }), fn("call_contact", "Call a contact", { name: S }), fn("read_contacts", "Search the contacts", { query: S }),
+    fn("set_timer", "Start a timer", { seconds: I }), fn("search_files", "Find files by name", { query: S }), fn("zip_folder", "Zip a folder", { path: S }),
+    fn("unzip", "Unzip an archive", { path: S }), fn("copy_file", "Copy a file", { src: S, dst: S }), fn("move_file", "Move a file", { src: S, dst: S }),
+    fn("delete_file", "Delete a file", { path: S }), fn("git_pull", "Pull a git repository", { repo: S }), fn("git_push", "Push a git repository", { repo: S }),
+    fn("git_log", "Show recent commits", { repo: S, n: I }), fn("http_post", "POST JSON to an address", { url: S, body: S }), fn("download_file", "Save a file from the internet", { url: S, path: S }),
+    fn("get_cpu_temp", "The CPU temperature", {}), fn("kill_app", "Stop an app", { package: S }), fn("list_apps", "List installed apps", {})
+  ];
+  var TOOL_CASES = [
+    ["Show me what's in /sdcard/Download", "list_dir", { path: "/sdcard/Download" }],
+    ["Read the file ~/notes.txt", "read_file", { path: "~/notes.txt" }],
+    ["Write hello into /sdcard/a.txt", "write_file", { path: "/sdcard/a.txt", content: "hello" }],
+    ["What is the git status of ~/meridian?", "git_status", { repo: "~/meridian" }],
+    ["Commit ~/meridian with the message: fix heat guard", "git_commit", { repo: "~/meridian", message: "fix heat guard" }],
+    ["Search the web for llama.cpp vulkan", "web_search", { query: "llama.cpp vulkan" }],
+    ["Get the text of the page https://example.com/docs", "fetch_url", { url: "https://example.com/docs" }],
+    ["How much battery do I have left?", "get_battery", {}],
+    ["Set the brightness to 40", "set_brightness", { level: 40 }],
+    ["Notify me with the title Build and the text Done", "send_notification", { title: "Build", text: "Done" }],
+    ["List the folder ~/models", "list_dir", { path: "~/models" }],
+    ["Open and read /sdcard/todo.md", "read_file", { path: "/sdcard/todo.md" }],
+    ["Save the text 42 to ~/answer.txt", "write_file", { path: "~/answer.txt", content: "42" }],
+    ["Is ~/site clean or does it have changes? Check git.", "git_status", { repo: "~/site" }],
+    ["Commit everything in ~/site, message: update readme", "git_commit", { repo: "~/site", message: "update readme" }],
+    ["Look up Exynos 2600 benchmarks online", "web_search", { query: "Exynos 2600 benchmarks" }],
+    ["Download the text of https://kukirin-ui.github.io/meridian-site/", "fetch_url", { url: "https://kukirin-ui.github.io/meridian-site/" }],
+    ["What's my battery temperature?", "get_battery", {}],
+    ["Dim the screen to 10", "set_brightness", { level: 10 }],
+    ["Send a notification: title Heat, text Phone is hot", "send_notification", { title: "Heat", text: "Phone is hot" }]
+  ];
+  /* right tool and exact arguments: strings trimmed and compared case-sensitively, numbers as numbers, no extra arguments */
+  function scoreTool(call, want) {
+    if (!call || call.name !== want[1]) return false;
+    var a = call.args || {}, w = want[2], ka = Object.keys(a).filter(function (k) { return a[k] !== "" && a[k] != null; }), kw = Object.keys(w);
+    if (ka.length !== kw.length) return false;
+    return kw.every(function (k) { var x = a[k], y = w[k]; return typeof y === "number" ? Number(x) === y : String(x == null ? "" : x).trim() === y; });
+  }
+  function toolCall(msg) {
+    var c = msg && msg.tool_calls && msg.tool_calls[0] && msg.tool_calls[0].function; if (!c) return null;
+    var args = {}; try { args = typeof c.arguments === "string" ? JSON.parse(c.arguments || "{}") : (c.arguments || {}); } catch (e) { args = { __bad: true }; }
+    return { name: c.name, args: args };
+  }
+  function tools(m) {
+    var res = { n: TOOL_CASES.length, at: new Date().toISOString().slice(0, 10) }, sets = [["s10", CORE_TOOLS], ["s40", CORE_TOOLS.concat(EXTRA_TOOLS)]], k = 0, total = TOOL_CASES.length * 2;
+    var sys = { role: "system", content: "You can call tools. When a tool fits the request, call exactly one tool with exactly the arguments the user gave." };
+    return sets.reduce(function (pr, set) {
+      return pr.then(function () {
+        var hit = 0, ms = 0, out = 0;
+        return TOOL_CASES.reduce(function (p2, tc) {
+          return p2.then(function () {
+            if (!run.on) return;
+            run.live = { phase: "Tools · " + set[1].length + " tools", tokens: ++k, n: total, tps: 0, hist: [] }; paintLive();
+            return chat([sys, { role: "user", content: tc[0] }], { tools: set[1], tool_choice: "auto", max_tokens: 256 }).then(function (r) {
+              ms += r.ms || 0; out += r.out || 0;
+              if (r.ok && scoreTool(toolCall(r.msg), tc)) hit++;
+            });
+          });
+        }, Promise.resolve()).then(function () {
+          res[set[0]] = Math.round(100 * hit / TOOL_CASES.length);
+          res[set[0] === "s10" ? "sec10" : "sec40"] = Math.round(ms / TOOL_CASES.length / 100) / 10;
+          res.out = Math.round(out / TOOL_CASES.length);
+        });
+      });
+    }, Promise.resolve()).then(function () { return { ok: run.on, res: res, score: res.s40 }; });
+  }
+
+  /* ---------------------------------------------------------------- Code: run in Termux against unit tests */
+  var CODE_CASES = [
+    ["is_palindrome(s): True when s reads the same backwards, ignoring case and anything that is not a letter or a digit.",
+      "assert is_palindrome('A man, a plan, a canal: Panama')\nassert not is_palindrome('meridian')\nassert is_palindrome('')"],
+    ["fizzbuzz(n): a list of strings for 1..n: 'Fizz' for multiples of 3, 'Buzz' for 5, 'FizzBuzz' for both, else the number.",
+      "assert fizzbuzz(5) == ['1','2','Fizz','4','Buzz']\nassert fizzbuzz(15)[-1] == 'FizzBuzz'"],
+    ["merge_intervals(xs): merge overlapping [start, end] intervals; return them sorted by start.",
+      "assert merge_intervals([[1,3],[2,6],[8,10],[15,18]]) == [[1,6],[8,10],[15,18]]\nassert merge_intervals([[1,4],[4,5]]) == [[1,5]]\nassert merge_intervals([]) == []"],
+    ["roman_to_int(s): the integer value of a Roman numeral.", "assert roman_to_int('MCMXCIV') == 1994\nassert roman_to_int('IX') == 9\nassert roman_to_int('LVIII') == 58"],
+    ["word_count(text): a dict from each lowercase word to how often it appears; words are runs of letters.",
+      "assert word_count('The cat and the hat') == {'the':2,'cat':1,'and':1,'hat':1}\nassert word_count('') == {}"]
+  ];
+  function codeOf(text) { var m = String(text).match(/```(?:python|py)?\s*\n([\s\S]*?)```/i); return m ? m[1] : String(text); }
+  function b64(t) { return btoa(unescape(encodeURIComponent(String(t)))); }
+  function code(m) {
+    if (typeof W.termuxRun !== "function") return Promise.resolve({ ok: false, why: "The code test runs the answers in Termux; connect Termux first." });
+    var pass = 0, ms = 0, k = 0;
+    return CODE_CASES.reduce(function (p, cc) {
+      return p.then(function () {
+        if (!run.on) return;
+        run.live = { phase: "Code", tokens: ++k, n: CODE_CASES.length, tps: 0, hist: [] }; paintLive();
+        return chat([{ role: "user", content: "Write a Python function " + cc[0] + " Reply with only the code in one ```python block." }], { max_tokens: 512 }).then(function (r) {
+          ms += r.ms || 0; if (!r.ok) return;
+          var prog = codeOf(r.text) + "\n\n" + cc[1] + "\nprint('LABPASS')\n";
+          return W.termuxRun("cd $TMPDIR 2>/dev/null || cd ~; printf %s " + "'" + b64(prog) + "'" + " | base64 -d > mlab_case.py && timeout 20 python3 mlab_case.py 2>&1 | tail -n 3", 60).then(function (o) { if (/LABPASS/.test(String(o.out || ""))) pass++; });
+        });
+      });
+    }, Promise.resolve()).then(function () { return { ok: run.on, res: { score: Math.round(100 * pass / CODE_CASES.length), n: CODE_CASES.length, sec: Math.round(ms / CODE_CASES.length / 100) / 10, at: new Date().toISOString().slice(0, 10) } }; });
+  }
+
+  /* ---------------------------------------------------------------- JSON, instructions, long context */
+  var JSON_CASES = [
+    ["Ana is 31 years old.", { name: "Ana", age: 31 }], ["The Galaxy S26 has 12 GB of RAM.", { phone: "Galaxy S26", ram_gb: 12 }],
+    ["Zagreb is in Croatia.", { city: "Zagreb", country: "Croatia" }], ["The build passed: true.", { passed: true }], ["Port 8084 serves the All-known model.", { port: 8084, role: "All-known" }]
+  ];
+  function checkJson(text, want) {
+    var t = String(text).trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "").trim(), o;
+    try { o = JSON.parse(t); } catch (e) { return false; }
+    return !!o && typeof o === "object" && Object.keys(want).every(function (k) { return o[k] === want[k]; });
+  }
+  var FOLLOW_CASES = [
+    ["Name three colours. Reply in ALL CAPITAL LETTERS.", "caps"], ["Give exactly 3 bullet points about phones, each line starting with '- '. Nothing else.", "bullets3"],
+    ["What is 17 times 3? Reply with the number only.", "n51"], ["Write one sentence that includes the word meridian and ends with an exclamation mark.", "meridian!"],
+    ["Describe the sea in at most 10 words.", "max10"]
+  ];
+  function checkFollow(text, rule) {
+    var t = String(text).trim();
+    if (rule === "caps") return /[A-Z]/.test(t) && t === t.toUpperCase();
+    if (rule === "bullets3") { var ls = t.split("\n").map(function (l) { return l.trim(); }).filter(Boolean); return ls.length === 3 && ls.every(function (l) { return l.indexOf("- ") === 0; }); }
+    if (rule === "n51") return /^51\.?$/.test(t);
+    if (rule === "meridian!") return /\bmeridian\b/i.test(t) && /!$/.test(t) && t.split(/[.!?](\s|$)/).filter(function (x) { return x && x.trim(); }).length <= 1;
+    if (rule === "max10") return t.split(/\s+/).filter(Boolean).length <= 10;
+    return false;
+  }
+  function filler(words) {
+    var s = ["Phones keep getting faster, but heat decides how long they stay fast.", "Efficient cores do most of the background work.", "A model's weights are read from memory for every token.",
+      "Batteries age faster when they are warm and full.", "Vulkan lets the GPU run the matrix work.", "Threads only help while the memory can keep up."], out = [], n = 0;
+    while (n < words) { var x = s[out.length % s.length]; out.push(x); n += x.split(" ").length; }
+    return out;
+  }
+  function simple(kind, m) {
+    var cases = kind === "json" ? JSON_CASES : kind === "follow" ? FOLLOW_CASES : [0.25, 0.5, 0.75];
+    var pass = 0, ms = 0, k = 0;
+    return cases.reduce(function (p, c) {
+      return p.then(function () {
+        if (!run.on) return;
+        run.live = { phase: kind === "context" ? "Long context" : kind === "json" ? "JSON" : "Instructions", tokens: ++k, n: cases.length, tps: 0, hist: [] }; paintLive();
+        var msgs, max = 200;
+        if (kind === "json") msgs = [{ role: "system", content: "Reply with one JSON object only, no other text. Use these keys: " + Object.keys(c[1]).join(", ") + "." }, { role: "user", content: c[0] }];
+        else if (kind === "follow") msgs = [{ role: "user", content: c[0] }];
+        else { var f = filler(1800), at = Math.floor(f.length * c); f.splice(at, 0, "The secret code is MERIDIAN-4827."); msgs = [{ role: "user", content: f.join(" ") + "\n\nWhat is the secret code? Reply with the code only." }]; max = 40; }
+        return chat(msgs, { max_tokens: max }).then(function (r) {
+          ms += r.ms || 0; if (!r.ok) return;
+          if (kind === "json" ? checkJson(r.text, c[1]) : kind === "follow" ? checkFollow(r.text, c[1]) : /MERIDIAN-4827/.test(r.text)) pass++;
+        });
+      });
+    }, Promise.resolve()).then(function () { return { ok: run.on, res: { score: Math.round(100 * pass / cases.length), n: cases.length, sec: Math.round(ms / cases.length / 100) / 10, at: new Date().toISOString().slice(0, 10) } }; });
+  }
+
+  /* ---------------------------------------------------------------- running */
+  function outcome(cat, name, reward) { try { if (W.MeridianMind) MeridianMind.outcome({ learner: "chat", action: "model:" + cat, ctx: String(name).slice(0, 64), reward: Math.max(0, Math.min(1, reward)) }); } catch (e) { } }
+  function start(cats) {
+    var m = pick(); if (run.on || !m) return;
+    run.on = true; run.m = m; run.note = ""; repaint();
+    ready(m).then(function (rd) {
+      if (!rd.ok) { run.on = false; run.note = rd.why; run.live = null; repaint(); return; }
+      return cats.reduce(function (p, cat) {
+        return p.then(function () {
+          if (!run.on) return;
+          run.cat = cat;
+          var job = cat === "speed" ? speed(m) : cat === "tools" ? tools(m) : cat === "code" ? code(m) : simple(cat, m);
+          return job.then(function (o) {
+            if (cat === "speed") { if (!o.ok) run.note = o.why; return; }
+            if (!o.ok) { if (o.why) run.note = o.why; return; }
+            var L = lab(), R = L.results[m.name] = L.results[m.name] || {}; R[cat] = o.res; delete R.imported; save();
+            outcome(cat, m.name, (cat === "tools" ? o.res.s40 : o.res.score) / 100);
+          });
+        });
+      }, Promise.resolve()).then(function () { run.on = false; run.live = null; run.cat = ""; repaint(); });
+    });
+  }
+  function stop() { run.on = false; try { if (run.stop) run.stop(); } catch (e) { } run.note = "Stopped."; repaint(); }
+
+  /* ---------------------------------------------------------------- scorecard and best for */
+  function val(r, cat) {
+    if (!r || !r[cat]) return null;
+    return cat === "tools" ? r.tools.s40 : cat === "speed" ? r.speed.tg : r[cat].score;
+  }
+  function best(cat) {
+    var res = lab().results, top = null;
+    Object.keys(res).forEach(function (k) {
+      var v = val(res[k], cat); if (v == null) return;
+      var sec = cat === "tools" ? (res[k].tools.sec40 || res[k].tools.sec10 || 99) : res[k][cat] && res[k][cat].sec || 99;
+      if (!top || v > top.v || (v === top.v && sec < top.sec)) top = { k: k, v: v, sec: sec };
+    });
+    return top;
+  }
+  function cell(r, cat) {
+    if (!r || !r[cat]) return "<td>—</td>";
+    if (cat === "tools") { var t = r.tools; return "<td><b>" + t.s10 + "% → " + t.s40 + "%</b><small>" + (t.sec40 || t.sec10 ? (t.sec10 || "?") + " / " + (t.sec40 || "?") + " s" : "") + (t.out ? " · " + t.out + " tok" : "") + "</small></td>"; }
+    if (cat === "speed") return "<td><b>" + r.speed.tg.toFixed(1) + "</b><small>gen tok/s · prompt " + Math.round(r.speed.pp) + "</small></td>";
+    return "<td><b>" + r[cat].score + "%</b><small>" + (r[cat].sec ? r[cat].sec + " s" : "") + "</small></td>";
+  }
+  function scorecard() {
+    var res = lab().results, names = Object.keys(res);
+    if (!names.length) return '<p class="x-muted">No results yet: run the tests on a model.</p>';
+    var bests = CATS.map(function (c) { var b = best(c[0]); return b ? '<span class="x-chip p">' + esc(c[1]) + ": " + esc(b.k) + "</span>" : ""; }).join("");
+    return '<p class="x-sec2">Best on this phone</p><div class="mlab-chips">' + (bests || '<span class="x-muted">—</span>') + "</div>"
+      + '<div class="mlab-table"><table><tr><th>Model</th>' + CATS.map(function (c) { return "<th>" + c[1] + "</th>"; }).join("") + "</tr>"
+      + names.map(function (k) { return "<tr><th>" + esc(k) + (res[k].imported ? "<small>imported</small>" : "") + "</th>" + CATS.map(function (c) { return cell(res[k], c[0]); }).join("") + "</tr>"; }).join("")
+      + '</table></div><p class="x-muted">Tools: right tool and exact arguments, with 10 tools → with 40; seconds per call and answer tokens. On a phone a long answer often costs more time than a long tool list.</p>';
+  }
+  /** what this phone measured for a model (for the Store and the model lists), or "" */
+  function badge(name) {
+    var res = lab().results, n = norm(name), k = Object.keys(res).filter(function (x) { var a = norm(x); return a && (n.indexOf(a) >= 0 || a.indexOf(n) >= 0); })[0];
+    if (!k) return "";
+    var r = res[k], parts = [];
+    if (r.tools) parts.push("tools " + r.tools.s10 + "%→" + r.tools.s40 + "%");
+    if (r.speed) parts.push(r.speed.tg.toFixed(0) + " tok/s");
+    ["code", "json", "follow", "context"].forEach(function (c) { if (r[c]) parts.push(c + " " + r[c].score + "%"); });
+    return parts.length ? "Measured here: " + parts.join(" · ") : "";
+  }
+
+  /* ---------------------------------------------------------------- page */
+  function labHtml() {
+    var L = lab(), m = pick(), ms = models(), tab = L.tab;
+    var h = '<div id="mlab"><div class="mlab-tabs" role="tablist">' + [["speed", "Speed"], ["tests", "Tests"], ["store", "Store"]].map(function (t) {
+      return '<button type="button" role="tab" class="x-chip' + (tab === t[0] ? " p" : "") + '" aria-selected="' + (tab === t[0]) + '" data-mlab-tab="' + t[0] + '">' + t[1] + "</button>";
+    }).join("") + "</div>";
+    if (tab !== "store") {
+      h += ms.length ? '<label class="mlab-pick">Model <select id="mlab-model">' + ms.map(function (x) { return '<option value="' + esc(x.id) + '"' + (m && x.id === m.id ? " selected" : "") + ">" + esc(x.name) + "</option>"; }).join("") + "</select></label>"
+        : '<p class="x-muted">Add a local model in Tweaks first.</p>';
+      if (run.note) h += '<p class="x-muted">' + esc(run.note) + "</p>";
+      h += liveHtml();
+    }
+    if (tab === "speed") {
+      var r = m && L.results[m.name];
+      h += '<div class="x-btns">' + (run.on ? '<button type="button" class="x-btn ghost" data-mlab-stop>Stop</button>' : '<button type="button" class="x-btn" data-mlab-run="speed"' + (m ? "" : " disabled") + ">Run the live speed test</button>") + "</div>"
+        + '<p class="x-muted">192 tokens from a long prompt, streamed live. The model in focus loads first if it is not running. Your Heat Guard limits colour the temperatures.</p>'
+        + (r && r.speed ? speedCard(r.speed) : "");
+    } else if (tab === "tests") {
+      h += '<div class="x-btns">' + (run.on ? '<button type="button" class="x-btn ghost" data-mlab-stop>Stop</button>' : '<button type="button" class="x-btn" data-mlab-run="tools,code,json,follow,context"' + (m ? "" : " disabled") + ">Run every test</button>"
+        + CATS.filter(function (c) { return c[0] !== "speed"; }).map(function (c) { return '<button type="button" class="x-btn ghost" data-mlab-run="' + c[0] + '"' + (m ? "" : " disabled") + ">" + c[1] + "</button>"; }).join("")) + "</div>"
+        + '<p class="x-muted">Every answer is checked by code: the tool and its arguments, the program run against its tests in Termux, the JSON values, the rule, the hidden code. About 5 to 15 minutes for every test on a small model.</p>'
+        + scorecard();
+    } else {
+      var bests = CATS.map(function (c) { var b = best(c[0]); return b ? '<span class="x-chip p">' + esc(c[1]) + ": " + esc(b.k) + "</span>" : ""; }).join("");
+      h += (bests ? '<p class="x-sec2">Best on this phone</p><div class="mlab-chips">' + bests + "</div>" : "")
+        + (typeof W.hfBody === "function" ? W.hfBody() : '<p class="x-muted">The Hugging Face search is not in this build.</p>');
+    }
+    return h + "</div>";
+  }
+  function body() { return labHtml(); }
+  function wire() {
+    var root = D.getElementById("mlab"); if (!root) return;
+    Array.prototype.forEach.call(root.querySelectorAll("[data-mlab-tab]"), function (b) { b.onclick = function () { lab().tab = b.getAttribute("data-mlab-tab"); save(); repaint(); }; });
+    Array.prototype.forEach.call(root.querySelectorAll("[data-mlab-run]"), function (b) { b.onclick = function () { start(b.getAttribute("data-mlab-run").split(",")); }; });
+    Array.prototype.forEach.call(root.querySelectorAll("[data-mlab-stop]"), function (b) { b.onclick = stop; });
+    var sel = D.getElementById("mlab-model"); if (sel) sel.onchange = function () { lab().pick = sel.value; save(); repaint(); };
+    if (lab().tab === "store" && typeof W.wireHf === "function") W.wireHf();
+  }
+
+  if (!D.getElementById("mlab-css")) {
+    var st = D.createElement("style"); st.id = "mlab-css";
+    st.textContent = ".mlab-tabs{display:flex;gap:6px;margin:4px 0 10px}.mlab-pick{display:flex;gap:8px;align-items:center;margin:6px 0}.mlab-pick select{flex:1;min-width:0}"
+      + ".mlab-live{border:1px solid var(--x-line,rgba(255,255,255,.12));border-radius:14px;padding:10px 12px;margin:8px 0;display:grid;gap:6px}"
+      + ".mlab-row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.mlab-big{font-size:26px;font-weight:700}.mlab-big small{font-size:12px;font-weight:400;opacity:.7}"
+      + ".mlab-bar,.mlab-split{height:8px;border-radius:6px;background:rgba(127,127,127,.2);overflow:hidden}.mlab-bar i,.mlab-split i{display:block;height:100%;background:var(--x-acc,#6cf);transition:width .25s}"
+      + ".mlab-spark{width:46%;height:30px}.mlab-spark polyline{fill:none;stroke:var(--x-acc,#6cf);stroke-width:1.6;vector-effect:non-scaling-stroke}"
+      + ".mlab-t{font-size:12px;padding:2px 8px;border-radius:10px;background:rgba(127,127,127,.15)}.mlab-t.hot{background:rgba(255,80,60,.3)}"
+      + ".mlab-nums{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mlab-nums div{display:grid}.mlab-nums b{font-size:22px}.mlab-nums span,.mlab-nums small{font-size:12px;opacity:.75}"
+      + ".mlab-chips{display:flex;flex-wrap:wrap;gap:6px}.mlab-table{overflow-x:auto;margin:8px 0}.mlab-table table{border-collapse:collapse;font-size:12px;min-width:560px}"
+      + ".mlab-table th,.mlab-table td{padding:6px;border-bottom:1px solid rgba(127,127,127,.2);text-align:left;vertical-align:top}.mlab-table small{display:block;opacity:.7}";
+    (D.head || D.documentElement).appendChild(st);
+  }
+
+  W.ModelLab = { body: body, wire: wire, badge: badge, scoreTool: scoreTool, toolCall: toolCall, checkFollow: checkFollow, checkJson: checkJson, sse: sse,
+    cases: { tools: TOOL_CASES, core: CORE_TOOLS, extra: EXTRA_TOOLS } };
+})();
