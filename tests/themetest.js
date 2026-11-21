@@ -76,6 +76,29 @@ const STORE = (env) => {
   ok(!M.bad.colors.bg && !M.bad.colors.accent && M.bad.colors.text === "#ffffff" && M.bad.shape.radius === 32 && !M.bad.shape.buttons && !M.bad.bg && !M.bad.script && M.bad.name.length === 80,
     "a hostile theme is cleaned: no CSS from a colour, numbers clamped, unknown parts dropped", JSON.stringify(M.bad));
 
+  /* 3b. 3.0.00 effects on Meridian's own scene: lens glass, tilt, depth and shadows; the gyroscope moves the light */
+  const F = await g.evaluate(async () => {
+    localStorage.setItem("m-prefs", JSON.stringify({ motion: "on" }));
+    window.MfxMotion = { get: () => ({ x: 0.5, y: -0.5, z: 0 }), refresh: () => {} };
+    MeridianTheme.apply({ name: "Meridian Liquid", bg: { kind: "meridian" }, fx: { glass: 0.85, shadow: 0.45, tilt: 0.35, depth: 0.4 } });
+    await new Promise((r) => setTimeout(r, 500));
+    const R = document.documentElement, card = document.querySelector(".g4card,.plate,.tile,.card"), cs = card ? getComputedStyle(card) : null;
+    const out = { fx: R.classList.contains("mth-fx"), lens: !!document.querySelector("#mth-fx-svg filter#mth-lens feDisplacementMap"), bf: cs ? cs.backdropFilter : "", tr: cs ? cs.transform : "",
+      mx: +R.style.getPropertyValue("--mth-mx"), scene: getComputedStyle(document.getElementById("mfx-gl") || document.body).display !== "none" };
+    MeridianTheme.apply(null);
+    out.off = !R.classList.contains("mth-fx") && !document.getElementById("mth-fx-svg") && !R.style.getPropertyValue("--mth-mx");
+    localStorage.setItem("m-prefs", JSON.stringify({ motion: "off" }));
+    return out;
+  });
+  ok(F.fx && F.lens && /url\("#mth-lens"\)/.test(F.bf) && /matrix3d/.test(F.tr) && F.mx > 0.3 && F.scene, "effects on Meridian's scene: the lens bends the backdrop, cards lean and float with the gyroscope", JSON.stringify(F).slice(0, 220));
+  ok(F.off, "effects come off cleanly with the theme");
+  /* a palette from one colour, dark and light, is readable (WCAG AA) and keeps the colour's hue */
+  const SD = await c.evaluate(() => ["#48d8ff", "#ff6a3d", "#22c55e", "#a855f7", "#facc15", "#000000"].flatMap((x) => ["dark", "light"].map((m) => {
+    const t = MeridianTheme.fromSeed(x, m), h0 = MeridianTheme.oklch(x)[2], h1 = MeridianTheme.oklch(t.colors.accent)[2], dh = Math.abs(((h1 - h0 + 540) % 360) - 180);
+    return { x, m, bad: MeridianTheme.readable(t).length, dh: MeridianTheme.oklch(x)[1] < 0.03 ? 0 : dh, n: Object.keys(t.colors).length };
+  })));
+  ok(SD.every((r) => !r.bad && r.n === 9 && r.dh < 12), "one colour makes a whole readable palette in its own hue, dark and light", JSON.stringify(SD.filter((r) => r.bad || r.dh >= 12)));
+
   /* 4. contrast of every preset */
   const P = await c.evaluate(() => ThemeStudio.presets().filter((p) => !p.meridian).map((p) => ({ name: p.name, own: !p.credit, bad: MeridianTheme.readable(p) })));
   const own = P.filter((p) => p.own), ownBad = own.filter((p) => p.bad.length), cr = P.filter((p) => !p.own && p.bad.length);

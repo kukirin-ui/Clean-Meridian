@@ -1,8 +1,9 @@
 /* 3.0.00: Settings > Theme Studio on Core's own page. One theme for the whole suite, made here and published on prm.theme;
    every app applies it live (shared/web/meridian-theme.js).
    Meridian is the default and Meridian's own look: each app's living scene with the gyroscope. Everything else is a choice:
-   a preset (Meridian's own, or a palette from an open project, credited with its licence), then any part changed on its own:
-   colours, shape, type, spacing, glass, icons, background, and changes for one app only. Contrast is checked as you go
+   a look from the Looks folder (Meridian's own, Meridian's scene with effects, or a palette from an open project, credited
+   with its licence), then any part changed on its own: colours (or all of them from one colour), shape, type, spacing,
+   glass, effects (lens glass, tilt, depth, shadows), icons, background, and changes for one app only. Contrast is checked as you go
    (WCAG AA), with a one-tap fix. A theme can be copied out and pasted back as text. */
 (function () {
   "use strict";
@@ -23,10 +24,16 @@
     { name: "Paper", mode: "light", colors: { bg: "#f6f3ee", surface: "#ffffff", text: "#1d1b18", muted: "#5f5950", accent: "#c2410c", accent2: "#0f766e", ok: "#15803d", warn: "#a16207", bad: "#b91c1c" }, shape: { radius: 12, buttons: "rounded", cards: "solid", border: 1, rim: false }, type: { family: "serif", weight: 700 }, glass: { blur: 0, alpha: 1 }, bg: { kind: "solid" } },
     { name: "Mesh Candy", mode: "dark", colors: { bg: "#0b0614", surface: "#1a1030", text: "#fbf7ff", muted: "#c4b5fd", accent: "#f472b6", accent2: "#60a5fa", ok: "#6ee7b7", warn: "#fcd34d", bad: "#fb7185" }, shape: { radius: 24, buttons: "pill" }, icons: { pack: "phosphor" }, bg: { kind: "mesh", intensity: 0.9, speed: 0.6, gyro: 1, grain: true } }
   ];
+  /* Meridian's own scene, untouched, with the effects on top: the default look, only deeper */
+  var SCENE = [
+    { name: "Meridian Liquid", bg: { kind: "meridian" }, fx: { glass: 0.85, shadow: 0.45, tilt: 0.35, depth: 0.4 }, shape: { cards: "glass" } },
+    { name: "Meridian Depth", bg: { kind: "meridian" }, fx: { shadow: 0.9, tilt: 0.6, depth: 1 } },
+    { name: "Meridian Lens", bg: { kind: "meridian" }, fx: { glass: 1 }, glass: { alpha: 0.25 } }
+  ];
   /* the credited presets, read from each project's own files (tools/themepresets.py) */
   function credited() { return (W.MERIDIAN_THEME_PRESETS || []).map(function (p) { var t = JSON.parse(JSON.stringify(p)); if (!t.bg) t.bg = { kind: "meridian" }; return t; }); }
 
-  var S = { open: false, tab: "presets", draft: null, appSel: "gaming", msg: "" };
+  var S = { open: false, tab: "looks", draft: null, appSel: "gaming", msg: "", seedMode: "dark" };
   function current() { var c = T() && T().current(); return c ? JSON.parse(JSON.stringify(c)) : null; }
   function draft() { if (!S.draft) S.draft = current() || { name: "Custom", colors: {}, bg: { kind: "meridian" } }; return S.draft; }
   function preview() { if (T()) T().apply(S.draft && !S.draft.meridian ? S.draft : null); }
@@ -38,7 +45,7 @@
     delete d.meridian; if (d.credit && path.indexOf("colors.") === 0) d.name = d.name.replace(/ \(changed\)$/, "") + " (changed)";
     preview();
   }
-  function get(path) { var o = draft(); if (S.tab === "apps") o = (o.apps || {})[S.appSel] || {}; path.split(".").forEach(function (k) { o = o == null ? undefined : o[k]; }); return o; }
+  function get(path) { if (path === "__seedmode") return S.seedMode; var o = draft(); if (S.tab === "apps") o = (o.apps || {})[S.appSel] || {}; path.split(".").forEach(function (k) { o = o == null ? undefined : o[k]; }); return o; }
 
   /* ---------------------------------------------------------------- the parts */
   function seg(path, opts) { var v = get(path); return '<div class="ts-seg">' + opts.map(function (o) { return '<button type="button" data-ts-set="' + path + '" data-ts-v=\'' + JSON.stringify(o[0]) + '\' class="' + (JSON.stringify(v) === JSON.stringify(o[0]) ? "on" : "") + '">' + esc(o[1]) + '</button>'; }).join("") + '</div>'; }
@@ -46,11 +53,12 @@
   /* fb: the colour used while this one is not set (a background colour follows the theme's accents) */
   function col(path, label, fb) { var v = get(path), f = fb ? get(fb) || ((draft().colors || {})[fb.split(".")[1]]) : null; return '<label class="ts-col"><input type="color" value="' + (v || f || "#000000") + '" data-ts-col="' + path + '"><span>' + esc(label) + '</span><code>' + esc(v || (f ? "from the theme" : "—")) + '</code>' + (v ? '<button type="button" class="ts-x" data-ts-clear="' + path + '">×</button>' : "") + '</label>'; }
   function card(t, i, group) {
-    var c = t.colors || {}, sw = t.meridian ? ["#48d8ff", "#b45cff", "#6d28d9", "#000000"] : [c.bg, c.accent, c.accent2, c.text];
+    var c = t.colors || {}, sw = t.meridian || !t.colors ? ["#48d8ff", "#b45cff", "#6d28d9", "#000000"] : [c.bg, c.accent, c.accent2, c.text];
     var on = S.draft && S.draft.name === t.name;
     return '<button type="button" class="ts-card' + (on ? " on" : "") + '" data-ts-preset="' + group + ':' + i + '"><span class="ts-sw">' + sw.map(function (x) { return '<i style="background:' + esc(x || "#222") + '"></i>'; }).join("") + '</span><b>' + esc(t.name) + '</b><small>'
-      + (t.meridian ? "default · each app's gyro scene" : t.credit ? esc(t.credit.project) + " · " + esc(t.credit.licence.split(" ")[0]) : esc((t.bg && t.bg.kind) || "meridian") + " background") + '</small></button>';
+      + (t.meridian ? "default · each app's gyro scene" : t.fx && !t.colors ? "Meridian's scene · " + fxWords(t.fx) : t.credit ? esc(t.credit.project) + " · " + esc(t.credit.licence.split(" ")[0]) : esc((t.bg && t.bg.kind) || "meridian") + " background") + '</small></button>';
   }
+  function fxWords(f) { return ["glass", "tilt", "depth", "shadow"].filter(function (k) { return f[k] > 0; }).map(function (k) { return k === "glass" ? "lens glass" : k; }).join(", "); }
   function contrastHtml() {
     if (!T()) return "";
     var d = draft(); if (d.meridian) return '<p class="ts-ok">Meridian: checked by design.</p>';
@@ -70,11 +78,16 @@
   function body() {
     var d = draft(), h = "";
     switch (S.tab) {
-      case "presets":
+      case "looks":
+        h += '<p class="ts-note">The Looks folder: every look is a starting point, and every part of it can be changed in the other tabs.</p>';
         h += '<p class="ts-sub">Meridian</p><div class="ts-grid">' + OWN.map(function (t, i) { return card(t, i, "own"); }).join("") + '</div>';
+        h += '<p class="ts-sub">Meridian\'s scene with effects</p><div class="ts-grid">' + SCENE.map(function (t, i) { return card(t, i, "scene"); }).join("") + '</div>';
         h += '<p class="ts-sub">From open projects</p><div class="ts-grid">' + credited().map(function (t, i) { return card(t, i, "cr"); }).join("") + '</div>';
         break;
       case "colors":
+        h += '<p class="ts-sub">From one colour</p><div class="ts-seed"><input type="color" id="tsseed" value="' + esc(d.seed || (d.colors && d.colors.accent) || "#48d8ff") + '" aria-label="The one colour">'
+          + seg("__seedmode", [["dark", "Dark"], ["light", "Light"]]) + '<button type="button" class="ghost" data-ts="seed">Make the palette</button></div>'
+          + '<p class="ts-note">Background, surface, text, both accents and the three states, all in that colour\'s hue, checked for contrast. Then change any of them below.</p>';
         h += '<div class="ts-cols">' + [["colors.bg", "Background"], ["colors.surface", "Surface"], ["colors.text", "Text"], ["colors.muted", "Muted text"], ["colors.accent", "Accent"], ["colors.accent2", "Second accent"], ["colors.ok", "Good"], ["colors.warn", "Warning"], ["colors.bad", "Problem"]].map(function (c) { return col(c[0], c[1]); }).join("") + '</div>';
         h += '<p class="ts-sub">Mode</p>' + seg("mode", [["dark", "Dark"], ["light", "Light"]]);
         break;
@@ -86,6 +99,13 @@
         h += '<p class="ts-sub">Travelling light round windows</p>' + seg("shape.rim", [[true, "On"], [false, "Off"]]);
         h += '<p class="ts-sub">Glass blur</p>' + rng("glass.blur", 0, 40, 1, 20, " px") + '<p class="ts-sub">Glass strength</p>' + rng("glass.alpha", 0, 1, 0.05, 0.55, "");
         h += '<p class="ts-sub">Spacing</p>' + seg("space", [["compact", "Compact"], ["regular", "Regular"], ["roomy", "Roomy"]]);
+        break;
+      case "fx":
+        h += '<p class="ts-sub">Lens glass</p>' + rng("fx.glass", 0, 1, 0.05, 0, "") + '<p class="ts-note">Cards and the tab bar bend what lies behind them at their edges, like a lens: Meridian\'s own scene too, live.</p>';
+        h += '<p class="ts-sub">Tilt</p>' + rng("fx.tilt", 0, 1, 0.05, 0, "") + '<p class="ts-note">Cards lean with the phone (gyroscope) and toward the finger that presses them.</p>';
+        h += '<p class="ts-sub">Depth</p>' + rng("fx.depth", 0, 1, 0.05, 0, "") + '<p class="ts-note">Cards and the tab bar float above the page and move against it as the phone tilts.</p>';
+        h += '<p class="ts-sub">Shadows</p>' + rng("fx.shadow", 0, 1, 0.05, 0, "") + '<p class="ts-note">One light for the whole page: shadows fall away from it and slide as the phone tilts.</p>';
+        h += '<p class="ts-note">The gyroscope moves them with Motion On (Settings, Look); with Motion off the light stands still. Effects sit on any look, Meridian\'s scene included.</p>';
         break;
       case "type":
         h += '<p class="ts-sub">Typeface</p>' + seg("type.family", [["system", "System"], ["condensed", "Condensed"], ["serif", "Serif"], ["mono", "Mono"]]);
@@ -128,7 +148,7 @@
     }
     return h;
   }
-  var TABS = [["presets", "Presets"], ["colors", "Colours"], ["shape", "Shape"], ["type", "Type"], ["icons", "Icons"], ["bg", "Background"], ["apps", "Per app"], ["credits", "Credits"], ["share", "Share"]];
+  var TABS = [["looks", "Looks"], ["colors", "Colours"], ["fx", "Effects"], ["shape", "Shape"], ["type", "Type"], ["icons", "Icons"], ["bg", "Background"], ["apps", "Per app"], ["credits", "Credits"], ["share", "Share"]];
   function html() {
     var d = draft();
     return '<div class="ts-pane"><div class="ts-top"><div><small>THEME STUDIO</small><b>' + esc(d.meridian ? "Meridian" : d.name || "Custom") + '</b></div><button type="button" class="ghost" data-ts="close">Close</button></div>'
@@ -157,15 +177,23 @@
     var a = function (n) { return b.getAttribute(n); };
     if (a("data-ts-tab")) { S.tab = a("data-ts-tab"); paint(); return; }
     if (a("data-ts-app")) { S.appSel = a("data-ts-app"); paint(); return; }
+    if (a("data-ts-set") === "__seedmode") { S.seedMode = JSON.parse(a("data-ts-v")); paint(); return; }
     if (a("data-ts-set")) { var v = JSON.parse(a("data-ts-v")); set(a("data-ts-set"), v === "" ? null : v); paint(); return; }
     if (a("data-ts-clear")) { set(a("data-ts-clear"), null); paint(); return; }
     if (a("data-ts-fix")) { set("colors." + a("data-ts-fix"), a("data-ts-to")); paint(); return; }
     if (a("data-ts-preset")) {
-      var p = a("data-ts-preset").split(":"), list = p[0] === "own" ? OWN : credited(), t = JSON.parse(JSON.stringify(list[+p[1]]));
+      var p = a("data-ts-preset").split(":"), list = p[0] === "own" ? OWN : p[0] === "scene" ? SCENE : credited(), t = JSON.parse(JSON.stringify(list[+p[1]]));
       S.draft = t; preview(); paint(); return;
     }
     switch (a("data-ts")) {
       case "close": close(); break;
+      case "seed": {
+        var sv = $("tsseed"), made = sv && T() ? T().fromSeed(sv.value, S.seedMode) : null;
+        if (!made) break;
+        var dd = draft(); delete dd.meridian; delete dd.credit; dd.name = made.name; dd.mode = made.mode; dd.seed = made.seed; dd.colors = made.colors;
+        if (!dd.bg) dd.bg = { kind: "meridian" };
+        preview(); S.msg = "Palette made from " + made.seed + ". Change any colour below."; paint(); break;
+      }
       case "reset": S.draft = { name: "Meridian", meridian: true }; preview(); paint(); break;
       case "publish": {
         if (!T()) { S.msg = "The theme engine is not in this build."; paint(); break; }
@@ -202,6 +230,7 @@
       ".ts-seg,.ts-kinds{display:flex;flex-wrap:wrap;gap:6px}.ts-rng{display:flex;align-items:center;gap:10px}.ts-rng input{flex:1}.ts-rng b{min-width:56px;text-align:right;font-variant-numeric:tabular-nums}",
       ".ts-cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}.ts-col{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;background:rgba(255,255,255,.04)}.ts-col input{width:38px;height:30px;border:0;padding:0;background:none}.ts-col span{flex:1;font-size:13px}.ts-col code{font-size:11px;opacity:.7}.ts-x{border:0;background:none;color:inherit;opacity:.6;font-size:16px}",
       ".ts-icons{display:flex;gap:14px;padding:10px 4px}.ts-icons svg{width:28px;height:28px;color:var(--th-accent,var(--acc,#48d8ff))}.ts-prev{width:100%;height:180px;border-radius:16px;display:block;background:#000}",
+      ".ts-seed{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.ts-seed input{width:46px;height:38px;border:0;padding:0;background:none}",
       ".ts-ok{color:var(--th-ok,#34d399);margin:0;font-size:13px}.ts-warn{color:var(--th-warn,#fbbf24);margin:0;font-size:13px}.ts-fix{margin-left:8px;padding:3px 10px;border-radius:999px;border:1px solid currentColor;background:none;color:inherit}",
       "#tstudio .btn,#tstudio .ghost{padding:10px 16px;border-radius:999px;font:inherit;font-weight:600;color:inherit;border:1px solid rgba(255,255,255,.18);background:transparent;box-shadow:none}",
       "#tstudio .btn{background:var(--th-accent,var(--acc,#48d8ff));color:var(--th-ink,#04120e);border-color:transparent}",
@@ -209,5 +238,5 @@
     ].join("\n");
     (D.head || D.documentElement).appendChild(s);
   })();
-  W.ThemeStudio = { open: open, close: close, state: function () { return S; }, presets: function () { return OWN.concat(credited()); } };
+  W.ThemeStudio = { open: open, close: close, state: function () { return S; }, presets: function () { return OWN.concat(SCENE, credited()); } };
 })();

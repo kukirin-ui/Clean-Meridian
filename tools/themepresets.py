@@ -142,7 +142,7 @@ NAMES = {   # meridian name: (lucide, tabler outline, phosphor regular)
     "battery": ("battery-medium", "battery-2", "battery-medium"), "security": ("shield", "shield", "shield"),
     "tools": ("wrench", "tool", "wrench"), "read": ("book-open", "book", "book-open"), "library": ("library", "books", "books"),
     "plan": ("list-checks", "list-check", "list-checks"), "diagnose": ("stethoscope", "stethoscope", "stethoscope"),
-    "files": ("folder", "folder", "folder"), "console": ("terminal", "terminal-2", "terminal"), "apis": ("plug", "plug", "plugs"),
+    "files": ("folder", "folder", "folder"), "console": ("terminal", "terminal-2", "terminal"),
     "settings": ("settings", "settings", "gear"), "chat": ("message-circle", "message-circle", "chat-circle"), "game": ("gamepad-2", "device-gamepad-2", "game-controller"),
 }
 def inner(svg):

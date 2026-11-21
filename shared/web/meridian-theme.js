@@ -15,6 +15,10 @@
      icons    pack "meridian" | "lucide" | "tabler" | "phosphor" (navigation icons), stroke 1..3, duo true|false
      bg       kind "meridian" | "aurora" | "nebula" | "mesh" | "waves" | "grid" | "stars" | "gradient" | "solid",
               c1 c2 c3 (hex, default bg/accent/accent2), intensity 0..1, speed 0..2, gyro 0..1, grain true|false
+     fx       glass 0..1 (a lens at the card's edges that bends whatever lies behind, Meridian's own scene too),
+              tilt 0..1 (cards lean with the gyroscope and toward the finger), depth 0..1 (cards and the tab bar float above
+              the page and move against it), shadow 0..1 (shadows fall away from one light, so they move as the phone tilts)
+     seed     the one colour a theme was made from (MeridianTheme.fromSeed): kept so the Studio can show it again
      apps     { chat|gaming|parallel|nullcloud|core: a partial theme for that app only }
    Every background is driven by the same motion engine as the Meridian scenes (MfxMotion: tilt and twist), runs only while
    the app is on screen, at 30 frames a second (60 on Motion level High), and is one still frame with Motion off.
@@ -37,6 +41,37 @@
   function contrast(a, b) { if (!hex(a) || !hex(b)) return 0; var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
   function mix(a, b, t) { var p = rgb(a), q = rgb(b); return "#" + p.map(function (v, i) { return ("0" + Math.round(v + (q[i] - v) * t).toString(16)).slice(-2); }).join(""); }
   function ink(c) { return lum(c) > 0.4 ? "#04120e" : "#ffffff"; }
+  /* ---------------------------------------------------------------- one colour -> a whole palette (OKLCH, Meridian's own) */
+  function lin(v) { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+  function gam(v) { v = v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055; return v * 255; }
+  function toOklch(c) {
+    var p = rgb(c).map(lin), l = Math.cbrt(0.4122214708 * p[0] + 0.5363325363 * p[1] + 0.0514459929 * p[2]), m = Math.cbrt(0.2119034982 * p[0] + 0.6806995451 * p[1] + 0.1073969566 * p[2]), q = Math.cbrt(0.0883024619 * p[0] + 0.2817188376 * p[1] + 0.6299787005 * p[2]);
+    var L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * q, A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * q, B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * q;
+    return [L, Math.sqrt(A * A + B * B), (Math.atan2(B, A) * 180 / Math.PI + 360) % 360];
+  }
+  /** OKLCH -> hex; chroma is lowered until the colour exists on a screen (sRGB), so the hue and lightness stay */
+  function oklch(L, C, H) {
+    for (var k = 0; k < 24; k++) {
+      var h = H * Math.PI / 180, A = C * Math.cos(h), B = C * Math.sin(h);
+      var l = Math.pow(L + 0.3963377774 * A + 0.2158037573 * B, 3), m = Math.pow(L - 0.1055613458 * A - 0.0638541728 * B, 3), q = Math.pow(L - 0.0894841775 * A - 1.291485548 * B, 3);
+      var r = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * q, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * q, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * q];
+      if (r.every(function (v) { return v >= -0.0005 && v <= 1.0005; }) || C < 0.002) return "#" + r.map(function (v) { return ("0" + Math.round(Math.max(0, Math.min(255, gam(Math.max(0, Math.min(1, v)))))).toString(16)).slice(-2); }).join("");
+      C *= 0.86;
+    }
+    return "#808080";
+  }
+  /** a readable theme from one colour: background, surface, text, accents and the three states keep its hue; dark or light */
+  function fromSeed(seed, mode) {
+    var sd = hex(seed); if (!sd) return null;
+    var o = toOklch(sd), H = o[2], C = Math.max(o[1], 0.06), dark = mode !== "light", c;
+    c = dark ? { bg: oklch(0.15, C * 0.16, H), surface: oklch(0.21, C * 0.22, H), text: oklch(0.965, 0.012, H), muted: oklch(0.75, 0.03, H),
+      accent: oklch(Math.max(0.72, Math.min(0.86, o[0])), Math.max(C, 0.12), H), accent2: oklch(0.78, C * 0.9, H + 50), ok: oklch(0.8, 0.14, 150), warn: oklch(0.85, 0.14, 85), bad: oklch(0.72, 0.17, 22) }
+      : { bg: oklch(0.975, 0.012, H), surface: oklch(0.995, 0.006, H), text: oklch(0.23, 0.02, H), muted: oklch(0.48, 0.025, H),
+      accent: oklch(Math.max(0.42, Math.min(0.55, o[0])), Math.max(C, 0.12), H), accent2: oklch(0.5, C * 0.9, H + 50), ok: oklch(0.52, 0.13, 150), warn: oklch(0.56, 0.12, 70), bad: oklch(0.53, 0.18, 25) };
+    var t = { name: "From " + sd, mode: dark ? "dark" : "light", seed: sd, colors: c };
+    readable(t).forEach(function (x) { c[x.part] = x.fix; });
+    return t;
+  }
   /* the fixes a theme needs to stay readable: text 4.5:1 on its background, muted text 3:1, accent 3:1 (WCAG AA) */
   function readable(t) {
     var c = t && t.colors || {}, out = [];
@@ -58,11 +93,13 @@
     var cc = {}; ["bg", "surface", "text", "muted", "accent", "accent2", "ok", "warn", "bad"].forEach(function (k) { if (hex(c[k])) cc[k] = hex(c[k]); }); if (Object.keys(cc).length) t.colors = cc;
     var ss = { radius: num(s.radius, 0, 32), buttons: one(s.buttons, ENUM.buttons), cards: one(s.cards, ENUM.cards), border: num(s.border, 0, 3), rim: typeof s.rim === "boolean" ? s.rim : undefined };
     var tt = { family: one(ty.family, ENUM.family), weight: num(ty.weight, 400, 800) }, gg = { blur: num(g.blur, 0, 40), alpha: num(g.alpha, 0, 1) };
+    var fx = o.fx || {}, ff = { glass: num(fx.glass, 0, 1), tilt: num(fx.tilt, 0, 1), depth: num(fx.depth, 0, 1), shadow: num(fx.shadow, 0, 1) };
     var ii = { pack: one(ic.pack, ENUM.pack), stroke: num(ic.stroke, 1, 3), duo: typeof ic.duo === "boolean" ? ic.duo : undefined };
     var bb = { kind: one(b.kind, ENUM.kind), c1: hex(b.c1) || undefined, c2: hex(b.c2) || undefined, c3: hex(b.c3) || undefined, intensity: num(b.intensity, 0, 1), speed: num(b.speed, 0, 2), gyro: num(b.gyro, 0, 1), grain: typeof b.grain === "boolean" ? b.grain : undefined };
     if (!apps && !bb.kind) bb = {};   /* the suite's background needs a kind; an app's change may set only a colour */
-    [["shape", ss], ["type", tt], ["glass", gg], ["icons", ii], ["bg", bb]].forEach(function (p) { var x = {}; Object.keys(p[1]).forEach(function (k) { if (p[1][k] !== undefined) x[k] = p[1][k]; }); if (Object.keys(x).length) t[p[0]] = x; });
+    [["shape", ss], ["type", tt], ["glass", gg], ["fx", ff], ["icons", ii], ["bg", bb]].forEach(function (p) { var x = {}; Object.keys(p[1]).forEach(function (k) { if (p[1][k] !== undefined) x[k] = p[1][k]; }); if (Object.keys(x).length) t[p[0]] = x; });
     if (o.space) t.space = one(o.space, ENUM.space);
+    if (!apps && hex(o.seed)) t.seed = hex(o.seed);
     if (!apps && o.apps && typeof o.apps === "object") { var aa = {}; ["chat", "gaming", "parallel", "nullcloud", "core"].forEach(function (k) { var x = clean(o.apps[k], true); if (x && Object.keys(x).length) aa[k] = x; }); if (Object.keys(aa).length) t.apps = aa; }
     if (!apps && o.credit && typeof o.credit === "object") t.credit = { project: String(o.credit.project || "").slice(0, 80), licence: String(o.credit.licence || "").slice(0, 200), url: String(o.credit.url || "").slice(0, 200) };
     return t;
@@ -138,14 +175,95 @@
     if (ic.duo) L.push("html.mth nav svg:not(.mth-fill) :is(rect,circle,polygon){fill:color-mix(in srgb,var(--th-accent," + (acc || "#48d8ff") + ") 22%,transparent)!important}");
     /* a background of the theme's own: Meridian's scene steps aside */
     if (NAME !== "core" && t.bg && t.bg.kind && t.bg.kind !== "meridian") L.push("html.mth #mfx-gl,html.mth #mfx-field{display:none!important}html.mth,html.mth body{background:" + (bg || "#000") + "!important}");
+    if (t.fx) L.push(fxCss(t.fx, acc));
     return L.join("\n");
   }
+
+  /* ---------------------------------------------------------------- effects: glass, tilt, depth, shadow
+     One light and one motion for the whole page. --mth-mx/--mth-my (-1..1) come from the gyroscope (MfxMotion, Motion On),
+     --mth-px/--mth-py from the finger on the card it presses. Cards are the small surfaces (not the page window: a transform
+     there would move what is fixed inside it). */
+  var LIFT = ".plate,.hero,.card,.g4card,.ghcard,.ico,.tile,.nmtile,.pmst,.nmst,.studio-card,.sugitem,.pack,.idea,.x-card,.pg-card";
+  function fxCss(f, acc) {
+    var L = [], q = "html.mth.mth-fx:root body ", lift = q + ":is(" + LIFT + ")";
+    var tl = +(f.tilt || 0) * 9, dp = +(f.depth || 0) * 7, sh = +(f.shadow || 0), gl = +(f.glass || 0);
+    var mx = "var(--mth-mx,0)", my = "var(--mth-my,0)", px = "var(--mth-px,0)", py = "var(--mth-py,0)";
+    if (tl || dp) L.push(lift + "{transform:perspective(900px) rotateX(calc((" + my + " * -1 + " + py + ") * " + tl.toFixed(2) + "deg)) rotateY(calc((" + mx + " + " + px + ") * " + tl.toFixed(2) + "deg)) translate3d(calc(" + mx + " * " + dp.toFixed(2) + "px),calc(" + my + " * " + dp.toFixed(2) + "px),0)!important;transform-style:preserve-3d;transition:transform .14s linear,box-shadow .14s linear}");
+    if (dp) L.push(q + "nav[aria-label=\"Main\"]{translate:calc(" + mx + " * " + (dp * 0.6).toFixed(2) + "px) calc(" + my + " * " + (dp * 0.6).toFixed(2) + "px)}");
+    if (sh || gl) {
+      /* the shadow falls away from the light, the specular edge faces it; both slide as the phone tilts */
+      var parts = [];
+      if (sh) parts.push("calc(" + mx + " * " + (-14 * sh).toFixed(1) + "px) calc(" + (8 + 10 * sh).toFixed(1) + "px + " + my + " * " + (-14 * sh).toFixed(1) + "px) " + Math.round(18 + 26 * sh) + "px -10px rgba(0,0,0," + (0.25 + 0.45 * sh).toFixed(2) + ")");
+      if (gl) parts.push("inset calc(" + mx + " * -6px) calc(1px + " + my + " * -6px) " + Math.round(10 + 14 * gl) + "px -8px rgba(255,255,255," + (0.18 + 0.3 * gl).toFixed(2) + ")", "inset 0 0 0 1px rgba(255,255,255," + (0.06 + 0.12 * gl).toFixed(2) + ")");
+      L.push(lift + "{box-shadow:" + parts.join(",") + "!important}");
+    }
+    if (gl) {
+      /* the lens: the backdrop bent at the edges (SVG displacement, drawn by the WebView's own compositor), then softened */
+      var bf = "url(#mth-lens) blur(" + Math.round(1 + 3 * gl) + "px) saturate(" + (1.2 + 0.5 * gl).toFixed(2) + ")";
+      L.push(q + ":is(" + LIFT + "),html.mth.mth-fx:root nav[aria-label=\"Main\"]{backdrop-filter:" + bf + "!important;-webkit-backdrop-filter:" + bf + "!important;background:linear-gradient(160deg,rgba(255,255,255," + (0.08 + 0.06 * gl).toFixed(2) + "),rgba(255,255,255,.02))!important}");
+    }
+    return L.join("\n");
+  }
+  /* the lens map: red pushes sideways, green up and down, 128 is still; strong at the rim of a rounded box, still inside */
+  var LENS_URL = "";
+  function lensMap() {
+    if (LENS_URL) return LENS_URL;
+    var n = 192, cv = D.createElement("canvas"); cv.width = cv.height = n; var x = cv.getContext("2d"); if (!x) return "";
+    var im = x.createImageData(n, n), r = 0.22, edge = 0.16;
+    for (var j = 0; j < n; j++) for (var i = 0; i < n; i++) {
+      var u = (i + 0.5) / n * 2 - 1, v = (j + 0.5) / n * 2 - 1, qx = Math.abs(u) - (1 - r), qy = Math.abs(v) - (1 - r);
+      var ox = Math.max(qx, 0), oy = Math.max(qy, 0), d = Math.sqrt(ox * ox + oy * oy) + Math.min(Math.max(qx, qy), 0) - r;   /* rounded box, < 0 inside */
+      var k = Math.max(0, 1 + d / edge), k2 = k * k * (3 - 2 * k), nx = 0, ny = 0;
+      if (k2 > 0) { var gx = qx > 0 || qy <= 0 && qx > qy ? Math.sign(u) : 0, gy = qy > 0 || qx <= 0 && qy >= qx ? Math.sign(v) : 0; if (qx > 0 && qy > 0) { var l = Math.sqrt(ox * ox + oy * oy) || 1; gx = Math.sign(u) * ox / l; gy = Math.sign(v) * oy / l; } nx = -gx * k2; ny = -gy * k2; }
+      var o = (j * n + i) * 4; im.data[o] = 128 + nx * 127; im.data[o + 1] = 128 + ny * 127; im.data[o + 2] = 128; im.data[o + 3] = 255;
+    }
+    x.putImageData(im, 0, 0); LENS_URL = cv.toDataURL("image/png"); return LENS_URL;
+  }
+  function lensSvg(strength) {
+    var el = D.getElementById("mth-fx-svg");
+    if (!strength) { if (el) el.remove(); return; }
+    var url = lensMap(); if (!url) return;
+    if (!el) { el = D.createElementNS("http://www.w3.org/2000/svg", "svg"); el.id = "mth-fx-svg"; el.setAttribute("aria-hidden", "true"); el.setAttribute("style", "position:absolute;width:0;height:0;overflow:hidden"); (D.body || R).appendChild(el); }
+    el.innerHTML = '<filter id="mth-lens" x="0" y="0" width="1" height="1" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB"><feImage href="' + url + '" x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="m"/>'
+      + '<feDisplacementMap in="SourceGraphic" in2="m" scale="' + (0.08 + 0.14 * strength).toFixed(3) + '" xChannelSelector="R" yChannelSelector="G"/></filter>';
+  }
+  var FX = { on: false, raf: 0, last: 0, x: 0, y: 0, f: null, hi: false, gyro: false };
+  function fxPrefs() { FX.hi = prefs().level === "high"; FX.gyro = gyroOn(); }
+  function fxTick(now) {
+    FX.raf = 0; if (!FX.on || !FX.gyro || D.hidden) return;
+    if (now - FX.last >= (FX.hi ? 15 : 31)) {
+      FX.last = now;
+      var mv = FX.gyro && W.MfxMotion ? MfxMotion.get() : { x: 0, y: 0 };
+      FX.x += ((+mv.x || 0) - FX.x) * 0.35; FX.y += ((+mv.y || 0) - FX.y) * 0.35;
+      R.style.setProperty("--mth-mx", FX.x.toFixed(3)); R.style.setProperty("--mth-my", FX.y.toFixed(3));
+    }
+    FX.raf = requestAnimationFrame(fxTick);
+  }
+  function fxPress(e) {
+    if (!FX.on || !(FX.f.tilt > 0)) return;
+    var c = e.target && e.target.closest && e.target.closest(LIFT); if (!c) return;
+    var r = c.getBoundingClientRect(); if (!r.width || !r.height) return;
+    c.style.setProperty("--mth-px", (((e.clientX - r.left) / r.width) * 2 - 1).toFixed(3)); c.style.setProperty("--mth-py", (((e.clientY - r.top) / r.height) * 2 - 1).toFixed(3));
+    var up = function () { c.style.removeProperty("--mth-px"); c.style.removeProperty("--mth-py"); D.removeEventListener("pointerup", up, true); D.removeEventListener("pointercancel", up, true); };
+    D.addEventListener("pointerup", up, true); D.addEventListener("pointercancel", up, true);
+  }
+  function effects(m) {
+    var f = m && m.fx, any = f && (f.glass > 0 || f.tilt > 0 || f.depth > 0 || f.shadow > 0);
+    R.classList.toggle("mth-fx", !!any); lensSvg(any ? +f.glass || 0 : 0);
+    FX.on = !!any; FX.f = f || null; fxPrefs();
+    /* the gyroscope moves the page only with Motion On; without it the light stands still and a card still leans to the finger */
+    if (any && FX.gyro && !FX.raf) FX.raf = requestAnimationFrame(fxTick);
+    if (!any) { if (FX.raf) cancelAnimationFrame(FX.raf); FX.raf = 0; R.style.removeProperty("--mth-mx"); R.style.removeProperty("--mth-my"); }
+  }
+  D.addEventListener("pointerdown", fxPress, true);
+  D.addEventListener("visibilitychange", function () { if (!D.hidden && FX.on && FX.gyro && !FX.raf) FX.raf = requestAnimationFrame(fxTick); });
+  W.addEventListener("storage", function (e) { if (e.key === "m-prefs" && FX.on) { fxPrefs(); if (FX.gyro && !FX.raf) FX.raf = requestAnimationFrame(fxTick); } });
   function hexA(c, a) { var p = rgb(c); return "rgba(" + p[0] + "," + p[1] + "," + p[2] + "," + Math.max(0, Math.min(1, a)).toFixed(3) + ")"; }
   function style() { var s = D.getElementById("mth-css"); if (!s) { s = D.createElement("style"); s.id = "mth-css"; (D.head || R).appendChild(s); } return s; }
 
   /* ---------------------------------------------------------------- icons: the navigation in an open icon set */
   var VIEW_ICON = { home: "home", hardware: "hardware", system: "system", battery: "battery", security: "security", tools: "tools", read: "read", library: "library",
-    plan: "plan", diagnose: "diagnose", files: "files", console: "console", apis: "apis", settings: "settings" };
+    plan: "plan", diagnose: "diagnose", files: "files", console: "console", settings: "settings" };
   function icons(pack) {
     var P = pack && pack !== "meridian" && W.MERIDIAN_ICONS ? W.MERIDIAN_ICONS[pack] : null;
     D.querySelectorAll("nav button[data-view] svg, nav button[data-view] svg.mth-fill").forEach(function (svg) {
@@ -295,6 +413,7 @@
     cur = t || null;
     if (!m) { R.classList.remove("mth"); style().textContent = ""; watchIcons(null); background(null); }
     else { R.classList.add("mth"); style().textContent = css(m); watchIcons(m.icons && m.icons.pack); background(m); }
+    effects(m);
     lightMode(!!m && (m.mode === "light" || (m.colors && hex(m.colors.bg) && lum(m.colors.bg) > 0.4)));
     if (keep !== false) try { if (t) localStorage.setItem(KEY, JSON.stringify(t)); else localStorage.removeItem(KEY); } catch (e) { }
     try { W.dispatchEvent(new CustomEvent("meridian-theme", { detail: m })); } catch (e) { }
@@ -326,6 +445,6 @@
     /* one frame drawn and its centre pixel read at once (WebGL clears the canvas after each frame); null without a background */
     probe: function () { if (!BG.gl || !BG.on) return null; bgFrame(); var px = new Uint8Array(4); BG.gl.readPixels(BG.cv.width >> 1, BG.cv.height >> 1, 1, 1, BG.gl.RGBA, BG.gl.UNSIGNED_BYTE, px); return [px[0], px[1], px[2]]; },
     clean: clean, preview: preview, cssOf: function (t) { var m = merged(clean(t)); return m ? css(m) : ""; },
-    contrast: contrast, readable: readable, mix: mix, ink: ink, kinds: Object.keys(KINDS).concat(["meridian", "solid"]), fonts: Object.keys(FONTS), app: NAME
+    contrast: contrast, readable: readable, mix: mix, ink: ink, fromSeed: fromSeed, oklch: function (c) { return hex(c) ? toOklch(c) : null; }, kinds: Object.keys(KINDS).concat(["meridian", "solid"]), fonts: Object.keys(FONTS), app: NAME
   };
 })();
