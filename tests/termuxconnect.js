@@ -83,6 +83,7 @@ const W = ms => new Promise(r => setTimeout(r, ms));
     ok(/Find models/.test(txt) && !/groq/i.test(txt) && !await p.$('[data-pgchat="online"]'), "no models and no key: Tweaks offers the phone's models, nothing online by default", txt.slice(0, 160));
     const rows = await p.$$eval("[data-pgadd]", a => a.map(e => (e.closest(".pg-mrow") || e.parentNode.parentNode).textContent));
     ok(rows.length === 2 && /Qwen3\.5-2B/.test(rows.join()) && !/mmproj/.test(rows.join()), "the .gguf files on the phone are listed (image projectors left out)", rows.join(" / "));
+    await p.click('details[data-pgopen="found"] summary'); await W(200);   /* found models wait in a drawer (3.0.00) */
     await p.click("[data-pgadd]"); await W(300);
     await p.click('[data-pgnum="0|1"]'); await W(300);
     ok(await p.evaluate(() => X.choice === "local" && X.mesh.models.length === 1 && X.mesh.lock === X.mesh.models[0].id), "Add, then 1: the model joins the list and answers", await p.evaluate(() => JSON.stringify([X.choice, X.mesh.lock, X.mesh.models.length])));
@@ -93,7 +94,7 @@ const W = ms => new Promise(r => setTimeout(r, ms));
     ok(!await p.$(".x-sheet #xphone") && !await p.$(".x-sheet #pgtemps") && !await p.$('.x-sheet [data-xgo="tweaks"]'), "Settings has no phone monitor and no Tweaks");
     await p.evaluate(() => { xsheet = null; drawerOpen = true; paint(); });
     ok(!!await p.$('#xdrawer [data-xgo="phone"]'), "the menu has Tweaks");
-    await p.evaluate(() => { drawerOpen = false; xsheet = "phone"; paint(); });
+    await p.evaluate(() => { drawerOpen = false; PhonePage.section("cpu"); xsheet = "phone"; paint(); });   /* the GPU clock is in Tweaks › CPU */
     ok(await p.$$eval(".x-sheet #pgtemps", a => a.length) <= 1 && await p.$$eval(".x-sheet #xgpuline", a => a.length) === 1, "Tweaks: this phone once (sensors, GPU clock)");
     /* Phase C: Chat keeps no copy of Gaming's tweaks: no Tweaks sheet, no tweaks section (Gaming owns them) */
     ok(await p.evaluate(() => typeof chooseBody === "undefined" && !document.querySelector('[data-xgo="tweaks"]') && typeof tweaksBody === "undefined" && !/xsheet === "tweaks"/.test(document.documentElement.innerHTML + Array.prototype.map.call(document.scripts, function (x) { return x.text; }).join(""))), "no separate Tweaks sheet and no old chooser");

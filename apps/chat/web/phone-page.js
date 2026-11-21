@@ -280,10 +280,10 @@
     }).join("");
     if (!ms.length) h += '<p class="pg-note">No model in the list yet. The folder button finds the .gguf files on this phone.</p>';
     var found = foundList();
-    if (found.length) h += '<p class="pg-sub">On this phone, not in the list</p>' + found.map(function (x) {
+    if (found.length) h += '<details class="pg-d tp-d" data-pgopen="found"' + (pg.open.found ? " open" : "") + '><summary><b>Found on this phone</b><small>' + found.length + ' not in the list · tap to see</small></summary><div class="tp-in">' + found.map(function (x) {
       return '<div class="pg-mrow add"><span class="pg-mname"><b>' + esc(x.f.path.replace(/^.*\//, "").replace(/\.gguf$/i, "")) + '</b><small>' + (x.f.bytes / 1073741824).toFixed(1) + ' GB</small><small class="pg-path">' + esc(x.f.path.replace(/\/[^\/]*$/, "").replace(TERMUX_HOME, "~")) + '</small></span>'
         + '<div class="pg-nums"><button type="button" class="pg-add" data-pgadd="' + x.i + '">+ Add</button></div></div>';
-    }).join("");
+    }).join("") + '</div></details>';
     if (sc.msg) h += '<p class="pg-note">' + esc(sc.msg) + '</p>';
     var f = fixerModel();
     h += '<div class="x-btns"><button type="button" class="x-btn ghost" id="xmscan"' + (sc.busy ? " disabled" : "") + '>' + (sc.busy ? "Looking…" : "Find models") + '</button><button type="button" class="x-btn ghost" id="pgfit">Fit check</button>'
@@ -429,7 +429,7 @@
       + '<div class="pg-row2" style="grid-template-columns:1fr auto"><span style="font-size:13px">Free RAM before loading<small style="display:block;color:var(--x-mut);font-size:12px">Core closes cached background apps first.</small></span>' + sw('id="xmfree"', tu.freeRam) + '</div>'
       + missingNote() + meshListBody() + '</details></section>';
   }
-  function open(section) { pg.open[section] = true; }
+  function open(section) { pg.open[section] = true; if (section === "models") X.tweaksSec = "models"; }
   /* llama-server's own options beyond the usual ones; chat.js turns each into one checked flag (ADV_FLAGS) */
   function advHtml(i, tu) {
     var a = tu.adv || {};
@@ -447,17 +447,57 @@
       + '<div class="pg-grid">' + num("temp", "Temperature (--temp)", "0.8") + num("topk", "Top-k (--top-k)", "40") + '</div>'
       + '<div class="pg-grid">' + num("topp", "Top-p (--top-p)", "0.95") + num("minp", "Min-p (--min-p)", "0.05") + '</div>'
       + '<div class="pg-grid">' + num("rep", "Repeat penalty", "1.0") + '<span></span></div>'
+      /* 3.0.00: the rest of llama-server's options, grouped; each is checked against its pattern (chat.js ADV_FLAGS) */
+      + '<div class="pg-grid">' + num("seed", "Seed (-s)", "random", "The same seed gives the same answer.") + sel("miro", "Mirostat (--mirostat)", [["", "Off"], ["1", "1"], ["2", "2.0"]]) + '</div>'
+      + '<div class="pg-grid">' + num("typ", "Typical-p (--typical)", "1.0") + num("xtc", "XTC chance (--xtc-probability)", "0", "Cuts the most likely words now and then.") + '</div>'
+      + '<div class="pg-grid">' + num("pres", "Presence penalty", "0") + num("freq", "Frequency penalty", "0") + '</div>'
+      + '<div class="pg-grid">' + num("dry", "DRY repetition (--dry-multiplier)", "0", "0.8 is a common start.") + '<span></span></div>'
+      + '<p class="pg-note">Threads and placement</p>'
+      + '<div class="pg-grid">' + num("tb", "Prompt threads (-tb)", "same as -t", "Reading the prompt may use more cores than writing.") + num("cpumask", "CPU mask (-C)", "0xF0", "Hex: which cores the threads may use.") + '</div>'
+      + '<div class="pg-grid">' + sel("cpustrict", "Strict placement (--cpu-strict)", [["", "Off"], ["on", "On"]], "Each thread pinned to its own core.") + num("thttp", "Server threads (--threads-http)", "auto") + '</div>'
+      + '<div class="pg-grid">' + '<label class="x-muted">SME2 kernels' + nt("KleidiAI builds on CPUs with SME2 (GGML_KLEIDIAI_SME).") + '<select data-xmt="' + i + '|sme"><option value="">Off</option><option value="on"' + (tu.sme ? " selected" : "") + '>On</option></select></label>' + '<span></span></div>'
+      + '<p class="pg-note">Devices and tensors</p>'
+      + '<div class="pg-grid">' + num("dev", "Devices (--device)", "auto", "none, Vulkan0, GPUOpenCL, or several with commas.") + sel("nopoff", "Keep ops on their device (--no-op-offload)", [["", "Off"], ["on", "On"]]) + '</div>'
+      + '<label class="x-muted">Tensor override (-ot)' + nt("pattern=device, e.g. exps=CPU keeps MoE experts on the CPU, the rest on the GPU.") + '<input data-xmt="' + i + '|ot" autocapitalize="off" spellcheck="false" value="' + esc(a.ot || "") + '" placeholder="exps=CPU"></label>'
+      + '<p class="pg-note">Memory layout</p>'
+      + '<div class="pg-grid">' + sel("kvu", "One KV cache (--kv-unified)", [["", "Off"], ["on", "On"]]) + sel("swafull", "Full sliding-window cache (--swa-full)", [["", "Off"], ["on", "On"]], "For models with sliding-window attention.") + '</div>'
+      + '<p class="pg-note">RoPE (longer context than trained)</p>'
+      + '<div class="pg-grid">' + sel("ropes", "Scaling (--rope-scaling)", [["", "Model default"], ["none", "None"], ["linear", "Linear"], ["yarn", "YaRN"]]) + num("ropefb", "Frequency base", "model") + '</div>'
+      + '<div class="pg-grid">' + num("ropefs", "Frequency scale", "model", "e.g. 0.25 for 4x context.") + '<span></span></div>'
       + '<p class="pg-note">Speculative decoding</p>'
       + '<div class="pg-grid"><label class="x-muted">Draft model (-md)' + nt("A small model of the same family.") + '<input data-xmt="' + i + '|draft" autocapitalize="off" value="' + esc(a.draft || "") + '" placeholder="small.gguf"></label>' + num("dmax", "Draft tokens (--draft-max)", "16") + '</div>'
       + '<p class="pg-note">A value in the wrong form is ignored; empty means llama-server\'s default.</p></details>';
   }
+  /* 3.0.00: Tweaks in sections. One section on screen at a time, chosen in a bar that stays at the top while you scroll, so
+     nothing is a long way down; the temperatures stay in view in every section. */
+  var SECS = [["models", "Models"], ["run", "llama.cpp"], ["build", "Build"], ["drivers", "Drivers"], ["presets", "Presets"], ["pipe", "Pipeline"],
+    ["focus", "Focus"], ["heat", "Heat Guard"], ["cpu", "CPU"], ["mem", "Memory"], ["phone", "Phone"]];
+  function sec() { var s = X.tweaksSec; return SECS.some(function (x) { return x[0] === s; }) ? s : "models"; }
+  function body(s, r) {
+    var T = window.TweaksPro, m = llamaModel();
+    switch (s) {
+      case "run": pg.open.llama = true; return m ? llamaCard(r) : '<p class="pg-note">Tick 1, 2 or 3 on a model in Models: its llama.cpp settings are here.</p>';
+      case "build": return T ? T.buildPage() : "";
+      case "drivers": return T ? T.driversPage() : "";
+      case "presets": return T ? T.presetsPage(m) : "";
+      case "pipe": pg.open.pipe = true; return pipeCard(r);
+      case "focus": pg.open.focus = true; return focusCard();
+      case "heat": return guardCard("heat") + guardCard("safe");
+      case "cpu": return clustersCard(r);
+      case "mem": return memCard(r);
+      case "phone": return deviceCard();
+      default: return modelCard() + modelsCard();
+    }
+  }
   function page() {
-    var r = readPhone();
+    var r = readPhone(), s = sec();
     if (hasCore() && !pg.core && !pg.busy) readCore(function () { if (xsheet === "phone") paint(); });
-    return '<div class="x-sheet pg"><div class="pg-h"><button type="button" class="x-ib sm" id="xsclose" aria-label="Close">' + svg("back") + '</button><b>Tweaks</b><small>this phone and its models</small></div>'
-      + (pickSend ? '<p class="pg-note" style="margin:0 0 10px">Choose the model that answers; your message goes out then.</p>' + modelCard() : '')
-      + deviceCard() + (pickSend ? '' : modelCard()) + llamaCard(r) + pipeCard(r) + focusCard() + modelsCard() + guardCard("heat") + guardCard("safe") + clustersCard(r) + memCard(r)
-      + '</div>';
+    var head = '<div class="pg-h"><button type="button" class="x-ib sm" id="xsclose" aria-label="Close">' + svg("back") + '</button><b>Tweaks</b><small>' + esc(deviceName() || "this phone and its models") + '</small></div>';
+    if (pickSend) return '<div class="x-sheet pg">' + head + '<p class="pg-note" style="margin:0 0 10px">Choose the model that answers; your message goes out then.</p>' + modelCard() + '</div>';
+    return '<div class="x-sheet pg">' + head
+      + '<div class="pg-secbar"><div class="pg-strip" id="pghtemps">' + tempsHtml(temps()) + '</div><div class="pg-nav" role="tablist" aria-label="Tweaks sections">'
+      + SECS.map(function (x) { return '<button type="button" role="tab" data-pgsec="' + x[0] + '" class="' + (x[0] === s ? "on" : "") + '" aria-selected="' + (x[0] === s) + '">' + x[1] + '</button>'; }).join("") + '</div></div>'
+      + '<div class="pg-body" data-pgsecnow="' + s + '">' + body(s, r) + '</div></div>';
   }
   function fitPage() {
     return '<div class="x-sheet pg"><div class="pg-h"><button type="button" class="x-ib sm" id="pgback" aria-label="Back">' + svg("back") + '</button><b>Fit check</b><small>will it run here?</small></div>' + fitBody() + '</div>';
@@ -469,6 +509,7 @@
     readCore(function () {
       var t = temps(), r = readPhone(), el;
       if ((el = document.getElementById("pgtemps"))) el.innerHTML = tempsHtml(t);
+      if ((el = document.getElementById("pghtemps"))) el.innerHTML = tempsHtml(t);
       if ((el = document.getElementById("pgsens"))) el.innerHTML = sensHtml();
       if ((el = document.getElementById("pgsensn"))) el.textContent = (zonesNow()).length;
       if ((el = document.getElementById("pgmem"))) el.innerHTML = memHtml(r);
@@ -490,6 +531,8 @@
     if (xsheet !== "phone") return;
     pg.timer = setInterval(tick, 2000);
     var q = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+    q("[data-pgsec]").forEach(function (b) { b.onclick = function () { X.tweaksSec = b.getAttribute("data-pgsec"); saveX(); paint(); var sh = document.querySelector(".x-sheet.pg"); if (sh) sh.scrollTop = 0; var on = document.querySelector('[data-pgsec].on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: "nearest", inline: "center" }); }; });
+    if (window.TweaksPro && !pickSend) TweaksPro.wire(sec(), paint, llamaModel());
     q("input.pg-r").forEach(function (el) {
       el.addEventListener("input", function () {
         el.style.setProperty("--p", pct(Number(el.value), Number(el.min), Number(el.max)));
@@ -649,5 +692,6 @@
   }
   /* Heat Guard sends STOP and CONT to every llama-server by name (pkill -x), so the helper and judge pause and resume
      with the model on 8080 */
-  window.PhonePage = { page: page, fitPage: fitPage, wire: wire, guardStart: guardStart, guardStop: guardStop, guardPaused: function () { return !!run.paused; }, temps: temps, report: report, open: open };
+  window.PhonePage = { page: page, fitPage: fitPage, wire: wire, guardStart: guardStart, guardStop: guardStop, guardPaused: function () { return !!run.paused; }, temps: temps, report: report, open: open,
+    section: function (s) { if (s && SECS.some(function (x) { return x[0] === s; })) X.tweaksSec = s; return sec(); }, sections: function () { return SECS.map(function (x) { return x[0]; }); } };
 })();

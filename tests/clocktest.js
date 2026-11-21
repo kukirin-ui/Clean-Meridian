@@ -116,7 +116,7 @@ const sh = (script, root) => { try { return execFileSync("sh", ["-c", String(scr
   {
     const p = await page("www", SAMSUNG, { fn: f => { window.__mf.over["MeridianPhone.sysRead"] = function (q) { return /^\/sys\/kernel\/gpu\//.test(q) ? "" : (f[q] || ""); }; }, arg: files });
     if (await p.$("#xsclose")) await p.click("#xsclose");
-    await p.evaluate(() => { xsheet = "phone"; paint(); });   /* 2.5.2: the phone panel is the Phone sheet (menu > Phone) */
+    await p.evaluate(() => { PhonePage.section("cpu"); xsheet = "phone"; paint(); });   /* Tweaks › CPU (3.0.00) */
     await p.waitForFunction(() => /Limit/.test((document.getElementById("xgpuline") || {}).textContent || ""), null, { timeout: 12000 }).catch(() => {});
     const r = await p.evaluate(() => ({ gpu: (document.getElementById("xgpuline") || {}).textContent || "", src: (document.getElementById("xgpusrc") || {}).textContent || "",
       cl: Array.from(document.querySelectorAll(".x-clk")).map(e => e.textContent), bar: (document.querySelector("#xgpuline") && document.querySelector("#xgpuline").closest(".x-stat").querySelector(".x-bar i, i") || {}).style }));

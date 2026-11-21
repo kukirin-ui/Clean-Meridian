@@ -1779,7 +1779,7 @@ function meshTuneFor(m) {
   const d = meshTune(), t = (m && m.tune) || {};
   const v = function (k, def) { return t[k] === undefined || t[k] === "" ? def : t[k]; };
   return { backend: v("backend", "gpu"), threads: Number(v("threads", d.threads)) || 2, ngl: Number(v("ngl", d.ngl)), ctx: Number(v("ctx", d.ctx)) || 8192,
-    b: v("b", ""), ub: v("ub", ""), fa: v("fa", "auto"), ctk: v("ctk", "f16"), n: v("n", d.n), think: v("think", d.think) === true || v("think", d.think) === "true", extra: v("extra", ""), adv: ADV_KEYS.reduce(function (o, k) { o[k] = String(v(k, "")); return o; }, {}), cores: (String(v("cores", "")).replace(/\s+/g, "").match(/^\d+(-\d+)?(,\d+(-\d+)?)*/) || [""])[0] };
+    b: v("b", ""), ub: v("ub", ""), fa: v("fa", "auto"), ctk: v("ctk", "f16"), n: v("n", d.n), think: v("think", d.think) === true || v("think", d.think) === "true", extra: v("extra", ""), sme: v("sme", "") === "on", adv: ADV_KEYS.reduce(function (o, k) { o[k] = String(v(k, "")); return o; }, {}), cores: (String(v("cores", "")).replace(/\s+/g, "").match(/^\d+(-\d+)?(,\d+(-\d+)?)*/) || [""])[0] };
 }
 /* GPU layers for the chosen backend. CPU+GPU: the number typed; if none (or 99), half of the model's layers. */
 function meshNgl(m, tu) {
@@ -1852,7 +1852,9 @@ function meshWeak(reply, need) {
 function sq(v) { return "'" + String(v).replace(/'/g, "'\\''") + "'"; }
 /* llama-server's own options beyond the usual ones (Tweaks page, "Advanced"): each key is checked against its pattern and
    turned into exactly one flag; anything else is ignored */
-const ADV_KEYS = ["mlock", "mmap", "ncmoe", "prio", "poll", "nkvo", "creuse", "temp", "topk", "topp", "minp", "rep", "draft", "dmax"];
+const ADV_KEYS = ["mlock", "mmap", "ncmoe", "prio", "poll", "nkvo", "creuse", "temp", "topk", "topp", "minp", "rep", "draft", "dmax",
+  /* 3.0.00 (Tweaks › llama.cpp): threads and placement, devices and tensors, memory layout, RoPE, the rest of sampling, server */
+  "tb", "cpumask", "cpustrict", "dev", "ot", "swafull", "kvu", "nopoff", "ropes", "ropefb", "ropefs", "seed", "typ", "pres", "freq", "miro", "dry", "xtc", "thttp"];
 const ADV_FLAGS = {
   mlock: [/^on$/, function () { return "--mlock"; }], mmap: [/^off$/, function () { return "--no-mmap"; }],
   ncmoe: [/^\d{1,3}$/, function (v) { return "--n-cpu-moe " + v; }], prio: [/^[0-3]$/, function (v) { return "--prio " + v; }],
@@ -1861,8 +1863,28 @@ const ADV_FLAGS = {
   temp: [/^\d(\.\d{1,2})?$/, function (v) { return "--temp " + v; }], topk: [/^\d{1,3}$/, function (v) { return "--top-k " + v; }],
   topp: [/^(0(\.\d{1,3})?|1(\.0+)?)$/, function (v) { return "--top-p " + v; }], minp: [/^(0(\.\d{1,3})?|1(\.0+)?)$/, function (v) { return "--min-p " + v; }],
   rep: [/^\d(\.\d{1,2})?$/, function (v) { return "--repeat-penalty " + v; }],
-  draft: [/^[\w.\/~-]+\.gguf$/i, function (v) { return "-md " + sq(meshPath(v)); }], dmax: [/^\d{1,2}$/, function (v) { return "--draft-max " + v; }]
+  draft: [/^[\w.\/~-]+\.gguf$/i, function (v) { return "-md " + sq(meshPath(v)); }], dmax: [/^\d{1,2}$/, function (v) { return "--draft-max " + v; }],
+  tb: [/^\d{1,2}$/, function (v) { return "-tb " + v; }], cpumask: [/^0x[0-9a-f]{1,16}$/i, function (v) { return "-C " + v; }], cpustrict: [/^on$/, function () { return "--cpu-strict 1"; }],
+  dev: [/^(none|[A-Za-z]{3,12}\d{0,2}(,[A-Za-z]{3,12}\d{0,2}){0,3})$/, function (v) { return "--device " + v; }],
+  /* a tensor override: a name pattern and where it lives (MoE experts on the CPU: exps=CPU); the script turns off globbing */
+  ot: [/^[\w.*+|()\[\]\\-]{1,80}=(CPU|Vulkan\d|GPUOpenCL)$/, function (v) { return "-ot " + v; }],
+  swafull: [/^on$/, function () { return "--swa-full"; }], kvu: [/^on$/, function () { return "--kv-unified"; }], nopoff: [/^on$/, function () { return "--no-op-offload"; }],
+  ropes: [/^(none|linear|yarn)$/, function (v) { return "--rope-scaling " + v; }], ropefb: [/^\d{1,8}(\.\d{1,4})?$/, function (v) { return "--rope-freq-base " + v; }],
+  ropefs: [/^(0?\.\d{1,4}|1(\.0+)?)$/, function (v) { return "--rope-freq-scale " + v; }], seed: [/^-?\d{1,10}$/, function (v) { return "-s " + v; }],
+  typ: [/^(0(\.\d{1,3})?|1(\.0+)?)$/, function (v) { return "--typical " + v; }], pres: [/^-?\d(\.\d{1,2})?$/, function (v) { return "--presence-penalty " + v; }],
+  freq: [/^-?\d(\.\d{1,2})?$/, function (v) { return "--frequency-penalty " + v; }], miro: [/^[0-2]$/, function (v) { return "--mirostat " + v; }],
+  dry: [/^\d(\.\d{1,2})?$/, function (v) { return "--dry-multiplier " + v; }], xtc: [/^(0(\.\d{1,3})?|1(\.0+)?)$/, function (v) { return "--xtc-probability " + v; }],
+  thttp: [/^\d{1,2}$/, function (v) { return "--threads-http " + v; }]
 };
+/* 3.0.00: what every llama.cpp program in Termux starts with: your own build when you chose it (Tweaks › Build), the
+   Vulkan driver and runtime switches you chose (Tweaks › Drivers: ~/.meridian/vk_icd, ~/.meridian/env), SME2 kernels when
+   the model asks (KleidiAI builds), and no filename globbing for the options */
+function llamaEnv(tu) {
+  return 'set -f\n[ -f $HOME/.meridian/use_build ] && [ -x $HOME/.meridian/bin/llama-server ] && export PATH="$HOME/.meridian/bin:$PATH" LD_LIBRARY_PATH="$HOME/.meridian/bin${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"\n'
+    + '[ -s $HOME/.meridian/vk_icd ] && export VK_ICD_FILENAMES="$(cat $HOME/.meridian/vk_icd)"\n'
+    + '[ -f $HOME/.meridian/env ] && . $HOME/.meridian/env\n'
+    + (tu && tu.sme ? 'export GGML_KLEIDIAI_SME=1\n' : '');
+}
 function meshOpts(tu) {
   const o = ["-np 1"];
   const okAdv = function (k) { const v = tu.adv && tu.adv[k]; return !!(v && ADV_FLAGS[k][0].test(v)); };
@@ -1895,7 +1917,7 @@ function meshScript(m, o) {
     + meshTs(tu)
     + (m.mmproj && !o.noMm ? 'MM=' + sq(meshPath(m.mmproj)) + '; [ -f "$MM" ] && MMF="--mmproj $MM" || MMF=""\n' : 'MMF=""\n')
     + 'termux-wake-lock 2>/dev/null; ' + kill + 'sleep 1; mkdir -p ~/.meridian; L=' + (o.log || '~/.meridian/llama-server.log') + '\n'
-    + '[ -s $HOME/.meridian/vk_icd ] && export VK_ICD_FILENAMES="$(cat $HOME/.meridian/vk_icd)"\n'
+    + llamaEnv(tu)
     + 'NGL=' + ngl + '; BK=' + (ngl === 0 ? "cpu" : tu.backend === "hybrid" ? "cpu+gpu" : "gpu") + '; AUTO=' + (tu.backend === "auto" ? 1 : 0) + '; THINK="' + (tu.think ? '' : '--reasoning-budget 0') + '"; OPT="' + meshOpts(tu).replace(/"/g, "") + '"\n'
     + 'start() { setsid nohup $TS llama-server -m "$F" $MMF -ngl $NGL -t ' + tu.threads + ' -c ' + tu.ctx + ' --jinja $THINK $OPT --host 127.0.0.1 --port ' + port + ' > $L 2>&1 < /dev/null & P=$!; }\n'
     + 'while :; do\n'
@@ -1922,8 +1944,8 @@ function meshScript(m, o) {
 function benchScript(m, tu) {   /* tu: the settings to test with (the reader passes its own) */
   tu = tu || meshTuneFor(m); const ngl = meshNgl(m, tu);
   return 'F=' + sq(meshPath(m.file)) + '\n[ -f "$F" ] || { echo "MISSING $F"; exit 3; }\n'
+    + llamaEnv(tu)
     + 'command -v llama-bench >/dev/null 2>&1 || { echo "NOBENCH"; exit 4; }\npkill -x llama-server; sleep 1\n'
-    + '[ -s $HOME/.meridian/vk_icd ] && export VK_ICD_FILENAMES="$(cat $HOME/.meridian/vk_icd)"\n'
     + meshTs(tu)
     + 'echo "CFG ngl=' + ngl + ' t=' + tu.threads + ' cores=' + (tu.cores || "all") + '"\n'
     + 'timeout 400 $TS llama-bench -m "$F" -ngl ' + ngl + ' -t ' + tu.threads + ' -p 128 -n 32 -r 1' + (tu.fa === "on" ? " -fa 1" : "") + ' 2>&1 | tail -n 14; true';

@@ -111,13 +111,13 @@ const est = list => Math.ceil(list.reduce((n, x) => n + String(typeof x.content 
   ok(mod(r, "g1").sysInUser === true, "remembered for that model");
 
   // 6. Phone and model shows the real context and the last prompt tokens
-  await closeSheet(); await p.evaluate(() => { xsheet = "phone"; paint(); }); await p.waitForTimeout(300);   /* the phone panel is the Phone sheet (2.5.2) */
+  await closeSheet(); await p.evaluate(() => { PhonePage.section("models"); xsheet = "phone"; paint(); }); await p.waitForTimeout(300);   /* Tweaks › Models (3.0.00) */
   const ph = await p.evaluate(() => ({ c: (document.getElementById("xctxline") || {}).textContent || "", l: (document.getElementById("xpromptline") || {}).textContent || "" }));
   ok(/Context: 4096 tokens \(read from llama-server; setting 8192\)/.test(ph.c), "Phone and model: real context", ph.c);
   ok(/Last answer: /.test(ph.l), "Phone and model: last answer's prompt tokens", ph.l);
 
   // 7. changing Context on the loaded model restarts llama-server with it, and says so
-  await closeSheet(); await p.evaluate(() => { drawerOpen = false; xsheet = "mesh"; paint(); }); await p.waitForTimeout(300);
+  await closeSheet(); await p.evaluate(() => { drawerOpen = false; xsheet = "mesh"; paint(); PhonePage.section("run"); paint(); }); await p.waitForTimeout(300);   /* Tweaks › llama.cpp (3.0.00) */
   await p.evaluate(() => { window.__t.jobs = []; window.__t.nctx = 6144; });
   const idx = await p.evaluate(() => JSON.parse(localStorage.getItem("mchat-v17")).mesh.models.findIndex(m => m.id === "g1"));
   await p.evaluate(i => { const el = document.querySelector('[data-xmt="' + i + '|ctx"]'); el.value = "6144"; el.dispatchEvent(new Event("change")); }, idx);

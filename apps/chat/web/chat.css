@@ -477,3 +477,26 @@ details.pg-d[open]>summary::after{transform:rotate(-135deg);margin-bottom:-2px}
 .x-routesheet p{width:100%;margin:0 0 4px;font-size:13px;color:var(--x-fg)}
 .x-mindgate{margin:10px 0;padding:10px 12px;border-radius:14px;border:1px solid var(--x-line);font-size:12.5px;color:var(--x-fg);background:rgba(255,255,255,.03)}
 .x-mindgate b{font-weight:600}
+/* 3.0.00 Tweaks in sections: the bar stays at the top of the sheet while it scrolls; Build, Drivers, Presets (tweaks-pro.js) */
+.pg-secbar{position:sticky;top:-8px;z-index:4;margin:0 -16px 10px;padding:6px 16px 8px;background:var(--x-glass2);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border-bottom:1px solid var(--x-line)}
+.pg-strip{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}.pg-strip:empty{display:none}
+.pg-nav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.pg-nav::-webkit-scrollbar{display:none}
+.x-sheet .pg-nav button{flex:0 0 auto;height:auto;min-height:34px;padding:8px 13px;border-radius:999px;border:1px solid var(--x-line);background:transparent;color:var(--x-mut);font-family:inherit;font-size:12.5px;font-weight:600;line-height:1;white-space:nowrap;box-shadow:none}
+.x-sheet .pg-nav button.on{background:var(--x-a);border-color:transparent;color:#04121a}
+.tp-d{border:1px solid var(--x-line);border-radius:14px;padding:0 12px;margin:0 0 8px;background:rgba(255,255,255,.02)}
+.tp-d>summary{list-style:none;display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:12px 0;cursor:pointer}
+.tp-d>summary::-webkit-details-marker{display:none}.tp-d>summary b{font-size:14px;font-weight:600}.tp-d>summary small{color:var(--x-mut);font-size:12px;text-align:right}
+.tp-d>summary::after{content:"";width:7px;height:7px;flex:0 0 7px;border-right:1.6px solid var(--x-mut);border-bottom:1.6px solid var(--x-mut);transform:rotate(45deg);margin-left:4px;transition:transform .2s}
+.tp-d[open]>summary::after{transform:rotate(-135deg)}.tp-in{padding:0 0 10px}
+.tp-row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 12px;padding:9px 0;border-top:1px solid var(--x-line);font-size:13px}
+.tp-in>.tp-row:first-child,.pg-c>.tp-row:first-of-type{border-top:0}
+.tp-row>span small{display:block;color:var(--x-mut);font-size:11.5px;margin-top:2px;line-height:1.35}
+.tp-row code{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:6px;background:rgba(255,255,255,.06);color:var(--x-mut);font-size:10.5px;vertical-align:1px}
+.tp-col{grid-template-columns:1fr}.tp-radio input{width:20px;height:20px;accent-color:var(--x-a)}
+.tp-chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}.x-sheet .tp-chip{display:inline-flex;align-items:center;padding:7px 11px;border-radius:999px;border:1px solid var(--x-line);background:transparent;color:var(--x-fg);font-family:inherit;font-size:12px;font-weight:600;line-height:1;box-shadow:none}.x-sheet .tp-chip.on{background:var(--x-a);color:#04121a;border-color:transparent}
+.tp-pre{white-space:pre-wrap;word-break:break-word;font:11.5px/1.45 ui-monospace,"JetBrains Mono",monospace;background:rgba(0,0,0,.25);border:1px solid var(--x-line);border-radius:12px;padding:10px;margin:6px 0;max-height:320px;overflow:auto}
+.tp-st{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04);border-left:3px solid var(--x-line);margin:6px 0}
+.tp-st.running{border-left-color:var(--x-a)}.tp-st.done{border-left-color:#34d399}.tp-st.failed{border-left-color:#fb7185}.tp-st small{color:var(--x-mut);font-size:12px}
+.tp-bad{color:#fbbf24;font-size:12.5px;margin:4px 0}
+.tp-pr{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--x-line)}.tp-pr small{display:block;color:var(--x-mut);font-size:11.5px}
+.tp-save{display:flex;gap:8px;margin-top:8px}.tp-save input{flex:1}

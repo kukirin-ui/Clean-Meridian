@@ -105,7 +105,9 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
   await p.evaluate(() => { window.prefs = Object.assign(window.prefs || {}, { lang: "hr" }); });
   await openMesh();
   await p.evaluate(() => document.querySelectorAll("details.x-mset, details.pg-d").forEach(d => { d.open = true; }));
-  const hr = await p.evaluate(() => (document.querySelector(".x-sheet") || document.body).innerText);
+  const hrModels = await p.evaluate(() => (document.querySelector(".x-sheet") || document.body).innerText);
+  await p.evaluate(() => { PhonePage.section("run"); paint(); });   /* Tweaks › llama.cpp (3.0.00) */
+  const hr = hrModels + await p.evaluate(() => (document.querySelector(".x-sheet") || document.body).innerText);
   /* the per-model llama.cpp settings live on the Tweaks page since 7b582ed */
   ok(/llama\.cpp settings/.test(hr) && /Threads \(-t\)/.test(hr) && /Load now/.test(hr) && !/Tko odgovara|Dretve/.test(hr), "an old Croatian setting still shows the English sheet");
   await p.evaluate(() => document.querySelector('[data-xhelp^="threads"]').click()); await p.waitForTimeout(200);

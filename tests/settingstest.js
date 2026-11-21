@@ -42,13 +42,15 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
   ok(pk.a && pk.b && !pk.online && !pk.oldButton, "Tweaks lists the two local models, no online without a key (no second model picker)", JSON.stringify(pk));
 
   // 2. the Tweaks page holds the defaults and fits the screen
-  const sh = await p.evaluate(() => document.querySelector(".x-sheet").textContent);
+  /* 3.0.00: Tweaks is in sections; the defaults are in llama.cpp, Heat Guard and Models */
+  const sh = await p.evaluate(() => { const t = []; ["run", "heat", "models"].forEach((s) => { PhonePage.section(s); paint(); t.push(document.querySelector(".x-sheet").textContent); }); PhonePage.section("models"); paint(); return t.join(" "); });
   ok(/Max reply/.test(sh) && /Heat Guard/.test(sh) && /Get a model from Hugging Face/i.test(sh), "defaults: Max reply, Heat Guard; Get a model from Hugging Face");
   ok(!/Small models to download|Copy download command/.test(sh), "no list of named models to download");
   const wide = await p.evaluate(() => {
     const out = [];
     document.querySelectorAll(".x-sheet *").forEach(function (el) {
       const r = el.getBoundingClientRect(); if (!r.width || getComputedStyle(el).visibility === "hidden") return;
+      if (el.closest(".pg-nav")) return;   /* the section bar scrolls sideways by design */
       if (r.right > innerWidth + 1 || r.left < -1) out.push(el.tagName + "." + el.className + " " + Math.round(r.left) + ".." + Math.round(r.right));
     });
     const s = document.querySelector(".x-sheet");

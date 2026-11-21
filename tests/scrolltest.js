@@ -39,9 +39,10 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
   ok(await p.evaluate(() => document.activeElement && document.activeElement.getAttribute("data-xmon") === "1"), "focus stays on the box you used");
 
   // 2. llama.cpp settings (the Tweaks page since 7b582ed): change Backend (that redraws); the card stays open, the sheet keeps its scroll
+  await p.evaluate(() => { PhonePage.section("run"); paint(); });   /* Tweaks › llama.cpp (3.0.00) */
   await p.evaluate(() => { const d = document.querySelector('details.pg-d[data-pgopen="llama"]'); d.open = true; d.dispatchEvent(new Event("toggle")); });
   await p.waitForTimeout(250);
-  const be = await p.evaluate(() => { const sel = document.querySelector('details.pg-d[data-pgopen="llama"] [data-xmt$="|backend"]'); sel.scrollIntoView({ block: "center" }); return sel.getAttribute("data-xmt"); });
+  const be = await p.evaluate(() => { const sel = document.querySelector('details.pg-d[data-pgopen="llama"] [data-xmt$="|backend"]'); sel.scrollIntoView({ block: "start" }); return sel.getAttribute("data-xmt"); });   /* the section is short: Backend to the top so the sheet has scrolled */
   await p.waitForTimeout(150);
   const s2 = await sheetTop();
   await p.focus('[data-xmt="' + be + '"]');
@@ -51,6 +52,7 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
   ok(await p.evaluate(b => document.activeElement && document.activeElement.getAttribute("data-xmt") === b, be), "focus stays on Backend");
 
   // 3. typing in a field keeps the cursor across a redraw
+  await p.evaluate(() => { PhonePage.section("models"); paint(); });   /* the model files are in Tweaks › Models (3.0.00) */
   await p.evaluate(() => { const f = document.getElementById("xmlook"); f.scrollIntoView({ block: "center" }); });
   await p.click("#xmlook"); await p.keyboard.type("/sdcard/Down");
   await p.evaluate(() => paint()); await p.waitForTimeout(150);
