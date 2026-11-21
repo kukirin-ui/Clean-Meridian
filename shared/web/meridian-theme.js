@@ -91,6 +91,8 @@
   var CARDS = ".win,.plate,.hero,.card,.g4card,.ghcard,.ico,.tile,.nmtile,.pmst,.nmst,.accordion,details.pmcat,.studio-card,.docrow,.tunecat,details.v16grp,.sugitem,.coregate,.pack,.idea,.x-card,.pg-card";
   var BTNS = "button:not(nav button):not(.ghcore),.btn,.ghost,.chip,.pill,.ghbtn,.ghgo,.ghpill,.x-btn,.seg button";
   var FONTS = { system: 'system-ui,-apple-system,"Roboto","Segoe UI",sans-serif', condensed: '"sans-serif-condensed","Roboto Condensed","Arial Narrow",sans-serif', serif: '"Source Serif 4","Noto Serif",Georgia,serif', mono: '"JetBrains Mono","Roboto Mono","Droid Sans Mono",ui-monospace,monospace' };
+  /* html.mth.mth:root body …: one class and one element more than the family's own rules (html.mfx-q:root body …) */
+  var P = "html.mth.mth:root body ";
   function css(t) {
     var c = t.colors || {}, s = t.shape || {}, ty = t.type || {}, g = t.glass || {}, ic = t.icons || {}, L = [], V = [];
     var acc = hex(c.accent), bg = hex(c.bg), sur = hex(c.surface) || (bg ? mix(bg, "#ffffff", 0.06) : null);
@@ -99,26 +101,35 @@
     if (hex(c.text)) V.push("--q-text:" + hex(c.text), "--th-text:" + hex(c.text));
     if (hex(c.muted)) V.push("--q-mut:" + hex(c.muted), "--th-muted:" + hex(c.muted));
     if (bg) V.push("--mfx-base:" + bg, "--th-bg:" + bg);
+    /* each app's own colour names: Gaming and NullCloud (--bg, --fg, --plate…), Parallel (--pm-*), Chat (--x-*) */
+    var tx = hex(c.text), mu = hex(c.muted);
+    if (bg) V.push("--bg:" + bg, "--header:" + hexA(bg, 0.96), "--x-bg:" + bg);
+    if (tx) V.push("--fg:" + tx, "--icon:" + tx, "--x-fg:" + tx, "--line:" + hexA(tx, 0.12), "--x-line:" + hexA(tx, 0.12), "--x-b:" + hexA(tx, 0.1), "--pm-tile:" + hexA(tx, 0.045), "--pm-edge:" + hexA(tx, 0.1));
+    if (mu) V.push("--muted:" + mu, "--x-mut:" + mu);
+    if (sur) V.push("--plate:" + sur, "--card:" + sur, "--win:" + sur, "--field:" + (bg ? mix(sur, bg, 0.5) : sur), "--pm-solid:" + sur, "--x-glass:" + hexA(sur, 0.72), "--x-glass2:" + hexA(sur, 0.94));
+    if (hex(c.ok)) V.push("--pm-ok:" + hex(c.ok)); if (hex(c.warn)) V.push("--pm-warn:" + hex(c.warn)); if (hex(c.bad)) V.push("--pm-er:" + hex(c.bad));
+    /* a light theme: the family's glass, edges and text shadow in their light form */
+    if (bg && (t.mode === "light" || lum(bg) > 0.4)) V.push("--q-ink:0 1px 2px rgba(255,255,255,.6)", "--q-edge:rgba(20,24,40,.09)", "--q-edge2:rgba(20,24,40,.17)", "--q-shine:rgba(255,255,255,.7)", "--g-edge:rgba(20,24,40,.12)", "--g-hi:rgba(255,255,255,.9)", "--g-shadow:0 28px 70px -28px rgba(20,24,40,.35)", "--g-scrim:rgba(20,24,40,.22)", "--g-inner:rgba(20,24,40,.04)");
     ["ok", "warn", "bad"].forEach(function (k) { if (hex(c[k])) V.push("--th-" + k + ":" + hex(c[k])); });
     if (s.radius != null) V.push("--g-r:" + (+s.radius) + "px", "--g-r-chip:" + Math.round(+s.radius * 0.75) + "px", "--th-r:" + (+s.radius) + "px");
     if (g.blur != null) V.push("--g-blur:blur(" + (+g.blur) + "px) saturate(1.5)");
     if (sur && (g.alpha != null || c.surface)) { var a = g.alpha != null ? +g.alpha : 0.55; V.push("--g-fill:linear-gradient(180deg," + hexA(sur, a * 0.85) + "," + hexA(bg || sur, a) + ")"); }
     if (V.length) L.push("html.mth,html.mth:root,html.mth.mfx-q:root{" + V.map(function (v) { return v + "!important"; }).join(";") + "}");
-    if (hex(c.text)) L.push("html.mth body{color:var(--th-text)!important}");
+    if (hex(c.text)) L.push("html.mth.mth:root body{color:var(--th-text)!important}");
     if (NAME !== "core" && bg && t.bg && t.bg.kind === "solid") L.push("html.mth,html.mth body{background:" + bg + "!important}");
     /* shapes */
-    if (s.radius != null) L.push("html.mth :is(" + CARDS + "){border-radius:" + (+s.radius) + "px!important}");
-    if (s.buttons === "pill") L.push("html.mth :is(" + BTNS + "){border-radius:999px!important;clip-path:none!important}");
-    else if (s.buttons === "sharp") L.push("html.mth :is(" + BTNS + "){border-radius:2px!important;clip-path:none!important}");
-    else if (s.buttons === "rounded") L.push("html.mth :is(" + BTNS + "){border-radius:" + Math.max(6, Math.round((+s.radius || 14) * 0.6)) + "px!important;clip-path:none!important}");
-    else if (s.buttons === "cut") L.push("html.mth :is(" + BTNS + "){border-radius:0!important;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)!important}");
-    if (s.cards === "solid" && sur) L.push("html.mth :is(" + CARDS + "){background:" + sur + "!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}");
-    else if (s.cards === "outline") L.push("html.mth :is(" + CARDS + "){background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}");
-    if (s.border != null) L.push("html.mth :is(" + CARDS + "){border:" + (+s.border) + "px solid color-mix(in srgb,var(--th-accent," + (acc || "#48d8ff") + ") 38%,transparent)!important}");
+    if (s.radius != null) L.push(P + ":is(" + CARDS + "){border-radius:" + (+s.radius) + "px!important}");
+    if (s.buttons === "pill") L.push(P + ":is(" + BTNS + "){border-radius:999px!important;clip-path:none!important}");
+    else if (s.buttons === "sharp") L.push(P + ":is(" + BTNS + "){border-radius:2px!important;clip-path:none!important}");
+    else if (s.buttons === "rounded") L.push(P + ":is(" + BTNS + "){border-radius:" + Math.max(6, Math.round((+s.radius || 14) * 0.6)) + "px!important;clip-path:none!important}");
+    else if (s.buttons === "cut") L.push(P + ":is(" + BTNS + "){border-radius:0!important;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)!important}");
+    if (s.cards === "solid" && sur) L.push(P + ":is(" + CARDS + "){background:" + sur + "!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}");
+    else if (s.cards === "outline") L.push(P + ":is(" + CARDS + "){background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}");
+    if (s.border != null) L.push(P + ":is(" + CARDS + "){border:" + (+s.border) + "px solid color-mix(in srgb,var(--th-accent," + (acc || "#48d8ff") + ") 38%,transparent)!important}");
     if (s.rim === false) L.push("html.mth .win::after,html.mth nav[aria-label=\"Main\"]::after{display:none!important}");
     /* type */
     if (ty.family && FONTS[ty.family]) L.push("html.mth body,html.mth button,html.mth input,html.mth select,html.mth textarea{font-family:" + FONTS[ty.family] + "!important}");
-    if (ty.weight) L.push("html.mth :is(h1,h2,h3,b,strong,.sec,.ghhead b){font-weight:" + (+ty.weight) + "!important}");
+    if (ty.weight) L.push(P + ":is(h1,h2,h3,b,strong,.sec,.ghhead b){font-weight:" + (+ty.weight) + "!important}");
     /* space */
     if (t.space === "compact") L.push("html.mth .stack{gap:8px!important}html.mth :is(.plate,.g4card,.ghcard,.card){padding:10px!important}");
     else if (t.space === "roomy") L.push("html.mth .stack{gap:22px!important}html.mth :is(.plate,.g4card,.ghcard,.card){padding:20px!important}");
@@ -261,13 +272,30 @@
     requestAnimationFrame(frame); return true;
   }
 
+  /* a light theme turns on each app's own light mode too (its bars, fields and shadows), and keeps it on while the app redraws;
+     the owner's own theme setting comes back when the theme is dark again or removed */
+  var lightMo = null, ownTheme = null;
+  function lightMode(on) {
+    if (lightMo) { lightMo.disconnect(); lightMo = null; }
+    if (on) {
+      if (ownTheme === null) ownTheme = { attr: R.getAttribute("data-theme"), cls: R.classList.contains("mfx-light") };
+      var set = function () { if (R.getAttribute("data-theme") !== "light") R.setAttribute("data-theme", "light"); if (!R.classList.contains("mfx-light")) R.classList.add("mfx-light"); };
+      set();
+      if (W.MutationObserver) { lightMo = new MutationObserver(function () { lightMo.disconnect(); set(); lightMo.observe(R, { attributes: true, attributeFilter: ["data-theme", "class"] }); }); lightMo.observe(R, { attributes: true, attributeFilter: ["data-theme", "class"] }); }
+    } else if (ownTheme) {
+      if (ownTheme.attr == null) R.removeAttribute("data-theme"); else R.setAttribute("data-theme", ownTheme.attr);
+      R.classList.toggle("mfx-light", ownTheme.cls); ownTheme = null;
+    }
+  }
+
   /* ---------------------------------------------------------------- apply */
   function apply(t, keep) {
     t = t ? clean(t) : null;
     var m = merged(t);
     cur = t || null;
     if (!m) { R.classList.remove("mth"); style().textContent = ""; watchIcons(null); background(null); }
-    else { R.classList.add("mth"); style().textContent = css(m); watchIcons(m.icons && m.icons.pack); background(m); if (m.mode === "light") R.classList.add("mth-light"); else R.classList.remove("mth-light"); }
+    else { R.classList.add("mth"); style().textContent = css(m); watchIcons(m.icons && m.icons.pack); background(m); }
+    lightMode(!!m && (m.mode === "light" || (m.colors && hex(m.colors.bg) && lum(m.colors.bg) > 0.4)));
     if (keep !== false) try { if (t) localStorage.setItem(KEY, JSON.stringify(t)); else localStorage.removeItem(KEY); } catch (e) { }
     try { W.dispatchEvent(new CustomEvent("meridian-theme", { detail: m })); } catch (e) { }
   }
