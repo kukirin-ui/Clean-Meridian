@@ -2600,6 +2600,7 @@ function guide(text) {
 }
 // Line icons for the Tools grid and the Documentation rows.
 const MARKS = {
+  helper: '<path d="M4 18l4-6 3 3 5-8 4 5"/><circle cx="16" cy="7" r="1.6"/>',
   setup: '<path d="M12 3l2.2 4.4 4.8.6-3.5 3.3.9 4.7L12 13.8 7.6 16l.9-4.7L5 8l4.8-.6z"/>',
   links: '<path d="M10 14l-2 2a3 3 0 0 1-4-4l2-2M14 10l2-2a3 3 0 0 1 4 4l-2 2M9 15l6-6"/>',
   tuning: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"/>',
@@ -3348,6 +3349,7 @@ function toolsPage() {
     let inner = "";
     if (more === "tuning") inner = tuningPage();
     else if (more === "killer") inner = killerPage();
+    else if (more === "helper") inner = window.GHelper ? GHelper.html() : "";
     else if (more === "profiles") inner = profilesPage();
     else if (more === "bench") inner = benchPage();
     else if (more === "links") inner = linksPage();
@@ -3364,6 +3366,7 @@ function toolsPage() {
   // Order: Machine, then Library. Library holds Links and the Parallel card.
   const html = '<div class="desk">'
     + '<p class="sec mach">' + esc(t("machine")) + '</p>' + '<p class="deskhint">' + esc(t("toolsMachD")) + '</p><div class="grid">'
+    + '<button class="ico" type="button" data-more="helper">' + mark("helper") + '<em>Smart gaming</em></button>'
     + '<button class="ico" type="button" data-more="tuning">' + mark("tuning") + '<em>' + esc(t("titleTuning")) + '</em></button>'
     + '<button class="ico" type="button" data-more="killer">' + mark("killer") + '<em>' + esc(t("titleKiller")) + '</em></button>'
     + '<button class="ico" type="button" data-more="profiles">' + mark("profiles") + '<em>' + esc(t("gpTitle")) + '</em></button>'
@@ -3382,6 +3385,7 @@ function parallelPage() {
 }
 function windowTitle() {
   if (view === "tools" && more === "killer") return "Isolate";
+  if (view === "tools" && more === "helper") return "Smart gaming";
   if (view === "tools" && more === "tuning") return "Advanced";
   if (view === "hardware") return t("titleHardware");
   if (view === "system") return t("titleSystem");
@@ -3776,6 +3780,7 @@ function bind() {
   document.querySelectorAll("[data-advgo]").forEach(function (b) { b.onclick = function () { advGo(b.getAttribute("data-advgo")); }; });
   if (view === "tools" && more === "tuning") { bindTune(); setTimeout(function () { refreshTune(false); }, 60); }
   if (view === "tools" && more === "killer") bindKiller();
+  if (view === "tools" && more === "helper" && window.GHelper) GHelper.bind();
   const hold = document.getElementById("hold");
   if (hold) {
     hold.textContent = held ? t("live") : t("hold");
@@ -4557,6 +4562,7 @@ mFamilyPrefsPull();
   };
 
   /* ===================== 7. hook into the Gaming pages ===================== */
+  G4.isoScript = isoScript; G4.isoOpt = isoOpt;   /* 3.0.00: Smart gaming's Full offload uses the same Isolate */
   G4.isoKeep = function (pkg) { var s = isoSel(); if (s.indexOf(pkg) < 0) s.push(pkg); lsSet('g4-iso-sel', s); };
   /* stop reading when the page is left (the subscribers remove themselves when their panel is gone) */
   setInterval(function () { if (T.on && !T.subs.length) T.stop(); }, 5000);
@@ -4638,5 +4644,7 @@ document.addEventListener("mfam-open", function (e) { try { MeridianPhone.open(S
     .observe(document.documentElement, { childList: true, subtree: true });
   if (document.readyState !== "loading") scan(document); else document.addEventListener("DOMContentLoaded", function () { scan(document); });
 })();</script>
+<script src="meridian-mind.js"></script>
+<script src="gaming-helper.js"></script>
 </body>
 </html>

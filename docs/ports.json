@@ -301,7 +301,8 @@
                   "waiting",
                   "free",
                   "allowed",
-                  "denied"
+                  "denied",
+                  "paused"
                 ]
               },
               "role": {

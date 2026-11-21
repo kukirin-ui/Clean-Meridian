@@ -78,8 +78,16 @@ public final class ModelGate {
     public enum Step { GO, WAIT, DENIED, CANCELLED, TIMEOUT }
 
     public static Step next(boolean busy, boolean allowed, boolean denied, boolean cancelled, long waitedMs) {
+        return next(busy, false, allowed, denied, cancelled, waitedMs);
+    }
+
+    /** 3.0.00: paused = the model is stopped while a game is in front (Gaming's helper). A paused model cannot answer at all, so
+     *  a job waits for it without the 10-minute limit: until the game closes, the owner resumes it, or the job is cancelled.
+     *  Allow on a paused model means "resume now" (WorkService resumes it first). */
+    public static Step next(boolean busy, boolean paused, boolean allowed, boolean denied, boolean cancelled, long waitedMs) {
         if (cancelled) return Step.CANCELLED;
         if (denied) return Step.DENIED;
+        if (paused) return Step.WAIT;
         if (allowed || !busy) return Step.GO;
         if (waitedMs >= MAX_WAIT_MS) return Step.TIMEOUT;
         return Step.WAIT;

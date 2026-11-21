@@ -9,6 +9,8 @@ import android.app.usage.UsageEvents;
 import android.app.usage.UsageStatsManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
+import android.os.BatteryManager;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
@@ -156,7 +158,9 @@ public class WorkService extends Service {
         if (!WorkUrls.allowed(url)) { put(this, app, id, "error", "http", "", 0, "Only a model on this phone or an https address.", 0); return; }
         begin(app, id, label(app) + " answer");
         put(this, app, id, "running", "http", "", 0, "", 0);
-        final int held = ModelGate.heldPort(app, url, ModelGate.chatPorts(FamilyDataProvider.portData(this, "prm.engine", null)));
+        final int lp0 = ModelGate.loopbackPort(url);
+        /* a paused model holds every job, Chat's own too: it cannot answer until it continues */
+        final int held = lp0 > 0 && PAUSED.contains(lp0) ? lp0 : ModelGate.heldPort(app, url, ModelGate.chatPorts(FamilyDataProvider.portData(this, "prm.engine", null)));
         if (held > 0) GATES.put(app + ":" + id, new Gate(held));
         POOL.execute(new Runnable() { public void run() {
             if (held > 0) {
@@ -223,6 +227,9 @@ public class WorkService extends Service {
     }
     static final Map<String, Gate> GATES = new ConcurrentHashMap<String, Gate>();   // app:id -> held job
     static final Map<String, Integer> IN_USE = new ConcurrentHashMap<String, Integer>();   // app:id -> loopback port it streams from now
+    /** 3.0.00: Chat's model ports stopped while a game is in front (Gaming's helper, GamePosture): every job to them waits */
+    static final java.util.Set<Integer> PAUSED = java.util.Collections.newSetFromMap(new ConcurrentHashMap<Integer, Boolean>());
+    private void wakeGates() { for (Gate g : GATES.values()) synchronized (g) { g.notifyAll(); } }
 
     /** Holds the job until its Chat server is free or the owner allows it. null: go; "": stopped (cancel); else why not (Deny, or busy too long). */
     private String hold(String app, String id, int port) {
@@ -232,8 +239,9 @@ public class WorkService extends Service {
         long t0 = System.currentTimeMillis();
         try {
             while (true) {
-                boolean busy = serverBusy(port) || portInUse(port, key);
-                ModelGate.Step step = ModelGate.next(busy, g.allowed, g.denied, g.cancelled, System.currentTimeMillis() - t0);
+                boolean paused = PAUSED.contains(port);
+                boolean busy = paused || serverBusy(port) || portInUse(port, key);
+                ModelGate.Step step = ModelGate.next(busy, paused, g.allowed, g.denied, g.cancelled, System.currentTimeMillis() - t0);
                 if (step == ModelGate.Step.GO) {
                     if (g.asked) gateState(app, id, port, g.allowed ? "allowed" : "free");
                     return null;
@@ -241,7 +249,7 @@ public class WorkService extends Service {
                 if (step == ModelGate.Step.CANCELLED) return "";
                 if (step == ModelGate.Step.DENIED) { gateState(app, id, port, "denied"); return "Not allowed: Chat's " + ModelGate.role(port) + " on " + port + " stays with Chat."; }
                 if (step == ModelGate.Step.TIMEOUT) return "Chat's " + ModelGate.role(port) + " on " + port + " stayed busy for 10 minutes. Try again later, or use the app's own model.";
-                if (!g.asked) { g.asked = true; gateState(app, id, port, "waiting"); ask(app, id, port); }
+                if (!g.asked) { g.asked = true; gateState(app, id, port, paused ? "paused" : "waiting"); ask(app, id, port); }
                 synchronized (g) { try { g.wait(ModelGate.POLL_MS); } catch (InterruptedException e) { return ""; } }
             }
         } finally {
@@ -255,6 +263,8 @@ public class WorkService extends Service {
         Gate g = GATES.get(app + ":" + id);
         if (g == null) return;
         if (allow) g.allowed = true; else g.denied = true;
+        /* Allow on a paused model is "resume now": the models continue and keep their own cores again */
+        if (allow && PAUSED.contains(g.port)) resumeModels();
         synchronized (g) { g.notifyAll(); }
     }
 
@@ -300,12 +310,15 @@ public class WorkService extends Service {
         try {
             NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
             nm.createNotificationChannel(new NotificationChannel("core_gate", "Meridian Core: shared model", NotificationManager.IMPORTANCE_HIGH));
-            String text = label(who) + " wants Chat's " + ModelGate.role(port) + " (" + port + "). Chat is using it now. It goes on its own when the model is free.";
+            boolean paused = PAUSED.contains(port);
+            String text = paused
+                ? "Chat's " + ModelGate.role(port) + " is paused while you play" + (watchPkg.length() > 0 ? " (" + watchPkg + ")" : "") + ". " + label(who) + "'s request goes as soon as the game closes, or now if you resume the models."
+                : label(who) + " wants Chat's " + ModelGate.role(port) + " (" + port + "). Chat is using it now. It goes on its own when the model is free.";
             Notification n = new Notification.Builder(this, "core_gate").setSmallIcon(app.meridian.core.R.drawable.ic_stat_meridian)
                 .setContentTitle(label(who) + " is waiting for the model").setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text))
                 .setOnlyAlertOnce(true).setAutoCancel(true)
-                .addAction(new Notification.Action.Builder(null, "Allow now", gatePi(who, id, "allow")).build())
-                .addAction(new Notification.Action.Builder(null, "Deny", gatePi(who, id, "deny")).build())
+                .addAction(new Notification.Action.Builder(null, paused ? "Resume models now" : "Allow now", gatePi(who, id, "allow")).build())
+                .addAction(new Notification.Action.Builder(null, paused ? "Cancel request" : "Deny", gatePi(who, id, "deny")).build())
                 .build();
             nm.notify(gateNote(who, id), n);
         } catch (Throwable t) { Log.w("MeridianWork", "gate question failed: " + t); }
@@ -501,9 +514,45 @@ public class WorkService extends Service {
                 watchPkg = "";
                 if (next != null) { enter(fg, next); watchPkg = fg; }
             }
+            guardCheck();
         } catch (Throwable ignored) { }
         h.postDelayed(this, 5000);
     } };
+
+    /* ---------------------------------------------------------------- Gaming's helper (GamePosture) */
+    private volatile String recFile = "";
+    private volatile double guardC = 0;
+    private volatile boolean guarded = false, modelsMoved = false;
+
+    /** the battery guard: past the owner's temperature, the screen is capped at 60 Hz until the game closes (once per session) */
+    private void guardCheck() {
+        if (watchPkg.length() == 0 || guardC <= 0 || guarded) return;
+        Intent b = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        int t = b == null ? -1 : b.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1);
+        if (t <= 0 || t / 10.0 < guardC) return;
+        guarded = true;
+        Elev.run(this, GamePosture.guardCmd(recFile, t / 10.0));
+        put(this, "gaming", "watch-" + System.currentTimeMillis(), "done", "watch", "Battery guard: " + (t / 10.0) + " °C, screen capped at 60 Hz", 0, "", 0);
+    }
+
+    /** the models continue on their own cores (the owner's "resume now", or the game left) */
+    private void resumeModels() {
+        if (modelsMoved) runTermux(GamePosture.termuxLeave(), null);
+        modelsMoved = false;
+        PAUSED.clear();
+        wakeGates();
+    }
+
+    private static GamePosture posture(String pkg, JSONObject p) {
+        GamePosture g = new GamePosture();
+        JSONObject h = p.optJSONObject("helper");
+        g.pkg = pkg;
+        if (h == null) return g;
+        g.dnd = h.optString("dnd", ""); g.models = h.optString("models", "keep"); g.effMask = h.optString("effMask", ""); g.key = h.optString("key", "");
+        g.gameMode = h.optInt("gameMode", 0); g.fps = h.optInt("fps", 0); g.refresh = h.optInt("refresh", 0);
+        g.downscale = h.optDouble("downscale", 0); g.guard = h.optDouble("guard", 0); g.record = h.optBoolean("record", false);
+        return g;
+    }
 
     private String front() {
         UsageStatsManager u = (UsageStatsManager) getSystemService(Context.USAGE_STATS_SERVICE);
@@ -525,31 +574,62 @@ public class WorkService extends Service {
 
     /** saves the settings a profile changes, then applies the profile (one elevated command) */
     private void enter(String pkg, JSONObject p) {
-        Elev.Result was = Elev.run(this, "settings get system screen_brightness; settings get system screen_brightness_mode; settings get system accelerometer_rotation; settings get system screen_off_timeout; settings get global zen_mode");
-        FamilyDataProvider.write(this, "core", "watch.prev", pkg + "\n" + (was.out == null ? "" : was.out.trim()));   /* Core's own: what leave() restores */
+        /* 3.0.00: the owner's settings are saved once and never overwritten before they are put back: after a Core restart in
+           the middle of a game, the values on the phone are the game's, not the owner's. A leftover of another game is put back first. */
+        String old = FamilyDataProvider.read(this, "core", "watch.prev");
+        if (old != null && old.length() > 0 && !old.startsWith(pkg + "\n")) { leave(old.substring(0, Math.max(0, old.indexOf('\n')))); old = ""; }
+        GamePosture g = posture(pkg, p);
+        if (old == null || !old.startsWith(pkg + "\n")) {
+            Elev.Result was = Elev.run(this, "settings get system screen_brightness; settings get system screen_brightness_mode; settings get system accelerometer_rotation; settings get system screen_off_timeout; settings get global zen_mode");
+            Elev.Result more = Elev.run(this, GamePosture.SAVE);
+            String gm = g.mode() > 0 ? "1" : "0";
+            /* Core's own: what leave() restores. Line 2: the profile's five values; line 3: refresh peak, refresh min, zen; line 4: game mode set */
+            FamilyDataProvider.write(this, "core", "watch.prev", pkg + "\n" + (was.out == null ? "" : was.out.trim().replaceAll("\\s+", " "))
+                + "\n" + (more.out == null ? "" : more.out.trim().replaceAll("\\s+", " ")) + "\n" + gm);
+        }
         watchState(watchOn, pkg);
         StringBuilder s = new StringBuilder();
         JSONArray kill = p.optJSONArray("kill");
         for (int i = 0; kill != null && i < kill.length(); i++) { String k = kill.optString(i).replaceAll("[^A-Za-z0-9_.]", ""); if (k.length() > 0) s.append("am force-stop ").append(k).append("; "); }
         if (p.has("brightness")) s.append("settings put system screen_brightness_mode ").append(p.optBoolean("autoBright", false) ? 1 : 0).append("; settings put system screen_brightness ").append(Math.max(1, Math.min(255, p.optInt("brightness", 180)))).append("; ");
-        s.append("settings put system accelerometer_rotation ").append(p.optBoolean("rotate", false) ? 1 : 0).append("; ");
+        if (p.has("rotate")) s.append("settings put system accelerometer_rotation ").append(p.optBoolean("rotate", false) ? 1 : 0).append("; ");   /* only what the profile names */
         if (p.has("timeout")) s.append("settings put system screen_off_timeout ").append(Math.max(10000, p.optInt("timeout", 300000))).append("; ");
         if (p.optBoolean("dnd", false)) s.append("cmd notification set_dnd priority; ");
         s.append("true");   // only what the profile sets: the owner controls performance
         Elev.Result r = Elev.run(this, s.toString());
-        put(this, "gaming", "watch-" + System.currentTimeMillis(), r.ok ? "done" : "error", "watch", "Profile applied: " + pkg, r.code, r.err, 0);
+        /* the helper's posture, chosen by the owner in Gaming (L2): Game Mode, FPS cap, resolution, refresh, DND mode */
+        Elev.Result r2 = Elev.run(this, g.applyCmd());
+        /* Chat's models: moved to the efficiency cores and/or stopped, in Termux (their own user); jobs to a stopped model wait */
+        String tx = g.termuxEnter();
+        if (tx.length() > 0) {
+            for (int port : g.pausePorts()) if (!"0".equals(quickGet("http://127.0.0.1:" + port + "/health")[0])) PAUSED.add(port);
+            modelsMoved = true;
+            runTermux(tx, null);
+        }
+        guardC = g.guard; guarded = false; recFile = "";
+        JSONArray kl = p.optJSONArray("kill"); String[] ks = new String[kl == null ? 0 : kl.length()];
+        for (int i = 0; i < ks.length; i++) ks[i] = kl.optString(i);
+        String rs = g.recorderStart(System.currentTimeMillis() / 1000, ks);
+        if (rs.length() > 0) { Elev.Result rr = Elev.run(this, rs); String f = rr.out == null ? "" : rr.out.trim(); if (f.startsWith(GamePosture.REC_DIR + "/")) recFile = f; }
+        put(this, "gaming", "watch-" + System.currentTimeMillis(), r.ok && r2.ok ? "done" : "error", "watch", "Profile applied: " + pkg + (recFile.length() > 0 ? " · recording " + recFile : ""), r.ok ? r2.code : r.code, r.ok ? r2.err : r.err, 0);
     }
 
     /** puts back what enter() saved */
     private void leave(String pkg) {
         String prev = FamilyDataProvider.read(this, "core", "watch.prev");
         if (prev == null || !prev.startsWith(pkg + "\n")) return;
-        String[] v = prev.substring(pkg.length() + 1).split("\\s+");
+        String[] lines = prev.substring(pkg.length() + 1).split("\n");
+        String[] v = lines[0].trim().split("\\s+");
         if (v.length < 5) return;
+        /* zen_mode back as it was: 0 off, 1 priority only, 2 total silence, 3 alarms only (2.x put 2 and 3 back as priority) */
         String s = "settings put system screen_brightness " + num(v[0], "128") + "; settings put system screen_brightness_mode " + num(v[1], "1")
             + "; settings put system accelerometer_rotation " + num(v[2], "1") + "; settings put system screen_off_timeout " + num(v[3], "60000")
-            + "; cmd notification set_dnd " + ("0".equals(v[4]) ? "off" : "priority") + "; true";
+            + "; cmd notification set_dnd " + GamePosture.zenArg(v[4]) + "; "
+            + (lines.length >= 3 ? GamePosture.restoreCmd(pkg, lines[1].trim().split("\\s+"), "1".equals(lines[2].trim()), false) + "; " : "")
+            + GamePosture.RECORDER_STOP;
         Elev.Result r = Elev.run(this, s);
+        resumeModels();
+        guardC = 0; guarded = false; recFile = "";
         FamilyDataProvider.write(this, "core", "watch.prev", "");
         watchState(watchOn, "");
         put(this, "gaming", "watch-" + System.currentTimeMillis(), r.ok ? "done" : "error", "watch", "Profile undone: " + pkg, r.code, r.err, 0);
