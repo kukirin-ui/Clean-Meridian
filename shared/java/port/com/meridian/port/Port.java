@@ -24,6 +24,7 @@ public final class Port {
         try { w.addJavascriptInterface(new Data(w), "MeridianData"); } catch (Throwable t) { }   /* Core's shared data */
         try { w.addJavascriptInterface(new Work(w), "MeridianWork"); } catch (Throwable t) { }   /* Core's work service */
         try { w.addJavascriptInterface(new Cloud(w), "MeridianCloud"); } catch (Throwable t) { }   /* online models, through Chat */
+        try { w.addJavascriptInterface(new Update(w), "MeridianUpdate"); } catch (Throwable t) { }   /* the whole family from the release */
     }
 
     @JavascriptInterface

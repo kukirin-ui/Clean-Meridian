@@ -78,7 +78,14 @@
       ".mshell-app .mshell-btn{min-height:36px;font-size:12.5px}",
       ".mshell-note{margin:4px 0 0;font-size:11.5px;line-height:1.4;opacity:.6}",
       "#mshell-toast{position:fixed;z-index:10060;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 88px);transform:translate(-50%,12px);max-width:min(92vw,420px);padding:10px 14px;border-radius:var(--fs-r,14px);background:rgba(14,14,18,.94);border:1px solid rgba(255,255,255,.14);color:#E9E7E2;font-size:13px;line-height:1.4;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}",
-      "#mshell-toast.on{opacity:1;transform:translate(-50%,0)}"
+      "#mshell-toast.on{opacity:1;transform:translate(-50%,0)}",
+      /* 3.0.00 the whole family from the release (Update.java): one panel at the top of the drawer, a dot on the logo */
+      ".mshell-upd{display:grid;gap:8px;padding:12px;border-radius:var(--fs-r,14px);border:1px solid color-mix(in srgb,var(--accent,#48d8ff) 40%,transparent);background:color-mix(in srgb,var(--accent,#48d8ff) 8%,transparent)}",
+      ".mshell-upd b{font-size:14px;font-weight:650}.mshell-upd p{margin:0;font-size:12px;line-height:1.4;opacity:.8}",
+      ".mshell-upl{display:flex;flex-wrap:wrap;gap:6px}.mshell-upl span{font-size:11.5px;padding:4px 8px;border-radius:999px;background:rgba(255,255,255,.06)}.mshell-upl span.go{background:color-mix(in srgb,var(--accent,#48d8ff) 22%,transparent)}",
+      ".mshell-upbar{height:4px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}.mshell-upbar i{display:block;height:100%;background:var(--accent,#48d8ff);transition:width .3s}",
+      ".mshell-upd .mshell-btn.go{background:var(--accent,#48d8ff);color:#04121a;border-color:transparent;font-weight:650}",
+      "[data-mshell-logo][data-mshell-upd]{position:relative}[data-mshell-logo][data-mshell-upd]::after{content:\"\";position:absolute;top:2px;right:2px;width:9px;height:9px;border-radius:50%;background:var(--accent,#48d8ff);box-shadow:0 0 8px var(--accent,#48d8ff)}"
     ].join("\n");
     D.head.appendChild(st);
   }
@@ -96,11 +103,11 @@
   }
   function drawerHtml() {
     var order = APPS.slice().sort(function (x, y) { return (x.id === SELF ? -1 : 0) - (y.id === SELF ? -1 : 0); });
-    return '<h2>Meridian apps</h2>' + order.map(rowHtml2).join("")
+    return '<h2>Meridian apps</h2>' + updHtml() + order.map(rowHtml2).join("")
       + '<p class="mshell-note">Each app is a separate app. Installed: Android has it. Connected: it has checked in with Meridian Core and shares its data and long work there.</p>';
   }
   function open() {
-    css(); checkIn(); close(true);
+    css(); checkIn(); close(true); updCheck(false);
     var v = D.createElement("div"); v.id = "mshell-veil";
     var d = D.createElement("aside"); d.id = "mshell-drawer"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Meridian apps");
     d.innerHTML = drawerHtml();
@@ -117,6 +124,94 @@
     setTimeout(function () { if (v) v.remove(); if (d) d.remove(); }, 220);
   }
   function refresh() { var d = D.getElementById("mshell-drawer"); if (d) d.innerHTML = drawerHtml(); paintHead(); }
+
+  /* ---- 3.0.00: the whole family from the public release, from inside any app (Update.java does the network and checks).
+     Missing apps and older versions in one list, one tap to get them all. Each APK is checked before Android sees it: its
+     SHA-256 against the release, its package, and the family's signing key. With Core's helper running, Core installs them
+     all at once with no questions (pm install as the shell user); without it, Android's installer asks once per app.
+     The release is read when the drawer opens (at most every 30 minutes) and quietly every 6 hours, for the dot on the logo. */
+  var U = { rel: null, at: 0, busy: "", msg: "", prog: {}, res: {}, files: null, checking: false };
+  var UPD_KEY = "mshell-update";
+  function upd() { return window.MeridianUpdate && typeof MeridianUpdate.check === "function" ? MeridianUpdate : null; }
+  function vers() { try { return JSON.parse(upd().versions()); } catch (e) { return null; } }
+  function newer(a, b) { var x = String(a || "0").split("."), y = String(b || "0").split("."); for (var i = 0; i < 3; i++) { var d = (Number(x[i]) || 0) - (Number(y[i]) || 0); if (d) return d > 0; } return false; }
+  /* what the release would change: [{ id, name, from, to, missing }] */
+  function plan() {
+    var v = vers(), r = U.rel; if (!v || !r || !r.ok) return null;
+    return APPS.filter(function (a) { return r.assets["meridian-" + a.id + ".apk"]; }).map(function (a) {
+      var x = v.apps[a.id] || {}; return { id: a.id, name: a.name.replace(/^Meridian /, ""), from: x.installed ? x.version : "", to: r.version, missing: !x.installed, go: !x.installed || newer(r.version, x.version) };
+    });
+  }
+  function mb(n) { return (n / 1048576).toFixed(n > 104857600 ? 0 : 1).replace(/\.0$/, "") + " MB"; }
+  function updHtml() {
+    if (!upd()) return "";
+    if (!U.rel) return '<div class="mshell-upd"><b>Meridian family</b><p>' + (U.checking ? "Reading the latest release…" : esc(U.msg || "Open to check for the latest release.")) + '</p></div>';
+    if (!U.rel.ok) return '<div class="mshell-upd"><b>Meridian family</b><p>' + esc(U.rel.err || "The release could not be read.") + '</p><button type="button" class="mshell-btn" data-mshell-act="ucheck">Try again</button></div>';
+    var pl = plan() || [], go = pl.filter(function (x) { return x.go; }), size = go.reduce(function (n, x) { return n + ((U.rel.assets["meridian-" + x.id + ".apk"] || {}).size || 0); }, 0);
+    var h = '<div class="mshell-upd"><b>Meridian ' + esc(U.rel.version || U.rel.tag) + '</b><div class="mshell-upl">' + pl.map(function (x) {
+      var r = U.res[x.id], p = U.prog[x.id];
+      var word = r ? (r.ok ? "✓ " : "✗ ") + x.name : p && U.busy === "download" ? x.name + " " + Math.round(100 * p.done / (p.total || 1)) + "%" : x.missing ? x.name + ": get" : x.go ? x.name + " " + x.from + " → " + x.to : x.name + " ✓";
+      return '<span class="' + (x.go && !r ? "go" : "") + '">' + esc(word) + '</span>'; }).join("") + '</div>';
+    if (U.busy === "download") { var all = go.reduce(function (n, x) { return n + ((U.prog[x.id] || {}).done || 0); }, 0); h += '<div class="mshell-upbar"><i style="width:' + Math.round(100 * all / (size || 1)) + '%"></i></div><p>Downloading and checking ' + mb(all) + ' of ' + mb(size) + '…</p>'; }
+    else if (U.busy === "install") h += '<p>Installing… ' + (helperUp() ? "Meridian Core installs them one after another." : "Android asks once for each app.") + '</p>';
+    else if (go.length) h += '<p>' + go.length + (go.length === 1 ? " app" : " apps") + ' · ' + mb(size) + ' · checked against the release and the family key before installing.' + (helperUp() ? " Core installs them with no questions." : " Android asks once for each app; updates after that go through by themselves.") + '</p>'
+      + '<button type="button" class="mshell-btn go" data-mshell-act="uall">' + (go.some(function (x) { return x.missing; }) ? "Get the whole family" : "Update all") + '</button>';
+    else h += '<p>Every Meridian app is on the latest release.</p>';
+    if (U.msg) h += '<p>' + esc(U.msg) + '</p>';
+    return h + '</div>';
+  }
+  function updCheck(quiet) {
+    var u = upd(); if (!u || U.checking) return;
+    if (!quiet && U.rel && Date.now() - U.at < 1800000) return;
+    U.checking = true; U.quiet = !!quiet; if (!quiet) refresh();
+    try { u.check(); } catch (e) { U.checking = false; }
+  }
+  function logoDot() {
+    var pl = plan(), any = !!(pl && pl.some(function (x) { return x.go && !x.missing; }));   /* an app you have is behind the release */
+    D.querySelectorAll("[data-mshell-logo]").forEach(function (el) { if (any) el.setAttribute("data-mshell-upd", ""); else el.removeAttribute("data-mshell-upd"); });
+  }
+  function updAll() {
+    var u = upd(), pl = plan(); if (!u || !pl || U.busy) return;
+    var ids = pl.filter(function (x) { return x.go; }).map(function (x) { return x.id; }); if (!ids.length) return;
+    U.busy = "download"; U.prog = {}; U.res = {}; U.msg = ""; refresh();
+    var r = ""; try { r = String(u.download(JSON.stringify({ apps: ids }))); } catch (e) { r = "error"; }
+    if (r !== "ok") { U.busy = ""; U.msg = "The download could not start."; refresh(); }
+  }
+  /* the checked files go in: Core's helper silently (other apps, then Core, then this app, which restarts), or Android's installer */
+  function installFiles(files) {
+    var ids = Object.keys(files); if (!ids.length) { U.busy = ""; refresh(); return; }
+    var order = ids.filter(function (i) { return i !== SELF && i !== "core"; }).concat(ids.indexOf("core") >= 0 && SELF !== "core" ? ["core"] : [], ids.indexOf(SELF) >= 0 ? [SELF] : []);
+    U.busy = "install"; refresh();
+    if (helperUp() && window.MeridianExec) {
+      var me = (app(SELF) || {}).pkg || "", step = function (k) {
+        if (k >= order.length) { U.busy = ""; U.msg = "Done. Open each app once so it connects to Core."; refresh(); return; }
+        var id = order[k], f = files[id];
+        if (id === SELF) { U.msg = "This app updates last and restarts."; refresh(); }
+        MeridianExec.run("pm install -r -i " + me + " '" + String(f).replace(/'/g, "") + "' 2>&1 | tail -n 2", "shell", function (res) {
+          U.res[id] = { ok: /Success/.test(res.out), msg: String(res.out || res.why || "").trim().slice(0, 140) }; refresh(); step(k + 1);
+        });
+      };
+      step(0); return;
+    }
+    var v = vers();
+    if (v && !v.canInstall) { U.busy = ""; U.msg = "Allow this app to install apps (the switch Android just opened), then tap the button again. Your downloads are kept."; refresh(); try { upd().allowInstalls(); } catch (e) { } return; }
+    try { upd().install(JSON.stringify({ apps: order })); } catch (e) { U.busy = ""; U.msg = "Android's installer could not start."; refresh(); }
+  }
+  window.__meridianUpdate = function (kind, raw) {
+    var j = {}; try { j = JSON.parse(raw); } catch (e) { }
+    if (kind === "check") { U.checking = false; U.rel = j; U.at = Date.now(); try { localStorage.setItem(UPD_KEY, JSON.stringify({ at: U.at })); } catch (e) { } logoDot(); if (!U.quiet) refresh(); else { var d = D.getElementById("mshell-drawer"); if (d) refresh(); } }
+    else if (kind === "progress") { U.prog[j.app] = j; var d2 = D.getElementById("mshell-drawer"); if (d2) refresh(); }
+    else if (kind === "downloaded") {
+      var bad = Object.keys(j.errs || {});
+      bad.forEach(function (id) { U.res[id] = { ok: false, msg: j.errs[id] }; });
+      if (bad.length) U.msg = "Not installed: " + bad.map(function (id) { return ((app(id) || {}).name || id) + " (" + j.errs[id] + ")"; }).join("; ") + ".";
+      installFiles(j.files || {});
+    }
+    else if (kind === "installed") { U.res[j.app] = { ok: !!j.ok, msg: j.msg }; if (!j.ok) U.msg = ((app(j.app) || {}).name || j.app) + ": " + j.msg + "."; refresh(); }
+    else if (kind === "done") { U.busy = ""; if (!U.msg) U.msg = "Done. Open each new app once so it connects to Core."; refresh(); logoDot(); }
+  };
+  /* quietly, a few seconds after the app starts, at most every 6 hours: the dot on the logo when a newer release is out */
+  setTimeout(function () { var last = 0; try { last = (JSON.parse(localStorage.getItem(UPD_KEY) || "{}") || {}).at || 0; } catch (e) { } if (Date.now() - last > 21600000) updCheck(true); }, 5000);
   function openPkg(pkg) { try { if (window.MeridianPhone && MeridianPhone.openApp) MeridianPhone.openApp(pkg); } catch (e) { } }
 
   /* ---- header pieces: settings + the Termux button (Connect / Connected). Core's state is in the logo's drawer. ---- */
@@ -149,6 +244,8 @@
       ev.preventDefault(); ev.stopPropagation(); haptic();
       var k = a.getAttribute("data-mshell-act");
       if (k === "open") openPkg(a.getAttribute("data-mshell-pkg"));
+      else if (k === "uall") updAll();
+      else if (k === "ucheck") { U.rel = null; U.at = 0; updCheck(false); }
       else if (k === "connect") { checkIn(); if (status(SELF) === "connected" && status("core") === "connected") refresh(); else if (status("core") === "missing") refresh(); else openPkg("com.meridian.core"); }
       return;
     }
