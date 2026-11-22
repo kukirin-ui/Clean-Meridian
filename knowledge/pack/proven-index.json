@@ -742,8 +742,8 @@
   "status": "proven",
   "category": "meridian-app",
   "area": "meridian",
-  "title": "M18. Chat's model speed test does not start or shows no GPU speed",
-  "problem": "The speed test stops at once, finds no model, or reports the same speed with GPU and CPU.",
+  "title": "M18. Chat's model speed test (llama-bench) is not installed, does not start or shows no GPU speed",
+  "problem": "The speed test stops at once because llama-bench is not installed, finds no model, or reports the same speed with GPU and CPU.",
   "source": "knowledge/pack/meridian-cards/m18-gaming-model-benchmark-fails.md"
  },
  {

@@ -48,4 +48,6 @@ ok(cw.real_items(["Common mistakes; Check yourself"], r) == [] and cw.real_items
 leak = dict(good, doubts=["The card does not say which user this needs; check `pm list users` first."])
 ok(any("pm list users" in b for b in cw.checks(c, leak)), "a command in the Open line must come from the card")
 ok("pm list users" not in cw.W_SYSTEM, "the prompt no longer carries the example the model copied into unrelated cards")
+# a rewrite without a Verify keeps the line as UNFILLED (the PyMuPDF note lost "Verify: UNFILLED" in the first run)
+ok("- **Verify:** UNFILLED" in cw.render(c, dict(good, verify="")), "a card without a Verify still gets Verify: UNFILLED")
 print("all ok" if not fails else "%d FAILED" % fails); sys.exit(1 if fails else 0)

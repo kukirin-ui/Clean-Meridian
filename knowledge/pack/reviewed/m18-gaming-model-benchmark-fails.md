@@ -1,8 +1,8 @@
-# M18. Chat's model speed test does not start or shows no GPU speed
+# M18. Chat's model speed test (llama-bench) is not installed, does not start or shows no GPU speed
 - **Question:** How do I fix Chat's model speed test not starting or showing no GPU speed?
 - **Also asked as:** llama-bench is not installed; speed test shows CPU numbers for GPU; no models to test
 - **Answer:** The speed test is in Chat > menu > Tweaks (it moved there from Gaming in 3.0.00) and runs `llama-bench` in Termux. Install it with `pkg install llama-cpp`, add a model with "Find models" in Tweaks > Models (or put a `.gguf` in `~/models`), pick the Vulkan driver first (card M07), keep Termux awake (card M09) and let the phone cool between runs.
-- **Problem:** The speed test stops at once, finds no model, or reports the same speed with GPU and CPU.
+- **Problem:** The speed test stops at once because llama-bench is not installed, finds no model, or reports the same speed with GPU and CPU.
 - **Symptoms:** "llama-bench is not installed. In Termux: pkg install llama-cpp"; no models listed; the GPU run gives CPU numbers.
 - **Steps:**
   1. In Termux: `pkg install llama-cpp`, then `command -v llama-bench` must print a path.

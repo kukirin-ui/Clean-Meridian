@@ -7,6 +7,7 @@
   1. pip install --upgrade pymupdf
   2. use `import pymupdf`
   3. `fitz` is the legacy import name; the PyPI package named `fitz` is unrelated and can break it -> pip uninstall fitz && pip install --force-reinstall pymupdf
+- **Verify:** UNFILLED (not confirmed yet)
 - **Why it works:** The PyPI package named `pymupdf` provides the `pymupdf` module, while `fitz` is the legacy import name; the separate PyPI package `fitz` is unrelated and can break the import, so it must be uninstalled and `pymupdf` reinstalled with `--force-reinstall`.
 - **How we know:** Used: https://x.com/termuxSolutions/status/2122821450604204143
 - **Sources:** pymupdf.readthedocs.io/en/latest/installation.html; pypi.org/project/fitz, pypi.org/project/PyMuPDF

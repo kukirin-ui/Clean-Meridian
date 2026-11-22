@@ -15,7 +15,7 @@
 - **Sources:** https://wiki.lineageos.org/devices/instantnoodle/upgrade/variant1 , https://github.com/LineageOS/android_device_oneplus_instantnoodle/blob/lineage-24.0/proprietary-firmware.txt , https://wiki.lineageos.org/gapps/
 - **Fixed by:** Architect (source-verified review)
 - **Used:** https://xdaforums.com/t/upgrade-lineageos-from-version-18-to-24-on-instantnoodle.4807137/
-- **Branch:** 11.2 Transport, logistics, and maritime systems
+- **Branch:** 5.6 Termux and Android Linux
 
 ## XDA import evidence (2026-11-05)
 - **Proof:** liked only; no asker-confirmed upgrade. The upgrade answer received the asker's Like. This adds a usage link to the existing source-verified card, not proof the six-version upgrade was performed.

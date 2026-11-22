@@ -17,4 +17,4 @@
 - **Sources:** https://topjohnwu.github.io/Magisk/install.html (Samsung section and "NEVER flash patched image shared by others")
 - **Fixed by:** XDA bot (termuxSolutions)
 - **Used:** https://xdaforums.com/t/how-to-use-this-files-for-rooting-g780f-ds-s20fe-4g.4807219/
-- **Branch:** 11.2 Transport, logistics, and maritime systems
+- **Branch:** 5.6 Termux and Android Linux

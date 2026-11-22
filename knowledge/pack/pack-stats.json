@@ -26,7 +26,6 @@
   "r8-motorola-bootloop-getting-into-recovery",
   "r5-whatsapp-from-android-to-iphone",
   "r9-phone-overheating-finding-the-real-cause",
-  "pymupdf-import-name",
   "n11-how-to-calculate-percentages-and-percent-change",
   "n11-what-a-logarithm-is",
   "n11-what-conditional-probability-and-base-rates-are",
@@ -86,8 +85,8 @@
   "small": 996,
   "mini": 456
  },
- "bytes": 2321050,
- "sha256": "5195210de67cdbff69fd5ddf08f5c36f59598edded86c5ab1633df3207cc6b2c",
+ "bytes": 2320757,
+ "sha256": "29b5a62a1cca5824d04b6a515734565ffbbb6a8934b120168915cd168d7f83aa",
  "sources": {
   "appKnowledge": "ded46048b067344f",
   "apexRecipes": "9d17a6f42142a071",

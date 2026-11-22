@@ -3,7 +3,6 @@
 - **Also asked as:** RK3528 Android TV box stuck in maskrom no loader; maskrom device only, how to get loader for RK3528; upgrade_tool DB RFI PL fails RK3528
 - **Answer:** The box only appears as a maskrom device with no loader, so build the loader from rkbin with `tools/boot_merger RKBOOT/RK3528MINIALL.ini` to get `rk3528_loader_v1.13.107.bin`, then flash it with `upgrade_tool LD`, `upgrade_tool DB rk3528_loader_*.bin`, `upgrade_tool RFI` and `upgrade_tool PL`. Back up first with `upgrade_tool RL <BeginSec> <SectorLen> backup.img`, then `upgrade_tool UL <loader>`; if it still does not boot, flash the box's own uboot.img or update.img with `UF`. If DB or RFI fails, try the `_2L_PCB_` or `_4BIT_PCB_` DDR blob variants (there are no D4/LP4 variants; those files are eyescan builds).
 - **Problem:** the box only shows up as a maskrom device, and there is no loader.
-- **Symptoms:** the box only shows up as a maskrom device, and there is no loader.
 - **Steps:**
   1. Get rkbin, then run `tools/boot_merger RKBOOT/RK3528MINIALL.ini`. That gives `rk3528_loader_v1.13.107.bin` (DDR 1056MHz v1.14 + usbplug v1.04 + SPL v1.07).
   2. `upgrade_tool LD`, then `upgrade_tool DB rk3528_loader_*.bin`, `upgrade_tool RFI` and `upgrade_tool PL`.
@@ -17,7 +16,7 @@
 - **Sources:** https://github.com/rockchip-linux/rkbin/blob/master/RKBOOT/RK3528MINIALL.ini , https://github.com/rockchip-linux/rkbin/blob/master/doc/release/RK3528_EN.md
 - **Fixed by:** Architect (source-verified review)
 - **Used:** https://xdaforums.com/t/need-loader-for-rk3528-android-tv-box-mortal-t1s-stuck-in-maskrom.4807112/
-- **Branch:** 11.2 Transport, logistics, and maritime systems
+- **Branch:** 5.6 Termux and Android Linux
 
 ## XDA import evidence (2026-11-05)
 - **Proof:** negative outcome; correction to existing source-verified recipe. The asker reported DDR/USB errors with the proposed loaders. They recovered instead using their own gdisk partition map, parameter.txt and per-partition rkdeveloptool wlx writes. Exact sector arguments were not supplied, so no write command is invented and this case must not be counted as confirmation of the loader recipe.

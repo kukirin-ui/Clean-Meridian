@@ -119,7 +119,7 @@ def render(c, d):
           ["- **Answer:** " + L(d.get("answer")), "- **Problem:** " + L(d.get("problem"))] + \
           (["- **Symptoms:** " + L(d.get("symptoms"))] if L(d.get("symptoms")) else []) + \
           ["- **Steps:**"] + ["  %d. %s" % (i + 1, re.sub(r"^\d+[.)]\s*", "", s)) for i, s in enumerate(steps)] + \
-          (["- **Verify:** " + L(d.get("verify"))] if L(d.get("verify")) else []) + \
+          ["- **Verify:** " + (L(d.get("verify")) or "UNFILLED")] + \
           (["- **Why it works:** " + L(d.get("why"))] if L(d.get("why")) else []) + \
           ["- **How we know:** " + (L(d.get("how_we_know")) or cr.NOT_RECORDED)] + \
           ([] if re.search(r"^- \*\*Sources?:\*\*", keep, re.M) else ["- **Sources:** " + ("; ".join(src) or "UNFILLED")]) + \
