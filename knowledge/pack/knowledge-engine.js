@@ -205,6 +205,7 @@
     return keep.slice(0, opt.k || 3);
   }
   /* the part of a card a model needs: what, steps, verify. Sources and Used stay in the file. */
+  var CARD_CHARS = 3600;   /* the room one card gets in a model's prompt, for every model size */
   function compact(c, maxChars) {
     var b = String(c.body || "");
     if (c.kind === "fix") {
@@ -221,7 +222,8 @@
     /* too long for this model: the card's ICM form (intent, context, method with verify) instead of a cut-off card,
        so a small model still gets every step and how to check it */
     if (maxChars && b.length > maxChars && c.icm && c.icm.method) b = icmText(c);
-    if (maxChars && b.length > maxChars) b = b.slice(0, maxChars - 1).replace(/\s+\S*$/, "") + " …";
+    /* still too long: cut at the end of a line, never inside a command, and say so */
+    if (maxChars && b.length > maxChars) b = b.slice(0, b.lastIndexOf("\n", maxChars - 40) > 0 ? b.lastIndexOf("\n", maxChars - 40) : maxChars - 40) + "\n(card cut here: ask for the rest)";
     return b;
   }
   function icmText(c) { var i = c.icm || {}; return "# " + c.title + "\nIntent: " + (i.intent || c.problem || "") + (i.context ? "\nContext: " + i.context : "") + "\nMethod: " + i.method; }
@@ -257,7 +259,7 @@
     var app = opt.app || APP, b = Number(opt.modelB) || 0, size = opt.size || sizeFor(b, opt.tiny), parts = [], used = [], kNo = "", ML = W.MeridianLearn;
     if (isTask(q)) {
       var f = forModel(q, size === "mini" ? 1 : b, { app: app, brief: false, k: size === "mini" ? 1 : opt.k, methods: size === "full" && opt.methods !== false });
-      if (f.used.length) { parts.push(size === "mini" ? String(f.text).slice(0, 900) : f.text); used = used.concat(f.used); } else kNo = f.text;
+      if (f.used.length) { parts.push(f.text); used = used.concat(f.used); } else kNo = f.text;
     }
     if (ML && String(q || "").trim().length > 3) {
       try { var lc = ML.forModel(q, size === "mini" ? 500 : size === "small" ? 1200 : 2400); if (lc.used.length) { parts.push(lc.text); used = used.concat(lc.used); } } catch (e) {}
@@ -272,7 +274,8 @@
   function forModel(query, modelB, opt) {
     opt = opt || {};
     var b = Number(modelB) || 0;
-    var plan = b && b < 2 ? { k: 1, chars: 900 } : b && b < 4 ? { k: 1, chars: 1800 } : b && b < 9 ? { k: 2, chars: 2200 } : { k: 3, chars: 2600 };
+    /* every model gets whole cards: CARD_CHARS each (the largest card is well under it); bigger models get more of them */
+    var plan = { k: b && b < 4 ? 1 : b && b < 9 ? 2 : 3, chars: CARD_CHARS };
     if (opt.k) plan.k = Math.min(3, opt.k);
     if (opt.chars) plan.chars = Math.min(plan.chars, opt.chars);
     var so = { kinds: ["fix"], k: plan.k, minScore: opt.minScore || 14, minCover: opt.minCover || 0.55, app: opt.app, helper: opt.helper };

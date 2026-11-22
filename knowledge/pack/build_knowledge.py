@@ -109,7 +109,7 @@ def icm(c):
     ver = clean(field(md, 'Verify'))
     if ver:
         method = (method + ' ; ' if method else '') + 'verify: ' + ver
-    return OrderedDict(intent=c['problem'][:300], context=ctx[:300], method=method[:900])
+    return OrderedDict(intent=c['problem'][:300], context=ctx[:300], method=method[:3600])
 
 
 def add_fix(md, cid, status, cat, src):

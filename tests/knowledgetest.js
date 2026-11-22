@@ -45,7 +45,7 @@ ok(["r35-vanguard-iommu-restriction-bsod","r36-phone-local-inference-battery-dra
 ok(byId["pymupdf-import-name"] && byId["pymupdf-import-name"].status === "inbox" && /\*\*Verify:\*\* UNFILLED/.test(byId["pymupdf-import-name"].body), "the dated Q/A note is an INBOX card, Verify UNFILLED");
 ok(fixesAll().every(c => c.icm && typeof c.icm.intent === "string" && typeof c.icm.method === "string" && c.icm.intent), "every fix card carries its ICM form (intent, context, method)");
 const r37 = byId["r37-termux-local-vision-llama-mtmd"], small = K.forModel("vision model in termux describe screenshots llama mtmd mmproj", 0.6, { brief: false });
-ok(r37.icm.method.indexOf("verify:") > 0 && small.used[0] === r37.id && /Intent: .*\nContext: .*\nMethod: /s.test(small.text) && /no-mmproj-offload/.test(small.text), "a 0.6B model gets R37 in ICM form with every step", small.text.slice(0, 160));
+ok(r37.icm.method.indexOf("verify:") > 0 && small.used[0] === r37.id && small.text.indexOf(K.compact(r37, 0)) > 0 && /no-mmproj-offload/.test(small.text), "a 0.6B model gets the whole R37 card with every step", small.text.slice(0, 160));
 const nov13 = ["c01-carbridge-aa18.1-hooks","d44-dell-xcd35-volume-flex-torn","h01-honor-magicpad3-sm8650-arb","i01-infinix-gt20-pro-preloader-fingerprint","o01-oneplus13-pjz110-coloros17-abl","o02-oppo-reno10-cph2531-no-unlock","o03-oppo-f25-pro-battery-drain","p01-pixel5-lineage-bootloop-usb","q01-qin-f22-nonpro-recovery","x01-mi12pro-zeus-damaged-xbl"];
 ok(nov13.every(id => byId[id] && byId[id].status === "inbox" && /\*\*Used:\*\* UNFILLED/.test(byId[id].body)), "2026-11-13 device cards are inbox, Used UNFILLED", nov13.filter(id => !byId[id]).join(","));
 ok(K.search("d01")[0].card.id === "d01-termux-broken-after-android-17-ld-library-path", "short id d01 still opens the proven Termux card");
@@ -168,5 +168,10 @@ ok(K.sizeFor(0) === "full" && K.sizeFor(3) === "small" && K.sizeFor(1.5) === "mi
 ok(K.family.length === 5 && K.family.map(f => f.pkg).join() === "com.meridian.core,com.meridian.chat,com.meridian.shell.gaming,com.meridian.parallel,com.meridian.nullcloud" && !K.family[0].model, "the family map: five packages, Core without a model");
 const fb = K.forModel("pkg install fails with E: Unable to locate package", 7, { brief: false });
 ok(fb.used.length && fb.text.indexOf("INDEX SEARCH found") === 0, "forModel brief:false leaves the prefix out (the agent layer is the system message)");
+/* 3.0.01: every model, a 0.8B one included, gets whole cards (3600 characters each): no card is cut or shortened to its ICM form */
+const whole = D.cards.filter(c => c.kind === "fix"), cut = whole.filter(c => K.compact(c, 3600) !== K.compact(c, 0));
+ok(!cut.length, "no fix card is cut at 3600 characters", cut.slice(0, 3).map(c => c.id).join());
+const a1 = K.turn("lineage major upgrade a/b dead usb port update_engine_client payload.bin offset wireless adb", { app: "chat", modelB: 0.8 });
+ok(a1.size === "mini" && a1.used[0] === "a1-lineageos-major-upgrade-ab-dead-usb" && a1.context.indexOf(K.compact(byId[a1.used[0]], 0)) > 0, "a 0.8B model gets the whole card, not a cut one", a1.used.join() + " " + a1.context.length);
 console.log(fails ? "\n" + fails + " FAILED" : "\nall passed");
 process.exit(fails ? 1 : 0);
