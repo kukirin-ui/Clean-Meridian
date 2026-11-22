@@ -2,9 +2,9 @@
 """tools/qa_packs.py: the writing packs for Grok, up to about 3000 verified Q&A items (knowledge/qa/qa_spec_v2.md).
 
   python3 tools/qa_packs.py cards      part A: 3 items for every fix card of the library (487 cards, about 1460 items),
-                                       6 cards (18 items) per pack -> Download/qa_cards_partNN.txt
+                                       6 cards (18 items) per pack -> Download/meridian-qa/qa_cards_partNN.txt
   python3 tools/qa_packs.py branches   part B: every branch of the tree raised to 28 cards (about 1530 items),
-                                       up to 20 items per pack -> Download/qa_branch_<b>_partNN.txt
+                                       up to 20 items per pack -> Download/meridian-qa/qa_branch_<b>_partNN.txt
   python3 tools/qa_packs.py plan       how many items each branch gets, nothing written
 
 Each pack starts with the instruction and the whole spec, so it can be pasted alone. Save Grok's reply as a .txt and
@@ -46,8 +46,11 @@ def branch_of(c):
     return m.group(1) if m and m.group(1) in NUM else ""
 
 def out_dir():
+    """one folder for everything, not loose files in Download"""
     d = os.path.expanduser("~/storage/downloads")
-    return d if os.path.isdir(d) else os.getcwd()
+    d = os.path.join(d, "meridian-qa") if os.path.isdir(d) else os.path.join(os.getcwd(), "meridian-qa")
+    os.makedirs(d, exist_ok=True)
+    return d
 
 def spec(): return open(SPEC, encoding="utf-8").read().strip()
 

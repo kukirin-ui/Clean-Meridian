@@ -22,8 +22,11 @@ FIELDS = ["id", "branch", "kind", "question", "also_asked", "answer", "answer_ty
           "number", "source", "card", "difficulty", "time_sensitive", "as_of"]
 
 def out_dir():
+    """one folder for everything, not loose files in Download"""
     d = os.path.expanduser("~/storage/downloads")
-    return d if os.path.isdir(d) else os.getcwd()
+    d = os.path.join(d, "meridian-qa") if os.path.isdir(d) else os.path.join(os.getcwd(), "meridian-qa")
+    os.makedirs(d, exist_ok=True)
+    return d
 
 def load(path):
     rows = []
