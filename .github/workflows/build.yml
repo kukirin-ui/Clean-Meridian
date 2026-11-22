@@ -1,5 +1,6 @@
 # Meridian Family (version: version.properties): the five standalone apps, unsigned, as one artifact. Sign them in Termux: sh tools/sign-all.sh
-# No key or password is used here.
+# The family key and its password are never used here. 3.0.00: the same five APKs also come signed with a throwaway key made
+# for each run ("meridian-test"), only to download and test (Firebase Test Lab); see the last job.
 # 2.5.9 isolation: each app builds in its own job (fail-fast off), so one app that does not build never stops the other four.
 # Every job checks the per-app pins of shared web code (tools/pins.py) and takes the full history, where the pinned
 # versions live. The last job merges the APKs that were built into the one "meridian-unsigned" artifact the Termux tools use.
@@ -98,3 +99,37 @@ jobs:
         with:
           name: meridian-unsigned
           pattern: apk-*
+      # 3.0.00: the same five release APKs, signed with a throwaway key made for this run, to download and test. Not the family
+      # key (that stays on the owner's phone): a different key, so Android refuses to install them over the owner's apps. All five
+      # share it, so they trust each other as a family. Nothing is published: the files stay on this run's page for 7 days.
+      - uses: actions/checkout@v5
+        if: ${{ needs.core.result == 'success' && needs.app.result == 'success' }}
+      - uses: actions/download-artifact@v5
+        if: ${{ needs.core.result == 'success' && needs.app.result == 'success' }}
+        with:
+          name: meridian-unsigned
+          path: unsigned
+      - name: Sign with a throwaway test key
+        if: ${{ needs.core.result == 'success' && needs.app.result == 'success' }}
+        run: |
+          set -eu
+          python3 -c "import cryptography" 2>/dev/null || pip install --quiet --break-system-packages cryptography
+          VCODE=$(sed -n 's/^versionCode=//p' version.properties); VNAME=$(sed -n 's/^versionName=//p' version.properties)
+          K=$(mktemp -d)
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout "$K/t.key" -out "$K/t.crt" -days 30 -subj "/CN=Meridian test build (throwaway)"
+          openssl pkcs12 -export -inkey "$K/t.key" -in "$K/t.crt" -out "$K/test.p12" -name family -passout pass:test
+          rm "$K/t.key"
+          mkdir -p test
+          for f in $(find unsigned -name '*.apk'); do
+            n=$(basename "$f" | sed 's/-unsigned\.apk$//')
+            KS_PASS=test python3 tools/apksign.py "$f" - "test/$n-test.apk" "$VCODE" "$VNAME" "$K/test.p12"
+          done
+          rm -rf "$K"
+          ls -l test
+      - uses: actions/upload-artifact@v6
+        if: ${{ needs.core.result == 'success' && needs.app.result == 'success' }}
+        with:
+          name: meridian-test
+          path: test/*.apk
+          retention-days: 7
+          if-no-files-found: error
