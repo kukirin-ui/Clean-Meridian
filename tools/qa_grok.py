@@ -5,9 +5,14 @@
       writes grok_qa_5.6_01_part01.txt, part02 ... (10 items each, the instruction on top) to Download.
       Paste each part into Grok and save each reply as a text file in Download (any name).
   python3 tools/qa_grok.py merge ~/storage/downloads/qa_5.6_01.jsonl ~/storage/downloads/grok_reply*.txt
-      reads Grok's JSON lines and writes, next to the input:
+      reads Grok's JSON verdicts (check packs) and writes, next to the input:
         qa_5.6_01.verified.jsonl   items Grok marked ok, and Grok's fixed versions (after the same field checks)
         qa_5.6_01.rejected.jsonl   rejected items, fixes that fail the checks, and items Grok did not answer, with why
+  python3 tools/qa_grok.py collect ~/storage/downloads/reply.txt ~/storage/downloads/qa_cards_part01.jsonl
+      takes the items Grok wrote (writing packs from qa_packs.py) out of its reply, with the field checks
+  python3 tools/qa_grok.py verify ~/storage/downloads/qa_cards_part01.jsonl
+      opens every source.url and looks for the quote word for word (needs internet; card sources are passed through):
+      writes <file>.quotes_ok.jsonl and <file>.quotes_bad.jsonl
 """
 import json, os, re, sys
 
@@ -35,7 +40,8 @@ def check(it):
     if bad: return ["missing fields: " + ", ".join(bad)]
     why = []
     src = it.get("source") or {}
-    if not str(src.get("url", "")).startswith("https://"): why.append("source.url is not https")
+    url = str(src.get("url", ""))
+    if not (url.startswith("https://") or (url.startswith("card:") and it.get("card_id"))): why.append("source.url is not https (or card:<id> for a card item)")
     q = str(src.get("quote", "")).split()
     if not q or len(q) > 25: why.append("quote must be 1 to 25 words")
     kf = it.get("key_facts")
@@ -89,7 +95,7 @@ def merge(path, replies):
             fx = dict(v["fixed"], id=it["id"], branch=it["branch"])
             why = check(fx)
             if why: rej.append(dict(it, _why=["Grok's fix fails checks: " + "; ".join(why)] + (v.get("problems") or [])))
-            else: ok.append({k: fx[k] for k in FIELDS})
+            else: ok.append(fx)
         else: rej.append(dict(it, _why=["Grok: " + verdict] + (v.get("problems") or [])))
     base = os.path.join(os.path.dirname(os.path.abspath(path)), stem)
     with open(base + ".verified.jsonl", "w", encoding="utf-8") as f:
@@ -99,7 +105,74 @@ def merge(path, replies):
     print("verified %d, rejected %d, of %d -> %s.verified.jsonl" % (len(ok), len(rej), len(items), base))
     for it in rej: print("  %s: %s" % (it["id"], "; ".join(it["_why"])[:200]))
 
+def items_in(text):
+    """every Q&A item (a JSON object with an id and a question) in a reply"""
+    out = []
+    for line in text.splitlines():
+        line = line.strip().rstrip(",")
+        if line.startswith("{"):
+            try: v = json.loads(line)
+            except ValueError: continue
+            if isinstance(v, dict) and v.get("id") and v.get("question"): out.append(v)
+    if not out:
+        for m in re.finditer(r"```(?:json)?\s*([\s\S]*?)```", text):
+            try: data = json.loads(m.group(1))
+            except ValueError: continue
+            out += [v for v in (data if isinstance(data, list) else [data]) if isinstance(v, dict) and v.get("question")]
+    return out
+
+def collect(reply, dest):
+    """Grok's written items -> JSONL, with the field checks; items that fail them are listed, not written"""
+    its = items_in(open(os.path.expanduser(reply), encoding="utf-8").read())
+    good, seen = [], set()
+    for it in its:
+        why = check(it)
+        if it["id"] in seen: why.append("duplicate id")
+        seen.add(it["id"])
+        if why: print("  %s: %s" % (it["id"], "; ".join(why)))
+        else: good.append(it)
+    with open(os.path.expanduser(dest), "w", encoding="utf-8") as f:
+        for it in good: f.write(json.dumps(it, ensure_ascii=False) + "\n")
+    print("%d items found, %d written to %s" % (len(its), len(good), dest))
+
+def page_text(url):
+    import html, urllib.request
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Linux; Android 14) qa-check"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        raw = r.read().decode("utf-8", errors="replace")
+    raw = re.sub(r"<(script|style)[\s\S]*?</\1>", " ", raw, flags=re.I)
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", raw))).lower()
+
+def squash(s): return re.sub(r"[^a-z0-9]+", " ", s.lower()).strip()
+
+def verify(path):
+    """the check a second model would do on the quotes: open every source.url and look for the quote word for word"""
+    items, cache = load(path), {}
+    good, bad = [], []
+    for it in items:
+        src = it.get("source") or {}
+        url, quote = str(src.get("url", "")), str(src.get("quote", ""))
+        if url.startswith("card:"):
+            good.append(dict(it, _quote="card source")); continue
+        if url not in cache:
+            try: cache[url] = page_text(url)
+            except Exception as e: cache[url] = "ERROR " + type(e).__name__ + ": " + str(e)[:80]
+        page = cache[url]
+        if page.startswith("ERROR "): bad.append((it, "page did not open (%s)" % page[6:]))
+        elif squash(quote) and squash(quote) in squash(page): good.append(dict(it, _quote="found on the page"))
+        else: bad.append((it, "quote not on the page"))
+    base = path.rsplit(".", 1)[0]
+    with open(base + ".quotes_ok.jsonl", "w", encoding="utf-8") as f:
+        for it in good: f.write(json.dumps(it, ensure_ascii=False) + "\n")
+    with open(base + ".quotes_bad.jsonl", "w", encoding="utf-8") as f:
+        for it, why in bad: f.write(json.dumps(dict(it, _why=why), ensure_ascii=False) + "\n")
+    print("%d items: quote found %d, card source %d, failed %d -> %s.quotes_ok.jsonl" % (
+        len(items), sum(1 for g in good if g["_quote"] == "found on the page"), sum(1 for g in good if g["_quote"] == "card source"), len(bad), base))
+    for it, why in bad: print("  %s: %s  %s" % (it["id"], why, (it.get("source") or {}).get("url", "")))
+
 if __name__ == "__main__":
     if len(sys.argv) >= 3 and sys.argv[1] == "pack": pack(os.path.expanduser(sys.argv[2]))
     elif len(sys.argv) >= 4 and sys.argv[1] == "merge": merge(os.path.expanduser(sys.argv[2]), sys.argv[3:])
+    elif len(sys.argv) >= 4 and sys.argv[1] == "collect": collect(sys.argv[2], sys.argv[3])
+    elif len(sys.argv) >= 3 and sys.argv[1] == "verify": verify(os.path.expanduser(sys.argv[2]))
     else: sys.exit(__doc__)
