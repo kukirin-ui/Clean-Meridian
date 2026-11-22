@@ -138,6 +138,9 @@ Some batches give you existing library cards instead of a branch. For every card
   2. how someone looking at the error or symptom would ask it (use the card's exact error text when it has one);
   3. one narrower follow-up (a single step, a flag, a number or the verify check of the card).
 - The answer and key facts come from the card. Do not add facts the card does not support. If the card itself looks wrong or out of date, still write the items from the card, and add `"doubt": "<what looks wrong and the page that shows it>"` to the item.
+- When you add a doubt and you can show the right text, also add the correction (once per card, on one of its items):
+  `"card_fix": {"old": "<the wrong words, copied character for character from the card, at least 3 words>", "new": "<the corrected words>", "url": "<https page that shows the correction>", "quote": "<25 words or fewer, copied verbatim from that page>"}`.
+  Keep old as short as possible but unique on the card; new replaces exactly that text, in the card's style. The fix is checked by code: the old text must be on the card and the quote on the page, or the fix is dropped.
 - The item's card field is a short version of the library card (same steps, same verify), within 800 characters.
 - branch is the card's Branch line; kind follows the question (howto, concept, fact, calc or trap).
 - Sources: card_source is the card's own Sources line, copied as it is. source is a real web page with a verbatim quote when one exists; otherwise the card fallback described in section 3.

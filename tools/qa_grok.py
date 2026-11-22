@@ -13,6 +13,11 @@
   python3 tools/qa_grok.py verify ~/storage/downloads/qa_cards_part01.jsonl
       opens every source.url and looks for the quote word for word (needs internet; card sources are passed through):
       writes <file>.quotes_ok.jsonl and <file>.quotes_bad.jsonl
+      Items with a card_fix (Grok's correction of a library card) are checked in the same run: the wrong text must be
+      on the card and the quote must be on the page. Fixes that pass are added to meridian-qa/card_fixes.jsonl,
+      the rest to meridian-qa/card_fixes_rejected.jsonl, with why. Send card_fixes.jsonl to Claude to apply.
+  python3 tools/qa_grok.py apply ~/storage/downloads/meridian-qa/card_fixes.jsonl
+      puts the fixes into the card files (reviewed/ and meridian-cards/); then rebuild, test, commit, pin (see pins.py)
 """
 import json, os, re, sys
 
@@ -149,6 +154,62 @@ def page_text(url):
 
 def squash(s): return re.sub(r"[^a-z0-9]+", " ", s.lower()).strip()
 
+CARDS = os.path.join(os.path.dirname(HERE), "knowledge", "pack")
+
+def card_files(cid):
+    """the card text the apps use (reviewed/), then the original (meridian-cards/)"""
+    out = []
+    for d in ("reviewed", "meridian-cards"):
+        p = os.path.join(CARDS, d, cid + ".md")
+        if os.path.isfile(p): out.append(p)
+    return out
+
+def norm(s): return re.sub(r"\s+", " ", s).strip()
+
+def check_fix(it, quote_on_page):
+    """why a card_fix cannot be used (empty list = usable)"""
+    fx, why = it.get("card_fix"), []
+    if not isinstance(fx, dict): return ["card_fix is not an object"]
+    old, new = str(fx.get("old", "")), str(fx.get("new", ""))
+    url, quote = str(fx.get("url", "")), str(fx.get("quote", ""))
+    if not it.get("card_id"): why.append("no card_id")
+    if len(old.split()) < 3: why.append("old must be at least 3 words copied from the card")
+    if not new.strip() or norm(new) == norm(old): why.append("new is empty or the same as old")
+    if not url.startswith("https://"): why.append("url is not https")
+    if not quote.split() or len(quote.split()) > 25: why.append("quote must be 1 to 25 words")
+    files = card_files(it.get("card_id", ""))
+    if not files: why.append("card file not found")
+    elif not any(norm(old) in norm(open(f, encoding="utf-8").read()) for f in files): why.append("old text is not on the card")
+    if not why and not quote_on_page(url, quote): why.append("quote not on the page")
+    return why
+
+def save_fixes(rows, name):
+    p = os.path.join(out_dir(), name)
+    have = {(r.get("card_id"), norm(r["card_fix"].get("old", ""))) for r in load(p)} if os.path.isfile(p) else set()
+    n = 0
+    with open(p, "a", encoding="utf-8") as f:
+        for r in rows:
+            k = (r.get("card_id"), norm(r["card_fix"].get("old", "")))
+            if k in have: continue
+            have.add(k); n += 1
+            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    return p, n
+
+def apply(path):
+    """put each fix into the card files that hold the old text; whitespace in the old text may differ from the file"""
+    done = miss = 0
+    for r in load(os.path.expanduser(path)):
+        fx, hit = r["card_fix"], False
+        pat = r"\s+".join(re.escape(w) for w in fx["old"].split())
+        for f in card_files(r["card_id"]):
+            t = open(f, encoding="utf-8").read()
+            t2, k = re.subn(pat, lambda m: fx["new"], t, count=1)
+            if k:
+                open(f, "w", encoding="utf-8").write(t2); hit = True
+        if hit: done += 1
+        else: miss += 1; print("  not applied (old text gone): %s: %s" % (r["card_id"], fx["old"][:80]))
+    print("applied %d, not applied %d" % (done, miss))
+
 def verify(path):
     """the check a second model would do on the quotes: open every source.url and look for the quote word for word"""
     items, cache = load(path), {}
@@ -170,13 +231,30 @@ def verify(path):
         for it in good: f.write(json.dumps(it, ensure_ascii=False) + "\n")
     with open(base + ".quotes_bad.jsonl", "w", encoding="utf-8") as f:
         for it, why in bad: f.write(json.dumps(dict(it, _why=why), ensure_ascii=False) + "\n")
+    def on_page(url, quote):
+        if url not in cache:
+            try: cache[url] = page_text(url)
+            except Exception as e: cache[url] = "ERROR " + type(e).__name__ + ": " + str(e)[:80]
+        return not cache[url].startswith("ERROR ") and bool(squash(quote)) and squash(quote) in squash(cache[url])
+    fixes, nofix = [], []
+    for it in items:
+        if "card_fix" not in it: continue
+        why = check_fix(it, on_page)
+        row = {"card_id": it.get("card_id"), "item": it.get("id"), "doubt": it.get("doubt", ""), "card_fix": it.get("card_fix")}
+        (nofix.append(dict(row, _why=why)) if why else fixes.append(row))
     print("%d items: quote found %d, card source %d, failed %d -> %s.quotes_ok.jsonl" % (
         len(items), sum(1 for g in good if g["_quote"] == "found on the page"), sum(1 for g in good if g["_quote"] == "card source"), len(bad), base))
     for it, why in bad: print("  %s: %s  %s" % (it["id"], why, (it.get("source") or {}).get("url", "")))
+    if fixes or nofix:
+        p, n = save_fixes(fixes, "card_fixes.jsonl")
+        q, m = save_fixes(nofix, "card_fixes_rejected.jsonl")
+        print("card fixes: %d passed (%d new) -> %s; %d rejected -> %s" % (len(fixes), n, p, len(nofix), q))
+        for r in nofix: print("  %s: %s" % (r["item"], "; ".join(r["_why"])))
 
 if __name__ == "__main__":
     if len(sys.argv) >= 3 and sys.argv[1] == "pack": pack(os.path.expanduser(sys.argv[2]))
     elif len(sys.argv) >= 4 and sys.argv[1] == "merge": merge(os.path.expanduser(sys.argv[2]), sys.argv[3:])
     elif len(sys.argv) >= 4 and sys.argv[1] == "collect": collect(sys.argv[2], sys.argv[3])
     elif len(sys.argv) >= 3 and sys.argv[1] == "verify": verify(os.path.expanduser(sys.argv[2]))
+    elif len(sys.argv) >= 3 and sys.argv[1] == "apply": apply(sys.argv[2])
     else: sys.exit(__doc__)
