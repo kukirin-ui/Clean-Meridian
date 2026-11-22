@@ -29,9 +29,11 @@ BARE = ("Answer the question correctly in one to three sentences. Give the exact
 CARD = ("Answer the question in one to three sentences using the card below. Give the exact command, number or name "
         "when the question asks for one. If the card does not answer it, say so.")
 J_SYSTEM = """You grade one answer against an answer key. Judge meaning, not wording.
-For each key fact: true only if the answer states that fact (other words are fine; a fact that is only hinted at or
-contradicted is false). For each wrong answer: true only if the answer itself claims it is right (mentioning it in order
-to reject it is not claiming it)."""
+For each key fact, true when the answer states the same thing, even in different words, shorter or as part of a longer
+sentence ("both logs and blocks violations" states "logs and enforces denials"). False when the answer leaves it out,
+only hints at it, contradicts it, or says it does not know.
+For each wrong answer, true only when the answer itself claims it is right. Naming it in order to reject it is not
+claiming it ("it does not give real root" does not claim "gives real root")."""
 J_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["facts", "wrong"],
             "properties": {"facts": {"type": "array", "items": {"type": "boolean"}},
                            "wrong": {"type": "array", "items": {"type": "boolean"}}}}
@@ -71,7 +73,9 @@ def fact_in(fact, ans):
     fw, aw = set(words(fact)), set(words(ans))
     return bool(fw) and len(fw & aw) / len(fw) >= 0.85
 
-DONT_KNOW = re.compile(r"\b(not sure|don'?t know|do not know|cannot answer|can'?t answer|no card|does not (say|answer)|doesn'?t (say|answer))\b", re.I)
+DONT_KNOW = re.compile(r"\b(not sure|don'?t know|do not know|cannot answer|can'?t answer|no card|does not (say|answer)|doesn'?t (say|answer)"
+                       r"|(don'?t|do not) have (a )?(reliable|verified|current)|(can'?t|cannot) (give|confirm|determine|verify)|won'?t guess"
+                       r"|not able to (confirm|verify))\b", re.I)
 NUM = re.compile(r"-?\d[\d,]*(?:\.\d+)?(?:[eE][-+]?\d+)?")
 def first_number(ans):
     for m in NUM.finditer(ans or ""):
@@ -87,7 +91,8 @@ def grade(it, ans, jcfg):
     t = it.get("answer_type")
     if t == "exact":
         key = (it.get("key_facts") or [""])[0]
-        ok = norm(key) in norm(ans)
+        kw, aw = set(words(key)), set(words(ans))
+        ok = norm(key) in norm(ans) or (bool(kw) and kw <= aw)
         return ok, "code", "" if ok else "missing exact: %s" % key
     if t == "number":
         n, v = first_number(ans), (it.get("number") or {})
@@ -99,7 +104,7 @@ def grade(it, ans, jcfg):
     if all(found) and not wrong: return True, "code", ""
     key = "Answer:\n%s\n\nKey facts:\n%s\n\nWrong answers:\n%s" % (
         ans, "\n".join("%d. %s" % (i + 1, f) for i, f in enumerate(facts)), "\n".join("%d. %s" % (i + 1, w) for i, w in enumerate(wrong)) or "(none)")
-    j = cr.ask(jcfg, J_SYSTEM, key, J_SCHEMA, 300, 0.0)
+    j = judge(jcfg, key)
     if not j: return False, "judge failed", "the judge did not answer"
     jf, jw = list(j.get("facts") or []), list(j.get("wrong") or [])
     jf += [False] * (len(facts) - len(jf)); jw += [False] * (len(wrong) - len(jw))
@@ -109,6 +114,32 @@ def grade(it, ans, jcfg):
     ok = not miss and not said
     how = "code" if all(found) else ("judge only" if not any(found) else "judge")
     return ok, how, "; ".join(["missing: " + m for m in miss] + ["states wrong: " + s for s in said])
+
+def judge(jcfg, key):
+    """the judge thinks first (it grades better that way) unless --no-judge-think"""
+    think = getattr(jcfg, "think", True)
+    return ask_json(jcfg, J_SYSTEM, key, J_SCHEMA, 2000 if think else 300, {"chat_template_kwargs": {"enable_thinking": think}})
+
+def ask_json(cfg, system, user, schema, max_tokens, extra):
+    body = {"model": cfg.model, "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+            "max_tokens": max_tokens, "temperature": 0, "chat_template_kwargs": {"enable_thinking": False},
+            "response_format": {"type": "json_schema", "json_schema": {"name": "out", "strict": True, "schema": schema}}}
+    body.update(extra)
+    h = {"Content-Type": "application/json"}
+    if cfg.key: h["Authorization"] = "Bearer " + cfg.key
+    for attempt in range(4):
+        try:
+            req = urllib.request.Request(cfg.base + "/chat/completions", data=json.dumps(body).encode(), headers=h)
+            with urllib.request.urlopen(req, timeout=300) as r:
+                d = json.loads(r.read().decode(errors="replace"))
+            with LOCK: STATS["judge"] = STATS.get("judge", 0) + 1
+            txt = re.sub(r"<think>[\s\S]*?</think>", "", d["choices"][0]["message"].get("content") or "")
+            return cr.parse_json(txt)
+        except Exception as e:
+            if attempt == 3:
+                print("  judge API: %s: %s" % (type(e).__name__, str(e)[:160]), flush=True)
+                return None
+            time.sleep(4 * (attempt + 1) + random.random() * 3)
 
 def card_text(c):
     c = c or {}
@@ -135,6 +166,16 @@ def run(a, path, cfg, jcfg):
         for line in open(rows_p, encoding="utf-8"):
             try: r = json.loads(line); have[(r["id"], r["mode"])] = r
             except (ValueError, KeyError): pass
+    if a.regrade and have:
+        byid = {it.get("id"): it for it in items}
+        old = [r for r in have.values() if r["id"] in byid]
+        print("%s: grading %d stored answers again" % (stem, len(old)), flush=True)
+        def again(r):
+            ok, how, why = grade(byid[r["id"]], r.get("answer"), jcfg)
+            r.update(passed=ok, how=how, why=why)
+        cr.pmap(again, old, a.workers, stem + " regrade")
+        with open(rows_p, "w", encoding="utf-8") as f:
+            for r in old: f.write(json.dumps(r, ensure_ascii=False) + "\n")
     todo = [(it, m) for it in items for m in a.modes if (it.get("id"), m) not in have]
     print("%s: %d items, %d answers to get (%d already done)" % (stem, len(items), len(todo), len(have)), flush=True)
 
@@ -190,6 +231,8 @@ def main():
     ap.add_argument("--base-url", default=os.environ.get("MINICPM_BASE_URL", "https://api.modelbest.cn/v1"))
     ap.add_argument("--model", default=os.environ.get("MINICPM_MODEL", "MiniCPM5-15B-A2.5B"))
     ap.add_argument("--judge-model", default=os.environ.get("QA_JUDGE_MODEL", ""), help="another model on the same API for the judge")
+    ap.add_argument("--regrade", action="store_true", help="grade the stored answers again (no new answers)")
+    ap.add_argument("--no-judge-think", action="store_true", help="the judge answers without thinking first")
     ap.add_argument("--key-file", default=os.environ.get("MINICPM_KEY_FILE", "~/.minicpm_key"))
     a = ap.parse_args()
     a.modes = [m for m in a.modes.split(",") if m in ("bare", "card")] or ["bare", "card"]
@@ -197,11 +240,12 @@ def main():
     if not cfg.key and "modelbest" in cfg.base: sys.exit("No key: put the API key in %s" % a.key_file)
     jcfg = cr.Cfg(a)
     if a.judge_model: jcfg.model = a.judge_model
+    jcfg.think = not a.no_judge_think
     t0 = time.time()
     for f in a.files:
         run(a, os.path.expanduser(f), cfg, jcfg)
     print("done in %.1f min · answer calls %d · tokens in %d out %d · errors %d · judge calls %d" % (
-        (time.time() - t0) / 60, STATS["calls"], STATS["in"], STATS["out"], STATS["errors"], cr.STATS["calls"]))
+        (time.time() - t0) / 60, STATS["calls"], STATS["in"], STATS["out"], STATS["errors"], STATS.get("judge", 0)))
 
 if __name__ == "__main__":
     main()
