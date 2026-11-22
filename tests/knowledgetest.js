@@ -113,7 +113,7 @@ ok(p1.length && p1[0].area === "termux", "Parallel context puts a Termux card fi
 
 /* 6. forModel: 1..3 full cards sized to the model, never the library */
 const Q = "termux process completed signal 9 while building llama server";
-const plan = [[1, 1, 900], [3, 1, 1800], [7, 2, 2200], [14, 3, 2600], [70, 3, 2600], [0, 3, 2600]];
+const plan = [[1, 1, 3600], [3, 1, 3600], [7, 2, 3600], [14, 3, 3600], [70, 3, 3600], [0, 3, 3600]];   /* CARD_CHARS: whole cards for every size */
 plan.forEach(([b, k, chars]) => {
   const f = K.forModel(Q, b);
   const blocks = f.text.split("\n--- CARD ").slice(1);

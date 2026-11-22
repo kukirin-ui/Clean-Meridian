@@ -211,7 +211,7 @@ def checks(c, d):
     written = " ".join([q, " ".join(d.get("also_asked") or []), ans, how, " ".join(d.get("sources") or [])])
     added = sorted(t for t in tokens(written) if t not in body)
     if added: bad.append("not in the card: " + ", ".join(added[:8]))
-    urls = set(norm(u) for u in re.findall(r"https?://[^\s<>\"')\];,]+", c["body"]))
+    urls = set(norm(u) for u in re.findall(r"https?://[^\s<>\"')\];,]+", c["body"]) if not re.match(r"https?://(127\.|localhost|0\.0\.0\.0)", u))   # a local server in a step is not a source
     has_src = re.search(r"^- \*\*Sources?:\*\*|^## Sources?\b", c["body"], re.M)
     if not has_src:
         given = norm(" ".join(d.get("sources") or []))

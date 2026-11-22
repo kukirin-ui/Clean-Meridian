@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""card_rewrite.py - an online model rewrites every card of Meridian's knowledge pack, the same way for all of them:
+"""card_rewrite.py - how a fix or reference card is rewritten (tools/card_fix.py runs it):
 
   # A1. <the card's title, unchanged>
   - **Question:** the question the card answers, as a user types it
@@ -11,30 +11,19 @@
   - **Why it works:**
   - **How we know:** how this answer was reached (tests, proof, who fixed it), or "Not recorded in the card."
   - **Sources:** every URL and document the card cites, or UNFILLED
+  - **Open:** a gap or contradiction the card's own text cannot settle (only when there is one)
   <the card's record lines, unchanged: Used, Fixed by, Proof, Tested, Kind, Branch, As of, Source check, and ## sections>
 
-Fix and reference cards (359) are rewritten whole. Method recipes (139, already in sections) get the same Question, Answer,
-How we know and Sources added at the end (tools/card_review.py does that part), so their tested procedure stays as written.
-
-Nothing is lost and nothing is added, checked in code before any review: every command, flag, path, version, number and
-URL of the old card must be in the new one, and anything in the new one must come from the old one. Then the model reviews
-its own rewrite against the old card (dropped, added, changed meaning, clearer?). Passing cards go to ok/, the rest to
-owner/ with the reasons. Nothing in the repository changes until "accept".
-
-Run in Termux from the repository (python3, the key in ~/.minicpm_key):
-  python3 tools/card_rewrite.py plan
-  python3 tools/card_rewrite.py all --limit 20      a trial first
-  python3 tools/card_rewrite.py all                every card (run it again after a cut-off: only what is missing is asked)
-  python3 tools/card_rewrite.py accept             ok/ cards into knowledge/pack/reviewed/, pack rebuilt; then git diff
-Output: ~/meridian-train/rewrite/ (ok/, owner/, report.md). Standard library only.
+The prompts for the writer and the reviewer, and the checks in code: every command, flag, path, version, number and URL
+of the old card must be in the new one, and anything in the new one must come from the old one.
 """
-import argparse, os, re, sys, time
+import os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import card_review as cr  # noqa: E402  (cards, API, files, tokens, accept)
+import card_review as cr  # noqa: E402  (tokens, sizes, clean_line)
 
 KEEP = {"Kind", "Branch", "As of", "Source check", "Used", "Fixed by", "Proof", "Tested", "Proposed category", "Measured",
-        "Measured command", "Note", "Area", "Status", "Device", "Version", "Date"}   # record lines: copied as they are
+        "Measured command", "Note", "Area", "Status", "Device", "Version", "Date", "Written by"}   # record lines: copied as they are
 
 W_SCHEMA = {"type": "object", "additionalProperties": False,
             "required": ["question", "also_asked", "answer", "problem", "symptoms", "steps", "verify", "why", "how_we_know", "sources", "doubts"],
@@ -60,8 +49,11 @@ Fields, in English:
 - how_we_know: how this answer was reached, only from what the card records (Tested, Proof, Fixed by, Used, measured
   numbers, sources). If it records none of that: Not recorded in the card.
 - sources: every URL and named document the card cites, exactly. None: an empty list.
-- doubts: anything in the card that looks wrong, outdated, contradictory or cut off. Write it here; never "fix" it in the
-  card. Empty list when nothing.
+- doubts: where the card contradicts itself, is cut off or leaves out a caution the user needs. When the card's own text
+  settles it (its measured numbers show which value is fastest, its own steps show which flag does what), write the
+  fields the way the card's evidence says and leave it out of doubts. What the card cannot settle goes here, as a short
+  caution for the user ("The card does not say which user this needs; check `pm list users` first."), at most 2.
+  Nothing about the card's sources or layout. Empty list when nothing.
 
 Hard rules: every command, flag, path, package, version, number and URL of the card must appear in your fields, written
 exactly the same. Add none that the card does not have. Do not merge two commands into one or split one into two."""
@@ -69,8 +61,9 @@ exactly the same. Add none that the card does not have. Do not merge two command
 R_SYSTEM = """You review a rewrite of one knowledge card. You get the OLD card and the NEW card. Judge the new one against the
 old one only.
 The NEW card always has a layout the old one lacks: Question, Also asked as, Answer, Problem, Symptoms, numbered Steps,
-Verify, Why it works, How we know, Sources. Those headings, the question and its other phrasings, an Answer that sums up
-the old card's own fix, steps that were prose and are now numbered, and "Not recorded in the card" are expected: never
+Verify, Why it works, How we know, Sources, Open. Those headings, the question and its other phrasings, an Answer that sums up
+the old card's own fix, steps that were prose and are now numbered, "Not recorded in the card", and an Open line that warns about a gap or a
+contradiction in the old card are expected: never
 list them as added and never count them against clarity. The lines after Sources (Kind, Status, Source check...) and any
 ## sections are copied unchanged from the old card.
 - dropped: every fact, step, command, flag, number, condition or warning of the old card that the new one lost. [] if none.
@@ -118,7 +111,8 @@ def render(c, d):
           ["- **Steps:**"] + ["  %d. %s" % (i + 1, re.sub(r"^\d+[.)]\s*", "", s)) for i, s in enumerate(steps)] + \
           (["- **Verify:** " + L(d.get("verify"))] if L(d.get("verify")) else []) + \
           (["- **Why it works:** " + L(d.get("why"))] if L(d.get("why")) else []) + \
-          ["- **How we know:** " + (L(d.get("how_we_know")) or cr.NOT_RECORDED), "- **Sources:** " + ("; ".join(src) or "UNFILLED")]
+          ["- **How we know:** " + (L(d.get("how_we_know")) or cr.NOT_RECORDED), "- **Sources:** " + ("; ".join(src) or "UNFILLED")] + \
+          (["- **Open:** " + " ".join(L(x) for x in d["doubts"][:2])] if [x for x in (d.get("doubts") or []) if L(x)] else [])
     return "\n".join(out + ([keep] if keep else []) + (["", sec] if sec else [])).rstrip()
 
 def checks(c, d):
@@ -149,124 +143,3 @@ def checks(c, d):
     if re.search(r"[čćšđžČĆŠĐŽ]", written) and not re.search(r"[čćšđžČĆŠĐŽ]", c["body"]): bad.append("not English (Croatian letters)")
     if cr.compact_len("fix", new) > cr.CARD_CHARS: bad.append("over %d characters for a model" % cr.CARD_CHARS)
     return bad
-
-# --------------------------------------------------------------------------------------------- stages
-def is_method(c): return c["kind"] == "method"
-
-def stage_draft(cfg, a, out, cards):
-    path = os.path.join(out, "drafts.jsonl"); have = cr.jl_read(path)
-    todo = [c for c in cards if not (c["id"] in have and have[c["id"]].get("sha") == c["sha"])]
-    def one(c):
-        if is_method(c):
-            sysmsg, schema, keys, tok = cr.D_SYSTEM, cr.D_SCHEMA, cr.D_SCHEMA["required"], a.tokens
-            user = "The card (a method recipe, id %s):\n\n%s" % (c["id"], c["body"])
-        else:
-            sysmsg, schema, keys, tok = W_SYSTEM, W_SCHEMA, W_SCHEMA["required"], a.tokens * 2
-            user = "The card (id %s, %s):\n\n%s" % (c["id"], c["status"], c["body"])
-        d = cr.ask(cfg, sysmsg, user, schema, tok, 0.2)
-        if d: cr.jl_append(path, dict(id=c["id"], sha=c["sha"], **{k: d.get(k) for k in keys}))
-    print("draft: %d cards" % len(todo)); cr.pmap(one, todo, a.workers, "draft")
-
-def stage_check(a, out, cards):
-    drafts = cr.jl_read(os.path.join(out, "drafts.jsonl")); path = os.path.join(out, "checked.jsonl"); have = cr.jl_read(path)
-    n = 0
-    for c in cards:
-        d = drafts.get(c["id"])
-        if not d or d.get("sha") != c["sha"] or (c["id"] in have and have[c["id"]].get("sha") == c["sha"]): continue
-        cr.jl_append(path, {"id": c["id"], "sha": c["sha"], "fixed": cr.checks(c, d) if is_method(c) else checks(c, d)}); n += 1
-    print("check: %d checked" % n)
-
-def stage_review(cfg, a, out, cards):
-    drafts, checked = cr.jl_read(os.path.join(out, "drafts.jsonl")), cr.jl_read(os.path.join(out, "checked.jsonl"))
-    path = os.path.join(out, "reviewed.jsonl"); have = cr.jl_read(path)
-    todo = [c for c in cards if c["id"] in checked and checked[c["id"]].get("sha") == c["sha"] and not checked[c["id"]]["fixed"]
-            and not (c["id"] in have and have[c["id"]].get("sha") == c["sha"])]
-    def one(c):
-        d = drafts[c["id"]]
-        if is_method(c):
-            head = "\n".join(["Question: " + cr.clean_line(d["question"]), "Answer: " + cr.clean_line(d["answer"]),
-                              "How we know: " + cr.clean_line(d["how_we_know"]), "Sources: " + ("; ".join(d.get("sources") or []) or "(none)")])
-            r = cr.ask(cfg, cr.R_SYSTEM, "THE CARD (id %s):\n\n%s\n\nTHE HEADER:\n%s" % (c["id"], c["body"], head), cr.R_SCHEMA, 700, 0.0)
-            if r: cr.jl_append(path, dict(id=c["id"], sha=c["sha"], method=True, **{k: r.get(k) for k in cr.R_SCHEMA["required"]}))
-        else:
-            r = cr.ask(cfg, R_SYSTEM, "OLD CARD (id %s):\n\n%s\n\nNEW CARD:\n\n%s" % (c["id"], c["body"], render(c, d)), R_SCHEMA, 900, 0.0)
-            if r: cr.jl_append(path, dict(id=c["id"], sha=c["sha"], **{k: r.get(k) for k in R_SCHEMA["required"]}))
-    print("review: %d cards" % len(todo)); cr.pmap(one, todo, a.workers, "review")
-
-def verdict(c, checked, reviewed):
-    k, r = checked.get(c["id"]), reviewed.get(c["id"])
-    if not k or k.get("sha") != c["sha"]: return None, ["not drafted yet"]
-    if k["fixed"]: return False, k["fixed"]
-    if not r or r.get("sha") != c["sha"]: return None, ["not reviewed yet"]
-    if r.get("method"): return cr.verdict(c, checked, reviewed)
-    why = []
-    if r.get("dropped"): why.append("reviewer: dropped: " + "; ".join(r["dropped"][:5]))
-    if r.get("added"): why.append("reviewer: added: " + "; ".join(r["added"][:5]))
-    if not r.get("same_meaning"): why.append("reviewer: the meaning changed")
-    if not r.get("clearer"): why.append("reviewer: not clearer than the old card")
-    if not r.get("answer_specific"): why.append("reviewer: the answer is vague")
-    if (r.get("score") or 0) < 4: why.append("reviewer score %s: %s" % (r.get("score"), cr.clean_line(r.get("reason"))[:200]))
-    return (not why), why
-
-def stage_report(a, out, cards):
-    drafts, checked, reviewed = (cr.jl_read(os.path.join(out, f)) for f in ("drafts.jsonl", "checked.jsonl", "reviewed.jsonl"))
-    for sub in ("ok", "owner"):
-        cr.shutil.rmtree(os.path.join(out, sub), ignore_errors=True); os.makedirs(os.path.join(out, sub))
-    ok, owner, waiting, count, doubts, reasons = [], [], 0, {}, [], []
-    for c in cards:
-        good, why = verdict(c, checked, reviewed)
-        d = drafts.get(c["id"])
-        if d and d.get("sha") == c["sha"] and d.get("doubts"): doubts.append((c["id"], d["doubts"]))
-        if good is None: waiting += 1; continue
-        text = cr.block(c, d) if is_method(c) else render(c, d)
-        if good:
-            ok.append(c["id"]); open(os.path.join(out, "ok", c["id"] + ".md"), "w", encoding="utf-8").write(text + "\n")
-        else:
-            owner.append(c["id"]); reasons.append((c["id"], why))
-            for w in why: k = re.sub(r":.*", "", w.replace("reviewer: ", "reviewer ", 1)); count[k] = count.get(k, 0) + 1
-            open(os.path.join(out, "owner", c["id"] + ".md"), "w", encoding="utf-8").write(
-                "<!-- why it is here: " + " | ".join(why).replace("--", "- -") + " -->\n" + text + "\n")
-    L = ["# Card rewrite report", "", "Cards: %d. Passed (ok/): %d. For the owner (owner/): %d. Not done yet (run all again): %d." % (len(cards), len(ok), len(owner), waiting), "",
-         "Accept ok/: python3 tools/card_rewrite.py accept. An owner/ card starts with its reasons; fix it and accept it with --ids <id>.", "",
-         "## Why cards went to the owner"] + ["- %s: %d" % kv for kv in sorted(count.items(), key=lambda kv: -kv[1])] + \
-        ["", "## Each owner card"] + ["- %s: %s" % (i, " | ".join(cr.clean_line(w)[:300] for w in ws)) for i, ws in reasons] + \
-        ["", "## Doubts the model found in the cards (%d cards; nothing was changed for them)" % len(doubts)] + \
-        ["- %s: %s" % (i, " / ".join(cr.clean_line(x) for x in ds)) for i, ds in doubts]
-    open(os.path.join(out, "report.md"), "w", encoding="utf-8").write("\n".join(L) + "\n")
-    print("\n".join(L[:3]) + "\nreport: " + os.path.join(out, "report.md"))
-
-def main():
-    ap = argparse.ArgumentParser(description="Rewrite every Meridian card into question, answer, steps, how we know and sources")
-    ap.add_argument("stage", choices=["plan", "draft", "check", "review", "report", "all", "accept", "stats"])
-    ap.add_argument("--out", default="~/meridian-train/rewrite")
-    ap.add_argument("--only", default="", help="comma list of card ids, or a prefix ending in * (e.g. a*)")
-    ap.add_argument("--limit", type=int, default=0, help="only the first N cards (a trial)")
-    ap.add_argument("--ids", default="", help="accept: these ids (from ok/ or owner/) instead of every ok/ card")
-    ap.add_argument("--workers", type=int, default=6)
-    ap.add_argument("--tokens", type=int, default=1200, help="max tokens for a header; a whole card gets twice that")
-    ap.add_argument("--base-url", default=os.environ.get("MINICPM_BASE_URL", "https://api.modelbest.cn/v1"))
-    ap.add_argument("--model", default=os.environ.get("MINICPM_MODEL", "MiniCPM5-15B-A2.5B"))
-    ap.add_argument("--key-file", default=os.environ.get("MINICPM_KEY_FILE", "~/.minicpm_key"))
-    a = ap.parse_args()
-    out = os.path.expanduser(a.out); os.makedirs(out, exist_ok=True)
-    cards = cr.load_cards()
-    if a.only:
-        want = [x.strip() for x in a.only.split(",") if x.strip()]
-        cards = [c for c in cards if any(c["id"] == w or (w.endswith("*") and c["id"].startswith(w[:-1])) for w in want)]
-    if a.limit: cards = cards[:a.limit]
-    cfg = cr.Cfg(a); t0 = time.time()
-    if a.stage in ("draft", "review", "all") and not cfg.key and "modelbest" in cfg.base: sys.exit("no API key in " + a.key_file)
-    if a.stage == "plan":
-        fix = sum(1 for c in cards if not is_method(c))
-        print("Cards: %d (%d rewritten whole, %d method recipes get the header). Calls: up to %d." % (len(cards), fix, len(cards) - fix, 2 * len(cards)))
-        print("Nothing in the repository changes until: python3 tools/card_rewrite.py accept"); return
-    if a.stage == "stats": return cr.stage_stats(out)
-    if a.stage == "accept": return cr.stage_accept(a, out, cards)
-    if a.stage in ("draft", "all"): stage_draft(cfg, a, out, cards)
-    if a.stage in ("check", "all"): stage_check(a, out, cards)
-    if a.stage in ("review", "all"): stage_review(cfg, a, out, cards)
-    if a.stage in ("report", "all"): stage_report(a, out, cards)
-    print("done in %.1f min · calls %d · tokens in %d out %d · errors %d" % ((time.time() - t0) / 60, cr.STATS["calls"], cr.STATS["in"], cr.STATS["out"], cr.STATS["errors"]))
-
-if __name__ == "__main__":
-    main()
