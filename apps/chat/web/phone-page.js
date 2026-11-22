@@ -32,7 +32,42 @@
   /* 2.6.58: Core is the suite's one telemetry reader (tlm.phone, core-telemetry.js); this page reads the sensors itself only
      when Core does not publish (an older Core, or its helper is off). The phone's name is read once. */
   function tlm() { return window.MeridianTelemetry ? MeridianTelemetry.fresh() : null; }
-  function zonesNow() { var d = tlm(); return d && d.zones ? d.zones.map(function (z) { return [z.n, z.t, z.type]; }) : ((pg.core && pg.core.zones) || []); }
+  function zonesNow() {
+    var d = tlm(); if (d && d.zones) return d.zones.map(function (z) { return [z.n, z.t, z.type]; });
+    if (pg.core && pg.core.zones && pg.core.zones.length) return pg.core.zones;
+    return pg.local && Date.now() - pg.local.at < 30000 ? pg.local.zones : [];
+  }
+  /* 3.0.00: live readings follow the model. Off by default; while a model runs (or always, or only on this page, as the owner
+     picks in Tweaks) Chat asks Core to read every 10 s. Without Core it reads /sys/class/thermal itself (the same files and the
+     same app permission Termux would have, without taking Termux's job slot); phones that close those files show nothing then. */
+  var LIVE = [["model", "While a model runs"], ["always", "Always"], ["page", "Only on this page"]];
+  function liveMode() { var m = X.liveRead; return m === "always" || m === "page" ? m : "model"; }
+  function modelUp() { try { return !!(X.mesh && X.mesh.loaded) || (typeof anyRoleUp === "function" && anyRoleUp()); } catch (e) { return false; } }
+  function liveWanted() { var m = liveMode(); return xsheet === "phone" || m === "always" || (m === "model" && modelUp()); }
+  function readLocal() {
+    if (typeof sys !== "function") return;
+    var zs = [], miss = 0;
+    for (var i = 0; i < 96 && miss < 4; i++) {
+      var dir = "/sys/class/thermal/thermal_zone" + i + "/", ty = sys(dir + "type").trim();
+      if (!ty) { miss++; continue; }
+      miss = 0; var t = cel(sys(dir + "temp")); if (t != null) zs.push([ty, t]);
+    }
+    pg.local = { at: Date.now(), zones: zs };
+  }
+  /* Chat reads the files itself only when Core gives nothing: no Core, or Core silent for 8 s (helper off, older Core) */
+  function needLocal() {
+    if (tlm() || (pg.core && pg.core.zones && pg.core.zones.length)) return false;
+    return !hasCore() || Date.now() - (pg.liveSince || Date.now()) > 8000;
+  }
+  function liveTick() {
+    var on = liveWanted();
+    if (window.MeridianTelemetry) MeridianTelemetry.want(on);
+    if (!on || document.hidden) { pg.liveSince = 0; return; }
+    if (!pg.liveSince) pg.liveSince = Date.now();
+    /* Core gets 8 s to publish; without Core (or with Core silent) Chat reads the files itself */
+    if (needLocal()) readLocal();
+  }
+  setInterval(liveTick, 10000);
   function readCore(cb) {
     if (!hasCore() || pg.busy) { if (cb) cb(); return; }
     var viaCore = !!(window.MeridianTelemetry && (tlm() || Date.now() - (pg.t0 || (pg.t0 = Date.now())) < 8000));   /* Core gets 8 s to answer */
@@ -160,16 +195,20 @@
   }
   function sensHtml() { return (zonesNow()).map(function (z) { return '<span>' + esc(z[0]) + '</span><b>' + z[1] + ' °C</b>'; }).join(""); }
 
+  function liveHtml() {
+    return '<label class="x-muted" style="display:block;margin-top:10px">Live readings<select data-pglive="1">' + LIVE.map(function (o) { return '<option value="' + o[0] + '"' + (liveMode() === o[0] ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select></label>'
+      + '<p class="pg-note">Meridian Core reads the sensors; without Core, Chat reads the ones Android lets an app read.</p>';
+  }
   function deviceCard() {
     var name = deviceName(), t = temps(), p = (pg.core && pg.core.props) || {};
     if (!hasCore()) return card("phone", "This phone", "Names and sensors are read by Meridian Core.", "",
       '<p class="pg-note">Start Core\'s helper and this page shows the phone, its chip and every temperature sensor.</p>'
       + '<div class="x-btns"><button type="button" class="x-btn ghost" data-open-pkg="com.meridian.core">Open Meridian Core</button></div>'
-      + (t.batt != null ? '<div class="pg-temps">' + tempsHtml(t) + '</div>' : ''));
+      + '<div class="pg-temps" id="pgtemps">' + tempsHtml(t) + '</div>' + liveHtml());
     var n = (zonesNow()).length;
     return card("phone", '<span id="pgname">' + esc(name || "Reading…") + '</span>', '<span id="pgsoc">' + esc(name ? socName() + (p["ro.build.version.release"] ? " · Android " + p["ro.build.version.release"] : "") : "") + '</span>', "",
       '<div class="pg-temps" id="pgtemps">' + tempsHtml(t) + '</div>'
-      + '<details class="pg-d" data-pgopen="sens"' + (pg.open.sens ? " open" : "") + '><summary><small class="pg-note" style="margin:8px 0 0">All sensors (<span id="pgsensn">' + n + '</span>)</small></summary><div class="pg-sens" id="pgsens">' + sensHtml() + '</div></details>');
+      + '<details class="pg-d" data-pgopen="sens"' + (pg.open.sens ? " open" : "") + '><summary><small class="pg-note" style="margin:8px 0 0">All sensors (<span id="pgsensn">' + n + '</span>)</small></summary><div class="pg-sens" id="pgsens">' + sensHtml() + '</div></details>' + liveHtml());
   }
   function guardCard(side) {
     var g = guard(), s = g[side], t = temps(), heat = side === "heat";
@@ -522,6 +561,8 @@
   /* ---------- live numbers while the page is open (the inputs are not repainted) ---------- */
   function tick() {
     if (xsheet !== "phone" || document.hidden) return;
+    if (!pg.liveSince) pg.liveSince = Date.now();
+    if (needLocal() && Date.now() - ((pg.local && pg.local.at) || 0) > 4000) readLocal();
     readCore(function () {
       var t = temps(), r = readPhone(), el;
       if ((el = document.getElementById("pgtemps"))) el.innerHTML = tempsHtml(t);
@@ -542,10 +583,11 @@
 
   function wire() {
     clearInterval(pg.timer); pg.timer = 0;
-    if (window.MeridianTelemetry) MeridianTelemetry.want(xsheet === "phone");   /* Core reads the phone only while a page shows it */
+    liveTick();   /* Core reads the phone while this page is open, and as Tweaks > live readings says when it is closed */
     if (xsheet === "fit") { var bk = document.getElementById("pgback"); if (bk) bk.onclick = function () { xsheet = "phone"; paint(); }; return; }
     if (xsheet !== "phone") return;
     pg.timer = setInterval(tick, 2000);
+    Array.prototype.forEach.call(document.querySelectorAll("[data-pglive]"), function (el) { el.onchange = function () { X.liveRead = el.value; saveX(); liveTick(); }; });
     var q = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
     q("[data-pgsec]").forEach(function (b) { b.onclick = function () { X.tweaksSec = b.getAttribute("data-pgsec"); saveX(); paint(); var sh = document.querySelector(".x-sheet.pg"); if (sh) sh.scrollTop = 0; var on = document.querySelector('[data-pgsec].on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: "nearest", inline: "center" }); }; });
     if (window.TweaksPro && !pickSend) TweaksPro.wire(sec(), paint, llamaModel());

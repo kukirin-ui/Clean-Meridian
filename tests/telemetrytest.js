@@ -5,6 +5,7 @@ const path = require("path"), { chromium } = require("playwright"), { launchOpts
 const ROOT = path.resolve(__dirname, ".."); let fails = 0;
 const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x !== undefined && x !== "" ? "  | " + x : "")); if (!c) fails++; };
 const CORE = () => {
+  try { localStorage.setItem("m-prefs", JSON.stringify({ motion: "off", level: "low", showcase: "off" })); } catch (e) { }   /* 3.0.00: a software-drawn living background can starve a slow test machine */
   const T = window.__tlm = { asks: [], shell: [] };
   const data = () => ({ at: Date.now(), zones: [{ n: "CPU", t: 51.5, type: 0 }, { n: "GPU", t: 44.2, type: 1 }, { n: "BAT", t: 33.6, type: 2 }, { n: "AP", t: 47.1, type: 13 }], cpu: 51.5, gpu: 44.2, battery: 33.6 });
   window.MeridianWork = { available: () => "1", cancel: () => "ok", start: (kind, id, json) => { if (kind === "phone") T.asks.push(JSON.parse(json).on); return "ok"; } };
