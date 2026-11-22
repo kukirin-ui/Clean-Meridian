@@ -76,7 +76,11 @@ function fakes() {
     await p.click('#mkb [data-mkh=""]');
     await search("m11"); await p.click("#mkb .mkit"); await p.waitForTimeout(200);
     const card = await p.evaluate(() => document.querySelector("#mkb .mkcard").innerText);
-    ok(/Change the theme/.test(card) && /Verify:/.test(card) && /Inbox: unreviewed|Inbox: nepregledano/.test(card), app + ": a card opens with Steps, Verify and the inbox note");
+    ok(/Change the theme/.test(card) && /Verify:/.test(card) && !/Inbox: unreviewed|Inbox: nepregledano/.test(card), app + ": a code-checked Meridian card (M11, proven) opens with Steps and Verify, no inbox note");
+    await p.click("#mkb [data-mkback]");
+    await search("t16"); await p.click("#mkb .mkit"); await p.waitForTimeout(200);
+    const card2 = await p.evaluate(() => document.querySelector("#mkb .mkcard").innerText);
+    ok(/Verify:/.test(card2) && /Inbox: unreviewed|Inbox: nepregledano/.test(card2), app + ": an inbox card (T16) opens with Verify and the inbox note");
     const nCalls = await p.evaluate(() => window.__mf.calls.length);
     await p.click("#mkb [data-mkcopy]"); await p.waitForTimeout(100);
     const cc = await p.evaluate(n => window.__mf.calls.slice(n).map(c => c.bridge + "." + c.method).join(","), nCalls);
