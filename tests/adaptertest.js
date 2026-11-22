@@ -1,0 +1,63 @@
+/* LoRA adapters and training data in Chat (3.0.00). Two checks:
+   1. a base with two adapters: the load script parses (bash -n), loads them with --lora-init-without-apply, and retries
+      without them; a failed command coming back is the fixer's turn and its request names the fixer adapter at scale 1,
+      a normal message gets the plain base.
+   2. training data: answers are logged with their job and outcome; the export (run by real bash in a temporary HOME)
+      writes chat-format JSONL per job, failed fixer answers left out.
+   node tests/adaptertest.js */
+const fs = require("fs"), os = require("os"), path = require("path"), { execFileSync } = require("child_process");
+const { chromium } = require("playwright");
+const { launchOpts } = require("./chrome");
+const { chatSeed, model } = require("./chatseed");
+const ROOT = path.resolve(__dirname, "..");
+let fails = 0;
+const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " + String(x).slice(0, 200).replace(/\n/g, " ") : "")); if (!c) fails++; };
+const HOME = fs.mkdtempSync(path.join(os.tmpdir(), "mhome-"));
+const DIR = "/data/data/com.termux/files/home/models/";
+
+(async () => {
+  const b = await chromium.launch(launchOpts({ args: ["--allow-file-access-from-files"] }));
+  const p = await b.newPage();
+  await p.exposeFunction("__runSh", cmd => {
+    try { return { done: true, code: 0, out: execFileSync("bash", ["-c", cmd], { env: Object.assign({}, process.env, { HOME }), encoding: "utf8" }) }; }
+    catch (e) { return { done: true, code: e.status, out: String(e.stdout || "") + String(e.stderr || "") }; }
+  });
+  await p.addInitScript({ path: path.join(__dirname, "bridges.js") });
+  await p.addInitScript(() => { try { localStorage.setItem("m-prefs", JSON.stringify({ motion: "off", level: "low", showcase: "off" })); } catch (e) { }
+    window.__mf.over["MeridianPhone.startJob"] = function (cmd) { window.__lj = {}; window.__runSh(cmd).then(function (r) { window.__lj = r; }); return "ok"; };
+    window.__mf.over["MeridianPhone.jobStatus"] = function () { return JSON.stringify(window.__lj || {}); }; });
+  const base = model("q2", "Qwen 2B", 2); base.file = DIR + "Qwen3.5-2B-Q4_K_M.gguf";
+  await p.addInitScript(chatSeed, { x: { choice: "local", web: "off", mesh: { on: true, models: [base],
+    adapters: [{ file: DIR + "Qwen3.5-2B.fixer.lora.gguf", slot: "fixer" }, { file: DIR + "Qwen3.5-2B.worker.lora.gguf", slot: "worker" }, { file: DIR + "Other-4B.fixer.lora.gguf", slot: "fixer" }] } } });
+  await p.goto("file://" + path.join(ROOT, "out/assets/www/index.html")); await p.waitForTimeout(900);
+
+  /* 1 */
+  const r1 = await p.evaluate(() => {
+    const m = meshModels()[0], sc = meshScript(m);
+    m.loraIds = {}; m.loraIds[meshAdapters(m)[0].file] = 0; m.loraIds[meshAdapters(m)[1].file] = 1;
+    return { sc: sc, n: meshAdapters(m).length, fixer: loraFor(m, turnRole("Output of `make` (exit 2):\nerror")), worker: turnRole("Output of `ls` (exit 0):\nx"), chat: loraFor(m, turnRole("hello")) };
+  });
+  let syntax = "ok"; try { execFileSync("bash", ["-n"], { input: r1.sc }); } catch (e) { syntax = String(e.stderr); }
+  ok(syntax === "ok" && r1.n === 2 && /--lora-init-without-apply --lora \$LORA/.test(r1.sc) && /LF="--lora-init-without-apply/.test(r1.sc) && /started without them/.test(r1.sc)
+    && JSON.stringify(r1.fixer) === '[{"id":0,"scale":1},{"id":1,"scale":0}]' && r1.worker === "worker" && r1.chat === null,
+    "load script loads the base's 2 adapters (not the other base's) and can retry without; fixer turn → fixer adapter; chat → plain base",
+    syntax !== "ok" ? syntax : JSON.stringify({ n: r1.n, fixer: r1.fixer, worker: r1.worker, chat: r1.chat }));
+
+  /* 2 */
+  await p.evaluate(() => {
+    localStorage.removeItem(TRAIN_KEY);
+    trainLog({ t: 1, role: "fixer", prompt: "CHECK FAILED x", reply: "fix A", outcome: null }); trainOutcome(false);
+    trainLog({ t: 2, role: "fixer", prompt: "CHECK FAILED y", reply: "fix B \"quoted\" 'single'", outcome: null }); trainOutcome(true);
+    trainLog({ t: 3, role: "chat", prompt: "hello", reply: "hi", outcome: "unknown" });
+    trainExport();
+  });
+  await p.waitForTimeout(2500);
+  const dir = path.join(HOME, "meridian-train"), files = fs.existsSync(dir) ? fs.readdirSync(dir).sort() : [];
+  const fx = files.find(f => /^train_fixer_/.test(f)), rows = fx ? fs.readFileSync(path.join(dir, fx), "utf8").trim().split("\n").map(JSON.parse) : [];
+  ok(files.length === 2 && rows.length === 1 && rows[0].messages[1].content === "fix B \"quoted\" 'single'" && rows[0].outcome === "pass",
+    "export writes chat-format JSONL per job; only the fixer answer that passed", files.join(",") + " " + rows.length);
+
+  await b.close(); fs.rmSync(HOME, { recursive: true, force: true });
+  console.log(fails ? fails + " failed" : "all passed");
+  process.exit(fails ? 1 : 0);
+})();

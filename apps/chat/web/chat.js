@@ -847,6 +847,7 @@ function xsheetHtml() {
     '<p class="x-muted">Sent with every message in every chat. Projects can add their own.</p><textarea id="xinst" rows="7" placeholder="For example: answer in Croatian, keep it short, show commands in code blocks.">' + esc(X.instructions || "") + '</textarea>'
     + '<label class="x-muted">Tone</label><select id="xtone"><option value="">Default</option>' + ["Short and direct", "Friendly", "Formal", "Teacher"].map(function (t) { return '<option' + (X.tone === t ? " selected" : "") + '>' + t + '</option>'; }).join("") + '</select>'
     + '<label class="x-toggle"><span><b>Me mode</b><small>Your message is your permission: termux commands in the answer run at once. Deleting, flashing, rebooting and pushes still wait for one tap. Off when web results or files are in the turn.</small></span><input type="checkbox" id="xme"' + (X.me ? " checked" : "") + '></label>'
+    + '<div class="x-btns"><button type="button" class="x-btn ghost" id="xtrainexp">Export training data (' + trainAll().length + ')</button></div>'
     + '<label class="x-toggle"><span><b>ICM headings</b><small>Answer under Inputs, Process, Outputs</small></span><input type="checkbox" id="xicm"' + (X.icm ? " checked" : "") + '></label>'
     + '<div class="x-btns"><button type="button" class="x-btn" id="xinstsave">Save</button></div>');
   if (xsheet === "memory") return sheetWrap("Memory",
@@ -1550,6 +1551,7 @@ function runTermux(job, auto) {
       const code = st && st.code != null ? st.code : "?";
       draft = "Output of `" + label + "` (exit " + code + "):\n```\n" + out + "\n```\nContinue with this output.";
       meFromRun = true;
+      trainOutcome(String(code) === "0" && !/CHECK FAILED/.test(out));
       xShown = "Ran in Termux: " + label + " (exit " + code + ")";
       doSend();
     }, 500);
@@ -1697,6 +1699,7 @@ function coreAnswer(req, who, cfg, lm) {
   const base = /^http:\/\/(127\.0\.0\.1|localhost):\d+/.test(req.baseUrl || "") ? String(req.baseUrl).replace(/\/+$/, "") : "http://127.0.0.1:8080/v1";
   const n = lm ? Number(meshTuneFor(lm).n) || 0 : 0;
   const body = { model: req.model || "local", messages: req.messages, stream: false };
+  const lora = loraFor(lm, curRole); if (lora) body.lora = lora;
   if (n > 0) body.max_tokens = n;
   corePending(corePending().concat([{ id: id, chat: view.id, model: (lm && lm.name) || req.model || "Local model", ts: Date.now() }]).slice(-20));
   if (MeridianWork.start("http", id, JSON.stringify({ url: base + "/chat/completions", body: JSON.stringify(body) })) !== "ok") {
@@ -1991,6 +1994,59 @@ const MAIN_PORT = 8080;
 function killPort(port, sig) { return 'for p in $(pgrep -x llama-server); do tr "\\0" " " < /proc/$p/cmdline | grep -q -- "--port ' + port + ' " && kill ' + (sig ? sig + " " : "") + '$p; done\n'; }
 /* o (optional): { port, tu, log, kill, noMm } - the reader passes its own port, settings and log; the main model keeps
    the old behaviour (stop every llama-server first) unless a reader is running, then only the one on 8080 stops */
+/* ---------- 3.0.00 LoRA adapters: one base model, an adapter per job, picked per request ----------
+   A file named <base file name without .gguf and quant>.<slot>.lora.gguf in the models folders belongs to that base.
+   llama-server loads every adapter of the base with --lora-init-without-apply (all at scale 0, so a request without a
+   "lora" field is the plain base) and each request names the one it wants. If the adapters do not load (wrong base, bad
+   file), the server starts without them and says so: the model never stays down because of an adapter. */
+const ADAPTER_SLOTS = {
+  chat:   { purpose: "talks with the owner in Chat; Meridian's own voice and rules", from: "owner turns the owner moved on from" },
+  fixer:  { purpose: "finds the cause and fixes only the broken part (failed checks, failed commands, errors)", from: "a failed check or command, the fix, and the check that passed after it" },
+  worker: { purpose: "does the task with commands and files and checks the result", from: "commands and files that ran with exit 0 or passed the sandbox check" },
+  judge:  { purpose: "decides whether an answer or a fix is right", from: "fixes that passed or failed, Grok-verified Q&A" },
+  cards:  { purpose: "writes and repairs library cards (Question, Answer, steps, verify, sources)", from: "Grok card_fix rows that passed, reviewed cards" }
+};
+function adapterBaseKey(file) { return String(file || "").replace(/^.*\//, "").replace(/\.gguf$/i, "").replace(/[-_.](i?q\d[\w]*|f16|bf16|f32)$/i, "").toLowerCase(); }
+/* the adapters found by the last full scan for this base, in a fixed order (the order the server gets them) */
+function meshAdapters(m) {
+  const key = adapterBaseKey(m && m.file); if (!key) return [];
+  return (X.mesh.adapters || []).filter(function (a) { return a.file && adapterBaseKey(a.base) === key || String(a.file).replace(/^.*\//, "").toLowerCase().indexOf(key + ".") === 0; })
+    .sort(function (a, b) { return a.file < b.file ? -1 : 1; });
+}
+/* the "lora" field for one request: the role's adapter at scale 1, the others 0; null = the plain base */
+function loraFor(m, role) {
+  if (!m || !m.loraIds || !role) return null;
+  const a = meshAdapters(m).find(function (x) { return x.slot === role; });
+  if (!a || m.loraIds[a.file] == null) return null;
+  return Object.keys(m.loraIds).map(function (f) { return { id: m.loraIds[f], scale: f === a.file ? 1 : 0 }; });
+}
+/* which job this turn is: a failed check or command coming back is the fixer's, other command output is the worker's */
+function turnRole(text) {
+  const t = String(text || "");
+  if (/^Output of `/.test(t)) return /CHECK FAILED|\(exit [1-9]\d*\)/.test(t) ? "fixer" : "worker";
+  return "chat";
+}
+let curRole = "chat";
+/* training data: every answer with its job and, for commands and files, how it ended (pass = exit 0 or check passed).
+   Last 500 kept; Instructions › Export training data writes them as chat-format JSONL per job to Download/meridian-train. */
+const TRAIN_KEY = "meridian-train";
+function trainAll() { try { return JSON.parse(localStorage.getItem(TRAIN_KEY) || "[]"); } catch (e) { return []; } }
+function trainLog(row) { try { const a = trainAll(); a.push(row); localStorage.setItem(TRAIN_KEY, JSON.stringify(a.slice(-500))); } catch (e) { } }
+function trainOutcome(pass) { try { const a = trainAll(); for (let i = a.length - 1; i >= 0; i--) { if (a[i].outcome == null) { a[i].outcome = pass ? "pass" : "fail"; break; } } localStorage.setItem(TRAIN_KEY, JSON.stringify(a)); } catch (e) { } }
+function trainExport() {
+  const a = trainAll(), by = {};
+  a.forEach(function (r) {
+    if ((r.role === "fixer" || r.role === "worker") && r.outcome !== "pass") return;   /* only what worked teaches */
+    (by[r.role] = by[r.role] || []).push(JSON.stringify({ messages: [{ role: "user", content: r.prompt }, { role: "assistant", content: r.reply }], role: r.role, outcome: r.outcome || "unknown", model: r.model || "", t: r.t }));
+  });
+  const roles = Object.keys(by); if (!roles.length) { toast("No training data yet"); return; }
+  const d = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+  const sh = 'D="$HOME/storage/downloads/meridian-train"; [ -d "$HOME/storage/downloads" ] || D="$HOME/meridian-train"; mkdir -p "$D"\n' + roles.map(function (r) {
+    return 'printf %s ' + "'" + btoa(unescape(encodeURIComponent(by[r].join("\n") + "\n"))) + "'" + ' | base64 -d > "$D/train_' + r + '_' + d + '.jsonl" && echo "' + r + ' ' + by[r].length + '"';
+  }).join("\n") + '\necho "DIR $D"';
+  termuxRun(sh, 60).then(function (r) { const o = String(r.out || ""); toast(/DIR /.test(o) ? "Training data saved: " + o.split("\n").filter(function (l) { return /^\w+ \d+$/.test(l); }).join(", ") + " → Download/meridian-train" : "Export failed: " + o.slice(0, 120)); });
+}
+
 function meshScript(m, o) {
   o = o || {};
   const tu = o.tu || meshTuneFor(m), port = o.port || MAIN_PORT;
@@ -2002,16 +2058,20 @@ function meshScript(m, o) {
     + (m.mmproj && !o.noMm ? 'MM=' + sq(meshPath(m.mmproj)) + '; [ -f "$MM" ] && MMF="--mmproj $MM" || MMF=""\n' : 'MMF=""\n')
     + 'termux-wake-lock 2>/dev/null; ' + kill + 'sleep 1; mkdir -p ~/.meridian; L=' + (o.log || '~/.meridian/llama-server.log') + '\n'
     + llamaEnv(tu)
+    + (function () { const ad = o.noLora ? [] : meshAdapters(m); return ad.length
+      ? 'LORA=""; for A in ' + ad.map(function (a) { return sq(a.file); }).join(" ") + '; do [ -f "$A" ] && LORA="${LORA:+$LORA,}$A" || echo "LORA_ABSENT $A"; done; LF=""; [ -n "$LORA" ] && LF="--lora-init-without-apply --lora $LORA"\n'
+      : 'LF=""\n'; })()
     + 'NGL=' + ngl + '; BK=' + (ngl === 0 ? "cpu" : tu.backend === "hybrid" ? "cpu+gpu" : "gpu") + '; AUTO=' + (tu.backend === "auto" ? 1 : 0) + '; THINK="' + (tu.think ? '' : '--reasoning-budget 0') + '"; OPT="' + meshOpts(tu).replace(/"/g, "") + '"\n'
-    + 'start() { setsid nohup $TS llama-server -m "$F" $MMF -ngl $NGL -t ' + tu.threads + ' -c ' + tu.ctx + ' --jinja $THINK $OPT --host 127.0.0.1 --port ' + port + ' > $L 2>&1 < /dev/null & P=$!; }\n'
+    + 'start() { setsid nohup $TS llama-server -m "$F" $MMF $LF -ngl $NGL -t ' + tu.threads + ' -c ' + tu.ctx + ' --jinja $THINK $OPT --host 127.0.0.1 --port ' + port + ' > $L 2>&1 < /dev/null & P=$!; }\n'
     + 'while :; do\n'
     + '  start; i=0\n'
     + '  while [ $i -lt 170 ]; do\n'
-    + '    curl -s -m 2 http://127.0.0.1:' + port + '/health 2>/dev/null | grep -q ok && { echo READY; echo "BACKEND $BK"; N=$(curl -s -m 3 http://127.0.0.1:' + port + '/props 2>/dev/null | grep -o "n_ctx.:[0-9]*" | head -1 | grep -o "[0-9]*$"); [ -n "$N" ] && echo "NCTX $N"; exit 0; }\n'
+    + '    curl -s -m 2 http://127.0.0.1:' + port + '/health 2>/dev/null | grep -q ok && { echo READY; [ -n "$LF" ] && echo "LORA_IDS $(curl -s -m 3 http://127.0.0.1:' + port + '/lora-adapters 2>/dev/null | tr -d "\\n")"; echo "BACKEND $BK"; N=$(curl -s -m 3 http://127.0.0.1:' + port + '/props 2>/dev/null | grep -o "n_ctx.:[0-9]*" | head -1 | grep -o "[0-9]*$"); [ -n "$N" ] && echo "NCTX $N"; exit 0; }\n'
     + '    kill -0 $P 2>/dev/null || break\n'
     + '    sleep 1; i=$((i+1))\n'
     + '  done\n'
     + '  [ $i -ge 170 ] && break\n'
+    + '  if [ -n "$LF" ]; then LF=""; echo "NOTE the adapters did not load (another base or a bad file); started without them"; continue; fi\n'
     + '  if grep -q "requires flash_attn" $L; then\n'
     + '    case "$OPT" in *"-fa on"*) OPT=$(echo "$OPT" | sed -E "s/-ct[kv] [a-z0-9_]+//g"); echo "NOTE flash attention did not help; started with the f16 KV cache";; *) OPT="$(echo "$OPT" | sed -E "s/-fa [a-z]+//") -fa on"; echo "NOTE the quantized KV cache needs flash attention; turned it on";; esac\n'
     + '    continue\n'
@@ -2075,8 +2135,12 @@ function scanModels(folder) {
   termuxRun('mkdir -p ' + sq(TERMUX_MODELS) + ' 2>/dev/null\n[ -r /sdcard/ ] && ls /sdcard/ >/dev/null 2>&1 || echo NOSTORAGE\n'
     + '{ for d in ' + dirs + '; do echo "$d"; done; ' + ext + '; } | while IFS= read -r d; do [ -d "$d" ] && find "$d" \\( -path "*/Android/data" -o -path "*/Android/obb" -o -path "*/.cache" -o -path "*/.git" -o -path "*/node_modules" -o -path "$HOME/storage" \\) -prune -o -type f -iname "*.gguf" -size +20M -print 2>/dev/null; done'
     + ' | while IFS= read -r f; do echo "GGUF|$(stat -c %s "$f" 2>/dev/null)|$(readlink -f "$f" 2>/dev/null || echo "$f")"; done | sort -u -t"|" -k3,3; echo SCAN_END', 400).then(function (r) {
-    const list = String(r.out || "").split("\n").filter(function (l) { return l.indexOf("GGUF|") === 0; }).map(function (l) { const q = l.split("|"); return { bytes: Number(q[1]) || 0, path: q.slice(2).join("|") }; })
+    let list = String(r.out || "").split("\n").filter(function (l) { return l.indexOf("GGUF|") === 0; }).map(function (l) { const q = l.split("|"); return { bytes: Number(q[1]) || 0, path: q.slice(2).join("|") }; })
       .filter(function (f, i, a) { return a.findIndex(function (g) { return g.path === f.path; }) === i; });
+    /* adapters (*.<slot>.lora.gguf) are not models: they go to X.mesh.adapters (full scans only) */
+    const isAd = function (f) { return /\.lora\.gguf$/i.test(f.path); };
+    const ads = list.filter(isAd); list = list.filter(function (f) { return !isAd(f); });
+    if (!folder && r.ok) X.mesh.adapters = ads.map(function (f) { const sl = (f.path.match(/\.([a-z]+)\.lora\.gguf$/i) || [])[1] || ""; return { file: f.path, slot: sl.toLowerCase(), bytes: f.bytes }; }).filter(function (a) { return ADAPTER_SLOTS[a.slot]; });
     const noStore = /NOSTORAGE/.test(String(r.out || ""));
     const none = folder ? ("No .gguf files in " + folder + ".") : "No .gguf files found on the phone." + (noStore ? " Termux cannot read phone storage yet: in Termux run termux-setup-storage and allow it, then scan again." : "");
     X.mesh.scan = { busy: false, list: list, folder: folder, msg: r.ok ? (list.length ? (noStore && !folder ? "Only Termux's own folders were searched: run termux-setup-storage in Termux to include phone storage." : "") : none) : r.out };
@@ -2183,7 +2247,8 @@ function meshLoad(m) {
       clearInterval(t);
       if (!st || !st.done) jobGiveUp();
       const out = st && st.done ? String(st.out || "") : "";
-      if (/READY/.test(out)) { const nc = out.match(/NCTX (\d+)/); m.nctx = nc ? Number(nc[1]) : 0; m.ctxAsked = meshTuneFor(m).ctx; m.sig = tuneSig(meshTuneFor(m)); X.mesh.loaded = m.id; m.missing = false; m.ran = /BACKEND cpu\+gpu/.test(out) ? "CPU+GPU" : /BACKEND cpu/.test(out) ? "CPU" : "GPU"; m.note = (out.match(/NOTE ([^\n]*)/) || [])[1] || ""; saveX(); resolve({ ok: true }); return; }
+      if (/READY/.test(out)) { m.loraIds = null; const li = out.match(/LORA_IDS (\[.*\])/); if (li) { try { const ids = {}; JSON.parse(li[1]).forEach(function (a) { if (a && a.path != null) ids[a.path] = a.id; }); m.loraIds = Object.keys(ids).length ? ids : null; } catch (e) { } }
+        const nc = out.match(/NCTX (\d+)/); m.nctx = nc ? Number(nc[1]) : 0; m.ctxAsked = meshTuneFor(m).ctx; m.sig = tuneSig(meshTuneFor(m)); X.mesh.loaded = m.id; m.missing = false; m.ran = /BACKEND cpu\+gpu/.test(out) ? "CPU+GPU" : /BACKEND cpu/.test(out) ? "CPU" : "GPU"; m.note = (out.match(/NOTE ([^\n]*)/) || [])[1] || ""; saveX(); resolve({ ok: true }); return; }
       X.mesh.loaded = ""; saveX();
       if (/MISSING/.test(out) && OLD_BUILTIN.indexOf(m.id) >= 0) { X.mesh.models = X.mesh.models.filter(function (x) { return x !== m; }); saveX(); resolve({ ok: false, missing: true, msg: m.name + " was a built-in example and its file is not on the phone, so it was removed from the list." }); }
       else if (/MISSING/.test(out)) { m.missing = true; saveX(); resolve({ ok: false, missing: true, msg: m.name + (": the file is not on the phone (" + meshPath(m.file) + "). Fix the path in Models, or remove it.") }); }
@@ -2761,6 +2826,7 @@ async function sendMessage() {
   const text = (draft || "").trim();
   if (!text && !pendingAtt.length) return;
   if (!meFromRun) meChain = 0; meFromRun = false;
+  curRole = turnRole(text);
   const blocked = contentBlocked(text);
   const att = pendingAtt.slice(); pendingAtt = [];
   // Project files ride along with every message in that project.
@@ -2993,6 +3059,7 @@ async function sendMessage() {
     if (i === 0 && ctx.web && ctx.noCard && !outBlock) saveWebCard(askText, enReply || shownReply, ctx, seat.name);
     c.updated = Date.now(); saveChats(chats); paint();
     if (i === 0 && !failed && !outBlock) meAuto = meAutoCmd(enReply || shownReply, ctx, att);
+    if (i === 0 && !failed && !outBlock && !heat) trainLog({ t: Date.now(), role: curRole, model: meshPick ? meshPick.m.name : seat.name, prompt: String(askText).slice(0, 4000), reply: String(enReply || shownReply).slice(0, 6000), outcome: (curRole === "chat" ? "unknown" : null) });
   }
   if (window.PhonePage) PhonePage.guardStop();
   turnPayload = null; clearInterval(turnTimer); turnStart = 0;
@@ -3367,6 +3434,7 @@ function bind() {
   document.querySelectorAll("[data-xpfile]").forEach(function (b) { b.onclick = function () { xattachTarget = b.getAttribute("data-xpfile"); pick("file"); }; });
   document.querySelectorAll("[data-xpunfile]").forEach(function (b) { b.onclick = function () { const v = b.getAttribute("data-xpunfile").split("|"); const p = X.projects.find(function (x) { return x.id === v[0]; }); if (p) { p.files = (p.files || []).filter(function (f) { return f !== v[1]; }); saveX(); paint(); } }; });
   // instructions
+  on("xtrainexp", function () { trainExport(); });
   on("xinstsave", function () { X.me = !!(($("xme") || {}).checked); X.icm = !!(($("xicm") || {}).checked); X.instructions = ($("xinst") || {}).value || ""; X.tone = ($("xtone") || {}).value || ""; saveX(); xsheet = null; toast("Instructions saved"); paint(); });
   // memory
   on("xmemadd", function () { const v = (($("xmemnew") || {}).value || "").trim(); if (!v) { toast("Type the fact first"); const f = $("xmemnew"); if (f) f.focus(); return; } X.memory.push(v.slice(0, 300)); saveX(); paint(); });
