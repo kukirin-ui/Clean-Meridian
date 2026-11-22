@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""tools/qa_grok.py: send Q&A items to Grok for a researched check, and take its verdicts back.
+
+  python3 tools/qa_grok.py pack ~/storage/downloads/qa_5.6_01.jsonl
+      writes grok_qa_5.6_01_part01.txt, part02 ... (10 items each, the instruction on top) to Download.
+      Paste each part into Grok and save each reply as a text file in Download (any name).
+  python3 tools/qa_grok.py merge ~/storage/downloads/qa_5.6_01.jsonl ~/storage/downloads/grok_reply*.txt
+      reads Grok's JSON lines and writes, next to the input:
+        qa_5.6_01.verified.jsonl   items Grok marked ok, and Grok's fixed versions (after the same field checks)
+        qa_5.6_01.rejected.jsonl   rejected items, fixes that fail the checks, and items Grok did not answer, with why
+"""
+import json, os, re, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PROMPT = os.path.join(HERE, "qa_grok_prompt.md")
+FIELDS = ["id", "branch", "kind", "question", "also_asked", "answer", "answer_type", "key_facts", "wrong_answers",
+          "number", "source", "card", "difficulty", "time_sensitive", "as_of"]
+
+def out_dir():
+    d = os.path.expanduser("~/storage/downloads")
+    return d if os.path.isdir(d) else os.getcwd()
+
+def load(path):
+    rows = []
+    for line in open(path, encoding="utf-8"):
+        line = line.strip()
+        if line:
+            try: rows.append(json.loads(line))
+            except ValueError: pass
+    return rows
+
+def check(it):
+    """the shape qa_spec_v1.md asks for; Grok checks the facts, this checks that a fixed item is still usable"""
+    bad = [k for k in FIELDS if k not in it]
+    if bad: return ["missing fields: " + ", ".join(bad)]
+    why = []
+    src = it.get("source") or {}
+    if not str(src.get("url", "")).startswith("https://"): why.append("source.url is not https")
+    q = str(src.get("quote", "")).split()
+    if not q or len(q) > 25: why.append("quote must be 1 to 25 words")
+    kf = it.get("key_facts")
+    if not isinstance(kf, list) or not 2 <= len(kf) <= 5: why.append("2 to 5 key facts")
+    if it.get("answer_type") == "number" and not isinstance(it.get("number"), dict): why.append("number missing")
+    c = it.get("card") or {}
+    if not c.get("title") or not c.get("steps") or not c.get("verify"): why.append("card needs title, steps and verify")
+    if len(json.dumps(c, ensure_ascii=False)) >= 800: why.append("card over 800 characters")
+    return why
+
+def pack(path, size=10):
+    items, stem = load(path), os.path.basename(path).rsplit(".", 1)[0]
+    head = open(PROMPT, encoding="utf-8").read().rstrip() + "\n"
+    n = 0
+    for i in range(0, len(items), size):
+        n += 1
+        p = os.path.join(out_dir(), "grok_%s_part%02d.txt" % (stem, n))
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(head + "\n".join(json.dumps(x, ensure_ascii=False) for x in items[i:i + size]) + "\n")
+        print("wrote", p)
+    print("%d items in %d parts. Paste each part into Grok, save each reply as a .txt in Download." % (len(items), n))
+
+def verdicts(text):
+    """every JSON object with an id and a verdict in Grok's reply (code fences and prose around them are ignored)"""
+    out = {}
+    for line in text.splitlines():
+        line = line.strip().rstrip(",")
+        if not line.startswith("{"): continue
+        try: v = json.loads(line)
+        except ValueError: continue
+        if isinstance(v, dict) and v.get("id") and v.get("verdict"): out[v["id"]] = v
+    if not out:   # a reply that put the objects in a JSON array or across several lines
+        for m in re.finditer(r"```(?:json)?\s*([\s\S]*?)```", text):
+            try: data = json.loads(m.group(1))
+            except ValueError: continue
+            for v in data if isinstance(data, list) else [data]:
+                if isinstance(v, dict) and v.get("id") and v.get("verdict"): out[v["id"]] = v
+    return out
+
+def merge(path, replies):
+    items, stem = load(path), os.path.basename(path).rsplit(".", 1)[0]
+    vs = {}
+    for r in replies: vs.update(verdicts(open(os.path.expanduser(r), encoding="utf-8").read()))
+    ok, rej = [], []
+    for it in items:
+        v = vs.get(it["id"])
+        if not v: rej.append(dict(it, _why=["Grok gave no verdict"])); continue
+        verdict = str(v.get("verdict")).lower()
+        if verdict == "ok": ok.append(it)
+        elif verdict == "fix" and isinstance(v.get("fixed"), dict):
+            fx = dict(v["fixed"], id=it["id"], branch=it["branch"])
+            why = check(fx)
+            if why: rej.append(dict(it, _why=["Grok's fix fails checks: " + "; ".join(why)] + (v.get("problems") or [])))
+            else: ok.append({k: fx[k] for k in FIELDS})
+        else: rej.append(dict(it, _why=["Grok: " + verdict] + (v.get("problems") or [])))
+    base = os.path.join(os.path.dirname(os.path.abspath(path)), stem)
+    with open(base + ".verified.jsonl", "w", encoding="utf-8") as f:
+        for it in ok: f.write(json.dumps(it, ensure_ascii=False) + "\n")
+    with open(base + ".rejected.jsonl", "w", encoding="utf-8") as f:
+        for it in rej: f.write(json.dumps(it, ensure_ascii=False) + "\n")
+    print("verified %d, rejected %d, of %d -> %s.verified.jsonl" % (len(ok), len(rej), len(items), base))
+    for it in rej: print("  %s: %s" % (it["id"], "; ".join(it["_why"])[:200]))
+
+if __name__ == "__main__":
+    if len(sys.argv) >= 3 and sys.argv[1] == "pack": pack(os.path.expanduser(sys.argv[2]))
+    elif len(sys.argv) >= 4 and sys.argv[1] == "merge": merge(os.path.expanduser(sys.argv[2]), sys.argv[3:])
+    else: sys.exit(__doc__)
