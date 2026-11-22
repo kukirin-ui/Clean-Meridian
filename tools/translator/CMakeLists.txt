@@ -35,6 +35,14 @@ if(NOT ANDROID)
   find_package(JNI REQUIRED)   # the NDK has jni.h itself; a local check takes it from the JDK
   target_include_directories(meridian_lang PRIVATE ${JNI_INCLUDE_DIRS})
 endif()
+# On ARM Marian sets ARM, FMA, SSE and -flax-vector-conversions for its own folder only (simd_utils, its NEON math);
+# Bergamot's own sources and this file include the same headers, so they need the same.
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm")
+  foreach(t bergamot-translator-source meridian_lang)
+    target_compile_definitions(${t} PRIVATE ARM FMA SSE)
+    target_compile_options(${t} PRIVATE -flax-vector-conversions)
+  endforeach()
+endif()
 if(ANDROID)
   target_link_libraries(meridian_lang PRIVATE log)
   # keep only the three JNI calls visible; everything else stays inside the library
