@@ -89,6 +89,8 @@ dependencies {
     implementation("androidx.annotation:annotation:1.9.1")
     /* 3.0.00: SQLite compiled into Core, for FTS5 (the platform SQLite has none); Core's Mind only */
     implementation("androidx.sqlite:sqlite-bundled:2.5.0")
+    /* 3.0.01: Core · Translator (on-device Croatian <-> English; the language pack is downloaded on the owner's tap) */
+    implementation("com.google.mlkit:translate:17.0.3")
     testImplementation("junit:junit:4.13.2")
 }
 

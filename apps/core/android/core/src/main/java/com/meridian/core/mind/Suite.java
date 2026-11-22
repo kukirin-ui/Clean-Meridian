@@ -23,6 +23,9 @@ public final class Suite {
     private Suite() { }
 
     public static final String[] APPS = { "core", "chat", "parallel", "gaming", "nullcloud" };
+    /** 3.0.01: every helper switch: one per app, and Core's Translator, which is off until the owner turns it on */
+    public static final String[] HELPERS = { "core", "chat", "parallel", "gaming", "nullcloud", "translator" };
+    static final String[] OFF_BY_DEFAULT = { "translator" };
     public static final String[] SENSORS = { "batt", "cpu", "gpu", "ap" };
     /** the ranges the owner can choose, per sensor in SENSORS order (the same ranges Chat's Phone page has always offered) */
     static final int[][] HEAT = { { 30, 65 }, { 50, 100 }, { 50, 100 }, { 45, 95 } };
@@ -38,7 +41,7 @@ public final class Suite {
         /** when the owner last changed something (0: never, the defaults are in force) */
         public long at;
 
-        public State() { for (String a : APPS) helpers.put(a, true); }
+        public State() { for (String a : HELPERS) helpers.put(a, idx(OFF_BY_DEFAULT, a) < 0); }
 
         public boolean helperOn(String app) { Boolean b = helpers.get(app); return b == null || b; }
     }
@@ -51,7 +54,7 @@ public final class Suite {
     /** One helper switch. Returns null when applied, else why it was refused. */
     public static String helper(State s, String app, boolean on) {
         String a = app == null ? "" : app.trim().toLowerCase(Locale.ROOT);
-        if (idx(APPS, a) < 0) return "unknown app " + app;
+        if (idx(HELPERS, a) < 0) return "unknown helper " + app;
         s.helpers.put(a, on);
         return null;
     }

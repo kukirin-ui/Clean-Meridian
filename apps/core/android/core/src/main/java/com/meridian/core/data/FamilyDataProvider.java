@@ -163,6 +163,8 @@ public class FamilyDataProvider extends ContentProvider {
         if (method != null && method.startsWith("lib.")) return LibStore.handle(ctx, method, x, app);
         /* 3.0.00: Core's Mind (the Knowledge Tree, outcomes, Trust Ledger), the same way: its own database, the caller Android reported */
         if (method != null && method.startsWith("mind.")) return com.meridian.core.mind.Mind.handle(ctx, method, x, app);
+        /* 3.0.01: Core · Translator (Croatian <-> English for the family's English-only models), the same way */
+        if (method != null && method.startsWith("lang.")) return com.meridian.core.lang.Lang.handle(ctx, method, x, app);
         /* 3.0.00 one library: the namespaces the Mind owns (learned.c) live in the Mind's database, with the same answers */
         if (com.meridian.core.mind.Library.owns(ns) && method != null && method.matches("get|put|del|list|add|since|putif|clear")) return com.meridian.core.mind.Library.kv(ctx, method, ns, x);
         Bundle out = new Bundle();

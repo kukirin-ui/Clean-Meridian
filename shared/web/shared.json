@@ -49,6 +49,9 @@
   "parallel",
   "nullcloud"
  ],
+ "meridian-lang.js": [
+  "chat"
+ ],
  "meridian-mind.js": [
   "chat",
   "parallel",

@@ -93,6 +93,16 @@ public final class Data {
         return b == null || b.getString("v") == null ? "" : b.getString("v");
     }
 
+    /**
+     * 3.0.01: Core · Translator (window.MeridianLang, shared/web/meridian-lang.js). op: status, prepare, translate, detect;
+     * json: the arguments. "" when Core did not answer (not installed, older Core): the app then shows the text as it is.
+     */
+    @JavascriptInterface public String lang(String op, String json) {
+        if (op == null || !op.matches("[a-z]{1,16}")) return "{\"ok\":false,\"why\":\"unknown Translator method\"}";
+        Bundle b = call("lang." + op, "lang", null, json == null ? "{}" : json);
+        return b == null || b.getString("v") == null ? "" : b.getString("v");
+    }
+
     /* 3.0.00: the castle of mirrors. Core's knowledge is one read-only shared memory region (MindService); this app maps it
        and reads it in place, no copy kept. The binding is released as soon as the region is mapped, so this app never keeps
        Core running; the mapping stays valid on its own. */

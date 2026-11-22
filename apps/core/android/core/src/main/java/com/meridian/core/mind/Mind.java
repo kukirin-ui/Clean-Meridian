@@ -378,7 +378,7 @@ public final class Mind {
             String raw = ctx.getSharedPreferences(SUITE_PREFS, Context.MODE_PRIVATE).getString("v", null);
             if (raw == null) return s;
             JSONObject o = new JSONObject(raw), h = o.optJSONObject("helpers");
-            if (h != null) for (String a : Suite.APPS) if (h.has(a)) Suite.helper(s, a, h.optBoolean(a, true));
+            if (h != null) for (String a : Suite.HELPERS) if (h.has(a)) Suite.helper(s, a, h.optBoolean(a, true));
             for (String side : new String[] { "heat", "safe" }) {
                 JSONObject g = o.optJSONObject(side); if (g == null) continue;
                 if (g.has("on")) Suite.guard(s, side, g.optBoolean("on"));
@@ -401,7 +401,7 @@ public final class Mind {
 
     static JSONObject suiteJson(Suite.State s) throws Exception {
         JSONObject h = new JSONObject(), heat = new JSONObject().put("on", s.heatOn), safe = new JSONObject().put("on", s.safeOn);
-        for (String a : Suite.APPS) h.put(a, s.helperOn(a));
+        for (String a : Suite.HELPERS) h.put(a, s.helperOn(a));
         for (int i = 0; i < Suite.SENSORS.length; i++) { heat.put(Suite.SENSORS[i], s.heat[i]); safe.put(Suite.SENSORS[i], s.safe[i]); }
         JSONObject net = new JSONObject().put("master", s.netMaster).put("core", s.netCore).put("hard", s.netHard);
         return new JSONObject().put("helpers", h).put("heat", heat).put("safe", safe).put("net", net).put("at", s.at);

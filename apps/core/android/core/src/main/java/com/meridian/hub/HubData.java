@@ -73,6 +73,13 @@ final class HubData {
         try { return com.meridian.core.mind.Mind.coreCall(ctx, "mind." + op, new org.json.JSONObject(json == null || json.isEmpty() ? "{}" : json)).toString(); }
         catch (Throwable e) { return "{\"ok\":false}"; }
     }
+    /* 3.0.01: Core · Translator on Core's own page (as app "core"): status, prepare (download the Croatian pack), translate, detect */
+    @JavascriptInterface public String lang(String op, String json) {
+        if (op == null || !op.matches("[a-z]{1,16}")) return "{\"ok\":false,\"why\":\"unknown Translator method\"}";
+        android.os.Bundle x = new android.os.Bundle(); x.putString("v", json == null || json.isEmpty() ? "{}" : json);
+        android.os.Bundle b = com.meridian.core.lang.Lang.handle(ctx, "lang." + op, x, "core");
+        return b == null || b.getString("v") == null ? "{\"ok\":false}" : b.getString("v");
+    }
     /* 3.0.00: the Constitution (rules, version, SHA-256, suspension) and Survival Mode (state, deep check) on Core's page */
     @JavascriptInterface public String constitution() { return com.meridian.core.mind.Constitution.summary(ctx).toString(); }
     @JavascriptInterface public String suspend(boolean on) { com.meridian.core.mind.Constitution.suspend(ctx, on); return "{\"ok\":true}"; }
