@@ -121,9 +121,14 @@ jobs:
           openssl pkcs12 -export -inkey "$K/t.key" -in "$K/t.crt" -out "$K/test.p12" -name family -passout pass:test
           rm "$K/t.key"
           mkdir -p test
+          # tools/apksign.py aligns and sets the version; Android's apksigner then signs with every scheme (v1 JAR + v2 + v3),
+          # because some checkers (Firebase Test Lab's upload) refuse an APK that carries only the v2 signature
+          SIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
           for f in $(find unsigned -name '*.apk'); do
             n=$(basename "$f" | sed 's/-unsigned\.apk$//')
-            KS_PASS=test python3 tools/apksign.py "$f" - "test/$n-test.apk" "$VCODE" "$VNAME" "$K/test.p12"
+            KS_PASS=test python3 tools/apksign.py "$f" - "$K/$n.apk" "$VCODE" "$VNAME" "$K/test.p12"
+            "$SIGNER" sign --ks "$K/test.p12" --ks-type PKCS12 --ks-pass pass:test --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out "test/$n-test.apk" "$K/$n.apk"
+            "$SIGNER" verify --verbose "test/$n-test.apk" | grep -E "^Verified using v[123]"
           done
           rm -rf "$K"
           ls -l test
