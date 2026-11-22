@@ -118,7 +118,11 @@ def grade(it, ans, jcfg):
 def judge(jcfg, key):
     """the judge thinks first (it grades better that way) unless --no-judge-think"""
     think = getattr(jcfg, "think", True)
-    return ask_json(jcfg, J_SYSTEM, key, J_SCHEMA, 2000 if think else 300, {"chat_template_kwargs": {"enable_thinking": think}})
+    j = ask_json(jcfg, J_SYSTEM, key, J_SCHEMA, 4000 if think else 300, {"chat_template_kwargs": {"enable_thinking": think}}) if think else None
+    if not j or not isinstance(j.get("facts"), list):   # thinking used up the answer, or the API gave no JSON with it
+        with LOCK: STATS["judge_fallback"] = STATS.get("judge_fallback", 0) + 1
+        j = ask_json(jcfg, J_SYSTEM, key, J_SCHEMA, 300, {"chat_template_kwargs": {"enable_thinking": False}})
+    return j
 
 def ask_json(cfg, system, user, schema, max_tokens, extra):
     body = {"model": cfg.model, "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
@@ -203,6 +207,8 @@ def run(a, path, cfg, jcfg):
         L.append("## %s: %d/%d passed (%.0f%%)" % (m, p, len(rs), 100.0 * p / len(rs)))
         kinds = sorted(set(r["kind"] for r in rs))
         L.append("By kind: " + ", ".join("%s %d/%d" % (k, sum(r["passed"] for r in rs if r["kind"] == k), sum(1 for r in rs if r["kind"] == k)) for k in kinds))
+        jf = sum(1 for r in rs if r["how"] == "judge failed")
+        if jf: L.append("The judge gave no answer %d times (those count as failed; run --regrade)" % jf)
         jp = sum(1 for r in rs if r["passed"] and r["how"].startswith("judge"))
         if jp: L.append("Passes that needed the judge: %d (a model grading itself is lenient; read those answers)" % jp)
         jo = [r for r in rs if r["passed"] and r["how"] == "judge only"]
@@ -218,7 +224,7 @@ def run(a, path, cfg, jcfg):
         L.append("")
     rep = os.path.join(a.out, "%s.%s.md" % (stem, tag))
     open(rep, "w", encoding="utf-8").write("\n".join(L) + "\n")
-    print("\n".join(l for l in L if l.startswith("## ") or l.startswith("By kind") or l.startswith("Passes")))
+    print("\n".join(l for l in L if l.startswith("## ") or l.startswith("By kind") or l.startswith("Passes") or l.startswith("The judge")))
     print("report: %s" % rep)
 
 def main():
@@ -244,8 +250,8 @@ def main():
     t0 = time.time()
     for f in a.files:
         run(a, os.path.expanduser(f), cfg, jcfg)
-    print("done in %.1f min · answer calls %d · tokens in %d out %d · errors %d · judge calls %d" % (
-        (time.time() - t0) / 60, STATS["calls"], STATS["in"], STATS["out"], STATS["errors"], STATS.get("judge", 0)))
+    print("done in %.1f min · answer calls %d · tokens in %d out %d · errors %d · judge calls %d (without thinking after an empty one: %d)" % (
+        (time.time() - t0) / 60, STATS["calls"], STATS["in"], STATS["out"], STATS["errors"], STATS.get("judge", 0), STATS.get("judge_fallback", 0)))
 
 if __name__ == "__main__":
     main()
