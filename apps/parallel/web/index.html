@@ -970,6 +970,7 @@ html:root body .winbody details > summary:not(.v16sum) { min-height: 44px; displ
 <script src="meridian-gen-data.js"></script>
 <script src="meridian-gen.js"></script>
 <script src="meridian-repair.js"></script>
+<script src="meridian-trace.js"></script>
 <script src="meridian-autofeed.js"></script>
 <script src="meridian-codegen.js"></script>
 <script src="meridian-codegen-save.js"></script>
@@ -9425,7 +9426,8 @@ familyRunCheck();
       + '<p class="pmfine">' + E(A ? "Writes programs with known faults, lets Diagnose fix them and keeps every fix the Sandbox proves as a card. Nothing to approve: each case runs in its own Sandbox folder." : "The Auto feed module (meridian-autofeed.js) is not in this build.") + '</p>'
       + '<div class="gnbody"><div class="gnpane" id="genctl">' + ctlHtml() + '</div><div class="gnpane" id="genlive">' + liveHtml() + '</div></div>'
       + '<details class="gncode" id="gncode"' + (CS.busy || CS.res || CS.est ? " open" : "") + '><summary>' + E("Code on request") + '</summary>' + codeHtml() + '</details>'
-      + '<details class="gncode" id="gnown"' + (OC.busy || OC.res || OC.err ? " open" : "") + '><summary>' + E("Your code in the Sandbox") + '</summary>' + ownHtml() + '</details></section>';
+      + '<details class="gncode" id="gnown"' + (OC.busy || OC.res || OC.err ? " open" : "") + '><summary>' + E("Your code in the Sandbox") + '</summary>' + ownHtml() + '</details>'
+      + (W.MeridianTrace ? '<details class="gncode" id="gntraced"><summary>' + E("Training traces") + '</summary><div id="gntracebox">' + W.MeridianTrace.html() + '</div></details>' : "") + '</section>';
   }
   var baseDiag = W.diagnosePage;
   W.diagnosePage = function () {
@@ -9537,6 +9539,7 @@ familyRunCheck();
     else if (b.hasAttribute("data-gcstop")) { var CG = mod("MeridianCodegen"); if (CG) CG.cancel(); CS.prog = "Stopping…"; codeOut(); }
     else if (b.hasAttribute("data-ownlang")) { OC.lang = b.getAttribute("data-ownlang"); swap("ownlangs", ownLangs().replace(/^<div[^>]*>|<\/div>$/g, "")); }
     else if (b.hasAttribute("data-owngo")) ownGo();
+    else if (b.hasAttribute("data-trace")) { var MT = W.MeridianTrace; if (MT) { var tbox = function () { var el = doc.getElementById("gntracebox"); if (el) el.innerHTML = MT.html(); }; if (b.getAttribute("data-trace") === "toggle") { MT.set(!MT.on()); tbox(); } else { MT.flush().then(tbox); tbox(); } } }
     else if (b.hasAttribute("data-ownstop")) { var AO = mod("MeridianAutoFeed"); if (AO && AO.stopOwn) AO.stopOwn(); OC.prog = "Stopping after the step that runs now…"; ownOut(); }
     else if (b.hasAttribute("data-owncopy")) {
       var ofs = OC.res && OC.res.fix && OC.res.fix.files || [], otx = ofs.map(function (f) { return f.text; }).join("\n");

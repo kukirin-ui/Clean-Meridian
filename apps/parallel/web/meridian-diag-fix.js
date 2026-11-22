@@ -880,9 +880,11 @@
   /* one reply at one temperature, applied to a fresh copy of the files */
   function sample(ctx, temp) {
     var files = ctx.files.map(function (f) { return { path: f.path, L: f.L.slice() }; });
-    var attemptId = "repair-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 9), finalized = false;
+    var attemptId = "repair-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 9), finalized = false, rawText = "";
     function tag(res) {
       res.cards = ctx.cards; res.temperature = temp; res.role = ctx.role;
+      /* 3.0.01: the owner's opt-in training trace (meridian-trace.js): the exact prompt and the raw reply, verdict added later */
+      try { if (W.MeridianTrace && W.MeridianTrace.on()) res.trace = W.MeridianTrace.capture(ctx.p, rawText, { temperature: temp, form: ctx.mode, lang: ctx.lang, cards: ctx.cards }); } catch (e) { }
       if (finalized) return Promise.resolve(res);
       finalized = true;
       return audit({ kind: "attempt-finish", attemptId: attemptId, role: ctx.role, model: res.model || "", changed: !!res.changed, repeat: !!res.repeat, outcome: res.changed ? "candidate-produced" : "no-candidate" })
@@ -893,6 +895,7 @@
         if (!saved.ok) { finalized = true; return unchanged(files, "Repair was not sent because the audit start event could not be persisted.", ctx.slice); }
         return ask(Object.assign({}, ctx.p, { temperature: temp }), ctx.role);
       }).then(function (r) {
+      rawText = r && typeof r.text === "string" ? r.text : "";
       if (!r || typeof r.text !== "string") { var empty = unchanged(files, "Model returned no usable response.", ctx.slice); return tag(empty); }
       var raw = String(r.text || "");
       if (isGarbage(raw)) { var g = unchanged(files, "Model returned a placeholder, not code.", ctx.slice); g.model = r.model; audit({ kind: "reject", reason: "garbage", model: r.model }); return tag(g); }
