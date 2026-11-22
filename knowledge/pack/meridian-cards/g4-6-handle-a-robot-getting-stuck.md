@@ -12,7 +12,7 @@
   5. If it persists, check the system log for the fault and restart the controller.
 - **Verify:** The robot moves away from the obstacle and completes the planned task without repeating the fault.
 - **Why it works:** Stopping first prevents damage, then re-planning restores normal operation.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
 - **Sources:** UNFILLED
 - **Kind:** fix
 - **Branch:** 4.6 Robotics, control, and automation

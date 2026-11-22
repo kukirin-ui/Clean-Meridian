@@ -8,11 +8,11 @@
   1. Open FreeCAD and create a new Part design document.
   2. Draw a sketch on a plane and extrude it to make a solid.
   3. Select the solid, then use File > Export and choose STL.
-  4. In the STL export dialog, raise the linear/angular deflection to control mesh resolution.
+  4. Set the mesh resolution before exporting: a smaller maximum deviation (Edit > Preferences > Import-Export) gives a finer mesh.
   5. Open the exported STL in a slicer (e.g. PrusaSlicer) to verify it is watertight and correctly oriented.
-- **Verify:** Import the STL back into FreeCAD and check `Part > Check` for errors; confirm the slicer shows a valid, closed volume.
+- **Verify:** Check the solid with Part > Check geometry before export, import the STL back and run Mesh Design > Analyze > Evaluate and repair mesh; confirm the slicer shows a valid, closed volume.
 - **Why it works:** A solid must be a closed, non-self-intersecting B-rep before STL tessellation, so export only works cleanly when the geometry is valid.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
 - **Sources:** FreeCAD Part workbench documentation, official FreeCAD wiki
 - **Kind:** fix
 - **Branch:** 4.1 Mechanical, aerospace, and automotive

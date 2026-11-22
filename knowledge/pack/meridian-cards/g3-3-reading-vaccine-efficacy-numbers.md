@@ -11,8 +11,8 @@
   5. Report it as a percentage with the confidence interval if given, and label it as efficacy (trial) vs effectiveness (real world).
 - **Verify:** Recompute the two risks and confirm the ratio matches the reported VE; check that the denominator is person-time, not headcount, and that the confidence interval is stated.
 - **Why it works:** The formula is the standard relative-risk-reduction definition used in vaccine trials, so recomputing from the raw counts confirms the reported figure.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
-- **Sources:** WHO Guidelines for the Evaluation of Pandemic Influenza Vaccines; CDC Epidemiology and Prevention of Vaccine-Preventable Diseases (Pink Book)
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **Sources:** CDC, Principles of Epidemiology in Public Health Practice, Lesson 3 (vaccine efficacy); CDC Epidemiology and Prevention of Vaccine-Preventable Diseases (Pink Book)
 - **Kind:** reference
 - **Branch:** 3.3 Public health, epidemiology, and health systems
 - **Area:** reference

@@ -13,7 +13,7 @@
   7. Verify: H is always between 0 and log2 n, and equals log2 n only for a uniform distribution.
 - **Verify:** Recompute by hand for a small distribution, or check that H=0 for a certain outcome and H=log2 n for uniform outcomes.
 - **Why it works:** The formula sums the weighted uncertainty of each outcome; log2 makes the unit bits, and the negative sign makes entropy positive.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
 - **Sources:** Information Theory, Inference, and Learning Algorithms by David MacKay
 - **Kind:** reference
 - **Branch:** 1.4 Information and systems theory

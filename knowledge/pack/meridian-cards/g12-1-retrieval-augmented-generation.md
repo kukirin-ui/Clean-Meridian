@@ -11,8 +11,8 @@
   5. Cite or quote the retrieved passages so the answer is traceable to the source.
 - **Verify:** Ask a question whose answer is known to be in a specific file or note, then check whether the model's answer matches that source and cites it; also confirm the model does not invent facts absent from the retrieved passages.
 - **Why it works:** Retrieval supplies current, specific evidence that the local model would otherwise lack, so the generation step produces answers grounded in the device's own data rather than relying on the model's frozen training weights.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
-- **Sources:** The Vector Database Tutorial by Pinecone — introduction to retrieval-augmented generation (RAG) and how retrieval grounds a language model's output.
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **Sources:** Lewis et al., 'Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks', NeurIPS 2020
 - **Kind:** reference
 - **Branch:** 12.1 Emerging and frontier fields
 - **Area:** reference

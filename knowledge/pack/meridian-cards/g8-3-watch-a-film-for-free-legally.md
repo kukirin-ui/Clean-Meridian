@@ -11,7 +11,7 @@
   5. Avoid sites offering downloads or 'premium' content for free; they are usually illegal and may contain malware.
 - **Verify:** Open the app and confirm there is no purchase or subscription prompt before playback; a legal free service shows an ad or a library login instead.
 - **Why it works:** These services are funded by advertising or library licenses, so they legally distribute content without charging the viewer.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
 - **Sources:** Internet Archive Open Library; Tubi; Pluto TV; Kanopy
 - **Kind:** fix
 - **Branch:** 8.3 Film, theatre, dance, and performance

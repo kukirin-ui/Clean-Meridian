@@ -11,7 +11,7 @@
   5. Update the UI on the main thread with `runOnUiThread { ... }`.
 - **Verify:** Log the value or display it; confirm it changes with the real sensor/controller state. For built-in sensors, `SensorManager.getSensorList(type)` lists available ones of a given type.
 - **Why it works:** The Sensor API delivers live samples to the listener, and a background thread avoids blocking the UI when reading a network/serial controller.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
 - **Sources:** Android developer documentation, SensorEventListener
 - **Kind:** fix
 - **Branch:** 4.6 Robotics, control, and automation

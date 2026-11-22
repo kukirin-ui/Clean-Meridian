@@ -10,7 +10,7 @@
   4. Copy the formatted citation into your document and verify the reference list is complete and alphabetized.
 - **Verify:** Check that the in-text citation matches the style guide rules (e.g., author–date for APA, author–page for MLA) and that the reference list is complete and alphabetized.
 - **Why it works:** The style's formatting rules define the required elements and order, so applying them produces a correct citation and bibliography.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
 - **Sources:** UNFILLED
 - **Kind:** fix
 - **Branch:** 6.7 Communication, media, and information studies

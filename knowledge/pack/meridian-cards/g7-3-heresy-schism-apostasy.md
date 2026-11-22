@@ -9,7 +9,7 @@
   3. Check historical examples to confirm: the Donatist schism, the Arian heresy, and the apostasy of a person who renounces baptism.
 - **Verify:** You can correctly classify a case: if a group teaches a disputed doctrine but stays united, it is a heresy; if a body formally divides, it is a schism; if an individual renounces the faith, it is an apostasy.
 - **Why it works:** The definitions map onto belief, structure, and personal commitment respectively, which is the standard theological distinction.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
 - **Sources:** Encyclopaedia Britannica, "heresy," "schism," and "apostasy" entries
 - **Kind:** reference
 - **Branch:** 7.3 Religion, theology, and comparative traditions

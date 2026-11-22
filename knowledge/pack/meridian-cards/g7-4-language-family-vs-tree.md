@@ -8,11 +8,11 @@
   1. Define the family: a set of languages descended from one reconstructed proto-language.
   2. Define the tree: a diagram with a root (proto-language), internal nodes (split events), and leaves (living languages).
   3. Check the wording: 'family' names the group; 'tree' names the branching model.
-  4. Check the wording: 'branch' is a split event; 'node' is a point on the tree; 'leaf' is an extant language.
+  4. Check the wording: a 'node' is a split (an ancestral proto-language), a 'branch' is the line of descent between nodes, a 'leaf' is a language at the tips.
 - **Verify:** State one family and one tree term from memory, and draw a root with two splits to show the difference.
 - **Why it works:** The family is the set of languages; the tree is the model of how they split, so the two are related but not interchangeable.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
-- **Sources:** The Cambridge Encyclopedia of Language; Language Trees: A Guide to the Family Tree of Human Languages
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **Sources:** The Cambridge Encyclopedia of Language; Glottolog (glottolog.org) language classification
 - **Kind:** reference
 - **Branch:** 7.4 Languages and linguistics
 - **Area:** reference

@@ -12,7 +12,7 @@
   6. Verify by checking whether a belief's truth is accidental relative to its justification.
 - **Verify:** You can state a Gettier case and explain why the subject has a justified true belief that still seems not to be knowledge, and name at least one proposed fix.
 - **Why it works:** Gettier's counterexamples show JTB is necessary but not sufficient, which is why epistemologists treat the problem as an open gap in the definition of knowledge.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
 - **Sources:** Edmund Gettier, 'Is Justified True Belief Knowledge?' (1963)
 - **Kind:** reference
 - **Branch:** 1.2 Philosophy and epistemology

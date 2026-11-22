@@ -11,8 +11,8 @@
   5. Escalate: use data protection authorities or app store reporting if rights are violated.
 - **Verify:** You can state the purpose of the law in one sentence and list three concrete rights it gives you over phone data, plus one example of a violation (e.g. keeping data longer than necessary).
 - **Why it works:** The law exists to balance innovation and convenience against individual control and dignity, and phones are the primary endpoint where that balance is tested.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
-- **Sources:** GDPR (General Data Protection Regulation) official text; OWASP Mobile Privacy Best Practices
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **Sources:** GDPR (General Data Protection Regulation) official text; OWASP MASVS (MASVS-PRIVACY)
 - **Kind:** reference
 - **Branch:** 10.1 Law, rights, governance, and civic knowledge
 - **Area:** reference

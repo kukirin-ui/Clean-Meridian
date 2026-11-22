@@ -10,8 +10,8 @@
   4. Check the text or course: if it uses 'social structure' or 'inequality' it is likely sociology; if it uses 'culture,' 'ritual,' or 'ethnography' it is likely anthropology.
 - **Verify:** You can verify by reading a sociology textbook chapter on social structure and an anthropology textbook chapter on ethnography, then noting which terms each uses. A quick test: ask whether the study measures a variable across many people or understands a culture through immersion; the first is sociological, the second anthropological.
 - **Why it works:** The distinction is drawn from how each discipline defines its object of study and its standard method, which is the usual criterion used in introductory courses and reference works.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
-- **Sources:** Introduction to Sociology (OpenStax); Anthropology: What Does It Mean to Be Human? (American Anthropological Association); Sociology and Anthropology: A Comparative Overview (Encyclopedia Britannica)
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **Sources:** Introduction to Sociology (OpenStax); Lavenda and Schultz, Anthropology: What Does It Mean to Be Human? (Oxford University Press)
 - **Kind:** reference
 - **Branch:** 6.2 Sociology, anthropology, and social work
 - **Area:** reference

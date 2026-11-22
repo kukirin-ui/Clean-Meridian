@@ -9,11 +9,11 @@
   3. Store knives in a block, on a magnetic strip, or in a sheath—never loosely in a drawer.
   4. Cut on a stable board (wood or plastic), away from the edge of the board, and use a rocking or pull chop rather than twisting.
   5. Keep fingers curled under (claw grip) and never cut toward yourself.
-  6. Wipe clean and dry immediately; do not put a wet knife back in a dishwasher.
+  6. Wipe clean and dry immediately; do not leave a knife wet or put a good knife in the dishwasher.
 - **Verify:** A honed knife should skim through a paper towel or tomato skin with light pressure, and the blade should not catch or drag.
 - **Why it works:** Honing realigns the microscopic edge, sharpening removes bent metal to create a new edge, and proper storage/board use removes the two main causes of slips and damage.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
-- **Sources:** Knife care and safety guidance from common culinary and kitchen-safety references
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **Sources:** UNFILLED
 - **Kind:** fix
 - **Branch:** 8.5 Crafts, culinary arts, and making
 - **Area:** reference

@@ -13,7 +13,7 @@
   6. Verify with a timestamp log and confirm the interval stays within a few percent of the target.
 - **Verify:** Log `elapsedRealtimeNanos` at the top of each iteration and plot the delta; it should stay within a few percent of the target period. Check that the loop thread is not the main thread and that no blocking call (synchronized block, disk I/O, heavy math) runs inside it.
 - **Why it works:** `elapsedRealtimeNanos` is monotonic and not affected by CPU frequency scaling, and sleeping to an absolute next tick prevents the cumulative drift that `sleep(period)` accumulates every iteration. A watchdog catches stalls so the loop can be reset before the robot becomes unstable.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
 - **Sources:** Android developer documentation on SystemClock.elapsedRealtimeNanos and HandlerThread
 - **Kind:** fix
 - **Branch:** 4.6 Robotics, control, and automation

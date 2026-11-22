@@ -7,12 +7,12 @@
   1. Get the published checksum from the official release page or author.
   2. Compute the file hash: `sha256sum model.bin` (Termux: `pkg install coreutils` if missing).
   3. Compare the two hex strings; they must match exactly.
-  4. For APKs, also run `apksigner verify --print-certs app.apk` to confirm the signature matches the publisher.
+  4. For APKs, also run `apksigner verify --print-certs app.apk` (Termux: `pkg install apksigner`) to confirm the signature matches the publisher.
   5. For OBB/data files, verify the package's declared checksum or re-download and diff.
   6. If hashes differ, delete the file and re-download from the official source.
 - **Verify:** The printed SHA-256 matches the published value, and `apksigner verify` reports a valid signature for APKs.
 - **Why it works:** A cryptographic hash is a fixed-size fingerprint: any change to the file changes the hash, so a mismatch proves tampering or corruption.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
 - **Sources:** Android App Signing with apksigner (Android developer documentation)
 - **Kind:** fix
 - **Branch:** 10.3 Safety, security, defence, and resilience

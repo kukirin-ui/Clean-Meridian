@@ -12,7 +12,7 @@
   6. Check deflection and deflection limits as a second check, since a beam can be strong but too flexible.
 - **Verify:** Recompute the moment and capacity with the numbers above and confirm the utilization ratio (demand/capacity) is below the code limit; a ratio near 0.8–0.9 with adequate deflection confirms the claim is reasonable.
 - **Why it works:** The comparison of demand to capacity is the core of any structural check, and code equations give the capacity directly.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
 - **Sources:** Eurocode 3: Design of steel structures; AISC 360: Specification for Structural Steel Buildings
 - **Kind:** reference
 - **Branch:** 4.3 Civil, structural, and construction

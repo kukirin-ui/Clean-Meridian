@@ -12,7 +12,7 @@
   5. Review the register in a short standing meeting or scripted check after each flash, root change or model swap.
 - **Verify:** Open the register and confirm every logged risk has an owner, a severity, a mitigation and a review date; re-run it after a change and show the updated row.
 - **Why it works:** A register forces risks into one visible list with accountability and a review cycle, so nothing is forgotten between deployments and mitigations are checked instead of assumed.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
 - **Sources:** ISO 31000:2018 Risk management — Guidelines
 - **Kind:** reference
 - **Branch:** 9.3 Risk, ethics, and financial governance

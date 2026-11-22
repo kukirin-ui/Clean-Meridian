@@ -9,11 +9,11 @@
   3. Write the value as a numeral with the unit separated by a space: 5 m, 0.5 kg, 3.14 s.
   4. Use powers of ten with prefixes: ms, km, MeV, kPa, cm³.
   5. For derived units, combine base units: m/s, kg·m/s², J = kg·m²/s².
-  6. Keep the unit symbol upright (non-italic) in formal text: 5 m, not 5 m.
+  6. Keep the unit symbol upright (roman) in formal text; only quantity symbols such as m for mass are italic.
   7. Round consistently and keep significant figures matching the measurement.
 - **Verify:** Check the quantity against the SI brochure list, and confirm the unit symbol matches the quantity (e.g. s for second, not sec; kg for kilogram, not g).
 - **Why it works:** SI defines each quantity and its unit symbol precisely, so the numeral-unit form is unambiguous and reproducible.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
 - **Sources:** The International System of Units (SI, 9th edition), BIPM
 - **Kind:** reference
 - **Branch:** 2.2 Physics

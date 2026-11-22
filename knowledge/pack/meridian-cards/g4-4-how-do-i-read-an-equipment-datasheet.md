@@ -16,7 +16,7 @@
   10. If a number is ambiguous, ask the supplier for the test report or curve data.
 - **Verify:** Recompute one value from the datasheet, e.g. convert the rated flow to both GPM and m³/h and confirm it matches the curve, or compute Cv from the valve characteristic and compare with the tabulated Cv. Confirm the selected size gives a positive NPSH margin (NPSHa > NPSHr) and that the operating point lies on the pump curve.
 - **Why it works:** Datasheets list the same physical quantities in different unit systems and reference conditions; converting units and matching the operating point to the published curve confirms the equipment will perform as specified rather than cavitating, flashing, or oversized.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
 - **Sources:** Manufacturer installation and operating manuals (e.g., pump and valve datasheet templates); ISO 13709 / API 610 for centrifugal pumps; ISO 5208 / IEC 60534 for valves
 - **Kind:** fix
 - **Branch:** 4.4 Chemical, process, industrial, and manufacturing

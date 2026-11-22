@@ -10,7 +10,7 @@
   4. Check a specific claim: is it justified by deduction from first principles or by observation and induction?
 - **Verify:** You can correctly classify a philosopher or claim as rationalist or empiricist, and state one supporting argument for each.
 - **Why it works:** The distinction is defined by the source of knowledge, so classifying claims by whether they rely on reason alone or on sensory evidence confirms understanding.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
 - **Sources:** Stanford Encyclopedia of Philosophy, 'Rationalism' and 'Empiricism' entries
 - **Kind:** reference
 - **Branch:** 1.2 Philosophy and epistemology

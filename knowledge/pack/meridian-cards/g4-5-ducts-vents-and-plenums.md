@@ -9,8 +9,8 @@
   3. Confirm the pressure side: supply, return, or mixed/neutral plenum.
 - **Verify:** Match each term to its role on an HVAC drawing or in a system diagram.
 - **Why it works:** The definitions come from how air moves: ducts move it, vents release it, and plenums gather or spread it.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
-- **Sources:** ASHRAE Handbook—Fundamentals, Chapter 1: Thermophysical and Psychrometric Properties and Chapter 34: Duct Design
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **Sources:** ASHRAE Handbook—Fundamentals, Chapter 1: Thermophysical and Psychrometric Properties and Chapter 21: Duct Design
 - **Kind:** reference
 - **Branch:** 4.5 Architecture, building, and urban systems
 - **Area:** reference

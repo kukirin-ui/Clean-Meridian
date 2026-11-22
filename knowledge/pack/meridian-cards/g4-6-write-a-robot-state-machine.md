@@ -11,7 +11,7 @@
   5. Log each transition to verify behavior.
 - **Verify:** Add a println or log in transition() and run through IDLE->RUNNING->STOPPED; confirm only one state is active at a time and invalid events stay in the current state.
 - **Why it works:** A finite state machine has a fixed, enumerable set of states and explicit transitions, so behavior is predictable and each mode can be tested in isolation.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
 - **Sources:** Kotlin state pattern (enum + sealed interface) as described in Kotlin documentation
 - **Kind:** fix
 - **Branch:** 4.6 Robotics, control, and automation

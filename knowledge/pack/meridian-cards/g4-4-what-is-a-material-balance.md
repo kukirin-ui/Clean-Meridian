@@ -13,7 +13,7 @@
   7. Repeat for each unit and cascade results to the next stage.
 - **Verify:** Total mass in equals total mass out (steady state), and each component's in equals its out. Cross-check with an independent unit or a spreadsheet.
 - **Why it works:** It follows directly from conservation of mass, which holds for any closed system over any time interval.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
 - **Sources:** Material and energy balances, standard chemical engineering textbook (e.g., Felder and Rousseau)
 - **Kind:** reference
 - **Branch:** 4.4 Chemical, process, industrial, and manufacturing

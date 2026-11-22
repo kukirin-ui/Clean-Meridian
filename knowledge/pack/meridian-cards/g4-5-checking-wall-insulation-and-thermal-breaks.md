@@ -10,10 +10,10 @@
   3. Locate the thermal break: mark where the framing, slab edge, or anchor bridges the insulation, and check the manufacturer's thermal-break or continuous-insulation detail.
   4. Calculate or verify: U = 1/R for the cavity path; for the bridge, use the assembly U-value from the code table or a software tool and compare to the limit.
   5. Document: record the assembly R-value/U-value, the thermal-break detail, and the code section cited.
-  6. Verify: re-check with an energy model or auditor and confirm no continuous insulation is interrupted at the break.
-- **Verify:** Compare the assembly R-value/U-value to the code table for the climate zone, and confirm the thermal break is interrupted by a continuous insulation layer with no gaps.
+  6. Verify: re-check with an energy model or auditor and confirm the continuous insulation is not interrupted at any bridge.
+- **Verify:** Compare the assembly R-value/U-value to the code table for the climate zone, and confirm the continuous insulation layer runs past the framing and slab edge with no gaps.
 - **Why it works:** Code tables give the minimum performance; the thermal break is the point where heat shortcuts through a conductive path, so it must be interrupted by continuous insulation.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
 - **Sources:** International Energy Conservation Code (IECC) wall assembly tables and thermal-bridge provisions
 - **Kind:** fix
 - **Branch:** 4.5 Architecture, building, and urban systems

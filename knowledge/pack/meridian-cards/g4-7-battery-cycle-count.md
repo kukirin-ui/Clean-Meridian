@@ -1,18 +1,17 @@
 # Battery cycle count
-- **Question:** What is a battery's cycle count, and how do I check it on a phone or with a tool?
+- **Question:** What is a battery's cycle count, and how do I check it on a phone?
 - **Also asked as:** how to check battery cycle count on Android; what is battery cycle count; checking battery health on Android phone
-- **Answer:** A battery cycle count is the number of full charge and discharge cycles the battery has experienced; a cycle may be partial, so counts accumulate over many partial charges. On phones, check it with `dumpsys battery` (no root needed) and look for the `cycles` field; on laptops, `upower -i /org/freedesktop/UPower/devices/battery_BAT0` shows `cycle count`. Termux has no standard cycle-count tool, so use the system interfaces instead.
-- **Problem:** Users want to know how many times a battery has been charged/discharged to judge remaining life, or why a phone shows degraded performance. Symptoms: battery health screens missing or showing only voltage/temperature, or no way to see cycles without root.
+- **Answer:** A cycle count is how many full charge-discharge cycles the battery has gone through; partial charges add up (two charges from 50% to 100% make about one cycle). Android 14 and later report it to the system, and some phones show it in Settings (for example About phone > Battery information on Pixels); otherwise read it over adb or from the kernel file where the phone exposes it.
+- **Problem:** Users want to know how many times a battery has been charged/discharged to judge remaining life, or why a phone shows degraded performance. Symptoms: battery health screens missing or showing only voltage/temperature.
 - **Steps:**
-  1. Open Termux and update: `pkg update && pkg upgrade`.
-  2. Check a phone: run `dumpsys battery` and look for the `cycles` field in the output.
-  3. Check a laptop: run `upower -i /org/freedesktop/UPower/devices/battery_BAT0` and read the `cycle count` line.
-  4. If `upower` is missing, install it with `pkg install upower`.
-  5. Record the value and compare it to the manufacturer's rated capacity to estimate remaining life.
-- **Verify:** The command prints a numeric cycle count; at new the value is typically 0 for modern phones, rising with use. If `dumpsys battery` shows no `cycles` line, the kernel or battery driver does not expose it and root or a vendor tool is required.
-- **Why it works:** Cycle count is tracked by the battery fuel gauge in the phone's power chip, and tools read it through the Android `dumpsys` interface or the UPower D-Bus interface, so the reported number reflects actual charge cycles rather than estimates.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
-- **Sources:** Android `dumpsys battery` documentation; UPower `upower` manual
+  1. Look in Settings first: About phone > Battery information (Pixel, Android 14+), or the maker's diagnostics app (Samsung Members > Diagnostics, for example).
+  2. Over adb: `adb shell dumpsys battery` lists level, voltage, temperature and health, and on newer Android versions more battery fields.
+  3. Some phones expose the kernel counter: `adb shell cat /sys/class/power_supply/battery/cycle_count` (the file is missing or unreadable on many phones).
+  4. Compare the count with the maker's rating; many phone batteries are rated to keep about 80% of their capacity after a few hundred to about a thousand cycles.
+- **Verify:** The count you read is a whole number that grows slowly with use; if no source shows it, the phone does not expose it without root.
+- **Why it works:** The battery's fuel gauge counts discharged charge and turns it into cycles; Android 14 and later pass that value to the system and to apps.
+- **How we know:** Written by a model from its own knowledge, then corrected by Claude (2026-11-22): the Termux-only and laptop commands were removed (dumpsys needs adb, and Termux cannot read a laptop's battery). Not checked on a phone.
+- **Sources:** Android 14 BatteryManager (EXTRA_CYCLE_COUNT); Linux kernel power_supply class (cycle_count attribute)
 - **Kind:** reference
 - **Branch:** 4.7 Energy, sustainability, and resource systems
 - **Area:** reference

@@ -13,7 +13,7 @@
   6. If the offset returns after power loss, check the calibration storage setting or re-run calibration after confirming the mechanical limits are correct.
 - **Verify:** The reported position or sensor value matches the known reference within the tolerance in the manual, and the value stays correct after power cycling.
 - **Why it works:** Calibration stores the mechanical or electrical zero point so the controller maps raw readings to real units; verifying against a known reference confirms the offset was applied correctly.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
 - **Sources:** UNFILLED
 - **Kind:** fix
 - **Branch:** 4.6 Robotics, control, and automation

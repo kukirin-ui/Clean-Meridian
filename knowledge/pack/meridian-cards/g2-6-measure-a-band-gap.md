@@ -8,13 +8,13 @@
   1. Measure a baseline/white reference spectrum of the integrating sphere or reference pellet (e.g. BaSO4 or PTFE) under identical conditions.
   2. Measure the sample's diffuse reflectance spectrum R(lambda) over the relevant range (typically ~300-800 nm or wider).
   3. Convert reflectance to a pseudo-absorbance with the Kubelka-Munk function F(R) = (1-R)^2/(2R).
-  4. For each photon energy hv, plot F(R) raised to the power n versus hv, where n = 2 for direct allowed transitions and n = 1/2 for indirect transitions.
+  4. For each photon energy hv, plot (F(R)·hv) raised to the power n versus hv, where n = 2 for direct allowed transitions and n = 1/2 for indirect transitions.
   5. Fit the linear region above the absorption edge and extrapolate to the x-axis; the intercept is the band gap Eg.
   6. For powders, pelletize with a non-absorbing binder (e.g. BaSO4 or polyethylene) to get a flat, scattering-only sample.
   7. For thin films, normalize for thickness/roughness and cross-check with a known standard (e.g. SiO2, TiO2) to validate the setup.
 - **Verify:** Re-measure the white reference and confirm the baseline is flat; overlay the sample and reference spectra; confirm the Tauc plot has a linear region and that the intercept matches a known standard.
 - **Why it works:** Kubelka-Munk converts scattering reflectance into an absorption-like quantity, and the Tauc relation makes the band edge a linear extrapolation, so the intercept is the band gap.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
 - **Sources:** Kubelka-Munk theory for diffuse reflectance spectroscopy; Tauc plot method for extracting optical band gaps from absorption or reflectance data
 - **Kind:** fix
 - **Branch:** 2.6 Materials science and nanoscience

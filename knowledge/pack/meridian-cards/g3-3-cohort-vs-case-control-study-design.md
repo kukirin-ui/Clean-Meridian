@@ -9,10 +9,10 @@
   3. Compute the measure: cohort gives incidence and relative risk (or risk difference); case-control gives an odds ratio.
   4. Check feasibility: cohort is costly and slow for rare outcomes; case-control is fast and cheap for rare outcomes but prone to recall and selection bias.
   5. State the direction of inference: cohort moves exposure -> outcome; case-control moves outcome -> exposure.
-- **Verify:** For a cohort study, confirm you can compute incidence in exposed and unexposed and a relative risk. For a case-control study, confirm you can compute an odds ratio and that the odds of exposure among cases equals the odds of exposure among controls (odds ratio = (a/c)/(b/d)).
+- **Verify:** For a cohort study, confirm you can compute incidence in exposed and unexposed and a relative risk. For a case-control study, confirm you can compute the odds ratio: the odds of exposure among cases divided by the odds of exposure among controls, (a/c)/(b/d) = ad/bc, with a and c the exposed and unexposed cases, b and d the exposed and unexposed controls.
 - **Why it works:** The design determines what can be measured: only a cohort with complete follow-up yields true incidence and risk ratios, while a case-control design is forced to use an odds ratio as a proxy for relative risk, which equals the risk ratio when the disease is rare (the rare-disease assumption).
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
-- **Sources:** Epidemiology: An Introduction by Kenneth J. Rothman; Modern Epidemiology, 4th edition by Rothman, Greenland and Lash
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **Sources:** Epidemiology: An Introduction by Kenneth J. Rothman; Modern Epidemiology, 4th edition (Lash, VanderWeele, Haneuse and Rothman, 2021)
 - **Kind:** reference
 - **Branch:** 3.3 Public health, epidemiology, and health systems
 - **Area:** reference

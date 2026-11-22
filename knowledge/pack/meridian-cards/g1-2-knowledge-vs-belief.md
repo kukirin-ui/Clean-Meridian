@@ -10,7 +10,7 @@
   4. If either fails, the person has a belief, not knowledge.
 - **Verify:** Ask: 'Is this true, and do I have good reasons for it?' If yes to both, it is knowledge; if only the first, it is a lucky belief.
 - **Why it works:** The justified true belief account, associated with Plato's Theaetetus, is the standard starting point for distinguishing the two.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
 - **Sources:** Introduction to Epistemology, Stanford Encyclopedia of Philosophy
 - **Kind:** reference
 - **Branch:** 1.2 Philosophy and epistemology

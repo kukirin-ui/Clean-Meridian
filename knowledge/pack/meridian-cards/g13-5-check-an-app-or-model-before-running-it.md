@@ -12,7 +12,7 @@
   6. Report anything unexpected to the project maintainers.
 - **Verify:** The app or model behaves only as its documentation states, and no unexpected files, accounts, or network calls appear.
 - **Why it works:** Source and permission review catches hidden behavior before it runs, and a sandbox limits damage if something is wrong.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
 - **Sources:** UNFILLED
 - **Kind:** fix
 - **Branch:** 13.5 Safety and responsibility

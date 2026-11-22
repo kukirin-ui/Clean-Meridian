@@ -12,7 +12,7 @@
   5. Clamp output to actuator limits (heater, valve, pump) and add anti-windup.
 - **Verify:** Check the loop response: setpoint change should reach within tolerance without sustained oscillation. Use a scope/log of PV vs setpoint.
 - **Why it works:** PID feedback corrects error proportionally, cumulatively, and by rate of change, giving stable control of slow processes like temperature, pressure, and level.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
 - **Sources:** PID controller tuning (standard control theory)
 - **Kind:** fix
 - **Branch:** 4.4 Chemical, process, industrial, and manufacturing

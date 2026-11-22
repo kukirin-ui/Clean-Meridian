@@ -8,11 +8,11 @@
   1. Identify the cell voltage (e.g., 3.7 V for a typical Li-ion cell, 3.8 V for some, 1.5 V for AA).
   2. Convert mAh to Wh with Wh = mAh × V / 1000.
   3. Convert Wh to mAh with mAh = Wh × 1000 / V.
-  4. Estimate runtime by dividing the device's average power draw in watts by the battery's Wh.
+  4. Estimate runtime by dividing the battery's Wh by the device's average power draw in watts (hours = Wh / W).
 - **Verify:** Multiply mAh by voltage and divide by 1000 to get Wh, then divide Wh by average watts to get hours. If the numbers match, the conversion is correct.
 - **Why it works:** Wh is energy, mAh is charge; energy depends on voltage, so the same mAh at different voltages stores different energy and lasts different amounts of time.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
-- **Sources:** Batteries and Power Systems (standard reference for cell voltage and energy units)
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **Sources:** UNFILLED
 - **Kind:** reference
 - **Branch:** 4.7 Energy, sustainability, and resource systems
 - **Area:** reference

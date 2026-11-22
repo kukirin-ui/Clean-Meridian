@@ -5,14 +5,14 @@
 - **Problem:** Users want to know which model to use and why 'foundation' vs 'fine-tuned' matters for their app or phone model.
 - **Steps:**
   1. Identify the base: a foundation model is pretrained on general data; fine-tuning continues training on specific data.
-  2. Check the adaptation method: prompt/instruction tuning and RAG adapt a foundation model without further weight updates; fine-tuning updates weights on a narrow dataset.
+  2. Check the adaptation method: prompting and RAG adapt a foundation model without changing its weights; instruction tuning, fine-tuning and adapters (LoRA) update weights on narrower data.
   3. Compare data scope: broad, diverse pretraining data vs. targeted, often small task data.
   4. Compare cost and risk: fine-tuning needs labeled task data and can drift from general ability; a foundation model needs less task data but may need prompting or retrieval.
   5. Verify the model card: it states whether the model is a foundation model and lists its fine-tuning or adapter files.
 - **Verify:** Read the model card or config for 'pretrained'/'foundation' and 'fine-tuned' tags; confirm the adapter files (LoRA/QLoRA, SFT) exist for task-specific training.
 - **Why it works:** The distinction is defined by the pretraining stage and the adaptation data, so the model card and training config reveal which category applies.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
-- **Sources:** The MiniCPM Technical Report (foundation model pretraining and adaptation terminology)
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **Sources:** Bommasani et al., 'On the Opportunities and Risks of Foundation Models', Stanford CRFM, 2021
 - **Kind:** reference
 - **Branch:** 12.1 Emerging and frontier fields
 - **Area:** reference

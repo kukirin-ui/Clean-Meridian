@@ -11,7 +11,7 @@
   5. Check element aspect ratio and thickness-to-span ratio before running.
 - **Verify:** Confirm the model type in the mesh/geometry settings and check that element types match the theory (solid = 3-D, shell = 2-D with through-thickness, surface = boundary only).
 - **Why it works:** Element dimensionality determines what the math integrates over, so the right choice controls accuracy and run time.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
 - **Sources:** FEA fundamentals: solid, shell and surface elements; Abaqus/ANSYS theory guides on element types
 - **Kind:** fix
 - **Branch:** 4.1 Mechanical, aerospace, and automotive

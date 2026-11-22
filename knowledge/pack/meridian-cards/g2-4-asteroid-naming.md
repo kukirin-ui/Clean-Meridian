@@ -13,7 +13,7 @@
   7. Record the citation for later reference.
 - **Verify:** The lookup page shows the body's number, name, discovery date, and a naming citation naming the person, place, or object the name honors.
 - **Why it works:** The MPC and JPL publish the official designations and naming citations, so the meaning of a name is recorded in those sources rather than inferred from the number.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
 - **Sources:** Minor Planet Center naming conventions; JPL Small-Body Database
 - **Kind:** fix
 - **Branch:** 2.4 Astronomy and space science

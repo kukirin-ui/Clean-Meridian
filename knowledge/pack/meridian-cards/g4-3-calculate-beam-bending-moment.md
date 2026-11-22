@@ -10,13 +10,13 @@
   3. Cut the beam at the critical section and write moment equilibrium: M(x) = Σ P_i (x - x_i) + Σ w_i (x - x_i)^2 / 2.
   4. Identify the maximum moment (usually at midspan for a point load, or under a uniform load).
   5. Get the section plastic modulus W_pl or elastic modulus S_x and yield stress f_y from the section table.
-  6. Compute M_Rd = W_pl f_y (plastic) or M_Rd = S_x f_y (elastic); for lateral-torsional buckling use the appropriate M_cr formula with E I and ν_cr.
+  6. Compute M_Rd = W_pl f_y (plastic) or M_Rd = S_x f_y (elastic); divide by the partial factor γM0 for the design value, and check lateral-torsional buckling with the code's M_cr (EN 1993-1-1, 6.3.2).
   7. Compare: if M_max ≤ M_Rd, the section is adequate; otherwise increase depth, width, or use a higher-strength material.
   8. Optionally verify deflection: δ = 5 w L^4 / (384 E I) for a simply supported beam with uniform load.
 - **Verify:** Recompute M_max by hand for a simple case (e.g., point load P at midspan of span L: M_max = P L / 4) and confirm it is below W_pl f_y for a given section. In Meridian, run the same numbers in Parallel and compare.
 - **Why it works:** Static equilibrium gives the internal moment; the section's plastic or elastic resistance gives the capacity; comparing the two is the standard flexure check in Eurocode 2 and equivalent codes.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
-- **Sources:** Mechanics of Materials (Hibbeler), Chapter 7: Beam Deflection and Moment; Eurocode 2 EN 1992-1-1, Section 6.2: Design of members for flexure
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **Sources:** Mechanics of Materials (Hibbeler), Chapter 7: Beam Deflection and Moment; EN 1993-1-1 (Eurocode 3), 6.2.5 Bending and 6.3.2 Lateral-torsional buckling
 - **Kind:** fix
 - **Branch:** 4.3 Civil, structural, and construction
 - **Area:** reference

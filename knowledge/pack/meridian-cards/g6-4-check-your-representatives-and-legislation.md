@@ -12,7 +12,7 @@
   5. Cross-check with your local government or state/provincial assembly site if available.
 - **Verify:** The representative name and bill titles match the official legislature website, and the bill status (introduced, debate, vote, passed) is current.
 - **Why it works:** Official legislature sites are the primary source for member and bill data, so information comes directly from the source rather than a third-party aggregator.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
 - **Sources:** parliament.uk member and bills search; congress.gov bill search; EUR-Lex legislative database
 - **Kind:** fix
 - **Branch:** 6.4 Political science, public administration, and international relations

@@ -1715,7 +1715,7 @@
   "category": "meridian-app",
   "area": "reference",
   "title": "Battery cycle count",
-  "problem": "Users want to know how many times a battery has been charged/discharged to judge remaining life, or why a phone shows degraded performance. Symptoms: battery health screens missing or showing only voltage/temperature, or no way to see cycles without root.",
+  "problem": "Users want to know how many times a battery has been charged/discharged to judge remaining life, or why a phone shows degraded performance. Symptoms: battery health screens missing or showing only voltage/temperature.",
   "source": "knowledge/pack/meridian-cards/g4-7-battery-cycle-count.md"
  },
  {

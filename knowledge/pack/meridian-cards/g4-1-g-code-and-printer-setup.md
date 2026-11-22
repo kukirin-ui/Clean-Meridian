@@ -1,21 +1,19 @@
 # G-code and printer setup
 - **Question:** What does G-code do, and how do I get a 3D printer to print a model?
-- **Also asked as:** What is G-code in 3D printing; How do I send G-code to a printer; How do I set up a 3D printer in Termux
-- **Answer:** G-code is the instruction language a 3D printer's firmware reads to move axes, set extrusion, and control temperature. To print a model, slice an STL file into G-code with Cura or PrusaSlicer, then send that file to the printer over its connection (USB serial, network, or Wi-Fi). On Android you can run a Termux console to open the serial or network connection and stream G-code to the printer.
+- **Also asked as:** What is G-code in 3D printing; How do I send G-code to a printer; How do I control a 3D printer from Android
+- **Answer:** G-code is the line-by-line instruction language a 3D printer's firmware (Marlin, Klipper, RepRapFirmware) runs to move axes, heat and extrude. Slice the STL into G-code with PrusaSlicer or Cura, then give the file to the printer on its SD card or USB stick, or through a network host (OctoPrint, or Moonraker for Klipper). From Android, Termux cannot open the printer's USB serial port without root, so use the network host's API.
 - **Problem:** The user wants to understand what G-code is and how to get a 3D printer to print a model, including sending commands from Android.
-- **Symptoms:** Printer ignores commands, moves unexpectedly, or returns serial errors like `NO CARRIER` or `baud mismatch`.
+- **Symptoms:** The printer ignores commands, moves unexpectedly, or the phone cannot reach the printer's USB port.
 - **Steps:**
-  1. Identify the printer firmware and connection: serial USB, network, or Wi-Fi.
-  2. Check the printer's port and baud rate, commonly 115200 for Marlin/Klipper.
-  3. In Termux, install tools with `pkg install python` and connect with `screen /dev/ttyUSB0 115200` or `nc <ip> <port>`.
-  4. Send a test G-code line such as `G28` to home all axes, then `G1 X10 Y10 F1500` to move a nozzle.
-  5. Load the model: convert STL to G-code with Cura or PrusaSlicer, then send the file over the same connection.
-  6. Monitor output with `cat /dev/ttyUSB0` in a second Termux session.
-  7. Stop with `M84` to disable motors and `M118` for status messages.
-- **Verify:** Send `G28` and watch the printer home; check `M119` for probe status and `M73 P0 T0` for print progress.
-- **Why it works:** Firmware parses each G-code line and executes the corresponding motion or command, so correct port and baud rate are required before any model can print.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
-- **Sources:** Marlin firmware documentation; Klipper firmware documentation
+  1. Slice the model: open the STL in PrusaSlicer or Cura, pick your printer profile, and export the .gcode file.
+  2. Simplest path: copy the .gcode to the printer's SD card or USB stick and print it from the printer's screen.
+  3. Networked Klipper printer: send one line from Termux with `curl -X POST "http://<printer-ip>:7125/printer/gcode/script?script=G28"` (Moonraker); OctoPrint takes `curl -H "X-Api-Key: <key>" -H "Content-Type: application/json" -d '{"command":"G28"}' http://<printer-ip>/api/printer/command`.
+  4. Useful lines: `G28` homes all axes, `G1 X10 Y10 F1500` moves the head, `M105` reports temperatures, `M119` reports endstop states, `M84` turns the motors off, `M112` is the emergency stop.
+  5. Upload and start whole files through the host's web page or its API, not line by line.
+- **Verify:** After `G28` the printer homes; `M105` returns the hotend and bed temperatures.
+- **Why it works:** The firmware runs each G-code line as a motion, heater or status command; the network host passes your lines and files to the firmware over its own serial link.
+- **How we know:** Written by a model from its own knowledge, then corrected by Claude (2026-11-22) against the Marlin G-code reference and the Moonraker and OctoPrint API documentation. Not tested on a printer.
+- **Sources:** Marlin G-code reference (marlinfw.org); Moonraker API documentation (POST /printer/gcode/script); OctoPrint REST API (POST /api/printer/command)
 - **Kind:** fix
 - **Branch:** 4.1 Mechanical, aerospace, and automotive
 - **Area:** reference

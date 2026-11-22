@@ -9,8 +9,8 @@
   3. Note the common objection: if all morality is relative, can we still criticise practices like slavery or genocide?
 - **Verify:** You can explain moral relativism in one sentence and give one example of each type, and state the main objection to it.
 - **Why it works:** The definition captures the central idea that moral validity is standpoint-relative, which is the standard philosophical account.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
-- **Sources:** The Oxford Handbook of Ethical Theory; Introduction to Ethics by James P. Sterponi
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **Sources:** The Oxford Handbook of Ethical Theory; Stanford Encyclopedia of Philosophy, 'Moral Relativism'
 - **Kind:** reference
 - **Branch:** 7.1 Philosophy and ethics
 - **Area:** reference

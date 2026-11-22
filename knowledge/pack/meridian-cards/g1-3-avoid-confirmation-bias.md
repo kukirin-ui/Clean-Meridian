@@ -12,8 +12,8 @@
   6. Have a second person or an automated script review the pipeline for cherry-picked subsets.
 - **Verify:** Check that the pre-registration date precedes the first data look, that the test-set results were not used to select the model, and that all analyses (including null results) are reported. Why: a fixed plan and a held-out test set remove the freedom to choose results after seeing the data.
 - **Why it works:** A pre-specified plan and a held-out test set remove the freedom to choose results after seeing the data.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
-- **Sources:** Pre-registration in psychology and science (e.g., Asch, 1951; Open Science Framework); The scientific method: hypothesis, prediction, test, falsification
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **Sources:** Nosek et al., 'The preregistration revolution', PNAS 115(11), 2018; Open Science Framework; The scientific method: hypothesis, prediction, test, falsification
 - **Kind:** fix
 - **Branch:** 1.3 Scientific methods
 - **Area:** reference

@@ -15,7 +15,7 @@
   8. Confirm with the drawing's general notes and tolerances block before machining or ordering.
 - **Verify:** Pick one dimension and one GD&T callout, state the acceptable range and the datum reference in your own words, then check against the drawing. A second check is to ask a colleague to read the same callout and confirm you both get the same tolerance zone.
 - **Why it works:** The title block fixes units and material, the view order fixes what you are looking at, dimensions give size limits, and the feature control frame plus datum references define the geometric requirement and its measurement reference, so all three together determine whether a feature is acceptable.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
 - **Sources:** ASME Y14.5, Dimensioning and Tolerancing (GD&T standard)
 - **Kind:** fix
 - **Branch:** 4.1 Mechanical, aerospace, and automotive

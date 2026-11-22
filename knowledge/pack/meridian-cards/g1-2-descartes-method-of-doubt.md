@@ -5,7 +5,7 @@
 - **Problem:** A beginner wants to understand how Descartes justifies knowledge, or wants to apply the method to their own thinking. They may be confused by the word 'doubt' meaning skepticism rather than uncertainty about opinions.
 - **Steps:**
   1. State the goal: find a foundation indubitable.
-  2. List things that can be doubted: sensory perception, dreams, and (in the Second Meditation) even mathematics.
+  2. List things that can be doubted: sensory perception, dreams, and (in the First Meditation, through the evil demon) even mathematics.
   3. Suspend judgment on each until none can be doubted.
   4. Notice that thinking itself cannot be doubted even if you are deceived about everything else.
   5. Conclude the Cogito as the first certain truth.
@@ -13,8 +13,8 @@
   7. Common mistake: treating doubt as mere doubt about opinions rather than as a systematic suspension of judgment.
 - **Verify:** You can restate the sequence: senses → dreams → evil demon → Cogito → God → clear and distinct perceptions. If you can, the method is understood.
 - **Why it works:** The method works because it isolates the one proposition that survives total doubt, then uses that proposition as an anchor to rebuild knowledge.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
-- **Sources:** Meditations on First Philosophy, Part I; Discourse on the Method, Part IV
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **Sources:** Descartes, Meditations on First Philosophy, First and Second Meditations; Discourse on the Method, Part IV
 - **Kind:** reference
 - **Branch:** 1.2 Philosophy and epistemology
 - **Area:** reference

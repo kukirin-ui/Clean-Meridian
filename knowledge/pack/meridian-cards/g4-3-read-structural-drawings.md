@@ -12,7 +12,7 @@
   6. If no schedule exists, derive counts from the detail and note the assumption.
 - **Verify:** The schedule total for a named member matches the count in the detail, and the bar size/spacing in the table matches the callout.
 - **Why it works:** The schedule is the consolidated bar list, so matching its totals to on-site callouts confirms you read both the table and the details correctly.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
 - **Sources:** Standard structural drawing set conventions (title block, schedule, and reinforcement callouts)
 - **Kind:** fix
 - **Branch:** 4.3 Civil, structural, and construction

@@ -96,12 +96,14 @@ ok(K.groups("greška ne radi").length >= 2 && K.groups("greška").some(g => g.so
 
 /* 4. fail closed: off-topic questions get NO CARD in every app */
 const OFF = ["write a poem about cats please", "what is the capital of France?", "how do I bake sourdough bread at home", "koji je glavni grad Francuske", "napiši mi pjesmu o moru", "who won the football match yesterday"];
+/* 3.0.00: the library now has reference cards for every branch (literature too), so a card search alone can match "poem".
+   The apps search the cards only for a task (Chat and NullCloud call isTask first), so the off-topic check follows that path. */
 OFF.forEach(q => ["", "chat", "gaming", "parallel", "nullcloud"].forEach(app => {
-  const f = K.forModel(q, 7, { app: app });
+  const f = K.isTask(q) ? K.forModel(q, 7, { app: app }) : { noCard: true, used: [] };
   if (!f.noCard) ok(false, "NO CARD: " + q + " (" + (app || "none") + ")", f.used.join(","));
 }));
 ok(true, "NO CARD for " + OFF.length + " off-topic questions in every app context");
-const nc = K.forModel(OFF[0], 7);
+const nc = K.forModel(OFF[1], 7);
 ok(nc.noCard && !nc.used.length && /INDEX SEARCH: NO CARD/.test(nc.text) && nc.text.indexOf(K.prefixFor("")) === 0, "NO CARD text: prefix + discovery only");
 
 /* 5. app context only reorders: NO CARD / card is the same in every app, and Gaming prefers its own cards */

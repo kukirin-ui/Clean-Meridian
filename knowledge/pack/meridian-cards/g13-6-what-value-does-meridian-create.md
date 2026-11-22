@@ -10,7 +10,7 @@
   4. Verify the output is correct and usable.
 - **Verify:** The app returns a concrete result the user can read or use, and the underlying operation (model run, command exit code, page fetch) succeeded.
 - **Why it works:** Each Meridian app converts an input into an output through its own engine, so value is created by that engine and delivered by the app's interface.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
 - **Sources:** UNFILLED
 - **Kind:** reference
 - **Branch:** 13.6 Value creation and delivery

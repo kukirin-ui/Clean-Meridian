@@ -11,7 +11,7 @@
   5. Common mistake: treating a reactor as a unit operation; it is a unit process because it involves chemical change.
 - **Verify:** Check that every piece of equipment in the process flow diagram (reactor, column, heat exchanger, pump, filter) is labeled with its unit operation and driving force.
 - **Why it works:** Unit operations are the standard building blocks of chemical process design, so mapping equipment to them confirms the process is correctly described.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
 - **Sources:** Unit Operations of Chemical Engineering by McCabe, Smith and Harriott
 - **Kind:** reference
 - **Branch:** 4.4 Chemical, process, industrial, and manufacturing

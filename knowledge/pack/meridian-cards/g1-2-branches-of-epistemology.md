@@ -11,7 +11,7 @@
   5. Note that branches overlap; many texts treat theory of knowledge, justification, and skepticism as the three central ones.
 - **Verify:** Check that each branch has a clear object of study: theory of knowledge asks 'what is knowledge?', justification asks 'what supports belief?', and skepticism asks 'can we know anything?'. A standard reference work (SEP or IEP) lists these as the main divisions.
 - **Why it works:** The three-way split (knowledge, justification, skepticism) is the standard textbook division, while social, genetic, and applied branches extend it to how, where, and for whom knowledge arises.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
 - **Sources:** SEP, 'Epistemology' (Stanford Encyclopedia of Philosophy)
 - **Kind:** reference
 - **Branch:** 1.2 Philosophy and epistemology

@@ -1,19 +1,20 @@
 # Check battery health on Android
 - **Question:** How do I check my phone's battery health and whether it's degrading?
 - **Also asked as:** check battery health Android; is my battery degrading; Android battery health command
-- **Answer:** Use `dumpsys battery` to read the current voltage, temperature and health, and `dumpsys batterystats` for cycle and capacity estimates. On a rooted phone, `smartbattery` or `AccuBattery` gives a percentage estimate; otherwise the built-in view is Settings > Battery > Battery usage.
+- **Answer:** Check Settings first (Battery > Battery health or Battery information on phones that show it). Over adb, `adb shell dumpsys battery` gives health, voltage and temperature, and `adb shell dumpsys batterystats | grep -i capacity` shows the estimated and learned capacity, which you compare with the rated capacity. An app such as AccuBattery estimates capacity over several charges without root.
 - **Problem:** Users want to know if the battery is still holding charge or has degraded, but the status icon and settings screen do not show a health percentage.
-- **Symptoms:** level stays low for a short charge, phone throttles performance unexpectedly, temperature rises quickly, or Settings shows the battery as 'not optimized' or with a red warning.
+- **Symptoms:** level drops fast after a full charge, the phone shuts down early at a non-zero percentage, the battery gets hot quickly, or the back is swelling.
 - **Steps:**
-  1. Run `dumpsys battery` and look for `health=`, `level=`, `voltage=` and `temperature=`.
-  2. Run `dumpsys batterystats` and look for capacity and cycle fields such as `mEstimatedCapacity`, `mFullCapacity` and `mCycleCount`.
-  3. Compare current `level` against `mFullCapacity`; a large gap means the battery has lost capacity.
-  4. If rooted, run `smartbattery` or `accubattery` for a percentage estimate.
-  5. If not rooted, open Settings > Battery and watch whether charging time and percentage drop over days.
-- **Verify:** Re-run `dumpsys battery` after a full charge and confirm `level` reaches ~100% and `health` reads `good`. Compare `mFullCapacity` from `dumpsys batterystats` with the original capacity shown at purchase to compute remaining capacity.
-- **Why it works:** `dumpsys battery` reads the kernel fuel-gauge driver directly, so it reflects real cell state rather than a UI approximation; `batterystats` accumulates charge cycles and capacity over time.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
-- **Sources:** Android `dumpsys battery` documentation; Android `dumpsys batterystats` documentation
+  1. Settings: look for Battery health or Battery information (it differs by maker and Android version).
+  2. Over adb: `adb shell dumpsys battery` and read `health` (2 means good), `voltage` (mV) and `temperature` (tenths of °C).
+  3. `adb shell dumpsys batterystats | grep -i capacity` shows the estimated battery capacity and, on many phones, the min and max learned capacity in mAh.
+  4. Divide the learned capacity by the rated capacity (on the box or spec sheet): about 80% or less means a worn battery.
+  5. Without adb, run AccuBattery for a few full charges and read its health estimate.
+  6. A swelling battery is a safety issue: stop charging it and have it replaced.
+- **Verify:** Two readings a few days apart give a similar learned capacity, and it is lower than the rated capacity by the wear you expect for the phone's age.
+- **Why it works:** The fuel gauge learns the real full-charge capacity over charge cycles; comparing it with the rated capacity shows the wear.
+- **How we know:** Written by a model from its own knowledge, then corrected by Claude (2026-11-22): the invented batterystats field names and root-only tools were removed. Not checked on a phone.
+- **Sources:** Android dumpsys documentation (battery, batterystats); Android BatteryManager documentation
 - **Kind:** fix
 - **Branch:** 4.7 Energy, sustainability, and resource systems
 - **Area:** reference

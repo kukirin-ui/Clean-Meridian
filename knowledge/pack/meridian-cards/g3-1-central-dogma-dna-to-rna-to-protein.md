@@ -12,7 +12,7 @@
   6. Note the exceptions: reverse transcription (RNA to DNA) and RNA replication in some viruses do not violate the core idea.
 - **Verify:** Check that you can state the flow DNA -> RNA -> protein in order, and that you can name transcription and translation as the two key steps.
 - **Why it works:** The central dogma describes the direction of information flow, so once you know DNA makes RNA and RNA makes protein, the gene-to-protein path follows directly.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
 - **Sources:** Molecular Biology of the Cell, Alberts et al.; Lehninger Principles of Biochemistry
 - **Kind:** reference
 - **Branch:** 3.1 Biology and life sciences

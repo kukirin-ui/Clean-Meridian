@@ -9,7 +9,7 @@
   3. Note that ethics is often universalised while morality is often personal or cultural.
 - **Verify:** You can verify by asking whether a claim describes a belief (morality) or a reasoned standard or code (ethics).
 - **Why it works:** The distinction is standard in moral philosophy: morality is the subject matter, ethics is the reflective framework.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
 - **Sources:** Stanford Encyclopedia of Philosophy, "Moral Philosophy"
 - **Kind:** reference
 - **Branch:** 7.1 Philosophy and ethics

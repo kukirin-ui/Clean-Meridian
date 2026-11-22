@@ -11,8 +11,8 @@
   5. Report effect size and confidence interval alongside the p-value; do not rely on p alone.
 - **Verify:** A p-value of 0.03 means: if H0 were true, results this extreme or more extreme would occur 3% of the time by chance. Check that the reported p matches the test statistic and df, and that the conclusion is phrased as 'incompatible with H0 at alpha' rather than 'probability H0 is true'.
 - **Why it works:** The p-value is defined as P(data or more extreme | H0), a conditional probability on the null, not P(H0 | data). Bayes factors or direct posterior probabilities of hypotheses are needed to make the latter statement, and they require prior information.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
-- **Sources:** International Statistical Institute, 'What is a p-value?' (statistical literacy guidance)
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **Sources:** Wasserstein and Lazar, 'The ASA Statement on p-Values: Context, Process, and Purpose', The American Statistician 70(2), 2016
 - **Kind:** reference
 - **Branch:** 3.2 Medicine, clinical and biomedical sciences
 - **Area:** reference

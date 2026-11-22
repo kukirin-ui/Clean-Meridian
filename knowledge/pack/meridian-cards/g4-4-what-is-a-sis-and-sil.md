@@ -6,15 +6,13 @@
 - **Steps:**
   1. Identify the hazardous scenario and the risk without protection (LOPA or risk graph).
   2. Determine the required SIL (SIL 1, 2 or 3) from the risk reduction needed.
-  3. Derive the target PFDavg or PFH for that SIL (e.g. SIL 2: PFDavg 10^-2 to 10^-1).
+  3. Derive the target PFDavg or PFH for that SIL (low demand: SIL 1 PFDavg 10^-2 to 10^-1, SIL 2 10^-3 to 10^-2, SIL 3 10^-4 to 10^-3).
   4. Select instruments and a logic solver whose proven reliability meets the target.
-  5. Set the proof-test interval and MTTF/DU values, then calculate actual PFDavg = (proof-test interval)/2 / (MTTF + proof-test interval) for a 1oo1 channel, or use a appropriate voted architecture formula.
+  5. Set the proof-test interval and MTTF/DU values, then calculate PFDavg ≈ λDU × TI / 2 for a 1oo1 channel (λDU the dangerous undetected failure rate, TI the proof-test interval), or the formula for the voted architecture (1oo2, 2oo3).
   6. Verify by a SIL verification study and document the proof-test schedule.
-  7. Verify: compare calculated PFDavg/PFH against the SIL target and check the proof-test interval against maintenance capability.
-  8. Why: SIL is defined by the risk reduction required, and the achievable availability is computed from proof-test interval, MTTF and failure fractions.
 - **Verify:** The calculated PFDavg (or PFH) falls inside the band for the assigned SIL, and the proof-test interval is achievable by maintenance.
 - **Why it works:** SIL is a risk target; the PFD/PFH math shows whether the chosen hardware and test interval can actually meet that target.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
 - **Sources:** IEC 61508, Functional Safety of E/E/PE Safety-Related Systems; IEC 61511, Functional Safety of Safety Instrumented Systems for the Process Industry Sector
 - **Kind:** reference
 - **Branch:** 4.4 Chemical, process, industrial, and manufacturing

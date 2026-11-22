@@ -10,13 +10,11 @@
   4. Compute σ = M·c/I at the critical section and compare with the material yield strength.
   5. Compute shear stress τ = V·Q/(I·b) at the critical section, usually the support.
   6. Compute deflection by integrating EI·y'' = M(x), or use the standard formulas for the loading case.
-  7. Check deflection limits, e.g. L/360 for bridges, L/16 for floor beams, L/180 for cantilever ends.
+  7. Check deflection limits, e.g. L/360 under live load for floor beams in many building codes, L/240 under total load; bridges and cantilevers have their own code limits.
   8. If needed, refine with a finite-element model in a tool like FreeCAD or a CAD package.
-  9. verify":"Recompute by hand for a simple case (e.g. cantilever with end load: δ = PL³/(3EI), σ = PL/c) and compare with a FEA result; agreement within a few percent confirms the method.","why":"The equations come from equilibrium, constitutive relations, and the Euler–Bernoulli assumption, so they are exact for slender beams with linear elastic material.
-  10. sources:**Mechanics of Materials (Gere & Timoshenko)**, and the standard beam tables in any engineering mechanics reference.
-- **Verify:** Recompute by hand for a simple case (e.g. cantilever with end load: δ = PL³/(3EI), σ = PL/c) and compare with a FEA result; agreement within a few percent confirms the method.
+- **Verify:** Recompute by hand for a simple case (e.g. cantilever with end load: δ = PL³/(3EI), σ = PL·c/I) and compare with a FEA result; agreement within a few percent confirms the method.
 - **Why it works:** The equations come from equilibrium, constitutive relations, and the Euler–Bernoulli assumption, so they are exact for slender beams with linear elastic material.
-- **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
+- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
 - **Sources:** Mechanics of Materials (Gere & Timoshenko)
 - **Kind:** fix
 - **Branch:** 4.1 Mechanical, aerospace, and automotive
