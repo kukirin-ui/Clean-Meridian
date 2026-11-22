@@ -6,6 +6,8 @@ Sources (all offline, all in this repository):
                                                 and the claims in recipes/inbox/xda_inbox.md (one card per "## " claim)
   knowledge/sources/icm-bridge.zip      inbox  = icm-bridge/inbox/*.md (APEX drafts, never promoted here)
   knowledge/pack/meridian-cards/*.md            inbox  = Meridian Family and Termux cards (unmeasured until reviewed)
+  knowledge/pack/reviewed/<id>.md               a card rewritten by tools/card_review.py and accepted by the owner: replaces
+                                                that card's text, same id and status (delete the file to go back)
   knowledge/sources/apex-recipes-icm.zip method = apex-recipes/** except 00_core/, app/ and the two index files
   knowledge/pack/knowledge-engine.js            the search / injection / library-view code appended to the data
   knowledge/pack/FAMILY_PREFIX.txt              the Meridian agent layer every model gets ([FULL], [SMALL], [MINI], [TOOLS app]);
@@ -112,25 +114,63 @@ def icm(c):
     return OrderedDict(intent=c['problem'][:300], context=ctx[:300], method=method[:3600])
 
 
-def add_fix(md, cid, status, cat, src):
+def fix_card(md, cid, status, cat, src):
+    """one fix card from its markdown, or None when it has no title or problem"""
     md = md.strip()
     if not md.startswith('#'):
-        return False
+        return None
     title = md.split('\n', 1)[0].lstrip('# ').strip()
     prob = clean(field(md, 'Problem'))
     if not prob:
         fm = re.search(r'^- \*\*[A-Za-z ]+:\*\*\s*(.+)', md, re.M)
         prob = clean(fm.group(1)) if fm else clean(md.split('\n', 2)[-1][:240])
     if not prob:
-        return False
+        return None
     c = OrderedDict(id=cid, kind='fix', status=status, cat=cat, area='', title=title, problem=prob[:400],
                     symptoms=clean(field(md, 'Symptoms'))[:300], src=src, body=md)
     c['area'] = area_of(c)
     # the Area line is for the builder, not for the reader
     c['body'] = re.sub(r'^- \*\*Area:\*\* *\w+ *\n?', '', c['body'], flags=re.M).rstrip()
     c['icm'] = icm(c)
-    cards.append(c)
-    return True
+    return c
+
+
+def add_fix(md, cid, status, cat, src):
+    c = fix_card(md, cid, status, cat, src)
+    if c:
+        cards.append(c)
+    return bool(c)
+
+
+# 3.0.01: a card rewritten by tools/card_review (and accepted by the owner) lives in knowledge/pack/reviewed/<id>.md and
+# replaces that card's text here. The sources stay as they were, the card keeps its id, status and category, and deleting
+# the file brings the original back.
+REVIEWED = os.path.join(HERE, 'reviewed')
+
+
+def apply_reviewed():
+    if not os.path.isdir(REVIEWED):
+        return []
+    done = []
+    for i, c in enumerate(cards):
+        p = os.path.join(REVIEWED, c['id'] + '.md')
+        if not os.path.isfile(p):
+            continue
+        md = open(p, encoding='utf-8').read().strip()
+        if c['kind'] == 'fix':
+            n = fix_card(md, c['id'], c['status'], c['cat'], c['src'])
+            assert n, 'reviewed card without a title or problem: ' + p
+            n['area'] = c['area']   # the helper area belongs to the card, not to its text (the Area line is not in the body)
+        else:
+            pm = re.search(r'## Purpose\s*\n+(.+)', md)
+            n = OrderedDict(c, title=re.sub(r'^#\s*(Recipe:\s*)?', '', md.split('\n', 1)[0]).strip(),
+                            problem=clean(pm.group(1))[:400] if pm else c['problem'], body=md)
+        cards[i] = n
+        done.append(c['id'])
+    known = set(c['id'] for c in cards)
+    extra = [f for f in os.listdir(REVIEWED) if f.endswith('.md') and f[:-3] not in known]
+    assert not extra, 'reviewed cards for ids the pack does not have: ' + ', '.join(extra)
+    return done
 
 
 def main(check):
@@ -208,6 +248,7 @@ def main(check):
                                  problem=clean(pm.group(1))[:400] if pm else '', symptoms='', src='apex-recipes/' + rel,
                                  body=md.strip()))
 
+    reviewed = apply_reviewed()
     ids = [c['id'] for c in cards]
     dup = [i for i, n in Counter(ids).items() if n > 1]
     assert not dup, dup
@@ -230,7 +271,7 @@ def main(check):
     proven = [row(c) for c in fixes if c['status'] == 'proven']
     allfix = [row(c) for c in fixes]
     def tsv(rows): return 'id\tstatus\tcategory\tarea\tproblem\tsource\n' + ''.join('\t'.join(r[k].replace('\t', ' ') for k in ('id', 'status', 'category', 'area', 'problem', 'source')) + '\n' for r in rows)
-    stats = OrderedDict(version=VERSION, total=len(cards), status=OrderedDict((k, got[k]) for k in ('proven', 'inbox', 'method')),
+    stats = OrderedDict(version=VERSION, total=len(cards), status=OrderedDict((k, got[k]) for k in ('proven', 'inbox', 'method')), reviewed=len(reviewed),
                         area=OrderedDict(sorted(Counter(c['area'] for c in cards).items())),
                         inboxBySource=OrderedDict(sorted(Counter(c['cat'] for c in cards if c['status'] == 'inbox').items())),
                         cardsWithoutStepsOrVerify=missing, agentChars=OrderedDict((k, len(ag[k])) for k in ('full', 'small', 'mini')), bytes=len(js.encode('utf-8')),

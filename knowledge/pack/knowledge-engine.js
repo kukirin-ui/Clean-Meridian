@@ -215,7 +215,7 @@
     } else {
       /* method recipes: purpose, method, verification, output contract */
       var parts = b.split(/\n(?=## )/), pick = [];
-      parts.forEach(function (p, i) { if (i === 0 || /^## (Purpose|Application Method|Verification|Output Contract|Safety)/.test(p)) pick.push(p); });
+      parts.forEach(function (p, i) { if (i === 0 || /^## (Question|Answer|How we know|Purpose|Application Method|Verification|Output Contract|Safety)/.test(p)) pick.push(p); });
       b = pick.join("\n");
     }
     b = b.replace(/\n{3,}/g, "\n\n").trim();
