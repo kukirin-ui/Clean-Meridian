@@ -127,8 +127,8 @@ jobs:
           for f in $(find unsigned -name '*.apk'); do
             n=$(basename "$f" | sed 's/-unsigned\.apk$//')
             KS_PASS=test python3 tools/apksign.py "$f" - "$K/$n.apk" "$VCODE" "$VNAME" "$K/test.p12"
-            "$SIGNER" sign --ks "$K/test.p12" --ks-type PKCS12 --ks-pass pass:test --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out "test/$n-test.apk" "$K/$n.apk"
-            "$SIGNER" verify --verbose "test/$n-test.apk" | grep -E "^Verified using v[123]"
+            "$SIGNER" sign --min-sdk-version 21 --ks "$K/test.p12" --ks-type PKCS12 --ks-pass pass:test --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out "test/$n-test.apk" "$K/$n.apk"
+            "$SIGNER" verify --min-sdk-version 21 --verbose "test/$n-test.apk" | grep -E "^Verified using v[123]"
           done
           rm -rf "$K"
           ls -l test
