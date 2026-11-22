@@ -298,6 +298,8 @@
     if (t.length < 12) return false;
     if (/^(hi|hello|hey|thanks|thank you|bok|hvala|ok|okay|pozdrav|cao|zdravo)\b/i.test(t) && t.length < 40) return false;
     if (/\b(error|fail|failed|fails|not working|doesn'?t work|crash|broken|stuck|slow|fix|install|build|compile|termux|adb|llama|gguf|vulkan|opencl|gpu|root|magisk|twrp|rom|flash|bootloop|fastboot|windows|bsod|driver|ssh|server|ollama|webui|pkg|apt|pip|npm|git|python|kernel|battery|overheat|hot|wifi|dns|vpn|permission|denied|how (do|can|to)|why does|command|script|apk|signing|theme|benchmark)\b/i.test(t)) return true;
+    /* 3.0.01: what the datagen trial showed never reached the cards: failures said another way, step-by-step asks, phones and firmware */
+    if (/\b(stops?|stopped|missing|killed|kills|dies|died|lost|losing|drops?|dropped|vanish\w*|won'?t|can'?t|cannot|isn'?t|no result|not (receiving|attaching|loading|starting|booting|showing)|exact (command|sequence|steps)|sequence of|walk me through|verify|check whether|udp|broadcast|multicast|sideload|lineage|maskrom|loader|lsposed|hooks?|xposed|bootloader|xbl|firmware|recovery|upgrade)\b/i.test(t)) return true;
     var f = fold(t);
     return /\b(ne radi|ne pali|ne pokrece|ne ide|nije instaliran|kako (da|mogu|se|instal|pokren|popravi)|zasto (mi )?(ne|se|je)|popravi|instaliraj|pokreni)\b/.test(f)
       || /\b(gresk|greska|pogresk|srus|zapel|zaglav|instal|pregrij|grije|baterij|dozvol|upravljack|naredb|skript|paket|potpis|rutanj)\w*/.test(f);

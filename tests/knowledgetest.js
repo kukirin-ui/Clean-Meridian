@@ -158,7 +158,7 @@ Object.keys(NAMES).forEach(app => {
   ok(["Meridian Core", "Meridian Chat", "Meridian Gaming", "Parallel", "NullCloud"].every(n => full.indexOf(n) >= 0) && /Core has no model/.test(full) && /install and connect it first/.test(full) && /only after the user taps Run/.test(full), app + ": all five apps with their jobs; Core has no model");
   ok(/OPEN_APP: core, chat, gaming, parallel or nullcloud/.test(full) && /Never say you opened it/.test(full) && /OPEN_APP/.test(small) && /OPEN_APP/.test(mini), app + ": handoff with OPEN_APP and an Open button, never auto-open");
   ok(/HERE: \S/.test(full) && full.indexOf(D.agent.tools[app]) > 0, app + ": what this app can do (its tools line)");
-  ok(full.length <= 3200 && small.length <= 1300 && mini.length <= 420 && mini.indexOf("\n") < 0, app + ": fits small models (full " + full.length + ", small " + small.length + ", mini " + mini.length + " chars)");
+  ok(full.length <= 3200 && small.length <= 1300 && mini.length <= 520 && mini.indexOf("\n") < 0, app + ": fits small models (full " + full.length + ", small " + small.length + ", mini " + mini.length + " chars)");
   const tr = K.turn("pkg install fails with E: Unable to locate package", { app: app, modelB: 7 });
   ok(tr.system === full && !tr.noCard && tr.used.length >= 1 && tr.used.length <= 3 && /--- CARD /.test(tr.context) && tr.context.indexOf("You are the Meridian agent") < 0, app + ": turn(): agent layer as system, 1..3 cards in the context (not the prefix twice)", tr.used.join(","));
   const t0 = K.turn("what is the capital of the moon colony zork", { app: app, modelB: 1 });
@@ -173,5 +173,18 @@ const whole = D.cards.filter(c => c.kind === "fix"), cut = whole.filter(c => K.c
 ok(!cut.length, "no fix card is cut at 3600 characters", cut.slice(0, 3).map(c => c.id).join());
 const a1 = K.turn("lineage major upgrade a/b dead usb port update_engine_client payload.bin offset wireless adb", { app: "chat", modelB: 0.8 });
 ok(a1.size === "mini" && a1.used[0] === "a1-lineageos-major-upgrade-ab-dead-usb" && a1.context.indexOf(K.compact(byId[a1.used[0]], 0)) > 0, "a 0.8B model gets the whole card, not a cut one", a1.used.join() + " " + a1.context.length);
+/* 3.0.01: questions from the datagen trial that never reached the card search, and the mini prompt that did not say what
+   each app does (models wrote OPEN_APP: Termux and sent commands to Core) */
+const missed = ["My local UDP broker stops receiving broadcasts as soon as I lock my phone. I've got a MulticastLock held, so it's not that. Any idea?",
+  "app: UDP broadcast listener keeps missing packets after I lock the screen, then they come back when I unlock. No errors, just gaps in the log.",
+  "what's the exact sequence of upgrade_tool commands to get a RK3528 box past maskrom — loader, DB, RFI, PL?",
+  "CarBridge status tab: \"Android Auto 18.1.664424-release: no result from the module\", \"Hooks: open Android Auto once, then Refresh status\". Force-stop + Apply does nothing. Active hooks: 0/8.",
+  "on my Samsung One UI phone in parallel console the app keeps getting killed a few seconds after opening, logs show \"Background limits\" and the process is gone."];
+ok(missed.every(q => K.isTask(q)), "questions that say what went wrong in other words reach the card search", missed.filter(q => !K.isTask(q)).map(q => q.slice(0, 40)).join(" | "));
+ok(!K.isTask("hello, how are you today?") && !K.isTask("thanks, that was great"), "small talk still does not");
+const rk = K.turn(missed[2], { app: "chat", modelB: 0.8 });
+ok(rk.used[0] === "a2-rk3528-tv-box-stuck-in-maskrom", "the RK3528 maskrom question now gets its card", rk.used.join() || "no card");
+const mini = K.agent({ app: "parallel", size: "mini" });
+ok(/Parallel = Termux console, runs commands/.test(mini) && /Termux is not a Meridian app/.test(mini), "the mini prompt says what each app does and that Termux is not one of them", mini.length);
 console.log(fails ? "\n" + fails + " FAILED" : "\nall passed");
 process.exit(fails ? 1 : 0);

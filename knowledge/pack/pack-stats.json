@@ -195,10 +195,10 @@
  "agentChars": {
   "full": 2854,
   "small": 996,
-  "mini": 325
+  "mini": 456
  },
- "bytes": 1262075,
- "sha256": "c6160e59731dc5a3d46d2d8ba1419aca6fc34dad8033656b8a8f2b1b49a6fe58",
+ "bytes": 1262763,
+ "sha256": "68adaf6aed1a55cd4a73b7705a9bd07da756a2922bb768e43f02e4d78a4f9dd7",
  "sources": {
   "appKnowledge": "ded46048b067344f",
   "apexRecipes": "9d17a6f42142a071",
