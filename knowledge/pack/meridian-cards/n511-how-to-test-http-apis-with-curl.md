@@ -5,7 +5,7 @@
 - **Steps:**
   1. **Inspect response headers and status code on a `GET` request:** `curl -i -s "https://api.example.com/v1/status"` (`-i` prints status line and headers; `-s` hides the progress meter).
   2. **Send a `POST` request with JSON data and an auth header:**
-     `curl -i -X POST "https://api.example.com/v1/items" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{"name":"sensor-1"}'`
+     `curl -i "https://api.example.com/v1/items" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{"name":"sensor-1"}'`
   3. **Follow HTTP redirects automatically** when testing web pages or downloads: add `-L`.
   4. **Inspect full TLS handshake and request/response headers** while debugging: add `-v` (verbose).
 - **Why it works:** `curl` constructs raw HTTP requests directly from command-line flags without browser caching or CORS restrictions, showing exact status codes and headers.

@@ -75,7 +75,7 @@ Output is JSON Lines: one JSON object per line, UTF-8, English only.
   - `number` (fill **number**);
   - `list` (the answer is a set of items, all listed in key_facts);
   - `text` (judged by key_facts).
-- **key_facts**: two to five short facts. A correct answer must contain every one of them, in any wording. This is what the judge checks, so each fact must be precise and must be supported by the source.
+- **key_facts**: two to five short facts (for `exact`, one fact is enough: the exact answer). A correct answer must contain every one of them, in any wording. This is what the judge checks, so each fact must be precise and must be supported by the source.
 - **wrong_answers**: one to three common wrong answers or misconceptions. The judge fails an answer that states one of them.
 - **number**: for `calc` and numeric facts: `{"value": 9.81, "unit": "m/s^2", "tolerance": 0.01}` (absolute tolerance in the same unit). Otherwise `null`.
 - **source**: a real web page you actually opened and read, with a verbatim quote (below). For an item written from a card, look for such a page even when the card has its own source; when no reliable page says it (for example a Meridian app card, or a device-specific fix), set source to `{"url": "card:<card_id>", "title": "<card title>", "publisher": "Meridian knowledge library", "year": 2026, "quote": "<25 words or fewer copied from the card>"}`; card_source then carries the card's own source line.

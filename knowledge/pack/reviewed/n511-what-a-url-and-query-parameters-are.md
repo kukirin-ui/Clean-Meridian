@@ -1,7 +1,7 @@
 # What a URL and query parameters are
 - **Question:** What a URL and query parameters are?
 - **Also asked as:** What does each part of a URL mean?; How do query parameters work?; What is a URL and query parameters?
-- **Answer:** A URL is `scheme://host:port/path?query#fragment`: the scheme (e.g. `https`) sets the protocol, the host (e.g. `api.example.com`) names the server, the path (e.g. `/v1/cards`) identifies the resource, the query string (e.g. `?branch=5.7&limit=10`, starting with `?` and joined by `&`) passes key-value options, and the fragment (e.g. `#sources`, after `#`) is handled locally by the browser and never sent to the server. Reserved characters like spaces must be percent-encoded (such as `%20`).
+- **Answer:** A URL is `scheme://host:port/path?query#fragment`: the scheme (e.g. `https`) sets the protocol, the host (e.g. `api.example.com`) names the server, the path (e.g. `/v1/cards`) identifies the resource, the query string (e.g. `?branch=5.7&limit=10`, starting with `?` and joined by `&`) passes key-value options, and the fragment (e.g. `#sources`, after `#`) is handled locally by the browser and never sent to the server. Characters not allowed in a URL, such as spaces, must be percent-encoded (such as `%20`).
 - **Problem:** What each part of a URL (Uniform Resource Locator) means and how query parameters pass key-value options to a web server.
 - **Steps:**
   1. Read the URL structure `scheme://host:port/path?query#fragment`.
@@ -10,7 +10,7 @@
   4. Identify the path (e.g. `/v1/cards`) as the resource.
   5. Identify the query string (e.g. `?branch=5.7&limit=10`, starting with `?` and joined by `&`) as key-value options.
   6. Identify the fragment (e.g. `#sources`, after `#`) as handled locally by the browser and never sent to the server.
-  7. Percent-encode reserved characters such as spaces as `%20`.
+  7. Percent-encode characters not allowed in a URL, such as spaces, as `%20`.
 - **Verify:** Which part of a URL starting with `#` is never sent over the network to the HTTP server? (The fragment)
 - **Why it works:** The fragment is handled locally by the browser and is never sent to the server, while the query string is sent to the server as key-value options.
 - **How we know:** Not recorded in the card.

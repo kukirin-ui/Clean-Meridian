@@ -48,7 +48,8 @@ def check(it):
     q = str(src.get("quote", "")).split()
     if not q or len(q) > 25: why.append("quote must be 1 to 25 words")
     kf = it.get("key_facts")
-    if not isinstance(kf, list) or not 2 <= len(kf) <= 5: why.append("2 to 5 key facts")
+    lo = 1 if it.get("answer_type") == "exact" else 2   # an exact answer is one fact
+    if not isinstance(kf, list) or not lo <= len(kf) <= 5: why.append(f"{lo} to 5 key facts")
     if it.get("answer_type") == "number" and not isinstance(it.get("number"), dict): why.append("number missing")
     c = it.get("card") or {}
     if not c.get("title") or not c.get("steps") or not c.get("verify"): why.append("card needs title, steps and verify")

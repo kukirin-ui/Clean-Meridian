@@ -1,14 +1,14 @@
 # How API keys and Bearer tokens authenticate requests
 - **Question:** How do API keys and Bearer tokens authenticate HTTP API requests, and how should they be stored safely?
 - **Also asked as:** Which HTTP header carries a Bearer token?; How do I send an API key or Bearer token with curl?; Why is embedding API keys in mobile apps or browser code a problem?
-- **Answer:** Send credentials in headers over HTTPS on every request: use `X-API-Key` with the key for an API key, or `Authorization: Bearer <token>` for OAuth 2.0/JWT Bearer tokens. Never hardcode API keys or tokens in client-side JavaScript, mobile apps, or Git; load them from environment variables or a secret manager, and avoid query strings like `?api_key=...` because logs expose them.
+- **Answer:** Send credentials in headers over HTTPS on every request: use `X-API-Key` with the key for an API key, or `Authorization: Bearer <token>` for OAuth 2.0/JWT Bearer tokens. Never hardcode API keys or tokens in client-side JavaScript, mobile apps, or Git; load them from a secret manager (environment variables only when no better option exists, because they can leak into logs and crash dumps), and avoid query strings like `?api_key=...` because logs expose them.
 - **Problem:** How API keys, OAuth Bearer tokens, and JWTs authenticate HTTP API requests and how to store them safely.
 - **Steps:**
   1. Send the API key in a custom header such as `X-API-Key` followed by the key.
   2. Send a Bearer token in the standard header `Authorization: Bearer <token>`.
   3. Use `curl -H "Authorization: Bearer $API_TOKEN" https://api.example.com/v1/profile` as an example command.
   4. Never hardcode API keys or tokens in client-side frontend JavaScript or commit them to Git repositories.
-  5. Load credentials from environment variables or a secret manager instead.
+  5. Load credentials from a secret manager instead; use environment variables only when no better option exists, because they can leak into logs and crash dumps.
   6. Avoid passing tokens in query strings such as `?api_key=...` where logs expose them.
 - **Why it works:** HTTP is stateless, so APIs verify caller identity on every request using credentials sent in headers over HTTPS; the `Authorization: Bearer <token>` header is the standard way to present an OAuth 2.0 or JWT Bearer token, and keeping secrets out of client-side code and Git prevents extraction and exposure in logs.
 - **How we know:** Not recorded in the card.
