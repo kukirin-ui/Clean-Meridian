@@ -1,6 +1,7 @@
-/* The 3.0.00 audit fixes (R2; R1 is NcNetTest.java).
+/* The 3.0.00 audit fixes (R2-R3; R1 is NcNetTest.java).
    R2: Chat, Gaming, Parallel and NullCloud allow only their own scripts: every inline block of the assembled page runs (its
        hash is in the policy), nothing is refused, and a script injected into the page does not run.
+   R3: Core's page has no file access.
    node tests/audittest.js      (after python3 tools/assemble.py; needs the Node playwright package) */
 const fs = require("fs");
 const path = require("path");
@@ -35,6 +36,8 @@ const rd = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
   }
   await b.close();
 
+  const hub = rd("apps/core/android/core/src/main/java/com/meridian/hub/HubActivity.java");
+  ok(/setAllowFileAccess\(false\)/.test(hub) && !/setAllowFileAccess\(true\)/.test(hub), "R3: Core's page has no file access");
   console.log(fails ? fails + " FAILED" : "all ok");
   process.exit(fails ? 1 : 0);
 })();
