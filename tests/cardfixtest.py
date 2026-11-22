@@ -36,4 +36,23 @@ text = cf.new_card(it, d, tree)
 ok(cf.MODEL_MARK in text and "- **Branch:** 5.6 Termux and Android Linux" in text and cf.new_checks(it, d, text, set()) == [], "a new card passes and keeps its model mark", cf.new_checks(it, d, text, set()))
 d2 = dict(d, sources=["https://wiki.termux.com"])
 ok(any("URL" in b for b in cf.new_checks(it, d2, cf.new_card(it, d2, tree), set())), "a new card with a URL is refused")
+
+# ---- v2: a card refused under the old checks is tried again; a passed one is not
+with tempfile.TemporaryDirectory() as d:
+    p = os.path.join(d, "x.jsonl")
+    cr.jl_append(p, {"id": "old", "sha": "s", "passed": False, "round": 3, "why": ["reviewer: added: Question"], "draft": {}})
+    cr.jl_append(p, {"id": "good", "sha": "s", "passed": True, "round": 1, "why": [], "draft": {}})
+    tried = []
+    def again(it, prev):
+        tried.append((it["id"], prev)); return {"draft": {}, "why": [], "passed": True}
+    cf.rounds(types.SimpleNamespace(rounds=3, workers=1), p, [{"id": "old", "sha": "s"}, {"id": "good", "sha": "s"}], again, "t")
+    row = cr.jl_read(p)["old"]
+ok(tried == [("old", None)] and row["passed"] and row["v"] == cf.CHECK_VERSION, "an old refusal starts again from round 1; a passed card stays", tried)
+r = {"dropped": [], "added": ["Question", "Also asked as", "How we know"], "same_meaning": True, "clearer": False, "answer_specific": True, "score": 3, "reason": "layout added"}
+c1 = {"id": "x", "body": "# X\n- **Problem:** pkg fails\n- **Steps:** Run `pkg upgrade`."}
+ok(cf.reasons_rewrite(r, c1, "# X\n- **Question:** q") == [], "a rewrite refused only for its layout passes")
+ok(cf.reasons_rewrite(dict(r, added=["Run `pkg install foo`"]), c1, "") != [], "a rewrite with a new command is still refused")
+ok(cf.reasons_rewrite(dict(r, added=[], score=2), c1, "") != [], "a score of 2 is always a refusal")
+mr = {"invented": [], "answer_right": True, "answer_specific": True, "question_fits": True, "how_supported": False, "score": 4, "reason": ""}
+ok(cf.reasons_method(mr, {"body": "# R"}, {"how_we_know": cr.NOT_RECORDED}) == [], "Not recorded in the card is never 'claims more than the card records'")
 print("all ok" if not fails else "%d FAILED" % fails); sys.exit(1 if fails else 0)

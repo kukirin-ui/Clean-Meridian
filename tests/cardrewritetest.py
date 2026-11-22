@@ -11,7 +11,8 @@ def ok(c, name, x=""):
     global fails
     print(("ok   " if c else "FAIL ") + name + ("  | %s" % (x,) if x and not c else "")); fails += 0 if c else 1
 
-c = {x["id"]: x for x in cr.load_cards()}["a2-rk3528-tv-box-stuck-in-maskrom"]
+allc = {x["id"]: x for x in cr.load_cards()}   # load once: the builder keeps its cards between calls
+c = allc["a2-rk3528-tv-box-stuck-in-maskrom"]
 _, content, keep, sec = cw.split(c["body"])
 lines = [re.sub(r"^\s*(- \*\*[A-Za-z ]+:\*\*|\d+\.)\s*", "", l).strip() for l in content.split("\n")]
 good = {"question": "How do I get an RK3528 TV box out of maskrom when it has no loader?", "also_asked": ["rk3528 stuck in maskrom"],
@@ -28,4 +29,23 @@ ok(any("search words" in b for b in cw.checks(c, dict(good, problem="As describe
 ok(cw.checks(c, dict(good, question=good["question"][:-1] + ".")) == [] and "maskrom when it has no loader?\n" in cw.render(c, dict(good, question=good["question"][:-1])), "a question without its ? gets one instead of being refused")
 new = cw.render(c, good)
 ok(new.startswith(c["body"].split("\n", 1)[0] + "\n- **Question:**") and keep in new and sec in new and "- **Steps:**\n  1. " in new, "title, record lines and ## sections stay; steps are numbered")
+
+# ---- v2 (the first real run: 400 of 498 cards refused, mostly by the reviewer listing the new layout as "added")
+ok(cw.real_items(["Question; Also asked as; How we know", "Steps 1-6 (numbered)", "How we know: Not recorded in the card",
+                  "Answer summarizing the old card's fix", "Open line warning about a gap"], c["body"]) == [],
+   "the reviewer's layout items (field names, numbering, Open) are not refusals")
+ok(cw.real_items(["Run `upgrade_tool XX now`", "Adds a claim that the eMMC must be replaced"], c["body"]) ==
+   ["Run `upgrade_tool XX now`", "Adds a claim that the eMMC must be replaced"], "a really new command or claim still is")
+n = allc["n42-what-a-diode-does"]
+_, ncontent, nkeep, _ = cw.split(n["body"])
+ok(all(k in nkeep for k in ("- **Example:**", "- **Common mistakes:**", "- **Check yourself:**", "- **Sources:**")) and "Common mistakes" not in ncontent,
+   "Example, Common mistakes, Check yourself and the card's Sources are kept as they are")
+nd = dict(good, steps=["x"], sources=["Somebody's book"])
+r = cw.render(n, nd)
+ok(r.count("- **Sources:**") == 1 and "The Art of Electronics" in r and "Somebody's book" not in r, "a card with its own Sources line keeps it and gets no second one")
+ok(cw.real_items(["Common mistakes; Check yourself"], r) == [] and cw.real_items(["Stop when: the count matches"], r) != [],
+   "a dropped section that is kept is not a refusal; a really dropped line is")
+leak = dict(good, doubts=["The card does not say which user this needs; check `pm list users` first."])
+ok(any("pm list users" in b for b in cw.checks(c, leak)), "a command in the Open line must come from the card")
+ok("pm list users" not in cw.W_SYSTEM, "the prompt no longer carries the example the model copied into unrelated cards")
 print("all ok" if not fails else "%d FAILED" % fails); sys.exit(1 if fails else 0)

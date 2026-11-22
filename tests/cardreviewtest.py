@@ -67,5 +67,17 @@ try:
 finally:
     shutil.rmtree(tmp)
 
+
+# ---- v2
+ok(cr.parse_json(r'{"a":"Get-FileHash .\filename.iso"}') == {"a": "Get-FileHash .\\filename.iso"}, "a backslash the model left unescaped is put back")
+ok(cr.tokens("see https://github.com/bkerler/mtkclient` and https://openstax.org/books/x/pages/6-5") ==
+   {"https://github.com/bkerler/mtkclient", "https://openstax.org/books/x/pages/6-5"}, "a URL loses its closing backtick and yields no path token")
+ok(cr.norm('[\\"\']') == cr.norm('["\']'), "JSON quoting backslashes do not count as content")
+m = {"kind": "method", "body": "# 05.C.X\n## Method\nDo it.", "id": "05.C.X"}
+ok(cr.method_how(m, {"how_we_know": "Tested on many phones."})["how_we_know"] == cr.NOT_RECORDED, "a recipe that records nothing gets Not recorded from code")
+m2 = dict(m, body=m["body"] + "\n## Sources\n- a book")
+ok(cr.method_how(m2, {"how_we_know": "From a book."})["how_we_know"] == "From a book.", "a recipe with its own record keeps the model's line")
+big = {"kind": "fix", "body": "# T\n- **Problem:** " + "x " * 2000}
+ok(cr.room(big) > cr.CARD_CHARS and cr.room({"kind": "fix", "body": "# T\n- **Problem:** p"}) == cr.CARD_CHARS, "a card already long may stay about as long")
 print("all ok" if not fails else "%d FAILED" % fails)
 sys.exit(1 if fails else 0)

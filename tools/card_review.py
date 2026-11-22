@@ -97,12 +97,19 @@ def ask(cfg, system, user, schema, max_tokens, temperature, retries=3):
                 return None
             time.sleep(4 * (attempt + 1) + random.random() * 3)
 
+def unescape_fix(x):
+    """v2: a model that writes `.\\filename` or `\\b` unescaped in JSON gets a form feed or a backspace back: put the backslash back"""
+    if isinstance(x, str): return x.replace("\x0c", "\\f").replace("\x08", "\\b")
+    if isinstance(x, list): return [unescape_fix(v) for v in x]
+    if isinstance(x, dict): return {k: unescape_fix(v) for k, v in x.items()}
+    return x
+
 def parse_json(t):
     t = re.sub(r"^```(?:json)?\s*|\s*```$", "", (t or "").strip())
     t = re.sub(r"<think>[\s\S]*?</think>", "", t).strip()
     for s in (t, (re.search(r"\{[\s\S]*\}", t) or [None])[0] if re.search(r"\{[\s\S]*\}", t) else None):
         if not s: continue
-        try: return json.loads(s)
+        try: return unescape_fix(json.loads(s))
         except ValueError: pass
     return None
 
@@ -154,12 +161,20 @@ Write, in English:
 Rules: every command, flag, path, package, version, number and URL you write must appear in the card exactly. Add no
 step, flag, package, number or source the card does not have. Commands go in backticks."""
 
+RECORD = re.compile(r"^(- \*\*|## )(Tested|Proof|Fixed by|Used|Source check|Measured|Measured command|Sources?)\b", re.M)
+
+def method_how(c, d):
+    """v2: a recipe that records no test, proof, use or source gets "Not recorded in the card." from code, not from the model
+    (the model invented one for 69 recipes in the first run)"""
+    if d and c["kind"] == "method" and not RECORD.search(c["body"]): d["how_we_know"] = NOT_RECORDED
+    return d
+
 def stage_draft(cfg, a, out, cards):
     path = os.path.join(out, "drafts.jsonl"); have = jl_read(path)
     todo = [c for c in cards if not (c["id"] in have and have[c["id"]].get("sha") == c["sha"])]
     def one(c):
         kind = "a method recipe" if c["kind"] == "method" else "a fix or reference card (" + c["status"] + ")"
-        d = ask(cfg, D_SYSTEM, "The card (%s, id %s):\n\n%s" % (kind, c["id"], c["body"]), D_SCHEMA, a.tokens, 0.3)
+        d = method_how(c, ask(cfg, D_SYSTEM, "The card (%s, id %s):\n\n%s" % (kind, c["id"], c["body"]), D_SCHEMA, a.tokens, 0.3))
         if d: jl_append(path, dict(id=c["id"], sha=c["sha"], **{k: d.get(k) for k in D_SCHEMA["required"]}))
     print("draft: %d cards" % len(todo)); pmap(one, todo, a.workers, "draft")
 
@@ -184,12 +199,12 @@ def block(c, d):
 
 # --------------------------------------------------------------------------------------------- stage: check (code)
 TOKENS = [r"`([^`\n]+)`",                                   # code
-          r"(https?://[^\s<>\"')\];,]+)",                   # URLs
+          r"(https?://[^\s<>\"')\];,`]+)",                  # URLs (v2: a closing backtick is not part of it)
           r"(?<![\w-])(--?[A-Za-z][\w-]*)",                 # flags
-          r"(?<![\w.])((?:~|/)[\w.@+-]+(?:/[\w.@+-]+)+)",   # paths
+          r"(?<![\w.:/])((?:~|/)[\w.@+-]+(?:/[\w.@+-]+)+)", # paths (v2: not the rest of a URL)
           r"\b(\d+(?:\.\d+)+[a-z]?)\b",                     # versions
           r"\b(\d{2,})\b"]                                  # numbers of two digits and more
-def norm(s): return re.sub(r"\s+", " ", s).strip().rstrip(".,;:").lower()
+def norm(s): return re.sub(r"\s+", " ", s.replace("\\", "")).strip().rstrip(".,;:").lower()   # v2: backslashes are JSON quoting, not content
 
 def tokens(text):
     out = set()
@@ -219,8 +234,12 @@ def checks(c, d):
         if lost: bad.append("sources left out: " + ", ".join(lost[:4]))
     if re.search(r"[　-鿿가-힯Ѐ-ӿ]", written): bad.append("not English (CJK or Cyrillic)")
     if re.search(r"[čćšđžČĆŠĐŽ]", written) and not re.search(r"[čćšđžČĆŠĐŽ]", c["body"]): bad.append("not English (Croatian letters)")
-    if compact_len(c["kind"], block(c, d)) > CARD_CHARS: bad.append("over %d characters for a model" % CARD_CHARS)
+    if compact_len(c["kind"], block(c, d)) > room(c): bad.append("over %d characters for a model" % room(c))
     return bad
+
+def room(c):
+    """v2: CARD_CHARS, or the old card's own size when it was already longer (it can't shrink by adding a header)"""
+    return max(CARD_CHARS, compact_len(c["kind"], c["body"]) + 600)
 
 def stage_check(a, out, cards):
     drafts = jl_read(os.path.join(out, "drafts.jsonl")); path = os.path.join(out, "checked.jsonl"); have = jl_read(path)

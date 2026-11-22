@@ -32,6 +32,9 @@ APP_TOPS = ("1", "4", "5")   # Foundations, Engineering, Computing: what Core, C
 AREA = {"5.3": "coding", "5.4": "localai", "5.5": "windows", "5.6": "termux"}
 MODEL_MARK = "- **Written by:** a model (MiniCPM) from its own knowledge; not tested, sources not opened"
 MODEL_HOW = "Written by a model from its own knowledge. Not tested, and its sources were not opened."
+# v2: the version of the checks and the reviewer filter. A card refused under an older version is tried again from round 1;
+# a card that passed stays passed (its text is already in knowledge/pack/reviewed/).
+CHECK_VERSION = 2
 FEEDBACK = "\n\nYOUR LAST TRY WAS REFUSED FOR:\n%s\n\nYOUR LAST TRY:\n%s\n\nWrite it again. Fix exactly these problems and keep everything else."
 
 # --------------------------------------------------------------------------------------------- the tree
@@ -63,46 +66,55 @@ def rounds(a, path, items, attempt, label):
         have = cr.jl_read(path)
         def last(it):
             row = have.get(it["id"])
-            return row if row and row.get("sha") == it["sha"] else None
+            if not row or row.get("sha") != it["sha"]: return None
+            return row if row["passed"] or row.get("v", 1) == CHECK_VERSION else None
         todo = [it for it in items if not (last(it) and (last(it)["passed"] or last(it)["round"] >= r))]
         if not todo: return
         print("%s, round %d: %d" % (label, r, len(todo)))
         def one(it, r=r):
             row = attempt(it, last(it))
-            if row: cr.jl_append(path, dict(row, id=it["id"], sha=it["sha"], round=r))
+            if row: cr.jl_append(path, dict(row, id=it["id"], sha=it["sha"], round=r, v=CHECK_VERSION))
         cr.pmap(one, todo, a.workers, label)
 
 def feedback(prev):
     if not prev or not prev.get("draft"): return ""
     return FEEDBACK % ("\n".join("- " + cr.clean_line(w)[:400] for w in prev["why"]), json.dumps(prev["draft"], ensure_ascii=False)[:7000])
 
-def reasons_rewrite(r):
-    why = []
-    if r.get("dropped"): why.append("reviewer: dropped: " + "; ".join(r["dropped"][:5]))
-    if r.get("added"): why.append("reviewer: added: " + "; ".join(r["added"][:5]))
-    if not r.get("same_meaning"): why.append("reviewer: the meaning changed")
-    if not r.get("clearer"): why.append("reviewer: not clearer than the old card")
-    if not r.get("answer_specific"): why.append("reviewer: the answer is vague")
-    if (r.get("score") or 0) < 4: why.append("reviewer score %s: %s" % (r.get("score"), cr.clean_line(r.get("reason"))[:200]))
+def score_why(r, why):
+    """v2: a 3 whose only stated problems were layout (filtered out) is not a refusal; a 1 or 2 always is"""
+    s = r.get("score") or 0
+    if s <= 2 or (s == 3 and why): why.append("reviewer score %s: %s" % (s, cr.clean_line(r.get("reason"))[:200]))
     return why
 
-def reasons_method(r):
+def reasons_rewrite(r, c=None, new=""):
     why = []
-    if r.get("invented"): why.append("reviewer: not in the card: " + "; ".join(r["invented"][:5]))
+    dropped = cw.real_items(r.get("dropped"), new) if c else r.get("dropped")
+    added = cw.real_items(r.get("added"), c["body"]) if c else r.get("added")
+    if dropped: why.append("reviewer: dropped: " + "; ".join(dropped[:5]))
+    if added: why.append("reviewer: added: " + "; ".join(added[:5]))
+    if not r.get("same_meaning"): why.append("reviewer: the meaning changed")
+    if not r.get("clearer") and (dropped or added or not c): why.append("reviewer: not clearer than the old card")
+    if not r.get("answer_specific"): why.append("reviewer: the answer is vague")
+    return score_why(r, why)
+
+def reasons_method(r, c=None, d=None):
+    why = []
+    invented = cw.real_items(r.get("invented"), c["body"]) if c else r.get("invented")
+    if invented: why.append("reviewer: not in the card: " + "; ".join(invented[:5]))
     if not r.get("answer_right"): why.append("reviewer: the answer does not follow from the card")
     if not r.get("answer_specific"): why.append("reviewer: the answer is vague")
     if not r.get("question_fits"): why.append("reviewer: the question does not fit the card")
-    if not r.get("how_supported"): why.append("reviewer: how we know claims more than the card records")
-    if (r.get("score") or 0) < 4: why.append("reviewer score %s: %s" % (r.get("score"), cr.clean_line(r.get("reason"))[:200]))
-    return why
+    if not r.get("how_supported") and not (d and cr.clean_line(d.get("how_we_know")) == cr.NOT_RECORDED):
+        why.append("reviewer: how we know claims more than the card records")
+    return score_why(r, why)
 
 # --------------------------------------------------------------------------------------------- 1. the cards
 def attempt_card(cfg, a):
     def go(c, prev):
         method = c["kind"] == "method"
         if method:
-            d = cr.ask(cfg, cr.D_SYSTEM, "The card (a method recipe, id %s):\n\n%s%s" % (c["id"], c["body"], feedback(prev)),
-                       cr.D_SCHEMA, a.tokens, 0.4 if prev else 0.3)
+            d = cr.method_how(c, cr.ask(cfg, cr.D_SYSTEM, "The card (a method recipe, id %s):\n\n%s%s" % (c["id"], c["body"], feedback(prev)),
+                                        cr.D_SCHEMA, a.tokens, 0.4 if prev else 0.3))
         else:
             d = cr.ask(cfg, cw.W_SYSTEM, "The card (id %s, %s):\n\n%s%s" % (c["id"], c["status"], c["body"], feedback(prev)),
                        cw.W_SCHEMA, a.tokens * 2, 0.4 if prev else 0.2)
@@ -113,10 +125,11 @@ def attempt_card(cfg, a):
                 head = "\n".join(["Question: " + cr.clean_line(d.get("question")), "Answer: " + cr.clean_line(d.get("answer")),
                                   "How we know: " + cr.clean_line(d.get("how_we_know")), "Sources: " + ("; ".join(d.get("sources") or []) or "(none)")])
                 r = cr.ask(cfg, cr.R_SYSTEM, "THE CARD (id %s):\n\n%s\n\nTHE HEADER:\n%s" % (c["id"], c["body"], head), cr.R_SCHEMA, 700, 0.0)
-                why = reasons_method(r) if r else ["reviewer did not answer"]
+                why = reasons_method(r, c, d) if r else ["reviewer did not answer"]
             else:
-                r = cr.ask(cfg, cw.R_SYSTEM, "OLD CARD (id %s):\n\n%s\n\nNEW CARD:\n\n%s" % (c["id"], c["body"], cw.render(c, d)), cw.R_SCHEMA, 900, 0.0)
-                why = reasons_rewrite(r) if r else ["reviewer did not answer"]
+                new = cw.render(c, d)
+                r = cr.ask(cfg, cw.R_SYSTEM, "OLD CARD (id %s):\n\n%s\n\nNEW CARD:\n\n%s" % (c["id"], c["body"], new), cw.R_SCHEMA, 900, 0.0)
+                why = reasons_rewrite(r, c, new) if r else ["reviewer did not answer"]
         return {"draft": d, "why": why, "passed": not why}
     return go
 
