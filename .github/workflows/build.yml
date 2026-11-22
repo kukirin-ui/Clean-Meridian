@@ -13,12 +13,41 @@ env:
   BUILD_TOOLS: "35.0.0"
   NDK: "27.2.12479018"
 jobs:
+  # 3.0.01: Core · Translator's engine (Mozilla's Bergamot, tools/translator) for arm64 phones, built with the NDK only when
+  # tools/translator changes; every other run takes it from the cache (about 20 minutes to build, seconds to restore).
+  translator:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - id: key
+        run: echo "key=translator-${{ env.NDK }}-$(cat tools/translator/* | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: cache
+        with:
+          path: out/translator/libmeridian_lang.so
+          key: ${{ steps.key.outputs.key }}
+      - name: Engine (Bergamot, NDK, arm64-v8a)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get install -y ninja-build > /dev/null
+          for i in 1 2 3; do ( yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK" > /dev/null ) && break; [ "$i" = 3 ] && exit 1; sleep 30; done
+          ANDROID_NDK="$ANDROID_HOME/ndk/$NDK" sh tools/translator/build.sh out/translator
+      - uses: actions/upload-artifact@v6
+        with:
+          name: translator-arm64
+          path: out/translator/libmeridian_lang.so
+          if-no-files-found: error
   core:
+    needs: translator
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
+      - uses: actions/download-artifact@v5
+        with:
+          name: translator-arm64
+          path: apps/core/android/core/src/main/jniLibs/arm64-v8a
       - uses: actions/setup-java@v5
         with:
           distribution: temurin

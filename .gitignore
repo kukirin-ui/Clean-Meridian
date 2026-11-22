@@ -15,3 +15,6 @@ apps/core/android/core/src/main/assets/hub/
 apps/core/android/**/build/
 apps/core/android/.gradle/
 brand/pack/
+
+# 3.0.01: the Translator engine CI builds into Core (tools/translator/build.sh)
+apps/core/android/core/src/main/jniLibs/
