@@ -1,10 +1,14 @@
 package com.meridian.nullcloud;
 
+import android.content.Context;
+
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
+import java.net.Inet6Address;
+import java.net.InetAddress;
 import java.net.URL;
 
 /** Small HTTP helpers. Pages are fetched by the phone itself; no proxy, no cloud. */
@@ -61,15 +65,32 @@ final class NcNet {
         return bo.toByteArray();
     }
 
-    /** GET a public http(s) page. Follows up to 6 redirects. PDFs are saved to a cache file. */
-    static Page get(String start, File cacheDir) throws Exception {
+    /** True when every address the host resolves to is on the public internet: not this phone, the local network, a
+        link-local or private range (IPv4 10/8, 172.16/12, 192.168/16, 169.254/16; IPv6 fc00::/7, fe80::/10), any-local or
+        multicast. IPv4-mapped IPv6 and numeric forms resolve to their IPv4 address and are judged by it. A host that does
+        not resolve is not public. Used by NcStudio too. */
+    static boolean publicHost(String host) {
+        if (host == null || host.isEmpty()) return false;
+        try {
+            for (InetAddress a : InetAddress.getAllByName(host)) {
+                if (a.isLoopbackAddress() || a.isAnyLocalAddress() || a.isSiteLocalAddress() || a.isLinkLocalAddress() || a.isMulticastAddress()) return false;
+                if (a instanceof Inet6Address && (a.getAddress()[0] & 0xfe) == 0xfc) return false;   /* unique local, fc00::/7 */
+            }
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** GET a public http(s) page. Follows up to 6 redirects, each checked again. PDFs are saved to the app's cache. */
+    static Page get(String start, Context ctx) throws Exception {
+        File cacheDir = ctx.getCacheDir();
         Page p = new Page();
         String u = start == null ? "" : start.trim();
         for (int hop = 0; hop < 7; hop++) {
             if (!(u.startsWith("https://") || u.startsWith("http://"))) throw new Exception("Only http and https links.");
-            String host = new URL(u).getHost().toLowerCase();
-            if (host.equals("localhost") || host.startsWith("127.") || host.equals("0.0.0.0") || host.equals("[::1]"))
-                throw new Exception("That address is on this phone, not on the web.");
+            if (!publicHost(new URL(u).getHost())) throw new Exception("That address is not on the public web.");
+            com.meridian.port.Net.check(ctx, u);   /* NullCloud's internet switch and the family's master switch */
             HttpURLConnection c = open(u, 15000, 45000);
             c.setInstanceFollowRedirects(false);
             c.setRequestProperty("User-Agent", UA);

@@ -156,7 +156,7 @@ public final class NcBridge {
         bg(new Runnable() { public void run() {
             JSONObject o = new JSONObject();
             try {
-                NcNet.Page p = NcNet.get(url, a.getCacheDir());
+                NcNet.Page p = NcNet.get(url, a);
                 o.put("status", p.status);
                 o.put("url", p.url);
                 o.put("type", p.type);

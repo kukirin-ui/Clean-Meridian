@@ -1032,11 +1032,7 @@
 
     move-result-object v1
 
-    invoke-virtual {v1}, Landroid/content/Context;->getCacheDir()Ljava/io/File;
-
-    move-result-object v1
-
-    invoke-static {v0, v1}, Lcom/meridian/nullcloud/NcNet;->get(Ljava/lang/String;Ljava/io/File;)Lcom/meridian/nullcloud/NcNet$Page;
+    invoke-static {v0, v1}, Lcom/meridian/nullcloud/NcNet;->get(Ljava/lang/String;Landroid/content/Context;)Lcom/meridian/nullcloud/NcNet$Page;
 
     move-result-object v0
 

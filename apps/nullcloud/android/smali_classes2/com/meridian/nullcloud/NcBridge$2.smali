@@ -68,11 +68,7 @@
 
     iget-object v2, v2, Lcom/meridian/nullcloud/NcBridge;->a:Lcom/meridian/nullcloud/MainActivity;
 
-    invoke-virtual {v2}, Lcom/meridian/nullcloud/MainActivity;->getCacheDir()Ljava/io/File;
-
-    move-result-object v2
-
-    invoke-static {v0, v2}, Lcom/meridian/nullcloud/NcNet;->get(Ljava/lang/String;Ljava/io/File;)Lcom/meridian/nullcloud/NcNet$Page;
+    invoke-static {v0, v2}, Lcom/meridian/nullcloud/NcNet;->get(Ljava/lang/String;Landroid/content/Context;)Lcom/meridian/nullcloud/NcNet$Page;
 
     move-result-object v0
 

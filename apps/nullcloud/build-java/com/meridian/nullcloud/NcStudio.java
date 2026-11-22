@@ -110,7 +110,7 @@ public final class NcStudio {
         for (int hop = 0; hop < 10; hop++) {
             if (!(u.startsWith("https://") || u.startsWith("http://"))) throw new Exception("Only http and https links.");
             URL url = new URL(u);
-            if (!publicHost(url.getHost())) throw new Exception("That address is not on the public web.");
+            if (!NcNet.publicHost(url.getHost())) throw new Exception("That address is not on the public web.");
             com.meridian.port.Net.check(app, u);   /* 3.0.00: NullCloud's internet switch and the family's master switch */
             if (cancelled.remove(id)) throw new Exception("Stopped.");
             HttpURLConnection c = (HttpURLConnection) url.openConnection();
@@ -171,16 +171,6 @@ public final class NcStudio {
         Matcher m = Pattern.compile("charset=([\\w.:-]+)").matcher(type);
         try { if (m.find()) return Charset.forName(m.group(1)); } catch (Throwable ignored) { }
         return Charset.forName("UTF-8");
-    }
-
-    static boolean publicHost(String host) {
-        try {
-            for (InetAddress a : InetAddress.getAllByName(host))
-                if (a.isLoopbackAddress() || a.isAnyLocalAddress() || a.isSiteLocalAddress() || a.isLinkLocalAddress() || a.isMulticastAddress()) return false;
-            return true;
-        } catch (Throwable t) {
-            return false;
-        }
     }
 
     @JavascriptInterface

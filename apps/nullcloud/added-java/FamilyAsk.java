@@ -82,7 +82,7 @@ public final class FamilyAsk extends ContentProvider {
         }
         String url = e.getString("url", "");
         if (url != null && url.length() > 0) {
-            NcNet.Page p = NcNet.get(url, getContext().getCacheDir());
+            NcNet.Page p = NcNet.get(url, getContext());
             if (p.pdfFile != null) {
                 NcPdf.Result r = NcPdf.extract(getContext(), null, p.pdfFile);
                 p.pdfFile.delete();
