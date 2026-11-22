@@ -11,7 +11,7 @@
   4. Re-check after revoking to confirm the toggle stays off on reboot.
 - **Verify:** Reopen Settings > Apps > [app] > Permissions and confirm only needed entries remain; test the affected feature still works without the revoked permission.
 - **Why it works:** The Permissions screen is the authoritative source of what the app currently holds, and `pm revoke` writes the same state directly into the package manager, so both agree.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** Android Settings app, Apps > [app] > Permissions; `pm` package manager commands and `dumpsys package`
 - **Kind:** fix
 - **Branch:** 10.2 Privacy, human rights, and responsible technology

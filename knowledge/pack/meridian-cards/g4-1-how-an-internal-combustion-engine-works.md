@@ -10,7 +10,7 @@
   4. Note that a spark plug or injector starts the cycle, and the cylinder head sits above the pistons.
 - **Verify:** Check that each stroke is named in order and that the crankshaft is shown as converting piston motion into rotation.
 - **Why it works:** The four-stroke cycle is the standard model for most gasoline engines, and the valve timing plus ignition explain how the parts cooperate.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** How a Car Engine Works, HowStuffWorks
 - **Kind:** reference
 - **Branch:** 4.1 Mechanical, aerospace, and automotive

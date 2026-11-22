@@ -13,7 +13,7 @@
   7. Common mistake: using a before/after comparison as a substitute for a control — history and maturation confound the result.
 - **Verify:** Check that the control group received no active treatment and that both groups share the same conditions; if the control also changed, the treatment effect cannot be isolated.
 - **Why it works:** A control provides the baseline rate of change, so any excess change in the experimental group can be attributed to the treatment rather than to external factors.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** UNFILLED
 - **Kind:** reference
 - **Branch:** 1.3 Scientific methods

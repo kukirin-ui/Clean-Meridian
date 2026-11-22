@@ -7,7 +7,7 @@
 - **Steps:**
   1. Slice the model: open the STL in PrusaSlicer or Cura, pick your printer profile, and export the .gcode file.
   2. Simplest path: copy the .gcode to the printer's SD card or USB stick and print it from the printer's screen.
-  3. Networked Klipper printer: send one line from Termux with `curl -X POST "http://<printer-ip>:7125/printer/gcode/script?script=G28"` (Moonraker); OctoPrint takes `curl -H "X-Api-Key: <key>" -H "Content-Type: application/json" -d '{"command":"G28"}' http://<printer-ip>/api/printer/command`.
+  3. Networked Klipper printer: send one line from Termux with `curl -X POST "http://<printer-ip>:7125/printer/gcode/script?script=G28"` (Moonraker); OctoPrint takes `curl -H "X-Api-Key: $K" -H "Content-Type: application/json" -d '{"command":"G28"}' http://<printer-ip>/api/printer/command` (K holds your OctoPrint API key).
   4. Useful lines: `G28` homes all axes, `G1 X10 Y10 F1500` moves the head, `M105` reports temperatures, `M119` reports endstop states, `M84` turns the motors off, `M112` is the emergency stop.
   5. Upload and start whole files through the host's web page or its API, not line by line.
 - **Verify:** After `G28` the printer homes; `M105` returns the hotend and bed temperatures.

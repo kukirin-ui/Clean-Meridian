@@ -11,7 +11,7 @@
   5. If the symbol is not found, check for aliases, outdated symbols or species mismatches before redesigning primers or ordering antibodies.
 - **Verify:** The database returns an exact match for your symbol, species and expected protein product, and the entry's gene/protein name matches what you plan to use in primers, probes or antibodies.
 - **Why it works:** Curated registries are the authoritative source for official symbols, so a successful lookup confirms the name is real, correctly spelled and species-appropriate before you invest in experiments.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** HGNC (HUGO Gene Nomenclature Committee) official symbol registry; NCBI Gene database; UniProt protein knowledgebase
 - **Kind:** fix
 - **Branch:** 3.1 Biology and life sciences

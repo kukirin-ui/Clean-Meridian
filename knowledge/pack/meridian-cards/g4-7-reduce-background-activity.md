@@ -12,7 +12,7 @@
   7. Reboot and leave the phone unused overnight to measure standby drain.
 - **Verify:** After changes, leave the phone unused for several hours or overnight and check Settings > Battery > Battery usage to confirm the app no longer shows high background usage. Standby drain below about 5-10% per day is a reasonable target for most phones.
 - **Why it works:** Restricting background activity stops apps from starting services, syncing, and refreshing while the screen is off, so the CPU and radio stay idle and battery is preserved.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** Android Settings documentation on battery optimization and battery saver
 - **Kind:** fix
 - **Branch:** 4.7 Energy, sustainability, and resource systems

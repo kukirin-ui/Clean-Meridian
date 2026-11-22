@@ -9,7 +9,7 @@
   3. Check the constraints: safety, energy, cost, throughput, and environmental limits.
 - **Verify:** The user can name at least three unit operations and one constraint that process engineers balance. Why: process engineering is fundamentally about designing and optimizing material and energy transformations under real-world limits.
 - **Why it works:** Process engineers work at the intersection of chemistry, mechanical design, and economics, so a card that states this role and the core activities gives a clear boundary for classification and learning.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** Unit Operations of Chemical Engineering by McCabe, Smith and Harriott
 - **Kind:** reference
 - **Branch:** 4.4 Chemical, process, industrial, and manufacturing

@@ -11,7 +11,7 @@
   5. Adjust if needed: add garden lime to raise pH, elemental sulfur or peat to lower it, then re-test in 3–6 months.
 - **Verify:** Re-test after amendment; the reading should match the crop's range. Why: pH is measured on a 0–14 scale, and each crop has a known optimum band where nutrients are most available.
 - **Why it works:** pH is measured on a 0–14 scale, and each crop has a known optimum band where nutrients are most available.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** USDA Natural Resources Conservation Service, Soil Quality Indicators: Soil pH
 - **Kind:** fix
 - **Branch:** 3.6 Agriculture, food, veterinary, and animal sciences

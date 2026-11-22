@@ -10,7 +10,7 @@
   4. Match the task to the blade: straight edge for flesh and vegetables, serrated for bread.
 - **Verify:** Check the blade: straight edge = chef or paring, serrated = bread; check length: about 8 in = chef, about 3.5 in = paring.
 - **Why it works:** Blade geometry and length determine how a knife cuts, so matching them to the food prevents crushing and slipping.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** The Joy of Cooking
 - **Kind:** reference
 - **Branch:** 8.5 Crafts, culinary arts, and making

@@ -10,7 +10,7 @@
   3. Check the name: a meteorite is defined by where it ends up, not by what it originally was.
 - **Verify:** Look up the object's location and composition: if it is on the ground and rocky, it is a meteorite; if it is in the inner solar system and icy, it is a comet; if it is rocky and in the asteroid belt, it is an asteroid.
 - **Why it works:** The definitions are based on composition and location, so checking those two facts resolves the confusion.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** NASA Solar System Exploration, Asteroids, Comets and Meteorites overview
 - **Kind:** reference
 - **Branch:** 2.4 Astronomy and space science

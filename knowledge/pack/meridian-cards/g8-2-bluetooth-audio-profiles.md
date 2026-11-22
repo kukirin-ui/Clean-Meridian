@@ -12,7 +12,7 @@
   5. On Android, open the paired device's settings (the gear next to it) and check that Media audio is on; Termux cannot reach the phone's Bluetooth stack, so there is no shell command for this.
 - **Verify:** Play a music file and confirm sound from the speaker/headphones; check the Bluetooth dialog shows 'A2DP' active. For calls, confirm HFP/HSP is active during a call.
 - **Why it works:** A2DP is designed for high-quality media streaming, while HFP/HSP are legacy voice profiles with narrowband codecs, so only A2DP reliably plays music.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** Bluetooth SIG profile specifications: A2DP, HFP and HSP
 - **Kind:** reference
 - **Branch:** 8.2 Music and sound

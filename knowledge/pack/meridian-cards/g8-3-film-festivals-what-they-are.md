@@ -10,7 +10,7 @@
   4. Verify dates and ticket prices on the festival's official site.
 - **Verify:** The user finds a festival website with a schedule and tickets available for their area.
 - **Why it works:** Festival directories and local listings aggregate real events with verified dates and locations.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** FilmFreeway festival directory
 - **Kind:** reference
 - **Branch:** 8.3 Film, theatre, dance, and performance

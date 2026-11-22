@@ -11,7 +11,7 @@
   4. Check the wording: a 'node' is a split (an ancestral proto-language), a 'branch' is the line of descent between nodes, a 'leaf' is a language at the tips.
 - **Verify:** State one family and one tree term from memory, and draw a root with two splits to show the difference.
 - **Why it works:** The family is the set of languages; the tree is the model of how they split, so the two are related but not interchangeable.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** The Cambridge Encyclopedia of Language; Glottolog (glottolog.org) language classification
 - **Kind:** reference
 - **Branch:** 7.4 Languages and linguistics

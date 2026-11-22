@@ -10,7 +10,7 @@
   4. Explain the relation: psychology supplies experimental methods and behavioral data; cognitive science adds neural, linguistic, philosophical, and computational perspectives.
 - **Verify:** Check that the answer names at least psychology as a core field and describes cognitive science as interdisciplinary; a good summary lists psychology, neuroscience, linguistics, philosophy, and AI as contributing areas.
 - **Why it works:** This matches the standard interdisciplinary definition used by the Cognitive Science Society and introductory textbooks, where psychology is both a founding discipline and a major subfield.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** Cognitive Science Society — official society and reference for the field's definition and interdisciplinary scope
 - **Kind:** reference
 - **Branch:** 6.1 Psychology and cognitive science (cross-cutting)

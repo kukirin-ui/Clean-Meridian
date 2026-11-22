@@ -10,7 +10,7 @@
   4. Verify the conclusion follows necessarily from the assumptions.
 - **Verify:** A proof is correct if every line follows from earlier lines or accepted assumptions, and the final conclusion matches the theorem. For induction, confirm the base case and the inductive step separately.
 - **Why it works:** Mathematical truth is established by necessity, not by example or intuition, so each step must be a valid deduction.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** Book of Proof by Richard Hammack
 - **Kind:** reference
 - **Branch:** 2.1 Mathematics

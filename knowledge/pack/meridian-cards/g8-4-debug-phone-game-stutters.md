@@ -14,7 +14,7 @@
   8. If throttling is the cause, reduce sustained load or lower resolution/framerate.
 - **Verify:** `dumpsys gfxinfo <package>` shows fewer janky frames and lower average frame duration after the change; Meridian Gaming shows CPU/GPU below sustained limits and temperature below throttle threshold.
 - **Why it works:** Frame duration and janky-frame counts come straight from the Android graphics stats, and CPU/GPU/thermal numbers show which resource is saturated, so the bottleneck is identified directly.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** UNFILLED
 - **Kind:** fix
 - **Branch:** 8.4 Games, interaction, and immersive media

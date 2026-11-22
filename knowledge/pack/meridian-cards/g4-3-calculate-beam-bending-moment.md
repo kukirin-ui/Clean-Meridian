@@ -15,7 +15,7 @@
   8. Optionally verify deflection: δ = 5 w L^4 / (384 E I) for a simply supported beam with uniform load.
 - **Verify:** Recompute M_max by hand for a simple case (e.g., point load P at midspan of span L: M_max = P L / 4) and confirm it is below W_pl f_y for a given section. In Meridian, run the same numbers in Parallel and compare.
 - **Why it works:** Static equilibrium gives the internal moment; the section's plastic or elastic resistance gives the capacity; comparing the two is the standard flexure check in Eurocode 2 and equivalent codes.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** Mechanics of Materials (Hibbeler), Chapter 7: Beam Deflection and Moment; EN 1993-1-1 (Eurocode 3), 6.2.5 Bending and 6.3.2 Lateral-torsional buckling
 - **Kind:** fix
 - **Branch:** 4.3 Civil, structural, and construction

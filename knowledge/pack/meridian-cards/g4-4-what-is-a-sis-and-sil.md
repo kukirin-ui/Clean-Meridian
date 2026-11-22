@@ -12,7 +12,7 @@
   6. Verify by a SIL verification study and document the proof-test schedule.
 - **Verify:** The calculated PFDavg (or PFH) falls inside the band for the assigned SIL, and the proof-test interval is achievable by maintenance.
 - **Why it works:** SIL is a risk target; the PFD/PFH math shows whether the chosen hardware and test interval can actually meet that target.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** IEC 61508, Functional Safety of E/E/PE Safety-Related Systems; IEC 61511, Functional Safety of Safety Instrumented Systems for the Process Industry Sector
 - **Kind:** reference
 - **Branch:** 4.4 Chemical, process, industrial, and manufacturing

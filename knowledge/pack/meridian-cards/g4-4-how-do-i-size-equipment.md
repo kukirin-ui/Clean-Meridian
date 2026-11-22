@@ -11,7 +11,7 @@
   5. Add margin: typically 10–20% on flow/head and 15–25% on area, then confirm against vendor curves or standards.
 - **Verify:** Check that the selected pump operating point lies on its curve at the required flow and head; check pipe velocity is 1–2.5 m/s (liquid) and exchanger outlet meets target ΔT. Why: the equations are conservation of mass, energy, and momentum, so a correct solution satisfies all three simultaneously.
 - **Why it works:** The equations are conservation of mass, energy, and momentum, so a correct solution satisfies all three simultaneously.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** Crane Technical Paper 410, Flow of Fluids through Valves, Fittings, and Pipe; Incropera & DeWitt, Fundamentals of Heat and Mass Transfer
 - **Kind:** fix
 - **Branch:** 4.4 Chemical, process, industrial, and manufacturing

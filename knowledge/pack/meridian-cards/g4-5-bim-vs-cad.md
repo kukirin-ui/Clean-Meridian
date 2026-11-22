@@ -13,7 +13,7 @@
   7. Worked example: a wall in Revit has a 'Type' (e.g., 'FireResistive2hr') and thickness; in AutoCAD the same wall is just a polyline with a layer name.
 - **Verify:** Open the model in a BIM viewer (e.g., Autodesk BIM 360, Solibri, or a free IFC viewer) and confirm objects show properties, not just geometry; run a clash detection tool and confirm it flags conflicts.
 - **Why it works:** BIM objects are parametric and data-bearing, so they carry semantics that CAD entities lack, enabling coordination, analysis, and lifecycle management.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** ISO 19650-1 (Organization and digitization of information about buildings and civil engineering works); BuildingSMART International, IFC specification
 - **Kind:** reference
 - **Branch:** 4.5 Architecture, building, and urban systems

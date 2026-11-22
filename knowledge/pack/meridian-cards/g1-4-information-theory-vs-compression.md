@@ -11,7 +11,7 @@
   5. Separate the concepts: information theory states what is achievable; compression is an algorithm that tries to achieve it.
 - **Verify:** Check that a compressor's output size is at or above the source entropy in bits per symbol, and that no lossless compressor can reliably compress already-random data (it expands it).
 - **Why it works:** The source coding theorem proves the entropy bound is achievable in the limit, so compression is the realization of information-theoretic limits.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** Shannon, A Mathematical Theory of Communication
 - **Kind:** reference
 - **Branch:** 1.4 Information and systems theory

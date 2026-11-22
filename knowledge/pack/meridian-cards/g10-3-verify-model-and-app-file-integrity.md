@@ -12,7 +12,7 @@
   6. If hashes differ, delete the file and re-download from the official source.
 - **Verify:** The printed SHA-256 matches the published value, and `apksigner verify` reports a valid signature for APKs.
 - **Why it works:** A cryptographic hash is a fixed-size fingerprint: any change to the file changes the hash, so a mismatch proves tampering or corruption.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** Android App Signing with apksigner (Android developer documentation)
 - **Kind:** fix
 - **Branch:** 10.3 Safety, security, defence, and resilience

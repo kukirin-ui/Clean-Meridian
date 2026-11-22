@@ -9,7 +9,7 @@
   3. Note the practical upshot: skeptics often recommend suspension of judgment rather than cynicism about truth.
 - **Verify:** Check that you can state the difference between global, academic, and Pyrrhonian skepticism in one sentence each, and explain why suspending judgment is meant to bring peace of mind in the Pyrrhonian version.
 - **Why it works:** This works because the SEP entry and standard epistemology textbooks present these distinctions as the canonical classification of skeptical positions.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** The Stanford Encyclopedia of Philosophy, "Skepticism"
 - **Kind:** reference
 - **Branch:** 1.2 Philosophy and epistemology

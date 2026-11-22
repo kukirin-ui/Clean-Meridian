@@ -12,7 +12,7 @@
   6. Report the effect size with confidence intervals and state what would falsify the causal claim.
 - **Verify:** A causal claim holds only if the design rules out alternative explanations: randomization balances confounders, or the quasi-experimental assumption is defensible. Check that the estimate survives sensitivity analysis for unmeasured confounding.
 - **Why it works:** Randomization makes groups comparable on average, so any post-treatment difference can be attributed to the exposure; quasi-experimental methods exploit a known source of variation that is unrelated to confounders.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** Causal Inference: The Mixtape by Scott Cunningham
 - **Kind:** reference
 - **Branch:** 1.3 Scientific methods

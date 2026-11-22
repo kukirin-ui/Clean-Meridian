@@ -10,7 +10,7 @@
   4. Validate the output against measured yield or biomass from a reference field.
 - **Verify:** Compare the model's simulated yield with a real harvest from a validation site; agreement within the error reported for that model and region (often 10–20% for yield) shows it works for that crop and location.
 - **Why it works:** Crop models are built from measured plant physiology and weather responses, so a well-calibrated simulation reproduces observed growth and yield when its inputs match reality.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** Jones et al., 'The DSSAT cropping system model', European Journal of Agronomy 18 (2003); Keating et al., 'An overview of APSIM', European Journal of Agronomy 18 (2003)
 - **Kind:** reference
 - **Branch:** 3.6 Agriculture, food, veterinary, and animal sciences

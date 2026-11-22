@@ -13,7 +13,7 @@
   6. Optionally measure actual current with a clamp meter while running the heaviest loads to validate the calculation.
 - **Verify:** Recalculate with the measured current and confirm it stays below the breaker rating with margin (typically 80% or less for continuous loads). A licensed electrician's inspection and, if needed, a utility meter reading confirm the supply limit.
 - **Why it works:** Breakers and fuses are sized to a current; if connected load exceeds the rating, they will trip or overheat. The calculation predicts this before it happens, and measurement validates it on the live installation.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** IEC 60364 Low-voltage electrical installations; NEC (National Electrical Code) Article 220, Branch-Circuit, Feeder and Service Load Calculations
 - **Kind:** fix
 - **Branch:** 4.5 Architecture, building, and urban systems

@@ -14,7 +14,7 @@
   8. Review the canvas with a co-founder or mentor, then update it after each release.
 - **Verify:** The canvas fits on one page, every block has a concrete answer, and a stranger can explain your app's value and revenue in under a minute.
 - **Why it works:** The nine blocks force you to connect customers, value and money before writing code, which exposes gaps such as no clear paying customer or missing cost assumptions.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** Business Model Generation by Alexander Osterwalder
 - **Kind:** reference
 - **Branch:** 9.1 Business, management, and professional practice

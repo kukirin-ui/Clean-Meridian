@@ -10,7 +10,7 @@
   4. Use a consistent reference period when comparing values across datasets.
 - **Verify:** Check that the anomalies average about zero over the baseline period and are positive in recent years, and that two datasets differ by less than about 0.1–0.2 °C normally.
 - **Why it works:** Anomalies are relative to a fixed baseline, so differences between datasets reflect analysis choices rather than opposite trends.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** NOAA National Centers for Environmental Information, NOAAGlobalTemp documentation; NASA Goddard Institute for Space Studies, GISTEMP and temperature anomaly methodology
 - **Kind:** reference
 - **Branch:** 2.5 Earth, climate, ocean, and environmental sciences

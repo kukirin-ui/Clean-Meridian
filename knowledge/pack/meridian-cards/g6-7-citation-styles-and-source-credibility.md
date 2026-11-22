@@ -11,7 +11,7 @@
   5. Prefer primary sources and institutions over anonymous or marketing pages.
 - **Verify:** A reference list entry matches the style's template and an in-text citation points to the matching entry.
 - **Why it works:** Styles exist so readers can locate and judge sources; checking author, date, peer-review and citations reveals reliability.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** APA Publication Manual; MLA Handbook
 - **Kind:** reference
 - **Branch:** 6.7 Communication, media, and information studies

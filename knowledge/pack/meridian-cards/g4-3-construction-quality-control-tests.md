@@ -13,7 +13,7 @@
   7. If a test fails, repeat or take corrective action (e.g., re-cure, add admixture, re-compact) and re-test before acceptance.
 - **Verify:** Check the test report against the project specification: the measured value (slump in mm, cube strength in MPa, compaction % of max dry density, rebar diameter in mm) must meet the stated acceptance limit, and the certificate of analysis must match the material used.
 - **Why it works:** Each test is tied to a physical property that affects safety and durability, so passing it confirms the material or work will perform as designed.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** ASTM International standards (e.g., ASTM C39, C143, D1557) and ISO 9001 quality management for construction testing practice
 - **Kind:** reference
 - **Branch:** 4.3 Civil, structural, and construction

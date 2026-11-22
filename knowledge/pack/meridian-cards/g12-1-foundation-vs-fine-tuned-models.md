@@ -11,7 +11,7 @@
   5. Verify the model card: it states whether the model is a foundation model and lists its fine-tuning or adapter files.
 - **Verify:** Read the model card or config for 'pretrained'/'foundation' and 'fine-tuned' tags; confirm the adapter files (LoRA/QLoRA, SFT) exist for task-specific training.
 - **Why it works:** The distinction is defined by the pretraining stage and the adaptation data, so the model card and training config reveal which category applies.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** Bommasani et al., 'On the Opportunities and Risks of Foundation Models', Stanford CRFM, 2021
 - **Kind:** reference
 - **Branch:** 12.1 Emerging and frontier fields

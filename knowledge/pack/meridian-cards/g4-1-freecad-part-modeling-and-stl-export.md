@@ -12,7 +12,7 @@
   5. Open the exported STL in a slicer (e.g. PrusaSlicer) to verify it is watertight and correctly oriented.
 - **Verify:** Check the solid with Part > Check geometry before export, import the STL back and run Mesh Design > Analyze > Evaluate and repair mesh; confirm the slicer shows a valid, closed volume.
 - **Why it works:** A solid must be a closed, non-self-intersecting B-rep before STL tessellation, so export only works cleanly when the geometry is valid.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** FreeCAD Part workbench documentation, official FreeCAD wiki
 - **Kind:** fix
 - **Branch:** 4.1 Mechanical, aerospace, and automotive

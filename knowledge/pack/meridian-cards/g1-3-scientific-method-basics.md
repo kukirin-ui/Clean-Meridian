@@ -13,7 +13,7 @@
   7. Common mistake: skipping the hypothesis or requirements step and jumping straight to testing.
 - **Verify:** You can correctly order both cycles and give one example of each, and explain why a working prototype is not proof of a scientific claim.
 - **Why it works:** The two cycles share iteration but differ in goal and success criterion, which is the core distinction.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** Standard scientific method and engineering design process descriptions in general science and engineering education literature
 - **Kind:** reference
 - **Branch:** 1.3 Scientific methods

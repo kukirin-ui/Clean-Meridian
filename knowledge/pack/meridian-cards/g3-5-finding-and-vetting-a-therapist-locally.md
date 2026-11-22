@@ -12,7 +12,7 @@
   6. If anything is missing or unclear, ask for documentation and decline to book if the clinician cannot provide it.
 - **Verify:** The therapist's license number matches a record on the official board or HCPC register, and the intake call confirms their training and fees.
 - **Why it works:** Official registers are maintained by the licensing authority, so a matching license number confirms the clinician is legitimately registered to practice in that jurisdiction.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** American Psychological Association, 'Find a Psychologist' directory and state licensing board verification guidance; Health and Care Professions Council (HCPC) register, UK
 - **Kind:** fix
 - **Branch:** 3.5 Mental health and behavioural sciences

@@ -13,7 +13,7 @@
   6. If the realistic scenario does not cover costs, change the model before launch.
 - **Verify:** Check that monthly revenue minus cost per user is positive in the realistic scenario, and that you can name the top three assumptions behind each number.
 - **Why it works:** A model is only viable if it covers costs per user in a realistic scenario; testing three scenarios exposes fragile assumptions before money is requested.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** UNFILLED
 - **Kind:** fix
 - **Branch:** 9.1 Business, management, and professional practice

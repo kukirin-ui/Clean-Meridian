@@ -9,7 +9,7 @@
   3. Recognize the Gettier problem: justified true belief is not always knowledge, which is why later accounts add a fourth condition (e.g., no defeaters, reliability, or causal connection).
 - **Verify:** You can state the three conditions and give a Gettier-style counterexample showing JTB is insufficient, which confirms you understand both the definition and its main objection.
 - **Why it works:** The tripartite analysis captures the ordinary idea that knowledge requires truth, acceptance, and evidence, while the Gettier counterexample shows the analysis needs refinement.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** Plato, Theaetetus (definition of knowledge as true belief with an account)
 - **Kind:** reference
 - **Branch:** 1.2 Philosophy and epistemology

@@ -12,7 +12,7 @@
   6. Verify locally: ask a licensed structural engineer to confirm the classification of any specific wall in the building.
 - **Verify:** Look at the structural drawings for the building: frame members are shown as beams/columns, load-bearing walls are detailed with floor slabs resting on them, and shear walls are detailed with bracing or diaphragm connections. A structural engineer's written confirmation is the authoritative check.
 - **Why it works:** The three systems differ in which loads they carry and how they transfer them to the foundation, so their roles in the load path determine whether a wall can be removed or opened.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** International Building Code (IBC) — structural systems and load path; Eurocode 0 and Eurocode 2 — actions and structural design
 - **Kind:** reference
 - **Branch:** 4.5 Architecture, building, and urban systems

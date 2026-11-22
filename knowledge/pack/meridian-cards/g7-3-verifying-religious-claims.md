@@ -12,7 +12,7 @@
   6. Record the edition, translator, and page or verse so the claim can be checked again.
 - **Verify:** The claim can be traced to a specific edition or translation, matches a second independent source, and is described with its level of scholarly consensus. If two reliable sources agree and the wording matches the primary text, the claim is well-supported.
 - **Why it works:** Primary-source comparison and independent corroboration are the standard method for checking textual and historical claims, and Meridian's Chat and Parallel cards support both the comparison and the retrieval steps.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** UNFILLED
 - **Kind:** reference
 - **Branch:** 7.3 Religion, theology, and comparative traditions

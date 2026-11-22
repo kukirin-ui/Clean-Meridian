@@ -11,7 +11,7 @@
   5. Avoid treating the two terms as interchangeable in analysis.
 - **Verify:** A user can state one sentence for each term and give one example of each, such as a constitutional limit on majority power in a republic and free elections in a democracy.
 - **Why it works:** The distinction follows from how power is legitimized and constrained, which is the core of political theory since Aristotle and the Federalist era.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** The Federalist Papers, especially No. 10 and No. 51 (Madison); Constitution of the United States, Articles I and IV
 - **Kind:** reference
 - **Branch:** 6.4 Political science, public administration, and international relations

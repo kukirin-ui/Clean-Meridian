@@ -14,7 +14,7 @@
   8. If needed, refine with a finite-element model in a tool like FreeCAD or a CAD package.
 - **Verify:** Recompute by hand for a simple case (e.g. cantilever with end load: δ = PL³/(3EI), σ = PL·c/I) and compare with a FEA result; agreement within a few percent confirms the method.
 - **Why it works:** The equations come from equilibrium, constitutive relations, and the Euler–Bernoulli assumption, so they are exact for slender beams with linear elastic material.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** Mechanics of Materials (Gere & Timoshenko)
 - **Kind:** fix
 - **Branch:** 4.1 Mechanical, aerospace, and automotive

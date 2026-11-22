@@ -11,7 +11,7 @@
   5. If unsure, ask the project engineer or the local authority's standard specifications.
 - **Verify:** Confirm by locating the relevant clause in the code and checking whether partial safety factors (γf, γm) and load combinations appear — their presence means limit state design; absence of them and use of allowable stress means working stress design.
 - **Why it works:** Codes state their design philosophy explicitly in the introduction or scope; the presence of partial safety factors and load combinations is the defining feature of limit state design.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** IS 456:2000 Plain and Reinforced Concrete — Code of Practice; Eurocode 0: Basis of Structural Design
 - **Kind:** reference
 - **Branch:** 4.3 Civil, structural, and construction

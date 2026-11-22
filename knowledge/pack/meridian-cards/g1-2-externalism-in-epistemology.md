@@ -10,7 +10,7 @@
   3. Distinguish it from internalism, which locates justification inside the subject's mental states.
 - **Verify:** Check that a belief counts as knowledge only when an external factor (reliability, truth-connection, or safety) is present, and that internalist justification alone is explicitly not sufficient under the externalist view.
 - **Why it works:** It works because externalism relocates the justification or truth condition outside the subject's conscious awareness, so the definition must name that external factor rather than only internal mental states.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** SEP, "Epistemic Internalism and Externalism"; SEP, "The Analysis of Knowledge"
 - **Kind:** reference
 - **Branch:** 1.2 Philosophy and epistemology

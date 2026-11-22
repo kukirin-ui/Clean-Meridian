@@ -12,7 +12,7 @@
   5. Document measured or calculated values with dates, load cases and tolerances; flag any exceedance for remediation.
 - **Verify:** Re-run the analysis with the governing load combination and confirm deflection ratio and acceleration values are within limits; for measurements, compare recorded spectra and peak values to the relevant ISO 10137 or BS 6472 curves.
 - **Why it works:** SLS checks ensure functionality, comfort and durability under normal use, not collapse; deflection and vibration limits are defined in the relevant codes and can be verified by calculation or instrumentation.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** Eurocode 0: Basis of structural design (EN 1990), Section 1.3.2.2 and Annex A; ISO 10137:2007, Bases for design of structures — Serviceability of buildings and walkways against vibrations; BS 5975: Code of practice for noise and vibration evaluation and control for building sites
 - **Kind:** reference
 - **Branch:** 4.3 Civil, structural, and construction

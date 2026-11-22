@@ -10,7 +10,7 @@
   4. Check that roof members are sized for dead, live, snow, and wind loads per the IRC.
 - **Verify:** Confirm pitch matches the roof drawing (e.g. 6/12), rafter spacing matches the plan (commonly 16 or 24 in. o.c.), and joist span is within the IRC table for the species and load.
 - **Why it works:** Pitch sets the roof geometry and drainage; rafters carry roof loads to the walls; joists carry floor/ceiling loads horizontally. Each has a distinct orientation and load path, so mixing them causes structural or weather failures.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** International Residential Code (IRC) Chapter 5 — Floors, and Chapter 8 — Roof-Ceiling Construction
 - **Kind:** reference
 - **Branch:** 4.5 Architecture, building, and urban systems

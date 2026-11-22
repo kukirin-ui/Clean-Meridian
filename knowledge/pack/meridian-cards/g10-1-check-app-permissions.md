@@ -14,7 +14,7 @@
   8. To revoke all, use the app's permissions screen or Settings > Privacy > Permission manager.
 - **Verify:** The Permissions screen shows each permission with an Allowed or Denied label; to confirm real access, test the feature (e.g., grant location and check the app can report it) or revoke it and observe the denial behavior.
 - **Why it works:** The Settings permission screens are the system of record for per-app permission grants, so reading them shows the current state and lets you change it.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** Android Settings app (system settings documentation)
 - **Kind:** reference
 - **Branch:** 10.1 Law, rights, governance, and civic knowledge

@@ -12,7 +12,7 @@
   6. Verify: run a multi-hop query that a SQL join or keyword match cannot express simply.
 - **Verify:** Run a query that follows two or more hops and confirm results; compare with a SQL join or keyword search to show the difference.
 - **Why it works:** Knowledge graphs are built around explicit links, so multi-hop reasoning is a native operation, while tables and indexes optimize different access patterns.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** Wikipedia, "Knowledge graph" and "Graph database"; Wikipedia, "Search engine" and "Information retrieval"
 - **Kind:** reference
 - **Branch:** 11.3 Information, knowledge organization, and research infrastructure

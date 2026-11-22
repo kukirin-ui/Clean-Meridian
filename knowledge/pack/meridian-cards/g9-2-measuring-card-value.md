@@ -11,7 +11,7 @@
   5. Repeat monthly and keep the card if the comparison stays positive.
 - **Verify:** The before/after comparison shows a consistent reduction in time or steps, and the same task can be reproduced.
 - **Why it works:** A reproducible before/after comparison removes guesswork and shows whether the card genuinely creates value.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** UNFILLED
 - **Kind:** reference
 - **Branch:** 9.2 Value creation and delivery

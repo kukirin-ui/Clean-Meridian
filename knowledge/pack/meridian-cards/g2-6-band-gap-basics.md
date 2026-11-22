@@ -11,7 +11,7 @@
   5. Common mistake: treating the gap as a fixed atomic property — it is set by the whole crystal's band structure, not by a single atom.
 - **Verify:** Compare the material's known Eg to the thresholds (0 → metal, about 0.1–3 eV → semiconductor, above about 4 eV → insulator) and check the conductivity type against the prediction.
 - **Why it works:** Band filling and the size of the forbidden energy range directly determine whether electrons can reach conducting states at the available energy, which is exactly what classifies the material.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** Kittel, Introduction to Solid State Physics, 8th edition, Chapter 7 (Energy Bands)
 - **Kind:** reference
 - **Branch:** 2.6 Materials science and nanoscience

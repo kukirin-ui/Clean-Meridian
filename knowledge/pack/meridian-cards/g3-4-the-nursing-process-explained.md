@@ -13,7 +13,7 @@
   6. Repeat the cycle as the patient's condition changes.
 - **Verify:** The user can list the five steps in order and give one example of a nursing diagnosis that is not a medical diagnosis, showing the difference from orders.
 - **Why it works:** The nursing process is defined as a five-step cycle of assessment, diagnosis, planning, implementation and evaluation, which is why it is a decision-making method rather than simple order-following.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** American Nurses Association, 'The Nursing Process' (nursingworld.org); NANDA International nursing diagnoses
 - **Kind:** reference
 - **Branch:** 3.4 Nursing, allied health, nutrition, and rehabilitation

@@ -11,7 +11,7 @@
   5. Install packages with `pkg install python` then `pip install langdetect chardet` if missing.
 - **Verify:** `file -i` reports something like `text/plain; charset=utf-8`; `langdetect` prints a two-letter ISO 639-1 code; the first few code points fall in the expected Unicode block (e.g. U+0400–U+04FF for Cyrillic).
 - **Why it works:** `file` reads byte patterns and matches them to charset tables; langdetect is a port of Google's language-detection library that uses n-gram features; Unicode code points place characters in named blocks.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** The Unicode Standard, Chapter 2 (General Structure) and the Unicode Scripts data (Scripts.txt); Python langdetect documentation
 - **Kind:** fix
 - **Branch:** 7.4 Languages and linguistics

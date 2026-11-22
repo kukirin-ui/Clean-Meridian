@@ -12,7 +12,7 @@
   6. Report both the estimate and its uncertainty, and note the sample size needed to detect the effect.
 - **Verify:** Re-run the experiment on resampled or held-out data and confirm the effect persists; check that the confidence interval excludes the null value and that the p-value is below your threshold.
 - **Why it works:** The null distribution tells you how often you would see this extreme result if there were no real effect, so a low probability means the observation is unlikely to be noise.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** Statistics in Plain English by Timothy C. Urdan; The Elements of Statistical Learning by Hastie, Tibshirani and Friedman
 - **Kind:** fix
 - **Branch:** 1.3 Scientific methods

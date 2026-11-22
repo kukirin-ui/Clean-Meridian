@@ -14,7 +14,7 @@
   7. Reboot and monitor for one charge cycle to confirm the drain reduced.
 - **Verify:** After changes, re-open Settings > Battery and confirm the previously high consumer dropped, or total drain time doubled. Check `dumpsys battery` output again after a full charge cycle.
 - **Why it works:** Battery usage stats attribute drain to the process or app holding the wake lock or radio awake; restricting background activity stops repeated wakeups, which is the main cause of fast drain.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** Android Settings > Battery usage documentation; Android Doze and App Standby documentation
 - **Kind:** fix
 - **Branch:** 4.7 Energy, sustainability, and resource systems

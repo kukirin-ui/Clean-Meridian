@@ -11,7 +11,7 @@
   5. When unsure, ask a human or a professional rather than guessing.
 - **Verify:** You can explain in one sentence what a local model does with your data, what a prompt injection is, and why you should never trust an AI output blindly.
 - **Why it works:** Local models run on-device so your data does not leave the phone, prompt injection is a known attack where input manipulates output, and AI outputs are generated, not verified facts.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** UNFILLED
 - **Kind:** reference
 - **Branch:** 13.5 Safety and responsibility

@@ -11,7 +11,7 @@
   4. If the phone ignores the route, toggle Bluetooth off and on, or restart the music app and phone.
 - **Verify:** Play a loud test track and listen; check Settings > Sound > Audio output shows the speaker as selected.
 - **Why it works:** Android routes all app audio through the selected Bluetooth A2DP sink, so choosing the device in system settings changes the output for every app including Meridian Chat and Gaming.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** Android Settings > Sound > Audio output; Bluetooth pairing documentation
 - **Kind:** fix
 - **Branch:** 8.2 Music and sound

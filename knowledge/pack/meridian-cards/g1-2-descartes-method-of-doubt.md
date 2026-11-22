@@ -13,7 +13,7 @@
   7. Common mistake: treating doubt as mere doubt about opinions rather than as a systematic suspension of judgment.
 - **Verify:** You can restate the sequence: senses → dreams → evil demon → Cogito → God → clear and distinct perceptions. If you can, the method is understood.
 - **Why it works:** The method works because it isolates the one proposition that survives total doubt, then uses that proposition as an anchor to rebuild knowledge.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** Descartes, Meditations on First Philosophy, First and Second Meditations; Discourse on the Method, Part IV
 - **Kind:** reference
 - **Branch:** 1.2 Philosophy and epistemology

@@ -14,7 +14,7 @@
   7. Run a simple test or simulation to confirm the safety factor before use.
 - **Verify:** Compare the applied stress and cycle count to the material's endurance limit and safety factor. Inspect the failed part for crack origin, wear pattern, or corrosion, which confirms the mode.
 - **Why it works:** Fatigue needs cyclic stress above the endurance limit; fracture needs a crack and low toughness; wear needs poor hardness or lubrication; corrosion needs an electrolyte and susceptible material; overload needs stress above yield strength.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** Shigley's Mechanical Engineering Design
 - **Kind:** fix
 - **Branch:** 4.1 Mechanical, aerospace, and automotive

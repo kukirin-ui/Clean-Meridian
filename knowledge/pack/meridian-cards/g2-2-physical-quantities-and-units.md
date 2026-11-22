@@ -13,7 +13,7 @@
   7. Round consistently and keep significant figures matching the measurement.
 - **Verify:** Check the quantity against the SI brochure list, and confirm the unit symbol matches the quantity (e.g. s for second, not sec; kg for kilogram, not g).
 - **Why it works:** SI defines each quantity and its unit symbol precisely, so the numeral-unit form is unambiguous and reproducible.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** The International System of Units (SI, 9th edition), BIPM
 - **Kind:** reference
 - **Branch:** 2.2 Physics

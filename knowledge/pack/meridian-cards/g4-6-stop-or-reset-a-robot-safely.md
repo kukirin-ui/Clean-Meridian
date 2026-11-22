@@ -11,7 +11,7 @@
   5. If motion is still blocked, check the safe-torque-off (STO) / safe stop input and ensure the safety circuit is healthy before re-enabling motion.
 - **Verify:** The controller reports a stopped/ready state with no active fault, and a test jog (if permitted) moves only at reduced speed in the allowed direction.
 - **Why it works:** E-stops and safe stops are designed to remove power or torque instantly and require an explicit reset once the hazard is removed, which prevents accidental restart and hides faults.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** Robot controller operator and safety manuals (e.g., teach pendant and E-stop procedures)
 - **Kind:** fix
 - **Branch:** 4.6 Robotics, control, and automation

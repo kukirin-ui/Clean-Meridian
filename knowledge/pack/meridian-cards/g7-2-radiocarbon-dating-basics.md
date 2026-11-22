@@ -11,7 +11,7 @@
   5. Report the calibrated range with the 1-sigma or 2-sigma interval, not a single number.
 - **Verify:** The calibrated range should match the archaeological context (e.g. a layer with known associated material) and the lab should state a standard deviation; a date with no error or no calibration is suspect.
 - **Why it works:** Calibration converts the measured 14C age into a calendar age because atmospheric 14C has varied over time, and a small error in the raw measurement becomes a wider calibrated range.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** IntCal calibration curve documentation
 - **Kind:** reference
 - **Branch:** 7.2 History and archaeology

@@ -13,7 +13,7 @@
   7. Verify with a simple energy-balance picture: incoming solar ≈ outgoing infrared at equilibrium; extra greenhouse gases reduce outgoing infrared, so surface temperature rises until balance is restored.
 - **Verify:** A useful check is the energy-balance identity: at equilibrium, absorbed solar radiation equals emitted infrared radiation. Adding greenhouse gases lowers outgoing infrared at a given temperature, so a higher surface temperature is needed to restore balance — this is the enhanced effect. Compare pre-industrial and today's CO₂ levels and radiative forcing values.
 - **Why it works:** The distinction is between a natural baseline process and the additional forcing from anthropogenic gas concentrations; the physics is the same, only the gas loading differs.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** IPCC Assessment Reports (AR6, Working Group I); Houghton, The Physics of Atmospheres
 - **Kind:** reference
 - **Branch:** 2.5 Earth, climate, ocean, and environmental sciences

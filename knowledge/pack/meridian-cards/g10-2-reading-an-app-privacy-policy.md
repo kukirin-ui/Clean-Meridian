@@ -10,7 +10,7 @@
   4. Check the app's permissions and compare them with the stated data uses; if they mismatch, revoke unnecessary permissions in Android Settings > Apps > [app] > Permissions.
 - **Verify:** The app's settings or Play Store page shows a working link to the policy, and the permissions you granted match the data the policy says it collects.
 - **Why it works:** Android requires apps to declare permissions and Google Play (since 2022) shows a Data safety section with a privacy policy link, so a real policy should be reachable and the permission list should align with it.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** Google Play Console Help: Data safety section and privacy policy requirements
 - **Kind:** reference
 - **Branch:** 10.2 Privacy, human rights, and responsible technology

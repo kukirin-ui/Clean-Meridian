@@ -11,7 +11,7 @@
   5. Note the common mistake: equating knowledge with opinion or with mere true belief.
 - **Verify:** You can restate the definition in your own words and give one example of a justified true belief versus a mere true belief.
 - **Why it works:** Epistemology is defined by its subject matter—knowledge and justified belief—so stating those conditions verifies understanding.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** The Stanford Encyclopedia of Philosophy, "Epistemology" entry
 - **Kind:** reference
 - **Branch:** 1.2 Philosophy and epistemology

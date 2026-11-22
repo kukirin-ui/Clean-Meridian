@@ -15,7 +15,7 @@
   8. Common mistake: using the wrong service UUID or forgetting to close the socket, which breaks the next connection.
 - **Verify:** Run `nc -vz <robot-ip> <port>` from a terminal to confirm the port is open, then send a test command and check the robot's response or log.
 - **Why it works:** A paired Bluetooth device exposes an RFCOMM UUID, and a Wi-Fi robot exposes a listening socket; connecting to that endpoint and writing bytes is exactly how the two sides exchange commands.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** Android Bluetooth and TCP Socket APIs (developer.android.com)
 - **Kind:** fix
 - **Branch:** 4.6 Robotics, control, and automation

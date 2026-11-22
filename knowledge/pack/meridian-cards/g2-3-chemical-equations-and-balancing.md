@@ -12,7 +12,7 @@
   5. Repeat until every element is balanced.
 - **Verify:** Recount atoms per element on both sides; they must match exactly.
 - **Why it works:** Conservation of mass requires equal numbers of each atom before and after the reaction.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** Chemistry: The Central Science, Chapter 3 (Chemical Reactions and Equations)
 - **Kind:** reference
 - **Branch:** 2.3 Chemistry

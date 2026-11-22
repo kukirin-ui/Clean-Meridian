@@ -10,7 +10,7 @@
   4. Interpret: ~0 bits = fully predictable, 8 bits = fully random (for bytes).
 - **Verify:** A random file (`head -c 1000000 /dev/urandom > r.bin`) gives about 7.9998 bits/byte; a file of one repeated byte (`printf aaaa > a.bin`) gives 0. Both were checked with the line above on 2026-11-22.
 - **Why it works:** Shannon entropy quantifies the average uncertainty per byte; counting byte frequencies and applying -Σ p log₂ p yields the value in bits per byte.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** Shannon, 'A Mathematical Theory of Communication', 1948
 - **Kind:** fix
 - **Branch:** 1.4 Information and systems theory

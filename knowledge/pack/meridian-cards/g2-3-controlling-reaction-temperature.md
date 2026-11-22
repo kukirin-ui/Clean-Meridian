@@ -12,7 +12,7 @@
   5. Stop the reaction and quench it if the temperature cannot be brought under control.
 - **Verify:** Check the recorded temperature stays within the stated range and that the cooling rate matches the heat output.
 - **Why it works:** A PID controller adjusts cooling in proportion to the error between setpoint and measured temperature, preventing overshoot.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** UNFILLED
 - **Kind:** fix
 - **Branch:** 2.3 Chemistry

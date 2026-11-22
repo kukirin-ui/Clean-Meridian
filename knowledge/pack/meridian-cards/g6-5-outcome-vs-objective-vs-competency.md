@@ -9,7 +9,7 @@
   3. Tag the repeated, transferable combination of knowledge, skill and attitude (competency).
 - **Verify:** Check each objective has one measurable verb, each outcome names observable evidence, and each competency maps to a standard or rubric.
 - **Why it works:** Outcomes state what learners can do, objectives describe how they get there, and competencies describe the transferable capability assessed across contexts.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** Bloom's Taxonomy and the outcomes/competencies framework in the European Qualifications Framework
 - **Kind:** reference
 - **Branch:** 6.5 Education and learning sciences

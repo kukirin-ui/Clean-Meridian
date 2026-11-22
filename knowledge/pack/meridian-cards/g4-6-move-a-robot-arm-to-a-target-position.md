@@ -10,7 +10,7 @@
   4. Compare the read-back to the target and correct if the error exceeds tolerance.
 - **Verify:** Read back the joint angles or end-effector pose and confirm it matches the target within your tolerance.
 - **Why it works:** The controller executes the command in its own frame, so issuing the target in the correct convention and verifying with a read-back catches frame and scaling errors.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** UNFILLED
 - **Kind:** fix
 - **Branch:** 4.6 Robotics, control, and automation

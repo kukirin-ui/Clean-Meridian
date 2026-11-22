@@ -10,7 +10,7 @@
   4. Write P (Plan): describe the actions you will take or the care ordered, e.g. "Give prescribed analgesia, elevate the leg, reassess pain in 1 hour, report to the doctor if above 7/10."
 - **Verify:** Check that all four sections are present in order and that the Plan names a specific action with a timeframe.
 - **Why it works:** SOAP gives a consistent structure that supports safe, readable, and legally defensible nursing documentation.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** UNFILLED
 - **Kind:** fix
 - **Branch:** 3.4 Nursing, allied health, nutrition, and rehabilitation

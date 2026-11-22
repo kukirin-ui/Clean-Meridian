@@ -10,7 +10,7 @@
   4. When unsure, ask the professional or institution for their qualifications and scope of practice.
 - **Verify:** A mental health professional can typically describe a diagnosis and treatment plan; a behavioural scientist can typically describe a study design, intervention mechanism or measurement of behaviour. If both are needed, a clinical professional often works alongside a behavioural researcher.
 - **Why it works:** The distinction rests on regulated clinical practice versus scientific study of behaviour, which determines who may diagnose, treat and prescribe.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** WHO mhGAP Mental Health Gap Action Programme
 - **Kind:** reference
 - **Branch:** 3.5 Mental health and behavioural sciences

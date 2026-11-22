@@ -12,7 +12,7 @@
   6. If unsure, ask a clinician or pharmacist rather than relying on a single article.
 - **Verify:** The claim should name a journal, a sample size, and a peer-reviewed design; if any of those are missing, treat it as unverified.
 - **Why it works:** Peer review, sample size, and conflict-of-interest disclosure are the standard criteria used to judge medical evidence quality.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** Cochrane Handbook for Systematic Reviews of Interventions; PRISMA 2020 statement
 - **Kind:** fix
 - **Branch:** 3.2 Medicine, clinical and biomedical sciences

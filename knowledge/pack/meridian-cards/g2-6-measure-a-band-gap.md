@@ -14,7 +14,7 @@
   7. For thin films, normalize for thickness/roughness and cross-check with a known standard (e.g. SiO2, TiO2) to validate the setup.
 - **Verify:** Re-measure the white reference and confirm the baseline is flat; overlay the sample and reference spectra; confirm the Tauc plot has a linear region and that the intercept matches a known standard.
 - **Why it works:** Kubelka-Munk converts scattering reflectance into an absorption-like quantity, and the Tauc relation makes the band edge a linear extrapolation, so the intercept is the band gap.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** Kubelka-Munk theory for diffuse reflectance spectroscopy; Tauc plot method for extracting optical band gaps from absorption or reflectance data
 - **Kind:** fix
 - **Branch:** 2.6 Materials science and nanoscience

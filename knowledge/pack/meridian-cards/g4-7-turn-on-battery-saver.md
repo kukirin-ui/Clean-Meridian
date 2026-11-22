@@ -11,7 +11,7 @@
   5. Review restricted settings: background restriction, adaptive battery, low power mode, and data saver.
 - **Verify:** Check that Battery Saver shows as On in Settings > Battery and that the quick-settings tile is active; monitor battery percentage over a typical usage period to confirm slower drain.
 - **Why it works:** Battery Saver applies system-level power restrictions (background limits, reduced sync, dimming, CPU/GPU throttling) that directly lower energy consumption, and the toggle/schedule persists across reboots so the phone stays protected while unplugged.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** Android Settings (Battery) documentation
 - **Kind:** fix
 - **Branch:** 4.7 Energy, sustainability, and resource systems

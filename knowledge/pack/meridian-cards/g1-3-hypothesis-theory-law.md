@@ -11,7 +11,7 @@
   5. Never call an unproven idea a theory; a theory is the strongest explanatory status in science.
 - **Verify:** A hypothesis becomes a theory after repeated independent confirmation; a law describes the pattern without claiming a cause. Ask: does it predict (hypothesis), explain why (theory), or state a relationship (law)?
 - **Why it works:** The hierarchy reflects how evidence accumulates: prediction first, then explanation, then a compact description of a repeatable pattern.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** The Scientific Method: Hypothesis, Theory, Law (NASA / NSTA educational material)
 - **Kind:** reference
 - **Branch:** 1.3 Scientific methods

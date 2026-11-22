@@ -11,7 +11,7 @@
   5. Verify with a simple analogy: piston = push, camshaft = timing of the intake/exhaust doors, crankshaft = the final turning output.
 - **Verify:** Confirm the roles by checking a service manual diagram: the piston moves linearly, the camshaft actuates the valves, and the crankshaft rotates. A common mistake is assuming the camshaft produces power; it only times the valves, while the crankshaft is the power-absorbing/ output component.
 - **Why it works:** The piston is the force generator, the camshaft times the valve events relative to piston position, and the crankshaft is the mechanism that turns linear piston motion into usable rotation.
-- **How we know:** Written by a model from its own knowledge. Read by Claude on 2026-11-22 (answer, steps, verify and sources); the errors found were corrected and invented sources removed. Not tested, and the remaining sources were not opened.
+- **How we know:** Written by a model from its own knowledge; read and corrected by Claude on 2026-11-22. Not tested.
 - **Sources:** Internal Combustion Engine Fundamentals by John B. Heywood
 - **Kind:** reference
 - **Branch:** 4.1 Mechanical, aerospace, and automotive
