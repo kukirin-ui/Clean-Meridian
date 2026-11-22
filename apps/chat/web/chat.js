@@ -1021,7 +1021,7 @@ function roomBrief(seat, small) {
   lines.push("TREE PROTOCOL. Read: decide which branch of the One Knowledge Tree the task belongs to (for example 5.4 Edge AI, 7.4 Languages). Use: when skill cards or lessons from the shared library are attached, name the card ID, follow its method step by step and check the result against its proof line; a dictionary entry, when attached, is the source for word meanings. Save: only when the message asks for a lesson, end your answer with one line in this form: LESSON [branch]: the reusable rule in one sentence. Example: LESSON [5.4]: a q8_0 KV cache needs flash attention on.");
   lines.push("Tools: when tools are offered, use them (calculate for arithmetic, fetch_url only for links you were given, remember_fact and recall_memories for the user's facts, update_plan for multi-step work).");
   lines.push(X.me
-    ? "Phone commands (Me mode, the owner's own authority): a command alone in a ```termux code block runs on the phone at once, as the owner, and its output comes back to you in the next message. Use ```bash for examples you do not want run. Deleting, flashing, rebooting or pushing waits for the owner's tap; say exactly what it changes."
+    ? "Phone commands (Me mode, the owner's own authority): a command alone in a ```termux code block runs on the phone at once, as the owner, and its output comes back to you in the next message. Use ```bash for examples you do not want run. Deleting, flashing, rebooting or pushing waits for the owner's tap; say exactly what it changes. To create or change a file, give its whole content in a ```file <path> block (one file per block): Chat writes it to a sandbox, checks it (Python compiles, shell parses, JavaScript and JSON parse), keeps a backup of the old file in ~/.meridian/backup, and writes it only when the check passes; a failed check comes back to you to fix. Then run its tests in a ```termux block."
     : "Phone commands: to run a shell command on the phone, put it alone in a ```termux code block. The user taps Run, and the output comes back to you in the next message. Never propose destructive commands (rm -rf, dd, mkfs, reboot) without saying exactly what they delete.");
   lines.push("Web: when web results are attached, answer from them and cite the URLs as [1], [2]. Without them, do not claim live information.");
   if (X.icm) lines.push("ICM: answer under the headings Inputs, Process, and Outputs.");
@@ -1487,8 +1487,37 @@ let meAuto = null, meChain = 0, meFromRun = false;   /* at most 6 commands run o
    were in that turn: text from a page or a file must never start a command by itself. */
 function meAutoCmd(reply, ctx, att) {
   if (!X.me || (ctx && ctx.web) || (att && att.length)) return null;
+  const f = String(reply || "").match(/```file[ \t]+([^\s`]+)[ \t]*\n([\s\S]*?)```/i);
+  if (f) return meFileJob(f[1], f[2]);
   const m = String(reply || "").match(/```termux[ \t]*\n([\s\S]*?)```/i);
   return m && m[1].trim() ? m[1].trim() : null;
+}
+/* 3.0.00 a ```file block: written to ~/.meridian/sandbox/<time>/, checked by its type, and copied over the target only if
+   the check passes, after the old file is copied to ~/.meridian/backup/<time>/ (that copy is the undo). The content goes as
+   base64, so no quoting in it can break the shell. A target outside the home folder waits for the owner's tap. */
+const ME_CHECKS = {
+  py: 'python3 -m py_compile "$F"', sh: 'bash -n "$F" && { command -v shellcheck >/dev/null 2>&1 && shellcheck -S error "$F" || true; }', bash: 'bash -n "$F"',
+  js: 'node --check "$F"', mjs: 'node --check "$F"', json: 'python3 -m json.tool "$F" >/dev/null',
+  c: 'clang -fsyntax-only "$F"', cpp: 'clang++ -fsyntax-only "$F"', kt: '', html: '', md: '', txt: ''
+};
+function meFileJob(target, content) {
+  target = String(target || "").trim(); content = String(content || "");
+  if (content.length > 200000) return { cmd: "echo 'File too big for one block (over 200 KB): split it'; exit 2", label: "write " + target + " (refused: over 200 KB)", hold: false };
+  const home = /^(~\/|\$HOME\/|\/data\/data\/com\.termux\/files\/home\/)/.test(target) || !/^\//.test(target);
+  const tgt = target.replace(/^~\//, "$HOME/").replace(/^(?![\/$])/, "$HOME/");
+  const ext = (target.match(/\.([a-z0-9]+)$/i) || [])[1] || "", chk = ME_CHECKS[ext.toLowerCase()] || "";
+  const name = target.split("/").pop().replace(/[^\w.\-]/g, "_") || "file";
+  const tool = (chk.match(/^(\w[\w+]*)/) || [])[1] || "";
+  let b64 = ""; try { b64 = btoa(unescape(encodeURIComponent(content))); } catch (e) { return null; }
+  const q = function (s) { return "'" + String(s).replace(/'/g, "'\\''") + "'"; };
+  const cmd = [
+    'S="$HOME/.meridian/sandbox/$(date +%Y%m%d-%H%M%S)-$$"; B="$HOME/.meridian/backup/$(date +%Y%m%d-%H%M%S)"; T=' + q(tgt).replace(/^'\$HOME\//, '"$HOME"\'/') + '; F="$S/' + name + '"',
+    'mkdir -p "$S" && printf %s ' + q(b64) + ' | base64 -d > "$F" || { echo "WRITE FAILED"; exit 3; }',
+    chk ? 'if ! command -v ' + tool + ' >/dev/null 2>&1; then echo "NOT CHECKED: ' + tool + ' is not installed (pkg install ' + ({ python3: "python", node: "nodejs", clang: "clang", "clang++": "clang", bash: "bash" }[tool] || tool) + ')"; elif ! OUT=$( ' + chk + ' 2>&1 ); then echo "CHECK FAILED (' + ext + '): $T"; echo "$OUT" | tail -40; echo "The file was not written. Fix it and send the whole file again."; exit 1; fi' : 'echo "No checker for .' + (ext || "(none)") + ': not checked"',
+    'mkdir -p "$(dirname "$T")"; if [ -e "$T" ]; then mkdir -p "$B" && cp -p "$T" "$B/" && echo "Backup: $B/$(basename "$T")"; fi',
+    'cp "$F" "$T" && echo "' + (chk ? "CHECK OK" : "WRITTEN") + ': $T ($(wc -c < "$T") bytes)"'
+  ].join("\n");
+  return { cmd: cmd, label: "write " + target + (chk ? " (checked in the sandbox)" : " (no checker for this type)"), hold: !home, why: home ? "" : "outside the home folder" };
 }
 let xShown = null;
 /* 3.0.00: "Ask a model" under a knowledge answer sends the same question once more, to a model this time */
@@ -1500,12 +1529,14 @@ function meHold(cmd) { return ME_HOLD.test(String(cmd || "")); }
 function meLog(cmd, how) {
   try { const k = "meridian-chat-melog", a = JSON.parse(localStorage.getItem(k) || "[]"); a.push({ t: Date.now(), cmd: String(cmd).slice(0, 2000), how: how }); localStorage.setItem(k, JSON.stringify(a.slice(-300))); } catch (e) { }
 }
-function runTermux(cmd, auto) {
-  cmd = String(cmd || "").trim(); if (!cmd) return;
+/* job: a ```termux command, or { cmd, label, hold } from meFileJob (the label is what the owner, the log and the model see) */
+function runTermux(job, auto) {
+  const J = typeof job === "object" && job ? job : { cmd: String(job || "") };
+  const cmd = String(J.cmd || "").trim(), label = J.label || cmd; if (!cmd) return;
   if (busy) { toast("Wait for the answer to finish"); return; }
-  const free = !!(X.me && !meHold(cmd));
-  (free ? Promise.resolve(true) : mfConfirm((X.me ? "Me mode holds this one, it cannot be undone:" : "Run this in Termux?") + "\n\n" + cmd, { ok: "Run", danger: !!X.me })).then(function (ok) {
-    meLog(cmd, !ok ? "declined" : free ? (auto ? "auto" : "tap, me mode") : "confirmed");
+  const free = !!(X.me && !(J.hold != null ? J.hold : meHold(cmd)));
+  (free ? Promise.resolve(true) : mfConfirm((X.me ? "Me mode holds this one" + (J.why ? " (" + J.why + ")" : ", it cannot be undone") + ":" : "Run this in Termux?") + "\n\n" + label, { ok: "Run", danger: !!X.me })).then(function (ok) {
+    meLog(label, !ok ? "declined" : free ? (auto ? "auto" : "tap, me mode") : "confirmed");
     if (!ok) return;
     let r = ""; try { r = String(MeridianPhone.startJob(cmd)); } catch (e) { r = "error"; }
     if (r !== "ok" && r !== "open") { toast(termuxWhy(r)); return; }
@@ -1517,9 +1548,9 @@ function runTermux(cmd, auto) {
       if (!st || !st.done) jobGiveUp();
       const out = st && st.done ? String(st.out || "").slice(-6000) : "(no answer from Termux after 2 minutes)";
       const code = st && st.code != null ? st.code : "?";
-      draft = "Output of `" + cmd + "` (exit " + code + "):\n```\n" + out + "\n```\nContinue with this output.";
+      draft = "Output of `" + label + "` (exit " + code + "):\n```\n" + out + "\n```\nContinue with this output.";
       meFromRun = true;
-      xShown = "Ran in Termux: " + cmd + " (exit " + code + ")";
+      xShown = "Ran in Termux: " + label + " (exit " + code + ")";
       doSend();
     }, 500);
   });
