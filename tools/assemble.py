@@ -13,6 +13,8 @@ Each app's own files are in apps/<app>/web. Code and files used by more than one
 The output folder names are the ones the builds and the tests use: www = Chat, www_gaming = Gaming,
 www_parallel = Parallel, www_nullcloud = NullCloud, hub = Core.
 """
+import base64
+import hashlib
 import json
 import os
 import tempfile
@@ -111,6 +113,26 @@ def resolve(app, item, lock):
     return dst
 
 
+# Audit R2: a family page carries bridges that reach Termux, so it allows only its own scripts. Inline <script> blocks are
+# allowed by their SHA-256, worked out here on the assembled page, so an injected script never runs. A page that already
+# has a policy keeps it, with 'unsafe-inline' in script-src replaced by those hashes.
+INLINE = re.compile(r"<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)</script>")
+CSP_META = re.compile(r'<meta http-equiv="Content-Security-Policy" content="([^"]*)"\s*/?>')
+
+
+def csp(html):
+    hashes = " ".join("'sha256-%s'" % base64.b64encode(hashlib.sha256(b.encode("utf-8")).digest()).decode()
+                      for b in dict.fromkeys(INLINE.findall(html)))
+    m = CSP_META.search(html)
+    if m:
+        if "'unsafe-inline'" not in re.search(r"script-src([^;]*)", m.group(1)).group(1):
+            return html
+        rules = re.sub(r"(script-src[^;]*?)\s*'unsafe-inline'", lambda x: x.group(1) + (" " + hashes if hashes else ""), m.group(1))
+        return html[:m.start()] + '<meta http-equiv="Content-Security-Policy" content="%s" />' % rules + html[m.end():]
+    rules = "script-src 'self'%s; object-src 'none'; base-uri 'none'; frame-src 'none'" % (" " + hashes if hashes else "")
+    return re.sub(r"<head>", '<head>\n<meta http-equiv="Content-Security-Policy" content="%s" />' % rules, html, count=1)
+
+
 PINNED = os.path.join(tempfile.gettempdir(), "meridian-pinned-%d" % os.getpid())
 
 
@@ -136,7 +158,7 @@ def main():
         page = os.path.join(out, "index.html")
         html = open(page, encoding="utf-8").read()
         inc = lambda m: open(resolve(app, m.group(1), lock), encoding="utf-8").read().strip()
-        open(page, "w", encoding="utf-8").write(INCLUDE.sub(inc, html))
+        open(page, "w", encoding="utf-8").write(csp(INCLUDE.sub(inc, html)))
         print("assembled out/assets/%s (%s)" % (folder, app))
 
 
