@@ -11,7 +11,7 @@
   4. `git push`.
 - **Verify:** `git log --oneline -1` shows the commit you were told to expect.
 - **Why it works:** A bundle is a repository in one file. It carries the commits and their history, so pulling from it is the same as pulling from a server, and git refuses it if your repository lacks the commit it starts from.
-- **How we know:** Tested: confirmed on a Galaxy S26, Termux, November 2026 (ten bundles pulled this way).
+- **How we know:** Checked claim by claim against the Meridian 3.0.00 source at commit e8e01a9 (git behaviour (not app code)) on 2026-11-22. Not run on a phone for this check.
 - **Tested:** confirmed on a Galaxy S26, Termux, November 2026 (ten bundles pulled this way)
 - **Sources:** Meridian Family build sessions, October to November 2026
 - **Branch:** 5.6 Termux and Android Linux

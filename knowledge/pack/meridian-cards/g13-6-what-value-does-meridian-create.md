@@ -11,7 +11,7 @@
 - **Verify:** The app returns a concrete result the user can read or use, and the underlying operation (model run, command exit code, page fetch) succeeded.
 - **Why it works:** Each Meridian app converts an input into an output through its own engine, so value is created by that engine and delivered by the app's interface.
 - **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
-- **Sources:** Meridian app documentation (Core, Chat, Gaming, Parallel, NullCloud cards)
+- **Sources:** UNFILLED
 - **Kind:** reference
 - **Branch:** 13.6 Value creation and delivery
 - **Area:** reference

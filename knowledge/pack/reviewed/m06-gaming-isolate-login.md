@@ -10,7 +10,7 @@
   3. Run Isolate again and read the list of what was stopped.
 - **Verify:** The game signs in; the stopped list does not include com.google.android.gms.
 - **Why it works:** Many games use Play services for sign-in, cloud saves and integrity checks.
-- **How we know:** Fixed by: Meridian Family 2.4.3 build notes; Used: UNFILLED
+- **How we know:** Checked claim by claim against the Meridian 3.0.00 source at commit e8e01a9 (apps/gaming/web/index.html (Isolate, Keep Google Play services)) on 2026-11-22. Not run on a phone for this check.
 - **Sources:** Meridian Family README 2.4.2.
 - **Fixed by:** Meridian Family 2.4.3 build notes
 - **Used:** UNFILLED

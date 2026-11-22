@@ -11,7 +11,7 @@
   4. Sign and install. `sh tools/update.sh` does all of this from version 2.5.1 (commit 7773cf4) on.
 - **Verify:** The update says "Looking for the build of commit ..." and waits minutes, not seconds. After install, the screen that changed in that commit shows the change.
 - **Why it works:** A build is tied to a commit. "Newest" is only the same thing once GitHub has created the new build, which takes a few seconds after the push.
-- **How we know:** Tested: problem seen twice on a Galaxy S26, Termux, November 2026; the corrected script is checked for syntax only.
+- **How we know:** Checked claim by claim against the Meridian 3.0.00 source at commit e8e01a9 (tools/update.sh) on 2026-11-22. Not run on a phone for this check.
 - **Open:** The card says the corrected script is checked for syntax only, not that it was verified to install correctly. The card does not say what to do if `gh run list` returns no matching build.
 - **Tested:** problem seen twice on a Galaxy S26, Termux, November 2026; the corrected script is checked for syntax only
 - **Sources:** Meridian Family build sessions, October to November 2026

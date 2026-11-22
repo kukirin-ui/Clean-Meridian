@@ -10,7 +10,7 @@
   3. Run the command again. From version 2.5.1 Parallel also restarts the job over its own link to Termux when Core is refused.
 - **Verify:** The same command runs and prints its output.
 - **Why it works:** Termux runs commands for another app only if that app holds the permission and Termux allows external apps.
-- **How we know:** Tested: error seen on a Galaxy S26, Termux, November 2026; granting the permission is the documented fix and was not re-tested there. Sources: Meridian Family build sessions, October to November 2026.
+- **How we know:** Checked claim by claim against the Meridian 3.0.00 source at commit e8e01a9 (Core AndroidManifest (RUN_COMMAND); Parallel's own-link fallback) on 2026-11-22. Not run on a phone for this check.
 - **Open:** The card says granting the permission is the documented fix but was not re-tested on the Galaxy S26 where the error was seen. The card does not state what to do if `grep allow-external-apps ~/.termux/termux.properties` shows anything other than `allow-external-apps=true` beyond adding it and running `termux-reload-settings`.
 - **Tested:** error seen on a Galaxy S26, Termux, November 2026; granting the permission is the documented fix and was not re-tested there
 - **Sources:** Meridian Family build sessions, October to November 2026

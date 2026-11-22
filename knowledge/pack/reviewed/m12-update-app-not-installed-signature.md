@@ -12,7 +12,7 @@
   5. Install Core first, then Chat, Gaming, Parallel and NullCloud.
 - **Verify:** The installer finishes with "App installed" and the app opens with its old data still there.
 - **Why it works:** Android only lets an update replace an installed app when both are signed with the same certificate and the version does not go down; unsigned APKs are rejected outright.
-- **How we know:** Fixed by: Meridian Family build notes; Used: UNFILLED
+- **How we know:** Checked claim by claim against the Meridian 3.0.00 source at commit e8e01a9 (tools/sign-all.sh; tools/build-app.sh) on 2026-11-22. Not run on a phone for this check.
 - **Open:** The card does not say what to do if the versionCode is higher but the app still fails; it only states the versionCode must not be lower than the installed one. The card does not give the exact command to sign the APK beyond referencing card M13 and tools/sign-all.sh.
 - **Sources:** Android developer docs "Sign your app" (app updates need the same certificate); tools/sign-all.sh; tools/build-app.sh (unsigned output).
 - **Fixed by:** Meridian Family build notes

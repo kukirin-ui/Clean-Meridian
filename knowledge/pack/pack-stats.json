@@ -2,8 +2,8 @@
  "version": "2026-11-18",
  "total": 626,
  "status": {
-  "proven": 65,
-  "inbox": 422,
+  "proven": 99,
+  "inbox": 388,
   "method": 139
  },
  "reviewed": 485,
@@ -20,7 +20,7 @@
  "inboxBySource": {
   "apex-bridge": 5,
   "inbox": 26,
-  "meridian-app": 391
+  "meridian-app": 357
  },
  "cardsWithoutStepsOrVerify": [
   "r8-motorola-bootloop-getting-into-recovery",
@@ -82,12 +82,12 @@
   "n59-how-shell-variables-and-quoting-work"
  ],
  "agentChars": {
-  "full": 2854,
+  "full": 2830,
   "small": 996,
   "mini": 456
  },
- "bytes": 2317637,
- "sha256": "f6522f643f08a921e2e8d3e56b462e8d4f538b16feaf5635dff86e0b73cc8f2f",
+ "bytes": 2321050,
+ "sha256": "5195210de67cdbff69fd5ddf08f5c36f59598edded86c5ab1633df3207cc6b2c",
  "sources": {
   "appKnowledge": "ded46048b067344f",
   "apexRecipes": "9d17a6f42142a071",

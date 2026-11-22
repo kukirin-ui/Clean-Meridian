@@ -12,12 +12,6 @@
   5. Fit the linear region above the absorption edge and extrapolate to the x-axis; the intercept is the band gap Eg.
   6. For powders, pelletize with a non-absorbing binder (e.g. BaSO4 or polyethylene) to get a flat, scattering-only sample.
   7. For thin films, normalize for thickness/roughness and cross-check with a known standard (e.g. SiO2, TiO2) to validate the setup.
-  8. verify
-  9. Check that the Tauc plot shows a clear, linear region and that the extrapolated intercept matches a literature value for a control sample of known Eg; repeat with a fresh white reference to confirm baseline stability.
-  10. why
-  11. The Kubelka-Munk function converts scattering reflectance into an absorption-like quantity F(R) that is proportional to the absorption coefficient, and the Tauc relation (F(R)*h)^1/n vs h yields a straight line whose x-intercept is Eg by definition of the direct/indirect transition edge.
-  12. sources
-  13. Kubelka-Munk theory for diffuse reflectance; Tauc plot method for optical band gaps
 - **Verify:** Re-measure the white reference and confirm the baseline is flat; overlay the sample and reference spectra; confirm the Tauc plot has a linear region and that the intercept matches a known standard.
 - **Why it works:** Kubelka-Munk converts scattering reflectance into an absorption-like quantity, and the Tauc relation makes the band edge a linear extrapolation, so the intercept is the band gap.
 - **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.

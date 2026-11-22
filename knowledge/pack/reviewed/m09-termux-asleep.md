@@ -11,7 +11,7 @@
   4. For long jobs: `termux-wake-lock` (termux-api).
 - **Verify:** Parallel Console `echo ok` returns within a few seconds.
 - **Why it works:** Android does not let a background app start Termux's service unless Termux is allowed to run.
-- **How we know:** Fixed by: Meridian Family 2.4.3 build notes; Used: UNFILLED
+- **How we know:** Checked claim by claim against the Meridian 3.0.00 source at commit e8e01a9 (apps/parallel/web/index.html (asleep detection, Open Termux)) on 2026-11-22. Not run on a phone for this check.
 - **Sources:** Android background execution limits documentation; Parallel System check.
 - **Fixed by:** Meridian Family 2.4.3 build notes
 - **Used:** UNFILLED

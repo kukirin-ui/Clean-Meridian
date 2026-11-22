@@ -10,16 +10,10 @@
   3. Run the exact command or check the exact setting named in the card, and confirm the described output or behavior still occurs.
   4. If the card names a deprecated or removed item, search the app's release notes or changelog for that item and note the version where it changed.
   5. Record the verified result, or update the card if the claim no longer matches.
-  6. verify
-  7. Re-run the card's command or check the setting and confirm the described result; also re-read the source section the card cites to confirm it still says the same thing.
-  8. why
-  9. The card's claim is only as current as the source it cites and the version of the app that source describes. Running the exact command or inspecting the exact setting confirms whether the described behavior still exists in your installation, and comparing versions catches renames or removals.
-  10. sources
-  11. Meridian app documentation and release notes
 - **Verify:** Re-run the card's command or check the setting and confirm the described result; also re-read the source section the card cites to confirm it still says the same thing.
 - **Why it works:** The card's claim is only as current as the source it cites and the version of the app that source describes. Running the exact command or inspecting the exact setting confirms whether the described behavior still exists in your installation, and comparing versions catches renames or removals.
 - **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
-- **Sources:** Meridian app documentation and release notes
+- **Sources:** UNFILLED
 - **Kind:** reference
 - **Branch:** 12.2 Cross-disciplinary systems and interfaces
 - **Area:** reference

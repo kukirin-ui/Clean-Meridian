@@ -1,7 +1,7 @@
 # Watch a film for free, legally
 - **Question:** How do I stream a film or show without paying, legally?
 - **Also asked as:** free legal streaming movies; where to watch movies for free legally; free ad-supported movies app
-- **Answer:** Use a legal free tier: public-domain films on Internet Archive, or ad-supported services like Tubi, Pluto TV, and Kanopy (free with a library card). The Meridian NullCloud card can fetch web pages, but for video you need a streaming app or browser.
+- **Answer:** Use a legal free tier: public-domain films on Internet Archive, or ad-supported services like Tubi, Pluto TV, and Kanopy (free with a library card). Meridian NullCloud reads web pages, but for video you need a streaming app or a browser.
 - **Problem:** The user wants to watch a film or show without paying, but most apps require a subscription or purchase. They may be tempted by pirated sources, which are illegal and risky.
 - **Steps:**
   1. Check if your library offers Kanopy or Hoopla and sign in with your library card.

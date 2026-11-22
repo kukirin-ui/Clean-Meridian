@@ -12,7 +12,7 @@
 - **Verify:** You can explain in one sentence what a local model does with your data, what a prompt injection is, and why you should never trust an AI output blindly.
 - **Why it works:** Local models run on-device so your data does not leave the phone, prompt injection is a known attack where input manipulates output, and AI outputs are generated, not verified facts.
 - **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
-- **Sources:** Meridian app documentation: Chat, Parallel
+- **Sources:** UNFILLED
 - **Kind:** reference
 - **Branch:** 13.5 Safety and responsibility
 - **Area:** reference

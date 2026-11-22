@@ -1,0 +1,35 @@
+# id	commit	checked against (Meridian cards confirmed by reading the source; see build_knowledge.py)
+m01-core-helper-not-running	e8e01a9	apps/core/web/core.js; HubActivity.java selfTestJson; AppPriority.java
+m02-termux-blocked-parallel	e8e01a9	apps/parallel/web/index.html termActs; Parallel MainActivity/TermuxResult messages
+m03-parallel-session-state	e8e01a9	apps/parallel/web/index.html (Console sessions, ~/.meridian/sessions, Reset shell)
+m04-chat-kv-cache-flash-attn	e8e01a9	apps/chat/web/chat.js (start options, requires flash_attn retry); phone-page.js
+m05-gaming-game-list-empty	e8e01a9	apps/gaming/web/index.html (Game profiles, Auto-add new games, Add any app)
+m06-gaming-isolate-login	e8e01a9	apps/gaming/web/index.html (Isolate, Keep Google Play services)
+m07-vulkan-driver-pick	e8e01a9	apps/chat/web/tweaks-pro.js (Drivers); chat.js (VK_ICD_FILENAMES)
+m08-chat-model-size	e8e01a9	apps/chat/web/chat.js paramsFromMeta
+m09-termux-asleep	e8e01a9	apps/parallel/web/index.html (asleep detection, Open Termux)
+m10-nullcloud-uses-chat-model	e8e01a9	apps/nullcloud/web/index.html (Mode Auto, Chat's models through Core, port 8083)
+m11-change-theme-colour-motion	e8e01a9	shared/web/meridian-fx.js; FAMILY_SYNC_KEYS in every app; apps/core/web/hub.js
+m12-update-app-not-installed-signature	e8e01a9	tools/sign-all.sh; tools/build-app.sh
+m13-sign-five-apks-in-termux	e8e01a9	tools/sign-all.sh; tools/apksign.py
+m14-living-background-motion-battery	e8e01a9	shared/web/mfx-gl.js (Motion, Level 60/90/120 fps); FAMILY_SYNC_KEYS
+m15-which-meridian-app-for-which-job	e8e01a9	package names in the five manifests; Chat Tweaks; Gaming web
+m16-recipe-library-no-card	e8e01a9	knowledge/pack/knowledge-engine.js; apps/parallel/web/index.html (NO CARD, Inbox · unreviewed)
+m17-browse-recipe-library-in-app	e8e01a9	knowledge-engine.js (helpers, card ids); Chat Recipe pack; Parallel Tools; NullCloud About
+m18-gaming-model-benchmark-fails	e8e01a9	apps/chat/web/chat.js (speed test, llama-bench); phone-page.js
+m19-chat-run-in-parallel-needs-core	e8e01a9	apps/chat/web/chat.js (Doctor, Run in Parallel)
+m20-where-the-recipe-library-and-learned-cards-live	e8e01a9	shared/web/meridian-learn.js; the shared.lock.json of each app
+m21-model-saves-a-learned-card-icm	e8e01a9	shared/web/meridian-learn.js (LEARN_CARD rules, categories, refusals)
+m22-agent-across-the-five-meridian-apps	e8e01a9	shared/web/meridian-learn.js (OPEN_APP, Open button); FAMILY_PREFIX.txt
+m23-update-installs-the-previous-build	e8e01a9	tools/update.sh
+m24-unsigned-apk-from-the-build	e8e01a9	tools/sign-all.sh --gh
+m25-signed-the-old-build-again	e8e01a9	tools/sign-all.sh (search order)
+m26-push-rejected-new-repo-with-readme	e8e01a9	git behaviour (not app code)
+m27-phone-only-commits-as-git-bundle	e8e01a9	git behaviour (not app code)
+m28-core-not-allowed-to-run-termux-command	e8e01a9	Core AndroidManifest (RUN_COMMAND); Parallel's own-link fallback
+m29-console-running-in-termux-forever	e8e01a9	Parallel MainActivity (</dev/null for Console jobs)
+m30-termux-setup-storage-asks-to-rebuild	e8e01a9	Termux termux-setup-storage behaviour
+m31-what-to-paste-into-diagnose	e8e01a9	apps/parallel/web/index.html (Diagnose)
+m32-which-build-is-installed	e8e01a9	version.properties (one version for every build); tools/update.sh
+m33-signing-key-never-in-the-repo	e8e01a9	.gitignore; tools/sign-all.sh
+m34-agent-access-to-all-repositories	e8e01a9	GitHub docs: Reviewing and modifying installed GitHub Apps

@@ -12,7 +12,7 @@
 - **Verify:** The course's stated outcomes match concrete activities and assessments, and an independent source confirms the provider. Why: outcomes without delivery mechanisms are claims, not evidence of learning.
 - **Why it works:** Why it works: matching outcomes to actual content and independent evidence separates promise from proof.
 - **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
-- **Sources:** Meridian Chat card on evaluating local AI models and their claims; Meridian Gaming card on verifying CPU/GPU/heat claims
+- **Sources:** UNFILLED
 - **Kind:** fix
 - **Branch:** 6.5 Education and learning sciences
 - **Area:** reference

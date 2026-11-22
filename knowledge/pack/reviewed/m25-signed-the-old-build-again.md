@@ -9,7 +9,7 @@
   2. Sign straight from GitHub so no local copy is involved: `sh tools/sign-all.sh --gh`.
 - **Verify:** `ls -l ~/storage/downloads/Meridian-*/` shows files with the current time.
 - **Why it works:** The script looks in Downloads before it asks GitHub, so a leftover wins over the new build.
-- **How we know:** Tested on a Galaxy S26, Termux, November 2026.
+- **How we know:** Checked claim by claim against the Meridian 3.0.00 source at commit e8e01a9 (tools/sign-all.sh (search order)) on 2026-11-22. Not run on a phone for this check.
 - **Tested:** confirmed on a Galaxy S26, Termux, November 2026
 - **Sources:** Meridian Family build sessions, October to November 2026
 - **Branch:** 5.6 Termux and Android Linux

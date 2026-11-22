@@ -8,10 +8,10 @@
   1. Press Stop.
   2. Run the command in a form that asks nothing: `-y` for pkg and apt, `--no-edit` for git merges, `yes | COMMAND` when it only wants confirmation.
   3. For a command that must be answered by hand, use Open Termux and run it there.
-  4. From version 2.5.1 every Console job gets no terminal input, so a question fails at once instead of waiting, and the run bar shows how long it has been silent.
+  4. From version 2.5.1 every Console job gets no terminal input, so a question fails at once instead of waiting.
 - **Verify:** The command ends, with an exit code, and the Console accepts the next one.
 - **Why it works:** A program that reads from a terminal blocks until input arrives. Giving it "end of input" makes it give up instead.
-- **How we know:** Tested: hang seen on a Galaxy S26, Termux, November 2026 (termux-setup-storage); the fix is tested in the build workspace only (automated tests), not yet on a phone.
+- **How we know:** Checked claim by claim against the Meridian 3.0.00 source at commit e8e01a9 (Parallel MainActivity (</dev/null for Console jobs)) on 2026-11-22. Not run on a phone for this check.
 - **Open:** The card says the fix is tested in the build workspace only (automated tests), not yet on a phone, so phone behaviour is not fully confirmed.
 - **Tested:** hang seen on a Galaxy S26, Termux, November 2026 (termux-setup-storage); the fix is tested in the build workspace only (automated tests), not yet on a phone
 - **Sources:** Meridian Family build sessions, October to November 2026

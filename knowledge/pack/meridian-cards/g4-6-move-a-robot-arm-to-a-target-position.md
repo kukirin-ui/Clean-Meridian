@@ -11,7 +11,7 @@
 - **Verify:** Read back the joint angles or end-effector pose and confirm it matches the target within your tolerance.
 - **Why it works:** The controller executes the command in its own frame, so issuing the target in the correct convention and verifying with a read-back catches frame and scaling errors.
 - **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
-- **Sources:** Robotics, control, and automation card (Meridian)
+- **Sources:** UNFILLED
 - **Kind:** fix
 - **Branch:** 4.6 Robotics, control, and automation
 - **Area:** reference

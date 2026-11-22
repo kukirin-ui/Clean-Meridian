@@ -11,7 +11,7 @@
   4. Add `*.jks`, `*.keystore` and `*.p12` to `.gitignore`.
 - **Verify:** `git ls-files | grep -ciE "\.(jks|keystore|p12)$"` prints 0, and the CI artifact is named unsigned.
 - **Why it works:** A signature proves who published an app. It is only proof while one person holds the key.
-- **How we know:** Tested: practice in use on a Galaxy S26, Termux, November 2026 since October 2026
+- **How we know:** Checked claim by claim against the Meridian 3.0.00 source at commit e8e01a9 (.gitignore; tools/sign-all.sh) on 2026-11-22. Not run on a phone for this check.
 - **Tested:** practice in use on a Galaxy S26, Termux, November 2026 since October 2026
 - **Sources:** Meridian Family build sessions, October to November 2026
 - **Branch:** 5.6 Termux and Android Linux

@@ -14,7 +14,7 @@
 - **Verify:** The reported position or sensor value matches the known reference within the tolerance in the manual, and the value stays correct after power cycling.
 - **Why it works:** Calibration stores the mechanical or electrical zero point so the controller maps raw readings to real units; verifying against a known reference confirms the offset was applied correctly.
 - **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
-- **Sources:** Meridian Robotics and Control Reference, Chapter 4: Calibration and Homings
+- **Sources:** UNFILLED
 - **Kind:** fix
 - **Branch:** 4.6 Robotics, control, and automation
 - **Area:** reference

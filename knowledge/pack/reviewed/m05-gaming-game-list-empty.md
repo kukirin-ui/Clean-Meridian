@@ -10,7 +10,7 @@
   3. For a game Android does not flag as a game, use "Add any app" and search its name.
 - **Verify:** The game appears under Detected games or in the profile list.
 - **Why it works:** Android 11+ hides other apps unless the app declares a launcher query; GameScan also reads Android's game flag.
-- **How we know:** Fixed by: Meridian Family 2.4.3 build notes; Used: UNFILLED
+- **How we know:** Checked claim by claim against the Meridian 3.0.00 source at commit e8e01a9 (apps/gaming/web/index.html (Game profiles, Auto-add new games, Add any app)) on 2026-11-22. Not run on a phone for this check.
 - **Sources:** Android package visibility documentation; Meridian Family README 2.3.7.
 - **Fixed by:** Meridian Family 2.4.3 build notes
 - **Used:** UNFILLED

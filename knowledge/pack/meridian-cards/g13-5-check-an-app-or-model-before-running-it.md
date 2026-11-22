@@ -13,7 +13,7 @@
 - **Verify:** The app or model behaves only as its documentation states, and no unexpected files, accounts, or network calls appear.
 - **Why it works:** Source and permission review catches hidden behavior before it runs, and a sandbox limits damage if something is wrong.
 - **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
-- **Sources:** Meridian documentation (app and model trust guidance)
+- **Sources:** UNFILLED
 - **Kind:** fix
 - **Branch:** 13.5 Safety and responsibility
 - **Area:** reference

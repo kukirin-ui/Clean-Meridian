@@ -583,5 +583,311 @@
   "title": "L5. micro1 job application won't submit (\"Please answer all questions\")",
   "problem": "the micro1 application form (jobs.micro1.ai) refuses to submit.",
   "source": "app-knowledge/recipes/categories/08-scripts-automation/l5-micro1-application-blocked-by-skip-question.md"
+ },
+ {
+  "id": "m01-core-helper-not-running",
+  "status": "proven",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M01. Meridian Core says the helper is not running",
+  "problem": "Gaming, Parallel or Chat say Core is not running, or Core shows no helper, so readings, Isolate, Release RAM and High priority do nothing.",
+  "source": "knowledge/pack/meridian-cards/m01-core-helper-not-running.md"
+ },
+ {
+  "id": "m02-termux-blocked-parallel",
+  "status": "proven",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M02. Termux blocked Parallel (run permission or allow-external-apps)",
+  "problem": "A command from Parallel, Chat or Gaming never reaches Termux. Symptoms: \"Termux blocked Parallel: the Termux command permission is off\", or \"Connecting to Termux\" never ends.",
+  "source": "knowledge/pack/meridian-cards/m02-termux-blocked-parallel.md"
+ },
+ {
+  "id": "m03-parallel-session-state",
+  "status": "proven",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M03. Parallel Console: variables, functions or folder lost between runs",
+  "problem": "cd, export, functions or aliases from one Run are gone in the next Run.",
+  "source": "knowledge/pack/meridian-cards/m03-parallel-session-state.md"
+ },
+ {
+  "id": "m04-chat-kv-cache-flash-attn",
+  "status": "proven",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M04. Chat local model: \"requires flash_attn\" with a q8_0 or q4_0 KV cache",
+  "problem": "llama-server refuses a quantized KV cache without flash attention, or the build cannot use flash attention with it.",
+  "source": "knowledge/pack/meridian-cards/m04-chat-kv-cache-flash-attn.md"
+ },
+ {
+  "id": "m05-gaming-game-list-empty",
+  "status": "proven",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M05. Gaming: installed games are missing from the game picker",
+  "problem": "Game profiles show no games, or only a few.",
+  "source": "knowledge/pack/meridian-cards/m05-gaming-game-list-empty.md"
+ },
+ {
+  "id": "m06-gaming-isolate-login",
+  "status": "proven",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M06. Gaming Isolate: game loses login, cloud save or anti-cheat",
+  "problem": "After Isolate a game asks to log in again or will not start a match.",
+  "source": "knowledge/pack/meridian-cards/m06-gaming-isolate-login.md"
+ },
+ {
+  "id": "m07-vulkan-driver-pick",
+  "status": "proven",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M07. Pick the Vulkan driver that Termux models use",
+  "problem": "llama-server or llama-bench in Termux uses the wrong Vulkan driver or none.",
+  "source": "knowledge/pack/meridian-cards/m07-vulkan-driver-pick.md"
+ },
+ {
+  "id": "m08-chat-model-size",
+  "status": "proven",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M08. Chat shows the wrong size (B) for a local model",
+  "problem": "A model is routed to the wrong jobs because its size is wrong; a 1.2B model is treated as 4B.",
+  "source": "knowledge/pack/meridian-cards/m08-chat-model-size.md"
+ },
+ {
+  "id": "m09-termux-asleep",
+  "status": "proven",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M09. \"Termux was asleep\" or the command waits forever",
+  "problem": "Android blocks the command because Termux has no running process. Symptoms: \"Connecting to Termux. Still waiting\"; \"Not allowed to start service ... app is in background\".",
+  "source": "knowledge/pack/meridian-cards/m09-termux-asleep.md"
+ },
+ {
+  "id": "m10-nullcloud-uses-chat-model",
+  "status": "proven",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M10. NullCloud answers slowly or not at all with a local model",
+  "problem": "NullCloud has no model loaded, or loads a second copy next to Chat's. Summary never arrives; RAM runs out when both apps use a model.",
+  "source": "knowledge/pack/meridian-cards/m10-nullcloud-uses-chat-model.md"
+ },
+ {
+  "id": "m11-change-theme-colour-motion",
+  "status": "proven",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M11. Change the theme, colour or motion in a Meridian app",
+  "problem": "You want another theme, colour or motion in a Meridian app, or a change made in one app does not show in another. Chat, Gaming, Parallel, NullCloud or Core still shows the old colour or theme; a change in one app did not reach the others.",
+  "source": "knowledge/pack/meridian-cards/m11-change-theme-colour-motion.md"
+ },
+ {
+  "id": "m12-update-app-not-installed-signature",
+  "status": "proven",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M12. Updating a Meridian app fails with \"App not installed\"",
+  "problem": "Android refuses to install a new Meridian APK over the one already on the phone.",
+  "source": "knowledge/pack/meridian-cards/m12-update-app-not-installed-signature.md"
+ },
+ {
+  "id": "m13-sign-five-apks-in-termux",
+  "status": "proven",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M13. Sign the five unsigned Meridian APKs in Termux",
+  "problem": "The build gives five meridian-<app-<version-unsigned.apk files and they must be signed with the family key before they can be installed.",
+  "source": "knowledge/pack/meridian-cards/m13-sign-five-apks-in-termux.md"
+ },
+ {
+  "id": "m14-living-background-motion-battery",
+  "status": "proven",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M14. Living background moves too much, makes you dizzy, or costs battery",
+  "problem": "The animated (living) background in a Meridian app follows the phone's tilt or runs at a high frame rate, and you want it calmer or cheaper on battery. The background tilts and twists with the phone; the phone gets warm on the menu; motion is distracting.",
+  "source": "knowledge/pack/meridian-cards/m14-living-background-motion-battery.md"
+ },
+ {
+  "id": "m15-which-meridian-app-for-which-job",
+  "status": "proven",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M15. Which Meridian app does which job",
+  "problem": "You are not sure which of the five Meridian apps to open for a task, or an app says another one is needed.",
+  "source": "knowledge/pack/meridian-cards/m15-which-meridian-app-for-which-job.md"
+ },
+ {
+  "id": "m16-recipe-library-no-card",
+  "status": "proven",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M16. The recipe library says NO CARD, or a card is \"Inbox (unreviewed)\"",
+  "problem": "Chat, Parallel or NullCloud shows NO CARD for a question, or the card it found is marked Inbox.",
+  "source": "knowledge/pack/meridian-cards/m16-recipe-library-no-card.md"
+ },
+ {
+  "id": "m17-browse-recipe-library-in-app",
+  "status": "proven",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M17. Find a recipe card by hand in a Meridian app",
+  "problem": "You want to read a fix yourself instead of asking a model, or check what the library contains; you remember a card id (for example T16) or a topic, but not where it is.",
+  "source": "knowledge/pack/meridian-cards/m17-browse-recipe-library-in-app.md"
+ },
+ {
+  "id": "m18-gaming-model-benchmark-fails",
+  "status": "proven",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M18. Chat's model speed test does not start or shows no GPU speed",
+  "problem": "The speed test stops at once, finds no model, or reports the same speed with GPU and CPU.",
+  "source": "knowledge/pack/meridian-cards/m18-gaming-model-benchmark-fails.md"
+ },
+ {
+  "id": "m19-chat-run-in-parallel-needs-core",
+  "status": "proven",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M19. Chat's \"Run in Parallel\" says Meridian Core is needed or nothing happens",
+  "problem": "A Chat answer with a plan has a \"Run in Parallel\" button, but the plan never reaches Parallel. Toast \"Meridian Core is needed to send the plan to Parallel.\"; Parallel shows no waiting plan.",
+  "source": "knowledge/pack/meridian-cards/m19-chat-run-in-parallel-needs-core.md"
+ },
+ {
+  "id": "m20-where-the-recipe-library-and-learned-cards-live",
+  "status": "proven",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M20. Where the recipe library and the learned cards are",
+  "problem": "You or the model do not know where the Meridian recipe library and the learned cards are kept, or how the model gets them.",
+  "source": "knowledge/pack/meridian-cards/m20-where-the-recipe-library-and-learned-cards-live.md"
+ },
+ {
+  "id": "m21-model-saves-a-learned-card-icm",
+  "status": "proven",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M21. How a model saves what it learned (LEARN_CARD, ICM)",
+  "problem": "A model found a new fix or method in a conversation and it should be kept for next time, the same way in Chat, Parallel and NullCloud (the apps with a model); the same question is solved from scratch again, or a \"learned\" note was never saved.",
+  "source": "knowledge/pack/meridian-cards/m21-model-saves-a-learned-card-icm.md"
+ },
+ {
+  "id": "m22-agent-across-the-five-meridian-apps",
+  "status": "proven",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M22. One agent across the five Meridian apps (OPEN_APP and the Open button)",
+  "problem": "A job starts in one Meridian app but belongs in another, and the model should send you there instead of pretending. Symptoms: a model in NullCloud is asked to run a command, a model in Chat is asked to tune the GPU, or 'u kojoj aplikaciji to napravim'.",
+  "source": "knowledge/pack/meridian-cards/m22-agent-across-the-five-meridian-apps.md"
+ },
+ {
+  "id": "m23-update-installs-the-previous-build",
+  "status": "proven",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M23. The update installs the previous build, not the one just pushed",
+  "problem": "Right after git push, GitHub has not registered the new build yet, so \"the newest build\" is still the one from the commit before. A script that takes the newest build signs and installs old apps.",
+  "source": "knowledge/pack/meridian-cards/m23-update-installs-the-previous-build.md"
+ },
+ {
+  "id": "m24-unsigned-apk-from-the-build",
+  "status": "proven",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M24. An APK taken straight from the GitHub build is refused by Android (unsigned)",
+  "problem": "The APKs that GitHub builds are unsigned. Android refuses to install an unsigned APK.",
+  "source": "knowledge/pack/meridian-cards/m24-unsigned-apk-from-the-build.md"
+ },
+ {
+  "id": "m25-signed-the-old-build-again",
+  "status": "proven",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M25. Signing picks up an old build from Downloads",
+  "problem": "An earlier meridian-unsigned folder or zip is still in Downloads. The signing script finds it first and signs the old apps again.",
+  "source": "knowledge/pack/meridian-cards/m25-signed-the-old-build-again.md"
+ },
+ {
+  "id": "m26-push-rejected-new-repo-with-readme",
+  "status": "proven",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M26. First push to a new GitHub repository is rejected",
+  "problem": "The repository was created on GitHub with a README, so it already has a commit that your local history does not contain.",
+  "source": "knowledge/pack/meridian-cards/m26-push-rejected-new-repo-with-readme.md"
+ },
+ {
+  "id": "m27-phone-only-commits-as-git-bundle",
+  "status": "proven",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M27. Moving commits to the phone without a PC: a git bundle",
+  "problem": "Work was done somewhere that cannot push to your repository, and there is no PC to copy files with; you receive one .bundle file and need its commits in your repository in Termux.",
+  "source": "knowledge/pack/meridian-cards/m27-phone-only-commits-as-git-bundle.md"
+ },
+ {
+  "id": "m28-core-not-allowed-to-run-termux-command",
+  "status": "proven",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M28. Meridian Core is not allowed to start a Termux command",
+  "problem": "Android refuses the request because Meridian Core does not hold Termux's permission \"Run commands in Termux environment\". Android drops that permission when Termux is installed after the app, or reinstalled.",
+  "source": "knowledge/pack/meridian-cards/m28-core-not-allowed-to-run-termux-command.md"
+ },
+ {
+  "id": "m29-console-running-in-termux-forever",
+  "status": "proven",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M29. A command shows \"Running in Termux\" and never ends",
+  "problem": "The command asked a question (yes/no, a password, \"press Enter\"). The Console is not a terminal, so nobody can answer and the command waits for ever.",
+  "source": "knowledge/pack/meridian-cards/m29-console-running-in-termux-forever.md"
+ },
+ {
+  "id": "m30-termux-setup-storage-asks-to-rebuild",
+  "status": "proven",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M30. termux-setup-storage asks to rebuild ~/storage",
+  "problem": "Shared storage is already linked. Run again, termux-setup-storage asks whether to rebuild the folder and waits for an answer.",
+  "source": "knowledge/pack/meridian-cards/m30-termux-setup-storage-asks-to-rebuild.md"
+ },
+ {
+  "id": "m31-what-to-paste-into-diagnose",
+  "status": "proven",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M31. Diagnose says \"No known cause\" for everything",
+  "problem": "Diagnose was given a command or source code where it expected an error. It works on what a command printed when it failed. Every result reads \"No known cause\"; the \"fix\" only prints your own text back.",
+  "source": "knowledge/pack/meridian-cards/m31-what-to-paste-into-diagnose.md"
+ },
+ {
+  "id": "m32-which-build-is-installed",
+  "status": "proven",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M32. Is the new version really installed?",
+  "problem": "All builds carry the same version number, so the number does not tell which commit is on the phone. After an update it is unclear whether the apps changed.",
+  "source": "knowledge/pack/meridian-cards/m32-which-build-is-installed.md"
+ },
+ {
+  "id": "m33-signing-key-never-in-the-repo",
+  "status": "proven",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M33. The signing key must never be in the repository or in a download",
+  "problem": "A keystore or its password inside a repository, a release zip or a chat can be copied by anyone who sees it. Whoever has the key can publish updates that Android accepts as yours.",
+  "source": "knowledge/pack/meridian-cards/m33-signing-key-never-in-the-repo.md"
+ },
+ {
+  "id": "m34-agent-access-to-all-repositories",
+  "status": "proven",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M34. A coding agent has access to all your repositories",
+  "problem": "A GitHub App installed with \"All repositories\" can read and change every repository, including private ones, and can merge without you.",
+  "source": "knowledge/pack/meridian-cards/m34-agent-access-to-all-repositories.md"
  }
 ]

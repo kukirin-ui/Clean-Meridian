@@ -13,7 +13,7 @@
 - **Verify:** The robot moves away from the obstacle and completes the planned task without repeating the fault.
 - **Why it works:** Stopping first prevents damage, then re-planning restores normal operation.
 - **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
-- **Sources:** Meridian Core card (system access)
+- **Sources:** UNFILLED
 - **Kind:** fix
 - **Branch:** 4.6 Robotics, control, and automation
 - **Area:** reference

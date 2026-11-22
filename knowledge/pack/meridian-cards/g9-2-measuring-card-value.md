@@ -9,14 +9,10 @@
   3. Run the same task with the card and record the time and steps.
   4. Compare the two and note the saved time or reduced steps.
   5. Repeat monthly and keep the card if the comparison stays positive.
-  6. verify
-  7. Check that the recorded before/after numbers show a consistent improvement, and that the same task can be reproduced.
-  8. why
-  9. A reproducible before/after comparison removes guesswork and shows whether the card genuinely creates value.
 - **Verify:** The before/after comparison shows a consistent reduction in time or steps, and the same task can be reproduced.
 - **Why it works:** A reproducible before/after comparison removes guesswork and shows whether the card genuinely creates value.
 - **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
-- **Sources:** Meridian card library reference, Branch 9.2 Value creation and delivery
+- **Sources:** UNFILLED
 - **Kind:** reference
 - **Branch:** 9.2 Value creation and delivery
 - **Area:** reference

@@ -14,7 +14,7 @@
 - **Verify:** Re-run the same game and confirm the utilization reading matches the bottleneck you identified: GPU-bound games should show high GPU use and stable or improved FPS after lowering settings; CPU-bound games should show high CPU use and improved FPS after reducing load.
 - **Why it works:** GPU and CPU utilization reported by the Gaming card reflect actual work each unit is doing, so a mismatch between them reveals which unit is the limiting factor.
 - **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
-- **Sources:** Meridian Gaming card: CPU, GPU, heat
+- **Sources:** UNFILLED
 - **Kind:** fix
 - **Branch:** 8.4 Games, interaction, and immersive media
 - **Area:** reference

@@ -32,10 +32,13 @@ const apexN = ax.filter(n => /^apex-recipes\/[^/]+\/.+\.md$/.test(n) && !/^apex-
 function fixesAll() { return D.cards.filter(c => c.kind === "fix"); }
 const st = K.stats(), byId = {}; D.cards.forEach(c => { byId[c.id] = c; });
 const missing = (ids, status) => ids.filter(id => !byId[id] || byId[id].status !== status);
-ok(provenIds.length === 65 && !missing(provenIds, "proven").length && st.proven === provenIds.length, "all " + provenIds.length + " app-knowledge category cards are PROVEN, and only they", JSON.stringify(st));
+/* 3.0.00: Meridian cards checked claim by claim against the app source are listed in proven-by-code.tsv and are proven too */
+const pbcIds = fs.readFileSync(path.join(ROOT, "knowledge/pack/proven-by-code.tsv"), "utf8").split("\n").filter(l => l.trim() && l[0] !== "#").map(l => l.split("\t")[0]);
+ok(provenIds.length === 65 && !missing(provenIds, "proven").length && st.proven === provenIds.length + pbcIds.length, "all " + provenIds.length + " app-knowledge category cards and the " + pbcIds.length + " code-checked Meridian cards are PROVEN, and only they", JSON.stringify(st));
+ok(pbcIds.length === 34 && pbcIds.every(id => /^m\d\d-/.test(id) && /Checked claim by claim against the Meridian 3\.0\.00 source at commit [0-9a-f]{7}/.test(byId[id].body)), "the 34 code-checked cards are m01-m34 and each says what it was checked against");
 ok(!missing(inboxIds, "inbox").length, "all " + inboxIds.length + " app-knowledge inbox cards stay INBOX", missing(inboxIds, "inbox").join(","));
 ok(!missing(bridgeIds, "inbox").length && bridgeIds.length === 5, "all " + bridgeIds.length + " icm-bridge drafts stay INBOX (not promoted)");
-ok(!missing(mcIds, "inbox").length && mcIds.length >= 41, "all " + mcIds.length + " Meridian / Termux cards are INBOX (unmeasured)");
+ok(!missing(mcIds.filter(id => pbcIds.indexOf(id) < 0), "inbox").length && mcIds.length >= 41, "the other " + (mcIds.length - pbcIds.length) + " Meridian / Termux cards are INBOX (unmeasured)");
 ok(D.cards.some(c => /^xda-/.test(c.id) && c.status === "inbox"), "the xda_inbox.md claim is an INBOX card");
 ok(st.method === apexN && D.cards.filter(c => c.kind === "method").every(c => c.status === "method"), "all " + apexN + " APEX recipes are METHOD cards, none proven");
 ok(st.total === st.proven + st.inbox + st.method, "no other status", JSON.stringify(st));

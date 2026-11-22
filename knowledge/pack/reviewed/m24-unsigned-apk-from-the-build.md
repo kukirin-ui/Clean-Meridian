@@ -10,7 +10,7 @@
   3. Install the signed files from `Download/Meridian-VERSION`.
 - **Verify:** The signed APK installs, and the app keeps its data.
 - **Why it works:** Android installs only APKs that carry a signature; an update must also carry the same signature as the installed app.
-- **How we know:** Tested: confirmed on a Galaxy S26, Termux, November 2026. Sources: Meridian Family build sessions, October to November 2026.
+- **How we know:** Checked claim by claim against the Meridian 3.0.00 source at commit e8e01a9 (tools/sign-all.sh --gh) on 2026-11-22. Not run on a phone for this check.
 - **Tested:** confirmed on a Galaxy S26, Termux, November 2026
 - **Sources:** Meridian Family build sessions, October to November 2026
 - **Branch:** 5.6 Termux and Android Linux

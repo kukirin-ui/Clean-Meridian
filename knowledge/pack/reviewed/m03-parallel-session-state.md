@@ -11,7 +11,7 @@
   4. To start over: Console menu (☰) > Reset shell.
 - **Verify:** Run `x=1; cd /tmp`, then `echo $x; pwd` prints `1` and `/tmp`.
 - **Why it works:** Every Run is a new bash started by Termux; the session file is restored before and saved after each run.
-- **How we know:** Not recorded in the card.
+- **How we know:** Checked claim by claim against the Meridian 3.0.00 source at commit e8e01a9 (apps/parallel/web/index.html (Console sessions, ~/.meridian/sessions, Reset shell)) on 2026-11-22. Not run on a phone for this check.
 - **Sources:** Meridian Family README 2.4.3.
 - **Fixed by:** Meridian Family 2.4.3 build notes
 - **Used:** UNFILLED

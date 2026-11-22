@@ -12,7 +12,7 @@
 - **Verify:** The T, P and flow values match the equipment datasheet or flowsheet annotation for that unit.
 - **Why it works:** The flowsheet and datasheet are the authoritative source for unit-operation conditions; the app reports the current state, so comparing them confirms the operating point.
 - **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
-- **Sources:** Meridian Chat card: talks to a local or online model
+- **Sources:** UNFILLED
 - **Kind:** fix
 - **Branch:** 4.4 Chemical, process, industrial, and manufacturing
 - **Area:** reference

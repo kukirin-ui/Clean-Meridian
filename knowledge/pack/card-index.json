@@ -2251,7 +2251,7 @@
  },
  {
   "id": "m01-core-helper-not-running",
-  "status": "inbox",
+  "status": "proven",
   "category": "meridian-app",
   "area": "meridian",
   "title": "M01. Meridian Core says the helper is not running",
@@ -2260,7 +2260,7 @@
  },
  {
   "id": "m02-termux-blocked-parallel",
-  "status": "inbox",
+  "status": "proven",
   "category": "meridian-app",
   "area": "meridian",
   "title": "M02. Termux blocked Parallel (run permission or allow-external-apps)",
@@ -2269,7 +2269,7 @@
  },
  {
   "id": "m03-parallel-session-state",
-  "status": "inbox",
+  "status": "proven",
   "category": "meridian-app",
   "area": "meridian",
   "title": "M03. Parallel Console: variables, functions or folder lost between runs",
@@ -2278,16 +2278,16 @@
  },
  {
   "id": "m04-chat-kv-cache-flash-attn",
-  "status": "inbox",
+  "status": "proven",
   "category": "meridian-app",
   "area": "meridian",
   "title": "M04. Chat local model: \"requires flash_attn\" with a q8_0 or q4_0 KV cache",
-  "problem": "llama-server refuses to start or falls back when the KV cache type is quantized.",
+  "problem": "llama-server refuses a quantized KV cache without flash attention, or the build cannot use flash attention with it.",
   "source": "knowledge/pack/meridian-cards/m04-chat-kv-cache-flash-attn.md"
  },
  {
   "id": "m05-gaming-game-list-empty",
-  "status": "inbox",
+  "status": "proven",
   "category": "meridian-app",
   "area": "meridian",
   "title": "M05. Gaming: installed games are missing from the game picker",
@@ -2296,7 +2296,7 @@
  },
  {
   "id": "m06-gaming-isolate-login",
-  "status": "inbox",
+  "status": "proven",
   "category": "meridian-app",
   "area": "meridian",
   "title": "M06. Gaming Isolate: game loses login, cloud save or anti-cheat",
@@ -2305,25 +2305,25 @@
  },
  {
   "id": "m07-vulkan-driver-pick",
-  "status": "inbox",
+  "status": "proven",
   "category": "meridian-app",
   "area": "meridian",
   "title": "M07. Pick the Vulkan driver that Termux models use",
-  "problem": "llama-server or llama-bench in Termux uses the wrong Vulkan driver or none; symptoms are ggml_vulkan: No devices found or GPU speed equals CPU speed.",
+  "problem": "llama-server or llama-bench in Termux uses the wrong Vulkan driver or none.",
   "source": "knowledge/pack/meridian-cards/m07-vulkan-driver-pick.md"
  },
  {
   "id": "m08-chat-model-size",
-  "status": "inbox",
+  "status": "proven",
   "category": "meridian-app",
   "area": "meridian",
   "title": "M08. Chat shows the wrong size (B) for a local model",
-  "problem": "A model is routed to the wrong jobs because its size is wrong. A 1.2B model is treated as 4B, or the card says \"from the name\" with a wrong number.",
+  "problem": "A model is routed to the wrong jobs because its size is wrong; a 1.2B model is treated as 4B.",
   "source": "knowledge/pack/meridian-cards/m08-chat-model-size.md"
  },
  {
   "id": "m09-termux-asleep",
-  "status": "inbox",
+  "status": "proven",
   "category": "meridian-app",
   "area": "meridian",
   "title": "M09. \"Termux was asleep\" or the command waits forever",
@@ -2332,7 +2332,7 @@
  },
  {
   "id": "m10-nullcloud-uses-chat-model",
-  "status": "inbox",
+  "status": "proven",
   "category": "meridian-app",
   "area": "meridian",
   "title": "M10. NullCloud answers slowly or not at all with a local model",
@@ -2341,7 +2341,7 @@
  },
  {
   "id": "m11-change-theme-colour-motion",
-  "status": "inbox",
+  "status": "proven",
   "category": "meridian-app",
   "area": "meridian",
   "title": "M11. Change the theme, colour or motion in a Meridian app",
@@ -2350,7 +2350,7 @@
  },
  {
   "id": "m12-update-app-not-installed-signature",
-  "status": "inbox",
+  "status": "proven",
   "category": "meridian-app",
   "area": "meridian",
   "title": "M12. Updating a Meridian app fails with \"App not installed\"",
@@ -2359,7 +2359,7 @@
  },
  {
   "id": "m13-sign-five-apks-in-termux",
-  "status": "inbox",
+  "status": "proven",
   "category": "meridian-app",
   "area": "meridian",
   "title": "M13. Sign the five unsigned Meridian APKs in Termux",
@@ -2368,7 +2368,7 @@
  },
  {
   "id": "m14-living-background-motion-battery",
-  "status": "inbox",
+  "status": "proven",
   "category": "meridian-app",
   "area": "meridian",
   "title": "M14. Living background moves too much, makes you dizzy, or costs battery",
@@ -2377,7 +2377,7 @@
  },
  {
   "id": "m15-which-meridian-app-for-which-job",
-  "status": "inbox",
+  "status": "proven",
   "category": "meridian-app",
   "area": "meridian",
   "title": "M15. Which Meridian app does which job",
@@ -2386,16 +2386,16 @@
  },
  {
   "id": "m16-recipe-library-no-card",
-  "status": "inbox",
+  "status": "proven",
   "category": "meridian-app",
   "area": "meridian",
   "title": "M16. The recipe library says NO CARD, or a card is \"Inbox (unreviewed)\"",
-  "problem": "Chat, Parallel, Gaming or NullCloud shows NO CARD for a question, or the card it found is marked Inbox.",
+  "problem": "Chat, Parallel or NullCloud shows NO CARD for a question, or the card it found is marked Inbox.",
   "source": "knowledge/pack/meridian-cards/m16-recipe-library-no-card.md"
  },
  {
   "id": "m17-browse-recipe-library-in-app",
-  "status": "inbox",
+  "status": "proven",
   "category": "meridian-app",
   "area": "meridian",
   "title": "M17. Find a recipe card by hand in a Meridian app",
@@ -2404,16 +2404,16 @@
  },
  {
   "id": "m18-gaming-model-benchmark-fails",
-  "status": "inbox",
+  "status": "proven",
   "category": "meridian-app",
   "area": "meridian",
-  "title": "M18. Gaming's AI model benchmark does not start or shows no GPU speed",
-  "problem": "Gaming AI model benchmark stops at once, finds no model, or reports the same speed with GPU and CPU.",
+  "title": "M18. Chat's model speed test does not start or shows no GPU speed",
+  "problem": "The speed test stops at once, finds no model, or reports the same speed with GPU and CPU.",
   "source": "knowledge/pack/meridian-cards/m18-gaming-model-benchmark-fails.md"
  },
  {
   "id": "m19-chat-run-in-parallel-needs-core",
-  "status": "inbox",
+  "status": "proven",
   "category": "meridian-app",
   "area": "meridian",
   "title": "M19. Chat's \"Run in Parallel\" says Meridian Core is needed or nothing happens",
@@ -2422,7 +2422,7 @@
  },
  {
   "id": "m20-where-the-recipe-library-and-learned-cards-live",
-  "status": "inbox",
+  "status": "proven",
   "category": "meridian-app",
   "area": "meridian",
   "title": "M20. Where the recipe library and the learned cards are",
@@ -2431,16 +2431,16 @@
  },
  {
   "id": "m21-model-saves-a-learned-card-icm",
-  "status": "inbox",
+  "status": "proven",
   "category": "meridian-app",
   "area": "meridian",
   "title": "M21. How a model saves what it learned (LEARN_CARD, ICM)",
-  "problem": "A model found a new fix or method in a conversation and it should be kept for next time, the same way in every Meridian app; the same question is solved from scratch again, or a \"learned\" note was never saved.",
+  "problem": "A model found a new fix or method in a conversation and it should be kept for next time, the same way in Chat, Parallel and NullCloud (the apps with a model); the same question is solved from scratch again, or a \"learned\" note was never saved.",
   "source": "knowledge/pack/meridian-cards/m21-model-saves-a-learned-card-icm.md"
  },
  {
   "id": "m22-agent-across-the-five-meridian-apps",
-  "status": "inbox",
+  "status": "proven",
   "category": "meridian-app",
   "area": "meridian",
   "title": "M22. One agent across the five Meridian apps (OPEN_APP and the Open button)",
@@ -2449,7 +2449,7 @@
  },
  {
   "id": "m23-update-installs-the-previous-build",
-  "status": "inbox",
+  "status": "proven",
   "category": "meridian-app",
   "area": "meridian",
   "title": "M23. The update installs the previous build, not the one just pushed",
@@ -2458,7 +2458,7 @@
  },
  {
   "id": "m24-unsigned-apk-from-the-build",
-  "status": "inbox",
+  "status": "proven",
   "category": "meridian-app",
   "area": "meridian",
   "title": "M24. An APK taken straight from the GitHub build is refused by Android (unsigned)",
@@ -2467,7 +2467,7 @@
  },
  {
   "id": "m25-signed-the-old-build-again",
-  "status": "inbox",
+  "status": "proven",
   "category": "meridian-app",
   "area": "meridian",
   "title": "M25. Signing picks up an old build from Downloads",
@@ -2476,7 +2476,7 @@
  },
  {
   "id": "m26-push-rejected-new-repo-with-readme",
-  "status": "inbox",
+  "status": "proven",
   "category": "meridian-app",
   "area": "meridian",
   "title": "M26. First push to a new GitHub repository is rejected",
@@ -2485,7 +2485,7 @@
  },
  {
   "id": "m27-phone-only-commits-as-git-bundle",
-  "status": "inbox",
+  "status": "proven",
   "category": "meridian-app",
   "area": "meridian",
   "title": "M27. Moving commits to the phone without a PC: a git bundle",
@@ -2494,7 +2494,7 @@
  },
  {
   "id": "m28-core-not-allowed-to-run-termux-command",
-  "status": "inbox",
+  "status": "proven",
   "category": "meridian-app",
   "area": "meridian",
   "title": "M28. Meridian Core is not allowed to start a Termux command",
@@ -2503,7 +2503,7 @@
  },
  {
   "id": "m29-console-running-in-termux-forever",
-  "status": "inbox",
+  "status": "proven",
   "category": "meridian-app",
   "area": "meridian",
   "title": "M29. A command shows \"Running in Termux\" and never ends",
@@ -2512,7 +2512,7 @@
  },
  {
   "id": "m30-termux-setup-storage-asks-to-rebuild",
-  "status": "inbox",
+  "status": "proven",
   "category": "meridian-app",
   "area": "meridian",
   "title": "M30. termux-setup-storage asks to rebuild ~/storage",
@@ -2521,7 +2521,7 @@
  },
  {
   "id": "m31-what-to-paste-into-diagnose",
-  "status": "inbox",
+  "status": "proven",
   "category": "meridian-app",
   "area": "meridian",
   "title": "M31. Diagnose says \"No known cause\" for everything",
@@ -2530,7 +2530,7 @@
  },
  {
   "id": "m32-which-build-is-installed",
-  "status": "inbox",
+  "status": "proven",
   "category": "meridian-app",
   "area": "meridian",
   "title": "M32. Is the new version really installed?",
@@ -2539,7 +2539,7 @@
  },
  {
   "id": "m33-signing-key-never-in-the-repo",
-  "status": "inbox",
+  "status": "proven",
   "category": "meridian-app",
   "area": "meridian",
   "title": "M33. The signing key must never be in the repository or in a download",
@@ -2548,7 +2548,7 @@
  },
  {
   "id": "m34-agent-access-to-all-repositories",
-  "status": "inbox",
+  "status": "proven",
   "category": "meridian-app",
   "area": "meridian",
   "title": "M34. A coding agent has access to all your repositories",

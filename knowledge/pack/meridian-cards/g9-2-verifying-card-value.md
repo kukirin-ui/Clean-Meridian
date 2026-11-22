@@ -11,7 +11,7 @@
 - **Verify:** You can state in one sentence what the card changed and why that change matters to your workflow. If you cannot, the card is not yet delivering value for you.
 - **Why it works:** Value is defined by the workflow outcome, not by the card's features, so a direct before-and-after comparison is the only reliable test.
 - **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
-- **Sources:** Meridian card library: value-creation and delivery criteria
+- **Sources:** UNFILLED
 - **Kind:** fix
 - **Branch:** 9.2 Value creation and delivery
 - **Area:** reference

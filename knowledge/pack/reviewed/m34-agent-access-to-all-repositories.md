@@ -11,7 +11,7 @@
   4. Let agents open pull requests; keep the merge and the signing for yourself.
 - **Verify:** The app's page lists exactly the repositories you chose.
 - **Why it works:** Access should match the task. One repository is enough for one job.
-- **How we know:** Tested: done on the owner's GitHub account, October 2026
+- **How we know:** Checked claim by claim against the Meridian 3.0.00 source at commit e8e01a9 (GitHub docs: Reviewing and modifying installed GitHub Apps) on 2026-11-22. Not run on a phone for this check.
 - **Tested:** done on the owner's GitHub account, October 2026
 - **Sources:** Meridian Family build sessions, October to November 2026
 - **Branch:** 5.6 Termux and Android Linux

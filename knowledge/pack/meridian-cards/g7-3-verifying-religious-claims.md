@@ -13,7 +13,7 @@
 - **Verify:** The claim can be traced to a specific edition or translation, matches a second independent source, and is described with its level of scholarly consensus. If two reliable sources agree and the wording matches the primary text, the claim is well-supported.
 - **Why it works:** Primary-source comparison and independent corroboration are the standard method for checking textual and historical claims, and Meridian's Chat and Parallel cards support both the comparison and the retrieval steps.
 - **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
-- **Sources:** Meridian Chat card: verifying claims against multiple sources; Meridian Parallel card: running commands and fetching reference pages
+- **Sources:** UNFILLED
 - **Kind:** reference
 - **Branch:** 7.3 Religion, theology, and comparative traditions
 - **Area:** reference

@@ -5,7 +5,8 @@ Sources (all offline, all in this repository):
   knowledge/sources/app-knowledge.zip   proven = recipes/categories/** ; inbox = recipes/inbox/<letter><digit>*.md
                                                 and the claims in recipes/inbox/xda_inbox.md (one card per "## " claim)
   knowledge/sources/icm-bridge.zip      inbox  = icm-bridge/inbox/*.md (APEX drafts, never promoted here)
-  knowledge/pack/meridian-cards/*.md            inbox  = Meridian Family and Termux cards (unmeasured until reviewed)
+  knowledge/pack/meridian-cards/*.md            inbox  = Meridian Family and Termux cards (unmeasured until reviewed);
+                                                proven = the ones listed in knowledge/pack/proven-by-code.tsv (checked against the source)
   knowledge/pack/reviewed/<id>.md               a card rewritten by tools/card_review.py and accepted by the owner: replaces
                                                 that card's text, same id and status (delete the file to go back)
   knowledge/sources/apex-recipes-icm.zip method = apex-recipes/** except 00_core/, app/ and the two index files
@@ -13,7 +14,7 @@ Sources (all offline, all in this repository):
   knowledge/pack/FAMILY_PREFIX.txt              the Meridian agent layer every model gets ([FULL], [SMALL], [MINI], [TOOLS app]);
                                                 prefixSmall = [SMALL] ({APP} and {TOOLS} are filled in by the engine per app)
 
-Status stays distinct: only app-knowledge categories/ are "proven". Nothing is promoted by this script.
+Status stays distinct: proven = app-knowledge categories/ and the Meridian cards in proven-by-code.tsv. Nothing else is promoted.
 Writes: shared/web/meridian-knowledge.js (one copy; tools/assemble.py puts it into Chat, Gaming, Parallel and NullCloud),
         knowledge/pack/proven-index.{json,tsv} (proven cards only), knowledge/pack/card-index.{json,tsv} (every fix card
         with its status), knowledge/pack/pack-stats.json.
@@ -148,6 +149,16 @@ def add_fix(md, cid, status, cat, src):
 REVIEWED = os.path.join(HERE, 'reviewed')
 
 
+def proven_by_code():
+    """knowledge/pack/proven-by-code.tsv: id, commit, what it was checked against (one card per line, # comments)"""
+    p = os.path.join(HERE, 'proven-by-code.tsv')
+    if not os.path.isfile(p):
+        return {}
+    rows = [l.split('\t') for l in open(p, encoding='utf-8').read().splitlines() if l.strip() and not l.startswith('#')]
+    assert all(len(r) == 3 for r in rows), 'proven-by-code.tsv: id, commit and source on every line'
+    return {r[0]: r[1] for r in rows}
+
+
 def apply_reviewed():
     if not os.path.isdir(REVIEWED):
         return []
@@ -222,13 +233,17 @@ def main(check):
         if rel.endswith('.md'):
             expect['inbox'] += 1
             assert add_fix(br.read(rel), os.path.basename(rel)[:-3], 'inbox', 'apex-bridge', 'icm-bridge/' + rel), rel
-    # 4. inbox: Meridian Family and Termux cards
+    # 4. inbox: Meridian Family and Termux cards. 3.0.00: a Meridian card checked claim by claim against the app source
+    #    (listed in proven-by-code.tsv with the commit it was checked at) is proven (same category and helper area).
     mc = os.path.join(HERE, 'meridian-cards')
+    pbc = proven_by_code()
     for f in sorted(os.listdir(mc)):
         if f.endswith('.md'):
-            expect['inbox'] += 1
-            assert add_fix(open(os.path.join(mc, f), encoding='utf-8').read(), f[:-3], 'inbox', 'meridian-app',
+            st = 'proven' if f[:-3] in pbc else 'inbox'
+            expect[st] += 1
+            assert add_fix(open(os.path.join(mc, f), encoding='utf-8').read(), f[:-3], st, 'meridian-app',
                            'knowledge/pack/meridian-cards/' + f), f
+    assert not set(pbc) - set(f[:-3] for f in os.listdir(mc)), 'proven-by-code.tsv names cards that do not exist'
     # 5. method: APEX method recipes
     router = {}
     for line in apex.read('app/ROUTER.tsv').splitlines():

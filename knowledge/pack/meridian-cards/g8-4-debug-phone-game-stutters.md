@@ -15,7 +15,7 @@
 - **Verify:** `dumpsys gfxinfo <package>` shows fewer janky frames and lower average frame duration after the change; Gaming card shows CPU/GPU below sustained limits and temperature below throttle threshold.
 - **Why it works:** Frame duration and janky-frame counts come straight from the Android graphics stats, and CPU/GPU/thermal numbers show which resource is saturated, so the bottleneck is identified directly.
 - **How we know:** Written by a model from its own knowledge. Not tested, and its sources were not opened.
-- **Sources:** Android Performance Best Practices; Meridian Gaming card
+- **Sources:** UNFILLED
 - **Kind:** fix
 - **Branch:** 8.4 Games, interaction, and immersive media
 - **Area:** reference
