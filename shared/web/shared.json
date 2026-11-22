@@ -20,6 +20,10 @@
  "mclock.js": [
   "core"
  ],
+ "meridian-adapters.js": [
+  "nullcloud",
+  "parallel"
+ ],
  "meridian-doctor.js": [
   "chat",
   "parallel",
@@ -38,6 +42,10 @@
   "parallel",
   "nullcloud"
  ],
+ "meridian-lang.js": [
+  "chat",
+  "nullcloud"
+ ],
  "meridian-learn.js": [
   "chat",
   "parallel",
@@ -48,9 +56,6 @@
   "chat",
   "parallel",
   "nullcloud"
- ],
- "meridian-lang.js": [
-  "chat"
  ],
  "meridian-mind.js": [
   "chat",
