@@ -1,7 +1,7 @@
-/* The 3.0.00 audit fixes (R2-R3; R1 is NcNetTest.java).
+/* The 3.0.00 audit fixes (R2-R4; R1 is NcNetTest.java).
    R2: Chat, Gaming, Parallel and NullCloud allow only their own scripts: every inline block of the assembled page runs (its
        hash is in the policy), nothing is refused, and a script injected into the page does not run.
-   R3: Core's page has no file access.
+   R3: Core's page has no file access.  R4: Core's MainActivity is not exported.
    node tests/audittest.js      (after python3 tools/assemble.py; needs the Node playwright package) */
 const fs = require("fs");
 const path = require("path");
@@ -38,6 +38,9 @@ const rd = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
 
   const hub = rd("apps/core/android/core/src/main/java/com/meridian/hub/HubActivity.java");
   ok(/setAllowFileAccess\(false\)/.test(hub) && !/setAllowFileAccess\(true\)/.test(hub), "R3: Core's page has no file access");
+  const man = rd("apps/core/android/core/src/main/AndroidManifest.xml");
+  ok(/android:name="app\.meridian\.core\.MainActivity"\s+android:exported="false"/.test(man), "R4: Core's MainActivity is not exported");
+  ok(/android:name="app\.meridian\.core\.OpenPairing"[\s\S]{0,200}android:permission="com\.meridian\.permission\.FAMILY_PREFS"/.test(man), "R4: family apps still open pairing through the guarded alias");
   console.log(fails ? fails + " FAILED" : "all ok");
   process.exit(fails ? 1 : 0);
 })();

@@ -63,9 +63,10 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Only Core opens its own screen (HubActivity); other family apps come in through OpenPairing below. -->
         <activity
             android:name="app.meridian.core.MainActivity"
-            android:exported="true"
+            android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
         <!-- Family apps open the pairing step here. Only apps signed with the family key
