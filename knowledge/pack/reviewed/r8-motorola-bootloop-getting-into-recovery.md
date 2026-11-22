@@ -12,5 +12,5 @@
   5. Use a factory reset only as a last resort, because it erases all data.
 - **Why it works:** Holding Power + Vol Down until the fastboot menu shows puts the phone into the fastboot menu; choosing Recovery mode and pressing Power enters recovery; at "No command", holding Power and tapping Vol Up boots recovery; choosing "Reboot system now" or "Wipe cache" resolves the bootloop without erasing data, and a factory reset is only a last resort because it erases all data.
 - **How we know:** Not recorded in the card.
-- **Sources:** Motorola key combos, reviewed by Architect.
+- **Source:** Motorola key combos, reviewed by Architect.
 - **Branch:** 5.6 Termux and Android Linux

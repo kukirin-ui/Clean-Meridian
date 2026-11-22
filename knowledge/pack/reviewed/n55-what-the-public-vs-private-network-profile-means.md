@@ -12,8 +12,11 @@
 - **Verify:** Which Windows network profile blocks file and printer sharing by default? (Public)
 - **Why it works:** The Public profile hides your PC from network discovery and blocks inbound connections for file and printer sharing by default, while the Private profile allows network discovery so your PC can see and share files, media, and printers with other local devices; switching from Public to Private enables local discovery such as seeing a home NAS or shared printer.
 - **How we know:** Not recorded in the card.
-- **Sources:** Microsoft Support, "Make a Wi-Fi network public or private in Windows", https://support.microsoft.com/en-us/windows/experience/connectivity-networking/essential-network-settings-and-tasks-in-windows, 2026
 - **Kind:** reference
 - **Branch:** 5.5 Windows configuration and administration
+- **Example:** If your Windows PC cannot see your home NAS or shared printer, switching its Wi-Fi profile from Public to Private enables local discovery.
+- **Common mistakes:** Setting a hotel or coffee-shop Wi-Fi network to Private, which exposes local Windows sharing services to strangers on the same network.
+- **Check yourself:** Which Windows network profile blocks file and printer sharing by default? (Public)
+- **Sources:** Microsoft Support, "Make a Wi-Fi network public or private in Windows", https://support.microsoft.com/en-us/windows/experience/connectivity-networking/essential-network-settings-and-tasks-in-windows, 2026.
 - **As of:** 2026-11
 - **Source check:** checked in a browser on 2026-11-15: the old link was dead or out of date and was replaced with the current page

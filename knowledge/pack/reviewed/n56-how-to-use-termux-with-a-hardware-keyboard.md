@@ -14,8 +14,11 @@
 - **Verify:** Which key combination sends Esc in Termux if Android captures the physical Esc key? (Ctrl+[ or Volume Up + E)
 - **Why it works:** External Bluetooth and USB keyboards work immediately in Termux, including standard Ctrl+C, Ctrl+D, and Tab shortcuts; Android intercepts certain keys globally, so the physical Esc is captured by Android as Back, and the documented Volume Up + E sequence sends Esc instead.
 - **How we know:** Not recorded in the card.
-- **Sources:** Termux Wiki, "Hardware Keyboard", https://wiki.termux.com/wiki/Hardware_Keyboard, 2026
 - **Kind:** reference
 - **Branch:** 5.6 Termux and Android Linux
+- **Example:** To exit insert mode in Vim when Android intercepts the physical `Esc` key, press `Ctrl+[` or `Volume Up + E`.
+- **Common mistakes:** Pressing physical `Esc` repeatedly and accidentally backing out of the Termux app instead of exiting a terminal editor.
+- **Check yourself:** Which key combination sends `Esc` in Termux if Android captures the physical `Esc` key? (`Ctrl+[` or `Volume Up + E`)
+- **Sources:** Termux Wiki, "Hardware Keyboard", https://wiki.termux.com/wiki/Hardware_Keyboard, 2026.
 - **As of:** 2026-11
 - **Source check:** not confirmed: the site blocks automated browsers, so the link could not be opened on 2026-11-15 (not known to be dead)

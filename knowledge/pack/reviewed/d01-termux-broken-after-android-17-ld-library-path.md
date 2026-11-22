@@ -12,7 +12,7 @@
 - **Verify:** Termux opens normally, `ls` and `pkg` work, and `echo $LD_LIBRARY_PATH` prints nothing.
 - **Why it works:** Termux binaries use DT_RUNPATH; a global LD_LIBRARY_PATH makes the linker pick the wrong libs. Failsafe runs /system/bin/sh, so it skips the broken dotfile.
 - **How we know:** Fixed by: XDA bot (termuxSolutions), confirmed by Alen. Used: XDA reply, confirmed by Alen (post link not on file).
-- **Sources:** https://wiki.termux.com/wiki/Recover_a_broken_environment; https://github.com/termux/termux-packages/wiki/Termux-execution-environment; https://github.com/termux/termux-packages/blob/master/packages/opencl-vendor-driver/build.sh
+- **Sources:** https://wiki.termux.com/wiki/Recover_a_broken_environment , https://github.com/termux/termux-packages/wiki/Termux-execution-environment , https://github.com/termux/termux-packages/blob/master/packages/opencl-vendor-driver/build.sh
 - **Fixed by:** XDA bot (termuxSolutions), confirmed by Alen
 - **Used:** XDA reply, confirmed by Alen (post link not on file)
 - **Branch:** 5.5 Windows configuration and administration

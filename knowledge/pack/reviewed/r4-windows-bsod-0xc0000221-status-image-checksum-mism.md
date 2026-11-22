@@ -13,7 +13,7 @@
 - **Verify:** SFC reports no integrity violations, and the BSOD doesn't return.
 - **Why it works:** DISM repairs the component store; SFC then replaces corrupt system files from that store. Recurring corruption after a clean repair usually means bad RAM or a failing drive rewriting bad bits.
 - **How we know:** Fixed by: termuxSolutions (X Presence); Used: https://x.com/termuxSolutions/status/2118053170265964691 (reply to https://x.com/AjayYadavwpbs/status/2118028325662900511).
-- **Sources:** https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc0000221--status-image-checksum-mismatch; https://support.microsoft.com/en-us/windows/experience/backup-recovery/use-the-system-file-checker-tool-to-repair-missing-or-corrupted-system-files
+- **Sources:** https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0xc0000221--status-image-checksum-mismatch , https://support.microsoft.com/en-us/windows/experience/backup-recovery/use-the-system-file-checker-tool-to-repair-missing-or-corrupted-system-files
 - **Fixed by:** termuxSolutions (X Presence)
 - **Used:** https://x.com/termuxSolutions/status/2118053170265964691 (reply to https://x.com/AjayYadavwpbs/status/2118028325662900511)
 - **Branch:** 5.6 Termux and Android Linux

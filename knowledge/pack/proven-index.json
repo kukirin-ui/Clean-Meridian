@@ -32,7 +32,7 @@
   "category": "01-local-ai",
   "area": "localai",
   "title": "R15. Tiny GGUF on ~1 GB free RAM (Termux)",
-  "problem": "Only about 1 GB of free RAM (old phone, TV stick, or a busy daily driver) and you still want a local LLM.",
+  "problem": "Only about 1 GB of free RAM (old phone, TV stick, or a busy daily driver) and you still want a local LLM; larger GGUFs get killed by the LMK and Android starts reclaiming apps as soon as the model loads.",
   "source": "app-knowledge/recipes/categories/01-local-ai/r15-tiny-gguf-on-1gb-free-ram-termux.md"
  },
  {
@@ -50,7 +50,7 @@
   "category": "01-local-ai",
   "area": "localai",
   "title": "R19. Confirm llama.cpp actually offloaded layers to the GPU",
-  "problem": "You passed -ngl 99 (or built with OpenCL/Vulkan) but speed looks like CPU-only.",
+  "problem": "Passed -ngl 99 (or built with OpenCL/Vulkan) but speed looks like CPU-only; build succeeds; tok/s barely changes vs -ngl 0.",
   "source": "app-knowledge/recipes/categories/01-local-ai/r19-confirm-llama-cpp-gpu-layers-offloaded.md"
  },
  {
@@ -86,7 +86,7 @@
   "category": "01-local-ai",
   "area": "localai",
   "title": "R37. Describe screenshots locally on Android: vision model in Termux (llama.cpp mtmd)",
-  "problem": "You want an on-device vision model on a phone (describe screenshots or photos) with no cloud.",
+  "problem": "A text-only GGUF ignores images; multimodal needs a matching mmproj (projector) file as well as the model.",
   "source": "app-knowledge/recipes/categories/01-local-ai/r37-termux-local-vision-llama-mtmd.md"
  },
  {
@@ -131,7 +131,7 @@
   "category": "02-termux-android",
   "area": "termux",
   "title": "D09. LineageOS caprip: install APKs through ADB when GUI installation is restricted",
-  "problem": "APK installation from Files fails on the reported LineageOS 24.0 caprip build.",
+  "problem": "APK installation from Files fails on the reported LineageOS 24.0 caprip build with INSTALL_FAILED_USER_RESTRICTED; current APKs fail even after allowing unknown sources.",
   "source": "app-knowledge/recipes/categories/02-termux-android/d09-lineage-caprip-apk-adb-install.md"
  },
  {
@@ -149,7 +149,7 @@
   "category": "02-termux-android",
   "area": "termux",
   "title": "R13. Wireless ADB to localhost on the phone (Termux, no PC)",
-  "problem": "You need adb shell on the same Android device (phantom-process toggles, package installs) without a computer.",
+  "problem": "You need adb shell on the same Android device without a computer; guides say pair with a PC and wireless debugging looks unreachable from Termux.",
   "source": "app-knowledge/recipes/categories/02-termux-android/r13-wireless-adb-localhost-on-device-termux.md"
  },
  {
@@ -194,7 +194,7 @@
   "category": "03-root-roms-recovery",
   "area": "android",
   "title": "A1. LineageOS major upgrade on an A/B phone with a dead USB port (e.g. Pixel 2 walleye 18.1 -> 22.2)",
-  "problem": "the phone needs a major LOS upgrade, but USB is broken, so there is no sideload.",
+  "problem": "the phone needs a major LOS upgrade, but USB is broken, so there is no sideload; the Updater app refuses a jump to a different version, and adb over USB doesn't work.",
   "source": "app-knowledge/recipes/categories/03-root-roms-recovery/a1-lineageos-major-upgrade-ab-dead-usb.md"
  },
  {
@@ -212,7 +212,7 @@
   "category": "03-root-roms-recovery",
   "area": "android",
   "title": "A4. OnePlus 8 (instantnoodle) LineageOS 18 -> 24 with GApps, no wipe",
-  "problem": "a big version jump on an old LOS install.",
+  "problem": "A big version jump on an old LOS install (LineageOS 18 to 24) on OnePlus 8 instantnoodle with GApps and no wipe.",
   "source": "app-knowledge/recipes/categories/03-root-roms-recovery/a4-oneplus8-instantnoodle-los18-to-24-gapps.md"
  },
  {
@@ -221,7 +221,7 @@
   "category": "03-root-roms-recovery",
   "area": "android",
   "title": "D03. Magisk root on Samsung: patch your own AP, don't use prebuilt root tars",
-  "problem": "someone is about to flash a \"ROOT\" tar or vbmeta tar made by somebody else.",
+  "problem": "Someone is about to flash a \"ROOT\" tar or vbmeta tar made by somebody else.",
   "source": "app-knowledge/recipes/categories/03-root-roms-recovery/d03-magisk-samsung-patch-own-ap.md"
  },
  {
@@ -257,7 +257,7 @@
   "category": "03-root-roms-recovery",
   "area": "android",
   "title": "D11. Redmi dandelion: restore stock recovery with mtkclient on Ubuntu",
-  "problem": "An incompatible TWRP leaves the Redmi at a black screen or recovery bootloop.",
+  "problem": "An incompatible TWRP leaves the Redmi at a black screen or recovery bootloop. BROM enumerates, but the Windows USB backend reports NOT_SUPPORTED or the recovery cannot boot.",
   "source": "app-knowledge/recipes/categories/03-root-roms-recovery/d11-redmi-dandelion-stock-recovery-linux.md"
  },
  {
@@ -284,7 +284,7 @@
   "category": "03-root-roms-recovery",
   "area": "android",
   "title": "D14. Tecno Pova 4 Pro: recover overwritten boot slots with mtkclient",
-  "problem": "Writing a recovery image over both boot slots prevents Android and recovery from starting.",
+  "problem": "Writing a recovery image over both boot slots prevents Android and recovery from starting; Pova 4 Pro LG8n bootloops; the reported Windows libusb backend could not complete access.",
   "source": "app-knowledge/recipes/categories/03-root-roms-recovery/d14-tecno-pova4pro-stock-boot-ubuntu.md"
  },
  {
@@ -293,7 +293,7 @@
   "category": "03-root-roms-recovery",
   "area": "android",
   "title": "D16. China-region Mi Pad 6 locked fastboot loop: authorized stock EDL recovery",
-  "problem": "A China Mi Pad 6 is stuck in fastboot after a mismatched-region locked flash.",
+  "problem": "A China Mi Pad 6 is stuck in fastboot after a mismatched-region locked flash; locked bootloader prevents normal corrective flashing.",
   "source": "app-knowledge/recipes/categories/03-root-roms-recovery/d16-mipad6-cn-locked-fastboot-edl-service.md"
  },
  {
@@ -302,7 +302,7 @@
   "category": "03-root-roms-recovery",
   "area": "android",
   "title": "R11. Relocking the bootloader with LineageOS on a Pixel",
-  "problem": "5.6 Termux and Android Linux",
+  "problem": "Want a locked bootloader (Play Integrity / security) while on LineageOS; official LineageOS + relock = won't boot / unusable.",
   "source": "app-knowledge/recipes/categories/03-root-roms-recovery/r11-relock-lineageos-pixel-avb-custom-key.md"
  },
  {
@@ -311,7 +311,7 @@
   "category": "03-root-roms-recovery",
   "area": "android",
   "title": "R17. Banking apps fail on LineageOS (Play Integrity / unlocked bootloader)",
-  "problem": "Banking or payment apps refuse to start on LineageOS even though the APK came from Play Store.",
+  "problem": "Banking or payment apps refuse to start on LineageOS even though the APK came from Play Store; app closes immediately; Play Integrity device verdict fails; X/Twitter app may also refuse.",
   "source": "app-knowledge/recipes/categories/03-root-roms-recovery/r17-lineageos-banking-apps-play-integrity.md"
  },
  {
@@ -329,7 +329,7 @@
   "category": "03-root-roms-recovery",
   "area": "android",
   "title": "R7. Can this device flash a GSI?",
-  "problem": "1. Run adb shell getprop for ro.treble.enabled, ro.product.cpu.abi, ro.vndk.version, ro.boot.dynamic_partitions and ro.build.ab_update.",
+  "problem": "The user wants to know whether their device can flash a GSI and how to do it.",
   "source": "app-knowledge/recipes/categories/03-root-roms-recovery/r7-can-this-device-flash-a-gsi.md"
  },
  {
@@ -356,7 +356,7 @@
   "category": "04-windows-pc-repair",
   "area": "windows",
   "title": "R20. Windows Update / installer error 0x80070422",
-  "problem": "An installer or Windows Update fails with 0x80070422.",
+  "problem": "An installer or Windows Update fails with 0x80070422; Update or BITS service disabled.",
   "source": "app-knowledge/recipes/categories/04-windows-pc-repair/r20-windows-update-error-0x80070422.md"
  },
  {
@@ -365,7 +365,7 @@
   "category": "04-windows-pc-repair",
   "area": "windows",
   "title": "R21. Vanguard BSOD 0xCE in vgk.sys on client exit",
-  "problem": "Closing / updating League or Valorant client triggers a BSOD: DRIVER_UNLOADED_WITHOUT_CANCELLING_PENDING_OPERATIONS (0xCE) in vgk.sys.",
+  "problem": "Closing or updating the League or Valorant client triggers a BSOD: DRIVER_UNLOADED_WITHOUT_CANCELLING_PENDING_OPERATIONS (0xCE) in vgk.sys.",
   "source": "app-knowledge/recipes/categories/04-windows-pc-repair/r21-vanguard-bsod-0xce-vgk-sys-unload.md"
  },
  {
@@ -383,7 +383,7 @@
   "category": "04-windows-pc-repair",
   "area": "windows",
   "title": "R23. Find the BSOD stop code after the fact (`perfmon /rel`)",
-  "problem": "The PC bluescreened and you missed the stop code on screen.",
+  "problem": "The PC bluescreened and you missed the stop code on screen; Reliability Monitor stores critical events including bug-check codes even when you did not screenshot the BSOD.",
   "source": "app-knowledge/recipes/categories/04-windows-pc-repair/r23-get-bsod-stop-code-perfmon-reliability.md"
  },
  {
@@ -392,7 +392,7 @@
   "category": "04-windows-pc-repair",
   "area": "windows",
   "title": "R24. Run a Windows Steam demo/game on Linux (force Proton)",
-  "problem": "A Windows-only Steam title or demo will not install/launch on Ubuntu/Linux.",
+  "problem": "A Windows-only Steam title or demo will not install/launch on Ubuntu/Linux; no native Linux build and Steam refuses or does nothing on Install.",
   "source": "app-knowledge/recipes/categories/04-windows-pc-repair/r24-steam-proton-force-compatibility-tool.md"
  },
  {
@@ -419,7 +419,7 @@
   "category": "04-windows-pc-repair",
   "area": "windows",
   "title": "R29. Stop Windows Update from installing BIOS/driver packages",
-  "problem": "Windows Update keeps pushing BIOS or OEM driver packages that break the system (or force a BIOS reflash).",
+  "problem": "Windows Update keeps pushing BIOS or OEM driver packages that break the system (or force a BIOS reflash). After a 'driver' update, Wi-Fi dies, BIOS resets, or the PC becomes unstable; Pause Updates only lasts a week.",
   "source": "app-knowledge/recipes/categories/04-windows-pc-repair/r29-exclude-drivers-from-windows-update.md"
  },
  {
@@ -482,7 +482,7 @@
   "category": "06-mobile-everyday",
   "area": "android",
   "title": "D19. Xiaomi 11T LMC: switch away from a crashing XML config",
-  "problem": "A GCam/LMC port crashes with one device XML while another XML works.",
+  "problem": "A GCam/LMC port crashes with one device XML while another XML works. Leica filter or gallery handoff crashes with the troublesome 11T config; saved selfies remain normal.",
   "source": "app-knowledge/recipes/categories/06-mobile-everyday/d19-xiaomi11t-lmc-working-config.md"
  },
  {
@@ -500,7 +500,7 @@
   "category": "06-mobile-everyday",
   "area": "android",
   "title": "R30. iPhone compass pointing the wrong way (MagSafe / calibration)",
-  "problem": "Built-in Compass (or Maps heading) is offset — e.g. blue line ≠ real facing direction.",
+  "problem": "Built-in Compass (or Maps heading) is offset — e.g. blue line ≠ real facing direction. Compass off by tens of degrees; worse with MagSafe case, wallet, or wrist strap attached.",
   "source": "app-knowledge/recipes/categories/06-mobile-everyday/r30-iphone-compass-recalibrate-magsafe.md"
  },
  {
@@ -518,7 +518,7 @@
   "category": "06-mobile-everyday",
   "area": "android",
   "title": "R9. Phone overheating: finding the real cause",
-  "problem": "heat comes from sustained CPU/GPU/modem load (gaming, local AI, camera, 5G in weak signal), not from \"cache loops\".",
+  "problem": "Phone overheating; heat comes from sustained CPU/GPU/modem load (gaming, local AI, camera, 5G in weak signal), not from \"cache loops\".",
   "source": "app-knowledge/recipes/categories/06-mobile-everyday/r9-phone-overheating-finding-the-real-cause.md"
  },
  {
@@ -527,7 +527,7 @@
   "category": "07-build-ci",
   "area": "termux",
   "title": "D10. Cross-compile an older Android kernel inside a phone chroot",
-  "problem": "An ARM phone is the available host for building an older Android kernel.",
+  "problem": "An ARM phone is the available host for building an older Android kernel, and desktop x86 prebuilt compilers cannot run natively on the phone.",
   "source": "app-knowledge/recipes/categories/07-build-ci/d10-phone-chroot-kernel-cross-compile.md"
  },
  {
@@ -545,7 +545,7 @@
   "category": "08-scripts-automation",
   "area": "termux",
   "title": "L1. Termux screenshot with the keyboard covering the output",
-  "problem": "Termux benchmark screenshots are unreadable in posts because the on-screen keyboard covers half the image.",
+  "problem": "Termux benchmark screenshots are unreadable in posts because the on-screen keyboard covers half the image; the llama-bench table is cut off or hidden behind the keyboard.",
   "source": "app-knowledge/recipes/categories/08-scripts-automation/l1-termux-screenshot-keyboard-crop.md"
  },
  {
@@ -554,7 +554,7 @@
   "category": "08-scripts-automation",
   "area": "termux",
   "title": "L2. Reposting an X thread on LinkedIn",
-  "problem": "a long X thread or note tweet goes over LinkedIn's post limit.",
+  "problem": "a long X thread or note tweet goes over LinkedIn's post limit; the composer won't post, or the text gets cut off; LinkedIn posts are capped at 3,000 characters.",
   "source": "app-knowledge/recipes/categories/08-scripts-automation/l2-reposting-an-x-thread-on-linkedin.md"
  },
  {
@@ -563,7 +563,7 @@
   "category": "08-scripts-automation",
   "area": "termux",
   "title": "L3. LinkedIn composer drops the line breaks",
-  "problem": "text pasted into the LinkedIn post box loses its line breaks.",
+  "problem": "Text pasted into the LinkedIn post box loses its line breaks.",
   "source": "app-knowledge/recipes/categories/08-scripts-automation/l3-linkedin-composer-drops-the-line-breaks.md"
  },
  {
@@ -572,7 +572,7 @@
   "category": "08-scripts-automation",
   "area": "termux",
   "title": "L4. LinkedIn daily posting limit",
-  "problem": "\"Verify now\" appears after several posts in one day.",
+  "problem": "Verify now appears after several posts in one day; the Post button is blocked and a verification prompt shows up.",
   "source": "app-knowledge/recipes/categories/08-scripts-automation/l4-linkedin-daily-posting-limit.md"
  },
  {

@@ -12,7 +12,7 @@
 - **Verify:** Extended play session without TDR; Reliability Monitor stays clean.
 - **Why it works:** 0x141 means the video engine stopped responding. Leftover/corrupt AMD driver state is the usual software cause; clocks that are too aggressive trip the same watchdog.
 - **How we know:** Fixed by: termuxSolutions (X Presence); Used: https://x.com/termuxSolutions/status/2116520276737613992
-- **Sources:** AMD Cleanup Utility; Microsoft TDR / video-engine timeout docs
+- **Sources:** AMD Cleanup Utility; Microsoft TDR / video-engine timeout docs.
 - **Fixed by:** termuxSolutions (X Presence)
 - **Used:** https://x.com/termuxSolutions/status/2116520276737613992
 - **Branch:** 5.6 Termux and Android Linux

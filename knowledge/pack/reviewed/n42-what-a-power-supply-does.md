@@ -13,8 +13,11 @@
   7. Check yourself: a 12 V, 3 A power adapter can safely be used on a 12 V device rated for 1 A if the polarity matches (Yes).
 - **Why it works:** A power supply converts AC wall mains (120 V or 230 V) into regulated low-voltage DC via rectification, high-frequency switching through a small isolation transformer, and voltage regulation; matching voltage exactly, current at or above the device's requirement, and polarity prevents damage, since the device draws only the current it needs and higher current than required is safe.
 - **How we know:** Not recorded in the card.
-- **Sources:** Pressman, A. I., Billings, K., and Morey, T., "Switching Power Supply Design", 3rd ed., McGraw-Hill, 2009, Chapter 1.
 - **Kind:** reference
 - **Branch:** 4.2 Electrical, electronic, and power
+- **Example:** A router labeled `12 V DC, 1.5 A, center-positive` works safely with a `12 V DC, 2.0 A, center-positive` adapter, because `2.0 A` exceeds the `1.5 A` draw.
+- **Common mistakes:** Using a higher-voltage adapter (such as 19 V on a 12 V router), which burns out components, or reversing center-positive and center-negative barrel plugs.
+- **Check yourself:** Can you safely use a 12 V, 3 A power adapter on a 12 V device rated for 1 A if the polarity matches? (Yes)
+- **Sources:** Pressman, A. I., Billings, K., and Morey, T., "Switching Power Supply Design", 3rd ed., McGraw-Hill, 2009, Chapter 1.
 - **As of:** 2026-11
 - **Source check:** no link given; written from the named source, which has not been checked

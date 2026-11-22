@@ -12,8 +12,11 @@
   6. Avoid passing tokens in query strings such as `?api_key=...` where logs expose them.
 - **Why it works:** HTTP is stateless, so APIs verify caller identity on every request using credentials sent in headers over HTTPS; the `Authorization: Bearer <token>` header is the standard way to present an OAuth 2.0 or JWT Bearer token, and keeping secrets out of client-side code and Git prevents extraction and exposure in logs.
 - **How we know:** Not recorded in the card.
-- **Sources:** IETF RFC 6750, "The OAuth 2.0 Authorization Framework: Bearer Token Usage", https://www.rfc-editor.org/rfc/rfc6750, 2012; OWASP, "REST Security Cheat Sheet", https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html, 2026
 - **Kind:** reference
 - **Branch:** 5.11 Web, HTTP, and REST APIs
+- **Example:** `curl -H "Authorization: Bearer $API_TOKEN" https://api.example.com/v1/profile` authenticates the request without putting the token in the URL.
+- **Common mistakes:** Embedding secret API keys in mobile apps or browser code (anyone can extract them) or passing tokens in query strings (`?api_key=...`) where logs expose them.
+- **Check yourself:** Which standard HTTP header carries an OAuth or JWT Bearer token? (`Authorization: Bearer <token>`)
+- **Sources:** IETF RFC 6750, "The OAuth 2.0 Authorization Framework: Bearer Token Usage", https://www.rfc-editor.org/rfc/rfc6750, 2012; OWASP, "REST Security Cheat Sheet", https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html, 2026.
 - **As of:** 2026-11
 - **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line

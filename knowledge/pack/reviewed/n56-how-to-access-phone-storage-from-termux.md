@@ -11,9 +11,11 @@
 - **Verify:** `ls ~/storage/downloads` lists your phone's downloaded files without `Permission denied`.
 - **Why it works:** `~/storage/downloads` is a symbolic link pointing to `/storage/emulated/0/Download`, letting standard POSIX commands (`cp`, `mv`, `ls`) access user media folders.
 - **How we know:** Not recorded in the card.
-- **Sources:** Termux Wiki, "Termux-setup-storage", https://wiki.termux.com/wiki/Termux-setup-storage, 2026
 - **Open:** The card says the source site blocks automated browsers and could not be opened on 2026-11-15, so the link is not confirmed.
 - **Kind:** method
 - **Branch:** 5.6 Termux and Android Linux
+- **Stop when:** `ls ~/storage/downloads` lists your phone's downloaded files without `Permission denied`.
+- **Common mistakes:** Typing `~/storage/Downloads` with a capital `D`—Termux symlinks under `~/storage/` are all lowercase (`downloads`).
+- **Sources:** Termux Wiki, "Termux-setup-storage", https://wiki.termux.com/wiki/Termux-setup-storage, 2026.
 - **As of:** 2026-11
 - **Source check:** not confirmed: the site blocks automated browsers, so the link could not be opened on 2026-11-15 (not known to be dead)

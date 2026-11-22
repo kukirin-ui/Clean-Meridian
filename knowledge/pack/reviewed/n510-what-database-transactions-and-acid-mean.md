@@ -15,8 +15,11 @@
   9. Check yourself: which ACID property guarantees that if step 2 of a transaction fails, step 1 is undone completely? (Atomicity)
 - **Why it works:** A transaction groups multiple statements into one indivisible unit, so a failure in any step can be fully undone by `ROLLBACK`, and `COMMIT` plus WAL ensures the result persists after crashes.
 - **How we know:** Not recorded in the card.
-- **Sources:** PostgreSQL Documentation, "Tutorial — Transactions", https://www.postgresql.org/docs/current/tutorial-transactions.html, 2026.
 - **Kind:** reference
 - **Branch:** 5.10 Hardware diagnostics and repair
+- **Example:** Transferring €50 between accounts deducts €50 from Account A and adds €50 to Account B inside one transaction; if the second update fails, `ROLLBACK` restores Account A's €50.
+- **Common mistakes:** Running multi-step money or inventory updates as separate auto-committed statements without `BEGIN` and `COMMIT`.
+- **Check yourself:** Which ACID property guarantees that if step 2 of a transaction fails, step 1 is undone completely? (Atomicity)
+- **Sources:** PostgreSQL Documentation, "Tutorial — Transactions", https://www.postgresql.org/docs/current/tutorial-transactions.html, 2026.
 - **As of:** 2026-11
 - **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line

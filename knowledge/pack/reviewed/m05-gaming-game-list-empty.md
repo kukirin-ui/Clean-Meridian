@@ -11,7 +11,7 @@
 - **Verify:** The game appears under Detected games or in the profile list.
 - **Why it works:** Android 11+ hides other apps unless the app declares a launcher query; GameScan also reads Android's game flag.
 - **How we know:** Fixed by: Meridian Family 2.4.3 build notes; Used: UNFILLED
-- **Sources:** Android package visibility documentation; Meridian Family README 2.3.7
+- **Sources:** Android package visibility documentation; Meridian Family README 2.3.7.
 - **Fixed by:** Meridian Family 2.4.3 build notes
 - **Used:** UNFILLED
 - **Branch:** 5.6 Termux and Android Linux

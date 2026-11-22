@@ -14,7 +14,7 @@
 - **Verify:** `fastboot devices` sees the phone in normal bootloader mode after the abl flash.
 - **Why it works:** 17 abl on PJZ110 (especially converted CN) exits Fastboot after ~0.5 s. 16.0.10.600 abl restores normal Fastboot. Multiple reports + SuperHybrid / GlobalCOS flashers pin this abl. ARB index is the same (1), so the 16 abl does not trip the fuse.
 - **How we know:** Multiple reports + SuperHybrid / GlobalCOS flashers pin this abl; Fixed by: 16.0.10.600 Global abl via FastbootD; Used: UNFILLED.
-- **Sources:** XDA threads (Shaqqy, romelnyk, peeler8467, nguyenlucky); DroidWin “Cannot Enter Fastboot Mode on ColorOS 17”; SourceForge oneplus13(PJZ110) flashers; termuxSolutions replies 2026-11-12
+- **Sources:** XDA threads (Shaqqy, romelnyk, peeler8467, nguyenlucky), DroidWin “Cannot Enter Fastboot Mode on ColorOS 17”, SourceForge oneplus13(PJZ110) flashers, termuxSolutions replies 2026-11-12.
 - **Fixed by:** 16.0.10.600 Global abl via FastbootD.
 - **Used:** UNFILLED
 - **Branch:** 11.1 Vocational, operational, and everyday practical knowledge

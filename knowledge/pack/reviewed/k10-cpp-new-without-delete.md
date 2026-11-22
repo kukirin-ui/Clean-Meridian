@@ -11,7 +11,7 @@
 - **Verify:** Build with `-fsanitize=address` and run: no leak report at exit.
 - **Why it works:** Containers and smart pointers free their memory by themselves when they go out of scope.
 - **How we know:** Tested: recognised by the code check in the build workspace only (automated tests), not yet on a phone.
-- **Sources:** Meridian Family build sessions, October to November 2026
 - **Open:** The card says the leak is recognised only by the code check in the build workspace (automated tests), not yet on a phone, so phone-specific verification is not covered.
 - **Tested:** recognised by the code check in the build workspace only (automated tests), not yet on a phone
+- **Sources:** Meridian Family build sessions, October to November 2026
 - **Branch:** 5.1 Computer and information sciences

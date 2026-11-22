@@ -16,8 +16,11 @@
   10. Send GET /users/42 to read user 42, and PATCH /users/42 with JSON {"role": "editor"} to update only the role field.
 - **Why it works:** HTTP is defined as a stateless request-response protocol, so each client message carries a method, path, headers, and optional body, and each server reply carries a status code, response headers, and optional body; the method semantics (GET safe/idempotent retrieval, POST creation/processing, PUT full replacement, PATCH partial update, DELETE removal) follow directly from that request-response structure.
 - **How we know:** Not recorded in the card.
-- **Sources:** IETF RFC 9110, "HTTP Semantics", https://www.rfc-editor.org/rfc/rfc9110, 2022; MDN Web Docs, "HTTP request methods", https://developer.mozilla.org/en-US/docs/Web/HTTP/Methods, 2026
 - **Kind:** reference
 - **Branch:** 5.11 Web, HTTP, and REST APIs
+- **Example:** Sending `GET /users/42` reads user 42, while `PATCH /users/42` with JSON `{"role": "editor"}` updates only the `role` field.
+- **Common mistakes:** Sending sensitive data or state-changing actions inside `GET` query strings, which browsers, crawlers, and caches can prefetch or replay automatically.
+- **Check yourself:** Which HTTP method applies a partial modification to an existing resource rather than replacing the whole resource? (`PATCH`)
+- **Sources:** IETF RFC 9110, "HTTP Semantics", https://www.rfc-editor.org/rfc/rfc9110, 2022; MDN Web Docs, "HTTP request methods", https://developer.mozilla.org/en-US/docs/Web/HTTP/Methods, 2026.
 - **As of:** 2026-11
 - **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line

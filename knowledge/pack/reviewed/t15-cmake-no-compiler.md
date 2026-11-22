@@ -11,7 +11,7 @@
 - **Verify:** `clang --version` prints and `cmake -B build` ends with "Generating done".
 - **Why it works:** CMake caches the failed compiler search in the build folder; a fresh folder searches again.
 - **How we know:** Fixed by: Meridian Family 2.4.3 (from Parallel's fix rules); Used: UNFILLED
-- **Sources:** CMake documentation (CMAKE_CXX_COMPILER); Parallel auto-fix rules (compiler, Ninja)
+- **Sources:** CMake documentation (CMAKE_CXX_COMPILER); Parallel auto-fix rules (compiler, Ninja).
 - **Fixed by:** Meridian Family 2.4.3 (from Parallel's fix rules)
 - **Used:** UNFILLED
 - **Branch:** 5.6 Termux and Android Linux

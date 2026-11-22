@@ -1,4 +1,7 @@
 # M01. Meridian Core says the helper is not running
+- **Question:** How do I fix Core saying the helper is not running?
+- **Also asked as:** Core says helper is not running; helper running self-test fails; High priority reports 1 of 6
+- **Answer:** The Core helper is not running, so readings, Isolate, Release RAM and High priority do nothing. Open Core and tap Connect with wireless debugging on, then pair using the 6-digit code from the notification; run one Core/ADB helper at a time and stop any old standalone Core, and if High priority still shows 1 of 6, stop and start the helper in Core once.
 - **Problem:** Gaming, Parallel or Chat say Core is not running, or Core shows no helper, so readings, Isolate, Release RAM and High priority do nothing.
 - **Symptoms:** Self-test "helper running" fails; Gaming shows "needs Core"; High priority reports 1 of 6.
 - **Steps:**
@@ -7,8 +10,9 @@
   3. After "helper on this phone" Wi-Fi may go off; after a reboot start it once more with Reconnect.
   4. Run one Core/ADB helper at a time: stop the old standalone Core if it is still installed and running.
   5. If High priority still shows 1 of 6, stop and start the helper in Core once.
-- **Why it works:** The helper is an app_process started over ADB; every elevated action of the family goes through it.
 - **Verify:** Menu gear > Self-test: "Core service", "helper running" and "helper runs commands" all pass.
+- **Why it works:** The helper is an app_process started over ADB; every elevated action of the family goes through it.
+- **How we know:** Fixed by: Meridian Family 2.4.3 build notes; Used: UNFILLED
 - **Sources:** Meridian Family README 2.2.0, 2.3.4 (app documentation).
 - **Fixed by:** Meridian Family 2.4.3 build notes
 - **Used:** UNFILLED

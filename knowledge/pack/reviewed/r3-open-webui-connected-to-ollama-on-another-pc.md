@@ -12,7 +12,7 @@
 - **Verify:** `curl http://<LAN-IP-or-MagicDNS>:11434/api/tags` lists models from the client.
 - **Why it works:** Ollama binds localhost by default; opening `0.0.0.0` and a firewall hole (or Tailscale overlay) lets other clients hit the same OpenAI-compatible API.
 - **How we know:** Fixed by: termuxSolutions (X Presence); Used: https://x.com/termuxSolutions/status/2110508570886234128
-- **Sources:** https://docs.ollama.com/faq; Tailscale MagicDNS docs
+- **Sources:** https://docs.ollama.com/faq ; Tailscale MagicDNS docs
 - **Fixed by:** termuxSolutions (X Presence)
 - **Used:** https://x.com/termuxSolutions/status/2110508570886234128
 - **Branch:** 5.6 Termux and Android Linux

@@ -15,9 +15,10 @@
 - **Verify:** Stock Android boots normally before and after relock; no modified verified images remain.
 - **Why it works:** Relocking is safe only for a firmware state the device can verify; uninstalling a manager app is not enough.
 - **How we know:** Not recorded in the card.
-- **Sources:** https://xdaforums.com/posts/90782452/
 - **Proposed category:** 03-root-roms-recovery; Architect review required before promotion.
 - **Proof:** The asker thanked the explanation but asked for a simpler route; no completed stock restore/relock was reported.
+- **Sources:**
+  - https://xdaforums.com/posts/90782452/
 - **Fixed by:** termuxSolutions (XDA)
 - **Used:**
   - https://xdaforums.com/posts/90782452/

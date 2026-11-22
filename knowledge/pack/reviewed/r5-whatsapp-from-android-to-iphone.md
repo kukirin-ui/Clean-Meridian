@@ -9,5 +9,5 @@
   3. Keep the chats on the Android until the transfer finishes.
 - **Why it works:** WhatsApp only supports the transfer through Move to iOS during iPhone setup, so the iPhone has to be new or reset.
 - **How we know:** Proven
-- **Sources:** https://faq.whatsapp.com/1195710084347483; https://faq.whatsapp.com/686469079565350
+- **Sources:** https://faq.whatsapp.com/1195710084347483 , https://faq.whatsapp.com/686469079565350
 - **Branch:** 5.6 Termux and Android Linux

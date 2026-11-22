@@ -32,7 +32,7 @@
   "category": "01-local-ai",
   "area": "localai",
   "title": "R15. Tiny GGUF on ~1 GB free RAM (Termux)",
-  "problem": "Only about 1 GB of free RAM (old phone, TV stick, or a busy daily driver) and you still want a local LLM.",
+  "problem": "Only about 1 GB of free RAM (old phone, TV stick, or a busy daily driver) and you still want a local LLM; larger GGUFs get killed by the LMK and Android starts reclaiming apps as soon as the model loads.",
   "source": "app-knowledge/recipes/categories/01-local-ai/r15-tiny-gguf-on-1gb-free-ram-termux.md"
  },
  {
@@ -50,7 +50,7 @@
   "category": "01-local-ai",
   "area": "localai",
   "title": "R19. Confirm llama.cpp actually offloaded layers to the GPU",
-  "problem": "You passed -ngl 99 (or built with OpenCL/Vulkan) but speed looks like CPU-only.",
+  "problem": "Passed -ngl 99 (or built with OpenCL/Vulkan) but speed looks like CPU-only; build succeeds; tok/s barely changes vs -ngl 0.",
   "source": "app-knowledge/recipes/categories/01-local-ai/r19-confirm-llama-cpp-gpu-layers-offloaded.md"
  },
  {
@@ -86,7 +86,7 @@
   "category": "01-local-ai",
   "area": "localai",
   "title": "R37. Describe screenshots locally on Android: vision model in Termux (llama.cpp mtmd)",
-  "problem": "You want an on-device vision model on a phone (describe screenshots or photos) with no cloud.",
+  "problem": "A text-only GGUF ignores images; multimodal needs a matching mmproj (projector) file as well as the model.",
   "source": "app-knowledge/recipes/categories/01-local-ai/r37-termux-local-vision-llama-mtmd.md"
  },
  {
@@ -131,7 +131,7 @@
   "category": "02-termux-android",
   "area": "termux",
   "title": "D09. LineageOS caprip: install APKs through ADB when GUI installation is restricted",
-  "problem": "APK installation from Files fails on the reported LineageOS 24.0 caprip build.",
+  "problem": "APK installation from Files fails on the reported LineageOS 24.0 caprip build with INSTALL_FAILED_USER_RESTRICTED; current APKs fail even after allowing unknown sources.",
   "source": "app-knowledge/recipes/categories/02-termux-android/d09-lineage-caprip-apk-adb-install.md"
  },
  {
@@ -149,7 +149,7 @@
   "category": "02-termux-android",
   "area": "termux",
   "title": "R13. Wireless ADB to localhost on the phone (Termux, no PC)",
-  "problem": "You need adb shell on the same Android device (phantom-process toggles, package installs) without a computer.",
+  "problem": "You need adb shell on the same Android device without a computer; guides say pair with a PC and wireless debugging looks unreachable from Termux.",
   "source": "app-knowledge/recipes/categories/02-termux-android/r13-wireless-adb-localhost-on-device-termux.md"
  },
  {
@@ -194,7 +194,7 @@
   "category": "03-root-roms-recovery",
   "area": "android",
   "title": "A1. LineageOS major upgrade on an A/B phone with a dead USB port (e.g. Pixel 2 walleye 18.1 -> 22.2)",
-  "problem": "the phone needs a major LOS upgrade, but USB is broken, so there is no sideload.",
+  "problem": "the phone needs a major LOS upgrade, but USB is broken, so there is no sideload; the Updater app refuses a jump to a different version, and adb over USB doesn't work.",
   "source": "app-knowledge/recipes/categories/03-root-roms-recovery/a1-lineageos-major-upgrade-ab-dead-usb.md"
  },
  {
@@ -212,7 +212,7 @@
   "category": "03-root-roms-recovery",
   "area": "android",
   "title": "A4. OnePlus 8 (instantnoodle) LineageOS 18 -> 24 with GApps, no wipe",
-  "problem": "a big version jump on an old LOS install.",
+  "problem": "A big version jump on an old LOS install (LineageOS 18 to 24) on OnePlus 8 instantnoodle with GApps and no wipe.",
   "source": "app-knowledge/recipes/categories/03-root-roms-recovery/a4-oneplus8-instantnoodle-los18-to-24-gapps.md"
  },
  {
@@ -221,7 +221,7 @@
   "category": "03-root-roms-recovery",
   "area": "android",
   "title": "D03. Magisk root on Samsung: patch your own AP, don't use prebuilt root tars",
-  "problem": "someone is about to flash a \"ROOT\" tar or vbmeta tar made by somebody else.",
+  "problem": "Someone is about to flash a \"ROOT\" tar or vbmeta tar made by somebody else.",
   "source": "app-knowledge/recipes/categories/03-root-roms-recovery/d03-magisk-samsung-patch-own-ap.md"
  },
  {
@@ -257,7 +257,7 @@
   "category": "03-root-roms-recovery",
   "area": "android",
   "title": "D11. Redmi dandelion: restore stock recovery with mtkclient on Ubuntu",
-  "problem": "An incompatible TWRP leaves the Redmi at a black screen or recovery bootloop.",
+  "problem": "An incompatible TWRP leaves the Redmi at a black screen or recovery bootloop. BROM enumerates, but the Windows USB backend reports NOT_SUPPORTED or the recovery cannot boot.",
   "source": "app-knowledge/recipes/categories/03-root-roms-recovery/d11-redmi-dandelion-stock-recovery-linux.md"
  },
  {
@@ -284,7 +284,7 @@
   "category": "03-root-roms-recovery",
   "area": "android",
   "title": "D14. Tecno Pova 4 Pro: recover overwritten boot slots with mtkclient",
-  "problem": "Writing a recovery image over both boot slots prevents Android and recovery from starting.",
+  "problem": "Writing a recovery image over both boot slots prevents Android and recovery from starting; Pova 4 Pro LG8n bootloops; the reported Windows libusb backend could not complete access.",
   "source": "app-knowledge/recipes/categories/03-root-roms-recovery/d14-tecno-pova4pro-stock-boot-ubuntu.md"
  },
  {
@@ -293,7 +293,7 @@
   "category": "03-root-roms-recovery",
   "area": "android",
   "title": "D16. China-region Mi Pad 6 locked fastboot loop: authorized stock EDL recovery",
-  "problem": "A China Mi Pad 6 is stuck in fastboot after a mismatched-region locked flash.",
+  "problem": "A China Mi Pad 6 is stuck in fastboot after a mismatched-region locked flash; locked bootloader prevents normal corrective flashing.",
   "source": "app-knowledge/recipes/categories/03-root-roms-recovery/d16-mipad6-cn-locked-fastboot-edl-service.md"
  },
  {
@@ -302,7 +302,7 @@
   "category": "03-root-roms-recovery",
   "area": "android",
   "title": "R11. Relocking the bootloader with LineageOS on a Pixel",
-  "problem": "5.6 Termux and Android Linux",
+  "problem": "Want a locked bootloader (Play Integrity / security) while on LineageOS; official LineageOS + relock = won't boot / unusable.",
   "source": "app-knowledge/recipes/categories/03-root-roms-recovery/r11-relock-lineageos-pixel-avb-custom-key.md"
  },
  {
@@ -311,7 +311,7 @@
   "category": "03-root-roms-recovery",
   "area": "android",
   "title": "R17. Banking apps fail on LineageOS (Play Integrity / unlocked bootloader)",
-  "problem": "Banking or payment apps refuse to start on LineageOS even though the APK came from Play Store.",
+  "problem": "Banking or payment apps refuse to start on LineageOS even though the APK came from Play Store; app closes immediately; Play Integrity device verdict fails; X/Twitter app may also refuse.",
   "source": "app-knowledge/recipes/categories/03-root-roms-recovery/r17-lineageos-banking-apps-play-integrity.md"
  },
  {
@@ -329,7 +329,7 @@
   "category": "03-root-roms-recovery",
   "area": "android",
   "title": "R7. Can this device flash a GSI?",
-  "problem": "1. Run adb shell getprop for ro.treble.enabled, ro.product.cpu.abi, ro.vndk.version, ro.boot.dynamic_partitions and ro.build.ab_update.",
+  "problem": "The user wants to know whether their device can flash a GSI and how to do it.",
   "source": "app-knowledge/recipes/categories/03-root-roms-recovery/r7-can-this-device-flash-a-gsi.md"
  },
  {
@@ -356,7 +356,7 @@
   "category": "04-windows-pc-repair",
   "area": "windows",
   "title": "R20. Windows Update / installer error 0x80070422",
-  "problem": "An installer or Windows Update fails with 0x80070422.",
+  "problem": "An installer or Windows Update fails with 0x80070422; Update or BITS service disabled.",
   "source": "app-knowledge/recipes/categories/04-windows-pc-repair/r20-windows-update-error-0x80070422.md"
  },
  {
@@ -365,7 +365,7 @@
   "category": "04-windows-pc-repair",
   "area": "windows",
   "title": "R21. Vanguard BSOD 0xCE in vgk.sys on client exit",
-  "problem": "Closing / updating League or Valorant client triggers a BSOD: DRIVER_UNLOADED_WITHOUT_CANCELLING_PENDING_OPERATIONS (0xCE) in vgk.sys.",
+  "problem": "Closing or updating the League or Valorant client triggers a BSOD: DRIVER_UNLOADED_WITHOUT_CANCELLING_PENDING_OPERATIONS (0xCE) in vgk.sys.",
   "source": "app-knowledge/recipes/categories/04-windows-pc-repair/r21-vanguard-bsod-0xce-vgk-sys-unload.md"
  },
  {
@@ -383,7 +383,7 @@
   "category": "04-windows-pc-repair",
   "area": "windows",
   "title": "R23. Find the BSOD stop code after the fact (`perfmon /rel`)",
-  "problem": "The PC bluescreened and you missed the stop code on screen.",
+  "problem": "The PC bluescreened and you missed the stop code on screen; Reliability Monitor stores critical events including bug-check codes even when you did not screenshot the BSOD.",
   "source": "app-knowledge/recipes/categories/04-windows-pc-repair/r23-get-bsod-stop-code-perfmon-reliability.md"
  },
  {
@@ -392,7 +392,7 @@
   "category": "04-windows-pc-repair",
   "area": "windows",
   "title": "R24. Run a Windows Steam demo/game on Linux (force Proton)",
-  "problem": "A Windows-only Steam title or demo will not install/launch on Ubuntu/Linux.",
+  "problem": "A Windows-only Steam title or demo will not install/launch on Ubuntu/Linux; no native Linux build and Steam refuses or does nothing on Install.",
   "source": "app-knowledge/recipes/categories/04-windows-pc-repair/r24-steam-proton-force-compatibility-tool.md"
  },
  {
@@ -419,7 +419,7 @@
   "category": "04-windows-pc-repair",
   "area": "windows",
   "title": "R29. Stop Windows Update from installing BIOS/driver packages",
-  "problem": "Windows Update keeps pushing BIOS or OEM driver packages that break the system (or force a BIOS reflash).",
+  "problem": "Windows Update keeps pushing BIOS or OEM driver packages that break the system (or force a BIOS reflash). After a 'driver' update, Wi-Fi dies, BIOS resets, or the PC becomes unstable; Pause Updates only lasts a week.",
   "source": "app-knowledge/recipes/categories/04-windows-pc-repair/r29-exclude-drivers-from-windows-update.md"
  },
  {
@@ -482,7 +482,7 @@
   "category": "06-mobile-everyday",
   "area": "android",
   "title": "D19. Xiaomi 11T LMC: switch away from a crashing XML config",
-  "problem": "A GCam/LMC port crashes with one device XML while another XML works.",
+  "problem": "A GCam/LMC port crashes with one device XML while another XML works. Leica filter or gallery handoff crashes with the troublesome 11T config; saved selfies remain normal.",
   "source": "app-knowledge/recipes/categories/06-mobile-everyday/d19-xiaomi11t-lmc-working-config.md"
  },
  {
@@ -500,7 +500,7 @@
   "category": "06-mobile-everyday",
   "area": "android",
   "title": "R30. iPhone compass pointing the wrong way (MagSafe / calibration)",
-  "problem": "Built-in Compass (or Maps heading) is offset — e.g. blue line ≠ real facing direction.",
+  "problem": "Built-in Compass (or Maps heading) is offset — e.g. blue line ≠ real facing direction. Compass off by tens of degrees; worse with MagSafe case, wallet, or wrist strap attached.",
   "source": "app-knowledge/recipes/categories/06-mobile-everyday/r30-iphone-compass-recalibrate-magsafe.md"
  },
  {
@@ -518,7 +518,7 @@
   "category": "06-mobile-everyday",
   "area": "android",
   "title": "R9. Phone overheating: finding the real cause",
-  "problem": "heat comes from sustained CPU/GPU/modem load (gaming, local AI, camera, 5G in weak signal), not from \"cache loops\".",
+  "problem": "Phone overheating; heat comes from sustained CPU/GPU/modem load (gaming, local AI, camera, 5G in weak signal), not from \"cache loops\".",
   "source": "app-knowledge/recipes/categories/06-mobile-everyday/r9-phone-overheating-finding-the-real-cause.md"
  },
  {
@@ -527,7 +527,7 @@
   "category": "07-build-ci",
   "area": "termux",
   "title": "D10. Cross-compile an older Android kernel inside a phone chroot",
-  "problem": "An ARM phone is the available host for building an older Android kernel.",
+  "problem": "An ARM phone is the available host for building an older Android kernel, and desktop x86 prebuilt compilers cannot run natively on the phone.",
   "source": "app-knowledge/recipes/categories/07-build-ci/d10-phone-chroot-kernel-cross-compile.md"
  },
  {
@@ -545,7 +545,7 @@
   "category": "08-scripts-automation",
   "area": "termux",
   "title": "L1. Termux screenshot with the keyboard covering the output",
-  "problem": "Termux benchmark screenshots are unreadable in posts because the on-screen keyboard covers half the image.",
+  "problem": "Termux benchmark screenshots are unreadable in posts because the on-screen keyboard covers half the image; the llama-bench table is cut off or hidden behind the keyboard.",
   "source": "app-knowledge/recipes/categories/08-scripts-automation/l1-termux-screenshot-keyboard-crop.md"
  },
  {
@@ -554,7 +554,7 @@
   "category": "08-scripts-automation",
   "area": "termux",
   "title": "L2. Reposting an X thread on LinkedIn",
-  "problem": "a long X thread or note tweet goes over LinkedIn's post limit.",
+  "problem": "a long X thread or note tweet goes over LinkedIn's post limit; the composer won't post, or the text gets cut off; LinkedIn posts are capped at 3,000 characters.",
   "source": "app-knowledge/recipes/categories/08-scripts-automation/l2-reposting-an-x-thread-on-linkedin.md"
  },
  {
@@ -563,7 +563,7 @@
   "category": "08-scripts-automation",
   "area": "termux",
   "title": "L3. LinkedIn composer drops the line breaks",
-  "problem": "text pasted into the LinkedIn post box loses its line breaks.",
+  "problem": "Text pasted into the LinkedIn post box loses its line breaks.",
   "source": "app-knowledge/recipes/categories/08-scripts-automation/l3-linkedin-composer-drops-the-line-breaks.md"
  },
  {
@@ -572,7 +572,7 @@
   "category": "08-scripts-automation",
   "area": "termux",
   "title": "L4. LinkedIn daily posting limit",
-  "problem": "\"Verify now\" appears after several posts in one day.",
+  "problem": "Verify now appears after several posts in one day; the Post button is blocked and a verification prompt shows up.",
   "source": "app-knowledge/recipes/categories/08-scripts-automation/l4-linkedin-daily-posting-limit.md"
  },
  {
@@ -608,7 +608,7 @@
   "category": "inbox",
   "area": "android",
   "title": "D21. Motorola: extract init_boot from an RSA download or a ranged remote ZIP",
-  "problem": "Only an exact-build stock init_boot is needed, not an entire firmware transfer from a limited mirror.",
+  "problem": "Only an exact-build stock init_boot is needed, not an entire firmware transfer from a limited mirror. A requested Motorola build cannot safely be replaced with a nearby carrier variant.",
   "source": "app-knowledge/recipes/inbox/d21-motorola-initboot-extract-no-full-transfer.md"
  },
  {
@@ -635,7 +635,7 @@
   "category": "inbox",
   "area": "termux",
   "title": "D24. Phone chroot kernel builds: cache compiler work between rebuilds",
-  "problem": "Repeated old-kernel builds on a phone recompile too much.",
+  "problem": "Repeated old-kernel builds on a phone recompile too much; a complete build takes around half an hour and warms the phone.",
   "source": "app-knowledge/recipes/inbox/d24-phone-kernel-build-ccache.md"
  },
  {
@@ -653,7 +653,7 @@
   "category": "inbox",
   "area": "localai",
   "title": "D26. Open WebUI German documents: change embeddings and reindex",
-  "problem": "German minutes are poorly retrieved by an English-oriented embedding setup.",
+  "problem": "German minutes are poorly retrieved by an English-oriented embedding setup; search misses relevant wording even when documents contain it.",
   "source": "app-knowledge/recipes/inbox/d26-openwebui-german-embedding-reindex.md"
  },
  {
@@ -662,7 +662,7 @@
   "category": "inbox",
   "area": "localai",
   "title": "D27. Open WebUI scanned PDFs: OCR the text before indexing",
-  "problem": "Scanned meeting minutes contribute no searchable text to RAG.",
+  "problem": "Scanned meeting minutes contribute no searchable text to RAG. A PDF looks readable to a person but has no selectable text layer.",
   "source": "app-knowledge/recipes/inbox/d27-openwebui-scanned-pdf-ocr.md"
  },
  {
@@ -671,7 +671,7 @@
   "category": "inbox",
   "area": "localai",
   "title": "D28. Galaxy Tab A7 Lite: use a model-matched Samsung GSI path",
-  "problem": "A Tab A7 Lite owner needs the Samsung-specific path to install a GSI.",
+  "problem": "A Tab A7 Lite owner needs the Samsung-specific path to install a GSI; SM-T220 and SM-T225, firmware and unlock state have not been specified.",
   "source": "app-knowledge/recipes/inbox/d28-samsung-t220-t225-gsi-prerequisites.md"
  },
  {
@@ -680,7 +680,7 @@
   "category": "inbox",
   "area": "android",
   "title": "D29. Native Linux rootfs on Unisoc: avoid Android-encrypted userdata",
-  "problem": "A plain Linux init cannot mount a rootfs placed in Android-encrypted userdata.",
+  "problem": "A plain Linux init cannot mount a rootfs placed in Android-encrypted userdata. Symptoms: stock fstab includes metadata encryption and the Android key directory.",
   "source": "app-knowledge/recipes/inbox/d29-unisoc-native-linux-rootfs-microsd.md"
  },
  {
@@ -698,7 +698,7 @@
   "category": "inbox",
   "area": "android",
   "title": "D31. Xiaomi HyperOS post-update game stutter: clear app cache before a downgrade",
-  "problem": "A game stutters after a major HyperOS update.",
+  "problem": "A game stutters after a major HyperOS update; a firmware downgrade is being considered before simpler checks.",
   "source": "app-knowledge/recipes/inbox/d31-hyperos-postupdate-game-cache.md"
  },
  {
@@ -707,7 +707,7 @@
   "category": "inbox",
   "area": "android",
   "title": "D32. NTE on Xiaomi 12T Pro: use a sustainable FPS cap on stock",
-  "problem": "NTE performance is unstable in a long session on diting hardware.",
+  "problem": "NTE performance is unstable in a long session on diting hardware; high performance settings heat the phone, and a custom ROM is being considered as a cure.",
   "source": "app-knowledge/recipes/inbox/d32-xiaomi-diting-nte-fps-cap.md"
  },
  {
@@ -716,7 +716,7 @@
   "category": "inbox",
   "area": "android",
   "title": "D33. APatch: exclude a banking app from root modifications",
-  "problem": "An APatch user cannot find per-module root hiding settings.",
+  "problem": "An APatch user cannot find per-module root hiding settings; Zygisk modules do not each expose an app-selection UI.",
   "source": "app-knowledge/recipes/inbox/d33-apatch-exclude-modifications.md"
  },
  {
@@ -725,7 +725,7 @@
   "category": "inbox",
   "area": "android",
   "title": "D34. Private DNS Quick Toggle: grant only the required ADB permission",
-  "problem": "A DNS toggle app needs WRITE_SECURE_SETTINGS without root.",
+  "problem": "A DNS toggle app needs WRITE_SECURE_SETTINGS without root, and the installed app cannot change Private DNS until the permission is granted.",
   "source": "app-knowledge/recipes/inbox/d34-private-dns-toggle-adb-permission.md"
  },
  {
@@ -734,7 +734,7 @@
   "category": "inbox",
   "area": "android",
   "title": "D35. Moto G55 China: verify an FRP-blocked OEM unlock toggle",
-  "problem": "The OEM unlocking switch crashes or does not retain its state.",
+  "problem": "The OEM unlocking switch crashes or does not retain its state; XT2435-3 China ROM may have Google apps disabled while an earlier account still requires verification.",
   "source": "app-knowledge/recipes/inbox/d35-moto-g55-oem-toggle-frp-account.md"
  },
  {
@@ -743,7 +743,7 @@
   "category": "inbox",
   "area": "android",
   "title": "D36. Docomo d-02H: restore the M2-802L base instead of an 801L image",
-  "problem": "A converted d-02H has the wrong display layout after an M2-801L system.",
+  "problem": "A converted d-02H has the wrong display layout after an M2-801L system, and the required 802L base firmware is missing from old download links.",
   "source": "app-knowledge/recipes/inbox/d36-huawei-d02h-m2802l-base.md"
  },
  {
@@ -761,7 +761,7 @@
   "category": "inbox",
   "area": "localai",
   "title": "D38. TWRP: flash a model-matched kernel ZIP without a microSD card",
-  "problem": "A kernel package needs flashing but no microSD card is available.",
+  "problem": "A kernel package needs flashing but no microSD card is available; the user assumes TWRP requires removable storage.",
   "source": "app-knowledge/recipes/inbox/d38-twrp-kernel-internal-storage-sideload.md"
  },
  {
@@ -779,7 +779,7 @@
   "category": "inbox",
   "area": "android",
   "title": "D40. OnePlus Pad LineageOS: pair the pen before testing pressure",
-  "problem": "The owner needs to know whether stylus pressure survives an official LineageOS install.",
+  "problem": "The owner needs to know whether stylus pressure survives an official LineageOS install; basic pen service exists but OxygenOS-specific UI/features are not the same.",
   "source": "app-knowledge/recipes/inbox/d40-oneplus-pad-lineage-pen-pairing.md"
  },
  {
@@ -788,7 +788,7 @@
   "category": "inbox",
   "area": "android",
   "title": "D41. Night-photo halo: compare a dark frame and RAW before blaming processing",
-  "problem": "A halo appears in long night exposures.",
+  "problem": "A halo appears in long night exposures, and it is unclear whether the source is processing, incoming light or optics.",
   "source": "app-knowledge/recipes/inbox/d41-camera-night-halo-dark-raw-test.md"
  },
  {
@@ -797,7 +797,7 @@
   "category": "inbox",
   "area": "android",
   "title": "D42. Stock Redmi A5: set Private DNS without waiting for a custom ROM",
-  "problem": "A stock Redmi A5 owner wants a practical privacy measure without custom ROM support.",
+  "problem": "A stock Redmi A5 owner wants a practical privacy measure without custom ROM support; root/ROM changes are unnecessary for configuring a filtering resolver.",
   "source": "app-knowledge/recipes/inbox/d42-redmi-a5-private-dns-stock.md"
  },
  {
@@ -815,7 +815,7 @@
   "category": "inbox",
   "area": "android",
   "title": "Moto MediaTek (penangf, UHA34.29-44) stock flash via the zip's download_*.bat",
-  "problem": "unzip the stock package, put platform-tools fastboot.exe and its DLLs next to the bat, boot the phone to the bootloader, run download_V1.0.1-PN4G.bat (it wipes userdata). Don't use SP Flash Tool.",
+  "problem": "The user needs to flash a Moto MediaTek (penangf, UHA34.29-44) stock package, and the recommended method is the zip's download_.bat rather than SP Flash Tool; the bat wipes userdata.",
   "source": "app-knowledge/recipes/inbox/xda_inbox.md"
  },
  {
@@ -869,7 +869,7 @@
   "category": "meridian-app",
   "area": "termux",
   "title": "C01. CarBridge (Vector / LSPosed) — AA 18.1.664424 hooks not matching",
-  "problem": "CarBridge works on AA 18.0.664264 after v1.1–v1.3 remap, but fails on AA 18.1.664424.",
+  "problem": "CarBridge works on AA 18.0.664264 after v1.1–v1.3 remap, but fails on AA 18.1.664424: Status screen shows “Android Auto 18.1.664424-release: no result from the module” and “Hooks: open Android Auto once, then Refresh status”; force-stop + Apply does not attach hooks.",
   "source": "knowledge/pack/meridian-cards/c01-carbridge-aa18.1-hooks.md"
  },
  {
@@ -990,6 +990,15 @@
   "source": "knowledge/pack/meridian-cards/g1-3-correlation-vs-causation.md"
  },
  {
+  "id": "g1-3-distinguish-signal-from-noise",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Distinguish Signal from Noise",
+  "problem": "You run an experiment, benchmark, or A/B test and see a number that looks good, but you cannot tell whether it reflects a true effect or random variation. Symptoms: results change when you resample or reorder data, effect sizes shrink with more samples, or different runs give different winners.",
+  "source": "knowledge/pack/meridian-cards/g1-3-distinguish-signal-from-noise.md"
+ },
+ {
   "id": "g1-3-hypothesis-theory-law",
   "status": "inbox",
   "category": "meridian-app",
@@ -1098,6 +1107,33 @@
   "source": "knowledge/pack/meridian-cards/g11-3-knowledge-graphs-vs-databases-and-indexes.md"
  },
  {
+  "id": "g12-1-foundation-vs-fine-tuned-models",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Foundation vs. fine-tuned models",
+  "problem": "Users want to know which model to use and why 'foundation' vs 'fine-tuned' matters for their app or phone model.",
+  "source": "knowledge/pack/meridian-cards/g12-1-foundation-vs-fine-tuned-models.md"
+ },
+ {
+  "id": "g12-1-retrieval-augmented-generation",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Retrieval-augmented generation",
+  "problem": "A local model gives generic or outdated answers, or cannot answer questions about personal files, recent notes, or documents stored on the device. Symptoms: answers that are vague, repetitive, or missing facts that are actually on the phone; the model refusing or guessing instead of citing sources.",
+  "source": "knowledge/pack/meridian-cards/g12-1-retrieval-augmented-generation.md"
+ },
+ {
+  "id": "g12-2-checking-a-card-s-claim",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Checking a card's claim",
+  "problem": "A card may describe an app feature, command, or setting that was renamed, removed, or moved after the card was written, so the user follows instructions that fail or behave differently.",
+  "source": "knowledge/pack/meridian-cards/g12-2-checking-a-card-s-claim.md"
+ },
+ {
   "id": "g13-5-check-an-app-or-model-before-running-it",
   "status": "inbox",
   "category": "meridian-app",
@@ -1114,6 +1150,15 @@
   "title": "What the branch covers",
   "problem": "Users want to know the principles behind safe local AI use on Android, and they hit problems like leaking private files, being tricked by prompts, or using a model for something illegal or harmful.",
   "source": "knowledge/pack/meridian-cards/g13-5-what-the-branch-covers.md"
+ },
+ {
+  "id": "g13-6-what-value-does-meridian-create",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What value does Meridian create?",
+  "problem": "Users want to know what 'value creation and delivery' means for a Meridian app, i.e. which steps produce usable value and where delivery happens.",
+  "source": "knowledge/pack/meridian-cards/g13-6-what-value-does-meridian-create.md"
  },
  {
   "id": "g2-1-what-is-a-proof",
@@ -1350,6 +1395,15 @@
   "source": "knowledge/pack/meridian-cards/g4-1-freecad-part-modeling-and-stl-export.md"
  },
  {
+  "id": "g4-1-g-code-and-printer-setup",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "G-code and printer setup",
+  "problem": "The user wants to understand what G-code is and how to get a 3D printer to print a model, including sending commands from Android.",
+  "source": "knowledge/pack/meridian-cards/g4-1-g-code-and-printer-setup.md"
+ },
+ {
   "id": "g4-1-how-an-internal-combustion-engine-works",
   "status": "inbox",
   "category": "meridian-app",
@@ -1395,6 +1449,15 @@
   "source": "knowledge/pack/meridian-cards/g4-3-calculate-beam-bending-moment.md"
  },
  {
+  "id": "g4-3-check-column-capacity",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Check column capacity",
+  "problem": "A user is verifying a column design by hand and needs to confirm whether the axial load and slenderness reduction are adequate. They may be using the wrong failure mode (yielding vs buckling) or forgetting the slenderness reduction.",
+  "source": "knowledge/pack/meridian-cards/g4-3-check-column-capacity.md"
+ },
+ {
   "id": "g4-3-construction-quality-control-tests",
   "status": "inbox",
   "category": "meridian-app",
@@ -1429,6 +1492,15 @@
   "title": "Working stress vs limit state",
   "problem": "The user is comparing two design philosophies and needs to know which one their local code requires for structural calculations.",
   "source": "knowledge/pack/meridian-cards/g4-3-working-stress-vs-limit-state.md"
+ },
+ {
+  "id": "g4-4-how-do-i-get-unit-operation-conditions",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "How do I get unit-operation conditions?",
+  "problem": "The user wants the operating conditions (T, P, flow) of a unit operation but cannot find them in the app or flowsheet.",
+  "source": "knowledge/pack/meridian-cards/g4-4-how-do-i-get-unit-operation-conditions.md"
  },
  {
   "id": "g4-4-how-do-i-read-an-equipment-datasheet",
@@ -1557,6 +1629,24 @@
   "source": "knowledge/pack/meridian-cards/g4-5-structural-frame-vs-load-bearing-wall.md"
  },
  {
+  "id": "g4-6-calibrate-a-robot-joint-or-sensor",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Calibrate a robot joint or sensor",
+  "problem": "The joint or sensor reports an offset, drifts, or fails homing, so the robot moves to the wrong position or the reading is unreliable. Symptoms: repeated overshoot, zero drift, error codes, or a calibration that resets after power loss.",
+  "source": "knowledge/pack/meridian-cards/g4-6-calibrate-a-robot-joint-or-sensor.md"
+ },
+ {
+  "id": "g4-6-handle-a-robot-getting-stuck",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Handle a robot getting stuck",
+  "problem": "A robot stops responding, spins in place, or reports a blocked path. Symptoms: no motion, repeated error logs, or a frozen UI.",
+  "source": "knowledge/pack/meridian-cards/g4-6-handle-a-robot-getting-stuck.md"
+ },
+ {
   "id": "g4-6-move-a-robot-arm-to-a-target-position",
   "status": "inbox",
   "category": "meridian-app",
@@ -1584,6 +1674,15 @@
   "source": "knowledge/pack/meridian-cards/g4-6-run-a-steady-control-loop.md"
  },
  {
+  "id": "g4-6-send-commands-to-a-robot-over-the-air",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Send commands to a robot over the air",
+  "problem": "The app cannot reach the robot: pairing fails, socket connect times out, or bytes are sent but the robot ignores them. Symptoms: SecurityException, IOException: Connection refused, SocketTimeoutException, or the robot stays idle.",
+  "source": "knowledge/pack/meridian-cards/g4-6-send-commands-to-a-robot-over-the-air.md"
+ },
+ {
   "id": "g4-6-stop-or-reset-a-robot-safely",
   "status": "inbox",
   "category": "meridian-app",
@@ -1600,6 +1699,15 @@
   "title": "Write a robot state machine",
   "problem": "Robot control code grows into tangled if/else chains, makes it hard to add modes (e.g. stop on obstacle), and causes unexpected behavior when sensors or commands arrive out of order. The user wants a clear structure for switching between behaviors.",
   "source": "knowledge/pack/meridian-cards/g4-6-write-a-robot-state-machine.md"
+ },
+ {
+  "id": "g4-7-android-power-profiles",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Android power profiles",
+  "problem": "A phone or app seems to drain battery quickly, or a developer wants to measure how much power an app consumes in each state. Symptoms: fast drain while using an app, heat, or unclear per-app battery usage in Settings Battery.",
+  "source": "knowledge/pack/meridian-cards/g4-7-android-power-profiles.md"
  },
  {
   "id": "g4-7-battery-cycle-count",
@@ -1627,6 +1735,15 @@
   "title": "Check battery health on Android",
   "problem": "Users want to know if the battery is still holding charge or has degraded, but the status icon and settings screen do not show a health percentage.",
   "source": "knowledge/pack/meridian-cards/g4-7-check-battery-health-on-android.md"
+ },
+ {
+  "id": "g4-7-find-fast-draining-apps",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Find fast-draining apps",
+  "problem": "Phone battery drains quickly; user wants to identify which app or process is responsible. Symptoms: sudden drop in charge, phone heating, apps waking the screen or radio, notifications at odd times, battery percentage falling while screen is off.",
+  "source": "knowledge/pack/meridian-cards/g4-7-find-fast-draining-apps.md"
  },
  {
   "id": "g4-7-reduce-background-activity",
@@ -1753,6 +1870,15 @@
   "title": "Heresy, schism, apostasy",
   "problem": "The user wants to distinguish three theological and historical terms that are often used interchangeably, especially when reading about church history or religious conflict.",
   "source": "knowledge/pack/meridian-cards/g7-3-heresy-schism-apostasy.md"
+ },
+ {
+  "id": "g7-3-verifying-religious-claims",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Verifying religious claims",
+  "problem": "A user wants to know whether a religious claim about a text, quote, doctrine, or tradition is accurate, authentic, or well-supported, and is being misled by summaries, memes, or single-source citations.",
+  "source": "knowledge/pack/meridian-cards/g7-3-verifying-religious-claims.md"
  },
  {
   "id": "g7-4-identify-a-language-and-script",
@@ -1913,7 +2039,7 @@
   "category": "meridian-app",
   "area": "termux",
   "title": "H01. Honor MagicPad 3 (SM8650) — ARB after older official ABL",
-  "problem": "Bricked while testing an older signed ABL. Anti-rollback triggered. Needs Hihonor-signed SM8650 firehose.",
+  "problem": "Bricked while testing an older signed ABL. Anti-rollback triggered. XBL/PBL rejects the older ABL. Crash-dumps in a loop. No boot logo, no fastboot, no recovery. EDL 9008 reachable. ZTE Nubia Z60 Ultra loader rejected (wrong signing root).",
   "source": "knowledge/pack/meridian-cards/h01-honor-magicpad3-sm8650-arb.md"
  },
  {
@@ -1922,7 +2048,7 @@
   "category": "meridian-app",
   "area": "termux",
   "title": "I01. Infinix GT 20 Pro (X6871 / MT6895 0x1172) — preloader recovery + fingerprint",
-  "problem": "Stuck in preloader / black screen after bad downgrade. Public tools fail. After recovery, fingerprint does not work.",
+  "problem": "Stuck in preloader / black screen after bad downgrade; public tools (mtkclient / SPFT / UnlockTool / DFT Pro) stop (DAA/auth wall); after recovery, fingerprint does not work and enrollment fails after flash.",
   "source": "knowledge/pack/meridian-cards/i01-infinix-gt20-pro-preloader-fingerprint.md"
  },
  {
@@ -2075,7 +2201,7 @@
   "category": "meridian-app",
   "area": "coding",
   "title": "K17. The keyboard underlines and \"corrects\" commands in an input",
-  "problem": "The keyboard treats the field as normal text, so it composes words, underlines them and offers corrections.",
+  "problem": "The keyboard treats the field as normal text, so it composes words, underlines them and offers corrections. The word being typed is underlined; the keyboard changes a command when a space is pressed.",
   "source": "knowledge/pack/meridian-cards/k17-webview-keyboard-underlines-commands.md"
  },
  {
@@ -2093,7 +2219,7 @@
   "category": "meridian-app",
   "area": "coding",
   "title": "K19. Method: say what was tested and what was not",
-  "problem": "\"All tests pass\" after running a part of them hides the failures in the rest.",
+  "problem": "A change is reported as safe, and something unrelated is found broken later.",
   "source": "knowledge/pack/meridian-cards/k19-say-what-was-tested.md"
  },
  {
@@ -2102,7 +2228,7 @@
   "category": "meridian-app",
   "area": "coding",
   "title": "K20. Method: prove nothing is lost before deleting branches",
-  "problem": "Old branches may hold commits that exist nowhere else.",
+  "problem": "Old branches may hold commits that exist nowhere else. Many branches, and no certainty which of them are already contained in the main one.",
   "source": "knowledge/pack/meridian-cards/k20-check-nothing-is-lost-before-deleting-branches.md"
  },
  {
@@ -2138,7 +2264,7 @@
   "category": "meridian-app",
   "area": "meridian",
   "title": "M02. Termux blocked Parallel (run permission or allow-external-apps)",
-  "problem": "A command from Parallel, Chat or Gaming never reaches Termux.",
+  "problem": "A command from Parallel, Chat or Gaming never reaches Termux. Symptoms: \"Termux blocked Parallel: the Termux command permission is off\", or \"Connecting to Termux\" never ends.",
   "source": "knowledge/pack/meridian-cards/m02-termux-blocked-parallel.md"
  },
  {
@@ -2183,7 +2309,7 @@
   "category": "meridian-app",
   "area": "meridian",
   "title": "M07. Pick the Vulkan driver that Termux models use",
-  "problem": "llama-server or llama-bench in Termux uses the wrong Vulkan driver or none.",
+  "problem": "llama-server or llama-bench in Termux uses the wrong Vulkan driver or none; symptoms are ggml_vulkan: No devices found or GPU speed equals CPU speed.",
   "source": "knowledge/pack/meridian-cards/m07-vulkan-driver-pick.md"
  },
  {
@@ -2192,7 +2318,7 @@
   "category": "meridian-app",
   "area": "meridian",
   "title": "M08. Chat shows the wrong size (B) for a local model",
-  "problem": "A model is routed to the wrong jobs because its size is wrong.",
+  "problem": "A model is routed to the wrong jobs because its size is wrong. A 1.2B model is treated as 4B, or the card says \"from the name\" with a wrong number.",
   "source": "knowledge/pack/meridian-cards/m08-chat-model-size.md"
  },
  {
@@ -2201,7 +2327,7 @@
   "category": "meridian-app",
   "area": "meridian",
   "title": "M09. \"Termux was asleep\" or the command waits forever",
-  "problem": "Android blocks the command because Termux has no running process.",
+  "problem": "Android blocks the command because Termux has no running process. Symptoms: \"Connecting to Termux. Still waiting\"; \"Not allowed to start service ... app is in background\".",
   "source": "knowledge/pack/meridian-cards/m09-termux-asleep.md"
  },
  {
@@ -2210,7 +2336,7 @@
   "category": "meridian-app",
   "area": "meridian",
   "title": "M10. NullCloud answers slowly or not at all with a local model",
-  "problem": "NullCloud has no model loaded, or loads a second copy next to Chat's.",
+  "problem": "NullCloud has no model loaded, or loads a second copy next to Chat's. Summary never arrives; RAM runs out when both apps use a model.",
   "source": "knowledge/pack/meridian-cards/m10-nullcloud-uses-chat-model.md"
  },
  {
@@ -2219,7 +2345,7 @@
   "category": "meridian-app",
   "area": "meridian",
   "title": "M11. Change the theme, colour or motion in a Meridian app",
-  "problem": "You want another theme, colour or motion in a Meridian app, or a change made in one app does not show in another.",
+  "problem": "You want another theme, colour or motion in a Meridian app, or a change made in one app does not show in another. Chat, Gaming, Parallel, NullCloud or Core still shows the old colour or theme; a change in one app did not reach the others.",
   "source": "knowledge/pack/meridian-cards/m11-change-theme-colour-motion.md"
  },
  {
@@ -2246,7 +2372,7 @@
   "category": "meridian-app",
   "area": "meridian",
   "title": "M14. Living background moves too much, makes you dizzy, or costs battery",
-  "problem": "The animated (living) background in a Meridian app follows the phone's tilt or runs at a high frame rate, and you want it calmer or cheaper on battery.",
+  "problem": "The animated (living) background in a Meridian app follows the phone's tilt or runs at a high frame rate, and you want it calmer or cheaper on battery. The background tilts and twists with the phone; the phone gets warm on the menu; motion is distracting.",
   "source": "knowledge/pack/meridian-cards/m14-living-background-motion-battery.md"
  },
  {
@@ -2273,7 +2399,7 @@
   "category": "meridian-app",
   "area": "meridian",
   "title": "M17. Find a recipe card by hand in a Meridian app",
-  "problem": "You want to read a fix yourself instead of asking a model, or check what the library contains.",
+  "problem": "You want to read a fix yourself instead of asking a model, or check what the library contains; you remember a card id (for example T16) or a topic, but not where it is.",
   "source": "knowledge/pack/meridian-cards/m17-browse-recipe-library-in-app.md"
  },
  {
@@ -2291,7 +2417,7 @@
   "category": "meridian-app",
   "area": "meridian",
   "title": "M19. Chat's \"Run in Parallel\" says Meridian Core is needed or nothing happens",
-  "problem": "A Chat answer with a plan has a \"Run in Parallel\" button, but the plan never reaches Parallel.",
+  "problem": "A Chat answer with a plan has a \"Run in Parallel\" button, but the plan never reaches Parallel. Toast \"Meridian Core is needed to send the plan to Parallel.\"; Parallel shows no waiting plan.",
   "source": "knowledge/pack/meridian-cards/m19-chat-run-in-parallel-needs-core.md"
  },
  {
@@ -2309,7 +2435,7 @@
   "category": "meridian-app",
   "area": "meridian",
   "title": "M21. How a model saves what it learned (LEARN_CARD, ICM)",
-  "problem": "A model found a new fix or method in a conversation and it should be kept for next time, the same way in every Meridian app.",
+  "problem": "A model found a new fix or method in a conversation and it should be kept for next time, the same way in every Meridian app; the same question is solved from scratch again, or a \"learned\" note was never saved.",
   "source": "knowledge/pack/meridian-cards/m21-model-saves-a-learned-card-icm.md"
  },
  {
@@ -2318,7 +2444,7 @@
   "category": "meridian-app",
   "area": "meridian",
   "title": "M22. One agent across the five Meridian apps (OPEN_APP and the Open button)",
-  "problem": "A job starts in one Meridian app but belongs in another, and the model should send you there instead of pretending.",
+  "problem": "A job starts in one Meridian app but belongs in another, and the model should send you there instead of pretending. Symptoms: a model in NullCloud is asked to run a command, a model in Chat is asked to tune the GPU, or 'u kojoj aplikaciji to napravim'.",
   "source": "knowledge/pack/meridian-cards/m22-agent-across-the-five-meridian-apps.md"
  },
  {
@@ -2363,7 +2489,7 @@
   "category": "meridian-app",
   "area": "meridian",
   "title": "M27. Moving commits to the phone without a PC: a git bundle",
-  "problem": "Work was done somewhere that cannot push to your repository, and there is no PC to copy files with.",
+  "problem": "Work was done somewhere that cannot push to your repository, and there is no PC to copy files with; you receive one .bundle file and need its commits in your repository in Termux.",
   "source": "knowledge/pack/meridian-cards/m27-phone-only-commits-as-git-bundle.md"
  },
  {
@@ -2399,7 +2525,7 @@
   "category": "meridian-app",
   "area": "meridian",
   "title": "M31. Diagnose says \"No known cause\" for everything",
-  "problem": "Diagnose was given a command or source code where it expected an error. It works on what a command printed when it failed.",
+  "problem": "Diagnose was given a command or source code where it expected an error. It works on what a command printed when it failed. Every result reads \"No known cause\"; the \"fix\" only prints your own text back.",
   "source": "knowledge/pack/meridian-cards/m31-what-to-paste-into-diagnose.md"
  },
  {
@@ -2408,7 +2534,7 @@
   "category": "meridian-app",
   "area": "meridian",
   "title": "M32. Is the new version really installed?",
-  "problem": "All builds carry the same version number, so the number does not tell which commit is on the phone.",
+  "problem": "All builds carry the same version number, so the number does not tell which commit is on the phone. After an update it is unclear whether the apps changed.",
   "source": "knowledge/pack/meridian-cards/m32-which-build-is-installed.md"
  },
  {
@@ -2795,7 +2921,7 @@
   "category": "meridian-app",
   "area": "coding",
   "title": "How rate limiting and exponential backoff work",
-  "problem": "How API rate limits (429 Too Many Requests) work and how clients retry transient failures safely with exponential backoff and jitter.",
+  "problem": "API rate limits (429 Too Many Requests) cause rejections; retrying immediately in a tight loop worsens outages.",
   "source": "knowledge/pack/meridian-cards/n511-how-rate-limiting-and-exponential-backoff-work.md"
  },
  {
@@ -2840,7 +2966,7 @@
   "category": "meridian-app",
   "area": "coding",
   "title": "What HTTP headers and Content-Type do",
-  "problem": "What HTTP headers do and how Content-Type and Accept control data formats between client and server.",
+  "problem": "What HTTP headers do and how Content-Type and Accept control data formats between client and server. Sending a JSON string in a POST body without Content-Type: application/json, causing the server to reject it with 415 Unsupported Media Type or ignore fields.",
   "source": "knowledge/pack/meridian-cards/n511-what-http-headers-and-content-type-do.md"
  },
  {
@@ -3605,7 +3731,7 @@
   "category": "meridian-app",
   "area": "reference",
   "title": "What a hosts file does",
-  "problem": "What a local hosts file is, where it lives on major operating systems, and how it overrides DNS (Domain Name System) lookups.",
+  "problem": "What a local hosts file is, where it lives on major operating systems, and how it overrides DNS lookups.",
   "source": "knowledge/pack/meridian-cards/n57-what-a-hosts-file-does.md"
  },
  {
@@ -3677,7 +3803,7 @@
   "category": "meridian-app",
   "area": "reference",
   "title": "What DNS over HTTPS is",
-  "problem": "What DNS over HTTPS (DoH) is and how it protects domain name lookups from eavesdropping and tampering.",
+  "problem": "Standard DNS sends domain queries and answers as unencrypted UDP or TCP packets on port 53, allowing anyone on the local Wi-Fi or ISP path to read or alter which domains you visit.",
   "source": "knowledge/pack/meridian-cards/n57-what-dns-over-https-is.md"
  },
  {
@@ -3902,7 +4028,7 @@
   "category": "meridian-app",
   "area": "termux",
   "title": "O02. Oppo Reno 10 5G (CPH2531 / Dimensity 7050) — no public bootloader unlock",
-  "problem": "Want to unlock bootloader. MTKClient fails. Volume Down + Power shows fastboot then reboots to stock.",
+  "problem": "User wants to unlock the bootloader; MTKClient fails and Volume Down + Power shows fastboot then reboots to stock.",
   "source": "knowledge/pack/meridian-cards/o02-oppo-reno10-cph2531-no-unlock.md"
  },
  {
@@ -3911,7 +4037,7 @@
   "category": "meridian-app",
   "area": "termux",
   "title": "O03. Oppo F25 Pro — battery drain after Android 16 update",
-  "problem": "Battery drain after Android 16 update.",
+  "problem": "Battery drain after Android 16 update; higher drain than before the update.",
   "source": "knowledge/pack/meridian-cards/o03-oppo-f25-pro-battery-drain.md"
  },
  {
@@ -3920,7 +4046,7 @@
   "category": "meridian-app",
   "area": "termux",
   "title": "P01. Pixel 5 (LineageOS A17) — wrong boot.img, bootloader USB not enumerating",
-  "problem": "Flashed wrong boot.img during APatch attempt. Bootloop. Bootloader menu appears but PC sees no device.",
+  "problem": "Flashed wrong boot.img during APatch attempt, causing a bootloop. Bootloader menu appears but PC sees no device.",
   "source": "knowledge/pack/meridian-cards/p01-pixel5-lineage-bootloop-usb.md"
  },
  {
@@ -3965,7 +4091,7 @@
   "category": "meridian-app",
   "area": "android",
   "title": "R04. Two drivers for one pin: the second never loads",
-  "problem": "A driver whose chip is absent failed its probe but kept the interrupt GPIO. The driver for the chip that is present cannot claim the pin.",
+  "problem": "A driver whose chip is absent failed its probe but kept the interrupt GPIO, so the driver for the chip that is present cannot claim the pin.",
   "source": "knowledge/pack/meridian-cards/r04-failed-probe-keeps-a-shared-gpio.md"
  },
  {
@@ -3974,7 +4100,7 @@
   "category": "meridian-app",
   "area": "android",
   "title": "R05. Method: start a kernel port from the stock configuration",
-  "problem": "A kernel built from a guessed configuration fails in ways that are hard to tell from real bugs.",
+  "problem": "A kernel built from a guessed configuration fails in ways that are hard to tell from real bugs. A port to a phone whose maker published no source.",
   "source": "knowledge/pack/meridian-cards/r05-start-a-kernel-port-from-the-stock-config.md"
  },
  {
@@ -4010,7 +4136,7 @@
   "category": "meridian-app",
   "area": "termux",
   "title": "T04. Script fails with bad interpreter or $'\\r': command not found",
-  "problem": "A shell script copied from Windows or the web will not run in Termux.",
+  "problem": "A shell script copied from Windows or the web will not run in Termux. Symptoms: bad interpreter: No such file or directory, $'\\r': command not found, or /bin/bash not found.",
   "source": "knowledge/pack/meridian-cards/t04-crlf-bad-interpreter.md"
  },
  {
@@ -4019,7 +4145,7 @@
   "category": "meridian-app",
   "area": "termux",
   "title": "T05. proot-distro: distribution is not installed",
-  "problem": "proot-distro login NAME fails.",
+  "problem": "proot-distro login NAME fails with Error: distribution 'debian' is not installed.",
   "source": "knowledge/pack/meridian-cards/t05-proot-distro-not-installed.md"
  },
  {
@@ -4028,7 +4154,7 @@
   "category": "meridian-app",
   "area": "termux",
   "title": "T06. Node: Cannot use import statement outside a module",
-  "problem": "A .js file with import runs under Node as CommonJS.",
+  "problem": "A .js file with import runs under Node as CommonJS, producing SyntaxError: Cannot use import statement outside a module.",
   "source": "knowledge/pack/meridian-cards/t06-node-esm-import.md"
  },
  {
@@ -4046,7 +4172,7 @@
   "category": "meridian-app",
   "area": "termux",
   "title": "T08. Server will not start: address already in use (port busy)",
-  "problem": "llama-server, a Python or Node server cannot bind its port.",
+  "problem": "llama-server, a Python or Node server cannot bind its port. Symptoms: couldn't bind HTTP server socket, bind() failed, Address already in use, EADDRINUSE.",
   "source": "knowledge/pack/meridian-cards/t08-port-in-use.md"
  },
  {
@@ -4100,7 +4226,7 @@
   "category": "meridian-app",
   "area": "termux",
   "title": "T14. HTTP 429 Too Many Requests from an API or download",
-  "problem": "A server rate-limits your requests.",
+  "problem": "A server rate-limits your requests, producing HTTP 429, Too Many Requests, rate limit exceeded, often with a Retry-After header.",
   "source": "knowledge/pack/meridian-cards/t14-http-429.md"
  },
  {
@@ -4127,7 +4253,7 @@
   "category": "meridian-app",
   "area": "termux",
   "title": "T17. Termux cannot see Download or /sdcard (storage not set up)",
-  "problem": "Termux cannot list or read files in the phone's shared storage.",
+  "problem": "Termux cannot list or read files in the phone's shared storage. Symptoms: ls: cannot open directory '/sdcard': Permission denied; ~/storage does not exist; ~/storage/downloads is empty although Download has files.",
   "source": "knowledge/pack/meridian-cards/t17-termux-storage-not-set-up.md"
  },
  {
@@ -4136,7 +4262,7 @@
   "category": "meridian-app",
   "area": "termux",
   "title": "T18. pkg install: Unable to locate package",
-  "problem": "pkg install NAME says the package does not exist.",
+  "problem": "pkg install NAME says the package does not exist. Symptoms: E: Unable to locate package NAME; a command from a Linux guide (apt install …) fails in Termux.",
   "source": "knowledge/pack/meridian-cards/t18-pkg-unable-to-locate-package.md"
  },
  {
@@ -4163,7 +4289,7 @@
   "category": "meridian-app",
   "area": "termux",
   "title": "T21. llama.cpp cannot load a downloaded .gguf (the file is not a model)",
-  "problem": "A freshly downloaded .gguf fails to load in llama-cli, llama-server or llama-bench.",
+  "problem": "A freshly downloaded .gguf fails to load in llama-cli, llama-server or llama-bench with failed to load model, invalid magic characters, gguf_init_from_file: failed to read magic; the file is a few KB or MB instead of GB.",
   "source": "knowledge/pack/meridian-cards/t21-gguf-download-not-a-model.md"
  },
  {
@@ -4190,7 +4316,7 @@
   "category": "meridian-app",
   "area": "termux",
   "title": "T24. A script started by an app or by cron hangs",
-  "problem": "Some command in it reads from the keyboard. Started without a terminal, it waits for input that never comes.",
+  "problem": "Some command in the script reads from the keyboard. Started without a terminal, it waits for input that never comes.",
   "source": "knowledge/pack/meridian-cards/t24-script-hangs-waiting-for-input.md"
  },
  {
@@ -4235,7 +4361,7 @@
   "category": "meridian-app",
   "area": "localai",
   "title": "T29. llama processes keep running after the window is closed",
-  "problem": "A model server or benchmark started in the background keeps its memory until it is stopped.",
+  "problem": "A model server or benchmark started in the background keeps its memory until it is stopped. The phone stays hot; the next model fails to load for lack of memory.",
   "source": "knowledge/pack/meridian-cards/t29-stop-stuck-llama-processes.md"
  },
  {
@@ -4244,7 +4370,7 @@
   "category": "meridian-app",
   "area": "termux",
   "title": "T30. A check \"passed\" because the tool never ran",
-  "problem": "A script treats \"no error lines in the output\" as success. When the tool itself cannot start (missing file, wrong variable), there are no error lines either.",
+  "problem": "A script treats 'no error lines in the output' as success. When the tool itself cannot start (missing file, wrong variable), there are no error lines either, so everything appears green while the fault remains.",
   "source": "knowledge/pack/meridian-cards/t30-check-that-fails-silently-is-not-a-pass.md"
  },
  {
@@ -4253,7 +4379,7 @@
   "category": "meridian-app",
   "area": "termux",
   "title": "X01. Xiaomi Mi 12 Pro (zeus, China HyperOS 2) — damaged xbl_a",
-  "problem": "xbl_a marked unbootable by Android. OTA fails. User wants bootloader unlock to fix it.",
+  "problem": "xbl_a marked unbootable by Android; OTA fails; system cannot recognise the partition while kernel still sees it; incremental OTA fails; device is China HyperOS 2 (zeus).",
   "source": "knowledge/pack/meridian-cards/x01-mi12pro-zeus-damaged-xbl.md"
  }
 ]

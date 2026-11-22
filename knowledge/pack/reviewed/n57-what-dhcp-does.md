@@ -15,8 +15,11 @@
 - **Verify:** Check yourself: what network settings does a DHCP server send besides an IP address? (Subnet mask, default gateway, and DNS servers)
 - **Why it works:** DHCP automates address assignment through a Discover-offer-request-acknowledge exchange with a time-limited lease that the device renews before expiry, and the server also supplies the subnet mask, default gateway, and DNS server addresses.
 - **How we know:** Not recorded in the card.
-- **Sources:** IETF RFC 2131, "Dynamic Host Configuration Protocol", https://www.rfc-editor.org/rfc/rfc2131, 1997.
 - **Kind:** reference
 - **Branch:** 5.7 Computer networking
+- **Example:** A phone joins home Wi-Fi. The router offers 192.168.1.50 with a 24-hour lease, subnet mask 255.255.255.0, gateway 192.168.1.1, and DNS 1.1.1.1.
+- **Common mistakes:** Thinking a DHCP-assigned address never changes. Forgetting that exhausting the router's DHCP address pool prevents new devices from connecting.
+- **Check yourself:** What network settings does a DHCP server send besides an IP address? (Subnet mask, default gateway, and DNS servers)
+- **Sources:** IETF RFC 2131, "Dynamic Host Configuration Protocol", https://www.rfc-editor.org/rfc/rfc2131, 1997.
 - **As of:** 2026-11
 - **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line

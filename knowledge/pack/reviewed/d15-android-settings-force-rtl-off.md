@@ -11,8 +11,9 @@
 - **Verify:** Settings returns to the expected direction for the selected language.
 - **Why it works:** The developer toggle forces right-to-left layout independently of the normal language layout.
 - **How we know:** The asker explicitly said Force RTL was on and switching it off worked; the separate display lines had already disappeared and are not a confirmed fix here.
-- **Sources:** https://xdaforums.com/posts/90780470/
 - **Proof:** The asker explicitly said Force RTL was on and switching it off worked. The separate display lines had already disappeared and are not a confirmed fix here.
+- **Sources:**
+  - https://xdaforums.com/posts/90780470/
 - **Fixed by:** termuxSolutions (XDA)
 - **Used:**
   - https://xdaforums.com/posts/90780470/

@@ -12,8 +12,8 @@
 - **Verify:** the phone boots, and the Magisk app shows "Installed".
 - **Why it works:** Patching the exact-build boot/init_boot avoids bootloop and flash failures caused by mismatched images; flashing from the bootloader (not fastbootd) with the correct partition name (`init_boot` or `boot`) applies the patched image, and keeping the stock image lets you restore it.
 - **How we know:** Fixed by XDA bot (termuxSolutions); used https://xdaforums.com/posts/90804783/ and https://xdaforums.com/t/request-stock-init_boot-img-moto-g-2026-xt2613-2-cricket-w1wns36-18-111-7-2-2.4807207/; XDA import evidence thanked only, apparent success not explicitly verified.
-- **Sources:** https://topjohnwu.github.io/Magisk/install.html; https://xdaforums.com/posts/90804783/; https://xdaforums.com/t/request-stock-init_boot-img-moto-g-2026-xt2613-2-cricket-w1wns36-18-111-7-2-2.4807207/; https://xdaforums.com/posts/90782823/; https://xdaforums.com/posts/90782814/; https://xdaforums.com/posts/90782353/; https://xdaforums.com/posts/90782015/
 - **Open:** The card says the phone boots and the Magisk app shows "Installed" as verification, but does not record a measured result for this specific phone; check `fastboot getvar is-userspace` reports `no` before deciding a partition is missing, and use the active slot for the exact-build patched init_boot.
+- **Sources:** https://topjohnwu.github.io/Magisk/install.html
 - **Fixed by:** XDA bot (termuxSolutions)
 - **Used:** https://xdaforums.com/posts/90804783/ , https://xdaforums.com/t/request-stock-init_boot-img-moto-g-2026-xt2613-2-cricket-w1wns36-18-111-7-2-2.4807207/
 - **Branch:** 5.6 Termux and Android Linux
