@@ -65,6 +65,7 @@ const FAKES = () => {
   const b = await chromium.launch(launchOpts({ args: ["--allow-file-access-from-files"] }));
   const p = await b.newPage({ viewport: { width: 380, height: 820 } }); const errs = [];
   p.on("pageerror", e => errs.push(e.message));
+  await p.addInitScript(() => { try { localStorage.setItem("m-prefs", JSON.stringify({ motion: "off", level: "low", showcase: "off" })); } catch (e) { } });   /* 3.0.00: a software-drawn living background can starve a slow test machine */
   await p.addInitScript({ path: path.join(__dirname, "bridges.js") }); await p.addInitScript(CORE);
   await p.goto("file://" + path.join(ROOT, "out/assets/www_parallel/index.html")); await p.waitForTimeout(1200);
   await p.evaluate(FAKES);

@@ -9,6 +9,7 @@ const {launchOpts} = require('./chrome');
     const scriptRefusals=[];
     // Child-document policy events do not bubble into the parent's Document.
     page.on('console', message => {if (message.text().includes('script-src')) scriptRefusals.push(message.text());});
+    await page.addInitScript(() => { try { localStorage.setItem('m-prefs', JSON.stringify({motion:'off', level:'low', showcase:'off'})); } catch (e) {} });   /* 3.0.00: a software-drawn living background can starve a slow test machine */
     await page.goto('file://' + path.join(__dirname, '../out/assets/hub/index.html'));
     await page.evaluate(() => {
       window.__frameProbe = []; window.__frameViolations = [];
