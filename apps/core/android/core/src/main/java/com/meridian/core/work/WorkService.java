@@ -46,7 +46,8 @@ import java.util.concurrent.Executors;
  * so the app sees them at once when open (change notice) or when opened again.
  *
  * Kinds (extra "kind"):
- *   http    POST "body" to "url" (local model servers and https), "headers" JSON; "stream": text grows while it streams
+ *   http    POST "body" to "url" (local model servers and https), "headers" JSON; "stream": text grows while it streams;
+ *           an empty "body" is a GET
  *   shell   "cmd" through Core's elevation helper (the same runCommand every app uses)
  *   termux  "script" in Termux (RUN_COMMAND, background); the result comes back to Core (TermuxDone). With "stream" the output
  *           comes to Core while it runs (Termux pipes it to a one-time local socket that only accepts the job's own random token),
@@ -188,14 +189,16 @@ public class WorkService extends Service {
                 int lp = ModelGate.loopbackPort(url);
                 if (lp > 0) IN_USE.put(app + ":" + id, lp);
                 c.setConnectTimeout(8000); c.setReadTimeout(900000);
-                c.setRequestMethod("POST"); c.setDoOutput(true);
+                final boolean get = body == null || body.isEmpty();   /* 3.0.00: no body = GET (e.g. llama-server /lora-adapters) */
+                if (get) c.setRequestMethod("GET");
+                else { c.setRequestMethod("POST"); c.setDoOutput(true); }
                 c.setRequestProperty("Content-Type", "application/json");
                 if (stream) c.setRequestProperty("Accept", "text/event-stream");
                 if (headers.length() > 0) {
                     JSONObject h = new JSONObject(headers);
                     for (Iterator<String> it = h.keys(); it.hasNext(); ) { String k = it.next(); c.setRequestProperty(k, h.optString(k)); }
                 }
-                OutputStream os = c.getOutputStream(); os.write(body.getBytes("UTF-8")); os.close();
+                if (!get) { OutputStream os = c.getOutputStream(); os.write(body.getBytes("UTF-8")); os.close(); }
                 code = c.getResponseCode();
                 InputStream is = code >= 400 ? c.getErrorStream() : c.getInputStream();
                 if (is != null) {

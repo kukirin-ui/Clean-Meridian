@@ -211,6 +211,8 @@
 <script src="meridian-learn.js"></script>
 <script src="meridian-library.js"></script>
 <script src="meridian-router.js"></script>
+<script src="meridian-adapters.js"></script>
+<script src="meridian-lang.js"></script>
 <script src="meridian-doctor.js"></script>
 <script src="meridian-mind.js"></script>
 <script src="nullcloud-studio.js"></script>
@@ -913,8 +915,35 @@ window.ncTok = function (id, chunk) { const p = pending[id]; if (p && p.onChunk)
 window.ncLlmDone = function (id, code, err) { const p = pending[id]; if (!p) return; delete pending[id]; p.done(Number(code), err); };
 function fetchPage(url) { const off = window.MeridianOffline ? MeridianOffline(url) : ""; if (off) return Promise.resolve({ status: 0, error: off }); return new Promise(function (resolve) { const id = nid(); pending[id] = resolve; NC.fetch(id, url); }); }
 
-/* Streams one chat completion. onText gets the full text so far. Resolves { ok, text, error }. */
+/* 3.0.00 Core · Translator and the chat adapter. The family's models speak English: with the Translator ready, the owner's
+   last message goes to the model in English (up to 6000 characters; longer stays as written) and the finished answer
+   comes back in the owner's language (the English streams first, then the translation replaces it). Any failure keeps
+   the original. */
 function llmStream(messages, maxTokens, onText) {
+  const L = window.MeridianLang;
+  if (!L || !L.ready()) return llmStreamRaw(messages, maxTokens, onText);
+  let k = -1; for (let i = messages.length - 1; i >= 0; i--) { if (messages[i].role === "user" && typeof messages[i].content === "string") { k = i; break; } }
+  if (k < 0 || messages[k].content.length > 6000) return llmStreamRaw(messages, maxTokens, onText);
+  return L.forModel(messages[k].content).then(function (fm) {
+    if (!fm.ok || !fm.from || fm.from === "en") return llmStreamRaw(messages, maxTokens, onText);
+    const m2 = messages.slice(); m2[k] = Object.assign({}, m2[k], { content: fm.text });
+    return llmStreamRaw(m2, maxTokens, onText).then(function (r) {
+      if (!r.ok || !r.text) return r;
+      return L.forOwner(r.text, fm.from).then(function (fo) { if (fo.ok) { r.en = r.text; r.text = fo.text; if (onText) onText(fo.text); } return r; });
+    });
+  });
+}
+/* a GET through Core (an empty body), for the adapter list on Chat's server */
+function ncCoreGet(u) {
+  return new Promise(function (resolve) {
+    const id = "ng" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    let r = ""; try { r = String(MeridianWork.start("http", id, JSON.stringify({ url: u, body: "" }))); } catch (e) { r = ""; }
+    if (r !== "ok") { resolve({ ok: false, text: "" }); return; }
+    let n = 0; const t = setInterval(function () { const w = ncRec(id); if ((w && w.state !== "running") || ++n > 20) { clearInterval(t); resolve({ ok: !!(w && w.state === "done" && !(w.code >= 400)), text: w ? String(w.text || "") : "" }); } }, 500);
+  });
+}
+/* Streams one chat completion. onText gets the full text so far. Resolves { ok, text, error }. */
+function llmStreamRaw(messages, maxTokens, onText) {
   return new Promise(function (resolve) {
     const id = nid();
     let buf = "", text = "", raw = "";
@@ -949,7 +978,8 @@ function llmStream(messages, maxTokens, onText) {
     };
     const body = { messages: messages, stream: true, temperature: 0.3, max_tokens: maxTokens || 900, cache_prompt: true, chat_template_kwargs: { enable_thinking: false } };
     const base = (state.route && state.route.url) || endpoint();
-    if (coreReady()) ncCoreLlm(id, base + "/chat/completions", JSON.stringify(body));
+    if (coreReady() && window.MeridianAdapters) MeridianAdapters.lora(base, "chat", ncCoreGet).then(function (l) { if (l) body.lora = l; ncCoreLlm(id, base + "/chat/completions", JSON.stringify(body)); }, function () { ncCoreLlm(id, base + "/chat/completions", JSON.stringify(body)); });
+    else if (coreReady()) ncCoreLlm(id, base + "/chat/completions", JSON.stringify(body));
     else if (window.MeridianOffline && MeridianOffline(base)) { const why = MeridianOffline(base); setTimeout(function () { window.ncLlmDone(id, 0, why); }, 0); }
     else NC.llm(id, base + "/chat/completions", JSON.stringify(body));
   });

@@ -658,6 +658,18 @@
      and never reaches the answer. */
   /* a request's deadline: ASK_MS, or less when the case's own deadline (p.deadline, the ladder's time budget) is nearer */
   function until(p) { return Math.min(Date.now() + ASK_MS, p.deadline || Infinity); }
+  /* a GET through Core (empty body), for the adapter list; resolves { ok, text }, never rejects */
+  function coreGetFx(u) {
+    var id = "fg" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    return coreStart("http", id, JSON.stringify({ url: u, body: "" })).then(function () {
+      return new Promise(function (resolve) {
+        var n = 0, t = setInterval(function () {
+          var rec = null; try { var e = W.MeridianBus.read("tlm.work.parallel", id); rec = e ? e.data : null; } catch (e2) { rec = null; }
+          if ((rec && rec.state !== "running") || ++n > 20) { clearInterval(t); resolve({ ok: !!(rec && rec.state === "done" && !(rec.code >= 400)), text: rec ? String(rec.text || "") : "" }); }
+        }, 500);
+      });
+    }, function () { return { ok: false, text: "" }; });
+  }
   function askCore(p, eng) {
     var id = "fx" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), who = p.label || "Chat's model", lim = until(p);
     var body = { model: eng.name || "local", stream: false, temperature: p.temperature != null ? p.temperature : (p.preset === "reason-small" || p.preset === "reason" ? 0.6 : p.preset === "coder" ? 0.2 : 0.2), max_tokens: p.maxTokens || 2048,
@@ -668,7 +680,9 @@
       cache_prompt: true, chat_template_kwargs: { enable_thinking: !!p.think }, messages: [{ role: "system", content: p.system }, { role: "user", content: p.user }] };
     if (p.grammar) body.grammar = p.grammar;
     var url = String(eng.url).replace(/\/+$/, "") + "/chat/completions";
-    return coreStart("http", id, JSON.stringify({ url: url, body: JSON.stringify(body) })).then(function () {
+    /* 3.0.00: the fixer adapter on Chat's server when there is one; none = the plain base */
+    var lora = W.MeridianAdapters ? W.MeridianAdapters.lora(String(eng.url), "fixer", coreGetFx) : Promise.resolve(null);
+    return lora.then(function (l) { if (l) body.lora = l; }, function () { }).then(function () { return coreStart("http", id, JSON.stringify({ url: url, body: JSON.stringify(body) })); }).then(function () {
       lim = until(p);   /* the wait for Core is not the model's time, but the case's deadline still holds */
       return new Promise(function (resolve, reject) {
         var timer = setInterval(function () {

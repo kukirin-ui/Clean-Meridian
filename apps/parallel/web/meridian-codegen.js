@@ -86,6 +86,11 @@
   var writeActive = false;
   function rec(id) { try { var e = MeridianBus.read("tlm.work.parallel", id); return e ? e.data : null; } catch (x) { return null; } }
   /* one request through Core's work service; resolves { ok, text, code, err, ms } */
+  function coreGet(u) { return coreHttp(u, null).then(function (r) { return { ok: r.ok, text: r.text }; }); }
+  function withLora(base, slot, b) {
+    if (!W.MeridianAdapters) return Promise.resolve(b);
+    return W.MeridianAdapters.lora(base, slot, coreGet).then(function (l) { if (l) b.lora = l; return b; }, function () { return b; });
+  }
   function coreHttp(url, body, headers) {
     return new Promise(function (resolve) {
       if (!core()) { resolve({ ok: false, err: "Meridian Core is needed to reach the model (install or open Core)." }); return; }
@@ -95,7 +100,7 @@
         done = true; delete live[id]; clearInterval(tick); if (unsub) { try { unsub(); } catch (e) { } }
         resolve({ ok: r.state === "done" && !(r.code >= 400), text: String(r.text || ""), code: r.code || 0, err: r.state === "cancelled" ? "Stopped." : String(r.err || (r.code >= 400 ? "HTTP " + r.code : "")), ms: r.ms || 0 });
       }
-      var spec = JSON.stringify({ url: url, body: JSON.stringify(body), headers: headers ? JSON.stringify(headers) : undefined });
+      var spec = JSON.stringify({ url: url, body: body == null ? "" : JSON.stringify(body), headers: headers ? JSON.stringify(headers) : undefined });   /* null body = GET */
       /* 2.6.31: Core is woken and waited for first (MeridianDiag.fix.coreWait), and a refused start is tried once more */
       var D = W.MeridianDiag, wait = D && D.fix && D.fix.coreWait ? function () { return D.fix.coreWait(); } : function () { return Promise.resolve(); };
       var start = function () { return String(MeridianWork.start("http", id, spec)) === "ok"; };
@@ -134,7 +139,8 @@
     var e = engine(); if (!e) return Promise.resolve({ ok: false, err: "Chat's model is not shared yet: open Chat and load a model." });
     var url = String(e.url).replace(/\/+$/, ""); if (!/\/v1$/.test(url)) url += "/v1";
     var b = { model: e.name || "local", messages: messages, stream: false, temperature: temp, max_tokens: o.maxTokens || 2048, cache_prompt: true, chat_template_kwargs: { enable_thinking: false } };
-    return coreHttp(url + "/chat/completions", b).then(function (r) { var a = parse(r, e.name || "Chat's model"); if (a.tps) remember(a.tps, a.model); return a; });
+    /* 3.0.00: the worker adapter on Chat's server when there is one (MeridianAdapters); none = the plain base */
+    return withLora(url, o.slot || "worker", b).then(function (b2) { return coreHttp(url + "/chat/completions", b2); }).then(function (r) { var a = parse(r, e.name || "Chat's model"); if (a.tps) remember(a.tps, a.model); return a; });
   }
   function parse(r, model) {
     if (!r.ok) return { ok: false, err: r.err || "The model did not answer.", model: model, code: r.code || 0 };
@@ -609,7 +615,7 @@
     var u = String(url || "").replace(/\/+$/, ""); if (!u) return Promise.resolve({ ok: false, err: "no address" });
     if (!/\/v1$/.test(u)) u += "/v1";
     var b = { model: name || "local", messages: messages, stream: false, temperature: o.temperature != null ? o.temperature : 0.2, max_tokens: o.maxTokens || 2048, cache_prompt: true, chat_template_kwargs: { enable_thinking: false } };
-    return coreHttp(u + "/chat/completions", b).then(function (r) { return parse(r, name || "model"); });
+    return withLora(u, o.slot || "fixer", b).then(function (b2) { return coreHttp(u + "/chat/completions", b2); }).then(function (r) { return parse(r, name || "model"); });
   }
   W.MeridianCodegen = { write: write, estimate: estimate, sources: sources, cancel: cancel, langs: function () { return Object.keys(L); },
     validateFiles: validateFiles, parseFiles: filesOf, parsePlan: planOf, ask: ask, askAt: askAt, engine: engine, layout: function (lang) { return L[lang] || null; },
