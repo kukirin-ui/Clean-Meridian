@@ -1,0 +1,207 @@
+#!/usr/bin/env python3
+"""tools/qa_eval.py: test an API model on verified Q&A items (qa_spec_v1.md) and grade the answers.
+
+Each item is asked twice:
+  bare  the question alone: what the model knows by itself;
+  card  the item's card first, then the question: what it does with the card, the way the apps give one.
+Grading follows qa_spec_v1.md section 4:
+  exact   the answer contains the first key fact (case and spaces ignored);
+  number  the first number in the answer is within number.tolerance of number.value (no unit conversion);
+  list / text  a judge call checks every key fact (in meaning) and every wrong answer; the code checks the wording
+               first, so the judge is asked only about facts the code could not find.
+The judge is the same API model unless --judge-model names another one, and a model grading its own answers is
+lenient, so the report counts how many passes needed the judge.
+
+Run in Termux from the repository (python3, the key in ~/.minicpm_key):
+  python3 tools/qa_eval.py ~/storage/downloads/qa_5.6_01.jsonl
+  python3 tools/qa_eval.py qa_5.6_01.jsonl qa_5.6_02.jsonl --workers 4
+Writes knowledge/qa/results/<file>.<model>.jsonl (one row per item and mode, resumable) and <file>.<model>.md (the report).
+"""
+import argparse, json, os, re, sys, threading, time, random, urllib.request
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import card_review as cr   # noqa: E402  (Cfg, the key file, parse_json, jl_read, jl_append, pmap)
+
+LOCK = threading.Lock()
+STATS = {"calls": 0, "in": 0, "out": 0, "errors": 0}
+
+BARE = ("Answer the question correctly in one to three sentences. Give the exact command, number or name when the "
+        "question asks for one. If you do not know, say so; do not guess.")
+CARD = ("Answer the question in one to three sentences using the card below. Give the exact command, number or name "
+        "when the question asks for one. If the card does not answer it, say so.")
+J_SYSTEM = """You grade one answer against an answer key. Judge meaning, not wording.
+For each key fact: true only if the answer states that fact (other words are fine; a fact that is only hinted at or
+contradicted is false). For each wrong answer: true only if the answer itself claims it is right (mentioning it in order
+to reject it is not claiming it)."""
+J_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["facts", "wrong"],
+            "properties": {"facts": {"type": "array", "items": {"type": "boolean"}},
+                           "wrong": {"type": "array", "items": {"type": "boolean"}}}}
+
+def chat(cfg, system, user, max_tokens):
+    """a plain-text answer (no JSON) at temperature 0, thinking off"""
+    body = {"model": cfg.model, "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+            "max_tokens": max_tokens, "temperature": 0, "chat_template_kwargs": {"enable_thinking": False}}
+    h = {"Content-Type": "application/json"}
+    if cfg.key: h["Authorization"] = "Bearer " + cfg.key
+    for attempt in range(4):
+        try:
+            req = urllib.request.Request(cfg.base + "/chat/completions", data=json.dumps(body).encode(), headers=h)
+            t0 = time.time()
+            with urllib.request.urlopen(req, timeout=300) as r:
+                d = json.loads(r.read().decode(errors="replace"))
+            u = d.get("usage") or {}
+            with LOCK:
+                STATS["calls"] += 1; STATS["in"] += u.get("prompt_tokens", 0) or 0; STATS["out"] += u.get("completion_tokens", 0) or 0
+            txt = d["choices"][0]["message"].get("content") or ""
+            return re.sub(r"<think>[\s\S]*?</think>", "", txt).strip(), round(time.time() - t0, 2)
+        except Exception as e:
+            with LOCK: STATS["errors"] += 1
+            if attempt == 3:
+                print("  API: %s: %s" % (type(e).__name__, str(e)[:160]), flush=True)
+                return None, 0
+            time.sleep(4 * (attempt + 1) + random.random() * 3)
+
+# --------------------------------------------------------------------------------------------- grading
+def norm(s): return re.sub(r"\s+", "", str(s or "").lower().replace("`", ""))
+STOP = set("a an the of to in on for and or is are be by with as at it its this that from into your you can use run".split())
+def words(s): return [w for w in re.findall(r"[a-z0-9_./:+-]+", str(s or "").lower()) if w not in STOP and len(w) > 1]
+
+def fact_in(fact, ans):
+    """the code's own check: the fact's exact text, or nearly all of its content words, are in the answer"""
+    if norm(fact) and norm(fact) in norm(ans): return True
+    fw, aw = set(words(fact)), set(words(ans))
+    return bool(fw) and len(fw & aw) / len(fw) >= 0.85
+
+DONT_KNOW = re.compile(r"\b(not sure|don'?t know|do not know|cannot answer|can'?t answer|no card|does not (say|answer)|doesn'?t (say|answer))\b", re.I)
+NUM = re.compile(r"-?\d[\d,]*(?:\.\d+)?(?:[eE][-+]?\d+)?")
+def first_number(ans):
+    for m in NUM.finditer(ans or ""):
+        try: return float(m.group(0).replace(",", ""))
+        except ValueError: continue
+    return None
+
+def grade(it, ans, jcfg):
+    """(passed, how, detail)"""
+    if not ans: return False, "no answer", ""
+    if DONT_KNOW.search(ans) and not any(fact_in(f, ans) for f in it.get("key_facts") or []):
+        return False, "code", "said it does not know (every item has an answer)"
+    t = it.get("answer_type")
+    if t == "exact":
+        key = (it.get("key_facts") or [""])[0]
+        ok = norm(key) in norm(ans)
+        return ok, "code", "" if ok else "missing exact: %s" % key
+    if t == "number":
+        n, v = first_number(ans), (it.get("number") or {})
+        if n is None or v.get("value") is None: return False, "code", "no number in the answer"
+        ok = abs(n - float(v["value"])) <= float(v.get("tolerance") or 0)
+        return ok, "code", "" if ok else "got %s, want %s ± %s %s" % (n, v["value"], v.get("tolerance"), v.get("unit", ""))
+    facts, wrong = it.get("key_facts") or [], it.get("wrong_answers") or []
+    found = [fact_in(f, ans) for f in facts]
+    if all(found) and not wrong: return True, "code", ""
+    key = "Answer:\n%s\n\nKey facts:\n%s\n\nWrong answers:\n%s" % (
+        ans, "\n".join("%d. %s" % (i + 1, f) for i, f in enumerate(facts)), "\n".join("%d. %s" % (i + 1, w) for i, w in enumerate(wrong)) or "(none)")
+    j = cr.ask(jcfg, J_SYSTEM, key, J_SCHEMA, 300, 0.0)
+    if not j: return False, "judge failed", "the judge did not answer"
+    jf, jw = list(j.get("facts") or []), list(j.get("wrong") or [])
+    jf += [False] * (len(facts) - len(jf)); jw += [False] * (len(wrong) - len(jw))
+    have = [a or b for a, b in zip(found, jf)]
+    miss = [f for f, h in zip(facts, have) if not h]
+    said = [w for w, s in zip(wrong, jw) if s]
+    ok = not miss and not said
+    how = "code" if all(found) else ("judge only" if not any(found) else "judge")
+    return ok, how, "; ".join(["missing: " + m for m in miss] + ["states wrong: " + s for s in said])
+
+def card_text(c):
+    c = c or {}
+    return "CARD: %s\n%s\nVerify: %s" % (c.get("title", ""), "\n".join("- " + s for s in c.get("steps") or []), c.get("verify", ""))
+
+# --------------------------------------------------------------------------------------------- run and report
+def load(path):
+    items = []
+    for n, line in enumerate(open(path, encoding="utf-8"), 1):
+        line = line.strip()
+        if not line: continue
+        try: items.append(json.loads(line))
+        except ValueError: print("  %s line %d is not JSON, skipped" % (os.path.basename(path), n))
+    return items
+
+def run(a, path, cfg, jcfg):
+    items = load(path)
+    stem = os.path.basename(path).rsplit(".", 1)[0]
+    tag = re.sub(r"[^A-Za-z0-9._-]", "_", cfg.model)
+    os.makedirs(a.out, exist_ok=True)
+    rows_p = os.path.join(a.out, "%s.%s.jsonl" % (stem, tag))
+    have = {}
+    if os.path.exists(rows_p):
+        for line in open(rows_p, encoding="utf-8"):
+            try: r = json.loads(line); have[(r["id"], r["mode"])] = r
+            except (ValueError, KeyError): pass
+    todo = [(it, m) for it in items for m in a.modes if (it.get("id"), m) not in have]
+    print("%s: %d items, %d answers to get (%d already done)" % (stem, len(items), len(todo), len(have)), flush=True)
+
+    def one(job):
+        it, mode = job
+        q = it.get("question", "")
+        user = q if mode == "bare" else card_text(it.get("card")) + "\n\nQuestion: " + q
+        ans, secs = chat(cfg, BARE if mode == "bare" else CARD, user, a.tokens)
+        ok, how, why = grade(it, ans, jcfg)
+        row = {"id": it.get("id"), "mode": mode, "kind": it.get("kind"), "answer_type": it.get("answer_type"),
+               "passed": ok, "how": how, "why": why, "secs": secs, "answer": ans}
+        with LOCK:
+            cr.jl_append(rows_p, row); have[(row["id"], mode)] = row
+    cr.pmap(one, todo, a.workers, stem)
+
+    # the report
+    rows = [have[(it.get("id"), m)] for it in items for m in a.modes if (it.get("id"), m) in have]
+    L = ["# %s on %s" % (cfg.model, stem), "",
+         "%d items, asked %s. Judge: %s. %s" % (len(items), " and ".join(a.modes), jcfg.model,
+                                                 time.strftime("%Y-%m-%d %H:%M")), ""]
+    for m in a.modes:
+        rs = [r for r in rows if r["mode"] == m]
+        if not rs: continue
+        p = sum(r["passed"] for r in rs)
+        L.append("## %s: %d/%d passed (%.0f%%)" % (m, p, len(rs), 100.0 * p / len(rs)))
+        kinds = sorted(set(r["kind"] for r in rs))
+        L.append("By kind: " + ", ".join("%s %d/%d" % (k, sum(r["passed"] for r in rs if r["kind"] == k), sum(1 for r in rs if r["kind"] == k)) for k in kinds))
+        jp = sum(1 for r in rs if r["passed"] and r["how"].startswith("judge"))
+        if jp: L.append("Passes that needed the judge: %d (a model grading itself is lenient; read those answers)" % jp)
+        jo = [r for r in rs if r["passed"] and r["how"] == "judge only"]
+        sec = [r["secs"] for r in rs if r["secs"]]
+        if sec: L.append("Seconds per answer: median %.1f" % sorted(sec)[len(sec) // 2])
+        L.append("")
+        for r in jo:
+            L.append("- judge only, check by hand: **%s**: %s" % (r["id"], re.sub(r"\s+", " ", r["answer"] or "")[:200]))
+        for r in rs:
+            if not r["passed"]:
+                L.append("- **%s** (%s, %s): %s" % (r["id"], r["kind"], r["answer_type"], r["why"]))
+                L.append("  - answer: " + re.sub(r"\s+", " ", r["answer"] or "")[:300])
+        L.append("")
+    rep = os.path.join(a.out, "%s.%s.md" % (stem, tag))
+    open(rep, "w", encoding="utf-8").write("\n".join(L) + "\n")
+    print("\n".join(l for l in L if l.startswith("## ") or l.startswith("By kind") or l.startswith("Passes")))
+    print("report: %s" % rep)
+
+def main():
+    ap = argparse.ArgumentParser(description="Test an API model on qa_spec_v1.md items and grade it")
+    ap.add_argument("files", nargs="+", help="qa_<branch>_<batch>.jsonl files")
+    ap.add_argument("--modes", default="bare,card", help="bare, card or both (default bare,card)")
+    ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--tokens", type=int, default=400, help="answer length limit")
+    ap.add_argument("--out", default=os.path.join("knowledge", "qa", "results"))
+    ap.add_argument("--base-url", default=os.environ.get("MINICPM_BASE_URL", "https://api.modelbest.cn/v1"))
+    ap.add_argument("--model", default=os.environ.get("MINICPM_MODEL", "MiniCPM5-15B-A2.5B"))
+    ap.add_argument("--judge-model", default=os.environ.get("QA_JUDGE_MODEL", ""), help="another model on the same API for the judge")
+    ap.add_argument("--key-file", default=os.environ.get("MINICPM_KEY_FILE", "~/.minicpm_key"))
+    a = ap.parse_args()
+    a.modes = [m for m in a.modes.split(",") if m in ("bare", "card")] or ["bare", "card"]
+    cfg = cr.Cfg(a)
+    if not cfg.key and "modelbest" in cfg.base: sys.exit("No key: put the API key in %s" % a.key_file)
+    jcfg = cr.Cfg(a)
+    if a.judge_model: jcfg.model = a.judge_model
+    t0 = time.time()
+    for f in a.files:
+        run(a, os.path.expanduser(f), cfg, jcfg)
+    print("done in %.1f min · answer calls %d · tokens in %d out %d · errors %d · judge calls %d" % (
+        (time.time() - t0) / 60, STATS["calls"], STATS["in"], STATS["out"], STATS["errors"], cr.STATS["calls"]))
+
+if __name__ == "__main__":
+    main()
