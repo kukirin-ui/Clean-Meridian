@@ -1460,6 +1460,27 @@ function routePick(i) {
   }; });
 }
 
+/* ---------- the last step when no local model can answer (3.0.00) ---------- */
+/* an online seat with a key on this phone, if there is one */
+function rescueSeat() {
+  return (cfg.seats || []).find(function (s) {
+    if (!s || !s.provider || s.provider === "custom" || s.mode === "local") return false;
+    try { return !!MeridianPhone.hasProviderKey(s.provider); } catch (e) { return false; }
+  }) || null;
+}
+/* the reason, then the closest library card (any status, said as it is), or exactly what is missing */
+function rescueCard(text, why) {
+  let card = "";
+  try { const KN = window.MeridianKnowledge; if (KN && KN.isTask(text)) { const fm = KN.forModel(text, 0, { k: 1, methods: false, brief: false }); if (fm.used.length) card = String(fm.text).replace(/^INDEX SEARCH[^\n]*\n+/, "").replace(/^--- CARD (\S+) \[([^\]]+)\] ---\s*\n/m, function (_, id, st) { return "(" + st.toLowerCase() + ", card " + id + ")\n"; }).trim(); } } catch (e) { }
+  return String(why || "").trim() + "\n\n" + (card
+    ? "No model could answer, so here is the closest card from Meridian's library:\n\n" + (card.length > 1800 ? card.slice(0, 1800) + "…" : card)
+    : "No card in Meridian's library covers this either. Add or fix a model in Local models, or add an online key, and ask again.");
+}
+/* what failed and what took over, kept for the learning loop (last 200) */
+function rescueLog(model, why, took) {
+  try { const k = "meridian-chat-rescues", a = JSON.parse(localStorage.getItem(k) || "[]"); a.push({ t: Date.now(), model: model, why: String(why).split("\n")[0].slice(0, 300), took: took }); localStorage.setItem(k, JSON.stringify(a.slice(-200))); } catch (e) { }
+}
+
 /* ---------- Termux commands proposed by the model ---------- */
 let meAuto = null, meChain = 0, meFromRun = false;   /* at most 6 commands run one after another before the owner speaks again */
 /* Me mode: the first ```termux block of an answer to the owner's own message. Not when web results or attached files
@@ -2746,7 +2767,7 @@ async function sendMessage() {
     c.updated = Date.now(); saveChats(chats); busy = false; turnPayload = null; paint(); return;
   }
   let queue = seatsForTurn();
-  let meshPick = null, startFail = [];
+  let meshPick = null, startFail = [], rescueNote = "";
   if (X.mesh && X.mesh.on && !shownLabel) meshPick = meshRoute(text, images.length > 0, texts.length > 0, 0);
   else if (X.mesh && X.mesh.on) { const lm = meshModels().find(function (m) { return m.id === X.mesh.loaded; }); if (lm) meshPick = { m: lm, why: "same model", need: 0 }; else meshPick = meshRoute(text, false, false, 0); }
   meshTurnLevel = meshPick ? (meshPick.need || meshLevel(meshPick.m)) : 0;
@@ -2771,7 +2792,10 @@ async function sendMessage() {
     }
     if (meshPick && meshPick.lr && !meshPick.lr.ok) {
       const lr = meshPick.lr;
-      if (!lr.ok) { live = null; c.messages.push({ role: "assistant", content: (startFail.length ? startFail.join(" and ") + " did not start. " : "") + lr.msg, ts: Date.now(), seat: meshPick.m.name, mesh: "Mesh · " + meshPick.why }); c.updated = Date.now(); saveChats(chats); busy = false; turnPayload = null; clearInterval(turnTimer); turnStart = 0; paint(); return; }
+      const os0 = rescueSeat(), why0 = (startFail.length ? startFail.join(" and ") + " did not start. " : "") + String(lr.msg).split("\n")[0];
+      if (!lr.ok) rescueLog(meshPick.m.name, why0, os0 ? "online " + os0.name : "card");
+      if (!lr.ok && os0) { meshPick = null; queue = [os0]; rescueNote = why0; }
+      else if (!lr.ok) { live = null; c.messages.push({ role: "assistant", content: rescueCard(text, (startFail.length ? startFail.join(" and ") + " did not start. " : "") + lr.msg), ts: Date.now(), seat: meshPick.m.name, mesh: "Mesh · " + meshPick.why }); c.updated = Date.now(); saveChats(chats); busy = false; turnPayload = null; clearInterval(turnTimer); turnStart = 0; paint(); return; }
     }
   }
   /* 3.0.01 Core · Translator: a local model speaks English. With the Translator on and its pack on the phone, a Croatian
@@ -2798,6 +2822,7 @@ async function sendMessage() {
   if (meshPick && window.PhonePage) PhonePage.guardStart(function (info) { heat = info; if (live && live.id) cancelTurn(live.id); }, function (msg) { if (live) { live.status = msg; paint(); } });
   let failed = false;
   /* one answer from a seat; an error comes back as text with failed = true; repeated rules are taken out */
+  let dead = false;
   const ask = async function (s2) {
     try {
       const t = await agentTurn(c.messages, s2); failed = false;
@@ -2814,7 +2839,7 @@ async function sendMessage() {
       live = { id: "", text: "", status: "Starting " + meshPick.m.name + "…", seat: meshPick.m.name }; paint();
       X.mesh.loaded = "";
       const lr = await meshLoad(meshPick.m);
-      if (lr.ok) { reply = await ask(seat); } else { reply = lr.msg; failed = false; }
+      if (lr.ok) { reply = await ask(seat); } else { reply = lr.msg; failed = false; dead = true; }
     }
     const path = [meshPick ? meshPick.m.name : ""], notes = [];
     if (i === 0 && startFail.length) notes.push(startFail.join(" and ") + " did not start");
@@ -2841,25 +2866,39 @@ async function sendMessage() {
         }
         reply = cx ? m0.name + "'s context (" + have + " tokens) is too small for this message" + (want > have ? "" : " and cannot grow further") + ". Lower it in Tweaks or start a new chat; Chat stays on the model you chose."
           : m0.name + " could not answer: " + errShort(er) + ".";
-        failed = false; break;
+        failed = false; dead = true; break;
       }
       const why = cx ? m0.name + "'s context was too small" + (cx.nctx ? " (" + cx.nctx + " tokens)" : "") : m0.name + " could not answer (" + errShort(er) + ")";
       let nx = meshNext(m0);
       if (!nx) {
         reply = cx ? m0.name + "'s context" + (cx.nctx ? " (" + cx.nctx + " tokens)" : "") + " is too small for this message. Raise Context in Tweaks, or add a bigger model."
           : m0.name + " could not answer: " + errShort(er) + ".";
-        failed = false; break;
+        failed = false; dead = true; break;
       }
       live = { id: "", text: "", status: path.concat([nx.name]).join(" → ") + " · loading…", seat: nx.name }; paint();
       let lr = await meshLoad(nx);
       while (!lr.ok && lr.missing) { const n2 = meshNext(nx); if (!n2) break; nx = n2; lr = await meshLoad(nx); }
-      if (!lr.ok) { reply = why + ". " + String(lr.msg).split("\n")[0]; failed = false; break; }
+      if (!lr.ok) { reply = why + ". " + String(lr.msg).split("\n")[0]; failed = false; dead = true; break; }
       notes.push(why); path.push(nx.name);
       meshPick = { m: nx, why: meshPick.why.split(" · ")[0] + " · " + path.join(" → "), need: meshPick.need };
       meshTurnLevel = meshLevel(nx);
       seat = Object.assign({}, seat, { name: nx.name });
       reply = await ask(seat);
     }
+    /* 3.0.00 the last step of the chain: no local model could answer. An online seat with a key answers (said so above
+       the answer); without one, the closest card from the library comes with the reason. The turn never ends empty. */
+    if (dead && i === 0 && !heat) {
+      const os = rescueSeat();
+      rescueLog(meshPick ? meshPick.m.name : "", reply, os ? "online " + os.name : "card");
+      if (os) {
+        live = { id: "", text: "", status: "Local models could not answer · asking " + os.name + " online…", seat: os.name }; paint();
+        const why0 = String(reply).split("\n")[0]; meshPick = null; seat = os;
+        const t = await ask(os);
+        reply = failed ? why0 + "\n\n" + rescueCard(askText, os.name + " could not answer either: " + String(t).split("\n")[0]) : "_" + why0 + " · answered online by " + os.name + "._\n\n" + t;
+        failed = false;
+      } else reply = rescueCard(askText, String(reply));
+    }
+    if (rescueNote && i === 0) { reply = "_" + rescueNote + " · answered online by " + seat.name + "._\n\n" + reply; rescueNote = ""; }
     if (heat) reply = "Stopped: " + heat.what + " at " + Math.round(heat.t) + " °C (Heat Guard limit " + heat.lim + " °C). Let the phone cool down, then ask again.";
     /* NEED_WEB: one search and one retry, never more; the other seats do not get the hint */
     if (i === 0 && needOk) {
