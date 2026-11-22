@@ -1,0 +1,11 @@
+# What database indexes do and when to use them
+- **Kind:** reference
+- **Branch:** 5.10 Hardware diagnostics and repair
+- **Problem:** How a database index speeds up `SELECT` queries and what write/storage trade-off it introduces.
+- **Explanation:** Without an index, finding rows matching `WHERE email = 'a@b.com'` forces the database to perform a **full table scan**, reading every row on disk (`O(N)`). A **B-tree index** (`CREATE INDEX idx_users_email ON users(email);`) maintains a sorted lookup structure mapping column values to row locations, letting the database locate matching rows in logarithmic time (`O(log N)`). Indexes dramatically speed up `WHERE`, `JOIN`, and `ORDER BY` lookups, but each index consumes extra disk/RAM and slightly slows down `INSERT`, `UPDATE`, and `DELETE` because the database must update both the table and its indexes.
+- **Example:** Adding an index on `orders(user_id)` turns a 200 ms scan across 1 million orders into a <1 ms lookup for one user's order history.
+- **Common mistakes:** Indexing every single column in a write-heavy table, or wrapping an indexed column in a function (`WHERE LOWER(email) = ...`) that prevents a standard index from being used.
+- **Check yourself:** Do database indexes make `INSERT` and `UPDATE` operations faster or slightly slower? (Slightly slower, because indexes must be updated too)
+- **Sources:** SQLite Documentation, "Query Planning and Indexes", https://www.sqlite.org/queryplanner.html, 2026.
+- **As of:** 2026-11
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line

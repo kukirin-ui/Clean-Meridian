@@ -1,0 +1,11 @@
+# How shell variables and quoting work
+- **Kind:** reference
+- **Branch:** 5.9 Cybersecurity (defense-first, authorized offense)
+- **Problem:** Why spaces around `=` break variable assignment and when to use double quotes `"..."` vs single quotes `'...'` in Bash.
+- **Explanation:** In Bash, variable assignment must have **no spaces** around `=`: `name="Alen Požun"`. Reference a variable's value with `"$name"` (or `"${name}"` when adjacent to text). **Double quotes (`"..."`)** expand variables (`$name`) and command substitutions (`$(...)`) while preventing word splitting and glob expansion on spaces. **Single quotes (`'...'`)** preserve every character literally without expanding `$` variables. Always double-quote variable expansions (`rm "$file"`) so filenames containing spaces do not split into multiple arguments.
+- **Example:** If `file="my notes.txt"`, `ls "$file"` checks one file, whereas unquoted `ls $file` tries to open two files named `my` and `notes.txt`.
+- **Common mistakes:** Writing `var = "hello"` with spaces (Bash tries to run a command named `var`) or leaving `"$file"` unquoted in file commands.
+- **Check yourself:** Which quote type in Bash prevents `$VAR` from expanding and treats every character literally? (Single quotes `'...'`)
+- **Sources:** GNU Bash Reference Manual, "Quoting", https://www.gnu.org/software/bash/manual/bash.html#Quoting, 2026.
+- **As of:** 2026-11
+- **Source check:** not confirmed: the site blocks automated browsers, so the link could not be opened on 2026-11-15 (not known to be dead)

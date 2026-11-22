@@ -1,0 +1,11 @@
+# What lists, tuples, dicts, and sets are in Python
+- **Kind:** reference
+- **Branch:** 5.3 Full-stack application engineering
+- **Problem:** How Python's four built-in collection types differ and when to choose each.
+- **Explanation:** **`list`** (`[1, 2, 3]`) is an ordered, mutable sequence allowing duplicates—use it when items change or order matters. **`tuple`** (`(1, 2, 3)`) is an ordered, immutable sequence—use it for fixed records or dictionary keys. **`dict`** (`{"host": "1.1.1.1", "port": 53}`) maps unique hashable keys to values with fast `O(1)` average lookup while preserving insertion order. **`set`** (`{"a", "b"}`) is an unordered collection of unique hashable elements supporting fast membership testing (`x in s`) and mathematical set operations (`|`, `&`, `-`).
+- **Example:** Use a `dict` to look up a user's email by username (`users["alen"]`), and a `set` (`set(items)`) to remove duplicate entries from a list.
+- **Common mistakes:** Writing `{}` expecting an empty `set`—`{}` creates an empty `dict`, whereas `set()` creates an empty set.
+- **Check yourself:** Which built-in Python collection stores unique elements with fast `O(1)` membership lookup and no duplicate values? (`set`)
+- **Sources:** Python Software Foundation, "The Python Tutorial — Data Structures", https://docs.python.org/3/tutorial/datastructures.html, 2026.
+- **As of:** 2026-11
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line

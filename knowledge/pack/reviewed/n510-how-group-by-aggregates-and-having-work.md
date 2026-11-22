@@ -1,0 +1,11 @@
+# How GROUP BY, aggregates, and HAVING work
+- **Kind:** reference
+- **Branch:** 5.10 Hardware diagnostics and repair
+- **Problem:** How to summarize rows into totals or counts with `GROUP BY` and filter grouped results with `HAVING`.
+- **Explanation:** Aggregate functions—`COUNT(*)`, `SUM(col)`, `AVG(col)`, `MIN(col)`, and `MAX(col)`—collapse multiple rows into a single summary value. **`GROUP BY`** partitions rows sharing the same column values into buckets so aggregates compute once per group. **`WHERE`** filters individual rows *before* grouping, whereas **`HAVING`** filters aggregated groups *after* `GROUP BY` computes the totals. Every non-aggregated column in `SELECT` must appear in `GROUP BY`.
+- **Example:** `SELECT branch, COUNT(*) AS total FROM cards WHERE status = 'live' GROUP BY branch HAVING COUNT(*) >= 10;` counts live cards per branch and keeps only branches with 10 or more.
+- **Common mistakes:** Writing `WHERE COUNT(*) >= 10`—aggregate functions are forbidden inside `WHERE` and must go in `HAVING`.
+- **Check yourself:** Which SQL clause filters groups *after* aggregate functions like `COUNT()` or `SUM()` have been calculated? (`HAVING`)
+- **Sources:** PostgreSQL Documentation, "Grouping Sets, ROLLUP, and CUBE / GROUP BY and HAVING", https://www.postgresql.org/docs/current/queries-table-expressions.html#QUERIES-GROUP, 2026.
+- **As of:** 2026-11
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line

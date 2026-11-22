@@ -14,7 +14,7 @@
   "category": "01-local-ai",
   "area": "localai",
   "title": "R10. llama-server: don't pay prefill twice (prompt cache)",
-  "problem": "- Symptoms: every turn waits the same long time before generating. - Steps: 1) use llama-server (cache_prompt is on by default; --cache-prompt). 2) keep system prompt + tool block a byte-identical prefix. 3) check timings.cache_n vs prom",
+  "problem": "Long prompts on phones/Pi cost seconds before the first token (e.g. 4K ctx at 900 t/s = 4.5s). Every turn waits the same long time before generating.",
   "source": "app-knowledge/recipes/categories/01-local-ai/r10-llama-server-prompt-cache-skip-prefill.md"
  },
  {
@@ -104,7 +104,7 @@
   "category": "02-termux-android",
   "area": "termux",
   "title": "D01. Termux broken after Android 17 update (LD_LIBRARY_PATH in ~/.bashrc)",
-  "problem": "Termux won't start properly or commands fail after the Android 17 update.",
+  "problem": "Termux won't start properly or commands fail after the Android 17 update; the session exits right away, or you get CANNOT LINK EXECUTABLE ... library \"...\" not found errors, usually caused by an export LD_LIBRARY_PATH=/vendor/lib64 line in ~/.bashrc left over from OpenCL setup.",
   "source": "app-knowledge/recipes/categories/02-termux-android/d01-termux-broken-after-android-17-ld-library-path.md"
  },
  {
@@ -185,7 +185,7 @@
   "category": "02-termux-android",
   "area": "termux",
   "title": "R6. Keeping Termux daemons and cron alive 24/7",
-  "problem": "Termux jobs die silently.",
+  "problem": "Termux jobs die silently. Symptoms: [Process completed (signal 9)], cron stops running, or the server disappears after the screen locks.",
   "source": "app-knowledge/recipes/categories/02-termux-android/r6-keeping-termux-daemons-and-cron-alive-24-7.md"
  },
  {
@@ -230,7 +230,7 @@
   "category": "03-root-roms-recovery",
   "area": "android",
   "title": "D04. Magisk on fastboot phones (Moto, Pixel, OnePlus): patch boot/init_boot from the exact matching firmware",
-  "problem": "a patched image from another build bootloops, or a flash fails with \"no such file\".",
+  "problem": "A patched image from another build bootloops, or a flash fails with \"no such file\".",
   "source": "app-knowledge/recipes/categories/03-root-roms-recovery/d04-magisk-patch-exact-matching-boot-init-boot.md"
  },
  {
@@ -302,7 +302,7 @@
   "category": "03-root-roms-recovery",
   "area": "android",
   "title": "R11. Relocking the bootloader with LineageOS on a Pixel",
-  "problem": "- Symptoms: official LineageOS + relock = won't boot / unusable. - Steps: 1) build LineageOS yourself, signed with your own keys (keys.sh, WITH_AVB := true). 2) avbtool extract_public_key --key key.pem --output pkmd.bin 3) while unlocked:",
+  "problem": "5.6 Termux and Android Linux",
   "source": "app-knowledge/recipes/categories/03-root-roms-recovery/r11-relock-lineageos-pixel-avb-custom-key.md"
  },
  {
@@ -338,7 +338,7 @@
   "category": "03-root-roms-recovery",
   "area": "android",
   "title": "R8. Motorola bootloop: getting into recovery",
-  "problem": "1. With the phone off, hold Power + Vol Down until the fastboot menu shows.",
+  "problem": "Motorola R8 bootloop; the phone cannot boot normally and must be gotten into recovery.",
   "source": "app-knowledge/recipes/categories/03-root-roms-recovery/r8-motorola-bootloop-getting-into-recovery.md"
  },
  {
@@ -437,7 +437,7 @@
   "category": "04-windows-pc-repair",
   "area": "windows",
   "title": "R4. Windows BSOD 0xC0000221 (STATUS_IMAGE_CHECKSUM_MISMATCH)",
-  "problem": "Windows keeps crashing with 0xC0000221.",
+  "problem": "Windows keeps crashing with 0xC0000221; repeated BSOD mentioning STATUS_IMAGE_CHECKSUM_MISMATCH, often after driver or disk faults.",
   "source": "app-knowledge/recipes/categories/04-windows-pc-repair/r4-windows-bsod-0xc0000221-status-image-checksum-mism.md"
  },
  {
@@ -446,7 +446,7 @@
   "category": "05-selfhost-networking",
   "area": "localai",
   "title": "R3. Open WebUI connected to Ollama on another PC",
-  "problem": "Open WebUI (or a phone browser/app) can't reach Ollama running on a different machine.",
+  "problem": "Open WebUI (or a phone browser/app) can't reach Ollama running on a different machine; connection refused / \"Ollama version\" errors; works on the host PC but not from laptop or Android.",
   "source": "app-knowledge/recipes/categories/05-selfhost-networking/r3-open-webui-connected-to-ollama-on-another-pc.md"
  },
  {
@@ -473,7 +473,7 @@
   "category": "06-mobile-everyday",
   "area": "android",
   "title": "D15. Android mirrored Settings: disable Force RTL layout direction",
-  "problem": "An otherwise working Settings screen is mirrored.",
+  "problem": "An otherwise working Settings screen is mirrored: back arrow on the right and right-aligned layout after Developer options changes.",
   "source": "app-knowledge/recipes/categories/06-mobile-everyday/d15-android-settings-force-rtl-off.md"
  },
  {
@@ -509,7 +509,7 @@
   "category": "06-mobile-everyday",
   "area": "android",
   "title": "R5. WhatsApp from Android to iPhone",
-  "problem": "you want to move WhatsApp chats to an iPhone that's already set up.",
+  "problem": "You want to move WhatsApp chats to an iPhone that's already set up.",
   "source": "app-knowledge/recipes/categories/06-mobile-everyday/r5-whatsapp-from-android-to-iphone.md"
  },
  {
@@ -644,7 +644,7 @@
   "category": "inbox",
   "area": "android",
   "title": "D25. KernelSU OnePlus stock restore before bootloader relocking",
-  "problem": "A rooted OnePlus is to be returned to stock and relocked.",
+  "problem": "A rooted OnePlus is to be returned to stock and relocked; relocking while boot or other verified partitions are modified can prevent boot.",
   "source": "app-knowledge/recipes/inbox/d25-oneplus-kernelsu-stock-before-relock.md"
  },
  {
@@ -882,6 +882,1032 @@
   "source": "knowledge/pack/meridian-cards/d44-dell-xcd35-volume-flex-torn.md"
  },
  {
+  "id": "g1-2-branches-of-epistemology",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Branches of epistemology",
+  "problem": "A student or reader wants to map the field of epistemology and understand how its sub-areas relate.",
+  "source": "knowledge/pack/meridian-cards/g1-2-branches-of-epistemology.md"
+ },
+ {
+  "id": "g1-2-descartes-method-of-doubt",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Descartes method of doubt",
+  "problem": "A beginner wants to understand how Descartes justifies knowledge, or wants to apply the method to their own thinking. They may be confused by the word 'doubt' meaning skepticism rather than uncertainty about opinions.",
+  "source": "knowledge/pack/meridian-cards/g1-2-descartes-method-of-doubt.md"
+ },
+ {
+  "id": "g1-2-externalism-in-epistemology",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Externalism in epistemology",
+  "problem": "The user wants a clear definition of externalism in epistemology and how it defines knowledge, and wants to distinguish it from internalism.",
+  "source": "knowledge/pack/meridian-cards/g1-2-externalism-in-epistemology.md"
+ },
+ {
+  "id": "g1-2-gettier-problem",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Gettier problem",
+  "problem": "A student or researcher wants to understand why the traditional definition of knowledge as justified true belief is considered incomplete, and how counterexamples expose its gap.",
+  "source": "knowledge/pack/meridian-cards/g1-2-gettier-problem.md"
+ },
+ {
+  "id": "g1-2-jtb-definition-of-knowledge",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "JTB definition of knowledge",
+  "problem": "The JTB definition is the starting point of epistemology, but it is widely considered incomplete because of counterexamples (most famously the Gettier cases), which show that justified true belief can fail to be knowledge.",
+  "source": "knowledge/pack/meridian-cards/g1-2-jtb-definition-of-knowledge.md"
+ },
+ {
+  "id": "g1-2-knowledge-vs-belief",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Knowledge vs belief",
+  "problem": "People use the words interchangeably, which hides that knowledge carries extra conditions: truth and justification. Symptoms: arguing about whether someone 'knows' something without checking whether the claim is actually true or well supported.",
+  "source": "knowledge/pack/meridian-cards/g1-2-knowledge-vs-belief.md"
+ },
+ {
+  "id": "g1-2-rationalism-vs-empiricism",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Rationalism vs empiricism",
+  "problem": "Users want to distinguish the two positions and know which applies to a given claim or philosopher. Symptoms: mixing up the two, or not knowing which tradition a thinker belongs to.",
+  "source": "knowledge/pack/meridian-cards/g1-2-rationalism-vs-empiricism.md"
+ },
+ {
+  "id": "g1-2-skepticism",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Skepticism",
+  "problem": "The user wants a clear definition of skepticism and its main types, and may be confused about whether it is a doctrine that nothing is knowable or a method of questioning claims.",
+  "source": "knowledge/pack/meridian-cards/g1-2-skepticism.md"
+ },
+ {
+  "id": "g1-2-what-is-epistemology",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What is epistemology?",
+  "problem": "A user wants a clear definition of epistemology and may be confused by related terms like ontology, logic, or the theory of justification.",
+  "source": "knowledge/pack/meridian-cards/g1-2-what-is-epistemology.md"
+ },
+ {
+  "id": "g1-3-avoid-confirmation-bias",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Avoid Confirmation Bias",
+  "problem": "Users notice they only keep results that support their hypothesis, drop inconvenient data points, or switch models until something significant appears. Symptoms: surprising p-values, inconsistent results across runs, or a feeling that the analysis 'kept changing' until it worked.",
+  "source": "knowledge/pack/meridian-cards/g1-3-avoid-confirmation-bias.md"
+ },
+ {
+  "id": "g1-3-control-groups-and-controls",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Control Groups and Controls",
+  "problem": "A user runs an experiment (e.g., testing a fertilizer, a drug, a code change, or a model prompt) and reports an improvement without a control, so the claimed cause is unsupported.",
+  "source": "knowledge/pack/meridian-cards/g1-3-control-groups-and-controls.md"
+ },
+ {
+  "id": "g1-3-correlation-vs-causation",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Correlation vs Causation",
+  "problem": "Users see two variables correlated in data and wrongly conclude one causes the other, leading to bad decisions, false conclusions, or broken models.",
+  "source": "knowledge/pack/meridian-cards/g1-3-correlation-vs-causation.md"
+ },
+ {
+  "id": "g1-3-hypothesis-theory-law",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Hypothesis, Theory, Law",
+  "problem": "Users confuse the everyday word 'theory' (a guess) with the scientific meaning, and think a law is a higher level of certainty than a theory.",
+  "source": "knowledge/pack/meridian-cards/g1-3-hypothesis-theory-law.md"
+ },
+ {
+  "id": "g1-3-measure-uncertainty-and-report-error",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Measure Uncertainty and Report Error",
+  "problem": "A user has several repeated measurements of the same quantity and wants to report a single number with an error bar, but does not know how to compute or format the uncertainty.",
+  "source": "knowledge/pack/meridian-cards/g1-3-measure-uncertainty-and-report-error.md"
+ },
+ {
+  "id": "g1-3-scientific-method-basics",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Scientific Method Basics",
+  "problem": "Users want to know the difference between the two methods so they can choose the right approach for a task, or explain why a result was accepted or rejected.",
+  "source": "knowledge/pack/meridian-cards/g1-3-scientific-method-basics.md"
+ },
+ {
+  "id": "g1-4-information-theory-vs-compression",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Information Theory vs Compression",
+  "problem": "Users conflate the two: they think compression is just 'removing data' or that any lossless scheme is optimal. Symptoms include expecting a compressor to beat the entropy bound, or assuming compression preserves meaning.",
+  "source": "knowledge/pack/meridian-cards/g1-4-information-theory-vs-compression.md"
+ },
+ {
+  "id": "g1-4-measure-file-entropy",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Measure File Entropy",
+  "problem": "You want to know how random or predictable a file or message is, e.g. to check password strength, detect steganography, or compare compressed vs. raw data. Symptoms: no built-in tool, or you see a hash but not an entropy value.",
+  "source": "knowledge/pack/meridian-cards/g1-4-measure-file-entropy.md"
+ },
+ {
+  "id": "g1-4-shannon-entropy-defined",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Shannon Entropy Defined",
+  "problem": "A user wants to quantify how uncertain or how much information a message carries, or to compare the randomness of different distributions.",
+  "source": "knowledge/pack/meridian-cards/g1-4-shannon-entropy-defined.md"
+ },
+ {
+  "id": "g10-1-check-app-permissions",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Check app permissions",
+  "problem": "A user wants to know whether an app is allowed to use location, microphone, or camera, and whether it actually has access.",
+  "source": "knowledge/pack/meridian-cards/g10-1-check-app-permissions.md"
+ },
+ {
+  "id": "g10-1-privacy-and-data-protection-law",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Privacy and data protection law",
+  "problem": "Users want to know what such laws are and why they apply to their phone, so they can judge app permissions, privacy policies and data sharing. Symptoms: confusion about why an app asks for a permission, why data is shared with third parties, or why a deletion request was denied.",
+  "source": "knowledge/pack/meridian-cards/g10-1-privacy-and-data-protection-law.md"
+ },
+ {
+  "id": "g10-2-check-and-revoke-app-permissions",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Check and revoke app permissions",
+  "problem": "Users install apps that request more permissions than necessary, or keep stale permissions after a feature was removed, increasing privacy risk and surface for misuse.",
+  "source": "knowledge/pack/meridian-cards/g10-2-check-and-revoke-app-permissions.md"
+ },
+ {
+  "id": "g10-2-reading-an-app-privacy-policy",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Reading an app privacy policy",
+  "problem": "Users want to know what data an installed app collects and whether it is trustworthy, but the policy is hidden, long, or written in vague terms. Symptoms: no visible link, policy text full of jargon, or the app asking for permissions beyond its function.",
+  "source": "knowledge/pack/meridian-cards/g10-2-reading-an-app-privacy-policy.md"
+ },
+ {
+  "id": "g10-3-verify-model-and-app-file-integrity",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Verify model and app file integrity",
+  "problem": "A downloaded model or app file may be corrupted or replaced with a tampered version, so you cannot trust that what you have matches what was published.",
+  "source": "knowledge/pack/meridian-cards/g10-3-verify-model-and-app-file-integrity.md"
+ },
+ {
+  "id": "g11-3-knowledge-graphs-vs-databases-and-indexes",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Knowledge graphs vs. databases and indexes",
+  "problem": "Users confuse the three because all store data and all can be queried. Symptoms: they pick a relational DB for relationship-heavy queries, or a search index when they actually need to follow links, or they expect a graph DB to do full-text ranking.",
+  "source": "knowledge/pack/meridian-cards/g11-3-knowledge-graphs-vs-databases-and-indexes.md"
+ },
+ {
+  "id": "g13-5-check-an-app-or-model-before-running-it",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Check an app or model before running it",
+  "problem": "Users install apps or local models from untrusted sources and run them without checking what they do, risking data loss, malware, or unexpected behavior.",
+  "source": "knowledge/pack/meridian-cards/g13-5-check-an-app-or-model-before-running-it.md"
+ },
+ {
+  "id": "g13-5-what-the-branch-covers",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What the branch covers",
+  "problem": "Users want to know the principles behind safe local AI use on Android, and they hit problems like leaking private files, being tricked by prompts, or using a model for something illegal or harmful.",
+  "source": "knowledge/pack/meridian-cards/g13-5-what-the-branch-covers.md"
+ },
+ {
+  "id": "g2-1-what-is-a-proof",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What Is a Proof?",
+  "problem": "A user wants to understand what a proof is and which techniques to use. Symptoms: confusion about what counts as proof, or inability to choose the right method for a given problem.",
+  "source": "knowledge/pack/meridian-cards/g2-1-what-is-a-proof.md"
+ },
+ {
+  "id": "g2-2-physical-quantities-and-units",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Physical Quantities and Units",
+  "problem": "Users mix up the quantity name, the symbol, and the unit, or write units like 'meter' instead of 'm', 'kilograms' instead of 'kg', or forget the space between number and unit.",
+  "source": "knowledge/pack/meridian-cards/g2-2-physical-quantities-and-units.md"
+ },
+ {
+  "id": "g2-3-chemical-equations-and-balancing",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Chemical equations and balancing",
+  "problem": "The user wants to understand what a chemical equation is and learn the procedure for balancing one. Symptoms: they see an unbalanced equation and need to add coefficients until atom counts match.",
+  "source": "knowledge/pack/meridian-cards/g2-3-chemical-equations-and-balancing.md"
+ },
+ {
+  "id": "g2-3-controlling-reaction-temperature",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Controlling reaction temperature",
+  "problem": "The reaction is running away or the vessel exceeds its safe temperature, risking boiling over, decomposition, or fire.",
+  "source": "knowledge/pack/meridian-cards/g2-3-controlling-reaction-temperature.md"
+ },
+ {
+  "id": "g2-4-asteroid-comet-meteorite",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Asteroid, comet, meteorite",
+  "problem": "Users confuse the terms because all three are leftover debris from the formation of the solar system and a single object can become another as it travels. Symptoms include calling a meteor a meteorite, or a comet that has landed a meteor.",
+  "source": "knowledge/pack/meridian-cards/g2-4-asteroid-comet-meteorite.md"
+ },
+ {
+  "id": "g2-4-asteroid-naming",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Asteroid naming",
+  "problem": "A user sees an asteroid or comet name (for example, a number plus a name such as '2012 DA14' or '1 Ceres') and wants to know what it is named after, but the number alone does not explain the name.",
+  "source": "knowledge/pack/meridian-cards/g2-4-asteroid-naming.md"
+ },
+ {
+  "id": "g2-5-checking-global-temperature-anomalies",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Checking global temperature anomalies",
+  "problem": "Users want the current global temperature anomaly and need to know why values differ between datasets. Symptoms: different sites show different anomalies for the same month or year.",
+  "source": "knowledge/pack/meridian-cards/g2-5-checking-global-temperature-anomalies.md"
+ },
+ {
+  "id": "g2-5-greenhouse-effect-basics",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Greenhouse effect basics",
+  "problem": "Users want to understand the basic physics and why human activity changes it, often to interpret climate data or news about warming.",
+  "source": "knowledge/pack/meridian-cards/g2-5-greenhouse-effect-basics.md"
+ },
+ {
+  "id": "g2-6-band-gap-basics",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Band gap basics",
+  "problem": "A user wants to understand why the same atoms can form a metal, a semiconductor or an insulator, and how the band gap value maps onto conductivity. Symptoms: confusion about why diamond is an insulator while silicon is a semiconductor, or why graphene is a semimetal.",
+  "source": "knowledge/pack/meridian-cards/g2-6-band-gap-basics.md"
+ },
+ {
+  "id": "g2-6-measure-a-band-gap",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Measure a band gap",
+  "problem": "You want the optical band gap (Eg) of a thin film or powder, but a standard lab spectrophotometer is not available, so you need a phone-friendly method. Symptoms: no clear absorption edge, no Tauc plot, or a value that changes with film thickness/particle size.",
+  "source": "knowledge/pack/meridian-cards/g2-6-measure-a-band-gap.md"
+ },
+ {
+  "id": "g3-1-central-dogma-dna-to-rna-to-protein",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Central dogma: DNA to RNA to protein",
+  "problem": "The user wants to understand the sequence of steps that turns a gene into a protein, and may be confused by terms like transcription, translation, and the direction of information flow.",
+  "source": "knowledge/pack/meridian-cards/g3-1-central-dogma-dna-to-rna-to-protein.md"
+ },
+ {
+  "id": "g3-1-verify-gene-and-protein-names-before-you-start",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Verify gene and protein names before you start",
+  "problem": "A misspelled or non-existent gene/protein symbol leads to wasted experiments, failed primer design, wrong antibodies, and retracted or unusable results. Symptoms: primers or probes fail to amplify, antibody staining shows no signal, or a database search returns no hits.",
+  "source": "knowledge/pack/meridian-cards/g3-1-verify-gene-and-protein-names-before-you-start.md"
+ },
+ {
+  "id": "g3-2-p-value-meaning",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "P-value meaning",
+  "problem": "Users see a small p-value (e.g. <0.05) and conclude the effect is real, or that the null is probably true. This misreading leads to false positives, p-hacking, and overstated conclusions.",
+  "source": "knowledge/pack/meridian-cards/g3-2-p-value-meaning.md"
+ },
+ {
+  "id": "g3-2-spotting-a-bad-medical-claim",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Spotting a bad medical claim",
+  "problem": "Users read a medical statistic or drug claim online and want to know whether it is real, reliable, or just marketing. Symptoms: confusing numbers, 'miracle cure' language, no journal name, no sample size, or a claim that contradicts established guidelines.",
+  "source": "knowledge/pack/meridian-cards/g3-2-spotting-a-bad-medical-claim.md"
+ },
+ {
+  "id": "g3-3-cohort-vs-case-control-study-design",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Cohort vs case-control study design",
+  "problem": "Researchers and students need to choose or interpret the right study design, and often confuse the direction of inference and the measures they can produce.",
+  "source": "knowledge/pack/meridian-cards/g3-3-cohort-vs-case-control-study-design.md"
+ },
+ {
+  "id": "g3-3-reading-vaccine-efficacy-numbers",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Reading vaccine efficacy numbers",
+  "problem": "Users see a table of case counts and percentages and cannot tell whether a number is efficacy, effectiveness, or risk, and they misread it as absolute risk reduction.",
+  "source": "knowledge/pack/meridian-cards/g3-3-reading-vaccine-efficacy-numbers.md"
+ },
+ {
+  "id": "g3-4-the-nursing-process-explained",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "The nursing process explained",
+  "problem": "The user wants to understand the nursing process and why it is more than following doctor's orders. Symptoms: confusion between orders and nursing judgment, or feeling that nursing work is just task execution.",
+  "source": "knowledge/pack/meridian-cards/g3-4-the-nursing-process-explained.md"
+ },
+ {
+  "id": "g3-4-writing-a-soap-nursing-note",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Writing a SOAP nursing note",
+  "problem": "A nurse needs to document a patient assessment in a clear, structured nursing note but is unsure how to organize the information or what each section must contain.",
+  "source": "knowledge/pack/meridian-cards/g3-4-writing-a-soap-nursing-note.md"
+ },
+ {
+  "id": "g3-5-finding-and-vetting-a-therapist-locally",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Finding and vetting a therapist locally",
+  "problem": "Users want a local therapist but are unsure which directory is reliable and how to confirm the clinician is legitimately qualified and not a scam or unlicensed practitioner.",
+  "source": "knowledge/pack/meridian-cards/g3-5-finding-and-vetting-a-therapist-locally.md"
+ },
+ {
+  "id": "g3-5-mental-health-professional-vs-behavioural-scientis",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Mental health professional vs behavioural scientist",
+  "problem": "Users are unsure which type of expert to consult, or which label applies to a role they encountered (e.g. a university 'behavioural scientist' versus a clinic 'counsellor'). They may be referred to the wrong service or miss a cheaper, evidence-based option.",
+  "source": "knowledge/pack/meridian-cards/g3-5-mental-health-professional-vs-behavioural-scientis.md"
+ },
+ {
+  "id": "g3-6-check-soil-ph-for-a-crop",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Check soil pH for a crop",
+  "problem": "A user wants to know if their soil pH suits a specific crop, but doesn't know how to measure it or what range the crop needs. symptoms: plants yellowing, stunting, or failing to thrive; uncertain whether to add lime (to raise pH) or sulfur/acidifiers (to lower pH).",
+  "source": "knowledge/pack/meridian-cards/g3-6-check-soil-ph-for-a-crop.md"
+ },
+ {
+  "id": "g3-6-what-is-a-crop-model",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What is a crop model?",
+  "problem": "The user wants to understand what a crop model is and why it is useful in farming and agronomy.",
+  "source": "knowledge/pack/meridian-cards/g3-6-what-is-a-crop-model.md"
+ },
+ {
+  "id": "g4-1-beam-stress-and-deflection",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Beam stress and deflection",
+  "problem": "You want to verify that a beam or bracket will not yield, buckle, or deflect too much under load, but you have no calculation or simulation to back up the design.",
+  "source": "knowledge/pack/meridian-cards/g4-1-beam-stress-and-deflection.md"
+ },
+ {
+  "id": "g4-1-common-mechanical-failure-modes",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Common mechanical failure modes",
+  "problem": "A part breaks, cracks, wears away, rusts, or deforms under load. Symptoms include sudden fracture, surface wear, pitting, corrosion pits, permanent bending or stretching, and repeated failure at the same spot.",
+  "source": "knowledge/pack/meridian-cards/g4-1-common-mechanical-failure-modes.md"
+ },
+ {
+  "id": "g4-1-engine-components-explained",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Engine components explained",
+  "problem": "A user wants to understand the distinct roles of the three main engine components and how they connect, typically when studying engine mechanics, diagnosing poor running, or explaining how an engine converts fuel into motion.",
+  "source": "knowledge/pack/meridian-cards/g4-1-engine-components-explained.md"
+ },
+ {
+  "id": "g4-1-freecad-part-modeling-and-stl-export",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "FreeCAD part modeling and STL export",
+  "problem": "User wants a printable solid from FreeCAD but gets a broken, hollow, or wrong-orientation file.",
+  "source": "knowledge/pack/meridian-cards/g4-1-freecad-part-modeling-and-stl-export.md"
+ },
+ {
+  "id": "g4-1-how-an-internal-combustion-engine-works",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "How an internal combustion engine works",
+  "problem": "The user wants to understand how an internal combustion engine works and what parts make it up. Symptoms: confusion about how fuel becomes motion, or questions about engine components.",
+  "source": "knowledge/pack/meridian-cards/g4-1-how-an-internal-combustion-engine-works.md"
+ },
+ {
+  "id": "g4-1-reading-engineering-drawings",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Reading engineering drawings",
+  "problem": "The user sees a drawing full of numbers and symbols and cannot tell what is machinable, what fits, or which feature controls which. Symptoms: ambiguous hole sizes, parts that will not assemble, repeated 'why is this dimension off' questions, and uncertainty about whether a tolerance is a limit or a bonus.",
+  "source": "knowledge/pack/meridian-cards/g4-1-reading-engineering-drawings.md"
+ },
+ {
+  "id": "g4-1-solid-surface-and-shell-models",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Solid, surface, and shell models",
+  "problem": "Choosing the wrong model type gives wrong results, slow or fast runs, or meshing failures.",
+  "source": "knowledge/pack/meridian-cards/g4-1-solid-surface-and-shell-models.md"
+ },
+ {
+  "id": "g4-3-beam-load-capacity-basics",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Beam load capacity basics",
+  "problem": "A user sees a claim that a beam can support a certain load and wants to know whether that number is realistic, or wants to understand the analysis behind it. symptoms: no calculation, no reference to section properties or code, or a load that looks far beyond what a small beam should carry.",
+  "source": "knowledge/pack/meridian-cards/g4-3-beam-load-capacity-basics.md"
+ },
+ {
+  "id": "g4-3-calculate-beam-bending-moment",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Calculate beam bending moment",
+  "problem": "A user designs a beam, computes the bending moment diagram, and wants to confirm the section will not yield or fail in flexure. Symptoms: M_max exceeds M_Rd, large deflection, or a calculation that returns no moment value.",
+  "source": "knowledge/pack/meridian-cards/g4-3-calculate-beam-bending-moment.md"
+ },
+ {
+  "id": "g4-3-construction-quality-control-tests",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Construction quality control tests",
+  "problem": "A builder or inspector wants to confirm that materials and workmanship comply with the design and code, and to catch non-conforming work before it is covered up or accepted. Symptoms include failed slump or cube tests, low compaction, wrong rebar size or spacing, cracked or weak concrete, and materials arriving without test certificates.",
+  "source": "knowledge/pack/meridian-cards/g4-3-construction-quality-control-tests.md"
+ },
+ {
+  "id": "g4-3-read-structural-drawings",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Read structural drawings",
+  "problem": "The user cannot locate reinforcement details or bar counts, or misreads callouts and misses the schedule tab. symptoms: searching the wrong sheet, confusing size/spacing, missing the legend.",
+  "source": "knowledge/pack/meridian-cards/g4-3-read-structural-drawings.md"
+ },
+ {
+  "id": "g4-3-serviceability-checks",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Serviceability checks",
+  "problem": "The user wants to know what an SLS is and how to verify deflection and vibration performance, either by calculation or by measurement. Symptoms: design calculations show deflections or accelerations exceeding code limits, or complaints of floor vibration/creakiness in an existing building.",
+  "source": "knowledge/pack/meridian-cards/g4-3-serviceability-checks.md"
+ },
+ {
+  "id": "g4-3-working-stress-vs-limit-state",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Working stress vs limit state",
+  "problem": "The user is comparing two design philosophies and needs to know which one their local code requires for structural calculations.",
+  "source": "knowledge/pack/meridian-cards/g4-3-working-stress-vs-limit-state.md"
+ },
+ {
+  "id": "g4-4-how-do-i-read-an-equipment-datasheet",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "How do I read an equipment datasheet?",
+  "problem": "A user is handed a pump or valve datasheet and does not know which figures matter, or they pick the wrong size/curve and the equipment underperforms or fails. Symptoms: wrong valve Cv, pump running away or cavitating, units mismatch (GPM vs m³/h, psi vs bar), and unclear material compatibility.",
+  "source": "knowledge/pack/meridian-cards/g4-4-how-do-i-read-an-equipment-datasheet.md"
+ },
+ {
+  "id": "g4-4-how-do-i-size-equipment",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "How do I size equipment?",
+  "problem": "You have a flow rate, head/pressure, or duty, and need a physical size (pump curve, pipe ID, or exchanger area) that will actually move or transfer the required amount. Symptoms: pump runs too far off its curve, pipe is undersized and pressure drops too much, or exchanger is too small and outlet temperature misses spec.",
+  "source": "knowledge/pack/meridian-cards/g4-4-how-do-i-size-equipment.md"
+ },
+ {
+  "id": "g4-4-how-do-i-tune-a-control-loop",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "How do I tune a control loop?",
+  "problem": "A temperature, pressure, or level loop is sluggish, oscillates, or never settles. Symptoms: overshoot, slow settling, steady-state offset, or constant cycling.",
+  "source": "knowledge/pack/meridian-cards/g4-4-how-do-i-tune-a-control-loop.md"
+ },
+ {
+  "id": "g4-4-what-are-the-unit-operations",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What are the unit operations?",
+  "problem": "A student or engineer needs to classify or select the right physical or chemical operation for a process step, or map a plant onto standard unit operations.",
+  "source": "knowledge/pack/meridian-cards/g4-4-what-are-the-unit-operations.md"
+ },
+ {
+  "id": "g4-4-what-is-a-material-balance",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What is a material balance?",
+  "problem": "You want to size, diagnose, or optimize a process but do not know how to account for what goes in, what comes out, and what is stored or lost. Symptoms: inconsistent yields, unexplained inventory changes, or no way to check whether a process is balanced.",
+  "source": "knowledge/pack/meridian-cards/g4-4-what-is-a-material-balance.md"
+ },
+ {
+  "id": "g4-4-what-is-a-sis-and-sil",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What is a SIS and SIL?",
+  "problem": "Users want to know what a SIS is and how SIL is calculated, usually to size instruments, write a PFD/PFH target, or justify a proof-test interval.",
+  "source": "knowledge/pack/meridian-cards/g4-4-what-is-a-sis-and-sil.md"
+ },
+ {
+  "id": "g4-4-what-is-process-engineering",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What is process engineering?",
+  "problem": "The user wants to know what the process engineering card is for and what process engineers actually do, so they can classify a question or understand the role. Symptoms: a question about process design, unit operations, reactors, separation, plant optimization, or industrial manufacturing that is not clearly about a specific tool or app.",
+  "source": "knowledge/pack/meridian-cards/g4-4-what-is-process-engineering.md"
+ },
+ {
+  "id": "g4-5-bim-vs-cad",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "BIM vs CAD",
+  "problem": "Users confuse CAD and BIM, or want to know which to use for a project, and wonder why their model is not 'smart' enough for coordination.",
+  "source": "knowledge/pack/meridian-cards/g4-5-bim-vs-cad.md"
+ },
+ {
+  "id": "g4-5-checking-electrical-load-capacity",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Checking electrical load capacity",
+  "problem": "The user wants to know whether their building's electrical demand fits the available supply, to avoid overloading breakers, nuisance trips, or fire risk. Symptoms: frequent breaker trips, dimming lights when appliances start, or uncertainty about adding high-power loads such as heat pumps, EV chargers or pools.",
+  "source": "knowledge/pack/meridian-cards/g4-5-checking-electrical-load-capacity.md"
+ },
+ {
+  "id": "g4-5-checking-wall-insulation-and-thermal-breaks",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Checking wall insulation and thermal breaks",
+  "problem": "A wall feels cold, condensation appears at a frame or slab edge, or an energy audit flags a thermal bridge. The user wants to know whether the assembly meets insulation and thermal-break requirements.",
+  "source": "knowledge/pack/meridian-cards/g4-5-checking-wall-insulation-and-thermal-breaks.md"
+ },
+ {
+  "id": "g4-5-ducts-vents-and-plenums",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Ducts, vents, and plenums",
+  "problem": "Confusing the three terms when reading HVAC drawings, sizing equipment, or designing airflow. Symptoms: mixing up where air enters, where it is delivered, and where it is collected or mixed.",
+  "source": "knowledge/pack/meridian-cards/g4-5-ducts-vents-and-plenums.md"
+ },
+ {
+  "id": "g4-5-estimating-flooring-and-decking-quantities",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Estimating flooring and decking quantities",
+  "problem": "You buy too little material and run out mid-install, or you buy too much and waste money and stock. Symptoms: gaps between planks, visible seams, or leftover boards that don't match the cut list.",
+  "source": "knowledge/pack/meridian-cards/g4-5-estimating-flooring-and-decking-quantities.md"
+ },
+ {
+  "id": "g4-5-roof-pitch-rafters-and-joists",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Roof pitch, rafters, and joists",
+  "problem": "Users confuse the three because all are long structural members, but they serve different planes and load paths. Symptoms: wrong member size, water leaks from an incorrectly pitched roof, or floor sag from an undersized joist.",
+  "source": "knowledge/pack/meridian-cards/g4-5-roof-pitch-rafters-and-joists.md"
+ },
+ {
+  "id": "g4-5-structural-frame-vs-load-bearing-wall",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Structural frame vs load-bearing wall",
+  "problem": "A user is trying to understand how loads travel through a building and whether a wall can be removed, opened, or replaced without weakening the structure. Symptoms: confusion about which elements carry gravity loads versus lateral loads, and uncertainty about whether a wall is load-bearing.",
+  "source": "knowledge/pack/meridian-cards/g4-5-structural-frame-vs-load-bearing-wall.md"
+ },
+ {
+  "id": "g4-6-move-a-robot-arm-to-a-target-position",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Move a robot arm to a target position",
+  "problem": "The arm does not reach the intended position, or moves to the wrong place. Symptoms: joints move but end pose differs from target, or no motion at all after issuing the command.",
+  "source": "knowledge/pack/meridian-cards/g4-6-move-a-robot-arm-to-a-target-position.md"
+ },
+ {
+  "id": "g4-6-read-a-robot-sensor-value",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Read a robot sensor value",
+  "problem": "The app needs the current value of a robot sensor (temperature, distance, etc.) but does not know how to obtain it from the controller or device sensor stack.",
+  "source": "knowledge/pack/meridian-cards/g4-6-read-a-robot-sensor-value.md"
+ },
+ {
+  "id": "g4-6-run-a-steady-control-loop",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Run a steady control loop",
+  "problem": "A control loop runs at uneven or jittery intervals because Thread.sleep and System.nanoTime drift, or because the UI thread blocks. Symptoms: oscillation, instability, or the robot reacting late and unevenly. The user wants a fixed-rate loop that stays on schedule regardless of how long the work takes.",
+  "source": "knowledge/pack/meridian-cards/g4-6-run-a-steady-control-loop.md"
+ },
+ {
+  "id": "g4-6-stop-or-reset-a-robot-safely",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Stop or reset a robot safely",
+  "problem": "A robot is stopped or faulted and the user wants to stop it safely or get it working again. Symptoms: robot refuses to move, shows a fault code, or the teach pendant is in safe/limited mode.",
+  "source": "knowledge/pack/meridian-cards/g4-6-stop-or-reset-a-robot-safely.md"
+ },
+ {
+  "id": "g4-6-write-a-robot-state-machine",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Write a robot state machine",
+  "problem": "Robot control code grows into tangled if/else chains, makes it hard to add modes (e.g. stop on obstacle), and causes unexpected behavior when sensors or commands arrive out of order. The user wants a clear structure for switching between behaviors.",
+  "source": "knowledge/pack/meridian-cards/g4-6-write-a-robot-state-machine.md"
+ },
+ {
+  "id": "g4-7-battery-cycle-count",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Battery cycle count",
+  "problem": "Users want to know how many times a battery has been charged/discharged to judge remaining life, or why a phone shows degraded performance. Symptoms: battery health screens missing or showing only voltage/temperature, or no way to see cycles without root.",
+  "source": "knowledge/pack/meridian-cards/g4-7-battery-cycle-count.md"
+ },
+ {
+  "id": "g4-7-battery-units-and-capacity",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Battery units and capacity",
+  "problem": "The user sees different numbers (percentage, mAh, Wh) and assumes they should match or be interchangeable, which leads to wrong estimates of runtime or mismatched charger/battery specs.",
+  "source": "knowledge/pack/meridian-cards/g4-7-battery-units-and-capacity.md"
+ },
+ {
+  "id": "g4-7-check-battery-health-on-android",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Check battery health on Android",
+  "problem": "Users want to know if the battery is still holding charge or has degraded, but the status icon and settings screen do not show a health percentage.",
+  "source": "knowledge/pack/meridian-cards/g4-7-check-battery-health-on-android.md"
+ },
+ {
+  "id": "g4-7-reduce-background-activity",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Reduce background activity",
+  "problem": "The phone drains battery quickly while idle or overnight because apps keep running background services, syncing, and refreshing. Symptoms include hot battery, frequent charging, and apps launching or syncing when you are not using them.",
+  "source": "knowledge/pack/meridian-cards/g4-7-reduce-background-activity.md"
+ },
+ {
+  "id": "g4-7-turn-on-battery-saver",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Turn on Battery Saver",
+  "problem": "Battery drains fast or the phone shuts down unexpectedly, so the user wants to extend runtime and reduce background power use. Symptoms: high drain, unexpected shutdown, throttled performance, or no obvious power-saving option in settings.",
+  "source": "knowledge/pack/meridian-cards/g4-7-turn-on-battery-saver.md"
+ },
+ {
+  "id": "g6-1-what-is-cognitive-science",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "What is cognitive science?",
+  "problem": "The user wants a clear definition and the boundary between cognitive science and psychology, often because a course, job, or research area mentions both and the terms are used loosely.",
+  "source": "knowledge/pack/meridian-cards/g6-1-what-is-cognitive-science.md"
+ },
+ {
+  "id": "g6-2-sociology-vs-anthropology",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Sociology vs. anthropology",
+  "problem": "The user wants to know how the two disciplines differ so they can choose one for study, research, or a career, or to understand a text that uses one term loosely.",
+  "source": "knowledge/pack/meridian-cards/g6-2-sociology-vs-anthropology.md"
+ },
+ {
+  "id": "g6-4-check-your-representatives-and-legislation",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Check your representatives and legislation",
+  "problem": "You do not know who your elected officials are or which bills are being debated in your legislature. Symptoms: search engines give outdated or mixed-up results, or official pages are hard to read on a phone.",
+  "source": "knowledge/pack/meridian-cards/g6-4-check-your-representatives-and-legislation.md"
+ },
+ {
+  "id": "g6-4-republic-vs-democracy",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Republic vs. democracy",
+  "problem": "Users see 'republic' and 'democracy' used as synonyms in political debate, which makes it hard to tell whether a claim is about representation, majority rule, or constitutional protection of minorities.",
+  "source": "knowledge/pack/meridian-cards/g6-4-republic-vs-democracy.md"
+ },
+ {
+  "id": "g6-5-outcome-vs-objective-vs-competency",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Outcome vs objective vs competency",
+  "problem": "Users mix the three terms when writing curricula, assessments or AI prompts, producing vague goals that cannot be measured or graded.",
+  "source": "knowledge/pack/meridian-cards/g6-5-outcome-vs-objective-vs-competency.md"
+ },
+ {
+  "id": "g6-5-verify-a-course-s-learning-claims",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Verify a course's learning claims",
+  "problem": "A course or training program advertises skills or knowledge it may not actually deliver, so the learner wastes time and money. Symptoms include vague outcomes, no assessment, no instructor credentials, and reviews that repeat the same complaints.",
+  "source": "knowledge/pack/meridian-cards/g6-5-verify-a-course-s-learning-claims.md"
+ },
+ {
+  "id": "g6-7-citation-styles-and-source-credibility",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Citation styles and source credibility",
+  "problem": "Users want to format references correctly and avoid citing unreliable material.",
+  "source": "knowledge/pack/meridian-cards/g6-7-citation-styles-and-source-credibility.md"
+ },
+ {
+  "id": "g6-7-format-citations-in-a-style",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Format citations in a style",
+  "problem": "A user needs a bibliography or in-text citations in a specific style (APA, MLA, Chicago, etc.) and does not want to format them by hand.",
+  "source": "knowledge/pack/meridian-cards/g6-7-format-citations-in-a-style.md"
+ },
+ {
+  "id": "g7-1-ethics-vs-morality",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Ethics vs. Morality",
+  "problem": "The two words are often used interchangeably, which causes confusion when discussing personal values versus professional or philosophical standards.",
+  "source": "knowledge/pack/meridian-cards/g7-1-ethics-vs-morality.md"
+ },
+ {
+  "id": "g7-1-moral-relativism",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Moral Relativism",
+  "problem": "The user wants a clear definition of moral relativism and may be confused by how it is used in philosophy, ethics, or everyday argument.",
+  "source": "knowledge/pack/meridian-cards/g7-1-moral-relativism.md"
+ },
+ {
+  "id": "g7-2-radiocarbon-dating-basics",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Radiocarbon dating basics",
+  "problem": "Users want to interpret a radiocarbon age and decide whether it is trustworthy, often after reading a headline number.",
+  "source": "knowledge/pack/meridian-cards/g7-2-radiocarbon-dating-basics.md"
+ },
+ {
+  "id": "g7-3-heresy-schism-apostasy",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Heresy, schism, apostasy",
+  "problem": "The user wants to distinguish three theological and historical terms that are often used interchangeably, especially when reading about church history or religious conflict.",
+  "source": "knowledge/pack/meridian-cards/g7-3-heresy-schism-apostasy.md"
+ },
+ {
+  "id": "g7-4-identify-a-language-and-script",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Identify a language and script",
+  "problem": "You have a text file or string and need to know its language, writing system (e.g. Latin, Cyrillic, Arabic, Devanagari), and byte encoding (UTF-8, UTF-16, etc.) before processing it.",
+  "source": "knowledge/pack/meridian-cards/g7-4-identify-a-language-and-script.md"
+ },
+ {
+  "id": "g7-4-language-family-vs-tree",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Language family vs. tree",
+  "problem": "The user wants to distinguish the concepts and recognize when a source is using 'family' versus 'tree' (or 'phylogeny', 'branch', 'node', 'leaf'). Symptoms: confusion between a named grouping and a diagrammatic model; treating a tree as if it were just another family name.",
+  "source": "knowledge/pack/meridian-cards/g7-4-language-family-vs-tree.md"
+ },
+ {
+  "id": "g7-5-close-reading-the-basic-method",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Close reading: the basic method",
+  "problem": "The user wants to analyse a poem or short story in detail but does not know how to move beyond summary, or their reading stays vague and unsupported.",
+  "source": "knowledge/pack/meridian-cards/g7-5-close-reading-the-basic-method.md"
+ },
+ {
+  "id": "g7-5-extract-text-from-a-scanned-literary-pdf",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Extract text from a scanned literary PDF",
+  "problem": "The PDF is image-based (scanned), so copy/paste and search return nothing. Symptoms: selecting text yields blank or garbled output, and pdftotext prints empty pages.",
+  "source": "knowledge/pack/meridian-cards/g7-5-extract-text-from-a-scanned-literary-pdf.md"
+ },
+ {
+  "id": "g8-2-bluetooth-audio-profiles",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Bluetooth audio profiles",
+  "problem": "A user connects a Bluetooth speaker or headphones and audio does not play, or only call audio works, or they cannot tell which profile is active. Symptoms: no sound from music apps, sound only during calls, or audio dropping/low quality.",
+  "source": "knowledge/pack/meridian-cards/g8-2-bluetooth-audio-profiles.md"
+ },
+ {
+  "id": "g8-2-route-music-to-bluetooth-audio",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Route music to Bluetooth audio",
+  "problem": "Music plays through the phone earpiece or wired headset while a Bluetooth speaker is paired. Symptoms: Bluetooth device is connected but no sound, or sound stays on the phone speaker.",
+  "source": "knowledge/pack/meridian-cards/g8-2-route-music-to-bluetooth-audio.md"
+ },
+ {
+  "id": "g8-3-film-festivals-what-they-are",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Film festivals: what they are",
+  "problem": "The user wants to know what a film festival is and how to locate one close to their location.",
+  "source": "knowledge/pack/meridian-cards/g8-3-film-festivals-what-they-are.md"
+ },
+ {
+  "id": "g8-3-watch-a-film-for-free-legally",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Watch a film for free, legally",
+  "problem": "The user wants to watch a film or show without paying, but most apps require a subscription or purchase. They may be tempted by pirated sources, which are illegal and risky.",
+  "source": "knowledge/pack/meridian-cards/g8-3-watch-a-film-for-free-legally.md"
+ },
+ {
+  "id": "g8-4-check-if-a-game-is-gpu-bound",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Check if a game is GPU-bound",
+  "problem": "A user wants to know whether a game is limited by the GPU or by the CPU, so they can decide whether to lower graphics settings, raise the resolution, or optimize the app. Symptoms: stutter, low FPS, high temperature, or the frame rate not improving after a graphics change.",
+  "source": "knowledge/pack/meridian-cards/g8-4-check-if-a-game-is-gpu-bound.md"
+ },
+ {
+  "id": "g8-4-debug-phone-game-stutters",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Debug phone game stutters",
+  "problem": "Game freezes or stutters after a while; user sees dropped frames, stutter, or the app freezing. symptoms: janky motion, frame drops, high temperature, app unresponsive.",
+  "source": "knowledge/pack/meridian-cards/g8-4-debug-phone-game-stutters.md"
+ },
+ {
+  "id": "g8-5-knife-care-and-safe-cutting",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Knife care and safe cutting",
+  "problem": "Dull knives slip off the cutting board, tear food, damage cookware, and cause injuries; unsafe storage or cutting habits also lead to accidents.",
+  "source": "knowledge/pack/meridian-cards/g8-5-knife-care-and-safe-cutting.md"
+ },
+ {
+  "id": "g8-5-knife-types-and-when-to-use-them",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Knife types and when to use them",
+  "problem": "Buying the wrong knife makes cooking slower and can damage food or blades; users often confuse sizes and edge styles.",
+  "source": "knowledge/pack/meridian-cards/g8-5-knife-types-and-when-to-use-them.md"
+ },
+ {
+  "id": "g9-1-business-model-canvas-in-9-1",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Business Model Canvas in 9.1",
+  "problem": "Entrepreneurs and product owners want a quick, shared picture of how an app or service makes money, but they often start with features or code instead of value and customers.",
+  "source": "knowledge/pack/meridian-cards/g9-1-business-model-canvas-in-9-1.md"
+ },
+ {
+  "id": "g9-1-checking-a-revenue-model",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Checking a revenue model",
+  "problem": "Users ask before building or marketing, so they want a quick reality check, not a forecast. Symptoms: no numbers, no pricing, no cost estimates, and no plan for churn or refunds.",
+  "source": "knowledge/pack/meridian-cards/g9-1-checking-a-revenue-model.md"
+ },
+ {
+  "id": "g9-2-measuring-card-value",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Measuring card value",
+  "problem": "The user wants to justify keeping or prioritizing a card, or to show its benefit to a team. They may be unsure what to count, or they see no measurable change after using it.",
+  "source": "knowledge/pack/meridian-cards/g9-2-measuring-card-value.md"
+ },
+ {
+  "id": "g9-2-verifying-card-value",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Verifying card value",
+  "problem": "Users install or enable cards and cannot tell whether they change what they can do, so they keep unused cards and miss the ones that matter.",
+  "source": "knowledge/pack/meridian-cards/g9-2-verifying-card-value.md"
+ },
+ {
+  "id": "g9-3-risk-register-for-meridian",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "reference",
+  "title": "Risk register for Meridian",
+  "problem": "Users deploy Meridian on phones and PCs without a written record of what can fail, so risks are forgotten, duplicated or unowned. Symptoms include repeated outages, unexplained model failures, security gaps after a root change, or no one knowing which risk was already accepted.",
+  "source": "knowledge/pack/meridian-cards/g9-3-risk-register-for-meridian.md"
+ },
+ {
   "id": "h01-honor-magicpad3-sm8650-arb",
   "status": "inbox",
   "category": "meridian-app",
@@ -986,7 +2012,7 @@
   "category": "meridian-app",
   "area": "coding",
   "title": "K10. C++: memory from new is never freed",
-  "problem": "Every new needs a matching delete (or delete[] for arrays). Without it each call keeps its memory.",
+  "problem": "Every new needs a matching delete (or delete[] for arrays). Without it each call keeps its memory. Symptoms: memory use grows the longer the program runs.",
   "source": "knowledge/pack/meridian-cards/k10-cpp-new-without-delete.md"
  },
  {
@@ -1580,7 +2606,7 @@
   "category": "meridian-app",
   "area": "reference",
   "title": "What an LED needs to light safely",
-  "problem": "Why an LED (light-emitting diode) needs correct polarity and a current-limiting resistor to light without burning out.",
+  "problem": "Connecting an LED directly across a voltage source above its forward voltage causes runaway current that destroys it immediately; inserting it backward keeps it dark.",
   "source": "knowledge/pack/meridian-cards/n42-what-an-led-needs-to-light-safely.md"
  },
  {
@@ -2255,7 +3281,7 @@
   "category": "meridian-app",
   "area": "termux",
   "title": "How to access phone storage from Termux",
-  "problem": "You want to read, copy, or save files between Termux and your phone's shared Downloads, Documents, or Pictures folders.",
+  "problem": "You want to read, copy, or save files between Termux and your phone's shared Downloads, Documents, or Pictures folders; ls ~/storage/downloads may show Permission denied.",
   "source": "knowledge/pack/meridian-cards/n56-how-to-access-phone-storage-from-termux.md"
  },
  {
@@ -2408,7 +3434,7 @@
   "category": "meridian-app",
   "area": "termux",
   "title": "How to use Termux with a hardware keyboard",
-  "problem": "How to configure and use special keys (Ctrl, Alt, Esc, function keys) when typing in Termux with a Bluetooth or USB hardware keyboard.",
+  "problem": "Android intercepts certain keys globally—for example, Esc often acts as Android's Back button instead of sending Escape to Vim or Nano.",
   "source": "knowledge/pack/meridian-cards/n56-how-to-use-termux-with-a-hardware-keyboard.md"
  },
  {
@@ -2867,7 +3893,7 @@
   "category": "meridian-app",
   "area": "termux",
   "title": "O01. OnePlus 13 PJZ110 (ColorOS 17) — abl blocks Fastboot, restore with 16.0.10.600 abl",
-  "problem": "After ColorOS / OxygenOS 17, normal bootloader Fastboot is gone. Only FastbootD works. Need to restore Fastboot or flash safely.",
+  "problem": "After ColorOS / OxygenOS 17, normal bootloader Fastboot is gone; only FastbootD works. adb reboot bootloader shows FASTBOOT briefly then reboots; FastbootD (adb reboot fastboot) still answers. 17 abl is the blocker.",
   "source": "knowledge/pack/meridian-cards/o01-oneplus13-pjz110-coloros17-abl.md"
  },
  {

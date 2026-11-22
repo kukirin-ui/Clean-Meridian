@@ -1,0 +1,11 @@
+# What encryption in transit vs at rest is
+- **Kind:** reference
+- **Branch:** 5.8 Telecommunications
+- **Problem:** What the difference is between encryption in transit and encryption at rest, and why systems need both.
+- **Explanation:** **Encryption in transit** scrambles data while it travels across a network between your device and a server—typically using TLS (HTTPS)—preventing anyone on public Wi-Fi or an ISP network from reading or modifying packets. **Encryption at rest** scrambles stored data on a hard drive, SSD, phone, or cloud storage bucket—using algorithms such as AES-256—so that a thief who physically steals the drive or reads raw disk blocks cannot extract files without the decryption key. End-to-end encryption (E2EE) goes further by ensuring only the sender and recipient hold keys, not even the service provider.
+- **Example:** Full-disk encryption (BitLocker or FileVault) protects your laptop's files at rest if stolen, while HTTPS protects your browser session in transit over cafe Wi-Fi.
+- **Common mistakes:** Assuming that because a website uses HTTPS (in transit), its database is encrypted at rest—or assuming cloud storage encrypted at rest is end-to-end encrypted if the provider holds the keys.
+- **Check yourself:** Which type of encryption protects files on a stolen laptop hard drive? (Encryption at rest)
+- **Sources:** NIST SP 800-111, "Guide to Storage Encryption Technologies for End User Devices", https://csrc.nist.gov/pubs/sp/800/111/final, 2007; IETF RFC 8446, "TLS 1.3", https://www.rfc-editor.org/rfc/rfc8446, 2018.
+- **As of:** 2026-11
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line

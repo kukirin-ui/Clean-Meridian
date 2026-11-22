@@ -1,0 +1,11 @@
+# How pipes and redirection work in Linux
+- **Kind:** reference
+- **Branch:** 5.9 Cybersecurity (defense-first, authorized offense)
+- **Problem:** How `|`, `>`, `>>`, `<`, and `2>&1` connect command input, standard output, and error streams.
+- **Explanation:** Every Linux process opens three standard file descriptors: **`0` (`stdin`)** for input, **`1` (`stdout`)** for normal output, and **`2` (`stderr`)** for diagnostic errors. The **pipe (`cmd1 | cmd2`)** connects `cmd1`'s `stdout` directly into `cmd2`'s `stdin` in memory without temporary files. **Redirection** sends streams to files: `> file` overwrites `file` with `stdout`, `>> file` appends `stdout` to `file`, `< file` reads `stdin` from `file`, `2> err.log` saves `stderr`, and `> all.log 2>&1` merges both `stdout` and `stderr` into `all.log`.
+- **Example:** `grep -i "error" /var/log/syslog | sort | uniq -c > summary.txt` filters error lines, sorts them, counts duplicates, and writes the result to `summary.txt`.
+- **Common mistakes:** Writing `cat file.txt > file.txt` to filter a file in place—the shell truncates `file.txt` to 0 bytes before `cat` even reads it.
+- **Check yourself:** Which redirection operator appends standard output to a file without overwriting existing contents? (`>>`)
+- **Sources:** GNU Bash Reference Manual, "Redirections" and "Pipelines", https://www.gnu.org/software/bash/manual/bash.html#Redirections, 2026.
+- **As of:** 2026-11
+- **Source check:** not confirmed: the site blocks automated browsers, so the link could not be opened on 2026-11-15 (not known to be dead)

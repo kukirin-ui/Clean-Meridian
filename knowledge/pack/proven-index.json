@@ -14,7 +14,7 @@
   "category": "01-local-ai",
   "area": "localai",
   "title": "R10. llama-server: don't pay prefill twice (prompt cache)",
-  "problem": "- Symptoms: every turn waits the same long time before generating. - Steps: 1) use llama-server (cache_prompt is on by default; --cache-prompt). 2) keep system prompt + tool block a byte-identical prefix. 3) check timings.cache_n vs prom",
+  "problem": "Long prompts on phones/Pi cost seconds before the first token (e.g. 4K ctx at 900 t/s = 4.5s). Every turn waits the same long time before generating.",
   "source": "app-knowledge/recipes/categories/01-local-ai/r10-llama-server-prompt-cache-skip-prefill.md"
  },
  {
@@ -104,7 +104,7 @@
   "category": "02-termux-android",
   "area": "termux",
   "title": "D01. Termux broken after Android 17 update (LD_LIBRARY_PATH in ~/.bashrc)",
-  "problem": "Termux won't start properly or commands fail after the Android 17 update.",
+  "problem": "Termux won't start properly or commands fail after the Android 17 update; the session exits right away, or you get CANNOT LINK EXECUTABLE ... library \"...\" not found errors, usually caused by an export LD_LIBRARY_PATH=/vendor/lib64 line in ~/.bashrc left over from OpenCL setup.",
   "source": "app-knowledge/recipes/categories/02-termux-android/d01-termux-broken-after-android-17-ld-library-path.md"
  },
  {
@@ -185,7 +185,7 @@
   "category": "02-termux-android",
   "area": "termux",
   "title": "R6. Keeping Termux daemons and cron alive 24/7",
-  "problem": "Termux jobs die silently.",
+  "problem": "Termux jobs die silently. Symptoms: [Process completed (signal 9)], cron stops running, or the server disappears after the screen locks.",
   "source": "app-knowledge/recipes/categories/02-termux-android/r6-keeping-termux-daemons-and-cron-alive-24-7.md"
  },
  {
@@ -230,7 +230,7 @@
   "category": "03-root-roms-recovery",
   "area": "android",
   "title": "D04. Magisk on fastboot phones (Moto, Pixel, OnePlus): patch boot/init_boot from the exact matching firmware",
-  "problem": "a patched image from another build bootloops, or a flash fails with \"no such file\".",
+  "problem": "A patched image from another build bootloops, or a flash fails with \"no such file\".",
   "source": "app-knowledge/recipes/categories/03-root-roms-recovery/d04-magisk-patch-exact-matching-boot-init-boot.md"
  },
  {
@@ -302,7 +302,7 @@
   "category": "03-root-roms-recovery",
   "area": "android",
   "title": "R11. Relocking the bootloader with LineageOS on a Pixel",
-  "problem": "- Symptoms: official LineageOS + relock = won't boot / unusable. - Steps: 1) build LineageOS yourself, signed with your own keys (keys.sh, WITH_AVB := true). 2) avbtool extract_public_key --key key.pem --output pkmd.bin 3) while unlocked:",
+  "problem": "5.6 Termux and Android Linux",
   "source": "app-knowledge/recipes/categories/03-root-roms-recovery/r11-relock-lineageos-pixel-avb-custom-key.md"
  },
  {
@@ -338,7 +338,7 @@
   "category": "03-root-roms-recovery",
   "area": "android",
   "title": "R8. Motorola bootloop: getting into recovery",
-  "problem": "1. With the phone off, hold Power + Vol Down until the fastboot menu shows.",
+  "problem": "Motorola R8 bootloop; the phone cannot boot normally and must be gotten into recovery.",
   "source": "app-knowledge/recipes/categories/03-root-roms-recovery/r8-motorola-bootloop-getting-into-recovery.md"
  },
  {
@@ -437,7 +437,7 @@
   "category": "04-windows-pc-repair",
   "area": "windows",
   "title": "R4. Windows BSOD 0xC0000221 (STATUS_IMAGE_CHECKSUM_MISMATCH)",
-  "problem": "Windows keeps crashing with 0xC0000221.",
+  "problem": "Windows keeps crashing with 0xC0000221; repeated BSOD mentioning STATUS_IMAGE_CHECKSUM_MISMATCH, often after driver or disk faults.",
   "source": "app-knowledge/recipes/categories/04-windows-pc-repair/r4-windows-bsod-0xc0000221-status-image-checksum-mism.md"
  },
  {
@@ -446,7 +446,7 @@
   "category": "05-selfhost-networking",
   "area": "localai",
   "title": "R3. Open WebUI connected to Ollama on another PC",
-  "problem": "Open WebUI (or a phone browser/app) can't reach Ollama running on a different machine.",
+  "problem": "Open WebUI (or a phone browser/app) can't reach Ollama running on a different machine; connection refused / \"Ollama version\" errors; works on the host PC but not from laptop or Android.",
   "source": "app-knowledge/recipes/categories/05-selfhost-networking/r3-open-webui-connected-to-ollama-on-another-pc.md"
  },
  {
@@ -473,7 +473,7 @@
   "category": "06-mobile-everyday",
   "area": "android",
   "title": "D15. Android mirrored Settings: disable Force RTL layout direction",
-  "problem": "An otherwise working Settings screen is mirrored.",
+  "problem": "An otherwise working Settings screen is mirrored: back arrow on the right and right-aligned layout after Developer options changes.",
   "source": "app-knowledge/recipes/categories/06-mobile-everyday/d15-android-settings-force-rtl-off.md"
  },
  {
@@ -509,7 +509,7 @@
   "category": "06-mobile-everyday",
   "area": "android",
   "title": "R5. WhatsApp from Android to iPhone",
-  "problem": "you want to move WhatsApp chats to an iPhone that's already set up.",
+  "problem": "You want to move WhatsApp chats to an iPhone that's already set up.",
   "source": "app-knowledge/recipes/categories/06-mobile-everyday/r5-whatsapp-from-android-to-iphone.md"
  },
  {

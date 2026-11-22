@@ -1,0 +1,11 @@
+# What git fetch, pull, and push do
+- **Kind:** reference
+- **Branch:** 5.2 Statistics, probability, and data science
+- **Problem:** How `git fetch`, `git pull`, and `git push` synchronize commits between your local repository and a remote such as `origin`.
+- **Explanation:** **`git fetch`** downloads new commits, branches, and tags from a remote repository into your local remote-tracking branches (such as `origin/main`) without modifying your working files or local branches. **`git pull`** is a shortcut that runs `git fetch` followed immediately by `git merge` (or `git rebase` if configured) to integrate those remote commits into your current local branch. **`git push`** uploads your local committed snapshots to the remote branch so others can see them. Uncommitted edits are never transferred by `push` or `pull`.
+- **Example:** Running `git fetch origin` followed by `git log HEAD..origin/main` lets you inspect incoming changes before merging them with `git pull`.
+- **Common mistakes:** Running `git push` before committing staged files, or force-pushing (`git push --force`) to a shared branch and overwriting teammates' commits.
+- **Check yourself:** Which command downloads remote updates without altering your current working directory? (`git fetch`)
+- **Sources:** Git Documentation, `git-fetch(1)`, `git-pull(1)`, and `git-push(1)`, https://git-scm.com/docs/git-pull, 2026.
+- **As of:** 2026-11
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line

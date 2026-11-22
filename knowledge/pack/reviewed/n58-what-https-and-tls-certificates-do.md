@@ -1,0 +1,11 @@
+# What HTTPS and TLS certificates do
+- **Kind:** reference
+- **Branch:** 5.8 Telecommunications
+- **Problem:** What HTTPS and TLS digital certificates guarantee when you visit a website.
+- **Explanation:** HTTPS wraps HTTP traffic inside Transport Layer Security (TLS). It provides three guarantees: **encryption** (eavesdroppers cannot read passwords or pages), **integrity** (routers cannot silently inject ads or malware into traffic), and **server authentication** via an X.509 digital certificate. During the TLS handshake, the server proves it controls the private key matching a certificate signed by a trusted Certificate Authority (CA) for that exact domain name. HTTPS protects the connection between you and the server, though it does not guarantee the website itself is honest or free of scams.
+- **Example:** When you visit `https://github.com`, your browser checks that the certificate is unexpired, covers `github.com`, and chains up to a trusted root CA before sending your session cookie.
+- **Common mistakes:** Clicking through browser certificate warnings on public Wi-Fi, which allows an active man-in-the-middle attacker to intercept encrypted traffic.
+- **Check yourself:** Does HTTPS prevent a malicious website owner from scamming you once you submit your credit card to their server? (No, HTTPS only secures the channel to that domain)
+- **Sources:** IETF RFC 8446, "The Transport Layer Security (TLS) Protocol Version 1.3", https://www.rfc-editor.org/rfc/rfc8446, 2018.
+- **As of:** 2026-11
+- **Source check:** links opened in a browser on 2026-11-15 and no mismatch with the card was found; the card was not fact-checked line by line
