@@ -158,6 +158,13 @@
     adopt: function () { return "{\"ok\":false,\"err\":\"Meridian Chat is not installed.\"}"; },
     setSeat: function () { return "{\"ok\":true}"; }
   });
+  /* 3.0.00: this app's internet switch (shared/java/port/Net.java). Default: on, Core's master switch on. */
+  var netOn = true;
+  wrap("MeridianNet", {
+    state: function () { return JSON.stringify({ app: netOn, master: true, online: netOn }); },
+    set: function (on) { netOn = !!on; return JSON.stringify({ app: netOn, master: true, online: netOn }); },
+    probe: function () { return JSON.stringify({ reached: false, ms: 3000, why: "network is unreachable (test)" }); }
+  });
   wrap("NC", {
     device: function () { return JSON.stringify(phoneFacts); },
     health: function () { return "0"; },

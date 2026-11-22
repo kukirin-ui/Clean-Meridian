@@ -33,7 +33,7 @@ const APPS = {
 const SNAP = () => {
   const ls = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); ls.push(k + "=" + localStorage.getItem(k)); }
   const root = document.getElementById("app") || document.body;
-  return { html: root.innerHTML.length + ":" + root.innerHTML.replace(/\d{1,2}:\d{2}( [AP]M)?/g, "").slice(0, 200000), calls: (window.__mf ? window.__mf.calls.length : 0), ls: ls.join("\n"), dlg: !!document.querySelector(".mf-dlg, .mf-back, .mf-yes, #mport, #mkb, .sheet:not([hidden])"), toast: (document.querySelector("#toast, .toast, .mf-toast") || {}).textContent || "" };
+  return { html: root.innerHTML.length + ":" + root.innerHTML.replace(/\d{1,2}:\d{2}( [AP]M)?/g, "").slice(0, 200000), calls: (window.__mf ? window.__mf.calls.length : 0), ls: ls.join("\n"), dlg: !!document.querySelector(".mf-dlg, .mf-back, .mf-yes, #mport, #mkb, .sheet:not([hidden]), #mfam-lic"), toast: (document.querySelector("#toast, .toast, .mf-toast") || {}).textContent || "" };
 };
 if (ONLY && !APPS[ONLY]) { console.log("FAIL unknown app " + ONLY + " (" + Object.keys(APPS).join(", ") + ")"); process.exit(1); }
 if (PAGES) for (const n of PAGES) if (!APPS[ONLY].some(x => x[0] === n)) { console.log("FAIL unknown page " + n + " in " + ONLY); process.exit(1); }

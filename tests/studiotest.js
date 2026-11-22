@@ -51,7 +51,8 @@ const FAKES = () => {
     }
   });
   /* a Brave key the server refuses, and a prior that makes Brave the first try: the fall-through is then certain */
-  if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.setItem("nc-studio", JSON.stringify({ mode: "IDLE", brave: "bad-key", arms: { "search:brave": { a: 400, b: 1, n: 400 } } })); }
+  /* seeded once, on the first load only: a reload keeps what the test stored (sessionStorage did not always survive it) */
+  if (!localStorage.getItem("nc-studio")) { localStorage.setItem("nc-studio", JSON.stringify({ mode: "IDLE", brave: "bad-key", arms: { "search:brave": { a: 400, b: 1, n: 400 } } })); }
 };
 
 (async () => {
@@ -80,11 +81,18 @@ const FAKES = () => {
   /* the chain follows the arms: a provider that keeps failing falls behind (after the searches above have settled, so none
      of them saves its own arms over these) */
   await p.waitForTimeout(1500);
-  await p.evaluate(() => {
-    const s = JSON.parse(localStorage.getItem("nc-studio")); s.arms["search:brave"] = { a: 1, b: 20, n: 20 }; s.arms["search:ddg"] = { a: 20, b: 1, n: 20 }; localStorage.setItem("nc-studio", JSON.stringify(s));
-    return null;
-  });
-  await p.reload(); await p.waitForFunction(() => window.NcStudio && NcStudio.chain, null, { timeout: 15000 });
+  /* Chromium can lose file:// localStorage across a quick reload (the write is not flushed yet): the arms are stored again
+     until the reloaded page has them */
+  for (let t = 0; t < 5; t++) {
+    await p.evaluate(() => {
+      const s = JSON.parse(localStorage.getItem("nc-studio") || "{}"); s.arms = s.arms || {}; s.brave = "bad-key";
+      s.arms["search:brave"] = { a: 1, b: 20, n: 20 }; s.arms["search:ddg"] = { a: 20, b: 1, n: 20 }; localStorage.setItem("nc-studio", JSON.stringify(s));
+      return null;
+    });
+    await p.waitForTimeout(300);
+    await p.reload(); await p.waitForFunction(() => window.NcStudio && NcStudio.chain, null, { timeout: 15000 });
+    if (await p.evaluate(() => /"search:ddg":\{"a":20/.test(localStorage.getItem("nc-studio") || ""))) break;
+  }
   const c = await p.evaluate(() => { const c = {}; for (let i = 0; i < 400; i++) { const k = NcStudio.chain()[0]; c[k] = (c[k] || 0) + 1; } return c; });
   ok((c.ddg || 0) > 380, "the chain follows the measured arms: DuckDuckGo first, Brave behind", JSON.stringify(c));
 

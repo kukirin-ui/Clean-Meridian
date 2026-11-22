@@ -74,7 +74,7 @@ const PHONE = () => {
 
   /* 2. settings */
   await p.evaluate(() => go("settings")); await W();
-  ok(await p.evaluate(() => document.querySelectorAll(".mfam-sw > button").length === 7 && document.querySelectorAll(".mfam-g").length === 2), "Settings: Look and Feel, seven colour dots");
+  ok(await p.evaluate(() => document.querySelectorAll(".mfam-sw > button").length === 7 && document.querySelectorAll(".mfam-g").length === 3), "Settings: Look, Feel and Internet, seven colour dots");
   await click('.mfam-sw [data-mfam-v="violet"]'); await click('[data-mfam-k="theme"][data-mfam-v="light"]');
   ok(await p.evaluate(() => prefs.accent === "violet" && document.querySelector(".mfam-sw .on").getAttribute("data-mfam-v") === "violet" && document.documentElement.getAttribute("data-theme") === "light"), "accent and theme apply at once");
   ok(await p.evaluate(() => !document.querySelector('[data-mfam-k="lang"]')), "English only: Settings has no language row");

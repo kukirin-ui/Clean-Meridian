@@ -72,7 +72,7 @@ const SCRIMS = ".mf-veil,.mcs-veil,#mshell-veil,.x-dim,.x-dim2";
       return { rows: Array.from(m.querySelectorAll(".mfam-r")).map(r => r.querySelector(".k").textContent + ": " + Array.from(r.querySelectorAll("button")).map(x => x.getAttribute("data-mfam-v") || x.getAttribute("data-mfx-level") || x.textContent.trim()).join(",")),
         art: /Background theme/.test(document.body.innerText) || !!document.querySelector("[data-mfx-art]") };
     });
-    ok(sets[app] && sets[app].rows.length === 8 && !sets[app].art && !errs.length, app + " Settings: the family part (8 rows), no Background theme", sets[app] ? sets[app].rows.map(r => r.split(":")[0]).join(", ") : errs.join(" | "));
+    ok(sets[app] && sets[app].rows.length === 10 && !sets[app].art && !errs.length, app + " Settings: the family part (10 rows: Look, Feel and Internet), no Background theme", sets[app] ? sets[app].rows.map(r => r.split(":")[0]).join(", ") : errs.join(" | "));
     await p.close();
   }
   const base = JSON.stringify((sets.www_gaming || {}).rows);
