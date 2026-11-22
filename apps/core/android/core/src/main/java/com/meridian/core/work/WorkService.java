@@ -332,9 +332,13 @@ public class WorkService extends Service {
     private void unask(String app, String id) {
         try { ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).cancel(gateNote(app, id)); } catch (Throwable ignored) { }
     }
+    /* Each PendingIntent gets its own request code. Codes from hashCode() could be shared by two jobs, and FLAG_UPDATE_CURRENT
+       would then move one job's extras onto the other's button or Termux result. The start is random, so codes still held by
+       Android from before a restart are not met again. */
+    private static final java.util.concurrent.atomic.AtomicInteger REQ = new java.util.concurrent.atomic.AtomicInteger(new SecureRandom().nextInt());
     private PendingIntent gatePi(String app, String id, String answer) {
         Intent i = new Intent(this, GateAction.class).putExtra("app", app).putExtra("id", id).putExtra("answer", answer);
-        return PendingIntent.getBroadcast(this, (app + id + answer).hashCode(), i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        return PendingIntent.getBroadcast(this, REQ.getAndIncrement(), i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
     /** GateAction's way in (Core's own notification only: not a WorkService kind, so no app can allow its own job) */
     static void answer(String app, String id, boolean allow) { WorkService s = self; if (s != null) s.gateAnswer(app, id, allow); }
@@ -389,7 +393,7 @@ public class WorkService extends Service {
     private void termuxStart(String app, String id, String script) {
         try {
             Intent done = new Intent(this, TermuxDone.class).putExtra("app", app).putExtra("id", id);
-            PendingIntent pi = PendingIntent.getBroadcast(this, (app + id).hashCode(), done, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
+            PendingIntent pi = PendingIntent.getBroadcast(this, REQ.getAndIncrement(), done, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
             Intent run = new Intent("com.termux.RUN_COMMAND").setClassName("com.termux", "com.termux.app.RunCommandService")
                 .putExtra("com.termux.RUN_COMMAND_PATH", "/data/data/com.termux/files/usr/bin/bash")
                 .putExtra("com.termux.RUN_COMMAND_ARGUMENTS", new String[] { "-c", script })

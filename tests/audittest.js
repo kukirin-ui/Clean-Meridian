@@ -1,7 +1,7 @@
-/* The 3.0.00 audit fixes (R2-R4; R1 is NcNetTest.java).
+/* The 3.0.00 audit fixes (R2-R5; R1 is NcNetTest.java).
    R2: Chat, Gaming, Parallel and NullCloud allow only their own scripts: every inline block of the assembled page runs (its
        hash is in the policy), nothing is refused, and a script injected into the page does not run.
-   R3: Core's page has no file access.  R4: Core's MainActivity is not exported.
+   R3: Core's page has no file access.  R4: Core's MainActivity is not exported.  R5: no PendingIntent code from hashCode().
    node tests/audittest.js      (after python3 tools/assemble.py; needs the Node playwright package) */
 const fs = require("fs");
 const path = require("path");
@@ -41,6 +41,9 @@ const rd = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
   const man = rd("apps/core/android/core/src/main/AndroidManifest.xml");
   ok(/android:name="app\.meridian\.core\.MainActivity"\s+android:exported="false"/.test(man), "R4: Core's MainActivity is not exported");
   ok(/android:name="app\.meridian\.core\.OpenPairing"[\s\S]{0,200}android:permission="com\.meridian\.permission\.FAMILY_PREFS"/.test(man), "R4: family apps still open pairing through the guarded alias");
+  const work = rd("apps/core/android/core/src/main/java/com/meridian/core/work/WorkService.java");
+  ok(!/getBroadcast\(this, \([^)]*\)\.hashCode\(\)/.test(work) && (work.match(/getBroadcast\(this, REQ\.getAndIncrement\(\)/g) || []).length === 2, "R5: each PendingIntent has its own request code");
+
   console.log(fails ? fails + " FAILED" : "all ok");
   process.exit(fails ? 1 : 0);
 })();
