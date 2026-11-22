@@ -75,7 +75,10 @@ const wf = rd(".github/workflows/build.yml");
 /* isolation (step 1): each app builds in its own matrix job, so one broken app leaves the others' APKs; one merged artifact */
 ok(/:core:assembleRelease/.test(wf) && /app:\s*\[\s*chat,\s*gaming,\s*parallel,\s*nullcloud\s*\]/.test(wf) && /fail-fast:\s*false/.test(wf)
   && /sh tools\/build-app\.sh "\$\{\{ matrix\.app \}\}"/.test(wf) && /upload-artifact\/merge@/.test(wf) && /name:\s*meridian-unsigned/.test(wf), "the workflow builds Core (Gradle) and the four apps (apktool) into one artifact");
-ok(!/\.p12|KS_PASS|MF_KEY|secrets\./.test(wf), "no key, password or secret in the workflow");
+/* 3.0.00: the family key, its password and GitHub secrets never appear; the one key there is a throwaway the run makes itself
+   (openssl, in the same step) for the test-signed APKs, and it is deleted in that step */
+ok(!/meridian-family|MF_KEY|secrets\./.test(wf) && (!/\.p12|KS_PASS/.test(wf) || (/openssl req -x509 -newkey/.test(wf) && /rm -rf "\$K"/.test(wf))),
+  "no family key, password or secret in the workflow; only a throwaway key made and deleted in the run");
 ok(/android:name="com\.meridian\.core\.data\.FamilyDataProvider"/.test(man) && /checkCallingOrSelfPermission\(PERM\)/.test(rd(core + "src/main/java/com/meridian/core/data/FamilyDataProvider.java")), "Core declares FamilyDataProvider and checks the family permission in call()");
 ok(/"MeridianData"/.test(rd("shared/java/port/com/meridian/port/Port.java")), "the apps get MeridianData through Port.attach");
 const ws = rd(core + "src/main/java/com/meridian/core/work/WorkService.java");

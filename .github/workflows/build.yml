@@ -101,7 +101,8 @@ jobs:
           pattern: apk-*
       # 3.0.00: the same five release APKs, signed with a throwaway key made for this run, to download and test. Not the family
       # key (that stays on the owner's phone): a different key, so Android refuses to install them over the owner's apps. All five
-      # share it, so they trust each other as a family. Nothing is published: the files stay on this run's page for 7 days.
+      # share it, so they trust each other as a family. Nothing is published: the files stay on this run's page only as long as the
+      # repository keeps artifacts (1 day now).
       - uses: actions/checkout@v5
         if: ${{ needs.core.result == 'success' && needs.app.result == 'success' }}
       - uses: actions/download-artifact@v5
@@ -131,5 +132,4 @@ jobs:
         with:
           name: meridian-test
           path: test/*.apk
-          retention-days: 7
           if-no-files-found: error
