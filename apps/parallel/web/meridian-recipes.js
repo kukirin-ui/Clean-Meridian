@@ -251,7 +251,7 @@
     if (!need.length || !C() || !C().askAt) return Promise.resolve(r);
     return need.reduce(function (p, s) {
       return p.then(function () {
-        return C().askAt("http://127.0.0.1:8081", "helper", [{ role: "system", content: "Give the single shell command that exactly undoes the given command on Android/Termux, or NONE if it cannot be undone. Answer JSON only: {\"undo\":\"...\",\"why\":\"...\"}" }, { role: "user", content: s.cmd }]).then(function (a) {
+        return C().askAt("http://127.0.0.1:8081", "helper", [{ role: "system", content: "Give the single shell command that exactly undoes the given command on Android/Termux, or NONE if it cannot be undone. Answer JSON only: {\"undo\":\"...\",\"why\":\"...\"}" }, { role: "user", content: s.cmd }], { slot: "worker" }).then(function (a) {
           var j = jsonIn(a && a.text); if (!j || !j.undo || /^none$/i.test(j.undo)) return;
           var sc = screen(j.undo); if (sc.refuse) return;
           s.undo = String(j.undo); s.undoFrom = "helper model (unproven)"; s.kind = "change"; s.irreversible = false;
@@ -263,7 +263,7 @@
   }
   function review(r) {   /* judge model: risks, missing preconditions, whether the post-test proves the intent */
     if (!C() || !C().askAt) return Promise.resolve({ ok: false, notes: [] });
-    return C().askAt("http://127.0.0.1:8082", "judge", [{ role: "system", content: "Review this recipe. Answer JSON only: {\"ok\":true|false,\"notes\":[\"short issue\"]}. Look for: a missing precondition, a post-test that does not prove the intent, a risky step, a wrong undo." }, { role: "user", content: r.title + "\n" + describe(r) }]).then(function (a) {
+    return C().askAt("http://127.0.0.1:8082", "judge", [{ role: "system", content: "Review this recipe. Answer JSON only: {\"ok\":true|false,\"notes\":[\"short issue\"]}. Look for: a missing precondition, a post-test that does not prove the intent, a risky step, a wrong undo." }, { role: "user", content: r.title + "\n" + describe(r) }], { slot: "judge" }).then(function (a) {
       var j = jsonIn(a && a.text); return j ? { ok: !!j.ok, notes: (j.notes || []).map(String).slice(0, 12) } : { ok: false, notes: [] };
     });
   }

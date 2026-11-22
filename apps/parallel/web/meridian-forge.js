@@ -190,7 +190,7 @@
     var msg = "Review this software plan against its specification. Answer with one JSON object only: "
       + '{"ok": true|false, "issues": [problems, each one sentence], "order": [the part paths in the order they should be built, dependencies first]}\n'
       + "Specification: " + JSON.stringify({ goal: ctx.spec.goal, features: ctx.spec.features }) + "\nPlan: " + JSON.stringify(plan.map(function (p) { return { path: p.path, what: p.what, lines: p.lines }; }));
-    return C.askAt(judge.url, judge.name, [{ role: "user", content: msg }], { maxTokens: 900, temperature: 0.1 }).then(function (a) {
+    return C.askAt(judge.url, judge.name, [{ role: "user", content: msg }], { maxTokens: 900, temperature: 0.1, slot: "judge" }).then(function (a) {
       var j = a.ok ? jsonOf(a.text) : null, out = plan;
       if (j && Array.isArray(j.order) && j.order.length === plan.length) {
         var by = {}; plan.forEach(function (p) { by[p.path] = p; });
