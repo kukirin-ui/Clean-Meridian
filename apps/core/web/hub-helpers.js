@@ -13,14 +13,18 @@
     ["parallel", "Parallel · Technician", "Fix templates, the debugger and the fix ladder; learns which steps pay for which failures."],
     ["gaming", "Gaming · Tuner", "Finds the least power that holds a game and reports heat and frame-time anomalies to the Reasoner."],
     ["nullcloud", "NullCloud · Librarian", "Learns how to read each site and how reliable each source is."],
-    ["translator", "Core · Translator", "Croatian in, English to the models, Croatian back: a fixed glossary first, then Google's offline translation on this phone. Code, commands, paths and card ids are never translated."]
+    ["translator", "Core · Translator", "Croatian in, English to the models, Croatian back: a fixed glossary first, then Mozilla's offline translation (the engine of Firefox Translations) on this phone. Code, commands, paths and card ids are never translated."]
   ];
   /* 3.0.01: the Translator's language pack (window.MeridianData.lang on Core's page = HubData.lang) */
   function langStatus() { var A = api(); return A && A.lang ? J(A.lang("status", "{}")) : null; }
+  var langTick = 0;
   function langRow(on) {
     var st = langStatus(); if (!st) return '<small>The Translator needs Core 3.0.01.</small>';
-    var p = st.pack, txt = p === "ready" ? "Croatian pack: on this phone." : p === "downloading" ? "Croatian pack: downloading (about 30 MB)…"
-      : p === "failed" ? "Croatian pack: the download failed" + (st.why ? " (" + st.why + ")" : "") + "." : "Croatian pack: not downloaded yet (about 30 MB, once).";
+    var mb = function (n) { return Math.round((n || 0) / 1048576) + " MB"; };
+    /* while the pack downloads the row counts up by itself */
+    if (st.pack === "downloading" && !langTick) langTick = setTimeout(function () { langTick = 0; paint(); }, 1500);
+    var p = st.pack, txt = p === "ready" ? "Croatian pack: on this phone." : p === "downloading" ? "Croatian pack: downloading, " + mb(st.done) + " of " + mb(st.total) + "…"
+      : p === "failed" ? "Croatian pack: the download failed" + (st.why ? " (" + st.why + ")" : "") + "." : "Croatian pack: not downloaded yet (" + mb(st.total) + ", once, from Mozilla's models on GitHub).";
     return '<small>' + esc(txt + " Glossary: " + st.glossary + " fixed phrases.") + '</small>'
       + (on && p !== "ready" && p !== "downloading" ? '<div class="row kbtns"><button class="ghost" type="button" data-langprep="1">Download the Croatian pack</button></div>' : "");
   }

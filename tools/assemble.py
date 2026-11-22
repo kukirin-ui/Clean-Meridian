@@ -36,6 +36,9 @@ LICENCES = [
     ("BoringSSL", "Meridian Core", "its own open-source licences", "The licence text is at https://boringssl.googlesource.com/boringssl/+/HEAD/LICENSE"),
     ("Source Serif", "Meridian Core", "SIL Open Font License 1.1", [os.path.join(ROOT, "apps", "core", "web", "fonts", "OFL.md")]),
     ("Open English WordNet", "optional download in Meridian Chat", "CC BY 4.0", "The licence text is at https://creativecommons.org/licenses/by/4.0/legalcode"),
+    ("Bergamot translator (Mozilla, github.com/mozilla/translations, inference/)", "Meridian Core (Translator engine)", "MPL-2.0", "Unmodified source at https://github.com/mozilla/translations (commit in tools/translator/build.sh). The licence text is at https://www.mozilla.org/MPL/2.0/"),
+    ("Marian NMT, SentencePiece, ruy, ssplit-cpp, PCRE2, simd_utils", "Meridian Core (Translator engine, inside Bergamot)", "MIT, Apache-2.0, BSD-3-Clause", "Each project's licence is in its folder of github.com/mozilla/translations (inference/marian-fork and inference/3rd_party) at the commit in tools/translator/build.sh."),
+    ("Firefox Translations models, Croatian <-> English", "Meridian Core (Translator, downloaded on the owner's tap)", "MPL-2.0", "github.com/mozilla/firefox-translations-models (models/tiny/hren and enhr). The licence text is at https://www.mozilla.org/MPL/2.0/"),
 ]
 
 

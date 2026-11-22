@@ -3,22 +3,12 @@ package com.meridian.core.lang;
 import android.content.Context;
 import android.os.Bundle;
 
-import com.google.android.gms.tasks.Tasks;
-import com.google.mlkit.common.model.DownloadConditions;
-import com.google.mlkit.common.model.RemoteModelManager;
-import com.google.mlkit.nl.translate.TranslateLanguage;
-import com.google.mlkit.nl.translate.TranslateRemoteModel;
-import com.google.mlkit.nl.translate.Translation;
-import com.google.mlkit.nl.translate.Translator;
-import com.google.mlkit.nl.translate.TranslatorOptions;
-
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 /**
  * 3.0.01: Core · Translator, the sixth model-free helper (switch: Core › Settings › Helpers, "translator", off until the owner
@@ -27,14 +17,16 @@ import java.util.concurrent.TimeUnit;
  *
  *   1. the glossary (assets/lang/glossary.tsv): fixed phrases, exact, the same every time
  *   2. LangText.protect: code, commands, paths, URLs, flags, card ids, OPEN_APP and LEARN_CARD never reach the engine
- *   3. ML Kit on-device translation (the Google Translate offline models), Croatian pack downloaded once on the owner's tap
+ *   3. Mozilla's Bergamot engine (Firefox Translations), on this phone, in Core's own ":lang" process (LangProvider);
+ *      the Croatian pack (LangPack, Mozilla's MPL-2.0 models, about 30 MB) is downloaded once on the owner's tap
  *   4. LangText.restore: a placeholder the engine lost makes the answer ok:false with the original text (C8: nothing
  *      damaged is shown as translated)
+ * No Google service and no account: the pack comes from GitHub, pinned to its checksums, and the text never leaves the phone.
  *
  * Methods (FamilyDataProvider "lang.*", Data.lang(op, json) in every app, HubData.lang on Core's page); answer {ok, ...}:
- *   lang.status    {}                         -> {ok, on, pack:"ready|missing|downloading|failed", why?, glossary}
+ *   lang.status    {}                         -> {ok, on, pack:"ready|missing|downloading|failed", done?, total?, why?, glossary}
  *   lang.prepare   {}                         -> starts the Croatian pack download (Core's internet switches apply)
- *   lang.translate {text, to:"en"|"hr", from?} -> {ok, text, engine:"glossary|mlkit|same", kept} or {ok:false, why, text:original}
+ *   lang.translate {text, to:"en"|"hr", from?} -> {ok, text, engine:"glossary|bergamot|same", kept} or {ok:false, why, text:original}
  *   lang.detect    {text}                     -> {ok, lang:"hr"|"en"}
  * Nothing it translates is stored; it never writes knowledge (C2, C3).
  */
@@ -43,12 +35,11 @@ public final class Lang {
 
     static final String HELPER = "translator";
     static final int PART = 1500;               /* characters per engine call; LangText.chunks keeps sentences whole */
-    static final long PART_MS = 30000;
 
     private static volatile LangText.Glossary glossary;
-    private static volatile String pack = null;  /* null: not checked yet */
-    private static volatile String packWhy = "";
-    private static Translator toEn, toHr;
+    private static volatile String downloading = null;   /* null: no download running; else "" or the last error */
+    private static volatile long done = 0, total = 0;
+    private static volatile String failed = "";
 
     public static Bundle handle(Context ctx, String method, Bundle x, String caller) {
         Bundle out = new Bundle();
@@ -89,45 +80,48 @@ public final class Lang {
 
     /* ---------------------------------------------------------------- the Croatian pack */
 
-    static synchronized String packState() {
-        if (pack != null && !"missing".equals(pack)) return pack;
-        try {
-            TranslateRemoteModel hrModel = new TranslateRemoteModel.Builder(TranslateLanguage.CROATIAN).build();
-            Boolean hr = Tasks.await(RemoteModelManager.getInstance().isModelDownloaded(hrModel), 10, TimeUnit.SECONDS);
-            pack = Boolean.TRUE.equals(hr) ? "ready" : "missing";
-        } catch (Throwable t) { pack = "missing"; packWhy = String.valueOf(t.getMessage()); }
-        return pack;
+    static String packState(Context ctx) {
+        if (downloading != null) return "downloading";
+        if (LangPack.ready(ctx)) return "ready";
+        return failed.isEmpty() ? "missing" : "failed";
     }
 
     static JSONObject status(Context ctx) throws Exception {
-        String p = packState();
-        JSONObject o = new JSONObject().put("ok", true).put("on", on(ctx)).put("pack", p).put("glossary", glossary(ctx).size());
-        if (("failed".equals(p) || "missing".equals(p)) && !packWhy.isEmpty()) o.put("why", packWhy);
+        String p = packState(ctx);
+        JSONObject o = new JSONObject().put("ok", true).put("on", on(ctx)).put("pack", p).put("glossary", glossary(ctx).size())
+            .put("total", LangPack.totalBytes());
+        if ("downloading".equals(p)) o.put("done", done);
+        if ("failed".equals(p)) o.put("why", failed);
         return o;
     }
 
-    static JSONObject prepare(Context ctx) throws Exception {
+    static JSONObject prepare(final Context ctx) throws Exception {
         if (!on(ctx)) return new JSONObject().put("ok", false).put("why", "Core's Translator is off (Core › Settings › Helpers)");
-        if (!com.meridian.core.mind.Mind.netAllowed(ctx, "https://dl.google.com/"))
+        if (!com.meridian.core.mind.Mind.netAllowed(ctx, "https://github.com/"))
             return new JSONObject().put("ok", false).put("why", "the internet is off for Core (Core › Settings › Internet); the pack is about 30 MB, downloaded once");
-        if ("ready".equals(packState())) return new JSONObject().put("ok", true).put("pack", "ready");
         synchronized (Lang.class) {
-            if ("downloading".equals(pack)) return new JSONObject().put("ok", true).put("pack", "downloading");
-            pack = "downloading"; packWhy = "";
+            if (LangPack.ready(ctx)) return new JSONObject().put("ok", true).put("pack", "ready");
+            if (downloading != null) return new JSONObject().put("ok", true).put("pack", "downloading");
+            downloading = ""; done = 0; failed = "";
         }
-        client("hr").downloadModelIfNeeded(new DownloadConditions.Builder().build())
-            .addOnSuccessListener(v -> { pack = "ready"; packWhy = ""; })
-            .addOnFailureListener(e -> { pack = "failed"; packWhy = String.valueOf(e.getMessage()); });
+        final Context app = ctx.getApplicationContext();
+        new Thread(new Runnable() { public void run() {
+            try { LangPack.download(app, new LangPack.Progress() { public void at(long d, long t) { done = d; total = t; } }); }
+            catch (Throwable t) { failed = String.valueOf(t.getMessage()); }
+            finally { downloading = null; }
+        } }, "meridian-lang-pack").start();
         return new JSONObject().put("ok", true).put("pack", "downloading");
     }
 
-    static synchronized Translator client(String to) {
-        if ("hr".equals(to)) {
-            if (toHr == null) toHr = Translation.getClient(new TranslatorOptions.Builder().setSourceLanguage(TranslateLanguage.ENGLISH).setTargetLanguage(TranslateLanguage.CROATIAN).build());
-            return toHr;
-        }
-        if (toEn == null) toEn = Translation.getClient(new TranslatorOptions.Builder().setSourceLanguage(TranslateLanguage.CROATIAN).setTargetLanguage(TranslateLanguage.ENGLISH).build());
-        return toEn;
+    /** one part through the engine in Core's ":lang" process */
+    static String engine(Context ctx, String pair, String text) throws Exception {
+        Bundle in = new Bundle();
+        in.putString("text", text);
+        Bundle r;
+        try { r = ctx.getContentResolver().call(LangProvider.URI, "translate", pair, in); }
+        catch (Throwable t) { throw new Exception("the translation failed (the engine stopped)"); }
+        if (r == null || !r.getBoolean("ok")) throw new Exception(r == null ? "the translation failed" : r.getString("why", "the translation failed"));
+        return r.getString("text", "");
     }
 
     /* ---------------------------------------------------------------- translate */
@@ -145,19 +139,19 @@ public final class Lang {
         String fixed = glossary(ctx).exact(text, to);
         if (fixed != null) return new JSONObject().put("ok", true).put("text", fixed).put("engine", "glossary").put("kept", 0);
 
-        if (!"ready".equals(packState())) return no.put("why", "the Croatian pack is not on this phone yet (Core › Settings › Helpers › Translator › Download)");
+        if (!"ready".equals(packState(ctx))) return no.put("why", "the Croatian pack is not on this phone yet (Core › Settings › Helpers › Translator › Download)");
         LangText.Protected p = LangText.protect(text);
         StringBuilder done = new StringBuilder();
-        Translator t = client(to);
+        String pair = LangPack.pair(from, to);
         List<String> parts = LangText.chunks(p.text, PART);
         for (String part : parts) {
             if (part.trim().isEmpty() || part.trim().matches("(⟦\\d+⟧\\s*)+")) { done.append(part); continue; }   /* only kept parts: nothing to translate */
             String lead = part.substring(0, part.length() - part.replaceAll("^\\s+", "").length());
             String tail = part.substring(part.replaceAll("\\s+$", "").length());
-            done.append(lead).append(Tasks.await(t.translate(part.trim()), PART_MS, TimeUnit.MILLISECONDS)).append(tail);
+            done.append(lead).append(engine(ctx, pair, part.trim())).append(tail);
         }
         LangText.Restored r = LangText.restore(done.toString(), p.parts);
         if (r.lost > 0) return no.put("why", "the translation damaged " + r.lost + " protected part(s) (code, a command or a path); the original is shown");
-        return new JSONObject().put("ok", true).put("text", r.text).put("engine", "mlkit").put("kept", p.parts.size());
+        return new JSONObject().put("ok", true).put("text", r.text).put("engine", "bergamot").put("kept", p.parts.size());
     }
 }
