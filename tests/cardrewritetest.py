@@ -25,6 +25,7 @@ s = [x.replace("upgrade_tool PL", "upgrade_tool UL") for x in good["steps"]]
 ok(any("upgrade_tool pl" in b for b in cw.checks(c, dict(good, steps=s))), "a changed command is refused")
 ok(any("--force-erase" in b for b in cw.checks(c, dict(good, answer=good["answer"] + " Add --force-erase."))), "an invented flag is refused")
 ok(any("search words" in b for b in cw.checks(c, dict(good, problem="As described.", question="How do I fix this?", answer="Follow the card's steps in order to solve it.", also_asked=[]))), "a problem that lost its search words is refused")
+ok(cw.checks(c, dict(good, question=good["question"][:-1] + ".")) == [] and "maskrom when it has no loader?\n" in cw.render(c, dict(good, question=good["question"][:-1])), "a question without its ? gets one instead of being refused")
 new = cw.render(c, good)
 ok(new.startswith(c["body"].split("\n", 1)[0] + "\n- **Question:**") and keep in new and sec in new and "- **Steps:**\n  1. " in new, "title, record lines and ## sections stay; steps are numbered")
 print("all ok" if not fails else "%d FAILED" % fails); sys.exit(1 if fails else 0)

@@ -68,8 +68,13 @@ exactly the same. Add none that the card does not have. Do not merge two command
 
 R_SYSTEM = """You review a rewrite of one knowledge card. You get the OLD card and the NEW card. Judge the new one against the
 old one only.
+The NEW card always has a layout the old one lacks: Question, Also asked as, Answer, Problem, Symptoms, numbered Steps,
+Verify, Why it works, How we know, Sources. Those headings, the question and its other phrasings, an Answer that sums up
+the old card's own fix, steps that were prose and are now numbered, and "Not recorded in the card" are expected: never
+list them as added and never count them against clarity. The lines after Sources (Kind, Status, Source check...) and any
+## sections are copied unchanged from the old card.
 - dropped: every fact, step, command, flag, number, condition or warning of the old card that the new one lost. [] if none.
-- added: everything in the new card that the old one does not say (commands, flags, numbers, claims, sources). [] if none.
+- added: every fact, command, flag, number, claim or source in the new card that the old one does not contain. [] if none.
 - same_meaning: the new card tells the user to do the same things, in the same order, with the same conditions.
 - clearer: the new card is at least as clear and as usable as the old one.
 - answer_specific: the Answer names what is wrong and the fix; a vague answer ("check settings", "see steps") is not.
@@ -96,13 +101,18 @@ def split(body):
         (keep if cur == "keep" else content).append(line)
     return head, "\n".join(content).strip(), "\n".join(l for l in keep if l.strip()), sec.strip()
 
+def question(d):
+    """the model sometimes ends a real question with a full stop or nothing: that is not worth refusing the card"""
+    q = cr.clean_line(d.get("question")).rstrip(" .")
+    return q + "?" if q and not q.endswith("?") else q
+
 def render(c, d):
     head, _, keep, sec = split(c["body"])
     L = cr.clean_line
     steps = [L(s) for s in (d.get("steps") or []) if L(s)]
     also = [L(x) for x in (d.get("also_asked") or []) if L(x)][:3]
     src = [L(x) for x in (d.get("sources") or []) if L(x)]
-    out = [head, "- **Question:** " + L(d.get("question"))] + (["- **Also asked as:** " + "; ".join(also)] if also else []) + \
+    out = [head, "- **Question:** " + question(d)] + (["- **Also asked as:** " + "; ".join(also)] if also else []) + \
           ["- **Answer:** " + L(d.get("answer")), "- **Problem:** " + L(d.get("problem"))] + \
           (["- **Symptoms:** " + L(d.get("symptoms"))] if L(d.get("symptoms")) else []) + \
           ["- **Steps:**"] + ["  %d. %s" % (i + 1, re.sub(r"^\d+[.)]\s*", "", s)) for i, s in enumerate(steps)] + \
@@ -124,8 +134,8 @@ def checks(c, d):
     old = cr.norm(c["body"])
     added = sorted(t for t in cr.tokens(written) if t not in old)
     if added: bad.append("not in the card: " + ", ".join(added[:8]))
-    q, ans = cr.clean_line(d.get("question")), cr.clean_line(d.get("answer"))
-    if not q.endswith("?") or len(q) < 15: bad.append("question is not a real question")
+    q, ans = question(d), cr.clean_line(d.get("answer"))
+    if len(q) < 15: bad.append("question is not a real question")
     if len(ans) < 40 or re.search(r"(?i)\bno card\b|not covered|see the steps|refer to the card|it depends", ans): bad.append("answer avoids the question")
     if not [s for s in (d.get("steps") or []) if cr.clean_line(s)]: bad.append("no steps")
     # the search finds a card by its problem and symptoms: the new ones must keep the old words (the trial lost cards without this)
@@ -202,7 +212,7 @@ def stage_report(a, out, cards):
     drafts, checked, reviewed = (cr.jl_read(os.path.join(out, f)) for f in ("drafts.jsonl", "checked.jsonl", "reviewed.jsonl"))
     for sub in ("ok", "owner"):
         cr.shutil.rmtree(os.path.join(out, sub), ignore_errors=True); os.makedirs(os.path.join(out, sub))
-    ok, owner, waiting, count, doubts = [], [], 0, {}, []
+    ok, owner, waiting, count, doubts, reasons = [], [], 0, {}, [], []
     for c in cards:
         good, why = verdict(c, checked, reviewed)
         d = drafts.get(c["id"])
@@ -212,13 +222,14 @@ def stage_report(a, out, cards):
         if good:
             ok.append(c["id"]); open(os.path.join(out, "ok", c["id"] + ".md"), "w", encoding="utf-8").write(text + "\n")
         else:
-            owner.append(c["id"])
-            for w in why: k = re.sub(r":.*", "", w); count[k] = count.get(k, 0) + 1
+            owner.append(c["id"]); reasons.append((c["id"], why))
+            for w in why: k = re.sub(r":.*", "", w.replace("reviewer: ", "reviewer ", 1)); count[k] = count.get(k, 0) + 1
             open(os.path.join(out, "owner", c["id"] + ".md"), "w", encoding="utf-8").write(
                 "<!-- why it is here: " + " | ".join(why).replace("--", "- -") + " -->\n" + text + "\n")
     L = ["# Card rewrite report", "", "Cards: %d. Passed (ok/): %d. For the owner (owner/): %d. Not done yet (run all again): %d." % (len(cards), len(ok), len(owner), waiting), "",
          "Accept ok/: python3 tools/card_rewrite.py accept. An owner/ card starts with its reasons; fix it and accept it with --ids <id>.", "",
          "## Why cards went to the owner"] + ["- %s: %d" % kv for kv in sorted(count.items(), key=lambda kv: -kv[1])] + \
+        ["", "## Each owner card"] + ["- %s: %s" % (i, " | ".join(cr.clean_line(w)[:300] for w in ws)) for i, ws in reasons] + \
         ["", "## Doubts the model found in the cards (%d cards; nothing was changed for them)" % len(doubts)] + \
         ["- %s: %s" % (i, " / ".join(cr.clean_line(x) for x in ds)) for i, ds in doubts]
     open(os.path.join(out, "report.md"), "w", encoding="utf-8").write("\n".join(L) + "\n")
