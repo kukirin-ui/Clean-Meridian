@@ -103,6 +103,20 @@ public final class Data {
         return b == null || b.getString("v") == null ? "" : b.getString("v");
     }
 
+    /**
+     * 3.0.01: the same, without holding the page: Core answers on a background thread and the answer comes back through
+     * window.__meridianLang(id, answer). A translation takes about a second per paragraph; the page keeps working meanwhile.
+     */
+    @JavascriptInterface public void langAsync(final String op, final String json, final String id) {
+        if (id == null || !id.matches("[A-Za-z0-9_-]{1,40}")) return;
+        new Thread(new Runnable() { public void run() {
+            final String r = lang(op, json);
+            web.post(new Runnable() { public void run() {
+                try { web.evaluateJavascript("window.__meridianLang&&window.__meridianLang(" + Port.quote(id) + "," + Port.quote(r) + ")", null); } catch (Throwable t) { }
+            } });
+        } }, "meridian-lang").start();
+    }
+
     /* 3.0.00: the castle of mirrors. Core's knowledge is one read-only shared memory region (MindService); this app maps it
        and reads it in place, no copy kept. The binding is released as soon as the region is mapped, so this app never keeps
        Core running; the mapping stays valid on its own. */

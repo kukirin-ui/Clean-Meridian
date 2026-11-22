@@ -28,7 +28,7 @@ function load(core) {
     calls.push([op, a]);
     if (op === 'status') return { ok: true, on: true, pack: 'ready', glossary: 40 };
     if (op === 'detect') return { ok: true, lang: /[čćšđž]|kako|zašto/i.test(a.text) ? 'hr' : 'en' };
-    if (op === 'translate') return { ok: true, text: '[' + a.to + ']' + a.text, engine: 'mlkit', kept: 0 };
+    if (op === 'translate') return { ok: true, text: '[' + a.to + ']' + a.text, engine: 'bergamot', kept: 0 };
     return { ok: false };
   });
   ok(L.ready() === true, 'Core ready: pack on the phone and Translator on');
@@ -59,6 +59,31 @@ function load(core) {
   ok(/@JavascriptInterface public String lang\(String op, String json\)/.test(java) && /call\("lang\." \+ op/.test(java), 'every app\'s MeridianData has lang(op, json)');
   const prov = fs.readFileSync(path.join(ROOT, 'apps/core/android/core/src/main/java/com/meridian/core/data/FamilyDataProvider.java'), 'utf8');
   ok(/startsWith\("lang\."\)\) return com\.meridian\.core\.lang\.Lang\.handle/.test(prov), 'Core\'s provider routes lang.* to the Translator');
+
+
+  // 5. 3.0.01: a bridge with langAsync gets the translation back later, so the page is never held while Core translates.
+  {
+    const W = { setTimeout, clearTimeout, Promise, JSON, console }; W.window = W; W.globalThis = W;
+    const sync = [];
+    W.MeridianData = {
+      lang: (op, json) => { sync.push(op); const a = JSON.parse(json); return JSON.stringify(op === 'detect' ? { ok: true, lang: 'hr' } : { ok: true, on: true, pack: 'ready' }); },
+      langAsync: (op, json, id) => { const a = JSON.parse(json); setTimeout(() => W.__meridianLang(id, JSON.stringify({ ok: true, text: '<' + a.to + '>' + a.text, engine: 'bergamot' })), 60); }
+    };
+    vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'shared/web/meridian-lang.js'), 'utf8'), W, { filename: 'meridian-lang.js' });
+    const p = W.MeridianLang.forModel('Kako da pokrenem model?');
+    let early = false; p.then(() => { early = true; });
+    await new Promise(r => setTimeout(r, 0));
+    const held = early;
+    const r2 = await p;
+    ok(!held && r2.ok && r2.text === '<en>Kako da pokrenem model?' && sync.indexOf('translate') < 0, 'translations go through langAsync and come back later', JSON.stringify(r2));
+  }
+
+  // 6. Core's engine is Mozilla's Bergamot in its own process, not Google's ML Kit; Chat uses the English only for the model.
+  const gradle = fs.readFileSync(path.join(ROOT, 'apps/core/android/core/build.gradle.kts'), 'utf8');
+  const man = fs.readFileSync(path.join(ROOT, 'apps/core/android/core/src/main/AndroidManifest.xml'), 'utf8');
+  ok(!/mlkit|play-services|firebase/.test(gradle) && /com\.meridian\.core\.lang\.LangProvider"[\s\S]{0,120}android:process=":lang"[\s\S]{0,40}android:exported="false"/.test(man), 'no Google library in Core; the engine runs in its own, unexported process');
+  const chatjs = fs.readFileSync(path.join(ROOT, 'apps/chat/web/chat.js'), 'utf8');
+  ok(/MeridianLang\.forModel\(text\)/.test(chatjs) && /MeridianLang\.forOwner\(shownReply, langFrom\)/.test(chatjs) && /m\.en != null \? m\.en : m\.content/.test(chatjs) && /data-xorig/.test(chatjs), 'Chat: Croatian goes to a local model in English, the answer comes back translated, the original stays a tap away');
 
   console.log(fails ? fails + ' FAILED' : 'all ok');
   process.exit(fails ? 1 : 0);

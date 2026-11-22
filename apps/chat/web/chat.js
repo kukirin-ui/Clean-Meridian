@@ -626,7 +626,7 @@ function renderRoom() {
       const att = (m.att || []).map(function (a) { return a.thumb ? '<img class="x-thumb" src="' + a.thumb + '" alt="">' : '<span class="x-file">' + svg(a.kind === "zip" ? "zip" : "file") + '<span><b>' + esc(a.name) + '</b><small>' + (a.count ? a.count + " files · " : "") + fmtSize(a.size) + '</small></span></span>'; }).join("");
       h += '<div class="x-me' + (m.tool ? " tool" : "") + '">' + (att ? '<div class="x-att">' + att + '</div>' : "") + esc(m.shown != null ? m.shown : m.content).replace(/\n/g, "<br>") + '</div>' + copyBtn(i, " me");
     } else {
-      h += '<div class="x-ai"><div class="x-who"><span class="x-dot"></span>' + esc(m.seat || seatName(cfg.activeSeat)) + '</div><div class="x-body">' + md(m.content) + '</div>' + doctorBtn(m, i) + openBtns(m) + cmdBtns(m)
+      h += '<div class="x-ai"><div class="x-who"><span class="x-dot"></span>' + esc(m.seat || seatName(cfg.activeSeat)) + '</div><div class="x-body">' + md(m.showEn && m.en ? m.en : m.content) + '</div>' + (m.en ? '<div class="x-meta"><button type="button" class="x-chip p" data-xorig="' + i + '"><i></i>' + (m.showEn ? "Show the translation" : "Translated by Core · Show original") + '</button></div>' : '') + doctorBtn(m, i) + openBtns(m) + cmdBtns(m)
         + ((m.mesh || m.route || (m.skills || []).length || (m.web || []).length || (m.recipes || []).length) ? '<div class="x-meta">' + (window.ChatMind ? ChatMind.chips(m, i) : '') + (m.mesh ? '<span class="x-chip p"><i></i>' + esc(m.mesh) + '</span>' : '') + (m.recipes || []).map(function (id) { const r = LIB.items.find(function (x) { return x.id === id; }); return '<span class="x-chip p"><i></i>Recipe ' + esc(id + (r ? " " + r.title : "")) + '</span>'; }).join("") + (m.skills || []).map(function (id) { const c = (window.SKILL_CARDS || {})[id] || (/^L-/.test(id) ? learnedAll().find(function (x) { return x.id === id; }) : null); return '<span class="x-chip s"><i></i>' + esc(id + (c ? " " + c.title : "")) + '</span>'; }).join("") + (m.web || []).map(function (w, i) { return '<button type="button" class="x-chip f" data-xurl="' + esc(w.u) + '"><i></i>[' + (i + 1) + '] ' + esc(String(w.t || w.u).slice(0, 40)) + '</button>'; }).join("") + '</div>' : '')
         + copyBtn(i, "") + '</div>';
     }
@@ -1497,7 +1497,7 @@ function startTurn(history, seat) {
   const small = isLocalSeat && smallModel(lm);
   const messages = [];
   history.filter(function (m) { return m.role === "user" || m.role === "assistant"; }).slice(small ? -6 : -20).forEach(function (m) {
-    let body = String(m.content || "");
+    let body = String(m.en != null ? m.en : m.content || "");   /* 3.0.01: the English a local model gets through Core · Translator */
     if (m.role === "assistant") body = body.replace(/(\n\s*—[^\n]*)+\s*$/, "").replace(/^\s*[A-Za-z][\w .-]{0,30}:\s+/, "");
     if (m.role === "assistant" && m.seat && who && m.seat !== who.name) messages.push({ role: "user", content: "[Earlier answer from the " + m.seat + " seat, for you to check]\n" + body });
     else messages.push({ role: m.role, content: body });
@@ -2751,8 +2751,18 @@ async function sendMessage() {
       if (!lr.ok) { live = null; c.messages.push({ role: "assistant", content: (startFail.length ? startFail.join(" and ") + " did not start. " : "") + lr.msg, ts: Date.now(), seat: meshPick.m.name, mesh: "Mesh · " + meshPick.why }); c.updated = Date.now(); saveChats(chats); busy = false; turnPayload = null; clearInterval(turnTimer); turnStart = 0; paint(); return; }
     }
   }
+  /* 3.0.01 Core · Translator: a local model speaks English. With the Translator on and its pack on the phone, a Croatian
+     message goes to the model in English and the answer comes back in Croatian; the original stays one tap away. If the
+     translation fails, the model gets the message as written. */
+  let langFrom = "", askText = text;
+  if (meshPick && !shownLabel && text && window.MeridianLang && MeridianLang.ready()) {
+    live = { id: "", text: "", status: "Translating for the model…", seat: meshPick.m.name }; paint();
+    const fm = await MeridianLang.forModel(text);
+    const um = c.messages[c.messages.length - 1];
+    if (fm.ok && fm.from && fm.from !== "en" && um && um.role === "user") { um.en = fm.text; langFrom = fm.from; askText = fm.text; }
+  }
   let ctx = { text: "", used: [], sources: [] };
-  if (!shownLabel) { try { ctx = await gatherContext(text, meshPick && meshPick.m ? paramsOf(meshPick.m) : 0, att.length > 0, !!(meshPick && smallModel(meshPick.m))); } catch (e) {} }
+  if (!shownLabel) { try { ctx = await gatherContext(askText, meshPick && meshPick.m ? paramsOf(meshPick.m) : 0, att.length > 0, !!(meshPick && smallModel(meshPick.m))); } catch (e) {} }
   if (ctx.text) turnPayload.text = ctx.text + (turnPayload.text ? "\n\n" + turnPayload.text : "");
   /* 2.4.5: without web results the first model may ask for one search with a NEED_WEB line */
   let needOk = !shownLabel && !ctx.web && X.web !== "off" && !smallTalk(text) && vpnOk();
@@ -2876,10 +2886,18 @@ async function sendMessage() {
     /* 2026-11-13: RUN_COMMAND: <app>: <command> from the model → a Run button (the person taps and confirms); missing apps said plainly */
     let runCmds = [];
     if (!outBlock && window.MeridianRoster) { try { const pr = MeridianRoster.proposals(shownReply); runCmds = pr.cmds; if (pr.cmds.length || pr.refused.length) shownReply = (pr.clean || shownReply) + (pr.refused.length ? "\n\n_" + "Not offered" + ": " + pr.refused.join("; ") + "._" : ""); } catch (e) {} }
+    let enReply = null;
+    if (langFrom && i === 0 && !failed && !outBlock && window.MeridianLang) {
+      live = { id: "", text: "", status: "Translating the answer…", seat: seat.name }; paint();
+      const fo = await MeridianLang.forOwner(shownReply, langFrom);
+      live = null;
+      if (fo.ok) { enReply = shownReply; shownReply = fo.text; }
+    }
     if (meshPick && i === 0 && notes.length && !failed && !heat) shownReply = "_" + notes.join("; ") + "; " + meshPick.m.name + " answered._\n\n" + shownReply;
     c.messages.push({ role: "assistant", content: shownReply, cmds: runCmds, open: lr ? lr.open.map(function (f) { return f.id; }) : [], learned: lr ? lr.saved.map(function (r) { return r.card.id; }) : [], ts: Date.now(), seat: seat.name, mesh: (meshPick && i === 0) ? "Mesh · " + meshPick.why : "", skills: i === 0 ? ctx.used : [], web: i === 0 ? ctx.sources : [], recipes: i === 0 ? (ctx.recipes || []) : [], route: i === 0 ? (ctx.route || null) : null, mind: i === 0 ? (ctx.mind || []) : [] });
     if (i === 0) saveLessons(reply, text, (ctx.recipes || []).concat(ctx.used || []).filter(function (x) { return x !== "dictionary"; }));
-    if (i === 0 && ctx.web && ctx.noCard && !outBlock) saveWebCard(text, shownReply, ctx, seat.name);
+    if (enReply) c.messages[c.messages.length - 1].en = enReply;
+    if (i === 0 && ctx.web && ctx.noCard && !outBlock) saveWebCard(askText, enReply || shownReply, ctx, seat.name);
     c.updated = Date.now(); saveChats(chats); paint();
   }
   if (window.PhonePage) PhonePage.guardStop();
@@ -3185,6 +3203,8 @@ function bind() {
   document.querySelectorAll("[data-xurl]").forEach(function (b) { b.onclick = function () { try { MeridianPhone.open(b.getAttribute("data-xurl")); } catch (e) {} }; });
   /* 3.0.00: tap the route chip to tell Chat what the message really was; the router learns it and Core gets the outcome */
   document.querySelectorAll("[data-xroute]").forEach(function (b) { b.onclick = function () { routePick(Number(b.getAttribute("data-xroute"))); }; });
+  /* 3.0.01: the model's own English under a translated answer */
+  document.querySelectorAll("[data-xorig]").forEach(function (b) { b.onclick = function () { const c = curChat(), m = c && c.messages[Number(b.getAttribute("data-xorig"))]; if (m) { m.showEn = !m.showEn; paint(); } }; });
   document.querySelectorAll("[data-xkmodel]").forEach(function (b) { b.onclick = function () {
     const c = curChat(), i = Number(b.getAttribute("data-xkmodel")), m = c && c.messages[i], q = c && c.messages[i - 1];
     if (!m || !q || m.kanswerDone || busy) return;

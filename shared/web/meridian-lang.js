@@ -16,6 +16,20 @@
   function J(s) { try { return JSON.parse(String(s || "")); } catch (e) { return null; } }
   function call(op, args) { var D = bridge(); if (!D) return null; try { return J(D.lang(op, JSON.stringify(args || {}))); } catch (e) { return null; } }
 
+  /* 3.0.01: a translation runs in Core without holding the page (MeridianData.langAsync); an older bridge answers in place */
+  var waiting = {}, seq = 0;
+  W.__meridianLang = function (id, raw) { var f = waiting[id]; if (f) { delete waiting[id]; f(J(raw)); } };
+  function callAsync(op, args) {
+    var D = bridge();
+    if (!D) return Promise.resolve(null);
+    if (typeof D.langAsync !== "function") return Promise.resolve(call(op, args));
+    return new Promise(function (resolve) {
+      var id = "l" + (++seq) + "-" + Date.now().toString(36);
+      waiting[id] = resolve;
+      try { D.langAsync(op, JSON.stringify(args || {}), id); } catch (e) { delete waiting[id]; resolve(null); }
+    });
+  }
+
   function status() { return call("status", {}); }
   function ready() { var s = status(); return !!(s && s.ok && s.on && s.pack === "ready"); }
 
@@ -29,7 +43,7 @@
     return out;
   }
 
-  /* one piece per tick, so a long reply never freezes the page */
+  /* the pieces go to Core one after another; the page is never held while Core translates */
   function translate(text, to, from) {
     var src = String(text == null ? "" : text);
     return new Promise(function (resolve) {
@@ -38,10 +52,11 @@
       (function next() {
         if (i >= parts.length) { resolve({ ok: true, text: done.join(""), engine: Object.keys(engines).join("+") || "same" }); return; }
         var args = { text: parts[i], to: to }; if (from) args.from = from;
-        var r = call("translate", args);
-        if (!r || r.ok !== true) { resolve({ ok: false, text: src, why: (r && r.why) || "Core did not answer" }); return; }
-        done.push(r.text); engines[r.engine] = 1; i++;
-        setTimeout(next, 0);
+        callAsync("translate", args).then(function (r) {
+          if (!r || r.ok !== true) { resolve({ ok: false, text: src, why: (r && r.why) || "Core did not answer" }); return; }
+          done.push(r.text); engines[r.engine] = 1; i++;
+          next();
+        });
       })();
     });
   }
