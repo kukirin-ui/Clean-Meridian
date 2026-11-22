@@ -8,7 +8,7 @@ python3 tools/assemble.py > /dev/null || exit 1
 fail=0
 for t in tests/*.js tests/*.py; do
   n=$(basename "$t"); n=${n%.*}
-  case "$n" in bridges|chrome|chatseed|localsandbox) continue ;; esac   # helpers, not tests
+  case "$n" in bridges|chrome|chatseed|localsandbox|fakeports) continue ;; esac   # helpers, not tests
   [ -n "$1" ] && [ "$1" != "$n" ] && continue
   if [ "${t##*.}" = js ]; then node "$t" > out/test.log 2>&1; else python3 "$t" > out/test.log 2>&1; fi
   if [ $? -eq 0 ]; then echo "ok   $n"; else echo "FAIL $n"; grep -i '^fail' out/test.log | head -5; fail=1; fi
