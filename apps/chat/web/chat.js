@@ -1785,7 +1785,7 @@ function hfCheck() {
 }
 function hfBody() {
   const vpnTxt = cfg.vpnOnly ? " VPN-only is on: the search needs an active VPN." : "";
-  let h = '<p class="x-sec2">Get a model from Hugging Face</p>'
+  let h = (window.MeridianLinks ? '<p class="x-sec2">Browse</p>' + MeridianLinks.row("models") : '') + '<p class="x-sec2">Get a model from Hugging Face</p>'
     + '<p class="x-muted">Search here, pick a file, it downloads straight into ' + esc(hfDir().replace(TERMUX_HOME, "~")) + ' and joins your list. A huggingface.co link pasted in the box works too.' + esc(vpnTxt) + '</p>'
     + '<div class="x-pathrow"><input class="field" id="hf-q" placeholder="e.g. 1b instruct, or a huggingface.co link" autocapitalize="off" value="' + esc(hfUi.q) + '"><button type="button" class="x-btn ghost" id="hf-search"' + (hfUi.busy ? " disabled" : "") + '>' + (hfUi.busy ? "Searching…" : "Search") + '</button></div>';
   const d = X.mesh.hfdl;

@@ -211,6 +211,7 @@
 <script src="meridian-learn.js"></script>
 <script src="meridian-library.js"></script>
 <script src="meridian-router.js"></script>
+<script src="meridian-links.js"></script>
 <script src="meridian-adapters.js"></script>
 <script src="meridian-lang.js"></script>
 <script src="meridian-doctor.js"></script>
@@ -1587,7 +1588,7 @@ function toolsView() {
         '<div class="btnrow"><button class="ghost" type="button" id="savephone">' + esc(t("saveDevice")) + '</button><button class="ghost" type="button" id="autophone">' + esc(t("auto")) + '</button></div>' +
       '</details></article>' +
     '<article class="plate"><p class="sec">' + esc(t("presetsT")) + '</p><p class="muted">' + esc(t("presetsIntro")) + '</p>' +
-      '<div class="presets">' + CATALOG.map(function (m) { return presetCard(m, m === rec, ph.ram || 0); }).join("") + '</div></article>' +
+      (window.MeridianLinks ? MeridianLinks.row("models") : '') + '<div class="presets">' + CATALOG.map(function (m) { return presetCard(m, m === rec, ph.ram || 0); }).join("") + '</div></article>' +
     '<article class="plate"><p class="sec">' + esc(t("haveModel")) + '</p>' + scanHtml() +
       '<details' + (state.pickedModel ? " open" : "") + '><summary>' + esc(t("orPick")) + '</summary><button class="ghost" type="button" id="pickmodel">' + esc(t("pickModel")) + '</button>' +
       (state.pickedModel ? '<p class="muted">' + esc(state.pickedModel.name) + (state.pickedModel.size > 0 ? " · " + gb(state.pickedModel.size) : "") + '</p>' +
@@ -1638,7 +1639,7 @@ function aboutView() {
     '<div class="stack"><article class="plate stack aboutcard"><div class="aboutlogo"><img class="aboutart" src="img/meridian-logo.webp" alt="Meridian" draggable="false"><b>NullCloud</b></div>'
     + '<p>' + esc(t("aboutWhat")) + '</p>' + kv(t("version"), ver) + '<p>' + esc(libLine()) + '</p>'
     + (window.MeridianKnowledge ? '<button class="ghost" type="button" data-kpack="1">' + esc(t("libOpen")) + '</button>' : '') + '</article>'
-    + '<button class="btn" type="button" id="supportmail">kalyx.solutions@proton.me</button>' + MfxFamily.about() + '</div>');
+    + '<button class="btn" type="button" id="supportmail">kalyx.solutions@proton.me</button>' + (window.MeridianLinks ? MeridianLinks.row("all") : '') + MfxFamily.about() + '</div>');
 }
 function privacyView() {
   const card = function (n, k) { return '<article class="plate policycard"><h3>' + n + '. ' + esc(t(k + "t")) + '</h3><p>' + esc(t(k)) + '</p></article>'; };

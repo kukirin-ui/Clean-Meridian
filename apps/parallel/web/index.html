@@ -953,6 +953,7 @@ html:root body .winbody details > summary:not(.v16sum) { min-height: 44px; displ
 <script src="meridian-learn.js"></script>
 <script src="meridian-library.js"></script>
 <script src="meridian-router.js"></script>
+<script src="meridian-links.js"></script>
 <script src="meridian-adapters.js"></script>
 <script src="meridian-mind.js"></script>
 <script src="meridian-doctor.js"></script>
@@ -2817,7 +2818,7 @@ function privacyPage() {
     + card("4", "Support mail", "Support mail is manual. The message contains only what you choose to write.")
     + '</div>';
 }
-function aboutPage() { return aboutOwnPage() + MfxFamily.about(); }   /* this app's own part, then the family part */
+function aboutPage() { return aboutOwnPage() + (window.MeridianLinks ? '<h3>Links</h3>' + MeridianLinks.row("all") : '') + MfxFamily.about(); }   /* this app's own part, then the family part */
 function aboutOwnPage() {
   return '<div class="about-screen"><div class="aboutlogo"><img class="aboutart" src="img/meridian-logo.webp" alt="Meridian" draggable="false"><span class="logoword">Parallel</span></div><p class="verpill" id="appversion">' + esc(appVersion()) + '</p><article class="studio-card"><h2><span class="studio-ico" aria-hidden="true">i</span> About Parallel</h2><h3>Deep Termux integration</h3><p>' + esc(t("aboutBlurb")) + '</p><h3><span class="studio-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span> Offline on this phone <span class="localpill">Local only</span></h3><p>' + esc(t("aboutReadings")) + '</p><h3><span class="studio-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="14" r="3"/><path d="M11 14h10M17 14v3M20 14v2"/></svg></span> Local key security</h3><p>A key you save is encrypted with the Android Keystore on this phone. It is sent only when you press Plan.</p><div class="aboutrow"><button class="aboutbtn" type="button" data-open="mailto:kalyx.solutions@proton.me"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg>' + esc(t("contactSupport")) + '</button></div></article><hr class="copyrule"><p class="copyfoot">© 2026 Alen Požun (kukirin-ui). All rights reserved.</p></div>';
 }
