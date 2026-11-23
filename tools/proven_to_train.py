@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
 """tools/proven_to_train.py: training rows from the fixes Parallel's Sandbox proved.
+3.0.00: proven work now goes to Core as episodes the moment the Sandbox proves it (meridian-sandbox.js keep, Code on
+request parts), and Chat's "Export training data" writes them from Core with every other app's work. This tool is for the
+cases kept in proven/ before that.
 
 Every case Parallel proves (the generator, Diagnose, Code on request) is kept on the phone in
 ~/meridian-sandbox/gen/proven/<case id>/ : broken/ and fixed/ files, and case.json (language, the error, the expected

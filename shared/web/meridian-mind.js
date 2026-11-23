@@ -16,6 +16,10 @@
    MeridianMind.query(q, opts)         Core's full-text search over everything {ok, hits}
    MeridianMind.put(rec)               store knowledge {kind, title, body|text, url?, trust?}
    MeridianMind.outcome(o)             a learner result {learner, action, ctx?, reward 0..1, evidence?, card?}
+   MeridianMind.episode(e)             one piece of work {slot, prompt, reply, model?, teacher?, reward?, evidence?} -> {ok, id, trust}
+                                       or its result later {id, reward, evidence}; reward 1 with evidence = VERIFIED in Core
+   MeridianMind.episodes(o)            {q, slot?} the most similar work (verified first), or {since, slot?, minReward?} for the
+                                       training export -> {ok, rows, next, more}. Every app's work, one store: Core's.
    MeridianMind.trust() / stats()      the ledger (recent + verify), counts
    MeridianMind.onChange(fn)           fn(mirror) on every new version
 
@@ -119,6 +123,8 @@
     query: function (q, o) { o = o || {}; return ask("query", { q: String(q || "").slice(0, 2000), limit: o.limit || 8, kinds: o.kinds }); },
     put: function (rec) { return ask("put", rec || {}); },
     outcome: function (o) { return ask("outcome", o || {}); },
+    episode: function (e) { return ask("episode", e || {}); },
+    episodes: function (o) { return ask("episodes", o || {}); },
     trust: function (n) { return ask("trust", { limit: n || 20 }); },
     stats: function () { return ask("stats"); },
     onChange: function (fn) { if (typeof fn === "function") fns.push(fn); },

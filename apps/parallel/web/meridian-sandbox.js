@@ -370,10 +370,35 @@
         res.pass = true; return res;
       });
   }
-  function keep(caseObj, fixedFiles) {
+  /* 3.0.00 the proof is Core's: work the Sandbox proved is an episode in Core's Mind (MeridianMind.episode, reward 1 with
+     the run as evidence = VERIFIED, on the Trust Ledger), where every app and every model reads it and the adapters' training
+     export takes it. The Sandbox is where it ran; proven/<id>/ stays only as the files MeridianRouter.recheck runs again.
+     The prompt and the answer have the form tools/proven_to_train.py used, so old and new rows train the same way. */
+  var SLOT = { python: "code-py", c: "code-c", cpp: "code-c", bash: "code-sh", javascript: "code-web", typescript: "code-web", go: "code-rust-go", rust: "code-rust-go", java: "code-jvm", kotlin: "code-jvm" };
+  var LANG_NAME = { python: "Python", c: "C", cpp: "C++", bash: "Bash", javascript: "JavaScript", typescript: "TypeScript", go: "Go", rust: "Rust", java: "Java", kotlin: "Kotlin" };
+  function fenced(files, lang) { return files.map(function (f) { return f.path + "\n```" + (lang || "") + "\n" + String(f.text == null ? "" : f.text).replace(/\n+$/, "") + "\n```"; }).join("\n\n"); }
+  function episode(lang, prompt, reply, evidence, model) {
+    var M = W.MeridianMind, slot = SLOT[lang];
+    if (!slot || !M || typeof M.episode !== "function") return { ok: false, why: !slot ? "no adapter slot for " + lang : "Meridian Core is not reachable" };
+    var r = M.episode({ slot: slot, prompt: String(prompt), reply: String(reply), model: String(model || "sandbox").slice(0, 64), reward: 1, evidence: String(evidence).slice(0, 200) });
+    return r || { ok: false, why: "Core did not answer" };
+  }
+  /* a repair the Sandbox proved: the failing program with its error -> the changed files in full */
+  function repairEpisode(caseObj, fixed, model) {
+    var changed = [], broken = [];
+    (caseObj.files || []).forEach(function (f, i) { broken.push({ path: f.path, text: f.broken || "" }); if (fixed[i] && fixed[i].text !== (f.broken || "")) changed.push(fixed[i]); });
+    if (!changed.length) return { ok: false, why: "nothing was repaired" };
+    var e = caseObj.error, err = String((e && typeof e === "object" ? e.text : e) || "").trim().slice(-1500), exp = String(caseObj.expect || "").trim();
+    var prompt = "This " + (LANG_NAME[caseObj.lang] || caseObj.lang) + " program fails." + (err ? "\n\nError:\n" + err : "") + (exp ? "\n\nExpected output:\n" + exp.slice(0, 600) : "")
+      + "\n\n" + fenced(broken, caseObj.lang) + "\n\nFix it. Reply with every file you change, in full.";
+    return episode(caseObj.lang, prompt, fenced(changed, caseObj.lang), "sandbox " + caseObj.id + ": passed", model);
+  }
+
+  function keep(caseObj, fixedFiles, model) {
     caseObj = caseObj || {};
     if (!okCaseId(caseObj.id)) return Promise.resolve({ ok: false, error: "Bad case id." });
     var fixed = caseFiles(caseObj, fixedFiles), files = [];
+    var core = repairEpisode(caseObj, fixed, model);   /* first, and whatever happens to the files on disk */
     (caseObj.files || []).forEach(function (f, i) {
       files.push({ path: "clean/" + f.path, text: f.clean || "" }, { path: "broken/" + f.path, text: f.broken || "" }, { path: "fixed/" + f.path, text: fixed[i].text });
     });
@@ -386,9 +411,9 @@
       return upload(id, key, nf.files, 120000)
         .then(function () { return runJob(INSTALL_CHECK + "sh \"$S\" keep " + id + " " + key + " " + caseObj.id + "\n", 60000); })
         .then(function (r) {
-          if (r.out.indexOf("__MSB" + key + "_KEPT__") >= 0) return { ok: true, path: "~/meridian-sandbox/gen/proven/" + caseObj.id + "/" };
-          wipe(id); return { ok: false, error: "Not kept: " + tail(r.out, 200) };
-        }, function (e) { wipe(id); return { ok: false, error: String(e && e.message || e) }; });
+          if (r.out.indexOf("__MSB" + key + "_KEPT__") >= 0) return { ok: true, path: "~/meridian-sandbox/gen/proven/" + caseObj.id + "/", episode: core.ok ? core.id : "", core: core.ok ? core.trust : core.why };
+          wipe(id); return { ok: false, error: "Not kept: " + tail(r.out, 200), episode: core.ok ? core.id : "", core: core.ok ? core.trust : core.why };
+        }, function (e) { wipe(id); return { ok: false, error: String(e && e.message || e), episode: core.ok ? core.id : "", core: core.ok ? core.trust : core.why }; });
     });
   }
 
@@ -426,6 +451,8 @@
   W.MeridianSandbox = {
     version: VERSION, LIMIT: LIMIT, OUT_CAP: OUT_CAP, LANGS: LANGS.slice(),
     run: run, verify: verify, keep: keep, installed: installed, tools: tools, timeouts: timeouts,
+    /* 3.0.00: proven work to Core (episode(lang, prompt, reply, evidence, model) -> Core's {ok, id, trust} or {ok:false, why}); fenced(files, lang) */
+    episode: episode, fenced: fenced,
     sessions: function () { return { running: running, queued: queue.length, limit: limit() }; },
     setLimit: function (n) { cap = n === 1 ? 1 : LIMIT; pump(); return cap; },
     job: runJob,   /* one quiet job through the same runner, for modules that read proven/ back (meridian-router.js recheck) */

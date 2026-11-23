@@ -235,8 +235,8 @@
         if (fix.pattern) verdict.pattern = fix.pattern;
         /* a pass is announced once, after it is kept and stored, with where it went (kept, card id, merged) */
         stage = "keep";
-        return Promise.all([W.MeridianSandbox.keep(c, fix.files), W.MeridianSandbox.tools()]).then(function (res) {
-          verdict.kept = !!res[0].ok;
+        return Promise.all([W.MeridianSandbox.keep(c, fix.files, fix.by === "template" ? "template:" + fix.pattern : (fix.model || "model")), W.MeridianSandbox.tools()]).then(function (res) {
+          verdict.kept = !!res[0].ok; verdict.episode = res[0].episode || ""; verdict.core = res[0].core || "";
           if (!res[0].ok) emit("error", { n: n, id: c.id, stage: "keep", message: res[0].error || "Not kept in proven/." });
           if (!W.MeridianLibrary || typeof W.MeridianLibrary.put !== "function") { emit("error", { n: n, id: c.id, stage: "library", message: "MeridianLibrary is not loaded; the proven fix is kept in proven/ only." }); emit("verdict", verdict); return; }
           stage = "library";

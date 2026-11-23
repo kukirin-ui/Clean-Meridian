@@ -36,7 +36,11 @@ import java.util.concurrent.TimeUnit;
  *   mind.query   {q, limit?, kinds?}                           -> {ok, hits:[{kind,id,title,text,trust,score,why}]}
  *   mind.outcome {learner, action, ctx?, reward, evidence?, card?} -> {ok, mean, trust?}
  *   mind.trust   {limit?}                                     -> {ok, verify:{ok,checked,records,head}, recent:[...]}
- *   mind.stats   -                                            -> {ok, docs, passages, cards, outcomes, trust, mirror}
+ *   mind.stats   -                                            -> {ok, docs, passages, cards, outcomes, trust, episodes, mirror}
+ *   mind.episode {slot, prompt, reply, model?, teacher?, reward?, evidence?} -> {ok, id, trust, dup?}   one piece of work
+ *                {id, reward, evidence}                                     -> {ok, id, trust}         its result, later
+ *   mind.episodes {q, slot?, minTrust?, limit?} the most similar work, verified first; or {since?, slot?, minReward?,
+ *                minTrust?, limit?} in stored order for the training export -> {ok, rows, next?, more?}   (Episodes.java)
  * A refusal is {ok:false, why}. Writers must be family apps (Android names the caller); the trust label a writer asks for is
  * capped at SOURCE: only Core's own evidence (outcomes, cross-app confirmation) raises a record to OBSERVED or VERIFIED.
  */
@@ -93,6 +97,12 @@ public final class Mind {
         exec("CREATE TABLE IF NOT EXISTS trust (seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE, at INTEGER NOT NULL,"
             + " event TEXT NOT NULL, actor TEXT NOT NULL, subject TEXT NOT NULL, decision TEXT NOT NULL, reason TEXT NOT NULL,"
             + " prev TEXT NOT NULL, digest TEXT NOT NULL UNIQUE)");
+        /* 3.0.00 episodes (Episodes.java): every app's work with its result and evidence, one store for examples and training */
+        exec("CREATE TABLE IF NOT EXISTS episode (n INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, app TEXT NOT NULL, slot TEXT NOT NULL, model TEXT NOT NULL,"
+            + " teacher TEXT NOT NULL, prompt TEXT NOT NULL, reply TEXT NOT NULL, reward REAL NOT NULL, evidence TEXT NOT NULL, trust TEXT NOT NULL,"
+            + " env TEXT NOT NULL DEFAULT '', hash TEXT NOT NULL UNIQUE, at INTEGER NOT NULL)");
+        exec("CREATE INDEX IF NOT EXISTS episode_slot ON episode (slot, n)");
+        exec("CREATE VIRTUAL TABLE IF NOT EXISTS episode_fts USING fts5(prompt, slot UNINDEXED, id UNINDEXED, tokenize='unicode61 remove_diacritics 2')");
         try { Library.migrate(app); } catch (Throwable t) { android.util.Log.w("MeridianMind", "move into the one library: " + t); }
         return db;
     }
@@ -157,7 +167,7 @@ public final class Mind {
             String raw = x == null || x.getString("v") == null ? "{}" : x.getString("v");
             JSONObject in = new JSONObject(raw);
             /* Survival Mode: an app's write waits while Core recovers, and only small writes pass while storage is critical */
-            if (!"core".equals(caller) && method.matches("mind\\.(put|outcome|proof|verify)") && !Kernel.Health.writeAllowed(Health.current(), raw.length()))
+            if (!"core".equals(caller) && method.matches("mind\\.(put|outcome|proof|verify|episode)") && !Kernel.Health.writeAllowed(Health.current(), raw.length()))
                 throw new IllegalStateException("Survival Mode " + Health.current().name() + ": Core is not taking this write now; it stays with the app and can be sent again");
             synchronized (Mind.class) {
                 db(ctx);
@@ -165,6 +175,8 @@ public final class Mind {
                     case "mind.put": r = put(in, caller); break;
                     case "mind.query": r = query(in); break;
                     case "mind.outcome": r = outcome(ctx, in, caller); break;
+                    case "mind.episode": r = episode(ctx, in, caller); break;
+                    case "mind.episodes": r = episodes(in); break;
                     case "mind.trust": r = trust(in.optInt("limit", 20)); break;
                     case "mind.stats": r = stats(); break;
                     case "mind.proof": r = proof(ctx, in, caller); break;
@@ -364,6 +376,104 @@ public final class Mind {
             FamilyDataProvider.handle(ctx, "log", "port.evr.outcome", b);
         } catch (Throwable ignored) { }
         queueMirror();
+        return res;
+    }
+
+    /**
+     * 3.0.00 one episode (Episodes.java): {slot, prompt, reply, model?, teacher?, reward?, evidence?} stores a piece of work;
+     * {id, reward, evidence} gives the result of one stored before (only by the app that stored it). The same task with the
+     * same answer is one episode. A result goes to the Learning Kernel (outcome "episode:<slot>", context the model), and a
+     * verified one (reward 1 with evidence) gets its Trust Ledger record, scoped to this phone (Constitution C8).
+     */
+    static JSONObject episode(Context ctx, JSONObject in, String caller) throws Exception {
+        double reward = in.has("reward") && !in.isNull("reward") ? in.optDouble("reward", Double.NaN) : Episodes.UNKNOWN;
+        String evidence = Episodes.clip(in.optString("evidence", ""), Episodes.EVIDENCE_MAX);
+        String id = in.optString("id", "");
+        if (!id.isEmpty() && !in.has("prompt")) {
+            List<JSONObject> row = run("SELECT app, slot, model FROM episode WHERE id=?", new Object[] { id }, "app", "slot", "model");
+            if (row.isEmpty()) throw new IllegalArgumentException("no episode " + id);
+            if (!row.get(0).getString("app").equals(caller) && !"core".equals(caller)) throw new IllegalArgumentException("an app gives the result of its own episodes only");
+            if (reward == Episodes.UNKNOWN || Double.isNaN(reward) || reward < 0 || reward > 1) throw new IllegalArgumentException("a result needs reward 0..1");
+            Kernel.Trust t = Episodes.trust(reward, evidence);
+            run("UPDATE episode SET reward=?, evidence=?, trust=? WHERE id=?", new Object[] { reward, evidence, t.name(), id });
+            settled(ctx, id, row.get(0).getString("slot"), row.get(0).getString("model"), reward, evidence, t, caller);
+            return new JSONObject().put("ok", true).put("id", id).put("trust", t.name());
+        }
+        String slot = in.optString("slot", ""), prompt = in.optString("prompt", ""), reply = in.optString("reply", "");
+        String why = Episodes.invalid(slot, prompt, reply, reward);
+        if (why != null) throw new IllegalArgumentException(why);
+        String model = Episodes.clip(in.optString("model", ""), Episodes.NAME_MAX), teacher = Episodes.clip(in.optString("teacher", ""), Episodes.NAME_MAX);
+        String hash = Episodes.key(slot, prompt, reply);
+        List<JSONObject> same = run("SELECT id, app, reward FROM episode WHERE hash=?", new Object[] { hash }, "id", "app", "#reward");
+        if (!same.isEmpty()) {
+            String sid = same.get(0).getString("id");
+            /* sent again with its result by the app that stored it: the result is taken */
+            if (reward != Episodes.UNKNOWN && same.get(0).getString("app").equals(caller) && same.get(0).getDouble("reward") != reward) {
+                JSONObject u = new JSONObject().put("id", sid).put("reward", reward).put("evidence", evidence);
+                return episode(ctx, u, caller).put("dup", "exact");
+            }
+            return new JSONObject().put("ok", true).put("id", sid).put("dup", "exact");
+        }
+        id = "e-" + UUID.randomUUID().toString().substring(0, 13);
+        Kernel.Trust t = Episodes.trust(reward, evidence);
+        run("INSERT INTO episode (id, app, slot, model, teacher, prompt, reply, reward, evidence, trust, hash, at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+            new Object[] { id, caller, slot, model, teacher, prompt, reply, reward, evidence, t.name(), hash, System.currentTimeMillis() });
+        run("INSERT INTO episode_fts (prompt, slot, id) VALUES (?,?,?)", new Object[] { prompt, slot, id });
+        settled(ctx, id, slot, model, reward, evidence, t, caller);
+        writes++;
+        return new JSONObject().put("ok", true).put("id", id).put("trust", t.name());
+    }
+
+    /* an episode's result: the Learning Kernel's arm for the slot and model, and the Trust Ledger when it is verified */
+    private static void settled(Context ctx, String id, String slot, String model, double reward, String evidence, Kernel.Trust t, String caller) throws Exception {
+        if (reward >= 0) outcome(ctx, new JSONObject().put("learner", caller).put("action", "episode:" + slot).put("ctx", clip(model, 64))
+            .put("reward", reward).put("evidence", clip(evidence.isEmpty() ? "episode:" + id : evidence, 200)), caller);
+        if (t == Kernel.Trust.VERIFIED) {
+            run("UPDATE episode SET env=? WHERE id=?", new Object[] { envNow(ctx), id });
+            ledger("episode.verified", caller, "episode:" + id, t.name(), clip(slot + " " + evidence, 300));
+        }
+    }
+
+    /**
+     * Episodes back: {q, slot?, minTrust?, limit?} the most similar tasks (BM25 over the prompts, verified ones first) for
+     * examples before a task; without q, {since?, slot?, minReward?, minTrust?, limit?} in the order they were stored, for
+     * the training export (next = since for the next page). One page stays under Binder's size.
+     */
+    static JSONObject episodes(JSONObject in) throws Exception {
+        int limit = Math.max(1, Math.min(500, in.optInt("limit", 100)));
+        String slot = in.optString("slot", ""), q = in.optString("q", "");
+        double minReward = in.optDouble("minReward", Episodes.UNKNOWN);
+        Kernel.Trust minTrust = Kernel.Trust.of(in.optString("minTrust", "UNVERIFIED"));
+        String cols = "e.n, e.id, e.app, e.slot, e.model, e.teacher, e.prompt, e.reply, e.reward, e.evidence, e.trust, e.at";
+        String[] names = { "%n", "id", "app", "slot", "model", "teacher", "prompt", "reply", "#reward", "evidence", "trust", "%at" };
+        List<JSONObject> rows;
+        if (!q.isEmpty()) {
+            String fq = ftsQuery(Kernel.Text.tokens(q), 24);
+            if (fq.isEmpty()) return new JSONObject().put("ok", true).put("rows", new JSONArray());
+            String[] withScore = java.util.Arrays.copyOf(names, names.length + 1); withScore[names.length] = "#bm25";
+            rows = run("SELECT " + cols + ", -bm25(episode_fts) FROM episode_fts f JOIN episode e ON e.id=f.id WHERE episode_fts MATCH ?"
+                + (slot.isEmpty() ? "" : " AND e.slot=?") + " ORDER BY bm25(episode_fts) LIMIT ?",
+                slot.isEmpty() ? new Object[] { fq, (long) limit * 4 } : new Object[] { fq, slot, (long) limit * 4 }, withScore);
+            for (JSONObject r : rows) r.put("score", round(r.getDouble("bm25") * (1 + 0.15 * Kernel.Trust.of(r.getString("trust")).ordinal())));
+            rows.sort((a, b) -> Double.compare(b.optDouble("score"), a.optDouble("score")));
+        } else {
+            long since = in.optLong("since", 0);
+            rows = run("SELECT " + cols + " FROM episode e WHERE e.n>?" + (slot.isEmpty() ? "" : " AND e.slot=?") + " ORDER BY e.n LIMIT ?",
+                slot.isEmpty() ? new Object[] { since, (long) limit } : new Object[] { since, slot, (long) limit }, names);
+        }
+        JSONArray out = new JSONArray();
+        long next = in.optLong("since", 0), bytes = 0;
+        for (JSONObject r : rows) {
+            if (q.isEmpty()) next = r.getLong("n");
+            if (r.getDouble("reward") < minReward || Kernel.Trust.of(r.getString("trust")).ordinal() < minTrust.ordinal()) continue;
+            bytes += r.getString("prompt").length() + r.getString("reply").length();
+            if (bytes > 700000 && out.length() > 0) { if (q.isEmpty()) next = r.getLong("n") - 1; break; }
+            r.remove("bm25");
+            out.put(r);
+            if (out.length() >= limit) break;
+        }
+        JSONObject res = new JSONObject().put("ok", true).put("rows", out);
+        if (q.isEmpty()) res.put("next", next).put("more", rows.size() >= limit || bytes > 700000);
         return res;
     }
 
@@ -609,6 +719,8 @@ public final class Mind {
             .put("lessons", count("SELECT COUNT(*) FROM lib_cards WHERE kind='lesson'"))
             .put("learned", count("SELECT COUNT(*) FROM kv WHERE ns='learned.c'"))
             .put("trust", count("SELECT COUNT(*) FROM trust"))
+            .put("episodes", count("SELECT COUNT(*) FROM episode"))
+            .put("verifiedEpisodes", count("SELECT COUNT(*) FROM episode WHERE trust='VERIFIED'"))
             .put("mirror", Mirror.version());
     }
 

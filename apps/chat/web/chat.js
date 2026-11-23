@@ -1569,7 +1569,7 @@ async function teacherRescue(row, label, out, code) {
   const passed = jobPassed(r.code, r.out);
   live = null; busy = false;
   if (!passed) { paint(); return { ok: false, why: "its fix failed too (`" + String(label2).slice(0, 120) + "`, exit " + r.code + ")" }; }
-  trainLog({ t: Date.now(), role: row.role, model: seat.name, teacher: seat.name, prompt: row.prompt, reply: String(res.text).slice(0, 6000), outcome: "pass" });
+  trainLog({ t: Date.now(), role: row.role, model: seat.name, teacher: seat.name, prompt: row.prompt, reply: String(res.text).slice(0, 6000), outcome: "pass", ev: "termux exit " + r.code + " · " + String(label2).slice(0, 150) });
   if (window.MeridianAdapters) MeridianAdapters.outcome(row.role, true, "teacher");
   const c = curChat();
   if (c) { c.messages.push({ role: "assistant", content: "_Teacher (" + seat.name + ") fixed it._\n\n" + res.text, ts: Date.now(), seat: seat.name, teacher: true }); c.updated = Date.now(); saveChats(chats); }
@@ -1701,7 +1701,7 @@ function runTermux(job, auto) {
       if (!st || !st.done) jobGiveUp();
       const out = st && st.done ? String(st.out || "").slice(-6000) : "(no answer from Termux after 2 minutes)";
       const code = st && st.code != null ? st.code : "?", passed = jobPassed(code, out);
-      const row = trainOutcome(passed, String(out).trim().split("\n").filter(Boolean).slice(-2).join(" | ").slice(0, 200), jobTrace(J));
+      const row = trainOutcome(passed, String(out).trim().split("\n").filter(Boolean).slice(-2).join(" | ").slice(0, 200), jobTrace(J), "termux exit " + code + " · " + String(label).slice(0, 150));
       const normal = function (note) {
         draft = "Output of `" + label + "` (exit " + code + "):\n```\n" + out + "\n```\nContinue with this output.";
         meFromRun = true;
@@ -2189,36 +2189,91 @@ let curRole = "chat";
    Last 500 kept; Instructions › Export training data writes them as chat-format JSONL per job to Download/meridian-train. */
 const TRAIN_KEY = "meridian-train";
 function trainAll() { try { return JSON.parse(localStorage.getItem(TRAIN_KEY) || "[]"); } catch (e) { return []; } }
-function trainLog(row) { try { const a = trainAll(); a.push(row); localStorage.setItem(TRAIN_KEY, JSON.stringify(a.slice(-500))); } catch (e) { } }
+function trainLog(row) { try { const a = trainAll(); a.push(row); localStorage.setItem(TRAIN_KEY, JSON.stringify(a.slice(-500))); } catch (e) { } trainSync(); }
 /* the outcome goes to the answer that holds the job (its command's first line or the file's path), newest of the last 20,
    still open (null, or "unknown" when the job was run with a tap); returns that row, or null when no answer holds it */
-function trainOutcome(pass, err, hint) {
+function trainOutcome(pass, err, hint, evidence) {
   try {
     const a = trainAll(), h = String(hint || "").trim();
     for (let i = a.length - 1; i >= 0 && i >= a.length - 20; i--) {
       const r = a[i];
       if (r.outcome != null && r.outcome !== "unknown") continue;
       if (h ? String(r.reply || "").indexOf(h) < 0 : r.outcome != null) continue;
-      r.outcome = pass ? "pass" : "fail";
+      r.outcome = pass ? "pass" : "fail"; if (evidence) r.ev = String(evidence).slice(0, 200);
       if (window.MeridianAdapters) MeridianAdapters.outcome(r.role, pass, "chat", err);
       localStorage.setItem(TRAIN_KEY, JSON.stringify(a));
+      trainSync();
       return r;
     }
   } catch (e) { }
   return null;
 }
-function trainExport() {
-  const a = trainAll(), by = {};
+/* 3.0.00 the record is Core's: every row is an episode in Core's Mind (MeridianMind.episode), where every app and every model
+   reads it (examples before a task, the training export). This list is only the copy kept while Core cannot take it
+   (standalone, Survival Mode): rows without Core's id, or with a result Core has not had, are sent again on the next write.
+   reward: pass 1 (with the run as evidence: VERIFIED in Core), fail 0, the teacher's judged answer 0.8, an answer unknown. */
+function trainReward(r) { return r.outcome === "pass" ? 1 : r.outcome === "fail" ? 0 : r.outcome === "teacher" ? 0.8 : null; }
+function trainSync() {
+  const M = window.MeridianMind; if (!M || typeof M.episode !== "function" || !window.MeridianData) return 0;
+  let a; try { a = trainAll(); } catch (e) { return 0; }
+  let changed = 0;
+  const away = function (res) { return !res || /Survival Mode|did not answer|not installed|bad answer/.test(String(res.why || "")); };
   a.forEach(function (r) {
+    if (r.bad) return;
+    const rw = trainReward(r);
+    let res = null;
+    if (!r.eid) {
+      const e = { slot: r.role || "chat", prompt: String(r.prompt || ""), reply: String(r.reply || ""), model: r.model || "", teacher: r.teacher || "" };
+      if (rw != null) { e.reward = rw; if (r.ev) e.evidence = r.ev; }
+      res = M.episode(e);
+      if (res && res.ok) { r.eid = res.id; r.sent = rw; changed++; }
+    } else if (rw != null && r.sent !== rw) {
+      res = M.episode({ id: r.eid, reward: rw, evidence: r.ev || "" });
+      if (res && res.ok) { r.sent = rw; changed++; }
+    }
+    if (res && !res.ok && !away(res)) { r.bad = String(res.why || "refused").slice(0, 160); changed++; }   /* Core refused it for what it is: not sent again */
+  });
+  if (changed) try { localStorage.setItem(TRAIN_KEY, JSON.stringify(a)); } catch (e) { }
+  return changed;
+}
+/* the training export: every app's episodes from Core (Chat's, the teacher's, Parallel's repairs and builds), one JSONL per
+   adapter slot in Download/meridian-train; failed work is left out. Without Core, Chat's own copy. Written in parts, so any
+   number of episodes fits through Termux. */
+async function trainExport() {
+  trainSync();
+  const by = {}, M = window.MeridianMind;
+  const line = function (slot, prompt, reply, extra) { (by[slot] = by[slot] || []).push(JSON.stringify(Object.assign({ messages: [{ role: "user", content: prompt }, { role: "assistant", content: reply }], role: slot }, extra))); };
+  let core = false;
+  if (M && typeof M.episodes === "function" && window.MeridianData) {
+    let since = 0, pages = 0, res = null;
+    do {
+      res = M.episodes({ since: since, limit: 500 });
+      if (!res || !res.ok) break;
+      core = true;
+      (res.rows || []).forEach(function (e) {
+        if (e.reward === 0) return;
+        line(e.slot, e.prompt, e.reply, { outcome: e.reward >= 0.999 ? "pass" : e.reward >= 0.5 ? "teacher" : "unknown", trust: e.trust, model: e.model || "", teacher: e.teacher || undefined, app: e.app, evidence: e.evidence || undefined, t: e.at });
+      });
+      since = res.next;
+    } while (res.more && ++pages < 2000);
+  }
+  if (!core) trainAll().forEach(function (r) {
     if (r.outcome === "fail" || r.outcome == null) return;   /* only what worked teaches (commands and files: passed; answers: unknown) */
-    (by[r.role] = by[r.role] || []).push(JSON.stringify({ messages: [{ role: "user", content: r.prompt }, { role: "assistant", content: r.reply }], role: r.role, outcome: r.outcome || "unknown", model: r.model || "", teacher: r.teacher || undefined, t: r.t }));
+    line(r.role, r.prompt, r.reply, { outcome: r.outcome || "unknown", model: r.model || "", teacher: r.teacher || undefined, t: r.t });
   });
   const roles = Object.keys(by); if (!roles.length) { toast("No training data yet"); return; }
-  const d = new Date().toISOString().slice(0, 10).replace(/-/g, "");
-  const sh = 'D="$HOME/storage/downloads/meridian-train"; [ -d "$HOME/storage/downloads" ] || D="$HOME/meridian-train"; mkdir -p "$D"\n' + roles.map(function (r) {
-    return 'printf %s ' + "'" + btoa(unescape(encodeURIComponent(by[r].join("\n") + "\n"))) + "'" + ' | base64 -d > "$D/train_' + r + '_' + d + '.jsonl" && echo "' + r + ' ' + by[r].length + '"';
-  }).join("\n") + '\necho "DIR $D"';
-  termuxRun(sh, 60).then(function (r) { const o = String(r.out || ""); toast(/DIR /.test(o) ? "Training data saved: " + o.split("\n").filter(function (l) { return /^\w+ \d+$/.test(l); }).join(", ") + " → Download/meridian-train" : "Export failed: " + o.slice(0, 120)); });
+  const d = new Date().toISOString().slice(0, 10).replace(/-/g, ""), CH = 120000, done = [];
+  const dir = 'D="$HOME/storage/downloads/meridian-train"; [ -d "$HOME/storage/downloads" ] || D="$HOME/meridian-train"; mkdir -p "$D"; ';
+  toast("Exporting " + roles.length + " slot" + (roles.length === 1 ? "" : "s") + (core ? " from Core" : " (Core not reachable: Chat's own copy)") + "…");
+  for (const r of roles) {
+    const b64 = btoa(unescape(encodeURIComponent(by[r].join("\n") + "\n")));   /* parts of a multiple of 4 characters decode on their own */
+    for (let at = 0; at < b64.length; at += CH) {
+      const w = await termuxRun(dir + "printf %s '" + b64.slice(at, at + CH) + "' | base64 -d " + (at ? ">>" : ">") + ' "$D/train_' + r + '_' + d + '.jsonl" && echo PART_OK', 60);
+      if (!/PART_OK/.test(String(w.out || ""))) { toast("Export failed at " + r + ": " + String(w.out || "").slice(0, 120)); return; }
+    }
+    done.push(r + " " + by[r].length);
+  }
+  toast("Training data saved" + (core ? " from Core" : "") + ": " + done.join(", ") + " → Download/meridian-train");
 }
 
 function meshScript(m, o) {
