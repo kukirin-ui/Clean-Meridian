@@ -49,7 +49,7 @@ public class HubActivity extends Activity {
             String[] r = elevationRun(b, "command -v su >/dev/null 2>&1 && timeout 5 su -c 'id -u' 2>/dev/null | head -n 1");
             boolean root = r != null && r.length > 1 && r[1] != null && r[1].trim().equals("0");
             if (r == null) { capProbed = false; return; }   /* the helper did not answer: try again on the next status */
-            com.meridian.core.data.FamilyDataProvider.publish(HubActivity.this, "cap.now", "{\"level\":\"" + (root ? "root" : "shell") + "\",\"root\":" + root + ",\"shell\":true}");
+            com.meridian.core.data.FamilyDataProvider.publish(HubActivity.this, "cap.now", "{\"level\":\"" + (root ? "root" : "shell") + "\",\"root\":" + root + ",\"shell\":true,\"wake\":true}");   /* 3.0.00 Wake: the helper answered, so Core opens apps for their work */
         } }, "meridian-cap").start();
     }
 

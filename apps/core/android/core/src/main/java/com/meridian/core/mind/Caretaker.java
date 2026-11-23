@@ -245,7 +245,7 @@ public class Caretaker extends JobService {
     }
 
     /** The package in front in the last minute, from usage events (empty without usage access). */
-    static String frontApp(Context c) {
+    public static String frontApp(Context c) {
         try {
             UsageStatsManager um = (UsageStatsManager) c.getSystemService(Context.USAGE_STATS_SERVICE);
             long now = System.currentTimeMillis();

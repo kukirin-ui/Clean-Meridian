@@ -9490,8 +9490,63 @@ familyRunCheck();
     CG.write(C.prompt, { lang: C.lang, maxLines: codeSize(), via: viaNow(), onProgress: function (p) {
       if (p.step === "result") return;
       CS.prog = (STEP[p.step] || p.step) + (p.part ? " · " + p.part + (p.of ? " (" + (p.k + 1) + " of " + p.of + ")" : "") : "") + (p.round ? " · round " + p.round : "") + "…"; codeOut();
-    } }).then(function (r) { CS.busy = false; CS.prog = ""; CS.res = r; codePaint(); }, function (e) { CS.busy = false; CS.prog = ""; CS.res = { ok: false, files: [], report: { note: String(e && e.message || e), failures: [String(e && e.message || e)] } }; codePaint(); });
+      if (CS.fam) famProgress(CS.prog);
+    } }).then(function (r) { CS.busy = false; CS.prog = ""; CS.res = r; codePaint(); if (CS.fam) famDone(r); }, function (e) { CS.busy = false; CS.prog = ""; CS.res = { ok: false, files: [], report: { note: String(e && e.message || e), failures: [String(e && e.message || e)] } }; codePaint(); if (CS.fam) famDone(CS.res); });
   }
+
+  /* ---------- 3.0.00 work from another app, through Core ----------
+     {kind: "codegen", id, from, request, lang, lines?, via?} on cmd.parallel, sent with wake (Core opened Parallel for it).
+     It runs here as Code on request, on this page, so the owner sees it; progress goes to the asking app's cmd port as it
+     moves (no wake); the result goes back with wake (Core brings the asking app back) and release (Core closes Parallel
+     again when Core opened it: only Core and the app on screen run). A working program is saved in Termux under
+     ~/meridian-builds/<id>/, and every part the Sandbox proved is already a VERIFIED episode in Core (meridian-sandbox.js). */
+  var FQ = [], famLast = 0, FAM_ROOM = 56000;   /* a cmd message is at most 64 KB of JSON (Core's PortRules) */
+  function famSend(to, msg) {
+    if (!W.MeridianBus || !/^[a-z]{2,16}$/.test(String(to || ""))) return false;
+    try { return !!(MeridianBus.send("cmd." + to, Object.assign({ from: "parallel", ts: Date.now() }, msg)) || {}).ok; } catch (x) { return false; }
+  }
+  function famTake() {
+    if (!W.MeridianBus) return;
+    try { MeridianBus.inbox("cmd.parallel").forEach(function (e) { if (e.data && e.data.kind === "codegen") { FQ.push(e.data); MeridianBus.take("cmd.parallel", e.key); } }); } catch (x) { }
+    famNext();
+  }
+  function famNext() {
+    if (CS.busy || CS.fam || !FQ.length) return;
+    var m = FQ.shift(), lang = NAME[m.lang] ? m.lang : "python", S = mod("MeridianSandbox");
+    Promise.resolve(S && S.installed ? S.installed() : null).then(function (inst) { if (inst) { R.inst = inst; R.instAt = Date.now(); } }, function () { }).then(function () {
+      if (!has(lang)) { famSend(m.from, { kind: "codegen-result", id: m.id, ok: false, lang: lang, note: NAME[lang] + " is not installed in Termux: install it there first.", wake: true, release: true }); famNext(); return; }
+      CS.fam = m; famLast = 0;
+      C.prompt = String(m.request || "").slice(0, 8000); C.lang = lang;
+      if (m.via === "local" || m.via === "online") C.via = m.via;
+      var want = Number(m.lines) || 250, k = 0; SIZES.forEach(function (s, i) { if (Math.abs(s - want) < Math.abs(SIZES[k] - want)) k = i; }); C.size = k;
+      try { goNav({ view: "diagnose", more: "", openCmd: "" }); } catch (x) { }
+      say((m.from ? m.from.charAt(0).toUpperCase() + m.from.slice(1) : "An app") + " asked for a program: Parallel writes and tests it.");
+      codeRun();
+    });
+  }
+  function famProgress(text) {
+    var now = Date.now(); if (now - famLast < 2000) return; famLast = now;
+    famSend(CS.fam.from, { kind: "codegen-progress", id: CS.fam.id, text: String(text).slice(0, 300) });
+  }
+  function famDone(r) {
+    var m = CS.fam; CS.fam = null; if (!m) return;
+    var files = (r && r.files) || [], rep = (r && r.report) || {};
+    var out = { kind: "codegen-result", id: m.id, ok: !!(r && r.ok), lang: C.lang, rounds: (r && r.rounds) || 0, note: String(rep.note || "").slice(0, 1500),
+      failures: (rep.failures || []).slice(0, 3).map(function (s) { return String(s).slice(0, 800); }), paths: files.map(function (f) { return f.path; }).slice(0, 64),
+      examples: rep.examples || [], episodes: (rep.episodes || []).filter(function (e) { return e && e.id; }).length, wake: true, release: true };
+    var Saver = mod("MeridianCodegenSave"), sid = String(m.id || Date.now()).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40) || String(Date.now());
+    var saved = out.ok && Saver && W.MeridianPhone ? Saver.save(files, "meridian-builds/" + sid, MeridianPhone).then(function (s) { return s.folder; }, function (e) { out.saveErr = String(e && e.message || e).slice(0, 200); return ""; }) : Promise.resolve("");
+    saved.then(function (folder) {
+      out.saved = folder ? folder.replace(/^\$HOME/, "~") : "";
+      /* the files themselves, as many as fit the message: the asking model reads them; all of them are in the folder */
+      var room = FAM_ROOM - JSON.stringify(out).length; out.files = [];
+      files.forEach(function (f) { var n = JSON.stringify({ path: f.path, text: f.text }).length + 1; if (n <= room) { out.files.push({ path: f.path, text: String(f.text) }); room -= n; } });
+      if (!famSend(m.from, out)) say("Could not send the result to " + m.from + " through Core.");
+      famNext();
+    });
+  }
+  try { if (W.MeridianBus) MeridianBus.subscribe("cmd.parallel", famTake); } catch (x) { }
+  setTimeout(famTake, 900);   /* opened by Core for work: take it once the page is up */
 
   /* ---------- taps and sliders ---------- */
   doc.addEventListener("click", function (ev) {

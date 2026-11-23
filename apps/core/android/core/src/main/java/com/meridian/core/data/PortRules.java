@@ -32,6 +32,10 @@ public final class PortRules {
 
     /** The family app id of a package ("chat"), or null when it is not a family app. */
     public static String appOf(String pkg) { return pkg == null ? null : APP_OF_PKG.get(pkg); }
+    /** The package of a family app id ("parallel" -> "com.meridian.parallel"), or null. */
+    public static String pkgOf(String app) { if (app == null) return null; for (String[] a : Ports.APPS) if (a[0].equals(app)) return a[1]; return null; }
+    /** The app that owns a port (a cmd port's reader), or null. */
+    public static String ownerOf(String port) { String[] p = PORTS.get(port); return p == null ? null : p[1]; }
     public static boolean declared(String port) { return PORTS.containsKey(port); }
     public static String typeOf(String port) { String[] p = PORTS.get(port); return p == null ? null : p[0]; }
     public static boolean keyed(String port) { String[] p = PORTS.get(port); return p != null && "1".equals(p[3]); }

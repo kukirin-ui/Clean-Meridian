@@ -12,7 +12,7 @@
     "cap.now": {
       "type": "tlm",
       "owner": "core",
-      "desc": "What access this phone gives: Core's helper (shell user) and root. Core finds out (HubActivity.capProbe); every app hides what the phone cannot run.",
+      "desc": "What access this phone gives: Core's helper (shell user) and root. Core finds out (HubActivity.capProbe); every app hides what the phone cannot run. 3.0.00: wake true = this Core opens family apps for their work (cmd wake/release); the apps then never open each other.",
       "schema": {
         "type": "object",
         "required": [
@@ -33,6 +33,9 @@
             "type": "boolean"
           },
           "root": {
+            "type": "boolean"
+          },
+          "wake": {
             "type": "boolean"
           }
         }
@@ -351,7 +354,7 @@
     "cmd.{app}": {
       "type": "cmd",
       "owner": "{app}",
-      "desc": "Requests and results for this app (was inbox.<app>): any family app sends, only this app reads and clears.",
+      "desc": "Requests and results for this app (was inbox.<app>): any family app sends, only this app reads and clears. 3.0.00 Wake: wake true = Core opens this app for the message (it is closed to keep memory free; Core is the one process that always runs); release true = the sender's work is done, Core may close the sender again (only an app Core opened for it).",
       "schema": {
         "type": "object",
         "required": [
@@ -368,6 +371,12 @@
           },
           "ts": {
             "type": "number"
+          },
+          "wake": {
+            "type": "boolean"
+          },
+          "release": {
+            "type": "boolean"
           }
         }
       }

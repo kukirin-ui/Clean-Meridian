@@ -117,7 +117,21 @@ public class FamilyDataProvider extends ContentProvider {
             d.setTransactionSuccessful();
         } finally { d.endTransaction(); }
         out.putBoolean("ok", true); out.putString("seq", String.valueOf(seq)); notifyNs(ctx, ns);
+        if ("send".equals(method)) wakeFor(ctx, name, app, v);
         return out;
+    }
+
+    /* 3.0.00 (Wake): work sent to an app wakes it. wake: true = Core opens the cmd port's app (it takes the message itself);
+       release: true = the sender's work is done, Core may close the sender again (only when Core opened it). */
+    private static void wakeFor(Context ctx, String port, String from, String v) {
+        try {
+            JSONObject m = new JSONObject(v);
+            String to = PortRules.ownerOf(port);
+            if (m.optBoolean("wake", false) && to != null && !to.equals(from))
+                com.meridian.core.work.Wake.open(ctx, to, PortRules.pkgOf(to), from, m.optString("kind", ""));
+            if (m.optBoolean("release", false) && from != null && !"core".equals(from))
+                com.meridian.core.work.Wake.release(ctx, from, PortRules.pkgOf(from));
+        } catch (Throwable ignored) { }
     }
 
     private static void notifyNs(Context c, String ns) {

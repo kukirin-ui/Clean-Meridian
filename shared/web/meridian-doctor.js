@@ -425,8 +425,10 @@
   function sendPlan(plan) {
     if (!window.MeridianBus) return false;
     var msg = { kind: "doctor-plan", id: "d" + Date.now().toString(36), from: plan.from || "", thread: plan.thread || "", ids: plan.ids || [], area: plan.area || "", note: String(plan.note || "").slice(0, 600), ts: Date.now() };
-    if (!MeridianBus.send("cmd.parallel", msg).ok) return false;
-    try { if (window.MeridianPhone && MeridianPhone.openApp) MeridianPhone.openApp("com.meridian.parallel"); } catch (e) {}
+    /* 3.0.00 through Core: Core opens Parallel for the plan (MeridianBus.work); only an older Core leaves the opening to this app */
+    var r = MeridianBus.work ? MeridianBus.work("parallel", msg) : MeridianBus.send("cmd.parallel", msg);
+    if (!r || !r.ok) return false;
+    if (!MeridianBus.work) { try { if (window.MeridianPhone && MeridianPhone.openApp) MeridianPhone.openApp("com.meridian.parallel"); } catch (e) {} }
     return msg.id;
   }
   function inbox(app, kind) {
@@ -438,7 +440,8 @@
   }
   function sendResult(plan, text, ok) {
     if (!window.MeridianBus || !plan || !plan.from) return;
-    try { MeridianBus.send("cmd." + plan.from, ({ kind: "doctor-result", id: plan.id, thread: plan.thread || "", ok: !!ok, text: String(text || "").slice(0, 4000), ts: Date.now() })); } catch (e) {}
+    /* back through Core: the asking app is brought back (wake) and Parallel may close again (release, only when Core opened it) */
+    try { MeridianBus.send("cmd." + plan.from, ({ kind: "doctor-result", id: plan.id, thread: plan.thread || "", ok: !!ok, text: String(text || "").slice(0, 4000), ts: Date.now(), wake: true, release: true })); } catch (e){}
   }
 
   /* ------------------------------------------------------------------ Parallel's page: areas, diagnosis, the fix ladder */
