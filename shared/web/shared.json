@@ -21,6 +21,7 @@
   "core"
  ],
  "meridian-adapters.js": [
+  "chat",
   "nullcloud",
   "parallel"
  ],

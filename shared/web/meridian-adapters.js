@@ -9,16 +9,42 @@
    minute per server. Any failure gives null: the request goes without "lora" and the base answers. */
 (function (W) {
   "use strict";
+  /* one job or one or two subjects each; the file is <base>.<slot>.lora.gguf */
   var SLOTS = {
-    chat: "talks with the owner; Meridian's own voice and rules",
-    fixer: "finds the cause and fixes only the broken part",
-    worker: "does the task with commands, files and code, and checks the result",
+    "code-py": "writes and fixes Python",
+    "code-sh": "writes and fixes shell and Termux scripts",
+    "code-web": "writes and fixes JavaScript, TypeScript, HTML and CSS",
+    "code-c": "writes and fixes C and C++",
+    "code-jvm": "writes and fixes Kotlin and Java",
+    "code-rust-go": "writes and fixes Rust and Go",
+    "fixer-shell": "finds why a Termux command failed and fixes it",
+    "worker-shell": "does a task with Termux commands and checks the result",
     judge: "decides whether an answer or a fix is right",
-    cards: "writes and repairs library cards"
+    cards: "writes and repairs library cards",
+    android: "Android, ADB, permissions, root and kernels",
+    llm: "local models, llama.cpp, GGUF and quantization",
+    net: "networking, HTTP, APIs and VPNs",
+    chat: "Meridian's own voice and rules in conversation"
   };
+  var CODE = { py: "code-py", python: "code-py", sh: "code-sh", bash: "code-sh", shell: "code-sh", zsh: "code-sh",
+    js: "code-web", mjs: "code-web", javascript: "code-web", ts: "code-web", typescript: "code-web", html: "code-web", css: "code-web",
+    c: "code-c", h: "code-c", cpp: "code-c", cc: "code-c", hpp: "code-c", "c++": "code-c",
+    kt: "code-jvm", kts: "code-jvm", kotlin: "code-jvm", java: "code-jvm", rs: "code-rust-go", rust: "code-rust-go", go: "code-rust-go" };
+  /* the code adapter for a language name or a file name ("python", "main.cpp"); "" when none fits */
+  function codeSlot(x) { var k = String(x || "").toLowerCase(); var e = (k.match(/\.([a-z+]+)$/) || [])[1]; return CODE[e || k] || ""; }
+  /* the subject adapter for a question; "" when none fits (then the job's own adapter or the plain base) */
+  function topicSlot(text) {
+    var t = " " + String(text || "").toLowerCase() + " ";
+    var m = t.match(/```(python|py|bash|sh|shell|javascript|js|typescript|ts|html|css|c\+\+|cpp|c|kotlin|java|rust|go)\b/) || t.match(/\b(python|bash|javascript|typescript|kotlin|java|rust|golang|c\+\+|cpp)\b/) || t.match(/[\w-]+\.(py|sh|js|ts|kt|java|rs|go|cpp|c|h)\b/);
+    if (m) return codeSlot(m[1] === "golang" ? "go" : m[1]);
+    if (/\b(adb|fastboot|magisk|root(ed)?|kernel|apk|android|termux|shizuku|selinux|bootloader|recovery|twrp)\b/.test(t)) return "android";
+    if (/\b(gguf|llama\.?cpp|llama-server|quanti[sz]\w*|lora|ollama|tokens?\/s|context (size|window)|q4_k_m|model (file|weights))\b/.test(t)) return "llm";
+    if (/\b(http|https|curl|api|dns|vpn|wireguard|tcp|udp|port \d+|ssl|tls|proxy|ip address|router|wi-?fi)\b/.test(t)) return "net";
+    return "";
+  }
   var cache = {};   /* origin -> { t, list } */
   function origin(u) { var m = String(u || "").match(/^(https?:\/\/[^\/]+)/i); return m ? m[1] : ""; }
-  function slotOf(path) { var m = String(path || "").match(/\.([a-z]+)\.lora\.gguf$/i); return m ? m[1].toLowerCase() : ""; }
+  function slotOf(path) { var m = String(path || "").match(/\.([a-z][a-z-]*)\.lora\.gguf$/i); return m ? m[1].toLowerCase() : ""; }
   function list(baseUrl, get) {
     var o = origin(baseUrl);
     if (!o || !/^http:\/\/(127\.0\.0\.1|localhost)(:|$)/.test(o) || typeof get !== "function") return Promise.resolve([]);
@@ -39,5 +65,5 @@
       return l.map(function (a) { return { id: a.id, scale: a === hit ? 1 : 0 }; });
     });
   }
-  W.MeridianAdapters = { SLOTS: SLOTS, lora: lora, slotOf: slotOf, forget: function () { cache = {}; } };
+  W.MeridianAdapters = { SLOTS: SLOTS, lora: lora, slotOf: slotOf, codeSlot: codeSlot, topicSlot: topicSlot, forget: function () { cache = {}; } };
 })(window);
