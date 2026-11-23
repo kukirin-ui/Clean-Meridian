@@ -40,8 +40,8 @@ const DIR = "/data/data/com.termux/files/home/models/";
   });
   let syntax = "ok"; try { execFileSync("bash", ["-n"], { input: r1.sc }); } catch (e) { syntax = String(e.stderr); }
   ok(syntax === "ok" && r1.n === 2 && /--lora-init-without-apply --lora \$LORA/.test(r1.sc) && /LF="--lora-init-without-apply/.test(r1.sc) && /started without them/.test(r1.sc)
-    && JSON.stringify(r1.fixer) === '[{"id":0,"scale":1},{"id":1,"scale":0}]' && r1.worker === "worker-shell" && r1.chat === null && r1.route === "code-py,android,llm,net,code-c,chat",
-    "load script loads the base's 2 adapters (not the other base's) and can retry without; fixer turn → fixer adapter; chat → plain base",
+    && JSON.stringify(r1.fixer) === '[{"id":0,"scale":1},{"id":1,"scale":0}]' && r1.worker === "worker-shell" && JSON.stringify(r1.chat) === '[{"id":0,"scale":0},{"id":1,"scale":0}]' && r1.route === "code-py,android,llm,net,code-c,chat",
+    "load script loads the base's 2 adapters (not the other base's) and can retry without; fixer turn → fixer adapter; chat → every adapter at 0 (plain base)",
     syntax !== "ok" ? syntax : JSON.stringify({ n: r1.n, fixer: r1.fixer, worker: r1.worker, chat: r1.chat, route: r1.route }));
 
   /* 2 */

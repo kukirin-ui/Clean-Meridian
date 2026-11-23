@@ -65,11 +65,12 @@
   /* how the job that used this slot ended (pass: exit 0, a passed check, tests green) */
   function outcome(slot, pass, job, err) { if (slot) note(slot, pass ? "pass" : "fail", job, pass ? "" : err); }
   function lora(baseUrl, slot, get, job) {
-    if (!SLOTS[slot]) return Promise.resolve(null);
+    /* a request without "lora" runs every loaded adapter at scale 1 (llama-server ignores --lora-init-without-apply on
+       some builds), so when the server has adapters the answer always names all of them: the slot's at 1, the rest 0 */
     return list(baseUrl, get).then(function (l) {
-      var hit = l.filter(function (a) { return slotOf(a.path) === slot; })[0];
-      if (l.length) note(slot, hit ? "used" : "missing", job);
-      if (!hit) return null;
+      if (!l.length) return null;
+      var hit = SLOTS[slot] ? l.filter(function (a) { return slotOf(a.path) === slot; })[0] : null;
+      if (SLOTS[slot]) note(slot, hit ? "used" : "missing", job);
       return l.map(function (a) { return { id: a.id, scale: a === hit ? 1 : 0 }; });
     });
   }

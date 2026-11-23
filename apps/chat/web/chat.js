@@ -2012,10 +2012,12 @@ function meshAdapters(m) {
 }
 /* the "lora" field for one request: the role's adapter at scale 1, the others 0; null = the plain base */
 function loraFor(m, role) {
-  if (!m || !m.loraIds || !role) return null;
-  const a = meshAdapters(m).find(function (x) { return x.slot === role; });
-  if (!a || m.loraIds[a.file] == null) return null;
-  return Object.keys(m.loraIds).map(function (f) { return { id: m.loraIds[f], scale: f === a.file ? 1 : 0 }; });
+  /* llama-server keeps every loaded adapter at scale 1 for a request without "lora" (the init flag does not hold on
+     this build), so with adapters loaded a request always names all of them: the one for the role at 1, the rest 0 */
+  if (!m || !m.loraIds) return null;
+  const a = role ? meshAdapters(m).find(function (x) { return x.slot === role; }) : null;
+  const on = a && m.loraIds[a.file] != null ? a.file : "";
+  return Object.keys(m.loraIds).map(function (f) { return { id: m.loraIds[f], scale: f === on ? 1 : 0 }; });
 }
 /* which adapter this turn wants: a file written in the sandbox → its language's code adapter; other command output →
    fixer-shell when it failed, worker-shell when it ran; a message → its subject (code language, android, llm, net) or chat */
