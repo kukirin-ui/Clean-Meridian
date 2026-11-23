@@ -63,7 +63,7 @@ def main():
         # Qwen3.5 is image-text-to-text: a text-only causal LM class first, then the multimodal one (vision is never trained)
         for cls in ("AutoModelForCausalLM", "AutoModelForImageTextToText", "AutoModelForMultimodalLM"):
             if not hasattr(transformers, cls): continue
-            try: model = getattr(transformers, cls).from_pretrained(a.base, torch_dtype=dt, device_map="auto"); print("   loaded with", cls); break
+            try: model = getattr(transformers, cls).from_pretrained(a.base, dtype=dt, device_map="auto"); print("   loaded with", cls); break
             except Exception as e: print("   %s: %s" % (cls, str(e).split("\n")[0][:160]))
         if model is None: sys.exit("could not load the base model")
         # every linear layer of the language model (full attention, the linear-attention projections, the MLP), none in vision
@@ -72,10 +72,18 @@ def main():
         peft = LoraConfig(r=16, lora_alpha=32, lora_dropout=0.05, bias="none", task_type="CAUSAL_LM",
                           target_modules=r"^(?!.*(visual|vision)).*\.(" + "|".join(names) + r")$")
         pdir = os.path.join(a.out, "peft-" + slot)
-        cfg = SFTConfig(output_dir=pdir, num_train_epochs=2 if len(data) > 3000 else 3, per_device_train_batch_size=4, gradient_accumulation_steps=4,
-                        learning_rate=2e-4, lr_scheduler_type="cosine", warmup_ratio=0.03, logging_steps=10, save_strategy="no",
-                        max_length=2048, bf16=torch.cuda.is_bf16_supported(), fp16=not torch.cuda.is_bf16_supported(), report_to=[])
-        tr = SFTTrainer(model=model, args=cfg, train_dataset=Dataset.from_list(data), processing_class=tok, peft_config=peft)
+        import inspect
+        kw = dict(output_dir=pdir, num_train_epochs=2 if len(data) > 3000 else 3, per_device_train_batch_size=4, gradient_accumulation_steps=4,
+                  learning_rate=2e-4, lr_scheduler_type="cosine", warmup_ratio=0.03, logging_steps=10, save_strategy="no",
+                  max_length=2048, bf16=torch.cuda.is_bf16_supported(), fp16=not torch.cuda.is_bf16_supported(), report_to=[])
+        cp = inspect.signature(SFTConfig.__init__).parameters   # trl renamed things between versions: use what this one has
+        if "max_length" not in cp and "max_seq_length" in cp: kw["max_seq_length"] = kw.pop("max_length")
+        dropped = [k for k in kw if k not in cp]
+        if dropped: print("   (this trl has no", ", ".join(dropped), "- left out)")
+        cfg = SFTConfig(**{k: v for k, v in kw.items() if k in cp})
+        tp = inspect.signature(SFTTrainer.__init__).parameters
+        tk = {"processing_class": tok} if "processing_class" in tp else {"tokenizer": tok}
+        tr = SFTTrainer(model=model, args=cfg, train_dataset=Dataset.from_list(data), peft_config=peft, **tk)
         tr.train(); tr.model.save_pretrained(pdir); tok.save_pretrained(pdir)
         gguf = os.path.join(a.out, "%s.%s.lora.gguf" % (a.name, slot))
         subprocess.run([sys.executable, os.path.join(a.llama, "convert_lora_to_gguf.py"), "--base", a.base, "--outtype", "f16", "--outfile", gguf, pdir], check=True)
