@@ -2219,8 +2219,9 @@ function trainSync() {
   let changed = 0;
   /* Core away, busy or older than 3.0.00 episodes (unknown Mind method): the row waits for it, it is not refused */
   const away = function (res) { return !res || /Survival Mode|did not answer|not installed|bad answer|unknown Mind method/.test(String(res.why || "")); };
+  let gone = false;   /* Core away: stop at the first sign, every later row would only wait for the same answer (one call, not 500) */
   a.forEach(function (r) {
-    if (r.bad) return;
+    if (r.bad || gone) return;
     const rw = trainReward(r);
     let res = null;
     if (!r.eid) {
@@ -2233,6 +2234,7 @@ function trainSync() {
       if (res && res.ok) { r.sent = rw; changed++; }
     }
     if (res && !res.ok && !away(res)) { r.bad = String(res.why || "refused").slice(0, 160); changed++; }   /* Core refused it for what it is: not sent again */
+    else if (res && !res.ok) gone = true;
   });
   if (changed) try { localStorage.setItem(TRAIN_KEY, JSON.stringify(a)); } catch (e) { }
   return changed;

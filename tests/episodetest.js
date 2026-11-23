@@ -87,6 +87,16 @@ function fakeCore(app) {
     return { bad: r.bad || "", eid: r.eid || "", later: r2.eid || "" };
   });
   ok(!c2b.bad && !c2b.eid && !!c2b.later, "Chat: with a Core older than episodes, rows wait and go once the new Core answers", JSON.stringify(c2b));
+  /* Core away with many rows waiting: one call per pass, not one per row (each is a blocking call on the page) */
+  const c2c = await p.evaluate(() => {
+    __core.away = true; const a = trainAll();
+    for (let i = 0; i < 40; i++) a.push({ t: Date.now(), role: "chat", prompt: "q" + i, reply: "a" + i, outcome: "unknown" });
+    localStorage.setItem("meridian-train", JSON.stringify(a));
+    const n0 = __core.calls.length; trainSync(); const calls = __core.calls.length - n0;
+    __core.away = false; trainSync();
+    return { calls: calls, left: trainAll().filter(r => !r.eid && !r.bad).length };
+  });
+  ok(c2c.calls === 1 && c2c.left === 0, "Chat: Core away stops the pass at the first call; all rows go once it is back", JSON.stringify(c2c));
 
   /* the export reads every app's work from Core (Parallel's too), leaves failed work out, writes per slot in parts */
   const c3 = await p.evaluate(async () => {

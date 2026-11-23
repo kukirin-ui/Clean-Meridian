@@ -49,7 +49,7 @@ public final class Mind {
 
     /* no caps on what is stored (Constitution C7): CHUNK is the size of one searchable passage, PAGE the most hits one answer
        carries (more come with offset), both shapes, not limits */
-    static final int CHUNK = 1200, MAX_LIMIT = 50;
+    static final int CHUNK = 1200, MAX_LIMIT = 50, PAGE_CHARS = 300000;
     static final double LAMBDA = 0.98;
     private static SQLiteConnection db;
     private static Context app;
@@ -466,14 +466,15 @@ public final class Mind {
         for (JSONObject r : rows) {
             if (q.isEmpty()) next = r.getLong("n");
             if (r.getDouble("reward") < minReward || Kernel.Trust.of(r.getString("trust")).ordinal() < minTrust.ordinal()) continue;
-            bytes += r.getString("prompt").length() + r.getString("reply").length();
-            if (bytes > 700000 && out.length() > 0) { if (q.isEmpty()) next = r.getLong("n") - 1; break; }
+            /* one answer must fit one Binder call (about 1 MB, a String is 2 bytes a character): 300 000 characters of JSON a page */
+            bytes += r.toString().length();
+            if (bytes > PAGE_CHARS && out.length() > 0) { if (q.isEmpty()) next = r.getLong("n") - 1; break; }
             r.remove("bm25");
             out.put(r);
             if (out.length() >= limit) break;
         }
         JSONObject res = new JSONObject().put("ok", true).put("rows", out);
-        if (q.isEmpty()) res.put("next", next).put("more", rows.size() >= limit || bytes > 700000);
+        if (q.isEmpty()) res.put("next", next).put("more", rows.size() >= limit || bytes > PAGE_CHARS);
         return res;
     }
 
