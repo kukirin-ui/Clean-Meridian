@@ -27,6 +27,8 @@ CODE = [(r"```(?:python|py)\b|\bpython\b|\.py\b|\bpip\b", "code-py"),
         (r"\brust\b|\bcargo\b|\bgolang\b|\bgo (build|run|mod)\b", "code-rust-go")]
 
 def out_dir():
+    if os.environ.get("MERIDIAN_TRAIN_DIR"):   # tools/qa_push.sh: inside the repo
+        os.makedirs(os.environ["MERIDIAN_TRAIN_DIR"], exist_ok=True); return os.environ["MERIDIAN_TRAIN_DIR"]
     d = os.path.expanduser("~/storage/downloads")
     d = os.path.join(d, "meridian-train") if os.path.isdir(d) else os.path.join(os.getcwd(), "meridian-train")
     os.makedirs(d, exist_ok=True)
