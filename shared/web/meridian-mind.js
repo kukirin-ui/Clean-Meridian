@@ -125,6 +125,26 @@
     outcome: function (o) { return ask("outcome", o || {}); },
     episode: function (e) { return ask("episode", e || {}); },
     episodes: function (o) { return ask("episodes", o || {}); },
+    /* 3.0.00 worked examples for any model before a task (ExpeL's recall of successful trajectories): the most similar work
+       this phone ran and verified (Core's VERIFIED episodes), that slot's first, then any. o: {slot, n (2), chars (3000)}.
+       An answer longer than the room left is skipped, never cut (a cut program teaches the wrong thing). -> {text, used} */
+    examples: function (q, o) {
+      o = o || {}; q = String(q || "").trim();
+      var n = Math.max(1, o.n || 2), left = Math.max(300, o.chars || 3000), out = [], used = [];
+      if (!q || !D()) return { text: "", used: [] };
+      var pick = function (slot) { var r = ask("episodes", { q: q.slice(0, 2000), slot: slot || "", minTrust: "VERIFIED", limit: n * 3 }); return r && r.ok && Array.isArray(r.rows) ? r.rows : []; };
+      var rows = o.slot ? pick(o.slot) : [];
+      if (rows.length < n) rows = rows.concat(pick("").filter(function (x) { return rows.every(function (y) { return y.id !== x.id; }); }));
+      rows.forEach(function (e) {
+        if (used.length >= n) return;
+        var ask0 = String(e.prompt || ""), ans = String(e.reply || "");
+        var task = ask0.length > 600 ? ask0.slice(0, 600) + " …" : ask0;
+        var one = "Task:\n" + task + "\n\nAnswer that passed" + (e.evidence ? " (" + String(e.evidence).slice(0, 80) + ")" : "") + ":\n" + ans;
+        if (one.length > left) return;
+        out.push(one); used.push(e.id); left -= one.length;
+      });
+      return { text: out.length ? "Worked examples from Core: the same kind of task, run on this phone and verified. Do it the way they did:\n\n" + out.join("\n\n---\n\n") : "", used: used };
+    },
     trust: function (n) { return ask("trust", { limit: n || 20 }); },
     stats: function () { return ask("stats"); },
     onChange: function (fn) { if (typeof fn === "function") fns.push(fn); },

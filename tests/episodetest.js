@@ -32,6 +32,13 @@ function fakeCore(app) {
       const e = { n: ++C.n, id: "e-" + C.n, app: app, slot: a.slot, model: a.model || "", teacher: a.teacher || "", prompt: a.prompt, reply: a.reply, reward: rw, evidence: a.evidence || "", trust: trust(rw, a.evidence), key: key, at: Date.now() };
       C.eps.push(e); return JSON.stringify({ ok: true, id: e.id, trust: e.trust });
     }
+    if (op === "episodes" && a.q) {   /* the most similar work (Core: BM25 over prompts), with Core's filters */
+      const words = s => (String(s).toLowerCase().match(/[a-z0-9]+/g) || []).filter(w => w.length > 1);
+      const qw = words(a.q), rank = ["UNVERIFIED", "INFERRED", "SOURCE", "OBSERVED", "VERIFIED"];
+      const rows = C.eps.filter(e => (!a.slot || e.slot === a.slot) && rank.indexOf(e.trust) >= rank.indexOf(a.minTrust || "UNVERIFIED"))
+        .map(e => ({ e: e, s: words(e.prompt).filter(w => qw.indexOf(w) >= 0).length })).filter(x => x.s > 0).sort((x, y) => y.s - x.s).slice(0, a.limit || 10);
+      return JSON.stringify({ ok: true, rows: rows.map(x => Object.assign({}, x.e, { key: undefined })) });
+    }
     if (op === "episodes") {
       const since = a.since || 0, lim = a.limit || 100, rows = C.eps.filter(e => e.n > since).slice(0, lim);
       return JSON.stringify({ ok: true, rows: rows.map(e => Object.assign({}, e, { key: undefined })), next: rows.length ? rows[rows.length - 1].n : since, more: rows.length >= lim });
@@ -110,6 +117,23 @@ function fakeCore(app) {
   const py = (c3.py.split("\n")[0] ? JSON.parse(c3.py.split("\n")[0]) : {});
   ok(c3.slots.indexOf("code-py") >= 0 && py.app === "parallel" && py.trust === "VERIFIED" && py.outcome === "pass" && !c3.sh,
     "Chat's export: every app's episodes from Core (Parallel's repair included), failed work left out", JSON.stringify({ slots: c3.slots, py: py.app + " " + py.trust }));
+  /* worked examples: a turn's context carries the most similar VERIFIED work for its slot, never unverified work */
+  const c4 = await p.evaluate(async () => {
+    __core.eps = []; __core.n = 0;
+    const put = (slot, prompt, reply, trust) => __core.eps.push({ n: ++__core.n, id: "e-" + __core.n, app: "chat", slot: slot, model: "m", teacher: "", prompt: prompt, reply: reply, reward: trust === "VERIFIED" ? 1 : -1, evidence: trust === "VERIFIED" ? "termux exit 0" : "", trust: trust, at: 1 });
+    put("android", "termux storage permission denied when opening Download", "Run:\n```termux\ntermux-setup-storage\n```", "VERIFIED");
+    put("android", "termux storage permission denied unverified guess", "```termux\nchmod 777 /sdcard\n```", "UNVERIFIED");
+    put("android", "termux storage permission denied huge answer", "x".repeat(2000), "VERIFIED");
+    curRole = "android";
+    const big = await gatherContext("termux says storage permission denied in Download", 8, false, false);
+    const tiny = await gatherContext("termux says storage permission denied in Download", 1, false, true);
+    return { big: big.text, ex: big.examples, tiny: tiny.text, tinyEx: tiny.examples };
+  });
+  ok(/Worked examples from Core/.test(c4.big) && /termux-setup-storage/.test(c4.big) && !/chmod 777/.test(c4.big) && c4.ex.indexOf("e-1") >= 0,
+    "a turn carries the most similar VERIFIED work as worked examples; unverified work never", JSON.stringify(c4.ex));
+  ok(c4.tinyEx.length === 1 && c4.tinyEx[0] === "e-1" && !/xxxxxxxxxx/.test(c4.tiny),
+    "a tiny model gets one example within its room; an answer too long for it is skipped, not cut", JSON.stringify(c4.tinyEx));
+
   if (errs.length) ok(false, "page errors", errs.join(" | "));
 
   /* ---------- Parallel: a proven repair reaches Core even when the disk copy fails ---------- */

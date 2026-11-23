@@ -1417,6 +1417,14 @@ async function gatherContext(text, modelB, hasAtt, tiny) {
   if (CM && route) {
     try { const mc = CM.context(text, route, tiny ? 600 : smallM ? 1200 : 3000, parts.join("\n")); if (mc.text) { parts.push(mc.text); mind = mc.used; cards += mc.used.length; } } catch (e) {}
   }
+  /* 3.0.00 worked examples: the most similar work any app ran on this phone and verified (Core's episodes), for this turn's
+     adapter slot first. Every model, local or online, learns from what passed here before; a verified example is knowledge,
+     so it counts like a card (no web search needed for it). */
+  let examples = [];
+  const MM = window.MeridianMind;
+  if (MM && typeof MM.examples === "function" && !smallTalk(text)) {
+    try { const ex = MM.examples(text, { slot: curRole, n: tiny || smallM ? 1 : 2, chars: tiny ? 700 : smallM ? 1500 : 3000 }); if (ex.text) { parts.push(ex.text); examples = ex.used; cards += ex.used.length; } } catch (e) {}
+  }
   /* no card = no pack card (proven or inbox), shared-library recipe or learned card. Skill cards and APEX method cards are
      guidance only: they still go to the model, but the search runs. Then a task or a real question goes to the web
      (not small talk, not a message with attachments, and not when the dictionary already answered) */
@@ -1433,7 +1441,7 @@ async function gatherContext(text, modelB, hasAtt, tiny) {
   }
   /* no card and no web results: the model is told NO CARD (discovery only) */
   if (kNo && noCard && !web) parts.unshift(kNo);
-  return { text: parts.join("\n\n"), used: used, sources: sources, recipes: recipes, web: web, noCard: noCard, query: query, engine: engine, route: route, mind: mind };
+  return { text: parts.join("\n\n"), used: used, sources: sources, recipes: recipes, web: web, noCard: noCard, query: query, engine: engine, route: route, mind: mind, examples: examples };
 }
 
 /* 3.0.00: a new mirror version (Core learned something) redraws the screen when Chat is idle */
@@ -3290,7 +3298,7 @@ async function sendMessage() {
     }
     const trainReply = String(enReply || shownReply).slice(0, 6000);   /* the answer as the model wrote it, before the mesh note */
     if (meshPick && i === 0 && notes.length && !failed && !heat) shownReply = "_" + notes.join("; ") + "; " + meshPick.m.name + " answered._\n\n" + shownReply;
-    c.messages.push({ role: "assistant", content: shownReply, cmds: runCmds, open: lr ? lr.open.map(function (f) { return f.id; }) : [], learned: lr ? lr.saved.map(function (r) { return r.card.id; }) : [], ts: Date.now(), seat: seat.name, mesh: (meshPick && i === 0) ? "Mesh · " + meshPick.why : "", skills: i === 0 ? ctx.used : [], web: i === 0 ? ctx.sources : [], recipes: i === 0 ? (ctx.recipes || []) : [], route: i === 0 ? (ctx.route || null) : null, mind: i === 0 ? (ctx.mind || []) : [] });
+    c.messages.push({ role: "assistant", content: shownReply, cmds: runCmds, open: lr ? lr.open.map(function (f) { return f.id; }) : [], learned: lr ? lr.saved.map(function (r) { return r.card.id; }) : [], ts: Date.now(), seat: seat.name, mesh: (meshPick && i === 0) ? "Mesh · " + meshPick.why : "", skills: i === 0 ? ctx.used : [], web: i === 0 ? ctx.sources : [], recipes: i === 0 ? (ctx.recipes || []) : [], route: i === 0 ? (ctx.route || null) : null, mind: i === 0 ? (ctx.mind || []) : [], examples: i === 0 ? (ctx.examples || []) : [] });
     if (i === 0) saveLessons(reply, text, (ctx.recipes || []).concat(ctx.used || []).filter(function (x) { return x !== "dictionary"; }));
     if (enReply) c.messages[c.messages.length - 1].en = enReply;
     if (i === 0 && ctx.web && ctx.noCard && !outBlock) saveWebCard(askText, enReply || shownReply, ctx, seat.name);

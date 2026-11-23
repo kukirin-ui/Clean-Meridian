@@ -508,6 +508,14 @@
     /* tests: [{ part, lockedAt, repairs }]: the round whose Sandbox run showed the tests run (0 = never locked) */
     var st = { cands: CANDIDATES };
     var extra = o.knowledge ? "\n\n" + String(o.knowledge) : "";
+    /* 3.0.00 worked examples from Core: the most similar programs any app wrote on this phone that passed their tests
+       (VERIFIED episodes, this language's slot first); one for the local model's smaller context, two online */
+    try {
+      if (W.MeridianMind && typeof W.MeridianMind.examples === "function") {
+        var ex = W.MeridianMind.examples(prompt, { slot: codeSlotOf(lang), n: via === "local" ? 1 : 2, chars: via === "local" ? 2500 : 5000 });
+        if (ex.text) { extra += "\n\n" + ex.text; report.examples = ex.used; }
+      }
+    } catch (e) { }
     function finish(ok, files, note) {
       report.note = note || ""; report.lines = lineCount(files);
       if (!ok) { var last = report.attempts[report.attempts.length - 1]; report.failures = last && !last.ok ? [(last.part ? last.part + ": " : "") + (last.timedOut ? "timed out" : (last.phase === "build" ? "build failed" : "tests failed") + " (exit " + last.exit + ")") + (last.err || last.out ? "\n" + tail(last.err || last.out, 800) : "")] : [note || "Not proven in the Sandbox."]; }
