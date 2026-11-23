@@ -21,7 +21,9 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 REPO="${MF_RELEASE_REPO:-kukirin-ui/meridian-releases}"
 VNAME=$(sed -n 's/^versionName=//p' "$ROOT/version.properties")
 [ -n "$VNAME" ] || { echo "version.properties has no versionName" >&2; exit 1; }
-TAG="v$VNAME-beta"
+. "$ROOT/tools/release-meta.sh"   # the release name and notes heading, shared with update-website.sh
+mf_channel >/dev/null || exit 1
+TAG=$(mf_tag "$VNAME"); TITLE=$(mf_title "$VNAME"); FLAGS=$(mf_release_flags)
 SRC="${MF_DEST:-$HOME/storage/downloads/Meridian-$VNAME}"
 PIN="$ROOT/tools/family-cert.sha256"
 command -v gh >/dev/null 2>&1 || { echo "The GitHub CLI is missing: pkg install gh, then gh auth login" >&2; exit 1; }
@@ -78,14 +80,11 @@ fi
 ( cd "$STAGE" && sha256sum meridian-*.apk > SHA256SUMS.txt )
 NOTES="$STAGE/notes.md"
 {
-  echo "Meridian Family $VNAME, beta. Android 11 or newer."
+  mf_headline "$VNAME"
   echo
-  # What's new: the commit subjects since the previous "Version x.y.z" commit (merges and version bumps left out).
-  PREV=$(git log --format=%H --grep='^Version [0-9]' -n 2 | sed -n 2p)
-  if [ -n "$PREV" ]; then
-    NEW=$(git log --no-merges --format='- %s' "$PREV"..HEAD | grep -v '^- Version [0-9]')
-    if [ -n "$NEW" ]; then echo "## What's new"; echo; echo "$NEW"; echo; fi
-  fi
+  # What's new: the "Version x.y.z" commit's own text, or the commit subjects since the version before (release-meta.sh)
+  NEW=$(cd "$ROOT" && mf_whatsnew)
+  if [ -n "$NEW" ]; then echo "## What's new"; echo; echo "$NEW"; echo; fi
   echo "## Install"
   echo
   echo "Install **Meridian Core** first: the other four link through it, and each one also works alone."
@@ -128,9 +127,9 @@ fi
 # already uploaded and resume safely on the next run.
 if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
   echo "$TAG already exists; preserving it and repairing missing/failed assets."
-  gh release edit "$TAG" --repo "$REPO" --notes-file "$NOTES" --latest
+  gh release edit "$TAG" --repo "$REPO" --title "$TITLE" --notes-file "$NOTES" $FLAGS
 else
-  gh release create "$TAG" --repo "$REPO" --title "Meridian $VNAME beta" --notes-file "$NOTES" --latest
+  gh release create "$TAG" --repo "$REPO" --title "$TITLE" --notes-file "$NOTES" $FLAGS
 fi
 
 asset_present() {
@@ -172,7 +171,7 @@ for app in core chat gaming parallel nullcloud; do
   upload_asset "$STAGE/meridian-$app.apk"
 done
 upload_asset "$STAGE/SHA256SUMS.txt"
-gh release edit "$TAG" --repo "$REPO" --notes-file "$NOTES" --latest
+gh release edit "$TAG" --repo "$REPO" --title "$TITLE" --notes-file "$NOTES" $FLAGS
 echo "Published: https://github.com/$REPO/releases/tag/$TAG"
 # Verify GitHub has the exact release and all five fixed-name assets before reporting success.
 ASSETS=$(gh api "repos/$REPO/releases/tags/$TAG" --jq '[.assets[].name] | sort | join(" ")')
@@ -180,7 +179,7 @@ for app in core chat gaming parallel nullcloud; do
   case " $ASSETS " in *" meridian-$app.apk "*) : ;; *) echo "Release verification failed: meridian-$app.apk is missing from $TAG." >&2; exit 1 ;; esac
 done
 # Update the separate website repository's What's New page from the exact release notes.
-sh "$ROOT/tools/update-website.sh" "$NOTES" "$VNAME"
+sh "$ROOT/tools/update-website.sh" "$NOTES" "$VNAME" "$TAG"
 SITE_URL="${MF_SITE_URL:-https://kukirin-ui.github.io/meridian-site}"
 command -v curl >/dev/null 2>&1 || { echo "curl is required to verify the live website." >&2; exit 1; }
 SITE_HTML=$(mktemp)

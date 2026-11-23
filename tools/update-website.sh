@@ -5,7 +5,9 @@
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 NOTES=${1:?usage: sh tools/update-website.sh RELEASE_NOTES VERSION}
-VERSION=${2:?usage: sh tools/update-website.sh RELEASE_NOTES VERSION}
+VERSION=${2:?usage: sh tools/update-website.sh RELEASE_NOTES VERSION [TAG]}
+. "$ROOT/tools/release-meta.sh"
+TAG=${3:-$(mf_tag "$VERSION")}   # the release's tag (release.sh passes it; else from MF_CHANNEL, stable by default)
 SITE_REPO=${MF_SITE_REPO:-kukirin-ui/meridian-site}
 SITE_BRANCH=${MF_SITE_BRANCH:-main}
 RELEASE_REPO=${MF_RELEASE_REPO:-kukirin-ui/meridian-releases}
@@ -30,11 +32,11 @@ PYFETCH
 base64 -d "$CONTENT" > "$TMP/whatsnew.html"
 BLOB_SHA=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["sha"])' "$META")
 
-python3 - "$TMP/whatsnew.html" "$NOTES" "$VERSION" "$RELEASE_REPO" <<'PYEDIT'
+python3 - "$TMP/whatsnew.html" "$NOTES" "$VERSION" "$RELEASE_REPO" "$TAG" <<'PYEDIT'
 from pathlib import Path
 from html import escape
 import re, sys
-page_path, notes_path, version, release_repo = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+page_path, notes_path, version, release_repo, tag = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]
 page=Path(page_path).read_text(encoding="utf-8")
 notes=Path(notes_path).read_text(encoding="utf-8")
 # Extract only the release's What's new bullets; never publish install instructions or hashes as features.
@@ -51,7 +53,7 @@ section_id="v"+re.sub(r"[^0-9A-Za-z_-]", "", version.replace(".", ""))
 li="\n".join("        <li><span>"+escape(item)+"</span></li>" for item in items)
 section=(f'    <section class="doc rv" id="{section_id}"><h2><span class="n">{escape(version)}</span>Meridian Family release</h2>\n'
          f'      <ul class="dots">\n{li}\n      </ul>\n'
-         f'      <p><a href="https://github.com/{escape(release_repo)}/releases/tag/v{escape(version)}-beta" target="_blank" rel="noopener">Release assets and checksums</a></p>\n'
+         f'      <p><a href="https://github.com/{escape(release_repo)}/releases/tag/{escape(tag)}" target="_blank" rel="noopener">Release assets and checksums</a></p>\n'
          f'    </section>\n\n')
 # Idempotent: rerunning the same release replaces its own section rather than duplicating it.
 page=re.sub(r'(?s)    <section class="doc rv" id="'+re.escape(section_id)+r'">.*?    </section>', '', page)

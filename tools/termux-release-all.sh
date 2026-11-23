@@ -27,6 +27,9 @@ python3 -c 'import cryptography' >/dev/null 2>&1 || fail "Missing Python cryptog
 
 VNAME=$(sed -n 's/^versionName=//p' version.properties)
 [ -n "$VNAME" ] || fail "version.properties has no versionName."
+. "$ROOT/tools/release-meta.sh"   # MF_CHANNEL=stable (default) or beta: the tag, title and Latest mark
+CHANNEL=$(mf_channel) || fail "MF_CHANNEL is stable or beta."
+TAG=$(mf_tag "$VNAME")
 PIN="$ROOT/tools/family-cert.sha256"
 [ -s "$PIN" ] || fail "Missing tools/family-cert.sha256. Enroll the family certificate before release."
 KEY=${MF_KEY:-$HOME/meridian-keys/meridian-family-243.p12}
@@ -52,7 +55,7 @@ REMOTE_SHA=$(git rev-parse refs/remotes/origin/main 2>/dev/null || true)
 
 cat <<SUMMARY
 
-MERIDIAN RELEASE $VNAME
+MERIDIAN RELEASE $VNAME ($CHANNEL, tag $TAG)
 Source: kukirin-ui/Clean-Meridian @ $SHA
 Apps: Core, Chat, Gaming, Parallel, NullCloud
 
