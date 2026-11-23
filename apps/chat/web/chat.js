@@ -2217,7 +2217,8 @@ function trainSync() {
   const M = window.MeridianMind; if (!M || typeof M.episode !== "function" || !window.MeridianData) return 0;
   let a; try { a = trainAll(); } catch (e) { return 0; }
   let changed = 0;
-  const away = function (res) { return !res || /Survival Mode|did not answer|not installed|bad answer/.test(String(res.why || "")); };
+  /* Core away, busy or older than 3.0.00 episodes (unknown Mind method): the row waits for it, it is not refused */
+  const away = function (res) { return !res || /Survival Mode|did not answer|not installed|bad answer|unknown Mind method/.test(String(res.why || "")); };
   a.forEach(function (r) {
     if (r.bad) return;
     const rw = trainReward(r);

@@ -78,6 +78,15 @@ function fakeCore(app) {
   ok(c2.keptNoId && c2.eps.indexOf("chat:UNVERIFIED") >= 0 && c2.eps.indexOf("fixer-shell:VERIFIED") >= 0,
     "Chat: work Core could not take stays with Chat and is sent on the next write; the teacher's passing fix is VERIFIED", JSON.stringify(c2.eps));
   ok(/slot/.test(c2.bad) && c2.again === 0, "Chat: a row Core refuses for what it is is marked, not sent again and again", JSON.stringify({ bad: c2.bad, again: c2.again }));
+  /* a Core older than episodes: rows wait for the new Core, they are not marked refused */
+  const c2b = await p.evaluate(() => {
+    const real = MeridianData.mind; window.MeridianData = new Proxy({ mind: function (op, j) { return op === "episode" ? JSON.stringify({ ok: false, why: "unknown Mind method mind.episode" }) : real(op, j); } }, { get: (t, k) => k in t ? t[k] : function () { return ""; } });
+    trainLog({ t: Date.now(), role: "net", prompt: "open port 8080", reply: "```termux\nss -ltn\n```", outcome: "unknown" });
+    const r = trainAll().slice(-1)[0]; window.MeridianData = new Proxy({ mind: real }, { get: (t, k) => k in t ? t[k] : function () { return ""; } });
+    trainSync(); const r2 = trainAll().slice(-1)[0];
+    return { bad: r.bad || "", eid: r.eid || "", later: r2.eid || "" };
+  });
+  ok(!c2b.bad && !c2b.eid && !!c2b.later, "Chat: with a Core older than episodes, rows wait and go once the new Core answers", JSON.stringify(c2b));
 
   /* the export reads every app's work from Core (Parallel's too), leaves failed work out, writes per slot in parts */
   const c3 = await p.evaluate(async () => {
