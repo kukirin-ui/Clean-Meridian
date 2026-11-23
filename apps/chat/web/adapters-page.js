@@ -85,8 +85,16 @@
       + '<div class="ad-kpi"><b>' + loaded + '</b><span>loaded' + (F.model ? " on " + W.esc(F.model) : "") + '</span></div>'
       + '<div class="ad-kpi"><b>' + tot.u + '</b><span>requests, 7 days</span></div>'
       + '<div class="ad-kpi"><b>' + (tot.p + tot.f ? Math.round(tot.p / (tot.p + tot.f) * 100) + "%" : "–") + '</b><span>jobs passed, 30 days</span></div></div>';
+    /* the teacher (Chat › Instructions › Teacher) writes 50 Q&A items for the weakest slot that learns from items:
+       the lowest pass rate, then the fewest training rows; qa_grok.py collect and verify check them before training */
+    var tslots = (W.teacherItemSlots || []).filter(function (s) { return A.SLOTS[s]; }), weak = "";
+    if (tslots.length && W.teacherReady && W.teacherReady()) weak = tslots.slice().sort(function (a, b) {
+      var ra = S[a].rate == null ? 1 : S[a].rate, rb = S[b].rate == null ? 1 : S[b].rate;
+      return ra !== rb ? ra - rb : ((K[a] || {}).rows || 0) - ((K[b] || {}).rows || 0);
+    })[0];
     h += '<div class="ad-sort">' + [["weak", "Weakest first"], ["strong", "Strongest first"], ["name", "By name"]].map(function (o) { return '<button type="button" class="st-chip' + (V.sort === o[0] ? " on" : "") + '" data-adsort="' + o[0] + '">' + o[1] + '</button>'; }).join("")
-      + '<button type="button" class="st-chip" id="ad-ref">Refresh</button></div>';
+      + '<button type="button" class="st-chip" id="ad-ref">Refresh</button>'
+      + (weak ? '<button type="button" class="st-chip" data-adteach="' + W.esc(weak) + '"' + (V.teach ? " disabled" : "") + '>' + (V.teach ? "Teacher writing for " + W.esc(V.teach) + "…" : "Ask the teacher for 50 items · " + W.esc(weak)) + '</button>' : "") + '</div>';
     var order = slots.slice().sort(function (a, b) {
       if (V.sort === "name") return a < b ? -1 : 1;
       var ra = S[a].rate, rb = S[b].rate; ra = ra == null ? (V.sort === "weak" ? 2 : -1) : ra; rb = rb == null ? (V.sort === "weak" ? 2 : -1) : rb;
@@ -107,6 +115,7 @@
             + Object.keys(k.branches || {}).map(function (b) { var n = k.branches[b], w = Math.round(n / k.rows * 100); return '<div class="ad-br"><span>' + W.esc(b) + '</span><i style="width:' + w + '%"></i><em>' + n + '</em></div>'; }).join("")
             : '<p class="x-muted">No training data summary yet (tools/qa_to_train.py writes Download/meridian-train/knowledge_' + W.esc(s) + '.json).</p>')
           + '<p class="x-muted">From Chat\'s own use, ready to export: ' + (tr[s] || 0) + ' answers.</p>'
+          + (tslots.indexOf(s) >= 0 && W.teacherReady && W.teacherReady() ? '<div class="ad-sort"><button type="button" class="st-chip" data-adteach="' + W.esc(s) + '"' + (V.teach ? " disabled" : "") + '>' + (V.teach === s ? "Teacher writing…" : "Ask the teacher for 50 items") + '</button></div>' : "")
           + (F.have[s] ? '<p class="x-muted" style="word-break:break-all">' + W.esc(F.have[s].join(", ")) + '</p>' : '<p class="x-muted">Put <i>&lt;base&gt;.' + W.esc(s) + '.lora.gguf</i> in the models folder and scan.</p>')
           + '</div>';
       }
@@ -118,6 +127,13 @@
     document.querySelectorAll("[data-adsort]").forEach(function (b) { b.onclick = function () { V.sort = b.getAttribute("data-adsort"); W.paint(); }; });
     document.querySelectorAll("[data-adopen]").forEach(function (b) { b.onclick = function () { var s = b.getAttribute("data-adopen"); V.open = V.open === s ? "" : s; W.paint(); }; });
     var r = document.getElementById("ad-ref"); if (r) r.onclick = function (e) { e.stopPropagation(); knowLoad(); W.paint(); };
+    document.querySelectorAll("[data-adteach]").forEach(function (b) {
+      b.onclick = function (e) {
+        e.stopPropagation(); if (V.teach || !W.teacherItems) return;
+        V.teach = b.getAttribute("data-adteach"); W.paint();
+        Promise.resolve(W.teacherItems(V.teach)).catch(function () { }).then(function () { V.teach = ""; W.paint(); });
+      };
+    });
   }
   var css = document.createElement("style");
   css.textContent = ".ad-top{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 10px}.ad-kpi{border-radius:14px;padding:10px 12px;background:linear-gradient(160deg,rgba(127,127,127,.12),rgba(127,127,127,.04));border:1px solid rgba(127,127,127,.18)}"

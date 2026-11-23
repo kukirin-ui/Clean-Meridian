@@ -847,6 +847,13 @@ function xsheetHtml() {
     '<p class="x-muted">Sent with every message in every chat. Projects can add their own.</p><textarea id="xinst" rows="7" placeholder="For example: answer in Croatian, keep it short, show commands in code blocks.">' + esc(X.instructions || "") + '</textarea>'
     + '<label class="x-muted">Tone</label><select id="xtone"><option value="">Default</option>' + ["Short and direct", "Friendly", "Formal", "Teacher"].map(function (t) { return '<option' + (X.tone === t ? " selected" : "") + '>' + t + '</option>'; }).join("") + '</select>'
     + '<label class="x-toggle"><span><b>Me mode</b><small>Your message is your permission: termux commands in the answer run at once. Deleting, flashing, rebooting and pushes still wait for one tap. Off when web results or files are in the turn.</small></span><input type="checkbox" id="xme"' + (X.me ? " checked" : "") + '></label>'
+    + (function () {
+      const ts = teacherSeats(), n = trainAll().filter(function (r) { return r.teacher; }).length;
+      return '<label class="x-toggle"><span><b>Teacher</b><small>' + (ts.length ? "When a Me mode command or file check fails, the online seat tries the same turn; its fix runs the same way, and when it passes, it becomes a training example for that adapter." : "Needs an online seat with a key (Settings › Seats).") + '</small></span><input type="checkbox" id="xteach"' + (X.teacher ? " checked" : "") + (ts.length ? "" : " disabled") + '></label>'
+        + (ts.length ? '<label class="x-muted">Teacher seat</label><select id="xteachseat"><option value="">First online seat with a key</option>' + ts.map(function (s) { return '<option value="' + esc(s.id) + '"' + (X.teacherSeat === s.id ? " selected" : "") + '>' + esc(s.name + " · " + (s.model || provModel(s.provider))) + '</option>'; }).join("") + '</select>'
+          + '<label class="x-toggle"><span><b>Teacher in the background</b><small>After each local answer, one request to the teacher (it costs): when its own answer is better, that answer is saved for the adapter. Nothing is shown in the chat.</small></span><input type="checkbox" id="xteachbg"' + (X.teacherBg ? " checked" : "") + '></label>' : "")
+        + (n ? '<p class="x-muted">' + n + " training example" + (n === 1 ? "" : "s") + " from the teacher so far.</p>" : "");
+    })()
     + '<div class="x-btns"><button type="button" class="x-btn ghost" id="xtrainexp">Export training data (' + trainAll().length + ')</button></div>'
     + '<label class="x-toggle"><span><b>ICM headings</b><small>Answer under Inputs, Process, Outputs</small></span><input type="checkbox" id="xicm"' + (X.icm ? " checked" : "") + '></label>'
     + '<div class="x-btns"><button type="button" class="x-btn" id="xinstsave">Save</button></div>');
@@ -1483,6 +1490,150 @@ function rescueLog(model, why, took) {
   try { const k = "meridian-chat-rescues", a = JSON.parse(localStorage.getItem(k) || "[]"); a.push({ t: Date.now(), model: model, why: String(why).split("\n")[0].slice(0, 300), took: took }); localStorage.setItem(k, JSON.stringify(a.slice(-200))); } catch (e) { }
 }
 
+/* ---------- 3.0.00 Teacher: the online seat teaches the local adapters (Instructions › Teacher) ----------
+   1. On failure (on with Teacher): a Me-mode command or file check of a fixer-shell or code-* turn failed. The teacher
+      gets the same turn, its command runs through the same path, and when it passes, the turn's prompt with the
+      teacher's answer is a training row for that slot (outcome "pass", teacher: the seat). It counts toward Me mode's 6.
+   2. In the background (its own switch, off): after a local answer, one request asks the teacher for its own answer and
+      a verdict; when the teacher's is better it is saved for that slot (outcome "teacher"). Never shown in the chat.
+   3. Items for a slot (Adapters page): the teacher writes Q&A items in the library's form, saved to Download/meridian-qa;
+      tools/qa_grok.py collect and verify check them like Grok's (a source that does not hold the quote is rejected).
+   Every request carries Settings' cost limit per turn (maxUsdPerTurn); nothing runs without an online seat with a key. */
+function teacherSeat() {
+  const s = X.teacherSeat ? (cfg.seats || []).find(function (x) { return x.id === X.teacherSeat; }) : null;
+  if (s && s.provider && s.provider !== "custom" && s.mode !== "local") { try { if (MeridianPhone.hasProviderKey(s.provider)) return s; } catch (e) { } }
+  return rescueSeat();
+}
+function teacherSeats() {
+  return (cfg.seats || []).filter(function (s) {
+    if (!s || !s.provider || s.provider === "custom" || s.mode === "local") return false;
+    try { return !!MeridianPhone.hasProviderKey(s.provider); } catch (e) { return false; }
+  });
+}
+/* one quiet request to an online seat: no bubble, no streaming into the chat (its id is not live.id) */
+function teacherAsk(seat, system, user, steps, onStart) {
+  const off = window.MeridianOffline ? MeridianOffline("https://api.invalid/") : "";
+  if (off) return Promise.resolve({ ok: false, msg: off });
+  const req = { mode: "online", provider: seat.provider, baseUrl: "", model: seat.model || provModel(seat.provider), vpnOnly: !!cfg.vpnOnly,
+    maxUsdPerTurn: Number(cfg.maxUsdPerTurn) || 0, quality: cfg.quality || "balanced", stepBudget: steps || 4,
+    messages: [{ role: "system", content: system }].concat(Array.isArray(user) ? user : [{ role: "user", content: user }]) };
+  let id; try { id = String(MeridianPhone.agentStart(JSON.stringify(req))); } catch (e) { return Promise.resolve({ ok: false, msg: "Agent bridge unavailable" }); }
+  if (onStart) onStart(id);
+  return new Promise(function (resolve) {
+    const timer = setTimeout(function () { if (pending[id]) { delete pending[id]; try { MeridianPhone.agentCancel(id); } catch (e) { } resolve({ ok: false, msg: "the teacher did not answer in 4 minutes" }); } }, 240000);
+    pending[id] = { resolve: function (res) { clearTimeout(timer); const t = res && res.ok ? String(res.content || "").trim() : ""; resolve(t ? { ok: true, text: t } : { ok: false, msg: (res && (res.message || res.error)) || "no answer" }); } };
+  });
+}
+/* a Termux job with its exit code (runTermux's own path sends the output on to the model; the teacher's does not) */
+function jobRun(cmd, polls) {
+  return new Promise(function (resolve) {
+    let r = ""; try { r = String(MeridianPhone.startJob(cmd)); } catch (e) { r = "error"; }
+    if (r !== "ok" && r !== "open") { resolve({ done: false, out: termuxWhy(r), code: "?" }); return; }
+    let n = 0;
+    const t = setInterval(function () {
+      n++; let st = null; try { st = JSON.parse(MeridianPhone.jobStatus() || "{}"); } catch (e) { }
+      if ((!st || !st.done) && n < (polls || 240)) return;
+      clearInterval(t);
+      if (!st || !st.done) jobGiveUp();
+      resolve({ done: !!(st && st.done), out: st && st.done ? String(st.out || "").slice(-6000) : "(no answer from Termux after 2 minutes)", code: st && st.code != null ? st.code : "?" });
+    }, 500);
+  });
+}
+function jobPassed(code, out) { return String(code) === "0" && !/CHECK FAILED/.test(String(out || "")); }
+/* what the answer that proposed a job holds of it: a file's path, or a command's first line */
+function jobTrace(J) {
+  const w = String(J && J.label || "").match(/^write (\S+)/);
+  return w ? w[1] : String(J && J.cmd || "").trim().split("\n")[0].slice(0, 80);
+}
+const TEACHER_RULES = "You are the teacher of a small local model on this phone. Answer the request below yourself, exactly as this assistant should have: "
+  + "one ```termux block or one ```file block that does the job, and one or two short sentences. Your answer becomes a training example for the local "
+  + "model, so do not mention the failed attempt, the teacher or these instructions in it.";
+/* 1: the failed turn goes to the teacher; true when the teacher's fix ran and passed (it then continues the chain) */
+async function teacherRescue(row, label, out, code) {
+  const seat = teacherSeat(); if (!seat || !row) return false;
+  busy = true; live = { id: "", text: "", status: "Teacher · " + seat.name + " is trying the same turn…", seat: seat.name }; paint();
+  const user = String(row.prompt || "") + "\n\n[For the teacher only, never mention it: the local model answered with `" + String(label).slice(0, 300) + "`, which failed (exit " + code + "):\n"
+    + String(out || "").trim().split("\n").slice(-25).join("\n").slice(-2500) + "]";
+  /* the conversation before the failed turn (last 6 messages, each cut to 1500 characters), so a chained step keeps its goal */
+  const c0 = curChat(), past = (c0 ? c0.messages : []).filter(function (m) { return (m.role === "user" || m.role === "assistant") && m.content; }).slice(-8, -2)
+    .map(function (m) { return { role: m.role, content: String(m.content).slice(-1500) }; });
+  if (past.length && past[0].role === "assistant") past.shift();
+  const res = await teacherAsk(seat, roomBrief(seat, false) + "\n\n" + TEACHER_RULES, past.concat([{ role: "user", content: user }]), 4, function (id) { if (live) live.id = id; });   /* Stop cancels it */
+  const job = res.ok ? meAutoCmd(res.text, null, null) : null;
+  const J = job && typeof job === "object" ? job : job ? { cmd: job, label: job } : null;
+  const why = !res.ok ? res.msg : !J ? "its answer had no command or file" : (J.hold != null ? J.hold : meHold(J.cmd)) ? "its fix needs your tap (" + (J.why || "it cannot be undone") + ")" : "";
+  if (why) { live = null; busy = false; meLog("teacher " + seat.name + ": " + why, "teacher"); paint(); return { ok: false, why: why }; }
+  live = { id: "", text: "", status: "Teacher · " + seat.name + " · running its fix…", seat: seat.name }; paint();
+  const r = await jobRun(J.cmd), label2 = J.label || J.cmd;
+  meLog(label2, "teacher " + seat.name + " · exit " + r.code);
+  const passed = jobPassed(r.code, r.out);
+  live = null; busy = false;
+  if (!passed) { paint(); return { ok: false, why: "its fix failed too (`" + String(label2).slice(0, 120) + "`, exit " + r.code + ")" }; }
+  trainLog({ t: Date.now(), role: row.role, model: seat.name, teacher: seat.name, prompt: row.prompt, reply: String(res.text).slice(0, 6000), outcome: "pass" });
+  if (window.MeridianAdapters) MeridianAdapters.outcome(row.role, true, "teacher");
+  const c = curChat();
+  if (c) { c.messages.push({ role: "assistant", content: "_Teacher (" + seat.name + ") fixed it._\n\n" + res.text, ts: Date.now(), seat: seat.name, teacher: true }); c.updated = Date.now(); saveChats(chats); }
+  paint();
+  if (++meChain > 6) { toast("Me mode: 6 commands in a row, tap Run to go on"); return { ok: true }; }
+  draft = "Output of `" + label2 + "` (exit " + r.code + "):\n```\n" + r.out + "\n```\nContinue with this output.";
+  meFromRun = true; xShown = "Teacher ran: " + label2 + " (exit " + r.code + ")";
+  doSend();
+  return { ok: true };
+}
+/* 2: in the background after a local answer; one request, nothing shown, a better answer kept for the slot */
+let teacherBgBusy = false;
+function teacherBackground(role, prompt, reply) {
+  const seat = X.teacherBg ? teacherSeat() : null;
+  if (!seat || teacherBgBusy || !String(prompt || "").trim() || !String(reply || "").trim()) return;
+  teacherBgBusy = true;
+  const sys = roomBrief(seat, false) + "\n\nYou check answers from a small local model on this phone and teach it. Reply in exactly this form:\n"
+    + "VERDICT: BETTER (your answer would be clearly better: more correct, more complete or more useful) or VERDICT: SAME\n---\n"
+    + "your own complete answer to the request, written as this assistant answers (it becomes a training example: never mention the local answer or this check).";
+  teacherAsk(seat, sys, "Request:\n" + String(prompt).slice(0, 4000) + "\n\nThe local model's answer:\n" + String(reply).slice(0, 4000)).then(function (res) {
+    teacherBgBusy = false;
+    if (!res.ok) return;
+    const m = res.text.match(/VERDICT:\s*(BETTER|SAME)\b[\s\S]*?\n-{3,}\s*\n([\s\S]+)$/i);
+    if (!m || m[1].toUpperCase() !== "BETTER" || !m[2].trim()) return;
+    trainLog({ t: Date.now(), role: role, model: seat.name, teacher: seat.name, prompt: String(prompt).slice(0, 4000), reply: m[2].trim().slice(0, 6000), outcome: "teacher" });
+    if (window.MeridianAdapters) MeridianAdapters.note(role, "teacher", "background");
+  });
+}
+/* 3: Q&A items for one slot, in the library's form (knowledge/qa/qa_spec_v2.md), 10 per request */
+const TEACHER_BRANCHES = { android: "5.6 Termux and Android Linux; 5.10 hardware diagnostics", llm: "5.4 edge AI and local LLMs (llama.cpp, GGUF, quantization)",
+  net: "5.7 networking; 5.11 web, HTTP and REST APIs", "code-py": "5.1 or 5.3, every question about Python", "code-sh": "5.1 or 5.3, every question about shell and Bash",
+  "code-web": "5.1 or 5.3, every question about JavaScript, TypeScript, HTML or CSS", "code-c": "5.1 or 5.3, every question about C or C++",
+  "code-jvm": "5.1 or 5.3, every question about Kotlin or Java", "code-rust-go": "5.1 or 5.3, every question about Rust or Go",
+  chat: "any branch of general knowledge (science, history, everyday how-to)" };
+const TEACHER_ITEM_RULES = "Write question-and-answer items for an offline knowledge library, one JSON object per line, nothing else. Fields, all required:\n"
+  + '{"id": "<the id prefix you are given>-<1 to 10>", "branch": "<branch number and name>", "kind": "fact|concept|howto|calc|trap", "question": "...", "also_asked": ["...", "..."], '
+  + '"answer": "1-3 sentences", "answer_type": "exact|number|list|text", "key_facts": ["2 to 5 short facts (1 for exact)"], "wrong_answers": ["a common wrong answer"], '
+  + '"number": null or {"value": n, "tolerance": t, "unit": "..."}, "source": {"url": "https://...", "title": "...", "quote": "1 to 25 words copied word for word from that page"}, '
+  + '"card": {"title": "...", "steps": ["..."], "verify": "how to check it"}, "difficulty": 1-3, "time_sensitive": false, "as_of": "YYYY-MM", "card_id": null, "card_source": null}\n'
+  + "Rules: every key fact must be supported by the source; cite only pages you actually opened and read, and copy the quote exactly (a checker opens the URL and "
+  + "rejects the item when the quote is not on the page). If you cannot open pages, write fewer items, only those you are sure of, from official documentation. "
+  + "One clear correct answer per question; real questions a person would ask; card under 800 characters; never write about an app called Meridian.";
+async function teacherItems(slot) {
+  const seat = teacherSeat(), br = TEACHER_BRANCHES[slot];
+  if (!seat) { toast("The teacher needs an online seat with a key (Settings)"); return; }
+  if (!br) { toast(slot + " learns from runs, not from Q&A items"); return; }
+  const day = new Date().toISOString().slice(0, 10).replace(/-/g, ""), files = [], asked = [];
+  for (let part = 1; part <= 5; part++) {
+    toast("Teacher · " + seat.name + " · " + slot + " · items " + ((part - 1) * 10 + 1) + "-" + part * 10 + "…");
+    const res = await teacherAsk(seat, TEACHER_ITEM_RULES, "Write 10 items for these branches: " + br + ". Id prefix: teacher-" + slot + "-" + day + "-" + part + "." + (/^code-/.test(slot) ? " Every question names its programming language (the library sorts code items by it)." : "") + (asked.length ? " Already written, do not repeat: " + asked.join(" | ").slice(0, 1500) : ""), 12);
+    if (!res.ok) { toast("Teacher stopped: " + String(res.msg).slice(0, 120)); break; }
+    const name = "teacher_" + slot + "_" + day + "_part" + String(part).padStart(2, "0") + ".txt";
+    let b64 = ""; try { b64 = btoa(unescape(encodeURIComponent(res.text))); } catch (e) { break; }
+    const w = await termuxRun('D="$HOME/storage/downloads/meridian-qa"; [ -d "$HOME/storage/downloads" ] || D="$HOME/meridian-qa"; mkdir -p "$D" && printf %s \'' + b64 + '\' | base64 -d > "$D/' + name + '" && echo "SAVED $D/' + name + '"', 60);
+    if (!/SAVED /.test(String(w.out || ""))) { toast("Could not save " + name); break; }
+    files.push(name); res.text.split("\n").forEach(function (l) { const q = (l.match(/"question":\s*"([^"]{0,80})/) || [])[1]; if (q) asked.push(q); });
+  }
+  const n = files.length;
+  if (n) toast(n + " part(s) saved to Download/meridian-qa: check them with tools/qa_grok.py collect, then verify");
+}
+window.teacherItems = teacherItems;
+window.teacherItemSlots = Object.keys(TEACHER_BRANCHES);
+window.teacherReady = function () { return !!teacherSeat(); };
+
 /* ---------- Termux commands proposed by the model ---------- */
 let meAuto = null, meChain = 0, meFromRun = false;   /* at most 6 commands run one after another before the owner speaks again */
 /* Me mode: the first ```termux block of an answer to the owner's own message. Not when web results or attached files
@@ -1549,12 +1700,17 @@ function runTermux(job, auto) {
       clearInterval(t);
       if (!st || !st.done) jobGiveUp();
       const out = st && st.done ? String(st.out || "").slice(-6000) : "(no answer from Termux after 2 minutes)";
-      const code = st && st.code != null ? st.code : "?";
-      draft = "Output of `" + label + "` (exit " + code + "):\n```\n" + out + "\n```\nContinue with this output.";
-      meFromRun = true;
-      trainOutcome(String(code) === "0" && !/CHECK FAILED/.test(out), String(out).trim().split("\n").filter(Boolean).slice(-2).join(" | ").slice(0, 200));
-      xShown = "Ran in Termux: " + label + " (exit " + code + ")";
-      doSend();
+      const code = st && st.code != null ? st.code : "?", passed = jobPassed(code, out);
+      const row = trainOutcome(passed, String(out).trim().split("\n").filter(Boolean).slice(-2).join(" | ").slice(0, 200), jobTrace(J));
+      const normal = function (note) {
+        draft = "Output of `" + label + "` (exit " + code + "):\n```\n" + out + "\n```\nContinue with this output.";
+        meFromRun = true;
+        xShown = "Ran in Termux: " + label + " (exit " + code + ")" + (note ? " · teacher: " + note : "");
+        doSend();
+      };
+      /* Teacher on failure: only in Me mode (its fix runs without a tap, under the same holds) and for an answer that is a row */
+      if (!passed && row && X.me && X.teacher && teacherSeat()) teacherRescue(row, label, out, code).then(function (r) { if (!r || !r.ok) normal(r && r.why); });
+      else normal("");
     }, 500);
   });
 }
@@ -2034,12 +2190,28 @@ let curRole = "chat";
 const TRAIN_KEY = "meridian-train";
 function trainAll() { try { return JSON.parse(localStorage.getItem(TRAIN_KEY) || "[]"); } catch (e) { return []; } }
 function trainLog(row) { try { const a = trainAll(); a.push(row); localStorage.setItem(TRAIN_KEY, JSON.stringify(a.slice(-500))); } catch (e) { } }
-function trainOutcome(pass, err) { try { const a = trainAll(); for (let i = a.length - 1; i >= 0; i--) { if (a[i].outcome == null) { a[i].outcome = pass ? "pass" : "fail"; if (window.MeridianAdapters) MeridianAdapters.outcome(a[i].role, pass, "chat", err); break; } } localStorage.setItem(TRAIN_KEY, JSON.stringify(a)); } catch (e) { } }
+/* the outcome goes to the answer that holds the job (its command's first line or the file's path), newest of the last 20,
+   still open (null, or "unknown" when the job was run with a tap); returns that row, or null when no answer holds it */
+function trainOutcome(pass, err, hint) {
+  try {
+    const a = trainAll(), h = String(hint || "").trim();
+    for (let i = a.length - 1; i >= 0 && i >= a.length - 20; i--) {
+      const r = a[i];
+      if (r.outcome != null && r.outcome !== "unknown") continue;
+      if (h ? String(r.reply || "").indexOf(h) < 0 : r.outcome != null) continue;
+      r.outcome = pass ? "pass" : "fail";
+      if (window.MeridianAdapters) MeridianAdapters.outcome(r.role, pass, "chat", err);
+      localStorage.setItem(TRAIN_KEY, JSON.stringify(a));
+      return r;
+    }
+  } catch (e) { }
+  return null;
+}
 function trainExport() {
   const a = trainAll(), by = {};
   a.forEach(function (r) {
     if (r.outcome === "fail" || r.outcome == null) return;   /* only what worked teaches (commands and files: passed; answers: unknown) */
-    (by[r.role] = by[r.role] || []).push(JSON.stringify({ messages: [{ role: "user", content: r.prompt }, { role: "assistant", content: r.reply }], role: r.role, outcome: r.outcome || "unknown", model: r.model || "", t: r.t }));
+    (by[r.role] = by[r.role] || []).push(JSON.stringify({ messages: [{ role: "user", content: r.prompt }, { role: "assistant", content: r.reply }], role: r.role, outcome: r.outcome || "unknown", model: r.model || "", teacher: r.teacher || undefined, t: r.t }));
   });
   const roles = Object.keys(by); if (!roles.length) { toast("No training data yet"); return; }
   const d = new Date().toISOString().slice(0, 10).replace(/-/g, "");
@@ -3058,6 +3230,7 @@ async function sendMessage() {
       live = null;
       if (fo.ok) { enReply = shownReply; shownReply = fo.text; }
     }
+    const trainReply = String(enReply || shownReply).slice(0, 6000);   /* the answer as the model wrote it, before the mesh note */
     if (meshPick && i === 0 && notes.length && !failed && !heat) shownReply = "_" + notes.join("; ") + "; " + meshPick.m.name + " answered._\n\n" + shownReply;
     c.messages.push({ role: "assistant", content: shownReply, cmds: runCmds, open: lr ? lr.open.map(function (f) { return f.id; }) : [], learned: lr ? lr.saved.map(function (r) { return r.card.id; }) : [], ts: Date.now(), seat: seat.name, mesh: (meshPick && i === 0) ? "Mesh · " + meshPick.why : "", skills: i === 0 ? ctx.used : [], web: i === 0 ? ctx.sources : [], recipes: i === 0 ? (ctx.recipes || []) : [], route: i === 0 ? (ctx.route || null) : null, mind: i === 0 ? (ctx.mind || []) : [] });
     if (i === 0) saveLessons(reply, text, (ctx.recipes || []).concat(ctx.used || []).filter(function (x) { return x !== "dictionary"; }));
@@ -3065,7 +3238,9 @@ async function sendMessage() {
     if (i === 0 && ctx.web && ctx.noCard && !outBlock) saveWebCard(askText, enReply || shownReply, ctx, seat.name);
     c.updated = Date.now(); saveChats(chats); paint();
     if (i === 0 && !failed && !outBlock) meAuto = meAutoCmd(enReply || shownReply, ctx, att);
-    if (i === 0 && !failed && !outBlock && !heat) trainLog({ t: Date.now(), role: curRole, model: meshPick ? meshPick.m.name : seat.name, prompt: String(askText).slice(0, 4000), reply: String(enReply || shownReply).slice(0, 6000), outcome: (/^Output of `/.test(askText) || meAuto ? null : "unknown") });
+    if (i === 0 && !failed && !outBlock && !heat) trainLog({ t: Date.now(), role: curRole, model: meshPick ? meshPick.m.name : seat.name, prompt: String(askText).slice(0, 4000), reply: trainReply, outcome: (/^Output of `/.test(askText) || meAuto ? null : "unknown") });
+    /* Teacher in the background: a local answer to the owner's own question (runs judge commands, so not those) */
+    if (i === 0 && !failed && !outBlock && !heat && !meAuto && !/^Output of `/.test(askText) && (meshPick || seat.mode === "local" || seat.id === "localqwen")) teacherBackground(curRole, String(askText).slice(0, 4000), trainReply);
   }
   if (window.PhonePage) PhonePage.guardStop();
   turnPayload = null; clearInterval(turnTimer); turnStart = 0;
@@ -3443,7 +3618,13 @@ function bind() {
   document.querySelectorAll("[data-xpunfile]").forEach(function (b) { b.onclick = function () { const v = b.getAttribute("data-xpunfile").split("|"); const p = X.projects.find(function (x) { return x.id === v[0]; }); if (p) { p.files = (p.files || []).filter(function (f) { return f !== v[1]; }); saveX(); paint(); } }; });
   // instructions
   on("xtrainexp", function () { trainExport(); });
-  on("xinstsave", function () { X.me = !!(($("xme") || {}).checked); X.icm = !!(($("xicm") || {}).checked); X.instructions = ($("xinst") || {}).value || ""; X.tone = ($("xtone") || {}).value || ""; saveX(); xsheet = null; toast("Instructions saved"); paint(); });
+  on("xinstsave", function () {
+    X.me = !!(($("xme") || {}).checked); X.icm = !!(($("xicm") || {}).checked); X.instructions = ($("xinst") || {}).value || ""; X.tone = ($("xtone") || {}).value || "";
+    const te = $("xteach"); if (te && !te.disabled) X.teacher = !!te.checked;
+    const ts = $("xteachseat"); if (ts) X.teacherSeat = ts.value || "";
+    const tb = $("xteachbg"); if (tb) X.teacherBg = !!tb.checked;
+    saveX(); xsheet = null; toast(X.teacher && !X.me ? "Saved. The teacher fixes failures in Me mode only: turn Me mode on too" : "Instructions saved"); paint();
+  });
   // memory
   on("xmemadd", function () { const v = (($("xmemnew") || {}).value || "").trim(); if (!v) { toast("Type the fact first"); const f = $("xmemnew"); if (f) f.focus(); return; } X.memory.push(v.slice(0, 300)); saveX(); paint(); });
   document.querySelectorAll("[data-xmemdel]").forEach(function (b) { b.onclick = function () { X.memory.splice(Number(b.getAttribute("data-xmemdel")), 1); saveX(); paint(); }; });
