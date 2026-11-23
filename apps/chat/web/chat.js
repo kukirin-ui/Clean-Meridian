@@ -346,7 +346,7 @@ function aboutOwnBody(){
     + '<div class="x-card"><b>Where is my key stored?</b><p class="x-muted">In Android Keystore, one per provider. It is never written into a chat or a log.</p></div>'
     + '<div class="x-card"><b>Who else uses it?</b><p class="x-muted">Chat is the one place for API platforms. Parallel and NullCloud ask through Chat with your online seat; they get the answer, never the key.</p></div>'
     + '<div class="x-card"><b>Does the VPN switch start a VPN?</b><p class="x-muted">No. It blocks online answers while Android reports no VPN. A config you paste is written to the Termux home as meridian-vpn.conf; your VPN app has to connect.</p></div>'
-    + '<div class="x-card"><b>Where are Termux files?</b><p class="x-muted">Menu, Termux files. Chat lists and reads under the Termux home; it does not install packages.</p></div>'
+    + '<div class="x-card"><b>Where are my files?</b><p class="x-muted">Menu, Storage: the Termux home and the phone storage through Termux, with places (Download, Models, Camera…), Big files, Recent, find, and Read, Attach, Rename, Move, Duplicate and Delete (to Trash, which can restore). It does not install packages.</p></div>'
     + '<p class="x-sec2">Legal</p>'
     + '<div class="x-card"><p class="x-muted">Meridian Chat. All rights reserved.</p><p class="x-muted">llama.cpp is MIT, copyright 2023–2026 The ggml authors, commit 33d6135. kryzz-ai is MIT, copyright 2026 Kristofers Kemers, agent loop adapted from commit 867773f. Their licence files ship beside those projects in the source tree.</p><p class="x-muted">The software is provided as is, without warranty.</p></div>'
     + '<div class="x-btns"><button type="button" class="x-btn ghost" id="supportmail">Support: kalyx.solutions@proton.me</button></div>';
@@ -694,7 +694,7 @@ function drawerHtml() {
     + '<label class="x-search">' + svg("search") + '<input id="xsearch" placeholder="Search chats" value="' + esc(xsearch) + '"></label>'
     + '<p class="x-sec">Workspace</p>'
     + it("projects", "folder", "Projects", cnt(X.projects.length), !!proj()) + it("instructions", "doc", "Instructions", "") + it("memory", "mem", "Memory", cnt(X.memory.length))
-    + it("files", "file", "Files", cnt(X.files.length)) + it("tfiles", "term", "Termux files", "") + it("prompts", "lib", "Prompt library", cnt(X.prompts.length))
+    + it("files", "file", "Files", cnt(X.files.length)) + it("tfiles", "folder", "Storage", "") + it("prompts", "lib", "Prompt library", cnt(X.prompts.length))
     + '<p class="x-sec">Models</p>'
     + it("phone", "chip", "Tweaks", X.choice === "local" ? "on" : cnt(meshModels().length)) + it("online", "cloud", "Online (BYOK)", X.choice === "online" ? "on" : "") + it("lab", "chip", "Model Lab", "")
     + '<p class="x-sec">Connectors</p>'
@@ -876,7 +876,7 @@ function xsheetHtml() {
   if (xsheet === "lessons") return sheetWrap("Shared library", lessonsHtml());
   if (xsheet === "tconnect") return sheetWrap("Connect Termux", tcHtml());
   if (xsheet === "settings") return sheetWrap("Settings", settingsBody());
-  if (xsheet === "tfiles") return sheetWrap("Termux files", termuxBody());
+  if (xsheet === "tfiles") return window.MeridianStorage ? sheetWrap("Storage", MeridianStorage.body()).replace('class="x-sheet"', 'class="x-sheet st-tall"') : sheetWrap("Termux files", termuxBody());
   if (xsheet === "about") return sheetWrap("About", aboutBody());
   if (xsheet === "phone" && window.PhonePage) return PhonePage.page();
   if (xsheet === "family") return sheetWrap("Meridian Family", window.MeridianFamilyUi.plate(BUILD.pkg));
@@ -3242,6 +3242,7 @@ function bind() {
     cfg.seats.push(normalizeSeat({ id:uid(), name:name.slice(0,32), stay:true, mode:cur.mode||cfg.mode, provider:cur.provider||cfg.provider, model:cur.mode==="local"?"":(cur.model||cfg.model||"") }));
     saveCfg(cfg); paint();
   };
+  if (xsheet === "tfiles" && window.MeridianStorage) MeridianStorage.wire();
   const txUp=document.getElementById("tx-up");
   if(txUp) txUp.onclick=()=>{
     if(termuxCwd==="$HOME") return;
