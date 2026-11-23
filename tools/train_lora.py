@@ -12,8 +12,8 @@ them into GGUF files llama-server loads next to the base model.
            (Chat ties <name>.<slot>.lora.gguf to that base)
   --data   a folder with <slot>_vN.jsonl files (tools/qa_to_train.py, Chat's Export training data); the newest vN is used
   --slots  all, or a list: code-py,net,judge ...
-  Settings per slot: rank 16, alpha 32, dropout 0.05, all attention and MLP projections, lr 2e-4, 3 epochs (2 when a slot
-  has over 3000 rows), 2048 tokens, loss on the answer only (prompt/completion format). Slots with fewer than 50 rows are skipped (say so).
+  Settings per slot: rank 16 (32 over 3000 rows), alpha 2x rank, dropout 0.05, every language-model linear layer, lr 2e-4,
+  2 epochs (1 over 4000 rows); --rank and --epochs override. bf16 where the GPU has it; the base is loaded once, 2048 tokens, loss on the answer only (prompt/completion format). Slots with fewer than 50 rows are skipped (say so).
   Result: ./adapters/<name>.<slot>.lora.gguf (f16) for each slot, plus the PEFT folder. Copy the .gguf files into the
   phone's models folder (~/models), open Chat > Local models and scan: the Adapters page shows them.
 """
@@ -40,6 +40,8 @@ def main():
     ap.add_argument("--data", default="knowledge/qa/train"); ap.add_argument("--slots", default="all")
     ap.add_argument("--llama", default="./llama.cpp"); ap.add_argument("--out", default="./adapters")
     ap.add_argument("--min-rows", type=int, default=50)
+    ap.add_argument("--epochs", type=float, default=0, help="0 = 2 (1 over 4000 rows)")
+    ap.add_argument("--rank", type=int, default=0, help="0 = 16 (32 over 3000 rows)")
     a = ap.parse_args()
     if not os.path.isfile(os.path.join(a.llama, "convert_lora_to_gguf.py")):   # Colab: llama.cpp is cloned next to the repo
         for c in ("/content/llama.cpp", os.path.join(os.path.dirname(os.getcwd()), "llama.cpp")):
@@ -57,27 +59,37 @@ def main():
         from huggingface_hub import snapshot_download
         a.base = snapshot_download(a.base)
     tok = AutoTokenizer.from_pretrained(a.base)
+    dt = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+    print("precision:", "bf16" if dt == torch.bfloat16 else "fp16")
+    try:
+        import fla  # noqa: F401  flash-linear-attention: fast kernels for Qwen3.5's linear-attention (GatedDeltaNet) layers
+        print("flash-linear-attention: yes")
+    except Exception:
+        print("flash-linear-attention: NO (pip install flash-linear-attention causal-conv1d: the linear-attention layers run much slower without it)")
+    model = None
     for slot in slots:
         f = newest(a.data, slot)
         data = rows(f) if f else []
         if len(data) < a.min_rows: print("skip %s: %d rows (needs %d)" % (slot, len(data), a.min_rows)); continue
         print("== %s: %d rows from %s" % (slot, len(data), f))
-        dt = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
-        model = None
-        # Qwen3.5 is image-text-to-text: a text-only causal LM class first, then the multimodal one (vision is never trained)
-        for cls in ("AutoModelForCausalLM", "AutoModelForImageTextToText", "AutoModelForMultimodalLM"):
-            if not hasattr(transformers, cls): continue
-            try: model = getattr(transformers, cls).from_pretrained(a.base, dtype=dt, device_map="auto"); print("   loaded with", cls); break
-            except Exception as e: print("   %s: %s" % (cls, str(e).split("\n")[0][:160]))
-        if model is None: sys.exit("could not load the base model")
-        # every linear layer of the language model (full attention, the linear-attention projections, the MLP), none in vision
-        names = sorted({n.split(".")[-1] for n, m in model.named_modules() if isinstance(m, torch.nn.Linear) and "visual" not in n and "vision" not in n and "lm_head" not in n})
-        print("   LoRA on:", ", ".join(names))
-        peft = LoraConfig(r=16, lora_alpha=32, lora_dropout=0.05, bias="none", task_type="CAUSAL_LM",
+        load_base = model is None
+        while load_base:   # Qwen3.5 is image-text-to-text: a text-only causal LM class first, then the multimodal one (never vision)
+            for cls in ("AutoModelForCausalLM", "AutoModelForImageTextToText", "AutoModelForMultimodalLM"):
+                if not hasattr(transformers, cls): continue
+                try:
+                    model = getattr(transformers, cls).from_pretrained(a.base, dtype=dt, device_map="auto", attn_implementation="sdpa"); print("   loaded with", cls, "(once, reused for every slot)"); break
+                except Exception as e: print("   %s: %s" % (cls, str(e).split("\n")[0][:160]))
+            if model is None: sys.exit("could not load the base model")
+            # every linear layer of the language model (full attention, the linear-attention projections, the MLP), none in vision
+            names = sorted({n.split(".")[-1] for n, m in model.named_modules() if isinstance(m, torch.nn.Linear) and "visual" not in n and "vision" not in n and "lm_head" not in n})
+            print("   LoRA on:", ", ".join(names))
+            load_base = False
+        rank = a.rank or (32 if len(data) > 3000 else 16)
+        peft = LoraConfig(r=rank, lora_alpha=2 * rank, lora_dropout=0.05, bias="none", task_type="CAUSAL_LM",
                           target_modules=r"^(?!.*(visual|vision)).*\.(" + "|".join(names) + r")$")
         pdir = os.path.join(a.out, "peft-" + slot)
         import inspect
-        kw = dict(output_dir=pdir, num_train_epochs=2 if len(data) > 3000 else 3, per_device_train_batch_size=4, gradient_accumulation_steps=4,
+        kw = dict(output_dir=pdir, num_train_epochs=a.epochs or (1 if len(data) > 4000 else 2), per_device_train_batch_size=4, gradient_accumulation_steps=4,
                   learning_rate=2e-4, lr_scheduler_type="cosine", warmup_ratio=0.03, logging_steps=10, save_strategy="no",
                   max_length=2048, bf16=torch.cuda.is_bf16_supported(), fp16=not torch.cuda.is_bf16_supported(), report_to=[])
         cp = inspect.signature(SFTConfig.__init__).parameters   # trl renamed things between versions: use what this one has
@@ -92,7 +104,8 @@ def main():
         gguf = os.path.join(a.out, "%s.%s.lora.gguf" % (a.name, slot))
         subprocess.run([sys.executable, os.path.join(a.llama, "convert_lora_to_gguf.py"), "--base", a.base, "--outtype", "f16", "--outfile", gguf, pdir], check=True)
         print("   -> %s (%.1f MB)" % (gguf, os.path.getsize(gguf) / 1e6))
-        del tr, model; torch.cuda.empty_cache()
+        model = tr.model.unload()   # the LoRA layers out, the same base in memory for the next slot
+        del tr; torch.cuda.empty_cache()
 
 if __name__ == "__main__":
     main()
