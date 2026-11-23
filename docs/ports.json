@@ -805,6 +805,44 @@
           }
         }
       }
+    },
+    "evr.adapter": {
+      "type": "evr",
+      "owner": "*",
+      "desc": "3.0.00: one use of a LoRA adapter on Chat's model server. Any family app logs which adapter a request wanted (slot), whether the server had it (used / missing), and how the job ended when it knows (pass / fail, with a short error). Chat folds these into its Adapters page; Core keeps the newest 100.",
+      "schema": {
+        "type": "object",
+        "required": [
+          "slot",
+          "kind"
+        ],
+        "properties": {
+          "slot": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "used",
+              "missing",
+              "pass",
+              "fail"
+            ]
+          },
+          "job": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "err": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "at": {
+            "type": "number"
+          }
+        }
+      }
     }
   }
 }

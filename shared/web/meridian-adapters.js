@@ -57,13 +57,21 @@
       return l;
     }, function () { return []; });
   }
-  function lora(baseUrl, slot, get) {
+  /* one event for the Adapters page (Core's evr.adapter; Chat folds them into its history). Never throws. */
+  function note(slot, kind, job, err) {
+    try { if (W.MeridianBus && W.MeridianBus.record) W.MeridianBus.record("evr.adapter", { slot: String(slot || "base").slice(0, 32), kind: kind, job: String(job || "").slice(0, 40), err: String(err || "").slice(0, 200), at: Date.now() }); } catch (e) { }
+    try { if (typeof W.__adapterNote === "function") W.__adapterNote(slot, kind, job, err); } catch (e) { }
+  }
+  /* how the job that used this slot ended (pass: exit 0, a passed check, tests green) */
+  function outcome(slot, pass, job, err) { if (slot) note(slot, pass ? "pass" : "fail", job, pass ? "" : err); }
+  function lora(baseUrl, slot, get, job) {
     if (!SLOTS[slot]) return Promise.resolve(null);
     return list(baseUrl, get).then(function (l) {
       var hit = l.filter(function (a) { return slotOf(a.path) === slot; })[0];
+      if (l.length) note(slot, hit ? "used" : "missing", job);
       if (!hit) return null;
       return l.map(function (a) { return { id: a.id, scale: a === hit ? 1 : 0 }; });
     });
   }
-  W.MeridianAdapters = { SLOTS: SLOTS, lora: lora, slotOf: slotOf, codeSlot: codeSlot, topicSlot: topicSlot, forget: function () { cache = {}; } };
+  W.MeridianAdapters = { SLOTS: SLOTS, lora: lora, slotOf: slotOf, codeSlot: codeSlot, topicSlot: topicSlot, note: note, outcome: outcome, forget: function () { cache = {}; } };
 })(window);
