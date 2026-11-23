@@ -57,6 +57,11 @@
   "parallel",
   "nullcloud"
  ],
+ "meridian-links.js": [
+  "chat",
+  "nullcloud",
+  "parallel"
+ ],
  "meridian-mind.js": [
   "chat",
   "parallel",

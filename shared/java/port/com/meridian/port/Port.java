@@ -26,6 +26,7 @@ public final class Port {
         try { w.addJavascriptInterface(new Cloud(w), "MeridianCloud"); } catch (Throwable t) { }   /* online models, through Chat */
         try { w.addJavascriptInterface(new Update(w), "MeridianUpdate"); } catch (Throwable t) { }   /* the whole family from the release */
         try { w.addJavascriptInterface(new Net(w), "MeridianNet"); } catch (Throwable t) { }   /* 3.0.00: this app's internet switch */
+        try { w.addJavascriptInterface(new Web(w), "MeridianWeb"); } catch (Throwable t) { }   /* 3.0.00: https pages over the app (Custom Tab) */
     }
 
     @JavascriptInterface
