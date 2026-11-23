@@ -16,10 +16,21 @@ Run in Termux from the repository (python3, the key in ~/.minicpm_key):
   python3 tools/qa_eval.py ~/storage/downloads/qa_5.6_01.jsonl
   python3 tools/qa_eval.py qa_5.6_01.jsonl qa_5.6_02.jsonl --workers 4
 Writes knowledge/qa/results/<file>.<model>.jsonl (one row per item and mode, resumable) and <file>.<model>.md (the report).
+
+The phone's LoRA adapters (llama-server with <base>.<slot>.lora.gguf loaded, --lora-init-without-apply):
+  python3 tools/qa_eval.py knowledge/qa/train/holdout_v3.jsonl --base-url http://127.0.0.1:8099/v1 --model Qwen3.5-4B \
+      --modes bare,adapter,card,adapter+card --workers 1
+  adapter       the question with the item's slot adapter at scale 1 (slot: tools/qa_to_train.py slot_of, the same rule
+                that put the item's training rows in that slot); every other adapter at 0
+  adapter+card  the card and the question, with the adapter
+  With adapters on the server, bare and card name every adapter at 0, so they measure the plain base (llama-server runs
+  every loaded adapter for a request that names none). Items whose slot has no adapter are left out of adapter modes.
+  The report adds a table per slot: base vs adapter, card vs adapter+card.
 """
 import argparse, json, os, re, sys, threading, time, random, urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import card_review as cr   # noqa: E402  (Cfg, the key file, parse_json, jl_read, jl_append, pmap)
+from qa_to_train import slot_of   # noqa: E402  (the slot an item's training rows went to)
 
 LOCK = threading.Lock()
 STATS = {"calls": 0, "in": 0, "out": 0, "errors": 0}
@@ -38,10 +49,11 @@ J_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["facts
             "properties": {"facts": {"type": "array", "items": {"type": "boolean"}},
                            "wrong": {"type": "array", "items": {"type": "boolean"}}}}
 
-def chat(cfg, system, user, max_tokens):
-    """a plain-text answer (no JSON) at temperature 0, thinking off"""
+def chat(cfg, system, user, max_tokens, lora=None):
+    """a plain-text answer (no JSON) at temperature 0, thinking off; lora: llama-server's per-request adapter scales"""
     body = {"model": cfg.model, "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
             "max_tokens": max_tokens, "temperature": 0, "chat_template_kwargs": {"enable_thinking": False}}
+    if lora is not None: body["lora"] = lora
     h = {"Content-Type": "application/json"}
     if cfg.key: h["Authorization"] = "Bearer " + cfg.key
     for attempt in range(4):
@@ -153,6 +165,26 @@ def ask_json(cfg, system, user, schema, max_tokens, extra):
                 return None
             time.sleep(4 * (attempt + 1) + random.random() * 3)
 
+# --------------------------------------------------------------------------------------------- adapters
+def adapters(cfg):
+    """{slot: id} of the adapters llama-server has loaded (GET /lora-adapters next to /v1); {} for an API without them"""
+    root = re.sub(r"/v1/?$", "", cfg.base)
+    try:
+        with urllib.request.urlopen(root + "/lora-adapters", timeout=20) as r:
+            l = json.loads(r.read().decode(errors="replace"))
+    except Exception:
+        return {}
+    out = {}
+    for a in l if isinstance(l, list) else []:
+        m = re.search(r"\.([a-z][a-z-]*)\.lora\.gguf$", str(a.get("path", "")), re.I)
+        if m and a.get("id") is not None: out[m.group(1).lower()] = a["id"]
+    return out
+
+def scales(ads, slot):
+    """every loaded adapter named: the slot's at 1 (None: all at 0); None when the server has no adapters"""
+    if not ads: return None
+    return [{"id": i, "scale": 1 if s == slot else 0} for s, i in sorted(ads.items(), key=lambda x: x[1])]
+
 def card_text(c):
     c = c or {}
     return "CARD: %s\n%s\nVerify: %s" % (c.get("title", ""), "\n".join("- " + s for s in c.get("steps") or []), c.get("verify", ""))
@@ -188,16 +220,22 @@ def run(a, path, cfg, jcfg):
         cr.pmap(again, old, a.workers, stem + " regrade")
         with open(rows_p, "w", encoding="utf-8") as f:
             for r in old: f.write(json.dumps(r, ensure_ascii=False) + "\n")
-    todo = [(it, m) for it in items for m in a.modes if (it.get("id"), m) not in have]
+    ads = adapters(cfg)
+    if any(m.startswith("adapter") for m in a.modes):
+        if not ads: sys.exit("%s has no LoRA adapters loaded (GET /lora-adapters): start llama-server with --lora" % cfg.base)
+        print("adapters on the server: " + ", ".join("%s=%s" % (s, i) for s, i in sorted(ads.items(), key=lambda x: x[1])), flush=True)
+    def wanted(it, m):   # adapter modes only for items whose slot has an adapter
+        return not m.startswith("adapter") or slot_of(it) in ads
+    todo = [(it, m) for it in items for m in a.modes if (it.get("id"), m) not in have and wanted(it, m)]
     print("%s: %d items, %d answers to get (%d already done)" % (stem, len(items), len(todo), len(have)), flush=True)
 
     def one(job):
         it, mode = job
-        q = it.get("question", "")
-        user = q if mode == "bare" else card_text(it.get("card")) + "\n\nQuestion: " + q
-        ans, secs = chat(cfg, BARE if mode == "bare" else CARD, user, a.tokens)
+        q, slot, carded = it.get("question", ""), slot_of(it), mode in ("card", "adapter+card")
+        user = card_text(it.get("card")) + "\n\nQuestion: " + q if carded else q
+        ans, secs = chat(cfg, CARD if carded else BARE, user, a.tokens, scales(ads, slot if mode.startswith("adapter") else None))
         ok, how, why = grade(it, ans, jcfg)
-        row = {"id": it.get("id"), "mode": mode, "kind": it.get("kind"), "answer_type": it.get("answer_type"),
+        row = {"id": it.get("id"), "mode": mode, "kind": it.get("kind"), "answer_type": it.get("answer_type"), "slot": slot,
                "passed": ok, "how": how, "why": why, "secs": secs, "answer": ans}
         with LOCK:
             cr.jl_append(rows_p, row); have[(row["id"], mode)] = row
@@ -230,15 +268,28 @@ def run(a, path, cfg, jcfg):
                 L.append("- **%s** (%s, %s): %s" % (r["id"], r["kind"], r["answer_type"], r["why"]))
                 L.append("  - answer: " + re.sub(r"\s+", " ", r["answer"] or "")[:300])
         L.append("")
+    if any(m.startswith("adapter") for m in a.modes):
+        # per slot, on the same items: what the adapter adds to the base, and to the base with its card
+        L += ["## Adapters, per slot (the same items in each pair)", ""]
+        pairs = [(x, y) for x, y in (("bare", "adapter"), ("card", "adapter+card")) if x in a.modes and y in a.modes]
+        for sl in sorted(set(r.get("slot") or slot_of({}) for r in rows if r["mode"].startswith("adapter"))):
+            parts = []
+            for x, y in pairs:
+                ids = [it.get("id") for it in items if slot_of(it) == sl and (it.get("id"), x) in have and (it.get("id"), y) in have]
+                if not ids: continue
+                px = sum(have[(i, x)]["passed"] for i in ids); py = sum(have[(i, y)]["passed"] for i in ids)
+                parts.append("%s %d/%d -> %s %d/%d (%+d)" % (x, px, len(ids), y, py, len(ids), py - px))
+            if parts: L.append("- **%s**: %s" % (sl, " · ".join(parts)))
+        L.append("")
     rep = os.path.join(a.out, "%s.%s.md" % (stem, tag))
     open(rep, "w", encoding="utf-8").write("\n".join(L) + "\n")
-    print("\n".join(l for l in L if l.startswith("## ") or l.startswith("By kind") or l.startswith("Passes") or l.startswith("The judge")))
+    print("\n".join(l for l in L if l.startswith("## ") or l.startswith("By kind") or l.startswith("Passes") or l.startswith("The judge") or l.startswith("- **") and "->" in l))
     print("report: %s" % rep)
 
 def main():
     ap = argparse.ArgumentParser(description="Test an API model on qa_spec_v1.md items and grade it")
     ap.add_argument("files", nargs="+", help="qa_<branch>_<batch>.jsonl files")
-    ap.add_argument("--modes", default="bare,card", help="bare, card or both (default bare,card)")
+    ap.add_argument("--modes", default="bare,card", help="bare, card, adapter, adapter+card (default bare,card)")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--tokens", type=int, default=400, help="answer length limit")
     ap.add_argument("--out", default=os.path.join("knowledge", "qa", "results"))
@@ -250,7 +301,7 @@ def main():
     ap.add_argument("--no-judge-think", action="store_true", help="the judge answers without thinking first")
     ap.add_argument("--key-file", default=os.environ.get("MINICPM_KEY_FILE", "~/.minicpm_key"))
     a = ap.parse_args()
-    a.modes = [m for m in a.modes.split(",") if m in ("bare", "card")] or ["bare", "card"]
+    a.modes = [m for m in a.modes.split(",") if m in ("bare", "card", "adapter", "adapter+card")] or ["bare", "card"]
     cfg = cr.Cfg(a)
     if not cfg.key and "modelbest" in cfg.base: sys.exit("No key: put the API key in %s" % a.key_file)
     jcfg = None

@@ -14,6 +14,7 @@ them into GGUF files llama-server loads next to the base model.
   --slots  all, or a list: code-py,net,judge ...
   Settings per slot: rank 16 (32 over 3000 rows), alpha 2x rank, dropout 0.05, every language-model linear layer, lr 2e-4,
   2 epochs (1 over 4000 rows); --rank and --epochs override. bf16 where the GPU has it; the base is loaded once, 2048 tokens, loss on the answer only (prompt/completion format). Slots with fewer than 50 rows are skipped (say so).
+  Re-running is safe: slots whose .lora.gguf is already in --out are skipped (--force trains them again).
   Result: ./adapters/<name>.<slot>.lora.gguf (f16) for each slot, plus the PEFT folder. Copy the .gguf files into the
   phone's models folder (~/models), open Chat > Local models and scan: the Adapters page shows them.
 """
@@ -42,6 +43,7 @@ def main():
     ap.add_argument("--min-rows", type=int, default=50)
     ap.add_argument("--epochs", type=float, default=0, help="0 = 2 (1 over 4000 rows)")
     ap.add_argument("--rank", type=int, default=0, help="0 = 16 (32 over 3000 rows)")
+    ap.add_argument("--force", action="store_true", help="train slots again even when their .lora.gguf is already in --out")
     a = ap.parse_args()
     if not os.path.isfile(os.path.join(a.llama, "convert_lora_to_gguf.py")):   # Colab: llama.cpp is cloned next to the repo
         for c in ("/content/llama.cpp", os.path.join(os.path.dirname(os.getcwd()), "llama.cpp")):
@@ -55,6 +57,13 @@ def main():
     from trl import SFTConfig, SFTTrainer
     slots = sorted({re.sub(r"_v\d+\.jsonl$", "", os.path.basename(f)) for f in glob.glob(os.path.join(a.data, "*_v*.jsonl"))} - {"holdout"}) if a.slots == "all" else a.slots.split(",")
     os.makedirs(a.out, exist_ok=True)
+    # a slot whose adapter is already in --out is done: re-running after a disconnect trains only what is missing
+    done = [sl for sl in slots if os.path.isfile(os.path.join(a.out, "%s.%s.lora.gguf" % (a.name, sl)))]
+    if done and not a.force:
+        print("already trained (kept; --force trains them again):", ", ".join(done))
+        slots = [sl for sl in slots if sl not in done]
+    if not slots: print("nothing to train"); return
+    print("to train:", ", ".join(slots))
     if not os.path.isdir(a.base):   # convert_lora_to_gguf.py needs the base as a local folder
         from huggingface_hub import snapshot_download
         a.base = snapshot_download(a.base)

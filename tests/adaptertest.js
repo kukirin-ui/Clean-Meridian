@@ -58,6 +58,16 @@ const DIR = "/data/data/com.termux/files/home/models/";
   ok(files.length === 2 && rows.length === 1 && rows[0].messages[1].content === "fix B \"quoted\" 'single'" && rows[0].outcome === "pass",
     "export writes chat-format JSONL per job; only the fixer answer that passed", files.join(",") + " " + rows.length);
 
+  /* a failed /lora-adapters read still names every adapter (the last list that server gave), never a request without "lora" */
+  {
+    const vm = require("vm"), st = {}, W = { console, setTimeout, localStorage: { getItem: k => st[k] || null, setItem: (k, v) => { st[k] = v; } } }; W.window = W;
+    vm.createContext(W); vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "shared", "web", "meridian-adapters.js"), "utf8"), W);
+    const A = W.MeridianAdapters, U = "http://127.0.0.1:8080", L = JSON.stringify([{ id: 0, path: "/m/Q.chat.lora.gguf" }, { id: 1, path: "/m/Q.code-py.lora.gguf" }]);
+    await A.lora(U, "code-py", () => Promise.resolve({ ok: true, text: L })); A.forget();
+    const down = await A.lora(U, "code-py", () => Promise.reject(new Error("no answer")));
+    ok(JSON.stringify(down) === '[{"id":0,"scale":0},{"id":1,"scale":1}]', "a failed adapter read uses the last list: every adapter named, the slot at 1", JSON.stringify(down));
+  }
+
   await b.close(); fs.rmSync(HOME, { recursive: true, force: true });
   console.log(fails ? fails + " failed" : "all passed");
   process.exit(fails ? 1 : 0);

@@ -6,7 +6,8 @@
        slot     one of MeridianAdapters.SLOTS
        get(url) -> Promise<{ ok, text }>   the app's own GET through Core (an empty body is a GET in Core's http job)
    The server's own list (GET /lora-adapters) gives the ids, so they are right whatever Chat loaded; it is asked once a
-   minute per server. Any failure gives null: the request goes without "lora" and the base answers. */
+   minute per server. A failed read uses the last list that server gave (kept across page loads); null only when the
+   server never listed any adapter. */
 (function (W) {
   "use strict";
   /* one job or one or two subjects each; the file is <base>.<slot>.lora.gguf */
@@ -51,12 +52,19 @@
     var c = cache[o];
     if (c && Date.now() - c.t < 60000) return Promise.resolve(c.list);
     return Promise.resolve().then(function () { return get(o + "/lora-adapters"); }).then(function (r) {
-      var l = []; try { l = r && r.ok ? JSON.parse(r.text) : []; } catch (e) { l = []; }
+      if (!r || (!r.ok && !r.status)) return last(o);   /* the read failed (no answer): not "the server has no adapters" */
+      var l = []; try { l = r.ok ? JSON.parse(r.text) : []; } catch (e) { l = []; }
       l = Array.isArray(l) ? l.filter(function (a) { return a && a.id != null && a.path; }) : [];
-      cache[o] = { t: Date.now(), list: l };
+      cache[o] = { t: Date.now(), list: l }; keep(o, l);
       return l;
-    }, function () { return []; });
+    }, function () { return last(o); });
   }
+  /* the last list a server gave, kept across page loads: when a read fails, the request still names every adapter (at 0
+     except the slot's), because a request that names none runs them all at scale 1 on llama-server builds that ignore
+     --lora-init-without-apply. A server that answers with no adapters replaces it with an empty list. */
+  var LAST = "meridian-adapters-last";
+  function keep(o, l) { try { var m = JSON.parse(W.localStorage.getItem(LAST) || "{}"); m[o] = { t: Date.now(), list: l }; W.localStorage.setItem(LAST, JSON.stringify(m)); } catch (e) { } }
+  function last(o) { try { var m = JSON.parse(W.localStorage.getItem(LAST) || "{}"); return (m[o] && Array.isArray(m[o].list)) ? m[o].list : []; } catch (e) { return []; } }
   /* one event for the Adapters page (Core's evr.adapter; Chat folds them into its history). Never throws. */
   function note(slot, kind, job, err) {
     try { if (W.MeridianBus && W.MeridianBus.record) W.MeridianBus.record("evr.adapter", { slot: String(slot || "base").slice(0, 32), kind: kind, job: String(job || "").slice(0, 40), err: String(err || "").slice(0, 200), at: Date.now() }); } catch (e) { }
