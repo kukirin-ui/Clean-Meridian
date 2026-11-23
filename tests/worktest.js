@@ -44,7 +44,20 @@ function core(on) {
   window.MeridianWork = {
     available: function () { return "1"; },
     app: function () { return ""; },
-    start: function (kind, id, json) { const o = JSON.parse(json || "{}"); window.__starts.push({ kind: kind, id: id, o: o }); if (window.__run) setTimeout(function () { window.__run(kind, id, o); }, 5); return "ok"; },
+    start: function (kind, id, json) {
+      const o = JSON.parse(json || "{}");
+      /* 3.0.00 the adapter list on Chat's server, read through Core before a model call (meridian-adapters.js): Core answers
+         it from the server; it is not the work under test, so it is answered here and not listed in __starts */
+      if (kind === "http" && /\/lora-adapters$/.test(o.url || "")) {
+        const app = /www_nullcloud/.test(location.href) ? "nullcloud" : /www_parallel/.test(location.href) ? "parallel" : /www_gaming/.test(location.href) ? "gaming" : "chat";
+        window.__adapterReads = (window.__adapterReads || []).concat([o.url]);
+        setTimeout(function () { window.__set(app, id, { state: "done", kind: "http", code: 200, text: "[]" }); }, 5);
+        return "ok";
+      }
+      window.__starts.push({ kind: kind, id: id, o: o }); if (window.__run) setTimeout(function () { window.__run(kind, id, o); }, 5); return "ok";
+    },
+    /* the next work Core is asked to start after n were started (a model call may first wait for its adapter list) */
+    next: function (n) { return new Promise(function (res) { (function w(k) { if (window.__starts.length > n || k > 300) res(window.__starts[n]); else setTimeout(function () { w(k + 1); }, 10); })(0); }); },
     cancel: function (id) { window.__cancels.push(id); return "ok"; }
   };
 }
@@ -123,8 +136,9 @@ const reopen = async p => { await p.evaluate(() => { const o = {}; for (let i = 
     const sse = ["data: {\"choices\":[{\"delta\":{\"content\":\"Hello\"}}]}\n", "data: {\"choices\":[{\"delta\":{\"content\":\" world\"}}]}\n", "data: [DONE]\n"];
     const r = await p.evaluate(async sse => {
       const seen = [];
+      const n0 = window.__starts.length;
       const run = llmStream([{ role: "user", content: "x" }], 50, function (t) { seen.push(t); });
-      const s = window.__starts[0], id = s.id;
+      const s = await MeridianWork.next(n0), id = s.id;
       window.__set("nullcloud", id, { state: "running", kind: "http", text: sse[0], code: 200 });
       await new Promise(r => setTimeout(r, 40));
       window.__set("nullcloud", id, { state: "running", kind: "http", text: sse[0] + sse[1], code: 200 });
@@ -136,8 +150,9 @@ const reopen = async p => { await p.evaluate(() => { const o = {}; for (let i = 
     ok(r.s.kind === "http" && r.s.o.stream === true && /\/chat\/completions$/.test(r.s.o.url), "NullCloud streams the model answer through Core", r.s.o.url);
     ok(r.seen.join("|") === "Hello|Hello world" && r.res.ok && r.res.text === "Hello world", "the text grows in the reader as it grows in Core", r.seen.join("|"));
     const c = await p.evaluate(async () => {
+      const n0 = window.__starts.length;
       const run = llmStream([{ role: "user", content: "y" }], 50, function () {});
-      const id = window.__starts[window.__starts.length - 1].id;
+      const id = (await MeridianWork.next(n0)).id;
       window.__set("nullcloud", id, { state: "running", kind: "http" });
       stopRun();
       window.__set("nullcloud", id, { state: "cancelled", kind: "http" });

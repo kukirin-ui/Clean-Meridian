@@ -16,7 +16,7 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x !== undef
 
 const PHONE = () => {
   /* servers: port -> "free" | "busy" | "off" | "loading"; 8083 is NullCloud's own */
-  const S = window.__ph = { servers: { 8080: "free", 8081: "off", 8082: "off", 8083: "off" }, llm: [], core: [], gate: null, coreOn: true };
+  const S = window.__ph = { servers: { 8080: "free", 8081: "off", 8082: "off", 8083: "off" }, llm: [], core: [], ada: [], gate: null, coreOn: true };
   const later = (f, ms) => setTimeout(f, ms || 30);
   const over = window.__mf.over;
   over["NC.health"] = function (url) {
@@ -47,7 +47,10 @@ const PHONE = () => {
   window.MeridianWork = {
     available: () => S.coreOn ? "1" : "0", cancel: () => "ok",
     start: function (kind, id, json) {
-      const j = JSON.parse(json); S.core.push(j.url);
+      const j = JSON.parse(json);
+      /* 3.0.00 the adapter list on Chat's server, read through Core before a model call (meridian-adapters.js): its own list */
+      if (/\/lora-adapters$/.test(j.url)) { S.ada.push(j.url); work[id] = { state: "done", code: 200, text: '[{"id":0,"path":"/m/base.chat.lora.gguf","scale":0}]' }; later(tell, 5); return "ok"; }
+      S.core.push(j.url);
       const port = (j.url.match(/:(\d+)\//) || [])[1];
       const held = port !== "8083" && S.servers[port] === "busy";
       work[id] = held ? { state: "running", text: "", gate: { port: Number(port), state: "waiting", role: "main model" } } : { state: "running", text: "" };
@@ -71,12 +74,12 @@ const PHONE = () => {
   await p.goto("file://" + path.join(ROOT, "out/assets/www_nullcloud/index.html")); await p.waitForTimeout(800);
   const W = ms => p.waitForTimeout(ms || 150);
   const toastText = () => p.evaluate(() => (document.getElementById("toast") || {}).textContent || "");
-  const setup = (o) => p.evaluate(o => { Object.assign(__ph.servers, o.servers); __ph.coreOn = o.core !== false; __ph.core = []; __ph.llm = []; __ph.gate = null; cfg.mode = o.mode || "auto"; saveCfg(); state.route = null; state.output = ""; checkEngine(); }, o);
+  const setup = (o) => p.evaluate(o => { Object.assign(__ph.servers, o.servers); __ph.coreOn = o.core !== false; __ph.core = []; __ph.ada = []; __ph.llm = []; __ph.gate = null; cfg.mode = o.mode || "auto"; saveCfg(); state.route = null; state.output = ""; checkEngine(); }, o);
   const run = async () => {
     await p.evaluate(() => { go("read"); state.action = "summary"; render(); }); await W();
     await p.fill("#src", "https://example.org/solar");
     await p.click("#run"); await W(450);
-    return p.evaluate(() => ({ out: state.output, core: __ph.core.slice(), direct: __ph.llm.slice(), route: state.route && state.route.port, running: state.running, meta: state.meta && state.meta.route }));
+    return p.evaluate(() => ({ out: state.output, core: __ph.core.slice(), ada: __ph.ada.slice(), direct: __ph.llm.slice(), route: state.route && state.route.port, running: state.running, meta: state.meta && state.meta.route }));
   };
 
   ok(await p.evaluate(() => cfg.mode === "auto"), "a new install starts in Auto");
@@ -85,11 +88,12 @@ const PHONE = () => {
   await setup({ servers: { 8080: "free", 8081: "off", 8082: "off", 8083: "free" } });
   let r = await run();
   ok(r.out === "Core:8080" && r.core.length === 1, "Chat's free model comes first, even with NullCloud's own 8083 running", JSON.stringify(r));
+  ok(r.ada.length === 1 && /:8080\/lora-adapters$/.test(r.ada[0]), "the adapter list is read through Core, from the server that answers", JSON.stringify(r.ada));
 
   /* own 8083 only as the fallback */
   await setup({ servers: { 8080: "off", 8081: "off", 8082: "off", 8083: "free" } });
   r = await run();
-  ok(r.out === "Core:8083" && /:8083\//.test(r.core[0] || ""), "Chat has no model running: NullCloud's own 8083, through Core", JSON.stringify(r));
+  ok(r.out === "Core:8083" && /:8083\/v1\/chat\/completions$/.test(r.core[0] || ""), "Chat has no model running: NullCloud's own 8083, through Core", JSON.stringify(r));
   ok(/8083/.test(r.meta || ""), "the result says which model answered", r.meta);
 
   await setup({ servers: { 8080: "busy", 8081: "off", 8082: "off", 8083: "free" }, core: false });

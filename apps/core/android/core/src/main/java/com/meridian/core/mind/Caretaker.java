@@ -116,6 +116,9 @@ public class Caretaker extends JobService {
             ctx -> Mind.careImmune(ctx) + " records quarantined or released"));
         if (rest) tasks.add(new Task("deepcheck", "Check the knowledge database and the whole Trust Ledger chain", 0.5, 0.9, 0.3, false,
             ctx -> { JSONObject h = Health.deepCheck(ctx); return "Survival Mode: " + h.optString("state", "?"); }));
+        tasks.add(new Task("episodes", "Retire work that never got a result in 90 days, and failed work older than 180 days (verified work stays)",
+            Math.min(1, look.getLong("oldEpisodes") / 200.0), 0.4, 0.1, false,
+            ctx -> Mind.careEpisodes(ctx) + " retired"));
         tasks.add(new Task("purge", "Remove records retired 90+ days ago", Math.min(1, look.getLong("oldRetired") / 20.0), 0.3, 0.1, false,
             ctx -> Mind.carePurgeRetired(ctx) + " removed"));
         tasks.add(new Task("cache", "Clear Core's temporary files older than 3 days (" + mb(cacheBytes) + ")", Math.min(1, cacheBytes / (50.0 * 1024 * 1024)), 0.5, 0.1, true,

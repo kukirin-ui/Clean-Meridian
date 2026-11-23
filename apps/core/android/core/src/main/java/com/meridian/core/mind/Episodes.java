@@ -46,6 +46,23 @@ public final class Episodes {
         return Kernel.Trust.UNVERIFIED;
     }
 
+    static final long DAY = 24L * 60 * 60 * 1000;
+    /** an episode that never got a result waits this long for one; failed work stays this long as the losing side of a pair */
+    static final long OPEN_DAYS = 90, FAILED_DAYS = 180;
+
+    /**
+     * Why the Caretaker retires an episode now, or null to keep it. Retired = moved to Core's retired records (restorable
+     * for 90 days, then gone). Constitution C7: what the suite knows is never capped, so verified and judged work stays for
+     * good; only work that never got a result, and failed work once it is old, leave.
+     */
+    public static String retireWhy(double reward, String trust, long ageMs) {
+        Kernel.Trust t = Kernel.Trust.of(trust);
+        if (t.ordinal() >= Kernel.Trust.INFERRED.ordinal()) return null;
+        if (reward == UNKNOWN && ageMs > OPEN_DAYS * DAY) return "no result in " + OPEN_DAYS + " days";
+        if (reward >= 0 && reward <= 0.001 && ageMs > FAILED_DAYS * DAY) return "failed, older than " + FAILED_DAYS + " days";
+        return null;
+    }
+
     /** the same task with the same answer is one episode, whoever sends it again (whitespace and case do not count) */
     public static String key(String slot, String prompt, String reply) {
         return sha256(slot + "\u0000" + norm(prompt) + "\u0000" + norm(reply));

@@ -986,7 +986,32 @@ public final class Mind {
             .put("writes", writes)
             .put("cards", count("SELECT COUNT(*) FROM doc WHERE kind<>'doc'"))
             .put("failing", failing().size())
-            .put("oldRetired", count("SELECT COUNT(*) FROM retired WHERE at < " + (now - 90 * DAY)));
+            .put("oldRetired", count("SELECT COUNT(*) FROM retired WHERE at < " + (now - 90 * DAY)))
+            .put("oldEpisodes", count("SELECT COUNT(*) FROM episode WHERE trust='UNVERIFIED' AND at < " + (now - Episodes.OPEN_DAYS * DAY)));
+    }
+
+    /** Episodes that never got a result, and old failed work (Episodes.retireWhy): retired, restorable for 90 days. */
+    static synchronized int careEpisodes(Context c) throws Exception {
+        db(c);
+        long now = System.currentTimeMillis();
+        int n = 0;
+        for (JSONObject e : run("SELECT id, reward, trust, at FROM episode WHERE trust='UNVERIFIED' AND at < ? ORDER BY n LIMIT 2000",
+                new Object[] { now - Episodes.OPEN_DAYS * DAY }, "id", "#reward", "trust", "%at")) {
+            String why = Episodes.retireWhy(e.getDouble("reward"), e.getString("trust"), now - e.getLong("at"));
+            if (why != null) { retireEpisode(e.getString("id"), why); n++; }
+        }
+        return n;
+    }
+
+    private static void retireEpisode(String id, String reason) throws Exception {
+        List<JSONObject> r = run("SELECT id, app, slot, model, teacher, prompt, reply, reward, evidence, trust, env, hash, at FROM episode WHERE id=?", new Object[] { id },
+            "id", "app", "slot", "model", "teacher", "prompt", "reply", "#reward", "evidence", "trust", "env", "hash", "%at");
+        if (r.isEmpty()) return;
+        JSONObject row = r.get(0).put("kind", "episode").put("title", r.get(0).getString("slot") + ": " + clip(r.get(0).getString("prompt").replaceAll("\\s+", " "), 80));
+        run("INSERT OR REPLACE INTO retired (id, kind, row, reason, at) VALUES (?,?,?,?,?)", new Object[] { id, "episode", row.toString(), reason, System.currentTimeMillis() });
+        run("DELETE FROM episode_fts WHERE id=?", new Object[] { id });
+        run("DELETE FROM episode WHERE id=?", new Object[] { id });
+        ledger("care.retire", "core", "episode:" + id, "retired", reason);
     }
 
     /** Outcomes older than 30 days: their effect already lives in the arms, so the rows go. */
@@ -1002,6 +1027,7 @@ public final class Mind {
     static synchronized void careOptimize(Context c) throws Exception {
         db(c);
         exec("INSERT INTO text_fts(text_fts) VALUES('optimize')");
+        exec("INSERT INTO episode_fts(episode_fts) VALUES('optimize')");
         exec("PRAGMA wal_checkpoint(TRUNCATE)");
         writes = 0;
     }
@@ -1082,9 +1108,18 @@ public final class Mind {
 
     /** Brings a retired record back, whole (Core's page: Caretaker > Retired > Restore). */
     static JSONObject restore(String id) throws Exception {
-        List<JSONObject> r = run("SELECT row FROM retired WHERE id=?", new Object[] { id }, "row");
+        List<JSONObject> r = run("SELECT kind, row FROM retired WHERE id=?", new Object[] { id }, "kind", "row");
         if (r.isEmpty()) throw new IllegalArgumentException("nothing retired with id " + id);
         JSONObject o = new JSONObject(r.get(0).getString("row"));
+        if ("episode".equals(r.get(0).getString("kind"))) {
+            run("INSERT OR IGNORE INTO episode (id, app, slot, model, teacher, prompt, reply, reward, evidence, trust, env, hash, at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                new Object[] { o.getString("id"), o.getString("app"), o.getString("slot"), o.optString("model", ""), o.optString("teacher", ""), o.getString("prompt"),
+                    o.getString("reply"), o.getDouble("reward"), o.optString("evidence", ""), o.getString("trust"), o.optString("env", ""), o.getString("hash"), o.getLong("at") });
+            run("INSERT INTO episode_fts (prompt, slot, id) VALUES (?,?,?)", new Object[] { o.getString("prompt"), o.getString("slot"), o.getString("id") });
+            run("DELETE FROM retired WHERE id=?", new Object[] { id });
+            ledger("care.restore", "core", "episode:" + id, "restored", "by the owner");
+            return new JSONObject().put("ok", true).put("id", id);
+        }
         run("INSERT OR REPLACE INTO doc (id, kind, url, title, body, trust, app, hash, sim, hits, at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
             new Object[] { o.getString("id"), o.getString("kind"), o.optString("url", ""), o.optString("title", ""), o.optString("body", ""),
                 o.getString("trust"), o.getString("app"), o.getString("hash"), o.getLong("sim"), o.getLong("hits"), o.getLong("at") });

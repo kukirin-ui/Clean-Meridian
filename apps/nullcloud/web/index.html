@@ -874,10 +874,17 @@ const NC_PENDING = "nc-core-pending";
 function ncPend(list) { if (list) { try { localStorage.setItem(NC_PENDING, JSON.stringify(list)); } catch (e) {} return list; } try { return JSON.parse(localStorage.getItem(NC_PENDING) || "[]"); } catch (e) { return []; } }
 function ncRec(id) { try { const e = MeridianBus.read("tlm.work.nullcloud", id); return e ? e.data : null; } catch (e) { return null; } }   /* the tlm.work.nullcloud port */
 let ncWorkSub = false;
+const ncGets = {};   /* id -> check(): the GETs through Core waiting for their answer (ncCoreGet) */
+/* one subscription to Core's tlm.work.nullcloud: a streamed answer and a waiting GET both move the moment Core writes */
+function ncWorkWatch() {
+  if (ncWorkSub || !window.MeridianBus) return;
+  ncWorkSub = true;
+  MeridianBus.subscribe("tlm.work.nullcloud", function () { Object.keys(ncCore).forEach(ncCoreStep); Object.keys(ncGets).forEach(function (k) { ncGets[k](); }); });
+}
 function ncCoreLlm(id, url, body) {
   ncCore[id] = { sent: 0 };
   ncPend(ncPend().concat([{ id: id, ts: Date.now() }]).slice(-10));
-  if (!ncWorkSub && window.MeridianBus) { ncWorkSub = true; MeridianBus.subscribe("tlm.work.nullcloud", function () { Object.keys(ncCore).forEach(ncCoreStep); }); }
+  ncWorkWatch();
   let started = "";
   try { started = String(MeridianWork.start("http", id, JSON.stringify({ url: url, body: body, stream: true }))); }
   catch (e) { started = String(e && e.message || e); }
@@ -934,13 +941,24 @@ function llmStream(messages, maxTokens, onText) {
     });
   });
 }
-/* a GET through Core (an empty body), for the adapter list on Chat's server */
+/* a GET through Core (an empty body), for the adapter list on Chat's server. It runs before the model request, so it must
+   not add waiting: the answer is taken the moment Core writes it (the work port's subscription); the 500 ms check is only the
+   fallback when no event comes, and after 10 s the read counts as failed (the adapter list then uses the last one known). */
 function ncCoreGet(u) {
   return new Promise(function (resolve) {
     const id = "ng" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     let r = ""; try { r = String(MeridianWork.start("http", id, JSON.stringify({ url: u, body: "" }))); } catch (e) { r = ""; }
     if (r !== "ok") { resolve({ ok: false, text: "" }); return; }
-    let n = 0; const t = setInterval(function () { const w = ncRec(id); if ((w && w.state !== "running") || ++n > 20) { clearInterval(t); resolve({ ok: !!(w && w.state === "done" && !(w.code >= 400)), text: w ? String(w.text || "") : "" }); } }, 500);
+    let n = 0, t = 0;
+    const check = function (last) {
+      const w = ncRec(id);
+      if (!(w && w.state !== "running") && !last) return;
+      clearInterval(t); delete ncGets[id];
+      resolve({ ok: !!(w && w.state === "done" && !(w.code >= 400)), text: w ? String(w.text || "") : "" });
+    };
+    ncGets[id] = function () { check(false); };
+    ncWorkWatch();
+    t = setInterval(function () { check(++n > 20); }, 500);
   });
 }
 /* Streams one chat completion. onText gets the full text so far. Resolves { ok, text, error }. */

@@ -34,4 +34,16 @@ public class EpisodesTest {
         assertNotEquals(a, Episodes.key("code-sh", "make the backup work", "```termux\nsh c.sh\n```"));
         assertEquals(64, a.length());
     }
+
+    @Test public void caretakerKeepsWhatWasLearned() {
+        long day = Episodes.DAY;
+        /* verified and judged work stays for good, however old (Constitution C7) */
+        assertNull(Episodes.retireWhy(1, "VERIFIED", 3000 * day));
+        assertNull(Episodes.retireWhy(0.8, "INFERRED", 3000 * day));
+        /* work that never got a result waits 90 days; failed work stays 180 days as the losing side of a pair */
+        assertNull(Episodes.retireWhy(Episodes.UNKNOWN, "UNVERIFIED", 89 * day));
+        assertNotNull(Episodes.retireWhy(Episodes.UNKNOWN, "UNVERIFIED", 91 * day));
+        assertNull(Episodes.retireWhy(0, "UNVERIFIED", 179 * day));
+        assertNotNull(Episodes.retireWhy(0, "UNVERIFIED", 181 * day));
+    }
 }

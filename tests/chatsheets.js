@@ -38,15 +38,11 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
   const items = await p.evaluate(() => Array.from(document.querySelectorAll("#xdrawer [data-xgo]")).map(b => b.getAttribute("data-xgo")));
   ok(items.includes("tfiles") && items.includes("about") && !items.includes("desk") && !items.includes("library"), "the menu has Termux files and About, no Desk or Library", items.join(" "));
 
-  // 2. Termux files: list, open a file, back
+  // 2. Termux files opens the Storage sheet (3.0.00 storage-page.js; its list, cards and actions: tests/storagetest.js)
   await p.click('[data-xgo="tfiles"]'); await p.waitForTimeout(300);
-  const tf = await p.evaluate(() => ({ t: document.querySelector(".x-sheeth b").textContent, rows: Array.from(document.querySelectorAll("[data-tx]")).map(b => b.getAttribute("data-tx")) }));
-  ok(tf.t === "Termux files" && tf.rows.join(",") === "models/,notes.txt", "Termux files lists folders first, then files", JSON.stringify(tf));
+  const tf = await p.evaluate(() => ({ t: document.querySelector(".x-sheeth b").textContent, places: Array.from(document.querySelectorAll("[data-stp]")).map(b => b.getAttribute("data-stp")) }));
+  ok(tf.t === "Storage" && ["home", "dl", "models", "trash"].every(x => tf.places.includes(x)), "Termux files opens Storage with its places", JSON.stringify(tf));
   ok(await oneHeader(), "one header, no old page parts");
-  await p.click('[data-tx="notes.txt"]'); await p.waitForTimeout(250);
-  ok(/hello from termux/.test(await p.evaluate(() => (document.querySelector(".x-pre") || {}).textContent || "")), "a file opens inside the sheet");
-  await p.click("#tx-back"); await p.waitForTimeout(150);
-  ok(await p.evaluate(() => document.querySelectorAll("[data-tx]").length === 2), "Back returns to the list");
 
   // 3. About
   await menu(); await p.click('[data-xgo="about"]'); await p.waitForTimeout(250);
