@@ -606,7 +606,13 @@
     var result;
     try { result = writeRun(prompt, o); }
     catch (e) { writeActive = false; throw e; }
-    return Promise.resolve(result).then(function (r) { writeActive = false; return r; }, function (e) { writeActive = false; throw e; });
+    return Promise.resolve(result).then(function (r) {
+      writeActive = false;
+      /* 3.0.00: how the language's adapter did on this task (the Adapters page in Chat) */
+      try { var lg = (r && r.report && r.report.lang) || (o && o.lang) || "", fl = r && r.report && r.report.failures || [];
+        if (W.MeridianAdapters && lg) W.MeridianAdapters.outcome(codeSlotOf(lg), !!(r && r.ok), "parallel code", fl.length ? String(fl[fl.length - 1]) : ""); } catch (x) { }
+      return r;
+    }, function (e) { writeActive = false; throw e; });
   }
   function cancel() { stopped = true; Object.keys(live).forEach(function (id) { try { if (live[id] === "cloud") W.FamilyCloud.cancel(id); else MeridianWork.cancel(id); } catch (e) { } }); }
 

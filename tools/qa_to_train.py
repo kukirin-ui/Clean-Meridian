@@ -12,6 +12,7 @@
         judge    every item as "is this right?": the answer (yes) and one wrong_answer (no)
         cards    items written from library cards: the question -> the card (title, steps, check)
       Chat's own exports (train_<slot>_<date>.jsonl from Instructions > Export training data) are added to their slot.
+      knowledge_<slot>.json: what that slot's data covers (rows, items, cards, top branches), for Chat's Adapters page.
       plus holdout_v1.jsonl: every 10th item, never trained on, for tools/qa_eval.py before and after an adapter.
 Pass only items whose quote was found (verify) or that use the card source. Slots with no rows get no file.
 """
@@ -91,6 +92,14 @@ def main(paths):
         with open(p, "w", encoding="utf-8") as f:
             for r in out[s]: f.write(json.dumps(r, ensure_ascii=False) + "\n")
         print("%-13s %5d rows -> %s" % (s, len(out[s]), p))
+    # what each adapter's data covers, for Chat's Adapters page (Storage can open it; the page reads knowledge_*.json here)
+    import collections, datetime
+    for sl, rows in out.items():
+        br = collections.Counter(str(r.get("branch") or "Chat's own use") for r in rows)
+        k = {"slot": sl, "rows": len(rows), "items": len({r.get("id") for r in rows if r.get("id")}),
+             "cards": len({r.get("card_id") for r in rows if r.get("card_id")}), "branches": dict(br.most_common(12)),
+             "built": datetime.date.today().isoformat()}
+        with open(os.path.join(d, "knowledge_%s.json" % sl), "w", encoding="utf-8") as f: json.dump(k, f, ensure_ascii=False)
     p = free_name(d, "holdout")
     with open(p, "w", encoding="utf-8") as f:
         for it in hold: f.write(json.dumps(it, ensure_ascii=False) + "\n")

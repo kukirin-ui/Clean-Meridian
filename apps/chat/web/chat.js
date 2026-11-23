@@ -694,7 +694,7 @@ function drawerHtml() {
     + '<label class="x-search">' + svg("search") + '<input id="xsearch" placeholder="Search chats" value="' + esc(xsearch) + '"></label>'
     + '<p class="x-sec">Workspace</p>'
     + it("projects", "folder", "Projects", cnt(X.projects.length), !!proj()) + it("instructions", "doc", "Instructions", "") + it("memory", "mem", "Memory", cnt(X.memory.length))
-    + it("files", "file", "Files", cnt(X.files.length)) + it("tfiles", "folder", "Storage", "") + it("prompts", "lib", "Prompt library", cnt(X.prompts.length))
+    + it("files", "file", "Files", cnt(X.files.length)) + it("tfiles", "folder", "Storage", "") + it("adapters", "lib", "Adapters", "") + it("prompts", "lib", "Prompt library", cnt(X.prompts.length))
     + '<p class="x-sec">Models</p>'
     + it("phone", "chip", "Tweaks", X.choice === "local" ? "on" : cnt(meshModels().length)) + it("online", "cloud", "Online (BYOK)", X.choice === "online" ? "on" : "") + it("lab", "chip", "Model Lab", "")
     + '<p class="x-sec">Connectors</p>'
@@ -876,6 +876,7 @@ function xsheetHtml() {
   if (xsheet === "lessons") return sheetWrap("Shared library", lessonsHtml());
   if (xsheet === "tconnect") return sheetWrap("Connect Termux", tcHtml());
   if (xsheet === "settings") return sheetWrap("Settings", settingsBody());
+  if (xsheet === "adapters" && window.MeridianAdapterPage) return sheetWrap("Adapters", MeridianAdapterPage.body()).replace('class="x-sheet"', 'class="x-sheet st-tall"');
   if (xsheet === "tfiles") return window.MeridianStorage ? sheetWrap("Storage", MeridianStorage.body()).replace('class="x-sheet"', 'class="x-sheet st-tall"') : sheetWrap("Termux files", termuxBody());
   if (xsheet === "about") return sheetWrap("About", aboutBody());
   if (xsheet === "phone" && window.PhonePage) return PhonePage.page();
@@ -1551,7 +1552,7 @@ function runTermux(job, auto) {
       const code = st && st.code != null ? st.code : "?";
       draft = "Output of `" + label + "` (exit " + code + "):\n```\n" + out + "\n```\nContinue with this output.";
       meFromRun = true;
-      trainOutcome(String(code) === "0" && !/CHECK FAILED/.test(out));
+      trainOutcome(String(code) === "0" && !/CHECK FAILED/.test(out), String(out).trim().split("\n").filter(Boolean).slice(-2).join(" | ").slice(0, 200));
       xShown = "Ran in Termux: " + label + " (exit " + code + ")";
       doSend();
     }, 500);
@@ -1700,6 +1701,7 @@ function coreAnswer(req, who, cfg, lm) {
   const n = lm ? Number(meshTuneFor(lm).n) || 0 : 0;
   const body = { model: req.model || "local", messages: req.messages, stream: false };
   const lora = loraFor(lm, curRole); if (lora) body.lora = lora;
+  if (lm && lm.loraIds && window.MeridianAdapters) MeridianAdapters.note(curRole, lora ? "used" : "missing", "chat");
   if (n > 0) body.max_tokens = n;
   corePending(corePending().concat([{ id: id, chat: view.id, model: (lm && lm.name) || req.model || "Local model", ts: Date.now() }]).slice(-20));
   if (MeridianWork.start("http", id, JSON.stringify({ url: base + "/chat/completions", body: JSON.stringify(body) })) !== "ok") {
@@ -2030,7 +2032,7 @@ let curRole = "chat";
 const TRAIN_KEY = "meridian-train";
 function trainAll() { try { return JSON.parse(localStorage.getItem(TRAIN_KEY) || "[]"); } catch (e) { return []; } }
 function trainLog(row) { try { const a = trainAll(); a.push(row); localStorage.setItem(TRAIN_KEY, JSON.stringify(a.slice(-500))); } catch (e) { } }
-function trainOutcome(pass) { try { const a = trainAll(); for (let i = a.length - 1; i >= 0; i--) { if (a[i].outcome == null) { a[i].outcome = pass ? "pass" : "fail"; break; } } localStorage.setItem(TRAIN_KEY, JSON.stringify(a)); } catch (e) { } }
+function trainOutcome(pass, err) { try { const a = trainAll(); for (let i = a.length - 1; i >= 0; i--) { if (a[i].outcome == null) { a[i].outcome = pass ? "pass" : "fail"; if (window.MeridianAdapters) MeridianAdapters.outcome(a[i].role, pass, "chat", err); break; } } localStorage.setItem(TRAIN_KEY, JSON.stringify(a)); } catch (e) { } }
 function trainExport() {
   const a = trainAll(), by = {};
   a.forEach(function (r) {
@@ -3241,6 +3243,7 @@ function bind() {
     saveCfg(cfg); paint();
   };
   if (xsheet === "tfiles" && window.MeridianStorage) MeridianStorage.wire();
+  if (xsheet === "adapters" && window.MeridianAdapterPage) MeridianAdapterPage.wire();
   const txUp=document.getElementById("tx-up");
   if(txUp) txUp.onclick=()=>{
     if(termuxCwd==="$HOME") return;
