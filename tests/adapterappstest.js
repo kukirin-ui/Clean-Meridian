@@ -11,7 +11,7 @@ const { launchOpts } = require("./chrome");
 const ROOT = path.resolve(__dirname, "..");
 let fails = 0;
 const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " + String(x).slice(0, 220).replace(/\n/g, " ") : "")); if (!c) fails++; };
-const LIST = JSON.stringify([{ id: 0, path: "/m/Qwen3.5-2B.fixer.lora.gguf", scale: 0 }, { id: 1, path: "/m/Qwen3.5-2B.chat.lora.gguf", scale: 0 }]);
+const LIST = JSON.stringify([{ id: 0, path: "/m/Qwen3.5-2B.fixer-shell.lora.gguf", scale: 0 }, { id: 1, path: "/m/Qwen3.5-2B.chat.lora.gguf", scale: 0 }]);
 
 function fakeCore(a) {
   const list = a.list, topic = a.topic;

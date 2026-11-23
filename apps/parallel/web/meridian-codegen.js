@@ -86,6 +86,8 @@
   var writeActive = false;
   function rec(id) { try { var e = MeridianBus.read("tlm.work.parallel", id); return e ? e.data : null; } catch (x) { return null; } }
   /* one request through Core's work service; resolves { ok, text, code, err, ms } */
+  /* 3.0.00: the code adapter for this language (code-py, code-c ...); a language without one gets worker-shell's base */
+  function codeSlotOf(lang) { return (W.MeridianAdapters && W.MeridianAdapters.codeSlot(lang)) || "worker-shell"; }
   function coreGet(u) { return coreHttp(u, null).then(function (r) { return { ok: r.ok, text: r.text }; }); }
   function withLora(base, slot, b) {
     if (!W.MeridianAdapters) return Promise.resolve(b);
@@ -140,7 +142,7 @@
     var url = String(e.url).replace(/\/+$/, ""); if (!/\/v1$/.test(url)) url += "/v1";
     var b = { model: e.name || "local", messages: messages, stream: false, temperature: temp, max_tokens: o.maxTokens || 2048, cache_prompt: true, chat_template_kwargs: { enable_thinking: false } };
     /* 3.0.00: the worker adapter on Chat's server when there is one (MeridianAdapters); none = the plain base */
-    return withLora(url, o.slot || "worker", b).then(function (b2) { return coreHttp(url + "/chat/completions", b2); }).then(function (r) { var a = parse(r, e.name || "Chat's model"); if (a.tps) remember(a.tps, a.model); return a; });
+    return withLora(url, o.slot || "worker-shell", b).then(function (b2) { return coreHttp(url + "/chat/completions", b2); }).then(function (r) { var a = parse(r, e.name || "Chat's model"); if (a.tps) remember(a.tps, a.model); return a; });
   }
   function parse(r, model) {
     if (!r.ok) return { ok: false, err: r.err || "The model did not answer.", model: model, code: r.code || 0 };
@@ -353,7 +355,7 @@
       /* Diagnose not loaded: the same model gets the error and the files (said so in the report) */
       return ask([{ role: "system", content: sysPrompt(lang) }, { role: "user", content: "Task: " + prompt + "\n\nThe tests fail. " + o.goal + " Only these files may change: " + o.editable.join(", ") + ".\n\nError:\n" + errText(r) + "\n\nFiles:\n"
         + files.map(function (f) { return "### FILE: " + f.path + "\n```" + lang + "\n" + f.text + "```"; }).join("\n") + "\n\nWrite only the files you change, in full." }],
-        { via: via, temperature: [0.2, 0.6, 0.9][o.sample || 0], maxTokens: Math.min(8192, lineCount(files) * 12 + 600) }).then(function (m) {
+        { slot: codeSlotOf(lang), via: via, temperature: [0.2, 0.6, 0.9][o.sample || 0], maxTokens: Math.min(8192, lineCount(files) * 12 + 600) }).then(function (m) {
           var got = m.ok ? filesOf(m.text) : [];
           return { files: got, by: "the model (Diagnose was not available)", note: !m.ok ? m.err : got.length ? "" : "The model's reply had no files in the asked form. " + preview(m.text) };
         });
@@ -539,7 +541,7 @@
       var kn0 = null;
       return contract(prompt, lang, null).then(function (kn) {
         kn0 = kn; report.contracts.push({ part: "", cards: kn.used });
-        return ask([{ role: "system", content: sysPrompt(lang) }, { role: "user", content: writePrompt(prompt, lang, lines) + kn.text + extra }], { via: via, maxTokens: Math.max(800, Math.min(16384, (lines + testLines(lines)) * 14 + 400)) });
+        return ask([{ role: "system", content: sysPrompt(lang) }, { role: "user", content: writePrompt(prompt, lang, lines) + kn.text + extra }], { slot: codeSlotOf(lang), via: via, maxTokens: Math.max(800, Math.min(16384, (lines + testLines(lines)) * 14 + 400)) });
       }).then(function (m) {
           return oneRun(m);
         }).then(unplug, function (e) { unplug(); throw e; });
@@ -556,7 +558,7 @@
     }
     /* in parts: the plan, then one part at a time, each tested before the next */
     emit({ step: "plan" });
-    return ask([{ role: "system", content: sysPrompt(lang) }, { role: "user", content: planPrompt(prompt, lang, lines, oneGo) }], { via: via, maxTokens: 800 }).then(function (m) {
+    return ask([{ role: "system", content: sysPrompt(lang) }, { role: "user", content: planPrompt(prompt, lang, lines, oneGo) }], { slot: codeSlotOf(lang), via: via, maxTokens: 800 }).then(function (m) {
       if (!m.ok) return finish(false, [], m.err);
       var plan = planOf(m.text, lang, lines);
       if (!plan.length) return finish(false, [], "The model did not list the parts in the asked form.");
@@ -574,7 +576,7 @@
         return contract(prompt, lang, { path: plan[k].path, what: plan[k].what, k: k, of: plan.length }).then(function (x) {
           kn = x; report.parts[k].cards = x.used; report.contracts.push({ part: plan[k].path, cards: x.used });
           return ask([{ role: "system", content: sysPrompt(lang) }, { role: "user", content: partPrompt(prompt, lang, plan[k], plan, sigsOf(files, lang), k) + x.text + extra }],
-            { via: via, maxTokens: Math.min(16384, (plan[k].lines + testLines(plan[k].lines)) * 14 + 400) });
+            { slot: codeSlotOf(lang), via: via, maxTokens: Math.min(16384, (plan[k].lines + testLines(plan[k].lines)) * 14 + 400) });
         }).then(function (a) {
           if (!a.ok) return finish(false, files, "Part " + plan[k].path + ": " + a.err);
           var got = filesOf(a.text), validation = got.length ? "" : "No valid files were returned.";
@@ -615,7 +617,7 @@
     var u = String(url || "").replace(/\/+$/, ""); if (!u) return Promise.resolve({ ok: false, err: "no address" });
     if (!/\/v1$/.test(u)) u += "/v1";
     var b = { model: name || "local", messages: messages, stream: false, temperature: o.temperature != null ? o.temperature : 0.2, max_tokens: o.maxTokens || 2048, cache_prompt: true, chat_template_kwargs: { enable_thinking: false } };
-    return withLora(u, o.slot || "fixer", b).then(function (b2) { return coreHttp(u + "/chat/completions", b2); }).then(function (r) { return parse(r, name || "model"); });
+    return withLora(u, o.slot || "fixer-shell", b).then(function (b2) { return coreHttp(u + "/chat/completions", b2); }).then(function (r) { return parse(r, name || "model"); });
   }
   W.MeridianCodegen = { write: write, estimate: estimate, sources: sources, cancel: cancel, langs: function () { return Object.keys(L); },
     validateFiles: validateFiles, parseFiles: filesOf, parsePlan: planOf, ask: ask, askAt: askAt, engine: engine, layout: function (lang) { return L[lang] || null; },

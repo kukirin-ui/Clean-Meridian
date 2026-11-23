@@ -251,7 +251,7 @@
     if (!need.length || !C() || !C().askAt) return Promise.resolve(r);
     return need.reduce(function (p, s) {
       return p.then(function () {
-        return C().askAt("http://127.0.0.1:8081", "helper", [{ role: "system", content: "Give the single shell command that exactly undoes the given command on Android/Termux, or NONE if it cannot be undone. Answer JSON only: {\"undo\":\"...\",\"why\":\"...\"}" }, { role: "user", content: s.cmd }], { slot: "worker" }).then(function (a) {
+        return C().askAt("http://127.0.0.1:8081", "helper", [{ role: "system", content: "Give the single shell command that exactly undoes the given command on Android/Termux, or NONE if it cannot be undone. Answer JSON only: {\"undo\":\"...\",\"why\":\"...\"}" }, { role: "user", content: s.cmd }], { slot: "worker-shell" }).then(function (a) {
           var j = jsonIn(a && a.text); if (!j || !j.undo || /^none$/i.test(j.undo)) return;
           var sc = screen(j.undo); if (sc.refuse) return;
           s.undo = String(j.undo); s.undoFrom = "helper model (unproven)"; s.kind = "change"; s.irreversible = false;

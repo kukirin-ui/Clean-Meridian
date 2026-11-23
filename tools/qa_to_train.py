@@ -1,14 +1,29 @@
 #!/usr/bin/env python3
 """tools/qa_to_train.py: verified Q&A items -> chat-format JSONL for LoRA training, one file per adapter slot.
 
-  python3 tools/qa_to_train.py ~/storage/downloads/meridian-qa/*.quotes_ok.jsonl
-      writes Download/meridian-train/qa_<slot>_v1.jsonl (v2, v3 ... when it exists):
-        chat   every item: the question and each also_asked form -> the answer (+ the card steps for howto)
-        judge  each item once as "is this right?" with the answer (yes) and with one wrong_answer (no)
-      plus qa_holdout_v1.jsonl: every 10th item, never trained on, for tools/qa_eval.py before and after the adapter.
-Only items whose quote was found on the page (verify) or that use the card source should be passed in.
+  python3 tools/qa_to_train.py ~/storage/downloads/meridian-qa/*.quotes_ok.jsonl [Chat's train_*.jsonl exports ...]
+      writes Download/meridian-train/<slot>_v1.jsonl (v2, v3 ... when it exists) for the slots that got rows:
+        android  branches 5.6 (Termux and Android Linux) and 5.10 (hardware diagnostics)
+        llm      5.4 (edge AI, local LLMs)
+        net      5.7 (networking) and 5.11 (web, HTTP, REST APIs)
+        code-py, code-sh, code-web, code-c, code-jvm, code-rust-go
+                 items of 5.1 / 5.3 (and any branch) whose question names a language, by that language
+        chat     every other item (Meridian's voice on general knowledge)
+        judge    every item as "is this right?": the answer (yes) and one wrong_answer (no)
+        cards    items written from library cards: the question -> the card (title, steps, check)
+      Chat's own exports (train_<slot>_<date>.jsonl from Instructions > Export training data) are added to their slot.
+      plus holdout_v1.jsonl: every 10th item, never trained on, for tools/qa_eval.py before and after an adapter.
+Pass only items whose quote was found (verify) or that use the card source. Slots with no rows get no file.
 """
-import json, os, sys
+import json, os, re, sys
+
+BRANCH = {"5.6": "android", "5.10": "android", "5.4": "llm", "5.7": "net", "5.11": "net"}
+CODE = [(r"```(?:python|py)\b|\bpython\b|\.py\b|\bpip\b", "code-py"),
+        (r"```(?:bash|sh|shell)\b|\bbash\b|\bshell script\b|\.sh\b", "code-sh"),
+        (r"```(?:javascript|js|typescript|ts|html|css)\b|\bjavascript\b|\btypescript\b|\bnode(\.js)?\b|\bnpm\b|\bhtml\b|\bcss\b", "code-web"),
+        (r"```(?:c|cpp|c\+\+)\b|\bc\+\+|\bcpp\b|\bgcc\b|\bclang\b|\bmalloc\b|\bpointer\b", "code-c"),
+        (r"\bkotlin\b|\bjava\b(?!script)|\bgradle\b|\bjvm\b", "code-jvm"),
+        (r"\brust\b|\bcargo\b|\bgolang\b|\bgo (build|run|mod)\b", "code-rust-go")]
 
 def out_dir():
     d = os.path.expanduser("~/storage/downloads")
@@ -21,47 +36,65 @@ def free_name(d, stem):
     while os.path.exists(os.path.join(d, "%s_v%d.jsonl" % (stem, v))): v += 1
     return os.path.join(d, "%s_v%d.jsonl" % (stem, v))
 
-def row(user, assistant, item):
+def row(user, assistant, item, slot):
     return {"messages": [{"role": "user", "content": user}, {"role": "assistant", "content": assistant}],
-            "id": item.get("id"), "branch": item.get("branch"), "card_id": item.get("card_id", "")}
+            "slot": slot, "id": item.get("id"), "branch": item.get("branch"), "card_id": item.get("card_id", "")}
+
+def slot_of(it):
+    """code in a fence or a file name wins; then the branch (android, llm, net); then a language named in the question"""
+    text = " ".join([it.get("question", "")] + list(it.get("also_asked") or [])).lower()
+    strong = "```" in text or re.search(r"[\w-]+\.(py|sh|js|ts|kt|java|rs|go|cpp|c|h)\b", text)
+    b = str(it.get("branch", "")).split(" ")[0]
+    if not strong and b in BRANCH: return BRANCH[b]
+    for rx, s in CODE:
+        if re.search(rx, text): return s
+    return BRANCH.get(b, "chat")
 
 def main(paths):
-    items, seen = [], set()
+    items, seen, exports = [], set(), {}
     for p in paths:
+        base = os.path.basename(p)
+        m = re.match(r"train_([a-z][a-z-]*)_\d+\.jsonl$", base)
         for line in open(os.path.expanduser(p), encoding="utf-8"):
             line = line.strip()
             if not line: continue
             try: it = json.loads(line)
             except ValueError: continue
+            if m and it.get("messages"):   # Chat's own export, already chat-format
+                exports.setdefault(it.get("role") or m.group(1), []).append(it); continue
             if it.get("id") in seen or not it.get("question") or not it.get("answer"): continue
             seen.add(it["id"]); items.append(it)
-    chat, judge, hold = [], [], []
+    out, hold = {}, []
     for n, it in enumerate(sorted(items, key=lambda x: x["id"])):
         if n % 10 == 9: hold.append(it); continue
         ans = it["answer"].strip()
-        steps = (it.get("card") or {}).get("steps") or []
+        card = it.get("card") or {}
+        steps = card.get("steps") or []
         if it.get("kind") == "howto" and steps:
             ans += "\n\nSteps:\n" + "\n".join("%d. %s" % (i + 1, s) for i, s in enumerate(steps))
-            v = (it.get("card") or {}).get("verify")
-            if v: ans += "\nCheck: " + v
+            if card.get("verify"): ans += "\nCheck: " + card["verify"]
+        s = slot_of(it)
         for q in [it["question"]] + list(it.get("also_asked") or [])[:2]:
-            chat.append(row(q, ans, it))
-        judge.append(row("Question: %s\nProposed answer: %s\nIs the proposed answer right? Reply yes or no, then one line why." % (it["question"], it["answer"]),
-                         "yes: it matches the verified answer.", it))
-        wrong = (it.get("wrong_answers") or [])
-        if wrong:
-            judge.append(row("Question: %s\nProposed answer: %s\nIs the proposed answer right? Reply yes or no, then one line why." % (it["question"], wrong[0]),
-                             "no: the verified answer is: %s" % it["answer"], it))
+            out.setdefault(s, []).append(row(q, ans, it, s))
+        ask = "Question: %s\nProposed answer: %s\nIs the proposed answer right? Reply yes or no, then one line why."
+        out.setdefault("judge", []).append(row(ask % (it["question"], it["answer"]), "yes: it matches the verified answer.", it, "judge"))
+        if it.get("wrong_answers"):
+            out["judge"].append(row(ask % (it["question"], it["wrong_answers"][0]), "no: the verified answer is: %s" % it["answer"], it, "judge"))
+        if it.get("card_id") and card.get("title") and steps:
+            body = "# %s\n%s\nCheck: %s" % (card["title"], "\n".join("%d. %s" % (i + 1, x) for i, x in enumerate(steps)), card.get("verify", ""))
+            out.setdefault("cards", []).append(row("Write a Meridian library card that answers: " + it["question"], body, it, "cards"))
+    for s, rows in exports.items():
+        out.setdefault(s, []).extend(rows)
     d = out_dir()
-    for stem, rows in (("qa_chat", chat), ("qa_judge", judge)):
-        p = free_name(d, stem)
+    for s in sorted(out):
+        p = free_name(d, s)
         with open(p, "w", encoding="utf-8") as f:
-            for r in rows: f.write(json.dumps(r, ensure_ascii=False) + "\n")
-        print("%s: %d rows -> %s" % (stem, len(rows), p))
-    p = free_name(d, "qa_holdout")
+            for r in out[s]: f.write(json.dumps(r, ensure_ascii=False) + "\n")
+        print("%-13s %5d rows -> %s" % (s, len(out[s]), p))
+    p = free_name(d, "holdout")
     with open(p, "w", encoding="utf-8") as f:
         for it in hold: f.write(json.dumps(it, ensure_ascii=False) + "\n")
-    print("holdout: %d items (never trained on; test them with tools/qa_eval.py) -> %s" % (len(hold), p))
+    print("holdout       %5d items (never trained on; test with tools/qa_eval.py) -> %s" % (len(hold), p))
 
 if __name__ == "__main__":
     if len(sys.argv) < 2: sys.exit(__doc__)

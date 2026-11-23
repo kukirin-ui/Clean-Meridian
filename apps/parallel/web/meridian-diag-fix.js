@@ -681,7 +681,7 @@
     if (p.grammar) body.grammar = p.grammar;
     var url = String(eng.url).replace(/\/+$/, "") + "/chat/completions";
     /* 3.0.00: the fixer adapter on Chat's server when there is one; none = the plain base */
-    var lora = W.MeridianAdapters ? W.MeridianAdapters.lora(String(eng.url), "fixer", coreGetFx) : Promise.resolve(null);
+    var lora = W.MeridianAdapters ? W.MeridianAdapters.lora(String(eng.url), (p.lang && W.MeridianAdapters.codeSlot(p.lang)) || (p.file && W.MeridianAdapters.codeSlot(p.file)) || "fixer-shell", coreGetFx) : Promise.resolve(null);
     return lora.then(function (l) { if (l) body.lora = l; }, function () { }).then(function () { return coreStart("http", id, JSON.stringify({ url: url, body: JSON.stringify(body) })); }).then(function () {
       lim = until(p);   /* the wait for Core is not the model's time, but the case's deadline still holds */
       return new Promise(function (resolve, reject) {

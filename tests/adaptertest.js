@@ -28,32 +28,33 @@ const DIR = "/data/data/com.termux/files/home/models/";
     window.__mf.over["MeridianPhone.jobStatus"] = function () { return JSON.stringify(window.__lj || {}); }; });
   const base = model("q2", "Qwen 2B", 2); base.file = DIR + "Qwen3.5-2B-Q4_K_M.gguf";
   await p.addInitScript(chatSeed, { x: { choice: "local", web: "off", mesh: { on: true, models: [base],
-    adapters: [{ file: DIR + "Qwen3.5-2B.fixer.lora.gguf", slot: "fixer" }, { file: DIR + "Qwen3.5-2B.worker.lora.gguf", slot: "worker" }, { file: DIR + "Other-4B.fixer.lora.gguf", slot: "fixer" }] } } });
+    adapters: [{ file: DIR + "Qwen3.5-2B.fixer-shell.lora.gguf", slot: "fixer-shell" }, { file: DIR + "Qwen3.5-2B.worker-shell.lora.gguf", slot: "worker-shell" }, { file: DIR + "Other-4B.fixer-shell.lora.gguf", slot: "fixer-shell" }] } } });
   await p.goto("file://" + path.join(ROOT, "out/assets/www/index.html")); await p.waitForTimeout(900);
 
   /* 1 */
   const r1 = await p.evaluate(() => {
     const m = meshModels()[0], sc = meshScript(m);
     m.loraIds = {}; m.loraIds[meshAdapters(m)[0].file] = 0; m.loraIds[meshAdapters(m)[1].file] = 1;
-    return { sc: sc, n: meshAdapters(m).length, fixer: loraFor(m, turnRole("Output of `make` (exit 2):\nerror")), worker: turnRole("Output of `ls` (exit 0):\nx"), chat: loraFor(m, turnRole("hello")) };
+    return { sc: sc, n: meshAdapters(m).length, fixer: loraFor(m, turnRole("Output of `make` (exit 2):\nerror")), worker: turnRole("Output of `ls` (exit 0):\nx"), chat: loraFor(m, turnRole("hello")),
+      route: [turnRole("Output of `write ~/a.py (checked in the sandbox)` (exit 1):\nCHECK FAILED"), turnRole("adb does not see my phone"), turnRole("which gguf quant"), turnRole("curl gives 403"), turnRole("fix my main.cpp"), turnRole("hello")].join(",") };
   });
   let syntax = "ok"; try { execFileSync("bash", ["-n"], { input: r1.sc }); } catch (e) { syntax = String(e.stderr); }
   ok(syntax === "ok" && r1.n === 2 && /--lora-init-without-apply --lora \$LORA/.test(r1.sc) && /LF="--lora-init-without-apply/.test(r1.sc) && /started without them/.test(r1.sc)
-    && JSON.stringify(r1.fixer) === '[{"id":0,"scale":1},{"id":1,"scale":0}]' && r1.worker === "worker" && r1.chat === null,
+    && JSON.stringify(r1.fixer) === '[{"id":0,"scale":1},{"id":1,"scale":0}]' && r1.worker === "worker-shell" && r1.chat === null && r1.route === "code-py,android,llm,net,code-c,chat",
     "load script loads the base's 2 adapters (not the other base's) and can retry without; fixer turn → fixer adapter; chat → plain base",
-    syntax !== "ok" ? syntax : JSON.stringify({ n: r1.n, fixer: r1.fixer, worker: r1.worker, chat: r1.chat }));
+    syntax !== "ok" ? syntax : JSON.stringify({ n: r1.n, fixer: r1.fixer, worker: r1.worker, chat: r1.chat, route: r1.route }));
 
   /* 2 */
   await p.evaluate(() => {
     localStorage.removeItem(TRAIN_KEY);
-    trainLog({ t: 1, role: "fixer", prompt: "CHECK FAILED x", reply: "fix A", outcome: null }); trainOutcome(false);
-    trainLog({ t: 2, role: "fixer", prompt: "CHECK FAILED y", reply: "fix B \"quoted\" 'single'", outcome: null }); trainOutcome(true);
+    trainLog({ t: 1, role: "fixer-shell", prompt: "CHECK FAILED x", reply: "fix A", outcome: null }); trainOutcome(false);
+    trainLog({ t: 2, role: "fixer-shell", prompt: "CHECK FAILED y", reply: "fix B \"quoted\" 'single'", outcome: null }); trainOutcome(true);
     trainLog({ t: 3, role: "chat", prompt: "hello", reply: "hi", outcome: "unknown" });
     trainExport();
   });
   await p.waitForTimeout(2500);
   const dir = path.join(HOME, "meridian-train"), files = fs.existsSync(dir) ? fs.readdirSync(dir).sort() : [];
-  const fx = files.find(f => /^train_fixer_/.test(f)), rows = fx ? fs.readFileSync(path.join(dir, fx), "utf8").trim().split("\n").map(JSON.parse) : [];
+  const fx = files.find(f => /^train_fixer-shell_/.test(f)), rows = fx ? fs.readFileSync(path.join(dir, fx), "utf8").trim().split("\n").map(JSON.parse) : [];
   ok(files.length === 2 && rows.length === 1 && rows[0].messages[1].content === "fix B \"quoted\" 'single'" && rows[0].outcome === "pass",
     "export writes chat-format JSONL per job; only the fixer answer that passed", files.join(",") + " " + rows.length);
 

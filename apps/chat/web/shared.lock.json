@@ -4,6 +4,7 @@
  "core-telemetry.js": "1f5a0fe3edb4aa65136409ca1f914d2e06541872",
  "img": "2c2d0b1b69a1e93a6d06e57a4e44a014518f1a92",
  "mclock.js": "9d61b14385bf2b33cda2f7ff36f2c2bdb0c62967",
+ "meridian-adapters.js": "d8e8b1c92adb13837f00bdc0debd4d2a2665631f",
  "meridian-bus.js": "2a3ce9595fa389013b6e5e02076f7b273f3de66b",
  "meridian-doctor.js": "5617ae44f47632c37f8566bf26f5bfb22ca8d26c",
  "meridian-fx.js": "95cb4dc91256cc14811cc1b2c54f4361d3de319d",

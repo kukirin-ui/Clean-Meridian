@@ -1999,13 +1999,8 @@ function killPort(port, sig) { return 'for p in $(pgrep -x llama-server); do tr 
    llama-server loads every adapter of the base with --lora-init-without-apply (all at scale 0, so a request without a
    "lora" field is the plain base) and each request names the one it wants. If the adapters do not load (wrong base, bad
    file), the server starts without them and says so: the model never stays down because of an adapter. */
-const ADAPTER_SLOTS = {
-  chat:   { purpose: "talks with the owner in Chat; Meridian's own voice and rules", from: "owner turns the owner moved on from" },
-  fixer:  { purpose: "finds the cause and fixes only the broken part (failed checks, failed commands, errors)", from: "a failed check or command, the fix, and the check that passed after it" },
-  worker: { purpose: "does the task with commands and files and checks the result", from: "commands and files that ran with exit 0 or passed the sandbox check" },
-  judge:  { purpose: "decides whether an answer or a fix is right", from: "fixes that passed or failed, Grok-verified Q&A" },
-  cards:  { purpose: "writes and repairs library cards (Question, Answer, steps, verify, sources)", from: "Grok card_fix rows that passed, reviewed cards" }
-};
+/* the 14 slots (one job or one or two subjects each) live in shared/web/meridian-adapters.js */
+const ADAPTER_SLOTS = (window.MeridianAdapters && MeridianAdapters.SLOTS) || {};
 function adapterBaseKey(file) { return String(file || "").replace(/^.*\//, "").replace(/\.gguf$/i, "").replace(/[-_.](i?q\d[\w]*|f16|bf16|f32)$/i, "").toLowerCase(); }
 /* the adapters found by the last full scan for this base, in a fixed order (the order the server gets them) */
 function meshAdapters(m) {
@@ -2020,11 +2015,14 @@ function loraFor(m, role) {
   if (!a || m.loraIds[a.file] == null) return null;
   return Object.keys(m.loraIds).map(function (f) { return { id: m.loraIds[f], scale: f === a.file ? 1 : 0 }; });
 }
-/* which job this turn is: a failed check or command coming back is the fixer's, other command output is the worker's */
+/* which adapter this turn wants: a file written in the sandbox → its language's code adapter; other command output →
+   fixer-shell when it failed, worker-shell when it ran; a message → its subject (code language, android, llm, net) or chat */
 function turnRole(text) {
-  const t = String(text || "");
-  if (/^Output of `/.test(t)) return /CHECK FAILED|\(exit [1-9]\d*\)/.test(t) ? "fixer" : "worker";
-  return "chat";
+  const t = String(text || ""), A = window.MeridianAdapters;
+  const w = t.match(/^Output of `write (\S+)/);
+  if (w && A && A.codeSlot(w[1])) return A.codeSlot(w[1]);
+  if (/^Output of `/.test(t)) return /CHECK FAILED|\(exit [1-9]\d*\)/.test(t) ? "fixer-shell" : "worker-shell";
+  return (A && A.topicSlot(t)) || "chat";
 }
 let curRole = "chat";
 /* training data: every answer with its job and, for commands and files, how it ended (pass = exit 0 or check passed).
@@ -2036,7 +2034,7 @@ function trainOutcome(pass) { try { const a = trainAll(); for (let i = a.length 
 function trainExport() {
   const a = trainAll(), by = {};
   a.forEach(function (r) {
-    if ((r.role === "fixer" || r.role === "worker") && r.outcome !== "pass") return;   /* only what worked teaches */
+    if (r.outcome === "fail" || r.outcome == null) return;   /* only what worked teaches (commands and files: passed; answers: unknown) */
     (by[r.role] = by[r.role] || []).push(JSON.stringify({ messages: [{ role: "user", content: r.prompt }, { role: "assistant", content: r.reply }], role: r.role, outcome: r.outcome || "unknown", model: r.model || "", t: r.t }));
   });
   const roles = Object.keys(by); if (!roles.length) { toast("No training data yet"); return; }
@@ -2140,7 +2138,7 @@ function scanModels(folder) {
     /* adapters (*.<slot>.lora.gguf) are not models: they go to X.mesh.adapters (full scans only) */
     const isAd = function (f) { return /\.lora\.gguf$/i.test(f.path); };
     const ads = list.filter(isAd); list = list.filter(function (f) { return !isAd(f); });
-    if (!folder && r.ok) X.mesh.adapters = ads.map(function (f) { const sl = (f.path.match(/\.([a-z]+)\.lora\.gguf$/i) || [])[1] || ""; return { file: f.path, slot: sl.toLowerCase(), bytes: f.bytes }; }).filter(function (a) { return ADAPTER_SLOTS[a.slot]; });
+    if (!folder && r.ok) X.mesh.adapters = ads.map(function (f) { const sl = (f.path.match(/\.([a-z][a-z-]*)\.lora\.gguf$/i) || [])[1] || ""; return { file: f.path, slot: sl.toLowerCase(), bytes: f.bytes }; }).filter(function (a) { return ADAPTER_SLOTS[a.slot]; });
     const noStore = /NOSTORAGE/.test(String(r.out || ""));
     const none = folder ? ("No .gguf files in " + folder + ".") : "No .gguf files found on the phone." + (noStore ? " Termux cannot read phone storage yet: in Termux run termux-setup-storage and allow it, then scan again." : "");
     X.mesh.scan = { busy: false, list: list, folder: folder, msg: r.ok ? (list.length ? (noStore && !folder ? "Only Termux's own folders were searched: run termux-setup-storage in Termux to include phone storage." : "") : none) : r.out };
@@ -3059,7 +3057,7 @@ async function sendMessage() {
     if (i === 0 && ctx.web && ctx.noCard && !outBlock) saveWebCard(askText, enReply || shownReply, ctx, seat.name);
     c.updated = Date.now(); saveChats(chats); paint();
     if (i === 0 && !failed && !outBlock) meAuto = meAutoCmd(enReply || shownReply, ctx, att);
-    if (i === 0 && !failed && !outBlock && !heat) trainLog({ t: Date.now(), role: curRole, model: meshPick ? meshPick.m.name : seat.name, prompt: String(askText).slice(0, 4000), reply: String(enReply || shownReply).slice(0, 6000), outcome: (curRole === "chat" ? "unknown" : null) });
+    if (i === 0 && !failed && !outBlock && !heat) trainLog({ t: Date.now(), role: curRole, model: meshPick ? meshPick.m.name : seat.name, prompt: String(askText).slice(0, 4000), reply: String(enReply || shownReply).slice(0, 6000), outcome: (/^Output of `/.test(askText) || meAuto ? null : "unknown") });
   }
   if (window.PhonePage) PhonePage.guardStop();
   turnPayload = null; clearInterval(turnTimer); turnStart = 0;

@@ -979,7 +979,7 @@ function llmStreamRaw(messages, maxTokens, onText) {
     };
     const body = { messages: messages, stream: true, temperature: 0.3, max_tokens: maxTokens || 900, cache_prompt: true, chat_template_kwargs: { enable_thinking: false } };
     const base = (state.route && state.route.url) || endpoint();
-    if (coreReady() && window.MeridianAdapters) MeridianAdapters.lora(base, "chat", ncCoreGet).then(function (l) { if (l) body.lora = l; ncCoreLlm(id, base + "/chat/completions", JSON.stringify(body)); }, function () { ncCoreLlm(id, base + "/chat/completions", JSON.stringify(body)); });
+    if (coreReady() && window.MeridianAdapters) MeridianAdapters.lora(base, MeridianAdapters.topicSlot((messages.filter(function (m) { return m.role === "user"; }).pop() || {}).content) || "chat", ncCoreGet).then(function (l) { if (l) body.lora = l; ncCoreLlm(id, base + "/chat/completions", JSON.stringify(body)); }, function () { ncCoreLlm(id, base + "/chat/completions", JSON.stringify(body)); });
     else if (coreReady()) ncCoreLlm(id, base + "/chat/completions", JSON.stringify(body));
     else if (window.MeridianOffline && MeridianOffline(base)) { const why = MeridianOffline(base); setTimeout(function () { window.ncLlmDone(id, 0, why); }, 0); }
     else NC.llm(id, base + "/chat/completions", JSON.stringify(body));
