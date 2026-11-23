@@ -44,7 +44,8 @@ def main():
     import torch
     from datasets import Dataset
     from peft import LoraConfig
-    from transformers import AutoModelForCausalLM, AutoTokenizer
+    import transformers
+    from transformers import AutoTokenizer
     from trl import SFTConfig, SFTTrainer
     slots = sorted({re.sub(r"_v\d+\.jsonl$", "", os.path.basename(f)) for f in glob.glob(os.path.join(a.data, "*_v*.jsonl"))} - {"holdout"}) if a.slots == "all" else a.slots.split(",")
     os.makedirs(a.out, exist_ok=True)
@@ -57,9 +58,19 @@ def main():
         data = rows(f) if f else []
         if len(data) < a.min_rows: print("skip %s: %d rows (needs %d)" % (slot, len(data), a.min_rows)); continue
         print("== %s: %d rows from %s" % (slot, len(data), f))
-        model = AutoModelForCausalLM.from_pretrained(a.base, torch_dtype=torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16, device_map="auto")
+        dt = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+        model = None
+        # Qwen3.5 is image-text-to-text: a text-only causal LM class first, then the multimodal one (vision is never trained)
+        for cls in ("AutoModelForCausalLM", "AutoModelForImageTextToText", "AutoModelForMultimodalLM"):
+            if not hasattr(transformers, cls): continue
+            try: model = getattr(transformers, cls).from_pretrained(a.base, torch_dtype=dt, device_map="auto"); print("   loaded with", cls); break
+            except Exception as e: print("   %s: %s" % (cls, str(e).split("\n")[0][:160]))
+        if model is None: sys.exit("could not load the base model")
+        # every linear layer of the language model (full attention, the linear-attention projections, the MLP), none in vision
+        names = sorted({n.split(".")[-1] for n, m in model.named_modules() if isinstance(m, torch.nn.Linear) and "visual" not in n and "vision" not in n and "lm_head" not in n})
+        print("   LoRA on:", ", ".join(names))
         peft = LoraConfig(r=16, lora_alpha=32, lora_dropout=0.05, bias="none", task_type="CAUSAL_LM",
-                          target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"])
+                          target_modules=r"^(?!.*(visual|vision)).*\.(" + "|".join(names) + r")$")
         pdir = os.path.join(a.out, "peft-" + slot)
         cfg = SFTConfig(output_dir=pdir, num_train_epochs=2 if len(data) > 3000 else 3, per_device_train_batch_size=4, gradient_accumulation_steps=4,
                         learning_rate=2e-4, lr_scheduler_type="cosine", warmup_ratio=0.03, logging_steps=10, save_strategy="no",
