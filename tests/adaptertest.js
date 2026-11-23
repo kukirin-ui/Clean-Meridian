@@ -39,7 +39,7 @@ const DIR = "/data/data/com.termux/files/home/models/";
       route: [turnRole("Output of `write ~/a.py (checked in the sandbox)` (exit 1):\nCHECK FAILED"), turnRole("adb does not see my phone"), turnRole("which gguf quant"), turnRole("curl gives 403"), turnRole("fix my main.cpp"), turnRole("hello")].join(",") };
   });
   let syntax = "ok"; try { execFileSync("bash", ["-n"], { input: r1.sc }); } catch (e) { syntax = String(e.stderr); }
-  ok(syntax === "ok" && r1.n === 2 && /--lora-init-without-apply --lora \$LORA/.test(r1.sc) && /LF="--lora-init-without-apply/.test(r1.sc) && /started without them/.test(r1.sc)
+  ok(syntax === "ok" && r1.n === 2 && /--lora-init-without-apply --lora \$LORA/.test(r1.sc) && /LF="--lora-init-without-apply/.test(r1.sc) && /started without them/.test(r1.sc) && /zl\(\) \{[^\n]*-X POST[^\n]*\/lora-adapters/.test(r1.sc) && /echo READY; \[ -n "\$LF" \] && zl;/.test(r1.sc)
     && JSON.stringify(r1.fixer) === '[{"id":0,"scale":1},{"id":1,"scale":0}]' && r1.worker === "worker-shell" && JSON.stringify(r1.chat) === '[{"id":0,"scale":0},{"id":1,"scale":0}]' && r1.route === "code-py,android,llm,net,code-c,chat",
     "load script loads the base's 2 adapters (not the other base's) and can retry without; fixer turn → fixer adapter; chat → every adapter at 0 (plain base)",
     syntax !== "ok" ? syntax : JSON.stringify({ n: r1.n, fixer: r1.fixer, worker: r1.worker, chat: r1.chat, route: r1.route }));

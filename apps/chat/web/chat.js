@@ -2065,10 +2065,14 @@ function meshScript(m, o) {
       : 'LF=""\n'; })()
     + 'NGL=' + ngl + '; BK=' + (ngl === 0 ? "cpu" : tu.backend === "hybrid" ? "cpu+gpu" : "gpu") + '; AUTO=' + (tu.backend === "auto" ? 1 : 0) + '; THINK="' + (tu.think ? '' : '--reasoning-budget 0') + '"; OPT="' + meshOpts(tu).replace(/"/g, "") + '"\n'
     + 'start() { setsid nohup $TS llama-server -m "$F" $MMF $LF -ngl $NGL -t ' + tu.threads + ' -c ' + tu.ctx + ' --jinja $THINK $OPT --host 127.0.0.1 --port ' + port + ' > $L 2>&1 < /dev/null & P=$!; }\n'
+    /* every loaded adapter at global scale 0 right after the start (ids are the load order 0..n-1): some llama-server
+       builds ignore --lora-init-without-apply, and a request without "lora" (Chat restarted while the server ran, so it
+       has no ids) would run them all at 1. A request's own "lora" still overrides this. */
+    + 'zl() { N=$(echo "$LORA" | tr "," "\\n" | grep -c .); J=""; k=0; while [ $k -lt $N ]; do J="${J:+$J,}{\\"id\\":$k,\\"scale\\":0}"; k=$((k+1)); done; curl -s -m 3 -X POST -H "Content-Type: application/json" -d "[$J]" http://127.0.0.1:' + port + '/lora-adapters >/dev/null 2>&1; }\n'
     + 'while :; do\n'
     + '  start; i=0\n'
     + '  while [ $i -lt 170 ]; do\n'
-    + '    curl -s -m 2 http://127.0.0.1:' + port + '/health 2>/dev/null | grep -q ok && { echo READY; [ -n "$LF" ] && echo "LORA_IDS $(curl -s -m 3 http://127.0.0.1:' + port + '/lora-adapters 2>/dev/null | tr -d "\\n")"; echo "BACKEND $BK"; N=$(curl -s -m 3 http://127.0.0.1:' + port + '/props 2>/dev/null | grep -o "n_ctx.:[0-9]*" | head -1 | grep -o "[0-9]*$"); [ -n "$N" ] && echo "NCTX $N"; exit 0; }\n'
+    + '    curl -s -m 2 http://127.0.0.1:' + port + '/health 2>/dev/null | grep -q ok && { echo READY; [ -n "$LF" ] && zl; [ -n "$LF" ] && echo "LORA_IDS $(curl -s -m 3 http://127.0.0.1:' + port + '/lora-adapters 2>/dev/null | tr -d "\\n")"; echo "BACKEND $BK"; N=$(curl -s -m 3 http://127.0.0.1:' + port + '/props 2>/dev/null | grep -o "n_ctx.:[0-9]*" | head -1 | grep -o "[0-9]*$"); [ -n "$N" ] && echo "NCTX $N"; exit 0; }\n'
     + '    kill -0 $P 2>/dev/null || break\n'
     + '    sleep 1; i=$((i+1))\n'
     + '  done\n'
