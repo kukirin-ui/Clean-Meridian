@@ -417,6 +417,9 @@
     (D.head || D.documentElement).appendChild(st);
   }
 
-  W.ModelLab = { body: body, wire: wire, badge: badge, scoreTool: scoreTool, toolCall: toolCall, checkFollow: checkFollow, checkJson: checkJson, sse: sse,
+  /* 3.0.00: what this phone measured for a model's tool calls ({s10, s40, n, at} or null): Chat gives Meridian's tools
+     (meridian-tools.js) only to a model that picked the right tool with exact arguments here */
+  function toolScore(name) { var r = name && lab().results[name]; return r && r.tools && typeof r.tools.s10 === "number" ? r.tools : null; }
+  W.ModelLab = { body: body, wire: wire, badge: badge, scoreTool: scoreTool, toolCall: toolCall, checkFollow: checkFollow, checkJson: checkJson, sse: sse, toolScore: toolScore,
     cases: { tools: TOOL_CASES, core: CORE_TOOLS, extra: EXTRA_TOOLS } };
 })();

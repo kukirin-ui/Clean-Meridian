@@ -87,6 +87,9 @@
   "nullcloud",
   "core"
  ],
+ "meridian-tools.js": [
+  "chat"
+ ],
  "mfx-design.js": [],
  "mfx-gl.js": [
   "core"

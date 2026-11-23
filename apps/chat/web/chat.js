@@ -1876,7 +1876,15 @@ function coreResult(rec) {
   if (rec.state !== "done") return { ok: false, message: rec.text && rec.code >= 400 ? "HTTP " + rec.code + ": " + String(rec.text).slice(0, 600) : (rec.err || "The model did not answer.") };
   try {
     const j = JSON.parse(rec.text || "{}"), u = j.usage || {}, msg = ((j.choices || [])[0] || {}).message || {};
-    return { ok: true, content: String(msg.content || ""), tokens: Number(u.total_tokens) || 0, promptTokens: Number(u.prompt_tokens) || 0, viaCore: true, ms: rec.ms };
+    /* 3.0.00 a tool call (Meridian's tools) becomes the block it stands for, so it runs the one way commands, files and
+       builds run (holds, sandbox check, Core); a call that is not one of Meridian's tools is said, not dropped */
+    let content = String(msg.content || "");
+    if (Array.isArray(msg.tool_calls) && msg.tool_calls.length) {
+      const blocks = window.MeridianTools ? MeridianTools.toBlocks(msg.tool_calls) : "";
+      const other = msg.tool_calls.map(function (t) { return (t && t.function && t.function.name) || ""; }).filter(function (n) { return n && !(window.MeridianTools && MeridianTools.names.indexOf(n) >= 0); });
+      content = (content.trim() ? content.trim() + "\n\n" : "") + blocks + (other.length ? (blocks ? "\n\n" : "") + "_The model asked for a tool Meridian does not have: " + other.join(", ") + "._" : "");
+    }
+    return { ok: true, content: content, tokens: Number(u.total_tokens) || 0, promptTokens: Number(u.prompt_tokens) || 0, viaCore: true, ms: rec.ms };
   } catch (e) { return { ok: false, message: "Meridian Core returned something that is not an answer." }; }
 }
 function coreCheck(id) {
@@ -1933,6 +1941,15 @@ function doctorResults() {
 }
 document.addEventListener("visibilitychange", function () { if (!document.hidden) doctorResults(); });
 setTimeout(doctorResults, 800);
+/* 3.0.00 which local models get Meridian's tools as real tool calls: those that picked the right tool with exact arguments in
+   at least 80% of the Model Lab's tool test with 10 tools (Meridian's list has 3). Unmeasured or weaker models keep writing the
+   blocks (```termux, ```file, ```build), which run the same way. */
+const TOOLS_MIN = 80;
+function toolsFor(lm) {
+  if (!lm || !window.MeridianTools || !window.ModelLab || typeof ModelLab.toolScore !== "function") return null;
+  const t = ModelLab.toolScore(lm.name);
+  return t && t.s10 >= TOOLS_MIN ? MeridianTools.list() : null;
+}
 function coreAnswer(req, who, cfg, lm) {
   const id = "a" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const base = /^http:\/\/(127\.0\.0\.1|localhost):\d+/.test(req.baseUrl || "") ? String(req.baseUrl).replace(/\/+$/, "") : "http://127.0.0.1:8080/v1";
@@ -1941,6 +1958,8 @@ function coreAnswer(req, who, cfg, lm) {
   const lora = loraFor(lm, curRole); if (lora) body.lora = lora;
   if (lm && lm.loraIds && window.MeridianAdapters) MeridianAdapters.note(curRole, lora ? "used" : "missing", "chat");
   if (n > 0) body.max_tokens = n;
+  /* 3.0.00 Meridian's tools (meridian-tools.js) for a local model this phone measured as good with tools (Model Lab) */
+  const tl = toolsFor(lm); if (tl) { body.tools = tl; body.tool_choice = "auto"; }
   corePending(corePending().concat([{ id: id, chat: view.id, model: (lm && lm.name) || req.model || "Local model", ts: Date.now() }]).slice(-20));
   if (MeridianWork.start("http", id, JSON.stringify({ url: base + "/chat/completions", body: JSON.stringify(body) })) !== "ok") {
     corePending(corePending().filter(function (p) { return p.id !== id; }));
