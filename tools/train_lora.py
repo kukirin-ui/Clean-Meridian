@@ -41,6 +41,10 @@ def main():
     ap.add_argument("--llama", default="./llama.cpp"); ap.add_argument("--out", default="./adapters")
     ap.add_argument("--min-rows", type=int, default=50)
     a = ap.parse_args()
+    if not os.path.isfile(os.path.join(a.llama, "convert_lora_to_gguf.py")):   # Colab: llama.cpp is cloned next to the repo
+        for c in ("/content/llama.cpp", os.path.join(os.path.dirname(os.getcwd()), "llama.cpp")):
+            if os.path.isfile(os.path.join(c, "convert_lora_to_gguf.py")): a.llama = c; break
+    a.llama = os.path.abspath(a.llama)
     import torch
     from datasets import Dataset
     from peft import LoraConfig
