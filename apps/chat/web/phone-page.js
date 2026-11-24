@@ -557,7 +557,7 @@
     var T = window.TweaksPro, m = llamaModel();
     switch (s) {
       case "run": pg.open.llama = true; return m ? llamaCard(r) : '<p class="pg-note">Tick 1, 2 or 3 on a model in Models: its llama.cpp settings are here.</p>';
-      case "build": return T ? T.buildPage() : "";
+      case "build": return (window.MeridianAutoTune ? MeridianAutoTune.card(m) : "") + (T ? T.buildPage() : "");
       case "drivers": return T ? T.driversPage() : "";
       case "presets": return T ? T.presetsPage(m) : "";
       case "pipe": pg.open.pipe = true; return pipeCard(r);
@@ -616,6 +616,7 @@
     var q = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
     q("[data-pgsec]").forEach(function (b) { b.onclick = function () { X.tweaksSec = b.getAttribute("data-pgsec"); saveX(); paint(); var sh = document.querySelector(".x-sheet.pg"); if (sh) sh.scrollTop = 0; var on = document.querySelector('[data-pgsec].on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: "nearest", inline: "center" }); }; });
     if (window.TweaksPro && !pickSend) TweaksPro.wire(sec(), paint, llamaModel());
+    if (window.MeridianAutoTune && !pickSend && sec() === "build") MeridianAutoTune.wire(paint, llamaModel());
     q("input.pg-r").forEach(function (el) {
       el.addEventListener("input", function () {
         el.style.setProperty("--p", pct(Number(el.value), Number(el.min), Number(el.max)));
