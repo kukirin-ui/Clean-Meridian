@@ -126,6 +126,12 @@ public class Caretaker extends JobService {
         tasks.add(new Task("sessions", "Clear Parallel Console session scripts older than 7 days (in Termux)", rest ? 0.4 : 0.15, 0.3, 0.2, true,
             ctx -> termuxSessions(ctx)));
 
+        /* 3.0.00: what the family learned in use goes to the training data every day (LearnExport); Termux merges and pushes */
+        long learnAt = c.getSharedPreferences(LearnExport.PREFS, Context.MODE_PRIVATE).getLong("at", 0), learnNew = LearnExport.waiting(c);
+        if (learnNew > 0 && System.currentTimeMillis() - learnAt > 20 * 3600 * 1000L)
+            tasks.add(new Task("learn", "Export the verified work learned in use to the training data (Download/meridian-train), then merge it in Termux",
+                0.7, 0.9, 0.2, false, ctx -> LearnExport.run(ctx)));
+
         long moved = Library.movedAt(c);
         if (moved > 0 && System.currentTimeMillis() - moved > 30 * Mind.DAY && Library.backupLeft(c))
             tasks.add(new Task("backup", "Remove the old library files, kept as a backup since the move to one library", 0.6, 0.3, 0.1, true,

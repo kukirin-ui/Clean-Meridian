@@ -77,5 +77,14 @@ with tempfile.TemporaryDirectory() as d:
     wr = sd.jl(sd.newest(exo, "worker-shell"))
     new = [r for r in wr if str(r.get("source", "")).startswith("export:")]
     ok(len(new) == 1 and "tar -czf" in new[0]["messages"][1]["content"], "an export row that passed joins its slot once; failed, unknown and key-holding rows never", len(new))
+    # --min: a slot gets its new version only once enough rows wait, and says it is ready
+    import io, contextlib
+    exm = os.path.join(d, "exm"); buf = io.StringIO()
+    with contextlib.redirect_stdout(buf): sd.exports(types.SimpleNamespace(out=exm, src=ex, min=2))
+    ok(sd.newest(exm, "worker-shell") is None and "ready" not in buf.getvalue() and "waiting" in buf.getvalue(), "under --min nothing is written, the rows wait", buf.getvalue())
+    open(os.path.join(ex, "train_worker-shell_202611250300.jsonl"), "w").write(json.dumps(er("list big files in ~", "du -ah ~ | sort -rh | head -20", "", trust="VERIFIED")) + "\n")
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf): sd.exports(types.SimpleNamespace(out=exm, src=ex, min=2))
+    ok(sd.newest(exm, "worker-shell") and "ready worker-shell 2" in buf.getvalue(), "at --min the slot is written and reported ready", buf.getvalue())
 print("%d failed" % fails if fails else "all passed")
 sys.exit(1 if fails else 0)

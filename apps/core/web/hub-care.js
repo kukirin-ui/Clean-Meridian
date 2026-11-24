@@ -8,7 +8,7 @@
   var esc = function (t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   function J(s) { try { return JSON.parse(String(s || "null")); } catch (e) { return null; } }
   function api() { return W.MeridianData && MeridianData.care && MeridianData.mind ? MeridianData : null; }
-  var TASK = { rollup: "Folded old outcomes", optimize: "Compacted the index", merge: "Merged near-duplicates", retire: "Retired failing cards", episodes: "Retired old unfinished and failed work", immune: "Kept failing knowledge out of advice", deepcheck: "Checked the database and the Trust Ledger", vacuum: "Gave back space", purge: "Removed old retired records", cache: "Cleared Core's temporary files", sessions: "Cleared old Console sessions" };
+  var TASK = { rollup: "Folded old outcomes", optimize: "Compacted the index", merge: "Merged near-duplicates", retire: "Retired failing cards", episodes: "Retired old unfinished and failed work", learn: "Sent what was learned in use to the training data", immune: "Kept failing knowledge out of advice", deepcheck: "Checked the database and the Trust Ledger", vacuum: "Gave back space", purge: "Removed old retired records", cache: "Cleared Core's temporary files", sessions: "Cleared old Console sessions" };
   function ago(t) { var s = Math.max(0, (Date.now() - t) / 1000); return s < 90 ? "just now" : s < 5400 ? Math.round(s / 60) + " min ago" : s < 129600 ? Math.round(s / 3600) + " h ago" : Math.round(s / 86400) + " days ago"; }
 
   function paint() {

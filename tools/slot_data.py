@@ -318,13 +318,17 @@ def exports(a):
             add.append({"messages": [m for m in r["messages"] if m.get("role") in ("system", "user", "assistant")], "slot": slot,
                         "id": r.get("id") or "", "source": "export:" + str(r.get("app") or "chat"), "outcome": r.get("outcome") or "pass"})
         if not add: print("%-13s nothing new" % slot); continue
+        least = max(1, getattr(a, "min", 1) or 1)
+        if len(add) < least: print("%-13s %5d new rows waiting (a new version at %d)" % (slot, len(add), least)); continue
         print("%-13s %5d rows + %d learned while in use" % (slot, len(mine), len(add)))
         write(d, slot, mine + add, {"from": "the slot's rows and %d rows the apps learned in use (Core's verified episodes)" % len(add)})
+        if least > 1: print("ready %s %d" % (slot, len(add)))   # tools/learn_daily.sh and Core's notice read this line
 
 
 def main():
     ap = argparse.ArgumentParser(description="training data for fixer-shell, worker-shell, code-jvm and code-rust-go")
     ap.add_argument("what", choices=["exports", "shell", "code", "subjects", "all"])
+    ap.add_argument("--min", type=int, default=1, help="exports: write a slot's new version only when it gains at least this many rows (the rest wait in the exports)")
     ap.add_argument("--from", dest="src", default="", help="exports: the folder with Chat's train_<slot>_<date>.jsonl (default Download/meridian-train)")
     ap.add_argument("--out", default="", help="where to write (default knowledge/qa/train)")
     ap.add_argument("--target", type=int, default=1500, help="rows each code slot is brought to; a slot with that many already is left alone")

@@ -18,6 +18,7 @@ public class TermuxDone extends BroadcastReceiver {
         String msg = r == null ? "" : r.getString("errmsg", "");
         boolean ok = r != null && terr == -1;   // Termux: err -1 = RESULT_OK (the command ran)
         WorkService.put(c, app, id, ok ? "done" : "error", "termux", out, code, ok ? err : (msg.length() > 0 ? msg : err), 0);
+        if (ok && id.startsWith("care-learn-")) com.meridian.core.mind.LearnExport.done(c, out);
         WorkService.termuxEnded(c, app, id);
     }
 }
