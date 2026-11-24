@@ -50,7 +50,9 @@ if match:
 if not items:
     items=[f"Meridian Family {version} was published. All five signed APKs are available from the latest release."]
 section_id="v"+re.sub(r"[^0-9A-Za-z_-]", "", version.replace(".", ""))
-li="\n".join("        <li><span>"+escape(item)+"</span></li>" for item in items)
+# **bold** in the notes becomes <b> on the page (escaped first, so only the marker turns into markup)
+def html(item): return re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", escape(item))
+li="\n".join("        <li><span>"+html(item)+"</span></li>" for item in items)
 section=(f'    <section class="doc rv" id="{section_id}"><h2><span class="n">{escape(version)}</span>Meridian Family release</h2>\n'
          f'      <ul class="dots">\n{li}\n      </ul>\n'
          f'      <p><a href="https://github.com/{escape(release_repo)}/releases/tag/{escape(tag)}" target="_blank" rel="noopener">Release assets and checksums</a></p>\n'
