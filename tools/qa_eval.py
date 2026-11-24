@@ -318,7 +318,7 @@ def run(a, path, cfg, jcfg):
         print("adapters on the server: " + ", ".join("%s=%s" % (s, i) for s, i in sorted(ads.items(), key=lambda x: x[1])), flush=True)
     def wanted(it, m):   # adapter modes only for items whose slot has an adapter
         return not m.startswith("adapter") or slot_of(it) in ads
-    todo = [(it, m) for it in items for m in a.modes if (it.get("id"), m) not in have and wanted(it, m)]
+    todo = [] if a.regrade else [(it, m) for it in items for m in a.modes if (it.get("id"), m) not in have and wanted(it, m)]   # --regrade asks nothing new
     print("%s: %d items, %d answers to get (%d already done)" % (stem, len(items), len(todo), len(have)), flush=True)
 
     def one(job):

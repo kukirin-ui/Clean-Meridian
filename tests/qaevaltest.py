@@ -114,6 +114,10 @@ with tempfile.TemporaryDirectory() as d:
     open(rp, "w").write("".join(json.dumps(x) + "\n" for x in rows))
     n0 = len(CALLS); subprocess.run(cmd, capture_output=True, text=True, cwd=ROOT)
     ok(len(CALLS) - n0 == len(rows), "rows without an answer are asked again", len(CALLS) - n0)
+    for x in rows: x["answer"] = None
+    open(rp, "w").write("".join(json.dumps(x) + "\n" for x in rows))
+    n0 = len(CALLS); subprocess.run(cmd + ["--regrade"], capture_output=True, text=True, cwd=ROOT)
+    ok(len(CALLS) == n0, "--regrade only grades what is stored: it asks nothing new", len(CALLS) - n0)
 
 srv.shutdown()
 print("%d failed" % fails if fails else "all passed")
