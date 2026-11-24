@@ -1817,7 +1817,7 @@ function startTurn(history, seat) {
   const small = isLocalSeat && smallModel(lm);
   const messages = [];
   history.filter(function (m) { return m.role === "user" || m.role === "assistant"; }).slice(small ? -6 : -20).forEach(function (m) {
-    let body = String(m.en != null ? m.en : m.content || "");   /* 3.0.01: the English a local model gets through Core · Translator */
+    let body = String(m.en != null ? m.en : m.content || "");   /* 3.0.00: the English a local model gets through Core · Translator */
     if (m.role === "assistant") body = body.replace(/(\n\s*—[^\n]*)+\s*$/, "").replace(/^\s*[A-Za-z][\w .-]{0,30}:\s+/, "");
     if (m.role === "assistant" && m.seat && who && m.seat !== who.name) messages.push({ role: "user", content: "[Earlier answer from the " + m.seat + " seat, for you to check]\n" + body });
     else messages.push({ role: m.role, content: body });
@@ -2265,11 +2265,15 @@ function killPort(port, sig) { return 'for p in $(pgrep -x llama-server); do tr 
    file), the server starts without them and says so: the model never stays down because of an adapter. */
 /* the 14 slots (one job or one or two subjects each) live in shared/web/meridian-adapters.js */
 const ADAPTER_SLOTS = (window.MeridianAdapters && MeridianAdapters.SLOTS) || {};
-function adapterBaseKey(file) { return String(file || "").replace(/^.*\//, "").replace(/\.gguf$/i, "").replace(/[-_.](i?q\d[\w]*|f16|bf16|f32)$/i, "").toLowerCase(); }
+/* 3.0.00: an uploader's prefix is dropped too (bartowski's Qwen_Qwen3.5-4B-Q4_K_M.gguf is the same base as Qwen3.5-4B-Q4_K_M.gguf),
+   so the same adapters load whichever copy of the base is picked */
+function adapterBaseKey(file) { return String(file || "").replace(/^.*\//, "").replace(/\.gguf$/i, "").replace(/[-_.](i?q\d[\w]*|f16|bf16|f32)$/i, "").toLowerCase().replace(/^[a-z0-9-]+_(?=[a-z])/, ""); }
+/* the base part of an adapter file: <base>.<slot>.lora.gguf -> <base> */
+function adapterOwner(file) { return String(file || "").replace(/^.*\//, "").replace(/\.[a-z][a-z-]*\.lora\.gguf$/i, ""); }
 /* the adapters found by the last full scan for this base, in a fixed order (the order the server gets them) */
 function meshAdapters(m) {
   const key = adapterBaseKey(m && m.file); if (!key) return [];
-  return (X.mesh.adapters || []).filter(function (a) { return a.file && adapterBaseKey(a.base) === key || String(a.file).replace(/^.*\//, "").toLowerCase().indexOf(key + ".") === 0; })
+  return (X.mesh.adapters || []).filter(function (a) { return a.file && adapterBaseKey(a.base || adapterOwner(a.file)) === key; })
     .sort(function (a, b) { return a.file < b.file ? -1 : 1; });
 }
 /* the "lora" field for one request: the role's adapter at scale 1, the others 0; null = the plain base */
@@ -3239,7 +3243,7 @@ async function sendMessage() {
       else if (!lr.ok) { live = null; c.messages.push({ role: "assistant", content: rescueCard(text, (startFail.length ? startFail.join(" and ") + " did not start. " : "") + lr.msg), ts: Date.now(), seat: meshPick.m.name, mesh: "Mesh · " + meshPick.why }); c.updated = Date.now(); saveChats(chats); busy = false; turnPayload = null; clearInterval(turnTimer); turnStart = 0; paint(); return; }
     }
   }
-  /* 3.0.01 Core · Translator: a local model speaks English. With the Translator on and its pack on the phone, a Croatian
+  /* 3.0.00 Core · Translator: a local model speaks English. With the Translator on and its pack on the phone, a Croatian
      message goes to the model in English and the answer comes back in Croatian; the original stays one tap away. If the
      translation fails, the model gets the message as written. */
   let langFrom = "", askText = text;
@@ -3718,7 +3722,7 @@ function bind() {
   document.querySelectorAll("[data-xurl]").forEach(function (b) { b.onclick = function () { try { MeridianPhone.open(b.getAttribute("data-xurl")); } catch (e) {} }; });
   /* 3.0.00: tap the route chip to tell Chat what the message really was; the router learns it and Core gets the outcome */
   document.querySelectorAll("[data-xroute]").forEach(function (b) { b.onclick = function () { routePick(Number(b.getAttribute("data-xroute"))); }; });
-  /* 3.0.01: the model's own English under a translated answer */
+  /* 3.0.00: the model's own English under a translated answer */
   document.querySelectorAll("[data-xorig]").forEach(function (b) { b.onclick = function () { const c = curChat(), m = c && c.messages[Number(b.getAttribute("data-xorig"))]; if (m) { m.showEn = !m.showEn; paint(); } }; });
   document.querySelectorAll("[data-xkmodel]").forEach(function (b) { b.onclick = function () {
     const c = curChat(), i = Number(b.getAttribute("data-xkmodel")), m = c && c.messages[i], q = c && c.messages[i - 1];

@@ -173,12 +173,12 @@ ok(K.sizeFor(0) === "full" && K.sizeFor(3) === "small" && K.sizeFor(1.5) === "mi
 ok(K.family.length === 5 && K.family.map(f => f.pkg).join() === "com.meridian.core,com.meridian.chat,com.meridian.shell.gaming,com.meridian.parallel,com.meridian.nullcloud" && !K.family[0].model, "the family map: five packages, Core without a model");
 const fb = K.forModel("pkg install fails with E: Unable to locate package", 7, { brief: false });
 ok(fb.used.length && fb.text.indexOf("INDEX SEARCH found") === 0, "forModel brief:false leaves the prefix out (the agent layer is the system message)");
-/* 3.0.01: every model, a 0.8B one included, gets whole cards (3600 characters each): no card is cut or shortened to its ICM form */
+/* 3.0.00: every model, a 0.8B one included, gets whole cards (3600 characters each): no card is cut or shortened to its ICM form */
 const whole = D.cards.filter(c => c.kind === "fix"), cut = whole.filter(c => K.compact(c, 3600) !== K.compact(c, 0));
 ok(!cut.length, "no fix card is cut at 3600 characters", cut.slice(0, 3).map(c => c.id).join());
 const a1 = K.turn("lineage major upgrade a/b dead usb port update_engine_client payload.bin offset wireless adb", { app: "chat", modelB: 0.8 });
 ok(a1.size === "mini" && a1.used[0] === "a1-lineageos-major-upgrade-ab-dead-usb" && a1.context.indexOf(K.compact(byId[a1.used[0]], 0)) > 0, "a 0.8B model gets the whole card, not a cut one", a1.used.join() + " " + a1.context.length);
-/* 3.0.01: questions from the datagen trial that never reached the card search, and the mini prompt that did not say what
+/* 3.0.00: questions from the datagen trial that never reached the card search, and the mini prompt that did not say what
    each app does (models wrote OPEN_APP: Termux and sent commands to Core) */
 const missed = ["My local UDP broker stops receiving broadcasts as soon as I lock my phone. I've got a MulticastLock held, so it's not that. Any idea?",
   "app: UDP broadcast listener keeps missing packets after I lock the screen, then they come back when I unlock. No errors, just gaps in the log.",

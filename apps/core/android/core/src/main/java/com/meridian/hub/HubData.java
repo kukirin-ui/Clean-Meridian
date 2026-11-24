@@ -73,7 +73,7 @@ final class HubData {
         try { return com.meridian.core.mind.Mind.coreCall(ctx, "mind." + op, new org.json.JSONObject(json == null || json.isEmpty() ? "{}" : json)).toString(); }
         catch (Throwable e) { return "{\"ok\":false}"; }
     }
-    /* 3.0.01: Core · Translator on Core's own page (as app "core"): status, prepare (download the Croatian pack), translate, detect */
+    /* 3.0.00: Core · Translator on Core's own page (as app "core"): status, prepare (download the Croatian pack), translate, detect */
     @JavascriptInterface public String lang(String op, String json) {
         if (op == null || !op.matches("[a-z]{1,16}")) return "{\"ok\":false,\"why\":\"unknown Translator method\"}";
         android.os.Bundle x = new android.os.Bundle(); x.putString("v", json == null || json.isEmpty() ? "{}" : json);

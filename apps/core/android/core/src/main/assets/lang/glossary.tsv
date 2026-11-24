@@ -1,4 +1,4 @@
-# Core · Translator glossary (3.0.01). One pair a line: English<TAB>Croatian.
+# Core · Translator glossary (3.0.00). One pair a line: English<TAB>Croatian.
 # A message that is exactly one of these phrases (case and a final . ! ? do not matter) gets this translation, both ways,
 # with no engine. The owner adds lines here; names that must never change (Meridian Core, Termux, llama.cpp) need no line,
 # because the Translator never sends code, commands, paths, card ids or OPEN_APP lines to the engine at all.

@@ -419,7 +419,7 @@
     var compiled = !noBuild(c), deadline = Date.now() + CASE_MS;
     var late = function () { return Date.now() > deadline - SEAT_MIN_MS; };
     var outOfTime = "the models' " + Math.round(CASE_MS / 60000) + " minutes for this case ran out";
-    /* 3.0.01: the owner's opt-in training trace gets the Sandbox's verdict for each model attempt (meridian-trace.js) */
+    /* 3.0.00: the owner's opt-in training trace gets the Sandbox's verdict for each model attempt (meridian-trace.js) */
     var trace = function (fx, v, by) { try { if (W.MeridianTrace && fx && fx.trace) W.MeridianTrace.record(c, fx, v, by, why(fx, v)); } catch (e) { } };
     var tryOne = function (fx, by, view) {
       fx.by = by; if (fx.cards && fx.cards.length) c.cards = fx.cards;   /* cards go into proven/<id>/case.json for MeridianRouter.recheck */

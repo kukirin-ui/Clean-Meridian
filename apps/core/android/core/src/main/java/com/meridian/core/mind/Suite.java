@@ -23,7 +23,7 @@ public final class Suite {
     private Suite() { }
 
     public static final String[] APPS = { "core", "chat", "parallel", "gaming", "nullcloud" };
-    /** 3.0.01: every helper switch: one per app, and Core's Translator, which is off until the owner turns it on */
+    /** 3.0.00: every helper switch: one per app, and Core's Translator, which is off until the owner turns it on */
     public static final String[] HELPERS = { "core", "chat", "parallel", "gaming", "nullcloud", "translator" };
     static final String[] OFF_BY_DEFAULT = { "translator" };
     public static final String[] SENSORS = { "batt", "cpu", "gpu", "ap" };

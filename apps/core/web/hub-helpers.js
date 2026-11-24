@@ -15,11 +15,11 @@
     ["nullcloud", "NullCloud · Librarian", "Learns how to read each site and how reliable each source is."],
     ["translator", "Core · Translator", "Croatian in, English to the models, Croatian back: a fixed glossary first, then Mozilla's offline translation (the engine of Firefox Translations) on this phone. Code, commands, paths and card ids are never translated."]
   ];
-  /* 3.0.01: the Translator's language pack (window.MeridianData.lang on Core's page = HubData.lang) */
+  /* 3.0.00: the Translator's language pack (window.MeridianData.lang on Core's page = HubData.lang) */
   function langStatus() { var A = api(); return A && A.lang ? J(A.lang("status", "{}")) : null; }
   var langTick = 0;
   function langRow(on) {
-    var st = langStatus(); if (!st) return '<small>The Translator needs Core 3.0.01.</small>';
+    var st = langStatus(); if (!st) return '<small>The Translator needs Core 3.0.00.</small>';
     var mb = function (n) { return Math.round((n || 0) / 1048576) + " MB"; };
     /* while the pack downloads the row counts up by itself */
     if (st.pack === "downloading" && !langTick) langTick = setTimeout(function () { langTick = 0; paint(); }, 1500);

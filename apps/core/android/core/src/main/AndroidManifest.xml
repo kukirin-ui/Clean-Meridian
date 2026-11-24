@@ -125,7 +125,7 @@
             android:permission="com.meridian.permission.CORE" />
         <!-- 2.6.58: Allow / Deny for a job held while Chat's model server is busy (ModelGate) -->
         <receiver android:name="com.meridian.core.work.GateAction" android:exported="false" />
-        <!-- 3.0.01: Core · Translator's engine (Mozilla's Bergamot) in its own process, so a fault there never stops Core. Only Core calls it. -->
+        <!-- 3.0.00: Core · Translator's engine (Mozilla's Bergamot) in its own process, so a fault there never stops Core. Only Core calls it. -->
         <provider
             android:name="com.meridian.core.lang.LangProvider"
             android:authorities="com.meridian.core.lang"

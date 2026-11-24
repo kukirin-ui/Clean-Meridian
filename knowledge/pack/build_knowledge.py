@@ -143,7 +143,7 @@ def add_fix(md, cid, status, cat, src):
     return bool(c)
 
 
-# 3.0.01: a card rewritten by tools/card_review (and accepted by the owner) lives in knowledge/pack/reviewed/<id>.md and
+# 3.0.00: a card rewritten by tools/card_review (and accepted by the owner) lives in knowledge/pack/reviewed/<id>.md and
 # replaces that card's text here. The sources stay as they were, the card keeps its id, status and category, and deleting
 # the file brings the original back.
 REVIEWED = os.path.join(HERE, 'reviewed')

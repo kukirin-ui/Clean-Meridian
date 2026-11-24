@@ -1,4 +1,4 @@
-/* MERIDIAN_TRACE  meridian-trace.js (3.0.01, Parallel's own file): training traces for the owner's own models.
+/* MERIDIAN_TRACE  meridian-trace.js (3.0.00, Parallel's own file): training traces for the owner's own models.
    Off by default. When the owner switches it on (Diagnose > Generator > Training traces), every model attempt of the fix
    ladder is kept with what the Sandbox measured for it:
      the exact system and user prompt the seat got, the raw reply (thinking included), the role (fixer, helper, judge),

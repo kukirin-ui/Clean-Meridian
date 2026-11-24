@@ -11,7 +11,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * 3.0.01: Core · Translator's engine, in Core's own ":lang" process (manifest: not exported, so only Core calls it).
+ * 3.0.00: Core · Translator's engine, in Core's own ":lang" process (manifest: not exported, so only Core calls it).
  * If the engine ever faults, Android ends this process and Lang answers "the translation failed": Core, its helper, the
  * family's data and every app keep running. A model stays loaded for the next call (about 20 MB per direction).
  *

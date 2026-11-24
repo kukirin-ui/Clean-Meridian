@@ -85,6 +85,11 @@
       + '<div class="ad-kpi"><b>' + loaded + '</b><span>loaded' + (F.model ? " on " + W.esc(F.model) : "") + '</span></div>'
       + '<div class="ad-kpi"><b>' + tot.u + '</b><span>requests, 7 days</span></div>'
       + '<div class="ad-kpi"><b>' + (tot.p + tot.f ? Math.round(tot.p / (tot.p + tot.f) * 100) + "%" : "–") + '</b><span>jobs passed, 30 days</span></div></div>';
+    /* 3.0.00: the adapters are made for one base only; say so, and say it louder when another model is loaded */
+    var base = A.BASE || "Qwen3.5-4B", other = F.model && A.forBase && !A.forBase(F.model);
+    h += '<p class="x-muted"><b>Made only for ' + W.esc(base) + '.</b> All ' + slots.length + ' adapters were trained on ' + W.esc(base)
+      + ' and load only with a ' + W.esc(base) + ' model (any quant of it, such as Q4_K_M). With another model they stay off and that model answers on its own.'
+      + (other ? ' <b>Loaded now: ' + W.esc(F.model) + ', so no adapter is in use.</b>' : '') + '</p>';
     /* the teacher (Chat › Instructions › Teacher) writes 50 Q&A items for the weakest slot that learns from items:
        the lowest pass rate, then the fewest training rows; qa_grok.py collect and verify check them before training */
     var tslots = (W.teacherItemSlots || []).filter(function (s) { return A.SLOTS[s]; }), weak = "";

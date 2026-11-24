@@ -9,7 +9,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * 3.0.01: Core's Translator, the parts that need no Android (tested on any JVM).
+ * 3.0.00: Core's Translator, the parts that need no Android (tested on any JVM).
  *
  *   Glossary   fixed phrases, owner-written, exact both ways (EN <-> HR). A hit is the answer: no engine, no variation.
  *   protect    what must never be translated leaves the text before the engine sees it and comes back after: code blocks,

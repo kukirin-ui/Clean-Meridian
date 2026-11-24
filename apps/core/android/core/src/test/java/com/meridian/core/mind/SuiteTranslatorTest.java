@@ -7,7 +7,7 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/** 3.0.01: Core · Translator is a helper switch like the five apps' helpers, but off until the owner turns it on. */
+/** 3.0.00: Core · Translator is a helper switch like the five apps' helpers, but off until the owner turns it on. */
 public class SuiteTranslatorTest {
     @Test public void translatorIsOffByDefaultAndSwitchable() {
         Suite.State s = new Suite.State();

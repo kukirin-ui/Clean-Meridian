@@ -11,7 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
- * 3.0.01: Core · Translator, the sixth model-free helper (switch: Core › Settings › Helpers, "translator", off until the owner
+ * 3.0.00: Core · Translator, the sixth model-free helper (switch: Core › Settings › Helpers, "translator", off until the owner
  * turns it on). The family's models speak English only; this helper turns the owner's Croatian into English before a model
  * reads it and the model's English back into Croatian after, so no model has to carry Croatian.
  *

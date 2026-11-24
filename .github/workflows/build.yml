@@ -13,7 +13,7 @@ env:
   BUILD_TOOLS: "35.0.0"
   NDK: "27.2.12479018"
 jobs:
-  # 3.0.01: Core · Translator's engine (Mozilla's Bergamot, tools/translator) for arm64 phones, built with the NDK only when
+  # 3.0.00: Core · Translator's engine (Mozilla's Bergamot, tools/translator) for arm64 phones, built with the NDK only when
   # tools/translator changes; every other run takes it from the cache (about 20 minutes to build, seconds to restore).
   translator:
     runs-on: ubuntu-24.04

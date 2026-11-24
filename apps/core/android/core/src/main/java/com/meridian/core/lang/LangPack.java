@@ -18,7 +18,7 @@ import java.util.Locale;
 import java.util.zip.GZIPInputStream;
 
 /**
- * 3.0.01: the Croatian pack of Core · Translator: Mozilla's "tiny" Croatian <-> English models from
+ * 3.0.00: the Croatian pack of Core · Translator: Mozilla's "tiny" Croatian <-> English models from
  * github.com/mozilla/firefox-translations-models (MPL-2.0), pinned to one commit and to the SHA-256 of every file, so
  * Core takes exactly these bytes or nothing. About 30 MB to download, about 45 MB on the phone, in Core's own files.
  *

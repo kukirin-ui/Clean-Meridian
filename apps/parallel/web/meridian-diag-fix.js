@@ -897,7 +897,7 @@
     var attemptId = "repair-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 9), finalized = false, rawText = "";
     function tag(res) {
       res.cards = ctx.cards; res.temperature = temp; res.role = ctx.role;
-      /* 3.0.01: the owner's opt-in training trace (meridian-trace.js): the exact prompt and the raw reply, verdict added later */
+      /* 3.0.00: the owner's opt-in training trace (meridian-trace.js): the exact prompt and the raw reply, verdict added later */
       try { if (W.MeridianTrace && W.MeridianTrace.on()) res.trace = W.MeridianTrace.capture(ctx.p, rawText, { temperature: temp, form: ctx.mode, lang: ctx.lang, cards: ctx.cards }); } catch (e) { }
       if (finalized) return Promise.resolve(res);
       finalized = true;

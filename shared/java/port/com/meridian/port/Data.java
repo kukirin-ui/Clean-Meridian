@@ -94,7 +94,7 @@ public final class Data {
     }
 
     /**
-     * 3.0.01: Core · Translator (window.MeridianLang, shared/web/meridian-lang.js). op: status, prepare, translate, detect;
+     * 3.0.00: Core · Translator (window.MeridianLang, shared/web/meridian-lang.js). op: status, prepare, translate, detect;
      * json: the arguments. "" when Core did not answer (not installed, older Core): the app then shows the text as it is.
      */
     @JavascriptInterface public String lang(String op, String json) {
@@ -104,7 +104,7 @@ public final class Data {
     }
 
     /**
-     * 3.0.01: the same, without holding the page: Core answers on a background thread and the answer comes back through
+     * 3.0.00: the same, without holding the page: Core answers on a background thread and the answer comes back through
      * window.__meridianLang(id, answer). A translation takes about a second per paragraph; the page keeps working meanwhile.
      */
     @JavascriptInterface public void langAsync(final String op, final String json, final String id) {

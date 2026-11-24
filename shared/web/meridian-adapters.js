@@ -27,6 +27,10 @@
     net: "networking, HTTP, APIs and VPNs",
     chat: "Meridian's own voice and rules in conversation"
   };
+  /* the base model the 14 adapters were trained on, and only for: Qwen3.5-4B (Hugging Face Qwen/Qwen3.5-4B); any GGUF made
+     from it fits (Qwen3.5-4B-Q4_K_M.gguf, Qwen_Qwen3.5-4B-Q4_K_M.gguf). On another model they would not fit, so they are not loaded */
+  var BASE = "Qwen3.5-4B";
+  function forBase(name) { return /qwen[\s_.-]*3\.5[\s_.-]*4b(?![\d.])/i.test(String(name || "").replace(/^.*\//, "")); }
   var CODE = { py: "code-py", python: "code-py", sh: "code-sh", bash: "code-sh", shell: "code-sh", zsh: "code-sh",
     js: "code-web", mjs: "code-web", javascript: "code-web", ts: "code-web", typescript: "code-web", html: "code-web", css: "code-web",
     c: "code-c", h: "code-c", cpp: "code-c", cc: "code-c", hpp: "code-c", "c++": "code-c",
@@ -82,5 +86,5 @@
       return l.map(function (a) { return { id: a.id, scale: a === hit ? 1 : 0 }; });
     });
   }
-  W.MeridianAdapters = { SLOTS: SLOTS, lora: lora, slotOf: slotOf, codeSlot: codeSlot, topicSlot: topicSlot, note: note, outcome: outcome, forget: function () { cache = {}; } };
+  W.MeridianAdapters = { SLOTS: SLOTS, BASE: BASE, forBase: forBase, lora: lora, slotOf: slotOf, codeSlot: codeSlot, topicSlot: topicSlot, note: note, outcome: outcome, forget: function () { cache = {}; } };
 })(window);

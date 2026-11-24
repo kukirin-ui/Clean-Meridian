@@ -19,7 +19,7 @@ function load(core) {
   // 1. Without Core the text comes back unchanged, with the reason.
   let L = load(null);
   let r = await L.forOwner('Run it', 'hr');
-  ok(r.ok === false && r.text === 'Run it' && /Core 3.0.01/.test(r.why), 'no Core: original text and why', JSON.stringify(r));
+  ok(r.ok === false && r.text === 'Run it' && /Core 3.0.00/.test(r.why), 'no Core: original text and why', JSON.stringify(r));
   ok(L.status() === null && L.ready() === false, 'no Core: no status, not ready');
 
   // 2. With Core: English stays English, Croatian is translated, long text goes in pieces.
@@ -61,7 +61,7 @@ function load(core) {
   ok(/startsWith\("lang\."\)\) return com\.meridian\.core\.lang\.Lang\.handle/.test(prov), 'Core\'s provider routes lang.* to the Translator');
 
 
-  // 5. 3.0.01: a bridge with langAsync gets the translation back later, so the page is never held while Core translates.
+  // 5. 3.0.00: a bridge with langAsync gets the translation back later, so the page is never held while Core translates.
   {
     const W = { setTimeout, clearTimeout, Promise, JSON, console }; W.window = W; W.globalThis = W;
     const sync = [];

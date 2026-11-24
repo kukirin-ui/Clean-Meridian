@@ -17,5 +17,5 @@
 # 3.0.00: the bundled SQLite driver is reached through JNI
 -keep class androidx.sqlite.driver.bundled.** { *; }
 
-# 3.0.01: Core · Translator: the native engine (libmeridian_lang.so) calls Bergamot by its JNI names
+# 3.0.00: Core · Translator: the native engine (libmeridian_lang.so) calls Bergamot by its JNI names
 -keep class com.meridian.core.lang.Bergamot { native <methods>; }
