@@ -31,6 +31,22 @@ with tempfile.TemporaryDirectory() as d:
     got = sd.public_rows("kotlin", 10, 1)
     ok(len(got) == 1 and got[0][0] == good, "only a Kotlin answer, once, of a sensible size", len(got))
 
+    # code: every code slot under the target gets public rows up to it (own rows x3); one at the target is left alone
+    langs = {}
+    def fake_rows(lang, n, seed):
+        langs[lang] = n; return [("q%s%d" % (lang, i), "```x\n```") for i in range(n)]
+    real, sd.public_rows = sd.public_rows, fake_rows
+    big = os.path.join(d, "big"); os.makedirs(big)
+    TR = sd.TRAIN; sd.TRAIN = big
+    open(os.path.join(big, "code-py_v1.jsonl"), "w").write("".join(json.dumps({"messages": [{"role": "user", "content": "q"}, {"role": "assistant", "content": "a"}]}) + "\n" for _ in range(1500)))
+    open(os.path.join(big, "code-sh_v1.jsonl"), "w").write("".join(json.dumps({"messages": [{"role": "user", "content": "q"}, {"role": "assistant", "content": "a"}]}) + "\n" for _ in range(100)))
+    out = os.path.join(d, "out"); sd.code(types.SimpleNamespace(out=out, target=1500, seed=1))
+    sd.TRAIN, sd.public_rows = TR, real
+    ok("python" not in langs and not os.path.exists(os.path.join(out, "code-py_v1.jsonl")), "a slot with 1500 rows already is not touched", langs)
+    sh = sd.jl(os.path.join(out, "code-sh_v1.jsonl"))
+    ok(langs.get("shell") == 1200 and len(sh) == 1500, "code-sh: 100 own rows x3 + 1200 public = 1500", "%s %d" % (langs.get("shell"), len(sh)))
+    ok(langs.get("rust") == 750 and langs.get("go") == 750 and langs.get("javascript") == 750 and langs.get("typescript") == 750 and langs.get("kotlin") == 1500 and langs.get("cpp") == 1500,
+       "two-language slots split evenly; empty slots get the whole target", langs)
     a = types.SimpleNamespace(out=d)
     sd.shell(a)
     fx = sd.jl(os.path.join(d, "fixer-shell_v1.jsonl")); wk = sd.jl(os.path.join(d, "worker-shell_v1.jsonl"))

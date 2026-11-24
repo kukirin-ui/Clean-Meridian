@@ -11,13 +11,14 @@
         python3 tools/slot_data.py shell            -> knowledge/qa/train/fixer-shell_vN.jsonl, worker-shell_vN.jsonl
                                                        (+ knowledge_<slot>.json for Chat's Adapters page)
 
-  code-jvm      writes and fixes Kotlin and Java
-  code-rust-go  writes and fixes Rust and Go
-      Meridian has 15 and 6 verified rows for these, too few for an adapter. These rows are kept, and public instruction
-      data is added: mesolitica/mixtral-magicoder (MIT; OSS-Instruct prompts answered by Mixtral, from The Stack), files
-      data/kotlin, data/rust, data/go. Only rows whose answer has a code block in that language are kept, short and long
-      ones dropped, duplicates dropped, then a fixed-seed sample. Needs the internet (Colab):
-        python3 tools/slot_data.py code --out /content/train   -> code-jvm_vN.jsonl, code-rust-go_vN.jsonl in --out
+  the six code slots, each brought to --target rows (1500); a slot that already has that many is not touched
+      code-py (python), code-sh (shell), code-web (javascript, typescript), code-c (cpp), code-jvm (kotlin),
+      code-rust-go (rust, go). Meridian's own verified rows are kept and count three times each; the rest of the target
+      comes from public instruction data: mesolitica/mixtral-magicoder (MIT; OSS-Instruct prompts answered by Mixtral,
+      from The Stack), one file per language. Only rows whose answer has a code block in that language are kept, short
+      and long ones dropped, duplicates dropped, then a fixed-seed sample. (Its Java file is flagged unsafe by Hugging
+      Face's scanner, so code-jvm learns from Kotlin.) Needs the internet (Colab):
+        python3 tools/slot_data.py code --out /content/train   -> code-<lang>_vN.jsonl in --out for each slot it filled
       The public rows are marked "source": "public:mesolitica/mixtral-magicoder" in every row and in knowledge_<slot>.json.
 
 Writes the next version number for each slot (v1 when none exists), so the newest file is what tools/train_lora.py takes.
@@ -131,7 +132,11 @@ def shell(a):
 
 # --------------------------------------------------------------------------------------------- public code data
 REPO = "mesolitica/mixtral-magicoder"
-FENCE = {"kotlin": r"```\s*(kotlin|kt)\b", "java": r"```\s*java\b", "rust": r"```\s*(rust|rs)\b", "go": r"```\s*(go|golang)\b"}
+FENCE = {"kotlin": r"```\s*(kotlin|kt)\b", "java": r"```\s*java\b", "rust": r"```\s*(rust|rs)\b", "go": r"```\s*(go|golang)\b",
+         "python": r"```\s*(python|py)\b", "shell": r"```\s*(bash|sh|shell|zsh)\b", "javascript": r"```\s*(javascript|js|jsx)\b",
+         "typescript": r"```\s*(typescript|ts|tsx)\b", "cpp": r"```\s*(cpp|c\+\+|cc|c)\b"}
+CODE_SLOTS = {"code-py": ["python"], "code-sh": ["shell"], "code-web": ["javascript", "typescript"], "code-c": ["cpp"],
+              "code-jvm": ["kotlin"], "code-rust-go": ["rust", "go"]}
 
 
 def pair(r):
@@ -175,25 +180,28 @@ def public_rows(lang, want, seed):
 
 def code(a):
     d = a.out or TRAIN
-    plan = {"code-jvm": [("kotlin", a.n)], "code-rust-go": [("rust", a.n // 2), ("go", a.n - a.n // 2)]}
-    for slot, langs in plan.items():
-        mine = jl(newest(TRAIN, slot)) if newest(TRAIN, slot) else []
+    for slot, langs in CODE_SLOTS.items():
+        f = newest(TRAIN, slot)
+        mine = jl(f) if f else []
+        if len(mine) >= a.target:
+            print("%-13s %5d rows already: not touched" % (slot, len(mine))); continue
         for r in mine: r.setdefault("source", "verified")
+        need = max(0, a.target - 3 * len(mine))   # Meridian's own rows count three times: a few hundred public rows never drown them
         pub = []
-        for lang, n in langs:
+        for k, lang in enumerate(langs):
+            n = need // len(langs) + (1 if k < need % len(langs) else 0)
             for q, ans in public_rows(lang, n, a.seed):
                 pub.append(row(q, ans, slot, source="public:" + REPO, branch="public " + lang))
-        # Meridian's own verified rows count more: three copies each, so a few hundred public rows do not drown them
         rows = mine * 3 + pub
         random.Random(a.seed).shuffle(rows)
-        write(d, slot, rows, {"from": "%d verified rows (x3) + %d public rows from %s (MIT)" % (len(mine), len(pub), REPO)})
+        write(d, slot, rows, {"from": "%d verified rows (x3) + %d public rows (%s) from %s (MIT)" % (len(mine), len(pub), ", ".join(langs), REPO)})
 
 
 def main():
     ap = argparse.ArgumentParser(description="training data for fixer-shell, worker-shell, code-jvm and code-rust-go")
     ap.add_argument("what", choices=["shell", "code", "all"])
     ap.add_argument("--out", default="", help="where to write (default knowledge/qa/train)")
-    ap.add_argument("--n", type=int, default=1500, help="public rows per code slot (code)")
+    ap.add_argument("--target", type=int, default=1500, help="rows each code slot is brought to; a slot with that many already is left alone")
     ap.add_argument("--seed", type=int, default=7)
     a = ap.parse_args()
     if a.what in ("shell", "all"): shell(a)
