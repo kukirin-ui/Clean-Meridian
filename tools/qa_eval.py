@@ -15,6 +15,8 @@ lenient, so the report counts how many passes needed the judge.
 Run in Termux from the repository (python3, the key in ~/.minicpm_key):
   python3 tools/qa_eval.py ~/storage/downloads/qa_5.6_01.jsonl
   python3 tools/qa_eval.py qa_5.6_01.jsonl qa_5.6_02.jsonl --workers 4
+  python3 tools/qa_eval.py --workers 6     every verified item (knowledge/qa/verified/*.jsonl), then one summary over all:
+                                           all.<model>.md (total, per branch, per kind) and all.<model>.card_misses.jsonl
 Writes knowledge/qa/results/<file>.<model>.jsonl (one row per item and mode, resumable) and <file>.<model>.md (the report).
 
 The phone's LoRA adapters (llama-server with <base>.<slot>.lora.gguf loaded, --lora-init-without-apply):
@@ -27,7 +29,7 @@ The phone's LoRA adapters (llama-server with <base>.<slot>.lora.gguf loaded, --l
   every loaded adapter for a request that names none). Items whose slot has no adapter are left out of adapter modes.
   The report adds a table per slot: base vs adapter, card vs adapter+card.
 """
-import argparse, json, os, re, sys, threading, time, random, urllib.request
+import argparse, glob, json, os, re, sys, threading, time, random, urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import card_review as cr   # noqa: E402  (Cfg, the key file, parse_json, jl_read, jl_append, pmap)
 from qa_to_train import slot_of   # noqa: E402  (the slot an item's training rows went to)
@@ -285,10 +287,52 @@ def run(a, path, cfg, jcfg):
     open(rep, "w", encoding="utf-8").write("\n".join(L) + "\n")
     print("\n".join(l for l in L if l.startswith("## ") or l.startswith("By kind") or l.startswith("Passes") or l.startswith("The judge") or l.startswith("- **") and "->" in l))
     print("report: %s" % rep)
+    return items, rows
+
+def summary(a, cfg, done, secs):
+    """one report over every file: bare vs card in total, per branch, per kind; and the items a card did not help,
+    which is the list of cards to look at (knowledge/qa/results/all.<model>.md and all.<model>.card_misses.jsonl)"""
+    tag = re.sub(r"[^A-Za-z0-9._-]", "_", cfg.model)
+    items = {it.get("id"): it for its, _ in done for it in its}
+    rows = [r for _, rs in done for r in rs]
+    modes = [m for m in a.modes if any(r["mode"] == m for r in rows)]
+    def score(rs, m):
+        x = [r for r in rs if r["mode"] == m]
+        return "%d/%d (%.0f%%)" % (sum(r["passed"] for r in x), len(x), 100.0 * sum(r["passed"] for r in x) / len(x)) if x else "-"
+    def group(key):
+        out = {}
+        for r in rows: out.setdefault(key(r), []).append(r)
+        return sorted(out.items())
+    L = ["# %s on %d verified items (%d files)" % (cfg.model, len(items), len(done)), "",
+         "Asked %s. Graded by code (key facts by words, no model judge). %s. %.0f min, %d answer calls, tokens in %d out %d, "
+         "%d API errors." % (" and ".join(modes), time.strftime("%Y-%m-%d %H:%M"), secs / 60, STATS["calls"], STATS["in"], STATS["out"], STATS["errors"]), "",
+         "## Total", ""] + ["- %s: %s" % (m, score(rows, m)) for m in modes]
+    refused = [r for r in rows if r["mode"] == "bare" and "does not know" in (r.get("why") or "")]
+    if refused: L.append("- bare answers that said \"I don't know\": %d (counted as failed)" % len(refused))
+    L.append("- no answer from the API: %d (run the same command again to ask those)" % sum(1 for r in rows if r["how"] == "no answer"))
+    for title, key in (("Per branch", lambda r: str(items.get(r["id"], {}).get("branch") or "?")), ("Per kind", lambda r: str(r.get("kind"))),
+                       ("Per answer type", lambda r: str(r.get("answer_type")))):
+        L += ["", "## " + title, ""]
+        for k, rs in group(key):
+            L.append("- **%s**: " % k + " · ".join("%s %s" % (m, score(rs, m)) for m in modes))
+    miss = [r for r in rows if r["mode"] == "card" and not r["passed"]]
+    mp = os.path.join(a.out, "all.%s.card_misses.jsonl" % tag)
+    with open(mp, "w", encoding="utf-8") as f:
+        for r in miss:
+            it = items.get(r["id"], {})
+            f.write(json.dumps({"id": r["id"], "card_id": it.get("card_id"), "branch": it.get("branch"), "question": it.get("question"),
+                                "why": r.get("why"), "answer": r.get("answer"), "card": it.get("card")}, ensure_ascii=False) + "\n")
+    L += ["", "## Cards that did not answer their question: %d" % len(miss), "",
+          "Every one is in %s with the card, the answer and what was missing. A card miss is either a card that lacks the fact "
+          "or an answer that left out a step; read the answer before fixing the card." % os.path.basename(mp)]
+    rep = os.path.join(a.out, "all.%s.md" % tag)
+    open(rep, "w", encoding="utf-8").write("\n".join(L) + "\n")
+    print("\n".join(l for l in L if l.startswith("- ") and ":" in l and "**" not in l))
+    print("summary: %s\ncard misses: %s" % (rep, mp))
 
 def main():
     ap = argparse.ArgumentParser(description="Test an API model on qa_spec_v1.md items and grade it")
-    ap.add_argument("files", nargs="+", help="qa_<branch>_<batch>.jsonl files")
+    ap.add_argument("files", nargs="*", help="qa_<branch>_<batch>.jsonl files (default: every file in knowledge/qa/verified)")
     ap.add_argument("--modes", default="bare,card", help="bare, card, adapter, adapter+card (default bare,card)")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--tokens", type=int, default=400, help="answer length limit")
@@ -309,9 +353,11 @@ def main():
         jcfg = cr.Cfg(a)
         if a.judge_model: jcfg.model = a.judge_model
         jcfg.think = not a.no_judge_think
+    files = a.files or sorted(glob.glob(os.path.join("knowledge", "qa", "verified", "*.jsonl")))
+    if not files: sys.exit("No files: run from the repository, or name qa_*.jsonl files")
     t0 = time.time()
-    for f in a.files:
-        run(a, os.path.expanduser(f), cfg, jcfg)
+    done = [run(a, os.path.expanduser(f), cfg, jcfg) for f in files]
+    if len(done) > 1: summary(a, cfg, done, time.time() - t0)
     print("done in %.1f min · answer calls %d · tokens in %d out %d · errors %d · judge calls %d (without thinking after an empty one: %d)" % (
         (time.time() - t0) / 60, STATS["calls"], STATS["in"], STATS["out"], STATS["errors"], STATS.get("judge", 0), STATS.get("judge_fallback", 0)))
 
