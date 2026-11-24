@@ -104,6 +104,7 @@
    * Core's knowledge for this message, inside budgetChars. already: the prompt text gathered so far (no repeats).
    * Returns {text, used:[{id, title, trust}]}. Empty for a conversation, or with no Core.
    */
+  var MIND_CUT = 0.5;
   function context(text, r, budgetChars, already) {
     var out = { text: "", used: [] };
     if (!W.MeridianMind || !r || !r.plan || !r.plan.mind) return out;
@@ -117,7 +118,10 @@
       if (line.length < 40) return;
       lines.push(line); size += line.length; used[id] = { id: id, title: title || id, trust: trust || "UNVERIFIED" };
     }
-    try { MeridianMind.search(text, r.plan.mind).forEach(function (h) { add(h.card.id, h.card.title, h.card.trust, String(h.card.body).slice(0, 700), "", h.card.scope); }); } catch (e) { }
+    /* 3.0.00 a relevance cut, like LlamaIndex's SimilarityPostprocessor (similarity_cutoff, MIT) and Open WebUI's
+       RELEVANCE_THRESHOLD (design reference only): BM25 scores have no fixed scale, so a hit must reach half of the best hit's
+       score. A card that shares one common word with the message no longer fills a small model's prompt. */
+    try { var mh = MeridianMind.search(text, r.plan.mind), top = mh.length ? mh[0].score : 0; mh.filter(function (h) { return h.score >= top * MIND_CUT; }).forEach(function (h) { add(h.card.id, h.card.title, h.card.trust, String(h.card.body).slice(0, 700), "", h.card.scope); }); } catch (e) { }
     if (r.plan.docs && size < budget) {
       try {
         var q = MeridianMind.query(text, { limit: 4, kinds: ["doc"] });
@@ -136,7 +140,7 @@
   function chips(m, i) {
     if (!m || !m.route) return "";
     var r = m.route;
-    var h = '<button type="button" class="x-chip p" data-xroute="' + i + '" title="Tap if Chat understood this message wrong"><i></i>' + esc(LABEL[r.intent] || r.intent) + (r.corrected ? " ✓" : " · " + Math.round((r.conf || 0) * 100) + "%") + (r.plan && r.plan.slots ? " · models " + esc(r.plan.slots) : "") + '</button>';
+    var h = '<button type="button" class="x-chip p" data-xroute="' + i + '" title="Tap if Chat understood this message wrong"><i></i>' + esc(LABEL[r.intent] || r.intent) + (r.corrected ? " ✓" : " · " + Math.round((r.conf || 0) * 100) + "%") + (r.plan && r.plan.slots ? " · suggested models " + esc(r.plan.slots) : "") + '</button>';
     (m.mind || []).slice(0, 6).forEach(function (u) { h += '<span class="x-chip s"><i></i>' + esc("[" + String(u.trust || "").slice(0, 4) + "] " + String(u.title).slice(0, 40)) + '</span>'; });
     if (m.kanswer && !m.kanswerDone) h += '<button type="button" class="x-chip p" data-xkmodel="' + i + '"><i></i>Ask a model</button>';
     return h;

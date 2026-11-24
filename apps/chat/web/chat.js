@@ -2029,7 +2029,10 @@ function coreAnswerNow(req, who, cfg, lm) {
   const body = { model: req.model || "local", messages: req.messages, stream: false, cache_prompt: true };
   const lora = loraFor(lm, curRole); if (lora) body.lora = lora;
   if (lm && lm.loraIds && window.MeridianAdapters) MeridianAdapters.note(curRole, lora ? "used" : "missing", "chat");
-  /* 3.0.00: thinking per request. Plain chat never thinks (it spent its whole reply on thinking and answered nothing);
+  /* 3.0.00: thinking per request, the way llama-server documents it (tools/server/README.md, MIT:
+     chat_template_kwargs {"enable_thinking": false}, reasoning_effort "none" disables reasoning, server-common.cpp checks the
+     template's levels first so "none" never 400s) and Ollama's per-request "think" switch (docs/api.md, MIT).
+     Plain chat never thinks (it spent its whole reply on thinking and answered nothing);
      the model thinks only when its Thinking switch is on and the router is fairly sure (0.6) this is code or a diagnosis.
      A reply always has a cap: the owner's Max reply, else 1024 tokens (2048 when thinking). */
   const think = !req.noThink && turnThinks(lm);
@@ -2284,7 +2287,8 @@ const ADV_KEYS = ["mlock", "mmap", "ncmoe", "prio", "poll", "nkvo", "creuse", "t
 /* these go in their own groups of the start script (SPEC, MEM), so a llama-server that refuses one drops only its group */
 const SPEC_KEYS = ["spec", "draft", "dmax", "ngn", "ngm"], MEM_KEYS = ["cram", "slots", "slotcap", "moe"];
 const ADV_FLAGS = {
-  mlock: [/^on$/, function () { return "--mlock"; }], mmap: [/^off$/, function () { return "--no-mmap"; }],
+  /* mlock and mmap are one flag upstream now (-lm/--load-mode, common/arg.cpp); meshOpts builds it (loadMode) */
+  mlock: [/^on$/, function () { return ""; }], mmap: [/^off$/, function () { return ""; }],
   ncmoe: [/^\d{1,3}$/, function (v) { return "--n-cpu-moe " + v; }], prio: [/^[0-3]$/, function (v) { return "--prio " + v; }],
   poll: [/^\d{1,3}$/, function (v) { return "--poll " + Math.min(100, Number(v)); }], nkvo: [/^on$/, function () { return "-nkvo"; }],
   creuse: [/^\d{1,5}$/, function (v) { return "--cache-reuse " + v; }],
@@ -2372,10 +2376,26 @@ function memOpts(m, tu) {
     + (slotsOn(tu) ? 'S="$HOME/.meridian/slots"; mkdir -p "$S"; MEM="$MEM --slot-save-path $S"; ls -1t "$S" 2>/dev/null | { T=0; while IFS= read -r f; do z=$(stat -c %s "$S/$f" 2>/dev/null || echo 0); T=$((T+z)); [ $T -gt ' + (cap * 1048576) + ' ] && rm -f "$S/$f"; done; }\n' : '')
     + (moeAuto ? '[ "$MOEN" -gt 0 ] 2>/dev/null && [ "$NGL" != 0 ] && { MEM="$MEM --cpu-moe"; echo "MOE experts in mapped memory (--cpu-moe)"; }\n' : '');
 }
+/* 3.0.00 llama.cpp replaced --mlock and --no-mmap with -lm/--load-mode (auto, none, mmap, mlock, mmap+mlock; common/arg.cpp,
+   MIT). now: the new flag; old: the same choice for a build from before the rename (the start script swaps it in). */
+function loadMode(tu) {
+  const ml = advOk(tu, "mlock"), nm = advOk(tu, "mmap");
+  if (!ml && !nm) return { now: "", old: "" };
+  return { now: "-lm " + (ml && nm ? "mlock" : ml ? "mmap+mlock" : "none"), old: (ml ? "--mlock" : "") + (ml && nm ? " " : "") + (nm ? "--no-mmap" : "") };
+}
+/* 3.0.00 the thinking flags of the start script, newest first; the script steps down only when the server names the flag.
+   Off: -rea off (the current switch), else --reasoning-budget 0 (immediate end), else the template switch. On: a budget,
+   so a thinking turn ends (llama-server: --reasoning-budget N, N>0 is a token budget); an older build gets no flag (the
+   request's max_tokens still caps it). tools/server/README.md and common/arg.cpp, llama.cpp (MIT). */
+const THINK_BUDGET = 1024;
+function thinkFlags(tu) {
+  return tu.think ? ["--reasoning-budget " + THINK_BUDGET] : ["-rea off", "--reasoning-budget 0", "--chat-template-kwargs {\"enable_thinking\":false}"];
+}
 function meshOpts(tu) {
   const o = ["-np 1"];
   const okAdv = function (k) { return advOk(tu, k); };
-  ADV_KEYS.forEach(function (k) { if (okAdv(k) && SPEC_KEYS.indexOf(k) < 0 && MEM_KEYS.indexOf(k) < 0) o.push(ADV_FLAGS[k][1](tu.adv[k])); });
+  ADV_KEYS.forEach(function (k) { if (okAdv(k) && SPEC_KEYS.indexOf(k) < 0 && MEM_KEYS.indexOf(k) < 0) { const f = ADV_FLAGS[k][1](tu.adv[k]); if (f) o.push(f); } });
+  const lmo = loadMode(tu); if (lmo.now) o.push(lmo.now);
   if (/^\d+$/.test(String(tu.b))) o.push("-b " + tu.b);
   if (/^\d+$/.test(String(tu.ub))) o.push("-ub " + tu.ub);
   const qkv = tu.ctk && tu.ctk !== "f16";
@@ -2544,7 +2564,7 @@ function meshScript(m, o) {
     + (function () { const ad = o.noLora ? [] : meshAdapters(m); return ad.length
       ? 'LORA=""; for A in ' + ad.map(function (a) { return sq(a.file); }).join(" ") + '; do [ -f "$A" ] && LORA="${LORA:+$LORA,}$A" || echo "LORA_ABSENT $A"; done; LF=""; [ -n "$LORA" ] && LF="--lora-init-without-apply --lora $LORA"\n'
       : 'LF=""\n'; })()
-    + 'NGL=' + ngl + '; BK=' + (ngl === 0 ? "cpu" : tu.backend === "hybrid" ? "cpu+gpu" : "gpu") + '; AUTO=' + (tu.backend === "auto" ? 1 : 0) + '; THINK="' + (tu.think ? '' : '--reasoning-budget 0') + '"; OPT="' + meshOpts(tu).replace(/"/g, "") + '"\n'
+    + 'NGL=' + ngl + '; BK=' + (ngl === 0 ? "cpu" : tu.backend === "hybrid" ? "cpu+gpu" : "gpu") + '; AUTO=' + (tu.backend === "auto" ? 1 : 0) + '; ' + (function () { const tf = thinkFlags(tu); return 'THINK=' + sq(tf[0]) + '; THINK2=' + sq(tf[1] || "") + '; THINK3=' + sq(tf[2] || ""); })() + '; LMOLD=' + sq(loadMode(tu).old) + '; OPT="' + meshOpts(tu).replace(/"/g, "") + '"\n'
     + specOpts(m, tu).sh + memOpts(m, tu)
     + 'start() { setsid nohup $TS llama-server -m "$F" $MMF $LF -ngl $NGL -t ' + tu.threads + ' -c ' + tu.ctx + ' --jinja $THINK $OPT $SPEC $MEM --host 127.0.0.1 --port ' + port + ' > $L 2>&1 < /dev/null & P=$!; }\n'
     /* every loaded adapter at global scale 0 right after the start (ids are the load order 0..n-1): some llama-server
@@ -2561,18 +2581,28 @@ function meshScript(m, o) {
     + '  [ $i -ge 170 ] && break\n'
     /* 3.0.00 optional groups go first, one at a time, before the adapters are blamed: speculative decoding (a build from
        before the rename gets its old draft flags), then the cache and disk options; the rest of the options stay */
-    + '  if [ -n "$SPEC" ] && grep -qiE "unknown argument|invalid argument|unrecognized|invalid value|error while handling argument|has been removed|speculative|draft|mtp|ngram" $L; then\n'
+    /* the flag llama-server refused, by name (see below); a group is blamed only when the flag is its own or none is named */
+    + '  BAD=$(grep -m1 -oE "invalid argument: [^ ]+|handling argument .[^ ]+" $L | grep -oE -- "-[-A-Za-z0-9]+" | tail -1); OWN=0; case " $THINK $OPT " in *" $BAD "*) [ -n "$BAD" ] && OWN=1;; esac; case "$BAD" in -lm|--load-mode) OWN=1;; esac\n'
+    + '  if [ -n "$SPEC" ] && [ "$OWN" = 0 ] && grep -qiE "unknown argument|invalid argument|unrecognized|invalid value|error while handling argument|has been removed|speculative|draft|mtp|ngram" $L; then\n'
     + '    if [ -n "$SPECOLD" ] && [ "$SPEC" != "$SPECOLD" ]; then SPEC="$SPECOLD"; echo "NOTE this llama-server is older than the speculative options; used its draft-model flags"; else SPEC=""; SPECT=off; echo "NOTE speculative decoding did not start with this llama-server or model; started without it (newer llama.cpp: Tweaks, Build)"; fi\n'
     + '    continue\n'
     + '  fi\n'
-    + '  if [ -n "$MEM" ] && grep -qiE "unknown argument|invalid argument|unrecognized|error while handling argument|cache-ram|slot-save|cpu-moe" $L; then MEM=""; echo "NOTE this llama-server does not know the cache or disk options; started without them"; continue; fi\n'
+    + '  if [ -n "$MEM" ] && [ "$OWN" = 0 ] && grep -qiE "unknown argument|invalid argument|unrecognized|error while handling argument|cache-ram|slot-save|cpu-moe" $L; then MEM=""; echo "NOTE this llama-server does not know the cache or disk options; started without them"; continue; fi\n'
+    /* 3.0.00 llama.cpp names the flag it refuses ("error: invalid argument: --x", "error while handling argument \"--x\"",
+       common/arg.cpp): only that flag goes (or steps down to its older name), never the whole set, and before the adapters
+       are blamed. Thinking steps down -rea off -> --reasoning-budget 0 -> the template switch, each with a NOTE. */
+    + '  if [ -n "$BAD" ]; then\n'
+    + '    case " $THINK " in *" $BAD "*) if [ -n "$THINK2" ]; then echo "NOTE this llama-server does not know $BAD; thinking set with $THINK2"; THINK="$THINK2"; THINK2="$THINK3"; THINK3=""; else THINK=""; echo "NOTE this llama-server does not know $BAD; started without a thinking flag (each answer still has a token cap)"; fi; continue;; esac\n'
+    + '    case "$BAD" in -lm|--load-mode) OPT=$(echo " $OPT " | sed -E "s/ -lm [a-z+]+ / $LMOLD /"); echo "NOTE this llama-server is older than --load-mode; used $LMOLD"; continue;; esac\n'
+    + '    case " $OPT " in *" $BAD "*) OPT=$(echo " $OPT " | sed -E "s/ $BAD( [^- ][^ ]*)? / /; s/^ +| +$//g"); echo "NOTE this llama-server does not know $BAD; started without it (the other options stay)"; continue;; esac\n'
+    + '  fi\n'
     + '  if [ -n "$LF" ]; then LF=""; echo "NOTE the adapters did not load (another base or a bad file); started without them"; continue; fi\n'
     + '  if grep -q "requires flash_attn" $L; then\n'
     + '    case "$OPT" in *"-fa on"*) OPT=$(echo "$OPT" | sed -E "s/-ct[kv] [a-z0-9_]+//g"); echo "NOTE flash attention did not help; started with the f16 KV cache";; *) OPT="$(echo "$OPT" | sed -E "s/-fa [a-z]+//") -fa on"; echo "NOTE the quantized KV cache needs flash attention; turned it on";; esac\n'
     + '    continue\n'
     + '  fi\n'
     + '  if grep -qiE "unknown argument|invalid argument|unrecognized|invalid value|error while handling argument|has been removed" $L; then\n'
-    + '    if [ -n "$THINK" ]; then THINK=""; continue; fi\n'
+
     + '    if [ -n "$OPT" ]; then OPT=""; echo "NOTE this llama-server does not know some options; started without them"; continue; fi\n'
     + '  fi\n'
     + '  if [ "$AUTO" = 1 ] && [ "$NGL" != 0 ]; then NGL=0; BK=cpu; echo "NOTE GPU did not start this model; using CPU"; continue; fi\n'
@@ -3442,7 +3472,7 @@ async function sendMessage() {
   }
   turnPayload = { images: images, text: (pendingFacts ? pendingFacts + (texts.length ? "\n\n" : "") : "") + (texts.length ? "Attached files:\n" + texts.join("\n\n").slice(0, 400000) : "") };
   pendingFacts = "";
-  draft = ""; busy = true;
+  draft = ""; busy = true; userStop = false; turnRoute = null;
   const shownLabel = xShown; xShown = null;
   const forceModel = xForceModel; xForceModel = false;
   /* 3.0.00: the previous answer's route was not corrected before this message: it counts as half a confirmation.
@@ -3507,13 +3537,15 @@ async function sendMessage() {
     if (fm.ok && fm.from && fm.from !== "en" && um && um.role === "user") { um.en = fm.text; langFrom = fm.from; askText = fm.text; }
   }
   let ctx = { text: "", used: [], sources: [] };
-  if (!shownLabel) { try { ctx = await gatherContext(askText, meshPick && meshPick.m ? paramsOf(meshPick.m) : 0, att.length > 0, !!(meshPick && smallModel(meshPick.m))); } catch (e) {} }
+  if (!shownLabel) { try { ctx = await gatherContext(askText, meshPick && meshPick.m ? paramsOf(meshPick.m) : 0, att.length > 0, !!(meshPick && smallModel(meshPick.m)), !!meshPick); } catch (e) {} }
+  /* 3.0.00 the route decides per request whether the model may think (turnThinks) */
+  turnRoute = ctx.route || null;
   if (ctx.text) turnPayload.text = ctx.text + (turnPayload.text ? "\n\n" + turnPayload.text : "");
   /* 2.4.5: without web results the first model may ask for one search with a NEED_WEB line */
   let needOk = !shownLabel && !ctx.web && X.web !== "off" && !smallTalk(text) && vpnOk();
   if (needOk) turnPayload.text = (turnPayload.text ? turnPayload.text + "\n\n" : "") + NEED_HINT;
   const escHint = "[If this needs knowledge or reasoning you do not have, reply with only the word ESCALATE.]";
-  if (meshPick && meshTune().auto && !X.mesh.lock && meshNext(meshPick.m)) turnPayload.text = (turnPayload.text ? turnPayload.text + "\n\n" : "") + escHint;
+  if (meshPick && meshTune().auto && !X.mesh.lock && meshNext(meshPick.m) && !ctx.small) turnPayload.text = (turnPayload.text ? turnPayload.text + "\n\n" : "") + escHint;
   /* Heat Guard (Phone page): while a local model answers, Core's readings are checked every 5 s; at a limit the model
      pauses (or stops, with Safeguard off) and resumes once every reading is at or below Safeguard. */
   let heat = null;
@@ -3532,7 +3564,10 @@ async function sendMessage() {
   };
   for (let i = 0; i < queue.length; i++) {
     let seat = queue[i]; let reply;
+    if (userStop && i > 0) break;   /* the owner stopped the turn: the other seats do not answer */
     reply = await ask(seat);
+    /* 3.0.00 Stop pressed by the owner: the turn ends here, said plainly (no bigger model, no library card) */
+    if (userStop) { reply = "Stopped by you."; failed = false; }
     if (meshPick && i === 0 && failed && /Failed to connect|ECONNREFUSED|Connection refused/i.test(String(reply))) {
       live = { id: "", text: "", status: "Starting " + meshPick.m.name + "…", seat: meshPick.m.name }; paint();
       X.mesh.loaded = "";
@@ -3585,7 +3620,7 @@ async function sendMessage() {
     }
     /* 3.0.00 the last step of the chain: no local model could answer. An online seat with a key answers (said so above
        the answer); without one, the closest card from the library comes with the reason. The turn never ends empty. */
-    if (dead && i === 0 && !heat) {
+    if (dead && i === 0 && !heat && !userStop) {
       const os = rescueSeat();
       rescueLog(meshPick ? meshPick.m.name : "", reply, os ? "online " + os.name : "card");
       if (os) {
@@ -3618,7 +3653,7 @@ async function sendMessage() {
     }
     /* Too hard for this model: load the next stronger one and ask again (at most twice). */
     let hops = 0;
-    while (meshPick && i === 0 && !heat && !failed && meshTune().auto && !X.mesh.lock && hops < 3 && meshWeak(reply, meshPick.need)) {
+    while (meshPick && i === 0 && !heat && !failed && !userStop && meshTune().auto && !X.mesh.lock && hops < 3 && meshWeak(reply, meshPick.need)) {
       let nx = meshNext(meshPick.m); if (!nx) break;
       hops++;
       live = { id: "", text: "", status: path.concat([nx.name]).join(" → ") + " · loading…", seat: nx.name }; paint();
@@ -3918,7 +3953,7 @@ function bind() {
   if(ta) ta.oninput=()=>{ draft=ta.value; };
   if(send) send.onclick=()=> doSend();
   const stop=document.getElementById("stop");
-  if(stop) stop.onclick=()=>{ if(live){ cancelTurn(live.id); live.status="Stopping…"; paintLive(); } };
+  if(stop) stop.onclick=()=>{ if(live){ userStop = true; cancelTurn(live.id); live.status="Stopping…"; paintLive(); } };
   const provSel=document.getElementById("cfg-prov");
   if(provSel) provSel.onchange=()=>{
     const mEl=document.getElementById("cfg-model"); if(mEl && mEl.value.trim()) cfg.models[cfg.provider]=mEl.value.trim();
