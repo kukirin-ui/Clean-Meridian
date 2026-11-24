@@ -18,3 +18,6 @@ brand/pack/
 
 # 3.0.01: the Translator engine CI builds into Core (tools/translator/build.sh)
 apps/core/android/core/src/main/jniLibs/
+
+# eval output from tools/qa_eval.py (the owner's runs on the phone), not source
+knowledge/qa/results/

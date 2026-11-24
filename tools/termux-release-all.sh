@@ -16,7 +16,7 @@ fail() { echo "ERROR: $*" >&2; exit 1; }
 
 ORIGIN=$(git remote get-url origin 2>/dev/null || true)
 case "$ORIGIN" in
-  https://github.com/kukirin-ui/Clean-Meridian.git|git@github.com:kukirin-ui/Clean-Meridian.git) : ;;
+  https://github.com/kukirin-ui/Clean-Meridian|https://github.com/kukirin-ui/Clean-Meridian/|https://github.com/kukirin-ui/Clean-Meridian.git|git@github.com:kukirin-ui/Clean-Meridian|git@github.com:kukirin-ui/Clean-Meridian.git) : ;;   # the same repo, with or without .git
   *) fail "origin must point to kukirin-ui/Clean-Meridian.git (found: ${ORIGIN:-none})." ;;
 esac
 
