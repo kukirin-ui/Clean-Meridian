@@ -134,10 +134,13 @@ jobs:
       # repository keeps artifacts (1 day now).
       - uses: actions/checkout@v5
         if: ${{ needs.core.result == 'success' && needs.app.result == 'success' }}
+      # The five apk-* artifacts, not meridian-unsigned: the merge step above has only just made that one, and a download right
+      # after it sometimes answers "Artifact not found" (it failed 3db52f3 twice). The apk-* ones were finished by earlier jobs.
       - uses: actions/download-artifact@v5
         if: ${{ needs.core.result == 'success' && needs.app.result == 'success' }}
         with:
-          name: meridian-unsigned
+          pattern: apk-*
+          merge-multiple: true
           path: unsigned
       - name: Sign with a throwaway test key
         if: ${{ needs.core.result == 'success' && needs.app.result == 'success' }}
