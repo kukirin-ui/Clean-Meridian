@@ -71,10 +71,11 @@ with tempfile.TemporaryDirectory() as d:
     def er(q, a2, outcome, **k): return dict({"messages": [{"role": "user", "content": q}, {"role": "assistant", "content": a2}], "outcome": outcome, "app": "chat"}, **k)
     open(os.path.join(ex, "train_worker-shell_20261124.jsonl"), "w").write("".join(json.dumps(x) + "\n" for x in [
         er("zip ~/zz into a dated archive", "tar -czf zz-$(date +%F).tar.gz zz", "pass"), er("zip ~/zz into a dated archive", "tar -czf zz-$(date +%F).tar.gz zz", "pass"),
-        er("delete everything", "rm -rf ~", "fail"), er("maybe", "?", "unknown")]))
+        er("delete everything", "rm -rf ~", "fail"), er("maybe", "?", "unknown"),
+        er("set my key", "export OPENAI_API_KEY=sk-abcdefghijklmnopqrstuvwx", "pass")]))
     exo = os.path.join(d, "exo"); sd.exports(types.SimpleNamespace(out=exo, src=ex))
     wr = sd.jl(sd.newest(exo, "worker-shell"))
     new = [r for r in wr if str(r.get("source", "")).startswith("export:")]
-    ok(len(new) == 1 and "tar -czf" in new[0]["messages"][1]["content"], "an export row that passed joins its slot once; failed and unknown work never", len(new))
+    ok(len(new) == 1 and "tar -czf" in new[0]["messages"][1]["content"], "an export row that passed joins its slot once; failed, unknown and key-holding rows never", len(new))
 print("%d failed" % fails if fails else "all passed")
 sys.exit(1 if fails else 0)

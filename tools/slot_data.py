@@ -281,6 +281,10 @@ def subjects(a):
         write(d, slot, rows, {"from": "Meridian's verified Q&A and proven / verified cards only"})
 
 
+SECRET = re.compile(r"(sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|hf_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|"
+                    r"xox[abpr]-[A-Za-z0-9-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|(api[_-]?key|token|password|passwd|secret)\s*[:=]\s*['\"]?[A-Za-z0-9_\-]{12,})", re.I)
+
+
 def passed(r):
     """an exported row that may train: it passed, or the teacher's judged answer; failed or unknown work never"""
     return r.get("outcome") in ("pass", "teacher") or r.get("trust") == "VERIFIED"
@@ -297,7 +301,9 @@ def exports(a):
         for r in jl(f):
             msgs = r.get("messages")
             if not (isinstance(msgs, list) and len(msgs) >= 2 and str(msgs[-1].get("content", "")).strip()) or not passed(r): continue
+            if SECRET.search(json.dumps(msgs, ensure_ascii=False)): skipped = by.setdefault("_secret", []); skipped.append(r); continue   # no key ever goes into git
             by.setdefault(r.get("slot") or r.get("role") or m.group(1), []).append(r)
+    if by.get("_secret"): print("left out %d rows that look like they hold a key, token or password" % len(by.pop("_secret")))
     d = a.out or TRAIN
     for slot, rows in sorted(by.items()):
         f = newest(TRAIN, slot)
