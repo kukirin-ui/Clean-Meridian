@@ -2265,7 +2265,7 @@ function killPort(port, sig) { return 'for p in $(pgrep -x llama-server); do tr 
    file), the server starts without them and says so: the model never stays down because of an adapter. */
 /* the 14 slots (one job or one or two subjects each) live in shared/web/meridian-adapters.js */
 const ADAPTER_SLOTS = (window.MeridianAdapters && MeridianAdapters.SLOTS) || {};
-/* 3.0.00: an uploader's prefix is dropped too (bartowski's Qwen_Qwen3.5-4B-Q4_K_M.gguf is the same base as Qwen3.5-4B-Q4_K_M.gguf),
+/* 3.0.00: an uploader's prefix is dropped too (an <org>_ before the model name marks the same base as the file without it),
    so the same adapters load whichever copy of the base is picked */
 function adapterBaseKey(file) { return String(file || "").replace(/^.*\//, "").replace(/\.gguf$/i, "").replace(/[-_.](i?q\d[\w]*|f16|bf16|f32)$/i, "").toLowerCase().replace(/^[a-z0-9-]+_(?=[a-z])/, ""); }
 /* the base part of an adapter file: <base>.<slot>.lora.gguf -> <base> */
