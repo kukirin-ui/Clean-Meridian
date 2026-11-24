@@ -81,7 +81,8 @@
     { k: "GGML_VK_DISABLE_F16", t: "No f16 shaders", d: "1: for drivers with broken half-precision.", rx: /^[01]$/ },
     { k: "GGML_VK_DISABLE_COOPMAT", t: "No cooperative matrix", d: "1: for drivers whose matrix extension is slow or wrong.", rx: /^[01]$/ },
     { k: "GGML_VK_DISABLE_INTEGER_DOT_PRODUCT", t: "No integer dot product", d: "1: for drivers that mis-handle it.", rx: /^[01]$/ },
-    { k: "GGML_KLEIDIAI_SME", t: "SME2 kernels (KleidiAI)", d: "1: Arm's SME2 matrix kernels, on CPUs that have SME2 (also per model).", rx: /^[01]$/ },
+    { k: "GGML_KLEIDIAI_SME", t: "SME2 thread cap (KleidiAI)", d: "Empty: auto-detect (best). 0: off. N: SME2 on at most N threads (also per model).", rx: /^\d$/ },
+    { k: "GGML_VK_DISABLE_GDN_CHUNKED", t: "No chunked GDN (Qwen3.5 on Vulkan)", d: "1: the older path for Qwen3.5's linear-attention layers; the new one needs GPU matrix cores. Test both on your GPU.", rx: /^[01]$/ },
     { k: "OCL_VENDOR", t: "OpenCL from the phone's driver", d: "1: llama.cpp's OpenCL uses /vendor/lib64 (Adreno).", rx: /^[01]$/ }
   ];
 
@@ -194,7 +195,7 @@
   var RUN_KEYS = ["backend", "threads", "ngl", "ctx", "b", "ub", "fa", "ctk", "n", "think", "extra", "cores", "sme"].concat(typeof ADV_KEYS !== "undefined" ? ADV_KEYS : []);
   var BUILTIN = [
     { name: "GPU, all in (Vulkan)", builtin: true, run: { backend: "gpu", ngl: 99, fa: "on", ctk: "q8_0", ub: "512", prio: "2", poll: "50", mlock: "on" }, build: { vulkan: true, opencl: false } },
-    { name: "CPU, KleidiAI + SME2", builtin: true, run: { backend: "cpu", sme: "on", fa: "on", ctk: "q8_0", prio: "2" }, build: { kleidi: true, native: true, vulkan: false }, env: { GGML_KLEIDIAI_SME: "1" } },
+    { name: "CPU, KleidiAI + SME2", builtin: true, run: { backend: "cpu", sme: "", fa: "on", ctk: "q8_0", prio: "2" }, build: { kleidi: true, native: true, vulkan: false } },
     { name: "Adreno OpenCL", builtin: true, run: { backend: "gpu", ngl: 99, dev: "GPUOpenCL" }, build: { opencl: true, adreno: true, vulkan: false }, env: { OCL_VENDOR: "1" } },
     { name: "MoE: experts on the CPU", builtin: true, run: { backend: "gpu", ngl: 99, ot: "exps=CPU", fa: "on", ctk: "q8_0" } },
     { name: "Long context", builtin: true, run: { ctx: 32768, fa: "on", ctk: "q4_0", kvu: "on" } },

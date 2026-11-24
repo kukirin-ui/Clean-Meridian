@@ -1955,7 +1955,40 @@ function toolsFor(lm) {
   const t = ModelLab.toolScore(lm.name);
   return t && t.s10 >= TOOLS_MIN ? MeridianTools.list() : null;
 }
+/* 3.0.00 chats kept on disk (--slot-save-path): the chat in the server's slot is saved to a file before the server stops
+   (the start script, slotSaveBeforeKill), and the first answer after a restart restores it, so a long chat is not read again
+   from the start. One file per model file and chat; llama-server drops a cache that does not fit the model. */
+function slotFile(m, chatId) { return String((m && m.file) || "").replace(/^.*\//, "").replace(/\.gguf$/i, "").replace(/[^A-Za-z0-9._-]/g, "").slice(0, 80) + "__" + String(chatId || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40) + ".bin"; }
+function slotSaveBeforeKill() {
+  const lm = X.mesh && X.mesh.loaded ? meshModels().find(function (x) { return x.id === X.mesh.loaded; }) : null;
+  if (!lm || !X.slotChat || !slotsOn(meshTuneFor(lm))) { X.slotPending = ""; return ""; }
+  X.slotPending = slotFile(lm, X.slotChat);
+  return 'curl -s -m 30 -X POST -H "Content-Type: application/json" -d ' + sq(JSON.stringify({ filename: X.slotPending })) + ' "http://127.0.0.1:' + MAIN_PORT + '/slots/0?action=save" 2>/dev/null | grep -q n_saved && echo SLOT_SAVED\n';
+}
+function slotCall(lm, action, chatId) {
+  const tu = lm && meshTuneFor(lm);
+  if (!tu || !slotsOn(tu) || !window.MeridianWork) return Promise.resolve(false);
+  const id = "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), file = slotFile(lm, chatId);
+  let r = ""; try { r = String(MeridianWork.start("http", id, JSON.stringify({ url: "http://127.0.0.1:" + MAIN_PORT + "/slots/0?action=" + action, body: JSON.stringify({ filename: file }) }))); } catch (e) { r = ""; }
+  if (r !== "ok") return Promise.resolve(false);
+  return new Promise(function (res) {
+    let n = 0;
+    const t = setInterval(function () {
+      n++; const rec = coreRecord(id);
+      if (rec && rec.state === "running" && n < 120) return;
+      if (!rec && n < 120) return;
+      clearInterval(t); res(!!(rec && rec.state === "done"));
+    }, 250);
+  });
+}
 function coreAnswer(req, who, cfg, lm) {
+  const chatId = view.id, tu = lm ? meshTuneFor(lm) : null;
+  let pre = Promise.resolve(false);
+  /* the server was restarted (no chat in its slot) and this chat was saved before: restore it first */
+  if (lm && tu && slotsOn(tu) && !X.slotChat && X.slotSaved && X.slotSaved[slotFile(lm, chatId)]) pre = slotCall(lm, "restore", chatId);
+  return pre.then(function () { if (lm) { X.slotChat = chatId; saveX(); } return coreAnswerNow(req, who, cfg, lm); });
+}
+function coreAnswerNow(req, who, cfg, lm) {
   const id = "a" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const base = /^http:\/\/(127\.0\.0\.1|localhost):\d+/.test(req.baseUrl || "") ? String(req.baseUrl).replace(/\/+$/, "") : "http://127.0.0.1:8080/v1";
   const n = lm ? Number(meshTuneFor(lm).n) || 0 : 0;
@@ -2130,7 +2163,7 @@ function meshTuneFor(m) {
   const d = meshTune(), t = (m && m.tune) || {};
   const v = function (k, def) { return t[k] === undefined || t[k] === "" ? def : t[k]; };
   return { backend: v("backend", "gpu"), threads: Number(v("threads", d.threads)) || 2, ngl: Number(v("ngl", d.ngl)), ctx: Number(v("ctx", d.ctx)) || 8192,
-    b: v("b", ""), ub: v("ub", ""), fa: v("fa", "auto"), ctk: v("ctk", "f16"), n: v("n", d.n), think: v("think", d.think) === true || v("think", d.think) === "true", extra: v("extra", ""), sme: v("sme", "") === "on", adv: ADV_KEYS.reduce(function (o, k) { o[k] = String(v(k, "")); return o; }, {}), cores: (String(v("cores", "")).replace(/\s+/g, "").match(/^\d+(-\d+)?(,\d+(-\d+)?)*/) || [""])[0] };
+    b: v("b", ""), ub: v("ub", ""), fa: v("fa", "auto"), ctk: v("ctk", "f16"), n: v("n", d.n), think: v("think", d.think) === true || v("think", d.think) === "true", extra: v("extra", ""), sme: smeMode(v("sme", "")), adv: ADV_KEYS.reduce(function (o, k) { o[k] = String(v(k, "")); return o; }, {}), cores: (String(v("cores", "")).replace(/\s+/g, "").match(/^\d+(-\d+)?(,\d+(-\d+)?)*/) || [""])[0] };
 }
 /* GPU layers for the chosen backend. CPU+GPU: the number typed; if none (or 99), half of the model's layers. */
 function meshNgl(m, tu) {
@@ -2205,7 +2238,11 @@ function sq(v) { return "'" + String(v).replace(/'/g, "'\\''") + "'"; }
    turned into exactly one flag; anything else is ignored */
 const ADV_KEYS = ["mlock", "mmap", "ncmoe", "prio", "poll", "nkvo", "creuse", "temp", "topk", "topp", "minp", "rep", "draft", "dmax",
   /* 3.0.00 (Tweaks › llama.cpp): threads and placement, devices and tensors, memory layout, RoPE, the rest of sampling, server */
-  "tb", "cpumask", "cpustrict", "dev", "ot", "swafull", "kvu", "nopoff", "ropes", "ropefb", "ropefs", "seed", "typ", "pres", "freq", "miro", "dry", "xtc", "thttp"];
+  "tb", "cpumask", "cpustrict", "dev", "ot", "swafull", "kvu", "nopoff", "ropes", "ropefb", "ropefs", "seed", "typ", "pres", "freq", "miro", "dry", "xtc", "thttp",
+  /* 3.0.00 speed: speculative decoding (method, n-gram sizes), the prompt cache in RAM, chats kept on disk, MoE experts */
+  "spec", "ngn", "ngm", "cram", "slots", "slotcap", "moe"];
+/* these go in their own groups of the start script (SPEC, MEM), so a llama-server that refuses one drops only its group */
+const SPEC_KEYS = ["spec", "draft", "dmax", "ngn", "ngm"], MEM_KEYS = ["cram", "slots", "slotcap", "moe"];
 const ADV_FLAGS = {
   mlock: [/^on$/, function () { return "--mlock"; }], mmap: [/^off$/, function () { return "--no-mmap"; }],
   ncmoe: [/^\d{1,3}$/, function (v) { return "--n-cpu-moe " + v; }], prio: [/^[0-3]$/, function (v) { return "--prio " + v; }],
@@ -2214,7 +2251,12 @@ const ADV_FLAGS = {
   temp: [/^\d(\.\d{1,2})?$/, function (v) { return "--temp " + v; }], topk: [/^\d{1,3}$/, function (v) { return "--top-k " + v; }],
   topp: [/^(0(\.\d{1,3})?|1(\.0+)?)$/, function (v) { return "--top-p " + v; }], minp: [/^(0(\.\d{1,3})?|1(\.0+)?)$/, function (v) { return "--min-p " + v; }],
   rep: [/^\d(\.\d{1,2})?$/, function (v) { return "--repeat-penalty " + v; }],
-  draft: [/^[\w.\/~-]+\.gguf$/i, function (v) { return "-md " + sq(meshPath(v)); }], dmax: [/^\d{1,2}$/, function (v) { return "--draft-max " + v; }],
+  /* upstream renamed --draft-max to --spec-draft-n-max (the old name now stops the server); specOpts builds both */
+  draft: [/^[\w.\/~-]+\.gguf$/i, function (v) { return "-md " + sq(meshPath(v)); }], dmax: [/^\d{1,2}$/, function (v) { return "--spec-draft-n-max " + v; }],
+  spec: [/^(auto|mtp|ngram|draft|off)$/, function (v) { return v; }], ngn: [/^\d{1,2}$/, function (v) { return "--spec-ngram-simple-size-n " + v; }],
+  ngm: [/^\d{1,2}$/, function (v) { return "--spec-ngram-simple-size-m " + v; }],
+  cram: [/^-?\d{1,5}$/, function (v) { return "--cache-ram " + v; }], slots: [/^(on|off)$/, function (v) { return v; }],
+  slotcap: [/^\d{2,5}$/, function (v) { return v; }], moe: [/^(auto|off)$/, function (v) { return v; }],
   tb: [/^\d{1,2}$/, function (v) { return "-tb " + v; }], cpumask: [/^0x[0-9a-f]{1,16}$/i, function (v) { return "-C " + v; }], cpustrict: [/^on$/, function () { return "--cpu-strict 1"; }],
   dev: [/^(none|[A-Za-z]{3,12}\d{0,2}(,[A-Za-z]{3,12}\d{0,2}){0,3})$/, function (v) { return "--device " + v; }],
   /* a tensor override: a name pattern and where it lives (MoE experts on the CPU: exps=CPU); the script turns off globbing */
@@ -2234,13 +2276,66 @@ function llamaEnv(tu) {
   return 'set -f\n[ -f $HOME/.meridian/use_build ] && [ -x $HOME/.meridian/bin/llama-server ] && export PATH="$HOME/.meridian/bin:$PATH" LD_LIBRARY_PATH="$HOME/.meridian/bin${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"\n'
     + '[ -s $HOME/.meridian/vk_icd ] && export VK_ICD_FILENAMES="$(cat $HOME/.meridian/vk_icd)"\n'
     + '[ -f $HOME/.meridian/env ] && . $HOME/.meridian/env\n'
-    + (tu && tu.sme ? 'export GGML_KLEIDIAI_SME=1\n' : '');
+    + smeEnv(tu);
+}
+/* 3.0.00 SME2: llama.cpp reads GGML_KLEIDIAI_SME as a thread cap (unset = auto-detect, 0 = off, N = at most N threads).
+   The old switch wrote 1, which held SME2 to one thread: Auto leaves it unset (and drops a stale 1 from Drivers' env). */
+function smeMode(v) { v = String(v == null ? "" : v); return v === "off" ? "off" : /^[1-8]$/.test(v) ? v : "auto"; }
+function smeEnv(tu) {
+  const s = tu ? smeMode(tu.sme) : "auto";
+  return s === "off" ? 'export GGML_KLEIDIAI_SME=0\n' : s === "auto" ? '[ "$GGML_KLEIDIAI_SME" = 1 ] && unset GGML_KLEIDIAI_SME\n' : 'export GGML_KLEIDIAI_SME=' + s + '\n';
+}
+const advOk = function (tu, k) { const v = tu.adv && tu.adv[k]; return !!(v && ADV_FLAGS[k] && ADV_FLAGS[k][0].test(v)); };
+/* 3.0.00 a draft model for speculative decoding: the one typed, else the smallest model of the same family on the phone
+   (the same name with a size of 1.5B or less, e.g. <family>-0.8B for <family>-4B). llama-server refuses a draft whose
+   vocabulary differs by more than 128 tokens, so when both files were read the vocabularies must match. */
+function familyOf(file) { const k = adapterBaseKey(file), s = k.match(/[-_.](\d+(?:\.\d+)?)b$/); return s ? { fam: k.slice(0, s.index), size: Number(s[1]) } : null; }
+function draftFor(m, tu) {
+  tu = tu || meshTuneFor(m);
+  if (advOk(tu, "draft")) return { file: meshPath(tu.adv.draft), bytes: 0, typed: true };
+  const me = familyOf(m && m.file);
+  if (!me || me.size <= 1.5) return null;
+  const vocab = m.meta && m.meta.vocab;
+  const fits = function (path, meta) { const o = familyOf(path); return !!o && o.fam === me.fam && o.size <= 1.5 && o.size < me.size && !/\.lora\.gguf$/i.test(path) && !/mmproj/i.test(path) && !(vocab && meta && meta.vocab && Math.abs(meta.vocab - vocab) > 128); };
+  const inList = meshModels().filter(function (d) { return d !== m && fits(String(d.file || ""), d.meta); }).sort(function (a, b) { return (a.bytes || 9e9) - (b.bytes || 9e9); })[0];
+  if (inList) return { file: meshPath(inList.file), bytes: inList.bytes || 0, meta: inList.meta };
+  const found = ((X.mesh.scan && X.mesh.scan.list) || []).filter(function (s) { return fits(String(s.path || "")); }).sort(function (a, b) { return (a.bytes || 9e9) - (b.bytes || 9e9); })[0];
+  return found ? { file: found.path, bytes: found.bytes || 0 } : null;
+}
+/* the speculative part of the start script: SPEC (current llama.cpp names), SPECOLD (builds before the rename: a draft model
+   and --draft-max only). Auto (the default): the MTP head when the model file carries one (found in the script), else a
+   matching draft model, plus n-gram drafting on top; nothing for this is left on when the owner picks Off. */
+function specOpts(m, tu) {
+  tu = tu || meshTuneFor(m);
+  const mode = advOk(tu, "spec") ? tu.adv.spec : "auto";
+  if (mode === "off") return { mode: mode, sh: 'SPEC=""; SPECOLD=""; SPECT=off\n' };
+  const d = mode === "auto" || mode === "draft" ? draftFor(m, tu) : null;
+  const nmax = advOk(tu, "dmax") ? tu.adv.dmax : "3";
+  const ng = (advOk(tu, "ngn") ? " " + ADV_FLAGS.ngn[1](tu.adv.ngn) : "") + (advOk(tu, "ngm") ? " " + ADV_FLAGS.ngm[1](tu.adv.ngm) : "");
+  return { mode: mode, draft: d, sh: 'SPEC=""; SPECOLD=""; SPECT=""; MD=""; DR=' + sq(d ? d.file : "") + '\n'
+    + (mode === "auto" || mode === "mtp" ? '[ "$MTPN" -gt 0 ] 2>/dev/null && SPECT=draft-mtp\n' : '')
+    + (mode === "mtp" ? '[ -z "$SPECT" ] && echo "NOTE this model file has no MTP head; speculative decoding is off for it"\n' : '')
+    + (d ? '[ -z "$SPECT" ] && [ -n "$DR" ] && [ -f "$DR" ] && { SPECT=draft-simple; MD="-md $DR"; SPECOLD="-md $DR --draft-max ' + nmax + '"; }\n' : '')
+    + (mode === "auto" || mode === "ngram" ? 'SPECT="${SPECT:+$SPECT,}ngram-simple"\n' : '')
+    + '[ -n "$SPECT" ] && SPEC="--spec-type $SPECT $MD"; case "$SPECT" in *draft-*) SPEC="$SPEC --spec-draft-n-max ' + nmax + '";; esac\n'
+    + (ng ? 'case "$SPECT" in *ngram*) SPEC="$SPEC' + ng + '";; esac\n' : '') };
+}
+/* memory: the prompt cache in RAM (--cache-ram, a phone-sized 2048 MiB unless the owner sets it), chats kept on disk
+   (--slot-save-path, oldest dropped past the disk cap), and MoE experts left in mapped memory that can stream from storage
+   (--cpu-moe) when a MoE model runs on the GPU and no expert placement was set by hand */
+function slotsOn(tu) { return !(tu && tu.adv && tu.adv.slots === "off"); }
+function memOpts(m, tu) {
+  tu = tu || meshTuneFor(m);
+  const cram = advOk(tu, "cram") ? tu.adv.cram : "2048", cap = advOk(tu, "slotcap") ? Number(tu.adv.slotcap) : 2048;
+  const moeAuto = !(tu.adv && tu.adv.moe === "off") && !advOk(tu, "ncmoe") && !advOk(tu, "ot");
+  return 'MEM="--cache-ram ' + cram + '"\n'
+    + (slotsOn(tu) ? 'S="$HOME/.meridian/slots"; mkdir -p "$S"; MEM="$MEM --slot-save-path $S"; ls -1t "$S" 2>/dev/null | { T=0; while IFS= read -r f; do z=$(stat -c %s "$S/$f" 2>/dev/null || echo 0); T=$((T+z)); [ $T -gt ' + (cap * 1048576) + ' ] && rm -f "$S/$f"; done; }\n' : '')
+    + (moeAuto ? '[ "$MOEN" -gt 0 ] 2>/dev/null && [ "$NGL" != 0 ] && { MEM="$MEM --cpu-moe"; echo "MOE experts in mapped memory (--cpu-moe)"; }\n' : '');
 }
 function meshOpts(tu) {
   const o = ["-np 1"];
-  const okAdv = function (k) { const v = tu.adv && tu.adv[k]; return !!(v && ADV_FLAGS[k][0].test(v)); };
-  /* draft tokens mean nothing without a draft model: llama-server would ignore --draft-max, so it is left out */
-  ADV_KEYS.forEach(function (k) { if (okAdv(k) && !(k === "dmax" && !okAdv("draft"))) o.push(ADV_FLAGS[k][1](tu.adv[k])); });
+  const okAdv = function (k) { return advOk(tu, k); };
+  ADV_KEYS.forEach(function (k) { if (okAdv(k) && SPEC_KEYS.indexOf(k) < 0 && MEM_KEYS.indexOf(k) < 0) o.push(ADV_FLAGS[k][1](tu.adv[k])); });
   if (/^\d+$/.test(String(tu.b))) o.push("-b " + tu.b);
   if (/^\d+$/.test(String(tu.ub))) o.push("-ub " + tu.ub);
   const qkv = tu.ctk && tu.ctk !== "f16";
@@ -2267,7 +2362,8 @@ function killPort(port, sig) { return 'for p in $(pgrep -x llama-server); do tr 
 const ADAPTER_SLOTS = (window.MeridianAdapters && MeridianAdapters.SLOTS) || {};
 /* 3.0.00: an uploader's prefix is dropped too (an <org>_ before the model name marks the same base as the file without it),
    so the same adapters load whichever copy of the base is picked */
-function adapterBaseKey(file) { return String(file || "").replace(/^.*\//, "").replace(/\.gguf$/i, "").replace(/[-_.](i?q\d[\w]*|f16|bf16|f32)$/i, "").toLowerCase().replace(/^[a-z0-9-]+_(?=[a-z])/, ""); }
+/* 3.0.00: an "-MTP" in the name (the same base with its multi-token-prediction head kept) is the same base too */
+function adapterBaseKey(file) { return String(file || "").replace(/^.*\//, "").replace(/\.gguf$/i, "").replace(/[-_.](i?q\d[\w]*|f16|bf16|f32)$/i, "").toLowerCase().replace(/^[a-z0-9-]+_(?=[a-z])/, "").replace(/[-_.]mtp$/, ""); }
 /* the base part of an adapter file: <base>.<slot>.lora.gguf -> <base> */
 function adapterOwner(file) { return String(file || "").replace(/^.*\//, "").replace(/\.[a-z][a-z-]*\.lora\.gguf$/i, ""); }
 /* the adapters found by the last full scan for this base, in a fixed order (the order the server gets them) */
@@ -2398,6 +2494,9 @@ function meshScript(m, o) {
   const kill = o.kill || (anyRoleUp() ? killPort(MAIN_PORT) : 'pkill -x llama-server; ');
   return 'F=' + sq(meshPath(m.file)) + '\n'
     + '[ -f "$F" ] || { echo "MISSING $F"; exit 3; }\n'
+    /* 3.0.00 the file itself says what it can do: an MTP head (nextn tensors) and MoE experts (*_exps tensors) */
+    + 'HD=$(head -c 64000000 "$F" 2>/dev/null | grep -a -o -E "nextn\\.eh_proj|ffn_(gate|up)_exps" | sort -u | tr "\\n" " "); case "$HD" in *nextn*) MTPN=1;; *) MTPN=0;; esac; case "$HD" in *_exps*) MOEN=1;; *) MOEN=0;; esac\n'
+    + (port === MAIN_PORT && !o.kill ? slotSaveBeforeKill() : '')
     + meshTs(tu)
     + (m.mmproj && !o.noMm ? 'MM=' + sq(meshPath(m.mmproj)) + '; [ -f "$MM" ] && MMF="--mmproj $MM" || MMF=""\n' : 'MMF=""\n')
     + 'termux-wake-lock 2>/dev/null; ' + kill + 'sleep 1; mkdir -p ~/.meridian; L=' + (o.log || '~/.meridian/llama-server.log') + '\n'
@@ -2406,7 +2505,8 @@ function meshScript(m, o) {
       ? 'LORA=""; for A in ' + ad.map(function (a) { return sq(a.file); }).join(" ") + '; do [ -f "$A" ] && LORA="${LORA:+$LORA,}$A" || echo "LORA_ABSENT $A"; done; LF=""; [ -n "$LORA" ] && LF="--lora-init-without-apply --lora $LORA"\n'
       : 'LF=""\n'; })()
     + 'NGL=' + ngl + '; BK=' + (ngl === 0 ? "cpu" : tu.backend === "hybrid" ? "cpu+gpu" : "gpu") + '; AUTO=' + (tu.backend === "auto" ? 1 : 0) + '; THINK="' + (tu.think ? '' : '--reasoning-budget 0') + '"; OPT="' + meshOpts(tu).replace(/"/g, "") + '"\n'
-    + 'start() { setsid nohup $TS llama-server -m "$F" $MMF $LF -ngl $NGL -t ' + tu.threads + ' -c ' + tu.ctx + ' --jinja $THINK $OPT --host 127.0.0.1 --port ' + port + ' > $L 2>&1 < /dev/null & P=$!; }\n'
+    + specOpts(m, tu).sh + memOpts(m, tu)
+    + 'start() { setsid nohup $TS llama-server -m "$F" $MMF $LF -ngl $NGL -t ' + tu.threads + ' -c ' + tu.ctx + ' --jinja $THINK $OPT $SPEC $MEM --host 127.0.0.1 --port ' + port + ' > $L 2>&1 < /dev/null & P=$!; }\n'
     /* every loaded adapter at global scale 0 right after the start (ids are the load order 0..n-1): some llama-server
        builds ignore --lora-init-without-apply, and a request without "lora" (Chat restarted while the server ran, so it
        has no ids) would run them all at 1. A request's own "lora" still overrides this. */
@@ -2414,17 +2514,24 @@ function meshScript(m, o) {
     + 'while :; do\n'
     + '  start; i=0\n'
     + '  while [ $i -lt 170 ]; do\n'
-    + '    curl -s -m 2 http://127.0.0.1:' + port + '/health 2>/dev/null | grep -q ok && { echo READY; [ -n "$LF" ] && zl; [ -n "$LF" ] && echo "LORA_IDS $(curl -s -m 3 http://127.0.0.1:' + port + '/lora-adapters 2>/dev/null | tr -d "\\n")"; echo "BACKEND $BK"; N=$(curl -s -m 3 http://127.0.0.1:' + port + '/props 2>/dev/null | grep -o "n_ctx.:[0-9]*" | head -1 | grep -o "[0-9]*$"); [ -n "$N" ] && echo "NCTX $N"; exit 0; }\n'
+    + '    curl -s -m 2 http://127.0.0.1:' + port + '/health 2>/dev/null | grep -q ok && { echo READY; [ -n "$LF" ] && zl; [ -n "$LF" ] && echo "LORA_IDS $(curl -s -m 3 http://127.0.0.1:' + port + '/lora-adapters 2>/dev/null | tr -d "\\n")"; echo "BACKEND $BK"; echo "SPEC ${SPECT:-off}"; echo "MTP $MTPN"; V=$(grep -m1 -i "matrix cores" $L | sed "s/.*matrix cores/matrix cores/"); [ -n "$V" ] && echo "VKINFO $V"; N=$(curl -s -m 3 http://127.0.0.1:' + port + '/props 2>/dev/null | grep -o "n_ctx.:[0-9]*" | head -1 | grep -o "[0-9]*$"); [ -n "$N" ] && echo "NCTX $N"; exit 0; }\n'
     + '    kill -0 $P 2>/dev/null || break\n'
     + '    sleep 1; i=$((i+1))\n'
     + '  done\n'
     + '  [ $i -ge 170 ] && break\n'
+    /* 3.0.00 optional groups go first, one at a time, before the adapters are blamed: speculative decoding (a build from
+       before the rename gets its old draft flags), then the cache and disk options; the rest of the options stay */
+    + '  if [ -n "$SPEC" ] && grep -qiE "unknown argument|invalid argument|unrecognized|invalid value|error while handling argument|has been removed|speculative|draft|mtp|ngram" $L; then\n'
+    + '    if [ -n "$SPECOLD" ] && [ "$SPEC" != "$SPECOLD" ]; then SPEC="$SPECOLD"; echo "NOTE this llama-server is older than the speculative options; used its draft-model flags"; else SPEC=""; SPECT=off; echo "NOTE speculative decoding did not start with this llama-server or model; started without it (newer llama.cpp: Tweaks, Build)"; fi\n'
+    + '    continue\n'
+    + '  fi\n'
+    + '  if [ -n "$MEM" ] && grep -qiE "unknown argument|invalid argument|unrecognized|error while handling argument|cache-ram|slot-save|cpu-moe" $L; then MEM=""; echo "NOTE this llama-server does not know the cache or disk options; started without them"; continue; fi\n'
     + '  if [ -n "$LF" ]; then LF=""; echo "NOTE the adapters did not load (another base or a bad file); started without them"; continue; fi\n'
     + '  if grep -q "requires flash_attn" $L; then\n'
     + '    case "$OPT" in *"-fa on"*) OPT=$(echo "$OPT" | sed -E "s/-ct[kv] [a-z0-9_]+//g"); echo "NOTE flash attention did not help; started with the f16 KV cache";; *) OPT="$(echo "$OPT" | sed -E "s/-fa [a-z]+//") -fa on"; echo "NOTE the quantized KV cache needs flash attention; turned it on";; esac\n'
     + '    continue\n'
     + '  fi\n'
-    + '  if grep -qiE "unknown argument|invalid argument|unrecognized|invalid value" $L; then\n'
+    + '  if grep -qiE "unknown argument|invalid argument|unrecognized|invalid value|error while handling argument|has been removed" $L; then\n'
     + '    if [ -n "$THINK" ]; then THINK=""; continue; fi\n'
     + '    if [ -n "$OPT" ]; then OPT=""; echo "NOTE this llama-server does not know some options; started without them"; continue; fi\n'
     + '  fi\n'
@@ -2596,6 +2703,12 @@ function meshLoad(m) {
       if (!st || !st.done) jobGiveUp();
       const out = st && st.done ? String(st.out || "") : "";
       if (/READY/.test(out)) { m.loraIds = null; const li = out.match(/LORA_IDS (\[.*\])/); if (li) { try { const ids = {}; JSON.parse(li[1]).forEach(function (a) { if (a && a.path != null) ids[a.path] = a.id; }); m.loraIds = Object.keys(ids).length ? ids : null; } catch (e) { } }
+        /* 3.0.00: what the server runs with: speculative decoding (method or off), the file's MTP head, the GPU's matrix cores;
+           a chat saved before the restart can come back from disk, the new server's slot is empty */
+        const sp = out.match(/SPEC (\S+)/), mt = out.match(/MTP (\d)/), vk = out.match(/VKINFO ([^\n]*)/);
+        m.specOn = sp ? sp[1] : ""; m.mtp = mt ? Number(mt[1]) : -1; m.vkinfo = vk ? vk[1].slice(0, 120) : (m.vkinfo || ""); m.moeOn = /MOE experts/.test(out);
+        if (/SLOT_SAVED/.test(out) && X.slotPending) { X.slotSaved = X.slotSaved || {}; X.slotSaved[X.slotPending] = Date.now(); const ks = Object.keys(X.slotSaved).sort(function (a, b) { return X.slotSaved[b] - X.slotSaved[a]; }); ks.slice(50).forEach(function (k) { delete X.slotSaved[k]; }); }
+        X.slotChat = ""; X.slotPending = "";
         const nc = out.match(/NCTX (\d+)/); m.nctx = nc ? Number(nc[1]) : 0; m.ctxAsked = meshTuneFor(m).ctx; m.sig = tuneSig(meshTuneFor(m)); X.mesh.loaded = m.id; m.missing = false; m.ran = /BACKEND cpu\+gpu/.test(out) ? "CPU+GPU" : /BACKEND cpu/.test(out) ? "CPU" : "GPU"; m.note = (out.match(/NOTE ([^\n]*)/) || [])[1] || ""; saveX(); resolve({ ok: true }); return; }
       X.mesh.loaded = ""; saveX();
       if (/MISSING/.test(out) && OLD_BUILTIN.indexOf(m.id) >= 0) { X.mesh.models = X.mesh.models.filter(function (x) { return x !== m; }); saveX(); resolve({ ok: false, missing: true, msg: m.name + " was a built-in example and its file is not on the phone, so it was removed from the list." }); }
@@ -2945,7 +3058,12 @@ function ggufMeta(b64) {
   return { arch: arch, layers: Number(g("block_count")) || 0, nEmb: nEmb, nHead: nHead, nKv: Number(g("attention.head_count_kv")) || nHead,
     kDim: Number(g("attention.key_length")) || (nHead ? nEmb / nHead : 0), vDim: Number(g("attention.value_length")) || (nHead ? nEmb / nHead : 0), trainCtx: Number(g("context_length")) || 0,
     sizeLabel: String(meta["general.size_label"] || ""), ffn: Number(g("feed_forward_length")) || 0, experts: Number(g("expert_count")) || 0, expertsUsed: Number(g("expert_used_count")) || 0,
-    vocab: Number(meta["tokenizer.ggml.tokens#n"]) || 0, fname: String(meta["general.name"] || "") };
+    vocab: Number(meta["tokenizer.ggml.tokens#n"]) || 0, fname: String(meta["general.name"] || ""),
+    /* 3.0.00 (v 2): hybrid models keep a KV cache only on every Nth layer and a fixed recurrent state on the rest;
+       nextn = the MTP head (multi-token prediction) the file carries, 0 = none */
+    v: 2, fullAttn: Number(g("full_attention_interval")) || 0, nextn: Number(g("nextn_predict_layers")) || 0,
+    ssmConv: Number(g("ssm.conv_kernel")) || 0, ssmState: Number(g("ssm.state_size")) || 0, ssmGroups: Number(g("ssm.group_count")) || 0,
+    ssmInner: Number(g("ssm.inner_size")) || 0, ssmRank: Number(g("ssm.time_step_rank")) || 0 };
 }
 /* parameters in billions: the size label inside the file, else counted from its shapes, else from the file size and quant */
 var BPW = [[/IQ1_S/i, 1.6], [/IQ1_M/i, 1.8], [/IQ2_XXS/i, 2.1], [/IQ2_XS/i, 2.3], [/IQ2_S|IQ2_M/i, 2.6], [/Q2_K/i, 3.0], [/IQ3_XXS/i, 3.1], [/IQ3_XS|IQ3_S|IQ3_M/i, 3.5], [/Q3_K_S/i, 3.5], [/Q3_K_M/i, 3.9], [/Q3_K_L/i, 4.3], [/IQ4_XS/i, 4.3], [/IQ4_NL|Q4_0/i, 4.55], [/Q4_K_S|Q4_1/i, 4.6], [/Q4_K_M/i, 4.9], [/Q5_0|Q5_K_S/i, 5.55], [/Q5_K_M|Q5_1/i, 5.7], [/Q6_K/i, 6.6], [/Q8_0/i, 8.5], [/BF16|F16|FP16/i, 16], [/F32/i, 32]];
@@ -2964,14 +3082,30 @@ function paramsFromMeta(meta, m) {
   if (m && m.bytes) return { p: Math.round(m.bytes * 8 / bpwOf(m.file || "") / 1e8) / 10, src: "from the file size" };
   return null;
 }
+/* 3.0.00 layers that keep a KV cache: a hybrid model (full attention on every Nth layer, a recurrent state on the rest) only
+   those; 2.x counted every layer, about 4x too much for such a model with N = 4 */
+function kvLayers(meta) { return meta.fullAttn > 1 ? Math.ceil(meta.layers / meta.fullAttn) : meta.layers; }
+/* the fixed recurrent state of the other layers (f32): the delta-rule state plus the short convolution's state */
+function recurrentBytes(meta) {
+  if (!(meta && meta.fullAttn > 1 && meta.ssmInner && meta.ssmState)) return 0;
+  const n = meta.layers - kvLayers(meta), conv = Math.max(0, (meta.ssmConv || 4) - 1) * (meta.ssmInner + 2 * (meta.ssmGroups || 1) * meta.ssmState);
+  return n * (meta.ssmInner * meta.ssmState + conv) * 4;
+}
 function fitEstimate(m, ctx, ctk) {
-  const meta = m.meta, pb = paramsOf(m), w = m.bytes || pb * 0.62e9;
+  const meta = m.meta, pb = paramsOf(m), w = m.bytes || pb * 0.62e9, kb = KVB[ctk] || 2;
   let perTok;
-  if (meta && meta.layers && meta.nKv && meta.kDim) perTok = meta.layers * meta.nKv * (meta.kDim + meta.vDim);
+  if (meta && meta.layers && meta.nKv && meta.kDim) perTok = kvLayers(meta) * meta.nKv * (meta.kDim + meta.vDim);
   else { const L = pb <= 1 ? 28 : pb <= 2.5 ? 28 : pb <= 5 ? 36 : pb <= 10 ? 40 : pb <= 35 ? 64 : 80; perTok = L * 8 * 128 * 2; }
-  const kv = perTok * ctx * (KVB[ctk] || 2);
+  const kv = perTok * ctx * kb, rec = recurrentBytes(meta);
   const work = 300e6 + ctx * ((meta && meta.nEmb) || 3072) * 4 * 2;
-  return { need: w + kv + work, kv: kv, exact: !!(meta && meta.layers) };
+  /* speculative decoding: the MTP head's own KV layer and buffer, or a draft model (its file and its KV) */
+  const tu = meshTuneFor(m), sp = advOk(tu, "spec") ? tu.adv.spec : "auto";
+  let extra = 0;
+  if (sp !== "off" && sp !== "ngram") {
+    if ((m.mtp > 0 || (meta && meta.nextn > 0)) && sp !== "draft") extra = (meta && meta.nKv ? meta.nKv * (meta.kDim + meta.vDim) : 2048) * ctx * kb + 64e6;
+    else { const d = sp !== "mtp" ? draftFor(m, tu) : null; if (d) { const dm = d.meta; extra = (d.bytes || 0.53e9) + (dm && dm.layers && dm.nKv ? kvLayers(dm) * dm.nKv * (dm.kDim + dm.vDim) : 6 * 2 * 512) * ctx * kb + 64e6; } }
+  }
+  return { need: w + kv + rec + work + extra, kv: kv, rec: rec, spec: extra, exact: !!(meta && meta.layers) };
 }
 function fitBackendName(m) { const tu = meshTuneFor(m), b = tu.backend; return b === "cpu" ? "CPU" : b === "auto" ? "Vulkan, CPU if it fails" : b === "hybrid" ? "CPU+GPU, " + meshNgl(m, tu) + " layers on GPU" : "Vulkan"; }
 /* ---- speed test: parse llama-bench into numbers ---- */
@@ -3104,7 +3238,7 @@ function fitBody() {
       const st2 = !avail ? ["", "—"] : e.need <= avail * 0.85 ? ["ok", "Fits"] : e.need <= avail ? ["warn", "Tight"] : ["bad", "Too big"];
       const tested = store.find(function (x) { return x.file === meshPath(m.file) && x.ctx === c && x.ctk === ctk && x.ok; });
       const fail = !tested && store.find(function (x) { return x.file === meshPath(m.file) && x.ctx === c && x.ctk === ctk && !x.ok; });
-      h += '<div class="x-memrow"><span><b>' + (c / 1024) + 'k context · ' + esc(ctk) + ' cache · ' + esc(tested ? tested.backend : be) + '</b><small>' + (e.need / 1073741824).toFixed(2) + ' GB needed (model ' + ((m.bytes || paramsOf(m) * 0.62e9) / 1073741824).toFixed(1) + (m.bytes ? '' : ' est.') + ' + KV ' + (e.kv / 1073741824).toFixed(2) + ')' + (e.exact ? "" : " · rough") + ' · ' + st2[1]
+      h += '<div class="x-memrow"><span><b>' + (c / 1024) + 'k context · ' + esc(ctk) + ' cache · ' + esc(tested ? tested.backend : be) + '</b><small>' + (e.need / 1073741824).toFixed(2) + ' GB needed (model ' + ((m.bytes || paramsOf(m) * 0.62e9) / 1073741824).toFixed(1) + (m.bytes ? '' : ' est.') + ' + KV ' + (e.kv / 1073741824).toFixed(2) + (e.rec ? ' + state ' + (e.rec / 1073741824).toFixed(2) : '') + (e.spec ? ' + speculative ' + (e.spec / 1073741824).toFixed(2) : '') + ')' + (e.exact ? (m.meta && !m.meta.v ? " · read the details again for this model type" : "") : " · rough") + ' · ' + st2[1]
         + (tested ? '<br><b>Tested on this phone</b> ' + esc(tested.date) + ': ' + tested.tg + ' t/s · prompt ' + tested.pp + ' t/s · peak ' + (tested.peakMB / 1024).toFixed(2) + ' GB · ' + tested.promptN + ' tokens' : fail ? '<br>Test did not pass: ' + esc(fail.why || "") : '<br>Estimated') + '</small></span>'
         + '<span class="x-mini"><button type="button" data-xfittest="' + i + '|' + c + '|' + ctk + '"' + (fitUi.busy ? " disabled" : "") + '>' + (fitUi.busy === i + "|" + c ? "Testing…" : tested ? "Test again" : "Test") + '</button></span></div>';
     });
@@ -3127,6 +3261,85 @@ function fitReadMeta(m) {
     saveX(); paint();
   });
 }
+/* a start script that goes on after the server is up (tests): the ready line, whatever it prints (adapters, speculative,
+   context), becomes "carry on". 3.0.00: 2.x matched only the old ready line, so after the adapters came the tests stopped
+   at READY and never ran their request. */
+function srvThen(sc) { return sc.replace(/echo READY;.*?exit 0;/, "OKSRV=1; break 2;").replace(/echo FAIL; tail -12 \$L; exit 1$/, '[ "$OKSRV" = 1 ] || { echo FAIL; tail -12 $L; exit 1; }'); }
+/* 3.0.00 speculative decoding, measured on this phone: the same prompt with it (the chosen method) and without, writing speed
+   and how many drafted tokens the model kept. Slower with it: Chat says so with the numbers; it never turns it off itself. */
+function specParse(o) {
+  const r = {};
+  String(o || "").split("\n").forEach(function (l) {
+    const q = l.match(/^SPT\|(on|off)\|([\d.]*)\|(\d*)\|(\d*)\|(\S*)/); if (!q) return;
+    r[q[1]] = { tps: Math.round((Number(q[2]) || 0) * 10) / 10, dn: Number(q[3]) || 0, da: Number(q[4]) || 0, how: q[5] || "" };
+  });
+  return r.on && r.off && r.on.tps && r.off.tps ? r : null;
+}
+function specVerdict(t) {
+  if (!t) return "";
+  const acc = t.on.dn ? Math.round(100 * t.on.da / t.on.dn) : 0, x = t.off.tps ? t.on.tps / t.off.tps : 0;
+  return "With " + (t.on.how || "speculative decoding") + ": " + t.on.tps + " tok/s, without: " + t.off.tps + " tok/s (" + x.toFixed(2) + "x" + (t.on.dn ? ", " + acc + "% of drafted tokens kept" : "") + ")."
+    + (x < 0.97 ? " Slower on this phone: Off is recommended (Method, Off)." : x > 1.03 ? " Faster on this phone." : " About the same on this phone.");
+}
+let specBusy = false;
+function specTest(m) {
+  if (busy || specBusy || fitUi.busy || benchBusy) { toast("Wait for the current job"); return Promise.resolve(false); }
+  specBusy = true; paint();
+  const tu = meshTuneFor(m), on = Object.assign({}, m.tune || {}, { spec: advOk(tu, "spec") && tu.adv.spec !== "off" ? tu.adv.spec : "auto", n: "" }), off = Object.assign({}, m.tune || {}, { spec: "off", n: "" });
+  const req = 'P="Write a Python function that reads a CSV file of orders with the columns id, customer, amount and date, groups the orders by customer, and returns a list of customers sorted by their total amount. Then explain each step of the function."\n'
+    + 'printf \'{"prompt":"%s","n_predict":160,"cache_prompt":false,"temperature":0}\' "$P" > ~/.meridian/spec-req.json\n'
+    + 'R=$(curl -s -m 400 http://127.0.0.1:8080/completion -H "Content-Type: application/json" -d @$HOME/.meridian/spec-req.json)\n';
+  const line = function (tag) { return 'echo "SPT|' + tag + '|$(echo "$R" | grep -o \'"predicted_per_second":[0-9.]*\' | head -1 | cut -d: -f2)|$(echo "$R" | grep -o \'"draft_n":[0-9]*\' | head -1 | tr -dc 0-9)|$(echo "$R" | grep -o \'"draft_n_accepted":[0-9]*\' | head -1 | tr -dc 0-9)|${SPECT:-off}"\n'; };
+  const run = function (t, tag) { return '(\n' + srvThen(meshScript(Object.assign({}, m, { tune: t }), { kill: 'pkill -x llama-server; ' })) + '\n' + req + line(tag) + ')\n'; };
+  X.mesh.loaded = ""; rolesDown(); saveX();
+  return termuxRun(wakeWrite() + run(on, "on") + run(off, "off") + 'pkill -x llama-server; true', 1800).then(function (r) {
+    specBusy = false;
+    const t = specParse(r.out);
+    m.specTest = t ? Object.assign(t, { at: Date.now() }) : { err: "The test did not finish: " + String(r.out || "").split("\n").filter(Boolean).slice(-2).join(" ").slice(0, 160) };
+    saveX(); paint(); return !!t;
+  });
+}
+/* 3.0.00 the thread count that writes fastest and the one that reads the prompt fastest, measured once with llama-bench on
+   this phone (writing often peaks at fewer threads than reading); fills Threads (-t) and Prompt threads (-tb) */
+function sweepThreads(nCores) { const n = Math.max(1, Number(nCores) || 8); return [1, 2, 3, 4, 6, 8, 10, 12].filter(function (t) { return t <= n; }).join(","); }
+function sweepParse(o) {
+  const rows = {}; let head = null;
+  String(o || "").split("\n").forEach(function (l) {
+    if (l.trim().charAt(0) !== "|" || /^\|\s*-/.test(l.trim())) return;
+    const c = l.trim().replace(/^\||\|$/g, "").split("|").map(function (x) { return x.trim(); });
+    if (c.indexOf("test") >= 0 && c.join(" ").indexOf("t/s") >= 0) { head = c; return; }
+    if (!head) return;
+    const t = Number(c[head.indexOf("threads")]), test = c[head.indexOf("test")], ts = parseFloat(c[head.indexOf("t/s")]);
+    if (!t || !/^(pp|tg)\d+/.test(test || "") || !isFinite(ts)) return;
+    const r = rows[t] = rows[t] || { t: t, pp: 0, tg: 0 }; if (/^pp/.test(test)) r.pp = ts; else r.tg = ts;
+  });
+  const list = Object.keys(rows).map(function (k) { return rows[k]; }).sort(function (a, b) { return a.t - b.t; });
+  if (!list.length) return null;
+  const best = function (k) { return list.reduce(function (a, b) { return b[k] > a[k] ? b : a; }); };
+  return { rows: list, tg: best("tg").t, pp: best("pp").t };
+}
+let sweepBusy = false;
+function sweepRun(m) {
+  if (busy || sweepBusy || benchBusy || specBusy) { toast("Wait for the current job"); return Promise.resolve(false); }
+  const tu = meshTuneFor(m), ngl = meshNgl(m, tu), ts = sweepThreads((readPhone().cores || []).length);
+  sweepBusy = true; X.mesh.loaded = ""; rolesDown(); saveX(); paint();
+  const sc = 'F=' + sq(meshPath(m.file)) + '\n[ -f "$F" ] || { echo "MISSING $F"; exit 3; }\n' + llamaEnv(tu)
+    + 'command -v llama-bench >/dev/null 2>&1 || { echo "NOBENCH"; exit 4; }\npkill -x llama-server; sleep 1\n'
+    + 'timeout 900 llama-bench -m "$F" -ngl ' + ngl + ' -t ' + ts + ' -p 64 -n 32 -r 1' + (tu.fa === "on" ? " -fa 1" : "") + ' 2>&1 | grep "|"; true';
+  return termuxRun(wakeWrite() + sc, 2000).then(function (r) {
+    sweepBusy = false;
+    const o = String(r.out || ""), s = sweepParse(o);
+    if (/NOBENCH/.test(o)) m.sweep = { err: "llama-bench is not installed. In Termux: pkg install llama-cpp" };
+    else if (/MISSING/.test(o)) m.sweep = { err: "Model file not found." };
+    else if (!s) m.sweep = { err: "The sweep did not finish." };
+    else {
+      m.sweep = Object.assign(s, { at: Date.now() });
+      mSet(X.mesh.models.indexOf(m), "threads", String(s.tg));
+      mSet(X.mesh.models.indexOf(m), "tb", String(s.pp));
+    }
+    saveX(); paint(); return !!s;
+  });
+}
 function fitTest(m, ctx, ctk) {
   if (busy || fitUi.busy) { toast("Wait for the current job"); return; }
   const i = X.mesh.models.indexOf(m);
@@ -3134,7 +3347,7 @@ function fitTest(m, ctx, ctk) {
   const tune = Object.assign({}, m.tune || {}, { ctx: ctx, ctk: ctk, n: "" });
   const mm = Object.assign({}, m, { tune: tune });
   const lines = Math.max(16, Math.floor((ctx - 160) / 10.2));
-  const script = meshScript(mm, { kill: 'pkill -x llama-server; ' }).replace(/echo READY; echo "BACKEND \$BK";.*?exit 0;/, "OKSRV=1; break 2;")   /* the ready line grew an NCTX step; match it whole so Fit check goes on to its fill test */.replace(/echo FAIL; tail -12 \$L; exit 1$/, '[ "$OKSRV" = 1 ] || { echo FAIL; tail -12 $L; exit 1; }')
+  const script = srvThen(meshScript(mm, { kill: 'pkill -x llama-server; ' }))
     + '\n' + 'curl -s -m 2 http://127.0.0.1:8080/health | grep -q ok || { echo "TESTFAIL server did not start"; tail -8 $L; exit 1; }\n'
     + 'P=$(yes "The quick brown fox jumps over the lazy dog near the river bank" | head -n ' + lines + ' | tr "\\n" " ")\n'
     + 'printf \'{"prompt":"%s","n_predict":16,"cache_prompt":false}\' "$P" > ~/.meridian/fit-req.json\n'
@@ -3851,6 +4064,9 @@ function bind() {
   document.querySelectorAll("[data-xmthink]").forEach(function (c) { c.onchange = function () { mSet(Number(c.getAttribute("data-xmthink")), "think", c.checked); toast("Saved. Applies on the next load."); }; });
   document.querySelectorAll("[data-xmjob]").forEach(function (b) { b.onclick = function () { const v = b.getAttribute("data-xmjob").split("|"); const m = X.mesh.models[Number(v[0])]; if (!m) return; const j = Number(v[1]); const js = jobsOf(m).slice(); const k = js.indexOf(j); if (k >= 0) js.splice(k, 1); else js.push(j); m.jobs = js.sort(); m.jobsManual = true; saveX(); paint(); }; });
   if (document.querySelector("[data-xmbench]")) setTimeout(autoSizeNext, 800);
+  /* 3.0.00 speculative decoding on and off, and the thread sweep (Tweaks: llama.cpp, CPU) */
+  document.querySelectorAll("[data-xmspec]").forEach(function (b) { b.onclick = function () { const m = X.mesh.models[Number(b.getAttribute("data-xmspec"))]; if (m) specTest(m); }; });
+  document.querySelectorAll("[data-xmsweep]").forEach(function (b) { b.onclick = function () { const m = X.mesh.models[Number(b.getAttribute("data-xmsweep"))]; if (m) sweepRun(m); }; });
   document.querySelectorAll("[data-xmbench]").forEach(function (b) { b.onclick = function () {
     const m = X.mesh.models[Number(b.getAttribute("data-xmbench"))]; if (!m) return;
     if (busy) { toast("Wait for the answer to finish"); return; }

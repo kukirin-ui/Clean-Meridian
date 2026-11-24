@@ -244,7 +244,19 @@
       (rows || '<p class="pg-note">The kernel lists no CPU policies here.</p>')
       + '<p class="pg-note">Termux starts llama-server on the ticked clusters only (taskset). No root needed. The model is the one chosen in llama.cpp settings; each model keeps its own clusters.</p>'
       + '<div class="x-btns"><button type="button" class="x-btn ghost" id="pgcluchk"' + (pg.cluBusy ? " disabled" : "") + '>' + (pg.cluBusy ? "Checking…" : "Check where the models run") + '</button></div>'
-      + (pg.cluChk ? '<p class="pg-note" style="white-space:pre-line">' + esc(pg.cluChk) + '</p>' : ''));
+      + (pg.cluChk ? '<p class="pg-note" style="white-space:pre-line">' + esc(pg.cluChk) + '</p>' : '')
+      + sweepHtml(m));
+  }
+  /* 3.0.00 the thread sweep: llama-bench at 1, 2, 4, 6, 8... threads, then Threads (writing) and Prompt threads (reading)
+     are set to the fastest of each */
+  function sweepHtml(m) {
+    if (!m) return "";
+    var i = X.mesh.models.indexOf(m), s = m.sweep, b = typeof sweepBusy !== "undefined" && sweepBusy;
+    var res = s ? (s.err ? s.err : "Fastest writing: " + s.tg + " threads · fastest reading: " + s.pp + " threads (set as Threads and Prompt threads). "
+      + s.rows.map(function (r) { return r.t + ": " + r.tg.toFixed(1) + " / " + Math.round(r.pp); }).join(" · ") + " tok/s writing / reading.") : "";
+    return '<p class="pg-note">Find the best thread count for ' + esc(m.name) + ': measures writing and reading speed at each count once (a few minutes; the model is unloaded meanwhile).</p>'
+      + '<div class="x-btns"><button type="button" class="x-btn ghost" data-xmsweep="' + i + '"' + (b ? " disabled" : "") + '>' + (b ? "Measuring…" : "Find the best thread count") + '</button></div>'
+      + (res ? '<p class="pg-note" role="status">' + esc(res) + '</p>' : '');
   }
   /* 2.6.58: "Cluster 0-3: Now 1300 · Limit 2000 of 2000 MHz", the same words as Core and Gaming (MClock); the cap is never
      called max. 45ce482 had dropped these lines and the GPU clock from Chat's phone panel. */
@@ -492,12 +504,18 @@
     var nt = function (note) { return note ? '<small style="display:block;color:var(--x-mut);font-size:11.5px;margin:2px 0 3px">' + note + '</small>' : ''; };
     var sel = function (k, lab, opts, note) { return '<label class="x-muted">' + lab + nt(note) + '<select data-xmt="' + i + '|' + k + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(a[k] || "") === o[0] ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select></label>'; };
     var num = function (k, lab, ph, note) { return '<label class="x-muted">' + lab + nt(note) + '<input data-xmt="' + i + '|' + k + '" inputmode="decimal" autocapitalize="off" value="' + esc(a[k] || "") + '" placeholder="' + ph + '"></label>'; };
+    /* 3.0.00: a slider for a number (saved when you let go); def is what applies while nothing was set */
+    var rng = function (k, lab, min, max, step, def, note, unit) { var v = a[k] !== undefined && a[k] !== "" ? Number(a[k]) : def; return '<label class="x-muted">' + lab + ' <b>' + v + (unit || "") + '</b>' + nt(note) + range('data-xmt="' + i + '|' + k + '"', v, min, max, step) + '</label>'; };
+    var m = X.mesh.models[i] || {}, dr = typeof draftFor === "function" ? draftFor(m, tu) : null, st = m.specTest;
+    var noMtp = m.mtp === 0 && /qwen[_-]?3\.?5/i.test(String(m.file || ""));
     return '<details class="pg-d" data-pgopen="adv"' + (pg.open.adv ? " open" : "") + ' style="margin-top:10px;border-top:1px solid var(--x-line);padding-top:10px"><summary><b style="font-size:13.5px;font-weight:600">Advanced llama-server options</b></summary>'
       + '<p class="pg-note">Memory and speed</p>'
       + '<div class="pg-grid">' + sel("mlock", "Lock in RAM (--mlock)", [["", "Off"], ["on", "On"]], "Keeps the model from being swapped out.") + sel("mmap", "Memory map (--no-mmap)", [["", "On (default)"], ["off", "Off: read fully"]], "Off loads slower, can run steadier.") + '</div>'
       + '<div class="pg-grid">' + num("ncmoe", "MoE experts on CPU (--n-cpu-moe)", "none", "MoE models: first N layers' experts on the CPU.") + sel("nkvo", "KV cache on CPU (-nkvo)", [["", "Off"], ["on", "On"]], "Frees GPU memory, slower.") + '</div>'
       + '<div class="pg-grid">' + sel("prio", "Thread priority (--prio)", [["", "Normal"], ["1", "Medium"], ["2", "High"], ["3", "Realtime"]]) + num("poll", "Polling (--poll)", "50", "0 to 100: busy-wait level of idle threads.") + '</div>'
-      + '<div class="pg-grid">' + num("creuse", "Cache reuse (--cache-reuse)", "off", "Tokens: reuses the prompt cache between chats.") + '<span></span></div>'
+      + '<div class="pg-grid">' + num("creuse", "Cache reuse (--cache-reuse)", "off", "Tokens: reuses the prompt cache between chats. No effect on Qwen3.5-type (hybrid) models or with an image projector: the server turns it off.") + rng("cram", "Prompt cache in RAM (--cache-ram)", 0, 8192, 256, 2048, "Earlier prompts kept in RAM so a chat you return to is not read again. 0 = off.", " MiB") + '</div>'
+      + '<div class="pg-grid">' + sel("slots", "Keep chats on disk (--slot-save-path)", [["", "On"], ["off", "Off"]], "The open chat is saved before the model restarts and comes back from disk.") + rng("slotcap", "Disk space for saved chats", 256, 8192, 256, 2048, "Oldest saved chats are dropped past this.", " MB") + '</div>'
+      + '<div class="pg-grid">' + sel("moe", "MoE experts in mapped memory (--cpu-moe)", [["", "Auto: MoE models on the GPU"], ["off", "Off"]], "Experts stay in memory that can be read again from storage, so a big MoE model needs less RAM. Dense models: no effect." + (m.moeOn ? " On for this model." : "")) + '<span></span></div>'
       + '<p class="pg-note">Sampling (defaults of the server)</p>'
       + '<div class="pg-grid">' + num("temp", "Temperature (--temp)", "0.8") + num("topk", "Top-k (--top-k)", "40") + '</div>'
       + '<div class="pg-grid">' + num("topp", "Top-p (--top-p)", "0.95") + num("minp", "Min-p (--min-p)", "0.05") + '</div>'
@@ -510,9 +528,11 @@
       + '<p class="pg-note">Threads and placement</p>'
       + '<div class="pg-grid">' + num("tb", "Prompt threads (-tb)", "same as -t", "Reading the prompt may use more cores than writing.") + num("cpumask", "CPU mask (-C)", "0xF0", "Hex: which cores the threads may use.") + '</div>'
       + '<div class="pg-grid">' + sel("cpustrict", "Strict placement (--cpu-strict)", [["", "Off"], ["on", "On"]], "Each thread pinned to its own core.") + num("thttp", "Server threads (--threads-http)", "auto") + '</div>'
-      + '<div class="pg-grid">' + '<label class="x-muted">SME2 kernels' + nt("KleidiAI builds on CPUs with SME2 (GGML_KLEIDIAI_SME).") + '<select data-xmt="' + i + '|sme"><option value="">Off</option><option value="on"' + (tu.sme ? " selected" : "") + '>On</option></select></label>' + '<span></span></div>'
+      + '<div class="pg-grid">' + '<label class="x-muted">SME2 kernels' + nt("KleidiAI builds on CPUs with SME2 (GGML_KLEIDIAI_SME). Auto finds SME2 and uses it on every thread that helps.") + '<select data-xmt="' + i + '|sme">'
+        + [["", "Auto"], ["off", "Off"], ["1", "At most 1 thread"], ["2", "At most 2 threads"], ["3", "At most 3 threads"], ["4", "At most 4 threads"]].map(function (o) { return '<option value="' + o[0] + '"' + ((o[0] || "auto") === tu.sme ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select></label>' + '<span></span></div>'
       + '<p class="pg-note">Devices and tensors</p>'
       + '<div class="pg-grid">' + num("dev", "Devices (--device)", "auto", "none, Vulkan0, GPUOpenCL, or several with commas.") + sel("nopoff", "Keep ops on their device (--no-op-offload)", [["", "Off"], ["on", "On"]]) + '</div>'
+      + (m.vkinfo ? '<p class="pg-note">GPU at the last start: ' + esc(m.vkinfo) + '</p>' : '')
       + '<label class="x-muted">Tensor override (-ot)' + nt("pattern=device, e.g. exps=CPU keeps MoE experts on the CPU, the rest on the GPU.") + '<input data-xmt="' + i + '|ot" autocapitalize="off" spellcheck="false" value="' + esc(a.ot || "") + '" placeholder="exps=CPU"></label>'
       + '<p class="pg-note">Memory layout</p>'
       + '<div class="pg-grid">' + sel("kvu", "One KV cache (--kv-unified)", [["", "Off"], ["on", "On"]]) + sel("swafull", "Full sliding-window cache (--swa-full)", [["", "Off"], ["on", "On"]], "For models with sliding-window attention.") + '</div>'
@@ -520,7 +540,12 @@
       + '<div class="pg-grid">' + sel("ropes", "Scaling (--rope-scaling)", [["", "Model default"], ["none", "None"], ["linear", "Linear"], ["yarn", "YaRN"]]) + num("ropefb", "Frequency base", "model") + '</div>'
       + '<div class="pg-grid">' + num("ropefs", "Frequency scale", "model", "e.g. 0.25 for 4x context.") + '<span></span></div>'
       + '<p class="pg-note">Speculative decoding</p>'
-      + '<div class="pg-grid"><label class="x-muted">Draft model (-md)' + nt("A small model of the same family.") + '<input data-xmt="' + i + '|draft" autocapitalize="off" value="' + esc(a.draft || "") + '" placeholder="small.gguf"></label>' + num("dmax", "Draft tokens (--draft-max)", "16") + '</div>'
+      + '<div class="pg-grid">' + sel("spec", "Method (--spec-type)", [["", "Auto: MTP, draft model, n-gram"], ["mtp", "MTP only"], ["ngram", "N-gram only"], ["draft", "Draft model only"], ["off", "Off"]], "Auto drafts the next words with the model's own MTP head when the file has one, else a matching small model on the phone, plus words already in the chat. The big model checks every word, so answers stay the same." + (m.specOn ? " Now: " + esc(m.specOn) + "." : "")) + rng("dmax", "Draft tokens (--spec-draft-n-max)", 1, 16, 1, 3, "Words drafted ahead. Phones do best with few.") + '</div>'
+      + '<div class="pg-grid"><label class="x-muted">Draft model (-md)' + nt(dr ? (dr.typed ? "Typed by you." : "Found on the phone: " + esc(String(dr.file).replace(/^.*\//, "")) + (dr.bytes ? ", " + (dr.bytes / 1073741824).toFixed(2) + " GB file; about " + ((dr.bytes + 0.15e9) / 1073741824).toFixed(2) + " GB more RAM with it." : ".")) : "Empty: a Qwen3.5-0.8B GGUF in ~/models is used for Qwen3.5 models (Q4_K_M is about 0.5 GB; the vocabulary must match).") + '<input data-xmt="' + i + '|draft" autocapitalize="off" value="' + esc(a.draft || "") + '" placeholder="auto"></label>'
+        + rng("ngn", "N-gram match length", 2, 8, 1, 3, "Words that must repeat before n-gram drafting starts.") + '</div>'
+      + (noMtp ? '<p class="pg-note">This model file has no MTP head. The same Qwen3.5-4B Q4_K_M with the head: bartowski/Qwen_Qwen3.5-4B-GGUF (quants made with llama.cpp b9180 or newer) at huggingface.co/bartowski/Qwen_Qwen3.5-4B-GGUF. Same base model, so Meridian\'s adapters stay valid; keep the file name and they load as before.</p>' : '')
+      + '<div class="pg-grid"><button type="button" class="x-btn ghost" data-xmspec="' + i + '"' + (typeof specBusy !== "undefined" && specBusy ? " disabled" : "") + '>' + (typeof specBusy !== "undefined" && specBusy ? "Testing…" : "Test speed with and without") + '</button><span></span></div>'
+      + (st ? '<p class="pg-note" role="status">' + esc(st.err || (typeof specVerdict === "function" ? specVerdict(st) : "")) + '</p>' : '')
       + '<p class="pg-note">A value in the wrong form is ignored; empty means llama-server\'s default.</p></details>';
   }
   /* 3.0.00: Tweaks in sections. One section on screen at a time, chosen in a bar that stays at the top while you scroll, so

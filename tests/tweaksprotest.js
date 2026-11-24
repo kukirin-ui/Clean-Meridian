@@ -64,14 +64,14 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x !== undef
 
   /* 3. llama.cpp options -> flags, and the start script */
   const R = await p.evaluate(() => {
-    const m = X.mesh.models[0]; m.tune = Object.assign({}, m.tune, { ot: "blk\\.(1[0-9])\\.ffn_.*_exps=CPU", tb: "8", kvu: "on", ropes: "yarn", seed: "42", miro: "2", dev: "Vulkan0;rm -rf", sme: "on" });
+    const m = X.mesh.models[0]; m.tune = Object.assign({}, m.tune, { ot: "blk\\.(1[0-9])\\.ffn_.*_exps=CPU", tb: "8", kvu: "on", ropes: "yarn", seed: "42", miro: "2", dev: "Vulkan0;rm -rf", sme: "2" });
     const sc = meshScript(m); return { opts: meshOpts(meshTuneFor(m)), sc };
   });
   ok(/-ot blk\\\.\(1\[0-9\]\)\\\.ffn_\.\*_exps=CPU/.test(R.opts) && /-tb 8/.test(R.opts) && /--kv-unified/.test(R.opts) && /--rope-scaling yarn/.test(R.opts) && /-s 42/.test(R.opts) && /--mirostat 2/.test(R.opts) && !/--device/.test(R.opts),
     "each new option becomes exactly its flag; a value in the wrong form is left out", R.opts);
   fs.writeFileSync(path.join(os.tmpdir(), "tp-start.sh"), R.sc);
   let shOk = true; try { execFileSync("sh", ["-n", path.join(os.tmpdir(), "tp-start.sh")]); } catch (e) { shOk = false; }
-  ok(shOk && /set -f/.test(R.sc) && /use_build/.test(R.sc) && /\.meridian\/env/.test(R.sc) && /GGML_KLEIDIAI_SME=1/.test(R.sc), "the start uses your build, drivers and SME2, without globbing, and is valid shell");
+  ok(shOk && /set -f/.test(R.sc) && /use_build/.test(R.sc) && /\.meridian\/env/.test(R.sc) && /GGML_KLEIDIAI_SME=2/.test(R.sc), "the start uses your build, drivers and SME2, without globbing, and is valid shell");
 
   /* 4. presets */
   await show("presets");
