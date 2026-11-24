@@ -15,6 +15,9 @@
       knowledge_<slot>.json: what that slot's data covers (rows, items, cards, top branches), for Chat's Adapters page.
       plus holdout_v1.jsonl: every 10th item, never trained on, for tools/qa_eval.py before and after an adapter.
 Pass only items whose quote was found (verify) or that use the card source. Slots with no rows get no file.
+After it (3.0.00), always: python3 tools/slot_data.py shell && python3 tools/slot_data.py subjects
+  (fixer-shell, worker-shell, llm, net, android and cards are built on top of this output; code slots get their public
+  rows in Colab with slot_data.py code). Chat's exports alone: python3 tools/slot_data.py exports.
 """
 import json, os, re, sys
 

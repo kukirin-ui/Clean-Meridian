@@ -66,5 +66,15 @@ with tempfile.TemporaryDirectory() as d:
         qs = [r["messages"][0]["content"].strip().lower() for r in rs]
         ok(len(rs) <= 1500 and not any(r.get("id") in hold for r in rs if r.get("source") == "verified"), slot + ": at most 1500 rows, no holdout item", len(rs))
         ok(not any(str(r.get("source", "")).startswith("public") for r in rs), slot + ": no public data")
+    # exports: rows that passed join their slot once; failed and unknown work never; shell keeps them
+    ex = os.path.join(d, "ex"); os.makedirs(ex)
+    def er(q, a2, outcome, **k): return dict({"messages": [{"role": "user", "content": q}, {"role": "assistant", "content": a2}], "outcome": outcome, "app": "chat"}, **k)
+    open(os.path.join(ex, "train_worker-shell_20261124.jsonl"), "w").write("".join(json.dumps(x) + "\n" for x in [
+        er("zip ~/zz into a dated archive", "tar -czf zz-$(date +%F).tar.gz zz", "pass"), er("zip ~/zz into a dated archive", "tar -czf zz-$(date +%F).tar.gz zz", "pass"),
+        er("delete everything", "rm -rf ~", "fail"), er("maybe", "?", "unknown")]))
+    exo = os.path.join(d, "exo"); sd.exports(types.SimpleNamespace(out=exo, src=ex))
+    wr = sd.jl(sd.newest(exo, "worker-shell"))
+    new = [r for r in wr if str(r.get("source", "")).startswith("export:")]
+    ok(len(new) == 1 and "tar -czf" in new[0]["messages"][1]["content"], "an export row that passed joins its slot once; failed and unknown work never", len(new))
 print("%d failed" % fails if fails else "all passed")
 sys.exit(1 if fails else 0)

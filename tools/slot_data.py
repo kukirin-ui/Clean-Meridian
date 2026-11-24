@@ -27,6 +27,13 @@
       cards. A slot with that many already is not touched; a slot that cannot reach the target says how many it got.
         python3 tools/slot_data.py subjects        -> knowledge/qa/train/<slot>_vN.jsonl
 
+  exports   what the apps learned while you used them, into the training data: Chat's Instructions > Export training data
+      writes Download/meridian-train/train_<slot>_<date>.jsonl from Core's episodes (every app's work; failed work left
+      out). Each row that passed (a command that ran, a file that checked, a fix the Sandbox proved, an answer the teacher
+      judged) and is not in the slot yet is added to that slot's next version, marked "source": "export:<app>". The other
+      steps keep these rows: shell carries them over, code and subjects build on the newest file.
+        python3 tools/slot_data.py exports [--from ~/storage/downloads/meridian-train]
+
 Writes the next version number for each slot (v1 when none exists), so the newest file is what tools/train_lora.py takes.
 """
 import argparse, glob, json, os, random, re, sys, time
@@ -137,6 +144,9 @@ def shell(a):
         user = "This failed: " + c["problem"] + ((" Symptoms: " + c["symptoms"]) if c.get("symptoms") else "") + "\nWhy, and what fixes it?"
         ans = ("Why: " + why + "\n\n" if why else "") + "Fix:\n" + steps + ("\nCheck: " + ver if ver else "") + "\n(Card " + c["id"] + ")"
         fixer.append(row(user, ans, "fixer-shell", id=c["id"], branch=c["area"], card_id=c["id"], source="pack:proven"))
+    for slot, rows in (("fixer-shell", fixer), ("worker-shell", worker)):   # what the apps learned in use stays
+        f = newest(TRAIN, slot)
+        rows += [r for r in (jl(f) if f else []) if str(r.get("source", "")).startswith("export:") or (r.get("outcome") and passed(r))]
     print("fixer-shell: %d rows from verified items, %d from proven cards; worker-shell: %d rows (holdout left out: %d items)"
           % (n_items, len(fixer) - n_items, len(worker), len(hold)))
     about = {"from": "verified Q&A items of the shell branches and the knowledge pack's proven fix cards"}
@@ -271,13 +281,50 @@ def subjects(a):
         write(d, slot, rows, {"from": "Meridian's verified Q&A and proven / verified cards only"})
 
 
+def passed(r):
+    """an exported row that may train: it passed, or the teacher's judged answer; failed or unknown work never"""
+    return r.get("outcome") in ("pass", "teacher") or r.get("trust") == "VERIFIED"
+
+
+def exports(a):
+    src = os.path.expanduser(getattr(a, "src", "") or "~/storage/downloads/meridian-train")
+    files = sorted(glob.glob(os.path.join(src, "train_*_*.jsonl")))
+    if not files: print("no exports in %s (Chat > Instructions > Export training data writes them)" % src); return
+    by = {}
+    for f in files:
+        m = re.match(r"train_([a-z][a-z-]*)_\d+\.jsonl$", os.path.basename(f))
+        if not m: continue
+        for r in jl(f):
+            msgs = r.get("messages")
+            if not (isinstance(msgs, list) and len(msgs) >= 2 and str(msgs[-1].get("content", "")).strip()) or not passed(r): continue
+            by.setdefault(r.get("slot") or r.get("role") or m.group(1), []).append(r)
+    d = a.out or TRAIN
+    for slot, rows in sorted(by.items()):
+        f = newest(TRAIN, slot)
+        mine = jl(f) if f else []
+        key = lambda r: (str(r["messages"][-2].get("content", "")).strip().lower()[:400], str(r["messages"][-1].get("content", "")).strip()[:400])
+        have = set(key(r) for r in mine if r.get("messages") and len(r["messages"]) >= 2)
+        add = []
+        for r in rows:
+            k = key(r)
+            if k in have: continue
+            have.add(k)
+            add.append({"messages": [m for m in r["messages"] if m.get("role") in ("system", "user", "assistant")], "slot": slot,
+                        "id": r.get("id") or "", "source": "export:" + str(r.get("app") or "chat"), "outcome": r.get("outcome") or "pass"})
+        if not add: print("%-13s nothing new" % slot); continue
+        print("%-13s %5d rows + %d learned while in use" % (slot, len(mine), len(add)))
+        write(d, slot, mine + add, {"from": "the slot's rows and %d rows the apps learned in use (Core's verified episodes)" % len(add)})
+
+
 def main():
     ap = argparse.ArgumentParser(description="training data for fixer-shell, worker-shell, code-jvm and code-rust-go")
-    ap.add_argument("what", choices=["shell", "code", "subjects", "all"])
+    ap.add_argument("what", choices=["exports", "shell", "code", "subjects", "all"])
+    ap.add_argument("--from", dest="src", default="", help="exports: the folder with Chat's train_<slot>_<date>.jsonl (default Download/meridian-train)")
     ap.add_argument("--out", default="", help="where to write (default knowledge/qa/train)")
     ap.add_argument("--target", type=int, default=1500, help="rows each code slot is brought to; a slot with that many already is left alone")
     ap.add_argument("--seed", type=int, default=7)
     a = ap.parse_args()
+    if a.what == "exports": exports(a)
     if a.what in ("shell", "all"): shell(a)
     if a.what in ("subjects", "all"): subjects(a)
     if a.what in ("code", "all"): code(a)
