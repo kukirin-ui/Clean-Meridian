@@ -18,9 +18,10 @@ def judge_reply(u):
     claimed when the answer says WRONG. With lenient on it says yes to everything (a judge that must not be trusted)."""
     m = re.search(r"Answer:\n(.*?)\n\nKey facts:\n(.*?)\n\nWrong answers:\n(.*)", u, re.S)
     ans, facts, wrong = m.group(1), [l for l in m.group(2).split("\n") if l.strip()], [l for l in m.group(3).split("\n") if l.strip() and l != "(none)"]
-    if JUDGE["lenient"]: return {"facts": [True] * len(facts), "wrong": [False] * len(wrong)}
-    def has(f): mk = re.search(r"z(\d+)", f); return bool(mk) and ("z-" + mk.group(1)) in ans
-    return {"facts": [has(f) for f in facts], "wrong": ["WRONG" in ans for _ in wrong]}
+    if JUDGE["lenient"]: return {"facts": [{"stated": True, "quote": ans[:24]} for _ in facts], "wrong": [False] * len(wrong)}
+    if JUDGE.get("invent"): return {"facts": [{"stated": True, "quote": "the rule of z1 holds"} for _ in facts], "wrong": [False] * len(wrong)}
+    def has(f): mk = re.search(r"z(\d+)", f); return bool(mk) and ("z-" + mk.group(1) + " rule") in ans
+    return {"facts": [{"stated": has(f), "quote": ("z-" + re.search(r"z(\d+)", f).group(1) + " rule") if has(f) else ""} for f in facts], "wrong": ["WRONG" in ans for _ in wrong]}
 class H(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def do_GET(self): self.send_response(404); self.end_headers()
@@ -34,7 +35,7 @@ class H(http.server.BaseHTTPRequestHandler):
         CALLS.append(u)
         z = re.search(r"Question: .*?\bz(\d+)\b", u) or re.search(r"^.*?\bz(\d+)\b", u)
         if z and "CARD" in u:
-            out = json.dumps({"choices": [{"message": {"content": "It follows the z-%s law, as the source says." % z.group(1)}}], "usage": {}}).encode()
+            out = json.dumps({"choices": [{"message": {"content": "It follows the z-%s rule, as the source says." % z.group(1)}}], "usage": {}}).encode()
             self.send_response(200); self.send_header("Content-Type", "application/json"); self.end_headers(); self.wfile.write(out); return
         txt = "I don't know." if "CARD:" not in u else ("Use A = P(1 + r/n)^(nt) with r as a decimal, n periods per year, t years; "
                                                         "interest is earned on previously added interest." if "compound" in u else "No idea.")
@@ -73,7 +74,7 @@ with tempfile.TemporaryDirectory() as d:
 
     # the judge, tested first
     zs = [{"id": "z-%d" % i, "branch": "9.9 Test", "kind": "concept", "answer_type": "text", "question": "What does rule z%d say?" % i,
-           "answer": "It follows the z-%d law." % i, "key_facts": ["the rule of z%d" % i], "wrong_answers": ["WRONG: no rule applies"],
+           "answer": "It follows the z-%d rule." % i, "key_facts": ["the rule of z%d" % i], "wrong_answers": ["WRONG: no rule applies"],
            "card": {"title": "Rule z%d" % i, "steps": ["Read the rule."], "verify": "v"},
            "source": {"publisher": "Test", "quote": "The z-%d law holds." % i}} for i in range(1, 9)]
     fz, outz = os.path.join(d, "qa_z.jsonl"), os.path.join(d, "resz")
@@ -95,6 +96,15 @@ with tempfile.TemporaryDirectory() as d:
     ok("- card: 8/9 (89%) (by the judge: 8)" in rep and "then the judge stub" in rep, "then answers in other words pass by the judge, the report says so", rep[:500])
     zc = [c for c in CALLS if "rule z1" in c and "CARD" in c]
     ok(zc and 'Source (Test): "The z-1 law holds."' in zc[-1], "an item without a library card gets its card and its verified source quote")
+    # a judge that says yes with a quote that is not in the answer is not believed
+    JUDGE["invent"] = True; os.remove(os.path.join(outz, "judge-calibration.json"))
+    for fn in os.listdir(outz): os.remove(os.path.join(outz, fn))
+    r = subprocess.run(zcmd, capture_output=True, text=True, cwd=ROOT)
+    cal = json.load(open(os.path.join(outz, "judge-calibration.json")))
+    ok(cal["verified_pass"] == 0 and cal["wrong_pass"] == 0 and not cal["ok"], "a yes whose quote is not in the answer counts as no", json.dumps({k: cal[k] for k in ("verified_pass", "wrong_pass")}))
+    JUDGE["invent"] = False; os.remove(os.path.join(outz, "judge-calibration.json"))
+    for fn in os.listdir(outz): os.remove(os.path.join(outz, fn))
+    subprocess.run(zcmd, capture_output=True, text=True, cwd=ROOT)
     n0 = JUDGE["calls"]; subprocess.run(zcmd, capture_output=True, text=True, cwd=ROOT)
     ok(JUDGE["calls"] == n0, "the judge's test is done once (kept with the results), nothing is graded again")
 

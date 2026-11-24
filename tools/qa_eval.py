@@ -35,7 +35,8 @@ import card_review as cr   # noqa: E402  (Cfg, the key file, parse_json, jl_read
 from qa_to_train import slot_of   # noqa: E402  (the slot an item's training rows went to)
 
 LOCK = threading.Lock()
-STATS = {"calls": 0, "in": 0, "out": 0, "errors": 0}
+STATS = cr.STATS   # one set of counters: card_review's progress line (pmap) shows these calls and tokens
+for _k in ("calls", "in", "out", "errors"): STATS.setdefault(_k, 0)
 
 BARE = ("Answer the question correctly and completely, briefly: every step and fact it needs, in a few sentences. Give the "
         "exact command, number or name when the question asks for one. If you do not know, say so; do not guess.")
@@ -43,14 +44,25 @@ CARD = ("Answer the question correctly and completely, briefly, using the card b
         "needs, in a few sentences. Give the exact command, number or name when the question asks for one. If the card does "
         "not answer it, say so.")
 J_SYSTEM = """You grade one answer against an answer key. Judge meaning, not wording.
-For each key fact, true when the answer states the same thing, even in different words, shorter or as part of a longer
-sentence ("both logs and blocks violations" states "logs and enforces denials"). False when the answer leaves it out,
-only hints at it, contradicts it, or says it does not know.
+For each key fact, in order: stated is true when the answer states the same thing, even in different words, shorter or
+as part of a longer sentence ("both logs and blocks violations" states "logs and enforces denials"). It is false when the
+answer leaves it out, only hints at it, contradicts it, says something else, or says it does not know.
+quote: when stated is true, copy the exact words of the answer that state it (one short span, copied letter for letter);
+when stated is false, an empty string. Never quote the key fact itself, only the answer.
 For each wrong answer, true only when the answer itself claims it is right. Naming it in order to reject it is not
 claiming it ("it does not give real root" does not claim "gives real root")."""
 J_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["facts", "wrong"],
-            "properties": {"facts": {"type": "array", "items": {"type": "boolean"}},
+            "properties": {"facts": {"type": "array", "items": {"type": "object", "additionalProperties": False, "required": ["stated", "quote"],
+                                                               "properties": {"stated": {"type": "boolean"}, "quote": {"type": "string"}}}},
                            "wrong": {"type": "array", "items": {"type": "boolean"}}}}
+
+def backed(fact, quote, ans):
+    """the judge's yes counts only when the code can confirm its evidence: the quote is really in the answer, and it shares
+    a content word or a number with the fact (a synonym next to a shared word passes: "low blood sugar (hypoglycemia)";
+    a quote about something else does not: "the server blocks Termux" for "curl does not follow the redirect")"""
+    qn = norm(quote)
+    if len(qn) < 3 or qn not in norm(ans): return False
+    return bool(set(words(fact)) & set(words(quote)))
 
 def chat(cfg, system, user, max_tokens, lora=None):
     """a plain-text answer (no JSON) at temperature 0, thinking off; lora: llama-server's per-request adapter scales"""
@@ -131,6 +143,7 @@ def grade(it, ans, jcfg):
     if not j: return False, "judge failed", "the judge did not answer"
     jf, jw = list(j.get("facts") or []), list(j.get("wrong") or [])
     jf += [False] * (len(facts) - len(jf)); jw += [False] * (len(wrong) - len(jw))
+    jf = [bool(x.get("stated")) and backed(f, str(x.get("quote") or ""), ans) if isinstance(x, dict) else False for f, x in zip(facts, jf)]
     have = [a or b for a, b in zip(found, jf)]
     miss = [f for f, h in zip(facts, have) if not h]
     said = [w for w, s in zip(wrong, jw) if s]
@@ -141,10 +154,10 @@ def grade(it, ans, jcfg):
 def judge(jcfg, key):
     """the judge thinks first (it grades better that way) unless --no-judge-think"""
     think = getattr(jcfg, "think", True)
-    j = ask_json(jcfg, J_SYSTEM, key, J_SCHEMA, 4000 if think else 300, {"chat_template_kwargs": {"enable_thinking": think}}) if think else None
+    j = ask_json(jcfg, J_SYSTEM, key, J_SCHEMA, 6000 if think else 800, {"chat_template_kwargs": {"enable_thinking": think}}) if think else None
     if not j or not isinstance(j.get("facts"), list):   # thinking used up the answer, or the API gave no JSON with it
         with LOCK: STATS["judge_fallback"] = STATS.get("judge_fallback", 0) + 1
-        j = ask_json(jcfg, J_SYSTEM, key, J_SCHEMA, 300, {"chat_template_kwargs": {"enable_thinking": False}})
+        j = ask_json(jcfg, J_SYSTEM, key, J_SCHEMA, 800, {"chat_template_kwargs": {"enable_thinking": False}})
     return j
 
 def ask_json(cfg, system, user, schema, max_tokens, extra):
@@ -229,9 +242,11 @@ def card_for(it):
 
 # --------------------------------------------------------------------------------------------- the judge, tested first
 CALIB = "judge-calibration.json"
+JUDGE_V = 2   # 2: the judge quotes its evidence and the code checks it; a test of another version is done again
 def calibrate(a, jcfg, items):
-    """the judge is used only after it passes this: on verified answers the code's words missed (they must pass) and on
-    known wrong answers and other items' answers (they must fail). Writes <out>/judge-calibration.json; True when it passed."""
+    """the judge is used only after it passes this: on verified answers the code's words missed (they must pass: 80%; its yes
+    needs a quote the code confirms, so it errs on the strict side) and on known wrong answers and other items' answers
+    (they must fail: at most 5% may pass, the line that keeps the scores honest). Writes <out>/judge-calibration.json; True when it passed."""
     rnd = random.Random(7)
     pos = [it for it in items if it.get("answer") and it.get("answer_type") in ("text", "list") and not grade(it, it["answer"], None)[0]]
     rnd.shuffle(pos); pos = pos[:a.calib]
@@ -252,7 +267,7 @@ def calibrate(a, jcfg, items):
     cr.pmap(one, jobs, a.workers, "judge test")
     by = lambda k: [r for r in res if r["set"] == k]
     rate = lambda rs: (sum(r["passed"] for r in rs) / float(len(rs))) if rs else 0.0
-    out = {"judge": jcfg.model, "think": getattr(jcfg, "think", True), "at": time.strftime("%Y-%m-%d %H:%M"),
+    out = {"judge": jcfg.model, "think": getattr(jcfg, "think", True), "v": JUDGE_V, "at": time.strftime("%Y-%m-%d %H:%M"),
            "verified_pass": rate(by("verified")), "wrong_pass": rate(by("wrong")), "other_pass": rate(by("other")),
            "n": {k: len(by(k)) for k in ("verified", "wrong", "other")}, "need": {"verified_pass": a.calib_pass, "false_pass": a.calib_false},
            "failures": [r for r in res if (r["set"] == "verified") != r["passed"]][:80]}
@@ -426,7 +441,7 @@ def main():
     ap.add_argument("--regrade", action="store_true", help="grade the stored answers again (no new answers)")
     ap.add_argument("--no-judge-think", action="store_true", help="the judge answers without thinking first")
     ap.add_argument("--calib", type=int, default=150, help="judge test size per set (verified, wrong, other answers)")
-    ap.add_argument("--calib-pass", type=float, default=0.9, help="share of verified answers the judge must pass")
+    ap.add_argument("--calib-pass", type=float, default=0.8, help="share of verified answers the judge must pass (its yes needs evidence the code confirms, so it errs low)")
     ap.add_argument("--calib-false", type=float, default=0.05, help="share of wrong or other answers it may pass at most")
     ap.add_argument("--key-file", default=os.environ.get("MINICPM_KEY_FILE", "~/.minicpm_key"))
     a = ap.parse_args()
@@ -445,7 +460,7 @@ def main():
     if jcfg:   # the judge grades only after it passed its test on this item set (kept in <out>, done once per judge)
         cp = os.path.join(a.out, CALIB)
         old = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else None
-        if old and old.get("judge") == jcfg.model and old.get("think") == jcfg.think and old.get("n", {}).get("verified"):
+        if old and old.get("judge") == jcfg.model and old.get("think") == jcfg.think and old.get("v") == JUDGE_V and old.get("n", {}).get("verified"):
             a.calib_res = old
             print("judge test from %s: %s" % (old.get("at"), "passed" if old.get("ok") else "failed"), flush=True)
         else:
