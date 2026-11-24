@@ -107,6 +107,14 @@ with tempfile.TemporaryDirectory() as d:
     subprocess.run(zcmd, capture_output=True, text=True, cwd=ROOT)
     n0 = JUDGE["calls"]; subprocess.run(zcmd, capture_output=True, text=True, cwd=ROOT)
     ok(JUDGE["calls"] == n0, "the judge's test is done once (kept with the results), nothing is graded again")
+    # a strict judge (passes few right answers, no wrong ones) is used under a lower bar, without a new test; the report says lower bound
+    cp = os.path.join(outz, "judge-calibration.json"); cal = json.load(open(cp)); cal.update(verified_pass=0.55, ok=False); json.dump(cal, open(cp, "w"))
+    r = subprocess.run(zcmd + ["--regrade"], capture_output=True, text=True, cwd=ROOT)
+    ok("NOT trusted" in r.stdout, "a stored 55% judge stays out at the default 80% bar", r.stdout[:300])
+    n0 = JUDGE["calls"]; r = subprocess.run(zcmd + ["--regrade", "--calib-pass", "0.5"], capture_output=True, text=True, cwd=ROOT)
+    rep = open(os.path.join(outz, "all.stub.md")).read()
+    ok("the judge is used" in r.stdout and "lower bound" in rep and "(by the judge: 0)" not in rep.split("- card:")[1][:40],
+       "at --calib-pass 0.5 the same stored test lets it grade, and the report calls the scores a lower bound", r.stdout[:300] + rep[:300])
 
     # an answer the API never gave is asked again
     rp = os.path.join(out, "qa_b.stub.jsonl"); rows = [json.loads(l) for l in open(rp)]

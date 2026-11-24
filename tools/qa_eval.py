@@ -396,7 +396,9 @@ def summary(a, cfg, done, secs):
         return sorted(out.items())
     c = getattr(a, "calib_res", None)
     if c and c.get("ok"): graded = ("by code, then the judge %s for facts said in other words (judge test: %.0f%% of verified answers passed, "
-                                    "%.0f%% of wrong and %.0f%% of other items' answers passed)" % (c["judge"], 100 * c["verified_pass"], 100 * c["wrong_pass"], 100 * c["other_pass"]))
+                                    "%.0f%% of wrong and %.0f%% of other items' answers passed)%s" % (c["judge"], 100 * c["verified_pass"], 100 * c["wrong_pass"], 100 * c["other_pass"],
+                                    ". The judge is strict, so these scores are a lower bound: a right answer can still fail, a wrong one did not pass"
+                                    if c["verified_pass"] < 0.8 else ""))
     elif c: graded = "by code only: the judge failed its test (%s)" % CALIB
     else: graded = "by code only (key facts by words, no judge)"
     L = ["# %s on %d verified items (%d files)" % (cfg.model, len(items), len(done)), "",
@@ -461,8 +463,13 @@ def main():
         cp = os.path.join(a.out, CALIB)
         old = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else None
         if old and old.get("judge") == jcfg.model and old.get("think") == jcfg.think and old.get("v") == JUDGE_V and old.get("n", {}).get("verified"):
+            # the stored test's rates against today's bar (--calib-pass, --calib-false): a new bar needs no new test
+            old["need"] = {"verified_pass": a.calib_pass, "false_pass": a.calib_false}
+            old["ok"] = old["verified_pass"] >= a.calib_pass and old["wrong_pass"] <= a.calib_false and old["other_pass"] <= a.calib_false
             a.calib_res = old
-            print("judge test from %s: %s" % (old.get("at"), "passed" if old.get("ok") else "failed"), flush=True)
+            print("judge test from %s: verified answers passed %.0f%% (need %.0f%%), wrong %.0f%%, other %.0f%% (at most %.0f%%): %s" % (
+                old.get("at"), 100 * old["verified_pass"], 100 * a.calib_pass, 100 * old["wrong_pass"], 100 * old["other_pass"],
+                100 * a.calib_false, "the judge is used" if old["ok"] else "NOT trusted, grading stays code only"), flush=True)
         else:
             a.calib_res = calibrate(a, jcfg, [it for f in files for it in load(os.path.expanduser(f))])
         if not a.calib_res.get("ok"): jcfg = None
