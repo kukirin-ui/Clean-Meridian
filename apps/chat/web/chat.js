@@ -2344,25 +2344,56 @@ function draftFor(m, tu) {
   const inList = meshModels().filter(function (d) { return d !== m && fits(String(d.file || ""), d.meta); }).sort(function (a, b) { return (a.bytes || 9e9) - (b.bytes || 9e9); })[0];
   if (inList) return { file: meshPath(inList.file), bytes: inList.bytes || 0, meta: inList.meta };
   const found = ((X.mesh.scan && X.mesh.scan.list) || []).filter(function (s) { return fits(String(s.path || "")); }).sort(function (a, b) { return (a.bytes || 9e9) - (b.bytes || 9e9); })[0];
-  return found ? { file: found.path, bytes: found.bytes || 0 } : null;
+  if (found) return { file: found.path, bytes: found.bytes || 0 };
+  /* found on the phone by the start script or Auto-tweak (draftFind) without being added to Chat */
+  const seen = m && m.draftSeen; return seen && seen.file && fits(String(seen.file)) ? { file: seen.file, bytes: seen.bytes || 0 } : null;
 }
-/* the speculative part of the start script: SPEC (current llama.cpp names), SPECOLD (builds before the rename: a draft model
-   and --draft-max only). Auto (the default): the MTP head when the model file carries one (found in the script), else a
-   matching draft model, plus n-gram drafting on top; nothing for this is left on when the owner picks Off. */
+/* 3.0.00 a draft model that was never added to Chat: the start script looks for the smallest same-family file of 1.5B or
+   less in ~/models and the models folder (e.g. Qwen3.5-0.8B-Q4_K_M.gguf next to Qwen3.5-4B-Q4_K_M.gguf), so it is used
+   from the day it is downloaded. llama-server checks the vocabulary itself and refuses a draft that does not match; the
+   start script then steps down (below), so a wrong guess never keeps the model from starting. */
+function draftFind(m) {
+  const me = familyOf(m && m.file); if (!me || me.size <= 1.5) return "";
+  const rx = "^" + me.fam.replace(/[.\\[\]()*+?^$|{}]/g, "\\$&") + "[-_.](0(\\.[0-9]+)?|1(\\.[0-5])?)b([-_.][^/]*)?\\.gguf";   /* no "$" before the closing quote: "$'" is special to String.replace, which builds these scripts */
+  const dirs = [TERMUX_MODELS].concat(X.mesh && X.mesh.dir && X.mesh.dir !== TERMUX_MODELS ? [X.mesh.dir] : []).map(sq).join(" ");
+  return 'if [ -z "$DR" ]; then for d in ' + dirs + '; do [ -d "$d" ] || continue; c=$(ls -1Sr "$d" 2>/dev/null | grep -iE ' + sq(rx) + ' | grep -iE "[.]gguf$" | grep -viE "lora|mmproj" | head -n 1); [ -n "$c" ] && { DR="$d/$c"; echo "NOTE draft model found in $d: $c"; break; }; done; fi\n';
+}
+/* 3.0.00 the draft model's own settings (docs/speculative.md, common/arg.cpp): it runs where the main model runs (all
+   layers on the GPU with it, none on CPU only: -ngld), on the same threads and cores (-td, -tbd, -Cd), with the same KV
+   cache type (-ctkd/-ctvd, never lower), and stops a draft at the first token it is less than 75% sure of
+   (--spec-draft-p-min 0.75, llama.cpp's own default in common/common.h, e.g. b6000, before the refactor in PR #22397;
+   upstream's default is now 0, which drafts the full --spec-draft-n-max every step and wastes CPU on a phone). */
+const DRAFT_PMIN = "0.75";
+function draftFlags(tu) {
+  const f = ["-ngld " + (tu.backend === "cpu" ? 0 : 99), "-td " + tu.threads];
+  if (advOk(tu, "tb")) f.push("-tbd " + tu.adv.tb);
+  if (advOk(tu, "cpumask")) f.push("-Cd " + tu.adv.cpumask);
+  if (tu.ctk && tu.ctk !== "f16") f.push("-ctkd " + tu.ctk + " -ctvd " + tu.ctk);
+  f.push("--spec-draft-p-min " + DRAFT_PMIN);
+  return f.join(" ");
+}
+/* the speculative part of the start script: SPEC (current llama.cpp names, with the draft model's own settings), SPECMIN
+   (the same without those settings), SPECOLD (builds before the rename: a draft model and --draft-max only); each one that
+   llama-server refuses steps down to the next, then off. Auto (the default): the MTP head when the model file carries one
+   (found in the script; it keeps the recurrent state cheaply on Qwen3.5-style hybrids, see llama.cpp issue #32776), else a
+   matching draft model (added in Chat, or found in ~/models), plus n-gram drafting on top; nothing for this is left on
+   when the owner picks Off. */
 function specOpts(m, tu) {
   tu = tu || meshTuneFor(m);
   const mode = advOk(tu, "spec") ? tu.adv.spec : "auto";
-  if (mode === "off") return { mode: mode, sh: 'SPEC=""; SPECOLD=""; SPECT=off\n' };
-  const d = mode === "auto" || mode === "draft" ? draftFor(m, tu) : null;
+  if (mode === "off") return { mode: mode, sh: 'SPEC=""; SPECMIN=""; SPECOLD=""; SPECT=off\n' };
+  const useDraft = mode === "auto" || mode === "draft", d = useDraft ? draftFor(m, tu) : null;
   const nmax = advOk(tu, "dmax") ? tu.adv.dmax : "3";
   const ng = (advOk(tu, "ngn") ? " " + ADV_FLAGS.ngn[1](tu.adv.ngn) : "") + (advOk(tu, "ngm") ? " " + ADV_FLAGS.ngm[1](tu.adv.ngm) : "");
-  return { mode: mode, draft: d, sh: 'SPEC=""; SPECOLD=""; SPECT=""; MD=""; DR=' + sq(d ? d.file : "") + '\n'
+  return { mode: mode, draft: d, sh: 'SPEC=""; SPECMIN=""; SPECOLD=""; SPECT=""; MD=""; DX=""; DR=' + sq(d ? d.file : "") + '\n'
     + (mode === "auto" || mode === "mtp" ? '[ "$MTPN" -gt 0 ] 2>/dev/null && SPECT=draft-mtp\n' : '')
     + (mode === "mtp" ? '[ -z "$SPECT" ] && echo "NOTE this model file has no MTP head; speculative decoding is off for it"\n' : '')
-    + (d ? '[ -z "$SPECT" ] && [ -n "$DR" ] && [ -f "$DR" ] && { SPECT=draft-simple; MD="-md $DR"; SPECOLD="-md $DR --draft-max ' + nmax + '"; }\n' : '')
+    + (useDraft && draftFind(m) ? '[ -z "$SPECT" ] && { ' + draftFind(m).replace(/\n$/, "") + '; }\n' : '')
+    + (useDraft ? '[ -z "$SPECT" ] && [ -n "$DR" ] && [ -f "$DR" ] && { SPECT=draft-simple; MD="-md $DR"; DX=' + sq(" " + draftFlags(tu)) + '; SPECOLD="-md $DR --draft-max ' + nmax + '"; }\n' : '')
     + (mode === "auto" || mode === "ngram" ? 'SPECT="${SPECT:+$SPECT,}ngram-simple"\n' : '')
     + '[ -n "$SPECT" ] && SPEC="--spec-type $SPECT $MD"; case "$SPECT" in *draft-*) SPEC="$SPEC --spec-draft-n-max ' + nmax + '";; esac\n'
-    + (ng ? 'case "$SPECT" in *ngram*) SPEC="$SPEC' + ng + '";; esac\n' : '') };
+    + (ng ? 'case "$SPECT" in *ngram*) SPEC="$SPEC' + ng + '";; esac\n' : '')
+    + 'SPECMIN="$SPEC"; [ -n "$DX" ] && SPEC="$SPEC$DX"\n' };
 }
 /* memory: the prompt cache in RAM (--cache-ram, a phone-sized 2048 MiB unless the owner sets it), chats kept on disk
    (--slot-save-path, oldest dropped past the disk cap), and MoE experts left in mapped memory that can stream from storage
@@ -2584,7 +2615,8 @@ function meshScript(m, o) {
     /* the flag llama-server refused, by name (see below); a group is blamed only when the flag is its own or none is named */
     + '  BAD=$(grep -m1 -oE "invalid argument: [^ ]+|handling argument .[^ ]+" $L | grep -oE -- "-[-A-Za-z0-9]+" | tail -1); OWN=0; case " $THINK $OPT " in *" $BAD "*) [ -n "$BAD" ] && OWN=1;; esac; case "$BAD" in -lm|--load-mode) OWN=1;; esac\n'
     + '  if [ -n "$SPEC" ] && [ "$OWN" = 0 ] && grep -qiE "unknown argument|invalid argument|unrecognized|invalid value|error while handling argument|has been removed|speculative|draft|mtp|ngram" $L; then\n'
-    + '    if [ -n "$SPECOLD" ] && [ "$SPEC" != "$SPECOLD" ]; then SPEC="$SPECOLD"; echo "NOTE this llama-server is older than the speculative options; used its draft-model flags"; else SPEC=""; SPECT=off; echo "NOTE speculative decoding did not start with this llama-server or model; started without it (newer llama.cpp: Tweaks, Build)"; fi\n'
+    + '    if [ -n "$SPECMIN" ] && [ "$SPEC" != "$SPECMIN" ] && [ "$SPEC" != "$SPECOLD" ]; then SPEC="$SPECMIN"; echo "NOTE this llama-server refused the draft model settings (-ngld, -td, -Cd, -ctkd, --spec-draft-p-min); started with the draft model on its defaults"\n'
+    + '    elif [ -n "$SPECOLD" ] && [ "$SPEC" != "$SPECOLD" ]; then SPEC="$SPECOLD"; echo "NOTE this llama-server is older than the speculative options; used its draft-model flags"; else SPEC=""; SPECT=off; echo "NOTE speculative decoding did not start with this llama-server or model; started without it (newer llama.cpp: Tweaks, Build)"; fi\n'
     + '    continue\n'
     + '  fi\n'
     + '  if [ -n "$MEM" ] && [ "$OWN" = 0 ] && grep -qiE "unknown argument|invalid argument|unrecognized|error while handling argument|cache-ram|slot-save|cpu-moe" $L; then MEM=""; echo "NOTE this llama-server does not know the cache or disk options; started without them"; continue; fi\n'
@@ -3336,7 +3368,7 @@ function fitReadMeta(m) {
    at READY and never ran their request. */
 function srvThen(sc) { return sc.replace(/echo READY;.*?exit 0;/, "OKSRV=1; break 2;").replace(/echo FAIL; tail -12 \$L; exit 1$/, '[ "$OKSRV" = 1 ] || { echo FAIL; tail -12 $L; exit 1; }'); }
 /* 3.0.00 speculative decoding, measured on this phone: the same prompt with it (the chosen method) and without, writing speed
-   and how many drafted tokens the model kept. Slower with it: Chat says so with the numbers; it never turns it off itself. */
+   and how many drafted tokens the model kept. Slower with it: Chat says so with the numbers; the test never turns it off itself (Auto-tweak does, with Undo). */
 function specParse(o) {
   const r = {};
   String(o || "").split("\n").forEach(function (l) {

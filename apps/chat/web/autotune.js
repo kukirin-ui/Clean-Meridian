@@ -8,7 +8,9 @@
       GPU when the build has one, then flash attention and ubatch on the winner; the top 3 are confirmed with -r 3.
    3. It waits (up to 90 s) for a cool phone before measuring, marks any run where the big cores' scaling_max_freq was cut
       as throttled (and never lets a throttled run win untested), and Stop ends it at once.
-   4. The result is written to the model's settings (Tweaks › llama.cpp) with Undo. KV cache type is never lowered (that
+   4. When the model has a draft (a same-family 0.8B in ~/models, found by the start script) or an MTP head, speculative
+      decoding is measured with the new settings in llama-server (specTest) and kept unless it slows writing down.
+   5. The result is written to the model's settings (Tweaks › llama.cpp) with Undo. KV cache type is never lowered (that
       is quality), context only ever grows, to the largest that fits free RAM (llama-server --fit does the same).
    Method from llama.cpp's llama-bench (MIT; -o jsonl, comma lists, -C masks), thread rules seen in Ollama (performance
    cores, PR #6264) and PocketPal (src/utils/deviceCapabilities.ts); a score of 800/pp + 256/tg seconds per typical turn
@@ -36,6 +38,11 @@
     'command -v vulkaninfo >/dev/null 2>&1 && vulkaninfo --summary 2>/dev/null | grep -m1 deviceName | sed "s/.*= */GPU|/"',
     'T=0; for z in ${MSYS:-/sys}/class/thermal/thermal_zone*; do case "$(cat $z/type 2>/dev/null)" in *cpu*|*CPU*|*soc*|*SOC*|*big*|*mid*|*little*|*cluster*|*tsens*) v=$(cat $z/temp 2>/dev/null); [ -n "$v" ] && [ "$v" -gt "$T" ] 2>/dev/null && T=$v;; esac; done; echo "TEMP|$T"'
   ].join("\n");
+  /* the draft model the start script would use (added in Chat, or found in ~/models: chat.js draftFind) */
+  function draftProbe(m) {
+    var d = typeof draftFor === "function" ? draftFor(m) : null;
+    return 'DR=' + sq(d ? d.file : "") + '\n' + (typeof draftFind === "function" ? draftFind(m) : "") + '[ -n "$DR" ] && [ -f "$DR" ] && echo "DRAFT|$DR|$(stat -c %s "$DR" 2>/dev/null)"\n';
+  }
   function parseDetect(out) {
     var d = { soc: "", hw: "", plat: "", maker: "", model: "", cpus: [], parts: {}, feat: "", memTotal: 0, memAvail: 0, bench: false, build: 0, devs: [], gpu: "", tempC: 0 };
     String(out || "").split("\n").forEach(function (l) {
@@ -49,6 +56,7 @@
       else if (f[0] === "BUILD") d.build = Number(f[1]) || 0;
       else if (f[0] === "DEV") d.devs.push(f.slice(1).join("|").trim());
       else if (f[0] === "GPU") d.gpu = f.slice(1).join("|").trim();
+      else if (f[0] === "DRAFT") { d.draft = f[1] || ""; d.draftBytes = Number(f[2]) || 0; }
       else if (f[0] === "TEMP") { var t = Number(f[1]) || 0; d.tempC = t > 1000 ? t / 1000 : t; }
     });
     d.cpus.sort(function (a, b) { return a.id - b.id; });
@@ -203,7 +211,7 @@
   function stop(repaint) {
     if (!ST.run) return;
     ST.stop = true; try { if (typeof jobGiveUp === "function") jobGiveUp(); } catch (x) { }
-    setTimeout(function () { termuxRun("pkill -x llama-bench; echo OK", 20); }, 600);
+    setTimeout(function () { termuxRun("pkill -x llama-bench; pkill -x llama-server; echo OK", 20); }, 600);
     say("Stopping…", repaint);
   }
   function label(s) { return (s.backend === "cpu" ? "CPU" : s.backend === "hybrid" ? "CPU+GPU" + (s.ngl ? " ngl " + s.ngl : "") : "GPU ngl " + (s.ngl || 99)) + " · " + s.threads + " threads" + (s.cpumask ? " · -C " + s.cpumask : "") + (s.ub ? " · ub " + s.ub : "") + (s.fa && s.fa !== "auto" ? " · FA " + s.fa : ""); }
@@ -214,8 +222,27 @@
     var cx = fitCtx(m, d, meshTuneFor(m)); if (cx) set.ctx = cx;
     keep(m); write(m, set, best.env);
     store().last[m.id] = { at: Date.now(), how: how, label: label(best), pp: best.pp, tg: best.tg, base: base ? { pp: base.pp, tg: base.tg } : null, hot: !!best.hot, ctx: cx || 0 };
-    saveX(); ST.run = false;
-    say("Applied to " + m.name + ": " + label(best) + (cx ? " · context " + cx : "") + ". Undo puts the earlier settings back. Load the model again to use it.", repaint);
+    saveX();
+    var done = "Applied to " + m.name + ": " + label(best) + (cx ? " · context " + cx : "") + ".";
+    var t0 = meshTuneFor(m), spOn = !(t0.adv.spec === "off");
+    if (!spOn || ST.stop || !(d.draft || m.mtp > 0 || (m.meta && m.meta.nextn > 0)) || typeof specTest !== "function") { ST.run = false; say(done + " Undo puts the earlier settings back. Load the model again to use it.", repaint); return; }
+    specCheck(m, d, done, repaint);
+  }
+  /* speculative decoding with the new settings, measured in llama-server itself (llama-bench cannot draft): the same prompt
+     with and without (Chat's Speed test, specTest). On by default; kept only when it does not slow writing down here (Qwen3.5
+     drafts are known to be slower on some builds, llama.cpp issue #32776). The change is part of the same Undo. */
+  function specCheck(m, d, done, repaint) {
+    say(done + " Now checking speculative decoding" + (d.draft ? " with the draft model " + String(d.draft).replace(/^.*\//, "") : "") + " (about a minute)…", repaint);
+    return specTest(m).then(function (ok) {
+      ST.run = false;
+      if (ST.stop) { say(done + " Speculative decoding check stopped; it stays as it was.", repaint); return; }
+      var t = m.specTest, x = ok && t && t.on && t.off && t.off.tps ? t.on.tps / t.off.tps : 0, last = store().last[m.id] || {};
+      if (!ok || !x) { say(done + " The speculative decoding check did not finish, so it stays on. Undo puts the earlier settings back.", repaint); return; }
+      last.spec = { on: t.on.tps, off: t.off.tps, how: t.on.how, kept: x >= 0.97 };
+      if (x < 0.97) { m.tune = Object.assign({}, m.tune, { spec: "off" }); }
+      saveX();
+      say(done + " " + specVerdict(t).replace(/: Off is recommended \(Method, Off\)\./, ".") + (x < 0.97 ? " Turned off for this model." : " Kept on.") + " Undo puts the earlier settings back. Load the model again to use it.", repaint);
+    });
   }
   function start(m, full, repaint) {
     if (ST.run) return;
@@ -223,9 +250,10 @@
     ST = { run: true, stop: false, msg: "", rows: [], det: null, preset: null, log: [] };
     if (typeof X.mesh === "object") X.mesh.loaded = ""; if (typeof rolesDown === "function") rolesDown(); saveX();
     say("Reading this phone…", repaint);
-    job(llamaEnv(meshTuneFor(m)) + DETECT, 120).then(function (r) {
+    job(llamaEnv(meshTuneFor(m)) + DETECT + "\n" + draftProbe(m), 120).then(function (r) {
       if (stopped(repaint)) return;
       var d = ST.det = parseDetect(r.out);
+      if (d.draft) { m.draftSeen = { file: d.draft, bytes: d.draftBytes || 0 }; saveX(); }   /* Fit counts its memory */
       if (!d.bench) { ST.run = false; say("llama-bench is not installed with this llama.cpp. In Termux: pkg install llama-cpp (or build it in Tweaks › Build).", repaint); return; }
       var p = full ? null : match(d); ST.preset = p;
       var base = cur(m);
