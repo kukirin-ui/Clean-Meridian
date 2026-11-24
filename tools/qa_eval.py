@@ -37,10 +37,11 @@ from qa_to_train import slot_of   # noqa: E402  (the slot an item's training row
 LOCK = threading.Lock()
 STATS = {"calls": 0, "in": 0, "out": 0, "errors": 0}
 
-BARE = ("Answer the question correctly in one to three sentences. Give the exact command, number or name when the "
-        "question asks for one. If you do not know, say so; do not guess.")
-CARD = ("Answer the question in one to three sentences using the card below. Give the exact command, number or name "
-        "when the question asks for one. If the card does not answer it, say so.")
+BARE = ("Answer the question correctly and completely, briefly: every step and fact it needs, in a few sentences. Give the "
+        "exact command, number or name when the question asks for one. If you do not know, say so; do not guess.")
+CARD = ("Answer the question correctly and completely, briefly, using the card below: every step and fact the question "
+        "needs, in a few sentences. Give the exact command, number or name when the question asks for one. If the card does "
+        "not answer it, say so.")
 J_SYSTEM = """You grade one answer against an answer key. Judge meaning, not wording.
 For each key fact, true when the answer states the same thing, even in different words, shorter or as part of a longer
 sentence ("both logs and blocks violations" states "logs and enforces denials"). False when the answer leaves it out,
@@ -191,6 +192,68 @@ def card_text(c):
     c = c or {}
     return "CARD: %s\n%s\nVerify: %s" % (c.get("title", ""), "\n".join("- " + s for s in c.get("steps") or []), c.get("verify", ""))
 
+PACK = None
+def pack():
+    """{card id: card} of Meridian's knowledge pack, built in memory the way the apps get it (knowledge/pack/build_knowledge.py)"""
+    global PACK
+    if PACK is None:
+        import contextlib, io
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "knowledge", "pack"))
+        try:
+            import build_knowledge as bk
+            with contextlib.redirect_stdout(io.StringIO()): bk.main(True)
+            PACK = {c["id"]: c for c in bk.cards}
+        except Exception as e:   # not run from the repository: the items' own cards only
+            print("  the knowledge pack could not be built (%s): items' own cards only" % e, flush=True)
+            PACK = {}
+    return PACK
+
+def card_for(it):
+    """the card as the apps give it to a model: the library card the item was written from (its whole text: answer, steps,
+    verify, why, how we know, sources); an item without one gets its own card and its verified source quote"""
+    c = pack().get(it.get("card_id") or "")
+    if c: return "CARD %s\n%s" % (c["id"], c["body"])
+    s = it.get("source") or {}
+    src = ("\nSource (%s): \"%s\"" % (s.get("publisher") or s.get("title") or s.get("url") or "", s["quote"])) if s.get("quote") else ""
+    return card_text(it.get("card")) + src
+
+# --------------------------------------------------------------------------------------------- the judge, tested first
+CALIB = "judge-calibration.json"
+def calibrate(a, jcfg, items):
+    """the judge is used only after it passes this: on verified answers the code's words missed (they must pass) and on
+    known wrong answers and other items' answers (they must fail). Writes <out>/judge-calibration.json; True when it passed."""
+    rnd = random.Random(7)
+    pos = [it for it in items if it.get("answer") and it.get("answer_type") in ("text", "list") and not grade(it, it["answer"], None)[0]]
+    rnd.shuffle(pos); pos = pos[:a.calib]
+    wrong = [(it, w) for it in items if it.get("answer_type") in ("text", "list") for w in (it.get("wrong_answers") or [])[:1]]
+    rnd.shuffle(wrong); wrong = wrong[:a.calib]
+    pool = [it for it in items if it.get("answer") and it.get("answer_type") in ("text", "list")]
+    other = []
+    for it in rnd.sample(pool, min(a.calib, len(pool))):
+        o = rnd.choice(pool)
+        if o.get("card_id") != it.get("card_id") or not it.get("card_id"):
+            if o.get("id") != it.get("id"): other.append((it, o["answer"]))
+    jobs = [("verified", it, it["answer"]) for it in pos] + [("wrong", it, w) for it, w in wrong] + [("other", it, ans) for it, ans in other]
+    print("judge test: %d verified answers, %d wrong answers, %d other items' answers" % (len(pos), len(wrong), len(other)), flush=True)
+    res = []
+    def one(j):
+        ok, how, why = grade(j[1], j[2], jcfg)
+        with LOCK: res.append({"set": j[0], "id": j[1].get("id"), "passed": ok, "how": how, "why": why, "answer": j[2][:300]})
+    cr.pmap(one, jobs, a.workers, "judge test")
+    by = lambda k: [r for r in res if r["set"] == k]
+    rate = lambda rs: (sum(r["passed"] for r in rs) / float(len(rs))) if rs else 0.0
+    out = {"judge": jcfg.model, "think": getattr(jcfg, "think", True), "at": time.strftime("%Y-%m-%d %H:%M"),
+           "verified_pass": rate(by("verified")), "wrong_pass": rate(by("wrong")), "other_pass": rate(by("other")),
+           "n": {k: len(by(k)) for k in ("verified", "wrong", "other")}, "need": {"verified_pass": a.calib_pass, "false_pass": a.calib_false},
+           "failures": [r for r in res if (r["set"] == "verified") != r["passed"]][:80]}
+    out["ok"] = out["verified_pass"] >= a.calib_pass and out["wrong_pass"] <= a.calib_false and out["other_pass"] <= a.calib_false
+    os.makedirs(a.out, exist_ok=True)
+    json.dump(out, open(os.path.join(a.out, CALIB), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    print("judge test: verified answers passed %.0f%% (need %.0f%%), wrong answers passed %.0f%%, other answers passed %.0f%% (need at most %.0f%%): %s" % (
+        100 * out["verified_pass"], 100 * a.calib_pass, 100 * out["wrong_pass"], 100 * out["other_pass"], 100 * a.calib_false,
+        "the judge is used" if out["ok"] else "NOT trusted, grading stays code only"), flush=True)
+    return out
+
 # --------------------------------------------------------------------------------------------- run and report
 def load(path):
     items = []
@@ -210,7 +273,9 @@ def run(a, path, cfg, jcfg):
     have = {}
     if os.path.exists(rows_p):
         for line in open(rows_p, encoding="utf-8"):
-            try: r = json.loads(line); have[(r["id"], r["mode"])] = r
+            try:
+                r = json.loads(line)
+                if r.get("answer"): have[(r["id"], r["mode"])] = r   # no answer (the API failed): asked again
             except (ValueError, KeyError): pass
     if a.regrade and have:
         byid = {it.get("id"): it for it in items}
@@ -234,7 +299,7 @@ def run(a, path, cfg, jcfg):
     def one(job):
         it, mode = job
         q, slot, carded = it.get("question", ""), slot_of(it), mode in ("card", "adapter+card")
-        user = card_text(it.get("card")) + "\n\nQuestion: " + q if carded else q
+        user = card_for(it) + "\n\nQuestion: " + q if carded else q
         ans, secs = chat(cfg, CARD if carded else BARE, user, a.tokens, scales(ads, slot if mode.startswith("adapter") else None))
         ok, how, why = grade(it, ans, jcfg)
         row = {"id": it.get("id"), "mode": mode, "kind": it.get("kind"), "answer_type": it.get("answer_type"), "slot": slot,
@@ -303,10 +368,16 @@ def summary(a, cfg, done, secs):
         out = {}
         for r in rows: out.setdefault(key(r), []).append(r)
         return sorted(out.items())
+    c = getattr(a, "calib_res", None)
+    if c and c.get("ok"): graded = ("by code, then the judge %s for facts said in other words (judge test: %.0f%% of verified answers passed, "
+                                    "%.0f%% of wrong and %.0f%% of other items' answers passed)" % (c["judge"], 100 * c["verified_pass"], 100 * c["wrong_pass"], 100 * c["other_pass"]))
+    elif c: graded = "by code only: the judge failed its test (%s)" % CALIB
+    else: graded = "by code only (key facts by words, no judge)"
     L = ["# %s on %d verified items (%d files)" % (cfg.model, len(items), len(done)), "",
-         "Asked %s. Graded by code (key facts by words, no model judge). %s. %.0f min, %d answer calls, tokens in %d out %d, "
-         "%d API errors." % (" and ".join(modes), time.strftime("%Y-%m-%d %H:%M"), secs / 60, STATS["calls"], STATS["in"], STATS["out"], STATS["errors"]), "",
-         "## Total", ""] + ["- %s: %s" % (m, score(rows, m)) for m in modes]
+         "Asked %s. Graded %s. Cards as the apps give them (the library card's whole text; items without one: their card and "
+         "source quote). %s. %.0f min, %d answer calls, tokens in %d out %d, %d API errors." % (" and ".join(modes), graded, time.strftime("%Y-%m-%d %H:%M"),
+         secs / 60, STATS["calls"], STATS["in"], STATS["out"], STATS["errors"]), "",
+         "## Total", ""] + ["- %s: %s (by the judge: %d)" % (m, score(rows, m), sum(1 for r in rows if r["mode"] == m and r["passed"] and str(r.get("how", "")).startswith("judge"))) for m in modes]
     refused = [r for r in rows if r["mode"] == "bare" and "does not know" in (r.get("why") or "")]
     if refused: L.append("- bare answers that said \"I don't know\": %d (counted as failed)" % len(refused))
     L.append("- no answer from the API: %d (run the same command again to ask those)" % sum(1 for r in rows if r["how"] == "no answer"))
@@ -335,7 +406,7 @@ def main():
     ap.add_argument("files", nargs="*", help="qa_<branch>_<batch>.jsonl files (default: every file in knowledge/qa/verified)")
     ap.add_argument("--modes", default="bare,card", help="bare, card, adapter, adapter+card (default bare,card)")
     ap.add_argument("--workers", type=int, default=4)
-    ap.add_argument("--tokens", type=int, default=400, help="answer length limit")
+    ap.add_argument("--tokens", type=int, default=700, help="answer length limit")
     ap.add_argument("--out", default=os.path.join("knowledge", "qa", "results"))
     ap.add_argument("--base-url", default=os.environ.get("MINICPM_BASE_URL", "https://api.modelbest.cn/v1"))
     ap.add_argument("--model", default=os.environ.get("MINICPM_MODEL", "MiniCPM5-15B-A2.5B"))
@@ -343,6 +414,9 @@ def main():
     ap.add_argument("--judge-model", default=os.environ.get("QA_JUDGE_MODEL", ""), help="another model on the same API for the judge")
     ap.add_argument("--regrade", action="store_true", help="grade the stored answers again (no new answers)")
     ap.add_argument("--no-judge-think", action="store_true", help="the judge answers without thinking first")
+    ap.add_argument("--calib", type=int, default=150, help="judge test size per set (verified, wrong, other answers)")
+    ap.add_argument("--calib-pass", type=float, default=0.9, help="share of verified answers the judge must pass")
+    ap.add_argument("--calib-false", type=float, default=0.05, help="share of wrong or other answers it may pass at most")
     ap.add_argument("--key-file", default=os.environ.get("MINICPM_KEY_FILE", "~/.minicpm_key"))
     a = ap.parse_args()
     a.modes = [m for m in a.modes.split(",") if m in ("bare", "card", "adapter", "adapter+card")] or ["bare", "card"]
@@ -356,6 +430,16 @@ def main():
     files = a.files or sorted(glob.glob(os.path.join("knowledge", "qa", "verified", "*.jsonl")))
     if not files: sys.exit("No files: run from the repository, or name qa_*.jsonl files")
     t0 = time.time()
+    a.calib_res = None
+    if jcfg:   # the judge grades only after it passed its test on this item set (kept in <out>, done once per judge)
+        cp = os.path.join(a.out, CALIB)
+        old = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else None
+        if old and old.get("judge") == jcfg.model and old.get("think") == jcfg.think and old.get("n", {}).get("verified"):
+            a.calib_res = old
+            print("judge test from %s: %s" % (old.get("at"), "passed" if old.get("ok") else "failed"), flush=True)
+        else:
+            a.calib_res = calibrate(a, jcfg, [it for f in files for it in load(os.path.expanduser(f))])
+        if not a.calib_res.get("ok"): jcfg = None
     done = [run(a, os.path.expanduser(f), cfg, jcfg) for f in files]
     if len(done) > 1: summary(a, cfg, done, time.time() - t0)
     print("done in %.1f min · answer calls %d · tokens in %d out %d · errors %d · judge calls %d (without thinking after an empty one: %d)" % (
