@@ -10,6 +10,46 @@ Branch `claude-progress` = `300-foundation` (d5999a4, "Version 3.0.00", the last
 
 ---
 
+## 0. Update 2026-11-24, 23:30 Zagreb: answer speed done on claude-progress (not yet tested on the phone)
+
+Commits on `claude-progress` after 9cebd6b:
+- `c6e7147` Chat: turn material back on the question (fixes agenttest 1, learntest 6).
+- `8970f29` Chat answer speed: thinking per request, small talk direct, targeted flag fallback (+ `tests/answerspeedtest.js`).
+- this doc update.
+
+`tests/agenttest.js`, `tests/learntest.js`, `tests/chatspeedtest.js`, `tests/answerspeedtest.js` (new, 15 checks) pass.
+Full `sh tests/run.sh` on the box: running at the time of this update (results in the next doc update). `tests/debugflow.js` [23] fails the same way on
+d5999a4 (the box kills Termux differently), so it is not from this work.
+
+### What each fix is based on (rule: look at how serious open-source projects do it first)
+
+| # | Fix | Based on | Why |
+|---|---|---|---|
+| WIP | Material (cards, web, files) rides on the question again, no separate message | Open WebUI puts RAG context in the user message by default (`RAG_SYSTEM_CONTEXT` off, `add_or_update_user_message` in `backend/open_webui/utils/middleware.py`, https://github.com/open-webui/open-webui). Design reference only: its licence is the Open WebUI License (BSD-3 plus branding terms), no code taken. llama.cpp `cache_prompt` (https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md) reuses the common prefix. | The prefix changes at the same message either way, so the separate message gained nothing for the cache and broke the RAG and web tests. |
+| 1 | Thinking per request: `chat_template_kwargs {"enable_thinking": false}` + `reasoning_effort: "none"` for plain chat; thinking only with the Thinking switch AND a code/diagnose route at >= 0.6; `max_tokens` 1024 (2048 when thinking) | llama.cpp server README (`chat_template_kwargs`, `reasoning_effort` "none" disables reasoning) and `tools/server/server-common.cpp` (checks the template's levels so "none" never answers 400), MIT; Ollama's per-request `think` (https://github.com/ollama/ollama/blob/main/docs/api.md, MIT); Qwen3's `enable_thinking` switch in its chat template. | The 150-300 s waits were hidden thinking. `turnRoute` was declared but never set, so it is now set from the router each turn. |
+| 1b | Start script thinking flags: off = `-rea off`, stepping down to `--reasoning-budget 0`, then `--chat-template-kwargs {"enable_thinking":false}`, each with a NOTE; on = `--reasoning-budget 1024` | llama.cpp `common/arg.cpp`: `-rea/--reasoning on/off/auto` is the current switch and the old kwargs form is marked deprecated; `--reasoning-budget N`, N>0 is a token budget. | Before, any refused option dropped THINK first with no NOTE, so thinking ran unlimited. |
+| 2 | All-thinking reply (empty `content`, text in `reasoning_content`): asked once more with thinking off, else said plainly | llama.cpp README: reasoning is returned in `message.reasoning_content` (DeepSeek API format). | That was the "(empty)" answer. |
+| 3 | Small talk (hi, kako si, thanks) answered directly: no research, web, cards or ESCALATE hint; web/research only at router confidence >= 0.5 or explicit web words; the web query is the message's keywords; a local model gets snippets only | Open WebUI's query-generation step (`DEFAULT_QUERY_GENERATION_PROMPT_TEMPLATE` in `backend/open_webui/config.py`: decide first whether a search is needed, then send short queries, not the raw sentence). Design reference only. | "How are you" ran research + web + cards; the raw sentence gave "polite email" results. `gatherContext` was called without the local flag, so the local rules never ran; it is passed now. |
+| 3b | Stop pressed by the owner reads "Stopped by you." and ends the turn (no bigger model, no library card, no other seats) | Usual chat-app behaviour: Stop ends the turn and nothing else runs after it. | A Stop used to step up to the next model and then show "No card in Meridian's library covers this". |
+| 4 | Small = <= 8B (one card of at most 1,800 chars, learned 1,200, router 900 tokens, Core knowledge 1,200, examples 1/1,500), no APEX prompt for local models; Core knowledge hits under half of the best BM25 score are dropped | Relevance cut like LlamaIndex `SimilarityPostprocessor(similarity_cutoff)` (MIT) and Open WebUI `RELEVANCE_THRESHOLD`; BM25 has no fixed scale, so the cut is relative to the best hit. | A 4B got big-model budgets and a ~3.2k-token system prompt; one shared word pulled a card in. |
+| 5 | `cache_prompt: true` on every request; the system message and history stay the same text turn to turn | llama.cpp README `cache_prompt` (default true on current builds, sent anyway for older ones). | Only the new turn is read again, not the whole chat. Keep the LoRA fixed in a chat: a `lora` change clears the cache. |
+| 6 | A refused flag goes alone: the script reads the flag name llama-server prints (`error: invalid argument: --x`, `error while handling argument "--x"`) and drops only it, before speculative decoding, the cache options or the adapters are blamed; `--mlock`/`--no-mmap` are now `-lm/--load-mode` (mlock, mmap+mlock, none) with the old flags for older builds | llama.cpp `common/arg.cpp` (the two error strings, `-lm/--load-mode`, removed `--draft-max`), MIT. | One unknown flag used to wipe all options (and could blame the adapters). Tweaks presets with `mlock: "on"` now get `-lm mmap+mlock`. |
+| 7 | Route chip: "suggested models 1+2" instead of "models 1+2" | handoff item 7 | It is only a suggestion; Chat does not load two models from it. |
+
+### What Alen must check on the S26 (Exynos, no root, Shizuku/rish)
+
+1. Pull `claude-progress` in Termux, then build and install Chat the usual way (do not release).
+2. Chat > Local models > Qwen3.5-4B: Thinking off. Send "kako si" and "hi". The answer should come in a few seconds, with no
+   "Searching the web" and no cards. If it is slow, open `~/.meridian/llama-server.log` and look for `-rea off` on the start
+   line and for any `NOTE` line in Chat's start output.
+3. Turn Thinking on and ask a code question (for example "why does `for i in {1..5}` print {1..5} in sh?"). It may think, but at
+   most about 1,024 thinking tokens, and it must end with an answer, not "(empty)".
+4. Press Stop during an answer: it must read "Stopped by you." and not load a bigger model.
+5. If a Tweaks preset uses mlock: the start line has `-lm mmap+mlock` (new build) or `--mlock` with a NOTE (old build).
+6. Report the "kako si" time and the NOTE lines.
+
+---
+
 ## 1. Done today (on 300-foundation and main, CI green)
 
 - **Daily learning:** Core's Caretaker task "learn" (`LearnExport.java`) exports verified episodes to `Download/meridian-train`,
@@ -40,7 +80,7 @@ Branch `claude-progress` = `300-foundation` (d5999a4, "Version 3.0.00", the last
 - Rules: never name Claude/Anthropic in the report; "Built with AI assistance. Model training on the author's AI-assistant
   conversations was switched off, and no MiniCPM output was used to train any model." Never train on MiniCPM answers.
 
-## 3. Started, not finished: answer speed (TOP PRIORITY)
+## 3. Answer speed (TOP PRIORITY): done in code, see section 0; waiting for the phone test
 
 Symptom: "how are you" takes 40-400 s; one answer "(empty)". Measured 230 t/s prompt, 19 t/s generation on Qwen3.5-4B Q4_K_M.
 Root causes (all in `apps/chat/web/chat.js` unless noted; line numbers are from d5999a4 and shift with the WIP):
