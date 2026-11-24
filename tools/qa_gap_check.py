@@ -59,8 +59,12 @@ def known():
 
 
 def similar(a, b):
+    """mostly the same words: 85% of the shorter question's words, and that question has 4 or more (a short one such as
+    "what is https" is inside many new questions that ask something else), or 70% of all the words of both"""
     wa, wb = set(words(a)), set(words(b))
-    return bool(wa and wb) and len(wa & wb) / float(min(len(wa), len(wb))) >= 0.85
+    if not (wa and wb): return False
+    inter = len(wa & wb)
+    return (min(len(wa), len(wb)) >= 4 and inter / float(min(len(wa), len(wb))) >= 0.85) or inter / float(len(wa | wb)) >= 0.7
 
 
 def check(it, seen, lib, libw):
@@ -78,7 +82,7 @@ def check(it, seen, lib, libw):
     t = it.get("answer_type")
     if t not in TYPES: why.append("answer_type %r" % t)
     kf, wr = it.get("key_facts") or [], it.get("wrong_answers") or []
-    if not (1 if t == "exact" else 2) <= len(kf) <= 5: why.append("%d key facts" % len(kf))
+    if not 1 <= len(kf) <= 5: why.append("%d key facts" % len(kf))
     if not 1 <= len(wr) <= 3: why.append("%d wrong answers" % len(wr))
     if (it.get("kind") == "calc" or t == "number") and not (isinstance(it.get("number"), dict) and it["number"].get("value") is not None):
         why.append("calc or number without number.value")
@@ -99,8 +103,12 @@ def check(it, seen, lib, libw):
     if slot == "fixer-shell" and not re.search(r"`[^`]{4,}`", q): why.append("fixer-shell question without the error text in backticks")
     if slot == "worker-shell":
         if it.get("kind") != "howto": why.append("worker-shell item is not howto")
-        if len(card.get("steps") or []) < 2: why.append("worker-shell needs two or more command steps")
-        if not re.search(r"[`$]|\b(shows?|prints?|lists?|returns?|outputs?|exit|ls|cat|grep|echo|test)\b", str(card.get("verify", "")), re.I):
+        steps = [str(x) for x in card.get("steps") or [] if str(x).strip()]
+        if not steps: why.append("worker-shell needs a command step")
+        cmds = set(re.findall(r"^\s*(?:sudo\s+)?([a-z][\w.+-]*)", "\n".join(steps), re.M))
+        ver = str(card.get("verify", ""))
+        if not (re.search(r"[`$]|\b(shows?|prints?|lists?|returns?|outputs?|reports?|contains?|matches|exits?|ls|cat|grep|echo|test|cmp|diff)\b", ver, re.I)
+                or any(re.search(r"\b%s\b" % re.escape(c), ver) for c in cmds)):
             why.append("worker-shell verify names no command or output")
     n = norm(q)
     if n in seen: why.append("same question as %s in this batch" % seen[n])

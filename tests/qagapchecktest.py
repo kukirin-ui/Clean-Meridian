@@ -39,5 +39,11 @@ with tempfile.TemporaryDirectory() as d:
     nok = {x["id"]: x["why"] for x in (json.loads(l) for l in open(os.path.join(d, "qa_test.gap_bad.jsonl")))}
     for name, it, _ in cases: ok(any(g["id"] == it["id"] for g in good), "a good %s item passes" % name, nok.get(it["id"]))
     for name, it in bad: ok(it["id"] in nok, "fails: " + name, r.stdout[-300:])
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
+import qa_gap_check as g
+ok(not g.similar("What is the difference between HTTP/2 and HTTPS for a phone app?", "what is https"), "a short existing question inside a new one is not a duplicate")
+ok(g.similar("termux unable to locate package", "Termux says unable to locate package"), "the same question in other words is a duplicate")
+w = {"slot": "worker-shell", "kind": "howto", "question": "q", "card": {"title": "t", "steps": ["rsync -aP src/ dest/"], "verify": "dest matches src and rsync exits 0"}}
+ok(not [x for x in g.check(dict(w, id="5.6-4001"), {}, {}, []) if "verify" in x or "step" in x], "one command step and a verify that names the command pass")
 print("%d failed" % fails if fails else "all passed")
 sys.exit(1 if fails else 0)
