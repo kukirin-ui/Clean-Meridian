@@ -3,6 +3,8 @@
    - a long press on a chat in the list opens Rename and Delete under it; a plain tap still opens the chat
    - Rename keeps your name, also after the first message; Delete removes the chat, Undo puts it back in its place
    - deleting the open chat leaves an empty chat; after 5 seconds Undo is gone and the delete stays
+   - on a touch screen (3.0.00): a long press keeps the menu open although Android's own long press (contextmenu) and the click
+     that ends the press reach the button the menu drew; the chat is not opened
    node tests/chatactions.js */
 const path = require("path");
 const { chromium } = require("playwright");
@@ -73,6 +75,28 @@ const CHATS = [
   await p.evaluate(() => { __mf.over["MeridianPhone.agentStart"] = function () { setTimeout(function () { window.__meridianEvent({ type: "agent-done", id: "a1", result: { ok: true, content: "Sure." } }); }, 30); return "a1"; }; drawerOpen = false; paint(); });
   await p.fill("#draft", "Plan a trip to Split"); await p.click("#send"); await W(800);
   ok(await p.evaluate(() => chats.find(c => c.id === "c9").title) === "Trip plan", "a name you gave stays after the first message");
+
+  /* touch, as on the phone: finger down, Android's contextmenu while it is held, finger up (a click follows) */
+  const tctx = await b.newContext({ viewport: { width: 360, height: 760 }, hasTouch: true, isMobile: true, reducedMotion: "reduce" });
+  const tp = await tctx.newPage(); tp.on("pageerror", e => errs.push("pageerror: " + e.message));
+  await tp.addInitScript({ path: path.join(__dirname, "bridges.js") }); await tp.addInitScript(chatSeed, { x: { choice: "online" }, chats: CHATS });
+  await tp.goto("file://" + path.join(__dirname, "..", "out/assets/www/index.html")); await tp.waitForTimeout(900);
+  const cdp = await tctx.newCDPSession(tp);
+  const touchHold = async id => {
+    const l = tp.locator('[data-open="' + id + '"]'); await l.scrollIntoViewIfNeeded(); const r = await l.boundingBox(); const pt = [{ x: r.x + 30, y: r.y + r.height / 2 }];
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: pt }); await tp.waitForTimeout(540);
+    await tp.evaluate(i => document.querySelector('[data-open="' + i + '"]').dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })), id);
+    await tp.waitForTimeout(200); await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await tp.waitForTimeout(300);
+  };
+  await tp.evaluate(() => { xsheet = null; drawerOpen = true; rowMenu = null; view = { name: "room", id: "c1" }; paint(); }); await tp.waitForTimeout(200);
+  await touchHold("c3");
+  ok(await tp.evaluate(() => rowMenu === "c3" && drawerOpen && view.id === "c1" && !!document.querySelector('[data-xdel="c3"]')),
+    "touch: a long press keeps Rename and Delete open, and does not open the chat", await tp.evaluate(() => JSON.stringify({ rowMenu, drawerOpen, view: view.id })));
+  await tp.tap('[data-xdel="c3"]'); await tp.waitForTimeout(200);
+  ok(await tp.evaluate(() => !chats.some(c => c.id === "c3")), "touch: Delete then removes that chat");
+  await tp.tap('[data-open="c2"]'); await tp.waitForTimeout(200);
+  ok(await tp.evaluate(() => view.id === "c2" && !drawerOpen), "touch: a plain tap still opens a chat");
+  await tctx.close();
 
   ok(!errs.length, "no console errors", errs.slice(0, 3).join(" | "));
   await b.close();

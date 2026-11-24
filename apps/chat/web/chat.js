@@ -532,6 +532,11 @@ if (!X.v245s) {
 if (X.mesh) X.mesh.xfer = null;
 function saveX() { try { localStorage.setItem(X_KEY, JSON.stringify(Object.assign({}, X, { drawer: false }))); } catch (e) { toast("Storage is full. Delete some files in Files."); } }
 let rowMenu = null, undoChat = null;   /* the chat whose Rename / Delete row is open; the chat just deleted (Undo) */
+/* 3.0.00: when the finger went down on a chat in the list, and when a long press last opened or closed a row's menu. Kept here,
+   not on the button: the menu's paint() draws new buttons, and Android's own long press (contextmenu) and the click that ends the
+   press then reach the new button. With the state on the button they closed the menu again ("Rename" flashed and was gone) or
+   opened the chat. One press now opens or closes the menu once, and the click that ends it opens nothing. */
+let rowDownAt = 0, rowMenuAt = 0;
 let drawerOpen = false, xsheet = null, xsearch = "", pendingAtt = [], attBusy = false, listening = false;
 let turnSteps = [], turnStart = 0, turnTimer = 0;
 
@@ -3528,12 +3533,13 @@ function bind() {
   const $ = function (id) { return document.getElementById(id); };
   const on = function (id, fn) { const el = $(id); if (el) el.onclick = fn; };
   document.querySelectorAll("[data-open]").forEach(function (b) {
-    const id = b.getAttribute("data-open"); let t = 0;   /* t: the long-press timer; -1 once the press opened the row's menu */
-    const menu = function () { clearTimeout(t); t = -1; haptic(); rowMenu = rowMenu === id ? null : id; paint(); };
-    b.addEventListener("pointerdown", function () { t = setTimeout(menu, 480); });
-    ["pointerup", "pointerleave", "pointercancel"].forEach(function (e) { b.addEventListener(e, function () { if (t > 0) { clearTimeout(t); t = 0; } }); });
-    b.addEventListener("contextmenu", function (e) { e.preventDefault(); if (t !== -1) menu(); });
-    b.onclick = function () { if (t === -1) { t = 0; return; } drawerOpen = false; rowMenu = null; view = { name: "room", id: id }; draft = ""; paint(); };
+    const id = b.getAttribute("data-open"); let t = 0;   /* t: the long-press timer of this button */
+    const pressed = function () { return rowMenuAt >= rowDownAt && rowDownAt > 0; };   /* this press already opened or closed a menu */
+    const menu = function () { clearTimeout(t); t = 0; if (pressed()) return; rowMenuAt = Date.now(); haptic(); rowMenu = rowMenu === id ? null : id; paint(); };
+    b.addEventListener("pointerdown", function () { rowDownAt = Date.now(); clearTimeout(t); t = setTimeout(menu, 480); });
+    ["pointerup", "pointerleave", "pointercancel"].forEach(function (e) { b.addEventListener(e, function () { clearTimeout(t); t = 0; }); });
+    b.addEventListener("contextmenu", function (e) { e.preventDefault(); menu(); });
+    b.onclick = function () { if (pressed()) { rowDownAt = 0; return; } drawerOpen = false; rowMenu = null; view = { name: "room", id: id }; draft = ""; paint(); };
   });
   document.querySelectorAll("[data-xren]").forEach(function (b) { b.onclick = function () {
     const c = chats.find(function (x) { return x.id === b.getAttribute("data-xren"); }); if (!c) return;
