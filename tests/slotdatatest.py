@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""tools/slot_data.py without the internet: fixer-shell and worker-shell come from verified items and proven cards, never
+from holdout items; the public code reader understands the common row formats, keeps only answers with code in the right
+language, drops duplicates, and keeps Meridian's own rows. python3 tests/slotdatatest.py"""
+import json, os, sys, tempfile, types
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import slot_data as sd  # noqa: E402
+
+fails = 0
+def ok(c, name, x=""):
+    global fails
+    print(("ok   " if c else "FAIL ") + name + ("  | %s" % (x,) if x and not c else "")); fails += 0 if c else 1
+
+ok(sd.pair({"prompt": "p", "response": "r"}) == ("p", "r"), "prompt / response")
+ok(sd.pair({"instruction": "p", "output": "r"}) == ("p", "r"), "instruction / output")
+ok(sd.pair({"problem": "p", "solution": "r"}) == ("p", "r"), "problem / solution")
+ok(sd.pair({"messages": [{"role": "user", "content": "p"}, {"role": "assistant", "content": "r"}]}) == ("p", "r"), "chat messages")
+ok(sd.pair({"conversations": json.dumps([{"from": "human", "value": "p"}, {"from": "gpt", "value": "r"}])}) == ("p", "r"), "conversations as a JSON string")
+ok(sd.pair({"text": "x"}) is None, "an unknown format is not guessed")
+
+with tempfile.TemporaryDirectory() as d:
+    good = "Write a Kotlin function that returns the sum of a list of integers, with a short explanation of the edge cases."
+    rows = [{"prompt": good, "response": "Here it is:\n```kotlin\nfun sum(xs: List<Int>) = xs.fold(0) { a, b -> a + b }\n```\n" + "x" * 200},
+            {"prompt": good + " ", "response": "```kotlin\nfun s() = 1\n```" + "y" * 220},   # the same prompt: dropped
+            {"prompt": "Write a Rust function that adds two numbers and explain ownership briefly please.", "response": "```rust\nfn a() {}\n```" + "z" * 220},
+            {"prompt": "too short", "response": "```kotlin\n```" + "q" * 300}]
+    p = os.path.join(d, "kotlin.jsonl"); open(p, "w").write("".join(json.dumps(r) + "\n" for r in rows))
+    fake = types.ModuleType("huggingface_hub"); fake.hf_hub_download = lambda repo, f, repo_type=None: p
+    sys.modules["huggingface_hub"] = fake
+    got = sd.public_rows("kotlin", 10, 1)
+    ok(len(got) == 1 and got[0][0] == good, "only a Kotlin answer, once, of a sensible size", len(got))
+
+    a = types.SimpleNamespace(out=d)
+    sd.shell(a)
+    fx = sd.jl(os.path.join(d, "fixer-shell_v1.jsonl")); wk = sd.jl(os.path.join(d, "worker-shell_v1.jsonl"))
+    hold = sd.holdout_ids()
+    ok(len(fx) >= 50 and len(wk) >= 50, "both shell slots have enough rows to train (50)", "%d %d" % (len(fx), len(wk)))
+    ok(not any(r.get("id") in hold for r in fx + wk), "no holdout item is used")
+    ok(all(r["messages"][1]["content"].strip() for r in fx + wk), "every row has an answer")
+    ok(any(r.get("source") == "pack:proven" for r in fx) and all(r.get("source") in ("verified", "pack:proven") for r in fx + wk),
+       "only verified items and proven cards")
+    ok(all(r["messages"][0]["content"].startswith("Do this with commands") for r in wk) and all("\n1. " in "\n" + r["messages"][1]["content"] for r in wk),
+       "worker rows ask for a task and answer with numbered commands")
+print("%d failed" % fails if fails else "all passed")
+sys.exit(1 if fails else 0)

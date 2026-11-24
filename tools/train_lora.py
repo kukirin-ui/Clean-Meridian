@@ -2,7 +2,10 @@
 """tools/train_lora.py: train Meridian's LoRA adapters on a GPU machine (Colab, Kaggle, RunPod, any CUDA box) and turn
 them into GGUF files llama-server loads next to the base model.
 
-  pip install -U "transformers>=4.46" "peft>=0.13" "trl>=0.12" datasets accelerate gguf sentencepiece
+  pip install -U "transformers>=5.2" peft trl datasets accelerate gguf sentencepiece
+  pip install -U "flash-linear-attention>=0.4.2" causal-conv1d --no-build-isolation   (Qwen3.5's linear-attention layers)
+  pip install flash-attn --no-build-isolation   (optional: --attn flash_attention_2; it takes a prebuilt wheel when one
+                                                 matches this torch, else it compiles for a long time: then use sdpa)
   git clone --depth 1 https://github.com/ggml-org/llama.cpp
   python3 tools/train_lora.py --base <HF repo or local folder of the base model> --name Qwen3.5-2B \
       --data knowledge/qa/train --slots all --llama ./llama.cpp --out ./adapters
@@ -44,6 +47,10 @@ def main():
     ap.add_argument("--epochs", type=float, default=0, help="0 = 2 (1 over 4000 rows)")
     ap.add_argument("--rank", type=int, default=0, help="0 = 16 (32 over 3000 rows)")
     ap.add_argument("--force", action="store_true", help="train slots again even when their .lora.gguf is already in --out")
+    ap.add_argument("--attn", default="auto", choices=["auto", "flash_attention_2", "sdpa"],
+                    help="attention kernels for Qwen3.5's full-attention layers: flash_attention_2 (pip install flash-attn), sdpa "
+                         "(PyTorch's own, which also runs flash kernels), auto = flash_attention_2 when flash-attn imports, else sdpa")
+    ap.add_argument("--batch", type=int, default=0, help="0 = 4 on a GPU with 40 GB or more, else 2 with gradient checkpointing (L4, T4, A10)")
     a = ap.parse_args()
     if not os.path.isfile(os.path.join(a.llama, "convert_lora_to_gguf.py")):   # Colab: llama.cpp is cloned next to the repo
         for c in ("/content/llama.cpp", os.path.join(os.path.dirname(os.getcwd()), "llama.cpp")):
@@ -75,6 +82,20 @@ def main():
         print("flash-linear-attention: yes")
     except Exception:
         print("flash-linear-attention: NO (pip install flash-linear-attention causal-conv1d: the linear-attention layers run much slower without it)")
+    attn = a.attn
+    if attn == "auto":
+        try:
+            import flash_attn  # noqa: F401
+            attn = "flash_attention_2"
+        except Exception:
+            attn = "sdpa"
+    if attn == "flash_attention_2":
+        import flash_attn  # noqa: F401  asked for by name: fail here, not after the download
+    vram = torch.cuda.get_device_properties(0).total_memory / 2**30 if torch.cuda.is_available() else 0
+    bs = a.batch or (4 if vram >= 40 else 2)
+    gc = vram < 40
+    print("GPU: %s, %.0f GB · attention: %s · batch %d x accumulation %d%s" % (torch.cuda.get_device_name(0) if vram else "none", vram, attn, bs, 16 // bs,
+                                                                         " · gradient checkpointing" if gc else ""))
     model = None
     for slot in slots:
         f = newest(a.data, slot)
@@ -86,7 +107,7 @@ def main():
             for cls in ("AutoModelForCausalLM", "AutoModelForImageTextToText", "AutoModelForMultimodalLM"):
                 if not hasattr(transformers, cls): continue
                 try:
-                    model = getattr(transformers, cls).from_pretrained(a.base, dtype=dt, device_map="auto", attn_implementation="sdpa"); print("   loaded with", cls, "(once, reused for every slot)"); break
+                    model = getattr(transformers, cls).from_pretrained(a.base, dtype=dt, device_map="auto", attn_implementation=attn); print("   loaded with", cls, "(once, reused for every slot)"); break
                 except Exception as e: print("   %s: %s" % (cls, str(e).split("\n")[0][:160]))
             if model is None: sys.exit("could not load the base model")
             # every linear layer of the language model (full attention, the linear-attention projections, the MLP), none in vision
@@ -98,7 +119,8 @@ def main():
                           target_modules=r"^(?!.*(visual|vision)).*\.(" + "|".join(names) + r")$")
         pdir = os.path.join(a.out, "peft-" + slot)
         import inspect
-        kw = dict(output_dir=pdir, num_train_epochs=a.epochs or (1 if len(data) > 4000 else 2), per_device_train_batch_size=4, gradient_accumulation_steps=4,
+        kw = dict(output_dir=pdir, num_train_epochs=a.epochs or (1 if len(data) > 4000 else 2), per_device_train_batch_size=bs, gradient_accumulation_steps=16 // bs,
+                  gradient_checkpointing=gc, gradient_checkpointing_kwargs={"use_reentrant": False} if gc else None,
                   learning_rate=2e-4, lr_scheduler_type="cosine", warmup_ratio=0.03, logging_steps=10, save_strategy="no",
                   max_length=2048, bf16=torch.cuda.is_bf16_supported(), fp16=not torch.cuda.is_bf16_supported(), report_to=[])
         cp = inspect.signature(SFTConfig.__init__).parameters   # trl renamed things between versions: use what this one has
