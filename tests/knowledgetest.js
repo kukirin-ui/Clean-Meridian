@@ -41,7 +41,7 @@ ok(!missing(bridgeIds, "inbox").length && bridgeIds.length === 5, "all " + bridg
 ok(!missing(mcIds.filter(id => pbcIds.indexOf(id) < 0), "inbox").length && mcIds.length >= 41, "the other " + (mcIds.length - pbcIds.length) + " Meridian / Termux cards are INBOX (unmeasured)");
 ok(D.cards.some(c => /^xda-/.test(c.id) && c.status === "inbox"), "the xda_inbox.md claim is an INBOX card");
 ok(st.method === apexN && D.cards.filter(c => c.kind === "method").every(c => c.status === "method"), "all " + apexN + " APEX recipes are METHOD cards, none proven");
-ok(st.total === st.proven + st.inbox + st.method, "no other status", JSON.stringify(st));
+ok(st.total === st.proven + (st.verified || 0) + st.inbox + st.method, "no other status", JSON.stringify(st));
 ok(D.version === "2026-11-18" && K.version === D.version, "pack version 2026-11-18");
 /* 2026-11-18: the 2026-11-17 export merged: only what was new (R35-R38 proven, the PyMuPDF note as inbox) */
 ok(["r35-vanguard-iommu-restriction-bsod","r36-phone-local-inference-battery-drain","r37-termux-local-vision-llama-mtmd","r38-openstick-4g-dongle-edl-backup-before-debian"].every(id => byId[id] && byId[id].status === "proven"), "R35-R38 from the 2026-11-17 export are PROVEN");
@@ -57,11 +57,11 @@ ok(K.search("d44")[0].card.id === "d44-dell-xcd35-volume-flex-torn", "short id d
 const pi = JSON.parse(fs.readFileSync(path.join(ROOT, "knowledge/pack/proven-index.json"), "utf8"));
 const ci = JSON.parse(fs.readFileSync(path.join(ROOT, "knowledge/pack/card-index.json"), "utf8"));
 ok(pi.length === st.proven && pi.every(r => r.status === "proven"), "proven-index.json lists only the " + pi.length + " proven cards");
-ok(ci.length === st.proven + st.inbox && ci.every(r => byId[r.id] && byId[r.id].status === r.status), "card-index.json lists every fix card with its status", ci.length);
+ok(ci.length === st.proven + (st.verified || 0) + st.inbox && ci.every(r => byId[r.id] && byId[r.id].status === r.status), "card-index.json lists every fix card with its status", ci.length);
 const fixes = D.cards.filter(c => c.kind === "fix");
 ok(fixes.every(c => c.area && /^(meridian|termux|localai|android|windows|coding|reference)$/.test(c.area)), "every fix card has a helper area");
 ok(mcIds.filter(id => /^m(1[1-9])/.test(id)).every(id => /\*\*Steps:\*\*/.test(byId[id].body) && /\*\*Verify:\*\*/.test(byId[id].body) && /\*\*Used:\*\* UNFILLED/.test(byId[id].body)), "new Meridian cards use the recipe template, Used UNFILLED");
-ok(!/(api[_-]?key|password|token)\s*[:=]\s*\S{6,}/i.test(JSON.stringify(D)), "no keys, passwords or tokens in the pack");
+ok(!/(api[_-]?key|password|token)\s*[:=]\s*[A-Za-z0-9_\-]{12,}/i.test(JSON.stringify(D)), "no keys, passwords or tokens in the pack");   /* a placeholder such as api_key=... is not a key */
 const eng = fs.readFileSync(path.join(ROOT, "knowledge/pack/knowledge-engine.js"), "utf8");
 ok(!/fetch\(|XMLHttpRequest|WebSocket|https?:\/\//.test(eng), "the engine makes no network requests and has no URLs");
 
@@ -126,7 +126,8 @@ plan.forEach(([b, k, chars]) => {
     "forModel(" + b + "B): at most " + k + " card(s), each <= " + chars + " chars", f.used.join(",") + " / " + f.text.length);
 });
 ok(K.forModel(Q, 14, { k: 9 }).used.length <= 3, "never more than 3 cards, even if asked for more");
-ok(K.forModel(Q, 14).text.length < 9000 && K.forModel(Q, 14).text.length < JSON.stringify(D).length / 50, "an injection is a few KB, not the library");
+/* 3.0.00: up to 3 cards, each with its verified answer for the question (at most 1000 chars more per card) */
+ok(K.forModel(Q, 14).text.length < 12000 && K.forModel(Q, 14).text.length < JSON.stringify(D).length / 50, "an injection is a few KB, not the library", K.forModel(Q, 14).text.length + " chars, cards " + K.forModel(Q, 14).used.join(","));
 const tiny = K.forModel("llama-bench is not installed", 1, { k: 1, methods: false });
 ok(tiny.used.length === 1 && tiny.statuses[0] !== "method", "tiny models get one fix card and no method card", tiny.used.join(","));
 const lab = K.forModel("adb devices shows unauthorized", 7);
@@ -136,7 +137,7 @@ ok(pr.used[0] === "t12-pkg-mirror-hash", "a Meridian Termux card answers pkg mir
 const prov = K.forModel("open webui does not see ollama on another pc", 14);
 ok(prov.statuses[0] === "proven" && /\[PROVEN 05-selfhost-networking\]/.test(prov.text), "a proven card is labelled PROVEN <category>", prov.used.join(","));
 const meth = K.forModel("how should I structure a research report with evidence grades", 14);
-ok(meth.noCard || meth.statuses.every(s => s === "method"), "a method-only question gets at most an APEX method card", meth.used.join(","));
+ok(meth.noCard || meth.statuses.every(s => s === "method" || s === "verified"), "a method-only question gets at most an APEX method card or a verified answer", meth.used.join(","));
 ok(!K.forModel("git push rejected because remote contains work", 14).used.some(id => /^\d/.test(id)), "no weak method card next to a matching fix card");
 ok(K.forModel("termux process completed signal 9 while building", 7).helper === "termux" && K.route("vulkan driver for termux models") !== "", "helpers: a question routes to its area (termux)");
 

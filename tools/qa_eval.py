@@ -215,9 +215,14 @@ def pack_build():
 
 def card_for(it):
     """the card as the apps give it to a model: the library card the item was written from (its whole text: answer, steps,
-    verify, why, how we know, sources); an item without one gets its own card and its verified source quote"""
-    c = pack().get(it.get("card_id") or "")
-    if c: return "CARD %s\n%s" % (c["id"], c["body"])
+    verify, why, how we know, sources) with the item's verified answer, as the app adds it; an item with no library card has
+    its own verified card (qa-<id>); outside the repository, its own card and its verified source quote"""
+    P = pack(); lib, own = P.get(it.get("card_id") or ""), P.get("qa-" + str(it.get("id")))
+    if own: return "CARD %s\n%s" % (own["id"], own["body"])
+    if lib:   # the library card, and its verified answer for this question, as the app adds it (knowledge-engine.js qaFor)
+        x = next((x for x in lib.get("qa") or [] if x.get("id") == it.get("id")), None)
+        return "CARD %s\n%s" % (lib["id"], lib["body"]) + (("\nVerified answer (checked against its source):\nQ: %s\nA: %s" % (x["q"], x["a"])
+                                                          + ("\nSource: " + x["src"] if x.get("src") else "")) if x else "")
     s = it.get("source") or {}
     src = ("\nSource (%s): \"%s\"" % (s.get("publisher") or s.get("title") or s.get("url") or "", s["quote"])) if s.get("quote") else ""
     return card_text(it.get("card")) + src

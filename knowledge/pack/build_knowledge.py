@@ -10,11 +10,16 @@ Sources (all offline, all in this repository):
   knowledge/pack/reviewed/<id>.md               a card rewritten by tools/card_review.py and accepted by the owner: replaces
                                                 that card's text, same id and status (delete the file to go back)
   knowledge/sources/apex-recipes-icm.zip method = apex-recipes/** except 00_core/, app/ and the two index files
+  knowledge/qa/verified/*.jsonl                 verified = the verified question-and-answer items (each checked against a verbatim
+                                                quote of its source by an independent model): one written from a library card
+                                                goes into that card (qa: question, answer, source; asked: what the search reads);
+                                                one with no card becomes a card of its own (id qa-<item id>)
   knowledge/pack/knowledge-engine.js            the search / injection / library-view code appended to the data
   knowledge/pack/FAMILY_PREFIX.txt              the Meridian agent layer every model gets ([FULL], [SMALL], [MINI], [TOOLS app]);
                                                 prefixSmall = [SMALL] ({APP} and {TOOLS} are filled in by the engine per app)
 
-Status stays distinct: proven = app-knowledge categories/ and the Meridian cards in proven-by-code.tsv. Nothing else is promoted.
+Status stays distinct: proven = app-knowledge categories/ and the Meridian cards in proven-by-code.tsv; verified = a source-checked
+Q&A item's own card (3.0.00). Nothing else is promoted.
 Writes: shared/web/meridian-knowledge.js (one copy; tools/assemble.py puts it into Chat, Gaming, Parallel and NullCloud),
         knowledge/pack/proven-index.{json,tsv} (proven cards only), knowledge/pack/card-index.{json,tsv} (every fix card
         with its status), knowledge/pack/pack-stats.json.
@@ -149,6 +154,69 @@ def add_fix(md, cid, status, cat, src):
 REVIEWED = os.path.join(HERE, 'reviewed')
 
 
+QA = os.path.join(ROOT, 'knowledge', 'qa', 'verified')
+
+
+def qa_items():
+    """the verified Q&A items, in file order (knowledge/qa/verified/*.jsonl)"""
+    out = []
+    if not os.path.isdir(QA):
+        return out
+    for f in sorted(os.listdir(QA)):
+        if f.endswith('.jsonl'):
+            for line in open(os.path.join(QA, f), encoding='utf-8'):
+                line = line.strip()
+                if line:
+                    out.append(json.loads(line))
+    return out
+
+
+def qa_source(it):
+    s = it.get('source') or {}
+    who = ', '.join(x for x in (s.get('publisher') or s.get('title') or '', str(s.get('year') or '')) if x)
+    return (s.get('url') or '') + (' (' + who + ')' if who else '')
+
+
+def add_verified():
+    """3.0.00: every verified answer reaches the apps.
+    - An item written from a library card stays with that card: its question, answer and source go into the card's qa list,
+      and its question and other phrasings into asked, which the search reads. The card's own text is not changed (so it
+      stays within the size a model gets); the app adds the verified answer that fits the question to the card it sends.
+    - An item with no library card becomes a verified card of its own (id qa-<item id>).
+    Returns the number of new cards."""
+    byid = dict((c['id'], c) for c in cards)
+    new = 0
+    for it in qa_items():
+        q, a = clean(it.get('question') or ''), (it.get('answer') or '').strip()
+        if not (q and a):
+            continue
+        lib = it.get('card_id')
+        if lib:
+            assert lib in byid, 'verified item %s names a card the pack does not have: %s' % (it.get('id'), lib)
+            c = byid[lib]
+            c.setdefault('qa', []).append(OrderedDict(id=it['id'], q=q, a=a, src=qa_source(it)))
+            c['asked'] = (c.get('asked', '') + ' ' + q + ' ' + ' '.join(it.get('also_asked') or [])).strip()
+            continue
+        cd, src = it.get('card') or {}, it.get('source') or {}
+        steps = ''.join('\n  %d. %s' % (k + 1, st) for k, st in enumerate(cd.get('steps') or []))
+        md = ('# ' + (cd.get('title') or q) + '\n- **Question:** ' + q
+              + ('\n- **Also asked as:** ' + '; '.join(it['also_asked']) if it.get('also_asked') else '')
+              + '\n- **Answer:** ' + a
+              + ('\n- **Steps:**' + steps if steps else '') + ('\n- **Verify:** ' + cd['verify'] if cd.get('verify') else '')
+              + '\n- **How we know:** Verified: the answer was checked against this quote from its source: "' + (src.get('quote') or '').strip() + '"'
+              + '\n- **Sources:** ' + (qa_source(it) or 'UNFILLED')
+              + ('\n- **As of:** ' + it['as_of'] + (' (time-sensitive)' if it.get('time_sensitive') else '') if it.get('as_of') else '')
+              + '\n- **Branch:** ' + (it.get('branch') or ''))
+        branch = (it.get('branch') or '').split(' ')[0]
+        c = fix_card(md, 'qa-' + it['id'], 'verified', 'qa-' + branch, 'knowledge/qa/verified')
+        assert c, it.get('id')
+        text = (c['title'] + ' ' + c['problem']).lower()
+        c['area'] = next((ar for ar, rx in AREA_RX[:3] if re.search(rx, text)), 'coding' if branch.startswith('5.') else 'reference')
+        assert c['id'] not in byid, 'two cards with the id ' + c['id']
+        cards.append(c); byid[c['id']] = c; new += 1
+    return new
+
+
 def proven_by_code():
     """knowledge/pack/proven-by-code.tsv: id, commit, what it was checked against (one card per line, # comments)"""
     p = os.path.join(HERE, 'proven-by-code.tsv')
@@ -264,6 +332,7 @@ def main(check):
                                  body=md.strip()))
 
     reviewed = apply_reviewed()
+    expect['verified'] += add_verified()
     ids = [c['id'] for c in cards]
     dup = [i for i, n in Counter(ids).items() if n > 1]
     assert not dup, dup
@@ -277,8 +346,8 @@ def main(check):
                        sources=OrderedDict(appKnowledge=ak.sha[:16], apexRecipes=apex.sha[:16], icmBridge=br.sha[:16]),
                        cards=cards)
     engine = open(os.path.join(HERE, 'knowledge-engine.js'), encoding='utf-8').read()
-    js = ('/* Meridian Family knowledge pack ' + VERSION + ': ' + str(len(cards)) + ' cards (' + ', '.join('%d %s' % (got[k], k) for k in ('proven', 'inbox', 'method'))
-          + ') from app-knowledge, icm-bridge, Meridian cards and apex-recipes. Built by knowledge/pack/build_knowledge.py. Do not edit. */\n'
+    js = ('/* Meridian Family knowledge pack ' + VERSION + ': ' + str(len(cards)) + ' cards (' + ', '.join('%d %s' % (got[k], k) for k in ('proven', 'verified', 'inbox', 'method'))
+          + ') from app-knowledge, icm-bridge, Meridian cards, verified Q&A and apex-recipes. Built by knowledge/pack/build_knowledge.py. Do not edit. */\n'
           + 'window.MERIDIAN_KNOWLEDGE_DATA = ' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\n' + engine)
 
     fixes = [c for c in cards if c['kind'] == 'fix']
@@ -286,7 +355,7 @@ def main(check):
     proven = [row(c) for c in fixes if c['status'] == 'proven']
     allfix = [row(c) for c in fixes]
     def tsv(rows): return 'id\tstatus\tcategory\tarea\tproblem\tsource\n' + ''.join('\t'.join(r[k].replace('\t', ' ') for k in ('id', 'status', 'category', 'area', 'problem', 'source')) + '\n' for r in rows)
-    stats = OrderedDict(version=VERSION, total=len(cards), status=OrderedDict((k, got[k]) for k in ('proven', 'inbox', 'method')), reviewed=len(reviewed),
+    stats = OrderedDict(version=VERSION, total=len(cards), status=OrderedDict((k, got[k]) for k in ('proven', 'verified', 'inbox', 'method')), reviewed=len(reviewed),
                         area=OrderedDict(sorted(Counter(c['area'] for c in cards).items())),
                         inboxBySource=OrderedDict(sorted(Counter(c['cat'] for c in cards if c['status'] == 'inbox').items())),
                         cardsWithoutStepsOrVerify=missing, agentChars=OrderedDict((k, len(ag[k])) for k in ('full', 'small', 'mini')), bytes=len(js.encode('utf-8')),

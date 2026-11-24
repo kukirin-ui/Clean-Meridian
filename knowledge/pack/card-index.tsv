@@ -486,3 +486,1538 @@ t28-moe-model-split-experts-on-cpu	inbox	meridian-app	localai	A large MoE model 
 t29-stop-stuck-llama-processes	inbox	meridian-app	localai	A model server or benchmark started in the background keeps its memory until it is stopped. The phone stays hot; the next model fails to load for lack of memory.	knowledge/pack/meridian-cards/t29-stop-stuck-llama-processes.md
 t30-check-that-fails-silently-is-not-a-pass	inbox	meridian-app	termux	A script treats 'no error lines in the output' as success. When the tool itself cannot start (missing file, wrong variable), there are no error lines either, so everything appears green while the fault remains.	knowledge/pack/meridian-cards/t30-check-that-fails-silently-is-not-a-pass.md
 x01-mi12pro-zeus-damaged-xbl	inbox	meridian-app	termux	xbl_a marked unbootable by Android; OTA fails; system cannot recognise the partition while kernel still sees it; incremental OTA fails; device is China HyperOS 2 (zeus).	knowledge/pack/meridian-cards/x01-mi12pro-zeus-damaged-xbl.md
+qa-1.1-1001	verified	qa-1.1	reference	How do I calculate compound interest?	knowledge/qa/verified
+qa-1.1-1002	verified	qa-1.1	reference	How do I find the missing side of a right triangle?	knowledge/qa/verified
+qa-1.1-1003	verified	qa-1.1	reference	How do you use the quadratic formula?	knowledge/qa/verified
+qa-1.1-1004	verified	qa-1.1	reference	What are the steps of a proof by induction?	knowledge/qa/verified
+qa-1.1-1005	verified	qa-1.1	reference	How does a proof by contradiction work?	knowledge/qa/verified
+qa-1.1-1006	verified	qa-1.1	reference	How do I find the greatest common divisor with the Euclidean algorithm?	knowledge/qa/verified
+qa-1.1-1007	verified	qa-1.1	reference	When is an if-then statement false?	knowledge/qa/verified
+qa-1.1-1008	verified	qa-1.1	reference	What's the difference between a universal and an existential quantifier?	knowledge/qa/verified
+qa-1.1-1009	verified	qa-1.1	reference	What is modus ponens?	knowledge/qa/verified
+qa-1.1-1010	verified	qa-1.1	reference	permutation vs combination difference	knowledge/qa/verified
+qa-1.1-1011	verified	qa-1.1	reference	What's the difference between an arithmetic and a geometric sequence?	knowledge/qa/verified
+qa-1.1-1012	verified	qa-1.1	reference	What is an irrational number?	knowledge/qa/verified
+qa-1.1-1013	verified	qa-1.1	reference	What does A ∩ B mean in set theory?	knowledge/qa/verified
+qa-1.1-1014	verified	qa-1.1	reference	When does a graph have an Euler circuit?	knowledge/qa/verified
+qa-1.1-1015	verified	qa-1.1	reference	Are the real numbers countable?	knowledge/qa/verified
+qa-1.1-1016	verified	qa-1.1	reference	How many different ways can I arrange 8 books on a shelf?	knowledge/qa/verified
+qa-1.1-1017	verified	qa-1.1	reference	How many ways can a committee of 3 be chosen from 10 people?	knowledge/qa/verified
+qa-1.1-1018	verified	qa-1.1	reference	If a statement is true, is its converse automatically true?	knowledge/qa/verified
+qa-1.1-1019	verified	qa-1.1	reference	Isn't 0 factorial equal to 0?	knowledge/qa/verified
+qa-1.2-1001	verified	qa-1.2	reference	How do I check if an argument is valid?	knowledge/qa/verified
+qa-1.2-1002	verified	qa-1.2	reference	valid vs sound argument how to tell	knowledge/qa/verified
+qa-1.2-1003	verified	qa-1.2	reference	How can I tell if an argument is deductive or inductive?	knowledge/qa/verified
+qa-1.2-1004	verified	qa-1.2	reference	How do I recognize a straw man argument?	knowledge/qa/verified
+qa-1.2-1005	verified	qa-1.2	reference	How do you use Occam's razor?	knowledge/qa/verified
+qa-1.2-1006	verified	qa-1.2	reference	How do I tell if knowledge is a priori or a posteriori?	knowledge/qa/verified
+qa-1.2-1007	verified	qa-1.2	reference	What is the problem of induction?	knowledge/qa/verified
+qa-1.2-1008	verified	qa-1.2	reference	What is foundationalism in epistemology?	knowledge/qa/verified
+qa-1.2-1009	verified	qa-1.2	reference	What does coherentism say about justified belief?	knowledge/qa/verified
+qa-1.2-1010	verified	qa-1.2	reference	What's the difference between analytic and synthetic statements?	knowledge/qa/verified
+qa-1.2-1011	verified	qa-1.2	reference	What is virtue epistemology?	knowledge/qa/verified
+qa-1.2-1012	verified	qa-1.2	reference	Who first posed the problem of induction and where?	knowledge/qa/verified
+qa-1.2-1013	verified	qa-1.2	reference	What does the correspondence theory of truth say?	knowledge/qa/verified
+qa-1.2-1014	verified	qa-1.2	reference	What is fallibilism?	knowledge/qa/verified
+qa-1.2-1015	verified	qa-1.2	reference	What is the Equal Weight View on disagreement?	knowledge/qa/verified
+qa-1.2-1016	verified	qa-1.2	reference	I spread credence 0.25 over four equally likely possibilities; evidence E rules one out, and hypothesis H is true in two of the remaining three. What is my new credence in H by conditionalization?	knowledge/qa/verified
+qa-1.2-1017	verified	qa-1.2	reference	In a fair 1,000-ticket lottery with one winner, how likely is my ticket to lose, and do I know it will?	knowledge/qa/verified
+qa-1.2-1018	verified	qa-1.2	reference	If an argument is valid, its conclusion has to be true, right?	knowledge/qa/verified
+qa-1.2-1019	verified	qa-1.2	localai	Does inference to the best explanation prove its conclusion?	knowledge/qa/verified
+qa-1.3-1001	verified	qa-1.3	reference	How do I randomly assign participants to groups in an experiment?	knowledge/qa/verified
+qa-1.3-1002	verified	qa-1.3	reference	What is allocation concealment and how is it done?	knowledge/qa/verified
+qa-1.3-1003	verified	qa-1.3	reference	How do you blind a trial?	knowledge/qa/verified
+qa-1.3-1004	verified	qa-1.3	reference	How do I preregister a study?	knowledge/qa/verified
+qa-1.3-1005	verified	qa-1.3	reference	How is a systematic review done?	knowledge/qa/verified
+qa-1.3-1006	verified	qa-1.3	reference	How should I report a P value in a paper?	knowledge/qa/verified
+qa-1.3-1007	verified	qa-1.3	reference	How do I check a randomized trial for risk of bias?	knowledge/qa/verified
+qa-1.3-1008	verified	qa-1.3	reference	What does falsifiable mean in science?	knowledge/qa/verified
+qa-1.3-1009	verified	qa-1.3	reference	What did Kuhn mean by normal science and scientific revolutions?	knowledge/qa/verified
+qa-1.3-1010	verified	qa-1.3	reference	what is peer review	knowledge/qa/verified
+qa-1.3-1011	verified	qa-1.3	reference	What is a meta-analysis?	knowledge/qa/verified
+qa-1.3-1012	verified	qa-1.3	reference	What is a P value?	knowledge/qa/verified
+qa-1.3-1013	verified	qa-1.3	reference	What are the seven SI base units?	knowledge/qa/verified
+qa-1.3-1014	verified	qa-1.3	reference	When was The Structure of Scientific Revolutions published?	knowledge/qa/verified
+qa-1.3-1015	verified	qa-1.3	reference	Which SI base units were redefined in 2018?	knowledge/qa/verified
+qa-1.3-1016	verified	qa-1.3	reference	Do you round NNT up or down?	knowledge/qa/verified
+qa-1.3-1017	verified	qa-1.3	reference	If 10% of control patients and 6% of treated patients have an event, what is the number needed to treat?	knowledge/qa/verified
+qa-1.3-1018	verified	qa-1.3	reference	10 of 100 treated and 20 of 100 control participants have an event. What is the risk ratio?	knowledge/qa/verified
+qa-1.3-1020	verified	qa-1.3	reference	The study found no significant difference, so the treatment doesn't work, right?	knowledge/qa/verified
+qa-1.3-1021	verified	qa-1.3	reference	How do I do an intention-to-treat analysis?	knowledge/qa/verified
+qa-1.4-1001	verified	qa-1.4	reference	How fast do I need to sample a signal?	knowledge/qa/verified
+qa-1.4-1002	verified	qa-1.4	reference	How does a repetition code correct errors?	knowledge/qa/verified
+qa-1.4-1003	verified	qa-1.4	reference	How do I calculate the Hamming distance between two binary words?	knowledge/qa/verified
+qa-1.4-1004	verified	qa-1.4	reference	What are the parts of a feedback control loop?	knowledge/qa/verified
+qa-1.4-1005	verified	qa-1.4	reference	How do the P, I and D terms in a PID controller affect the response?	knowledge/qa/verified
+qa-1.4-1006	verified	qa-1.4	reference	How do I map a system with stocks and flows?	knowledge/qa/verified
+qa-1.4-1007	verified	qa-1.4	reference	How can I reduce quantization error?	knowledge/qa/verified
+qa-1.4-1008	verified	qa-1.4	reference	What's the difference between negative and positive feedback loops?	knowledge/qa/verified
+qa-1.4-1009	verified	qa-1.4	reference	What does the noisy channel coding theorem say?	knowledge/qa/verified
+qa-1.4-1010	verified	qa-1.4	reference	What is Kolmogorov complexity?	knowledge/qa/verified
+qa-1.4-1011	verified	qa-1.4	reference	What are the components of a negative feedback system in homeostasis?	knowledge/qa/verified
+qa-1.4-1012	verified	qa-1.4	reference	What is aliasing in sampling?	knowledge/qa/verified
+qa-1.4-1015	verified	qa-1.4	reference	What does KiB mean?	knowledge/qa/verified
+qa-1.4-1016	verified	qa-1.4	reference	What can a (7,4) Hamming code do?	knowledge/qa/verified
+qa-1.4-1017	verified	qa-1.4	reference	What's the capacity of a 4 kHz channel with a signal-to-noise ratio of 15?	knowledge/qa/verified
+qa-1.4-1019	verified	qa-1.4	reference	Isn't positive feedback always bad for a system like the body?	knowledge/qa/verified
+qa-1.4-1020	verified	qa-1.4	reference	With a strong enough error-correcting code, can I send data faster than channel capacity without errors?	knowledge/qa/verified
+qa-1.4-1021	verified	qa-1.4	reference	How many quantization levels does an 8-bit A/D converter have?	knowledge/qa/verified
+qa-1.4-1022	verified	qa-1.4	reference	What is a leverage point in systems thinking?	knowledge/qa/verified
+qa-1.4-1023	verified	qa-1.4	reference	Why do delays in a feedback loop make a system oscillate?	knowledge/qa/verified
+qa-1.4-1024	verified	qa-1.4	reference	How do I correct a single-bit error with a Hamming code?	knowledge/qa/verified
+qa-10.1-1001	verified	qa-10.1	reference	How does a bill become a law in the US?	knowledge/qa/verified
+qa-10.1-1002	verified	qa-10.1	reference	How do I make a Freedom of Information Act request?	knowledge/qa/verified
+qa-10.1-1003	verified	qa-10.1	reference	How do I register to vote in the United States?	knowledge/qa/verified
+qa-10.1-1004	verified	qa-10.1	reference	I got a federal jury summons. What do I do?	knowledge/qa/verified
+qa-10.1-1005	verified	qa-10.1	reference	Should I get a trademark, patent or copyright?	knowledge/qa/verified
+qa-10.1-1007	verified	qa-10.1	reference	How do you start a civil lawsuit in federal court?	knowledge/qa/verified
+qa-10.1-1008	verified	qa-10.1	reference	What does the rule of law mean?	knowledge/qa/verified
+qa-10.1-1009	verified	qa-10.1	reference	How does the US Constitution separate powers?	knowledge/qa/verified
+qa-10.1-1010	verified	qa-10.1	reference	What's the difference between a civil and a criminal case?	knowledge/qa/verified
+qa-10.1-1011	verified	qa-10.1	reference	What is the presumption of innocence?	knowledge/qa/verified
+qa-10.1-1012	verified	qa-10.1	reference	How can Congress override a presidential veto?	knowledge/qa/verified
+qa-10.1-1013	verified	qa-10.1	reference	What freedoms does the First Amendment protect?	knowledge/qa/verified
+qa-10.1-1014	verified	qa-10.1	reference	When was the Universal Declaration of Human Rights adopted?	knowledge/qa/verified
+qa-10.1-1016	verified	qa-10.1	reference	How long does copyright last in the US?	knowledge/qa/verified
+qa-10.1-1017	verified	qa-10.1	reference	A US author who wrote a novel in 1985 died in 1990. Until what year is it under copyright?	knowledge/qa/verified
+qa-10.1-1018	verified	qa-10.1	reference	If all 435 House members vote, how many are needed to override a presidential veto?	knowledge/qa/verified
+qa-10.1-1019	verified	qa-10.1	reference	Which official form do I have to fill out for a FOIA request?	knowledge/qa/verified
+qa-10.1-1020	verified	qa-10.1	reference	Do I need to renew my copyright every few years?	knowledge/qa/verified
+qa-10.1-1021	verified	qa-10.1	reference	How is the US Constitution amended?	knowledge/qa/verified
+qa-10.1-1022	verified	qa-10.1	reference	What is habeas corpus and can it be suspended in the US?	knowledge/qa/verified
+qa-10.1-1023	verified	qa-10.1	reference	How old do you have to be to become US President?	knowledge/qa/verified
+qa-10.1-1024	verified	qa-10.1	reference	My brand is automatically a registered trademark, right?	knowledge/qa/verified
+qa-10.1-1025	verified	qa-10.1	reference	What does the UK Prime Minister do?	knowledge/qa/verified
+qa-10.1-1026	verified	qa-10.1	reference	How many of the 50 states must ratify a constitutional amendment?	knowledge/qa/verified
+qa-10.2-1001	verified	qa-10.2	reference	How do I get a copy of the personal data a company holds about me in the EU?	knowledge/qa/verified
+qa-10.2-1002	verified	qa-10.2	reference	How do I ask a company to delete my personal data under GDPR?	knowledge/qa/verified
+qa-10.2-1003	verified	qa-10.2	reference	Can I move my data from one online service to another?	knowledge/qa/verified
+qa-10.2-1004	verified	qa-10.2	reference	What can I do if a company ignores my GDPR rights?	knowledge/qa/verified
+qa-10.2-1005	verified	qa-10.2	reference	What must an organisation do after a personal data breach in the EU?	knowledge/qa/verified
+qa-10.2-1006	verified	qa-10.2	reference	How do I turn on two-factor authentication?	knowledge/qa/verified
+qa-10.2-1007	verified	qa-10.2	reference	How can I tell if an email is a phishing scam?	knowledge/qa/verified
+qa-10.2-1008	verified	qa-10.2	reference	What do purpose limitation and data minimisation mean in the GDPR?	knowledge/qa/verified
+qa-10.2-1009	verified	qa-10.2	reference	When is consent valid under the GDPR?	knowledge/qa/verified
+qa-10.2-1010	verified	qa-10.2	reference	What is differential privacy?	knowledge/qa/verified
+qa-10.2-1011	verified	qa-10.2	reference	How does the EU AI Act classify AI systems?	knowledge/qa/verified
+qa-10.2-1012	verified	qa-10.2	reference	What are the four principles of WCAG?	knowledge/qa/verified
+qa-10.2-1013	verified	qa-10.2	reference	How long should a password be according to CISA?	knowledge/qa/verified
+qa-10.2-1014	verified	qa-10.2	reference	Is the NIST AI Risk Management Framework mandatory?	knowledge/qa/verified
+qa-10.2-1015	verified	qa-10.2	reference	What are the legal bases for processing personal data under GDPR?	knowledge/qa/verified
+qa-10.2-1016	verified	qa-10.2	reference	Can a computer alone make important decisions about me under GDPR?	knowledge/qa/verified
+qa-10.2-1017	verified	qa-10.2	reference	We learned of a data breach on Monday at 10:00. At Tuesday 16:00, how many hours are left to notify the supervisory authority?	knowledge/qa/verified
+qa-10.2-1018	verified	qa-10.2	reference	My password is 12 characters. How many more do I need to meet CISA's recommended minimum?	knowledge/qa/verified
+qa-10.2-1019	verified	qa-10.2	reference	Under GDPR a company always has to delete my data when I ask, right?	knowledge/qa/verified
+qa-10.2-1020	verified	qa-10.2	reference	How much does a company charge me for a copy of my data under GDPR?	knowledge/qa/verified
+qa-10.2-1021	verified	qa-10.2	reference	Why and how should I keep my software up to date?	knowledge/qa/verified
+qa-10.2-1022	verified	qa-10.2	reference	How do I stop a company using my data for direct marketing in the EU?	knowledge/qa/verified
+qa-10.2-1023	verified	qa-10.2	reference	What does WCAG 2.2 require of login steps that rely on remembering or puzzles?	knowledge/qa/verified
+qa-10.2-1024	verified	qa-10.2	reference	What are the types of authentication factors used in MFA?	knowledge/qa/verified
+qa-10.2-1025	verified	qa-10.2	reference	Once I've given consent under GDPR, am I stuck with it?	knowledge/qa/verified
+qa-10.2-1026	verified	qa-10.2	reference	What does restricting processing of my data mean under GDPR?	knowledge/qa/verified
+qa-10.3-1001	verified	qa-10.3	reference	What should go in an emergency supply kit?	knowledge/qa/verified
+qa-10.3-1002	verified	qa-10.3	reference	What should I do during an earthquake?	knowledge/qa/verified
+qa-10.3-1003	verified	qa-10.3	reference	Where should I go in a tornado warning?	knowledge/qa/verified
+qa-10.3-1004	verified	qa-10.3	reference	How do I make a fire escape plan for my home?	knowledge/qa/verified
+qa-10.3-1005	verified	qa-10.3	reference	How do I do CPR on an adult?	knowledge/qa/verified
+qa-10.3-1006	verified	qa-10.3	reference	What should I do right after burning myself?	knowledge/qa/verified
+qa-10.3-1007	verified	qa-10.3	reference	What should an organisation do first when hit by ransomware?	knowledge/qa/verified
+qa-10.3-1008	verified	qa-10.3	reference	What is NATO's Article 5?	knowledge/qa/verified
+qa-10.3-1009	verified	qa-10.3	reference	How do I tell heat exhaustion from heat stroke?	knowledge/qa/verified
+qa-10.3-1010	verified	qa-10.3	reference	What do the letters on a fire extinguisher mean?	knowledge/qa/verified
+qa-10.3-1011	verified	qa-10.3	reference	Why should backups be kept offline to protect against ransomware?	knowledge/qa/verified
+qa-10.3-1012	verified	qa-10.3	reference	What is double extortion ransomware?	knowledge/qa/verified
+qa-10.3-1013	verified	qa-10.3	reference	How often should I test and replace smoke alarms?	knowledge/qa/verified
+qa-10.3-1014	verified	qa-10.3	reference	Has NATO ever invoked Article 5?	knowledge/qa/verified
+qa-10.3-1015	verified	qa-10.3	reference	Does homeowner's insurance cover earthquake damage?	knowledge/qa/verified
+qa-10.3-1016	verified	qa-10.3	reference	When should a burn go to A&E?	knowledge/qa/verified
+qa-10.3-1017	verified	qa-10.3	reference	How much water should a family of 4 store for 3 days?	knowledge/qa/verified
+qa-10.3-1018	verified	qa-10.3	reference	A fire extinguisher is rated 2A. How much water is that equivalent to?	knowledge/qa/verified
+qa-10.3-1019	verified	qa-10.3	reference	Should I stand in a doorway during an earthquake?	knowledge/qa/verified
+qa-10.3-1020	verified	qa-10.3	reference	Is it OK to take the battery out of the smoke alarm while I cook?	knowledge/qa/verified
+qa-10.3-1021	verified	qa-10.3	reference	What do I do if my clothes catch fire?	knowledge/qa/verified
+qa-10.3-1022	verified	qa-10.3	reference	What should I do if I'm trapped in a room during a house fire?	knowledge/qa/verified
+qa-10.3-1023	verified	qa-10.3	reference	At 120 compressions per minute, how many seconds do 30 CPR compressions take?	knowledge/qa/verified
+qa-10.3-1024	verified	qa-10.3	reference	Can I keep playing outside until the rain starts in a thunderstorm?	knowledge/qa/verified
+qa-10.3-1025	verified	qa-10.3	reference	What goes into a family emergency plan?	knowledge/qa/verified
+qa-10.3-1026	verified	qa-10.3	reference	How deep does flood water need to be to be dangerous?	knowledge/qa/verified
+qa-10.3-1027	verified	qa-10.3	reference	My homeowner's insurance covers flooding, doesn't it?	knowledge/qa/verified
+qa-11.1-1001	verified	qa-11.1	reference	What is the right way to wash my hands?	knowledge/qa/verified
+qa-11.1-1002	verified	qa-11.1	reference	How should I lift a heavy box without hurting my back?	knowledge/qa/verified
+qa-11.1-1003	verified	qa-11.1	reference	How do I use a leaning ladder safely?	knowledge/qa/verified
+qa-11.1-1004	verified	qa-11.1	reference	What's the safest way to defrost frozen food?	knowledge/qa/verified
+qa-11.1-1005	verified	qa-11.1	reference	What should I do if I think my gas appliance is giving off carbon monoxide?	knowledge/qa/verified
+qa-11.1-1006	verified	qa-11.1	reference	How do I avoid cross-contamination in the kitchen?	knowledge/qa/verified
+qa-11.1-1007	verified	qa-11.1	reference	How do I get rid of mold in my home?	knowledge/qa/verified
+qa-11.1-1008	verified	qa-11.1	reference	What is the food 'danger zone'?	knowledge/qa/verified
+qa-11.1-1009	verified	qa-11.1	reference	What core temperature makes food safely cooked?	knowledge/qa/verified
+qa-11.1-1010	verified	qa-11.1	reference	Why can a steak be rare but a burger must be cooked through?	knowledge/qa/verified
+qa-11.1-1011	verified	qa-11.1	reference	How can I tell if a gas appliance might be producing carbon monoxide?	knowledge/qa/verified
+qa-11.1-1013	verified	qa-11.1	reference	How long can chilled food sit out of the fridge while I prepare a meal?	knowledge/qa/verified
+qa-11.1-1014	verified	qa-11.1	reference	How long can I keep leftovers in the fridge?	knowledge/qa/verified
+qa-11.1-1015	verified	qa-11.1	reference	What indoor humidity helps prevent mold?	knowledge/qa/verified
+qa-11.1-1016	verified	qa-11.1	reference	How big a mold patch can I clean up myself?	knowledge/qa/verified
+qa-11.1-1017	verified	qa-11.1	reference	A ladder rests against a wall 8 m up. How far from the wall should its base be?	knowledge/qa/verified
+qa-11.1-1019	verified	qa-11.1	reference	Should I wash raw chicken before cooking it?	knowledge/qa/verified
+qa-11.1-1020	verified	qa-11.1	reference	Is it fine to stand on the top rung if the ladder is a bit short?	knowledge/qa/verified
+qa-11.1-1021	verified	qa-11.1	reference	How do I check if my fusebox has an RCD?	knowledge/qa/verified
+qa-11.1-1022	verified	qa-11.1	reference	Can I reheat the same leftovers several times?	knowledge/qa/verified
+qa-11.2-1001	verified	qa-11.2	reference	Two power boats are heading straight at each other. What should each do?	knowledge/qa/verified
+qa-11.2-1002	verified	qa-11.2	reference	Two power-driven vessels are crossing. Which one gives way?	knowledge/qa/verified
+qa-11.2-1003	verified	qa-11.2	reference	What sound signal do I give if I don't understand what another ship is doing?	knowledge/qa/verified
+qa-11.2-1004	verified	qa-11.2	reference	How should a ship cross a traffic separation scheme?	knowledge/qa/verified
+qa-11.2-1005	verified	qa-11.2	reference	How often must a lorry driver take a break under the EU/assimilated rules?	knowledge/qa/verified
+qa-11.2-1006	verified	qa-11.2	reference	How far behind the car in front should I drive?	knowledge/qa/verified
+qa-11.2-1007	verified	qa-11.2	reference	How do I signal that my boat is in distress?	knowledge/qa/verified
+qa-11.2-1008	verified	qa-11.2	reference	What is the difference between a knot and a nautical mile?	knowledge/qa/verified
+qa-11.2-1009	verified	qa-11.2	reference	What is AIS on ships?	knowledge/qa/verified
+qa-11.2-1010	verified	qa-11.2	reference	What is the SOLAS Convention?	knowledge/qa/verified
+qa-11.2-1011	verified	qa-11.2	reference	What is a ship's load line?	knowledge/qa/verified
+qa-11.2-1012	verified	qa-11.2	reference	What are Incoterms?	knowledge/qa/verified
+qa-11.2-1013	verified	qa-11.2	reference	What does MARPOL cover?	knowledge/qa/verified
+qa-11.2-1014	verified	qa-11.2	reference	When was the first SOLAS convention adopted and why?	knowledge/qa/verified
+qa-11.2-1015	verified	qa-11.2	reference	How many hours can a US property-carrying truck driver drive per shift?	knowledge/qa/verified
+qa-11.2-1016	verified	qa-11.2	reference	Why is ships' ballast water regulated?	knowledge/qa/verified
+qa-11.2-1017	verified	qa-11.2	reference	A ship sails at 20 knots. Roughly how fast is that in miles per hour?	knowledge/qa/verified
+qa-11.2-1018	verified	qa-11.2	reference	Under the EU/assimilated rules, a driver drove 56 hours this week. How many hours can they drive next week?	knowledge/qa/verified
+qa-11.2-1019	verified	qa-11.2	reference	My sailboat is overtaking a motorboat. Must the motorboat give way since sail has priority?	knowledge/qa/verified
+qa-11.2-1020	verified	qa-11.2	reference	As the stand-on vessel, must I keep my course no matter what?	knowledge/qa/verified
+qa-11.2-1021	verified	qa-11.2	reference	What sound signal should a motor vessel make in fog?	knowledge/qa/verified
+qa-11.2-1022	verified	qa-11.2	reference	What daily limits apply to goods vehicle drivers under GB domestic rules?	knowledge/qa/verified
+qa-11.2-1023	verified	qa-11.2	reference	What is the ISM Code in shipping?	knowledge/qa/verified
+qa-11.2-1024	verified	qa-11.2	reference	What is the IMDG Code?	knowledge/qa/verified
+qa-11.2-1025	verified	qa-11.2	reference	When was the STCW Convention for seafarers adopted?	knowledge/qa/verified
+qa-11.2-1026	verified	qa-11.2	reference	A US truck driver comes on duty at 06:00 after 10 hours off. By what hour must driving stop?	knowledge/qa/verified
+qa-11.2-1027	verified	qa-11.2	reference	Can my small boat cross a narrow channel in front of a big ship since small boats are more agile?	knowledge/qa/verified
+qa-11.2-1028	verified	qa-11.2	reference	When were Incoterms first published?	knowledge/qa/verified
+qa-11.3-1001	verified	qa-11.3	reference	How do I use AND, OR and NOT in a database search?	knowledge/qa/verified
+qa-11.3-1002	verified	qa-11.3	reference	How do I search for all endings of a word, like vaccine and vaccination?	knowledge/qa/verified
+qa-11.3-1003	verified	qa-11.3	reference	How do I find an article if I only have its DOI?	knowledge/qa/verified
+qa-11.3-1004	verified	qa-11.3	reference	How can I find newer research that cites a paper I like?	knowledge/qa/verified
+qa-11.3-1005	verified	qa-11.3	reference	How do I save a copy of a web page so I can cite it later?	knowledge/qa/verified
+qa-11.3-1006	verified	qa-11.3	reference	How do I search Google Scholar for a specific author?	knowledge/qa/verified
+qa-11.3-1007	verified	qa-11.3	reference	How do I save an article's citation into Zotero?	knowledge/qa/verified
+qa-11.3-1008	verified	qa-11.3	reference	What do the FAIR principles mean for research data?	knowledge/qa/verified
+qa-11.3-1009	verified	qa-11.3	reference	What is a DOI and why is it better than a URL?	knowledge/qa/verified
+qa-11.3-1010	verified	qa-11.3	reference	What is Dublin Core?	knowledge/qa/verified
+qa-11.3-1011	verified	qa-11.3	reference	What does 'open access' mean for research articles?	knowledge/qa/verified
+qa-11.3-1012	verified	qa-11.3	reference	What does the SA in CC BY-SA require?	knowledge/qa/verified
+qa-11.3-1013	verified	qa-11.3	reference	How many digits does an ISBN have?	knowledge/qa/verified
+qa-11.3-1014	verified	qa-11.3	reference	What is an ISSN?	knowledge/qa/verified
+qa-11.3-1015	verified	qa-11.3	reference	What are Library of Congress Subject Headings?	knowledge/qa/verified
+qa-11.3-1016	verified	qa-11.3	reference	What is an ORCID iD and does it cost anything?	knowledge/qa/verified
+qa-11.3-1017	verified	qa-11.3	reference	What is the check digit for the ISBN beginning 978-0-306-40615?	knowledge/qa/verified
+qa-11.3-1018	verified	qa-11.3	reference	What check digit completes the ISSN 0317-847?	knowledge/qa/verified
+qa-11.3-1019	verified	qa-11.3	reference	Is a paper on arXiv peer-reviewed?	knowledge/qa/verified
+qa-11.3-1020	verified	qa-11.3	reference	Does getting an ISBN copyright my book?	knowledge/qa/verified
+qa-11.3-1021	verified	qa-11.3	reference	How can I get notified when someone cites a paper?	knowledge/qa/verified
+qa-11.3-1022	verified	qa-11.3	reference	What is CC0?	knowledge/qa/verified
+qa-11.3-1023	verified	qa-11.3	reference	Can I use a CC BY-NC image on my company's ads?	knowledge/qa/verified
+qa-11.3-1024	verified	qa-11.3	reference	What is the most widely used system for organizing library collections?	knowledge/qa/verified
+qa-11.3-1025	verified	qa-11.3	reference	A site was crawled at 09:00. By what hour, at the latest, should it appear in the Wayback Machine?	knowledge/qa/verified
+qa-11.3-1026	verified	qa-11.3	reference	Will Save Page Now archive my whole website?	knowledge/qa/verified
+qa-11.3-1027	verified	qa-11.3	reference	Why is Dublin Core called that?	knowledge/qa/verified
+qa-12.1-1001	verified	qa-12.1	reference	How should an organisation prepare its encryption for quantum computers?	knowledge/qa/verified
+qa-12.1-1002	verified	qa-12.1	localai	What file format do I use to run an LLM locally with llama.cpp?	knowledge/qa/verified
+qa-12.1-1003	verified	qa-12.1	localai	Why does my Transformers model stop mid-sentence, and how do I fix it?	knowledge/qa/verified
+qa-12.1-1004	verified	qa-12.1	localai	How do I make a Transformers model give the same output every time?	knowledge/qa/verified
+qa-12.1-1005	verified	qa-12.1	localai	How can I make an AI model use less memory?	knowledge/qa/verified
+qa-12.1-1006	verified	qa-12.1	reference	How is CAR T-cell therapy made?	knowledge/qa/verified
+qa-12.1-1007	verified	qa-12.1	reference	How is hydrogen made from water?	knowledge/qa/verified
+qa-12.1-1008	verified	qa-12.1	reference	What makes a qubit different from a normal bit?	knowledge/qa/verified
+qa-12.1-1009	verified	qa-12.1	reference	What is entanglement in quantum computing?	knowledge/qa/verified
+qa-12.1-1010	verified	qa-12.1	localai	How do language models split text into tokens?	knowledge/qa/verified
+qa-12.1-1011	verified	qa-12.1	reference	What's the difference between germline and somatic gene therapy?	knowledge/qa/verified
+qa-12.1-1012	verified	qa-12.1	reference	How does nuclear fusion release energy?	knowledge/qa/verified
+qa-12.1-1013	verified	qa-12.1	reference	Why did CRISPR become the main genome editing tool?	knowledge/qa/verified
+qa-12.1-1014	verified	qa-12.1	reference	Which algorithm is NIST's FIPS 203 based on?	knowledge/qa/verified
+qa-12.1-1015	verified	qa-12.1	reference	When was the first CAR T-cell therapy approved by the FDA?	knowledge/qa/verified
+qa-12.1-1016	verified	qa-12.1	reference	What does a hydrogen fuel cell emit?	knowledge/qa/verified
+qa-12.1-1017	verified	qa-12.1	localai	A 2-billion-parameter model's weights are converted from float32 to int8. Roughly how much memory do the weights need now?	knowledge/qa/verified
+qa-12.1-1018	verified	qa-12.1	reference	Two int8 values are both 127. What is their sum, and does it fit in int8?	knowledge/qa/verified
+qa-12.1-1019	verified	qa-12.1	reference	Can quantum computers already break today's encryption?	knowledge/qa/verified
+qa-12.1-1020	verified	qa-12.1	localai	Does quantizing a model always reduce its energy use?	knowledge/qa/verified
+qa-12.1-1021	verified	qa-12.1	reference	Which NIST post-quantum standard should I use for digital signatures?	knowledge/qa/verified
+qa-12.1-1022	verified	qa-12.1	reference	What are small modular reactors (SMRs)?	knowledge/qa/verified
+qa-12.1-1023	verified	qa-12.1	reference	What is a perovskite tandem solar cell?	knowledge/qa/verified
+qa-12.1-1024	verified	qa-12.1	reference	How does gene therapy treat disease?	knowledge/qa/verified
+qa-12.1-1025	verified	qa-12.1	localai	Who developed the GGUF model format?	knowledge/qa/verified
+qa-12.1-1026	verified	qa-12.1	reference	Is it now normal to edit embryos to prevent inherited disease?	knowledge/qa/verified
+qa-12.2-1001	verified	qa-12.2	reference	How do I tell what an HTTP status code means at a glance?	knowledge/qa/verified
+qa-12.2-1002	verified	qa-12.2	reference	What should my app do when an API returns 429?	knowledge/qa/verified
+qa-12.2-1003	verified	qa-12.2	reference	How do I fix a CORS error when my web page calls another domain's API?	knowledge/qa/verified
+qa-12.2-1004	verified	qa-12.2	reference	How should I write timestamps so they mean the same everywhere?	knowledge/qa/verified
+qa-12.2-1005	verified	qa-12.2	reference	How do I make sure sticky headers don't hide the keyboard focus?	knowledge/qa/verified
+qa-12.2-1006	verified	qa-12.2	reference	What text encoding should I use when sending JSON to another system?	knowledge/qa/verified
+qa-12.2-1007	verified	qa-12.2	reference	When should an API request use GET versus POST?	knowledge/qa/verified
+qa-12.2-1008	verified	qa-12.2	reference	What is an API?	knowledge/qa/verified
+qa-12.2-1009	verified	qa-12.2	reference	What is the difference between HTTP and HTTPS?	knowledge/qa/verified
+qa-12.2-1010	verified	qa-12.2	reference	What does 'idempotent' mean for HTTP methods?	knowledge/qa/verified
+qa-12.2-1011	verified	qa-12.2	reference	What is OAuth 2.0 used for?	knowledge/qa/verified
+qa-12.2-1012	verified	qa-12.2	reference	What is the same-origin policy?	knowledge/qa/verified
+qa-12.2-1013	verified	qa-12.2	reference	Which HTTP methods can a CORS 'simple request' use?	knowledge/qa/verified
+qa-12.2-1014	verified	qa-12.2	reference	What data types can JSON represent?	knowledge/qa/verified
+qa-12.2-1015	verified	qa-12.2	reference	Which Unicode encoding is most common on the web?	knowledge/qa/verified
+qa-12.2-1016	verified	qa-12.2	reference	How many usability heuristics did Jakob Nielsen define?	knowledge/qa/verified
+qa-12.2-1017	verified	qa-12.2	reference	What UTC hour is 1996-12-19T16:39:57-08:00?	knowledge/qa/verified
+qa-12.2-1018	verified	qa-12.2	reference	How many bytes does a 100-character ASCII string take in UTF-32?	knowledge/qa/verified
+qa-12.2-1019	verified	qa-12.2	reference	If an API returns 404, is the endpoint URL definitely wrong?	knowledge/qa/verified
+qa-12.2-1020	verified	qa-12.2	reference	Can I rely on the order of keys in a JSON object?	knowledge/qa/verified
+qa-12.2-1021	verified	qa-12.2	reference	How do I design an interface that prevents user mistakes?	knowledge/qa/verified
+qa-12.2-1022	verified	qa-12.2	reference	What is the 'visibility of system status' usability principle?	knowledge/qa/verified
+qa-12.2-1023	verified	qa-12.2	reference	What's the difference between HTTP 401 and 403?	knowledge/qa/verified
+qa-12.2-1024	verified	qa-12.2	reference	What does the Z at the end of a timestamp mean?	knowledge/qa/verified
+qa-12.2-1025	verified	qa-12.2	reference	When should a site use a 301 redirect?	knowledge/qa/verified
+qa-12.2-1026	verified	qa-12.2	reference	Does UTF-16 always use 2 bytes per character?	knowledge/qa/verified
+qa-12.2-1027	verified	qa-12.2	reference	What do HTTP 500 and 503 errors mean?	knowledge/qa/verified
+qa-13.1-1002	verified	qa-13.1	reference	What guideline should I follow to report a randomized controlled trial?	knowledge/qa/verified
+qa-13.1-1003	verified	qa-13.1	reference	Which guideline should I use to report a systematic review?	knowledge/qa/verified
+qa-13.1-1005	verified	qa-13.1	reference	How do I calculate the number needed to treat (NNT)?	knowledge/qa/verified
+qa-13.1-1006	verified	qa-13.1	reference	How do I make a rough 95% confidence interval from a standard error?	knowledge/qa/verified
+qa-13.1-1007	verified	qa-13.1	reference	Should I survey everyone or take a sample?	knowledge/qa/verified
+qa-13.1-1008	verified	qa-13.1	reference	What's the difference between correlation and causation?	knowledge/qa/verified
+qa-13.1-1009	verified	qa-13.1	reference	Why are clinical trials randomised and blinded?	knowledge/qa/verified
+qa-13.1-1010	verified	qa-13.1	reference	What makes a review 'systematic'?	knowledge/qa/verified
+qa-13.1-1011	verified	qa-13.1	reference	What is the placebo effect?	knowledge/qa/verified
+qa-13.1-1012	verified	qa-13.1	reference	What is a standard error?	knowledge/qa/verified
+qa-13.1-1013	verified	qa-13.1	reference	What happens in phases 1, 2 and 3 of a drug trial?	knowledge/qa/verified
+qa-13.1-1014	verified	qa-13.1	reference	What is a phase 4 clinical trial?	knowledge/qa/verified
+qa-13.1-1016	verified	qa-13.1	reference	What kinds of Cochrane reviews are there?	knowledge/qa/verified
+qa-13.1-1017	verified	qa-13.1	reference	A drug cuts death risk from 10% to 8%. What is the number needed to treat?	knowledge/qa/verified
+qa-13.1-1018	verified	qa-13.1	reference	An estimate is 50 with standard error 3. What is the lower end of its approximate 95% confidence interval?	knowledge/qa/verified
+qa-13.1-1021	verified	qa-13.1	reference	How do I compare the reliability of survey estimates of different sizes?	knowledge/qa/verified
+qa-13.1-1022	verified	qa-13.1	reference	After preregistering, do I have to report all planned results?	knowledge/qa/verified
+qa-13.1-1023	verified	qa-13.1	localai	What's the difference between confirmatory and exploratory analysis?	knowledge/qa/verified
+qa-13.1-1024	verified	qa-13.1	reference	What is absolute risk reduction?	knowledge/qa/verified
+qa-13.1-1025	verified	qa-13.1	reference	An estimate of 100 has a standard error of 5. What is its relative standard error?	knowledge/qa/verified
+qa-13.1-1027	verified	qa-13.1	reference	Does a census have sampling error?	knowledge/qa/verified
+qa-13.1-1028	verified	qa-13.1	reference	Can a placebo cure a serious disease if I believe in it?	knowledge/qa/verified
+qa-13.2-1001	verified	qa-13.2	reference	What's a simple way to use retrieval practice when studying?	knowledge/qa/verified
+qa-13.2-1002	verified	qa-13.2	reference	How should I use flashcards to remember things?	knowledge/qa/verified
+qa-13.2-1003	verified	qa-13.2	reference	Is it better to study in one long block or spread out?	knowledge/qa/verified
+qa-13.2-1004	verified	qa-13.2	reference	How should I order practice problems for better learning?	knowledge/qa/verified
+qa-13.2-1006	verified	qa-13.2	reference	How does the Pomodoro Technique work?	knowledge/qa/verified
+qa-13.2-1007	verified	qa-13.2	reference	How do I write a good learning objective?	knowledge/qa/verified
+qa-13.2-1008	verified	qa-13.2	reference	Why does spaced practice beat cramming?	knowledge/qa/verified
+qa-13.2-1009	verified	qa-13.2	reference	Why is feedback important after quizzing yourself?	knowledge/qa/verified
+qa-13.2-1010	verified	qa-13.2	reference	What are the levels of Bloom's taxonomy?	knowledge/qa/verified
+qa-13.2-1011	verified	qa-13.2	reference	How does sleep affect learning?	knowledge/qa/verified
+qa-13.2-1012	verified	qa-13.2	reference	Why is testing yourself better than re-reading?	knowledge/qa/verified
+qa-13.2-1013	verified	qa-13.2	reference	Who first reported the spacing effect?	knowledge/qa/verified
+qa-13.2-1014	verified	qa-13.2	reference	Who revised Bloom's taxonomy and when?	knowledge/qa/verified
+qa-13.2-1015	verified	qa-13.2	reference	How much newly learned material do people forget in two days?	knowledge/qa/verified
+qa-13.2-1016	verified	qa-13.2	reference	Why is it called the Pomodoro Technique?	knowledge/qa/verified
+qa-13.2-1017	verified	qa-13.2	reference	A project needs 4 hours. At 30 minutes a day, how many days will it take?	knowledge/qa/verified
+qa-13.2-1018	verified	qa-13.2	reference	If you normally learn 50 new words in a session, how many might you manage when sleep-deprived, taking the worst-case 40% drop?	knowledge/qa/verified
+qa-13.2-1019	verified	qa-13.2	reference	Can I study effectively while checking messages?	knowledge/qa/verified
+qa-13.2-1022	verified	qa-13.2	reference	Is retrieval practice the same as testing for grades?	knowledge/qa/verified
+qa-13.2-1023	verified	qa-13.2	reference	How does Anki decide when to show a card again?	knowledge/qa/verified
+qa-13.2-1024	verified	qa-13.2	reference	When was Bloom's taxonomy first published?	knowledge/qa/verified
+qa-13.2-1025	verified	qa-13.2	reference	How much focused work time do four Pomodoro sessions give?	knowledge/qa/verified
+qa-13.2-1027	verified	qa-13.2	reference	Does sleep before studying matter, or only after?	knowledge/qa/verified
+qa-13.3-1001	verified	qa-13.3	reference	How do I decide the next version number under Semantic Versioning?	knowledge/qa/verified
+qa-13.3-1002	verified	qa-13.3	reference	How do I format a commit message using Conventional Commits?	knowledge/qa/verified
+qa-13.3-1003	verified	qa-13.3	reference	How do I undo a commit that's already been shared without rewriting history?	knowledge/qa/verified
+qa-13.3-1004	verified	qa-13.3	reference	How do I temporarily put aside uncommitted changes in git?	knowledge/qa/verified
+qa-13.3-1005	verified	qa-13.3	reference	I forgot a file in my last commit. How do I add it?	knowledge/qa/verified
+qa-13.3-1006	verified	qa-13.3	reference	How can I find which commit introduced a bug?	knowledge/qa/verified
+qa-13.3-1007	verified	qa-13.3	reference	How do I make git ignore a file that's already tracked?	knowledge/qa/verified
+qa-13.3-1008	verified	qa-13.3	reference	What happens at a Scrum Sprint Review?	knowledge/qa/verified
+qa-13.3-1009	verified	qa-13.3	reference	What is a branch in Git under the hood?	knowledge/qa/verified
+qa-13.3-1010	verified	qa-13.3	reference	What does the +build part of a SemVer version mean?	knowledge/qa/verified
+qa-13.3-1011	verified	qa-13.3	reference	How should a changelog be organized?	knowledge/qa/verified
+qa-13.3-1012	verified	qa-13.3	reference	What is a Sprint Retrospective for?	knowledge/qa/verified
+qa-13.3-1013	verified	qa-13.3	reference	What is the maximum timebox for Sprint Planning in Scrum?	knowledge/qa/verified
+qa-13.3-1014	verified	qa-13.3	reference	How big should a Scrum Team be?	knowledge/qa/verified
+qa-13.3-1015	verified	qa-13.3	reference	What does a 0.x version number mean in SemVer?	knowledge/qa/verified
+qa-13.3-1016	verified	qa-13.3	reference	Can a Scrum Product Owner be a committee?	knowledge/qa/verified
+qa-13.3-1017	verified	qa-13.3	reference	A library at version 2.3.7 makes an incompatible API change. What is the new major version number?	knowledge/qa/verified
+qa-13.3-1018	verified	qa-13.3	reference	About how many test steps will git bisect need to search 1,000 commits?	knowledge/qa/verified
+qa-13.3-1019	verified	qa-13.3	reference	I added a tracked file to .gitignore. Will git stop tracking it?	knowledge/qa/verified
+qa-13.3-1020	verified	qa-13.3	reference	Is git checkout -- <file a safe way to look at the old version without losing my edits?	knowledge/qa/verified
+qa-13.3-1021	verified	qa-13.3	reference	I staged a file by mistake. How do I unstage it?	knowledge/qa/verified
+qa-13.3-1022	verified	qa-13.3	reference	What does a version like 1.0.0-alpha mean?	knowledge/qa/verified
+qa-13.3-1023	verified	qa-13.3	reference	Does a 'docs:' or 'chore:' commit change the version in Conventional Commits?	knowledge/qa/verified
+qa-13.3-1024	verified	qa-13.3	reference	Why put an 'Unreleased' section at the top of a changelog?	knowledge/qa/verified
+qa-13.3-1025	verified	qa-13.3	reference	How many minutes of Daily Scrums happen in a two-week Sprint with 10 working days?	knowledge/qa/verified
+qa-13.3-1026	verified	qa-13.3	reference	Our team keeps hitting its WIP limit. Should we just raise it?	knowledge/qa/verified
+qa-13.3-1027	verified	qa-13.3	reference	What makes up the Sprint Backlog in Scrum?	knowledge/qa/verified
+qa-13.4-1001	verified	qa-13.4	reference	How do I check that a downloaded file isn't corrupted using a SHA256 checksum?	knowledge/qa/verified
+qa-13.4-1002	verified	qa-13.4	reference	How do I confirm a checksum file really came from the publisher?	knowledge/qa/verified
+qa-13.4-1003	verified	qa-13.4	reference	What quick steps can I use to check a claim I saw online?	knowledge/qa/verified
+qa-13.4-1004	verified	qa-13.4	reference	How can I find where a photo originally came from?	knowledge/qa/verified
+qa-13.4-1005	verified	qa-13.4	reference	What should a good bug report include?	knowledge/qa/verified
+qa-13.4-1006	verified	qa-13.4	reference	How do I write and run a simple test with pytest?	knowledge/qa/verified
+qa-13.4-1007	verified	qa-13.4	reference	How does test-driven development work step by step?	knowledge/qa/verified
+qa-13.4-1008	verified	qa-13.4	reference	How do I use the 5 Whys to find a root cause?	knowledge/qa/verified
+qa-13.4-1009	verified	qa-13.4	reference	How do I improve a process using the PDCA cycle?	knowledge/qa/verified
+qa-13.4-1010	verified	qa-13.4	reference	What's the difference between accuracy and precision?	knowledge/qa/verified
+qa-13.4-1011	verified	qa-13.4	reference	What is the test pyramid?	knowledge/qa/verified
+qa-13.4-1012	verified	qa-13.4	reference	What is continuous integration in software development?	knowledge/qa/verified
+qa-13.4-1013	verified	qa-13.4	reference	What does it mean for a research result to be reproducible?	knowledge/qa/verified
+qa-13.4-1014	verified	qa-13.4	reference	What is poka-yoke?	knowledge/qa/verified
+qa-13.4-1015	verified	qa-13.4	reference	What is mutation testing?	knowledge/qa/verified
+qa-13.4-1016	verified	qa-13.4	reference	According to Google's code review guide, when should a reviewer approve a change?	knowledge/qa/verified
+qa-13.4-1017	verified	qa-13.4	reference	How many lines is a reasonable size for a change sent for code review?	knowledge/qa/verified
+qa-13.4-1018	verified	qa-13.4	reference	How many items are on the WHO Surgical Safety Checklist?	knowledge/qa/verified
+qa-13.4-1019	verified	qa-13.4	reference	How many hexadecimal characters long is a SHA-256 checksum?	knowledge/qa/verified
+qa-13.4-1020	verified	qa-13.4	reference	If my tests have 100% code coverage, is my code well tested?	knowledge/qa/verified
+qa-13.4-1021	verified	qa-13.4	reference	What is rubber duck debugging and how do I do it?	knowledge/qa/verified
+qa-13.4-1022	verified	qa-13.4	reference	What should I do about a test that randomly passes and fails?	knowledge/qa/verified
+qa-13.4-1023	verified	qa-13.4	reference	What is jidoka in lean production?	knowledge/qa/verified
+qa-13.4-1024	verified	qa-13.4	reference	What do IFCN signatory fact-checkers commit to about corrections?	knowledge/qa/verified
+qa-13.4-1025	verified	qa-13.4	reference	How many hex digits are in a GPG 'long' (64-bit) key ID?	knowledge/qa/verified
+qa-13.4-1026	verified	qa-13.4	reference	If a file's SHA256 checksum matches the one on the download page, is it guaranteed genuine?	knowledge/qa/verified
+qa-13.4-1027	verified	qa-13.4	reference	Our CI build is red but we're busy—can we fix it later?	knowledge/qa/verified
+qa-13.4-1028	verified	qa-13.4	reference	If a mutation testing tool creates 60 mutants and my tests kill 45, what's the mutation score?	knowledge/qa/verified
+qa-13.5-1001	verified	qa-13.5	reference	How do I reduce the risk of prompt injection in an app that uses an LLM?	knowledge/qa/verified
+qa-13.5-1002	verified	qa-13.5	reference	How do I keep an AI agent from taking damaging actions?	knowledge/qa/verified
+qa-13.5-1003	verified	qa-13.5	reference	How should I check whether an AI chatbot's answer is correct?	knowledge/qa/verified
+qa-13.5-1004	verified	qa-13.5	reference	I accidentally committed an API key to a GitHub repo. What should I do first?	knowledge/qa/verified
+qa-13.5-1005	verified	qa-13.5	reference	How do I tell security researchers how to report vulnerabilities in my website?	knowledge/qa/verified
+qa-13.5-1006	verified	qa-13.5	reference	What's the easiest way to keep my phone and apps up to date for security?	knowledge/qa/verified
+qa-13.5-1007	verified	qa-13.5	reference	How do I protect my home from carbon monoxide?	knowledge/qa/verified
+qa-13.5-1008	verified	qa-13.5	localai	What should I include in a model card when sharing an AI model?	knowledge/qa/verified
+qa-13.5-1009	verified	qa-13.5	reference	What do I need to do to legally reuse MIT-licensed code?	knowledge/qa/verified
+qa-13.5-1010	verified	qa-13.5	reference	What is indirect prompt injection?	knowledge/qa/verified
+qa-13.5-1011	verified	qa-13.5	reference	What is 'excessive agency' in an LLM application?	knowledge/qa/verified
+qa-13.5-1012	verified	qa-13.5	reference	What is an AI hallucination?	knowledge/qa/verified
+qa-13.5-1013	verified	qa-13.5	reference	What does 'copyleft' mean in the GNU GPL?	knowledge/qa/verified
+qa-13.5-1014	verified	qa-13.5	reference	What are Content Credentials (C2PA)?	knowledge/qa/verified
+qa-13.5-1015	verified	qa-13.5	reference	What is coordinated vulnerability disclosure?	knowledge/qa/verified
+qa-13.5-1016	verified	qa-13.5	reference	Under the EU AI Act, must a chatbot tell people it's an AI?	knowledge/qa/verified
+qa-13.5-1017	verified	qa-13.5	reference	Is AI social scoring allowed in the EU?	knowledge/qa/verified
+qa-13.5-1018	verified	qa-13.5	reference	How long does Google Project Zero give vendors before disclosing a vulnerability?	knowledge/qa/verified
+qa-13.5-1019	verified	qa-13.5	reference	A company with €2 billion annual worldwide turnover uses a banned AI practice. What's the maximum EU AI Act fine?	knowledge/qa/verified
+qa-13.5-1020	verified	qa-13.5	reference	Can my employer in the EU use AI to monitor employees' emotions to boost productivity?	knowledge/qa/verified
+qa-13.5-1021	verified	qa-13.5	reference	In the UK, who do I call if I think a gas appliance is leaking carbon monoxide?	knowledge/qa/verified
+qa-13.5-1022	verified	qa-13.5	reference	Which field must a security.txt file always contain to tell researchers where to report?	knowledge/qa/verified
+qa-13.5-1023	verified	qa-13.5	reference	A company with €1 billion turnover breaches EU AI Act provider obligations (not a banned practice). What's the maximum fine?	knowledge/qa/verified
+qa-13.5-1024	verified	qa-13.5	reference	If an AI chatbot sounds very confident, can I trust its answer without checking?	knowledge/qa/verified
+qa-13.5-1025	verified	qa-13.5	reference	Does the EU AI Act require deepfakes to be labelled?	knowledge/qa/verified
+qa-13.5-1026	verified	qa-13.5	reference	My phone works fine. Is it OK to keep ignoring update prompts?	knowledge/qa/verified
+qa-13.6-1001	verified	qa-13.6	reference	How can I measure whether my product has product-market fit?	knowledge/qa/verified
+qa-13.6-1002	verified	qa-13.6	reference	How do I calculate a Net Promoter Score?	knowledge/qa/verified
+qa-13.6-1003	verified	qa-13.6	reference	How do I write a good OKR?	knowledge/qa/verified
+qa-13.6-1004	verified	qa-13.6	reference	How do I prioritize product ideas with the RICE method?	knowledge/qa/verified
+qa-13.6-1005	verified	qa-13.6	reference	How should I start building a new product under Lean Startup?	knowledge/qa/verified
+qa-13.6-1006	verified	qa-13.6	reference	How do early startups usually get their first users?	knowledge/qa/verified
+qa-13.6-1007	verified	qa-13.6	reference	How do I use value stream mapping to find waste?	knowledge/qa/verified
+qa-13.6-1008	verified	qa-13.6	reference	How can I release a new version with less risk?	knowledge/qa/verified
+qa-13.6-1009	verified	qa-13.6	reference	How can I deploy unfinished features without users seeing them?	knowledge/qa/verified
+qa-13.6-1010	verified	qa-13.6	reference	What is product-market fit?	knowledge/qa/verified
+qa-13.6-1011	verified	qa-13.6	reference	What is the Jobs to Be Done theory?	knowledge/qa/verified
+qa-13.6-1012	verified	qa-13.6	reference	What does 'pivot' mean in the Lean Startup?	knowledge/qa/verified
+qa-13.6-1013	verified	qa-13.6	reference	What is muda in lean thinking?	knowledge/qa/verified
+qa-13.6-1014	verified	qa-13.6	localai	What is the Kano model?	knowledge/qa/verified
+qa-13.6-1015	verified	qa-13.6	reference	What is Weighted Shortest Job First (WSJF)?	knowledge/qa/verified
+qa-13.6-1016	verified	qa-13.6	reference	What is continuous delivery?	knowledge/qa/verified
+qa-13.6-1017	verified	qa-13.6	reference	How much negative word of mouth comes from NPS detractors?	knowledge/qa/verified
+qa-13.6-1018	verified	qa-13.6	reference	What weekly growth rate does Paul Graham call good for a Y Combinator startup?	knowledge/qa/verified
+qa-13.6-1019	verified	qa-13.6	reference	Out of 200 survey responses, 110 are promoters, 50 passives and 40 detractors. What's the NPS?	knowledge/qa/verified
+qa-13.6-1020	verified	qa-13.6	reference	Is every newly founded company a startup?	knowledge/qa/verified
+qa-13.6-1021	verified	qa-13.6	reference	How do I run an A/B test on a web page?	knowledge/qa/verified
+qa-13.6-1022	verified	qa-13.6	reference	An idea reaches 500 users per quarter, impact 2, confidence 80% (medium), effort 2 person-months. What's its RICE score?	knowledge/qa/verified
+qa-13.6-1023	verified	qa-13.6	reference	In a PMF survey, 54 of 120 users say they'd be 'very disappointed' without the product. What percentage is that, and does it meet the 40% benchmark?	knowledge/qa/verified
+qa-13.6-1024	verified	qa-13.6	reference	Job A has cost of delay 20 and size 5; job B has cost of delay 12 and size 2. What's B's WSJF and which goes first?	knowledge/qa/verified
+qa-13.6-1025	verified	qa-13.6	reference	What types of OKRs are there?	knowledge/qa/verified
+qa-13.6-1026	verified	qa-13.6	reference	Since passives aren't in the NPS formula, can I leave them out of the total when calculating?	knowledge/qa/verified
+qa-13.6-1027	verified	qa-13.6	reference	What does muri mean in lean?	knowledge/qa/verified
+qa-2.1-1001	verified	qa-2.1	reference	How do I add fractions with different denominators?	knowledge/qa/verified
+qa-2.1-1002	verified	qa-2.1	reference	How do I calculate percentage change?	knowledge/qa/verified
+qa-2.1-1003	verified	qa-2.1	reference	In what order should I do operations in a math expression?	knowledge/qa/verified
+qa-2.1-1004	verified	qa-2.1	reference	How do I find the mean (average) of a set of numbers?	knowledge/qa/verified
+qa-2.1-1005	verified	qa-2.1	reference	How do I find the median of a list of numbers?	knowledge/qa/verified
+qa-2.1-1006	verified	qa-2.1	reference	How do I calculate the standard deviation of a data set?	knowledge/qa/verified
+qa-2.1-1007	verified	qa-2.1	reference	How do I find the third angle of a triangle?	knowledge/qa/verified
+qa-2.1-1008	verified	qa-2.1	reference	How do I convert degrees to radians?	knowledge/qa/verified
+qa-2.1-1009	verified	qa-2.1	reference	How do I find the slope of a straight line?	knowledge/qa/verified
+qa-2.1-1010	verified	qa-2.1	reference	How do I write a large number in scientific notation?	knowledge/qa/verified
+qa-2.1-1011	verified	qa-2.1	reference	How do I scale up a recipe that uses a ratio?	knowledge/qa/verified
+qa-2.1-1012	verified	qa-2.1	reference	How can I tell quickly if a number is divisible by 3?	knowledge/qa/verified
+qa-2.1-1013	verified	qa-2.1	reference	What is a logarithm?	knowledge/qa/verified
+qa-2.1-1014	verified	qa-2.1	reference	What does a negative exponent mean?	knowledge/qa/verified
+qa-2.1-1015	verified	qa-2.1	reference	What are significant digits?	knowledge/qa/verified
+qa-2.1-1016	verified	qa-2.1	reference	What does a derivative tell you?	knowledge/qa/verified
+qa-2.1-1017	verified	qa-2.1	reference	What exactly is pi (π)?	knowledge/qa/verified
+qa-2.1-1018	verified	qa-2.1	reference	How many degrees is one radian?	knowledge/qa/verified
+qa-2.1-1019	verified	qa-2.1	reference	A price goes from 80 to 92. What's the percentage increase?	knowledge/qa/verified
+qa-2.1-1020	verified	qa-2.1	reference	Is 1 a prime number?	knowledge/qa/verified
+qa-2.1-1021	verified	qa-2.1	reference	What's the probability of getting three heads in a row with a fair coin?	knowledge/qa/verified
+qa-2.1-1022	verified	qa-2.1	reference	What's the probability of NOT rolling a 6 on a fair die?	knowledge/qa/verified
+qa-2.1-1023	verified	qa-2.1	reference	What is log base 2 of 32?	knowledge/qa/verified
+qa-2.1-1024	verified	qa-2.1	reference	A circle has a diameter of 10 cm. What's its circumference?	knowledge/qa/verified
+qa-2.1-1025	verified	qa-2.1	reference	What base does the natural logarithm (ln) use?	knowledge/qa/verified
+qa-2.1-1026	verified	qa-2.1	reference	A fair coin came up heads 3 times. Is tails more likely next?	knowledge/qa/verified
+qa-2.1-1027	verified	qa-2.1	reference	Is 30 ÷ 5 × 3 equal to 2, since multiplication comes before division in PEMDAS?	knowledge/qa/verified
+qa-2.2-1001	verified	qa-2.2	reference	How do I calculate average speed?	knowledge/qa/verified
+qa-2.2-1002	verified	qa-2.2	reference	How do I use F = ma to find acceleration?	knowledge/qa/verified
+qa-2.2-1003	verified	qa-2.2	reference	How do I calculate the work done by a force?	knowledge/qa/verified
+qa-2.2-1004	verified	qa-2.2	reference	How do I use Ohm's law to find current?	knowledge/qa/verified
+qa-2.2-1005	verified	qa-2.2	reference	How do I find the total resistance of resistors in series?	knowledge/qa/verified
+qa-2.2-1006	verified	qa-2.2	reference	How do I calculate resistors in parallel?	knowledge/qa/verified
+qa-2.2-1007	verified	qa-2.2	reference	How do I calculate the power an electrical device uses?	knowledge/qa/verified
+qa-2.2-1008	verified	qa-2.2	reference	How do I calculate the heat needed to raise an object's temperature?	knowledge/qa/verified
+qa-2.2-1009	verified	qa-2.2	reference	What does Newton's first law of motion say?	knowledge/qa/verified
+qa-2.2-1010	verified	qa-2.2	reference	What does Newton's third law say?	knowledge/qa/verified
+qa-2.2-1011	verified	qa-2.2	reference	What's the difference between mass and weight?	knowledge/qa/verified
+qa-2.2-1012	verified	qa-2.2	reference	What is conservation of momentum?	knowledge/qa/verified
+qa-2.2-1013	verified	qa-2.2	reference	What is refraction of light?	knowledge/qa/verified
+qa-2.2-1014	verified	qa-2.2	reference	What are conduction, convection and radiation?	knowledge/qa/verified
+qa-2.2-1015	verified	qa-2.2	reference	What is the half-life of a radioactive substance?	knowledge/qa/verified
+qa-2.2-1016	verified	qa-2.2	reference	What is acceleration in physics?	knowledge/qa/verified
+qa-2.2-1017	verified	qa-2.2	reference	What is the acceleration due to gravity on Earth?	knowledge/qa/verified
+qa-2.2-1018	verified	qa-2.2	reference	What is a watt?	knowledge/qa/verified
+qa-2.2-1019	verified	qa-2.2	reference	What net force is needed to accelerate a 1000 kg car at 2 m/s²?	knowledge/qa/verified
+qa-2.2-1020	verified	qa-2.2	reference	Does a heavier object fall faster than a lighter one?	knowledge/qa/verified
+qa-2.2-1021	verified	qa-2.2	reference	A sample has 100 g of a radioactive isotope. How much is left after 3 half-lives?	knowledge/qa/verified
+qa-2.2-1022	verified	qa-2.2	reference	A 12 V battery is connected across a 4 Ω resistor. What current flows?	knowledge/qa/verified
+qa-2.2-1023	verified	qa-2.2	reference	An appliance draws 5 A from a 230 V supply. What is its power?	knowledge/qa/verified
+qa-2.2-1024	verified	qa-2.2	reference	What is the total resistance of two 6 Ω resistors connected in parallel?	knowledge/qa/verified
+qa-2.2-1025	verified	qa-2.2	reference	Which type of heat transfer can travel through a vacuum?	knowledge/qa/verified
+qa-2.2-1026	verified	qa-2.2	reference	If a car drives around a bend at a constant 50 km/h, is it accelerating?	knowledge/qa/verified
+qa-2.2-1027	verified	qa-2.2	reference	Are heat and temperature the same thing?	knowledge/qa/verified
+qa-2.3-1001	verified	qa-2.3	reference	How do I work out how many neutrons an atom has?	knowledge/qa/verified
+qa-2.3-1002	verified	qa-2.3	reference	How do I calculate the molar mass of a compound?	knowledge/qa/verified
+qa-2.3-1003	verified	qa-2.3	reference	How do I calculate the molarity of a solution?	knowledge/qa/verified
+qa-2.3-1004	verified	qa-2.3	reference	How do I calculate how to dilute a solution to a lower concentration?	knowledge/qa/verified
+qa-2.3-1005	verified	qa-2.3	reference	How do I calculate the percent yield of a reaction?	knowledge/qa/verified
+qa-2.3-1006	verified	qa-2.3	reference	How do I figure out the limiting reactant?	knowledge/qa/verified
+qa-2.3-1007	verified	qa-2.3	reference	How do I tell from pH whether a solution is acidic or basic?	knowledge/qa/verified
+qa-2.3-1008	verified	qa-2.3	reference	What can I change to speed up a chemical reaction?	knowledge/qa/verified
+qa-2.3-1009	verified	qa-2.3	reference	How is the periodic table organized?	knowledge/qa/verified
+qa-2.3-1010	verified	qa-2.3	reference	What are isotopes?	knowledge/qa/verified
+qa-2.3-1011	verified	qa-2.3	reference	What is an ionic bond?	knowledge/qa/verified
+qa-2.3-1012	verified	qa-2.3	reference	What is a covalent bond?	knowledge/qa/verified
+qa-2.3-1013	verified	qa-2.3	reference	What is a Brønsted–Lowry acid and base?	knowledge/qa/verified
+qa-2.3-1014	verified	qa-2.3	reference	How does a catalyst work?	knowledge/qa/verified
+qa-2.3-1015	verified	qa-2.3	reference	What is a precipitation reaction?	knowledge/qa/verified
+qa-2.3-1016	verified	qa-2.3	reference	What's the difference between a physical and a chemical change?	knowledge/qa/verified
+qa-2.3-1017	verified	qa-2.3	reference	How many particles are in one mole?	knowledge/qa/verified
+qa-2.3-1018	verified	qa-2.3	reference	Which group of the periodic table are the noble gases in?	knowledge/qa/verified
+qa-2.3-1019	verified	qa-2.3	reference	0.5 mol of solute is dissolved to make 250 mL of solution. What's the molarity?	knowledge/qa/verified
+qa-2.3-1020	verified	qa-2.3	reference	When a reaction reaches equilibrium, has it stopped?	knowledge/qa/verified
+qa-2.3-1021	verified	qa-2.3	reference	100 mL of 2 M solution is diluted to 500 mL. What's the new concentration?	knowledge/qa/verified
+qa-2.3-1022	verified	qa-2.3	reference	How many neutrons does a carbon-14 atom have?	knowledge/qa/verified
+qa-2.3-1023	verified	qa-2.3	reference	A reaction should make 20 g of product but you get 15 g. What's the percent yield?	knowledge/qa/verified
+qa-2.3-1024	verified	qa-2.3	reference	How many times higher is the hydronium ion concentration at pH 3 than at pH 5?	knowledge/qa/verified
+qa-2.3-1025	verified	qa-2.3	reference	What pH values are basic (alkaline) at 25 °C?	knowledge/qa/verified
+qa-2.3-1026	verified	qa-2.3	reference	Is dissolving sugar in coffee a chemical change?	knowledge/qa/verified
+qa-2.4-1001	verified	qa-2.4	reference	How do I watch a partial solar eclipse safely?	knowledge/qa/verified
+qa-2.4-1002	verified	qa-2.4	reference	How do I make a pinhole projector to see an eclipse?	knowledge/qa/verified
+qa-2.4-1003	verified	qa-2.4	reference	Can I look at a solar eclipse with really dark sunglasses?	knowledge/qa/verified
+qa-2.4-1004	verified	qa-2.4	reference	When is it safe to look at a solar eclipse without glasses?	knowledge/qa/verified
+qa-2.4-1005	verified	qa-2.4	reference	What causes the seasons on Earth?	knowledge/qa/verified
+qa-2.4-1006	verified	qa-2.4	reference	Is it summer because Earth is closest to the Sun then?	knowledge/qa/verified
+qa-2.4-1007	verified	qa-2.4	reference	How long does it take the Moon to go from new moon to new moon?	knowledge/qa/verified
+qa-2.4-1008	verified	qa-2.4	reference	Why do we always see the same side of the Moon?	knowledge/qa/verified
+qa-2.4-1009	verified	qa-2.4	reference	What is a light-year?	knowledge/qa/verified
+qa-2.4-1010	verified	qa-2.4	reference	Which star is closest to Earth after the Sun?	knowledge/qa/verified
+qa-2.4-1011	verified	qa-2.4	reference	A planet orbits the Sun at an average 4 AU. How long is its year?	knowledge/qa/verified
+qa-2.4-1012	verified	qa-2.4	reference	Do planets move at the same speed all the way round their orbit?	knowledge/qa/verified
+qa-2.4-1013	verified	qa-2.4	reference	Is a magnitude 6 star brighter than a magnitude 1 star?	knowledge/qa/verified
+qa-2.4-1014	verified	qa-2.4	reference	What is the apparent magnitude of the Sun?	knowledge/qa/verified
+qa-2.4-1015	verified	qa-2.4	reference	The ISS makes 16 orbits a day. How long is one orbit?	knowledge/qa/verified
+qa-2.4-1016	verified	qa-2.4	reference	How hot is the core of the Sun?	knowledge/qa/verified
+qa-2.4-1017	verified	qa-2.4	reference	What is a black hole?	knowledge/qa/verified
+qa-2.4-1018	verified	qa-2.4	reference	What is the difference between a refracting and a reflecting telescope?	knowledge/qa/verified
+qa-2.4-1019	verified	qa-2.4	reference	What are the northern lights called and where do you see them?	knowledge/qa/verified
+qa-2.4-1020	verified	qa-2.4	reference	How do I work out a planet’s distance from the Sun from its orbital period?	knowledge/qa/verified
+qa-2.4-1021	verified	qa-2.4	reference	What does Hubble’s law say?	knowledge/qa/verified
+qa-2.4-1022	verified	qa-2.4	reference	How old is the Sun?	knowledge/qa/verified
+qa-2.4-1023	verified	qa-2.4	reference	How fast does the International Space Station travel?	knowledge/qa/verified
+qa-2.4-1024	verified	qa-2.4	reference	What causes a lunar eclipse?	knowledge/qa/verified
+qa-2.4-1025	verified	qa-2.4	reference	How do I estimate a galaxy’s distance from its redshift speed?	knowledge/qa/verified
+qa-2.4-1026	verified	qa-2.4	reference	Is the North Star the brightest star in the night sky?	knowledge/qa/verified
+qa-2.5-1001	verified	qa-2.5	reference	What should I do if the road ahead is flooded?	knowledge/qa/verified
+qa-2.5-1002	verified	qa-2.5	reference	How much fast-moving flood water can knock an adult over?	knowledge/qa/verified
+qa-2.5-1003	verified	qa-2.5	reference	I’m on the beach and feel an earthquake. What should I do about a tsunami?	knowledge/qa/verified
+qa-2.5-1004	verified	qa-2.5	reference	What natural signs warn that a tsunami may be coming?	knowledge/qa/verified
+qa-2.5-1005	verified	qa-2.5	reference	What do I do indoors when an earthquake starts?	knowledge/qa/verified
+qa-2.5-1006	verified	qa-2.5	reference	Should I stand in a doorway during an earthquake?	knowledge/qa/verified
+qa-2.5-1007	verified	qa-2.5	reference	What does the Saffir-Simpson hurricane scale measure?	knowledge/qa/verified
+qa-2.5-1008	verified	qa-2.5	reference	Which hurricane categories count as major hurricanes?	knowledge/qa/verified
+qa-2.5-1009	verified	qa-2.5	reference	What wind speed makes a Category 5 hurricane?	knowledge/qa/verified
+qa-2.5-1010	verified	qa-2.5	reference	How do I read the Air Quality Index?	knowledge/qa/verified
+qa-2.5-1011	verified	qa-2.5	reference	How much more energy does a magnitude 7 earthquake release than a magnitude 5?	knowledge/qa/verified
+qa-2.5-1012	verified	qa-2.5	reference	What is an aquifer?	knowledge/qa/verified
+qa-2.5-1013	verified	qa-2.5	reference	In which layer of the atmosphere does weather happen?	knowledge/qa/verified
+qa-2.5-1014	verified	qa-2.5	reference	Why does temperature rise with height in the stratosphere?	knowledge/qa/verified
+qa-2.5-1015	verified	qa-2.5	reference	What damages the ozone layer?	knowledge/qa/verified
+qa-2.5-1016	verified	qa-2.5	reference	Why is sea level rising?	knowledge/qa/verified
+qa-2.5-1017	verified	qa-2.5	reference	What is the difference between weather and climate?	knowledge/qa/verified
+qa-2.5-1018	verified	qa-2.5	reference	What is ocean acidification?	knowledge/qa/verified
+qa-2.5-1019	verified	qa-2.5	reference	The UV index is 8. How should I protect myself?	knowledge/qa/verified
+qa-2.5-1020	verified	qa-2.5	reference	Does 100% relative humidity always mean it feels muggy?	knowledge/qa/verified
+qa-2.5-1021	verified	qa-2.5	reference	What is El Niño?	knowledge/qa/verified
+qa-2.5-1022	verified	qa-2.5	reference	How often do El Niño and La Niña happen?	knowledge/qa/verified
+qa-2.5-1023	verified	qa-2.5	reference	A tornado warning is issued for my area. Where do I go at home?	knowledge/qa/verified
+qa-2.5-1024	verified	qa-2.5	reference	How many times bigger is the seismogram amplitude of a magnitude 6 quake than a magnitude 4?	knowledge/qa/verified
+qa-2.5-1025	verified	qa-2.5	reference	How much of the CO2 we emit does the ocean absorb?	knowledge/qa/verified
+qa-2.5-1026	verified	qa-2.5	reference	What is the dew point?	knowledge/qa/verified
+qa-2.6-1001	verified	qa-2.6	reference	What size range counts as the nanoscale?	knowledge/qa/verified
+qa-2.6-1002	verified	qa-2.6	reference	How long is a nanometer?	knowledge/qa/verified
+qa-2.6-1003	verified	qa-2.6	reference	What is the difference between crystalline and amorphous solids?	knowledge/qa/verified
+qa-2.6-1004	verified	qa-2.6	reference	What are the main types of crystalline solids?	knowledge/qa/verified
+qa-2.6-1005	verified	qa-2.6	reference	Which materials are covalent network solids?	knowledge/qa/verified
+qa-2.6-1006	verified	qa-2.6	reference	What holds the atoms together in a metal?	knowledge/qa/verified
+qa-2.6-1007	verified	qa-2.6	reference	What is galvanizing?	knowledge/qa/verified
+qa-2.6-1008	verified	qa-2.6	reference	How can I protect iron or steel from rusting?	knowledge/qa/verified
+qa-2.6-1009	verified	qa-2.6	reference	What is a sacrificial anode?	knowledge/qa/verified
+qa-2.6-1010	verified	qa-2.6	reference	Why doesn’t stainless steel rust?	knowledge/qa/verified
+qa-2.6-1011	verified	qa-2.6	reference	What is stress in materials science?	knowledge/qa/verified
+qa-2.6-1012	verified	qa-2.6	reference	A 1,000 N load is spread over 0.01 m². What is the stress?	knowledge/qa/verified
+qa-2.6-1013	verified	qa-2.6	reference	A 2.000 m rod stretches by 1 mm under load. What is the strain?	knowledge/qa/verified
+qa-2.6-1014	verified	qa-2.6	reference	What is the elastic limit of a material?	knowledge/qa/verified
+qa-2.6-1015	verified	qa-2.6	reference	Rubber stretches more than steel, so does rubber have the higher elastic modulus?	knowledge/qa/verified
+qa-2.6-1016	verified	qa-2.6	reference	How do I get Young’s modulus from a tensile test?	knowledge/qa/verified
+qa-2.6-1017	verified	qa-2.6	reference	How much does a 100 m steel bridge expand when it warms by 40 °C?	knowledge/qa/verified
+qa-2.6-1018	verified	qa-2.6	reference	What is superconductivity?	knowledge/qa/verified
+qa-2.6-1019	verified	qa-2.6	reference	In which material was superconductivity first discovered?	knowledge/qa/verified
+qa-2.6-1020	verified	qa-2.6	reference	What does doping a semiconductor mean?	knowledge/qa/verified
+qa-2.6-1021	verified	qa-2.6	reference	What is a hole in a semiconductor?	knowledge/qa/verified
+qa-2.6-1022	verified	qa-2.6	reference	What is the coordination number of an atom in a simple cubic lattice?	knowledge/qa/verified
+qa-2.6-1023	verified	qa-2.6	reference	What is the proportionality limit on a stress-strain curve?	knowledge/qa/verified
+qa-2.6-1024	verified	qa-2.6	reference	How do I estimate the expansion gap needed for a steel rail?	knowledge/qa/verified
+qa-2.6-1025	verified	qa-2.6	reference	Do metals get stronger the more you stretch them right up to breaking?	knowledge/qa/verified
+qa-2.6-1026	verified	qa-2.6	reference	What are metallic solids made of, and give examples?	knowledge/qa/verified
+qa-3.1-1001	verified	qa-3.1	reference	What is mitosis?	knowledge/qa/verified
+qa-3.1-1002	verified	qa-3.1	reference	What does meiosis produce?	knowledge/qa/verified
+qa-3.1-1003	verified	qa-3.1	reference	Do our egg and sperm cells come from mitosis?	knowledge/qa/verified
+qa-3.1-1004	verified	qa-3.1	reference	How many chromosomes do humans have?	knowledge/qa/verified
+qa-3.1-1005	verified	qa-3.1	reference	How do I write the complementary DNA strand?	knowledge/qa/verified
+qa-3.1-1006	verified	qa-3.1	reference	What do mitochondria do?	knowledge/qa/verified
+qa-3.1-1007	verified	qa-3.1	reference	From which parent do we inherit mitochondrial DNA?	knowledge/qa/verified
+qa-3.1-1008	verified	qa-3.1	reference	What is PCR used for?	knowledge/qa/verified
+qa-3.1-1009	verified	qa-3.1	reference	What does heterozygous mean?	knowledge/qa/verified
+qa-3.1-1010	verified	qa-3.1	reference	Will a recessive trait show if I carry just one copy of the allele?	knowledge/qa/verified
+qa-3.1-1011	verified	qa-3.1	reference	What is a mutation, and can it be passed to children?	knowledge/qa/verified
+qa-3.1-1012	verified	qa-3.1	reference	What goes into photosynthesis and what comes out?	knowledge/qa/verified
+qa-3.1-1013	verified	qa-3.1	reference	Where in a plant cell does photosynthesis happen?	knowledge/qa/verified
+qa-3.1-1014	verified	qa-3.1	reference	How big are bacterial cells compared with our cells?	knowledge/qa/verified
+qa-3.1-1015	verified	qa-3.1	reference	What is the main difference between prokaryotic and eukaryotic cells?	knowledge/qa/verified
+qa-3.1-1016	verified	qa-3.1	reference	How does natural selection work?	knowledge/qa/verified
+qa-3.1-1017	verified	qa-3.1	reference	Are viruses living organisms?	knowledge/qa/verified
+qa-3.1-1018	verified	qa-3.1	reference	What is an enzyme’s active site?	knowledge/qa/verified
+qa-3.1-1019	verified	qa-3.1	reference	How much ATP does glycolysis produce per glucose?	knowledge/qa/verified
+qa-3.1-1020	verified	qa-3.1	reference	How do I use a Punnett square for a cross between two Aa parents?	knowledge/qa/verified
+qa-3.1-1021	verified	qa-3.1	reference	What is the order of taxonomic ranks from domain to species?	knowledge/qa/verified
+qa-3.1-1022	verified	qa-3.1	reference	What is binomial nomenclature?	knowledge/qa/verified
+qa-3.1-1023	verified	qa-3.1	reference	What is osmosis?	knowledge/qa/verified
+qa-3.1-1024	verified	qa-3.1	reference	Does diffusion need energy from the cell?	knowledge/qa/verified
+qa-3.1-1025	verified	qa-3.1	reference	Mendel got 705 violet and 224 white flowers. What ratio is that?	knowledge/qa/verified
+qa-3.1-1026	verified	qa-3.1	reference	What are the three domains of life?	knowledge/qa/verified
+qa-3.2-1009	verified	qa-3.2	reference	How do I check my pulse at the wrist?	knowledge/qa/verified
+qa-3.2-1010	verified	qa-3.2	reference	What is a normal resting heart rate for adults?	knowledge/qa/verified
+qa-3.2-1011	verified	qa-3.2	reference	How do I put an unconscious person who is breathing in the recovery position?	knowledge/qa/verified
+qa-3.2-1012	verified	qa-3.2	reference	What do I do if someone has anaphylaxis?	knowledge/qa/verified
+qa-3.2-1013	verified	qa-3.2	reference	How do I help a choking adult who cannot speak?	knowledge/qa/verified
+qa-3.2-1014	verified	qa-3.2	reference	What temperature is a fever?	knowledge/qa/verified
+qa-3.2-1015	verified	qa-3.2	reference	How should I cool a minor burn?	knowledge/qa/verified
+qa-3.2-1016	verified	qa-3.2	reference	What does CPR do?	knowledge/qa/verified
+qa-3.2-1017	verified	qa-3.2	reference	Which blood type is the universal red cell donor?	knowledge/qa/verified
+qa-3.2-1018	verified	qa-3.2	reference	What is dehydration and what are its early signs?	knowledge/qa/verified
+qa-3.2-1019	verified	qa-3.2	reference	Is my 99 °F temperature a fever?	knowledge/qa/verified
+qa-3.2-1024	verified	qa-3.2	reference	I counted 38 pulse beats in 30 seconds. What is my heart rate?	knowledge/qa/verified
+qa-3.2-1026	verified	qa-3.2	reference	How long should I keep a minor burn under cool water?	knowledge/qa/verified
+qa-3.3-1001	verified	qa-3.3	reference	What is epidemiology?	knowledge/qa/verified
+qa-3.3-1002	verified	qa-3.3	reference	What is the difference between incidence and prevalence?	knowledge/qa/verified
+qa-3.3-1003	verified	qa-3.3	reference	What is the difference between an epidemic and a pandemic?	knowledge/qa/verified
+qa-3.3-1004	verified	qa-3.3	reference	A town of 20,000 people records 30 new cases of a disease in one year. What is the incidence per 100,000?	knowledge/qa/verified
+qa-3.3-1005	verified	qa-3.3	reference	In an outbreak, 400 people fall ill and 8 of them die. What is the case-fatality rate?	knowledge/qa/verified
+qa-3.3-1006	verified	qa-3.3	reference	How do I interpret a risk ratio?	knowledge/qa/verified
+qa-3.3-1007	verified	qa-3.3	reference	What is an attack rate?	knowledge/qa/verified
+qa-3.3-1008	verified	qa-3.3	reference	How does the WHO Constitution define health?	knowledge/qa/verified
+qa-3.3-1009	verified	qa-3.3	reference	What does universal health coverage mean?	knowledge/qa/verified
+qa-3.3-1010	verified	qa-3.3	reference	Can I catch malaria from someone who has it?	knowledge/qa/verified
+qa-3.3-1011	verified	qa-3.3	reference	How does tuberculosis spread?	knowledge/qa/verified
+qa-3.3-1016	verified	qa-3.3	reference	Is measles just a harmless childhood illness?	knowledge/qa/verified
+qa-3.3-1018	verified	qa-3.3	reference	What is the chain of infection?	knowledge/qa/verified
+qa-3.3-1019	verified	qa-3.3	reference	How do I tell whether a rise in cases is an epidemic?	knowledge/qa/verified
+qa-3.3-1020	verified	qa-3.3	reference	How do I calculate point prevalence?	knowledge/qa/verified
+qa-3.3-1021	verified	qa-3.3	reference	How do people get cholera?	knowledge/qa/verified
+qa-3.3-1022	verified	qa-3.3	reference	What is public health surveillance?	knowledge/qa/verified
+qa-3.3-1023	verified	qa-3.3	reference	Risk of illness is 20% among people who ate a dish and 5% among those who did not. What is the risk ratio?	knowledge/qa/verified
+qa-3.3-1025	verified	qa-3.3	reference	What share of the world used safely managed drinking water in 2024?	knowledge/qa/verified
+qa-3.4-1001	verified	qa-3.4	reference	How often should a bedbound person change position to prevent pressure sores?	knowledge/qa/verified
+qa-3.4-1002	verified	qa-3.4	reference	How often should a wheelchair user shift their weight?	knowledge/qa/verified
+qa-3.4-1003	verified	qa-3.4	reference	Which hand should I hold a cane in?	knowledge/qa/verified
+qa-3.4-1004	verified	qa-3.4	reference	How do I walk with a walker after leg surgery?	knowledge/qa/verified
+qa-3.4-1005	verified	qa-3.4	reference	How should I prepare for an accurate blood pressure reading?	knowledge/qa/verified
+qa-3.4-1006	verified	qa-3.4	reference	How can I absorb more iron from plant foods?	knowledge/qa/verified
+qa-3.4-1007	verified	qa-3.4	reference	How do I shop for groceries more healthily?	knowledge/qa/verified
+qa-3.4-1008	verified	qa-3.4	reference	What are the stages of a pressure sore?	knowledge/qa/verified
+qa-3.4-1009	verified	qa-3.4	reference	What does vitamin D do?	knowledge/qa/verified
+qa-3.4-1010	verified	qa-3.4	reference	What is the difference between fat-soluble and water-soluble vitamins?	knowledge/qa/verified
+qa-3.4-1011	verified	qa-3.4	reference	What is soluble fiber?	knowledge/qa/verified
+qa-3.4-1012	verified	qa-3.4	reference	What is a full liquid diet?	knowledge/qa/verified
+qa-3.4-1015	verified	qa-3.4	reference	How much fiber should adults eat per day?	knowledge/qa/verified
+qa-3.4-1016	verified	qa-3.4	reference	How many fruits and vegetables should I eat daily?	knowledge/qa/verified
+qa-3.4-1017	verified	qa-3.4	reference	On a 2,000-calorie diet, what is the WHO maximum for free sugars?	knowledge/qa/verified
+qa-3.4-1019	verified	qa-3.4	reference	Are high-dose vitamin A, D, E or K supplements harmless because vitamins are natural?	knowledge/qa/verified
+qa-3.4-1020	verified	qa-3.4	reference	Should I sit on a donut cushion to prevent pressure sores?	knowledge/qa/verified
+qa-3.4-1021	verified	qa-3.4	reference	How do I set a cane to the right height?	knowledge/qa/verified
+qa-3.4-1022	verified	qa-3.4	reference	How do I use %DV on a nutrition label?	knowledge/qa/verified
+qa-3.4-1023	verified	qa-3.4	reference	What water temperature is used for a bed bath?	knowledge/qa/verified
+qa-3.4-1025	verified	qa-3.4	reference	Americans eat about 16 g of fiber a day. How many more grams are needed to reach the low end of the recommendation?	knowledge/qa/verified
+qa-3.4-1026	verified	qa-3.4	reference	When using a walker, should I step up a curb with my weaker leg first?	knowledge/qa/verified
+qa-3.5-1001	verified	qa-3.5	reference	Where can I get help right away if I or someone I know is in a mental health crisis in the US?	knowledge/qa/verified
+qa-3.5-1002	verified	qa-3.5	reference	What should I do if someone shows warning signs of suicide?	knowledge/qa/verified
+qa-3.5-1003	verified	qa-3.5	reference	What can I do when stress starts to feel overwhelming?	knowledge/qa/verified
+qa-3.5-1004	verified	qa-3.5	reference	What daily self-care habits support mental health?	knowledge/qa/verified
+qa-3.5-1005	verified	qa-3.5	reference	How do I use positive reinforcement to build a habit in a child?	knowledge/qa/verified
+qa-3.5-1006	verified	qa-3.5	reference	How can I tell the baby blues from postpartum depression?	knowledge/qa/verified
+qa-3.5-1007	verified	qa-3.5	reference	How do I know if my worrying might be generalized anxiety disorder?	knowledge/qa/verified
+qa-3.5-1008	verified	qa-3.5	reference	What is classical conditioning?	knowledge/qa/verified
+qa-3.5-1009	verified	qa-3.5	reference	What are the three processes of memory?	knowledge/qa/verified
+qa-3.5-1010	verified	qa-3.5	reference	What is eustress?	knowledge/qa/verified
+qa-3.5-1011	verified	qa-3.5	reference	What is the difference between obsessions and compulsions in OCD?	knowledge/qa/verified
+qa-3.5-1012	verified	qa-3.5	reference	What is cognitive behavioral therapy (CBT)?	knowledge/qa/verified
+qa-3.5-1013	verified	qa-3.5	reference	How long must symptoms last for major depression?	knowledge/qa/verified
+qa-3.5-1014	verified	qa-3.5	reference	How long must symptoms last for PTSD to be diagnosed?	knowledge/qa/verified
+qa-3.5-1015	verified	qa-3.5	reference	What are the core features of ADHD?	knowledge/qa/verified
+qa-3.5-1016	verified	qa-3.5	reference	What is bipolar disorder?	knowledge/qa/verified
+qa-3.5-1017	verified	qa-3.5	reference	If I walk 30 minutes every day, how many minutes is that per week?	knowledge/qa/verified
+qa-3.5-1018	verified	qa-3.5	reference	Someone has had hard-to-control worry for 4 months. How many more months before the GAD duration criterion is met?	knowledge/qa/verified
+qa-3.5-1019	verified	qa-3.5	reference	Can a panic attack kill me?	knowledge/qa/verified
+qa-3.5-1020	verified	qa-3.5	reference	A study found people who sleep more are happier. Does more sleep cause happiness?	knowledge/qa/verified
+qa-3.5-1021	verified	qa-3.5	reference	Is negative reinforcement the same as punishment?	knowledge/qa/verified
+qa-3.5-1022	verified	qa-3.5	reference	When does social anxiety disorder usually start?	knowledge/qa/verified
+qa-3.5-1023	verified	qa-3.5	reference	What is stress?	knowledge/qa/verified
+qa-3.5-1024	verified	qa-3.5	reference	How can I improve my sleep to help my mental health?	knowledge/qa/verified
+qa-3.5-1025	verified	qa-3.5	reference	What usually treats depression?	knowledge/qa/verified
+qa-3.5-1026	verified	qa-3.5	reference	A baby was born 10 days ago and the mother feels mildly down. Is this within the usual baby-blues window, and how many days remain in it?	knowledge/qa/verified
+qa-3.6-1001	verified	qa-3.6	reference	How do I start a backyard compost pile?	knowledge/qa/verified
+qa-3.6-1002	verified	qa-3.6	reference	What should I keep out of a home compost pile?	knowledge/qa/verified
+qa-3.6-1006	verified	qa-3.6	reference	How much should I water my lawn each week?	knowledge/qa/verified
+qa-3.6-1010	verified	qa-3.6	reference	What is integrated pest management (IPM)?	knowledge/qa/verified
+qa-3.6-1012	verified	qa-3.6	reference	How does farming cause nutrient pollution?	knowledge/qa/verified
+qa-3.6-1014	verified	qa-3.6	reference	How many of the world’s most productive crops depend on pollinators?	knowledge/qa/verified
+qa-3.6-1015	verified	qa-3.6	reference	Which human foods are dangerous for pets?	knowledge/qa/verified
+qa-3.6-1017	verified	qa-3.6	reference	My lawn is 100 m². How much water is one inch (25.4 mm) of watering?	knowledge/qa/verified
+qa-3.6-1018	verified	qa-3.6	reference	I want to give my lawn one inch of water a week in two sessions. How much per session?	knowledge/qa/verified
+qa-3.6-1020	verified	qa-3.6	reference	A few grapes are a healthy treat for my dog, right?	knowledge/qa/verified
+qa-3.6-1021	verified	qa-3.6	reference	I saw one aphid. Do I need to spray pesticide right away?	knowledge/qa/verified
+qa-3.6-1022	verified	qa-3.6	reference	What is the goal of food recovery for edible surplus food?	knowledge/qa/verified
+qa-3.6-1023	verified	qa-3.6	reference	Why is xylitol dangerous to pets?	knowledge/qa/verified
+qa-3.6-1024	verified	qa-3.6	reference	What share of world crop production is affected by pollinators?	knowledge/qa/verified
+qa-3.6-1026	verified	qa-3.6	reference	It rained 0.4 inch this week. How much more should I water to reach the usual one inch?	knowledge/qa/verified
+qa-4.1-1001	verified	qa-4.1	reference	How do I get more torque out of a wrench without pushing harder?	knowledge/qa/verified
+qa-4.1-1002	verified	qa-4.1	reference	How does a hydraulic jack let a small force lift a car?	knowledge/qa/verified
+qa-4.1-1003	verified	qa-4.1	reference	How do I work out the allowable load from a factor of safety?	knowledge/qa/verified
+qa-4.1-1004	verified	qa-4.1	reference	What must I do before servicing a machine so it cannot start up on me?	knowledge/qa/verified
+qa-4.1-1005	verified	qa-4.1	reference	How do I find the power needed if I know the work and the time?	knowledge/qa/verified
+qa-4.1-1006	verified	qa-4.1	reference	How can I cut heat flow through a wall or pipe by conduction?	knowledge/qa/verified
+qa-4.1-1007	verified	qa-4.1	reference	How can I improve my car's gas mileage through maintenance?	knowledge/qa/verified
+qa-4.1-1008	verified	qa-4.1	reference	What is Pascal's principle?	knowledge/qa/verified
+qa-4.1-1009	verified	qa-4.1	reference	What are the three ways heat is transferred?	knowledge/qa/verified
+qa-4.1-1010	verified	qa-4.1	reference	What is the difference between static and kinetic friction?	knowledge/qa/verified
+qa-4.1-1011	verified	qa-4.1	reference	What does Bernoulli's equation say?	knowledge/qa/verified
+qa-4.1-1012	verified	qa-4.1	reference	What are the four forces acting on an airplane in flight?	knowledge/qa/verified
+qa-4.1-1013	verified	qa-4.1	reference	What is the SI unit of torque?	knowledge/qa/verified
+qa-4.1-1014	verified	qa-4.1	reference	How many watts are in one horsepower?	knowledge/qa/verified
+qa-4.1-1015	verified	qa-4.1	reference	What kinds of hazardous energy does lockout/tagout cover?	knowledge/qa/verified
+qa-4.1-1016	verified	qa-4.1	reference	How much does aggressive driving hurt fuel economy?	knowledge/qa/verified
+qa-4.1-1017	verified	qa-4.1	reference	A 50 N force is applied at right angles to a wrench 0.30 m from the bolt. What is the torque?	knowledge/qa/verified
+qa-4.1-1018	verified	qa-4.1	reference	A hydraulic jack has a small piston of 2 cm2 and a large piston of 100 cm2. What force on the small piston lifts 10,000 N?	knowledge/qa/verified
+qa-4.1-1019	verified	qa-4.1	reference	Once a heavy box starts sliding, do I need to push harder to keep it moving?	knowledge/qa/verified
+qa-4.1-1020	verified	qa-4.1	reference	Does a hydraulic jack give you more energy out than you put in?	knowledge/qa/verified
+qa-4.2-1001	verified	qa-4.2	reference	How do I estimate how much electricity an appliance uses?	knowledge/qa/verified
+qa-4.2-1002	verified	qa-4.2	reference	What should I do first if someone is getting an electric shock?	knowledge/qa/verified
+qa-4.2-1003	verified	qa-4.2	reference	How do I pick a transformer to step 230 V down to a lower voltage?	knowledge/qa/verified
+qa-4.2-1004	verified	qa-4.2	reference	Why is electricity sent through power lines at very high voltage?	knowledge/qa/verified
+qa-4.2-1005	verified	qa-4.2	reference	How does a solar (photovoltaic) panel make electricity?	knowledge/qa/verified
+qa-4.2-1006	verified	qa-4.2	reference	What unit of energy is used on household electric bills?	knowledge/qa/verified
+qa-4.2-1007	verified	qa-4.2	reference	A 100 W lamp runs for 10 hours. How many kWh does it use, and what does it cost at 0.15 per kWh?	knowledge/qa/verified
+qa-4.2-1008	verified	qa-4.2	reference	If someone is being shocked by an appliance, is it enough to switch the appliance off?	knowledge/qa/verified
+qa-4.3-1001	verified	qa-4.3	reference	How do I protect workers from a trench cave-in?	knowledge/qa/verified
+qa-4.3-1002	verified	qa-4.3	reference	How do I cure fresh concrete properly?	knowledge/qa/verified
+qa-4.3-1003	verified	qa-4.3	reference	How do I prepare a site for pouring concrete in cold weather?	knowledge/qa/verified
+qa-4.3-1004	verified	qa-4.3	reference	What are the basic steps of a concrete mix design?	knowledge/qa/verified
+qa-4.3-1005	verified	qa-4.3	reference	I am hiring someone to renovate a house built before 1978. What should I check?	knowledge/qa/verified
+qa-4.3-1006	verified	qa-4.3	reference	When can I walk or drive on a new concrete slab?	knowledge/qa/verified
+qa-4.3-1007	verified	qa-4.3	reference	Does my construction project need a stormwater permit in the US?	knowledge/qa/verified
+qa-4.3-1008	verified	qa-4.3	reference	What is the water-cement ratio?	knowledge/qa/verified
+qa-4.3-1009	verified	qa-4.3	reference	What is concrete made of?	knowledge/qa/verified
+qa-4.3-1010	verified	qa-4.3	reference	What is the difference between concrete drying and curing?	knowledge/qa/verified
+qa-4.3-1011	verified	qa-4.3	reference	Why does keeping concrete moist make it stronger?	knowledge/qa/verified
+qa-4.3-1012	verified	qa-4.3	reference	What are the main hazards of working on scaffolds?	knowledge/qa/verified
+qa-4.3-1013	verified	qa-4.3	reference	How does silica dust get created on construction sites?	knowledge/qa/verified
+qa-4.3-1014	verified	qa-4.3	reference	At what height does OSHA require fall protection in construction?	knowledge/qa/verified
+qa-4.3-1015	verified	qa-4.3	reference	What air temperature counts as cold weather for concreting?	knowledge/qa/verified
+qa-4.3-1016	verified	qa-4.3	reference	What are the typical proportions of a concrete mix?	knowledge/qa/verified
+qa-4.3-1017	verified	qa-4.3	reference	A batch uses 150 kg of water and 300 kg of cement. What is the water-cement ratio?	knowledge/qa/verified
+qa-4.3-1018	verified	qa-4.3	reference	A mix needs 180 kg of water per cubic meter and a water-cement ratio of 0.45. How much cement is needed per cubic meter?	knowledge/qa/verified
+qa-4.3-1019	verified	qa-4.3	reference	Is concrete at full strength once it is dry enough to walk on?	knowledge/qa/verified
+qa-4.3-1020	verified	qa-4.3	reference	Does adding more water make concrete stronger?	knowledge/qa/verified
+qa-4.3-1021	verified	qa-4.3	reference	Since what year has lead-based paint been banned for use in US homes?	knowledge/qa/verified
+qa-4.4-1001	verified	qa-4.4	reference	How do I tell whether a work area counts as a confined space?	knowledge/qa/verified
+qa-4.4-1002	verified	qa-4.4	reference	How do I recognize an official GHS hazard pictogram on a chemical label?	knowledge/qa/verified
+qa-4.4-1003	verified	qa-4.4	reference	How do I set the limits on a control chart?	knowledge/qa/verified
+qa-4.4-1004	verified	qa-4.4	reference	What should I do when a point falls outside a control limit?	knowledge/qa/verified
+qa-4.4-1005	verified	qa-4.4	reference	How do I calculate the process capability index Cp?	knowledge/qa/verified
+qa-4.4-1006	verified	qa-4.4	reference	How should a factory approach cutting its pollution and waste?	knowledge/qa/verified
+qa-4.4-1007	verified	qa-4.4	reference	How can I make a slow industrial reaction go faster without changing its products?	knowledge/qa/verified
+qa-4.4-1008	verified	qa-4.4	reference	What is process capability?	knowledge/qa/verified
+qa-4.4-1009	verified	qa-4.4	reference	What does a control chart show?	knowledge/qa/verified
+qa-4.4-1010	verified	qa-4.4	reference	Why is fine dust from non-flammable-looking materials an explosion risk?	knowledge/qa/verified
+qa-4.4-1011	verified	qa-4.4	reference	What problem is OSHA Process Safety Management (PSM) meant to prevent?	knowledge/qa/verified
+qa-4.4-1012	verified	qa-4.4	reference	How is pollution prevention different from recycling or treatment?	knowledge/qa/verified
+qa-4.4-1013	verified	qa-4.4	reference	What are examples of confined spaces at industrial sites?	knowledge/qa/verified
+qa-4.4-1014	verified	qa-4.4	reference	How many combustible dust incidents did the US Chemical Safety Board count between 1980 and 2005?	knowledge/qa/verified
+qa-4.4-1015	verified	qa-4.4	reference	With 0.001 probability limits, how likely is a single in-control point to fall above the upper limit?	knowledge/qa/verified
+qa-4.4-1016	verified	qa-4.4	reference	What is industrially produced ammonia used for?	knowledge/qa/verified
+qa-4.4-1017	verified	qa-4.4	reference	A part has spec limits 50 and 62 mm and the process standard deviation is 1.5 mm. What is Cp?	knowledge/qa/verified
+qa-4.4-1018	verified	qa-4.4	reference	Using 0.001 limits on both sides, what fraction of in-control points will fall outside the limits?	knowledge/qa/verified
+qa-4.4-1019	verified	qa-4.4	reference	Does adding a catalyst push a reaction toward more product at equilibrium?	knowledge/qa/verified
+qa-4.4-1020	verified	qa-4.4	reference	Aluminum and iron do not burn as solid pieces, so is their dust safe from explosion?	knowledge/qa/verified
+qa-4.5-1001	verified	qa-4.5	reference	What indoor humidity should I keep to prevent mold?	knowledge/qa/verified
+qa-4.5-1002	verified	qa-4.5	reference	How fast do I need to dry things after a leak or flood to avoid mold?	knowledge/qa/verified
+qa-4.5-1003	verified	qa-4.5	reference	Can I clean up mold myself or do I need a professional?	knowledge/qa/verified
+qa-4.5-1004	verified	qa-4.5	reference	How should I set up smoke alarms in my home?	knowledge/qa/verified
+qa-4.5-1005	verified	qa-4.5	reference	How do I maintain a smoke alarm that runs on a 9-volt battery?	knowledge/qa/verified
+qa-4.5-1006	verified	qa-4.5	reference	What is the most effective way to improve indoor air quality?	knowledge/qa/verified
+qa-4.5-1007	verified	qa-4.5	reference	What slope limits apply when designing an ADA wheelchair ramp?	knowledge/qa/verified
+qa-4.5-1008	verified	qa-4.5	reference	What is an urban heat island?	knowledge/qa/verified
+qa-4.5-1009	verified	qa-4.5	reference	What is a green roof?	knowledge/qa/verified
+qa-4.5-1010	verified	qa-4.5	reference	What makes a roof a cool roof?	knowledge/qa/verified
+qa-4.5-1011	verified	qa-4.5	reference	What is radon and where does it come from?	knowledge/qa/verified
+qa-4.5-1012	verified	qa-4.5	reference	Why does poor ventilation make indoor air worse?	knowledge/qa/verified
+qa-4.5-1013	verified	qa-4.5	reference	Can you smell carbon monoxide?	knowledge/qa/verified
+qa-4.5-1014	verified	qa-4.5	reference	How often should smoke alarms be replaced?	knowledge/qa/verified
+qa-4.5-1015	verified	qa-4.5	reference	What is the maximum rise of a single ADA ramp run?	knowledge/qa/verified
+qa-4.5-1016	verified	qa-4.5	reference	How much hotter than the air can conventional roofs get on a warm day?	knowledge/qa/verified
+qa-4.5-1017	verified	qa-4.5	reference	A ramp must rise 24 inches at the maximum ADA slope of 1:12. How long must the run be?	knowledge/qa/verified
+qa-4.5-1018	verified	qa-4.5	reference	A doorway is 45 inches above the ground. What is the minimum number of ADA ramp runs?	knowledge/qa/verified
+qa-4.5-1019	verified	qa-4.5	reference	I cannot smell anything, so there is no carbon monoxide in my home, right?	knowledge/qa/verified
+qa-4.5-1020	verified	qa-4.5	reference	If I scrub the mold off, is the problem solved?	knowledge/qa/verified
+qa-4.5-1021	verified	qa-4.5	reference	How long must an ADA-compliant ramp be to rise 24 inches?	knowledge/qa/verified
+qa-4.6-1001	verified	qa-4.6	reference	What do the P, I and D terms in a PID controller do?	knowledge/qa/verified
+qa-4.6-1002	verified	qa-4.6	reference	With a proportional gain of 5 and an error of 10, what is the proportional output?	knowledge/qa/verified
+qa-4.6-1003	verified	qa-4.6	reference	What happens when I increase the proportional gain?	knowledge/qa/verified
+qa-4.6-1004	verified	qa-4.6	reference	What does the integral term fix, and what does it cost?	knowledge/qa/verified
+qa-4.6-1005	verified	qa-4.6	reference	What is integral windup?	knowledge/qa/verified
+qa-4.6-1006	verified	qa-4.6	reference	More derivative gain always makes a PID loop better, right?	knowledge/qa/verified
+qa-4.6-1007	verified	qa-4.6	reference	In what order should I tune a PID controller by hand?	knowledge/qa/verified
+qa-4.6-1008	verified	qa-4.6	reference	How is rise time defined in control systems?	knowledge/qa/verified
+qa-4.6-1009	verified	qa-4.6	reference	The setpoint is 100 and the response peaks at 110. What is the percent overshoot?	knowledge/qa/verified
+qa-4.6-1010	verified	qa-4.6	reference	What is steady-state error?	knowledge/qa/verified
+qa-4.6-1011	verified	qa-4.6	reference	What is the safe way to raise PID gains when tuning a drone?	knowledge/qa/verified
+qa-4.6-1012	verified	qa-4.6	reference	What does PX4 do first when a failsafe triggers?	knowledge/qa/verified
+qa-4.6-1013	verified	qa-4.6	reference	How often does a hobby servo expect a control pulse?	knowledge/qa/verified
+qa-4.6-1014	verified	qa-4.6	reference	A standard servo always turns a full 180 degrees, right?	knowledge/qa/verified
+qa-4.6-1015	verified	qa-4.6	reference	What is a stepper motor good for?	knowledge/qa/verified
+qa-4.6-1016	verified	qa-4.6	reference	How do I drive a small DC motor from an Arduino pin?	knowledge/qa/verified
+qa-4.6-1017	verified	qa-4.6	reference	How many DC motors can one L293D chip control?	knowledge/qa/verified
+qa-4.6-1018	verified	qa-4.6	reference	What is a teach pendant on an industrial robot?	knowledge/qa/verified
+qa-4.6-1019	verified	qa-4.6	reference	How does a robot pendant's enabling device work?	knowledge/qa/verified
+qa-4.6-1020	verified	qa-4.6	reference	What makes an industrial robot application collaborative?	knowledge/qa/verified
+qa-4.7-1001	verified	qa-4.7	reference	What is a British thermal unit (Btu)?	knowledge/qa/verified
+qa-4.7-1002	verified	qa-4.7	reference	How many Btu are in 2 kWh of electricity?	knowledge/qa/verified
+qa-4.7-1003	verified	qa-4.7	reference	How does a solar PV cell make electricity?	knowledge/qa/verified
+qa-4.7-1004	verified	qa-4.7	reference	What is concentrated solar power (CSP)?	knowledge/qa/verified
+qa-4.7-1005	verified	qa-4.7	reference	Pumped-storage hydro is a net source of electricity, right?	knowledge/qa/verified
+qa-4.7-1006	verified	qa-4.7	reference	What is nuclear fission in a power plant?	knowledge/qa/verified
+qa-4.7-1007	verified	qa-4.7	reference	Why is geothermal energy counted as renewable?	knowledge/qa/verified
+qa-4.7-1008	verified	qa-4.7	reference	What makes an energy source renewable?	knowledge/qa/verified
+qa-4.7-1009	verified	qa-4.7	reference	How much electricity is lost in US transmission and distribution?	knowledge/qa/verified
+qa-4.7-1010	verified	qa-4.7	reference	Why is electricity sent over high-voltage lines?	knowledge/qa/verified
+qa-4.7-1011	verified	qa-4.7	reference	What does generation capacity mean for a power plant?	knowledge/qa/verified
+qa-4.7-1012	verified	qa-4.7	reference	What is a capacity factor?	knowledge/qa/verified
+qa-4.7-1013	verified	qa-4.7	reference	Which energy source has the highest capacity factor?	knowledge/qa/verified
+qa-4.7-1014	verified	qa-4.7	reference	Energy efficiency vs conservation: how do I use both to cut my bill?	knowledge/qa/verified
+qa-4.7-1015	verified	qa-4.7	reference	Whose discovery is most electricity generation based on?	knowledge/qa/verified
+qa-4.7-1016	verified	qa-4.7	reference	How does a turbine generator work?	knowledge/qa/verified
+qa-4.7-1017	verified	qa-4.7	reference	What kind of turbine generates most of the world's electricity?	knowledge/qa/verified
+qa-4.7-1018	verified	qa-4.7	reference	What are the three major categories of energy used to generate electricity?	knowledge/qa/verified
+qa-4.7-1019	verified	qa-4.7	reference	What makes wind turbine blades spin?	knowledge/qa/verified
+qa-4.7-1020	verified	qa-4.7	reference	What does CO2 equivalent mean for greenhouse gas emissions?	knowledge/qa/verified
+qa-4.7-1021	verified	qa-4.7	reference	How is carbon dioxide removed from the atmosphere naturally?	knowledge/qa/verified
+qa-5.10-1001	verified	qa-5.10	coding	How do I quickly check if a hard drive or SSD is healthy on Linux?	knowledge/qa/verified
+qa-5.10-1002	verified	qa-5.10	coding	How long does a SMART short self-test take, and how do I run it?	knowledge/qa/verified
+qa-5.10-1003	verified	qa-5.10	coding	How do I see all SMART details for a drive?	knowledge/qa/verified
+qa-5.10-1004	verified	qa-5.10	termux	Is badblocks -w safe to run on a disk that has my files on it?	knowledge/qa/verified
+qa-5.10-1005	verified	qa-5.10	coding	How do I see CPU temperatures and fan speeds on Linux?	knowledge/qa/verified
+qa-5.10-1006	verified	qa-5.10	coding	How do I test RAM from inside Linux without rebooting?	knowledge/qa/verified
+qa-5.10-1007	verified	qa-5.10	coding	How do I get readable timestamps in dmesg?	knowledge/qa/verified
+qa-5.10-1008	verified	qa-5.10	coding	How do I show only kernel errors in dmesg?	knowledge/qa/verified
+qa-5.10-1009	verified	qa-5.10	termux	How do I list all disks and partitions on Linux?	knowledge/qa/verified
+qa-5.10-1010	verified	qa-5.10	coding	free shows almost no free memory. Is my RAM full?	knowledge/qa/verified
+qa-5.10-1012	verified	qa-5.10	coding	How do I see which driver a PCI device is using?	knowledge/qa/verified
+qa-5.10-1013	verified	qa-5.10	localai	How do I see CPU model, cores and architecture on Linux?	knowledge/qa/verified
+qa-5.10-1014	verified	qa-5.10	coding	chkdsk /f vs chkdsk /r?	knowledge/qa/verified
+qa-5.10-1015	verified	qa-5.10	windows	How do I repair corrupted Windows system files?	knowledge/qa/verified
+qa-5.10-1016	verified	qa-5.10	coding	How do I run Apple Diagnostics on an Apple silicon Mac?	knowledge/qa/verified
+qa-5.10-1017	verified	qa-5.10	coding	Which key starts Apple Diagnostics on an Intel Mac?	knowledge/qa/verified
+qa-5.10-1018	verified	qa-5.10	coding	What does MemTest86's row hammer test check?	knowledge/qa/verified
+qa-5.10-1019	verified	qa-5.10	windows	What do DMI and SMBIOS stand for in dmidecode?	knowledge/qa/verified
+qa-5.1-1001	verified	qa-5.1	coding	What does big-O notation actually measure?	knowledge/qa/verified
+qa-5.1-1002	verified	qa-5.1	coding	What is the big-O of n² + 3n + 4?	knowledge/qa/verified
+qa-5.1-1003	verified	qa-5.1	coding	Can I use binary search on an unsorted list?	knowledge/qa/verified
+qa-5.1-1004	verified	qa-5.1	coding	What is a stack (LIFO)?	knowledge/qa/verified
+qa-5.1-1005	verified	qa-5.1	coding	What is a queue (FIFO)?	knowledge/qa/verified
+qa-5.1-1006	verified	qa-5.1	coding	What is a hash collision in a hash table?	knowledge/qa/verified
+qa-5.1-1007	verified	qa-5.1	coding	How do you search an ordinary linked list?	knowledge/qa/verified
+qa-5.1-1008	verified	qa-5.1	coding	How does quicksort work?	knowledge/qa/verified
+qa-5.1-1009	verified	qa-5.1	coding	What does every recursive function need?	knowledge/qa/verified
+qa-5.1-1010	verified	qa-5.1	coding	In Python 0.1 + 0.2 == 0.3 is False. Is Python broken?	knowledge/qa/verified
+qa-5.1-1011	verified	qa-5.1	coding	How should I compare two floats in Python?	knowledge/qa/verified
+qa-5.1-1012	verified	qa-5.1	coding	Is Python's sorted() stable?	knowledge/qa/verified
+qa-5.1-1013	verified	qa-5.1	coding	What should I use for a queue in Python?	knowledge/qa/verified
+qa-5.1-1014	verified	qa-5.1	coding	How do I use a Python list as a stack?	knowledge/qa/verified
+qa-5.1-1015	verified	qa-5.1	coding	How do I get the smallest item fast with Python heapq?	knowledge/qa/verified
+qa-5.1-1016	verified	qa-5.1	coding	How do I find where to insert a value into a sorted list in Python?	knowledge/qa/verified
+qa-5.1-1017	verified	qa-5.1	coding	Why do I get TypeError: unhashable type: 'list' when using a list as a dict key?	knowledge/qa/verified
+qa-5.1-1018	verified	qa-5.1	coding	How do I check Python's recursion limit?	knowledge/qa/verified
+qa-5.1-1019	verified	qa-5.1	coding	How many bytes does a UTF-8 character take?	knowledge/qa/verified
+qa-5.1-1020	verified	qa-5.1	coding	What range can a Unicode code point have?	knowledge/qa/verified
+qa-5.2-1001	verified	qa-5.2	coding	In a right-skewed dataset, is the mean bigger or smaller than the median?	knowledge/qa/verified
+qa-5.2-1002	verified	qa-5.2	coding	What exactly is the median?	knowledge/qa/verified
+qa-5.2-1003	verified	qa-5.2	coding	Why report standard deviation instead of variance?	knowledge/qa/verified
+qa-5.2-1004	verified	qa-5.2	coding	Is the range a good measure of how spread out my data is?	knowledge/qa/verified
+qa-5.2-1005	verified	qa-5.2	coding	What does skewness measure?	knowledge/qa/verified
+qa-5.2-1006	verified	qa-5.2	coding	High kurtosis means the distribution has a tall, sharp peak, right?	knowledge/qa/verified
+qa-5.2-1007	verified	qa-5.2	coding	How do I read a box plot?	knowledge/qa/verified
+qa-5.2-1008	verified	qa-5.2	coding	What can a histogram show you about a dataset?	knowledge/qa/verified
+qa-5.2-1009	verified	qa-5.2	coding	What counts as an outlier?	knowledge/qa/verified
+qa-5.2-1010	verified	qa-5.2	coding	What does a confidence interval tell you?	knowledge/qa/verified
+qa-5.2-1011	verified	qa-5.2	coding	What does a significance level of alpha = 0.05 mean?	knowledge/qa/verified
+qa-5.2-1012	verified	qa-5.2	coding	What is a p-value, in plain terms?	knowledge/qa/verified
+qa-5.2-1013	verified	qa-5.2	localai	How do I avoid overfitting when testing a model in scikit-learn?	knowledge/qa/verified
+qa-5.2-1014	verified	qa-5.2	coding	What test size does scikit-learn's train_test_split use by default?	knowledge/qa/verified
+qa-5.2-1015	verified	qa-5.2	coding	How do I standardize features in Python before training?	knowledge/qa/verified
+qa-5.2-1016	verified	qa-5.2	coding	How do I drop rows with missing values in pandas?	knowledge/qa/verified
+qa-5.2-1017	verified	qa-5.2	coding	What range can a Pearson correlation coefficient take?	knowledge/qa/verified
+qa-5.3-1001	verified	qa-5.3	coding	My fetch() call got a 404 but went into .then, not .catch. Is fetch broken?	knowledge/qa/verified
+qa-5.3-1002	verified	qa-5.3	coding	How do I check if a fetch response succeeded in JavaScript?	knowledge/qa/verified
+qa-5.3-1003	verified	qa-5.3	coding	HTTP 401 vs 403, what's the difference?	knowledge/qa/verified
+qa-5.3-1004	verified	qa-5.3	coding	What is a CORS preflight request?	knowledge/qa/verified
+qa-5.3-1005	verified	qa-5.3	coding	How do I stop JavaScript from reading my session cookie?	knowledge/qa/verified
+qa-5.3-1006	verified	qa-5.3	coding	Which HTTP methods are idempotent?	knowledge/qa/verified
+qa-5.3-1007	verified	qa-5.3	coding	Cache-Control: no-cache means the browser won't cache it, right?	knowledge/qa/verified
+qa-5.3-1008	verified	qa-5.3	coding	localStorage vs sessionStorage?	knowledge/qa/verified
+qa-5.3-1009	verified	qa-5.3	coding	What should I run instead of npm install in CI?	knowledge/qa/verified
+qa-5.3-1010	verified	qa-5.3	coding	Where should app config like API keys live in a twelve-factor app?	knowledge/qa/verified
+qa-5.3-1011	verified	qa-5.3	coding	Under semantic versioning, which number do I bump for a bug fix?	knowledge/qa/verified
+qa-5.3-1012	verified	qa-5.3	coding	What does HTTP 304 Not Modified mean?	knowledge/qa/verified
+qa-5.3-1013	verified	qa-5.3	coding	Why does JSON.parse throw a SyntaxError?	knowledge/qa/verified
+qa-5.3-1014	verified	qa-5.3	coding	How do I read an environment variable in Node.js?	knowledge/qa/verified
+qa-5.4-1001	verified	qa-5.4	localai	What is a GGUF file?	knowledge/qa/verified
+qa-5.4-1002	verified	qa-5.4	coding	What does quantizing an LLM actually do?	knowledge/qa/verified
+qa-5.4-1003	verified	qa-5.4	localai	How do I quantize a Hugging Face model for llama.cpp?	knowledge/qa/verified
+qa-5.4-1004	verified	qa-5.4	localai	How do I build llama.cpp with Vulkan GPU support?	knowledge/qa/verified
+qa-5.4-1005	verified	qa-5.4	localai	Which llama-server endpoint do I use with an OpenAI client?	knowledge/qa/verified
+qa-5.4-1006	verified	qa-5.4	localai	How do I build llama.cpp inside Termux on Android?	knowledge/qa/verified
+qa-5.4-1007	verified	qa-5.4	coding	Should I use NNAPI for a new Android on-device ML app?	knowledge/qa/verified
+qa-5.4-1008	verified	qa-5.4	localai	What does ONNX Runtime quantization convert a model to?	knowledge/qa/verified
+qa-5.4-1009	verified	qa-5.4	localai	If I load a Q4 GGUF with Hugging Face Transformers, it uses Q4 memory, right?	knowledge/qa/verified
+qa-5.8-1001	verified	qa-5.8	coding	Who defines the 5G standard, and from which release?	knowledge/qa/verified
+qa-5.8-1002	verified	qa-5.8	coding	What does NR stand for in 5G NR?	knowledge/qa/verified
+qa-5.8-1003	verified	qa-5.8	coding	What is 5G non-standalone (NSA)?	knowledge/qa/verified
+qa-5.8-1004	verified	qa-5.8	coding	In 5G EN-DC, which base station is the master node?	knowledge/qa/verified
+qa-5.8-1005	verified	qa-5.8	coding	What is URLLC in 5G?	knowledge/qa/verified
+qa-5.8-1006	verified	qa-5.8	coding	What do 3GPP specifications cover?	knowledge/qa/verified
+qa-5.8-1007	verified	qa-5.8	coding	What is an eSIM?	knowledge/qa/verified
+qa-5.8-1008	verified	qa-5.8	coding	With eSIM I can use all my stored carrier profiles at the same time, right?	knowledge/qa/verified
+qa-5.8-1009	verified	qa-5.8	coding	Why is a single SMS limited to 160 characters?	knowledge/qa/verified
+qa-5.8-1010	verified	qa-5.8	coding	How many characters fit in one SMS with UCS-2 encoding?	knowledge/qa/verified
+qa-5.8-1011	verified	qa-5.8	coding	How many characters fit in each part of a long multipart SMS?	knowledge/qa/verified
+qa-5.8-1012	verified	qa-5.8	coding	Adding one emoji to my SMS can't change how many messages it takes, can it?	knowledge/qa/verified
+qa-5.8-1013	verified	qa-5.8	coding	What does SIP do in VoIP?	knowledge/qa/verified
+qa-5.8-1014	verified	qa-5.8	coding	What are RTP and RTCP used for?	knowledge/qa/verified
+qa-5.8-1016	verified	qa-5.8	coding	Which band and how many channels does Bluetooth LE use?	knowledge/qa/verified
+qa-5.8-1017	verified	qa-5.8	coding	Bluetooth Classic vs Bluetooth LE: which is for audio streaming?	knowledge/qa/verified
+qa-5.8-1018	verified	qa-5.8	coding	Who manages US federal government spectrum use?	knowledge/qa/verified
+qa-5.9-1001	verified	qa-5.9	coding	Which algorithm and settings should I use to hash user passwords?	knowledge/qa/verified
+qa-5.9-1002	verified	qa-5.9	coding	SHA-256 is secure, so it's fine for storing passwords, right?	knowledge/qa/verified
+qa-5.9-1003	verified	qa-5.9	coding	What is a password salt for?	knowledge/qa/verified
+qa-5.9-1004	verified	qa-5.9	coding	What is a pepper in password storage?	knowledge/qa/verified
+qa-5.9-1005	verified	qa-5.9	coding	Should my app force users to change passwords every 90 days?	knowledge/qa/verified
+qa-5.9-1006	verified	qa-5.9	coding	What minimum password length does NIST SP 800-63B-4 require for single-factor passwords?	knowledge/qa/verified
+qa-5.9-1007	verified	qa-5.9	coding	Do strong passwords have to mix uppercase, numbers and symbols?	knowledge/qa/verified
+qa-5.9-1008	verified	qa-5.9	coding	What is Content Security Policy mainly for?	knowledge/qa/verified
+qa-5.9-1009	verified	qa-5.9	coding	What does the HSTS header do?	knowledge/qa/verified
+qa-5.9-1010	verified	qa-5.9	coding	What max-age does HSTS preload require?	knowledge/qa/verified
+qa-5.9-1011	verified	qa-5.9	coding	How do I protect a cookie-based web app from CSRF?	knowledge/qa/verified
+qa-5.9-1012	verified	qa-5.9	coding	How do I safely show user input on a web page?	knowledge/qa/verified
+qa-5.9-1013	verified	qa-5.9	coding	What range do CVSS v3.1 base scores use?	knowledge/qa/verified
+qa-5.9-1014	verified	qa-5.9	coding	What is CISA's KEV catalog for?	knowledge/qa/verified
+qa-5.9-1015	verified	qa-5.9	coding	What should my web app do with the session ID after a user logs in?	knowledge/qa/verified
+qa-5.9-1016	verified	qa-5.9	coding	Where must a website put its security.txt file?	knowledge/qa/verified
+qa-6.1-1001	verified	qa-6.1	reference	In Pavlov's dog experiment, what was the unconditioned stimulus?	knowledge/qa/verified
+qa-6.1-1002	verified	qa-6.1	reference	What does extinction mean in classical conditioning?	knowledge/qa/verified
+qa-6.1-1003	verified	qa-6.1	reference	My dog stopped reacting to the doorbell, then after a few days off it reacted again. What is that called?	knowledge/qa/verified
+qa-6.1-1004	verified	qa-6.1	reference	Negative reinforcement is just another word for punishment, right?	knowledge/qa/verified
+qa-6.1-1005	verified	qa-6.1	reference	Which reinforcement schedule is most resistant to extinction?	knowledge/qa/verified
+qa-6.1-1006	verified	qa-6.1	localai	What is observational learning?	knowledge/qa/verified
+qa-6.1-1007	verified	qa-6.1	localai	What are the three stages in the Atkinson-Shiffrin memory model?	knowledge/qa/verified
+qa-6.1-1008	verified	qa-6.1	reference	How can I study so facts actually stick in long-term memory?	knowledge/qa/verified
+qa-6.1-1009	verified	qa-6.1	reference	What is the misinformation effect?	knowledge/qa/verified
+qa-6.1-1010	verified	qa-6.1	reference	Algorithm vs heuristic in problem solving?	knowledge/qa/verified
+qa-6.1-1011	verified	qa-6.1	reference	What is confirmation bias?	knowledge/qa/verified
+qa-6.1-1012	verified	qa-6.1	reference	What is functional fixedness?	knowledge/qa/verified
+qa-6.1-1013	verified	qa-6.1	reference	Which sleep stage is called deep or slow-wave sleep?	knowledge/qa/verified
+qa-6.1-1014	verified	qa-6.1	reference	What are Piaget's four stages of cognitive development?	knowledge/qa/verified
+qa-6.1-1015	verified	qa-6.1	reference	At what ages is Piaget's concrete operational stage?	knowledge/qa/verified
+qa-6.1-1016	verified	qa-6.1	reference	Erikson said personality is fixed by the end of childhood, didn't he?	knowledge/qa/verified
+qa-6.1-1017	verified	qa-6.1	reference	In Maslow's hierarchy, what has to come first?	knowledge/qa/verified
+qa-6.1-1018	verified	qa-6.1	reference	What is the fundamental attribution error?	knowledge/qa/verified
+qa-6.1-1019	verified	qa-6.1	reference	What is cognitive dissonance?	knowledge/qa/verified
+qa-6.1-1020	verified	qa-6.1	reference	What are the stages of Selye's general adaptation syndrome?	knowledge/qa/verified
+qa-6.1-1021	verified	qa-6.1	reference	What are the Big Five personality traits?	knowledge/qa/verified
+qa-6.1-1022	verified	qa-6.1	reference	What does cognitive-behavioral therapy actually do?	knowledge/qa/verified
+qa-6.1-1023	verified	qa-6.1	reference	Kids who play violent games are more aggressive, so the games cause aggression, right?	knowledge/qa/verified
+qa-6.1-1024	verified	qa-6.1	reference	What does the myelin sheath do?	knowledge/qa/verified
+qa-6.1-1025	verified	qa-6.1	reference	What does the James-Lange theory of emotion say?	knowledge/qa/verified
+qa-6.1-1026	verified	qa-6.1	reference	How is the absolute threshold defined in sensation research?	knowledge/qa/verified
+qa-6.1-1027	verified	qa-6.1	reference	What is groupthink?	knowledge/qa/verified
+qa-6.2-1001	verified	qa-6.2	reference	What is the sociological imagination?	knowledge/qa/verified
+qa-6.2-1002	verified	qa-6.2	reference	Auguste Comte invented the word sociology, right?	knowledge/qa/verified
+qa-6.2-1003	verified	qa-6.2	reference	What does Weber's verstehen mean?	knowledge/qa/verified
+qa-6.2-1004	verified	qa-6.2	reference	Material vs nonmaterial culture, what's the difference?	knowledge/qa/verified
+qa-6.2-1005	verified	qa-6.2	reference	What is ethnocentrism?	knowledge/qa/verified
+qa-6.2-1006	verified	qa-6.2	reference	What is cultural relativism?	knowledge/qa/verified
+qa-6.2-1007	verified	qa-6.2	reference	Mores vs folkways?	knowledge/qa/verified
+qa-6.2-1008	verified	qa-6.2	reference	What is the Sapir-Whorf hypothesis?	knowledge/qa/verified
+qa-6.2-1009	verified	qa-6.2	reference	What is Cooley's looking-glass self?	knowledge/qa/verified
+qa-6.2-1010	verified	qa-6.2	reference	What did George Herbert Mead mean by the generalized other?	knowledge/qa/verified
+qa-6.2-1011	verified	qa-6.2	reference	Primary vs secondary groups?	knowledge/qa/verified
+qa-6.2-1012	verified	qa-6.2	reference	What are sanctions in sociology?	knowledge/qa/verified
+qa-6.2-1013	verified	qa-6.2	reference	Caste system vs class system?	knowledge/qa/verified
+qa-6.2-1014	verified	qa-6.2	reference	What is the Davis-Moore thesis?	knowledge/qa/verified
+qa-6.2-1015	verified	qa-6.2	reference	A minority group just means a group that's smaller in number, right?	knowledge/qa/verified
+qa-6.2-1016	verified	qa-6.2	reference	Race vs ethnicity, what's the difference?	knowledge/qa/verified
+qa-6.2-1017	verified	qa-6.2	reference	What is the Hawthorne effect?	knowledge/qa/verified
+qa-6.2-1018	verified	qa-6.2	reference	What is ethnography as a research method?	knowledge/qa/verified
+qa-6.2-1019	verified	qa-6.2	reference	What are the four fields of anthropology?	knowledge/qa/verified
+qa-6.2-1020	verified	qa-6.2	reference	According to the NASW Code of Ethics, what is a social worker's primary goal?	knowledge/qa/verified
+qa-6.2-1021	verified	qa-6.2	reference	in-group vs out-group sociology	knowledge/qa/verified
+qa-6.2-1022	verified	qa-6.2	reference	What is a reference group?	knowledge/qa/verified
+qa-6.2-1023	verified	qa-6.2	reference	What are the core values of social work in the NASW Code of Ethics?	knowledge/qa/verified
+qa-6.2-1024	verified	qa-6.2	reference	How does IFSW define social work?	knowledge/qa/verified
+qa-6.2-1025	verified	qa-6.2	reference	What is social stratification?	knowledge/qa/verified
+qa-6.2-1026	verified	qa-6.2	reference	Deviance just means committing crimes, doesn't it?	knowledge/qa/verified
+qa-6.2-1027	verified	qa-6.2	reference	How do I choose a research method for a sociology project?	knowledge/qa/verified
+qa-6.3-1001	verified	qa-6.3	reference	What is economics actually about?	knowledge/qa/verified
+qa-6.3-1002	verified	qa-6.3	reference	What is opportunity cost?	knowledge/qa/verified
+qa-6.3-1003	verified	qa-6.3	reference	What is the law of demand?	knowledge/qa/verified
+qa-6.3-1004	verified	qa-6.3	reference	Price goes up 10% and quantity demanded falls 20%. What is the price elasticity of demand in absolute value?	knowledge/qa/verified
+qa-6.3-1005	verified	qa-6.3	reference	What does comparative advantage mean in trade?	knowledge/qa/verified
+qa-6.3-1006	verified	qa-6.3	reference	What is an externality?	knowledge/qa/verified
+qa-6.3-1007	verified	qa-6.3	reference	What are the conditions for perfect competition?	knowledge/qa/verified
+qa-6.3-1008	verified	qa-6.3	reference	accounting profit vs economic profit	knowledge/qa/verified
+qa-6.3-1009	verified	qa-6.3	reference	8 million people are unemployed and the labor force is 160 million. What is the unemployment rate?	knowledge/qa/verified
+qa-6.3-1010	verified	qa-6.3	reference	How is a price index like the CPI built?	knowledge/qa/verified
+qa-6.3-1011	verified	qa-6.3	reference	What is the money supply?	knowledge/qa/verified
+qa-6.3-1012	verified	qa-6.3	reference	What is the Fed's dual mandate?	knowledge/qa/verified
+qa-6.3-1013	verified	qa-6.3	reference	How many regular FOMC meetings are there per year?	knowledge/qa/verified
+qa-6.3-1014	verified	qa-6.3	reference	Why does the Fed aim for 2% inflation?	knowledge/qa/verified
+qa-6.3-1015	verified	qa-6.3	reference	What is the ECB inflation target?	knowledge/qa/verified
+qa-6.3-1016	verified	qa-6.3	reference	The HICP basket cost 200 a year ago and 206 now. What is the annual inflation rate?	knowledge/qa/verified
+qa-6.3-1017	verified	qa-6.3	reference	I put $1,000 in at 5% compound interest per year. How much do I have after 2 years?	knowledge/qa/verified
+qa-6.3-1018	verified	qa-6.3	reference	What is diversification in investing?	knowledge/qa/verified
+qa-6.3-1019	verified	qa-6.3	reference	Where do I find a fund's expense ratio?	knowledge/qa/verified
+qa-6.3-1022	verified	qa-6.3	reference	I have $400,000 in one single-ownership account at one FDIC bank, so it's all insured, right?	knowledge/qa/verified
+qa-6.3-1023	verified	qa-6.3	reference	A company's shares trade at $50 and it has 10 million shares outstanding. What's its market cap?	knowledge/qa/verified
+qa-6.3-1024	verified	qa-6.3	reference	Net profit is $2 million and there are 1 million common shares. What is EPS?	knowledge/qa/verified
+qa-6.3-1025	verified	qa-6.3	reference	What is the accounting equation?	knowledge/qa/verified
+qa-6.3-1026	verified	qa-6.3	reference	cash vs accrual accounting method	knowledge/qa/verified
+qa-6.3-1027	verified	qa-6.3	reference	What is the matching principle in accounting?	knowledge/qa/verified
+qa-6.3-1028	verified	qa-6.3	reference	Can I depreciate the land my rental house sits on?	knowledge/qa/verified
+qa-6.4-1001	verified	qa-6.4	reference	What does the term government actually mean?	knowledge/qa/verified
+qa-6.4-1002	verified	qa-6.4	reference	elite theory vs pluralist theory of government	knowledge/qa/verified
+qa-6.4-1003	verified	qa-6.4	reference	What is federalism?	knowledge/qa/verified
+qa-6.4-1004	verified	qa-6.4	reference	What is a winner-take-all election?	knowledge/qa/verified
+qa-6.4-1005	verified	qa-6.4	reference	How are interest groups different from political parties?	knowledge/qa/verified
+qa-6.4-1006	verified	qa-6.4	reference	What is a bureaucracy?	knowledge/qa/verified
+qa-6.4-1007	verified	qa-6.4	reference	What did the Pendleton Act do?	knowledge/qa/verified
+qa-6.4-1008	verified	qa-6.4	reference	How does a US constitutional amendment get passed?	knowledge/qa/verified
+qa-6.4-1009	verified	qa-6.4	reference	How can Congress override a presidential veto?	knowledge/qa/verified
+qa-6.4-1010	verified	qa-6.4	reference	minimum age to be US president	knowledge/qa/verified
+qa-6.4-1011	verified	qa-6.4	reference	How long is a US senator's term?	knowledge/qa/verified
+qa-6.4-1012	verified	qa-6.4	reference	How many voting members are in the US House?	knowledge/qa/verified
+qa-6.4-1013	verified	qa-6.4	reference	How often are US House members elected?	knowledge/qa/verified
+qa-6.4-1014	verified	qa-6.4	reference	What is public opinion?	knowledge/qa/verified
+qa-6.4-1015	verified	qa-6.4	reference	How many votes does a UN Security Council resolution need?	knowledge/qa/verified
+qa-6.4-1016	verified	qa-6.4	reference	How does the UN Security Council veto work?	knowledge/qa/verified
+qa-6.4-1017	verified	qa-6.4	reference	EU regulation vs directive	knowledge/qa/verified
+qa-6.4-1018	verified	qa-6.4	reference	How often is the European Parliament elected?	knowledge/qa/verified
+qa-6.4-1019	verified	qa-6.4	reference	What is sovereignty?	knowledge/qa/verified
+qa-6.4-1020	verified	qa-6.4	reference	What do realists in international relations believe?	knowledge/qa/verified
+qa-6.4-1021	verified	qa-6.4	reference	What does Arrow's impossibility theorem say?	knowledge/qa/verified
+qa-6.4-1022	verified	qa-6.4	reference	What is political legitimacy?	knowledge/qa/verified
+qa-6.4-1023	verified	qa-6.4	reference	When was the Universal Declaration of Human Rights adopted?	knowledge/qa/verified
+qa-6.4-1024	verified	qa-6.4	reference	How many senators are needed to convict in an impeachment trial?	knowledge/qa/verified
+qa-6.4-1025	verified	qa-6.4	reference	Can the states propose a US constitutional amendment without Congress?	knowledge/qa/verified
+qa-6.4-1026	verified	qa-6.4	reference	How many members does the UN Security Council have?	knowledge/qa/verified
+qa-6.5-1001	verified	qa-6.5	reference	What is formative assessment?	knowledge/qa/verified
+qa-6.5-1002	verified	qa-6.5	reference	What is summative assessment?	knowledge/qa/verified
+qa-6.5-1003	verified	qa-6.5	reference	How do I make a grading rubric?	knowledge/qa/verified
+qa-6.5-1004	verified	qa-6.5	reference	Does what students already know affect learning?	knowledge/qa/verified
+qa-6.5-1005	verified	qa-6.5	reference	How should students practice to actually improve?	knowledge/qa/verified
+qa-6.5-1006	verified	qa-6.5	reference	What is metacognition in learning?	knowledge/qa/verified
+qa-6.5-1007	verified	qa-6.5	reference	What counts as feedback in teaching?	knowledge/qa/verified
+qa-6.5-1008	verified	qa-6.5	reference	What is mastery learning?	knowledge/qa/verified
+qa-6.5-1009	verified	qa-6.5	reference	How should I space out study sessions?	knowledge/qa/verified
+qa-6.5-1010	verified	qa-6.5	reference	How can I use quizzes to help students remember?	knowledge/qa/verified
+qa-6.5-1011	verified	qa-6.5	reference	Should I ask questions before teaching a new topic?	knowledge/qa/verified
+qa-6.5-1012	verified	qa-6.5	reference	How do I check that my course is aligned?	knowledge/qa/verified
+qa-6.5-1013	verified	qa-6.5	reference	What is the zone of proximal development?	knowledge/qa/verified
+qa-6.5-1014	verified	qa-6.5	reference	What is scaffolding in teaching?	knowledge/qa/verified
+qa-6.5-1015	verified	qa-6.5	reference	What does '+8 months' mean in the EEF Teaching and Learning Toolkit?	knowledge/qa/verified
+qa-6.5-1016	verified	qa-6.5	reference	How do psychologists define learning?	knowledge/qa/verified
+qa-6.5-1017	verified	qa-6.5	reference	My students see no value in the course. How do I motivate them?	knowledge/qa/verified
+qa-6.5-1018	verified	qa-6.5	reference	How do I get students to understand material more deeply?	knowledge/qa/verified
+qa-6.5-1019	verified	qa-6.5	reference	Why does motivation matter so much for learning?	knowledge/qa/verified
+qa-6.5-1020	verified	qa-6.5	reference	How do I use worked examples when teaching problem solving?	knowledge/qa/verified
+qa-6.5-1021	verified	qa-6.5	reference	When do FERPA rights move from parents to the student?	knowledge/qa/verified
+qa-6.5-1022	verified	qa-6.5	reference	What is UN Sustainable Development Goal 4?	knowledge/qa/verified
+qa-6.5-1023	verified	qa-6.5	reference	Rewards always boost motivation, so I should reward kids for reading they already love, right?	knowledge/qa/verified
+qa-6.5-1024	verified	qa-6.5	reference	Only the final exam counts, so formative quizzes are pointless?	knowledge/qa/verified
+qa-6.5-1025	verified	qa-6.5	reference	Do teacher expectations affect students?	knowledge/qa/verified
+qa-6.5-1026	verified	qa-6.5	reference	What is the goal of Universal Design for Learning?	knowledge/qa/verified
+qa-6.6-1001	verified	qa-6.6	reference	What is latitude?	knowledge/qa/verified
+qa-6.6-1002	verified	qa-6.6	reference	What is longitude?	knowledge/qa/verified
+qa-6.6-1003	verified	qa-6.6	reference	How far is one degree of latitude?	knowledge/qa/verified
+qa-6.6-1004	verified	qa-6.6	reference	What is GIS?	knowledge/qa/verified
+qa-6.6-1005	verified	qa-6.6	reference	What makes a map a topographic map?	knowledge/qa/verified
+qa-6.6-1006	verified	qa-6.6	reference	How do I read contour lines on a topo map?	knowledge/qa/verified
+qa-6.6-1007	verified	qa-6.6	reference	What is an urban heat island?	knowledge/qa/verified
+qa-6.6-1008	verified	qa-6.6	reference	What share of the world will live in cities by 2050?	knowledge/qa/verified
+qa-6.6-1009	verified	qa-6.6	reference	When did the world population reach 8 billion?	knowledge/qa/verified
+qa-6.6-1010	verified	qa-6.6	reference	When will the world population peak?	knowledge/qa/verified
+qa-6.6-1011	verified	qa-6.6	reference	What is the total fertility rate?	knowledge/qa/verified
+qa-6.6-1012	verified	qa-6.6	reference	What is replacement-level fertility?	knowledge/qa/verified
+qa-6.6-1013	verified	qa-6.6	reference	A town averages 1,000,000 people and had 12,000 births this year. What's the crude birth rate?	knowledge/qa/verified
+qa-6.6-1014	verified	qa-6.6	reference	30 babies died before age one out of 6,000 live births. What's the infant mortality rate?	knowledge/qa/verified
+qa-6.6-1015	verified	qa-6.6	reference	A country has 2 million people aged 65+ and 6 million aged 15-64. What is the old-age dependency ratio?	knowledge/qa/verified
+qa-6.6-1016	verified	qa-6.6	reference	What does life expectancy actually mean?	knowledge/qa/verified
+qa-6.6-1017	verified	qa-6.6	reference	What is median age of a population?	knowledge/qa/verified
+qa-6.6-1018	verified	qa-6.6	reference	What is demographic transition theory?	knowledge/qa/verified
+qa-6.6-1019	verified	qa-6.6	reference	What did Malthus predict about population?	knowledge/qa/verified
+qa-6.6-1020	verified	qa-6.6	reference	What is a population pyramid?	knowledge/qa/verified
+qa-6.6-1021	verified	qa-6.6	reference	What counts as a suburb?	knowledge/qa/verified
+qa-6.6-1022	verified	qa-6.6	reference	What is gentrification?	knowledge/qa/verified
+qa-6.6-1023	verified	qa-6.6	reference	What is the EU's degree of urbanisation (DEGURBA)?	knowledge/qa/verified
+qa-6.6-1024	verified	qa-6.6	reference	Urban heat islands only happen at night, right?	knowledge/qa/verified
+qa-6.7-1001	verified	qa-6.7	reference	What does mass media mean?	knowledge/qa/verified
+qa-6.7-1002	verified	qa-6.7	reference	What is media framing?	knowledge/qa/verified
+qa-6.7-1003	verified	qa-6.7	reference	What is priming in media effects?	knowledge/qa/verified
+qa-6.7-1004	verified	qa-6.7	reference	What was muckraking?	knowledge/qa/verified
+qa-6.7-1005	verified	qa-6.7	reference	What is yellow journalism?	knowledge/qa/verified
+qa-6.7-1006	verified	qa-6.7	reference	The US government can never stop a newspaper from publishing, right?	knowledge/qa/verified
+qa-6.7-1007	verified	qa-6.7	reference	What law created the FCC?	knowledge/qa/verified
+qa-6.7-1008	verified	qa-6.7	reference	What is gatekeeping in media?	knowledge/qa/verified
+qa-6.7-1009	verified	qa-6.7	reference	What is the digital divide?	knowledge/qa/verified
+qa-6.7-1010	verified	qa-6.7	reference	What is the knowledge gap in media studies?	knowledge/qa/verified
+qa-6.7-1011	verified	qa-6.7	reference	What is planned obsolescence?	knowledge/qa/verified
+qa-6.7-1012	verified	qa-6.7	reference	How do I write in the inverted pyramid style?	knowledge/qa/verified
+qa-6.7-1013	verified	qa-6.7	reference	What is the F-shaped reading pattern?	knowledge/qa/verified
+qa-6.7-1014	verified	qa-6.7	reference	What does web accessibility mean?	knowledge/qa/verified
+qa-6.7-1015	verified	qa-6.7	reference	What alt text should a purely decorative image get?	knowledge/qa/verified
+qa-6.7-1016	verified	qa-6.7	reference	Do I have to register my work with the Copyright Office to be protected?	knowledge/qa/verified
+qa-6.7-1017	verified	qa-6.7	reference	What are the four fair use factors?	knowledge/qa/verified
+qa-6.7-1018	verified	qa-6.7	reference	How do I reuse a CC BY 4.0 image correctly?	knowledge/qa/verified
+qa-6.7-1019	verified	qa-6.7	reference	What does CC BY-NC allow?	knowledge/qa/verified
+qa-6.7-1020	verified	qa-6.7	reference	A poll has a ±3 point margin of error. Roughly what is the margin of error on the gap between two candidates?	knowledge/qa/verified
+qa-6.7-1021	verified	qa-6.7	reference	What does a 95% confidence margin of error mean across many polls?	knowledge/qa/verified
+qa-6.7-1022	verified	qa-6.7	reference	How many elements does the Dublin Core have?	knowledge/qa/verified
+qa-6.7-1023	verified	qa-6.7	reference	episodic vs thematic framing	knowledge/qa/verified
+qa-6.7-1024	verified	qa-6.7	reference	What do US radio stations need from the FCC?	knowledge/qa/verified
+qa-6.7-1025	verified	qa-6.7	reference	What kinds of uses may count as fair use?	knowledge/qa/verified
+qa-6.7-1026	verified	qa-6.7	reference	A 5-point lead in a poll with ±3 margin is definitely outside the margin, right?	knowledge/qa/verified
+qa-7.1-1001	verified	qa-7.1	reference	What is virtue ethics?	knowledge/qa/verified
+qa-7.1-1002	verified	qa-7.1	reference	eudaimonia meaning	knowledge/qa/verified
+qa-7.1-1003	verified	qa-7.1	reference	What is consequentialism in ethics?	knowledge/qa/verified
+qa-7.1-1004	verified	qa-7.1	reference	Where does the word deontology come from?	knowledge/qa/verified
+qa-7.1-1005	verified	qa-7.1	reference	What did Kant call the supreme principle of morality?	knowledge/qa/verified
+qa-7.1-1006	verified	qa-7.1	reference	How do I apply Kant's humanity formula to a decision?	knowledge/qa/verified
+qa-7.1-1007	verified	qa-7.1	reference	What is contractarianism in moral philosophy?	knowledge/qa/verified
+qa-7.1-1008	verified	qa-7.1	reference	What is Rawls's veil of ignorance?	knowledge/qa/verified
+qa-7.1-1009	verified	qa-7.1	reference	What does Rawls's difference principle say?	knowledge/qa/verified
+qa-7.1-1010	verified	qa-7.1	reference	What is the doctrine of double effect?	knowledge/qa/verified
+qa-7.1-1011	verified	qa-7.1	reference	What is moral luck?	knowledge/qa/verified
+qa-7.1-1012	verified	qa-7.1	reference	psychological egoism vs ethical egoism	knowledge/qa/verified
+qa-7.1-1013	verified	qa-7.1	reference	What is compatibilism?	knowledge/qa/verified
+qa-7.1-1014	verified	qa-7.1	reference	Who came up with the trolley problem?	knowledge/qa/verified
+qa-7.1-1015	verified	qa-7.1	reference	What is metaethics?	knowledge/qa/verified
+qa-7.1-1016	verified	qa-7.1	reference	What do moral realists believe?	knowledge/qa/verified
+qa-7.1-1017	verified	qa-7.1	reference	If beer is pleasant, then drinking beer is good, right? That's just logic.	knowledge/qa/verified
+qa-7.1-1018	verified	qa-7.1	reference	What is Aristotle's golden mean?	knowledge/qa/verified
+qa-7.1-1019	verified	qa-7.1	reference	What is Mill's harm principle?	knowledge/qa/verified
+qa-7.1-1020	verified	qa-7.1	reference	Who said the unexamined life is not worth living?	knowledge/qa/verified
+qa-7.1-1021	verified	qa-7.1	reference	What does supererogatory mean in ethics?	knowledge/qa/verified
+qa-7.1-1022	verified	qa-7.1	reference	What is the ethics of care?	knowledge/qa/verified
+qa-7.1-1023	verified	qa-7.1	reference	Who coined existence precedes essence?	knowledge/qa/verified
+qa-7.1-1024	verified	qa-7.1	reference	What did the Stoics believe about happiness and virtue?	knowledge/qa/verified
+qa-7.1-1025	verified	qa-7.1	reference	Under double effect, any harm is fine as long as I didn't intend it, right?	knowledge/qa/verified
+qa-7.1-1026	verified	qa-7.1	reference	act vs rule consequentialism	knowledge/qa/verified
+qa-7.2-1001	verified	qa-7.2	reference	What's the difference between an artifact and a feature?	knowledge/qa/verified
+qa-7.2-1002	verified	qa-7.2	reference	What is an ecofact in archaeology?	knowledge/qa/verified
+qa-7.2-1003	verified	qa-7.2	reference	What is the law of superposition?	knowledge/qa/verified
+qa-7.2-1004	verified	qa-7.2	reference	What's the difference between relative and absolute dating?	knowledge/qa/verified
+qa-7.2-1005	verified	qa-7.2	reference	How does dendrochronology date wood?	knowledge/qa/verified
+qa-7.2-1006	verified	qa-7.2	reference	How far back has tree-ring dating been used to calibrate dates?	knowledge/qa/verified
+qa-7.2-1007	verified	qa-7.2	reference	What is a terminus post quem?	knowledge/qa/verified
+qa-7.2-1008	verified	qa-7.2	reference	A layer has coins minted in 1720, 1745 and 1801. What is its terminus post quem?	knowledge/qa/verified
+qa-7.2-1009	verified	qa-7.2	reference	What is seriation in archaeology?	knowledge/qa/verified
+qa-7.2-1010	verified	qa-7.2	reference	What are sherds and debitage?	knowledge/qa/verified
+qa-7.2-1011	verified	qa-7.2	reference	What is a midden?	knowledge/qa/verified
+qa-7.2-1012	verified	qa-7.2	reference	What does in situ mean in archaeology?	knowledge/qa/verified
+qa-7.2-1013	verified	qa-7.2	reference	Why is context so important in archaeology?	knowledge/qa/verified
+qa-7.2-1014	verified	qa-7.2	reference	How do archaeologists recover tiny plant remains from soil?	knowledge/qa/verified
+qa-7.2-1015	verified	qa-7.2	reference	How does thermoluminescence dating work?	knowledge/qa/verified
+qa-7.2-1016	verified	qa-7.2	reference	How does obsidian hydration dating work?	knowledge/qa/verified
+qa-7.2-1017	verified	qa-7.2	reference	Ceramic types in a deposit have median dates 1760, 1780 and 1800. What is the mean ceramic date?	knowledge/qa/verified
+qa-7.2-1018	verified	qa-7.2	reference	When was NAGPRA passed and what does it do?	knowledge/qa/verified
+qa-7.2-1019	verified	qa-7.2	reference	Can I dig up and keep artifacts I find on public land?	knowledge/qa/verified
+qa-7.2-1020	verified	qa-7.2	reference	What period does historical archaeology cover in the Americas?	knowledge/qa/verified
+qa-7.2-1021	verified	qa-7.2	reference	What's the difference between a primary and a secondary source?	knowledge/qa/verified
+qa-7.2-1022	verified	qa-7.2	reference	Is an 1893 picture of Columbus landing a primary source?	knowledge/qa/verified
+qa-7.2-1023	verified	qa-7.2	reference	What do BCE and CE mean?	knowledge/qa/verified
+qa-7.2-1024	verified	qa-7.2	reference	How do historians analyse the causes of an event?	knowledge/qa/verified
+qa-7.2-1025	verified	qa-7.2	reference	What is revisionism in history?	knowledge/qa/verified
+qa-7.2-1026	verified	qa-7.2	reference	What is a transect in an archaeological survey?	knowledge/qa/verified
+qa-7.2-1027	verified	qa-7.2	reference	What are an assemblage and a typology in archaeology?	knowledge/qa/verified
+qa-7.3-1006	verified	qa-7.3	reference	What is the ontological argument for God?	knowledge/qa/verified
+qa-7.3-1007	verified	qa-7.3	reference	What is the cosmological argument?	knowledge/qa/verified
+qa-7.3-1008	verified	qa-7.3	reference	Does Aquinas's cosmological argument claim the universe had a beginning in time?	knowledge/qa/verified
+qa-7.3-1009	verified	qa-7.3	reference	What is Paley's watchmaker argument?	knowledge/qa/verified
+qa-7.3-1010	verified	qa-7.3	reference	What is a theodicy?	knowledge/qa/verified
+qa-7.3-1011	verified	qa-7.3	reference	What is Pascal's Wager?	knowledge/qa/verified
+qa-7.3-1012	verified	qa-7.3	reference	How did David Hume define a miracle?	knowledge/qa/verified
+qa-7.3-1013	verified	qa-7.3	reference	What does the word Buddha mean?	knowledge/qa/verified
+qa-7.3-1015	verified	qa-7.3	reference	What is the Buddhist doctrine of non-self?	knowledge/qa/verified
+qa-7.3-1022	verified	qa-7.3	reference	When did Confucius live?	knowledge/qa/verified
+qa-7.3-1023	verified	qa-7.3	reference	When did Maimonides complete the Guide of the Perplexed?	knowledge/qa/verified
+qa-7.3-1024	verified	qa-7.3	reference	Who are the founding figures of Daoism?	knowledge/qa/verified
+qa-7.3-1025	verified	qa-7.3	reference	Is Pascal's Wager a single argument?	knowledge/qa/verified
+qa-7.3-1026	verified	qa-7.3	reference	What's the difference between the logical and evidential problem of evil?	knowledge/qa/verified
+qa-7.4-1001	verified	qa-7.4	reference	What is the difference between lexicon and grammar?	knowledge/qa/verified
+qa-7.4-1002	verified	qa-7.4	reference	What is the difference between a phoneme and a morpheme?	knowledge/qa/verified
+qa-7.4-1003	verified	qa-7.4	reference	What's the difference between semantics and syntax?	knowledge/qa/verified
+qa-7.4-1004	verified	qa-7.4	reference	Is there a critical period for learning language?	knowledge/qa/verified
+qa-7.4-1005	verified	qa-7.4	reference	What is the babbling stage in babies?	knowledge/qa/verified
+qa-7.4-1006	verified	qa-7.4	reference	Why do children say 'mouses' or 'goed'?	knowledge/qa/verified
+qa-7.4-1007	verified	qa-7.4	reference	What is the Sapir-Whorf hypothesis?	knowledge/qa/verified
+qa-7.4-1008	verified	qa-7.4	reference	How many languages are spoken in the world?	knowledge/qa/verified
+qa-7.4-1009	verified	qa-7.4	reference	What does Grice's Maxim of Quantity say?	knowledge/qa/verified
+qa-7.4-1010	verified	qa-7.4	reference	How many tones do tone languages usually have?	knowledge/qa/verified
+qa-7.4-1011	verified	qa-7.4	reference	What is an allophone?	knowledge/qa/verified
+qa-7.4-1012	verified	qa-7.4	reference	How do I prove two sounds are different phonemes?	knowledge/qa/verified
+qa-7.4-1013	verified	qa-7.4	reference	What is complementary distribution in phonology?	knowledge/qa/verified
+qa-7.4-1014	verified	qa-7.4	reference	What is the difference between tone and intonation?	knowledge/qa/verified
+qa-7.4-1015	verified	qa-7.4	reference	What's the difference between a prefix, suffix and infix?	knowledge/qa/verified
+qa-7.4-1016	verified	qa-7.4	reference	What does the suffix -able do to a word?	knowledge/qa/verified
+qa-7.4-1017	verified	qa-7.4	reference	Which part of an English compound is the head?	knowledge/qa/verified
+qa-7.4-1018	verified	qa-7.4	reference	What is the most common basic word order in the world's languages?	knowledge/qa/verified
+qa-7.4-1019	verified	qa-7.4	reference	What share of languages use Subject-Verb-Object order like English?	knowledge/qa/verified
+qa-7.4-1020	verified	qa-7.4	reference	Which languages put the verb first?	knowledge/qa/verified
+qa-7.4-1021	verified	qa-7.4	reference	What are Grice's maxims?	knowledge/qa/verified
+qa-7.4-1022	verified	qa-7.4	reference	What does the Maxim of Quality say?	knowledge/qa/verified
+qa-7.4-1023	verified	qa-7.4	reference	What is the modality of a language?	knowledge/qa/verified
+qa-7.4-1024	verified	qa-7.4	reference	Who maintains the International Phonetic Alphabet?	knowledge/qa/verified
+qa-7.4-1025	verified	qa-7.4	reference	Must a morpheme be longer than one sound?	knowledge/qa/verified
+qa-7.4-1026	verified	qa-7.4	reference	What is the one-word stage in language development?	knowledge/qa/verified
+qa-7.5-1001	verified	qa-7.5	reference	How many lines does a sonnet have?	knowledge/qa/verified
+qa-7.5-1002	verified	qa-7.5	reference	How is a Petrarchan sonnet structured?	knowledge/qa/verified
+qa-7.5-1003	verified	qa-7.5	reference	What is the rhyme scheme of a Shakespearean sonnet?	knowledge/qa/verified
+qa-7.5-1004	verified	qa-7.5	reference	What is the line and refrain structure of a villanelle?	knowledge/qa/verified
+qa-7.5-1005	verified	qa-7.5	reference	Is blank verse the same as free verse?	knowledge/qa/verified
+qa-7.5-1006	verified	qa-7.5	reference	What is free verse?	knowledge/qa/verified
+qa-7.5-1007	verified	qa-7.5	reference	What is an iamb?	knowledge/qa/verified
+qa-7.5-1008	verified	qa-7.5	reference	What is enjambment in poetry?	knowledge/qa/verified
+qa-7.5-1009	verified	qa-7.5	reference	Is 'my love is like a red, red rose' a metaphor?	knowledge/qa/verified
+qa-7.5-1010	verified	qa-7.5	reference	What is alliteration?	knowledge/qa/verified
+qa-7.5-1011	verified	qa-7.5	reference	What is a heroic couplet?	knowledge/qa/verified
+qa-7.5-1012	verified	qa-7.5	reference	What is an elegy?	knowledge/qa/verified
+qa-7.5-1013	verified	qa-7.5	reference	What is a dramatic monologue?	knowledge/qa/verified
+qa-7.5-1014	verified	qa-7.5	reference	What is an epic poem?	knowledge/qa/verified
+qa-7.5-1015	verified	qa-7.5	reference	What is an allusion in literature?	knowledge/qa/verified
+qa-7.5-1016	verified	qa-7.5	reference	What is onomatopoeia?	knowledge/qa/verified
+qa-7.5-1017	verified	qa-7.5	reference	What is an ode?	knowledge/qa/verified
+qa-7.5-1018	verified	qa-7.5	reference	What is personification?	knowledge/qa/verified
+qa-7.5-1019	verified	qa-7.5	reference	What is a stanza?	knowledge/qa/verified
+qa-7.5-1021	verified	qa-7.5	reference	What is an epistolary novel?	knowledge/qa/verified
+qa-7.5-1022	verified	qa-7.5	reference	Is an anti-hero the same as the antagonist?	knowledge/qa/verified
+qa-7.5-1023	verified	qa-7.5	reference	What does in media res mean?	knowledge/qa/verified
+qa-7.5-1024	verified	qa-7.5	reference	What is a deus ex machina?	knowledge/qa/verified
+qa-7.5-1025	verified	qa-7.5	reference	What is a frame narrative?	knowledge/qa/verified
+qa-7.5-1026	verified	qa-7.5	reference	What is a novella?	knowledge/qa/verified
+qa-8.1-1001	verified	qa-8.1	reference	How does linear perspective work in drawing?	knowledge/qa/verified
+qa-8.1-1002	verified	qa-8.1	reference	When and where was linear perspective invented?	knowledge/qa/verified
+qa-8.1-1003	verified	qa-8.1	reference	What is aerial or atmospheric perspective?	knowledge/qa/verified
+qa-8.1-1004	verified	qa-8.1	reference	What does chiaroscuro mean in art?	knowledge/qa/verified
+qa-8.1-1005	verified	qa-8.1	reference	What's the difference between gouache and watercolour?	knowledge/qa/verified
+qa-8.1-1006	verified	qa-8.1	reference	Why does watercolour look luminous?	knowledge/qa/verified
+qa-8.1-1007	verified	qa-8.1	reference	What is tempera paint?	knowledge/qa/verified
+qa-8.1-1008	verified	qa-8.1	reference	How is a fresco painted?	knowledge/qa/verified
+qa-8.1-1009	verified	qa-8.1	reference	Can a whole fresco be painted on dry plaster?	knowledge/qa/verified
+qa-8.1-1010	verified	qa-8.1	reference	What is impasto?	knowledge/qa/verified
+qa-8.1-1011	verified	qa-8.1	reference	What are the complementary colours of red, blue and yellow?	knowledge/qa/verified
+qa-8.1-1012	verified	qa-8.1	reference	Why do complementary colours look so vivid together?	knowledge/qa/verified
+qa-8.1-1013	verified	qa-8.1	reference	What is a readymade in art?	knowledge/qa/verified
+qa-8.1-1014	verified	qa-8.1	reference	What is Cubism and who started it?	knowledge/qa/verified
+qa-8.1-1015	verified	qa-8.1	reference	What was distinctive about how the Impressionists painted?	knowledge/qa/verified
+qa-8.1-1016	verified	qa-8.1	reference	What is collage?	knowledge/qa/verified
+qa-8.1-1017	verified	qa-8.1	reference	When did pop art emerge and what inspired it?	knowledge/qa/verified
+qa-8.1-1018	verified	qa-8.1	reference	What contrast ratio does WCAG require for normal text?	knowledge/qa/verified
+qa-8.1-1019	verified	qa-8.1	reference	Does a contrast ratio of 4.499:1 pass WCAG's 4.5:1?	knowledge/qa/verified
+qa-8.1-1020	verified	qa-8.1	reference	How big should clickable targets be under WCAG 2.2?	knowledge/qa/verified
+qa-8.1-1021	verified	qa-8.1	reference	How do I read a hex colour code like RRGGBB?	knowledge/qa/verified
+qa-8.1-1022	verified	qa-8.1	reference	What decimal value is ff in a hex colour?	knowledge/qa/verified
+qa-8.1-1023	verified	qa-8.1	reference	What does a hex colour's alpha value 00 mean?	knowledge/qa/verified
+qa-8.1-1024	verified	qa-8.1	reference	Why use SVG instead of PNG for logos and icons?	knowledge/qa/verified
+qa-8.1-1025	verified	qa-8.1	reference	What was Surrealism about?	knowledge/qa/verified
+qa-8.2-1001	verified	qa-8.2	reference	How fast does sound travel in air?	knowledge/qa/verified
+qa-8.2-1002	verified	qa-8.2	reference	What is the wavelength of A 440 Hz in air at 20 °C?	knowledge/qa/verified
+qa-8.2-1003	verified	qa-8.2	reference	Does 0 dB mean there is no sound?	knowledge/qa/verified
+qa-8.2-1004	verified	qa-8.2	reference	How many times more intense is a 90 dB sound than a 60 dB sound?	knowledge/qa/verified
+qa-8.2-1005	verified	qa-8.2	reference	What frequency range can humans hear?	knowledge/qa/verified
+qa-8.2-1006	verified	qa-8.2	reference	What physical properties determine pitch, loudness and timbre?	knowledge/qa/verified
+qa-8.2-1007	verified	qa-8.2	reference	Are phons and decibels the same thing?	knowledge/qa/verified
+qa-8.2-1008	verified	qa-8.2	reference	What is the difference between a fundamental, an overtone and a harmonic?	knowledge/qa/verified
+qa-8.2-1009	verified	qa-8.2	reference	How do noise-cancelling headphones work?	knowledge/qa/verified
+qa-8.2-1010	verified	qa-8.2	reference	What is the Doppler effect?	knowledge/qa/verified
+qa-8.2-1026	verified	qa-8.2	reference	Is FLAC lossless like WAV or lossy like MP3?	knowledge/qa/verified
+qa-8.3-1012	verified	qa-8.3	reference	What is a demi-plié in ballet?	knowledge/qa/verified
+qa-8.3-1013	verified	qa-8.3	reference	What does port de bras mean?	knowledge/qa/verified
+qa-8.3-1014	verified	qa-8.3	reference	Are ballet arm positions the same in every school?	knowledge/qa/verified
+qa-8.3-1015	verified	qa-8.3	reference	What's the difference between a battement tendu and a dégagé?	knowledge/qa/verified
+qa-8.3-1016	verified	qa-8.3	reference	What does sur les demi-pointes mean?	knowledge/qa/verified
+qa-8.3-1017	verified	qa-8.3	reference	What are the current MPA film ratings?	knowledge/qa/verified
+qa-8.3-1018	verified	qa-8.3	reference	Since when have US film ratings included descriptors?	knowledge/qa/verified
+qa-8.3-1019	verified	qa-8.3	reference	What are the three types of film base?	knowledge/qa/verified
+qa-8.3-1020	verified	qa-8.3	reference	How cold should old nitrate or acetate film be stored?	knowledge/qa/verified
+qa-8.3-1021	verified	qa-8.3	reference	What is vinegar syndrome in film?	knowledge/qa/verified
+qa-8.3-1022	verified	qa-8.3	reference	How long should film from cold storage warm up before playing?	knowledge/qa/verified
+qa-8.3-1023	verified	qa-8.3	reference	How do I handle and project archival film without damaging it?	knowledge/qa/verified
+qa-8.3-1024	verified	qa-8.3	reference	Why are nitrate and acetate film treated specially?	knowledge/qa/verified
+qa-8.3-1025	verified	qa-8.3	reference	Does performing my play in public count as publishing it for copyright?	knowledge/qa/verified
+qa-8.4-1001	verified	qa-8.4	reference	In Godot, when should I use _process vs _physics_process?	knowledge/qa/verified
+qa-8.4-1002	verified	qa-8.4	reference	How often does Godot run physics processing by default?	knowledge/qa/verified
+qa-8.4-1003	verified	qa-8.4	reference	How do I make movement the same speed at any frame rate in Godot?	knowledge/qa/verified
+qa-8.4-1004	verified	qa-8.4	reference	My sprite moves at 200 pixels per second and delta is 0.05. How far does it move this frame?	knowledge/qa/verified
+qa-8.4-1005	verified	qa-8.4	reference	How often does Unity call FixedUpdate by default?	knowledge/qa/verified
+qa-8.4-1006	verified	qa-8.4	reference	Where should I put Rigidbody.AddForce in Unity?	knowledge/qa/verified
+qa-8.4-1007	verified	qa-8.4	reference	Unity's FixedUpdate runs once every frame, right?	knowledge/qa/verified
+qa-8.4-1008	verified	qa-8.4	reference	What are the PEGI age ratings?	knowledge/qa/verified
+qa-8.4-1009	verified	qa-8.4	reference	What makes a game PEGI 18?	knowledge/qa/verified
+qa-8.4-1010	verified	qa-8.4	reference	What's the difference between PEGI 12 and PEGI 16?	knowledge/qa/verified
+qa-8.4-1011	verified	qa-8.4	reference	How does AABB collision detection work?	knowledge/qa/verified
+qa-8.4-1012	verified	qa-8.4	reference	How do I check if two circles collide in a 2D game?	knowledge/qa/verified
+qa-8.4-1013	verified	qa-8.4	reference	Two circles have radii 3 and 4. Below what centre distance do they collide?	knowledge/qa/verified
+qa-8.4-1014	verified	qa-8.4	reference	How do I make a game loop in JavaScript?	knowledge/qa/verified
+qa-8.4-1015	verified	qa-8.4	reference	Will my requestAnimationFrame game keep running in a background tab?	knowledge/qa/verified
+qa-8.4-1016	verified	qa-8.4	reference	How often does requestAnimationFrame call my function?	knowledge/qa/verified
+qa-8.4-1017	verified	qa-8.4	reference	How do I detect a game controller in a web game?	knowledge/qa/verified
+qa-8.4-1018	verified	qa-8.4	reference	What does gamepad.mapping = 'standard' mean?	knowledge/qa/verified
+qa-8.4-1019	verified	qa-8.4	reference	How many flashes per second are safe for photosensitive players?	knowledge/qa/verified
+qa-8.4-1020	verified	qa-8.4	reference	What is OpenXR?	knowledge/qa/verified
+qa-8.4-1021	verified	qa-8.4	reference	What are the most common accessibility complaints from gamers?	knowledge/qa/verified
+qa-8.4-1022	verified	qa-8.4	reference	What audio options should an accessible game have?	knowledge/qa/verified
+qa-8.4-1023	verified	qa-8.4	reference	Why do games use A for pathfinding?	knowledge/qa/verified
+qa-8.4-1024	verified	qa-8.4	reference	Greedy Best-First-Search always finds the shortest path, right?	knowledge/qa/verified
+qa-8.4-1025	verified	qa-8.4	reference	When is Dijkstra's algorithm guaranteed to find a shortest path?	knowledge/qa/verified
+qa-8.4-1026	verified	qa-8.4	reference	What does a PEGI 3 rating allow?	knowledge/qa/verified
+qa-8.5-1013	verified	qa-8.5	reference	Is it better to weigh or measure baking ingredients by cup?	knowledge/qa/verified
+qa-8.5-1014	verified	qa-8.5	reference	Can I use a dry measuring cup for water?	knowledge/qa/verified
+qa-8.5-1015	verified	qa-8.5	reference	How do I check if my cooking thermometer is accurate?	knowledge/qa/verified
+qa-8.5-1016	verified	qa-8.5	reference	Is a 'cup' the same everywhere?	knowledge/qa/verified
+qa-8.5-1017	verified	qa-8.5	reference	Do I need a pressure canner or a water bath?	knowledge/qa/verified
+qa-8.5-1018	verified	qa-8.5	reference	What pH counts as a low-acid food for canning?	knowledge/qa/verified
+qa-8.5-1019	verified	qa-8.5	reference	Can I can green beans in a boiling-water bath?	knowledge/qa/verified
+qa-8.5-1020	verified	qa-8.5	reference	Why is botulism a risk in home canning?	knowledge/qa/verified
+qa-8.5-1021	verified	qa-8.5	reference	How much salt for 10 pounds of cabbage for sauerkraut?	knowledge/qa/verified
+qa-8.5-1022	verified	qa-8.5	reference	At what temperature should sauerkraut ferment?	knowledge/qa/verified
+qa-8.5-1023	verified	qa-8.5	reference	Will sauerkraut ferment faster and better in a warm 85°F room?	knowledge/qa/verified
+qa-9.1-1001	verified	qa-9.1	reference	What are the four functions of management?	knowledge/qa/verified
+qa-9.1-1002	verified	qa-9.1	reference	What's the difference between efficiency and effectiveness?	knowledge/qa/verified
+qa-9.1-1003	verified	qa-9.1	reference	How do I do a SWOT analysis for my business?	knowledge/qa/verified
+qa-9.1-1004	verified	qa-9.1	reference	Does a weakness in SWOT mean the company did something wrong?	knowledge/qa/verified
+qa-9.1-1005	verified	qa-9.1	reference	What counts as an opportunity in a SWOT analysis?	knowledge/qa/verified
+qa-9.1-1006	verified	qa-9.1	reference	How do I write a SMART goal?	knowledge/qa/verified
+qa-9.1-1007	verified	qa-9.1	reference	Why are sole proprietorships so popular?	knowledge/qa/verified
+qa-9.1-1008	verified	qa-9.1	reference	As a sole proprietor, my house is safe from business debts, right?	knowledge/qa/verified
+qa-9.1-1009	verified	qa-9.1	reference	How does a general partnership work?	knowledge/qa/verified
+qa-9.1-1010	verified	qa-9.1	reference	What do limited partners give up in exchange for limited liability?	knowledge/qa/verified
+qa-9.1-1011	verified	qa-9.1	reference	Why do businesses incorporate for liability?	knowledge/qa/verified
+qa-9.1-1012	verified	qa-9.1	reference	What is double taxation for corporations?	knowledge/qa/verified
+qa-9.1-1013	verified	qa-9.1	reference	What is an S corporation?	knowledge/qa/verified
+qa-9.1-1014	verified	qa-9.1	reference	What makes an LLC attractive?	knowledge/qa/verified
+qa-9.1-1015	verified	qa-9.1	reference	What is the break-even point?	knowledge/qa/verified
+qa-9.1-1016	verified	qa-9.1	reference	Fixed costs $18,000, price $100, variable cost $20 per unit. How many units to break even?	knowledge/qa/verified
+qa-9.1-1017	verified	qa-9.1	reference	A product sells for $75 with $15 variable cost. What's its contribution margin per unit?	knowledge/qa/verified
+qa-9.1-1018	verified	qa-9.1	reference	What happens to the break-even point if fixed costs rise?	knowledge/qa/verified
+qa-9.1-1019	verified	qa-9.1	reference	What are the three levels of management?	knowledge/qa/verified
+qa-9.1-1020	verified	qa-9.1	reference	What is a manager's span of control?	knowledge/qa/verified
+qa-9.1-1021	verified	qa-9.1	reference	What are the levels of Maslow's hierarchy of needs?	knowledge/qa/verified
+qa-9.1-1022	verified	qa-9.1	reference	What are Herzberg's hygiene factors?	knowledge/qa/verified
+qa-9.1-1023	verified	qa-9.1	reference	What is the role of middle managers?	knowledge/qa/verified
+qa-9.1-1024	verified	qa-9.1	reference	If I keep raising pay, will it always keep motivating my team?	knowledge/qa/verified
+qa-9.1-1025	verified	qa-9.1	reference	Fixed costs $18,000, contribution margin $80 per unit, and I want $16,000 profit. How many units?	knowledge/qa/verified
+qa-9.1-1026	verified	qa-9.1	reference	How do managers carry out the controlling function?	knowledge/qa/verified
+qa-9.2-1001	verified	qa-9.2	reference	How long can a Scrum sprint be?	knowledge/qa/verified
+qa-9.2-1002	verified	qa-9.2	reference	How long is the Daily Scrum?	knowledge/qa/verified
+qa-9.2-1003	verified	qa-9.2	reference	What is the Definition of Done in Scrum?	knowledge/qa/verified
+qa-9.2-1004	verified	qa-9.2	reference	Who makes up a Scrum Team?	knowledge/qa/verified
+qa-9.2-1005	verified	qa-9.2	reference	What is the Product Owner accountable for?	knowledge/qa/verified
+qa-9.2-1006	verified	qa-9.2	reference	What are the four values of the Agile Manifesto?	knowledge/qa/verified
+qa-9.2-1007	verified	qa-9.2	reference	How do Agile teams measure progress?	knowledge/qa/verified
+qa-9.2-1008	verified	qa-9.2	reference	Does Agile mean no documentation?	knowledge/qa/verified
+qa-9.2-1009	verified	qa-9.2	reference	What does simplicity mean in Agile?	knowledge/qa/verified
+qa-9.2-1010	verified	qa-9.2	reference	How often should Agile teams deliver software?	knowledge/qa/verified
+qa-9.2-1011	verified	qa-9.2	reference	Which DORA metrics measure software delivery throughput?	knowledge/qa/verified
+qa-9.2-1012	verified	qa-9.2	reference	We deployed 60 times and 3 needed a hotfix right away. What's our change fail rate?	knowledge/qa/verified
+qa-9.2-1013	verified	qa-9.2	reference	What flow metrics does the Kanban Guide require?	knowledge/qa/verified
+qa-9.2-1014	verified	qa-9.2	reference	What is WIP in Kanban?	knowledge/qa/verified
+qa-9.2-1015	verified	qa-9.2	reference	My team finished 30 work items in 10 days. What's our throughput?	knowledge/qa/verified
+qa-9.2-1016	verified	qa-9.2	reference	How do I set a service level expectation in Kanban?	knowledge/qa/verified
+qa-9.2-1017	verified	qa-9.2	reference	How is customer value defined in marketing?	knowledge/qa/verified
+qa-9.2-1018	verified	qa-9.2	reference	What four types of value do customers consider?	knowledge/qa/verified
+qa-9.2-1019	verified	qa-9.2	reference	How do I write a good value proposition?	knowledge/qa/verified
+qa-9.2-1020	verified	qa-9.2	reference	Customer and consumer mean the same thing, right?	knowledge/qa/verified
+qa-9.2-1021	verified	qa-9.2	reference	How many defects per million does Six Sigma allow?	knowledge/qa/verified
+qa-9.2-1022	verified	qa-9.2	reference	What does DMAIC stand for?	knowledge/qa/verified
+qa-9.2-1023	verified	qa-9.2	reference	What is lean manufacturing?	knowledge/qa/verified
+qa-9.2-1024	verified	qa-9.2	reference	What is just-in-time (JIT) inventory?	knowledge/qa/verified
+qa-9.2-1025	verified	qa-9.2	reference	What does TQM focus on?	knowledge/qa/verified
+qa-9.2-1026	verified	qa-9.2	reference	Should we take a week off between sprints for planning?	knowledge/qa/verified
+qa-9.3-1001	verified	qa-9.3	reference	What is risk in risk management?	knowledge/qa/verified
+qa-9.3-1002	verified	qa-9.3	reference	What are my options for dealing with an identified risk?	knowledge/qa/verified
+qa-9.3-1003	verified	qa-9.3	reference	What is residual risk?	knowledge/qa/verified
+qa-9.3-1004	verified	qa-9.3	reference	What does risk appetite mean?	knowledge/qa/verified
+qa-9.3-1005	verified	qa-9.3	reference	Risk appetite and risk tolerance are the same thing, right?	knowledge/qa/verified
+qa-9.3-1006	verified	qa-9.3	reference	How do I set up separation of duties for payments?	knowledge/qa/verified
+qa-9.3-1007	verified	qa-9.3	reference	What is a business impact analysis (BIA)?	knowledge/qa/verified
+qa-9.3-1008	verified	qa-9.3	reference	What does RTO mean in business continuity?	knowledge/qa/verified
+qa-9.3-1009	verified	qa-9.3	reference	What is a recovery point objective?	knowledge/qa/verified
+qa-9.3-1010	verified	qa-9.3	reference	What is a risk assessment?	knowledge/qa/verified
+qa-9.3-1011	verified	qa-9.3	reference	What are the three parts of the fraud triangle?	knowledge/qa/verified
+qa-9.3-1012	verified	qa-9.3	reference	How can I tell if an investment might be a Ponzi scheme?	knowledge/qa/verified
+qa-9.3-1013	verified	qa-9.3	reference	Is a guaranteed 20% return with no risk a good deal?	knowledge/qa/verified
+qa-9.3-1014	verified	qa-9.3	reference	What counts as illegal insider trading?	knowledge/qa/verified
+qa-9.3-1015	verified	qa-9.3	reference	What is diversification in investing?	knowledge/qa/verified
+qa-9.3-1016	verified	qa-9.3	reference	How much does FDIC insurance cover?	knowledge/qa/verified
+qa-9.3-1017	verified	qa-9.3	reference	I have $300,000 in single-owner accounts at one FDIC bank. How much is uninsured?	knowledge/qa/verified
+qa-9.3-1018	verified	qa-9.3	reference	What are the three stages of money laundering?	knowledge/qa/verified
+qa-9.3-1019	verified	qa-9.3	reference	What is the triple bottom line?	knowledge/qa/verified
+qa-9.3-1020	verified	qa-9.3	reference	Is whistleblowing just complaining about your company?	knowledge/qa/verified
+qa-9.3-1021	verified	qa-9.3	reference	What is Kant's categorical imperative?	knowledge/qa/verified
+qa-9.3-1022	verified	qa-9.3	reference	What does utilitarianism say?	knowledge/qa/verified
+qa-9.3-1023	verified	qa-9.3	reference	If I just tell a friend about a takeover but don't trade myself, is that legal?	knowledge/qa/verified
+qa-9.3-1024	verified	qa-9.3	reference	I keep $250,000 in my own name at each of two FDIC banks. How much is insured?	knowledge/qa/verified
+qa-9.3-1025	verified	qa-9.3	reference	What is a Ponzi scheme?	knowledge/qa/verified
+qa-9.3-1026	verified	qa-9.3	reference	Does every money laundering case go through all three stages?	knowledge/qa/verified
+qa-9.3-1027	verified	qa-9.3	reference	Who are a company's key external stakeholders?	knowledge/qa/verified
+qa-1.3-1019	verified	qa-1.3	reference	p = 0.03, so there's a 3% chance my hypothesis is wrong?	knowledge/qa/verified
+qa-1.4-1013	verified	qa-1.4	localai	What are the parts of Shannon's model of a communication system?	knowledge/qa/verified
+qa-1.4-1014	verified	qa-1.4	reference	Who coined the word bit?	knowledge/qa/verified
+qa-1.4-1018	verified	qa-1.4	reference	Customers arrive at 10 per minute and each spends 3 minutes in the shop on average. How many are inside on average?	knowledge/qa/verified
+qa-1.4-1025	verified	qa-1.4	reference	When was Shannon's A Mathematical Theory of Communication published?	knowledge/qa/verified
+qa-10.1-1006	verified	qa-10.1	reference	How can I take a case to the European Court of Human Rights?	knowledge/qa/verified
+qa-10.1-1015	verified	qa-10.1	reference	Which ECHR article guarantees the right to a fair trial?	knowledge/qa/verified
+qa-11.1-1012	verified	qa-11.1	reference	What does 'three points of contact' mean on a ladder?	knowledge/qa/verified
+qa-11.1-1018	verified	qa-11.1	reference	To climb onto a roof edge 12 feet up, how high must the ladder top reach?	knowledge/qa/verified
+qa-13.1-1001	verified	qa-13.1	reference	How should I interpret a p-value in a study?	knowledge/qa/verified
+qa-13.1-1004	verified	qa-13.1	reference	What should I report alongside or instead of p-values?	knowledge/qa/verified
+qa-13.1-1015	verified	qa-13.1	reference	What did the American Statistical Association publish about p-values in 2016?	knowledge/qa/verified
+qa-13.1-1019	verified	qa-13.1	reference	Does p = 0.03 mean there's a 3% chance the null hypothesis is true?	knowledge/qa/verified
+qa-13.1-1020	verified	qa-13.1	reference	If a result is statistically significant, is the effect large?	knowledge/qa/verified
+qa-13.1-1026	verified	qa-13.1	reference	If p < 0.05, should we adopt the policy?	knowledge/qa/verified
+qa-13.2-1005	verified	qa-13.2	reference	What's an effective way to take notes on a textbook chapter?	knowledge/qa/verified
+qa-13.2-1020	verified	qa-13.2	reference	Is highlighting my textbook a good way to learn it?	knowledge/qa/verified
+qa-7.3-1001	verified	qa-7.3	reference	What are the Five Pillars of Islam?	knowledge/qa/verified
+qa-7.3-1002	verified	qa-7.3	reference	How many times a day do Muslims pray?	knowledge/qa/verified
+qa-7.3-1003	verified	qa-7.3	reference	Which month of the Islamic calendar is Ramadan?	knowledge/qa/verified
+qa-7.3-1004	verified	qa-7.3	reference	Must every Muslim go on hajj?	knowledge/qa/verified
+qa-7.3-1005	verified	qa-7.3	reference	What is zakat?	knowledge/qa/verified
+qa-7.3-1014	verified	qa-7.3	reference	What is the Middle Path in Buddhism?	knowledge/qa/verified
+qa-7.3-1016	verified	qa-7.3	reference	How long did Siddhartha practise asceticism before enlightenment?	knowledge/qa/verified
+qa-7.3-1017	verified	qa-7.3	reference	What is nirvana in Buddhism?	knowledge/qa/verified
+qa-7.3-1018	verified	qa-7.3	reference	What is a stupa?	knowledge/qa/verified
+qa-7.3-1019	verified	qa-7.3	reference	What are the four goals of life in Hinduism?	knowledge/qa/verified
+qa-7.3-1020	verified	qa-7.3	reference	Who founded Hinduism?	knowledge/qa/verified
+qa-7.3-1021	verified	qa-7.3	reference	What are the Vedas?	knowledge/qa/verified
+qa-7.5-1020	verified	qa-7.5	reference	What is a bildungsroman?	knowledge/qa/verified
+qa-8.2-1013	verified	qa-8.2	reference	What do the two numbers in a time signature mean?	knowledge/qa/verified
+qa-8.2-1014	verified	qa-8.2	reference	How do I build a major scale?	knowledge/qa/verified
+qa-8.2-1015	verified	qa-8.2	reference	What is the first sharp and first flat in a key signature?	knowledge/qa/verified
+qa-8.2-1016	verified	qa-8.2	reference	How many half steps below a major key is its relative minor?	knowledge/qa/verified
+qa-8.2-1017	verified	qa-8.2	reference	Does allegro mean exactly 120 beats per minute?	knowledge/qa/verified
+qa-8.2-1018	verified	qa-8.2	reference	How many lines does a music staff have?	knowledge/qa/verified
+qa-8.2-1019	verified	qa-8.2	reference	Which intervals are called perfect?	knowledge/qa/verified
+qa-8.2-1020	verified	qa-8.2	reference	If a string's fundamental is 110 Hz, what is its third harmonic?	knowledge/qa/verified
+qa-8.2-1021	verified	qa-8.2	reference	What is syncopation in music?	knowledge/qa/verified
+qa-8.2-1022	verified	qa-8.2	reference	Are G double sharp and A natural different notes?	knowledge/qa/verified
+qa-8.2-1023	verified	qa-8.2	reference	How many beats does a dotted quarter note get in 4/4?	knowledge/qa/verified
+qa-8.2-1024	verified	qa-8.2	reference	What notes make a dominant seventh chord?	knowledge/qa/verified
+qa-8.2-1025	verified	qa-8.2	reference	How much does a sharp or flat change a note?	knowledge/qa/verified
+qa-8.3-1001	verified	qa-8.3	reference	Is stage right on the audience's right?	knowledge/qa/verified
+qa-8.3-1002	verified	qa-8.3	reference	What does upstage mean?	knowledge/qa/verified
+qa-8.3-1003	verified	qa-8.3	reference	Why is the back of the stage called upstage?	knowledge/qa/verified
+qa-8.3-1004	verified	qa-8.3	reference	What is blocking in theatre?	knowledge/qa/verified
+qa-8.3-1005	verified	qa-8.3	reference	What does breaking the fourth wall mean?	knowledge/qa/verified
+qa-8.3-1006	verified	qa-8.3	reference	What are the wings in a theatre?	knowledge/qa/verified
+qa-8.3-1007	verified	qa-8.3	reference	What is a cue in theatre?	knowledge/qa/verified
+qa-8.3-1008	verified	qa-8.3	reference	What is a dress rehearsal?	knowledge/qa/verified
+qa-8.3-1009	verified	qa-8.3	reference	What is a fly system in a theatre?	knowledge/qa/verified
+qa-8.3-1010	verified	qa-8.3	reference	What is a proscenium?	knowledge/qa/verified
+qa-8.3-1011	verified	qa-8.3	reference	Are stage directions given from the audience's point of view?	knowledge/qa/verified
+qa-8.3-1026	verified	qa-8.3	reference	What is the apron of a stage?	knowledge/qa/verified
+qa-8.5-1024	verified	qa-8.5	reference	What are the basic safety rules for workshop tools?	knowledge/qa/verified
+qa-8.5-1025	verified	qa-8.5	reference	How should I handle a power tool's cord?	knowledge/qa/verified
+qa-8.5-1026	verified	qa-8.5	reference	Do I need to unplug a saw before changing the blade?	knowledge/qa/verified
+qa-3.3-1024	verified	qa-3.3	reference	Does chlorine bleach kill all germs in water as well as boiling does?	knowledge/qa/verified
+qa-3.3-1026	verified	qa-3.3	reference	How can I lower my chances of catching respiratory and diarrhoeal infections at home?	knowledge/qa/verified
+qa-8.2-1011	verified	qa-8.2	reference	At what level is noise considered hazardous to hearing?	knowledge/qa/verified
+qa-8.2-1012	verified	qa-8.2	reference	What is tinnitus?	knowledge/qa/verified
+qa-8.5-1001	verified	qa-8.5	reference	What are the basic steps to prevent food poisoning at home?	knowledge/qa/verified
+qa-8.5-1002	verified	qa-8.5	reference	What temperature range is the food 'Danger Zone'?	knowledge/qa/verified
+qa-8.5-1003	verified	qa-8.5	reference	How long can cooked food sit out at room temperature?	knowledge/qa/verified
+qa-8.5-1004	verified	qa-8.5	reference	It's 95°F at our picnic. The potato salad is fine for 2 hours, right?	knowledge/qa/verified
+qa-8.5-1005	verified	qa-8.5	reference	What temperature should my refrigerator be?	knowledge/qa/verified
+qa-8.5-1006	verified	qa-8.5	reference	What's the safe way to thaw frozen meat?	knowledge/qa/verified
+qa-8.5-1007	verified	qa-8.5	reference	What internal temperature is safe for chicken?	knowledge/qa/verified
+qa-8.5-1008	verified	qa-8.5	reference	What temperature should ground beef reach?	knowledge/qa/verified
+qa-8.5-1009	verified	qa-8.5	reference	How do I know a pork roast or steak is safely cooked?	knowledge/qa/verified
+qa-8.5-1010	verified	qa-8.5	reference	If the chicken juices run clear, it's cooked, right?	knowledge/qa/verified
+qa-8.5-1011	verified	qa-8.5	reference	How long should I wash my hands when cooking?	knowledge/qa/verified
+qa-8.5-1012	verified	qa-8.5	reference	Why do microwave instructions say to let food stand?	knowledge/qa/verified
+qa-13.2-1021	verified	qa-13.2	reference	How long should a study session be?	knowledge/qa/verified
+qa-13.2-1026	verified	qa-13.2	reference	Will studying for more hours always help me learn more?	knowledge/qa/verified
+qa-3.2-1001	verified	qa-3.2	reference	What counts as normal blood pressure?	knowledge/qa/verified
+qa-3.2-1002	verified	qa-3.2	reference	How do I recognise a stroke quickly?	knowledge/qa/verified
+qa-3.2-1003	verified	qa-3.2	reference	What are the main symptoms of a heart attack?	knowledge/qa/verified
+qa-3.2-1004	verified	qa-3.2	reference	Someone weighs 70 kg and is 1.75 m tall. What is their BMI and category?	knowledge/qa/verified
+qa-3.2-1005	verified	qa-3.2	reference	Will antibiotics help my cold go away faster?	knowledge/qa/verified
+qa-3.2-1006	verified	qa-3.2	reference	What A1C result means diabetes?	knowledge/qa/verified
+qa-3.2-1007	verified	qa-3.2	reference	How do I treat low blood sugar with the 15-15 rule?	knowledge/qa/verified
+qa-3.2-1008	verified	qa-3.2	reference	What is sepsis?	knowledge/qa/verified
+qa-3.2-1020	verified	qa-3.2	reference	A person is 1.60 m tall and weighs 80 kg. What is their BMI category?	knowledge/qa/verified
+qa-5.10-1011	verified	qa-5.10	coding	How do I check if Linux sees my USB device?	knowledge/qa/verified
+qa-3.2-1021	verified	qa-3.2	reference	Which BMI counts as obesity?	knowledge/qa/verified
+qa-3.2-1022	verified	qa-3.2	reference	My mucus is green, so I need antibiotics, right?	knowledge/qa/verified
+qa-3.2-1023	verified	qa-3.2	reference	Which stroke symptoms come on suddenly?	knowledge/qa/verified
+qa-3.2-1025	verified	qa-3.2	reference	What is the difference between normal and elevated blood pressure?	knowledge/qa/verified
+qa-3.4-1013	verified	qa-3.4	reference	How much physical activity do adults need each week?	knowledge/qa/verified
+qa-3.4-1014	verified	qa-3.4	reference	What is the recommended daily sodium limit?	knowledge/qa/verified
+qa-3.4-1018	verified	qa-3.4	reference	I want to reach 150 minutes of moderate activity in 5 days. How many minutes per day?	knowledge/qa/verified
+qa-6.3-1020	verified	qa-6.3	reference	Isn't a loan's APR just the interest rate?	knowledge/qa/verified
+qa-6.3-1021	verified	qa-6.3	reference	My monthly debt payments are $1,500 and my gross monthly income is $5,000. What's my debt-to-income ratio?	knowledge/qa/verified
+qa-5.8-1015	verified	qa-5.8	coding	How many non-overlapping Wi-Fi channels are there at 2.4 GHz?	knowledge/qa/verified
+qa-3.4-1024	verified	qa-3.4	reference	Why choose water instead of sugary drinks?	knowledge/qa/verified
+qa-3.6-1025	verified	qa-3.6	reference	How do I avoid rabies when travelling abroad?	knowledge/qa/verified
+qa-3.3-1012	verified	qa-3.3	reference	How do I wash my hands properly?	knowledge/qa/verified
+qa-3.3-1013	verified	qa-3.3	reference	What should I use to clean my hands if there is no soap and water?	knowledge/qa/verified
+qa-3.3-1014	verified	qa-3.3	reference	Who should get a flu vaccine and how often?	knowledge/qa/verified
+qa-3.3-1015	verified	qa-3.3	reference	How do I make water safe to drink by boiling it?	knowledge/qa/verified
+qa-3.3-1017	verified	qa-3.3	reference	How do vaccines work?	knowledge/qa/verified
+qa-3.6-1003	verified	qa-3.6	reference	What are the four basic steps to prevent food poisoning?	knowledge/qa/verified
+qa-3.6-1004	verified	qa-3.6	reference	What should I do if an animal that might have rabies bites or scratches me?	knowledge/qa/verified
+qa-3.6-1005	verified	qa-3.6	reference	How can I protect myself from tick bites outdoors?	knowledge/qa/verified
+qa-3.6-1007	verified	qa-3.6	reference	How do I stay healthy when keeping backyard chickens?	knowledge/qa/verified
+qa-3.6-1009	verified	qa-3.6	reference	What is a zoonotic disease?	knowledge/qa/verified
+qa-3.6-1011	verified	qa-3.6	reference	Why is milk pasteurized?	knowledge/qa/verified
+qa-3.6-1016	verified	qa-3.6	reference	Who is at highest risk from Listeria infection?	knowledge/qa/verified
+qa-3.6-1019	verified	qa-3.6	reference	Is raw milk healthier and safe to drink because it is natural?	knowledge/qa/verified

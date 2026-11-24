@@ -7430,8 +7430,8 @@ familyRunCheck();
   function field(c, name) { var m = String(c.body || "").match(new RegExp("\\*\\*" + name + ":\\*\\*\\s*([^\\n]+)")); return m ? m[1].trim() : ""; }
   function md(s) { return E(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>"); }
   function badge(c) {
-    var cls = c.status === "proven" ? "ok" : c.status === "inbox" ? "warn" : "m";
-    var t = c.status === "proven" ? "Proven" : c.status === "inbox" ? "Inbox · unreviewed" : "APEX method";
+    var cls = c.status === "proven" || c.status === "verified" ? "ok" : c.status === "inbox" ? "warn" : "m";
+    var t = c.status === "proven" ? "Proven" : c.status === "verified" ? "Verified · source-checked" : c.status === "inbox" ? "Inbox · unreviewed" : "APEX method";
     return '<span class="pmbadge ' + cls + '">' + E(t) + '</span>';
   }
   function cardHtml(c, i) {

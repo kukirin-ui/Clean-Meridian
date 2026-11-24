@@ -97,7 +97,7 @@
     return out;
   }
   /* ---------- index ---------- */
-  var F = [["title", 3], ["problem", 2.2], ["symptoms", 1.5], ["body", 0.35]];
+  var F = [["title", 3], ["problem", 2.2], ["symptoms", 1.5], ["asked", 0.6], ["body", 0.35]];   /* asked (3.0.00): the verified questions a card answers */
   var docs = [], df = {}, avg = {}, byId = {}, shortId = {}, N = 0, built = false;
   /* the index is built on the first search, not while the app starts */
   function ensure() {
@@ -119,7 +119,7 @@
     F.forEach(function (f) { avg[f[0]] = avg[f[0]] / Math.max(1, docs.length) || 1; });
     N = docs.length;
   }
-  var TRUST = { proven: 1.25, inbox: 1.0, method: 0.8 };
+  var TRUST = { proven: 1.25, verified: 1.15, inbox: 1.0, method: 0.8 };   /* verified (3.0.00): a source-checked Q&A card */
   /* ---------- app context and helpers ---------- */
   var APPS = {
     gaming: { areas: ["localai"], terms: "vulkan gpu driver icd game gaming fps thermal heat overheat throttl bench benchmark cpu governor adreno mali xclipse opencl frame performance isolate", ids: "m05 m06 m07 m14 m18" },
@@ -226,8 +226,19 @@
     if (maxChars && b.length > maxChars) b = b.slice(0, b.lastIndexOf("\n", maxChars - 40) > 0 ? b.lastIndexOf("\n", maxChars - 40) : maxChars - 40) + "\n(card cut here: ask for the rest)";
     return b;
   }
+  /* 3.0.00: the card's verified answers (qa: question, answer, source; checked against a quote from the source) that fit the
+     question best, n at most, within chars; "" when none shares enough words with it */
+  function qaFor(c, query, n, chars) {
+    if (!c.qa || !c.qa.length) return "";
+    var qw = {}; toks(query).forEach(function (w) { qw[w] = 1; });
+    var ranked = c.qa.map(function (x) { var t = toks(x.q), hit = 0; t.forEach(function (w) { if (qw[w]) hit++; }); return { x: x, s: t.length ? hit / t.length : 0 }; })
+      .filter(function (r) { return r.s >= 0.34; }).sort(function (a, b) { return b.s - a.s; }).slice(0, n || 1);
+    var out = "";
+    ranked.forEach(function (r) { var t = "\nVerified answer (checked against its source):\nQ: " + r.x.q + "\nA: " + r.x.a + (r.x.src ? "\nSource: " + r.x.src : ""); if (!chars || out.length + t.length <= chars) out += t; });
+    return out;
+  }
   function icmText(c) { var i = c.icm || {}; return "# " + c.title + "\nIntent: " + (i.intent || c.problem || "") + (i.context ? "\nContext: " + i.context : "") + "\nMethod: " + i.method; }
-  function label(c) { return c.status === "proven" ? "PROVEN " + c.cat : c.status === "inbox" ? "INBOX (unreviewed)" : "APEX method"; }
+  function label(c) { return c.status === "proven" ? "PROVEN " + c.cat : c.status === "verified" ? "VERIFIED (source-checked)" : c.status === "inbox" ? "INBOX (unreviewed)" : "APEX method"; }
   /* which helper a question belongs to: the area of its best card, else none */
   function route(q, opt) {
     var r = search(q, { kinds: ["fix"], k: 1, minScore: 8, minCover: 0.4, app: (opt && opt.app) });
@@ -288,7 +299,8 @@
     var helper = hits.length && hits[0].card.kind === "fix" ? route(hits[0].card.title + " " + hits[0].card.problem, { app: opt.app }) : "";
     if (!hits.length) return { used: [], statuses: [], noCard: true, helper: "", text: (prefix ? prefix + "\n\n" : "") + "INDEX SEARCH: NO CARD for this question. Say NO CARD, then use discovery only (command -v, --help, pkg search). Do not invent a fix, flag or package name." };
     var txt = prefix + "\n\nINDEX SEARCH found " + hits.length + " card" + (hits.length > 1 ? "s" : "") + ". Name the card id you use.\n";
-    hits.forEach(function (h) { txt += "\n--- CARD " + h.card.id + " [" + label(h.card) + "] ---\n" + compact(h.card, plan.chars) + "\n"; });
+    /* 3.0.00: the verified answer for this question goes with its card (it is not cut: it is short and it is the checked fact) */
+    hits.forEach(function (h) { txt += "\n--- CARD " + h.card.id + " [" + label(h.card) + "] ---\n" + compact(h.card, plan.chars) + qaFor(h.card, query, 1, 1000) + "\n"; });
     return { used: hits.map(function (h) { return h.card.id; }), statuses: hits.map(function (h) { return h.card.status; }), noCard: false, helper: helper, text: txt.trim() };
   }
   /* is this a task the cards are for (a fix, a command, a build), or small talk / a word question? English and Croatian */
@@ -311,10 +323,10 @@
      opt: { lang: "en"|"hr", app, helper, query, cardId, copy(text), onAsk(text, card), onRun(cmd, card), onClose() }. Offline. */
   var UI = null;
   var TX = {
-    en: { title: "Recipe library", ph: "Search: error, command, card id…", all: "All", proven: "Proven", inbox: "Inbox", method: "Method", learned: "Learned",
+    en: { title: "Recipe library", ph: "Search: error, command, card id…", all: "All", proven: "Proven", verified: "Verified", inbox: "Inbox", method: "Method", learned: "Learned",
       close: "Close", back: "Back", copy: "Copy card", copied: "Card copied", ask: "Ask with this card", run: "Run", more: "Show more",
-      none: "NO CARD for this search. Try the exact error line, fewer words, or another helper.", inboxNote: "Inbox: unreviewed. Follow its Verify step before you trust it.",
-      methodNote: "APEX method recipe: a way of working, not a device fix.", count: "{n} cards · {p} proven · {i} inbox · {m} method", hits: "{n} found", helper: "Helper" }
+      none: "NO CARD for this search. Try the exact error line, fewer words, or another helper.", inboxNote: "Inbox: unreviewed. Follow its Verify step before you trust it.", verifiedNote: "Verified: the answer was checked against a quote from its source.",
+      methodNote: "APEX method recipe: a way of working, not a device fix.", count: "{n} cards · {p} proven · {v} verified · {i} inbox · {m} method", hits: "{n} found", helper: "Helper" }
   };
   var CSS = "#mkb{position:fixed;inset:0;z-index:2147483000;background:rgba(7,8,12,.97);color:#e9e7f2;font:14px/1.45 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px calc(env(safe-area-inset-bottom,0px) + 10px);box-sizing:border-box}"
     + "#mkb *{box-sizing:border-box}#mkb .mkh{display:flex;align-items:center;gap:8px}#mkb .mkh b{flex:1;font-size:17px;letter-spacing:.02em}"
@@ -324,7 +336,7 @@
     + "#mkb .mkmeta{font-size:12px;opacity:.65;margin:2px 0 6px}#mkb .mklist{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}"
     + "#mkb .mkit{display:block;width:100%;text-align:left;border-radius:14px;padding:10px 12px;margin:0 0 8px;min-height:0}#mkb .mkit b{display:block;font-size:14px}#mkb .mkit span{display:block;font-size:12px;opacity:.72;margin-top:2px}"
     + "#mkb .mkid{font:12px ui-monospace,monospace;opacity:.8;margin-right:6px}#mkb .mkbadge{display:inline-block;font-size:11px;border-radius:999px;padding:1px 8px;margin-right:6px;border:1px solid}"
-    + "#mkb .mkbadge.proven{color:#7fe3a8;border-color:#7fe3a8}#mkb .mkbadge.inbox{color:#ffcf6e;border-color:#ffcf6e}#mkb .mkbadge.method{color:#a9b8ff;border-color:#a9b8ff}#mkb .mkbadge.learned{color:#7fd7ff;border-color:#7fd7ff}"
+    + "#mkb .mkbadge.proven{color:#7fe3a8;border-color:#7fe3a8}#mkb .mkbadge.inbox{color:#ffcf6e;border-color:#ffcf6e}#mkb .mkbadge.verified{color:#6fd3ff;border-color:#6fd3ff}#mkb .mkbadge.method{color:#a9b8ff;border-color:#a9b8ff}#mkb .mkbadge.learned{color:#7fd7ff;border-color:#7fd7ff}"
     + "#mkb .mkcard{flex:1;overflow-y:auto;padding:4px 2px}#mkb .mkcard h3{font-size:16px;margin:8px 0}#mkb .mkcard h4{font-size:14px;margin:12px 0 4px}#mkb .mkcard p{margin:6px 0}#mkb .mkcard ol,#mkb .mkcard ul{margin:4px 0 6px 20px;padding:0}"
     + "#mkb code{font:12.5px ui-monospace,monospace;background:rgba(255,255,255,.08);border-radius:6px;padding:1px 5px;word-break:break-word}#mkb pre{white-space:pre-wrap;word-break:break-word;background:rgba(255,255,255,.06);border-radius:10px;padding:8px;font:12.5px ui-monospace,monospace}"
     + "#mkb .mknote{font-size:12px;border-radius:10px;padding:6px 10px;background:rgba(255,207,110,.1);margin:6px 0}#mkb .mkrow{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}"
@@ -381,7 +393,7 @@
           pool = st.status === "learned" ? ls : pool.concat(ls);
         }
       } else {
-        var order = { proven: 0, inbox: 1, method: 2 };
+        var order = { proven: 0, verified: 1, inbox: 2, method: 3 };
         pool = st.status === "learned" ? learned : D.cards.filter(function (c) { return (!st.status || c.status === st.status) && (!st.helper || (helperOf(st.helper) || {}).areas.indexOf(c.area) >= 0); })
           .slice().sort(function (a, b) { return (order[a.status] - order[b.status]) || String(a.id).localeCompare(String(b.id), "en", { numeric: true }); });
       }
@@ -396,14 +408,14 @@
       if (!pool.length) h = '<p class="mkempty">' + esc(t.none) + "</p>";
       if (pool.length > st.n) h += '<button type="button" data-mkmore="1">' + esc(t.more) + "</button>";
       var L = el.querySelector(".mklist"); L.innerHTML = h; L.scrollTop = 0;
-      el.querySelector(".mkmeta").textContent = st.q.trim() || st.status || st.helper ? t.hits.replace("{n}", pool.length) : t.count.replace("{n}", S.total).replace("{p}", S.proven || 0).replace("{i}", S.inbox || 0).replace("{m}", S.method || 0);
+      el.querySelector(".mkmeta").textContent = st.q.trim() || st.status || st.helper ? t.hits.replace("{n}", pool.length) : t.count.replace("{n}", S.total).replace("{p}", S.proven || 0).replace("{v}", S.verified || 0).replace("{i}", S.inbox || 0).replace("{m}", S.method || 0);
       UI.pool = pool;
     }
     function paintChips() {
       var h = chip("h", "", !st.helper, t.all);
       HELPERS.forEach(function (x) { h += chip("h", x.id, st.helper === x.id, x[lang] || x.en); });
       el.querySelector(".mkhelp").innerHTML = h;
-      var s2 = chip("s", "", !st.status, t.all) + chip("s", "proven", st.status === "proven", t.proven) + chip("s", "inbox", st.status === "inbox", t.inbox) + chip("s", "method", st.status === "method", t.method) + (learned.length ? chip("s", "learned", st.status === "learned", t.learned) : "");
+      var s2 = chip("s", "", !st.status, t.all) + chip("s", "proven", st.status === "proven", t.proven) + chip("s", "verified", st.status === "verified", t.verified) + chip("s", "inbox", st.status === "inbox", t.inbox) + chip("s", "method", st.status === "method", t.method) + (learned.length ? chip("s", "learned", st.status === "learned", t.learned) : "");
       el.querySelector(".mkstat").innerHTML = s2;
     }
     function openCard(c) {
@@ -411,8 +423,9 @@
       var cmds = opt.onRun && c.kind === "fix" ? commands(c) : [];
       var h = '<div class="mkh"><button type="button" data-mkback="1">' + esc(t.back) + "</button><b></b>" + '<button type="button" data-mkclose="1">' + esc(t.close) + "</button></div>"
         + '<div class="mkcard"><p><span class="mkbadge ' + esc(c.status) + '">' + esc(t[c.status] || c.status) + '</span><span class="mkid">' + esc(c.id) + "</span></p>"
-        + (c.status === "inbox" ? '<p class="mknote">' + esc(t.inboxNote) + "</p>" : c.status === "method" ? '<p class="mknote">' + esc(t.methodNote) + "</p>" : "")
+        + (c.status === "inbox" ? '<p class="mknote">' + esc(t.inboxNote) + "</p>" : c.status === "verified" ? '<p class="mknote">' + esc(t.verifiedNote) + "</p>" : c.status === "method" ? '<p class="mknote">' + esc(t.methodNote) + "</p>" : "")
         + mdHtml(String(c.body).replace(/^- \*\*Used:\*\* *UNFILLED *\n?/m, ""))   /* an empty form line is not shown */
+        + (c.qa && c.qa.length ? mdHtml("- **Verified Q&A** (checked against their sources):\n" + c.qa.map(function (x) { return "  - **Q:** " + x.q + "\n    **A:** " + x.a + (x.src ? "\n    Source: " + x.src : ""); }).join("\n")) : "")
         + (cmds.length ? cmds.map(function (x, j) { return '<div class="mkcmd"><code>' + esc(x) + '</code><button type="button" data-mkrun="' + j + '">' + esc(t.run) + "</button></div>"; }).join("") : "")
         + '<div class="mkrow"><button type="button" data-mkcopy="1">' + esc(t.copy) + "</button>" + (opt.onAsk ? '<button type="button" data-mkask="1">' + esc(t.ask) + "</button>" : "") + "</div></div>";
       el.innerHTML = h; UI.cmds = cmds;
