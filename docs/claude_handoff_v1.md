@@ -1,0 +1,139 @@
+# Claude handoff v1 (2026-11-24, 22:50 Zagreb)
+
+Branch `claude-progress` = `300-foundation` (d5999a4, "Version 3.0.00", the last tested state, also on `main`)
++ commit "Chat speed: SME2 on every thread, speculative decoding on by default, true memory estimate, chats kept on disk"
++ a WIP commit with the unfinished answer-speed fixes in `apps/chat/web/chat.js`
++ this file.
+
+**Nothing on `claude-progress` past d5999a4 is release-ready.** With the WIP applied, `tests/agenttest.js` (1 failure) and
+`tests/learntest.js` (6 failures) fail. Every other node test passed (assemble OK). `300-foundation` and `main` were not touched.
+
+---
+
+## 1. Done today (on 300-foundation and main, CI green)
+
+- **Daily learning:** Core's Caretaker task "learn" (`LearnExport.java`) exports verified episodes to `Download/meridian-train`,
+  starts `tools/learn_daily.sh` in Termux (merge with `slot_data.py exports --min 100`, commit, push on 300-foundation only,
+  clean tree only), `TermuxDone` turns `ready <slot> <rows>` lines into one notice. Tests: `LearnExportTest`, `tests/learndailytest.sh`.
+- **Knowledge:** 1,392 new verified Q&A items (llm 400, net 300, fixer-shell 392, worker-shell 300) in
+  `knowledge/qa/verified/qa_gap_*_v1.quotes_ok.jsonl`; quotes checked word for word on the phone (`tools/gap_ingest.sh`);
+  8 fixer items dropped (wiki.debian.org blocks the checker). Pack: 3,553 cards. Pinned in chat, parallel, nullcloud.
+- **Training data at 1,500 rows:** `llm_v5`, `net_v5`, `fixer-shell_v3`, `worker-shell_v3`, `android_v4`, `cards_v4`.
+  Code slots (`code-*`) are filled to 1,500 only on Colab (`slot_data.py code --out /content/train`, needs internet).
+- **qa_eval:** judge resume (`graded` tag), `--files-at-once`, judge calls on the progress line, separate
+  `judge-calibration-nothink.json`, a failed judge test stops a regrade, stored test re-measured against `--calib-pass`.
+- **slot_data:** shell mode uses two also_asked per item, caps at 1,500 (gap and export rows first); key filter no longer
+  matches `magisk-`/`disk-`/`task-`.
+- **qa_gap_check:** fixed false duplicates (short existing questions), one key fact allowed, worker-shell verify rule relaxed.
+- **3.0.00 notes and site:** versionCode 122, notes extended (daily learning, knowledge, fixes); meridian-site `whatsnew.html`
+  3.0.00 section regenerated (b3c7ea7). **The release itself was not confirmed as run.** Command (phone):
+  `cd ~/300-foundation && git checkout main && git pull --ff-only origin main && sh tools/termux-release-all.sh; git checkout 300-foundation && git pull --ff-only origin 300-foundation`
+  **Recommendation: do not publish until section 3 (answer speed) is fixed and tested on the phone.**
+
+## 2. MiniCPM field test (private until OpenBMB launches)
+
+- Report v3 (v1 + v2 graded again with an evidence-bound judge) built: `MiniCPM5_Field_Test_Report_v3.pdf` (5 pages, charts)
+  and `.docx`; sent to the owner. Headline: v1 29% bare / 48% card; v2 34% / 62% (fast judge, lower bound;
+  judge passed 0/300 wrong answers, 41% of right ones). Answers were given with thinking off (v1 400, v2 700 output tokens).
+- **Report v4** = the slow thinking judge on v1 (`--out knowledge/qa/results/v1-judge-think`), running on the phone; resume:
+  `python3 tools/qa_eval.py --workers 8 --files-at-once 3 --judge --regrade --calib-pass 0.5 --out knowledge/qa/results/v1-judge-think`
+- Rules: never name Claude/Anthropic in the report; "Built with AI assistance. Model training on the author's AI-assistant
+  conversations was switched off, and no MiniCPM output was used to train any model." Never train on MiniCPM answers.
+
+## 3. Started, not finished: answer speed (TOP PRIORITY)
+
+Symptom: "how are you" takes 40-400 s; one answer "(empty)". Measured 230 t/s prompt, 19 t/s generation on Qwen3.5-4B Q4_K_M.
+Root causes (all in `apps/chat/web/chat.js` unless noted; line numbers are from d5999a4 and shift with the WIP):
+
+1. **Hidden thinking (150-300 s).** Requests (`coreAnswerNow` ~1995) send no `chat_template_kwargs`/`reasoning_effort`/
+   `max_tokens`. The start loop (~2532) drops `THINK="--reasoning-budget 0"` FIRST when the server refuses any option, with no
+   NOTE, so thinking runs unlimited. Fix: per request `chat_template_kwargs:{enable_thinking:false}`, `reasoning_effort:"none"`
+   for plain chat; thinking only with the model's Thinking switch AND route code/diagnose at confidence >= 0.6, then
+   `--reasoning-budget 1024`; always `max_tokens` (1024 / 2048); drop THINK only when the log names reasoning-budget, then
+   fall back to `--chat-template-kwargs '{"enable_thinking":false}'` with a NOTE.
+2. **"(empty)":** `coreResult` (~1883) reads only `content`; when thinking eats the budget, text is in `reasoning_content`.
+   Fix: retry once with thinking off, else say so plainly.
+3. **Small talk gets research + web + cards:** router picks a route at 22% confidence (`cognitive.js` 88-101), research plan
+   turns on web (~1370), `autoWeb` (~1437) fires for any question; web query is the raw sentence (~1441, hence "polite email"
+   results). Fix: greetings/thanks/"kako si" answer directly; web/research only at confidence >= 0.5 or explicit web words;
+   keywords for the query; snippets only for local models. Never show "No card in Meridian's library covers this" for small
+   talk; a user Stop must read "Stopped by you".
+4. **Too much material for a 4B:** "small" is `< 4B` (~1374), so 4B gets big-model budgets; ~3.2k-token system prompt
+   (FAMILY_PREFIX full + APEX_PROMPT_LOCAL `one-tree.js:4`). Fix: small = <= 8B; forModel k=1/1,800 chars, learned 1,200,
+   router 900 tokens, Core knowledge 1,200, examples 1/1,500; drop APEX_PROMPT_LOCAL for local; min score in
+   `shared/web/meridian-mind.js` search (~99).
+5. **No prompt-cache reuse:** send `cache_prompt:true`; put per-turn material in its own message after the history (~1836);
+   keep the LoRA fixed for chat (a `lora` change clears the cache).
+6. **Removed llama.cpp flags wipe all options:** `--mlock`/`--no-mmap` no longer exist (now `-lm/--load-mode`), `--draft-max`
+   renamed (`--spec-draft-n-max`). A refused flag makes the start loop drop ALL of OPT. Fix: new names with fallback; speculative
+   flags in their own SPEC group; match "error while handling argument" and "the argument has been removed".
+7. Chip "models 1+2" is only a label (`cognitive.js` 139): rename "suggested".
+
+**WIP state:** the WIP commit holds part of this (about +60/-19 lines in chat.js). It breaks `tests/agenttest.js` (1) and
+`tests/learntest.js` (6). Next person: run those two tests, finish or revert the WIP hunk that breaks them, then complete items 1-7
+with tests, then the owner tests on the phone ("kako si" must answer in a few seconds).
+
+## 4. Committed on claude-progress, not yet tested on the phone: Chat speed features
+
+Commit "Chat speed: SME2 on every thread, speculative decoding on by default, true memory estimate, chats kept on disk".
+Owner decisions: everything that helps is ON by default; no vision/mmproj on purpose (Core has embeddings); his Qwen3.5-4B
+GGUF has **no MTP layers** (`grep -a -c nextn.eh_proj` gave 0) -> Chat should offer an MTP-carrying Q4_K_M (bartowski
+Qwen_Qwen3.5-4B-GGUF built b9180+, or unsloth Qwen3.5-4B-MTP-GGUF; verify); adapters stay valid (same base weights);
+Qwen3.5-0.8B draft supported when present (Q4_K_M is ~0.5 GB, not 200-300 MB; no compatible draft under 0.8B);
+MoE models: detect and offer `--n-cpu-moe`/`-ot exps=CPU`/`--lazy-mode`. Check what the commit covers against this list:
+SME2 Auto (`GGML_KLEIDIAI_SME` unset = auto; Chat used to write 1 = one thread), speculative selector (Auto/MTP/n-gram/draft/off)
+with an on/off speed test that never switches off by itself, fitEstimate counting KV only on Qwen3.5's 8 full-attention layers
+(8k f16 ~256 MiB), slot save/restore + `--cache-ram` slider, thread sweep button, Vulkan `GGML_VK_DISABLE_GDN_CHUNKED`, note that
+`--cache-reuse` does nothing for Qwen3.5.
+
+## 5. Not started: other bugs found
+
+- **Gaming lowers clocks on its own** (breaks the owner's rule): Heat guard v2 (`apps/gaming/web/index.html` ~2278-2305, same in
+  `apps/parallel/web/index.html` ~3245-3250, 3413-3415) applies p_gentle/p_cool/p_fixed when hot, even with the app closed;
+  profile `p_model` enables fixed-performance mode (all clusters locked at 1,248 MHz, GPU 461). Fix: hot action = notify or pause
+  Meridian's own work only; p_model without fixed-performance; name Heat guard v2 visibly (owner found only Tools > Advanced >
+  Thermal "When hot: Gentle step-down"). Gaming live readings show "-" for temps/current/voltage while Connected: find why.
+- Chat CPU card: warn "Clocks locked (min = max)" with the active profile.
+- **Build** (`apps/chat/web/tweaks-pro.js`): `parse()` breaks on `script` typescript headers/CRLF/"[earlier output trimmed]"
+  -> "No build yet"; install step pipes `llama-server --version | head || true`, so a binary that aborts (SIGABRT) is installed
+  anyway; no backup of `~/.meridian/bin` (keep `bin.prev`); Drivers RUNENV writes Vulkan disable vars for "0" too (llama.cpp
+  only checks existence); presets use `mlock` (now `-lm`). Narrow the abort: `~/.meridian/bin/llama-server --version; echo rc=$?`,
+  rebuild with `-DGGML_VULKAN=OFF`, then `-DGGML_OPENMP=OFF`.
+- `--poll` has no effect in OpenMP builds (default); `sweepRun`/`benchScript` ignore taskset, `-tb`, `-ub`, `-ctk`.
+
+## 6. Not started: Auto build / auto-tune (owner wants "the strongest build system")
+
+Spec (research done, nothing built): new `apps/chat/web/autotune.js` + window (`xsheet="tune"`), button on Build page.
+- Detect: clusters (related_cpus, max MHz), /proc/cpuinfo features (dotprod, i8mm, sve2, sme2), SME units, GPU, model, commit.
+- Builds (variants build only llama-bench into `~/.meridian/variants/<id>`, current `~/.meridian/bin` untouched until "Use this",
+  previous kept as `bin.prev`): SME2 phones (Exynos 2600): B1 native+KleidiAI+repack+OpenMP+Vulkan, B2 KleidiAI off CPU-only,
+  B3 KleidiAI OpenMP off; Deep adds `GGML_CPU_ARM_ARCH=armv9.2-a+sme2+i8mm+dotprod+fp16` and LTO. Snapdragon: + OpenCL (Adreno).
+- Runtime sweep on the best build (llama-bench `-o jsonl --progress`): threads/masks separately for generation (`-C`) and prompt
+  (`-Cb`), SME cap {auto,1,2,t}, ub, fa/KV, poll (threadpool builds), GPU ngl/env, speculative (server only).
+- Method: screening `-p 64 -n 16 -r 1`, confirm `-p 256 -n 64 -r 3`, depth `-d 1024`; final numbers from llama-server timings;
+  start each batch only when cool (CPU <= start+4 C, battery <= start+2 C); mark "throttled" when the fastest cluster runs
+  under 90% of max and repeat; winner must beat the current setup by max(3%, 2x spread); successive halving for threads.
+- Profiles: Performance (lowest 800/pp + 256/tg), Balanced (same with 90 s sustained tg, heat-rate cap), Cool (tg per watt,
+  tg >= 0.7x Performance). Never touches clocks; Stop any time; pauses on overheat. Cache per phone+SoC+commit+flags+model.
+- Time on the S26: settings only ~25 min, Quick ~50-70 min, Deep ~90-120 min.
+
+## 7. LoRA adapters (trained on Colab tonight)
+
+Owner reports **4 identical code-sh files and code-py duplicates**. Not investigated. Likely causes to check:
+(a) the download cell was run more than once per runtime (and the Notebook 3 cell was re-run in a finished runtime), so the
+same file downloaded several times (names like `Qwen3.5-4B.code-sh.lora (1).gguf`); (b) real same-content files.
+Check on the laptop/phone: `sha256sum *.lora.gguf | sort`. Expected: 12 distinct files, one per slot:
+code-jvm, code-rust-go, code-py, code-sh, fixer-shell, worker-shell, code-web, code-c, llm, net, android, cards
+(file name `Qwen3.5-4B.<slot>.lora.gguf`). If code-py and code-sh are truly identical, check that `/content/train` held separate
+`code-py_vN`/`code-sh_vN` files after `slot_data.py code` (grep `"slot"` in each) and that `train_lora.py` picked the newest per slot.
+Install: copy into `~/models`, Chat > Local models > scan.
+
+## 8. Other open items
+
+- Kernel review for ZHIDR MI (MizhiDR/G0335D-kernel) delivered as a message; nothing else owed.
+- Branches to delete (the session could not; owner runs): Clean-Meridian `300`, `feat/meridian-300-current`,
+  `feat/meridian-300-upgrade`, `feat/nullcloud-auto-gaming-intelligence`, `models-3.0.01`; meridian-site `site-3.0`;
+  meridian-showcase/releases `docs/complete-product-showcase-2.6.55`, `showcase-3.0`, `readme-3.0`. PR #1 is commented superseded.
+- Owner preferences: hand long work to background workers; a "research what's new" request means a ready-to-build proposal;
+  everything that helps is ON by default; never lower clocks/quality on its own; versions stay 3.0.00; signing key stays on
+  the phone (back it up before any factory reset).

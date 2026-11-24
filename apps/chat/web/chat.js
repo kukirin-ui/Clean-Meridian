@@ -1023,14 +1023,15 @@ function roomBrief(seat, small) {
   /* 2026-11-12: the Meridian agent layer (meridian-knowledge.js agent(): the user's language, library, memory and LEARN_CARD,
      the five apps and OPEN_APP), sized to the loaded model; the same layer the other model apps send */
   const lm0 = local ? meshModels().find(function (m) { return m.id === X.mesh.loaded; }) : null, lmB = lm0 ? Number(paramsOf(lm0)) || 0 : 0;
-  lines.push(agentLine(lmB && lmB < 4 ? "small" : "full") + (local && seat && seat.name ? "\nYou run fully offline on the phone as the local model " + seat.name + "." : ""));
+  lines.push(agentLine(lmB && lmB <= SMALL_B ? "small" : "full") + (local && seat && seat.name ? "\nYou run fully offline on the phone as the local model " + seat.name + "." : ""));
   /* 2026-11-13: which of the five apps are really on this phone, and the commands that are ready (meridian-family.js) */
-  const famLine = familyLine(lmB && lmB < 4 ? "small" : "full"); if (famLine) lines.push(famLine);
+  const famLine = familyLine(lmB && lmB <= SMALL_B ? "small" : "full"); if (famLine) lines.push(famLine);
   lines.push("HOW TO TALK: talk like a friendly, natural person and match your reply to the message. A greeting gets a greeting back and a short question about what the user wants to do. Example: User: Hi -> You: Hi! What would you like to do today? Thanks gets a short, warm reply. Small talk gets one or two sentences. Use the method of the tree below only for real tasks and questions. Never start a reply with a label such as LESSON:, Answer: or your own name. If you do not know a fact, say so in a few words and still help with the rest.");
   const inTurn = (cfg.seats || []).filter(function (x) { return x.stay || x.id === cfg.activeSeat; });
   if (seat && inTurn.length > 1) lines.push("Your seat is " + seat.name + ". Answer only as " + seat.name + ". If another seat already answered above, check its answer and add only what is missing or wrong.");
   if (!local && seat && seat.mode !== "local") lines.push("You are the online seat. When web results or skill cards are attached, turn them into short step-by-step recipes the local models can follow.");
-  const apex = local ? window.APEX_PROMPT_LOCAL : window.APEX_PROMPT;
+  /* 3.0.00: the long APEX method goes to online seats only; a local model reads it on every turn for nothing */
+  const apex = local ? "" : window.APEX_PROMPT;
   if (apex) lines.push(apex);
   lines.push("TREE PROTOCOL. Read: decide which branch of the One Knowledge Tree the task belongs to (for example 5.4 Edge AI, 7.4 Languages). Use: when skill cards or lessons from the shared library are attached, name the card ID, follow its method step by step and check the result against its proof line; a dictionary entry, when attached, is the source for word meanings. Save: only when the message asks for a lesson, end your answer with one line in this form: LESSON [branch]: the reusable rule in one sentence. Example: LESSON [5.4]: a q8_0 KV cache needs flash attention on.");
   lines.push("Tools: when tools are offered, use them (calculate for arithmetic, fetch_url only for links you were given, remember_fact and recall_memories for the user's facts, update_plan for multi-step work).");
@@ -1362,21 +1363,33 @@ function dictText(d) {
   if (!d.senses.length) return "Dictionary entry (Open English WordNet, offline): \"" + d.word + "\" is not in the dictionary. Say so, and check the spelling.";
   return "Dictionary entry (Open English WordNet, offline) for \"" + d.word + "\":\n" + d.senses.map(function (s, i) { return (i + 1) + ". (" + s.pos + ") " + s.def + (s.ex ? " Example: \"" + s.ex + "\"" : "") + (s.syn ? " Synonyms: " + s.syn : ""); }).join("\n");
 }
-async function gatherContext(text, modelB, hasAtt, tiny) {
+/* 3.0.00 a phone-sized model: 8B or less (budgets for cards, learned cards, the router, Core's knowledge and examples) */
+const SMALL_B = 8;
+/* the words of a message that carry its meaning (filler and stop words out), for a web search */
+function webKeywords(text) {
+  const t = String(text || "").replace(/\b(please|search( the web)?( for)?|google|look ?up|can you|could you|tell me|i want to know|molim te|pretra[žz]i|na[đd]i)\b/gi, " ");
+  const w = t.split(/\s+/).map(function (x) { return x.replace(/^[^\w#+.-]+|[^\w#+.-]+$/g, ""); }).filter(function (x) { return x && (x.length > 2 || /\d/.test(x)) && !STOP.has(x.toLowerCase()); });
+  return (w.slice(0, 12).join(" ") || String(text || "").trim()).slice(0, 200);
+}
+async function gatherContext(text, modelB, hasAtt, tiny, local) {
   const parts = []; const used = []; let sources = []; const recipes = [];
   /* 3.0.00: the Intelligence Router (cognitive.js) reads the message first, with no model: what kind of message it is decides
      how much of Core's knowledge comes along, whether the web is searched, and which model slots fit (a suggestion only) */
   const CM = window.ChatMind; const route = CM ? CM.route(text) : null;
-  if (route && route.plan.web === true && X.web !== "off") webOnce = true;
+  /* small talk (hi, how are you, kako si, thanks) is answered directly: no research, no web, no cards */
+  if (smallTalk(text)) return { text: "", used: [], sources: [], recipes: [], web: false, noCard: false, small: true, query: "", engine: "", route: route, mind: [], examples: [] };
+  /* research goes to the web only when the router is fairly sure (0.5) or the message asks for the web in words */
+  if (route && route.plan.web === true && route.conf >= 0.5 && X.web !== "off") webOnce = true;
   /* 2.4.3: your recipe library first (proven > inbox > APEX method), sized to the model */
   const KN = window.MeridianKnowledge; let kHit = false, kNo = "", cards = 0;
-  /* tiny (2.4.5): a small context or a model of 2B or less gets one short card, no skill cards or recipes */
-  const smallM = tiny || (Number(modelB) > 0 && Number(modelB) < 4);
+  /* tiny (2.4.5): a small context or a model of 2B or less gets one short card, no skill cards or recipes; 3.0.00: a model of
+     8B or less is small (one card of at most 1800 characters) */
+  const smallM = tiny || (Number(modelB) > 0 && Number(modelB) <= SMALL_B);
   if (KN && KN.isTask(text)) {
     try {
       /* brief: false: the agent layer is already the system message (roomBrief) */
-      const fm = KN.forModel(text, tiny ? 1 : (Number(modelB) || 0), tiny ? { k: 1, methods: false, brief: false } : { methods: !smallM, brief: false });
-      if (fm.used.length) { parts.push(tiny ? String(fm.text).slice(0, 700) : fm.text); fm.used.forEach(function (id) { used.push(id); }); kHit = true; cards += (fm.statuses || []).filter(function (s) { return s === "proven" || s === "inbox"; }).length; }
+      const fm = KN.forModel(text, tiny ? 1 : (Number(modelB) || 0), smallM ? { k: 1, methods: false, brief: false } : { methods: true, brief: false });
+      if (fm.used.length) { parts.push(tiny ? String(fm.text).slice(0, 700) : smallM ? String(fm.text).slice(0, 1800) : fm.text); fm.used.forEach(function (id) { used.push(id); }); kHit = true; cards += (fm.statuses || []).filter(function (s) { return s === "proven" || s === "inbox"; }).length; }
       else kNo = tiny ? String(fm.text).slice(0, 300) : fm.text;
     } catch (e) {}
   }
@@ -1434,12 +1447,14 @@ async function gatherContext(text, modelB, hasAtt, tiny) {
      guidance only: they still go to the model, but the search runs. Then a task or a real question goes to the web
      (not small talk, not a message with attachments, and not when the dictionary already answered) */
   const noCard = !cards && !recipes.length;
-  const autoWeb = noCard && X.web !== "off" && !hasAtt && used.indexOf("dictionary") < 0 && webAsk(text);
+  /* 3.0.00: a local model does not search for every question it has no card for (it read pages for minutes); online seats do */
+  const autoWeb = !local && noCard && X.web !== "off" && !hasAtt && used.indexOf("dictionary") < 0 && webAsk(text);
   let web = false, query = "", engine = "";
   if ((webWanted(text) || autoWeb) && vpnOk()) {
     webBusy = true; paint(); await new Promise(function (r) { setTimeout(r, 40); });
-    const q = String(text).replace(/\b(please|search( the web)?( for)?|google|look ?up)\b/gi, " ").replace(/\s+/g, " ").trim().slice(0, 200) || String(text).slice(0, 200);
-    const wb = webBlock(q, noCard, tiny);
+    const q = webKeywords(text);
+    /* a local model gets the results' snippets only (no page reads) */
+    const wb = webBlock(q, noCard, tiny || !!local);
     if (wb.text) { parts.push(wb.text); sources = wb.sources; web = true; query = q; engine = wb.engine; }
     else toast("Web search: " + String(wb.err).slice(0, 80));
     webBusy = false; webOnce = false;
@@ -1833,12 +1848,15 @@ function startTurn(history, seat) {
     if (messages[i].role !== "user") continue;
     let text = messages[i].content;
     const tp = turnPayload;
-    if (tp && tp.text) text += "\n\n" + tp.text;
     if (learn) text += "\n\n(If the material above taught you something worth keeping, end your answer with one line: LESSON [branch]: the rule in one sentence.)";
     if (tp && tp.images.length && mode === "local") text += "\n\n[" + tp.images.length + " image(s) attached, but the local model cannot see images.]";
     if (tp && tp.images.length && mode !== "local") {
       messages[i] = { role: "user", content: [{ type: "text", text: text }].concat(tp.images.map(function (u) { return { type: "image_url", image_url: { url: u } }; })) };
     } else messages[i] = { role: "user", content: text };
+    /* 3.0.00: this turn's material (cards, web results, files) is its own message right before the new question, after the
+       history, so the system message and the history stay the same text from turn to turn and llama-server reuses their
+       cache (cache_prompt) instead of reading the whole chat again */
+    if (tp && tp.text) messages.splice(i, 0, { role: "user", content: "[Material for the next message: cards, results or files to use.]\n\n" + tp.text });
     break;
   }
   /* 2.4.5: fit the request to the model's real context */
@@ -1877,7 +1895,7 @@ function corePending(list) { if (list) { try { localStorage.setItem(CORE_PENDING
 function coreRecord(id) { try { const e = MeridianBus.read("tlm.work.chat", id); return e ? e.data : null; } catch (e) { return null; } }
 function coreResult(rec) {
   if (!rec) return { ok: false, message: "No answer from Meridian Core." };
-  if (rec.state === "cancelled") return { ok: false, message: "Stopped." };
+  if (rec.state === "cancelled") return { ok: false, stopped: true, message: userStop ? "Stopped by you." : "Stopped." };
   if (rec.state !== "done") return { ok: false, message: rec.text && rec.code >= 400 ? "HTTP " + rec.code + ": " + String(rec.text).slice(0, 600) : (rec.err || "The model did not answer.") };
   try {
     const j = JSON.parse(rec.text || "{}"), u = j.usage || {}, msg = ((j.choices || [])[0] || {}).message || {};
@@ -1889,6 +1907,8 @@ function coreResult(rec) {
       const other = msg.tool_calls.map(function (t) { return (t && t.function && t.function.name) || ""; }).filter(function (n) { return n && !(window.MeridianTools && MeridianTools.names.indexOf(n) >= 0); });
       content = (content.trim() ? content.trim() + "\n\n" : "") + blocks + (other.length ? (blocks ? "\n\n" : "") + "_The model asked for a tool Meridian does not have: " + other.join(", ") + "._" : "");
     }
+    /* 3.0.00: only thinking came back (the reply ran out inside the thinking) */
+    if (!content.trim() && String(msg.reasoning_content || "").trim()) return { ok: false, thinkingOnly: true, message: "The model spent its reply tokens thinking and wrote no answer." };
     return { ok: true, content: content, tokens: Number(u.total_tokens) || 0, promptTokens: Number(u.prompt_tokens) || 0, viaCore: true, ms: rec.ms };
   } catch (e) { return { ok: false, message: "Meridian Core returned something that is not an answer." }; }
 }
@@ -1986,16 +2006,35 @@ function coreAnswer(req, who, cfg, lm) {
   let pre = Promise.resolve(false);
   /* the server was restarted (no chat in its slot) and this chat was saved before: restore it first */
   if (lm && tu && slotsOn(tu) && !X.slotChat && X.slotSaved && X.slotSaved[slotFile(lm, chatId)]) pre = slotCall(lm, "restore", chatId);
-  return pre.then(function () { if (lm) { X.slotChat = chatId; saveX(); } return coreAnswerNow(req, who, cfg, lm); });
+  return pre.then(function () { if (lm) { X.slotChat = chatId; saveX(); } return coreAnswerNow(req, who, cfg, lm); }).then(function (res) {
+    /* 3.0.00: a reply that is all thinking and no answer is asked once more with thinking off */
+    if (!(res && res.thinkingOnly)) return res;
+    return coreAnswerNow(Object.assign({}, req, { noThink: true }), who, cfg, lm).then(function (r2) {
+      return r2 && r2.thinkingOnly ? { ok: false, message: "The model spent all its reply tokens thinking and wrote no answer. Raise Max reply in Tweaks, or turn Thinking off for this model." } : r2;
+    });
+  });
+}
+/* 3.0.00 this turn's route (the Intelligence Router) and whether the owner pressed Stop */
+var turnRoute = null, userStop = false;   /* var: read by coreResult, which can run before this line during start-up */
+function turnThinks(lm) {
+  if (!lm) return false;
+  const r = turnRoute;
+  return !!(meshTuneFor(lm).think && r && (r.intent === "code" || r.intent === "diagnose") && Number(r.conf) >= 0.6);
 }
 function coreAnswerNow(req, who, cfg, lm) {
   const id = "a" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const base = /^http:\/\/(127\.0\.0\.1|localhost):\d+/.test(req.baseUrl || "") ? String(req.baseUrl).replace(/\/+$/, "") : "http://127.0.0.1:8080/v1";
   const n = lm ? Number(meshTuneFor(lm).n) || 0 : 0;
-  const body = { model: req.model || "local", messages: req.messages, stream: false };
+  const body = { model: req.model || "local", messages: req.messages, stream: false, cache_prompt: true };
   const lora = loraFor(lm, curRole); if (lora) body.lora = lora;
   if (lm && lm.loraIds && window.MeridianAdapters) MeridianAdapters.note(curRole, lora ? "used" : "missing", "chat");
-  if (n > 0) body.max_tokens = n;
+  /* 3.0.00: thinking per request. Plain chat never thinks (it spent its whole reply on thinking and answered nothing);
+     the model thinks only when its Thinking switch is on and the router is fairly sure (0.6) this is code or a diagnosis.
+     A reply always has a cap: the owner's Max reply, else 1024 tokens (2048 when thinking). */
+  const think = !req.noThink && turnThinks(lm);
+  body.chat_template_kwargs = { enable_thinking: think };
+  if (!think) body.reasoning_effort = "none";
+  body.max_tokens = n > 0 ? n : (think ? 2048 : 1024);
   /* 3.0.00 Meridian's tools (meridian-tools.js) for a local model this phone measured as good with tools (Model Lab) */
   const tl = toolsFor(lm); if (tl) { body.tools = tl; body.tool_choice = "auto"; }
   corePending(corePending().concat([{ id: id, chat: view.id, model: (lm && lm.name) || req.model || "Local model", ts: Date.now() }]).slice(-20));
@@ -2874,11 +2913,13 @@ function fitToContext(messages, m) {
   const over = m.overhead == null ? 600 : m.overhead;
   const room = Math.max(200, ctx - reply - over);
   let cut = false;
+  /* 3.0.00: the turn's material is its own message before the question; it is cut, never dropped, and only after the history */
+  const isMat = function (x) { return x && x.role === "user" && typeof x.content === "string" && x.content.indexOf("[Material for the next message") === 0; };
   while (estTok(msgChars(messages)) > room) {   /* the oldest history goes first */
-    const k = messages.findIndex(function (x, i) { return x.role !== "system" && i < messages.length - 1; });
+    const k = messages.findIndex(function (x, i) { return x.role !== "system" && i < messages.length - 1 && !isMat(x); });
     if (k < 0) break; messages.splice(k, 1); cut = true;
   }
-  const last = messages[messages.length - 1];
+  const last = isMat(messages[messages.length - 2]) ? messages[messages.length - 2] : messages[messages.length - 1];
   if (estTok(msgChars(messages)) > room && last && typeof last.content === "string") {   /* then the material attached to the message */
     const drop = Math.ceil((estTok(msgChars(messages)) - room) * 3.2) + 60;
     last.content = last.content.slice(0, Math.max(160, last.content.length - drop)) + "\n\n[Material cut to fit the model's context]"; cut = true;
