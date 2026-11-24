@@ -135,7 +135,8 @@ def pmap(fn, items, workers, label):
             except Exception as e: print("  %s: %s: %s" % (label, type(e).__name__, e))
             done += 1
             if done % 10 == 0 or done == len(items):
-                print("  %s %d/%d  (calls %d, out tokens %d, errors %d, %ds)" % (label, done, len(items), STATS["calls"], STATS["out"], STATS["errors"], time.time() - t0), flush=True)
+                print("  %s %d/%d  (calls %d%s, out tokens %d, errors %d, %ds)" % (label, done, len(items), STATS["calls"],
+                      ", judge calls %d" % STATS["judge"] if STATS.get("judge") else "", STATS["out"], STATS["errors"], time.time() - t0), flush=True)
 
 # --------------------------------------------------------------------------------------------- stage: draft
 D_SCHEMA = {"type": "object", "additionalProperties": False,

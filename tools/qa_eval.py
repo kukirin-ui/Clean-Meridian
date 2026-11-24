@@ -306,10 +306,14 @@ def run(a, path, cfg, jcfg):
         byid = {it.get("id"): it for it in items}
         old = [r for r in have.values() if r["id"] in byid]
         print("%s: grading %d stored answers again" % (stem, len(old)), flush=True)
+        gtag = "%s|%s|v%d" % (jcfg.model, getattr(jcfg, "think", True), JUDGE_V) if jcfg else "code"
+        todo_g = [r for r in old if r.get("graded") != gtag]   # graded by this judge already (a stopped run goes on where it was)
+        if len(todo_g) < len(old): print("%s: %d already graded by this judge, kept" % (stem, len(old) - len(todo_g)), flush=True)
         def again(r):
             ok, how, why = grade(byid[r["id"]], r.get("answer"), jcfg)
             r.update(passed=ok, how=how, why=why)
-        cr.pmap(again, old, a.workers, stem + " regrade")
+            if how != "judge failed": r["graded"] = gtag   # a judge that gave no answer is asked again next time
+        cr.pmap(again, todo_g, a.workers, stem + " regrade")
         with open(rows_p, "w", encoding="utf-8") as f:
             for r in old: f.write(json.dumps(r, ensure_ascii=False) + "\n")
     ads = adapters(cfg)
@@ -441,6 +445,7 @@ def main():
     ap.add_argument("--judge", action="store_true", help="also ask a judge model about facts the code did not find (off: a model grading itself is unreliable)")
     ap.add_argument("--judge-model", default=os.environ.get("QA_JUDGE_MODEL", ""), help="another model on the same API for the judge")
     ap.add_argument("--regrade", action="store_true", help="grade the stored answers again (no new answers)")
+    ap.add_argument("--files-at-once", type=int, default=1, help="files graded at the same time, each with --workers threads")
     ap.add_argument("--no-judge-think", action="store_true", help="the judge answers without thinking first")
     ap.add_argument("--calib", type=int, default=150, help="judge test size per set (verified, wrong, other answers)")
     ap.add_argument("--calib-pass", type=float, default=0.8, help="share of verified answers the judge must pass (its yes needs evidence the code confirms, so it errs low)")
@@ -473,7 +478,12 @@ def main():
         else:
             a.calib_res = calibrate(a, jcfg, [it for f in files for it in load(os.path.expanduser(f))])
         if not a.calib_res.get("ok"): jcfg = None
-    done = [run(a, os.path.expanduser(f), cfg, jcfg) for f in files]
+    if a.files_at_once > 1:   # several files at once: the API is busy while one file's last answers are still out
+        import concurrent.futures as cf
+        with cf.ThreadPoolExecutor(max_workers=a.files_at_once) as ex:
+            done = list(ex.map(lambda f: run(a, os.path.expanduser(f), cfg, jcfg), files))
+    else:
+        done = [run(a, os.path.expanduser(f), cfg, jcfg) for f in files]
     if len(done) > 1: summary(a, cfg, done, time.time() - t0)
     print("done in %.1f min · answer calls %d · tokens in %d out %d · errors %d · judge calls %d (without thinking after an empty one: %d)" % (
         (time.time() - t0) / 60, STATS["calls"], STATS["in"], STATS["out"], STATS["errors"], STATS.get("judge", 0), STATS.get("judge_fallback", 0)))

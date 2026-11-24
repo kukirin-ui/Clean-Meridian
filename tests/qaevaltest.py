@@ -115,6 +115,11 @@ with tempfile.TemporaryDirectory() as d:
     rep = open(os.path.join(outz, "all.stub.md")).read()
     ok("the judge is used" in r.stdout and "lower bound" in rep and "(by the judge: 0)" not in rep.split("- card:")[1][:40],
        "at --calib-pass 0.5 the same stored test lets it grade, and the report calls the scores a lower bound", r.stdout[:300] + rep[:300])
+    card1 = rep.split("- card:")[1].split("\n")[0]
+    n0 = JUDGE["calls"]; r = subprocess.run(zcmd + ["--regrade", "--calib-pass", "0.5", "--files-at-once", "2"], capture_output=True, text=True, cwd=ROOT)
+    rep = open(os.path.join(outz, "all.stub.md")).read()
+    ok(JUDGE["calls"] == n0 and "already graded by this judge" in r.stdout and rep.split("- card:")[1].split("\n")[0] == card1,
+       "a stopped or repeated regrade asks the judge nothing twice (two files at once), same scores", r.stdout[-400:])
 
     # an answer the API never gave is asked again
     rp = os.path.join(out, "qa_b.stub.jsonl"); rows = [json.loads(l) for l in open(rp)]
