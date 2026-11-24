@@ -1,22 +1,22 @@
 {
  "version": "2026-11-18",
- "total": 2161,
+ "total": 3553,
  "status": {
   "proven": 99,
-  "verified": 1535,
+  "verified": 2927,
   "inbox": 388,
   "method": 139
  },
  "reviewed": 485,
  "area": {
   "android": 48,
-  "coding": 167,
-  "localai": 46,
+  "coding": 867,
+  "localai": 367,
   "meridian": 34,
   "method": 139,
   "reference": 1598,
-  "termux": 86,
-  "windows": 43
+  "termux": 442,
+  "windows": 58
  },
  "inboxBySource": {
   "apex-bridge": 5,
@@ -86,8 +86,8 @@
   "small": 996,
   "mini": 456
  },
- "bytes": 5246155,
- "sha256": "f5e7ae2eb209150646190b7580f67a8bfaa74a45f08ff559ca5c873e839a7b1d",
+ "bytes": 7525608,
+ "sha256": "b8b549bdd1c595940a79bfc9f72059ffb59c53489465214482efc52acf6d908e",
  "sources": {
   "appKnowledge": "ded46048b067344f",
   "apexRecipes": "9d17a6f42142a071",
