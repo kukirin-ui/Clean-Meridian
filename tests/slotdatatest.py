@@ -77,6 +77,9 @@ with tempfile.TemporaryDirectory() as d:
     wr = sd.jl(sd.newest(exo, "worker-shell"))
     new = [r for r in wr if str(r.get("source", "")).startswith("export:")]
     ok(len(new) == 1 and "tar -czf" in new[0]["messages"][1]["content"], "an export row that passed joins its slot once; failed, unknown and key-holding rows never", len(new))
+    # shell at the target: never more rows than the target
+    shc = os.path.join(d, "shc"); sd.shell(types.SimpleNamespace(out=shc, target=50))
+    ok(all(len(sd.jl(sd.newest(shc, s))) <= 50 for s in ("fixer-shell", "worker-shell")), "shell slots stop at the target")
     # --min: a slot gets its new version only once enough rows wait, and says it is ready
     import io, contextlib
     exm = os.path.join(d, "exm"); buf = io.StringIO()

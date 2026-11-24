@@ -127,8 +127,9 @@ def shell(a):
           and (str(it.get("branch", "")).split(" ")[0] in SHELL_BRANCHES or SHELL_WORDS.search(it["question"]))]
     fixer, worker = [], []
     for it in sh:
-        card, qs = it.get("card") or {}, [it["question"]] + list(it.get("also_asked") or [])[:1]
+        card, qs = it.get("card") or {}, [it["question"]] + list(it.get("also_asked") or [])[:2]
         meta = dict(id=it["id"], branch=it.get("branch"), card_id=it.get("card_id") or "", source="verified")
+        if it.get("slot") in ("fixer-shell", "worker-shell"): meta["gap"] = True
         steps, check = steps_of(card), (card.get("verify") or "").strip()
         if it.get("slot") == "fixer-shell" or (not it.get("slot") and FAIL.search(it["question"])):   # a gap item names its slot
             ans = it["answer"].strip() + ("\n\nFix:\n" + steps if steps else "") + ("\nCheck: " + check if check else "")
@@ -147,6 +148,10 @@ def shell(a):
     for slot, rows in (("fixer-shell", fixer), ("worker-shell", worker)):   # what the apps learned in use stays
         f = newest(TRAIN, slot)
         rows += [r for r in (jl(f) if f else []) if str(r.get("source", "")).startswith("export:") or (r.get("outcome") and passed(r))]
+        cap = getattr(a, "target", 1500) or 1500
+        if len(rows) > cap:   # at the target: what the apps learned and the gap items written for this slot come first
+            rank = lambda r: 0 if str(r.get("source", "")).startswith("export:") or r.get("outcome") else 1 if r.get("gap") else 2
+            rows[:] = sorted(rows, key=rank)[:cap]
     print("fixer-shell: %d rows from verified items, %d from proven cards; worker-shell: %d rows (holdout left out: %d items)"
           % (n_items, len(fixer) - n_items, len(worker), len(hold)))
     about = {"from": "verified Q&A items of the shell branches and the knowledge pack's proven fix cards"}
