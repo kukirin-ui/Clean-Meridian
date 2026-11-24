@@ -24,7 +24,20 @@ done
 [ -n "$RUN" ] || { echo "GitHub has no build for commit $(git rev-parse --short HEAD) after two minutes. Is it pushed? Nothing was installed." >&2; exit 1; }
 echo "Build $RUN. Waiting until it is finished (about 8 minutes)..."
 # every CI step shows live while the release waits for the build
-gh run watch "$RUN" --exit-status --interval 10 || { echo "The build failed. Open the Actions tab to see why; nothing was installed." >&2; exit 1; }
+# GitHub's API sometimes answers 500 for a moment: the watch then stops though the build goes on. So the build's own result
+# decides, not the watch: watch again while it runs (up to 5 times), go on when it succeeded, stop only when it failed.
+n=0
+while :; do
+  gh run watch "$RUN" --exit-status --interval 10 && break
+  n=$((n+1))
+  ST=$(gh run view "$RUN" --json status,conclusion --jq '.status + " " + (.conclusion // "")' 2>/dev/null || echo "unknown")
+  case "$ST" in
+    "completed success") break ;;
+    completed*) echo "The build failed ($ST). Open the Actions tab to see why; nothing was installed." >&2; exit 1 ;;
+  esac
+  [ $n -lt 5 ] || { echo "GitHub did not answer about build $RUN ($ST). Run sh tools/update.sh again in a minute; nothing was installed." >&2; exit 1; }
+  echo "GitHub did not answer for a moment ($ST); watching build $RUN again..."; sleep 10
+done
 
 sh tools/sign-all.sh --gh "$RUN"
 
