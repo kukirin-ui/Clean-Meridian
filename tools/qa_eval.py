@@ -196,6 +196,11 @@ PACK = None
 def pack():
     """{card id: card} of Meridian's knowledge pack, built in memory the way the apps get it (knowledge/pack/build_knowledge.py)"""
     global PACK
+    with PACK_LOCK:
+        return pack_build()
+PACK_LOCK = threading.Lock()
+def pack_build():
+    global PACK
     if PACK is None:
         import contextlib, io
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "knowledge", "pack"))
@@ -306,6 +311,7 @@ def run(a, path, cfg, jcfg):
                "passed": ok, "how": how, "why": why, "secs": secs, "answer": ans}
         with LOCK:
             cr.jl_append(rows_p, row); have[(row["id"], mode)] = row
+    if any(m in ("card", "adapter+card") for m in a.modes): pack()   # built once, before the workers start
     cr.pmap(one, todo, a.workers, stem)
 
     # the report
