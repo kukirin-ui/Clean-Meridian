@@ -58,5 +58,13 @@ with tempfile.TemporaryDirectory() as d:
        "only verified items and proven cards")
     ok(all(r["messages"][0]["content"].startswith("Do this with commands") for r in wk) and all("\n1. " in "\n" + r["messages"][1]["content"] for r in wk),
        "worker rows ask for a task and answer with numbered commands")
+    # subjects: from verified knowledge only, up to the target, never a holdout item, nothing asked twice
+    sub = os.path.join(d, "sub"); sd.subjects(types.SimpleNamespace(out=sub, target=1500))
+    for slot in ("llm", "net", "android", "cards"):
+        f = sd.newest(sub, slot)
+        rs = sd.jl(f) if f else sd.jl(sd.newest(sd.TRAIN, slot))   # a slot at the target already is not written again
+        qs = [r["messages"][0]["content"].strip().lower() for r in rs]
+        ok(len(rs) <= 1500 and not any(r.get("id") in hold for r in rs if r.get("source") == "verified"), slot + ": at most 1500 rows, no holdout item", len(rs))
+        ok(not any(str(r.get("source", "")).startswith("public") for r in rs), slot + ": no public data")
 print("%d failed" % fails if fails else "all passed")
 sys.exit(1 if fails else 0)

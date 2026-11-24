@@ -21,6 +21,12 @@
         python3 tools/slot_data.py code --out /content/train   -> code-<lang>_vN.jsonl in --out for each slot it filled
       The public rows are marked "source": "public:mesolitica/mixtral-magicoder" in every row and in knowledge_<slot>.json.
 
+  llm, net, android, cards   brought to --target rows (1500) from Meridian's own verified knowledge only, never public
+      data: every verified Q&A item whose question is about that subject (any branch, holdout left out) and the pack's
+      proven and verified cards about it; cards: "write a card that answers <question>" -> the card, from the verified
+      cards. A slot with that many already is not touched; a slot that cannot reach the target says how many it got.
+        python3 tools/slot_data.py subjects        -> knowledge/qa/train/<slot>_vN.jsonl
+
 Writes the next version number for each slot (v1 when none exists), so the newest file is what tools/train_lora.py takes.
 """
 import argparse, glob, json, os, random, re, sys, time
@@ -89,13 +95,22 @@ def field(md, name):
     return m.group(1).strip() if m else ""
 
 
+PACK = None
+def pack_cards():
+    """every card of the knowledge pack, built in memory as the apps get them (once)"""
+    global PACK
+    if PACK is None:
+        import contextlib, io
+        sys.path.insert(0, os.path.join(ROOT, "knowledge", "pack"))
+        import build_knowledge as bk
+        with contextlib.redirect_stdout(io.StringIO()): bk.main(True)
+        PACK = list(bk.cards)
+    return PACK
+
+
 def pack_fix_cards():
-    """the proven fix cards of the knowledge pack (Termux, Android, local AI), built in memory as the apps get them"""
-    import contextlib, io
-    sys.path.insert(0, os.path.join(ROOT, "knowledge", "pack"))
-    import build_knowledge as bk
-    with contextlib.redirect_stdout(io.StringIO()): bk.main(True)
-    return [c for c in bk.cards if c["kind"] == "fix" and c["status"] == "proven" and c["area"] in ("termux", "android", "localai", "meridian")]
+    """the proven fix cards of the knowledge pack (Termux, Android, local AI)"""
+    return [c for c in pack_cards() if c["kind"] == "fix" and c["status"] == "proven" and c["area"] in ("termux", "android", "localai", "meridian")]
 
 
 def shell(a):
@@ -197,14 +212,73 @@ def code(a):
         write(d, slot, rows, {"from": "%d verified rows (x3) + %d public rows (%s) from %s (MIT)" % (len(mine), len(pub), ", ".join(langs), REPO)})
 
 
+SUBJECT = {"llm": r"\b(llms?|llama|gguf|ggml|quanti[sz]\w*|lora|ollama|transformers?|tokens?|context (window|length)|inference|model (file|weights)|"
+                  r"embeddings?|rag|fine-?tun\w*|prompts?|kv cache|vulkan|npu|vram)\b",
+           "net": r"\b(https?|dns|tcp|udp|ip address(es)?|ipv[46]|subnet\w*|routers?|wi-?fi|vpn|wireguard|ssh|tls|ssl|certificates?|ports?|"
+                  r"prox(y|ies)|firewalls?|nat|dhcp|curl|apis?|rest|websockets?|bandwidth|latency|ping|traceroute|cors|urls?)\b",
+           "android": r"\b(android|termux|adb|fastboot|magisk|root(ed)?|kernel|apks?|bootloader|recovery|twrp|roms?|samsung|pixel|xiaomi|"
+                      r"oneplus|selinux|shizuku)\b"}
+
+
+def item_answer(it):
+    card, ans = it.get("card") or {}, it["answer"].strip()
+    st = steps_of(card)
+    if it.get("kind") == "howto" and st:
+        ans += "\n\nSteps:\n" + st + ("\nCheck: " + card["verify"] if card.get("verify") else "")
+    return ans
+
+
+def subjects(a):
+    hold = holdout_ids()
+    items = [it for f in sorted(glob.glob(os.path.join(QA, "*.jsonl"))) for it in jl(f) if it.get("id") not in hold and it.get("question") and it.get("answer")]
+    cards = [c for c in pack_cards() if c["kind"] == "fix" and c["status"] in ("proven", "verified")]
+    d = a.out or TRAIN
+    for slot in ("llm", "net", "android", "cards"):
+        f = newest(TRAIN, slot)
+        mine = jl(f) if f else []
+        if len(mine) >= a.target:
+            print("%-13s %5d rows already: not touched" % (slot, len(mine))); continue
+        have = set(r["messages"][0]["content"].strip().lower() for r in mine if r.get("messages"))
+        add = []
+        def put(user, ans, **meta):
+            k = user.strip().lower()
+            if k in have or len(mine) + len(add) >= a.target: return
+            have.add(k); add.append(row(user, ans, slot, **meta))
+        if slot == "cards":
+            for c in cards:
+                if c["status"] != "verified": continue
+                q = field(c["body"], "Question")
+                st = "\n".join(l.strip() for l in field(c["body"], "Steps").split("\n") if l.strip())
+                if not (q and st): continue
+                body = "# %s\n%s\nCheck: %s" % (c["title"], st, field(c["body"], "Verify") or "Compare with the source.")
+                put("Write a Meridian library card that answers: " + q, body, id=c["id"], branch=field(c["body"], "Branch"), card_id=c["id"], source="verified")
+        else:
+            rx = re.compile(SUBJECT[slot], re.I)
+            for it in items:
+                if not rx.search(" ".join([it["question"]] + list(it.get("also_asked") or []))): continue
+                for q in [it["question"]] + list(it.get("also_asked") or [])[:2]:
+                    put(q, item_answer(it), id=it["id"], branch=it.get("branch"), card_id=it.get("card_id") or "", source="verified")
+            for c in cards:
+                if not rx.search(c["title"] + " " + c["problem"]): continue
+                q = field(c["body"], "Question") or c["problem"]
+                st = "\n".join(l.strip() for l in field(c["body"], "Steps").split("\n") if l.strip())
+                ans = (field(c["body"], "Answer") or "") + ("\n\nSteps:\n" + st if st else "") + ("\nCheck: " + field(c["body"], "Verify") if field(c["body"], "Verify") else "")
+                if ans.strip(): put(q, ans.strip(), id=c["id"], branch=c["area"], card_id=c["id"], source="pack:" + c["status"])
+        rows = mine + add
+        short = "" if len(rows) >= a.target else " (short of %d: Meridian has no more verified knowledge on this yet)" % a.target
+        print("%-13s %5d own rows + %d new from verified knowledge = %d%s" % (slot, len(mine), len(add), len(rows), short))
+        write(d, slot, rows, {"from": "Meridian's verified Q&A and proven / verified cards only"})
+
+
 def main():
     ap = argparse.ArgumentParser(description="training data for fixer-shell, worker-shell, code-jvm and code-rust-go")
-    ap.add_argument("what", choices=["shell", "code", "all"])
+    ap.add_argument("what", choices=["shell", "code", "subjects", "all"])
     ap.add_argument("--out", default="", help="where to write (default knowledge/qa/train)")
     ap.add_argument("--target", type=int, default=1500, help="rows each code slot is brought to; a slot with that many already is left alone")
     ap.add_argument("--seed", type=int, default=7)
     a = ap.parse_args()
     if a.what in ("shell", "all"): shell(a)
+    if a.what in ("subjects", "all"): subjects(a)
     if a.what in ("code", "all"): code(a)
 
 
