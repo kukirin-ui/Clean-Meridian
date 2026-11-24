@@ -23,7 +23,8 @@ while [ -z "$RUN" ] && [ $i -lt 40 ]; do
 done
 [ -n "$RUN" ] || { echo "GitHub has no build for commit $(git rev-parse --short HEAD) after two minutes. Is it pushed? Nothing was installed." >&2; exit 1; }
 echo "Build $RUN. Waiting until it is finished (about 8 minutes)..."
-gh run watch "$RUN" --exit-status > /dev/null || { echo "The build failed. Open the Actions tab to see why; nothing was installed." >&2; exit 1; }
+# every CI step shows live while the release waits for the build
+gh run watch "$RUN" --exit-status --interval 10 || { echo "The build failed. Open the Actions tab to see why; nothing was installed." >&2; exit 1; }
 
 sh tools/sign-all.sh --gh "$RUN"
 
