@@ -105,6 +105,37 @@ Xclipse 960 · preset Exynos 2600", seconds later "Applied ... CPU+GPU ngl 40 ·
 compare speed with Undo. Then Full sweep once (a few minutes) and send the "Measured" table. If the SoC line is empty or
 says no preset, send `getprop ro.soc.model; getprop ro.hardware; vulkaninfo --summary | grep deviceName`.
 
+### Draft model for speculative decoding, on by default (added 2026-11-24, 23:55 Zagreb)
+
+Alen is downloading `~/models/Qwen3.5-0.8B-Q4_K_M.gguf` (unsloth). Its tokenizer.json is byte-identical to Qwen3.5-4B's,
+which the parent agent checked. Chat now uses it for Qwen3.5-4B without it being added to Chat (`chat.js` draftFind,
+draftFlags, specOpts; test `tests/drafttest.js`, 16 checks ok).
+- Found by the start script: it picks the smallest file in `~/models` (and the models folder) named `<family>-<=1.5B>`
+  (e.g. `qwen3.5-0.8b-*.gguf`). Adapters, mmproj, larger sizes and other families are skipped. llama-server checks the
+  vocabulary itself, and a refusal steps down the fallback chain below. Auto-tweak finds the draft too, and Fit counts its
+  memory once it has been seen (`m.draftSeen`).
+- Flags (llama.cpp docs/speculative.md, common/arg.cpp): `--spec-type draft-simple,ngram-simple -md <0.8B>
+  --spec-draft-n-max 3 -ngld 99|0 -td <threads> [-tbd] [-Cd <mask>] [-ctkd/-ctvd <main KV type>] --spec-draft-p-min 0.75`.
+  The draft runs where the main model runs, on the same threads, cores and KV type (quality is never lowered).
+  `--spec-draft-p-min 0.75` stops a draft at the first token the draft model is less than 75% sure of; that was
+  llama.cpp's default (common/common.h at b6000: p_min 0.75, n_max 16) before the refactor in PR #22397; it is 0 now.
+  n-max 3 is the upstream default and what CPU measurements recommend (2-3 tokens; DevQuasar, AI Frontier Post). The
+  16-token drafts in PR #22400 are for desktop GPUs.
+- Fallbacks with a NOTE: a refused draft setting means the same draft without its settings (SPECMIN); an older build gets
+  `-md <draft> --draft-max 3` (SPECOLD); a build that takes neither starts without speculative decoding.
+- An MTP head in the main file still wins over a draft model (draft-mtp keeps the recurrent state cheaply), and Off sends
+  nothing.
+- **Risk, measured upstream:** llama.cpp issue #32776 (open, 2026-11-22) has Qwen3.5-4B + Qwen3.5-0.8B draft-simple at
+  0.41-0.46x the speed without a draft, at 56% acceptance (CUDA, b12602). Qwen3.5 is a Gated DeltaNet hybrid, and the server
+  saves and restores its recurrent state at every step. PR #22400 (partial seq_rm for GDN) fixed this for a 27B. A CPU
+  phone study (Discussion #31507) also found that a draft cannot win when decoding is compute-bound. So the draft is on by
+  default, but **Auto-tweak measures it with Chat's speed test (specTest: the same prompt with and without) and turns it off
+  for that model when writing is more than 3% slower**, as part of the same Undo. Chat's own speed test still only reports
+  the result.
+- S26 check: put the 0.8B in ~/models, load Qwen3.5-4B, and look for "NOTE draft model found" in the load log and
+  `draft acceptance` in the server log. Then run Tweaks › Build › Auto-tweak, which ends with "With draft-simple,...: X tok/s,
+  without: Y tok/s" and either "Kept on" or "Turned off". Send that line.
+
 ## 1. Done today (on 300-foundation and main, CI green)
 
 - **Daily learning:** Core's Caretaker task "learn" (`LearnExport.java`) exports verified episodes to `Download/meridian-train`,
