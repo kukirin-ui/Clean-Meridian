@@ -50,6 +50,61 @@ d5999a4 (the box kills Termux differently), so it is not from this work.
 
 ---
 
+### Auto-tweak, the quick one (added 2026-11-24, 23:45 Zagreb; Alen's change: no rebuild, no build changes)
+
+Tweaks › Build › **Auto-tweak** tunes the llama.cpp that is already installed, for the model in focus
+(`apps/chat/web/autotune.js`, presets in `apps/chat/web/soc-presets.js`, test `tests/autotunetest.js`, 20 checks ok).
+- Detect (one Termux job, seconds): `getprop ro.soc.model / ro.soc.manufacturer / ro.hardware / ro.board.platform /
+  ro.product.model`, `cpuinfo_max_freq` per core (clusters), `CPU part` and `Features` from /proc/cpuinfo, MemTotal and
+  MemAvailable, `llama-server --version` (build number), `llama-server --list-devices` (Vulkan / OpenCL in this build),
+  `vulkaninfo --summary` deviceName, CPU temperature.
+- Known SoC: its preset is applied at once and checked with a tiny bench (`llama-bench -p 64 -n 16 -r 1 -o jsonl`, the
+  preset and the settings it replaces, seconds). A preset slower here (score more than 3% worse) is not kept.
+- Unknown SoC, or **Full sweep**: a short screen with the same tiny bench: the fastest cluster, the two fastest, all but the
+  little cores (each with its `-C` mask and that many threads), PocketPal's 80%-of-cores rule, and GPU `-ngl 99` and
+  half-layers CPU+GPU when the build has a GPU; then FA off/on x ubatch 128/256/512 (64 too on Xclipse) on the winner; the
+  top 3 are confirmed with `-r 3`. It must beat the current settings by 3% or nothing changes. About 15 tiny runs.
+- Waits up to 90 s for the CPU to be at or below 42 C before measuring; after every run it reads the big core's
+  `scaling_max_freq` against `cpuinfo_max_freq` and marks the run **throttled** when it was cut (a throttled run does not win
+  when an unthrottled one exists). Clocks are only read, never written (a test checks the scripts).
+- Stop at any time (ends the Termux job and `pkill -x llama-bench`, nothing changed). The result goes into the model's
+  Tweaks (backend, ngl, threads, `-C` mask, ubatch, FA; GPU env such as `GGML_VK_DISABLE_COOPMAT` through Drivers) with
+  **Undo** (the earlier tune and env are kept). KV cache type is never lowered (quality); context only ever grows, to the
+  largest that fits 85% of free RAM by Chat's own Fit estimate (the same idea as llama-server `--fit`).
+- Not swept, on purpose: `-tb` (Tweaks' existing thread sweep does it), `-Cb` (llama-bench has no `-Cb`, so a prompt mask
+  cannot be measured there), KV type, SME cap, poll.
+- Score: 800/pp + 256/tg seconds per typical turn (this file, section 6).
+
+Preset table, every value from a source or a stated rule; values without public numbers stay Chat's default and come
+from the sweep (sources read 2026-11-24):
+
+| SoC (match) | Preset | Source |
+|---|---|---|
+| Exynos 2600, Xclipse 960 (GPU name) | CPU+GPU `-ngl 40`, 3 threads `-C 0x1C0` (~932 pp / 47 tg; full Vulkan `-ngl 99 -t 2` 45-48 tg; all 10 cores 21.9 tg) | Alen's S26, https://jonathansblog.co.uk/running-local-llms-on-android-with-llama-cpp-in-termux |
+| Exynos 2500, s5e9955 / Xclipse 950 | GPU `-ngl 99` by rule (same Xclipse family); threads, mask, ubatch from the sweep | rule from the 2400 and 2600 rows |
+| Exynos 2400, s5e9945 / Xclipse 940 | GPU `-ngl 99`, 4 threads; ubatch 64 only on builds before b10829 (32 KiB shared memory bug) | https://github.com/ggml-org/llama.cpp/pull/28531, https://github.com/ggml-org/llama.cpp/issues/7351 |
+| Snapdragon 8 Elite, SM8750 / Adreno 830 | OpenCL build: `-ngl 99`, 4 threads `-C 0xf`, f16 KV, FA off; CPU only: 6 threads `-C 0x3f` | https://github.com/ggml-org/llama.cpp/discussions/23736 |
+| Snapdragon 8 Gen 3, SM8650 / Adreno 750 | CPU (generic OpenCL slower), ubatch 256, f16 KV; 6 threads = performance cores (Ollama's rule) | https://github.com/Ishabdullah/OpenCL-S24-Ultra, https://github.com/ollama/ollama/pull/6264 |
+| Snapdragon 8 Gen 2, SM8550 / Adreno 740 | CPU, 4 threads, FA off | https://huggingface.co/datasets/vovaxa44/snapdragon778g-llama-cpp-opencl-bench |
+| Snapdragon 778G / 778G+ (Honor 70), SM7325 / Adreno 642L | CPU, 4 threads, FA off (778G measured; 778G+ is the same design at higher clocks) | same dataset |
+| Snapdragon 7s Gen 3, SM7635 / Adreno 810 | OpenCL `-ngl 99` (Adreno 810 supported); the rest from the sweep | https://github.com/ggml-org/llama.cpp/blob/master/docs/backend/OPENCL.md |
+| Dimensity 9400, MT6991 / Immortalis-G925 | GPU `-ngl 99`, `GGML_VK_DISABLE_COOPMAT=1` (prompt faster without coopmat) | https://tokatlas.github.io/hardware/dimensity-9400/, https://github.com/ggml-org/llama.cpp/discussions/10879 |
+| Dimensity 9300, MT6989 / Immortalis-G720 | GPU `-ngl 99` (67.8 vs 3.1 t/s CPU) | https://github.com/greyoak111/cccodroid-components/issues/47 |
+| Tensor G3, zuma | CPU, 5 threads `-C 0x1f0` (cores 4-8; Mali Vulkan 3-8x slower) | https://www.reddit.com/r/LocalLLM/comments/1x5e2mf/research_gemma_4_e2b_on_a_pixel_8_pro_tensor_g3/ |
+| Tensor G4, zumapro | nothing public to start from: the short sweep | (none found) |
+
+Method sources: llama-bench README (`-o jsonl`, `-C`, `-fa on|off|auto`, comma lists; MIT),
+https://github.com/ggml-org/llama.cpp/tree/master/tools/llama-bench; thread rules Ollama (performance cores, PR #6264) and
+PocketPal (`src/utils/deviceCapabilities.ts`, 80% of cores above 4); ChatterUI defaults (ctx 4096, 4 threads, batch 512) for
+comparison. `GGML_OPENCL_ADRENO_XMEM_GEMM` (+5% in the 8 Elite thread) is on by default on Adreno in current llama.cpp, so
+it is not set. Unverified: the SoC id strings for Exynos 2600 (matched by its GPU name instead), Tensor (zuma/zumapro) and
+Dimensity (MT6989/MT6991); a wrong id only means the short sweep runs instead.
+
+S26 check for Auto-tweak: Tweaks › Build › Auto-tweak with a model ticked. Expected: "This phone: SM-S94x · ... · Samsung
+Xclipse 960 · preset Exynos 2600", seconds later "Applied ... CPU+GPU ngl 40 · 3 threads · -C 0x1c0". Load the model and
+compare speed with Undo. Then Full sweep once (a few minutes) and send the "Measured" table. If the SoC line is empty or
+says no preset, send `getprop ro.soc.model; getprop ro.hardware; vulkaninfo --summary | grep deviceName`.
+
 ## 1. Done today (on 300-foundation and main, CI green)
 
 - **Daily learning:** Core's Caretaker task "learn" (`LearnExport.java`) exports verified episodes to `Download/meridian-train`,
@@ -141,7 +196,7 @@ with an on/off speed test that never switches off by itself, fitEstimate countin
   rebuild with `-DGGML_VULKAN=OFF`, then `-DGGML_OPENMP=OFF`.
 - `--poll` has no effect in OpenMP builds (default); `sweepRun`/`benchScript` ignore taskset, `-tb`, `-ub`, `-ctk`.
 
-## 6. Not started: Auto build / auto-tune (owner wants "the strongest build system")
+## 6. Deferred by Alen (2026-11-24): the long Auto build with build variants. The quick Auto-tweak of the installed build is done (section 0)
 
 Spec (research done, nothing built): new `apps/chat/web/autotune.js` + window (`xsheet="tune"`), button on Build page.
 - Detect: clusters (related_cpus, max MHz), /proc/cpuinfo features (dotprod, i8mm, sve2, sme2), SME units, GPU, model, commit.
