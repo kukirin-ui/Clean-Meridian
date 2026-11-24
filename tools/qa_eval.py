@@ -242,6 +242,8 @@ def card_for(it):
 
 # --------------------------------------------------------------------------------------------- the judge, tested first
 CALIB = "judge-calibration.json"
+def calib_name(jcfg):   # a judge without thinking keeps its own test: one does not overwrite the other
+    return CALIB if getattr(jcfg, "think", True) else CALIB.replace(".json", "-nothink.json")
 JUDGE_V = 2   # 2: the judge quotes its evidence and the code checks it; a test of another version is done again
 def calibrate(a, jcfg, items):
     """the judge is used only after it passes this: on verified answers the code's words missed (they must pass: 80%; its yes
@@ -273,7 +275,7 @@ def calibrate(a, jcfg, items):
            "failures": [r for r in res if (r["set"] == "verified") != r["passed"]][:80]}
     out["ok"] = out["verified_pass"] >= a.calib_pass and out["wrong_pass"] <= a.calib_false and out["other_pass"] <= a.calib_false
     os.makedirs(a.out, exist_ok=True)
-    json.dump(out, open(os.path.join(a.out, CALIB), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    json.dump(out, open(os.path.join(a.out, calib_name(jcfg)), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print("judge test: verified answers passed %.0f%% (need %.0f%%), wrong answers passed %.0f%%, other answers passed %.0f%% (need at most %.0f%%): %s" % (
         100 * out["verified_pass"], 100 * a.calib_pass, 100 * out["wrong_pass"], 100 * out["other_pass"], 100 * a.calib_false,
         "the judge is used" if out["ok"] else "NOT trusted, grading stays code only"), flush=True)
@@ -465,7 +467,7 @@ def main():
     t0 = time.time()
     a.calib_res = None
     if jcfg:   # the judge grades only after it passed its test on this item set (kept in <out>, done once per judge)
-        cp = os.path.join(a.out, CALIB)
+        cp = os.path.join(a.out, calib_name(jcfg))
         old = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else None
         if old and old.get("judge") == jcfg.model and old.get("think") == jcfg.think and old.get("v") == JUDGE_V and old.get("n", {}).get("verified"):
             # the stored test's rates against today's bar (--calib-pass, --calib-false): a new bar needs no new test
@@ -477,7 +479,9 @@ def main():
                 100 * a.calib_false, "the judge is used" if old["ok"] else "NOT trusted, grading stays code only"), flush=True)
         else:
             a.calib_res = calibrate(a, jcfg, [it for f in files for it in load(os.path.expanduser(f))])
-        if not a.calib_res.get("ok"): jcfg = None
+        if not a.calib_res.get("ok"):
+            if a.regrade: sys.exit("the judge did not pass its test: nothing graded again (the stored grades stay as they are)")
+            jcfg = None
     if a.files_at_once > 1:   # several files at once: the API is busy while one file's last answers are still out
         import concurrent.futures as cf
         with cf.ThreadPoolExecutor(max_workers=a.files_at_once) as ex:
