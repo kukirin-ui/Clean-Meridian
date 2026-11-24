@@ -123,10 +123,10 @@ def shell(a):
         card, qs = it.get("card") or {}, [it["question"]] + list(it.get("also_asked") or [])[:1]
         meta = dict(id=it["id"], branch=it.get("branch"), card_id=it.get("card_id") or "", source="verified")
         steps, check = steps_of(card), (card.get("verify") or "").strip()
-        if FAIL.search(it["question"]):
+        if it.get("slot") == "fixer-shell" or (not it.get("slot") and FAIL.search(it["question"])):   # a gap item names its slot
             ans = it["answer"].strip() + ("\n\nFix:\n" + steps if steps else "") + ("\nCheck: " + check if check else "")
             for q in qs: fixer.append(row(q, ans, "fixer-shell", **meta))
-        if it.get("kind") == "howto" and steps:
+        if steps and (it.get("slot") == "worker-shell" or (not it.get("slot") and it.get("kind") == "howto")):
             ans = steps + ("\nCheck: " + check if check else "") + "\n\n" + it["answer"].strip()
             for q in qs: worker.append(row("Do this with commands and check the result: " + q, ans, "worker-shell", **meta))
     n_items = len(fixer)
@@ -255,7 +255,8 @@ def subjects(a):
         else:
             rx = re.compile(SUBJECT[slot], re.I)
             for it in items:
-                if not rx.search(" ".join([it["question"]] + list(it.get("also_asked") or []))): continue
+                if it.get("slot") and it["slot"] != slot: continue        # a gap item trains the slot it names
+                if it.get("slot") != slot and not rx.search(" ".join([it["question"]] + list(it.get("also_asked") or []))): continue
                 for q in [it["question"]] + list(it.get("also_asked") or [])[:2]:
                     put(q, item_answer(it), id=it["id"], branch=it.get("branch"), card_id=it.get("card_id") or "", source="verified")
             for c in cards:

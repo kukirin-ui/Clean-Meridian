@@ -1,0 +1,283 @@
+My script hangs after "It appears that directory '~/storage' already exists". How do I avoid it?
+termux-setup-storage hangs in script
+termux-setup-storage shows no dialog because I denied it before. How do I allow storage now?
+Termux permission denied storage
+My keyboard's Esc key acts as Android Back in Termux, so I can't leave Vim insert mode. What do I press?
+Esc acts as Back button in Termux
+CMake says Could not create named generator Ninja. What's missing?
+cmake ninja generator termux
+How do I stop Termux jobs from being killed with signal 9?
+termux signal 9 fix
+pkg install says Unable to locate package. How do I fix it?
+termux unable to locate package
+The Windows installer doesn't see the internal drive on a Dell Latitude E5470. What do I change?
+E5470 no drives found windows setup
+Which adb shell command revokes a single permission from an installed app?
+adb revoke permission command
+On my OnePlus 13 with ColorOS 17, adb reboot bootloader shows FASTBOOT for a moment and then reboots, but adb reboot fastboot works. Is my phone broken?
+fastboot reboot bootloader fails after ColorOS 17
+Why can't I write WHERE COUNT(*) >= 10?
+aggregate in WHERE error
+In Termux, pkg install opencv-python says 'Unable to locate package'. Why?
+termux opencv install
+Why does a bash snippet often fail in fish, and where is bash in Termux?
+fish not POSIX
+Termux exits immediately or shows CANNOT LINK EXECUTABLE after an update. How do I fix it?
+termux CANNOT LINK EXECUTABLE
+What produces the 'CANNOT LINK EXECUTABLE' error on Android/Termux?
+CANNOT LINK EXECUTABLE meaning
+From which Android version can I revoke an app's permission to post notifications?
+POST_NOTIFICATIONS android 13
+What is the pm command to revoke a permission from an app?
+pm revoke syntax
+What exit status does timeout return when the command times out?
+timeout exit code 124
+A command ignores timeout's signal and keeps running. What option helps?
+timeout -k
+The Windows 11 Power mode can't be changed. Why?
+power mode greyed out
+Why is a desktop program missing from the background-apps settings?
+desktop app background setting
+How do I find the error behind a crash in Event Viewer?
+event viewer crash
+Should I unplug USB drives when Windows Update fails?
+disconnect external devices windows update
+Why does ssh refuse a changed host key?
+host key verification failed meaning
+What to try first when Odin won't see a phone after an interrupted flash?
+odin added not showing
+Why does am start -W hang with a long-lived helper?
+adb wait for launch complete
+How do I grant Private DNS Toggle its permission via ADB?
+privatednstoggle adb
+How do I revoke a permission granted via ADB?
+adb pm revoke
+Why does fingerprint fail after a clean flash?
+fingerprint calibration lost
+Why won't my micro1 application submit?
+micro1 please answer all questions
+What permission must an app have to run Termux commands?
+termux RUN_COMMAND permission
+How do I add a game Meridian doesn't detect?
+meridian gaming add any app
+How do I repair a broken vulkaninfo in Termux?
+vulkaninfo cannot link executable
+NullCloud is super slow or doesn't answer with a local model. What should I do?
+NullCloud slow local model
+My phone won't install the meridian-*-unsigned.apk files from the build zip. What now?
+meridian unsigned apk install error
+Meridian's model speed test won't start. How do I fix it?
+no models to test meridian
+My Meridian model asks me to paste a card and quotes recipes/ or proven-index.tsv. Doesn't it have the library?
+model quotes old paths proven-index.tsv
+The Meridian model said "saved" but the card isn't in my library. Why?
+model said saved but nothing saved
+How do I install an APK from the Meridian GitHub build when Android refuses it?
+how to sign an APK from the GitHub build
+Why does git refuse to pull a .bundle file into my repository?
+git bundle pull refused
+How do I give Meridian Core permission to run Termux commands?
+grant Run commands in Termux environment permission
+find / in Termux floods my screen with Permission denied. What should I do?
+locate file termux android
+pkg install in Termux fails with unmet dependencies. What do I run?
+unmet dependencies after pkg install
+pkg update in Termux keeps failing on a mirror. How do I switch mirrors?
+termux change mirror
+dpkg -i package.deb in Termux says missing dependencies. How do I finish it?
+dpkg -i package.deb missing dependencies termux
+I used termux-wake-lock and tmux but Android still killed my Termux job. Shouldn't they prevent that?
+Termux wake lock not working
+ssh to my phone's Termux is refused on the normal port. Why?
+sshd port 8022 termux
+termux-share hangs. How do I send a file from Termux to another app?
+how to send a file from Termux to another Android app
+How do I fix a script that fails with 'No such file or directory' in Termux?
+termux bad interpreter no such file
+Why does Termux say 'No such file or directory' when ls shows the file is there?
+file exists but No such file or directory termux
+A compiled binary I copied into Termux gives 'No such file or directory'. What do I check?
+downloaded linux binary not working termux
+How do I fix 'Permission denied' when running ./script.sh in Termux?
+termux ./script.sh permission denied
+Termux shows [Process completed (signal 9)] on Android 12. What do I do?
+termux signal 9 android 12
+Why does Termux Failsafe mode get around a broken ~/.bashrc?
+what is termux failsafe session
+pkg install fails with 'E: Unable to locate package'. How do I fix it?
+E: Unable to locate package termux
+Why can't I join a Wi-Fi network from Termux with iw or wpa_supplicant?
+iw not working termux
+Why can't Termux see my Downloads or DCIM folders?
+termux cannot see downloads
+With storage permission granted, what does Android still block for Termux on shared storage?
+termux storage permission limits
+import fitz fails after installing PyMuPDF (for example No module named 'frontend'). How do I fix it?
+No module named frontend fitz
+A driver is =y in my defconfig but missing from the built kernel. How do I fix it?
+config option missing from out/.config
+dmesg shows 'Failed to get gpio 0' and the chip is never contacted. Where do I look in the driver?
+chip never contacted gpio 0
+dmesg says the second driver fails to request the same GPIO number. Why?
+driver fails to request gpio already in use
+I relocked my Pixel on official LineageOS and now it won't boot. Why?
+pixel won't boot after relock lineageos
+How do I run SFC and DISM from WinRE when normal sfc /scannow fails?
+offline sfc winre
+In WinRE sfc /scannow stops at 21% or says it cannot perform the operation. Why?
+sfc fails in winre at 21%
+llama-cli in Termux gets killed by the LMK as soon as the model loads. What do I change?
+llama-cli killed signal 9 termux
+My banking app won't run on LineageOS. What can I do?
+banking app not working lineageos
+The banking app closes immediately and the Play Integrity device verdict fails on LineageOS. Why?
+play integrity device verdict fails lineageos
+An app refuses to open because Developer options or USB debugging is on. What do I do?
+app blocks developer options on
+Steam won't let me install a Windows-only game on Linux. Which setting fixes that?
+windows only game not installable linux steam
+Why does live tcpdump capture fail in Termux but reading a .pcap works?
+tcpdump permission denied termux
+Ollama works on the host but other devices get connection refused. Why?
+ollama only localhost
+pip in Termux tries to compile numpy and fails with clang/fortran errors. Why?
+termux pip compile numpy clang error
+I only see the extra-keys row in Termux and can't type comfortably. What do I do?
+termux only extra keys row
+Why do my Termux jobs end with [Process completed (signal 9)] after the screen locks?
+termux signal 9 screen off
+My Motorola phone is stuck in a bootloop. How do I get into recovery?
+motorola bootloop recovery
+Building C code in Termux fails with fatal error: 'zlib.h' file not found. How do I fix it?
+zlib.h not found termux
+Why must I delete the CMake build folder after installing a missing library?
+cmake not finding new library
+My Termux script fails with $'\r': command not found or bad interpreter. How do I fix it?
+$'\r' command not found termux
+Why does proot-distro login fail before install?
+proot-distro login vs install
+termux-battery-status says command not found or hangs. How do I fix it?
+termux-battery-status not found
+Why does Termux show [Process completed (signal 9) - press Enter] on Android 12+?
+process completed signal 9 press enter
+Termux can't see my Download folder or /sdcard. How do I fix it?
+termux-setup-storage shows no permission dialog. What now?
+termux-setup-storage no dialog
+A command from a Linux guide (apt install ...) fails in Termux. What do I do?
+linux guide apt install termux fails
+llama.cpp says gguf_init_from_file: failed to read magic and the file is only a few KB. What happened?
+invalid magic characters gguf
+ssh says Permission denied (publickey) even though my key is in authorized_keys. Why?
+permission denied publickey authorized_keys
+adb pairing worked but adb connect says failed to connect. Why?
+adb connect refused after pair
+Why does echo "dtb-$(CONFIG_X)" print command not found?
+$( ) command not found echo
+How do I test that my check can actually fail?
+test a check with bad input
+Incremental OTA fails on my Mi 12 Pro and the system can't recognise xbl_a. Will unlocking the bootloader fix it?
+unlock bootloader fix xbl
+The penangf download bat says fastboot is not recognized. What's missing?
+fastboot not recognized bat
+Why does bash say syntax error near unexpected token `(' or const: command not found after pasting code?
+const command not found
+Why is a key in a response a leak even if the UI doesn't show it?
+hidden field secret
+My script runs export VAR=1 but the terminal doesn't see VAR afterwards. Why?
+export in script not working
+var = "hello" says command not found. Why?
+bash variable assignment spaces
+ls $file fails on "my notes.txt". How do I fix it?
+filename with spaces bash
+Typing backup.sh says command not found, but the file is right here. Why?
+script command not found current directory
+Under set -e my script stops at a command that is allowed to fail. How do I keep going?
+set -e allow failure
+This failed: A 30B+ MoE model (for example a 35B-A3B) doesn't fit in VRAM, or it runs slowly. Symptoms: OOM with -ngl 99, or a very low t/s when you use partial -ngl. Why, and what fixes it?
+This failed: Long prompts on phones/Pi cost seconds before the first token (e.g. 4K ctx at 900 t/s = 4.5s). Every turn waits the same long time before generating. Symptoms: every turn waits the same long time before generating. Why, and what fixes it?
+This failed: a small model (e.g. Gemma 3, 262,144-token vocab) decodes slowly on a weak CPU such as a Raspberry Pi 4 (Cortex-A72). Symptoms: tokens/s stays low even though the model is tiny; changing sampling settings doesn't help. Why, and what fixes it?
+This failed: Only about 1 GB of free RAM (old phone, TV stick, or a busy daily driver) and you still want a local LLM; larger GGUFs get killed by the LMK and Android starts reclaiming apps as soon as the model loads. Symptoms: Larger GGUFs get killed by the LMK; Android starts reclaiming apps as soon as the model loads. Why, and what fixes it?
+This failed: Small models freestyle tool-call / JSON output and break your parser. Symptoms: Missing braces, wrong keys, or free text where a schema was required. Why, and what fixes it?
+This failed: Passed -ngl 99 (or built with OpenCL/Vulkan) but speed looks like CPU-only; build succeeds; tok/s barely changes vs -ngl 0. Symptoms: Build succeeds; tok/s barely changes vs -ngl 0. Why, and what fixes it?
+This failed: local LLMs are slow on a phone even when you use every core. Symptoms: -t <all cores gives low t/s, and the phone heats up. Why, and what fixes it?
+This failed: A model that fits in VRAM still OOMs once context grows (e.g. 32B Q4 on a 24 GB card). Symptoms: Ollama kills the run or the process; free VRAM looks fine at load time. Why, and what fixes it?
+This failed: Running a local LLM on the phone kills the pack by late afternoon/evening. Symptoms: Battery dead by ~7pm; Settings → Battery shows the inference app (or Termux) as top drain; phone warm while "idle". Why, and what fixes it?
+This failed: A text-only GGUF ignores images; multimodal needs a matching mmproj (projector) file as well as the model. Symptoms: A text-only GGUF ignores images. Multimodal needs a matching mmproj (projector) file as well as the model. Why, and what fixes it?
+This failed: broadcasts stop arriving while the screen is off, even with a MulticastLock. Symptoms: broadcasts stop arriving while the screen is off, even with a MulticastLock. Why, and what fixes it?
+This failed: Termux won't start properly or commands fail after the Android 17 update; the session exits right away, or you get CANNOT LINK EXECUTABLE ... library "..." not found errors, usually caused by an export LD_LIBRARY_PATH=/vendor/lib64 line in ~/.bashrc left over from OpenCL setup. Symptoms: the session exits right away, or you get CANNOT LINK EXECUTABLE ... library "..." not found errors Why, and what fixes it?
+This failed: Preinstalled apps have no Uninstall button (or after debloating you broke something and need a package back) — without unlocking the bootloader. Symptoms: Can't remove YouTube/OEM junk from the launcher; or something broke after pm uninstall --user 0 / Canta and you forgot what you removed. Why, and what fixes it?
+This failed: Google Play notifications persist after disabling the Store. Symptoms: Notifications may come from Play services or dependent apps rather than the Store. Why, and what fixes it?
+This failed: APK installation from Files fails on the reported LineageOS 24.0 caprip build with INSTALL_FAILED_USER_RESTRICTED; current APKs fail even after allowing unknown sources. Symptoms: INSTALL_FAILED_USER_RESTRICTED; current APKs fail even after allowing unknown sources. Why, and what fixes it?
+This failed: An APKM contains many optional feature splits and it is unclear which are required. Symptoms: Large bundles include ML, AR and language modules not needed for basic use. Why, and what fixes it?
+This failed: You need adb shell on the same Android device without a computer; guides say pair with a PC and wireless debugging looks unreachable from Termux. Symptoms: Guides say "pair with a PC"; wireless debugging looks unreachable from Termux. Why, and what fixes it?
+This failed: You want tcpdump analysis in Termux but live capture needs CAP_NET_RAW / root. Why, and what fixes it?
+This failed: Fresh Termux Python env burns 40+ minutes on build errors after pip install --upgrade pip or pip install numpy. Symptoms: pip tries to compile numpy from source; wheels missing; clang/fortran errors; pip itself breaks. Why, and what fixes it?
+This failed: Termux soft keyboard feels ancient — no autocorrect / word predictions, hard to type. Symptoms: Only the extra-keys row; Play Store Termux build; can't type comfortably. Why, and what fixes it?
+This failed: Termux jobs die silently. Symptoms: [Process completed (signal 9)], cron stops running, or the server disappears after the screen locks. Symptoms: [Process completed (signal 9)], cron stops running, or the server disappears after the screen locks. Why, and what fixes it?
+This failed: the phone needs a major LOS upgrade, but USB is broken, so there is no sideload; the Updater app refuses a jump to a different version, and adb over USB doesn't work. Symptoms: the Updater app refuses a jump to a different version, and adb over USB doesn't work. Why, and what fixes it?
+This failed: the box only shows up as a maskrom device, and there is no loader. Why, and what fixes it?
+This failed: A big version jump on an old LOS install (LineageOS 18 to 24) on OnePlus 8 instantnoodle with GApps and no wipe. Why, and what fixes it?
+This failed: Someone is about to flash a "ROOT" tar or vbmeta tar made by somebody else. Why, and what fixes it?
+This failed: A patched image from another build bootloops, or a flash fails with "no such file". Symptoms: a patched image from another build bootloops, or a flash fails with "no such file". Why, and what fixes it?
+This failed: G0335D kernel bring-up lacks working backlight, display or touch. Symptoms: The stock-derived device needs its own backlight GPIO handling and Synaptics DT parsing fallback. Why, and what fixes it?
+This failed: The rooting instructions were for a different Kindle generation. Symptoms: The actual device is the 2012 Fire HD 7 (tate) running 7.5.1. Why, and what fixes it?
+This failed: An incompatible TWRP leaves the Redmi at a black screen or recovery bootloop. BROM enumerates, but the Windows USB backend reports NOT_SUPPORTED or the recovery cannot boot. Symptoms: BROM enumerates, but the Windows USB backend reports NOT_SUPPORTED or the recovery cannot boot. Why, and what fixes it?
+This failed: A flashed SGIN T10 stays black and USB repeatedly enumerates. Symptoms: A flashed SGIN T10 stays black and USB repeatedly enumerates. Why, and what fixes it?
+This failed: An interrupted Odin flash leaves an emergency firmware/error screen. Symptoms: The screen looks fatal, but the phone can still expose Download mode to Odin. Why, and what fixes it?
+This failed: Writing a recovery image over both boot slots prevents Android and recovery from starting; Pova 4 Pro LG8n bootloops; the reported Windows libusb backend could not complete access. Symptoms: Pova 4 Pro LG8n bootloops; the reported Windows libusb backend could not complete access. Why, and what fixes it?
+This failed: A China Mi Pad 6 is stuck in fastboot after a mismatched-region locked flash; locked bootloader prevents normal corrective flashing. Symptoms: Locked bootloader prevents normal corrective flashing. Why, and what fixes it?
+This failed: Want a locked bootloader (Play Integrity / security) while on LineageOS; official LineageOS + relock = won't boot / unusable. Symptoms: official LineageOS + relock = won't boot / unusable. Why, and what fixes it?
+This failed: Banking or payment apps refuse to start on LineageOS even though the APK came from Play Store; app closes immediately; Play Integrity device verdict fails; X/Twitter app may also refuse. Symptoms: App closes immediately; Play Integrity device verdict fails; X/Twitter app may also refuse. Why, and what fixes it?
+This failed: You are turning a cheap 4G USB modem into a Debian mini PC (OpenStick) and need a backup that can restore LTE/IMEI. Why, and what fixes it?
+This failed: The user wants to know whether their device can flash a GSI and how to do it. Why, and what fixes it?
+This failed: Motorola R8 bootloop; the phone cannot boot normally and must be gotten into recovery. Symptoms: The phone is in a bootloop and cannot boot normally; the fastboot/recovery menu must be reached manually. Why, and what fixes it?
+This failed: Open WebUI (or a phone browser/app) can't reach Ollama running on a different machine; connection refused / "Ollama version" errors; works on the host PC but not from laptop or Android. Symptoms: Connection refused / "Ollama version" errors; works on the host PC but not from laptop or Android. Why, and what fixes it?
+This failed: Plain SSH from Termux over Tailscale drops when Wi-Fi ↔ mobile switches or the phone sleeps. Symptoms: Frozen SSH sessions after network change; lost in-progress work on NAS/home PCs. Why, and what fixes it?
+This failed: location or calling misbehaves on a Galaxy with an eSIM. Why, and what fixes it?
+This failed: An otherwise working Settings screen is mirrored: back arrow on the right and right-aligned layout after Developer options changes. Symptoms: Back arrow on the right and right-aligned layout after Developer options changes. Why, and what fixes it?
+This failed: A GCam/LMC port crashes with one device XML while another XML works. Leica filter or gallery handoff crashes with the troublesome 11T config; saved selfies remain normal. Symptoms: Leica filter or gallery handoff crashes with the troublesome 11T config; saved selfies remain normal. Why, and what fixes it?
+This failed: Finance / rail / banking apps refuse to run when Developer options or USB debugging are on — and users wonder if Android 17 changes that. Symptoms: App blocks launch while adb_enabled or development_settings_enabled would have been 1; turning both off "fixes" it. Why, and what fixes it?
+This failed: Built-in Compass (or Maps heading) is offset — e.g. blue line ≠ real facing direction. Compass off by tens of degrees; worse with MagSafe case, wallet, or wrist strap attached. Symptoms: Compass off by tens of degrees; worse with MagSafe case, wallet, or wrist strap attached. Why, and what fixes it?
+This failed: You want to move WhatsApp chats to an iPhone that's already set up. Why, and what fixes it?
+This failed: Phone overheating; heat comes from sustained CPU/GPU/modem load (gaming, local AI, camera, 5G in weak signal), not from "cache loops". Why, and what fixes it?
+This failed: An ARM phone is the available host for building an older Android kernel, and desktop x86 prebuilt compilers cannot run natively on the phone. Symptoms: Desktop x86 prebuilt compilers cannot run natively on the phone. Why, and what fixes it?
+This failed: A shell-level Android helper starts but its controller hangs waiting for a finished signal. Symptoms: The helper is running while the launching app never records readiness or reconnects reliably. Why, and what fixes it?
+This failed: Termux benchmark screenshots are unreadable in posts because the on-screen keyboard covers half the image; the llama-bench table is cut off or hidden behind the keyboard. Symptoms: the llama-bench table is cut off or hidden behind the keyboard Why, and what fixes it?
+This failed: a long X thread or note tweet goes over LinkedIn's post limit; the composer won't post, or the text gets cut off; LinkedIn posts are capped at 3,000 characters. Symptoms: the composer won't post, or the text gets cut off; LinkedIn posts are capped at 3,000 characters. Why, and what fixes it?
+This failed: Text pasted into the LinkedIn post box loses its line breaks. Why, and what fixes it?
+This failed: Verify now appears after several posts in one day; the Post button is blocked and a verification prompt shows up. Symptoms: the Post button is blocked and a verification prompt shows up Why, and what fixes it?
+This failed: the micro1 application form (jobs.micro1.ai) refuses to submit. Symptoms: "Please answer all questions" even though the only empty field is one marked "skip if you replied above". Why, and what fixes it?
+This failed: Gaming, Parallel or Chat say Core is not running, or Core shows no helper, so readings, Isolate, Release RAM and High priority do nothing. Symptoms: Self-test "Core helper (ADB)" says not running; Gaming shows "needs Core"; High priority reports that only 1 of its steps was accepted. Why, and what fixes it?
+This failed: A command from Parallel, Chat or Gaming never reaches Termux. Symptoms: "Termux blocked Parallel: the Termux command permission is off", or "Connecting to Termux" never ends. Symptoms: "Termux blocked Parallel: the Termux command permission is off", or "Connecting to Termux" never ends. Why, and what fixes it?
+This failed: cd, export, functions or aliases from one Run are gone in the next Run. Symptoms: pwd prints the home folder again; a variable set before is empty. Why, and what fixes it?
+This failed: llama-server refuses a quantized KV cache without flash attention, or the build cannot use flash attention with it. Symptoms: "requires flash_attn" in the server log; Chat notes "the quantized KV cache needs flash attention; turned it on" or "flash attention did not help; started with the f16 KV cache". Why, and what fixes it?
+This failed: Game profiles show no games, or only a few. Symptoms: "Add any app" list is short; a game you play is not in Detected games. Why, and what fixes it?
+This failed: After Isolate a game asks to log in again or will not start a match. Symptoms: Login screen after Isolate; "Google Play services required". Why, and what fixes it?
+This failed: llama-server or llama-bench in Termux uses the wrong Vulkan driver or none. Symptoms: ggml_vulkan: No devices found, or GPU speed equals CPU speed. Why, and what fixes it?
+This failed: A model is routed to the wrong jobs because its size is wrong; a 1.2B model is treated as 4B. Symptoms: The model's size is wrong and its source reads "from the file size". Why, and what fixes it?
+This failed: Android blocks the command because Termux has no running process. Symptoms: "Connecting to Termux. Still waiting"; "Not allowed to start service ... app is in background". Symptoms: "Connecting to Termux. Still waiting"; "Not allowed to start service ... app is in background". Why, and what fixes it?
+This failed: NullCloud has no model loaded, or loads a second copy next to Chat's. Summary never arrives; RAM runs out when both apps use a model. Symptoms: Summary never arrives; RAM runs out when both apps use a model. Why, and what fixes it?
+This failed: You want another theme, colour or motion in a Meridian app, or a change made in one app does not show in another. Chat, Gaming, Parallel, NullCloud or Core still shows the old colour or theme; a change in one app did not reach the others. Symptoms: Chat, Gaming, Parallel, NullCloud or Core still shows the old colour or theme; a change in one app did not reach the others. Why, and what fixes it?
+This failed: Android refuses to install a new Meridian APK over the one already on the phone. Symptoms: "App not installed", "package conflicts with an existing package", or "The app is not compatible" when tapping the new APK; installing an -unsigned.apk file fails every time. Why, and what fixes it?
+This failed: The build gives five meridian-<app-<version-unsigned.apk files and they must be signed with the family key before they can be installed. Symptoms: A folder or meridian-unsigned.zip with five unsigned APKs; the phone will not install them (card M12). Why, and what fixes it?
+This failed: The animated (living) background in a Meridian app follows the phone's tilt or runs at a high frame rate, and you want it calmer or cheaper on battery. The background tilts and twists with the phone; the phone gets warm on the menu; motion is distracting. Symptoms: The background tilts and twists with the phone; the phone gets warm on the menu; motion is distracting. Why, and what fixes it?
+This failed: You are not sure which of the five Meridian apps to open for a task, or an app says another one is needed. Symptoms: "needs Core", "Meridian Core is needed", or you look for model, game or Termux tools in the wrong app. Why, and what fixes it?
+This failed: Chat, Parallel or NullCloud shows NO CARD for a question, or the card it found is marked Inbox. Symptoms: "NO CARD in your library", the model starts its reply with NO CARD, or a card badge reads "Inbox · unreviewed". Why, and what fixes it?
+This failed: You want to read a fix yourself instead of asking a model, or check what the library contains; you remember a card id (for example T16) or a topic, but not where it is. Symptoms: You remember a card id (for example T16) or a topic, but not where it is. Why, and what fixes it?
+This failed: The speed test stops at once because llama-bench is not installed, finds no model, or reports the same speed with GPU and CPU. Symptoms: "llama-bench is not installed. In Termux: pkg install llama-cpp"; no models listed; the GPU run gives CPU numbers. Why, and what fixes it?
+This failed: A Chat answer with a plan has a "Run in Parallel" button, but the plan never reaches Parallel. Toast "Meridian Core is needed to send the plan to Parallel."; Parallel shows no waiting plan. Symptoms: Toast "Meridian Core is needed to send the plan to Parallel."; Parallel shows no waiting plan. Why, and what fixes it?
+This failed: You or the model do not know where the Meridian recipe library and the learned cards are kept, or how the model gets them. Symptoms: "where is the library", "gdje je knjižnica", the model asks you to paste a card, or it quotes old paths such as recipes/ or proven-index.tsv. Why, and what fixes it?
+This failed: A model found a new fix or method in a conversation and it should be kept for next time, the same way in Chat, Parallel and NullCloud (the apps with a model); the same question is solved from scratch again, or a "learned" note was never saved. Symptoms: The same question is solved from scratch again, or a "learned" note was never saved; "zapamti ovo", "spremi to kao karticu". Why, and what fixes it?
+This failed: A job starts in one Meridian app but belongs in another, and the model should send you there instead of pretending. Symptoms: a model in NullCloud is asked to run a command, a model in Chat is asked to tune the GPU, or 'u kojoj aplikaciji to napravim'. Symptoms: A model in NullCloud is asked to run a command, a model in Chat is asked to tune the GPU, or "u kojoj aplikaciji to napravim". Why, and what fixes it?
+This failed: Right after git push, GitHub has not registered the new build yet, so "the newest build" is still the one from the commit before. A script that takes the newest build signs and installs old apps. Symptoms: The update finishes in seconds instead of minutes; the apps look the same as before; git log shows the new commit but the screens are old. Why, and what fixes it?
+This failed: The APKs that GitHub builds are unsigned. Android refuses to install an unsigned APK. Symptoms: Every APK from the meridian-unsigned download is refused by the installer, a fresh install included (for example "package appears to be invalid"). Why, and what fixes it?
+This failed: An earlier meridian-unsigned folder or zip is still in Downloads. The signing script finds it first and signs the old apps again. Symptoms: After "update" the apps did not change; the signing output shows files with an old date. Why, and what fixes it?
+This failed: The repository was created on GitHub with a README, so it already has a commit that your local history does not contain. Symptoms: ! [rejected] main - main (fetch first) or (non-fast-forward) on the very first push. Why, and what fixes it?
+This failed: Work was done somewhere that cannot push to your repository, and there is no PC to copy files with; you receive one .bundle file and need its commits in your repository in Termux. Symptoms: You receive one .bundle file and need its commits in your repository in Termux. Why, and what fixes it?
+This failed: Android refuses the request because Meridian Core does not hold Termux's permission "Run commands in Termux environment". Android drops that permission when Termux is installed after the app, or reinstalled. Symptoms: Termux did not take the job (Not allowed to start service Intent { act=com.termux.RUN_COMMAND ... } without permission com.termux.permission.RUN_COMMAND). Why, and what fixes it?
+This failed: The command asked a question (yes/no, a password, "press Enter"). The Console is not a terminal, so nobody can answer and the command waits for ever. Symptoms: The run bar stays on "Running in Termux"; the last output line is a question; other commands are refused with "still running". Why, and what fixes it?
+This failed: Shared storage is already linked. Run again, termux-setup-storage asks whether to rebuild the folder and waits for an answer. Symptoms: It appears that directory '~/storage' already exists. This script is going to rebuild its structure from scratch and then nothing. Why, and what fixes it?
+This failed: Diagnose was given a command or source code where it expected an error. It works on what a command printed when it failed. Every result reads "No known cause"; the "fix" only prints your own text back. Symptoms: Every result reads "No known cause"; the "fix" only prints your own text back. Why, and what fixes it?
+This failed: All builds carry the same version number, so the number does not tell which commit is on the phone. After an update it is unclear whether the apps changed. Symptoms: After an update it is unclear whether the apps changed. Why, and what fixes it?
+This failed: A keystore or its password inside a repository, a release zip or a chat can be copied by anyone who sees it. Whoever has the key can publish updates that Android accepts as yours. Symptoms: A .jks or .keystore file in git ls-files; a password in a script, a workflow or a commit message. Why, and what fixes it?
+This failed: A GitHub App installed with "All repositories" can read and change every repository, including private ones, and can merge without you. Symptoms: Commits or merges you did not make; an app listed under Settings Applications with access to all repositories. Why, and what fixes it?

@@ -1,0 +1,384 @@
+What does quantizing an LLM actually do?
+why quantize a model
+q4 vs f16 size
+Should I use NNAPI for a new Android on-device ML app?
+is nnapi deprecated
+android neural networks api status
+What does ONNX Runtime quantization convert a model to?
+onnx int8 quantization
+dynamic vs static quantization onnx
+If I load a Q4 GGUF with Hugging Face Transformers, it uses Q4 memory, right?
+transformers gguf memory usage
+gguf_file dequantized
+What does cmake -L do?
+cmake list cache variables
+cmake -LH
+Does echo "$SHELL" tell me which shell is running my script?
+detect current shell
+$SHELL vs current shell
+What does set -o pipefail change in bash?
+pipefail meaning
+set -euo pipefail
+Why does a bash snippet often fail in fish, and where is bash in Termux?
+fish not POSIX
+termux bash path
+What does df -h change in the output?
+df human readable
+df units
+A 4.9 GB GGUF must be copied, and df shows Avail 3.2G. How much space must I free at minimum?
+free space needed gguf
+how much to delete before copy
+What does uname -a print?
+uname all
+kernel version command
+What does an Intent-Context-Method (ICM) turn for the local model contain?
+ICM turn
+local model invents flags
+How can I check that icm-state.json is valid JSON before loading it?
+validate json file command line
+python -m json
+Why does a phone game's frame rate drop during a long session, and why cap FPS?
+thermal throttling phone game
+sustained performance
+How should I compare game settings for heat and FPS fairly?
+test phone game performance
+sustained fps test
+Which llama-server flags set the KV cache types, and what is the default?
+cache-type-k cache-type-v
+ctk ctv
+Chat shows the wrong size for a local model, with source 'from the file size'. How do I fix it?
+wrong model size Chat
+model routed as 4B
+If general.size_label is missing, can the size class still be determined?
+gguf missing size label
+count parameters from tensors
+Should I raise or lower --n-cpu-moe N to make an MoE model faster?
+n-cpu-moe tuning
+more layers on GPU
+How do I make llama-server skip re-processing a long system prompt every turn?
+llama-server prompt cache
+cache_prompt
+In a llama-server response, what do timings.cache_n and prompt_n mean?
+llama-server timings
+cache_n meaning
+A 4,096-token prompt is processed at 900 tokens/s. How long does prefill take without the cache?
+prefill time estimate
+prompt processing seconds
+Why can a tiny model with a huge vocabulary decode slowly on a weak CPU?
+vocab size decode speed
+output layer cost
+Qwen2.5-0.5B has hidden_size 896 and vocab_size 151,936. How many weights are in its output (embedding) matrix?
+qwen2.5 0.5b embedding size
+output layer weights count
+What does cpuinfo_max_freq report, and in what unit?
+cpufreq cpuinfo_max_freq
+max cpu frequency sysfs
+A phone gives 21.9 t/s with -t 10 on the CPU and 46 t/s with -ngl 99 -t 2. What is the speedup?
+gpu vs cpu speedup tokens
+how much faster is -ngl 99
+How do I stop Ollama from running out of memory on long context?
+Ollama OOM long context
+Ollama KV cache too large
+How much memory does Ollama's q8_0 K/V cache use compared with f16?
+OLLAMA_KV_CACHE_TYPE q8_0 memory
+ollama kv cache q4_0
+How can I tell whether an Ollama model spilled to the CPU?
+ollama ps processor
+ollama model on GPU or CPU
+Why does a held wake lock drain an Android phone's battery?
+wake lock battery
+termux wake lock drain
+Why does llama-bench reject -c?
+llama-bench -c error
+llama-bench prompt length
+How do I test several thread counts in one llama-bench run?
+llama-bench multiple threads
+llama-bench comma list
+How do I stop llama processes that keep running after I close the Termux window?
+kill llama-server termux
+llama still running after closing
+What does -f change in pgrep/pkill?
+pkill -f meaning
+pgrep full command line
+What does pgrep -a show?
+pgrep list full
+pgrep -a llama
+Does inference to the best explanation prove its conclusion?
+is abduction deductive
+abductive reasoning certainty
+How can I reduce quantization error?
+adc quantization noise
+more bits less error
+What file format do I use to run an LLM locally with llama.cpp?
+gguf file
+run llm on laptop
+Why does my Transformers model stop mid-sentence, and how do I fix it?
+max_new_tokens
+llm output cut off
+How do I make a Transformers model give the same output every time?
+greedy decoding
+do_sample false
+How can I make an AI model use less memory?
+model quantization
+int8 model
+A 2-billion-parameter model's weights are converted from float32 to int8. Roughly how much memory do the weights need now?
+model size int8
+quantization memory calculation
+Who developed the GGUF model format?
+gguf origin
+llama.cpp author
+How do I reduce the risk of prompt injection in an app that uses an LLM?
+prompt injection defense
+secure llm app
+What is indirect prompt injection?
+prompt injection types
+hidden prompt in website
+What is 'excessive agency' in an LLM application?
+llm agent risk
+owasp llm06
+What is an AI hallucination?
+llm hallucination
+why chatbots make things up
+My phone works fine. Is it OK to keep ignoring update prompts?
+should i update my phone
+ignore software updates
+How do I pick a transformer to step 230 V down to a lower voltage?
+transformer turns ratio
+step-down transformer how
+Why does JSON.parse throw a SyntaxError?
+json.parse unexpected token
+invalid json error javascript
+How do I quantize a Hugging Face model for llama.cpp?
+make a q4 gguf from safetensors
+llama-quantize steps
+How do I build llama.cpp with Vulkan GPU support?
+llama.cpp vulkan build
+cmake flag vulkan llama.cpp
+Which llama-server endpoint do I use with an OpenAI client?
+llama.cpp server openai compatible
+llama-server chat completions url
+How do I build llama.cpp inside Termux on Android?
+llama.cpp termux install packages
+run llama.cpp on phone termux
+How do I protect a cookie-based web app from CSRF?
+csrf token how to
+synchronizer token pattern
+What is galvanic isolation and how do phone chargers and transformers protect users from mains voltage?
+what is electrical isolation
+why chargers have transformers
+The Meridian speed test shows the same speed on GPU as on CPU. How do I check it really used the GPU?
+speed test shows CPU numbers for GPU
+llama-bench GPU layers
+Why does termux-setup-storage ask to rebuild ~/storage when storage already works?
+termux-setup-storage asks to rebuild ~/storage
+~/storage already exists rebuild prompt Termux
+How do I send a Bearer token with an API request?
+where does the bearer token go in an http request
+how to send an API token with curl
+Why does my API key show up in the web server access logs when I call the API with ?api_key=...?
+api token leaked in server logs
+is it bad to pass api_key in the url
+How do I send a POST request with a JSON body using curl?
+curl post json example
+send json with curl and a bearer token
+If I can't randomize, which methods can estimate a causal effect?
+quasi-experimental methods
+causal inference without an experiment
+How do I verify a downloaded model or app file has not been tampered with?
+verify app download checksum
+how to verify SHA256 of model file
+What is a foundation model, and how does it differ from a fine-tuned model?
+foundation model vs fine-tuned model
+pre-trained vs fine-tuned model
+What do parameter-efficient fine-tuning methods such as LoRA change in a model?
+what is LoRA fine-tuning
+PEFT vs full fine-tuning
+How can I tell from a Hugging Face model card which model a fine-tuned model was built from?
+find base model of a fine-tuned model
+base_model field model card
+What is retrieval-augmented generation and why does it matter for local models on a phone?
+What is RAG and how does it work?
+How does RAG help on-device models?
+How do I set up a simple RAG pipeline for a local model?
+build RAG on device
+local vector store RAG steps
+Is it safe to load a .bin or .pt model file from an unknown uploader if I only use it locally?
+pickle model files security
+can a model file run code
+What should I check for a downloaded model besides the model card?
+verify model weights
+model weights checksum
+What is prompt injection?
+prompt injection attack meaning
+can text in a file manipulate an AI model
+How does a standard AC-to-DC power supply move energy across its isolation barrier?
+how energy crosses isolation
+transformer isolation charger
+How do I check whether this llama.cpp checkout supports a Vulkan build option before using it?
+GGML_VULKAN option
+list cmake options llama.cpp
+What is the documented CMake command for a Vulkan build of llama.cpp?
+build llama.cpp vulkan
+cmake vulkan llama
+How do I check free space before copying a big GGUF or building llama.cpp?
+No space left on device
+df -h before build
+Which llama.cpp option prints the version and build info?
+llama-server version
+llama.cpp build number
+How do I list the flags a llama.cpp binary actually supports?
+llama-server help
+discover llama flags
+Why does llama.cpp refuse a q8_0 or q4_0 KV cache unless flash attention is on?
+requires flash_attn
+quantized KV cache flash attention
+What values does llama-server's -fa / --flash-attn take, and what is the default?
+flash attention flag llama.cpp
+-fa on off auto
+How do I fit a 30B+ MoE model on a small GPU with llama.cpp?
+n-cpu-moe
+MoE offload experts CPU
+Can grammar-constrained sampling slow generation?
+gbnf performance
+grammar slow llama.cpp
+What is GBNF?
+GGML BNF
+llama.cpp grammar format
+How do I confirm llama.cpp actually offloaded layers to the GPU?
+llama.cpp not using GPU
+check GPU layers offloaded
+Do older Adreno 6xx phone GPUs work with llama.cpp's OpenCL backend?
+Adreno 650 llama.cpp opencl
+A6x OpenCL support
+How do I pin llama.cpp threads to the fast cores on a big.LITTLE phone?
+llama.cpp cpu mask
+which cores are fast android
+How do I stop local LLM inference from draining my phone battery by evening?
+Termux llama.cpp battery drain
+local LLM phone battery
+Which llama.cpp flag sets the context size?
+llama.cpp context length flag
+-c ctx-size
+How do I run a MoE model in llama.cpp with attention on the GPU and the experts on the CPU?
+llama.cpp -ot exps=CPU
+MoE experts CPU Termux
+My llama.cpp build doesn't know -ot. Will --n-cpu-moe work instead?
+unknown argument -ot
+n-cpu-moe not recognized
+What does --override-tensor (-ot) do in llama.cpp?
+llama.cpp override tensor buffer
+-ot syntax
+What does a yellow UAC prompt mean?
+uac prompt color
+uac yellow vs gray
+Do child processes of an elevated program also run elevated?
+uac child process token
+elevated cmd child processes
+Why do admin accounts still get UAC prompts?
+uac administrator two tokens
+why does admin need to approve uac
+Is it safe to set UAC to never prompt admins?
+uac never notify
+elevate without prompting
+How is the Meridian ADB helper launched and protected?
+meridian helper app_process
+adb shell helper token
+Do I need to reindex after changing the Open WebUI embedding model?
+open webui change embedding model
+open webui reindex
+How do I get bge-m3 in Ollama?
+ollama bge-m3
+multilingual embedding ollama
+Where is the embedding model set in Open WebUI?
+open webui rag settings
+open webui documents settings
+Why don't scanned PDFs show up in Open WebUI answers?
+open webui scanned pdf empty
+rag scanned pdf
+What to do when LinkedIn asks for verification after several posts?
+linkedin posting limit
+linkedin verification prompt posting
+Why does LinkedIn show a verification prompt?
+linkedin daily limit
+linkedin too many posts
+How is the Core helper launched and secured?
+meridian core app_process
+core helper token
+Where do I pick Meridian Chat's Vulkan driver?
+meridian vulkan turnip
+vk_icd meridian
+How does the Vulkan loader get pointed at a driver?
+VK_DRIVER_FILES
+VK_ICD_FILENAMES deprecated
+How do I repair a broken vulkaninfo in Termux?
+vulkaninfo cannot link executable
+termux vulkan repair
+In which Meridian app do I find the Vulkan driver pick and the model speed test?
+meridian vulkan driver setting
+where is the speed test meridian
+During pkg upgrade dpkg asks about a modified configuration file. What should I press?
+dpkg configuration file prompt during pkg upgrade
+keep or install package maintainer's version termux
+How do I run a local LLM in Termux with about 1 GB of free RAM?
+llama.cpp termux 1gb ram
+small gguf model termux
+llama-cli in Termux gets killed by the LMK as soon as the model loads. What do I change?
+llama-cli killed signal 9 termux
+LMK kills llama.cpp android
+Which /proc/meminfo value tells me if a GGUF model will fit, and why?
+MemAvailable llama.cpp
+how much ram for gguf android
+How do I let Open WebUI on another machine reach Ollama on my PC?
+ollama remote access open webui
+ollama connection refused from laptop
+Ollama works on the host but other devices get connection refused. Why?
+ollama only localhost
+ollama refused other devices
+How do I reach Ollama from my phone over the internet or flaky Wi-Fi?
+ollama tailscale magicdns
+ollama from android remote
+How do I describe a screenshot locally in Termux with a vision model?
+llama.cpp vision termux
+llama-mtmd-cli android
+My GGUF model ignores images. Why?
+gguf ignores image
+mmproj missing llama.cpp
+What flag keeps the vision projector on the CPU if the GPU backend misbehaves?
+no-mmproj-offload
+mmproj cpu llama.cpp
+No 'Allow USB debugging' prompt appears. What do I try?
+no allow usb debugging prompt
+adb prompt not showing
+llama.cpp says gguf_init_from_file: failed to read magic and the file is only a few KB. What happened?
+invalid magic characters gguf
+failed to read magic llama.cpp
+Which curl option resumes a cut .gguf download?
+curl resume download
+continue partial download curl
+Why does bash say syntax error near unexpected token `(' or const: command not found after pasting code?
+const command not found
+#include command not found
+llama-server says address already in use. How do I fix it?
+llama-server port busy
+address already in use 8080
+How do I kill the old llama-server by name?
+pkill llama-server
+kill process by name termux
+How do I run a big MoE model (e.g. 35B-A3B) on a small GPU with llama.cpp without OOM or slow t/s?
+How do I make llama-server reuse the prompt cache and skip prefill on repeated prompts?
+Why is my small model (Gemma 3, 262K vocab) slow to decode on a Raspberry Pi 4?
+How do I run a local LLM in Termux with only about 1 GB free RAM?
+local LLMs are slow on a phone even when you use every core.
+How do I stop Ollama from OOMing on long context using Flash Attention and q8 KV cache?
+How do I describe screenshots locally on Android with a vision model in Termux (llama.cpp mtmd)?
+How do I let Open WebUI (or a phone browser/app) reach Ollama running on another PC?
+How do I crop a Termux screenshot so the keyboard does not cover the output?
+How do I fix LinkedIn's daily posting limit that blocks the Post button and shows a verification prompt?
+Why does llama-server say "requires flash_attn" when the KV cache is q8_0 or q4_0, and what does Chat do about it?
+Which Vulkan driver does Termux llama-server use, and how do I pick the right one?
+How do I fix Chat's model speed test not starting or showing no GPU speed?
+How many quantization levels does an 8-bit A/D converter have?
+How do language models split text into tokens?
+Two int8 values are both 127. What is their sum, and does it fit in int8?
+Does quantizing a model always reduce its energy use?
+What is a GGUF file?

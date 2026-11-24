@@ -1,0 +1,616 @@
+Why does bash say syntax error near unexpected token `(' or const: command not found after pasting code?
+const command not found
+#include command not found
+How do I compile and run pasted C++ in Termux?
+compile c++ termux
+clang++ termux run
+My headless Chromium test hangs on a WebGL page. How do I fix it?
+headless chrome webgl hang
+puppeteer webgl timeout
+Why are headless screenshots black on a WebGL page?
+black screenshot headless webgl
+webgl context headless
+Which Chromium switch allows SwiftShader for WebGL?
+enable unsafe swiftshader
+swiftshader flag chrome
+How do I stop the phone keyboard from correcting commands in my input field?
+disable autocorrect input
+keyboard changes commands
+The word I'm typing is underlined in red in my web input. Which attribute removes it?
+red underline input field
+remove spellcheck underline
+What does inputmode="url" do on a phone?
+inputmode url keyboard
+inputmode attribute
+How do I send a Bearer token with an API request?
+where does the bearer token go in an http request
+how to send an API token with curl
+Why does my API key show up in the web server access logs when I call the API with ?api_key=...?
+api token leaked in server logs
+is it bad to pass api_key in the url
+Is it fine to hardcode my secret API key in my mobile app or frontend JavaScript if I minify it?
+can I put my api key in the android app
+hide api key in javascript bundle
+How do HTTP requests and responses work?
+what is in an http request and response
+http request response explained
+Items got deleted by themselves after a crawler visited my site; my delete links are GET /items/5/delete. Why?
+crawler triggered my GET delete link
+why not change data with GET requests
+Which HTTP method changes only some fields of a resource, like just the role of user 42?
+http method for partial update
+put vs patch partial update
+My API client fails with 429 Too Many Requests. What should it do?
+how to handle http 429 in my client
+error 429 too many requests api fix
+Which response header tells a client how many seconds to wait after a 429 Too Many Requests?
+429 header wait time
+how long to wait after 429
+How do I send a POST request with a JSON body using curl?
+curl post json example
+send json with curl and a bearer token
+curl only gets 301 Moved Permanently instead of the page. How do I make it follow the redirect?
+curl does not follow redirects
+curl 302 found empty body
+Which curl flag prints the HTTP status line and response headers together with the body?
+curl show status code and headers
+curl include headers in output
+What is a REST API?
+rest api meaning
+how do REST APIs exchange data
+The API rejects my payload {'id': 12, 'active': true,} as invalid JSON. Isn't that valid JSON?
+json single quotes invalid
+trailing comma json error
+What kinds of values can a JSON payload contain?
+json data types
+what types does json support
+What does each part of a URL mean?
+parts of a url explained
+what is scheme host path query fragment
+How do I write a space inside a URL query parameter value?
+url encode space
+what is %20 in a url
+What is CORS, and why does my browser stop my JavaScript from reading a response from another domain?
+what is cors in simple terms
+why can't my javascript read the response from another domain
+Access to fetch at ... from origin ... has been blocked by CORS policy. How do I fix this?
+blocked by CORS policy but it works in curl
+fix cors error on fetch request
+Which HTTP method does the browser use for the preflight before a cross-origin POST with Content-Type: application/json?
+what is a cors preflight request
+why do I see an OPTIONS request before my POST
+What do HTTP headers and the Content-Type header do?
+what is the content-type header for
+difference between content-type and accept
+Why do I get 415 Unsupported Media Type when I POST JSON to an API?
+api returns 415 on json post
+server ignores my json body fields
+Which request header tells the server which response formats my client can handle?
+header to ask for json response
+what does Accept: application/json do
+What do HTTP status codes 2xx, 3xx, 4xx and 5xx mean?
+http status code classes
+what does the first digit of an http status code mean
+My API returns 401 Unauthorized. What does that mean, and how is it different from 403 Forbidden?
+401 vs 403
+what does 403 forbidden mean vs 401
+How do I check if a port is open from Termux?
+termux check port open
+test tcp port android
+nmap says a port is filtered, nc says timed out. What does that mean versus closed / Connection refused?
+nmap filtered vs closed
+nc connection refused meaning
+How do I see which ports are listening on my own Linux or Termux host?
+list listening ports linux
+ss listening sockets
+How do I check which DNS servers Windows 10/11 is using?
+windows dns server cmd
+ipconfig dns servers
+Which command shows the DNS servers in use on a systemd Linux machine?
+linux which dns server
+resolvectl status
+How do I find the devices on my home network from Termux?
+termux scan network devices
+nmap ping sweep android
+nmap -sn in Termux misses my sleeping phone and shows no MAC vendors. Why?
+nmap no mac address termux
+nmap sn missing devices
+Which Termux package provides the ip command used to find the subnet?
+termux ip addr package
+ip command termux
+How do I find which device is slowing my home network?
+which device uses bandwidth
+router traffic per device
+Why does one device uploading a backup make web pages slow for everyone?
+upload slows whole network
+bufferbloat home router
+My router has no per-device meters. How do I find the culprit?
+no traffic monitor router
+find device hogging wifi
+How do I see my saved Wi-Fi password on Android?
+android show wifi password
+share wifi qr android
+Where is Wi-Fi sharing on Samsung Galaxy phones?
+samsung wifi password
+samsung share wifi qr
+How do I flush DNS on Android?
+android clear dns cache
+android dns flush
+Chrome on Android still opens the old IP after a DNS change. How do I clear its cache?
+chrome android clear host cache
+net-internals dns android
+Why can't an app simply flush Android's DNS cache?
+android dns cache app
+flush android resolver
+How do I forget a saved Wi-Fi network on Android and join it again?
+forget wifi network android
+delete saved wifi android
+My phone won't connect to Wi-Fi after the router password changed. What do I do?
+wifi won't connect after password change
+authentication error wifi android
+What does forgetting a Wi-Fi network remove?
+what does forget network do
+forget network effect android
+How do I test if a domain resolves from Termux?
+termux nslookup
+dig example.com +short termux
+A site won't load and I suspect DNS. How do I compare against a public resolver?
+nslookup against 1.1.1.1
+test dns with another server
+What is the difference between 2.4 GHz and 5 GHz Wi-Fi?
+2.4 ghz vs 5 ghz
+which wifi band to use
+My smart plug can't see my Wi-Fi network. Why?
+smart plug won't find wifi
+iot device 5ghz only network
+Which Wi-Fi band covers longer distances through walls?
+wifi band through walls
+longer range wifi band
+What is a default gateway?
+default gateway meaning
+what is gateway ip
+I can reach local devices but no websites. Could the gateway be wrong?
+local network works internet doesn't
+wrong default gateway
+A laptop at 192.168.1.20/24 sends to 8.8.8.8. Does it go to the gateway?
+is ip outside subnet
+when is gateway used
+What is a guest Wi-Fi network?
+guest network meaning
+what does guest wifi do
+A visitor on my guest Wi-Fi can't print to my printer. Is something broken?
+guest wifi can't reach printer
+guest network blocks devices
+Should the guest network reuse the main Wi-Fi password?
+guest wifi password same
+guest network password
+My hosts entry for *.example.com doesn't work. Why?
+hosts file wildcard
+hosts file subdomain not working
+Can an unrooted Android phone edit /system/etc/hosts?
+android hosts file edit
+edit hosts without root
+What is the difference between a private and a public IP address?
+private vs public ip
+what is a private ip
+My phone shows 192.168.1.45 but a what's-my-IP site shows a different address. Why?
+phone ip differs from what is my ip
+wan ip vs lan ip
+Is 10.1.2.3 a private or public address?
+is 10.x private
+10.1.2.3 private
+What is the difference between a modem and a router?
+modem vs router
+what does a router do
+Which device converts the fibre light signal into Ethernet?
+what is an ont
+fibre modem name
+Should I plug my PC straight into the modem/ONT?
+pc directly into modem
+connect computer to ont
+What does a subnet mask like 255.255.255.0 mean?
+subnet mask meaning
+what is /24
+Two devices on the same cable can't talk, one answers nothing. What should I check?
+devices same network can't ping
+different subnet masks
+What is a Wi-Fi channel?
+wifi channel meaning
+what are wifi channels
+My Wi-Fi is slow and the neighbour's router is on the same 2.4 GHz channel 6. What do I do?
+neighbor same wifi channel
+change wifi channel slow
+How wide is a standard 2.4 GHz Wi-Fi channel?
+2.4 ghz channel width
+wifi channel mhz
+What is an IP address?
+ip address meaning
+what is ipv4
+How many bits does an IPv4 address have?
+ipv4 bits
+ipv4 address length
+Is an IP address the same as a MAC address?
+ip vs mac address
+mac address vs ip
+What does DHCP do?
+dhcp meaning
+how dhcp works
+New devices can't join my Wi-Fi though old ones work. Could DHCP be the problem?
+new devices can't connect dhcp
+dhcp pool full
+What is DNS and how does a name become an IP address?
+how dns works
+dns lookup process
+I moved my site to a new server but some people still reach the old one. Why?
+dns change not showing
+old ip after dns change
+Which DNS record type returns an IPv4 address?
+dns record ipv4
+a record meaning
+What is DNS over HTTPS (DoH)?
+doh meaning
+dns over https explained
+Which port does DNS over HTTPS use, and which does DNS over TLS use?
+doh port
+dot port 853
+Does DoH hide which sites I visit from my ISP?
+does doh hide browsing
+doh privacy limits
+What is NAT and how do many devices share one public IP?
+nat meaning
+napt explained
+Nobody from outside can connect to a server on my PC behind the router. Why?
+can't reach server behind nat
+inbound blocked by nat
+Besides IP addresses, what does NAPT track?
+napt ports
+what does pat track
+traceroute shows * * * on one hop but later hops are fine. Is the link broken?
+traceroute asterisks
+* * * traceroute meaning
+What is the Windows command for traceroute?
+windows traceroute
+tracert command
+What is port forwarding and when do I need it?
+port forwarding meaning
+when to port forward
+I added a port-forward rule but outsiders still can't connect. What could be wrong?
+port forwarding not working
+cgnat port forward
+Does port forwarding expose the device's port to the public internet?
+is port forwarding safe
+port forwarding risk
+Why is my Wi-Fi slow only in one room and how do I fix it?
+wifi slow in one room
+weak wifi bedroom
+What signal level counts as weak Wi-Fi?
+weak wifi dbm
+good wifi signal strength
+Where should I put a mesh node for a dead room?
+mesh node placement
+where to put repeater
+Android says Connected, no internet. How do I fix it?
+connected no internet android
+wifi connected but no internet
+ping 1.1.1.1 fails. Does that prove there is no internet?
+ping fails but internet works
+icmp blocked network
+llama-server says address already in use. How do I fix it?
+llama-server port busy
+address already in use 8080
+How do I kill the old llama-server by name?
+pkill llama-server
+kill process by name termux
+Why can't two servers use port 8080 at once?
+two servers same port
+why port already in use
+What is a DOI and why is it better than a URL?
+digital object identifier
+persistent identifier
+How do I tell what an HTTP status code means at a glance?
+http status code ranges
+4xx vs 5xx
+What should my app do when an API returns 429?
+429 too many requests
+api rate limit error
+How do I fix a CORS error when my web page calls another domain's API?
+access-control-allow-origin
+cors blocked request
+When should an API request use GET versus POST?
+get vs post
+http methods meaning
+What is an API?
+application programming interface
+api explained simply
+What is the difference between HTTP and HTTPS?
+what is https
+tls encryption web
+What does 'idempotent' mean for HTTP methods?
+safe http method
+is post idempotent
+Which HTTP methods can a CORS 'simple request' use?
+cors preflight
+simple request cors
+If an API returns 404, is the endpoint URL definitely wrong?
+404 api meaning
+404 vs 403
+What's the difference between HTTP 401 and 403?
+forbidden vs unauthorized
+What do HTTP 500 and 503 errors mean?
+500 internal server error
+503 service unavailable
+A library at version 2.3.7 makes an incompatible API change. What is the new major version number?
+semver breaking change bump
+next major version
+I accidentally committed an API key to a GitHub repo. What should I do first?
+leaked api key git
+remove password from git history
+My fetch() call got a 404 but went into .then, not .catch. Is fetch broken?
+fetch does not throw on 404
+fetch catch not triggered http error
+HTTP 401 vs 403, what's the difference?
+401 unauthorized vs 403 forbidden
+when to return 403
+What is a CORS preflight request?
+why does browser send OPTIONS request
+cors preflight explained
+Which HTTP methods are idempotent?
+PUT vs POST idempotency
+Where should app config like API keys live in a twelve-factor app?
+12 factor config env vars
+hardcode config or env
+What does HTTP 304 Not Modified mean?
+304 response meaning
+conditional request cache
+Which llama-server endpoint do I use with an OpenAI client?
+llama.cpp server openai compatible
+llama-server chat completions url
+Should I use NNAPI for a new Android on-device ML app?
+is nnapi deprecated
+android neural networks api status
+What is URLLC in 5G?
+ultra reliable low latency 5g
+5g urllc use cases
+What does the HSTS header do?
+strict-transport-security meaning
+force https header
+My dog stopped reacting to the doorbell, then after a few days off it reacted again. What is that called?
+conditioned response comes back after rest
+spontaneous recovery meaning
+What does port de bras mean?
+port de bras ballet
+ballet arm movements term
+How do I detect a game controller in a web game?
+gamepad api connect
+javascript controller input
+What is OpenXR?
+openxr meaning
+cross-platform vr api
+What must both phones have during a WhatsApp Android-to-iPhone transfer?
+whatsapp transfer requirements
+move to ios whatsapp wifi
+Which Termux package do I install for openssl/ssl.h, curl/curl.h, sqlite3.h or png.h?
+termux ssl.h package
+termux sqlite3.h
+What firewall posture blocks everything not explicitly allowed?
+default deny firewall
+deny by default
+What is the difference between encryption in transit and at rest?
+encryption in transit vs at rest
+data at rest encryption
+How do I know a pork roast or steak is safely cooked?
+steak safe temperature
+pork roast 145 rest time
+How many non-overlapping Wi-Fi channels are there at 2.4 GHz?
+2.4ghz channels 1 6 11
+non overlapping wifi channels
+A few huge latency spikes make my average response time look terrible. Should I report the mean or the median?
+why is median better than mean for outliers
+mean distorted by outliers
+Which apksigner verify option shows information about an APK's signing certificates?
+apksigner show certificate
+how to see who signed an APK
+Can I read a double from my robot's TCP connection with socket.readDouble()?
+read double from socket Java
+DataInputStream readDouble
+How do I copy a GitHub repository to my machine?
+git clone ssh vs https
+download a repo
+git remote add origin fails because origin already exists. What now?
+remote origin already exists
+change remote url
+How do I check whether Wi-Fi suspend optimizations are active on an Android device?
+mSuspendOptNeedsDisabled
+android wifi suspend optimization dumpsys
+Does holding a WIFI_MODE_FULL_HIGH_PERF WifiLock keep broadcasts flowing with the screen off on Android 12+?
+high perf wifi lock broadcast
+wifilock suspend optimization android 12
+How do I flush the DNS cache on Windows?
+ipconfig flushdns
+clear dns windows 11
+How do I reset all network adapters in Windows 11?
+network reset windows 11
+reset tcp ip windows
+What might I need to redo after a Network reset?
+network reset vpn
+after network reset
+Where do I check a Wi-Fi adapter's driver version and date?
+wifi driver date
+network adapter driver version
+How do I set a static IPv4 address in Windows 11?
+static ip windows 11
+manual ip settings windows
+What does Microsoft recommend for IP settings on most networks?
+dhcp vs static windows
+should I use DHCP
+A /24 network (255.255.255.0) has how many usable host addresses?
+usable hosts /24
+subnet 255.255.255.0 hosts
+How do I change a Wi-Fi network from Public to Private?
+set network private windows 11
+change network profile type
+Should I set café Wi-Fi to Private so my laptop can find printers?
+private network public wifi risk
+cafe wifi private profile
+How do I remove an old host key from known_hosts?
+ssh-keygen -R
+delete known_hosts entry
+Why does ssh refuse a changed host key?
+host key verification failed meaning
+remote host identification has changed attack
+How do I check an ssh server's host key fingerprint?
+ssh-keygen -lf
+verify ssh fingerprint on server
+How do I turn on Wi-Fi Calling on a Galaxy?
+samsung wifi calling settings
+galaxy esim wifi calling
+What inputs can Magisk patch?
+magisk patch ota zip
+magisk image url
+How do I extract one file from a remote ZIP?
+remotezip init_boot
+download single file from zip url
+Does a locked bootloader guarantee a banking app works?
+locked bootloader app still refuses
+api hooking detected
+How do I grant Private DNS Toggle its permission via ADB?
+privatednstoggle adb
+WRITE_SECURE_SETTINGS grant
+How do I get the full text of a long X post via the API?
+note_tweet x api
+x api long post text
+Which port does NullCloud's own model server use when Chat has no model loaded?
+NullCloud standalone port
+nullcloud 8083
+How do I find my phone's IP address in Termux?
+how to find my local IP address in Termux
+check IP address Termux wlan0
+Termux shows my IP as 127.0.0.1. Is that my phone's address?
+termux ip shows 127.0.0.1
+what is my phone's IP address on Wi-Fi
+How do I download a file in Termux with curl?
+download file with curl in Termux
+download file with wget on Android
+My curl download in Termux is a tiny file instead of the real release. What went wrong?
+curl -fSL -o archive.zip not working
+curl saves 0 byte file github release
+How do I ping from Termux?
+how to ping from termux
+ping not installed termux
+ping 1.1.1.1 works in Termux but ping example.com says "Name or service not known". What's wrong?
+ping example.com name or service not known termux
+termux dns not working
+How do I SSH into Termux from my PC?
+how to install openssh in termux
+how to connect to termux via ssh
+ssh to my phone's Termux is refused on the normal port. Why?
+sshd port 8022 termux
+ssh connection refused termux port 22
+How do I log into Termux SSH with a key instead of a password?
+termux ssh key authorized_keys
+passwordless ssh termux
+How do I copy a file from my PC to Termux over Wi-Fi?
+how to transfer files from Termux to a PC over Wi-Fi
+scp termux port
+How do I see Wi-Fi details like SSID and IP address from Termux?
+termux wifi info command
+get current wifi ssid in termux
+Why can't I join a Wi-Fi network from Termux with iw or wpa_supplicant?
+iw not working termux
+wpa_supplicant termux no root
+How do I start a kernel port from the phone's stock configuration?
+kernel port defconfig from stock
+extract stock kernel config
+Why start a phone kernel port from the stock configuration?
+why use stock kernel config
+guessed kernel config problems
+Is the adb connect port the same as the pairing port?
+adb pairing port vs connection port
+which port for adb connect wireless debugging
+How do I reach Ollama from my phone over the internet or flaky Wi-Fi?
+ollama tailscale magicdns
+ollama from android remote
+How do I keep my phone-to-home shell from dropping over Tailscale?
+mosh termux tailscale
+ssh drops when phone switches network
+Why does mosh + tmux survive network switches when SSH freezes?
+mosh vs ssh roaming
+why use tmux with mosh
+termux-battery-status says command not found or hangs. How do I fix it?
+termux-battery-status not found
+termux api command hangs
+Why does a termux-* API command wait forever after pkg install termux-api?
+termux api hangs
+termux-battery-status no output
+What is the serial of a wireless adb device?
+wireless adb serial
+adb -s ip port
+Which curl option resumes a cut .gguf download?
+curl resume download
+continue partial download curl
+How do I set up SSH key login from Termux?
+termux ssh key setup
+ssh-keygen termux
+ssh says Permission denied (publickey) even though my key is in authorized_keys. Why?
+permission denied publickey authorized_keys
+sshd ignores authorized_keys
+Which port does Termux's own sshd listen on?
+termux sshd port
+ssh into termux port
+How do I set up SSH key login?
+ssh key authentication setup
+ssh-copy-id
+Which SSH key file do I put on the server?
+public or private key server
+id_ed25519 vs pub
+Key login is refused although my key is in authorized_keys. What should I check?
+ssh key refused authorized_keys
+authorized_keys permissions
+The link in the message starts with https://. Is it safe?
+https link phishing
+padlock means safe
+Which part of a link shows the real site?
+read url domain
+real domain in link
+What are a firewall and least privilege?
+firewall meaning
+least privilege principle
+How should a web server firewall be set up?
+web server firewall rules
+restrict ssh by ip
+A site uses HTTPS. Does that mean its database is encrypted?
+https database encrypted
+is cloud storage end to end encrypted
+What does HTTPS guarantee when I visit a site?
+what https protects
+tls certificate purpose
+My browser shows a certificate warning on public Wi-Fi. Should I click through?
+certificate warning public wifi
+proceed anyway certificate error
+Does HTTPS protect me from a scam shop?
+https scam site
+padlock trustworthy
+How do I fix HTTP 429 Too Many Requests?
+http 429 fix
+too many requests api
+I wrote an API key into my code. How do I fix it?
+api key in source code
+hardcoded secret fix
+My API response includes a server-side key. How do I fix it?
+secret in api response
+key leaked in response
+How do I replace http: with https: in a file safely?
+sed replace text
+sed -i safe
+How do I set AdGuard Private DNS on a stock Redmi A5?
+redmi private dns adguard
+block ads dns android no root
+Does a filtering DNS like AdGuard stop all tracking?
+dns blocking privacy limits
+does adguard dns hide me
+Why does my Android app stop receiving UDP broadcasts over Wi-Fi when the screen is locked, and how do I diagnose it?
+How do I do a LineageOS major upgrade on an A/B phone with a dead USB port (e.g. Pixel 2 walleye 18.1 -> 22.2)?
+How do I stop Windows Update from installing BIOS/driver packages?
+How do I keep a phone-to-home shell rock-solid over Tailscale so SSH doesn't drop when the phone switches networks or sleeps?
+Samsung eSIM location or calls fail on Wi-Fi Calling / eSIM / location checks?
+How do I fix the crashing XML config for LMC/GCam on Xiaomi 11T?

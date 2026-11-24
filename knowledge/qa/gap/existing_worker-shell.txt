@@ -1,0 +1,627 @@
+How long does a SMART short self-test take, and how do I run it?
+smartctl -t short
+How do I see all SMART details for a drive?
+smartctl -a output
+How do I see CPU temperatures and fan speeds on Linux?
+linux check cpu temp
+How do I test RAM from inside Linux without rebooting?
+memtester usage
+How do I get readable timestamps in dmesg?
+dmesg human time
+How do I show only kernel errors in dmesg?
+dmesg errors only
+How do I list all disks and partitions on Linux?
+lsblk usage
+How do I see which driver a PCI device is using?
+lspci -k
+How do I see CPU model, cores and architecture on Linux?
+lscpu command
+How do I repair corrupted Windows system files?
+sfc scannow
+How do I run Apple Diagnostics on an Apple silicon Mac?
+apple diagnostics m1 m2
+How do I build llama.cpp inside Termux on Android?
+llama.cpp termux install packages
+Which algorithm and settings should I use to hash user passwords?
+best password hashing algorithm
+How do I protect a cookie-based web app from CSRF?
+csrf token how to
+How do I safely show user input on a web page?
+prevent xss output encoding
+What should my web app do with the session ID after a user logs in?
+session fixation prevention
+The Meridian speed test shows the same speed on GPU as on CPU. How do I check it really used the GPU?
+speed test shows CPU numbers for GPU
+Why does termux-setup-storage ask to rebuild ~/storage when storage already works?
+termux-setup-storage asks to rebuild ~/storage
+My script hangs after "It appears that directory '~/storage' already exists". How do I avoid it?
+termux-setup-storage hangs in script
+My phone keyboard has no Ctrl key. How do I save and exit nano in Termux?
+edit config file with nano on Android
+termux-setup-storage shows no dialog because I denied it before. How do I allow storage now?
+Termux permission denied storage
+How do I send Esc, F-keys and Ctrl in Termux with a Bluetooth or USB keyboard?
+termux hardware keyboard special keys
+My keyboard's Esc key acts as Android Back in Termux, so I can't leave Vim insert mode. What do I press?
+Esc acts as Back button in Termux
+How do I find the right package name to install in Termux?
+termux pkg search
+How do I move WhatsApp chats from Android to iPhone?
+whatsapp android to iphone
+My iPhone is already set up. Can I still move my WhatsApp chats from Android?
+whatsapp transfer iphone already set up
+How do I keep Termux daemons and cron running 24/7?
+termux cron keeps dying
+Which Termux package do I install for openssl/ssl.h, curl/curl.h, sqlite3.h or png.h?
+termux ssl.h package
+CMake says Could not create named generator Ninja. What's missing?
+cmake ninja generator termux
+How do I stop Termux jobs from being killed with signal 9?
+termux signal 9 fix
+pkg install says Unable to locate package. How do I fix it?
+termux unable to locate package
+Termux closes as soon as I open it. How do I fix it?
+termux crashes on launch
+The Windows installer doesn't see the internal drive on a Dell Latitude E5470. What do I change?
+E5470 no drives found windows setup
+Pixel 5 (LineageOS A17) bootloop after wrong boot.img: bootloader USB not enumerating, adb devices blank, fastboot says waiting for any device?
+Pixel 5 bootloop after flashing wrong boot.img
+How do I count rows per group and keep only groups with at least 10 rows?
+GROUP BY HAVING example
+How do I get the 20 newest published cards in branch 5.7 with only id, title and branch?
+SELECT WHERE ORDER BY LIMIT
+My query uses WHERE lower(email) = '...' and ignores the email index. What can I do?
+function on indexed column
+How do I list every user with their order count, including users with zero orders?
+count including zero SQL
+How do I safely put user input into a Python sqlite3 query?
+sqlite3 placeholders
+How do I stop llama processes that keep running after I close the Termux window?
+kill llama-server termux
+How do I check whether Wi-Fi suspend optimizations are active on an Android device?
+mSuspendOptNeedsDisabled
+Termux exits immediately or shows CANNOT LINK EXECUTABLE after an update. How do I fix it?
+termux CANNOT LINK EXECUTABLE
+How do I list apps I disabled or uninstalled for my user with ADB?
+pm list packages -u
+How do I inspect a split APK's manifest from the command line?
+aapt2 dump xmltree
+How do I boot Windows 10 or 11 into Safe Mode?
+windows 11 safe mode
+How do I change the power mode in Windows 11?
+windows 11 best performance mode
+How do I check and repair a Windows drive with chkdsk?
+chkdsk /f /r
+How do I check for driver updates on Windows 10 or 11?
+windows driver updates
+How do I add a local account on Windows 11 without a Microsoft account?
+windows 11 offline account
+How do I make a Windows 11 user an administrator?
+change account type windows 11
+How do I turn on BitLocker for the C: drive?
+enable bitlocker windows 11
+I signed in and see a black screen with a cursor. What should I try first?
+black screen after login windows
+How do I flush the DNS cache on Windows?
+ipconfig flushdns
+How do I free up drive space in Windows 11?
+windows disk full
+How do I stop a Windows 11 app from running in the background?
+windows 11 background apps
+How do I map a network drive in Windows 11?
+map network drive windows 11
+How do I pause Windows 11 updates?
+pause windows updates
+I forgot my local Windows password. How do I reset it?
+forgot local account password windows
+How do I reset all network adapters in Windows 11?
+network reset windows 11
+How do I reinstall a device driver from Device Manager?
+reinstall driver windows
+How do I set a static IPv4 address in Windows 11?
+static ip windows 11
+How do I share a folder with another PC on my home network in Windows 11?
+share folder windows 11
+How do I stop apps from starting with Windows?
+disable startup apps windows 11
+How do I find the error behind a crash in Event Viewer?
+event viewer crash
+sfc scannow dism
+How do I see kernel vs user CPU time in Task Manager?
+show kernel times task manager
+How do I change a Wi-Fi network from Public to Private?
+set network private windows 11
+Where is the Windows Update troubleshooter in Windows 11?
+run windows update troubleshooter
+Should I unplug USB drives when Windows Update fails?
+disconnect external devices windows update
+How do I clear the Windows Update cache?
+delete softwaredistribution folder
+How do I remove an old host key from known_hosts?
+ssh-keygen -R
+How do I check an ssh server's host key fingerprint?
+ssh-keygen -lf
+How do I change the Termux package mirror?
+termux-change-repo
+When do I flash GApps during a LineageOS upgrade?
+mindthegapps lineage 24
+How do I turn on Wi-Fi Calling on a Galaxy?
+samsung wifi calling settings
+How do I copy the Magisk-patched AP to my PC?
+magisk patched tar mtp corrupt
+How do I flash a Magisk-patched init_boot?
+fastboot flash init_boot magisk
+Which Bin4ry option roots a Kindle Fire HD 7 on 7.5.1?
+bin4ry root_with_restore kindle
+Where do I get the Kindle Fire ADB driver for Windows?
+kindle fire adb driver
+How do I put a MediaTek phone into BROM for mtkclient?
+mtkclient brom mode buttons
+How do I write one partition with mtkclient?
+mtk.py w recovery
+How do I cold-reset a black SGIN T10 before reflashing?
+sgin t10 battery disconnect
+What to try first when Odin won't see a phone after an interrupted flash?
+odin added not showing
+How do I read several partitions with mtkclient?
+mtk.py r multiple partitions
+How do I fix a mirrored Android Settings screen?
+back arrow on right android
+How is a locked, wrong-region Mi Pad 6 recovered?
+mi pad 6 fastboot loop locked
+How does the controller survive its own restart?
+reconnect to adb helper
+What to prepare before writing the tate bootloader?
+kindle factory cable
+How do I extract one file from a remote ZIP?
+remotezip init_boot
+How do I record the hash of init_boot.img?
+sha256sum init_boot
+How do I drop temporary root before opening a banking app?
+temporary root banking app
+How do I use ccache without symlinks?
+ccache prefix compiler
+How do I get bge-m3 in Ollama?
+ollama bge-m3
+How do I OCR a German scanned PDF?
+ocrmypdf german
+What to confirm before unlocking SM-T220/T225?
+tab a7 lite unlock prerequisites
+Where should a native Linux rootfs go on an encrypted Unisoc phone?
+linux rootfs microsd android phone
+How do I bring back the LSPosed manager launcher icon?
+lsposed icon missing
+How do I hide APatch root from a banking app?
+apatch exclude modifications
+How do I grant Private DNS Toggle its permission via ADB?
+privatednstoggle adb
+How do I revoke a permission granted via ADB?
+adb pm revoke
+How do I re-enable disabled Google services via ADB?
+adb pm enable gms
+Which partitions do I flash from the 802L UPDATE.APP?
+huawei update extractor fastboot
+How do I run Ubuntu in Termux without root?
+proot-distro ubuntu
+How do I use ADB sideload in TWRP?
+twrp adb sideload
+How do I pair the pen on LineageOS OnePlus Pad?
+oneplus pen lineage
+How do I dump all partitions with mtkclient?
+mtkclient full backup
+How do I enter BROM for mtkclient?
+mtkclient brom buttons
+How do I fix a torn volume flex on the Dell XCD35?
+zte blade volume flex torn
+Who can restore an ARB-bricked MagicPad 3?
+honor after-sales 9008
+How do I fix fingerprint after reflashing an Infinix GT 20 Pro?
+infinix fingerprint not working after flash
+How do I get the full-size image from an X post?
+twitter image original size
+How do I get the full text of a long X post via the API?
+note_tweet x api
+How do I count characters in a text file?
+wc -m
+Why does LinkedIn drop line breaks when I paste?
+linkedin paste formatting lost
+How do I check LinkedIn kept my formatting?
+linkedin preview paragraphs
+What to do when LinkedIn asks for verification after several posts?
+linkedin posting limit
+How do I confirm the LinkedIn post went out?
+linkedin post published check
+Why won't my micro1 application submit?
+micro1 please answer all questions
+Where do I get the GitHub score micro1 asks for?
+micro1 github score
+How do I start the Meridian Core helper?
+meridian core helper not running
+How do I allow external apps in Termux?
+allow-external-apps termux
+How do I reset a Parallel Console session?
+parallel reset shell
+How do I add a game Meridian doesn't detect?
+meridian gaming add any app
+How do I stop Isolate breaking game sign-in?
+meridian isolate google play services
+Where do I pick Meridian Chat's Vulkan driver?
+meridian vulkan turnip
+How do I repair a broken vulkaninfo in Termux?
+vulkaninfo cannot link executable
+Meridian says "Termux was asleep" and my command never runs. How do I fix it?
+termux asleep meridian
+How do I keep Termux awake for a long job so it does not fall asleep?
+termux wake lock long job
+NullCloud is super slow or doesn't answer with a local model. What should I do?
+NullCloud slow local model
+How do I change the theme or colour in a Meridian app?
+change theme colour motion in Meridian app
+Why does Android say "App not installed" when I update a Meridian app?
+App not installed Meridian APK
+How do I sign the unsigned Meridian APKs on my phone with Termux?
+sign five unsigned meridian apks in termux
+My phone won't install the meridian-*-unsigned.apk files from the build zip. What now?
+meridian unsigned apk install error
+How do I stop the Meridian background from moving when I tilt my phone?
+background tilts and twists with phone
+My phone gets warm on the Meridian menu. Can I make the animated background cheaper on battery?
+motion too fast battery drain
+A Meridian app says "Meridian Core is needed". What do I do?
+Meridian Core needed
+A Meridian card badge says "Inbox · unreviewed". Can I trust it?
+Inbox unreviewed card Meridian
+How should I reword my question so Meridian finds a card instead of NO CARD?
+meridian reword question to get card
+How do I open the recipe library in a Meridian app?
+search recipe library
+I remember a card id like T16 but not where it is. How do I find it?
+find recipe card by id
+Meridian's model speed test won't start. How do I fix it?
+no models to test meridian
+Run in Parallel in Meridian Chat does nothing. How do I fix it?
+Run in Parallel does nothing
+How do I get a Meridian model to save what it learned as a card?
+zapamti ovo
+How does a Meridian model send me to the right app for a job?
+u kojoj aplikaciji to napravim
+I asked Meridian Chat to tune my GPU for a game. Where should that go?
+open Gaming
+Why does my Meridian update install the previous build instead of the one I just pushed?
+update installs previous build instead of new commit
+My Meridian update finished in seconds and the apps look the same. What went wrong?
+Termux Meridian update signs old apps
+How do I install an APK from the Meridian GitHub build when Android refuses it?
+how to sign an APK from the GitHub build
+After a Meridian update the apps didn't change and the signing output shows old dates. How do I fix it?
+update did not change apps signing output old date
+How do I check that Meridian signed the new build and not an old one?
+check signed apk date meridian
+"! [rejected] main -> main (fetch first)" on my first push, but I want to keep the GitHub files. What do I run?
+git pull origin main --allow-unrelated-histories --no-edit
+GitHub only has the generated README. How do I replace it with my local repo?
+git push --force origin main
+How do I get commits from a .bundle file into my repo in Termux without a PC?
+git bundle pull in Termux
+How do I check which commits arrived after pulling a git bundle?
+git log oneline after bundle
+How do I give Meridian Core permission to run Termux commands?
+grant Run commands in Termux environment permission
+How do I check that Termux accepts commands from other apps?
+allow-external-apps termux check
+A command in Meridian's Termux Console shows "Running in Termux" and never ends. How do I fix it?
+command hangs in Termux Console
+Why does Meridian Diagnose say "No known cause" for everything?
+Diagnose says No known cause
+Diagnose only prints my own command back as the fix. What should I do?
+Diagnose only prints my own text back
+Before signing a Meridian update, how do I confirm the build of my commit has finished?
+gh run list limit 1 meridian
+How do I see which commit my Meridian build came from in Termux?
+git log shows wrong commit after update
+How do I keep my Android signing key out of my git repository?
+signing key in repository
+My .jks keystore shows up in git ls-files and was pushed. Is deleting it enough?
+keystore password leaked in git commit
+How do I check no keystore files are tracked in my repo?
+git ls-files | grep -iE "\.(jks|keystore|p12)$"
+How do I limit a GitHub App that has access to all my repositories?
+GitHub App installed with All repositories access
+What should a coding agent be allowed to do on my GitHub repos?
+coding agent github permissions
+How do I copy files between Termux and my phone's Downloads folder?
+how to access phone storage from termux
+How do I save a file from Termux into my phone's Downloads?
+copy file from termux to downloads
+How do I find my phone's IP address in Termux?
+how to find my local IP address in Termux
+How do I see my public IP from Termux?
+public WAN IP termux
+How do I make a tar.gz of a folder in Termux?
+how to make a tar.gz in Termux
+How do I download a file in Termux with curl?
+download file with curl in Termux
+What is the wget command to save a download under a chosen name in Termux?
+wget -O termux
+How do I edit and save a file with nano in Termux?
+how to edit a file in Termux
+How do I find a file by name in Termux?
+find file in termux
+find / in Termux floods my screen with Permission denied. What should I do?
+locate file termux android
+Is there a faster find in Termux that skips .git folders?
+fd termux
+pkg install in Termux fails with unmet dependencies. What do I run?
+unmet dependencies after pkg install
+pkg update in Termux keeps failing on a mirror. How do I switch mirrors?
+termux change mirror
+How do I give Termux access to my Downloads and Documents?
+how to let Termux access Downloads and Documents
+How do I check that termux-setup-storage worked?
+check termux storage links
+How do I install a .deb file in Termux?
+how to install a deb file in termux
+dpkg -i package.deb in Termux says missing dependencies. How do I finish it?
+dpkg -i package.deb missing dependencies termux
+How do I install a program in Termux?
+how to install a package in termux
+How do I check a package installed correctly in Termux?
+verify termux package installed
+How do I keep a long job running in Termux with the screen off?
+how to stop Termux from being killed in background
+How can I tell the Termux wake lock is on?
+termux wake lock held notification
+How do I stop a frozen process in Termux?
+kill process termux
+kill PID didn't stop my process in Termux. What now?
+process won't die termux
+How do I ping from Termux?
+how to ping from termux
+How do I run a command in the background in Termux?
+run command in background termux
+How do I keep a Termux command running after I switch apps or close the tab?
+tmux termux
+How do I SSH into Termux from my PC?
+how to install openssh in termux
+How do I log into Termux SSH with a key instead of a password?
+termux ssh key authorized_keys
+How do I move a file from Termux to my Android Downloads?
+how to copy files to Android Downloads from Termux
+termux-share hangs. How do I send a file from Termux to another app?
+how to send a file from Termux to another Android app
+How do I copy a file from my PC to Termux over Wi-Fi?
+how to transfer files from Termux to a PC over Wi-Fi
+During pkg upgrade dpkg asks about a modified configuration file. What should I press?
+dpkg configuration file prompt during pkg upgrade
+How do I fix a script that fails with 'No such file or directory' in Termux?
+termux bad interpreter no such file
+A compiled binary I copied into Termux gives 'No such file or directory'. What do I check?
+downloaded linux binary not working termux
+How do I fix 'Permission denied' when running ./script.sh in Termux?
+termux ./script.sh permission denied
+Termux shows [Process completed (signal 9)] on Android 12. What do I do?
+termux signal 9 android 12
+pkg install fails with 'E: Unable to locate package'. How do I fix it?
+E: Unable to locate package termux
+How do I see Wi-Fi details like SSID and IP address from Termux?
+termux wifi info command
+How do I let Termux see my phone's Downloads folder?
+termux access downloads
+How do I install PyMuPDF and what do I import?
+pip package name for pymupdf
+import fitz fails after installing PyMuPDF (for example No module named 'frontend'). How do I fix it?
+No module named frontend fitz
+A driver is =y in my defconfig but missing from the built kernel. How do I fix it?
+config option missing from out/.config
+How do I confirm a driver was actually linked into vmlinux?
+check driver in vmlinux
+dmesg shows 'Failed to get gpio 0' and the chip is never contacted. Where do I look in the driver?
+chip never contacted gpio 0
+Two touch drivers share one interrupt GPIO and the second never loads. How do I fix it?
+shared GPIO second driver fails
+After fixing the error path, what order should dmesg show?
+dmesg order gpio freed probe
+How do I start a kernel port from the phone's stock configuration?
+kernel port defconfig from stock
+How do I prove my defconfig is identical to the stock config?
+compare defconfig with stock config
+How do I relock a Pixel's bootloader while running LineageOS?
+relock bootloader lineageos pixel
+How do I use adb on the same phone from Termux without a PC?
+adb localhost termux no pc
+Guides say pair with a PC and wireless debugging looks unreachable from Termux. How do I reach it?
+wireless debugging unreachable termux
+How do I run SFC and DISM from WinRE when normal sfc /scannow fails?
+offline sfc winre
+What is the DISM command to repair Windows from WinRE?
+dism offline restorehealth
+How do I run a local LLM in Termux with about 1 GB of free RAM?
+llama.cpp termux 1gb ram
+llama-cli in Termux gets killed by the LMK as soon as the model loads. What do I change?
+llama-cli killed signal 9 termux
+My banking app won't run on LineageOS. What can I do?
+banking app not working lineageos
+An app refuses to open because Developer options or USB debugging is on. What do I do?
+app blocks developer options on
+As an app author, what should replace raw developer-flag checks?
+replace adb_enabled check
+How do I fix error 0x80070422 from Windows Update or an installer?
+0x80070422 fix
+How do I fix a 0xCE blue screen in vgk.sys when closing or updating League or Valorant?
+vgk.sys bsod 0xce
+How do I fix VIDEO_ENGINE_TIMEOUT_DETECTED (0x141) in amdkmdag.sys mid-game?
+amdkmdag.sys 0x141
+Why run the AMD Cleanup Utility before reinstalling Adrenalin?
+amd cleanup utility why
+How do I find a BSOD stop code after the fact?
+find bsod code later
+I got 'Your device ran into a problem' but didn't photograph the code. Where can I still get it?
+missed bsod code
+How do I get the driver name from a minidump?
+windbg analyze minidump
+How do I force Proton for a Windows-only Steam game or demo on Linux?
+force proton steam linux
+Steam won't let me install a Windows-only game on Linux. Which setting fixes that?
+windows only game not installable linux steam
+Windows says Secure Boot is on but Rainbow Six Siege says it's off. How do I fix it?
+siege secure boot error
+How do I check Secure Boot status from PowerShell?
+check secure boot powershell
+My PC suddenly powers off with no blue screen and Event Viewer shows Kernel-Power 41. What do I do?
+kernel-power 41 fix
+How do I make Windows show the blue screen instead of instantly rebooting?
+disable automatic restart windows
+How do I stop Windows Update from installing drivers and BIOS packages?
+exclude drivers windows update
+On Windows Home there's no gpedit. How do I exclude drivers from updates?
+ExcludeWUDriversInQualityUpdate registry
+How do I let Open WebUI on another machine reach Ollama on my PC?
+ollama remote access open webui
+How do I reach Ollama from my phone over the internet or flaky Wi-Fi?
+ollama tailscale magicdns
+My iPhone compass points the wrong way. How do I fix it?
+iphone compass wrong direction
+How do I install numpy in Termux without long build errors?
+termux numpy install
+How do I get text predictions when typing in Termux?
+termux autocorrect
+I only see the extra-keys row in Termux and can't type comfortably. What do I do?
+termux only extra keys row
+How do I keep my phone-to-home shell from dropping over Tailscale?
+mosh termux tailscale
+How do I confirm virtualization-based security is running before launching Valorant?
+check vbs running msinfo32
+How do I describe a screenshot locally in Termux with a vision model?
+llama.cpp vision termux
+What flag keeps the vision projector on the CPU if the GPU backend misbehaves?
+no-mmproj-offload
+How do I back up a UZ801/UFI 4G dongle before flashing Debian (OpenStick)?
+openstick backup before debian
+How do I fix the Windows BSOD 0xC0000221 STATUS_IMAGE_CHECKSUM_MISMATCH?
+0xC0000221 fix
+How do I check whether my phone can flash a GSI?
+can my phone run a gsi
+What do I flash before the GSI system image?
+vbmeta disable verification gsi
+My Motorola phone is stuck in a bootloop. How do I get into recovery?
+motorola bootloop recovery
+My Motorola shows an Android robot with 'No command'. What now?
+motorola no command screen
+How do I find out what's making my phone overheat?
+phone overheating cause
+Which adb commands help diagnose phone heat, and what's the caveat?
+dumpsys thermalservice
+Building C code in Termux fails with fatal error: 'zlib.h' file not found. How do I fix it?
+zlib.h not found termux
+My Termux script fails with $'\r': command not found or bad interpreter. How do I fix it?
+$'\r' command not found termux
+How do I confirm the \r is gone from my script?
+check crlf od -c
+proot-distro login debian says the distribution is not installed. What do I do?
+proot-distro not installed
+How do I check the Debian container works?
+test proot-distro debian
+termux-battery-status says command not found or hangs. How do I fix it?
+termux-battery-status not found
+How do I run a binary I downloaded to /sdcard?
+run binary from downloads termux
+CMake in Termux says No CMAKE_CXX_COMPILER could be found. How do I fix it?
+termux cmake no compiler
+How do I check that the phantom process monitor is off?
+check settings_enable_monitor_phantom_procs
+Termux can't see my Download folder or /sdcard. How do I fix it?
+termux cannot see downloads
+termux-setup-storage shows no permission dialog. What now?
+termux-setup-storage no dialog
+A command from a Linux guide (apt install ...) fails in Termux. What do I do?
+linux guide apt install termux fails
+adb devices shows my phone as unauthorized. How do I fix it?
+adb unauthorized
+No 'Allow USB debugging' prompt appears. What do I try?
+no allow usb debugging prompt
+adb says more than one device/emulator. How do I pick one?
+adb more than one device
+How do I avoid typing -s on every adb command?
+ANDROID_SERIAL
+llama.cpp says gguf_init_from_file: failed to read magic and the file is only a few KB. What happened?
+invalid magic characters gguf
+How do I set up SSH key login from Termux?
+termux ssh key setup
+ssh says Permission denied (publickey) even though my key is in authorized_keys. Why?
+permission denied publickey authorized_keys
+A command works when typed but inside sh -c "..." it says no input files. How do I fix it?
+sh -c no input files
+How do I see what value a child shell gets for a variable?
+check variable in child shell
+How do I stop a script started by cron or an app from hanging?
+cron script hangs
+How do I connect adb from Termux to the same phone?
+termux adb same phone
+adb pairing worked but adb connect says failed to connect. Why?
+adb connect refused after pair
+How do I echo a Makefile line with $(CONFIG_X) into a file without it disappearing?
+echo dollar parenthesis
+How do I know my check really passed and didn't just skip the tool?
+check passed but tool never ran
+How do I test that my check can actually fail?
+test a check with bad input
+How do I flash the Moto penangf UHA34.29-44 stock package with its download bat?
+moto penangf stock flash
+The penangf download bat says fastboot is not recognized. What's missing?
+fastboot not recognized bat
+How do I compile and run pasted C++ in Termux?
+compile c++ termux
+How do I check if a port is open from Termux?
+termux check port open
+How do I see which ports are listening on my own Linux or Termux host?
+list listening ports linux
+How do I find the devices on my home network from Termux?
+termux scan network devices
+How do I test if a domain resolves from Termux?
+termux nslookup
+I wrote an API key into my code. How do I fix it?
+api key in source code
+How do I read a secret from the environment in Python?
+python env secret
+My API response includes a server-side key. How do I fix it?
+secret in api response
+The endpoint was already live with the key. What else must I do?
+leaked key endpoint live
+How do I loop over files safely in Bash?
+bash loop over files
+for line in $(cat file.txt) splits my lines at spaces. What should I use?
+read file line by line bash
+How do I loop over the numbers 1 to 5 in Bash?
+bash numeric loop
+How do I check in Bash if a file exists?
+bash if file exists
+[ $a > $b ] created a file instead of comparing. What should I write?
+bash compare numbers
+cat file.txt > file.txt left the file empty. Why?
+redirect to same file empty
+My multi-word arguments get split apart when I pass them on with $*. What should I use?
+$* vs $@
+A variable in my function overwrote a script-wide one. How do I prevent that?
+bash local variable
+var = "hello" says command not found. Why?
+bash variable assignment spaces
+ls $file fails on "my notes.txt". How do I fix it?
+filename with spaces bash
+How do I create and run a Bash script?
+make bash script
+Typing backup.sh says command not found, but the file is right here. Why?
+script command not found current directory
+My script says bad interpreter: /bin/bash^M. What happened?
+bad interpreter ^M
+How do I replace http: with https: in a file safely?
+sed replace text
+awk '{print $1, $3}' prints whole lines from my CSV. What's wrong?
+awk csv columns
+Under set -e my script stops at a command that is allowed to fail. How do I keep going?
+set -e allow failure
+git push is rejected because the remote has work I don't have. How do I fix it?
+git push rejected fetch first
+git pull --rebase stopped with conflicts. What next?
+rebase conflict continue
+Which adb command shows a game's frame stats?
+dumpsys gfxinfo
