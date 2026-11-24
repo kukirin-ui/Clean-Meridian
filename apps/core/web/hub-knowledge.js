@@ -37,7 +37,7 @@
     libLine();
     var line = $("kline"), btn = $("kmerge"), all = $("kall"), box = $("kpairs"); if (!line || !btn || !box) return;
     var L = ML();
-    if (!L) { line.textContent = "The learned-card library is not loaded."; btn.disabled = true; if (all) all.hidden = true; box.innerHTML = ""; return; }
+    if (!L) { line.textContent = "The learned-card library is not loaded."; btn.disabled = btn.hidden = true; if (all) all.hidden = true; box.innerHTML = ""; return; }
     var cards = [], pairs = [];
     try { cards = L.all(); pairs = L.duplicates(); } catch (e) { cards = []; pairs = []; }
     var mode = ""; try { mode = L.mode(); } catch (e) { }
@@ -45,7 +45,8 @@
     line.textContent = (mode === "" ? "Core's shared store is not reachable, so this shows only Core's own copy. " : "")
       + cards.length + (cards.length === 1 ? " learned card" : " learned cards") + " (" + ver + " verified on this phone" + (bad ? ", " + bad + " marked failed" : "") + "). "
       + (pairs.length ? pairs.length + (pairs.length === 1 ? " pair looks alike." : " pairs look alike.") : "No pairs look alike.") + (note ? " " + note : "");
-    btn.disabled = !pairs.length; btn.textContent = opened && pairs.length ? "Hide" : "Merge";
+    /* 3.0.00: with nothing to merge the button is not shown (it looked tappable and did nothing); the line says why */
+    btn.disabled = btn.hidden = !pairs.length; btn.textContent = opened && pairs.length ? "Hide" : "Merge";
     if (all) { all.hidden = !(opened && pairs.length > 1); all.textContent = "Merge all " + pairs.length; }
     if (!opened || !pairs.length) { box.innerHTML = ""; return; }
     var by = {}; cards.forEach(function (c) { by[c.id] = c; });

@@ -57,6 +57,7 @@ html,body{overflow:hidden;overscroll-behavior:none}html::-webkit-scrollbar,body:
 #prefs .row{display:flex;justify-content:space-between;align-items:center;gap:10px}
 #prefs .btn{min-height:42px;border-radius:999px;border:0;padding:0 18px;background:linear-gradient(180deg,color-mix(in srgb,var(--acc,#48d8ff) 70%,#fff),var(--acc,#48d8ff));color:#0b0d14;font:inherit;font-weight:700}
 #prefs .ghost{min-height:42px;border-radius:999px;border:1px solid rgba(255,255,255,.15);padding:0 16px;background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.025));color:#eef1f8;font:inherit}
+#prefs .btn:disabled,#prefs .ghost:disabled{opacity:.4;filter:saturate(.3)}
 #prefs .muted{color:rgba(226,232,245,.66);font-size:12.5px;line-height:1.45;margin:6px 0 0}
 #st{margin-top:10px;display:grid;gap:6px}
 #st div{display:grid;grid-template-columns:18px 1fr;gap:2px 8px;font-size:12.5px;padding:8px 10px;border-radius:16px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.13)}

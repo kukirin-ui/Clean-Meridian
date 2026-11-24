@@ -82,6 +82,7 @@ const NATIVE = ({ seed, open }) => {
   await tapIn(p, "#kall"); await p.waitForTimeout(300);
   line = await p.textContent("#kline");
   ok(/Merged 3 pairs/.test(line) && /4 learned cards/.test(line) && /No pairs look alike/.test(line), "Merge all: 3 pairs joined, 4 cards left", line);
+  ok(await p.evaluate(() => { const m = document.getElementById("kmerge"); return m.hidden && getComputedStyle(m).display === "none"; }), "with no pairs left, the Merge button is not shown (it would do nothing)");
   const tombs = await p.evaluate(() => Object.values(window.__core["learned.c"]).map(r => JSON.parse(r.v)).filter(c => c.deleted).length);
   ok(tombs === 3, "Core holds 3 tombstones, so the other apps drop those cards too", tombs);
   ok(errs.length === 0, "no page errors", errs.join(" | "));
