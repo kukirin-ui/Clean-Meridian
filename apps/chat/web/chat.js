@@ -1848,15 +1848,16 @@ function startTurn(history, seat) {
     if (messages[i].role !== "user") continue;
     let text = messages[i].content;
     const tp = turnPayload;
+    /* this turn's material (cards, web results, files) rides on the new question, the same place Open WebUI puts its RAG
+       context by default (design reference only, no code taken: https://github.com/open-webui/open-webui, RAG_SYSTEM_CONTEXT
+       off, add_or_update_user_message). Everything before the new question is the same text as the last turn, so
+       llama-server reuses that prefix from its cache (cache_prompt); a separate material message gains nothing. */
+    if (tp && tp.text) text += "\n\n" + tp.text;
     if (learn) text += "\n\n(If the material above taught you something worth keeping, end your answer with one line: LESSON [branch]: the rule in one sentence.)";
     if (tp && tp.images.length && mode === "local") text += "\n\n[" + tp.images.length + " image(s) attached, but the local model cannot see images.]";
     if (tp && tp.images.length && mode !== "local") {
       messages[i] = { role: "user", content: [{ type: "text", text: text }].concat(tp.images.map(function (u) { return { type: "image_url", image_url: { url: u } }; })) };
     } else messages[i] = { role: "user", content: text };
-    /* 3.0.00: this turn's material (cards, web results, files) is its own message right before the new question, after the
-       history, so the system message and the history stay the same text from turn to turn and llama-server reuses their
-       cache (cache_prompt) instead of reading the whole chat again */
-    if (tp && tp.text) messages.splice(i, 0, { role: "user", content: "[Material for the next message: cards, results or files to use.]\n\n" + tp.text });
     break;
   }
   /* 2.4.5: fit the request to the model's real context */
@@ -2913,13 +2914,11 @@ function fitToContext(messages, m) {
   const over = m.overhead == null ? 600 : m.overhead;
   const room = Math.max(200, ctx - reply - over);
   let cut = false;
-  /* 3.0.00: the turn's material is its own message before the question; it is cut, never dropped, and only after the history */
-  const isMat = function (x) { return x && x.role === "user" && typeof x.content === "string" && x.content.indexOf("[Material for the next message") === 0; };
   while (estTok(msgChars(messages)) > room) {   /* the oldest history goes first */
-    const k = messages.findIndex(function (x, i) { return x.role !== "system" && i < messages.length - 1 && !isMat(x); });
+    const k = messages.findIndex(function (x, i) { return x.role !== "system" && i < messages.length - 1; });
     if (k < 0) break; messages.splice(k, 1); cut = true;
   }
-  const last = isMat(messages[messages.length - 2]) ? messages[messages.length - 2] : messages[messages.length - 1];
+  const last = messages[messages.length - 1];
   if (estTok(msgChars(messages)) > room && last && typeof last.content === "string") {   /* then the material attached to the message */
     const drop = Math.ceil((estTok(msgChars(messages)) - room) * 3.2) + 60;
     last.content = last.content.slice(0, Math.max(160, last.content.length - drop)) + "\n\n[Material cut to fit the model's context]"; cut = true;
