@@ -77,6 +77,8 @@ with tempfile.TemporaryDirectory() as d:
     wr = sd.jl(sd.newest(exo, "worker-shell"))
     new = [r for r in wr if str(r.get("source", "")).startswith("export:")]
     ok(len(new) == 1 and "tar -czf" in new[0]["messages"][1]["content"], "an export row that passed joins its slot once; failed, unknown and key-holding rows never", len(new))
+    ok(not sd.SECRET.search("magisk-samsung-patch-example, check-disk-health-now") and sd.SECRET.search("key: sk-abcdefghijklmnopqrstuvwx"),
+       "the key filter does not take magisk- or disk- for a key")
     # shell at the target: never more rows than the target
     shc = os.path.join(d, "shc"); sd.shell(types.SimpleNamespace(out=shc, target=50))
     ok(all(len(sd.jl(sd.newest(shc, s))) <= 50 for s in ("fixer-shell", "worker-shell")), "shell slots stop at the target")
