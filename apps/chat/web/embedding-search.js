@@ -26,7 +26,14 @@
       .catch(function () { state.ready = false; state.index = false; state.embedding = false; state.reason = "Search services offline"; apply(); return state; });
   }
   W.MeridianEmbeddingSearch = { enabled: function () { return enabled; }, setEnabled: setEnabled, state: function () { return Object.assign({}, state); }, refresh: refresh, apply: apply };
-  if (W.MeridianKnowledge) { apply(); refresh(); }
-  else W.addEventListener("load", function () { apply(); refresh(); });
-  W.setInterval(function () { if (enabled) refresh(); }, 30000);
+  // probe the local proxy only once it has answered before (Models › Refresh/Start marks it): a phone without the
+  // search services gets no request every 30 s and no refused-connection errors in the console
+  var SEEN = "meridian-search-proxy-seen-v1";
+  function seen() { try { return W.localStorage.getItem(SEEN) === "1"; } catch (e) { return false; } }
+  var refresh0 = refresh;
+  refresh = function () { return refresh0().then(function (v) { if (v.ready || v.index || v.embedding) { try { W.localStorage.setItem(SEEN, "1"); } catch (e) {} } return v; }); };
+  W.MeridianEmbeddingSearch.refresh = refresh;
+  function boot() { apply(); if (seen()) refresh(); }
+  if (W.MeridianKnowledge) boot(); else W.addEventListener("load", boot);
+  W.setInterval(function () { if (enabled && seen()) refresh(); }, 30000);
 })(window);

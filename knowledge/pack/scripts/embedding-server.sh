@@ -3,8 +3,10 @@
 set -u
 PORT=8085
 MODEL="$HOME/models/Qwen3-Embedding-0.6B-Q8_0.gguf"
-SERVER="${HOME}/.meridian/bin/llama-server"
-[ -x "$SERVER" ] || SERVER="$(command -v llama-server || true)"
+# the llama-server Termux runs for Chat (on PATH) first: a stale copy in ~/.meridian/bin segfaulted in embedding mode
+# on a Galaxy S26 while the PATH build ran the same model and flags fine
+SERVER="$(command -v llama-server || true)"
+[ -n "$SERVER" ] || SERVER="${HOME}/.meridian/bin/llama-server"
 if [ -z "$SERVER" ] || [ ! -x "$SERVER" ]; then echo "ERROR llama-server not found"; exit 2; fi
 if [ ! -f "$MODEL" ]; then echo "ERROR embedding model missing: $MODEL"; exit 3; fi
 # Idempotent only for our exact port. Never stop or signal unrelated servers.
@@ -23,17 +25,29 @@ mkdir -p "$HOME/.meridian/logs"
 LOG="$HOME/.meridian/logs/embedding-server.log"
 HELP="$($SERVER --help 2>&1 || true)"
 for f in --embedding --pooling; do
-  if ! printf '%s' "$HELP" | grep -Fq "$f"; then echo "ERROR unsupported required flag: $f"; exit 5; fi
+  if ! printf '%s' "$HELP" | grep -Fq -- "$f"; then echo "ERROR unsupported required flag: $f"; exit 5; fi
 done
 # CPU-only by design. Try the full requested batch flags, then remove -ub only if unsupported/refused.
 BASE=(--embedding --pooling last -c 2048 -b 2048 -t 2 -ngl 0 --host 127.0.0.1 --port "$PORT")
 if printf '%s' "$HELP" | grep -Fq -- '-ub'; then BASE+=( -ub 2048 ); fi
-nohup "$SERVER" -m "$MODEL" "${BASE[@]}" >"$LOG" 2>&1 < /dev/null &
-PID=$!
-for i in $(seq 1 30); do
-  if curl -fsS "http://127.0.0.1:$PORT/health" >/dev/null 2>&1; then echo "STARTED port=$PORT pid=$PID"; exit 0; fi
-  if ! kill -0 "$PID" 2>/dev/null; then echo "FAILED log=$LOG"; tail -n 20 "$LOG"; exit 6; fi
-  sleep 1
-done
+# one slot (search asks one query at a time); a build that dies on the first try gets a second one without -ub and
+# without warmup (some phone builds crash in the embedding warmup)
+BASE+=( -np 1 )
+try_start() {
+  nohup "$SERVER" -m "$MODEL" "$@" >"$LOG" 2>&1 < /dev/null &
+  PID=$!
+  for i in $(seq 1 60); do
+    if curl -fsS "http://127.0.0.1:$PORT/health" >/dev/null 2>&1; then echo "STARTED port=$PORT pid=$PID"; exit 0; fi
+    if ! kill -0 "$PID" 2>/dev/null; then return 1; fi
+    sleep 1
+  done
+  return 0
+}
+if ! try_start "${BASE[@]}"; then
+  cp "$LOG" "$LOG.first"
+  B2=(); skip=0; for x in "${BASE[@]}"; do if [ $skip = 1 ]; then skip=0; continue; fi; if [ "$x" = -ub ]; then skip=1; continue; fi; B2+=("$x"); done
+  printf '%s' "$HELP" | grep -Fq -- '--no-warmup' && B2+=( --no-warmup )
+  if ! try_start "${B2[@]}"; then echo "FAILED log=$LOG (first try: $LOG.first)"; tail -n 40 "$LOG"; exit 6; fi
+fi
 echo "STARTING port=$PORT pid=$PID log=$LOG"
 exit 7
