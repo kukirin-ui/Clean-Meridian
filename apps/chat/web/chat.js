@@ -2042,10 +2042,15 @@ function coreAnswer(req, who, cfg, lm) {
 }
 /* 3.0.00 this turn's route (the Intelligence Router) and whether the owner pressed Stop */
 var turnRoute = null, userStop = false;   /* var: read by coreResult, which can run before this line during start-up */
-function turnThinks(lm) {
+/* 3.0.00 a maths or logic problem in words (numbers and a question of quantity, or "solve", "prove") thinks too: Qwen's model
+   card recommends its thinking mode for reasoning tasks, and a word problem is where a small model guesses without it */
+const THINK_MATH_RX = /\b(solve|prove|equation|probability|how many|how much|how long|how far|average|ratio|percent(age)?|riješi|dokaži|jednadžb|vjerojatnost|koliko|prosjek|omjer|postot)/i;
+function turnThinks(lm, q) {
   if (!lm) return false;
-  const r = turnRoute;
-  return !!(meshTuneFor(lm).think && r && (r.intent === "code" || r.intent === "diagnose") && Number(r.conf) >= 0.6);
+  const r = turnRoute, t = String(q || "");
+  if (!meshTuneFor(lm).think) return false;
+  if (r && (r.intent === "code" || r.intent === "diagnose") && Number(r.conf) >= 0.6) return true;
+  return THINK_MATH_RX.test(t) && /\d/.test(t);
 }
 /* 3.0.00 the sampling the model's makers recommend, per request (Chat sent none, so llama-server's generic defaults ran:
    temperature 0.8, top-k 40, min-p 0.05, no presence penalty). The values per family are in model-cards.js. Every value
@@ -2071,7 +2076,8 @@ function coreAnswerNow(req, who, cfg, lm) {
      Plain chat never thinks (it spent its whole reply on thinking and answered nothing);
      the model thinks only when its Thinking switch is on and the router is fairly sure (0.6) this is code or a diagnosis.
      A reply always has a cap: the owner's Max reply, else 1024 tokens (2048 when thinking). */
-  const think = !req.noThink && turnThinks(lm);
+  const lastQ = (function () { for (let i = (req.messages || []).length - 1; i >= 0; i--) { const mm = req.messages[i]; if (mm.role === "user") return String(typeof mm.content === "string" ? mm.content : (mm.content && mm.content[0] && mm.content[0].text) || "").split("\n\n")[0].slice(0, 600); } return ""; })();
+  const think = !req.noThink && turnThinks(lm, lastQ);
   body.chat_template_kwargs = { enable_thinking: think };
   if (!think) body.reasoning_effort = "none";
   body.max_tokens = n > 0 ? n : (think ? 2048 : 1024);

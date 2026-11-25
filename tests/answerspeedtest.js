@@ -56,6 +56,17 @@ function shellRun(script, env) {
   ok(off(R[0]) && off(R[1]) && off(R[2]) && off(R[4]), "plain chat, a model with Thinking off, an unsure route and a retry never think; 1024-token cap, prompt cache", JSON.stringify(R));
   ok(R[3] && R[3].t === true && !R[3].e && R[3].n === 2048, "Thinking on and code at 0.8: the model thinks, capped at 2048", JSON.stringify(R[3]));
 
+  /* 1b. a maths or logic word problem thinks too (with the model's Thinking switch on); plain chat with a number does not */
+  const TM = await p.evaluate(() => {
+    const bodies = []; window.MeridianWork = Object.assign({}, window.MeridianWork || {}, { start: (k, id, j) => { bodies.push(JSON.parse(JSON.parse(j).body)); return "ok"; }, available: () => "1", cancel: () => { } });
+    const m = X.mesh.models[0], keep = m.tune; m.tune = Object.assign({}, m.tune, { think: true }); turnRoute = { intent: "question", conf: 0.9 };
+    const ask = (q) => coreAnswerNow({ messages: [{ role: "user", content: q + "\n\nmaterial with 1 2 3" }], baseUrl: "http://127.0.0.1:8080/v1" }, null, cfg, m);
+    ask("A train goes 120 km in 1.5 hours. How far does it go in 4 hours?"); ask("koliko je jabuka ostalo ako ih je bilo 12 a pojeo sam 5?"); ask("I have 2 cats, say hi to them");
+    m.tune = Object.assign({}, keep, { think: false }); ask("How many apples are left if I had 12 and ate 5?"); m.tune = keep; turnRoute = null; live = null; busy = false;
+    return bodies.map((b) => b.chat_template_kwargs && b.chat_template_kwargs.enable_thinking);
+  });
+  ok(TM.join(",") === "true,true,false,false", "a word problem in English or Croatian thinks (Thinking on); a chat line with a number and Thinking off do not", TM.join(","));
+
   /* 2. all thinking, no answer: one retry with thinking off */
   const T2 = await p.evaluate(async () => {
     const rec = { state: "done", text: JSON.stringify({ choices: [{ message: { content: "", reasoning_content: "Let me think..." } }], usage: {} }) };
