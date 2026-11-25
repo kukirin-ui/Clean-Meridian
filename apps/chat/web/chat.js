@@ -1378,6 +1378,13 @@ async function gatherContext(text, modelB, hasAtt, tiny, local) {
   const CM = window.ChatMind; const route = CM ? CM.route(text) : null;
   /* small talk (hi, how are you, kako si, thanks) is answered directly: no research, no web, no cards */
   if (smallTalk(text)) return { text: "", used: [], sources: [], recipes: [], web: false, noCard: false, small: true, query: "", engine: "", route: route, mind: [], examples: [] };
+  /* 3.0.00 exact arithmetic: worked out by ChatMind.calc, given to the model as a fact; a sum with almost no words gets
+     nothing else (no cards, no web): a small model reads the result instead of guessing it */
+  const calc = CM && CM.calc ? CM.calc(text) : null;
+  if (calc) {
+    const ctext = "Calculator (exact, worked out by Meridian, use this result): " + calc.expr + " = " + calc.value;
+    if ((String(text).match(/\p{L}{3,}/gu) || []).length <= 4) return { text: ctext, used: ["calculator"], sources: [], recipes: [], web: false, noCard: false, small: false, query: "", engine: "", route: route, mind: [], examples: [] };
+  }
   /* research goes to the web only when the router is fairly sure (0.5) or the message asks for the web in words */
   if (route && route.plan.web === true && route.conf >= 0.5 && X.web !== "off") webOnce = true;
   /* 2.4.3: your recipe library first (proven > inbox > APEX method), sized to the model */
@@ -1461,6 +1468,7 @@ async function gatherContext(text, modelB, hasAtt, tiny, local) {
   }
   /* no card and no web results: the model is told NO CARD (discovery only) */
   if (kNo && noCard && !web) parts.unshift(kNo);
+  if (calc) { parts.unshift("Calculator (exact, worked out by Meridian, use this result): " + calc.expr + " = " + calc.value); used.push("calculator"); }
   return { text: parts.join("\n\n"), used: used, sources: sources, recipes: recipes, web: web, noCard: noCard, query: query, engine: engine, route: route, mind: mind, examples: examples };
 }
 

@@ -105,6 +105,26 @@
    * Returns {text, used:[{id, title, trust}]}. Empty for a conversation, or with no Core.
    */
   var MIND_CUT = 0.5;
+  /* 3.0.00: and it must hold at least half of the message's words: "2+2+1-8x1x0+2" has no words, so no card (it used to
+     pull "cpp: got odd N" and "python SyntaxError" cards because they share digits) */
+  var MIND_HIT = 0.5;
+  /* 3.0.00 an exact calculator: arithmetic in the message is worked out here, not by the model (a 0.8B got 2+2+1-8x1x0+2
+     wrong). Only digits, + - * / x × ÷ ^ % ( ) and spaces; no eval. Returns {expr, value} or null. */
+  function calc(text) {
+    var t = String(text || "").replace(/[×xX](?=\s*[\d(])/g, "*").replace(/÷/g, "/").replace(/,(?=\d{3}\b)/g, "").replace(/(\d),(\d)/g, "$1.$2");
+    var m = t.match(/[-(]*\d[\d.\s]*(?:\s*[-+*\/^%]\s*[-(]*\d[\d.\s]*\)*)+/g); if (!m) return null;
+    var e = m.sort(function (a, b) { return b.length - a.length; })[0].replace(/\s+/g, "");
+    /* a date (2026-11-25), a range (1-2 days) or a lone dash is not a sum: two operators, or a * / ^ */
+    var few = (t.replace(m.sort(function (a, b) { return b.length - a.length; })[0], " ").match(/\p{L}+/gu) || []).length <= 3;
+    if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(e) || !(few || /[*\/^]/.test(e) || (e.replace(/^-/, "").match(/[-+%]/g) || []).length >= 2)) return null;
+    var i = 0;
+    function num() { var s = e.slice(i).match(/^\d+(\.\d+)?/); if (!s) throw 0; i += s[0].length; return Number(s[0]); }
+    function atom() { if (e[i] === "-") { i++; return -atom(); } if (e[i] === "(") { i++; var v = add(); if (e[i] !== ")") throw 0; i++; return v; } return num(); }
+    function pow() { var v = atom(); if (e[i] === "^") { i++; return Math.pow(v, pow()); } return v; }
+    function mul() { var v = pow(); while (e[i] === "*" || e[i] === "/" || e[i] === "%") { var o = e[i++], r = pow(); v = o === "*" ? v * r : o === "/" ? v / r : v % r; } return v; }
+    function add() { var v = mul(); while (e[i] === "+" || e[i] === "-") { var o = e[i++], r = mul(); v = o === "+" ? v + r : v - r; } return v; }
+    try { var v = add(); if (i !== e.length || !isFinite(v)) return null; return { expr: e, value: Math.round(v * 1e10) / 1e10 }; } catch (x) { return null; }
+  }
   function context(text, r, budgetChars, already) {
     var out = { text: "", used: [] };
     if (!W.MeridianMind || !r || !r.plan || !r.plan.mind) return out;
@@ -121,7 +141,7 @@
     /* 3.0.00 a relevance cut, like LlamaIndex's SimilarityPostprocessor (similarity_cutoff, MIT) and Open WebUI's
        RELEVANCE_THRESHOLD (design reference only): BM25 scores have no fixed scale, so a hit must reach half of the best hit's
        score. A card that shares one common word with the message no longer fills a small model's prompt. */
-    try { var mh = MeridianMind.search(text, r.plan.mind), top = mh.length ? mh[0].score : 0; mh.filter(function (h) { return h.score >= top * MIND_CUT; }).forEach(function (h) { add(h.card.id, h.card.title, h.card.trust, String(h.card.body).slice(0, 700), "", h.card.scope); }); } catch (e) { }
+    try { var mh = MeridianMind.search(text, r.plan.mind), top = mh.length ? mh[0].score : 0; mh.filter(function (h) { return h.score >= top * MIND_CUT && (h.hit == null || h.hit >= MIND_HIT); }).forEach(function (h) { add(h.card.id, h.card.title, h.card.trust, String(h.card.body).slice(0, 700), "", h.card.scope); }); } catch (e) { }
     if (r.plan.docs && size < budget) {
       try {
         var q = MeridianMind.query(text, { limit: 4, kinds: ["doc"] });
@@ -228,6 +248,6 @@
     return x.length > 0 && n / x.length >= 0.6;
   }
 
-  W.ChatMind = { route: route, context: context, chips: chips, correct: correct, settled: settled, features: features, INTENTS: INTENTS, LABEL: LABEL, PLAN: PLAN, reset: function () { M = fresh(); save(); },
+  W.ChatMind = { calc: calc, route: route, context: context, chips: chips, correct: correct, settled: settled, features: features, INTENTS: INTENTS, LABEL: LABEL, PLAN: PLAN, reset: function () { M = fresh(); save(); },
     answerFromKnowledge: answerFromKnowledge, knowledgeResult: knowledgeResult, sameQuestion: sameQuestion };
 })();

@@ -89,14 +89,18 @@
     if (!index || index.version !== m.version) index = build(m);
     var qt = toks(q); if (!qt.length) return [];
     var k1 = 1.2, b = 0.75, out = [];
+    /* 3.0.00: hit = the share of the message's distinct words this card contains (numbers alone do not count as words), so a
+       caller can drop a card that only shares a digit or one common word with the message */
+    var qw = qt.filter(function (w, i) { return qt.indexOf(w) === i && /\p{L}/u.test(w) && w.length > 2; });
     index.docs.forEach(function (d) {
-      var s = 0;
+      var s = 0, hw = 0;
+      qw.forEach(function (w) { if (d.tf[w]) hw++; });
       qt.forEach(function (w) {
         var f = d.tf[w]; if (!f) return;
         var nq = index.df[w] || 0, idf = Math.log(1 + (index.n - nq + 0.5) / (nq + 0.5));
         s += idf * f * (k1 + 1) / (f + k1 * (1 - b + b * d.len / index.avg));
       });
-      if (s > 0) out.push({ card: d.c, score: s * (TW[d.c.trust] || 1) });
+      if (s > 0) out.push({ card: d.c, score: s * (TW[d.c.trust] || 1), hit: qw.length ? hw / qw.length : 0 });
     });
     out.sort(function (a, b2) { return b2.score - a.score; });
     return out.slice(0, n || 8);
