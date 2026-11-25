@@ -26,6 +26,11 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x !== undef
       img: (line2For(pk, "write a python script", true, false) || {}).id || ""
     };
     X.pipe.helper = ""; d.none = (line2For(pk, "write a python function that parses a CSV file", false, false) || {}).id || ""; X.pipe.helper = "b";
+    X.pipe.helper = "s"; X.mesh.lock = "b";   /* the 4B on line 1 (Parallel's fixer), the 0.8B on line 2: by size, not by number */
+    d.revHi = (line2For({ m: bm, why: "x", need: 0 }, "kako si", false, false) || {}).id || "";
+    d.revCode = (line2For({ m: bm, why: "x", need: 0 }, "write a python function that parses a CSV file", false, false) || {}).id || "";
+    d.revQ = (line2For({ m: bm, why: "x", need: 0 }, "what is port forwarding?", false, false) || {}).id || "";
+    X.pipe.helper = "b"; X.mesh.lock = "s";
     d.notBigger = (line2For({ m: bm, why: "x", need: 0 }, "write a python function that parses a CSV file", false, false) || {}).id || "";
     /* a line 2 turn: startTurn posts to 8081 with line 2's model and leaves 8080's slot alone */
     const posts = []; window.MeridianData = Object.assign(window.MeridianData || {}, { available: () => "1" });
@@ -41,7 +46,8 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x !== undef
   });
   ok(R.d.code === "b" && R.d.steps === "b" && R.d.file === "b", "code, step-by-step and files go to line 2 (the 4B)", JSON.stringify(R.d));
   ok(R.d.hi === "" && R.d.easy === "" && R.d.img === "", "small talk, an easy question and an image stay on line 1", JSON.stringify(R.d));
-  ok(R.d.none === "" && R.d.notBigger === "", "no line 2 picked, or line 2 not bigger than line 1: everything stays on line 1");
+  ok(R.d.none === "" && R.d.notBigger === "", "no line 2 picked, or line 2 the same model: everything stays on line 1");
+  ok(R.d.revHi === "s" && R.d.revCode === "" && R.d.revQ === "", "4B on line 1, 0.8B on line 2: a greeting goes to the small line 2, code and questions stay on the big line 1", JSON.stringify(R.d));
   ok(/^http:\/\/127\.0\.0\.1:8081\/v1\/chat\/completions$/.test(R.l2url || "") && R.l2temp === 0.7, "a line 2 turn posts to 8081 with Qwen's sampling", R.l2url + " " + R.l2temp + " " + R.errs.join(" "));
   ok(/^http:\/\/127\.0\.0\.1:8080\/v1\/chat\/completions$/.test(R.l1url || ""), "a line 1 turn posts to 8080", R.l1url);
   const L = await p.evaluate(() => ["I tried it but I get an error", "Can you write me a script to do this?", "I am in Zagreb and I use Termux", "hi", "what is port forwarding",

@@ -2322,12 +2322,16 @@ function meshRoute(text, hasImg, hasFiles, minLevel, skip) {
    or more). Line 2 is started once and stays up beside line 1, so a hard turn never swaps a model in and out of 8080 (a
    reload costs seconds to minutes). No line 2 picked, or line 2 not bigger than line 1: everything stays on line 1, as before.
    No line 3 in Chat. */
-let turnLine2 = null;
+let turnLine2 = null, turnLine1 = null;
 function line2For(pick, text, hasImg, hasFiles) {
   if (!pick || !pick.m || hasImg) return null;
   const l2 = roleModel("helper"); if (!l2 || l2.missing || l2.id === pick.m.id) return null;
-  if (paramsOf(l2) <= paramsOf(pick.m)) return null;
-  return meshNeed(text, hasImg, hasFiles) >= 3 ? l2 : null;
+  /* by size, not by number: the bigger of the two takes hard turns, the smaller one easy turns. Line 1 is Parallel's fixer
+     and should be the big model, so with the 4B on 1 and the 0.8B on 2, greetings and three-word messages go to line 2 */
+  const n = meshNeed(text, hasImg, hasFiles), p2 = paramsOf(l2), p1 = paramsOf(pick.m);
+  if (p2 > p1) return n >= 3 ? l2 : null;
+  if (p2 < p1) return n <= 1 && !hasFiles ? l2 : null;
+  return null;
 }
 function meshNext(cur, skip) {
   const pb = paramsOf(cur);
@@ -3647,13 +3651,13 @@ async function sendMessage() {
   else if (X.mesh && X.mesh.on) { const lm = meshModels().find(function (m) { return m.id === X.mesh.loaded; }); if (lm) meshPick = { m: lm, why: "same model", need: 0 }; else meshPick = meshRoute(text, false, false, 0); }
   meshTurnLevel = meshPick ? (meshPick.need || meshLevel(meshPick.m)) : 0;
   /* line 2 for a hard turn (line2For): started when it is not up yet, else the turn stays on line 1 */
-  turnLine2 = null;
+  turnLine2 = null; turnLine1 = null;
   if (meshPick && !shownLabel) {
     const l2 = line2For(meshPick, text, images.length > 0, texts.length > 0);
     if (l2) {
       let up = pipeState().up.helper === l2.id;
       if (!up) { live = { id: "", text: "", status: "Starting line 2 (" + l2.name + ") for this harder question…", seat: l2.name }; turnStart = turnStart || Date.now(); paint(); const rs = await roleStart("helper"); up = !!(rs && rs.ok) && pipeState().up.helper === l2.id; if (!up) toast("Line 2 did not start, line 1 answers: " + String((rs && rs.msg) || "").slice(0, 100)); }
-      if (up) { turnLine2 = l2; meshPick = { m: l2, why: "line 2 · " + (jobName(meshNeed(text, false, texts.length > 0)) || "harder").toLowerCase(), need: meshNeed(text, false, texts.length > 0) }; meshTurnLevel = meshPick.need; }
+      if (up) { turnLine1 = meshPick; turnLine2 = l2; meshPick = { m: l2, why: "line 2 · " + (paramsOf(l2) > paramsOf(turnLine1.m) ? (jobName(meshNeed(text, false, texts.length > 0)) || "harder").toLowerCase() : "quick"), need: meshNeed(text, false, texts.length > 0) }; meshTurnLevel = meshPick.need; }
     }
   }
   if (meshPick) {
@@ -3814,6 +3818,16 @@ async function sendMessage() {
           reply = await ask(seat);
         } else reply = String(reply).replace(NEED_ALL, "").trim() || ("Web search found nothing for \"" + q + "\" (" + wb.engine + ": " + String(wb.err).slice(0, 80) + ").");
       }
+    }
+    /* 3.0.00 the small line 2 took an easy turn and was not sure: the big line 1 answers it (it is already loaded on 8080) */
+    if (turnLine2 && turnLine1 && i === 0 && !heat && !failed && !userStop && paramsOf(turnLine2) < paramsOf(turnLine1.m) && meshWeak(reply, meshPick.need)) {
+      const small = turnLine2; turnLine2 = null; path.push(turnLine1.m.name);
+      notes.push(small.name + " was not sure, so line 1 answered");
+      meshPick = { m: turnLine1.m, why: "line 2 not sure → line 1", need: meshPick.need }; seat = Object.assign({}, seat, { name: turnLine1.m.name });
+      live = { id: "", text: "", status: path.join(" → ") + " · answering…", seat: turnLine1.m.name }; paint();
+      let ready = X.mesh.loaded === turnLine1.m.id;
+      if (!ready) { live.status = "Loading " + turnLine1.m.name + "…"; paint(); const lr = await meshLoad(turnLine1.m); ready = !!(lr && lr.ok); }
+      if (ready) reply = await ask(seat);
     }
     /* 3.0.00 line 1 was not sure (meshWeak: "I don't know", empty, too short for a hard question): line 2 answers, on its own
        server, no model swapped. This works with an answerer picked (locked), where the hops below never run. */
