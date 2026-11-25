@@ -1,0 +1,39 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# Dedicated embedding server runner. Never touches Chat, NullCloud, or Model Lab servers.
+set -u
+PORT=8085
+MODEL="$HOME/models/Qwen3-Embedding-0.6B-Q8_0.gguf"
+SERVER="${HOME}/.meridian/bin/llama-server"
+[ -x "$SERVER" ] || SERVER="$(command -v llama-server || true)"
+if [ -z "$SERVER" ] || [ ! -x "$SERVER" ]; then echo "ERROR llama-server not found"; exit 2; fi
+if [ ! -f "$MODEL" ]; then echo "ERROR embedding model missing: $MODEL"; exit 3; fi
+# Idempotent only for our exact port. Never stop or signal unrelated servers.
+for p in $(pgrep -x llama-server 2>/dev/null || true); do
+  cmd="$(tr '\0' ' ' < "/proc/$p/cmdline" 2>/dev/null || true)"
+  if printf '%s\n' "$cmd" | grep -Eq "(^|[[:space:]])(--port[= ]+)${PORT}([[:space:]]|$)"; then echo "RUNNING port=$PORT pid=$p"; exit 0; fi
+done
+# If anything already responds on the reserved port, refuse rather than take it over.
+if curl -fsS "http://127.0.0.1:$PORT/health" >/dev/null 2>&1; then
+  echo "ERROR port=$PORT is occupied by a service that is not our embedding server"; exit 8
+fi
+AVAIL_KB="$(awk '/MemAvailable:/ {print $2}' /proc/meminfo 2>/dev/null)"
+[ -n "$AVAIL_KB" ] || AVAIL_KB=0
+if [ "$AVAIL_KB" -lt 1048576 ]; then echo "LOW_RAM available_kb=$AVAIL_KB required_kb=1048576"; exit 4; fi
+mkdir -p "$HOME/.meridian/logs"
+LOG="$HOME/.meridian/logs/embedding-server.log"
+HELP="$($SERVER --help 2>&1 || true)"
+for f in --embedding --pooling; do
+  if ! printf '%s' "$HELP" | grep -Fq "$f"; then echo "ERROR unsupported required flag: $f"; exit 5; fi
+done
+# CPU-only by design. Try the full requested batch flags, then remove -ub only if unsupported/refused.
+BASE=(--embedding --pooling last -c 2048 -b 2048 -t 2 -ngl 0 --host 127.0.0.1 --port "$PORT")
+if printf '%s' "$HELP" | grep -Fq -- '-ub'; then BASE+=( -ub 2048 ); fi
+nohup "$SERVER" -m "$MODEL" "${BASE[@]}" >"$LOG" 2>&1 < /dev/null &
+PID=$!
+for i in $(seq 1 30); do
+  if curl -fsS "http://127.0.0.1:$PORT/health" >/dev/null 2>&1; then echo "STARTED port=$PORT pid=$PID"; exit 0; fi
+  if ! kill -0 "$PID" 2>/dev/null; then echo "FAILED log=$LOG"; tail -n 20 "$LOG"; exit 6; fi
+  sleep 1
+done
+echo "STARTING port=$PORT pid=$PID log=$LOG"
+exit 7

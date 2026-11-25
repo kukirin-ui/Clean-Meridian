@@ -1407,7 +1407,9 @@ async function gatherContext(text, modelB, hasAtt, tiny, local) {
       /* brief: false: the agent layer is already the system message (roomBrief) */
       /* 3.0.00: the room goes to the engine (chars), which gives a small model the card's short form (intent, context, method
          with its check) or cuts at a line end; the old slice here cut cards mid-command, before their Steps and Verify */
-      const fm = KN.forModel(text, tiny ? 1 : (Number(modelB) || 0), smallM ? { k: 1, methods: false, brief: false, chars: tiny ? 700 : 1800 } : { methods: true, brief: false });
+      const fopt = smallM ? { k: 1, methods: false, brief: false, chars: tiny ? 700 : 1800 } : { methods: true, brief: false };
+      /* Embeddings are opt-in by readiness: the engine falls back to the exact keyword path when no vector index exists. */
+      const fm = KN.forModelAsync ? await KN.forModelAsync(text, tiny ? 1 : (Number(modelB) || 0), fopt) : KN.forModel(text, tiny ? 1 : (Number(modelB) || 0), fopt);
       if (fm.used.length) { parts.push(fm.text); fm.used.forEach(function (id) { used.push(id); }); kHit = true; cards += (fm.statuses || []).filter(function (s) { return s === "proven" || s === "inbox"; }).length; }
       else kNo = tiny ? String(fm.text).slice(0, 300) : fm.text;
     } catch (e) {}
@@ -2273,7 +2275,8 @@ function meshTs(tu) {
   if (!tu.cores) return 'TS=""\n';
   return 'TS=""; if command -v taskset >/dev/null 2>&1; then TS="taskset -c ' + tu.cores + '"; else echo "NOTE taskset is missing (pkg install util-linux); running on all cores"; fi\n';
 }
-function meshModels() { return (X.mesh && X.mesh.models) || []; }
+function isEmbeddingModel(m) { return /embedding/i.test(String((m && m.file) || "") + " " + String((m && m.name) || "")); }
+function meshModels() { return ((X.mesh && X.mesh.models) || []).filter(function (m) { return !isEmbeddingModel(m); }); }
 function meshName(id) { const m = meshModels().find(function (x) { return x.id === id; }); return m ? m.name : id; }
 const CODE_RX = /```|\b(error|exception|traceback|stack ?trace|segfault|npm|pip|pkg|apt|gradle|kotlin|java|python|bash|shell|termux|adb|smali|apk|json|regex|sql|function|class|import|compile|build|bug|debug|script|code|kod|greška|greske|skript|naredb)/i;
 const REASON_RX = /\b(why|prove|calculate|solve|math|equation|logic|compare|analy[sz]|explain|plan|strategy|zašto|dokaži|izračunaj|riješi|matemati|jednadžb|logik|usporedi|analiz|objasni|strategij)|\d\s*[-+*\/^=]\s*\d/i;
@@ -2801,6 +2804,8 @@ function scanModels(folder) {
       .filter(function (f, i, a) { return a.findIndex(function (g) { return g.path === f.path; }) === i; });
     /* adapters (*.<slot>.lora.gguf) are not models: they go to X.mesh.adapters (full scans only) */
     const isAd = function (f) { return /\.lora\.gguf$/i.test(f.path); };
+    /* Embedding GGUFs are search models, never chat/mesh candidates. */
+    list = list.filter(function (f) { return !/embedding/i.test(f.path); });
     const ads = list.filter(isAd); list = list.filter(function (f) { return !isAd(f); });
     if (!folder && r.ok) X.mesh.adapters = ads.map(function (f) { const sl = (f.path.match(/\.([a-z][a-z-]*)\.lora\.gguf$/i) || [])[1] || ""; return { file: f.path, slot: sl.toLowerCase(), bytes: f.bytes }; }).filter(function (a) { return ADAPTER_SLOTS[a.slot]; });
     const noStore = /NOSTORAGE/.test(String(r.out || ""));
@@ -2823,6 +2828,7 @@ function scanModels(folder) {
 }
 function addModel(path, mmproj, bytes) {
   path = meshPath(path); if (!/\.gguf$/i.test(path)) { toast("Pick a .gguf file"); return; }
+  if (/embedding/i.test(path)) { toast("Embedding models belong to Search model, not the chat mesh."); return; }
   mmproj = String(mmproj || "").trim() ? meshPath(mmproj) : "";
   if (meshModels().some(function (m) { return meshPath(m.file) === path; })) { toast("Already in the list"); return; }
   const base = path.replace(/^.*\//, "").replace(/\.gguf$/i, "");

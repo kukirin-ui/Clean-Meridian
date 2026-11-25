@@ -491,12 +491,20 @@
   }
 
   /* every model: in the mesh or not, what it answers, speed test, move, copy, remove; adding and downloading (chat.js) */
+  function embeddingSearchCard() {
+    var ES = window.MeridianEmbeddingSearch, on = ES ? ES.enabled() : true, st = ES ? ES.state() : { ready:false, index:false, embedding:false, reason:"Search module unavailable" };
+    var label = st.ready ? "Ready · " + st.count + " vectors · " + st.dim + " dimensions" : (st.reason || "Not ready");
+    return '<div class="pg-row2" style="grid-template-columns:1fr auto;margin-top:10px"><span style="font-size:13px">Search model (embeddings)<small style="display:block;color:var(--x-mut);font-size:12px">Qwen3-Embedding · semantic card retrieval, separate from chat models</small></span>' + sw('data-embtoggle="1"', on) + '</div>'
+      + '<p class="pg-note" id="embsearchstatus">' + esc(label) + '</p>'
+      + '<div class="x-btns"><button type="button" class="x-btn ghost" data-embaction="start">Start search services</button><button type="button" class="x-btn ghost" data-embaction="build">Build / resume index</button><button type="button" class="x-btn ghost" data-embaction="stop">Stop</button><button type="button" class="x-btn ghost" data-embaction="refresh">Refresh status</button></div>'
+      + '<p class="pg-note">The embedding server uses CPU only, port 8085. The search proxy is 8086. Start/build is manual and should be done while the phone is idle. If services or the index are missing, Chat stays keyword-only.</p>';
+  }
   function modelsCard() {
     var tu = meshTune(), n = meshModels().length;
     return '<section class="pg-c"><details class="pg-d" data-pgopen="models"' + (pg.open.models ? " open" : "") + '><summary><span class="pg-ic">' + svg("layers") + '</span><span style="flex:1;min-width:0"><b style="font-size:14.5px">Model files</b><small style="display:block;color:var(--x-mut);font-size:12px">rename, move, download, models per chat</small></span></summary>'
       + '<div class="pg-row2" style="grid-template-columns:1fr auto"><span style="font-size:13px">Smallest model first<small style="display:block;color:var(--x-mut);font-size:12px">With Auto: each message goes to the smallest model that does the job.</small></span>' + sw('id="xmauto"', tu.auto) + '</div>'
       + '<div class="pg-row2" style="grid-template-columns:1fr auto"><span style="font-size:13px">Free RAM before loading<small style="display:block;color:var(--x-mut);font-size:12px">Core closes cached background apps first.</small></span>' + sw('id="xmfree"', tu.freeRam) + '</div>'
-      + missingNote() + meshListBody() + '</details></section>';
+      + embeddingSearchCard() + missingNote() + meshListBody() + '</details></section>';
   }
   function open(section) { pg.open[section] = true; if (section === "models") X.tweaksSec = "models"; }
   /* llama-server's own options beyond the usual ones; chat.js turns each into one checked flag (ADV_FLAGS) */
@@ -671,6 +679,28 @@
         pg.cluChk = lines.join("\n"); pg.cluBusy = false; paint();
       });
     };
+    q("[data-embtoggle]").forEach(function (el) { el.onchange = function () { if (window.MeridianEmbeddingSearch) { MeridianEmbeddingSearch.setEnabled(el.checked); toast(el.checked ? "Semantic search enabled when ready" : "Keyword-only search"); } }; });
+    q("[data-embaction]").forEach(function (bt) { bt.onclick = function () {
+      var action = bt.getAttribute("data-embaction"), st = document.getElementById("embsearchstatus");
+      if (action === "refresh") { bt.disabled = true; var modelNote = "Embedding model file status unavailable";
+        if (termuxFree()) termuxRun('F="$HOME/models/Qwen3-Embedding-0.6B-Q8_0.gguf"; [ -f "$F" ] && echo MODEL_FOUND || echo MODEL_MISSING; command -v meridian-embedding >/dev/null 2>&1 && echo TOOLS_INSTALLED || echo TOOLS_MISSING', 30).then(function (r) { modelNote = String(r.out || "").trim().replace(/\n/g, " · "); if (window.MeridianEmbeddingSearch) MeridianEmbeddingSearch.refresh().then(function (v) { if (st) st.textContent = (v.ready ? "Ready · " + v.count + " vectors · " + v.dim + " dimensions" : v.reason) + " · " + modelNote; bt.disabled = false; }); });
+        else if (window.MeridianEmbeddingSearch) MeridianEmbeddingSearch.refresh().then(function (v) { if (st) st.textContent = (v.ready ? "Ready · " + v.count + " vectors · " + v.dim + " dimensions" : v.reason) + " · Termux busy"; bt.disabled = false; }); return; }
+      if (!termuxFree()) { toast("Termux is busy. Wait for the current task to finish."); return; }
+      var cmd = action === "start" ? "meridian-embedding start" : action === "build" ? "meridian-embedding build" : "meridian-embedding stop";
+      bt.disabled = true; if (st) st.textContent = action === "build" ? "Indexing… this can take several minutes" : action === "start" ? "Starting services…" : "Stopping…";
+      var result = ""; try { result = String(MeridianPhone.startJob(wakeWrite() + cmd + " 2>&1")); } catch (e) { result = "error"; }
+      if (result !== "ok" && result !== "open") { bt.disabled = false; if (st) st.textContent = "Termux could not start the job: " + result; toast("Termux job could not start"); return; }
+      var polls = 0, timer = setInterval(function () { polls++; var js = null; try { js = JSON.parse(MeridianPhone.jobStatus() || "{}"); } catch (e) {}
+        var out = String(js && js.out || ""), progress = out.match(/INDEXED\s+(\d+)\s*\/\s*(\d+)/);
+        if (st && progress) st.textContent = "Indexing cards for search: " + progress[1] + " / " + progress[2];
+        if ((!js || !js.done) && polls < 2400) return;
+        clearInterval(timer); bt.disabled = false;
+        if (!js || !js.done) { try { MeridianPhone.cancelJob(); } catch (e) {} if (st) st.textContent = "Job timed out; partial index is resumable. Tap Build / resume again."; return; }
+        if (st) st.textContent = out.slice(-500) || (js.done ? "Task finished." : "Task stopped.");
+        if (window.MeridianEmbeddingSearch) MeridianEmbeddingSearch.refresh().then(function (v) { if (st) st.textContent = v.ready ? "Ready · " + v.count + " vectors · " + v.dim + " dimensions" : v.reason; paint(); });
+        paint();
+      }, 500);
+    }; });
     q("[data-pgnum]").forEach(function (bt) { bt.onclick = function () { var a = bt.getAttribute("data-pgnum").split("|"), m = X.mesh.models[Number(a[0])]; if (m) setSlot(m, Number(a[1])); }; });
     q("[data-pgslot]").forEach(function (bt) { bt.onclick = function () { var m = slotModel(Number(bt.getAttribute("data-pgslot"))); if (!m) { toast("Tick " + bt.getAttribute("data-pgslot") + " on a model below"); return; } pg.llamaFor = m.id; pg.open.llama = true; paint(); var el = document.querySelector('[data-pgopen="llama"]'); if (el) el.scrollIntoView({ block: "start", behavior: "smooth" }); }; });
     q("[data-pgset]").forEach(function (bt) { bt.onclick = function () { var id = bt.getAttribute("data-pgset"); if (!slotOf(pipeModel(id) || {})) { toast("Settings open for models 1, 2 and 3. Tick a number first."); return; } pg.llamaFor = id; pg.open.llama = true; paint(); var el = document.querySelector('[data-pgopen="llama"]'); if (el) el.scrollIntoView({ block: "start", behavior: "smooth" }); }; });

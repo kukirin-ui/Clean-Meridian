@@ -305,6 +305,100 @@
       .filter(function (x) { return x && groups(x).length >= 2; });
     return bits.length > 1 ? bits.slice(0, 3) : [];
   }
+  var VECTOR_INDEX = null, VECTOR_REMOTE = null;
+  /* Optional vector sidecar: absent or invalid means the keyword engine is unchanged. */
+  function setRemoteVectorSearch(fn) { VECTOR_REMOTE = typeof fn === "function" ? fn : null; return !!VECTOR_REMOTE; }
+  function setVectors(v) {
+    if (!v || !Number.isInteger(v.dim) || v.dim < 1 || v.dim > 4096 || !Array.isArray(v.ids) ||
+        !(v.vec instanceof Int8Array) || !(v.scale instanceof Float32Array) || typeof v.embed !== "function") { VECTOR_INDEX = null; return false; }
+    if (!v.ids.length || v.ids.length !== v.scale.length || v.vec.length !== v.ids.length * v.dim) { VECTOR_INDEX = null; return false; }
+    var seen = Object.create(null);
+    for (var i = 0; i < v.ids.length; i++) {
+      var id = String(v.ids[i] || "");
+      if (!id || seen[id] || !card(id) || !Number.isFinite(v.scale[i]) || v.scale[i] <= 0) { VECTOR_INDEX = null; return false; }
+      seen[id] = true;
+    }
+    VECTOR_INDEX = { dim: v.dim, ids: v.ids.map(String), vec: v.vec, scale: v.scale, embed: v.embed };
+    return true;
+  }
+  function vectorSearch(q, limit, signal) {
+    if (!VECTOR_INDEX) return Promise.resolve([]);
+    var v = VECTOR_INDEX;
+    return Promise.resolve().then(function () { return v.embed(String(q || ""), { signal: signal }); }).then(function (queryVec) {
+      if (!queryVec || queryVec.length !== v.dim) return [];
+      var norm = 0;
+      for (var z = 0; z < v.dim; z++) { var qn = Number(queryVec[z]); if (!Number.isFinite(qn)) return []; norm += qn * qn; }
+      norm = Math.sqrt(norm); if (!norm) return [];
+      var out = [];
+      v.ids.forEach(function (id, i) {
+        var c = card(id); if (!c || c.kind !== "fix") return;
+        var dot = 0, off = i * v.dim, scale = v.scale[i];
+        for (var j = 0; j < v.dim; j++) dot += Number(queryVec[j]) * Number(v.vec[off + j]) * scale;
+        var cosine = dot / norm;
+        if (Number.isFinite(cosine) && cosine >= 0.55) out.push({ card: c, cosine: Math.min(1, cosine), score: Math.min(1, cosine), cover: 1, rank: cosine });
+      });
+      out.sort(function (a, b) { return b.cosine - a.cosine; }); return out.slice(0, limit || 10);
+    }).catch(function () { return []; });
+  }
+  function encodeVectors(model, dim, ids, vec, scale, pack) {
+    if (!model || !pack || !Number.isInteger(dim) || dim < 1 || dim > 4096 || !Array.isArray(ids) ||
+        !(vec instanceof Int8Array) || !(scale instanceof Float32Array) || ids.length !== scale.length || vec.length !== ids.length * dim)
+      throw new Error("invalid vector store");
+    var seen = Object.create(null), lines = [JSON.stringify({ model: model, dim: dim, n: ids.length, pack: pack })];
+    for (var i = 0; i < ids.length; i++) {
+      var id = String(ids[i] || ""), sc = Number(scale[i]);
+      if (!id || seen[id] || !Number.isFinite(sc) || sc <= 0) throw new Error("invalid vector row " + i);
+      seen[id] = true;
+      var bytes = new Uint8Array(dim), off = i * dim;
+      for (var j = 0; j < dim; j++) bytes[j] = vec[off + j] & 255;
+      var bin = "";
+      for (var k = 0; k < bytes.length; k++) bin += String.fromCharCode(bytes[k]);
+      lines.push(id + "\t" + sc + "\t" + btoa(bin));
+    }
+    return lines.join("\n") + "\n";
+  }
+  function decodeVectors(text) {
+    var lines = String(text || "").replace(/\r/g, "").split("\n");
+    if (lines[lines.length - 1] === "") lines.pop();
+    var h = JSON.parse(lines.shift() || "{}");
+    if (!h.model || !h.pack || !Number.isInteger(h.dim) || h.dim < 1 || h.dim > 4096 || !Number.isInteger(h.n) || h.n < 1 || h.n !== lines.length)
+      throw new Error("vector store header mismatch");
+    var ids = [], seen = Object.create(null), scales = new Float32Array(h.n), vec = new Int8Array(h.n * h.dim);
+    lines.forEach(function (line, i) {
+      var p = line.split("\t");
+      if (p.length !== 3 || !p[0] || seen[p[0]] || !/^\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(p[1])) throw new Error("invalid vector row " + i);
+      seen[p[0]] = true;
+      var sc = Number(p[1]); if (!Number.isFinite(sc) || sc <= 0) throw new Error("invalid vector scale " + i);
+      var b64 = p[2]; if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(b64)) throw new Error("invalid base64 row " + i);
+      var bin = atob(b64); if (bin.length !== h.dim) throw new Error("vector row dimension mismatch");
+      ids.push(p[0]); scales[i] = sc;
+      for (var j = 0; j < h.dim; j++) { var b = bin.charCodeAt(j); vec[i * h.dim + j] = b > 127 ? b - 256 : b; }
+    });
+    return { model: h.model, dim: h.dim, n: h.n, pack: h.pack, ids: ids, vec: vec, scale: scales };
+  }
+  function forModelAsync(query, modelB, opt) {
+    opt = opt || {}; if (!VECTOR_INDEX && !VECTOR_REMOTE) return Promise.resolve(forModel(query, modelB, opt));
+    var b = Number(modelB) || 0, planK = b && b < 4 ? 1 : b && b < 9 ? 2 : 3;
+    if (opt.k) planK = Math.min(3, opt.k);
+    var so = { kinds: ["fix"], k: 10, minScore: opt.minScore || 14, minCover: opt.minCover || 0.55, app: opt.app, helper: opt.helper };
+    var kw = search(query, so), controller = typeof AbortController === "function" ? new AbortController() : null, timer;
+    var timeout = new Promise(function (resolve) { timer = setTimeout(function () { if (controller) controller.abort(); resolve(null); }, 1500); });
+    var vectorPromise = VECTOR_REMOTE ? Promise.resolve().then(function () { return VECTOR_REMOTE(String(query || ""), { signal: controller && controller.signal }); }).then(function (raw) {
+      if (!Array.isArray(raw)) return [];
+      return raw.map(function (h) { var c = card(h && h.id); var cos = Number(h && h.cosine); return c && c.kind === "fix" && Number.isFinite(cos) && cos >= 0.55 ? { card: c, cosine: Math.min(1, cos), score: Math.min(1, cos), cover: 1, rank: cos } : null; }).filter(Boolean).slice(0, 10);
+    }).catch(function () { return []; }) : vectorSearch(query, 10, controller && controller.signal);
+    return Promise.race([vectorPromise, timeout]).then(function (vv) {
+      clearTimeout(timer);
+      if (vv === null) return forModel(query, modelB, opt);
+      var combined = {};
+      kw.forEach(function (h, i) { combined[h.card.id] = { card: h.card, score: h.score, cover: h.cover, keyword: i + 1, vector: 0 }; });
+      vv.forEach(function (h, i) { var x = combined[h.card.id] || (combined[h.card.id] = { card: h.card, score: h.cosine, cover: 1, keyword: 0, vector: 0, cosine: h.cosine }); x.vector = i + 1; x.cosine = h.cosine; });
+      var list = Object.keys(combined).map(function (id) { var h = combined[id]; h.rrf = (h.keyword ? 1 / (60 + h.keyword) : 0) + (h.vector ? 1 / (60 + h.vector) : 0); return h; });
+      list.sort(function (a, b) { return b.rrf - a.rrf; });
+      var fused = list.slice(0, planK).map(function (h) { h.rank = h.rrf; h.score = h.keyword ? h.score : h.cosine; return h; });
+      return forModel(query, modelB, Object.assign({}, opt, { split: false, _hits: fused }));
+    }).finally(function () { clearTimeout(timer); });
+  }
   function forModel(query, modelB, opt) {
     opt = opt || {};
     var b = Number(modelB) || 0;
@@ -314,7 +408,7 @@
     if (opt.chars) plan.chars = Math.min(plan.chars, opt.chars);
     var so = { kinds: ["fix"], k: plan.k, minScore: opt.minScore || 14, minCover: opt.minCover || 0.55, app: opt.app, helper: opt.helper };
     /* a wrong card misleads a small model more than no card: right matches cover most of the question */
-    var hits = search(query, so);
+    var hits = opt._hits || search(query, so);
     /* an APEX method card fills a free slot only when no fix card matched, or when it matches strongly itself */
     if (hits.length < plan.k && (!b || b >= 4) && opt.methods !== false) hits = hits.concat(search(query, { kinds: ["method"], k: 1, minScore: hits.length ? 22 : 12, minCover: hits.length ? 0.6 : 0.5, app: opt.app, ids: false }));
     /* 3.0.00 query decomposition (RAG technique 8): a question in two or three parts ("...? Also, how do I ...", numbered
@@ -499,7 +593,7 @@
     var cb = UI && UI.opt && UI.opt.onClose; UI = null;
     if (cb) try { cb(); } catch (e) {}
   }
-  W.MeridianKnowledge = { search: search, forModel: forModel, agent: agent, turn: turn, prefixFor: prefixFor, sizeFor: sizeFor, family: FAMILY, familyOf: famOf, compact: compact, card: card, isTask: isTask, stats: stats, label: label, route: route,
+  W.MeridianKnowledge = { search: search, forModel: forModel, forModelAsync: forModelAsync, setVectors: setVectors, setRemoteVectorSearch: setRemoteVectorSearch, vectorSearch: vectorSearch, encodeVectors: encodeVectors, decodeVectors: decodeVectors, agent: agent, turn: turn, prefixFor: prefixFor, sizeFor: sizeFor, family: FAMILY, familyOf: famOf, compact: compact, card: card, isTask: isTask, stats: stats, label: label, route: route,
     groups: groups, commands: commands, browse: browse, close: close, isOpen: function () { return !!UI; }, helpers: HELPERS, app: APP,
     setApp: function (a) { APP = a || ""; W.MeridianKnowledge.app = APP; W.MeridianKnowledge.prefixSmall = prefixFor(APP); }, version: D.version, prefixApex: D.prefixApex, prefixSmall: prefixFor(APP) };
 })();
