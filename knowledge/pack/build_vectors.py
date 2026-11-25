@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parent
 INDEX = ROOT / "card-index.json"
 CARDS = ROOT / "meridian-cards"
 DEFAULT_MODEL = "Qwen3-Embedding-0.6B-Q8_0.gguf"
-INSTRUCTION = "Instruct: Given a question, retrieve the library card that answers it\nQuery: "
+INSTRUCTION = "Instruct: Retrieve the Meridian fix card that answers the question. Prefer exact command or error matches.\nQuery: "
 
 
 def pack_hash(cards):
@@ -99,6 +99,15 @@ def main():
     progress = out.with_suffix(out.suffix + ".progress.json")
     done = {}
     dim_seen = 0
+    if out.exists():
+        try:
+            first = out.read_text(encoding="utf-8").splitlines()[0]
+            h = json.loads(first)
+            if h.get("pack") == pack and h.get("n") == len(cards) and h.get("model") == args.model:
+                print(f"Index up to date: {out}", flush=True)
+                return 0
+        except Exception:
+            pass
     if args.resume and tmp.exists() and progress.exists():
         try:
             state = json.loads(progress.read_text(encoding="utf-8"))

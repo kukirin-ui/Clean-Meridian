@@ -435,7 +435,11 @@
     if (!hits.length) return { used: [], statuses: [], noCard: true, helper: "", text: (prefix ? prefix + "\n\n" : "") + "INDEX SEARCH: NO CARD in the library for this question. Answer from your own knowledge when it is code, maths, an explanation or a general fact. Only for a phone fix, command, flag or package you are not sure exists: say NO CARD and give the discovery step (command -v, --help, pkg search) instead of a guess." };
     var txt = prefix + "\n\nINDEX SEARCH found " + hits.length + " card" + (hits.length > 1 ? "s" : "") + ". Name the card id you use.\n";
     /* 3.0.00: the verified answer for this question goes with its card (it is not cut: it is short and it is the checked fact) */
-    hits.forEach(function (h) { txt += "\n--- CARD " + h.card.id + " [" + label(h.card) + "] ---\n" + compact(h.card, plan.chars) + qaFor(h.card, query, 1, 1000) + "\n"; });
+    hits.forEach(function (h) {
+      var why = "";
+      if (h.keyword || h.vector) why = " via" + (h.keyword ? " keyword #" + h.keyword : "") + (h.vector ? " vector #" + h.vector : "");
+      txt += "\n--- CARD " + h.card.id + " [" + label(h.card) + "]" + why + " ---\n" + compact(h.card, plan.chars) + qaFor(h.card, query, 1, 1000) + "\n";
+    });
     return { used: hits.map(function (h) { return h.card.id; }), statuses: hits.map(function (h) { return h.card.status; }), noCard: false, helper: helper, text: txt.trim() };
   }
   /* is this a task the cards are for (a fix, a command, a build), or small talk / a word question? English and Croatian */
