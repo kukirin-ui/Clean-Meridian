@@ -85,6 +85,17 @@ const DIR = "/data/data/com.termux/files/home/models/";
     "14 adapters on the phone: the start loads 4 (chat + the 3 used most recently, by any app), never all 14", JSON.stringify(ws));
   ok(ws.swap === "net" && ws.lscale1 === 0, "a turn whose adapter is not loaded gets the plain base now and that adapter is swapped in when idle", JSON.stringify(ws));
 
+  /* 1c. sampling from the model card for Qwen, the owner's typed values win, nothing for other families */
+  const sp = await p.evaluate(() => {
+    const m = meshModels()[0], keep = m.tune; m.file = "/x/Qwen3.5-4B-Q4_K_M.gguf";
+    m.tune = {}; const a = samplingFor(m, false), t = samplingFor(m, true);
+    m.tune = { temp: "0.3" }; const o = samplingFor(m, false);
+    const other = samplingFor({ file: "/x/Llama-3.2-1B-Q4_K_M.gguf", name: "Llama" }, false);
+    m.tune = keep; return { a, t, o, other };
+  });
+  ok(JSON.stringify(sp.a) === '{"temperature":0.7,"top_p":0.8,"top_k":20,"min_p":0,"presence_penalty":1.5}' && sp.t.temperature === 0.6 && sp.t.presence_penalty === 0 && !("temperature" in sp.o) && sp.o.top_k === 20 && !Object.keys(sp.other).length,
+    "Qwen gets its model card's sampling (thinking: 0.6 / 0.95 / 20, no presence penalty); a typed temperature wins; other families get none", JSON.stringify(sp));
+
   await b.close(); fs.rmSync(HOME, { recursive: true, force: true });
   console.log(fails ? fails + " failed" : "all passed");
   process.exit(fails ? 1 : 0);

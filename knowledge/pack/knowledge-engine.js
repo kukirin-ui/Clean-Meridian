@@ -27,8 +27,10 @@
     if (w.length > 5) w = w.replace(/e$/, "");
     return w;
   }
+  /* 3.0.00: "Wi-Fi" and "wifi", "e-mail" and "email" are one word: a short hyphenated pair is joined (a query's "wifi"
+     never reached the card "What can Termux do with Wi-Fi") */
   function words(s) {
-    return fold(s).replace(/[^a-z0-9.+#_-]+/g, " ").split(/\s+/).map(function (w) { return w.replace(/^[.\-_]+|[.\-_]+$/g, ""); }).filter(function (w) { return w.length >= 2; });
+    return fold(s).replace(/(^|[^a-z0-9])([a-z]{1,3})-([a-z]{1,3})(?![a-z0-9])/g, "$1$2$3").replace(/[^a-z0-9.+#_-]+/g, " ").split(/\s+/).map(function (w) { return w.replace(/^[.\-_]+|[.\-_]+$/g, ""); }).filter(function (w) { return w.length >= 2; });
   }
   function toks(s) { return words(s).filter(function (w) { return !STOP[w]; }).map(stem); }
   /* phrases first (on the folded text): each adds one word group */
@@ -89,6 +91,8 @@
     words(f).forEach(function (raw) {
       if (STOP[raw]) return;
       var w = stem(raw);
+      /* 3.0.00: a Croatian case ending on a word the library knows ("termuxu", "pythona", "llamom") is that word */
+      if (!df[w]) { var m0 = raw.match(/^(.{3,}?)(u|a|e|i|om|em|ima|ovi|ove|ova)$/); if (m0 && df[stem(m0[1])]) w = stem(m0[1]); }
       /* a Croatian word: its own form (a few cards are Croatian) and the English card words */
       for (var i = 0; i < HR.length; i++) if (raw.length >= HR[i][0].length && raw.indexOf(HR[i][0]) === 0) { add([w].concat(HR[i][1].split(" ").map(stem)), 1, 0.9); return; }
       var alt = HAS_EN[w] || HAS_EN[raw] || [];
@@ -171,14 +175,17 @@
     var gs = groups(q); if (!gs.length && !idRef(q)) return [];
     var app = opt.app === undefined ? APP : opt.app, res = [];
     var ref = opt.ids !== false ? idRef(q) : null;
+    /* the rarest group: the one whose first word has the smallest df among words the library has (none when under 3 groups) */
+    var known = gs.map(function (g, gi) { return { gi: gi, n: df[g[0].w] || 0 }; }).filter(function (x) { return x.n; }).sort(function (a, b) { return a.n - b.n; });
+    var need = gs.length >= 4 ? known.slice(0, 2) : gs.length >= 3 ? known.slice(0, 1) : [];
     docs.forEach(function (d) {
       var c = D.cards[d.i];
       if (opt.kinds && opt.kinds.indexOf(c.kind) < 0) return;
       if (opt.status && opt.status.indexOf(c.status) < 0) return;
       if (opt.area && opt.area !== c.area) return;
       if (ref === c) { res.push({ card: c, score: 999, cover: 1, rank: 999, ref: true }); return; }
-      var s = 0, hit = 0;
-      gs.forEach(function (g) {
+      var s = 0, hit = 0, hitG = {};
+      gs.forEach(function (g, gi) {
         var best = 0;
         g.forEach(function (m) {
           if (!df[m.w]) return;
@@ -189,9 +196,13 @@
           });
           if (v * m.k > best) best = v * m.k;
         });
-        if (best > 0) { s += best; hit++; }
+        if (best > 0) { s += best; hit++; hitG[gi] = 1; }
       });
       if (!hit) return;
+      /* 3.0.00: the query's most specific words (the rarest the library knows) must be in the card: the rarest with 3 word
+         groups, the two rarest with 4 or more. "reverse a string in python" got a card about Python variables on "python" +
+         "string"; "termux pkg install fails with 404" got npm's 404 card on "install" + "fail" + "404" */
+      if (need.some(function (x) { return !hitG[x.gi]; })) return;
       var cover = hit / gs.length;
       s = s * (0.45 + 0.55 * cover) * (TRUST[c.status] || 1);
       res.push({ card: c, score: s, cover: cover, rank: s * boost(c, d, app, opt.helper) });
@@ -297,7 +308,7 @@
     hits = hits.slice(0, plan.k);
     var prefix = opt.brief === false ? "" : prefixFor(opt.app);
     var helper = hits.length && hits[0].card.kind === "fix" ? route(hits[0].card.title + " " + hits[0].card.problem, { app: opt.app }) : "";
-    if (!hits.length) return { used: [], statuses: [], noCard: true, helper: "", text: (prefix ? prefix + "\n\n" : "") + "INDEX SEARCH: NO CARD for this question. Say NO CARD, then use discovery only (command -v, --help, pkg search). Do not invent a fix, flag or package name." };
+    if (!hits.length) return { used: [], statuses: [], noCard: true, helper: "", text: (prefix ? prefix + "\n\n" : "") + "INDEX SEARCH: NO CARD in the library for this question. Answer from your own knowledge when it is code, maths, an explanation or a general fact. Only for a phone fix, command, flag or package you are not sure exists: say NO CARD and give the discovery step (command -v, --help, pkg search) instead of a guess." };
     var txt = prefix + "\n\nINDEX SEARCH found " + hits.length + " card" + (hits.length > 1 ? "s" : "") + ". Name the card id you use.\n";
     /* 3.0.00: the verified answer for this question goes with its card (it is not cut: it is short and it is the checked fact) */
     hits.forEach(function (h) { txt += "\n--- CARD " + h.card.id + " [" + label(h.card) + "] ---\n" + compact(h.card, plan.chars) + qaFor(h.card, query, 1, 1000) + "\n"; });

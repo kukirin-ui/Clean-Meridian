@@ -13,5 +13,8 @@ ok(v("on 2026-11-25") === null, "a date is not a sum");
 ok(v("1-2 days and then we go home") === null, "a range in a sentence is not a sum");
 ok(v("hello 2 there") === null, "a number alone is not a sum");
 ok(v("1/0") === null, "division by zero gives nothing, not Infinity");
+ok(v("koliko je 15% od 240") === 36, "15% od 240 = 36 (a share, Croatian)");
+ok(v("what is 12.5 percent of 80") === 10, "12.5 percent of 80 = 10");
+ok(v("17 % 5") === 2, "17 % 5 without of/od stays a remainder");
 console.log(fails ? fails + " failed" : "all passed");
 process.exit(fails ? 1 : 0);

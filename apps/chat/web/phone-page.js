@@ -516,7 +516,7 @@
       + '<div class="pg-grid">' + num("creuse", "Cache reuse (--cache-reuse)", "off", "Tokens: reuses the prompt cache between chats. No effect on Qwen3.5-type (hybrid) models or with an image projector: the server turns it off.") + rng("cram", "Prompt cache in RAM (--cache-ram)", 0, 8192, 256, 2048, "Earlier prompts kept in RAM so a chat you return to is not read again. 0 = off.", " MiB") + '</div>'
       + '<div class="pg-grid">' + sel("slots", "Keep chats on disk (--slot-save-path)", [["", "On"], ["off", "Off"]], "The open chat is saved before the model restarts and comes back from disk.") + rng("slotcap", "Disk space for saved chats", 256, 8192, 256, 2048, "Oldest saved chats are dropped past this.", " MB") + '</div>'
       + '<div class="pg-grid">' + sel("moe", "MoE experts in mapped memory (--cpu-moe)", [["", "Auto: MoE models on the GPU"], ["off", "Off"]], "Experts stay in memory that can be read again from storage, so a big MoE model needs less RAM. Dense models: no effect." + (m.moeOn ? " On for this model." : "")) + '<span></span></div>'
-      + '<p class="pg-note">Sampling (defaults of the server)</p>'
+      + '<p class="pg-note">Sampling. Empty: Qwen models get the values from their model card (temperature 0.7, top-p 0.8, top-k 20, min-p 0, presence 1.5; 0.6 / 0.95 / 20 / 0 / 0 when thinking), other models the server\'s defaults. A value you type wins.</p>'
       + '<div class="pg-grid">' + num("temp", "Temperature (--temp)", "0.8") + num("topk", "Top-k (--top-k)", "40") + '</div>'
       + '<div class="pg-grid">' + num("topp", "Top-p (--top-p)", "0.95") + num("minp", "Min-p (--min-p)", "0.05") + '</div>'
       + '<div class="pg-grid">' + num("rep", "Repeat penalty", "1.0") + '<span></span></div>'

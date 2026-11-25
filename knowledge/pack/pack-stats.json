@@ -82,12 +82,12 @@
   "n59-how-shell-variables-and-quoting-work"
  ],
  "agentChars": {
-  "full": 2907,
-  "small": 996,
-  "mini": 456
+  "full": 3120,
+  "small": 1124,
+  "mini": 553
  },
- "bytes": 7525608,
- "sha256": "b8b549bdd1c595940a79bfc9f72059ffb59c53489465214482efc52acf6d908e",
+ "bytes": 7527673,
+ "sha256": "d1100c20b111210f9d327447ed8484e922dc73e16141151e26dfefd1d13e8f21",
  "sources": {
   "appKnowledge": "ded46048b067344f",
   "apexRecipes": "9d17a6f42142a071",

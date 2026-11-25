@@ -1395,8 +1395,10 @@ async function gatherContext(text, modelB, hasAtt, tiny, local) {
   if (KN && KN.isTask(text)) {
     try {
       /* brief: false: the agent layer is already the system message (roomBrief) */
-      const fm = KN.forModel(text, tiny ? 1 : (Number(modelB) || 0), smallM ? { k: 1, methods: false, brief: false } : { methods: true, brief: false });
-      if (fm.used.length) { parts.push(tiny ? String(fm.text).slice(0, 700) : smallM ? String(fm.text).slice(0, 1800) : fm.text); fm.used.forEach(function (id) { used.push(id); }); kHit = true; cards += (fm.statuses || []).filter(function (s) { return s === "proven" || s === "inbox"; }).length; }
+      /* 3.0.00: the room goes to the engine (chars), which gives a small model the card's short form (intent, context, method
+         with its check) or cuts at a line end; the old slice here cut cards mid-command, before their Steps and Verify */
+      const fm = KN.forModel(text, tiny ? 1 : (Number(modelB) || 0), smallM ? { k: 1, methods: false, brief: false, chars: tiny ? 700 : 1800 } : { methods: true, brief: false });
+      if (fm.used.length) { parts.push(fm.text); fm.used.forEach(function (id) { used.push(id); }); kHit = true; cards += (fm.statuses || []).filter(function (s) { return s === "proven" || s === "inbox"; }).length; }
       else kNo = tiny ? String(fm.text).slice(0, 300) : fm.text;
     } catch (e) {}
   }
@@ -2030,6 +2032,19 @@ function turnThinks(lm) {
   const r = turnRoute;
   return !!(meshTuneFor(lm).think && r && (r.intent === "code" || r.intent === "diagnose") && Number(r.conf) >= 0.6);
 }
+/* 3.0.00 the sampling the model's makers recommend, per request (Chat sent none, so llama-server's generic defaults ran:
+   temperature 0.8, top-k 40, min-p 0.05, no presence penalty). Qwen3 / Qwen3.5 model cards: non-thinking general tasks
+   temperature 0.7, top_p 0.8, top_k 20, min_p 0, presence_penalty 1.5 (against the repetition loops small Qwens fall into);
+   thinking for code temperature 0.6, top_p 0.95, top_k 20, min_p 0, presence_penalty 0. Every value the owner typed in
+   Tweaks (Sampling) wins: a request value would override the server flag, so that key is left out. Other families: nothing. */
+function samplingFor(lm, think) {
+  if (!lm || !/qwen[\s_.-]*3/i.test(String(lm.file || lm.name || ""))) return {};
+  const tu = meshTuneFor(lm), a = tu.adv || {}, out = {};
+  const want = think ? { temperature: 0.6, top_p: 0.95, top_k: 20, min_p: 0, presence_penalty: 0 } : { temperature: 0.7, top_p: 0.8, top_k: 20, min_p: 0, presence_penalty: 1.5 };
+  const own = { temperature: "temp", top_p: "topp", top_k: "topk", min_p: "minp", presence_penalty: "pres" };
+  Object.keys(want).forEach(function (k) { const v = a[own[k]]; if (v === undefined || v === null || String(v).trim() === "") out[k] = want[k]; });
+  return out;
+}
 function coreAnswerNow(req, who, cfg, lm) {
   const id = "a" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const base = /^http:\/\/(127\.0\.0\.1|localhost):\d+/.test(req.baseUrl || "") ? String(req.baseUrl).replace(/\/+$/, "") : "http://127.0.0.1:8080/v1";
@@ -2047,6 +2062,7 @@ function coreAnswerNow(req, who, cfg, lm) {
   body.chat_template_kwargs = { enable_thinking: think };
   if (!think) body.reasoning_effort = "none";
   body.max_tokens = n > 0 ? n : (think ? 2048 : 1024);
+  Object.assign(body, samplingFor(lm, think));
   /* 3.0.00 Meridian's tools (meridian-tools.js) for a local model this phone measured as good with tools (Model Lab) */
   const tl = toolsFor(lm); if (tl) { body.tools = tl; body.tool_choice = "auto"; }
   corePending(corePending().concat([{ id: id, chat: view.id, model: (lm && lm.name) || req.model || "Local model", ts: Date.now() }]).slice(-20));
