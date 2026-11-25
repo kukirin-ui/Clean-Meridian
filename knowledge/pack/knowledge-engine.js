@@ -395,7 +395,14 @@
       vv.forEach(function (h, i) { var x = combined[h.card.id] || (combined[h.card.id] = { card: h.card, score: h.cosine, cover: 1, keyword: 0, vector: 0, cosine: h.cosine }); x.vector = i + 1; x.cosine = h.cosine; });
       var list = Object.keys(combined).map(function (id) { var h = combined[id]; h.rrf = (h.keyword ? 1 / (60 + h.keyword) : 0) + (h.vector ? 1 / (60 + h.vector) : 0); return h; });
       list.sort(function (a, b) { return b.rrf - a.rrf; });
-      var fused = list.slice(0, planK).map(function (h) { h.rank = h.rrf; h.score = h.keyword ? h.score : h.cosine; return h; });
+      /* family diversity: prefer different families when scores are close */
+      var fused = [], seenFam = Object.create(null);
+      for (var i = 0; i < list.length && fused.length < planK; i++) {
+        var h = list[i], fam = (h.card && h.card.family) || "";
+        if (fam && seenFam[fam] && fused.length + 1 < planK) continue;
+        if (fam) seenFam[fam] = 1;
+        h.rank = h.rrf; h.score = h.keyword ? h.score : h.cosine; fused.push(h);
+      }
       return forModel(query, modelB, Object.assign({}, opt, { split: false, _hits: fused }));
     }).finally(function () { clearTimeout(timer); });
   }

@@ -2,6 +2,9 @@
 (function (W) {
   "use strict";
   var KEY = "meridian-search-embeddings-enabled-v1", enabled = true, state = { ready: false, index: false, embedding: false, dim: 0, count: 0, pack: "", reason: "" };
+  var CACHE = new Map(), CACHE_MAX = 64;
+  function cacheGet(q) { var k = String(q || "").trim().toLowerCase(); if (!k || !CACHE.has(k)) return null; var v = CACHE.get(k); CACHE.delete(k); CACHE.set(k, v); return v; }
+  function cacheSet(q, v) { var k = String(q || "").trim().toLowerCase(); if (!k) return; if (CACHE.has(k)) CACHE.delete(k); CACHE.set(k, v); if (CACHE.size > CACHE_MAX) CACHE.delete(CACHE.keys().next().value); }
   try { var saved = W.localStorage.getItem(KEY); if (saved !== null) enabled = saved === "1"; } catch (e) {}
   function setEnabled(v) { enabled = !!v; try { W.localStorage.setItem(KEY, enabled ? "1" : "0"); } catch (e) {} apply(); return enabled; }
   function apply() {
@@ -10,9 +13,11 @@
     if (!enabled || !state.ready) { K.setRemoteVectorSearch(null); return; }
     K.setRemoteVectorSearch(function (query, opt) {
       var signal = opt && opt.signal;
-      return W.fetch("http://127.0.0.1:8086/search", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query: String(query || "").slice(0, 2000), limit: 10 }), signal: signal })
+      var q = String(query || "").slice(0, 2000), hit = cacheGet(q);
+      if (hit) return Promise.resolve(hit);
+      return W.fetch("http://127.0.0.1:8086/search", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query: q, limit: 10 }), signal: signal })
         .then(function (r) { if (!r.ok) throw new Error("semantic search HTTP " + r.status); return r.json(); })
-        .then(function (d) { return Array.isArray(d.results) ? d.results : []; });
+        .then(function (d) { var res = Array.isArray(d.results) ? d.results : []; cacheSet(q, res); return res; });
     });
   }
   function refresh() {
