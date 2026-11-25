@@ -297,6 +297,16 @@ window.MERIDIAN_KNOWLEDGE_DATA = {"version":"2026-11-18","prefixSmall":"You are 
   }
   /* text for a local model: prefix + 1..3 cards, sized to the model (b = size in billions; 0 = unknown).
      opt.brief === false leaves the prefix out (the caller already sent the agent layer as the system message). */
+  /* the parts of a question that asks two or three things; [] for one question. Only clear boundaries: a second question
+     after "?", "also / and also / plus / i još / također", "; ", numbered lines; never a plain "and" ("adb and fastboot" is one
+     question). Each part needs two word groups of its own. */
+  function splitQuery(q) {
+    var t = String(q || "").replace(/\r/g, "");
+    var bits = t.split(/\n\s*(?:\d+[.)]|[-*•])\s+|\?\s+(?=\S)|;\s+|[,.]?\s+(?:and also|also|plus|i još|također|isto tako)\s+(?=\w)/i)
+      .map(function (x) { return String(x || "").replace(/^\s*(?:\d+[.)]|[-*•])\s+/, "").trim(); })
+      .filter(function (x) { return x && groups(x).length >= 2; });
+    return bits.length > 1 ? bits.slice(0, 3) : [];
+  }
   function forModel(query, modelB, opt) {
     opt = opt || {};
     var b = Number(modelB) || 0;
@@ -309,6 +319,17 @@ window.MERIDIAN_KNOWLEDGE_DATA = {"version":"2026-11-18","prefixSmall":"You are 
     var hits = search(query, so);
     /* an APEX method card fills a free slot only when no fix card matched, or when it matches strongly itself */
     if (hits.length < plan.k && (!b || b >= 4) && opt.methods !== false) hits = hits.concat(search(query, { kinds: ["method"], k: 1, minScore: hits.length ? 22 : 12, minCover: hits.length ? 0.6 : 0.5, app: opt.app, ids: false }));
+    /* 3.0.00 query decomposition (RAG technique 8): a question in two or three parts ("...? Also, how do I ...", numbered
+       lines, "; ") searches each part, so a small model given one card no longer loses the second half. Each part's best card
+       first, then the whole question's; the room is shared between the cards, never grown. */
+    var parts = opt.split === false ? [] : splitQuery(query);
+    if (parts.length > 1) {
+      var seen = {}, merged = [];
+      parts.forEach(function (pq) { var h = search(pq, { kinds: ["fix"], k: 1, minScore: so.minScore, minCover: so.minCover, app: opt.app, helper: opt.helper })[0]; if (h && !seen[h.card.id]) { seen[h.card.id] = 1; merged.push(h); } });
+      hits.forEach(function (h) { if (!seen[h.card.id]) { seen[h.card.id] = 1; merged.push(h); } });
+      if (merged.length > 1) { var n = Math.min(3, Math.max(plan.k, Math.min(parts.length, merged.length))); if (opt.chars) plan.chars = Math.floor(opt.chars / n); plan.k = n; }
+      hits = merged;
+    }
     hits = hits.slice(0, plan.k);
     var prefix = opt.brief === false ? "" : prefixFor(opt.app);
     var helper = hits.length && hits[0].card.kind === "fix" ? route(hits[0].card.title + " " + hits[0].card.problem, { app: opt.app }) : "";

@@ -28,6 +28,13 @@ got.forEach((r) => ok(r.g === r.id, (r.id ? "right card: " : "no card (one would
 ok(got.every((r) => r.f.text.length <= 1800 + 1300 && !/\(card cut here/.test(r.f.text) || /\n\(card cut here: ask for the rest\)/.test(r.f.text)), "a card for a small model is its short form or cut at a line end, never mid-line");
 const none = got.find((r) => !r.id).f.text;
 ok(/Answer from your own knowledge/.test(none) && !/discovery only/.test(none), "NO CARD lets the model answer code, maths and explanations itself", none.slice(0, 120));
+/* query decomposition: a question in parts gets a card per part, in a small model's same room; one question stays one */
+const dq = (q) => K.forModel(q, 0.8, { k: 1, methods: false, brief: false, chars: 1800 });
+const d1 = dq("How do I fix adb: more than one device/emulator? Also how do I read a resistor colour code");
+ok(d1.used.join(",") === "t20-adb-more-than-one-device,n42-what-a-resistor-does-and-how-to-read-its-colour-code", "two questions in one message: a card for each", d1.used.join(","));
+const d2 = dq("1. what is port forwarding\n2. tailscale ssh drops when switching wifi");
+ok(d2.used.length === 2 && d2.used[1] === "r34-mosh-tmux-over-tailscale", "numbered questions: a card for each", d2.used.join(","));
+ok(dq("adb and fastboot are not detecting my phone").used.length <= 1 && dq("How do I fix adb: more than one device/emulator?").used.length === 1, "a plain 'and' and a single question are not split");
 const A = MERIDIAN_KNOWLEDGE_DATA.agent;
 ok(["full", "small", "mini"].every((k) => !/no card means NO CARD/.test(A[k]) && /answer (code, maths|what you know)/.test(A[k])), "every agent layer says NO CARD still means answer code, maths and facts", ["full", "small", "mini"].map((k) => (A[k].match(/NO CARD[^.]*\./) || [""])[0]).join(" / "));
 console.log(fails ? fails + " FAILED" : "all ok"); process.exit(fails ? 1 : 0);
