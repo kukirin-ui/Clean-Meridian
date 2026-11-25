@@ -23,7 +23,7 @@ mkdir -p "$HOME/.meridian/logs"
 LOG="$HOME/.meridian/logs/embedding-server.log"
 HELP="$($SERVER --help 2>&1 || true)"
 for f in --embedding --pooling; do
-  if ! printf '%s' "$HELP" | grep -Fq "$f"; then echo "ERROR unsupported required flag: $f"; exit 5; fi
+  if ! printf '%s' "$HELP" | grep -Fq -- "$f"; then echo "ERROR unsupported required flag: $f"; exit 5; fi
 done
 # CPU-only by design. Try the full requested batch flags, then remove -ub only if unsupported/refused.
 BASE=(--embedding --pooling last -c 2048 -b 2048 -t 2 -ngl 0 --host 127.0.0.1 --port "$PORT")
