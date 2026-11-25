@@ -132,8 +132,17 @@ else
   gh release create "$TAG" --repo "$REPO" --title "$TITLE" --notes-file "$NOTES" $FLAGS
 fi
 
+# 3.0.00: an asset counts as published only when it is THIS file: GitHub's sha256 digest (or, where GitHub gives none,
+# the byte size) must match. Checking the name alone kept the old APKs on a re-release of the same version, while the
+# notes listed the new checksums.
 asset_present() {
-  gh api "repos/$REPO/releases/tags/$TAG" --jq "[.assets[].name] | index(\"$1\") != null" 2>/dev/null | grep -qx true
+  name=$(basename "$1")
+  want_sha=$(sha256sum "$1" | cut -d' ' -f1)
+  want_size=$(wc -c < "$1" | tr -d ' ')
+  got=$(gh api "repos/$REPO/releases/tags/$TAG" --jq ".assets[] | select(.name == \"$name\") | \"\(.digest // \"\") \(.size)\"" 2>/dev/null | head -n 1)
+  [ -n "$got" ] || return 1
+  got_digest=${got% *}; got_size=${got##* }
+  if [ -n "$got_digest" ]; then [ "$got_digest" = "sha256:$want_sha" ]; else [ "$got_size" = "$want_size" ]; fi
 }
 
 upload_asset() {
@@ -141,13 +150,13 @@ upload_asset() {
   name=$(basename "$file")
   attempt=1
   while [ "$attempt" -le 5 ]; do
-    if asset_present "$name"; then
-      echo "Verified on GitHub: $name"
+    if asset_present "$file"; then
+      echo "Verified on GitHub: $name (same file)"
       return 0
     fi
     echo "Uploading $name (attempt $attempt/5)..."
     if gh release upload "$TAG" "$file" --repo "$REPO" --clobber; then
-      if asset_present "$name"; then
+      if asset_present "$file"; then
         echo "Verified on GitHub: $name"
         return 0
       fi
