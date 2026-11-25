@@ -3,8 +3,10 @@
 set -u
 PORT=8085
 MODEL="$HOME/models/Qwen3-Embedding-0.6B-Q8_0.gguf"
-SERVER="${HOME}/.meridian/bin/llama-server"
-[ -x "$SERVER" ] || SERVER="$(command -v llama-server || true)"
+# the llama-server Termux runs for Chat (on PATH) first: a stale copy in ~/.meridian/bin segfaulted in embedding mode
+# on a Galaxy S26 while the PATH build ran the same model and flags fine
+SERVER="$(command -v llama-server || true)"
+[ -n "$SERVER" ] || SERVER="${HOME}/.meridian/bin/llama-server"
 if [ -z "$SERVER" ] || [ ! -x "$SERVER" ]; then echo "ERROR llama-server not found"; exit 2; fi
 if [ ! -f "$MODEL" ]; then echo "ERROR embedding model missing: $MODEL"; exit 3; fi
 # Idempotent only for our exact port. Never stop or signal unrelated servers.
