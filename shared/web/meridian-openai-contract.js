@@ -4,7 +4,7 @@
   if (W.MeridianOpenAIContract) return;
   var R = W.MeridianSchemaRuntime;
   if (!R) { W.MeridianOpenAIContract = { available: false, validate: function () { return { ok: false, errors: ['schema runtime unavailable'] }; } }; return; }
-  var call = { type: 'object', required: ['id', 'type', 'function'], properties: {
+  var call = { type: 'object', required: ['function'], properties: {
     id: { type: 'string', maxLength: 256 }, type: { const: 'function' },
     function: { type: 'object', required: ['name', 'arguments'], properties: { name: { type: 'string', minLength: 1, maxLength: 128 }, arguments: { type: ['string', 'object'], maxLength: 2097152 } } }
   }};
