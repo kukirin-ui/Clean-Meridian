@@ -339,7 +339,9 @@
     if (keyPresent || online) h += '<div class="pg-chat"><span>Chat answers with</span><div class="pg-seg"><button type="button" data-pgchat="local" class="' + (online ? "" : "on") + '">1</button><button type="button" data-pgchat="online" class="' + (online ? "on" : "") + '">Online</button></div></div>';
     h += ms.map(function (m) {
       var i = X.mesh.models.indexOf(m), n = slotOf(m), b = benchLast(m), q = shortQ(m), up = n && slotUp(n, m);
-      var tags = [q, m.bytes ? (m.bytes / 1073741824).toFixed(1) + " GB" : paramsOf(m) + "B", b ? benchFmt(b.tg) + " tok/s" : "", m.missing ? "file not found" : ""].filter(Boolean);
+      /* 3.0.00 no speed test of its own yet: the speed predicted from what other models really did on this phone (speed-predict.js) */
+      var pr = !b && !m.missing && window.MeridianSpeed ? window.MeridianSpeed.predict(m) : null;
+      var tags = [q, m.bytes ? (m.bytes / 1073741824).toFixed(1) + " GB" : paramsOf(m) + "B", b ? benchFmt(b.tg) + " tok/s" : pr && !pr.measured ? "≈" + benchFmt(pr.tg) + " tok/s predicted (" + pr.backend + ")" : pr ? benchFmt(pr.tg) + " tok/s" : "", m.missing ? "file not found" : ""].filter(Boolean);
       return '<div class="pg-mrow' + (n ? " on" : "") + (m.missing ? " miss" : "") + '"><button type="button" class="pg-mname" data-pgset="' + esc(m.id) + '" aria-label="Settings of ' + esc(m.name) + '">'
         + '<b>' + (up ? '<em class="pg-dot"></em>' : '') + esc(m.name) + '</b><small>' + tags.map(esc).join(" · ") + '</small><small class="pg-path">' + esc(meshPath(m.file).replace(/\/[^\/]*$/, "").replace(TERMUX_HOME, "~")) + '</small></button>'
         + '<div class="pg-nums">' + [1, 2, 3].map(function (k) { return '<button type="button" class="pg-num' + (n === k ? " on" : "") + '" data-pgnum="' + i + '|' + k + '" aria-pressed="' + (n === k) + '" aria-label="' + esc(m.name) + ' as ' + k + '"' + (m.missing ? " disabled" : "") + '>' + k + '</button>'; }).join("")

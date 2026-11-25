@@ -3262,7 +3262,7 @@ function ggufMeta(b64) {
   const nHead = Number(g("attention.head_count")) || 0, nEmb = Number(g("embedding_length")) || 0;
   return { arch: arch, layers: Number(g("block_count")) || 0, nEmb: nEmb, nHead: nHead, nKv: Number(g("attention.head_count_kv")) || nHead,
     kDim: Number(g("attention.key_length")) || (nHead ? nEmb / nHead : 0), vDim: Number(g("attention.value_length")) || (nHead ? nEmb / nHead : 0), trainCtx: Number(g("context_length")) || 0,
-    sizeLabel: String(meta["general.size_label"] || ""), ffn: Number(g("feed_forward_length")) || 0, experts: Number(g("expert_count")) || 0, expertsUsed: Number(g("expert_used_count")) || 0,
+    sizeLabel: String(meta["general.size_label"] || ""), ffn: Number(g("feed_forward_length")) || 0, experts: Number(g("expert_count")) || 0, expertsUsed: Number(g("expert_used_count")) || 0, expFfn: Number(g("expert_feed_forward_length")) || 0,
     vocab: Number(meta["tokenizer.ggml.tokens#n"]) || 0, fname: String(meta["general.name"] || ""),
     /* 3.0.00 (v 2): hybrid models keep a KV cache only on every Nth layer and a fixed recurrent state on the rest;
        nextn = the MTP head (multi-token prediction) the file carries, 0 = none */
@@ -3310,7 +3310,18 @@ function fitEstimate(m, ctx, ctk) {
     if ((m.mtp > 0 || (meta && meta.nextn > 0)) && sp !== "draft") extra = (meta && meta.nKv ? meta.nKv * (meta.kDim + meta.vDim) : 2048) * ctx * kb + 64e6;
     else { const d = sp === "draft" ? draftFor(m, tu) : null; if (d) { const dm = d.meta; extra = (d.bytes || 0.53e9) + (dm && dm.layers && dm.nKv ? kvLayers(dm) * dm.nKv * (dm.kDim + dm.vDim) : 6 * 2 * 512) * ctx * kb + 64e6; } }
   }
-  return { need: w + kv + rec + work + extra, kv: kv, rec: rec, spec: extra, exact: !!(meta && meta.layers) };
+  /* 3.0.00 a mixture-of-experts model bigger than free RAM can still run: llama.cpp maps the file (mmap), so only what a
+     token touches has to be in RAM and the rest stays in storage until the router picks it (Magnitude's "expert streaming",
+     design/icn/performance-estimation.md). Resident then: the shared weights plus a working set of experts (4x the active
+     ones). Not with mmap off or mlock on (the whole file is read into RAM then). */
+  let stream = 0;
+  const mm = advOk(tu, "mmap") ? tu.adv.mmap : "", ml = advOk(tu, "mlock") ? tu.adv.mlock : "";
+  if (meta && meta.experts > 1 && meta.expertsUsed > 0 && mm !== "off" && mm !== "0" && !(ml === "on" || ml === "1") && window.MeridianSpeed) {
+    const per = MeridianSpeed.bytesPerToken(m), sh = 1 - meta.expertsUsed / meta.experts;   /* per = shared + active experts */
+    const expertsAll = sh > 0 ? (w - per) / sh : 0, shared = Math.max(0, w - expertsAll);
+    stream = shared + Math.min(expertsAll, expertsAll * 4 * meta.expertsUsed / meta.experts) + kv + rec + work + extra;
+  }
+  return { need: w + kv + rec + work + extra, stream: stream, kv: kv, rec: rec, spec: extra, exact: !!(meta && meta.layers) };
 }
 function fitBackendName(m) { const tu = meshTuneFor(m), b = tu.backend; return b === "cpu" ? "CPU" : b === "auto" ? "Vulkan, CPU if it fails" : b === "hybrid" ? "CPU+GPU, " + meshNgl(m, tu) + " layers on GPU" : "Vulkan"; }
 /* ---- speed test: parse llama-bench into numbers ---- */
@@ -3440,7 +3451,8 @@ function fitBody() {
       + '<p class="x-muted">' + (m.meta ? esc(m.meta.arch) + " · " + m.meta.layers + " layers · " + m.meta.nKv + " KV heads" + (m.meta.trainCtx ? " · trained to " + Math.round(m.meta.trainCtx / 1024) + "k" : "") : "Model details not read yet (estimate uses its size).") + '</p>';
     CTXS.forEach(function (c) {
       const e = fitEstimate(m, c, ctk), be = fitBackendName(m);
-      const st2 = !avail ? ["", "—"] : e.need <= avail * 0.85 ? ["ok", "Fits"] : e.need <= avail ? ["warn", "Tight"] : ["bad", "Too big"];
+      const st2 = !avail ? ["", "—"] : e.need <= avail * 0.85 ? ["ok", "Fits"] : e.need <= avail ? ["warn", "Tight"]
+        : e.stream && e.stream <= avail * 0.85 ? ["warn", "Runs by streaming experts from storage (" + (e.stream / 1073741824).toFixed(1) + " GB in RAM; slower, most at the start)"] : ["bad", "Too big"];
       const tested = store.find(function (x) { return x.file === meshPath(m.file) && x.ctx === c && x.ctk === ctk && x.ok; });
       const fail = !tested && store.find(function (x) { return x.file === meshPath(m.file) && x.ctx === c && x.ctk === ctk && !x.ok; });
       h += '<div class="x-memrow"><span><b>' + (c / 1024) + 'k context · ' + esc(ctk) + ' cache · ' + esc(tested ? tested.backend : be) + '</b><small>' + (e.need / 1073741824).toFixed(2) + ' GB needed (model ' + ((m.bytes || paramsOf(m) * 0.62e9) / 1073741824).toFixed(1) + (m.bytes ? '' : ' est.') + ' + KV ' + (e.kv / 1073741824).toFixed(2) + (e.rec ? ' + state ' + (e.rec / 1073741824).toFixed(2) : '') + (e.spec ? ' + speculative ' + (e.spec / 1073741824).toFixed(2) : '') + ')' + (e.exact ? (m.meta && !m.meta.v ? " · read the details again for this model type" : "") : " · rough") + ' · ' + st2[1]
