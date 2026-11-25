@@ -1837,7 +1837,7 @@ function startTurn(history, seat) {
   const mode = (who && who.mode) || cfg.mode || "online";
   const provider = (who && who.provider) || cfg.provider || "openrouter";
   const model = mode === "local" ? "" : ((who && who.model) || provModel(provider));
-  const lm = meshModels().find(function (m) { return m.id === X.mesh.loaded; });
+  const lm = turnLine2 || meshModels().find(function (m) { return m.id === X.mesh.loaded; });
   const isLocalSeat = !!(who && (who.provider === "custom" || who.mode === "local"));
   const small = isLocalSeat && smallModel(lm);
   const messages = [];
@@ -1881,7 +1881,7 @@ function startTurn(history, seat) {
   const isLocal = mode === "local" || (provider === "custom" && /^http:\/\/(127\.0\.0\.1|localhost)/.test(cfg.baseUrl || ""));
   window.__turnLocal = isLocal;
   const quick = isLocal && meshTurnLevel === 1;
-  const req = { mode: mode, provider: provider, baseUrl: provider === "custom" ? (cfg.baseUrl || "") : "", model: model, vpnOnly: !!cfg.vpnOnly,
+  const req = { mode: mode, provider: provider, baseUrl: provider === "custom" ? (turnLine2 && isLocal ? "http://127.0.0.1:" + ROLES.helper.port + "/v1" : (cfg.baseUrl || "")) : "", model: model, vpnOnly: !!cfg.vpnOnly,
     maxUsdPerTurn: Number(cfg.maxUsdPerTurn) || 0, quality: quick ? "fast" : (cfg.quality || "balanced"), stepBudget: quick ? 3 : (Number(cfg.stepBudget) || 16), messages: messages };
   if (isLocal && window.MeridianWork && window.MeridianData && MeridianWork.available() === "1") return coreAnswer(req, who, cfg, lm);
   /* 3.0.00: an online model is the internet; the owner's switches decide (Settings › Internet, Core's master switch) */
@@ -2013,11 +2013,12 @@ function slotCall(lm, action, chatId) {
   });
 }
 function coreAnswer(req, who, cfg, lm) {
-  const chatId = view.id, tu = lm ? meshTuneFor(lm) : null;
+  const chatId = view.id, tu = lm ? meshTuneFor(lm) : null, l2 = !!turnLine2 && lm === turnLine2;
   let pre = Promise.resolve(false);
-  /* the server was restarted (no chat in its slot) and this chat was saved before: restore it first */
-  if (lm && tu && slotsOn(tu) && !X.slotChat && X.slotSaved && X.slotSaved[slotFile(lm, chatId)]) pre = slotCall(lm, "restore", chatId);
-  return pre.then(function () { if (lm) { X.slotChat = chatId; saveX(); } return coreAnswerNow(req, who, cfg, lm); }).then(function (res) {
+  /* the server was restarted (no chat in its slot) and this chat was saved before: restore it first (line 1 only: the saved
+     slots are 8080's; a line 2 turn leaves them alone) */
+  if (!l2 && lm && tu && slotsOn(tu) && !X.slotChat && X.slotSaved && X.slotSaved[slotFile(lm, chatId)]) pre = slotCall(lm, "restore", chatId);
+  return pre.then(function () { if (lm && !l2) { X.slotChat = chatId; saveX(); } return coreAnswerNow(req, who, cfg, lm); }).then(function (res) {
     /* 3.0.00: a reply that is all thinking and no answer is asked once more with thinking off */
     if (!(res && res.thinkingOnly)) return res;
     return coreAnswerNow(Object.assign({}, req, { noThink: true }), who, cfg, lm).then(function (r2) {
@@ -2287,6 +2288,18 @@ function meshRoute(text, hasImg, hasFiles, minLevel, skip) {
     || sorted.find(function (m) { return Math.max.apply(null, jobsOf(m)) >= need; })
     || sorted[sorted.length - 1];
   return { m: pick, why: jobName(need) ? jobName(need).toLowerCase() : "level " + need, need: need };
+}
+/* 3.0.00 the plain pipeline in Chat: line 1 (the model picked to answer, on 8080) takes the easy turns, line 2 (the model
+   picked as 2 in Tweaks › Pipeline, on 8081) takes the hard ones: code, long or step-by-step messages and files (meshNeed 3
+   or more). Line 2 is started once and stays up beside line 1, so a hard turn never swaps a model in and out of 8080 (a
+   reload costs seconds to minutes). No line 2 picked, or line 2 not bigger than line 1: everything stays on line 1, as before.
+   No line 3 in Chat. */
+let turnLine2 = null;
+function line2For(pick, text, hasImg, hasFiles) {
+  if (!pick || !pick.m || hasImg) return null;
+  const l2 = roleModel("helper"); if (!l2 || l2.missing || l2.id === pick.m.id) return null;
+  if (paramsOf(l2) <= paramsOf(pick.m)) return null;
+  return meshNeed(text, hasImg, hasFiles) >= 3 ? l2 : null;
 }
 function meshNext(cur, skip) {
   const pb = paramsOf(cur);
@@ -2936,6 +2949,8 @@ function roleStart(r) {
     if (/READY/.test(out)) {
       const nc = out.match(/NCTX (\d+)/);
       p.up[r] = m.id; p.nctx[r] = nc ? Number(nc[1]) : 0; p.sig[r] = tuneSig(meshTuneFor(m)); p.ran[r] = /BACKEND cpu\+gpu/.test(out) ? "CPU+GPU" : /BACKEND cpu/.test(out) ? "CPU" : "GPU";
+      /* its adapters' ids, so a line 2 turn in Chat names its adapter the way a line 1 turn does */
+      m.loraIds = null; const li = out.match(/LORA_IDS (\[.*\])/); if (li) { try { const ids = {}; JSON.parse(li[1]).forEach(function (a) { if (a && a.path != null) ids[a.path] = a.id; }); m.loraIds = Object.keys(ids).length ? ids : null; } catch (e) { } }
       p.note = (out.match(/NOTE ([^\n]*)/) || [])[1] || ""; saveX(); brainSync();
       return { ok: true };
     }
@@ -3589,6 +3604,16 @@ async function sendMessage() {
   if (X.mesh && X.mesh.on && !shownLabel) meshPick = meshRoute(text, images.length > 0, texts.length > 0, 0);
   else if (X.mesh && X.mesh.on) { const lm = meshModels().find(function (m) { return m.id === X.mesh.loaded; }); if (lm) meshPick = { m: lm, why: "same model", need: 0 }; else meshPick = meshRoute(text, false, false, 0); }
   meshTurnLevel = meshPick ? (meshPick.need || meshLevel(meshPick.m)) : 0;
+  /* line 2 for a hard turn (line2For): started when it is not up yet, else the turn stays on line 1 */
+  turnLine2 = null;
+  if (meshPick && !shownLabel) {
+    const l2 = line2For(meshPick, text, images.length > 0, texts.length > 0);
+    if (l2) {
+      let up = pipeState().up.helper === l2.id;
+      if (!up) { live = { id: "", text: "", status: "Starting line 2 (" + l2.name + ") for this harder question…", seat: l2.name }; turnStart = turnStart || Date.now(); paint(); const rs = await roleStart("helper"); up = !!(rs && rs.ok) && pipeState().up.helper === l2.id; if (!up) toast("Line 2 did not start, line 1 answers: " + String((rs && rs.msg) || "").slice(0, 100)); }
+      if (up) { turnLine2 = l2; meshPick = { m: l2, why: "line 2 · " + (jobName(meshNeed(text, false, texts.length > 0)) || "harder").toLowerCase(), need: meshNeed(text, false, texts.length > 0) }; meshTurnLevel = meshPick.need; }
+    }
+  }
   if (meshPick) {
     const base = (cfg.seats || []).find(function (x) { return x.id === "localqwen"; }) || { id: "localqwen", name: "Local" };
     const ms = Object.assign({}, base, { id: "localqwen", name: meshPick.m.name, mode: "online", provider: "custom", model: "local" });
@@ -3596,7 +3621,7 @@ async function sendMessage() {
     queue = [ms].concat(queue.filter(function (x) { return x.stay && x.id !== "localqwen" && x.provider !== "custom" && x.mode !== "local"; }));
     try { if (!MeridianPhone.hasProviderKey("custom")) MeridianPhone.saveProviderKey("custom", "local"); } catch (e) {}
     const tried = [];
-    while (meshPick && X.mesh.loaded !== meshPick.m.id) {
+    while (meshPick && !turnLine2 && X.mesh.loaded !== meshPick.m.id) {
       live = { id: "", text: "", status: (tried.length ? tried.map(meshName).join(" → ") + " → " : "") + "Loading " + meshPick.m.name + "…", seat: meshPick.m.name }; turnStart = turnStart || Date.now(); paint();
       const lr0 = await meshLoad(meshPick.m);
       if (lr0.ok) { meshPick.lr = lr0; break; }
@@ -3739,6 +3764,23 @@ async function sendMessage() {
           ctx.sources = wb.sources; ctx.web = true; ctx.query = q; ctx.engine = wb.engine;
           reply = await ask(seat);
         } else reply = String(reply).replace(NEED_ALL, "").trim() || ("Web search found nothing for \"" + q + "\" (" + wb.engine + ": " + String(wb.err).slice(0, 80) + ").");
+      }
+    }
+    /* 3.0.00 line 1 was not sure (meshWeak: "I don't know", empty, too short for a hard question): line 2 answers, on its own
+       server, no model swapped. This works with an answerer picked (locked), where the hops below never run. */
+    if (meshPick && i === 0 && !heat && !failed && !userStop && !turnLine2 && meshWeak(reply, meshPick.need)) {
+      const l2 = roleModel("helper");
+      if (l2 && !l2.missing && l2.id !== meshPick.m.id && paramsOf(l2) > paramsOf(meshPick.m)) {
+        let up = pipeState().up.helper === l2.id;
+        if (!up) { live = { id: "", text: "", status: meshPick.m.name + " was not sure · starting line 2 (" + l2.name + ")…", seat: l2.name }; paint(); const rs = await roleStart("helper"); up = !!(rs && rs.ok) && pipeState().up.helper === l2.id; }
+        if (up) {
+          turnLine2 = l2; path.push(l2.name);
+          notes.push(meshPick.m.name + " was not sure, so line 2 answered");
+          meshPick = { m: l2, why: meshPick.why.split(" · ")[0] + " · line 1 not sure → line 2", need: meshPick.need }; meshTurnLevel = meshPick.need || meshLevel(l2);
+          seat = Object.assign({}, seat, { name: l2.name });
+          live = { id: "", text: "", status: path.join(" → ") + " · answering…", seat: l2.name }; paint();
+          reply = await ask(seat);
+        }
       }
     }
     /* Too hard for this model: load the next stronger one and ask again (at most twice). */
