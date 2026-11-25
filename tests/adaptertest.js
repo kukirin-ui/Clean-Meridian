@@ -105,6 +105,15 @@ const DIR = "/data/data/com.termux/files/home/models/";
   ok(cc.right === "15% of 240 is 36." && /Checked by Meridian's calculator: 15\*240\/100 = \*\*36\*\*/.test(cc.wrong) && cc.sep === "That makes 2,469 in total." && cc.hr === "Ukupno 2.469." && cc.none === "hello",
     "a wrong sum gets the calculator's exact result under it; a right one (also 2,469 / 2.469) is left alone", JSON.stringify(cc));
 
+  /* 1e. "Find models" finds small q8_0 adapters: the scan script, run in a real shell over a folder with a 15 MB adapter,
+     a 25 MB model and a 5 MB stray file */
+  const SD = fs.mkdtempSync(path.join(require("os").tmpdir(), "scan-"));
+  fs.writeFileSync(path.join(SD, "Qwen3.5-4B.chat.lora.gguf"), Buffer.alloc(15e6)); fs.writeFileSync(path.join(SD, "Qwen3.5-4B-Q4_K_M.gguf"), Buffer.alloc(25e6)); fs.writeFileSync(path.join(SD, "stray.gguf"), Buffer.alloc(5e6));
+  const scanSh = await p.evaluate((dir) => { let sh = ""; const tr = window.termuxRun; window.termuxRun = function (s) { sh = s; return new Promise(() => { }); }; busy = false; scanModels(dir); window.termuxRun = tr; X.mesh.scan = null; return sh; }, SD);
+  const scanOut = require("child_process").spawnSync("sh", ["-c", scanSh.replace(/^mkdir -p [^\n]*\n/, "")], { encoding: "utf8" }).stdout;
+  ok(/Qwen3\.5-4B\.chat\.lora\.gguf/.test(scanOut) && /Qwen3\.5-4B-Q4_K_M\.gguf/.test(scanOut) && !/stray\.gguf/.test(scanOut), "Find models finds a 15 MB adapter and a model, not a 5 MB stray file", scanOut.replace(/\n/g, " ").slice(0, 300));
+  fs.rmSync(SD, { recursive: true, force: true });
+
   await b.close(); fs.rmSync(HOME, { recursive: true, force: true });
   console.log(fails ? fails + " failed" : "all passed");
   process.exit(fails ? 1 : 0);

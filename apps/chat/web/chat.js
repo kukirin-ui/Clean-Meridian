@@ -2787,9 +2787,11 @@ function scanModels(folder) {
      followed once (Termux's ~/storage/shared points into /sdcard). NOSTORAGE: Termux has no storage permission yet. */
   const want = folder ? [folder] : [TERMUX_HOME, "/sdcard"].concat(X.mesh.dir ? [X.mesh.dir] : []);
   const dirs = want.filter(function (d, k) { return d && want.indexOf(d) === k; }).map(sq).join(" ");
-  const ext = folder ? "" : 'for v in /storage/*; do case "$v" in /storage/emulated|/storage/self) continue;; esac; [ -d "$v" ] && [ -r "$v" ] && echo "$v"; done';
+  /* 3.0.00: a typed folder has no extra drives; "true" keeps the { ...; ext; } group valid (an empty ext left "; ;", a shell
+     syntax error, so "Find models" in a typed folder silently found nothing) */
+  const ext = folder ? "true" : 'for v in /storage/*; do case "$v" in /storage/emulated|/storage/self) continue;; esac; [ -d "$v" ] && [ -r "$v" ] && echo "$v"; done';
   termuxRun('mkdir -p ' + sq(TERMUX_MODELS) + ' 2>/dev/null\n[ -r /sdcard/ ] && ls /sdcard/ >/dev/null 2>&1 || echo NOSTORAGE\n'
-    + '{ for d in ' + dirs + '; do echo "$d"; done; ' + ext + '; } | while IFS= read -r d; do [ -d "$d" ] && find "$d" \\( -path "*/Android/data" -o -path "*/Android/obb" -o -path "*/.cache" -o -path "*/.git" -o -path "*/node_modules" -o -path "$HOME/storage" \\) -prune -o -type f -iname "*.gguf" -size +20M -print 2>/dev/null; done'
+    + '{ for d in ' + dirs + '; do echo "$d"; done; ' + ext + '; } | while IFS= read -r d; do [ -d "$d" ] && find "$d" \\( -path "*/Android/data" -o -path "*/Android/obb" -o -path "*/.cache" -o -path "*/.git" -o -path "*/node_modules" -o -path "$HOME/storage" \\) -prune -o -type f -iname "*.gguf" \\( -iname "*.lora.gguf" -size +1M -o -size +20M \\) -print 2>/dev/null; done'
     + ' | while IFS= read -r f; do echo "GGUF|$(stat -c %s "$f" 2>/dev/null)|$(readlink -f "$f" 2>/dev/null || echo "$f")"; done | sort -u -t"|" -k3,3; echo SCAN_END', 400).then(function (r) {
     let list = String(r.out || "").split("\n").filter(function (l) { return l.indexOf("GGUF|") === 0; }).map(function (l) { const q = l.split("|"); return { bytes: Number(q[1]) || 0, path: q.slice(2).join("|") }; })
       .filter(function (f, i, a) { return a.findIndex(function (g) { return g.path === f.path; }) === i; });
