@@ -141,17 +141,21 @@ public final class Data {
                 int s1 = mirrorBuf.getInt(4);
                 if ((s1 & 1) == 1) { Thread.yield(); continue; }
                 fence();
-                StringBuilder b = new StringBuilder("{\"version\":").append(mirrorBuf.getInt(8)).append(",\"sections\":{");
-                int n = Math.min(16, mirrorBuf.getInt(12));
+                if (mirrorBuf.capacity() < 528 || mirrorBuf.getInt(0) != 0x4D524433) return "";
+                int version = mirrorBuf.getInt(8), n = mirrorBuf.getInt(12);
+                if (version < 0 || n < 0 || n > SECTIONS.length) return "";
+                StringBuilder b = new StringBuilder("{\"version\":").append(version).append(",\"sections\":{");
+                boolean[] seen = new boolean[SECTIONS.length];
                 for (int i = 0; i < n; i++) {
-                    int e = 16 + i * 32, id = mirrorBuf.getInt(e);
-                    if (id < 0 || id >= SECTIONS.length) continue;
+                    int e = 16 + i * 32, id = mirrorBuf.getInt(e), sv = mirrorBuf.getInt(e + 12);
+                    if (id < 0 || id >= SECTIONS.length || seen[id] || sv < 0) return "";
+                    seen[id] = true;
                     if (b.charAt(b.length() - 1) != '{') b.append(',');
-                    b.append('"').append(SECTIONS[id]).append("\":").append(mirrorBuf.getInt(e + 12));
+                    b.append('"').append(SECTIONS[id]).append("\":").append(sv);
                 }
                 b.append("}}");
                 fence();
-                if (mirrorBuf.getInt(4) == s1) return b.toString();
+                if (mirrorBuf.getInt(0) == 0x4D524433 && mirrorBuf.getInt(4) == s1) return b.toString();
             }
             return "";
         }
@@ -165,16 +169,21 @@ public final class Data {
                 int s1 = mirrorBuf.getInt(4);
                 if ((s1 & 1) == 1) { Thread.yield(); continue; }
                 fence();
-                int n = Math.min(16, mirrorBuf.getInt(12)), off = -1, len = 0, crc = 0;
+                if (mirrorBuf.capacity() < 528 || mirrorBuf.getInt(0) != 0x4D524433) return "";
+                int n = mirrorBuf.getInt(12), off = -1, len = 0, crc = 0;
+                if (n < 0 || n > SECTIONS.length || mirrorBuf.getInt(8) < 0) return "";
+                boolean[] seen = new boolean[SECTIONS.length];
                 for (int i = 0; i < n; i++) {
-                    int e = 16 + i * 32, id = mirrorBuf.getInt(e);
-                    if (id >= 0 && id < SECTIONS.length && SECTIONS[id].equals(name)) { off = mirrorBuf.getInt(e + 4); len = mirrorBuf.getInt(e + 8); crc = mirrorBuf.getInt(e + 16); }
+                    int e = 16 + i * 32, id = mirrorBuf.getInt(e), o = mirrorBuf.getInt(e + 4), l = mirrorBuf.getInt(e + 8), sv = mirrorBuf.getInt(e + 12);
+                    if (id < 0 || id >= SECTIONS.length || seen[id] || sv < 0 || o < 528 || l < 0 || (long) o + (long) l > mirrorBuf.capacity()) return "";
+                    seen[id] = true;
+                    if (SECTIONS[id].equals(name)) { off = o; len = l; crc = mirrorBuf.getInt(e + 16); }
                 }
-                if (off < 0 || len < 0 || off + len > mirrorBuf.capacity()) return "";
+                if (off < 528 || len < 0 || (long) off + (long) len > mirrorBuf.capacity()) return "";
                 byte[] p = new byte[len];
                 java.nio.ByteBuffer view = mirrorBuf.duplicate(); view.position(off); view.get(p);
                 fence();
-                if (mirrorBuf.getInt(4) != s1) continue;
+                if (mirrorBuf.getInt(0) != 0x4D524433 || mirrorBuf.getInt(4) != s1) continue;
                 /* the bytes are the section Core wrote only when their CRC32 matches the table's */
                 java.util.zip.CRC32 c = new java.util.zip.CRC32(); c.update(p, 0, p.length);
                 if ((int) c.getValue() == crc) return new String(p, java.nio.charset.StandardCharsets.UTF_8);

@@ -1,0 +1,36 @@
+#!/usr/bin/env node
+'use strict';
+const assert=require('assert'),fs=require('fs'),vm=require('vm');
+const window={}; vm.runInNewContext(fs.readFileSync('shared/web/meridian-schema-runtime.js','utf8'),{window}); const R=window.MeridianSchemaRuntime; let n=0;
+function check(ok,msg){assert.ok(ok,msg);n++;}
+const schema={type:'object',required:['id','items'],additionalProperties:false,properties:{id:{type:'string',minLength:2,maxLength:5,pattern:'^[a-z]+$'},items:{type:'array',minItems:1,maxItems:3,uniqueItems:true,items:{oneOf:[{type:'integer',minimum:0},{type:'string',enum:['a','b']}]}}}};
+check(R.validate(schema,{id:'abc',items:[0,'a']}).ok,'valid nested object passes');
+check(!R.validate(schema,{id:'A',items:[0,'a']}).ok,'pattern fail');
+check(!R.validate(schema,{id:'abc',items:[]}).ok,'min items fail');
+check(!R.validate(schema,{id:'abc',items:[1,1]}).ok,'unique items fail');
+check(!R.validate(schema,{id:'abc',items:[-1]}).ok,'oneOf bounds fail');
+check(!R.validate(schema,{id:'abc',items:[0],extra:1}).ok,'extra field fail closed');
+check(R.validate({type:['string','null']},null).ok,'union types support null');
+check(R.validate({const:'fixed'},'fixed').ok,'const passes');
+check(!R.validate({const:'fixed'},'other').ok,'const fails');
+check(R.validate({anyOf:[{type:'integer'},{type:'string'}]},'s').ok,'anyOf pass');
+check(!R.validate({anyOf:[{type:'integer'},{type:'boolean'}]},'s').ok,'anyOf fail');
+check(R.validate({allOf:[{type:'number',minimum:2},{maximum:5}]},3).ok,'allOf pass');
+check(!R.validate({type:'number',multipleOf:0.25},0.3).ok,'multipleOf fail');
+check(R.validate({type:'string',format:'uri'},'https://meridian.local').ok,'URI format pass');
+check(!R.validate({type:'string',format:'email'},'not-email').ok,'email format fail');
+check(R.validate({type:'string',not:{type:'null'}},'ok').ok,'not schema keyword allows non-null string');
+check(!R.validate({not:{type:'string'}},'blocked').ok,'not schema keyword rejects matching value');
+check(R.register('repair.v1',{type:'object',required:['patch'],additionalProperties:false,properties:{patch:{type:'string',minLength:1}}},{type:'object',required:['verified'],additionalProperties:false,properties:{verified:{type:'boolean'}}}),'contract registers');
+check(R.validateInput('repair.v1',{patch:'diff'}).ok,'registered input passes');
+check(!R.validateInput('repair.v1',{patch:''}).ok,'registered input rejects empty patch');
+check(R.validateOutput('repair.v1',{verified:true}).ok,'registered output passes');
+check(!R.validateOutput('repair.v1',{verified:'yes'}).ok,'registered output rejects wrong type');
+check(!R.validateInput('missing',{anything:1}).ok,'unknown contract fails closed');
+check(!R.register('repair.v1',{type:'string'},{type:'string'}),'duplicate contract registration refused');
+check(R.validate({const:{a:1,b:2}},{b:2,a:1}).ok,'const compares nested objects structurally');
+check(R.validate({enum:[{a:1,b:2}]},{b:2,a:1}).ok,'enum compares nested objects structurally');
+check(!R.validate({enum:[{a:1,b:2}]},{a:1,b:3}).ok,'enum rejects structurally different objects');
+check(!R.validate({uniqueItems:true},[{a:1,b:2},{b:2,a:1}]).ok,'uniqueItems detects reordered duplicate objects');
+check(!R.validate({type:'number'},Infinity).ok,'non-finite number rejected');
+console.log('schema-runtime PASS: '+n+' assertions');

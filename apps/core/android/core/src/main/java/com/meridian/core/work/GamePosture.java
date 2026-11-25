@@ -11,7 +11,7 @@ package com.meridian.core.work;
  *   downscale  0 untouched, else 0.3..1.0 render resolution         (same)
  *   refresh    0 untouched, else peak screen refresh in Hz          (takes effect at once; a game cannot draw faster than it)
  *   models     "keep", "efficient" (Chat's llama-servers on the efficiency cores), "pause" (the helper and judge stopped,
- *              the main model on the efficiency cores), "full" (all three stopped). NullCloud's own reader (8083) is never touched.
+ *              the main model on the efficiency cores), "full" (all three stopped). Reserved port 8083 and NullCloud standalone (8087) are never touched.
  *   effMask    the efficiency cores as a hex mask, measured by Gaming's Silicon Fingerprint
  *   guard      battery temperature in °C: past it, Core caps the screen at 60 Hz until the game closes (0: no guard)
  *   record     the flight recorder: frame times, load and clocks per core, GPU, temperatures, battery power, the CPU time of
@@ -113,6 +113,7 @@ public final class GamePosture {
         s.append("  c=$(tr '\\0' ' ' < /proc/$p/cmdline 2>/dev/null)\n");
         s.append("  port=$(echo \"$c\" | grep -oE -- '--port [0-9]+' | grep -oE '[0-9]+$'); [ -z \"$port\" ] && port=8080\n");
         s.append("  [ \"$port\" = 8083 ] && continue\n");
+        s.append("  [ \"$port\" = 8087 ] && continue\n");
         s.append("  was=$(/system/bin/taskset -p $p 2>/dev/null | grep -oE '[0-9a-f]+$')\n");
         s.append("  echo \"$p $port $was\" >> \"$D/posture.prev\"\n");
         if (m.length() > 0) s.append("  /system/bin/taskset -pa ").append(m).append(" $p >/dev/null 2>&1\n");

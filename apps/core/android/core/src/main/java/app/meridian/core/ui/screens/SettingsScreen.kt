@@ -9,6 +9,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Button
+import androidx.compose.runtime.*
+import android.os.Build
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -107,6 +116,47 @@ fun SettingsScreen(onOpenLog: () -> Unit, onOpenAbout: () -> Unit, onCheckUpdate
                 checked = CoreState.highContrast,
                 onChange = { CoreState.highContrast = it; CoreRuntime.persistSettings() }
             )
+        }
+
+        MCard {
+            var meshEnabled by remember { mutableStateOf(CoreRuntime.peerMeshEnabled()) }
+            var pinInput by remember { mutableStateOf("") }
+            var meshStatus by remember { mutableStateOf(CoreRuntime.peerMeshStatus()) }
+            val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+                meshEnabled = granted
+                if (granted) { CoreRuntime.setPeerMeshEnabled(true); meshStatus = CoreRuntime.peerMeshStatus() }
+            }
+            Text("Peer Mesh", style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(6.dp))
+            Text("LAN discovery and authenticated peer connection. Pair by comparing certificate fingerprints on both devices.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(8.dp))
+            ToggleRow(
+                title = "Enable LAN peer mesh",
+                desc = "Disabled by default. Only peers with an approved certificate fingerprint may connect.",
+                checked = meshEnabled,
+                onChange = { enable ->
+                    if (!enable) { CoreRuntime.setPeerMeshEnabled(false); meshEnabled = false; meshStatus = CoreRuntime.peerMeshStatus() }
+                    else if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.NEARBY_WIFI_DEVICES) != PackageManager.PERMISSION_GRANTED) {
+                        permissionLauncher.launch(Manifest.permission.NEARBY_WIFI_DEVICES)
+                    } else { CoreRuntime.setPeerMeshEnabled(true); meshEnabled = true; meshStatus = CoreRuntime.peerMeshStatus() }
+                }
+            )
+            Spacer(Modifier.height(8.dp))
+            var peerInference by remember { mutableStateOf(CoreRuntime.peerInferenceEnabled()) }
+            ToggleRow(
+                title = "Premium · remote model failover",
+                desc = "Off by default. Pairing alone does not send prompts to another device. When enabled, eligible local inference failures may be sent to the approved peer. This requires Peer Mesh to be enabled.",
+                checked = peerInference,
+                onChange = { enable -> CoreRuntime.setPeerInferenceEnabled(enable); peerInference = CoreRuntime.peerInferenceEnabled() }
+            )
+            Spacer(Modifier.height(8.dp))
+            Text("Status: $meshStatus · leader: ${CoreRuntime.peerMeshLeader()}", style = MaterialTheme.typography.bodySmall)
+            Text("This device fingerprint: ${CoreRuntime.peerMeshFingerprint()}", style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = { meshStatus = CoreRuntime.peerMeshStatus() }, modifier = Modifier.fillMaxWidth()) { Text("Refresh peer status") }
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(value = pinInput, onValueChange = { pinInput = it.trim() }, label = { Text("Peer SHA-256 fingerprint") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            Button(onClick = { try { CoreRuntime.approvePeerFingerprint(pinInput); meshStatus = "pin-approved"; pinInput = "" } catch (e: Exception) { meshStatus = "invalid-fingerprint" } }, enabled = pinInput.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("Approve fingerprint") }
+            Text("Only approve after comparing the fingerprint with the other phone through a separate trusted channel.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
         MCard {

@@ -173,13 +173,14 @@ public class HubActivity extends Activity {
         }
         String[][] auth = { { "Chat brain provider", "com.meridian.chat.brain" }, { "NullCloud ask provider", "com.meridian.nullcloud.ask" } };
         for (String[] a : auth) { boolean ok = false; try { ok = getPackageManager().resolveContentProvider(a[1], 0) != null; } catch (Throwable t) { } row(o, a[0], ok, ok ? a[1] : "missing"); }
-        /* 2.6.58: the suite's model servers. Chat owns 8080-8082 (shared through Core, ModelGate); NullCloud owns 8083. */
+        /* Meridian model port contract: 8080 primary, 8081 classify-small, 8082 format-small, 8083 reserved; NullCloud standalone is 8087. */
         String[][] servers = {
-            { "8080", "Chat main model :8080", "not running (starts when a local model answers in Chat)" },
-            { "8081", "Chat helper model :8081", "not running (only when a helper is picked in Chat)" },
-            { "8082", "Chat judge model :8082", "not running (only when a judge is picked in Chat)" },
-            { "8083", "NullCloud own model :8083", "not running (NullCloud starts it; without it NullCloud uses Chat's free model through Core)" } };
-        for (String[] sv : servers) { String h = http("http://127.0.0.1:" + sv[0] + "/health"); row(o, sv[1], h != null, h == null ? sv[2] : "HTTP " + h); }
+            { "8080", "Chat primary Seat :8080", "not running (optional primary model in Chat)" },
+            { "8081", "Chat classify · small model :8081", "not running (optional small model role)" },
+            { "8082", "Chat format · small model :8082", "not running (optional small model role)" },
+            { "8083", "Reserved specialist/tool port :8083", "reserved (intentionally idle)" },
+            { "8087", "NullCloud standalone model :8087", "not running (optional NullCloud standalone model)" } };
+        for (String[] sv : servers) { if ("8083".equals(sv[0])) { String h = http("http://127.0.0.1:8083/health"); row(o, sv[1], h == null, h == null ? sv[2] : "CONFLICT: unexpected service answering HTTP " + h); continue; } String h = http("http://127.0.0.1:" + sv[0] + "/health"); row(o, sv[1], h != null, h == null ? sv[2] : "HTTP " + h); }
         try {
             android.app.ActivityManager am = (android.app.ActivityManager) getSystemService(android.content.Context.ACTIVITY_SERVICE);
             android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo(); am.getMemoryInfo(mi);

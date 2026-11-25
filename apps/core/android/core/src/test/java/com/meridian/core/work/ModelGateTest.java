@@ -16,7 +16,7 @@ public final class ModelGateTest {
         assertEquals(8080, ModelGate.heldPort("nullcloud", "http://127.0.0.1:8080" + V1, null));
         assertEquals(8081, ModelGate.heldPort("parallel", "http://localhost:8081" + V1, null));
         assertEquals(8082, ModelGate.heldPort("gaming", "http://127.0.0.1:8082" + V1, null));
-        assertEquals(0, ModelGate.heldPort("nullcloud", "http://127.0.0.1:8083" + V1, null));   // NullCloud's own server
+        assertEquals(0, ModelGate.heldPort("nullcloud", "http://127.0.0.1:8087" + V1, null));   // NullCloud's own server
         assertEquals(0, ModelGate.heldPort("nullcloud", "https://api.example.com" + V1, null));
         assertEquals(0, ModelGate.heldPort("nullcloud", "http://127.0.0.1:8080@evil.example" + V1, null));
     }
@@ -33,7 +33,7 @@ public final class ModelGateTest {
         assertArrayEquals(new int[] { 8080, 8081, 8082, 8090, 8095 }, ModelGate.chatPorts(env));
         assertArrayEquals(new int[] { 8080, 8081, 8082 }, ModelGate.chatPorts(null));
         assertArrayEquals(new int[] { 8080, 8081, 8082 }, ModelGate.chatPorts("not json"));
-        assertArrayEquals(new int[] { 8080, 8081, 8082 }, ModelGate.chatPorts("{\"url\":\"http://127.0.0.1:8083/v1\",\"name\":\"n\"}"));   // never NullCloud's port
+        assertArrayEquals(new int[] { 8080, 8081, 8082 }, ModelGate.chatPorts("{\"url\":\"http://127.0.0.1:8087/v1\",\"name\":\"n\"}"));   // never NullCloud's port
         assertEquals(8090, ModelGate.heldPort("nullcloud", "http://127.0.0.1:8090" + V1, ModelGate.chatPorts(env)));
     }
 

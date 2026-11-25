@@ -42,7 +42,7 @@ public final class Mirror {
     private static ByteBuffer rw;
     private static int seq, version, bytes;
     private static final int[] secVersion = new int[SECTIONS.length];
-    private static final int[] secHash = new int[SECTIONS.length];
+    private static final String[] secContent = new String[SECTIONS.length];
     private static String arms = "[]";
 
     static synchronized SharedMemory region() throws Exception {
@@ -63,15 +63,18 @@ public final class Mirror {
     static synchronized int write(Context c, Map<String, String> next) throws Exception {
         region();
         byte[][] data = new byte[SECTIONS.length][];
+        String[] contents = new String[SECTIONS.length];
         int total = 0;
         for (int i = 0; i < SECTIONS.length; i++) {
             String s = next.get(SECTIONS[i]);
-            if (s == null) s = current(i);
+            if (s == null) s = secContent[i] == null ? "[]" : secContent[i];
+            contents[i] = s;
             data[i] = s.getBytes(StandardCharsets.UTF_8);
             total += data[i].length;
-            if (s.hashCode() != secHash[i] || secVersion[i] == 0) { secHash[i] = s.hashCode(); secVersion[i]++; }
         }
         if (DATA + total > SIZE) throw new IllegalStateException("the mirror's sections do not fit: " + total + " bytes");
+        int[] nextSectionVersions = new int[SECTIONS.length];
+        for (int i = 0; i < SECTIONS.length; i++) nextSectionVersions[i] = secVersion[i] + ((secContent[i] == null || !secContent[i].equals(contents[i])) ? 1 : 0);
         int v = version + 1;
         rw.putInt(4, ++seq);                         /* odd: writing */
         fence();
@@ -79,7 +82,7 @@ public final class Mirror {
         for (int i = 0; i < SECTIONS.length; i++) {
             int e = TABLE + i * ENTRY;
             java.util.zip.CRC32 crc = new java.util.zip.CRC32(); crc.update(data[i], 0, data[i].length);
-            rw.putInt(e, i); rw.putInt(e + 4, at); rw.putInt(e + 8, data[i].length); rw.putInt(e + 12, secVersion[i]); rw.putInt(e + 16, (int) crc.getValue());
+            rw.putInt(e, i); rw.putInt(e + 4, at); rw.putInt(e + 8, data[i].length); rw.putInt(e + 12, nextSectionVersions[i]); rw.putInt(e + 16, (int) crc.getValue());
             rw.position(at); rw.put(data[i]); rw.position(0);
             at += data[i].length;
         }
@@ -89,17 +92,9 @@ public final class Mirror {
         rw.putInt(4, ++seq);                         /* even: stable */
         fence();
         version = v; bytes = total;
+        for (int i = 0; i < SECTIONS.length; i++) { secVersion[i] = nextSectionVersions[i]; secContent[i] = contents[i]; }
         String a = next.get("arms"); if (a != null) arms = a;
         return v;
-    }
-
-    /** The text of section i as written last time ("[]" before the first write). */
-    private static String current(int i) {
-        if (rw == null || rw.getInt(12) <= i) return "[]";
-        int e = TABLE + i * ENTRY, off = rw.getInt(e + 4), len = rw.getInt(e + 8);
-        byte[] b = new byte[len];
-        rw.position(off); rw.get(b); rw.position(0);
-        return new String(b, StandardCharsets.UTF_8);
     }
 
     /** A full memory barrier: ART emits one for a monitor enter and exit. */

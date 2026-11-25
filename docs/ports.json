@@ -44,7 +44,7 @@
     "prm.engine": {
       "type": "prm",
       "owner": "chat",
-      "desc": "Chat's model engine (llama-server): fixer on port 8080, optional helper on 8081 and judge on 8082. NullCloud owns its own llama-server on 8083 and runs without Chat. 2.6.58: other apps may use Chat's 8080/8081/8082 servers only through Core (WorkService http): Core sends the call when the server is free, and while Chat is using it Core holds the call and asks the owner (tlm.work gate).",
+      "desc": "Chat's optional model engine: primary Seat on 8080, small classify role on 8081, small format role on 8082. Port 8083 is reserved for a future specialist/tool and must remain unallocated. NullCloud's optional standalone server is on 8087; embedding stays on 8085 with proxy 8086. Model-free paths remain valid. 2.6.58: other apps may use Chat model ports only through Core WorkService and ModelGate.",
       "schema": {
         "type": "object",
         "required": [

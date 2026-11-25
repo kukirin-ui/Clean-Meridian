@@ -2,7 +2,7 @@
 
 These tests check parts of Meridian Parallel that Phase C removed in commit 1887e4a ("Phase C: remove Parallel's hidden
 mesh": the mesh had no way in from Parallel's home, only Chat's side menu opened it). The models now live in Chat
-(8080 main, 8081 helper, 8082 judge, shared through Core) and NullCloud (8083).
+(historical 8080 main, 8081 helper, 8082 judge, shared through Core) and NullCloud (historical 8083; current standalone is 8087).
 
 | Test | What it checked | Removed with |
 |---|---|---|

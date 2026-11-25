@@ -304,9 +304,10 @@
     L.push("umask 077");
     if (s.bin) L.push("T=$(command -v " + q(s.bin) + "); U=" + s.tool);
     else if (s.tool && (!isC || s.forced)) L.push("T=$(" + findLine(TOOLS[s.tool].bins) + "); U=" + s.tool);
-    else L.push("T=$(command -v lldb); U=lldb; [ -n \"$T\" ] || { T=$(command -v gdb); U=gdb; }");
+    else L.push("T=$(command -v lldb); U=lldb; if [ -n \"$T\" ] && ! timeout 3 \"$T\" --version >/dev/null 2>&1; then T=\"\"; fi; [ -n \"$T\" ] || { T=$(command -v gdb); U=gdb; }");
+    L.push("if [ -n \"$T\" ] && ! timeout 3 \"$T\" --version >/dev/null 2>&1; then T=\"\"; fi");
     L.push('echo "__MD_TOOL__:' + K + ':$U:$T"');
-    if (isC) { L.push("CC=$(command -v " + (s.lang === "cpp" ? "clang++" : "clang") + ")"); L.push('echo "__MD_TOOL__:' + K + ':clang:$CC"'); }
+    if (isC) { L.push("CC=$(command -v " + (s.lang === "cpp" ? "clang++" : "clang") + ")"); L.push("if [ -n \"$CC\" ] && ! timeout 3 \"$CC\" --version >/dev/null 2>&1; then CC=\"\"; fi"); L.push('echo "__MD_TOOL__:' + K + ':clang:$CC"'); }
     L.push('if [ -z "$T" ]' + (isC ? ' || [ -z "$CC" ]' : "") + '; then echo "' + ctl(s, "FAIL", "tools") + '"; exit 1; fi');
     /* Folders left by sessions whose own shell is no longer running (Android ended it, the phone restarted). A shell
        that has ended but was never collected by its parent still has a PID, and counts as not running. Whatever still

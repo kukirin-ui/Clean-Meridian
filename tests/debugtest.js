@@ -91,7 +91,11 @@ const TOOLSET = [
   { tool: "lldb", bin: "lldb", ext: "c", bp: 3, next: 4, callLine: 7, lang: "c", needs: "clang" },
   { tool: "gdb", bin: "gdb", ext: "c", bp: 3, next: 4, callLine: 7, lang: "c", needs: "clang" }
 ];
-const have = (t) => !!which(t.bin) && (!t.needs || !!which(t.needs));
+const have = (t) => {
+  const exe = which(t.bin); if (!exe || (t.needs && !which(t.needs))) return false;
+  if (t.tool === "lldb" || t.tool === "gdb") return cp.spawnSync(exe, ["--version"], { env: ENV, encoding: "utf8", timeout: 4000 }).status === 0;
+  return true;
+};
 const SECTIONS = [];
 const section = (name, fn) => SECTIONS.push([name, fn]);
 
@@ -186,10 +190,10 @@ section("tools", async () => {
   await L.until(() => L.done, 8000);
   ok(s.view.status === "failed" && /pdb is not installed in Termux\. Nothing was started\./.test(s.view.note) && s.view.install === "pkg install -y python", "[4] a missing tool is named with its package and nothing starts", s.view.note + " / " + s.view.install);
   ok(!fs.existsSync(L.folder()) && !!D.action(s, "start", {}).error, "[4] no folder is made and no action is accepted after a failed start");
-  if (which("clang") && (which("lldb") || which("gdb"))) {
+  if (which("clang") && (have(TOOLSET[2]) || have(TOOLSET[3]))) {
     s = session("sample.c"); L = new Live(s);
     await L.ready();
-    ok(s.tool === (which("lldb") ? "lldb" : "gdb"), "[3] a C session takes lldb when it is installed, gdb otherwise (found " + s.tool + ")");
+    ok(s.tool === (have(TOOLSET[2]) ? "lldb" : "gdb"), "[3] a C session takes lldb when it is installed, gdb otherwise (found " + s.tool + ")");
     ok(/-g -O0/.test(D.sessionScript(s)) && /debug information \(-g -O0\)/.test(D.purpose(s)), "[3] the -g -O0 build is in the script the bubble shows, and in its purpose");
     await L.act("start", {});
     ok(v(L).status === "paused" && v(L).func === "main" && v(L).file === s.file, "[3] the program stops in main(), reported under its real file name", where(L));
@@ -201,7 +205,7 @@ section("tools", async () => {
     ok(s.view.status === "failed" && /build failed/i.test(s.view.note) && /missing_thing/.test(s.view.output), "[3] a build error is reported as a failed build, with the compiler's message", s.view.note + s.view.output);
     await clean(L, "failed build");
     for (const tool of ["lldb", "gdb"]) {
-      if (!which(tool)) { skip("[3] missing -g with " + tool, tool + " is not installed here"); continue; }
+      if (!have({ tool, bin: tool, needs: "clang" })) { skip("[3] missing -g with " + tool, tool + " is not usable here"); continue; }
       const N = await start("sample.c", [{ line: 3 }], { tool, cflags: "-O0" });
       ok(N.s.breakpoints[0].state === "refused" && /no debug information: rebuild with -g/.test(N.s.breakpoints[0].note), "[3] " + tool + ": a program built without -g says so plainly", JSON.stringify(N.s.breakpoints) + where(N));
       await clean(N, tool + " without -g");
@@ -243,7 +247,7 @@ section("faults", async () => {
     await clean(L, "JavaScript fault");
   } else skip("[6] JavaScript fault", "node is not installed here");
   for (const tool of ["lldb", "gdb"]) {
-    if (!which(tool) || !which("clang")) { skip("[6] C fault with " + tool, "not installed here"); continue; }
+    if (!have({ tool, bin: tool, needs: "clang" })) { skip("[6] C fault with " + tool, "not usable here"); continue; }
     let L = await start("seg.c", [], { tool });
     await L.act("continue");
     ok(v(L).status === "fault" && /SIGSEGV/.test(v(L).note) && v(L).line === 4 && v(L).func === "deref", "[6] " + tool + ": a segmentation fault stops at the faulting line", where(L));
@@ -339,7 +343,7 @@ section("input", async () => {
     await clean(L, "JavaScript input");
   }
   for (const tool of ["lldb", "gdb"]) {
-    if (!which(tool) || !which("clang")) continue;
+    if (!have({ tool, bin: tool, needs: "clang" })) continue;
     const f = path.join(WORK, "asks.c");
     fs.writeFileSync(f, "#include <stdio.h>\nint main(void) {\n    int c = getchar();\n    printf(\"got %d\\n\", c);\n    return 0;\n}\n");
     const L = await start(f, [], { tool });
@@ -379,7 +383,7 @@ section("breakpoints", async () => {
     await clean(P, "pdb refusal");
   }
   for (const tool of ["lldb", "gdb"]) {
-    if (!which(tool) || !which("clang")) continue;
+    if (!have({ tool, bin: tool, needs: "clang" })) continue;
     const s = session("sample.c", { tool, source: "" }), L = new Live(s);
     await L.ready(); await L.act("start", { breakpoints: [{ line: 2 }, { line: 99 }, { func: "nowhere" }] });
     ok(s.breakpoints[0].state !== "refused" && s.breakpoints[1].state === "refused" && s.breakpoints[2].state === "refused" && v(L).status === "paused", "[13] " + tool + ": a line past the end and an unknown function are refused by the debugger and shown as refused", JSON.stringify(s.breakpoints));
@@ -407,7 +411,7 @@ section("stepping", async () => {
     await clean(L, "JavaScript library step");
   }
   for (const tool of ["lldb", "gdb"]) {
-    if (!which(tool) || !which("clang")) continue;
+    if (!have({ tool, bin: tool, needs: "clang" })) continue;
     const L = await start("lib.c", [{ line: 6 }], { tool });
     await L.act("continue"); await L.act("into");
     ok(v(L).status === "paused" && base(v(L).file) === "lib.c" && (v(L).line === 7 || (v(L).line === 6 && /outside your code/.test(v(L).note))), "[15] " + tool + ": stepping into a C library call either steps over it (no debug information for the library) or says it is outside your code", where(L));
@@ -421,7 +425,7 @@ section("stepping", async () => {
 section("locals", async () => {
   const cases = [["pdb", "python3", "deep.py", 12, 16], ["node", "node", "deep.js", 7, 12], ["lldb", "lldb", "deep.c", 11, 0], ["gdb", "gdb", "deep.c", 11, 0]];
   for (const [tool, bin, file, line, top] of cases) {
-    if (!which(bin) || (/\.c$/.test(file) && !which("clang"))) { skip("[16] locals with " + tool, "not installed here"); continue; }
+    if ((tool === "lldb" || tool === "gdb") ? !have({ tool, bin, needs: "clang" }) : !which(bin)) { skip("[16] locals with " + tool, "not usable here"); continue; }
     const L = await start(file, [{ line }].concat(top ? [{ line: top }] : []), { tool });
     if (top) {
       await L.act("continue");
@@ -481,7 +485,7 @@ section("sessions", async () => {
   await L.until(() => L.done, 8000);
   ok(s.view.status === "killed" && s.view.note.indexOf("Android stopped the session") === 0, "[21] signal 9 on the debugger reads as \"Android stopped the session\"", s.view.status + " " + s.view.note);
   await clean(L, "signal 9");
-  if (which("gdb") && which("clang")) {
+  if (have({ tool: "gdb", bin: "gdb", needs: "clang" })) {
     const G = await start("loop.c", [], { tool: "gdb" });
     const r = await G.act("continue", null, { waitSecs: 1, noCollect: true });
     cp.spawnSync("pkill", ["-KILL", "-x", "md" + G.s.id]);
@@ -587,7 +591,7 @@ section("review", async () => {
     ok(/\bf=7\b/.test(names(L)) && /o="mine"/.test(names(L)) && /word="ž/.test(names(L)), "[16] JavaScript: variables named f and o show their own values, and a long non-ASCII string still arrives", names(L).slice(0, 200));
     await clean(L, "node names");
   }
-  if (which("clang") && (which("lldb") || which("gdb"))) {
+  if (which("clang") && (have(TOOLSET[2]) || have(TOOLSET[3]))) {
     const f = path.join(WORK, "maths.c");
     fs.writeFileSync(f, "#include <math.h>\n#include <stdio.h>\nint main(int argc, char **argv) {\n    double r = sqrt((double)argc + 8.0);\n    printf(\"%f\\n\", r);\n    return 0;\n}\n");
     const L = await start(f, []);

@@ -42,7 +42,8 @@ public final class GamePostureTest {
         assertTrue(t.startsWith(GamePosture.termuxLeave()));                 // a leftover posture is put back first
         assertTrue(t.contains("taskset -pa 0f $p"));
         assertTrue(t.contains("8081|8082) kill -STOP"));
-        assertTrue(t.contains("[ \"$port\" = 8083 ] && continue"));          // NullCloud's reader is never touched
+        assertTrue(t.contains("[ \"$port\" = 8083 ] && continue"));          // reserved port is never touched
+        assertTrue(t.contains("[ \"$port\" = 8087 ] && continue"));          // NullCloud standalone is never touched
         assertFalse(t.contains("renice"));                                   // could not be undone without root
         assertArrayEquals(new int[] { 8081, 8082 }, g.pausePorts());
         g.models = "full"; assertArrayEquals(new int[] { 8080, 8081, 8082 }, g.pausePorts());

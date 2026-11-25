@@ -1,0 +1,16 @@
+const fs = require("fs");
+const chat = fs.readFileSync("apps/chat/web/chat.js", "utf8");
+const nullcloud = fs.readFileSync("apps/nullcloud/web/index.html", "utf8");
+const core = fs.readFileSync("apps/core/android/core/src/main/java/com/meridian/core/work/WorkService.java", "utf8");
+const runtime = fs.readFileSync("apps/core/android/core/src/main/java/app/meridian/core/bridge/CoreRuntime.kt", "utf8");
+const gate = fs.readFileSync("apps/core/android/core/src/main/java/com/meridian/core/work/ModelGate.java", "utf8");
+const assert = (v, m) => { if (!v) throw new Error(m); };
+assert(/primary Seat on 8080/.test(chat) && /classify-small/.test(chat) && /format-small/.test(chat), "Chat port-role contract");
+assert(/maxB: 1\.5/.test(chat) && /paramsOf\(m\) <= spec\.maxB/.test(chat), "auxiliary roles restricted to small models");
+assert(/8083 reserved/.test(chat), "reserved port is documented in Chat source");
+assert(/8087/.test(nullcloud) && !/--port 8083/.test(nullcloud), "NullCloud server moved to 8087; 8083 stays free");
+assert(/CoreRuntime\.peerInferenceEnabled\(\)/.test(core), "peer inference gated by opt-in");
+assert(/premium-inference.*false/.test(runtime) && /setPeerInferenceEnabled/.test(runtime), "remote inference preference defaults off and is explicit");
+assert(/classify model \(small\)/.test(gate) && /format model \(small\)/.test(gate) && /8083/.test(gate), "Core ModelGate role names");
+assert(/Model-independent path/.test(chat) && /Knowledge · model-free/.test(chat), "no-model/no-seat path answers from cards rather than blocking for a model selection");
+console.log("model-port-contract PASS: 8 assertions");

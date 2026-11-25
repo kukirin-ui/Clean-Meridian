@@ -87,6 +87,9 @@
   "nullcloud",
   "core"
  ],
+ "meridian-openai-contract.js": [
+  "chat"
+ ],
  "meridian-tools.js": [
   "chat"
  ],
@@ -125,5 +128,12 @@
  "skills-workspace/": [
   "chat",
   "parallel"
+ ],
+ "meridian-schema-runtime.js": [
+  "chat",
+  "gaming",
+  "parallel",
+  "nullcloud",
+  "core"
  ]
 }

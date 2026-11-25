@@ -9,7 +9,7 @@ import java.util.Map;
 /**
  * 2.6.58: Chat's model servers are shared through Core. Plain Java, no Android: the JVM tests run it as it is.
  *
- * Chat owns the llama-servers on 8080 (fixer), 8081 (helper) and 8082 (judge); NullCloud owns 8083. Any other family app may use
+ * Chat owns the optional model servers on 8080 (primary), 8081 (classify-small) and 8082 (format-small); 8083 is reserved, NullCloud standalone uses 8087. Any other family app may use
  * Chat's servers, but only through Core's WorkService "http" job, and only when the server is free. When Chat (or another job)
  * is using it, Core holds the job and asks the owner on the phone: Allow (send now) or Deny. A job also goes on its own as soon
  * as the server is free again. Chat's own jobs are never held.
@@ -60,7 +60,7 @@ public final class ModelGate {
         for (Integer p : s) out[i++] = p;
         return out;
     }
-    private static void add(java.util.Set<Integer> s, Object url) { int p = url instanceof String ? loopbackPort(((String) url).replaceAll("/+$", "")) : 0; if (p > 0 && p != 8083) s.add(p); }
+    private static void add(java.util.Set<Integer> s, Object url) { int p = url instanceof String ? loopbackPort(((String) url).replaceAll("/+$", "")) : 0; if (p > 0 && p != 8083 && p != 8087) s.add(p); }
 
     /**
      * Busy from llama-server's answers: slotsCode/slotsBody from GET /slots, healthCode from GET /health (0 = no answer).
@@ -95,6 +95,6 @@ public final class ModelGate {
 
     /** The role of a Chat port, for the question on the phone. */
     public static String role(int port) {
-        return port == 8080 ? "main model" : port == 8081 ? "helper model" : port == 8082 ? "judge model" : "model";
+        return port == 8080 ? "primary model" : port == 8081 ? "classify model (small)" : port == 8082 ? "format model (small)" : port == 8087 ? "NullCloud standalone model" : port == 8083 ? "reserved specialist/tool" : "model";
     }
 }

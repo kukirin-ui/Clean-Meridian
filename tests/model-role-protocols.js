@@ -1,0 +1,13 @@
+const fs = require('fs');
+const chat = fs.readFileSync('apps/chat/web/chat.js', 'utf8');
+const assert = (v, m) => { if (!v) throw new Error(m); };
+assert(/CLASSIFY_SYSTEM/.test(chat) && /needs_card/.test(chat) && /needs_web/.test(chat), 'classifier strict output contract present');
+assert(/FORMAT_SYSTEM/.test(chat) && /Preserve all facts, caveats, commands, and uncertainty/.test(chat), 'formatter preserves content contract');
+assert(/roleCompletion\(8081/.test(chat) && /roleCompletion\(8082/.test(chat), 'roles are routed to correct endpoints');
+assert(/ROLE_CLASSIFY_TIMEOUT_MS = 2500/.test(chat) && /ROLE_FORMAT_TIMEOUT_MS = 12000/.test(chat) && /MeridianWork\.cancel\(id\)/.test(chat), 'role calls bounded and cancellable');
+assert(/classifySmallRole\(text\)/.test(chat) && /Optional 8081 classification \(advisory only/.test(chat), 'classifier integrated without overriding deterministic routing');
+assert(/formatSmallRole\(text, reply\)/.test(chat) && /EXPLICIT_FORMAT_RX/.test(chat), 'formatter only invoked for explicit format requests');
+assert(/typeof v\.needs_card !== "boolean"/.test(chat) && /typeof v\.needs_web !== "boolean"/.test(chat), 'classifier output validated fail-closed');
+assert(/JSON\.stringify\(blocks\(reply\)\) !== JSON\.stringify\(blocks\(raw\)\)/.test(chat) && /inlineCode\(reply\)/.test(chat) && /NEED_WEB:/.test(chat), 'formatter preserves fenced and inline code and rejects control tokens');
+assert(/\^\(done\|error\|cancelled\)/.test(chat), 'queued and waiting jobs are polled instead of prematurely rejected');
+console.log('model-role-protocols PASS: 9 assertions');

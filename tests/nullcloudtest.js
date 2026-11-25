@@ -90,13 +90,13 @@ const PHONE = () => {
   ok(await p.evaluate(() => !!document.querySelector(".bar i") && /\d+%/.test(document.getElementById("main").innerText)), "a download shows its progress");
   await p.waitForTimeout(1700);
   ok(await p.evaluate(() => !!cfg.model && /MeridianModels/.test(cfg.model.path) && __ph.jobs.length > 0), "a finished download becomes the model and starts it", await p.evaluate(() => cfg.model && cfg.model.file));
-  ok(await p.evaluate(() => __ph.jobs.some(j => /setsid nohup llama-server/.test(j) && /--port 8083/.test(j)) && __ph.jobs.every(j => !/setsid nohup llama-server/.test(j) || !/--port 8081/.test(j))), "NullCloud standalone server uses dedicated port 8083");
+  ok(await p.evaluate(() => __ph.jobs.some(j => /setsid nohup llama-server/.test(j) && /--port 8087/.test(j)) && __ph.jobs.every(j => !/setsid nohup llama-server/.test(j) || !/--port 8081/.test(j))), "NullCloud standalone server uses dedicated port 8087");
   await W(300); await p.evaluate(() => checkEngine()); await W();
   ok(await p.evaluate(() => state.engine === "ready"), "the model answers: Ready");
   await p.evaluate(() => go("home")); await W();
   ok(/Ready/.test(await p.evaluate(() => document.querySelector(".nmst").innerText)), "Home shows the model as Ready");
   await p.evaluate(() => stopEngine()); await W();
-  ok(await p.evaluate(() => state.engine === "off" && __ph.jobs.some(j => /pgrep -x llama-server/.test(j) && /--port 8083/.test(j))), "Stop model targets only NullCloud's port 8083");
+  ok(await p.evaluate(() => state.engine === "off" && __ph.jobs.some(j => /pgrep -x llama-server/.test(j) && /--port 8087/.test(j))), "Stop model targets only NullCloud's port 8087");
   const familyPort = await p.evaluate(() => {
     cfg.mode = "auto";
     state.brain = { url: "http://127.0.0.1:8080/v1", file: "/models/chat.gguf", reading: { file: "/models/reader.gguf", name: "Reader" }, tune: {} };
@@ -108,8 +108,8 @@ const PHONE = () => {
     cfg.mode = "solo"; state.brain = null;
     return { url, script, fallbackUrl, fallbackScript };
   });
-  ok(familyPort.url === "http://127.0.0.1:8083/v1" && /--port 8083/.test(familyPort.script) && !/--port 8080 /.test(familyPort.script), "Family reading model uses 8083 and leaves Chat on 8080");
-  ok(familyPort.fallbackUrl === "http://127.0.0.1:8083/v1" && /--port 8083/.test(familyPort.fallbackScript), "Family mode also isolates Chat's primary model on 8083 when no reader is configured");
+  ok(familyPort.url === "http://127.0.0.1:8087/v1" && /--port 8087/.test(familyPort.script) && !/--port 8080 /.test(familyPort.script), "Family reading model uses 8087 and leaves Chat on 8080");
+  ok(familyPort.fallbackUrl === "http://127.0.0.1:8087/v1" && /--port 8087/.test(familyPort.fallbackScript), "Family mode also isolates Chat's primary model on 8087 when no reader is configured");
   await p.evaluate(() => go("tools")); await W();
   await p.evaluate(() => { const d = document.getElementById("pickmodel").closest("details"); if (d) d.open = true; });   /* 2.5.2: the file picker is under "Or choose a file" */
   await click("#pickmodel"); await W(200);

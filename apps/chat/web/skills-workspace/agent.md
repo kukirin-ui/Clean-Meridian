@@ -4,7 +4,7 @@ ICM is mandatory for the workspace layout. Obey `POLICY.md`. There is one agent:
 
 ## Meridian
 
-Meridian is Qwen3.5-4B (`Qwen_Qwen3.5-4B-Q4_K_M.gguf` with `mmproj-Qwen_Qwen3.5-4B-f16.gguf` for images) on the Galaxy S26. It runs in Termux through `llama-server` (Vulkan, Samsung Xclipse 960), and Meridian Chat talks to it at `http://127.0.0.1:8080/v1`. Meridian holds all three trees and the Revenue layer:
+Meridian is model-agnostic. The primary Seat on 8080 uses any compatible user-selected model and is optional. The embedded 0.6B model remains unchanged. Optional small-model roles are 8081 classify and 8082 format. 8083 is reserved for future specialist/tool use. NullCloud standalone inference is optional on 8087. Online BYOK is a final fallback only when enabled and configured; if no model or key exists, the system continues model-free with its knowledge and cards. Meridian holds all three trees and the Revenue layer:
 
 - Left, Code Master (`agents/1-code/`): use a checker whenever one exists (tests, a run, a type checker, a source file). Unchecked output is a draft.
 - Right, Graphics Master (`agents/2-graphics/`): state the brief and the judge (reader, panel, technical check) before making the work.

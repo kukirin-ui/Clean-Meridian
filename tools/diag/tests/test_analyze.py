@@ -603,6 +603,36 @@ class OtherRealToolsTest(unittest.TestCase):
             self.assertTrue(by(res, component="pkg.rust-analyzer") or det["note"])
 
 
+class JSImportScannerTest(unittest.TestCase):
+    def test_literal_commonjs_and_dynamic_imports(self):
+        src = 'const a = require("express");\nconst b = import("pkg");\nconst c = require("./module");'
+        self.assertEqual(analyze.extract_js_imports(src), [("express", 1), ("pkg", 2), ("./module", 3)])
+
+    def test_computed_module_names_are_not_invented(self):
+        src = 'require("./" + name);\nimport(`./${name}`);\nimport(path.join("a", "b"));'
+        self.assertEqual(analyze.extract_js_imports(src), [])
+
+    def test_static_import_export_and_side_effect_import(self):
+        src = 'import "polyfill";\nimport {x} from "pkg";\nexport * from "other";\nimport type {A} from "types";'
+        self.assertEqual(analyze.extract_js_imports(src), [("polyfill", 1), ("pkg", 2), ("other", 3), ("types", 4)])
+
+    def test_comments_and_strings_do_not_create_imports(self):
+        src = '// require("comment")\n/* import x from "block" */\nconst text = "require(\\\"string\\\")";'
+        self.assertEqual(analyze.extract_js_imports(src), [])
+
+    def test_template_literals_are_not_scanned_as_source(self):
+        src = 'const text = `require("fake") and import("fake2")`;\nconst real = require("real");'
+        self.assertEqual(analyze.extract_js_imports(src), [("real", 2)])
+
+    def test_regex_literals_do_not_create_imports(self):
+        src = 'const re = /require\\("fake"\\)/;\nconst real = require("real");'
+        self.assertEqual(analyze.extract_js_imports(src), [("real", 2)])
+
+    def test_imports_are_deduplicated_per_file(self):
+        src = 'require("same");\nrequire("same");'
+        self.assertEqual(analyze.extract_js_imports(src), [("same", 1)])
+
+
 class CliTest(unittest.TestCase):
     def test_json_cli(self):
         tmp = tempfile.mkdtemp(prefix="diag-cli-")
@@ -624,6 +654,41 @@ class CliTest(unittest.TestCase):
             self.assertEqual(bad.returncode, 2)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
+
+
+class AndroidBuildContextTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="diag-android-context-")
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_android_java_and_jni_without_build_context_are_skipped_not_false_errors(self):
+        write(self.tmp, "MainActivity.java", """
+            import android.app.Activity;
+            import android.content.Context;
+            public class MainActivity extends Activity { Context context; }
+        """)
+        write(self.tmp, "native.cpp", """
+            #include <jni.h>
+            #include <android/log.h>
+            JNIEXPORT void JNICALL Java_test_Main_run(JNIEnv *env, jobject obj) {}
+        """)
+        res = analyze.analyze(self.tmp, timeout=20,
+                             only=["javac", "clang", "clang-analyze"])
+        details = {d["tool"]: d for d in res["tool_details"]}
+        self.assertEqual(details["javac"]["status"], "skipped", details)
+        self.assertEqual(details["clang"]["status"], "skipped", details)
+        self.assertEqual(details["clang-analyze"]["status"], "skipped", details)
+        self.assertIn("android-build-context", res["tools_missing"])
+        self.assertIn("android-ndk-context", res["tools_missing"])
+        self.assertFalse([d for d in res["observations"]
+                        if d["source"] == "diag:coverage"
+                        and d["component"] in ("pkg.java", "pkg.clang")],
+                        res["observations"])
+        self.assertFalse([d for d in res["observations"]
+                        if d["component"] in ("code.java.import", "code.cpp.import")
+                        and d["severity"] == "error"], res["observations"])
 
 
 if __name__ == "__main__":

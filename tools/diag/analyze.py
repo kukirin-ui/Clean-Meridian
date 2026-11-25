@@ -361,7 +361,8 @@ class Project:
                             "pyproject.toml", "requirements.txt", "setup.py",
                             "CMakeLists.txt", "Makefile", "makefile",
                             "pom.xml", "build.gradle", "build.gradle.kts",
-                            "tsconfig.json"):
+                            "tsconfig.json", "compile_commands.json",
+                            "AndroidManifest.xml", ".classpath"):
                     self.markers.setdefault(name, []).append(rel)
                 if os.path.islink(path):
                     continue
@@ -522,6 +523,26 @@ class Context:
 # C / C++
 # ---------------------------------------------------------------------------
 
+ANDROID_NATIVE_INCLUDE_RE = re.compile(
+    r"^\s*#\s*include\s*[<\"](?:jni\.h|android/[^>]+)[>\"]", re.M)
+
+
+def android_native_context_available(ctx):
+    """Host clang is not an Android compiler unless target/sysroot are explicit."""
+    flags = " ".join((ctx.env.get("CFLAGS", ""), ctx.env.get("CXXFLAGS", "")))
+    return "--target" in flags and "--sysroot" in flags
+
+
+def needs_android_native_context(path):
+    try:
+        if os.path.getsize(path) > MAX_FILE_BYTES:
+            return False
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            return bool(ANDROID_NATIVE_INCLUDE_RE.search(fh.read(MAX_FILE_BYTES)))
+    except OSError:
+        return False
+
+
 GCC_LINE_RE = re.compile(
     r"^(?P<file>[^:\n]+):(?P<line>\d+):(?:(?P<col>\d+):)? "
     r"(?P<sev>fatal error|error|warning|note): (?P<msg>.*?)"
@@ -564,9 +585,27 @@ def run_c_family(ctx):
         incs += ["-I", d]
     clang = ctx.which("clang")
     gcc = ctx.which("gcc")
+    android_target_ok = android_native_context_available(ctx)
     for lang in ("c", "cpp"):
         files = proj.files[lang]
         if not files:
+            continue
+        android_native_files = [f for f in files if needs_android_native_context(f)]
+        skipped_native = android_native_files if not android_target_ok else []
+        analysis_files = [f for f in files if f not in skipped_native]
+        skip_note = ("Skipped %d Android JNI/native file(s): no explicit --target and --sysroot "
+                     "were supplied, so host clang cannot validate Android native code." % len(skipped_native)) if skipped_native else ""
+        if skipped_native:
+            ctx.missing_tool("android-ndk-context", [lang],
+                             "Android JNI/native sources need NDK target and sysroot flags; "
+                             "this analyzer does not infer them from a build file.")
+        if not analysis_files:
+            if clang and ctx.wanted("clang"):
+                ctx.record("clang", "compiler:clang", [lang], "skipped", len(skipped_native), note=skip_note)
+            elif gcc and ctx.wanted("gcc"):
+                ctx.record("gcc", "compiler:gcc", [lang], "skipped", len(skipped_native), note=skip_note)
+            if ctx.wanted("clang-analyze"):
+                ctx.record("clang-analyze", "analyzer:clang", [lang], "skipped", len(skipped_native), note=skip_note)
             continue
         compiler = None
         if clang and ctx.wanted("clang"):
@@ -582,7 +621,7 @@ def run_c_family(ctx):
             started = time.time()
             deadline = started + ctx.timeout
             diags, status, done, aborted = [], "ok", 0, False
-            for f in files:
+            for f in analysis_files:
                 if time.time() > deadline:
                     status = "timeout"
                     break
@@ -606,6 +645,8 @@ def run_c_family(ctx):
                                       proj.rel(f), evidence=text)]
                 diags += d
             note = "fatal error stopped at least one file early" if aborted else ""
+            if skip_note:
+                note = (note + "; " if note else "") + skip_note
             ctx.finish_tool(tool_id, source, lang,
                             [] if aborted else ["syntax", "type", "import"],
                             diags, status, done, started, note)
@@ -624,7 +665,7 @@ def run_c_family(ctx):
         deadline = started + ctx.timeout
         outdir = tempfile.mkdtemp(prefix="analyze-", dir=ctx.tmpdir)
         diags, status, done = [], "ok", 0
-        for idx, f in enumerate(files):
+        for idx, f in enumerate(analysis_files):
             if time.time() > deadline:
                 status = "timeout"
                 break
@@ -642,7 +683,7 @@ def run_c_family(ctx):
             diags += [x for x in d if x["severity"] == "warning" and x["code"]
                       and not x["code"].startswith("-W")]
         ctx.finish_tool("clang-analyze", source, lang, ["memory"], diags,
-                        status, done, started)
+                        status, done, started, skip_note)
 
 
 # ---------------------------------------------------------------------------
@@ -845,9 +886,143 @@ def parse_node_check(text, proj, f):
                     proj.rel(f), line, col, cls, text)
 
 
-JS_IMPORT_RE = re.compile(
-    r"""(?:\brequire\s*\(\s*|\bimport\s*\(\s*|\bfrom\s+|^\s*import\s+)"""
-    r"""(['"])([^'"\n]+)\1""", re.M)
+def extract_js_imports(src):
+    """Extract only static/literal module specifiers from JS/TS source.
+
+    This deliberately ignores computed require/import expressions and text inside
+    comments, strings, template literals and regex literals. It is a lightweight
+    lexer, not a full ECMAScript parser; diagnostics must never invent a module
+    name from string concatenation in program text.
+    """
+    tokens = []
+    i, line, prev = 0, 1, None
+    n = len(src)
+
+    def add(kind, value, ln):
+        nonlocal prev
+        t = (kind, value, ln)
+        tokens.append(t)
+        prev = t
+
+    def skip_string(quote):
+        nonlocal i, line
+        i += 1
+        raw = []
+        while i < n:
+            c = src[i]
+            if c == quote:
+                i += 1
+                break
+            if c == "\\" and i + 1 < n:
+                raw.append(c); raw.append(src[i + 1])
+                if src[i + 1] == "\n": line += 1
+                i += 2
+                continue
+            if c == "\n": line += 1
+            raw.append(c); i += 1
+        value = "".join(raw)
+        # Module paths rarely use escapes; decode common JS string escapes safely.
+        value = (value.replace("\\\\", "\\").replace("\\'", "'")
+                    .replace('\\"', '"').replace("\\n", "\n")
+                    .replace("\\r", "\r").replace("\\t", "\t"))
+        return value
+
+    def skip_template():
+        nonlocal i, line
+        i += 1
+        depth = 0
+        while i < n:
+            c = src[i]
+            if c == "\\" and i + 1 < n:
+                if src[i + 1] == "\n": line += 1
+                i += 2; continue
+            if c == "`" and depth == 0:
+                i += 1; return
+            if c == "\n": line += 1
+            i += 1
+
+    def skip_regex():
+        nonlocal i, line
+        i += 1
+        in_class = False
+        while i < n:
+            c = src[i]
+            if c == "\\" and i + 1 < n:
+                i += 2; continue
+            if c == "[": in_class = True
+            elif c == "]": in_class = False
+            elif c == "/" and not in_class:
+                i += 1
+                while i < n and src[i].isalpha(): i += 1
+                return
+            if c == "\n": line += 1
+            i += 1
+
+    while i < n:
+        c = src[i]
+        if c in " \t\r\f": i += 1; continue
+        if c == "\n": line += 1; i += 1; continue
+        if c == "/" and i + 1 < n and src[i + 1] == "/":
+            i += 2
+            while i < n and src[i] != "\n": i += 1
+            continue
+        if c == "/" and i + 1 < n and src[i + 1] == "*":
+            i += 2
+            while i < n:
+                if src[i] == "*" and i + 1 < n and src[i + 1] == "/": i += 2; break
+                if src[i] == "\n": line += 1
+                i += 1
+            continue
+        if c in ("'", '"'):
+            ln = line; value = skip_string(c); add("string", value, ln); continue
+        if c == "`": skip_template(); continue
+        if c == "/":
+            prev_can_end = prev and (prev[0] in ("identifier", "string", "number") or prev[1] in ("]", ")", "}", "++", "--"))
+            if not prev_can_end: skip_regex(); continue
+        if c.isalpha() or c in "_$":
+            ln = line; start = i; i += 1
+            while i < n and (src[i].isalnum() or src[i] in "_$"): i += 1
+            add("identifier", src[start:i], ln); continue
+        if c.isdigit():
+            ln = line; start = i; i += 1
+            while i < n and (src[i].isalnum() or src[i] in "._"): i += 1
+            add("number", src[start:i], ln); continue
+        # Multi-character punctuators matter only for regex/division context.
+        ln = line
+        punct = next((x for x in ("=>", "?.", "&&", "||", "??", "++", "--", "...", "==", "===", "!=", "!==") if src.startswith(x, i)), c)
+        i += len(punct); add("punct", punct, ln)
+
+    found = []
+    seen = set()
+    def record(spec, ln):
+        spec = spec.strip()
+        if spec and spec not in seen:
+            seen.add(spec); found.append((spec, ln))
+
+    for idx, tok in enumerate(tokens):
+        kind, value, ln = tok
+        if kind != "identifier": continue
+        if value == "require" and idx + 3 < len(tokens):
+            if tokens[idx + 1][1] == "(" and tokens[idx + 2][0] == "string" and tokens[idx + 3][1] == ")":
+                record(tokens[idx + 2][1], tokens[idx + 2][2])
+        elif value == "import" and idx + 1 < len(tokens):
+            if tokens[idx + 1][0] == "string":
+                record(tokens[idx + 1][1], tokens[idx + 1][2]); continue
+            if idx + 3 < len(tokens) and tokens[idx + 1][1] == "(" and tokens[idx + 2][0] == "string" and tokens[idx + 3][1] == ")":
+                record(tokens[idx + 2][1], tokens[idx + 2][2]); continue
+        if value in ("import", "export"):
+            depth = 0
+            start_line = ln
+            for j in range(idx + 1, min(len(tokens), idx + 80)):
+                tk = tokens[j]
+                if tk[1] == ";" and depth == 0: break
+                if tk[2] > start_line and depth == 0 and tk[1] != "from": break
+                if tk[1] in ("{", "[", "("): depth += 1
+                elif tk[1] in ("}", "]", ")"): depth = max(0, depth - 1)
+                if tk[1] == "from" and j + 1 < len(tokens) and tokens[j + 1][0] == "string":
+                    record(tokens[j + 1][1], tokens[j + 1][2]); break
+    return found
+
 JS_EXTS = ("", ".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx", ".json", ".node")
 
 
@@ -932,14 +1107,12 @@ def run_js(ctx):
                     src = fh.read(MAX_FILE_BYTES)
             except OSError:
                 continue
-            for m in JS_IMPORT_RE.finditer(src):
-                spec = m.group(2)
+            for spec, line in extract_js_imports(src):
                 bare = spec[5:] if spec.startswith("node:") else spec
                 if spec.startswith("node:") or bare.split("/")[0] in builtins:
                     continue
                 if js_resolves(spec, f, proj.folder):
                     continue
-                line = src.count("\n", 0, m.start(2)) + 1
                 rel = proj.rel(f)
                 relative = spec.startswith((".", "/"))
                 diags.append(make_obs(
@@ -949,7 +1122,7 @@ def run_js(ctx):
                         spec, "" if relative else
                         " (not in node_modules; run npm install?)"),
                     rel, line, None, "MODULE_NOT_FOUND",
-                    "%s:%d: %s" % (rel, line, m.group(0).strip())))
+                    "%s:%d: module %s" % (rel, line, spec)))
         ctx.finish_tool("js-imports", "resolver:node-imports", lang, ["import"],
                         diags, "ok", len(files), started)
 
@@ -1297,10 +1470,34 @@ def run_rust(ctx):
 JAVAC_RE = re.compile(r"^(?P<file>.+?\.java):(?P<line>\d+): (?P<sev>error|warning): (?P<msg>.*)$")
 
 
+ANDROID_JAVA_IMPORT_RE = re.compile(
+    r"^\s*import\s+(?:android|androidx|org\.json)\.", re.M)
+
+
+def has_android_java_import(files):
+    for path in files[:500]:
+        try:
+            if os.path.getsize(path) > MAX_FILE_BYTES:
+                continue
+            with open(path, encoding="utf-8", errors="replace") as fh:
+                if ANDROID_JAVA_IMPORT_RE.search(fh.read(MAX_FILE_BYTES)):
+                    return True
+        except OSError:
+            continue
+    return False
+
+
 def run_java(ctx):
     proj = ctx.project
     files = proj.files["java"]
     if not files or not ctx.wanted("javac"):
+        return
+    if has_android_java_import(files):
+        note = ("Android framework imports are present. Standalone javac has no Android SDK/Gradle "
+                "classpath, so this run is skipped rather than reporting missing Android classes as code errors.")
+        ctx.missing_tool("android-build-context", ["java"],
+                         "Android source needs a Gradle/Android SDK-aware build or a supplied classpath.")
+        ctx.record("javac", "compiler:javac", ["java"], "skipped", len(files), 0.0, note)
         return
     javac = ctx.which("javac")
     if not javac:
@@ -1799,6 +1996,38 @@ def run_lsp_servers(ctx):
         langs_here = [lang for lang in langs if proj.files.get(lang)]
         if not langs_here or not ctx.wanted(sid):
             continue
+        skipped_files = []
+        skip_note = ""
+        if sid == "clangd" and "compile_commands.json" not in proj.markers:
+            # clangd's host fallback flags are not a valid Android NDK build
+            # context. Do not flood users with cascading JNI type errors.
+            all_files = []
+            for lang in langs_here:
+                all_files.extend(proj.files[lang])
+            skipped_files = [f for f in all_files if needs_android_native_context(f)]
+            if skipped_files:
+                files_remaining = [f for f in all_files if f not in skipped_files]
+                if not files_remaining:
+                    if "android-ndk-context" not in ctx.missing:
+                        ctx.missing_tool("android-ndk-context", langs_here,
+                                         "clangd needs Android compile commands for JNI/native source files.")
+                    ctx.record(sid, "lsp:%s" % sid, langs_here, "skipped",
+                              len(skipped_files), note="Android JNI/native files skipped: "
+                              "no compile_commands.json to supply target/sysroot flags.")
+                    continue
+                skip_note = ("Skipped %d Android JNI/native file(s): no compile_commands.json "
+                             "was available to provide target/sysroot flags." % len(skipped_files))
+                langs_here = [lang for lang in langs_here
+                             if any(f in files_remaining for f in proj.files[lang])]
+        if sid == "jdtls" and has_android_java_import(proj.files["java"]):
+            android_build_markers = ("build.gradle", "build.gradle.kts", "pom.xml", ".classpath")
+            if not any(m in proj.markers for m in android_build_markers):
+                if "android-build-context" not in ctx.missing:
+                    ctx.missing_tool("android-build-context", ["java"],
+                                     "JDTLS needs Android SDK/project classpath metadata; none was found.")
+                ctx.record(sid, "lsp:%s" % sid, langs_here, "skipped",
+                          len(proj.files["java"]), note="Android Java files skipped: no build/classpath metadata.")
+                continue
         exe = ctx.which(cmd[0]) if not os.path.isabs(cmd[0]) else (
             cmd[0] if os.access(cmd[0], os.X_OK) else None)
         if not exe:
@@ -1807,6 +2036,8 @@ def run_lsp_servers(ctx):
         files = []
         for lang in langs_here:
             files += proj.files[lang]
+        if skipped_files:
+            files = [f for f in files if f not in skipped_files]
         files = files[:ctx.args.lsp_max_files]
         source = "lsp:%s" % sid
         started = time.time()
@@ -1858,6 +2089,8 @@ def run_lsp_servers(ctx):
                                            "no %s problems reported"
                                            % (sid, res["opened"], comp)))
         note = res["note"]
+        if skip_note:
+            note = (note + "; " if note else "") + skip_note
         if status != "ok" and res["stderr"].strip():
             note = (note + " | stderr: " + clip(res["stderr"].strip()
                                                 .splitlines()[-1], 160)).strip(" |")
@@ -1896,7 +2129,11 @@ def analyze(folder, timeout=DEFAULT_TIMEOUT, only=None, valgrind=None,
         langs = proj.languages()
         covered = set()
         for d in ctx.details:
-            if d["status"] not in ("missing", "skipped"):
+            # A skipped analyzer still represents an attempted capability with
+            # an explicit reason (e.g. Android sources need SDK/NDK context).
+            # Do not convert that into a misleading "no analyser installed"
+            # warning; only completely missing coverage earns that warning.
+            if d["status"] != "missing":
                 covered.update(d["languages"])
         if not only_set:
             for lang in langs:

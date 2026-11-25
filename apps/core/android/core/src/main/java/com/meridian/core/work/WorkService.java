@@ -17,6 +17,8 @@ import android.os.IBinder;
 import android.util.Log;
 
 import com.meridian.core.data.FamilyDataProvider;
+import app.meridian.core.bridge.CoreRuntime;
+import com.meridian.core.peer.PeerModelTaskPolicy;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -67,6 +69,7 @@ public class WorkService extends Service {
     private static final int NOTE = 7410;
     private static final ExecutorService POOL = Executors.newCachedThreadPool();
     private static final Map<String, HttpURLConnection> LIVE = new ConcurrentHashMap<String, HttpURLConnection>();
+    private static final Map<String, String> REMOTE_TASKS = new ConcurrentHashMap<String, String>();
     static final Map<String, String> RUNNING = new ConcurrentHashMap<String, String>();   // app:id -> label
     private static WorkService self;
     private HandlerThread watchThread;
@@ -213,17 +216,60 @@ public class WorkService extends Service {
                 }
             } catch (Throwable t) { err = t.getClass().getSimpleName() + ": " + t.getMessage(); }
             finally { if (c != null) try { c.disconnect(); } catch (Throwable ignored) { } IN_USE.remove(app + ":" + id); }
-            boolean cancelled = LIVE.remove(app + ":" + id) == null;
+            final String jobKey = app + ":" + id;
+            boolean wasCancelled = !LIVE.containsKey(jobKey);
+            if (!wasCancelled && !stream && code == 0 && err.length() > 0 && CoreRuntime.peerInferenceEnabled() && peerInferenceEligible(url, body, headers)) {
+                put(WorkService.this, app, id, "running", "http", "Local model unreachable; trying paired Core…", 0, "", System.currentTimeMillis() - t0);
+                try {
+                    JSONObject remote = remoteModelFallback(jobKey, app, id, body, t0);
+                    code = remote.optInt("code", 0);
+                    sb.setLength(0); sb.append(remote.optString("text", ""));
+                    err = remote.optString("error", "");
+                    String state = remote.optString("state", "error");
+                    if ("done".equals(state)) err = "";
+                    else if ("cancelled".equals(state)) err = "";
+                    else if (err.length() == 0) err = "Remote model task " + state;
+                } catch (Throwable remoteError) {
+                    err = "Local model failed (" + err + "); peer fallback failed: " + remoteError.getClass().getSimpleName() + ": " + String.valueOf(remoteError.getMessage());
+                } finally { REMOTE_TASKS.remove(jobKey); }
+            }
+            boolean cancelled = LIVE.remove(jobKey) == null;
             put(WorkService.this, app, id, cancelled ? "cancelled" : err.length() > 0 || code >= 400 ? "error" : "done", "http", sb.toString(), code, err, System.currentTimeMillis() - t0);
             end(app, id);
         } });
     }
 
+    /** Fail over only a non-streaming OpenAI-compatible chat completion with no caller-supplied headers. */
+    private static boolean peerInferenceEligible(String url, String body, String headers) { return PeerModelTaskPolicy.eligible(url, body, headers); }
+    private JSONObject remoteModelFallback(String jobKey, String app, String id, String body, long t0) throws Exception {
+        JSONObject started = CoreRuntime.peerModelStart(body, 3000L);
+        String taskId = started.optString("taskId", "");
+        if (taskId.isEmpty()) throw new IllegalStateException("Paired Core did not return task id");
+        REMOTE_TASKS.put(jobKey, taskId);
+        if (!LIVE.containsKey(jobKey)) { CoreRuntime.peerModelCancel(taskId, 3000L); throw new InterruptedException("Cancelled"); }
+        long deadline = System.currentTimeMillis() + 12 * 60 * 1000L;
+        while (System.currentTimeMillis() < deadline) {
+            if (!LIVE.containsKey(jobKey)) { CoreRuntime.peerModelCancel(taskId, 3000L); throw new InterruptedException("Cancelled"); }
+            JSONObject result;
+            try { result = CoreRuntime.peerModelPoll(taskId, 4000L); }
+            catch (Exception pollFailure) { try { CoreRuntime.peerModelCancel(taskId, 3000L); } catch (Throwable ignored) { } throw pollFailure; }
+            String state = result.optString("state", "unknown");
+            if ("done".equals(state) || "error".equals(state) || "cancelled".equals(state) || "unknown".equals(state)) return result;
+            put(this, app, id, "running", "http", "Remote inference " + state, 0, "", System.currentTimeMillis() - t0);
+            try { Thread.sleep(750); } catch (InterruptedException e) { Thread.currentThread().interrupt(); CoreRuntime.peerModelCancel(taskId, 3000L); throw e; }
+        }
+        CoreRuntime.peerModelCancel(taskId, 3000L);
+        throw new java.net.SocketTimeoutException("Remote inference timed out after 12 minutes");
+    }
+
     private void cancel(String app, String id) {
         Gate g = GATES.get(app + ":" + id);
         if (g != null) { g.cancelled = true; synchronized (g) { g.notifyAll(); } }
-        HttpURLConnection c = LIVE.remove(app + ":" + id);
+        String key = app + ":" + id;
+        HttpURLConnection c = LIVE.remove(key);
         if (c != null) try { c.disconnect(); } catch (Throwable ignored) { }
+        String remote = REMOTE_TASKS.remove(key);
+        if (remote != null) try { CoreRuntime.peerModelCancel(remote, 3000L); } catch (Throwable ignored) { }
         Integer pid = PIDS.remove(app + ":" + id);
         if (pid != null) runTermux("kill -TERM " + pid + " 2>/dev/null; pkill -TERM -P " + pid + " 2>/dev/null; true", null);
     }

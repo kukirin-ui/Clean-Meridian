@@ -111,7 +111,7 @@
   /* opts: { prelude (shell lines run first), total (seconds for the whole batch), bare (no phone evidence, only the checks) } */
   function probeScript(snap, checks, opts) {
     opts = opts || {};
-    var L = ["S=$(date +%s)", "command -v timeout >/dev/null 2>&1 || timeout() { shift; \"$@\"; }", "md() { id=$1; t=${3:-" + CHECK_TIMEOUT + "}; if [ $(( $(date +%s) - S )) -ge " + (opts.total || TOTAL_TIMEOUT) + " ]; then echo \"@@MD $id\"; echo \"@@SKIP\"; return; fi; echo \"@@MD $id\"; o=$(timeout $t sh -c \"$2\" 2>&1 < /dev/null); rc=$?; printf '%s\\n' \"$o\" | head -c " + (opts.cap || OUT_CAP) + "; echo; echo \"@@RC $rc\"; }"];
+    var L = ["S=$(date +%s)", "HAS_TIMEOUT=$(command -v timeout 2>/dev/null)", `md() { id=$1; t=\${3:-${CHECK_TIMEOUT}}; if [ $(( $(date +%s) - S )) -ge ${opts.total || TOTAL_TIMEOUT} ]; then echo "@@MD \${id}"; echo "@@SKIP"; return; fi; echo "@@MD \${id}"; if [ -z "\${HAS_TIMEOUT}" ]; then echo "@@SKIP"; echo "@@TIMEOUT_UNAVAILABLE"; return; fi; o=$(timeout $t sh -c "\${2}" 2>&1 < /dev/null); rc=$?; printf '%s\\n' "\${o}" | head -c ${opts.cap || OUT_CAP}; echo; echo "@@RC \${rc}"; }`];
     if (opts.prelude) L.push(opts.prelude);
     if (snap.cwd && safePath(snap.cwd)) L.push("cd " + (/^\$HOME/.test(snap.cwd) ? "\"$HOME\"" + q(snap.cwd.slice(5)) : q(snap.cwd)) + " 2>/dev/null || echo '@@NOCWD'");
     if (!opts.bare) EVIDENCE.forEach(function (e) { L.push("md " + e[0] + " " + q(e[1])); });
@@ -122,18 +122,19 @@
     return L.join("\n");
   }
   function parseProbe(out) {
-    var res = {}, cur = null, buf = [], ended = false, nocwd = false;
+    var res = {}, cur = null, buf = [], ended = false, nocwd = false, timeoutUnavailable = false;
     String(out || "").replace(/\r/g, "").split("\n").forEach(function (l) {
       var m;
       if ((m = l.match(/^@@MD (\S+)/))) { cur = m[1]; buf = []; res[cur] = { out: "", rc: null, state: "cut" }; return; }
       if (l === "@@NOCWD") { nocwd = true; return; }
+      if (l === "@@TIMEOUT_UNAVAILABLE") { timeoutUnavailable = true; return; }
       if (l === "@@END") { ended = true; cur = null; return; }
       if (!cur) return;
       if (l === "@@SKIP") { res[cur].state = "skipped"; cur = null; return; }
       if ((m = l.match(/^@@RC (-?\d+)/))) { res[cur].rc = Number(m[1]); res[cur].out = redact(buf.join("\n").trim()); res[cur].state = Number(m[1]) === 124 ? "timeout" : "done"; cur = null; return; }
       buf.push(l);
     });
-    return { sections: res, ended: ended, nocwd: nocwd };
+    return { sections: res, ended: ended, nocwd: nocwd, timeoutUnavailable: timeoutUnavailable };
   }
   /* fill the snapshot's facts from the probe; whatever did not come back is listed as missing */
   function applyEvidence(snap, probe) {
@@ -141,6 +142,7 @@
     function get(id, what) { var r = S[id]; if (!r || r.state !== "done" || (r.rc !== 0 && !r.out)) { snap.missing.push(what + ": " + (!r ? "not collected" : r.state === "timeout" ? "the check timed out" : r.state === "skipped" ? "skipped, the time limit for checks was reached" : "the check failed")); return null; } return r.out; }
     if (!probe) { if (!snap.missing.some(function (m) { return /^checks: not run/.test(m); })) snap.missing.push("phone and environment facts: Termux did not answer, so no check could run"); return snap; }
     if (probe.nocwd) snap.missing.push("working folder: " + snap.cwd + " could not be entered, checks ran from the home folder");
+    if (probe.timeoutUnavailable) snap.missing.push("timeout utility is unavailable; diagnostic checks were skipped to prevent unbounded execution");
     f.arch = get("ev.arch", "CPU architecture"); f.kernel = get("ev.kernel", "kernel"); f.os = get("ev.os", "Android version"); f.sdk = get("ev.sdk", "Android API level");
     f.termux = get("ev.termux", "Termux version"); if (f.termux === "unknown") { f.termux = null; snap.missing.push("Termux version: not exported in this shell"); }
     var pwd = get("ev.pwd", "folder the checks ran in"); if (pwd) f.pwd = pwd;

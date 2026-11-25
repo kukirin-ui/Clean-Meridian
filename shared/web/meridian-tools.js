@@ -16,14 +16,37 @@
   "use strict";
   if (W.MeridianTools) return;
   var LANGS = ["python", "bash", "javascript", "typescript", "c", "cpp", "go", "rust", "lua", "ruby"];
-  function fn(name, desc, props, req) { return { type: "function", function: { name: name, description: desc, parameters: { type: "object", properties: props, required: req } } }; }
+  function fn(name, desc, props, req) { return { type: "function", function: { name: name, description: desc, parameters: { type: "object", properties: props, required: req, additionalProperties: false } } }; }
+  function validate(schema, value) {
+    if (!W.MeridianSchemaRuntime) return { ok: false, errors: ["schema runtime unavailable"] };
+    return W.MeridianSchemaRuntime.validate(schema, value);
+  }
+  function schemaFor(name) { for (var i = 0; i < LIST.length; i++) if (LIST[i].function.name === name) return LIST[i].function.parameters; return null; }
+  function ensureContracts() {
+    if (!W.MeridianSchemaRuntime) return false;
+    LIST.forEach(function (t) {
+      var name = t.function.name;
+      if (W.MeridianSchemaRuntime.contractNames().indexOf("tool." + name + ".v1") < 0)
+        W.MeridianSchemaRuntime.register("tool." + name + ".v1", t.function.parameters, { type: "string", maxLength: 2097152 });
+    });
+    return true;
+  }
+  function outputValid(name, block) { ensureContracts(); return W.MeridianSchemaRuntime ? W.MeridianSchemaRuntime.validateOutput("tool." + name + ".v1", block).ok : false; }
+  function validateCall(call) {
+    var c = call && (call.function || call), a = args(c);
+    if (!c || typeof c.name !== "string") return { ok: false, errors: ["missing function name"] };
+    var schema = schemaFor(c.name); if (!schema) return { ok: false, errors: ["unknown tool: " + c.name] };
+    if (!a) return { ok: false, errors: ["arguments are not valid JSON object"] };
+    if (ensureContracts()) return W.MeridianSchemaRuntime.validateInput("tool." + c.name + ".v1", a);
+    return validate(schema, a);
+  }
   var LIST = [
     fn("run_command", "Run a shell command on the phone in Termux, as the owner. Its output comes back in the next message. Deleting, flashing, rebooting or pushing waits for the owner's tap.",
-      { command: { type: "string", description: "the command, as typed in Termux" } }, ["command"]),
+      { command: { type: "string", minLength: 1, maxLength: 16384, description: "the command, as typed in Termux" } }, ["command"]),
     fn("write_file", "Create or replace a file with its whole content. It is checked first (Python compiles, shell parses, JavaScript and JSON parse), the old file is backed up, and a failed check comes back to fix.",
-      { path: { type: "string", description: "the file's path, ~/ for Termux's home" }, content: { type: "string", description: "the whole file" } }, ["path", "content"]),
+      { path: { type: "string", minLength: 1, maxLength: 512, pattern: "^[^\\s]+$", description: "the file's path, ~/ for Termux's home" }, content: { type: "string", maxLength: 2097152, description: "the whole file, at most 2 MiB" } }, ["path", "content"]),
     fn("build_program", "Have a whole program written, tested and delivered: Parallel writes it with its tests, runs them in its Sandbox, repairs what fails, saves the working program in Termux and sends the result back.",
-      { language: { type: "string", enum: LANGS }, description: { type: "string", description: "what the program must do" } }, ["language", "description"])
+      { language: { type: "string", enum: LANGS }, description: { type: "string", minLength: 1, maxLength: 8000, description: "what the program must do" } }, ["language", "description"])
   ];
   function args(c) {
     var a = c && c.arguments;
@@ -35,12 +58,13 @@
   function toBlocks(calls) {
     var out = [];
     (Array.isArray(calls) ? calls : []).forEach(function (t) {
-      var c = t && (t.function || t), a = args(c); if (!c || !a) return;
-      if (c.name === "run_command") { var cmd = clean(a.command); if (cmd && cmd.trim()) out.push("```termux\n" + cmd.trim() + "\n```"); }
-      else if (c.name === "write_file") { var p = String(a.path || "").trim(), body = clean(a.content); if (p && !/\s/.test(p) && body != null) out.push("```file " + p + "\n" + body + "\n```"); }
-      else if (c.name === "build_program") { var l = String(a.language || "").toLowerCase(), d = clean(a.description); if (LANGS.indexOf(l) >= 0 && d && d.trim()) out.push("```build " + l + "\n" + d.trim() + "\n```"); }
+      var c = t && (t.function || t), a = args(c), verdict = validateCall(t); if (!c || !a || !verdict.ok) return;
+      if (c.name === "run_command") { var cmd = clean(a.command); if (cmd && cmd.trim()) { var block = "```termux\n" + cmd.trim() + "\n```"; if (outputValid(c.name, block)) out.push(block); } }
+      else if (c.name === "write_file") { var p = String(a.path || "").trim(), body = clean(a.content); if (p && !/\s/.test(p) && body != null) { var block = "```file " + p + "\n" + body + "\n```"; if (outputValid(c.name, block)) out.push(block); } }
+      else if (c.name === "build_program") { var l = String(a.language || "").toLowerCase(), d = clean(a.description); if (LANGS.indexOf(l) >= 0 && d && d.trim()) { var block = "```build " + l + "\n" + d.trim() + "\n```"; if (outputValid(c.name, block)) out.push(block); } }
     });
     return out.join("\n\n");
   }
-  W.MeridianTools = { list: function () { return JSON.parse(JSON.stringify(LIST)); }, toBlocks: toBlocks, names: LIST.map(function (t) { return t.function.name; }) };
+  ensureContracts();
+  W.MeridianTools = { list: function () { return JSON.parse(JSON.stringify(LIST)); }, toBlocks: toBlocks, validate: validateCall, names: LIST.map(function (t) { return t.function.name; }) };
 })(window);

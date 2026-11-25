@@ -1048,6 +1048,55 @@ function roomBrief(seat, small) {
   return lines.filter(Boolean).join("\n\n");
 }
 
+/* Optional small-role protocols: 8081 classifies routing hints; 8082 formats only when the user explicitly requests a format.
+   Deterministic routing remains authoritative and both roles are fail-open. */
+const ROLE_CLASSIFY_TIMEOUT_MS = 2500, ROLE_FORMAT_TIMEOUT_MS = 12000, ROLE_CALL_MAX_CHARS = 1800;
+function classifyRoleModel() { const m = roleModel("helper"); return m && pipeState().up.helper === m.id ? m : null; }
+function formatRoleModel() { const m = roleModel("judge"); return m && pipeState().up.judge === m.id ? m : null; }
+function roleCompletion(port, model, system, user, maxTokens, timeoutMs) {
+  if (!model || !window.MeridianWork || !window.MeridianBus) return Promise.resolve(null);
+  const id = "role" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const url = "http://127.0.0.1:" + port + "/v1/chat/completions";
+  const body = { model: model.name || "local", messages: [{ role: "system", content: system }, { role: "user", content: String(user || "").slice(0, ROLE_CALL_MAX_CHARS) }], stream: false, temperature: 0, max_tokens: maxTokens || 160, reasoning_effort: "none", chat_template_kwargs: { enable_thinking: false } };
+  let started = "";
+  try { started = String(MeridianWork.start("http", id, JSON.stringify({ url: url, body: JSON.stringify(body) }))); } catch (e) { started = ""; }
+  if (started !== "ok") return Promise.resolve(null);
+  return new Promise(function (resolve) {
+    let elapsed = 0, finished = false;
+    const timer = setInterval(function () {
+      elapsed += 250; let ev = null; try { ev = MeridianBus.read("tlm.work.chat", id); } catch (e) {}
+      const rec = ev && ev.data;
+      if (rec && /^(done|error|cancelled)$/.test(String(rec.state || ""))) {
+        clearInterval(timer); if (finished) return; finished = true;
+        if (rec.state !== "done" || Number(rec.code || 200) >= 400) { resolve(null); return; }
+        try { const j = JSON.parse(rec.text || "{}"), msg = ((j.choices || [])[0] || {}).message || {}; const content = String(msg.content || "").trim(); resolve(content.slice(0, 4000) || null); } catch (e) { resolve(null); }
+      } else if (elapsed >= (timeoutMs || ROLE_FORMAT_TIMEOUT_MS)) {
+        clearInterval(timer); if (finished) return; finished = true; try { MeridianWork.cancel(id); } catch (e) {} resolve(null);
+      }
+    }, 250);
+  });
+}
+const CLASSIFY_SYSTEM = "Classify the user's message for routing only. Return strict JSON: {\"intent\":\"smalltalk|question|task|code|diagnose|creative|research\",\"needs_card\":boolean,\"needs_web\":boolean,\"format\":\"none|steps|code|table|json\"}. Do not answer the user, invent details, or include markdown.";
+const FORMAT_SYSTEM = "Reformat the supplied response only into the format explicitly requested by the user. Preserve all facts, caveats, commands, and uncertainty. Do not add, remove, correct, or invent content. Return only the reformatted response.";
+const EXPLICIT_FORMAT_RX = /\b(format|formatted|formatting|as json|json format|as a table|in a table|bullet points|checklist|step[- ]by[- ]step|in steps|u tablicu|tablica|u json|u koracima|kao popis|lista)\b/i;
+async function classifySmallRole(text) {
+  const model = classifyRoleModel(); if (!model || smallTalk(text)) return null;
+  const raw = await roleCompletion(8081, model, CLASSIFY_SYSTEM, text, 128, ROLE_CLASSIFY_TIMEOUT_MS);
+  if (!raw) return null;
+  try { const m = raw.match(/\{[\s\S]*\}/), v = m && JSON.parse(m[0]); if (!v || !/^(smalltalk|question|task|code|diagnose|creative|research)$/.test(v.intent) || typeof v.needs_card !== "boolean" || typeof v.needs_web !== "boolean" || !/^(none|steps|code|table|json)$/.test(v.format)) return null; return v; } catch (e) { return null; }
+}
+async function formatSmallRole(text, reply) {
+  if (!EXPLICIT_FORMAT_RX.test(text) || contentBlocked(reply)) return null;
+  const model = formatRoleModel(); if (!model) return null;
+  const raw = await roleCompletion(8082, model, FORMAT_SYSTEM, "User request: " + String(text).slice(0, 1200) + "\n\nResponse to reformat:\n" + String(reply || "").slice(0, ROLE_CALL_MAX_CHARS), 512, ROLE_FORMAT_TIMEOUT_MS);
+  if (!raw || raw.length < 10 || raw.length > Math.max(ROLE_CALL_MAX_CHARS * 2, String(reply || "").length * 2) || /(?:I cannot|I can't|I am unable) (?:reformat|format)/i.test(raw)) return null;
+  const blocks = function (v) { return (String(v || "").match(/```[\s\S]*?```/g) || []).map(function (x) { return x.replace(/\r/g, "").trim(); }); };
+  const inlineCode = function (v) { return (String(v || "").match(/(?<!`)`[^`\n]+`(?!`)/g) || []).map(function (x) { return x.trim(); }); };
+  if (JSON.stringify(blocks(reply)) !== JSON.stringify(blocks(raw)) || JSON.stringify(inlineCode(reply)) !== JSON.stringify(inlineCode(raw))) return null;
+  if (/<tool_call>|LEARN_CARD|OPEN_APP|NEED_WEB:/i.test(raw)) return null;
+  return raw;
+}
+
 /* ---------- skill retrieval: the right cards go with each message ---------- */
 const STOP = new Set("the and for with that this from what how why who are you your can could would should will about into have has had was were not but all any its our out use using just like make made get got does did done want need please give tell show also than then them they there their here when where which while more most some such very only over under after before again been being one two".split(" "));
 function toks(t) { return String(t || "").toLowerCase().replace(/[^a-z0-9+#\- ]+/g, " ").split(/\s+/).filter(function (w) { return w.length > 2 && !STOP.has(w); }).map(function (w) { return w.length > 5 ? w.replace(/(ing|ies|es|s)$/, "") : w; }); }
@@ -1386,6 +1435,7 @@ async function gatherContext(text, modelB, hasAtt, tiny, local) {
   /* 3.0.00: the Intelligence Router (cognitive.js) reads the message first, with no model: what kind of message it is decides
      how much of Core's knowledge comes along, whether the web is searched, and which model slots fit (a suggestion only) */
   const CM = window.ChatMind; const route = CM ? CM.route(text) : null;
+  let roleClass = null; try { roleClass = await classifySmallRole(text); } catch (e) { roleClass = null; }
   /* small talk (hi, how are you, kako si, thanks) is answered directly: no research, no web, no cards */
   if (smallTalk(text)) return { text: "", used: [], sources: [], recipes: [], web: false, noCard: false, small: true, query: "", engine: "", route: route, mind: [], examples: [] };
   /* 3.0.00 exact arithmetic: worked out by ChatMind.calc, given to the model as a fact; a sum with almost no words gets
@@ -1483,6 +1533,7 @@ async function gatherContext(text, modelB, hasAtt, tiny, local) {
   /* no card and no web results: the model is told NO CARD (discovery only) */
   if (kNo && noCard && !web) parts.unshift(kNo);
   if (calc) { parts.unshift("Calculator (exact, worked out by Meridian, use this result): " + calc.expr + " = " + calc.value); used.push("calculator"); }
+  if (roleClass) parts.push("Optional 8081 classification (advisory only; deterministic routing above is authoritative): " + JSON.stringify(roleClass));
   return { text: parts.join("\n\n"), used: used, sources: sources, recipes: recipes, web: web, noCard: noCard, query: query, engine: engine, route: route, mind: mind, examples: examples };
 }
 
@@ -1547,7 +1598,7 @@ function rescueCard(text, why) {
   try { const KN = window.MeridianKnowledge; if (KN && KN.isTask(text)) { const fm = KN.forModel(text, 0, { k: 1, methods: false, brief: false }); if (fm.used.length) card = String(fm.text).replace(/^INDEX SEARCH[^\n]*\n+/, "").replace(/^--- CARD (\S+) \[([^\]]+)\] ---\s*\n/m, function (_, id, st) { return "(" + st.toLowerCase() + ", card " + id + ")\n"; }).trim(); } } catch (e) { }
   return String(why || "").trim() + "\n\n" + (card
     ? "No model could answer, so here is the closest card from Meridian's library:\n\n" + (card.length > 1800 ? card.slice(0, 1800) + "…" : card)
-    : "No card in Meridian's library covers this either. Add or fix a model in Local models, or add an online key, and ask again.");
+    : "No card in Meridian's library covers this either. The system remains available in model-free mode; add a local model or optional online key only if you want model answers.");
 }
 /* what failed and what took over, kept for the learning loop (last 200) */
 function rescueLog(model, why, took) {
@@ -1935,7 +1986,11 @@ function coreResult(rec) {
   if (rec.state === "cancelled") return { ok: false, stopped: true, message: userStop ? "Stopped by you." : "Stopped." };
   if (rec.state !== "done") return { ok: false, message: rec.text && rec.code >= 400 ? "HTTP " + rec.code + ": " + String(rec.text).slice(0, 600) : (rec.err || "The model did not answer.") };
   try {
-    const j = JSON.parse(rec.text || "{}"), u = j.usage || {}, msg = ((j.choices || [])[0] || {}).message || {};
+    const j = JSON.parse(rec.text || "{}");
+    if (!window.MeridianOpenAIContract || !MeridianOpenAIContract.available) return { ok: false, message: "The response contract validator is unavailable; malformed model output was not accepted." };
+    const contract = MeridianOpenAIContract.validate(j);
+    if (!contract.ok) return { ok: false, message: "The local model returned a malformed completion envelope. No tool actions were accepted." };
+    const u = j.usage || {}, msg = ((j.choices || [])[0] || {}).message || {};
     /* 3.0.00 a tool call (Meridian's tools) becomes the block it stands for, so it runs the one way commands, files and
        builds run (holds, sandbox check, Core); a call that is not one of Meridian's tools is said, not dropped */
     let content = String(msg.content || "");
@@ -2320,8 +2375,12 @@ function meshRoute(text, hasImg, hasFiles, minLevel, skip) {
     || sorted[sorted.length - 1];
   return { m: pick, why: jobName(need) ? jobName(need).toLowerCase() : "level " + need, need: need };
 }
-/* 3.0.00 the plain pipeline in Chat: line 1 (the model picked to answer, on 8080) takes the easy turns, line 2 (the model
-   picked as 2 in Tweaks › Pipeline, on 8081) takes the hard ones: code, long or step-by-step messages and files (meshNeed 3
+/* Meridian port contract: 8080 primary Seat; 8081 classify-small; 8082 format-small; 8083 reserved.
+   Existing helper/judge internals remain as compatibility names, but these auxiliary roles may only run <=1.5B models.
+   The primary Seat on 8080 is model-agnostic and remains optional. 8081/8082 stay optional as well.
+   The legacy Chat pipeline may still invoke auxiliary turns; the role-size guard prevents large models from occupying these slots.
+   The local pipeline routing: line 1 (primary on 8080) answers, line 2 (8081) handles its existing auxiliary turn.
+   Hard-turn text: code, long or step-by-step messages and files (meshNeed 3
    or more). Line 2 is started once and stays up beside line 1, so a hard turn never swaps a model in and out of 8080 (a
    reload costs seconds to minutes). No line 2 picked, or line 2 not bigger than line 1: everything stays on line 1, as before.
    No line 3 in Chat. */
@@ -2330,7 +2389,7 @@ function line2For(pick, text, hasImg, hasFiles) {
   if (!pick || !pick.m || hasImg) return null;
   const l2 = roleModel("helper"); if (!l2 || l2.missing || l2.id === pick.m.id) return null;
   /* by size, not by number: the bigger of the two takes hard turns, the smaller one easy turns. Line 1 is Parallel's fixer
-     and should be the big model, so with the 4B on 1 and the 0.8B on 2, greetings and three-word messages go to line 2 */
+     and should be the primary answer model, so a smaller auxiliary model handles lightweight turns while the primary stays loaded */
   const n = meshNeed(text, hasImg, hasFiles), p2 = paramsOf(l2), p1 = paramsOf(pick.m);
   if (p2 > p1) return n >= 3 ? l2 : null;
   if (p2 < p1) return n <= 1 && !hasFiles ? l2 : null;
@@ -2938,7 +2997,7 @@ function meshLoad(m) {
    A step runs only when the one before failed the Sandbox (f_k = F(x,e); h = H(x,e,f*,D); j = J(x,e,f*,h,D)).
    Every model runs with its own full llama.cpp settings (its card in Tweaks). Load all starts the three; Parallel wakes
    any that is not running from ~/.meridian/engine/<role>.sh, which Chat writes with every model job. */
-const ROLES = { helper: { port: 8081, log: "~/.meridian/llama-helper.log", title: "2", n: 2 }, judge: { port: 8082, log: "~/.meridian/llama-judge.log", title: "3", n: 3 } };
+const ROLES = { helper: { port: 8081, log: "~/.meridian/llama-helper.log", title: "Classify · small model", n: 2, maxB: 1.5 }, judge: { port: 8082, log: "~/.meridian/llama-judge.log", title: "Format · small model", n: 3, maxB: 1.5 } };
 const ROLE_KEYS = ["helper", "judge"];
 function pipeState() {
   if (!X.pipe || typeof X.pipe !== "object") X.pipe = {};
@@ -2952,7 +3011,7 @@ function pipeModel(id) { return id ? meshModels().find(function (m) { return m.i
 /* the fixer: the one picked, else the model chosen to answer (locked), else the one loaded */
 function fixerModel() { const p = pipeState(); return pipeModel(p.fixer) || pipeModel(X.mesh.lock) || pipeModel(X.mesh.loaded) || null; }
 /* a helper or judge: picked, its file there, and not the fixer itself (the fixer looks again on its own then) */
-function roleModel(r) { const m = pipeModel(pipeState()[r]), f = fixerModel(); return m && !m.missing && !(f && f.id === m.id) ? m : null; }
+function roleModel(r) { const m = pipeModel(pipeState()[r]), f = fixerModel(), spec = ROLES[r]; return m && !m.missing && spec && paramsOf(m) <= spec.maxB && !(f && f.id === m.id) ? m : null; }
 function anyRoleUp() { const p = pipeState(); return ROLE_KEYS.some(function (r) { return !!p.up[r]; }); }
 /* what a server was started with: a running model whose settings changed since shows "Restart with the new settings" */
 function tuneSig(tu) { return JSON.stringify([tu.ctx, tu.threads, tu.backend, tu.ngl, tu.cores, tu.ctk, tu.fa, tu.b, tu.ub, tu.n, tu.think, tu.extra, tu.adv]); }
@@ -3651,6 +3710,14 @@ async function sendMessage() {
     live = null; c.messages.push({ role: "assistant", content: ka.text, ts: Date.now(), seat: "Concierge · no model", route: ka.route, mind: ka.used, kanswer: ka.key });
     c.updated = Date.now(); saveChats(chats); busy = false; turnPayload = null; paint(); return;
   }
+  /* Model-independent path: no model selected means never block behind the model picker. Use a card-only response,
+     and make clear when attached files/images cannot be interpreted without inference. Online BYOK is not activated implicitly. */
+  if (!X.choice && !forceModel && !shownLabel) {
+    const why = att.length || projFiles.length ? "No model is selected. Meridian can still use its knowledge cards, but attached files/images cannot be interpreted without a model." : "No model is selected; Meridian is continuing in model-free mode.";
+    const cardOnly = rescueCard(text, why);
+    live = null; c.messages.push({ role: "assistant", content: cardOnly, ts: Date.now(), seat: "Knowledge · model-free" });
+    c.updated = Date.now(); saveChats(chats); busy = false; turnPayload = null; paint(); return;
+  }
   let queue = seatsForTurn();
   let meshPick = null, startFail = [], rescueNote = "";
   if (X.mesh && X.mesh.on && !shownLabel) meshPick = meshRoute(text, images.length > 0, texts.length > 0, 0);
@@ -3873,6 +3940,7 @@ async function sendMessage() {
     /* 3.0.00 Chat checks the model's arithmetic: the calculator's exact result was in the material; an answer that does not
        contain it got the sum wrong (or skipped it), so the exact result is put under it, said plainly */
     reply = calcCheck(reply, ctx);
+    if (i === 0 && !failed && !userStop && !heat) { try { const formatted = await formatSmallRole(text, reply); if (formatted) reply = formatted; } catch (e) {} }
     live = null;
     const outBlock = contentBlocked(reply); if (outBlock) reply = outBlock;
     reply = String(reply).replace(new RegExp("^\\s*(" + (cfg.seats || []).map(function (x) { return String(x.name).replace(/[^\w ]/g, ""); }).filter(Boolean).join("|") + "):\\s*(?=\\S)"), "");

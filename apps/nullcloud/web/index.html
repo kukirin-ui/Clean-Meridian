@@ -207,6 +207,7 @@
 .studiolog { max-height: 40vh; overflow: auto; font: 12px/1.45 ui-monospace, monospace; opacity: .85; margin-top: 8px; }
 .studiolog:empty { display: none; }
 </style>
+<script src="meridian-schema-runtime.js"></script>
 <script src="meridian-knowledge.js" data-app="nullcloud"></script>
 <script src="meridian-learn.js"></script>
 <script src="meridian-library.js"></script>
@@ -551,8 +552,8 @@ html:root #clock { white-space: nowrap; }
 <script>
 "use strict";
 /* NullCloud v16. Offline reading assistant.
-   Standalone: NullCloud runs its own model (llama-server on 127.0.0.1:8083 in Termux).
-   Family: NullCloud starts its selected Chat model (or reading model) independently on 8083; Chat's own 8080/8081/8082 servers remain untouched.
+   Standalone: NullCloud runs its own model (llama-server on 127.0.0.1:8087 in Termux).
+   Family: NullCloud may start its optional standalone model on 8087; Chat's 8080 primary and optional 8081/8082 small roles are used through Core when available. If no model is available, page/card reading still works without inference.
    Pages are fetched by the phone, read by the phone and answered by a model on the phone. */
 const Phone = window.MeridianPhone || null;
 const NC = window.NC || null;
@@ -618,14 +619,14 @@ const I18N = {
     findModels: "Find models on this phone", findingModels: "Looking…", foundNone: "No .gguf files found in Termux ~/models, Download or Documents.", useThis: "Use", inUse: "In use", orPick: "Or choose a file",
     installEngine: "Install engine", advanced: "Advanced", threads: "Threads", gpu: "GPU layers", ctx: "Context", auto: "Auto",
     modeLabel: "Mode", modeAuto: "Auto: Chat's models through Core; own model only when Chat has none", modeSolo: "Always standalone",
-    routeOwn: "NullCloud's own model (8083)", routeChat: "Chat's {role} ({port})", routeHeld: "Chat is using its {role} ({port}). Meridian Core asked you on the phone: Allow now or Deny. It also goes on its own as soon as the model is free.",
+    routeOwn: "NullCloud's own model (8087)", routeChat: "Chat's {role} ({port})", routeHeld: "Chat is using its {role} ({port}). Meridian Core asked you on the phone: Allow now or Deny. It also goes on its own as soon as the model is free.",
     routeFree: "Chat's model is free. Reading…", routeAllowed: "Allowed. Reading with Chat's model…", routeDenied: "Not allowed: Chat keeps its model.",
     e_chatBusyNoCore: "Chat is using its model, and Meridian Core is not installed to ask you. Try again when Chat is done, or start NullCloud's own model.",
     e_noRoute: "No model is running. Load one in Meridian Chat, or start NullCloud's own model.",
     chatServers: "Chat's model servers", srvFree: "free", srvBusy: "busy", srvOff: "not running", role_main: "main model", role_helper: "helper model", role_judge: "judge model", viaCore: "Through Meridian Core", noCore: "Meridian Core is not installed: only a free Chat model is used",
     family: "Meridian family", famRole: { "com.meridian.core": "Gives the family its system access (wireless debugging).", "com.meridian.chat": "The boss: runs the one model for all apps and gives the commands.", "com.meridian.shell.gaming": "Monitors and tunes CPU, GPU and heat.", "com.meridian.parallel": "Console, plan and tools." },
     installed: "Installed", missing: "Not installed", openApp: "Open",
-    chatModel: "Chat's model", startChat: "Load Chat's reading model on 8083 (second copy)",
+    chatModel: "Chat's model", startChat: "Load Chat's reading model on 8087 (second copy)",
     t_sent: "Sent to Termux.", t_asking: "Allow NullCloud to run Termux commands.", t_denied: "Termux permission was denied.", t_no: "Install Termux first.", t_blocked: "Termux refused. Run the first line from Model → Engine in Termux.",
     e_input: "Add a link, text or PDF.", e_net: "Could not open the page: ", e_noModel: "No model is running. Open Model to start one.", e_short: "The page has almost no readable text.",
     e_model: "The model stopped: ", e_q: "Type your question first.", e_path: "Enter the file path Termux will use.",
@@ -760,8 +761,8 @@ function readBrain() {
 function isFamily() { return cfg.mode !== "solo" && !!state.brain; }
 function endpoint() {
   /* NullCloud always owns its inference endpoint. Family mode starts Chat's selected
-     reading model (or its active model as fallback) on 8083, never on Chat's ports. */
-  return "http://127.0.0.1:8083/v1";
+     reading model (or its active model as fallback) on 8087, never on Chat's ports. */
+  return "http://127.0.0.1:8087/v1";
 }
 function serverRoot() { return endpoint().replace(/\/v1$/, ""); }
 
@@ -773,8 +774,8 @@ function serverRoot() { return endpoint().replace(/\/v1$/, ""); }
    2. All of them busy: the call still goes to Core. Core holds it, asks on the phone (Allow now / Deny) and sends it
       as soon as the model is free (tlm.work gate, docs/ports.json).
    3. Only when Chat has no server running (or is not installed), or all are busy and there is no Core to ask:
-      NullCloud's own llama-server on 8083, so NullCloud still works alone.
-   Mode Always standalone: only 8083.
+      NullCloud's own llama-server on 8087, so NullCloud still works alone.
+   Mode Always standalone: only 8087.
    One route per reading (state.route), so the parts of a long page all go to the same model. */
 function coreReady() {
   try { return !!(window.MeridianWork && window.MeridianData && String(MeridianWork.available()) === "1" && String(MeridianData.available()) === "1"); }
@@ -787,7 +788,7 @@ function chatServers() {
   function add(role, x) {
     if (!x || !x.url) return;
     const root = rootOf(x.url), m = root.match(/^http:\/\/(127\.0\.0\.1|localhost):(\d+)$/);
-    if (!m || m[2] === "8083" || list.some(function (y) { return y.root === root; })) return;
+    if (!m || m[2] === "8087" || list.some(function (y) { return y.root === root; })) return;
     list.push({ role: role, root: root, port: Number(m[2]), name: x.name || "", ctx: x.ctx || 0 });
   }
   add("main", b);
@@ -812,7 +813,7 @@ function routeLabel(r) { return !r ? "" : r.via === "own" ? t("routeOwn") : t("r
 /* the route for the next reading: { via: "own"|"chat", url, root, port, role, name, ctx, held } or { error } */
 function pickRoute() {
   checkEngine();
-  const own = state.engine === "ready" ? { via: "own", root: serverRoot(), url: endpoint(), port: 8083, role: "main", name: (state.engineInfo && state.engineInfo.model) || "", ctx: (state.engineInfo && state.engineInfo.ctx) || 0 } : null;
+  const own = state.engine === "ready" ? { via: "own", root: serverRoot(), url: endpoint(), port: 8087, role: "main", name: (state.engineInfo && state.engineInfo.model) || "", ctx: (state.engineInfo && state.engineInfo.ctx) || 0 } : null;
   if (cfg.mode === "solo") return own || { error: t("e_noModel") };
   const core = coreReady();
   const servers = state.brain ? chatServers().map(function (x) { x.st = serverState(x.root); return x; }) : [];
@@ -1033,10 +1034,10 @@ function checkEngine() {
   if (before !== state.engine && (state.view === "home" || state.view === "tools")) render();
 }
 function shq(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'"; }
-/* NullCloud owns port 8083. Starts and stops target only a llama-server whose command line
-   contains --port 8083; Chat's 8080/8081/8082 model processes are left untouched.
+/* NullCloud owns port 8087. Starts and stops target only a llama-server whose command line
+   contains --port 8087; Chat's 8080/8081/8082 model processes are left untouched.
    The job waits for /health and answers READY, or FAIL with the end of the log. */
-/* kill (optional): custom shell line to stop the previous NullCloud server on 8083. */
+/* kill (optional): custom shell line to stop the previous NullCloud server on 8087. */
 function startScript(file, mmproj, port, ctx, ngl, threads, log, minBuild, kill) {
   return "F=" + shq(file) + "; [ -r \"$F\" ] || { echo \"MISSING $F\"; exit 2; }\n" +
     "command -v llama-server >/dev/null || { echo NOENGINE; exit 3; }\n" +
@@ -1050,14 +1051,14 @@ function startScript(file, mmproj, port, ctx, ngl, threads, log, minBuild, kill)
 }
 function soloScript(m) {
   const pre = presetOf(m);
-  return startScript(m.path, "", 8083, cfg.ctx || m.ctx || 4096, cfg.ngl, cfg.threads, "\"$HOME/.nullcloud-llm.log\"", pre ? pre.minBuild : 0,
-    "for p in $(pgrep -x llama-server); do tr '\\0' ' ' < /proc/$p/cmdline | grep -q -- '--port 8083' && kill $p; done\n");
+  return startScript(m.path, "", 8087, cfg.ctx || m.ctx || 4096, cfg.ngl, cfg.threads, "\"$HOME/.nullcloud-llm.log\"", pre ? pre.minBuild : 0,
+    "for p in $(pgrep -x llama-server); do tr '\\0' ' ' < /proc/$p/cmdline | grep -q -- '--port 8087' && kill $p; done\n");
 }
 function familyScript(b, tune) {
   const tu = tune || {};
-  /* NullCloud's reading model runs beside Chat on 8083; Chat's 8080/8081/8082 servers remain untouched. */
-  return startScript(b.file, b.mmproj || "", 8083, tu.ctx || b.ctx || 8192, tu.ngl == null ? 99 : tu.ngl, tu.threads || 2, "\"$HOME/.nullcloud-llm.log\"", 0,
-    "for p in $(pgrep -x llama-server); do tr '\\0' ' ' < /proc/$p/cmdline | grep -q -- '--port 8083' && kill $p; done\n");
+  /* NullCloud's reading model runs beside Chat on 8087; Chat's 8080/8081/8082 servers remain untouched. */
+  return startScript(b.file, b.mmproj || "", 8087, tu.ctx || b.ctx || 8192, tu.ngl == null ? 99 : tu.ngl, tu.threads || 2, "\"$HOME/.nullcloud-llm.log\"", 0,
+    "for p in $(pgrep -x llama-server); do tr '\\0' ' ' < /proc/$p/cmdline | grep -q -- '--port 8087' && kill $p; done\n");
 }
 /* Chat's model for reading pages: "reading" since Chat 2.6.7 ("reader" is now Chat's pipeline server); older Chat sent it as "reader" with a file */
 function readingOf(b) { return b && b.reading && b.reading.file ? b.reading : b && b.reader && b.reader.file ? b.reader : null; }
@@ -1075,7 +1076,7 @@ function ensureReader() {
     startJob(familyScript(rd, b.tune), function (ok) { resolve(ok); });
   });
 }
-const STOP_SOLO = "for p in $(pgrep -x llama-server); do tr '\\0' ' ' < /proc/$p/cmdline | grep -q -- '--port 8083' && kill $p; done; echo stopped";
+const STOP_SOLO = "for p in $(pgrep -x llama-server); do tr '\\0' ' ' < /proc/$p/cmdline | grep -q -- '--port 8087' && kill $p; done; echo stopped";
 function termuxToast(r) { const map = { sent: "t_sent", asking: "t_asking", denied: "t_denied", "no-termux": "t_no", blocked: "t_blocked" }; toast(t(map[r] || "t_sent")); }
 window.ncTermuxResult = function (r, job) {
   if (r !== "sent") { termuxToast(r); if (job) { state.engine = "off"; render(); } return; }
@@ -1112,7 +1113,7 @@ function startJob(script, onDone) {
   if (r !== "sent") { delete pending[id]; state.engine = "off"; termuxToast(r); render(); if (onDone) onDone(false); }
 }
 window.ncJob = function (id, json) { const p = pending[id]; if (!p) return; delete pending[id]; let o = {}; try { o = JSON.parse(json) || {}; } catch (e) {} p(o); };
-/* chatReader: load Chat's reading model on 8083 (a second copy beside Chat, for when Chat's servers stay busy).
+/* chatReader: load Chat's reading model on 8087 (a second copy beside Chat, for when Chat's servers stay busy).
    Otherwise NullCloud's own model. */
 function startEngine(chatReader) {
   if (chatReader && state.brain) {
@@ -1251,7 +1252,7 @@ async function runAction(action) {
   const route = pickRoute();
   if (route.error) { state.route = null; toast(route.error); if (cfg.mode === "solo" || !state.brain) go("tools"); return; }
   state.route = route;
-  /* 8083 runs a copy of Chat's reading model only when NullCloud has no model of its own: then keep it the right one */
+  /* 8087 runs a copy of Chat's reading model only when NullCloud has no model of its own: then keep it the right one */
   if (route.via === "own" && !cfg.model && !(await ensureReader())) return;
   state.running = true;
   const runId = ++state.runId;

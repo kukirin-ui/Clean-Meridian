@@ -4,6 +4,10 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Handler
+import android.os.Build
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
 import android.os.Looper
 import android.provider.Settings
 import app.meridian.core.state.CoreState
@@ -17,6 +21,8 @@ import app.meridian.core.state.TextSizeLevel
 import app.meridian.core.state.ThemeMode
 import com.meridian.core.bridge.ActivityLogStore
 import com.meridian.core.elevation.Elevation
+import com.meridian.core.peer.PeerMesh
+import com.meridian.core.peer.PeerModelTasks
 import com.meridian.core.elevation.server.AppPriority
 import kotlin.concurrent.thread
 import com.meridian.core.settings.FamilyPrefs
@@ -33,6 +39,8 @@ object CoreRuntime {
     @Volatile private var app: Context? = null
     private lateinit var prefs: FamilyPrefs
     private lateinit var logStore: ActivityLogStore
+    @Volatile private var peerMesh: PeerMesh? = null
+    @Volatile private var peerModelTasks: PeerModelTasks? = null
     private val main = Handler(Looper.getMainLooper())
 
     @JvmStatic
@@ -41,12 +49,28 @@ object CoreRuntime {
         app = c
         prefs = FamilyPrefs(c)
         logStore = ActivityLogStore(c)
+        peerModelTasks?.close()
+        peerMesh?.close()
+        peerModelTasks = PeerModelTasks(c)
+        peerMesh = PeerMesh(c).also { mesh ->
+            mesh.setRequestHandler { method, payload ->
+                when (method) {
+                    "mesh.ping" -> JSONObject().put("ok", true).put("identity", mesh.localFingerprint()).put("leader", mesh.leaderId()).put("time", System.currentTimeMillis())
+                    "model.task.start" -> requireNotNull(peerModelTasks).start(payload)
+                    "model.task.poll" -> requireNotNull(peerModelTasks).poll(payload)
+                    "model.task.cancel" -> requireNotNull(peerModelTasks).cancel(payload)
+                    else -> throw IllegalArgumentException("Unsupported peer RPC method")
+                }
+            }
+        }
 
         loadPrefsIntoState()
         reloadLog()
         refreshConnectedApps()
         wirePairing()
         wireElevationListener()
+        if (c.getSharedPreferences("peer-mesh", Context.MODE_PRIVATE).getBoolean("enabled", false) &&
+            (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(c, Manifest.permission.NEARBY_WIFI_DEVICES) == PackageManager.PERMISSION_GRANTED)) peerMesh?.start()
         FamilyCenter.init(c)
         Elevation.get(c).setCommandHook { caller, _, _ ->
             appendLog(caller, ElevatedAction.GRANT_ACCESS)
@@ -82,6 +106,47 @@ object CoreRuntime {
         }
         return decision.action
     }
+
+    /** LAN peer mesh is explicitly opt-in; no peer traffic is emitted by default. */
+    fun setPeerMeshEnabled(enabled: Boolean) {
+        val c = requireNotNull(app)
+        val permissionGranted = Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(c, Manifest.permission.NEARBY_WIFI_DEVICES) == PackageManager.PERMISSION_GRANTED
+        if (enabled && !permissionGranted) {
+            c.getSharedPreferences("peer-mesh", Context.MODE_PRIVATE).edit().putBoolean("enabled", false).putBoolean("premium-inference", false).apply()
+            peerMesh?.stop()
+            return
+        }
+        c.getSharedPreferences("peer-mesh", Context.MODE_PRIVATE).edit()
+            .putBoolean("enabled", enabled)
+            .putBoolean("premium-inference", if (enabled) c.getSharedPreferences("peer-mesh", Context.MODE_PRIVATE).getBoolean("premium-inference", false) else false)
+            .apply()
+        if (enabled) peerMesh?.start() else peerMesh?.stop()
+    }
+    fun peerMeshEnabled(): Boolean {
+        val c = app ?: return false
+        val stored = c.getSharedPreferences("peer-mesh", Context.MODE_PRIVATE).getBoolean("enabled", false)
+        return stored && (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(c, Manifest.permission.NEARBY_WIFI_DEVICES) == PackageManager.PERMISSION_GRANTED)
+    }
+    /** Peer inference is a separate premium opt-in; pairing alone never authorizes model offload. */
+    fun peerInferenceEnabled(): Boolean {
+        val c = app ?: return false
+        return c.getSharedPreferences("peer-mesh", Context.MODE_PRIVATE).getBoolean("premium-inference", false) && peerMeshEnabled()
+    }
+    fun setPeerInferenceEnabled(enabled: Boolean) {
+        val c = requireNotNull(app)
+        val allowed = enabled && peerMeshEnabled()
+        c.getSharedPreferences("peer-mesh", Context.MODE_PRIVATE).edit().putBoolean("premium-inference", allowed).apply()
+    }
+    fun peerMeshStatus(): String = peerMesh?.status() ?: "unavailable"
+    fun peerMeshFingerprint(): String = try { peerMesh?.localFingerprint() ?: "unavailable" } catch (e: Exception) { "identity unavailable" }
+    fun peerMeshLeader(): String = peerMesh?.leaderId() ?: "none"
+    fun peerPing(timeoutMs: Long = 3_000): JSONObject = requireNotNull(peerMesh).request("mesh.ping", JSONObject(), timeoutMs)
+    /** Start an asynchronous inference task on the paired peer; returns taskId for polling/cancellation. */
+    @JvmStatic fun peerModelStart(requestBody: String, timeoutMs: Long = 3_000): JSONObject = requireNotNull(peerMesh).request("model.task.start", JSONObject().put("body", requestBody), timeoutMs)
+    @JvmStatic fun peerModelPoll(taskId: String, timeoutMs: Long = 3_000): JSONObject = requireNotNull(peerMesh).request("model.task.poll", JSONObject().put("taskId", taskId), timeoutMs)
+    @JvmStatic fun peerModelCancel(taskId: String, timeoutMs: Long = 3_000): JSONObject = requireNotNull(peerMesh).request("model.task.cancel", JSONObject().put("taskId", taskId), timeoutMs)
+    fun approvePeerFingerprint(fingerprint: String) { peerMesh?.approveFingerprint(fingerprint) }
+    fun revokePeerFingerprint(fingerprint: String) { peerMesh?.revokeFingerprint(fingerprint) }
 
     fun prefs(): FamilyPrefs = prefs
 
