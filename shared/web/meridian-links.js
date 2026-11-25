@@ -39,6 +39,7 @@
     try { if (W.MeridianPhone && W.MeridianPhone.open) { W.MeridianPhone.open(u); return "browser"; } } catch (e) { }
     try { if (W.NC && W.NC.openUrl) { W.NC.openUrl(u); return "browser"; } } catch (e) { }
     try { if (W.Phone && W.Phone.openUrl) { W.Phone.openUrl(u); return "browser"; } } catch (e) { }
+    try { if (W.MeridianStudio && W.MeridianStudio.browse) { W.MeridianStudio.browse(u); return "pane"; } } catch (e) { }   /* NullCloud's own web pane */
     return "none";
   }
   function row(group) {

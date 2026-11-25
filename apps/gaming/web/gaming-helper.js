@@ -344,7 +344,7 @@
       if (!prof) { prof = { pkg: pkg, label: label(pkg), kill: [], auto: true }; list.push(prof); }
       prof.kill = kill.concat(stopped || []).filter(function (x, i, a) { return a.indexOf(x) === i; });
       prof.helper = { models: plan.models, effMask: S.fp && S.fp.effMask || plan.effMask || "", fps: plan.fps || 0, gameMode: plan.gameMode || 0, downscale: plan.downscale || 0, refresh: plan.refresh || 0,
-        dnd: plan.dnd || "", guard: plan.models === "full" || plan.guardOn ? S.guard : 0, record: true, key: keyOf(plan) };
+        dnd: plan.dnd || "", guard: S.guardOn ? S.guard : 0,   /* 3.0.00: only when the owner switched it on (the app never lowers quality by itself) */ record: true, key: keyOf(plan) };
       W.gpSave(list);
       try { if (!W.gpStatus().watch) W.gpWatchSet(true); } catch (e) { }
       game(pkg).planned = prof.helper.key; save();
@@ -420,7 +420,7 @@
     var sel = function (id, opts, v) { return '<select id="' + id + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(v) === String(o[0]) ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select>'; };
     var h = '<article class="ghcard ghplan"><div class="ghhead"><b>The plan</b><small>' + (p.next ? 'tries: ' + E(KNOB_TEXT[p.next]) : g.sessions.length ? 'the setup that works' : 'first session: measured as it is') + '</small></div>';
     h += '<div class="ghseg">' + MODELS.map(function (m) { return '<button type="button" class="' + (p.models === m[0] ? "on" : "") + '" data-gh-models="' + m[0] + '"><b>' + m[1] + '</b><small>' + m[2] + '</small></button>'; }).join("") + '</div>';
-    if (p.models === "full") h += '<p class="ghwarn">Full offload: no frame cap and performance mode mean the most heat, and heat is what wears a battery out. The battery guard caps the screen at 60 Hz at ' + S.guard + ' °C.</p>';
+    if (p.models === "full") h += '<p class="ghwarn">Full offload: no frame cap and performance mode mean the most heat, and heat is what wears a battery out. ' + (S.guardOn ? 'Your battery guard caps the screen at 60 Hz at ' + S.guard + ' °C.' : 'The battery guard is off (Task lists: it can cap the screen at 60 Hz at a temperature you set).') + '</p>';
     h += '<div class="ghgrid">'
       + '<label>Target FPS<input id="gh-target" type="number" min="15" max="240" value="' + (g.target || "") + '" placeholder="learned"></label>'
       + '<label>FPS cap' + sel("gh-fps", [[0, "No cap"]].concat(LEVELS.map(function (l) { return [l, l]; })), p.fps) + '</label>'
@@ -467,6 +467,7 @@
     var all = []; try { all = W.gpApps() || []; } catch (e) { }
     var h = '<div class="ghtop"><button class="ghback" type="button" data-gh-sub="home">‹ Smart gaming</button><b>Task lists</b></div>';
     h += '<article class="ghcard"><p class="ghnote"><b>Never touch</b>: never closed, not even by Full offload (music, navigation, messengers). <b>Ask me</b>: offered on each plan. A game\'s own always-close list is in its game profile. A force-stopped app also stops its alarms and notifications until you open it again.</p>'
+      + '<label class="ghchk"><input type="checkbox" id="gh-guardon"' + (S.guardOn ? " checked" : "") + '> Battery guard: cap the screen at 60 Hz when the battery is hot (off unless you turn it on)</label>'
       + '<label>Battery guard (°C)<input id="gh-guard" type="number" min="35" max="50" step="0.5" value="' + S.guard + '"></label>'
       + '<input type="search" id="gh-q" placeholder="Search apps"></article><div class="ghapps">';
     all.forEach(function (a) { var n = S.never.indexOf(a.pkg) >= 0, k = S.ask.indexOf(a.pkg) >= 0; h += '<div class="ghrow ghapp"><span>' + E(a.label) + '<small>' + E(a.pkg) + '</small></span><span><button type="button" class="ghpill' + (n ? " on" : "") + '" data-gh-never="' + E(a.pkg) + '">Never touch</button><button type="button" class="ghpill' + (k ? " on" : "") + '" data-gh-ask="' + E(a.pkg) + '">Ask me</button></span></div>'; });
@@ -530,6 +531,7 @@
     }
   });
   D.addEventListener("change", function (ev) {
+    if (ev.target && ev.target.id === "gh-guardon") { S.guardOn = !!ev.target.checked; save(); }
     if (ev.target && ev.target.id === "gh-guard") { var v = num(ev.target.value); if (v >= 35 && v <= 50) { S.guard = v; save(); } }
   });
   D.addEventListener("input", function (ev) {

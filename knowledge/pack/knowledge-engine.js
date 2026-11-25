@@ -176,8 +176,10 @@
     var app = opt.app === undefined ? APP : opt.app, res = [];
     var ref = opt.ids !== false ? idRef(q) : null;
     /* the rarest group: the one whose first word has the smallest df among words the library has (none when under 3 groups) */
-    var known = gs.map(function (g, gi) { return { gi: gi, n: df[g[0].w] || 0 }; }).filter(function (x) { return x.n; }).sort(function (a, b) { return a.n - b.n; });
-    var need = gs.length >= 4 ? known.slice(0, 2) : gs.length >= 3 ? known.slice(0, 1) : [];
+    /* a group's rarity is its most common word: a Croatian word ("ubija") is rare as a word but its meaning ("kill") is not;
+       a bare number (an exit code, a version) is never the question's specific word */
+    var known = gs.map(function (g, gi) { var n = 0; g.forEach(function (m) { n = Math.max(n, df[m.w] || 0); }); return { gi: gi, n: /[a-z]/.test(g[0].w) ? n : 0 }; }).filter(function (x) { return x.n; }).sort(function (a, b) { return a.n - b.n; });
+    var need = gs.length >= 3 ? known.slice(0, 1) : [];
     docs.forEach(function (d) {
       var c = D.cards[d.i];
       if (opt.kinds && opt.kinds.indexOf(c.kind) < 0) return;
@@ -199,11 +201,11 @@
         if (best > 0) { s += best; hit++; hitG[gi] = 1; }
       });
       if (!hit) return;
-      /* 3.0.00: the query's most specific words (the rarest the library knows) must be in the card: the rarest with 3 word
-         groups, the two rarest with 4 or more. "reverse a string in python" got a card about Python variables on "python" +
-         "string"; "termux pkg install fails with 404" got npm's 404 card on "install" + "fail" + "404" */
-      if (need.some(function (x) { return !hitG[x.gi]; })) return;
+      /* 3.0.00: the query's most specific word (the rarest the library knows) must be in the card when it has 3 or more word
+         groups ("reverse a string in python" got a card about Python variables on "python" + "string" alone); a long question
+         (5+ groups) may miss it when the card covers 85% of it (a long error report names a word the right card lacks) */
       var cover = hit / gs.length;
+      if (need.some(function (x) { return !hitG[x.gi]; }) && !(gs.length >= 5 && cover >= 0.85)) return;
       s = s * (0.45 + 0.55 * cover) * (TRUST[c.status] || 1);
       res.push({ card: c, score: s, cover: cover, rank: s * boost(c, d, app, opt.helper) });
     });

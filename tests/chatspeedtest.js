@@ -2,7 +2,7 @@
    shell against stand-ins for llama-server and curl.
    1. SME2: Auto leaves GGML_KLEIDIAI_SME unset (and drops a stale 1), Off writes 0, a cap writes N; the old "on" is Auto.
    2. Speculative decoding: on by default (Auto) in its own SPEC group, the renamed flags (--spec-draft-n-max), the file's MTP
-      head found in the script, a Qwen3.5-0.8B on the phone used as the draft model, n-gram on top; Off leaves nothing.
+      head found in the script, n-gram on top; a draft model only with Draft model only; Off leaves nothing.
    3. A llama-server that refuses the speculative flags starts without them alone: the adapters and the other options stay.
    4. Fit check for a hybrid model: KV only on full-attention layers (Qwen3.5-4B, 8k f16 = 256 MiB), the recurrent state and
       the MTP or draft memory added.
@@ -56,25 +56,27 @@ function shellRun(script, env) {
     const m = X.mesh.models[0]; X.mesh.adapters = [];
     const auto = meshScript(m), opts = meshOpts(meshTuneFor(m));
     m.tune = Object.assign({}, m.tune, { dmax: "5" }); const five = specOpts(m).sh;
+    m.tune = Object.assign({}, m.tune, { spec: "draft" }); const fiveD = specOpts(m).sh;
     m.tune = Object.assign({}, m.tune, { spec: "off" }); const off = specOpts(m).sh;
     m.tune = Object.assign({}, m.tune, { spec: "", dmax: "" });
     const plain = X.mesh.models[2]; const pd = draftFor(plain);
-    return { auto, opts, five, off, draft: (draftFor(m) || {}).file, pd };
+    return { auto, opts, five, fiveD, off, draft: (draftFor(m) || {}).file, pd };
   });
   ok(/SPEC=/.test(G.auto) && /draft-mtp/.test(G.auto) && /ngram-simple/.test(G.auto) && /--spec-draft-n-max 3/.test(G.auto) && !/--draft-max/.test(G.opts) && !/spec/.test(G.opts),
     "speculative decoding is on by default (Auto) in its own group, with the renamed flags; none of it in the other options", G.opts);
-  ok(/--spec-draft-n-max 5/.test(G.five) && /--draft-max 5/.test(G.five) && /SPECT=off/.test(G.off) && !/--spec-type/.test(G.off), "Draft tokens set the new flag (old flag only for older builds); Off leaves nothing");
-  ok(G.draft === "/" + path.relative("/", draft) && G.pd === null, "a Qwen3.5-0.8B on the phone is the draft for Qwen3.5; another family gets none", G.draft);
+  ok(/--spec-draft-n-max 5/.test(G.five) && !/-md /.test(G.five) && /--draft-max 5/.test(G.fiveD) && /SPECT=off/.test(G.off) && !/--spec-type/.test(G.off), "Draft tokens set the new flag (the old flag only with a draft model, which only Draft model only uses); Off leaves nothing");
+  ok(G.draft === "/" + path.relative("/", draft) && G.pd === null, "Draft model only: a Qwen3.5-0.8B on the phone is the draft for Qwen3.5; another family gets none", G.draft);
   let sh = true; try { fs.writeFileSync(path.join(os.tmpdir(), "cspeed-start.sh"), G.auto); execFileSync("sh", ["-n", path.join(os.tmpdir(), "cspeed-start.sh")]); } catch (e) { sh = false; }
   ok(sh, "the start script is valid shell");
 
   /* the script itself: MTP found in the file, the server gets it; a plain file gets the draft model */
   const run1 = shellRun(G.auto);
   ok(/READY/.test(run1.out) && /SPEC draft-mtp,ngram-simple/.test(run1.out) && /MTP 1/.test(run1.out) && /--spec-type draft-mtp,ngram-simple/.test(run1.args), "the file's MTP head is found and used, n-gram on top", run1.out.split("\n").filter((l) => /SPEC|MTP/.test(l)).join(" "));
-  const plainSc = await p.evaluate(() => { const m = X.mesh.models[2]; m.file = m.file.replace("Plain-4B", "Qwen3.5-9B"); return meshScript(m); });
+  const plainSc = await p.evaluate(() => { const m = X.mesh.models[2]; m.file = m.file.replace("Plain-4B", "Qwen3.5-9B"); const a = meshScript(m); m.tune = Object.assign({}, m.tune, { spec: "draft" }); const d = meshScript(m); m.tune = Object.assign({}, m.tune, { spec: "" }); return [a, d]; });
   fs.renameSync(plain, plain.replace("Plain-4B", "Qwen3.5-9B"));
-  const run2 = shellRun(plainSc);
-  ok(/SPEC draft-simple,ngram-simple/.test(run2.out) && /-md \S*Qwen3\.5-0\.8B/.test(run2.args), "no MTP head: the matching draft model is used", run2.out.split("\n").filter((l) => /SPEC/.test(l)).join(" "));
+  const run2 = shellRun(plainSc[0]), run2d = shellRun(plainSc[1]);
+  ok(/SPEC ngram-simple/.test(run2.out) && !/-md /.test(run2.args), "no MTP head, Auto: n-gram only, no second model (llama.cpp #23126)", run2.out.split("\n").filter((l) => /SPEC/.test(l)).join(" "));
+  ok(/SPEC draft-simple/.test(run2d.out) && /-md \S*Qwen3\.5-0\.8B/.test(run2d.args), "Draft model only: the matching draft model is used", run2d.out.split("\n").filter((l) => /SPEC/.test(l)).join(" "));
 
   /* 3. a server that refuses the speculative flags: only they go */
   const withAd = await p.evaluate((ad) => { const m = X.mesh.models[0]; X.mesh.adapters = [{ file: ad, slot: "chat" }]; m.tune = Object.assign({}, m.tune, { kvu: "on" }); return meshScript(m); }, ad);

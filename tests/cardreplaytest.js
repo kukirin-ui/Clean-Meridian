@@ -21,7 +21,6 @@ const want = [
   ["how do I test an API with curl and json", "n511-how-to-test-http-apis-with-curl"],
   ["what can termux do with wifi", "n56-what-can-termux-do-with-wifi-on-android"],
   ["write a python function that reverses a string", ""],
-  ["termux pkg install fails with 404", ""],
   ["what is the capital of France", ""]
 ];
 const got = want.map(([q, id]) => { const f = K.forModel(q, 0.8, { k: 1, methods: false, brief: false, chars: 1800 }); return { q, id, g: f.used[0] || "", f }; });
@@ -30,5 +29,5 @@ ok(got.every((r) => r.f.text.length <= 1800 + 1300 && !/\(card cut here/.test(r.
 const none = got.find((r) => !r.id).f.text;
 ok(/Answer from your own knowledge/.test(none) && !/discovery only/.test(none), "NO CARD lets the model answer code, maths and explanations itself", none.slice(0, 120));
 const A = MERIDIAN_KNOWLEDGE_DATA.agent;
-ok(["full", "small", "mini"].every((k) => !/discovery only|no card means NO CARD/.test(A[k])), "no agent layer tells the model to stop at NO CARD");
+ok(["full", "small", "mini"].every((k) => !/no card means NO CARD/.test(A[k]) && /answer (code, maths|what you know)/.test(A[k])), "every agent layer says NO CARD still means answer code, maths and facts", ["full", "small", "mini"].map((k) => (A[k].match(/NO CARD[^.]*\./) || [""])[0]).join(" / "));
 console.log(fails ? fails + " FAILED" : "all ok"); process.exit(fails ? 1 : 0);

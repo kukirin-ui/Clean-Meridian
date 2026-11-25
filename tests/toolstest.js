@@ -28,9 +28,12 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
     "Meridian's tools go only to a model measured as good with tools; weaker and unmeasured models keep the blocks", JSON.stringify(who));
 
   /* the request itself, sent through Core */
-  const sent = await p.evaluate(() => {
+  const sent = await p.evaluate(async () => {
+    /* coreAnswer sends after a promise step (a saved chat slot may be restored first): wait for each request */
     coreAnswer({ messages: [{ role: "user", content: "hi" }], baseUrl: "http://127.0.0.1:8080/v1" }, { name: "LFM3-1.7B" }, cfg, { name: "LFM3-1.7B" });
+    await new Promise((r) => setTimeout(r, 100));
     coreAnswer({ messages: [{ role: "user", content: "hi" }], baseUrl: "http://127.0.0.1:8080/v1" }, { name: "Qwen2.5-0.5B" }, cfg, { name: "Qwen2.5-0.5B" });
+    await new Promise((r) => setTimeout(r, 100));
     live = null; busy = false;
     return window.__bodies.map(x => ({ tools: (x.tools || []).length, choice: x.tool_choice || "" }));
   });
