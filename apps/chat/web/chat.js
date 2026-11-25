@@ -2042,8 +2042,8 @@ function coreAnswer(req, who, cfg, lm) {
 }
 /* 3.0.00 this turn's route (the Intelligence Router) and whether the owner pressed Stop */
 var turnRoute = null, userStop = false;   /* var: read by coreResult, which can run before this line during start-up */
-/* 3.0.00 a maths or logic problem in words (numbers and a question of quantity, or "solve", "prove") thinks too: Qwen's model
-   card recommends its thinking mode for reasoning tasks, and a word problem is where a small model guesses without it */
+/* 3.0.00 a maths or logic problem in words (numbers and a question of quantity, or "solve", "prove") thinks too: model cards
+   recommend thinking mode for reasoning tasks, and a word problem is where a small model guesses without it */
 const THINK_MATH_RX = /\b(solve|prove|equation|probability|how many|how much|how long|how far|average|ratio|percent(age)?|riješi|dokaži|jednadžb|vjerojatnost|koliko|prosjek|omjer|postot)/i;
 function turnThinks(lm, q) {
   if (!lm) return false;
