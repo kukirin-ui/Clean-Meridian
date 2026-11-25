@@ -142,8 +142,10 @@ public final class LangText {
     /* ---------------------------------------------------------------- language guess */
 
     static final Pattern HR_LETTERS = Pattern.compile("[čćšđžČĆŠĐŽ]");
-    static final Pattern HR_WORDS = Pattern.compile("(?iu)\\b(je|nije|ili|kako|što|sta|šta|može|moze|treba|kad|kada|samo|još|jos|ako|da|ne|i|u|na|za|sa|se|mi|ti|to|ovo|ono|imam|nemam|hoću|hocu|možeš|mozes|zašto|zasto|gdje|koji|koja|koje|daj|ajde|molim|hvala)\\b");
-    static final Pattern EN_WORDS = Pattern.compile("(?i)\\b(the|is|are|and|or|what|how|why|can|you|with|this|that|it|of|to|in|for|my|do|does|not|please|thanks)\\b");
+    /* 3.0.00: words that are English too stay out ("to"); "i" counts only lower case (Croatian "and"), so English "I" no longer
+       makes "I tried it but I get an error" Croatian, and the Translator no longer answers an English message in Croatian */
+    static final Pattern HR_WORDS = Pattern.compile("(?iu)\\b(je|nije|ili|kako|što|sta|šta|može|moze|treba|kad|kada|samo|još|jos|ako|da|ne|na|za|sa|se|mi|ti|ovo|ono|imam|nemam|hoću|hocu|možeš|mozes|zašto|zasto|gdje|koji|koja|koje|daj|ajde|molim|hvala|kaj|sam|si|smo|ste|su|mogu|želim|zelim)\\b|(?<![\\p{L}])(?-i:[iu])(?![\\p{L}'’])");
+    static final Pattern EN_WORDS = Pattern.compile("(?i)\\b(the|is|are|and|or|what|how|why|can|you|with|this|that|it|of|to|in|for|my|do|does|not|please|thanks|i|i'm|im|a|an|have|has|need|want|get|got|on|at|be|was|will|would|if|but|so|me|your|use|when|where|which|there|just|from|run|work|working|doesn't|don't|can't)\\b");
 
     /** True when the text reads as Croatian more than as English. Code and commands are ignored. */
     public static boolean looksCroatian(String text) {

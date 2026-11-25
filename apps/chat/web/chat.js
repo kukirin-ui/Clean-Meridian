@@ -1214,6 +1214,16 @@ const WEB_COPY = {
     needUrl: "The custom URL must start with http and contain {q}", needSearx: "The SearXNG address must start with http", needGoogle: "Google needs both the API key and the search engine ID" }
 };
 function uiLang() { return "en"; }   /* English only for now */
+/* 3.0.00 the language of one message, the same rule as Core's LangText.looksCroatian: Croatian letters, or more Croatian
+   words than English ones (at least 2); "i" and "u" count only in lower case, so English "I" is never Croatian */
+const HR_WORDS_RX = /(^|[^\p{L}])(je|nije|ili|kako|što|sta|šta|može|moze|treba|kad|kada|samo|još|jos|ako|da|ne|na|za|sa|se|mi|ti|ovo|ono|imam|nemam|hoću|hocu|možeš|mozes|zašto|zasto|gdje|koji|koja|koje|daj|ajde|molim|hvala|kaj|sam|si|smo|ste|su|mogu|želim|zelim)(?=$|[^\p{L}])/giu;
+const EN_WORDS_RX = /(^|[^\p{L}])(the|is|are|and|or|what|how|why|can|you|with|this|that|it|of|to|in|for|my|do|does|not|please|thanks|i|i'm|im|a|an|have|has|need|want|get|got|on|at|be|was|will|would|if|but|so|me|your|use|when|where|which|there|just|from|run|work|working|doesn't|don't|can't)(?=$|[^\p{L}'])/giu;
+function replyLang(text) {
+  const t = String(text || "").replace(/```[\s\S]*?```|`[^`]*`/g, " ");
+  if (/[čćšđžČĆŠĐŽ]/.test(t)) return "hr";
+  const hr = (t.match(HR_WORDS_RX) || []).length + (t.match(/(^|[^\p{L}])[iu](?=$|[^\p{L}'’])/gu) || []).length, en = (t.match(EN_WORDS_RX) || []).length;
+  return hr > en && hr >= 2 ? "hr" : "en";
+}
 function webCopy() { return WEB_COPY[uiLang()] || WEB_COPY.en; }
 function webEngine() { return X.engine || (X.braveKey ? "brave" : "ddg"); }
 function webEngineName() { const e = ENGINES[webEngine()]; return e ? e.name : webEngine(); }
@@ -3674,6 +3684,13 @@ async function sendMessage() {
   /* 3.0.00 the route decides per request whether the model may think (turnThinks) */
   turnRoute = ctx.route || null;
   if (ctx.text) turnPayload.text = ctx.text + (turnPayload.text ? "\n\n" + turnPayload.text : "");
+  /* 3.0.00 the reply's language, said per turn: a small model drifted into Croatian on an English message (Croatian cards,
+     memory or adapter data in its material). The model got the message in English when the Translator ran (langFrom), so
+     it answers in English and the Translator brings it back. */
+  if (meshPick && !shownLabel && text) {
+    const rl = langFrom ? "en" : replyLang(text);
+    turnPayload.text = (turnPayload.text ? turnPayload.text + "\n\n" : "") + (rl === "hr" ? "[Reply in Croatian: the user wrote in Croatian.]" : "[Reply in English: the user wrote in English.]");
+  }
   /* 2.4.5: without web results the first model may ask for one search with a NEED_WEB line */
   let needOk = !shownLabel && !ctx.web && X.web !== "off" && !smallTalk(text) && vpnOk();
   if (needOk) turnPayload.text = (turnPayload.text ? turnPayload.text + "\n\n" : "") + NEED_HINT;

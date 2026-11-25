@@ -44,6 +44,9 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x !== undef
   ok(R.d.none === "" && R.d.notBigger === "", "no line 2 picked, or line 2 not bigger than line 1: everything stays on line 1");
   ok(/^http:\/\/127\.0\.0\.1:8081\/v1\/chat\/completions$/.test(R.l2url || "") && R.l2temp === 0.7, "a line 2 turn posts to 8081 with Qwen's sampling", R.l2url + " " + R.l2temp + " " + R.errs.join(" "));
   ok(/^http:\/\/127\.0\.0\.1:8080\/v1\/chat\/completions$/.test(R.l1url || ""), "a line 1 turn posts to 8080", R.l1url);
+  const L = await p.evaluate(() => ["I tried it but I get an error", "Can you write me a script to do this?", "I am in Zagreb and I use Termux", "hi", "what is port forwarding",
+    "Kako da pokrenem model?", "ja sam u Zagrebu i koristim Termux", "mogu li dobiti skriptu za to", "zasto ne radi", "`ls -la` ovo je prazno"].map(replyLang).join(","));
+  ok(L === "en,en,en,en,en,hr,hr,hr,hr,hr", "the reply language follows the message: English I is not Croatian i", L);
   ok(!errs.length, "no page errors", errs.join(" | "));
   await b.close(); console.log(fails ? fails + " FAILED" : "all ok"); process.exit(fails ? 1 : 0);
 })();

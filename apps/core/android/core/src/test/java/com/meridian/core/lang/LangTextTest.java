@@ -70,6 +70,15 @@ public class LangTextTest {
         assertFalse(LangText.looksCroatian("How do I run the model on my phone?"));
         assertFalse("commands alone are not Croatian", LangText.looksCroatian("pkg install llama-cpp"));
         assertFalse(LangText.looksCroatian(""));
+        assertFalse("English I is not Croatian i", LangText.looksCroatian("I tried it but I get an error"));
+        assertFalse(LangText.looksCroatian("Can you write me a script to do this?"));
+        assertFalse(LangText.looksCroatian("I need a fix, my model is not working on the phone"));
+        assertFalse(LangText.looksCroatian("I am in Zagreb and I use Termux"));
+        assertTrue(LangText.looksCroatian("ja sam u Zagrebu i koristim Termux"));
+        assertTrue(LangText.looksCroatian("mogu li dobiti skriptu za to"));
+        assertTrue(LangText.looksCroatian("kaj radi ovo"));
+        assertEquals("capital I is not counted as Croatian", 0, LangText.count(LangText.HR_WORDS, "I I I"));
+        assertEquals("lower-case i and u are", 2, LangText.count(LangText.HR_WORDS, "i u"));
     }
 
     @Test public void partsKeepSentencesAndNeverExceedTheLimit() {
