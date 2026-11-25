@@ -128,7 +128,7 @@ object CoreRuntime {
         return stored && (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(c, Manifest.permission.NEARBY_WIFI_DEVICES) == PackageManager.PERMISSION_GRANTED)
     }
     /** Peer inference is a separate premium opt-in; pairing alone never authorizes model offload. */
-    fun peerInferenceEnabled(): Boolean {
+    @JvmStatic fun peerInferenceEnabled(): Boolean {
         val c = app ?: return false
         return c.getSharedPreferences("peer-mesh", Context.MODE_PRIVATE).getBoolean("premium-inference", false) && peerMeshEnabled()
     }
