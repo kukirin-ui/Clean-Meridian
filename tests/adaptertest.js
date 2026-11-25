@@ -96,6 +96,15 @@ const DIR = "/data/data/com.termux/files/home/models/";
   ok(JSON.stringify(sp.a) === '{"temperature":0.7,"top_p":0.8,"top_k":20,"min_p":0,"presence_penalty":1.5}' && sp.t.temperature === 0.6 && sp.t.presence_penalty === 0 && !("temperature" in sp.o) && sp.o.top_k === 20 && !Object.keys(sp.other).length,
     "Qwen gets its model card's sampling (thinking: 0.6 / 0.95 / 20, no presence penalty); a typed temperature wins; other families get none", JSON.stringify(sp));
 
+  /* 1d. Chat checks the model's arithmetic against the calculator */
+  const cc = await p.evaluate(() => {
+    const ctx = { used: ["calculator"], text: "Calculator (exact, worked out by Meridian, use this result): 15*240/100 = 36" };
+    const big = { used: ["calculator"], text: "Calculator (exact, worked out by Meridian, use this result): 1234.5*2 = 2469" };
+    return { right: calcCheck("15% of 240 is 36.", ctx), wrong: calcCheck("15% of 240 is 38.", ctx), sep: calcCheck("That makes 2,469 in total.", big), hr: calcCheck("Ukupno 2.469.", big), none: calcCheck("hello", { used: [], text: "" }) };
+  });
+  ok(cc.right === "15% of 240 is 36." && /Checked by Meridian's calculator: 15\*240\/100 = \*\*36\*\*/.test(cc.wrong) && cc.sep === "That makes 2,469 in total." && cc.hr === "Ukupno 2.469." && cc.none === "hello",
+    "a wrong sum gets the calculator's exact result under it; a right one (also 2,469 / 2.469) is left alone", JSON.stringify(cc));
+
   await b.close(); fs.rmSync(HOME, { recursive: true, force: true });
   console.log(fails ? fails + " failed" : "all passed");
   process.exit(fails ? 1 : 0);

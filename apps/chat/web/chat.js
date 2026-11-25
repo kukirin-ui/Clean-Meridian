@@ -1474,6 +1474,20 @@ async function gatherContext(text, modelB, hasAtt, tiny, local) {
   return { text: parts.join("\n\n"), used: used, sources: sources, recipes: recipes, web: web, noCard: noCard, query: query, engine: engine, route: route, mind: mind, examples: examples };
 }
 
+/* 3.0.00 the calculator's result against the answer: the value written the usual ways (36, 36.0, 1,234.5 / 1.234,5,
+   1234.5 / 1234,5) counts as present; otherwise the exact result is added under the answer */
+function calcCheck(reply, ctx) {
+  const m = ctx && ctx.used && ctx.used.indexOf("calculator") >= 0 ? String(ctx.text || "").match(/Calculator \(exact[^)]*\): (.+?) = (-?[\d.e+-]+)/) : null;
+  if (!m) return reply;
+  const v = Number(m[2]); if (!isFinite(v)) return reply;
+  const r0 = String(reply).replace(/(\d)[\s '](?=\d{3}\b)/g, "$1");
+  /* every reading of the numbers: as written (1234.5 or 1234,5), with "," as thousands (1,234.5), with "." as thousands (1.234,5) */
+  const reads = [r0, r0.replace(/(\d),(?=\d{3}\b)/g, "$1"), r0.replace(/(\d)\.(?=\d{3}\b)/g, "$1")];
+  const nums = [];
+  reads.forEach(function (t) { (t.match(/-?\d+(?:[.,]\d+)?/g) || []).forEach(function (s) { nums.push(Number(s.replace(",", "."))); }); });
+  if (nums.some(function (n) { return Math.abs(n - v) <= Math.max(1e-9, Math.abs(v) * 1e-9); })) return reply;
+  return String(reply).trim() + "\n\n_Checked by Meridian's calculator: " + m[1] + " = **" + m[2] + "** (the answer above does not have this result)._";
+}
 /* 3.0.00: a new mirror version (Core learned something) redraws the screen when Chat is idle */
 if (window.MeridianMind) MeridianMind.onChange(function () { if (!busy) { try { paint(); } catch (e) {} } });
 
@@ -3799,6 +3813,9 @@ async function sendMessage() {
     }
     if (meshPick && i === 0) reply = String(reply).replace(/^\s*ESCALATE\s*$/m, "").trim() || "(no answer)";
     reply = String(reply).replace(NEED_ALL, "").trim() || "(no answer)";
+    /* 3.0.00 Chat checks the model's arithmetic: the calculator's exact result was in the material; an answer that does not
+       contain it got the sum wrong (or skipped it), so the exact result is put under it, said plainly */
+    reply = calcCheck(reply, ctx);
     live = null;
     const outBlock = contentBlocked(reply); if (outBlock) reply = outBlock;
     reply = String(reply).replace(new RegExp("^\\s*(" + (cfg.seats || []).map(function (x) { return String(x.name).replace(/[^\w ]/g, ""); }).filter(Boolean).join("|") + "):\\s*(?=\\S)"), "");
