@@ -1,15 +1,12 @@
-/* 3.0.00: a same-family draft model for speculative decoding, on by default (chat.js draftFind / draftFlags / specOpts,
-   autotune.js specCheck). The start script runs in a real shell against a stand-in llama-server that refuses the flags
-   a test names (REFUSE), as llama.cpp's common/arg.cpp words it.
-   1. Qwen3.5-0.8B-Q4_K_M.gguf in the models folder is found for Qwen3.5-4B without being added to Chat; the smallest
-      same-family file of 1.5B or less wins; adapters, mmproj, bigger sizes and other families never do.
-   2. The draft's own settings (docs/speculative.md): where the main model runs (-ngld 99 / 0), same threads, cores and KV
-      type (-td, -tbd, -Cd, -ctkd/-ctvd), --spec-draft-p-min 0.75, --spec-draft-n-max 3.
-   3. Fallbacks: a refused draft setting drops the settings only (draft stays), an older build gets -md/--draft-max, a
-      build that knows neither starts without speculative decoding; each with a NOTE.
-   4. An MTP head in the file wins over the draft model; Off sends nothing.
-   5. Fit counts the draft's memory; Auto-tweak finds the draft, measures speculative decoding and keeps it only when it does
-      not slow writing down (part of the same Undo).
+/* 3.0.00: speculative decoding without a second model by default (chat.js draftFind / draftFlags / specOpts). Auto = the
+   MTP head when the file has one, plus n-gram; a separate draft model only when the owner picks "Draft model only"
+   (llama.cpp issue #23126: on a shared-memory Vulkan GPU the draft runs behind the main model, no gain; discussion
+   #22473: Qwen3.5-0.8B as draft only regressed). The start script runs in a real shell against a stand-in llama-server
+   that refuses the flags a test names (REFUSE), as llama.cpp's common/arg.cpp words it.
+   1. Auto: no draft model even with Qwen3.5-0.8B in the folder. 2. Draft model only: the smallest same-family file of
+      1.5B or less, with its own settings (-ngld, -td, -tbd, -Cd, -ctkd/-ctvd, --spec-draft-p-min 0.75, n-max 3).
+   3. Fallbacks for refused flags, each with a NOTE. 4. An MTP head wins; Off sends nothing.
+   5. Fit counts a draft's memory only when a draft is used; Auto-tweak never probes for a draft.
    node tests/drafttest.js */
 const fs = require("fs"), os = require("os"), path = require("path"), { execFileSync } = require("child_process");
 const { chromium } = require("playwright"), { launchOpts } = require("./chrome"), { chatSeed, model } = require("./chatseed");
@@ -44,13 +41,15 @@ function shellRun(script, env) {
 
   const S = await p.evaluate(() => {
     const m = X.mesh.models[0], m9 = X.mesh.models[1], set = (t) => { m.tune = Object.assign({ threads: "4" }, t); return meshScript(m); };
-    return { gpu: set({}), cpu: set({ backend: "cpu", ctk: "q8_0", tb: "6", cpumask: "0xf0" }), off: set({ spec: "off" }), mtp: meshScript(m9), known: draftFor(m) };
+    return { auto: set({}), gpu: set({ spec: "draft" }), cpu: set({ spec: "draft", backend: "cpu", ctk: "q8_0", tb: "6", cpumask: "0xf0" }), off: set({ spec: "off" }), mtp: meshScript(m9), known: draftFor(m) };
   });
   ok(S.known === null, "the 0.8B was never added to Chat (it is only in the folder)");
+  const r0 = shellRun(S.auto);
+  ok(!/-md |draft-simple/.test(r0.last) && !/NOTE draft model found/.test(r0.out) && /--spec-type ngram-simple /.test(r0.last), "Auto (the default): no draft model even with Qwen3.5-0.8B in the folder, only n-gram", r0.last.replace(MD, "~"));
   const r1 = shellRun(S.gpu);
-  ok(/NOTE draft model found in .*: Qwen3\.5-0\.8B-Q4_K_M\.gguf/.test(r1.out) && r1.last.indexOf("-md " + d08) >= 0, "Qwen3.5-0.8B-Q4_K_M.gguf in the models folder is found for Qwen3.5-4B and used: on by default", r1.out.split("\n").filter((l) => /NOTE/.test(l)).join(" / "));
+  ok(/NOTE draft model found in .*: Qwen3\.5-0\.8B-Q4_K_M\.gguf/.test(r1.out) && r1.last.indexOf("-md " + d08) >= 0, "Draft model only: Qwen3.5-0.8B-Q4_K_M.gguf in the models folder is found for Qwen3.5-4B", r1.out.split("\n").filter((l) => /NOTE/.test(l)).join(" / "));
   ok(!/1\.5B|2B|lora|mmproj|Llama/i.test(r1.last.replace(big, "")), "the smallest same-family file wins; 1.5B, 2B, adapters, mmproj and other families are never the draft", r1.last.replace(MD, "~"));
-  ok(/--spec-type draft-simple,ngram-simple /.test(r1.last) && /--spec-draft-n-max 3 /.test(r1.last) && / -ngld 99 -td 4 /.test(r1.last) && /--spec-draft-p-min 0\.75/.test(r1.last), "GPU: the draft runs on the GPU too (-ngld 99), same threads (-td 4), drafts stop under 75% (--spec-draft-p-min 0.75), up to 3 tokens", r1.last.replace(MD, "~"));
+  ok(/--spec-type draft-simple /.test(r1.last) && /--spec-draft-n-max 3 /.test(r1.last) && / -ngld 99 -td 4 /.test(r1.last) && /--spec-draft-p-min 0\.75/.test(r1.last), "GPU: the draft runs on the GPU too (-ngld 99), same threads (-td 4), drafts stop under 75% (--spec-draft-p-min 0.75), up to 3 tokens", r1.last.replace(MD, "~"));
   const r2 = shellRun(S.cpu);
   ok(/ -ngld 0 -td 4 -tbd 6 -Cd 0xf0 -ctkd q8_0 -ctvd q8_0 /.test(r2.last), "CPU only: -ngld 0 and the main model's threads, cores and KV type for the draft", r2.last.replace(MD, "~"));
   const r3 = shellRun(S.gpu, { REFUSE: "-ngld" });
@@ -67,29 +66,11 @@ function shellRun(script, env) {
   ok(syn.join() === "ok,ok", "start scripts stay valid shell when no draft can exist or none is found", syn.join());
 
   /* 5. Fit and Auto-tweak */
-  const F = await p.evaluate(() => { const m = X.mesh.models[0]; m.tune = { threads: "4" }; const a = fitEstimate(m, 8192, "f16").spec; m.draftSeen = { file: X.mesh.dir + "/Qwen3.5-0.8B-Q4_K_M.gguf", bytes: 5.3e8 }; const b2 = fitEstimate(m, 8192, "f16").spec; return { a, b2 }; });
-  ok(F.a === 0 && F.b2 > 5.3e8, "Fit counts the draft model's memory once it was seen on the phone", JSON.stringify(F));
-  const A = await p.evaluate(async () => {
-    const m = X.mesh.models[0]; delete m.draftSeen; m.tune = { threads: "4", backend: "cpu" };
-    const runs = [];
-    const go = (faster) => new Promise((res) => {
-      window.termuxRun = function (sc) {
-        runs.push(sc);
-        if (/SOC\|/.test(sc)) return Promise.resolve({ ok: true, out: "SOC|Samsung|s5e9945|s5e9945||SM-S921B\nCPU|0|2000000\nCPU|1|3100000\nMEM|8000000|5000000\nBENCH yes\nBUILD|11000\nDEV|Vulkan0: Samsung Xclipse 940\nGPU|Samsung Xclipse 940\nTEMP|35000\nDRAFT|" + X.mesh.dir + "/Qwen3.5-0.8B-Q4_K_M.gguf|530000000\n" });
-        const j = (tag, ts) => 'TAG|' + tag + '\n{"n_threads":4,"cpu_mask":"0x0","n_gpu_layers":0,"n_ubatch":512,"flash_attn":-1,"type_k":"f16","n_prompt":64,"n_gen":0,"avg_ts":' + ts * 10 + '}\n{"n_threads":4,"cpu_mask":"0x0","n_gpu_layers":0,"n_ubatch":512,"flash_attn":-1,"type_k":"f16","n_prompt":0,"n_gen":16,"avg_ts":' + ts + '}\n';
-        return Promise.resolve({ ok: true, out: j("now", 5) + j("preset", 20) });
-      };
-      window.specTest = function (mm) { mm.specTest = faster ? { on: { tps: 12, dn: 100, da: 70, how: "draft-simple,ngram-simple" }, off: { tps: 10 } } : { on: { tps: 6, dn: 100, da: 55, how: "draft-simple,ngram-simple" }, off: { tps: 10 } }; return Promise.resolve(true); };
-      MeridianAutoTune.start(m, false, function () { });
-      const t = setInterval(() => { const s = MeridianAutoTune.state(); if (!s.run) { clearInterval(t); res({ msg: s.msg, spec: m.tune.spec || "", seen: m.draftSeen && m.draftSeen.file, probe: /draft model found|DRAFT\|/.test(runs[0]) }); } }, 50);
-    });
-    const slow = await go(false); const u = MeridianAutoTune.undo(m, function () { }); const afterUndo = m.tune.spec || "";
-    const fast = await go(true);
-    return { slow, fast, u, afterUndo };
-  });
-  ok(A.slow.probe && /Qwen3\.5-0\.8B/.test(A.slow.seen || ""), "Auto-tweak finds the draft in the models folder too", A.slow.seen);
-  ok(A.slow.spec === "off" && /Turned off/.test(A.slow.msg) && A.u && A.afterUndo === "", "slower with the draft on this phone: Auto-tweak turns it off for that model, and Undo turns it back on", A.slow.msg);
-  ok(A.fast.spec === "" && /Kept on/.test(A.fast.msg) && /1\.20x/.test(A.fast.msg), "faster with it: kept on, with the numbers", A.fast.msg);
+  const F = await p.evaluate(() => { const m = X.mesh.models[0]; m.draftSeen = { file: X.mesh.dir + "/Qwen3.5-0.8B-Q4_K_M.gguf", bytes: 5.3e8 };
+    m.tune = { threads: "4" }; const a = fitEstimate(m, 8192, "f16").spec; m.tune = { threads: "4", spec: "draft" }; const b2 = fitEstimate(m, 8192, "f16").spec; m.tune = { threads: "4" }; return { a, b2 }; });
+  ok(F.a === 0 && F.b2 > 5.3e8, "Fit counts a draft model's memory only when Draft model only is picked", JSON.stringify(F));
+  const D = await p.evaluate(() => MeridianAutoTune.DETECT);
+  ok(!/DRAFT|draft/i.test(D), "Auto-tweak never probes for or turns on a draft model");
   ok(!errs.length, "no page errors", errs.join(" | "));
   await b.close();
   console.log(fails ? fails + " FAILED" : "all ok"); process.exit(fails ? 1 : 0);

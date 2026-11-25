@@ -1,12 +1,12 @@
 /* 3.0.00: Tweaks › Build › Auto-tweak (apps/chat/web/autotune.js + soc-presets.js). The scripts it writes run in a real
    shell against stand-ins: getprop, llama-server (--version, --list-devices), vulkaninfo and a llama-bench that answers
-   in -o jsonl with speeds from a simple model of the phone (big cores fast, little cores drag, GPU as the test says);
-   /sys and /proc come from a scratch folder (MSYS, MPROC).
-   1. The preset table: every SoC Alen asked for is covered, every value names a listed source or a rule, nothing else.
-   2. Presets on this build: 8 Elite with and without OpenCL, Xclipse 940's ubatch 64 only before b10829, KV never lowered.
-   3. Exynos 2600 (S26): detected by its GPU, preset applied, confirmed by a tiny bench, Undo brings the old settings back.
-   4. A preset that is slower here is not kept. 5. Unknown SoC: the short sweep picks the fastest cores, FA and ubatch.
-   6. Throttled runs are marked; clocks are only read. 7. Stop ends it with nothing changed. 8. The card on Build.
+   in -o jsonl with speeds from a simple model of the phone (big cores fast, little cores drag, GPU as the test says, SME2
+   off slower); /sys and /proc come from a scratch folder (MSYS, MPROC).
+   1. The preset table: every value names a listed source or a rule. 2. Published setups on this build.
+   3. S26: one job per test, each result painted as it finishes, real sizes (-p 512 -n 64), placements then the grid then
+      a 3-run confirm; the published setup is only a candidate; the winner is applied to the model picked, not the first.
+   4. A GPU that fails shows its error text. 5. Nothing faster: settings kept. 6. Throttling after the start is marked;
+   clocks are only read. 7. Stop. 8. The card: model picker, both buttons, the live table.
    node tests/autotunetest.js */
 const fs = require("fs"), os = require("os"), path = require("path"), { execFileSync } = require("child_process");
 const { chromium } = require("playwright"), { launchOpts } = require("./chrome"), { chatSeed, model } = require("./chatseed");
@@ -23,7 +23,9 @@ if (mask !== "0x0") { const v = parseInt(mask, 16); for (let i = 0; i < 16; i++)
 const used = ids.slice(0, t).concat(t > ids.length ? Array(t - ids.length).fill(-1) : []);
 let tg = used.reduce((s, c) => s + (big.includes(c) ? 3 : 0.5), 0); if (used.some((c) => !big.includes(c))) tg *= 0.6;
 let pp = tg * 10;
-if (ngl > 0) { if (!P.gpuTg) process.exit(1); tg = P.gpuTg * (ngl >= 99 ? 1 : 0.9); pp = P.gpuPp * (ngl >= 99 ? 1 : 1.1); }
+if (process.env.GGML_KLEIDIAI_SME === "0") { tg *= 0.8; pp *= 0.7; }
+if (P.hotAt && t >= P.hotAt) try { require("fs").writeFileSync(process.env.MSYS + "/devices/system/cpu/cpu" + P.hotCpu + "/cpufreq/scaling_max_freq", "1000000\\n"); } catch (e) { }
+if (ngl > 0) { if (!P.gpuTg) { console.error("ggml_vulkan: error: device lost (VK_ERROR_DEVICE_LOST)"); process.exit(1); } tg = P.gpuTg * (ngl >= 99 ? 1 : 0.9); pp = P.gpuPp * (ngl >= 99 ? 1 : 1.1); }
 if (fa === "1" || fa === "on") tg *= 1.05; if (ub === 256) pp *= 1.03;
 const row = (np, ng, ts) => JSON.stringify({ build_number: 11000, n_threads: t, cpu_mask: mask, n_gpu_layers: ngl, n_ubatch: ub, flash_attn: fa === "1" || fa === "on" ? 1 : fa === "0" || fa === "off" ? 0 : -1, type_k: ctk, n_prompt: np, n_gen: ng, avg_ts: ts, reps: r });
 console.log(row(Number(g("-p", 512)), 0, pp)); console.log(row(0, Number(g("-n", 128)), tg));
@@ -58,15 +60,20 @@ function sh(script, env) { try { return execFileSync("sh", ["-c", script], { env
   const p = await b.newPage({ viewport: { width: 380, height: 800 }, reducedMotion: "reduce" }); const errs = [];
   p.on("pageerror", (e) => errs.push(e.message));
   await p.addInitScript({ path: path.join(__dirname, "bridges.js") });
-  await p.addInitScript(chatSeed, { x: { choice: "local", web: "auto", mesh: { on: true, models: [model("a1", "Qwen3.5-4B", 4, { file: f, bytes: 2.7e9, tune: { backend: "cpu", threads: "8", ctx: "8192", ctk: "q8_0" } })], loaded: "" } } });
+  const f2 = path.join(MD, "Qwen3.5-0.8B-Q4_K_M.gguf"); fs.writeFileSync(f2, "GGUF....blk.0.attn_q.weight");
+  await p.addInitScript(chatSeed, { x: { choice: "local", web: "auto", mesh: { on: true, models: [model("a1", "Qwen3.5-4B", 4, { file: f, bytes: 2.7e9, tune: { backend: "cpu", threads: "8", ctx: "8192", ctk: "q8_0" } }), model("a2", "Qwen3.5-0.8B", 0.8, { file: f2, bytes: 5.3e8, tune: { backend: "cpu", threads: "8", ctx: "8192" } })], loaded: "" } } });
   await p.goto("file://" + path.join(ROOT, "out/assets/www/index.html")); await p.waitForTimeout(800);
   let ENV = null;
   await p.exposeFunction("__sh", (s) => sh(s, ENV));
   await p.evaluate(() => { window.termuxRun = function (s) { return window.__sh(s).then(function (o) { return { ok: true, out: o }; }); }; window.jobGiveUp = function () { }; });
-  const run = async (full) => p.evaluate((full) => new Promise((res) => {
-    const m = X.mesh.models[0]; MeridianAutoTune.start(m, full, function () { });
-    const t = setInterval(() => { const s = MeridianAutoTune.state(); if (!s.run) { clearInterval(t); res({ msg: s.msg, tune: Object.assign({}, m.tune), preset: s.preset && s.preset.id, rows: s.rows, undo: !!X.autotune.undo.a1 }); } }, 100);
-  }), full);
+  const run = async (full, id) => p.evaluate((a) => new Promise((res) => {
+    const m = X.mesh.models.find((x) => x.id === (a.id || "a1")); let jobs = 0, seen = [];
+    const tr = window.termuxRun; window.termuxRun = function (s) { jobs++; return tr(s); };
+    MeridianAutoTune.start(m, a.full, function () { const s = MeridianAutoTune.state(); seen.push(s.tests.filter((t) => t.r).length); });
+    const t = setInterval(() => { const s = MeridianAutoTune.state(); if (!s.run) { clearInterval(t); window.termuxRun = tr;
+      res({ msg: s.msg, tune: Object.assign({}, m.tune), other: Object.assign({}, X.mesh.models.find((x) => x.id !== m.id).tune), preset: s.preset && s.preset.id, jobs, seen,
+        tests: s.tests.map((x) => ({ tag: x.tag, stage: x.stage, label: x.label, s: x.s, r: x.r })), best: s.best && s.best.tag, undo: !!X.autotune.undo[m.id] }); } }, 100);
+  }), { full, id });
 
   /* 1. the table */
   const T1 = await p.evaluate(() => {
@@ -97,46 +104,66 @@ function sh(script, env) { try { return execFileSync("sh", ["-c", script], { env
   ok(T2.x1.ub === "64" && !T2.x2.ub, "Xclipse 940: ubatch 64 only on builds before the fix (b10829)", JSON.stringify([T2.x1, T2.x2]));
   ok(!T2.anyLower, "no preset lowers the KV cache below f16");
 
-  /* 3. the S26 */
-  ENV = phone(fs.mkdtempSync(path.join(os.tmpdir(), "atune-s26-")), { maker: "Samsung", soc: "", hw: "s5e9965", model: "SM-S947B", gpu: "Samsung Xclipse 960", devs: ["Vulkan0: Samsung Xclipse 960 (11000 MiB, 9000 MiB free)"],
-    cpus: { 0: 2000000, 1: 2000000, 2: 2000000, 3: 2000000, 4: 2900000, 5: 2900000, 6: 3000000, 7: 3000000, 8: 3000000, 9: 3800000 }, bench: { big: [6, 7, 8, 9], cores: 10, gpuTg: 47, gpuPp: 900 } });
-  const R3 = await run(false);
+  /* 3. the S26: 1 prime + 3 mid + 6 little, Xclipse 960; the GPU is fast here; Auto-tweak run on the 0.8B (picked) */
+  const S26 = { maker: "Samsung", hw: "s5e9965", model: "SM-S942B", gpu: "Samsung Xclipse 960", devs: ["Vulkan0: Samsung Xclipse 960 (11000 MiB, 9000 MiB free)"],
+    cpus: { 0: 2750000, 1: 2750000, 2: 2750000, 3: 2750000, 4: 2750000, 5: 2750000, 6: 3250000, 7: 3250000, 8: 3250000, 9: 3800000 } };
+  ENV = phone(fs.mkdtempSync(path.join(os.tmpdir(), "atune-s26-")), Object.assign({}, S26, { bench: { big: [6, 7, 8, 9], cores: 10, gpuTg: 30, gpuPp: 600 } }));
+  await p.evaluate(() => { X.autotune = { pick: "a2" }; });
+  const R3 = await run(false, "a2");
   const log3 = fs.readFileSync(path.join(ENV.HOME, "bench.log"), "utf8").trim().split("\n");
-  ok(R3.preset === "exynos2600" && R3.tune.backend === "hybrid" && R3.tune.ngl === "40" && R3.tune.threads === "3" && R3.tune.cpumask === "0x1c0", "S26: found by its Xclipse 960, the published S26 preset is applied (-ngl 40 -t 3 -C 0x1C0)", JSON.stringify(R3.tune) + " " + R3.msg);
-  ok(log3.length === 2 && log3.every((l) => / -p 64 -n 16 -r 1 -o jsonl/.test(l)), "it is confirmed by a tiny bench only: two runs of -p 64 -n 16 -r 1 (the preset and the settings it replaces)", log3.join(" || "));
-  ok(R3.tune.ctk === "q8_0" && Number(R3.tune.ctx) >= 8192, "the owner's KV type stays and context never shrinks", R3.tune.ctk + " " + R3.tune.ctx);
-  const U = await p.evaluate(() => { const m = X.mesh.models[0], d = MeridianAutoTune.undo(m, function () { }); return { d, t: Object.assign({}, m.tune), left: !!X.autotune.undo.a1 }; });
+  const A3 = R3.tests.filter((t) => t.stage === "A"), B3 = R3.tests.filter((t) => t.stage === "B"), C3 = R3.tests.filter((t) => t.stage === "C");
+  ok(R3.preset === "exynos2600" && A3.some((t) => t.tag === "pub") && A3.some((t) => t.tag === "now") && A3.some((t) => /^cpu/.test(t.tag)) && A3.some((t) => t.tag === "gpu4") && A3.some((t) => t.tag === "hyb"),
+    "S26: step 1 tests your settings, the published S26 setup, CPU core groups, GPU and CPU+GPU", A3.map((t) => t.tag).join(","));
+  ok(A3.some((t) => t.s.cpumask === "0x3C0") && A3.some((t) => t.s.cpumask === "0x1C0" && t.tag !== "pub"), "core groups come from this phone's clusters (prime+mid 0x3C0, mid only 0x1C0)", A3.map((t) => t.s.cpumask).join(","));
+  ok(R3.jobs >= R3.tests.length + 1 && log3.length === R3.tests.length, "one job per test (" + R3.tests.length + " tests, " + R3.jobs + " jobs)");
+  ok(R3.seen.some((n, i) => i > 0 && n > R3.seen[i - 1]) && R3.seen.filter((n, i) => i > 0 && n > R3.seen[i - 1]).length >= R3.tests.length - 1, "the screen is repainted after each result (results appear one by one)", R3.seen.join(","));
+  ok(log3.every((l) => / -p 512 -n 64 -r [13] -o jsonl/.test(l)), "real test sizes: 512 tokens read, 64 written");
+  ok(B3.length >= 6 && B3.some((t) => t.s.fa === "off") && B3.some((t) => t.s.fa === "on") && B3.some((t) => t.s.ub === 64) && B3.some((t) => t.s.ub === 512), "step 2: the FA × ubatch grid (64 too on Xclipse) on the best placements", B3.length + " tests");
+  ok(B3.some((t) => t.s.sme === "off") || !B3.some((t) => t.s.backend === "cpu"), "SME2 off is tested on CPU placements when the CPU has SME2");
+  ok(C3.length === 4 && C3.every((t) => t.r && t.r.reps === 3) && log3.filter((l) => / -r 3 /.test(l)).length === 4, "step 3: top 3 and your settings, 3 runs each");
+  ok(R3.tune.backend === "gpu" && R3.tune.ngl === "99" && R3.undo && /Applied to Qwen3\.5-0\.8B/.test(R3.msg), "the fastest (GPU here) is applied to the model picked (0.8B)", JSON.stringify(R3.tune) + " " + R3.msg);
+  ok(R3.other.backend === "cpu" && R3.other.threads === "8" && !R3.other.ngl, "the other model (4B) is untouched", JSON.stringify(R3.other));
+  ok(/was \d+(\.\d)? \/ \d+/.test(R3.msg) && /% faster/.test(R3.msg), "the message gives the measured before and after", R3.msg);
+  const U = await p.evaluate(() => { const m = X.mesh.models[1], d = MeridianAutoTune.undo(m, function () { }); return { d, t: Object.assign({}, m.tune), left: !!X.autotune.undo.a2 }; });
   ok(U.d && U.t.backend === "cpu" && U.t.threads === "8" && !U.t.cpumask && !U.left, "Undo puts the earlier settings back", JSON.stringify(U.t));
 
-  /* 4. a preset that loses here */
-  ENV = phone(fs.mkdtempSync(path.join(os.tmpdir(), "atune-slow-")), { hw: "s5e9965", gpu: "Samsung Xclipse 960", devs: ["Vulkan0: Samsung Xclipse 960"], cpus: { 0: 2000000, 1: 2000000, 2: 2000000, 3: 3000000, 4: 3000000, 5: 3000000, 6: 3000000, 7: 3800000 },
-    bench: { big: [0, 1, 2, 3, 4, 5, 6, 7], cores: 8, gpuTg: 2, gpuPp: 40 } });
-  const R4 = await run(false);
-  ok(/slower here/.test(R4.msg) && R4.tune.backend === "cpu" && !R4.tune.cpumask && !R4.undo, "a preset slower than the owner's settings is not kept", R4.msg);
+  /* 4. the GPU fails on this build: its error is shown, CPU wins */
+  ENV = phone(fs.mkdtempSync(path.join(os.tmpdir(), "atune-nogpu-")), Object.assign({}, S26, { bench: { big: [6, 7, 8, 9], cores: 10, gpuTg: 0 } }));
+  const R4 = await run(false, "a1");
+  const g4 = R4.tests.find((t) => t.tag === "gpu4");
+  ok(g4 && g4.r && /VK_ERROR_DEVICE_LOST/.test(g4.r.err), "a setup that fails shows llama.cpp's own error", g4 && g4.r && g4.r.err);
+  ok(R4.tune.backend === "cpu" && R4.tune.ctk === "q8_0" && Number(R4.tune.ctx) >= 8192, "CPU wins there; the owner's KV type stays and context never shrinks", JSON.stringify(R4.tune));
+  const log4 = fs.readFileSync(path.join(ENV.HOME, "bench.log"), "utf8").trim().split("\n");
+  ok(log4.every((l) => / -ctk q8_0 -ctv q8_0 /.test(l)), "no test lowers or changes the KV cache type (q8_0 in every run)");
+  await p.evaluate(() => MeridianAutoTune.undo(X.mesh.models[0], function () { }));
 
-  /* 5./6. unknown SoC: short sweep */
-  ENV = phone(fs.mkdtempSync(path.join(os.tmpdir(), "atune-sweep-")), { soc: "XYZ123", hw: "xyz", cpus: { 0: 1800000, 1: 1800000, 2: 1800000, 3: 1800000, 4: 2800000, 5: 2800000, 6: 2800000, 7: 3200000 }, hotCpu: 7,
-    bench: { big: [4, 5, 6, 7], cores: 8, gpuTg: 0 } });
-  const R5 = await run(false);
-  const log5 = fs.readFileSync(path.join(ENV.HOME, "bench.log"), "utf8").trim().split("\n");
-  ok(!R5.preset && R5.tune.backend === "cpu" && R5.tune.cpumask === "0xf0" && R5.tune.threads === "4" && R5.tune.fa === "on" && R5.tune.ub === "256", "unknown SoC: the sweep finds the big cores (-C 0xF0, 4 threads), FA on and ubatch 256", JSON.stringify(R5.tune) + " " + R5.msg);
-  ok(log5.every((l) => / -p 64 -n 16 -r [13] /.test(l)) && log5.filter((l) => / -r 3 /.test(l)).length <= 4 && log5.length <= 24, "the sweep is short: tiny runs only, the top 3 confirmed with -r 3", log5.length + " runs");
-  ok(log5.every((l) => / -ctk q8_0 -ctv q8_0 /.test(l)) && R5.tune.ctk === "q8_0", "the sweep never changes the KV cache type (every run keeps the owner's q8_0)");
-  ok(R5.rows.length && R5.rows.every((r) => r.hot), "runs where the big cores' max clock was cut are marked throttled");
-  const sc = await p.evaluate(() => MeridianAutoTune.script(X.mesh.models[0], MeridianAutoTune.parseDetect("CPU|0|1800000\nCPU|1|3000000"), [{ tag: "x", s: { backend: "cpu", threads: 2 } }], 1, {}, true));
-  ok(!/>\s*[^|]*scaling_(max|min|setspeed)|echo [^|]*> *\S*cpufreq|governor/.test(sc), "the scripts only read clocks, never write them");
+  /* 5. nothing beats the owner's settings */
+  ENV = phone(fs.mkdtempSync(path.join(os.tmpdir(), "atune-same-")), { soc: "XYZ123", hw: "xyz", cpus: { 0: 3000000, 1: 3000000, 2: 3000000, 3: 3000000 }, bench: { big: [0, 1, 2, 3], cores: 4, gpuTg: 0 } });
+  await p.evaluate(() => { X.mesh.models[0].tune = { backend: "cpu", threads: "4", ctx: "8192", ctk: "q8_0" }; });
+  const R5 = await run(false, "a1");
+  ok(/already as fast/.test(R5.msg) && !R5.undo, "when nothing is 3% faster, the settings are kept", R5.msg);
+
+  /* 6. throttling after the start is marked; clocks are only read */
+  ENV = phone(fs.mkdtempSync(path.join(os.tmpdir(), "atune-hot-")), { soc: "XYZ123", hw: "xyz", cpus: { 0: 1800000, 1: 1800000, 2: 1800000, 3: 1800000, 4: 2800000, 5: 2800000, 6: 2800000, 7: 3200000 },
+    bench: { big: [4, 5, 6, 7], cores: 8, gpuTg: 0, hotAt: 6, hotCpu: 7 } });
+  const R6 = await run(false, "a1");
+  ok(R6.tests.some((t) => t.r && t.r.hot) && R6.tests.some((t) => t.r && !t.r.hot && t.r.pp > 0), "tests after the big cores' cap dropped are marked throttled, earlier ones are not");
+  const sc = await p.evaluate(() => MeridianAutoTune.script(X.mesh.models[0], MeridianAutoTune.parseDetect("CPU|0|1800000|1800000\nCPU|1|3000000|3000000"), { tag: "x", s: { backend: "cpu", threads: 2 } }, 1, 45));
+  ok(!/>\s*[^|]*scaling_(max|min|setspeed)|echo [^|]*> *\S*cpufreq|governor/.test(sc) && /COOL\|/.test(sc), "the scripts only read clocks, and wait for a cool phone before a test");
+  await p.evaluate(() => { const m = X.mesh.models[0]; if (X.autotune.undo.a1) MeridianAutoTune.undo(m, function () { }); });
 
   /* 7. Stop */
   const R7 = await p.evaluate(() => new Promise((res) => {
-    const m = X.mesh.models[0], before = JSON.stringify(m.tune); window.termuxRun = function () { return new Promise((r) => setTimeout(() => r({ ok: true, out: "BENCH yes\n" }), 300)); };
+    const m = X.mesh.models[0], before = JSON.stringify(m.tune), tr = window.termuxRun; window.termuxRun = function () { return new Promise((r) => setTimeout(() => r({ ok: true, out: "BENCH yes\n" }), 300)); };
     MeridianAutoTune.start(m, true, function () { }); MeridianAutoTune.stop(function () { });
-    setTimeout(() => { const s = MeridianAutoTune.state(); res({ run: s.run, msg: s.msg, same: JSON.stringify(m.tune) === before }); }, 1200);
+    setTimeout(() => { const s = MeridianAutoTune.state(); window.termuxRun = tr; res({ run: s.run, msg: s.msg, same: JSON.stringify(m.tune) === before }); }, 1200);
   }));
   ok(!R7.run && /Stopped/.test(R7.msg) && R7.same, "Stop ends it at once, nothing changed", R7.msg);
 
   /* 8. the card */
-  const C = await p.evaluate(() => { drawerOpen = false; PhonePage.section("build"); xsheet = "phone"; paint(); return { go: !!document.getElementById("atgo"), sw: !!document.getElementById("atsweep"), card: !!document.getElementById("atcard") }; });
-  ok(C.go && C.sw && C.card, "Tweaks › Build shows Auto-tweak and Full sweep", JSON.stringify(C));
+  const C = await p.evaluate(() => { drawerOpen = false; PhonePage.section("build"); xsheet = "phone"; paint(); const sel = document.getElementById("atmodel");
+    return { go: !!document.getElementById("atgo"), sw: !!document.getElementById("atsweep"), card: !!document.getElementById("atcard"), opts: sel ? sel.options.length : 0 }; });
+  ok(C.go && C.sw && C.card && C.opts === 2, "Tweaks › Build shows a model picker with every model, Auto-tweak and All combinations", JSON.stringify(C));
   ok(!errs.length, "no page errors", errs.join(" | "));
   await b.close();
   console.log(fails ? fails + " FAILED" : "all ok"); process.exit(fails ? 1 : 0);

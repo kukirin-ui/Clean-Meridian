@@ -1,34 +1,37 @@
-/* Meridian Chat 3.0.00: Auto-tweak. Tunes the llama.cpp that is ALREADY installed for the model in focus: no rebuild, no
-   build settings touched, clocks never written (it only reads them, to mark a throttled run).
-   1. Detect: SoC (ro.soc.model, ro.hardware, ro.board.platform), cores per cluster (cpuinfo_max_freq), CPU part ids, RAM,
-      the build's devices (llama-server --list-devices) and the GPU name (vulkaninfo).
-   2. Known SoC (soc-presets.js): its preset is applied at once and checked by a confirm bench of seconds (llama-bench
-      -p 64 -n 16 -r 1, preset against the settings it replaced); a preset that is slower here is undone by itself.
-      Unknown SoC (or Full sweep): a short screen with the same tiny bench, cores per cluster with -C masks, CPU against
-      GPU when the build has one, then flash attention and ubatch on the winner; the top 3 are confirmed with -r 3.
-   3. It waits (up to 90 s) for a cool phone before measuring, marks any run where the big cores' scaling_max_freq was cut
-      as throttled (and never lets a throttled run win untested), and Stop ends it at once.
-   4. When the model has a draft (a same-family 0.8B in ~/models, found by the start script) or an MTP head, speculative
-      decoding is measured with the new settings in llama-server (specTest) and kept unless it slows writing down.
-   5. The result is written to the model's settings (Tweaks › llama.cpp) with Undo. KV cache type is never lowered (that
-      is quality), context only ever grows, to the largest that fits free RAM (llama-server --fit does the same).
-   Method from llama.cpp's llama-bench (MIT; -o jsonl, comma lists, -C masks), thread rules seen in Ollama (performance
-   cores, PR #6264) and PocketPal (src/utils/deviceCapabilities.ts); a score of 800/pp + 256/tg seconds per typical turn
-   (docs/claude_handoff_v1.md). Sources per SoC are in soc-presets.js. */
+/* Meridian Chat 3.0.00: Auto-tweak. Measures, on this phone, every sensible way to run the model the owner picks, with the
+   llama.cpp that is already installed (no rebuild; clocks are only read, never written), and shows each test as it runs.
+   1. Detect: SoC, cores per cluster (cpuinfo_max_freq) and the cap Android puts on them now (scaling_max_freq), CPU
+      features (SME2), RAM, the build's devices (llama-server --list-devices) and GPU name (vulkaninfo).
+   2. Tests, one llama-bench job each (-p 512 -n 64, -o jsonl), so every result appears on the screen at once:
+      A. placement: the owner's settings, the published setup for this SoC (soc-presets.js, as one more candidate, never
+         applied untested), CPU on each core group (fastest cluster, fastest two, ... all, PocketPal's 80% rule), GPU with
+         2 and 4 threads, CPU+GPU split.
+      B. the grid on the best 2 placements (Smart) or on every placement (All combinations): flash attention off/on,
+         ubatch 128/256/512 (64 too on Xclipse), SME2 auto/off when the CPU has SME2.
+      C. confirm: the top 3 and the owner's settings again, 3 repetitions each; only a confirmed win (3% or more) is applied.
+   3. Before each test it waits (up to 60 s) for the phone to cool to its starting temperature + 3 °C (never above 42 °C
+      when it started cooler), and marks a test throttled when the big cores' cap dropped below the cap at the start.
+   4. Score: seconds for a typical turn, 800 tokens read + 256 written (800/pp + 256/tg, docs/claude_handoff_v1.md).
+   5. The winner is written to that model's settings (Tweaks › llama.cpp) with Undo. KV cache type is never lowered;
+      context only grows, to the largest that fits free RAM.
+   Method from llama.cpp's llama-bench (MIT; -o jsonl, -C masks), thread rules seen in Ollama (performance cores, PR
+   #6264) and PocketPal (src/utils/deviceCapabilities.ts). */
 (function (W) {
   "use strict";
-  var COOL_C = 42;   /* a cold phone: 36-41 C in the public 778G / 8 Gen 2 sweep (soc-presets.js, sd778_8g2) */
-  var BENCH = "-p 64 -n 16";
+  var COOL_C = 42, COOL_MAX = 60;
+  var P_TOK = 512, N_TOK = 64, BENCH = "-p " + P_TOK + " -n " + N_TOK;
   var CTX_STEPS = [4096, 8192, 12288, 16384, 24576, 32768];
-  var ST = { run: false, stop: false, msg: "", rows: [], det: null, preset: null, log: [] };
+  var ST = fresh();
+  function fresh() { return { run: false, stop: false, msg: "", tests: [], det: null, preset: null, stage: "", cur: -1, t0: 0, best: null, modelId: "", full: false, err: "" }; }
   function store() { if (!X.autotune || typeof X.autotune !== "object") X.autotune = {}; var a = X.autotune; a.undo = a.undo || {}; a.last = a.last || {}; return a; }
   function e(t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
   /* ---------------------------------------------------------------- 1. detect */
+  var TEMP = 'T=0; for z in ${MSYS:-/sys}/class/thermal/thermal_zone*; do case "$(cat $z/type 2>/dev/null)" in *cpu*|*CPU*|*soc*|*SOC*|*big*|*mid*|*little*|*cluster*|*tsens*) v=$(cat $z/temp 2>/dev/null); [ -n "$v" ] && [ "$v" -gt "$T" ] 2>/dev/null && T=$v;; esac; done; [ "$T" -gt 1000 ] && T=$((T/1000))';
   var DETECT = [
-    "set +f",   /* llamaEnv turns globbing off; the core and thermal lists need it */
+    "set +f",
     'echo "SOC|$(getprop ro.soc.manufacturer)|$(getprop ro.soc.model)|$(getprop ro.hardware)|$(getprop ro.board.platform)|$(getprop ro.product.model)"',
-    'for c in ${MSYS:-/sys}/devices/system/cpu/cpu[0-9]*; do n=${c##*cpu}; echo "CPU|$n|$(cat $c/cpufreq/cpuinfo_max_freq 2>/dev/null)"; done',
+    'for c in ${MSYS:-/sys}/devices/system/cpu/cpu[0-9]*; do n=${c##*cpu}; echo "CPU|$n|$(cat $c/cpufreq/cpuinfo_max_freq 2>/dev/null)|$(cat $c/cpufreq/scaling_max_freq 2>/dev/null)"; done',
     "awk -F: '/^processor/{p=$2+0} /^CPU part/{gsub(/ /,\"\",$2); print \"PART|\" p \"|\" $2}' ${MPROC:-/proc}/cpuinfo 2>/dev/null",
     'grep -m1 -E "^Features" ${MPROC:-/proc}/cpuinfo | sed "s/^[^:]*: */FEAT|/"',
     'echo "MEM|$(grep MemTotal ${MPROC:-/proc}/meminfo | tr -dc 0-9)|$(grep MemAvailable ${MPROC:-/proc}/meminfo | tr -dc 0-9)"',
@@ -36,19 +39,14 @@
     'echo "BUILD|$(llama-server --version 2>&1 | grep -m1 -oE "version: [0-9]+" | tr -dc 0-9)"',
     'timeout 20 llama-server --list-devices 2>&1 | grep -E "^ +[A-Za-z]+[0-9]*: " | sed "s/^ */DEV|/"',
     'command -v vulkaninfo >/dev/null 2>&1 && vulkaninfo --summary 2>/dev/null | grep -m1 deviceName | sed "s/.*= */GPU|/"',
-    'T=0; for z in ${MSYS:-/sys}/class/thermal/thermal_zone*; do case "$(cat $z/type 2>/dev/null)" in *cpu*|*CPU*|*soc*|*SOC*|*big*|*mid*|*little*|*cluster*|*tsens*) v=$(cat $z/temp 2>/dev/null); [ -n "$v" ] && [ "$v" -gt "$T" ] 2>/dev/null && T=$v;; esac; done; echo "TEMP|$T"'
+    TEMP + '; echo "TEMP|$T"'
   ].join("\n");
-  /* the draft model the start script would use (added in Chat, or found in ~/models: chat.js draftFind) */
-  function draftProbe(m) {
-    var d = typeof draftFor === "function" ? draftFor(m) : null;
-    return 'DR=' + sq(d ? d.file : "") + '\n' + (typeof draftFind === "function" ? draftFind(m) : "") + '[ -n "$DR" ] && [ -f "$DR" ] && echo "DRAFT|$DR|$(stat -c %s "$DR" 2>/dev/null)"\n';
-  }
   function parseDetect(out) {
     var d = { soc: "", hw: "", plat: "", maker: "", model: "", cpus: [], parts: {}, feat: "", memTotal: 0, memAvail: 0, bench: false, build: 0, devs: [], gpu: "", tempC: 0 };
     String(out || "").split("\n").forEach(function (l) {
       var f = l.split("|");
       if (f[0] === "SOC") { d.maker = f[1] || ""; d.soc = f[2] || ""; d.hw = f[3] || ""; d.plat = f[4] || ""; d.model = f.slice(5).join("|"); }
-      else if (f[0] === "CPU" && /^\d+$/.test(f[1])) d.cpus.push({ id: Number(f[1]), max: Number(f[2]) || 0 });
+      else if (f[0] === "CPU" && /^\d+$/.test(f[1])) d.cpus.push({ id: Number(f[1]), max: Number(f[2]) || 0, cap: Number(f[3]) || 0 });
       else if (f[0] === "PART") d.parts[f[1]] = f[2];
       else if (f[0] === "FEAT") d.feat = f.slice(1).join("|").trim();
       else if (f[0] === "MEM") { d.memTotal = Number(f[1]) || 0; d.memAvail = Number(f[2]) || 0; }
@@ -56,31 +54,33 @@
       else if (f[0] === "BUILD") d.build = Number(f[1]) || 0;
       else if (f[0] === "DEV") d.devs.push(f.slice(1).join("|").trim());
       else if (f[0] === "GPU") d.gpu = f.slice(1).join("|").trim();
-      else if (f[0] === "DRAFT") { d.draft = f[1] || ""; d.draftBytes = Number(f[2]) || 0; }
       else if (f[0] === "TEMP") { var t = Number(f[1]) || 0; d.tempC = t > 1000 ? t / 1000 : t; }
     });
     d.cpus.sort(function (a, b) { return a.id - b.id; });
     d.hasVk = d.devs.some(function (x) { return /vulkan/i.test(x); });
     d.hasOcl = d.devs.some(function (x) { return /opencl/i.test(x); });
     d.hasGpu = d.hasVk || d.hasOcl;
+    d.sme = /\bsme2?\b/.test(d.feat);
     return d;
   }
-  /* clusters by max clock, fastest first; each with its core ids and a -C mask */
+  /* clusters by max clock, fastest first; each with its core ids */
   function clusters(d) {
     var by = {};
     (d.cpus || []).forEach(function (c) { if (c.max) (by[c.max] = by[c.max] || []).push(c.id); });
-    return Object.keys(by).map(Number).sort(function (a, b) { return b - a; }).map(function (mhz) { return { max: mhz, ids: by[mhz] }; });
+    return Object.keys(by).map(Number).sort(function (a, b) { return b - a; }).map(function (khz) { return { max: khz, ids: by[khz] }; });
   }
   function mask(ids) { var v = 0; ids.forEach(function (i) { v += Math.pow(2, i); }); return "0x" + v.toString(16).toUpperCase(); }
   function haystack(d) { return [d.soc, d.hw, d.plat, d.maker, "|", d.gpu].concat(d.devs || []).join(" ").toLowerCase(); }
   function match(d) { var L = (W.SOC_PRESETS && W.SOC_PRESETS.list) || [], h = haystack(d); for (var i = 0; i < L.length; i++) if (L[i].match.test(h)) return L[i]; return null; }
+  /* the big cores' cap now (kHz) and their hardware max; Android's performance profile can hold the cap down all the time */
+  function bigCpu(d) { var cl = clusters(d); return cl[0] ? cl[0].ids[cl[0].ids.length - 1] : 0; }
+  function capOf(d) { var id = bigCpu(d), c = (d.cpus || []).filter(function (x) { return x.id === id; })[0]; return c ? { cap: c.cap, max: c.max } : { cap: 0, max: 0 }; }
 
-  /* ---------------------------------------------------------------- 2. what a preset means on this phone */
+  /* ---------------------------------------------------------------- the published setup as a candidate */
   function val(p) { return p ? p[0] : undefined; }
-  /* the tune changes for this preset on this build; only values the source gives, the rest stays as the owner had it */
   function resolve(p, d) {
-    var c = {}, why = [], gpuOk = d.hasGpu || !d.devs.length;   /* no device list (older build): let the confirm bench tell */
-    if (!p) return { set: c, why: why };
+    var c = {}, why = [], gpuOk = d.hasGpu || !d.devs.length;
+    if (!p) return { set: c, why: why, env: {} };
     var be = val(p.backend);
     if (be === "opencl") {
       if (d.hasOcl) { c.backend = "gpu"; why.push("OpenCL in this build"); }
@@ -96,12 +96,10 @@
     if (val(src.cpumask)) { c.cpumask = val(src.cpumask).toLowerCase(); c.cores = ""; }
     if (val(p.ub) && (!p.ubUntil || (d.build && d.build < p.ubUntil))) c.ub = val(p.ub);
     if (val(p.fa) && !(c.backend === "cpu" && p.cpu)) c.fa = val(p.fa);
-    if (val(p.ctk) === "f16") c.ctk = "f16";   /* f16 is the full-quality cache; a preset never lowers it */
+    if (val(p.ctk) === "f16") c.ctk = "f16";
     var env = {}; Object.keys(p.env || {}).forEach(function (k) { env[k] = val(p.env[k]); });
     return { set: c, env: env, why: why };
   }
-  /* the largest context that fits free RAM with room to spare (Fit's own "Fits" rule, 85%), up to what the model was
-     trained for; never smaller than the owner's */
   function fitCtx(m, d, tu) {
     if (typeof fitEstimate !== "function" || !d.memAvail) return 0;
     var avail = d.memAvail * 1024, cap = (m.meta && m.meta.trainCtx) || 32768, best = 0;
@@ -110,92 +108,99 @@
   }
 
   /* ---------------------------------------------------------------- llama-bench */
-  /* one candidate -> llama-bench arguments (the same flags the server gets from Tweaks) */
+  function layers(m) { return (m.meta && m.meta.layers) || 32; }
+  function nglOf(m, s) { return s.backend === "cpu" ? 0 : s.backend === "hybrid" ? (Number(s.ngl) > 0 && Number(s.ngl) < layers(m) ? Number(s.ngl) : Math.max(1, Math.floor(layers(m) / 2))) : Number(s.ngl) > 0 ? Number(s.ngl) : 99; }
+  /* Chat's taskset core list ("6-8", "4,5,6") as a -C mask, so "your settings now" is measured on the same cores */
+  function coresMask(c) {
+    var ids = []; String(c || "").split(",").forEach(function (p) { var r = p.trim().match(/^(\d+)(?:-(\d+))?$/); if (!r) return; for (var i = Number(r[1]); i <= Number(r[2] || r[1]); i++) ids.push(i); });
+    return ids.length ? mask(ids) : "";
+  }
   function args(m, s) {
-    var ngl = s.backend === "cpu" ? 0 : s.backend === "hybrid" ? (Number(s.ngl) > 0 && Number(s.ngl) < 99 ? Number(s.ngl) : Math.max(1, Math.floor(((m.meta && m.meta.layers) || 32) / 2))) : (s.ngl === undefined || s.ngl === "" ? 99 : Number(s.ngl));
-    var a = ["-ngl " + ngl, "-t " + (s.threads || 4)];
+    var a = ["-ngl " + nglOf(m, s), "-t " + (s.threads || 4)];
     if (/^0x[0-9a-f]+$/i.test(s.cpumask || "")) a.push("-C " + s.cpumask);
     if (/^\d+$/.test(String(s.ub || ""))) a.push("-ub " + s.ub);
     var q = s.ctk && s.ctk !== "f16";
     if (q) a.push("-fa 1 -ctk " + s.ctk + " -ctv " + s.ctk); else if (s.fa === "on") a.push("-fa 1"); else if (s.fa === "off") a.push("-fa 0");
     return a.join(" ");
   }
-  /* throttle check after each run: big cores' scaling_max_freq below their hardware max = the kernel cut them (read only) */
-  function heat(d, tag) {
-    var cl = clusters(d), top = cl[0] && cl[0].ids[cl[0].ids.length - 1];
-    var cpu = top == null ? 0 : top;
-    return 'echo "HEAT|' + tag + '|$(cat ${MSYS:-/sys}/devices/system/cpu/cpu' + cpu + '/cpufreq/scaling_max_freq 2>/dev/null)|$(cat ${MSYS:-/sys}/devices/system/cpu/cpu' + cpu + '/cpufreq/cpuinfo_max_freq 2>/dev/null)"\n';
-  }
-  var COOL = 'set +f; i=0; while [ $i -lt 18 ]; do T=0; for z in ${MSYS:-/sys}/class/thermal/thermal_zone*; do case "$(cat $z/type 2>/dev/null)" in *cpu*|*CPU*|*soc*|*SOC*|*big*|*mid*|*little*|*cluster*|*tsens*) v=$(cat $z/temp 2>/dev/null); [ -n "$v" ] && [ "$v" -gt "$T" ] 2>/dev/null && T=$v;; esac; done; [ "$T" -gt 1000 ] && T=$((T/1000)); [ "$T" -le ' + COOL_C + ' ] && break; i=$((i+1)); sleep 5; done; echo "COOL|$T|$((i*5))"\n';
-  /* jobs: [{tag, s (one candidate) | list (llama-bench comma args)}] */
-  function script(m, d, jobs, reps, env, cool) {
+  function smeLine(s) { return s.sme === "off" ? "export GGML_KLEIDIAI_SME=0\n" : s.sme === "auto" ? "unset GGML_KLEIDIAI_SME\n" : /^[1-8]$/.test(String(s.sme || "")) ? "export GGML_KLEIDIAI_SME=" + s.sme + "\n" : ""; }
+  /* one test = one job: cool down, run, report time, cap and errors */
+  function script(m, d, t, reps, coolTo) {
     var L = 'F=' + sq(meshPath(m.file)) + '\n[ -f "$F" ] || { echo "MISSING $F"; exit 3; }\n' + llamaEnv(meshTuneFor(m))
-      + 'command -v llama-bench >/dev/null 2>&1 || { echo "NOBENCH"; exit 4; }\npkill -x llama-server; sleep 1\n';
-    Object.keys(env || {}).forEach(function (k) { if (/^[A-Z0-9_]+$/.test(k) && /^[\w.-]*$/.test(String(env[k]))) L += "export " + k + "=" + env[k] + "\n"; });
-    if (cool) L += COOL;
-    jobs.forEach(function (j) {
-      L += 'echo "TAG|' + j.tag + '"\ntimeout 300 llama-bench -m "$F" ' + (j.raw || args(m, j.s)) + " " + BENCH + " -r " + (reps || 1) + ' -o jsonl 2>/dev/null | grep "^{"\n' + heat(d, j.tag);
-    });
-    return L + "echo AT_END\n";
+      + 'command -v llama-bench >/dev/null 2>&1 || { echo "NOBENCH"; exit 4; }\npkill -x llama-server; pkill -x llama-bench\n';
+    Object.keys(t.env || {}).forEach(function (k) { if (/^[A-Z0-9_]+$/.test(k) && /^[\w.-]*$/.test(String(t.env[k]))) L += "export " + k + "=" + t.env[k] + "\n"; });
+    L += smeLine(t.s);
+    if (coolTo) L += 'set +f; i=0; while [ $i -lt ' + (COOL_MAX / 5) + ' ]; do ' + TEMP + '; [ "$T" -le ' + Math.round(coolTo) + ' ] && break; i=$((i+1)); sleep 5; done; echo "COOL|$T|$((i*5))"\n';
+    L += 'E=$HOME/.meridian/autotune.err; mkdir -p $HOME/.meridian; S=$(date +%s)\n'
+      + 'timeout 300 llama-bench -m "$F" ' + args(m, t.s) + " " + BENCH + " -r " + (reps || 1) + ' -o jsonl 2>"$E" | grep "^{"\n'
+      + 'echo "TIME|$(( $(date +%s) - S ))"\n'
+      + 'echo "CAP|$(cat ${MSYS:-/sys}/devices/system/cpu/cpu' + bigCpu(d) + '/cpufreq/scaling_max_freq 2>/dev/null)"\n'
+      + 'grep -iE "error|fail|abort|unable|not supported|out of memory" "$E" | tail -n 2 | sed "s/^/ERR|/"\necho AT_END\n';
+    return L;
   }
-  /* jsonl -> one row per tested setting, prompt and generation speed side by side */
-  function parseBench(out) {
-    var rows = {}, order = [], tag = "", hot = {};
+  function parseOne(out) {
+    var r = { pp: 0, tg: 0, secs: 0, cap: 0, cool: null, err: "" };
     String(out || "").split("\n").forEach(function (l) {
-      if (/^TAG\|/.test(l)) { tag = l.slice(4).trim(); return; }
-      var h = l.match(/^HEAT\|([^|]*)\|(\d*)\|(\d*)/); if (h) { if (Number(h[2]) && Number(h[3]) && Number(h[2]) < Number(h[3]) * 0.97) hot[h[1]] = true; return; }
-      if (l.charAt(0) !== "{") return;
-      var o; try { o = JSON.parse(l); } catch (x) { return; }
-      var k = [tag, o.n_threads, o.cpu_mask, o.n_gpu_layers, o.n_ubatch, o.flash_attn, o.type_k].join("~");
-      var r = rows[k]; if (!r) { r = rows[k] = { tag: tag, t: o.n_threads, mask: o.cpu_mask, ngl: o.n_gpu_layers, ub: o.n_ubatch, fa: o.flash_attn, ctk: o.type_k, pp: 0, tg: 0 }; order.push(k); }
-      if (o.n_prompt > 0 && !o.n_gen) r.pp = Number(o.avg_ts) || 0; else if (o.n_gen > 0) r.tg = Number(o.avg_ts) || 0;
+      if (l.charAt(0) === "{") { var o; try { o = JSON.parse(l); } catch (x) { return; } if (o.n_prompt > 0 && !o.n_gen) r.pp = Number(o.avg_ts) || 0; else if (o.n_gen > 0) r.tg = Number(o.avg_ts) || 0; return; }
+      var f = l.split("|");
+      if (f[0] === "TIME") r.secs = Number(f[1]) || 0;
+      else if (f[0] === "CAP") r.cap = Number(f[1]) || 0;
+      else if (f[0] === "COOL") r.cool = { t: Number(f[1]) || 0, waited: Number(f[2]) || 0 };
+      else if (f[0] === "ERR") r.err = (r.err ? r.err + " " : "") + f.slice(1).join("|").trim();
+      else if (/^MISSING/.test(l)) r.err = "the model file was not found";
+      else if (/^NOBENCH/.test(l)) r.err = "llama-bench is not installed";
     });
-    return order.map(function (k) { var r = rows[k]; r.hot = !!hot[r.tag]; r.score = score(r); return r; }).filter(function (r) { return r.pp > 0 && r.tg > 0; });
+    if (!(r.pp > 0 && r.tg > 0) && !r.err) r.err = "no result (the setup did not run on this build)";
+    return r;
   }
-  function score(r) { return r.pp > 0 && r.tg > 0 ? 800 / r.pp + 256 / r.tg : Infinity; }
-  function faOf(v) { return v === true || v === 1 || v === "1" || v === "on" ? "on" : v === false || v === 0 || v === "0" || v === "off" ? "off" : "auto"; }
+  function score(r) { return r && r.pp > 0 && r.tg > 0 ? 800 / r.pp + 256 / r.tg : Infinity; }
 
-  /* ---------------------------------------------------------------- the short sweep's candidates */
-  function sweepJobs(m, d, tu) {
-    var cl = clusters(d), J = [], seen = {};
-    var add = function (tag, s) { var a = args(m, s); if (seen[a]) return; seen[a] = 1; J.push({ tag: tag, s: s }); };
-    var sets = [];
-    if (cl.length) {
-      var top = cl[0].ids.length >= 2 || cl.length < 2 ? cl[0].ids : cl[0].ids.concat(cl[1].ids);
-      sets.push(top);
-      if (cl.length >= 2) sets.push(cl[0].ids.concat(cl[1].ids));
-      if (cl.length >= 3) sets.push(cl.slice(0, cl.length - 1).reduce(function (a, c) { return a.concat(c.ids); }, []));
-    }
-    var n = (d.cpus || []).length || 8;
-    sets.forEach(function (ids, i) { ids = ids.slice().sort(function (a, b) { return a - b; }); add("cpu" + i, { backend: "cpu", threads: ids.length, cpumask: mask(ids), ub: tu.ub, ctk: tu.ctk }); });
-    add("cpuall", { backend: "cpu", threads: n > 4 ? Math.floor(n * 0.8) : n, ub: tu.ub, ctk: tu.ctk });   /* PocketPal's rule */
+  /* ---------------------------------------------------------------- the tests */
+  function groups(d) {
+    var cl = clusters(d), G = [], seen = {}, n = (d.cpus || []).length || 8;
+    var add = function (name, ids, threads, unmasked) { ids = ids.slice().sort(function (a, b) { return a - b; }); var k = unmasked ? "u" + threads : mask(ids); if (seen[k] || threads < 2) return; seen[k] = 1; G.push({ name: name, ids: ids, threads: threads, mask: unmasked ? "" : mask(ids) }); };
+    var acc = [];
+    cl.forEach(function (c, i) { acc = acc.concat(c.ids); if (i < cl.length - 1 || cl.length === 1) add(i === 0 ? "fastest cluster" : "fastest " + (i + 1) + " clusters", acc, acc.length); });
+    cl.forEach(function (c, i) { if (i > 0 && i < cl.length - 1 && c.ids.length >= 2) add("cluster " + (i + 1) + " only", c.ids, c.ids.length); });
+    if (n) add("all cores", (d.cpus || []).map(function (c) { return c.id; }), n, true);
+    if (n > 4) add("80% of cores (PocketPal)", [], Math.floor(n * 0.8), true);
+    return G;
+  }
+  function ubs(d) { var u = [128, 256, 512]; if (/xclipse/i.test(d.gpu + " " + d.devs.join(" "))) u.unshift(64); return u; }
+  function placements(m, d, tu, base) {
+    var P = [], G = groups(d), big = G[0];
+    var keep = { ub: tu.ub, ctk: tu.ctk, fa: tu.fa };
+    P.push({ tag: "now", label: "Your settings now", s: Object.assign({}, base) });
+    var pr = ST.preset ? resolve(ST.preset, d) : null;
+    if (pr && Object.keys(pr.set).length) P.push({ tag: "pub", label: "Published for " + ST.preset.name, s: Object.assign({}, base, pr.set), env: pr.env });
+    G.forEach(function (g, i) { P.push({ tag: "cpu" + i, label: "CPU · " + g.name, s: Object.assign({ backend: "cpu", threads: g.threads, cpumask: g.mask }, keep) }); });
     if (d.hasGpu || !d.devs.length) {
-      var g = sets[0] ? sets[0].slice().sort(function (a, b) { return a - b; }) : null;
-      add("gpu", { backend: "gpu", ngl: 99, threads: g ? g.length : 4, cpumask: g ? mask(g) : "", ub: tu.ub, ctk: tu.ctk });
-      add("hyb", { backend: "hybrid", threads: g ? g.length : 4, cpumask: g ? mask(g) : "", ub: tu.ub, ctk: tu.ctk });
+      var gm = big ? big.mask : "", gt = big ? Math.min(4, big.threads) : 4;
+      P.push({ tag: "gpu4", label: "GPU · all layers · " + gt + " threads", s: Object.assign({ backend: "gpu", threads: gt, cpumask: gm }, keep) });
+      if (gt > 2) P.push({ tag: "gpu2", label: "GPU · all layers · 2 threads", s: Object.assign({ backend: "gpu", threads: 2, cpumask: gm }, keep) });
+      if (big) P.push({ tag: "hyb", label: "CPU+GPU · half the layers on the GPU", s: Object.assign({ backend: "hybrid", threads: big.threads, cpumask: big.mask }, keep) });
     }
+    return P;
+  }
+  function grid(m, d, p) {
+    var J = [], fas = p.s.ctk && p.s.ctk !== "f16" ? ["on"] : ["off", "on"], smes = d.sme && p.s.backend !== "gpu" ? ["auto", "off"] : [""];
+    fas.forEach(function (fa) { ubs(d).forEach(function (ub) { smes.forEach(function (sm) {
+      J.push({ tag: p.tag + "-" + fa + ub + (sm ? "-sme" + sm : ""), label: p.label.replace(/^Your settings now$/, "Your placement") + " · FA " + fa + " · ub " + ub + (sm ? " · SME2 " + sm : ""), s: Object.assign({}, p.s, { fa: fa, ub: ub, sme: sm }), env: p.env });
+    }); }); });
     return J;
   }
-  /* stage 2 on the winner: flash attention on/off, ubatch (64 only on Xclipse, see soc-presets.js) */
-  function fineJobs(m, d, w) {
-    var J = [], ubs = [128, 256, 512]; if (/xclipse/i.test(d.gpu + " " + d.devs.join(" "))) ubs.unshift(64);
-    ["off", "on"].forEach(function (fa) { ubs.forEach(function (ub) { J.push({ tag: "f" + fa + ub, s: Object.assign({}, w, { fa: fa, ub: ub }) }); }); });
-    return J;
-  }
-  function rowToSet(r, base) {
-    var s = Object.assign({}, base);
-    s.threads = r.t; if (r.mask && r.mask !== "0x0") s.cpumask = String(r.mask).toLowerCase();
-    if (Number(r.ngl) === 0) s.backend = "cpu"; else s.ngl = r.ngl;
-    s.ub = r.ub; s.fa = faOf(r.fa);
-    return s;
-  }
+  function key(m, t) { return args(m, t.s) + "|" + (t.s.sme || "") + "|" + JSON.stringify(t.env || {}); }
 
   /* ---------------------------------------------------------------- run */
-  function say(msg, repaint) { ST.msg = msg; ST.log.push(msg); if (repaint) repaint(); }
+  function say(msg, repaint) { ST.msg = msg; if (repaint) repaint(); }
   function job(sc, polls) { return termuxRun((typeof wakeWrite === "function" ? wakeWrite() : "") + sc, polls || 1200); }
-  function stopped(repaint) { if (!ST.stop) return false; ST.run = false; say("Stopped. Nothing was changed by this run.", repaint); return true; }
-  function cur(m) { var t = meshTuneFor(m); return { backend: t.backend, ngl: t.ngl, threads: t.threads, cpumask: t.adv.cpumask || "", ub: t.ub, fa: t.fa, ctk: t.ctk }; }
-  function keep(m) { var a = store(); a.undo[m.id] = { tune: JSON.parse(JSON.stringify(m.tune || {})), env: JSON.parse(JSON.stringify((X.build && X.build.env) || {})), at: Date.now() }; }
+  function stopped(repaint) { if (!ST.stop) return false; ST.run = false; ST.cur = -1; say("Stopped. Nothing was changed by this run.", repaint); return true; }
+  function cur(m) {
+    var t = meshTuneFor(m), ngl = typeof meshNgl === "function" ? Number(meshNgl(m, t)) : (t.backend === "cpu" ? 0 : 99);
+    var be = ngl === 0 ? "cpu" : ngl >= layers(m) ? "gpu" : "hybrid";
+    return { backend: be, ngl: ngl, threads: t.threads, cpumask: (t.adv && t.adv.cpumask) || coresMask(t.cores), ub: t.ub, fa: t.fa, ctk: t.ctk, sme: t.sme && t.sme !== "auto" ? t.sme : "" };
+  }
+  function keepUndo(m) { var a = store(); a.undo[m.id] = { tune: JSON.parse(JSON.stringify(m.tune || {})), env: JSON.parse(JSON.stringify((X.build && X.build.env) || {})), at: Date.now() }; }
   function write(m, set, env) {
     m.tune = Object.assign({}, m.tune || {}); Object.keys(set).forEach(function (k) { m.tune[k] = set[k] === undefined || set[k] === null ? "" : String(set[k]); });
     var ch = Object.keys(env || {}).length;
@@ -214,121 +219,149 @@
     setTimeout(function () { termuxRun("pkill -x llama-bench; pkill -x llama-server; echo OK", 20); }, 600);
     say("Stopping…", repaint);
   }
-  function label(s) { return (s.backend === "cpu" ? "CPU" : s.backend === "hybrid" ? "CPU+GPU" + (s.ngl ? " ngl " + s.ngl : "") : "GPU ngl " + (s.ngl || 99)) + " · " + s.threads + " threads" + (s.cpumask ? " · -C " + s.cpumask : "") + (s.ub ? " · ub " + s.ub : "") + (s.fa && s.fa !== "auto" ? " · FA " + s.fa : ""); }
-  function finish(m, d, best, base, how, repaint) {
-    var set = { backend: best.backend, threads: best.threads, cpumask: best.cpumask || "", ub: best.ub || "", fa: best.fa || "auto" };
-    if (best.backend !== "cpu" && best.ngl !== undefined) set.ngl = best.ngl;
-    if (set.cpumask) set.cores = "";
-    var cx = fitCtx(m, d, meshTuneFor(m)); if (cx) set.ctx = cx;
-    keep(m); write(m, set, best.env);
-    store().last[m.id] = { at: Date.now(), how: how, label: label(best), pp: best.pp, tg: best.tg, base: base ? { pp: base.pp, tg: base.tg } : null, hot: !!best.hot, ctx: cx || 0 };
-    saveX();
-    var done = "Applied to " + m.name + ": " + label(best) + (cx ? " · context " + cx : "") + ".";
-    var t0 = meshTuneFor(m), spOn = !(t0.adv.spec === "off");
-    if (!spOn || ST.stop || !(d.draft || m.mtp > 0 || (m.meta && m.meta.nextn > 0)) || typeof specTest !== "function") { ST.run = false; say(done + " Undo puts the earlier settings back. Load the model again to use it.", repaint); return; }
-    specCheck(m, d, done, repaint);
-  }
-  /* speculative decoding with the new settings, measured in llama-server itself (llama-bench cannot draft): the same prompt
-     with and without (Chat's Speed test, specTest). On by default; kept only when it does not slow writing down here (Qwen3.5
-     drafts are known to be slower on some builds, llama.cpp issue #32776). The change is part of the same Undo. */
-  function specCheck(m, d, done, repaint) {
-    say(done + " Now checking speculative decoding" + (d.draft ? " with the draft model " + String(d.draft).replace(/^.*\//, "") : "") + " (about a minute)…", repaint);
-    return specTest(m).then(function (ok) {
-      ST.run = false;
-      if (ST.stop) { say(done + " Speculative decoding check stopped; it stays as it was.", repaint); return; }
-      var t = m.specTest, x = ok && t && t.on && t.off && t.off.tps ? t.on.tps / t.off.tps : 0, last = store().last[m.id] || {};
-      if (!ok || !x) { say(done + " The speculative decoding check did not finish, so it stays on. Undo puts the earlier settings back.", repaint); return; }
-      last.spec = { on: t.on.tps, off: t.off.tps, how: t.on.how, kept: x >= 0.97 };
-      if (x < 0.97) { m.tune = Object.assign({}, m.tune, { spec: "off" }); }
-      saveX();
-      say(done + " " + specVerdict(t).replace(/: Off is recommended \(Method, Off\)\./, ".") + (x < 0.97 ? " Turned off for this model." : " Kept on.") + " Undo puts the earlier settings back. Load the model again to use it.", repaint);
-    });
+  function label(s) { return (s.backend === "cpu" ? "CPU" : s.backend === "hybrid" ? "CPU+GPU" : "GPU all layers") + " · " + s.threads + " threads" + (s.cpumask ? " · cores " + s.cpumask : "") + (s.ub ? " · ub " + s.ub : "") + (s.fa && s.fa !== "auto" ? " · FA " + s.fa : "") + (s.sme === "off" ? " · SME2 off" : ""); }
+  function models() { return (typeof meshModels === "function" ? meshModels() : []).filter(function (m) { return m && m.file && !m.missing; }); }
+  function picked(def) { var id = ST.modelId || store().pick, L = models(); return L.filter(function (m) { return m.id === id; })[0] || def || L[0] || null; }
+  function rank(list) { return list.filter(function (t) { return t.r && score(t.r) < Infinity; }).sort(function (a, b) { return (a.r.hot - b.r.hot) || (score(a.r) - score(b.r)); }); }
+  function markBest() { var r = rank(ST.tests.filter(function (t) { return t.stage !== "C"; })); ST.best = r[0] || null; }
+
+  /* run tests[i..] one by one, painting after each */
+  function runAll(m, d, list, reps, repaint) {
+    var i = 0;
+    var next = function () {
+      if (stopped(repaint)) return Promise.resolve(false);
+      if (i >= list.length) return Promise.resolve(true);
+      var t = list[i++]; ST.cur = ST.tests.indexOf(t); t.state = "run"; t.at = Date.now(); if (repaint) repaint();
+      return job(script(m, d, t, reps, ST.coolTo), 1200).then(function (res) {
+        if (ST.stop) return next();
+        var r = parseOne(res.out); if (!res.ok && !r.err) r.err = String(res.out || "Termux did not answer").slice(0, 160);
+        r.hot = !!(ST.cap0 && r.cap && r.cap < ST.cap0 * 0.97); r.reps = reps;
+        t.r = r; t.state = r.err && !(r.pp > 0) ? "fail" : "done"; ST.cur = -1;
+        if (!r.err || r.pp > 0) { ST.done.push(r.secs || 0); }
+        markBest(); if (repaint) repaint();
+        return next();
+      });
+    };
+    return next();
   }
   function start(m, full, repaint) {
     if (ST.run) return;
     if (typeof busy !== "undefined" && busy) { toast("Wait for the answer to finish"); return; }
-    ST = { run: true, stop: false, msg: "", rows: [], det: null, preset: null, log: [] };
+    m = m || picked(); if (!m) { toast("Add a model in Models first"); return; }
+    ST = fresh(); ST.run = true; ST.full = !!full; ST.modelId = m.id; ST.done = [];
     if (typeof X.mesh === "object") X.mesh.loaded = ""; if (typeof rolesDown === "function") rolesDown(); saveX();
     say("Reading this phone…", repaint);
-    job(llamaEnv(meshTuneFor(m)) + DETECT + "\n" + draftProbe(m), 120).then(function (r) {
+    job(llamaEnv(meshTuneFor(m)) + DETECT + "\n", 120).then(function (r) {
       if (stopped(repaint)) return;
       var d = ST.det = parseDetect(r.out);
-      if (d.draft) { m.draftSeen = { file: d.draft, bytes: d.draftBytes || 0 }; saveX(); }   /* Fit counts its memory */
       if (!d.bench) { ST.run = false; say("llama-bench is not installed with this llama.cpp. In Termux: pkg install llama-cpp (or build it in Tweaks › Build).", repaint); return; }
-      var p = full ? null : match(d); ST.preset = p;
-      var base = cur(m);
-      if (p) {
-        var rs = resolve(p, d), pre = Object.assign({}, base, rs.set);
-        if (!Object.keys(rs.set).length) { say((p.name) + ": no public numbers to start from, so this runs the short sweep.", repaint); return sweep(m, d, base, repaint); }
-        say(p.name + ": checking its preset against your settings (seconds)…" + (rs.why.length ? " " + rs.why.join("; ") + "." : ""), repaint);
-        return job(script(m, d, [{ tag: "now", s: base }, { tag: "preset", s: pre }], 1, rs.env, true), 900).then(function (r2) {
-          if (stopped(repaint)) return;
-          var rows = ST.rows = parseBench(r2.out), a = rows.filter(function (x) { return x.tag === "now"; })[0], b = rows.filter(function (x) { return x.tag === "preset"; })[0];
-          if (!b) { ST.run = false; say("The preset did not run on this build" + (a ? "" : " (nor did the current settings)") + ": nothing changed. Try Full sweep.", repaint); return; }
-          if (a && b.score > a.score * 1.03) { ST.run = false; say(p.name + " preset is slower here than your settings (" + b.tg.toFixed(1) + " vs " + a.tg.toFixed(1) + " t/s writing): kept yours. Full sweep looks wider.", repaint); return; }
-          pre.pp = b.pp; pre.tg = b.tg; pre.hot = b.hot; pre.env = rs.env;
-          finish(m, d, pre, a, "preset " + p.id, repaint);
-        });
-      }
-      say("This phone (" + (d.soc || d.hw || "unknown SoC") + ") has no preset: short sweep, a few minutes at most…", repaint);
-      return sweep(m, d, base, repaint);
-    });
-  }
-  function sweep(m, d, base, repaint) {
-    var tu = meshTuneFor(m), J = sweepJobs(m, d, tu);
-    say("Screening " + J.length + " ways to run (cores, CPU or GPU)…", repaint);
-    return job(script(m, d, [{ tag: "now", s: base }].concat(J), 1, {}, true), 2400).then(function (r) {
-      if (stopped(repaint)) return;
-      var rows = ST.rows = parseBench(r.out); if (!rows.length) { ST.run = false; say("No run finished, nothing changed." + (/MISSING/.test(r.out) ? " The model file was not found." : ""), repaint); return; }
-      var now = rows.filter(function (x) { return x.tag === "now"; })[0];
-      var w0 = rows.filter(function (x) { return x.tag !== "now"; }).sort(function (a, b) { return a.score - b.score; })[0] || now;
-      var wj = J.filter(function (j) { return j.tag === w0.tag; })[0], w = wj ? wj.s : base;
-      var F = fineJobs(m, d, w);
-      say("Best so far: " + label(w) + ". Now flash attention and batch size…", repaint);
-      return job(script(m, d, F, 1, {}, false), 2400).then(function (r2) {
-        if (stopped(repaint)) return;
-        var fine = parseBench(r2.out), all = rows.concat(fine).filter(function (x) { return x.tag !== "now"; });
-        var top = all.slice().sort(function (a, b) { return a.score - b.score; }).slice(0, 3);
-        var sets = top.map(function (x) { var j = J.concat(F).filter(function (y) { return y.tag === x.tag; })[0]; return rowToSet(x, j ? j.s : w); });
-        say("Confirming the top " + sets.length + " (3 runs each)…", repaint);
-        return job(script(m, d, sets.map(function (s, i) { return { tag: "c" + i, s: s }; }).concat(now ? [{ tag: "now", s: base }] : []), 3, {}, true), 2400).then(function (r3) {
-          if (stopped(repaint)) return;
-          var conf = parseBench(r3.out); ST.rows = rows.concat(fine, conf);
-          var cool = conf.filter(function (x) { return /^c/.test(x.tag) && !x.hot; }), pool = cool.length ? cool : conf.filter(function (x) { return /^c/.test(x.tag); });
-          var best = pool.sort(function (a, b) { return a.score - b.score; })[0], nowC = conf.filter(function (x) { return x.tag === "now"; })[0] || now;
-          if (!best) { ST.run = false; say("The confirm runs did not finish: nothing changed.", repaint); return; }
-          if (nowC && best.score > nowC.score * 0.97) { ST.run = false; say("Your settings are already as fast as anything tried (" + nowC.tg.toFixed(1) + " t/s writing): kept them.", repaint); return; }
-          var s = sets[Number(best.tag.slice(1))]; s.pp = best.pp; s.tg = best.tg; s.hot = best.hot;
-          finish(m, d, s, nowC, "sweep", repaint);
+      var c = capOf(d); ST.cap0 = c.cap || c.max; ST.coolTo = Math.max(COOL_C, Math.round(d.tempC || 0) + 3);
+      ST.preset = match(d);
+      var tu = meshTuneFor(m), base = cur(m), A = placements(m, d, tu, base), seen = {};
+      A = A.filter(function (t) { var k = key(m, t); if (seen[k]) return false; seen[k] = 1; return true; });
+      A.forEach(function (t) { t.stage = "A"; });
+      ST.tests = A.slice(); ST.seen = seen;
+      ST.stage = "A"; say("Step 1 of 3: where to run it (" + A.length + " tests)…", repaint);
+      return runAll(m, d, A, 1, repaint).then(function (go) {
+        if (!go) return;
+        var okA = rank(A); if (!okA.length) { ST.run = false; say("No setup ran on this phone, nothing changed." + firstErr(A), repaint); return; }
+        var on = full ? okA : okA.slice(0, 2), B = [];
+        on.forEach(function (p) { grid(m, d, p).forEach(function (t) { var k = key(m, t); if (seen[k]) return; seen[k] = 1; t.stage = "B"; B.push(t); }); });
+        ST.tests = ST.tests.concat(B); ST.stage = "B";
+        say("Step 2 of 3: flash attention, batch size" + (d.sme ? ", SME2" : "") + " on " + (full ? "every working placement" : "the best " + on.length) + " (" + B.length + " tests)…", repaint);
+        return runAll(m, d, B, 1, repaint).then(function (go2) {
+          if (!go2) return;
+          var top = rank(A.concat(B)).filter(function (t) { return t.tag !== "now"; }).slice(0, 3);
+          var nowA = A[0];
+          var C = top.map(function (t, i) { return { tag: "c" + i, label: "Confirm: " + t.label, s: t.s, env: t.env, stage: "C", from: t }; });
+          C.push({ tag: "cnow", label: "Confirm: your settings now", s: nowA.s, env: nowA.env, stage: "C", from: nowA });
+          ST.tests = ST.tests.concat(C); ST.stage = "C";
+          say("Step 3 of 3: confirming the top " + top.length + " and your settings, 3 runs each…", repaint);
+          return runAll(m, d, C, 3, repaint).then(function (go3) {
+            if (!go3) return;
+            decide(m, d, C, repaint);
+          });
         });
       });
     });
   }
+  function firstErr(L) { var t = L.filter(function (x) { return x.r && x.r.err; })[0]; return t ? " First error: " + t.r.err : ""; }
+  function decide(m, d, C, repaint) {
+    ST.cur = -1;
+    var nowC = C.filter(function (t) { return t.tag === "cnow"; })[0], cand = rank(C.filter(function (t) { return t.tag !== "cnow"; }));
+    var best = cand[0];
+    if (!best) { ST.run = false; say("The confirm runs did not finish: nothing changed." + firstErr(C), repaint); return; }
+    ST.best = best;
+    var nb = nowC && nowC.r && score(nowC.r) < Infinity ? nowC.r : null;
+    if (nb && score(best.r) > score(nb) * 0.97) {
+      ST.run = false;
+      say("Your settings are already as fast as anything tried: " + nb.tg.toFixed(1) + " t/s writing, " + Math.round(nb.pp) + " t/s reading (best other: " + best.r.tg.toFixed(1) + " / " + Math.round(best.r.pp) + "). Kept them.", repaint); return;
+    }
+    var s = best.s, set = { backend: s.backend, threads: s.threads, cpumask: s.cpumask || "", ub: s.ub || "", fa: s.fa || "auto" };
+    if (s.backend === "hybrid") set.ngl = nglOf(m, s); else if (s.backend === "gpu") set.ngl = 99;
+    if (s.sme) set.sme = s.sme;
+    if (set.cpumask) set.cores = "";
+    var cx = fitCtx(m, d, meshTuneFor(m)); if (cx) set.ctx = cx;
+    keepUndo(m); write(m, set, best.env);
+    var gain = nb ? Math.round((score(nb) / score(best.r) - 1) * 100) : 0;
+    store().last[m.id] = { at: Date.now(), label: label(s), pp: best.r.pp, tg: best.r.tg, base: nb ? { pp: nb.pp, tg: nb.tg } : null, hot: !!best.r.hot, ctx: cx || 0, tests: ST.tests.length, full: ST.full };
+    saveX(); ST.run = false;
+    say("Applied to " + m.name + ": " + label(s) + (cx ? " · context " + cx : "") + ". " + best.r.tg.toFixed(1) + " t/s writing, " + Math.round(best.r.pp) + " t/s reading"
+      + (nb ? " (was " + nb.tg.toFixed(1) + " / " + Math.round(nb.pp) + ", a typical turn " + gain + "% faster)" : "") + ". Undo puts the earlier settings back. Load the model again to use it.", repaint);
+  }
 
   /* ---------------------------------------------------------------- the card on Tweaks › Build */
-  function card(m) {
-    var h = '<div class="x-card" id="atcard"><div class="x-cardh"><b>Auto-tweak</b><span>no rebuild · a few minutes</span></div>'
-      + '<p class="x-muted">Finds the fastest way to run ' + (m ? "<b>" + e(m.name) + "</b>" : "the model in focus") + ' on the llama.cpp already installed: CPU or GPU, which cores, threads, batch and flash attention, and the largest context that fits. Known phones start from published numbers and need only seconds. Clocks are never changed; KV cache quality is never lowered.</p>';
-    if (!m) return h + '<p class="pg-note">Tick a model in Models first.</p></div>';
-    var a = store(), last = a.last[m.id], d = ST.det;
-    if (d) h += '<p class="x-muted">This phone: ' + e([d.model, d.soc || d.hw, d.gpu].filter(Boolean).join(" · ")) + (ST.preset ? ' · preset <b>' + e(ST.preset.name) + '</b>' : "") + (d.tempC ? " · " + Math.round(d.tempC) + " °C" : "") + '</p>';
-    if (ST.preset) h += '<p class="x-muted">' + e(ST.preset.note || "") + '</p>';
+  function eta() {
+    var left = ST.tests.filter(function (t) { return !t.r; }), avg = ST.done && ST.done.length ? ST.done.reduce(function (a, b) { return a + b; }, 0) / ST.done.length : 25;
+    var s = left.reduce(function (a, t) { return a + avg * (t.stage === "C" ? 3 : 1); }, 0);
+    return s < 90 ? Math.round(s) + " s" : Math.round(s / 60) + " min";
+  }
+  function ghz(k) { return (k / 1e6).toFixed(2); }
+  function card(def) {
+    var m = picked(def), L = models();
+    var h = '<div class="x-card" id="atcard"><div class="x-cardh"><b>Auto-tweak</b><span>real tests on this phone · no rebuild</span></div>'
+      + '<p class="x-muted">Runs llama-bench on the model you pick with every sensible setup (which cores, CPU or GPU, threads, flash attention, batch size' + ' and SME2 when the CPU has it), shows each result as it finishes, confirms the best three, and applies the winner only when it is really faster. Clocks are never changed; KV cache quality is never lowered.</p>';
+    if (!L.length) return h + '<p class="pg-note">Add a model in Models first.</p></div>';
+    h += '<label class="x-muted" style="display:block">Model<select id="atmodel"' + (ST.run ? " disabled" : "") + '>' + L.map(function (x) { return '<option value="' + e(x.id) + '"' + (m && x.id === m.id ? " selected" : "") + '>' + e(x.name || x.file) + '</option>'; }).join("") + '</select></label>';
+    var a = store(), last = m && a.last[m.id], d = ST.det;
+    if (d && ST.modelId === (m && m.id)) {
+      var cl = clusters(d).map(function (c) { return c.ids.length + "×" + ghz(c.max) + " GHz"; }).join(" + "), cp = capOf(d);
+      h += '<p class="x-muted">This phone: ' + e([d.model, d.soc || d.hw, d.gpu].filter(Boolean).join(" · ")) + (cl ? "<br>Cores: " + e(cl) : "") + (d.sme ? " · SME2" : "") + (d.tempC ? " · " + Math.round(d.tempC) + " °C at start" : "")
+        + (cp.cap && cp.max && cp.cap < cp.max * 0.97 ? '<br><b>Android holds the big cores at ' + ghz(cp.cap) + ' of ' + ghz(cp.max) + ' GHz</b> (performance profile or heat): results are for that cap.' : "")
+        + (ST.preset ? '<br>Published setup tested as one candidate: ' + e(ST.preset.name) : "") + '</p>';
+    }
     if (ST.msg) h += '<p class="x-muted" id="atmsg">' + e(ST.msg) + '</p>';
-    if (ST.rows.length) h += '<details><summary>Measured (' + ST.rows.length + ')</summary><table class="x-tbl"><tr><th>Run</th><th>Read t/s</th><th>Write t/s</th><th></th></tr>'
-      + ST.rows.map(function (r) { return "<tr><td>" + e(r.tag + " · t" + r.t + (r.mask && r.mask !== "0x0" ? " " + r.mask : "") + " ngl " + r.ngl + " ub " + r.ub + " fa " + faOf(r.fa)) + "</td><td>" + r.pp.toFixed(0) + "</td><td>" + r.tg.toFixed(1) + "</td><td>" + (r.hot ? "throttled" : "") + "</td></tr>"; }).join("") + "</table></details>";
-    if (last && !ST.run) h += '<p class="x-muted">Last result: ' + e(last.label) + ' · ' + last.tg.toFixed(1) + ' t/s writing, ' + Math.round(last.pp) + ' reading' + (last.base ? ' (was ' + last.base.tg.toFixed(1) + ' / ' + Math.round(last.base.pp) + ')' : "") + (last.hot ? " · measured while throttled" : "") + '</p>';
-    h += '<div class="x-row">' + (ST.run ? '<button class="btn" id="atstop">Stop</button>' : '<button class="btn primary" id="atgo">Auto-tweak</button><button class="btn" id="atsweep">Full sweep</button>')
-      + (a.undo[m.id] && !ST.run ? '<button class="btn" id="atundo">Undo</button>' : "") + '</div></div>';
+    if (ST.run && ST.tests.length) {
+      var n = ST.tests.filter(function (t) { return t.r; }).length, tot = ST.tests.length, rt = ST.tests[ST.cur];
+      h += '<div style="height:6px;border-radius:3px;background:var(--x-line,#333);margin:6px 0"><div style="height:6px;border-radius:3px;background:var(--x-acc,#5b8);width:' + Math.round(100 * n / tot) + '%"></div></div>'
+        + '<p class="x-muted">Test ' + Math.min(n + 1, tot) + ' of ' + tot + ' so far · about ' + eta() + ' left</p>';
+      if (rt) h += '<p class="x-muted" id="atnow">Now: <b>' + e(rt.label) + '</b><br><code style="font-size:11px;word-break:break-all">llama-bench ' + e(args(m, rt.s) + " " + BENCH + " -r " + (rt.stage === "C" ? 3 : 1)) + (rt.s.sme === "off" ? " (GGML_KLEIDIAI_SME=0)" : "") + '</code></p>';
+    }
+    if (ST.tests.some(function (t) { return t.r; })) {
+      var bt = ST.best, maxTg = Math.max.apply(null, ST.tests.map(function (t) { return t.r && t.r.tg || 0; }).concat([1]));
+      h += '<table class="x-tbl" id="attbl"><tr><th>Setup</th><th>Read t/s</th><th>Write t/s</th><th>s/turn</th><th>°C</th></tr>'
+        + ST.tests.filter(function (t) { return t.r; }).map(function (t) {
+          var r = t.r, ok = score(r) < Infinity;
+          return '<tr' + (t === bt ? ' style="font-weight:600"' : "") + '><td>' + (t === bt ? "★ " : "") + e(t.label) + (r.hot ? " · throttled" : "") + (ok ? '<div style="height:3px;background:var(--x-acc,#5b8);width:' + Math.round(100 * r.tg / maxTg) + '%"></div>' : '<br><small>' + e(r.err) + '</small>') + '</td>'
+            + '<td>' + (ok ? Math.round(r.pp) : "–") + '</td><td>' + (ok ? r.tg.toFixed(1) : "–") + '</td><td>' + (ok ? score(r).toFixed(1) : "–") + '</td><td>' + (r.cool ? r.cool.t + (r.cool.waited ? " (+" + r.cool.waited + "s)" : "") : "") + '</td></tr>';
+        }).join("") + '</table><p class="pg-note">Read = prompt speed (' + P_TOK + ' tokens), Write = answer speed (' + N_TOK + ' tokens), s/turn = seconds for 800 read + 256 written. Confirm rows are 3 runs each.</p>';
+    }
+    if (last && !ST.run) h += '<p class="x-muted">Last result for this model: ' + e(last.label) + ' · ' + last.tg.toFixed(1) + ' t/s writing, ' + Math.round(last.pp) + ' reading' + (last.base ? ' (was ' + last.base.tg.toFixed(1) + ' / ' + Math.round(last.base.pp) + ')' : "") + (last.tests ? " · " + last.tests + " tests" : "") + (last.hot ? " · measured while throttled" : "") + '</p>';
+    h += '<div class="x-row">' + (ST.run ? '<button class="btn" id="atstop">Stop</button>' : '<button class="btn primary" id="atgo">Auto-tweak</button><button class="btn" id="atsweep">All combinations</button>')
+      + (m && a.undo[m.id] && !ST.run ? '<button class="btn" id="atundo">Undo</button>' : "") + '</div>'
+      + (ST.run ? "" : '<p class="pg-note">Auto-tweak: every placement, then the full grid on the best two (about 20-30 tests). All combinations: the grid on every placement that ran (slower, more heat).</p>') + '</div>';
     return h;
   }
-  function wire(repaint, m) {
+  function wire(repaint, def) {
     var g = function (id) { return document.getElementById(id); };
-    if (g("atgo")) g("atgo").onclick = function () { start(m, false, repaint); };
-    if (g("atsweep")) g("atsweep").onclick = function () { start(m, true, repaint); };
+    var m = function () { return picked(def); };
+    if (g("atmodel")) g("atmodel").onchange = function () { ST.modelId = this.value; store().pick = this.value; saveX(); repaint(); };
+    if (g("atgo")) g("atgo").onclick = function () { start(m(), false, repaint); };
+    if (g("atsweep")) g("atsweep").onclick = function () { start(m(), true, repaint); };
     if (g("atstop")) g("atstop").onclick = function () { stop(repaint); };
-    if (g("atundo")) g("atundo").onclick = function () { undo(m, repaint); repaint(); };
+    if (g("atundo")) g("atundo").onclick = function () { undo(m(), repaint); repaint(); };
   }
 
-  W.MeridianAutoTune = { DETECT: DETECT, parseDetect: parseDetect, clusters: clusters, mask: mask, match: match, resolve: resolve, fitCtx: fitCtx, args: args, script: script,
-    parseBench: parseBench, score: score, sweepJobs: sweepJobs, fineJobs: fineJobs, start: start, stop: stop, undo: undo, card: card, wire: wire, state: function () { return ST; } };
+  W.MeridianAutoTune = { DETECT: DETECT, parseDetect: parseDetect, clusters: clusters, groups: groups, mask: mask, match: match, resolve: resolve, fitCtx: fitCtx, args: args, script: script,
+    parseOne: parseOne, score: score, placements: placements, grid: grid, start: start, stop: stop, undo: undo, card: card, wire: wire, state: function () { return ST; } };
 })(window);

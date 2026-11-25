@@ -2356,9 +2356,8 @@ function draftFor(m, tu) {
   /* found on the phone by the start script or Auto-tweak (draftFind) without being added to Chat */
   const seen = m && m.draftSeen; return seen && seen.file && fits(String(seen.file)) ? { file: seen.file, bytes: seen.bytes || 0 } : null;
 }
-/* 3.0.00 a draft model that was never added to Chat: the start script looks for the smallest same-family file of 1.5B or
-   less in ~/models and the models folder (e.g. Qwen3.5-0.8B-Q4_K_M.gguf next to Qwen3.5-4B-Q4_K_M.gguf), so it is used
-   from the day it is downloaded. llama-server checks the vocabulary itself and refuses a draft that does not match; the
+/* 3.0.00 a draft model that was never added to Chat (only with Method: Draft model only): the start script looks for the
+   smallest same-family file of 1.5B or less in ~/models and the models folder (e.g. <family>-0.8B next to <family>-4B). llama-server checks the vocabulary itself and refuses a draft that does not match; the
    start script then steps down (below), so a wrong guess never keeps the model from starting. */
 function draftFind(m) {
   const me = familyOf(m && m.file); if (!me || me.size <= 1.5) return "";
@@ -2383,14 +2382,16 @@ function draftFlags(tu) {
 /* the speculative part of the start script: SPEC (current llama.cpp names, with the draft model's own settings), SPECMIN
    (the same without those settings), SPECOLD (builds before the rename: a draft model and --draft-max only); each one that
    llama-server refuses steps down to the next, then off. Auto (the default): the MTP head when the model file carries one
-   (found in the script; it keeps the recurrent state cheaply on Qwen3.5-style hybrids, see llama.cpp issue #32776), else a
-   matching draft model (added in Chat, or found in ~/models), plus n-gram drafting on top; nothing for this is left on
-   when the owner picks Off. */
+   (found in the script), plus n-gram drafting on top; nothing for this is left on when the owner picks Off.
+   A second draft model is used ONLY when the owner picks "Draft model only": on a phone it runs on the same Vulkan GPU in
+   shared memory, where llama.cpp serialises it behind the main model (issue #23126: the draft step ~100,000x slower,
+   no gain), and a 0.8B same-family draft gave only regressions in public tests (discussion #22473); it also takes the RAM the
+   pipeline's second model needs. */
 function specOpts(m, tu) {
   tu = tu || meshTuneFor(m);
   const mode = advOk(tu, "spec") ? tu.adv.spec : "auto";
   if (mode === "off") return { mode: mode, sh: 'SPEC=""; SPECMIN=""; SPECOLD=""; SPECT=off\n' };
-  const useDraft = mode === "auto" || mode === "draft", d = useDraft ? draftFor(m, tu) : null;
+  const useDraft = mode === "draft", d = useDraft ? draftFor(m, tu) : null;
   const nmax = advOk(tu, "dmax") ? tu.adv.dmax : "3";
   const ng = (advOk(tu, "ngn") ? " " + ADV_FLAGS.ngn[1](tu.adv.ngn) : "") + (advOk(tu, "ngm") ? " " + ADV_FLAGS.ngm[1](tu.adv.ngm) : "");
   return { mode: mode, draft: d, sh: 'SPEC=""; SPECMIN=""; SPECOLD=""; SPECT=""; MD=""; DX=""; DR=' + sq(d ? d.file : "") + '\n'
@@ -3213,7 +3214,7 @@ function fitEstimate(m, ctx, ctk) {
   let extra = 0;
   if (sp !== "off" && sp !== "ngram") {
     if ((m.mtp > 0 || (meta && meta.nextn > 0)) && sp !== "draft") extra = (meta && meta.nKv ? meta.nKv * (meta.kDim + meta.vDim) : 2048) * ctx * kb + 64e6;
-    else { const d = sp !== "mtp" ? draftFor(m, tu) : null; if (d) { const dm = d.meta; extra = (d.bytes || 0.53e9) + (dm && dm.layers && dm.nKv ? kvLayers(dm) * dm.nKv * (dm.kDim + dm.vDim) : 6 * 2 * 512) * ctx * kb + 64e6; } }
+    else { const d = sp === "draft" ? draftFor(m, tu) : null; if (d) { const dm = d.meta; extra = (d.bytes || 0.53e9) + (dm && dm.layers && dm.nKv ? kvLayers(dm) * dm.nKv * (dm.kDim + dm.vDim) : 6 * 2 * 512) * ctx * kb + 64e6; } }
   }
   return { need: w + kv + rec + work + extra, kv: kv, rec: rec, spec: extra, exact: !!(meta && meta.layers) };
 }

@@ -23,8 +23,8 @@
   /* field: [value, how] with how = "src:<key>" | "rule:<why>" */
   var P = [
     { id: "exynos2600", name: "Exynos 2600 (Xclipse 960)", match: /xclipse 960|exynos ?2600/,
-      backend: ["hybrid", "src:alen_s26"], ngl: ["40", "src:alen_s26"], threads: ["3", "src:alen_s26"], cpumask: ["0x1C0", "src:alen_s26"],
-      note: "S26: 3 threads on the big cores (-C 0x1C0) with -ngl 40 gave ~932 t/s prompt and 47 t/s generation; full Vulkan (-ngl 99 -t 2) 45-48 t/s; all 10 cores 21.9 t/s." },
+      backend: ["gpu", "rule:the source's -ngl 40 is every layer of the 16-layer LFM2.5 1.2B it measured, so all layers on the GPU (alen_s26)"], threads: ["3", "src:alen_s26"], cpumask: ["0x1C0", "src:alen_s26"],
+      note: "Measured on LFM2.5 1.2B Q8_0 (not Qwen3.5): all layers on Vulkan with 3 threads on cores 6-8 (-C 0x1C0) ~932 t/s prompt, 47 t/s generation; -ngl 99 -t 2 45-48 t/s; all 10 cores on the CPU 21.9 t/s. A bigger model differs, so it is only one candidate in the test." },
     { id: "exynos2500", name: "Exynos 2500 (Xclipse 950)", match: /s5e9955|xclipse 950|exynos ?2500/,
       backend: ["gpu", "rule:same Xclipse family as the 2400 and 2600, where Vulkan beats the CPU (xclipse_vk, alen_s26)"], ngl: ["99", "rule:full offload, as measured on Xclipse 940 (xclipse_ub)"],
       note: "SoC id s5e9955 from a public Xclipse 950 driver probe; no public llama-bench thread sweep found, so threads, mask and ubatch come from the sweep." },
