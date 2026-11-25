@@ -66,7 +66,7 @@ const caseOf = (code, expect) => SB.run({ files: [{ path: "main.py", text: code 
   c = await caseOf(LOOP, "6\n"); steps.length = 0;
   ok(!D.fix.roles().fixer && !D.fix.roles().helper && !D.fix.roles().judge, "no model seat is set up");
   const r3 = await A._ladder(c, []);
-  ok(!r3.v.pass && /Not fixed/.test(r3.v.diff) && /no model seats/.test(r3.fix.steps), "no models: Not fixed, said plainly", r3.fix.steps);
+  ok(!r3.v.pass && /Not fixed/.test(r3.v.diff) && /no model \(.{10,}\)/.test(r3.fix.steps) && /No model could try it: [a-z]/.test(r3.v.diff), "no models: Not fixed, with the exact cause", r3.fix.steps);
   ok(steps.some(s => /debugger runs the program/.test(s || "")), "no models: the debugger still runs on its own");
   off();
 

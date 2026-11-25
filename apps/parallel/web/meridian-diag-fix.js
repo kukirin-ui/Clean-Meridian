@@ -791,6 +791,18 @@
      (grammarFor's thought), it gets more tokens, and the parser reads the blocks after the thinking. Lines 2 and 3 exist only through Core. */
   /* which seats have a model: seat 1 through Chat's engine (with Core), the online platform or a custom model; 2 and 3 only through Core */
   function roles() { var c = coreInstalled(); return { fixer: !!custom || !!(roleEngine("fixer") && c) || onlineReady(), helper: !!(roleEngine("helper") && c), judge: !!(roleEngine("judge") && c) }; }
+  /* 3.0.00 why no seat has a model, as one exact cause (Diagnose used to say only "No model is set up"):
+     no Core bridge in this app / Core not installed or not allowed / Chat never shared its engine through Core /
+     Chat shared it with local models off / Chat shared a model but Core does not answer */
+  function seatsWhy() {
+    var raw = null; try { raw = W.MeridianBus ? W.MeridianBus.read("prm.engine") : null; } catch (e) { raw = null; }
+    if (!W.MeridianData || !W.MeridianBus) return "this Parallel has no link to Meridian Core (update Parallel and Core to the same version)";
+    if (!coreInstalled()) return "Meridian Core is not installed, or Parallel is not allowed to use it yet: open Core once and allow Parallel";
+    if (!raw) return "Chat has never shared its model through Core: open Chat once with its local model on (Meridian Core running), then try again";
+    if (!(raw.data && raw.data.url)) return "Chat shares no local model: Chat › Models has local models off or none is ticked";
+    if (!corePing()) return "Chat's model is " + (raw.data.name || "set") + ", but Meridian Core does not answer: open Core once";
+    return "";
+  }
   function ask(p, role) {
     role = role || "fixer";
     if (custom) return Promise.resolve(custom(p)).then(function (r) { return { text: String(r || ""), model: "custom" }; });
@@ -991,7 +1003,7 @@
   D.fixCandidates = fixCandidates;
   D.fix = { setModel: setModel, slice: function (c) { var f = (c.files || []).map(function (x) { return { path: String(x.path), L: String(x.broken || "").split("\n") }; }); return makeSlice(c, f); },
             parse: function (raw, ctx) { return parseReply(raw, ctx); }, prepare: function (c, o) { return prepare(c, o || {}); }, prompt: prompt, grammar: grammarFor, temps: TEMPS.slice(),
-            roles: roles, line: line, lineDone: lineDone, coreWait: coreWait, coreNeed: CORE_NEED,
+            roles: roles, seatsWhy: seatsWhy, line: line, lineDone: lineDone, coreWait: coreWait, coreNeed: CORE_NEED,
             modelIntelligence: { recommend: recommendModels, complexity: taskComplexity, calibration: calibration, recordOutcome: recordModelOutcome,
               contextBudget: function (p, role) { var e = roleEngine(role || "fixer"); return fitModelContext(p || {}, e, role || "fixer"); } },
             audit: function () { return auditRead().slice(); }, verifyAudit: verifyAudit,

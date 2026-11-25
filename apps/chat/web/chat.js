@@ -2036,7 +2036,7 @@ function coreAnswerNow(req, who, cfg, lm) {
   const n = lm ? Number(meshTuneFor(lm).n) || 0 : 0;
   const body = { model: req.model || "local", messages: req.messages, stream: false, cache_prompt: true };
   const lora = loraFor(lm, curRole); if (lora) body.lora = lora;
-  if (lm && lm.loraIds && window.MeridianAdapters) MeridianAdapters.note(curRole, lora ? "used" : "missing", "chat");
+  if (lm && lm.loraIds && window.MeridianAdapters) MeridianAdapters.note(curRole, lora && lora.some(function (x) { return x.scale === 1; }) ? "used" : "missing", "chat");
   /* 3.0.00: thinking per request, the way llama-server documents it (tools/server/README.md, MIT:
      chat_template_kwargs {"enable_thinking": false}, reasoning_effort "none" disables reasoning, server-common.cpp checks the
      template's levels first so "none" never 400s) and Ollama's per-request "think" switch (docs/api.md, MIT).
@@ -2472,13 +2472,46 @@ function meshAdapters(m) {
   return (X.mesh.adapters || []).filter(function (a) { return a.file && adapterBaseKey(a.base || adapterOwner(a.file)) === key; })
     .sort(function (a, b) { return a.file < b.file ? -1 : 1; });
 }
+/* 3.0.00 the working set: llama-server cannot add an adapter to a running server (POST /lora-adapters only sets scales),
+   and one turn uses one adapter, so a start loads at most ADAPTER_MAX of the base's adapters, not all 14 (13 f16 files
+   were about 1 GB next to two models). Which ones: Chat's own "chat" adapter, then the slots used most recently by any
+   app: Chat's turns (X.mesh.adUse) and the other apps' requests logged in Core (evr.adapter). When Parallel is the one at
+   work its code and shell slots are the recent ones; when only Chat is, Chat's. A slot a turn needs but the server does
+   not have is swapped in when the model is idle (adapterSwapLater), never in the middle of an answer. */
+const ADAPTER_MAX = 4;
+function adapterRecency() {
+  const r = Object.assign({}, X.mesh.adUse || {});
+  try { (window.MeridianBus ? MeridianBus.inbox("evr.adapter") : []).forEach(function (e) { const d = e && e.data; if (d && d.slot && (d.kind === "used" || d.kind === "missing" || d.kind === "pass" || d.kind === "fail")) r[d.slot] = Math.max(r[d.slot] || 0, Number(d.at || e.at) || 0); }); } catch (e) { }
+  return r;
+}
+function meshAdapterSet(m) {
+  const all = meshAdapters(m); if (all.length <= ADAPTER_MAX) return all;
+  const rec = adapterRecency(), pin = m && m.adPin ? m.adPin : "";
+  const rank = function (a) { return a.slot === pin ? 3e15 : a.slot === "chat" ? 2e15 : (rec[a.slot] || 0); };
+  return all.slice().sort(function (a, b) { return rank(b) - rank(a); }).slice(0, ADAPTER_MAX).sort(function (a, b) { return a.file < b.file ? -1 : 1; });
+}
+let adSwapAt = 0;
+function adapterSwapLater(m, slot) {
+  if (Date.now() - adSwapAt < 120000) return;
+  adSwapAt = Date.now();
+  const go = function (tries) {
+    if (X.mesh.loaded !== m.id || (m.loraIds && Object.keys(m.loraIds).some(function (f) { return adapterOwner(f) && f.indexOf("." + slot + ".lora.gguf") > 0; }))) return;
+    if (busy || !termuxFree()) { if (tries < 20) setTimeout(function () { go(tries + 1); }, 15000); return; }
+    m.adPin = slot; toast("Loading the " + slot + " adapter (the least used one goes out)…");
+    meshLoad(m).then(function (r) { m.adPin = ""; saveX(); if (!r.ok) toast("The " + slot + " adapter did not load: " + String(r.msg || "").split("\n")[0].slice(0, 120)); });
+  };
+  setTimeout(function () { go(0); }, 8000);
+}
 /* the "lora" field for one request: the role's adapter at scale 1, the others 0; null = the plain base */
 function loraFor(m, role) {
   /* llama-server keeps every loaded adapter at scale 1 for a request without "lora" (the init flag does not hold on
      this build), so with adapters loaded a request always names all of them: the one for the role at 1, the rest 0 */
-  if (!m || !m.loraIds) return null;
+  if (!m) return null;
   const a = role ? meshAdapters(m).find(function (x) { return x.slot === role; }) : null;
+  if (a) { X.mesh.adUse = X.mesh.adUse || {}; X.mesh.adUse[role] = Date.now(); }
+  if (!m.loraIds) return null;   /* the server runs without adapters (none for this base, or they did not load): no swap loop */
   const on = a && m.loraIds[a.file] != null ? a.file : "";
+  if (a && !on) adapterSwapLater(m, role);
   return Object.keys(m.loraIds).map(function (f) { return { id: m.loraIds[f], scale: f === on ? 1 : 0 }; });
 }
 /* which adapter this turn wants: a file written in the sandbox → its language's code adapter; other command output →
@@ -2601,7 +2634,7 @@ function meshScript(m, o) {
     + (m.mmproj && !o.noMm ? 'MM=' + sq(meshPath(m.mmproj)) + '; [ -f "$MM" ] && MMF="--mmproj $MM" || MMF=""\n' : 'MMF=""\n')
     + 'termux-wake-lock 2>/dev/null; ' + kill + 'sleep 1; mkdir -p ~/.meridian; L=' + (o.log || '~/.meridian/llama-server.log') + '\n'
     + llamaEnv(tu)
-    + (function () { const ad = o.noLora ? [] : meshAdapters(m); return ad.length
+    + (function () { const ad = o.noLora ? [] : meshAdapterSet(m); return ad.length
       ? 'LORA=""; for A in ' + ad.map(function (a) { return sq(a.file); }).join(" ") + '; do [ -f "$A" ] && LORA="${LORA:+$LORA,}$A" || echo "LORA_ABSENT $A"; done; LF=""; [ -n "$LORA" ] && LF="--lora-init-without-apply --lora $LORA"\n'
       : 'LF=""\n'; })()
     + 'NGL=' + ngl + '; BK=' + (ngl === 0 ? "cpu" : tu.backend === "hybrid" ? "cpu+gpu" : "gpu") + '; AUTO=' + (tu.backend === "auto" ? 1 : 0) + '; ' + (function () { const tf = thinkFlags(tu); return 'THINK=' + sq(tf[0]) + '; THINK2=' + sq(tf[1] || "") + '; THINK3=' + sq(tf[2] || ""); })() + '; LMOLD=' + sq(loadMode(tu).old) + '; OPT="' + meshOpts(tu).replace(/"/g, "") + '"\n'

@@ -68,6 +68,23 @@ const DIR = "/data/data/com.termux/files/home/models/";
     ok(JSON.stringify(down) === '[{"id":0,"scale":0},{"id":1,"scale":1}]', "a failed adapter read uses the last list: every adapter named, the slot at 1", JSON.stringify(down));
   }
 
+  /* 1b. the working set: 14 adapters on the phone, at most 4 loaded: chat, then the most recently used (any app) */
+  const ws = await p.evaluate(() => {
+    const m = meshModels()[0], keep = X.mesh.adapters, base = m.file.replace(/^.*\//, "").replace(/-Q4_K_M\.gguf$/, "");
+    X.mesh.adapters = Object.keys(ADAPTER_SLOTS).map(function (s) { return { file: m.file.replace(/[^/]*$/, "") + base + "." + s + ".lora.gguf", slot: s }; });
+    X.mesh.adUse = { "code-py": 300, "fixer-shell": 200, android: 100, net: 50 };
+    const a = meshAdapterSet(m).map(function (x) { return x.slot; }).sort();
+    X.mesh.adUse["code-rust-go"] = 400; const b2 = meshAdapterSet(m).map(function (x) { return x.slot; }).sort();
+    m.adPin = "llm"; const c = meshAdapterSet(m).map(function (x) { return x.slot; }); m.adPin = "";
+    const sc = meshScript(m), n = (sc.match(/\.lora\.gguf'/g) || []).length;
+    m.loraIds = {}; meshAdapterSet(m).forEach(function (x, i) { m.loraIds[x.file] = i; }); window.__swap = []; const sw = adapterSwapLater; adapterSwapLater = function (mm, s) { window.__swap.push(s); };
+    const l = loraFor(m, "net"); adapterSwapLater = sw; X.mesh.adapters = keep; m.loraIds = null;
+    return { total: Object.keys(ADAPTER_SLOTS).length, a: a.join(","), b: b2.join(","), c: c.length + (c.indexOf("llm") >= 0 ? "+llm" : ""), n: n, swap: window.__swap.join(","), lscale1: l.filter(function (x) { return x.scale === 1; }).length };
+  });
+  ok(ws.total === 14 && ws.a === "android,chat,code-py,fixer-shell" && ws.b === "chat,code-py,code-rust-go,fixer-shell" && ws.c === "4+llm" && ws.n === 4,
+    "14 adapters on the phone: the start loads 4 (chat + the 3 used most recently, by any app), never all 14", JSON.stringify(ws));
+  ok(ws.swap === "net" && ws.lscale1 === 0, "a turn whose adapter is not loaded gets the plain base now and that adapter is swapped in when idle", JSON.stringify(ws));
+
   await b.close(); fs.rmSync(HOME, { recursive: true, force: true });
   console.log(fails ? fails + " failed" : "all passed");
   process.exit(fails ? 1 : 0);

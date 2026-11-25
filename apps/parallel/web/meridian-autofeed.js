@@ -620,7 +620,8 @@
       var R = seats();
       if (!R.fixer && !R.helper && !R.judge) {
         var finding = view || (noBuild(mc) ? errText.split("\n").filter(function (l) { return l.trim(); }).slice(-3).join("\n") : "");
-        var none = { changed: false, by: "template", note: "No model is set up; " + (t.off ? "Parallel's helper is off." : "the templates and the debugger did not fix it."), steps: pre + " · no model seats" };
+        var D0 = W.MeridianDiag, cause = t.off ? "Parallel's helper is off" : (D0 && D0.fix && D0.fix.seatsWhy ? D0.fix.seatsWhy() : "") || "no model is reachable";
+        var none = { changed: false, by: "template", note: "No model could try it: " + cause + ". The templates and the debugger did not fix it alone.", steps: pre + " · no model (" + cause + ")" };
         return { fix: none, v: { pass: false, skipped: true, diff: "Not fixed. " + none.note + (finding ? "\nWhat the debugger found:\n" + finding : "") + (rt ? "\n" + rt : "") } };
       }
       return withModels(r, c, function () { return modelFix(r, n, mc, t.lessons, rt ? (view ? view + "\n\n" : "") + rt : view, t.off); }).then(function (m) {

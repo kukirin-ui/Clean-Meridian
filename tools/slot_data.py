@@ -171,7 +171,7 @@ CODE_SLOTS = {"code-py": ["python"], "code-sh": ["shell"], "code-web": ["javascr
 
 def pair(r):
     """(prompt, answer) from the common instruction formats; None when the row has neither"""
-    for p, q in (("prompt", "response"), ("instruction", "output"), ("problem", "solution"), ("question", "answer"), ("input", "output"), ("prompt", "completion")):
+    for p, q in (("prompt", "response"), ("instruction", "output"), ("instruction", "answer"), ("problem", "solution"), ("question", "answer"), ("input", "output"), ("prompt", "completion")):
         if isinstance(r.get(p), str) and isinstance(r.get(q), str) and r[p].strip() and r[q].strip(): return r[p], r[q]
     for key in ("messages", "conversations", "conversation", "chat"):
         m = r.get(key)
