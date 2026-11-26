@@ -90,6 +90,7 @@ dependencies {
     /* 3.0.00: SQLite compiled into Core, for FTS5 (the platform SQLite has none); Core's Mind only */
     implementation("androidx.sqlite:sqlite-bundled:2.5.0")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")   // real org.json for JVM unit tests (Android's stub returns defaults)
 }
 
 // Android resource/lint and Java compilation both consume the generated source directory.

@@ -11,7 +11,7 @@ public class PeerMeshProtocolTest {
     private static final String B = "ff:ff:ff:ff:ff:ff:ff:ff:ff:ff:ff:ff:ff:ff:ff:ff:ff:ff:ff:ff:ff:ff:ff:ff:ff:ff:ff:ff:ff:ff:ff:ff";
     @Test public void fingerprintsAreStrict() { assertTrue(PeerMeshProtocol.validFingerprint(A)); assertFalse(PeerMeshProtocol.validFingerprint("00:01")); assertFalse(PeerMeshProtocol.validFingerprint(A.replace(":", ""))); }
     @Test public void ackWindowRejectsReplayAndFuture() { assertTrue(PeerMeshProtocol.validAckSequence(3,3,2)); assertFalse(PeerMeshProtocol.validAckSequence(2,3,2)); assertFalse(PeerMeshProtocol.validAckSequence(4,3,2)); }
-    @Test public void electionIsStableAndFailoverIsLocal() { assertEquals(A.toUpperCase(),PeerMeshProtocol.electLeader(A,B,true)); assertEquals(B.toUpperCase(),PeerMeshProtocol.electLeader(B,A,true)); assertEquals(B.toUpperCase(),PeerMeshProtocol.electLeader(B,A,false)); }
+    @Test public void electionIsStableAndFailoverIsLocal() { assertEquals(A.toUpperCase(),PeerMeshProtocol.electLeader(A,B,true)); assertEquals(A.toUpperCase(),PeerMeshProtocol.electLeader(B,A,true)); assertEquals(B.toUpperCase(),PeerMeshProtocol.electLeader(B,A,false)); }
     @Test public void rpcEnvelopeValidationIsStrict() throws Exception {
         JSONObject request = new JSONObject().put("v",1).put("type","request").put("id","12345678-1234-1234-1234-123456789012").put("method","model.relay").put("payload",new JSONObject());
         assertTrue(PeerMeshProtocol.validRpcRequest(request));
