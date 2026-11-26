@@ -311,7 +311,11 @@
     if (LANGS.indexOf(lang) < 0) return Promise.reject(new Error("no blocks for language " + lang));
     if (SIZES.indexOf(size) < 0) return Promise.reject(new Error("size must be one of " + SIZES.join(", ")));
     var L, prog, run, expect, rng = rngOf(lang + ":" + size + ":" + nfiles + ":" + nf + ":" + seed);
-    var limits = function () { return { timeoutS: 30 + Math.ceil(size / 40), memMB: L.memMB || 512 }; };
+    var limits = function () {
+      var base = 30 + Math.ceil(size / 40);
+      if (["c","cpp","rust","go"].indexOf(lang) >= 0) base += 45;   /* compile on phone */
+      return { timeoutS: base, memMB: L.memMB || 512 };
+    };
     var exec = function (faults) {
       var o = limits();
       return sandbox().run({ lang: lang, files: texts(prog, faults), build: run.build, cmd: run.cmd, timeoutS: o.timeoutS, memMB: o.memMB });
