@@ -98,6 +98,7 @@
     return out;
   }
   function pickWeighted(items, w, rnd) {
+    items = items || [];
     var t = 0; items.forEach(function (x) { t += w(x); });
     var u = rnd() * t; for (var i = 0; i < items.length; i++) { u -= w(items[i]); if (u < 0) return items[i]; }
     return items[items.length - 1];
