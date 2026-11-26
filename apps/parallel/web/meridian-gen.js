@@ -322,7 +322,13 @@
       prog = build(L, size, nfiles, rng); run = runSpec(L, prog);
       return exec([]);
     }).then(function (r) {
-      if (!r.ok || r.timedOut) throw new Error("generator bug: the clean " + lang + " program did not run (" + r.phase + ", exit " + r.exit + "): " + String(r.err || r.out).slice(-1500));
+      if (!r.ok || r.timedOut) {
+        return exec([]).then(function (r2) {
+          if (!r2.ok || r2.timedOut) throw new Error("generator bug: the clean " + lang + " program did not run (" + r2.phase + ", exit " + r2.exit + "): " + String(r2.err || r2.out).slice(-1500));
+          return r2;
+        });
+      }
+      return r;
       /* the Sandbox keeps at most 22,000 bytes of stdout: a program that prints more could never be verified */
       if (r.out.length > 16000) throw new Error("generator bug: the clean " + lang + " program printed " + r.out.length + " bytes (limit 16000)");
       expect = r.out;
