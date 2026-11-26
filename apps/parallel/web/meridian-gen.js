@@ -333,9 +333,11 @@
         });
       }
       return r;
+    }).then(function (clean) {
+      /* The clean run is the baseline for fault verification; do not return it before selecting faults. */
+      expect = String(clean.out || "");
       /* the Sandbox keeps at most 22,000 bytes of stdout: a program that prints more could never be verified */
-      if (r.out.length > 16000) throw new Error("generator bug: the clean " + lang + " program printed " + r.out.length + " bytes (limit 16000)");
-      expect = r.out;
+      if (expect.length > 16000) throw new Error("generator bug: the clean " + lang + " program printed " + expect.length + " bytes (limit 16000)");
       return pickFaults();
     }).then(function (res) {
       var byPath = {}; prog.files.forEach(function (F) { byPath[F.path] = F; });
