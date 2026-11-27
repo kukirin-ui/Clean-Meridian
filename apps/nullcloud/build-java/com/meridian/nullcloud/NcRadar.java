@@ -69,7 +69,7 @@ public final class NcRadar extends JobService {
     @Override
     public boolean onStartJob(final JobParameters p) {
         new Thread(new Runnable() { public void run() {
-            try { if (due(getApplicationContext())) run(getApplicationContext()); } catch (Throwable ignored) { }
+            try { if (due(getApplicationContext())) collect(getApplicationContext()); } catch (Throwable ignored) { }
             jobFinished(p, false);
         } }, "nc-radar").start();
         return true;
@@ -89,7 +89,7 @@ public final class NcRadar extends JobService {
 
     /* ---------------------------------------------------------------- one run */
 
-    static synchronized JSONObject run(Context c) {
+    static synchronized JSONObject collect(Context c) {
         JSONObject report = new JSONObject();
         long now = System.currentTimeMillis();
         int added = 0;

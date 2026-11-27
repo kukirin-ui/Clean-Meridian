@@ -46,6 +46,14 @@
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function el(tag, cls, html) { var e = D.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function vibe(ms) { try { if (navigator.vibrate) navigator.vibrate(ms || 8); } catch (e) { } }
+  /* 3.0.00: across the family. Each app's Deck tells Core its pages (deck.pages); a page of another app is opened with a
+     request on that app's own port (cmd.<app>, kind "deck-go", wake: Core opens the app); a question goes to Chat the same
+     way (kind "ask"). No new port: cmd.<app> is every app's request port (docs/ports.json). */
+  function coreData() { try { var d = W.MeridianData; return d && typeof d.put === "function" && String(d.available()) === "1" ? d : null; } catch (e) { return null; } }
+  function request(app, msg) {
+    try { if (W.MeridianBus && MeridianBus.send) { msg.from = APP; msg.ts = Date.now(); msg.wake = app !== APP; var r = MeridianBus.send("cmd." + app, msg); return !!(r && r.ok !== false); } } catch (e) { }
+    return false;
+  }
   function openApp(a) { if (a.id === APP) return; try { if (W.MeridianPhone && MeridianPhone.openApp) MeridianPhone.openApp(a.pkg); } catch (e) { } }
 
   /* ---------------------------------------------------------------- style */
@@ -168,6 +176,8 @@
     + '.mdk-go{width:100%;text-align:center;font-weight:600;margin:10px 0 6px;background:linear-gradient(135deg,color-mix(in srgb,var(--mdk) 70%,transparent),color-mix(in srgb,var(--mdk) 30%,transparent))}'
     + '.mdk-lab{display:block;margin:8px 2px;font-size:12px;letter-spacing:.08em;opacity:.85}.mdk-lab .mdk-q{margin-top:6px;letter-spacing:0;opacity:1}.mdk-form textarea{resize:vertical;min-height:80px}'
     + '.mdk-err{color:#ff6b81;margin:6px 4px;font-size:13px}'
+    + '.mdk-app{margin:2px 0 8px}.mdk-pages{display:flex;flex-wrap:wrap;gap:6px;padding:2px 6px 6px 58px}'
+    + '.mdk-pages button{border:1px solid color-mix(in srgb,var(--c) 45%,transparent);background:color-mix(in srgb,var(--c) 12%,transparent);color:inherit;border-radius:999px;padding:6px 12px;font:inherit;font-size:12.5px}'
     + '.mdk-vfind{position:absolute;left:12px;right:12px;top:calc(64px + env(safe-area-inset-top));z-index:3}.mdk-vres{max-height:46vh;overflow:auto;margin-top:6px;border-radius:16px;background:rgba(10,14,24,.86);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}'
     + '.mdk-vres:empty{display:none}.mdk-gv .legend{top:calc(124px + env(safe-area-inset-top))}'
     + '.mdk-quote{border-left:3px solid #5ab8ff;padding-left:10px;opacity:.85;font-style:italic;font-size:13px}'
@@ -312,6 +322,10 @@
     if (pins.length !== (o0.pins[APP] || []).length) { o0.pins[APP] = pins; save(o0); }
 
     var here = discover();
+    /* this app's pages (its tabs and menus) and, for an app without tabs, its main actions: what another app's Deck can open */
+    var pagesHere = here.filter(function (a) { return a.hint === "Go to"; }).map(function (a) { return a.label; });
+    var actsHere = here.filter(function (a) { return a.hint !== "Go to"; }).map(function (a) { return a.label; });
+    var cd0 = coreData(); if (cd0 && (pagesHere.length || actsHere.length)) try { cd0.put("deck.pages", APP, JSON.stringify({ at: Date.now(), pages: pagesHere.slice(0, 24), actions: actsHere.slice(0, 12) })); } catch (e) { }
     var waitA = [];
     if (wt.count) waitA.push({ label: wt.count + (wt.count === 1 ? " pair of similar cards" : " pairs of similar cards") + " to review", sec: "Waiting for you", c: "#e8a92a", run: review, gold: true });
     if (wt.merged.length) waitA.push({ label: wt.merged.length + " merged by themselves today", sec: "Waiting for you", c: "#e8a92a", run: mergedSheet, gold: true });
@@ -331,8 +345,10 @@
       var v = q.value.trim(), rows;
       if (!v) rows = actions();
       else {
-        rows = actions().map(function (a) { return { a: a, s: score(v, a.label) }; }).filter(function (r) { return r.s > 0; })
-          .sort(function (x, y) { return y.s - x.s; }).slice(0, 40).map(function (r) { return r.a; });
+        /* a question (a few words, or a question mark) can be asked in Chat, through Chat's own system */
+        var asks = (v.length >= 8 && (/\?\s*$/.test(v) || v.split(/\s+/).length >= 4)) ? [{ label: "Ask Chat: " + v, sub: APP === "chat" ? "asks it here" : "opens Chat and asks it", sec: "Ask", c: (byApp("chat") || ME).c, run: function () { askChat(v); }, card: true }] : [];
+        rows = asks.concat(actions().map(function (a) { return { a: a, s: score(v, a.label) }; }).filter(function (r) { return r.s > 0; })
+          .sort(function (x, y) { return y.s - x.s; }).slice(0, 40).map(function (r) { return r.a; }));
         /* a few words about a card find it (its questions, its answer, what it is also asked as), no exact name needed */
         if (v.length >= 3 && knows) try {
           MeridianCards.find(v, 6).forEach(function (c) { rows.push({ label: c.title || c.id, sub: word(c.status), sec: "Cards", c: ST[c.status] || "#9aa4b8", run: function () { cardSheet(c.id); }, card: true }); });
@@ -613,20 +629,36 @@
     setTimeout(function () { try { q.focus(); } catch (e) { } }, 80);
     return sh;
   }
+  function askChat(q) {
+    q = String(q || "").trim(); if (!q) return;
+    if (request("chat", { kind: "ask", text: q.slice(0, 4000) })) { if (APP !== "chat") openApp(byApp("chat")); else toast("Asked"); }
+    else toast("Asking needs Meridian Core running");
+  }
+  function goPage(app, page) {
+    if (app === APP) return press(page);
+    if (request(app, { kind: "deck-go", page: String(page).slice(0, 60) })) { var a = byApp(app); if (a) openApp(a); }
+    else { var b = byApp(app); if (b) openApp(b); }
+  }
+  /* a page asked for by another app's Deck: the newest one, once this page is ready */
+  function takeGo() {
+    var B = W.MeridianBus; if (!B || !B.inbox) return;
+    var want = null;
+    try { B.inbox("cmd." + APP).forEach(function (e) { if (e && e.data && e.data.kind === "deck-go" && e.data.page) { want = e.data.page; B.take("cmd." + APP, e.key); } }); } catch (e) { }
+    if (want) setTimeout(function () { if (!press(want)) toast("That page is not here: " + want); }, 500);
+  }
   /* the five apps and this app's own pages, in plain words: a tap goes there */
   function pagesSheet() {
-    var pages = discover().filter(function (a) { return a.hint === "Go to"; });
-    var body = el("div", "mdk-list", '<div class="mdk-sec">Meridian apps</div>' + APPS.map(function (a) {
-      return '<div class="mdk-row" role="button" tabindex="0" data-app="' + a.id + '"><span class="mdk-ic" style="background:linear-gradient(145deg,' + a.c + ',color-mix(in srgb,' + a.c + ' 45%,#000))">' + esc(a.name.charAt(0)) + '</span><span class="mdk-t">' + esc(a.name)
-        + (a.id === APP ? '<small>You are here</small>' : '') + '</span>' + (a.id === APP ? '' : '<span class="mdk-chev">›</span>') + '</div>';
-    }).join("") + (pages.length ? '<div class="mdk-sec">Pages of ' + esc(ME.name) + '</div>' + pages.map(function (a, i) {
-      return '<div class="mdk-row" role="button" tabindex="0" data-pg="' + i + '"><span class="mdk-ic">' + esc(a.label.charAt(0).toUpperCase()) + '</span><span class="mdk-t">' + esc(a.label) + '</span><span class="mdk-chev">›</span></div>';
-    }).join("") : ""));
-    var sh = sheet("Apps and pages", body);
+    var known = {}; try { var cd = coreData(), o = cd ? JSON.parse(cd.list("deck.pages") || "{}") : {}; Object.keys(o).forEach(function (k) { try { var x = JSON.parse(o[k]); known[k] = (x.pages && x.pages.length ? x.pages : x.actions) || []; } catch (e) { } }); } catch (e) { }
+    var h = APPS.map(function (a) {
+      var mine = a.id === APP, pages = mine ? [] : (known[a.id] || []);
+      return '<div class="mdk-app"><div class="mdk-row" role="button" tabindex="0" data-app="' + a.id + '"><span class="mdk-ic" style="background:linear-gradient(145deg,' + a.c + ',color-mix(in srgb,' + a.c + ' 45%,#000))">' + esc(a.name.charAt(0)) + '</span><span class="mdk-t">' + esc(a.name)
+        + '<small>' + (mine ? "You are here: its pages are in the Command deck" : pages.length ? pages.length + " places to go" : "Open it once and its pages show here") + '</small></span>' + (mine ? '' : '<span class="mdk-chev">›</span>') + '</div>'
+        + (pages.length ? '<div class="mdk-pages">' + pages.map(function (pg) { return '<button type="button" data-pg-app="' + a.id + '" data-pg="' + esc(pg) + '" style="--c:' + a.c + '">' + esc(pg) + '</button>'; }).join("") + '</div>' : '') + '</div>';
+    }).join("");
+    var body = el("div", "mdk-list", h), sh = sheet("Apps and pages", body);
     body.onclick = function (e) {
-      var a = e.target.closest("[data-app]"), g = e.target.closest("[data-pg]");
-      if (a) { var x = byApp(a.getAttribute("data-app")); if (x && x.id !== APP) { close(); openApp(x); } }
-      else if (g) { var pg = pages[+g.getAttribute("data-pg")]; close(); pg.run(); }
+      var g = e.target.closest("[data-pg]"); if (g) { close(); goPage(g.getAttribute("data-pg-app"), g.getAttribute("data-pg")); return; }
+      var a = e.target.closest("[data-app]"); if (a) { var x = byApp(a.getAttribute("data-app")); if (x && x.id !== APP) { close(); openApp(x); } }
     };
     return sh;
   }
@@ -995,11 +1027,14 @@
     D.addEventListener("keydown", function (e) { if ((e.ctrlKey || e.metaKey) && (e.key === "k" || e.key === "K")) { e.preventDefault(); open(); } });
     try { if (W.MeridianBus) APPS.forEach(function (a) { MeridianBus.subscribe("tlm.work." + a.id, pulse); }); } catch (e) { }
     setInterval(function () { if (!D.hidden) pulse(); }, 4000);
+    try { if (W.MeridianBus && MeridianBus.subscribe) MeridianBus.subscribe("cmd." + APP, takeGo); } catch (e) { }
+    setTimeout(takeGo, 1200);
+    D.addEventListener("visibilitychange", function () { if (!D.hidden) setTimeout(takeGo, 400); });
     /* the daily merge: a moment after the app opens (not while it starts), and again when it comes back after a day */
     setTimeout(function () { try { daily(false); pulse(); } catch (e) { } }, 6000);
     D.addEventListener("visibilitychange", function () { if (!D.hidden) setTimeout(function () { try { if (daily(false)) pulse(); } catch (e) { } }, 1500); });
   }
   if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", start); else start();
 
-  W.MeridianDeck = { open: open, tray: tray, close: close, back: back, card: cardSheet, branch: branchSheet, tree: knowledgeMap, pulse: pulseView, find: findCard, pages: pagesSheet, evidence: evidence, recorder: recorder, daily: daily, waiting: waiting, review: review, merged: mergedSheet, graph: graph, view: view, jobs: jobs, discover: discover };
+  W.MeridianDeck = { open: open, tray: tray, close: close, back: back, card: cardSheet, branch: branchSheet, tree: knowledgeMap, pulse: pulseView, ask: askChat, go: goPage, find: findCard, pages: pagesSheet, evidence: evidence, recorder: recorder, daily: daily, waiting: waiting, review: review, merged: mergedSheet, graph: graph, view: view, jobs: jobs, discover: discover };
 })(window);

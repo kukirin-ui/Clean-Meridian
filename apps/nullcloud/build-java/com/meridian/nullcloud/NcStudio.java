@@ -92,7 +92,7 @@ public final class NcStudio {
         if ("schedule".equals(op)) return NcRadar.schedule(app);
         if ("now".equals(op)) {
             pool.execute(new Runnable() { public void run() {
-                JSONObject r = NcRadar.run(app);
+                JSONObject r = NcRadar.collect(app);
                 call("ncRadarDone", "radar", r.toString());
             } });
             return "started";

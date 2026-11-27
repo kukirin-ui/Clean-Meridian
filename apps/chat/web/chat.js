@@ -1913,6 +1913,18 @@ function buildInbox() {
   }
 }
 try { if (window.MeridianBus) MeridianBus.subscribe("cmd.chat", buildInbox); } catch (e) { }
+/* 3.0.00: a question from any app's Deck ("Ask Chat"): asked here, in a new turn of the open chat, through Chat's own
+   system (Router, Context Engine, cards, the model); left waiting while Chat is busy */
+function askInbox() {
+  if (busy || !window.MeridianBus) return;
+  let q = null;
+  try { MeridianBus.inbox("cmd.chat").forEach(function (e) { if (!q && e.data && e.data.kind === "ask" && e.data.text) { q = e.data; MeridianBus.take("cmd.chat", e.key); } }); } catch (e) { }
+  if (!q) return;
+  draft = String(q.text).slice(0, 4000); paint(); doSend();
+}
+try { if (window.MeridianBus) MeridianBus.subscribe("cmd.chat", askInbox); } catch (e) { }
+document.addEventListener("visibilitychange", function () { if (!document.hidden) setTimeout(askInbox, 600); });
+setTimeout(askInbox, 1500);
 document.addEventListener("visibilitychange", function () { if (!document.hidden) buildInbox(); });
 setTimeout(buildInbox, 1200);
 

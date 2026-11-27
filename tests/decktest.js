@@ -157,7 +157,7 @@ function fakes() {
   ok(await p.evaluate(() => document.querySelectorAll(".mdk-vres [data-c]").length > 0), "the Knowledge tree has its own search");
   await p.evaluate(() => meridianBack());
   await p.evaluate(() => MeridianDeck.pages()); await p.waitForTimeout(120);
-  ok(await p.evaluate(() => { const t = document.querySelector(".mdk-sheet").textContent; return /Meridian apps/.test(t) && /Parallel/.test(t) && /You are here/.test(t); }), "Apps and pages lists the apps; a tap opens one");
+  ok(await p.evaluate(() => { const t = document.querySelector(".mdk-sheet").textContent; return /Core/.test(t) && /Parallel/.test(t) && /You are here/.test(t); }), "Apps and pages lists the apps; a tap opens one");
   await p.click('.mdk-sheet [data-app="parallel"]'); await p.waitForTimeout(100);
   ok(await p.evaluate(() => __opened.filter(x => x === "com.meridian.parallel").length >= 2), "a tap on an app in Apps and pages opens it");
 
@@ -171,6 +171,37 @@ function fakes() {
     return { oneRow: counts.every(c => c === counts[0]), strip: !!document.querySelector(".mdk-chips"), secs, pins: JSON.parse(localStorage.getItem("meridian-deck")).pins.chat };
   });
   ok(lay.oneRow && !lay.strip && lay.secs.filter(x => x !== "Waiting for you")[0] === "Pinned" && lay.pins.join("|") === "Settings", "tiles in a full grid (one row, or 3 by 2; never 4 + 1), no strip, Pinned first (after Waiting for you); old pins of removed things are dropped", JSON.stringify(lay));
+  await p.evaluate(() => MeridianDeck.close());
+
+  /* across the family: a question goes to Chat (cmd.chat, kind ask); this app's pages go to Core (deck.pages); a page of
+     another app is asked for on that app's own port (cmd.<app>, kind deck-go, wake) and taken there */
+  const fam = await p.evaluate(() => {
+    const sent = [], put = {};
+    const D = window.MeridianData; D.send = (n, v) => { sent.push([n, JSON.parse(v)]); return JSON.stringify({ ok: true, seq: 1 }); };
+    D.put = (n, k, v) => { put[n + "|" + k] = v; return "ok"; };
+    window.__sent = sent; window.__put = put; return true;
+  });
+  await p.evaluate(() => MeridianDeck.open()); await p.fill(".mdk-q", "how do I free memory before loading a model?"); await p.waitForTimeout(150);
+  ok(await p.evaluate(() => /^Ask Chat: how do I free memory/.test(document.querySelector(".mdk-row .mdk-t").textContent)), "a question in the search is offered to Chat first");
+  await p.click(".mdk-row"); await p.waitForTimeout(100);
+  const ask = await p.evaluate(() => __sent.filter(x => x[0] === "cmd.chat").map(x => x[1])[0]);
+  ok(ask && ask.kind === "ask" && /free memory/.test(ask.text) && ask.from === "chat", "Ask Chat sends the question on Chat's own port (kind ask)", JSON.stringify(ask));
+  ok(await p.evaluate(() => Object.keys(__put).some(k => /^deck\.pages\|chat$/.test(k))), "the Deck tells Core this app's pages (deck.pages)");
+  await p.evaluate(() => { MeridianData.list = n => n === "deck.pages" ? JSON.stringify({ gaming: JSON.stringify({ at: Date.now(), pages: ["Hardware", "Battery"] }) }) : "{}"; MeridianDeck.pages(); });
+  await p.waitForTimeout(120);
+  ok(await p.evaluate(() => !!document.querySelector('[data-pg-app="gaming"][data-pg="Battery"]')), "Apps and pages shows the other apps' pages");
+  await p.click('[data-pg-app="gaming"][data-pg="Battery"]'); await p.waitForTimeout(100);
+  const go = await p.evaluate(() => Object.assign({}, __sent.filter(x => x[0] === "cmd.gaming").map(x => x[1])[0] || {}, { opened: __opened.indexOf("com.meridian.shell.gaming") >= 0 }));
+  ok(go && go.kind === "deck-go" && go.page === "Battery" && go.wake === true && go.opened, "a page of another app: a request on its port, and the app opens", JSON.stringify(go));
+  /* this app taking a page another app asked for */
+  const took = await p.evaluate(async () => {
+    let taken = 0; MeridianBus.inbox = n => n === "cmd.chat" ? [{ key: "k1", data: { kind: "deck-go", page: "Settings" } }] : []; MeridianBus.take = () => { taken++; return { ok: true }; };
+    const clicked = [], orig = HTMLElement.prototype.click; HTMLElement.prototype.click = function () { clicked.push((this.getAttribute("aria-label") || this.textContent || "").trim()); };
+    document.dispatchEvent(new Event("visibilitychange")); await new Promise(r => setTimeout(r, 1200));
+    HTMLElement.prototype.click = orig;
+    return { taken, pressed: clicked.filter(x => /^settings$/i.test(x))[0] || "" };
+  });
+  ok(took.taken === 1 && took.pressed === "Settings", "a page asked for by another app is taken once and opened here", JSON.stringify(took));
   await p.evaluate(() => MeridianDeck.close());
 
   /* Gaming has no knowledge: the same deck, with only what Gaming has */
