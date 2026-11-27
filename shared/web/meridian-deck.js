@@ -144,7 +144,7 @@
   function running() { return jobs().filter(function (j) { return j.state === "running"; }).length; }
 
   /* ---------------------------------------------------------------- the orb */
-  var orb = null, pressT = 0, moved = false, y0 = 0, b0 = 0;
+  var orb = null, pressT = 0, moved = false, y0 = 0, b0 = 0, byFinger = 0;
   function makeOrb() {
     if (orb || !D.body) return;
     orb = el("button", "", '<svg viewBox="0 0 64 64"><circle class="r" cx="32" cy="32" r="29"/></svg><i>✦</i><b>0</b>');
@@ -159,9 +159,12 @@
       if (Math.abs(e.clientY - y0) > 8) { moved = true; clearTimeout(pressT); orb.style.bottom = Math.max(70, Math.min(W.innerHeight - 90, b0 + (y0 - e.clientY))) + "px"; }
     });
     orb.addEventListener("pointerup", function () {
+      byFinger = Date.now();
       if (moved) { var o = st(); o.orbBottom = parseFloat(orb.style.bottom); save(o); return; }
       if (pressT !== -1) { clearTimeout(pressT); vibe(); open(); }
     });
+    /* a keyboard (Enter, Space) or a screen reader presses the orb with a plain click: that opens the deck too */
+    orb.addEventListener("click", function () { if (Date.now() - byFinger > 600) open(); });
     D.documentElement.appendChild(orb);
     pulse();
   }
