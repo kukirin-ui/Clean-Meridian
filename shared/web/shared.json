@@ -135,5 +135,12 @@
   "parallel",
   "nullcloud",
   "core"
+ ],
+ "meridian-deck.js": [
+  "chat",
+  "gaming",
+  "parallel",
+  "nullcloud",
+  "core"
  ]
 }

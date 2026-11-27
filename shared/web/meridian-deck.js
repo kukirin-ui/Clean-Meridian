@@ -1,0 +1,497 @@
+/* MERIDIAN_DECK  meridian-deck.js 3.0.00: the family's premium layer, the same in all five apps (pinned per app).
+
+   One orb, always at hand (bottom right, drag it up or down):
+     tap         the Command deck: search every action on this screen, your pinned shortcuts, the other apps, the views
+     long press  the Task tray: every job Core runs for any app (model calls, Termux, shell), live, tap to go there
+     Ctrl+K      the Command deck from a keyboard; Esc closes
+   The orb's ring turns while work runs anywhere in the family, and its badge counts it: you can start work, go elsewhere, and
+   see it finish (multitask).
+   Depth: a light layer that follows the phone's tilt (or the finger), layered shadows on cards, a spring on every press.
+   The live 3D graph (MeridianDeck.graph): a force layout in three dimensions, drawn with perspective, turning slowly;
+   drag to orbit, pinch or wheel to zoom, tap a node for what it is and what it touches. Views built in:
+     Family map        the five apps and their ports (docs/ports.json): tap a port to see every app it reaches (blast radius)
+     Knowledge graph   the One Knowledge Tree and its cards, by status
+     Evidence          one card and the work that used it on this phone (Core's episodes): passes, failures, trust
+     Flight recorder   what the family did, in order: Core's event log, its jobs, its episodes, as one timeline
+   Nothing here sends anything anywhere: it reads Core's ports and Mind on this phone. Motion off (Settings, or the system's
+   reduced motion) keeps everything still.
+
+   MeridianDeck.open() / tray() / graph(host, data, opts) / view(title, data, opts) / addView(name, fn) / addAction(a) */
+(function (W) {
+  "use strict";
+  if (W.MeridianDeck) return;
+  var D = document, APP = String(W.MERIDIAN_APP || "core"), KEY = "meridian-deck";
+  var APPS = [
+    { id: "core", name: "Core", pkg: "com.meridian.core", c: "#C5CAD3" },
+    { id: "chat", name: "Chat", pkg: "com.meridian.chat", c: "#8B6CFF" },
+    { id: "gaming", name: "Gaming", pkg: "com.meridian.shell.gaming", c: "#FF5A1F" },
+    { id: "parallel", name: "Parallel", pkg: "com.meridian.parallel", c: "#3B9EFF" },
+    { id: "nullcloud", name: "NullCloud", pkg: "com.meridian.nullcloud", c: "#22D3A6" }
+  ];
+  var ME = APPS.filter(function (a) { return a.id === APP; })[0] || APPS[0];
+  /* actions the deck never offers by itself: what cannot be undone is pressed where it lives, with its own confirmation */
+  var RISKY = /\b(delete|remove|wipe|erase|reset|uninstall|revoke|flash|format|clear all|forget|send|run|push|publish|sign out|log out|kill|stop all)\b|obriši|izbriši/i;
+
+  function st() { try { return JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { return {}; } }
+  function save(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { } }
+  function still() {
+    try { if (JSON.parse(localStorage.getItem("m-prefs") || "{}").motion === "off") return true; } catch (e) { }
+    try { return W.matchMedia && W.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; }
+  }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function el(tag, cls, html) { var e = D.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+  function vibe(ms) { try { if (navigator.vibrate) navigator.vibrate(ms || 8); } catch (e) { } }
+  function openApp(a) { if (a.id === APP) return; try { if (W.MeridianPhone && MeridianPhone.openApp) MeridianPhone.openApp(a.pkg); } catch (e) { } }
+
+  /* ---------------------------------------------------------------- style */
+  var CSS = ''
+    + ':root{--mdk:' + ME.c + ';--mdk-glass:rgba(16,20,30,.62);--mdk-line:rgba(255,255,255,.12);--mdk-text:#eef2f7}'
+    + 'html[data-theme=light]{--mdk-glass:rgba(250,251,255,.78);--mdk-line:rgba(0,0,0,.12);--mdk-text:#141821}'
+    /* depth: zero specificity, so every app's own shadows win; this only fills surfaces that had none */
+    + ':where(article,.card,.x-card,.panel,.ghrow,.pmcard,.tile,.box){box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 12px 28px -14px rgba(0,0,0,.65),0 2px 6px -3px rgba(0,0,0,.45)}'
+    + ':where(button,[role=button],[role=tab]):active{transform:translateY(1px) scale(.97);transition:transform 70ms ease-out}'
+    + ':where(button,[role=button],[role=tab]){transition:transform 260ms cubic-bezier(.2,1.6,.4,1)}'
+    + '#mdk-space{position:fixed;inset:-8%;z-index:-1;pointer-events:none;opacity:.55;mix-blend-mode:screen;'
+    + 'background:radial-gradient(40% 32% at calc(50% + var(--mdk-x,0)*30%) calc(30% + var(--mdk-y,0)*20%),color-mix(in srgb,var(--mdk) 34%,transparent),transparent 70%),'
+    + 'radial-gradient(30% 26% at calc(80% - var(--mdk-x,0)*24%) calc(82% - var(--mdk-y,0)*18%),rgba(90,160,255,.16),transparent 70%);'
+    + 'transform:translate3d(calc(var(--mdk-x,0)*-14px),calc(var(--mdk-y,0)*-14px),0)}'
+    + 'html[data-theme=light] #mdk-space{mix-blend-mode:multiply;opacity:.25}'
+    /* the orb */
+    + '#mdk-orb{position:fixed;right:14px;z-index:2147482000;width:54px;height:54px;border-radius:50%;border:0;padding:0;touch-action:none;'
+    + 'background:var(--mdk);background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.85),rgba(255,255,255,0) 26%),radial-gradient(circle at 50% 60%,var(--mdk),color-mix(in srgb,var(--mdk) 40%,#000) 78%);'
+    + 'box-shadow:0 14px 30px -8px color-mix(in srgb,var(--mdk) 70%,transparent),0 2px 0 rgba(255,255,255,.35) inset,0 -6px 14px rgba(0,0,0,.35) inset;'
+    + 'display:grid;place-items:center;color:#fff;font:600 13px system-ui,sans-serif;transition:transform .3s cubic-bezier(.2,1.6,.4,1),box-shadow .3s}'
+    + '#mdk-orb:active{transform:scale(.9)}#mdk-orb svg{position:absolute;inset:-5px;width:64px;height:64px;pointer-events:none}'
+    + '#mdk-orb .r{fill:none;stroke:var(--mdk);stroke-width:2.5;stroke-linecap:round;stroke-dasharray:44 160;opacity:0;transform-origin:32px 32px}'
+    + '#mdk-orb.busy .r{opacity:1;animation:mdkspin 1.1s linear infinite}#mdk-orb i{font-style:normal;font-size:20px;line-height:1;text-shadow:0 1px 2px rgba(0,0,0,.4)}'
+    + '#mdk-orb b{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#ff4d6d;color:#fff;font:700 11px/18px system-ui;display:none}'
+    + '#mdk-orb.busy b{display:block}'
+    + '@keyframes mdkspin{to{transform:rotate(360deg)}}@keyframes mdkin{from{opacity:0;transform:translateY(18px) scale(.98)}to{opacity:1;transform:none}}'
+    + '@keyframes mdkbar{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}'
+    /* sheets */
+    + '.mdk-veil{position:fixed;inset:0;z-index:2147482500;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center}'
+    + '.mdk-sheet{box-sizing:border-box;width:100%;max-width:560px;max-height:88vh;max-height:88dvh;display:flex;flex-direction:column;color:var(--mdk-text);'
+    + 'background:var(--mdk-glass);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);border:1px solid var(--mdk-line);border-bottom:0;'
+    + 'border-radius:24px 24px 0 0;box-shadow:0 -24px 60px -20px color-mix(in srgb,var(--mdk) 55%,transparent),0 1px 0 rgba(255,255,255,.12) inset;'
+    + 'padding:10px 14px calc(14px + env(safe-area-inset-bottom));font:15px/1.4 system-ui,-apple-system,Roboto,sans-serif;animation:mdkin .28s cubic-bezier(.2,1.2,.4,1)}'
+    + '.mdk-grip{width:42px;height:5px;border-radius:3px;background:var(--mdk-line);margin:2px auto 10px}'
+    + '.mdk-h{display:flex;align-items:center;gap:10px;margin-bottom:8px}.mdk-h b{flex:1;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--mdk)}'
+    + '.mdk-x{background:none;border:1px solid var(--mdk-line);color:inherit;border-radius:999px;padding:6px 14px;font:inherit;font-size:13px}'
+    + '.mdk-q{box-sizing:border-box;width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--mdk-line);background:rgba(0,0,0,.25);color:inherit;font:inherit;font-size:16px;outline:none}'
+    + '.mdk-q:focus{border-color:var(--mdk);box-shadow:0 0 0 3px color-mix(in srgb,var(--mdk) 30%,transparent)}'
+    + '.mdk-list{overflow:auto;overscroll-behavior:contain;margin-top:10px;flex:1}'
+    + '.mdk-sec{margin:12px 2px 6px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;opacity:.6}'
+    + '.mdk-row{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;padding:10px 10px;border-radius:14px;border:1px solid transparent;background:none;color:inherit;font:inherit;text-align:left}'
+    + '.mdk-row:active,.mdk-row.on{background:rgba(255,255,255,.08);background:color-mix(in srgb,var(--mdk) 16%,transparent);border-color:color-mix(in srgb,var(--mdk) 40%,transparent)}'
+    + '.mdk-ic{flex:0 0 34px;height:34px;border-radius:11px;display:grid;place-items:center;font-weight:700;font-size:14px;color:#fff;'
+    + 'box-shadow:0 6px 14px -6px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.3) inset}'
+    + '.mdk-t{flex:1;min-width:0}.mdk-t small{display:block;opacity:.6;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    + '.mdk-pin{background:none;border:0;color:inherit;opacity:.45;font-size:18px;padding:4px 6px}.mdk-pin.on{opacity:1;color:#ffcf4d}'
+    + '.mdk-bar{position:relative;height:3px;border-radius:2px;background:var(--mdk-line);overflow:hidden;margin-top:6px}'
+    + '.mdk-bar i{position:absolute;inset:0;width:40%;background:linear-gradient(90deg,transparent,var(--mdk),transparent);animation:mdkbar 1.2s ease-in-out infinite}'
+    + '.mdk-chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px}'
+    + '.mdk-chip{flex:0 0 auto;border:1px solid var(--mdk-line);background:rgba(255,255,255,.04);color:inherit;border-radius:999px;padding:8px 14px;font:inherit;font-size:13px}'
+    /* the graph view */
+    + '.mdk-gv{position:fixed;inset:0;z-index:2147482600;background:radial-gradient(120% 90% at 50% 40%,#0d1424,#05070c);color:#eef2f7;font:14px system-ui,sans-serif;animation:mdkin .3s ease-out}'
+    + '.mdk-gv canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;z-index:0}.mdk-gv .top,.mdk-gv .legend,.mdk-gv .info{z-index:2}'
+    + '.mdk-gv .top{position:absolute;left:0;right:0;top:0;display:flex;gap:10px;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:linear-gradient(#05070ccc,transparent)}'
+    + '.mdk-gv .top b{flex:1;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--mdk)}'
+    + '.mdk-gv .info{position:absolute;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-height:40%;overflow:auto;padding:12px 14px;border-radius:18px;'
+    + 'background:rgba(14,18,28,.72);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.12);display:none}'
+    + '.mdk-gv .info.on{display:block;animation:mdkin .22s ease-out}.mdk-gv .legend{position:absolute;right:12px;top:calc(56px + env(safe-area-inset-top));font-size:11px;opacity:.8;text-align:right}'
+    + '.mdk-gv .legend span{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 4px 0 10px;vertical-align:middle}'
+    /* the timeline */
+    + '.mdk-tl{position:relative;margin:6px 0 0 8px;padding-left:18px;border-left:2px solid var(--mdk-line)}'
+    + '.mdk-ev{position:relative;margin:0 0 12px;animation:mdkin .3s ease-out both}.mdk-ev:before{content:"";position:absolute;left:-25px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--c,var(--mdk));box-shadow:0 0 10px var(--c,var(--mdk))}'
+    + '.mdk-ev small{opacity:.6}';
+
+  function style() { if (D.getElementById("mdk-css")) return; var s = el("style"); s.id = "mdk-css"; s.textContent = CSS; (D.head || D.documentElement).appendChild(s); }
+
+  /* ---------------------------------------------------------------- depth: the light layer follows the tilt */
+  function space() {
+    if (D.getElementById("mdk-space") || !D.body) return;
+    var s = el("div"); s.id = "mdk-space"; s.setAttribute("aria-hidden", "true"); D.body.insertBefore(s, D.body.firstChild);
+    var tx = 0, ty = 0, cx = 0, cy = 0, raf = 0;
+    function set(x, y) { tx = Math.max(-1, Math.min(1, x)); ty = Math.max(-1, Math.min(1, y)); if (!raf && !still()) raf = requestAnimationFrame(tick); }
+    function tick() {
+      raf = 0; cx += (tx - cx) * 0.08; cy += (ty - cy) * 0.08;
+      D.documentElement.style.setProperty("--mdk-x", cx.toFixed(3)); D.documentElement.style.setProperty("--mdk-y", cy.toFixed(3));
+      if (Math.abs(tx - cx) > 0.002 || Math.abs(ty - cy) > 0.002) raf = requestAnimationFrame(tick);
+    }
+    W.addEventListener("deviceorientation", function (e) { if (e.gamma != null) set(e.gamma / 35, (e.beta - 45) / 35); }, { passive: true });
+    W.addEventListener("pointermove", function (e) { if (e.pointerType === "mouse") set(e.clientX / W.innerWidth * 2 - 1, e.clientY / W.innerHeight * 2 - 1); }, { passive: true });
+  }
+
+  /* ---------------------------------------------------------------- work across the family (multitask) */
+  function jobs() {
+    var out = [], M = W.MeridianData;
+    try { if (!M || String(M.available()) !== "1") return out; } catch (e) { return out; }
+    APPS.forEach(function (a) {
+      var o = {}; try { o = JSON.parse(M.list("port.tlm.work." + a.id) || "{}"); } catch (e) { o = {}; }
+      Object.keys(o).forEach(function (k) {
+        try {
+          var env = JSON.parse(o[k]), d = env && env.data; if (!d || !d.state) return;
+          out.push({ app: a, id: k, state: d.state, kind: d.kind || "", text: String(d.text || d.err || "").replace(/\s+/g, " ").slice(0, 140), at: d.at || env.at || 0, ms: d.ms || 0 });
+        } catch (x) { }
+      });
+    });
+    return out.sort(function (x, y) { return (x.state === "running" ? 0 : 1) - (y.state === "running" ? 0 : 1) || (y.at || 0) - (x.at || 0); });
+  }
+  function running() { return jobs().filter(function (j) { return j.state === "running"; }).length; }
+
+  /* ---------------------------------------------------------------- the orb */
+  var orb = null, pressT = 0, moved = false, y0 = 0, b0 = 0;
+  function makeOrb() {
+    if (orb || !D.body) return;
+    orb = el("button", "", '<svg viewBox="0 0 64 64"><circle class="r" cx="32" cy="32" r="29"/></svg><i>✦</i><b>0</b>');
+    orb.id = "mdk-orb"; orb.type = "button"; orb.setAttribute("aria-label", "Command deck (hold for running tasks)");
+    var s = st(); orb.style.bottom = (s.orbBottom || 96) + "px";
+    orb.addEventListener("pointerdown", function (e) {
+      moved = false; y0 = e.clientY; b0 = parseFloat(orb.style.bottom) || 96;
+      try { orb.setPointerCapture(e.pointerId); } catch (x) { }
+      clearTimeout(pressT); pressT = setTimeout(function () { if (!moved) { pressT = -1; vibe(14); tray(); } }, 460);
+    });
+    orb.addEventListener("pointermove", function (e) {
+      if (Math.abs(e.clientY - y0) > 8) { moved = true; clearTimeout(pressT); orb.style.bottom = Math.max(70, Math.min(W.innerHeight - 90, b0 + (y0 - e.clientY))) + "px"; }
+    });
+    orb.addEventListener("pointerup", function () {
+      if (moved) { var o = st(); o.orbBottom = parseFloat(orb.style.bottom); save(o); return; }
+      if (pressT !== -1) { clearTimeout(pressT); vibe(); open(); }
+    });
+    D.body.appendChild(orb);
+    pulse();
+  }
+  function pulse() {
+    if (!orb) return;
+    var n = running(); orb.classList.toggle("busy", n > 0); orb.querySelector("b").textContent = String(n);
+  }
+
+  /* ---------------------------------------------------------------- sheets */
+  var veil = null;
+  function close() { if (veil) { veil.remove(); veil = null; } D.removeEventListener("keydown", keys, true); }
+  function sheet(title, body) {
+    close(); style();
+    veil = el("div", "mdk-veil"); var sh = el("div", "mdk-sheet");
+    sh.setAttribute("role", "dialog"); sh.setAttribute("aria-modal", "true"); sh.setAttribute("aria-label", title);
+    sh.innerHTML = '<div class="mdk-grip"></div><div class="mdk-h"><b>' + esc(title) + '</b><button type="button" class="mdk-x">Close</button></div>';
+    sh.appendChild(body); veil.appendChild(sh); D.body.appendChild(veil);
+    veil.addEventListener("click", function (e) { if (e.target === veil || e.target.classList.contains("mdk-x")) close(); });
+    D.addEventListener("keydown", keys, true);
+    return sh;
+  }
+  function keys(e) { if (e.key === "Escape") { e.preventDefault(); close(); } }
+
+  /* ---------------------------------------------------------------- the Command deck */
+  var extra = [], views = {};
+  function addAction(a) { if (a && a.label && typeof a.run === "function") extra.push(a); }
+  function addView(name, fn) { views[name] = fn; }
+  function label(e) {
+    var t = e.getAttribute("aria-label") || e.getAttribute("title") || e.textContent || "";
+    return t.replace(/\s+/g, " ").trim();
+  }
+  function shown(e) { if (!e.offsetParent && getComputedStyle(e).position !== "fixed") return false; var r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }
+  /* what this screen offers right now: its tabs, buttons and links, by the words on them */
+  function discover() {
+    var seen = {}, out = [];
+    D.querySelectorAll('button,[role=button],[role=tab],a[href],[data-tab],[data-xopen],[data-nav]').forEach(function (e) {
+      if (e.closest("#mdk-orb,.mdk-veil,.mdk-gv") || e.disabled || !shown(e)) return;
+      var t = label(e); if (t.length < 2 || t.length > 42 || RISKY.test(t) || seen[t.toLowerCase()]) return;
+      seen[t.toLowerCase()] = 1;
+      out.push({ label: t, hint: e.closest("nav,[role=tablist]") ? "Go to" : "On this screen", run: function () { press(t); } });
+    });
+    return out;
+  }
+  function press(t) {
+    var hit = null;
+    D.querySelectorAll('button,[role=button],[role=tab],a[href],[data-tab],[data-xopen],[data-nav]').forEach(function (e) { if (!hit && !e.closest("#mdk-orb,.mdk-veil,.mdk-gv") && label(e) === t) hit = e; });
+    if (!hit) return false;
+    try { hit.scrollIntoView({ block: "center", behavior: still() ? "auto" : "smooth" }); } catch (e) { }
+    hit.click(); return true;
+  }
+  function score(q, t) {
+    q = q.toLowerCase(); t = t.toLowerCase(); if (!q) return 1;
+    var i = t.indexOf(q); if (i >= 0) return 100 - i;
+    var j = 0, s = 0; for (var k = 0; k < t.length && j < q.length; k++) if (t[k] === q[j]) { j++; s += (k === 0 || t[k - 1] === " ") ? 3 : 1; }
+    return j === q.length ? s : 0;
+  }
+  function open() {
+    style();
+    var body = el("div", "", '<input class="mdk-q" type="search" placeholder="Search actions, apps and views…" aria-label="Search actions"><div class="mdk-chips"></div><div class="mdk-list"></div>');
+    var sh = sheet("Command deck · " + ME.name, body), q = body.querySelector(".mdk-q"), list = body.querySelector(".mdk-list"), chips = body.querySelector(".mdk-chips");
+    var here = discover(), s = st(), pins = (s.pins || {})[APP] || [];
+    var appsA = APPS.filter(function (a) { return a.id !== APP; }).map(function (a) { return { label: "Open " + a.name, hint: "Family app", c: a.c, run: function () { openApp(a); } }; });
+    var viewsA = Object.keys(views).map(function (n) { return { label: n, hint: "Live view", c: "#7a5cff", run: function () { views[n](); } }; });
+    var trayA = [{ label: "Running tasks", hint: running() + " running in the family", c: "#ff4d6d", run: tray }];
+    chips.innerHTML = pins.map(function (p) { return '<button type="button" class="mdk-chip" data-p="' + esc(p) + '">★ ' + esc(p) + '</button>'; }).join("");
+    chips.style.display = pins.length ? "" : "none";
+    chips.onclick = function (e) { var b = e.target.closest("[data-p]"); if (b) { close(); run(b.getAttribute("data-p")); } };
+    function all() { return here.concat(extra, viewsA, trayA, appsA); }
+    function run(t) { var a = all().filter(function (x) { return x.label === t; })[0]; if (a) { a.run(); } else press(t); }
+    var sel = 0, shownRows = [];
+    function paint() {
+      var v = q.value.trim(), rows = all().map(function (a) { return { a: a, s: score(v, a.label + " " + (a.hint || "")) }; })
+        .filter(function (r) { return r.s > 0; }).sort(function (x, y) { return y.s - x.s; }).slice(0, 60);
+      shownRows = rows.map(function (r) { return r.a; }); if (sel >= shownRows.length) sel = 0;
+      var last = "";
+      list.innerHTML = rows.map(function (r, i) {
+        var h = r.a.hint || "", sec = v ? "" : (h !== last ? '<div class="mdk-sec">' + esc(h) + '</div>' : ""); last = h;
+        var c = r.a.c || ME.c, pinned = pins.indexOf(r.a.label) >= 0;
+        return sec + '<div class="mdk-row' + (i === sel ? " on" : "") + '" data-i="' + i + '" role="button" tabindex="0"><span class="mdk-ic" style="background:' + c + ';background:linear-gradient(145deg,' + c + ',color-mix(in srgb,' + c + ' 45%,#000))">' + esc(r.a.label.charAt(0).toUpperCase()) + '</span>'
+          + '<span class="mdk-t">' + esc(r.a.label) + '<small>' + esc(h) + '</small></span><button type="button" class="mdk-pin' + (pinned ? " on" : "") + '" data-pin="' + i + '" aria-label="Pin as a shortcut">★</button></div>';
+      }).join("") || '<p style="opacity:.6;margin:16px 4px">Nothing matches. Try other words.</p>';
+    }
+    list.onclick = function (e) {
+      var p = e.target.closest("[data-pin]");
+      if (p) {
+        var a = shownRows[+p.getAttribute("data-pin")], o = st(); o.pins = o.pins || {}; var l = o.pins[APP] = o.pins[APP] || [];
+        var k = l.indexOf(a.label); if (k >= 0) l.splice(k, 1); else l.unshift(a.label); o.pins[APP] = l.slice(0, 8); save(o); pins = o.pins[APP]; vibe(); paint();
+        chips.innerHTML = pins.map(function (x) { return '<button type="button" class="mdk-chip" data-p="' + esc(x) + '">★ ' + esc(x) + '</button>'; }).join(""); chips.style.display = pins.length ? "" : "none";
+        return;
+      }
+      var r = e.target.closest("[data-i]"); if (r) { var a2 = shownRows[+r.getAttribute("data-i")]; close(); a2.run(); }
+    };
+    q.addEventListener("input", function () { sel = 0; paint(); });
+    q.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowDown") { sel = Math.min(shownRows.length - 1, sel + 1); paint(); e.preventDefault(); }
+      else if (e.key === "ArrowUp") { sel = Math.max(0, sel - 1); paint(); e.preventDefault(); }
+      else if (e.key === "Enter" && shownRows[sel]) { var a = shownRows[sel]; close(); a.run(); }
+    });
+    paint();
+    if (W.matchMedia && W.matchMedia("(pointer:fine)").matches) setTimeout(function () { q.focus(); }, 60);
+    return sh;
+  }
+
+  /* ---------------------------------------------------------------- the Task tray */
+  function ago(t) { if (!t) return ""; var s = Math.max(0, (Date.now() - t) / 1000); return s < 60 ? Math.round(s) + " s ago" : s < 3600 ? Math.round(s / 60) + " min ago" : Math.round(s / 3600) + " h ago"; }
+  function tray() {
+    style();
+    var body = el("div", "mdk-list", ""), sh = sheet("Running tasks · the whole family", body), timer = 0;
+    function paint() {
+      if (!D.body.contains(sh)) { clearInterval(timer); return; }
+      var all = jobs().filter(function (j) { return j.state === "running" || Date.now() - (j.at || 0) < 30 * 60 * 1000; }).slice(0, 40);
+      body.innerHTML = all.length ? all.map(function (j, i) {
+        var col = j.state === "running" ? j.app.c : j.state === "done" ? "#3ddc97" : j.state === "cancelled" ? "#8a93a6" : "#ff4d6d";
+        return '<div class="mdk-row" data-app="' + j.app.id + '" role="button" tabindex="0"><span class="mdk-ic" style="background:' + j.app.c + ';background:linear-gradient(145deg,' + j.app.c + ',color-mix(in srgb,' + j.app.c + ' 45%,#000))">' + esc(j.app.name.charAt(0)) + '</span>'
+          + '<span class="mdk-t">' + esc(j.app.name + " · " + (j.kind || "work") + " · " + j.state) + '<small>' + esc((j.text || j.id) + (j.at ? " · " + ago(j.at) : "")) + '</small>'
+          + (j.state === "running" ? '<span class="mdk-bar"><i style="background:linear-gradient(90deg,transparent,' + col + ',transparent)"></i></span>' : '') + '</span></div>';
+      }).join("") : '<p style="opacity:.65;margin:14px 4px">Nothing is running in the family. Work you start in any app shows here while it runs, so you can go on with something else.</p>';
+    }
+    body.onclick = function (e) { var r = e.target.closest("[data-app]"); if (!r) return; var a = APPS.filter(function (x) { return x.id === r.getAttribute("data-app"); })[0]; close(); if (a) openApp(a); };
+    paint(); timer = setInterval(paint, 1000);
+    return sh;
+  }
+
+  /* ---------------------------------------------------------------- the live 3D graph */
+  /* data: {nodes: [{id, label, group, color, size, info}], links: [{source, target}]}; opts: {onPick(node), rotate} */
+  function graph(host, data, opts) {
+    opts = opts || {};
+    var cv = el("canvas"); host.appendChild(cv);
+    var ctx = cv.getContext("2d"), dpr = Math.min(2, W.devicePixelRatio || 1), Wd = 0, Ht = 0;
+    var N = [], L = [], byId = {}, yaw = 0.4, pitch = -0.25, zoom = 1, spin = opts.rotate !== false && !still(), pick = null, heat = 1, raf = 0, parts = [];
+    function size() { var r = host.getBoundingClientRect(); Wd = r.width; Ht = r.height; cv.width = Wd * dpr; cv.height = Ht * dpr; }
+    function set(d) {
+      N = (d.nodes || []).slice(0, 600).map(function (n, i) {
+        var a = i * 2.399963, r = 60 * Math.sqrt(i + 1);   /* a golden spiral start: no overlaps, quick to settle */
+        return { id: n.id, label: n.label || n.id, color: n.color || "#7aa2ff", size: n.size || 5, group: n.group || "", info: n.info || "", raw: n,
+          x: Math.cos(a) * r * 0.6, y: (Math.random() - 0.5) * r * 0.6, z: Math.sin(a) * r * 0.6, vx: 0, vy: 0, vz: 0, deg: 0 };
+      });
+      byId = {}; N.forEach(function (n) { byId[n.id] = n; });
+      L = (d.links || []).map(function (l) { return { s: byId[l.source], t: byId[l.target], k: l.kind || "" }; }).filter(function (l) { return l.s && l.t && l.s !== l.t; });
+      L.forEach(function (l) { l.s.deg++; l.t.deg++; });
+      parts = still() ? [] : L.slice(0, 160).map(function (l) { return { l: l, p: Math.random(), v: 0.004 + Math.random() * 0.006 }; });
+      heat = 1; for (var i = 0; i < 220; i++) step();
+    }
+    function step() {
+      var n = N.length, i, j, a, b, dx, dy, dz, d2, f, k = heat;
+      var sample = n > 260 ? 0.35 : 1;
+      for (i = 0; i < n; i++) {
+        a = N[i];
+        for (j = i + 1; j < n; j++) {
+          if (sample < 1 && Math.random() > sample) continue;
+          b = N[j]; dx = a.x - b.x; dy = a.y - b.y; dz = a.z - b.z; d2 = dx * dx + dy * dy + dz * dz + 0.01;
+          if (d2 > 90000) continue;
+          f = 900 * k / (d2 * sample); a.vx += dx * f / Math.sqrt(d2); a.vy += dy * f / Math.sqrt(d2); a.vz += dz * f / Math.sqrt(d2);
+          b.vx -= dx * f / Math.sqrt(d2); b.vy -= dy * f / Math.sqrt(d2); b.vz -= dz * f / Math.sqrt(d2);
+        }
+      }
+      L.forEach(function (l) {
+        dx = l.t.x - l.s.x; dy = l.t.y - l.s.y; dz = l.t.z - l.s.z; var d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1, rest = 46 + 4 * Math.min(10, l.s.deg + l.t.deg);
+        f = (d - rest) * 0.02 * k; l.s.vx += dx / d * f; l.s.vy += dy / d * f; l.s.vz += dz / d * f; l.t.vx -= dx / d * f; l.t.vy -= dy / d * f; l.t.vz -= dz / d * f;
+      });
+      N.forEach(function (p) { p.vx -= p.x * 0.004 * k; p.vy -= p.y * 0.004 * k; p.vz -= p.z * 0.004 * k; p.x += p.vx; p.y += p.vy; p.z += p.vz; p.vx *= 0.6; p.vy *= 0.6; p.vz *= 0.6; });
+      heat = Math.max(0.02, heat * 0.985);
+    }
+    function proj(p) {
+      var cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+      var x = p.x * cy - p.z * sy, z = p.x * sy + p.z * cy, y = p.y * cp - z * sp; z = p.y * sp + z * cp;
+      var f = 520 / (520 + z) * zoom; return { x: Wd / 2 + x * f, y: Ht / 2 + y * f, f: f, z: z };
+    }
+    var nbr = {};
+    function draw() {
+      raf = 0; if (!D.body.contains(cv)) return;
+      if (heat > 0.03) step();
+      if (spin && !drag) yaw += 0.0022;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, Wd, Ht);
+      var P = N.map(function (n) { var p = proj(n); p.n = n; n._p = p; return p; });
+      ctx.lineWidth = 1;
+      L.forEach(function (l) {
+        var a = l.s._p, b = l.t._p, on = pick && (l.s === pick || l.t === pick);
+        var al = Math.max(0.05, Math.min(0.5, (a.f + b.f) / 2 - 0.55)) * (pick ? (on ? 2.2 : 0.35) : 1);
+        ctx.strokeStyle = on ? pick.color : "rgba(150,180,255," + al.toFixed(3) + ")"; ctx.globalAlpha = on ? 0.9 : 1;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.globalAlpha = 1;
+      });
+      parts.forEach(function (q) {
+        q.p += q.v; if (q.p > 1) q.p -= 1; var a = q.l.s._p, b = q.l.t._p, x = a.x + (b.x - a.x) * q.p, y = a.y + (b.y - a.y) * q.p;
+        ctx.fillStyle = q.l.s.color; ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.arc(x, y, 1.6 * (a.f + b.f) / 2, 0, 6.283); ctx.fill(); ctx.globalAlpha = 1;
+      });
+      P.sort(function (a, b) { return b.z - a.z; });
+      P.forEach(function (p) {
+        var n = p.n, r = Math.max(1.5, (n.size + Math.min(6, n.deg * 0.4)) * p.f), dim = pick && n !== pick && !nbr[n.id];
+        var g = ctx.createRadialGradient(p.x - r * 0.35, p.y - r * 0.35, r * 0.1, p.x, p.y, r);
+        g.addColorStop(0, "#ffffff"); g.addColorStop(0.25, n.color); g.addColorStop(1, "rgba(0,0,0,0.85)");
+        ctx.globalAlpha = dim ? 0.18 : Math.max(0.35, Math.min(1, p.f));
+        if (!dim && (n === pick || r > 6)) { ctx.shadowColor = n.color; ctx.shadowBlur = n === pick ? 24 : 10; }
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 6.283); ctx.fill(); ctx.shadowBlur = 0;
+        if (!dim && (n === pick || nbr[n.id] || r > 7.5 || N.length < 40)) {
+          ctx.globalAlpha = n === pick ? 1 : 0.8; ctx.fillStyle = "#eef2f7"; ctx.font = (n === pick ? "600 13px" : "11px") + " system-ui,sans-serif";
+          ctx.fillText(String(n.label).slice(0, 34), p.x + r + 4, p.y + 4);
+        }
+        ctx.globalAlpha = 1;
+      });
+      if (spin || heat > 0.03 || parts.length) raf = requestAnimationFrame(draw);
+    }
+    function kick() { if (!raf) raf = requestAnimationFrame(draw); }
+    function select(n) {
+      pick = n; nbr = {};
+      if (n) L.forEach(function (l) { if (l.s === n) nbr[l.t.id] = 1; if (l.t === n) nbr[l.s.id] = 1; });
+      if (opts.onPick) opts.onPick(n ? n.raw : null, n ? Object.keys(nbr).map(function (k) { return byId[k].raw; }) : []);
+      kick();
+    }
+    /* touch: drag orbits, two fingers zoom, a tap picks */
+    var drag = false, pts = {}, sx = 0, sy = 0, dist0 = 0, z0 = 1, tapOk = true;
+    cv.addEventListener("pointerdown", function (e) { pts[e.pointerId] = e; try { cv.setPointerCapture(e.pointerId); } catch (x) { } sx = e.clientX; sy = e.clientY; tapOk = true; drag = true;
+      var k = Object.keys(pts); if (k.length === 2) { var a = pts[k[0]], b = pts[k[1]]; dist0 = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); z0 = zoom; } });
+    cv.addEventListener("pointermove", function (e) {
+      if (!pts[e.pointerId]) return; var k = Object.keys(pts);
+      if (k.length === 2) { pts[e.pointerId] = e; var a = pts[k[0]], b = pts[k[1]]; zoom = Math.max(0.3, Math.min(4, z0 * Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / (dist0 || 1))); tapOk = false; kick(); return; }
+      var dx = e.clientX - pts[e.pointerId].clientX, dy = e.clientY - pts[e.pointerId].clientY; pts[e.pointerId] = e;
+      if (Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) > 6) tapOk = false;
+      yaw += dx * 0.008; pitch = Math.max(-1.3, Math.min(1.3, pitch + dy * 0.008)); kick();
+    });
+    function up(e) {
+      delete pts[e.pointerId]; if (Object.keys(pts).length) return; drag = false;
+      if (tapOk) {
+        var r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, best = null, bd = 26 * 26;
+        N.forEach(function (n) { if (!n._p) return; var d = (n._p.x - x) * (n._p.x - x) + (n._p.y - y) * (n._p.y - y); if (d < bd) { bd = d; best = n; } });
+        select(best === pick ? null : best);
+      }
+      kick();
+    }
+    cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+    cv.addEventListener("wheel", function (e) { e.preventDefault(); zoom = Math.max(0.3, Math.min(4, zoom * (e.deltaY < 0 ? 1.1 : 0.9))); kick(); }, { passive: false });
+    W.addEventListener("resize", function () { size(); kick(); });
+    size(); set(data || {}); kick();
+    return { setData: function (d) { set(d); kick(); }, select: function (id) { select(byId[id] || null); }, stop: function () { spin = false; parts = []; heat = 0; }, nodes: function () { return N.length; } };
+  }
+
+  function view(title, data, opts) {
+    style(); opts = opts || {};
+    var v = el("div", "mdk-gv"); v.setAttribute("role", "dialog"); v.setAttribute("aria-label", title);
+    v.innerHTML = '<div class="top"><b>' + esc(title) + '</b><button type="button" class="mdk-x" style="color:#eef2f7">Close</button></div><div class="legend">' + (opts.legend || []).map(function (g) { return '<span style="background:' + g[1] + '"></span>' + esc(g[0]); }).join("<br>") + '</div><div class="info"></div>';
+    D.body.appendChild(v);
+    var info = v.querySelector(".info");
+    v.querySelector(".mdk-x").onclick = function () { v.remove(); D.removeEventListener("keydown", k2, true); };
+    function k2(e) { if (e.key === "Escape") { v.remove(); D.removeEventListener("keydown", k2, true); } }
+    D.addEventListener("keydown", k2, true);
+    var g = graph(v, data, { onPick: function (n, near) {
+      if (!n) { info.classList.remove("on"); return; }
+      info.innerHTML = '<b style="color:' + esc(n.color || "#fff") + '">' + esc(n.label || n.id) + '</b><div style="opacity:.8;margin-top:4px;white-space:pre-wrap">' + esc(n.info || "") + '</div>'
+        + (near.length ? '<div style="opacity:.6;margin-top:8px;font-size:12px">Touches ' + near.length + ': ' + esc(near.slice(0, 12).map(function (x) { return x.label || x.id; }).join(" · ")) + (near.length > 12 ? " …" : "") + '</div>' : "")
+        + (opts.onOpen ? '<button type="button" class="mdk-chip" style="margin-top:10px;color:#eef2f7" data-open>Open</button>' : "");
+      var b = info.querySelector("[data-open]"); if (b) b.onclick = function () { opts.onOpen(n); };
+      info.classList.add("on");
+    } });
+    return { el: v, graph: g };
+  }
+
+  /* ---------------------------------------------------------------- the built-in views */
+  var PT = { tlm: "#3ddc97", prm: "#ffcf4d", cmd: "#ff7a59", evr: "#b48cff" };
+  function familyMap() {
+    var T = W.MeridianBus && MeridianBus.ports ? MeridianBus.ports() : null, nodes = [], links = [];
+    APPS.forEach(function (a) { nodes.push({ id: "app:" + a.id, label: a.name, color: a.c, size: 12, info: "Meridian " + a.name + " (" + a.pkg + ")" }); });
+    Object.keys((T && T.ports) || {}).forEach(function (name) {
+      var p = T.ports[name], owner = p.owner || name.split(".")[1];
+      nodes.push({ id: "port:" + name, label: name, color: PT[p.type] || "#9aa4b8", size: 4.5, info: (p.type || "") + " port, owned by " + owner + "\n" + String(p.desc || "").slice(0, 420) });
+      if (byApp(owner)) links.push({ source: "app:" + owner, target: "port:" + name });
+      /* who reads or writes it: commands go to their app, events come from every app, readings reach every app that reads them */
+      APPS.forEach(function (a) { if (a.id !== owner && (p.type === "evr" || (p.type === "cmd" && name === "cmd." + a.id) || (p.readers || []).indexOf(a.id) >= 0)) links.push({ source: "port:" + name, target: "app:" + a.id }); });
+    });
+    if (!T) nodes.push({ id: "note", label: "Ports are read from Core: install Core to see them", color: "#8a93a6", size: 4 });
+    return view("Family map · tap a port: what it reaches", { nodes: nodes, links: links }, { legend: [["live reading", PT.tlm], ["setting", PT.prm], ["request", PT.cmd], ["event log", PT.evr]] });
+  }
+  function byApp(id) { return APPS.filter(function (a) { return a.id === id; })[0]; }
+  var ST = { proven: "#3ddc97", verified: "#5ab8ff", inbox: "#ffcf4d", method: "#b48cff", learned: "#ff7a59" };
+  function cards() { var K = W.MERIDIAN_KNOWLEDGE_DATA; return K && Array.isArray(K.cards) ? K.cards : []; }
+  function branchOf(c) { var m = String(c.body || "").match(/\*\*Branch:\*\*\s*([0-9]+\.[0-9]+)\s*([^\n]*)/); return m ? { id: m[1], name: m[1] + " " + m[2].trim() } : null; }
+  function knowledgeMap() {
+    var cs = cards(), nodes = [], links = [], br = {}, tops = {};
+    var pickC = cs.filter(function (c) { return c.status !== "verified"; }).concat(cs.filter(function (c) { return c.status === "verified"; }).slice(0, 120)).slice(0, 420);
+    pickC.forEach(function (c) {
+      var b = branchOf(c); if (!b) return;
+      var top = b.id.split(".")[0];
+      if (!tops[top]) { tops[top] = 1; nodes.push({ id: "t:" + top, label: "Branch " + top, color: "#eef2f7", size: 11, info: "Top branch " + top + " of the One Knowledge Tree" }); }
+      if (!br[b.id]) { br[b.id] = 1; nodes.push({ id: "b:" + b.id, label: b.name, color: "#9fb4ff", size: 7, info: b.name }); links.push({ source: "t:" + top, target: "b:" + b.id }); }
+      nodes.push({ id: "c:" + c.id, label: c.title || c.id, color: ST[c.status] || "#9aa4b8", size: 3.2, info: (c.status || "") + " · " + (c.problem || "").slice(0, 300), card: c.id });
+      links.push({ source: "b:" + b.id, target: "c:" + c.id });
+    });
+    if (!nodes.length) nodes.push({ id: "none", label: "The knowledge pack is not in this app", color: "#8a93a6", size: 5 });
+    return view("Knowledge graph · " + pickC.length + " of " + cs.length + " cards", { nodes: nodes, links: links },
+      { legend: [["proven", ST.proven], ["verified", ST.verified], ["inbox", ST.inbox], ["method", ST.method]], onOpen: function (n) { if (n.card) evidence(n.card); } });
+  }
+  /* the evidence behind one card: the work on this phone that used it (Core's episodes), how each ended, and its trust */
+  function evidence(cardId) {
+    var c = cards().filter(function (x) { return x.id === cardId; })[0], nodes = [], links = [], rows = [];
+    var q = c ? (c.title + " " + (c.problem || "")).slice(0, 400) : String(cardId);
+    try { var r = W.MeridianMind && MeridianMind.episodes({ q: q, limit: 40 }); rows = r && r.ok && Array.isArray(r.rows) ? r.rows : []; } catch (e) { rows = []; }
+    nodes.push({ id: "card", label: c ? c.title : cardId, color: c ? (ST[c.status] || "#fff") : "#fff", size: 14, info: c ? (c.status + "\n" + (c.problem || "")) : "" });
+    var pass = 0, fail = 0, open = 0;
+    rows.forEach(function (e, i) {
+      var ok = e.reward >= 0.999, bad = e.reward >= 0 && e.reward <= 0.001; if (ok) pass++; else if (bad) fail++; else open++;
+      var col = ok ? "#3ddc97" : bad ? "#ff4d6d" : "#ffcf4d", appN = "app:" + e.app;
+      if (!nodes.some(function (n) { return n.id === appN; })) { var a = byApp(e.app); nodes.push({ id: appN, label: a ? a.name : e.app, color: a ? a.c : "#9aa4b8", size: 8, info: "work from " + e.app }); links.push({ source: "card", target: appN }); }
+      nodes.push({ id: "e" + i, label: (ok ? "pass" : bad ? "fail" : "open") + " · " + String(e.prompt || "").replace(/\s+/g, " ").slice(0, 40), color: col, size: 4.5,
+        info: (e.trust || "") + " · " + (e.model || "") + (e.evidence ? "\nevidence: " + e.evidence : "") + "\n" + String(e.prompt || "").slice(0, 300) });
+      links.push({ source: appN, target: "e" + i });
+    });
+    var head = rows.length ? pass + " passed · " + fail + " failed · " + open + " open, on this phone" : "No work on this phone used it yet";
+    nodes[0].info = head + "\n" + nodes[0].info;
+    return view("Evidence · " + head, { nodes: nodes, links: links }, { legend: [["passed", "#3ddc97"], ["failed", "#ff4d6d"], ["no result yet", "#ffcf4d"]] });
+  }
+  /* what the family did, in order: the event log, Core's jobs, the episodes; one timeline */
+  function recorder() {
+    var ev = [];
+    try { (W.MeridianBus ? MeridianBus.inbox("evr.log") : []).forEach(function (e) { ev.push({ at: e.at, app: e.from, what: (e.data && e.data.what) || "", kind: "event" }); }); } catch (e) { }
+    jobs().forEach(function (j) { ev.push({ at: j.at, app: j.app.id, what: (j.kind || "work") + " " + j.state + (j.text ? ": " + j.text : ""), kind: "job" }); });
+    try { var r = W.MeridianMind && MeridianMind.episodes({ since: 0, limit: 200 }); ((r && r.rows) || []).forEach(function (e) { ev.push({ at: e.at, app: e.app, what: e.slot + " · " + (e.reward >= 0.999 ? "passed" : e.reward >= 0 && e.reward <= 0.001 ? "failed" : "no result yet") + " · " + String(e.prompt || "").replace(/\s+/g, " ").slice(0, 90), kind: "episode" }); }); } catch (e) { }
+    ev = ev.filter(function (e) { return e.at; }).sort(function (a, b) { return b.at - a.at; }).slice(0, 200);
+    var body = el("div", "mdk-list", ev.length ? '<div class="mdk-tl">' + ev.map(function (e, i) {
+      var a = byApp(e.app) || { name: e.app || "?", c: "#9aa4b8" };
+      return '<div class="mdk-ev" style="--c:' + a.c + ';animation-delay:' + Math.min(600, i * 18) + 'ms"><b>' + esc(a.name) + '</b> <small>' + esc(e.kind + " · " + new Date(e.at).toLocaleString()) + '</small><div>' + esc(e.what) + '</div></div>';
+    }).join("") + '</div>' : '<p style="opacity:.65;margin:14px 4px">Nothing recorded yet. Work, events and results from every app land here as they happen.</p>');
+    return sheet("Flight recorder · " + ev.length + " steps", body);
+  }
+  addView("Family map", familyMap);
+  addView("Knowledge graph", knowledgeMap);
+  addView("Flight recorder", recorder);
+
+  /* ---------------------------------------------------------------- start */
+  function start() {
+    style(); space(); makeOrb();
+    D.addEventListener("keydown", function (e) { if ((e.ctrlKey || e.metaKey) && (e.key === "k" || e.key === "K")) { e.preventDefault(); open(); } });
+    try { if (W.MeridianBus) APPS.forEach(function (a) { MeridianBus.subscribe("tlm.work." + a.id, pulse); }); } catch (e) { }
+    setInterval(function () { if (!D.hidden) pulse(); }, 4000);
+  }
+  if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", start); else start();
+
+  W.MeridianDeck = { open: open, tray: tray, close: close, graph: graph, view: view, addView: addView, addAction: addAction, evidence: evidence, jobs: jobs, discover: discover };
+})(window);
