@@ -8,6 +8,7 @@ const fs = require("fs");
 const path = require("path");
 const { chromium } = require("playwright");
 const { launchOpts } = require("./chrome");
+const { withCorePack } = require("./corepack");   /* 3.0.00: the pack is in Core; this plays Core's mirror */
 const { chatSeed, model } = require("./chatseed");
 const ROOT = path.resolve(__dirname, "..");
 
@@ -41,7 +42,7 @@ const est = list => Math.ceil(list.reduce((n, x) => n + String(typeof x.content 
   const errs = [];
   p.on("pageerror", e => errs.push("pageerror: " + e.message));
   p.on("console", m => { if (m.type() === "error") errs.push(m.text().slice(0, 200)); });
-  await p.addInitScript({ path: path.join(__dirname, "bridges.js") });
+  await p.addInitScript({ path: path.join(__dirname, "bridges.js") }); await withCorePack(p);
   await p.addInitScript(fakes);
   /* a long earlier conversation, so the history has to be cut to fit 2048 tokens */
   const long = [];

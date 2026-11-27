@@ -502,9 +502,11 @@
   function knowledgeMap(focusBranch) {
     var C = W.MeridianCards;
     if (!C || !cards().length) {
-      var body = el("div", "mdk-list", '<p style="opacity:.75;margin:14px 4px">The knowledge pack lives in Chat, Parallel and NullCloud. Open the tree there; every change you make shows in all of them.</p>'
-        + '<button type="button" class="mdk-chip" data-go="chat">Open Chat</button>');
-      body.onclick = function (e) { if (e.target.closest("[data-go]")) { close(); openApp(byApp("chat")); } };
+      /* the pack is in Meridian Core only; this app reads it from Core's mirror (Gaming does not search it) */
+      var here = APP === "core" || APP === "gaming";
+      var body = el("div", "mdk-list", '<p style="opacity:.75;margin:14px 4px">' + (APP === "gaming" ? "The knowledge tree is in Core, Chat, Parallel and NullCloud: they read it from Core." : "The knowledge pack is in Meridian Core. It shows here as soon as Core is running.") + '</p>'
+        + (here && APP === "core" ? "" : '<button type="button" class="mdk-chip" data-go="core">Open Core</button>'));
+      body.onclick = function (e) { if (e.target.closest("[data-go]")) { close(); openApp(byApp("core")); } };
       return sheet("Knowledge tree", body);
     }
     var open = {}; if (focusBranch) open[focusBranch] = 1;

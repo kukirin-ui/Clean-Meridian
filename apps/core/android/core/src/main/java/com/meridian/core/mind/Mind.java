@@ -793,6 +793,8 @@ public final class Mind {
         }
         String care = app.getSharedPreferences(Caretaker.STORE, Context.MODE_PRIVATE).getString("last", "{}");
         sec.put("care", care);
+        /* 3.0.00: the knowledge pack, once per Core process (it changes only with a new Core); a section left out keeps its text */
+        if (!Mirror.has("pack")) { String p = pack(app); if (p != null) sec.put("pack", p); }
         int v;
         try { v = Mirror.write(app, sec); Health.mirrorOk = true; }
         catch (Throwable t) { Health.mirrorOk = false; Health.publish(app); throw t instanceof Exception ? (Exception) t : new RuntimeException(t); }
@@ -801,6 +803,23 @@ public final class Mind {
             .put("bytes", Mirror.bytes()).put("sections", new JSONArray(java.util.Arrays.asList(Mirror.SECTIONS))).toString());
         FamilyDataProvider.publish(app, "tlm.trust", new JSONObject().put("records", records)
             .put("head", head.getString("head")).put("ok", head.getBoolean("ok")).put("at", System.currentTimeMillis()).toString());
+    }
+
+    /** Core's knowledge pack (the asset hub/knowledge-pack.json, built by knowledge/pack/build_knowledge.py), or null */
+    static String pack(Context c) {
+        try (java.io.InputStream in = c.getAssets().open("hub/knowledge-pack.json")) {
+            java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream(8 << 20);
+            byte[] buf = new byte[1 << 16]; int n;
+            while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
+            String s = new String(o.toByteArray(), java.nio.charset.StandardCharsets.UTF_8).trim();
+            return s.startsWith("{") ? s : null;
+        } catch (Throwable t) { return null; }
+    }
+
+    /** The mirror for Core's own page: built the first time the page asks (the apps get it through MindService the same way). */
+    public static String mirrorIndex(Context c) {
+        try { if (Mirror.version() == 0) { Mirror.region(); db(c); refreshMirror(); } } catch (Throwable t) { }
+        return Mirror.index();
     }
 
     /** The library's cards of one kind for the mirror: the most confirmed first, signature as title, error text and change as body. */
@@ -815,7 +834,7 @@ public final class Mind {
         return b.a.toString();
     }
 
-    /* the mirror's share per section, in bytes (Mirror.SIZE is 32 MB of address space; RAM is used only for what is written) */
+    /* the mirror's share per section, in bytes (Mirror.SIZE is 48 MB of address space; RAM is used only for what is written) */
     static final int BUDGET_CARDS = 6 << 20, BUDGET_FIXES = 8 << 20, BUDGET_LESSONS = 2 << 20, BUDGET_LEARNED = 6 << 20, BUDGET_DOCS = 1 << 20, BUDGET_ARMS = 1 << 20;
 
     /* each budgeted query reads at most budget / 80 rows (no record is smaller than about 80 bytes of JSON), so the mirror's

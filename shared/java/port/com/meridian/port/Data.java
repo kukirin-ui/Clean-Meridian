@@ -123,7 +123,8 @@ public final class Data {
     private static Object mirrorMem;                 /* android.os.SharedMemory (API 27+) */
     private static java.nio.ByteBuffer mirrorBuf;
 
-    private static final String[] SECTIONS = { "cards", "fixes", "lessons", "learned", "docs", "arms", "trust", "care" };
+    /* 3.0.00: "pack" is the knowledge pack (in Core only); appended, never renumbered (Core's Mirror.SECTIONS) */
+    private static final String[] SECTIONS = { "cards", "fixes", "lessons", "learned", "docs", "arms", "trust", "care", "pack" };
 
     /**
      * The hall of mirrors' table: {"version": v, "sections": {"cards": 3, "fixes": 7, ...}} (each section's own version), read

@@ -11,6 +11,8 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x !== undef
 const APPS = ["www", "www_parallel", "www_nullcloud"];   /* Phase C: Gaming carries no knowledge */
 function load(file) {
   const W = { location: { pathname: "" } }; W.window = W;
+  /* 3.0.00: the pack is in Core only (knowledge-pack.json, the mirror's "pack" section); a test gives it to the engine as Core would */
+  W.MERIDIAN_KNOWLEDGE_DATA = JSON.parse(fs.readFileSync(path.join(ROOT, "out/assets/hub/knowledge-pack.json"), "utf8"));
   const ctx = vm.createContext(W); vm.runInContext(fs.readFileSync(file, "utf8"), ctx); return W;
 }
 const W = load(path.join(ROOT, "out/assets/www/meridian-knowledge.js")), K = W.MeridianKnowledge, D = W.MERIDIAN_KNOWLEDGE_DATA;

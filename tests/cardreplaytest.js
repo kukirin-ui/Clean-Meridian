@@ -4,6 +4,8 @@
    the model answer code, maths and explanations itself.
    node tests/cardreplaytest.js */
 global.window = global; global.localStorage = { getItem: () => null, setItem: () => {} };
+/* 3.0.00: the pack is in Core only (knowledge-pack.json, the mirror's "pack" section); a test gives it to the engine as Core would */
+global.MERIDIAN_KNOWLEDGE_DATA = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "../shared/web/knowledge-pack.json"), "utf8"));
 require("../shared/web/meridian-knowledge.js");
 const K = global.MeridianKnowledge; let fails = 0;
 const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " + x : "")); if (!c) fails++; };

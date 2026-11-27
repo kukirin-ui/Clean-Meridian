@@ -4,6 +4,7 @@
 const path = require("path");
 const { chromium } = require("playwright");
 const { launchOpts } = require("./chrome");
+const { withCorePack } = require("./corepack");   /* 3.0.00: the pack is in Core; this plays Core's mirror */
 const ROOT = path.resolve(__dirname, "..");
 let fails = 0;
 const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x && !c ? "  | " + String(x).slice(0, 220) : "")); if (!c) fails++; };
@@ -24,7 +25,7 @@ function fakes() {
   const b = await chromium.launch(launchOpts({ args: ["--allow-file-access-from-files"] }));
   const p = await b.newPage({ viewport: { width: 360, height: 760 } });
   const errs = []; p.on("pageerror", e => errs.push(e.message));
-  await p.addInitScript({ path: path.join(__dirname, "bridges.js") });
+  await p.addInitScript({ path: path.join(__dirname, "bridges.js") }); await withCorePack(p);
   await p.addInitScript(fakes);
   await p.goto("file://" + path.join(ROOT, "out/assets/www/index.html")); await p.waitForTimeout(1200);
   await p.evaluate(() => { if (window.MeridianMind) MeridianMind.episodes = function () { return { ok: true, rows: __eps }; }; });

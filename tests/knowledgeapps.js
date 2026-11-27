@@ -8,6 +8,7 @@ const fs = require("fs");
 const path = require("path");
 const { chromium } = require("playwright");
 const { launchOpts } = require("./chrome");
+const { withCorePack } = require("./corepack");   /* 3.0.00: the pack is in Core; this plays Core's mirror */
 const { chatSeed } = require("./chatseed");
 const ROOT = path.resolve(__dirname, "..");
 const SHOTS = process.env.SHOTS || "";
@@ -38,7 +39,7 @@ function fakes() {
     const errs = [];
     p.on("pageerror", e => errs.push("pageerror: " + e.message));
     p.on("console", m => { if (m.type() === "error" && !/config\.json|ERR_FILE_NOT_FOUND|net::/.test(m.text())) errs.push(m.text().slice(0, 200)); });
-    await p.addInitScript({ path: path.join(__dirname, "bridges.js") });
+    await p.addInitScript({ path: path.join(__dirname, "bridges.js") }); await withCorePack(p);
     if (app === "chat") { await p.addInitScript(fakes); await p.addInitScript(chatSeed, { x: { choice: "", web: "off" } }); }
     await p.goto("file://" + path.join(ROOT, "out/assets", dir, "index.html")); await p.waitForTimeout(1200);
     const info = await p.evaluate(() => { const K = window.MeridianKnowledge; return K ? { app: K.app, v: K.version, n: K.stats().total, browse: typeof K.browse } : null; });
@@ -135,11 +136,15 @@ function fakes() {
     ok(!errs.length, app + ": no page errors", errs.join(" | ").slice(0, 300));
     await p.close();
   }
-  /* Core sends no prompts to a model: it does not load the pack */
+  /* 3.0.00: the pack is in Core only (its mirror serves it to every app); no app carries a copy. Core's page reads it for the
+     Knowledge tree; it still sends no prompts to a model. */
   const hub = await b.newPage({ viewport: { width: VW, height: VH } });
   await hub.addInitScript({ path: path.join(__dirname, "bridges.js") });
   await hub.goto("file://" + path.join(ROOT, "out/assets/hub/index.html")); await hub.waitForTimeout(800);
-  ok(!(await hub.evaluate(() => !!window.MeridianKnowledge)) && !fs.existsSync(path.join(ROOT, "out/assets/hub/meridian-knowledge.js")), "core: no pack in the hub (it sends no prompts)");
+  ok(fs.existsSync(path.join(ROOT, "out/assets/hub/knowledge-pack.json")) && ["www", "www_gaming", "www_parallel", "www_nullcloud"].every(d => !fs.existsSync(path.join(ROOT, "out/assets", d, "knowledge-pack.json"))),
+     "the pack is in Core only: no app carries a copy");
+  ok(["www", "www_parallel", "www_nullcloud", "hub"].every(d => fs.statSync(path.join(ROOT, "out/assets", d, "meridian-knowledge.js")).size < 200000),
+     "the apps carry the engine only, not the pack");
   await b.close();
   console.log(fails ? "\n" + fails + " FAILED" : "\nall passed");
   process.exit(fails ? 1 : 0);

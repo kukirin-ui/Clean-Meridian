@@ -41,7 +41,11 @@
  "meridian-knowledge.js": [
   "chat",
   "parallel",
-  "nullcloud"
+  "nullcloud",
+  "core"
+ ],
+ "knowledge-pack.json": [
+  "core"
  ],
  "meridian-lang.js": [
   "chat",
@@ -56,7 +60,8 @@
  "meridian-cards.js": [
   "chat",
   "parallel",
-  "nullcloud"
+  "nullcloud",
+  "core"
  ],
  "meridian-library.js": [
   "chat",

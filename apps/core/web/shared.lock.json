@@ -1,7 +1,10 @@
 {
+ "knowledge-pack.json": "3baa673e524af26effb735940c64515c4ff0a04e",
  "mclock.js": "9d61b14385bf2b33cda2f7ff36f2c2bdb0c62967",
- "meridian-deck.js": "6ce2db2b613fa3d464cb6791d56d9fa97a7e6f19",
+ "meridian-cards.js": "e4898c34181887ab0271bc3996ee1f948a1434c7",
+ "meridian-deck.js": "589f87bb43b3c7cbe3292b13dc04c0226dfb6c98",
  "meridian-icons.js": "b52eed445c5416827641fa4db753cf99bdb9a965",
+ "meridian-knowledge.js": "d3c3fd6fa732644cd65f0bdcd4e1ad5cd050fa01",
  "meridian-learn.js": "370052a527210d49d938134b70f275b3d7924212",
  "meridian-net.js": "53b2a15e20e1de345cd5ea1d66b16a7f371b8358",
  "meridian-report.js": "c94d4909705025b135985f9561dc777ddd9c6bd9",

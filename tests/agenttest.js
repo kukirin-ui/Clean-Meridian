@@ -16,16 +16,19 @@ const LEARN = (title, method, extra) => "LEARN_CARD\nTitle: " + title + "\nInten
 (function () {
   const store = {}, W = { location: { pathname: "" }, localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } } };
   W.window = W; const ctx = vm.createContext(W);
+  /* 3.0.00: the pack is in Core only (knowledge-pack.json, the mirror's "pack" section); a test gives it to the engine as Core would */
+  W.MERIDIAN_KNOWLEDGE_DATA = JSON.parse(fs.readFileSync(A("hub/knowledge-pack.json"), "utf8"));
   vm.runInContext(fs.readFileSync(A("www/meridian-knowledge.js"), "utf8"), ctx);
   vm.runInContext(fs.readFileSync(A("www/meridian-learn.js"), "utf8"), ctx);
   const ML = W.MeridianLearn, K = W.MeridianKnowledge;
   const copies = ["www", "www_parallel", "www_nullcloud"].map(d => fs.readFileSync(A(d + "/meridian-learn.js"), "utf8"));
   ok(copies.every(c => c === copies[0]), "meridian-learn.js is one file in Chat, Parallel and NullCloud");
   ok(!fs.existsSync(A("www_gaming/meridian-learn.js")) && !fs.existsSync(A("www_gaming/meridian-knowledge.js")), "Phase C: Gaming carries no knowledge and no learned cards");
-  /* 2026-11-16: Core carries meridian-learn.js for the owner's Merge review of the shared cards; it still has no model and no pack */
+  /* 2026-11-16: Core carries meridian-learn.js for the owner's Merge review of the shared cards; it has no model.
+     3.0.00: the pack is in Core only (its mirror serves it); Core's page has the engine for the Knowledge tree, never prompts */
   const hubLearn = fs.existsSync(A("hub/meridian-learn.js")) ? fs.readFileSync(A("hub/meridian-learn.js"), "utf8") : "";
   const hubJs = ["index.html", "hub.js", "core.js", "hub-knowledge.js"].map(f => fs.existsSync(A("hub/" + f)) ? fs.readFileSync(A("hub/" + f), "utf8") : "").join("\n");
-  ok(!fs.existsSync(A("hub/meridian-knowledge.js")) && hubLearn === copies[0] && !/forModel|fromReply|agentRequest/.test(hubJs), "Core (hub) has no model and no pack; its meridian-learn.js is the same file, used only for the Merge review");
+  ok(fs.existsSync(A("hub/knowledge-pack.json")) && hubLearn === copies[0] && !/forModel|fromReply|agentRequest/.test(hubJs), "Core (hub) holds the pack and no model; its meridian-learn.js is the same file, and it sends no prompts");
 
   let r = ML.fromReply("Evo rješenja.\n\n```\n" + LEARN("Wake lock for long llama runs", "termux-wake-lock\nllama-server -m model.gguf\ntermux-wake-unlock", { sources: "https://wiki.termux.com/wiki/Termux-wake-lock, a forum post I remember" }) + "\n```\nOPEN_APP: parallel", { app: "chat", verified: ["https://wiki.termux.com/wiki/Termux-wake-lock"] });
   const c1 = r.saved[0] && r.saved[0].card;
@@ -103,6 +106,7 @@ const LEARN = (title, method, extra) => "LEARN_CARD\nTitle: " + title + "\nInten
 /* ---------- part 2: the four apps in the browser ---------- */
 const { chromium } = require("playwright");
 const { launchOpts } = require("./chrome");
+const { withCorePack } = require("./corepack");
 const { chatSeed } = require("./chatseed");
 /* Core's shared data: one store the test carries from app to app (each page starts with what the earlier apps saved) */
 let CORE = {};
@@ -121,7 +125,7 @@ const keepCore = async p => { CORE = await p.evaluate(() => window.__coreDb); };
     p.errs = [];
     p.on("pageerror", e => p.errs.push("pageerror: " + e.message));
     p.on("console", m => { if (m.type() === "error" && !/config\.json|ERR_FILE_NOT_FOUND|net::/.test(m.text())) p.errs.push(m.text().slice(0, 200)); });
-    await p.addInitScript({ path: path.join(__dirname, "bridges.js") });
+    await p.addInitScript({ path: path.join(__dirname, "bridges.js") }); await withCorePack(p);   /* 3.0.00: the pack comes from Core's mirror */
     /* every toast text, so a test does not depend on how long a toast stays */
     for (const f of inits || []) await p.addInitScript(f[0], f[1]);
     await p.goto("file://" + A(dir + "/index.html")); await p.waitForTimeout(900);

@@ -73,6 +73,14 @@ final class HubData {
         try { return com.meridian.core.mind.Mind.coreCall(ctx, "mind." + op, new org.json.JSONObject(json == null || json.isEmpty() ? "{}" : json)).toString(); }
         catch (Throwable e) { return "{\"ok\":false}"; }
     }
+    /* 3.0.00: the mirror on Core's own page, the same two calls the apps have (com.meridian.port.Data): the knowledge pack and
+       every other section come from the one copy in this process */
+    @JavascriptInterface public String mirrorIndex(String want) { return com.meridian.core.mind.Mind.mirrorIndex(ctx); }
+    @JavascriptInterface public String mirrorSection(String name) {
+        if (name == null || !name.matches("[a-z]{1,16}")) return "";
+        com.meridian.core.mind.Mind.mirrorIndex(ctx);
+        return com.meridian.core.mind.Mirror.section(name);
+    }
     /* 3.0.00: Core · Translator on Core's own page (as app "core"): status, prepare (download the Croatian pack), translate, detect */
     @JavascriptInterface public String lang(String op, String json) {
         if (op == null || !op.matches("[a-z]{1,16}")) return "{\"ok\":false,\"why\":\"unknown Translator method\"}";

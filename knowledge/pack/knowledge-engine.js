@@ -10,7 +10,35 @@
    - browse(): an offline library view (search, helper and status filters, one card at a time). No network. */
 (function () {
   "use strict";
-  var D = window.MERIDIAN_KNOWLEDGE_DATA || { cards: [] };
+  /* 3.0.00: the pack is in Meridian Core only. Core's Mind serves it in the mirror's "pack" section (the same read-only memory
+     for every app, MeridianData.mirrorSection), so no app carries a copy and all of them read the same knowledge. Without
+     Core the pack is empty and the app works on its own (meridian-mind.js: standalone, everything answers empty). The
+     engine looks at the section's version at most every few seconds and reads it again only when Core changed it. */
+  var W = window, EMPTY = { version: "", cards: [] }, packV = null, packAt = 0, PACK_LOOK = 3000;
+  function fromCore() {
+    var d = W.MeridianData; if (!d || typeof d.mirrorSection !== "function") return null;
+    try {
+      var ix = typeof d.mirrorIndex === "function" ? JSON.parse(d.mirrorIndex("0") || "null") : null;
+      var v = ix && ix.sections ? ix.sections.pack : undefined;
+      if (v === undefined) return null;
+      if (v === packV && D && D.cards.length) return null;
+      var t = d.mirrorSection("pack"); if (!t) return null;
+      var o = JSON.parse(t); if (!o || !Array.isArray(o.cards)) return null;
+      packV = v; return o;
+    } catch (e) { return null; }
+  }
+  var D = W.MERIDIAN_KNOWLEDGE_DATA && Array.isArray(W.MERIDIAN_KNOWLEDGE_DATA.cards) ? W.MERIDIAN_KNOWLEDGE_DATA : (fromCore() || EMPTY);
+  W.MERIDIAN_KNOWLEDGE_DATA = D;
+  /* a new pack from Core (Core came up after this app, or Core has a newer pack): take it, build the index again, tell the
+     apps (meridian-cards.js applies the owner's edits to it again) */
+  function look(force) {
+    var now = Date.now(); if (!force && now - packAt < PACK_LOOK) return false; packAt = now;
+    var o = fromCore(); if (!o) return false;
+    D = o; W.MERIDIAN_KNOWLEDGE_DATA = D; AG = D.agent || {}; reindex();
+    if (W.MeridianKnowledge) { W.MeridianKnowledge.version = D.version; W.MeridianKnowledge.prefixApex = D.prefixApex; W.MeridianKnowledge.prefixSmall = prefixFor(APP); }
+    try { W.dispatchEvent(new CustomEvent("meridian-pack", { detail: { version: D.version, cards: D.cards.length } })); } catch (e) { }
+    return true;
+  }
   var W = window, doc = W.document;
   /* ---------- words ---------- */
   var STOP = {};
@@ -108,6 +136,7 @@
   function reindex() { docs = []; df = {}; avg = {}; byId = {}; shortId = {}; N = 0; built = false; }
   /* the index is built on the first search, not while the app starts */
   function ensure() {
+    look(false);
     if (built) return; built = true;
     F.forEach(function (f) { avg[f[0]] = 0; });
     D.cards.forEach(function (c, i) {
@@ -607,7 +636,7 @@
     var cb = UI && UI.opt && UI.opt.onClose; UI = null;
     if (cb) try { cb(); } catch (e) {}
   }
-  W.MeridianKnowledge = { reindex: reindex, search: search, forModel: forModel, forModelAsync: forModelAsync, setVectors: setVectors, setRemoteVectorSearch: setRemoteVectorSearch, vectorSearch: vectorSearch, encodeVectors: encodeVectors, decodeVectors: decodeVectors, agent: agent, turn: turn, prefixFor: prefixFor, sizeFor: sizeFor, family: FAMILY, familyOf: famOf, compact: compact, card: card, isTask: isTask, stats: stats, label: label, route: route,
+  W.MeridianKnowledge = { reindex: reindex, pack: function () { look(true); return { version: D.version, cards: D.cards.length, fromCore: packV !== null }; }, search: search, forModel: forModel, forModelAsync: forModelAsync, setVectors: setVectors, setRemoteVectorSearch: setRemoteVectorSearch, vectorSearch: vectorSearch, encodeVectors: encodeVectors, decodeVectors: decodeVectors, agent: agent, turn: turn, prefixFor: prefixFor, sizeFor: sizeFor, family: FAMILY, familyOf: famOf, compact: compact, card: card, isTask: isTask, stats: stats, label: label, route: route,
     groups: groups, commands: commands, browse: browse, close: close, isOpen: function () { return !!UI; }, helpers: HELPERS, app: APP,
     setApp: function (a) { APP = a || ""; W.MeridianKnowledge.app = APP; W.MeridianKnowledge.prefixSmall = prefixFor(APP); }, version: D.version, prefixApex: D.prefixApex, prefixSmall: prefixFor(APP) };
 })();

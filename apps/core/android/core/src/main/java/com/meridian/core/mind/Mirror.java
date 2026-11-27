@@ -33,10 +33,13 @@ import java.util.Map;
 public final class Mirror {
     private Mirror() { }
 
-    public static final int MAGIC = 0x4D524433, TABLE = 16, ENTRY = 32, DATA = 16 + 16 * ENTRY, SIZE = 32 * 1024 * 1024;
+    /* 3.0.00: 48 MB of address space (was 32): the knowledge pack is a section now; RAM is used only for what is written */
+    public static final int MAGIC = 0x4D524433, TABLE = 16, ENTRY = 32, DATA = 16 + 16 * ENTRY, SIZE = 48 * 1024 * 1024;
     private static final Object FENCE = new Object();
     /** The sections, in table order. Every app knows these names; a new one is appended, never renumbered. */
-    public static final String[] SECTIONS = { "cards", "fixes", "lessons", "learned", "docs", "arms", "trust", "care" };
+    public static final String[] SECTIONS = { "cards", "fixes", "lessons", "learned", "docs", "arms", "trust", "care",
+        /* 3.0.00: the knowledge pack (Core's asset hub/knowledge-pack.json): the one copy every app's engine reads */
+        "pack" };
 
     private static SharedMemory mem;
     private static ByteBuffer rw;
@@ -101,6 +104,18 @@ public final class Mirror {
     private static void fence() { synchronized (FENCE) { seq += 0; } }
 
     public static synchronized int version() { return version; }
+    /** Core's own read of one section, for Core's page (the apps map the region; Core's page is in this process) */
+    public static synchronized String section(String name) {
+        for (int i = 0; i < SECTIONS.length; i++) if (SECTIONS[i].equals(name)) return secContent[i] == null ? "" : secContent[i];
+        return "";
+    }
+    /** each section's version, the same JSON the apps' MeridianData.mirrorIndex gives */
+    public static synchronized String index() {
+        StringBuilder b = new StringBuilder("{\"version\":").append(version).append(",\"sections\":{");
+        for (int i = 0; i < SECTIONS.length; i++) { if (i > 0) b.append(','); b.append('"').append(SECTIONS[i]).append("\":").append(secVersion[i]); }
+        return b.append("}}").toString();
+    }
+    static synchronized boolean has(String name) { String s = section(name); return s.length() > 2; }
     public static synchronized int bytes() { return bytes; }
     /** Core's own read of the learners' arms (the Caretaker reads its own arms here, like every app reads the mirror). */
     public static synchronized String arms() { return arms; }

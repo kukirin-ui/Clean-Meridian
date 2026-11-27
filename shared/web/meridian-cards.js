@@ -274,6 +274,9 @@
   /* ---------------------------------------------------------------- start: apply what is already known, then follow changes */
   function start() {
     apply(true);
+    /* a new pack from Core's mirror (meridian-knowledge.js): new card objects, so the originals and hidden cards kept for the
+       old pack are dropped and the owner's edits are applied to the new one */
+    try { W.addEventListener("meridian-pack", function () { ORIG = {}; HIDDEN = {}; lastSig = ""; apply(true); }); } catch (e) { }
     /* another app (or Core's sync) changed the learned library: the cards follow within a few seconds */
     setInterval(function () { if (!W.document || !W.document.hidden) apply(false); }, 4000);
     try { if (W.MeridianBus && W.MeridianBus.subscribe) W.MeridianBus.subscribe("learned.c", function () { apply(false); }); } catch (e) { }

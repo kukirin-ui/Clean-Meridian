@@ -20,7 +20,8 @@ Sources (all offline, all in this repository):
 
 Status stays distinct: proven = app-knowledge categories/ and the Meridian cards in proven-by-code.tsv; verified = a source-checked
 Q&A item's own card (3.0.00). Nothing else is promoted.
-Writes: shared/web/meridian-knowledge.js (one copy; tools/assemble.py puts it into Chat, Gaming, Parallel and NullCloud),
+Writes: shared/web/knowledge-pack.json (the pack: in Meridian Core only; Core's mirror serves it to every app) and
+        shared/web/meridian-knowledge.js (the engine, without the pack, in the apps that search it),
         knowledge/pack/proven-index.{json,tsv} (proven cards only), knowledge/pack/card-index.{json,tsv} (every fix card
         with its status), knowledge/pack/pack-stats.json.
 Usage: python3 knowledge/pack/build_knowledge.py [--check]   (--check: build in memory and compare with the files)"""
@@ -346,9 +347,13 @@ def main(check):
                        sources=OrderedDict(appKnowledge=ak.sha[:16], apexRecipes=apex.sha[:16], icmBridge=br.sha[:16]),
                        cards=cards)
     engine = open(os.path.join(HERE, 'knowledge-engine.js'), encoding='utf-8').read()
-    js = ('/* Meridian Family knowledge pack ' + VERSION + ': ' + str(len(cards)) + ' cards (' + ', '.join('%d %s' % (got[k], k) for k in ('proven', 'verified', 'inbox', 'method'))
-          + ') from app-knowledge, icm-bridge, Meridian cards, verified Q&A and apex-recipes. Built by knowledge/pack/build_knowledge.py. Do not edit. */\n'
-          + 'window.MERIDIAN_KNOWLEDGE_DATA = ' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\n' + engine)
+    # 3.0.00: the pack lives in Core only (knowledge-pack.json, in Core's APK). Core's Mind puts it in the mirror's "pack" section
+    # and every app's engine reads it from there; no app carries a copy, so the mirror is the one source.
+    pack = json.dumps(data, ensure_ascii=False, separators=(',', ':')) + '\n'
+    js = ('/* Meridian Family knowledge engine ' + VERSION + ': the search and the model context over the knowledge pack (' + str(len(cards)) + ' cards: '
+          + ', '.join('%d %s' % (got[k], k) for k in ('proven', 'verified', 'inbox', 'method'))
+          + '). The pack itself is in Meridian Core only (knowledge-pack.json); this engine reads it from Core\'s mirror. Built by knowledge/pack/build_knowledge.py. Do not edit. */\n'
+          + engine)
 
     fixes = [c for c in cards if c['kind'] == 'fix']
     def row(c): return OrderedDict(id=c['id'], status=c['status'], category=c['cat'], area=c['area'], title=c['title'], problem=c['problem'], source=c['src'])
@@ -358,9 +363,10 @@ def main(check):
     stats = OrderedDict(version=VERSION, total=len(cards), status=OrderedDict((k, got[k]) for k in ('proven', 'verified', 'inbox', 'method')), reviewed=len(reviewed),
                         area=OrderedDict(sorted(Counter(c['area'] for c in cards).items())),
                         inboxBySource=OrderedDict(sorted(Counter(c['cat'] for c in cards if c['status'] == 'inbox').items())),
-                        cardsWithoutStepsOrVerify=missing, agentChars=OrderedDict((k, len(ag[k])) for k in ('full', 'small', 'mini')), bytes=len(js.encode('utf-8')),
-                        sha256=hashlib.sha256(js.encode('utf-8')).hexdigest(), sources=data['sources'])
-    outs = {os.path.join(ROOT, 'shared', 'web', 'meridian-knowledge.js'): js}   # one copy; tools/assemble.py puts it into the four apps
+                        cardsWithoutStepsOrVerify=missing, agentChars=OrderedDict((k, len(ag[k])) for k in ('full', 'small', 'mini')), bytes=len(pack.encode('utf-8')),
+                        sha256=hashlib.sha256((pack + js).encode('utf-8')).hexdigest(), sources=data['sources'])
+    outs = {os.path.join(ROOT, 'shared', 'web', 'meridian-knowledge.js'): js,    # the engine, in every app that searches the pack
+            os.path.join(ROOT, 'shared', 'web', 'knowledge-pack.json'): pack}   # the pack, in Core only (shared/web/shared.json)
     outs[os.path.join(HERE, 'proven-index.json')] = json.dumps(proven, ensure_ascii=False, indent=1) + '\n'
     outs[os.path.join(HERE, 'proven-index.tsv')] = tsv(proven)
     outs[os.path.join(HERE, 'card-index.json')] = json.dumps(allfix, ensure_ascii=False, indent=1) + '\n'
