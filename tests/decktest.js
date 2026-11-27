@@ -32,7 +32,7 @@ function fakes() {
   await p.evaluate(() => { if (window.MeridianMind) MeridianMind.episodes = function () { return { ok: true, rows: __eps }; }; });
 
   ok(await p.evaluate(() => !!document.getElementById("mdk-orb") && !!window.MeridianDeck), "the orb is on the page");
-  ok(await p.evaluate(() => document.getElementById("mdk-orb").classList.contains("busy") && document.querySelector("#mdk-orb b").textContent === "1"), "the orb shows 1 job running in the family");
+  ok(await p.evaluate(() => document.getElementById("mdk-orb").classList.contains("busy") && !/^[1-9]$/.test(document.querySelector("#mdk-orb b").textContent)), "the orb turns its ring while a job runs in the family, with no count (a number is only for what waits for you)");
 
   /* the Command deck */
   await p.click("#mdk-orb"); await p.waitForTimeout(300);
@@ -173,7 +173,7 @@ function fakes() {
     const rows = {}; t.forEach(y => rows[y] = (rows[y] || 0) + 1); const counts = Object.values(rows);
     return { oneRow: counts.every(c => c === counts[0]), strip: !!document.querySelector(".mdk-chips"), secs, pins: JSON.parse(localStorage.getItem("meridian-deck")).pins.chat };
   });
-  ok(lay.oneRow && !lay.strip && lay.secs.filter(x => x !== "Waiting for you")[0] === "Pinned" && lay.pins.join("|") === "Settings", "tiles in a full grid (one row, or 3 by 2; never 4 + 1), no strip, Pinned first (after Waiting for you); old pins of removed things are dropped", JSON.stringify(lay));
+  ok(lay.oneRow && !lay.strip && lay.secs.filter(x => x !== "Waiting for you" && x !== "Running now")[0] === "Pinned" && lay.pins.join("|") === "Settings", "tiles in a full grid (one row, or 3 by 2; never 4 + 1), no strip, Pinned first (after Waiting for you); old pins of removed things are dropped", JSON.stringify(lay));
   await p.evaluate(() => MeridianDeck.close());
 
   /* across the family: a question goes to Chat (cmd.chat, kind ask); this app's pages go to Core (deck.pages); a page of
@@ -216,6 +216,19 @@ function fakes() {
   await p.click(".mdk-sheet .mdk-ph"); await p.waitForTimeout(250);
   ok(await p.evaluate(() => !!document.querySelector(".mdk-pv") && document.querySelector('[data-pt="morning"]').classList.contains("on") && /2 new in the Radar/.test(document.querySelector(".pv-brief").textContent)), "a tap on the phone opens Pulse on Morning, the brief first");
   await p.evaluate(() => { document.querySelector(".pv-x").click(); MeridianPulse.phone = __ph; MeridianPulse.brief = __br; });
+
+  /* a model that was not running is not a failed step; what runs shows first in the Command deck, the orb has no count for it */
+  await p.evaluate(() => { window.__jobs = MeridianData.list; MeridianData.list = (ns) => ns === "port.tlm.work.chat" ? JSON.stringify({
+      a: JSON.stringify({ data: { state: "failed", kind: "work", text: "http error: ConnectException: Failed to connect to /127.0.0.1:8080", at: Date.now() - 60000 } }),
+      b: JSON.stringify({ data: { state: "running", kind: "model", text: "answering", at: Date.now() - 14 * 60000 } }) }) : __jobs.call(MeridianData, ns); MeridianDeck.recorder(); });
+  await p.waitForTimeout(200);
+  const off = await p.evaluate(() => { const t = document.querySelector(".mdk-sheet").textContent; return { off: /model offline/.test(t) && /port 8080 was not running/.test(t), bad: !!document.querySelector('.mdk-ev.bad [data-why], .mdk-ev .mdk-why') && /Failed to connect/.test([...document.querySelectorAll(".mdk-ev.bad")].map(x => x.textContent).join(" ")) }; });
+  ok(off.off && !off.bad, "a model that was not running shows as model offline, not as a failed step", JSON.stringify(off));
+  await p.evaluate(() => { MeridianDeck.close(); MeridianDeck.open(); });
+  await p.waitForTimeout(200);
+  const rn = await p.evaluate(() => ({ t: document.querySelector(".mdk-list").textContent, b: getComputedStyle(document.querySelector("#mdk-orb b")).display }));
+  ok(/Running now/.test(rn.t) && /No news for 14 min/.test(rn.t), "the Command deck shows what runs, first, and a run with no news for 10 min says so", rn.t.slice(0, 160));
+  await p.evaluate(() => { MeridianData.list = __jobs; MeridianDeck.close(); });
 
   /* Why it failed: Core's Reasoner on a failed step, and the cards that may help */
   await p.evaluate(() => { window.__asked = null; MeridianMind.reason = c => { __asked = c; return { ok: true, status: "ranked", top: [{ kind: "diagnosis", what: ["storage permission"], p: 0.72, why: "the same failure was fixed by termux-setup-storage on this phone", check: "ls ~/storage" }, { kind: "analogy", what: ["wrong path"], p: 0.2, why: "a similar fix" }], next: { id: "ls ~/storage", component: "storage permission" } }; }; });

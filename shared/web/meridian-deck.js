@@ -78,7 +78,7 @@
     + '#mdk-orb .r{fill:none;stroke:var(--mdk);stroke-width:2.5;stroke-linecap:round;stroke-dasharray:44 160;opacity:0;transform-origin:32px 32px}'
     + '#mdk-orb.busy .r{opacity:1;animation:mdkspin 1.1s linear infinite}#mdk-orb i{font-style:normal;font-size:20px;line-height:1;text-shadow:0 1px 2px rgba(0,0,0,.4)}'
     + '#mdk-orb b{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#ff4d6d;color:#fff;font:700 11px/18px system-ui;display:none}'
-    + '#mdk-orb.busy b,#mdk-orb.wait b{display:block}#mdk-orb.wait b{background:linear-gradient(135deg,#ffd76a,#e8a92a);color:#2a1d00}'
+    + '#mdk-orb.wait b{display:block}#mdk-orb.wait b{background:linear-gradient(135deg,#ffd76a,#e8a92a);color:#2a1d00}'
     + '@keyframes mdkspin{to{transform:rotate(360deg)}}@keyframes mdkin{from{opacity:0;transform:translateY(18px) scale(.98)}to{opacity:1;transform:none}}'
     + '@keyframes mdkbar{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}'
     /* sheets */
@@ -137,6 +137,8 @@
     + 'background:rgba(14,18,28,.72);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.12);display:none}'
     + '.mdk-gv .info.on{display:block;animation:mdkin .22s ease-out}.mdk-gv .legend{position:absolute;right:12px;top:calc(56px + env(safe-area-inset-top));font-size:11px;opacity:.8;text-align:right}'
     + '.mdk-gv .legend span{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 4px 0 10px;vertical-align:middle}'
+    + '.mdk-gv .legend{padding:8px 10px;border-radius:14px;background:rgba(8,11,20,.72);border:1px solid rgba(255,255,255,.08);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);opacity:.95;line-height:1.7}'
+    + '.mdk-gv .legend span.ring{background:none;border:2px solid #5ab8ff;width:7px;height:7px;box-shadow:inset 0 0 0 1px rgba(61,220,151,.9)}'
     /* the timeline */
     + '.mdk-tl{position:relative;margin:6px 0 0 8px;padding-left:18px;border-left:2px solid var(--mdk-line)}'
     + '.mdk-ev{position:relative;margin:0 0 12px;animation:mdkin .3s ease-out both}.mdk-ev:before{content:"";position:absolute;left:-25px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--c,var(--mdk));box-shadow:0 0 10px var(--c,var(--mdk))}'
@@ -148,7 +150,7 @@
     + '.mdk-fbar button.on{opacity:1;background:color-mix(in srgb,var(--mdk) 22%,transparent);border-color:var(--mdk)}.mdk-fbar button.bad.on{background:rgba(255,77,109,.18);border-color:#ff4d6d}'
     + '.mdk-day{margin:4px 0 8px;font:700 11px/1 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;opacity:.5}'
     + '.mdk-evh{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.mdk-evh small{margin-left:auto;font-variant-numeric:tabular-nums}.mdk-evt{margin-top:3px;opacity:.9;word-break:break-word}'
-    + '.mdk-tag{font:600 10px/16px system-ui,sans-serif;padding:0 6px;border-radius:8px;background:rgba(255,255,255,.07);opacity:.8}.mdk-tag.bad{background:rgba(255,77,109,.2);color:#ff8fa3;opacity:1}'
+    + '.mdk-tag{font:600 10px/16px system-ui,sans-serif;padding:0 6px;border-radius:8px;background:rgba(255,255,255,.07);opacity:.8}.mdk-tag.bad{background:rgba(255,77,109,.2);color:#ff8fa3;opacity:1}.mdk-tag.off{background:rgba(255,207,77,.16);color:#ffcf4d;opacity:1}.mdk-evo{margin-top:4px;font-size:12px;color:#ffcf4d;opacity:.85}'
     + '.mdk-ev.bad{padding:10px 12px;margin-left:-6px;border-radius:14px;background:linear-gradient(90deg,rgba(255,77,109,.12),rgba(255,77,109,.03));border:1px solid rgba(255,77,109,.25)}.mdk-ev.bad:before{left:-19px;top:14px}'
     /* Pulse: a glass bento in the app's colour */
     + '.mdk-pv{background:radial-gradient(120% 70% at 80% -10%,color-mix(in srgb,var(--mdk) 28%,transparent),transparent 60%),radial-gradient(90% 60% at -10% 110%,rgba(90,160,255,.14),transparent 60%),#05070c;display:flex;flex-direction:column;overflow:hidden}'
@@ -277,7 +279,7 @@
   }
   function pulse() {
     if (!orb) return;
-    var n = running(), b = orb.querySelector("b"), w = n ? 0 : waiting().count, bd = !n && !w && briefDue(), t = String(n || w || (bd ? "☀" : ""));
+    var n = running(), b = orb.querySelector("b"), w = waiting().count, bd = !w && briefDue(), t = String(w || (bd ? "☀" : ""));
     if (orb.classList.contains("busy") !== n > 0) orb.classList.toggle("busy", n > 0);
     if (orb.classList.contains("wait") !== (w > 0 || bd)) orb.classList.toggle("wait", w > 0 || bd);
     if (b.textContent !== t) b.textContent = t;   /* written only when it changes: no work for anyone watching */
@@ -384,6 +386,11 @@
     var actsHere = here.filter(function (a) { return a.hint !== "Go to"; }).map(function (a) { return a.label; });
     var cd0 = coreData(); if (cd0 && (pagesHere.length || actsHere.length)) try { cd0.put("deck.pages", APP, JSON.stringify({ at: Date.now(), pages: pagesHere.slice(0, 24), actions: actsHere.slice(0, 12) })); } catch (e) { }
     var waitA = [];
+    jobs().filter(function (j) { return j.state === "running"; }).slice(0, 6).forEach(function (j) {
+      var min = j.at ? Math.round((Date.now() - j.at) / 60000) : 0, old = min >= 10;
+      waitA.push({ label: j.app.name + " · " + (j.kind || "work"), sec: "Running now", c: old ? "#e8a92a" : j.app.c, go: true, run: tray,
+        sub: (old ? "No news for " + min + " min · " : (min ? "for " + min + " min · " : "just started · ")) + (j.text || "tap to see it") });
+    });
     if (briefDue()) waitA.push({ label: "Morning brief: what changed overnight", sec: "Waiting for you", c: "#e8a92a", run: function () { pulseView("morning"); }, gold: true });
     if (wt.count) waitA.push({ label: wt.count + (wt.count === 1 ? " pair of similar cards" : " pairs of similar cards") + " to review", sec: "Waiting for you", c: "#e8a92a", run: review, gold: true });
     if (wt.merged.length) waitA.push({ label: wt.merged.length + " merged by themselves today", sec: "Waiting for you", c: "#e8a92a", run: mergedSheet, gold: true });
@@ -405,7 +412,7 @@
       else {
         /* a question (a few words, or a question mark) can be asked in Chat, through Chat's own system */
         var asks = (v.length >= 8 && (/\?\s*$/.test(v) || v.split(/\s+/).length >= 4)) ? [{ label: "Ask Chat: " + v, sub: APP === "chat" ? "asks it here" : "opens Chat and asks it", sec: "Ask", c: (byApp("chat") || ME).c, run: function () { askChat(v); }, card: true }] : [];
-        rows = asks.concat(actions().map(function (a) { return { a: a, s: score(v, a.label) }; }).filter(function (r) { return r.s > 0; })
+        rows = asks.concat(actions().filter(function (a) { return !a.go; }).map(function (a) { return { a: a, s: score(v, a.label) }; }).filter(function (r) { return r.s > 0; })
           .sort(function (x, y) { return y.s - x.s; }).slice(0, 40).map(function (r) { return r.a; }));
         /* a few words about a card find it (its questions, its answer, what it is also asked as), no exact name needed */
         if (v.length >= 3 && knows) try {
@@ -420,7 +427,7 @@
         return head + '<div class="mdk-row' + (i === sel ? " on" : "") + (a.gold ? " gold" : "") + '" data-i="' + i + '" role="button" tabindex="0">'
           + '<span class="mdk-ic" style="background:' + c + ';background:linear-gradient(145deg,' + c + ',color-mix(in srgb,' + c + ' 45%,#000))">' + esc(a.label.replace(/^Open /, "").charAt(0).toUpperCase()) + '</span>'
           + '<span class="mdk-t">' + esc(a.label) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>'
-          + (a.gold || a.card ? '<span class="mdk-chev">›</span>' : '<button type="button" class="mdk-pin' + (pinned ? " on" : "") + '" data-pin="' + i + '" aria-label="' + (pinned ? "Unpin" : "Pin") + '">★</button>') + '</div>';
+          + (a.gold || a.card || a.go ? '<span class="mdk-chev">›</span>' : '<button type="button" class="mdk-pin' + (pinned ? " on" : "") + '" data-pin="' + i + '" aria-label="' + (pinned ? "Unpin" : "Pin") + '">★</button>') + '</div>';
       }).join("") || '<p class="mdk-p" style="opacity:.6">Nothing matches. Try other words.</p>';
     }
     list.onclick = function (e) {
@@ -532,7 +539,7 @@
       L.forEach(function (l) {
         var a = l.s._p, b = l.t._p, on = pick && (l.s === pick || l.t === pick);
         var al = Math.max(0.05, Math.min(0.5, (a.f + b.f) / 2 - 0.55)) * (pick ? (on ? 2.2 : 0.35) : 1);
-        ctx.strokeStyle = on ? pick.color : l.s.color; ctx.globalAlpha = on ? 0.9 : al * 0.8;
+        ctx.strokeStyle = on ? pick.color : (l.s.raw.family || l.s.color); ctx.globalAlpha = on ? 0.9 : al * 0.8;
         ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.globalAlpha = 1;
       });
       parts.forEach(function (q) {
@@ -571,7 +578,7 @@
         if (!big && boxes.some(function (o) { return bx.x < o.x + o.w && o.x < bx.x + bx.w && bx.y < o.y + o.h && o.y < bx.y + bx.h; })) return;
         boxes.push(bx);
         ctx.globalAlpha = big ? 1 : 0.88; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(6,8,16,.85)"; ctx.lineJoin = "round";
-        ctx.strokeText(t, x, y); ctx.fillStyle = n.raw.top ? n.color : "#eef2f7"; ctx.fillText(t, x, y); ctx.lineWidth = 1; ctx.globalAlpha = 1;
+        ctx.strokeText(t, x, y); ctx.fillStyle = n.raw.top ? (n.raw.family || n.color) : "#eef2f7"; ctx.fillText(t, x, y); ctx.lineWidth = 1; ctx.globalAlpha = 1;
       });
       if (spin || heat > 0.03 || parts.length) raf = requestAnimationFrame(draw);
     }
@@ -614,7 +621,7 @@
   function view(title, data, opts) {
     style(); opts = opts || {};
     var v = el("div", "mdk-gv"); v.setAttribute("role", "dialog"); v.setAttribute("aria-label", title);
-    v.innerHTML = (opts.search ? '<div class="mdk-vfind"><input class="mdk-q" type="search" placeholder="Find a card: describe it in your words…" aria-label="Find a card"><div class="mdk-vres"></div></div>' : '') + '<div class="top"><b>' + esc(title) + '</b>' + (opts.buttons || []).map(function (x, i) { return '<button type="button" class="mdk-x" style="color:#eef2f7" data-vb="' + i + '">' + esc(x.label) + '</button>'; }).join("") + '<button type="button" class="mdk-x" style="color:#eef2f7">Close</button></div><div class="legend">' + (opts.legend || []).map(function (g) { return '<span style="background:' + g[1] + '"></span>' + esc(g[0]); }).join("<br>") + '</div><div class="info"></div>';
+    v.innerHTML = (opts.search ? '<div class="mdk-vfind"><input class="mdk-q" type="search" placeholder="Find a card: describe it in your words…" aria-label="Find a card"><div class="mdk-vres"></div></div>' : '') + '<div class="top"><b>' + esc(title) + '</b>' + (opts.buttons || []).map(function (x, i) { return '<button type="button" class="mdk-x" style="color:#eef2f7" data-vb="' + i + '">' + esc(x.label) + '</button>'; }).join("") + '<button type="button" class="mdk-x" style="color:#eef2f7">Close</button></div><div class="legend">' + (opts.legend || []).map(function (g) { return (g[1] === "ring" ? '<span class="ring"></span>' : '<span style="background:' + g[1] + '"></span>') + esc(g[0]); }).join("<br>") + '</div><div class="info"></div>';
     D.body.appendChild(v);
     var info = v.querySelector(".info");
     if (opts.search) {
@@ -681,12 +688,13 @@
       Object.keys(tops).sort(function (a, b) { return a - b; }).forEach(function (t) {
         /* the top branches spread on a sphere (a Fibonacci lattice), so no two start on each other */
         var k = ti++, yy = 1 - (k + 0.5) / nTop * 2, rr = Math.sqrt(1 - yy * yy), ph = k * 2.399963, R = 150;
-        nodes.push({ id: "t:" + t, top: true, label: TOPNAME[t] || "Branch " + t, color: hue(t), size: 11 + Math.min(5, Math.sqrt(tops[t].cards) / 6),
+        nodes.push({ id: "t:" + t, top: true, label: TOPNAME[t] || "Branch " + t, color: "#f4f6fb", family: hue(t), size: 11 + Math.min(5, Math.sqrt(tops[t].cards) / 6),
           info: (TOPNAME[t] ? t + " · " : "") + tops[t].n + " branches · " + num(tops[t].cards) + " cards", seed: [Math.cos(ph) * rr * R, yy * R, Math.sin(ph) * rr * R] });
       });
       bs.forEach(function (b) {
         var m = mx[b.id] || { n: 0 }, n = m.n || 1;
-        nodes.push({ id: "b:" + b.id, label: b.name, color: open[b.id] ? ME.c : hue(b.top, 0.78), size: 6 + Math.min(6, Math.sqrt(b.cards)), branch: b.id, quiet: true, seed: "t:" + b.top,
+        var most = ["proven", "verified", "inbox", "method"].reduce(function (x, k) { return (m[k] || 0) > (m[x] || 0) ? k : x; }, "verified");
+        nodes.push({ id: "b:" + b.id, label: b.name, color: m.n ? ST[most] : "#9aa4b8", size: 6 + Math.min(6, Math.sqrt(b.cards)), branch: b.id, quiet: true, seed: "t:" + b.top, family: hue(b.top),
           ring: [[(m.proven || 0) / n, ST.proven], [(m.verified || 0) / n, ST.verified]],
           info: b.cards + " cards · " + Math.round(((m.proven || 0) + (m.verified || 0)) / n * 100) + "% tested or checked · tap Show cards" });
         links.push({ source: "t:" + b.top, target: "b:" + b.id });
@@ -707,7 +715,7 @@
     var v = view("Knowledge tree", data(), {
       fit: true,
       buttons: [{ label: "Branches", run: branchList }],
-      legend: [[WORD.proven, ST.proven], [WORD.verified, ST.verified], [WORD.inbox, ST.inbox], [WORD.method, ST.method], ["the ring: how much is tested or checked", "rgba(255,255,255,.5)"]],
+      legend: [[WORD.proven, ST.proven], [WORD.verified, ST.verified], [WORD.inbox, ST.inbox], [WORD.method, ST.method], ["Top branch (its name in its family's colour)", "#f4f6fb"], ["Ring: share tested or checked", "ring"]],
       search: true,
       openLabel: function (n) { return n.card ? "Open card" : n.branch ? (open[n.branch] ? "Branch · cards and + new" : "Show cards") : "Open"; },
       onOpen: function (n) {
@@ -900,6 +908,12 @@
     jobs().forEach(function (j) { ev.push({ at: j.at, app: j.app.id, what: (j.kind || "work") + " " + j.state + (j.text ? ": " + j.text : ""), kind: "job", failed: j.state === "failed" || j.state === "error", family: j.kind || "work", text: j.text || "" }); });
     try { var r = W.MeridianMind && MeridianMind.episodes({ since: 0, limit: 200 }); ((r && r.rows) || []).forEach(function (e) { ev.push({ at: e.at, app: e.app, failed: e.reward >= 0 && e.reward <= 0.001, family: e.slot || "work", text: String(e.prompt || "").slice(0, 600) + (e.evidence ? "\n" + e.evidence : ""), what: e.slot + " · " + (e.reward >= 0.999 ? "passed" : e.reward >= 0 && e.reward <= 0.001 ? "failed" : "no result yet") + " · " + String(e.prompt || "").replace(/\s+/g, " ").slice(0, 90), kind: "episode" }); }); } catch (e) { }
     ev = ev.filter(function (e) { return e.at; }).sort(function (a, b) { return b.at - a.at; }).slice(0, 200);
+    ev.forEach(function (e) {
+      if (!e.failed) return;
+      var t = String(e.what || "") + " " + String(e.text || ""), port = (t.match(/127\.0\.0\.1:(\d{4})/) || [])[1];
+      if (/ConnectException|ECONNREFUSED|Failed to connect|Connection refused/i.test(t)) { e.failed = false; e.offline = "The model" + (port ? " on port " + port : "") + " was not running. Nothing was wrong with the request."; }
+      else if (/Loading model|unavailable_error|"code"\s*:\s*503/i.test(t)) { e.failed = false; e.offline = "The model was still loading. A request a little later goes through."; }
+    });
     var nFail = ev.filter(function (e) { return e.failed; }).length, appsIn = [];
     ev.forEach(function (e) { if (appsIn.indexOf(e.app) < 0) appsIn.push(e.app); });
     var KIND = { job: "work", event: "event", episode: "result" }, filt = "all";
@@ -911,8 +925,8 @@
         var e = x[0], i = x[1], a = byApp(e.app) || { name: e.app || "?", c: "#9aa4b8" }, d = dayOf(e.at), h = "";
         if (d !== day) { day = d; h += '<div class="mdk-day">' + esc(d) + '</div>'; }
         return h + '<div class="mdk-ev' + (e.failed ? ' bad' : '') + '" style="--c:' + (e.failed ? "#ff4d6d" : a.c) + ';animation-delay:' + Math.min(400, k * 14) + 'ms">'
-          + '<div class="mdk-evh"><b>' + esc(a.name) + '</b><span class="mdk-tag">' + esc(KIND[e.kind] || e.kind) + '</span>' + (e.failed ? '<span class="mdk-tag bad">failed</span>' : '') + '<small>' + esc(when(e.at)) + '</small></div>'
-          + '<div class="mdk-evt">' + esc(e.what) + '</div>'
+          + '<div class="mdk-evh"><b>' + esc(a.name) + '</b><span class="mdk-tag">' + esc(KIND[e.kind] || e.kind) + '</span>' + (e.failed ? '<span class="mdk-tag bad">failed</span>' : '') + (e.offline ? '<span class="mdk-tag off">model offline</span>' : '') + '<small>' + esc(when(e.at)) + '</small></div>'
+          + '<div class="mdk-evt">' + esc(e.what) + '</div>' + (e.offline ? '<div class="mdk-evo">' + esc(e.offline) + '</div>' : '')
           + (e.failed ? '<button type="button" class="mdk-why" data-why="' + i + '">Why did it fail?</button>' : '') + '</div>';
       }).join("") + '</div>' : '<p style="opacity:.65;margin:14px 4px">' + (filt === "failed" ? "Nothing failed. Every step went through." : "Nothing here for this filter.") + '</p>';
       bar.querySelectorAll("[data-f]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-f") === filt); });
