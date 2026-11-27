@@ -54,12 +54,31 @@
       rule: "main.lua returns a module table and runs main only when it is the script started (if not pcall(debug.getlocal, 4, 1) then main() end). test.lua loads it with dofile(\"main.lua\"), checks with assert and prints OK at the end." },
     ruby: { ext: "rb", main: "main.rb", test: "test.rb", isTest: /(^|\/)test\.rb$/, build: "", cmd: "ruby test.rb",
       rule: "main.rb runs main only when __FILE__ == $0. test.rb uses require_relative \"main\" and minitest/autorun." },
+    /* 3.0.00 a web app: a real page (index.html, style.css) with its logic in app.js, run by the browser on the phone.
+       The logic is tested in Node (the same file, exported for tests); check_page.js, added for you, proves the page loads
+       its script and style and that every element id app.js reaches for is in the page. */
+    web: { ext: "js", main: "app.js", test: "test.js", isTest: /(^|\/)test\.js$/, build: "", sandbox: "javascript", cmd: "node test.js && node check_page.js",
+      rule: "A web app with a real screen. index.html (the page: semantic HTML, a <meta name=\"viewport\">, <link rel=\"stylesheet\" href=\"style.css\">, <script src=\"app.js\"></script> at the end of body), style.css (a modern responsive design: CSS variables, flex or grid, dark and light via prefers-color-scheme, works at 360 px wide), app.js (plain JavaScript, no libraries, no network: the logic as pure functions, the page wiring inside if (typeof document !== \"undefined\") { ... }, and at the end if (typeof module !== \"undefined\") module.exports = { ...the pure functions }). Data the app keeps goes to localStorage. test.js uses require('assert') on the exported functions and prints OK at the end. Every element app.js finds by id (getElementById) must be in index.html with that id." },
     bash: { ext: "sh", main: "main.sh", test: "test.sh", isTest: /(^|\/)test\.sh$/, build: "", cmd: "bash test.sh",
       rule: "main.sh defines functions and runs main only when [[ \"${BASH_SOURCE[0]}\" == \"$0\" ]]. test.sh sources main.sh, checks results and exits 1 on a failed check; it prints OK at the end." }
   };
   var EXTRA_FILES = {   /* files the layout needs that the model does not write */
     go: [{ path: "go.mod", text: "module app\n\ngo 1.21\n" }],
-    rust: [{ path: "Cargo.toml", text: "[package]\nname = \"app\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\n" }]
+    rust: [{ path: "Cargo.toml", text: "[package]\nname = \"app\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\n" }],
+    web: [{ path: "check_page.js", text: [
+      "// written by Meridian: the page loads its own script and style, and every id app.js uses is in the page",
+      "const fs = require('fs');",
+      "const fail = m => { console.error('PAGE CHECK FAILED: ' + m); process.exit(1); };",
+      "if (!fs.existsSync('index.html')) fail('index.html is missing');",
+      "const html = fs.readFileSync('index.html', 'utf8'), js = fs.readFileSync('app.js', 'utf8');",
+      "if (!/<script[^>]+src=[\"']app\\.js[\"']/i.test(html)) fail('index.html does not load app.js');",
+      "if (!/<link[^>]+href=[\"']style\\.css[\"']/i.test(html) || !fs.existsSync('style.css')) fail('index.html does not load style.css, or style.css is missing');",
+      "if (!/<meta[^>]+viewport/i.test(html)) fail('index.html has no viewport meta (it would not fit a phone)');",
+      "const ids = new Set([...html.matchAll(/\\sid=[\"']([^\"']+)[\"']/g)].map(m => m[1]));",
+      "const used = [...js.matchAll(/getElementById\\(\\s*[\"']([^\"']+)[\"']/g)].map(m => m[1]);",
+      "const missing = used.filter(i => !ids.has(i));",
+      "if (missing.length) fail('app.js uses ids that index.html does not have: ' + missing.join(', '));",
+      "console.log('PAGE OK: ' + ids.size + ' ids, ' + used.length + ' used by app.js');"].join("\n") + "\n" }]
   };
   function timeoutFor(lang) { return /^(rust|go|cpp|typescript)$/.test(lang) ? 300 : 120; }
 
@@ -252,7 +271,7 @@
     }).join("\n");
   }
   function planExtensionOK(path, lang) {
-    var ext = String(path).split(".").pop().toLowerCase(), allowed = { c: ["c", "h"], cpp: ["cpp", "cc", "cxx", "hpp", "hh", "hxx"], rust: ["rs"] };
+    var ext = String(path).split(".").pop().toLowerCase(), allowed = { c: ["c", "h"], cpp: ["cpp", "cc", "cxx", "hpp", "hh", "hxx"], rust: ["rs"], web: ["js", "html", "css"] };
     return (allowed[lang] || [L[lang].ext]).indexOf(ext) >= 0;
   }
   function planOf(text, lang, total) {
@@ -288,7 +307,7 @@
   function sandboxRun(lang, files) {
     var S = W.MeridianSandbox; if (!S || !S.run) return Promise.resolve({ ok: false, exit: -1, out: "", err: "The Sandbox module (meridian-sandbox.js) is missing.", ms: 0, phase: "build", missing: true });
     var c = L[lang];
-    return Promise.resolve(S.run({ lang: lang, files: merge(EXTRA_FILES[lang] || [], files), build: c.build, cmd: c.cmd, timeoutS: timeoutFor(lang), buildTimeoutS: timeoutFor(lang) * 2, memMB: 1024 }))
+    return Promise.resolve(S.run({ lang: c.sandbox || lang, files: merge(EXTRA_FILES[lang] || [], files), build: c.build, cmd: c.cmd, timeoutS: timeoutFor(lang), buildTimeoutS: timeoutFor(lang) * 2, memMB: 1024 }))
       .then(function (r) { r = r || {}; r.ok = !!r.ok && Number(r.exit) === 0 && !r.timedOut; return r; }, function (e) { return { ok: false, exit: -1, err: String(e && e.message || e), ms: 0, phase: "run" }; });
   }
   function errText(r) { return (r.timedOut ? "Timed out after " + Math.round((r.ms || 0) / 1000) + " s.\n" : "") + tail(String(r.err || "") + (r.out ? "\n" + r.out : ""), 4000); }
@@ -643,6 +662,6 @@
     return withLora(u, o.slot || "fixer-shell", b).then(function (b2) { return coreHttp(u + "/chat/completions", b2); }).then(function (r) { return parse(r, name || "model"); });
   }
   W.MeridianCodegen = { write: write, estimate: estimate, sources: sources, cancel: cancel, langs: function () { return Object.keys(L); },
-    validateFiles: validateFiles, parseFiles: filesOf, parsePlan: planOf, ask: ask, askAt: askAt, engine: engine, layout: function (lang) { return L[lang] || null; },
+    validateFiles: validateFiles, parseFiles: filesOf, parsePlan: planOf, ask: ask, askAt: askAt, engine: engine, layout: function (lang) { return L[lang] || null; }, extraFiles: function (lang) { return (EXTRA_FILES[lang] || []).slice(); },
     limits: { oneGo: ONE_GO, max: MAX_LINES, rounds: MAX_ROUNDS, tokPerLine: TOK_PER_LINE } };
 })();

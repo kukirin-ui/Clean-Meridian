@@ -9119,11 +9119,11 @@ familyRunCheck();
 
   /* ---------- state ---------- */
   var LANGS = ["python", "c", "cpp", "javascript", "typescript", "bash", "go", "rust", "lua", "ruby"];
-  var NAME = { python: "Python", c: "C", cpp: "C++", javascript: "JavaScript", typescript: "TypeScript", bash: "Bash", go: "Go", rust: "Rust", lua: "Lua", ruby: "Ruby" };
+  var NAME = { python: "Python", c: "C", cpp: "C++", javascript: "JavaScript", typescript: "TypeScript", bash: "Bash", go: "Go", rust: "Rust", lua: "Lua", ruby: "Ruby", web: "Web app" };
   /* the Termux packages each language needs (installed through the Run sheet, read first, then Run) */
   var PKG = { python: "pkg install -y python", c: "pkg install -y clang", cpp: "pkg install -y clang", javascript: "pkg install -y nodejs",
     typescript: "pkg install -y nodejs && npm install -g typescript", bash: "pkg install -y bash", go: "pkg install -y golang", rust: "pkg install -y rust",
-    lua: "pkg install -y lua54", ruby: "pkg install -y ruby" };
+    lua: "pkg install -y lua54", ruby: "pkg install -y ruby", web: "pkg install -y nodejs" };
   /* every size starts at 1 line: real bugs are often 1-3 lines; below 100 the generator writes one-file snippets */
   var SIZES = [1, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000], MULTI_MIN = 100;
   var PAUSE = [0, 5, 10, 30, 60, 120, 300];
@@ -9153,7 +9153,7 @@ familyRunCheck();
     R.instAt = Date.now();
     Promise.resolve(S.installed()).then(function (m) { R.inst = m || {}; ctlPaint(); codePaintLangs(); if (onDiag() && !OC.busy) swap("ownlangs", ownLangs().replace(/^<div[^>]*>|<\/div>$/g, "")); }, function () { R.inst = R.inst || {}; ctlPaint(); });
   }
-  function has(l) { return !!(R.inst && R.inst[l]); }
+  function has(l) { return !!(R.inst && R.inst[l === "web" ? "javascript" : l]); }   /* a web app's logic and checks run in Node */
   function chosen() { var L = G.langs.filter(has); return P.on() ? L : L.slice(0, 1); }
   function sizeNow() { return Math.min(SIZES[G.size] || 250, P.limits().maxLines); }
   function filesNow() { return sizeNow() < MULTI_MIN ? 1 : G.files; }   /* multi-file only from 100 lines up */
@@ -9211,10 +9211,10 @@ familyRunCheck();
   }
   function short(n) { return n >= 1000 ? (n / 1000) + "k" : String(n); }
   function sizeText() { var n = sizeNow(), f = filesNow(); return (n === 1 ? "1 line" : n + " lines") + (f > 1 ? " in " + f + " files" : ""); }
-  function langChips(sel, attr, single) {
+  function langChips(sel, attr, single, apps) {
     var S = mod("MeridianSandbox");
     if (!S) return '<p class="pmfine">' + E("The Sandbox module (meridian-sandbox.js) is not in this build, so no language can run.") + '</p>';
-    return '<div class="gnchips" role="group">' + LANGS.map(function (l) {
+    return '<div class="gnchips" role="group">' + LANGS.concat(apps ? ["web"] : []).map(function (l) {   /* Code on request also builds web apps */
       if (!R.inst) return '<span class="gnchip wait">' + E(NAME[l]) + '</span>';
       if (!has(l)) return '<span class="gnchip miss">' + E(NAME[l]) + '<button type="button" class="gninst" data-geninst="' + l + '" aria-label="' + E("Install " + NAME[l]) + '">' + E("Install") + '</button></span>';
       var on = single ? sel === l : sel.indexOf(l) >= 0;
@@ -9297,7 +9297,7 @@ familyRunCheck();
     if (C.via === "local" && s.local) return "local"; if (C.via === "online" && s.online) return "online";
     return s.local ? "local" : s.online ? "online" : "";
   }
-  function codeLangs() { return '<div id="gclangs">' + langChips(C.lang, "data-gclang", true) + '</div>'; }
+  function codeLangs() { return '<div id="gclangs">' + langChips(C.lang, "data-gclang", true, true) + '</div>'; }
   function codeHtml() {
     var CG = mod("MeridianCodegen");
     if (!CG) return '<p class="pmfine">' + E("Code on request needs meridian-codegen.js, which is not in this build.") + '</p>';
@@ -9447,7 +9447,7 @@ familyRunCheck();
     var t = doc.createElement("div"); t.innerHTML = codeHtml(); var old = d.querySelector(".gnpane, p.pmfine"); if (old) old.replaceWith(t.firstChild); else d.appendChild(t.firstChild);
     if (had) { var nk = doc.getElementById("gcprompt"); if (nk) { nk.focus(); try { nk.setSelectionRange(nk.value.length, nk.value.length); } catch (e) { } } } }
   function codeOut() { if (onDiag()) swap("gcout", codeOutHtml()); }
-  function codePaintLangs() { if (onDiag()) swap("gclangs", langChips(C.lang, "data-gclang", true)); }
+  function codePaintLangs() { if (onDiag()) swap("gclangs", langChips(C.lang, "data-gclang", true, true)); }
   function gatePaint() { if (!onDiag()) return; ctlPaint(); livePaint(); codePaint(); }
   setInterval(function () { if (onDiag() && !doc.hidden && doc.getElementById("genlive")) { livePaint(); var sw = doc.querySelector("[data-genfeed]"); if (sw) sw.setAttribute("aria-checked", String(feedOn())); } }, 1000);
   doc.addEventListener("visibilitychange", function () { if (!doc.hidden && onDiag()) loadInstalled(true); });
@@ -9540,6 +9540,7 @@ familyRunCheck();
     var saved = out.ok && Saver && W.MeridianPhone ? Saver.save(files, "meridian-builds/" + sid, MeridianPhone).then(function (s) { return s.folder; }, function (e) { out.saveErr = String(e && e.message || e).slice(0, 200); return ""; }) : Promise.resolve("");
     saved.then(function (folder) {
       out.saved = folder ? folder.replace(/^\$HOME/, "~") : "";
+      if (folder && C.lang === "web") out.note = (out.note ? out.note + "\n" : "") + "A web app: open it on the phone with termux-open " + out.saved + "/index.html (or: cd " + out.saved + " && python3 -m http.server 8000, then http://127.0.0.1:8000).";
       /* the files themselves, as many as fit the message: the asking model reads them; all of them are in the folder */
       var room = FAM_ROOM - JSON.stringify(out).length; out.files = [];
       files.forEach(function (f) { var n = JSON.stringify({ path: f.path, text: f.text }).length + 1; if (n <= room) { out.files.push({ path: f.path, text: String(f.text) }); room -= n; } });

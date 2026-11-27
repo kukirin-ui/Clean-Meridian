@@ -15,7 +15,7 @@
 (function (W) {
   "use strict";
   if (W.MeridianTools) return;
-  var LANGS = ["python", "bash", "javascript", "typescript", "c", "cpp", "go", "rust", "lua", "ruby"];
+  var LANGS = ["python", "bash", "javascript", "typescript", "c", "cpp", "go", "rust", "lua", "ruby", "web"];   /* web: a web app with a real screen */
   function fn(name, desc, props, req) { return { type: "function", function: { name: name, description: desc, parameters: { type: "object", properties: props, required: req, additionalProperties: false } } }; }
   function validate(schema, value) {
     if (!W.MeridianSchemaRuntime) return { ok: false, errors: ["schema runtime unavailable"] };
