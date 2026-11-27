@@ -13,12 +13,14 @@ DEST="${MF_DEST:-$HOME/storage/downloads/Meridian-$VNAME}"
 
 # The build that belongs to THIS commit. Right after a push GitHub needs a few seconds to register the new build, and the
 # newest one in the list is still the previous commit's: taking that one installs the old apps again.
+# 3.0.00: the branch you are on (main for a release, 300-foundation for a test build): its build, signed and installed the same way
 SHA=$(git rev-parse HEAD)
-[ "$(git rev-parse origin/main 2>/dev/null)" = "$SHA" ] || echo "Note: this commit is not pushed yet (git push), so GitHub has no build for it."
+BRANCH=$(git branch --show-current); [ -n "$BRANCH" ] || BRANCH=main
+[ "$(git rev-parse "origin/$BRANCH" 2>/dev/null)" = "$SHA" ] || echo "Note: this commit is not pushed yet (git push), so GitHub has no build for it."
 echo "Looking for the build of commit $(git rev-parse --short HEAD)..."
 RUN=""; i=0
 while [ -z "$RUN" ] && [ $i -lt 40 ]; do
-  RUN=$(gh run list --workflow build --branch main --limit 10 --json databaseId,headSha --jq ".[] | select(.headSha == \"$SHA\") | .databaseId" 2>/dev/null | head -n 1)
+  RUN=$(gh run list --workflow build --branch "$BRANCH" --limit 10 --json databaseId,headSha --jq ".[] | select(.headSha == \"$SHA\") | .databaseId" 2>/dev/null | head -n 1)
   [ -n "$RUN" ] || { i=$((i+1)); sleep 3; }
 done
 [ -n "$RUN" ] || { echo "GitHub has no build for commit $(git rev-parse --short HEAD) after two minutes. Is it pushed? Nothing was installed." >&2; exit 1; }

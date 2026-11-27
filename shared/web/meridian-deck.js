@@ -1,24 +1,25 @@
-/* MERIDIAN_DECK  meridian-deck.js 3.0.00: the family's premium layer, the same in all five apps (pinned per app).
+/* MERIDIAN_DECK  meridian-deck.js 3.0.00: one orb, the same in all five apps (pinned per app), holding what that app has.
 
-   One orb, always at hand (bottom right, drag it up or down):
-     tap         the Command deck: search every action on this screen, your pinned shortcuts, the other apps, the views
-     long press  the Task tray: every job Core runs for any app (model calls, Termux, shell), live, tap to go there
-     Ctrl+K      the Command deck from a keyboard; Esc closes
-   The orb's ring turns while work runs anywhere in the family, and its badge counts it: you can start work, go elsewhere, and
-   see it finish (multitask).
-   Depth: a light layer that follows the phone's tilt (or the finger), layered shadows on cards, a spring on every press.
-   The live 3D graph (MeridianDeck.graph): a force layout in three dimensions, drawn with perspective, turning slowly;
-   drag to orbit, pinch or wheel to zoom, tap a node for what it is and what it touches. Views built in:
-     Family map        the five apps and their ports (docs/ports.json): tap a port to see every app it reaches (blast radius)
-     Knowledge tree    the One Knowledge Tree, editable (3.0.00): tap a branch for its cards, a card for what it says and
-                       its trust; Correct, add Q&A, Move, Hide, I tested it, a new card on a branch (meridian-cards.js,
-                       live in every app with the pack). The Command deck's search also finds a card from a few words.
-     Evidence          one card and the work that used it on this phone (Core's episodes): passes, failures, trust
-     Flight recorder   what the family did, in order: Core's event log, its jobs, its episodes, as one timeline
-   Nothing here sends anything anywhere: it reads Core's ports and Mind on this phone. Motion off (Settings, or the system's
-   reduced motion) keeps everything still.
+   The orb (bottom right, drag it up or down):
+     tap         the Command deck: search this screen's actions, your pinned shortcuts, the other apps; tiles for what this
+                 app offers (below); "Waiting for you" when something waits for the owner
+     long press  Running tasks: every job Core runs for any app (model calls, Termux, shell), live, tap to go there
+     Ctrl+K      the Command deck from a keyboard; Esc and Android Back close the top layer first
+   The orb's ring turns while work runs anywhere in the family, and its badge counts it (gold: something waits for you).
 
-   MeridianDeck.open() / tray() / graph(host, data, opts) / view(title, data, opts) / addView(name, fn) / addAction(a) */
+   Tiles, by what the app really has (checked when the deck opens, not assumed):
+     an app with the knowledge (Core, Chat, Parallel, NullCloud: meridian-cards.js and the pack from Core's mirror)
+       Find a card       describe it in your own words, tap it to read and change it
+       Knowledge tree    the One Knowledge Tree in 3D with its own search: a branch for its cards, a card for what it says,
+                         its trust and Correct, + Q&A, I tested it, Move, Evidence, Hide; + a new card on a branch
+       Apps and pages · Running tasks · Flight recorder
+     an app without it (Gaming)
+       Apps and pages · Running tasks
+     every app: Flight recorder, what the family did, in order (Core's event log, its jobs, the results of work)
+   Every change to a card goes through MeridianCards and counts at once in every app with the knowledge. The daily merge
+   (once a day, nothing new means nothing) runs where the learned library is. Motion off keeps everything still.
+
+   MeridianDeck: open, tray, close, back, card, branch, tree, find, pages, evidence, daily, waiting, review, merged, graph, view */
 (function (W) {
   "use strict";
   if (W.MeridianDeck) return;
@@ -86,7 +87,7 @@
     + '.mdk-h b{font-size:13px;letter-spacing:.22em;background:linear-gradient(90deg,var(--mdk),color-mix(in srgb,var(--mdk) 40%,#fff));-webkit-background-clip:text;background-clip:text;color:transparent}'
     + '.mdk-status{margin:-4px 2px 10px;font-size:12px;opacity:.6;letter-spacing:.02em}'
     + '.mdk-qwrap{position:relative}.mdk-qwrap:before{content:"⌕";position:absolute;left:14px;top:50%;transform:translateY(-52%);opacity:.5;font-size:18px;pointer-events:none}.mdk-qwrap .mdk-q{padding-left:38px}'
-    + '.mdk-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 2px}'
+    + '.mdk-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:8px;margin:12px 0 2px}'
     + '.mdk-tile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px 10px;border-radius:16px;border:1px solid var(--mdk-line);color:inherit;font:inherit;font-size:11px;line-height:1.2;text-align:center;'
     + 'background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.015));box-shadow:0 1px 0 rgba(255,255,255,.08) inset}'
     + '.mdk-tile i{font-style:normal;font-size:20px;width:36px;height:36px;display:grid;place-items:center;border-radius:12px;color:#fff;'
@@ -133,6 +134,8 @@
     + '.mdk-go{width:100%;text-align:center;font-weight:600;margin:10px 0 6px;background:linear-gradient(135deg,color-mix(in srgb,var(--mdk) 70%,transparent),color-mix(in srgb,var(--mdk) 30%,transparent))}'
     + '.mdk-lab{display:block;margin:8px 2px;font-size:12px;letter-spacing:.08em;opacity:.85}.mdk-lab .mdk-q{margin-top:6px;letter-spacing:0;opacity:1}.mdk-form textarea{resize:vertical;min-height:80px}'
     + '.mdk-err{color:#ff6b81;margin:6px 4px;font-size:13px}'
+    + '.mdk-vfind{position:absolute;left:12px;right:12px;top:calc(64px + env(safe-area-inset-top));z-index:3}.mdk-vres{max-height:46vh;overflow:auto;margin-top:6px;border-radius:16px;background:rgba(10,14,24,.86);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}'
+    + '.mdk-vres:empty{display:none}.mdk-gv .legend{top:calc(124px + env(safe-area-inset-top))}'
     + '.mdk-quote{border-left:3px solid #5ab8ff;padding-left:10px;opacity:.85;font-style:italic;font-size:13px}'
     + '.mdk-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2147482700;padding:12px 18px;border-radius:999px;background:var(--mdk-glass);'
     + '-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid color-mix(in srgb,var(--mdk) 50%,transparent);color:var(--mdk-text);font:14px system-ui,sans-serif;animation:mdkin .25s ease-out;transition:opacity .35s}'
@@ -225,9 +228,6 @@
   function keys(e) { if (e.key === "Escape") { e.preventDefault(); close(); } }
 
   /* ---------------------------------------------------------------- the Command deck */
-  var extra = [], views = {};
-  function addAction(a) { if (a && a.label && typeof a.run === "function") extra.push(a); }
-  function addView(name, fn) { views[name] = fn; }
   function label(e) {
     var t = e.getAttribute("aria-label") || e.getAttribute("title") || e.textContent || "";
     return t.replace(/\s+/g, " ").trim();
@@ -260,32 +260,31 @@
   function open() {
     style();
     var nRun = running(), nWait = waiting().count;
-    var TILES = [["Knowledge tree", "✦", function () { knowledgeMap(); }], ["Running tasks", "↻", tray], ["Flight recorder", "≋", recorder], ["Family map", "◎", familyMap]];
+    var knows = hasKnowledge();
+    var TILES = (knows ? [["Find a card", "⌕", findCard], ["Knowledge tree", "✦", function () { knowledgeMap(); }]] : []).concat([["Apps and pages", "▦", pagesSheet], ["Running tasks", "↻", tray], ["Flight recorder", "≋", recorder]]);
     var body = el("div", "", '<p class="mdk-status">' + esc(ME.name + " · " + (nRun ? nRun + " running" : "nothing running") + (nWait ? " · " + nWait + " waiting for you" : "")) + '</p>'
-      + '<div class="mdk-qwrap"><input class="mdk-q" type="search" placeholder="Search actions, apps, cards…" aria-label="Search actions"></div>'
+      + '<div class="mdk-qwrap"><input class="mdk-q" type="search" placeholder="' + (knows ? "Search actions, apps, cards…" : "Search actions and apps…") + '" aria-label="Search"></div>'
       + '<div class="mdk-tiles">' + TILES.map(function (t, i) { return '<button type="button" class="mdk-tile" data-tile="' + i + '"><i>' + t[1] + '</i><span>' + esc(t[0]) + '</span></button>'; }).join("") + '</div>'
       + '<div class="mdk-chips"></div><div class="mdk-list"></div>');
     var sh = sheet("Command deck", body), q = body.querySelector(".mdk-q"), list = body.querySelector(".mdk-list"), chips = body.querySelector(".mdk-chips");
     body.querySelector(".mdk-tiles").onclick = function (e) { var t = e.target.closest("[data-tile]"); if (t) { var f = TILES[+t.getAttribute("data-tile")][2]; close(); vibe(); f(); } };
     var here = discover(), s = st(), pins = (s.pins || {})[APP] || [];
-    var appsA = APPS.filter(function (a) { return a.id !== APP; }).map(function (a) { return { label: "Open " + a.name, hint: "Family app", c: a.c, run: function () { openApp(a); } }; });
-    var viewsA = Object.keys(views).map(function (n) { return { label: n, hint: "Live view", c: "#7a5cff", run: function () { views[n](); } }; });
-    var trayA = [{ label: "Running tasks", hint: running() + " running in the family", c: "#ff4d6d", run: tray }];
+    var appsA = APPS.filter(function (a) { return a.id !== APP; }).map(function (a) { return { label: "Open " + a.name, hint: "Other Meridian apps", c: a.c, run: function () { openApp(a); } }; });
     chips.innerHTML = pins.map(function (p) { return '<button type="button" class="mdk-chip" data-p="' + esc(p) + '">★ ' + esc(p) + '</button>'; }).join("");
     chips.style.display = pins.length ? "" : "none";
     chips.onclick = function (e) { var b = e.target.closest("[data-p]"); if (b) { close(); run(b.getAttribute("data-p")); } };
     var wt = waiting(), waitA = [];
     if (wt.count) waitA.push({ label: wt.count + (wt.count === 1 ? " pair of similar cards" : " pairs of similar cards") + " to review", hint: "Waiting for you", c: "#e8a92a", run: review });
     if (wt.merged.length) waitA.push({ label: wt.merged.length + " merged by themselves today", hint: "Waiting for you", c: "#e8a92a", run: mergedSheet });
-    function all() { return waitA.concat(here, extra, viewsA, trayA, appsA); }
+    function all() { return waitA.concat(here, appsA); }
     function run(t) { var a = all().filter(function (x) { return x.label === t; })[0]; if (a) { a.run(); } else press(t); }
     var sel = 0, shownRows = [];
     function paint() {
       var v = q.value.trim(), rows = all().map(function (a) { return { a: a, s: score(v, a.label + " " + (a.hint || "")) }; })
         .filter(function (r) { return r.s > 0; }).sort(function (x, y) { return y.s - x.s; }).slice(0, 60);
       /* 3.0.00: a few words about a card find it (its questions, its answer, what it is also asked as), no exact name needed */
-      if (v.length >= 3 && W.MeridianCards) try {
-        MeridianCards.find(v, 6).forEach(function (c) { rows.push({ a: { label: c.title || c.id, hint: "Card · " + (c.status || ""), c: ST[c.status] || "#9aa4b8", run: function () { cardSheet(c.id); } }, s: 0 }); });
+      if (v.length >= 3 && knows) try {
+        MeridianCards.find(v, 6).forEach(function (c) { rows.push({ a: { label: c.title || c.id, hint: "Card · " + word(c.status), c: ST[c.status] || "#9aa4b8", run: function () { cardSheet(c.id); } }, s: 0 }); });
       } catch (e) { }
       shownRows = rows.map(function (r) { return r.a; }); if (sel >= shownRows.length) sel = 0;
       var last = "";
@@ -457,9 +456,14 @@
   function view(title, data, opts) {
     style(); opts = opts || {};
     var v = el("div", "mdk-gv"); v.setAttribute("role", "dialog"); v.setAttribute("aria-label", title);
-    v.innerHTML = '<div class="top"><b>' + esc(title) + '</b>' + (opts.buttons || []).map(function (x, i) { return '<button type="button" class="mdk-x" style="color:#eef2f7" data-vb="' + i + '">' + esc(x.label) + '</button>'; }).join("") + '<button type="button" class="mdk-x" style="color:#eef2f7">Close</button></div><div class="legend">' + (opts.legend || []).map(function (g) { return '<span style="background:' + g[1] + '"></span>' + esc(g[0]); }).join("<br>") + '</div><div class="info"></div>';
+    v.innerHTML = (opts.search ? '<div class="mdk-vfind"><input class="mdk-q" type="search" placeholder="Find a card: describe it in your words…" aria-label="Find a card"><div class="mdk-vres"></div></div>' : '') + '<div class="top"><b>' + esc(title) + '</b>' + (opts.buttons || []).map(function (x, i) { return '<button type="button" class="mdk-x" style="color:#eef2f7" data-vb="' + i + '">' + esc(x.label) + '</button>'; }).join("") + '<button type="button" class="mdk-x" style="color:#eef2f7">Close</button></div><div class="legend">' + (opts.legend || []).map(function (g) { return '<span style="background:' + g[1] + '"></span>' + esc(g[0]); }).join("<br>") + '</div><div class="info"></div>';
     D.body.appendChild(v);
     var info = v.querySelector(".info");
+    if (opts.search) {
+      var fq = v.querySelector(".mdk-vfind .mdk-q"), fr = v.querySelector(".mdk-vres");
+      fq.addEventListener("input", function () { paintFound(fr, fq.value); });
+      fr.onclick = function (e) { var r = e.target.closest("[data-c]"); if (r) cardSheet(r.getAttribute("data-c")); };
+    }
     function shut() { v.remove(); D.removeEventListener("keydown", k2, true); }
     v._mdkClose = shut;
     v.querySelector(".mdk-x:not([data-vb])").onclick = shut;
@@ -478,22 +482,11 @@
   }
 
   /* ---------------------------------------------------------------- the built-in views */
-  var PT = { tlm: "#3ddc97", prm: "#ffcf4d", cmd: "#ff7a59", evr: "#b48cff" };
-  function familyMap() {
-    var T = W.MeridianBus && MeridianBus.ports ? MeridianBus.ports() : null, nodes = [], links = [];
-    APPS.forEach(function (a) { nodes.push({ id: "app:" + a.id, label: a.name, color: a.c, size: 12, info: "Meridian " + a.name + " (" + a.pkg + ")" }); });
-    Object.keys((T && T.ports) || {}).forEach(function (name) {
-      var p = T.ports[name], owner = p.owner || name.split(".")[1];
-      nodes.push({ id: "port:" + name, label: name, color: PT[p.type] || "#9aa4b8", size: 4.5, info: (p.type || "") + " port, owned by " + owner + "\n" + String(p.desc || "").slice(0, 420) });
-      if (byApp(owner)) links.push({ source: "app:" + owner, target: "port:" + name });
-      /* who reads or writes it: commands go to their app, events come from every app, readings reach every app that reads them */
-      APPS.forEach(function (a) { if (a.id !== owner && (p.type === "evr" || (p.type === "cmd" && name === "cmd." + a.id) || (p.readers || []).indexOf(a.id) >= 0)) links.push({ source: "port:" + name, target: "app:" + a.id }); });
-    });
-    if (!T) nodes.push({ id: "note", label: "Ports are read from Core: install Core to see them", color: "#8a93a6", size: 4 });
-    return view("Family map · tap a port: what it reaches", { nodes: nodes, links: links }, { legend: [["live reading", PT.tlm], ["setting", PT.prm], ["request", PT.cmd], ["event log", PT.evr]] });
-  }
   function byApp(id) { return APPS.filter(function (a) { return a.id === id; })[0]; }
   var ST = { proven: "#3ddc97", verified: "#5ab8ff", inbox: "#ffcf4d", method: "#b48cff", learned: "#ff7a59" };
+  /* what a status means, in words: what the owner reads everywhere instead of proven / verified / inbox */
+  var WORD = { proven: "Tested, works", verified: "Checked against a source", inbox: "Not reviewed yet", method: "A way of working", learned: "Learned on this phone", source: "Source given, not checked yet", owner: "Your own words" };
+  function word(st) { return WORD[String(st || "").toLowerCase()] || String(st || ""); }
   function cards() { var K = W.MERIDIAN_KNOWLEDGE_DATA; return K && Array.isArray(K.cards) ? K.cards : []; }
   function branchOf(c) { var m = String(c.body || "").match(/\*\*Branch:\*\*\s*([0-9]+\.[0-9]+)\s*([^\n]*)/); return m ? { id: m[1], name: m[1] + " " + m[2].trim() } : null; }
   /* 3.0.00: the Knowledge tree, live and editable. The tree's top branches and their branches float in 3D; tap a branch and
@@ -524,7 +517,7 @@
         .sort(function (x, y) { return (y.edited ? 1 : 0) - (x.edited ? 1 : 0) || (RANK[x.status] == null ? 9 : RANK[x.status]) - (RANK[y.status] == null ? 9 : RANK[y.status]); })
         .forEach(function (c) {
         var b = C.branchOf(c); per[b.id] = (per[b.id] || 0) + 1; if (per[b.id] > 40) return;
-        nodes.push({ id: "c:" + c.id, label: (c.edited ? "✎ " : "") + (c.title || c.id), color: ST[c.status] || "#9aa4b8", size: 3.4, info: (c.status || "") + " · " + C.question(c).slice(0, 240), card: c.id, quiet: true });
+        nodes.push({ id: "c:" + c.id, label: (c.edited ? "✎ " : "") + (c.title || c.id), color: ST[c.status] || "#9aa4b8", size: 3.4, info: word(c.status) + " · " + C.question(c).slice(0, 240), card: c.id, quiet: true });
         links.push({ source: "b:" + b.id, target: "c:" + c.id });
       });
       nodes.forEach(function (n) { if (n.branch && per[n.branch] > 40) n.info = per[n.branch] + " cards · the 40 most telling are shown · the list has them all"; });
@@ -532,8 +525,9 @@
     }
     var v = view("Knowledge tree", data(), {
       fit: true,
-      buttons: [{ label: "Branches", run: branchList }, { label: "Find", run: function () { open0(); } }],
-      legend: [["proven", ST.proven], ["verified", ST.verified], ["inbox", ST.inbox], ["method", ST.method]],
+      buttons: [{ label: "Branches", run: branchList }],
+      legend: [[WORD.proven, ST.proven], [WORD.verified, ST.verified], [WORD.inbox, ST.inbox], [WORD.method, ST.method]],
+      search: true,
       openLabel: function (n) { return n.card ? "Open card" : n.branch ? (open[n.branch] ? "Branch · cards and + new" : "Show cards") : "Open"; },
       onOpen: function (n) {
         if (n.card) return cardSheet(n.card);
@@ -546,7 +540,43 @@
     if (focusBranch) v.graph.select("b:" + focusBranch);
     return v;
   }
-  function open0() { open(); var q = D.querySelector(".mdk-veil .mdk-q"); if (q) { q.placeholder = "Describe the card in your own words…"; q.focus(); } }
+  /* the results of a card search, as rows a person reads: title, what its status means, how many questions it answers */
+  function paintFound(box, q) {
+    var C = W.MeridianCards; q = String(q || "").trim();
+    if (!C || !cards().length) { box.innerHTML = '<p class="mdk-p" style="opacity:.7">The knowledge is in Meridian Core. It shows here as soon as Core is running.</p>'; return; }
+    if (q.length < 3) { box.innerHTML = q ? "" : '<p class="mdk-p" style="opacity:.6">Write a few words about what the card is for, in Croatian or English. You do not need its name.</p>'; return; }
+    var found = C.find(q, 20);
+    box.innerHTML = found.length ? found.map(function (c) {
+      return '<div class="mdk-row" role="button" tabindex="0" data-c="' + esc(c.id) + '"><span class="mdk-ic" style="background:' + (ST[c.status] || "#9aa4b8") + '">' + (c.edited ? "✎" : "✦") + '</span><span class="mdk-t">' + esc(c.title || c.id)
+        + '<small>' + esc(word(c.status) + " · " + (c.qa || []).length + " questions") + '</small></span><span class="mdk-chev">›</span></div>';
+    }).join("") : '<p class="mdk-p" style="opacity:.7">No card for that. Try other words, or add one from its branch in the Knowledge tree.</p>';
+  }
+  function findCard() {
+    var body = el("div", "", '<div class="mdk-qwrap"><input class="mdk-q" type="search" placeholder="What is the card about?" aria-label="Find a card"></div><div class="mdk-list"></div>');
+    var sh = sheet("Find a card", body), q = body.querySelector(".mdk-q"), list = body.querySelector(".mdk-list");
+    paintFound(list, "");
+    q.addEventListener("input", function () { paintFound(list, q.value); });
+    list.onclick = function (e) { var r = e.target.closest("[data-c]"); if (r) cardSheet(r.getAttribute("data-c")); };
+    setTimeout(function () { try { q.focus(); } catch (e) { } }, 80);
+    return sh;
+  }
+  /* the five apps and this app's own pages, in plain words: a tap goes there */
+  function pagesSheet() {
+    var pages = discover().filter(function (a) { return a.hint === "Go to"; });
+    var body = el("div", "mdk-list", '<div class="mdk-sec">Meridian apps</div>' + APPS.map(function (a) {
+      return '<div class="mdk-row" role="button" tabindex="0" data-app="' + a.id + '"><span class="mdk-ic" style="background:linear-gradient(145deg,' + a.c + ',color-mix(in srgb,' + a.c + ' 45%,#000))">' + esc(a.name.charAt(0)) + '</span><span class="mdk-t">' + esc(a.name)
+        + (a.id === APP ? '<small>You are here</small>' : '') + '</span>' + (a.id === APP ? '' : '<span class="mdk-chev">›</span>') + '</div>';
+    }).join("") + (pages.length ? '<div class="mdk-sec">Pages of ' + esc(ME.name) + '</div>' + pages.map(function (a, i) {
+      return '<div class="mdk-row" role="button" tabindex="0" data-pg="' + i + '"><span class="mdk-ic">' + esc(a.label.charAt(0).toUpperCase()) + '</span><span class="mdk-t">' + esc(a.label) + '</span><span class="mdk-chev">›</span></div>';
+    }).join("") : ""));
+    var sh = sheet("Apps and pages", body);
+    body.onclick = function (e) {
+      var a = e.target.closest("[data-app]"), g = e.target.closest("[data-pg]");
+      if (a) { var x = byApp(a.getAttribute("data-app")); if (x && x.id !== APP) { close(); openApp(x); } }
+      else if (g) { var pg = pages[+g.getAttribute("data-pg")]; close(); pg.run(); }
+    };
+    return sh;
+  }
   /* every branch as a list: the quick way in when you know where you are going */
   function branchList() {
     var C = W.MeridianCards; if (!C) return null;
@@ -584,7 +614,7 @@
     var ans = C.field(c.body, "Answer") || c.problem || "", was = C.field(c.body, "Was");
     var qa = (c.qa || []).map(function (x) { return '<div class="mdk-qa"><b>' + esc(x.q) + '</b><div>' + esc(x.a) + '</div>' + (x.src ? '<small>' + esc(x.src) + '</small>' : '') + '</div>'; }).join("");
     var body = el("div", "", '<div class="mdk-list">'
-      + '<div class="mdk-trust" style="--c:' + (ST[String(tr.level).toLowerCase()] || "#9aa4b8") + '"><b>' + esc(tr.level) + '</b>' + esc(tr.why.join(" · ")) + '</div>'
+      + '<div class="mdk-trust" style="--c:' + (ST[String(tr.level).toLowerCase()] || "#9aa4b8") + '"><b>' + esc(word(tr.level)) + '</b>' + esc(tr.why.join(" · ")) + '</div>'
       + '<div class="mdk-sec">Question</div><p class="mdk-p">' + esc(C.question(c)) + '</p>'
       + '<div class="mdk-sec">Answer</div><p class="mdk-p">' + esc(ans) + '</p>' + (was ? '<p class="mdk-p mdk-was">Was: ' + esc(was) + '</p>' : '')
       + (c.corrected && c.corrected.quote ? '<p class="mdk-p mdk-quote">“' + esc(c.corrected.quote) + '”</p>' : '')
@@ -632,7 +662,7 @@
     var C = W.MeridianCards; if (!C) return null;
     var b = C.branches().filter(function (x) { return x.id === bid; })[0]; if (!b) return null;
     var cs = C.cards().filter(function (c) { var x = C.branchOf(c); return x && x.id === bid; }), hid = C.hidden().filter(function (c) { var x = C.branchOf(c); return x && x.id === bid; });
-    function row(c, h) { return '<div class="mdk-row" role="button" tabindex="0" data-c="' + esc(c.id) + '"><span class="mdk-ic" style="background:' + (ST[c.status] || "#9aa4b8") + '">' + (h ? "⊘" : c.edited ? "✎" : esc(String(c.status || "?").charAt(0).toUpperCase())) + '</span><span class="mdk-t">' + esc(c.title || c.id) + '<small>' + esc((h ? "hidden · " : "") + (c.status || "") + " · " + (c.qa || []).length + " Q&A") + '</small></span></div>'; }
+    function row(c, h) { return '<div class="mdk-row" role="button" tabindex="0" data-c="' + esc(c.id) + '"><span class="mdk-ic" style="background:' + (ST[c.status] || "#9aa4b8") + '">' + (h ? "⊘" : c.edited ? "✎" : esc(String(c.status || "?").charAt(0).toUpperCase())) + '</span><span class="mdk-t">' + esc(c.title || c.id) + '<small>' + esc((h ? "hidden · " : "") + word(c.status) + " · " + (c.qa || []).length + " Q&A") + '</small></span></div>'; }
     var body = el("div", "mdk-list", '<button type="button" class="mdk-go" data-new>＋ New card on this branch</button>'
       + cs.map(function (c) { return row(c, false); }).join("") + (hid.length ? '<div class="mdk-sec">Hidden</div>' + hid.map(function (c) { return row(c, true); }).join("") : ""));
     var sh = sheet(b.name + " · " + cs.length, body);
@@ -675,9 +705,8 @@
     }).join("") + '</div>' : '<p style="opacity:.65;margin:14px 4px">Nothing recorded yet. Work, events and results from every app land here as they happen.</p>');
     return sheet("Flight recorder · " + ev.length + " steps", body);
   }
-  addView("Family map", familyMap);
-  addView("Knowledge tree", function () { return knowledgeMap(); });
-  addView("Flight recorder", recorder);
+  /* the knowledge is here when this app has the card layer and a pack (from Core's mirror) */
+  function hasKnowledge() { return !!W.MeridianCards && cards().length > 0; }
 
   /* ---------------------------------------------------------------- the daily merge (3.0.00) */
   /* Once a day, in whichever app opens first: if nothing new came into the learned library since the last pass, nothing
@@ -787,5 +816,5 @@
   }
   if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", start); else start();
 
-  W.MeridianDeck = { open: open, tray: tray, close: close, back: back, card: cardSheet, branch: branchSheet, tree: knowledgeMap, daily: daily, waiting: waiting, review: review, merged: mergedSheet, graph: graph, view: view, addView: addView, addAction: addAction, evidence: evidence, jobs: jobs, discover: discover };
+  W.MeridianDeck = { open: open, tray: tray, close: close, back: back, card: cardSheet, branch: branchSheet, tree: knowledgeMap, find: findCard, pages: pagesSheet, evidence: evidence, recorder: recorder, daily: daily, waiting: waiting, review: review, merged: mergedSheet, graph: graph, view: view, jobs: jobs, discover: discover };
 })(window);

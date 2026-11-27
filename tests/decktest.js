@@ -1,5 +1,6 @@
 /* meridian-deck.js (3.0.00) in a real page: the orb, the Command deck (search, press, pin), the Task tray across the family,
-   and the live 3D views (Family map, Knowledge tree, Evidence, Flight recorder). Nothing leaves the page.
+   the tiles each app has (Find a card, Knowledge tree, Apps and pages, Running tasks, Flight recorder; Gaming: no knowledge), the Knowledge
+   tree and its editor, Evidence, Back and scroll, the daily merge. Nothing leaves the page.
    node tests/decktest.js */
 const path = require("path");
 const { chromium } = require("playwright");
@@ -37,12 +38,13 @@ function fakes() {
   await p.click("#mdk-orb"); await p.waitForTimeout(300);
   ok(await p.evaluate(() => !!document.querySelector(".mdk-sheet .mdk-q")), "a tap opens the Command deck");
   const n = await p.evaluate(() => document.querySelectorAll(".mdk-row").length);
-  ok(n >= 5, "it lists this screen's actions, the views and the other apps", n);
+  ok(n >= 5, "it lists this screen's actions and the other apps", n);
   ok(await p.evaluate(() => !Array.from(document.querySelectorAll(".mdk-row .mdk-t")).some(e => /^(delete|remove|wipe|send)\b/i.test(e.textContent))), "nothing that cannot be undone is offered");
-  await p.fill(".mdk-q", "knowledge"); await p.waitForTimeout(150);
-  ok(await p.evaluate(() => /Knowledge tree/.test(document.querySelector(".mdk-row").textContent)), "search finds the Knowledge tree first");
+  await p.fill(".mdk-q", "settings"); await p.waitForTimeout(150);
+  const pinned = await p.evaluate(() => document.querySelector(".mdk-row .mdk-t").firstChild.textContent);
+  ok(/settings/i.test(pinned), "search finds this screen's action", pinned);
   await p.click(".mdk-row .mdk-pin"); await p.waitForTimeout(100);
-  ok(await p.evaluate(() => (JSON.parse(localStorage.getItem("meridian-deck")).pins.chat || []).indexOf("Knowledge tree") >= 0), "a star pins it as a shortcut");
+  ok(await p.evaluate(t => (JSON.parse(localStorage.getItem("meridian-deck")).pins.chat || []).indexOf(t) >= 0, pinned), "a star pins it as a shortcut");
   await p.fill(".mdk-q", "parallel"); await p.waitForTimeout(100); await p.keyboard.press("Enter"); await p.waitForTimeout(100);
   ok(await p.evaluate(() => __opened.indexOf("com.meridian.parallel") >= 0), "Enter opens Parallel through Core's bridge");
 
@@ -59,15 +61,16 @@ function fakes() {
   ok(await p.evaluate(() => __g.nodes() === 3 && __gh.querySelector("canvas").width > 0), "the 3D graph draws its nodes");
   await p.evaluate(() => __gh.remove());
   await p.evaluate(() => { document.querySelectorAll(".mdk-gv").forEach(e => e.remove()); });
-  await p.evaluate(() => MeridianDeck.open()); await p.fill(".mdk-q", "family map"); await p.keyboard.press("Enter"); await p.waitForTimeout(400);
-  ok(await p.evaluate(() => !!document.querySelector(".mdk-gv canvas") && /Family map/.test(document.querySelector(".mdk-gv .top b").textContent)), "Family map opens as a live view");
-  await p.click(".mdk-gv .mdk-x");
+  await p.evaluate(() => MeridianDeck.open()); await p.fill(".mdk-q", "port map"); await p.waitForTimeout(150);
+  ok(await p.evaluate(() => !Array.from(document.querySelectorAll(".mdk-row .mdk-t")).some(e => /port map|family map/i.test(e.textContent)) && !/Port|Family map/.test(document.querySelector(".mdk-tiles").textContent)), "no port map in the deck: it is shortcuts, not ports");
+  await p.evaluate(() => MeridianDeck.close());
   await p.evaluate(() => MeridianDeck.evidence((window.MERIDIAN_KNOWLEDGE_DATA.cards[0] || {}).id)); await p.waitForTimeout(300);
   ok(await p.evaluate(() => /1 passed · 1 failed · 0 open/.test(document.querySelector(".mdk-gv .top b").textContent)), "Evidence counts this phone's passes and failures for a card",
      await p.evaluate(() => document.querySelector(".mdk-gv .top b").textContent));
   await p.click(".mdk-gv .mdk-x");
-  await p.evaluate(() => { MeridianDeck.open(); }); await p.fill(".mdk-q", "flight"); await p.keyboard.press("Enter"); await p.waitForTimeout(300);
+  await p.evaluate(() => { MeridianDeck.open(); }); await p.click('.mdk-tile[data-tile="4"]'); await p.waitForTimeout(300);
   ok(await p.evaluate(() => document.querySelectorAll(".mdk-ev").length >= 3), "the Flight recorder lays jobs and episodes on one timeline", await p.evaluate(() => document.querySelectorAll(".mdk-ev").length));
+  await p.evaluate(() => MeridianDeck.close());
 
   /* 3.0.00 fixes: a long list scrolls inside its sheet; Android Back closes the deck's top layer first, then the app's own back */
   await p.evaluate(() => MeridianDeck.close());
@@ -78,7 +81,7 @@ function fakes() {
   ok(await p.evaluate(() => meridianBack() === "true" && !document.querySelector(".mdk-veil")), "Back closes the open sheet first");
   await p.evaluate(() => { window.__own = 0; window.meridianBack = function () { __own++; return "false"; }; });
   ok(await p.evaluate(() => meridianBack() === "false" && __own === 1), "with nothing of the deck open, Back is the app's own (assigned after the deck loaded)");
-  await p.evaluate(() => { MeridianDeck.open(); }); await p.fill(".mdk-q", "family map"); await p.keyboard.press("Enter"); await p.waitForTimeout(300);
+  await p.evaluate(() => MeridianDeck.tree()); await p.waitForTimeout(300);
   await p.evaluate(() => MeridianDeck.evidence((window.MERIDIAN_KNOWLEDGE_DATA.cards[0] || {}).id)); await p.waitForTimeout(200);
   ok(await p.evaluate(() => { const n0 = document.querySelectorAll(".mdk-gv").length; const r1 = meridianBack(); const n1 = document.querySelectorAll(".mdk-gv").length; const r2 = meridianBack(); const n2 = document.querySelectorAll(".mdk-gv").length; return n0 === 2 && r1 === "true" && n1 === 1 && r2 === "true" && n2 === 0 && __own === 1; }),
      "Back closes live views one at a time, top first, without reaching the app");
@@ -104,12 +107,12 @@ function fakes() {
   await p.fill(".mdk-form textarea", "Lower --n-cpu-moe step by step; puffinmark"); await p.fill('.mdk-form input[type=url]', "https://github.com/ggml-org/llama.cpp/pull/15077");
   await p.click(".mdk-go"); await p.waitForTimeout(250);
   ok(await p.evaluate(id => /puffinmark/.test(MeridianCards.card(id).body) && MeridianKnowledge.search("lower n-cpu-moe step by step puffinmark").some(h => h.card.id === id), cid), "the correction counts at once in the card and in search");
-  ok(await p.evaluate(() => /Was:/.test(document.querySelector(".mdk-sheet").textContent) && /SOURCE|INBOX|PROVEN|VERIFIED/.test(document.querySelector(".mdk-trust").textContent)), "the card shows the old answer as Was, and its trust");
+  ok(await p.evaluate(() => /Was:/.test(document.querySelector(".mdk-sheet").textContent) && /Tested, works|Checked against a source|Not reviewed yet|Source given/.test(document.querySelector(".mdk-trust").textContent)), "the card shows the old answer as Was, and its trust in plain words");
   await p.click('.mdk-acts [data-a="qa"]'); await p.waitForTimeout(100);
   await p.fill('.mdk-form input[data-k="0"]', "How far should I lower n-cpu-moe?"); await p.fill(".mdk-form textarea", "Until VRAM is nearly full."); await p.click(".mdk-go"); await p.waitForTimeout(200);
   ok(await p.evaluate(id => MeridianCards.card(id).qa.some(x => x.by === "owner"), cid), "a new Q&A is on the card");
   await p.click('.mdk-acts [data-a="tested"]'); await p.waitForTimeout(150);
-  ok(await p.evaluate(id => MeridianCards.card(id).status === "proven" && /PROVEN/.test(document.querySelector(".mdk-trust").textContent), cid), "I tested it makes the card PROVEN");
+  ok(await p.evaluate(id => MeridianCards.card(id).status === "proven" && /Tested, works/.test(document.querySelector(".mdk-trust").textContent), cid), "I tested it makes the card PROVEN (\"Tested, works\")");
   await p.evaluate(() => MeridianDeck.close());
 
   /* 3.0.00 the daily merge: clear duplicates merge by themselves (with Undo), look-alikes wait for the owner, edits never merge */
@@ -138,6 +141,35 @@ function fakes() {
   const und = await p.evaluate(() => { const n0 = MeridianLearn.all().filter(c => !c.deleted).length; document.querySelector("[data-u]").click(); return { n0, n1: MeridianLearn.all().filter(c => !c.deleted).length }; });
   ok(und.n1 === und.n0 + 1, "Undo puts both cards back", JSON.stringify(und));
   await p.evaluate(() => MeridianDeck.close());
+
+  /* the tiles a person needs: Find a card (own words), Knowledge tree (with its own search), Apps and pages */
+  await p.evaluate(() => MeridianDeck.open()); await p.waitForTimeout(120);
+  ok(await p.evaluate(() => Array.from(document.querySelectorAll(".mdk-tile span")).map(e => e.textContent).join("|") === "Find a card|Knowledge tree|Apps and pages|Running tasks|Flight recorder"), "the tiles: Find a card, Knowledge tree, Apps and pages, Running tasks, Flight recorder",
+     await p.evaluate(() => Array.from(document.querySelectorAll(".mdk-tile span")).map(e => e.textContent).join("|")));
+  await p.click('.mdk-tile[data-tile="0"]'); await p.waitForTimeout(150);
+  await p.fill(".mdk-sheet .mdk-q", "phone has little free ram, run a small local model in termux"); await p.waitForTimeout(250);
+  ok(await p.evaluate(() => document.querySelectorAll(".mdk-sheet [data-c]").length > 0 && /Tested, works|Checked against a source|Not reviewed yet/.test(document.querySelector(".mdk-sheet .mdk-list").textContent)), "Find a card: own words find cards, the status in plain words");
+  await p.click(".mdk-sheet [data-c]"); await p.waitForTimeout(150);
+  ok(await p.evaluate(() => document.querySelectorAll(".mdk-acts button").length === 6), "a found card opens ready to change");
+  await p.evaluate(() => MeridianDeck.close());
+  await p.evaluate(() => MeridianDeck.tree()); await p.waitForTimeout(250);
+  await p.fill(".mdk-vfind .mdk-q", "llama server prompt cache prefill"); await p.waitForTimeout(250);
+  ok(await p.evaluate(() => document.querySelectorAll(".mdk-vres [data-c]").length > 0), "the Knowledge tree has its own search");
+  await p.evaluate(() => meridianBack());
+  await p.evaluate(() => MeridianDeck.pages()); await p.waitForTimeout(120);
+  ok(await p.evaluate(() => { const t = document.querySelector(".mdk-sheet").textContent; return /Meridian apps/.test(t) && /Parallel/.test(t) && /You are here/.test(t); }), "Apps and pages lists the apps; a tap opens one");
+  await p.click('.mdk-sheet [data-app="parallel"]'); await p.waitForTimeout(100);
+  ok(await p.evaluate(() => __opened.filter(x => x === "com.meridian.parallel").length >= 2), "a tap on an app in Apps and pages opens it");
+
+  /* Gaming has no knowledge: the same deck, with only what Gaming has */
+  const g = await b.newPage({ viewport: { width: 360, height: 760 } });
+  g.on("pageerror", e => errs.push("gaming: " + e.message));
+  await g.addInitScript({ path: path.join(__dirname, "bridges.js") }); await g.addInitScript(fakes);
+  await g.goto("file://" + path.join(ROOT, "out/assets/www_gaming/index.html")); await g.waitForTimeout(1200);
+  await g.click("#mdk-orb"); await g.waitForTimeout(300);
+  const gt = await g.evaluate(() => ({ tiles: Array.from(document.querySelectorAll(".mdk-tile span")).map(e => e.textContent).join("|"), ph: document.querySelector(".mdk-sheet .mdk-q").placeholder }));
+  ok(gt.tiles === "Apps and pages|Running tasks|Flight recorder" && !/card/i.test(gt.ph), "Gaming: the same deck, without the knowledge tiles and nothing about cards", JSON.stringify(gt));
+  ok(await g.evaluate(() => { meridianBack(); return !document.querySelector(".mdk-veil"); }), "Gaming: Back closes the deck");
 
   ok(!errs.length, "no page errors", errs.slice(0, 3).join(" | "));
   await b.close();
