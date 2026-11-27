@@ -94,7 +94,16 @@
     + '.mdk-sheet{position:relative;border-radius:28px 28px 0 0;background:linear-gradient(180deg,color-mix(in srgb,var(--mdk) 9%,var(--mdk-glass)),var(--mdk-glass) 38%)}'
     + '.mdk-sheet:before{content:"";position:absolute;left:18%;right:18%;top:0;height:1px;background:linear-gradient(90deg,transparent,var(--mdk),transparent);opacity:.9}'
     + '.mdk-h b{font-size:13px;letter-spacing:.22em;background:linear-gradient(90deg,var(--mdk),color-mix(in srgb,var(--mdk) 40%,#fff));-webkit-background-clip:text;background-clip:text;color:transparent}'
-    + '.mdk-status{margin:-4px 2px 10px;font-size:12px;opacity:.6;letter-spacing:.02em}'
+    + '.mdk-status{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-4px 2px 10px;font-size:12px;letter-spacing:.02em}.mdk-status>span{opacity:.6;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+    + '.mdk-ph{display:flex;gap:5px;flex:0 0 auto;background:none;border:0;padding:0;color:inherit;cursor:pointer}'
+    + '.mdk-chip{position:relative;overflow:hidden;font:600 11px/20px ui-monospace,monospace;padding:0 8px;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);color:#cfe9ff;font-variant-numeric:tabular-nums}'
+    + '.mdk-chip i{position:absolute;inset:auto auto 0 0;height:2px;width:var(--v);background:currentColor;opacity:.55}'
+    + '.mdk-chip.warm{color:#ffcf4d;border-color:rgba(255,207,77,.35)}.mdk-chip.bad{color:#ff6b81;border-color:rgba(255,107,129,.45);box-shadow:0 0 12px rgba(255,77,109,.25)}.mdk-chip.dim{opacity:.5}'
+    + '.pv-tr{display:flex;align-items:center;gap:8px}'
+    + '.pv-brief{margin:4px 0 14px;padding:16px;border-radius:22px;background:linear-gradient(140deg,rgba(255,215,106,.16),rgba(255,255,255,.03) 55%);border:1px solid rgba(255,215,106,.28)}'
+    + '.pv-brief b{display:block;font:700 20px/1.2 system-ui,sans-serif;letter-spacing:-.01em;margin-bottom:8px}.pv-brief p{margin:0;opacity:.65}'
+    + '.pv-bl{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid rgba(255,255,255,.07);color:inherit;font:14px/1.4 system-ui,sans-serif;padding:9px 0 9px 16px;position:relative;cursor:pointer}'
+    + '.pv-bl:before{content:"";position:absolute;left:2px;top:15px;width:7px;height:7px;border-radius:50%;background:#ffd76a}.pv-bl.pv-radar:before{background:#6ab8ff}.pv-bl.pv-upgrades:before{background:#3ddc97}.pv-bl.pv-phone:before{background:#ff6b81}'
     + '.mdk-qwrap{position:relative}.mdk-qwrap:before{content:"⌕";position:absolute;left:14px;top:50%;transform:translateY(-52%);opacity:.5;font-size:18px;pointer-events:none}.mdk-qwrap .mdk-q{padding-left:38px}'
     + '.mdk-tiles{display:grid;gap:6px;margin:12px 0 4px}'
     + '.mdk-tile{min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 2px 8px;border-radius:14px;border:1px solid var(--mdk-line);color:inherit;font:inherit;font-size:10.5px;line-height:1.2;text-align:center;'
@@ -259,15 +268,43 @@
   }
   function pulse() {
     if (!orb) return;
-    var n = running(), b = orb.querySelector("b"), w = n ? 0 : waiting().count, t = String(n || w);
+    var n = running(), b = orb.querySelector("b"), w = n ? 0 : waiting().count, bd = !n && !w && briefDue(), t = String(n || w || (bd ? "☀" : ""));
     if (orb.classList.contains("busy") !== n > 0) orb.classList.toggle("busy", n > 0);
-    if (orb.classList.contains("wait") !== w > 0) orb.classList.toggle("wait", w > 0);
+    if (orb.classList.contains("wait") !== (w > 0 || bd)) orb.classList.toggle("wait", w > 0 || bd);
     if (b.textContent !== t) b.textContent = t;   /* written only when it changes: no work for anyone watching */
   }
 
   /* ---------------------------------------------------------------- sheets */
   var veil = null;
-  function close() { if (veil) { veil.remove(); veil = null; } D.removeEventListener("keydown", keys, true); }
+  function close() { if (veil) { veil.remove(); veil = null; } D.removeEventListener("keydown", keys, true); phoneWatch(); }
+
+  /* ---------------------------------------------------------------- the phone and the morning brief
+     The phone's readings come from Meridian Core (tlm.phone): Core is the suite's one reader. The Deck asks Core to read only
+     while a view that shows them is open (the Command deck, Pulse), as owner "deck", so it never stops a page's own readings.
+     The chips are the same in both views; a tap opens Pulse's Morning page. */
+  var phTimer = 0, phHooked = false;
+  function phoneNow() { try { return W.MeridianPulse ? MeridianPulse.phone() : null; } catch (e) { return null; } }
+  function phoneChips(ph) {
+    if (!ph) return '<span class="mdk-chip dim" title="The readings come from Meridian Core">phone · —</span>';
+    var c = [];
+    if (ph.temp) c.push('<span class="mdk-chip' + (ph.hot ? " bad" : ph.temp >= 40 ? " warm" : "") + '" title="Hottest sensor">' + Math.round(ph.temp) + '°</span>');
+    if (ph.ram != null) c.push('<span class="mdk-chip' + (ph.tight ? " bad" : ph.ram > 0.78 ? " warm" : "") + '" title="Memory used"><i style="--v:' + Math.round(ph.ram * 100) + '%"></i>' + Math.round(ph.ram * 100) + '%</span>');
+    if (ph.at && Date.now() - ph.at > 120000) c.push('<span class="mdk-chip dim" title="Last reading">' + esc(ago2(ph.at)) + '</span>');
+    return c.join("") || '<span class="mdk-chip dim">phone · —</span>';
+  }
+  function phonePaint() { var h = phoneChips(phoneNow()); D.querySelectorAll(".mdk-ph").forEach(function (x) { if (x.innerHTML !== h) x.innerHTML = h; }); }
+  function phoneWatch() {
+    var on = !!(veil && veil.querySelector(".mdk-ph")) || !!(pvEl && pvEl.querySelector(".mdk-ph")), T = W.MeridianTelemetry;
+    try { if (T) { if (on && !phHooked) { phHooked = true; T.on(function () { if (phTimer) phonePaint(); }); } T.want(on, "deck"); } } catch (e) { }
+    clearInterval(phTimer); phTimer = on ? setInterval(function () { if (!D.hidden) phonePaint(); }, 5000) : 0;
+    if (on) phonePaint();
+  }
+  var bdAt = 0, bdVal = false;
+  function briefDue() {
+    var now = Date.now(); if (now - bdAt < 60000) return bdVal; bdAt = now;
+    try { bdVal = !!(W.MeridianPulse && MeridianPulse.brief().due); } catch (e) { bdVal = false; }
+    return bdVal;
+  }
   function sheet(title, body) {
     close(); style();
     veil = el("div", "mdk-veil"); var sh = el("div", "mdk-sheet");
@@ -319,11 +356,13 @@
     var nRun = running(), wt = waiting(), knows = hasKnowledge();
     var TILES = [["Pulse", "◉", function () { pulseView(); }]].concat(knows ? [["Find a card", "⌕", findCard], ["Knowledge tree", "✦", function () { knowledgeMap(); }]] : [])
       .concat([["Apps and pages", "▦", pagesSheet], ["Running tasks", "↻", tray], ["Flight recorder", "≋", recorder]]);
-    var body = el("div", "", '<p class="mdk-status">' + esc(ME.name + " · " + (nRun ? nRun + " running" : "nothing running") + (wt.count ? " · " + wt.count + " waiting for you" : "")) + '</p>'
+    var body = el("div", "", '<div class="mdk-status"><span>' + esc(ME.name + " · " + (nRun ? nRun + " running" : "nothing running") + (wt.count ? " · " + wt.count + " waiting for you" : "")) + '</span><button type="button" class="mdk-ph" aria-label="Phone: open Pulse">' + phoneChips(phoneNow()) + '</button></div>'
       + '<div class="mdk-qwrap"><input class="mdk-q" type="search" placeholder="' + (knows ? "Search actions, apps, cards…" : "Search actions and apps…") + '" aria-label="Search"></div>'
       + '<div class="mdk-tiles" style="grid-template-columns:repeat(' + (TILES.length <= 4 ? TILES.length : 3) + ',1fr)">' + TILES.map(function (t, i) { return '<button type="button" class="mdk-tile" data-tile="' + i + '"><i>' + t[1] + '</i><span>' + esc(t[0]) + '</span></button>'; }).join("") + '</div>'
       + '<div class="mdk-list"></div>');
     var sh = sheet("Command deck", body), q = body.querySelector(".mdk-q"), list = body.querySelector(".mdk-list");
+    body.querySelector(".mdk-ph").onclick = function () { close(); vibe(); pulseView("morning"); };
+    phoneWatch();
     body.querySelector(".mdk-tiles").onclick = function (e) { var t = e.target.closest("[data-tile]"); if (t) { var f = TILES[+t.getAttribute("data-tile")][2]; close(); vibe(); f(); } };
 
     /* pins: kept per app; a pin of something that is a tile now or no longer exists is dropped once */
@@ -336,6 +375,7 @@
     var actsHere = here.filter(function (a) { return a.hint !== "Go to"; }).map(function (a) { return a.label; });
     var cd0 = coreData(); if (cd0 && (pagesHere.length || actsHere.length)) try { cd0.put("deck.pages", APP, JSON.stringify({ at: Date.now(), pages: pagesHere.slice(0, 24), actions: actsHere.slice(0, 12) })); } catch (e) { }
     var waitA = [];
+    if (briefDue()) waitA.push({ label: "Morning brief: what changed overnight", sec: "Waiting for you", c: "#e8a92a", run: function () { pulseView("morning"); }, gold: true });
     if (wt.count) waitA.push({ label: wt.count + (wt.count === 1 ? " pair of similar cards" : " pairs of similar cards") + " to review", sec: "Waiting for you", c: "#e8a92a", run: review, gold: true });
     if (wt.merged.length) waitA.push({ label: wt.merged.length + " merged by themselves today", sec: "Waiting for you", c: "#e8a92a", run: mergedSheet, gold: true });
     var appsA = APPS.filter(function (a) { return a.id !== APP; }).map(function (a) { return { label: "Open " + a.name, sec: "Other Meridian apps", c: a.c, run: function () { openApp(a); } }; });
@@ -979,19 +1019,21 @@
     closePulse();
     var v = el("div", "mdk-gv mdk-pv"); v.setAttribute("role", "dialog"); v.setAttribute("aria-label", "Pulse");
     var knows = hasKnowledge(), tabs = PTABS.filter(function (t) { return knows || (t[0] !== "knowledge"); });
-    v.innerHTML = '<div class="pv-top"><div><b>Pulse</b><small>' + esc(ME.name + " · " + new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })) + '</small></div><button type="button" class="mdk-x pv-x">Close</button></div>'
+    v.innerHTML = '<div class="pv-top"><div><b>Pulse</b><small>' + esc(ME.name + " · " + new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })) + '</small></div><div class="pv-tr"><button type="button" class="mdk-ph" aria-label="Phone">' + phoneChips(phoneNow()) + '</button><button type="button" class="mdk-x pv-x">Close</button></div></div>'
       + '<div class="pv-tabs" role="tablist">' + tabs.map(function (t) { return '<button type="button" role="tab" data-pt="' + t[0] + '">' + esc(t[1]) + '</button>'; }).join("") + '</div><div class="pv-body"></div>';
     D.body.appendChild(v); pvEl = v;
-    function shut() { v.remove(); if (pvEl === v) pvEl = null; D.removeEventListener("keydown", k3, true); W.removeEventListener("meridian-radar", onRadar); }
+    function shut() { v.remove(); if (pvEl === v) pvEl = null; phoneWatch(); D.removeEventListener("keydown", k3, true); W.removeEventListener("meridian-radar", onRadar); }
     function k3(e) { if (e.key === "Escape") { e.preventDefault(); shut(); } }
     function onRadar() { if (cur === "radar" || cur === "morning") show(cur); }
     v._mdkClose = shut; D.addEventListener("keydown", k3, true); W.addEventListener("meridian-radar", onRadar);
     v.querySelector(".pv-x").onclick = shut;
+    v.querySelector(".mdk-ph").onclick = function () { show("morning"); };
     var body = v.querySelector(".pv-body"), cur = "";
     function show(t) {
       cur = t; v.querySelectorAll("[data-pt]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-pt") === t); b.setAttribute("aria-selected", b.getAttribute("data-pt") === t); });
       body.innerHTML = '<div class="pv-page">' + (PAGES[t] ? PAGES[t](P, knows) : "") + '</div>';
       if (t === "radar") P.radarSeen();
+      if (t === "morning" && P.briefSeen) { P.briefSeen(); bdAt = 0; pulse(); }
     }
     v.querySelector(".pv-tabs").onclick = function (e) { var b = e.target.closest("[data-pt]"); if (b) { vibe(6); show(b.getAttribute("data-pt")); } };
     body.onclick = function (e) {
@@ -1014,7 +1056,9 @@
   }
   var PAGES = {
     morning: function (P, knows) {
-      var m = P.morning(), g = m.growth, ph = m.phone, w = waiting(), h = "";
+      var m = P.morning(), g = m.growth, w = waiting(), br = P.brief ? P.brief() : { lines: [] }, h = "", hr = new Date().getHours();
+      h += '<div class="pv-brief"><b>' + (hr < 5 ? "Tonight" : hr < 12 ? "Good morning" : hr < 18 ? "Today" : "This evening") + '</b>'
+        + (br.lines.length ? br.lines.map(function (x) { return '<button type="button" class="pv-bl pv-' + x.kind + '" data-tab="' + x.tab + '">' + esc(x.text) + '</button>'; }).join("") : '<p>Nothing changed since yesterday.</p>') + '</div>';
       h += '<div class="pv-bento">';
       if (knows && g) {
         var k = g.now, cov = k.cards ? k.qaAny / k.cards : 0;
@@ -1023,7 +1067,6 @@
           + ring(cov, ME.c, Math.round(cov * 100) + "%", "with questions") + '</div>';
       }
       h += '<div class="pv-card" data-tab="upgrades"><div class="pv-k"><span>Upgrades</span><b>' + m.advice.length + '</b><small>' + (m.advice[0] ? esc(m.advice[0].title) : "nothing to do now") + '</small></div></div>';
-      h += '<div class="pv-card"' + goAttr(ph ? null : { app: "core", label: "Core" }) + '><div class="pv-k"><span>Phone</span><b>' + (ph && ph.temp ? Math.round(ph.temp) + "°" : "—") + '</b><small>' + (ph ? (ph.ram != null ? Math.round(ph.ram * 100) + "% memory used" : "") : "readings come from Core") + '</small></div></div>';
       if (w.count || w.merged.length) h += '<div class="pv-card pv-gold"><div class="pv-k"><span>Waiting for you</span><b>' + (w.count + w.merged.length) + '</b><small>similar cards and today\'s merges: in the Command deck</small></div></div>';
       h += '</div>';
       h += '<h3 class="pv-h">Radar this morning</h3>' + (m.radar.length ? m.radar.slice(0, 3).map(radarRow).join("") : '<p class="pv-empty">No news yet. NullCloud reads its sources every morning' + (m.radarState && m.radarState.offline ? ": the internet is switched off." : ".") + '</p>');

@@ -154,6 +154,7 @@
     var t = null;
     try { if (W.MeridianTelemetry) t = MeridianTelemetry.latest(); } catch (e) { }
     try { if (!t && W.MeridianBus && MeridianBus.read) { var e2 = MeridianBus.read("tlm.phone"); t = e2 && e2.data; } } catch (e) { }
+    try { if (!t && W.MeridianData && MeridianData.get) { var e3 = JSON.parse(MeridianData.get("port.tlm.phone", "v") || "null"); t = e3 && e3.data; } } catch (e) { }   /* Core's own page: no bus, the same port */
     if (!t) return null;
     var temp = 0; (t.zones || []).forEach(function (z) { if (z && z.t > temp && z.t < 120) temp = z.t; });
     var ram = t.memTotal ? 1 - (t.memAvail || 0) / t.memTotal : null;
@@ -189,6 +190,25 @@
     return out.sort(function (a, b) { return b.weight - a.weight; });
   }
 
+  /* the morning brief: one short line per thing that changed overnight, each opening its Pulse page. Shown once a day
+     from 05:00 (the Radar has read its sources by then); seen when the Morning page is opened */
+  function brief() {
+    var g = growth(), rd = radar(20).filter(function (r) { return r.isNew; }), ad = advice(), ph = phone(), w = [], lines = [];
+    if (g && g.day) {
+      var d = g.day;
+      [["learned", "learned"], ["qa3", "fully answered"], ["corrections", "corrected"], ["sourced", "checked against a source"], ["provenByWork", "proven by work"]]
+        .forEach(function (x) { if (d[x[0]] > 0) w.push(d[x[0]] + " " + x[1]); });
+      lines.push({ kind: "knowledge", tab: "knowledge", text: w.length ? "Since yesterday: " + w.join(", ") + "." : "The knowledge did not change since yesterday." });
+    }
+    if (rd.length) lines.push({ kind: "radar", tab: "radar", text: rd.length + " new in the Radar: " + rd[0].title + (rd.length > 1 ? ", and " + (rd.length - 1) + " more." : ".") });
+    if (ad[0]) lines.push({ kind: "upgrades", tab: "upgrades", text: "Do next: " + ad[0].title + "." });
+    if (ph && ph.hot) lines.push({ kind: "phone", tab: "morning", text: "The phone is hot (" + Math.round(ph.temp) + " °C)." });
+    else if (ph && ph.tight) lines.push({ kind: "phone", tab: "morning", text: "Memory is nearly full (" + Math.round(ph.ram * 100) + "% used)." });
+    var seen = get("radar.meta", "brief") || {}, h = new Date().getHours();
+    return { day: day(), lines: lines, due: h >= 5 && seen.day !== day() && lines.length > 0 };
+  }
+  function briefSeen() { put("radar.meta", "brief", { day: day(), at: Date.now() }); }
+
   function morning() {
     return { growth: growth(), radar: radar(5), advice: advice().slice(0, 4), phone: phone(), radarState: radarState() };
   }
@@ -201,5 +221,5 @@
   if (W.document && W.document.readyState === "loading") W.document.addEventListener("DOMContentLoaded", start); else start();
 
   W.MeridianPulse = { knowledge: knowledge, snapshot: snapshot, history: history, growth: growth, models: models, TEST: TEST, fold: fold, adapters: adapters,
-    radar: radar, radarState: radarState, radarSeen: radarSeen, phone: phone, advice: advice, morning: morning, day: day };
+    radar: radar, radarState: radarState, radarSeen: radarSeen, phone: phone, advice: advice, morning: morning, brief: brief, briefSeen: briefSeen, day: day };
 })(window);

@@ -204,6 +204,16 @@ function fakes() {
   ok(took.taken === 1 && took.pressed === "Settings", "a page asked for by another app is taken once and opened here", JSON.stringify(took));
   await p.evaluate(() => MeridianDeck.close());
 
+  /* the phone in the Command deck: Core's reading as chips, hot in red; a tap opens Pulse on Morning */
+  await p.evaluate(() => { window.__ph = MeridianPulse.phone; window.__br = MeridianPulse.brief; MeridianPulse.phone = () => ({ temp: 47, hot: true, ram: 0.62, tight: false, at: Date.now() }); MeridianPulse.brief = () => ({ due: true, lines: [{ kind: "radar", tab: "radar", text: "2 new in the Radar: x" }] }); MeridianDeck.close(); MeridianDeck.open(); });
+  await p.waitForTimeout(150);
+  const ph = await p.evaluate(() => { const c = document.querySelector(".mdk-sheet .mdk-status .mdk-ph"); return { t: c && c.textContent, bad: !!(c && c.querySelector(".mdk-chip.bad")), brief: /Morning brief/.test(document.querySelector(".mdk-list").textContent) }; });
+  ok(/47°/.test(ph.t) && /62%/.test(ph.t) && ph.bad, "the Command deck shows the phone from Core: heat and memory, hot in red", JSON.stringify(ph));
+  ok(ph.brief, "the morning brief waits for you at the top of the Command deck");
+  await p.click(".mdk-sheet .mdk-ph"); await p.waitForTimeout(250);
+  ok(await p.evaluate(() => !!document.querySelector(".mdk-pv") && document.querySelector('[data-pt="morning"]').classList.contains("on") && /2 new in the Radar/.test(document.querySelector(".pv-brief").textContent)), "a tap on the phone opens Pulse on Morning, the brief first");
+  await p.evaluate(() => { document.querySelector(".pv-x").click(); MeridianPulse.phone = __ph; MeridianPulse.brief = __br; });
+
   /* Why it failed: Core's Reasoner on a failed step, and the cards that may help */
   await p.evaluate(() => { window.__asked = null; MeridianMind.reason = c => { __asked = c; return { ok: true, status: "ranked", top: [{ kind: "diagnosis", what: ["storage permission"], p: 0.72, why: "the same failure was fixed by termux-setup-storage on this phone", check: "ls ~/storage" }, { kind: "analogy", what: ["wrong path"], p: 0.2, why: "a similar fix" }], next: { id: "ls ~/storage", component: "storage permission" } }; }; });
   await p.evaluate(() => MeridianDeck.why({ app: "parallel", family: "termux", what: "termux failed: cp: cannot stat storage/downloads: Permission denied", text: "termux storage permission denied cp cannot stat" }));

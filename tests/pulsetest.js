@@ -47,11 +47,18 @@ async function page(b, app) {
   });
   ok(f.n1 === 2 && f.n2 === 0 && f.err === "boom", "adapter events are folded once into Core's days", JSON.stringify(f));
 
+  /* the morning brief: one line per change, once a day, seen when Morning opens */
+  const br = await p.evaluate(() => { MeridianData.del && MeridianData.del("radar.meta", "brief"); const b = MeridianPulse.brief(); return { n: b.lines.length, kinds: b.lines.map(x => x.kind).join(","), text: b.lines.map(x => x.text).join(" | "), due: b.due, h: new Date().getHours() }; });
+  ok(br.n >= 2 && /knowledge/.test(br.kinds) && /radar|upgrades/.test(br.kinds), "the morning brief: what changed overnight, one line each", br.text);
+  ok(br.h < 5 ? br.due === false : br.due === true, "the brief is due once a day from 05:00", JSON.stringify(br.due));
+
   /* the view: tabs, the bento, actions */
   await p.evaluate(() => MeridianDeck.open()); await p.waitForTimeout(150);
   ok(await p.evaluate(() => document.querySelector(".mdk-tile span").textContent === "Pulse"), "Pulse is the first tile of the Command deck");
   await p.click('.mdk-tile[data-tile="0"]'); await p.waitForTimeout(300);
   ok(await p.evaluate(() => !!document.querySelector(".mdk-pv .pv-bento") && /Radar this morning/i.test(document.querySelector(".pv-page").textContent)), "Pulse opens on Morning: the bento, the Radar, the next steps");
+  ok(await p.evaluate(() => !!document.querySelector(".pv-brief .pv-bl") && /42°/.test(document.querySelector(".pv-top .mdk-ph").textContent) && !/<span>Phone<\/span>/.test(document.querySelector(".pv-page").innerHTML)), "Morning opens with the brief; the phone is the chips in the top, not a second card");
+  ok(await p.evaluate(() => !MeridianPulse.brief().due), "opening Morning marks the brief seen (in Core, for all apps)");
   for (const t of ["knowledge", "models", "adapters", "radar", "upgrades"]) {
     await p.click('[data-pt="' + t + '"]'); await p.waitForTimeout(150);
     ok(await p.evaluate(t => document.querySelector('[data-pt="' + t + '"]').classList.contains("on") && document.querySelector(".pv-page").textContent.length > 40, t), "the " + t + " tab shows its page");

@@ -25,6 +25,15 @@ const CORE = () => {
       ok(r.asks[0] === true, "Chat asks Core to read while Tweaks is open", JSON.stringify(r.asks));
       await p.evaluate(() => { xsheet = null; paint(); }); await p.waitForTimeout(200);
       ok(await p.evaluate(() => __tlm.asks[__tlm.asks.length - 1] === false), "and stops asking when it closes");
+      /* the Deck asks as its own owner: closing it does not stop a page that still shows readings */
+      await p.evaluate(() => { xsheet = "phone"; paint(); }); await p.waitForTimeout(300);
+      await p.evaluate(() => { MeridianDeck.open(); }); await p.waitForTimeout(200);
+      const dk = await p.evaluate(() => ({ chip: (document.querySelector(".mdk-sheet .mdk-ph") || {}).textContent || "" }));
+      await p.evaluate(() => MeridianDeck.close()); await p.waitForTimeout(100);
+      const still = await p.evaluate(() => __tlm.asks[__tlm.asks.length - 1]);
+      ok(/52°/.test(dk.chip) && still === true, "the Command deck shows Core's reading; closing it leaves the page's readings on", dk.chip + " last ask " + still);
+      await p.evaluate(() => { xsheet = null; paint(); }); await p.waitForTimeout(200);
+      ok(await p.evaluate(() => __tlm.asks[__tlm.asks.length - 1] === false), "Core stops reading when nobody shows the phone");
     } else {
       await p.evaluate(() => goNav({ view: "hardware", more: "", openCmd: "" })); await p.waitForTimeout(2600);
       const t = await p.evaluate(() => (document.querySelector("[data-k='H-TEMP']") || {}).textContent || "");

@@ -9,7 +9,9 @@
  ],
  "core-telemetry.js": [
   "chat",
-  "gaming"
+  "gaming",
+  "parallel",
+  "nullcloud"
  ],
  "img/": [
   "chat",
