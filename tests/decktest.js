@@ -81,6 +81,9 @@ function fakes() {
   ok(await p.evaluate(() => meridianBack() === "true" && !document.querySelector(".mdk-veil")), "Back closes the open sheet first");
   await p.evaluate(() => { window.__own = 0; window.meridianBack = function () { __own++; return "false"; }; });
   ok(await p.evaluate(() => meridianBack() === "false" && __own === 1), "with nothing of the deck open, Back is the app's own (assigned after the deck loaded)");
+  const tr = await p.evaluate(() => { const v = MeridianDeck.tree(); v.graph.select("t:5"); const a = document.querySelector(".mdk-gv .info").textContent; v.graph.select("b:5.4"); const b = document.querySelector(".mdk-gv .info").textContent; v.el._mdkClose(); return { a, b }; });
+  ok(/Computing and AI/.test(tr.a) && /branches/.test(tr.a), "the tree's top branches carry their names, not numbers", tr.a.slice(0, 120));
+  ok(/% tested or checked/.test(tr.b), "a branch says how much of it is tested or checked (its ring)", tr.b.slice(0, 120));
   await p.evaluate(() => MeridianDeck.tree()); await p.waitForTimeout(300);
   await p.evaluate(() => MeridianDeck.evidence((window.MERIDIAN_KNOWLEDGE_DATA.cards[0] || {}).id)); await p.waitForTimeout(200);
   ok(await p.evaluate(() => { const n0 = document.querySelectorAll(".mdk-gv").length; const r1 = meridianBack(); const n1 = document.querySelectorAll(".mdk-gv").length; const r2 = meridianBack(); const n2 = document.querySelectorAll(".mdk-gv").length; return n0 === 2 && r1 === "true" && n1 === 1 && r2 === "true" && n2 === 0 && __own === 1; }),

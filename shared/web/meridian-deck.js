@@ -464,17 +464,28 @@
     var N = [], L = [], byId = {}, yaw = 0.4, pitch = -0.25, zoom = 1, spin = opts.rotate !== false && !still(), pick = null, heat = 1, raf = 0, parts = [];
     function size() { var r = host.getBoundingClientRect(); Wd = r.width; Ht = r.height; cv.width = Wd * dpr; cv.height = Ht * dpr; }
     function set(d) {
+      /* a node that was there keeps its place (opening a branch does not reshuffle the tree); a new one starts at its seed
+         (its parent's place) or on a golden spiral: no overlaps, quick to settle */
+      var was = byId, now = {};
       N = (d.nodes || []).slice(0, 600).map(function (n, i) {
-        var a = i * 2.399963, r = 60 * Math.sqrt(i + 1);   /* a golden spiral start: no overlaps, quick to settle */
-        return { id: n.id, label: n.label || n.id, color: n.color || "#7aa2ff", size: n.size || 5, group: n.group || "", info: n.info || "", raw: n,
-          x: Math.cos(a) * r * 0.6, y: (Math.random() - 0.5) * r * 0.6, z: Math.sin(a) * r * 0.6, vx: 0, vy: 0, vz: 0, deg: 0 };
+        var a = i * 2.399963, r = 60 * Math.sqrt(i + 1), o = was[n.id], sd = typeof n.seed === "string" ? (was[n.seed] || now[n.seed] || null) : null, sv = Array.isArray(n.seed) ? n.seed : null;
+        var x = o ? o.x : sd ? sd.x + (Math.random() - 0.5) * 20 : sv ? sv[0] : Math.cos(a) * r * 0.6,
+            y = o ? o.y : sd ? sd.y + (Math.random() - 0.5) * 20 : sv ? sv[1] : (Math.random() - 0.5) * r * 0.6,
+            z = o ? o.z : sd ? sd.z + (Math.random() - 0.5) * 20 : sv ? sv[2] : Math.sin(a) * r * 0.6;
+        return (now[n.id] = { id: n.id, label: n.label || n.id, color: n.color || "#7aa2ff", size: n.size || 5, group: n.group || "", info: n.info || "", raw: n, ring: n.ring || null,
+          x: x, y: y, z: z, vx: 0, vy: 0, vz: 0, deg: 0, old: !!o });
       });
       byId = {}; N.forEach(function (n) { byId[n.id] = n; });
       L = (d.links || []).map(function (l) { return { s: byId[l.source], t: byId[l.target], k: l.kind || "" }; }).filter(function (l) { return l.s && l.t && l.s !== l.t; });
       L.forEach(function (l) { l.s.deg++; l.t.deg++; });
       parts = still() ? [] : L.slice(0, 160).map(function (l) { return { l: l, p: Math.random(), v: 0.004 + Math.random() * 0.006 }; });
-      heat = 1; for (var i = 0; i < 220; i++) step();
-      if (opts.fit && N.length) { var R = 1; N.forEach(function (p) { R = Math.max(R, Math.sqrt(p.x * p.x + p.y * p.y + p.z * p.z)); }); zoom = Math.max(0.3, Math.min(2.5, Math.min(Wd || 360, Ht || 640) * 0.44 / R)); }
+      var kept = N.length && N.every(function (n) { return n.old || n.raw.seed; }) && Object.keys(was).length > 0;
+      heat = kept ? 0.35 : 1; for (var i = 0; i < (kept ? 60 : 220); i++) step();
+      if (!kept && N.length) {   /* the tree in the middle of the screen: its centre of mass at the origin */
+        var cx = 0, cy = 0, cz = 0; N.forEach(function (p) { cx += p.x; cy += p.y; cz += p.z; }); cx /= N.length; cy /= N.length; cz /= N.length;
+        N.forEach(function (p) { p.x -= cx; p.y -= cy; p.z -= cz; });
+      }
+      if (opts.fit && N.length && !kept) { var R = 1; N.forEach(function (p) { R = Math.max(R, Math.sqrt(p.x * p.x + p.y * p.y + p.z * p.z)); }); zoom = Math.max(0.3, Math.min(2.5, Math.min(Wd || 360, Ht || 640) * 0.44 / R)); }
     }
     function step() {
       var n = N.length, i, j, a, b, dx, dy, dz, d2, f, k = heat;
@@ -512,7 +523,7 @@
       L.forEach(function (l) {
         var a = l.s._p, b = l.t._p, on = pick && (l.s === pick || l.t === pick);
         var al = Math.max(0.05, Math.min(0.5, (a.f + b.f) / 2 - 0.55)) * (pick ? (on ? 2.2 : 0.35) : 1);
-        ctx.strokeStyle = on ? pick.color : "rgba(150,180,255," + al.toFixed(3) + ")"; ctx.globalAlpha = on ? 0.9 : 1;
+        ctx.strokeStyle = on ? pick.color : l.s.color; ctx.globalAlpha = on ? 0.9 : al * 0.8;
         ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.globalAlpha = 1;
       });
       parts.forEach(function (q) {
@@ -520,18 +531,38 @@
         ctx.fillStyle = q.l.s.color; ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.arc(x, y, 1.6 * (a.f + b.f) / 2, 0, 6.283); ctx.fill(); ctx.globalAlpha = 1;
       });
       P.sort(function (a, b) { return b.z - a.z; });
+      var want = [];
       P.forEach(function (p) {
         var n = p.n, r = Math.max(1.5, (n.size + Math.min(6, n.deg * 0.4)) * p.f), dim = pick && n !== pick && !nbr[n.id];
+        p.r = r;
         var g = ctx.createRadialGradient(p.x - r * 0.35, p.y - r * 0.35, r * 0.1, p.x, p.y, r);
         g.addColorStop(0, "#ffffff"); g.addColorStop(0.25, n.color); g.addColorStop(1, "rgba(0,0,0,0.85)");
         ctx.globalAlpha = dim ? 0.18 : Math.max(0.35, Math.min(1, p.f));
-        if (!dim && (n === pick || r > 6)) { ctx.shadowColor = n.color; ctx.shadowBlur = n === pick ? 24 : 10; }
+        if (!dim && (n === pick || r > 9)) { ctx.shadowColor = n.color; ctx.shadowBlur = n === pick ? 24 : 12; }   /* glow on the big ones only: it is the costly part */
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 6.283); ctx.fill(); ctx.shadowBlur = 0;
-        if (!dim && (n === pick || (nbr[n.id] && (!n.raw.quiet || nbrN <= 12)) || (!n.raw.quiet && (r > 7.5 || N.length < 40)))) {
-          ctx.globalAlpha = n === pick ? 1 : 0.8; ctx.fillStyle = "#eef2f7"; ctx.font = (n === pick ? "600 13px" : "11px") + " system-ui,sans-serif";
-          ctx.fillText(String(n.label).slice(0, 34), p.x + r + 4, p.y + 4);
+        /* a ring: how much of a branch is tested or checked (the share, in the branch's own status colours) */
+        if (n.ring && !dim && r > 3) {
+          ctx.lineWidth = Math.max(1.5, r * 0.22); ctx.lineCap = "round"; var a0 = -1.5708;
+          n.ring.forEach(function (seg) { if (!(seg[0] > 0)) return; ctx.strokeStyle = seg[1]; ctx.beginPath(); ctx.arc(p.x, p.y, r + ctx.lineWidth, a0, a0 + seg[0] * 6.283); ctx.stroke(); a0 += seg[0] * 6.283; });
+          ctx.lineWidth = 1;
         }
+        if (!dim && (n === pick || (nbr[n.id] && (!n.raw.quiet || nbrN <= 12)) || (!n.raw.quiet && (r > 7.5 || N.length < 40)))) want.push(p);
         ctx.globalAlpha = 1;
+      });
+      /* labels last, the most important first (the picked one, its neighbours, then the nearest): one that would cover
+         another is left out, so nothing is ever written over something else */
+      want.sort(function (a, b) { return (b.n === pick) - (a.n === pick) || (nbr[b.n.id] ? 1 : 0) - (nbr[a.n.id] ? 1 : 0) || b.f - a.f; });
+      var boxes = [];
+      want.forEach(function (p) {
+        var n = p.n, big = n === pick, t = String(n.label).slice(0, 34);
+        ctx.font = (big ? "600 13px" : n.raw.top ? "600 12px" : "11px") + " system-ui,sans-serif";
+        var w = ctx.measureText(t).width, x = p.x + p.r + 5, y = p.y + 4;
+        if (x + w > Wd - 6) x = Math.max(6, p.x - p.r - 5 - w);   /* no room on the right: on the left, never cut off */
+        var bx = { x: x - 3, y: y - 12, w: w + 6, h: 16 };
+        if (!big && boxes.some(function (o) { return bx.x < o.x + o.w && o.x < bx.x + bx.w && bx.y < o.y + o.h && o.y < bx.y + bx.h; })) return;
+        boxes.push(bx);
+        ctx.globalAlpha = big ? 1 : 0.88; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(6,8,16,.85)"; ctx.lineJoin = "round";
+        ctx.strokeText(t, x, y); ctx.fillStyle = n.raw.top ? n.color : "#eef2f7"; ctx.fillText(t, x, y); ctx.lineWidth = 1; ctx.globalAlpha = 1;
       });
       if (spin || heat > 0.03 || parts.length) raf = requestAnimationFrame(draw);
     }
@@ -601,6 +632,12 @@
 
   /* ---------------------------------------------------------------- the built-in views */
   function byApp(id) { return APPS.filter(function (a) { return a.id === id; })[0]; }
+  var TOPNAME = { 1: "Foundations of Knowledge", 2: "Natural and Formal Sciences", 3: "Life and Health Sciences", 4: "Engineering and Technology",
+    5: "Computing and AI", 6: "Human and Social Sciences", 7: "Humanities and Languages", 8: "Arts, Design and Creative Practice",
+    9: "Business, Economics and Finance", 10: "Law, Governance and Ethics", 11: "Practical and Vocational Skills", 12: "Emerging and Interdisciplinary",
+    13: "Universal Operating Principles" };
+  /* thirteen hues around the wheel, the same lightness: no top branch shouts over another */
+  function hue(t, l) { return "hsl(" + Math.round(((+t || 0) * 137.5) % 360) + " 78% " + Math.round((l || 0.7) * 100) + "%)"; }
   var ST = { proven: "#3ddc97", verified: "#5ab8ff", inbox: "#ffcf4d", method: "#b48cff", learned: "#ff7a59" };
   /* what a status means, in words: what the owner reads everywhere instead of proven / verified / inbox */
   var WORD = { proven: "Tested, works", verified: "Checked against a source", inbox: "Not reviewed yet", method: "A way of working", learned: "Learned on this phone", source: "Source given, not checked yet", owner: "Your own words" };
@@ -621,11 +658,28 @@
       return sheet("Knowledge tree", body);
     }
     var open = {}; if (focusBranch) open[focusBranch] = 1;
+    /* each branch's status mix, counted once per change */
+    var mix = {}, mixAt = -1;
+    function mixes() {
+      var sig = C.cards().length; if (sig === mixAt) return mix; mixAt = sig; mix = {};
+      C.cards().forEach(function (c) { var b = C.branchOf(c); if (!b) return; var m = mix[b.id] = mix[b.id] || { n: 0 }; m.n++; m[c.status] = (m[c.status] || 0) + 1; });
+      return mix;
+    }
     function data() {
-      var nodes = [], links = [], tops = {};
-      C.branches().forEach(function (b) {
-        if (!tops[b.top]) { tops[b.top] = 1; nodes.push({ id: "t:" + b.top, label: "Branch " + b.top, color: "#eef2f7", size: 12, info: "Top branch " + b.top + " of the One Knowledge Tree" }); }
-        nodes.push({ id: "b:" + b.id, label: b.name, color: open[b.id] ? ME.c : "#9fb4ff", size: 6 + Math.min(6, Math.sqrt(b.cards)), info: b.cards + " cards · tap Show cards", branch: b.id, quiet: true });
+      var nodes = [], links = [], tops = {}, mx = mixes(), bs = C.branches(), nTop = 0;
+      bs.forEach(function (b) { if (!tops[b.top]) { tops[b.top] = { n: 0, cards: 0 }; nTop++; } tops[b.top].n++; tops[b.top].cards += b.cards; });
+      var ti = 0;
+      Object.keys(tops).sort(function (a, b) { return a - b; }).forEach(function (t) {
+        /* the top branches spread on a sphere (a Fibonacci lattice), so no two start on each other */
+        var k = ti++, yy = 1 - (k + 0.5) / nTop * 2, rr = Math.sqrt(1 - yy * yy), ph = k * 2.399963, R = 150;
+        nodes.push({ id: "t:" + t, top: true, label: TOPNAME[t] || "Branch " + t, color: hue(t), size: 11 + Math.min(5, Math.sqrt(tops[t].cards) / 6),
+          info: (TOPNAME[t] ? t + " · " : "") + tops[t].n + " branches · " + num(tops[t].cards) + " cards", seed: [Math.cos(ph) * rr * R, yy * R, Math.sin(ph) * rr * R] });
+      });
+      bs.forEach(function (b) {
+        var m = mx[b.id] || { n: 0 }, n = m.n || 1;
+        nodes.push({ id: "b:" + b.id, label: b.name, color: open[b.id] ? ME.c : hue(b.top, 0.78), size: 6 + Math.min(6, Math.sqrt(b.cards)), branch: b.id, quiet: true, seed: "t:" + b.top,
+          ring: [[(m.proven || 0) / n, ST.proven], [(m.verified || 0) / n, ST.verified]],
+          info: b.cards + " cards · " + Math.round(((m.proven || 0) + (m.verified || 0)) / n * 100) + "% tested or checked · tap Show cards" });
         links.push({ source: "t:" + b.top, target: "b:" + b.id });
       });
       /* an open branch shows its 40 most telling cards around it (yours first, then proven, verified, the rest); a big branch
@@ -635,7 +689,7 @@
         .sort(function (x, y) { return (y.edited ? 1 : 0) - (x.edited ? 1 : 0) || (RANK[x.status] == null ? 9 : RANK[x.status]) - (RANK[y.status] == null ? 9 : RANK[y.status]); })
         .forEach(function (c) {
         var b = C.branchOf(c); per[b.id] = (per[b.id] || 0) + 1; if (per[b.id] > 40) return;
-        nodes.push({ id: "c:" + c.id, label: (c.edited ? "✎ " : "") + (c.title || c.id), color: ST[c.status] || "#9aa4b8", size: 3.4, info: word(c.status) + " · " + C.question(c).slice(0, 240), card: c.id, quiet: true });
+        nodes.push({ id: "c:" + c.id, label: (c.edited ? "✎ " : "") + (c.title || c.id), color: ST[c.status] || "#9aa4b8", size: 3.4, info: word(c.status) + " · " + C.question(c).slice(0, 240), card: c.id, quiet: true, seed: "b:" + b.id });
         links.push({ source: "b:" + b.id, target: "c:" + c.id });
       });
       nodes.forEach(function (n) { if (n.branch && per[n.branch] > 40) n.info = per[n.branch] + " cards · the 40 most telling are shown · the list has them all"; });
@@ -644,7 +698,7 @@
     var v = view("Knowledge tree", data(), {
       fit: true,
       buttons: [{ label: "Branches", run: branchList }],
-      legend: [[WORD.proven, ST.proven], [WORD.verified, ST.verified], [WORD.inbox, ST.inbox], [WORD.method, ST.method]],
+      legend: [[WORD.proven, ST.proven], [WORD.verified, ST.verified], [WORD.inbox, ST.inbox], [WORD.method, ST.method], ["the ring: how much is tested or checked", "rgba(255,255,255,.5)"]],
       search: true,
       openLabel: function (n) { return n.card ? "Open card" : n.branch ? (open[n.branch] ? "Branch · cards and + new" : "Show cards") : "Open"; },
       onOpen: function (n) {
