@@ -141,6 +141,15 @@
     + '.mdk-tl{position:relative;margin:6px 0 0 8px;padding-left:18px;border-left:2px solid var(--mdk-line)}'
     + '.mdk-ev{position:relative;margin:0 0 12px;animation:mdkin .3s ease-out both}.mdk-ev:before{content:"";position:absolute;left:-25px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--c,var(--mdk));box-shadow:0 0 10px var(--c,var(--mdk))}'
     + '.mdk-ev small{opacity:.6}'
+    + '.mdk-h b.long{font:700 17px/1.25 system-ui,sans-serif;letter-spacing:-.005em;text-transform:none;color:#eef2f7}'
+    + '.mdk-src{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;opacity:.75}.mdk-site{font:600 11px/18px system-ui,sans-serif;padding:0 8px;border-radius:9px;background:rgba(90,184,255,.14);color:#9fd2ff;border:1px solid rgba(90,184,255,.3)}'
+    + '.mdk-fbar{display:flex;gap:6px;overflow-x:auto;padding:0 2px 10px;scrollbar-width:none;flex:0 0 auto}.mdk-fbar::-webkit-scrollbar{display:none}'
+    + '.mdk-fbar button{flex:0 0 auto;font:600 12px/30px system-ui,sans-serif;padding:0 12px;border-radius:15px;border:1px solid var(--mdk-line);background:rgba(255,255,255,.04);color:inherit;opacity:.75}'
+    + '.mdk-fbar button.on{opacity:1;background:color-mix(in srgb,var(--mdk) 22%,transparent);border-color:var(--mdk)}.mdk-fbar button.bad.on{background:rgba(255,77,109,.18);border-color:#ff4d6d}'
+    + '.mdk-day{margin:4px 0 8px;font:700 11px/1 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;opacity:.5}'
+    + '.mdk-evh{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.mdk-evh small{margin-left:auto;font-variant-numeric:tabular-nums}.mdk-evt{margin-top:3px;opacity:.9;word-break:break-word}'
+    + '.mdk-tag{font:600 10px/16px system-ui,sans-serif;padding:0 6px;border-radius:8px;background:rgba(255,255,255,.07);opacity:.8}.mdk-tag.bad{background:rgba(255,77,109,.2);color:#ff8fa3;opacity:1}'
+    + '.mdk-ev.bad{padding:10px 12px;margin-left:-6px;border-radius:14px;background:linear-gradient(90deg,rgba(255,77,109,.12),rgba(255,77,109,.03));border:1px solid rgba(255,77,109,.25)}.mdk-ev.bad:before{left:-19px;top:14px}'
     /* Pulse: a glass bento in the app's colour */
     + '.mdk-pv{background:radial-gradient(120% 70% at 80% -10%,color-mix(in srgb,var(--mdk) 28%,transparent),transparent 60%),radial-gradient(90% 60% at -10% 110%,rgba(90,160,255,.14),transparent 60%),#05070c;display:flex;flex-direction:column;overflow:hidden}'
     + '.pv-top{display:flex;align-items:flex-start;justify-content:space-between;padding:calc(14px + env(safe-area-inset-top)) 16px 6px}.pv-top b{display:block;font:700 26px/1.1 system-ui,sans-serif;letter-spacing:-.02em}'
@@ -309,7 +318,7 @@
     close(); style();
     veil = el("div", "mdk-veil"); var sh = el("div", "mdk-sheet");
     sh.setAttribute("role", "dialog"); sh.setAttribute("aria-modal", "true"); sh.setAttribute("aria-label", title);
-    sh.innerHTML = '<div class="mdk-grip"></div><div class="mdk-h"><b>' + esc(title) + '</b><button type="button" class="mdk-x">Close</button></div>';
+    sh.innerHTML = '<div class="mdk-grip"></div><div class="mdk-h"><b' + (String(title).length > 30 ? ' class="long"' : '') + '>' + esc(title) + '</b><button type="button" class="mdk-x">Close</button></div>';
     sh.appendChild(body); veil.appendChild(sh); D.body.appendChild(veil);
     veil.addEventListener("click", function (e) { if (e.target === veil || e.target.classList.contains("mdk-x")) close(); });
     D.addEventListener("keydown", keys, true);
@@ -796,11 +805,15 @@
     var f = body.querySelector(".mdk-in"); if (f) setTimeout(function () { try { f.focus(); } catch (e) { } }, 80);
     return sh;
   }
+  function srcLine(src) {
+    src = String(src || ""); var m = src.match(/https?:\/\/([^\/\s)]+)[^\s)]*/), rest = m ? src.replace(m[0], "").replace(/^[\s(·,-]+|[\s)·,-]+$/g, "").replace(/\(\s*/, "").replace(/\s*\)$/, "") : src;
+    return '<small class="mdk-src">' + (m ? '<span class="mdk-site" title="' + esc(m[0]) + '">' + esc(m[1].replace(/^www\./, "")) + '</span>' : '') + esc(rest) + '</small>';
+  }
   function cardSheet(id) {
     var C = W.MeridianCards, c = C && C.card(id); if (!c) return null;
     var tr = C.trustOf(id) || { level: "", why: [] }, b = C.branchOf(c), hidden = C.hidden().some(function (x) { return x.id === id; });
     var ans = C.field(c.body, "Answer") || c.problem || "", was = C.field(c.body, "Was");
-    var qa = (c.qa || []).map(function (x) { return '<div class="mdk-qa"><b>' + esc(x.q) + '</b><div>' + esc(x.a) + '</div>' + (x.src ? '<small>' + esc(x.src) + '</small>' : '') + '</div>'; }).join("");
+    var qa = (c.qa || []).map(function (x) { return '<div class="mdk-qa"><b>' + esc(x.q) + '</b><div>' + esc(x.a) + '</div>' + (x.src ? srcLine(x.src) : '') + '</div>'; }).join("");
     var body = el("div", "", '<div class="mdk-list">'
       + '<div class="mdk-trust" style="--c:' + (ST[String(tr.level).toLowerCase()] || "#9aa4b8") + '"><b>' + esc(word(tr.level)) + '</b>' + esc(tr.why.join(" · ")) + '</div>'
       + '<div class="mdk-sec">Question</div><p class="mdk-p">' + esc(C.question(c)) + '</p>'
@@ -887,12 +900,31 @@
     jobs().forEach(function (j) { ev.push({ at: j.at, app: j.app.id, what: (j.kind || "work") + " " + j.state + (j.text ? ": " + j.text : ""), kind: "job", failed: j.state === "failed" || j.state === "error", family: j.kind || "work", text: j.text || "" }); });
     try { var r = W.MeridianMind && MeridianMind.episodes({ since: 0, limit: 200 }); ((r && r.rows) || []).forEach(function (e) { ev.push({ at: e.at, app: e.app, failed: e.reward >= 0 && e.reward <= 0.001, family: e.slot || "work", text: String(e.prompt || "").slice(0, 600) + (e.evidence ? "\n" + e.evidence : ""), what: e.slot + " · " + (e.reward >= 0.999 ? "passed" : e.reward >= 0 && e.reward <= 0.001 ? "failed" : "no result yet") + " · " + String(e.prompt || "").replace(/\s+/g, " ").slice(0, 90), kind: "episode" }); }); } catch (e) { }
     ev = ev.filter(function (e) { return e.at; }).sort(function (a, b) { return b.at - a.at; }).slice(0, 200);
-    var body = el("div", "mdk-list", ev.length ? '<div class="mdk-tl">' + ev.map(function (e, i) {
-      var a = byApp(e.app) || { name: e.app || "?", c: "#9aa4b8" };
-      return '<div class="mdk-ev" style="--c:' + a.c + ';animation-delay:' + Math.min(600, i * 18) + 'ms"><b>' + esc(a.name) + '</b> <small>' + esc(e.kind + " · " + new Date(e.at).toLocaleString()) + '</small><div>' + esc(e.what) + '</div>'
-        + (e.failed ? '<button type="button" class="mdk-why" data-why="' + i + '">Why did it fail?</button>' : '') + '</div>';
-    }).join("") + '</div>' : '<p style="opacity:.65;margin:14px 4px">Nothing recorded yet. Work, events and results from every app land here as they happen.</p>');
-    body.onclick = function (x) { var w = x.target.closest("[data-why]"); if (w) whyFailed(ev[+w.getAttribute("data-why")]); };
+    var nFail = ev.filter(function (e) { return e.failed; }).length, appsIn = [];
+    ev.forEach(function (e) { if (appsIn.indexOf(e.app) < 0) appsIn.push(e.app); });
+    var KIND = { job: "work", event: "event", episode: "result" }, filt = "all";
+    function dayOf(t) { var d = new Date(t), n = new Date(), y = new Date(n.getTime() - 86400000); return d.toDateString() === n.toDateString() ? "Today" : d.toDateString() === y.toDateString() ? "Yesterday" : d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }); }
+    function when(t) { var s2 = (Date.now() - t) / 1000; return s2 < 60 ? "just now" : s2 < 3600 ? Math.round(s2 / 60) + " min ago" : new Date(t).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }); }
+    function paint() {
+      var day = "", shown = ev.map(function (e, i) { return [e, i]; }).filter(function (x) { return filt === "all" || (filt === "failed" ? x[0].failed : x[0].app === filt); });
+      list.innerHTML = shown.length ? '<div class="mdk-tl">' + shown.map(function (x, k) {
+        var e = x[0], i = x[1], a = byApp(e.app) || { name: e.app || "?", c: "#9aa4b8" }, d = dayOf(e.at), h = "";
+        if (d !== day) { day = d; h += '<div class="mdk-day">' + esc(d) + '</div>'; }
+        return h + '<div class="mdk-ev' + (e.failed ? ' bad' : '') + '" style="--c:' + (e.failed ? "#ff4d6d" : a.c) + ';animation-delay:' + Math.min(400, k * 14) + 'ms">'
+          + '<div class="mdk-evh"><b>' + esc(a.name) + '</b><span class="mdk-tag">' + esc(KIND[e.kind] || e.kind) + '</span>' + (e.failed ? '<span class="mdk-tag bad">failed</span>' : '') + '<small>' + esc(when(e.at)) + '</small></div>'
+          + '<div class="mdk-evt">' + esc(e.what) + '</div>'
+          + (e.failed ? '<button type="button" class="mdk-why" data-why="' + i + '">Why did it fail?</button>' : '') + '</div>';
+      }).join("") + '</div>' : '<p style="opacity:.65;margin:14px 4px">' + (filt === "failed" ? "Nothing failed. Every step went through." : "Nothing here for this filter.") + '</p>';
+      bar.querySelectorAll("[data-f]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-f") === filt); });
+    }
+    if (!ev.length) return sheet("Flight recorder", el("div", "mdk-list", '<p style="opacity:.65;margin:14px 4px">Nothing recorded yet. Work, events and results from every app land here as they happen.</p>'));
+    var body = el("div", "", '<div class="mdk-fbar">' + [["all", "All · " + ev.length]].concat(nFail ? [["failed", "Failed · " + nFail]] : [])
+      .concat(appsIn.length > 1 ? appsIn.map(function (a) { var x = byApp(a); return [a, x ? x.name : a]; }) : [])
+      .map(function (f) { return '<button type="button" data-f="' + esc(f[0]) + '"' + (f[0] === "failed" ? ' class="bad"' : '') + '>' + esc(f[1]) + '</button>'; }).join("") + '</div><div class="mdk-list"></div>');
+    var bar = body.querySelector(".mdk-fbar"), list = body.querySelector(".mdk-list");
+    bar.onclick = function (x) { var f = x.target.closest("[data-f]"); if (f) { vibe(4); filt = f.getAttribute("data-f"); paint(); list.scrollTop = 0; } };
+    list.onclick = function (x) { var w = x.target.closest("[data-why]"); if (w) whyFailed(ev[+w.getAttribute("data-why")]); };
+    paint();
     return sheet("Flight recorder · " + ev.length + " steps", body);
   }
   /* 3.0.00 Why it failed: Core's Reasoner (no model) on the failed step: the most likely explanations, how sure, and the

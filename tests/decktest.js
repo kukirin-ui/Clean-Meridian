@@ -229,6 +229,8 @@ function fakes() {
   await p.evaluate(() => { const real = MeridianMind.episodes; MeridianMind.episodes = () => ({ ok: true, rows: [{ app: "parallel", slot: "worker-shell", prompt: "termux storage", reply: "x", reward: 0, trust: "UNVERIFIED", evidence: "exit 1", at: Date.now() }] }); window.__realEp = real; MeridianDeck.recorder(); });
   await p.waitForTimeout(150);
   ok(await p.evaluate(() => !!document.querySelector(".mdk-sheet [data-why]")), "the Flight recorder offers Why did it fail? on a failed step");
+  const rf = await p.evaluate(() => { const b = document.querySelector('.mdk-fbar [data-f="failed"]'); b.click(); const n = document.querySelectorAll(".mdk-sheet .mdk-ev").length, bad = document.querySelectorAll(".mdk-sheet .mdk-ev.bad").length; document.querySelector('.mdk-fbar [data-f="all"]').click(); return { n, bad, all: document.querySelectorAll(".mdk-sheet .mdk-ev").length, day: !!document.querySelector(".mdk-day") }; });
+  ok(rf.n >= 1 && rf.n === rf.bad && rf.all >= rf.n && rf.day, "the Flight recorder: by day, and Failed shows only the failed steps", JSON.stringify(rf));
   await p.evaluate(() => { MeridianMind.episodes = __realEp; MeridianDeck.close(); });
 
   /* a card from any text: select text, the chip offers a new card or a correction */
