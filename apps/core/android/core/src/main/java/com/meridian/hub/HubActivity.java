@@ -21,6 +21,7 @@ public class HubActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         try { getWindow().setStatusBarColor(0xFF000000); getWindow().setNavigationBarColor(0xFF000000); } catch (Throwable t) { }
+        immersive();
         web = new WebView(this);
         web.setBackgroundColor(0xFF000000);
         setContentView(web);
@@ -63,9 +64,31 @@ public class HubActivity extends Activity {
         if (web != null && openWhat.length() > 0) web.evaluateJavascript("window.hubOpenAsked&&hubOpenAsked()", null);
     }
 
+    /* 3.0.00: the menu fills the whole screen like every family app: Android's status and navigation bars are hidden and come
+       back for a moment with a swipe from the edge. Until now this screen only painted them black and left them on.
+       minSdk is 30, so the window's own insets controller is always there. The page keeps clear of the notch with
+       env(safe-area-inset-*). */
+    private void immersive() {
+        try {
+            getWindow().setDecorFitsSystemWindows(false);
+            android.view.WindowInsetsController c = getWindow().getInsetsController();
+            if (c == null) return;
+            c.hide(android.view.WindowInsets.Type.systemBars());
+            c.setSystemBarsBehavior(android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        } catch (Throwable t) { }
+    }
+
+    /** a dialog, the keyboard or the notification shade brought the bars back: hide them again when the menu has the focus */
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) immersive();
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
+        immersive();
         if (web != null) { web.onResume(); web.evaluateJavascript("window.hubResume&&hubResume()", null); }
     }
 
