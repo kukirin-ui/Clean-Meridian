@@ -287,6 +287,19 @@ window.MeridianLearn = (function () {
     absorb(a, b, true); if (b.failed && !a.failed) a.failed = b.failed;
     bury(b, a.id); touch(a); commit(list); return a;
   }
+  /* 3.0.00: Undo of a merge: the cards are put back exactly as they were before it (each one a new version, so the sync
+     carries the restore to every app and nothing older can win) */
+  function restore(cards) {
+    var list = working(), at = index(list), n = 0;
+    (cards || []).forEach(function (c) {
+      if (!c || !c.id) return;
+      var copy = JSON.parse(JSON.stringify(c)); delete copy.dirty;
+      var had = list[at[c.id]]; if (had) { copy.rev = Math.max(copy.rev || 0, had.rev || 0); copy.upd = Math.max(copy.upd || 0, had.upd || 0); list[at[c.id]] = copy; } else list.unshift(copy);
+      touch(copy); n++;
+    });
+    if (n) commit(list);
+    return n;
+  }
   /* the owner's choice: they are different, keep both and do not ask again */
   function keepBoth(aId, bId) {
     var list = working(), at = index(list), a = list[at[aId]], b = list[at[bId]];
@@ -450,6 +463,6 @@ window.MeridianLearn = (function () {
     ev.preventDefault(); ev.stopPropagation(); openApp(b.getAttribute("data-ml-open"));
   }, true);
   return { all: all, search: search, save: save, fail: fail, remove: remove, forModel: forModel, toMd: toMd, parse: parse, check: check, fromReply: fromReply, note: note,
-    chipsHtml: chipsHtml, openApp: openApp, family: FAMILY, sync: sync, duplicates: duplicates, merge: merge, keepBoth: keepBoth, byFp: byFp, fingerprint: textFp,
+    chipsHtml: chipsHtml, openApp: openApp, family: FAMILY, sync: sync, duplicates: duplicates, merge: merge, keepBoth: keepBoth, restore: restore, byFp: byFp, fingerprint: textFp,
     scrub: scrub, personal: personal, counts: cnt, mode: function () { return coreMode(); }, _reset: function () { mode = ""; lastSync = 0; } };
 })();

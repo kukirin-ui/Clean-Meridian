@@ -27,7 +27,9 @@ import java.util.List;
 /**
  * 2026-11-16: once a day Core looks at the shared learned cards and, when pairs look alike, shows one quiet notice: how many,
  * and that the owner decides in Core (Settings > Knowledge > Merge). It only counts; it never joins or changes a card. Off when
- * the family's Notices setting is off. Scheduled each time Core opens (not across a reboot until Core is opened again).
+ * the family's Notices setting is off. 3.0.00: nothing new since the last look, nothing happens; the job is persisted and
+ * comes back after a reboot. Pairs that are clearly the same are merged in the apps (the Deck's daily pass, with Undo), and
+ * what only looks alike waits there under "Waiting for you".
  */
 public final class LearnDaily extends JobService {
     static final int JOB = 4207;
@@ -36,8 +38,12 @@ public final class LearnDaily extends JobService {
     static void schedule(Context c) {
         try {
             JobScheduler js = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
-            if (js == null || js.getPendingJob(JOB) != null) return;
-            js.schedule(new JobInfo.Builder(JOB, new ComponentName(c, LearnDaily.class)).setPeriodic(24L * 60 * 60 * 1000).build());
+            if (js == null) return;
+            /* 3.0.00: persisted, so the daily look comes back after a reboot without opening Core (RECEIVE_BOOT_COMPLETED);
+               a job from an older Core (not persisted) is replaced once */
+            JobInfo had = js.getPendingJob(JOB);
+            if (had != null && had.isPersisted()) return;
+            js.schedule(new JobInfo.Builder(JOB, new ComponentName(c, LearnDaily.class)).setPeriodic(24L * 60 * 60 * 1000).setPersisted(true).build());
         } catch (Throwable t) { }
     }
 
@@ -51,6 +57,16 @@ public final class LearnDaily extends JobService {
     }
 
     @Override public boolean onStopJob(JobParameters p) { return false; }
+
+    /** what the learned library is right now: how many cards and the newest change (3.0.00: nothing new, nothing to do) */
+    static String sig(Context c) {
+        long n = 0, newest = 0;
+        for (String v : FamilyDataProvider.values(c, "learned.c")) {
+            n++;
+            try { newest = Math.max(newest, new JSONObject(v).optLong("upd", 0)); } catch (Throwable t) { }
+        }
+        return n + ":" + newest;
+    }
 
     /** the count of look-alike pairs, the same rule as the Merge review */
     static int pairs(Context c) {
@@ -73,8 +89,12 @@ public final class LearnDaily extends JobService {
         boolean notices = true;
         try { notices = new JSONObject(new FamilyPrefs(c).json()).optBoolean("notices", true); } catch (Throwable t) { }
         if (!notices) return;
-        int n = pairs(c);
         SharedPreferences sp = c.getSharedPreferences(STORE, Context.MODE_PRIVATE);
+        /* nothing came into the learned library since the last look: no count, no notice */
+        String now = sig(c);
+        if (now.equals(sp.getString("sig", ""))) return;
+        sp.edit().putString("sig", now).apply();
+        int n = pairs(c);
         if (n <= 0) { sp.edit().putInt("last", 0).apply(); return; }
         sp.edit().putInt("last", n).putLong("at", System.currentTimeMillis()).apply();
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);

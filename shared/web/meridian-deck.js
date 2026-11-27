@@ -69,7 +69,7 @@
     + '#mdk-orb .r{fill:none;stroke:var(--mdk);stroke-width:2.5;stroke-linecap:round;stroke-dasharray:44 160;opacity:0;transform-origin:32px 32px}'
     + '#mdk-orb.busy .r{opacity:1;animation:mdkspin 1.1s linear infinite}#mdk-orb i{font-style:normal;font-size:20px;line-height:1;text-shadow:0 1px 2px rgba(0,0,0,.4)}'
     + '#mdk-orb b{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#ff4d6d;color:#fff;font:700 11px/18px system-ui;display:none}'
-    + '#mdk-orb.busy b{display:block}'
+    + '#mdk-orb.busy b,#mdk-orb.wait b{display:block}#mdk-orb.wait b{background:linear-gradient(135deg,#ffd76a,#e8a92a);color:#2a1d00}'
     + '@keyframes mdkspin{to{transform:rotate(360deg)}}@keyframes mdkin{from{opacity:0;transform:translateY(18px) scale(.98)}to{opacity:1;transform:none}}'
     + '@keyframes mdkbar{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}'
     /* sheets */
@@ -190,9 +190,10 @@
   }
   function pulse() {
     if (!orb) return;
-    var n = running(), b = orb.querySelector("b");
+    var n = running(), b = orb.querySelector("b"), w = n ? 0 : waiting().count, t = String(n || w);
     if (orb.classList.contains("busy") !== n > 0) orb.classList.toggle("busy", n > 0);
-    if (b.textContent !== String(n)) b.textContent = String(n);   /* written only when it changes: no work for anyone watching */
+    if (orb.classList.contains("wait") !== w > 0) orb.classList.toggle("wait", w > 0);
+    if (b.textContent !== t) b.textContent = t;   /* written only when it changes: no work for anyone watching */
   }
 
   /* ---------------------------------------------------------------- sheets */
@@ -254,7 +255,10 @@
     chips.innerHTML = pins.map(function (p) { return '<button type="button" class="mdk-chip" data-p="' + esc(p) + '">★ ' + esc(p) + '</button>'; }).join("");
     chips.style.display = pins.length ? "" : "none";
     chips.onclick = function (e) { var b = e.target.closest("[data-p]"); if (b) { close(); run(b.getAttribute("data-p")); } };
-    function all() { return here.concat(extra, viewsA, trayA, appsA); }
+    var wt = waiting(), waitA = [];
+    if (wt.count) waitA.push({ label: wt.count + (wt.count === 1 ? " pair of similar cards" : " pairs of similar cards") + " to review", hint: "Waiting for you", c: "#e8a92a", run: review });
+    if (wt.merged.length) waitA.push({ label: wt.merged.length + " merged by themselves today", hint: "Waiting for you", c: "#e8a92a", run: mergedSheet });
+    function all() { return waitA.concat(here, extra, viewsA, trayA, appsA); }
     function run(t) { var a = all().filter(function (x) { return x.label === t; })[0]; if (a) { a.run(); } else press(t); }
     var sel = 0, shownRows = [];
     function paint() {
@@ -653,6 +657,80 @@
   addView("Knowledge tree", function () { return knowledgeMap(); });
   addView("Flight recorder", recorder);
 
+  /* ---------------------------------------------------------------- the daily merge (3.0.00) */
+  /* Once a day, in whichever app opens first: if nothing new came into the learned library since the last pass, nothing
+     happens. Otherwise pairs that are clearly the same knowledge (score 0.92 or more) are merged by themselves, each one
+     kept for Undo (MeridianLearn.restore puts both cards back as they were), and the pairs that only look alike wait for
+     the owner: a gold badge on the orb and "Waiting for you" at the top of the Command deck. The owner's own card edits
+     (corrections, Q&A) are never merged by themselves, and a pair the owner kept apart is not asked again. */
+  var DAILY = "meridian-daily", DAY = 24 * 3600 * 1000, AUTO = 0.92, LOOK = 0.75, waitCache = null, waitAt = 0;
+  function dstate() { try { return JSON.parse(localStorage.getItem(DAILY) || "{}") || {}; } catch (e) { return {}; } }
+  function dsave(o) { try { localStorage.setItem(DAILY, JSON.stringify(o)); } catch (e) { } }
+  function learnSig() { var l = W.MeridianLearn; if (!l) return ""; var cs = l.all(), m = 0; cs.forEach(function (c) { m = Math.max(m, c.upd || 0); }); return cs.length + ":" + m; }
+  function byIdL(id) { return (W.MeridianLearn ? MeridianLearn.all() : []).filter(function (c) { return c.id === id; })[0] || null; }
+  function pairs() {
+    var l = W.MeridianLearn; if (!l || !l.duplicates) return [];
+    try { return l.duplicates(LOOK).filter(function (p) { var a = byIdL(p.a), b = byIdL(p.b); return a && b && !a.target && !b.target; }); } catch (e) { return []; }
+  }
+  function daily(force) {
+    var l = W.MeridianLearn; if (!l || !l.merge) return null;
+    var st0 = dstate(), now = Date.now(), sig = learnSig();
+    if (!force && st0.at && now - st0.at < DAY) return null;
+    if (!force && st0.sig === sig) { st0.at = now; dsave(st0); return { merged: 0, waiting: st0.waiting || 0, quiet: true }; }
+    var merged = [], today = new Date(now).toDateString();
+    pairs().forEach(function (p) {
+      if (p.score < AUTO) return;
+      var a = byIdL(p.a), b = byIdL(p.b); if (!a || !b || a.deleted || b.deleted) return;
+      var snap = [JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(b))];
+      if (l.merge(a.id, b.id)) merged.push({ a: a.id, b: b.id, titles: [a.title, b.title], score: p.score, snap: snap, at: now });
+    });
+    var log = (st0.day === today ? st0.log || [] : []).concat(merged).slice(-60);
+    var wait = pairs().filter(function (p) { return p.score < AUTO; }).length;
+    dsave({ at: now, sig: learnSig(), day: today, log: log, waiting: wait });
+    waitCache = null;
+    return { merged: merged.length, waiting: wait };
+  }
+  function waiting() {
+    /* what the last pass found (comparing every pair is work for once a day, not for the orb's 4-second look) */
+    var now = Date.now(); if (waitCache && now - waitAt < 15000) return waitCache;
+    var st0 = dstate(), today = new Date(now).toDateString();
+    waitCache = { count: st0.waiting || 0, merged: st0.day === today ? (st0.log || []).filter(function (x) { return !x.undone; }) : [] };
+    waitAt = now; return waitCache;
+  }
+  function review() {
+    var l = W.MeridianLearn, ps = pairs().filter(function (p) { return p.score < AUTO; });
+    var body = el("div", "mdk-list", ps.length ? ps.map(function (p, i) {
+      return '<div class="mdk-qa"><b>' + esc(p.titles[0]) + '</b><div style="opacity:.75">' + esc(p.titles[1]) + '</div><small>' + Math.round(p.score * 100) + '% alike</small>'
+        + '<div class="mdk-acts"><button type="button" data-m="' + i + '">Merge</button><button type="button" data-k="' + i + '">Keep both</button></div></div>';
+    }).join("") : '<p style="opacity:.65;margin:14px 4px">Nothing waits for you. New look-alikes show here once a day.</p>');
+    var sh = sheet("Similar cards · " + ps.length, body);
+    body.onclick = function (e) {
+      var m = e.target.closest("[data-m]"), k = e.target.closest("[data-k]"), p = ps[+((m || k || {}).getAttribute ? (m || k).getAttribute(m ? "data-m" : "data-k") : -1)];
+      if (!p) return;
+      if (m) { l.merge(p.a, p.b); toast("Merged"); } else { l.keepBoth(p.a, p.b); toast("Kept both · not asked again"); }
+      var o = dstate(); o.waiting = Math.max(0, (o.waiting || 0) - 1); o.sig = learnSig(); dsave(o);
+      waitCache = null; pulse(); review();
+    };
+    return sh;
+  }
+  function mergedSheet() {
+    var st0 = dstate(), log = (st0.log || []);
+    var body = el("div", "mdk-list", log.filter(function (x) { return !x.undone; }).map(function (x) {
+      var i = log.indexOf(x);
+      return '<div class="mdk-qa"><b>' + esc(x.titles[0]) + '</b><div style="opacity:.75">+ ' + esc(x.titles[1]) + '</div><small>' + Math.round(x.score * 100) + '% alike · ' + new Date(x.at).toLocaleTimeString() + '</small>'
+        + '<div class="mdk-acts"><button type="button" data-u="' + i + '">↺ Undo</button></div></div>';
+    }).join("") || '<p style="opacity:.65;margin:14px 4px">Nothing was merged today.</p>');
+    var sh = sheet("Merged by themselves today", body);
+    body.onclick = function (e) {
+      var u = e.target.closest("[data-u]"); if (!u) return;
+      var o = dstate(), x = (o.log || [])[+u.getAttribute("data-u")]; if (!x || !W.MeridianLearn || !MeridianLearn.restore) return;
+      MeridianLearn.restore(x.snap); x.undone = true; o.sig = learnSig(); dsave(o); waitCache = null;
+      try { MeridianLearn.keepBoth(x.a, x.b); } catch (e2) { }
+      toast("Both cards are back · not merged again"); pulse(); mergedSheet();
+    };
+    return sh;
+  }
+
   /* ---------------------------------------------------------------- Android Back */
   /* Back closes the deck's top layer (a live view, then a sheet) and nothing else. Until 3.0.00 no app's back knew the deck:
      Back went to the screen under it (or left Chat) while the deck stayed half open, and the next tap pressed what was
@@ -681,8 +759,11 @@
     D.addEventListener("keydown", function (e) { if ((e.ctrlKey || e.metaKey) && (e.key === "k" || e.key === "K")) { e.preventDefault(); open(); } });
     try { if (W.MeridianBus) APPS.forEach(function (a) { MeridianBus.subscribe("tlm.work." + a.id, pulse); }); } catch (e) { }
     setInterval(function () { if (!D.hidden) pulse(); }, 4000);
+    /* the daily merge: a moment after the app opens (not while it starts), and again when it comes back after a day */
+    setTimeout(function () { try { daily(false); pulse(); } catch (e) { } }, 6000);
+    D.addEventListener("visibilitychange", function () { if (!D.hidden) setTimeout(function () { try { if (daily(false)) pulse(); } catch (e) { } }, 1500); });
   }
   if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", start); else start();
 
-  W.MeridianDeck = { open: open, tray: tray, close: close, back: back, card: cardSheet, branch: branchSheet, tree: knowledgeMap, graph: graph, view: view, addView: addView, addAction: addAction, evidence: evidence, jobs: jobs, discover: discover };
+  W.MeridianDeck = { open: open, tray: tray, close: close, back: back, card: cardSheet, branch: branchSheet, tree: knowledgeMap, daily: daily, waiting: waiting, review: review, merged: mergedSheet, graph: graph, view: view, addView: addView, addAction: addAction, evidence: evidence, jobs: jobs, discover: discover };
 })(window);

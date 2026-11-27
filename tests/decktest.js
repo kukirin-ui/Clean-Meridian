@@ -111,6 +111,33 @@ function fakes() {
   ok(await p.evaluate(id => MeridianCards.card(id).status === "proven" && /PROVEN/.test(document.querySelector(".mdk-trust").textContent), cid), "I tested it makes the card PROVEN");
   await p.evaluate(() => MeridianDeck.close());
 
+  /* 3.0.00 the daily merge: clear duplicates merge by themselves (with Undo), look-alikes wait for the owner, edits never merge */
+  const dm = await p.evaluate(() => {
+    const L = MeridianLearn, o = {};
+    L.save({ title: "Termux storage permission denied fix", intent: "termux storage permission denied fix", method: "run termux-setup-storage", fp: "test:a1" });
+    L.save({ title: "Termux storage permission denied fix", intent: "termux storage permission denied fix", method: "termux-setup-storage then allow", fp: "test:a2" });
+    L.save({ title: "Gradle daemon memory too low on phone build", intent: "gradle build out of memory android phone", method: "org.gradle.jvmargs=-Xmx1g", fp: "test:b1" });
+    L.save({ title: "Gradle build memory phone", intent: "gradle memory low", method: "lower workers", fp: "test:b2" });
+    const before = L.all().filter(c => !c.deleted).length;
+    o.r = MeridianDeck.daily(true);
+    o.after = L.all().filter(c => !c.deleted).length; o.before = before;
+    o.quiet = MeridianDeck.daily(false);   /* the same day: nothing */
+    localStorage.setItem("meridian-daily", JSON.stringify(Object.assign(JSON.parse(localStorage.getItem("meridian-daily")), { at: 1 })));
+    o.nothingNew = MeridianDeck.daily(false);   /* a day later, nothing new: nothing */
+    o.w = MeridianDeck.waiting();
+    o.editsKept = L.all().filter(c => c.target && !c.deleted).length;
+    return o;
+  });
+  ok(dm.r && dm.r.merged >= 1 && dm.after === dm.before - dm.r.merged, "the daily pass merges clear duplicates by themselves", JSON.stringify(dm));
+  ok(dm.quiet === null && dm.nothingNew && dm.nothingNew.quiet === true && dm.nothingNew.merged === 0, "the same day, or nothing new: nothing happens", JSON.stringify([dm.quiet, dm.nothingNew]));
+  ok(dm.editsKept >= 3, "the owner's card edits are never merged by themselves", dm.editsKept);
+  await p.evaluate(() => MeridianDeck.open()); await p.waitForTimeout(150);
+  ok(await p.evaluate(() => /merged by themselves today/.test(document.querySelector(".mdk-list").textContent) && /Waiting for you/.test(document.querySelector(".mdk-list").textContent)), "Waiting for you is at the top of the Command deck");
+  await p.evaluate(() => { MeridianDeck.close(); MeridianDeck.merged(); }); await p.waitForTimeout(120);
+  const und = await p.evaluate(() => { const n0 = MeridianLearn.all().filter(c => !c.deleted).length; document.querySelector("[data-u]").click(); return { n0, n1: MeridianLearn.all().filter(c => !c.deleted).length }; });
+  ok(und.n1 === und.n0 + 1, "Undo puts both cards back", JSON.stringify(und));
+  await p.evaluate(() => MeridianDeck.close());
+
   ok(!errs.length, "no page errors", errs.slice(0, 3).join(" | "));
   await b.close();
   console.log(fails ? fails + " failed" : "all passed");
