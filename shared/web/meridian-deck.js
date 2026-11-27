@@ -80,6 +80,19 @@
     + 'padding:10px 14px calc(14px + env(safe-area-inset-bottom));font:15px/1.4 system-ui,-apple-system,Roboto,sans-serif;animation:mdkin .28s cubic-bezier(.2,1.2,.4,1)}'
     /* whatever a sheet holds under its header fills the rest of it and may shrink, so the list inside it is what scrolls */
     + '.mdk-sheet>:not(.mdk-grip):not(.mdk-h){display:flex;flex-direction:column;flex:1 1 auto;min-height:0}'
+    /* 3.0.00 premium: a hairline of the app's colour along the top, an inner light, a deeper glass */
+    + '.mdk-sheet{position:relative;border-radius:28px 28px 0 0;background:linear-gradient(180deg,color-mix(in srgb,var(--mdk) 9%,var(--mdk-glass)),var(--mdk-glass) 38%)}'
+    + '.mdk-sheet:before{content:"";position:absolute;left:18%;right:18%;top:0;height:1px;background:linear-gradient(90deg,transparent,var(--mdk),transparent);opacity:.9}'
+    + '.mdk-h b{font-size:13px;letter-spacing:.22em;background:linear-gradient(90deg,var(--mdk),color-mix(in srgb,var(--mdk) 40%,#fff));-webkit-background-clip:text;background-clip:text;color:transparent}'
+    + '.mdk-status{margin:-4px 2px 10px;font-size:12px;opacity:.6;letter-spacing:.02em}'
+    + '.mdk-qwrap{position:relative}.mdk-qwrap:before{content:"⌕";position:absolute;left:14px;top:50%;transform:translateY(-52%);opacity:.5;font-size:18px;pointer-events:none}.mdk-qwrap .mdk-q{padding-left:38px}'
+    + '.mdk-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 2px}'
+    + '.mdk-tile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px 10px;border-radius:16px;border:1px solid var(--mdk-line);color:inherit;font:inherit;font-size:11px;line-height:1.2;text-align:center;'
+    + 'background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.015));box-shadow:0 1px 0 rgba(255,255,255,.08) inset}'
+    + '.mdk-tile i{font-style:normal;font-size:20px;width:36px;height:36px;display:grid;place-items:center;border-radius:12px;color:#fff;'
+    + 'background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.45),transparent 45%),linear-gradient(145deg,var(--mdk),color-mix(in srgb,var(--mdk) 35%,#000));box-shadow:0 8px 18px -8px var(--mdk)}'
+    + '.mdk-row.gold{background:linear-gradient(120deg,rgba(255,215,106,.16),rgba(232,169,42,.06));border-color:rgba(255,215,106,.38);margin:4px 0}'
+    + '.mdk-chev{opacity:.6;font-size:22px;padding:0 6px}'
     + '.mdk-grip{width:42px;height:5px;border-radius:3px;background:var(--mdk-line);margin:2px auto 10px}'
     + '.mdk-h{display:flex;align-items:center;gap:10px;margin-bottom:8px}.mdk-h b{flex:1;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--mdk)}'
     + '.mdk-x{background:none;border:1px solid var(--mdk-line);color:inherit;border-radius:999px;padding:6px 14px;font:inherit;font-size:13px}'
@@ -246,8 +259,14 @@
   }
   function open() {
     style();
-    var body = el("div", "", '<input class="mdk-q" type="search" placeholder="Search actions, apps and views…" aria-label="Search actions"><div class="mdk-chips"></div><div class="mdk-list"></div>');
-    var sh = sheet("Command deck · " + ME.name, body), q = body.querySelector(".mdk-q"), list = body.querySelector(".mdk-list"), chips = body.querySelector(".mdk-chips");
+    var nRun = running(), nWait = waiting().count;
+    var TILES = [["Knowledge tree", "✦", function () { knowledgeMap(); }], ["Running tasks", "↻", tray], ["Flight recorder", "≋", recorder], ["Family map", "◎", familyMap]];
+    var body = el("div", "", '<p class="mdk-status">' + esc(ME.name + " · " + (nRun ? nRun + " running" : "nothing running") + (nWait ? " · " + nWait + " waiting for you" : "")) + '</p>'
+      + '<div class="mdk-qwrap"><input class="mdk-q" type="search" placeholder="Search actions, apps, cards…" aria-label="Search actions"></div>'
+      + '<div class="mdk-tiles">' + TILES.map(function (t, i) { return '<button type="button" class="mdk-tile" data-tile="' + i + '"><i>' + t[1] + '</i><span>' + esc(t[0]) + '</span></button>'; }).join("") + '</div>'
+      + '<div class="mdk-chips"></div><div class="mdk-list"></div>');
+    var sh = sheet("Command deck", body), q = body.querySelector(".mdk-q"), list = body.querySelector(".mdk-list"), chips = body.querySelector(".mdk-chips");
+    body.querySelector(".mdk-tiles").onclick = function (e) { var t = e.target.closest("[data-tile]"); if (t) { var f = TILES[+t.getAttribute("data-tile")][2]; close(); vibe(); f(); } };
     var here = discover(), s = st(), pins = (s.pins || {})[APP] || [];
     var appsA = APPS.filter(function (a) { return a.id !== APP; }).map(function (a) { return { label: "Open " + a.name, hint: "Family app", c: a.c, run: function () { openApp(a); } }; });
     var viewsA = Object.keys(views).map(function (n) { return { label: n, hint: "Live view", c: "#7a5cff", run: function () { views[n](); } }; });
@@ -273,8 +292,9 @@
       list.innerHTML = rows.map(function (r, i) {
         var h = r.a.hint || "", sec = v ? "" : (h !== last ? '<div class="mdk-sec">' + esc(h) + '</div>' : ""); last = h;
         var c = r.a.c || ME.c, pinned = pins.indexOf(r.a.label) >= 0;
-        return sec + '<div class="mdk-row' + (i === sel ? " on" : "") + '" data-i="' + i + '" role="button" tabindex="0"><span class="mdk-ic" style="background:' + c + ';background:linear-gradient(145deg,' + c + ',color-mix(in srgb,' + c + ' 45%,#000))">' + esc(r.a.label.charAt(0).toUpperCase()) + '</span>'
-          + '<span class="mdk-t">' + esc(r.a.label) + '<small>' + esc(h) + '</small></span><button type="button" class="mdk-pin' + (pinned ? " on" : "") + '" data-pin="' + i + '" aria-label="Pin as a shortcut">★</button></div>';
+        var gold = h === "Waiting for you", sub = v || gold ? (gold ? "Tap to look" : h) : "";
+        return sec + '<div class="mdk-row' + (i === sel ? " on" : "") + (gold ? " gold" : "") + '" data-i="' + i + '" role="button" tabindex="0"><span class="mdk-ic" style="background:' + c + ';background:linear-gradient(145deg,' + c + ',color-mix(in srgb,' + c + ' 45%,#000))">' + esc(r.a.label.charAt(0).toUpperCase()) + '</span>'
+          + '<span class="mdk-t">' + esc(r.a.label) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' + (gold ? '<span class="mdk-chev">›</span>' : '<button type="button" class="mdk-pin' + (pinned ? " on" : "") + '" data-pin="' + i + '" aria-label="Pin as a shortcut">★</button>') + '</div>';
       }).join("") || '<p style="opacity:.6;margin:16px 4px">Nothing matches. Try other words.</p>';
     }
     list.onclick = function (e) {
