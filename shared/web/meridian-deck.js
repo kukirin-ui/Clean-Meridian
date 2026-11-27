@@ -34,8 +34,10 @@
 
   function st() { try { return JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { return {}; } }
   function save(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { } }
+  function motion() { try { return String(JSON.parse(localStorage.getItem("m-prefs") || "{}").motion || ""); } catch (e) { return ""; } }
+  /* the family's Motion setting: off and reduce keep everything still; system follows the phone's own setting */
   function still() {
-    try { if (JSON.parse(localStorage.getItem("m-prefs") || "{}").motion === "off") return true; } catch (e) { }
+    if (/^(off|reduce)$/.test(motion())) return true;
     try { return W.matchMedia && W.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; }
   }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -110,7 +112,8 @@
   /* ---------------------------------------------------------------- depth: the light layer follows the tilt */
   function space() {
     if (D.getElementById("mdk-space") || !D.body) return;
-    var s = el("div"); s.id = "mdk-space"; s.setAttribute("aria-hidden", "true"); D.body.insertBefore(s, D.body.firstChild);
+    /* outside the body: the apps watch the body for their own elements, and the deck's two permanent ones must not wake them */
+    var s = el("div"); s.id = "mdk-space"; s.setAttribute("aria-hidden", "true"); D.documentElement.insertBefore(s, D.body);
     var tx = 0, ty = 0, cx = 0, cy = 0, raf = 0;
     function set(x, y) { tx = Math.max(-1, Math.min(1, x)); ty = Math.max(-1, Math.min(1, y)); if (!raf && !still()) raf = requestAnimationFrame(tick); }
     function tick() {
@@ -118,7 +121,8 @@
       D.documentElement.style.setProperty("--mdk-x", cx.toFixed(3)); D.documentElement.style.setProperty("--mdk-y", cy.toFixed(3));
       if (Math.abs(tx - cx) > 0.002 || Math.abs(ty - cy) > 0.002) raf = requestAnimationFrame(tick);
     }
-    W.addEventListener("deviceorientation", function (e) { if (e.gamma != null) set(e.gamma / 35, (e.beta - 45) / 35); }, { passive: true });
+    /* the phone's movement moves the light only with Motion: full, as it does the scene */
+    W.addEventListener("deviceorientation", function (e) { if (e.gamma != null && motion() === "full") set(e.gamma / 35, (e.beta - 45) / 35); }, { passive: true });
     W.addEventListener("pointermove", function (e) { if (e.pointerType === "mouse") set(e.clientX / W.innerWidth * 2 - 1, e.clientY / W.innerHeight * 2 - 1); }, { passive: true });
   }
 
@@ -158,12 +162,14 @@
       if (moved) { var o = st(); o.orbBottom = parseFloat(orb.style.bottom); save(o); return; }
       if (pressT !== -1) { clearTimeout(pressT); vibe(); open(); }
     });
-    D.body.appendChild(orb);
+    D.documentElement.appendChild(orb);
     pulse();
   }
   function pulse() {
     if (!orb) return;
-    var n = running(); orb.classList.toggle("busy", n > 0); orb.querySelector("b").textContent = String(n);
+    var n = running(), b = orb.querySelector("b");
+    if (orb.classList.contains("busy") !== n > 0) orb.classList.toggle("busy", n > 0);
+    if (b.textContent !== String(n)) b.textContent = String(n);   /* written only when it changes: no work for anyone watching */
   }
 
   /* ---------------------------------------------------------------- sheets */

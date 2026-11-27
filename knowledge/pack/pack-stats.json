@@ -1,10 +1,10 @@
 {
  "version": "2026-11-18",
- "total": 3553,
+ "total": 3559,
  "status": {
   "proven": 99,
   "verified": 2927,
-  "inbox": 388,
+  "inbox": 394,
   "method": 139
  },
  "reviewed": 485,
@@ -12,7 +12,7 @@
   "android": 48,
   "coding": 867,
   "localai": 367,
-  "meridian": 34,
+  "meridian": 40,
   "method": 139,
   "reference": 1598,
   "termux": 442,
@@ -21,7 +21,7 @@
  "inboxBySource": {
   "apex-bridge": 5,
   "inbox": 26,
-  "meridian-app": 357
+  "meridian-app": 363
  },
  "cardsWithoutStepsOrVerify": [
   "r8-motorola-bootloop-getting-into-recovery",
@@ -86,8 +86,8 @@
   "small": 1011,
   "mini": 476
  },
- "bytes": 7536925,
- "sha256": "d254f55624ed76a934d89fb20bc700c6b5492c83577cae5ab361cb40937822ab",
+ "bytes": 7551137,
+ "sha256": "c3e3851da5d911bbc4310ac1d809ab7d4b2e941c2c582994cd4938b5b2b2e12d",
  "sources": {
   "appKnowledge": "ded46048b067344f",
   "apexRecipes": "9d17a6f42142a071",

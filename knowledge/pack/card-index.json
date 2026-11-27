@@ -2556,6 +2556,60 @@
   "source": "knowledge/pack/meridian-cards/m34-agent-access-to-all-repositories.md"
  },
  {
+  "id": "m50-g0335d-protobuf-shim",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M50. G0335D: cnd/netmgrd crash on missing protobuf symbol",
+  "problem": "cnd and netmgrd abort with \"cannot locate symbol StringTypeHandlerBase3NewEv\" from libcne.so on LOS 15.1.",
+  "source": "knowledge/pack/meridian-cards/m50-g0335d-protobuf-shim.md"
+ },
+ {
+  "id": "m51-g0335d-gralloc-egl",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M51. G0335D: EGL fails to load gralloc or OpenGL ES implementation",
+  "problem": "SurfaceFlinger cannot start because gralloc or EGL libs are missing or conflict.",
+  "source": "knowledge/pack/meridian-cards/m51-g0335d-gralloc-egl.md"
+ },
+ {
+  "id": "m52-diagnose-repeated-failed-change",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M52. Diagnose: model repeats a change that already failed in Sandbox",
+  "problem": "The fixer model proposes the same edit that the Sandbox already rejected.",
+  "source": "knowledge/pack/meridian-cards/m52-diagnose-repeated-failed-change.md"
+ },
+ {
+  "id": "m53-diagnose-model-empty-or-cutoff",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M53. Diagnose: model returns only comments or reply is cut off",
+  "problem": "The fixer model outputs comments only, or the reply ends inside a code block because of token/time limit.",
+  "source": "knowledge/pack/meridian-cards/m53-diagnose-model-empty-or-cutoff.md"
+ },
+ {
+  "id": "m54-diagnose-sandbox-timeout",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M54. Diagnose: Sandbox timeout on long cases",
+  "problem": "The Sandbox or a seat exceeds the case time budget and the case is abandoned.",
+  "source": "knowledge/pack/meridian-cards/m54-diagnose-sandbox-timeout.md"
+ },
+ {
+  "id": "m55-diagnose-generator-clean-run-fail",
+  "status": "inbox",
+  "category": "meridian-app",
+  "area": "meridian",
+  "title": "M55. Diagnose: generator bug — clean Python program did not run",
+  "problem": "The case generator builds a clean program, but the Sandbox returns no result (exit null) and the case is skipped.",
+  "source": "knowledge/pack/meridian-cards/m55-diagnose-generator-clean-run-fail.md"
+ },
+ {
   "id": "n11-how-to-calculate-percentages-and-percent-change",
   "status": "inbox",
   "category": "meridian-app",

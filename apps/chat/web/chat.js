@@ -1833,7 +1833,7 @@ function runTermux(job, auto) {
       const row = trainOutcome(passed, String(out).trim().split("\n").filter(Boolean).slice(-2).join(" | ").slice(0, 200), jobTrace(J), "termux exit " + code + " · " + String(label).slice(0, 150));
       const normal = function (note) {
         draft = "Output of `" + label + "` (exit " + code + "):\n```\n" + out + "\n```\nContinue with this output.";
-        meFromRun = true; meTainted = meTainted || ME_NET.test(cmd);
+        meFromRun = true; meTainted = meTainted || (!J.label && ME_NET.test(cmd));   /* a file job's own text is Meridian's, not the internet's */
         xShown = "Ran in Termux: " + label + " (exit " + code + ")" + (note ? " · teacher: " + note : "");
         doSend();
       };
