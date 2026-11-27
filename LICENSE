@@ -1,0 +1,12 @@
+Meridian Family (Meridian Core, Chat, Gaming, Parallel, NullCloud)
+Copyright (c) 2025-2026 Alen Požun. All rights reserved.
+
+This repository and everything in it that was written for Meridian (source code, the knowledge pack, its cards, the
+verified question-and-answer sets, the training data, designs, icons and documentation) are proprietary. No licence is
+granted to copy, modify, distribute, sublicense, train models on, or create derivative works from them, in whole or in
+part, without the written permission of the copyright holder.
+
+Third-party components keep their own licences. A file or folder that states its own licence (an SPDX-License-Identifier
+line, a LICENSE or NOTICE file next to it, or a credit in an app's licence screen) is covered by that licence, not by
+this one: among them Mozilla's Bergamot translator and Marian (MPL-2.0) with the Firefox translation models, llama.cpp
+(MIT) and the parts of Core's elevation helper marked Apache-2.0.
