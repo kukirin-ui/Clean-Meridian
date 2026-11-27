@@ -204,6 +204,30 @@ function fakes() {
   ok(took.taken === 1 && took.pressed === "Settings", "a page asked for by another app is taken once and opened here", JSON.stringify(took));
   await p.evaluate(() => MeridianDeck.close());
 
+  /* Why it failed: Core's Reasoner on a failed step, and the cards that may help */
+  await p.evaluate(() => { window.__asked = null; MeridianMind.reason = c => { __asked = c; return { ok: true, status: "ranked", top: [{ kind: "diagnosis", what: ["storage permission"], p: 0.72, why: "the same failure was fixed by termux-setup-storage on this phone", check: "ls ~/storage" }, { kind: "analogy", what: ["wrong path"], p: 0.2, why: "a similar fix" }], next: { id: "ls ~/storage", component: "storage permission" } }; }; });
+  await p.evaluate(() => MeridianDeck.why({ app: "parallel", family: "termux", what: "termux failed: cp: cannot stat storage/downloads: Permission denied", text: "termux storage permission denied cp cannot stat" }));
+  await p.waitForTimeout(150);
+  const why = await p.evaluate(() => ({ asked: __asked, t: document.querySelector(".mdk-sheet").textContent }));
+  ok(why.asked && why.asked.family === "termux" && /storage permission/.test(why.t) && /72%/.test(why.t) && /ls ~\/storage/.test(why.t), "Why it failed: Core's Reasoner's most likely causes, how sure, the check", JSON.stringify(why).slice(0, 200));
+  ok(/Cards that may help/.test(why.t), "Why it failed: the cards that may help");
+  await p.evaluate(() => MeridianDeck.close());
+  /* the Flight recorder offers Why for a failed step */
+  await p.evaluate(() => { const real = MeridianMind.episodes; MeridianMind.episodes = () => ({ ok: true, rows: [{ app: "parallel", slot: "worker-shell", prompt: "termux storage", reply: "x", reward: 0, trust: "UNVERIFIED", evidence: "exit 1", at: Date.now() }] }); window.__realEp = real; MeridianDeck.recorder(); });
+  await p.waitForTimeout(150);
+  ok(await p.evaluate(() => !!document.querySelector(".mdk-sheet [data-why]")), "the Flight recorder offers Why did it fail? on a failed step");
+  await p.evaluate(() => { MeridianMind.episodes = __realEp; MeridianDeck.close(); });
+
+  /* a card from any text: select text, the chip offers a new card or a correction */
+  await p.evaluate(() => { const d = document.createElement("p"); d.id = "seltest"; d.textContent = "To stop Android killing Termux during a long build, run termux-wake-lock first."; document.body.appendChild(d); const r = document.createRange(); r.selectNodeContents(d); const s2 = getSelection(); s2.removeAllRanges(); s2.addRange(r); });
+  await p.waitForTimeout(500);
+  ok(await p.evaluate(() => !!document.querySelector(".mdk-selchip [data-s=new]") && !!document.querySelector(".mdk-selchip [data-s=fix]")), "selecting text offers Make a card and Correct a card");
+  await p.click('.mdk-selchip [data-s="new"]'); await p.waitForTimeout(150);
+  ok(await p.evaluate(() => /termux-wake-lock/.test(document.querySelector(".mdk-form textarea").value)), "Make a card starts from the selected text");
+  await p.click(".mdk-go"); await p.waitForTimeout(150);
+  ok(await p.evaluate(() => MeridianLearn.all().some(c => /stop Android killing Termux/.test(c.title) && !c.target)), "the new card is in the learned library");
+  await p.evaluate(() => { getSelection().removeAllRanges(); document.getElementById("seltest").remove(); MeridianDeck.close(); });
+
   /* Gaming has no knowledge: the same deck, with only what Gaming has */
   const g = await b.newPage({ viewport: { width: 360, height: 760 } });
   g.on("pageerror", e => errs.push("gaming: " + e.message));

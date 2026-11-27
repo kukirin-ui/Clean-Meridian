@@ -166,6 +166,10 @@
     + '.pv-radar-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.pv-radar-head small{opacity:.65}'
     + '.pv-empty{opacity:.65;margin:16px 4px;line-height:1.45}'
     + 'html[data-motion=off] .pv-page,html[data-motion=off] .pv-bar s{animation:none}'
+    /* depth: with Motion full the cards lean with the phone (the tilt the deck already follows, --mdk-x / --mdk-y), a light
+       sweeps across their glass; transform only, so it stays at the screen's refresh rate */
+    + 'html[data-motion=full] .pv-card{transform:perspective(900px) rotateX(calc(var(--mdk-y,0)*-3deg)) rotateY(calc(var(--mdk-x,0)*3deg));transition:transform .12s linear}'
+    + 'html[data-motion=full] .pv-card:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(60% 50% at calc(50% + var(--mdk-x,0)*40%) calc(20% + var(--mdk-y,0)*30%),rgba(255,255,255,.10),transparent 70%)}'
     /* the card editor */
     + '.mdk-p{margin:2px 4px 8px;line-height:1.45;white-space:pre-wrap}.mdk-was{opacity:.55;text-decoration:line-through;font-size:13px}'
     + '.mdk-trust{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;border:1px solid color-mix(in srgb,var(--c) 55%,transparent);background:color-mix(in srgb,var(--c) 12%,transparent);font-size:13px}'
@@ -176,6 +180,11 @@
     + '.mdk-go{width:100%;text-align:center;font-weight:600;margin:10px 0 6px;background:linear-gradient(135deg,color-mix(in srgb,var(--mdk) 70%,transparent),color-mix(in srgb,var(--mdk) 30%,transparent))}'
     + '.mdk-lab{display:block;margin:8px 2px;font-size:12px;letter-spacing:.08em;opacity:.85}.mdk-lab .mdk-q{margin-top:6px;letter-spacing:0;opacity:1}.mdk-form textarea{resize:vertical;min-height:80px}'
     + '.mdk-err{color:#ff6b81;margin:6px 4px;font-size:13px}'
+    + '.mdk-why{margin-top:6px;border:1px solid rgba(255,107,129,.45);background:rgba(255,107,129,.12);color:inherit;border-radius:999px;padding:5px 12px;font:inherit;font-size:12px}'
+    + '.mdk-pct{float:right;color:var(--mdk);font-weight:700}'
+    + '.mdk-selchip{position:fixed;left:50%;transform:translateX(-50%);z-index:2147482400;display:flex;gap:6px;padding:6px;border-radius:999px;background:var(--mdk-glass);'
+    + '-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid color-mix(in srgb,var(--mdk) 50%,transparent);box-shadow:0 12px 30px -10px rgba(0,0,0,.7);animation:mdkin .2s ease-out}'
+    + '.mdk-selchip button{border:0;background:color-mix(in srgb,var(--mdk) 22%,transparent);color:var(--mdk-text);border-radius:999px;padding:9px 14px;font:600 13px system-ui,sans-serif}'
     + '.mdk-app{margin:2px 0 8px}.mdk-pages{display:flex;flex-wrap:wrap;gap:6px;padding:2px 6px 6px 58px}'
     + '.mdk-pages button{border:1px solid color-mix(in srgb,var(--c) 45%,transparent);background:color-mix(in srgb,var(--c) 12%,transparent);color:inherit;border-radius:999px;padding:6px 12px;font:inherit;font-size:12.5px}'
     + '.mdk-vfind{position:absolute;left:12px;right:12px;top:calc(64px + env(safe-area-inset-top));z-index:3}.mdk-vres{max-height:46vh;overflow:auto;margin-top:6px;border-radius:16px;background:rgba(10,14,24,.86);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}'
@@ -781,15 +790,82 @@
   function recorder() {
     var ev = [];
     try { (W.MeridianBus ? MeridianBus.inbox("evr.log") : []).forEach(function (e) { ev.push({ at: e.at, app: e.from, what: (e.data && e.data.what) || "", kind: "event" }); }); } catch (e) { }
-    jobs().forEach(function (j) { ev.push({ at: j.at, app: j.app.id, what: (j.kind || "work") + " " + j.state + (j.text ? ": " + j.text : ""), kind: "job" }); });
-    try { var r = W.MeridianMind && MeridianMind.episodes({ since: 0, limit: 200 }); ((r && r.rows) || []).forEach(function (e) { ev.push({ at: e.at, app: e.app, what: e.slot + " · " + (e.reward >= 0.999 ? "passed" : e.reward >= 0 && e.reward <= 0.001 ? "failed" : "no result yet") + " · " + String(e.prompt || "").replace(/\s+/g, " ").slice(0, 90), kind: "episode" }); }); } catch (e) { }
+    jobs().forEach(function (j) { ev.push({ at: j.at, app: j.app.id, what: (j.kind || "work") + " " + j.state + (j.text ? ": " + j.text : ""), kind: "job", failed: j.state === "failed" || j.state === "error", family: j.kind || "work", text: j.text || "" }); });
+    try { var r = W.MeridianMind && MeridianMind.episodes({ since: 0, limit: 200 }); ((r && r.rows) || []).forEach(function (e) { ev.push({ at: e.at, app: e.app, failed: e.reward >= 0 && e.reward <= 0.001, family: e.slot || "work", text: String(e.prompt || "").slice(0, 600) + (e.evidence ? "\n" + e.evidence : ""), what: e.slot + " · " + (e.reward >= 0.999 ? "passed" : e.reward >= 0 && e.reward <= 0.001 ? "failed" : "no result yet") + " · " + String(e.prompt || "").replace(/\s+/g, " ").slice(0, 90), kind: "episode" }); }); } catch (e) { }
     ev = ev.filter(function (e) { return e.at; }).sort(function (a, b) { return b.at - a.at; }).slice(0, 200);
     var body = el("div", "mdk-list", ev.length ? '<div class="mdk-tl">' + ev.map(function (e, i) {
       var a = byApp(e.app) || { name: e.app || "?", c: "#9aa4b8" };
-      return '<div class="mdk-ev" style="--c:' + a.c + ';animation-delay:' + Math.min(600, i * 18) + 'ms"><b>' + esc(a.name) + '</b> <small>' + esc(e.kind + " · " + new Date(e.at).toLocaleString()) + '</small><div>' + esc(e.what) + '</div></div>';
+      return '<div class="mdk-ev" style="--c:' + a.c + ';animation-delay:' + Math.min(600, i * 18) + 'ms"><b>' + esc(a.name) + '</b> <small>' + esc(e.kind + " · " + new Date(e.at).toLocaleString()) + '</small><div>' + esc(e.what) + '</div>'
+        + (e.failed ? '<button type="button" class="mdk-why" data-why="' + i + '">Why did it fail?</button>' : '') + '</div>';
     }).join("") + '</div>' : '<p style="opacity:.65;margin:14px 4px">Nothing recorded yet. Work, events and results from every app land here as they happen.</p>');
+    body.onclick = function (x) { var w = x.target.closest("[data-why]"); if (w) whyFailed(ev[+w.getAttribute("data-why")]); };
     return sheet("Flight recorder · " + ev.length + " steps", body);
   }
+  /* 3.0.00 Why it failed: Core's Reasoner (no model) on the failed step: the most likely explanations, how sure, and the
+     one check that tells them apart; plus the cards that may help. Core decides; the Deck only asks and shows. */
+  function reasonAsk(c) {
+    try { if (W.MeridianMind && MeridianMind.reason) return MeridianMind.reason(c); } catch (e) { }
+    try { var d = W.MeridianData; if (d && typeof d.mind === "function") return JSON.parse(d.mind("reason", JSON.stringify(Object.assign({ op: "solve" }, c))) || "null"); } catch (e) { }
+    return null;
+  }
+  function whyFailed(e) {
+    if (!e) return null;
+    var text = String(e.text || e.what || "").slice(0, 2000), r = reasonAsk({ family: String(e.family || "work").slice(0, 64), text: text }) || {};
+    var top = Array.isArray(r.top) ? r.top : [], C = W.MeridianCards, help = [];
+    try { if (C && hasKnowledge()) help = C.find(text, 3); } catch (x) { }
+    var h = '<p class="mdk-p" style="opacity:.75">' + esc(String(e.what || "").slice(0, 300)) + '</p>';
+    if (r.off) h += '<p class="mdk-p">Core\'s Reasoner is switched off (Core › Helpers).</p>';
+    else if (!top.length) h += '<p class="mdk-p">' + (r.ok === false || !r.status ? "Core did not answer: is Meridian Core running?" : "Nothing on this phone explains it yet. When it is fixed, the fix teaches the Reasoner.") + '</p>';
+    else h += '<div class="mdk-sec">Most likely</div>' + top.slice(0, 3).map(function (t) {
+      var what = Array.isArray(t.what) ? t.what.join(", ") : String(t.what || "");
+      return '<div class="mdk-qa"><b>' + esc(what || t.kind) + ' <span class="mdk-pct">' + Math.round((t.p || 0) * 100) + '%</span></b><div>' + esc(t.why || "") + '</div>' + (t.check ? '<small>Check: ' + esc(t.check) + '</small>' : '') + '</div>';
+    }).join("") + (r.next ? '<div class="mdk-sec">The check that tells them apart</div><p class="mdk-p">' + esc(r.next.id + (r.next.component ? " (" + r.next.component + ")" : "")) + '</p>' : '');
+    if (help.length) h += '<div class="mdk-sec">Cards that may help</div>' + help.map(function (c) { return '<div class="mdk-row" role="button" tabindex="0" data-c="' + esc(c.id) + '"><span class="mdk-ic" style="background:' + (ST[c.status] || "#9aa4b8") + '">✦</span><span class="mdk-t">' + esc(c.title || c.id) + '<small>' + esc(word(c.status)) + '</small></span><span class="mdk-chev">›</span></div>'; }).join("");
+    var body = el("div", "mdk-list", h), sh = sheet("Why it failed", body);
+    body.onclick = function (x) { var r2 = x.target.closest("[data-c]"); if (r2) cardSheet(r2.getAttribute("data-c")); };
+    return sh;
+  }
+
+  /* 3.0.00 A card from any text: select text anywhere in an app with the knowledge (an answer, an error, a log) and a chip
+     offers to make a new card from it or to correct the card it is about. Nothing is saved until the form is saved. */
+  var selChip = null, selText = "", selT = 0;
+  function selectionWatch() {
+    D.addEventListener("selectionchange", function () {
+      clearTimeout(selT);
+      selT = setTimeout(function () {
+        var sel = W.getSelection ? W.getSelection() : null, t = sel ? String(sel).trim() : "";
+        var inDeck = sel && sel.anchorNode && sel.anchorNode.parentElement && sel.anchorNode.parentElement.closest(".mdk-veil,.mdk-gv,#mdk-orb,input,textarea");
+        if (!hasKnowledge() || t.length < 12 || inDeck) { if (selChip) { selChip.remove(); selChip = null; } return; }
+        selText = t.slice(0, 2000);
+        if (!selChip) {
+          selChip = el("div", "mdk-selchip", '<button type="button" data-s="new">✦ Make a card</button><button type="button" data-s="fix">✎ Correct a card</button>');
+          selChip.addEventListener("mousedown", function (x) { x.preventDefault(); });
+          selChip.onclick = function (x) { var b = x.target.closest("[data-s]"); if (!b) return; var k = b.getAttribute("data-s"); selChip.remove(); selChip = null; if (k === "new") cardFromText(selText); else correctFromText(selText); };
+          D.documentElement.appendChild(selChip);
+        }
+        try { var rc = sel.getRangeAt(0).getBoundingClientRect(); selChip.style.top = Math.max(8, Math.min(W.innerHeight - 60, rc.bottom + 10)) + "px"; } catch (x) { selChip.style.top = "40%"; }
+      }, 260);
+    });
+  }
+  function cardFromText(t) {
+    var C = W.MeridianCards; if (!C) return null;
+    var found = C.find(t, 1)[0], b = found ? C.branchOf(found) : null, first = t.split(/\n/)[0].slice(0, 110);
+    return form("New card" + (b ? " · " + b.name : ""), [{ label: "Title, or the question it answers", value: first }, { label: "Answer", textarea: true, rows: 5, value: t }, { label: "Source link (optional)", type: "url", ph: "https://…" }],
+      function (v) { return C.add(b ? b.id : "", v[0], v[1], v[2]); });
+  }
+  function correctFromText(t) {
+    var C = W.MeridianCards; if (!C) return null;
+    var found = C.find(t, 8);
+    var body = el("div", "mdk-list", found.length ? '<p class="mdk-p" style="opacity:.7">Which card is it about?</p>' + found.map(function (c) { return '<div class="mdk-row" role="button" tabindex="0" data-c="' + esc(c.id) + '"><span class="mdk-ic" style="background:' + (ST[c.status] || "#9aa4b8") + '">✎</span><span class="mdk-t">' + esc(c.title || c.id) + '<small>' + esc(word(c.status)) + '</small></span><span class="mdk-chev">›</span></div>'; }).join("") : '<p class="mdk-p">No card is about this text. Make a new card from it instead.</p>');
+    var sh = sheet("Correct a card", body);
+    body.onclick = function (x) {
+      var r = x.target.closest("[data-c]"); if (!r) return; var id = r.getAttribute("data-c"), c = C.card(id);
+      form("Correct · " + (c.title || id), [{ label: "What is wrong, or what is right", textarea: true, rows: 5, value: t }, { label: "Source link (optional)", type: "url", ph: "https://…" }],
+        function (v) { var res = C.correct(id, v[0], v[1]); res.then = function () { cardSheet(id); }; return res; });
+    };
+    return sh;
+  }
+
   /* the knowledge is here when this app has the card layer and a pack (from Core's mirror) */
   function hasKnowledge() { return !!W.MeridianCards && cards().length > 0; }
 
@@ -1028,6 +1104,7 @@
     try { if (W.MeridianBus) APPS.forEach(function (a) { MeridianBus.subscribe("tlm.work." + a.id, pulse); }); } catch (e) { }
     setInterval(function () { if (!D.hidden) pulse(); }, 4000);
     try { if (W.MeridianBus && MeridianBus.subscribe) MeridianBus.subscribe("cmd." + APP, takeGo); } catch (e) { }
+    selectionWatch();
     setTimeout(takeGo, 1200);
     D.addEventListener("visibilitychange", function () { if (!D.hidden) setTimeout(takeGo, 400); });
     /* the daily merge: a moment after the app opens (not while it starts), and again when it comes back after a day */
@@ -1036,5 +1113,5 @@
   }
   if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", start); else start();
 
-  W.MeridianDeck = { open: open, tray: tray, close: close, back: back, card: cardSheet, branch: branchSheet, tree: knowledgeMap, pulse: pulseView, ask: askChat, go: goPage, find: findCard, pages: pagesSheet, evidence: evidence, recorder: recorder, daily: daily, waiting: waiting, review: review, merged: mergedSheet, graph: graph, view: view, jobs: jobs, discover: discover };
+  W.MeridianDeck = { open: open, tray: tray, close: close, back: back, card: cardSheet, branch: branchSheet, tree: knowledgeMap, pulse: pulseView, ask: askChat, go: goPage, why: whyFailed, cardFromText: cardFromText, correctFromText: correctFromText, find: findCard, pages: pagesSheet, evidence: evidence, recorder: recorder, daily: daily, waiting: waiting, review: review, merged: mergedSheet, graph: graph, view: view, jobs: jobs, discover: discover };
 })(window);
