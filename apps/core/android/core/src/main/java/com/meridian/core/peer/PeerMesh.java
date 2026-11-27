@@ -51,7 +51,12 @@ public final class PeerMesh implements AutoCloseable {
     private static final long LEASE_MS = 12_000;
     private final Context context;
     private final NsdManager nsd;
-    private final ExecutorService io = new java.util.concurrent.ThreadPoolExecutor(2, 4, 30, TimeUnit.SECONDS, new java.util.concurrent.ArrayBlockingQueue<Runnable>(32), new java.util.concurrent.ThreadPoolExecutor.AbortPolicy());
+    /* 3.0.00: three pools, so a long-lived job never starves another. The accept loop has its own thread; a session (one
+       at a time, plus one candidate being turned away) lives on the session pool; peer RPC handlers run on their own pool.
+       core == max on each, so Java starts a thread for a job instead of parking it in the queue behind a session. */
+    private final ExecutorService acceptor = Executors.newSingleThreadExecutor();
+    private final ExecutorService io = new java.util.concurrent.ThreadPoolExecutor(3, 3, 30, TimeUnit.SECONDS, new java.util.concurrent.ArrayBlockingQueue<Runnable>(4), new java.util.concurrent.ThreadPoolExecutor.AbortPolicy());
+    private final ExecutorService rpc = new java.util.concurrent.ThreadPoolExecutor(4, 4, 30, TimeUnit.SECONDS, new java.util.concurrent.ArrayBlockingQueue<Runnable>(8), new java.util.concurrent.ThreadPoolExecutor.AbortPolicy());
     private final ScheduledExecutorService timer = Executors.newSingleThreadScheduledExecutor();
     private final AtomicBoolean running = new AtomicBoolean(false);
     private final AtomicBoolean sessionActive = new AtomicBoolean(false);
@@ -133,7 +138,7 @@ public final class PeerMesh implements AutoCloseable {
             if (tls == null) throw new IllegalStateException("TLS context unavailable");
             android.net.wifi.WifiManager wifi=(android.net.wifi.WifiManager)context.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
             if(wifi!=null){multicastLock=wifi.createMulticastLock("meridian-peer-nsd");multicastLock.setReferenceCounted(false);multicastLock.acquire();}
-            io.execute(this::serverLoop);
+            acceptor.execute(this::serverLoop);
             registerService();
             discover();
             heartbeatTask=timer.scheduleAtFixedRate(this::heartbeatTick, HEARTBEAT_MS, HEARTBEAT_MS, TimeUnit.MILLISECONDS);
@@ -183,7 +188,12 @@ public final class PeerMesh implements AutoCloseable {
             ss.setEnabledProtocols(new String[]{"TLSv1.3"}); ss.setNeedClientAuth(true);
             server=ss;
             if(!running.get()) { ss.close(); return; }
-            while(running.get()) { Socket raw=ss.accept(); io.execute(()->handleIncoming(raw)); }
+            while(running.get()) {
+                Socket raw=ss.accept();
+                /* a flood of idle connections from the LAN is turned away one by one; it never stops the accept loop */
+                try { io.execute(()->handleIncoming(raw)); }
+                catch(java.util.concurrent.RejectedExecutionException busy) { try { raw.close(); } catch(Exception ignored) { } }
+            }
         } catch(Exception e) { if(running.get()) setStatus("server-error:"+safe(e)); }
     }
     private void handleIncoming(Socket raw) {
@@ -215,7 +225,8 @@ public final class PeerMesh implements AutoCloseable {
                         final int port = resolved.getPort();
                         final String key = address + ":" + port;
                         if (address == null || port <= 0 || !connectingCandidates.add(key)) return;
-                        io.execute(() -> connectCandidate(address, port, key));
+                        try { io.execute(() -> connectCandidate(address, port, key)); }
+                        catch (java.util.concurrent.RejectedExecutionException busy) { connectingCandidates.remove(key); }
                     }
                 });
             }
@@ -255,6 +266,10 @@ public final class PeerMesh implements AutoCloseable {
         DataInputStream in=new DataInputStream(new BufferedInputStream(socket.getInputStream()));DataOutputStream out=new DataOutputStream(new BufferedOutputStream(socket.getOutputStream()));
         String myId=localFingerprint(); writeFrame(out,new JSONObject().put("v",1).put("type","hello").put("id",myId).put("ts",System.currentTimeMillis()).toString());
         JSONObject hello=readFrame(in);if(hello==null||hello.optInt("v")!=1||!"hello".equals(hello.optString("type")))throw new IOException("Invalid hello");remote=hello.optString("id");if(!PeerMeshProtocol.validFingerprint(remote))throw new IOException("Invalid identity");
+        /* 3.0.00: the identity is the certificate TLS verified against the pins, never what the hello says */
+        String verified=fingerprint((X509Certificate)socket.getSession().getPeerCertificates()[0]);
+        if(!PeerMeshProtocol.sameFingerprint(verified,remote))throw new IOException("Hello identity does not match the verified certificate");
+        remote=verified.toUpperCase(java.util.Locale.ROOT);
         peerId=remote;activeServiceName="Meridian-"+remote.replace(":","").substring(0,12);lastHeartbeat=System.currentTimeMillis();leaderId=PeerMeshProtocol.electLeader(myId,remote,true);setStatus("connected");
         activeOut=out;
         long sendSeq=0, lastAck=0, lastSend=0;
@@ -275,7 +290,7 @@ public final class PeerMesh implements AutoCloseable {
                     final JSONObject requestPayload=payload;
                     RequestHandler handler=requestHandler;
                     if(!inboundRpcSlots.tryAcquire()) { sendRpcResponse(out,socket,id,new JSONObject(),"Peer RPC busy"); continue; }
-                    try { io.execute(()->{
+                    try { rpc.execute(()->{
                         JSONObject result; String error="";
                         try { if(handler==null) throw new IOException("RPC method unavailable"); result=handler.handle(method,requestPayload); if(result==null) result=new JSONObject(); }
                         catch(Exception ex){ result=new JSONObject(); error=safe(ex); }
@@ -315,5 +330,7 @@ public final class PeerMesh implements AutoCloseable {
     private void setStatus(String s){status=s;Listener l=listener;if(l!=null)l.onStatus(s,peerId,Math.max(0,LEASE_MS-(System.currentTimeMillis()-lastHeartbeat)));}
     private static String safe(Exception e){String m=e.getMessage();return m==null?e.getClass().getSimpleName():m.replaceAll("[\\r\\n]"," ");}
     @Override public synchronized void close(){stop();}
+    /** the approved peer fingerprints, for the owner to see and revoke */
+    public java.util.List<String> approvedFingerprints() { synchronized (pins) { java.util.List<String> l = new java.util.ArrayList<>(pins); Collections.sort(l); return l; } }
     public synchronized void stop(){if(!running.getAndSet(false))return;failPending("Peer mesh stopped");activeOut=null;try{if(discovery!=null)nsd.stopServiceDiscovery(discovery);}catch(Exception ignored){}try{if(registration!=null)nsd.unregisterService(registration);}catch(Exception ignored){}try{if(server!=null)server.close();}catch(Exception ignored){}server=null;try{if(multicastLock!=null&&multicastLock.isHeld())multicastLock.release();}catch(Exception ignored){}try{if(heartbeatTask!=null)heartbeatTask.cancel(true);}catch(Exception ignored){}peerId="";leaderId="";lastHeartbeat=0;setStatus("stopped");}
 }

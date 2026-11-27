@@ -23,4 +23,12 @@ public class PeerMeshProtocolTest {
     }
     @Test public void framingRoundTrips() throws Exception { String s="{\"v\":1,\"type\":\"heartbeat\"}"; ByteArrayOutputStream b=new ByteArrayOutputStream(); PeerMeshProtocol.writeFrame(new DataOutputStream(b),s); assertEquals(s,new String(PeerMeshProtocol.readFrame(new DataInputStream(new ByteArrayInputStream(b.toByteArray()))),StandardCharsets.UTF_8)); }
     @Test public void framingRejectsOversizeAndZero() throws Exception { ByteArrayOutputStream b=new ByteArrayOutputStream(); DataOutputStream out=new DataOutputStream(b); out.writeInt(0); assertThrows(IOException.class,()->PeerMeshProtocol.readFrame(new DataInputStream(new ByteArrayInputStream(b.toByteArray())))); b.reset();out.writeInt(PeerMeshProtocol.MAX_FRAME_BYTES+1); assertThrows(IOException.class,()->PeerMeshProtocol.readFrame(new DataInputStream(new ByteArrayInputStream(b.toByteArray())))); }
+    @Test public void identityAndBusySlot() {
+        String a = "AB:" + "00:".repeat(30) + "CD", b = "ab:" + "00:".repeat(30) + "cd";
+        assertTrue("case does not matter", PeerMeshProtocol.sameFingerprint(a, b));
+        assertFalse("another phone's id in the hello", PeerMeshProtocol.sameFingerprint(a, "EF:" + "00:".repeat(30) + "CD"));
+        assertTrue("llama-server's busy slot", PeerMeshProtocol.slotBusy("[{\"id\":0,\"is_processing\":true}]"));
+        assertTrue("with spaces", PeerMeshProtocol.slotBusy("[{\"is_processing\" : true}]"));
+        assertFalse("a free slot", PeerMeshProtocol.slotBusy("[{\"id\":0,\"is_processing\":false}]"));
+    }
 }

@@ -36,6 +36,9 @@ public final class PeerMeshProtocol {
     public static boolean validFingerprint(String fingerprint) {
         return fingerprint != null && fingerprint.matches("(?i)([0-9a-f]{2}:){31}[0-9a-f]{2}");
     }
+    public static boolean sameFingerprint(String a, String b) { return validFingerprint(a) && validFingerprint(b) && a.equalsIgnoreCase(b); }
+    /** llama-server's /slots answer says a slot is busy ("is_processing": true), with or without spaces */
+    public static boolean slotBusy(String slotsJson) { return slotsJson != null && java.util.regex.Pattern.compile("\"is_processing\"\\s*:\\s*true").matcher(slotsJson).find(); }
     public static boolean validHeartbeatSequence(long sequence) { return sequence > 0; }
     public static boolean validRpcId(String id) { return id != null && id.matches("[0-9a-fA-F-]{36}"); }
     public static boolean validRpcMethod(String method) { return method != null && method.matches("[a-zA-Z0-9_.-]{1,64}"); }

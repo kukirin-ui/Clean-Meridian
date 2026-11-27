@@ -154,9 +154,19 @@ fun SettingsScreen(onOpenLog: () -> Unit, onOpenAbout: () -> Unit, onCheckUpdate
             Text("This device fingerprint: ${CoreRuntime.peerMeshFingerprint()}", style = MaterialTheme.typography.bodySmall)
             TextButton(onClick = { meshStatus = CoreRuntime.peerMeshStatus() }, modifier = Modifier.fillMaxWidth()) { Text("Refresh peer status") }
             Spacer(Modifier.height(8.dp))
+            var approved by remember { mutableStateOf(CoreRuntime.approvedPeerFingerprints()) }
             OutlinedTextField(value = pinInput, onValueChange = { pinInput = it.trim() }, label = { Text("Peer SHA-256 fingerprint") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-            Button(onClick = { try { CoreRuntime.approvePeerFingerprint(pinInput); meshStatus = "pin-approved"; pinInput = "" } catch (e: Exception) { meshStatus = "invalid-fingerprint" } }, enabled = pinInput.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("Approve fingerprint") }
+            Button(onClick = { try { CoreRuntime.approvePeerFingerprint(pinInput); meshStatus = "pin-approved"; pinInput = ""; approved = CoreRuntime.approvedPeerFingerprints() } catch (e: Exception) { meshStatus = "invalid-fingerprint" } }, enabled = pinInput.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("Approve fingerprint") }
             Text("Only approve after comparing the fingerprint with the other phone through a separate trusted channel.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            /* 3.0.00: every approved phone is listed, and each can be removed again */
+            if (approved.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Text("Approved phones", style = MaterialTheme.typography.labelLarge)
+                approved.forEach { fp ->
+                    Text(fp, style = MaterialTheme.typography.bodySmall)
+                    TextButton(onClick = { CoreRuntime.revokePeerFingerprint(fp); approved = CoreRuntime.approvedPeerFingerprints(); meshStatus = "pin-revoked" }, modifier = Modifier.fillMaxWidth()) { Text("Revoke this phone") }
+                }
+            }
         }
 
         MCard {

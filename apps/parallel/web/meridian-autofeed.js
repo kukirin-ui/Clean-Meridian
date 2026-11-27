@@ -423,10 +423,16 @@
     /* 3.0.00: the owner's opt-in training trace gets the Sandbox's verdict for each model attempt (meridian-trace.js) */
     var trace = function (fx, v, by) { try { if (W.MeridianTrace && fx && fx.trace) W.MeridianTrace.record(c, fx, v, by, why(fx, v)); } catch (e) { } };
     var tryOne = function (fx, by, view) {
+      fx = fx || {};
       fx.by = by; if (fx.cards && fx.cards.length) c.cards = fx.cards;   /* cards go into proven/<id>/case.json for MeridianRouter.recheck */
       emit("fix", { n: n, id: c.id, changed: !!fx.changed, note: fx.note, slice: fx.slice, model: fx.model, by: by });
       if (fx.repeat) repeats++;
       if (!fx.changed) { var nv = { pass: false, diff: "No fix: " + (fx.note || "Diagnose changed nothing."), skipped: true }; trace(fx, nv, by); return Promise.resolve(nv); }
+      /* A repair response is not a fix until it supplies a non-empty files array. Fail closed instead of crashing AutoFeed. */
+      if (!Array.isArray(fx.files) || !fx.files.length) {
+        var invalid = { pass: false, skipped: true, diff: "Invalid repair result: missing files array." };
+        emit("error", { n: n, id: c.id, stage: "fix", message: "Repair returned changed=true without a non-empty files array; ignored." }); trace(fx, invalid, by); return Promise.resolve(invalid);
+      }
       if (!r.on) return Promise.reject({ stopped: true });
       return W.MeridianSandbox.verify(c, fx.files).then(function (v) {
         trace(fx, v, by);
@@ -531,7 +537,7 @@
        thrown away. REFINE patches, REFINE_RUNS runs each. */
     var refine = function (fx, v) {
       var M = W.MeridianRepair; if (!M || typeof M.repair !== "function") return Promise.resolve(null);
-      var byPath = {}; fx.files.forEach(function (f) { byPath[f.path] = f.text; });
+      var byPath = {}; (Array.isArray(fx.files) ? fx.files : []).forEach(function (f) { if (f && f.path != null) byPath[f.path] = f.text; });
       var mc = Object.assign({}, c, { files: c.files.map(function (f) { return Object.assign({}, f, { broken: byPath.hasOwnProperty(f.path) ? byPath[f.path] : f.broken }); }),
                                       error: Object.assign({ tool: "diff", exit: v.exit, text: v.diff || v.err || "" }, v.phase === "build" ? { phase: "build" } : {}) });
       emit("try", { id: c.id, stage: "fixer", note: "The templates refine model seat 1's patch" });
@@ -587,7 +593,8 @@
       if (!M || typeof M.repair !== "function") return { fix: null, tries: 0, lessons: k.lessons };
       /* 2.6.26: Core's proven cards for this kind of error go with the templates (replayed first, and they seed the ranking) */
       return Promise.resolve(M.repair(c, { cards: k.cards, lessons: k.lessons, stop: function () { return !r.on; }, onTry: function (t) { emit("try", Object.assign({ id: c.id }, t, { cycle: n })); } })).then(function (res) {
-        if (!res.ok) { if (res.error) emit("error", { n: n, id: c.id, stage: "repair", message: res.error }); return { fix: null, tries: res.tries || 0, best: res.best || null, lessons: k.lessons }; }
+        if (!res || !res.ok) { if (res && res.error) emit("error", { n: n, id: c.id, stage: "repair", message: res.error }); return { fix: null, tries: res && res.tries || 0, best: res && res.best || null, lessons: k.lessons }; }
+        if (!Array.isArray(res.files) || !res.files.length) { emit("error", { n: n, id: c.id, stage: "repair", message: "Template repair reported success but returned no files array; ignored." }); return { fix: null, tries: res.tries || 0, best: res.best || null, lessons: k.lessons }; }
         return { tries: res.tries, lessons: k.lessons, fix: { files: res.files, changed: true, by: "template", pattern: res.pattern, model: "", tries: res.tries,
                  note: "Fix template " + res.pattern + ": " + res.desc + " (" + res.tries + " Sandbox runs).",
                  verdict: { pass: true, diff: "", ms: res.ms } } };   /* repair() returns only what MeridianSandbox.verify passed */
@@ -600,8 +607,8 @@
     if (t.fix) { emit("fix", { n: n, id: c.id, changed: true, note: t.fix.note, by: "template", pattern: t.fix.pattern, tries: t.fix.tries }); return Promise.resolve({ fix: t.fix, v: t.fix.verdict }); }
     if (!r.on) return Promise.reject({ stopped: true });
     var part = t.best, mc = c;
-    if (part && part.files && part.error) {
-      var byPath = {}; part.files.forEach(function (f) { byPath[f.path] = f.text; });
+    if (part && Array.isArray(part.files) && part.files.length && part.error) {
+      var byPath = {}; part.files.forEach(function (f) { if (f && f.path != null) byPath[f.path] = f.text; });
       mc = Object.assign({}, c, { error: part.error, files: c.files.map(function (f) { return Object.assign({}, f, { broken: byPath.hasOwnProperty(f.path) ? byPath[f.path] : f.broken }); }) });
       emit("try", { id: c.id, stage: "part", note: "Templates fixed part of it (" + part.chain.join(" + ") + "): the models get the rest" });
     }
@@ -673,7 +680,11 @@
     var r = run = { on: true, opts: o, started: 0, done: 0, wake: [], since: Date.now() };
     var lim = (W.MeridianSandbox.sessions && W.MeridianSandbox.sessions().limit) || 1, k = Math.max(1, Math.min(WORKERS, lim, o.cycles || WORKERS)), ws = [];
     for (var i = 0; i < k; i++) ws.push(worker(r));
-    Promise.all(ws).then(function () { if (run === r) r.on = false; emit("idle", { reason: r.stopped ? "stopped" : "finished", cycles: r.done }); });
+    Promise.all(ws).then(function () { if (run === r) r.on = false; emit("idle", { reason: r.stopped ? "stopped" : "finished", cycles: r.done }); }, function (e) {
+      if (run === r) r.on = false;
+      emit("error", { stage: "worker", message: String(e && e.message || e || "AutoFeed worker failed") });
+      emit("idle", { reason: r.stopped ? "stopped" : "error", cycles: r.done });
+    });
     return status();
   }
   function stop() {

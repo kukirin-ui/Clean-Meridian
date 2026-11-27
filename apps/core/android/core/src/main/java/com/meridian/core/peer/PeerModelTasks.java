@@ -119,8 +119,7 @@ public final class PeerModelTasks implements AutoCloseable {
                         ByteArrayOutputStream b = new ByteArrayOutputStream(); byte[] chunk = new byte[2048]; int n;
                         while ((n=in.read(chunk))!=-1) { if (b.size()+n > 32*1024) throw new IllegalStateException("/slots response too large"); b.write(chunk,0,n); }
                         String json = new String(b.toByteArray(), "UTF-8");
-                        if (!json.contains("\"is_processing\"")) return;
-                        if (!java.util.regex.Pattern.compile("is_processing\\s*:\\s*true").matcher(json).find()) return;
+                        if (!PeerMeshProtocol.slotBusy(json)) return;   /* free (or a server that does not say): go */
                     }
                 } else if (code == 501 || code == 404) {
                     health = (HttpURLConnection)new URL(endpoint.health).openConnection(); health.setConnectTimeout(1500); health.setReadTimeout(1500); health.setRequestMethod("GET");

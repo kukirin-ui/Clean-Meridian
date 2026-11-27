@@ -147,6 +147,7 @@ object CoreRuntime {
     @JvmStatic fun peerModelCancel(taskId: String, timeoutMs: Long = 3_000): JSONObject = requireNotNull(peerMesh).request("model.task.cancel", JSONObject().put("taskId", taskId), timeoutMs)
     fun approvePeerFingerprint(fingerprint: String) { peerMesh?.approveFingerprint(fingerprint) }
     fun revokePeerFingerprint(fingerprint: String) { peerMesh?.revokeFingerprint(fingerprint) }
+    fun approvedPeerFingerprints(): List<String> = peerMesh?.approvedFingerprints() ?: emptyList()
 
     fun prefs(): FamilyPrefs = prefs
 

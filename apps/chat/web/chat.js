@@ -1756,16 +1756,22 @@ window.teacherItemSlots = Object.keys(TEACHER_BRANCHES);
 window.teacherReady = function () { return !!teacherSeat(); };
 
 /* ---------- Termux commands proposed by the model ---------- */
-let meAuto = null, meChain = 0, meFromRun = false, buildAsk = null;   /* at most 6 commands run one after another before the owner speaks again */
+let meAuto = null, meChain = 0, meFromRun = false, buildAsk = null, meTainted = false;
+/* 3.0.00: a command that reads the internet brings in text nobody checked; the command the model writes after it waits for a tap */
+const ME_NET = /\b(curl|wget|git\s+(clone|pull|fetch)|pip3?\s+(install|download)|npm\s+(i|install)|pkg\s+(install|upgrade)|apt(-get)?\s+(install|upgrade)|lynx|w3m|aria2c|ssh|scp|nc)\b/i;
+/* 3.0.00: files that hold keys, the shell's start-up, Termux's settings and the daily push script wait for a tap */
+const ME_SENSITIVE = /(^|\/)\.[^\/]+(\/|$)|key|token|secret|passw|credential|learn_daily\.sh$/i;   /* at most 6 commands run one after another before the owner speaks again */
 /* Me mode: the first ```termux block of an answer to the owner's own message. Not when web results or attached files
    were in that turn: text from a page or a file must never start a command by itself. */
 function meAutoCmd(reply, ctx, att) {
   if (!X.me || (ctx && ctx.web) || (att && att.length)) return null;
   const bj = buildJob(reply); if (bj) return bj;
+  const taint = meTainted ? "the last output came from the internet" : "";
   const f = String(reply || "").match(/```file[ \t]+([^\s`]+)[ \t]*\n([\s\S]*?)```/i);
-  if (f) return meFileJob(f[1], f[2]);
+  if (f) { const j = meFileJob(f[1], f[2]); if (j && taint) { j.hold = true; j.why = taint; } return j; }
   const m = String(reply || "").match(/```termux[ \t]*\n([\s\S]*?)```/i);
-  return m && m[1].trim() ? m[1].trim() : null;
+  if (!(m && m[1].trim())) return null;
+  return taint ? { cmd: m[1].trim(), hold: true, why: taint } : m[1].trim();
 }
 /* 3.0.00 a ```file block: written to ~/.meridian/sandbox/<time>/, checked by its type, and copied over the target only if
    the check passes, after the old file is copied to ~/.meridian/backup/<time>/ (that copy is the undo). The content goes as
@@ -1792,14 +1798,15 @@ function meFileJob(target, content) {
     'mkdir -p "$(dirname "$T")"; if [ -e "$T" ]; then mkdir -p "$B" && cp -p "$T" "$B/" && echo "Backup: $B/$(basename "$T")"; fi',
     'cp "$F" "$T" && echo "' + (chk ? "CHECK OK" : "WRITTEN") + ': $T ($(wc -c < "$T") bytes)"'
   ].join("\n");
-  return { cmd: cmd, label: "write " + target + (chk ? " (checked in the sandbox)" : " (no checker for this type)"), hold: !home, why: home ? "" : "outside the home folder" };
+  const sens = ME_SENSITIVE.test(target.replace(/^(~|\$HOME|\/data\/data\/com\.termux\/files\/home)\//, ""));
+  return { cmd: cmd, label: "write " + target + (chk ? " (checked in the sandbox)" : " (no checker for this type)"), hold: !home || sens, why: !home ? "outside the home folder" : sens ? "a hidden, key or start-up file" : "" };
 }
 let xShown = null;
 /* 3.0.00: "Ask a model" under a knowledge answer sends the same question once more, to a model this time */
 let xForceModel = false;
 /* 3.0.00 Me mode: the owner's message is the owner's permission. A ```termux block runs without a tap, except what
    cannot be undone (deleting, flashing, wiping, rebooting, force or main pushes, piping a download into a shell). */
-const ME_HOLD = /\brm\s+(-\w*[rRf]|.*[*?])|\b(mkfs|fastboot|flash\w*|wipe|reboot|shutdown|poweroff)\b|\bdd\s+\S*of=|>\s*\/dev\/(block|sd)|\bgit\s+push\b[^\n]*(\s-f\b|--force|\bmain\b|\bmaster\b)|\b(curl|wget)\b[^|\n]*\|\s*(ba|z)?sh\b|\bchmod\s+-R\s+777\s+\/|\bpm\s+(uninstall|clear)\b|\bsu\b/i;
+const ME_HOLD = /(^|\n|[;&|(]|\b(then|do|else|xargs|exec|sudo|su\s+-c)\s)\s*(rm|rmdir|unlink|shred|truncate)(\s|$)|\bfind\b[^\n]*\s-(delete|exec\s+rm)\b|\bmv\b[^\n]*\/dev\/null|\bgit\s+(push|reset\s+--hard|clean\s+-\w*f)\b|\b(mkfs|fastboot|flash\w*|wipe|reboot|shutdown|poweroff)\b|\bdd\s+\S*of=|>\s*\/dev\/(block|sd)|\bgit\s+push\b[^\n]*(\s-f\b|--force|\bmain\b|\bmaster\b)|\b(curl|wget)\b[^|\n]*\|\s*(ba|z)?sh\b|\bchmod\s+-R\s+777\s+\/|\bpm\s+(uninstall|clear)\b|\bsu\b/i;
 function meHold(cmd) { return ME_HOLD.test(String(cmd || "")); }
 function meLog(cmd, how) {
   try { const k = "meridian-chat-melog", a = JSON.parse(localStorage.getItem(k) || "[]"); a.push({ t: Date.now(), cmd: String(cmd).slice(0, 2000), how: how }); localStorage.setItem(k, JSON.stringify(a.slice(-300))); } catch (e) { }
@@ -1826,7 +1833,7 @@ function runTermux(job, auto) {
       const row = trainOutcome(passed, String(out).trim().split("\n").filter(Boolean).slice(-2).join(" | ").slice(0, 200), jobTrace(J), "termux exit " + code + " · " + String(label).slice(0, 150));
       const normal = function (note) {
         draft = "Output of `" + label + "` (exit " + code + "):\n```\n" + out + "\n```\nContinue with this output.";
-        meFromRun = true;
+        meFromRun = true; meTainted = meTainted || ME_NET.test(cmd);
         xShown = "Ran in Termux: " + label + " (exit " + code + ")" + (note ? " · teacher: " + note : "");
         doSend();
       };
@@ -3677,7 +3684,7 @@ async function sendMessage() {
   const c = curChat(); if (!c) return;
   const text = (draft || "").trim();
   if (!text && !pendingAtt.length) return;
-  if (!meFromRun) meChain = 0; meFromRun = false;
+  if (!meFromRun) { meChain = 0; meTainted = false; } meFromRun = false;
   curRole = turnRole(text);
   const blocked = contentBlocked(text);
   const att = pendingAtt.slice(); pendingAtt = [];
