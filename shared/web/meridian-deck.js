@@ -72,16 +72,18 @@
     + '@keyframes mdkbar{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}'
     /* sheets */
     + '.mdk-veil{position:fixed;inset:0;z-index:2147482500;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center}'
-    + '.mdk-sheet{box-sizing:border-box;width:100%;max-width:560px;max-height:88vh;max-height:88dvh;display:flex;flex-direction:column;color:var(--mdk-text);'
+    + '.mdk-sheet{box-sizing:border-box;width:100%;max-width:560px;max-height:88vh;max-height:88dvh;display:flex;flex-direction:column;overflow:hidden;color:var(--mdk-text);'
     + 'background:var(--mdk-glass);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);border:1px solid var(--mdk-line);border-bottom:0;'
     + 'border-radius:24px 24px 0 0;box-shadow:0 -24px 60px -20px color-mix(in srgb,var(--mdk) 55%,transparent),0 1px 0 rgba(255,255,255,.12) inset;'
     + 'padding:10px 14px calc(14px + env(safe-area-inset-bottom));font:15px/1.4 system-ui,-apple-system,Roboto,sans-serif;animation:mdkin .28s cubic-bezier(.2,1.2,.4,1)}'
+    /* whatever a sheet holds under its header fills the rest of it and may shrink, so the list inside it is what scrolls */
+    + '.mdk-sheet>:not(.mdk-grip):not(.mdk-h){display:flex;flex-direction:column;flex:1 1 auto;min-height:0}'
     + '.mdk-grip{width:42px;height:5px;border-radius:3px;background:var(--mdk-line);margin:2px auto 10px}'
     + '.mdk-h{display:flex;align-items:center;gap:10px;margin-bottom:8px}.mdk-h b{flex:1;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--mdk)}'
     + '.mdk-x{background:none;border:1px solid var(--mdk-line);color:inherit;border-radius:999px;padding:6px 14px;font:inherit;font-size:13px}'
     + '.mdk-q{box-sizing:border-box;width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--mdk-line);background:rgba(0,0,0,.25);color:inherit;font:inherit;font-size:16px;outline:none}'
     + '.mdk-q:focus{border-color:var(--mdk);box-shadow:0 0 0 3px color-mix(in srgb,var(--mdk) 30%,transparent)}'
-    + '.mdk-list{overflow:auto;overscroll-behavior:contain;margin-top:10px;flex:1}'
+    + '.mdk-list{overflow:auto;overscroll-behavior:contain;margin-top:10px;flex:1 1 auto;min-height:0;touch-action:pan-y;-webkit-overflow-scrolling:touch}'
     + '.mdk-sec{margin:12px 2px 6px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;opacity:.6}'
     + '.mdk-row{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;padding:10px 10px;border-radius:14px;border:1px solid transparent;background:none;color:inherit;font:inherit;text-align:left}'
     + '.mdk-row:active,.mdk-row.on{background:rgba(255,255,255,.08);background:color-mix(in srgb,var(--mdk) 16%,transparent);border-color:color-mix(in srgb,var(--mdk) 40%,transparent)}'
@@ -164,6 +166,8 @@
       if (pressT !== -1) { clearTimeout(pressT); vibe(); open(); }
     });
     /* a keyboard (Enter, Space) or a screen reader presses the orb with a plain click: that opens the deck too */
+    /* Android took the touch (a system gesture, a scroll): no long press, no tap */
+    orb.addEventListener("pointercancel", function () { clearTimeout(pressT); pressT = 0; moved = false; });
     orb.addEventListener("click", function () { if (Date.now() - byFinger > 600) open(); });
     D.documentElement.appendChild(orb);
     pulse();
@@ -398,7 +402,8 @@
     }
     cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
     cv.addEventListener("wheel", function (e) { e.preventDefault(); zoom = Math.max(0.3, Math.min(4, zoom * (e.deltaY < 0 ? 1.1 : 0.9))); kick(); }, { passive: false });
-    W.addEventListener("resize", function () { size(); kick(); });
+    function resized() { if (!D.body.contains(cv)) { W.removeEventListener("resize", resized); return; } size(); kick(); }
+    W.addEventListener("resize", resized);
     size(); set(data || {}); kick();
     return { setData: function (d) { set(d); kick(); }, select: function (id) { select(byId[id] || null); }, stop: function () { spin = false; parts = []; heat = 0; }, nodes: function () { return N.length; } };
   }
@@ -409,8 +414,10 @@
     v.innerHTML = '<div class="top"><b>' + esc(title) + '</b><button type="button" class="mdk-x" style="color:#eef2f7">Close</button></div><div class="legend">' + (opts.legend || []).map(function (g) { return '<span style="background:' + g[1] + '"></span>' + esc(g[0]); }).join("<br>") + '</div><div class="info"></div>';
     D.body.appendChild(v);
     var info = v.querySelector(".info");
-    v.querySelector(".mdk-x").onclick = function () { v.remove(); D.removeEventListener("keydown", k2, true); };
-    function k2(e) { if (e.key === "Escape") { v.remove(); D.removeEventListener("keydown", k2, true); } }
+    function shut() { v.remove(); D.removeEventListener("keydown", k2, true); }
+    v._mdkClose = shut;
+    v.querySelector(".mdk-x").onclick = shut;
+    function k2(e) { if (e.key === "Escape") { e.preventDefault(); shut(); } }
     D.addEventListener("keydown", k2, true);
     var g = graph(v, data, { onPick: function (n, near) {
       if (!n) { info.classList.remove("on"); return; }
@@ -493,6 +500,28 @@
   addView("Knowledge graph", knowledgeMap);
   addView("Flight recorder", recorder);
 
+  /* ---------------------------------------------------------------- Android Back */
+  /* Back closes the deck's top layer (a live view, then a sheet) and nothing else. Until 3.0.00 no app's back knew the deck:
+     Back went to the screen under it (or left Chat) while the deck stayed half open, and the next tap pressed what was
+     under it. Each app's own handler (meridianBack in Chat, Gaming, Parallel and NullCloud, hubBack in Core) is kept as it
+     is and runs when the deck has nothing open: the deck wraps whatever the app assigns, before or after this file loads. */
+  function back() {
+    var gv = D.querySelectorAll(".mdk-gv");
+    if (gv.length) { var top = gv[gv.length - 1]; if (top._mdkClose) top._mdkClose(); else top.remove(); return true; }
+    if (veil) { close(); return true; }
+    return false;
+  }
+  function hookBack(name, yes, no) {
+    var inner = W[name];
+    try {
+      Object.defineProperty(W, name, { configurable: true, enumerable: true,
+        get: function () { return function () { if (back()) return yes; return typeof inner === "function" ? inner.apply(this, arguments) : no; }; },
+        set: function (f) { inner = f; } });
+    } catch (e) { }
+  }
+  hookBack("meridianBack", "true", "false");
+  hookBack("hubBack", true, false);
+
   /* ---------------------------------------------------------------- start */
   function start() {
     style(); space(); makeOrb();
@@ -502,5 +531,5 @@
   }
   if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", start); else start();
 
-  W.MeridianDeck = { open: open, tray: tray, close: close, graph: graph, view: view, addView: addView, addAction: addAction, evidence: evidence, jobs: jobs, discover: discover };
+  W.MeridianDeck = { open: open, tray: tray, close: close, back: back, graph: graph, view: view, addView: addView, addAction: addAction, evidence: evidence, jobs: jobs, discover: discover };
 })(window);

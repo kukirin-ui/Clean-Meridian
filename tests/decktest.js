@@ -68,6 +68,25 @@ function fakes() {
   await p.evaluate(() => { MeridianDeck.open(); }); await p.fill(".mdk-q", "flight"); await p.keyboard.press("Enter"); await p.waitForTimeout(300);
   ok(await p.evaluate(() => document.querySelectorAll(".mdk-ev").length >= 3), "the Flight recorder lays jobs and episodes on one timeline", await p.evaluate(() => document.querySelectorAll(".mdk-ev").length));
 
+  /* 3.0.00 fixes: a long list scrolls inside its sheet; Android Back closes the deck's top layer first, then the app's own back */
+  await p.evaluate(() => MeridianDeck.close());
+  await p.evaluate(() => { MeridianDeck.open(); const l = document.querySelector(".mdk-veil .mdk-list"); for (let i = 0; i < 80; i++) { const r = document.createElement("button"); r.className = "mdk-row"; r.textContent = "row " + i; l.appendChild(r); } });
+  await p.waitForTimeout(400);
+  const sc = await p.evaluate(() => { const l = document.querySelector(".mdk-veil .mdk-list"), s = document.querySelector(".mdk-sheet").getBoundingClientRect(); l.scrollTop = 600; return { h: l.clientHeight, sh: l.scrollHeight, top: l.scrollTop, bottom: s.bottom, vh: innerHeight }; });
+  ok(sc.sh > sc.h && sc.top > 0 && sc.bottom <= sc.vh + 1, "a long list scrolls inside the sheet, and the sheet stays on screen", JSON.stringify(sc));
+  ok(await p.evaluate(() => meridianBack() === "true" && !document.querySelector(".mdk-veil")), "Back closes the open sheet first");
+  await p.evaluate(() => { window.__own = 0; window.meridianBack = function () { __own++; return "false"; }; });
+  ok(await p.evaluate(() => meridianBack() === "false" && __own === 1), "with nothing of the deck open, Back is the app's own (assigned after the deck loaded)");
+  await p.evaluate(() => { MeridianDeck.open(); }); await p.fill(".mdk-q", "family map"); await p.keyboard.press("Enter"); await p.waitForTimeout(300);
+  await p.evaluate(() => MeridianDeck.evidence((window.MERIDIAN_KNOWLEDGE_DATA.cards[0] || {}).id)); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => { const n0 = document.querySelectorAll(".mdk-gv").length; const r1 = meridianBack(); const n1 = document.querySelectorAll(".mdk-gv").length; const r2 = meridianBack(); const n2 = document.querySelectorAll(".mdk-gv").length; return n0 === 2 && r1 === "true" && n1 === 1 && r2 === "true" && n2 === 0 && __own === 1; }),
+     "Back closes live views one at a time, top first, without reaching the app");
+  await p.evaluate(() => MeridianDeck.open()); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => { meridianBack(); return !document.querySelector(".mdk-veil") && !!document.getElementById("mdk-orb"); }), "after Back the orb is there and opens the deck again");
+  await p.click("#mdk-orb"); await p.waitForTimeout(250);
+  ok(await p.evaluate(() => /Command deck/.test((document.querySelector(".mdk-sheet") || {}).textContent || "")), "a tap on the orb after Back opens the Command deck itself");
+  await p.evaluate(() => MeridianDeck.close());
+
   ok(!errs.length, "no page errors", errs.slice(0, 3).join(" | "));
   await b.close();
   console.log(fails ? fails + " failed" : "all passed");
