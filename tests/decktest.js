@@ -93,7 +93,7 @@ function fakes() {
 
   /* 3.0.00 the Knowledge tree editor: find a card from a few words, correct it, add Q&A; it counts at once */
   await p.evaluate(() => MeridianDeck.open()); await p.fill(".mdk-q", "big moe model does not fit my small gpu"); await p.waitForTimeout(200);
-  ok(await p.evaluate(() => Array.from(document.querySelectorAll(".mdk-row small")).some(e => /^Card · /.test(e.textContent))), "a few words about a card find it in the Command deck");
+  ok(await p.evaluate(() => Array.from(document.querySelectorAll(".mdk-sec")).some(e => e.textContent === "Cards") && Array.from(document.querySelectorAll(".mdk-row small")).some(e => /Tested, works|Checked against a source|Not reviewed yet/.test(e.textContent))), "a few words about a card find it in the Command deck, under Cards");
   await p.evaluate(() => MeridianDeck.close());
   await p.evaluate(() => MeridianDeck.tree()); await p.waitForTimeout(300);
   ok(await p.evaluate(() => /Knowledge tree/.test(document.querySelector(".mdk-gv .top b").textContent)), "the Knowledge tree opens as a live view");
@@ -160,6 +160,17 @@ function fakes() {
   ok(await p.evaluate(() => { const t = document.querySelector(".mdk-sheet").textContent; return /Meridian apps/.test(t) && /Parallel/.test(t) && /You are here/.test(t); }), "Apps and pages lists the apps; a tap opens one");
   await p.click('.mdk-sheet [data-app="parallel"]'); await p.waitForTimeout(100);
   ok(await p.evaluate(() => __opened.filter(x => x === "com.meridian.parallel").length >= 2), "a tap on an app in Apps and pages opens it");
+
+  /* one row of tiles, one list that scrolls, pins as a section; pins of things that no longer exist are dropped */
+  await p.evaluate(() => { localStorage.setItem("meridian-deck", JSON.stringify({ pins: { chat: ["Settings", "Family map", "Knowledge graph"] } })); MeridianDeck.open(); });
+  await p.waitForTimeout(200);
+  const lay = await p.evaluate(() => {
+    const t = Array.from(document.querySelectorAll(".mdk-tile")).map(e => Math.round(e.getBoundingClientRect().top));
+    const secs = Array.from(document.querySelectorAll(".mdk-sec")).map(e => e.textContent);
+    return { oneRow: new Set(t).size === 1, strip: !!document.querySelector(".mdk-chips"), secs, pins: JSON.parse(localStorage.getItem("meridian-deck")).pins.chat };
+  });
+  ok(lay.oneRow && !lay.strip && lay.secs.filter(x => x !== "Waiting for you")[0] === "Pinned" && lay.pins.join("|") === "Settings", "one row of tiles, no strip, Pinned first (after Waiting for you); old pins of removed things are dropped", JSON.stringify(lay));
+  await p.evaluate(() => MeridianDeck.close());
 
   /* Gaming has no knowledge: the same deck, with only what Gaming has */
   const g = await b.newPage({ viewport: { width: 360, height: 760 } });
