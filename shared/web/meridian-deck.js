@@ -322,6 +322,10 @@
     sh.setAttribute("role", "dialog"); sh.setAttribute("aria-modal", "true"); sh.setAttribute("aria-label", title);
     sh.innerHTML = '<div class="mdk-grip"></div><div class="mdk-h"><b' + (String(title).length > 30 ? ' class="long"' : '') + '>' + esc(title) + '</b><button type="button" class="mdk-x">Close</button></div>';
     sh.appendChild(body); veil.appendChild(sh); D.body.appendChild(veil);
+    /* the tap that opened a sheet is not a tap on it: Android can deliver the same touch again where the finger was, and the
+       row under the orb would run (a page's own button, "Storage" in Parallel). Taps in the first 450 ms are dropped */
+    var born = Date.now();
+    veil.addEventListener("click", function (e) { if (Date.now() - born < 450 && e.pointerType === "touch") { e.stopPropagation(); e.preventDefault(); } }, true);
     veil.addEventListener("click", function (e) { if (e.target === veil || e.target.classList.contains("mdk-x")) close(); });
     D.addEventListener("keydown", keys, true);
     return sh;
