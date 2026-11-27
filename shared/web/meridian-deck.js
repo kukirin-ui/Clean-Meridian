@@ -120,6 +120,7 @@
     + '.mdk-go{width:100%;text-align:center;font-weight:600;margin:10px 0 6px;background:linear-gradient(135deg,color-mix(in srgb,var(--mdk) 70%,transparent),color-mix(in srgb,var(--mdk) 30%,transparent))}'
     + '.mdk-lab{display:block;margin:8px 2px;font-size:12px;letter-spacing:.08em;opacity:.85}.mdk-lab .mdk-q{margin-top:6px;letter-spacing:0;opacity:1}.mdk-form textarea{resize:vertical;min-height:80px}'
     + '.mdk-err{color:#ff6b81;margin:6px 4px;font-size:13px}'
+    + '.mdk-quote{border-left:3px solid #5ab8ff;padding-left:10px;opacity:.85;font-style:italic;font-size:13px}'
     + '.mdk-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2147482700;padding:12px 18px;border-radius:999px;background:var(--mdk-glass);'
     + '-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid color-mix(in srgb,var(--mdk) 50%,transparent);color:var(--mdk-text);font:14px system-ui,sans-serif;animation:mdkin .25s ease-out;transition:opacity .35s}'
     + '.mdk-toast.out{opacity:0}';
@@ -560,6 +561,8 @@
       + '<div class="mdk-trust" style="--c:' + (ST[String(tr.level).toLowerCase()] || "#9aa4b8") + '"><b>' + esc(tr.level) + '</b>' + esc(tr.why.join(" · ")) + '</div>'
       + '<div class="mdk-sec">Question</div><p class="mdk-p">' + esc(C.question(c)) + '</p>'
       + '<div class="mdk-sec">Answer</div><p class="mdk-p">' + esc(ans) + '</p>' + (was ? '<p class="mdk-p mdk-was">Was: ' + esc(was) + '</p>' : '')
+      + (c.corrected && c.corrected.quote ? '<p class="mdk-p mdk-quote">“' + esc(c.corrected.quote) + '”</p>' : '')
+      + (c.corrected && c.corrected.link && c.corrected.trust !== "VERIFIED" ? '<button type="button" class="mdk-go" data-a="check">Check the source now</button>' : '')
       + '<div class="mdk-sec">' + (c.qa || []).length + ' questions and answers</div>' + (qa || '<p class="mdk-p" style="opacity:.6">None yet: add the first.</p>')
       + '<div class="mdk-sec">' + esc(b ? b.name : "No branch") + '</div>'
       + '<div class="mdk-acts">'
@@ -571,7 +574,12 @@
     body.onclick = function (e) {
       var a = e.target.closest("[data-a]"); if (!a) return; a = a.getAttribute("data-a");
       if (a === "correct") form("Correct · " + (c.title || c.id), [{ label: "What is wrong, or what is right", textarea: true, rows: 4, ph: "In your own words" }, { label: "Source link (optional)", type: "url", ph: "https://…" }],
-        function (v) { var r = C.correct(id, v[0], v[1]); r.then = function () { cardSheet(id); }; return r; });
+        function (v) {
+          var r = C.correct(id, v[0], v[1]);
+          /* with a link, the page is checked right after the save: VERIFIED with the quote, or the reason it is not */
+          r.then = function () { cardSheet(id); if (C.okLink && C.okLink(v[1])) setTimeout(function () { checkNow(id, true); }, 900); };
+          return r;
+        });
       else if (a === "qa") form("Add Q&A · " + (c.title || c.id), [{ label: "Question", ph: "How would someone ask it?" }, { label: "Answer", textarea: true, rows: 3 }, { label: "Source link (optional)", type: "url", ph: "https://…" }],
         function (v) { var r = C.addQA(id, v[0], v[1], v[2]); r.then = function () { cardSheet(id); }; return r; });
       else if (a === "move") {
@@ -583,8 +591,16 @@
       else if (a === "hide") { if (W.confirm && !W.confirm("Hide this card everywhere? You can show it again from its branch.")) return; var r2 = C.hide(id); if (r2.ok) { toast("Hidden · Show again from its branch"); close(); } }
       else if (a === "unhide") { C.unhide(id); toast("Shown again"); cardSheet(id); }
       else if (a === "evidence") { close(); evidence(id); }
+      else if (a === "check") checkNow(id, false);
     };
     return sh;
+  }
+  function checkNow(id, quiet) {
+    var C = W.MeridianCards; if (!C || !C.checkSource) return;
+    var r = C.checkSource(id);
+    if (r.verified) { vibe(); toast("VERIFIED · the source says it"); }
+    else if (!quiet || !/^Not checked: (The app is offline|Offline)/i.test(r.why || "")) toast(r.why || "Not verified");
+    if (veil) cardSheet(id);
   }
   function branchSheet(bid) {
     var C = W.MeridianCards; if (!C) return null;

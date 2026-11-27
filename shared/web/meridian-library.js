@@ -57,6 +57,7 @@
         var r = core("put", q[0]);
         if (!r) break;
         if (!r.ok) { try { console.warn("MeridianLibrary: Core refused a waiting card: " + r.why); } catch (e) { } }
+        else credit(q[0], r.id);
         q.shift(); sent++;
       }
       saveQueue(q);
@@ -82,10 +83,24 @@
       c.kind = c.kind || "fix"; c.tier = c.tier || (c.kind === "lesson" ? "failed" : "proven"); c.app = ME; c.at = c.at || Date.now();
       if (queue().length) flush();   /* older cards first, so Core sees them in the order they were found */
       var r = core("put", c);
+      if (r && r.ok) credit(c, r.id);
       if (r) { resolve({ ok: !!r.ok, id: r.id || null, merged: !!r.merged, why: r.ok ? undefined : r.why }); return; }
       var q = queue(); q.push(c); saveQueue(q);
       resolve({ ok: true, id: null, merged: false, queued: true });
     });
+  }
+  /* 3.0.00: a proven fix names the knowledge cards it used (tools: {"card:<id>": version}, MeridianRouter.toolsOf). Core gets
+     one outcome per card (under the app's own name, action "card-proven:<id>"), so the card is PROVEN by work the Sandbox proved on this
+     phone (MeridianCards reads it from the Mind's arms). Only a proven fix counts, never a lesson. */
+  function credit(c, id) {
+    try {
+      if ((c.kind || "fix") !== "fix" || c.tier !== "proven" || !c.tools || !W.MeridianMind || !MeridianMind.outcome) return;
+      Object.keys(c.tools).forEach(function (k) {
+        var m = /^card:(.+)$/.exec(k); if (!m) return;
+        /* Core takes an app's outcomes only under the app's own name: the action says what it is */
+        MeridianMind.outcome({ learner: ME || "parallel", action: "card-proven:" + m[1], ctx: String(c.lang || "code"), reward: 1, evidence: "Sandbox-proven fix " + (id || "") + " (" + (c.source || "fix") + ")", card: m[1] });
+      });
+    } catch (e) { }
   }
   function words(s) { return String(s || "").toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) || []; }
   /* offline: the waiting cards that hold any of the words, best cover first (Core does the real search) */

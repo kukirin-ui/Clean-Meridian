@@ -15,8 +15,13 @@
    apply() rewrites the loaded cards in memory from those edits (from the original each time, so it can be run again) and
    tells the knowledge engine to build its index again: the next search, the next answer and the Deck see the change.
 
-   Trust: an edit with a link is SOURCE until the link is checked; a link alone never makes a card PROVEN. PROVEN comes from
-   tested() (the owner), a Sandbox-proven fix or a passed Verify run (Core's episodes, see trustOf).
+   Trust, by itself, from what really happened on this phone; a link alone never makes a card PROVEN:
+     PROVEN    the owner's tested(), or a Sandbox-proven fix that used the card (MeridianLibrary.put sends Core one outcome per
+               card it used under the app's own name; the Mind's arms "<app>:card-proven:<id>" carry them)
+     VERIFIED  checkSource(id): the correction's link is opened (MeridianPhone.webGet, through the internet switch) and a passage
+               that says what the owner wrote is found there; the passage is kept as the quote
+     SOURCE    a correction with a link not checked yet (or the page did not say it: the reason is kept)
+     OWNER     a correction with no link
 
    window.MeridianCards: find(q, n), card(id), cards(), branches(), edits(id), correct, addQA, move, hide, unhide, tested, add,
    apply(), trustOf(id), on(fn) */
@@ -151,9 +156,21 @@
     var rx = new RegExp("^- \\*\\*" + name + ":\\*\\*.*$", "m"), ln = "- **" + name + ":** " + value;
     return rx.test(body) ? body.replace(rx, function () { return ln; }) : String(body || "").replace(/\s*$/, "") + "\n" + ln;
   }
+  /* cards a Sandbox-proven fix used, from the Mind's arms: {id: {n, mean}} */
+  function provenRuns() {
+    var out = {};
+    try {
+      var m = W.MeridianMind && MeridianMind.mirror ? MeridianMind.mirror() : null;
+      ((m && m.arms) || []).forEach(function (a) {
+        var x = /^[a-z]+:card-proven:(.+?)\|/.exec(String(a.key || "")); if (!x) return;
+        var o = out[x[1]] = out[x[1]] || { n: 0, mean: 0 }; o.mean = (o.mean * o.n + (a.mean || 0) * (a.n || 0)) / Math.max(1, o.n + (a.n || 0)); o.n += a.n || 0;
+      });
+    } catch (e) { }
+    return out;
+  }
   function apply(force) {
     var k = K(); if (!k) return 0;
-    var es = edits(), sig = es.map(function (e) { return e.id + ":" + (e.rev || 0); }).join(",");
+    var runs = provenRuns(), es = edits(), sig = es.map(function (e) { return e.id + ":" + (e.rev || 0) + ":" + (e.grade || ""); }).join(",") + "|" + JSON.stringify(runs);
     if (!force && sig === lastSig) return 0;
     lastSig = sig;
     /* back to the original first: an edit that was taken back (unhide, a merged duplicate) is gone from the cards too */
@@ -168,7 +185,9 @@
         var was = field(ORIG[c.id].body, "Answer");
         c.body = setField(c.body, "Answer", String(e.method).replace(/\n+/g, " ") + " (corrected by the owner" + (src ? "; source: " + src : "") + ")");
         if (was && !field(c.body, "Was")) c.body = setField(c.body, "Was", was);
-        c.corrected = { text: e.method, link: src, at: e.upd || 0, trust: src ? "SOURCE" : "OWNER" };
+        var ver = /^VERIFIED/.test(String(e.grade || ""));
+        c.corrected = { text: e.method, link: src, at: e.upd || 0, trust: ver ? "VERIFIED" : src ? "SOURCE" : "OWNER", quote: quoteOf(e), edit: e.id };
+        if (ver && (c.status === "inbox" || c.status === "method")) c.status = "verified";
         c.asked = (c.asked || "") + " " + e.method;
       } else if (e.edit === "qa") {
         var m = String(e.method).match(/^Q:\s*(.*)\nA:\s*([\s\S]*)$/); if (!m) return;
@@ -180,6 +199,14 @@
       } else if (e.edit === "tested") {
         c.status = "proven"; c.body = setField(c.body, "How we know", "Proven: tested by the owner on this phone (" + new Date(e.upd || now()).toISOString().slice(0, 10) + ")");
       } else if (e.edit === "hide") hide[c.id] = 1;
+    });
+    Object.keys(runs).forEach(function (id) {
+      /* a fix names a card as "card:<id>" cut to 64 characters (MeridianRouter.toolsOf): a long id arrives as its start */
+      var c = card(id), r = runs[id];
+      if (!c && id.length >= 50) { var cs = all(); for (var j = 0; j < cs.length && !c; j++) if (cs[j].id.indexOf(id) === 0) c = cs[j]; }
+      if (!c || !r.n || r.mean < 0.5) return;
+      keep(c); c.status = "proven"; c.provenRuns = r.n;
+      c.body = setField(c.body, "How we know", "Proven: " + r.n + " Sandbox-proven fix" + (r.n > 1 ? "es" : "") + " on this phone used this card");
     });
     for (var i = k.cards.length - 1; i >= 0; i--) if (hide[k.cards[i].id]) { HIDDEN[k.cards[i].id] = k.cards[i]; k.cards.splice(i, 1); }
     try { if (W.MeridianKnowledge && W.MeridianKnowledge.reindex) W.MeridianKnowledge.reindex(); } catch (e) { }
@@ -193,15 +220,55 @@
      fix or a passed Verify that used the card), else its pack status; an owner's correction with a link is SOURCE until checked */
   function trustOf(id) {
     var c = card(id); if (!c) return null;
-    var why = [], level = String(c.status || "inbox").toUpperCase();
-    if (c.status === "proven") why.push(/owner/.test(field(c.body, "How we know")) ? "tested by the owner" : "proven in the pack");
-    try {
-      var M = W.MeridianMind, r = M && M.episodes ? M.episodes({ q: (c.title + " " + (c.problem || "")).slice(0, 400), limit: 40 }) : null;
-      var pass = ((r && r.rows) || []).filter(function (e) { return e.reward >= 0.999 && /VERIFIED/.test(String(e.trust || "")) && String(e.used || e.prompt || "").indexOf(c.id) >= 0; }).length;
-      if (pass) { level = "PROVEN"; why.push(pass + " passed run" + (pass > 1 ? "s" : "") + " on this phone"); }
-    } catch (e) { }
-    if (c.corrected) why.push("corrected by the owner" + (c.corrected.link ? " (source given, not checked yet)" : ""));
+    var why = [], level = String(c.status || "inbox").toUpperCase(), how = field(c.body, "How we know");
+    if (/tested by the owner/.test(how)) why.push("tested by you");
+    if (c.provenRuns) why.push(c.provenRuns + " Sandbox-proven fix" + (c.provenRuns > 1 ? "es" : "") + " used it");
+    if (c.status === "proven" && !why.length) why.push("proven in the pack");
+    if (c.status === "verified" && !c.corrected) why.push("its answer was checked against its source");
+    if (c.corrected) why.push(c.corrected.trust === "VERIFIED" ? "your correction: the source says it" : c.corrected.link ? "your correction: source not checked yet" : "your correction, no source");
     return { level: level, why: why };
+  }
+  function quoteOf(e) { var m = String(e.context || "").match(/Quote: "([^"]*)"/); return m ? m[1] : ""; }
+
+  /* ---------------------------------------------------------------- the source check (VERIFIED) */
+  var STOPW = /^(the|and|for|with|that|this|from|what|when|then|than|into|your|have|will|must|should|until|only|also|just|kada|koji|koja|koje|nije|samo|ako|ili|ali|kako|zato|jer|treba)$/;
+  function cwords(t) { return (String(t || "").toLowerCase().match(/[a-z0-9čćžšđ_.+-]{4,}/g) || []).filter(function (w) { return !STOPW.test(w); }); }
+  function pageText(html) {
+    return String(html || "").replace(/<(script|style|noscript)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ")
+      .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, " ");
+  }
+  /* the passage of the page (a window of 40 words) that holds most of what the owner wrote; it says it when it holds at
+     least 60% of the owner's distinct content words and at least 4 of them */
+  function passage(text, claim) {
+    var want = {}, nw = 0; cwords(claim).forEach(function (w) { if (!want[w]) { want[w] = 1; nw++; } });
+    if (nw < 3) return null;
+    var ws = text.split(" "), best = { hit: 0, at: 0 }, step = 10, span = 40;
+    for (var i = 0; i < ws.length; i += step) {
+      var seen = {}, hit = 0, win = ws.slice(i, i + span);
+      win.forEach(function (w) { w = w.toLowerCase().replace(/^[^a-z0-9čćžšđ]+|[^a-z0-9čćžšđ_.+-]+$/g, ""); if (want[w] && !seen[w]) { seen[w] = 1; hit++; } });
+      if (hit > best.hit) best = { hit: hit, at: i };
+    }
+    var share = best.hit / nw;
+    return { ok: best.hit >= Math.min(4, nw) && share >= 0.6, share: Math.round(share * 100) / 100, hit: best.hit, of: nw, quote: ws.slice(best.at, best.at + 25).join(" ") };
+  }
+  /* opens the link of the card's latest correction and keeps the verdict on that correction (VERIFIED with the quote, or the
+     reason it is not) */
+  function checkSource(id, get) {
+    var c = card(id); if (!c) return refuse("No such card");
+    var e = edits(id).filter(function (x) { return x.edit === "correct" && (x.sources || []).length; }).pop();
+    if (!e) return refuse("This card has no correction with a source link");
+    var url = e.sources[0], off = W.MeridianOffline ? MeridianOffline(url) : "";
+    if (off) return refuse("Not checked: " + off);
+    var html = "";
+    try { html = get ? get(url) : W.MeridianPhone && MeridianPhone.webGet ? String(MeridianPhone.webGet(url, "", "")) : "ERR this app cannot open web pages"; } catch (x) { html = "ERR " + (x.message || x); }
+    if (/^ERR/.test(html)) return refuse("Not checked: the page did not open (" + html.slice(4, 120) + ")");
+    var p = passage(pageText(html), e.method);
+    if (!p) return refuse("Write a few more words of what is right, so the page can be checked against them");
+    var l = L(), grade = p.ok ? "VERIFIED" : "SOURCE (not confirmed: the page holds " + p.hit + " of " + p.of + " of your key words)";
+    var r = l.save({ title: e.title, intent: e.intent, context: p.ok ? 'Quote: "' + p.quote.replace(/"/g, "'") + '"' : "", method: e.method, sources: e.sources,
+      category: e.category, grade: grade, from: "owner", target: e.target, edit: "correct", fp: e.fp });
+    apply(true);
+    return { ok: p.ok, verified: p.ok, why: p.ok ? "" : grade, quote: p.quote, share: p.share, saved: !!r };
   }
 
   /* ---------------------------------------------------------------- start: apply what is already known, then follow changes */
@@ -210,10 +277,11 @@
     /* another app (or Core's sync) changed the learned library: the cards follow within a few seconds */
     setInterval(function () { if (!W.document || !W.document.hidden) apply(false); }, 4000);
     try { if (W.MeridianBus && W.MeridianBus.subscribe) W.MeridianBus.subscribe("learned.c", function () { apply(false); }); } catch (e) { }
+    try { if (W.MeridianMind && MeridianMind.onChange) MeridianMind.onChange(function () { apply(false); }); } catch (e) { }
   }
   if (W.document && W.document.readyState === "loading") W.document.addEventListener("DOMContentLoaded", start); else start();
 
   W.MeridianCards = { find: find, card: card, cards: all, branches: branches, branchOf: branchOf, question: question, field: field, edits: edits,
-    correct: correct, addQA: addQA, move: move, hide: hide, unhide: unhide, tested: tested, add: add, apply: apply, trustOf: trustOf, on: on,
+    correct: correct, addQA: addQA, move: move, hide: hide, unhide: unhide, tested: tested, add: add, apply: apply, trustOf: trustOf, checkSource: checkSource, okLink: function (u) { return !!okLink(u); }, provenRuns: provenRuns, on: on,
     hidden: function () { return Object.keys(HIDDEN).map(function (k) { return HIDDEN[k]; }); } };
 })(window);
