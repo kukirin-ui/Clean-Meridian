@@ -124,6 +124,40 @@
     + '.mdk-tl{position:relative;margin:6px 0 0 8px;padding-left:18px;border-left:2px solid var(--mdk-line)}'
     + '.mdk-ev{position:relative;margin:0 0 12px;animation:mdkin .3s ease-out both}.mdk-ev:before{content:"";position:absolute;left:-25px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--c,var(--mdk));box-shadow:0 0 10px var(--c,var(--mdk))}'
     + '.mdk-ev small{opacity:.6}'
+    /* Pulse: a glass bento in the app's colour */
+    + '.mdk-pv{background:radial-gradient(120% 70% at 80% -10%,color-mix(in srgb,var(--mdk) 28%,transparent),transparent 60%),radial-gradient(90% 60% at -10% 110%,rgba(90,160,255,.14),transparent 60%),#05070c;display:flex;flex-direction:column;overflow:hidden}'
+    + '.pv-top{display:flex;align-items:flex-start;justify-content:space-between;padding:calc(14px + env(safe-area-inset-top)) 16px 6px}.pv-top b{display:block;font:700 26px/1.1 system-ui,sans-serif;letter-spacing:-.02em}'
+    + '.pv-top small{opacity:.6;font-size:12px}'
+    + '.pv-tabs{display:flex;gap:6px;padding:8px 12px 10px;overflow-x:auto;scrollbar-width:none}.pv-tabs::-webkit-scrollbar{display:none}'
+    + '.pv-tabs button{flex:0 0 auto;border:1px solid var(--mdk-line);background:rgba(255,255,255,.04);color:inherit;border-radius:999px;padding:8px 14px;font:600 13px system-ui,sans-serif;transition:background .25s,border-color .25s,transform .2s}'
+    + '.pv-tabs button.on{background:color-mix(in srgb,var(--mdk) 30%,transparent);border-color:color-mix(in srgb,var(--mdk) 70%,transparent)}'
+    + '.pv-body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:4px 14px calc(24px + env(safe-area-inset-bottom))}'
+    + '.pv-page{animation:mdkin .32s cubic-bezier(.2,1,.3,1) both;will-change:transform,opacity}'
+    + '.pv-bento{display:grid;grid-template-columns:1fr 1fr;gap:10px}'
+    + '.pv-card{position:relative;padding:14px;border-radius:22px;background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.1);'
+    + 'box-shadow:0 1px 0 rgba(255,255,255,.08) inset,0 18px 40px -24px rgba(0,0,0,.8);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);overflow:hidden;cursor:pointer}'
+    + '.pv-card.pv-wide{grid-column:1/-1;display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}.pv-card.pv-wide .pv-spark{grid-column:1/-1;width:100%;height:56px}'
+    + '.pv-card.pv-gold{border-color:rgba(255,215,106,.4);background:linear-gradient(160deg,rgba(255,215,106,.16),rgba(232,169,42,.04))}'
+    + '.pv-k span{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.6}.pv-k b{display:block;font:700 34px/1.1 system-ui,sans-serif;letter-spacing:-.03em;margin:4px 0 2px}'
+    + '.pv-k small{display:block;font-size:12px;opacity:.7;line-height:1.35}.pv-delta{grid-column:1/-1;display:flex;gap:12px;flex-wrap:wrap;font-size:12px;opacity:.8}.pv-delta span{color:var(--mdk)}'
+    + '.pv-ring{position:relative;display:grid;place-items:center;width:96px;margin:auto}.pv-ring svg{width:96px;height:96px}.pv-ring svg circle:last-child{transition:stroke-dasharray .9s cubic-bezier(.2,1,.3,1)}'
+    + '.pv-ring b{position:absolute;top:30px;font:700 18px system-ui,sans-serif}.pv-ring small{display:block;text-align:center;font-size:11px;opacity:.7;margin-top:4px;max-width:120px}'
+    + '.pv-h{margin:20px 4px 8px;font:600 11px system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;opacity:.6}'
+    + '.pv-bars{display:grid;gap:8px}.pv-bar{display:grid;grid-template-columns:minmax(0,1.2fr) 2fr auto;gap:10px;align-items:center;font-size:13px}.pv-bar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    + '.pv-bar i{height:8px;border-radius:8px;background:rgba(255,255,255,.07);overflow:hidden}.pv-bar s{display:block;height:100%;border-radius:8px;background:var(--mdk);transform-origin:left;animation:pvgrow .8s cubic-bezier(.2,1,.3,1) both}'
+    + '.pv-bar.lead b{color:var(--mdk)}@keyframes pvgrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}'
+    + '.pv-chips{display:flex;flex-wrap:wrap;gap:8px}.pv-chips span{padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--mdk-line);font-size:12px}'
+    + '.pv-row{display:flex;justify-content:space-between;width:100%;padding:12px 14px;margin:6px 0;border-radius:14px;border:1px solid var(--mdk-line);background:rgba(255,255,255,.03);color:inherit;font:inherit;font-size:14px;text-align:left}.pv-row b{opacity:.7}'
+    + '.pv-adv{display:grid;grid-template-columns:4px 1fr;gap:12px;padding:14px;margin:8px 0;border-radius:18px;background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.08)}'
+    + '.pv-adv i{border-radius:4px;background:var(--c)}.pv-adv b{display:block;font-size:15px;margin-bottom:4px}.pv-adv p{margin:0 0 8px;font-size:13px;opacity:.75;line-height:1.4}'
+    + '.pv-go{border:1px solid color-mix(in srgb,var(--mdk) 55%,transparent);background:color-mix(in srgb,var(--mdk) 18%,transparent);color:inherit;border-radius:999px;padding:8px 14px;font:600 13px system-ui,sans-serif;margin:6px 0}'
+    + '.pv-news{display:block;padding:12px 14px;margin:8px 0;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:inherit;text-decoration:none}'
+    + '.pv-news b{display:block;font-size:14px;line-height:1.35;margin:4px 0}.pv-news small{opacity:.6;font-size:12px}.pv-src{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mdk)}.pv-src em{font-style:normal;color:#ffcf4d;margin-left:6px}'
+    + '.pv-ad{display:grid;grid-template-columns:1fr 120px 52px;gap:10px;align-items:center;padding:12px 14px;margin:8px 0;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}'
+    + '.pv-ad b{display:block}.pv-ad small{opacity:.65;font-size:12px}.pv-ad p{margin:4px 0 0;font-size:12px;color:#ff9fb0}.pv-ad em{font:700 16px system-ui,sans-serif;font-style:normal;text-align:right}.pv-ad .pv-spark{width:120px;height:36px}'
+    + '.pv-radar-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.pv-radar-head small{opacity:.65}'
+    + '.pv-empty{opacity:.65;margin:16px 4px;line-height:1.45}'
+    + 'html[data-motion=off] .pv-page,html[data-motion=off] .pv-bar s{animation:none}'
     /* the card editor */
     + '.mdk-p{margin:2px 4px 8px;line-height:1.45;white-space:pre-wrap}.mdk-was{opacity:.55;text-decoration:line-through;font-size:13px}'
     + '.mdk-trust{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;border:1px solid color-mix(in srgb,var(--c) 55%,transparent);background:color-mix(in srgb,var(--c) 12%,transparent);font-size:13px}'
@@ -264,11 +298,11 @@
   function open() {
     style();
     var nRun = running(), wt = waiting(), knows = hasKnowledge();
-    var TILES = (knows ? [["Find a card", "⌕", findCard], ["Knowledge tree", "✦", function () { knowledgeMap(); }]] : [])
+    var TILES = [["Pulse", "◉", function () { pulseView(); }]].concat(knows ? [["Find a card", "⌕", findCard], ["Knowledge tree", "✦", function () { knowledgeMap(); }]] : [])
       .concat([["Apps and pages", "▦", pagesSheet], ["Running tasks", "↻", tray], ["Flight recorder", "≋", recorder]]);
     var body = el("div", "", '<p class="mdk-status">' + esc(ME.name + " · " + (nRun ? nRun + " running" : "nothing running") + (wt.count ? " · " + wt.count + " waiting for you" : "")) + '</p>'
       + '<div class="mdk-qwrap"><input class="mdk-q" type="search" placeholder="' + (knows ? "Search actions, apps, cards…" : "Search actions and apps…") + '" aria-label="Search"></div>'
-      + '<div class="mdk-tiles" style="grid-template-columns:repeat(' + TILES.length + ',1fr)">' + TILES.map(function (t, i) { return '<button type="button" class="mdk-tile" data-tile="' + i + '"><i>' + t[1] + '</i><span>' + esc(t[0]) + '</span></button>'; }).join("") + '</div>'
+      + '<div class="mdk-tiles" style="grid-template-columns:repeat(' + (TILES.length <= 4 ? TILES.length : 3) + ',1fr)">' + TILES.map(function (t, i) { return '<button type="button" class="mdk-tile" data-tile="' + i + '"><i>' + t[1] + '</i><span>' + esc(t[0]) + '</span></button>'; }).join("") + '</div>'
       + '<div class="mdk-list"></div>');
     var sh = sheet("Command deck", body), q = body.querySelector(".mdk-q"), list = body.querySelector(".mdk-list");
     body.querySelector(".mdk-tiles").onclick = function (e) { var t = e.target.closest("[data-tile]"); if (t) { var f = TILES[+t.getAttribute("data-tile")][2]; close(); vibe(); f(); } };
@@ -801,6 +835,138 @@
     return sh;
   }
 
+  /* ---------------------------------------------------------------- Pulse: the suite watching itself and the world */
+  /* A full-screen glass view in tabs. Every number comes from meridian-pulse.js (Core's record, the Mind's arms, Core's
+     telemetry); nothing here measures or stores by itself. Drawn as SVG (rings, sparklines, bars), moved only by transform
+     and opacity, so it stays at the screen's refresh rate; Motion off keeps it still. */
+  var PTABS = [["morning", "Morning"], ["knowledge", "Knowledge"], ["models", "Models"], ["adapters", "Adapters"], ["radar", "Radar"], ["upgrades", "Upgrades"]];
+  function spark(vals, w, h, col) {
+    var pts = vals.map(function (v, i) { return v == null ? null : [i / Math.max(1, vals.length - 1) * w, h - 3 - v * (h - 6)]; }).filter(Boolean);
+    if (pts.length < 2) return '<svg class="pv-spark" viewBox="0 0 ' + w + ' ' + h + '"><line x1="0" y1="' + (h - 3) + '" x2="' + w + '" y2="' + (h - 3) + '" stroke="var(--mdk-line)" stroke-dasharray="3 4"/></svg>';
+    var d = pts.map(function (p, i) { return (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); }).join(" ");
+    return '<svg class="pv-spark" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none"><defs><linearGradient id="pvg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="' + col + '" stop-opacity=".35"/><stop offset="1" stop-color="' + col + '" stop-opacity="0"/></linearGradient></defs>'
+      + '<path d="' + d + ' L' + w + ' ' + h + ' L0 ' + h + 'Z" fill="url(#pvg)"/><path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  }
+  function ring(frac, col, label, sub) {
+    var r = 30, c = 2 * Math.PI * r, f = Math.max(0, Math.min(1, frac || 0));
+    return '<div class="pv-ring"><svg viewBox="0 0 76 76"><circle cx="38" cy="38" r="' + r + '" fill="none" stroke="var(--mdk-line)" stroke-width="7"/>'
+      + '<circle cx="38" cy="38" r="' + r + '" fill="none" stroke="' + col + '" stroke-width="7" stroke-linecap="round" stroke-dasharray="' + (c * f).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 38 38)"/></svg>'
+      + '<b>' + esc(label) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div>';
+  }
+  function num(n) { return n == null ? "—" : n >= 10000 ? (n / 1000).toFixed(1) + "k" : String(n); }
+  function signed(n) { return n == null ? "" : n > 0 ? "+" + n : n < 0 ? String(n) : "±0"; }
+  function ago2(t) { if (!t) return ""; var s2 = Math.max(0, (Date.now() - t) / 1000); return s2 < 3600 ? Math.round(s2 / 60) + " min" : s2 < 86400 ? Math.round(s2 / 3600) + " h" : Math.round(s2 / 86400) + " d"; }
+  function goTo(g) {
+    if (!g) return;
+    if (g.app) { var a = byApp(g.app); if (a && a.id !== APP) { closePulse(); openApp(a); } else toast("You are in " + ME.name); }
+    else if (g.tree) { closePulse(); knowledgeMap(g.tree); }
+    else if (g.tray) { closePulse(); tray(); }
+    else if (g.url) { try { W.open(g.url, "_blank"); } catch (e) { } }
+  }
+  var pvEl = null;
+  function closePulse() { if (pvEl && pvEl._mdkClose) pvEl._mdkClose(); }
+  function pulseView(tab) {
+    style();
+    var P = W.MeridianPulse; if (!P) return null;
+    closePulse();
+    var v = el("div", "mdk-gv mdk-pv"); v.setAttribute("role", "dialog"); v.setAttribute("aria-label", "Pulse");
+    var knows = hasKnowledge(), tabs = PTABS.filter(function (t) { return knows || (t[0] !== "knowledge"); });
+    v.innerHTML = '<div class="pv-top"><div><b>Pulse</b><small>' + esc(ME.name + " · " + new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })) + '</small></div><button type="button" class="mdk-x pv-x">Close</button></div>'
+      + '<div class="pv-tabs" role="tablist">' + tabs.map(function (t) { return '<button type="button" role="tab" data-pt="' + t[0] + '">' + esc(t[1]) + '</button>'; }).join("") + '</div><div class="pv-body"></div>';
+    D.body.appendChild(v); pvEl = v;
+    function shut() { v.remove(); if (pvEl === v) pvEl = null; D.removeEventListener("keydown", k3, true); W.removeEventListener("meridian-radar", onRadar); }
+    function k3(e) { if (e.key === "Escape") { e.preventDefault(); shut(); } }
+    function onRadar() { if (cur === "radar" || cur === "morning") show(cur); }
+    v._mdkClose = shut; D.addEventListener("keydown", k3, true); W.addEventListener("meridian-radar", onRadar);
+    v.querySelector(".pv-x").onclick = shut;
+    var body = v.querySelector(".pv-body"), cur = "";
+    function show(t) {
+      cur = t; v.querySelectorAll("[data-pt]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-pt") === t); b.setAttribute("aria-selected", b.getAttribute("data-pt") === t); });
+      body.innerHTML = '<div class="pv-page">' + (PAGES[t] ? PAGES[t](P, knows) : "") + '</div>';
+      if (t === "radar") P.radarSeen();
+    }
+    v.querySelector(".pv-tabs").onclick = function (e) { var b = e.target.closest("[data-pt]"); if (b) { vibe(6); show(b.getAttribute("data-pt")); } };
+    body.onclick = function (e) {
+      var g = e.target.closest("[data-go]"); if (g) { try { goTo(JSON.parse(g.getAttribute("data-go"))); } catch (x) { } return; }
+      var t = e.target.closest("[data-tab]"); if (t) show(t.getAttribute("data-tab"));
+      var r = e.target.closest("[data-radar-now]"); if (r) { try { if (W.MeridianStudio && MeridianStudio.radar) { MeridianStudio.radar("now"); toast("Radar is reading its sources…"); } else { goTo({ app: "nullcloud" }); } } catch (x) { } }
+    };
+    show(tab || "morning");
+    return { el: v };
+  }
+  function goAttr(g) { return g ? " data-go='" + esc(JSON.stringify(g)) + "'" : ""; }
+  function adviceCard(a) {
+    var K = { knowledge: "#5ab8ff", adapters: "#b48cff", models: ME.c, radar: "#ffcf4d", phone: "#ff6b81" };
+    return '<div class="pv-adv" style="--c:' + (K[a.kind] || ME.c) + '"><i></i><div><b>' + esc(a.title) + '</b><p>' + esc(a.why) + '</p>'
+      + (a.go ? '<button type="button" class="pv-go"' + goAttr(a.go) + '>' + esc(a.go.label || "Go") + ' ›</button>' : '') + '</div></div>';
+  }
+  function radarRow(r) {
+    return '<a class="pv-news" href="' + esc(r.url) + '" target="_blank" rel="noopener"><span class="pv-src">' + esc(r.src || "Radar") + (r.isNew ? ' <em>new</em>' : '') + '</span>'
+      + '<b>' + esc(r.title) + '</b><small>' + esc((r.branch ? r.branch.name + " · " : "") + ago2(r.at) + (r.stack ? " · your stack" : "")) + '</small></a>';
+  }
+  var PAGES = {
+    morning: function (P, knows) {
+      var m = P.morning(), g = m.growth, ph = m.phone, w = waiting(), h = "";
+      h += '<div class="pv-bento">';
+      if (knows && g) {
+        var k = g.now, cov = k.cards ? k.qaAny / k.cards : 0;
+        h += '<div class="pv-card pv-wide" data-tab="knowledge"><div class="pv-k"><span>Knowledge</span><b>' + num(k.cards) + '</b><small>cards · ' + num((k.by || {}).proven || 0) + ' tested, works</small></div>'
+          + '<div class="pv-delta"><span>' + esc(signed(g.day && g.day.learned)) + ' learned today</span><span>' + esc(signed(g.week && g.week.qa3)) + ' fully answered this week</span></div>'
+          + ring(cov, ME.c, Math.round(cov * 100) + "%", "with questions") + '</div>';
+      }
+      h += '<div class="pv-card" data-tab="upgrades"><div class="pv-k"><span>Upgrades</span><b>' + m.advice.length + '</b><small>' + (m.advice[0] ? esc(m.advice[0].title) : "nothing to do now") + '</small></div></div>';
+      h += '<div class="pv-card"' + goAttr(ph ? null : { app: "core", label: "Core" }) + '><div class="pv-k"><span>Phone</span><b>' + (ph && ph.temp ? Math.round(ph.temp) + "°" : "—") + '</b><small>' + (ph ? (ph.ram != null ? Math.round(ph.ram * 100) + "% memory used" : "") : "readings come from Core") + '</small></div></div>';
+      if (w.count || w.merged.length) h += '<div class="pv-card pv-gold"><div class="pv-k"><span>Waiting for you</span><b>' + (w.count + w.merged.length) + '</b><small>similar cards and today\'s merges: in the Command deck</small></div></div>';
+      h += '</div>';
+      h += '<h3 class="pv-h">Radar this morning</h3>' + (m.radar.length ? m.radar.slice(0, 3).map(radarRow).join("") : '<p class="pv-empty">No news yet. NullCloud reads its sources every morning' + (m.radarState && m.radarState.offline ? ": the internet is switched off." : ".") + '</p>');
+      if (m.advice.length) h += '<h3 class="pv-h">What to do next</h3>' + m.advice.slice(0, 3).map(adviceCard).join("");
+      return h;
+    },
+    knowledge: function (P) {
+      var g = P.growth(); if (!g) return '<p class="pv-empty">The knowledge is in Meridian Core. It shows here as soon as Core is running.</p>';
+      var k = g.now, by = k.by || {}, hist = P.history(30), total = k.cards || 1, h = '';
+      var rows = [["proven", WORD.proven], ["verified", WORD.verified], ["inbox", WORD.inbox], ["method", WORD.method]];
+      h += '<div class="pv-bento"><div class="pv-card pv-wide"><div class="pv-k"><span>Cards</span><b>' + num(k.cards) + '</b><small>' + num(k.learned) + ' learned on this phone · ' + num(k.corrections) + ' corrected by you</small></div>'
+        + spark(hist.map(function (x) { return x.cards; }).map(function (v, i, a) { var mn = Math.min.apply(null, a), mx = Math.max.apply(null, a); return mx > mn ? (v - mn) / (mx - mn) : 0.5; }), 220, 56, ME.c) + '</div>'
+        + '<div class="pv-card">' + ring(k.qa3 / total, "#3ddc97", Math.round(k.qa3 / total * 100) + "%", "3 questions answered") + '</div>'
+        + '<div class="pv-card">' + ring((k.provenByWork + k.tested) / Math.max(1, by.proven || 1), "#ffcf4d", num(k.provenByWork + k.tested), "proven by work and by you") + '</div></div>';
+      h += '<h3 class="pv-h">Status</h3><div class="pv-bars">' + rows.map(function (r) { var n = by[r[0]] || 0; return '<div class="pv-bar"><span>' + esc(r[1]) + '</span><i><s style="width:' + (n / total * 100).toFixed(1) + '%;background:' + (ST[r[0]] || ME.c) + '"></s></i><b>' + num(n) + '</b></div>'; }).join("") + '</div>';
+      if (g.week) h += '<h3 class="pv-h">This week</h3><div class="pv-chips">' + [["learned", "learned"], ["qa3", "fully answered"], ["corrections", "corrected"], ["sourced", "source checked"], ["provenByWork", "proven by work"]].map(function (x) { return '<span>' + esc(signed(g.week[x[0]])) + " " + esc(x[1]) + '</span>'; }).join("") + '</div>';
+      var thin = (k.branches || []).filter(function (b) { return b.noQa > 0; }).sort(function (a, b) { return b.noQa - a.noQa; }).slice(0, 6);
+      if (thin.length) h += '<h3 class="pv-h">Where questions are missing</h3>' + thin.map(function (b) { return '<button type="button" class="pv-row"' + goAttr({ tree: b.id }) + '><span>' + esc(b.name) + '</span><b>' + b.noQa + ' of ' + b.cards + '</b></button>'; }).join("");
+      return h;
+    },
+    models: function (P) {
+      var md = P.models(), ks = Object.keys(md);
+      if (!ks.length) return '<p class="pv-empty">No model measured on this phone yet. Run the tests in Chat · Model Lab: every result lands here.</p><button type="button" class="pv-go"' + goAttr({ app: "chat", label: "Open Chat · Model Lab" }) + '>Open Chat · Model Lab ›</button>';
+      return ks.map(function (t) {
+        var l = md[t], top = l[0].score || 1;
+        return '<h3 class="pv-h">' + esc(P.TEST[t] || t) + '</h3><div class="pv-bars">' + l.slice(0, 6).map(function (x, i) {
+          return '<div class="pv-bar' + (i ? "" : " lead") + '"><span>' + esc(x.name) + '</span><i><s style="width:' + (x.score / Math.max(top, 0.01) * 100).toFixed(1) + '%"></s></i><b>' + Math.round(x.score * 100) + '%</b></div>';
+        }).join("") + '</div>';
+      }).join("");
+    },
+    adapters: function (P) {
+      P.fold(); var ad = P.adapters();
+      if (!ad.length) return '<p class="pv-empty">No adapter has worked yet. When an app uses one, its days show here, kept in Core.</p>';
+      return ad.map(function (s) {
+        var col = s.rate7 == null ? "#9aa4b8" : s.rate7 >= 0.8 ? "#3ddc97" : s.rate7 >= 0.6 ? "#ffcf4d" : "#ff6b81";
+        return '<div class="pv-ad"><div><b>' + esc(s.slot) + '</b><small>' + s.used7 + ' uses · ' + (s.pass7 + s.fail7) + ' jobs in 7 days' + (s.missing7 ? ' · missing ' + s.missing7 + '×' : '') + '</small>'
+          + (s.errs[0] ? '<p>' + esc(s.errs[0]) + '</p>' : '') + '</div>' + spark(s.series, 120, 36, col) + '<em style="color:' + col + '">' + (s.rate7 == null ? "—" : Math.round(s.rate7 * 100) + "%") + '</em></div>';
+      }).join("") + '<button type="button" class="pv-go"' + goAttr({ app: "chat", label: "Open Chat · Adapters" }) + '>Every detail in Chat · Adapters ›</button>';
+    },
+    radar: function (P) {
+      var r = P.radar(40), st = P.radarState(), h = '<div class="pv-radar-head"><small>' + (st && st.at ? "Read " + ago2(st.at) + " ago · " + (st.added || 0) + " new" + (st.failed && st.failed.length ? " · " + st.failed.length + " sources failed" : "") : "Not read yet") + '</small>'
+        + '<button type="button" class="pv-go" data-radar-now="1">' + (W.MeridianStudio && MeridianStudio.radar ? "Read now" : "Read now in NullCloud") + ' ›</button></div>';
+      if (st && st.offline) h += '<p class="pv-empty">The internet is switched off, so nothing was read.</p>';
+      return h + (r.length ? r.map(radarRow).join("") : '<p class="pv-empty">Nothing yet. NullCloud reads its sources every morning, or now with Read now.</p>');
+    },
+    upgrades: function (P) {
+      var a = P.advice();
+      return a.length ? a.map(adviceCard).join("") : '<p class="pv-empty">Nothing to upgrade now: every measure on this phone is fine.</p>';
+    }
+  };
+
   /* ---------------------------------------------------------------- Android Back */
   /* Back closes the deck's top layer (a live view, then a sheet) and nothing else. Until 3.0.00 no app's back knew the deck:
      Back went to the screen under it (or left Chat) while the deck stayed half open, and the next tap pressed what was
@@ -835,5 +1001,5 @@
   }
   if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", start); else start();
 
-  W.MeridianDeck = { open: open, tray: tray, close: close, back: back, card: cardSheet, branch: branchSheet, tree: knowledgeMap, find: findCard, pages: pagesSheet, evidence: evidence, recorder: recorder, daily: daily, waiting: waiting, review: review, merged: mergedSheet, graph: graph, view: view, jobs: jobs, discover: discover };
+  W.MeridianDeck = { open: open, tray: tray, close: close, back: back, card: cardSheet, branch: branchSheet, tree: knowledgeMap, pulse: pulseView, find: findCard, pages: pagesSheet, evidence: evidence, recorder: recorder, daily: daily, waiting: waiting, review: review, merged: mergedSheet, graph: graph, view: view, jobs: jobs, discover: discover };
 })(window);

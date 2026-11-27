@@ -682,6 +682,11 @@
     }
   });
 
+  /* 3.0.00: the Morning Radar (NcRadar, NullCloud's own job): scheduled once when NullCloud opens, once a day in the
+     morning; its items go to Core (radar.item) and every app's Deck ranks them (meridian-pulse.js) */
+  try { if (W.MeridianStudio && MeridianStudio.radar) MeridianStudio.radar("schedule"); } catch (e) { }
+  W.ncRadarDone = function (id, r) { try { W.dispatchEvent(new CustomEvent("meridian-radar", { detail: r || {} })); } catch (e) { } };
+
   W.NcStudio = {
     view: view, homeCard: homeCard, settingsHtml: settingsHtml,
     /* the reader's fetch (Read is not the Studio: OFF does not apply); null when this build has no Studio fetcher */

@@ -83,6 +83,24 @@ public final class NcStudio {
         try { w.addJavascriptInterface(new NcStudio(w), "MeridianStudio"); } catch (Throwable t) { }
     }
 
+    /* ---------------------------------------------------------------- 3.0.00: the Morning Radar (NcRadar) */
+
+    /** "schedule" (once a day, the morning; idempotent), "now" (a run on its own thread; the page hears ncRadarDone(report)),
+        "state" (the last run's report from Core) */
+    @JavascriptInterface
+    public String radar(String op) {
+        if ("schedule".equals(op)) return NcRadar.schedule(app);
+        if ("now".equals(op)) {
+            pool.execute(new Runnable() { public void run() {
+                JSONObject r = NcRadar.run(app);
+                call("ncRadarDone", "radar", r.toString());
+            } });
+            return "started";
+        }
+        if ("state".equals(op)) return NcRadar.list(app, "radar.meta").optString("last", "{}");
+        return "";
+    }
+
     /* ---------------------------------------------------------------- fetch */
 
     @JavascriptInterface

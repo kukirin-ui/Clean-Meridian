@@ -68,7 +68,7 @@ function fakes() {
   ok(await p.evaluate(() => /1 passed · 1 failed · 0 open/.test(document.querySelector(".mdk-gv .top b").textContent)), "Evidence counts this phone's passes and failures for a card",
      await p.evaluate(() => document.querySelector(".mdk-gv .top b").textContent));
   await p.click(".mdk-gv .mdk-x");
-  await p.evaluate(() => { MeridianDeck.open(); }); await p.click('.mdk-tile[data-tile="4"]'); await p.waitForTimeout(300);
+  await p.evaluate(() => { MeridianDeck.open(); }); await p.click('.mdk-tile[data-tile="5"]'); await p.waitForTimeout(300);
   ok(await p.evaluate(() => document.querySelectorAll(".mdk-ev").length >= 3), "the Flight recorder lays jobs and episodes on one timeline", await p.evaluate(() => document.querySelectorAll(".mdk-ev").length));
   await p.evaluate(() => MeridianDeck.close());
 
@@ -144,9 +144,9 @@ function fakes() {
 
   /* the tiles a person needs: Find a card (own words), Knowledge tree (with its own search), Apps and pages */
   await p.evaluate(() => MeridianDeck.open()); await p.waitForTimeout(120);
-  ok(await p.evaluate(() => Array.from(document.querySelectorAll(".mdk-tile span")).map(e => e.textContent).join("|") === "Find a card|Knowledge tree|Apps and pages|Running tasks|Flight recorder"), "the tiles: Find a card, Knowledge tree, Apps and pages, Running tasks, Flight recorder",
+  ok(await p.evaluate(() => Array.from(document.querySelectorAll(".mdk-tile span")).map(e => e.textContent).join("|") === "Pulse|Find a card|Knowledge tree|Apps and pages|Running tasks|Flight recorder"), "the tiles: Pulse, Find a card, Knowledge tree, Apps and pages, Running tasks, Flight recorder",
      await p.evaluate(() => Array.from(document.querySelectorAll(".mdk-tile span")).map(e => e.textContent).join("|")));
-  await p.click('.mdk-tile[data-tile="0"]'); await p.waitForTimeout(150);
+  await p.click('.mdk-tile[data-tile="1"]'); await p.waitForTimeout(150);
   await p.fill(".mdk-sheet .mdk-q", "phone has little free ram, run a small local model in termux"); await p.waitForTimeout(250);
   ok(await p.evaluate(() => document.querySelectorAll(".mdk-sheet [data-c]").length > 0 && /Tested, works|Checked against a source|Not reviewed yet/.test(document.querySelector(".mdk-sheet .mdk-list").textContent)), "Find a card: own words find cards, the status in plain words");
   await p.click(".mdk-sheet [data-c]"); await p.waitForTimeout(150);
@@ -167,9 +167,10 @@ function fakes() {
   const lay = await p.evaluate(() => {
     const t = Array.from(document.querySelectorAll(".mdk-tile")).map(e => Math.round(e.getBoundingClientRect().top));
     const secs = Array.from(document.querySelectorAll(".mdk-sec")).map(e => e.textContent);
-    return { oneRow: new Set(t).size === 1, strip: !!document.querySelector(".mdk-chips"), secs, pins: JSON.parse(localStorage.getItem("meridian-deck")).pins.chat };
+    const rows = {}; t.forEach(y => rows[y] = (rows[y] || 0) + 1); const counts = Object.values(rows);
+    return { oneRow: counts.every(c => c === counts[0]), strip: !!document.querySelector(".mdk-chips"), secs, pins: JSON.parse(localStorage.getItem("meridian-deck")).pins.chat };
   });
-  ok(lay.oneRow && !lay.strip && lay.secs.filter(x => x !== "Waiting for you")[0] === "Pinned" && lay.pins.join("|") === "Settings", "one row of tiles, no strip, Pinned first (after Waiting for you); old pins of removed things are dropped", JSON.stringify(lay));
+  ok(lay.oneRow && !lay.strip && lay.secs.filter(x => x !== "Waiting for you")[0] === "Pinned" && lay.pins.join("|") === "Settings", "tiles in a full grid (one row, or 3 by 2; never 4 + 1), no strip, Pinned first (after Waiting for you); old pins of removed things are dropped", JSON.stringify(lay));
   await p.evaluate(() => MeridianDeck.close());
 
   /* Gaming has no knowledge: the same deck, with only what Gaming has */
@@ -179,7 +180,7 @@ function fakes() {
   await g.goto("file://" + path.join(ROOT, "out/assets/www_gaming/index.html")); await g.waitForTimeout(1200);
   await g.click("#mdk-orb"); await g.waitForTimeout(300);
   const gt = await g.evaluate(() => ({ tiles: Array.from(document.querySelectorAll(".mdk-tile span")).map(e => e.textContent).join("|"), ph: document.querySelector(".mdk-sheet .mdk-q").placeholder }));
-  ok(gt.tiles === "Apps and pages|Running tasks|Flight recorder" && !/card/i.test(gt.ph), "Gaming: the same deck, without the knowledge tiles and nothing about cards", JSON.stringify(gt));
+  ok(gt.tiles === "Pulse|Apps and pages|Running tasks|Flight recorder" && !/card/i.test(gt.ph), "Gaming: the same deck, without the knowledge tiles and nothing about cards", JSON.stringify(gt));
   ok(await g.evaluate(() => { meridianBack(); return !document.querySelector(".mdk-veil"); }), "Gaming: Back closes the deck");
 
   ok(!errs.length, "no page errors", errs.slice(0, 3).join(" | "));

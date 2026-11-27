@@ -152,5 +152,12 @@
   "parallel",
   "nullcloud",
   "core"
+ ],
+ "meridian-pulse.js": [
+  "chat",
+  "gaming",
+  "parallel",
+  "nullcloud",
+  "core"
  ]
 }
