@@ -21,6 +21,7 @@ public class LearnExportTest {
         assertFalse("unknown result", LearnExport.trainable("chat", "q", "a", "UNVERIFIED", "", Episodes.UNKNOWN));
         assertFalse("verified but not passed", LearnExport.trainable("chat", "q", "a", "VERIFIED", "", 0.5));
         assertFalse("a weak teacher score", LearnExport.trainable("llm", "q", "a", "INFERRED", "qwen-teacher", 0.5));
+        assertTrue("the owner's words stay on the phone", LearnExport.ownWords("chat") && LearnExport.ownWords("nullcloud") && !LearnExport.ownWords("parallel"));
         assertFalse("an empty reply", LearnExport.trainable("chat", "q", " ", "VERIFIED", "", 1));
         assertFalse("a slot must be a slot name", LearnExport.trainable("../x", "q", "a", "VERIFIED", "", 1));
     }

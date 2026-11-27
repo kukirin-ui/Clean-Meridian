@@ -465,7 +465,7 @@ const DEF = { projects: [], activeProject: "", instructions: "", tone: "", memor
   { id: "p1", title: "Explain like a senior engineer", text: "Explain this step by step like a senior engineer would to a junior. Keep it short and concrete." },
   { id: "p2", title: "Review this code", text: "Review the attached code. List bugs first, then risky parts, then small improvements." },
   { id: "p3", title: "Summarise the files", text: "Summarise every attached file in 3 bullet points each, then tell me what is missing." }
-], skills: {}, drawer: false };
+], skills: {}, drawer: false, online: false };   /* 3.0.00 nothing leaves the phone unless the owner turns it on: online answers are opt-in */
 /* Termux's home folder: models live in ~/models unless the person picks another folder */
 const TERMUX_HOME = "/data/data/com.termux/files/home", TERMUX_MODELS = TERMUX_HOME + "/models";
 let X = (function () { try { return Object.assign({}, DEF, JSON.parse(localStorage.getItem(X_KEY) || "{}")); } catch (e) { return Object.assign({}, DEF); } })();
@@ -852,6 +852,7 @@ function xsheetHtml() {
     '<p class="x-muted">Sent with every message in every chat. Projects can add their own.</p><textarea id="xinst" rows="7" placeholder="For example: answer in Croatian, keep it short, show commands in code blocks.">' + esc(X.instructions || "") + '</textarea>'
     + '<label class="x-muted">Tone</label><select id="xtone"><option value="">Default</option>' + ["Short and direct", "Friendly", "Formal", "Teacher"].map(function (t) { return '<option' + (X.tone === t ? " selected" : "") + '>' + t + '</option>'; }).join("") + '</select>'
     + '<label class="x-toggle"><span><b>Me mode</b><small>Your message is your permission: termux commands in the answer run at once. Deleting, flashing, rebooting and pushes still wait for one tap. Off when web results or files are in the turn.</small></span><input type="checkbox" id="xme"' + (X.me ? " checked" : "") + '></label>'
+    + '<label class="x-toggle"><span><b>Online when local fails</b><small>Off: your messages never leave this phone. On: when no local model can answer, the turn goes to your online seat (said above the answer). Online seats you pick yourself always go online.</small></span><input type="checkbox" id="xonline"' + (X.online ? " checked" : "") + '></label>'
     + (function () {
       const ts = teacherSeats(), n = trainAll().filter(function (r) { return r.teacher; }).length;
       return '<label class="x-toggle"><span><b>Teacher</b><small>' + (ts.length ? "When a Me mode command or file check fails, the online seat tries the same turn; its fix runs the same way, and when it passes, it becomes a training example for that adapter." : "Needs an online seat with a key (Settings › Seats).") + '</small></span><input type="checkbox" id="xteach"' + (X.teacher ? " checked" : "") + (ts.length ? "" : " disabled") + '></label>'
@@ -1130,6 +1131,10 @@ function pickSkills(text, max) {
 /* ---------- web search: Brave (with a key) or DuckDuckGo lite, done by Chat ---------- */
 const WEB_RX = /\b(search|google|look ?up|latest|newest|news|today|tonight|this week|current(ly)?|right now|price|cost of|weather|released?|who is|what happened|20[2-3]\d)\b/i;
 let webOnce = false, webBusy = false;
+/* 3.0.00 privacy: a turn that stays on the phone (a local model) never searches the web by itself. Only the owner's own
+   words ("search", "look up", "google", "pretraži") or Web: on / Online when local fails send anything out. */
+const WEB_ASKED = /\b(search|google|look ?up|on the web|online|internet|pretra[žz]i|potra[žz]i|guglaj|na webu|na internetu)\b/i;
+function webMayLeave(local, text) { return !local || X.web === "on" || !!X.online || webOnce || WEB_ASKED.test(String(text || "")); }
 function webWanted(text) { if (webOnce || X.web === "on") return true; if (X.web === "off") return false; return WEB_RX.test(String(text || "")); }
 /* 2.4.5: with no card, Chat searches for a task or a real question, never for small talk */
 /* OPEN_RX: an opening hi / ok / thanks in front of the real message; GREET_RX (the mesh router's) is a whole-message greeting */
@@ -1446,7 +1451,7 @@ async function gatherContext(text, modelB, hasAtt, tiny, local) {
     if ((String(text).match(/\p{L}{3,}/gu) || []).length <= 4) return { text: ctext, used: ["calculator"], sources: [], recipes: [], web: false, noCard: false, small: false, query: "", engine: "", route: route, mind: [], examples: [] };
   }
   /* research goes to the web only when the router is fairly sure (0.5) or the message asks for the web in words */
-  if (route && route.plan.web === true && route.conf >= 0.5 && X.web !== "off") webOnce = true;
+  if (route && route.plan.web === true && route.conf >= 0.5 && X.web !== "off" && webMayLeave(local, text)) webOnce = true;
   /* 2.4.3: your recipe library first (proven > inbox > APEX method), sized to the model */
   const KN = window.MeridianKnowledge; let kHit = false, kNo = "", cards = 0;
   /* tiny (2.4.5): a small context or a model of 2B or less gets one short card, no skill cards or recipes; 3.0.00: a model of
@@ -1521,7 +1526,7 @@ async function gatherContext(text, modelB, hasAtt, tiny, local) {
   /* 3.0.00: a local model does not search for every question it has no card for (it read pages for minutes); online seats do */
   const autoWeb = !local && noCard && X.web !== "off" && !hasAtt && used.indexOf("dictionary") < 0 && webAsk(text);
   let web = false, query = "", engine = "";
-  if ((webWanted(text) || autoWeb) && vpnOk()) {
+  if ((webWanted(text) || autoWeb) && webMayLeave(local, text) && vpnOk()) {
     webBusy = true; paint(); await new Promise(function (r) { setTimeout(r, 40); });
     const q = webKeywords(text);
     /* a local model gets the results' snippets only (no page reads) */
@@ -3754,7 +3759,7 @@ async function sendMessage() {
     }
     if (meshPick && meshPick.lr && !meshPick.lr.ok) {
       const lr = meshPick.lr;
-      const os0 = rescueSeat(), why0 = (startFail.length ? startFail.join(" and ") + " did not start. " : "") + String(lr.msg).split("\n")[0];
+      const os0 = X.online ? rescueSeat() : null, why0 = (startFail.length ? startFail.join(" and ") + " did not start. " : "") + String(lr.msg).split("\n")[0];
       if (!lr.ok) rescueLog(meshPick.m.name, why0, os0 ? "online " + os0.name : "card");
       if (!lr.ok && os0) { meshPick = null; queue = [os0]; rescueNote = why0; }
       else if (!lr.ok) { live = null; c.messages.push({ role: "assistant", content: rescueCard(text, (startFail.length ? startFail.join(" and ") + " did not start. " : "") + lr.msg), ts: Date.now(), seat: meshPick.m.name, mesh: "Mesh · " + meshPick.why }); c.updated = Date.now(); saveChats(chats); busy = false; turnPayload = null; clearInterval(turnTimer); turnStart = 0; paint(); return; }
@@ -3783,7 +3788,7 @@ async function sendMessage() {
     turnPayload.text = (turnPayload.text ? turnPayload.text + "\n\n" : "") + (rl === "hr" ? "[Reply in Croatian: the user wrote in Croatian.]" : "[Reply in English: the user wrote in English.]");
   }
   /* 2.4.5: without web results the first model may ask for one search with a NEED_WEB line */
-  let needOk = !shownLabel && !ctx.web && X.web !== "off" && !smallTalk(text) && vpnOk();
+  let needOk = !shownLabel && !ctx.web && X.web !== "off" && !smallTalk(text) && webMayLeave(!!meshPick, text) && vpnOk();
   if (needOk) turnPayload.text = (turnPayload.text ? turnPayload.text + "\n\n" : "") + NEED_HINT;
   const escHint = "[If this needs knowledge or reasoning you do not have, reply with only the word ESCALATE.]";
   if (meshPick && meshTune().auto && !X.mesh.lock && meshNext(meshPick.m) && !ctx.small) turnPayload.text = (turnPayload.text ? turnPayload.text + "\n\n" : "") + escHint;
@@ -3862,7 +3867,7 @@ async function sendMessage() {
     /* 3.0.00 the last step of the chain: no local model could answer. An online seat with a key answers (said so above
        the answer); without one, the closest card from the library comes with the reason. The turn never ends empty. */
     if (dead && i === 0 && !heat && !userStop) {
-      const os = rescueSeat();
+      const os = X.online ? rescueSeat() : null;
       rescueLog(meshPick ? meshPick.m.name : "", reply, os ? "online " + os.name : "card");
       if (os) {
         live = { id: "", text: "", status: "Local models could not answer · asking " + os.name + " online…", seat: os.name }; paint();
@@ -4353,7 +4358,7 @@ function bind() {
   // instructions
   on("xtrainexp", function () { trainExport(); });
   on("xinstsave", function () {
-    X.me = !!(($("xme") || {}).checked); X.icm = !!(($("xicm") || {}).checked); X.instructions = ($("xinst") || {}).value || ""; X.tone = ($("xtone") || {}).value || "";
+    X.me = !!(($("xme") || {}).checked); X.online = !!(($("xonline") || {}).checked); X.icm = !!(($("xicm") || {}).checked); X.instructions = ($("xinst") || {}).value || ""; X.tone = ($("xtone") || {}).value || "";
     const te = $("xteach"); if (te && !te.disabled) X.teacher = !!te.checked;
     const ts = $("xteachseat"); if (ts) X.teacherSeat = ts.value || "";
     const tb = $("xteachbg"); if (tb) X.teacherBg = !!tb.checked;

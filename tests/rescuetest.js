@@ -26,7 +26,7 @@ function fakes() {
   const errs = []; p.on("pageerror", e => errs.push(e.message));
   await p.addInitScript({ path: path.join(__dirname, "bridges.js") });
   await p.addInitScript(fakes);
-  await p.addInitScript(chatSeed, { x: { choice: "local", web: "off", mesh: { on: true, models: [model("m2", "Only 2B", 2)] } } });
+  await p.addInitScript(chatSeed, { x: { choice: "local", web: "off", online: true, mesh: { on: true, models: [model("m2", "Only 2B", 2)] } } });
   await p.goto("file://" + path.join(ROOT, "out/assets/www/index.html")); await p.waitForTimeout(900);
   await p.evaluate(() => { window.meshLoad = function () { return Promise.resolve({ ok: false, msg: "llama-server exited (code 1)" }); }; });
   const send = async text => {
@@ -38,6 +38,13 @@ function fakes() {
 
   let r = await send("termux says permission denied on storage, how do I fix it");
   ok(/did not start|exited/.test(r) && /answered online by/.test(r) && /Online answer\./.test(r), "no local model starts, a key is there: the online seat answers and says why", r);
+
+  /* 3.0.00 privacy: a key alone sends nothing; Online when local fails is the owner's switch */
+  const n0 = await p.evaluate(() => __t.reqs.length);
+  await p.evaluate(() => { X.online = false; });
+  r = await send("termux says permission denied on storage, how do I fix it");
+  ok(!/Online answer/.test(r) && await p.evaluate(n => __t.reqs.length === n, n0), "Online when local fails is off: a saved key sends nothing, the library card answers", r);
+  await p.evaluate(() => { X.online = true; });
 
   await p.evaluate(() => { __t.key = false; });
   r = await send("termux says permission denied on storage, how do I fix it");

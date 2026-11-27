@@ -47,9 +47,15 @@ public final class LearnExport {
 
     /** work that may train: verified (a result with evidence), or the teacher's judged answer; failed and unknown never */
     static boolean trainable(JSONObject e) {
-        return e != null && trainable(e.optString("slot", ""), e.optString("prompt", ""), e.optString("reply", ""),
+        return e != null && !ownWords(e.optString("app", "")) && trainable(e.optString("slot", ""), e.optString("prompt", ""), e.optString("reply", ""),
             e.optString("trust", ""), e.optString("teacher", ""), e.optDouble("reward", -1));
     }
+
+    /**
+     * 3.0.00 privacy: the owner's own words stay on the phone. Chat's episodes hold what the owner typed, so they never go
+     * into the export (which ends in a git push); Parallel's and the Sandbox's work (generated code and its proof) does.
+     */
+    static boolean ownWords(String app) { return "chat".equals(app) || "nullcloud".equals(app); }
 
     static boolean trainable(String slot, String prompt, String reply, String trust, String teacher, double reward) {
         if (prompt == null || reply == null || prompt.trim().isEmpty() || reply.trim().isEmpty()) return false;
