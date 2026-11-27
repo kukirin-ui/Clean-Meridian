@@ -103,6 +103,9 @@
   /* ---------- index ---------- */
   var F = [["title", 3], ["problem", 2.2], ["symptoms", 1.5], ["asked", 0.6], ["body", 0.35]];   /* asked (3.0.00): the verified questions a card answers */
   var docs = [], df = {}, avg = {}, byId = {}, shortId = {}, N = 0, built = false;
+  /* 3.0.00: the owner's card edits (meridian-cards.js: corrections, Q&A, moves, hidden cards) change the loaded cards in place;
+     reindex() lets the next search build the index again, so an edit counts at once, not after the next pack build */
+  function reindex() { docs = []; df = {}; avg = {}; byId = {}; shortId = {}; N = 0; built = false; }
   /* the index is built on the first search, not while the app starts */
   function ensure() {
     if (built) return; built = true;
@@ -510,7 +513,7 @@
     return out.slice(0, 8);
   }
   function learnedCards() {
-    try { return (W.MeridianLearn ? W.MeridianLearn.all() : []).map(function (l) { return { id: l.id, kind: "learned", status: "learned", area: "", title: l.title || l.intent || l.id, problem: l.intent || "", body: "# " + (l.title || l.id) + "\n- **Problem:** " + (l.intent || "") + "\n- **Method:** " + (l.method || "") + (l.sources && l.sources.length ? "\n- **Sources:** " + l.sources.join(" ") : "") }; }); } catch (e) { return []; }
+    try { return (W.MeridianLearn ? W.MeridianLearn.all() : []).filter(function (l) { return !l.target; }).map(function (l) { return { id: l.id, kind: "learned", status: "learned", area: "", title: l.title || l.intent || l.id, problem: l.intent || "", body: "# " + (l.title || l.id) + "\n- **Problem:** " + (l.intent || "") + "\n- **Method:** " + (l.method || "") + (l.sources && l.sources.length ? "\n- **Sources:** " + l.sources.join(" ") : "") }; }); } catch (e) { return []; }
   }
   function browse(opt) {
     opt = opt || {};
@@ -604,7 +607,7 @@
     var cb = UI && UI.opt && UI.opt.onClose; UI = null;
     if (cb) try { cb(); } catch (e) {}
   }
-  W.MeridianKnowledge = { search: search, forModel: forModel, forModelAsync: forModelAsync, setVectors: setVectors, setRemoteVectorSearch: setRemoteVectorSearch, vectorSearch: vectorSearch, encodeVectors: encodeVectors, decodeVectors: decodeVectors, agent: agent, turn: turn, prefixFor: prefixFor, sizeFor: sizeFor, family: FAMILY, familyOf: famOf, compact: compact, card: card, isTask: isTask, stats: stats, label: label, route: route,
+  W.MeridianKnowledge = { reindex: reindex, search: search, forModel: forModel, forModelAsync: forModelAsync, setVectors: setVectors, setRemoteVectorSearch: setRemoteVectorSearch, vectorSearch: vectorSearch, encodeVectors: encodeVectors, decodeVectors: decodeVectors, agent: agent, turn: turn, prefixFor: prefixFor, sizeFor: sizeFor, family: FAMILY, familyOf: famOf, compact: compact, card: card, isTask: isTask, stats: stats, label: label, route: route,
     groups: groups, commands: commands, browse: browse, close: close, isOpen: function () { return !!UI; }, helpers: HELPERS, app: APP,
     setApp: function (a) { APP = a || ""; W.MeridianKnowledge.app = APP; W.MeridianKnowledge.prefixSmall = prefixFor(APP); }, version: D.version, prefixApex: D.prefixApex, prefixSmall: prefixFor(APP) };
 })();

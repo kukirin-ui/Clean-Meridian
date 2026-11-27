@@ -248,6 +248,8 @@ window.MeridianLearn = (function () {
         category: card.category || "general", grade: card.grade || "", from: card.from || "model", keys: card.keys || [], fp: fp };
       if (card.tier) c.tier = card.tier;
       if (card.mbd) c.mbd = card.mbd;
+      /* 3.0.00: an owner's edit of a pack card (meridian-cards.js) names the card it changes and how */
+      if (card.target) { c.target = String(card.target).slice(0, 160); c.edit = String(card.edit || "correct").slice(0, 16); }
       list.unshift(c);
     }
     c.uses = c.uses && typeof c.uses === "object" ? c.uses : (c.uses ? { old: Number(c.uses) || 0 } : {});

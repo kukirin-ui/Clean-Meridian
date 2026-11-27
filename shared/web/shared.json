@@ -53,6 +53,11 @@
   "nullcloud",
   "core"
  ],
+ "meridian-cards.js": [
+  "chat",
+  "parallel",
+  "nullcloud"
+ ],
  "meridian-library.js": [
   "chat",
   "parallel",

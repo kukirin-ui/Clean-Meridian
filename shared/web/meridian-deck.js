@@ -10,7 +10,9 @@
    The live 3D graph (MeridianDeck.graph): a force layout in three dimensions, drawn with perspective, turning slowly;
    drag to orbit, pinch or wheel to zoom, tap a node for what it is and what it touches. Views built in:
      Family map        the five apps and their ports (docs/ports.json): tap a port to see every app it reaches (blast radius)
-     Knowledge graph   the One Knowledge Tree and its cards, by status
+     Knowledge tree    the One Knowledge Tree, editable (3.0.00): tap a branch for its cards, a card for what it says and
+                       its trust; Correct, add Q&A, Move, Hide, I tested it, a new card on a branch (meridian-cards.js,
+                       live in every app with the pack). The Command deck's search also finds a card from a few words.
      Evidence          one card and the work that used it on this phone (Core's episodes): passes, failures, trust
      Flight recorder   what the family did, in order: Core's event log, its jobs, its episodes, as one timeline
    Nothing here sends anything anywhere: it reads Core's ports and Mind on this phone. Motion off (Settings, or the system's
@@ -107,7 +109,20 @@
     /* the timeline */
     + '.mdk-tl{position:relative;margin:6px 0 0 8px;padding-left:18px;border-left:2px solid var(--mdk-line)}'
     + '.mdk-ev{position:relative;margin:0 0 12px;animation:mdkin .3s ease-out both}.mdk-ev:before{content:"";position:absolute;left:-25px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--c,var(--mdk));box-shadow:0 0 10px var(--c,var(--mdk))}'
-    + '.mdk-ev small{opacity:.6}';
+    + '.mdk-ev small{opacity:.6}'
+    /* the card editor */
+    + '.mdk-p{margin:2px 4px 8px;line-height:1.45;white-space:pre-wrap}.mdk-was{opacity:.55;text-decoration:line-through;font-size:13px}'
+    + '.mdk-trust{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;border:1px solid color-mix(in srgb,var(--c) 55%,transparent);background:color-mix(in srgb,var(--c) 12%,transparent);font-size:13px}'
+    + '.mdk-trust b{color:var(--c);letter-spacing:.12em;font-size:12px}'
+    + '.mdk-qa{padding:10px 12px;margin:6px 0;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--mdk-line)}.mdk-qa b{display:block;margin-bottom:4px}.mdk-qa small{opacity:.55;word-break:break-all}'
+    + '.mdk-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 4px}'
+    + '.mdk-acts button,.mdk-go{border:1px solid color-mix(in srgb,var(--mdk) 45%,var(--mdk-line));background:color-mix(in srgb,var(--mdk) 14%,transparent);color:inherit;border-radius:14px;padding:12px 10px;font:inherit;font-size:14px;text-align:left}'
+    + '.mdk-go{width:100%;text-align:center;font-weight:600;margin:10px 0 6px;background:linear-gradient(135deg,color-mix(in srgb,var(--mdk) 70%,transparent),color-mix(in srgb,var(--mdk) 30%,transparent))}'
+    + '.mdk-lab{display:block;margin:8px 2px;font-size:12px;letter-spacing:.08em;opacity:.85}.mdk-lab .mdk-q{margin-top:6px;letter-spacing:0;opacity:1}.mdk-form textarea{resize:vertical;min-height:80px}'
+    + '.mdk-err{color:#ff6b81;margin:6px 4px;font-size:13px}'
+    + '.mdk-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2147482700;padding:12px 18px;border-radius:999px;background:var(--mdk-glass);'
+    + '-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid color-mix(in srgb,var(--mdk) 50%,transparent);color:var(--mdk-text);font:14px system-ui,sans-serif;animation:mdkin .25s ease-out;transition:opacity .35s}'
+    + '.mdk-toast.out{opacity:0}';
 
   function style() { if (D.getElementById("mdk-css")) return; var s = el("style"); s.id = "mdk-css"; s.textContent = CSS; (D.head || D.documentElement).appendChild(s); }
 
@@ -244,6 +259,10 @@
     function paint() {
       var v = q.value.trim(), rows = all().map(function (a) { return { a: a, s: score(v, a.label + " " + (a.hint || "")) }; })
         .filter(function (r) { return r.s > 0; }).sort(function (x, y) { return y.s - x.s; }).slice(0, 60);
+      /* 3.0.00: a few words about a card find it (its questions, its answer, what it is also asked as), no exact name needed */
+      if (v.length >= 3 && W.MeridianCards) try {
+        MeridianCards.find(v, 6).forEach(function (c) { rows.push({ a: { label: c.title || c.id, hint: "Card · " + (c.status || ""), c: ST[c.status] || "#9aa4b8", run: function () { cardSheet(c.id); } }, s: 0 }); });
+      } catch (e) { }
       shownRows = rows.map(function (r) { return r.a; }); if (sel >= shownRows.length) sel = 0;
       var last = "";
       list.innerHTML = rows.map(function (r, i) {
@@ -313,6 +332,7 @@
       L.forEach(function (l) { l.s.deg++; l.t.deg++; });
       parts = still() ? [] : L.slice(0, 160).map(function (l) { return { l: l, p: Math.random(), v: 0.004 + Math.random() * 0.006 }; });
       heat = 1; for (var i = 0; i < 220; i++) step();
+      if (opts.fit && N.length) { var R = 1; N.forEach(function (p) { R = Math.max(R, Math.sqrt(p.x * p.x + p.y * p.y + p.z * p.z)); }); zoom = Math.max(0.3, Math.min(2.5, Math.min(Wd || 360, Ht || 640) * 0.44 / R)); }
     }
     function step() {
       var n = N.length, i, j, a, b, dx, dy, dz, d2, f, k = heat;
@@ -339,7 +359,7 @@
       var x = p.x * cy - p.z * sy, z = p.x * sy + p.z * cy, y = p.y * cp - z * sp; z = p.y * sp + z * cp;
       var f = 520 / (520 + z) * zoom; return { x: Wd / 2 + x * f, y: Ht / 2 + y * f, f: f, z: z };
     }
-    var nbr = {};
+    var nbr = {}, nbrN = 0;
     function draw() {
       raf = 0; if (!D.body.contains(cv)) return;
       if (heat > 0.03) step();
@@ -365,7 +385,7 @@
         ctx.globalAlpha = dim ? 0.18 : Math.max(0.35, Math.min(1, p.f));
         if (!dim && (n === pick || r > 6)) { ctx.shadowColor = n.color; ctx.shadowBlur = n === pick ? 24 : 10; }
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 6.283); ctx.fill(); ctx.shadowBlur = 0;
-        if (!dim && (n === pick || nbr[n.id] || r > 7.5 || N.length < 40)) {
+        if (!dim && (n === pick || (nbr[n.id] && (!n.raw.quiet || nbrN <= 12)) || (!n.raw.quiet && (r > 7.5 || N.length < 40)))) {
           ctx.globalAlpha = n === pick ? 1 : 0.8; ctx.fillStyle = "#eef2f7"; ctx.font = (n === pick ? "600 13px" : "11px") + " system-ui,sans-serif";
           ctx.fillText(String(n.label).slice(0, 34), p.x + r + 4, p.y + 4);
         }
@@ -377,6 +397,7 @@
     function select(n) {
       pick = n; nbr = {};
       if (n) L.forEach(function (l) { if (l.s === n) nbr[l.t.id] = 1; if (l.t === n) nbr[l.s.id] = 1; });
+      nbrN = Object.keys(nbr).length;
       if (opts.onPick) opts.onPick(n ? n.raw : null, n ? Object.keys(nbr).map(function (k) { return byId[k].raw; }) : []);
       kick();
     }
@@ -411,19 +432,20 @@
   function view(title, data, opts) {
     style(); opts = opts || {};
     var v = el("div", "mdk-gv"); v.setAttribute("role", "dialog"); v.setAttribute("aria-label", title);
-    v.innerHTML = '<div class="top"><b>' + esc(title) + '</b><button type="button" class="mdk-x" style="color:#eef2f7">Close</button></div><div class="legend">' + (opts.legend || []).map(function (g) { return '<span style="background:' + g[1] + '"></span>' + esc(g[0]); }).join("<br>") + '</div><div class="info"></div>';
+    v.innerHTML = '<div class="top"><b>' + esc(title) + '</b>' + (opts.buttons || []).map(function (x, i) { return '<button type="button" class="mdk-x" style="color:#eef2f7" data-vb="' + i + '">' + esc(x.label) + '</button>'; }).join("") + '<button type="button" class="mdk-x" style="color:#eef2f7">Close</button></div><div class="legend">' + (opts.legend || []).map(function (g) { return '<span style="background:' + g[1] + '"></span>' + esc(g[0]); }).join("<br>") + '</div><div class="info"></div>';
     D.body.appendChild(v);
     var info = v.querySelector(".info");
     function shut() { v.remove(); D.removeEventListener("keydown", k2, true); }
     v._mdkClose = shut;
-    v.querySelector(".mdk-x").onclick = shut;
+    v.querySelector(".mdk-x:not([data-vb])").onclick = shut;
+    v.querySelector(".top").addEventListener("click", function (e) { var x = e.target.closest("[data-vb]"); if (x) opts.buttons[+x.getAttribute("data-vb")].run(); });
     function k2(e) { if (e.key === "Escape") { e.preventDefault(); shut(); } }
     D.addEventListener("keydown", k2, true);
-    var g = graph(v, data, { onPick: function (n, near) {
+    var g = graph(v, data, { fit: !!opts.fit, onPick: function (n, near) {
       if (!n) { info.classList.remove("on"); return; }
       info.innerHTML = '<b style="color:' + esc(n.color || "#fff") + '">' + esc(n.label || n.id) + '</b><div style="opacity:.8;margin-top:4px;white-space:pre-wrap">' + esc(n.info || "") + '</div>'
         + (near.length ? '<div style="opacity:.6;margin-top:8px;font-size:12px">Touches ' + near.length + ': ' + esc(near.slice(0, 12).map(function (x) { return x.label || x.id; }).join(" · ")) + (near.length > 12 ? " …" : "") + '</div>' : "")
-        + (opts.onOpen ? '<button type="button" class="mdk-chip" style="margin-top:10px;color:#eef2f7" data-open>Open</button>' : "");
+        + (opts.onOpen ? '<button type="button" class="mdk-chip" style="margin-top:10px;color:#eef2f7" data-open>' + esc(opts.openLabel ? opts.openLabel(n) : "Open") + '</button>' : "");
       var b = info.querySelector("[data-open]"); if (b) b.onclick = function () { opts.onOpen(n); };
       info.classList.add("on");
     } });
@@ -449,20 +471,135 @@
   var ST = { proven: "#3ddc97", verified: "#5ab8ff", inbox: "#ffcf4d", method: "#b48cff", learned: "#ff7a59" };
   function cards() { var K = W.MERIDIAN_KNOWLEDGE_DATA; return K && Array.isArray(K.cards) ? K.cards : []; }
   function branchOf(c) { var m = String(c.body || "").match(/\*\*Branch:\*\*\s*([0-9]+\.[0-9]+)\s*([^\n]*)/); return m ? { id: m[1], name: m[1] + " " + m[2].trim() } : null; }
-  function knowledgeMap() {
-    var cs = cards(), nodes = [], links = [], br = {}, tops = {};
-    var pickC = cs.filter(function (c) { return c.status !== "verified"; }).concat(cs.filter(function (c) { return c.status === "verified"; }).slice(0, 120)).slice(0, 420);
-    pickC.forEach(function (c) {
-      var b = branchOf(c); if (!b) return;
-      var top = b.id.split(".")[0];
-      if (!tops[top]) { tops[top] = 1; nodes.push({ id: "t:" + top, label: "Branch " + top, color: "#eef2f7", size: 11, info: "Top branch " + top + " of the One Knowledge Tree" }); }
-      if (!br[b.id]) { br[b.id] = 1; nodes.push({ id: "b:" + b.id, label: b.name, color: "#9fb4ff", size: 7, info: b.name }); links.push({ source: "t:" + top, target: "b:" + b.id }); }
-      nodes.push({ id: "c:" + c.id, label: c.title || c.id, color: ST[c.status] || "#9aa4b8", size: 3.2, info: (c.status || "") + " · " + (c.problem || "").slice(0, 300), card: c.id });
-      links.push({ source: "b:" + b.id, target: "c:" + c.id });
+  /* 3.0.00: the Knowledge tree, live and editable. The tree's top branches and their branches float in 3D; tap a branch and
+     its cards come out around it; tap a card for what it says, its trust, its questions, and what you can do with it.
+     Everything you change goes through MeridianCards and counts at once, here and in every app with the pack. */
+  function knowledgeMap(focusBranch) {
+    var C = W.MeridianCards;
+    if (!C || !cards().length) {
+      var body = el("div", "mdk-list", '<p style="opacity:.75;margin:14px 4px">The knowledge pack lives in Chat, Parallel and NullCloud. Open the tree there; every change you make shows in all of them.</p>'
+        + '<button type="button" class="mdk-chip" data-go="chat">Open Chat</button>');
+      body.onclick = function (e) { if (e.target.closest("[data-go]")) { close(); openApp(byApp("chat")); } };
+      return sheet("Knowledge tree", body);
+    }
+    var open = {}; if (focusBranch) open[focusBranch] = 1;
+    function data() {
+      var nodes = [], links = [], tops = {};
+      C.branches().forEach(function (b) {
+        if (!tops[b.top]) { tops[b.top] = 1; nodes.push({ id: "t:" + b.top, label: "Branch " + b.top, color: "#eef2f7", size: 12, info: "Top branch " + b.top + " of the One Knowledge Tree" }); }
+        nodes.push({ id: "b:" + b.id, label: b.name, color: open[b.id] ? ME.c : "#9fb4ff", size: 6 + Math.min(6, Math.sqrt(b.cards)), info: b.cards + " cards · tap Show cards", branch: b.id, quiet: true });
+        links.push({ source: "t:" + b.top, target: "b:" + b.id });
+      });
+      /* an open branch shows its 40 most telling cards around it (yours first, then proven, verified, the rest); a big branch
+         (802 cards in 5.6) is read in full from its list, so the graph stays something you can touch */
+      var RANK = { proven: 0, verified: 1, inbox: 2, method: 3 }, per = {};
+      C.cards().filter(function (c) { var b = C.branchOf(c); return b && open[b.id]; })
+        .sort(function (x, y) { return (y.edited ? 1 : 0) - (x.edited ? 1 : 0) || (RANK[x.status] == null ? 9 : RANK[x.status]) - (RANK[y.status] == null ? 9 : RANK[y.status]); })
+        .forEach(function (c) {
+        var b = C.branchOf(c); per[b.id] = (per[b.id] || 0) + 1; if (per[b.id] > 40) return;
+        nodes.push({ id: "c:" + c.id, label: (c.edited ? "✎ " : "") + (c.title || c.id), color: ST[c.status] || "#9aa4b8", size: 3.4, info: (c.status || "") + " · " + C.question(c).slice(0, 240), card: c.id, quiet: true });
+        links.push({ source: "b:" + b.id, target: "c:" + c.id });
+      });
+      nodes.forEach(function (n) { if (n.branch && per[n.branch] > 40) n.info = per[n.branch] + " cards · the 40 most telling are shown · the list has them all"; });
+      return { nodes: nodes, links: links };
+    }
+    var v = view("Knowledge tree", data(), {
+      fit: true,
+      buttons: [{ label: "Branches", run: branchList }, { label: "Find", run: function () { open0(); } }],
+      legend: [["proven", ST.proven], ["verified", ST.verified], ["inbox", ST.inbox], ["method", ST.method]],
+      openLabel: function (n) { return n.card ? "Open card" : n.branch ? (open[n.branch] ? "Branch · cards and + new" : "Show cards") : "Open"; },
+      onOpen: function (n) {
+        if (n.card) return cardSheet(n.card);
+        if (!n.branch) return;
+        if (!open[n.branch]) { open[n.branch] = 1; v.graph.setData(data()); v.graph.select("b:" + n.branch); return; }
+        branchSheet(n.branch);
+      }
     });
-    if (!nodes.length) nodes.push({ id: "none", label: "The knowledge pack is not in this app", color: "#8a93a6", size: 5 });
-    return view("Knowledge graph · " + pickC.length + " of " + cs.length + " cards", { nodes: nodes, links: links },
-      { legend: [["proven", ST.proven], ["verified", ST.verified], ["inbox", ST.inbox], ["method", ST.method]], onOpen: function (n) { if (n.card) evidence(n.card); } });
+    C.on(function () { if (D.body.contains(v.el)) v.graph.setData(data()); });
+    if (focusBranch) v.graph.select("b:" + focusBranch);
+    return v;
+  }
+  function open0() { open(); var q = D.querySelector(".mdk-veil .mdk-q"); if (q) { q.placeholder = "Describe the card in your own words…"; q.focus(); } }
+  /* every branch as a list: the quick way in when you know where you are going */
+  function branchList() {
+    var C = W.MeridianCards; if (!C) return null;
+    var body = el("div", "mdk-list", C.branches().map(function (b) {
+      return '<div class="mdk-row" role="button" tabindex="0" data-b="' + esc(b.id) + '"><span class="mdk-ic" style="background:#4b5d8f">' + esc(b.top) + '</span><span class="mdk-t">' + esc(b.name) + '<small>' + b.cards + ' cards</small></span></div>';
+    }).join(""));
+    var sh = sheet("Branches · " + C.branches().length, body);
+    body.onclick = function (e) { var r = e.target.closest("[data-b]"); if (r) branchSheet(r.getAttribute("data-b")); };
+    return sh;
+  }
+  function toast(t) {
+    var e = el("div", "mdk-toast", esc(t)); D.documentElement.appendChild(e);
+    setTimeout(function () { e.classList.add("out"); setTimeout(function () { e.remove(); }, 400); }, 1800);
+  }
+  /* one form for every edit: the first row says it, the second takes a source link */
+  function form(title, rows, onSave) {
+    var body = el("div", "", '<div class="mdk-list mdk-form">' + rows.map(function (r, i) {
+      return '<label class="mdk-lab">' + esc(r.label) + (r.textarea ? '<textarea class="mdk-q mdk-in" data-k="' + i + '" rows="' + (r.rows || 3) + '" placeholder="' + esc(r.ph || "") + '">' + esc(r.value || "") + '</textarea>'
+        : '<input class="mdk-q mdk-in" data-k="' + i + '" type="' + (r.type || "text") + '" placeholder="' + esc(r.ph || "") + '" value="' + esc(r.value || "") + '">') + '</label>';
+    }).join("") + '<p class="mdk-err" hidden></p><button type="button" class="mdk-go">Save</button></div>');
+    var sh = sheet(title, body), err = body.querySelector(".mdk-err");
+    body.querySelector(".mdk-go").onclick = function () {
+      var vals = [].map.call(body.querySelectorAll(".mdk-in"), function (x) { return x.value; });
+      var r = onSave(vals) || {};
+      if (!r.ok) { err.textContent = r.why || "Not saved"; err.hidden = false; vibe(30); return; }
+      vibe(); toast(r.merged ? "Saved · joined the same edit you made before" : "Saved · it counts now, in every app");
+      if (r.then) r.then(); else close();
+    };
+    var f = body.querySelector(".mdk-in"); if (f) setTimeout(function () { try { f.focus(); } catch (e) { } }, 80);
+    return sh;
+  }
+  function cardSheet(id) {
+    var C = W.MeridianCards, c = C && C.card(id); if (!c) return null;
+    var tr = C.trustOf(id) || { level: "", why: [] }, b = C.branchOf(c), hidden = C.hidden().some(function (x) { return x.id === id; });
+    var ans = C.field(c.body, "Answer") || c.problem || "", was = C.field(c.body, "Was");
+    var qa = (c.qa || []).map(function (x) { return '<div class="mdk-qa"><b>' + esc(x.q) + '</b><div>' + esc(x.a) + '</div>' + (x.src ? '<small>' + esc(x.src) + '</small>' : '') + '</div>'; }).join("");
+    var body = el("div", "", '<div class="mdk-list">'
+      + '<div class="mdk-trust" style="--c:' + (ST[String(tr.level).toLowerCase()] || "#9aa4b8") + '"><b>' + esc(tr.level) + '</b>' + esc(tr.why.join(" · ")) + '</div>'
+      + '<div class="mdk-sec">Question</div><p class="mdk-p">' + esc(C.question(c)) + '</p>'
+      + '<div class="mdk-sec">Answer</div><p class="mdk-p">' + esc(ans) + '</p>' + (was ? '<p class="mdk-p mdk-was">Was: ' + esc(was) + '</p>' : '')
+      + '<div class="mdk-sec">' + (c.qa || []).length + ' questions and answers</div>' + (qa || '<p class="mdk-p" style="opacity:.6">None yet: add the first.</p>')
+      + '<div class="mdk-sec">' + esc(b ? b.name : "No branch") + '</div>'
+      + '<div class="mdk-acts">'
+      + '<button type="button" data-a="correct">✎ Correct</button><button type="button" data-a="qa">＋ Q&amp;A</button>'
+      + '<button type="button" data-a="tested">✓ I tested it</button><button type="button" data-a="move">⇄ Move</button>'
+      + '<button type="button" data-a="evidence">◎ Evidence</button><button type="button" data-a="' + (hidden ? "unhide" : "hide") + '">' + (hidden ? "↺ Show again" : "⊘ Hide") + '</button>'
+      + '</div></div>');
+    var sh = sheet((c.edited ? "✎ " : "") + (c.title || c.id), body);
+    body.onclick = function (e) {
+      var a = e.target.closest("[data-a]"); if (!a) return; a = a.getAttribute("data-a");
+      if (a === "correct") form("Correct · " + (c.title || c.id), [{ label: "What is wrong, or what is right", textarea: true, rows: 4, ph: "In your own words" }, { label: "Source link (optional)", type: "url", ph: "https://…" }],
+        function (v) { var r = C.correct(id, v[0], v[1]); r.then = function () { cardSheet(id); }; return r; });
+      else if (a === "qa") form("Add Q&A · " + (c.title || c.id), [{ label: "Question", ph: "How would someone ask it?" }, { label: "Answer", textarea: true, rows: 3 }, { label: "Source link (optional)", type: "url", ph: "https://…" }],
+        function (v) { var r = C.addQA(id, v[0], v[1], v[2]); r.then = function () { cardSheet(id); }; return r; });
+      else if (a === "move") {
+        var lb = el("div", "mdk-list", C.branches().map(function (x) { return '<div class="mdk-row" role="button" tabindex="0" data-b="' + esc(x.id) + '"><span class="mdk-t">' + esc(x.name) + '<small>' + x.cards + ' cards</small></span></div>'; }).join(""));
+        sheet("Move to a branch", lb);
+        lb.onclick = function (e2) { var r = e2.target.closest("[data-b]"); if (!r) return; var res = C.move(id, r.getAttribute("data-b")); if (res.ok) { toast("Moved · it counts now"); cardSheet(id); } };
+      }
+      else if (a === "tested") { var r = C.tested(id); if (r.ok) { vibe(); toast("PROVEN · tested by you"); cardSheet(id); } }
+      else if (a === "hide") { if (W.confirm && !W.confirm("Hide this card everywhere? You can show it again from its branch.")) return; var r2 = C.hide(id); if (r2.ok) { toast("Hidden · Show again from its branch"); close(); } }
+      else if (a === "unhide") { C.unhide(id); toast("Shown again"); cardSheet(id); }
+      else if (a === "evidence") { close(); evidence(id); }
+    };
+    return sh;
+  }
+  function branchSheet(bid) {
+    var C = W.MeridianCards; if (!C) return null;
+    var b = C.branches().filter(function (x) { return x.id === bid; })[0]; if (!b) return null;
+    var cs = C.cards().filter(function (c) { var x = C.branchOf(c); return x && x.id === bid; }), hid = C.hidden().filter(function (c) { var x = C.branchOf(c); return x && x.id === bid; });
+    function row(c, h) { return '<div class="mdk-row" role="button" tabindex="0" data-c="' + esc(c.id) + '"><span class="mdk-ic" style="background:' + (ST[c.status] || "#9aa4b8") + '">' + (h ? "⊘" : c.edited ? "✎" : esc(String(c.status || "?").charAt(0).toUpperCase())) + '</span><span class="mdk-t">' + esc(c.title || c.id) + '<small>' + esc((h ? "hidden · " : "") + (c.status || "") + " · " + (c.qa || []).length + " Q&A") + '</small></span></div>'; }
+    var body = el("div", "mdk-list", '<button type="button" class="mdk-go" data-new>＋ New card on this branch</button>'
+      + cs.map(function (c) { return row(c, false); }).join("") + (hid.length ? '<div class="mdk-sec">Hidden</div>' + hid.map(function (c) { return row(c, true); }).join("") : ""));
+    var sh = sheet(b.name + " · " + cs.length, body);
+    body.onclick = function (e) {
+      if (e.target.closest("[data-new]")) return form("New card · " + b.name, [{ label: "Title, or the question it answers" }, { label: "Answer", textarea: true, rows: 4 }, { label: "Source link (optional)", type: "url", ph: "https://…" }],
+        function (v) { var r = C.add(bid, v[0], v[1], v[2]); r.then = function () { branchSheet(bid); }; return r; });
+      var r = e.target.closest("[data-c]"); if (r) cardSheet(r.getAttribute("data-c"));
+    };
+    return sh;
   }
   /* the evidence behind one card: the work on this phone that used it (Core's episodes), how each ended, and its trust */
   function evidence(cardId) {
@@ -497,7 +634,7 @@
     return sheet("Flight recorder · " + ev.length + " steps", body);
   }
   addView("Family map", familyMap);
-  addView("Knowledge graph", knowledgeMap);
+  addView("Knowledge tree", function () { return knowledgeMap(); });
   addView("Flight recorder", recorder);
 
   /* ---------------------------------------------------------------- Android Back */
@@ -531,5 +668,5 @@
   }
   if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", start); else start();
 
-  W.MeridianDeck = { open: open, tray: tray, close: close, back: back, graph: graph, view: view, addView: addView, addAction: addAction, evidence: evidence, jobs: jobs, discover: discover };
+  W.MeridianDeck = { open: open, tray: tray, close: close, back: back, card: cardSheet, branch: branchSheet, tree: knowledgeMap, graph: graph, view: view, addView: addView, addAction: addAction, evidence: evidence, jobs: jobs, discover: discover };
 })(window);

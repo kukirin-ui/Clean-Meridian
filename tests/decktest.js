@@ -1,5 +1,5 @@
 /* meridian-deck.js (3.0.00) in a real page: the orb, the Command deck (search, press, pin), the Task tray across the family,
-   and the live 3D views (Family map, Knowledge graph, Evidence, Flight recorder). Nothing leaves the page.
+   and the live 3D views (Family map, Knowledge tree, Evidence, Flight recorder). Nothing leaves the page.
    node tests/decktest.js */
 const path = require("path");
 const { chromium } = require("playwright");
@@ -39,9 +39,9 @@ function fakes() {
   ok(n >= 5, "it lists this screen's actions, the views and the other apps", n);
   ok(await p.evaluate(() => !Array.from(document.querySelectorAll(".mdk-row .mdk-t")).some(e => /^(delete|remove|wipe|send)\b/i.test(e.textContent))), "nothing that cannot be undone is offered");
   await p.fill(".mdk-q", "knowledge"); await p.waitForTimeout(150);
-  ok(await p.evaluate(() => /Knowledge graph/.test(document.querySelector(".mdk-row").textContent)), "search finds the Knowledge graph first");
+  ok(await p.evaluate(() => /Knowledge tree/.test(document.querySelector(".mdk-row").textContent)), "search finds the Knowledge tree first");
   await p.click(".mdk-row .mdk-pin"); await p.waitForTimeout(100);
-  ok(await p.evaluate(() => (JSON.parse(localStorage.getItem("meridian-deck")).pins.chat || []).indexOf("Knowledge graph") >= 0), "a star pins it as a shortcut");
+  ok(await p.evaluate(() => (JSON.parse(localStorage.getItem("meridian-deck")).pins.chat || []).indexOf("Knowledge tree") >= 0), "a star pins it as a shortcut");
   await p.fill(".mdk-q", "parallel"); await p.waitForTimeout(100); await p.keyboard.press("Enter"); await p.waitForTimeout(100);
   ok(await p.evaluate(() => __opened.indexOf("com.meridian.parallel") >= 0), "Enter opens Parallel through Core's bridge");
 
@@ -85,6 +85,30 @@ function fakes() {
   ok(await p.evaluate(() => { meridianBack(); return !document.querySelector(".mdk-veil") && !!document.getElementById("mdk-orb"); }), "after Back the orb is there and opens the deck again");
   await p.click("#mdk-orb"); await p.waitForTimeout(250);
   ok(await p.evaluate(() => /Command deck/.test((document.querySelector(".mdk-sheet") || {}).textContent || "")), "a tap on the orb after Back opens the Command deck itself");
+  await p.evaluate(() => MeridianDeck.close());
+
+  /* 3.0.00 the Knowledge tree editor: find a card from a few words, correct it, add Q&A; it counts at once */
+  await p.evaluate(() => MeridianDeck.open()); await p.fill(".mdk-q", "big moe model does not fit my small gpu"); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => Array.from(document.querySelectorAll(".mdk-row small")).some(e => /^Card · /.test(e.textContent))), "a few words about a card find it in the Command deck");
+  await p.evaluate(() => MeridianDeck.close());
+  await p.evaluate(() => MeridianDeck.tree()); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => /Knowledge tree/.test(document.querySelector(".mdk-gv .top b").textContent)), "the Knowledge tree opens as a live view");
+  await p.evaluate(() => meridianBack());
+  const cid = "r1-big-moe-model-on-a-small-gpu-llama-cpp";
+  await p.evaluate(id => MeridianDeck.card(id), cid); await p.waitForTimeout(150);
+  ok(await p.evaluate(() => document.querySelectorAll(".mdk-acts button").length === 6), "a card shows Correct, Q&A, I tested it, Move, Evidence, Hide");
+  await p.click('.mdk-acts [data-a="correct"]'); await p.waitForTimeout(120);
+  await p.fill(".mdk-form textarea", "x"); await p.click(".mdk-go"); await p.waitForTimeout(80);
+  ok(await p.evaluate(() => !document.querySelector(".mdk-err").hidden), "an empty correction is refused with the reason");
+  await p.fill(".mdk-form textarea", "Lower --n-cpu-moe step by step; puffinmark"); await p.fill('.mdk-form input[type=url]', "https://github.com/ggml-org/llama.cpp/pull/15077");
+  await p.click(".mdk-go"); await p.waitForTimeout(250);
+  ok(await p.evaluate(id => /puffinmark/.test(MeridianCards.card(id).body) && MeridianKnowledge.search("lower n-cpu-moe step by step puffinmark").some(h => h.card.id === id), cid), "the correction counts at once in the card and in search");
+  ok(await p.evaluate(() => /Was:/.test(document.querySelector(".mdk-sheet").textContent) && /SOURCE|INBOX|PROVEN|VERIFIED/.test(document.querySelector(".mdk-trust").textContent)), "the card shows the old answer as Was, and its trust");
+  await p.click('.mdk-acts [data-a="qa"]'); await p.waitForTimeout(100);
+  await p.fill('.mdk-form input[data-k="0"]', "How far should I lower n-cpu-moe?"); await p.fill(".mdk-form textarea", "Until VRAM is nearly full."); await p.click(".mdk-go"); await p.waitForTimeout(200);
+  ok(await p.evaluate(id => MeridianCards.card(id).qa.some(x => x.by === "owner"), cid), "a new Q&A is on the card");
+  await p.click('.mdk-acts [data-a="tested"]'); await p.waitForTimeout(150);
+  ok(await p.evaluate(id => MeridianCards.card(id).status === "proven" && /PROVEN/.test(document.querySelector(".mdk-trust").textContent), cid), "I tested it makes the card PROVEN");
   await p.evaluate(() => MeridianDeck.close());
 
   ok(!errs.length, "no page errors", errs.slice(0, 3).join(" | "));
