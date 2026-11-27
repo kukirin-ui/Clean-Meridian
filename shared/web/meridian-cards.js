@@ -279,7 +279,6 @@
     try { W.addEventListener("meridian-pack", function () { ORIG = {}; HIDDEN = {}; lastSig = ""; apply(true); }); } catch (e) { }
     /* another app (or Core's sync) changed the learned library: the cards follow within a few seconds */
     setInterval(function () { if (!W.document || !W.document.hidden) apply(false); }, 4000);
-    try { if (W.MeridianBus && W.MeridianBus.subscribe) W.MeridianBus.subscribe("learned.c", function () { apply(false); }); } catch (e) { }
     try { if (W.MeridianMind && MeridianMind.onChange) MeridianMind.onChange(function () { apply(false); }); } catch (e) { }
   }
   if (W.document && W.document.readyState === "loading") W.document.addEventListener("DOMContentLoaded", start); else start();
