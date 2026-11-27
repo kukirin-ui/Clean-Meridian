@@ -15,7 +15,7 @@ ok(/DATA \+ total > SIZE/.test(mirror),'writer checks capacity before modifying 
 ok(/SharedMemory m = r\.readParcelable/.test(reader)&&/mapReadOnly\(\)/.test(reader),'clients receive/map mirror read-only');
 ok(/off < 528/.test(reader)&&/\(long\) off \+ \(long\) len > mirrorBuf\.capacity\(\)/.test(reader),'reader validates data region and overflow-safe bounds');
 ok(/mirrorBuf\.capacity\(\) < 528/.test(reader)&&/mirrorBuf\.getInt\(0\) != 0x4D524433/.test(reader),'reader rejects invalid header and undersized region');
-ok(/n < 0 \|\| n > SECTIONS\.length/.test(reader)&&/seen\[id\]/.test(reader),'reader bounds table and rejects duplicate section IDs');
+ok(/n < 0 \|\| n > TABLE/.test(reader)&&/seen\[id\]/.test(reader)&&/id >= SECTIONS\.length\) continue/.test(reader),'reader bounds the 16-entry table, rejects duplicate section IDs, skips sections it does not know yet');
 ok(/CRC32/.test(reader)&&/c\.getValue\(\) == crc/.test(reader),'reader verifies CRC before returning section');
 ok(/s1 & 1/.test(reader)&&/mirrorBuf\.getInt\(4\) == s1/.test(reader),'reader retries around concurrent writer via sequence lock');
 // Deterministic concurrency/consistency model for the published seqlock+CRC protocol (simulation, not Android mmap test).

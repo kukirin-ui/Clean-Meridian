@@ -125,6 +125,9 @@ public final class Data {
 
     /* 3.0.00: "pack" is the knowledge pack (in Core only); appended, never renumbered (Core's Mirror.SECTIONS) */
     private static final String[] SECTIONS = { "cards", "fixes", "lessons", "learned", "docs", "arms", "trust", "care", "pack" };
+    /* the table holds 16 entries (Core's Mirror.TABLE). A section this app does not know yet (a newer Core appended it) is
+       skipped, not a reason to read nothing: an older app keeps working with a newer Core */
+    private static final int TABLE = 16;
 
     /**
      * The hall of mirrors' table: {"version": v, "sections": {"cards": 3, "fixes": 7, ...}} (each section's own version), read
@@ -144,13 +147,14 @@ public final class Data {
                 fence();
                 if (mirrorBuf.capacity() < 528 || mirrorBuf.getInt(0) != 0x4D524433) return "";
                 int version = mirrorBuf.getInt(8), n = mirrorBuf.getInt(12);
-                if (version < 0 || n < 0 || n > SECTIONS.length) return "";
+                if (version < 0 || n < 0 || n > TABLE) return "";
                 StringBuilder b = new StringBuilder("{\"version\":").append(version).append(",\"sections\":{");
-                boolean[] seen = new boolean[SECTIONS.length];
+                boolean[] seen = new boolean[TABLE];
                 for (int i = 0; i < n; i++) {
                     int e = 16 + i * 32, id = mirrorBuf.getInt(e), sv = mirrorBuf.getInt(e + 12);
-                    if (id < 0 || id >= SECTIONS.length || seen[id] || sv < 0) return "";
+                    if (id < 0 || id >= TABLE || seen[id] || sv < 0) return "";
                     seen[id] = true;
+                    if (id >= SECTIONS.length) continue;
                     if (b.charAt(b.length() - 1) != '{') b.append(',');
                     b.append('"').append(SECTIONS[id]).append("\":").append(sv);
                 }
@@ -172,13 +176,13 @@ public final class Data {
                 fence();
                 if (mirrorBuf.capacity() < 528 || mirrorBuf.getInt(0) != 0x4D524433) return "";
                 int n = mirrorBuf.getInt(12), off = -1, len = 0, crc = 0;
-                if (n < 0 || n > SECTIONS.length || mirrorBuf.getInt(8) < 0) return "";
-                boolean[] seen = new boolean[SECTIONS.length];
+                if (n < 0 || n > TABLE || mirrorBuf.getInt(8) < 0) return "";
+                boolean[] seen = new boolean[TABLE];
                 for (int i = 0; i < n; i++) {
                     int e = 16 + i * 32, id = mirrorBuf.getInt(e), o = mirrorBuf.getInt(e + 4), l = mirrorBuf.getInt(e + 8), sv = mirrorBuf.getInt(e + 12);
-                    if (id < 0 || id >= SECTIONS.length || seen[id] || sv < 0 || o < 528 || l < 0 || (long) o + (long) l > mirrorBuf.capacity()) return "";
+                    if (id < 0 || id >= TABLE || seen[id] || sv < 0 || o < 528 || l < 0 || (long) o + (long) l > mirrorBuf.capacity()) return "";
                     seen[id] = true;
-                    if (SECTIONS[id].equals(name)) { off = o; len = l; crc = mirrorBuf.getInt(e + 16); }
+                    if (id < SECTIONS.length && SECTIONS[id].equals(name)) { off = o; len = l; crc = mirrorBuf.getInt(e + 16); }
                 }
                 if (off < 528 || len < 0 || (long) off + (long) len > mirrorBuf.capacity()) return "";
                 byte[] p = new byte[len];

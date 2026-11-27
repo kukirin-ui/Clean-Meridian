@@ -105,7 +105,7 @@ public final class LearnDaily extends JobService {
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CH) : new Notification.Builder(c);
         b.setSmallIcon(app.meridian.core.R.drawable.ic_stat_meridian)
             .setContentTitle(n == 1 ? "1 pair of learned cards looks alike" : n + " pairs of learned cards look alike")
-            .setContentText("Open Core to merge them or keep both. Nothing changes until you choose.")
+            .setContentText("Merge them or keep both: Command deck, Waiting for you (in any Meridian app). Nothing changes until you choose.")
             .setContentIntent(pi).setAutoCancel(true);
         try { nm.notify(JOB, b.build()); } catch (Throwable t) { }
     }
