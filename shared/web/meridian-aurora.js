@@ -370,7 +370,12 @@
       + "Answer in two or three short sentences, plainly, in the language of the question. Say what to tap when it helps. Never invent features. "
       + "Screen now: " + NAMES[APP] + (sc.page ? " > " + sc.page : "") + (sc.title ? "; title: " + sc.title : "") + (sc.words ? "; it says: " + sc.words : "") + ". "
       + "Controls on screen: " + sc.controls.slice(0, 15).join(", ") + ". " + (name() ? "The user's name is " + name() + ". " : "")
-      + (hit ? "A card from the family's knowledge that may answer it: " + hit.card.title + ". " + String(hit.card.body || "").slice(0, 900) : "");
+      + cardsFor(q, hit);
+    /* the knowledge tree's own selection for a 4B model: up to 2 whole cards, each with its status (proven, tested, unchecked) */
+    function cardsFor(q, hit) {
+      try { var f = W.MeridianKnowledge && MeridianKnowledge.forModel ? MeridianKnowledge.forModel(q, 4, { app: APP }) : null; if (f && f.text && !f.noCard) return "Cards from the family's knowledge, with their status (trust proven and tested ones; an unchecked one is a guess): " + String(f.text).slice(0, 2400); } catch (e) { }
+      return hit ? "A card from the family's knowledge that may answer it: " + hit.card.title + ". " + String(hit.card.body || "").slice(0, 900) : "";
+    }
     var msgs = [{ role: "system", content: sys }].concat(history.slice(-6).map(function (h) { return { role: h.r === "aurora" ? "assistant" : "user", content: h.t }; }));
     if (!msgs.length || msgs[msgs.length - 1].content !== q) msgs.push({ role: "user", content: q });
     var id = "aurora-" + Date.now();
