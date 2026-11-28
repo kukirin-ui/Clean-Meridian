@@ -82,7 +82,7 @@ public class WorkService extends Service {
     public void onCreate() { super.onCreate(); self = this; }
 
     @Override
-    public void onDestroy() { if (watchThread != null) watchThread.quitSafely(); self = null; super.onDestroy(); }
+    public void onDestroy() { if (watchThread != null) watchThread.quitSafely(); for (String a : TASKS.keySet()) dropLease(a); self = null; super.onDestroy(); }
 
     @Override
     public int onStartCommand(Intent in, int flags, int startId) {
@@ -92,6 +92,7 @@ public class WorkService extends Service {
         if ("watch".equals(kind)) { setWatch(in.getBooleanExtra("on", false)); done(); return START_NOT_STICKY; }
         if ("cancel".equals(kind)) { cancel(app, id); done(); return START_NOT_STICKY; }
         if ("phone".equals(kind)) { phoneLease(app, in.getBooleanExtra("on", true)); done(); return START_NOT_STICKY; }
+        if ("lease".equals(kind)) { taskLease(app, in.getBooleanExtra("on", false), str(in, "why")); done(); return START_NOT_STICKY; }
         if (app.length() == 0 || id.length() == 0) { done(); return START_NOT_STICKY; }
         if ("http".equals(kind)) http(app, id, str(in, "url"), str(in, "body"), str(in, "headers"), in.getBooleanExtra("stream", false));
         else if ("shell".equals(kind)) shell(app, id, str(in, "cmd"));
@@ -139,7 +140,9 @@ public class WorkService extends Service {
 
     /** stays in the foreground while work runs; stops when none is left */
     private void done() {
-        if (!RUNNING.isEmpty() || watch != null || phoneOn()) { foreground(RUNNING.isEmpty() ? "Watching game profiles" : RUNNING.values().iterator().next()); return; }
+        if (!RUNNING.isEmpty() || watch != null || phoneOn() || !TASKS.isEmpty()) {
+            foreground(!TASKS.isEmpty() ? leaseText() : RUNNING.isEmpty() ? "Watching game profiles" : RUNNING.values().iterator().next()); return;
+        }
         try { stopForeground(Service.STOP_FOREGROUND_REMOVE); } catch (Throwable ignored) { }
         stopSelf();
     }
@@ -399,6 +402,54 @@ public class WorkService extends Service {
     static final Map<String, Long> PHONE_LEASE = new ConcurrentHashMap<String, Long>();
     private HandlerThread phoneThread; private Handler phoneH;
     private static boolean phoneOn() { long now = System.currentTimeMillis(); for (Long t : PHONE_LEASE.values()) if (t > now) return true; return false; }
+    /* ---------------------------------------------------------------- task leases (3.0.00)
+       Only Core works in the background. An app with a long task (Parallel's Auto feed, a diagnosis) asks for a lease; Core
+       attaches to the app's Lease service with BIND_IMPORTANT, so Android keeps the app alive and does not freeze it while
+       Core (in the foreground) needs it. The notification says which app works and on what. A lease lasts three minutes
+       unless the app renews it, so an app that stopped or crashed never keeps a lease. */
+    private static final java.util.concurrent.ConcurrentHashMap<String, Object[]> TASKS = new java.util.concurrent.ConcurrentHashMap<>();   // app: { until, why, connection }
+    private final Handler leaseH = new Handler(android.os.Looper.getMainLooper());
+    private void taskLease(String app, boolean on, String why) {
+        String pkg = com.meridian.core.data.PortRules.pkgOf(app);
+        if (pkg == null || "core".equals(app)) return;
+        if (!on) { dropLease(app); return; }
+        Object[] t = TASKS.get(app);
+        if (t == null) {
+            android.content.ServiceConnection c = new android.content.ServiceConnection() {
+                public void onServiceConnected(android.content.ComponentName n, IBinder b) { }
+                public void onServiceDisconnected(android.content.ComponentName n) { }
+            };
+            boolean bound = false;
+            try { bound = bindService(new Intent().setClassName(pkg, "com.meridian.port.Lease"), c, Context.BIND_AUTO_CREATE | Context.BIND_IMPORTANT); } catch (Throwable ignored) { }
+            if (!bound) { try { unbindService(c); } catch (Throwable ignored) { } Log.w("MeridianWork", "lease: could not attach to " + pkg); return; }
+            t = new Object[] { 0L, "", c };
+            TASKS.put(app, t);
+        }
+        t[0] = System.currentTimeMillis() + 180000L;
+        t[1] = why == null ? "" : why;
+        leaseH.removeCallbacks(leaseTick);
+        leaseH.postDelayed(leaseTick, 30000);
+    }
+    private void dropLease(String app) {
+        Object[] t = TASKS.remove(app);
+        if (t != null) try { unbindService((android.content.ServiceConnection) t[2]); } catch (Throwable ignored) { }
+    }
+    private String leaseText() {
+        StringBuilder b = new StringBuilder();
+        for (java.util.Map.Entry<String, Object[]> e : TASKS.entrySet()) {
+            String a = e.getKey(), w = String.valueOf(e.getValue()[1]);
+            if (b.length() > 0) b.append(" · ");
+            b.append(Character.toUpperCase(a.charAt(0))).append(a.substring(1)).append(w.length() > 0 ? ": " + w : " keeps working");
+        }
+        return b.toString();
+    }
+    private final Runnable leaseTick = new Runnable() { public void run() {
+        long now = System.currentTimeMillis();
+        for (java.util.Map.Entry<String, Object[]> e : TASKS.entrySet()) if ((Long) e.getValue()[0] < now) dropLease(e.getKey());
+        if (!TASKS.isEmpty()) leaseH.postDelayed(this, 30000);
+        done();
+    } };
+
     private void phoneLease(String app, boolean on) {
         if (app.length() == 0) app = "app";
         if (on) PHONE_LEASE.put(app, System.currentTimeMillis() + 30000L); else PHONE_LEASE.remove(app);

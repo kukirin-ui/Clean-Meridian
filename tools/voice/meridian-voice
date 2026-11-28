@@ -5,6 +5,10 @@
 #   meridian-voice stop            stop speaking now
 #   meridian-voice listen start    start the microphone (Termux:API)
 #   meridian-voice listen stop     stop it and print what was said (whisper.cpp, English, offline)
+#   meridian-voice preview JSON    the Voice studio's try-out: {"text", "voice": {blend, speed, pitch, pause}, "ph"}
+#   meridian-voice learn start | learn stop WORD   say a word; she finds how you say it (prints her closest versions)
+#   meridian-voice word set WORD HOW | word del WORD | word list    her pronunciation dictionary (HOW: /IPA/ or a spelling)
+#   meridian-voice config get | config set JSON    her voice (blend, speed, pitch in cents, pause in ms)
 #   meridian-voice status          what is installed and running
 H="$HOME/.meridian/voice"
 PIDF="$H/voiced.pid"
@@ -51,8 +55,44 @@ case "$1" in
         echo ;;
       *) echo "usage: meridian-voice listen start|stop" >&2; exit 2 ;;
     esac ;;
+  preview)
+    shift; python3 -c 'import json,sys; m=json.loads(sys.argv[1]); m["op"]="say"; print(json.dumps(m))' "$*" > "$H/.preview" || exit 2
+    send "$(cat "$H/.preview")" ;;
+  learn)
+    case "$2" in
+      start) exec "$0" listen start ;;
+      stop)
+        [ -n "$3" ] || { echo "usage: meridian-voice learn stop WORD" >&2; exit 2; }
+        termux-microphone-record -q >/dev/null 2>&1
+        for i in 1 2 3 4 5 6 7 8 9 10; do [ -s "$H/rec.m4a" ] && break; sleep 0.2; done
+        sleep 0.3
+        [ -s "$H/rec.m4a" ] || { echo "Nothing was recorded" >&2; exit 6; }
+        ffmpeg -y -loglevel error -i "$H/rec.m4a" -ar 16000 -ac 1 -c:a pcm_s16le "$H/rec.wav" || exit 7
+        python3 "$H/meridian_voiced.py" learn "$3" "$H/rec.wav" ;;
+      *) echo "usage: meridian-voice learn start | learn stop WORD" >&2; exit 2 ;;
+    esac ;;
+  word)
+    python3 - "$H/lexicon.json" "$2" "$3" "$4" <<'PY'
+import json, os, sys
+path, op, word, how = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+try: lex = json.load(open(path, encoding="utf-8"))
+except (OSError, ValueError): lex = {}
+if op == "set" and word and how: lex[word] = how
+elif op == "del" and word: lex.pop(word, None)
+elif op != "list": print("usage: word set WORD HOW | word del WORD | word list", file=sys.stderr); sys.exit(2)
+if op != "list":
+    open(path + ".part", "w", encoding="utf-8").write(json.dumps(lex, ensure_ascii=False, indent=1)); os.replace(path + ".part", path)
+print(json.dumps(lex, ensure_ascii=False))
+PY
+    ;;
+  config)
+    case "$2" in
+      get) [ -f "$H/voice.json" ] && cat "$H/voice.json" || echo '{}' ;;
+      set) shift 2; python3 -c 'import json,sys; c=json.loads(sys.argv[1]); assert isinstance(c, dict); print(json.dumps(c))' "$*" > "$H/voice.json.part" && mv "$H/voice.json.part" "$H/voice.json" && cat "$H/voice.json" ;;
+      *) echo "usage: meridian-voice config get | config set JSON" >&2; exit 2 ;;
+    esac ;;
   status)
     echo "voice: $([ -f "$H/kokoro-v1.0.int8.onnx" ] && echo installed || echo missing), $(running && echo running || echo stopped)"
     echo "listening: $([ -x "$WHISPER" ] && [ -f "$WMODEL" ] && echo installed || echo missing)" ;;
-  *) echo "usage: meridian-voice say TEXT | stop | listen start|stop | status" >&2; exit 2 ;;
+  *) echo "usage: meridian-voice say TEXT | stop | listen start|stop | preview JSON | learn start|stop WORD | word set|del|list | config get|set | status" >&2; exit 2 ;;
 esac

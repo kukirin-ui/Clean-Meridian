@@ -11,7 +11,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 mkdir -p "$H"
 
 echo "1/5 packages"
-pkg install -y python python-numpy python-onnxruntime espeak play-audio ffmpeg termux-api git cmake clang make >/dev/null
+pkg install -y python python-numpy python-onnxruntime espeak play-audio sox ffmpeg termux-api git cmake clang make >/dev/null
 
 echo "2/5 the voice (Kokoro)"
 get() {   # url file sha256

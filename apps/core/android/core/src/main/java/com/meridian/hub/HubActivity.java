@@ -33,6 +33,7 @@ public class HubActivity extends Activity {
         web.setWebViewClient(new HubNavigation());
         web.addJavascriptInterface(new Bridge(), "HubNative");
         web.addJavascriptInterface(new HubData(this, web), "MeridianData");   /* 2026-11-16: the shared data, for the Merge review */
+        web.addJavascriptInterface(new HubWork(this), "MeridianWork");   /* 3.0.00: Core's page reaches Termux like the apps (the voice) */
         takeIntent(getIntent());
         LearnDaily.schedule(this);
         com.meridian.core.mind.Caretaker.schedule(this);   /* 3.0.00 */

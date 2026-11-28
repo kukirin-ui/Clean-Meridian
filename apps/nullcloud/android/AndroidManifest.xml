@@ -39,5 +39,5 @@
         </activity>
         <provider android:authorities="com.meridian.nullcloud.familyprefs" android:exported="true" android:name="com.meridian.nullcloud.FamilyPrefs" android:readPermission="com.meridian.permission.FAMILY_PREFS" android:writePermission="com.meridian.permission.FAMILY_PREFS"/>
         <provider android:authorities="com.meridian.nullcloud.ask" android:exported="true" android:name="com.meridian.nullcloud.FamilyAsk" android:readPermission="com.meridian.permission.FAMILY_RUN" android:writePermission="com.meridian.permission.FAMILY_RUN"/>
-    <activity android:exported="false" android:name="com.meridian.port.PickActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar"/><service android:name="com.meridian.nullcloud.NcRadar" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false"/></application>
+    <activity android:exported="false" android:name="com.meridian.port.PickActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar"/><service android:name="com.meridian.nullcloud.NcRadar" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false"/><service android:name="com.meridian.port.Lease" android:exported="true" android:permission="com.meridian.permission.CORE"/></application>
 </manifest>

@@ -46,5 +46,5 @@
         </activity-alias>
         <receiver android:exported="false" android:name="com.meridian.shell.TermuxResult"/>
         <provider android:authorities="com.meridian.parallel.familyprefs" android:exported="true" android:name="com.meridian.shell.FamilyPrefs" android:readPermission="com.meridian.permission.FAMILY_PREFS" android:writePermission="com.meridian.permission.FAMILY_PREFS"/>
-    <activity android:exported="false" android:name="com.meridian.port.PickActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar"/></application>
+    <activity android:exported="false" android:name="com.meridian.port.PickActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar"/><service android:name="com.meridian.port.Lease" android:exported="true" android:permission="com.meridian.permission.CORE"/></application>
 </manifest>

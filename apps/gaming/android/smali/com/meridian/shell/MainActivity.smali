@@ -8038,6 +8038,13 @@
 .method private mfPause()V
     .locals 1
 
+    # 3.0.00: a task lease (Lease.held, Core keeps this app working) leaves the page running when you leave the app
+    invoke-static {}, Lcom/meridian/port/Lease;->held()Z
+
+    move-result v0
+
+    if-nez v0, :mf_none
+
     iget-object v0, p0, Lcom/meridian/shell/MainActivity;->b:Landroid/webkit/WebView;
 
     if-eqz v0, :mf_none

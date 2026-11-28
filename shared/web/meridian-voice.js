@@ -53,5 +53,5 @@
     return "thinking";
   }
 
-  W.MeridianVoice = { ready: ready, say: say, stop: stop, listen: listen, listening: function () { return listening; }, speaks: speaks, setSpeaks: setSpeaks, plain: plain };
+  W.MeridianVoice = { ready: ready, say: say, stop: stop, listen: listen, _run: run, listening: function () { return listening; }, speaks: speaks, setSpeaks: setSpeaks, plain: plain };
 })();

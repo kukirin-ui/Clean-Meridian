@@ -1,0 +1,91 @@
+/* Aurora's Voice studio (3.0.00, shared/web/meridian-voice-studio.js) on Core's own page: Settings opens it, and every
+   step goes to Aurora's engine in Termux as a meridian-voice command, through Core (here played: MeridianWork records
+   the command and answers it in tlm.work.core, like Core's WorkService). Voice (presets, the mix, Save), Better (A or B,
+   the next pair from your choice), Words (say a word: her closest versions, the stress by ear, Keep; or write how it
+   sounds). What reaches the shell is checked to be quoted. Nothing leaves the page.
+   node tests/voicestudiotest.js */
+const path = require("path"), { execFileSync } = require("child_process");
+const { chromium } = require("playwright");
+const { launchOpts } = require("./chrome");
+const ROOT = path.resolve(__dirname, "..");
+let fails = 0;
+const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x && !c ? "  | " + String(x).slice(0, 220) : "")); if (!c) fails++; };
+
+function fakeCore() {
+  const db = {}; window.__cmds = [];
+  const put = (n, k, v) => { (db[n] = db[n] || {})[k] = v; };
+  window.HubNative = new Proxy({}, { get: () => () => "" });
+  window.MeridianData = { available: () => "1", get: (n, k) => (db[n] || {})[k] || "", put: (n, k, v) => { put(n, k, v); return "ok"; }, del: () => "ok",
+    list: n => JSON.stringify(db[n] || {}), watch: () => "ok", mind: () => "{}", lib: () => "{}", care: () => "{}", health: () => "{}", constitution: () => "{}" };
+  const answers = s => {
+    if (/config get/.test(s)) return "{}";
+    if (/word list/.test(s)) return "{}";
+    if (/word set/.test(s)) return JSON.stringify({ Alen: "/ˈɑːlɛn/" });
+    if (/learn stop/.test(s)) return JSON.stringify({ word: "Alen", kept: "ælɪn", options: [{ ipa: "ˈælɪn", how: "en-us" }, { ipa: "ˈalɛn", how: "hr" }, { ipa: "ˈɑːlən", how: "de" }] });
+    if (/config set/.test(s)) return "{}";
+    return "";
+  };
+  window.MeridianWork = { available: () => "1", app: () => "core", cancel: () => "ok",
+    start: (kind, id, json) => { const s = JSON.parse(json).script; __cmds.push(s);
+      setTimeout(() => put("port.tlm.work.core", id, JSON.stringify({ data: { state: "done", kind: "termux", text: answers(s), code: 0, at: Date.now() } })), 60); return "ok"; } };
+}
+
+(async () => {
+  const b = await chromium.launch(launchOpts({ args: ["--allow-file-access-from-files"] }));
+  const p = await b.newPage({ viewport: { width: 400, height: 860 } });
+  await p.addInitScript(() => { try { localStorage.setItem("m-prefs", JSON.stringify({ motion: "off", level: "low", showcase: "off" })); } catch (e) { } });
+  await p.addInitScript(fakeCore);
+  await p.goto("file://" + path.join(ROOT, "out/assets/hub/index.html")); await p.waitForTimeout(1500);
+  const last = re => p.evaluate(r => __cmds.filter(s => new RegExp(r).test(s)).pop() || "", re.source);
+  const tap = async sel => { await p.click(sel); await p.waitForTimeout(250); };
+
+  ok(await p.evaluate(() => !!document.getElementById("vsopen")), "Core's Settings has Open Voice studio, next to the Theme Studio");
+  await p.evaluate(() => document.getElementById("vsopen").click()); await p.waitForTimeout(400);
+  ok(await p.evaluate(() => !!document.querySelector(".vs-view") && /config get/.test(__cmds.join("|"))), "it opens the studio, which asks Aurora for her voice");
+  ok(await p.evaluate(() => /Aoede/.test(document.querySelector(".vs-body").textContent) && /Isabella/.test(document.querySelector(".vs-body").textContent)), "with no saved voice she is Aurora as made: Aoede and Isabella");
+
+  /* Voice: a preset plays; Save makes it hers */
+  await tap('[data-vs-pre="1"]');
+  ok(/preview/.test(await last(/preview/)) && /af_bella/.test(await last(/preview/)), "a preset plays at once (Bella)");
+  await tap("[data-vs-save]");
+  const saved = await last(/config set/);
+  ok(/af_bella/.test(saved), "Save sends her new voice to the engine", saved);
+
+  /* Better: A or B; picking B makes B hers and the next pair starts from it */
+  await tap('[data-vs-tab="better"]');
+  await tap('[data-vs-ab-play="a"]'); const pa = await last(/preview/);
+  await tap('[data-vs-ab-play="b"]'); const pb = await last(/preview/);
+  ok(pa !== pb, "A and B are two different versions of her", pa.slice(0, 80) + " / " + pb.slice(0, 80));
+  const bBlend = await p.evaluate(() => JSON.stringify(MeridianVoiceStudio._state().ab.b.blend));
+  await tap('[data-vs-ab-pick="b"]');
+  const after = await p.evaluate(() => ({ a: JSON.stringify(MeridianVoiceStudio._state().ab.a.blend), round: MeridianVoiceStudio._state().round }));
+  ok(after.a === bBlend && after.round === 1 && /config set/.test(await last(/config set/)) && (await last(/config set/)).indexOf(Object.keys(JSON.parse(bBlend))[0]) >= 0, "B is better: B is saved, and the next pair starts from it", JSON.stringify(after));
+
+  /* Words: say it, her closest versions, the stress, Keep */
+  await tap('[data-vs-tab="words"]');
+  await p.fill(".vs-word", "Alen");
+  await tap("[data-vs-rec]");
+  ok(/learn start/.test(await last(/learn/)), "Say it starts the microphone");
+  await tap("[data-vs-rec]"); await p.waitForTimeout(300);
+  ok(/learn stop 'Alen'/.test(await last(/learn stop/)), "Done: she learns from the recording, for the word Alen");
+  ok(await p.evaluate(() => document.querySelectorAll(".vs-opt").length === 3) && /"ph":"ˈælɪn"/.test(await last(/preview/)), "her three closest versions are listed, and the first is played");
+  await tap('[data-vs-o-pick="1"]');
+  ok(/"ph":"ˈalɛn"/.test(await last(/preview/)), "picking the Croatian one plays it");
+  const st = await p.evaluate(() => [...document.querySelectorAll("[data-vs-st]")].map(b => b.getAttribute("data-vs-st")));
+  ok(st.length === 2 && st[0] === "ˈalɛn" && st[1] === "aˈlɛn", "the stress on each syllable, to try by ear", JSON.stringify(st));
+  await p.evaluate(() => document.querySelector('[data-vs-st="ˈalɛn"]').click()); await p.waitForTimeout(200);
+  await tap("[data-vs-keep]");
+  const kept = await last(/word set/);
+  ok(/word set 'Alen' '\/ˈalɛn\/'/.test(kept), "Keep saves it in her dictionary: Alen, said A-len", kept);
+
+  /* the commands reach the shell quoted, whatever is in them */
+  const nasty = await p.evaluate(() => { __cmds.length = 0; document.querySelector(".vs-word").value = "it's $(reboot)"; document.querySelector(".vs-how").value = "a`id`b"; document.querySelector("[data-vs-how-keep]").click(); return __cmds[0]; });
+  const args = execFileSync("bash", ["-c", nasty.replace(/^meridian-voice /, "printf '%s\\n' ")]).toString().trim().split("\n");
+  ok(args.length === 4 && args[0] === "word" && args[1] === "set" && args[2] === "it's $(reboot)" && args[3] === "a`id`b", "a word and how it sounds reach the engine as plain words; nothing in them runs", JSON.stringify(args));
+
+  await tap(".vs-close");
+  ok(await p.evaluate(() => !document.querySelector(".vs-view")), "Close");
+  await b.close();
+  console.log(fails ? fails + " failed" : "all passed");
+  process.exit(fails ? 1 : 0);
+})();

@@ -423,7 +423,8 @@
     if (wt.merged.length) waitA.push({ label: wt.merged.length + " merged by themselves today", sec: "Waiting for you", c: "#e8a92a", run: mergedSheet, gold: true });
     var voiceA = voiceOk() ? [
       { label: "Speak answers: " + (MeridianVoice.speaks() ? "on" : "off"), sec: "Voice", c: "#c77dff", go: true, sub: "Chat's answers and the morning brief, out loud, in every app", run: function () { MeridianVoice.setSpeaks(!MeridianVoice.speaks()); toast("Speak answers: " + (MeridianVoice.speaks() ? "on" : "off")); open(); } },
-      { label: "Hear Meridian's voice", sec: "Voice", c: "#c77dff", go: true, sub: "Set up once in Termux: sh tools/voice/setup.sh", run: function () { MeridianVoice.say("Hello. This is Meridian. Everything I say is made on this phone."); } }
+      { label: "Voice studio", sec: "Voice", c: "#c77dff", go: true, sub: "Her voice, how she says words, and A or B to make her better", run: function () { if (W.MeridianVoiceStudio) MeridianVoiceStudio.open(); } },
+      { label: "Hear Aurora", sec: "Voice", c: "#c77dff", go: true, sub: "Set up once in Termux: sh tools/voice/setup.sh", run: function () { MeridianVoice.say("Hello Alen. I'm Aurora. Everything I say is made on this phone."); } }
     ] : [];
     var appsA = APPS.filter(function (a) { return a.id !== APP; }).map(function (a) { return { label: "Open " + a.name, sec: "Other Meridian apps", c: a.c, run: function () { openApp(a); } }; });
     function actions() {
@@ -1495,7 +1496,23 @@
   hookBack("hubBack", true, false);
 
   /* ---------------------------------------------------------------- start */
+  /* 3.0.00: a task lease. Only Core works in the background; while Parallel's Auto feed runs, Core keeps Parallel working when
+     you leave it (MeridianWork.lease; Core's notification says so). Renewed every minute while it runs (Core drops a lease
+     not renewed for three minutes), let go when it stops. The Auto feed itself is not touched: its public status is read. */
+  var leased = false, leaseAt = 0;
+  function leaseWatch() {
+    var A = W.MeridianAutoFeed, K = W.MeridianWork, st = null;
+    if (!A || !A.status || !K || !K.lease) return;
+    try { st = A.status(); } catch (e) { return; }
+    var on = !!(st && st.running), now = Date.now();
+    if (on && (!leased || now - leaseAt > 55000)) {
+      var n = st.opts && (st.opts.cycles || st.opts.count) || 0;
+      try { K.lease(true, "Auto feed, case " + ((st.done || 0) + 1) + (n ? " of " + n : "")); leased = true; leaseAt = now; } catch (e) { }
+    } else if (!on && leased) { try { K.lease(false, ""); } catch (e) { } leased = false; }
+  }
   function start() {
+    setInterval(leaseWatch, 20000);
+    var lw = 0; D.addEventListener("meridian-autofeed", function () { if (Date.now() - lw > 5000) { lw = Date.now(); leaseWatch(); } });
     style(); space(); makeOrb();
     D.addEventListener("keydown", function (e) { if ((e.ctrlKey || e.metaKey) && (e.key === "k" || e.key === "K")) { e.preventDefault(); open(); } });
     try { if (W.MeridianBus) APPS.forEach(function (a) { MeridianBus.subscribe("tlm.work." + a.id, pulse); }); } catch (e) { }

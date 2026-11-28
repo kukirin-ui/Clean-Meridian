@@ -49,6 +49,16 @@ public final class Work {
         } catch (Throwable t) { return ""; }
     }
 
+    /** 3.0.00: a long task keeps the app working when you leave it (see Lease). Renew at least every minute; off when done */
+    @JavascriptInterface
+    public String lease(boolean on, String why) {
+        try {
+            Lease.set(on);
+            ctx.startForegroundService(intent("lease", "lease").putExtra("on", on).putExtra("why", why == null ? "" : why.length() > 120 ? why.substring(0, 120) : why));
+            return "ok";
+        } catch (Throwable t) { Lease.set(false); return ""; }
+    }
+
     @JavascriptInterface
     public String cancel(String id) {
         try { ctx.startForegroundService(intent("cancel", id)); return "ok"; } catch (Throwable t) { return ""; }
