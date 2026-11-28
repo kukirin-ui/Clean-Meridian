@@ -32,39 +32,24 @@ PYFETCH
 base64 -d "$CONTENT" > "$TMP/whatsnew.html"
 BLOB_SHA=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["sha"])' "$META")
 
-python3 - "$TMP/whatsnew.html" "$NOTES" "$VERSION" "$RELEASE_REPO" "$TAG" <<'PYEDIT'
-from pathlib import Path
-from html import escape
-import re, sys
-page_path, notes_path, version, release_repo, tag = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]
-page=Path(page_path).read_text(encoding="utf-8")
-notes=Path(notes_path).read_text(encoding="utf-8")
-# Extract only the release's What's new bullets; never publish install instructions or hashes as features.
-match=re.search(r"(?ms)^## What's new\s*\n(.*?)(?=^## |\Z)", notes)
-items=[]
-if match:
-    for line in match.group(1).splitlines():
-        line=line.strip()
-        if line.startswith("- "):
-            items.append(line[2:].strip())
-if not items:
-    items=[f"Meridian Family {version} was published. All five signed APKs are available from the latest release."]
-section_id="v"+re.sub(r"[^0-9A-Za-z_-]", "", version.replace(".", ""))
-# **bold** in the notes becomes <b> on the page (escaped first, so only the marker turns into markup)
-def html(item): return re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", escape(item))
-li="\n".join("        <li><span>"+html(item)+"</span></li>" for item in items)
-section=(f'    <section class="doc rv" id="{section_id}"><h2><span class="n">{escape(version)}</span>Meridian Family release</h2>\n'
-         f'      <ul class="dots">\n{li}\n      </ul>\n'
-         f'      <p><a href="https://github.com/{escape(release_repo)}/releases/tag/{escape(tag)}" target="_blank" rel="noopener">Release assets and checksums</a></p>\n'
-         f'    </section>\n\n')
-# Idempotent: rerunning the same release replaces its own section rather than duplicating it.
-page=re.sub(r'(?s)    <section class="doc rv" id="'+re.escape(section_id)+r'">.*?    </section>', '', page)
-marker='    <section class="doc rv"'
-if marker not in page:
-    raise SystemExit("Could not find the What's New insertion point; website file left unchanged")
-page=page.replace(marker, section+marker, 1)
-Path(page_path).write_text(page, encoding="utf-8")
-PYEDIT
+# The page keeps the newest three releases (tools/whatsnew.py): each with its highlights (docs/highlights/<version>.md
+# when written, else from its notes) and, folded, all its changes; older releases are one link to GitHub.
+gh api "repos/$RELEASE_REPO/releases?per_page=20" > "$TMP/releases.json"
+python3 - "$TMP/releases.json" "$NOTES" "$VERSION" "$TAG" "$ROOT/docs/highlights" "$TMP/rels.json" <<'PYRELS'
+import json, os, re, sys
+from datetime import datetime, timezone
+src, notes, version, tag, hdir, out = sys.argv[1:]
+def ver(t): return re.sub(r"-beta$", "", t[1:] if t.startswith("v") else t)
+rels = [{"tag": r["tag_name"], "version": ver(r["tag_name"]), "date": r.get("published_at") or "", "body": r.get("body") or ""}
+        for r in json.load(open(src, encoding="utf-8")) if r.get("tag_name", "").startswith("v") and not r.get("draft")]
+rels = [r for r in rels if r["tag"] != tag]
+rels.insert(0, {"tag": tag, "version": version, "date": datetime.now(timezone.utc).strftime("%Y-%m-%d"), "body": open(notes, encoding="utf-8").read()})
+for r in rels:
+    f = os.path.join(hdir, r["version"] + ".md")
+    if os.path.isfile(f): r["highlights"] = [l[2:].strip() for l in open(f, encoding="utf-8") if l.startswith("- ")]
+json.dump(rels[:3], open(out, "w", encoding="utf-8"))
+PYRELS
+python3 "$ROOT/tools/whatsnew.py" "$TMP/whatsnew.html" "$TMP/rels.json"
 
 # Build the JSON request body in a file. Passing the base64-encoded HTML
 # through -f content=... can exceed the operating system argument limit on
