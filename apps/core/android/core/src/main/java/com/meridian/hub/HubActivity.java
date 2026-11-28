@@ -23,7 +23,7 @@ public class HubActivity extends Activity {
         com.meridian.port.Crash.start(this);   /* 3.0.00: why an app of the family stopped, shown in its Flight recorder */
         com.meridian.core.setup.MeridianSetup.INSTANCE.tick(this, false);   /* 3.0.00: Meridian's setup goes on by itself (what is left of it) */
         final android.content.Context mctx = getApplicationContext();   /* 3.0.00 Health: look (read) or repair the safe ones (read-write), after setup has had a minute */
-        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() { public void run() { new Thread(new Runnable() { public void run() { com.meridian.core.mind.Maintenance.auto(mctx); } }, "meridian-maint").start(); } }, 60_000);
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() { public void run() { new Thread(new Runnable() { public void run() { com.meridian.core.mind.Maintenance.auto(mctx); com.meridian.core.mind.Maintenance.keepSearch(mctx); } }, "meridian-maint").start(); } }, 20_000);
         try { getWindow().setStatusBarColor(0xFF000000); getWindow().setNavigationBarColor(0xFF000000); } catch (Throwable t) { }
         immersive();
         web = new WebView(this);
@@ -94,6 +94,9 @@ public class HubActivity extends Activity {
     protected void onResume() {
         super.onResume();
         immersive();
+        /* 3.0.10: search by meaning stays on (Maintenance.keepSearch looks at most every 5 minutes, off the UI thread) */
+        final android.content.Context kctx = getApplicationContext();
+        new Thread(new Runnable() { public void run() { com.meridian.core.mind.Maintenance.keepSearch(kctx); } }, "meridian-search").start();
         if (web != null) { web.onResume(); web.evaluateJavascript("window.hubResume&&hubResume()", null); }
     }
 

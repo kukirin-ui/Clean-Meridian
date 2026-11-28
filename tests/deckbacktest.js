@@ -63,6 +63,13 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x && !c ? "
   ok(await r.evaluate(() => !/Aurora is listening/.test((document.querySelector(".mdk-heard") || {}).textContent || "")), "an old wake from before the page opened shows nothing");
   await r.evaluate(() => { MeridianData.put("auralis", "wake", String(Date.now())); }); await r.waitForTimeout(1500);
   ok(await r.evaluate(() => /Aurora is listening/.test((document.querySelector(".mdk-heard") || {}).textContent || "")), "her name heard: Aurora is listening… shows, and stays");
+    /* 3.0.10: small talk is hers (before, "hi" went to Chat); with a name set she uses it; a question goes to Chat through
+     Core's data on Core's own page (no bus there) */
+  await r.evaluate(() => { window.__said = []; window.MeridianVoice = Object.assign(window.MeridianVoice || {}, { say: t => __said.push(t), ready: () => true }); });
+  ok(await r.evaluate(() => MeridianDeck.command("Aurora, hi").what === "talk" && /^Hi\. What can I do for you\?/.test(document.querySelector(".mdk-toast:last-of-type").textContent)), "hi: she answers herself", await r.evaluate(() => [...document.querySelectorAll(".mdk-toast")].map(x => x.textContent).join(" | ")));
+  await r.evaluate(() => MeridianData.put("auralis", "name", "Alen"));
+  ok(await r.evaluate(() => MeridianDeck.command("thank you").what === "talk" && /You're welcome, Alen\./.test([...document.querySelectorAll(".mdk-toast")].pop().textContent)), "with a name set she uses it");
+  ok(await r.evaluate(() => MeridianDeck.command("how are you").what === "talk"), "how are you: hers too");
     /* Core's own page has no MeridianPhone: its Deck opens the other apps through HubNative.launch */
   const q = await ctx.newPage(); q.on("pageerror", e => errs.push(String(e)));
   await q.addInitScript(() => { window.__launched = []; window.HubNative = new Proxy({ launch: id => { __launched.push(id); return true; } }, { get: (t, k) => k in t ? t[k] : () => "" }); });
@@ -71,6 +78,7 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x && !c ? "
   await q.evaluate(() => { const t = [...document.querySelectorAll(".mdk-tile")].find(x => /Apps and pages/.test(x.textContent)); t.click(); }); await q.waitForTimeout(200);
   await q.evaluate(() => document.querySelector('.mdk-row[data-app="chat"]').click()); await q.waitForTimeout(200);
   ok(await q.evaluate(() => __launched.includes("chat")), "Core's Deck opens Chat (Apps and pages)", JSON.stringify(await q.evaluate(() => __launched)));
+  await q.evaluate(() => MeridianDeck.close());
   ok(!errs.length, "no page errors", errs.join(" | "));
   await b.close();
   console.log(fails ? fails + " failed" : "all passed");

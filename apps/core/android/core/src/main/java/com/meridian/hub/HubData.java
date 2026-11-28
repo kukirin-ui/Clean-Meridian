@@ -65,6 +65,12 @@ final class HubData {
             return o.toString();
         } catch (Throwable e) { return "{\"ok\":false}"; }
     }
+    /* 3.0.10: a request to an app's cmd port from Core's own page (the Deck: a question for Chat, a page of another app),
+       as app "core", the same rules as every app; wake: true opens that app (FamilyDataProvider.wakeFor) */
+    @JavascriptInterface public String send(String port, String json) {
+        Bundle b = call("send", "port." + port, null, json, null);
+        return b == null ? "{\"ok\":false}" : b.getString("err") != null ? "{\"ok\":false,\"why\":" + org.json.JSONObject.quote(b.getString("err")) + "}" : "{\"ok\":true}";
+    }
     /* 2026-11-17: the family's fix library on Core's own page (Settings > Knowledge shows what the apps proved). Read only:
        Core's page is app "core", which LibStore does not let add cards. Same answer shape as com.meridian.port.Data.lib. */
     /* 3.0.00: Core's Mind on Core's own page (as app "core") and the Caretaker: state, run now, the file answer, restore */

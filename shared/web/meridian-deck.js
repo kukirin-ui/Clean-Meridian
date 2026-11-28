@@ -51,7 +51,10 @@
      way (kind "ask"). No new port: cmd.<app> is every app's request port (docs/ports.json). */
   function coreData() { try { var d = W.MeridianData; return d && typeof d.put === "function" && String(d.available()) === "1" ? d : null; } catch (e) { return null; } }
   function request(app, msg) {
-    try { if (W.MeridianBus && MeridianBus.send) { msg.from = APP; msg.ts = Date.now(); msg.wake = app !== APP; var r = MeridianBus.send("cmd." + app, msg); return !!(r && r.ok !== false); } } catch (e) { }
+    msg.from = APP; msg.ts = Date.now(); msg.wake = app !== APP;
+    try { if (W.MeridianBus && MeridianBus.send) { var r = MeridianBus.send("cmd." + app, msg); return !!(r && r.ok !== false); } } catch (e) { }
+    /* 3.0.10: Core's own page has no bus: the same port through Core's data (before, a question asked in Core went nowhere) */
+    try { if (W.MeridianData && typeof MeridianData.send === "function") { var r2 = JSON.parse(MeridianData.send("cmd." + app, JSON.stringify(msg)) || "{}"); return r2.ok !== false; } } catch (e) { }
     return false;
   }
   /* the other app, through what this app has: MeridianPhone in Chat, Gaming, Parallel and NullCloud; HubNative.launch in
@@ -152,7 +155,7 @@
     + '.mdk-gv .info.on{display:block;animation:mdkin .22s ease-out}.mdk-gv .legend{position:absolute;right:12px;top:calc(56px + env(safe-area-inset-top));font-size:11px;opacity:.8;text-align:right}'
     + '.mdk-gv .legend span{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 4px 0 10px;vertical-align:middle}'
     + '.mdk-gv .legend{padding:8px 10px;border-radius:14px;background:rgba(8,11,20,.72);border:1px solid rgba(255,255,255,.08);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);opacity:.95;line-height:1.7}'
-    + '.mdk-gv .legend span.ring{background:none;border:2px solid #5ab8ff;width:7px;height:7px;box-shadow:inset 0 0 0 1px rgba(61,220,151,.9)}'
+    + '.mdk-gv .legend span.ring{background:none;border:2px solid #5ab8ff;border-left-color:transparent;width:7px;height:7px}'
     /* the timeline */
     + '.mdk-tl{position:relative;margin:6px 0 0 8px;padding-left:18px;border-left:2px solid var(--mdk-line)}'
     + '.mdk-ev{position:relative;margin:0 0 12px;animation:mdkin .3s ease-out both}.mdk-ev:before{content:"";position:absolute;left:-25px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--c,var(--mdk));box-shadow:0 0 10px var(--c,var(--mdk))}'
@@ -398,7 +401,9 @@
       if (e.closest("#mdk-orb,.mdk-veil,.mdk-gv") || e.disabled || !shown(e)) return;
       var t = label(e); if (t.length < 2 || t.length > 42 || RISKY.test(t) || seen[t.toLowerCase()]) return;
       seen[t.toLowerCase()] = 1;
-      out.push({ label: t, hint: e.closest("nav,[role=tablist]") ? "Go to" : "On this screen", run: function () { press(t); } });
+      /* a page: in a nav or a tab list, or a control that opens a page (data-xopen, data-nav, data-tab, a tab) */
+      var page = !!(e.closest("nav,[role=tablist]") || (e.matches && e.matches("[data-xopen],[data-nav],[data-tab],[role=tab]")));
+      out.push({ label: t, hint: page ? "Go to" : "On this screen", run: function () { press(t); } });
     });
     return out;
   }
@@ -469,7 +474,7 @@
     var voiceA = voiceOk() ? [
       { label: "Speak answers: " + (MeridianVoice.speaks() ? "on" : "off"), sec: "Voice", c: "#c77dff", go: true, sub: "Chat's answers and the morning brief, out loud, in every app", run: function () { MeridianVoice.setSpeaks(!MeridianVoice.speaks()); toast("Speak answers: " + (MeridianVoice.speaks() ? "on" : "off")); open(); } },
       { label: "Voice studio", sec: "Voice", c: "#c77dff", go: true, sub: "Her voice, how she says words, and A or B to make her better", run: function () { if (W.MeridianVoiceStudio) MeridianVoiceStudio.open(); } },
-      { label: "Hear Aurora", sec: "Voice", c: "#c77dff", go: true, sub: "Her voice, made on this phone by Meridian Core", run: function () { MeridianVoice.say("Hello Alen. I'm Aurora. Everything I say is made on this phone."); } }
+      { label: "Hear Aurora", sec: "Voice", c: "#c77dff", go: true, sub: "Her voice, made on this phone by Meridian Core", run: function () { MeridianVoice.say("Hello" + (ownerName() ? " " + ownerName() : " there") + ". I'm Aurora. Everything I say is made on this phone."); } }
     ] : [];
     var appsA = APPS.filter(function (a) { return a.id !== APP; }).map(function (a) { return { label: "Open " + a.name, sec: "Other Meridian apps", c: a.c, run: function () { openApp(a); } }; });
     function actions() {
@@ -691,6 +696,20 @@
         /* the sprite is the ball (radius S/4) with room for its glow (S/2): drawn at 4r */
         ctx.drawImage(sprite(n.color, far, glow), p.x - 2 * r, p.y - 2 * r, 4 * r, 4 * r);
         if (n === pick) { ctx.globalAlpha = 0.35 + 0.25 * Math.sin(now / 220); ctx.drawImage(sprite(n.color, false, true), p.x - 3 * r, p.y - 3 * r, 6 * r, 6 * r); }
+        /* a branch's centre: its cards by status, as a small pie over the ball */
+        var pie = n.raw.pie;
+        if (pie && !dim && r > 3) {
+          var pa = -1.5708, pr = r * 0.62;
+          pie.forEach(function (seg) { if (!(seg[0] > 0)) return; ctx.fillStyle = seg[1]; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.arc(p.x, p.y, pr, pa, pa + seg[0] * 6.283); ctx.closePath(); ctx.fill(); pa += seg[0] * 6.283; });
+          ctx.strokeStyle = "rgba(6,8,16,.55)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(p.x, p.y, pr, 0, 6.283); ctx.stroke();
+        }
+        /* its orbit: blue, as long as the share tested or checked, turning like a snake whose tail fades (still with Motion off) */
+        if (n.raw.orbit > 0 && !dim && r > 3) {
+          var len = Math.max(0.04, Math.min(1, n.raw.orbit)) * 6.283, head = -1.5708 + (still() ? 0 : (now / 1800 + n.id.length * 0.37) % 6.283), rr2 = r + Math.max(2, r * 0.3);
+          ctx.lineWidth = Math.max(1.5, r * 0.2); ctx.lineCap = "round"; ctx.strokeStyle = ST.verified;
+          for (var si = 0; si < 10; si++) { ctx.globalAlpha = (dim ? 0.18 : 1) * (0.15 + 0.85 * (si + 1) / 10); ctx.beginPath(); ctx.arc(p.x, p.y, rr2, head - len + len * si / 10, head - len + len * (si + 1) / 10); ctx.stroke(); }
+          ctx.globalAlpha = dim ? 0.18 : Math.max(0.35, Math.min(1, p.f)); ctx.lineWidth = 1;
+        }
         /* a ring: how much of a branch is tested or checked (the share, in the branch's own status colours) */
         if (n.ring && !dim && r > 3) {
           ctx.lineWidth = Math.max(1.5, r * 0.22); ctx.lineCap = "round"; var a0 = -1.5708;
@@ -715,7 +734,7 @@
         ctx.globalAlpha = big ? 1 : 0.88; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(6,8,16,.85)"; ctx.lineJoin = "round";
         ctx.strokeText(t, x, y); ctx.fillStyle = n.raw.top ? (n.raw.family || n.color) : "#eef2f7"; ctx.fillText(t, x, y); ctx.lineWidth = 1; ctx.globalAlpha = 1;
       });
-      if (spin || heat > 0.03 || parts.length || pulseOn || pick || (!still() && N.some(function (n) { return n.raw.breathe; }))) raf = requestAnimationFrame(draw);
+      if (spin || heat > 0.03 || parts.length || pulseOn || pick || (!still() && N.some(function (n) { return n.raw.breathe || n.raw.orbit > 0; }))) raf = requestAnimationFrame(draw);
     }
     function kick() { if (!raf) raf = requestAnimationFrame(draw); }
     function select(n) {
@@ -756,7 +775,7 @@
   function view(title, data, opts) {
     style(); opts = opts || {};
     var v = el("div", "mdk-gv"); v.setAttribute("role", "dialog"); v.setAttribute("aria-label", title);
-    v.innerHTML = (opts.search ? '<div class="mdk-vfind"><input class="mdk-q" type="search" placeholder="Find a card: describe it in your words…" aria-label="Find a card"><div class="mdk-vres"></div></div>' : '') + '<div class="top"><b>' + esc(title) + '</b>' + (opts.buttons || []).map(function (x, i) { return '<button type="button" class="mdk-x" style="color:#eef2f7" data-vb="' + i + '">' + esc(x.label) + '</button>'; }).join("") + '<button type="button" class="mdk-x" style="color:#eef2f7">Close</button></div><div class="legend">' + (opts.legend || []).map(function (g) { return (g[1] === "ring" ? '<span class="ring"></span>' : '<span style="background:' + g[1] + '"></span>') + esc(g[0]); }).join("<br>") + '</div><div class="info"></div>';
+    v.innerHTML = (opts.search ? '<div class="mdk-vfind"><input class="mdk-q" type="search" placeholder="Find a card: describe it in your words…" aria-label="Find a card"><div class="mdk-vres"></div></div>' : '') + '<div class="top"><b>' + esc(title) + '</b>' + (opts.buttons || []).map(function (x, i) { return '<button type="button" class="mdk-x" style="color:#eef2f7" data-vb="' + i + '">' + esc(x.label) + '</button>'; }).join("") + '<button type="button" class="mdk-x" style="color:#eef2f7">Close</button></div><div class="legend">' + (opts.legend || []).map(function (g) { return (g[1] === "ring" ? '<span class="ring"></span>' : g[1] === "pie" ? '<span style="background:conic-gradient(#3ddc97 0 25%,#5ab8ff 0 70%,#ffcf4d 0 88%,#b48cff 0)"></span>' : '<span style="background:' + g[1] + '"></span>') + esc(g[0]); }).join("<br>") + '</div><div class="info"></div>';
     D.body.appendChild(v); covered();
     var info = v.querySelector(".info");
     if (opts.search) {
@@ -829,8 +848,11 @@
       bs.forEach(function (b) {
         var m = mx[b.id] || { n: 0 }, n = m.n || 1;
         var most = ["proven", "verified", "inbox", "method"].reduce(function (x, k) { return (m[k] || 0) > (m[x] || 0) ? k : x; }, "verified");
-        nodes.push({ id: "b:" + b.id, label: b.name, color: m.n ? ST[most] : "#9aa4b8", breathe: most === "proven" && m.n > 0, size: 6 + Math.min(6, Math.sqrt(b.cards)), branch: b.id, quiet: true, seed: "t:" + b.top, family: hue(b.top),
-          ring: [[(m.proven || 0) / n, ST.proven], [(m.verified || 0) / n, ST.verified]],
+        /* 3.0.10: a branch is its family's colour; its centre shows its cards by status (a small pie); a blue orbit as long
+           as its share tested or checked turns around it. Before, almost every branch was blue (most cards are checked). */
+        nodes.push({ id: "b:" + b.id, label: b.name, color: m.n ? hue(b.top) : "#9aa4b8", breathe: most === "proven" && m.n > 0, size: 6 + Math.min(6, Math.sqrt(b.cards)), branch: b.id, quiet: true, seed: "t:" + b.top, family: hue(b.top),
+          pie: m.n ? [[(m.proven || 0) / n, ST.proven], [(m.verified || 0) / n, ST.verified], [(m.inbox || 0) / n, ST.inbox], [(m.method || 0) / n, ST.method]] : null,
+          orbit: ((m.proven || 0) + (m.verified || 0)) / n,
           info: b.cards + " cards · " + Math.round(((m.proven || 0) + (m.verified || 0)) / n * 100) + "% tested or checked · tap Show cards" });
         links.push({ source: "t:" + b.top, target: "b:" + b.id });
       });
@@ -850,7 +872,7 @@
     var v = view("Knowledge tree", data(), {
       fit: true,
       buttons: [{ label: "Branches", run: branchList }],
-      legend: [[WORD.proven, ST.proven], [WORD.verified, ST.verified], [WORD.inbox, ST.inbox], [WORD.method, ST.method], ["Top branch (its name in its family's colour)", "#f4f6fb"], ["Ring: share tested or checked", "ring"]],
+      legend: [[WORD.proven, ST.proven], [WORD.verified, ST.verified], [WORD.inbox, ST.inbox], [WORD.method, ST.method], ["Top branch (its name in its family's colour)", "#f4f6fb"], ["Centre of a branch: its cards by status", "pie"], ["Blue orbit: share tested or checked", "ring"]],
       search: true,
       openLabel: function (n) { return n.card ? "Open card" : n.branch ? (open[n.branch] ? "Branch · cards and + new" : "Show cards") : "Open"; },
       onOpen: function (n) {
@@ -902,7 +924,7 @@
   }
   /* the five apps and this app's own pages, in plain words: a tap goes there */
   function pagesSheet() {
-    var known = {}; try { var cd = coreData(), o = cd ? JSON.parse(cd.list("deck.pages") || "{}") : {}; Object.keys(o).forEach(function (k) { try { var x = JSON.parse(o[k]); known[k] = (x.pages && x.pages.length ? x.pages : x.actions) || []; } catch (e) { } }); } catch (e) { }
+    var known = {}; try { var cd = coreData(), o = cd ? JSON.parse(cd.list("deck.pages") || "{}") : {}; Object.keys(o).forEach(function (k) { try { var x = JSON.parse(o[k]); known[k] = x.pages || [];   /* 3.0.10: pages only; an app's buttons (Copy, Add…) are not places to go */ } catch (e) { } }); } catch (e) { }
     var h = APPS.map(function (a) {
       var mine = a.id === APP, pages = mine ? [] : (known[a.id] || []);
       return '<div class="mdk-app"><div class="mdk-row" role="button" tabindex="0" data-app="' + a.id + '"><span class="mdk-ic" style="background:linear-gradient(145deg,' + a.c + ',color-mix(in srgb,' + a.c + ' 45%,#000))">' + esc(a.name.charAt(0)) + '</span><span class="mdk-t">' + esc(a.name)
@@ -955,6 +977,20 @@
     items.forEach(function (it) { var v = Math.max.apply(null, [it.label].concat(it.also || []).map(function (l) { return match(q, l); })); if (v > sc) { sc = v; top = it; } });
     return sc >= (min || 0.6) ? top : null;
   }
+  /* what she calls you: Core data auralis/name (the Voice studio sets it); "" when not set */
+  function ownerName() { try { return String((W.MeridianData && MeridianData.get("auralis", "name")) || "").trim().slice(0, 40); } catch (e) { return ""; } }
+  function smallTalk(low, you) {
+    var n = you ? ", " + you : "";
+    if (/^(hi|hello|hey|hiya|good (morning|afternoon|evening))( there)?$/.test(low)) return "Hi" + n + ". What can I do for you?";
+    if (/\bhow are (you|things)\b|\bhow('s| is) it going\b|\bhow do you feel\b/.test(low)) {
+      var ph = phoneNow(); return "I'm good, thanks" + n + "." + (ph && ph.temp ? " The phone is at " + Math.round(ph.temp) + " degrees" + (ph.hot ? ", a bit hot." : ", all calm.") : "");
+    }
+    if (/^(thanks|thank you|thank you very much|cheers)$/.test(low)) return "You're welcome" + n + ".";
+    if (/\b(who are you|what are you|what('s| is) your name)\b/.test(low)) return "I'm Aurora, Meridian's voice. I live in Core, on this phone, and I work with the internet off.";
+    if (/\bwhat can you do\b|^help$/.test(low)) return "I open apps and pages, find cards, read the morning brief, tell you how the phone is, and pass your questions to Chat.";
+    if (/^(bye|goodbye|good night|see you)$/.test(low)) return "Bye" + n + ".";
+    return "";
+  }
   function reply(t) { toast(t); try { if (voiceOk()) MeridianVoice.say(t); } catch (e) { } }
   /* the fields on this screen with the words that name them (their label, or the text just before them) */
   function fields() {
@@ -991,6 +1027,9 @@
   function command(raw) {
     var text = String(raw || "").replace(/^\s*(hey\s+|ok\s+)?aurora[\s,.:!]*/i, "").trim(), low = text.toLowerCase().replace(/[.!?]+$/, "");
     if (!low) { reply("Yes?"); return { done: true, what: "listen" }; }
+    /* 3.0.10: small talk is hers to answer, on the phone (before, "hi" went to Chat as a question) */
+    var you = ownerName(), talk = smallTalk(low, you);
+    if (talk) { reply(talk); return { done: true, what: "talk" }; }
     var m;
     if (/^(stop|quiet|be quiet|stop talking|silence|shush|enough)\b/.test(low) && low.split(" ").length <= 3) { try { MeridianVoice.stop(); } catch (e) { } return { done: true, what: "quiet" }; }
     if (/\b(read|tell)\b.*\b(brief|morning|news|overnight)\b/.test(low)) {

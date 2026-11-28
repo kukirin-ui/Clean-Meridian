@@ -139,9 +139,12 @@ public final class Maintenance {
                     "Continue setup where it stopped", true, null));
         }
         /* 5 Termux's search by meaning (only once Termux's part is set up) */
-        if (termuxReady && !(up(8085) && up(8086)))
-            out.add(new Finding("search", 2, "Search by meaning is not running.", "Finding cards by what they mean (the 0.6B model, in Termux) does not work until it runs again; plain word search still works.",
-                "Start it again in Termux and wait until it answers", true, null));
+        /* 3.0.10: search by meaning is kept running by Core itself (keepSearch), in either mode, without a word; it is
+           shown here only when starting it failed, with what Termux said */
+        String sWhy = prefs(c).getString("searchWhy", "");
+        if (termuxReady && !sWhy.isEmpty() && !(up(8085) && up(8086)))
+            out.add(new Finding("search", 2, "Search by meaning could not be started.", "Core keeps it running by itself; this time Termux said: " + sWhy + " Plain word search still works.",
+                "Try to start it again in Termux and wait until it answers", true, null));
         /* 6 Termux's run permission */
         try {
             c.getPackageManager().getPackageInfo("com.termux", 0);
@@ -264,7 +267,7 @@ public final class Maintenance {
             else if ("storage".equals(id) || "care".equals(id)) { Caretaker.run(c, false, true); note = "upkeep ran"; }
             else if ("recovery".equals(id) || "degraded".equals(id) || "deepcheck".equals(id)) { JSONObject h = Health.deepCheck(c); note = "deep check: " + h.optString("state"); }
             else if (id.startsWith("setup:")) note = setupResult(c, id.substring(6));
-            else if ("search".equals(id)) note = startSearch(c) ? "search answers again" : "search did not answer within a minute";
+            else if ("search".equals(id)) { String w = startSearch(c); prefs(c).edit().putString("searchWhy", w == null ? "" : w).apply(); note = w == null ? "search answers again" : w; }
             else if ("crash".equals(id)) { seeCrashes(c); note = "marked as seen"; }
             else return r.put("ok", false).put("why", "Core has no repair for this; see where to tap");
             boolean still = false;
@@ -369,14 +372,35 @@ public final class Maintenance {
         catch (Throwable t) { return false; } finally { if (h != null) h.disconnect(); }
     }
 
-    /** the same start the setup script uses, then wait until both answer (a minute at most) */
-    private static boolean startSearch(Context c) throws InterruptedException {
+    /**
+     * 3.0.10: search by meaning (the 0.6B in Termux, ports 8085 and 8086) always on, like the fixer needs it: when Core
+     * opens and when it comes back to the front (at most every 5 minutes), down means started again, in silence. Only a
+     * failed start is remembered, with Termux's own words, and shown in Health. Never on the UI thread.
+     */
+    public static void keepSearch(Context c) {
+        try {
+            SharedPreferences p = prefs(c);
+            if (System.currentTimeMillis() - p.getLong("searchLook", 0) < 5 * 60_000) return;
+            p.edit().putLong("searchLook", System.currentTimeMillis()).apply();
+            try { c.getPackageManager().getPackageInfo("com.termux", 0); } catch (Throwable notThere) { return; }
+            if (c.checkSelfPermission("com.termux.permission.RUN_COMMAND") != android.content.pm.PackageManager.PERMISSION_GRANTED) return;
+            if (up(8085) && up(8086)) { if (!p.getString("searchWhy", "").isEmpty()) { p.edit().putString("searchWhy", "").apply(); publish(c); } return; }
+            String why = startSearch(c);
+            p.edit().putString("searchWhy", why == null ? "" : why).apply();
+            if (why != null) ledger(c, "maint.search", "core", "search by meaning", "not started", why);
+            publish(c);
+        } catch (Throwable ignored) { }
+    }
+
+    /** the same start the setup script uses, then wait until both answer (a minute at most). null: it answers; else why not */
+    private static String startSearch(Context c) throws InterruptedException {
         String id = "maint-search-" + System.currentTimeMillis();
         String script = "M=\"$HOME/.meridian\"; mkdir -p \"$M/logs\"\n"
             + "[ -x \"$M/bin/meridian-embedding\" ] || { echo 'FAILED search is not installed (Meridian setup puts it there)'; exit 1; }\n"
             + "\"$M/bin/meridian-embedding\" start >\"$M/logs/repair-search.log\" 2>&1 &\n"
             + "for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8085/health >/dev/null 2>&1 && curl -fsS http://127.0.0.1:8086/health >/dev/null 2>&1 && { echo REPAIR_OK; exit 0; }; sleep 1; done\n"
-            + "echo 'FAILED search did not answer (see ~/.meridian/logs/repair-search.log)'\n";
+            /* what the start script itself said (LOW_RAM, ERROR model missing, ...), so Health can say it */
+            + "echo \"FAILED $(grep -hE 'LOW_RAM|ERROR' \"$M/logs/repair-search.log\" 2>/dev/null | tail -1)\"\n";
         c.startForegroundService(new Intent("com.meridian.core.WORK").setClassName(c.getPackageName(), "com.meridian.core.work.WorkService")
             .putExtra("kind", "termux").putExtra("app", "core").putExtra("id", id).putExtra("script", script).putExtra("stream", true));
         long t0 = System.currentTimeMillis();
@@ -384,10 +408,24 @@ public final class Maintenance {
             Thread.sleep(1500);
             String d = FamilyDataProvider.portData(c, "tlm.work.core", id);
             if (d == null) continue;
-            try { JSONObject j = new JSONObject(d); if ("running".equals(j.optString("state"))) continue; return j.optString("text").contains("REPAIR_OK"); }
-            catch (Throwable ignored) { }
+            try {
+                JSONObject j = new JSONObject(d); if ("running".equals(j.optString("state"))) continue;
+                String text = j.optString("text"); if (text.contains("REPAIR_OK")) return null;
+                return plainWhy(text + "\n" + j.optString("err"));
+            } catch (Throwable ignored) { }
         }
-        return up(8085) && up(8086);
+        return up(8085) && up(8086) ? null : "it did not answer within a minute and a half.";
+    }
+
+    /** Termux's answer in plain words */
+    static String plainWhy(String out) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("LOW_RAM available_kb=(\\d+)").matcher(out);
+        if (m.find()) return "the phone had only " + (Long.parseLong(m.group(1)) / 1024) + " MB of memory free; it needs 1 GB (close a model or a game, it starts again by itself).";
+        if (out.contains("embedding model missing")) return "the 0.6B model is not in ~/models (Meridian setup brings it).";
+        if (out.contains("search is not installed") || out.contains("llama-server not found")) return "its tools are not installed in Termux (Meridian setup installs them).";
+        if (out.contains("is occupied")) return "another program uses port 8085.";
+        String last = MaintRules.gist(out.replace("FAILED", "").trim());
+        return last.isEmpty() ? "it did not answer." : last + ".";
     }
 
     private static String joined(JSONArray a) {

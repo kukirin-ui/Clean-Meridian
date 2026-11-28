@@ -331,11 +331,13 @@
     paintPrefs(); readMotion(); if (window.MfxMotion) window.MfxMotion.refresh(); if (window.MfxGL && window.MfxGL.refresh) window.MfxGL.refresh();
     if (window.MfxSound && (k === 'sound' || k === 'vol' || k === 'taps')) { if (v !== 'off') MfxSound.arm(); MfxSound.tick(); }
   }
-  var MOTION_OFF = false;
+  var MOTION_OFF = false, MOTION_GYRO = false;
   function readMotion() {
     var m = prefs().motion; if (m === 'off') m = 'reduce'; if (m === 'on') m = 'full';
     if (!m || m === 'system') m = (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'reduce' : 'full';   /* 2.5.0: System moves unless Android removes animations */
     var was = MOTION_OFF; MOTION_OFF = m === 'reduce';
+    /* 3.0.10: the gyroscope only with On; System keeps the gentle drift without it (before, System was the same as On) */
+    var pm = prefs().motion; MOTION_GYRO = pm === 'on' || pm === 'full';
     if (was && !MOTION_OFF) wake(); else if (!was && MOTION_OFF) wake();   /* draw the still frame */
   }
   var prefsEl = document.getElementById('prefs'), gear = document.getElementById('gear');
@@ -460,10 +462,11 @@
   /* phone movement: relative to how you hold the phone (motion.js), never the absolute angle */
   window.addEventListener('deviceorientation', function (e) { if (e.gamma != null) gyroOn = true; });
   canvas.addEventListener('pointermove', function (e) {
-    if (gyroOn) return; inX = (e.clientX / window.innerWidth - 0.5) * 2; inY = (e.clientY / window.innerHeight - 0.5) * 2;
+    if (gyroOn && MOTION_GYRO) return; inX = (e.clientX / window.innerWidth - 0.5) * 2; inY = (e.clientY / window.innerHeight - 0.5) * 2;
   });
   function updateTilt(time) {
-    if (gyroOn && window.MfxMotion) { var mv = window.MfxMotion.get(); inX = mv.x; inY = mv.y; }
+    if (gyroOn && MOTION_GYRO && window.MfxMotion) { var mv = window.MfxMotion.get(); inX = mv.x; inY = mv.y; }
+    else if (gyroOn) { inX *= 0.95; inY *= 0.95; }   /* System: no tilt; what the gyroscope left fades out */
     var tx = inX * 0.38 + Math.sin(time * 0.31) * 0.14, ty = inY * 0.26 + Math.cos(time * 0.23) * 0.1;
     tiltX += (tx - tiltX) * 0.06; tiltY += (ty - tiltY) * 0.06;
   }

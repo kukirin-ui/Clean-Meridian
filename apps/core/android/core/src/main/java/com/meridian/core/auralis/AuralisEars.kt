@@ -37,10 +37,17 @@ class AuralisEars(private val ctx: Context) {
     private var pttTurn = false                     // push to talk was held during this sentence
     private var turnStart = -1L                     // capture-lane time this sentence began
     private var aloneEnd = -1L                      // when her name was last said alone (the next sentence is for her)
+    /* 3.0.10: a conversation. After a sentence said to her, and again after she has answered, the next sentence within
+       8 s is for her too, without her name; 30 s with nothing said to her and it closes. */
+    @Volatile private var lastAt = 0L               // capture-lane time of the newest frame
+    @Volatile private var lastForHer = 0L           // wall time of the last sentence said to her
     @Volatile var status = "off"; private set        // off · missing · loading · ready · failed
     @Volatile var why: String? = null; private set
 
-    private val onFrame: (FloatArray, Frame, Boolean) -> Unit = { x, f, speaking -> val c = x.copyOf(); val p = AuralisService.self?.ptt == true; val at = f.atMs; lane.execute { frame(c, speaking, p, at) } }
+    private val onFrame: (FloatArray, Frame, Boolean) -> Unit = { x, f, speaking -> lastAt = f.atMs; val c = x.copyOf(); val p = AuralisService.self?.ptt == true; val at = f.atMs; lane.execute { frame(c, speaking, p, at) } }
+
+    /** she has finished speaking: if she was in a conversation, the next 8 s are for her again */
+    fun reopen() = lane.execute { if (System.currentTimeMillis() - lastForHer < 30_000) aloneEnd = lastAt }
     private val onTurn: (SpeechGate.Turn, FloatArray) -> Unit = { t, pcm -> val echo = AuralisService.speaking; lane.execute { end(t, pcm, echo) } }
 
     fun attach() { AuralisService.frameListeners.add(onFrame); AuralisService.turnListeners.add(onTurn); load() }
@@ -102,7 +109,7 @@ class AuralisEars(private val ctx: Context) {
             if (pcm.isNotEmpty() && speechSeconds(pcm) < 0.2f) { heard("", true, ++seq, t.ms, false); return }   /* not speech after all: noise that sounded like it */
             val wakeAt = AuralisService.self?.wake?.lastAt ?: -1L
             val forHer = AuralisAddress.addressed(wakeAt, t.startMs, t.endMs, aloneEnd, text, ptt)
-            if (forHer && AuralisAddress.alone(text)) aloneEnd = t.endMs else if (forHer) aloneEnd = -1L
+            if (forHer) { aloneEnd = t.endMs; lastForHer = System.currentTimeMillis() }   /* the conversation stays open */
             /* a sentence not said to her is not kept as text at all: only that something was said */
             heard(if (forHer) text else "", true, ++seq, t.ms, forHer)
         } finally { try { s.release() } catch (e: Throwable) { } }

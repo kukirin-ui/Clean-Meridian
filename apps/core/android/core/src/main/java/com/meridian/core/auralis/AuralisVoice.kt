@@ -70,8 +70,11 @@ object AuralisVoice {
         AuralisService.frameListeners.add { _, f, _ ->
             val s = AuralisService.self
             if (!playing || s == null || !s.aec || !interrupts()) { loud = 0; return@add }
-            val db = 20f * log10(max(f.rms, 1e-6f))
-            loud = if (db > s.floorDb + 22f && f.pitchHz != null) loud + 1 else 0
+            /* 3.0.10: measured as the microphone gives it, before Core's gain: with the gain her own voice coming back
+               through the microphone was loud enough to stop her ("Hello A…") */
+            val db = 20f * log10(max(f.rms, 1e-6f)) - s.gainDb
+            val floor = max(s.floorDb - s.gainDb, -62f)
+            loud = if (db > floor + 22f && f.pitchHz != null) loud + 1 else 0
             if (loud >= 10) { loud = 0; hush(); Auralis.put(app, "interrupted", System.currentTimeMillis().toString()) }
         }
     }
@@ -297,7 +300,7 @@ object AuralisVoice {
                     var i = 0
                     while (i < x.size && t == turn.get()) { val n = track.write(x, i, minOf(2400, x.size - i), AudioTrack.WRITE_BLOCKING); if (n <= 0) break; i += n }
                     if (t != turn.get()) { track.pause(); track.flush(); track.play() }
-                    if (audio.isEmpty()) { Thread.sleep(250); if (audio.isEmpty()) { playing = false; AuralisService.speaking = false } }
+                    if (audio.isEmpty()) { Thread.sleep(250); if (audio.isEmpty()) { playing = false; AuralisService.speaking = false; AuralisService.self?.ears?.reopen() } }
                 }
             } catch (e: InterruptedException) {
             } finally { playing = false; AuralisService.speaking = false; try { track.stop() } catch (e: Throwable) { }; track.release() }

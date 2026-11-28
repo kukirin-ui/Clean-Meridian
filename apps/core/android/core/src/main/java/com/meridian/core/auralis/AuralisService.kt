@@ -159,7 +159,9 @@ class AuralisService : Service() {
 
     @Volatile private var flushReq = false
     /* the microphone itself, before the gain: its level now, the loudest of the last 3 s, and the gain used (dB) */
-    @Volatile private var micDb = -120f; @Volatile private var peakDb = -120f; @Volatile private var gainDb = 0f
+    @Volatile private var micDb = -120f; @Volatile private var peakDb = -120f
+    /** the gain Core adds to the microphone now (dB): barge-in measures without it */
+    @Volatile var gainDb = 0f; private set
     private var peakAt = 0L
     /** push to talk let go: the capture lane ends the turn at its next frame (the gate is only touched on that lane) */
     fun releasePtt() { ptt = false; flushReq = true }

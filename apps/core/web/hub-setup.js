@@ -41,7 +41,15 @@
     var box = D.getElementById("setupbox"); if (box) box.innerHTML = done(s) ? '<p class="muted">Everything Meridian needs is on the phone.</p>' + stepsHtml(s) : stepsHtml(s);
     var pb = D.getElementById("presetbox"); if (pb) pb.innerHTML = presetsHtml(s, false) + (s.presetError ? '<p class="muted">Stopped: ' + esc(s.presetError) + ' (Download goes on where it stopped)</p>' : "");
     var q = done(s) ? question(s) : null;
-    if ((done(s) && !q) || hidden) { if (card) { card.remove(); card = null; } return; }
+    /* 3.0.10: the card is for the first setup and for what needs you. Core looks at Termux again on every start; that
+       check is not news, so once setup was done the card stays away unless a step needs you or stopped. Hide is
+       remembered until something new needs you. */
+    var ls = W.localStorage, need = (s.steps || []).filter(function (x) { return x.state === "needs" || x.state === "failed"; }).map(function (x) { return x.id + ":" + x.state + ":" + (x.detail || ""); }).join("|");
+    try { if (done(s)) ls.setItem("meridian-setup-done", "1"); } catch (e) { }
+    var ever = false, hid = ""; try { ever = ls.getItem("meridian-setup-done") === "1"; hid = ls.getItem("meridian-setup-hidden") || ""; } catch (e) { }
+    if (hidden) { try { ls.setItem("meridian-setup-hidden", need || "progress"); } catch (e) { } }
+    var show = q || (need ? need !== hid : !ever && hid !== "progress");
+    if ((done(s) && !q) || hidden || !show) { if (card) { card.remove(); card = null; } return; }
     if (!card) { card = D.createElement("div"); card.id = "setupcard"; card.setAttribute("role", "status"); D.body.appendChild(card); }
     card.innerHTML = q
       ? '<div class="su-top"><b>One question</b><button type="button" class="ghost" data-su-hide="1">Later</button></div><p>' + esc(q.title) + '?</p><p class="muted">' + esc(q.about) + ' Optional: about ' + q.gb + ' GB. You can download it any time in Settings › Presets.</p>'

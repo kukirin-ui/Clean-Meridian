@@ -18,8 +18,11 @@
   var NAME = function (k) { var p = k.split("_"); return p[1].charAt(0).toUpperCase() + p[1].slice(1) + (p[0][0] === "b" ? " (British)" : "") + (p[0][1] === "m" ? " · male" : ""); };
   var PRESETS = [["Aurora", AURORA.blend], ["Bella", { af_bella: 1 }], ["Aoede", { af_aoede: 1 }], ["Kore", { af_kore: 1 }], ["Sarah", { af_sarah: 1 }],
     ["Isabella", { bf_isabella: 1 }], ["Lily", { bf_lily: 1 }], ["Kore + Lily", { af_kore: 0.5, bf_lily: 0.5 }], ["Sarah + Nicole", { af_sarah: 0.5, af_nicole: 0.5 }]];
-  var LINE = "Hello Alen. I'm Aurora. The fixer passed twenty-four of twenty-five cases, and three new items wait in the Radar.";
-  var S = { tab: "voice", conf: null, draft: null, saved: null, test: LINE, words: {}, ab: null, round: 0, learn: null, busy: "", el: null };
+  /* 3.0.10: she greets you by the name you give her (Core data auralis/name, shared with every app), "there" until then */
+  function myName() { try { return String((W.MeridianData && W.MeridianData.get("auralis", "name")) || "").trim(); } catch (e) { return ""; } }
+  function hello() { var n = myName(); return "Hello " + (n || "there") + "."; }
+  function line() { return hello() + " I'm Aurora. The fixer passed twenty-four of twenty-five cases, and three new items wait in the Radar."; }
+  var S = { tab: "voice", conf: null, draft: null, saved: null, test: null, words: {}, ab: null, round: 0, learn: null, busy: "", el: null };
 
   function json(t) { try { return JSON.parse(t); } catch (e) { return null; } }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
@@ -28,7 +31,7 @@
   function get(k) { try { return json((W.MeridianData && MeridianData.get("auralis", k)) || "null"); } catch (e) { return null; } }
   function voiceReady() { var m = S.ear && S.ear.models && S.ear.models.voice; return !!(m && m.ready); }
   function play(look, text) {
-    var r = ears("preview", { text: text || S.test, blend: (look || S.draft || AURORA).blend, speed: (look || S.draft || AURORA).speed || 1 });
+    var r = ears("preview", { text: text || (S.test == null ? line() : S.test), blend: (look || S.draft || AURORA).blend, speed: (look || S.draft || AURORA).speed || 1 });
     if (r && !r.ok) toast(r.why || "She could not speak.");
   }
   function load() {
@@ -204,7 +207,8 @@
       h += '<p class="vs-sub">Start from</p><div class="vs-pre">' + PRESETS.map(function (p, i) { return '<button type="button" data-vs-pre="' + i + '">' + esc(p[0]) + '</button>'; }).join("") + '</div>';
       h += '<p class="vs-sub">Her voice: a mix of voices</p>' + mixer();
       h += slider("speed", "Speed", 0.7, 1.4, 0.05, "×", d.speed || 1);
-      h += '<p class="vs-sub">Test sentence</p><textarea class="vs-test" rows="3">' + esc(S.test) + '</textarea>';
+      h += '<p class="vs-sub">What she calls you</p><div class="vs-row"><input class="vs-name" placeholder="Your name (she says “there” until you set one)" value="' + esc(myName()) + '"><button type="button" data-vs-name="1">Save</button></div>';
+      h += '<p class="vs-sub">Test sentence</p><textarea class="vs-test" rows="3">' + esc(S.test == null ? line() : S.test) + '</textarea>';
       h += '<div class="vs-row"><button type="button" class="vs-go" data-vs-play="1">▶ Play</button><button type="button" class="vs-go2" data-vs-save="1">Save as Aurora</button><button type="button" class="vs-ghost" data-vs-reset="1">Aurora as she was made</button></div>';
     } else if (S.tab === "better") {
       if (!S.ab) newPair();
@@ -215,7 +219,7 @@
       h += '<p class="vs-note small">B now: ' + esc(Object.keys(S.ab.b.blend).map(function (k) { return NAME(k) + " " + Math.round(S.ab.b.blend[k] * 100) + "%"; }).join(" · ")) + '</p>';
     } else {
       var L = S.learn;
-      h += '<p class="vs-sub">Teach her a word</p><div class="vs-row"><input class="vs-word" placeholder="A word, e.g. Alen" value="' + esc(L ? L.word : "") + '">'
+      h += '<p class="vs-sub">Teach her a word</p><div class="vs-row"><input class="vs-word" placeholder="A word, e.g. Alen" value="' + esc(L ? L.word : S.typed || "") + '">'
         + (S.busy === "rec" ? '<button type="button" class="vs-go rec" data-vs-rec-stop="1">Stop</button>' : '<button type="button" class="vs-go" data-vs-rec="1">' + (S.busy === "learn" ? "Finding how…" : "🎙 Say it") + '</button>') + '</div>'
         + (S.busy === "rec" ? '<p class="vs-note">Say the word now. Stop ends it; after 12 s she stops by herself.</p>' : '');
       h += '<p class="vs-note small">Tap, then say the word once, the way it should sound. She tries every way it could be said and offers the three closest; you pick by ear. The recording is used once and never kept.</p>';
@@ -269,7 +273,7 @@
     if (a("data-vs-wake")) { var wk = (S.ear && S.ear.wake) || {}; return earsDo("wake", a("data-vs-wake") === "on" ? { on: wk.on === false } : { high: !wk.high }); }
     if (a("data-vs-ptt")) return;
     if (a("data-vs-vmodel")) { var vm = a("data-vs-vmodel"); if (vm === "unmodel" && !S.unAskV) { S.unAskV = true; return paint(); } S.unAskV = false; return earsDo(vm, { id: "voice" }); }
-    if (a("data-vs-hear")) { var r = ears("say", { text: "Hello Alen. This is Aurora, speaking from Meridian Core." }); if (r && !r.ok) toast(r.why || "She could not speak."); return; }
+    if (a("data-vs-hear")) { var r = ears("say", { text: hello() + " This is Aurora, speaking from Meridian Core." }); if (r && !r.ok) toast(r.why || "She could not speak."); return; }
     if (a("data-vs-barge")) return earsDo("bargein", { on: !(S.ear && S.ear.voice && S.ear.voice.bargeIn !== false) });
     if (a("data-vs-approve")) return earsDo("approve", { key: a("data-vs-approve"), value: +a("data-vs-val") });
     if (a("data-vs-rev")) return earsDo("rollback", { revision: +a("data-vs-rev") });
@@ -288,12 +292,20 @@
       if (a("data-vs-ab-pick") === "b") { S.draft = clone(won); save(won); } else toast("She stays as she is. Next pair.");
       S.ab = { a: clone(won), b: neighbour(won) }; return paint();
     }
+    if (a("data-vs-name")) {
+      var nm = (S.el.querySelector(".vs-name").value || "").trim().slice(0, 40);
+      try { W.MeridianData.put("auralis", "name", nm); } catch (x) { return toast("Only with Meridian Core installed."); }
+      S.test = null; toast(nm ? "She calls you " + nm + " now, in every app." : "She says “there” again."); return paint();
+    }
     if (a("data-vs-rec-stop")) { clearInterval(S.lt); ears("learnstop"); S.busy = ""; S.learn = S.learn && { word: S.learn.word }; return paint(); }   /* the word stays written */
     if (a("data-vs-rec")) {
       var w = (S.el.querySelector(".vs-word").value || "").trim();
       if (!w) return toast("Write the word first.");
       if (S.busy) return;
-      if (S.ear && !S.ear.on && core()) { var st0 = ears("start"); if (st0 && !st0.ok) return toast(st0.why === "permission" ? "Allow the microphone, then tap Say it again." : (st0.why || "The microphone did not start.")); }
+      if (S.ear && !S.ear.on && core()) { var st0 = ears("start"); if (st0 && !st0.ok) {
+        /* 3.0.10: Android asks for the microphone; once you allow it, Say it goes on by itself with the same word */
+        if (st0.why === "permission") { S.typed = w; S.afterMic = w; toast("Allow the microphone: then say the word."); return; }
+        return toast(st0.why || "The microphone did not start."); } }
       var r0 = ears("learn", { word: w }); if (!r0 || !r0.ok) return toast("Not now: " + ((r0 && r0.why) || "Core did not answer"));
       S.busy = "rec"; S.learn = { word: w.toLowerCase() }; paint();
       var t0 = Date.now(); clearInterval(S.lt);
@@ -317,9 +329,17 @@
     if (a("data-vs-w-play")) return play(null, a("data-vs-w-play"));
     if (a("data-vs-w-del")) { var wd = a("data-vs-w-del"); var wb = S.words[wd] || null; setWord(wd, null); logChange("word", wd, wb, null); return paint(); }
   }
+  /* back from Android's microphone question: Say it goes on with the word that was typed */
+  function afterMic() {
+    if (!S.afterMic || !S.el || S.tab !== "words") return;
+    var w = S.afterMic; S.afterMic = null;
+    setTimeout(function () { if (!S.el) return; var f = S.el.querySelector(".vs-word"), b = S.el.querySelector("[data-vs-rec]"); if (f && b) { f.value = w; b.click(); } }, 350);
+  }
+  W.addEventListener("focus", afterMic); D.addEventListener("visibilitychange", function () { if (!D.hidden) afterMic(); });
   function input(e) {
     var t = e.target, a = function (n) { return t.getAttribute(n); };
     if (t.classList.contains("vs-test")) { S.test = t.value; return; }
+    if (t.classList.contains("vs-word")) { S.typed = t.value; return; }   /* kept through every redraw (the microphone question redraws) */
     if (a("data-vs-share")) { S.draft.blend[a("data-vs-share")] = +t.value / 100; if (e.type === "change") { S.draft.blend = norm(S.draft.blend); paint(); } else t.nextElementSibling.textContent = t.value + "%"; return; }
     if (a("data-vs-set")) { var k = a("data-vs-set"); S.draft[k] = +t.value; t.nextElementSibling.textContent = t.value + "×"; return; }
     if (a("data-vs-voice") && e.type === "change") { var old = a("data-vs-voice"), share = S.draft.blend[old]; delete S.draft.blend[old]; S.draft.blend[t.value] = (S.draft.blend[t.value] || 0) + share; S.draft.blend = norm(S.draft.blend); paint(); }
