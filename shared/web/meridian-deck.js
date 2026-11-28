@@ -1574,16 +1574,20 @@
   /* 3.0.00 Auralis: what you say to Aurora, as Core's ears heard it (auralis/heard). The page in front shows it live and runs
      the final text as a command; pages in the back ignore it, and nothing said before the page came to the front is run. */
   var heardId = null, heardCap = null;
-  function caption(t) {
+  function caption(t, force) {
+    if (!t && !force && Date.now() < wakeUntil) return;   /* "Aurora is listening…" stays until her time is up or words come */
     if (!t) { if (heardCap) { heardCap.remove(); heardCap = null; } return; }
     if (!heardCap) { heardCap = el("div", "mdk-heard", ""); D.documentElement.appendChild(heardCap); }
     heardCap.textContent = t;
   }
+  var wakeSeen = 0, wakeT = 0, wakeUntil = 0;
   function heardWatch() {
     var M = W.MeridianData, h = null;
     if (!M || !M.get) return;
     /* not in front: no call to Core (twice a second in every app); back in front, the first look takes what was said meanwhile as heard */
     if (D.hidden) { heardId = null; return; }
+    /* 3.0.10: her name heard: she says so on the screen (Core buzzes the phone), so the wake is never silent */
+    try { var wk = Number(M.get("auralis", "wake")) || 0; if (wk > wakeSeen) { var fresh = wakeSeen > 0 && Date.now() - wk < 4000; wakeSeen = wk; if (fresh) { wakeUntil = Date.now() + 5000; caption("Aurora is listening…"); clearTimeout(wakeT); wakeT = setTimeout(function () { caption("", true); }, 5000); } } } catch (e) { }
     try { h = JSON.parse(M.get("auralis", "heard") || "null"); } catch (e) { return; }
     if (!h) return;
     /* in the back, or the first look: what is final now was not said to this page; a sentence still being said can be */

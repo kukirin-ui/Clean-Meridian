@@ -113,6 +113,10 @@ class AuralisService : Service() {
         var ec: AcousticEchoCanceler? = null; var ns: NoiseSuppressor? = null
         try { if (AcousticEchoCanceler.isAvailable()) ec = AcousticEchoCanceler.create(rec.audioSessionId)?.apply { enabled = true } } catch (t: Throwable) { }
         try { if (NoiseSuppressor.isAvailable()) ns = NoiseSuppressor.create(rec.audioSessionId)?.apply { enabled = true } } catch (t: Throwable) { }
+        /* 3.0.10: Android's own gain control where the phone has it, and Core's (InputGain) after it */
+        var agc: android.media.audiofx.AutomaticGainControl? = null
+        try { if (android.media.audiofx.AutomaticGainControl.isAvailable()) agc = android.media.audiofx.AutomaticGainControl.create(rec.audioSessionId)?.apply { enabled = true } } catch (t: Throwable) { }
+        val inGain = InputGain()
         aec = ec?.enabled == true
         val analyzer = Analyzer(RATE, FRAME)
         val raw = ShortArray(FRAME); val x = FloatArray(FRAME)
@@ -126,7 +130,10 @@ class AuralisService : Service() {
                 while (n < FRAME && on) { val k = rec.read(raw, n, FRAME - n); if (k <= 0) { SystemClock.sleep(5); break }; n += k }
                 if (n < FRAME) continue
                 for (i in 0 until FRAME) x[i] = raw[i] / 32768f
+                val rawRms = inGain.apply(x)   /* what the microphone gave, then brought to a speaking level */
                 val at = SystemClock.elapsedRealtime() - t0
+                micDb = 20f * log10(max(rawRms, 1e-6f)); gainDb = 20f * log10(inGain.gain)
+                if (micDb > peakDb || at - peakAt > 3000) { peakDb = micDb; peakAt = at }
                 val f = analyzer.analyze(x, at)
                 level = 20f * log10(max(f.rms, 1e-6f)); floorDb = 20f * log10(max(gate.floor, 1e-6f))
                 val wasIn = gate.speaking
@@ -146,11 +153,14 @@ class AuralisService : Service() {
             }
         } finally {
             try { rec.stop() } catch (t: Throwable) { }
-            rec.release(); try { ec?.release() } catch (t: Throwable) { }; try { ns?.release() } catch (t: Throwable) { }
+            rec.release(); try { ec?.release() } catch (t: Throwable) { }; try { ns?.release() } catch (t: Throwable) { }; try { agc?.release() } catch (t: Throwable) { }
         }
     }
 
     @Volatile private var flushReq = false
+    /* the microphone itself, before the gain: its level now, the loudest of the last 3 s, and the gain used (dB) */
+    @Volatile private var micDb = -120f; @Volatile private var peakDb = -120f; @Volatile private var gainDb = 0f
+    private var peakAt = 0L
     /** push to talk let go: the capture lane ends the turn at its next frame (the gate is only touched on that lane) */
     fun releasePtt() { ptt = false; flushReq = true }
 
@@ -182,7 +192,7 @@ class AuralisService : Service() {
     fun stateJson(): JSONObject {
         val t = lastTurn
         return JSONObject().put("on", on).put("hearing", inTurn).put("level", level.toDouble()).put("floor", floorDb.toDouble()).put("learning", learning)
-            .put("echoCanceller", aec).put("endSilenceMs", gate.endSilenceMs).put("riseDb", gate.riseDb.toDouble()).put("pending", learner.pendingTurns)
+            .put("echoCanceller", aec).put("mic", micDb.toDouble()).put("micPeak3s", peakDb.toDouble()).put("gainDb", gainDb.toDouble()).put("endSilenceMs", gate.endSilenceMs).put("riseDb", gate.riseDb.toDouble()).put("pending", learner.pendingTurns)
             .put("revision", learner.profile.revision).put("since", startedAt)
             .put("ears", ears?.stateJson() ?: JSONObject.NULL)
             .put("wake", JSONObject().put("status", wake?.status ?: "off").put("on", AuralisWake.on(this)).put("high", AuralisWake.high(this)))

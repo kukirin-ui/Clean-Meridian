@@ -174,6 +174,13 @@ object AuralisVoice {
         return null
     }
 
+    /** Stop on the Words page, or the page gave up waiting: no word is waited for any more */
+    fun learnStop() {
+        val w = learning ?: return
+        learning = null; learnListener?.let { AuralisService.turnListeners.remove(it) }; learnListener = null
+        learned(JSONObject().put("word", w).put("state", "stopped"))
+    }
+
     private fun learned(o: JSONObject) { Auralis.put(app, "learned", o.put("at", System.currentTimeMillis()).toString()) }
 
     private fun render(text: String, sid: Int, speed: Float = 1f): FloatArray = tts?.generate(text, sid, speed)?.samples ?: FloatArray(0)

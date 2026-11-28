@@ -14,7 +14,7 @@ import org.json.JSONObject
  * Answers are JSON. Android lets the microphone start only while Core is in front, so "start" from an app is refused with
  * a reason (open Core and start it there); everything else works from anywhere.
  *
- * ops: state · preview {text, blend, speed} · learn {word} · learnplay {id} · keep {word, ipa} · soundsof {how} · wake {on, high} · say {text} · hush · bargein {on} · voicechanged · start · stop · models · download {id} · unmodel {id} · learning {on} · ptt {down} · profile · proposals · approve {key,value} · rollback {revision}
+ * ops: state · preview {text, blend, speed} · learn {word} · learnstop · learnplay {id} · keep {word, ipa} · soundsof {how} · wake {on, high} · say {text} · hush · bargein {on} · voicechanged · start · stop · models · download {id} · unmodel {id} · learning {on} · ptt {down} · profile · proposals · approve {key,value} · rollback {revision}
  *      · reset · ledger {last}
  */
 object Auralis {
@@ -58,6 +58,7 @@ object Auralis {
                 AuralisVoice.preview(c, a.optString("text").take(600), if (m.isEmpty()) null else m, a.optDouble("speed", 1.0).toFloat().coerceIn(0.5f, 2f))?.let { no(it) } ?: ok() }
             "learn" -> { if (AuralisService.self == null && app == "core") runCatching { c.startForegroundService(Intent(c, AuralisService::class.java)) }
                 AuralisVoice.learnArm(c, a.optString("word"))?.let { no(it) } ?: ok() }
+            "learnstop" -> { AuralisVoice.learnStop(); ok() }   /* 3.0.10: Stop while she waits for the word */
             "learnplay" -> if (AuralisVoice.playHeard(a.optString("id"))) ok() else no("that sound is gone: learn the word again")
             "keep" -> AuralisVoice.keep(c, a.optString("word"), a.optString("ipa"))?.let { no(it) } ?: ok()
             "soundsof" -> AuralisVoice.soundsOf(c, a.optString("how"))?.let { ok().put("ipa", it) } ?: no("no sounds found for that")

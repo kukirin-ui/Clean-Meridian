@@ -19,6 +19,8 @@ function fakeCore() {
   const aur = window.__aur = { on: false, learning: true, revision: 2, applied: {}, calls: [], vdl: true, previews: [] };
   const auralis = (op, j) => { const a = JSON.parse(j || "{}"); aur.calls.push(op + " " + j);
     if (op === "preview") { aur.previews.push(a); return '{"ok":true}'; }
+    if (op === "learnstop") { aur.stopped = (aur.stopped || 0) + 1; return '{"ok":true}'; }
+    if (op === "learn" && String(a.word).toLowerCase() === "silent") { aur.learnWord = a.word; put("auralis", "learned", JSON.stringify({ word: "silent", state: "listening", at: Date.now() })); return '{"ok":true}'; }   /* nothing will be heard */
     if (op === "learn") { aur.learnWord = a.word; const w = a.word.toLowerCase();
       setTimeout(() => put("auralis", "learned", JSON.stringify({ word: w, state: "working", at: Date.now() })), 150);
       setTimeout(() => put("auralis", "learned", JSON.stringify({ word: w, state: "done", at: Date.now(), options: [
@@ -87,6 +89,13 @@ function fakeCore() {
 
   /* Words: say it, her three closest ways, the stress, Keep */
   await tap('[data-vs-tab="words"]');
+  /* 3.0.10: Say it can be stopped, and gives up by itself when nothing is heard (it used to wait for ever) */
+  await p.fill(".vs-word", "Silent"); await tap("[data-vs-rec]");
+  ok(await p.evaluate(() => !!document.querySelector("[data-vs-rec-stop]")), "while she waits for the word there is a Stop");
+  await tap("[data-vs-rec-stop]");
+  ok(await p.evaluate(() => __aur.stopped === 1 && !!document.querySelector("[data-vs-rec]")), "Stop: Core stops waiting and Say it is back");
+  await tap("[data-vs-rec]"); await p.waitForTimeout(12800);
+  ok(await p.evaluate(() => __aur.stopped === 2 && !!document.querySelector("[data-vs-rec]")), "nothing heard in 12 s: she stops by herself and says why");
   await p.fill(".vs-word", "Alen");
   await tap("[data-vs-rec]");
   ok(await p.evaluate(() => __aur.on && __aur.learnWord === "Alen"), "Say it: Core listens for the word (starting the microphone if it was off)");

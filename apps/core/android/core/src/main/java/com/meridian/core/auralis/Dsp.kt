@@ -152,3 +152,26 @@ class Analyzer(val rate: Int = 16000, val frame: Int = 320) {
 
 /** semitones relative to 100 Hz: pitch compared on the scale the ear uses, not in raw Hz */
 fun semitones(hz: Float): Float = (12.0 * ln(hz / 100.0) / ln(2.0)).toFloat()
+
+/**
+ * 3.0.10: the microphone brought to a speaking level. Android's call-quality capture (echo canceller and noise
+ * suppressor) can hand Core speech at -50 dB and quieter on some phones, under the speech gate's floor: nothing was
+ * heard, the wake word and the recognizer got almost silence. The gain follows the loudest recent sound: down at once
+ * when something is loud (no clipping on a shout), back up slowly (about 1 dB a second) while it is quiet, never more
+ * than maxGain (+20 dB) and never below 1 (a loud phone is not turned down). Speech then reaches about target.
+ */
+class InputGain(private val target: Float = 0.08f, private val maxGain: Float = 10f) {
+    var gain = 1f; private set
+    private var peak = 0.02f
+    /** multiplies the frame in place; returns the frame's rms before the gain */
+    fun apply(x: FloatArray): Float {
+        var e = 0.0; for (v in x) e += (v * v).toDouble()
+        val rms = Math.sqrt(e / x.size).toFloat()
+        peak = if (rms > peak) rms else max(peak * 0.9985f, 0.0005f)
+        val want = min(maxGain, max(1f, target / peak))
+        gain = if (want < gain) want else gain + (want - gain) * 0.006f
+        for (i in x.indices) x[i] = max(-1f, min(1f, x[i] * gain))
+        return rms
+    }
+}
+

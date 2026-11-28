@@ -54,7 +54,16 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x && !c ? "
   const c0 = await p.evaluate(() => JSON.stringify(__calls)); await p.waitForTimeout(9000); const c1 = await p.evaluate(() => __calls);
   const c0j = JSON.parse(c0);
   ok(c1.list - c0j.list === 0, "no full job lists while nothing changes", "list calls in 9 s: " + (c1.list - c0j.list) + ", since: " + (c1.since - c0j.since));
-  /* Core's own page has no MeridianPhone: its Deck opens the other apps through HubNative.launch */
+  /* 3.0.10: her name heard (Core writes auralis/wake): "Aurora is listening…" on the screen, and it stays its 5 s */
+  const r = await ctx.newPage(); r.on("pageerror", e => errs.push(String(e)));
+  await r.addInitScript({ path: path.join(__dirname, "bridges.js") });
+  await r.addInitScript(() => { const st = {}; window.MeridianData = { available: () => "1", get: (n, k) => st[n + "/" + k] || "", put: (n, k, v) => { st[n + "/" + k] = v; return "ok"; }, list: () => "{}", since: () => "" }; });
+  await r.goto("file://" + path.join(ROOT, "out/assets/www/index.html")); await r.waitForTimeout(1500);
+  await r.evaluate(() => { MeridianData.put("auralis", "wake", String(Date.now() - 60000)); }); await r.waitForTimeout(700);
+  ok(await r.evaluate(() => !/Aurora is listening/.test((document.querySelector(".mdk-heard") || {}).textContent || "")), "an old wake from before the page opened shows nothing");
+  await r.evaluate(() => { MeridianData.put("auralis", "wake", String(Date.now())); }); await r.waitForTimeout(1500);
+  ok(await r.evaluate(() => /Aurora is listening/.test((document.querySelector(".mdk-heard") || {}).textContent || "")), "her name heard: Aurora is listening… shows, and stays");
+    /* Core's own page has no MeridianPhone: its Deck opens the other apps through HubNative.launch */
   const q = await ctx.newPage(); q.on("pageerror", e => errs.push(String(e)));
   await q.addInitScript(() => { window.__launched = []; window.HubNative = new Proxy({ launch: id => { __launched.push(id); return true; } }, { get: (t, k) => k in t ? t[k] : () => "" }); });
   await q.goto("file://" + path.join(ROOT, "out/assets/hub/index.html")); await q.waitForTimeout(1500);

@@ -81,6 +81,12 @@ class AuralisWake(private val ctx: Context) {
                 k.reset(s); lastAt = at
                 Auralis.put(ctx, "wake", System.currentTimeMillis().toString())
                 try { (tone ?: ToneGenerator(AudioManager.STREAM_NOTIFICATION, 35).also { tone = it }).startTone(ToneGenerator.TONE_PROP_ACK, 120) } catch (e: Throwable) { }
+                /* 3.0.10: a short buzz too: on a muted phone the tone is silent, and her name must always be answered */
+                try {
+                    val v = if (android.os.Build.VERSION.SDK_INT >= 31) (ctx.getSystemService(android.os.VibratorManager::class.java))?.defaultVibrator
+                            else (ctx.getSystemService(Context.VIBRATOR_SERVICE) as? android.os.Vibrator)
+                    v?.vibrate(android.os.VibrationEffect.createOneShot(60, 180))
+                } catch (e: Throwable) { }
             }
         }
     }

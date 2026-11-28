@@ -89,6 +89,16 @@
     if (e.on) {
       var lv = Math.max(0, Math.min(100, ((e.level || -90) + 70) * 1.6)), fl = Math.max(0, Math.min(100, ((e.floor || -90) + 70) * 1.6));
       h += '<div class="vs-meter"><i style="width:' + lv.toFixed(0) + '%"></i><b style="left:' + fl.toFixed(0) + '%"></b></div>';
+      /* 3.0.10: the microphone check: what the microphone itself gives, before Core's gain. Speech near the phone is about
+         -45 to -20 dB; under -60 dB while you speak, Android gives Core (almost) silence. */
+      if (e.micPeak3s != null) {
+        var pk = Math.round(e.micPeak3s), wk0 = 0; try { wk0 = Number(W.MeridianData && W.MeridianData.get("auralis", "wake")) || 0; } catch (x) { }
+        h += '<p class="vs-sub">Microphone check</p><p class="vs-note small">Speak now. Loudest in the last 3 s: <b>' + pk + ' dB</b>'
+          + (e.gainDb > 0.5 ? ' (Core raises it by ' + Math.round(e.gainDb) + ' dB)' : '') + '. '
+          + (pk > -50 ? "The microphone hears you." : pk > -65 ? "Quiet: speak closer to the phone." : "Almost silence: another app may hold the microphone (Google or Bixby voice wake-up), or Android keeps Core's microphone quiet.")
+          + '<br>Her name: ' + (wk0 && wk0 >= (e.since || 0) ? "last heard " + Math.max(0, Math.round((Date.now() - wk0) / 1000)) + " s ago" : "not heard since listening started") + '.'
+          + (S.heard && S.heard.text ? "" : " She has not understood a sentence yet.") + '</p>';
+      }
       h += '<p class="vs-note small">Room ' + Math.round(e.floor) + ' dB · you ' + Math.round(e.level) + ' dB · a turn ends after ' + e.endSilenceMs + ' ms of quiet · echo canceller ' + (e.echoCanceller ? "on" : "not on this phone") + '</p>';
     }
     var md = (e.models || {}).ears, er = e.ears || {};
@@ -205,8 +215,9 @@
       h += '<p class="vs-note small">B now: ' + esc(Object.keys(S.ab.b.blend).map(function (k) { return NAME(k) + " " + Math.round(S.ab.b.blend[k] * 100) + "%"; }).join(" · ")) + '</p>';
     } else {
       var L = S.learn;
-      h += '<p class="vs-sub">Teach her a word</p><div class="vs-row"><input class="vs-word" placeholder="The word, as it is written (Alen, Požun…)" value="' + esc(L ? L.word : "") + '">'
-        + '<button type="button" class="vs-go' + (S.busy === "rec" ? " rec" : "") + '" data-vs-rec="1">' + (S.busy === "rec" ? "Say it now…" : S.busy === "learn" ? "Finding how…" : "🎙 Say it") + '</button></div>';
+      h += '<p class="vs-sub">Teach her a word</p><div class="vs-row"><input class="vs-word" placeholder="A word, e.g. Alen" value="' + esc(L ? L.word : "") + '">'
+        + (S.busy === "rec" ? '<button type="button" class="vs-go rec" data-vs-rec-stop="1">Stop</button>' : '<button type="button" class="vs-go" data-vs-rec="1">' + (S.busy === "learn" ? "Finding how…" : "🎙 Say it") + '</button>') + '</div>'
+        + (S.busy === "rec" ? '<p class="vs-note">Say the word now. Stop ends it; after 12 s she stops by herself.</p>' : '');
       h += '<p class="vs-note small">Tap, then say the word once, the way it should sound. She tries every way it could be said and offers the three closest; you pick by ear. The recording is used once and never kept.</p>';
       if (L && L.options) {
         h += '<div class="vs-opts">' + L.options.map(function (o, i) { return '<div class="vs-opt' + (L.pick === i ? " on" : "") + '"><button type="button" data-vs-o-play="' + i + '">▶</button><span>' + esc(o.ipa) + '<small>' + esc(o.how) + '</small></span><button type="button" data-vs-o-pick="' + i + '">This one</button></div>'; }).join("") + '</div>';
@@ -245,7 +256,7 @@
     var up = function () { if (held) { held = false; ears("ptt", { down: false }); } };
     v.addEventListener("pointerup", up); v.addEventListener("pointercancel", up); v.addEventListener("pointerleave", up);
   }
-  function close() { clearInterval(S.et); clearInterval(S.lt); S.earsInfo = null; S.resetAsk = false; if (S.el) { S.el.remove(); S.el = null; } S.draft = null; S.ab = null; S.learn = null; S.busy = ""; }
+  function close() { if (S.busy === "rec") try { ears("learnstop"); } catch (x) { } clearInterval(S.et); clearInterval(S.lt); S.earsInfo = null; S.resetAsk = false; if (S.el) { S.el.remove(); S.el = null; } S.draft = null; S.ab = null; S.learn = null; S.busy = ""; }
   function click(e) {
     var t = e.target.closest("button"); if (!t) return;
     var a = function (n) { return t.getAttribute(n); };
@@ -277,6 +288,7 @@
       if (a("data-vs-ab-pick") === "b") { S.draft = clone(won); save(won); } else toast("She stays as she is. Next pair.");
       S.ab = { a: clone(won), b: neighbour(won) }; return paint();
     }
+    if (a("data-vs-rec-stop")) { clearInterval(S.lt); ears("learnstop"); S.busy = ""; S.learn = S.learn && { word: S.learn.word }; return paint(); }   /* the word stays written */
     if (a("data-vs-rec")) {
       var w = (S.el.querySelector(".vs-word").value || "").trim();
       if (!w) return toast("Write the word first.");
@@ -286,7 +298,10 @@
       S.busy = "rec"; S.learn = { word: w.toLowerCase() }; paint();
       var t0 = Date.now(); clearInterval(S.lt);
       S.lt = setInterval(function () {
-        var L0 = get("learned"); if (!L0 || L0.word !== S.learn.word || L0.at < t0 - 1000) { if (Date.now() - t0 > 60000) { clearInterval(S.lt); S.busy = ""; toast("Nothing heard. Tap Say it and say the word."); paint(); } return; }
+        var L0 = get("learned"), fresh = L0 && L0.word === S.learn.word && L0.at >= t0 - 1000;
+        /* 3.0.10: nothing heard in 12 s (before, a "listening" answer waited for ever, with no way out) */
+        if ((!fresh || L0.state === "listening") && Date.now() - t0 > 12000) { clearInterval(S.lt); ears("learnstop"); S.busy = ""; S.learn = { word: S.learn.word }; toast("I did not hear the word. Open Ears and speak: the loudest level should go above -50 dB."); return paint(); }
+        if (!fresh) return;
         if (L0.state === "working" && S.busy !== "learn") { S.busy = "learn"; paint(); }
         if (L0.state === "refused" || L0.state === "failed") { clearInterval(S.lt); S.busy = ""; toast("Not learned: " + L0.why); return paint(); }
         if (L0.state === "done") { clearInterval(S.lt); S.busy = ""; S.learn = { word: L0.word, options: L0.options, pick: 0, ipa: L0.options[0].ipa }; paint(); }
