@@ -41,6 +41,44 @@
   }
   function toast(t) { S.msg = t; paint(); clearTimeout(S.mt); S.mt = setTimeout(function () { S.msg = ""; paint(); }, 3500); }
 
+  /* ---- Ears (Auralis, in Core): how Aurora hears you. Core's page changes it; the apps show it. Nothing heard is kept, only measures. */
+  var REASON = { TOO_SHORT: "too short", LOW_SNR: "too quiet for the room", CLIPPED: "too loud (distorted)", LOW_VOICED_RATIO: "little voice in it", PITCH_UNSTABLE: "pitch jumped", ECHO_CONTAMINATED: "Aurora was speaking", ROUTE_CHANGED: "the microphone changed" };
+  var FEAT = { PITCH_ST: ["Pitch", " st"], PITCH_RANGE_ST: ["Pitch range", " st"], LEVEL_DB: ["Loudness", " dB"], SNR_DB: ["Above the room", " dB"], RATE: ["Pace", " syl/s"], PAUSE_P85_MS: ["Pauses (long)", " ms"], CENTROID_HZ: ["Brightness", " Hz"] };
+  function core() { return !!(W.HubNative && W.HubNative.auralis); }
+  function ears(op, args) {
+    if (core()) return json(W.HubNative.auralis(op, args ? JSON.stringify(args) : "{}")) || { ok: false };
+    return { ok: false, why: "Open Meridian Core to change how Aurora hears you." };
+  }
+  function earsRead() {
+    if (core()) { S.ear = ears("state"); if (S.tab === "ears" && !S.earsInfo) { var p = ears("profile"), q = ears("proposals"), l = ears("ledger", { last: 20 }); S.earsInfo = { p: p.profile, revs: p.revisions || [], props: q.proposals || [], led: l.ledger || [] }; } }
+    else { try { S.ear = json(W.MeridianData && W.MeridianData.get("auralis", "state")); } catch (e) { S.ear = null; } }
+  }
+  function earsTick() { clearInterval(S.et); if (S.tab !== "ears" || !S.el) return; S.et = setInterval(function () { if (S.tab !== "ears" || !S.el) return clearInterval(S.et); earsRead(); paint(); }, 600); }
+  function earsBody() {
+    var e = S.ear || {}, h = "", I = S.earsInfo;
+    h += '<p class="vs-note">' + (e.on ? (e.hearing ? "Hearing you now." : "Listening.") + " Android shows the microphone dot all this time." : "Not listening. The microphone is free.") + '</p>';
+    if (core()) h += '<div class="vs-row">' + (e.on ? '<button type="button" class="vs-go2" data-vs-ear="stop">Stop listening</button>' : '<button type="button" class="vs-go2" data-vs-ear="start">Start listening</button>') + '<button type="button" data-vs-ear="learning">' + (e.learning === false ? "Learning: off" : "Learning: on") + '</button></div>';
+    if (e.on) {
+      var lv = Math.max(0, Math.min(100, ((e.level || -90) + 70) * 1.6)), fl = Math.max(0, Math.min(100, ((e.floor || -90) + 70) * 1.6));
+      h += '<div class="vs-meter"><i style="width:' + lv.toFixed(0) + '%"></i><b style="left:' + fl.toFixed(0) + '%"></b></div>';
+      h += '<p class="vs-note small">Room ' + Math.round(e.floor) + ' dB · you ' + Math.round(e.level) + ' dB · a turn ends after ' + e.endSilenceMs + ' ms of quiet · echo canceller ' + (e.echoCanceller ? "on" : "not on this phone") + '</p>';
+    }
+    var t = e.lastTurn;
+    if (t) h += '<p class="vs-sub">Last thing you said</p><p class="vs-note small">' + (t.ms / 1000).toFixed(1) + ' s · ' + (t.decision === "ACCEPT" ? "learned from" : t.decision === "HOLD" ? "kept aside" : "not used") + (t.reasons && t.reasons.length ? ": " + t.reasons.map(function (r) { return REASON[r] || r; }).join(", ") : "") + '</p>';
+    if (!core()) return h + '<p class="vs-note small">Starting, stopping and what she learned are in Meridian Core.</p>';
+    if (!I) return h;
+    var id = (I.p && I.p.identity) || {}, ks = Object.keys(id);
+    h += '<p class="vs-sub">Your voice, as she knows it (revision ' + (I.p ? I.p.revision : 0) + ')</p>';
+    h += ks.length ? '<div class="vs-words">' + ks.map(function (k) { var f = FEAT[k] || [k, ""], v = id[k]; return '<div><b>' + esc(f[0]) + '</b><span>' + (Math.round(v.median * 10) / 10) + f[1] + ' · sure ' + Math.round((v.conf || 0) * 100) + '%</span></div>'; }).join("") + '</div>'
+      : '<p class="vs-note small">Nothing yet: she learns after three sittings with enough of your voice.</p>';
+    if (I.props.length) h += '<p class="vs-sub">She suggests</p>' + I.props.map(function (q) { return '<div class="vs-row"><span class="vs-note small">' + esc(q.why) + '</span><button type="button" class="vs-go2" data-vs-approve="' + esc(q.key) + '" data-vs-val="' + q.value + '">Use ' + esc(q.key === "endSilenceMs" ? q.value + " ms" : q.value + " dB") + '</button></div>'; }).join("");
+    if (I.revs.length) h += '<p class="vs-sub">Go back to</p><div class="vs-pre">' + I.revs.slice(-6).reverse().map(function (r) { return '<button type="button" data-vs-rev="' + r + '">Revision ' + r + '</button>'; }).join("") + '</div>';
+    h += '<div class="vs-row"><button type="button" class="vs-x2" data-vs-reset="1">' + (S.resetAsk ? "Tap again: forget all she learned" : "Forget all she learned") + '</button></div>';
+    if (I.led.length) h += '<p class="vs-sub">What happened</p><div class="vs-led">' + I.led.slice().reverse().map(function (x) { return '<div><small>' + new Date(x.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + '</small> ' + esc(x.type.toLowerCase().replace(/_/g, " ")) + ' · ' + esc(x.detail) + '</div>'; }).join("") + '</div>';
+    return h;
+  }
+  function earsDo(op, args) { var r = ears(op, args); S.earsInfo = null; earsRead(); if (r && !r.ok) toast(r.why === "permission" ? "Allow the microphone, then tap Start again." : (r.why || "That did not work.")); paint(); }
+
   /* ---- Better: a neighbour of the current voice. Early rounds move far, later rounds close (she settles) */
   function neighbour(c) {
     var b = clone(c.blend), step = Math.max(0.06, 0.3 / Math.sqrt(1 + S.round)), keys = Object.keys(b), r = Math.random();
@@ -78,6 +116,8 @@
   }
   function body() {
     var h = "", d = S.draft;
+    if (S.tab === "ears") return earsBody();
+    if (!V() || !V().ready()) return '<p class="vs-note">The voice needs Meridian Core, and in Termux once: sh tools/voice/setup.sh</p>';
     if (!d) return '<p class="vs-note">Asking Aurora for her voice…</p>';
     if (S.tab === "voice") {
       h += '<p class="vs-sub">Start from</p><div class="vs-pre">' + PRESETS.map(function (p, i) { return '<button type="button" data-vs-pre="' + i + '">' + esc(p[0]) + '</button>'; }).join("") + '</div>';
@@ -122,19 +162,23 @@
     style();
     var v = D.createElement("div"); v.className = "vs-view"; v.setAttribute("role", "dialog"); v.setAttribute("aria-label", "Voice studio");
     v.innerHTML = '<div class="vs-top"><div><b>Voice studio</b><small>Aurora · made on this phone</small></div><button type="button" class="vs-close">Close</button></div>'
-      + '<div class="vs-tabs">' + [["voice", "Voice"], ["better", "Better"], ["words", "Words"]].map(function (t) { return '<button type="button" data-vs-tab="' + t[0] + '">' + t[1] + '</button>'; }).join("") + '</div>'
+      + '<div class="vs-tabs">' + [["voice", "Voice"], ["better", "Better"], ["words", "Words"], ["ears", "Ears"]].map(function (t) { return '<button type="button" data-vs-tab="' + t[0] + '">' + t[1] + '</button>'; }).join("") + '</div>'
       + '<div class="vs-body"></div><div class="vs-msg" hidden></div>';
     D.body.appendChild(v); S.el = v;
-    if (!V() || !V().ready()) { v.querySelector(".vs-body").innerHTML = '<p class="vs-note">The voice needs Meridian Core, and in Termux once: sh tools/voice/setup.sh</p>'; return; }
-    load(); paint();
+    if (V() && V().ready()) load();
+    earsRead(); paint(); earsTick();
     v.addEventListener("click", click); v.addEventListener("input", input); v.addEventListener("change", input);
   }
-  function close() { if (S.el) { S.el.remove(); S.el = null; } S.draft = null; S.ab = null; S.learn = null; S.busy = ""; }
+  function close() { clearInterval(S.et); S.earsInfo = null; S.resetAsk = false; if (S.el) { S.el.remove(); S.el = null; } S.draft = null; S.ab = null; S.learn = null; S.busy = ""; }
   function click(e) {
     var t = e.target.closest("button"); if (!t) return;
     var a = function (n) { return t.getAttribute(n); };
     if (t.classList.contains("vs-close")) return close();
-    if (a("data-vs-tab")) { S.tab = a("data-vs-tab"); return paint(); }
+    if (a("data-vs-tab")) { S.tab = a("data-vs-tab"); S.earsInfo = null; if (S.tab === "ears") earsRead(); paint(); return earsTick(); }
+    if (a("data-vs-ear")) { var op = a("data-vs-ear"); return earsDo(op, op === "learning" ? { on: S.ear && S.ear.learning === false } : null); }
+    if (a("data-vs-approve")) return earsDo("approve", { key: a("data-vs-approve"), value: +a("data-vs-val") });
+    if (a("data-vs-rev")) return earsDo("rollback", { revision: +a("data-vs-rev") });
+    if (a("data-vs-reset")) { if (!S.resetAsk) { S.resetAsk = true; return paint(); } S.resetAsk = false; return earsDo("reset"); }
     if (a("data-vs-pre") != null) { S.draft.blend = clone(PRESETS[+a("data-vs-pre")][1]); paint(); return play(); }
     if (a("data-vs-add")) { var n = FEMALE.filter(function (x) { return !(x in S.draft.blend); })[0]; S.draft.blend[n] = 0.2; S.draft.blend = norm(S.draft.blend); return paint(); }
     if (a("data-vs-drop")) { delete S.draft.blend[a("data-vs-drop")]; S.draft.blend = norm(S.draft.blend); return paint(); }
@@ -185,6 +229,8 @@
     c.textContent = '.vs-view{position:fixed;inset:0;z-index:2147483600;display:flex;flex-direction:column;background:radial-gradient(120% 80% at 80% -10%,rgba(199,125,255,.18),transparent 60%),radial-gradient(90% 70% at 0% 110%,rgba(90,184,255,.14),transparent 60%),#070a12;color:#eef2f7;font:15px/1.45 system-ui,sans-serif;padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))}'
       + '.vs-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.vs-top b{display:block;font-size:20px;letter-spacing:-.01em}.vs-top small{opacity:.6}'
       + '.vs-view button{font:inherit;color:inherit;cursor:pointer}.vs-close{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:7px 14px}'
+      + '.vs-meter{position:relative;height:10px;border-radius:6px;background:rgba(255,255,255,.07);margin:8px 0;overflow:hidden}.vs-meter i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#7b5cff,#c77dff);transition:width .3s}.vs-meter b{position:absolute;top:0;bottom:0;width:2px;background:#fff8}'
+      + '.vs-led{max-height:180px;overflow:auto;font-size:12px;opacity:.85}.vs-led div{padding:3px 0;border-bottom:1px solid rgba(255,255,255,.05)}.vs-x2{color:#ff8a8a;border-color:rgba(255,138,138,.35)!important}'
       + '.vs-tabs{display:flex;gap:6px;margin-bottom:12px}.vs-tabs button{flex:1;padding:9px;border-radius:14px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);font-weight:600}.vs-tabs button.on{background:rgba(199,125,255,.22);border-color:#c77dff}'
       + '.vs-body{flex:1;overflow:auto;min-height:0;padding-bottom:20px}.vs-sub{margin:14px 2px 6px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.55}.vs-note{opacity:.75;margin:6px 2px}.vs-note.small{font-size:12.5px;opacity:.6}'
       + '.vs-pre{display:flex;flex-wrap:wrap;gap:6px}.vs-pre button{padding:7px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05)}'

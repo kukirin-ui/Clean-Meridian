@@ -361,6 +361,17 @@ public class HubActivity extends Activity {
         @JavascriptInterface
         public String coreInfo() { return coreInfoJson(); }
 
+        /** 3.0.00 Auralis: Aurora's ears (ops in com.meridian.core.auralis.Auralis). Starting asks for the microphone first, once. */
+        @JavascriptInterface
+        public String auralis(String op, String json) {
+            if (op == null || !op.matches("[a-z]{1,16}")) return "{\"ok\":false,\"why\":\"unknown Auralis method\"}";
+            if ("start".equals(op) && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                runOnUiThread(new Runnable() { public void run() { try { requestPermissions(new String[] { android.Manifest.permission.RECORD_AUDIO }, 43); } catch (Throwable t) { } } });
+                return "{\"ok\":false,\"why\":\"permission\",\"need\":\"microphone\"}";
+            }
+            return com.meridian.core.auralis.Auralis.INSTANCE.handle(HubActivity.this, op, json, "core").toString();
+        }
+
         /** Pairing from the notification shade: the code field lives in the notification, Settings stays in front. */
         @JavascriptInterface
         public String pairNotify() {

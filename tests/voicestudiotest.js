@@ -14,7 +14,22 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x && !c ? "
 function fakeCore() {
   const db = {}; window.__cmds = [];
   const put = (n, k, v) => { (db[n] = db[n] || {})[k] = v; };
-  window.HubNative = new Proxy({}, { get: () => () => "" });
+  /* Auralis in Core, played: its state, what it learned, a proposal, revisions, the ledger */
+  const aur = window.__aur = { on: false, learning: true, revision: 2, applied: {}, calls: [] };
+  const auralis = (op, j) => { const a = JSON.parse(j || "{}"); aur.calls.push(op + " " + j);
+    if (op === "start") { aur.on = true; return '{"ok":true}'; }
+    if (op === "stop") { aur.on = false; return '{"ok":true}'; }
+    if (op === "learning") { aur.learning = a.on; return '{"ok":true}'; }
+    if (op === "state") return JSON.stringify({ ok: true, on: aur.on, learning: aur.learning, level: -30, floor: -55, endSilenceMs: aur.applied.endSilenceMs || 700, echoCanceller: true, revision: aur.revision,
+      lastTurn: aur.on ? { at: 1, ms: 2400, decision: "HOLD", reasons: ["LOW_SNR"] } : null });
+    if (op === "profile") return JSON.stringify({ ok: true, profile: { revision: aur.revision, identity: { PITCH_ST: { median: -4.2, mad: 1, n: 3, conf: 0.8 } } }, revisions: [1] });
+    if (op === "proposals") return JSON.stringify({ ok: true, proposals: aur.applied.endSilenceMs ? [] : [{ key: "endSilenceMs", value: 650, why: "your long pauses are 400 ms" }] });
+    if (op === "approve") { aur.applied[a.key] = a.value; aur.revision++; return '{"ok":true}'; }
+    if (op === "rollback") { aur.applied = {}; aur.revision++; return '{"ok":true}'; }
+    if (op === "reset") { aur.reset = true; return '{"ok":true}'; }
+    if (op === "ledger") return JSON.stringify({ ok: true, ledger: [{ at: Date.now(), type: "SAMPLE_ACCEPTED", detail: "2.4 s, voiced 40%", revision: 2 }] });
+    return '{"ok":false}'; };
+  window.HubNative = new Proxy({}, { get: (t, k) => k === "auralis" ? auralis : () => "" });
   window.MeridianData = { available: () => "1", get: (n, k) => (db[n] || {})[k] || "", put: (n, k, v) => { put(n, k, v); return "ok"; }, del: () => "ok",
     list: n => JSON.stringify(db[n] || {}), watch: () => "ok", mind: () => "{}", lib: () => "{}", care: () => "{}", health: () => "{}", constitution: () => "{}" };
   const answers = s => {
@@ -83,6 +98,26 @@ function fakeCore() {
   const args = execFileSync("bash", ["-c", nasty.replace(/^meridian-voice /, "printf '%s\\n' ")]).toString().trim().split("\n");
   ok(args.length === 4 && args[0] === "word" && args[1] === "set" && args[2] === "it's $(reboot)" && args[3] === "a`id`b", "a word and how it sounds reach the engine as plain words; nothing in them runs", JSON.stringify(args));
 
+  /* Ears: Auralis in Core */
+  await tap('[data-vs-tab="ears"]');
+  const body = () => p.evaluate(() => document.querySelector(".vs-body").textContent);
+  ok(/Not listening/.test(await body()), "Ears: says plainly when she is not listening", await body());
+  await tap('[data-vs-ear="start"]'); await p.waitForTimeout(700);
+  ok(await p.evaluate(() => __aur.on) && /microphone dot/.test(await body()), "Start listening starts Auralis, and says Android shows the microphone dot", await body());
+  ok(/kept aside: too quiet for the room/.test(await body()), "the last turn and why it was not learned from, in plain words", await body());
+  ok(/Pitch/.test(await body()) && /sure 80%/.test(await body()), "what she learned of your voice, with how sure she is");
+  await tap('[data-vs-approve="endSilenceMs"]');
+  ok(await p.evaluate(() => __aur.applied.endSilenceMs === 650), "a suggestion is used only when you approve it");
+  await tap('[data-vs-rev="1"]');
+  ok(await p.evaluate(() => __aur.calls.some(c => /^rollback .*"revision":1/.test(c))), "go back to an earlier revision");
+  await tap('[data-vs-reset="1"]');
+  ok(await p.evaluate(() => !__aur.reset), "forgetting everything needs a second tap");
+  await tap('[data-vs-reset="1"]');
+  ok(await p.evaluate(() => __aur.reset === true), "the second tap forgets it");
+  await tap('[data-vs-ear="learning"]');
+  ok(await p.evaluate(() => __aur.learning === false), "learning can be turned off");
+  await tap('[data-vs-ear="stop"]');
+  ok(await p.evaluate(() => !__aur.on), "Stop listening frees the microphone");
   await tap(".vs-close");
   ok(await p.evaluate(() => !document.querySelector(".vs-view")), "Close");
   await b.close();
