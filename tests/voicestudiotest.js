@@ -105,6 +105,22 @@ function fakeCore() {
   const args = execFileSync("bash", ["-c", nasty.replace(/^meridian-voice /, "printf '%s\\n' ")]).toString().trim().split("\n");
   ok(args.length === 4 && args[0] === "word" && args[1] === "set" && args[2] === "it's $(reboot)" && args[3] === "a`id`b", "a word and how it sounds reach the engine as plain words; nothing in them runs", JSON.stringify(args));
 
+  /* the change log: every change, with Undo */
+  await tap('[data-vs-tab="words"]');
+  const log = await p.evaluate(() => JSON.parse(MeridianData.get("voice", "changes") || "[]"));
+  ok(log.some(c => c.kind === "voice") && log.some(c => c.kind === "word" && c.what === "Alen"), "every change is in the log: her voice saved, the word Alen", JSON.stringify(log).slice(0, 200));
+  ok(await p.evaluate(() => /Changes/.test(document.querySelector(".vs-body").textContent) && !!document.querySelector("[data-vs-undo]")), "the log is shown, each with Undo");
+  const n0 = log.length, lastWord = log.map((c, i) => [c, i]).filter(x => x[0].kind === "word" && x[0].what === "Alen").pop();
+  await p.evaluate(i => document.querySelector('[data-vs-undo="' + i + '"]').click(), lastWord[1]); await p.waitForTimeout(1000);
+  const undoCmd = await last(/word (del|set)/);
+  ok(lastWord[0].before ? /word set/.test(undoCmd) : /word del 'Alen'/.test(undoCmd), "Undo a word: it goes back to what it was (or is forgotten if it was new)", undoCmd);
+  ok(await p.evaluate(n => JSON.parse(MeridianData.get("voice", "changes")).length === n - 1, n0), "and leaves the log", await p.evaluate(n => n + " -> " + MeridianData.get("voice", "changes"), n0));
+  const lv = (await p.evaluate(() => JSON.parse(MeridianData.get("voice", "changes")))).map((c, i) => [c, i]).filter(x => x[0].kind === "voice").pop();
+  await tap('[data-vs-tab="voice"]');
+  await p.evaluate(i => document.querySelector('[data-vs-undo="' + i + '"]').click(), lv[1]); await p.waitForTimeout(1000);
+  const back = await last(/config set/);
+  ok(JSON.stringify(JSON.parse(back.replace(/^meridian-voice config set '/, "").replace(/'$/, "")).blend) === JSON.stringify((lv[0].before || { blend: { af_aoede: 0.6, bf_isabella: 0.4 } }).blend), "Undo her voice: the voice before is saved again", back.slice(0, 160));
+
   /* Ears: Auralis in Core */
   await tap('[data-vs-tab="ears"]');
   const body = () => p.evaluate(() => document.querySelector(".vs-body").textContent);

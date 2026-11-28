@@ -312,6 +312,28 @@ def trim(x, sr):
     return x[a:b]
 
 
+def quality(x, sr=16000):
+    """Is the recording of a word good enough to learn from? None when it is, else why not, in plain words (Auralis's
+    quality gate, the same thresholds: distorted, too quiet against the room, too short, too long). Nothing is kept
+    from a recording that fails."""
+    import numpy as np
+    f = int(sr * 0.02)
+    if len(x) < f * 5:
+        return "nothing was recorded: hold the button and say the word"
+    if np.mean(np.abs(x) > 0.985) > 0.005:
+        return "too loud, it distorted: hold the phone a little further away and say it again"
+    e = np.array([np.sqrt(np.mean(x[i:i + f] ** 2)) for i in range(0, len(x) - f, f)])
+    floor = max(np.percentile(e, 10), 1e-5)
+    if e.max() < floor * 4:
+        return "too quiet against the room: say it closer to the phone, or a little louder"
+    speech = np.sum(e > max(floor * 4, e.max() * 0.2)) * 0.02
+    if speech < 0.2:
+        return "too short: say the word once, clearly"
+    if speech > 3.0:
+        return "too long: say only the word"
+    return None
+
+
 def logmel(x, sr=16000, n=40):
     import numpy as np
     win, hop, nfft = int(sr * 0.025), int(sr * 0.010), 512
@@ -374,7 +396,11 @@ def learn(word, wav):
     import numpy as np
     v = Voice()
     you, sr = read_wav(wav)
-    you = trim(resample(you, sr, 16000), 16000)
+    you = resample(you, sr, 16000)
+    why = quality(you)
+    if why:
+        return {"word": word, "error": why}
+    you = trim(you, 16000)
     fy = logmel(you)
     male = v.blend({"am_michael": 1.0})
     def render(ph, st):

@@ -48,6 +48,7 @@ case "$1" in
         termux-microphone-record -q >/dev/null 2>&1
         for i in 1 2 3 4 5 6 7 8 9 10; do [ -s "$H/rec.m4a" ] && break; sleep 0.2; done
         sleep 0.3
+        trap 'rm -f "$H/rec.m4a" "$H/rec.wav"' EXIT   # what you said is turned into text, then the recording is deleted
         [ -s "$H/rec.m4a" ] || { echo "Nothing was recorded" >&2; exit 6; }
         ffmpeg -y -loglevel error -i "$H/rec.m4a" -ar 16000 -ac 1 -c:a pcm_s16le "$H/rec.wav" || exit 7
         [ -x "$WHISPER" ] && [ -f "$WMODEL" ] || { echo "Listening is not set up. Run: sh tools/voice/setup.sh" >&2; exit 8; }
@@ -67,6 +68,7 @@ case "$1" in
         for i in 1 2 3 4 5 6 7 8 9 10; do [ -s "$H/rec.m4a" ] && break; sleep 0.2; done
         sleep 0.3
         [ -s "$H/rec.m4a" ] || { echo "Nothing was recorded" >&2; exit 6; }
+        trap 'rm -f "$H/rec.m4a" "$H/rec.wav"' EXIT   # the recording is used once, then deleted
         ffmpeg -y -loglevel error -i "$H/rec.m4a" -ar 16000 -ac 1 -c:a pcm_s16le "$H/rec.wav" || exit 7
         python3 "$H/meridian_voiced.py" learn "$3" "$H/rec.wav" ;;
       *) echo "usage: meridian-voice learn start | learn stop WORD" >&2; exit 2 ;;
