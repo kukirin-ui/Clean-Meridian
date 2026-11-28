@@ -1,0 +1,372 @@
+package com.meridian.core.mind;
+
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+
+import com.meridian.core.data.FamilyDataProvider;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * 3.0.00: Maintenance, Core's one view of what is wrong (Settings › Health). It does not invent new checks: it collects what
+ * Core already knows (Survival Mode, the deep check, the Caretaker's last run, Meridian setup, Termux's search, the apps'
+ * crash records) and says each problem in one sentence, why it matters, and what Repair does.
+ *
+ * Two modes, Settings › Health › Mode:
+ *   read        (default) Core only shows problems; Repair runs when you tap it.
+ *   read-write  Core also repairs the safe ones by itself (on Core's start and in the Caretaker's runs): at most 3 tries a
+ *               day for each problem, never while "Suspend all autonomy" is on. After that it waits for you.
+ * Safe repairs are only actions Core already has: start Termux's search again, continue setup, the deep check, the
+ * Caretaker's upkeep. Things only you can do (a permission, installing Termux) say where to tap and are never automatic.
+ * Every repair, by you or by Core, is written to the Trust Ledger with its result, checked again afterwards.
+ * State for the pages: Core data health/maint.
+ */
+public final class Maintenance {
+    private Maintenance() { }
+
+    static final String STORE = "meridian-maint";
+    public static final String READ = "read", WRITE = "write";
+    static final int MAX_AUTO_PER_DAY = 3;
+    private static final long DAY = 24L * 3600_000L, DEEP_EVERY = 7 * DAY, CRASH_DAYS = 7 * DAY;
+
+    /** One problem. fix: what Repair does (null: only you can fix it, see where). auto: Core may do it by itself in read-write. */
+    static final class Finding {
+        final String id, title, why, fix, where; final boolean auto; final int level;   /* level 2 needs you, 1 worth a look */
+        Finding(String id, int level, String title, String why, String fix, boolean auto, String where) {
+            this.id = id; this.level = level; this.title = title; this.why = why; this.fix = fix; this.auto = auto; this.where = where;
+        }
+        JSONObject json() throws Exception {
+            return new JSONObject().put("id", id).put("level", level).put("title", title).put("why", why)
+                .put("fix", fix == null ? JSONObject.NULL : fix).put("auto", auto).put("where", where == null ? JSONObject.NULL : where);
+        }
+    }
+
+    /* ---------------------------------------------------------------- the rules (pure, tested) */
+
+    /** May Core repair this by itself now? Only in read-write, never suspended, only safe repairs, at most 3 tries a day. */
+    public static boolean autoAllowed(String mode, boolean suspended, boolean safe, int triesToday) {
+        return WRITE.equals(mode) && !suspended && safe && triesToday < MAX_AUTO_PER_DAY;
+    }
+
+    /** The one line at the top. */
+    public static String summary(int needYou, int worthALook) {
+        if (needYou == 0 && worthALook == 0) return "All good. Nothing needs you.";
+        if (needYou == 0) return worthALook == 1 ? "All works. One thing is worth a look." : "All works. " + worthALook + " things are worth a look.";
+        return needYou == 1 ? "One thing needs you." : needYou + " things need you.";
+    }
+
+    /* ---------------------------------------------------------------- mode */
+
+    static SharedPreferences prefs(Context c) { return c.getSharedPreferences(STORE, Context.MODE_PRIVATE); }
+    public static String mode(Context c) { return WRITE.equals(prefs(c).getString("mode", READ)) ? WRITE : READ; }
+
+    public static void setMode(Context c, String m) {
+        String to = WRITE.equals(m) ? WRITE : READ, was = mode(c);
+        if (to.equals(was)) return;
+        prefs(c).edit().putString("mode", to).apply();
+        ledger(c, "maint.mode", "owner", "Maintenance mode", was + "->" + to, "set on Core's page");
+        publish(c);
+    }
+
+    /* ---------------------------------------------------------------- what is wrong now */
+
+    static List<Finding> look(Context c) {
+        List<Finding> out = new ArrayList<>();
+        SharedPreferences hp = c.getSharedPreferences(Health.STORE, Context.MODE_PRIVATE);
+        /* 1 Survival Mode */
+        JSONObject h = Health.publish(c);
+        String st = h.optString("state", "ONLINE");
+        String reasons = joined(h.optJSONArray("reasons"));
+        if ("STORAGE_CRITICAL".equals(st))
+            out.add(new Finding("storage", 2, "The phone is almost out of space.", "Core takes only small writes now, so new cards and learning wait. " + reasons,
+                "Run the Caretaker's upkeep: it compacts the knowledge and gives space back (your files are never touched)", true, null));
+        else if ("RECOVERY".equals(st))
+            out.add(new Finding("recovery", 2, "Core's knowledge failed its check.", "The apps' writes wait until it passes, so nothing wrong spreads. " + reasons,
+                "Check the knowledge database and the Trust Ledger again", true, null));
+        else if ("DEGRADED".equals(st))
+            out.add(new Finding("degraded", 1, "One part of Core is isolated.", "The rest works. " + reasons,
+                "Check the knowledge database and the Trust Ledger again", true, null));
+        /* 2 the deep check, if it is old */
+        long checked = hp.getLong("checkedAt", 0);
+        if (!"RECOVERY".equals(st) && System.currentTimeMillis() - checked > DEEP_EVERY)
+            out.add(new Finding("deepcheck", 1, checked == 0 ? "The knowledge was never fully checked." : "The knowledge was last fully checked " + days(checked) + " days ago.",
+                "A full check finds damage early, before an app reads a wrong card. It usually runs while the phone charges.",
+                "Check the knowledge database and the Trust Ledger now (a few seconds)", true, null));
+        /* 3 the Caretaker's last run */
+        try {
+            JSONObject care = new JSONObject(Caretaker.state(c));
+            JSONArray ran = care.optJSONObject("last") == null ? null : care.getJSONObject("last").optJSONArray("ran");
+            List<String> failed = new ArrayList<>();
+            if (ran != null) for (int i = 0; i < ran.length(); i++) if (!ran.getJSONObject(i).optBoolean("ok", true)) failed.add(ran.getJSONObject(i).optString("task") + ": " + ran.getJSONObject(i).optString("note"));
+            if (!failed.isEmpty())
+                out.add(new Finding("care", 1, "Part of the last upkeep failed.", String.join("; ", failed) + ".",
+                    "Run the Caretaker's upkeep again", true, null));
+        } catch (Throwable ignored) { }
+        /* 4 Meridian setup */
+        JSONObject setup = new JSONObject();
+        try { setup = com.meridian.core.setup.MeridianSetup.INSTANCE.stateJson(c); } catch (Throwable ignored) { }
+        JSONArray steps = setup.optJSONArray("steps");
+        boolean termuxReady = false;
+        if (steps != null) for (int i = 0; i < steps.length(); i++) {
+            JSONObject s = steps.optJSONObject(i); if (s == null) continue;
+            String id = s.optString("id"), state = s.optString("state"), detail = s.optString("detail", "");
+            if ("termuxsetup".equals(id) && "done".equals(state)) termuxReady = true;
+            if ("done".equals(state) || "running".equals(state)) continue;
+            String title = s.optString("title") + (state.equals("failed") ? " failed." : " is not set up yet.");
+            if ("termux".equals(detail))
+                out.add(new Finding("setup:" + id, 2, "Termux is not installed.", s.optString("why"), null, false, "Settings › Meridian setup › Get Termux (F-Droid)"));
+            else if ("termuxapi".equals(detail))
+                out.add(new Finding("setup:" + id, 2, "Termux:API is not installed.", s.optString("why"), null, false, "Settings › Meridian setup › Get Termux:API (F-Droid)"));
+            else if ("connect".equals(detail))
+                out.add(new Finding("setup:" + id, 2, "Core is not allowed to run Termux commands yet.", s.optString("why"), null, false, "Settings › Termux › Connect Termux (once)"));
+            else if ("mobile".equals(detail))
+                out.add(new Finding("setup:" + id, 1, s.optString("title") + " waits for Wi-Fi.", s.optString("why") + " It downloads by itself on Wi-Fi.", null, false, "Settings › Meridian setup › Download now (uses mobile data)"));
+            else if (detail.startsWith("Core's internet is off"))
+                out.add(new Finding("setup:" + id, 1, s.optString("title") + " waits: Core's internet is off.", s.optString("why"), null, false, "Settings › Internet"));
+            else
+                out.add(new Finding("setup:" + id, 2, title, s.optString("why") + (detail.isEmpty() ? "" : " Last: " + detail + "."),
+                    "Continue setup where it stopped", true, null));
+        }
+        /* 5 Termux's search by meaning (only once Termux's part is set up) */
+        if (termuxReady && !(up(8085) && up(8086)))
+            out.add(new Finding("search", 2, "Search by meaning is not running.", "Finding cards by what they mean (the 0.6B model, in Termux) does not work until it runs again; plain word search still works.",
+                "Start it again in Termux and wait until it answers", true, null));
+        /* 6 Termux's run permission */
+        try {
+            c.getPackageManager().getPackageInfo("com.termux", 0);
+            if (c.checkSelfPermission("com.termux.permission.RUN_COMMAND") != android.content.pm.PackageManager.PERMISSION_GRANTED)
+                out.add(new Finding("termuxperm", 2, "Core may not start Termux jobs.", "Models, search and Parallel's sandbox all run in Termux.", null, false,
+                    "Android Settings › Apps › Meridian Core › Permissions › Additional permissions › Run commands in Termux"));
+        } catch (Throwable notInstalled) { }
+        /* 7 apps that stopped, not seen yet */
+        long seen = prefs(c).getLong("crashSeen", 0), newest = 0; int n = 0; String first = null;
+        try {
+            for (String v : FamilyDataProvider.values(c, "crash")) {
+                JSONObject r = new JSONObject(v); long at = r.optLong("at");
+                if (at <= seen || System.currentTimeMillis() - at > CRASH_DAYS) continue;
+                n++; if (at > newest) { newest = at; first = name(r.optString("app")) + " " + r.optString("what"); }
+            }
+        } catch (Throwable ignored) { }
+        if (n > 0)
+            out.add(new Finding("crash", 1, n == 1 ? "An app stopped: " + Mind.clip(first, 140) + "." : n + " times an app stopped this week. Last: " + Mind.clip(first, 120) + ".",
+                "Android's own reason is kept in that app's Flight recorder (the orb › Flight recorder). Tell me if it happens again.",
+                "Mark as seen", false, null));
+        /* 8 every other error the suite reported in the last day: failed jobs of all five apps, the event log, the crash
+              records' text. Each goes through the catalogue (MaintRules); the same error repeated shows once. */
+        errors(c, out);
+        return out;
+    }
+
+    static final String[] APPS = { "core", "chat", "gaming", "parallel", "nullcloud" };
+
+    /** One error the suite reported: where it came from, when, its text. */
+    static final class Err { final String from, text; final long at; Err(String from, long at, String text) { this.from = from; this.at = at; this.text = text; } }
+
+    static List<Err> recentErrors(Context c) {
+        List<Err> all = new ArrayList<>();
+        long since = Math.max(System.currentTimeMillis() - DAY, prefs(c).getLong("errSeen", 0));
+        for (String app : APPS) {
+            try {
+                for (String env : FamilyDataProvider.values(c, "port.tlm.work." + app)) {
+                    JSONObject e = new JSONObject(env), d = e.optJSONObject("data"); if (d == null) continue;
+                    long at = d.optLong("at", e.optLong("at")); if (at <= since) continue;
+                    String s = d.optString("state"); String text = d.optString("err") + "\n" + d.optString("text");
+                    boolean failed = "error".equals(s) || "timeout".equals(s) || ("done".equals(s) && d.optInt("code") != 0);
+                    if (failed) all.add(new Err(name(app) + " · " + d.optString("kind", "job"), at, "timeout".equals(s) && text.trim().isEmpty() ? "timed out" : text));
+                }
+            } catch (Throwable ignored) { }
+        }
+        try {
+            for (String env : FamilyDataProvider.values(c, "port.evr.log")) {
+                JSONObject e = new JSONObject(env), d = e.optJSONObject("data"); if (d == null) continue;
+                long at = e.optLong("at"); String lv = d.optString("level", "info");
+                if (at > since && ("error".equals(lv) || "warn".equals(lv))) all.add(new Err(name(e.optString("from")) + " · log", at, d.optString("what")));
+            }
+        } catch (Throwable ignored) { }
+        try {
+            for (String v : FamilyDataProvider.values(c, "crash")) {
+                JSONObject r = new JSONObject(v); long at = r.optLong("at"); if (at <= since) continue;
+                all.add(new Err(name(r.optString("app")) + " · stopped", at, r.optString("what") + "\n" + r.optString("android")));
+            }
+        } catch (Throwable ignored) { }
+        return all;
+    }
+
+    private static void errors(Context c, List<Finding> out) {
+        java.util.Map<String, Integer> count = new java.util.LinkedHashMap<>();
+        java.util.Map<String, Err> last = new java.util.HashMap<>();
+        java.util.Map<String, MaintRules.Rule> rule = new java.util.HashMap<>();
+        for (Err e : recentErrors(c)) {
+            MaintRules.Rule r = MaintRules.match(e.text);
+            if (r == null && e.from.endsWith("· stopped")) continue;   /* a crash with no known cause is already shown by 7 */
+            String key = r != null ? "err:" + r.key : "err:?" + Integer.toHexString(MaintRules.sameAs(e.text).hashCode());
+            count.put(key, count.containsKey(key) ? count.get(key) + 1 : 1);
+            if (!last.containsKey(key) || last.get(key).at < e.at) last.put(key, e);
+            if (r != null) rule.put(key, r);
+        }
+        java.util.Set<String> have = new java.util.HashSet<>(); for (Finding f : out) have.add(f.id);
+        for (String key : count.keySet()) {
+            Err e = last.get(key); MaintRules.Rule r = rule.get(key); int n = count.get(key);
+            String times = n == 1 ? "" : " (" + n + " times today)";
+            if (r != null) {
+                if (r.fix != null && have.contains(r.fix)) continue;   /* the same problem is already listed with its repair */
+                out.add(new Finding(key, r.fix != null ? 2 : 1, r.plain + times, "Seen in " + e.from + ": " + MaintRules.gist(e.text),
+                    r.fix == null ? null : FIX_TEXT.get(r.fix), r.fix != null, r.where));
+            } else {
+                out.add(new Finding(key, 1, "An error Core does not know yet" + times + ".", "Seen in " + e.from + ": " + MaintRules.gist(e.text)
+                    + " Core will not guess at a repair. If it keeps coming back, copy it to the owner so a rule can be added.", null, false, "Leave it, or copy the text from the Flight recorder"));
+            }
+        }
+    }
+
+    static final java.util.Map<String, String> FIX_TEXT = new java.util.HashMap<>();
+    static {
+        FIX_TEXT.put("storage", "Run the Caretaker's upkeep: it compacts the knowledge and gives space back (your files are never touched)");
+        FIX_TEXT.put("deepcheck", "Check the knowledge database and the Trust Ledger");
+        FIX_TEXT.put("search", "Start search by meaning again in Termux and wait until it answers");
+        FIX_TEXT.put("termuxagain", "Run Termux's part of setup again: it reinstalls what is missing (models already on the phone stay)");
+        FIX_TEXT.put("setup", "Continue setup: a damaged download is fetched again and checked");
+    }
+
+    /* ---------------------------------------------------------------- repair */
+
+    /** Repair one problem (you tapped it, or Core in read-write). The result is checked by looking again. */
+    public static JSONObject repair(Context c, String id, String by) {
+        JSONObject r = new JSONObject();
+        try {
+            String note;
+            boolean fromErr = id.startsWith("err:");
+            if (fromErr) {
+                /* an error from the catalogue: its rule's repair; afterwards the errors seen so far count as handled */
+                MaintRules.Rule rule = null;
+                for (MaintRules.Rule x : MaintRules.RULES) if (id.equals("err:" + x.key)) rule = x;
+                if (rule == null || rule.fix == null) return r.put("ok", false).put("why", "Core has no repair for this; see where to tap");
+                JSONObject inner = repair(c, rule.fix, by);
+                prefs(c).edit().putLong("errSeen", System.currentTimeMillis()).apply();
+                ledger(c, "maint.repair", by, id, inner.optBoolean("ok") ? "repaired" : "still there", "by " + rule.fix);
+                if ("core".equals(by)) prefs(c).edit().putInt(triesKey(id), tries(c, id) + 1).apply();
+                publish(c);
+                return inner;
+            }
+            if ("termuxagain".equals(id)) { com.meridian.core.setup.MeridianSetup.INSTANCE.redoTermux(c); note = "Termux's part runs again"; }
+            else if ("setup".equals(id)) { com.meridian.core.setup.MeridianSetup.INSTANCE.tick(c, false); note = "setup continues"; }
+            else if ("storage".equals(id) || "care".equals(id)) { Caretaker.run(c, false, true); note = "upkeep ran"; }
+            else if ("recovery".equals(id) || "degraded".equals(id) || "deepcheck".equals(id)) { JSONObject h = Health.deepCheck(c); note = "deep check: " + h.optString("state"); }
+            else if (id.startsWith("setup:")) { com.meridian.core.setup.MeridianSetup.INSTANCE.tick(c, false); note = "setup continues"; }
+            else if ("search".equals(id)) note = startSearch(c) ? "search answers again" : "search did not answer within a minute";
+            else if ("crash".equals(id)) { prefs(c).edit().putLong("crashSeen", System.currentTimeMillis()).apply(); note = "marked as seen"; }
+            else return r.put("ok", false).put("why", "Core has no repair for this; see where to tap");
+            boolean still = false;
+            boolean background = id.startsWith("setup") || "termuxagain".equals(id);   /* setup goes on in the background */
+            if (!background) for (Finding f : look(c)) if (f.id.equals(id)) still = true;
+            boolean ok = !still;
+            ledger(c, "maint.repair", by, id, ok ? "repaired" : "still there", note);
+            if ("core".equals(by)) prefs(c).edit().putInt(triesKey(id), tries(c, id) + 1).apply();
+            prefs(c).edit().putString("last:" + id, new JSONObject().put("at", System.currentTimeMillis()).put("by", by).put("ok", ok).put("note", note).toString()).apply();
+            r.put("ok", ok).put("note", note);
+        } catch (Throwable t) {
+            ledger(c, "maint.repair", by, id, "failed", String.valueOf(t.getMessage()));
+            try { r.put("ok", false).put("why", String.valueOf(t.getMessage())); } catch (Throwable ignored) { }
+        }
+        publish(c);
+        return r;
+    }
+
+    /** "Leave it": hidden until it changes or a day passes. Written to the ledger like a repair. */
+    public static void leave(Context c, String id) {
+        prefs(c).edit().putLong("left:" + id, System.currentTimeMillis()).apply();
+        if ("crash".equals(id)) prefs(c).edit().putLong("crashSeen", System.currentTimeMillis()).apply();
+        ledger(c, "maint.leave", "owner", id, "left as it is", "Leave it on Core's page");
+        publish(c);
+    }
+
+    /** read-write: repair the safe ones by itself (Core's start, the Caretaker's runs). One at a time, never on the UI thread. */
+    public static synchronized void auto(Context c) {
+        try {
+            String m = mode(c); boolean sus = Constitution.suspended(c);
+            if (!WRITE.equals(m) || sus) { publish(c); return; }
+            for (Finding f : look(c)) if (autoAllowed(m, sus, f.auto && f.fix != null, tries(c, f.id))) repair(c, f.id, "core");
+        } catch (Throwable ignored) { }
+        publish(c);
+    }
+
+    /* ---------------------------------------------------------------- the page */
+
+    public static JSONObject state(Context c) {
+        JSONObject o = new JSONObject();
+        try {
+            int need = 0, worth = 0; JSONArray items = new JSONArray(), left = new JSONArray();
+            String m = mode(c); boolean sus = Constitution.suspended(c);
+            for (Finding f : look(c)) {
+                JSONObject j = f.json();
+                String last = prefs(c).getString("last:" + f.id, null); if (last != null) j.put("last", new JSONObject(last));
+                int t = tries(c, f.id);
+                j.put("triesToday", t).put("autoNow", autoAllowed(m, sus, f.auto && f.fix != null, t));
+                if (System.currentTimeMillis() - prefs(c).getLong("left:" + f.id, 0) < DAY) { left.put(j); continue; }
+                if (f.level >= 2) need++; else worth++;
+                items.put(j);
+            }
+            o.put("ok", true).put("mode", m).put("suspended", sus).put("summary", summary(need, worth)).put("needYou", need).put("worthALook", worth)
+                .put("items", items).put("left", left).put("at", System.currentTimeMillis());
+        } catch (Throwable t) { try { o.put("ok", false).put("why", String.valueOf(t.getMessage())); } catch (Throwable ignored) { } }
+        return o;
+    }
+
+    static void publish(Context c) {
+        try { FamilyDataProvider.write(c, "health", "maint", state(c).toString()); } catch (Throwable ignored) { }
+    }
+
+    /* ---------------------------------------------------------------- helpers */
+
+    private static String triesKey(String id) { return "tries:" + id + ":" + (System.currentTimeMillis() / DAY); }
+    static int tries(Context c, String id) { return prefs(c).getInt(triesKey(id), 0); }
+
+    private static void ledger(Context c, String event, String actor, String subject, String decision, String reason) {
+        try { synchronized (Mind.class) { Mind.db(c); Mind.ledger(event, actor, subject, decision, Mind.clip(reason, 200)); } } catch (Throwable ignored) { }
+    }
+
+    private static boolean up(int port) {
+        HttpURLConnection h = null;
+        try { h = (HttpURLConnection) new URL("http://127.0.0.1:" + port + "/health").openConnection(); h.setConnectTimeout(700); h.setReadTimeout(1500); return h.getResponseCode() == 200; }
+        catch (Throwable t) { return false; } finally { if (h != null) h.disconnect(); }
+    }
+
+    /** the same start the setup script uses, then wait until both answer (a minute at most) */
+    private static boolean startSearch(Context c) throws InterruptedException {
+        String id = "maint-search-" + System.currentTimeMillis();
+        String script = "M=\"$HOME/.meridian\"; mkdir -p \"$M/logs\"\n"
+            + "[ -x \"$M/bin/meridian-embedding\" ] || { echo 'FAILED search is not installed (Meridian setup puts it there)'; exit 1; }\n"
+            + "\"$M/bin/meridian-embedding\" start >\"$M/logs/repair-search.log\" 2>&1 &\n"
+            + "for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8085/health >/dev/null 2>&1 && curl -fsS http://127.0.0.1:8086/health >/dev/null 2>&1 && { echo REPAIR_OK; exit 0; }; sleep 1; done\n"
+            + "echo 'FAILED search did not answer (see ~/.meridian/logs/repair-search.log)'\n";
+        c.startForegroundService(new Intent("com.meridian.core.WORK").setClassName(c.getPackageName(), "com.meridian.core.work.WorkService")
+            .putExtra("kind", "termux").putExtra("app", "core").putExtra("id", id).putExtra("script", script).putExtra("stream", true));
+        long t0 = System.currentTimeMillis();
+        while (System.currentTimeMillis() - t0 < 90_000) {
+            Thread.sleep(1500);
+            String d = FamilyDataProvider.portData(c, "tlm.work.core", id);
+            if (d == null) continue;
+            try { JSONObject j = new JSONObject(d); if ("running".equals(j.optString("state"))) continue; return j.optString("text").contains("REPAIR_OK"); }
+            catch (Throwable ignored) { }
+        }
+        return up(8085) && up(8086);
+    }
+
+    private static String joined(JSONArray a) {
+        if (a == null || a.length() == 0) return "";
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < a.length(); i++) b.append(i == 0 ? "" : "; ").append(a.optString(i));
+        return b.append('.').toString();
+    }
+    private static long days(long at) { return Math.max(1, (System.currentTimeMillis() - at) / DAY); }
+    private static String name(String app) {
+        switch (app) { case "core": return "Core"; case "chat": return "Chat"; case "gaming": return "Gaming"; case "parallel": return "Parallel"; case "nullcloud": return "NullCloud"; default: return app; }
+    }
+}

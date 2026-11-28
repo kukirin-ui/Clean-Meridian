@@ -69,6 +69,7 @@ public class Caretaker extends JobService {
         final boolean rest = p.getJobId() == JOB_REST;
         new Thread(() -> {
             try { run(getApplicationContext(), rest, false); } catch (Throwable t) { }
+            try { Maintenance.auto(getApplicationContext()); } catch (Throwable t) { }   /* read-write only; read does nothing */
             jobFinished(p, false);
         }, "meridian-care").start();
         return true;

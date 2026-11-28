@@ -96,6 +96,22 @@ final class HubData {
         new Thread(new Runnable() { public void run() { com.meridian.core.mind.Health.deepCheck(ctx); } }, "meridian-health").start();
         return "{\"ok\":true,\"started\":true}";
     }
+    /** 3.0.00 Settings › Health (core.mind.Maintenance): state, repair, leave, mode (read / write). Core's own page only. */
+    @JavascriptInterface public String maint(String op, String json) {
+        try {
+            org.json.JSONObject a = new org.json.JSONObject(json == null || json.isEmpty() ? "{}" : json);
+            final String id = a.optString("id");
+            if ("repair".equals(op)) {
+                if (!id.matches("[a-z:?0-9a-f-]{1,40}")) return "{\"ok\":false,\"why\":\"unknown problem\"}";
+                new Thread(new Runnable() { public void run() { com.meridian.core.mind.Maintenance.repair(ctx, id, "owner"); } }, "meridian-maint").start();
+                return "{\"ok\":true,\"started\":true}";
+            }
+            if ("leave".equals(op)) { com.meridian.core.mind.Maintenance.leave(ctx, id); return "{\"ok\":true}"; }
+            if ("mode".equals(op)) { com.meridian.core.mind.Maintenance.setMode(ctx, a.optString("mode")); if ("write".equals(a.optString("mode"))) new Thread(new Runnable() { public void run() { com.meridian.core.mind.Maintenance.auto(ctx); } }, "meridian-maint").start(); }
+            else if (!"state".equals(op)) return "{\"ok\":false,\"why\":\"unknown method\"}";
+            return com.meridian.core.mind.Maintenance.state(ctx).toString();
+        } catch (Throwable e) { return "{\"ok\":false}"; }
+    }
     @JavascriptInterface public String care(String op) {
         try {
             /* a run can take up to a minute: it runs on its own thread; the page reads the state again when tlm.care changes */

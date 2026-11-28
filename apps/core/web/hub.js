@@ -349,6 +349,7 @@
     prefsEl.style.setProperty('--win-g1', String(Math.min(1, wv / 100 * .46 / .85))); prefsEl.style.setProperty('--win-g2', String(Math.min(1, wv / 100 * .58 / .85)));
     Array.prototype.forEach.call(prefsEl.querySelectorAll('.seg'), function (g) {
       var k = g.getAttribute('data-k');
+      if (!k) return;   /* a segment of its own (Health's mode) paints itself */
       Array.prototype.forEach.call(g.children, function (b) { b.classList.toggle('on', b.getAttribute('data-v') === vals[k]); });
     });
     var sw = prefsEl.querySelector('.sw');
@@ -360,6 +361,7 @@
     if (e.target === prefsEl || e.target.id === 'pclose') { prefsEl.classList.remove('on'); return; }
     var b = e.target.closest && e.target.closest('button[data-v]'); if (!b) return;
     var k = b.parentNode.getAttribute('data-k'), v = b.getAttribute('data-v');
+    if (!k) return;
     if (k === 'haptics') v = v === 'true';
     setPref(k, v);
     try { if (prefs().haptics !== false && window.HubNative && HubNative.haptic) HubNative.haptic(); } catch (er) { }

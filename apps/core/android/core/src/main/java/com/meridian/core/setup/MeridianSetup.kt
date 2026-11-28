@@ -219,6 +219,9 @@ object MeridianSetup {
         }
     }
 
+    /** Maintenance's repair "termuxagain": Termux's part runs again (reinstalls what is missing; the script skips models already checked) */
+    fun redoTermux(c: Context) { prefs(c).edit().remove("termuxSetupVersion").apply(); tick(c, false) }
+
     /** what the page shows (Core data setup/state is the same) */
     fun stateJson(c: Context): JSONObject = synchronized(state) { STEPS.forEach { step(it.first) }; state.put("presets", presetsJson(c)); JSONObject(state.toString()) }
 }
