@@ -156,7 +156,7 @@ object MeridianSetup {
             val pinned = p.optJSONObject("whole")?.optString("sha").orEmpty().isNotEmpty()
             out.put(JSONObject().put("id", p.optString("id")).put("title", p.optString("title")).put("about", p.optString("about"))
                 .put("installed", all).put("asked", prefs(c).getBoolean("asked:" + p.optString("id"), false)).put("available", pinned)
-                .put("gb", Math.round(p.optJSONObject("whole")?.optLong("size", 0L)?.div(1e8) ?: 0L) / 10.0)
+                .put("gb", Math.round((p.optJSONObject("whole")?.optLong("size", 0L) ?: 0L) / 1e8) / 10.0)
                 .put("busy", prefs(c).getString("busyPreset", "") == p.optString("id"))) } }
         return out
     }
