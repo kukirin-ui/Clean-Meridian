@@ -23,6 +23,8 @@
 .method public final onRenderProcessGone(Landroid/webkit/WebView;Landroid/webkit/RenderProcessGoneDetail;)Z
     .locals 1
 
+    invoke-static {p1, p2}, Lcom/meridian/port/Crash;->pageGone(Landroid/webkit/WebView;Landroid/webkit/RenderProcessGoneDetail;)V
+
     const/4 p1, 0x1
 
     return p1

@@ -32,6 +32,22 @@ public final class HubNavigation extends WebViewClient {
         return NavGuard.decide(url) == NavGuard.ALLOW_IN_WEBVIEW ? null : refused();
     }
 
+    /* 3.0.00: the page stopped (its renderer). Without this Android ends Core with it. Recorded (Crash); a dead WebView
+       cannot load again (Android's rule), so the screen starts over with a new one, up to twice per run */
+    private static int reopened;
+    @Override
+    public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
+        com.meridian.port.Crash.pageGone(view, detail);
+        if (reopened < 2 && view != null && view.getContext() instanceof android.app.Activity) {
+            reopened++;
+            final android.app.Activity a = (android.app.Activity) view.getContext();
+            try { ((android.view.ViewGroup) view.getParent()).removeView(view); } catch (Throwable t) { }
+            try { view.destroy(); } catch (Throwable t) { }
+            a.runOnUiThread(new Runnable() { public void run() { try { a.recreate(); } catch (Throwable t) { } } });
+        }
+        return true;
+    }
+
     @Override
     public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
         // No subframe navigation is trusted, including local asset frames.

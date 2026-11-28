@@ -13,7 +13,7 @@ val familyVersion = Properties().apply {
 
 // Share just the canonical guard, not unrelated port bridges and their lint/API surface.
 val syncNavGuard by tasks.registering(Sync::class) {
-    from("../../../../shared/java/port") { include("com/meridian/port/NavGuard.java") }
+    from("../../../../shared/java/port") { include("com/meridian/port/NavGuard.java", "com/meridian/port/Crash.java") }   /* 3.0.00: Crash, why an app stopped */
     into(layout.buildDirectory.dir("generated/source/navGuard"))
 }
 

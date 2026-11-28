@@ -143,6 +143,8 @@
     + '.mdk-tl{position:relative;margin:6px 0 0 8px;padding-left:18px;border-left:2px solid var(--mdk-line)}'
     + '.mdk-ev{position:relative;margin:0 0 12px;animation:mdkin .3s ease-out both}.mdk-ev:before{content:"";position:absolute;left:-25px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--c,var(--mdk));box-shadow:0 0 10px var(--c,var(--mdk))}'
     + '.mdk-ev small{opacity:.6}'
+    + '.mdk-kv{display:grid;gap:10px;margin:4px 2px 14px}.mdk-kv small{opacity:.55;font-size:11px;letter-spacing:.04em}.mdk-kv div div{margin-top:2px;word-break:break-word}'
+    + '.mdk-stack{white-space:pre-wrap;word-break:break-all;font:11px/1.45 ui-monospace,monospace;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:10px;margin:6px 0 12px;max-height:38vh;overflow:auto}'
     + '.mdk-h b.long{font:700 17px/1.25 system-ui,sans-serif;letter-spacing:-.005em;text-transform:none;color:#eef2f7}'
     + '.mdk-src{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;opacity:.75}.mdk-site{font:600 11px/18px system-ui,sans-serif;padding:0 8px;border-radius:9px;background:rgba(90,184,255,.14);color:#9fd2ff;border:1px solid rgba(90,184,255,.3)}'
     + '.mdk-fbar{display:flex;gap:6px;overflow-x:auto;padding:0 2px 10px;scrollbar-width:none;flex:0 0 auto}.mdk-fbar::-webkit-scrollbar{display:none}'
@@ -265,15 +267,18 @@
     orb.addEventListener("pointermove", function (e) {
       if (Math.abs(e.clientY - y0) > 8) { moved = true; clearTimeout(pressT); orb.style.bottom = Math.max(70, Math.min(W.innerHeight - 90, b0 + (y0 - e.clientY))) + "px"; }
     });
+    /* a tap opens the deck in its click, the last event of the tap. Android picks the click's target where the finger is,
+       after the finger is up: a deck opened earlier (at pointerup) was already under the finger then, and the click pressed
+       one of its rows. A drag (moving the orb) or a long press (running tasks) ends without opening it. A keyboard (Enter,
+       Space) or a screen reader presses the orb with the same click */
     orb.addEventListener("pointerup", function () {
-      byFinger = Date.now();
-      if (moved) { var o = st(); o.orbBottom = parseFloat(orb.style.bottom); save(o); return; }
-      if (pressT !== -1) { clearTimeout(pressT); vibe(); open(); }
+      if (moved) { byFinger = Date.now(); var o = st(); o.orbBottom = parseFloat(orb.style.bottom); save(o); return; }
+      if (pressT === -1) { byFinger = Date.now(); return; }   /* the long press already opened running tasks */
+      clearTimeout(pressT); byFinger = 0;
     });
-    /* a keyboard (Enter, Space) or a screen reader presses the orb with a plain click: that opens the deck too */
     /* Android took the touch (a system gesture, a scroll): no long press, no tap */
-    orb.addEventListener("pointercancel", function () { clearTimeout(pressT); pressT = 0; moved = false; });
-    orb.addEventListener("click", function () { if (Date.now() - byFinger > 600) open(); });
+    orb.addEventListener("pointercancel", function () { clearTimeout(pressT); pressT = 0; moved = false; byFinger = Date.now(); });
+    orb.addEventListener("click", function () { if (Date.now() - byFinger < 600) return; vibe(); open(); });
     D.documentElement.appendChild(orb);
     pulse();
   }
@@ -322,10 +327,6 @@
     sh.setAttribute("role", "dialog"); sh.setAttribute("aria-modal", "true"); sh.setAttribute("aria-label", title);
     sh.innerHTML = '<div class="mdk-grip"></div><div class="mdk-h"><b' + (String(title).length > 30 ? ' class="long"' : '') + '>' + esc(title) + '</b><button type="button" class="mdk-x">Close</button></div>';
     sh.appendChild(body); veil.appendChild(sh); D.body.appendChild(veil);
-    /* the tap that opened a sheet is not a tap on it: Android can deliver the same touch again where the finger was, and the
-       row under the orb would run (a page's own button, "Storage" in Parallel). Taps in the first 450 ms are dropped */
-    var born = Date.now();
-    veil.addEventListener("click", function (e) { if (Date.now() - born < 450 && e.pointerType === "touch") { e.stopPropagation(); e.preventDefault(); } }, true);
     veil.addEventListener("click", function (e) { if (e.target === veil || e.target.classList.contains("mdk-x")) close(); });
     D.addEventListener("keydown", keys, true);
     return sh;
@@ -394,6 +395,9 @@
       var min = j.at ? Math.round((Date.now() - j.at) / 60000) : 0, old = min >= 10;
       waitA.push({ label: j.app.name + " · " + (j.kind || "work"), sec: "Running now", c: old ? "#e8a92a" : j.app.c, go: true, run: tray,
         sub: (old ? "No news for " + min + " min · " : (min ? "for " + min + " min · " : "just started · ")) + (j.text || "tap to see it") });
+    });
+    crashes().filter(function (c) { return c.at > crashSeen(); }).slice(0, 3).forEach(function (c) {
+      waitA.push({ label: crashText(c), sec: "Waiting for you", c: "#ff4d6d", go: true, sub: new Date(c.at).toLocaleString() + " · tap to see what happened", run: function () { crashSheet(c); } });
     });
     if (briefDue()) waitA.push({ label: "Morning brief: what changed overnight", sec: "Waiting for you", c: "#e8a92a", run: function () { pulseView("morning"); }, gold: true });
     if (wt.count) waitA.push({ label: wt.count + (wt.count === 1 ? " pair of similar cards" : " pairs of similar cards") + " to review", sec: "Waiting for you", c: "#e8a92a", run: review, gold: true });
@@ -906,8 +910,35 @@
     return view("Evidence · " + head, { nodes: nodes, links: links }, { legend: [["passed", "#3ddc97"], ["failed", "#ff4d6d"], ["no result yet", "#ffcf4d"]] });
   }
   /* what the family did, in order: the event log, Core's jobs, the episodes; one timeline */
+  /* why an app of the family stopped: written by the app itself (Crash.java) from what Android and its own code know */
+  function crashes() {
+    var out = [];
+    try {
+      var cd = coreData(), o = cd ? JSON.parse(cd.list("crash") || "{}") : {};
+      Object.keys(o).forEach(function (k) { try { var c = JSON.parse(o[k]); if (c && c.at) { c.key = k; out.push(c); } } catch (e) { } });
+    } catch (e) { }
+    return out.sort(function (a, b) { return b.at - a.at; });
+  }
+  function crashText(c) { var a = byApp(c.app); return (a ? a.name : c.app) + " " + c.what + "."; }
+  function crashSeen() { var o = st(); return o.crashSeen || 0; }
+  function crashSheet(c) {
+    var a = byApp(c.app) || { name: c.app };
+    var rows = [["When", new Date(c.at).toLocaleString()], ["What happened", crashText(c)]];
+    if (c.android) rows.push(["Android's words", c.android]);
+    if (c.visible != null) rows.push(["On screen", c.visible ? "yes, you could see it" : "no, it was in the background"]);
+    if (c.pssMB) rows.push(["Memory it used", c.pssMB + " MB"]);
+    if (c.thread) rows.push(["Thread", c.thread]);
+    var body = el("div", "mdk-list", '<div class="mdk-kv">' + rows.map(function (r) { return '<div><small>' + esc(r[0]) + '</small><div>' + esc(r[1]) + '</div></div>'; }).join("") + '</div>'
+      + (c.stack ? '<small style="opacity:.6">Where in the code</small><pre class="mdk-stack">' + esc(c.stack) + '</pre>' : '')
+      + '<button type="button" class="mdk-why" data-why="1">Why did it fail?</button>');
+    body.onclick = function (x) { if (x.target.closest("[data-why]")) whyFailed({ app: c.app, family: "crash", what: crashText(c), text: crashText(c) + "\n" + (c.android || "") + "\n" + String(c.stack || "").slice(0, 900) }); };
+    var o = st(); if ((o.crashSeen || 0) < c.at) { o.crashSeen = c.at; save(o); }
+    waitCache = null; pulse();
+    return sheet(a.name + " stopped", body);
+  }
   function recorder() {
     var ev = [];
+    crashes().forEach(function (c) { ev.push({ at: c.at, app: c.app, what: crashText(c), kind: "crash", failed: true, family: "crash", text: crashText(c) + "\n" + (c.android || "") + "\n" + String(c.stack || "").slice(0, 900), crash: c }); });
     try { (W.MeridianBus ? MeridianBus.inbox("evr.log") : []).forEach(function (e) { ev.push({ at: e.at, app: e.from, what: (e.data && e.data.what) || "", kind: "event" }); }); } catch (e) { }
     jobs().forEach(function (j) { ev.push({ at: j.at, app: j.app.id, what: (j.kind || "work") + " " + j.state + (j.text ? ": " + j.text : ""), kind: "job", failed: j.state === "failed" || j.state === "error", family: j.kind || "work", text: j.text || "" }); });
     try { var r = W.MeridianMind && MeridianMind.episodes({ since: 0, limit: 200 }); ((r && r.rows) || []).forEach(function (e) { ev.push({ at: e.at, app: e.app, failed: e.reward >= 0 && e.reward <= 0.001, family: e.slot || "work", text: String(e.prompt || "").slice(0, 600) + (e.evidence ? "\n" + e.evidence : ""), what: e.slot + " · " + (e.reward >= 0.999 ? "passed" : e.reward >= 0 && e.reward <= 0.001 ? "failed" : "no result yet") + " · " + String(e.prompt || "").replace(/\s+/g, " ").slice(0, 90), kind: "episode" }); }); } catch (e) { }
@@ -920,7 +951,7 @@
     });
     var nFail = ev.filter(function (e) { return e.failed; }).length, appsIn = [];
     ev.forEach(function (e) { if (appsIn.indexOf(e.app) < 0) appsIn.push(e.app); });
-    var KIND = { job: "work", event: "event", episode: "result" }, filt = "all";
+    var KIND = { job: "work", event: "event", episode: "result", crash: "stopped" }, filt = "all";
     function dayOf(t) { var d = new Date(t), n = new Date(), y = new Date(n.getTime() - 86400000); return d.toDateString() === n.toDateString() ? "Today" : d.toDateString() === y.toDateString() ? "Yesterday" : d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }); }
     function when(t) { var s2 = (Date.now() - t) / 1000; return s2 < 60 ? "just now" : s2 < 3600 ? Math.round(s2 / 60) + " min ago" : new Date(t).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }); }
     function paint() {
@@ -931,6 +962,7 @@
         return h + '<div class="mdk-ev' + (e.failed ? ' bad' : '') + '" style="--c:' + (e.failed ? "#ff4d6d" : a.c) + ';animation-delay:' + Math.min(400, k * 14) + 'ms">'
           + '<div class="mdk-evh"><b>' + esc(a.name) + '</b><span class="mdk-tag">' + esc(KIND[e.kind] || e.kind) + '</span>' + (e.failed ? '<span class="mdk-tag bad">failed</span>' : '') + (e.offline ? '<span class="mdk-tag off">model offline</span>' : '') + '<small>' + esc(when(e.at)) + '</small></div>'
           + '<div class="mdk-evt">' + esc(e.what) + '</div>' + (e.offline ? '<div class="mdk-evo">' + esc(e.offline) + '</div>' : '')
+          + (e.crash ? '<button type="button" class="mdk-why" data-crash="' + i + '">What happened</button>' : '')
           + (e.failed ? '<button type="button" class="mdk-why" data-why="' + i + '">Why did it fail?</button>' : '') + '</div>';
       }).join("") + '</div>' : '<p style="opacity:.65;margin:14px 4px">' + (filt === "failed" ? "Nothing failed. Every step went through." : "Nothing here for this filter.") + '</p>';
       bar.querySelectorAll("[data-f]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-f") === filt); });
@@ -941,7 +973,10 @@
       .map(function (f) { return '<button type="button" data-f="' + esc(f[0]) + '"' + (f[0] === "failed" ? ' class="bad"' : '') + '>' + esc(f[1]) + '</button>'; }).join("") + '</div><div class="mdk-list"></div>');
     var bar = body.querySelector(".mdk-fbar"), list = body.querySelector(".mdk-list");
     bar.onclick = function (x) { var f = x.target.closest("[data-f]"); if (f) { vibe(4); filt = f.getAttribute("data-f"); paint(); list.scrollTop = 0; } };
-    list.onclick = function (x) { var w = x.target.closest("[data-why]"); if (w) whyFailed(ev[+w.getAttribute("data-why")]); };
+    list.onclick = function (x) {
+      var d = x.target.closest("[data-crash]"); if (d) { crashSheet(ev[+d.getAttribute("data-crash")].crash); return; }
+      var w = x.target.closest("[data-why]"); if (w) whyFailed(ev[+w.getAttribute("data-why")]);
+    };
     paint();
     return sheet("Flight recorder · " + ev.length + " steps", body);
   }
@@ -1050,7 +1085,8 @@
     /* what the last pass found (comparing every pair is work for once a day, not for the orb's 4-second look) */
     var now = Date.now(); if (waitCache && now - waitAt < 15000) return waitCache;
     var st0 = dstate(), today = new Date(now).toDateString();
-    waitCache = { count: st0.waiting || 0, merged: st0.day === today ? (st0.log || []).filter(function (x) { return !x.undone; }) : [] };
+    var nc = 0; try { var seenC = crashSeen(); crashes().forEach(function (c) { if (c.at > seenC) nc++; }); } catch (e) { }
+    waitCache = { count: (st0.waiting || 0) + nc, merged: st0.day === today ? (st0.log || []).filter(function (x) { return !x.undone; }) : [] };
     waitAt = now; return waitCache;
   }
   function review() {
@@ -1260,5 +1296,5 @@
   }
   if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", start); else start();
 
-  W.MeridianDeck = { open: open, tray: tray, close: close, back: back, card: cardSheet, branch: branchSheet, tree: knowledgeMap, pulse: pulseView, ask: askChat, go: goPage, why: whyFailed, cardFromText: cardFromText, correctFromText: correctFromText, find: findCard, pages: pagesSheet, evidence: evidence, recorder: recorder, daily: daily, waiting: waiting, review: review, merged: mergedSheet, graph: graph, view: view, jobs: jobs, discover: discover };
+  W.MeridianDeck = { open: open, tray: tray, close: close, back: back, card: cardSheet, branch: branchSheet, tree: knowledgeMap, pulse: pulseView, ask: askChat, go: goPage, why: whyFailed, crash: crashSheet, cardFromText: cardFromText, correctFromText: correctFromText, find: findCard, pages: pagesSheet, evidence: evidence, recorder: recorder, daily: daily, waiting: waiting, review: review, merged: mergedSheet, graph: graph, view: view, jobs: jobs, discover: discover };
 })(window);

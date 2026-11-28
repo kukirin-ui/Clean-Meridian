@@ -20,6 +20,7 @@ public final class Port {
 
     public static void attach(WebView w) {
         web = new WeakReference<WebView>(w);
+        try { Crash.start(w.getContext()); } catch (Throwable t) { }   /* 3.0.00: why the app stopped, shown in the app (see Crash) */
         try { w.addJavascriptInterface(new Port(), "MeridianImport"); } catch (Throwable t) { }
         try { w.addJavascriptInterface(new Data(w), "MeridianData"); } catch (Throwable t) { }   /* Core's shared data */
         try { w.addJavascriptInterface(new Work(w), "MeridianWork"); } catch (Throwable t) { }   /* Core's work service */

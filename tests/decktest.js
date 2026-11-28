@@ -230,11 +230,6 @@ function fakes() {
   ok(/Running now/.test(rn.t) && /No news for 14 min/.test(rn.t), "the Command deck shows what runs, first, and a run with no news for 10 min says so", rn.t.slice(0, 160));
   await p.evaluate(() => { MeridianData.list = __jobs; MeridianDeck.close(); });
 
-  /* the touch that opened a sheet does not press a row in it (Android repeats it where the finger was) */
-  const ghost = await p.evaluate(() => { MeridianDeck.open(); let ran = 0; const r = document.querySelector(".mdk-list .mdk-row"); r.addEventListener("click", () => ran++);
-    r.dispatchEvent(new PointerEvent("click", { bubbles: true, cancelable: true, pointerType: "touch" })); MeridianDeck.close(); return ran; });
-  ok(ghost === 0, "a touch in a sheet's first moment is dropped: the tap that opened it never runs a row");
-
   /* Why it failed: Core's Reasoner on a failed step, and the cards that may help */
   await p.evaluate(() => { window.__asked = null; MeridianMind.reason = c => { __asked = c; return { ok: true, status: "ranked", top: [{ kind: "diagnosis", what: ["storage permission"], p: 0.72, why: "the same failure was fixed by termux-setup-storage on this phone", check: "ls ~/storage" }, { kind: "analogy", what: ["wrong path"], p: 0.2, why: "a similar fix" }], next: { id: "ls ~/storage", component: "storage permission" } }; }; });
   await p.evaluate(() => MeridianDeck.why({ app: "parallel", family: "termux", what: "termux failed: cp: cannot stat storage/downloads: Permission denied", text: "termux storage permission denied cp cannot stat" }));

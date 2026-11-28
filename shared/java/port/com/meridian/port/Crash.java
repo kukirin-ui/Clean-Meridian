@@ -1,0 +1,154 @@
+package com.meridian.port;
+
+import android.app.ActivityManager;
+import android.app.ApplicationExitInfo;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebView;
+
+import org.json.JSONObject;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.PrintWriter;
+import java.io.StringWriter;
+import java.util.List;
+
+/**
+ * 3.0.00: why an app of the family stopped, in the app itself (the Flight recorder, "Waiting for you"), from what Android
+ * and the app's own code know. Nothing is guessed:
+ *   - a crash in the app's Java code: the handler writes the exception and its stack to a file before Android ends the app;
+ *   - the app ended for any other reason (out of memory, not responding, a crash in native code, a signal): Android 11+
+ *     keeps the reason, its own description and the memory the app used (ApplicationExitInfo); it is read at the next start;
+ *   - the page alone stopped (the WebView's renderer): Android says whether it crashed or was stopped by the system.
+ * Each record goes to Core's shared data, namespace "crash", key "<app>:<time>", so every app's Deck shows it. A record Core
+ * cannot take yet stays in the file and goes at the next start. Normal ends (you closed it, an update) are not recorded,
+ * nor an end in the background the app was not visible for (Android clears background apps routinely).
+ * Started from Port.attach (Chat, Gaming, Parallel, NullCloud) and HubActivity (Core).
+ */
+public final class Crash {
+    private static final Uri CORE = Uri.parse("content://com.meridian.core.data");
+    private static final String FILE = "meridian-crash.json", PREFS = "meridian-crash";
+    private static volatile boolean started;
+
+    public static void start(final Context c0) {
+        if (started || c0 == null) return;
+        started = true;
+        final Context c = c0.getApplicationContext() != null ? c0.getApplicationContext() : c0;
+        final Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
+            public void uncaughtException(Thread t, Throwable e) {
+                try {
+                    JSONObject o = new JSONObject();
+                    o.put("app", app(c)); o.put("at", System.currentTimeMillis()); o.put("kind", "java");
+                    o.put("what", "crashed in its Java code: " + e.getClass().getSimpleName() + (e.getMessage() != null ? ": " + clip(e.getMessage(), 200) : ""));
+                    o.put("thread", t != null ? t.getName() : "");
+                    o.put("stack", stack(e));
+                    write(new File(c.getFilesDir(), FILE), o.toString());
+                } catch (Throwable ignored) { }
+                if (prev != null) prev.uncaughtException(t, e);   /* Android ends the app as it always does */
+            }
+        });
+        new Thread(new Runnable() { public void run() { report(c); } }, "meridian-crash").start();
+    }
+
+    /** the page stopped while the app lives on: what Android says about it */
+    public static void pageGone(WebView w, RenderProcessGoneDetail d) {
+        try {
+            if (w == null) return;
+            Context c = w.getContext().getApplicationContext();
+            boolean crashed = d != null && d.didCrash();
+            JSONObject o = new JSONObject();
+            o.put("app", app(c)); o.put("at", System.currentTimeMillis()); o.put("kind", "page");
+            o.put("what", crashed ? "its page crashed (the WebView's renderer, Android says it crashed)"
+                                  : "its page was stopped by Android (the WebView's renderer, Android says it did not crash)");
+            if (d != null) o.put("priority", d.rendererPriorityAtExit());
+            if (!send(c, o)) write(new File(c.getFilesDir(), FILE), o.toString());
+        } catch (Throwable ignored) { }
+    }
+
+    /* at the start: the crash file from last time, then what Android kept about how the app ended */
+    private static void report(Context c) {
+        try {
+            File f = new File(c.getFilesDir(), FILE);
+            JSONObject java = null;
+            if (f.exists()) { try { java = new JSONObject(read(f)); } catch (Throwable ignored) { } }
+            SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            long seen = p.getLong("seen", 0), newest = seen;
+            if (Build.VERSION.SDK_INT >= 30) {
+                ActivityManager am = (ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE);
+                List<ApplicationExitInfo> ex = am != null ? am.getHistoricalProcessExitReasons(c.getPackageName(), 0, 8) : null;
+                if (ex != null) for (ApplicationExitInfo x : ex) {
+                    long at = x.getTimestamp(); if (at <= seen) continue;
+                    if (at > newest) newest = at;
+                    String why = reason(x.getReason());
+                    if (why == null) continue;                                    /* a normal end */
+                    boolean shown = x.getImportance() <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_PERCEPTIBLE;
+                    boolean crash = x.getReason() == ApplicationExitInfo.REASON_CRASH;
+                    if (!shown && !crash && x.getReason() != ApplicationExitInfo.REASON_CRASH_NATIVE && x.getReason() != ApplicationExitInfo.REASON_ANR) continue;
+                    JSONObject o = new JSONObject();
+                    o.put("app", app(c)); o.put("at", at); o.put("kind", "exit");
+                    o.put("what", why);
+                    if (x.getDescription() != null) o.put("android", clip(x.getDescription(), 300));
+                    o.put("visible", shown);
+                    if (x.getPss() > 0) o.put("pssMB", x.getPss() / 1024);
+                    if (x.getRss() > 0) o.put("rssMB", x.getRss() / 1024);
+                    if (crash && java != null && Math.abs(java.optLong("at") - at) < 60000) {   /* the same crash: its exception and stack */
+                        o.put("what", java.optString("what", why)); o.put("stack", java.optString("stack")); o.put("thread", java.optString("thread"));
+                        java = null;
+                    }
+                    if (!send(c, o)) return;                                      /* Core not there: try again next start */
+                }
+            }
+            if (java != null && !send(c, java)) return;
+            if (f.exists()) f.delete();
+            p.edit().putLong("seen", newest).apply();
+        } catch (Throwable ignored) { }
+    }
+
+    /* Android's reasons, in plain words; null for a normal end */
+    private static String reason(int r) {
+        switch (r) {
+            case ApplicationExitInfo.REASON_CRASH: return "crashed in its Java code";
+            case ApplicationExitInfo.REASON_CRASH_NATIVE: return "crashed in native code";
+            case ApplicationExitInfo.REASON_ANR: return "stopped responding, and Android ended it (ANR)";
+            case ApplicationExitInfo.REASON_LOW_MEMORY: return "ended by Android because the phone was low on memory";
+            case ApplicationExitInfo.REASON_SIGNALED: return "ended by a system signal";
+            case ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE: return "ended by Android for using too many resources";
+            case ApplicationExitInfo.REASON_INITIALIZATION_FAILURE: return "failed to start";
+            case ApplicationExitInfo.REASON_DEPENDENCY_DIED: return "ended because something it depends on stopped";
+            case ApplicationExitInfo.REASON_PERMISSION_CHANGE: return "ended because a permission was changed";
+            case ApplicationExitInfo.REASON_OTHER: return "ended by Android (other reason)";
+            case ApplicationExitInfo.REASON_UNKNOWN: return "ended for a reason Android does not know";
+            default: return null;   /* exit self, you closed it, stopped, updated, package change, freezer */
+        }
+    }
+
+    private static boolean send(Context c, JSONObject o) {
+        try {
+            Bundle b = new Bundle();
+            b.putString("k", o.optString("app") + ":" + o.optLong("at"));
+            b.putString("v", o.toString());
+            return c.getContentResolver().call(CORE, "put", "crash", b) != null;
+        } catch (Throwable e) { return false; }
+    }
+    private static String app(Context c) { String p = c.getPackageName(); int i = p.lastIndexOf('.'); return i >= 0 ? p.substring(i + 1) : p; }
+    private static String stack(Throwable e) {
+        StringWriter s = new StringWriter(); e.printStackTrace(new PrintWriter(s));
+        String[] l = s.toString().split("\n"); StringBuilder o = new StringBuilder();
+        for (int i = 0; i < l.length && i < 30; i++) o.append(l[i].trim()).append('\n');
+        return o.toString();
+    }
+    private static String clip(String s, int n) { return s.length() > n ? s.substring(0, n) : s; }
+    private static void write(File f, String s) throws Exception { FileOutputStream o = new FileOutputStream(f); try { o.write(s.getBytes("UTF-8")); } finally { o.close(); } }
+    private static String read(File f) throws Exception {
+        FileInputStream i = new FileInputStream(f); try { byte[] b = new byte[(int) Math.min(f.length(), 65536)]; int n = i.read(b); return new String(b, 0, Math.max(0, n), "UTF-8"); } finally { i.close(); }
+    }
+
+    private Crash() { }
+}

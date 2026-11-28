@@ -20,6 +20,7 @@ public class HubActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        com.meridian.port.Crash.start(this);   /* 3.0.00: why an app of the family stopped, shown in its Flight recorder */
         try { getWindow().setStatusBarColor(0xFF000000); getWindow().setNavigationBarColor(0xFF000000); } catch (Throwable t) { }
         immersive();
         web = new WebView(this);
