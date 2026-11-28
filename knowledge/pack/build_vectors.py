@@ -26,15 +26,22 @@ def pack_hash(cards):
 def load_cards():
     # Read the exact built pack consumed by the apps, not the separate card-index
     # or source zip layout. This guarantees vectors correspond to the live IDs/text.
-    packed = (ROOT.parent.parent / "shared" / "web" / "meridian-knowledge.js")
-    if not packed.exists():
-        packed = ROOT.parent.parent.parent / "shared" / "web" / "meridian-knowledge.js"
-    source = packed.read_text(encoding="utf-8")
-    marker = "window.MERIDIAN_KNOWLEDGE_DATA = "
-    at = source.find(marker)
-    if at < 0:
-        raise RuntimeError("built knowledge pack export not found")
-    data, _ = json.JSONDecoder().raw_decode(source[at + len(marker):])
+    # 3.0.00: the pack lives in Core (shared/web/knowledge-pack.json, the mirror's "pack"); Core hands Termux the same file
+    data = None
+    for base in (ROOT.parent.parent, ROOT.parent.parent.parent):
+        js = base / "shared" / "web" / "knowledge-pack.json"
+        if js.exists():
+            data = json.loads(js.read_text(encoding="utf-8")); break
+    if data is None:
+        packed = (ROOT.parent.parent / "shared" / "web" / "meridian-knowledge.js")
+        if not packed.exists():
+            packed = ROOT.parent.parent.parent / "shared" / "web" / "meridian-knowledge.js"
+        source = packed.read_text(encoding="utf-8")
+        marker = "window.MERIDIAN_KNOWLEDGE_DATA = "
+        at = source.find(marker)
+        if at < 0:
+            raise RuntimeError("built knowledge pack export not found")
+        data, _ = json.JSONDecoder().raw_decode(source[at + len(marker):])
     cards = []
     for item in data.get("cards", []):
         if item.get("kind") != "fix":

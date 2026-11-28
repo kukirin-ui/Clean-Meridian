@@ -21,6 +21,7 @@ public class HubActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         com.meridian.port.Crash.start(this);   /* 3.0.00: why an app of the family stopped, shown in its Flight recorder */
+        com.meridian.core.setup.MeridianSetup.INSTANCE.tick(this, false);   /* 3.0.00: Meridian's setup goes on by itself (what is left of it) */
         try { getWindow().setStatusBarColor(0xFF000000); getWindow().setNavigationBarColor(0xFF000000); } catch (Throwable t) { }
         immersive();
         web = new WebView(this);
@@ -361,6 +362,20 @@ public class HubActivity extends Activity {
         @JavascriptInterface
         public String coreInfo() { return coreInfoJson(); }
 
+        /** 3.0.00 Meridian's setup: state · go {mobile} (go on; on mobile data after this tap) · answer {preset, yes} · preset {id} (download) */
+        @JavascriptInterface
+        public String setup(String op, String json) {
+            try {
+                org.json.JSONObject a = new org.json.JSONObject(json == null || json.isEmpty() ? "{}" : json);
+                com.meridian.core.setup.MeridianSetup S = com.meridian.core.setup.MeridianSetup.INSTANCE;
+                if ("go".equals(op)) S.tick(HubActivity.this, a.optBoolean("mobile"));
+                else if ("answer".equals(op)) S.answer(HubActivity.this, a.optString("preset"), a.optBoolean("yes"));
+                else if ("preset".equals(op)) S.answer(HubActivity.this, a.optString("id"), true);
+                else if (!"state".equals(op)) return "{\"ok\":false,\"why\":\"unknown setup method\"}";
+                return S.stateJson(HubActivity.this).put("ok", true).toString();
+            } catch (Throwable t) { return "{\"ok\":false,\"why\":\"" + String.valueOf(t.getMessage()).replace("\"", "'") + "\"}"; }
+        }
+
         /** 3.0.00 Auralis: Aurora's ears (ops in com.meridian.core.auralis.Auralis). Starting asks for the microphone first, once. */
         @JavascriptInterface
         public String auralis(String op, String json) {
@@ -461,6 +476,9 @@ public class HubActivity extends Activity {
             Intent i = null;
             if ("core".equals(id)) i = new Intent("android.intent.action.MAIN").setClassName(getPackageName(), "app.meridian.core.MainActivity");
             else if ("termux".equals(id)) { try { i = getPackageManager().getLaunchIntentForPackage("com.termux"); } catch (Throwable t) { i = null; } }
+            /* 3.0.00 Setup: where official Termux and Termux:API come from (F-Droid), these two addresses only */
+            else if ("get-termux".equals(id)) i = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://f-droid.org/packages/com.termux/"));
+            else if ("get-termux-api".equals(id)) i = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://f-droid.org/packages/com.termux.api/"));
             else {
                 String pkg = "chat".equals(id) ? "com.meridian.chat" : "parallel".equals(id) ? "com.meridian.parallel"
                         : "gaming".equals(id) ? "com.meridian.shell.gaming" : "nullcloud".equals(id) ? "com.meridian.nullcloud" : null;

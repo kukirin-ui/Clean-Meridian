@@ -38,7 +38,7 @@ LICENCES = [
     ("Open English WordNet", "optional download in Meridian Chat", "CC BY 4.0", "The licence text is at https://creativecommons.org/licenses/by/4.0/legalcode"),
     ("Bergamot translator (Mozilla, github.com/mozilla/translations, inference/)", "Meridian Core (Translator engine)", "MPL-2.0", "Unmodified source at https://github.com/mozilla/translations (commit in tools/translator/build.sh). The licence text is at https://www.mozilla.org/MPL/2.0/"),
     ("Marian NMT, SentencePiece, ruy, ssplit-cpp, PCRE2, simd_utils", "Meridian Core (Translator engine, inside Bergamot)", "MIT, Apache-2.0, BSD-3-Clause", "Each project's licence is in its folder of github.com/mozilla/translations (inference/marian-fork and inference/3rd_party) at the commit in tools/translator/build.sh."),
-    ("Firefox Translations models, Croatian <-> English", "Meridian Core (Translator, downloaded on the owner's tap)", "MPL-2.0", "github.com/mozilla/firefox-translations-models (models/tiny/hren and enhr). The licence text is at https://www.mozilla.org/MPL/2.0/"),
+    ("Firefox Translations models, Croatian <-> English", "Meridian Core (Translator, downloaded by Core's setup)", "MPL-2.0", "github.com/mozilla/firefox-translations-models (models/tiny/hren and enhr). The licence text is at https://www.mozilla.org/MPL/2.0/"),
 ]
 
 
@@ -48,6 +48,19 @@ if os.path.exists(_TI):
     for _p, _l, _f in json.load(open(_TI)):
         LICENCES.append((_p, "Theme Studio (Meridian Core) and every app's theme", _l, [os.path.join(ROOT, _f)]))
 # Gruvbox ships no licence file; its README says MIT/X11
+# 3.0.00 Aurora (Auralis) and Meridian's setup: the engine built into Core, and the models Core downloads by itself
+SHERPA = os.path.join(ROOT, "apps", "core", "android", "core", "src", "main", "java", "com", "k2fsa", "sherpa", "onnx", "LICENSE")
+LICENCES += [
+    ("sherpa-onnx (k2-fsa, v2.0.3: its Kotlin API and native library)", "Meridian Core (Aurora: voice, ears, wake word)", "Apache-2.0", [SHERPA]),
+    ("ONNX Runtime (Microsoft, inside sherpa-onnx)", "Meridian Core (Aurora)", "MIT", "Copyright (c) Microsoft Corporation. MIT licence: https://github.com/microsoft/onnxruntime/blob/main/LICENSE"),
+    ("Apache Commons Compress", "Meridian Core (reads the models' release archives)", "Apache-2.0", "Copyright The Apache Software Foundation. https://www.apache.org/licenses/LICENSE-2.0"),
+    ("Kokoro-82M v1.0 (hexgrad), int8 for sherpa-onnx", "Meridian Core (Aurora's voice, downloaded by Core's setup)", "Apache-2.0", "https://huggingface.co/hexgrad/Kokoro-82M · https://www.apache.org/licenses/LICENSE-2.0"),
+    ("Streaming Zipformer, English (k2-fsa icefall, 2023-06-26)", "Meridian Core (Aurora's ears, downloaded by Core's setup)", "Apache-2.0", "https://github.com/k2-fsa/icefall · https://www.apache.org/licenses/LICENSE-2.0"),
+    ("Silero VAD", "Meridian Core (Aurora's ears, downloaded by Core's setup)", "MIT", "Copyright (c) Silero Team. https://github.com/snakers4/silero-vad/blob/master/LICENSE"),
+    ("Keyword spotter, English (k2-fsa, GigaSpeech 3.3M)", "Meridian Core (Aurora's wake word, downloaded by Core's setup)", "Apache-2.0", "https://github.com/k2-fsa/sherpa-onnx · https://www.apache.org/licenses/LICENSE-2.0"),
+    ("Qwen3-Embedding-0.6B (Alibaba Qwen)", "Termux (search by meaning, set up by Core)", "Apache-2.0", "https://huggingface.co/Qwen/Qwen3-Embedding-0.6B · https://www.apache.org/licenses/LICENSE-2.0"),
+    ("Qwen3.5-4B (Alibaba Qwen), with Meridian's 14 adapters", "Termux (preset, downloaded only if you say yes)", "Apache-2.0", "https://huggingface.co/Qwen · https://www.apache.org/licenses/LICENSE-2.0"),
+]
 LICENCES.append(("Gruvbox", "Theme Studio (Meridian Core)", "MIT/X11", "The Gruvbox palette (colors/gruvbox.vim) by Pavel Pertsev. The project's README states the MIT/X11 licence; the repository has no licence file. https://github.com/morhetz/gruvbox"))
 
 

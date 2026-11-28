@@ -23,7 +23,22 @@ val syncConstitution by tasks.registering(Sync::class) {
     into(layout.buildDirectory.dir("generated/assets/constitution"))
 }
 
+// 3.0.00 Setup: what Core hands Termux (search tools, the knowledge cards, the setup script), built into Core, so a new phone
+// needs no repository and nothing typed. Core sends it to Termux over a one-off loopback channel (MeridianSetup).
+val termuxBundle by tasks.registering(Tar::class) {
+    archiveFileName.set("meridian-termux.tgz")
+    compression = Compression.GZIP
+    destinationDirectory.set(layout.buildDirectory.dir("generated/assets/termux/termux"))
+    from("../../../../knowledge/pack") { include("build_vectors.py", "vector-search-server.py", "scripts/*"); into("knowledge/pack") }
+    from("../../../../shared/web") { include("knowledge-pack.json"); into("shared/web") }
+}
+val termuxSetup by tasks.registering(Copy::class) {
+    from("../../../../tools/termux") { include("meridian-setup.sh", "models.json") }
+    into(layout.buildDirectory.dir("generated/assets/termux/termux"))
+}
+
 android {
+    sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/assets/termux"))
     sourceSets.getByName("main").java.srcDir(layout.buildDirectory.dir("generated/source/navGuard"))
     sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/assets/constitution"))
 
@@ -96,4 +111,4 @@ dependencies {
 }
 
 // Android resource/lint and Java compilation both consume the generated source directory.
-tasks.named("preBuild").configure { dependsOn(syncNavGuard, syncConstitution) }
+tasks.named("preBuild").configure { dependsOn(syncNavGuard, syncConstitution, termuxBundle, termuxSetup) }

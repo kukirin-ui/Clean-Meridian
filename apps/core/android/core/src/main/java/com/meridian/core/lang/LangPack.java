@@ -26,7 +26,7 @@ import java.util.zip.GZIPInputStream;
  * way. Each file is checked (size and SHA-256 of the .gz) before it is unpacked; a pair is "ready" only when all its
  * files are, and a marker file says so. Nothing else on the phone is touched.
  */
-final class LangPack {
+public final class LangPack {
     private LangPack() { }
 
     static final String REPO = "mozilla/firefox-translations-models";
@@ -47,12 +47,12 @@ final class LangPack {
     static File pairDir(Context ctx, String pair) { return new File(dir(ctx), pair); }
     static File marker(Context ctx, String pair) { return new File(pairDir(ctx, pair), "ok-" + COMMIT.substring(0, 12)); }
 
-    static boolean ready(Context ctx) {
+    public static boolean ready(Context ctx) {
         for (String p : PAIRS) if (!marker(ctx, p).isFile()) return false;
         return true;
     }
 
-    static long totalBytes() { long n = 0; for (String[] f : FILES) n += Long.parseLong(f[3]); return n; }
+    public static long totalBytes() { long n = 0; for (String[] f : FILES) n += Long.parseLong(f[3]); return n; }
 
     /** pair "hren" (Croatian to English) or "enhr", from the text's language and the target */
     static String pair(String from, String to) { return from + to; }
@@ -71,10 +71,10 @@ final class LangPack {
     }
 
     /** Progress for Core's page: done bytes of all files. */
-    interface Progress { void at(long done, long total); }
+    public interface Progress { void at(long done, long total); }
 
     /** Downloads, checks and unpacks every file that is not there yet. Throws with the reason; a failed file is removed. */
-    static void download(Context ctx, Progress progress) throws Exception {
+    public static void download(Context ctx, Progress progress) throws Exception {
         long total = totalBytes(), before = 0;
         for (String pair : PAIRS) {
             if (marker(ctx, pair).isFile()) { for (String[] f : FILES) if (f[0].equals(pair)) before += Long.parseLong(f[3]); continue; }

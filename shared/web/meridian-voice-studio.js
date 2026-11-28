@@ -95,7 +95,7 @@
     if (md) {
       h += '<p class="vs-sub">Understanding what you say</p>';
       if (md.busy) h += '<div class="vs-meter"><i style="width:' + Math.round((md.progress || 0) * 100) + '%"></i></div><p class="vs-note small">Downloading, ' + Math.round((md.progress || 0) * 100) + '% of about ' + md.mb + ' MB. Only while Core\'s internet is on.</p>';
-      else if (!md.ready) h += '<p class="vs-note small">Needs a download once: about ' + md.mb + ' MB (speech to text, English). After that it works with the internet off, and nothing you say leaves the phone.</p>'
+      else if (!md.ready) h += '<p class="vs-note small">Core\'s setup brings it by itself (about ' + md.mb + ' MB, once; Settings › Meridian setup). Then it works with the internet off, and nothing you say leaves the phone.</p>'
         + (core() ? '<div class="vs-row"><button type="button" class="vs-go2" data-vs-model="download">Download</button></div>' : "");
       else h += '<p class="vs-note small">' + ({ ready: "On the phone and ready.", loading: "Loading…", failed: "Could not start: " + esc(er.why || "unknown"), missing: "Files missing." }[er.status] || "On the phone. It starts when listening starts.") + '</p>'
         + (core() ? '<div class="vs-row"><button type="button" class="vs-x2" data-vs-model="unmodel">' + (S.unAsk ? "Tap again to remove it" : "Remove it (" + md.mb + " MB)") + '</button></div>' : "");
@@ -105,7 +105,7 @@
     if (mw) {
       h += '<p class="vs-sub">Her name wakes her</p>';
       if (mw.busy) h += '<div class="vs-meter"><i style="width:' + Math.round((mw.progress || 0) * 100) + '%"></i></div>';
-      else if (!mw.ready) h += '<p class="vs-note small">Say "Aurora" and the next sentence is for her. Needs a small download once (about ' + mw.mb + ' MB). Without it, start a sentence with "Aurora", or hold to talk.</p>'
+      else if (!mw.ready) h += '<p class="vs-note small">Say "Aurora" and the next sentence is for her. Core\'s setup brings it by itself (about ' + mw.mb + ' MB). Until then, start a sentence with "Aurora", or hold to talk.</p>'
         + (core() ? '<div class="vs-row"><button type="button" class="vs-go2" data-vs-wmodel="download">Download</button></div>' : "");
       else h += '<p class="vs-note small">Only what you say to her runs: a sentence with her name, the one right after her name, or one said while holding the button. Everything else heard is dropped, text and all.</p>'
         + (core() ? '<div class="vs-row"><button type="button" data-vs-wake="on">' + (wk.on === false ? "Wake word: off" : "Wake word: on") + '</button><button type="button" data-vs-wake="high">' + (wk.high ? "Sensitivity: high (may wake by mistake)" : "Sensitivity: normal") + '</button></div>' : "");
@@ -115,7 +115,7 @@
     if (mv) {
       h += '<p class="vs-sub">Her voice in Core</p>';
       if (mv.busy) h += '<div class="vs-meter"><i style="width:' + Math.round((mv.progress || 0) * 100) + '%"></i></div><p class="vs-note small">Downloading, ' + Math.round((mv.progress || 0) * 100) + '% of about ' + mv.mb + ' MB.</p>';
-      else if (!mv.ready) h += '<p class="vs-note small">With it (about ' + mv.mb + ' MB, once) she speaks from Core itself, without Termux. Same voice, same words.</p>'
+      else if (!mv.ready) h += '<p class="vs-note small">Core\'s setup brings her voice by itself (about ' + mv.mb + ' MB, once; Settings › Meridian setup).</p>'
         + (core() ? '<div class="vs-row"><button type="button" class="vs-go2" data-vs-vmodel="download">Download her voice</button></div>' : "");
       else h += '<p class="vs-note small">' + (vs.speaking ? "Speaking now." : "On the phone: she speaks from Core.") + (vs.why ? " Last problem: " + esc(vs.why) : "") + '</p>'
         + '<div class="vs-row"><button type="button" data-vs-hear="1">Hear her</button>' + (core() ? '<button type="button" data-vs-barge="1">' + (vs.bargeIn === false ? "Speaking over her: ignored" : "Speaking over her: stops her") + '</button><button type="button" class="vs-x2" data-vs-vmodel="unmodel">' + (S.unAskV ? "Tap again to remove" : "Remove (" + mv.mb + " MB)") + '</button>' : "") + '</div>'

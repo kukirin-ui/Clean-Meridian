@@ -120,6 +120,12 @@ html,body{overflow:hidden;overscroll-behavior:none}html::-webkit-scrollbar,body:
  <p class="muted">On shows the full picture with every effect. Off keeps a calm window behind the text.</p>
  <div class="sec">Haptics</div><div class="seg" data-k="haptics"><button data-v="true">On</button><button data-v="false">Off</button></div>
  <div class="grp">Core</div>
+ <div class="sec">Meridian setup</div>
+ <p class="muted">Core sets up everything Meridian needs by itself, once: Aurora (voice, ears, wake word), the Croatian translator, and Termux's part (the model server, Python, Node.js, the compiler, the 0.6B embedding model and search by meaning). On Wi-Fi it starts on its own.</p>
+ <div id="setupbox"></div>
+ <div class="sec">Presets</div>
+ <p class="muted">Models trained for Meridian, each with its own pipeline. Optional: download one whenever you like. What is on the phone is read from its files.</p>
+ <div id="presetbox"></div>
  <div class="sec">Termux</div>
  <p class="muted">Core runs long work in Termux. One tap copies the setup line and opens Termux; paste it there and press Enter, and Termux brings you back to Core. You do this once.</p>
  <div class="row" style="margin-top:10px;justify-content:flex-start;gap:8px"><button class="btn" type="button" id="txconnect">Connect Termux</button></div>
@@ -180,4 +186,5 @@ html,body{overflow:hidden;overscroll-behavior:none}html::-webkit-scrollbar,body:
 <script src="hub-knowledge.js"></script>
 <script src="hub-care.js"></script>
 <script src="hub-helpers.js"></script>
+<script src="hub-setup.js"></script>
 </body></html>

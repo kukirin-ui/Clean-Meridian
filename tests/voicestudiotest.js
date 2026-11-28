@@ -137,12 +137,12 @@ function fakeCore() {
   ok(await p.evaluate(() => __aur.reset === true), "the second tap forgets it");
   await tap('[data-vs-ear="learning"]');
   ok(await p.evaluate(() => __aur.learning === false), "learning can be turned off");
-  ok(/about 72 MB/.test(await body()) && /nothing you say leaves the phone/.test(await body()), "speech to text: says the one download, its size, and that nothing leaves the phone", await body());
+  ok(/setup brings it by itself/.test(await body()) && /about 72 MB/.test(await body()) && /nothing you say leaves the phone/.test(await body()), "speech to text: Core's setup brings it, its size, nothing leaves the phone", await body());
   await tap('[data-vs-model="download"]'); await p.waitForTimeout(700);
   ok(await p.evaluate(() => __aur.dl) && /ready/.test(await body()), "Download asks Core for it; then it is ready", await body());
   await p.evaluate(() => MeridianData.put("auralis", "heard", JSON.stringify({ id: 3, text: "open gaming", final: true, at: Date.now() }))); await p.waitForTimeout(800);
   ok(/She heard\s*open gaming/.test(await body()), "what she heard is shown", await body());
-  ok(/Say "Aurora"/.test(await body()) && /about 5 MB/.test(await body()), "the wake word: what it does and its size", await body());
+  ok(/Say "Aurora"/.test(await body()) && /about 5 MB/.test(await body()) && /setup brings it/.test(await body()), "the wake word: what it does, its size, setup brings it", await body());
   await tap('[data-vs-wmodel="download"]'); await p.waitForTimeout(700);
   ok(/Only what you say to her runs/.test(await body()), "with it: says plainly that only what is said to her runs", await body());
   await tap('[data-vs-wake="on"]');
