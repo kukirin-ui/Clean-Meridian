@@ -167,7 +167,7 @@ class AuralisService : Service() {
 
     fun stopAll() { on = false; finishSession(); try { stopForeground(STOP_FOREGROUND_REMOVE) } catch (t: Throwable) { }; stopSelf() }
 
-    fun setLearning(v: Boolean) { learning = v; prefs().edit().putBoolean("learning", v).apply(); publish(true) }
+    fun turnLearning(v: Boolean) { learning = v; prefs().edit().putBoolean("learning", v).apply(); publish(true) }
 
     /** what the pages show, kept in Core's shared data (auralis/state), at most four times a second */
     fun publish(force: Boolean) {

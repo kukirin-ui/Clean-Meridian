@@ -49,7 +49,7 @@ object Auralis {
                 else runCatching { c.startForegroundService(Intent(c, AuralisService::class.java)); ok() }.getOrElse { no("Android refused: ${it.javaClass.simpleName}") }
             }
             "stop" -> { AuralisService.self?.stopAll(); ok() }
-            "learning" -> { val on = a.optBoolean("on", true); AuralisService.self?.setLearning(on) ?: c.getSharedPreferences("auralis", Context.MODE_PRIVATE).edit().putBoolean("learning", on).apply(); ok() }
+            "learning" -> { val on = a.optBoolean("on", true); AuralisService.self?.turnLearning(on) ?: c.getSharedPreferences("auralis", Context.MODE_PRIVATE).edit().putBoolean("learning", on).apply(); ok() }
             "ptt" -> { val s = AuralisService.self ?: return no("not listening"); if (a.optBoolean("down")) s.ptt = true else s.releasePtt(); ok() }
             "profile" -> ok().put("profile", AuralisStore.profileJson(L.profile)).put("revisions", JSONArray().apply { L.history.forEach { put(it.revision) } })
             "proposals" -> ok().put("proposals", JSONArray().apply { L.proposals().forEach { p -> put(JSONObject().put("key", p.key).put("value", p.value).put("current", L.profile.applied[p.key] ?: JSONObject.NULL).put("why", p.why)) } })
