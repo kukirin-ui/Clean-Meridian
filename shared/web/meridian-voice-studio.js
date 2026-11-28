@@ -33,11 +33,16 @@
   }
   function load() {
     job("meridian-voice config get", function (out) { var c = json(out); S.saved = c && c.blend ? Object.assign(clone(AURORA), c) : clone(AURORA); if (!S.draft) S.draft = clone(S.saved); paint(); });
-    job("meridian-voice word list", function (out) { S.words = json(out) || {}; paint(); });
+    job("meridian-voice word list", function (out) { var w = json(out); S.words = w || {}; if (w) coreSync("words", w); paint(); });
     try { var r = JSON.parse(W.MeridianData.get("voice", "studio") || "{}"); S.round = r.round || 0; } catch (e) { }
   }
+  /* Core's own voice (Auralis C) uses the same mix and words: they are kept in Core too, so both speak alike */
+  function coreSync(what, val) {
+    try { if (W.MeridianData && MeridianData.put) MeridianData.put("auralis", what, JSON.stringify(val)); } catch (e) { }
+    try { if (W.HubNative && HubNative.auralis) HubNative.auralis("voicechanged", "{}"); else if (W.MeridianData && MeridianData.auralis) MeridianData.auralis("voicechanged", "{}"); } catch (e) { }
+  }
   function save(c) {
-    job("meridian-voice config set " + shq(JSON.stringify(c)), function (out, err) { if (!err) { S.saved = clone(c); toast("Saved: this is Aurora now, in every app."); paint(); } else toast("Not saved: " + err); });
+    job("meridian-voice config set " + shq(JSON.stringify(c)), function (out, err) { if (!err) { S.saved = clone(c); coreSync("voice", { blend: c.blend, speed: c.speed || 1 }); toast("Saved: this is Aurora now, in every app."); paint(); } else toast("Not saved: " + err); });
   }
   function toast(t) { S.msg = t; paint(); clearTimeout(S.mt); S.mt = setTimeout(function () { S.msg = ""; paint(); }, 3500); }
 
@@ -73,6 +78,16 @@
       else h += '<p class="vs-note small">' + ({ ready: "On the phone and ready.", loading: "Loading…", failed: "Could not start: " + esc(er.why || "unknown"), missing: "Files missing." }[er.status] || "On the phone. It starts when listening starts.") + '</p>'
         + (core() ? '<div class="vs-row"><button type="button" class="vs-x2" data-vs-model="unmodel">' + (S.unAsk ? "Tap again to remove it" : "Remove it (" + md.mb + " MB)") + '</button></div>' : "");
       if ((e.models || {}).last) h += '<p class="vs-note small">' + esc(e.models.last) + '</p>';
+    }
+    var mv = (e.models || {}).voice, vs = e.voice || {};
+    if (mv) {
+      h += '<p class="vs-sub">Her voice in Core</p>';
+      if (mv.busy) h += '<div class="vs-meter"><i style="width:' + Math.round((mv.progress || 0) * 100) + '%"></i></div><p class="vs-note small">Downloading, ' + Math.round((mv.progress || 0) * 100) + '% of about ' + mv.mb + ' MB.</p>';
+      else if (!mv.ready) h += '<p class="vs-note small">With it (about ' + mv.mb + ' MB, once) she speaks from Core itself, without Termux. Same voice, same words.</p>'
+        + (core() ? '<div class="vs-row"><button type="button" class="vs-go2" data-vs-vmodel="download">Download her voice</button></div>' : "");
+      else h += '<p class="vs-note small">' + (vs.speaking ? "Speaking now." : "On the phone: she speaks from Core.") + (vs.why ? " Last problem: " + esc(vs.why) : "") + '</p>'
+        + '<div class="vs-row"><button type="button" data-vs-hear="1">Hear her</button>' + (core() ? '<button type="button" data-vs-barge="1">' + (vs.bargeIn === false ? "Speaking over her: ignored" : "Speaking over her: stops her") + '</button><button type="button" class="vs-x2" data-vs-vmodel="unmodel">' + (S.unAskV ? "Tap again to remove" : "Remove (" + mv.mb + " MB)") + '</button>' : "") + '</div>'
+        + (e.echoCanceller === false ? '<p class="vs-note small">This phone has no echo canceller for apps, so speaking over her does not stop her.</p>' : "");
     }
     var hd = S.heard;
     if (hd && hd.text) h += '<p class="vs-sub">She heard</p><p class="vs-note">' + (hd.final ? "" : "… ") + esc(hd.text) + '</p>';
@@ -113,7 +128,7 @@
     starts.slice(0, 4).forEach(function (k) { var on = k; if (on > 0 && (VOW + "ː ").indexOf(bare[on - 1]) < 0) on--; out.push(bare.slice(0, on) + "ˈ" + bare.slice(on)); });
     return out;
   }
-  function keepWord(w, how) { job("meridian-voice word set " + shq(w) + " " + shq(how), function (out) { S.words = json(out) || S.words; toast(w + ": kept. She says it this way everywhere."); }); }
+  function keepWord(w, how) { job("meridian-voice word set " + shq(w) + " " + shq(how), function (out) { S.words = json(out) || S.words; coreSync("words", S.words); toast(w + ": kept. She says it this way everywhere."); }); }
 
   /* ---- the page */
   function mixer() {
@@ -190,6 +205,9 @@
     if (a("data-vs-tab")) { S.tab = a("data-vs-tab"); S.earsInfo = null; if (S.tab === "ears") earsRead(); paint(); return earsTick(); }
     if (a("data-vs-ear")) { var op = a("data-vs-ear"); return earsDo(op, op === "learning" ? { on: S.ear && S.ear.learning === false } : null); }
     if (a("data-vs-model")) { var mo = a("data-vs-model"); if (mo === "unmodel" && !S.unAsk) { S.unAsk = true; return paint(); } S.unAsk = false; return earsDo(mo, { id: "ears" }); }
+    if (a("data-vs-vmodel")) { var vm = a("data-vs-vmodel"); if (vm === "unmodel" && !S.unAskV) { S.unAskV = true; return paint(); } S.unAskV = false; return earsDo(vm, { id: "voice" }); }
+    if (a("data-vs-hear")) { var r = ears("say", { text: "Hello Alen. This is Aurora, speaking from Meridian Core." }); if (r && !r.ok) toast(r.why || "She could not speak."); return; }
+    if (a("data-vs-barge")) return earsDo("bargein", { on: !(S.ear && S.ear.voice && S.ear.voice.bargeIn !== false) });
     if (a("data-vs-approve")) return earsDo("approve", { key: a("data-vs-approve"), value: +a("data-vs-val") });
     if (a("data-vs-rev")) return earsDo("rollback", { revision: +a("data-vs-rev") });
     if (a("data-vs-reset")) { if (!S.resetAsk) { S.resetAsk = true; return paint(); } S.resetAsk = false; return earsDo("reset"); }
@@ -228,7 +246,7 @@
     if (a("data-vs-how-play")) { var w2 = S.el.querySelector(".vs-word").value.trim(), how = S.el.querySelector(".vs-how").value.trim(); if (how) play(null, how); return; }
     if (a("data-vs-how-keep")) { var w3 = S.el.querySelector(".vs-word").value.trim(), how2 = S.el.querySelector(".vs-how").value.trim(); if (!w3 || !how2) return toast("Write the word and how it sounds."); return keepWord(w3, how2); }
     if (a("data-vs-w-play")) return play(null, a("data-vs-w-play"));
-    if (a("data-vs-w-del")) { var wd = a("data-vs-w-del"); job("meridian-voice word del " + shq(wd), function (out) { S.words = json(out) || {}; paint(); }); return; }
+    if (a("data-vs-w-del")) { var wd = a("data-vs-w-del"); job("meridian-voice word del " + shq(wd), function (out) { S.words = json(out) || {}; coreSync("words", S.words); paint(); }); return; }
   }
   function input(e) {
     var t = e.target, a = function (n) { return t.getAttribute(n); };

@@ -16,9 +16,10 @@ import java.security.MessageDigest
  * The models Aurora's ears use, downloaded once when you ask (never by themselves), only while Core's internet is on, and
  * kept in Core's files (auralis/models). Every file is pinned: size and SHA-256 (measured on the published release); a file
  * that does not match is thrown away, never used.
- *   ears  sherpa-onnx streaming Zipformer, English (2023-06-26, int8, Apache-2.0) + Silero VAD (MIT)       about 72 MB on disk
- * Where from: the files one by one from Hugging Face (about 72 MB); if that fails, the same files out of k2-fsa's GitHub
- * release archive (310 MB to download, because the archive also holds the full-size model; only the 4 files are kept).
+ *   ears   sherpa-onnx streaming Zipformer, English (2023-06-26, int8, Apache-2.0) + Silero VAD (MIT)      about 72 MB on disk
+ *   voice  Kokoro v1.0 int8 (Apache-2.0) with its voices, tokens and English word list                     about 148 MB on disk
+ * Where from: the files one by one from Hugging Face; if that fails, the same files out of k2-fsa's GitHub release archive
+ * (ears: 310 MB to download, voice: 132 MB; only the pinned files are kept).
  */
 object AuralisModels {
     class F(val name: String, val size: Long, val sha: String)
@@ -40,7 +41,22 @@ object AuralisModels {
         archiveDir = "$ASR/",
         direct = mapOf("silero_vad.onnx" to "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx"),
     )
-    val PACKS = listOf(EARS)
+    private const val KOKORO = "kokoro-int8-multi-lang-v1_0"
+    /** step C: Aurora's voice in Core: Kokoro v1.0 (int8, Apache-2.0), the same voices as her Termux engine */
+    val VOICE = Pack(
+        "voice", "Aurora's voice (Kokoro, in Core)", "voice",
+        listOf(
+            F("model.int8.onnx", 114202993, "75635ea3b85a32d00094dcdd61a258aba87c160f7c264c304a7b3ae9d734195e"),
+            F("voices.bin", 28200960, "1c5a5b983d3d50d8586d437a51f3faa2da7919ce76a013c081e65671a3447c29"),
+            F("tokens.txt", 687, "6ebb6bb288f20f3ae8d004d3c2ca27697da27c037d75e81a60e2a6a663f95425"),
+            F("lexicon-us-en.txt", 5956885, "7daaab53a181be9885b853a8582bf1838186317e5dadacbcef9c426d6fa0da14"),
+        ),
+        hf = "https://huggingface.co/csukuangfj/$KOKORO/resolve/main/",
+        archive = "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/$KOKORO.tar.bz2",
+        archiveDir = "$KOKORO/",
+        direct = emptyMap(),
+    )
+    val PACKS = listOf(EARS, VOICE)
 
     fun dir(c: Context, p: Pack) = File(File(c.filesDir, "auralis/models"), p.dir)
     fun file(c: Context, p: Pack, name: String) = File(dir(c, p), name)
@@ -69,7 +85,7 @@ object AuralisModels {
         Thread({
             try { fetch(c, p); last = "${p.title}: ready" }
             catch (t: Throwable) { last = "${p.title}: not downloaded (${t.message ?: t.javaClass.simpleName})" }
-            finally { busy = null; publish(c); AuralisService.self?.ears?.load() }
+            finally { busy = null; publish(c); AuralisService.self?.ears?.load(); AuralisVoice.changed() }
         }, "auralis-models").start()
         return null
     }
@@ -77,7 +93,7 @@ object AuralisModels {
     fun delete(c: Context, id: String): Boolean {
         val p = PACKS.firstOrNull { it.id == id } ?: return false
         if (busy == id) return false
-        AuralisService.self?.ears?.unload()
+        if (p === EARS) AuralisService.self?.ears?.unload() else AuralisVoice.release()
         dir(c, p).deleteRecursively(); publish(c); return true
     }
 

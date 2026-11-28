@@ -104,6 +104,17 @@ public final class Data {
     }
 
     /**
+     * 3.0.00 Auralis (Aurora's ears and voice, in Core): op "state", "say" {text}, "hush", "ptt" {down}, "stop" ...
+     * Changing what Aurora learned, downloads and starting the microphone are Core's own (Core answers why not).
+     * "" when Core did not answer (older Core): the page then uses Aurora's Termux engine as before.
+     */
+    @JavascriptInterface public String auralis(String op, String json) {
+        if (op == null || !op.matches("[a-z]{1,16}")) return "{\"ok\":false,\"why\":\"unknown Auralis method\"}";
+        Bundle b = call("auralis." + op, "auralis", null, json == null ? "{}" : json);
+        return b == null || b.getString("v") == null ? "" : b.getString("v");
+    }
+
+    /**
      * 3.0.00: the same, without holding the page: Core answers on a background thread and the answer comes back through
      * window.__meridianLang(id, answer). A translation takes about a second per paragraph; the page keeps working meanwhile.
      */

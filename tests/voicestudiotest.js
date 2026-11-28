@@ -20,9 +20,12 @@ function fakeCore() {
     if (op === "start") { aur.on = true; return '{"ok":true}'; }
     if (op === "stop") { aur.on = false; return '{"ok":true}'; }
     if (op === "learning") { aur.learning = a.on; return '{"ok":true}'; }
-    if (op === "download") { aur.dl = true; return '{"ok":true}'; }
+    if (op === "download") { if (a.id === "voice") aur.vdl = true; else aur.dl = true; return '{"ok":true}'; }
+    if (op === "say") { aur.said = a.text; return '{"ok":true}'; }
+    if (op === "bargein") { aur.barge = a.on; return '{"ok":true}'; }
+    if (op === "voicechanged") { aur.vchanged = (aur.vchanged || 0) + 1; return '{"ok":true}'; }
     if (op === "unmodel") { aur.un = true; return '{"ok":true}'; }
-    if (op === "state") return JSON.stringify({ ok: true, models: { ears: { title: "ears", ready: !!aur.dl, mb: 72, busy: false } }, ears: { status: aur.dl ? "ready" : "missing" }, on: aur.on, learning: aur.learning, level: -30, floor: -55, endSilenceMs: aur.applied.endSilenceMs || 700, echoCanceller: true, revision: aur.revision,
+    if (op === "state") return JSON.stringify({ ok: true, models: { ears: { title: "ears", ready: !!aur.dl, mb: 72, busy: false }, voice: { title: "voice", ready: !!aur.vdl, mb: 148, busy: false } }, voice: { ready: !!aur.vdl, speaking: false, bargeIn: aur.barge !== false }, echoCanceller: true, ears: { status: aur.dl ? "ready" : "missing" }, on: aur.on, learning: aur.learning, level: -30, floor: -55, endSilenceMs: aur.applied.endSilenceMs || 700, echoCanceller: true, revision: aur.revision,
       lastTurn: aur.on ? { at: 1, ms: 2400, decision: "HOLD", reasons: ["LOW_SNR"] } : null });
     if (op === "profile") return JSON.stringify({ ok: true, profile: { revision: aur.revision, identity: { PITCH_ST: { median: -4.2, mad: 1, n: 3, conf: 0.8 } } }, revisions: [1] });
     if (op === "proposals") return JSON.stringify({ ok: true, proposals: aur.applied.endSilenceMs ? [] : [{ key: "endSilenceMs", value: 650, why: "your long pauses are 400 ms" }] });
@@ -123,6 +126,14 @@ function fakeCore() {
   ok(await p.evaluate(() => __aur.dl) && /ready/.test(await body()), "Download asks Core for it; then it is ready", await body());
   await p.evaluate(() => MeridianData.put("auralis", "heard", JSON.stringify({ id: 3, text: "open gaming", final: true, at: Date.now() }))); await p.waitForTimeout(800);
   ok(/She heard\s*open gaming/.test(await body()), "what she heard is shown", await body());
+  ok(/without Termux/.test(await body()), "her voice in Core: what it gives and its size", await body());
+  await tap('[data-vs-vmodel="download"]'); await p.waitForTimeout(700);
+  ok(await p.evaluate(() => __aur.vdl) && /she speaks from Core/.test(await body()), "Download her voice; then she speaks from Core");
+  await tap('[data-vs-hear="1"]');
+  ok(await p.evaluate(() => /Aurora/.test(__aur.said || "")), "Hear her: Core speaks a test line");
+  await tap('[data-vs-barge="1"]');
+  ok(await p.evaluate(() => __aur.barge === false) && /ignored/.test(await body()), "speaking over her can be set to be ignored");
+  ok(await p.evaluate(() => (__aur.vchanged || 0) >= 1 && /Alen/.test(MeridianData.get("auralis", "words")) && JSON.stringify(JSON.parse(MeridianData.get("auralis", "voice")).blend) === JSON.stringify(MeridianVoiceStudio._state().saved.blend)), "her mix and her words are kept in Core too (the same voice from Core)", await p.evaluate(() => MeridianData.get("auralis", "voice") + " " + MeridianData.get("auralis", "words")));
   await tap('[data-vs-model="unmodel"]');
   ok(await p.evaluate(() => !__aur.un), "removing the model needs a second tap");
   await tap('[data-vs-model="unmodel"]');

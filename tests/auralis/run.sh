@@ -1,11 +1,16 @@
 #!/bin/sh
-# Auralis's pure logic on real speech (see AuralisLogicTest.kt). Needs kotlinc and Kokoro (tools/voice/setup.sh).
+# Auralis's pure logic, off the phone (needs kotlinc):
+#   AuralisLogicTest  the ears (pitch, speech gate, quality gate, learning) on speech made with Kokoro (tools/voice/setup.sh)
+#   AuralisTextTest   text made sayable for the voice in Core; with Kokoro's word list (AURALIS_LEXICON=.../lexicon-us-en.txt)
+#                     every word of real sentences is checked to be one the voice can say
 #   sh tests/auralis/run.sh [dir-for-recordings]
 set -e
 cd "$(dirname "$0")/../.."
 D=${1:-/tmp/aurtest}
 A=apps/core/android/core/src/main/java/com/meridian/core/auralis
-[ -f "$D/adam3.wav" ] || python3 tests/auralis/make_audio.py "$D"
+export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:-} -Dfile.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8"
 O=$(mktemp -d)
-kotlinc $A/Dsp.kt $A/SpeechGate.kt $A/Learning.kt tests/auralis/AuralisLogicTest.kt -d "$O" 2>&1 | grep -v "^warning" || true
+kotlinc $A/Dsp.kt $A/SpeechGate.kt $A/Learning.kt $A/AuralisText.kt $A/AuralisLexicon.kt tests/auralis/AuralisLogicTest.kt tests/auralis/AuralisTextTest.kt -d "$O" 2>&1 | grep -v "^warning" || true
+kotlin -cp "$O" AuralisTextTestKt ${AURALIS_LEXICON:-}
+[ -f "$D/adam3.wav" ] || python3 tests/auralis/make_audio.py "$D"
 kotlin -cp "$O" AuralisLogicTestKt "$D"
