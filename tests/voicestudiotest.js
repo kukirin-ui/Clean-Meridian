@@ -20,12 +20,14 @@ function fakeCore() {
     if (op === "start") { aur.on = true; return '{"ok":true}'; }
     if (op === "stop") { aur.on = false; return '{"ok":true}'; }
     if (op === "learning") { aur.learning = a.on; return '{"ok":true}'; }
-    if (op === "download") { if (a.id === "voice") aur.vdl = true; else aur.dl = true; return '{"ok":true}'; }
+    if (op === "download") { if (a.id === "voice") aur.vdl = true; else if (a.id === "wake") aur.wdl = true; else aur.dl = true; return '{"ok":true}'; }
     if (op === "say") { aur.said = a.text; return '{"ok":true}'; }
+    if (op === "wake") { if ("on" in a) aur.wake = a.on; if ("high" in a) aur.high = a.high; return '{"ok":true}'; }
+    if (op === "ptt") { (aur.ptt = aur.ptt || []).push(a.down); return '{"ok":true}'; }
     if (op === "bargein") { aur.barge = a.on; return '{"ok":true}'; }
     if (op === "voicechanged") { aur.vchanged = (aur.vchanged || 0) + 1; return '{"ok":true}'; }
     if (op === "unmodel") { aur.un = true; return '{"ok":true}'; }
-    if (op === "state") return JSON.stringify({ ok: true, models: { ears: { title: "ears", ready: !!aur.dl, mb: 72, busy: false }, voice: { title: "voice", ready: !!aur.vdl, mb: 148, busy: false } }, voice: { ready: !!aur.vdl, speaking: false, bargeIn: aur.barge !== false }, echoCanceller: true, ears: { status: aur.dl ? "ready" : "missing" }, on: aur.on, learning: aur.learning, level: -30, floor: -55, endSilenceMs: aur.applied.endSilenceMs || 700, echoCanceller: true, revision: aur.revision,
+    if (op === "state") return JSON.stringify({ ok: true, models: { ears: { title: "ears", ready: !!aur.dl, mb: 72, busy: false }, voice: { title: "voice", ready: !!aur.vdl, mb: 148, busy: false }, wake: { title: "wake", ready: !!aur.wdl, mb: 5, busy: false } }, wake: { on: aur.wake !== false, high: !!aur.high }, voice: { ready: !!aur.vdl, speaking: false, bargeIn: aur.barge !== false }, echoCanceller: true, ears: { status: aur.dl ? "ready" : "missing" }, on: aur.on, learning: aur.learning, level: -30, floor: -55, endSilenceMs: aur.applied.endSilenceMs || 700, echoCanceller: true, revision: aur.revision,
       lastTurn: aur.on ? { at: 1, ms: 2400, decision: "HOLD", reasons: ["LOW_SNR"] } : null });
     if (op === "profile") return JSON.stringify({ ok: true, profile: { revision: aur.revision, identity: { PITCH_ST: { median: -4.2, mad: 1, n: 3, conf: 0.8 } } }, revisions: [1] });
     if (op === "proposals") return JSON.stringify({ ok: true, proposals: aur.applied.endSilenceMs ? [] : [{ key: "endSilenceMs", value: 650, why: "your long pauses are 400 ms" }] });
@@ -126,6 +128,16 @@ function fakeCore() {
   ok(await p.evaluate(() => __aur.dl) && /ready/.test(await body()), "Download asks Core for it; then it is ready", await body());
   await p.evaluate(() => MeridianData.put("auralis", "heard", JSON.stringify({ id: 3, text: "open gaming", final: true, at: Date.now() }))); await p.waitForTimeout(800);
   ok(/She heard\s*open gaming/.test(await body()), "what she heard is shown", await body());
+  ok(/Say "Aurora"/.test(await body()) && /about 5 MB/.test(await body()), "the wake word: what it does and its size", await body());
+  await tap('[data-vs-wmodel="download"]'); await p.waitForTimeout(700);
+  ok(/Only what you say to her runs/.test(await body()), "with it: says plainly that only what is said to her runs", await body());
+  await tap('[data-vs-wake="on"]');
+  ok(await p.evaluate(() => __aur.wake === false) && /Wake word: off/.test(await body()), "the wake word can be turned off");
+  await tap('[data-vs-wake="high"]');
+  ok(await p.evaluate(() => __aur.high === true) && /may wake by mistake/.test(await body()), "sensitivity: high says it may wake by mistake");
+  const pt = await p.$('[data-vs-ptt="1"]'); const bx = await pt.boundingBox();
+  await p.mouse.move(bx.x + 10, bx.y + 10); await p.mouse.down(); await p.waitForTimeout(150); await p.mouse.up(); await p.waitForTimeout(150);
+  ok(await p.evaluate(() => JSON.stringify(__aur.ptt) === "[true,false]"), "hold to talk: down while held, up when let go", await p.evaluate(() => JSON.stringify(__aur.ptt)));
   ok(/without Termux/.test(await body()), "her voice in Core: what it gives and its size", await body());
   await tap('[data-vs-vmodel="download"]'); await p.waitForTimeout(700);
   ok(await p.evaluate(() => __aur.vdl) && /she speaks from Core/.test(await body()), "Download her voice; then she speaks from Core");

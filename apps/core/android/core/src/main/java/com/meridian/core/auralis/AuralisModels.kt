@@ -18,6 +18,7 @@ import java.security.MessageDigest
  * that does not match is thrown away, never used.
  *   ears   sherpa-onnx streaming Zipformer, English (2023-06-26, int8, Apache-2.0) + Silero VAD (MIT)      about 72 MB on disk
  *   voice  Kokoro v1.0 int8 (Apache-2.0) with its voices, tokens and English word list                     about 148 MB on disk
+ *   wake   sherpa-onnx keyword spotter, English (GigaSpeech 3.3M, int8, Apache-2.0)                         about 5 MB on disk
  * Where from: the files one by one from Hugging Face; if that fails, the same files out of k2-fsa's GitHub release archive
  * (ears: 310 MB to download, voice: 132 MB; only the pinned files are kept).
  */
@@ -56,7 +57,23 @@ object AuralisModels {
         archiveDir = "$KOKORO/",
         direct = emptyMap(),
     )
-    val PACKS = listOf(EARS, VOICE)
+    private const val KWS = "sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01"
+    private const val KSFX = "-epoch-12-avg-2-chunk-16-left-64.int8.onnx"
+    /** step D: the wake word ("Aurora"): sherpa-onnx's small English keyword spotter (GigaSpeech, 3.3M, Apache-2.0) */
+    val WAKE = Pack(
+        "wake", "The wake word (Aurora)", "wake",
+        listOf(
+            F("tokens.txt", 5006, "fd2ded4050a55d2b1578870ba8697d02371980217806b7558bd0a5cc60f3ba53"),
+            F("encoder$KSFX", 4807159, "1e721676515bcd42a186979733981213c66c80db680e1cc582dfedf3be76e678"),
+            F("decoder$KSFX", 277985, "e40ff43297abe815e8898494c17e71bba2152d9d40fa3eb803f75d0f7533329a"),
+            F("joiner$KSFX", 163380, "eae9da0c7e1e6c6a3f4cc42d167899c388f6c6701b94cb96320e4f55df79624c"),
+        ),
+        hf = "https://huggingface.co/csukuangfj/$KWS/resolve/main/",
+        archive = "https://github.com/k2-fsa/sherpa-onnx/releases/download/kws-models/$KWS.tar.bz2",
+        archiveDir = "$KWS/",
+        direct = emptyMap(),
+    )
+    val PACKS = listOf(EARS, VOICE, WAKE)
 
     fun dir(c: Context, p: Pack) = File(File(c.filesDir, "auralis/models"), p.dir)
     fun file(c: Context, p: Pack, name: String) = File(dir(c, p), name)
@@ -85,7 +102,7 @@ object AuralisModels {
         Thread({
             try { fetch(c, p); last = "${p.title}: ready" }
             catch (t: Throwable) { last = "${p.title}: not downloaded (${t.message ?: t.javaClass.simpleName})" }
-            finally { busy = null; publish(c); AuralisService.self?.ears?.load(); AuralisVoice.changed() }
+            finally { busy = null; publish(c); AuralisService.self?.ears?.load(); AuralisService.self?.wake?.load(); AuralisVoice.changed() }
         }, "auralis-models").start()
         return null
     }
@@ -93,7 +110,7 @@ object AuralisModels {
     fun delete(c: Context, id: String): Boolean {
         val p = PACKS.firstOrNull { it.id == id } ?: return false
         if (busy == id) return false
-        if (p === EARS) AuralisService.self?.ears?.unload() else AuralisVoice.release()
+        when (p) { EARS -> AuralisService.self?.ears?.unload(); WAKE -> AuralisService.self?.wake?.unload(); else -> AuralisVoice.release() }
         dir(c, p).deleteRecursively(); publish(c); return true
     }
 

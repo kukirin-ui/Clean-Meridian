@@ -79,6 +79,16 @@
         + (core() ? '<div class="vs-row"><button type="button" class="vs-x2" data-vs-model="unmodel">' + (S.unAsk ? "Tap again to remove it" : "Remove it (" + md.mb + " MB)") + '</button></div>' : "");
       if ((e.models || {}).last) h += '<p class="vs-note small">' + esc(e.models.last) + '</p>';
     }
+    var mw = (e.models || {}).wake, wk = e.wake || {};
+    if (mw) {
+      h += '<p class="vs-sub">Her name wakes her</p>';
+      if (mw.busy) h += '<div class="vs-meter"><i style="width:' + Math.round((mw.progress || 0) * 100) + '%"></i></div>';
+      else if (!mw.ready) h += '<p class="vs-note small">Say "Aurora" and the next sentence is for her. Needs a small download once (about ' + mw.mb + ' MB). Without it, start a sentence with "Aurora", or hold to talk.</p>'
+        + (core() ? '<div class="vs-row"><button type="button" class="vs-go2" data-vs-wmodel="download">Download</button></div>' : "");
+      else h += '<p class="vs-note small">Only what you say to her runs: a sentence with her name, the one right after her name, or one said while holding the button. Everything else heard is dropped, text and all.</p>'
+        + (core() ? '<div class="vs-row"><button type="button" data-vs-wake="on">' + (wk.on === false ? "Wake word: off" : "Wake word: on") + '</button><button type="button" data-vs-wake="high">' + (wk.high ? "Sensitivity: high (may wake by mistake)" : "Sensitivity: normal") + '</button></div>' : "");
+    }
+    if (e.on) h += '<div class="vs-row"><button type="button" class="vs-go2 vs-ptt" data-vs-ptt="1">Hold to talk</button></div>';
     var mv = (e.models || {}).voice, vs = e.voice || {};
     if (mv) {
       h += '<p class="vs-sub">Her voice in Core</p>';
@@ -196,6 +206,11 @@
     if (V() && V().ready()) load();
     earsRead(); paint(); earsTick();
     v.addEventListener("click", click); v.addEventListener("input", input); v.addEventListener("change", input);
+    /* hold to talk: what you say while holding is for her (Auralis's push to talk) */
+    var held = false;
+    v.addEventListener("pointerdown", function (e) { if (e.target.closest && e.target.closest("[data-vs-ptt]")) { held = true; ears("ptt", { down: true }); } });
+    var up = function () { if (held) { held = false; ears("ptt", { down: false }); } };
+    v.addEventListener("pointerup", up); v.addEventListener("pointercancel", up); v.addEventListener("pointerleave", up);
   }
   function close() { clearInterval(S.et); S.earsInfo = null; S.resetAsk = false; if (S.el) { S.el.remove(); S.el = null; } S.draft = null; S.ab = null; S.learn = null; S.busy = ""; }
   function click(e) {
@@ -205,6 +220,9 @@
     if (a("data-vs-tab")) { S.tab = a("data-vs-tab"); S.earsInfo = null; if (S.tab === "ears") earsRead(); paint(); return earsTick(); }
     if (a("data-vs-ear")) { var op = a("data-vs-ear"); return earsDo(op, op === "learning" ? { on: S.ear && S.ear.learning === false } : null); }
     if (a("data-vs-model")) { var mo = a("data-vs-model"); if (mo === "unmodel" && !S.unAsk) { S.unAsk = true; return paint(); } S.unAsk = false; return earsDo(mo, { id: "ears" }); }
+    if (a("data-vs-wmodel")) return earsDo("download", { id: "wake" });
+    if (a("data-vs-wake")) { var wk = (S.ear && S.ear.wake) || {}; return earsDo("wake", a("data-vs-wake") === "on" ? { on: wk.on === false } : { high: !wk.high }); }
+    if (a("data-vs-ptt")) return;
     if (a("data-vs-vmodel")) { var vm = a("data-vs-vmodel"); if (vm === "unmodel" && !S.unAskV) { S.unAskV = true; return paint(); } S.unAskV = false; return earsDo(vm, { id: "voice" }); }
     if (a("data-vs-hear")) { var r = ears("say", { text: "Hello Alen. This is Aurora, speaking from Meridian Core." }); if (r && !r.ok) toast(r.why || "She could not speak."); return; }
     if (a("data-vs-barge")) return earsDo("bargein", { on: !(S.ear && S.ear.voice && S.ear.voice.bargeIn !== false) });

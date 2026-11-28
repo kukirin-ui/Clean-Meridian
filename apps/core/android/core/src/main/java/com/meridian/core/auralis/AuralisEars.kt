@@ -19,8 +19,9 @@ import java.util.concurrent.Executors
 /*
  * Auralis B: what you say, as text, on the phone (sherpa-onnx; nothing leaves it). Auralis's speech gate decides where a
  * turn starts and ends (with the pause it learned from you, once you approved it); while you speak, the turn's sound goes to
- * the streaming recognizer (what it has so far is shown live); when the turn ends, Silero VAD checks it held speech at all,
- * and only then is the text handed on: Core keeps it in auralis/heard, and the app in front runs it as Aurora's command.
+ * the streaming recognizer; when the turn ends, Silero VAD checks it held speech at all. Only a sentence said to her (her
+ * name, the sentence after her name, push to talk: AuralisAddress) is handed on: Core keeps it in auralis/heard (shown live
+ * while you say it), and the app in front runs it as Aurora's command. Anything else is dropped, text and all.
  * While Aurora speaks (step C) nothing is recognised: what the microphone hears then is mostly her.
  * All of it runs on one thread of its own, so the capture lane never waits for it.
  */
@@ -33,10 +34,13 @@ class AuralisEars(private val ctx: Context) {
     private var lastPartial = ""
     private var lastPub = 0L
     private var seq = 0L
+    private var pttTurn = false                     // push to talk was held during this sentence
+    private var turnStart = -1L                     // capture-lane time this sentence began
+    private var aloneEnd = -1L                      // when her name was last said alone (the next sentence is for her)
     @Volatile var status = "off"; private set        // off · missing · loading · ready · failed
     @Volatile var why: String? = null; private set
 
-    private val onFrame: (FloatArray, Frame, Boolean) -> Unit = { x, _, speaking -> val c = x.copyOf(); lane.execute { frame(c, speaking) } }
+    private val onFrame: (FloatArray, Frame, Boolean) -> Unit = { x, f, speaking -> val c = x.copyOf(); val p = AuralisService.self?.ptt == true; val at = f.atMs; lane.execute { frame(c, speaking, p, at) } }
     private val onTurn: (SpeechGate.Turn, FloatArray) -> Unit = { t, pcm -> val echo = AuralisService.speaking; lane.execute { end(t, pcm, echo) } }
 
     fun attach() { AuralisService.frameListeners.add(onFrame); AuralisService.turnListeners.add(onTurn); load() }
@@ -66,32 +70,41 @@ class AuralisEars(private val ctx: Context) {
     fun unload() = lane.execute { unloadNow(); status = "off" }
     private fun unloadNow() { try { stream?.release() } catch (t: Throwable) { }; stream = null; try { rec?.release() } catch (t: Throwable) { }; rec = null; try { vad?.release() } catch (t: Throwable) { }; vad = null }
 
-    private fun frame(x: FloatArray, speaking: Boolean) {
+    private fun frame(x: FloatArray, speaking: Boolean, ptt: Boolean, at: Long) {
         val r = rec ?: return
         if (!speaking || AuralisService.speaking) {
             if (stream == null) { ring.addLast(x); while (ring.size > 10) ring.removeFirst() }
             return
         }
-        val s = stream ?: r.createStream().also { st -> stream = st; ring.forEach { st.acceptWaveform(it, 16000) }; ring.clear(); lastPartial = "" }
+        if (ptt) pttTurn = true
+        val s = stream ?: r.createStream().also { st -> stream = st; turnStart = at - ring.size * 20L; ring.forEach { st.acceptWaveform(it, 16000) }; ring.clear(); lastPartial = "" }
         s.acceptWaveform(x, 16000)
         while (r.isReady(s)) r.decode(s)
         val now = System.currentTimeMillis()
         if (now - lastPub > 300) {
             val t = r.getResult(s).text.trim()
-            if (t.isNotEmpty() && t != lastPartial) { lastPartial = t; lastPub = now; heard(t, false, seq + 1, 0) }
+            /* shown live only when it looks said to her: everyone else's words in the room are not put on the screen */
+            val wakeAt = AuralisService.self?.wake?.lastAt ?: -1L
+            val forHer = pttTurn || AuralisAddress.begins(t) || (wakeAt >= 0 && at - wakeAt in 0..8000) || (aloneEnd >= 0 && turnStart - aloneEnd in 0..8000)
+            if (forHer && t.isNotEmpty() && t != lastPartial) { lastPartial = t; lastPub = now; heard(t, false, seq + 1, 0, true) }
         }
     }
 
     private fun end(t: SpeechGate.Turn, pcm: FloatArray, echo: Boolean) {
         val r = rec; val s = stream; stream = null; ring.clear()
+        val ptt = pttTurn; pttTurn = false
         if (r == null || s == null) return
         try {
             s.inputFinished(); while (r.isReady(s)) r.decode(s)
             val text = r.getResult(s).text.trim()
             /* every final has its own id (the one its partials had), so a page never mistakes the next one for it */
-            if (echo || text.isEmpty()) { if (lastPartial.isNotEmpty()) heard("", true, ++seq, t.ms); return }
-            if (pcm.isNotEmpty() && speechSeconds(pcm) < 0.2f) { heard("", true, ++seq, t.ms); return }   /* not speech after all: noise that sounded like it */
-            heard(text, true, ++seq, t.ms)
+            if (echo || text.isEmpty()) { if (lastPartial.isNotEmpty()) heard("", true, ++seq, t.ms, false); return }
+            if (pcm.isNotEmpty() && speechSeconds(pcm) < 0.2f) { heard("", true, ++seq, t.ms, false); return }   /* not speech after all: noise that sounded like it */
+            val wakeAt = AuralisService.self?.wake?.lastAt ?: -1L
+            val forHer = AuralisAddress.addressed(wakeAt, t.startMs, t.endMs, aloneEnd, text, ptt)
+            if (forHer && AuralisAddress.alone(text)) aloneEnd = t.endMs else if (forHer) aloneEnd = -1L
+            /* a sentence not said to her is not kept as text at all: only that something was said */
+            heard(if (forHer) text else "", true, ++seq, t.ms, forHer)
         } finally { try { s.release() } catch (e: Throwable) { } }
     }
 
@@ -106,8 +119,8 @@ class AuralisEars(private val ctx: Context) {
     }
 
     /** auralis/heard: what you said (final) or what it has so far; final with no text means "that was nothing" */
-    private fun heard(text: String, final: Boolean, id: Long, ms: Int) {
-        val o = JSONObject().put("id", id).put("text", text.lowercase()).put("final", final).put("at", System.currentTimeMillis()).put("ms", ms)
+    private fun heard(text: String, final: Boolean, id: Long, ms: Int, addressed: Boolean) {
+        val o = JSONObject().put("id", id).put("text", text.lowercase()).put("final", final).put("at", System.currentTimeMillis()).put("ms", ms).put("addressed", addressed)
         Auralis.put(ctx, "heard", o.toString())
     }
 

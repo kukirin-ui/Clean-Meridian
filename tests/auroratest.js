@@ -70,17 +70,21 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x && !c ? "
   /* Auralis: what Core's ears heard (auralis/heard) runs here as a command, once, in the page in front */
   await p.evaluate(() => { const db = {}; window.MeridianData = { available: () => "1", get: (n, k) => (db[n + "/" + k]) || "", put: (n, k, v) => { db[n + "/" + k] = v; return "ok"; } }; });
   const hear = h => p.evaluate(h => MeridianData.put("auralis", "heard", JSON.stringify(Object.assign({ at: Date.now() }, h))), h);
-  await hear({ id: 10, text: "set program size to", final: false }); await p.waitForTimeout(700);
+  await hear({ id: 10, text: "set program size to", final: false, addressed: true }); await p.waitForTimeout(700);
   ok(await p.evaluate(() => /set program size to/.test((document.querySelector(".mdk-heard") || {}).textContent || "")), "while you speak, what she has so far is shown");
-  await hear({ id: 10, text: "set program size to fifty", final: true }); await p.waitForTimeout(700);
+  await hear({ id: 10, text: "set program size to fifty", final: true, addressed: true }); await p.waitForTimeout(700);
   ok(await p.evaluate(() => document.getElementById("sz").value === "4" && !document.querySelector(".mdk-heard")), "when you stop, the sentence runs as a command", await p.evaluate(() => document.getElementById("sz").value));
   await p.evaluate(() => { document.getElementById("sz").value = "2"; }); await p.waitForTimeout(700);
   ok(await p.evaluate(() => document.getElementById("sz").value === "2"), "it runs once, not again on every look");
-  await hear({ id: 11, text: "set program size to five", final: true, at: Date.now() - 60000 }); await p.waitForTimeout(700);
+  await hear({ id: 11, text: "set program size to five", final: true, addressed: true, at: Date.now() - 60000 }); await p.waitForTimeout(700);
   ok(await p.evaluate(() => document.getElementById("sz").value === "2"), "something said a minute ago is not run now");
-  await hear({ id: 12, text: "", final: true }); await p.waitForTimeout(700);
-  await hear({ id: 13, text: "set program size to five", final: true }); await p.waitForTimeout(700);
+  await hear({ id: 12, text: "", final: true, addressed: false }); await p.waitForTimeout(700);
+  await hear({ id: 13, text: "set program size to five", final: true, addressed: true }); await p.waitForTimeout(700);
   ok(await p.evaluate(() => document.getElementById("sz").value === "1"), "after a turn that was nothing, the next one still runs");
+  await hear({ id: 14, text: "set program size to fifty", final: true, addressed: false }); await p.waitForTimeout(700);
+  ok(await p.evaluate(() => document.getElementById("sz").value === "1"), "a sentence not said to her is never run");
+  await hear({ id: 15, text: "set program size to", final: false, addressed: false }); await p.waitForTimeout(700);
+  ok(await p.evaluate(() => !document.querySelector(".mdk-heard")), "nor shown");
 
   await b.close();
   console.log(fails ? fails + " failed" : "all passed");

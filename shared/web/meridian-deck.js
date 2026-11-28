@@ -1527,10 +1527,11 @@
     /* in the back, or the first look: what is final now was not said to this page; a sentence still being said can be */
     if (D.hidden || (D.hasFocus && !D.hasFocus())) { heardId = h.final ? h.id : null; caption(""); return; }
     if (heardId === null) { heardId = h.final ? h.id : -1; if (h.final) return; }
-    if (!h.final) { if (Date.now() - h.at < 4000) caption("… " + h.text); return; }
+    if (!h.final) { if (h.addressed && Date.now() - h.at < 4000) caption("… " + h.text); return; }
     if (h.id === heardId && h.final) { caption(""); return; }
     heardId = h.id; caption("");
-    if (h.text && Date.now() - h.at < 8000) { try { command(h.text); } catch (e) { } }
+    /* only what was said to her (her name, the sentence after it, push to talk): Core decides, the page obeys */
+    if (h.addressed && h.text && Date.now() - h.at < 8000) { try { command(h.text); } catch (e) { } }
   }
   function start() {
     setInterval(leaseWatch, 20000);
