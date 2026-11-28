@@ -138,6 +138,10 @@
             android:process=":lang"
             android:exported="false" />
         <!-- 2026-11-16: once a day, how many learned cards look alike (a notice only; the owner merges in Core) -->
+        <!-- 3.0.00 Auralis: another family app starts listening through this invisible screen (Android starts the microphone
+             only from the app in front); it asks for the microphone once, starts Aurora's ears, and closes -->
+        <activity android:name="com.meridian.core.auralis.AuralisStart" android:exported="true" android:permission="com.meridian.permission.FAMILY_PREFS"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" android:noHistory="true" android:taskAffinity="" />
         <service android:name="com.meridian.core.auralis.AuralisService" android:foregroundServiceType="microphone" android:exported="false" />
         <service android:name="com.meridian.hub.LearnDaily" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />
         <!-- 2.5.0: the family's shared data (Chat's model, learned cards, commands, inboxes). call() checks FAMILY_PREFS itself. -->

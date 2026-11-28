@@ -92,7 +92,7 @@ object AuralisText {
     /** the whole sentence, every word one she can say: known words as they are, the rest split or spelled */
     fun sayable(text: String, known: (String) -> Boolean): String {
         val t = normalise(text)
-        return Regex("[A-Za-z][A-Za-z']*").replace(t) { m ->
+        return Regex("\\p{L}[\\p{L}']*").replace(t) { m ->
             val w = m.value; val low = w.lowercase().trimEnd('\'')
             when {
                 known(low) -> w

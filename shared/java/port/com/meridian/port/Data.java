@@ -108,6 +108,15 @@ public final class Data {
      * Changing what Aurora learned, downloads and starting the microphone are Core's own (Core answers why not).
      * "" when Core did not answer (older Core): the page then uses Aurora's Termux engine as before.
      */
+    /** Auralis: start listening (Core opens an invisible screen for a moment: Android starts the microphone only from the app in front) */
+    @JavascriptInterface public String auralisListen() {
+        try {
+            android.content.Intent i = new android.content.Intent().setClassName("com.meridian.core", "com.meridian.core.auralis.AuralisStart");
+            i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_NO_ANIMATION);
+            web.getContext().startActivity(i); return "ok";
+        } catch (Throwable t) { return ""; }
+    }
+
     @JavascriptInterface public String auralis(String op, String json) {
         if (op == null || !op.matches("[a-z]{1,16}")) return "{\"ok\":false,\"why\":\"unknown Auralis method\"}";
         Bundle b = call("auralis." + op, "auralis", null, json == null ? "{}" : json);

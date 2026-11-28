@@ -425,7 +425,7 @@
     var voiceA = voiceOk() ? [
       { label: "Speak answers: " + (MeridianVoice.speaks() ? "on" : "off"), sec: "Voice", c: "#c77dff", go: true, sub: "Chat's answers and the morning brief, out loud, in every app", run: function () { MeridianVoice.setSpeaks(!MeridianVoice.speaks()); toast("Speak answers: " + (MeridianVoice.speaks() ? "on" : "off")); open(); } },
       { label: "Voice studio", sec: "Voice", c: "#c77dff", go: true, sub: "Her voice, how she says words, and A or B to make her better", run: function () { if (W.MeridianVoiceStudio) MeridianVoiceStudio.open(); } },
-      { label: "Hear Aurora", sec: "Voice", c: "#c77dff", go: true, sub: "Set up once in Termux: sh tools/voice/setup.sh", run: function () { MeridianVoice.say("Hello Alen. I'm Aurora. Everything I say is made on this phone."); } }
+      { label: "Hear Aurora", sec: "Voice", c: "#c77dff", go: true, sub: "Her voice, made on this phone by Meridian Core", run: function () { MeridianVoice.say("Hello Alen. I'm Aurora. Everything I say is made on this phone."); } }
     ] : [];
     var appsA = APPS.filter(function (a) { return a.id !== APP; }).map(function (a) { return { label: "Open " + a.name, sec: "Other Meridian apps", c: a.c, run: function () { openApp(a); } }; });
     function actions() {
@@ -1527,6 +1527,8 @@
     /* in the back, or the first look: what is final now was not said to this page; a sentence still being said can be */
     if (D.hidden || (D.hasFocus && !D.hasFocus())) { heardId = h.final ? h.id : null; caption(""); return; }
     if (heardId === null) { heardId = h.final ? h.id : -1; if (h.final) return; }
+    /* the microphone button is waiting for this sentence: it runs it itself */
+    if (W.MeridianVoice && MeridianVoice.busy && MeridianVoice.busy()) { if (h.final) heardId = h.id; caption(""); return; }
     if (!h.final) { if (h.addressed && Date.now() - h.at < 4000) caption("… " + h.text); return; }
     if (h.id === heardId && h.final) { caption(""); return; }
     heardId = h.id; caption("");

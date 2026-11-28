@@ -47,7 +47,7 @@ class AuralisLexicon(private val words: Array<String>) {
     /** the forms in a (sayable) text she has not got yet, each with its base and suffix: what to add before speaking */
     fun missingForms(text: String): Map<String, Pair<String, String>> {
         val out = LinkedHashMap<String, Pair<String, String>>()
-        Regex("[A-Za-z][A-Za-z']*").findAll(text).forEach { m -> val w = m.value.lowercase().trimEnd('\''); if (!has(w)) base(w)?.let { out[w] = it } }
+        Regex("\\p{L}[\\p{L}']*").findAll(text).forEach { m -> val w = m.value.lowercase().trimEnd('\''); if (!has(w)) base(w)?.let { out[w] = it } }
         return out
     }
     val size get() = words.size

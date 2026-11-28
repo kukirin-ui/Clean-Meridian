@@ -51,6 +51,11 @@ object AuralisVoice {
     private var own = HashSet<String>()
     private var vocab: Set<String> = emptySet()
     private var loadedKey = ""
+    /** made-up words for a moment (learning: each candidate a word "zqc3"), added to her list until the next load */
+    private var extra: List<String> = emptyList()
+    /** the Voice studio's preview: a mix not saved yet, in slot 52 */
+    private var previewBlend: Map<String, Float>? = null
+    private const val PREVIEW = 52
     private val turn = AtomicInteger()          // each say() is a turn; hush() moves on, and older audio is dropped
     private val audio = LinkedBlockingQueue<Pair<Int, FloatArray>>()
     @Volatile private var player: Thread? = null
@@ -114,7 +119,7 @@ object AuralisVoice {
 
     private fun load() {
         val (blend, _) = conf(); val words = taught()
-        val key = blend.toString() + "|" + words.hashCode() + "|" + File(dir(), "forms.txt").length()
+        val key = blend.toString() + "|" + words.hashCode() + "|" + File(dir(), "forms.txt").length() + "|" + extra.hashCode() + "|" + previewBlend.toString()
         if (tts != null && key == loadedKey) return
         free()
         val p = AuralisModels.VOICE; val f = { n: String -> AuralisModels.file(app, p, n) }
@@ -125,14 +130,18 @@ object AuralisVoice {
         val mix = FloatArray(STYLE); val total = blend.values.sum()
         for ((k, w) in blend) { val i = NAMES.indexOf(k); for (j in 0 until STYLE) mix[j] += fl.get(i * STYLE + j) * (w / total) }
         for (j in 0 until STYLE) fl.put(SLOT * STYLE + j, mix[j])
+        previewBlend?.let { pb -> val m2 = FloatArray(STYLE); val t2 = pb.values.sum()
+            for ((k, w) in pb) { val i = NAMES.indexOf(k); if (i >= 0) for (j in 0 until STYLE) m2[j] += fl.get(i * STYLE + j) * (w / t2) }
+            for (j in 0 until STYLE) fl.put(PREVIEW * STYLE + j, m2[j]) }
         voices.writeBytes(bb.array())
         /* her own word list: taught words (and their possessive), then the forms she met */
         val sb = StringBuilder(); own = HashSet()
         /* only sounds (IPA, written /like this/); a spelling like "Ah-len" is for her Termux engine, which reads it with espeak */
-        for ((w, ipa) in words) { if (!ipa.trim().startsWith("/")) continue; val s = AuralisLexicon.ipaTokens(ipa, vocab); if (s.isEmpty() || !Regex("[a-z']+").matches(w)) continue
+        for ((w, ipa) in words) { if (!ipa.trim().startsWith("/")) continue; val s = AuralisLexicon.ipaTokens(ipa, vocab); if (s.isEmpty() || !Regex("[\\p{L}']+").matches(w)) continue
             sb.append(w).append(' ').append(s).append('\n'); own.add(w)
             if (!w.endsWith("s")) { sb.append(w).append("'s ").append(AuralisLexicon.inflect(s, "s")).append('\n'); own.add("$w's") } }
         val forms = File(dir(), "forms.txt"); if (forms.exists()) forms.forEachLine(Charsets.UTF_8) { l -> val i = l.indexOf(' '); if (i > 0) { sb.append(l).append('\n'); own.add(l.substring(0, i)) } }
+        for (l in extra) { sb.append(l).append('\n'); own.add(l.substringBefore(' ')) }
         val ownFile = File(dir(), "aurora-lexicon.txt"); ownFile.writeText(sb.toString(), Charsets.UTF_8)
         lex = AuralisLexicon.load(f("lexicon-us-en.txt"))
         System.loadLibrary("sherpa-onnx-jni")
@@ -144,6 +153,101 @@ object AuralisVoice {
     }
 
     private fun knows(w: String) = w in own || (lex?.sayable(w) ?: false)
+
+    /* ---- learning a word from your voice (one engine: this one) ---- */
+    /** the voices each candidate is said in: Aurora, and three others (US man, UK man, UK woman), so your voice is near one */
+    private val LEARN_VOICES = intArrayOf(SLOT, 16, 26, 21)
+    private val heardCache = HashMap<String, FloatArray>()     // learning's sounds, to play while you choose
+    @Volatile var learning: String? = null; private set
+    private var learnListener: ((SpeechGate.Turn, FloatArray) -> Unit)? = null
+
+    /** the next sentence you say (Auralis listening) is the word */
+    fun learnArm(c: Context, word: String): String? {
+        init(c)
+        if (!ready(c)) return "her voice is not on the phone yet"
+        if (AuralisService.self == null) return "listening is off: start listening first"
+        val w = word.trim().lowercase(); if (!Regex("[\\p{L}'-]{1,40}").matches(w)) return "one word, please"
+        learning = w; Auralis.put(app, "learned", JSONObject().put("word", w).put("state", "listening").put("at", System.currentTimeMillis()).toString())
+        learnListener?.let { AuralisService.turnListeners.remove(it) }
+        val l: (SpeechGate.Turn, FloatArray) -> Unit = { _, pcm -> val word0 = learning; if (word0 != null && pcm.isNotEmpty()) { learning = null; learnListener?.let { AuralisService.turnListeners.remove(it) }; lane.execute { learnNow(word0, pcm) } } }
+        learnListener = l; AuralisService.turnListeners.add(l)
+        return null
+    }
+
+    private fun learned(o: JSONObject) { Auralis.put(app, "learned", o.put("at", System.currentTimeMillis()).toString()) }
+
+    private fun render(text: String, sid: Int, speed: Float = 1f): FloatArray = tts?.generate(text, sid, speed)?.samples ?: FloatArray(0)
+    private fun feats(x: FloatArray) = AuralisMatch.logmel(AuralisMatch.trim(AuralisMatch.to16k(x, 24000)))
+
+    private fun learnNow(word: String, pcm: FloatArray) {
+        val why = AuralisMatch.quality(pcm)
+        if (why != null) { learned(JSONObject().put("word", word).put("state", "refused").put("why", why)); return }
+        learned(JSONObject().put("word", word).put("state", "working"))
+        try {
+            val you = AuralisMatch.logmel(AuralisMatch.trim(pcm))
+            val ways = ArrayList(AuralisG2P.ways(word).map { it.tokens to it.how })
+            load()
+            AuralisLexicon.sounds(listOf(AuralisModels.file(app, AuralisModels.VOICE, "lexicon-us-en.txt")), setOf(word))[word]?.let { ways.add(0, it.split(" ") to "en-list") }
+            /* first pass: every way, in four voices; the closest voice counts */
+            extra = ways.mapIndexed { i, w -> "zqc$i ${w.first.joinToString(" ")}" }; load()
+            val score = ways.indices.map { i -> i to LEARN_VOICES.minOf { v -> AuralisMatch.dtw(you, feats(render("zqc$i", v))) } }.sortedBy { it.second }
+            val bare = { t: List<String> -> t.filter { it != "ˈ" && it != "ˌ" }.joinToString(" ") }
+            val top = score.map { ways[it.first] }.distinctBy { bare(it.first) }.take(3)
+            /* second pass: each of the three with the stress on each syllable, in her voice, to choose by ear */
+            val variants = top.map { AuralisG2P.stresses(it.first) }
+            extra = variants.flatMapIndexed { i, vs -> vs.mapIndexed { j, t -> "zqs${i}x$j ${t.joinToString(" ")}" } }; load()
+            heardCache.clear()
+            val opts = org.json.JSONArray()
+            top.forEachIndexed { i, (t, how) ->
+                val st = org.json.JSONArray()
+                variants[i].forEachIndexed { j, v -> val id = "s${i}x$j"; heardCache[id] = render("zqs${i}x$j", SLOT); st.put(JSONObject().put("id", id).put("ipa", v.joinToString(""))) }
+                val mine = t.joinToString(""); val pick = variants[i].indexOfFirst { it.joinToString("") == mine }.coerceAtLeast(0)
+                heardCache["o$i"] = heardCache["s${i}x$pick"] ?: FloatArray(0)
+                opts.put(JSONObject().put("id", "o$i").put("ipa", mine).put("how", how).put("stress", st).put("pick", pick))
+            }
+            learned(JSONObject().put("word", word).put("state", "done").put("options", opts))
+            heardCache["o0"]?.let { play(it) }
+        } catch (e: Throwable) { learned(JSONObject().put("word", word).put("state", "failed").put("why", e.message ?: e.javaClass.simpleName)) }
+        finally { extra = emptyList() }
+    }
+
+    /** play one of learning's sounds (an option, or a stress) */
+    fun playHeard(id: String): Boolean { val x = heardCache[id] ?: return false; play(x); return true }
+
+    /** keep how she says a word: sounds (Kokoro's, as the options give them) into her words, in Core */
+    fun keep(c: Context, word: String, ipa: String): String? {
+        init(c)
+        val w = word.trim().lowercase(); if (w.isEmpty() || ipa.isBlank()) return "nothing to keep"
+        val o = runCatching { JSONObject(pref("words") ?: "{}") }.getOrDefault(JSONObject())
+        o.put(w, "/" + ipa.trim().trim('/') + "/")
+        Auralis.put(c, "words", o.toString()); changed(); return null
+    }
+
+    /** written how it sounds ("Ah-len"): the sounds of the words it is made of, from her word list */
+    fun soundsOf(c: Context, how: String): String? {
+        init(c); if (!ready(c)) return null
+        val p = AuralisModels.file(c, AuralisModels.VOICE, "lexicon-us-en.txt")
+        val parts = how.lowercase().split(Regex("[^a-z']+")).filter { it.isNotEmpty() }
+        val snd = AuralisLexicon.sounds(listOf(p), parts.toSet())
+        val out = parts.map { w -> snd[w] ?: AuralisText.split(w) { x -> snd.containsKey(x) }.joinToString(" ") { snd[it] ?: it } }
+        return out.joinToString(" ").filter { it != ' ' }.ifEmpty { null }
+    }
+
+    /** the Voice studio: say this with a mix that is not saved yet (or her own when blend is null) */
+    fun preview(c: Context, text: String, blend: Map<String, Float>?, speed: Float): String? {
+        init(c); if (!ready(c)) return "her voice is not on the phone yet"
+        val t = turn.incrementAndGet(); audio.clear()
+        lane.execute { try {
+            previewBlend = blend?.filterKeys { it in NAMES }?.takeIf { it.isNotEmpty() }
+            load(); val engine = tts ?: return@execute
+            val sayable = AuralisText.sayable(text) { knows(it) }
+            startPlayer()
+            for (s in sayable.split(Regex("(?<=[.!?;:])\\s+")).filter { it.any(Char::isLetter) }) { if (turn.get() != t) return@execute; audio.put(t to engine.generate(s, if (previewBlend != null) PREVIEW else SLOT, speed).samples) }
+        } catch (e: Throwable) { why = e.message } }
+        return null
+    }
+
+    private fun play(x: FloatArray) { val t = turn.incrementAndGet(); audio.clear(); startPlayer(); audio.put(t to x) }
 
     private fun speak(t: Int, text: String) {
         idleTask?.cancel(false)

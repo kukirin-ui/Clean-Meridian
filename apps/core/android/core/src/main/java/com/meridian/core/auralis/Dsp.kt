@@ -73,8 +73,9 @@ class Spectrum(private val n: Int) {
     private val hann = DoubleArray(n) { 0.5 - 0.5 * cos(2 * PI * it / (n - 1)) }
     val mags = DoubleArray(n / 2)
 
-    fun analyze(x: FloatArray, from: Int = 0): Spectrum {
-        for (i in 0 until n) { re[i] = (if (from + i < x.size) x[from + i] else 0f) * hann[i]; im[i] = 0.0 }
+    /** windowed: false when the caller already windowed the samples (Auralis's log-mel) */
+    fun analyze(x: FloatArray, from: Int = 0, windowed: Boolean = true): Spectrum {
+        for (i in 0 until n) { re[i] = (if (from + i < x.size) x[from + i] else 0f) * (if (windowed) hann[i] else 1.0); im[i] = 0.0 }
         var j = 0
         for (i in 1 until n) { var bit = n shr 1; while (j and bit != 0) { j = j xor bit; bit = bit shr 1 }; j = j xor bit
             if (i < j) { val t = re[i]; re[i] = re[j]; re[j] = t } }
