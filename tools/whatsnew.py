@@ -81,7 +81,8 @@ def release(rel, latest):
         h.append('      <p class="wn-k">Highlights</p>\n      <ul class="dots wn-hl">')
         h += [f"        <li><span>{html(t)}</span></li>" for t in hl]
         h.append("      </ul>")
-    if len(flat) > len(hl):
+    # a release with highlights written for the website shows only those: what matters, never the bug fixes
+    if len(flat) > len(hl) and not rel.get("highlights"):
         h.append(f'      <details class="wn-all"><summary>All changes ({len(flat)})</summary>')
         for head, its in items:
             if head: h.append(f'        <p class="wn-g">{escape(head)}</p>')
