@@ -2,16 +2,40 @@
   "about": "Meridian's models. Core reads this (built into Core); Termux's setup downloads from it. Every file is pinned (size and SHA-256); a file without its checksum is not offered yet.",
   "release": "https://github.com/kukirin-ui/meridian-releases/releases/download/14Qwen3.5_4B/",
   "embedding": [
-    { "name": "Qwen3-Embedding-0.6B-Q8_0.gguf", "sha": "", "size": 0, "why": "search by meaning: finds the card that answers a question, in every app" }
+    {
+      "name": "Qwen3-Embedding-0.6B-Q8_0.gguf",
+      "sha": "06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439",
+      "size": 639150592,
+      "why": "search by meaning: finds the card that answers a question, in every app"
+    }
   ],
   "presets": [
     {
       "id": "qwen3.5-4b-meridian14",
       "title": "Qwen3.5-4B with Meridian's 14 fine-tuned LoRA adapters",
       "about": "Chat's own model on the phone, trained for Meridian's jobs: six code languages, a Termux fixer and worker, a judge, recipe cards, Android, local models, networking and conversation.",
-      "whole": { "name": "Qwen3.5-4B-Q4_K_M.gguf", "sha": "", "size": 2740937888 },
+      "whole": {
+        "name": "Qwen3.5-4B-Q4_K_M.gguf",
+        "sha": "",
+        "size": 2740937888
+      },
       "parts": 11,
-      "adapters": ["android", "cards", "chat", "code-c", "code-jvm", "code-py", "code-rust-go", "code-sh", "code-web", "fixer-shell", "judge", "llm", "net", "worker-shell"],
+      "adapters": [
+        "android",
+        "cards",
+        "chat",
+        "code-c",
+        "code-jvm",
+        "code-py",
+        "code-rust-go",
+        "code-sh",
+        "code-web",
+        "fixer-shell",
+        "judge",
+        "llm",
+        "net",
+        "worker-shell"
+      ],
       "files": []
     }
   ]
