@@ -116,6 +116,10 @@
     + '.mdk-h{display:flex;align-items:center;gap:10px;margin-bottom:8px}.mdk-h b{flex:1;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--mdk)}'
     + '.mdk-x{background:none;border:1px solid var(--mdk-line);color:inherit;border-radius:999px;padding:6px 14px;font:inherit;font-size:13px}'
     + '.mdk-q{box-sizing:border-box;width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--mdk-line);background:rgba(0,0,0,.25);color:inherit;font:inherit;font-size:16px;outline:none}'
+    + '.mdk-mic{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:12px;border:1px solid var(--mdk-line);background:rgba(255,255,255,.05);color:inherit;display:grid;place-items:center;cursor:pointer}'
+    + '.mdk-qwrap .mdk-q{padding-right:48px}.mdk-mic.on{background:rgba(255,77,109,.22);border-color:#ff4d6d;color:#ff8fa3;animation:mdkmic 1.2s ease-in-out infinite}.mdk-mic.busy{opacity:.6}'
+    + '@keyframes mdkmic{50%{box-shadow:0 0 0 7px rgba(255,77,109,.12)}}html[data-motion=off] .mdk-mic.on{animation:none}'
+    + '.pv-read{float:right;margin-top:-30px;font:600 12px/28px system-ui,sans-serif;padding:0 12px;border-radius:14px;border:1px solid rgba(255,215,106,.4);background:rgba(255,215,106,.12);color:#ffd76a;cursor:pointer}'
     + '.mdk-q:focus{border-color:var(--mdk);box-shadow:0 0 0 3px color-mix(in srgb,var(--mdk) 30%,transparent)}'
     + '.mdk-list{overflow:auto;overscroll-behavior:contain;margin-top:10px;flex:1 1 auto;min-height:0;touch-action:pan-y;-webkit-overflow-scrolling:touch}'
     + '.mdk-sec{margin:12px 2px 6px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;opacity:.6}'
@@ -242,6 +246,7 @@
     APPS.forEach(function (a) {
       var o = {}; try { o = JSON.parse(M.list("port.tlm.work." + a.id) || "{}"); } catch (e) { o = {}; }
       Object.keys(o).forEach(function (k) {
+        if (/^voice-/.test(k)) return;
         try {
           var env = JSON.parse(o[k]), d = env && env.data; if (!d || !d.state) return;
           out.push({ app: a, id: k, state: d.state, kind: d.kind || "", text: String(d.text || d.err || "").replace(/\s+/g, " ").slice(0, 140), at: d.at || env.at || 0, ms: d.ms || 0 });
@@ -292,6 +297,8 @@
 
   /* ---------------------------------------------------------------- sheets */
   var veil = null;
+  function voiceOk() { try { return !!(W.MeridianVoice && MeridianVoice.ready()); } catch (e) { return false; } }
+  var MIC = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
   function close() { if (veil) { veil.remove(); veil = null; } D.removeEventListener("keydown", keys, true); phoneWatch(); }
 
   /* ---------------------------------------------------------------- the phone and the morning brief
@@ -373,10 +380,21 @@
     var TILES = [["Pulse", "◉", function () { pulseView(); }]].concat(knows ? [["Find a card", "⌕", findCard], ["Knowledge tree", "✦", function () { knowledgeMap(); }]] : [])
       .concat([["Apps and pages", "▦", pagesSheet], ["Running tasks", "↻", tray], ["Flight recorder", "≋", recorder]]);
     var body = el("div", "", '<div class="mdk-status"><span>' + esc(ME.name + " · " + (nRun ? nRun + " running" : "nothing running") + (wt.count ? " · " + wt.count + " waiting for you" : "")) + '</span><button type="button" class="mdk-ph" aria-label="Phone: open Pulse">' + phoneChips(phoneNow()) + '</button></div>'
-      + '<div class="mdk-qwrap"><input class="mdk-q" type="search" placeholder="' + (knows ? "Search actions, apps, cards…" : "Search actions and apps…") + '" aria-label="Search"></div>'
+      + '<div class="mdk-qwrap"><input class="mdk-q" type="search" placeholder="' + (knows ? "Search actions, apps, cards…" : "Search actions and apps…") + '" aria-label="Search">'
+      + (voiceOk() ? '<button type="button" class="mdk-mic" aria-label="Speak instead of typing">' + MIC + '</button>' : '') + '</div>'
       + '<div class="mdk-tiles" style="grid-template-columns:repeat(' + (TILES.length <= 4 ? TILES.length : 3) + ',1fr)">' + TILES.map(function (t, i) { return '<button type="button" class="mdk-tile" data-tile="' + i + '"><i>' + t[1] + '</i><span>' + esc(t[0]) + '</span></button>'; }).join("") + '</div>'
       + '<div class="mdk-list"></div>');
-    var sh = sheet("Command deck", body), q = body.querySelector(".mdk-q"), list = body.querySelector(".mdk-list");
+    var sh = sheet("Command deck", body), q = body.querySelector(".mdk-q"), list = body.querySelector(".mdk-list"), mic = body.querySelector(".mdk-mic");
+    if (mic) mic.onclick = function () {
+      vibe(8);
+      var st2 = MeridianVoice.listen(function (text, err) {
+        mic.classList.remove("on", "busy"); q.placeholder = knows ? "Search actions, apps, cards…" : "Search actions and apps…";
+        if (err || !text) { toast(err ? "Not heard: " + String(err).slice(0, 80) : "Nothing heard"); return; }
+        q.value = text; sel = 0; paint(); q.focus();
+      });
+      mic.classList.toggle("on", st2 === "listening"); mic.classList.toggle("busy", st2 === "thinking");
+      q.placeholder = st2 === "listening" ? "Listening… tap the microphone when you are done" : "Writing down what you said…";
+    };
     body.querySelector(".mdk-ph").onclick = function () { close(); vibe(); pulseView("morning"); };
     phoneWatch();
     body.querySelector(".mdk-tiles").onclick = function (e) { var t = e.target.closest("[data-tile]"); if (t) { var f = TILES[+t.getAttribute("data-tile")][2]; close(); vibe(); f(); } };
@@ -402,6 +420,10 @@
     if (briefDue()) waitA.push({ label: "Morning brief: what changed overnight", sec: "Waiting for you", c: "#e8a92a", run: function () { pulseView("morning"); }, gold: true });
     if (wt.count) waitA.push({ label: wt.count + (wt.count === 1 ? " pair of similar cards" : " pairs of similar cards") + " to review", sec: "Waiting for you", c: "#e8a92a", run: review, gold: true });
     if (wt.merged.length) waitA.push({ label: wt.merged.length + " merged by themselves today", sec: "Waiting for you", c: "#e8a92a", run: mergedSheet, gold: true });
+    var voiceA = voiceOk() ? [
+      { label: "Speak answers: " + (MeridianVoice.speaks() ? "on" : "off"), sec: "Voice", c: "#c77dff", go: true, sub: "Chat's answers and the morning brief, out loud, in every app", run: function () { MeridianVoice.setSpeaks(!MeridianVoice.speaks()); toast("Speak answers: " + (MeridianVoice.speaks() ? "on" : "off")); open(); } },
+      { label: "Hear Meridian's voice", sec: "Voice", c: "#c77dff", go: true, sub: "Set up once in Termux: sh tools/voice/setup.sh", run: function () { MeridianVoice.say("Hello. This is Meridian. Everything I say is made on this phone."); } }
+    ] : [];
     var appsA = APPS.filter(function (a) { return a.id !== APP; }).map(function (a) { return { label: "Open " + a.name, sec: "Other Meridian apps", c: a.c, run: function () { openApp(a); } }; });
     function actions() {
       var pinA = [], rest = [];
@@ -411,7 +433,7 @@
       pinA.sort(function (x, y) { return pins.indexOf(x.label) - pins.indexOf(y.label); });
       var order = ["Pages of " + ME.name, "On this screen"];
       rest.sort(function (x, y) { return order.indexOf(x.sec) - order.indexOf(y.sec); });
-      return waitA.concat(pinA, rest, appsA.filter(function (a) { return pins.indexOf(a.label) < 0; }));
+      return waitA.concat(pinA, rest, appsA.filter(function (a) { return pins.indexOf(a.label) < 0; }), voiceA);
     }
     var sel = 0, shown = [];
     function paint() {
@@ -1231,10 +1253,16 @@
       cur = t; v.querySelectorAll("[data-pt]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-pt") === t); b.setAttribute("aria-selected", b.getAttribute("data-pt") === t); });
       body.innerHTML = '<div class="pv-page">' + (PAGES[t] ? PAGES[t](P, knows) : "") + '</div>';
       if (t === "radar") P.radarSeen();
-      if (t === "morning" && P.briefSeen) { P.briefSeen(); bdAt = 0; pulse(); }
+      if (t === "morning" && P.briefSeen) {
+        var b0 = P.brief ? P.brief() : null;
+        /* the first look of the day: with Speak answers on, she reads the brief */
+        if (b0 && b0.due && voiceOk() && MeridianVoice.speaks()) MeridianVoice.say((new Date().getHours() < 12 ? "Good morning. " : "") + b0.lines.map(function (x) { return x.text; }).join(" "));
+        P.briefSeen(); bdAt = 0; pulse();
+      }
     }
     v.querySelector(".pv-tabs").onclick = function (e) { var b = e.target.closest("[data-pt]"); if (b) { vibe(6); show(b.getAttribute("data-pt")); } };
     body.onclick = function (e) {
+      if (e.target.closest("[data-read]")) { try { var br2 = P.brief(); MeridianVoice.say((new Date().getHours() < 12 ? "Good morning. " : "") + br2.lines.map(function (x) { return x.text; }).join(" ")); } catch (x) { } return; }
       var g = e.target.closest("[data-go]"); if (g) { try { goTo(JSON.parse(g.getAttribute("data-go"))); } catch (x) { } return; }
       var t = e.target.closest("[data-tab]"); if (t) show(t.getAttribute("data-tab"));
       var r = e.target.closest("[data-radar-now]"); if (r) { try { if (W.MeridianStudio && MeridianStudio.radar) { MeridianStudio.radar("now"); toast("Radar is reading its sources…"); } else { goTo({ app: "nullcloud" }); } } catch (x) { } }
@@ -1256,6 +1284,7 @@
     morning: function (P, knows) {
       var m = P.morning(), g = m.growth, w = waiting(), br = P.brief ? P.brief() : { lines: [] }, h = "", hr = new Date().getHours();
       h += '<div class="pv-brief"><b>' + (hr < 5 ? "Tonight" : hr < 12 ? "Good morning" : hr < 18 ? "Today" : "This evening") + '</b>'
+        + (voiceOk() && br.lines.length ? '<button type="button" class="pv-read" data-read="1">▶ Read it to me</button>' : '')
         + (br.lines.length ? br.lines.map(function (x) { return '<button type="button" class="pv-bl pv-' + x.kind + '" data-tab="' + x.tab + '">' + esc(x.text) + '</button>'; }).join("") : '<p>Nothing changed since yesterday.</p>') + '</div>';
       h += '<div class="pv-bento">';
       if (knows && g) {

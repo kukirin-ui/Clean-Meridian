@@ -161,5 +161,12 @@
   "parallel",
   "nullcloud",
   "core"
+ ],
+ "meridian-voice.js": [
+  "chat",
+  "gaming",
+  "parallel",
+  "nullcloud",
+  "core"
  ]
 }
