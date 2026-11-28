@@ -19,3 +19,6 @@
 
 # 3.0.00: Core · Translator: the native engine (libmeridian_lang.so) calls Bergamot by its JNI names
 -keep class com.meridian.core.lang.Bergamot { native <methods>; }
+
+# 3.0.00 Auralis: sherpa-onnx's native library reads its config classes' fields and calls their constructors by name (JNI)
+-keep class com.k2fsa.sherpa.onnx.** { *; }

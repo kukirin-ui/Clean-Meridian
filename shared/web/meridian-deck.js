@@ -216,6 +216,7 @@
     + '.mdk-vfind{position:absolute;left:12px;right:12px;top:calc(64px + env(safe-area-inset-top));z-index:3}.mdk-vres{max-height:46vh;overflow:auto;margin-top:6px;border-radius:16px;background:rgba(10,14,24,.86);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}'
     + '.mdk-vres:empty{display:none}.mdk-gv .legend{top:calc(124px + env(safe-area-inset-top))}'
     + '.mdk-quote{border-left:3px solid #5ab8ff;padding-left:10px;opacity:.85;font-style:italic;font-size:13px}'
+    + '.mdk-heard{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2147482690;max-width:86vw;padding:10px 16px;border-radius:18px;background:rgba(20,14,34,.88);border:1px solid rgba(199,125,255,.45);color:#efe3ff;font:500 14px/1.35 system-ui,sans-serif;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
     + '.mdk-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2147482700;padding:12px 18px;border-radius:999px;background:var(--mdk-glass);'
     + '-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid color-mix(in srgb,var(--mdk) 50%,transparent);color:var(--mdk-text);font:14px system-ui,sans-serif;animation:mdkin .25s ease-out;transition:opacity .35s}'
     + '.mdk-toast.out{opacity:0}';
@@ -1510,8 +1511,30 @@
       try { K.lease(true, "Auto feed, case " + ((st.done || 0) + 1) + (n ? " of " + n : "")); leased = true; leaseAt = now; } catch (e) { }
     } else if (!on && leased) { try { K.lease(false, ""); } catch (e) { } leased = false; }
   }
+  /* 3.0.00 Auralis: what you say to Aurora, as Core's ears heard it (auralis/heard). The page in front shows it live and runs
+     the final text as a command; pages in the back ignore it, and nothing said before the page came to the front is run. */
+  var heardId = null, heardCap = null;
+  function caption(t) {
+    if (!t) { if (heardCap) { heardCap.remove(); heardCap = null; } return; }
+    if (!heardCap) { heardCap = el("div", "mdk-heard", ""); D.documentElement.appendChild(heardCap); }
+    heardCap.textContent = t;
+  }
+  function heardWatch() {
+    var M = W.MeridianData, h = null;
+    if (!M || !M.get) return;
+    try { h = JSON.parse(M.get("auralis", "heard") || "null"); } catch (e) { return; }
+    if (!h) return;
+    /* in the back, or the first look: what is final now was not said to this page; a sentence still being said can be */
+    if (D.hidden || (D.hasFocus && !D.hasFocus())) { heardId = h.final ? h.id : null; caption(""); return; }
+    if (heardId === null) { heardId = h.final ? h.id : -1; if (h.final) return; }
+    if (!h.final) { if (Date.now() - h.at < 4000) caption("… " + h.text); return; }
+    if (h.id === heardId && h.final) { caption(""); return; }
+    heardId = h.id; caption("");
+    if (h.text && Date.now() - h.at < 8000) { try { command(h.text); } catch (e) { } }
+  }
   function start() {
     setInterval(leaseWatch, 20000);
+    setInterval(heardWatch, 450);
     var lw = 0; D.addEventListener("meridian-autofeed", function () { if (Date.now() - lw > 5000) { lw = Date.now(); leaseWatch(); } });
     style(); space(); makeOrb();
     D.addEventListener("keydown", function (e) { if ((e.ctrlKey || e.metaKey) && (e.key === "k" || e.key === "K")) { e.preventDefault(); open(); } });

@@ -52,6 +52,8 @@ class AuralisService : Service() {
     private var thread: Thread? = null
     private val work = java.util.concurrent.Executors.newSingleThreadExecutor()
     val learner = Learner()
+    /** step B: speech to text, when its models are on the phone */
+    var ears: AuralisEars? = null; private set
     @Volatile var learning = true
     @Volatile var level = -90f; private set
     @Volatile var floorDb = -90f; private set
@@ -65,7 +67,7 @@ class AuralisService : Service() {
 
     override fun onBind(i: Intent?): IBinder? = null
 
-    override fun onCreate() { super.onCreate(); self = this; AuralisStore.load(this, learner); applyLearned(); learning = prefs().getBoolean("learning", true) }
+    override fun onCreate() { super.onCreate(); self = this; AuralisStore.load(this, learner); applyLearned(); learning = prefs().getBoolean("learning", true); ears = AuralisEars(this).also { it.attach() } }
 
     private fun prefs() = getSharedPreferences("auralis", Context.MODE_PRIVATE)
 
@@ -79,7 +81,7 @@ class AuralisService : Service() {
         return START_NOT_STICKY
     }
 
-    override fun onDestroy() { on = false; thread?.join(500); finishSession(); work.shutdown(); self = null; publish(true); super.onDestroy() }
+    override fun onDestroy() { on = false; thread?.join(500); ears?.detach(); ears = null; finishSession(); work.shutdown(); self = null; publish(true); super.onDestroy() }
 
     private fun note(text: String): Notification {
         val nm = getSystemService(NotificationManager::class.java)
@@ -180,6 +182,7 @@ class AuralisService : Service() {
         return JSONObject().put("on", on).put("hearing", inTurn).put("level", level.toDouble()).put("floor", floorDb.toDouble()).put("learning", learning)
             .put("echoCanceller", aec).put("endSilenceMs", gate.endSilenceMs).put("riseDb", gate.riseDb.toDouble()).put("pending", learner.pendingTurns)
             .put("revision", learner.profile.revision).put("since", startedAt)
+            .put("ears", ears?.stateJson() ?: JSONObject.NULL)
             .put("lastTurn", if (t == null) JSONObject.NULL else JSONObject().put("at", t.atMs).put("ms", t.ms).put("decision", t.decision.name).put("reasons", org.json.JSONArray(t.reasons))
                 .put("pitchSt", t.pitchSt?.toDouble() ?: JSONObject.NULL).put("snrDb", t.snrDb.toDouble()).put("voiced", t.voicedRatio.toDouble()))
     }

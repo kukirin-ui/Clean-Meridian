@@ -89,6 +89,8 @@ dependencies {
     implementation("androidx.annotation:annotation:1.9.1")
     /* 3.0.00: SQLite compiled into Core, for FTS5 (the platform SQLite has none); Core's Mind only */
     implementation("androidx.sqlite:sqlite-bundled:2.5.0")
+    /* 3.0.00 Auralis: reads k2-fsa's .tar.bz2 release archive when the model files cannot be fetched one by one */
+    implementation("org.apache.commons:commons-compress:1.27.1")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")   // real org.json for JVM unit tests (Android's stub returns defaults)
 }

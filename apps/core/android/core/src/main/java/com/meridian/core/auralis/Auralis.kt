@@ -14,7 +14,7 @@ import org.json.JSONObject
  * Answers are JSON. Android lets the microphone start only while Core is in front, so "start" from an app is refused with
  * a reason (open Core and start it there); everything else works from anywhere.
  *
- * ops: state · start · stop · learning {on} · ptt {down} · profile · proposals · approve {key,value} · rollback {revision}
+ * ops: state · start · stop · models · download {id} · unmodel {id} · learning {on} · ptt {down} · profile · proposals · approve {key,value} · rollback {revision}
  *      · reset · ledger {last}
  */
 object Auralis {
@@ -31,10 +31,10 @@ object Auralis {
 
     fun state(c: Context): JSONObject {
         val s = AuralisService.self
-        if (s != null) return s.stateJson()
+        if (s != null) return s.stateJson().put("models", AuralisModels.state(c))
         val L = learner(c)
         return JSONObject().put("on", false).put("learning", c.getSharedPreferences("auralis", Context.MODE_PRIVATE).getBoolean("learning", true))
-            .put("revision", L.profile.revision).put("permission", c.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
+            .put("revision", L.profile.revision).put("models", AuralisModels.state(c)).put("permission", c.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
     }
 
     fun handle(c: Context, op: String, json: String?, app: String?): JSONObject {
@@ -49,6 +49,9 @@ object Auralis {
                 else runCatching { c.startForegroundService(Intent(c, AuralisService::class.java)); ok() }.getOrElse { no("Android refused: ${it.javaClass.simpleName}") }
             }
             "stop" -> { AuralisService.self?.stopAll(); ok() }
+            "models" -> ok().put("models", AuralisModels.state(c))
+            "download" -> { if (app != "core") no("only in Core") else AuralisModels.download(c, a.optString("id", "ears"))?.let { no(it) } ?: ok() }
+            "unmodel" -> { if (app != "core") no("only in Core") else if (AuralisModels.delete(c, a.optString("id", "ears"))) ok() else no("not now (it is downloading)") }
             "learning" -> { val on = a.optBoolean("on", true); AuralisService.self?.turnLearning(on) ?: c.getSharedPreferences("auralis", Context.MODE_PRIVATE).edit().putBoolean("learning", on).apply(); ok() }
             "ptt" -> { val s = AuralisService.self ?: return no("not listening"); if (a.optBoolean("down")) s.ptt = true else s.releasePtt(); ok() }
             "profile" -> ok().put("profile", AuralisStore.profileJson(L.profile)).put("revisions", JSONArray().apply { L.history.forEach { put(it.revision) } })
@@ -70,7 +73,7 @@ object Auralis {
         val op = method.removePrefix("auralis.")
         /* changing what was learned is yours to do in Core; apps may read, start push-to-talk, stop, and read the state */
         val out = Bundle()
-        if (app != "core" && op in setOf("approve", "rollback", "reset", "learning")) { out.putString("v", no("only in Core").toString()); return out }
+        if (app != "core" && op in setOf("approve", "rollback", "reset", "learning", "download", "unmodel")) { out.putString("v", no("only in Core").toString()); return out }
         out.putString("v", handle(c, op, x?.getString("v"), app).toString()); return out
     }
 }

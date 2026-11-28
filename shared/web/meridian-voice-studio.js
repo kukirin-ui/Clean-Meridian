@@ -50,6 +50,7 @@
     return { ok: false, why: "Open Meridian Core to change how Aurora hears you." };
   }
   function earsRead() {
+    try { S.heard = json(W.MeridianData && W.MeridianData.get("auralis", "heard")); } catch (x) { S.heard = null; }
     if (core()) { S.ear = ears("state"); if (S.tab === "ears" && !S.earsInfo) { var p = ears("profile"), q = ears("proposals"), l = ears("ledger", { last: 20 }); S.earsInfo = { p: p.profile, revs: p.revisions || [], props: q.proposals || [], led: l.ledger || [] }; } }
     else { try { S.ear = json(W.MeridianData && W.MeridianData.get("auralis", "state")); } catch (e) { S.ear = null; } }
   }
@@ -63,6 +64,18 @@
       h += '<div class="vs-meter"><i style="width:' + lv.toFixed(0) + '%"></i><b style="left:' + fl.toFixed(0) + '%"></b></div>';
       h += '<p class="vs-note small">Room ' + Math.round(e.floor) + ' dB · you ' + Math.round(e.level) + ' dB · a turn ends after ' + e.endSilenceMs + ' ms of quiet · echo canceller ' + (e.echoCanceller ? "on" : "not on this phone") + '</p>';
     }
+    var md = (e.models || {}).ears, er = e.ears || {};
+    if (md) {
+      h += '<p class="vs-sub">Understanding what you say</p>';
+      if (md.busy) h += '<div class="vs-meter"><i style="width:' + Math.round((md.progress || 0) * 100) + '%"></i></div><p class="vs-note small">Downloading, ' + Math.round((md.progress || 0) * 100) + '% of about ' + md.mb + ' MB. Only while Core\'s internet is on.</p>';
+      else if (!md.ready) h += '<p class="vs-note small">Needs a download once: about ' + md.mb + ' MB (speech to text, English). After that it works with the internet off, and nothing you say leaves the phone.</p>'
+        + (core() ? '<div class="vs-row"><button type="button" class="vs-go2" data-vs-model="download">Download</button></div>' : "");
+      else h += '<p class="vs-note small">' + ({ ready: "On the phone and ready.", loading: "Loading…", failed: "Could not start: " + esc(er.why || "unknown"), missing: "Files missing." }[er.status] || "On the phone. It starts when listening starts.") + '</p>'
+        + (core() ? '<div class="vs-row"><button type="button" class="vs-x2" data-vs-model="unmodel">' + (S.unAsk ? "Tap again to remove it" : "Remove it (" + md.mb + " MB)") + '</button></div>' : "");
+      if ((e.models || {}).last) h += '<p class="vs-note small">' + esc(e.models.last) + '</p>';
+    }
+    var hd = S.heard;
+    if (hd && hd.text) h += '<p class="vs-sub">She heard</p><p class="vs-note">' + (hd.final ? "" : "… ") + esc(hd.text) + '</p>';
     var t = e.lastTurn;
     if (t) h += '<p class="vs-sub">Last thing you said</p><p class="vs-note small">' + (t.ms / 1000).toFixed(1) + ' s · ' + (t.decision === "ACCEPT" ? "learned from" : t.decision === "HOLD" ? "kept aside" : "not used") + (t.reasons && t.reasons.length ? ": " + t.reasons.map(function (r) { return REASON[r] || r; }).join(", ") : "") + '</p>';
     if (!core()) return h + '<p class="vs-note small">Starting, stopping and what she learned are in Meridian Core.</p>';
@@ -176,6 +189,7 @@
     if (t.classList.contains("vs-close")) return close();
     if (a("data-vs-tab")) { S.tab = a("data-vs-tab"); S.earsInfo = null; if (S.tab === "ears") earsRead(); paint(); return earsTick(); }
     if (a("data-vs-ear")) { var op = a("data-vs-ear"); return earsDo(op, op === "learning" ? { on: S.ear && S.ear.learning === false } : null); }
+    if (a("data-vs-model")) { var mo = a("data-vs-model"); if (mo === "unmodel" && !S.unAsk) { S.unAsk = true; return paint(); } S.unAsk = false; return earsDo(mo, { id: "ears" }); }
     if (a("data-vs-approve")) return earsDo("approve", { key: a("data-vs-approve"), value: +a("data-vs-val") });
     if (a("data-vs-rev")) return earsDo("rollback", { revision: +a("data-vs-rev") });
     if (a("data-vs-reset")) { if (!S.resetAsk) { S.resetAsk = true; return paint(); } S.resetAsk = false; return earsDo("reset"); }

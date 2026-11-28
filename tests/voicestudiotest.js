@@ -20,7 +20,9 @@ function fakeCore() {
     if (op === "start") { aur.on = true; return '{"ok":true}'; }
     if (op === "stop") { aur.on = false; return '{"ok":true}'; }
     if (op === "learning") { aur.learning = a.on; return '{"ok":true}'; }
-    if (op === "state") return JSON.stringify({ ok: true, on: aur.on, learning: aur.learning, level: -30, floor: -55, endSilenceMs: aur.applied.endSilenceMs || 700, echoCanceller: true, revision: aur.revision,
+    if (op === "download") { aur.dl = true; return '{"ok":true}'; }
+    if (op === "unmodel") { aur.un = true; return '{"ok":true}'; }
+    if (op === "state") return JSON.stringify({ ok: true, models: { ears: { title: "ears", ready: !!aur.dl, mb: 72, busy: false } }, ears: { status: aur.dl ? "ready" : "missing" }, on: aur.on, learning: aur.learning, level: -30, floor: -55, endSilenceMs: aur.applied.endSilenceMs || 700, echoCanceller: true, revision: aur.revision,
       lastTurn: aur.on ? { at: 1, ms: 2400, decision: "HOLD", reasons: ["LOW_SNR"] } : null });
     if (op === "profile") return JSON.stringify({ ok: true, profile: { revision: aur.revision, identity: { PITCH_ST: { median: -4.2, mad: 1, n: 3, conf: 0.8 } } }, revisions: [1] });
     if (op === "proposals") return JSON.stringify({ ok: true, proposals: aur.applied.endSilenceMs ? [] : [{ key: "endSilenceMs", value: 650, why: "your long pauses are 400 ms" }] });
@@ -116,6 +118,15 @@ function fakeCore() {
   ok(await p.evaluate(() => __aur.reset === true), "the second tap forgets it");
   await tap('[data-vs-ear="learning"]');
   ok(await p.evaluate(() => __aur.learning === false), "learning can be turned off");
+  ok(/about 72 MB/.test(await body()) && /nothing you say leaves the phone/.test(await body()), "speech to text: says the one download, its size, and that nothing leaves the phone", await body());
+  await tap('[data-vs-model="download"]'); await p.waitForTimeout(700);
+  ok(await p.evaluate(() => __aur.dl) && /ready/.test(await body()), "Download asks Core for it; then it is ready", await body());
+  await p.evaluate(() => MeridianData.put("auralis", "heard", JSON.stringify({ id: 3, text: "open gaming", final: true, at: Date.now() }))); await p.waitForTimeout(800);
+  ok(/She heard\s*open gaming/.test(await body()), "what she heard is shown", await body());
+  await tap('[data-vs-model="unmodel"]');
+  ok(await p.evaluate(() => !__aur.un), "removing the model needs a second tap");
+  await tap('[data-vs-model="unmodel"]');
+  ok(await p.evaluate(() => __aur.un === true), "the second tap removes it");
   await tap('[data-vs-ear="stop"]');
   ok(await p.evaluate(() => !__aur.on), "Stop listening frees the microphone");
   await tap(".vs-close");

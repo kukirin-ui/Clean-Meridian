@@ -48,6 +48,16 @@ jobs:
         with:
           name: translator-arm64
           path: apps/core/android/core/src/main/jniLibs/arm64-v8a
+      - name: sherpa-onnx native (Auralis, arm64-v8a; pinned)
+        run: |
+          # k2-fsa/sherpa-onnx v2.0.3 Android release; must match the Kotlin API vendored in Core (com/k2fsa/sherpa/onnx/README.md)
+          U=https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.3/sherpa-onnx-v2.0.3-android.tar.bz2
+          for i in 1 2 3; do curl -fsSL --retry 3 -o /tmp/sherpa.tar.bz2 "$U" && break; [ "$i" = 3 ] && exit 1; sleep 20; done
+          echo "2a30b222abae6d5cf544df4a1c27944279449c25dbb9c755097189cb45db1df0  /tmp/sherpa.tar.bz2" | sha256sum -c -
+          J=apps/core/android/core/src/main/jniLibs/arm64-v8a; mkdir -p "$J"
+          tar xjf /tmp/sherpa.tar.bz2 -C /tmp ./jniLibs/arm64-v8a/libsherpa-onnx-jni.so ./jniLibs/arm64-v8a/libonnxruntime.so
+          cp /tmp/jniLibs/arm64-v8a/libsherpa-onnx-jni.so /tmp/jniLibs/arm64-v8a/libonnxruntime.so "$J/"
+          ls -la "$J"
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
