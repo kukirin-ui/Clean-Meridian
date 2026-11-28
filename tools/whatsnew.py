@@ -129,9 +129,42 @@ def build(page, rels):
     return page
 
 
+def whole(page):
+    if len(page) < 10000 or "</html>" not in page[-2000:]: raise SystemExit("whatsnew: the page is not whole; nothing written")
+    return page
+
+
+def home(page, rel):
+    """the home page: its "New in" button names the newest release and opens What's New at the top (the newest is first);
+    the version in the page's description (search, link previews) follows"""
+    version = rel["version"]
+    lead = ""
+    if rel.get("highlights"):
+        m = re.match(r"\*\*(.+?)\*\*", rel["highlights"][0]); lead = (m.group(1) if m else rel["highlights"][0]).rstrip(".,:;")
+    page = re.sub(r'<a class="newstrip" href="[^"]*"><b>New in [^<]*</b><span>([^<]*)</span>',
+                  lambda m: f'<a class="newstrip" href="whatsnew.html"><b>New in {escape(version)}</b><span>{escape(lead) if lead else m.group(1)}</span>', page, count=1)
+    page = re.sub(r'(content="Meridian Family )\d+\.\d+\.\d+', lambda m: m.group(1) + version, page)
+    return page
+
+
+def full_screen(page):
+    """a background fixed to the screen covers it when the browser's bar hides (no black strip at the bottom)"""
+    return re.sub(r"(#(?:night|film|gl|fx) ?\{[^}]*?height: ?100%;)(?! ?height: ?100lvh)", r"\1 height: 100lvh;", page)
+
+
 if __name__ == "__main__":
+    if sys.argv[1] == "--home":   # whatsnew.py --home index.html RELEASES.json
+        path, rels = sys.argv[2], json.load(open(sys.argv[3], encoding="utf-8"))
+        text = full_screen(home(whole(open(path, encoding="utf-8").read()), rels[0]))   # read first, then write
+        open(path, "w", encoding="utf-8").write(text)
+        print("home: New in %s" % rels[0]["version"]); sys.exit(0)
+    if sys.argv[1] == "--screen":   # whatsnew.py --screen PAGE...: only the full-screen background
+        for path in sys.argv[2:]:
+            text = full_screen(whole(open(path, encoding="utf-8").read()))   # read first, then write
+            open(path, "w", encoding="utf-8").write(text)
+        sys.exit(0)
     path, rels = sys.argv[1], json.load(open(sys.argv[2], encoding="utf-8"))
-    src = open(path, encoding="utf-8").read()
+    src = whole(open(path, encoding="utf-8").read())
     out = build(src, rels)
     open(path, "w", encoding="utf-8").write(out)
     print("whatsnew: %d releases on the page (%s)" % (min(KEEP, len(rels)), ", ".join(r["version"] for r in rels[:KEEP])))

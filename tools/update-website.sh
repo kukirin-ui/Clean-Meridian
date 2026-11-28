@@ -73,4 +73,36 @@ mv "$TMP/api-response.json" "$RESPONSE"
 COMMIT=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["commit"]["sha"])' "$RESPONSE")
 [ -n "$COMMIT" ] || { echo "GitHub did not confirm the website commit." >&2; exit 1; }
 echo "Website source updated: $SITE_REPO/$PAGE ($COMMIT)"
+
+# The home page: its "New in" button names this release and opens What's New at the top (tools/whatsnew.py --home).
+# Read first, then written back only when it changed; a failure here leaves the release and What's New as they are.
+HOME_META="$TMP/home-meta.json"
+if gh api "repos/$SITE_REPO/contents/index.html?ref=$SITE_BRANCH" > "$HOME_META" 2>/dev/null; then
+  # the home page is over 1 MB: the contents API gives no content above that, so its blob is read (up to 100 MB)
+  HOME_SHA=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["sha"])' "$HOME_META")
+  gh api "repos/$SITE_REPO/git/blobs/$HOME_SHA" > "$TMP/home-blob.json"
+  python3 - "$TMP/home-blob.json" "$TMP/index.html" <<'PYHOME'
+import base64, json, sys
+o = json.load(open(sys.argv[1], encoding="utf-8"))
+data = base64.b64decode(o.get("content", "").replace("\n", "")) if o.get("encoding") == "base64" else b""
+# never write back a page that did not come whole
+if len(data) < 10000 or b"</html>" not in data[-2000:]: raise SystemExit("the home page did not come down whole; left as it is")
+open(sys.argv[2], "wb").write(data)
+PYHOME
+  [ -s "$TMP/index.html" ] || { echo "WARNING: the home page was not read; its New in button was not updated." >&2; HOME_SKIP=1; }
+  [ -n "${HOME_SKIP:-}" ] || cp "$TMP/index.html" "$TMP/index.before.html"
+  [ -n "${HOME_SKIP:-}" ] || python3 "$ROOT/tools/whatsnew.py" --home "$TMP/index.html" "$TMP/rels.json"
+  if [ -z "${HOME_SKIP:-}" ] && ! cmp -s "$TMP/index.html" "$TMP/index.before.html"; then
+    python3 - "$TMP/index.html" "$HOME_META" "$TMP/home-put.json" "$VERSION" "$SITE_BRANCH" <<'PYHOMEPUT'
+import base64, json, sys
+page, meta, out, version, branch = sys.argv[1:]
+json.dump({"message": "Meridian " + version + ": the home page names the newest release",
+           "content": base64.b64encode(open(page, "rb").read()).decode("ascii"),
+           "sha": json.load(open(meta, encoding="utf-8"))["sha"], "branch": branch}, open(out, "w", encoding="utf-8"), separators=(",", ":"))
+PYHOMEPUT
+    gh api -X PUT "repos/$SITE_REPO/contents/index.html" --input "$TMP/home-put.json" >/dev/null && echo "Home page updated: New in $VERSION" || echo "WARNING: the home page was not updated (What's New was)." >&2
+  fi
+else
+  echo "WARNING: could not read the home page; its New in button was not updated." >&2
+fi
 echo "GitHub Pages will deploy the pushed main-branch change automatically."
