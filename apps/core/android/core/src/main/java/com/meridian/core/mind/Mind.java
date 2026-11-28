@@ -682,9 +682,27 @@ public final class Mind {
         String prev = last.isEmpty() ? "" : last.get(0).getString("d");
         String id = UUID.randomUUID().toString();
         long at = System.currentTimeMillis();
+        /* 3.0.00: shortened first, then sealed. Until now the seal was made of the whole text and the record kept the shortened
+           text, so every record with a long subject or reason could never be checked again (Survival Mode: RECOVERY). */
+        event = clip(event, 64); actor = clip(actor, 32); subject = clip(subject, 200); decision = clip(decision, 64); reason = clip(reason, 400);
         String digest = sha256(canonical(id, at, event, actor, subject, decision, reason, prev));
         run("INSERT INTO trust (id, at, event, actor, subject, decision, reason, prev, digest) VALUES (?,?,?,?,?,?,?,?,?)",
-            new Object[] { id, at, clip(event, 64), clip(actor, 32), clip(subject, 200), clip(decision, 64), clip(reason, 400), prev, digest });
+            new Object[] { id, at, event, actor, subject, decision, reason, prev, digest });
+    }
+
+    /** One record against the chain: 1 sealed and right; 0 written before 3.0.00 with a field shortened after its seal (its link
+     *  is right, its words cannot be checked); -1 broken (the link or the seal is wrong). */
+    static int recordOk(JSONObject r, String prev) throws Exception {
+        if (!prev.equals(r.getString("prev"))) return -1;
+        String want = sha256(canonical(r.getString("id"), Long.parseLong(r.getString("at")), r.getString("event"), r.getString("actor"),
+            r.getString("subject"), r.getString("decision"), r.getString("reason"), r.getString("prev")));
+        if (want.equals(r.getString("digest"))) return 1;
+        return shortened(r) ? 0 : -1;
+    }
+    /** a field exactly at the length the old code cut it to: the record was shortened after it was sealed */
+    static boolean shortened(JSONObject r) {
+        return r.optString("event").length() == 64 || r.optString("actor").length() == 32 || r.optString("subject").length() == 200
+            || r.optString("decision").length() == 64 || r.optString("reason").length() == 400;
     }
 
     static String canonical(String id, long at, String event, String actor, String subject, String decision, String reason, String prev) {
@@ -692,15 +710,15 @@ public final class Mind {
     }
 
     static JSONObject verify() throws Exception {
-        String prev = ""; int checked = 0; boolean ok = true; String failed = "";
+        String prev = ""; int checked = 0, shortenedN = 0; boolean ok = true; String failed = "";
         for (JSONObject r : run("SELECT id, at, event, actor, subject, decision, reason, prev, digest FROM trust ORDER BY seq",
                 null, "id", "at", "event", "actor", "subject", "decision", "reason", "prev", "digest")) {
-            String want = sha256(canonical(r.getString("id"), Long.parseLong(r.getString("at")), r.getString("event"), r.getString("actor"),
-                r.getString("subject"), r.getString("decision"), r.getString("reason"), r.getString("prev")));
-            if (!prev.equals(r.getString("prev")) || !want.equals(r.getString("digest"))) { ok = false; failed = r.getString("id"); break; }
+            int k = recordOk(r, prev);
+            if (k < 0) { ok = false; failed = r.getString("id"); break; }
+            if (k == 0) shortenedN++;
             prev = r.getString("digest"); checked++;
         }
-        return new JSONObject().put("ok", ok).put("checked", checked).put("head", prev).put("failed", failed);
+        return new JSONObject().put("ok", ok).put("checked", checked).put("head", prev).put("failed", failed).put("shortened", shortenedN);
     }
 
     static JSONObject trust(int limit) throws Exception {
@@ -931,9 +949,7 @@ public final class Mind {
             if (!chainOk) return false;
             for (JSONObject r : run("SELECT seq, id, at, event, actor, subject, decision, reason, prev, digest FROM trust WHERE seq > ? ORDER BY seq",
                     new Object[] { verifiedSeq }, "%seq", "id", "at", "event", "actor", "subject", "decision", "reason", "prev", "digest")) {
-                String want = sha256(canonical(r.getString("id"), Long.parseLong(r.getString("at")), r.getString("event"), r.getString("actor"),
-                    r.getString("subject"), r.getString("decision"), r.getString("reason"), r.getString("prev")));
-                if (!verifiedHead.equals(r.getString("prev")) || !want.equals(r.getString("digest"))) { chainOk = false; return false; }
+                if (recordOk(r, verifiedHead) < 0) { chainOk = false; return false; }
                 verifiedSeq = r.getLong("seq"); verifiedHead = r.getString("digest");
             }
             return true;

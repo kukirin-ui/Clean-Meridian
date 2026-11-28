@@ -36,7 +36,7 @@ object MeridianSetup {
 
     private val STEPS = listOf(
         Triple("aurora", "Aurora: voice, ears and wake word", "She speaks, hears you and wakes on her name, on the phone, with the internet off."),
-        Triple("translator", "The Croatian translator", "The models think in English; this lets them understand and answer in Croatian."),
+        Triple("translator", "The Croatian translator (optional)", "The models think in English. Add this only if you want to write to them in Croatian."),
         Triple("termux", "Termux", "It runs the models and Parallel's sandbox (where code is built and tested)."),
         Triple("termuxsetup", "Termux's part", "The model server, Python, Node.js and the compiler; the 0.6B embedding model and search by meaning."))
 
@@ -85,12 +85,13 @@ object MeridianSetup {
             }
             set(c, "aurora", "done")
         }
-        /* 2 the translator */
+        /* 2 the translator: optional (Meridian speaks English); only when the owner adds it in Settings */
         if (LangPack.ready(c)) set(c, "translator", "done")
+        else if (!prefs(c).getBoolean("wantTranslator", false)) set(c, "translator", "optional")
         else canDownload()?.let { set(c, "translator", "needs", it) } ?: run {
             set(c, "translator", "running", null, 0.0)
             try { LangPack.download(c) { d, t -> if (d % (1 shl 20) < 65536) set(c, "translator", "running", null, d.toDouble() / t) }; set(c, "translator", "done") }
-            catch (e: Exception) { set(c, "translator", "failed", e.message); return }
+            catch (e: Exception) { set(c, "translator", "failed", e.message) }   /* optional: the rest goes on */
         }
         /* 3 Termux */
         val pm = c.packageManager
@@ -107,9 +108,41 @@ object MeridianSetup {
             set(c, "termuxsetup", "done"); look(c)
             synchronized(state) { state.put("presets", presetsJson(c)) }; publish(c); return
         }
-        canDownload()?.let { set(c, "termuxsetup", "needs", it); return }
+        /* what is already in Termux (set up before, by hand or by an older Core): nothing is downloaded for what is there */
+        set(c, "termuxsetup", "running", "looking at what Termux already has")
+        val have = haveTermuxPart(c)
+        if (have == "all") { prefs(c).edit().putInt("termuxSetupVersion", VERSION).apply(); set(c, "termuxsetup", "done"); look(c)
+            synchronized(state) { state.put("presets", presetsJson(c)) }; publish(c); return }
+        /* the big file (the 0.6B) is there: what is left is small, so mobile data is no reason to wait */
+        if (have != "model") canDownload()?.let { set(c, "termuxsetup", "needs", it); return }
+        else if (!netOk(c)) { set(c, "termuxsetup", "needs", "Core's internet is off (Settings › Internet)"); return }
         termuxSetup(c, null)
     }
+
+    /** "all": the tools, search and the 0.6B (right size and checksum) are in Termux; "model": only the 0.6B is; "": not */
+    private fun haveTermuxPart(c: Context): String {
+        val emb = manifest(c).optJSONArray("embedding")?.optJSONObject(0) ?: return ""
+        val id = "setup-have-" + System.currentTimeMillis()
+        val script = "M=\"\$HOME/.meridian\"; f=\"\$HOME/models/${emb.optString("name")}\"\n" +
+            "t=1; for x in llama-server python3 node clang curl; do command -v \$x >/dev/null 2>&1 || t=0; done\n" +
+            "[ -x \"\$M/bin/meridian-embedding\" ] || t=0\n" +
+            "e=0; [ -f \"\$f\" ] && [ \"\$(wc -c < \"\$f\")\" = ${emb.optLong("size")} ] && [ \"\$(sha256sum \"\$f\" | cut -c1-64)\" = ${emb.optString("sha")} ] && e=1\n" +
+            "echo \"HAVE tools=\$t model=\$e\""
+        c.startForegroundService(Intent("com.meridian.core.WORK").setClassName(c.packageName, "com.meridian.core.work.WorkService")
+            .putExtra("kind", "termux").putExtra("app", "core").putExtra("id", id).putExtra("script", script).putExtra("stream", true))
+        val t0 = System.currentTimeMillis()
+        while (System.currentTimeMillis() - t0 < 90_000) {
+            Thread.sleep(1000)
+            val d = FamilyDataProvider.portData(c, "tlm.work.core", id)?.let { runCatching { JSONObject(it) }.getOrNull() } ?: continue
+            if (d.optString("state") == "running") continue
+            val line = d.optString("text").lines().lastOrNull { it.startsWith("HAVE ") } ?: return ""
+            return if (line.contains("tools=1") && line.contains("model=1")) "all" else if (line.contains("model=1")) "model" else ""
+        }
+        return ""
+    }
+
+    /** Settings › Meridian setup › Add the Croatian translator (optional) */
+    fun wantTranslator(c: Context) { prefs(c).edit().putBoolean("wantTranslator", true).apply(); tick(c, false) }
 
     /** bump when tools/termux/meridian-setup.sh or what it installs changes: Termux's part runs again after the update */
     private const val VERSION = 1

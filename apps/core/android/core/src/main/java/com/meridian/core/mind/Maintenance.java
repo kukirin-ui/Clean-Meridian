@@ -118,7 +118,7 @@ public final class Maintenance {
             JSONObject s = steps.optJSONObject(i); if (s == null) continue;
             String id = s.optString("id"), state = s.optString("state"), detail = s.optString("detail", "");
             if ("termuxsetup".equals(id) && "done".equals(state)) termuxReady = true;
-            if ("done".equals(state) || "running".equals(state)) continue;
+            if ("done".equals(state) || "running".equals(state) || "optional".equals(state)) continue;
             String title = s.optString("title") + (state.equals("failed") ? " failed." : " is not set up yet.");
             if ("termux".equals(detail))
                 out.add(new Finding("setup:" + id, 2, "Termux is not installed.", s.optString("why"), null, false, "Settings › Meridian setup › Get Termux (F-Droid)"));
@@ -130,6 +130,10 @@ public final class Maintenance {
                 out.add(new Finding("setup:" + id, 1, s.optString("title") + " waits for Wi-Fi.", s.optString("why") + " It downloads by itself on Wi-Fi.", null, false, "Settings › Meridian setup › Download now (uses mobile data)"));
             else if (detail.startsWith("Core's internet is off"))
                 out.add(new Finding("setup:" + id, 1, s.optString("title") + " waits: Core's internet is off.", s.optString("why"), null, false, "Settings › Internet"));
+            else if ("translator".equals(id) && detail.contains("HTTP 404"))
+                /* not a fault on the phone: Mozilla closed the repository the pack came from (Dec 2025). Trying again cannot help. */
+                out.add(new Finding("setup:" + id, 1, "The Croatian translator cannot be downloaded now.", "Its source (Mozilla's old model repository) was closed. It is optional: Meridian works in English without it.",
+                    null, false, "Nothing to do now: a new source comes with an update"));
             else
                 out.add(new Finding("setup:" + id, 2, title, s.optString("why") + (detail.isEmpty() ? "" : " Last: " + detail + "."),
                     "Continue setup where it stopped", true, null));
@@ -146,7 +150,7 @@ public final class Maintenance {
                     "Android Settings › Apps › Meridian Core › Permissions › Additional permissions › Run commands in Termux"));
         } catch (Throwable notInstalled) { }
         /* 7 apps that stopped, not seen yet */
-        long seen = prefs(c).getLong("crashSeen", 0), newest = 0; int n = 0; String first = null;
+        long seen = crashSeen(c), newest = 0; int n = 0; String first = null;
         try {
             for (String v : FamilyDataProvider.values(c, "crash")) {
                 JSONObject r = new JSONObject(v); long at = r.optLong("at");
@@ -259,13 +263,15 @@ public final class Maintenance {
             else if ("setup".equals(id)) { com.meridian.core.setup.MeridianSetup.INSTANCE.tick(c, false); note = "setup continues"; }
             else if ("storage".equals(id) || "care".equals(id)) { Caretaker.run(c, false, true); note = "upkeep ran"; }
             else if ("recovery".equals(id) || "degraded".equals(id) || "deepcheck".equals(id)) { JSONObject h = Health.deepCheck(c); note = "deep check: " + h.optString("state"); }
-            else if (id.startsWith("setup:")) { com.meridian.core.setup.MeridianSetup.INSTANCE.tick(c, false); note = "setup continues"; }
+            else if (id.startsWith("setup:")) note = setupResult(c, id.substring(6));
             else if ("search".equals(id)) note = startSearch(c) ? "search answers again" : "search did not answer within a minute";
-            else if ("crash".equals(id)) { prefs(c).edit().putLong("crashSeen", System.currentTimeMillis()).apply(); note = "marked as seen"; }
+            else if ("crash".equals(id)) { seeCrashes(c); note = "marked as seen"; }
             else return r.put("ok", false).put("why", "Core has no repair for this; see where to tap");
             boolean still = false;
-            boolean background = id.startsWith("setup") || "termuxagain".equals(id);   /* setup goes on in the background */
-            if (!background) for (Finding f : look(c)) if (f.id.equals(id)) still = true;
+            /* setup repairs report what setup itself says after it ran (setupResult waits for it), never "worked" on starting */
+            if (id.startsWith("setup:")) still = !note.startsWith("done");
+            else if ("termuxagain".equals(id) || "setup".equals(id)) still = false;
+            else for (Finding f : look(c)) if (f.id.equals(id)) still = true;
             boolean ok = !still;
             ledger(c, "maint.repair", by, id, ok ? "repaired" : "still there", note);
             if ("core".equals(by)) prefs(c).edit().putInt(triesKey(id), tries(c, id) + 1).apply();
@@ -282,7 +288,7 @@ public final class Maintenance {
     /** "Leave it": hidden until it changes or a day passes. Written to the ledger like a repair. */
     public static void leave(Context c, String id) {
         prefs(c).edit().putLong("left:" + id, System.currentTimeMillis()).apply();
-        if ("crash".equals(id)) prefs(c).edit().putLong("crashSeen", System.currentTimeMillis()).apply();
+        if ("crash".equals(id)) seeCrashes(c);
         ledger(c, "maint.leave", "owner", id, "left as it is", "Leave it on Core's page");
         publish(c);
     }
@@ -295,6 +301,20 @@ public final class Maintenance {
             for (Finding f : look(c)) if (autoAllowed(m, sus, f.auto && f.fix != null, tries(c, f.id))) repair(c, f.id, "core");
         } catch (Throwable ignored) { }
         publish(c);
+    }
+
+    /** continue setup, then wait (3 minutes at most) for that step to stop running: its state is the repair's result */
+    private static String setupResult(Context c, String step) throws InterruptedException {
+        com.meridian.core.setup.MeridianSetup S = com.meridian.core.setup.MeridianSetup.INSTANCE;
+        S.tick(c, false);
+        long t0 = System.currentTimeMillis(); String st = "", detail = "";
+        while (System.currentTimeMillis() - t0 < 180_000) {
+            Thread.sleep(2000);
+            JSONArray a = S.stateJson(c).optJSONArray("steps"); if (a == null) continue;
+            for (int i = 0; i < a.length(); i++) { JSONObject x = a.optJSONObject(i); if (x != null && step.equals(x.optString("id"))) { st = x.optString("state"); detail = x.optString("detail", ""); } }
+            if (!"running".equals(st) && !"waiting".equals(st) && System.currentTimeMillis() - t0 > 4000) break;
+        }
+        return "running".equals(st) ? "still running after 3 minutes (setup goes on)" : st + (detail.isEmpty() ? "" : ": " + detail);
     }
 
     /* ---------------------------------------------------------------- the page */
@@ -324,6 +344,17 @@ public final class Maintenance {
     }
 
     /* ---------------------------------------------------------------- helpers */
+
+    /** one "seen" for crashes, shared with every app's Deck (Core data health/crashSeen) */
+    static long crashSeen(Context c) {
+        long d = 0; try { d = Long.parseLong(FamilyDataProvider.read(c, "health", "crashSeen")); } catch (Throwable ignored) { }
+        return Math.max(prefs(c).getLong("crashSeen", 0), d);
+    }
+    static void seeCrashes(Context c) {
+        long now = System.currentTimeMillis();
+        prefs(c).edit().putLong("crashSeen", now).apply();
+        try { FamilyDataProvider.write(c, "health", "crashSeen", String.valueOf(now)); } catch (Throwable ignored) { }
+    }
 
     private static String triesKey(String id) { return "tries:" + id + ":" + (System.currentTimeMillis() / DAY); }
     static int tries(Context c, String id) { return prefs(c).getInt(triesKey(id), 0); }

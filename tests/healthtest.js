@@ -36,14 +36,14 @@ function fake() {
   const line = () => p.evaluate(() => document.getElementById("mline").textContent);
   const box = () => p.evaluate(() => document.getElementById("mbox").textContent);
   ok(/2 things need you/.test(await line()), "one line at the top: how many things need you", await line());
-  ok(/Search by meaning is not running/.test(await box()) && /Repair: Start it again in Termux/.test(await box()), "each problem says what happened and what Repair does", await box());
-  ok(/Only you can do this: Settings › Termux › Connect Termux/.test(await box()), "what only you can fix says where to tap, with no Repair", await box());
+  ok(/Search by meaning is not running/.test(await box()) && /Repair Start it again in Termux/.test(await box()), "each problem says what happened and what Repair does", await box());
+  ok(/Only you Settings › Termux › Connect Termux/.test(await box()), "what only you can fix says where to tap, with no Repair", await box());
   ok(await p.evaluate(() => !document.querySelector('[data-mrepair="err:termuxperm"]') && !document.querySelector('[data-mrepair="err:?ab12"]')), "no Repair button where Core has no repair");
   ok(/does not know yet/.test(await box()), "an unknown error is shown as unknown, not guessed");
   ok(await p.evaluate(() => document.querySelector('#mmode [data-v="read"]').classList.contains("on")), "Read is the default");
   await p.click('#mmode [data-v="write"]'); await p.waitForTimeout(300);
   ok(await p.evaluate(() => __M.calls.some(c => /^mode .*"write"/.test(c)) && document.querySelector('#mmode [data-v="write"]').classList.contains("on")), "Read-write: the switch changes Core's mode");
-  ok(/Core will do it by itself/.test(await box()), "in Read-write a safe repair says Core will do it by itself", await box());
+  ok(/Core does it by itself/.test(await box()), "in Read-write a safe repair says Core will do it by itself", await box());
   ok(await p.evaluate(() => JSON.parse(localStorage.getItem("m-prefs") || "{}").null === undefined), "the mode switch does not touch the look settings");
   await p.click('[data-mrepair="search"]'); await p.waitForTimeout(2300);
   ok(await p.evaluate(() => __M.calls.some(c => /^repair .*"search"/.test(c))) && !/Search by meaning/.test(await box()), "Repair runs it, and the row goes once it is fixed");

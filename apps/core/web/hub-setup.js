@@ -15,14 +15,14 @@
     connect: ["Allow Core to run Termux commands: one tap copies the line, Termux opens, paste it and press Enter. Only Termux can allow this.", "Connect Termux", "connect"]
   };
   function pct(p) { return p == null ? "" : " " + Math.round(p * 100) + "%"; }
-  function overall(s) { var st = s.steps || [], n = st.length || 1, d = 0; st.forEach(function (x) { d += x.state === "done" ? 1 : x.state === "running" && x.progress != null ? x.progress : 0; }); return d / n; }
-  function done(s) { return (s.steps || []).length && (s.steps || []).every(function (x) { return x.state === "done"; }); }
+  function overall(s) { var st = (s.steps || []).filter(function (x) { return x.state !== "optional"; }), n = st.length || 1, d = 0; st.forEach(function (x) { d += x.state === "done" ? 1 : x.state === "running" && x.progress != null ? x.progress : 0; }); return d / n; }
+  function done(s) { return (s.steps || []).length && (s.steps || []).every(function (x) { return x.state === "done" || x.state === "optional"; }); }   /* an optional part not added is not missing */
   function stepsHtml(s) {
     return (s.steps || []).map(function (x) {
       var n = x.state === "needs" ? NEEDS[x.detail] : null;
-      var what = x.state === "done" ? "Done" : x.state === "running" ? (x.detail ? esc(x.detail) : "Working") + pct(x.progress) : x.state === "failed" ? "Stopped: " + esc(x.detail || "") : n ? n[0] : x.state === "needs" ? esc(x.detail) : "Waiting";
+      var what = x.state === "done" ? "Done" : x.state === "running" ? (x.detail ? esc(x.detail) : "Working") + pct(x.progress) : x.state === "failed" ? "Stopped: " + esc(x.detail || "") : x.state === "optional" ? "Not added (optional)" : n ? n[0] : x.state === "needs" ? esc(x.detail) : "Waiting";
       return '<div class="su-step su-' + x.state + '"><b>' + esc(x.title) + '</b><small>' + esc(x.why) + '</small><span>' + what + '</span>'
-        + (n ? '<button type="button" class="btn" data-su="' + n[2] + '">' + n[1] + '</button>' : x.state === "failed" ? '<button type="button" class="btn" data-su="go">Try again</button>' : "") + '</div>';
+        + (n ? '<button type="button" class="btn" data-su="' + n[2] + '">' + n[1] + '</button>' : x.state === "failed" ? '<button type="button" class="btn" data-su="go">Try again</button>' : x.state === "optional" ? '<button type="button" class="ghost" data-su="add-' + esc(x.id) + '">Add it</button>' : "") + '</div>';
     }).join("");
   }
   function presetsHtml(s, ask) {
@@ -55,6 +55,7 @@
     if (a("data-su-hide")) { hidden = true; return paint(last || {}); }
     if (a("data-su") === "go-mobile") return paint(call("go", { mobile: true }) || last);
     if (a("data-su") === "go") return paint(call("go", {}) || last);
+    if (a("data-su") === "add-translator") return paint(call("translator", {}) || last);
     if (a("data-su") === "get-termux" || a("data-su") === "get-termux-api") { try { HubNative.launch(a("data-su")); } catch (x) { } return; }
     if (a("data-su") === "connect") { var b = D.getElementById("txconnect"); if (b) b.click(); return; }
     if (a("data-su-yes")) return paint(call("answer", { preset: a("data-su-yes"), yes: true }) || last);

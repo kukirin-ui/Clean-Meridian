@@ -1,0 +1,69 @@
+/* The Deck on the phone (3.0.00): Back from something opened in the Command deck (Knowledge tree, Find a card) goes back to
+   the Command deck, the next Back closes it, and the orb then opens the deck on the first tap. A closed Knowledge tree stops
+   drawing (it used to rotate on, unseen, and every opening added one more loop). Find a card does not open the keyboard by
+   itself; when you tap its field the sheet moves to the top, so the keyboard does not cover it. The deck reads job results
+   only when they change, not the last 100 of every app every 4 seconds.
+   node tests/deckbacktest.js */
+const path = require("path");
+const { chromium } = require("playwright");
+const { launchOpts } = require("./chrome");
+const { withCorePack } = require("./corepack");
+const ROOT = path.resolve(__dirname, "..");
+let fails = 0;
+const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x && !c ? "  | " + String(x).slice(0, 220) : "")); if (!c) fails++; };
+
+(async () => {
+  const b = await chromium.launch(launchOpts({ args: ["--allow-file-access-from-files"] }));
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const p = await ctx.newPage();
+  const errs = []; p.on("pageerror", e => errs.push(String(e)));
+  await p.addInitScript({ path: path.join(__dirname, "bridges.js") }); await withCorePack(p);
+  await p.addInitScript(() => {   /* count frames asked for, and every call to Core's shared data */
+    window.__raf = 0; const r = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = f => { window.__raf++; return r(f); };
+    window.__calls = { list: 0, since: 0, get: 0 };
+  });
+  await p.goto("file://" + path.join(ROOT, "out/assets/www/index.html")); await p.waitForTimeout(1800);
+  await p.evaluate(() => { const M = window.MeridianData; if (!M) return; ["list", "since", "get"].forEach(k => { const f = M[k]; if (typeof f === "function") M[k] = function () { __calls[k]++; return f.apply(this, arguments); }; }); });
+  const tap = async () => { const box = await p.locator("#mdk-orb").boundingBox(); await p.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2); await p.waitForTimeout(300); };
+  const deckOpen = () => p.evaluate(() => !!document.querySelector('.mdk-veil [aria-label="Command deck"]'));
+  const backKey = () => p.evaluate(() => String(window.meridianBack()));
+
+  await tap();
+  ok(await deckOpen(), "the orb opens the Command deck");
+  const tile = await p.evaluate(() => { const t = [...document.querySelectorAll(".mdk-tile")].find(x => /Knowledge tree/.test(x.textContent)); if (t) t.click(); return !!t; });
+  await p.waitForTimeout(700);
+  ok(tile && await p.evaluate(() => !!document.querySelector(".mdk-gv")), "Knowledge tree opens from the deck");
+  ok(await backKey() === "true" && await deckOpen() && await p.evaluate(() => !document.querySelector(".mdk-gv")), "Back from the tree goes back to the Command deck");
+  const r0 = await p.evaluate(() => __raf); await p.waitForTimeout(1000); const r1 = await p.evaluate(() => __raf);
+  ok(r1 - r0 < 10, "nothing draws behind the open deck (the closed tree stopped, the living background waits)", (r1 - r0) + " frames in 1 s");
+  ok(await backKey() === "true" && !(await deckOpen()), "the next Back closes the deck");
+  { const f0 = await p.evaluate(() => __raf); await p.waitForTimeout(1000); const f1 = await p.evaluate(() => __raf); ok(f1 - f0 > 5, "and the living background goes on once the deck is closed", (f1 - f0) + " frames in 1 s"); }
+  await tap();
+  ok(await deckOpen(), "then the orb opens the deck on the first tap");
+  await p.evaluate(() => MeridianDeck.close());
+
+  await tap();
+  await p.evaluate(() => { const t = [...document.querySelectorAll(".mdk-tile")].find(x => /Find a card/.test(x.textContent)); t.click(); });
+  await p.waitForTimeout(400);
+  ok(await p.evaluate(() => document.activeElement && !document.activeElement.classList.contains("mdk-q")), "Find a card does not open the keyboard by itself");
+  await p.focus('.mdk-veil .mdk-q'); await p.waitForTimeout(150);
+  ok(await p.evaluate(() => { const s = document.querySelector(".mdk-veil .mdk-sheet").getBoundingClientRect(); return document.querySelector(".mdk-veil").classList.contains("kb") && s.top < 80; }), "tapping its field moves the sheet to the top, above where the keyboard comes");
+  ok(await backKey() === "true" && await deckOpen(), "Back from Find a card goes back to the Command deck");
+  await p.evaluate(() => MeridianDeck.close());
+
+  const c0 = await p.evaluate(() => JSON.stringify(__calls)); await p.waitForTimeout(9000); const c1 = await p.evaluate(() => __calls);
+  const c0j = JSON.parse(c0);
+  ok(c1.list - c0j.list === 0, "no full job lists while nothing changes", "list calls in 9 s: " + (c1.list - c0j.list) + ", since: " + (c1.since - c0j.since));
+  /* Core's own page has no MeridianPhone: its Deck opens the other apps through HubNative.launch */
+  const q = await ctx.newPage(); q.on("pageerror", e => errs.push(String(e)));
+  await q.addInitScript(() => { window.__launched = []; window.HubNative = new Proxy({ launch: id => { __launched.push(id); return true; } }, { get: (t, k) => k in t ? t[k] : () => "" }); });
+  await q.goto("file://" + path.join(ROOT, "out/assets/hub/index.html")); await q.waitForTimeout(1500);
+  await q.evaluate(() => MeridianDeck.open()); await q.waitForTimeout(200);
+  await q.evaluate(() => { const t = [...document.querySelectorAll(".mdk-tile")].find(x => /Apps and pages/.test(x.textContent)); t.click(); }); await q.waitForTimeout(200);
+  await q.evaluate(() => document.querySelector('.mdk-row[data-app="chat"]').click()); await q.waitForTimeout(200);
+  ok(await q.evaluate(() => __launched.includes("chat")), "Core's Deck opens Chat (Apps and pages)", JSON.stringify(await q.evaluate(() => __launched)));
+  ok(!errs.length, "no page errors", errs.join(" | "));
+  await b.close();
+  console.log(fails ? fails + " failed" : "all passed");
+  process.exit(fails ? 1 : 0);
+})();

@@ -373,6 +373,7 @@ public class HubActivity extends Activity {
                 if ("go".equals(op)) S.tick(HubActivity.this, a.optBoolean("mobile"));
                 else if ("answer".equals(op)) S.answer(HubActivity.this, a.optString("preset"), a.optBoolean("yes"));
                 else if ("preset".equals(op)) S.answer(HubActivity.this, a.optString("id"), true);
+                else if ("translator".equals(op)) S.wantTranslator(HubActivity.this);
                 else if (!"state".equals(op)) return "{\"ok\":false,\"why\":\"unknown setup method\"}";
                 return S.stateJson(HubActivity.this).put("ok", true).toString();
             } catch (Throwable t) { return "{\"ok\":false,\"why\":\"" + String.valueOf(t.getMessage()).replace("\"", "'") + "\"}"; }

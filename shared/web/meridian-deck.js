@@ -54,7 +54,16 @@
     try { if (W.MeridianBus && MeridianBus.send) { msg.from = APP; msg.ts = Date.now(); msg.wake = app !== APP; var r = MeridianBus.send("cmd." + app, msg); return !!(r && r.ok !== false); } } catch (e) { }
     return false;
   }
-  function openApp(a) { if (a.id === APP) return; try { if (W.MeridianPhone && MeridianPhone.openApp) MeridianPhone.openApp(a.pkg); } catch (e) { } }
+  /* the other app, through what this app has: MeridianPhone in Chat, Gaming, Parallel and NullCloud; HubNative.launch in
+     Core's own page (before, Core had no way here, so nothing opened from Core's Deck). Not installed or no way: said. */
+  function openApp(a) {
+    if (!a || a.id === APP) return false;
+    var ok = false;
+    try { if (W.MeridianPhone && MeridianPhone.openApp) { MeridianPhone.openApp(a.pkg); ok = true; } } catch (e) { }
+    try { if (!ok && W.HubNative && HubNative.launch) ok = String(HubNative.launch(a.id)) === "true"; } catch (e) { }
+    if (!ok) toast(a.name + " could not be opened from here (is it installed?)");
+    return ok;
+  }
 
   /* ---------------------------------------------------------------- style */
   var CSS = ''
@@ -91,6 +100,7 @@
     + '.mdk-sheet>:not(.mdk-grip):not(.mdk-h){display:flex;flex-direction:column;flex:1 1 auto;min-height:0}'
     + '.mdk-sheet>:not(.mdk-grip):not(.mdk-h)>:not(.mdk-list){flex:0 0 auto}'
     /* 3.0.00 premium: a hairline of the app's colour along the top, an inner light, a deeper glass */
+    + '.mdk-veil.kb{align-items:flex-start;padding-top:env(safe-area-inset-top)}.mdk-veil.kb .mdk-sheet{border-radius:0 0 28px 28px;max-height:52vh;max-height:52dvh}'
     + '.mdk-sheet{position:relative;border-radius:28px 28px 0 0;background:linear-gradient(180deg,color-mix(in srgb,var(--mdk) 9%,var(--mdk-glass)),var(--mdk-glass) 38%)}'
     + '.mdk-sheet:before{content:"";position:absolute;left:18%;right:18%;top:0;height:1px;background:linear-gradient(90deg,transparent,var(--mdk),transparent);opacity:.9}'
     + '.mdk-h b{font-size:13px;letter-spacing:.22em;background:linear-gradient(90deg,var(--mdk),color-mix(in srgb,var(--mdk) 40%,#fff));-webkit-background-clip:text;background-clip:text;color:transparent}'
@@ -241,18 +251,37 @@
   }
 
   /* ---------------------------------------------------------------- work across the family (multitask) */
+  /* what Core runs for each app, kept here and brought up to date with only the rows that changed ("since": a few bytes
+     when nothing changed). Before, every open app read the last 100 results of all five apps every 4 seconds, whole (a
+     result can be up to 900 KB), to count what runs. "list" is only for a Core without "since". */
+  var jobRows = {}, jobCur = {};
+  function jobRow(a, k, v, t) {
+    if (/^voice-/.test(k)) return;
+    try {
+      var env = JSON.parse(v), d = env && env.data; if (!d || !d.state) return;
+      jobRows[a.id][k] = { app: a, id: k, state: d.state, kind: d.kind || "", text: String(d.text || d.err || "").replace(/\s+/g, " ").slice(0, 140), at: d.at || env.at || t || 0, ms: d.ms || 0 };
+    } catch (x) { }
+  }
   function jobs() {
     var out = [], M = W.MeridianData;
     try { if (!M || String(M.available()) !== "1") return out; } catch (e) { return out; }
     APPS.forEach(function (a) {
-      var o = {}; try { o = JSON.parse(M.list("port.tlm.work." + a.id) || "{}"); } catch (e) { o = {}; }
-      Object.keys(o).forEach(function (k) {
-        if (/^voice-/.test(k)) return;
-        try {
-          var env = JSON.parse(o[k]), d = env && env.data; if (!d || !d.state) return;
-          out.push({ app: a, id: k, state: d.state, kind: d.kind || "", text: String(d.text || d.err || "").replace(/\s+/g, " ").slice(0, 140), at: d.at || env.at || 0, ms: d.ms || 0 });
-        } catch (x) { }
-      });
+      var ns = "port.tlm.work." + a.id; jobRows[a.id] = jobRows[a.id] || {};
+      var r = null; try { r = typeof M.since === "function" ? JSON.parse(M.since(ns, jobCur[a.id] || "") || "null") : null; } catch (e) { r = null; }
+      if (r && Array.isArray(r.rows)) {
+        for (var n = 0; r && n < 20; n++) {
+          r.rows.forEach(function (x) { jobRow(a, x.k, x.v, x.t); });
+          if (r.next) jobCur[a.id] = r.next;
+          if (!r.more) break;
+          try { r = JSON.parse(M.since(ns, jobCur[a.id]) || "null"); } catch (e) { r = null; }
+        }
+        /* Core keeps the newest 100: so does this */
+        var ks = Object.keys(jobRows[a.id]); if (ks.length > 100) ks.sort(function (x, y) { return jobRows[a.id][y].at - jobRows[a.id][x].at; }).slice(100).forEach(function (k) { delete jobRows[a.id][k]; });
+      } else {
+        var o = {}; try { o = JSON.parse(M.list(ns) || "{}"); } catch (e) { o = {}; }
+        jobRows[a.id] = {}; Object.keys(o).forEach(function (k) { jobRow(a, k, o[k], 0); });
+      }
+      Object.keys(jobRows[a.id]).forEach(function (k) { out.push(jobRows[a.id][k]); });
     });
     return out.sort(function (x, y) { return (x.state === "running" ? 0 : 1) - (y.state === "running" ? 0 : 1) || (y.at || 0) - (x.at || 0); });
   }
@@ -300,7 +329,18 @@
   var veil = null;
   function voiceOk() { try { return !!(W.MeridianVoice && MeridianVoice.ready()); } catch (e) { return false; } }
   var MIC = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
-  function close() { if (veil) { veil.remove(); veil = null; } D.removeEventListener("keydown", keys, true); phoneWatch(); }
+  function close() { if (veil) { veil.remove(); veil = null; } D.removeEventListener("keydown", keys, true); phoneWatch(); covered(); }
+  /* while a sheet or a live view of the deck covers the page, the app's living background stays on its last picture: drawing
+     it 60 to 120 times a second under a blurred veil is work nobody sees. It goes on when the last one closes. */
+  var bgHeld = false;
+  function covered() {
+    setTimeout(function () {
+      var G = W.MfxGL, on = !!(veil || D.querySelector(".mdk-gv"));
+      if (!G || typeof G.show !== "function") return;
+      if (on && !bgHeld && G.shown) { bgHeld = true; G.show(false); }
+      else if (!on && bgHeld) { bgHeld = false; G.show(true); }
+    }, 0);
+  }
 
   /* ---------------------------------------------------------------- the phone and the morning brief
      The phone's readings come from Meridian Core (tlm.phone): Core is the suite's one reader. The Deck asks Core to read only
@@ -311,7 +351,7 @@
   function phoneChips(ph) {
     if (!ph) return '<span class="mdk-chip dim" title="The readings come from Meridian Core">phone · —</span>';
     var c = [];
-    if (ph.temp) c.push('<span class="mdk-chip' + (ph.hot ? " bad" : ph.temp >= 40 ? " warm" : "") + '" title="Hottest sensor">' + Math.round(ph.temp) + '°</span>');
+    if (ph.temp) c.push('<span class="mdk-chip' + (ph.hot ? " bad" : ph.temp >= 40 ? " warm" : "") + '" title="Phone temperature (its skin sensor)">' + Math.round(ph.temp) + '°</span>');
     if (ph.ram != null) c.push('<span class="mdk-chip' + (ph.tight ? " bad" : ph.ram > 0.78 ? " warm" : "") + '" title="Memory used"><i style="--v:' + Math.round(ph.ram * 100) + '%"></i>' + Math.round(ph.ram * 100) + '%</span>');
     if (ph.at && Date.now() - ph.at > 120000) c.push('<span class="mdk-chip dim" title="Last reading">' + esc(ago2(ph.at)) + '</span>');
     return c.join("") || '<span class="mdk-chip dim">phone · —</span>';
@@ -334,7 +374,11 @@
     veil = el("div", "mdk-veil"); var sh = el("div", "mdk-sheet");
     sh.setAttribute("role", "dialog"); sh.setAttribute("aria-modal", "true"); sh.setAttribute("aria-label", title);
     sh.innerHTML = '<div class="mdk-grip"></div><div class="mdk-h"><b' + (String(title).length > 30 ? ' class="long"' : '') + '>' + esc(title) + '</b><button type="button" class="mdk-x">Close</button></div>';
-    sh.appendChild(body); veil.appendChild(sh); D.body.appendChild(veil);
+    sh.appendChild(body); veil.appendChild(sh); D.body.appendChild(veil); covered();
+    /* a field in the sheet: the sheet goes to the top while it has the keyboard (the apps draw edge to edge, so Android lays
+       the keyboard over the page instead of making it shorter) */
+    veil.addEventListener("focusin", function (e) { if (e.target.matches && e.target.matches("input,textarea")) veil.classList.add("kb"); });
+    veil.addEventListener("focusout", function () { setTimeout(function () { if (veil && !(D.activeElement && veil.contains(D.activeElement) && D.activeElement.matches("input,textarea"))) veil.classList.remove("kb"); }, 0); });
     veil.addEventListener("click", function (e) { if (e.target === veil || e.target.classList.contains("mdk-x")) close(); });
     D.addEventListener("keydown", keys, true);
     return sh;
@@ -399,7 +443,7 @@
     };
     body.querySelector(".mdk-ph").onclick = function () { close(); vibe(); pulseView("morning"); };
     phoneWatch();
-    body.querySelector(".mdk-tiles").onclick = function (e) { var t = e.target.closest("[data-tile]"); if (t) { var f = TILES[+t.getAttribute("data-tile")][2]; close(); vibe(); f(); } };
+    body.querySelector(".mdk-tiles").onclick = function (e) { var t = e.target.closest("[data-tile]"); if (t) { var f = TILES[+t.getAttribute("data-tile")][2]; close(); vibe(); f(); fromDeck(); } };
 
     /* pins: kept per app; a pin of something that is a tile now or no longer exists is dropped once */
     var o0 = st(); o0.pins = o0.pins || {}; var pins = (o0.pins[APP] || []).filter(function (x) { return !GONE.test(x); });
@@ -713,14 +757,14 @@
     style(); opts = opts || {};
     var v = el("div", "mdk-gv"); v.setAttribute("role", "dialog"); v.setAttribute("aria-label", title);
     v.innerHTML = (opts.search ? '<div class="mdk-vfind"><input class="mdk-q" type="search" placeholder="Find a card: describe it in your words…" aria-label="Find a card"><div class="mdk-vres"></div></div>' : '') + '<div class="top"><b>' + esc(title) + '</b>' + (opts.buttons || []).map(function (x, i) { return '<button type="button" class="mdk-x" style="color:#eef2f7" data-vb="' + i + '">' + esc(x.label) + '</button>'; }).join("") + '<button type="button" class="mdk-x" style="color:#eef2f7">Close</button></div><div class="legend">' + (opts.legend || []).map(function (g) { return (g[1] === "ring" ? '<span class="ring"></span>' : '<span style="background:' + g[1] + '"></span>') + esc(g[0]); }).join("<br>") + '</div><div class="info"></div>';
-    D.body.appendChild(v);
+    D.body.appendChild(v); covered();
     var info = v.querySelector(".info");
     if (opts.search) {
       var fq = v.querySelector(".mdk-vfind .mdk-q"), fr = v.querySelector(".mdk-vres");
       fq.addEventListener("input", function () { paintFound(fr, fq.value); });
       fr.onclick = function (e) { var r = e.target.closest("[data-c]"); if (r) cardSheet(r.getAttribute("data-c")); };
     }
-    function shut() { v.remove(); D.removeEventListener("keydown", k2, true); }
+    function shut() { v.remove(); D.removeEventListener("keydown", k2, true); covered(); }
     v._mdkClose = shut;
     v.querySelector(".mdk-x:not([data-vb])").onclick = shut;
     v.querySelector(".top").addEventListener("click", function (e) { var x = e.target.closest("[data-vb]"); if (x) opts.buttons[+x.getAttribute("data-vb")].run(); });
@@ -837,8 +881,7 @@
     paintFound(list, "");
     q.addEventListener("input", function () { paintFound(list, q.value); });
     list.onclick = function (e) { var r = e.target.closest("[data-c]"); if (r) cardSheet(r.getAttribute("data-c")); };
-    setTimeout(function () { try { q.focus(); } catch (e) { } }, 80);
-    return sh;
+    return sh;   /* the keyboard comes when you tap the field, not by itself over the cards */
   }
   function askChat(q) {
     q = String(q || "").trim(); if (!q) return;
@@ -1053,6 +1096,7 @@
       + '<button type="button" data-a="evidence">◎ Evidence</button><button type="button" data-a="' + (hidden ? "unhide" : "hide") + '">' + (hidden ? "↺ Show again" : "⊘ Hide") + '</button>'
       + '</div></div>');
     var sh = sheet((c.edited ? "✎ " : "") + (c.title || c.id), body);
+    veil._mdkCard = id;   /* a later redraw (the source check) knows this sheet is still this card */
     body.onclick = function (e) {
       var a = e.target.closest("[data-a]"); if (!a) return; a = a.getAttribute("data-a");
       if (a === "correct") form("Correct · " + (c.title || c.id), [{ label: "What is wrong, or what is right", textarea: true, rows: 4, ph: "In your own words" }, { label: "Source link (optional)", type: "url", ph: "https://…" }],
@@ -1082,7 +1126,7 @@
     var r = C.checkSource(id);
     if (r.verified) { vibe(); toast("VERIFIED · the source says it"); }
     else if (!quiet || !/^Not checked: (The app is offline|Offline)/i.test(r.why || "")) toast(r.why || "Not verified");
-    if (veil) cardSheet(id);
+    if (veil && veil._mdkCard === id) cardSheet(id);   /* only this card, still open: never over a form you are filling in */
   }
   function branchSheet(bid) {
     var C = W.MeridianCards; if (!C) return null;
@@ -1129,7 +1173,16 @@
     return out.sort(function (a, b) { return b.at - a.at; });
   }
   function crashText(c) { var a = byApp(c.app); return (a ? a.name : c.app) + " " + c.what + "."; }
-  function crashSeen() { var o = st(); return o.crashSeen || 0; }
+  /* seen once is seen in all five apps and in Core's Health (Core data health/crashSeen); older than 3 days is not news */
+  function crashSeen() {
+    var o = st(), shared = 0; try { var cd = coreData(); shared = cd ? Number(cd.get("health", "crashSeen")) || 0 : 0; } catch (e) { }
+    return Math.max(o.crashSeen || 0, shared, Date.now() - 3 * 864e5);
+  }
+  function crashSeenNow(at) {
+    var o = st(); if ((o.crashSeen || 0) < at) { o.crashSeen = at; save(o); }
+    try { var cd = coreData(); if (cd && (Number(cd.get("health", "crashSeen")) || 0) < at) cd.put("health", "crashSeen", String(at)); } catch (e) { }
+    waitCache = null;
+  }
   function crashSheet(c) {
     var a = byApp(c.app) || { name: c.app };
     var rows = [["When", new Date(c.at).toLocaleString()], ["What happened", crashText(c)]];
@@ -1141,7 +1194,7 @@
       + (c.stack ? '<small style="opacity:.6">Where in the code</small><pre class="mdk-stack">' + esc(c.stack) + '</pre>' : '')
       + '<button type="button" class="mdk-why" data-why="1">Why did it fail?</button>');
     body.onclick = function (x) { if (x.target.closest("[data-why]")) whyFailed({ app: c.app, family: "crash", what: crashText(c), text: crashText(c) + "\n" + (c.android || "") + "\n" + String(c.stack || "").slice(0, 900) }); };
-    var o = st(); if ((o.crashSeen || 0) < c.at) { o.crashSeen = c.at; save(o); }
+    crashSeenNow(c.at);
     waitCache = null; pulse();
     return sheet(a.name + " stopped", body);
   }
@@ -1300,6 +1353,8 @@
   }
   function review() {
     var l = W.MeridianLearn, ps = pairs().filter(function (p) { return p.score < AUTO; });
+    /* the count on the deck is the daily pass's; what is really there now is this list: the count follows it at once */
+    var d0 = dstate(); if ((d0.waiting || 0) !== ps.length) { d0.waiting = ps.length; dsave(d0); waitCache = null; setTimeout(pulse, 0); }
     var body = el("div", "mdk-list", ps.length ? ps.map(function (p, i) {
       return '<div class="mdk-qa"><b>' + esc(p.titles[0]) + '</b><div style="opacity:.75">' + esc(p.titles[1]) + '</div><small>' + Math.round(p.score * 100) + '% alike</small>'
         + '<div class="mdk-acts"><button type="button" data-m="' + i + '">Merge</button><button type="button" data-k="' + i + '">Keep both</button></div></div>';
@@ -1481,9 +1536,14 @@
      is and runs when the deck has nothing open: the deck wraps whatever the app assigns, before or after this file loads. */
   function back() {
     var gv = D.querySelectorAll(".mdk-gv");
-    if (gv.length) { var top = gv[gv.length - 1]; if (top._mdkClose) top._mdkClose(); else top.remove(); return true; }
-    if (veil) { close(); return true; }
+    if (gv.length) { var top = gv[gv.length - 1], home = top._mdkHome; if (top._mdkClose) top._mdkClose(); else top.remove(); if (home && !D.querySelector(".mdk-gv") && !veil) open(); return true; }
+    if (veil) { var h = veil._mdkHome; close(); if (h) open(); return true; }
     return false;
+  }
+  /* what a tile of the Command deck opened (its top layer) knows where Back goes: to the Command deck, as on any phone */
+  function fromDeck() {
+    var gv = D.querySelectorAll(".mdk-gv"), top = gv.length ? gv[gv.length - 1] : veil;
+    if (top) top._mdkHome = true;
   }
   function hookBack(name, yes, no) {
     var inner = W[name];
@@ -1522,6 +1582,8 @@
   function heardWatch() {
     var M = W.MeridianData, h = null;
     if (!M || !M.get) return;
+    /* not in front: no call to Core (twice a second in every app); back in front, the first look takes what was said meanwhile as heard */
+    if (D.hidden) { heardId = null; return; }
     try { h = JSON.parse(M.get("auralis", "heard") || "null"); } catch (e) { return; }
     if (!h) return;
     /* in the back, or the first look: what is final now was not said to this page; a sentence still being said can be */
