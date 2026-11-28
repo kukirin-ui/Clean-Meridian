@@ -396,6 +396,32 @@
     }, 700);
   }
 
+  /* ---------------------------------------------------------------- what she tells Chat's model (3.0.10) */
+  /* Chat asks her before the model answers: the facts of this phone that the question is about, read now, read-only.
+     Nothing when the question is not about the phone (small talk gets no noise). {what: [names], lines: [facts]} */
+  function facts(q) {
+    var low = String(q || "").toLowerCase(), what = [], lines = [];
+    var add = function (w, l) { if (l && lines.length < 8) { what.push(w); lines.push(l); } };
+    if (/\b(hot|heat|temp|temperature|battery|ram|memory|slow|lag|throttl)/.test(low)) {
+      try { var ph = W.MeridianPulse ? MeridianPulse.phone() : null; if (ph) add("phone", "Phone now: " + (ph.temp ? Math.round(ph.temp) + " °C" : "temperature unknown") + (ph.ram != null ? ", RAM " + Math.round(ph.ram * 100) + "% used" : "") + (ph.battery != null ? ", battery " + ph.battery + "%" : "") + (ph.hot ? " (hot: it slows itself down)" : "")); } catch (e) { }
+    }
+    if (/\b(setup|set up|install|termux|download|missing)/.test(low)) {
+      var m = missingSetup(setup()); add("setup", m.length ? "Setup not finished: " + m.map(function (x) { return x.title + " (" + x.state + ")"; }).join("; ") : (setup() ? "Setup: everything is done" : ""));
+    }
+    if (/\b(error|broken|fail|crash|fix|repair|not work|doesn'?t work|won'?t|problem|wrong|health)/.test(low)) {
+      var h = health(); if (h) add("Health", "Health: " + (h.summary || "nothing to report") + ((h.items || []).length ? ". Items: " + h.items.slice(0, 4).map(function (x) { return x.title; }).join("; ") : ""));
+    }
+    if (/\b(running|job|task|benchmark|bench|busy|stuck)/.test(low)) {
+      var r = jobs().filter(function (j) { return j.state === "running"; }).slice(0, 4);
+      add("running tasks", r.length ? "Running now: " + r.map(function (j) { return j.app.name + " " + (j.kind || "work"); }).join("; ") : "Nothing is running");
+      if (benching()) add("benchmark", "A benchmark is running in Gaming");
+    }
+    if (/\b(this (screen|page)|here|where am i|on screen|what is this)\b/.test(low)) {
+      var sc = screen(); add("screen", "Screen: " + NAMES[APP] + (sc.page ? " > " + sc.page : "") + (sc.title ? "; " + sc.title : "") + (sc.words ? "; " + sc.words : ""));
+    }
+    return { what: what, lines: lines };
+  }
+
   /* ---------------------------------------------------------------- she speaks up: rarely, once per thing */
   function typing() { var a = D.activeElement; return a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && !mine(a); }
   function notice() {
@@ -436,5 +462,5 @@
   if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", start); else start();
 
   W.MeridianAurora = { open: function () { var s = load(); if (!s.met) return meet(); say("Yes" + you() + "? Ask me anything, or tell me what you want to do.", [C("What should I do?", function () { suggest(); }, true), C("What is this screen?", function () { explain(); }), C("Show me around", function () { step(true); })]); },
-    close: close, hear: hear, say: say, tour: function () { step(true); }, state: load, screen: screen, check: notice };
+    close: close, hear: hear, say: say, tour: function () { step(true); }, state: load, screen: screen, check: notice, facts: facts };
 })(window);

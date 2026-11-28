@@ -632,6 +632,7 @@ function renderRoom() {
       h += '<div class="x-me' + (m.tool ? " tool" : "") + '">' + (att ? '<div class="x-att">' + att + '</div>' : "") + esc(m.shown != null ? m.shown : m.content).replace(/\n/g, "<br>") + '</div>' + copyBtn(i, " me");
     } else {
       h += '<div class="x-ai"><div class="x-who"><span class="x-dot"></span>' + esc(m.seat || seatName(cfg.activeSeat)) + '</div><div class="x-body">' + md(m.showEn && m.en ? m.en : m.content) + '</div>' + (m.en ? '<div class="x-meta"><button type="button" class="x-chip p" data-xorig="' + i + '"><i></i>' + (m.showEn ? "Show the translation" : "Translated by Core · Show original") + '</button></div>' : '') + doctorBtn(m, i) + openBtns(m) + cmdBtns(m)
+        + ((m.aurora || []).length ? '<details class="x-aur"><summary>Aurora checked: ' + esc(m.aurora.map(function (a) { return a.what; }).join(", ")) + '</summary><div>' + m.aurora.map(function (a) { return esc(a.text); }).join("<br>") + '</div></details>' : '')
         + ((m.mesh || m.route || (m.skills || []).length || (m.web || []).length || (m.recipes || []).length) ? '<div class="x-meta">' + (window.ChatMind ? ChatMind.chips(m, i) : '') + (m.mesh ? '<span class="x-chip p"><i></i>' + esc(m.mesh) + '</span>' : '') + (m.recipes || []).map(function (id) { const r = LIB.items.find(function (x) { return x.id === id; }); return '<span class="x-chip p"><i></i>Recipe ' + esc(id + (r ? " " + r.title : "")) + '</span>'; }).join("") + (m.skills || []).map(function (id) { const c = (window.SKILL_CARDS || {})[id] || (/^L-/.test(id) ? learnedAll().find(function (x) { return x.id === id; }) : null); return '<span class="x-chip s"><i></i>' + esc(id + (c ? " " + c.title : "")) + '</span>'; }).join("") + (m.web || []).map(function (w, i) { return '<button type="button" class="x-chip f" data-xurl="' + esc(w.u) + '"><i></i>[' + (i + 1) + '] ' + esc(String(w.t || w.u).slice(0, 40)) + '</button>'; }).join("") + '</div>' : '')
         + copyBtn(i, "") + '</div>';
     }
@@ -1474,6 +1475,10 @@ async function gatherContext(text, modelB, hasAtt, tiny, local) {
   if (ML && !smallTalk(text)) {
     try { const lc = ML.forModel(text, tiny ? 500 : smallM ? 1200 : 3000); if (lc.used.length) { parts.push(lc.text); lc.used.forEach(function (id) { used.push(id); }); cards += lc.used.length; } } catch (e) {}
   }
+  /* 3.0.10: Aurora, what this phone says now about the question (setup, Health, the phone, running tasks, the screen);
+     read-only and current, so the model answers from facts, not guesses. Shown under the answer as "Aurora checked". */
+  let aurora = [];
+  try { const AU = window.MeridianAurora; if (AU && AU.facts && !smallTalk(text)) { const af = AU.facts(text); if (af.lines.length) { parts.push("What Aurora sees on this phone now (true now, read-only; use it, do not contradict it):\n" + af.lines.map(function (l) { return "- " + l; }).join("\n")); aurora = af.lines.map(function (l, k) { return { what: af.what[k], text: l }; }); } } } catch (e) {}
   /* 2026-11-17: skill cards and shared-library recipes go through the ICM router (meridian-router.js, kind "chat"): only
      cards above its relevance bar are attached, and nothing for small talk (a small model made an answer up from loosely
      related recipe cards). Without the router file, the older pick below still works. */
@@ -1539,7 +1544,7 @@ async function gatherContext(text, modelB, hasAtt, tiny, local) {
   if (kNo && noCard && !web) parts.unshift(kNo);
   if (calc) { parts.unshift("Calculator (exact, worked out by Meridian, use this result): " + calc.expr + " = " + calc.value); used.push("calculator"); }
   if (roleClass) parts.push("Optional 8081 classification (advisory only; deterministic routing above is authoritative): " + JSON.stringify(roleClass));
-  return { text: parts.join("\n\n"), used: used, sources: sources, recipes: recipes, web: web, noCard: noCard, query: query, engine: engine, route: route, mind: mind, examples: examples };
+  return { text: parts.join("\n\n"), used: used, sources: sources, recipes: recipes, web: web, noCard: noCard, query: query, engine: engine, route: route, mind: mind, examples: examples, aurora: aurora };
 }
 
 /* 3.0.00 the calculator's result against the answer: the value written the usual ways (36, 36.0, 1,234.5 / 1.234,5,
@@ -4004,7 +4009,7 @@ async function sendMessage() {
     }
     const trainReply = String(enReply || shownReply).slice(0, 6000);   /* the answer as the model wrote it, before the mesh note */
     if (meshPick && i === 0 && notes.length && !failed && !heat) shownReply = "_" + notes.join("; ") + "; " + meshPick.m.name + " answered._\n\n" + shownReply;
-    c.messages.push({ role: "assistant", content: shownReply, cmds: runCmds, open: lr ? lr.open.map(function (f) { return f.id; }) : [], learned: lr ? lr.saved.map(function (r) { return r.card.id; }) : [], ts: Date.now(), seat: seat.name, mesh: (meshPick && i === 0) ? "Mesh · " + meshPick.why : "", skills: i === 0 ? ctx.used : [], web: i === 0 ? ctx.sources : [], recipes: i === 0 ? (ctx.recipes || []) : [], route: i === 0 ? (ctx.route || null) : null, mind: i === 0 ? (ctx.mind || []) : [], examples: i === 0 ? (ctx.examples || []) : [] });
+    c.messages.push({ role: "assistant", content: shownReply, cmds: runCmds, open: lr ? lr.open.map(function (f) { return f.id; }) : [], learned: lr ? lr.saved.map(function (r) { return r.card.id; }) : [], ts: Date.now(), seat: seat.name, mesh: (meshPick && i === 0) ? "Mesh · " + meshPick.why : "", skills: i === 0 ? ctx.used : [], web: i === 0 ? ctx.sources : [], recipes: i === 0 ? (ctx.recipes || []) : [], route: i === 0 ? (ctx.route || null) : null, mind: i === 0 ? (ctx.mind || []) : [], examples: i === 0 ? (ctx.examples || []) : [], aurora: i === 0 ? (ctx.aurora || []) : [] });
     if (i === 0) saveLessons(reply, text, (ctx.recipes || []).concat(ctx.used || []).filter(function (x) { return x !== "dictionary"; }));
     if (enReply) c.messages[c.messages.length - 1].en = enReply;
     if (i === 0 && ctx.web && ctx.noCard && !outBlock) saveWebCard(askText, enReply || shownReply, ctx, seat.name);

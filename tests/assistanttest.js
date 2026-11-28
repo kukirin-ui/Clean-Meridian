@@ -66,7 +66,15 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x && !c ? "
   await type(p, "yes"); await p.waitForTimeout(1600);
   ok(!/Let me think|show you around/.test(await text(p)), "a bare yes with nothing offered does not restart the tour, nor stays thinking", await text(p));
   ok(await p.evaluate(() => { MeridianAurora.close(); MeridianDeck.open(); return [...document.querySelectorAll(".mdk-row")].some(t => /Talk to Aurora/.test(t.textContent)); }), "the Command deck has Talk to Aurora");
-  await p.evaluate(() => MeridianDeck.close()); await p.close();
+  await p.evaluate(() => MeridianDeck.close());
+  /* Chat's model gets her facts: what the question is about, read now; nothing for small talk */
+  await p.evaluate(() => MeridianData.put("health", "maint", JSON.stringify({ needYou: 1, summary: "1 needs you", items: [{ id: "search", title: "Search is off" }] })));
+  const fx = await p.evaluate(() => MeridianAurora.facts("the search is broken, how do I fix it?"));
+  ok(fx.what.join() === "Health" && /Search is off/.test(fx.lines[0]), "a question about a problem: she gives Health's real state", JSON.stringify(fx));
+  ok(await p.evaluate(() => MeridianAurora.facts("hi, how are you").lines.length === 0), "small talk: nothing from her");
+  const gc = await p.evaluate(async () => { const c = await gatherContext("the search is broken, how do I fix it?", 4, false, false, true); return { has: /What Aurora sees on this phone now/.test(c.text), aurora: c.aurora }; });
+  ok(gc.has && gc.aurora.length === 1 && gc.aurora[0].what === "Health", "Chat's context for the model carries her facts, and the answer keeps them for \"Aurora checked\"", JSON.stringify(gc));
+  await p.close();
 
   p = await open(false); await p.waitForTimeout(2600);
   await p.evaluate(() => MeridianAurora.open()); await type(p, "how do I get a model on the phone?"); await p.waitForTimeout(1600);
