@@ -335,6 +335,17 @@
     }
     if (/\b(call me|my name is)\s+\S/.test(low)) { var nn = setName(text.replace(/^.*?\b(call me|my name is)\s+/i, "")); say("Okay, " + nn + "."); return true; }
     if (RX.alone.test(low)) { alone(); return true; }
+    /* what you know: "remember that …" becomes a card from you (the third level, next to tested and the models' unchecked
+       ones); every app's model sees it as your experience. It is a card like any other: you can correct it in Find a card. */
+    var kn = text.match(/^(?:please\s+)?(?:remember|note|keep in mind|for the record|fyi)[:,]?\s+(?:that\s+)?(.{8,})$/i);
+    if (kn && W.MeridianLearn && MeridianLearn.save) {
+      var said = kn[1].trim().replace(/\s+/g, " "), first = said.split(/(?<=[.!?])\s/)[0];
+      try {
+        var sv = MeridianLearn.save({ title: first.slice(0, 70), intent: said, context: "Told by the owner" + (name() ? " (" + name() + ")" : "") + " to Aurora, from his own experience.", method: said, sources: [], category: "general", grade: "OWNER", from: "owner", keys: [], confirm: true });
+        say((sv && sv.merged ? "Added to the card you already had: " : "Saved as a card from you: ") + first.slice(0, 120) + ". Every model in the family uses it from now on.");
+      } catch (e) { say("I could not save that: Meridian's knowledge did not take it."); }
+      return true;
+    }
     if (RX.yes.test(low)) { var g = chips.filter(function (c) { return c.go; })[0]; if (g) { g.run(); return true; } }
     if (RX.later.test(low) && (s.tour || wait)) { pause(); return true; }
     if (RX.repeat.test(low)) { var last = history.filter(function (x) { return x.r === "aurora"; }).pop(); if (last) say(last.t, chips); return true; }

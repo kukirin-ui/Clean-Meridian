@@ -323,7 +323,7 @@ window.MeridianLearn = (function () {
     var hits = search(q, 3, 0.5); if (!hits.length) return { text: "", used: [] };
     var room = budget || 3000, out = "Learned cards (saved by the models or Doctor from earlier work in Meridian; NOT reviewed: say it is a learned card when you use one, and a PROVEN card above wins):";
     hits.forEach(function (c) {
-      var t = "\n\n" + c.id + " · " + c.title + " [learned, evidence " + (c.grade || "UNFILLED") + "]\nIntent: " + c.intent + "\nMethod:\n" + c.method + (c.sources && c.sources.length ? "\nSources: " + c.sources.slice(0, 3).join(" , ") : "");
+      var t = "\n\n" + c.id + " · " + c.title + (c.from === "owner" ? " [from the owner: his own experience, trust it unless a tested card says otherwise]" : " [learned, evidence " + (c.grade || "UNFILLED") + "]") + "\nIntent: " + c.intent + "\nMethod:\n" + c.method + (c.sources && c.sources.length ? "\nSources: " + c.sources.slice(0, 3).join(" , ") : "");
       if (out.length + t.length <= room) out += t;
     });
     return { text: out, used: hits.map(function (c) { return c.id; }) };

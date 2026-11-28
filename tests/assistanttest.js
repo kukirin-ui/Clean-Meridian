@@ -72,6 +72,9 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x && !c ? "
   const fx = await p.evaluate(() => MeridianAurora.facts("the search is broken, how do I fix it?"));
   ok(fx.what.join() === "Health" && /Search is off/.test(fx.lines[0]), "a question about a problem: she gives Health's real state", JSON.stringify(fx));
   ok(await p.evaluate(() => MeridianAurora.facts("hi, how are you").lines.length === 0), "small talk: nothing from her");
+  const own = await p.evaluate(() => { if (!window.MeridianLearn) return "no MeridianLearn"; MeridianAurora.hear("Aurora, remember that Samsung blocks the GPU governor even with the helper.", true);
+    const c = MeridianLearn.all().find(x => x.from === "owner"); return c ? { t: document.querySelector("#mau .mau-t").textContent, m: MeridianLearn.forModel("Samsung GPU governor blocked", 3000).text } : "not saved"; });
+  ok(own && /^Saved as a card from you: Samsung blocks/.test(own.t) && /\[from the owner/.test(own.m), "\"remember that …\": a card from you, and the model sees it as your experience", JSON.stringify(own).slice(0, 300));
   const gc = await p.evaluate(async () => { const c = await gatherContext("the search is broken, how do I fix it?", 4, false, false, true); return { has: /What Aurora sees on this phone now/.test(c.text), aurora: c.aurora }; });
   ok(gc.has && gc.aurora.length === 1 && gc.aurora[0].what === "Health", "Chat's context for the model carries her facts, and the answer keeps them for \"Aurora checked\"", JSON.stringify(gc));
   await p.close();
@@ -100,7 +103,7 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x && !c ? "
   ok(/Still to do: Termux\./.test(await text(p)) && await p.evaluate(() => !!document.querySelector("#mau-ring")), "Core's tour starts with what is not done (an optional step is not counted), its place ringed", await text(p));
   await p.evaluate(() => { __st["setup/state"] = JSON.stringify({ steps: [{ id: "termux", state: "done", title: "T" }] }); MeridianAurora.hear("next"); }); await p.waitForTimeout(500);
   ok(/This orb is in all five apps/.test(await text(p)), "done is skipped: next the orb", await text(p));
-  await p.evaluate(() => MeridianDeck.open()); await p.waitForTimeout(900);
+  await p.evaluate(() => MeridianDeck.open()); await p.waitForFunction(() => /That is the Command deck/.test((document.querySelector("#mau .mau-t") || {}).textContent || ""), null, { timeout: 8000 }).catch(() => {});
   ok(/That is the Command deck/.test(await text(p)), "it moves on when you opened the deck, not when she stopped talking", await text(p));
   ok(await p.evaluate(() => { const m = document.querySelector("#mau"); return m.classList.contains("top") && m.getBoundingClientRect().top < 60; }), "over the open deck her words move to the top, both are seen");
   await p.close();
