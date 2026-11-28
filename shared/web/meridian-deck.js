@@ -537,11 +537,53 @@
       var f = 520 / (520 + z) * zoom; return { x: Wd / 2 + x * f, y: Ht / 2 + y * f, f: f, z: z };
     }
     var nbr = {}, nbrN = 0;
+    /* ---- the look, drawn once and reused: that is what keeps it at the screen's refresh rate.
+       A ball and its glow are a small picture per colour (sharp, and soft for the far ones: depth of field); the sky
+       (stars and a faint nebula in the families' colours) is one picture that only shifts as the tree turns. Before, every
+       ball built its gradient and blur in every frame. If frames still get slow, the extras switch off by themselves. */
+    var SPR = {}, sky = null, skyW = 0, skyH = 0, q = 1, ft = 16, tLast = 0, pickAt = 0;
+    function sprite(c, soft, glow) {
+      var k = c + (soft ? "s" : "") + (glow ? "g" : ""); if (SPR[k]) return SPR[k];
+      var S = 96, cv2 = D.createElement("canvas"); cv2.width = cv2.height = S; var g2 = cv2.getContext("2d"), m = S / 2, r = S / 4;
+      if (glow) { var h = g2.createRadialGradient(m, m, r * 0.8, m, m, m); h.addColorStop(0, c); h.addColorStop(1, "rgba(0,0,0,0)"); g2.globalAlpha = 0.45; g2.fillStyle = h; g2.fillRect(0, 0, S, S); g2.globalAlpha = 1; }
+      if (soft) g2.filter = "blur(2.5px)";
+      var b = g2.createRadialGradient(m - r * 0.35, m - r * 0.38, r * 0.08, m, m, r);
+      b.addColorStop(0, "#ffffff"); b.addColorStop(0.22, c); b.addColorStop(0.85, c); b.addColorStop(1, "rgba(0,0,0,0.9)");
+      g2.fillStyle = b; g2.beginPath(); g2.arc(m, m, r, 0, 6.283); g2.fill();
+      g2.filter = "none";
+      if (!soft) {   /* a rim of light at the edge, and the shine: glass, not a flat dot */
+        g2.globalCompositeOperation = "lighter"; g2.lineWidth = 1.2; g2.strokeStyle = "rgba(255,255,255,.22)"; g2.beginPath(); g2.arc(m, m, r - 0.8, 2.6, 5.2); g2.stroke();
+        var sh = g2.createRadialGradient(m - r * 0.4, m - r * 0.45, 0, m - r * 0.4, m - r * 0.45, r * 0.45); sh.addColorStop(0, "rgba(255,255,255,.55)"); sh.addColorStop(1, "rgba(255,255,255,0)");
+        g2.fillStyle = sh; g2.beginPath(); g2.arc(m - r * 0.4, m - r * 0.45, r * 0.45, 0, 6.283); g2.fill(); g2.globalCompositeOperation = "source-over";
+      }
+      return (SPR[k] = cv2);
+    }
+    function makeSky() {
+      skyW = Math.round(Wd * 1.3); skyH = Math.round(Ht * 1.3);
+      sky = D.createElement("canvas"); sky.width = Math.round(skyW * dpr); sky.height = Math.round(skyH * dpr);
+      var g2 = sky.getContext("2d"); g2.scale(dpr, dpr);
+      var fam = N.filter(function (n) { return n.raw.top; }).slice(0, 5);
+      fam.forEach(function (n, i) {
+        var x = skyW * (0.2 + 0.6 * ((i * 0.618) % 1)), y = skyH * (0.25 + 0.5 * ((i * 0.382) % 1)), R = Math.max(skyW, skyH) * 0.45;
+        var h = g2.createRadialGradient(x, y, 0, x, y, R); h.addColorStop(0, n.raw.family || n.color); h.addColorStop(1, "rgba(0,0,0,0)");
+        g2.globalAlpha = 0.07; g2.fillStyle = h; g2.fillRect(0, 0, skyW, skyH);
+      });
+      var seed = 7; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+      for (var i = 0; i < 260; i++) { var z = rnd(); g2.globalAlpha = 0.15 + z * 0.55; g2.fillStyle = z > 0.92 ? "#cfe3ff" : "#ffffff"; g2.beginPath(); g2.arc(rnd() * skyW, rnd() * skyH, 0.3 + z * 1.1, 0, 6.283); g2.fill(); }
+      g2.globalAlpha = 1;
+    }
     function draw() {
       raf = 0; if (!D.body.contains(cv)) return;
+      var now = performance.now(); if (tLast) ft = ft * 0.92 + Math.min(100, now - tLast) * 0.08; tLast = now;
+      if (q && ft > 22) q = 0; else if (!q && ft < 13) q = 1;   /* slow frames: drop the sky, the soft balls and the small glows */
       if (heat > 0.03) step();
       if (spin && !drag) yaw += 0.0022;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, Wd, Ht);
+      if (q && opts.sky !== false) {
+        if (!sky || skyW !== Math.round(Wd * 1.3)) makeSky();
+        var ox = -(Wd * 0.15) + Math.sin(yaw) * Wd * 0.12, oy = -(Ht * 0.15) + pitch * Ht * 0.08;
+        ctx.drawImage(sky, ox, oy, skyW, skyH);
+      }
       var P = N.map(function (n) { var p = proj(n); p.n = n; n._p = p; return p; });
       ctx.lineWidth = 1;
       L.forEach(function (l) {
@@ -550,20 +592,36 @@
         ctx.strokeStyle = on ? pick.color : (l.s.raw.family || l.s.color); ctx.globalAlpha = on ? 0.9 : al * 0.8;
         ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.globalAlpha = 1;
       });
-      parts.forEach(function (q) {
-        q.p += q.v; if (q.p > 1) q.p -= 1; var a = q.l.s._p, b = q.l.t._p, x = a.x + (b.x - a.x) * q.p, y = a.y + (b.y - a.y) * q.p;
-        ctx.fillStyle = q.l.s.color; ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.arc(x, y, 1.6 * (a.f + b.f) / 2, 0, 6.283); ctx.fill(); ctx.globalAlpha = 1;
+      parts.forEach(function (o) {
+        o.p += o.v; if (o.p > 1) o.p -= 1; var a = o.l.s._p, b = o.l.t._p, x = a.x + (b.x - a.x) * o.p, y = a.y + (b.y - a.y) * o.p;
+        ctx.fillStyle = o.l.s.raw.family || o.l.s.color; ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.arc(x, y, 1.6 * (a.f + b.f) / 2, 0, 6.283); ctx.fill(); ctx.globalAlpha = 1;
       });
+      /* a tap sends light from the picked ball along its links, to what it is connected with */
+      var pulseOn = pick && pickAt && now - pickAt < 1600 && !still();
+      if (pulseOn) {
+        var k0 = (now - pickAt) / 1600;
+        L.forEach(function (l) {
+          if (l.s !== pick && l.t !== pick) return;
+          var a = pick._p, b = (l.s === pick ? l.t : l.s)._p;
+          for (var j = 0; j < 3; j++) {
+            var t = k0 * 1.6 - j * 0.18; if (t < 0 || t > 1) continue;
+            ctx.globalAlpha = (1 - t) * 0.95; ctx.drawImage(sprite("#ffffff", false, true), a.x + (b.x - a.x) * t - 5, a.y + (b.y - a.y) * t - 5, 10, 10);
+          }
+        });
+        ctx.globalAlpha = 1;
+      }
       P.sort(function (a, b) { return b.z - a.z; });
       var want = [];
       P.forEach(function (p) {
         var n = p.n, r = Math.max(1.5, (n.size + Math.min(6, n.deg * 0.4)) * p.f), dim = pick && n !== pick && !nbr[n.id];
+        /* a tested branch breathes, slowly: what works is alive */
+        if (n.raw.breathe && !still()) r *= 1 + 0.05 * Math.sin(now / 650 + (n.id.length * 1.7));
         p.r = r;
-        var g = ctx.createRadialGradient(p.x - r * 0.35, p.y - r * 0.35, r * 0.1, p.x, p.y, r);
-        g.addColorStop(0, "#ffffff"); g.addColorStop(0.25, n.color); g.addColorStop(1, "rgba(0,0,0,0.85)");
+        var far = q && p.f < 0.78 && n !== pick, glow = !dim && (n === pick || nbr[n.id] || (q && r > 6));
         ctx.globalAlpha = dim ? 0.18 : Math.max(0.35, Math.min(1, p.f));
-        if (!dim && (n === pick || r > 9)) { ctx.shadowColor = n.color; ctx.shadowBlur = n === pick ? 24 : 12; }   /* glow on the big ones only: it is the costly part */
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 6.283); ctx.fill(); ctx.shadowBlur = 0;
+        /* the sprite is the ball (radius S/4) with room for its glow (S/2): drawn at 4r */
+        ctx.drawImage(sprite(n.color, far, glow), p.x - 2 * r, p.y - 2 * r, 4 * r, 4 * r);
+        if (n === pick) { ctx.globalAlpha = 0.35 + 0.25 * Math.sin(now / 220); ctx.drawImage(sprite(n.color, false, true), p.x - 3 * r, p.y - 3 * r, 6 * r, 6 * r); }
         /* a ring: how much of a branch is tested or checked (the share, in the branch's own status colours) */
         if (n.ring && !dim && r > 3) {
           ctx.lineWidth = Math.max(1.5, r * 0.22); ctx.lineCap = "round"; var a0 = -1.5708;
@@ -588,11 +646,11 @@
         ctx.globalAlpha = big ? 1 : 0.88; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(6,8,16,.85)"; ctx.lineJoin = "round";
         ctx.strokeText(t, x, y); ctx.fillStyle = n.raw.top ? (n.raw.family || n.color) : "#eef2f7"; ctx.fillText(t, x, y); ctx.lineWidth = 1; ctx.globalAlpha = 1;
       });
-      if (spin || heat > 0.03 || parts.length) raf = requestAnimationFrame(draw);
+      if (spin || heat > 0.03 || parts.length || pulseOn || pick || (!still() && N.some(function (n) { return n.raw.breathe; }))) raf = requestAnimationFrame(draw);
     }
     function kick() { if (!raf) raf = requestAnimationFrame(draw); }
     function select(n) {
-      pick = n; nbr = {};
+      pick = n; nbr = {}; pickAt = n ? performance.now() : 0;
       if (n) L.forEach(function (l) { if (l.s === n) nbr[l.t.id] = 1; if (l.t === n) nbr[l.s.id] = 1; });
       nbrN = Object.keys(nbr).length;
       if (opts.onPick) opts.onPick(n ? n.raw : null, n ? Object.keys(nbr).map(function (k) { return byId[k].raw; }) : []);
@@ -702,7 +760,7 @@
       bs.forEach(function (b) {
         var m = mx[b.id] || { n: 0 }, n = m.n || 1;
         var most = ["proven", "verified", "inbox", "method"].reduce(function (x, k) { return (m[k] || 0) > (m[x] || 0) ? k : x; }, "verified");
-        nodes.push({ id: "b:" + b.id, label: b.name, color: m.n ? ST[most] : "#9aa4b8", size: 6 + Math.min(6, Math.sqrt(b.cards)), branch: b.id, quiet: true, seed: "t:" + b.top, family: hue(b.top),
+        nodes.push({ id: "b:" + b.id, label: b.name, color: m.n ? ST[most] : "#9aa4b8", breathe: most === "proven" && m.n > 0, size: 6 + Math.min(6, Math.sqrt(b.cards)), branch: b.id, quiet: true, seed: "t:" + b.top, family: hue(b.top),
           ring: [[(m.proven || 0) / n, ST.proven], [(m.verified || 0) / n, ST.verified]],
           info: b.cards + " cards · " + Math.round(((m.proven || 0) + (m.verified || 0)) / n * 100) + "% tested or checked · tap Show cards" });
         links.push({ source: "t:" + b.top, target: "b:" + b.id });
