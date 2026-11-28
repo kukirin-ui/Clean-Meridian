@@ -11,7 +11,7 @@ let fails = 0;
 const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x && !c ? "  | " + String(x).slice(0, 220) : "")); if (!c) fails++; };
 
 function core() {
-  const db = {}; window.__jobs = []; window.__heard = "what is the weather on the phone";
+  const db = {}; window.__jobs = []; window.__heard = "Aurora, open the flight recorder";
   const put = (n, k, v) => { (db[n] = db[n] || {})[k] = v; };
   window.MeridianData = { available: () => "1", get: (n, k) => (db[n] || {})[k] || "", put: (n, k, v) => { put(n, k, v); return "ok"; }, del: () => "ok",
     list: n => JSON.stringify(db[n] || {}), watch: () => "ok" };
@@ -47,9 +47,10 @@ function core() {
   await p.click(".mdk-mic"); await p.waitForTimeout(300);
   ok(await p.evaluate(() => document.querySelector(".mdk-mic").classList.contains("on") && /listen start/.test(__jobs.join("|"))), "a tap starts listening (meridian-voice listen start, through Core)");
   await p.click(".mdk-mic"); await p.waitForTimeout(700);
-  const heard = await p.evaluate(() => ({ q: document.querySelector(".mdk-q").value, on: document.querySelector(".mdk-mic").classList.contains("on"), list: document.querySelector(".mdk-list").textContent }));
-  ok(heard.q === "what is the weather on the phone" && !heard.on, "the next tap stops it, and what was said is in the search", JSON.stringify(heard).slice(0, 200));
-  ok(/Ask Chat/.test(heard.list), "a spoken question offers Ask Chat, like a typed one");
+  const heard = await p.evaluate(() => ({ sheet: (document.querySelector(".mdk-sheet") || {}).textContent || "", said: __jobs.filter(s => /meridian-voice say/.test(s)) }));
+  ok(/Flight recorder/.test(heard.sheet), "the next tap stops it, and what was said is done: \"Aurora, open the flight recorder\"", heard.sheet.slice(0, 120));
+  ok(heard.said.some(s => /Opening flight recorder/.test(s)), "she says what she did", JSON.stringify(heard.said));
+  await p.evaluate(() => { MeridianDeck.close(); MeridianDeck.open(); });
 
   /* Speak answers: one setting, kept in Core */
   await p.evaluate(() => { document.querySelector(".mdk-q").value = ""; document.querySelector(".mdk-q").dispatchEvent(new Event("input")); });

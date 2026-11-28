@@ -21,6 +21,9 @@ LOG = os.path.join(HOME, "voiced.log")
 MODEL = os.path.join(HOME, "kokoro-v1.0.int8.onnx")
 VOICES = os.path.join(HOME, "voices-v1.0.bin")
 VOCAB = os.path.join(HOME, "kokoro-vocab.json")
+LEXICON = os.path.join(HOME, "lexicon.json")   # your corrections: {"Word": "/IPA/" or "how to say it"}; read again when it changes
+# words espeak says wrong, in IPA. Alen is Croatian: A-len, the stress on the first syllable (espeak says "Allen")
+BUILTIN_LEXICON = {"Alen": "/ˈɑːlɛn/", "Aurora": "/ɔːɹˈɔːɹə/", "Termux": "/tˈɜːmʌks/", "NullCloud": "/nˈʌlklaʊd/", "llama.cpp": "/lˈɑːmə sˌiːpˌiːpˈiː/"}
 MERIDIAN_VOICE = {"af_heart": 0.6, "bf_emma": 0.4}   # warm American, clear British: one voice of our own
 SPEED = 1.0
 IDLE = 20 * 60
@@ -50,7 +53,45 @@ class Voice:
         self.style = sum(v[k].astype(np.float32) * w for k, w in MERIDIAN_VOICE.items())   # (510, 1, 256)
         with open(VOCAB, encoding="utf-8") as f:
             self.vocab = json.load(f)
+        self.lex, self.lexAt = dict(BUILTIN_LEXICON), 0
         self.espeak = "espeak-ng" if subprocess.run(["sh", "-c", "command -v espeak-ng"], capture_output=True).returncode == 0 else "espeak"
+
+    def lexicon(self):
+        """the built-in words plus yours (lexicon.json), read again whenever the file changes"""
+        try:
+            t = os.path.getmtime(LEXICON)
+            if t != self.lexAt:
+                with open(LEXICON, encoding="utf-8") as f:
+                    mine = json.load(f)
+                self.lex, self.lexAt = dict(BUILTIN_LEXICON, **{k: str(v) for k, v in mine.items()}), t
+        except (OSError, ValueError):
+            pass
+        return self.lex
+
+    def say_word(self, seg):
+        """one piece of text between punctuation: words from the lexicon as given, the rest through espeak"""
+        lex = self.lexicon()
+        if not lex:
+            return self.ipa(seg)
+        keys = sorted(lex, key=len, reverse=True)
+        pat = re.compile(r"(?<![\w.])(" + "|".join(re.escape(k) for k in keys) + r")((?:['’]s)?)(?![\w])", re.I)
+        out, last = [], 0
+        for m in pat.finditer(seg):
+            if m.start() > last:
+                out.append(self.ipa(seg[last:m.start()]))
+            v = lex.get(m.group(1)) or next((lex[k] for k in lex if k.lower() == m.group(1).lower()), "")
+            out.append((v.strip("/") if v.startswith("/") else self.ipa(v)) + ("z" if m.group(2) else ""))   # IPA as is; a spelling ("Ah-len") through espeak; Alen's
+            last = m.end()
+        if last < len(seg):
+            out.append(self.ipa(seg[last:]))
+        return " ".join(x for x in out if x)
+
+    def ipa(self, seg):
+        seg = seg.strip()
+        if not seg:
+            return ""
+        r = subprocess.run([self.espeak, "-q", "--ipa", "-v", "en-us", seg], capture_output=True, text=True, timeout=20)
+        return " ".join(r.stdout.split())
 
     def phonemes(self, text):
         """espeak-ng's IPA with stress, one piece of text between punctuation at a time, the punctuation put back: what
@@ -59,8 +100,7 @@ class Voice:
         for i in range(0, len(parts), 2):
             seg = parts[i].strip()
             if seg:
-                r = subprocess.run([self.espeak, "-q", "--ipa", "-v", "en-us", seg], capture_output=True, text=True, timeout=20)
-                out.append(" ".join(r.stdout.split()))
+                out.append(self.say_word(seg))
             if i + 1 < len(parts):
                 if out:
                     out[-1] = out[-1] + parts[i + 1]

@@ -390,7 +390,8 @@
       var st2 = MeridianVoice.listen(function (text, err) {
         mic.classList.remove("on", "busy"); q.placeholder = knows ? "Search actions, apps, cards…" : "Search actions and apps…";
         if (err || !text) { toast(err ? "Not heard: " + String(err).slice(0, 80) : "Nothing heard"); return; }
-        q.value = text; sel = 0; paint(); q.focus();
+        var r = command(text);
+        if (!r.done && r.what !== "risky") { q.value = text; sel = 0; paint(); }
       });
       mic.classList.toggle("on", st2 === "listening"); mic.classList.toggle("busy", st2 === "thinking");
       q.placeholder = st2 === "listening" ? "Listening… tap the microphone when you are done" : "Writing down what you said…";
@@ -880,6 +881,132 @@
     body.onclick = function (e) { var r = e.target.closest("[data-b]"); if (r) branchSheet(r.getAttribute("data-b")); };
     return sh;
   }
+  /* ---------------------------------------------------------------- Aurora: what you say, done
+     A sentence (spoken or typed) becomes one action with what the Deck already has: open a page or a sheet in any app,
+     find a card, press a control on the screen by its words, set a field, read the brief, say how the phone is, be
+     quiet. What is not an action is a question: it goes to Chat (and Chat's answer is read when Speak answers is on).
+     A control that deletes, sends, resets or the like (RISKY) is never pressed by voice: she says so. Nothing is guessed:
+     a target that matches poorly is not pressed; she says she did not find it. */
+  var NUMW = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12,
+    fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50, hundred: 100, thousand: 1000 };
+  function words(t) { return String(t || "").toLowerCase().replace(/[^\w\s.%-]/g, " ").replace(/\b(the|a|an|my|please|page|tab|screen|for me|can you|could you|would you)\b/g, " ").replace(/\s+/g, " ").trim(); }
+  function spokenNum(t) {
+    var m = String(t).replace(/,/g, "").match(/-?\d+(\.\d+)?\s*(k)?/i); if (m) return parseFloat(m[0]) * (m[2] ? 1000 : 1);
+    var w = words(t).split(" "), v = 0, cur = 0, any = false;
+    w.forEach(function (x) { if (!(x in NUMW)) return; any = true; var n = NUMW[x]; if (n === 100 || n === 1000) { cur = (cur || 1) * n; if (n === 1000) { v += cur; cur = 0; } } else cur += n; });
+    return any ? v + cur : NaN;
+  }
+  /* how well a spoken phrase names a target: whole words in common, the target's words weigh most */
+  function match(q, t) {
+    q = words(q); t = words(t); if (!q || !t) return 0;
+    if (q === t) return 1;
+    var qs = q.split(" "), ts = t.split(" "), hit = 0;
+    ts.forEach(function (w) { if (qs.some(function (x) { return x === w || (x.length > 3 && w.length > 3 && (x.indexOf(w) === 0 || w.indexOf(x) === 0)); })) hit++; });
+    var f = hit / ts.length;
+    return f * (0.75 + 0.25 * Math.min(1, hit / qs.length));
+  }
+  function best(q, items, min) {
+    var top = null, sc = 0;
+    items.forEach(function (it) { var v = Math.max.apply(null, [it.label].concat(it.also || []).map(function (l) { return match(q, l); })); if (v > sc) { sc = v; top = it; } });
+    return sc >= (min || 0.6) ? top : null;
+  }
+  function reply(t) { toast(t); try { if (voiceOk()) MeridianVoice.say(t); } catch (e) { } }
+  /* the fields on this screen with the words that name them (their label, or the text just before them) */
+  function fields() {
+    var out = [];
+    D.querySelectorAll("input,select,textarea").forEach(function (e) {
+      if (e.closest("#mdk-orb,.mdk-veil,.mdk-gv,.mdk-pv") || e.disabled || e.type === "hidden" || !shown(e)) return;
+      var l = e.getAttribute("aria-label") || (e.id && D.querySelector('label[for="' + e.id + '"]') || {}).textContent || (e.closest("label") || {}).textContent || "";
+      for (var p = e.parentElement, k = 0; !l.trim() && p && k < 3; p = p.parentElement, k++) {
+        var tx = Array.prototype.slice.call(p.querySelectorAll("b,strong,span,div,p,h3,h4,label")).filter(function (x) { return !x.contains(e) && x.textContent.trim() && x.textContent.trim().length < 40; })[0];
+        if (tx) l = tx.textContent;
+      }
+      l = String(l).replace(/\s+/g, " ").trim(); if (l) out.push({ label: l, el: e });
+    });
+    return out;
+  }
+  function setField(f, val) {
+    var e = f.el, v = String(val).trim();
+    if (e.type === "checkbox" || e.type === "radio") { var on = !/^(off|no|false|disable|disabled)$/i.test(v); if (e.checked !== on) e.click(); return on ? "on" : "off"; }
+    if (e.tagName === "SELECT") {
+      var o = best(v, Array.prototype.map.call(e.options, function (x) { return { label: x.textContent, v: x.value }; }), 0.5); if (!o) return null;
+      e.value = o.v;
+    } else if (e.type === "range" || e.type === "number") {
+      var n = spokenNum(v); if (isNaN(n)) return null;
+      var mn = e.min !== "" ? +e.min : -Infinity, mx = e.max !== "" ? +e.max : Infinity;
+      /* a slider whose steps stand for values (1, 5, 10 … 5k): the step whose label is nearest the number */
+      var ticks = e.parentElement && Array.prototype.map.call(e.parentElement.querySelectorAll("span,small,i"), function (x) { return spokenNum(x.textContent); }).filter(function (x) { return !isNaN(x); });
+      if (e.type === "range" && ticks && ticks.length >= 3 && ticks.length === Math.round((mx - mn) / (+e.step || 1)) + 1) {
+        var bi = 0; ticks.forEach(function (t, i) { if (Math.abs(t - n) < Math.abs(ticks[bi] - n)) bi = i; }); e.value = mn + bi * (+e.step || 1); v = String(ticks[bi]);
+      } else e.value = Math.max(mn, Math.min(mx, n));
+    } else e.value = v;
+    e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true }));
+    return v;
+  }
+  function command(raw) {
+    var text = String(raw || "").replace(/^\s*(hey\s+|ok\s+)?aurora[\s,.:!]*/i, "").trim(), low = text.toLowerCase().replace(/[.!?]+$/, "");
+    if (!low) { reply("Yes?"); return { done: true, what: "listen" }; }
+    var m;
+    if (/^(stop|quiet|be quiet|stop talking|silence|shush|enough)\b/.test(low) && low.split(" ").length <= 3) { try { MeridianVoice.stop(); } catch (e) { } return { done: true, what: "quiet" }; }
+    if (/\b(read|tell)\b.*\b(brief|morning|news|overnight)\b/.test(low)) {
+      var br = W.MeridianPulse && MeridianPulse.brief ? MeridianPulse.brief() : { lines: [] };
+      reply(br.lines.length ? br.lines.map(function (x) { return x.text; }).join(" ") : "Nothing changed since yesterday."); return { done: true, what: "brief" };
+    }
+    if (/\b(temperature|how hot|battery|memory|ram)\b/.test(low) && /\b(phone|how|what)\b/.test(low) || /\bhow('s| is) (the )?phone( doing)?$/.test(low)) {
+      var ph = phoneNow();
+      reply(ph ? "The phone is at " + Math.round(ph.temp) + " degrees, memory " + Math.round(ph.ram * 100) + " percent used." + (ph.hot ? " It is hot." : "") : "Core has no reading of the phone yet."); return { done: true, what: "phone" };
+    }
+    /* find: a card, by what it is about */
+    if ((m = low.match(/^(find|search|look up|look for|search for)\s+(?:the\s+|a\s+)?(?:knowledge\s+)?(?:cards?\s+)?(?:about|on|for|with)?\s*(.+)$/)) && hasKnowledge()) {
+      close(); findCard(); var fq = D.querySelector(".mdk-veil .mdk-q"); if (fq) { fq.value = m[2]; fq.dispatchEvent(new Event("input")); }
+      reply("Cards about " + m[2] + "."); return { done: true, what: "find" };
+    }
+    /* set a field on this screen */
+    if ((m = low.match(/^(?:set|change|put|make)\s+(.+?)\s+(?:to|at|on)\s+(.+)$/))) {
+      var f = best(m[1], fields(), 0.5);
+      if (!f) { reply("I don't see " + m[1] + " on this screen."); return { done: false, what: "set" }; }
+      var got = setField(f, m[2]);
+      if (got == null) { reply("I could not set " + f.label + " to " + m[2] + "."); return { done: false, what: "set" }; }
+      close(); reply(f.label + ": " + got + "."); return { done: true, what: "set" };
+    }
+    /* open: a sheet, a Pulse page, an app, a page of an app, a page of this one */
+    if ((m = low.match(/^(?:open|show(?: me)?|go to|take me to|switch to|bring up|pull up)\s+(.+)$/))) {
+      var q = m[1], knows = hasKnowledge();
+      var sheets = [{ label: "Pulse", run: function () { pulseView("morning"); } }, { label: "Flight recorder", also: ["recorder", "log", "flight log"], run: recorder },
+        { label: "Running tasks", also: ["tasks", "what is running"], run: tray }, { label: "Apps and pages", run: pagesSheet }, { label: "Command deck", also: ["deck"], run: open }];
+      if (knows) sheets.push({ label: "Knowledge tree", also: ["tree"], run: function () { knowledgeMap(); } }, { label: "Find a card", also: ["cards"], run: findCard });
+      ["morning", "knowledge", "models", "adapters", "radar", "upgrades"].forEach(function (t) { sheets.push({ label: t, also: [t + " in pulse", "pulse " + t], run: function () { pulseView(t); } }); });
+      var s1 = best(q, sheets, 0.75);
+      if (s1) { close(); s1.run(); reply("Opening " + s1.label.toLowerCase() + "."); return { done: true, what: "open" }; }
+      var appHit = null; APPS.forEach(function (a) { if (new RegExp("\\b" + a.name.toLowerCase() + "\\b").test(q)) appHit = a; });
+      if (appHit) {
+        var rest = q.replace(new RegExp("\\b" + appHit.name.toLowerCase() + "('s)?\\b"), " ").replace(/\b(in|on|of|app)\b/g, " ").trim();
+        if (!rest) { if (appHit.id === APP) reply("You are in " + appHit.name + "."); else { close(); openApp(appHit); reply("Opening " + appHit.name + "."); } return { done: true, what: "app" }; }
+        if (appHit.id !== APP) { close(); goPage(appHit.id, rest.replace(/\b\w/g, function (c) { return c.toUpperCase(); })); reply(appHit.name + ", " + rest + "."); return { done: true, what: "page" }; }
+        q = rest;
+      }
+      var here = best(q, discover(), 0.7);
+      if (here) { close(); press(here.label); reply(here.label + "."); return { done: true, what: "page" }; }
+      reply("I did not find " + q + "."); return { done: false, what: "open" };
+    }
+    /* press a control on this screen */
+    if ((m = low.match(/^(?:press|tap|click|hit|start|run|turn on|turn off|enable|disable|toggle|switch on|switch off)\s+(.+)$/)) || /^(start|stop|run|go|connect|reset)$/.test(low)) {
+      var target = m ? m[1] : low, verb = low.split(" ")[0];
+      if (RISKY.test(target) || RISKY.test(low)) { reply("That one you press yourself."); return { done: false, what: "risky" }; }
+      var all = []; D.querySelectorAll('button,[role=button],[role=tab],[role=switch],a[href],[data-tab],[data-xopen],[data-nav],input[type=checkbox]').forEach(function (e) {
+        if (e.closest("#mdk-orb,.mdk-veil,.mdk-gv,.mdk-pv") || e.disabled || !shown(e)) return; var l = label(e) || (e.closest("label") || {}).textContent || ""; if (l.trim()) all.push({ label: l.replace(/\s+/g, " ").trim(), el: e });
+      });
+      var hit = best(/^(start|stop|run|go|connect|reset)$/.test(target) ? target : target, all, 0.7) || (/^(start|run)\b/.test(low) && best(low, all, 0.7));
+      if (!hit) { reply("I don't see " + target + " on this screen."); return { done: false, what: "press" }; }
+      if (RISKY.test(hit.label)) { reply("That one you press yourself."); return { done: false, what: "risky" }; }
+      var sw = hit.el.matches("input[type=checkbox],[role=switch]") ? hit.el : hit.el.querySelector && hit.el.querySelector("input[type=checkbox]");
+      if (sw && /^(turn|switch|enable|disable)/.test(verb)) { var want = !/off|disable/.test(low.split(" ").slice(0, 2).join(" ")); var isOn = sw.checked != null ? sw.checked : sw.getAttribute("aria-checked") === "true"; if (isOn === want) { reply(hit.label + " is already " + (want ? "on" : "off") + "."); return { done: true, what: "press" }; } }
+      close(); hit.el.click(); reply(hit.label + "."); return { done: true, what: "press" };
+    }
+    /* anything else is a question for Chat */
+    askChat(text); return { done: true, what: "ask" };
+  }
+
   function toast(t) {
     var e = el("div", "mdk-toast", esc(t)); D.documentElement.appendChild(e);
     setTimeout(function () { e.classList.add("out"); setTimeout(function () { e.remove(); }, 400); }, 1800);
@@ -1383,5 +1510,5 @@
   }
   if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", start); else start();
 
-  W.MeridianDeck = { open: open, tray: tray, close: close, back: back, card: cardSheet, branch: branchSheet, tree: knowledgeMap, pulse: pulseView, ask: askChat, go: goPage, why: whyFailed, crash: crashSheet, cardFromText: cardFromText, correctFromText: correctFromText, find: findCard, pages: pagesSheet, evidence: evidence, recorder: recorder, daily: daily, waiting: waiting, review: review, merged: mergedSheet, graph: graph, view: view, jobs: jobs, discover: discover };
+  W.MeridianDeck = { open: open, tray: tray, close: close, back: back, card: cardSheet, branch: branchSheet, tree: knowledgeMap, pulse: pulseView, ask: askChat, go: goPage, why: whyFailed, crash: crashSheet, command: command, cardFromText: cardFromText, correctFromText: correctFromText, find: findCard, pages: pagesSheet, evidence: evidence, recorder: recorder, daily: daily, waiting: waiting, review: review, merged: mergedSheet, graph: graph, view: view, jobs: jobs, discover: discover };
 })(window);
