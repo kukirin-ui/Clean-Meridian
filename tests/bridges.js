@@ -3,6 +3,8 @@
    A test can replace one answer: window.__mf.over["MeridianPhone.webGet"] = function (url) { return "..."; }
    The apps open straight into the app (2.5.0: no first-run screens). */
 (function () {
+  /* 3.0.10: Aurora greets on a first start; the tests open as someone she already met (assistanttest starts fresh: __auroraFresh) */
+  try { if (!window.__auroraFresh && !localStorage.getItem("meridian-aurora")) localStorage.setItem("meridian-aurora", JSON.stringify({ met: 1 })); } catch (e) { }
   var files = {};
   var dirs = {};
   var family = null;

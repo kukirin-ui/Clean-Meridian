@@ -485,7 +485,9 @@
       pinA.sort(function (x, y) { return pins.indexOf(x.label) - pins.indexOf(y.label); });
       var order = ["Pages of " + ME.name, "On this screen"];
       rest.sort(function (x, y) { return order.indexOf(x.sec) - order.indexOf(y.sec); });
-      return waitA.concat(pinA, rest, appsA.filter(function (a) { return pins.indexOf(a.label) < 0; }), voiceA);
+      /* 3.0.10: Aurora, the assistant, after what waits for you and your pins */
+      var aurA = W.MeridianAurora ? [{ label: "Talk to Aurora", sec: "Aurora", c: "#c77dff", go: true, sub: "Ask anything, or let her show you around", run: function () { close(); MeridianAurora.open(); } }] : [];
+      return waitA.concat(pinA, aurA, rest, appsA.filter(function (a) { return pins.indexOf(a.label) < 0; }), voiceA);
     }
     var sel = 0, shown = [];
     function paint() {
@@ -530,6 +532,7 @@
     });
     paint();
     if (W.matchMedia && W.matchMedia("(pointer:fine)").matches) setTimeout(function () { q.focus(); }, 60);
+    try { D.dispatchEvent(new Event("meridian-deck-open")); } catch (e) { }   /* Aurora's tour waits for this */
     return sh;
   }
 
@@ -819,6 +822,7 @@
      Everything you change goes through MeridianCards and counts at once, here and in every app with the pack. */
   function knowledgeMap(focusBranch) {
     var C = W.MeridianCards;
+    try { D.dispatchEvent(new Event("meridian-deck-tree")); } catch (e) { }
     if (!C || !cards().length) {
       /* the pack is in Meridian Core only; this app reads it from Core's mirror (Gaming does not search it) */
       var here = APP === "core" || APP === "gaming";
@@ -903,6 +907,7 @@
     paintFound(list, "");
     q.addEventListener("input", function () { paintFound(list, q.value); });
     list.onclick = function (e) { var r = e.target.closest("[data-c]"); if (r) cardSheet(r.getAttribute("data-c")); };
+    try { D.dispatchEvent(new Event("meridian-deck-find")); } catch (e) { }   /* Aurora's tour waits for this */
     return sh;   /* the keyboard comes when you tap the field, not by itself over the cards */
   }
   function askChat(q) {
@@ -991,7 +996,9 @@
     if (/^(bye|goodbye|good night|see you)$/.test(low)) return "Bye" + n + ".";
     return "";
   }
-  function reply(t) { toast(t); try { if (voiceOk()) MeridianVoice.say(t); } catch (e) { } }
+  /* 3.0.10: Aurora asks quietly: the words come back to her panel instead of a toast */
+  var quietOut = null;
+  function reply(t) { if (quietOut) { quietOut.push(t); return; } toast(t); try { if (voiceOk()) MeridianVoice.say(t); } catch (e) { } }
   /* the fields on this screen with the words that name them (their label, or the text just before them) */
   function fields() {
     var out = [];
@@ -1024,7 +1031,8 @@
     e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true }));
     return v;
   }
-  function command(raw) {
+  function command(raw, opt) {
+    if (opt && opt.quiet) { quietOut = []; try { var qr = command(raw, { noAsk: true }); qr.text = quietOut.join(" "); return qr; } finally { quietOut = null; } }
     var text = String(raw || "").replace(/^\s*(hey\s+|ok\s+)?aurora[\s,.:!]*/i, "").trim(), low = text.toLowerCase().replace(/[.!?]+$/, "");
     if (!low) { reply("Yes?"); return { done: true, what: "listen" }; }
     /* 3.0.10: small talk is hers to answer, on the phone (before, "hi" went to Chat as a question) */
@@ -1088,6 +1096,7 @@
       close(); hit.el.click(); reply(hit.label + "."); return { done: true, what: "press" };
     }
     /* anything else is a question for Chat */
+    if (opt && opt.noAsk) return { done: false, what: "ask" };
     askChat(text); return { done: true, what: "ask" };
   }
 
@@ -1387,7 +1396,7 @@
     var now = Date.now(); if (waitCache && now - waitAt < 15000) return waitCache;
     var st0 = dstate(), today = new Date(now).toDateString();
     var nc = 0; try { var seenC = crashSeen(); crashes().forEach(function (c) { if (c.at > seenC) nc++; }); } catch (e) { }
-    waitCache = { count: (st0.waiting || 0) + nc, merged: st0.day === today ? (st0.log || []).filter(function (x) { return !x.undone; }) : [] };
+    waitCache = { count: (st0.waiting || 0) + nc, pairs: st0.waiting || 0, merged: st0.day === today ? (st0.log || []).filter(function (x) { return !x.undone; }) : [] };
     waitAt = now; return waitCache;
   }
   function review() {
@@ -1638,7 +1647,7 @@
     if (h.id === heardId && h.final) { caption(""); return; }
     heardId = h.id; caption("");
     /* only what was said to her (her name, the sentence after it, push to talk): Core decides, the page obeys */
-    if (h.addressed && h.text && Date.now() - h.at < 8000) { try { command(h.text); } catch (e) { } }
+    if (h.addressed && h.text && Date.now() - h.at < 8000) { try { if (W.MeridianAurora) MeridianAurora.hear(h.text); else command(h.text); } catch (e) { } }
   }
   function start() {
     setInterval(leaseWatch, 20000);

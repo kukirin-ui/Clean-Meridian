@@ -1,0 +1,435 @@
+/* MERIDIAN_AURORA  meridian-aurora.js 3.0.10: Aurora, the assistant, in all five apps (the Deck loads this file).
+
+   She is not a script that reads out steps. She works from what is true on this phone, now:
+     memory      Core data "aurora/state": met, your name (auralis/name, shared with her voice), what she has shown and
+                 what was done, what she already told you (so nothing is said twice). Kept in Core, so all five apps share it.
+     the screen  which app and page you are on, the page's own title and words, the controls on it (the Deck's discover)
+     the state   setup, Health, look-alike cards, running work, the phone: read from Core each time, never assumed
+   What she does:
+     first meeting   she introduces herself, asks your name, offers to show you around or to let you explore alone
+     the tour        goals with a real check each: what is done is said and skipped; a goal shows its control on the
+                     screen (a ring that follows it) and is done when you did it, not when she finished talking
+     conversation    what she understands by herself (guide me, next, repeat, what is this, where am I, what now, I will
+                     go on alone, small talk, the Deck's commands, cards that answer a question); anything else goes to
+                     Chat's model when it runs on this phone, with the screen and the cards as its context. No model
+                     running: she says so plainly and says what she can do.
+     she speaks up   rarely, once per thing: look-alike cards to merge, something in Health that needs you, work you
+                     are benchmarking; never while you type, never twice in three minutes
+   Her words are shown in a panel that follows the screen; she also speaks them when her voice is on the phone.
+   MeridianAurora: open, close, hear(text) -> handled, say(text, chips), tour(), state() */
+(function (W) {
+  "use strict";
+  if (W.MeridianAurora) return;
+  var D = document, APP = String(W.MERIDIAN_APP || "core");
+  var NAMES = { core: "Core", chat: "Chat", gaming: "Gaming", parallel: "Parallel", nullcloud: "NullCloud" };
+  var PKG = { core: "com.meridian.core", chat: "com.meridian.chat", gaming: "com.meridian.shell.gaming", parallel: "com.meridian.parallel", nullcloud: "com.meridian.nullcloud" };
+  /* what each app is for, in one line (the apps' own documentation) */
+  var ABOUT = {
+    core: "Core is the hub: the family's shared knowledge, its health, my voice, and the helper that changes settings without root.",
+    chat: "Chat is AI on the phone: local models in Termux, or a provider you choose, with the family's cards behind every answer.",
+    gaming: "Gaming shows the CPU clusters and the GPU live, with clock profiles, the heat guard and memory release. Every value is read back from the phone.",
+    parallel: "Parallel is Termux with a co-pilot: one-tap plans, a console that fixes known errors, file tools and Meridian Doctor.",
+    nullcloud: "NullCloud reads a link or text you give it: a summary, the steps, or the answer to your question, kept for the whole family."
+  };
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function J(s) { try { return JSON.parse(String(s || "null")); } catch (e) { return null; } }
+  function data() { try { var d = W.MeridianData; return d && typeof d.get === "function" && String(d.available ? d.available() : "1") === "1" ? d : null; } catch (e) { return null; } }
+  function still() { try { var m = String((J(localStorage.getItem("m-prefs")) || {}).motion || ""); return /^(off|reduce)$/.test(m) || (W.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) { return false; } }
+
+  /* ---------------------------------------------------------------- memory (Core data, local when there is no Core) */
+  var KEY = "meridian-aurora";
+  function load() {
+    var d = data(), s = null;
+    try { s = d ? J(d.get("aurora", "state")) : null; } catch (e) { }
+    if (!s) s = J(localStorage.getItem(KEY));
+    s = s || {}; touring = !!s.tour; s.done = s.done || {}; s.shown = s.shown || {}; s.told = s.told || {};
+    return s;
+  }
+  var touring = false;
+  function save(s) {
+    s.at = Date.now(); touring = !!s.tour;
+    var v = JSON.stringify(s), d = data();
+    try { localStorage.setItem(KEY, v); } catch (e) { }
+    try { if (d && d.put) d.put("aurora", "state", v); } catch (e) { }
+  }
+  function name() { var d = data(); try { return String((d && d.get("auralis", "name")) || "").trim().slice(0, 40); } catch (e) { return ""; } }
+  function setName(n) {
+    n = String(n || "").trim().replace(/[.!?]+$/, "").slice(0, 40); n = n.charAt(0).toUpperCase() + n.slice(1);
+    var d = data(); try { if (d && d.put) d.put("auralis", "name", n); } catch (e) { }
+    return n;
+  }
+  function you(pre) { var n = name(); return n ? (pre || ", ") + n : ""; }
+
+  /* ---------------------------------------------------------------- the screen */
+  function shown(e) { if (!e || !e.getBoundingClientRect) return false; var r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && getComputedStyle(e).visibility !== "hidden"; }
+  function mine(e) { return e.closest && e.closest("#mau,#mdk-orb,.mdk-veil,.mdk-gv,#mau-ring"); }
+  function screen() {
+    var page = "", title = "", words = "";
+    /* the page: the nav or tab that is on now */
+    D.querySelectorAll('nav [aria-current],nav .on,[role=tab][aria-selected=true],[role=tablist] .on,[data-tab].on,[data-nav].on').forEach(function (e) { if (!page && !mine(e) && shown(e)) page = (e.getAttribute("aria-label") || e.textContent || "").replace(/\s+/g, " ").trim().slice(0, 40); });
+    /* its own words: the first visible heading and the first visible sentence under it */
+    var hs = D.querySelectorAll("h1,h2,h3,.sec,.title,[class*=title]");
+    for (var i = 0; i < hs.length && !title; i++) if (!mine(hs[i]) && shown(hs[i])) { var t = hs[i].textContent.replace(/\s+/g, " ").trim(); if (t.length > 2 && t.length < 60) title = t; }
+    var ps = D.querySelectorAll("p,.muted,small");
+    for (var j = 0; j < ps.length && !words; j++) if (!mine(ps[j]) && shown(ps[j])) { var w = ps[j].textContent.replace(/\s+/g, " ").trim(); if (w.length > 40) words = w.split(/(?<=[.!?])\s/)[0].slice(0, 220); }
+    var controls = []; try { controls = (W.MeridianDeck && MeridianDeck.discover ? MeridianDeck.discover() : []).map(function (a) { return a.label; }).slice(0, 30); } catch (e) { }
+    return { app: APP, page: page, title: title, words: words, controls: controls };
+  }
+  /* a control on the screen by its words (a button, a tab, a field) */
+  function control(re) {
+    var hit = null;
+    D.querySelectorAll('button,[role=button],[role=tab],a[href],[data-tab],[data-xopen],[data-nav],input,textarea').forEach(function (e) {
+      if (hit || mine(e) || !shown(e)) return;
+      var l = (e.getAttribute("aria-label") || e.getAttribute("placeholder") || e.textContent || "").replace(/\s+/g, " ").trim();
+      if (re.test(l)) hit = e;
+    });
+    return hit;
+  }
+
+  /* ---------------------------------------------------------------- what is true now (read each time) */
+  function setup() { try { var s = W.HubNative && HubNative.setup ? J(HubNative.setup("state", "{}")) : null; if (s) return s; } catch (e) { } var d = data(); return d ? J(d.get("setup", "state")) : null; }
+  function health() { var d = data(); try { return d ? J(d.get("health", "maint")) : null; } catch (e) { return null; } }
+  /* look-alike pairs only (the Deck's "waiting" count also has new crashes) */
+  function waitingCards() { try { return W.MeridianDeck && MeridianDeck.waiting ? (MeridianDeck.waiting().pairs || 0) : 0; } catch (e) { return 0; } }
+  /* a benchmark running: Gaming's own (its Abort button shows while it runs), or a family job that says so */
+  function benching() {
+    var ab = D.getElementById("benchabort"); if (ab && !ab.hidden && shown(ab)) return true;
+    return jobs().some(function (j) { return j.state === "running" && /bench/i.test((j.kind || "") + " " + (j.text || "")); });
+  }
+  function jobs() { try { return W.MeridianDeck && MeridianDeck.jobs ? MeridianDeck.jobs() : []; } catch (e) { return []; } }
+  function missingSetup(s) {
+    return ((s && s.steps) || []).filter(function (x) { return x.state !== "done" && x.state !== "optional"; });
+  }
+
+  /* ---------------------------------------------------------------- the panel and the ring */
+  var box = null, ring = null, ringOn = null, ringRaf = 0, chips = [], wait = null, busy = false, history = [];
+  var CSS = "#mau{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:2147482600;max-width:460px;margin:0 auto;"
+    + "border-radius:22px;padding:14px 14px 12px;color:#eef2f7;font:15px/1.45 system-ui,sans-serif;background:linear-gradient(180deg,rgba(28,22,46,.96),rgba(12,14,24,.96));"
+    + "border:1px solid rgba(199,125,255,.28);box-shadow:0 18px 50px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.04) inset;transform-origin:85% 100%;animation:mauin .28s ease-out}"
+    + "@keyframes mauin{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}"
+    + "#mau .mau-h{display:flex;align-items:center;gap:10px;margin-bottom:6px}#mau .mau-h b{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#d9b8ff;flex:1}"
+    + "#mau .mau-av{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#c77dff 40%,#5ab8ff 80%);box-shadow:0 0 14px rgba(199,125,255,.6)}"
+    + "#mau.talk .mau-av{animation:mauav 1.1s ease-in-out infinite}@keyframes mauav{50%{box-shadow:0 0 26px rgba(199,125,255,.95);transform:scale(1.08)}}"
+    + "#mau .mau-x{border:0;background:none;color:#9aa4b8;font-size:20px;line-height:1;padding:2px 6px}"
+    + "#mau .mau-t{white-space:pre-wrap;margin:2px 0 10px}#mau .mau-t small{display:block;opacity:.6;font-size:12px;margin-top:6px}"
+    + "#mau .mau-c{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}#mau .mau-c button{min-height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(199,125,255,.45);"
+    + "background:rgba(199,125,255,.12);color:#f1e6ff;font:inherit;font-size:14px}#mau .mau-c button.go{background:linear-gradient(135deg,#c77dff,#7a5cff);border-color:transparent;color:#fff;font-weight:600}"
+    + "#mau .mau-in{display:flex;gap:8px}#mau .mau-in input{flex:1;min-width:0;min-height:40px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.35);color:#eef2f7;font:inherit;padding:0 12px}"
+    + "#mau .mau-in button{min-width:40px;min-height:40px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#eef2f7;font:inherit}"
+    + "#mau.small .mau-in{display:none}#mau.small{padding:10px 12px 8px}#mau.small .mau-t{margin-bottom:6px}#mau.top{bottom:auto;top:calc(12px + env(safe-area-inset-top));transform-origin:50% 0}#mau-chip{position:fixed;right:14px;z-index:2147482600;min-height:34px;padding:0 14px 0 10px;border-radius:999px;border:1px solid rgba(199,125,255,.45);background:rgba(28,22,46,.94);color:#f1e6ff;font:600 13px system-ui,sans-serif;display:flex;align-items:center;gap:8px;box-shadow:0 8px 24px rgba(0,0,0,.45)}#mau-chip i{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#c77dff 45%,#5ab8ff 85%)}#mau-ring{position:fixed;z-index:2147482550;pointer-events:none;border-radius:14px;box-shadow:0 0 0 3px #c77dff,0 0 0 9999px rgba(4,5,12,.42),0 0 24px 6px rgba(199,125,255,.55);transition:all .25s ease}"
+    + "#mau-ring.pulse{animation:maur 1.6s ease-in-out infinite}@keyframes maur{50%{box-shadow:0 0 0 5px #c77dff,0 0 0 9999px rgba(4,5,12,.42),0 0 34px 10px rgba(199,125,255,.75)}}"
+    + "html[data-theme=light] #mau{background:linear-gradient(180deg,rgba(250,247,255,.98),rgba(240,242,250,.98));color:#161a26}html[data-theme=light] #mau .mau-in input{background:#fff;color:#161a26}";
+  function style() { if (D.getElementById("mau-css")) return; var s = D.createElement("style"); s.id = "mau-css"; s.textContent = CSS; D.head.appendChild(s); }
+  function panel() {
+    if (box) return box; style();
+    box = D.createElement("div"); box.id = "mau"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Aurora");
+    box.innerHTML = '<div class="mau-h"><i class="mau-av"></i><b>Aurora</b><button type="button" class="mau-x" aria-label="Close">×</button></div><div class="mau-t" aria-live="polite"></div><div class="mau-c"></div>'
+      + '<div class="mau-in"><input type="text" placeholder="Talk to me…" aria-label="Talk to Aurora" enterkeyhint="send"><button type="button" class="mau-mic" aria-label="Speak">🎙</button><button type="button" class="mau-go" aria-label="Send">➤</button></div>';
+    D.documentElement.appendChild(box);
+    box.querySelector(".mau-x").onclick = function () { close(); };
+    box.querySelector(".mau-c").onclick = function (e) { var b = e.target.closest("button[data-i]"); if (b) { var c = chips[+b.getAttribute("data-i")]; if (c) { if (c.say !== false) history.push({ r: "user", t: c.t }); c.run(); } } };
+    var inp = box.querySelector("input");
+    var send = function () { var v = inp.value.trim(); if (!v) return; inp.value = ""; hear(v, true); };
+    box.querySelector(".mau-go").onclick = send;
+    inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); send(); } });
+    box.querySelector(".mau-mic").onclick = function () {
+      try {
+        if (!W.MeridianVoice || !MeridianVoice.listen) return say("My ears are in Meridian Core: install it and I hear you in every app.");
+        MeridianVoice.listen(function (text, err) { if (text) hear(text, true); else if (err) say("I did not hear that. Hold the microphone and speak, or write to me."); });
+      } catch (e) { }
+    };
+    return box;
+  }
+  function close() { if (box) { box.remove(); box = null; } chip(false); spot(null); wait = null; }
+  /* you tap or scroll the page while she waits: she folds into a small chip above the orb, the page is yours; the chip
+     brings her back as she was. Not on the tour: there your tap is the step she asked for. */
+  var chipEl = null;
+  function chip(on) {
+    if (!on) { if (chipEl) { chipEl.remove(); chipEl = null; } if (box) box.style.visibility = ""; return; }
+    if (!box || chipEl) return;
+    box.style.visibility = "hidden";
+    chipEl = D.createElement("button"); chipEl.type = "button"; chipEl.id = "mau-chip"; chipEl.setAttribute("aria-label", "Aurora: back to what she said");
+    chipEl.innerHTML = "<i></i>Aurora"; chipEl.onclick = function () { chip(false); };
+    var o = D.getElementById("mdk-orb"), r = o && o.getBoundingClientRect();
+    chipEl.style.bottom = (r && r.height ? Math.round(innerHeight - r.top + 10) : 96) + "px";
+    D.documentElement.appendChild(chipEl);
+  }
+  function fold(e) { if (box && !touring && !wait && !chipEl && box.style.display !== "none" && !(e && e.target && e.target.closest && (mine(e.target) || e.target.closest("#mau-chip")))) chip(true); }
+  D.addEventListener("pointerdown", fold, true);
+  ["touchmove", "wheel"].forEach(function (ev) { D.addEventListener(ev, function (e) { fold(e); }, { passive: true, capture: true }); });   /* your scroll, not the page scrolling itself */
+  /* what she says: in the panel, with the replies she understands as buttons, and out loud when her voice is on the phone */
+  function say(text, cs, opt) {
+    opt = opt || {}; panel(); chip(false);
+    chips = cs || [];
+    box.querySelector(".mau-t").innerHTML = esc(text) + (opt.note ? "<small>" + esc(opt.note) + "</small>" : "");
+    box.querySelector(".mau-c").innerHTML = chips.map(function (c, i) { return '<button type="button" data-i="' + i + '"' + (c.go ? ' class="go"' : "") + ">" + esc(c.t) + "</button>"; }).join("");
+    box.querySelector(".mau-c").style.display = chips.length ? "" : "none";
+    history.push({ r: "aurora", t: text }); if (history.length > 12) history.splice(0, history.length - 12);
+    place();
+    if (opt.quiet !== true) speak(text);
+  }
+  /* over a Command deck sheet she moves to the top, so the sheet and her words are both seen */
+  function place() {
+    if (!box) return;
+    /* a deck sheet you opened yourself: she steps aside until it closes; on the tour she stays, small, at the top */
+    var top = !!D.querySelector(".mdk-veil"); box.classList.toggle("top", top); box.classList.toggle("small", top);
+    box.style.display = top && !touring ? "none" : "";
+    /* never over the orb: she sits just above it (the tour asks you to tap it) */
+    var o = D.getElementById("mdk-orb"), r = o && o.getBoundingClientRect();
+    box.style.bottom = !top && r && r.height ? Math.max(12, Math.round(innerHeight - r.top + 10)) + "px" : "";
+  }
+  setInterval(place, 500);
+  function speak(text) {
+    try {
+      if (!W.MeridianVoice || !MeridianVoice.ready || !MeridianVoice.ready()) return;
+      if (box) box.classList.add("talk"); MeridianVoice.say(text);
+      clearTimeout(speak.t); speak.t = setTimeout(function () { if (box) box.classList.remove("talk"); }, Math.min(15000, 900 + text.length * 60));
+    } catch (e) { }
+  }
+  /* the ring: follows a control on the screen (it scrolls, the sheet moves), without blocking the tap on it */
+  function spot(el) {
+    ringOn = el || null; cancelAnimationFrame(ringRaf);
+    if (!ringOn) { if (ring) { ring.remove(); ring = null; } return; }
+    if (!ring) { style(); ring = D.createElement("div"); ring.id = "mau-ring"; D.documentElement.appendChild(ring); }
+    ring.className = still() ? "" : "pulse";
+    try { el.scrollIntoView({ block: "center", behavior: still() ? "auto" : "smooth" }); } catch (e) { }
+    var follow = function () {
+      if (!ringOn || !ring) return;
+      if (!D.documentElement.contains(ringOn)) { spot(null); return; }
+      var r = ringOn.getBoundingClientRect(), p = 6;
+      ring.style.left = (r.left - p) + "px"; ring.style.top = (r.top - p) + "px"; ring.style.width = (r.width + 2 * p) + "px"; ring.style.height = (r.height + 2 * p) + "px";
+      ringRaf = requestAnimationFrame(follow);
+    };
+    follow();
+  }
+  function C(t, run, go) { return { t: t, run: run, go: !!go }; }
+
+  /* ---------------------------------------------------------------- the tour: goals with a real check each */
+  function core() { return APP === "core"; }
+  function openSettings() { var g = D.getElementById("gear"), p = D.getElementById("prefs"); if (g && p && !p.classList.contains("on")) g.click(); }
+  var GOALS = [
+    { id: "core.setup", app: "core",
+      done: function () { var s = setup(); return !!s && !missingSetup(s).length; },
+      run: function () {
+        var m = missingSetup(setup()), w = m.map(function (x) { return x.title.replace(/:.*$/, "").replace(/ \(optional\)$/, ""); });
+        openSettings(); var sb = D.getElementById("setupbox");
+        say("First, what Meridian needs on this phone. Still to do: " + w.join(", ") + ". Core does most of it by itself; where it needs you, it says what to tap.",
+          [C("Done, what's next?", function () { step(true); }, true), C("Why is it needed?", function () { say(m.map(function (x) { return x.title + ": " + x.why; }).join("\n"), [C("Okay", function () { step(); }, true)]); })]);
+        if (sb) setTimeout(function () { spot(sb); }, 400);
+      } },
+    { id: "core.orb", app: "*",
+      done: function (st) { return !!st.done["core.orb"]; },
+      run: function () {
+        say("This orb is in all five apps. Tap it: search everything on the screen, your cards, the other apps, and what is running right now. Hold it for running tasks.", [C("Show me something else", function () { mark("core.orb"); step(true); })]);
+        var o = D.getElementById("mdk-orb"); if (o) spot(o);
+        wait = { ev: "meridian-deck-open", then: function () { mark("core.orb"); spot(null); say("That is the Command deck. Each tile opens one place: Find a card and the Knowledge tree hold what the family knows.", [C("Next", function () { step(true); }, true)]); } };
+      } },
+    { id: "core.find", app: "*",
+      done: function (st) { return !!st.done["core.find"]; },
+      run: function () {
+        say("Everything Meridian knows is in cards. Open the orb and tap Find a card, then describe what you need in your own words, like you would ask a friend.", [C("Skip this", function () { mark("core.find"); step(true); })]);
+        var o = D.getElementById("mdk-orb"); if (o) spot(o);
+        wait = { ev: "meridian-deck-find", then: function () { mark("core.find"); spot(null); say("Write a few words, for example: phone gets hot when gaming. The best cards come first; tap one to read it, correct it or add a question.", [C("Next", function () { step(true); }, true)]); } };
+      } },
+    { id: "core.health", app: "core",
+      done: function (st) { return !!st.done["core.health"]; },
+      run: function () {
+        openSettings(); var h = health() || {};
+        say("Health is where everything that went wrong anywhere in Meridian shows up, in plain words, with Repair or Leave it. " + (h.summary ? "Right now: " + h.summary : ""),
+          [C("Next", function () { mark("core.health"); step(true); }, true)]);
+        setTimeout(function () { var l = D.getElementById("mline"); if (l) spot(l); }, 400);
+      } },
+    { id: "core.voice", app: "core",
+      done: function (st) { return !!st.done["core.voice"]; },
+      run: function () {
+        openSettings();
+        say("In the Voice studio you shape my voice, teach me how to say words, and set what I call you. Under Ears you see if I hear you.", [C("Next", function () { mark("core.voice"); step(true); }, true)]);
+        setTimeout(function () { var v = D.getElementById("vsopen"); if (v) spot(v); }, 400);
+      } },
+    { id: "apps", app: "*",
+      done: function (st) { return !!st.done.apps; },
+      run: function () {
+        var p = D.getElementById("prefs"); if (p) p.classList.remove("on"); spot(null);
+        var next = ["chat", "gaming", "parallel", "nullcloud"].filter(function (a) { return a !== APP && !load().shown["app." + a]; })[0];
+        if (!next) { mark("apps"); return finish(); }
+        say(ABOUT[next] + " Shall we open " + NAMES[next] + "? I continue there.", [C("Open " + NAMES[next], function () { var s = load(); s.tour = true; save(s); openApp(next); }, true), C("Later", function () { pause(); })]);
+      } }
+  ];
+  /* in an app other than Core: the app in one line, then its pages, each explained by its own words once you are there */
+  function appTour() {
+    var s = load();
+    if (!s.shown["app." + APP]) { s.shown["app." + APP] = Date.now(); save(s); return say(ABOUT[APP] + " Let me show you its pages.", [C("Show me", function () { appTour(); }, true), C("I'll look myself", function () { alone(); })]); }
+    var pages = []; try { pages = (MeridianDeck.discover() || []).filter(function (a) { return a.hint === "Go to"; }).map(function (a) { return a.label; }); } catch (e) { }
+    var todo = pages.filter(function (p) { return !s.shown[APP + ":" + p]; }).slice(0, 6);
+    if (!todo.length) { s.done["app." + APP] = Date.now(); save(s); return step(true); }
+    var pg = todo[0], el = control(new RegExp("^" + pg.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$", "i"));
+    say("Tap " + pg + ".", [C("Skip", function () { var s2 = load(); s2.shown[APP + ":" + pg] = Date.now(); save(s2); appTour(); })]);
+    if (el) { spot(el); el.addEventListener("click", function once() { el.removeEventListener("click", once); var s3 = load(); s3.shown[APP + ":" + pg] = Date.now(); save(s3); spot(null); setTimeout(function () { var sc = screen(); say((sc.title ? sc.title + ". " : "") + (sc.words || "Here is " + pg + "."), [C("Next", function () { appTour(); }, true), C("What can I do here?", function () { explain(); })]); }, 700); }); }
+  }
+  function mark(id) { var s = load(); s.done[id] = Date.now(); save(s); }
+  function openApp(a) {
+    try { if (W.MeridianPhone && MeridianPhone.openApp) { MeridianPhone.openApp(PKG[a]); return; } } catch (e) { }
+    try { if (W.HubNative && HubNative.launch && String(HubNative.launch(a)) === "true") return; } catch (e) { }
+    say(NAMES[a] + " is not installed yet. Install it from the release and open it once: it joins the family by itself.");
+  }
+  /* the next goal that is not done and belongs here; done ones are said in one line and skipped */
+  function step(fromUser) {
+    wait = null; spot(null);
+    var s = load(); s.tour = true; save(s);
+    if (!core()) return appTour();
+    for (var i = 0; i < GOALS.length; i++) {
+      var g = GOALS[i]; if (g.app !== "*" && g.app !== APP) continue;
+      if (g.done(s)) continue;
+      s.shown[g.id] = Date.now(); save(s); return g.run();
+    }
+    finish();
+  }
+  function finish() { var s = load(); s.tour = false; save(s); spot(null); say("That is the tour" + you() + ". I stay here: say my name or tap the orb's Talk to Aurora whenever you want something, and I'll speak up when something needs you.", [C("Thanks", function () { close(); }, true)]); }
+  function pause() { var s = load(); s.tour = false; save(s); spot(null); say("Okay. Say \"Aurora, show me around\" whenever you like; I continue where we stopped.", [C("Close", function () { close(); })]); }
+  function alone() { var s = load(); s.tour = false; save(s); spot(null); say("No problem" + you() + ". If you need anything, I'm here.", [C("Close", function () { close(); })]); }
+
+  /* ---------------------------------------------------------------- conversation */
+  function explain() {
+    var sc = screen();
+    var t = "You are in " + NAMES[APP] + (sc.page ? ", on " + sc.page : "") + ". " + (sc.title ? sc.title + ": " : "") + (sc.words || ABOUT[APP]);
+    say(t, sc.controls.length ? [C("What should I do first?", function () { suggest(); }, true)] : []);
+  }
+  /* what to do next: what is not done yet, here first */
+  function suggest() {
+    var s = load(), m = core() ? missingSetup(setup()) : [], h = health() || {}, wc = waitingCards();
+    if (m.length) return say("Finish the setup first: " + m[0].title + ". " + m[0].why, [C("Show me", function () { step(true); }, true)]);
+    if (h.needYou) return say("Health has something that needs you: " + ((h.items || [])[0] || {}).title, [C("Show me", function () { showHealth(); }, true)]);
+    if (wc) return say(wc + (wc === 1 ? " pair" : " pairs") + " of look-alike cards wait for a look. Merging them keeps the knowledge clean.", [C("Show me", function () { try { MeridianDeck.review(); } catch (e) { } close(); }, true)]);
+    var next = GOALS.filter(function (g) { return (g.app === "*" || g.app === APP) && !g.done(s); })[0];
+    if (next) return say("Next I'd show you " + ({ "core.orb": "the orb", "core.find": "how to find a card", "core.health": "Health", "core.voice": "the Voice studio", apps: "the other apps", "core.setup": "the setup" }[next.id] || "the next part") + ".", [C("Go", function () { step(true); }, true)]);
+    say("Everything is set up and you have seen the main parts. Ask me anything, or tell me what you want to do.");
+  }
+  function showHealth() {
+    if (core()) { openSettings(); setTimeout(function () { var l = D.getElementById("mline"); if (l) spot(l); }, 400); say("Here: each item says what happened and what Repair does.", [C("Okay", function () { spot(null); close(); }, true)]); }
+    else { say("Health is in Core. Shall I open it?", [C("Open Core", function () { openApp("core"); }, true)]); }
+  }
+  var RX = {
+    yes: /^(yes|yeah|yep|sure|ok|okay|go|let'?s go|please|of course)$/,
+    guide: /^(guide me|show me( around)?|i don'?t know|no idea|help me|where do i start|start|lead me|teach me|continue( the tour)?|let'?s continue|give me a tour|tour)\b/,
+    next: /^(next|go on|continue|done|i did it|got it|and now|what'?s next)\b/,
+    repeat: /^(repeat|again|say (it|that) again|what did you say)\b/,
+    later: /^(no|not now|later|maybe later|stop the tour|pause)\b/,
+    alone: /\b(alone|on my own|by myself|myself|i'?m (fine|good|okay)( thanks)?|thanks?,? i'?ll (go on|continue)|i got it from here)\b/,
+    what: /\b(what is this|what'?s this|where am i|what am i looking at|what does this (page|screen) do|explain( this)?)\b/,
+    first: /\b(what (should|can) i do( first| now)?|what now|what next|where (should|do) i (start|begin)|what would you suggest)\b/,
+    ok: /\b(is everything ok(ay)?|all good)\b/
+  };
+  /* what you say or write to her; true when she took it */
+  function hear(raw, typed) {
+    var text = String(raw || "").replace(/^\s*(hey\s+|ok\s+)?aurora[\s,.:!]*/i, "").trim(), low = text.toLowerCase().replace(/[.!?]+$/, "");
+    if (typed) history.push({ r: "user", t: text });
+    var s = load();
+    /* her name only: she listens */
+    if (!low) { say("Yes" + you() + "?", [C("Show me around", function () { step(true); }, true), C("What should I do?", function () { suggest(); })]); return true; }
+    /* your name, when she asked for it */
+    if (s.asking === "name") {
+      var m = low.match(/^(my name is|i'?m|i am|call me|it'?s|name'?s)\s+(.+)$/), n = setName(m ? text.slice(text.length - m[2].length) : text.split(/\s+/).slice(0, 3).join(" "));
+      s.asking = ""; s.met = Date.now(); save(s);
+      say("Nice to meet you, " + n + ". Would you like me to show you around, or would you rather explore on your own? Either way, I'm here.", [C("Show me around", function () { step(true); }, true), C("I'll explore myself", function () { alone(); })]);
+      return true;
+    }
+    if (/\b(call me|my name is)\s+\S/.test(low)) { var nn = setName(text.replace(/^.*?\b(call me|my name is)\s+/i, "")); say("Okay, " + nn + "."); return true; }
+    if (RX.alone.test(low)) { alone(); return true; }
+    if (RX.yes.test(low)) { var g = chips.filter(function (c) { return c.go; })[0]; if (g) { g.run(); return true; } }
+    if (RX.later.test(low) && (s.tour || wait)) { pause(); return true; }
+    if (RX.repeat.test(low)) { var last = history.filter(function (x) { return x.r === "aurora"; }).pop(); if (last) say(last.t, chips); return true; }
+    if (RX.what.test(low)) { explain(); return true; }
+    if (RX.first.test(low)) { suggest(); return true; }
+    if (RX.ok.test(low)) { var hh = health() || {}; say(hh.needYou ? "Not quite: " + hh.summary : "Yes, all good" + you() + ". Nothing needs you right now."); return true; }
+    if (RX.next.test(low) && (s.tour || wait)) { step(true); return true; }
+    if (RX.guide.test(low)) { say("Don't worry, it's less complicated than it looks. Let's go step by step."); setTimeout(function () { step(true); }, 1200); return true; }
+    /* the Deck's commands (open an app or a page, find a card, the phone, small talk) */
+    try { if (W.MeridianDeck && MeridianDeck.command) { var r = MeridianDeck.command(text, { quiet: true }); if (r && r.what !== "ask") { if (r.text) say(r.text); else if (r.done) close(); return true; } } } catch (e) { }
+    answer(text);
+    return true;
+  }
+  /* a question: a card that answers it, and Chat's model when it runs here (with the screen and the cards); otherwise said plainly */
+  function answer(q) {
+    var hit = null;
+    try { var hs = W.MeridianKnowledge ? MeridianKnowledge.search(q) : []; if (hs.length && hs[0].score > 6) hit = hs[0]; } catch (e) { }
+    var cardLine = "";
+    if (hit) { var c = hit.card, am = String(c.body || "").match(/Answer:\s*([^\n]+)/), a = (am ? am[1] : "") || c.problem || ""; cardLine = (c.title || "") + (a ? ": " + String(a).split(/(?<=[.!?])\s/)[0] : ""); }
+    say("Let me think…", [], { quiet: true });
+    model(q, hit, function (txt, why) {
+      if (txt) return say(txt, hit ? [C("Open the card", function () { try { MeridianDeck.card(hit.card.id); } catch (e) { } }, false)] : []);
+      if (hit) return say("From the family's cards: " + cardLine, [C("Open the card", function () { try { MeridianDeck.card(hit.card.id); } catch (e) { } }, true)], { note: why || "" });
+      say("I can't answer that on my own: open questions need Chat's model running on this phone" + (why ? " (" + why + ")" : "") + ". Without it I can show you around, open apps and pages, find cards and tell you how the phone is.",
+        [C("Show me around", function () { step(true); }), C("What should I do?", function () { suggest(); })]);
+    });
+  }
+  /* Chat's model, through Core (the same port and ModelGate as every app): the screen, what is done and the best card go with it */
+  function model(q, hit, done) {
+    var M = W.MeridianWork; if (!M || !M.start || String(M.available ? M.available() : "1") !== "1") return done(null, "no Core here");
+    var sc = screen(), s = load();
+    var sys = "You are Aurora, the assistant of Meridian Family, five Android apps on this phone (Core, Chat, Gaming, Parallel, NullCloud). "
+      + "Answer in two or three short sentences, plainly, in the language of the question. Say what to tap when it helps. Never invent features. "
+      + "Screen now: " + NAMES[APP] + (sc.page ? " > " + sc.page : "") + (sc.title ? "; title: " + sc.title : "") + (sc.words ? "; it says: " + sc.words : "") + ". "
+      + "Controls on screen: " + sc.controls.slice(0, 15).join(", ") + ". " + (name() ? "The user's name is " + name() + ". " : "")
+      + (hit ? "A card from the family's knowledge that may answer it: " + hit.card.title + ". " + String(hit.card.body || "").slice(0, 900) : "");
+    var msgs = [{ role: "system", content: sys }].concat(history.slice(-6).map(function (h) { return { role: h.r === "aurora" ? "assistant" : "user", content: h.t }; }));
+    if (!msgs.length || msgs[msgs.length - 1].content !== q) msgs.push({ role: "user", content: q });
+    var id = "aurora-" + Date.now();
+    try { M.start("http", id, JSON.stringify({ url: "http://127.0.0.1:8080/v1/chat/completions", body: JSON.stringify({ messages: msgs, max_tokens: 220, temperature: 0.4, stream: false }), headers: "{\"Content-Type\":\"application/json\"}" })); }
+    catch (e) { return done(null, "Core did not take it"); }
+    var t0 = Date.now(), d = data();
+    var iv = setInterval(function () {
+      var env = null; try { env = d ? J(d.get("port.tlm.work." + APP, id)) : null; } catch (e) { }
+      var r = env && env.data;
+      if (r && r.state && r.state !== "running") {
+        clearInterval(iv);
+        if (r.state !== "done") return done(null, /refused|connect|Failed to connect|ECONNREFUSED/i.test(r.err || "") ? "Chat's model is not running" : String(r.err || r.state).slice(0, 80));
+        var o = J(r.text), txt = o && o.choices && o.choices[0] && o.choices[0].message ? String(o.choices[0].message.content || "") : "";
+        txt = txt.replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+        return done(txt || null, txt ? "" : "the model gave no answer");
+      }
+      if (Date.now() - t0 > 60000) { clearInterval(iv); done(null, "Chat's model is busy"); }
+    }, 700);
+  }
+
+  /* ---------------------------------------------------------------- she speaks up: rarely, once per thing */
+  function typing() { var a = D.activeElement; return a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && !mine(a); }
+  function notice() {
+    if (D.hidden || box || typing()) return;
+    var s = load(); if (!s.met) return;
+    var now = Date.now(); if (now - (s.lastNotice || 0) < 3 * 60000) return;
+    var tell = function (key, text, cs) { if (s.told[key] && now - s.told[key] < 6 * 3600000) return false; s.told[key] = now; s.lastNotice = now; save(s); say(text, cs); return true; };
+    var wc = waitingCards();
+    if (wc && tell("merge:" + wc, (name() ? name() + ", " : "") + wc + (wc === 1 ? " pair" : " pairs") + " of look-alike cards could be merged. Want to go through them with me?", [C("Show me", function () { try { MeridianDeck.review(); } catch (e) { } close(); }, true), C("Later", function () { close(); })])) return;
+    var h = health(); if (h && h.needYou && (h.items || [])[0] && tell("health:" + h.items[0].id, "Is everything okay? Health has something that needs you: " + h.items[0].title, [C("Show me", function () { showHealth(); }, true), C("Later", function () { close(); })])) return;
+    if (benching() && tell("bench:" + Math.floor(now / 3600000), "You're running a benchmark. Want me to watch the temperature and tell you when the phone starts to get hot?", [C("Yes, watch it", function () { watchHeat(); }, true), C("No thanks", function () { close(); })])) return;
+  }
+  function watchHeat() {
+    say("I'm watching. I'll tell you if it gets hot.", [C("Stop watching", function () { clearInterval(watchHeat.t); close(); })]);
+    clearInterval(watchHeat.t); var told = false;
+    watchHeat.t = setInterval(function () {
+      var ph = null; try { ph = W.MeridianPulse ? MeridianPulse.phone() : null; } catch (e) { }
+      if (ph && ph.temp >= 45 && !told) { told = true; say("The phone is at " + Math.round(ph.temp) + " degrees now: from here it slows itself down. Heat Guard in Gaming can cap the load.", [C("Okay", function () { close(); }, true)]); }
+      if (!benching()) { clearInterval(watchHeat.t); if (!told) say("The benchmark finished and the phone stayed cool.", [C("Good", function () { close(); }, true)]); }
+    }, 10000);
+  }
+
+  /* ---------------------------------------------------------------- the first meeting */
+  function meet() {
+    var s = load(); if (s.met) { if (s.tour && !core()) setTimeout(appTour, 1500); return; }
+    var n = name();
+    if (n) { s.met = Date.now(); save(s); return say("Hi " + n + ", I'm Aurora, Meridian's assistant. Shall I show you around, or would you rather explore on your own?", [C("Show me around", function () { step(true); }, true), C("I'll explore myself", function () { alone(); })]); }
+    s.asking = "name"; save(s);
+    say("Hi, I'm Aurora. I live in Meridian Core and help you with all five apps, on this phone, with the internet off if you like. What should I call you?", [C("Skip", function () { var s2 = load(); s2.asking = ""; s2.met = Date.now(); save(s2); say("Okay. Shall I show you around, or would you rather explore on your own?", [C("Show me around", function () { step(true); }, true), C("I'll explore myself", function () { alone(); })]); })]);
+    setTimeout(function () { var i = box && box.querySelector("input"); if (i) i.placeholder = "Your name"; }, 0);
+  }
+
+  /* the Deck tells her what you opened (the tour waits for that, not for her own words) */
+  ["meridian-deck-open", "meridian-deck-find", "meridian-deck-tree"].forEach(function (ev) {
+    D.addEventListener(ev, function () { if (wait && (wait.ev === ev || (wait.ev === "meridian-deck-find" && ev === "meridian-deck-tree"))) { var w = wait; wait = null; setTimeout(w.then, 600); } });
+  });
+  function start() { setTimeout(meet, core() ? 2500 : 1800); setInterval(notice, 20000); }
+  if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", start); else start();
+
+  W.MeridianAurora = { open: function () { var s = load(); if (!s.met) return meet(); say("Yes" + you() + "? Ask me anything, or tell me what you want to do.", [C("What should I do?", function () { suggest(); }, true), C("What is this screen?", function () { explain(); }), C("Show me around", function () { step(true); })]); },
+    close: close, hear: hear, say: say, tour: function () { step(true); }, state: load, screen: screen, check: notice };
+})(window);

@@ -1,0 +1,103 @@
+/* Aurora, the assistant (3.0.10), in a real app page (Chat): the first meeting asks your name and keeps it in Core, she does
+   not introduce herself twice, "I'll continue alone" gets "No problem … I'm here", she says what is on the screen, a question
+   goes to Chat's model with the screen as its context, and without a model she says so plainly. She speaks up once per thing,
+   never while you type. The Command deck has "Talk to Aurora".
+   node tests/assistanttest.js */
+const path = require("path");
+const { chromium } = require("playwright");
+const { launchOpts } = require("./chrome");
+const ROOT = path.resolve(__dirname, "..");
+let fails = 0;
+const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x && !c ? "  | " + String(x).slice(0, 260) : "")); if (!c) fails++; };
+
+(async () => {
+  const b = await chromium.launch(launchOpts({ args: ["--allow-file-access-from-files"] }));
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const errs = [];
+  const store = {};
+  await ctx.exposeFunction("__keep", (k, v) => { store[k] = v; });
+  const open = async (model) => {
+    const p = await ctx.newPage(); p.on("pageerror", e => errs.push(String(e)));
+    await p.addInitScript(() => { window.__auroraFresh = true; });
+    await p.addInitScript({ path: path.join(__dirname, "bridges.js") });
+    await p.addInitScript(([seed, model]) => {
+      const st = Object.assign({}, seed);
+      window.__sent = [];
+      window.MeridianData = { available: () => "1", get: (n, k) => st[n + "/" + k] || "", put: (n, k, v) => { st[n + "/" + k] = v; window.__keep(n + "/" + k, v); return "ok"; },
+        list: () => "{}", since: () => JSON.stringify({ rows: [], next: "", more: false }), del: () => "ok", send: () => "" };
+      /* Core's work service: the model answers (or nobody listens on 8080) a moment later, on port tlm.work.chat */
+      window.MeridianWork = { available: () => "1", app: () => "chat", lease: () => "ok", cancel: () => "ok",
+        start: (kind, id, json) => { window.__sent.push(JSON.parse(json)); setTimeout(() => {
+          const d = model ? { state: "done", kind: "http", text: JSON.stringify({ choices: [{ message: { content: "<think>x</think>Open Models and tap Download next to a small model." } }] }) }
+                          : { state: "error", kind: "http", text: "", err: "Failed to connect to /127.0.0.1:8080" };
+          st["port.tlm.work.chat/" + id] = JSON.stringify({ seq: 1, at: Date.now(), from: "core", data: d }); }, 300); return "ok"; } };
+    }, [store, model]);
+    await p.goto("file://" + path.join(ROOT, "out/assets/www/index.html"));
+    return p;
+  };
+  const text = p => p.evaluate(() => { const t = document.querySelector("#mau .mau-t"); return t ? t.textContent : ""; });
+  const type = async (p, s) => { await p.fill("#mau .mau-in input", s); await p.press("#mau .mau-in input", "Enter"); await p.waitForTimeout(200); };
+
+  let p = await open(true); await p.waitForTimeout(2600);
+  ok(/I'm Aurora/.test(await text(p)) && /What should I call you\?/.test(await text(p)), "the first meeting: she introduces herself and asks your name", await text(p));
+  await type(p, "my name is Alen");
+  ok(store["auralis/name"] === "Alen", "your name is kept in Core (the same name her voice uses)", store["auralis/name"]);
+  ok(/Nice to meet you, Alen\./.test(await text(p)) && /show you around/.test(await text(p)), "she greets you by name and offers the tour", await text(p));
+  await type(p, "okay thanks, I'll continue alone");
+  ok(/^No problem, Alen\. If you need anything, I'm here\.$/.test(await text(p)), "\"I'll continue alone\": no problem, I'm here", await text(p));
+  await p.evaluate(() => MeridianAurora.open()); await p.mouse.click(30, 120); await p.waitForTimeout(150);
+  ok(await p.evaluate(() => !!document.querySelector("#mau-chip") && getComputedStyle(document.querySelector("#mau")).visibility === "hidden"), "a tap on the page folds her into a small chip: the page is yours");
+  await p.click("#mau-chip");
+  ok(await p.evaluate(() => !document.querySelector("#mau-chip") && getComputedStyle(document.querySelector("#mau")).visibility !== "hidden"), "the chip brings her back as she was");
+  await p.evaluate(() => MeridianAurora.close()); await p.close();
+
+  p = await open(true); await p.waitForTimeout(2600);
+  ok(!(await p.evaluate(() => !!document.querySelector("#mau"))), "met once: she does not introduce herself again");
+  await p.evaluate(() => MeridianAurora.open());
+  ok(/^Yes, Alen\?/.test(await text(p)), "opened: \"Yes, Alen?\"", await text(p));
+  await type(p, "what is this?");
+  ok(/^You are in Chat/.test(await text(p)), "\"what is this\": what is on the screen, in the app's own words", await text(p));
+  await type(p, "how do I get a model on the phone?");
+  await p.waitForTimeout(1600);
+  const sent = await p.evaluate(() => window.__sent.pop());
+  const body = sent && JSON.parse(sent.body || "{}");
+  ok(sent && /127\.0\.0\.1:8080/.test(sent.url) && body.messages && /Screen now: Chat/.test(body.messages[0].content) && /user's name is Alen/.test(body.messages[0].content), "a question goes to Chat's model through Core, with the screen and your name", sent && sent.url);
+  ok(/^Open Models and tap Download/.test(await text(p)), "the model's answer is hers (its thinking left out)", await text(p));
+  await type(p, "yes"); await p.waitForTimeout(1600);
+  ok(!/Let me think|show you around/.test(await text(p)), "a bare yes with nothing offered does not restart the tour, nor stays thinking", await text(p));
+  ok(await p.evaluate(() => { MeridianAurora.close(); MeridianDeck.open(); return [...document.querySelectorAll(".mdk-row")].some(t => /Talk to Aurora/.test(t.textContent)); }), "the Command deck has Talk to Aurora");
+  await p.evaluate(() => MeridianDeck.close()); await p.close();
+
+  p = await open(false); await p.waitForTimeout(2600);
+  await p.evaluate(() => MeridianAurora.open()); await type(p, "how do I get a model on the phone?"); await p.waitForTimeout(1600);
+  ok(/Chat's model is not running/.test(await text(p)), "no model running: she says so plainly, and what she can do", await text(p));
+  await p.evaluate(() => MeridianAurora.close());
+  /* she speaks up once per thing, never while you type */
+  await p.evaluate(() => { MeridianData.put("health", "maint", JSON.stringify({ needYou: 1, summary: "1 needs you", items: [{ id: "termuxperm", title: "Termux does not let Meridian run commands" }] })); });
+  await p.evaluate(() => { const i = document.createElement("input"); i.id = "__t"; document.body.appendChild(i); i.focus(); MeridianAurora.check(); });
+  ok(!(await p.evaluate(() => !!document.querySelector("#mau"))), "not while you type");
+  await p.evaluate(() => { document.getElementById("__t").remove(); MeridianAurora.check(); });
+  ok(/Is everything okay\? Health has something that needs you: Termux/.test(await text(p)), "Health needs you: she asks if everything is okay and says what", await text(p));
+  await p.evaluate(() => { MeridianAurora.close(); const s = MeridianAurora.state(); s.lastNotice = 0; MeridianData.put("aurora", "state", JSON.stringify(s)); MeridianAurora.check(); });
+  ok(!(await p.evaluate(() => !!document.querySelector("#mau"))), "and she does not say the same thing twice");
+  await p.close();
+
+  /* the tour in Core: what is not done yet comes first, with its place shown on the screen; it moves on when you did it */
+  p = await ctx.newPage(); p.on("pageerror", e => errs.push(String(e)));
+  await p.addInitScript({ path: path.join(__dirname, "bridges.js") });
+  await p.addInitScript(() => { const st = { "auralis/name": "Alen", "aurora/state": JSON.stringify({ met: 1 }), "setup/state": JSON.stringify({ steps: [{ id: "termux", title: "Termux: commands", why: "Meridian runs its tools in Termux.", state: "needs" }, { id: "translator", title: "The Croatian translator (optional)", why: "", state: "optional" }] }) };
+    window.MeridianData = { available: () => "1", get: (n, k) => st[n + "/" + k] || "", put: (n, k, v) => { st[n + "/" + k] = v; return "ok"; }, list: () => "{}", since: () => JSON.stringify({ rows: [] }), del: () => "ok", send: () => "" }; window.__st = st; });
+  await p.goto("file://" + path.join(ROOT, "out/assets/hub/index.html")); await p.waitForTimeout(3000);
+  await p.evaluate(() => { if (window.HubNative) HubNative.setup = undefined; MeridianAurora.tour(); }); await p.waitForTimeout(600);
+  ok(/Still to do: Termux\./.test(await text(p)) && await p.evaluate(() => !!document.querySelector("#mau-ring")), "Core's tour starts with what is not done (an optional step is not counted), its place ringed", await text(p));
+  await p.evaluate(() => { __st["setup/state"] = JSON.stringify({ steps: [{ id: "termux", state: "done", title: "T" }] }); MeridianAurora.hear("next"); }); await p.waitForTimeout(500);
+  ok(/This orb is in all five apps/.test(await text(p)), "done is skipped: next the orb", await text(p));
+  await p.evaluate(() => MeridianDeck.open()); await p.waitForTimeout(900);
+  ok(/That is the Command deck/.test(await text(p)), "it moves on when you opened the deck, not when she stopped talking", await text(p));
+  ok(await p.evaluate(() => { const m = document.querySelector("#mau"); return m.classList.contains("top") && m.getBoundingClientRect().top < 60; }), "over the open deck her words move to the top, both are seen");
+  await p.close();
+
+  ok(!errs.length, "no page errors", errs.join(" | "));
+  await b.close();
+  console.log(fails ? fails + " failed" : "all ok"); process.exit(fails ? 1 : 0);
+})();
