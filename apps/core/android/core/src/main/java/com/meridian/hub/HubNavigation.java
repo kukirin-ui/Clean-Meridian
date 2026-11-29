@@ -1,5 +1,11 @@
 package com.meridian.hub;
 
+import android.app.Activity;
+import android.graphics.Color;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import java.io.ByteArrayInputStream;
@@ -8,8 +14,13 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import com.meridian.port.NavGuard;
 
-/** Core uses the family's canonical URL policy without exposing HubNative to remote pages. */
+/** Core uses the family's canonical URL policy and owns a renderer recovery boundary. */
 public final class HubNavigation extends WebViewClient {
+    private static final long RECOVERY_WINDOW_MS = 120_000L;
+    private static final int MAX_AUTOMATIC_RECOVERIES = 2;
+    private static long lastRendererFailureAt = 0L;
+    private static int rendererFailuresInWindow = 0;
+
     private static WebResourceResponse refused() {
         return new WebResourceResponse("text/plain", "UTF-8", new ByteArrayInputStream(new byte[0]));
     }
@@ -18,7 +29,6 @@ public final class HubNavigation extends WebViewClient {
     public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
         if (request == null) return refused();
         if (request.isForMainFrame()) return null;
-        // isForMainFrame=false also describes the main page's JS/images: do not block those asset resources.
         Map<String, String> headers = request.getRequestHeaders();
         if (headers != null) for (Map.Entry<String, String> header : headers.entrySet()) {
             if ("Sec-Fetch-Dest".equalsIgnoreCase(header.getKey())) {
@@ -32,32 +42,96 @@ public final class HubNavigation extends WebViewClient {
         return NavGuard.decide(url) == NavGuard.ALLOW_IN_WEBVIEW ? null : refused();
     }
 
-    /* 3.0.00: the page stopped (its renderer). Without this Android ends Core with it. Recorded (Crash); a dead WebView
-       cannot load again (Android's rule), so the screen starts over with a new one, up to twice per run */
-    private static int reopened;
+    /** Renderer termination is distinct from a Java Activity crash. A dead WebView must never be reused. */
     @Override
-    public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
+    public boolean onRenderProcessGone(final WebView view, final android.webkit.RenderProcessGoneDetail detail) {
         com.meridian.port.Crash.pageGone(view, detail);
-        if (reopened < 2 && view != null && view.getContext() instanceof android.app.Activity) {
-            reopened++;
-            final android.app.Activity a = (android.app.Activity) view.getContext();
-            try { ((android.view.ViewGroup) view.getParent()).removeView(view); } catch (Throwable t) { }
-            try { view.destroy(); } catch (Throwable t) { }
-            a.runOnUiThread(new Runnable() { public void run() { try { a.recreate(); } catch (Throwable t) { } } });
+        final Activity activity = view != null && view.getContext() instanceof Activity
+                ? (Activity) view.getContext() : null;
+        if (activity == null) return true;
+
+        final long now = System.currentTimeMillis();
+        synchronized (HubNavigation.class) {
+            if (lastRendererFailureAt == 0L || now - lastRendererFailureAt > RECOVERY_WINDOW_MS) {
+                rendererFailuresInWindow = 0;
+            }
+            lastRendererFailureAt = now;
+            rendererFailuresInWindow++;
         }
+
+        // Always detach and destroy the renderer-dead instance before any recovery path.
+        try {
+            ViewGroup parent = view.getParent() instanceof ViewGroup ? (ViewGroup) view.getParent() : null;
+            if (parent != null) parent.removeView(view);
+        } catch (Throwable ignored) { }
+        try { view.destroy(); } catch (Throwable ignored) { }
+
+        final boolean autoRecover;
+        synchronized (HubNavigation.class) {
+            autoRecover = rendererFailuresInWindow <= MAX_AUTOMATIC_RECOVERIES;
+        }
+        activity.runOnUiThread(new Runnable() {
+            @Override public void run() {
+                if (autoRecover) {
+                    try { activity.recreate(); } catch (Throwable t) { showFallback(activity); }
+                } else {
+                    showFallback(activity);
+                }
+            }
+        });
         return true;
+    }
+
+    /** Native-only escape hatch: usable even when the WebView renderer is unavailable. */
+    private static void showFallback(final Activity activity) {
+        try {
+            LinearLayout root = new LinearLayout(activity);
+            root.setOrientation(LinearLayout.VERTICAL);
+            root.setGravity(android.view.Gravity.CENTER);
+            root.setPadding(36, 36, 36, 36);
+            root.setBackgroundColor(Color.rgb(7, 9, 16));
+
+            TextView title = new TextView(activity);
+            title.setText("CORE SAFE MODE");
+            title.setTextColor(Color.WHITE);
+            title.setTextSize(20f);
+            title.setPadding(0, 0, 0, 18);
+            root.addView(title);
+
+            TextView message = new TextView(activity);
+            message.setText("Core's WebView renderer stopped repeatedly. The native app is still alive. Automatic reloads are paused to prevent a crash loop.");
+            message.setTextColor(Color.rgb(205, 212, 225));
+            message.setTextSize(15f);
+            message.setPadding(0, 0, 0, 24);
+            root.addView(message);
+
+            Button retry = new Button(activity);
+            retry.setText("Retry Core once");
+            retry.setOnClickListener(v -> {
+                synchronized (HubNavigation.class) {
+                    rendererFailuresInWindow = 0;
+                    lastRendererFailureAt = 0L;
+                }
+                try { activity.recreate(); } catch (Throwable ignored) { }
+            });
+            root.addView(retry);
+
+            Button close = new Button(activity);
+            close.setText("Close Core");
+            close.setOnClickListener(v -> activity.finish());
+            root.addView(close);
+            activity.setContentView(root);
+        } catch (Throwable ignored) { }
     }
 
     @Override
     public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-        // No subframe navigation is trusted, including local asset frames.
         if (request == null || !request.isForMainFrame()) return true;
         return NavGuard.override(view, request);
     }
 
     @Override
     public boolean shouldOverrideUrlLoading(WebView view, String url) {
-        // This legacy callback has no frame/gesture evidence. Never launch another app from it.
         return NavGuard.decide(url) != NavGuard.ALLOW_IN_WEBVIEW;
     }
 }

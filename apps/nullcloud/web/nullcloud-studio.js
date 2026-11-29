@@ -315,13 +315,39 @@
     return notes;
   }
 
-  /* every fact once, with every site that said it: corroboration is counted, never assumed */
+  /* only independently corroborated facts can become cards. A single-site fact remains in Core as SOURCE document.
+     Cards use the shared ICM saver (required fields, personal/secret checks, fingerprint merge) and are never marked VERIFIED. */
   function keepFacts(topic, factSeen) {
-    var M = Mind(), n = 0;
+    var M = Mind(), L = W.MeridianLearn, n = 0;
     judgeSources(topic, factSeen).forEach(function (t) { note(t); });
-    Object.keys(factSeen).forEach(function (k) {
-      var f = factSeen[k], hosts = Object.keys(f.hosts), urls = hosts.map(function (h) { return f.hosts[h]; });
-      if (M) try { M.put({ kind: "card", title: topic + ": fact", body: f.text + "\nSources (" + hosts.length + "): " + urls.join(" "), url: urls[0], trust: "SOURCE", tags: ["topic:" + topic, "sources:" + hosts.length] }); } catch (e) { }
+    Object.keys(factSeen).forEach(function ( k ) {
+      var f = factSeen[k], hosts = Object.keys(f.hosts).filter(function (h) { return !!h; }), urls = hosts.map(function (h) { return f.hosts[h]; });
+      if (hosts.length < 2) { note("Held as SOURCE only: " + host(urls[0] || "") + " · needs 2 independent sites."); return; }
+      var sources = urls.slice(0, 12);
+      var card = {
+        title: String(topic || "Research") + ": " + String(f.text).slice(0, 110),
+        intent: "Record a factual claim about " + String(topic || "the researched topic") + " only when at least two independent sites corroborate it.",
+        context: "NullCloud Learn. Corroboration: " + hosts.length + " independent domains (" + hosts.slice(0, 12).join(", ") + "). This is source-supported, not independently verified.",
+        method: "Claim: " + scrub(f.text) + "\nCompare the exact claim across the cited source pages; retain the source URLs and independent-domain count. Do not promote to VERIFIED without a separate real-world check.",
+        sources: sources,
+        category: "reading",
+        grade: "E" + Math.min(3, hosts.length),
+        from: "nullcloud:learn",
+        keys: toks(topic).filter(function (w) { return w.length > 2; }).slice(0, 12)
+      };
+      /* fail closed: no Core, malformed ICM, personal data, or duplicate fingerprint bypasses this gate */
+      if (!L || typeof L.save !== "function" || typeof L.personal !== "function") { note("Card withheld: shared ICM validator unavailable."); return; }
+      var combined = [card.title, card.intent, card.context, card.method, card.sources.join("\n")].join("\n");
+      if (!card.title || card.intent.length < 4 || card.method.length < 12 || L.personal(combined)) { note("Card withheld: ICM required fields or privacy check failed."); return; }
+      var fp = typeof L.fingerprint === "function" ? L.fingerprint(card.title, card.intent) : "";
+      if (fp && typeof L.byFp === "function" && L.byFp(fp)) { /* existing fingerprint is merged by the shared saver */ }
+      var saved = null;
+      try { saved = L.save(card); } catch (e) { saved = null; }
+      if (!saved || !saved.card || !saved.card.id) { note("Card withheld: shared ICM save refused it."); return; }
+      /* Trust Ledger evidence records the gate decision, not a claim that the fact is true. */
+      if (M) try { M.outcome({ learner: "nullcloud", action: "corroborated-card:" + saved.card.id, reward: 1,
+        evidence: hosts.length + " independent domains; ICM save; privacy gate passed; SOURCE documents retained; not VERIFIED" }); } catch (e) {}
+      note("Corroborated ICM card saved: " + saved.card.id + " · " + hosts.length + " independent domains.");
       n++;
     });
     return n;
