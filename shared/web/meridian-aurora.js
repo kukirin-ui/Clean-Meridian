@@ -15,7 +15,9 @@
                      running: she says so plainly and says what she can do.
      she speaks up   rarely, once per thing: look-alike cards to merge, something in Health that needs you, work you
                      are benchmarking; never while you type, never twice in three minutes
-   Her words are shown in a panel that follows the screen; she also speaks them when her voice is on the phone.
+   Her words are shown on a short card above her button (beside the orb); she also speaks them when her voice is on the phone.
+   3.0.12: she runs only when you tap her button or say "Aurora" (and once at start: the first meeting, a tour going on);
+   a conversation that ended closes 3 s after her last word. The first meeting can be turned off in the Voice studio.
    MeridianAurora: open, close, hear(text) -> handled, say(text, chips), tour(), state() */
 (function (W) {
   "use strict";
@@ -33,7 +35,14 @@
   };
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function J(s) { try { return JSON.parse(String(s || "null")); } catch (e) { return null; } }
-  function data() { try { var d = W.MeridianData; return d && typeof d.get === "function" && String(d.available ? d.available() : "1") === "1" ? d : null; } catch (e) { return null; } }
+  /* 3.0.12: whether Core answers is asked once in 30 s, not on every read (each ask was a call into Core) */
+  var dataAt = 0, dataOk = false;
+  function data() {
+    var d = W.MeridianData, now = Date.now();
+    if (!d || typeof d.get !== "function") return null;
+    if (now - dataAt >= 30000) { dataAt = now; try { dataOk = String(d.available ? d.available() : "1") === "1"; } catch (e) { dataOk = false; } }
+    return dataOk ? d : null;
+  }
   function still() { try { var m = String((J(localStorage.getItem("m-prefs")) || {}).motion || ""); return /^(off|reduce)$/.test(m) || (W.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) { return false; } }
 
   /* ---------------------------------------------------------------- memory (Core data, local when there is no Core) */
@@ -62,7 +71,7 @@
 
   /* ---------------------------------------------------------------- the screen */
   function shown(e) { if (!e || !e.getBoundingClientRect) return false; var r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && getComputedStyle(e).visibility !== "hidden"; }
-  function mine(e) { return e.closest && e.closest("#mau,#mdk-orb,.mdk-veil,.mdk-gv,#mau-ring"); }
+  function mine(e) { return e.closest && e.closest("#mau,#mau-btn,#mdk-orb,.mdk-veil,.mdk-gv,#mau-ring"); }
   function screen() {
     var page = "", title = "", words = "";
     /* the page: the nav or tab that is on now */
@@ -101,29 +110,52 @@
     return ((s && s.steps) || []).filter(function (x) { return x.state !== "done" && x.state !== "optional"; });
   }
 
-  /* ---------------------------------------------------------------- the panel and the ring */
-  var box = null, ring = null, ringOn = null, ringRaf = 0, chips = [], wait = null, busy = false, history = [];
-  var CSS = "#mau{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:2147482600;max-width:460px;margin:0 auto;"
-    + "border-radius:22px;padding:14px 14px 12px;color:#eef2f7;font:15px/1.45 system-ui,sans-serif;background:linear-gradient(180deg,rgba(28,22,46,.96),rgba(12,14,24,.96));"
-    + "border:1px solid rgba(199,125,255,.28);box-shadow:0 18px 50px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.04) inset;transform-origin:85% 100%;animation:mauin .28s ease-out}"
-    + "@keyframes mauin{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}"
-    + "#mau .mau-h{display:flex;align-items:center;gap:10px;margin-bottom:6px}#mau .mau-h b{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#d9b8ff;flex:1}"
-    + "#mau .mau-av{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#c77dff 40%,#5ab8ff 80%);box-shadow:0 0 14px rgba(199,125,255,.6)}"
-    + "#mau.talk .mau-av{animation:mauav 1.1s ease-in-out infinite}@keyframes mauav{50%{box-shadow:0 0 26px rgba(199,125,255,.95);transform:scale(1.08)}}"
+  /* ---------------------------------------------------------------- her button, her card and the ring */
+  /* 3.0.12: a round button above the orb, a short card and a slim strip (write, speak, send). Shown and hidden by class only
+     (opacity, visibility, transform), styles written only when they change; nothing runs until you tap her or say "Aurora",
+     and a conversation that ended closes by itself 3 s after her last word */
+  var box = null, btn = null, ring = null, ringOn = null, ringRaf = 0, chips = [], wait = null, history = [], endT = 0, orbSeen = null;
+  var CSS = "#mau-btn{position:fixed;right:18px;bottom:158px;z-index:2147482000;width:46px;height:46px;border-radius:50%;padding:0;border:1.5px solid rgba(232,190,110,.75);"
+    + "background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.7),rgba(255,255,255,0) 28%),radial-gradient(circle at 50% 62%,#7a4bd6,#1a1433 80%);"
+    + "box-shadow:0 0 0 3px rgba(232,190,110,.14),0 0 18px rgba(160,100,255,.55),0 10px 24px -8px rgba(0,0,0,.6);color:#fff3d6;font:600 18px/1 system-ui,sans-serif;"
+    + "display:grid;place-items:center;touch-action:manipulation;transition:transform .2s ease,box-shadow .2s ease}"
+    + "#mau-btn:active{transform:scale(.92)}#mau-btn.on,#mau-btn.wait{box-shadow:0 0 0 3px rgba(232,190,110,.42),0 0 26px rgba(185,120,255,.85),0 10px 24px -8px rgba(0,0,0,.6)}"
+    + "#mau{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:2147482600;max-width:440px;margin:0 auto;display:flex;flex-direction:column;gap:8px;"
+    + "color:#eef2f7;font:15px/1.45 system-ui,sans-serif;opacity:0;visibility:hidden;transform:translateY(8px);pointer-events:none;transition:opacity .18s ease-out,transform .18s ease-out,visibility 0s linear .18s}"
+    + "#mau.on{opacity:1;visibility:visible;transform:none;pointer-events:auto;transition:opacity .18s ease-out,transform .18s ease-out,visibility 0s}#mau.on.away{opacity:0;visibility:hidden;pointer-events:none}"
+    + "#mau.still,#mau.still.on,#mau-btn.still{transition:none}"
+    + "#mau .mau-card,#mau .mau-in{border-radius:18px;background:linear-gradient(180deg,rgba(20,24,46,.94),rgba(9,12,26,.94));border:1px solid rgba(232,190,110,.42);"
+    + "box-shadow:0 0 0 1px rgba(160,100,255,.14) inset,0 0 20px rgba(160,100,255,.2),0 14px 34px rgba(0,0,0,.5)}"
+    + "#mau .mau-card{padding:12px 14px 10px;max-height:46vh;overflow:auto}"
+    + "#mau .mau-h{display:flex;align-items:center;gap:10px;margin-bottom:4px}#mau .mau-h b{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#e8be6e;flex:1}"
+    + "#mau .mau-av{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#b57bff 42%,#4a2c8f 85%);box-shadow:0 0 0 1px rgba(232,190,110,.6),0 0 12px rgba(181,123,255,.6)}"
+    + "#mau.talk .mau-av{animation:mauav 1.1s ease-in-out infinite}@keyframes mauav{50%{box-shadow:0 0 0 1px rgba(232,190,110,.9),0 0 24px rgba(181,123,255,.95)}}"
     + "#mau .mau-x{border:0;background:none;color:#9aa4b8;font-size:20px;line-height:1;padding:2px 6px}"
-    + "#mau .mau-t{white-space:pre-wrap;margin:2px 0 10px}#mau .mau-t small{display:block;opacity:.6;font-size:12px;margin-top:6px}"
-    + "#mau .mau-c{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}#mau .mau-c button{min-height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(199,125,255,.45);"
-    + "background:rgba(199,125,255,.12);color:#f1e6ff;font:inherit;font-size:14px}#mau .mau-c button.go{background:linear-gradient(135deg,#c77dff,#7a5cff);border-color:transparent;color:#fff;font-weight:600}"
-    + "#mau .mau-in{display:flex;gap:8px}#mau .mau-in input{flex:1;min-width:0;min-height:40px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.35);color:#eef2f7;font:inherit;padding:0 12px}"
-    + "#mau .mau-in button{min-width:40px;min-height:40px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#eef2f7;font:inherit}"
-    + "#mau.small .mau-in{display:none}#mau.small{padding:10px 12px 8px}#mau.small .mau-t{margin-bottom:6px}#mau.top{bottom:auto;top:calc(12px + env(safe-area-inset-top));transform-origin:50% 0}#mau-chip{position:fixed;right:14px;z-index:2147482600;min-height:34px;padding:0 14px 0 10px;border-radius:999px;border:1px solid rgba(199,125,255,.45);background:rgba(28,22,46,.94);color:#f1e6ff;font:600 13px system-ui,sans-serif;display:flex;align-items:center;gap:8px;box-shadow:0 8px 24px rgba(0,0,0,.45)}#mau-chip i{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#c77dff 45%,#5ab8ff 85%)}#mau-ring{position:fixed;z-index:2147482550;pointer-events:none;border-radius:14px;box-shadow:0 0 0 3px #c77dff,0 0 0 9999px rgba(4,5,12,.42),0 0 24px 6px rgba(199,125,255,.55);transition:all .25s ease}"
+    + "#mau .mau-t{white-space:pre-wrap;margin:2px 0 8px}#mau .mau-t small{display:block;opacity:.6;font-size:12px;margin-top:6px}"
+    + "#mau .mau-c{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:4px}#mau .mau-c:empty{margin:0}#mau .mau-c button{min-height:34px;padding:0 14px;border-radius:999px;border:1px solid rgba(181,123,255,.5);"
+    + "background:rgba(181,123,255,.12);color:#f1e6ff;font:inherit;font-size:14px}#mau .mau-c button.go{background:linear-gradient(135deg,#b57bff,#6a46e0);border-color:rgba(232,190,110,.6);color:#fff;font-weight:600}"
+    + "#mau .mau-in{display:flex;gap:6px;padding:5px}#mau .mau-in input{flex:1;min-width:0;min-height:38px;border:0;border-radius:14px;background:rgba(0,0,0,.3);color:#eef2f7;font:inherit;padding:0 12px}"
+    + "#mau .mau-in button{min-width:38px;min-height:38px;border-radius:50%;border:1px solid rgba(232,190,110,.35);background:rgba(181,123,255,.14);color:#f3e3c0;font:inherit}"
+    + "#mau.small .mau-in{visibility:hidden;height:0;padding:0;border:0;overflow:hidden}#mau.small .mau-card{padding:9px 12px 7px}#mau.top{bottom:auto;top:calc(12px + env(safe-area-inset-top))}"
+    + "#mau-ring{position:fixed;z-index:2147482550;pointer-events:none;border-radius:14px;box-shadow:0 0 0 3px #c77dff,0 0 0 9999px rgba(4,5,12,.42),0 0 24px 6px rgba(199,125,255,.55);transition:all .25s ease}"
     + "#mau-ring.pulse{animation:maur 1.6s ease-in-out infinite}@keyframes maur{50%{box-shadow:0 0 0 5px #c77dff,0 0 0 9999px rgba(4,5,12,.42),0 0 34px 10px rgba(199,125,255,.75)}}"
-    + "html[data-theme=light] #mau{background:linear-gradient(180deg,rgba(250,247,255,.98),rgba(240,242,250,.98));color:#161a26}html[data-theme=light] #mau .mau-in input{background:#fff;color:#161a26}";
+    + "html[data-theme=light] #mau .mau-card,html[data-theme=light] #mau .mau-in{background:linear-gradient(180deg,rgba(250,247,255,.97),rgba(240,242,250,.97));color:#161a26}html[data-theme=light] #mau .mau-in input{background:#fff;color:#161a26}";
   function style() { if (D.getElementById("mau-css")) return; var s = D.createElement("style"); s.id = "mau-css"; s.textContent = CSS; D.head.appendChild(s); }
+  function put(e, k, v) { if (e && e.style[k] !== v) e.style[k] = v; }
+  /* her button: a tap opens her, or brings her back as she was; with her card open it closes her */
+  function button() {
+    if (btn || !D.body) return; style();
+    btn = D.createElement("button"); btn.type = "button"; btn.id = "mau-btn"; btn.textContent = "✦"; btn.setAttribute("aria-label", "Aurora");
+    if (still()) btn.classList.add("still");
+    btn.onclick = function () { if (box && box.classList.contains("on")) close(); else if (box) show(true); else W.MeridianAurora.open(); };
+    D.documentElement.appendChild(btn);
+    W.addEventListener("resize", layout); layout();
+  }
   function panel() {
-    if (box) return box; style();
+    if (box) return box; style(); button();
     box = D.createElement("div"); box.id = "mau"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Aurora");
-    box.innerHTML = '<div class="mau-h"><i class="mau-av"></i><b>Aurora</b><button type="button" class="mau-x" aria-label="Close">×</button></div><div class="mau-t" aria-live="polite"></div><div class="mau-c"></div>'
+    if (still()) box.classList.add("still");
+    box.innerHTML = '<div class="mau-card"><div class="mau-h"><i class="mau-av"></i><b>Aurora</b><button type="button" class="mau-x" aria-label="Close">×</button></div><div class="mau-t" aria-live="polite"></div><div class="mau-c"></div></div>'
       + '<div class="mau-in"><input type="text" placeholder="Talk to me…" aria-label="Talk to Aurora" enterkeyhint="send"><button type="button" class="mau-mic" aria-label="Speak">🎙</button><button type="button" class="mau-go" aria-label="Send">➤</button></div>';
     D.documentElement.appendChild(box);
     box.querySelector(".mau-x").onclick = function () { close(); };
@@ -132,61 +164,70 @@
     var send = function () { var v = inp.value.trim(); if (!v) return; inp.value = ""; hear(v, true); };
     box.querySelector(".mau-go").onclick = send;
     inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); send(); } });
+    inp.addEventListener("input", function () { clearTimeout(endT); });   /* you write back: she does not close on you */
     box.querySelector(".mau-mic").onclick = function () {
       try {
+        clearTimeout(endT);
         if (!W.MeridianVoice || !MeridianVoice.listen) return say("My ears are in Meridian Core: install it and I hear you in every app.");
         MeridianVoice.listen(function (text, err) { if (text) hear(text, true); else if (err) say("I did not hear that. Hold the microphone and speak, or write to me."); });
       } catch (e) { }
     };
     return box;
   }
-  function close() { if (box) { box.remove(); box = null; } chip(false); spot(null); wait = null; }
-  /* you tap or scroll the page while she waits: she folds into a small chip above the orb, the page is yours; the chip
-     brings her back as she was. Not on the tour: there your tap is the step she asked for. */
-  var chipEl = null;
-  function chip(on) {
-    if (!on) { if (chipEl) { chipEl.remove(); chipEl = null; } if (box) box.style.visibility = ""; return; }
-    if (!box || chipEl) return;
-    box.style.visibility = "hidden"; spot(null);   /* the ring and its shade go with her: the page is yours */
-    chipEl = D.createElement("button"); chipEl.type = "button"; chipEl.id = "mau-chip"; chipEl.setAttribute("aria-label", "Aurora: back to what she said");
-    chipEl.innerHTML = "<i></i>Aurora"; chipEl.onclick = function () { chip(false); };
-    var o = D.getElementById("mdk-orb"), r = o && o.getBoundingClientRect();
-    chipEl.style.bottom = (r && r.height ? Math.round(innerHeight - r.top + 10) : 96) + "px";
-    D.documentElement.appendChild(chipEl);
+  function close() { clearTimeout(endT); if (box) { box.remove(); box = null; } show(false); wait = null; }
+  /* you tap or scroll the page while she waits: she folds into her button, the page is yours; the button brings her back as
+     she was. Not on the tour: there your tap is the step she asked for. The page is watched only while her card shows. */
+  function show(on) {
+    on = !!on && !!box;
+    if (box) box.classList.toggle("on", on);
+    if (btn) { btn.classList.toggle("on", on); btn.classList.toggle("wait", !on && !!box); }
+    if (!on) spot(null);   /* the ring and its shade go with her */
+    var f = on ? "addEventListener" : "removeEventListener";
+    D[f]("pointerdown", fold, true);
+    ["touchmove", "wheel"].forEach(function (ev) { D[f](ev, fold, { passive: true, capture: true }); });   /* your scroll, not the page scrolling itself */
   }
-  function fold(e) { if (box && !touring && !wait && !chipEl && box.style.display !== "none" && !(e && e.target && e.target.closest && (mine(e.target) || e.target.closest("#mau-chip")))) chip(true); }
-  D.addEventListener("pointerdown", fold, true);
-  ["touchmove", "wheel"].forEach(function (ev) { D.addEventListener(ev, function (e) { fold(e); }, { passive: true, capture: true }); });   /* your scroll, not the page scrolling itself */
-  /* what she says: in the panel, with the replies she understands as buttons, and out loud when her voice is on the phone */
+  function fold(e) { if (box && !touring && !wait && !(e && e.target && e.target.closest && mine(e.target))) show(false); }
+  /* what she says: on her card, with the replies she understands as buttons, and out loud when her voice is on the phone */
   function say(text, cs, opt) {
-    opt = opt || {}; panel(); chip(false);
+    opt = opt || {}; panel(); show(true);
     chips = cs || [];
     box.querySelector(".mau-t").innerHTML = esc(text) + (opt.note ? "<small>" + esc(opt.note) + "</small>" : "");
     box.querySelector(".mau-c").innerHTML = chips.map(function (c, i) { return '<button type="button" data-i="' + i + '"' + (c.go ? ' class="go"' : "") + ">" + esc(c.t) + "</button>"; }).join("");
-    box.querySelector(".mau-c").style.display = chips.length ? "" : "none";
     history.push({ r: "aurora", t: text }); if (history.length > 12) history.splice(0, history.length - 12);
-    place();
-    if (opt.quiet !== true) speak(text);
+    layout();
+    var ms = opt.quiet === true ? 0 : speak(text);
+    /* the conversation ended (nothing asked of you, only a reply that closes her, no tour, nothing shown or waited for,
+       nothing written): she closes 3 s after her last word */
+    clearTimeout(endT);
+    var ended = function () { return !touring && !wait && !ringOn && chips.every(function (c) { return c.bye; }); };
+    if (!opt.stay && ended()) endT = setTimeout(function () { if (box && ended() && !box.querySelector("input").value.trim()) close(); }, ms + 3000);
   }
-  /* over a Command deck sheet she moves to the top, so the sheet and her words are both seen */
-  function place() {
+  /* she sits above the orb (the tour asks you to tap it) and follows it when you move it; over a Command deck sheet her words
+     move to the top, small, so the sheet and her words are both seen; a sheet you opened yourself: she steps aside until it
+     closes. Called when she speaks, when the Deck covers or uncovers the page (meridian-deck-cover) and when the orb moves. */
+  function layout() {
+    var o = D.getElementById("mdk-orb");
+    if (o && o !== orbSeen && W.MutationObserver) { orbSeen = o; new MutationObserver(layout).observe(o, { attributes: true, attributeFilter: ["style"] }); }
+    var r = o && o.getBoundingClientRect(), up = r && r.height ? Math.round(innerHeight - r.top) : 96;
+    put(btn, "bottom", Math.max(12, Math.min(innerHeight - 58, up + 8)) + "px");
     if (!box) return;
-    /* a deck sheet you opened yourself: she steps aside until it closes; on the tour she stays, small, at the top */
-    var top = !!D.querySelector(".mdk-veil"); box.classList.toggle("top", top); box.classList.toggle("small", top);
-    box.style.display = top && !touring ? "none" : "";
-    /* never over the orb: she sits just above it (the tour asks you to tap it) */
-    var o = D.getElementById("mdk-orb"), r = o && o.getBoundingClientRect();
-    box.style.bottom = !top && r && r.height ? Math.max(12, Math.round(innerHeight - r.top + 10)) + "px" : "";
+    var top = !!D.querySelector(".mdk-veil");
+    box.classList.toggle("top", top); box.classList.toggle("small", top); box.classList.toggle("away", top && !touring);
+    put(box, "bottom", top ? "" : Math.max(12, Math.min(Math.round(innerHeight / 2), up + 64)) + "px");
   }
-  setInterval(place, 500);
+  D.addEventListener("meridian-deck-cover", layout);
+  /* out loud: how long she speaks, in ms (0 when her voice is not on the phone) */
   function speak(text) {
     try {
-      if (!W.MeridianVoice || !MeridianVoice.ready || !MeridianVoice.ready()) return;
+      if (!W.MeridianVoice || !MeridianVoice.ready || !MeridianVoice.ready()) return 0;
+      var ms = Math.min(15000, 900 + text.length * 60);
       if (box) box.classList.add("talk"); MeridianVoice.say(text);
-      clearTimeout(speak.t); speak.t = setTimeout(function () { if (box) box.classList.remove("talk"); }, Math.min(15000, 900 + text.length * 60));
-    } catch (e) { }
+      clearTimeout(speak.t); speak.t = setTimeout(function () { if (box) box.classList.remove("talk"); }, ms);
+      return ms;
+    } catch (e) { return 0; }
   }
-  /* the ring: follows a control on the screen (it scrolls, the sheet moves), without blocking the tap on it */
+  /* the ring: follows a control on the screen (it scrolls, the sheet moves), without blocking the tap on it; it runs only
+     while she shows you something, and writes only what moved */
   function spot(el) {
     ringOn = el || null; cancelAnimationFrame(ringRaf);
     if (!ringOn) { if (ring) { ring.remove(); ring = null; } return; }
@@ -197,14 +238,15 @@
       if (!ringOn || !ring) return;
       if (!D.documentElement.contains(ringOn)) { spot(null); return; }
       var over = D.querySelector(".mdk-veil,.mdk-gv"), inside = ringOn.closest && ringOn.closest(".mdk-veil,.mdk-gv,#mdk-orb");
-      ring.style.display = over && !inside ? "none" : "";   /* never drawn over the deck around something behind it */
+      put(ring, "visibility", over && !inside ? "hidden" : "");   /* never drawn over the deck around something behind it */
       var r = ringOn.getBoundingClientRect(), p = 6;
-      ring.style.left = (r.left - p) + "px"; ring.style.top = (r.top - p) + "px"; ring.style.width = (r.width + 2 * p) + "px"; ring.style.height = (r.height + 2 * p) + "px";
+      put(ring, "left", (r.left - p) + "px"); put(ring, "top", (r.top - p) + "px"); put(ring, "width", (r.width + 2 * p) + "px"); put(ring, "height", (r.height + 2 * p) + "px");
       ringRaf = requestAnimationFrame(follow);
     };
     follow();
   }
-  function C(t, run, go) { return { t: t, run: run, go: !!go }; }
+  /* a reply; one that only closes her (bye) leaves nothing asked of you */
+  function C(t, run, go) { return { t: t, run: run, go: !!go, bye: run === close }; }
 
   /* ---------------------------------------------------------------- the tour: goals with a real check each */
   function core() { return APP === "core"; }
@@ -294,9 +336,9 @@
     }
     finish();
   }
-  function finish() { var s = load(); s.tour = false; save(s); spot(null); say("That is the tour" + you() + ". I stay here: say my name or tap the orb's Talk to Aurora whenever you want something, and I'll speak up when something needs you.", [C("Thanks", function () { close(); }, true)]); }
-  function pause() { var s = load(); s.tour = false; save(s); spot(null); say("Okay. Say \"Aurora, show me around\" whenever you like; I continue where we stopped.", [C("Close", function () { close(); })]); }
-  function alone() { var s = load(); s.tour = false; save(s); spot(null); say("No problem" + you() + ". If you need anything, I'm here.", [C("Close", function () { close(); })]); }
+  function finish() { var s = load(); s.tour = false; save(s); spot(null); say("That is the tour" + you() + ". I stay here: say my name or tap the orb's Talk to Aurora whenever you want something, and I'll speak up when something needs you.", [C("Thanks", close, true)]); }
+  function pause() { var s = load(); s.tour = false; save(s); spot(null); say("Okay. Say \"Aurora, show me around\" whenever you like; I continue where we stopped.", [C("Close", close)]); }
+  function alone() { var s = load(); s.tour = false; save(s); spot(null); say("No problem" + you() + ". If you need anything, I'm here.", [C("Close", close)]); }
 
   /* ---------------------------------------------------------------- conversation */
   function explain() {
@@ -315,7 +357,7 @@
     say("Everything is set up and you have seen the main parts. Ask me anything, or tell me what you want to do.");
   }
   function showHealth() {
-    if (core()) { openSettings(); setTimeout(function () { var l = D.getElementById("mline"); if (l) spot(l); }, 400); say("Here: each item says what happened and what Repair does.", [C("Okay", function () { spot(null); close(); }, true)]); }
+    if (core()) { openSettings(); setTimeout(function () { var l = D.getElementById("mline"); if (l) spot(l); }, 400); say("Here: each item says what happened and what Repair does.", [C("Okay", close, true)]); }
     else { say("Health is in Core. Shall I open it?", [C("Open Core", function () { openApp("core"); }, true)]); }
   }
   var RX = {
@@ -375,7 +417,7 @@
     try { var hs = W.MeridianKnowledge ? MeridianKnowledge.search(q) : []; if (hs.length && hs[0].score > 6) hit = hs[0]; } catch (e) { }
     var cardLine = "";
     if (hit) { var c = hit.card, am = String(c.body || "").match(/Answer:\s*([^\n]+)/), a = (am ? am[1] : "") || c.problem || ""; cardLine = (c.title || "") + (a ? ": " + String(a).split(/(?<=[.!?])\s/)[0] : ""); }
-    say("Let me think…", [], { quiet: true });
+    say("Let me think…", [], { quiet: true, stay: true });
     model(q, hit, function (txt, why) {
       if (txt) return say(txt, hit ? [C("Open the card", function () { try { MeridianDeck.card(hit.card.id); } catch (e) { } }, false)] : []);
       if (hit) return say("From the family's cards: " + cardLine, [C("Open the card", function () { try { MeridianDeck.card(hit.card.id); } catch (e) { } }, true)], { note: why || "" });
@@ -451,23 +493,26 @@
     var now = Date.now(); if (now - (s.lastNotice || 0) < 3 * 60000) return;
     var tell = function (key, text, cs) { if (s.told[key] && now - s.told[key] < 6 * 3600000) return false; s.told[key] = now; s.lastNotice = now; save(s); say(text, cs); return true; };
     var wc = waitingCards();
-    if (wc && tell("merge:" + wc, (name() ? name() + ", " : "") + wc + (wc === 1 ? " pair" : " pairs") + " of look-alike cards could be merged. Want to go through them with me?", [C("Show me", function () { try { MeridianDeck.review(); } catch (e) { } close(); }, true), C("Later", function () { close(); })])) return;
-    var h = health(); if (h && h.needYou && (h.items || [])[0] && tell("health:" + h.items[0].id, "Is everything okay? Health has something that needs you: " + h.items[0].title, [C("Show me", function () { showHealth(); }, true), C("Later", function () { close(); })])) return;
-    if (benching() && tell("bench:" + Math.floor(now / 3600000), "You're running a benchmark. Want me to watch the temperature and tell you when the phone starts to get hot?", [C("Yes, watch it", function () { watchHeat(); }, true), C("No thanks", function () { close(); })])) return;
+    if (wc && tell("merge:" + wc, (name() ? name() + ", " : "") + wc + (wc === 1 ? " pair" : " pairs") + " of look-alike cards could be merged. Want to go through them with me?", [C("Show me", function () { try { MeridianDeck.review(); } catch (e) { } close(); }, true), C("Later", close)])) return;
+    var h = health(); if (h && h.needYou && (h.items || [])[0] && tell("health:" + h.items[0].id, "Is everything okay? Health has something that needs you: " + h.items[0].title, [C("Show me", function () { showHealth(); }, true), C("Later", close)])) return;
+    if (benching() && tell("bench:" + Math.floor(now / 3600000), "You're running a benchmark. Want me to watch the temperature and tell you when the phone starts to get hot?", [C("Yes, watch it", function () { watchHeat(); }, true), C("No thanks", close)])) return;
   }
   function watchHeat() {
     say("I'm watching. I'll tell you if it gets hot.", [C("Stop watching", function () { clearInterval(watchHeat.t); close(); })]);
     clearInterval(watchHeat.t); var told = false;
     watchHeat.t = setInterval(function () {
       var ph = null; try { ph = W.MeridianPulse ? MeridianPulse.phone() : null; } catch (e) { }
-      if (ph && ph.temp >= 45 && !told) { told = true; say("The phone is at " + Math.round(ph.temp) + " degrees now: from here it slows itself down. Heat Guard in Gaming can cap the load.", [C("Okay", function () { close(); }, true)]); }
-      if (!benching()) { clearInterval(watchHeat.t); if (!told) say("The benchmark finished and the phone stayed cool.", [C("Good", function () { close(); }, true)]); }
+      if (ph && ph.temp >= 45 && !told) { told = true; say("The phone is at " + Math.round(ph.temp) + " degrees now: from here it slows itself down. Heat Guard in Gaming can cap the load.", [C("Okay", close, true)]); }
+      if (!benching()) { clearInterval(watchHeat.t); if (!told) say("The benchmark finished and the phone stayed cool.", [C("Good", close, true)]); }
     }, 10000);
   }
 
   /* ---------------------------------------------------------------- the first meeting */
+  /* 3.0.12: in whichever app opens first; on unless turned off in the Voice studio (Core data aurora/intro "off") */
+  function intro() { var d = data(); try { return String((d && d.get("aurora", "intro")) || "") !== "off"; } catch (e) { return true; } }
   function meet() {
     var s = load(); if (s.met) { if (s.tour && !core()) setTimeout(appTour, 1500); return; }
+    if (!intro()) return;
     var n = name();
     if (n) { s.met = Date.now(); save(s); return say("Hi " + n + ", I'm Aurora, Meridian's assistant. Shall I show you around, or would you rather explore on your own?", [C("Show me around", function () { step(true); }, true), C("I'll explore myself", function () { alone(); })]); }
     s.asking = "name"; save(s);
@@ -482,9 +527,10 @@
   /* 3.0.11: only Core checks (its data is in its own process, no waiting on another app); the other apps no longer ask
      Core every 20 s (that could freeze their screen while Core was busy), and only when the screen is idle */
   function idle(f) { if (W.requestIdleCallback) requestIdleCallback(f, { timeout: 5000 }); else setTimeout(f, 0); }
-  function start() { setTimeout(meet, core() ? 2500 : 1800); if (core()) setInterval(function () { idle(notice); }, 60000); }
+  /* 3.0.12: at start her button and one look (first meeting, a tour going on); then nothing until you tap her or say her name */
+  function start() { button(); setTimeout(function () { layout(); meet(); }, core() ? 2500 : 1800); if (core()) setInterval(function () { idle(notice); }, 60000); }
   if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", start); else start();
 
-  W.MeridianAurora = { open: function () { var s = load(); if (!s.met) return meet(); say("Yes" + you() + "? Ask me anything, or tell me what you want to do.", [C("What should I do?", function () { suggest(); }, true), C("What is this screen?", function () { explain(); }), C("Show me around", function () { step(true); })]); },
+  W.MeridianAurora = { open: function () { var s = load(); if (!s.met && intro()) return meet(); say("Yes" + you() + "? Ask me anything, or tell me what you want to do.", [C("What should I do?", function () { suggest(); }, true), C("What is this screen?", function () { explain(); }), C("Show me around", function () { step(true); })]); },
     close: close, hear: hear, say: say, tour: function () { step(true); }, state: load, screen: screen, check: notice, facts: facts };
 })(window);

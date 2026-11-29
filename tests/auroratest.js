@@ -67,9 +67,13 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x && !c ? "
   r = await say("How hot is the phone?");
   ok(r.what === "phone", "\"how hot is the phone\": the phone's status, from Core");
 
-  /* Auralis: what Core's ears heard (auralis/heard) runs here as a command, once, in the page in front */
-  await p.evaluate(() => { const db = {}; window.MeridianData = { available: () => "1", get: (n, k) => (db[n + "/" + k]) || "", put: (n, k, v) => { db[n + "/" + k] = v; return "ok"; } }; });
+  /* Auralis: what Core's ears heard (auralis/heard) runs here as a command, once, in the page in front.
+     3.0.12: only while Core's microphone is on (auralis/state); with it off the page does not ask Core what was heard */
+  await p.evaluate(() => { const db = {}; window.__gets = []; window.MeridianData = { available: () => "1", get: (n, k) => { __gets.push(n + "/" + k); return (db[n + "/" + k]) || ""; }, put: (n, k, v) => { db[n + "/" + k] = v; return "ok"; } }; });
   const hear = h => p.evaluate(h => MeridianData.put("auralis", "heard", JSON.stringify(Object.assign({ at: Date.now() }, h))), h);
+  await p.waitForTimeout(5600); await p.evaluate(() => { __gets.length = 0; }); await p.waitForTimeout(2000);
+  ok(await p.evaluate(() => !__gets.some(k => k === "auralis/heard" || k === "auralis/wake")), "microphone off: nothing heard is asked of Core", await p.evaluate(() => __gets.join()));
+  await p.evaluate(() => MeridianData.put("auralis", "state", JSON.stringify({ on: true }))); await p.waitForTimeout(5600);
   await hear({ id: 10, text: "set program size to", final: false, addressed: true }); await p.waitForTimeout(700);
   ok(await p.evaluate(() => /set program size to/.test((document.querySelector(".mdk-heard") || {}).textContent || "")), "while you speak, what she has so far is shown");
   await hear({ id: 10, text: "set program size to fifty", final: true, addressed: true }); await p.waitForTimeout(700);

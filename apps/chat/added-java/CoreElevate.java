@@ -21,9 +21,9 @@ public final class CoreElevate {
     volatile IBinder binder;
     boolean bound;
 
+    /** 3.0.12: no bind at Chat's start; the first state() or run() binds Core (lazily), then it stays bound. */
     public CoreElevate(Activity a) {
         this.a = a;
-        bind();
     }
 
     void bind() {

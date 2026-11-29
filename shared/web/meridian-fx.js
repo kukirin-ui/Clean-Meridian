@@ -4,7 +4,7 @@
    - Background: an 11-dimensional cross-polytope (22 vertices, 220 edges) turning through 8 planes at once,
      projected 11D -> 3D -> 2D, with "quantum" particles that travel the edges and tunnel between vertices.
      Canvas 2D, at most 60 frames a second, nothing drawn while the app is hidden, one still frame with Motion off.
-   - Blur zoom: a screen you open zooms in out of a blur, a screen you leave zooms out. Sheets open the same way.
+   - 3.0.12: a tap that changes the screen or opens a sheet shows it at once: no fade, no slide (it blinked on the phone).
    - Background polling of the apps is held while the app is not on screen (saves CPU and battery).
    - Shared heartbeat (localStorage "mfx-state"): what one app is doing (thinking, loading, hot) shows in all. */
 (function () {
@@ -511,52 +511,6 @@
   W.mfxState = function (s) { forced = RANK[s] != null && s !== 'idle' ? s : null; beat(); };
   setInterval(function () { beat(); }, 1500);
 
-  /* ================= 5. blur zoom: screens zoom in when you open them, out when you leave ================= */
-  function sig() {
-    var a = [];
-    try { a.push(typeof view === 'undefined' ? '' : (view && typeof view === 'object' ? view.name + ':' + (view.id || '') : view)); } catch (e) { a.push(''); }
-    try { a.push(typeof more === 'undefined' ? '' : more); } catch (e) { a.push(''); }
-    try { a.push(typeof page === 'undefined' ? '' : page); } catch (e) { a.push(''); }
-    try { a.push(typeof state !== 'undefined' && state && state.view ? state.view : ''); } catch (e) { a.push(''); }
-    try { a.push(typeof libTab === 'undefined' ? '' : libTab); } catch (e) { a.push(''); }
-    return a.join('|');
-  }
-  var OVER = '#sheet:not([hidden]),.x-sheet,.x-shade,#settingsheet,.sheet:not([hidden]):not(#sheet),.modal:not([hidden]),.x-drawer.on,.x-drawer.open';
-  function overlay() { var o = D.querySelector(OVER); return o && o.offsetParent !== null || (o && getComputedStyle(o).position === 'fixed') ? o : null; }
-  var trail = [];
-  function animate(el, leaving, sheet) {
-    if (!el || !el.animate || col.motion === 'reduce') return;
-    /* A page change moves only what is inside the window, and only a little: the window itself stays, so the
-       background never flashes through. No blur and no scale: on a phone they cost frames and showed as tearing. */
-    var from = sheet ? { transform: 'translateY(14px)', opacity: 0 } : { transform: 'translateY(' + (leaving ? -8 : 8) + 'px)', opacity: 0 };
-    try { el.animate([from, { transform: 'none', opacity: 1 }], { duration: sheet ? 220 : 180, easing: 'cubic-bezier(.2,.8,.2,1)' }); } catch (e) { }
-  }
-  function backish(t) {
-    if (!t) return false;
-    var s = ((t.id || '') + ' ' + (t.getAttribute('aria-label') || '') + ' ' + (t.textContent || '')).slice(0, 80);
-    return /\b(back|natrag|close|zatvori|done|zurück|cancel)\b|^\s*[‹←×✕]/i.test(s) || /back|close/i.test(t.id || '');
-  }
-  D.addEventListener('click', function (e) {
-    if (col.motion === 'reduce') return;
-    var t = e.target && e.target.closest ? e.target.closest('button,a,[role=button],[data-go],[data-view],[data-more],[data-xgo],.tile,.x-it') : null;
-    if (!t) return;
-    var s0 = sig(), o0 = overlay(), back = backish(t);
-    /* checked in the frame of the tap itself, before the new page is first drawn (a frame later it had already
-       been shown once and then vanished for the effect); once more a frame later for pages that draw late */
-    var tries = 0;
-    requestAnimationFrame(function check() {
-      var s1 = sig(), o1 = overlay();
-      if (s1 === s0 && (o1 === o0 || !o1) && ++tries < 2) { requestAnimationFrame(check); return; }
-      if (o1 && o1 !== o0 && !(o0 && o1.id && o1.id === o0.id && o0.isConnected)) {   /* a sheet opened */
-        animate(o1.querySelector('.panel,.x-sheetin,.x-panel,article') || o1, false, true); return;
-      }
-      if (s1 === s0) return;
-      var leaving = back || (trail.length > 1 && trail[trail.length - 2] === s1);
-      if (leaving) { trail.pop(); } else { trail.push(s1); if (trail.length > 30) trail.shift(); }
-      animate(D.querySelector('.winbody') || D.getElementById('main') || D.querySelector('.x-main,main'), leaving);
-    });
-  }, true);
-
   /* ================= Motion level (2.5.1): High / Mid / Low, one family setting (m-prefs.level) ================= */
   /* An app's settings show it with MfxLevel.html() under its Motion choice; a tap saves it for all five apps. */
   function levelNow() { var l = readPrefs().level; return l === 'low' || l === 'mid' ? l : 'high'; }
@@ -742,7 +696,6 @@
       try { D.body.animate(IN[0], { duration: IN[1], easing: 'cubic-bezier(.2,.8,.2,1)' }); } catch (e) { }
       field.kick(NAME === 'gaming' ? 2.5 : 1.2);
     }
-    trail = [sig()];
   }
   D.addEventListener('visibilitychange', function () { field.schedule(); if (!D.hidden) { adoptExternal(); shown = ''; beat(); } });
   if (W.matchMedia) try { matchMedia('(prefers-color-scheme: light)').addEventListener('change', look); } catch (e) { }

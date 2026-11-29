@@ -57,7 +57,7 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x && !c ? "
   /* 3.0.10: her name heard (Core writes auralis/wake): "Aurora is listening…" on the screen, and it stays its 5 s */
   const r = await ctx.newPage(); r.on("pageerror", e => errs.push(String(e)));
   await r.addInitScript({ path: path.join(__dirname, "bridges.js") });
-  await r.addInitScript(() => { const st = {}; window.MeridianData = { available: () => "1", get: (n, k) => st[n + "/" + k] || "", put: (n, k, v) => { st[n + "/" + k] = v; return "ok"; }, list: () => "{}", since: () => "" }; });
+  await r.addInitScript(() => { const st = { "auralis/state": JSON.stringify({ on: true }) }; window.MeridianData = { available: () => "1", get: (n, k) => st[n + "/" + k] || "", put: (n, k, v) => { st[n + "/" + k] = v; return "ok"; }, list: () => "{}", since: () => "" }; });
   await r.goto("file://" + path.join(ROOT, "out/assets/www/index.html")); await r.waitForTimeout(1500);
   await r.evaluate(() => { MeridianData.put("auralis", "wake", String(Date.now() - 60000)); }); await r.waitForTimeout(700);
   ok(await r.evaluate(() => !/Aurora is listening/.test((document.querySelector(".mdk-heard") || {}).textContent || "")), "an old wake from before the page opened shows nothing");

@@ -70,6 +70,12 @@ function fakeCore() {
   ok(await p.evaluate(() => !!document.querySelector(".vs-view")), "it opens the studio");
   ok(await p.evaluate(() => /Aoede/.test(document.querySelector(".vs-body").textContent) && /Isabella/.test(document.querySelector(".vs-body").textContent)), "with no saved voice she is Aurora as made: Aoede and Isabella");
   ok(await p.evaluate(() => !document.querySelector('[data-vs-set="pitch"]') && !!document.querySelector('[data-vs-set="speed"]')), "the voice has what the engine does: the mix and the speed");
+  /* 3.0.12: Aurora's first meeting: on until you turn it off here (Core data aurora/intro, read by all five apps) */
+  ok(await p.evaluate(() => /First meeting: on/.test((document.querySelector("[data-vs-intro]") || {}).textContent || "")), "the Voice tab has her first meeting, on by default");
+  await tap("[data-vs-intro]");
+  ok(await p.evaluate(() => MeridianData.get("aurora", "intro") === "off" && /First meeting: off/.test(document.querySelector("[data-vs-intro]").textContent)), "a tap turns it off, kept in Core for every app");
+  await tap("[data-vs-intro]");
+  ok(await p.evaluate(() => MeridianData.get("aurora", "intro") === "on"), "and on again");
 
   /* Voice: a preset plays; Save makes it hers (kept in Core, for every app) */
   await tap('[data-vs-pre="1"]');

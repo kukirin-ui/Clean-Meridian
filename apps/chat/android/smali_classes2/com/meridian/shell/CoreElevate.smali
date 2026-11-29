@@ -20,14 +20,11 @@
     .locals 0
 
     .prologue
-    .line 24
+    .line 25
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
-    .line 25
-    iput-object p1, p0, Lcom/meridian/shell/CoreElevate;->a:Landroid/app/Activity;
-
     .line 26
-    invoke-virtual {p0}, Lcom/meridian/shell/CoreElevate;->bind()V
+    iput-object p1, p0, Lcom/meridian/shell/CoreElevate;->a:Landroid/app/Activity;
 
     .line 27
     return-void

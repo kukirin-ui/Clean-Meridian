@@ -47,11 +47,12 @@
   function el(tag, cls, html) { var e = D.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function vibe(ms) { try { if (navigator.vibrate) navigator.vibrate(ms || 8); } catch (e) { } }
   /* 3.0.00: across the family. Each app's Deck tells Core its pages (deck.pages); a page of another app is opened with a
-     request on that app's own port (cmd.<app>, kind "deck-go", wake: Core opens the app); a question goes to Chat the same
-     way (kind "ask"). No new port: cmd.<app> is every app's request port (docs/ports.json). */
+     request on that app's own port (cmd.<app>, kind "deck-go"); a question goes to Chat the same way (kind "ask"). No new
+     port: cmd.<app> is every app's request port (docs/ports.json). 3.0.12: no wake: the tap that asked opens the app itself
+     (openApp), and the app takes the request when it is in front (takeGo, askInbox); Core no longer opens it a second time. */
   function coreData() { try { var d = W.MeridianData; return d && typeof d.put === "function" && String(d.available()) === "1" ? d : null; } catch (e) { return null; } }
   function request(app, msg) {
-    msg.from = APP; msg.ts = Date.now(); msg.wake = app !== APP;
+    msg.from = APP; msg.ts = Date.now();
     try { if (W.MeridianBus && MeridianBus.send) { var r = MeridianBus.send("cmd." + app, msg); return !!(r && r.ok !== false); } } catch (e) { }
     /* 3.0.10: Core's own page has no bus: the same port through Core's data (before, a question asked in Core went nowhere) */
     try { if (W.MeridianData && typeof MeridianData.send === "function") { var r2 = JSON.parse(MeridianData.send("cmd." + app, JSON.stringify(msg)) || "{}"); return r2.ok !== false; } } catch (e) { }
@@ -334,11 +335,13 @@
   var MIC = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
   function close() { if (veil) { veil.remove(); veil = null; } D.removeEventListener("keydown", keys, true); phoneWatch(); covered(); }
   /* while a sheet or a live view of the deck covers the page, the app's living background stays on its last picture: drawing
-     it 60 to 120 times a second under a blurred veil is work nobody sees. It goes on when the last one closes. */
+     it 60 to 120 times a second under a blurred veil is work nobody sees. It goes on when the last one closes.
+     3.0.12: the page is told too (meridian-deck-cover, detail.on): Aurora places her words by it, without a timer */
   var bgHeld = false;
   function covered() {
     setTimeout(function () {
       var G = W.MfxGL, on = !!(veil || D.querySelector(".mdk-gv"));
+      try { D.dispatchEvent(new CustomEvent("meridian-deck-cover", { detail: { on: on } })); } catch (e) { }
       if (!G || typeof G.show !== "function") return;
       if (on && !bgHeld && G.shown) { bgHeld = true; G.show(false); }
       else if (!on && bgHeld) { bgHeld = false; G.show(true); }
@@ -1629,11 +1632,20 @@
     heardCap.textContent = t;
   }
   var wakeSeen = 0, wakeT = 0, wakeUntil = 0;
+  /* 3.0.12: Core's microphone on (auralis/state, which Core writes as its ears start and stop): looked at once in 5 s;
+     with it off nothing is asked of Core twice a second, there is nothing to hear */
+  var micAt = 0, micOn = false;
+  function micLive(M) {
+    var now = Date.now();
+    if (now - micAt > 5000) { micAt = now; try { var st = JSON.parse(M.get("auralis", "state") || "null"); micOn = !!(st && st.on); } catch (e) { micOn = false; } }
+    return micOn;
+  }
   function heardWatch() {
     var M = W.MeridianData, h = null;
     if (!M || !M.get) return;
     /* not in front: no call to Core (twice a second in every app); back in front, the first look takes what was said meanwhile as heard */
-    if (D.hidden) { heardId = null; return; }
+    if (D.hidden) { heardId = null; micAt = 0; return; }
+    if (!micLive(M)) { heardId = null; caption(""); return; }
     /* 3.0.10: her name heard: she says so on the screen (Core buzzes the phone), so the wake is never silent */
     try { var wk = Number(M.get("auralis", "wake")) || 0; if (wk > wakeSeen) { var fresh = wakeSeen > 0 && Date.now() - wk < 4000; wakeSeen = wk; if (fresh) { wakeUntil = Date.now() + 5000; caption("Aurora is listening…"); clearTimeout(wakeT); wakeT = setTimeout(function () { caption("", true); }, 5000); } } } catch (e) { }
     try { h = JSON.parse(M.get("auralis", "heard") || "null"); } catch (e) { return; }

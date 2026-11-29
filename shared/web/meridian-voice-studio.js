@@ -19,6 +19,8 @@
   var PRESETS = [["Aurora", AURORA.blend], ["Bella", { af_bella: 1 }], ["Aoede", { af_aoede: 1 }], ["Kore", { af_kore: 1 }], ["Sarah", { af_sarah: 1 }],
     ["Isabella", { bf_isabella: 1 }], ["Lily", { bf_lily: 1 }], ["Kore + Lily", { af_kore: 0.5, bf_lily: 0.5 }], ["Sarah + Nicole", { af_sarah: 0.5, af_nicole: 0.5 }]];
   /* 3.0.10: she greets you by the name you give her (Core data auralis/name, shared with every app), "there" until then */
+  /* 3.0.12: Aurora's first meeting, in whichever app opens first: on unless turned off here (Core data aurora/intro) */
+  function introOn() { try { return String((W.MeridianData && W.MeridianData.get("aurora", "intro")) || "") !== "off"; } catch (e) { return true; } }
   function myName() { try { return String((W.MeridianData && W.MeridianData.get("auralis", "name")) || "").trim(); } catch (e) { return ""; } }
   function hello() { var n = myName(); return "Hello " + (n || "there") + "."; }
   function line() { return hello() + " I'm Aurora. The fixer passed twenty-four of twenty-five cases, and three new items wait in the Radar."; }
@@ -201,8 +203,10 @@
   function body() {
     var h = "", d = S.draft;
     if (S.tab === "ears") return earsBody();
-    if (!voiceReady()) return '<p class="vs-note">' + (S.ear ? "Her voice is still coming to the phone (Core fetches it once, on its own). It is ready in a few minutes." : "Aurora's voice is in Meridian Core: install or open Core.") + '</p>';
-    if (!d) return '<p class="vs-note">Asking Aurora for her voice…</p>';
+    if (S.tab === "voice") h += '<p class="vs-sub">Meeting Aurora</p><div class="vs-row"><button type="button" data-vs-intro="1">' + (introOn() ? "First meeting: on" : "First meeting: off") + '</button></div>'
+      + '<p class="vs-note small">On: the first time you open a Meridian app, she introduces herself and asks what to call you.</p>';
+    if (!voiceReady()) return h + '<p class="vs-note">' + (S.ear ? "Her voice is still coming to the phone (Core fetches it once, on its own). It is ready in a few minutes." : "Aurora's voice is in Meridian Core: install or open Core.") + '</p>';
+    if (!d) return h + '<p class="vs-note">Asking Aurora for her voice…</p>';
     if (S.tab === "voice") {
       h += '<p class="vs-sub">Start from</p><div class="vs-pre">' + PRESETS.map(function (p, i) { return '<button type="button" data-vs-pre="' + i + '">' + esc(p[0]) + '</button>'; }).join("") + '</div>';
       h += '<p class="vs-sub">Her voice: a mix of voices</p>' + mixer();
@@ -291,6 +295,11 @@
       try { W.MeridianData.put("voice", "studio", JSON.stringify({ round: S.round, at: Date.now() })); } catch (x) { }
       if (a("data-vs-ab-pick") === "b") { S.draft = clone(won); save(won); } else toast("She stays as she is. Next pair.");
       S.ab = { a: clone(won), b: neighbour(won) }; return paint();
+    }
+    if (a("data-vs-intro")) {
+      var on = !introOn();
+      try { W.MeridianData.put("aurora", "intro", on ? "on" : "off"); } catch (x) { return toast("Only with Meridian Core installed."); }
+      toast(on ? "She introduces herself the first time you open an app." : "No first meeting: she waits until you call her."); return paint();
     }
     if (a("data-vs-name")) {
       var nm = (S.el.querySelector(".vs-name").value || "").trim().slice(0, 40);

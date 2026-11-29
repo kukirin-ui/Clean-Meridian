@@ -177,7 +177,8 @@ function fakes() {
   await p.evaluate(() => MeridianDeck.close());
 
   /* across the family: a question goes to Chat (cmd.chat, kind ask); this app's pages go to Core (deck.pages); a page of
-     another app is asked for on that app's own port (cmd.<app>, kind deck-go, wake) and taken there */
+     another app is asked for on that app's own port (cmd.<app>, kind deck-go) and taken there: the tap opens it (3.0.12: no
+     wake, Core does not open it a second time) */
   const fam = await p.evaluate(() => {
     const sent = [], put = {};
     const D = window.MeridianData; D.send = (n, v) => { sent.push([n, JSON.parse(v)]); return JSON.stringify({ ok: true, seq: 1 }); };
@@ -195,7 +196,7 @@ function fakes() {
   ok(await p.evaluate(() => !!document.querySelector('[data-pg-app="gaming"][data-pg="Battery"]')), "Apps and pages shows the other apps' pages");
   await p.click('[data-pg-app="gaming"][data-pg="Battery"]'); await p.waitForTimeout(100);
   const go = await p.evaluate(() => Object.assign({}, __sent.filter(x => x[0] === "cmd.gaming").map(x => x[1])[0] || {}, { opened: __opened.indexOf("com.meridian.shell.gaming") >= 0 }));
-  ok(go && go.kind === "deck-go" && go.page === "Battery" && go.wake === true && go.opened, "a page of another app: a request on its port, and the app opens", JSON.stringify(go));
+  ok(go && go.kind === "deck-go" && go.page === "Battery" && !go.wake && go.opened, "a page of another app: a request on its port (no wake), and the tap opens the app", JSON.stringify(go));
   /* this app taking a page another app asked for */
   const took = await p.evaluate(async () => {
     let taken = 0; MeridianBus.inbox = n => n === "cmd.chat" ? [{ key: "k1", data: { kind: "deck-go", page: "Settings" } }] : []; MeridianBus.take = () => { taken++; return { ok: true }; };
