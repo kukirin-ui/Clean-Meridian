@@ -321,7 +321,7 @@
     var M = Mind(), L = W.MeridianLearn, n = 0;
     judgeSources(topic, factSeen).forEach(function (t) { note(t); });
     Object.keys(factSeen).forEach(function ( k ) {
-      var f = factSeen[k], hosts = Object.keys(f.hosts), urls = hosts.map(function (h) { return f.hosts[h]; });
+      var f = factSeen[k], hosts = Object.keys(f.hosts).filter(function (h) { return !!h; }), urls = hosts.map(function (h) { return f.hosts[h]; });
       if (hosts.length < 2) { note("Held as SOURCE only: " + host(urls[0] || "") + " · needs 2 independent sites."); return; }
       var sources = urls.slice(0, 12);
       var card = {
