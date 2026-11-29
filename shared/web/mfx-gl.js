@@ -196,7 +196,7 @@
     shards: [[[1.3, .18, 3, .62], [1.25, .5, 0, 0], [.5, .75, 1]], [[1.18, -.24, 5, .4], [-.8, -.7, .05, 1.3], [.8, .5, 1]], [[1.42, .12, 4, .3], [.6, 1.2, -.04, 2.6], [1, .6, .3]]],
     concentric: [[[1.05, .55, 0, 1], [1.3, 0, 0, 0], [.4, .75, 1]], [[1.25, .35, 0, 1], [1.3, .15, 0, 1], [.7, .45, 1]], [[1.48, .22, 0, 1], [1.3, -.15, 0, 2], [1, .4, .85]], [[1.72, .14, 0, 1], [1.3, 0, 0, 3], [.45, .65, 1]]]
   };
-  var PH = null, STR = null, ORB = null, intro0 = 0, introDone = false;
+  var PH = null, STR = null, ORB = null, intro0 = 0, introDone = true; /* skip costly startup reveal: stable frame from first draw */
   function photoTex(src, mip) {
     var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
@@ -261,10 +261,13 @@
   /* the phone's full pixels, up to FHD: the picture stays sharp */
   var rs = null, b1 = null, b2 = null, b3 = null, b4 = null, cw = 0, ch = 0;
   function size() {
-    var w = Math.max(1, innerWidth), h = stableH(), dpr = Math.min(W.devicePixelRatio || 1, 1080 / Math.max(1, Math.min(w, h)));
+    var w = Math.max(1, innerWidth), h = stableH(), dpr = Math.min(W.devicePixelRatio || 1, 720 / Math.max(1, Math.min(w, h)));
     if (cv.parentNode === D.body) cv.style.height = h + 'px';
-    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
-    if (cv.width === cw && cv.height === ch) return; cw = cv.width; ch = cv.height;
+    var nw = Math.round(w * dpr), nh = Math.round(h * dpr);
+    /* Do not assign canvas dimensions unless they really changed: even assigning the same
+       width/height clears the drawing buffer and causes a visible flash on resize/layout. */
+    if (nw === cw && nh === ch) return;
+    cv.width = nw; cv.height = nh; cw = nw; ch = nh;
     [rs, b1, b2, b3, b4].forEach(drop);
     rs = target(cw, ch); b1 = target(Math.max(8, cw >> 1), Math.max(8, ch >> 1)); b2 = target(b1.w, b1.h); b3 = target(Math.max(4, cw >> 3), Math.max(4, ch >> 3)); b4 = target(b3.w, b3.h);
   }
@@ -282,7 +285,7 @@
     MM.show = o.showcase === 'on';
     return MM;
   }
-  var LVL = { low: 0, mid: 1, high: 2 }, FPS = { low: 60, mid: 90, high: 120 };
+  var LVL = { low: 0, mid: 1, high: 2 }, FPS = { low: 30, mid: 45, high: 60 }; /* flicker fix: cap background GL work at 60 fps */
   var SH = { w: 0, h: 0 };   /* the keyboard shrinks the window: the background keeps the full height */
   function stableH() { var w = innerWidth, h = innerHeight; if (w !== SH.w || h > SH.h) { if (w !== SH.w) SH.h = 0; SH.w = w; SH.h = Math.max(SH.h, h); } return Math.max(1, SH.h); }
   function accent() {
