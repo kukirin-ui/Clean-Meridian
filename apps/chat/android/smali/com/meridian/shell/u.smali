@@ -19,32 +19,12 @@
 
 # virtual methods
 .method public final onRenderProcessGone(Landroid/webkit/WebView;Landroid/webkit/RenderProcessGoneDetail;)Z
-    .locals 2
+    .locals 1
 
-    invoke-static {p1, p2}, Lcom/meridian/port/Crash;->pageGone(Landroid/webkit/WebView;Landroid/webkit/RenderProcessGoneDetail;)V
+    # 3.0.10: a dead WebView is never reused (it froze the screen): Crash.recover starts the screen over, or Safe Mode
+    invoke-static {p1, p2}, Lcom/meridian/port/Crash;->recover(Landroid/webkit/WebView;Landroid/webkit/RenderProcessGoneDetail;)Z
 
-    sget v0, Lcom/meridian/shell/u;->a:I
-
-    const/4 v1, 0x2
-
-    if-ge v0, v1, :cond_0
-
-    add-int/lit8 v0, v0, 0x1
-
-    sput v0, Lcom/meridian/shell/u;->a:I
-
-    if-eqz p1, :cond_0
-
-    :try_start_0
-    const-string v0, "file:///android_asset/www/index.html"
-
-    invoke-virtual {p1, v0}, Landroid/webkit/WebView;->loadUrl(Ljava/lang/String;)V
-    :try_end_0
-    .catch Ljava/lang/Throwable; {:try_start_0 .. :try_end_0} :catch_0
-
-    :catch_0
-    :cond_0
-    const/4 v0, 0x1
+    move-result v0
 
     return v0
 .end method

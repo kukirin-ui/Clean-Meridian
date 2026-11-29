@@ -73,8 +73,12 @@ const FAKES = () => {
   ok(L.outcomes.some((o) => o.action === "search:brave" && o.reward === 0) && L.outcomes.some((o) => o.action === "search:ddg" && o.reward === 1), "the refused Brave call and the DuckDuckGo answer both reached Core as outcomes");
   const docs = L.puts.filter((x) => x.kind === "doc");
   ok(docs.length === 2 && docs.every((d) => d.trust === "SOURCE" && /^https:\/\//.test(d.url)) && !docs.some((d) => /menu/.test(d.text)), "two SOURCE documents with their URLs, the page menu stripped");
-  const both = L.puts.filter((x) => x.kind === "card" && /Snapdragon/.test(x.body));
-  ok(both.length === 1 && /Sources \(2\)/.test(both[0].body), "the fact both sites state is one card with two sources", both[0] && both[0].body.split("\n")[1]);
+  /* the learning gate (3.0.10): only a fact two independent sites state becomes a card, through the shared ICM saver
+     (marked nullcloud:learn, never VERIFIED); a fact from one site stays a SOURCE document only */
+  const gate = await p.evaluate(() => (window.MeridianLearn ? MeridianLearn.all() : []).filter((c) => c.from === "nullcloud:learn" && !c.deleted).map((c) => ({ t: c.title, m: c.method, n: (c.sources || []).length, g: c.grade })));
+  const both = gate.filter((c) => /Snapdragon/.test(c.m));
+  ok(both.length === 1 && both[0].n === 2 && both[0].g === "E2", "the fact both sites state is one ICM card with two sources (not VERIFIED)", JSON.stringify(gate).slice(0, 300));
+  ok(!L.puts.some((x) => x.kind === "card") && gate.every((c) => c.n >= 2), "no card from a single site, and no card around the gate", JSON.stringify(L.puts.filter((x) => x.kind === "card")).slice(0, 200));
   ok(L.outcomes.some((o) => /^extract:(article|main)@/.test(o.action)) && L.outcomes.some((o) => /^yield:ddg$/.test(o.action) && Math.abs(o.reward - 0.5) < 1e-9), "extraction rules and the provider's usable yield (2 of 4) were measured");
   const br = L.arms["search:brave"], dd = L.arms["search:ddg"];
   ok(br.b > 1.9 && br.n === 401 && dd.a / (dd.a + dd.b) > 0.6, "the arms moved: Brave earned a failure, DuckDuckGo a success");

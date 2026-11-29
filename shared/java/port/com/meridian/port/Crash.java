@@ -58,6 +58,62 @@ public final class Crash {
     }
 
     /** the page stopped while the app lives on: what Android says about it */
+    /* 3.0.10: the page's renderer is gone (Android stopped it for memory, or it crashed). A dead WebView can never be used
+       again (Android's rule): loading the page into it again, as the four apps did, leaves a frozen screen. The same boundary
+       as Core's (HubNavigation): recorded, the dead WebView removed and destroyed, the screen started over with a new one;
+       a third time within 120 s stops the loop and shows a native Safe Mode screen (no WebView, no JavaScript) with
+       "Try again" and "Close". Returns true: the app lives on. */
+    private static final long WINDOW_MS = 120_000L;
+    private static long goneAt = 0L;
+    private static int goneCount = 0;
+    public static boolean recover(final WebView w, RenderProcessGoneDetail d) {
+        pageGone(w, d);
+        final android.app.Activity a = w != null && w.getContext() instanceof android.app.Activity ? (android.app.Activity) w.getContext() : null;
+        final boolean again;
+        synchronized (Crash.class) {
+            long now = System.currentTimeMillis();
+            if (goneAt == 0L || now - goneAt > WINDOW_MS) goneCount = 0;
+            goneAt = now; goneCount++;
+            again = goneCount <= 2;
+        }
+        try { if (w != null && w.getParent() instanceof android.view.ViewGroup) ((android.view.ViewGroup) w.getParent()).removeView(w); } catch (Throwable ignored) { }
+        try { if (w != null) w.destroy(); } catch (Throwable ignored) { }
+        if (a == null) return true;
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() { public void run() {
+            if (again) { try { a.recreate(); return; } catch (Throwable ignored) { } }
+            safeMode(a);
+        } });
+        return true;
+    }
+    private static void safeMode(final android.app.Activity a) {
+        try {
+            android.widget.LinearLayout root = new android.widget.LinearLayout(a);
+            root.setOrientation(android.widget.LinearLayout.VERTICAL);
+            root.setGravity(android.view.Gravity.CENTER);
+            root.setPadding(48, 48, 48, 48);
+            root.setBackgroundColor(android.graphics.Color.rgb(7, 9, 16));
+            android.widget.TextView t = new android.widget.TextView(a);
+            t.setText("SAFE MODE"); t.setTextColor(android.graphics.Color.WHITE); t.setTextSize(20f); t.setPadding(0, 0, 0, 18);
+            root.addView(t);
+            android.widget.TextView m = new android.widget.TextView(a);
+            m.setText("This screen stopped several times in a row, most likely because the phone ran short of memory. The app is still running; it does not restart the screen again by itself, so it cannot get stuck in a loop.");
+            m.setTextColor(android.graphics.Color.rgb(205, 212, 225)); m.setTextSize(15f); m.setPadding(0, 0, 0, 24);
+            root.addView(m);
+            android.widget.Button retry = new android.widget.Button(a);
+            retry.setText("Try again");
+            retry.setOnClickListener(new android.view.View.OnClickListener() { public void onClick(android.view.View v) {
+                synchronized (Crash.class) { goneCount = 0; goneAt = 0L; }
+                try { a.recreate(); } catch (Throwable ignored) { }
+            } });
+            root.addView(retry);
+            android.widget.Button close = new android.widget.Button(a);
+            close.setText("Close");
+            close.setOnClickListener(new android.view.View.OnClickListener() { public void onClick(android.view.View v) { a.finish(); } });
+            root.addView(close);
+            a.setContentView(root);
+        } catch (Throwable ignored) { }
+    }
+
     public static void pageGone(WebView w, RenderProcessGoneDetail d) {
         try {
             if (w == null) return;

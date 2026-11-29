@@ -23,11 +23,12 @@
 .method public final onRenderProcessGone(Landroid/webkit/WebView;Landroid/webkit/RenderProcessGoneDetail;)Z
     .locals 1
 
-    invoke-static {p1, p2}, Lcom/meridian/port/Crash;->pageGone(Landroid/webkit/WebView;Landroid/webkit/RenderProcessGoneDetail;)V
+    # 3.0.10: a dead WebView is never reused (it froze the screen): Crash.recover starts the screen over, or Safe Mode
+    invoke-static {p1, p2}, Lcom/meridian/port/Crash;->recover(Landroid/webkit/WebView;Landroid/webkit/RenderProcessGoneDetail;)Z
 
-    const/4 p1, 0x1
+    move-result v0
 
-    return p1
+    return v0
 .end method
 
 .method public final shouldOverrideUrlLoading(Landroid/webkit/WebView;Landroid/webkit/WebResourceRequest;)Z
