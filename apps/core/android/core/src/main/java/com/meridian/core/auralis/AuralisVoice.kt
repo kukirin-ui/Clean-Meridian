@@ -149,9 +149,9 @@ object AuralisVoice {
         lex = AuralisLexicon.load(f("lexicon-us-en.txt"))
         System.loadLibrary("sherpa-onnx-jni")
         tts = OfflineTts(null, OfflineTtsConfig(model = OfflineTtsModelConfig(
-            kokoro = OfflineTtsKokoroModelConfig(model = f("model.int8.onnx").path, voices = voices.path, tokens = f("tokens.txt").path,
+            kokoro = OfflineTtsKokoroModelConfig(model = f("model.onnx").path, voices = voices.path, tokens = f("tokens.txt").path,
                 lexicon = f("lexicon-us-en.txt").path + "," + ownFile.path, lang = "en-us"),
-            numThreads = 2)))
+            numThreads = 4)))   /* the full model is about 3x the work of int8: 4 of the phone's 8 cores keep her quick */
         loadedKey = key; why = null
     }
 

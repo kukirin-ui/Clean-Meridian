@@ -17,7 +17,7 @@ import java.security.MessageDigest
  * kept in Core's files (auralis/models). Every file is pinned: size and SHA-256 (measured on the published release); a file
  * that does not match is thrown away, never used.
  *   ears   sherpa-onnx streaming Zipformer, English (2023-06-26, int8, Apache-2.0) + Silero VAD (MIT)      about 72 MB on disk
- *   voice  Kokoro v1.0 int8 (Apache-2.0) with its voices, tokens and English word list                     about 148 MB on disk
+ *   voice  Kokoro v1.0 full (Apache-2.0) with its voices, tokens and English word list                     about 360 MB on disk
  *   wake   sherpa-onnx keyword spotter, English (GigaSpeech 3.3M, int8, Apache-2.0)                         about 5 MB on disk
  * Where from: the files one by one from Hugging Face; if that fails, the same files out of k2-fsa's GitHub release archive
  * (ears: 310 MB to download, voice: 132 MB; only the pinned files are kept).
@@ -42,12 +42,13 @@ object AuralisModels {
         archiveDir = "$ASR/",
         direct = mapOf("silero_vad.onnx" to "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx"),
     )
-    private const val KOKORO = "kokoro-int8-multi-lang-v1_0"
-    /** step C: Aurora's voice in Core: Kokoro v1.0 (int8, Apache-2.0), the same voices as her Termux engine */
+    private const val KOKORO = "kokoro-multi-lang-v1_0"
+    /** step C: Aurora's voice in Core: Kokoro v1.0, the full model (fp32, Apache-2.0; 3.0.10: not the int8 one, which sounds
+     *  metallic), the same voices as her Termux engine. voices.bin, tokens and the word list are the int8 pack's, byte for byte. */
     val VOICE = Pack(
         "voice", "Aurora's voice (Kokoro, in Core)", "voice",
         listOf(
-            F("model.int8.onnx", 114202993, "75635ea3b85a32d00094dcdd61a258aba87c160f7c264c304a7b3ae9d734195e"),
+            F("model.onnx", 325560556, "b40f62b166ac8164b0627ef48a0b358eda0985e272fb03ef5252e7206305da11"),
             F("voices.bin", 28200960, "1c5a5b983d3d50d8586d437a51f3faa2da7919ce76a013c081e65671a3447c29"),
             F("tokens.txt", 687, "6ebb6bb288f20f3ae8d004d3c2ca27697da27c037d75e81a60e2a6a663f95425"),
             F("lexicon-us-en.txt", 5956885, "7daaab53a181be9885b853a8582bf1838186317e5dadacbcef9c426d6fa0da14"),
