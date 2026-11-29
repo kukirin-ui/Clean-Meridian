@@ -143,7 +143,7 @@ public final class Maintenance {
            shown here only when starting it failed, with what Termux said */
         String sWhy = prefs(c).getString("searchWhy", "");
         if (termuxReady && !sWhy.isEmpty() && !(up(8085) && up(8086)))
-            out.add(new Finding("search", 2, "Search by meaning could not be started.", "Core keeps it running by itself; this time Termux said: " + sWhy + " Plain word search still works.",
+            out.add(new Finding("search", 2, "Search by meaning could not be started.", "Core keeps it running by itself; " + (sWhy.matches("(?s).*[A-Za-z0-9].*") ? "this time Termux said: " + sWhy.trim() : "this time Termux gave no answer: it may not be running, or Meridian may not be allowed to run commands in it (Core's helper or Termux's permission).") + " Plain word search still works.",
                 "Try to start it again in Termux and wait until it answers", true, null));
         /* 6 Termux's run permission */
         try {

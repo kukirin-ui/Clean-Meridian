@@ -106,6 +106,18 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x && !c ? "
   await p.evaluate(() => MeridianDeck.open()); await p.waitForFunction(() => /That is the Command deck/.test((document.querySelector("#mau .mau-t") || {}).textContent || ""), null, { timeout: 8000 }).catch(() => {});
   ok(/That is the Command deck/.test(await text(p)), "it moves on when you opened the deck, not when she stopped talking", await text(p));
   ok(await p.evaluate(() => { const m = document.querySelector("#mau"); return m.classList.contains("top") && m.getBoundingClientRect().top < 60; }), "over the open deck her words move to the top, both are seen");
+  /* 3.0.11 (the owner's report): in the deck she reports Health, "Show me" shows it with the deck closed (not behind it),
+     and a tap on the page afterwards leaves no ring or shade behind */
+  await p.evaluate(() => { MeridianAurora.close(); const s = MeridianAurora.state(); s.tour = false; s.lastNotice = 0; s.told = {}; MeridianData.put("aurora", "state", JSON.stringify(s));
+    MeridianData.put("health", "maint", JSON.stringify({ needYou: 1, summary: "One thing needs you.", items: [{ id: "search", title: "Search by meaning could not be started." }] }));
+    MeridianDeck.open(); });
+  await p.evaluate(() => { const i = document.activeElement; if (i && i.blur) i.blur(); MeridianAurora.check(); }); await p.waitForTimeout(300);
+  ok(/Health has something that needs you/.test(await text(p)), "in the deck she says Health needs you", await text(p));
+  await p.evaluate(() => [...document.querySelectorAll("#mau .mau-c button")].find((b) => /Show me/.test(b.textContent)).click()); await p.waitForTimeout(900);
+  const shown = await p.evaluate(() => { const r = document.querySelector("#mau-ring"); return { deck: !!document.querySelector(".mdk-veil,.mdk-gv"), ring: !!r && getComputedStyle(r).display !== "none", prefs: document.getElementById("prefs").classList.contains("on") }; });
+  ok(!shown.deck && shown.ring && shown.prefs, "\"Show me\": the deck is closed and Health is ringed in Settings", JSON.stringify(shown));
+  await p.mouse.click(30, 300); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => !document.querySelector("#mau-ring") && !!document.querySelector("#mau-chip")), "a tap on the page: she folds, and her ring and its shade go with her");
   await p.close();
 
   ok(!errs.length, "no page errors", errs.join(" | "));

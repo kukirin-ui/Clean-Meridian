@@ -147,7 +147,7 @@
   function chip(on) {
     if (!on) { if (chipEl) { chipEl.remove(); chipEl = null; } if (box) box.style.visibility = ""; return; }
     if (!box || chipEl) return;
-    box.style.visibility = "hidden";
+    box.style.visibility = "hidden"; spot(null);   /* the ring and its shade go with her: the page is yours */
     chipEl = D.createElement("button"); chipEl.type = "button"; chipEl.id = "mau-chip"; chipEl.setAttribute("aria-label", "Aurora: back to what she said");
     chipEl.innerHTML = "<i></i>Aurora"; chipEl.onclick = function () { chip(false); };
     var o = D.getElementById("mdk-orb"), r = o && o.getBoundingClientRect();
@@ -196,6 +196,8 @@
     var follow = function () {
       if (!ringOn || !ring) return;
       if (!D.documentElement.contains(ringOn)) { spot(null); return; }
+      var over = D.querySelector(".mdk-veil,.mdk-gv"), inside = ringOn.closest && ringOn.closest(".mdk-veil,.mdk-gv,#mdk-orb");
+      ring.style.display = over && !inside ? "none" : "";   /* never drawn over the deck around something behind it */
       var r = ringOn.getBoundingClientRect(), p = 6;
       ring.style.left = (r.left - p) + "px"; ring.style.top = (r.top - p) + "px"; ring.style.width = (r.width + 2 * p) + "px"; ring.style.height = (r.height + 2 * p) + "px";
       ringRaf = requestAnimationFrame(follow);
@@ -206,7 +208,15 @@
 
   /* ---------------------------------------------------------------- the tour: goals with a real check each */
   function core() { return APP === "core"; }
-  function openSettings() { var g = D.getElementById("gear"), p = D.getElementById("prefs"); if (g && p && !p.classList.contains("on")) g.click(); }
+  /* 3.0.11: a place on the page is shown with the deck closed (it was shown behind it): Back, as you would, until nothing
+     of the deck is open; her own panel and tour stay */
+  function leaveDeck() {
+    for (var i = 0; i < 6 && D.querySelector(".mdk-veil,.mdk-gv"); i++) {
+      var done = false; try { done = W.MeridianDeck && MeridianDeck.back ? MeridianDeck.back() : false; } catch (e) { }
+      if (!done) { try { MeridianDeck.close(); } catch (e) { } if (D.querySelector(".mdk-veil,.mdk-gv")) break; }
+    }
+  }
+  function openSettings() { leaveDeck(); var g = D.getElementById("gear"), p = D.getElementById("prefs"); if (g && p && !p.classList.contains("on")) g.click(); }
   var GOALS = [
     { id: "core.setup", app: "core",
       done: function () { var s = setup(); return !!s && !missingSetup(s).length; },
