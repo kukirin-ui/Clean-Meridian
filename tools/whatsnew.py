@@ -115,9 +115,9 @@ def build(page, rels):
     # the version tabs: the releases on the page
     page = re.sub(r'(?s)(<nav class="toc" id="toc" aria-label="Releases">).*?(</nav>)',
                   lambda m: m.group(1) + "\n    " + "".join(f'<a href="#{sid}">{escape(v)}</a>' for sid, v, _ in parts) + "\n  " + m.group(2), page, count=1)
-    # the first line says which release is the latest
+    # the first line says which release is the latest (3.0.11: also once it has its class, or it stayed on the first one)
     latest = rels[0]["version"]
-    page = re.sub(r'(?s)(<header class="hero">.*?<h1>What\'s new</h1>\s*)<p>.*?</p>',
+    page = re.sub(r'(?s)(<header class="hero">.*?<h1>What\'s new</h1>\s*)<p(?: class="wn-latestline")?>.*?</p>',
                   lambda m: m.group(1) + f'<p class="wn-latestline">Latest: <b>Meridian Family {escape(latest)}</b>. All five apps are updated together and signed by one certificate. <a href="https://github.com/kukirin-ui/meridian-releases/releases/latest" target="_blank" rel="noopener">Download the latest release</a>.</p>',
                   page, count=1)
     # a release shows as soon as it starts to come into view (a long one could never be 8% visible on a phone)
