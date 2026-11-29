@@ -436,8 +436,8 @@
       var dt = last ? Math.min(.1, (now - last) / 1000) : 0;
       if (!last) loop.due = 0;   /* 60 frames a second at most, also on 90 and 120 Hz screens */
       if (loop.due && now < loop.due - 4) { raf = requestAnimationFrame(loop); return; }
-      loop.due = loop.due && now - loop.due < 50 ? loop.due + 1000 / 30 : now + 1000 / 30;
-      last = now; draw(dt || 1 / 30);
+      loop.due = loop.due && now - loop.due < 50 ? loop.due + 1000 / 60 : now + 1000 / 60;
+      last = now; draw(dt || 1 / 60);
       raf = requestAnimationFrame(loop);
     }
     function schedule() {
@@ -449,12 +449,9 @@
     function size() {
       /* the keyboard shrinks the window: the background keeps the full height, so it never jumps */
       var nw = Math.max(1, innerWidth), nh = innerHeight; if (nw !== w) h = 0; w = nw; h = Math.max(h || 0, nh, 1);
-      var dpr = Math.min(W.devicePixelRatio || 1, 720 / Math.max(1, Math.min(w, h)));
+      var dpr = Math.min(W.devicePixelRatio || 1, 1080 / Math.max(1, Math.min(w, h)));
       cv.style.height = h + 'px';
-      var pw = Math.round(w * dpr), ph = Math.round(h * dpr);
-      /* Avoid clearing the canvas backing store on redundant resize events. */
-      if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
-      cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cx.setTransform(dpr, 0, 0, dpr, 0, 0);
       if (col.motion === 'reduce') draw(0);
     }
     function mount() {
@@ -737,10 +734,10 @@
     /* each app arrives its own way */
     if (col.motion !== 'reduce' && D.body.animate) {
       var IN = {
-        chat: [[{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], 180],
-        gaming: [[{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], 180],
-        parallel: [[{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], 180],
-        nullcloud: [[{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], 180]
+        chat: [[{ opacity: 0, transform: 'scale(.35) rotate(-14deg)', filter: 'blur(18px)' }, { opacity: 1, transform: 'scale(1.02) rotate(1deg)', filter: 'blur(0)', offset: .75 }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], 760],
+        gaming: [[{ opacity: 0, transform: 'scale(1.6)', filter: 'blur(22px) brightness(2)' }, { opacity: 1, transform: 'none', filter: 'blur(0) brightness(1)' }], 620],
+        parallel: [[{ opacity: 0, transform: 'perspective(900px) rotateX(18deg) translateY(60px) scale(.94)', filter: 'blur(10px)', clipPath: 'inset(48% 0 48% 0)' }, { opacity: 1, transform: 'none', filter: 'blur(0)', clipPath: 'inset(0 0 0 0)' }], 680],
+        nullcloud: [[{ opacity: 0, transform: 'scale(1.08)', filter: 'blur(26px) saturate(0)' }, { opacity: 1, transform: 'none', filter: 'blur(0) saturate(1)' }], 820]
       }[NAME];
       try { D.body.animate(IN[0], { duration: IN[1], easing: 'cubic-bezier(.2,.8,.2,1)' }); } catch (e) { }
       field.kick(NAME === 'gaming' ? 2.5 : 1.2);
