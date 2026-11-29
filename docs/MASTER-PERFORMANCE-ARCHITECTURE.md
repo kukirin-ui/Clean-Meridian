@@ -22,7 +22,7 @@ Large files are review priorities, not proven bottlenecks; background files may 
 
 ## Preserve strengths
 - Five standalone apps; offline/local-first.
-- Core is the authority for shared knowledge, privileges and arbitration.
+- Core is the authority for family knowledge, privileges and arbitration.
 - Shared web assets are assembled from pinned/locked sources.
 - Mind uses a read-only shared-memory Mirror for app consumers.
 - Learning Kernel is pure Java where feasible, keeping deterministic logic testable.
@@ -41,10 +41,15 @@ Large files are review priorities, not proven bottlenecks; background files may 
 
 ### P0 — WebGL/scene work
 - Profile CPU/GPU frame time, draw calls, textures/buffers, JS heap, renderer PMF and frame pacing.
-- One animation loop per active scene. Stop RAF/timers on exit/background; dispose textures, geometries, buffers, materials, listeners.
+- One animation loop per active scene. Stop RAF/timers on exit; dispose textures, geometries, buffers, materials, listeners.
 - Lazy activate galleries/3D worlds; avoid scene setup during first-shell render.
 - Cap render pixel ratio and provide measured adaptive graphics-quality fallback; this must not touch device thermals/governors.
 - Avoid default full-screen blur/bloom and large translucent effects unless profiling supports them.
+- Budget texture memory conservatively; WebGL does not provide portable VRAM totals.
+- Handle `webglcontextlost` and restoration; provide a non-WebGL fallback. Do not wait for GC to release GPU handles: dispose eagerly on scene teardown.
+- Use compressed GPU texture formats where device extensions support them (ETC/ASTC family); choose fallback formats and measure quality, upload time and memory.
+- Batch draw calls, reuse static VAOs/buffers, reduce unnecessary state mutation, use mipmaps only for textures that benefit from downscaled sampling, and avoid synchronous GL readbacks/`getParameter` queries on the hot path.
+- Evaluate reduced back-buffer resolution/render scale for the 3D background before reducing UI fidelity.
 
 ### P1 — Web UI / JavaScript
 - Yield/chunk long synchronous jobs. Worker only isolated CPU computations, never UI/Android bridge.
@@ -53,6 +58,7 @@ Large files are review priorities, not proven bottlenecks; background files may 
 - Bound/version bridge payloads; avoid duplicate JSON serialization/copies and synchronous calls.
 - Audit interval, RAF, event listeners, and timer cleanup; ensure no duplicate loop after navigation.
 - WebView inspection enabled only in debug builds or a deliberate dev setting.
+- Prefer compositor-friendly `transform` and `opacity` animation to repeated layout/paint-heavy properties; pause animation loops when hidden.
 
 ### P1 — Mind/SQLite
 - One database helper/owner per DB per process.
@@ -70,6 +76,15 @@ Large files are review priorities, not proven bottlenecks; background files may 
 - Bound peer concurrency, duration, retries, payloads and cancellation. Preserve local fallback and primary model fairness.
 - Avoid repeated discovery/connect attempts when idle; back off and log state changes.
 - Audit foreground-service lifetimes, receivers and listeners for stop/unregister cleanup.
+
+### P1 — Local model runtime
+- Keep model and tensor backend decisions benchmark-driven per device/model/quantization; no single thread count or backend is universally fastest.
+- Separate generation threads from prompt/batch threads where supported; benchmark physical/performance-core affinity against balanced scheduling and thermal stability.
+- Compare CPU, Vulkan and mixed offload with same GGUF, quant, context, batch, prompt, token count and warm/cold state.
+- Track prompt-processing and generation tokens/sec separately, peak RAM, KV cache size, load time, first-token latency and sustained throttling.
+- Quantization and KV-cache choices are memory/performance trade-offs; test quality regressions as well as throughput.
+- Keep 8081 classify and 8082 format roles small and latency-oriented; protect 8080 primary from helper starvation; queue and cancellation must be bounded.
+- Avoid running multiple heavyweight models concurrently unless measured memory headroom and explicit user intent permit it. No automatic thermal or governor changes.
 
 ### P2 — Languages and toolchain
 - Kotlin/Java remain the primary Android languages. Kotlin is not automatically faster than Java; do not rewrite working Java for aesthetics.
@@ -102,22 +117,24 @@ Large files are review priorities, not proven bottlenecks; background files may 
 
 ## Implemented in this branch
 - `tools/performance-audit.py`: offline scanner counts files/bytes/lines, largest sources, and hotspot markers (intervals, RAF, JSON parsing, bridge markers, DB opener markers). It reports review candidates only, is non-mutating and does not fail for ordinary findings.
-- `tests/performanceaudittest.py`: smoke test that runs scanner and validates its JSON contract.
+- `tests/performanceaudittest.py`: smoke test that runs scanner and validates its JSON contract/pattern detection.
 
 ## Validation status
-- [x] Created isolated branch from renderer-stability gate; main and 300-foundation untouched.
+- [x] Created isolated branch from renderer-stability PR head; main and 300-foundation untouched.
 - [x] Tree inventory and large-file prioritization.
-- [x] Reviewed core Android runtime/state, Mind, Mirror, Kernel, LibStore, manifest/build, assembler, and test runner.
-- [x] Android official performance research checked.
+- [x] Reviewed Core Android runtime/state, Mind, Mirror, Kernel, LibStore, manifest/build, assembler, and test runner.
+- [x] Official Android/WebView/SQLite/NDK/JNI and WebGL guidance researched.
+- [x] Scanner and test syntax/pattern smoke checks run in a synthetic local fixture (not full repository clone).
 - [ ] Full source-by-source manual audit of all 586 source files.
-- [ ] Scanner executed against full local checkout and output reviewed.
+- [ ] Scanner executed against full local checkout and its output reviewed.
 - [ ] Full existing test suite run.
 - [ ] Android Gradle build/R8 verification.
+- [ ] Macrobenchmark/Baseline Profile setup.
 - [ ] Galaxy S26 Perfetto, WebView renderer memory, WebGL GPU profiling.
-- [ ] Benchmarks and regression comparison.
-- [ ] Runtime optimizations beyond the stability recovery verified with device evidence.
+- [ ] Model/backend/quant/thread/affinity comparison.
+- [ ] Any runtime optimization beyond renderer recovery verified with device evidence.
 
-Do not merge until remaining validation is done or consciously waived.
+Do not merge until remaining validation is done or explicitly accepted.
 
 ## Research links
 - SQLite performance: https://developer.android.com/topic/performance/sqlite-performance-best-practices
@@ -127,3 +144,6 @@ Do not merge until remaining validation is done or consciously waived.
 - Kotlin-first Android: https://developer.android.com/kotlin/first
 - NDK memory/language safety: https://developer.android.com/ndk/guides/memory-debug
 - JNI: https://developer.android.com/ndk/guides/jni-tips
+- WebGL: https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API/WebGL_best_practices
+- Web performance fundamentals: https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/Fundamentals
+- llama.cpp performance/build tuning: https://github.com/ggml-org/llama.cpp/blob/master/docs/build.md and https://github.com/ggml-org/llama.cpp/tree/master/tools/completion
