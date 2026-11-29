@@ -1,10 +1,12 @@
 /* Aurora's card and the orb (3.0.12), on shared/web/meridian-deck.js and shared/web/meridian-aurora.js themselves (a bare page
-   with Core data stood in). Her card sits at the bottom, left of the orb, and is never more than 40% of the screen (it
-   scrolls inside); while it shows she lifts the orb above it (translate only, smooth, at once with Motion off) and it goes
-   back when she closes. Dragged by its AURORA header the card moves with its input strip, by transform only, never taps what
-   is under it, stays on the screen (also after a rotation), also over an open deck; where you put it is Core data
-   "aurora/pos" for every app; a double tap puts her back. It covers neither the orb nor the deck's sheet nor what the tour
-   rings. The orb keeps its own drag and kept place. Her 3 s close waits while you hold her.   node tests/auroradragtest.js */
+   with Core data stood in). Her card is grabbed anywhere (its frame, words, reply buttons, field, ×), by mouse and by finger:
+   past a few px it moves the whole card by transform only, to every corner and the middle, and stays there after letting go
+   and after she opens again (Core data "aurora/pos", for every app); nothing in or under it is pressed by a drag, a tap still
+   presses, focuses, closes; an up or down swipe on long words scrolls them. Your place is final (not moved for the orb, the
+   deck's sheet or the tour); only her own place steps aside. A double tap on the header puts her back. Her card is never more
+   than 40% of the screen; while it shows she lifts the orb above it (translate only, smooth, at once with Motion off) and it
+   goes back when she folds or closes; the orb keeps its own drag and kept place. Her 3 s close waits while you hold her.
+   node tests/auroradragtest.js */
 const path = require("path"), fs = require("fs"), os = require("os");
 const { chromium } = require("playwright");
 const { launchOpts } = require("./chrome");
@@ -116,18 +118,82 @@ const onScreen = c => c.l >= 7.5 && c.t >= 7.5 && c.r <= c.vw - 7.5 && c.b <= c.
   const c7 = await card(p), o7 = await orb(p), ring = await p.evaluate(() => !!document.getElementById("mau-ring"));
   ok(ring && !meets(c7, o7, 6) && onScreen(c7), "the tour rings the orb: it stays free to tap", JSON.stringify([ring, o7, c7]));
   ok(Math.abs((c7.t + c7.b) / 2 - (over.t + over.b) / 2) <= 2 && Math.abs(c7.l - over.l) <= 1, "and she stays where you put her", JSON.stringify([over, c7]));
-  /* the deck opens (the step the tour asked for): a real sheet; her words go to the top, off the sheet and the orb */
+  /* the deck opens (the step the tour asked for): a real sheet; your place holds (it is yours, not moved for the sheet) */
   await p.evaluate(() => MeridianDeck.open()); await p.waitForTimeout(1200);
-  const c8 = await card(p), sh = await ev(p, 'const s = document.querySelector(".mdk-veil .mdk-sheet"); return s && R(s);'), o8 = await orb(p);
-  ok(!!sh && c8.on && !meets(c8, sh) && !meets(c8, o8) && onScreen(c8), "over the open deck she covers neither its sheet nor the orb", JSON.stringify([c8, sh, o8]));
+  const c8 = await card(p), sh = await ev(p, 'const s = document.querySelector(".mdk-veil .mdk-sheet"); return s && R(s);');
+  ok(!!sh && c8.on && Math.abs((c8.t + c8.b) / 2 - (c7.t + c7.b) / 2) <= 2 && Math.abs(c8.l - c7.l) <= 1, "over the open deck she stays where you put her (no stepping aside)", JSON.stringify([c7, c8, sh]));
   ok(await p.evaluate(() => __covers.length > 0 && __covers[__covers.length - 1] === true), "the deck still tells the page it covers it (meridian-deck-cover)", await p.evaluate(() => JSON.stringify(__covers)));
   const ht = await head(p); await p.mouse.move(ht.x, ht.y); await p.mouse.down(); for (let i = 1; i <= 6; i++) await p.mouse.move(ht.x - 4 * i, ht.y + 5 * i);
   const mid = await card(p); await p.mouse.up(); await p.waitForTimeout(150);
   const c9 = await card(p), s9 = await ev(p, 'const s = document.querySelector(".mdk-veil .mdk-sheet"); return s && R(s);');
-  ok(Math.abs(mid.t - (c8.t + 30)) <= 1 && Math.abs(mid.l - (c8.l - 24)) <= 1 && !!s9, "over the deck too she is moved by her header (the deck stays open)", JSON.stringify([c8, mid]));
-  ok(!meets(c9, s9) && onScreen(c9), "let go: she stays off the sheet", JSON.stringify([c9, s9]));
+  ok(Math.abs(mid.t - (c8.t + 30)) <= 1 && Math.abs(mid.l - (c8.l - 24)) <= 1 && !!s9, "over the deck too she is moved (the deck stays open)", JSON.stringify([c8, mid]));
+  ok(Math.abs(c9.t - mid.t) <= 1 && Math.abs(c9.l - mid.l) <= 1, "let go over the sheet: she stays exactly there (no snap)", JSON.stringify([mid, c9, s9]));
   await p.evaluate(() => MeridianDeck.close()); await p.waitForTimeout(300);
   ok(await p.evaluate(() => __covers[__covers.length - 1] === false), "the deck closed: the page is told (meridian-deck-cover off)");
+  ok(!p.errs.length, "no page errors", p.errs.join(" | "));
+  await p.close();
+
+  /* free: grabbed anywhere (its frame, its words, a reply button, the field), by mouse and by finger, she goes to every corner
+     and the middle and stays there, after letting go and after she opens again; a tap still presses, focuses, closes */
+  p = await app(b, { "aurora/state": JSON.stringify({ met: 1, done: {}, shown: {}, told: {} }) }, { touch: true, open: false });
+  const TEXT = "Free to move.", sayIt = () => p.evaluate(t => { window.__chip = window.__chip || 0; MeridianAurora.say(t, [{ t: "Count", run: function () { __chip++; } }]); }, TEXT);
+  await sayIt(); await p.waitForTimeout(200);
+  const spots = {
+    frame: `const c = R(document.querySelector("#mau .mau-card")); return { x: c.l + 6, y: c.b - 4 };`,
+    text: `const c = R(document.querySelector("#mau .mau-t")); return { x: c.l + 20, y: (c.t + c.b) / 2 };`,
+    button: `const c = R(document.querySelector("#mau .mau-c button")); return { x: (c.l + c.r) / 2, y: (c.t + c.b) / 2 };`,
+    field: `const c = R(document.querySelector("#mau .mau-in input")); return { x: c.l + 30, y: (c.t + c.b) / 2 };`,
+    header: `const c = R(document.querySelector("#mau .mau-h b")); return { x: c.l + 10, y: (c.t + c.b) / 2 };`,
+  };
+  const goals = {
+    "top left": c => [8 - c.l, 8 - c.t], "top right": c => [c.vw - 8 - c.r, 8 - c.t], "bottom left": c => [8 - c.l, c.vh - 8 - c.b],
+    "bottom right": c => [c.vw - 8 - c.r, c.vh - 8 - c.b], "middle": c => [c.vw / 2 - (c.l + c.r) / 2, c.vh / 2 - (c.t + c.b) / 2] };
+  async function mouseDrag(at, dx, dy) { await p.mouse.move(at.x, at.y); await p.mouse.down(); for (let i = 1; i <= 8; i++) await p.mouse.move(at.x + dx * i / 8, at.y + dy * i / 8); await p.mouse.up(); await p.waitForTimeout(80); }
+  let round = 0;
+  for (const how of ["mouse", "touch"]) for (const g of Object.keys(goals)) {
+    const from = Object.keys(spots)[round++ % 5], at = await ev(p, spots[from]), c = await card(p), [dx, dy] = goals[g](c), chip = await p.evaluate(() => __chip);
+    if (how === "mouse") await mouseDrag(at, dx, dy); else await swipe(p, at.x, at.y, dx, dy);
+    await p.waitForTimeout(80);
+    const e = await card(p), want = { l: c.l + dx, t: c.t + dy };
+    ok(Math.abs(e.l - want.l) <= 1.5 && Math.abs(e.t - want.t) <= 1.5 && e.on, how + ", grabbed by the " + from + ": she goes to the " + g, JSON.stringify([want, e]));
+    await p.waitForTimeout(500);
+    const f = await card(p);
+    ok(Math.abs(f.l - e.l) < 1 && Math.abs(f.t - e.t) < 1 && await p.evaluate(c => __chip === c && !document.querySelector(".mdk-veil"), chip), "  and stays there (no snap back), nothing in or under her pressed", JSON.stringify([e, f]));
+    await p.evaluate(() => MeridianAurora.close()); await sayIt(); await p.waitForTimeout(200);
+    const r2 = await card(p);
+    ok(Math.abs(r2.l - e.l) < 1 && Math.abs(r2.t - e.t) < 1, "  closed and opened again: still there", JSON.stringify([e, r2]));
+  }
+  ok(await p.evaluate(() => __taps === 0), "none of the drags tapped the page under her");
+  /* taps still do what they did; a few px of finger jitter is still a tap */
+  let b0 = await ev(p, spots.button), n0 = await p.evaluate(() => __chip);
+  await p.mouse.move(b0.x, b0.y); await p.mouse.down(); await p.mouse.move(b0.x + 3, b0.y + 2); await p.mouse.up(); await p.waitForTimeout(100);
+  ok(await p.evaluate(n => __chip === n + 1, n0), "a click on a reply button (3 px of jitter) still presses it");
+  await sayIt(); await p.waitForTimeout(150); b0 = await ev(p, spots.button); n0 = await p.evaluate(() => __chip);
+  await p.touchscreen.tap(b0.x, b0.y); await p.waitForTimeout(150);
+  ok(await p.evaluate(n => __chip === n + 1, n0), "a finger tap on a reply button still presses it");
+  await sayIt(); await p.waitForTimeout(150);
+  const fi = await ev(p, spots.field); await p.touchscreen.tap(fi.x, fi.y); await p.waitForTimeout(150);
+  ok(await p.evaluate(() => document.activeElement === document.querySelector("#mau .mau-in input")), "a tap on the field still focuses it");
+  await p.evaluate(() => document.activeElement.blur());
+  const fc = await card(p); await swipe(p, fi.x, fi.y, -30, -90); await p.waitForTimeout(100);
+  const fd = await card(p);
+  ok(Math.abs(fd.t - (fc.t - 90)) <= 1.5 && Math.abs(fd.l - Math.max(8, fc.l - 30)) <= 1.5, "a drag that starts on the field moves her", JSON.stringify([fc, fd]));
+  const xb = await ev(p, `const c = R(document.querySelector("#mau .mau-x")); return { x: (c.l + c.r) / 2, y: (c.t + c.b) / 2 };`), xc = await card(p);
+  await mouseDrag(xb, 40, 60);
+  const xd = await card(p);
+  ok(await p.evaluate(() => !!document.getElementById("mau")) && Math.abs(xd.t - (xc.t + 60)) <= 1.5, "a drag that starts on × moves her and does not close her", JSON.stringify([xc, xd]));
+  const xb2 = await ev(p, `const c = R(document.querySelector("#mau .mau-x")); return { x: (c.l + c.r) / 2, y: (c.t + c.b) / 2 };`);
+  await p.waitForTimeout(300); await p.mouse.click(xb2.x, xb2.y); await p.waitForTimeout(150);
+  ok(await p.evaluate(() => !document.getElementById("mau")), "a click on × still closes her");
+  /* long words scroll: an up or down swipe on them scrolls them, a sideways one moves her */
+  await p.evaluate(() => MeridianAurora.say(Array.from({ length: 60 }, (_, i) => "Line " + i).join("\n"), [{ t: "Okay", run: function () { } }])); await p.waitForTimeout(200);
+  const lt = await ev(p, `const c = R(document.querySelector("#mau .mau-s")); return { x: c.l + 20, y: (c.t + c.b) / 2 - 30 };`), lc = await card(p);
+  await swipe(p, lt.x, lt.y + 40, 0, -80); await p.waitForTimeout(100);
+  const ls = await p.evaluate(() => document.querySelector("#mau .mau-s").scrollTop), lc2 = await card(p);
+  ok(ls >= 70 && Math.abs(lc2.t - lc.t) < 1 && Math.abs(lc2.l - lc.l) < 1, "a finger swipe up on long words scrolls them (she stays)", JSON.stringify([ls, lc, lc2]));
+  await swipe(p, lt.x, lt.y, -60, 0); await p.waitForTimeout(100);
+  const lc3 = await card(p);
+  ok(Math.abs(lc3.l - Math.max(8, lc.l - 60)) <= 1.5, "a sideways swipe on them moves her", JSON.stringify([lc, lc3]));
   ok(!p.errs.length, "no page errors", p.errs.join(" | "));
   await p.close();
 
@@ -142,7 +208,7 @@ const onScreen = c => c.l >= 7.5 && c.t >= 7.5 && c.r <= c.vw - 7.5 && c.b <= c.
   ok(!p.errs.length, "no page errors", p.errs.join(" | "));
   await p.close();
 
-  /* the tour rings a control of the page under her own place: she steps off it */
+  /* the tour rings a control of the page under her own place: she steps off it (only her own place: nothing put by you) */
   p = await app(b, { "aurora/state": JSON.stringify({ met: 1, done: {}, shown: { "app.chat": 1 }, told: {} }) });
   const tw = await ev(p, 'return R(document.getElementById("tw"));'), cb = await card(p);
   ok(meets(cb, tw), "(her own place is over the page's Tweaks tab)", JSON.stringify([cb, tw]));

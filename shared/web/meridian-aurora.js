@@ -18,8 +18,9 @@
    Her words are shown on a short card beside the orb (her button above it); she also speaks them when her voice is on the phone.
    3.0.12: she runs only when you tap her button or say "Aurora" (and once at start: the first meeting, a tour going on);
    a conversation that ended closes 3 s after her last word. The first meeting can be turned off in the Voice studio.
-   You can move her card by its AURORA header (double tap it: back in her place); where you put it is kept for all five apps.
-   Her card never covers the orb or the deck: it sits left of the orb, and while it shows she lifts the orb above it.
+   You move her card by holding it anywhere (its buttons, words and field too) and moving past a few px; a tap stays a tap.
+   Where you put it is yours: kept for all five apps, never moved for you; a double tap on her header puts her back. Her own
+   place (nothing put) is left of the orb, off the deck; while her card shows she lifts the orb above it.
    MeridianAurora: open, close, hear(text) -> handled, say(text, chips), tour(), state() */
 (function (W) {
   "use strict";
@@ -117,7 +118,7 @@
      (opacity, visibility, transform), styles written only when they change; nothing runs until you tap her or say "Aurora",
      and a conversation that ended closes by itself 3 s after her last word */
   var box = null, btn = null, ring = null, ringOn = null, ringRaf = 0, chips = [], wait = null, history = [], endT = 0, orbSeen = null;
-  var pos = null, tx = 0, ty = 0, drag = null, tapAt = 0;   /* where you put her card (see place) */
+  var pos = null, tx = 0, ty = 0, drag = null, tapAt = 0, dragEnd = 0;   /* where you put her card (see place) */
   var sheetSeen = null, sheetObs = null;   /* the deck's open sheet, watched while it is open (it grows, the keyboard moves it) */
   var CSS = "#mau-btn{position:fixed;right:18px;bottom:158px;z-index:2147482000;width:46px;height:46px;border-radius:50%;padding:0;border:1.5px solid rgba(232,190,110,.75);"
     + "background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.7),rgba(255,255,255,0) 28%),radial-gradient(circle at 50% 62%,#7a4bd6,#1a1433 80%);"
@@ -128,10 +129,11 @@
     + "color:#eef2f7;font:15px/1.45 system-ui,sans-serif;opacity:0;visibility:hidden;transform:translate(var(--mau-x,0px),calc(var(--mau-y,0px) + 8px));pointer-events:none;transition:opacity .18s ease-out,transform .18s ease-out,visibility 0s linear .18s}"
     + "#mau.on{opacity:1;visibility:visible;transform:translate(var(--mau-x,0px),var(--mau-y,0px));pointer-events:auto;transition:opacity .18s ease-out,transform .18s ease-out,visibility 0s}#mau.on.away{opacity:0;visibility:hidden;pointer-events:none}"
     + "#mau.still,#mau.still.on,#mau-btn.still,#mau.on.drag{transition:none}"
+    + "#mau .mau-card,#mau .mau-card *,#mau .mau-in,#mau .mau-in *{touch-action:none}#mau .mau-card,#mau .mau-in{cursor:grab}#mau .mau-card{user-select:none;-webkit-user-select:none}#mau button,#mau input{cursor:auto}"
     + "#mau .mau-card,#mau .mau-in{border-radius:18px;background:linear-gradient(180deg,rgba(20,24,46,.94),rgba(9,12,26,.94));border:1px solid rgba(232,190,110,.42);"
     + "box-shadow:0 0 0 1px rgba(160,100,255,.14) inset,0 0 20px rgba(160,100,255,.2),0 14px 34px rgba(0,0,0,.5)}"
     + "#mau .mau-card{box-sizing:border-box;padding:12px 14px 10px;max-height:40vh;display:flex;flex-direction:column;overflow:hidden}#mau .mau-s{overflow:auto;min-height:0;overscroll-behavior:contain}"
-    + "#mau .mau-h{display:flex;align-items:center;gap:10px;margin-bottom:4px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}#mau .mau-h b{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#e8be6e;flex:1}"
+    + "#mau .mau-h{display:flex;align-items:center;gap:10px;margin-bottom:4px}#mau .mau-h b{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#e8be6e;flex:1}"
     + "#mau .mau-av{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#b57bff 42%,#4a2c8f 85%);box-shadow:0 0 0 1px rgba(232,190,110,.6),0 0 12px rgba(181,123,255,.6)}"
     + "#mau.talk .mau-av{animation:mauav 1.1s ease-in-out infinite}@keyframes mauav{50%{box-shadow:0 0 0 1px rgba(232,190,110,.9),0 0 24px rgba(181,123,255,.95)}}"
     + "#mau .mau-x{border:0;background:none;color:#9aa4b8;font-size:20px;line-height:1;padding:2px 6px}"
@@ -163,28 +165,41 @@
       + '<div class="mau-in"><input type="text" placeholder="Talk to me…" aria-label="Talk to Aurora" enterkeyhint="send"><button type="button" class="mau-mic" aria-label="Speak">🎙</button><button type="button" class="mau-go" aria-label="Send">➤</button></div>';
     D.documentElement.appendChild(box);
     box.querySelector(".mau-x").onclick = function () { close(); };
-    /* moved by its header: the pointer is captured, so the drag never taps what is under it; a double tap puts her back */
-    var hd = box.querySelector(".mau-h");
-    hd.addEventListener("pointerdown", function (e) {
-      if (e.button || drag || e.target.closest(".mau-x")) return;
-      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, tx: tx, ty: ty, w: box.offsetWidth, h: box.offsetHeight, l: box.offsetLeft, t: box.offsetTop, moved: false };
-      try { hd.setPointerCapture(e.pointerId); } catch (er) { }
+    /* moved from anywhere on it, its buttons, words and field too: past 7 px the finger moves the whole card (transform
+       only), the pointer is captured and the click that would end it is swallowed, so nothing in it or under it is pressed;
+       less is the tap it was (a button acts, the field takes the keyboard). Words long enough to scroll: an up or down swipe
+       on them scrolls them (all of the card has touch-action none, its scrolling words too, so the swipe is done here). A double tap on the header (not its
+       ×) puts her back in her own place. The finger is followed on the document from the press (it leaves the card before
+       the capture), and only until it lifts */
+    var fol = function (f) { ["pointermove", "pointerup", "pointercancel"].forEach(function (t, i) { D[f](t, i ? up : go, true); }); };
+    box.addEventListener("pointerdown", function (e) {
+      if (e.button || drag) return;
+      var s = e.target.closest(".mau-s");
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, tx: tx, ty: ty, w: box.offsetWidth, h: box.offsetHeight, l: box.offsetLeft, t: box.offsetTop, moved: false,
+        s: s && s.scrollHeight > s.clientHeight + 1 ? s : null, top: s ? s.scrollTop : 0, head: !!e.target.closest(".mau-h") && !e.target.closest("button") };
+      fol("addEventListener");
     });
-    hd.addEventListener("pointermove", function (e) {
+    var go = function (e) {
       if (!drag || e.pointerId !== drag.id) return;
       var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-      if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 6) return;   /* a tap, not a drag */
-      if (!drag.moved) { drag.moved = true; box.classList.add("drag"); }
+      if (!drag.moved) {
+        if (Math.abs(dx) + Math.abs(dy) < 7) return;   /* a tap, not a drag */
+        drag.moved = true;
+        if (!drag.s || Math.abs(dy) <= Math.abs(dx)) { drag.s = null; box.classList.add("drag"); }
+        try { box.setPointerCapture(e.pointerId); } catch (er) { }
+      }
+      if (drag.s) { drag.s.scrollTop = drag.top - dy; return; }
       var c = inside(drag.tx + dx, drag.ty + dy, drag.w, drag.h, drag.l, drag.t); move(c[0], c[1]);
-    });
+    };
     var up = function (e) {
       if (!drag || e.pointerId !== drag.id) return;
-      var d = drag; drag = null; box.classList.remove("drag");
-      if (d.moved) { tapAt = 0; keep({ x: (d.l + tx + d.w / 2) / innerWidth, y: (d.t + ty + d.h / 2) / innerHeight }); place(); }
-      else if (e.type === "pointerup" && Date.now() - tapAt < 350) { tapAt = 0; keep(null); place(); }
-      else tapAt = e.type === "pointerup" ? Date.now() : 0;
+      var d = drag, now = Date.now(); drag = null; fol("removeEventListener"); if (!box) return;
+      box.classList.remove("drag");
+      if (d.moved) { tapAt = 0; dragEnd = now; if (!d.s) { keep({ x: (d.l + tx + d.w / 2) / innerWidth, y: (d.t + ty + d.h / 2) / innerHeight }); layout(); } }
+      else if (d.head && e.type === "pointerup" && now - tapAt < 350) { tapAt = 0; keep(null); layout(); }
+      else tapAt = d.head && e.type === "pointerup" ? now : 0;
     };
-    hd.addEventListener("pointerup", up); hd.addEventListener("pointercancel", up);
+    box.addEventListener("click", function (e) { if (Date.now() - dragEnd < 150) { e.stopPropagation(); e.preventDefault(); } }, true);
     pos = placed();
     box.querySelector(".mau-c").onclick = function (e) { var b = e.target.closest("button[data-i]"); if (b) { var c = chips[+b.getAttribute("data-i")]; if (c) { if (c.say !== false) history.push({ r: "user", t: c.t }); c.run(); } } };
     var inp = box.querySelector("input");
@@ -248,16 +263,17 @@
       sheetSeen = sh; sheetObs = sh && W.ResizeObserver ? new ResizeObserver(function () { layout(); }) : null;
       if (sheetObs) sheetObs.observe(sh);
     }
-    /* over the sheet her card is only as tall as the room above (or below) it, so it fits there; her words scroll */
-    var sr = sh && sh.getBoundingClientRect(), room = sr ? Math.max(sr.top, innerHeight - sr.bottom) - 28 : 0;
+    /* in her own place over the sheet her card is only as tall as the room above (or below) it, so it fits there; her words
+       scroll. Where you put her it keeps its height */
+    var sr = sh && !pos && sh.getBoundingClientRect(), room = sr ? Math.max(sr.top, innerHeight - sr.bottom) - 28 : 0;
     put(box.querySelector(".mau-card"), "maxHeight", sr ? Math.max(64, Math.min(Math.round(innerHeight * 0.4), Math.floor(room))) + "px" : "");
     place();
   }
   /* where her card is: your place (Core data "aurora/pos", the card's centre as a share of the screen, one for all five
      apps; local when there is no Core) or her own, always inside the screen (also after a resize or rotation), moved with
-     transform only. She steps off the deck's sheet and off what she rings to the nearest place where they stay free, also
-     from your place. The orb: when it is level with her card, she lifts it above the card while the card shows (the Deck's
-     lift, translate only); where there is no room above, she steps off the orb instead. */
+     transform only. Your place is final: only the screen's edges hold it. Her own place steps off the deck's sheet and off
+     what she rings to the nearest place where they stay free, and off the orb where it cannot go up. The orb: when it is
+     level with her card, she lifts it above the card while the card shows (the Deck's lift, translate only). */
   var POS = "meridian-aurora-pos";
   function placed() {
     var d = data(), p = null;
@@ -278,20 +294,18 @@
   function place() {
     if (!box) return raise(0);
     if (drag) return;
-    var w = box.offsetWidth, h = box.offsetHeight, l = box.offsetLeft, t = box.offsetTop, g = 12;
+    var w = box.offsetWidth, h = box.offsetHeight, l = box.offsetLeft, t = box.offsetTop, g = 12, o = D.getElementById("mdk-orb");
+    var r = o && o.offsetHeight && box.classList.contains("on") && !box.classList.contains("away") ? { left: o.offsetLeft, top: o.offsetTop, right: o.offsetLeft + o.offsetWidth, bottom: o.offsetTop + o.offsetHeight } : null;
+    var level = function (c) { return r && r.top < t + c[1] + h + g && r.bottom > t + c[1] - g; }, room = function (c) { return t + c[1] - g - o.offsetHeight >= 8; };
     var c = inside(pos ? pos.x * innerWidth - w / 2 - l : 0, pos ? pos.y * innerHeight - h / 2 - t : 0, w, h, l, t);
-    var o = D.getElementById("mdk-orb"), sh = D.querySelector(".mdk-veil .mdk-sheet"), free = [], up = 0;
-    if (sh) free.push(sh.getBoundingClientRect());
-    if (ringOn && ringOn !== o) free.push(ringOn.getBoundingClientRect());
-    c = aside(c, w, h, l, t, free);
-    if (o && o.offsetHeight && box.classList.contains("on") && !box.classList.contains("away")) {
-      var r = { left: o.offsetLeft, top: o.offsetTop, right: o.offsetLeft + o.offsetWidth, bottom: o.offsetTop + o.offsetHeight }, ct = t + c[1];
-      if (r.top < ct + h + g && r.bottom > ct - g) {   /* level with her card */
-        if (ct - g - o.offsetHeight >= 8) up = r.bottom - (ct - g);
-        else c = aside(c, w, h, l, t, free.concat([r]));
-      }
+    if (!pos) {
+      var sh = D.querySelector(".mdk-veil .mdk-sheet"), free = [];
+      if (sh) free.push(sh.getBoundingClientRect());
+      if (ringOn && ringOn !== o) free.push(ringOn.getBoundingClientRect());
+      c = aside(c, w, h, l, t, free);
+      if (level(c) && !room(c)) c = aside(c, w, h, l, t, free.concat([r]));
     }
-    raise(up); move(c[0], c[1]);
+    raise(level(c) && room(c) ? r.bottom - (t + c[1] - g) : 0); move(c[0], c[1]);
   }
   /* the orb up by px above its own place (0: back), and her button with it */
   function raise(px) {
