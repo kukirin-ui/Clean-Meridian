@@ -443,7 +443,7 @@
   function step(fromUser) {
     wait = null; spot(null);
     var s = load(); s.tour = true; save(s);
-    if (!core()) return appTour();
+    if (!core() && !s.done["app." + APP]) return appTour();
     for (var i = 0; i < GOALS.length; i++) {
       var g = GOALS[i]; if (g.app !== "*" && g.app !== APP) continue;
       if (g.done(s)) continue;
