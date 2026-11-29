@@ -94,7 +94,7 @@
   /* a benchmark running: Gaming's own (its Abort button shows while it runs), or a family job that says so */
   function benching() {
     var ab = D.getElementById("benchabort"); if (ab && !ab.hidden && shown(ab)) return true;
-    return jobs().some(function (j) { return j.state === "running" && /bench/i.test((j.kind || "") + " " + (j.text || "")); });
+    return false;   /* 3.0.11: not five job lists from Core; Gaming's own Abort button says it */
   }
   function jobs() { try { return W.MeridianDeck && MeridianDeck.jobs ? MeridianDeck.jobs() : []; } catch (e) { return []; } }
   function missingSetup(s) {
@@ -479,7 +479,10 @@
   ["meridian-deck-open", "meridian-deck-find", "meridian-deck-tree"].forEach(function (ev) {
     D.addEventListener(ev, function () { if (wait && (wait.ev === ev || (wait.ev === "meridian-deck-find" && ev === "meridian-deck-tree"))) { var w = wait; wait = null; setTimeout(w.then, 600); } });
   });
-  function start() { setTimeout(meet, core() ? 2500 : 1800); setInterval(notice, 20000); }
+  /* 3.0.11: only Core checks (its data is in its own process, no waiting on another app); the other apps no longer ask
+     Core every 20 s (that could freeze their screen while Core was busy), and only when the screen is idle */
+  function idle(f) { if (W.requestIdleCallback) requestIdleCallback(f, { timeout: 5000 }); else setTimeout(f, 0); }
+  function start() { setTimeout(meet, core() ? 2500 : 1800); if (core()) setInterval(function () { idle(notice); }, 60000); }
   if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", start); else start();
 
   W.MeridianAurora = { open: function () { var s = load(); if (!s.met) return meet(); say("Yes" + you() + "? Ask me anything, or tell me what you want to do.", [C("What should I do?", function () { suggest(); }, true), C("What is this screen?", function () { explain(); }), C("Show me around", function () { step(true); })]); },
