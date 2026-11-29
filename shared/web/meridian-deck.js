@@ -1,6 +1,6 @@
 /* MERIDIAN_DECK  meridian-deck.js 3.0.00: one orb, the same in all five apps (pinned per app), holding what that app has.
 
-   The orb (bottom right, drag it up or down):
+   The orb (bottom right, drag it up or down; while Aurora's card shows she lifts it above the card, lift(px)):
      tap         the Command deck: search this screen's actions, your pinned shortcuts, the other apps; tiles for what this
                  app offers (below); "Waiting for you" when something waits for the owner
      long press  Running tasks: every job Core runs for any app (model calls, Termux, shell), live, tap to go there
@@ -86,7 +86,8 @@
     + '#mdk-orb{position:fixed;right:14px;z-index:2147482000;width:54px;height:54px;border-radius:50%;border:0;padding:0;touch-action:none;'
     + 'background:var(--mdk);background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.85),rgba(255,255,255,0) 26%),radial-gradient(circle at 50% 60%,var(--mdk),color-mix(in srgb,var(--mdk) 40%,#000) 78%);'
     + 'box-shadow:0 14px 30px -8px color-mix(in srgb,var(--mdk) 70%,transparent),0 2px 0 rgba(255,255,255,.35) inset,0 -6px 14px rgba(0,0,0,.35) inset;'
-    + 'display:grid;place-items:center;color:#fff;font:600 13px system-ui,sans-serif;transition:transform .3s cubic-bezier(.2,1.6,.4,1),box-shadow .3s}'
+    + 'display:grid;place-items:center;color:#fff;font:600 13px system-ui,sans-serif;translate:0 var(--mdk-lift,0px);'
+    + 'transition:transform .3s cubic-bezier(.2,1.6,.4,1),box-shadow .3s,translate .32s cubic-bezier(.2,.8,.2,1)}#mdk-orb.still{transition:transform .3s cubic-bezier(.2,1.6,.4,1),box-shadow .3s}'
     + '#mdk-orb:active{transform:scale(.9)}#mdk-orb svg{position:absolute;inset:-5px;width:64px;height:64px;pointer-events:none}'
     + '#mdk-orb .r{fill:none;stroke:var(--mdk);stroke-width:2.5;stroke-linecap:round;stroke-dasharray:44 160;opacity:0;transform-origin:32px 32px}'
     + '#mdk-orb.busy .r{opacity:1;animation:mdkspin 1.1s linear infinite}#mdk-orb i{font-style:normal;font-size:20px;line-height:1;text-shadow:0 1px 2px rgba(0,0,0,.4)}'
@@ -292,34 +293,47 @@
   function running() { return jobs().filter(function (j) { return j.state === "running"; }).length; }
 
   /* ---------------------------------------------------------------- the orb */
-  var orb = null, pressT = 0, moved = false, y0 = 0, b0 = 0, byFinger = 0;
+  var orb = null, pressT = 0, moved = false, held = false, y0 = 0, b0 = 0, byFinger = 0, lifted = 0, want = 0;
   function makeOrb() {
     if (orb || !D.body) return;
     orb = el("button", "", '<svg viewBox="0 0 64 64"><circle class="r" cx="32" cy="32" r="29"/></svg><i>✦</i><b>0</b>');
     orb.id = "mdk-orb"; orb.type = "button"; orb.setAttribute("aria-label", "Command deck (hold for running tasks)");
     var s = st(); orb.style.bottom = (s.orbBottom || 96) + "px";
     orb.addEventListener("pointerdown", function (e) {
-      moved = false; y0 = e.clientY; b0 = parseFloat(orb.style.bottom) || 96;
+      moved = false; y0 = e.clientY; b0 = (parseFloat(orb.style.bottom) || 96) + lifted;   /* from where you see it */
       try { orb.setPointerCapture(e.pointerId); } catch (x) { }
       clearTimeout(pressT); pressT = setTimeout(function () { if (!moved) { pressT = -1; vibe(14); tray(); } }, 460);
     });
     orb.addEventListener("pointermove", function (e) {
-      if (Math.abs(e.clientY - y0) > 8) { moved = true; clearTimeout(pressT); orb.style.bottom = Math.max(70, Math.min(W.innerHeight - 90, b0 + (y0 - e.clientY))) + "px"; }
+      if (Math.abs(e.clientY - y0) > 8) {
+        moved = held = true; clearTimeout(pressT);
+        if (lifted) { lifted = 0; orb.classList.add("still"); orb.style.removeProperty("--mdk-lift"); }   /* the lift is now its place */
+        orb.style.bottom = Math.max(70, Math.min(W.innerHeight - 90, b0 + (y0 - e.clientY))) + "px";
+      }
     });
     /* a tap opens the deck in its click, the last event of the tap. Android picks the click's target where the finger is,
        after the finger is up: a deck opened earlier (at pointerup) was already under the finger then, and the click pressed
        one of its rows. A drag (moving the orb) or a long press (running tasks) ends without opening it. A keyboard (Enter,
        Space) or a screen reader presses the orb with the same click */
     orb.addEventListener("pointerup", function () {
-      if (moved) { byFinger = Date.now(); var o = st(); o.orbBottom = parseFloat(orb.style.bottom); save(o); return; }
+      if (moved) { held = false; byFinger = Date.now(); var o = st(); o.orbBottom = parseFloat(orb.style.bottom); save(o); lift(want); return; }
       if (pressT === -1) { byFinger = Date.now(); return; }   /* the long press already opened running tasks */
       clearTimeout(pressT); byFinger = 0;
     });
     /* Android took the touch (a system gesture, a scroll): no long press, no tap */
-    orb.addEventListener("pointercancel", function () { clearTimeout(pressT); pressT = 0; moved = false; byFinger = Date.now(); });
+    orb.addEventListener("pointercancel", function () { clearTimeout(pressT); pressT = 0; moved = held = false; byFinger = Date.now(); lift(want); });
     orb.addEventListener("click", function () { if (Date.now() - byFinger < 600) return; vibe(); open(); });
     D.documentElement.appendChild(orb);
     pulse();
+  }
+  /* 3.0.12: Aurora lifts the orb above her card while it shows (px up; 0: back to its own place): by translate only, so
+     nothing is laid out again, at once with Motion off; its own place (bottom) and what is kept of it do not change. While
+     you move the orb it waits, then takes the last lift asked */
+  function lift(px) {
+    want = Math.max(0, Math.round(+px || 0));
+    if (!orb || held || want === lifted) return;
+    lifted = want; orb.classList.toggle("still", still());
+    if (lifted) orb.style.setProperty("--mdk-lift", -lifted + "px"); else orb.style.removeProperty("--mdk-lift");
   }
   function pulse() {
     if (!orb) return;
@@ -1679,5 +1693,5 @@
   }
   if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", start); else start();
 
-  W.MeridianDeck = { open: open, tray: tray, close: close, back: back, card: cardSheet, branch: branchSheet, tree: knowledgeMap, pulse: pulseView, ask: askChat, go: goPage, why: whyFailed, crash: crashSheet, command: command, cardFromText: cardFromText, correctFromText: correctFromText, find: findCard, pages: pagesSheet, evidence: evidence, recorder: recorder, daily: daily, waiting: waiting, review: review, merged: mergedSheet, graph: graph, view: view, jobs: jobs, discover: discover };
+  W.MeridianDeck = { open: open, tray: tray, close: close, back: back, card: cardSheet, branch: branchSheet, tree: knowledgeMap, pulse: pulseView, ask: askChat, go: goPage, why: whyFailed, crash: crashSheet, command: command, cardFromText: cardFromText, correctFromText: correctFromText, find: findCard, pages: pagesSheet, evidence: evidence, recorder: recorder, daily: daily, waiting: waiting, review: review, merged: mergedSheet, graph: graph, view: view, jobs: jobs, discover: discover, lift: lift };
 })(window);

@@ -15,10 +15,11 @@
                      running: she says so plainly and says what she can do.
      she speaks up   rarely, once per thing: look-alike cards to merge, something in Health that needs you, work you
                      are benchmarking; never while you type, never twice in three minutes
-   Her words are shown on a short card above her button (beside the orb); she also speaks them when her voice is on the phone.
+   Her words are shown on a short card beside the orb (her button above it); she also speaks them when her voice is on the phone.
    3.0.12: she runs only when you tap her button or say "Aurora" (and once at start: the first meeting, a tour going on);
    a conversation that ended closes 3 s after her last word. The first meeting can be turned off in the Voice studio.
    You can move her card by its AURORA header (double tap it: back in her place); where you put it is kept for all five apps.
+   Her card never covers the orb or the deck: it sits left of the orb, and while it shows she lifts the orb above it.
    MeridianAurora: open, close, hear(text) -> handled, say(text, chips), tour(), state() */
 (function (W) {
   "use strict";
@@ -117,10 +118,11 @@
      and a conversation that ended closes by itself 3 s after her last word */
   var box = null, btn = null, ring = null, ringOn = null, ringRaf = 0, chips = [], wait = null, history = [], endT = 0, orbSeen = null;
   var pos = null, tx = 0, ty = 0, drag = null, tapAt = 0;   /* where you put her card (see place) */
+  var sheetSeen = null, sheetObs = null;   /* the deck's open sheet, watched while it is open (it grows, the keyboard moves it) */
   var CSS = "#mau-btn{position:fixed;right:18px;bottom:158px;z-index:2147482000;width:46px;height:46px;border-radius:50%;padding:0;border:1.5px solid rgba(232,190,110,.75);"
     + "background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.7),rgba(255,255,255,0) 28%),radial-gradient(circle at 50% 62%,#7a4bd6,#1a1433 80%);"
     + "box-shadow:0 0 0 3px rgba(232,190,110,.14),0 0 18px rgba(160,100,255,.55),0 10px 24px -8px rgba(0,0,0,.6);color:#fff3d6;font:600 18px/1 system-ui,sans-serif;"
-    + "display:grid;place-items:center;touch-action:manipulation;transition:transform .2s ease,box-shadow .2s ease}"
+    + "display:grid;place-items:center;touch-action:manipulation;translate:0 var(--mau-lift,0px);transition:transform .2s ease,box-shadow .2s ease,translate .32s cubic-bezier(.2,.8,.2,1)}"
     + "#mau-btn:active{transform:scale(.92)}#mau-btn.on,#mau-btn.wait{box-shadow:0 0 0 3px rgba(232,190,110,.42),0 0 26px rgba(185,120,255,.85),0 10px 24px -8px rgba(0,0,0,.6)}"
     + "#mau{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:2147482600;max-width:440px;margin:0 auto;display:flex;flex-direction:column;gap:8px;"
     + "color:#eef2f7;font:15px/1.45 system-ui,sans-serif;opacity:0;visibility:hidden;transform:translate(var(--mau-x,0px),calc(var(--mau-y,0px) + 8px));pointer-events:none;transition:opacity .18s ease-out,transform .18s ease-out,visibility 0s linear .18s}"
@@ -128,7 +130,7 @@
     + "#mau.still,#mau.still.on,#mau-btn.still,#mau.on.drag{transition:none}"
     + "#mau .mau-card,#mau .mau-in{border-radius:18px;background:linear-gradient(180deg,rgba(20,24,46,.94),rgba(9,12,26,.94));border:1px solid rgba(232,190,110,.42);"
     + "box-shadow:0 0 0 1px rgba(160,100,255,.14) inset,0 0 20px rgba(160,100,255,.2),0 14px 34px rgba(0,0,0,.5)}"
-    + "#mau .mau-card{padding:12px 14px 10px;max-height:46vh;overflow:auto}"
+    + "#mau .mau-card{box-sizing:border-box;padding:12px 14px 10px;max-height:40vh;display:flex;flex-direction:column;overflow:hidden}#mau .mau-s{overflow:auto;min-height:0;overscroll-behavior:contain}"
     + "#mau .mau-h{display:flex;align-items:center;gap:10px;margin-bottom:4px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}#mau .mau-h b{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#e8be6e;flex:1}"
     + "#mau .mau-av{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#b57bff 42%,#4a2c8f 85%);box-shadow:0 0 0 1px rgba(232,190,110,.6),0 0 12px rgba(181,123,255,.6)}"
     + "#mau.talk .mau-av{animation:mauav 1.1s ease-in-out infinite}@keyframes mauav{50%{box-shadow:0 0 0 1px rgba(232,190,110,.9),0 0 24px rgba(181,123,255,.95)}}"
@@ -157,14 +159,14 @@
     if (box) return box; style(); button();
     box = D.createElement("div"); box.id = "mau"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Aurora");
     if (still()) box.classList.add("still");
-    box.innerHTML = '<div class="mau-card"><div class="mau-h"><i class="mau-av"></i><b>Aurora</b><button type="button" class="mau-x" aria-label="Close">×</button></div><div class="mau-t" aria-live="polite"></div><div class="mau-c"></div></div>'
+    box.innerHTML = '<div class="mau-card"><div class="mau-h"><i class="mau-av"></i><b>Aurora</b><button type="button" class="mau-x" aria-label="Close">×</button></div><div class="mau-s"><div class="mau-t" aria-live="polite"></div><div class="mau-c"></div></div></div>'
       + '<div class="mau-in"><input type="text" placeholder="Talk to me…" aria-label="Talk to Aurora" enterkeyhint="send"><button type="button" class="mau-mic" aria-label="Speak">🎙</button><button type="button" class="mau-go" aria-label="Send">➤</button></div>';
     D.documentElement.appendChild(box);
     box.querySelector(".mau-x").onclick = function () { close(); };
     /* moved by its header: the pointer is captured, so the drag never taps what is under it; a double tap puts her back */
     var hd = box.querySelector(".mau-h");
     hd.addEventListener("pointerdown", function (e) {
-      if (e.button || drag || e.target.closest(".mau-x") || box.classList.contains("top")) return;
+      if (e.button || drag || e.target.closest(".mau-x")) return;
       drag = { id: e.pointerId, x: e.clientX, y: e.clientY, tx: tx, ty: ty, w: box.offsetWidth, h: box.offsetHeight, l: box.offsetLeft, t: box.offsetTop, moved: false };
       try { hd.setPointerCapture(e.pointerId); } catch (er) { }
     });
@@ -207,6 +209,7 @@
     if (box) box.classList.toggle("on", on);
     if (btn) { btn.classList.toggle("on", on); btn.classList.toggle("wait", !on && !!box); }
     if (!on) spot(null);   /* the ring and its shade go with her */
+    place();   /* the orb: lifted above her card while it shows, back in its place when she folds */
     var f = on ? "addEventListener" : "removeEventListener";
     D[f]("pointerdown", fold, true);
     ["touchmove", "wheel"].forEach(function (ev) { D[f](ev, fold, { passive: true, capture: true }); });   /* your scroll, not the page scrolling itself */
@@ -227,24 +230,34 @@
     var ended = function () { return !touring && !wait && !ringOn && chips.every(function (c) { return c.bye; }); };
     if (!opt.stay && ended()) endT = setTimeout(function bye() { if (drag) { endT = setTimeout(bye, 3000); return; } if (box && ended() && !box.querySelector("input").value.trim()) close(); }, ms + 3000);
   }
-  /* she sits above the orb (the tour asks you to tap it) and follows it when you move it; over a Command deck sheet her words
-     move to the top, small, so the sheet and her words are both seen; a sheet you opened yourself: she steps aside until it
-     closes. Called when she speaks, when the Deck covers or uncovers the page (meridian-deck-cover) and when the orb moves. */
+  /* her card sits at the bottom, left of the orb (its button above the orb), so the orb and the deck stay free; over a
+     Command deck sheet her words move to the top, small, so the sheet and her words are both seen; a sheet you opened
+     yourself: she steps aside until it closes. Called when she speaks, when the Deck covers or uncovers the page
+     (meridian-deck-cover) and when the orb moves. */
   function layout() {
-    var o = D.getElementById("mdk-orb");
+    var o = D.getElementById("mdk-orb"), on = o && o.offsetHeight;
     if (o && o !== orbSeen && W.MutationObserver) { orbSeen = o; new MutationObserver(layout).observe(o, { attributes: true, attributeFilter: ["style"] }); }
-    var r = o && o.getBoundingClientRect(), up = r && r.height ? Math.round(innerHeight - r.top) : 96;
+    var up = on ? Math.round(innerHeight - o.offsetTop) : 96;   /* the orb's own place (offsetTop has no lift in it) */
     put(btn, "bottom", Math.max(12, Math.min(innerHeight - 58, up + 8)) + "px");
     if (!box) return;
-    var top = !!D.querySelector(".mdk-veil");
+    var top = !!D.querySelector(".mdk-veil"), sh = D.querySelector(".mdk-veil .mdk-sheet");
     box.classList.toggle("top", top); box.classList.toggle("small", top); box.classList.toggle("away", top && !touring);
-    put(box, "bottom", top ? "" : Math.max(12, Math.min(Math.round(innerHeight / 2), up + 64)) + "px");
+    put(box, "right", (on ? Math.max(12, Math.round(innerWidth - o.offsetLeft + 10)) : 12) + "px");
+    if (sh !== sheetSeen) {
+      if (sheetObs) sheetObs.disconnect();
+      sheetSeen = sh; sheetObs = sh && W.ResizeObserver ? new ResizeObserver(function () { layout(); }) : null;
+      if (sheetObs) sheetObs.observe(sh);
+    }
+    /* over the sheet her card is only as tall as the room above (or below) it, so it fits there; her words scroll */
+    var sr = sh && sh.getBoundingClientRect(), room = sr ? Math.max(sr.top, innerHeight - sr.bottom) - 28 : 0;
+    put(box.querySelector(".mau-card"), "maxHeight", sr ? Math.max(64, Math.min(Math.round(innerHeight * 0.4), Math.floor(room))) + "px" : "");
     place();
   }
   /* where her card is: your place (Core data "aurora/pos", the card's centre as a share of the screen, one for all five
      apps; local when there is no Core) or her own, always inside the screen (also after a resize or rotation), moved with
-     transform only. Over an open deck she keeps her own place at the top. While she rings something she steps off it to
-     the nearest place where it stays free, also from your place. */
+     transform only. She steps off the deck's sheet and off what she rings to the nearest place where they stay free, also
+     from your place. The orb: when it is level with her card, she lifts it above the card while the card shows (the Deck's
+     lift, translate only); where there is no room above, she steps off the orb instead. */
   var POS = "meridian-aurora-pos";
   function placed() {
     var d = data(), p = null;
@@ -263,19 +276,38 @@
   }
   function inside(x, y, w, h, l, t) { return [Math.max(8 - l, Math.min(innerWidth - 8 - w - l, x)), Math.max(8 - t, Math.min(innerHeight - 8 - h - t, y))]; }
   function place() {
-    if (!box || drag) return;
-    var w = box.offsetWidth, h = box.offsetHeight, l = box.offsetLeft, t = box.offsetTop, yours = pos && !box.classList.contains("top");
-    var c = inside(yours ? pos.x * innerWidth - w / 2 - l : 0, yours ? pos.y * innerHeight - h / 2 - t : 0, w, h, l, t);
-    if (ringOn) c = aside(c, w, h, l, t, ringOn.getBoundingClientRect());
-    move(c[0], c[1]);
+    if (!box) return raise(0);
+    if (drag) return;
+    var w = box.offsetWidth, h = box.offsetHeight, l = box.offsetLeft, t = box.offsetTop, g = 12;
+    var c = inside(pos ? pos.x * innerWidth - w / 2 - l : 0, pos ? pos.y * innerHeight - h / 2 - t : 0, w, h, l, t);
+    var o = D.getElementById("mdk-orb"), sh = D.querySelector(".mdk-veil .mdk-sheet"), free = [], up = 0;
+    if (sh) free.push(sh.getBoundingClientRect());
+    if (ringOn && ringOn !== o) free.push(ringOn.getBoundingClientRect());
+    c = aside(c, w, h, l, t, free);
+    if (o && o.offsetHeight && box.classList.contains("on") && !box.classList.contains("away")) {
+      var r = { left: o.offsetLeft, top: o.offsetTop, right: o.offsetLeft + o.offsetWidth, bottom: o.offsetTop + o.offsetHeight }, ct = t + c[1];
+      if (r.top < ct + h + g && r.bottom > ct - g) {   /* level with her card */
+        if (ct - g - o.offsetHeight >= 8) up = r.bottom - (ct - g);
+        else c = aside(c, w, h, l, t, free.concat([r]));
+      }
+    }
+    raise(up); move(c[0], c[1]);
   }
-  function aside(c, w, h, l, t, r) {
-    var g = 12, a = { l: r.left - g, t: r.top - g, r: r.right + g, b: r.bottom + g };
-    var over = function (k) { return Math.max(0, Math.min(a.r, l + k[0] + w) - Math.max(a.l, l + k[0])) * Math.max(0, Math.min(a.b, t + k[1] + h) - Math.max(a.t, t + k[1])); };
-    var best = c, bo = over(c), bd = 0;
+  /* the orb up by px above its own place (0: back), and her button with it */
+  function raise(px) {
+    try { if (W.MeridianDeck && MeridianDeck.lift) MeridianDeck.lift(px); } catch (e) { }
+    var v = px ? -px + "px" : "";
+    if (btn && btn.style.getPropertyValue("--mau-lift") !== v) { if (v) btn.style.setProperty("--mau-lift", v); else btn.style.removeProperty("--mau-lift"); }
+  }
+  /* the nearest place where her card covers none of rs (or the least of them) */
+  function aside(c, w, h, l, t, rs) {
+    var g = 12, as = rs.map(function (r) { return { l: r.left - g, t: r.top - g, r: r.right + g, b: r.bottom + g }; });
+    var over = function (k) { return as.reduce(function (n, a) { return n + Math.max(0, Math.min(a.r, l + k[0] + w) - Math.max(a.l, l + k[0])) * Math.max(0, Math.min(a.b, t + k[1] + h) - Math.max(a.t, t + k[1])); }, 0); };
+    var best = c, bo = over(c), bd = 0, xs = [c[0]], ys = [c[1]];
     if (!bo) return c;
-    [c[0], a.l - w - l, a.r - l].forEach(function (x) {
-      [c[1], a.t - h - t, a.b - t].forEach(function (y) {
+    as.forEach(function (a) { xs.push(a.l - w - l, a.r - l); ys.push(a.t - h - t, a.b - t); });
+    xs.forEach(function (x) {
+      ys.forEach(function (y) {
         var k = inside(x, y, w, h, l, t), o = over(k), dd = Math.abs(k[0] - c[0]) + Math.abs(k[1] - c[1]);
         if (o < bo || (o === bo && dd < bd)) { best = k; bo = o; bd = dd; }
       });
