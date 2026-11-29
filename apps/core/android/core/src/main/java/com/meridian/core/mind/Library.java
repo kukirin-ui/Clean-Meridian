@@ -126,6 +126,22 @@ public final class Library {
      * The same answers as FamilyDataProvider for a plain namespace: get, put, del, list, add, since, putif, clear. Row times come
      * from FamilyDataProvider.tick() (one clock for the whole of Core), so "since" cursors stay valid.
      */
+    /** Core final promotion gate. Applies only to NullCloud research cards; legacy/non-research learning stays compatible. */
+    private static boolean gateLearn(Context ctx, String value, Bundle out) {
+        if (value == null) return true;
+        try {
+            JSONObject card = new JSONObject(value);
+            if (!"nullcloud:learn".equals(card.optString("from", ""))) return true;
+            CoreLearnGate.Decision d = CoreLearnGate.check(value);
+            CoreLearnGate.ledger(ctx, "core", card.optString("title", "NullCloud candidate"), d);
+            if (!d.allow) { out.putString("err", "Core Learn Gate: " + d.reason + " (independent domains: " + d.independentDomains + ")"); return false; }
+            return true;
+        } catch (Throwable e) {
+            out.putString("err", "Core Learn Gate refused malformed candidate");
+            return false;
+        }
+    }
+
     public static Bundle kv(Context ctx, String method, String ns, Bundle x) {
         Bundle out = new Bundle();
         String k = x == null ? null : x.getString("k"), v = x == null ? null : x.getString("v");
@@ -137,6 +153,7 @@ public final class Library {
                     List<JSONObject> r = Mind.run("SELECT v FROM kv WHERE ns=? AND k=?", new Object[] { ns, k == null ? "" : k }, "v");
                     if (!r.isEmpty() && !r.get(0).isNull("v")) out.putString("v", r.get(0).getString("v"));
                 } else if ("put".equals(method) && k != null) {
+                    if ("learned.c".equals(ns) && !gateLearn(ctx, v, out)) return out;
                     Mind.run("INSERT OR REPLACE INTO kv (ns, k, v, t) VALUES (?,?,?,?)", new Object[] { ns, k, v, com.meridian.core.data.FamilyDataProvider.tick() });
                     index(ns, k, v); out.putBoolean("ok", true); changed = true;
                 } else if ("del".equals(method) && k != null) {
@@ -147,6 +164,7 @@ public final class Library {
                     for (JSONObject r : Mind.run("SELECT k, v FROM kv WHERE ns=? ORDER BY t DESC", new Object[] { ns }, "k", "v")) o.put(r.getString("k"), r.isNull("v") ? JSONObject.NULL : r.getString("v"));
                     out.putString("v", o.toString());
                 } else if ("add".equals(method)) {
+                    if ("learned.c".equals(ns) && !gateLearn(ctx, v, out)) return out;
                     long t = com.meridian.core.data.FamilyDataProvider.tick();
                     String key = t + "-" + Integer.toHexString((int) (Math.random() * 0xffff));
                     Mind.run("INSERT INTO kv (ns, k, v, t) VALUES (?,?,?,?)", new Object[] { ns, key, v, t });
@@ -163,6 +181,7 @@ public final class Library {
                         if (!r.isEmpty() && !r.get(0).isNull("v")) out.putString("v", r.get(0).getString("v"));
                         out.putString("t", String.valueOf(ct));
                     } else {
+                        if ("learned.c".equals(ns) && !gateLearn(ctx, v, out)) return out;
                         long t = com.meridian.core.data.FamilyDataProvider.tick();
                         Mind.run("INSERT OR REPLACE INTO kv (ns, k, v, t) VALUES (?,?,?,?)", new Object[] { ns, k, v, t });
                         index(ns, k, v); out.putBoolean("ok", true); out.putString("t", String.valueOf(t)); changed = true;
