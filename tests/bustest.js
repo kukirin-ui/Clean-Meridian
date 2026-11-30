@@ -110,9 +110,17 @@ function fakeCore() {
 
   /* tlm.app.<app>: each app checks itself in; the family drawer sees who is here */
   for (const app of Object.keys(pg)) await pg[app].evaluate(() => { document.dispatchEvent(new Event("visibilitychange")); });
-  await pg.chat.waitForTimeout(400);   /* Chromium shares localStorage between pages with a short delay; Core's provider does not */
-  const fam = await pg.chat.evaluate(() => ["gaming", "parallel", "nullcloud"].map(function (a) { const e = MeridianBus.read("tlm.app." + a); return a + ":" + (e ? e.from : "-"); }));
-  ok(fam.join() === "gaming:gaming,parallel:parallel,nullcloud:nullcloud", "every app checked in on its own port", fam.join());
+  /* Chromium shares localStorage between pages with a short delay (Core's provider does not): wait for the rows, up to
+     4 s, instead of a fixed 400 ms that a slow CI runner sometimes misses for the heaviest page (Parallel) */
+  const famOf = () => pg.chat.evaluate(() => ["gaming", "parallel", "nullcloud"].map(function (a) { const e = MeridianBus.read("tlm.app." + a); return a + ":" + (e ? e.from : "-"); }));
+  let fam = await famOf();
+  for (let i = 0; i < 20 && fam.join() !== "gaming:gaming,parallel:parallel,nullcloud:nullcloud"; i++) { await pg.chat.waitForTimeout(200); fam = await famOf(); }
+  let famWhy = "";
+  if (fam.join() !== "gaming:gaming,parallel:parallel,nullcloud:nullcloud") {
+    /* what the missing app's own page says (its check-in now and its own copy of the row), so a failure here has evidence */
+    for (const a of ["gaming", "parallel", "nullcloud"]) if (fam.indexOf(a + ":" + a) < 0) famWhy += " " + a + "=" + await pg[a].evaluate(() => { let r; try { r = MeridianMind.checkIn(true); } catch (e) { r = { threw: String(e) }; } const e = MeridianBus.read("tlm.app." + MERIDIAN_APP); return JSON.stringify({ checkIn: r, own: e ? e.from : null }); });
+  }
+  ok(fam.join() === "gaming:gaming,parallel:parallel,nullcloud:nullcloud", "every app checked in on its own port", fam.join() + famWhy);
   r = await pg.chat.evaluate(() => MeridianBus.publish("tlm.app.gaming", { app: "gaming" }));
   ok(!r.ok, "Chat cannot check in for Gaming");
 
