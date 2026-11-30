@@ -20,7 +20,7 @@
    5. 3.0.1.4, Android Lab's Repro pane: the same problem id and card end to end, no new problem or second card, Repro's
       PASS / FAIL / UNRESOLVED, prerequisites refused before Repro is called, an empty answer, an error, a timeout, a cancel,
       minimize's Stop, the page's steps and words (never VERIFIED or a device claim), no secret on the page; Android Lab's
-      own selfCheck on a page of its own.
+      own selfCheck on a page of its own; 3.0.1.4's Engineering pane and module registration (the layer itself: androidengtest.js).
    node tests/labtest.js   (LABTEST_TIMES=1 adds the seconds to each line; LABTEST_TRAINING_OUT=file keeps a sample export) */
 const path = require("path"), fs = require("fs"), os = require("os"), cp = require("child_process"), { chromium } = require("playwright"), { launchOpts } = require("./chrome");
 const ROOT = path.resolve(__dirname, ".."); let fails = 0;
@@ -346,6 +346,10 @@ function sh(script) {
     box.querySelector('[data-step="replay"] button').click();
     for (let i = 0; i < 100 && AL.live().busy; i++) await new Promise((r) => setTimeout(r, 50));
     await new Promise((r) => setTimeout(r, 50)); o.htmlAfterClick = box.innerHTML;
+    /* 3.0.1.4: the Engineering pane (meridian-android-eng.js) on Parallel's page, and the modules Core is told about */
+    const ep = box.querySelector('[data-act="pane"][data-arg="engineering"]'); o.engPane = !!ep;
+    if (ep) { ep.click(); o.engText = box.textContent; o.engHtml = box.innerHTML; }
+    o.mods = JSON.stringify(window.MeridianModules || {}); o.claimNone = MeridianAndroidLab.engine.claimBuild().ok;
     MeridianAndroidLab.destroy(); box.remove();
     o.version = MeridianAndroidLab.version;
     return o;
@@ -369,7 +373,9 @@ function sh(script) {
   ok(/Proven \(repro-proof\/1\)/.test(R10.textProven) && /Core trust: OBSERVED/.test(R10.textProven) && /Not a device verification/.test(R10.textProven) && !/\bVERIFIED\b/.test(R10.textProven), "Android Lab page: a proven problem shows the proof and Core's OBSERVED, never VERIFIED or a device claim");
   ok(/Not verified: no proof has passed/.test(R10.textOpen) && R10.proveDisabled && R10.exportDisabled && ["card", "replay", "recheck", "minimize", "prove", "evidence", "export"].every((st) => R10.htmlOpen.indexOf('data-step="' + st + '"') >= 0), "Android Lab page: the workflow's seven steps, Prove and Export disabled until their prerequisites hold");
   ok(/data-state="(FAIL|PASS|UNRESOLVED)"/.test(R10.htmlAfterClick) && /Replay: /.test(R10.htmlAfterClick), "Android Lab page: clicking Replay shows Repro's result", (R10.htmlAfterClick.match(/data-state="\w+"/g) || []).join(","));
-  ok(!leaks(R10.htmlProven + R10.htmlOpen + R10.htmlAfterClick).length && R10.version === "1.11.0", "Android Lab page: no secret on the page; module 1.11.0");
+  ok(!leaks(R10.htmlProven + R10.htmlOpen + R10.htmlAfterClick).length && R10.version === "1.11.0", "Android Lab page: no secret on the page; module 1.11.0 (unchanged)");
+  ok(R10.engPane && /Builds and tests run in Repro Lab/.test(R10.engText) && /data-act="ae-add"/.test(R10.engHtml) && !leaks(R10.engHtml).length, "Android Lab page: the Engineering pane opens on Parallel's page (meridian-android-eng.js is loaded)", (R10.engText || "").slice(0, 160));
+  ok(/"android-lab":"1\.11\.0"/.test(R10.mods) && /"android-eng":"1\.0\.0"/.test(R10.mods) && R10.claimNone === false, "Android Lab page: both modules register for Core's check-in; no build is claimed without the ladder", R10.mods);
 
   fs.rmSync(path.join(HOME, ".frob"));   /* it breaks again */
   const R7 = await p.evaluate((ids) => (async () => {

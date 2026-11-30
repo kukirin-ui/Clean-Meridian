@@ -10,6 +10,9 @@
 (function (W) {
   "use strict";
   if (W.MeridianAndroidLab) return;
+  /* 3.0.1.4: registered with Core through the page's check-in (meridian-mind.js sends window.MeridianModules) */
+  (W.MeridianModules = W.MeridianModules || {})["android-lab"] = "1.11.0";
+  function eng() { return W.MeridianAndroidEng && typeof W.MeridianAndroidEng.check === "function" ? W.MeridianAndroidEng : null; }
 
   var SCHEMA = 1;
   var NS = "lab.android";
@@ -37,7 +40,7 @@
   var TASK_TYPES = { inspect: 1, list: 1, read: 1, rerun: 1, command: 1, apply: 1 };
   var READONLY_TASKS = { inspect: 1, list: 1, read: 1 };
   var SECRET_KEY = /token|password|passwd|secret|authorization|api[_-]?key|bearer|credential/i;
-  var PANES = [["engine", "Engine"], ["overview", "Overview"], ["devices", "Devices"], ["simulation", "Simulation"], ["android", "Android"], ["kernel", "Kernel"], ["vendor", "Vendor"], ["integration", "Integration"], ["builds", "Builds"], ["tests", "Tests"], ["sessions", "Sessions"], ["sandbox", "Sandbox"], ["repro", "Repro"], ["knowledge", "Knowledge"], ["controls", "Controls"]];
+  var PANES = [["engine", "Engine"], ["engineering", "Engineering"], ["overview", "Overview"], ["devices", "Devices"], ["simulation", "Simulation"], ["android", "Android"], ["kernel", "Kernel"], ["vendor", "Vendor"], ["integration", "Integration"], ["builds", "Builds"], ["tests", "Tests"], ["sessions", "Sessions"], ["sandbox", "Sandbox"], ["repro", "Repro"], ["knowledge", "Knowledge"], ["controls", "Controls"]];
   var K256 = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2];
   var seq = 1, pendingJobs = [];
   var mem = null;
@@ -1885,8 +1888,11 @@
     commit();
     return { ok: true, check: clone(check), recommendation: judgeCase(c).recommendation };
   }
-  function claimBuild() {
-    return { ok: false, why: "BUILD_VERIFIED is not claimed. Forge is not called, and a host exit is not a verified build.", code: "TASK_UNSUPPORTED" };
+  function claimBuild(taskId) {
+    /* 3.0.1.4 (Engineering pane): BUILD_VERIFIED only from the engineering ladder (a passing build in Repro Lab, replayed and passing again) */
+    var E = eng(), lad = E && taskId ? E.tasks.ladder(taskId) : null, held = lad && lad.stages.filter(function (r) { return r.stage === "BUILD_VERIFIED"; })[0];
+    if (held && held.held) return { ok: true, why: "BUILD_VERIFIED for task " + taskId + ": " + held.evidence, code: "BUILD_VERIFIED", evidence: held.evidence };
+    return { ok: false, why: "BUILD_VERIFIED is not claimed. It comes only from the Engineering pane's ladder: a passing build in Repro Lab, replayed and passing again. A host exit or Forge's answer alone is not a verified build.", code: "TASK_UNSUPPORTED" };
   }
   function council(id) {
     var c = getCase(id);
@@ -2615,8 +2621,11 @@
         var good = !!(value && value.ok);
         return finishOp(c, op, good ? "RESULT_CAPTURED" : "FAILED", { ok: good, id: value && value.bundle && value.bundle.id || "" }, good ? "Repro capture returned." : (value && value.why) || "Repro did not capture.");
       }
-      var files = value && value.files || [];
-      return finishOp(c, op, "RESULT_CAPTURED", { changed: !!(value && value.changed), files: files.map(function (f) { return f.path; }), applied: false }, "Candidate text only. No file was written.");
+      var files = value && value.files || [], E = eng(), patch = "";
+      /* 3.0.1.4 (Engineering pane): the Fixer's candidate kept as a reviewable unified diff (sanitized), not dropped; still never written */
+      if (E && W.MeridianSecrets) patch = files.map(function (f) { var was = (op.input.files || []).filter(function (x) { return x.path === f.path; })[0]; return was ? (E.diff.unified(f.path, was.text, String(f.text || "")) || "") : ""; }).join("");
+      if (patch && W.MeridianSecrets) patch = MeridianSecrets.mask(patch).slice(0, 8000);
+      return finishOp(c, op, "RESULT_CAPTURED", { changed: !!(value && value.changed), files: files.map(function (f) { return f.path; }), applied: false, patch: patch }, patch ? "Candidate diff kept for review. No file was written." : "Candidate text only. No file was written.");
     }
     if (result && typeof result.then === "function") {
       op.pending = true;
@@ -3548,6 +3557,8 @@
     ];
   }
   function domainCatalog() {
+    var E = eng();
+    if (E) return E.helpers().map(function (h) { return { id: h.id, coverage: h.checks.join(", "), confidence: "static checks tested; real tools through Repro", note: h.limits }; });
     return [
       { id: "android", coverage: "names-only", confidence: "unknown", note: "Names Android areas. This is not an indexed AOSP tree and not device knowledge." },
       { id: "kernel", coverage: "names-only", confidence: "unknown", note: "Names kernel areas. No kernel is built or modified." },
@@ -4237,7 +4248,7 @@
       W.MeridianKnowledge = keepK;
       var java = languageProfiles().filter(function (p) { return p.id === "java"; })[0];
       eq("gen java", java.lexical === true && java.structural === false && java.ast === false);
-      eq("gen domain", domainCatalog().every(function (d) { return d.coverage === "names-only" && d.confidence === "unknown"; }));
+      eq("gen domain", domainCatalog().every(function (d) { return W.MeridianAndroidEng ? !!(d.coverage && d.note && d.confidence !== "verified") : d.coverage === "names-only" && d.confidence === "unknown"; }));
       var eng = generatorRun({ mode: "ENGINEER", cases: 1, seed: 1, target: "fixture", text: "class Fixture { }", strategy: "compare" });
       eq("gen engineer", eng.applied === false && eng.buildVerified === false && eng.executes === false && eng.fixers.every(function (f) { return f.called === false && f.basis === "HEURISTIC_SCORE"; }) && trap === 0);
       eq("gen duplicate", generatorRun({ mode: "CHALLENGE", cases: 1, seed: 8, target: "fixture", faults: ["duplicate-evidence"] }).results[0].inflated === false);
@@ -4837,6 +4848,7 @@
       android: function () { return renderSlice("Android", function (p) { return esc((p.android_release || "release unknown") + " · API " + (p.api == null ? "unknown" : p.api) + " · " + (p.build_target || "no build target")); }); },
       kernel: function () { return renderSlice("Kernel", function (p) { var k = p.kernel || {}; return esc((k.repo || "no kernel repo") + " · " + (k.commit || "no commit") + (k.repo && !k.commit ? " · stale" : "")); }); },
       vendor: function () { return renderSlice("Vendor", function (p) { var v = p.vendor || {}; return esc((v.repo || "no vendor repo") + " · " + (v.commit || "no commit")); }); },
+      engineering: function () { return eng() ? eng().ui.html() : "<h2>Engineering</h2><p class=\"mal-note\">The Android engineering layer (meridian-android-eng.js) is not on this page.</p>"; },
       integration: renderIntegration, builds: renderBuilds, tests: renderTests, sessions: renderSessions, sandbox: renderSandbox, repro: renderRepro, engine: renderEngine, knowledge: renderKnowledge, controls: renderControls
     }[ui.pane] || renderOverview;
     ui.root.innerHTML = "<header class=\"mal-top\"><strong>Android Engineering Engine</strong>"
@@ -4869,6 +4881,7 @@
     if (!n || n === ui.root) return;
     var act = n.getAttribute("data-act"), arg = n.getAttribute("data-arg") || "";
     if (act === "pane") { ui.pane = arg; ui.notice = ""; render(); return; }
+    if (/^ae-/.test(act)) { if (eng()) eng().ui.act(act, arg, ui.root).then(function () { if (ui && ui.pane === "engineering") render(); }); render(); return; }
     if (act === "rp-sel") { ui.reproId = arg; render(); return; }
     if (act === "rp-run") { if (ui.reproId) reproRun(ui.reproId, arg).then(function (o) { if (ui) { ui.notice = o.state + ": " + o.why; reproPaint(); } }); return; }
     if (act === "rp-cancel") { var rc = reproCancel(); ui.notice = rc.why; render(); return; }

@@ -6,6 +6,18 @@ Owner: Parallel. This is a workspace module, not an app, not a screen shell, and
 
 It stays off until the host calls `MeridianAndroidLab.init`. Loading the script only registers `window.MeridianAndroidLab`.
 
+In 3.0.1.4 (the module stays version `1.11.0`: no version changes in this release) Android Lab gains the **Engineering** pane and its layer, `meridian-android-eng.js` (`window.MeridianAndroidEng`, module `android-eng` 1.0.0, loaded by Parallel after this file). It works on Android project files (device tree, kernel Kconfig and defconfig, Kbuild, Android.bp and Android.mk, init .rc, SELinux .te and contexts, VINTF, AndroidManifest, C, C++, Java, Kotlin, scripts) and runs the pipeline Analyze, Evidence, Plan, Generate, Review diff, Integrate, Build/Test, Diagnose, Repair, Verify, Export on the existing systems only:
+
+- **Analyze and check**: a parser and checker per format (line and column where the tool would name them) and cross-file checks (DT labels through includes, defconfig against Kconfig types, Android.bp modules against init .rc binaries and VINTF fragments, the .rc's seclabel against the policy's domains, file_contexts labels, neverallow within the task). Twelve domain helpers are picked per file with a reason; Parallel's helper switch (`prm.suite`) turns them off.
+- **Generate and repair**: only Parallel's Fixer (`MeridianDiag.fixCase`, editable files locked to the task's scope, the helper's constraints and Core's cards in the goal) or the owner's own edit. Every change is a unified diff (Myers) that waits for the owner's approval; sensitive paths (fstab, BoardConfig, init.rc, policy limits, keys, images) need a broad approval; a patch with a secret, outside the scope or too large is refused. Apply is exact (no fuzz), under a lease (one task edits a path at a time); rollback undoes only the Lab's change and never the owner's later edit.
+- **Build and test**: only through Repro Lab (`MeridianRepro.capture`, `replay`, `recheck`), so a run is a Repro problem with its Core card `repro-<id>`; the commands come from the plan (dtc through cpp, clang, clang++, javac, xmllint, sh, python3; the kernel's own `make olddefconfig` and object builds with a kernel tree). What cannot run is skipped with its reason (Soong and Make, checkpolicy, host_init_verifier, assemble_vintf, framework Java without android.jar). Device actions (fastboot, flash, dd to a block device, mkfs, wipe, oem unlock, setenforce, reboot to bootloader) are refused before Repro is called.
+- **Diagnose**: each run is PASS, FAIL, UNRESOLVED (no answer, a timeout, no exit code), CANCELLED or INFRASTRUCTURE_ERROR (a missing tool, no disk or memory); the tool's error lines are read with file and line (dtc, clang/gcc, ld, javac, kotlinc, Blueprint, xmllint, checkpolicy, Python, sh, make, ninja, Gradle).
+- **Repair loop**: bounded (3 attempts, never over 5); it stops on PASS, UNRESOLVED, an environment failure, no progress (the same failure after a change), the owner's Stop, a declined diff, or waits (AWAITING_APPROVAL) when nobody approves.
+- **Stages** (for the files as they are; an edit makes the earlier ones stale): GENERATED, REVIEWED, STATIC_CHECKED, HOST_TESTED (a passing run in Repro), BUILD_VERIFIED (a passing build replayed by Repro and passing again), DEVICE_TESTED (only from an imported device record, never from Termux or a model), REGRESSION_VERIFIED (Repro rechecks every passing build). They are not Core trust. A card is offered to Core (`MeridianMind.put`, UNVERIFIED) only after BUILD_VERIFIED; Core decides its trust.
+- **Evidence**: `meridian.android-eng.evidence.v1` (`docs/schemas/meridian.android-eng.evidence.v1.schema.json`), masked with meridian-secrets and refused when a secret is left or the sanitizer is missing.
+
+`claimBuild(taskId)` now answers from that ladder; without a task holding BUILD_VERIFIED it still refuses. The Fixer op keeps the Fixer's candidate as a masked unified diff (`patch`) for review; nothing is written. Both modules register in `window.MeridianModules`, and the app's check-in (`meridian-mind.js`, `tlm.app.<app>.mods`) tells Core, which lists them on `tlm.roster` (registered, not healthy). Tests: `tests/androidengtest.js` (Node, the real modules, real Repro Lab with real bash and dtc, real dtc, clang, javac, xmllint and GNU patch when installed) and `tests/labtest.js` (the pane on Parallel's page).
+
 Version `1.11.0` adds the **Repro** pane: Android Lab's controls, progress and results for Repro Lab. Repro Lab (`MeridianRepro`, Parallel) keeps the engine: execution, lifecycle, evidence, replay, recheck, minimize and the proof protocol. The pane calls `MeridianRepro.workflow` for the steps and their prerequisites (Failure and card, Replay, Recheck, Minimize, Proven verification, Evidence, Sanitized export), then one Repro function a step on the same problem id, so the same Core card `repro-<id>`: `replay`, `recheck`, `minimize` (with `stop`), `prove`, `evidenceOf` with `MeridianReproTrain.build`, `MeridianReproTrain.export` (the sanitized `meridian.repro.training.v1` JSONL) and `export` (the package). PASS, FAIL and UNRESOLVED come from `MeridianRepro.stateOf`; REFUSED is a step that did not start (a missing prerequisite or Repro's refusal), ERROR is a failed call (infrastructure, never a FAIL), CANCELLED is the owner's stop. Each step has a watchdog: no answer in time is UNRESOLVED and the page stops waiting (Repro still records a run that finishes). Minimize's Stop is Repro's own stop; for the other steps Stop only stops waiting, and the pane says so. The pane shows "Proven" only when Repro's proof passed, with Core's trust as Core answered it, and never as a device verification. `MeridianAndroidLab.repro` exposes the same calls (`steps`, `workflow`, `run`, `cancel`, `live`, `setWait`).
 
 Version `1.10.5` keeps the same repair gate and the same retrieval labels. A sandbox pass is submitted only through `MeridianLibrary.put`. The Deck knowledge tree reads the pack (`MERIDIAN_KNOWLEDGE_DATA`) through `MeridianCards`, not `lib_cards` and not `learned.c`. `MeridianLearn.save` is not called, and `from` is never `nullcloud:learn`. A stored library id is not a tree card, so the handoff is not knowledge-complete. A stored tier of `verified` stays `VERIFIED`. PATH discovery is unchanged. A new adapter is one entry in the existing tool-to-language map, and only when repair and sandbox already support that language.
@@ -16,7 +28,7 @@ Implemented and covered by `selfCheck`: case workflow (retrieve, similar case, c
 
 Partial: code map is a line scan, not an AST. BM25 is in memory, not SQLite FTS5. Information gain uses an explicit equal-outcome assumption, not measured likelihoods. The broker still only inspects or attaches an existing host run. Analysis yields one timer turn; it does not leave the UI thread once it starts.
 
-Blocked: Tree-sitter and SQLite FTS5 are not in this runtime. Forge, Fixer, Debugger, and Diagnose are not called because those contracts are not wired. Repro is wired since 1.11.0 (the Repro pane). `BUILD_VERIFIED` and device verification are refused until a real build or device observation exists.
+Blocked: Tree-sitter and SQLite FTS5 are not in this runtime. Forge, Debugger, and Diagnose are not called because those contracts are not wired. Repro is wired since 1.11.0 (the Repro pane). Since the 3.0.1.4 Engineering pane, the Fixer (`MeridianDiag.fixCase`) and Repro are called for builds and Repro for builds; `BUILD_VERIFIED` comes only from its ladder and device verification only from an imported device record.
 
 The page does not replace Diagnose, Debugger, Repro, Forge, or Fixer. It does not add a second runner. Its `replayCase` replays a case's event ledger (no execution) and its `ddmin` reduces in-memory inputs for analysis; running a problem again, rechecking or minimizing it is Repro's and goes through the Repro pane.
 
@@ -24,10 +36,12 @@ The page does not replace Diagnose, Debugger, Repro, Forge, or Fixer. It does no
 
 - `shared/web/modules/android-lab/meridian-android-lab.js`
 - `shared/web/modules/android-lab/MODULE.md`
+- `shared/web/modules/android-lab/meridian-android-eng.js` (3.0.1.4: the engineering layer)
+- `docs/schemas/meridian.android-eng.evidence.v1.schema.json`, `tests/androidengtest.js`, `tests/fixtures/android/` (3.0.1.4)
 
 ## Files modified
 
-- `apps/parallel/web/index.html` — script tag, Home tile, Tools tile, `view` `lab`, title, mount and leave.
+- `apps/parallel/web/index.html` — script tag, Home tile, Tools tile, `view` `lab`, title, mount and leave; 3.0.1.4: the script tag of `meridian-android-eng.js`.
 - `shared/web/shared.json` — Parallel receives the `modules/android-lab/` folder and no other app does.
 - `apps/parallel/web/shared.lock.json` — one new pin, `modules/android-lab`.
 
@@ -79,7 +93,7 @@ Sandbox dispatch goes through `MeridianWork` only. There is no second runner, qu
 
 State order is enforced: `NEW → CONTEXT_READY → PLAN_READY → ACTIVE → REVIEW → VERIFIED | INCONCLUSIVE | FAILED → ARCHIVED`. A jump to `VERIFIED` is refused. `VERIFIED → ACTIVE` requires `scope: "new-investigation"`.
 
-`VERIFIED` is allowed only when a separate `RECHECKED` run passed, and that run id is not already used by another check. Inspection and `SIMULATED` results stay `INCONCLUSIVE`. `BUILD_VERIFIED` is not claimed. Forge, Debugger, Repro, Diagnose, and Fixer are not called.
+`VERIFIED` is allowed only when a separate `RECHECKED` run passed, and that run id is not already used by another check. Inspection and `SIMULATED` results stay `INCONCLUSIVE`. The investigation session itself claims no `BUILD_VERIFIED` and calls neither Forge, Debugger, Repro, Diagnose nor Fixer; since 3.0.1.4 the Engineering pane (a separate task, above) calls the Fixer and Repro.
 
 A hypothesis without a falsification check is rejected. Confidence is stored and is not a verdict. Contradictory observations are both kept. Confirmed causal rules need evidence ids.
 
@@ -134,7 +148,8 @@ Read from `shared/java/port/Work.java` and `WorkService.java`, and from Parallel
 - L06 is a declared profile map plus a line scan of `import`, `require`, and `#include`. It is not Tree-sitter and it is not complete.
 - L08 ranks hypotheses with visible factors (support, contradiction, falsification check). That score is not a probability.
 - L24 counts item support. A single case is labeled `SINGLE_CASE_INSIGHT`. Nothing is promoted. FP-Growth is not bundled.
-- L18, L19, and L20 do not call Forge, Debugger, Repro, or Fixer. `BUILD_VERIFIED` is not claimed. A simulated `PASS` is normalized to `PARTIAL`.
+- L18, L19, and L20 do not call Forge or Debugger. Since 3.0.1.4 the Engineering pane calls the Fixer and Repro; `BUILD_VERIFIED` is claimed only from its ladder (a build passing twice in Repro). A simulated `PASS` is normalized to `PARTIAL`.
+- 3.0.1.4 engineering limits: no AOSP tree or Soong on the phone or the CI box, so Android.bp and Android.mk are parsed and cross-checked, not built; SELinux is checked statement by statement within the task, not compiled with checkpolicy over the whole policy; init .rc is not run through host_init_verifier; VINTF is not assembled; a kernel object or `olddefconfig` needs the kernel tree in the workspace; framework Java needs android.jar. On a phone without root (S26, Exynos) nothing writes a partition, flashes, changes SELinux mode or loads a module: Termux runs are host userland (HOST_TESTED), and DEVICE_TESTED comes only from a record the owner imports.
 
 ## Behavior the host should expect
 
