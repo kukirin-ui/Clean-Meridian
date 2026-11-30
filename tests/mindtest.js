@@ -12,7 +12,8 @@ const CORE = () => {
   ], fixes: [{ id: "f-1", kind: "fix", title: "ModuleNotFoundError: No module named requests", body: "pip could not find requests\nChange: pip install requests", trust: "VERIFIED", lang: "python", hits: 3 }],
   lessons: [], learned: [{ id: "L-7", kind: "learned", title: "Termux storage access", body: "Grant storage with termux-setup-storage", trust: "UNVERIFIED" }],
   docs: [{ id: "d-1", title: "Android thermal HAL", url: "https://source.android.com/", trust: "SOURCE" }], arms: [], trust: { records: 12, head: "ab", ok: true } };
-  window.MeridianData = {
+  /* a method this stand-in does not have is named in the evidence (diag: lines), then behaves as before (undefined) */
+  const known = {
     available: () => "1", put: () => "ok", list: () => "{}", watch: () => "ok", take: () => '{"ok":true}',
     get: (ns) => ns === "port.tlm.mind" ? JSON.stringify({ seq: 3, at: 1, from: "core", data: { version: 3, at: 1 } }) : "",
     mirrorIndex: () => JSON.stringify({ version: 3, sections: { cards: 1, fixes: 1, lessons: 1, learned: 1, docs: 1, arms: 1, trust: 1, care: 1 } }),
@@ -25,32 +26,47 @@ const CORE = () => {
       return JSON.stringify({ ok: false, why: "not in this test" });
     }
   };
+  window.MeridianData = new Proxy(known, { get: (t, k) => { if (!(k in t) && typeof k === "string") { try { console.debug("diag:MeridianData." + k + " is not in mindtest's stand-in"); } catch (e) { } } return t[k]; } });
 };
 (async () => {
-  const b = await chromium.launch(launchOpts({ args: ["--allow-file-access-from-files"] }));
-  const p = await b.newPage({ viewport: { width: 360, height: 760 } }); const errs = [];
+  /* every step is bounded and leaves evidence (tests/pwdiag.js): a failure names the step, the scripts that ran, the page's
+     console and errors, and the JavaScript stack of a page that stopped answering; the trace files are CI artifacts */
+  const D = require("./pwdiag");
+  /* MINDTEST_VARIANT measures the cause (brief W2; one change per variant): A motion on, B reduced motion (the default:
+     what the test runs), C reduced motion and ?nogl, D motion on with the GPU off (--disable-gpu --disable-software-rasterizer) */
+  const V = process.env.MINDTEST_VARIANT || "B";
+  const args = ["--allow-file-access-from-files"].concat(V === "D" ? ["--disable-gpu", "--disable-software-rasterizer"] : []);
+  const b = await chromium.launch(launchOpts({ args }));
+  const d = await D.open(b, "mindtest" + (process.env.MINDTEST_RUN ? "-" + V + "-" + process.env.MINDTEST_RUN : ""));
+  const stop = async (why) => { await d.fail(why); console.log("FAIL " + why); await D.bound(b.close(), 15000); process.exit(1); };
+  /* a context of its own: no storage, cache or service worker from another test. Reduced motion, as a phone set to reduce
+     animations, like porttest and bustest: Chat's living background (mfx-gl.js, WebGL2, up to 120 frames a second, bloom)
+     is drawn in software (SwiftShader, in Chrome's GPU process) on a runner without a GPU. With the cores busy the GPU process
+     falls behind and the page's main thread waits on it (asleep, not running JavaScript), so load, ChatMind and paint() did
+     not answer for minutes. On the box with every core busy: motion on 3 of 3 stuck; WebGL off or reduced motion 4 of 4
+     passed in 3 s (CI counts in docs/architecture/ci-flakes-3.0.15.md). The test checks the router and Core's Mind, not the
+     background; reduced motion draws it once, still. */
+  const ctx = await d.context(Object.assign({ viewport: { width: 360, height: 760 } }, V === "B" || V === "C" ? { reducedMotion: "reduce" } : {}));
+  const p = await d.watch(await ctx.newPage(), "chat"); const errs = [];
   p.on("pageerror", e => errs.push(e.message));
   await p.addInitScript({ path: path.join(__dirname, "bridges.js") }); await p.addInitScript(CORE);
-  /* the test needs Chat's scripts (ChatMind), not every image: wait for the document and ChatMind (60 s, like porttest).
-     CI once timed out waiting for "load" on a page byte-identical to one that passed; if "load" is late again, the
-     resources still pending are printed so the next occurrence names its cause */
-  const pend = new Map();
-  p.on("request", r => pend.set(r, Date.now())); p.on("requestfinished", r => pend.delete(r)); p.on("requestfailed", r => pend.delete(r));
+  /* navigation is not readiness: wait until the document commits, then for Chat's own boot marker (MeridianBoot "ready",
+     written after its first paint) and ChatMind; the load event is not awaited (images and effects may still come) */
+  d.step("goto (commit)");
   const t0 = Date.now();
-  await p.goto("file://" + path.join(ROOT, "out/assets/www/index.html"), { waitUntil: "domcontentloaded", timeout: 60000 });
-  const ready = await p.waitForFunction(() => window.ChatMind && typeof ChatMind.route === "function", null, { timeout: 60000 }).then(() => true, () => false);
-  if (!ready) {
-    /* say where Chat's page stopped: a page that still answers names the scripts that ran; one that does not is busy */
-    const where = await Promise.race([p.evaluate(() => ({ state: document.readyState, scripts: [...document.scripts].length,
-      ran: ["MeridianVoice", "MeridianAurora", "ChatMind", "MeridianDeck", "MeridianPulse", "MeridianTheme"].map(k => k + ":" + (k in window)).join(" ") })),
-      new Promise(r => setTimeout(() => r("the page's main thread did not answer in 10 s"), 10000))]);
-    console.log("FAIL Chat's page never defined ChatMind | " + JSON.stringify(where) + " | errors: " + errs.join(" | ") + " | pending: " + [...pend.keys()].map(r => r.url().replace(/^.*\/out\/assets\//, "")).slice(0, 8).join(", "));
-    await b.close(); process.exit(1);
-  }
-  const loaded = await p.waitForLoadState("load", { timeout: 30000 }).then(() => true, () => false);
-  if (!loaded || Date.now() - t0 > 15000) console.log("note: Chat's page took " + (Date.now() - t0) + " ms" + (loaded ? "" : " and had not fired load") + "; pending: " + [...pend.keys()].map(r => r.url().replace(/^.*\/out\/assets\//, "")).slice(0, 8).join(", "));
-  await p.waitForTimeout(1000);
-  const r = await p.evaluate(() => {
+  const nav = await p.goto("file://" + path.join(ROOT, "out/assets/www/index.html") + (V === "C" ? "?nogl" : ""), { waitUntil: "commit", timeout: 30000 }).then(() => "", e => e.message.split("\n")[0]);
+  if (nav) return stop("Chat's document did not commit: " + nav);
+  d.step("wait for MeridianBoot ready and ChatMind");
+  const ready = await p.waitForFunction(() => (window.MeridianBoot && (MeridianBoot.state === "ready" || MeridianBoot.state === "failed")) && window.ChatMind && typeof ChatMind.route === "function", null, { timeout: 45000, polling: 100 }).then(() => true, () => false);
+  const boot = await D.bound(p.evaluate(() => window.MeridianBoot ? { state: MeridianBoot.state, errors: MeridianBoot.errors, last: MeridianBoot.marks.slice(-3) } : null), 10000, "the page's main thread did not answer in 10 s");
+  if (!ready || !boot || boot.state !== "ready") { d.step("env " + await D.envLine(p)); return stop("Chat did not become ready in " + (Date.now() - t0) + " ms | boot: " + JSON.stringify(boot) + " | errors: " + errs.join(" | ")); }
+  const tReady = Date.now() - t0;
+  d.step("ready");
+  /* where it ran, once per run (also in the failure evidence) */
+  console.log("env variant=" + V + " chatmind_ms=" + tReady + " " + await D.envLine(p));
+  /* the evaluations below each answer in milliseconds; a bound turns a stuck page into evidence instead of a hung job */
+  const ev = async (what, fn, arg) => { d.step(what); const r = await D.bound(p.evaluate(fn, arg), 30000, what); if (r && r.timedOut) await stop("the page did not answer: " + what); return r; };
+  const r = await ev("route, context and a correction", () => {
     const k = (t) => ChatMind.route(t).intent;
     const routes = { greet: k("hey"), diag: k("termux says permission denied when I run pkg install"), research: k("research and compare the newest speculative decoding papers"), code: k("```py\ndef f(x): return x\n``` why does this fail?"), write: k("write a blog post about local AI on phones") };
     const rt = ChatMind.route("termux says permission denied when I run pkg install");
@@ -72,8 +88,9 @@ const CORE = () => {
   ok(r.after === "write", "after a correction the router learns the new kind", r.before + " -> " + r.after);
   ok(r.outcomes.some(o => o.learner === "chat" && o.action === "route:write" && o.reward === 1) && r.outcomes.some(o => o.reward === 0),
     "the correction reaches Core as outcomes (one success, one miss)", r.outcomes.length + " outcomes");
-  const gate = await p.evaluate(() => { view = { name: "room", id: "" }; paint(); return (document.querySelector(".x-mindgate") || {}).textContent || ""; });
+  const gate = await ev("paint the start screen", () => { view = { name: "room", id: "" }; paint(); return (document.querySelector(".x-mindgate") || {}).textContent || ""; });
   ok(/Core's Mind · 4 known \(2 verified\): 1 fixes, 1 learned, 2 cards · 1 sources · ledger 12/.test(gate), "Chat's start screen shows Core's Mind from the mirror", gate);
   ok(!errs.length, "no page errors", errs.join(" | "));
-  await b.close(); console.log(fails ? fails + " FAILED" : "all ok"); process.exit(fails ? 1 : 0);
+  if (fails) await d.fail(fails + " check(s) failed"); else await d.close();
+  await D.bound(b.close(), 15000); console.log(fails ? fails + " FAILED" : "all ok"); process.exit(fails ? 1 : 0);
 })();
