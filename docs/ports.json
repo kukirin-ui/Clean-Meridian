@@ -330,7 +330,7 @@
     "tlm.app.{app}": {
       "type": "tlm",
       "owner": "{app}",
-      "desc": "The app's Basic Maintainer check-in (3.0.1.4, meridian-mind.js): the app opened, when, the port topology it was built with (topo, the fingerprint tools/genports.py writes into meridian-bus.js and Ports.java), whether it applies its helper switch from prm.suite (helper) and whether it is in front (active). Only the app may write it. Core judges it (Roster.java) against what Android says is installed and publishes the result on tlm.roster; a check-in alone never means healthy.",
+      "desc": "The app's Basic Maintainer check-in (3.0.1.4, meridian-mind.js): the app opened, when, the port topology it was built with (topo, the fingerprint tools/genports.py writes into meridian-bus.js and Ports.java), whether it applies its helper switch from prm.suite (helper) and whether it is in front (active). Only the app may write it. Core judges it (Roster.java) against what Android says is installed and publishes the result on tlm.roster; a check-in alone never means healthy. mods (3.0.1.4, Android Lab): the shared modules the page carries as id@version (window.MeridianModules), so Core knows which tools are registered on which version.",
       "schema": {
         "type": "object",
         "required": [
@@ -357,6 +357,14 @@
           },
           "active": {
             "type": "boolean"
+          },
+          "mods": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "type": "string",
+              "maxLength": 48
+            }
           }
         }
       }
@@ -880,6 +888,14 @@
                   "version": {
                     "type": "string",
                     "maxLength": 24
+                  },
+                  "mods": {
+                    "type": "array",
+                    "maxItems": 8,
+                    "items": {
+                      "type": "string",
+                      "maxLength": 48
+                    }
                   }
                 }
               },
@@ -913,6 +929,14 @@
                   "version": {
                     "type": "string",
                     "maxLength": 24
+                  },
+                  "mods": {
+                    "type": "array",
+                    "maxItems": 8,
+                    "items": {
+                      "type": "string",
+                      "maxLength": 48
+                    }
                   }
                 }
               },
@@ -946,6 +970,14 @@
                   "version": {
                     "type": "string",
                     "maxLength": 24
+                  },
+                  "mods": {
+                    "type": "array",
+                    "maxItems": 8,
+                    "items": {
+                      "type": "string",
+                      "maxLength": 48
+                    }
                   }
                 }
               },
@@ -979,6 +1011,14 @@
                   "version": {
                     "type": "string",
                     "maxLength": 24
+                  },
+                  "mods": {
+                    "type": "array",
+                    "maxItems": 8,
+                    "items": {
+                      "type": "string",
+                      "maxLength": 48
+                    }
                   }
                 }
               }

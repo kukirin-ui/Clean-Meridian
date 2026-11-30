@@ -86,6 +86,12 @@ function page(app, opts) {
   p.db["port.tlm.roster"] = JSON.stringify({ seq: 1, at: 1, from: "core", data: { at: 1, apps: { chat: { status: "IDLE", synced: true } } } });
   ok(p.w.MeridianMind.roster().apps.chat.status === "IDLE", "2 roster() reads Core's verdict from tlm.roster");
 
+  ok(!("mods" in first[0].data), "2 a page without registered modules sends no mods");
+  const par = page("parallel");
+  par.w.MeridianModules = { "android-lab": "1.11.0", "android-eng": "1.0.0", "Bad Id": "1", "x": "../1" };
+  const pm = par.w.MeridianMind.checkIn(true), pmd = par.written.filter((x) => x.name === "tlm.app.parallel").slice(-1)[0];
+  ok(pm.ok && pmd && JSON.stringify(pmd.data.mods) === JSON.stringify(["android-eng@1.0.0", "android-lab@1.11.0"]) && par.w.MeridianBus.check("pub", "tlm.app.parallel", pmd.data) === null,
+    "2 Android Lab's modules register with Core through the check-in (id@version, malformed ones dropped, fits the schema)", JSON.stringify(pmd && pmd.data.mods));
   const core = page("core"); core.runTimers();
   ok(core.written.length === 0 && core.w.MeridianMind.checkIn(true).ok === false, "2 Core's own page never checks in with itself");
   const alone = page("gaming", { noCore: true }); alone.runTimers();

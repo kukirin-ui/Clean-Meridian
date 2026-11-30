@@ -83,4 +83,20 @@ public class RosterTest {
         Roster.Facts f = installed(135, NOW - 600_000); f.checkin = new JSONObject().put("app", "chat");
         assertEquals(Roster.Status.REGISTERED, Roster.judge(f, 135, TOPO, true, NOW).status);
     }
+
+    /** 3.0.1.4 (Android Lab): the modules a page registers are kept only when well formed, at most 8 */
+    @Test
+    public void modulesAreFilteredAndCapped() throws Exception {
+        org.json.JSONObject ci = new org.json.JSONObject().put("mods", new org.json.JSONArray()
+            .put("android-lab@1.11.0").put("android-eng@1.0.0").put("Bad Id@1").put("x@").put(7).put("../x@1.0"));
+        org.json.JSONArray m = Roster.modules(ci);
+        assertEquals(2, m.length());
+        assertEquals("android-lab@1.11.0", m.getString(0));
+        assertEquals("android-eng@1.0.0", m.getString(1));
+        org.json.JSONArray many = new org.json.JSONArray();
+        for (int i = 0; i < 12; i++) many.put("m" + i + "@1");
+        assertEquals(8, Roster.modules(new org.json.JSONObject().put("mods", many)).length());
+        assertEquals(0, Roster.modules(null).length());
+        assertEquals(0, Roster.modules(new org.json.JSONObject()).length());
+    }
 }

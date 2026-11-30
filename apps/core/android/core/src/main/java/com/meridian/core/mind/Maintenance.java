@@ -226,7 +226,7 @@ public final class Maintenance {
                 Boolean h = helpers == null || !helpers.has(app) ? null : helpers.optBoolean(app, true);
                 Roster.Verdict v = Roster.judge(f, coreCode, com.meridian.core.data.PortRules.topo(), h, now);
                 apps.put(app, new JSONObject().put("status", v.status.name()).put("synced", v.synced()).put("why", Mind.clip(v.why, 290))
-                    .put("seen", v.seen).put("version", Mind.clip(f.versionName, 24)));
+                    .put("seen", v.seen).put("version", Mind.clip(f.versionName, 24)).put("mods", Roster.modules(f.checkin)));
                 String was = sp.getString("roster:" + app, "");
                 if (!was.equals(v.status.name())) {
                     sp.edit().putString("roster:" + app, v.status.name()).apply();

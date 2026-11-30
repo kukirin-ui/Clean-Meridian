@@ -1,5 +1,6 @@
 package com.meridian.core.mind;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
@@ -80,4 +81,19 @@ public final class Roster {
     }
 
     private static String name(Facts f) { return f.versionName == null || f.versionName.isEmpty() ? "?" : f.versionName; }
+
+    /**
+     * 3.0.1.4 (Android Lab): the modules an app's page says it carries (check-in "mods", id@version), as Core keeps them:
+     * at most 8, each one well formed; anything else is dropped. A module listed here is registered, not healthy.
+     */
+    public static JSONArray modules(JSONObject checkin) {
+        JSONArray out = new JSONArray();
+        JSONArray in = checkin == null ? null : checkin.optJSONArray("mods");
+        if (in == null) return out;
+        for (int i = 0; i < in.length() && out.length() < 8; i++) {
+            Object v = in.opt(i);
+            if (v instanceof String && ((String) v).matches("[a-z0-9-]{1,32}@[0-9][0-9A-Za-z.-]{0,15}")) out.put(v);
+        }
+        return out;
+    }
 }

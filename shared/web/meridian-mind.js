@@ -141,10 +141,19 @@
     var rec = { app: app, at: now, topo: typeof MeridianBus.topo === "function" ? MeridianBus.topo() : "",
       active: !W.document || W.document.visibilityState !== "hidden" };
     var s = suite(); if (s && s.helpers) rec.helper = s.helpers[app] !== false;
+    /* 3.0.1.4 (Android Lab, Stage 2): the modules this page carries (window.MeridianModules: id -> version), so Core knows
+       which tools are registered and on which version; registration is not health (Core's roster judges that) */
+    var mods = mods_(); if (mods.length) rec.mods = mods;
     var r = MeridianBus.publish("tlm.app." + app, rec);
     if (r && r.ok) lastCheck = now;
     else { try { console.warn("MeridianMind check-in refused: " + (r && (r.why || r.err))); } catch (e) { } }
     return r || { ok: false, why: "no answer" };
+  }
+  function mods_() {
+    var M = W.MeridianModules, out = [];
+    if (!M || typeof M !== "object") return out;
+    Object.keys(M).sort().forEach(function (id) { var v = String(M[id] || ""); if (/^[a-z0-9-]{1,32}$/.test(id) && /^[0-9][0-9A-Za-z.-]{0,15}$/.test(v) && out.length < 8) out.push(id + "@" + v); });
+    return out;
   }
   function roster() {
     try { var env = W.MeridianBus && MeridianBus.read("tlm.roster"); return env && env.data ? env.data : null; } catch (e) { return null; }
