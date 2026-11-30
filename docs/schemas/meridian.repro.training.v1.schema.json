@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kukirin-ui.github.io/meridian/schemas/meridian.repro.training.v1.schema.json",
+  "title": "meridian.repro.training.v1",
+  "description": "One training record per line (JSONL): a failure Repro Lab recorded, the repair that made it go away, and the proof (3 Sandbox passes and 1 Termux pass). Sanitized with meridian-secrets before it is written. Trust is the trust Core gave the card; a Sandbox proof is OBSERVED, never VERIFIED by the exporter.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "record_id", "card_id", "problem_id", "title", "language", "trust", "trust_source", "failure", "input", "repair", "verification", "environment", "provenance", "timestamps"],
+  "properties": {
+    "schema": { "const": "meridian.repro.training.v1" },
+    "record_id": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "card_id": { "type": "string", "pattern": "^repro-[a-z0-9]{3,57}$" },
+    "problem_id": { "type": "string", "pattern": "^[a-z0-9]{3,57}$" },
+    "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "language": { "enum": ["bash", "python", "javascript", "c", "cpp", "rust", "go", "lua", "ruby"] },
+    "trust": { "enum": ["OBSERVED", "VERIFIED"] },
+    "trust_source": { "const": "core" },
+    "failure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["signature", "exit_code", "error", "output_tail", "recorded_by", "env_hash"],
+      "properties": {
+        "signature": { "type": "string", "minLength": 3, "maxLength": 400 },
+        "exit_code": { "type": "integer", "minimum": 1, "maximum": 255 },
+        "error": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "output_tail": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "recorded_by": { "enum": ["termux", "sandbox"] },
+        "env_hash": { "type": "string", "minLength": 1, "maxLength": 300 }
+      }
+    },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["commands", "expect", "files", "minimized"],
+      "properties": {
+        "commands": { "type": "array", "minItems": 1, "maxItems": 20, "items": { "type": "string", "minLength": 1, "maxLength": 2000 } },
+        "expect": { "const": "fail" },
+        "minimized": { "type": "boolean" },
+        "files": {
+          "type": "array", "minItems": 1, "maxItems": 50,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "text", "sha256"],
+            "properties": {
+              "path": { "type": "string", "pattern": "^[A-Za-z0-9 ._/-]{1,239}$" },
+              "text": { "type": "string", "maxLength": 12000 },
+              "sha256": { "type": ["string", "null"], "pattern": "^[0-9a-f]{64}$" }
+            }
+          }
+        }
+      }
+    },
+    "repair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "ref", "description", "diff"],
+      "properties": {
+        "kind": { "enum": ["recipe", "environment"] },
+        "ref": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "diff": { "type": "string", "pattern": "^--- ", "minLength": 10, "maxLength": 12000 }
+      }
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["protocol", "sandbox_passes", "termux_passes", "failure_gone", "runs"],
+      "properties": {
+        "protocol": { "const": "repro-proof/1" },
+        "sandbox_passes": { "const": 3 },
+        "termux_passes": { "const": 1 },
+        "failure_gone": { "type": "string", "minLength": 3, "maxLength": 400 },
+        "runs": {
+          "type": "array", "minItems": 4, "maxItems": 4,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["via", "state", "exit_code", "ms"],
+            "properties": {
+              "via": { "enum": ["sandbox", "termux"] },
+              "state": { "const": "pass" },
+              "exit_code": { "const": 0 },
+              "ms": { "type": "integer", "minimum": 0 }
+            }
+          }
+        }
+      }
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["before", "after"],
+      "properties": {
+        "before": { "$ref": "#/$defs/env" },
+        "after": { "$ref": "#/$defs/env" }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["app", "module", "source", "exporter", "sanitizer", "secrets_masked"],
+      "properties": {
+        "app": { "const": "parallel" },
+        "module": { "const": "repro-lab" },
+        "source": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "exporter": { "const": "meridian-repro-train/1" },
+        "sanitizer": { "const": "meridian-secrets" },
+        "secrets_masked": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "timestamps": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["captured_at", "failed_at", "proven_at", "exported_at"],
+      "properties": {
+        "captured_at": { "$ref": "#/$defs/time" },
+        "failed_at": { "$ref": "#/$defs/time" },
+        "proven_at": { "$ref": "#/$defs/time" },
+        "exported_at": { "$ref": "#/$defs/time" }
+      }
+    }
+  },
+  "$defs": {
+    "time": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{3})?Z$" },
+    "env": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hash", "android", "kernel", "termux", "pkgs", "tools"],
+      "properties": {
+        "hash": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "android": { "type": "string", "maxLength": 100 },
+        "kernel": { "type": "string", "maxLength": 200 },
+        "termux": { "type": "string", "maxLength": 100 },
+        "pkgs": { "type": "string", "maxLength": 100 },
+        "model": { "type": "string", "maxLength": 100 },
+        "tools": { "type": "object", "additionalProperties": { "type": "string", "maxLength": 200 } }
+      }
+    }
+  }
+}

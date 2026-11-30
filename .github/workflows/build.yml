@@ -150,6 +150,8 @@ jobs:
         run: |
           npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" playwright@1.65.1
           if [ ! -x /usr/bin/google-chrome ]; then (cd "$RUNNER_TEMP/pw" && npx playwright install --with-deps chromium); fi
+      - name: jsonschema (labtest checks the training export against docs/schemas with it)
+        run: python3 -m pip install --user --break-system-packages "jsonschema==4.26.0"
       - name: Repro Lab and Recipe Compiler (node tests/labtest.js)
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules

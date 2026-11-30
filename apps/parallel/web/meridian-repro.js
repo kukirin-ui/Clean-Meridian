@@ -47,7 +47,14 @@
                 code slot or fixer-shell), with Core's proven fixes, verified examples and the Reasoner as context; an
                 empty or failed answer is an error, never an empty "cause". The answer is a hypothesis, never knowledge.
      survival   Core's Survival Mode (tlm.health): STORAGE_CRITICAL stops what writes much (capture, minimize, proof,
-                export); a Core write Core does not take waits in a small queue and goes again later. */
+                export); a Core write Core does not take waits in a small queue and goes again later.
+   3.0.1.4 (training data and Android Lab):
+     evidence   evidenceOf(id): one proven problem's evidence as Repro keeps it (the failing run's exit code, output and error
+                line, now kept in failedAt; the commands, the files, the recipe, the environment before and at the proof, the
+                proof's runs and the trust Core answered to it). meridian-repro-train.js turns it into the training JSONL
+                (meridian.repro.training.v1); writeTraining writes that file through the same Termux mask (fail closed).
+     workflow   workflow(id), recheck(id), stateOf(verdict): Card, Replay, Recheck, Minimize, Prove, Evidence, Export with
+                Repro's own prerequisites, and one PASS / FAIL / UNRESOLVED word a verdict, for Android Lab's Repro pane. */
 (function (W) {
   "use strict";
   if (W.MeridianRepro) return;
@@ -116,11 +123,12 @@
     return String(l).toLowerCase().replace(/(?:[\w.~-]+)?\/[^\s:'"]+/g, "<path>").replace(/0x[0-9a-f]+/g, "<addr>").replace(/\b\d+(\.\d+)*\b/g, "<n>")
       .replace(/'[^']*'|"[^"]*"/g, function (q) { return q.length > 40 ? "<str>" : q; }).replace(/\s+/g, " ").trim();
   }
-  function signature(code, out) {
+  /* the line a signature is made from: the first error line, else the last line (masked, not normalized) */
+  function errorLine(out) {
     var lines = clean(out).split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
-    var e = lines.filter(function (l) { return ERR.test(l); })[0] || lines[lines.length - 1] || "";
-    return String(code) + "|" + norm(e);
+    return lines.filter(function (l) { return ERR.test(l); })[0] || lines[lines.length - 1] || "";
   }
+  function signature(code, out) { return String(code) + "|" + norm(errorLine(out)); }
 
   /* ---------------------------------------------------------------- the environment */
   var ENV_SH = [
@@ -297,7 +305,7 @@
     b.last = evidence(r, via);
     if (verdict === "unresolved") { put(b); return { verdict: verdict, run: r, bundle: b, via: via, why: r.why || "" }; }
     if (verdict === "reproduced") b.sig = r.sig;   /* the failure it shows now is the one kept */
-    if (r.code !== 0) { b.failSig = r.sig; b.failedAt = { at: Date.now(), env: b.envNow || (b.env && b.env.hash) || "", sig: r.sig }; }
+    if (r.code !== 0) { b.failSig = r.sig; b.failedAt = { at: Date.now(), env: b.envNow || (b.env && b.env.hash) || "", sig: r.sig, code: r.code, via: via, out: clean(r.out).slice(-4000) }; }
     b.status = AFTER[verdict];
     /* 3.0.13: one pass is not proof (prove() is); a regression takes a proof back and tells Core with evidence */
     if (verdict === "regressed" && b.proven) { b.proven = null; outcome(b, 0, "regressed: " + r.sig, via === "sandbox" ? "sandbox" : ""); }
@@ -331,7 +339,7 @@
           b.observed = evidence(r, "termux");
           /* an unresolved first run is kept as such: no signature, nothing to minimize or prove until a run resolves */
           if (r.state === "unresolved") { b.sig = ""; b.status = "unresolved"; }
-          else { b.sig = r.sig; b.status = classify(b.expect, r.code); if (r.code !== 0) { b.failSig = r.sig; b.failedAt = { at: Date.now(), env: env ? env.hash : "", sig: r.sig }; } }
+          else { b.sig = r.sig; b.status = classify(b.expect, r.code); if (r.code !== 0) { b.failSig = r.sig; b.failedAt = { at: Date.now(), env: env ? env.hash : "", sig: r.sig, code: r.code, via: "termux", out: clean(r.out).slice(-4000) }; } }
           return manifest(b).then(function () {
             put(b); toMind(b);
             tell("kept “" + b.title + "” (" + (b.status === "failing" ? "fails: " + b.sig : b.status === "unresolved" ? "unresolved: " + (r.why || "") : b.status) + ")", b.status === "failing" ? "warn" : "info");
@@ -367,8 +375,18 @@
   function flushq() {
     if (!mindOn() || survival() === "RECOVERY") return 0;
     var q = mindq(), left = [], n = 0;
-    q.forEach(function (x) { var r = null; try { r = x.op === "put" ? MeridianMind.put(x.rec) : MeridianMind.outcome(x.rec); } catch (e) { r = null; } if (r && r.ok) n++; else if (!r || /Survival Mode|did not answer/i.test(String(r.why || ""))) left.push(x); });
+    q.forEach(function (x) {
+      var r = null; try { r = x.op === "put" ? MeridianMind.put(x.rec) : MeridianMind.outcome(x.rec); } catch (e) { r = null; }
+      if (r && r.ok) { n++; if (x.op === "outcome" && x.rec.action === "repro:proof" && /^repro-[a-z0-9]+$/.test(String(x.rec.card || ""))) { var pb = get(x.rec.card.slice(6)); if (pb && pb.proven) coreSaid(pb, r); } }
+      else if (!r || /Survival Mode|did not answer/i.test(String(r.why || ""))) left.push(x);
+    });
     keepq(left); return n;
+  }
+  /* what Core answered to a proof outcome: { ok, trust (Core's word, "" when it gave none), queued, at } */
+  function coreSaid(b, r) {
+    if (!b || !b.proven) return;
+    b.proven.core = { ok: !!(r && r.ok), trust: r && r.ok && typeof r.trust === "string" ? r.trust : "", queued: !!(r && r.queued), at: Date.now() };
+    put(b);
   }
   function statusLine(b) {
     if (expectOf(b.expect) === "pass") return "Expected to pass; now " + b.status;
@@ -475,7 +493,9 @@
     if (!b) return Promise.resolve({ ok: false, why: "No such problem." });
     if (!SB || typeof SB.run !== "function") return Promise.resolve({ ok: false, why: "Parallel's Sandbox is not loaded." });
     var refused = heavyRefused(); if (refused) return Promise.resolve({ ok: false, why: refused });
-    return envNow().then(function (h) {
+    /* 3.0.1.4: the whole environment at proof time (not only its hash): the training record's "after" side */
+    return envOf(b.cmds).then(function (envAfter) {
+      var h = envAfter ? envAfter.hash : "";
       var miss = proofMissing(b, h); if (miss) return { ok: false, why: miss };
       b.envNow = h;
       var runs = [], lastRun = null, step = function (i) {
@@ -498,9 +518,12 @@
         }
         var last = settle(cur, lastRun, "termux");
         cur = last.bundle;
-        cur.proven = { at: Date.now(), protocol: "repro-proof/1", sandbox: PROOF_RUNS, termux: 1, recipe: cur.fixedBy || "", env: h, was: (cur.failedAt || {}).sig || "", runs: runs };
+        cur.proven = { at: Date.now(), protocol: "repro-proof/1", sandbox: PROOF_RUNS, termux: 1, recipe: cur.fixedBy || "", env: h, was: (cur.failedAt || {}).sig || "", runs: runs,
+          envAfter: envAfter ? cleanDeep(envAfter) : null };
         put(cur); toMind(cur);
         var core = outcome(cur, 1, "proof: " + PROOF_RUNS + "/" + PROOF_RUNS + " Sandbox + 1/1 Termux passes" + (cur.proven.was ? ", " + cur.proven.was + " gone" : "") + (cur.fixedBy ? ", recipe " + cur.fixedBy : ", after an update"), "sandbox");
+        /* the trust Core gave the card for this proof, as Core said it (never set here): a training export needs it */
+        coreSaid(cur, core);
         tell("“" + cur.title + "” proven: " + PROOF_RUNS + " Sandbox runs and 1 Termux run pass");
         return { ok: true, proven: true, runs: runs, bundle: cur, core: core };
       });
@@ -596,15 +619,8 @@
         return p.then(hold).then(function () {
           if (ctl.cancelled) return;
           var b = get(m.id); if (!b) return;
-          b.envNow = n.hash; var s0 = Date.now();
-          return replay(b).then(function (r) {
+          return recheckWith(b, n.hash).then(function (x) {
             done++;
-            var x = r ? { id: b.id, title: b.title, verdict: r.verdict, ms: Date.now() - s0, why: r.why || "" } : null;
-            /* 3.0.13: only a real, finished observation stamps the problem checked; an unresolved one is offered again */
-            if (r && r.verdict !== "unresolved") {
-              var cur = get(b.id) || r.bundle; cur.checkedAt = n.hash; put(cur);
-              send("outcome", { learner: "parallel", action: "repro:recheck", ctx: "termux", reward: r.verdict === "gone" || r.verdict === "passes" || r.verdict === "not-reproduced" ? 1 : 0, evidence: (r.verdict + " after update").slice(0, 200) });
-            }
             if (x) acc.push(x);
             if (onEach) try { onEach({ item: x, done: done, of: n.list.length, ms: Date.now() - t0 }); } catch (e) { }
           });
@@ -614,6 +630,101 @@
         if (acc.length) tell("rechecked " + acc.length + " problem" + (acc.length > 1 ? "s" : "") + " after an update" + (acc.cancelled ? " (cancelled before the rest)" : ""));
         return acc;
       });
+    });
+  }
+
+  /* one problem rechecked in the environment with fingerprint h: a replay; only a real, finished observation stamps it checked
+     (an unresolved one is offered again) and tells Core's learner (repro:recheck, no card: a recheck never changes trust) */
+  function recheckWith(b, h) {
+    b.envNow = h; var s0 = Date.now();
+    return replay(b).then(function (r) {
+      var x = r ? { id: b.id, title: b.title, verdict: r.verdict, state: stateOf(r.verdict), ms: Date.now() - s0, why: r.why || "" } : null;
+      if (r && r.verdict !== "unresolved") {
+        var cur = get(b.id) || r.bundle; cur.checkedAt = h; put(cur);
+        send("outcome", { learner: "parallel", action: "repro:recheck", ctx: "termux", reward: stateOf(r.verdict) === "PASS" ? 1 : 0, evidence: (r.verdict + " after update").slice(0, 200) });
+      }
+      return x;
+    });
+  }
+  /* 3.0.1.4: recheck one problem now (Android Lab's Recheck), whether or not the environment moved */
+  function recheck(rid) {
+    var b = get(rid); if (!b) return Promise.resolve({ ok: false, why: "No such problem." });
+    var refused = heavyRefused(); if (refused) return Promise.resolve({ ok: false, why: refused });
+    return envNow().then(function (h) {
+      if (!h) return { ok: false, unresolved: true, state: "UNRESOLVED", why: "Termux did not report its environment, so nothing was rechecked." };
+      return recheckWith(get(rid) || b, h).then(function (x) { return x ? { ok: true, item: x, state: x.state, verdict: x.verdict, why: x.why } : { ok: false, why: "No such problem." }; });
+    });
+  }
+  /* one word for a verdict, the same everywhere a run is shown: PASS (the run passed), FAIL (it failed), UNRESOLVED (no answer) */
+  var STATE = { passes: "PASS", gone: "PASS", "not-reproduced": "PASS", same: "FAIL", regressed: "FAIL", reproduced: "FAIL", different: "FAIL", unresolved: "UNRESOLVED" };
+  function stateOf(verdict) { return STATE[verdict] || "UNRESOLVED"; }
+
+  /* 3.0.1.4: the workflow a host shows (Android Lab): Card, Replay, Recheck, Minimize, Prove, Evidence, Export, each with whether
+     it is done, whether it can run now, and why not. The rules are Repro's own (proofMissing, minimize's gate), not the host's */
+  function workflow(rid) {
+    var b = get(rid); if (!b) return null;
+    var hist = b.history || [], last = hist[hist.length - 1] || null, fail = expectOf(b.expect) !== "pass";
+    var resolved = hist.some(function (h) { return h.verdict !== "unresolved"; }) || (b.observed && b.observed.state && b.observed.state !== "unresolved");
+    var minWhy = b.minimized ? "" : !fail && !b.failSig ? "Nothing to minimize: it is expected to pass and has not failed." : b.status !== "failing" ? "Only a problem that fails now can be minimized (this one is " + b.status + ")." : !(b.paths || []).length ? "No files to minimize." : "";
+    var proofWhy = b.proven ? "" : proofMissing(b, b.envNow || "");
+    if (!proofWhy && fail && b.status === "failing") proofWhy = "It still fails: there is nothing to prove gone yet.";
+    var coreTrust = b.proven && b.proven.core && b.proven.core.trust || "";
+    return { id: b.id, card: cardId(b), title: b.title, status: b.status, expect: expectOf(b.expect), last: last ? { verdict: last.verdict, state: stateOf(last.verdict), via: last.via, at: last.at, why: last.why || "" } : null,
+      steps: [
+        { step: "card", done: !!(b.card && b.card.ok), can: true, why: b.card && b.card.ok ? "" : b.card && b.card.queued ? "Core has not taken the card yet (queued)." : "Core has no card for it yet." },
+        { step: "replay", done: hist.some(function (h) { return h.via === "termux"; }), can: true, why: "" },
+        { step: "recheck", done: !!b.checkedAt, can: !!resolved, why: resolved ? "" : "Replay it first: no run has finished yet." },
+        { step: "minimize", done: !!b.minimized, can: !minWhy, applies: fail || !!b.failSig, why: minWhy },
+        { step: "prove", done: !!b.proven, can: !b.proven && !proofWhy, why: b.proven ? "" : proofWhy },
+        { step: "evidence", done: !!(b.proven && coreTrust), can: !!b.proven, why: !b.proven ? "Prove the fix first." : coreTrust ? "" : "Core has not recorded the proof's trust yet." },
+        { step: "export", done: !!b.exported, can: !!b.proven && !!coreTrust, why: !b.proven ? "Only a proven fix is exported for training." : coreTrust ? "" : "Core has not recorded the proof's trust yet." }
+      ],
+      trust: coreTrust || (b.card && b.card.trust) || "", proven: !!b.proven };
+  }
+  /* 3.0.1.4: the evidence of one proven problem, as Repro keeps it, for the training export: the failure (the run that recorded
+     it), what ran (commands and the files, the minimal ones when minimized), the change (recipe and environment before and
+     after), the proof's runs and Core's trust. Masked here; the exporter masks and checks again. null fields stay null:
+     the exporter decides what is incomplete, never this function */
+  function evidenceOf(rid) {
+    var b = get(rid); if (!b) return Promise.resolve({ ok: false, why: "No such problem." });
+    /* the run that recorded the failure: failedAt keeps its output since 3.0.1.4; before that only the capture's run did,
+       and it is used only when its own signature is the recorded one */
+    var fa = b.failedAt || null, obs = b.observed || null, fromObs = fa && fa.out == null && obs && obs.state === "fail" && signature(obs.code, obs.out) === fa.sig;
+    var recipe = null;
+    if (b.fixedBy) { try { recipe = (W.MeridianRecipes && MeridianRecipes.list ? MeridianRecipes.list() : []).filter(function (r) { return r && r.id === b.fixedBy; })[0] || null; } catch (e) { recipe = null; } }
+    return files(b).then(function (fs) {
+      return { ok: true, id: b.id, card: cardId(b), title: clean(b.title || ""), source: b.source || "", capturedAt: b.at || null, cmds: (b.cmds || []).map(clean), expect: expectOf(b.expect),
+        files: fs ? fs.map(function (f) { return { path: f.path, text: f.text }; }) : null, minimized: !!b.minimized, sha: b.sha || {},
+        failure: fa ? { sig: clean(fa.sig || ""), at: fa.at || null, env: fa.env || "", code: fa.code != null ? fa.code : fromObs ? obs.code : null,
+          out: fa.out != null ? clean(fa.out) : fromObs ? clean(obs.out || "") : null, via: fa.via || (fromObs ? "termux" : "") } : null,
+        recipe: recipe ? { id: recipe.id, intent: clean(String(recipe.intent || "")), text: clean(W.MeridianRecipes.describe(recipe)), steps: (recipe.steps || []).map(function (s) { return clean(String(s.cmd || "")); }) } : (b.fixedBy ? { id: b.fixedBy, missing: true } : null),
+        envBefore: b.env ? cleanDeep(b.env) : null, envAfter: b.proven && b.proven.envAfter || null, proven: b.proven || null, status: b.status, regressedSince: b.status !== "fixed" && b.status !== "passing" };
+    }, function (e) { return { ok: false, why: "The problem's files could not be read: " + String(e && e.message || e) }; });
+  }
+
+  /* 3.0.1.4: the training export's file (the records are built and checked by meridian-repro-train.js). Written next to the
+     packages first, then the same sed mask the logs use runs over it: a line it would change still holds a secret, so the
+     file is deleted and nothing is exported (fail closed, as without a working sed). Then moved to Downloads/meridian-train
+     (or ~/meridian-repro/train without storage), with its SHA-256 and line count read back for the caller to compare */
+  function writeTraining(name, text) {
+    if (!/^[a-z0-9][a-z0-9._-]{0,80}\.jsonl$/.test(String(name || ""))) return Promise.resolve({ ok: false, why: "Not a training file name." });
+    var refused = heavyRefused(); if (refused) return Promise.resolve({ ok: false, why: refused });
+    var tmp = ROOT + "/.train";
+    return writeFiles(tmp, [{ path: name, text: String(text) }]).then(function (ok) {
+      if (!ok) return { ok: false, why: "Termux did not take the training file." };
+      return termux(maskSh() + "f=\"" + tmp + "/" + name + "\"\n"
+        + "[ -n \"$M\" ] || { rm -f \"$f\"; echo __NOMASK; exit 0; }\n"
+        + "sed -E -f \"$M\" \"$f\" | cmp -s - \"$f\" || { rm -f \"$f\"; echo __SECRET; exit 0; }\n"
+        + "if [ -d \"$HOME/storage/downloads\" ]; then d=\"$HOME/storage/downloads/meridian-train\"; else d=\"" + ROOT + "/train\"; fi\n"
+        + "mkdir -p \"$d\" && mv -f \"$f\" \"$d/" + name + "\" && echo \"__AT=$d/" + name + "\" && echo \"__H=$(sha256sum \"$d/" + name + "\" | cut -c1-64)\" && echo \"__L=$(wc -l < \"$d/" + name + "\" | tr -d ' ')\"");
+    }).then(function (o) {
+      if (o && o.ok === false) return o;
+      o = String(o || "");
+      if (o.indexOf("__NOMASK") >= 0) return { ok: false, why: "Termux's sed did not take the secret mask, so nothing is exported." };
+      if (o.indexOf("__SECRET") >= 0) return { ok: false, why: "The secret mask still changed the file, so it was deleted and nothing is exported." };
+      var at = o.match(/__AT=(.+)/), h = o.match(/__H=([0-9a-f]{64})/), l = o.match(/__L=(\d+)/);
+      if (!at || !h || !l) return { ok: false, why: "Termux did not confirm the training file." };
+      return { ok: true, path: at[1].trim(), sha256: h[1], lines: Number(l[1]) };
     });
   }
 
@@ -730,6 +841,7 @@
     minimizing: function (rid) { return !!running[rid]; }, readHome: function (paths) { return readFiles("$HOME", (paths || []).map(normPath).filter(okPath)); },
     checkPaths: checkPaths, browse: browse, fromForge: fromForge, update: update, readLog: readLog, debugTarget: debugTarget,
     needsRecheck: needsRecheck, recheckAll: recheckAll, export: exportOne, explain: explain, linkFix: linkFix, list: index, get: get, files: files,
+    recheck: recheck, stateOf: stateOf, errorLine: errorLine, workflow: workflow, evidenceOf: evidenceOf, writeTraining: writeTraining,
     remove: remove, signature: signature, prove: prove, proofMissing: proofMissing, cardId: cardId, flush: flushq, queued: function () { return mindq().length; },
     clean: clean, survival: survival, limits: { fileMax: FILE_MAX, allMax: ALL_MAX, logs: LOGS, tail: TAIL, proofRuns: PROOF_RUNS } };
 })(typeof window !== "undefined" ? window : globalThis);

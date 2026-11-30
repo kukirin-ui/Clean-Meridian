@@ -16,6 +16,8 @@
    node tests/labtest.js */
 const path = require("path"), fs = require("fs"), os = require("os"), cp = require("child_process"), { chromium } = require("playwright"), { launchOpts } = require("./chrome");
 const ROOT = path.resolve(__dirname, ".."); let fails = 0;
+/* a record the page's own checker passed, with the fields the tests rely on */
+function MeridianTrainOk(r) { return !!(r && r.schema === "meridian.repro.training.v1" && r.trust === "OBSERVED" && r.trust_source === "core" && /^repro-[a-z0-9]+$/.test(r.card_id) && r.card_id === "repro-" + r.problem_id); }
 const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x !== undefined && x !== "" ? "  | " + x : "")); if (!c) fails++; };
 const HOME = fs.mkdtempSync(path.join(os.tmpdir(), "labhome-")), TMP = fs.mkdtempSync(path.join(os.tmpdir(), "labtmp-"));
 let shRuns = 0;
@@ -36,7 +38,10 @@ function sh(script) {
     try { localStorage.setItem("m-prefs", JSON.stringify({ motion: "off" })); localStorage.setItem("m-history", JSON.stringify(["mkdir -p ~/rtest", "echo one > ~/rtest/a.txt", "sed -i s/one/two/ ~/rtest/a.txt"])); } catch (e) {}
     window.__outcomes = []; window.__cards = [];
     window.MeridianData = Object.assign(window.MeridianData || {}, { available: () => "1", get: () => "", list: () => "{}", put: () => "ok", watch: () => "ok", mirrorIndex: () => "null", mirrorSection: () => "",
-      mind: (op, j) => { if (op === "stats") return '{"ok":true}'; if (op === "outcome") window.__outcomes.push(JSON.parse(j)); if (op === "put") window.__cards.push(JSON.parse(j)); return '{"ok":true,"id":"x"}'; } });
+      mind: (op, j) => { if (op === "stats") return '{"ok":true}'; if (op === "put") window.__cards.push(JSON.parse(j));
+        /* an outcome answers with the trust Core's CardRules give it: a Sandbox-scoped success is OBSERVED at most */
+        if (op === "outcome") { const o = JSON.parse(j); window.__outcomes.push(o); return JSON.stringify({ ok: true, id: o.card || "x", trust: window.__coreTrust || (o.scope === "sandbox" && o.reward ? "OBSERVED" : "SOURCE") }); }
+        return '{"ok":true,"id":"x"}'; } });
   });
   await p.goto("file://" + path.join(ROOT, "out/assets/www_parallel/index.html")); await p.waitForTimeout(1000);
   await p.evaluate(() => {
@@ -137,6 +142,7 @@ function sh(script) {
   const leaks = (t) => SECRETS.filter((x) => String(t).indexOf(x) >= 0);
   fs.writeFileSync(path.join(HOME, "proj", "leak.sh"), 'echo "token ' + GH + '"\necho "Authorization: Bearer ' + BR + '"\necho "hf ' + HF + '" >&2\necho "error: login failed for key=' + SK + '"\nexit 2\n');
   fs.writeFileSync(path.join(HOME, "proj", "frob.sh"), '[ -f "$HOME/.frob" ] || { echo "frob: command not found" >&2; exit 127; }\necho frob ok\n');
+  fs.writeFileSync(path.join(HOME, "proj", "frob2.sh"), 'echo "using token ' + GH + '"\n[ -f "$HOME/.frob2" ] || { echo "frob2: command not found key=' + SK + '" >&2; exit 127; }\necho frob2 ok\n');
   await p.exposeFunction("__sbx", (o) => {   /* the stand-in Sandbox: the files in a fresh folder, the command, a time limit */
     const d = fs.mkdtempSync(path.join(TMP, "sbx-")); (o.files || []).forEach((f) => { fs.mkdirSync(path.dirname(path.join(d, f.path)), { recursive: true }); fs.writeFileSync(path.join(d, f.path), f.text); });
     const t0 = Date.now(), r = cp.spawnSync("bash", ["-c", o.cmd], { cwd: d, env: Object.assign({}, process.env, { HOME, TMPDIR: TMP }), encoding: "utf8", timeout: (o.timeoutS || 30) * 1000 });
@@ -220,6 +226,77 @@ function sh(script) {
   ok(R6.pr.ok && R6.pr.proven && R6.pr.runs.length === 4 && R6.pr.runs.filter((r) => r.via === "sandbox").length === 3 && R6.b.proven && R6.b.proven.protocol === "repro-proof/1", "proven: 3 Sandbox runs and 1 Termux run, all passing", JSON.stringify(R6.pr.runs && R6.pr.runs.map((r) => r.via + ":" + r.state)));
   ok(R6.outs.some((x) => x.card === R5.cid && x.reward === 1 && x.scope === "sandbox" && x.learner === "parallel"), "Core gets the proof as an outcome on the card with scope sandbox (OBSERVED, not phone-VERIFIED)", JSON.stringify(R6.outs));
   ok(R6.puts.length >= 2 && R6.puts.every((c) => c.id === R5.cid) && R6.puts.some((c) => /now failing/.test(c.body)) && R6.puts.some((c) => /now fixed/.test(c.body) && /Proven/.test(c.body)), "one card id a problem (repro-<id>): the status change is written to the same card", R6.puts.map((c) => c.id + ":" + (/now (\w+)/.exec(c.body) || [])[1]).join(" "));
+
+  /* 4. 3.0.1.4: the training adapter (meridian.repro.training.v1). A real recipe fixes a real failure, Repro proves it, and the
+     export is checked: schema (the page's checker and, separately, Python's jsonschema against docs/schemas), the secrets,
+     dedup, eligibility, missing and malformed evidence, and the file Termux wrote */
+  const R9 = await p.evaluate((SEC) => (async () => {
+    const X = MeridianRepro, T = MeridianReproTrain, R = MeridianRecipes, o = {};
+    const ff = await X.readHome(["proj/frob2.sh"]);
+    const cap = await X.capture({ title: "frob2 missing", cmds: ["export API_TOKEN=" + SEC[1] + "; sh proj/frob2.sh"], files: ff, source: "hand", secs: 10 });
+    const id = cap.bundle.id; o.id = id; o.capStatus = cap.bundle.status;
+    o.preProof = await T.collect([id]);   /* failing, not proven: rejected as not eligible */
+    const rcp = R.compile({ title: "install frob2", steps: ["touch ~/.frob2"], post: ["test -f ~/.frob2"] });
+    o.rcpRun = await new Promise((res) => R.run(rcp, window.__run, { confirmIrreversible: true }, res)); R.store(rcp);
+    const lf = await X.linkFix(id, rcp.id); o.link = { verdict: lf && lf.verdict, fixedBy: X.get(id).fixedBy };
+    o.pr = await X.prove(id); o.core = X.get(id).proven && X.get(id).proven.core;
+    const c1 = await T.collect([id]); o.c1 = { n: c1.records.length, rej: c1.rejected, rec: c1.records[0] || null, line: c1.lines[0] || "" };
+    const c2 = await T.collect([id, id]); o.c2 = { n: c2.records.length, dup: c2.duplicates, rid: c2.records[0] && c2.records[0].record_id };
+    o.wf = X.workflow(id);
+    o.exp = await T.export([id]);
+    /* malformed records: the checker refuses each */
+    if (!c1.records[0]) return Object.assign(o, { stop: "no record: " + JSON.stringify(c1.rejected) + " " + JSON.stringify({ pr: o.pr && { ok: o.pr.ok, proven: o.pr.proven, why: o.pr.why }, link: o.link, rcp: o.rcpRun && { ok: o.rcpRun.ok, log: (o.rcpRun.log || []).slice(-3) } }) });
+    const good = c1.records[0], m = (f) => { const r = JSON.parse(JSON.stringify(good)); f(r); return T.validate(r); };
+    o.bad = {
+      v2: m((r) => { r.schema = "meridian.repro.training.v2"; }), noFailure: m((r) => { delete r.failure; }), extra: m((r) => { r.extra = 1; }),
+      threeRuns: m((r) => { r.verification.runs.pop(); }), exit0: m((r) => { r.failure.exit_code = 0; }), unresolvedRun: m((r) => { r.verification.runs[1].state = "unresolved"; }),
+      inferred: m((r) => { r.trust = "INFERRED"; }), badId: m((r) => { r.record_id = "xyz"; }), badTime: m((r) => { r.timestamps.proven_at = "yesterday"; }), noDiff: m((r) => { r.repair.diff = "changed"; })
+    };
+    o.parse = T.parse(c1.lines[0] + "\n{not json\n" + JSON.stringify(Object.assign({}, good, { schema: "meridian.repro.training.v0" })) + "\n");
+    /* missing or incomplete evidence: refused with the reason, never filled in */
+    const ev = await X.evidenceOf(id), b = async (f) => { const e = JSON.parse(JSON.stringify(ev)); f(e); const r = await T.build(e, Date.now()); return { ok: r.ok, eligible: r.eligible, why: (r.why || []).join(" ") }; };
+    o.miss = {
+      noOut: await b((e) => { e.failure.out = null; }), noCode: await b((e) => { e.failure.code = null; }), noFailure: await b((e) => { e.failure = null; }),
+      noEnvAfter: await b((e) => { e.envAfter = null; }), recipeGone: await b((e) => { e.recipe = { id: "gone", missing: true }; }), noFiles: await b((e) => { e.files = []; }),
+      fileChanged: await b((e) => { e.files[0].text += "\n# edited"; }), noCmds: await b((e) => { e.cmds = []; })
+    };
+    o.elig = {
+      expectPass: await b((e) => { e.expect = "pass"; }), notProven: await b((e) => { e.proven = null; }), queued: await b((e) => { e.proven.core = { ok: false, trust: "", queued: true }; }),
+      source: await b((e) => { e.proven.core.trust = "SOURCE"; }), twoSandbox: await b((e) => { e.proven.runs.splice(0, 1); }), failedRun: await b((e) => { e.proven.runs[3].state = "fail"; e.proven.runs[3].code = 1; }),
+      regressed: await b((e) => { e.regressedSince = true; e.status = "failing"; })
+    };
+    /* Core's trust is passed through, never raised: a Core that answers VERIFIED is exported as VERIFIED, OBSERVED as OBSERVED */
+    o.trustKept = (await b((e) => { e.proven.core.trust = "VERIFIED"; })).ok;
+    /* the file write fails closed: text the Termux mask would still change is deleted, nothing exported */
+    o.rawWrite = await X.writeTraining("raw-test.v1.jsonl", '{"k":"' + SEC[0] + '"}\n');
+    o.noSecretsLib = await (async () => { const keep = window.MeridianSecrets; window.MeridianSecrets = null; try { const r = await T.build(ev, Date.now()); return { ok: r.ok, why: (r.why || []).join(" ") }; } finally { window.MeridianSecrets = keep; } })();
+    o.list = (await T.collect()).rejected.map((r) => r.id);
+    return o;
+  })(), SECRETS);
+  if (R9.stop) { ok(false, "training: the proven record was built", R9.stop.slice(0, 1500)); Object.assign(R9, { bad: { stop: { ok: true } }, miss: { stop: { ok: true } }, elig: { stop: { ok: true } }, parse: { records: [], errors: [] }, exp: { ok: false, why: "no record" }, rawWrite: { ok: true, why: "" }, noSecretsLib: { ok: true, why: "" }, c2: {} }); }
+  const r9 = R9.c1.rec || {};
+  ok(R9.capStatus === "failing" && R9.preProof.records.length === 0 && R9.preProof.rejected[0] && R9.preProof.rejected[0].eligible === false && /Not proven/.test(R9.preProof.rejected[0].why.join(" ")), "training: a failing, unproven problem is not exported", JSON.stringify(R9.preProof.rejected));
+  ok(R9.rcpRun && R9.rcpRun.ok && R9.link.verdict === "gone" && R9.link.fixedBy && R9.pr.proven && R9.core && R9.core.trust === "OBSERVED", "training: a real recipe fixes it, Repro proves it, Core answers OBSERVED", JSON.stringify({ link: R9.link, core: R9.core, why: R9.pr.why }));
+  ok(R9.c1.n === 1 && !R9.c1.rej.length && MeridianTrainOk(r9), "training: one record, schema meridian.repro.training.v1, trust OBSERVED from Core, card repro-<id>", JSON.stringify(R9.c1.rej));
+  ok(r9.repair && r9.repair.kind === "recipe" && /^--- /.test(r9.repair.diff) && /\n\+touch ~\/\.frob2/.test(r9.repair.diff) && /install frob2|touch/.test(r9.repair.description), "training: the repair is the recipe, with a unified diff and its description", r9.repair && r9.repair.diff);
+  ok(r9.failure && r9.failure.exit_code === 127 && /frob2: command not found/.test(r9.failure.error) && /^127\|/.test(r9.failure.signature) && r9.verification.runs.length === 4 && r9.verification.runs.filter((x) => x.via === "sandbox").length === 3, "training: the original failure (exit, error, signature) and the proof runs (3 Sandbox + 1 Termux)", r9.failure && r9.failure.error);
+  ok(R9.c1.line.length > 0 && !leaks(R9.c1.line).length && /<SECRET>/.test(R9.c1.line) && r9.provenance.secrets_masked >= 2 && /<SECRET>/.test(r9.input.commands[0]) && /<SECRET>/.test(r9.failure.output_tail) && r9.input.files[0].sha256 === null, "training: sanitized with meridian-secrets (commands, output, files); a masked file's SHA-256 is dropped", "masked " + (r9.provenance && r9.provenance.secrets_masked));
+  ok(R9.c2.n === 1 && R9.c2.dup === 1 && R9.c2.rid === r9.record_id && /^[0-9a-f]{64}$/.test(r9.record_id), "training: dedup by record_id, stable across exports", R9.c2.rid);
+  ok(Object.keys(R9.bad).every((k) => !R9.bad[k].ok), "training: malformed records are refused (version, missing, extra, 3 runs, exit 0, unresolved run, INFERRED, id, time, diff)", Object.keys(R9.bad).filter((k) => R9.bad[k].ok).join(","));
+  ok(R9.parse.records.length === 1 && R9.parse.errors.length === 2 && R9.parse.errors[0].line === 2 && /v1 only/.test(R9.parse.errors[1].errors[0]), "training: JSONL read back: a broken line and another schema version are refused by line", JSON.stringify(R9.parse.errors).slice(0, 200));
+  ok(Object.keys(R9.miss).every((k) => !R9.miss[k].ok && R9.miss[k].eligible === true && R9.miss[k].why), "training: incomplete evidence is refused with its reason (output, exit code, failure, environment, recipe, files, SHA-256, commands)", Object.keys(R9.miss).map((k) => k + ":" + (R9.miss[k].ok ? "OK?!" : "no")).join(" "));
+  ok(Object.keys(R9.elig).every((k) => !R9.elig[k].ok && R9.elig[k].eligible === false), "training: not eligible: expected to pass, not proven, Core queued, trust below OBSERVED, short or failed proof, regressed", Object.keys(R9.elig).filter((k) => R9.elig[k].ok || R9.elig[k].eligible !== false).join(","));
+  ok(R9.trustKept === true && r9.trust === "OBSERVED", "training: Core's trust is passed through as Core said it, never raised by the exporter");
+  ok(R9.wf && R9.wf.steps.find((x) => x.step === "export").can && R9.wf.steps.find((x) => x.step === "prove").done && R9.wf.card === "repro-" + R9.id, "training: Repro's workflow says the proven problem can be exported", JSON.stringify(R9.wf && R9.wf.steps.map((x) => x.step + ":" + (x.done ? "done" : x.can ? "can" : "no"))));
+  const expText = R9.exp.ok ? fs.readFileSync(R9.exp.path.replace("$HOME", HOME), "utf8") : "";
+  ok(R9.exp.ok && R9.exp.records === 1 && expText.split("\n").filter(Boolean).length === 1 && require("crypto").createHash("sha256").update(expText).digest("hex") === R9.exp.sha256 && !leaks(expText).length, "training: the JSONL file Termux wrote is the one sent (SHA-256, lines) and holds no secret", R9.exp.why || R9.exp.path);
+  if (process.env.LABTEST_TRAINING_OUT && expText) fs.writeFileSync(process.env.LABTEST_TRAINING_OUT, expText);   /* a sample for the docs */
+  const pyv = cp.spawnSync("python3", [path.join(ROOT, "tools", "repro_training_check.py"), R9.exp.ok ? R9.exp.path.replace("$HOME", HOME) : "/nonexistent"], { encoding: "utf8" });
+  ok(pyv.status === 0 && /1 record\(s\) valid/.test(pyv.stdout), "training: Python's jsonschema validates the file against docs/schemas/meridian.repro.training.v1.schema.json", (pyv.stdout + pyv.stderr).trim().slice(0, 300));
+  ok(!R9.rawWrite.ok && /secret mask still changed/.test(R9.rawWrite.why) && !fs.existsSync(path.join(HOME, "meridian-repro", ".train", "raw-test.v1.jsonl")) && !fs.existsSync(path.join(HOME, "meridian-repro", "train", "raw-test.v1.jsonl")), "training: a file the Termux mask would still change is deleted, not exported (fail closed)", R9.rawWrite.why);
+  ok(!R9.noSecretsLib.ok && /sanitizer/.test(R9.noSecretsLib.why), "training: without the family sanitizer nothing is exported", R9.noSecretsLib.why);
+  const embedded = await p.evaluate(() => JSON.stringify(MeridianReproTrain.schema));
+  ok(embedded === JSON.stringify(JSON.parse(fs.readFileSync(path.join(ROOT, "docs", "schemas", "meridian.repro.training.v1.schema.json"), "utf8"))), "training: the page's schema is docs/schemas/meridian.repro.training.v1.schema.json");
 
   fs.rmSync(path.join(HOME, ".frob"));   /* it breaks again */
   const R7 = await p.evaluate((ids) => (async () => {
