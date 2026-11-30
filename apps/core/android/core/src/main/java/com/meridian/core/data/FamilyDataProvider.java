@@ -80,7 +80,13 @@ public class FamilyDataProvider extends ContentProvider {
         @Override public void onUpgrade(SQLiteDatabase d, int o, int n) { }
     }
 
-    @Override public boolean onCreate() { db = open(getContext()); return true; }
+    @Override public boolean onCreate() {
+        db = open(getContext());
+        /* 3.0.1.4: Core's process started (any app or Core itself touched it): the release's knowledge and Health's look are
+           refreshed when this versionCode has not been refreshed for yet (Refresh; a background thread, a few seconds later) */
+        try { com.meridian.core.mind.Refresh.onStart(getContext()); } catch (Throwable t) { android.util.Log.w("MeridianRefresh", "not started", t); }
+        return true;
+    }
 
     /** A write to a port: PortRules decides, Core numbers it (seq per port, kept in namespace "portseq"). */
     private static Bundle port(Context ctx, SQLiteDatabase d, String method, String ns, String k, String v, String app) {

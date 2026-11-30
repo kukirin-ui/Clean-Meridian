@@ -177,6 +177,22 @@ public final class Data {
         } catch (Throwable t) { return ""; }
     }
 
+    /**
+     * 3.0.1.4 Auralis: Aurora's ears back on after an update or a restart, from this app while it is in front. Core gives a
+     * PendingIntent only when you had listening on and it is off; this app sends it while visible (Android's exemption for a
+     * while-in-use foreground service), so no screen opens. "" when Core has nothing to start (or is older).
+     */
+    @JavascriptInterface public String auralisResume() {
+        try {
+            Bundle b = call("auralis.resume", "auralis", null, "{}");
+            if (b == null) return "";
+            android.app.PendingIntent pi = b.getParcelable("pi");
+            if (pi == null) return b.getString("v") == null ? "" : b.getString("v");
+            pi.send();
+            return "{\"ok\":true,\"act\":\"START\"}";
+        } catch (Throwable t) { return ""; }
+    }
+
     @JavascriptInterface public String auralis(String op, String json) {
         if (op == null || !op.matches("[a-z]{1,16}")) return "{\"ok\":false,\"why\":\"unknown Auralis method\"}";
         Bundle b = call("auralis." + op, "auralis", null, json == null ? "{}" : json);

@@ -98,6 +98,8 @@ public class HubActivity extends Activity {
         final android.content.Context kctx = getApplicationContext();
         new Thread(new Runnable() { public void run() { com.meridian.core.mind.Maintenance.keepSearch(kctx); } }, "meridian-search").start();
         if (web != null) { web.onResume(); web.evaluateJavascript("window.hubResume&&hubResume()", null); }
+        /* 3.0.1.4: Aurora's ears back on when you had them on (an update or a restart ended them); only while Core is in front */
+        try { com.meridian.core.auralis.AuralisKeep.resume(this, true, "core in front"); } catch (Throwable t) { }
     }
 
     /** The menu draws nothing while an app (or another screen) is on top: no GPU, no battery. */

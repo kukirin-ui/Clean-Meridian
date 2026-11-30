@@ -23,6 +23,13 @@ val syncConstitution by tasks.registering(Sync::class) {
     into(layout.buildDirectory.dir("generated/assets/constitution"))
 }
 
+// 3.0.1.4: Meridian's release history ships inside Core (docs/history/releases.json is the only place it is written); on every
+// update Core puts it into its Mind for Aurora and the helpers (com.meridian.core.mind.Refresh)
+val syncReleaseHistory by tasks.registering(Sync::class) {
+    from("../../../../docs/history") { include("releases.json") }
+    into(layout.buildDirectory.dir("generated/assets/history/meridian-docs"))
+}
+
 // 3.0.00 Setup: what Core hands Termux (search tools, the knowledge cards, the setup script), built into Core, so a new phone
 // needs no repository and nothing typed. Core sends it to Termux over a one-off loopback channel (MeridianSetup).
 val termuxBundle by tasks.registering(Tar::class) {
@@ -41,6 +48,7 @@ android {
     sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/assets/termux"))
     sourceSets.getByName("main").java.srcDir(layout.buildDirectory.dir("generated/source/navGuard"))
     sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/assets/constitution"))
+    sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/assets/history"))
 
     namespace = "app.meridian.core"
     compileSdk = 35
@@ -111,4 +119,4 @@ dependencies {
 }
 
 // Android resource/lint and Java compilation both consume the generated source directory.
-tasks.named("preBuild").configure { dependsOn(syncNavGuard, syncConstitution, termuxBundle, termuxSetup) }
+tasks.named("preBuild").configure { dependsOn(syncNavGuard, syncConstitution, syncReleaseHistory, termuxBundle, termuxSetup) }

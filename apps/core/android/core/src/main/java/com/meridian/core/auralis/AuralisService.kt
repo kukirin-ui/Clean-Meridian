@@ -80,6 +80,10 @@ class AuralisService : Service() {
             startForeground(NOTE, note("Aurora is listening"), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
         } catch (t: Throwable) { Log.w("Auralis", "foreground refused: $t"); stopSelf(); return START_NOT_STICKY }
         if (!on) begin()
+        /* 3.0.1.4: listening is what you want until you tap Stop (AuralisKeep brings it back after an update or a restart);
+           models downloaded while she was listening are taken now (load() does nothing when they are already loaded) */
+        AuralisKeep.setWanted(this, true)
+        ears?.load(); wake?.load()
         return START_NOT_STICKY
     }
 
@@ -181,7 +185,8 @@ class AuralisService : Service() {
         work.execute { synchronized(learner) { if (learning && learner.pendingTurns > 0) learner.finishSession(System.currentTimeMillis()); AuralisStore.save(this, learner) }; applyLearned(); publish(true) }
     }
 
-    fun stopAll() { on = false; finishSession(); try { stopForeground(STOP_FOREGROUND_REMOVE) } catch (t: Throwable) { }; stopSelf() }
+    /** your Stop (Core, the Voice studio, the notification): the ears stay off until you start them again */
+    fun stopAll() { AuralisKeep.setWanted(this, false); on = false; finishSession(); try { stopForeground(STOP_FOREGROUND_REMOVE) } catch (t: Throwable) { }; stopSelf() }
 
     fun turnLearning(v: Boolean) { learning = v; prefs().edit().putBoolean("learning", v).apply(); publish(true) }
 
@@ -193,7 +198,7 @@ class AuralisService : Service() {
 
     fun stateJson(): JSONObject {
         val t = lastTurn
-        return JSONObject().put("on", on).put("hearing", inTurn).put("level", level.toDouble()).put("floor", floorDb.toDouble()).put("learning", learning)
+        return JSONObject().put("on", on).put("wanted", AuralisKeep.wanted(this)).put("hearing", inTurn).put("level", level.toDouble()).put("floor", floorDb.toDouble()).put("learning", learning)
             .put("echoCanceller", aec).put("mic", micDb.toDouble()).put("micPeak3s", peakDb.toDouble()).put("gainDb", gainDb.toDouble()).put("endSilenceMs", gate.endSilenceMs).put("riseDb", gate.riseDb.toDouble()).put("pending", learner.pendingTurns)
             .put("revision", learner.profile.revision).put("since", startedAt)
             .put("ears", ears?.stateJson() ?: JSONObject.NULL)

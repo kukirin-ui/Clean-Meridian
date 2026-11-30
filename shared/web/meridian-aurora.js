@@ -144,6 +144,7 @@
     + "background:rgba(181,123,255,.12);color:#f1e6ff;font:inherit;font-size:14px}#mau .mau-c button.go{background:linear-gradient(135deg,#b57bff,#6a46e0);border-color:rgba(232,190,110,.6);color:#fff;font-weight:600}"
     + "#mau .mau-in{display:flex;gap:6px;padding:6px;border-top:1px solid rgba(232,190,110,.2)}#mau .mau-in input{flex:1;min-width:0;min-height:38px;border:0;border-radius:14px;background:rgba(0,0,0,.3);color:#eef2f7;font:inherit;padding:0 12px}"
     + "#mau .mau-in button{min-width:38px;min-height:38px;border-radius:50%;border:1px solid rgba(232,190,110,.35);background:rgba(181,123,255,.14);color:#f3e3c0;font:inherit}"
+    + "#mau .mau-in .mau-mic.on{background:rgba(255,77,109,.25);border-color:#ff4d6d;box-shadow:0 0 0 6px rgba(255,77,109,.14)}#mau .mau-in .mau-mic.busy{opacity:.6}"
     + "#mau.small .mau-in{visibility:hidden;height:0;padding:0;border:0;overflow:hidden}#mau.small .mau-card{padding:9px 12px 7px}#mau.top{bottom:auto;top:calc(12px + env(safe-area-inset-top))}"
     + "#mau-ring{position:fixed;z-index:2147482550;pointer-events:none;border-radius:14px;box-shadow:0 0 0 3px #c77dff,0 0 0 9999px rgba(4,5,12,.42),0 0 24px 6px rgba(199,125,255,.55);transition:all .25s ease}"
     + "#mau-ring.pulse{animation:maur 1.6s ease-in-out infinite}@keyframes maur{50%{box-shadow:0 0 0 5px #c77dff,0 0 0 9999px rgba(4,5,12,.42),0 0 34px 10px rgba(199,125,255,.75)}}"
@@ -218,12 +219,25 @@
     box.querySelector(".mau-go").onclick = send;
     inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); send(); } });
     inp.addEventListener("input", function () { clearTimeout(endT); });   /* you write back: she does not close on you */
-    box.querySelector(".mau-mic").onclick = function () {
+    /* 3.0.1.4: the microphone shows that it listens (and that it is writing down what you said); you speak and pause, or
+       tap it again; what went wrong is said in Core's own words (the microphone not allowed, Core's ears not started) */
+    var mic = box.querySelector(".mau-mic");
+    var micState = function (st) {
+      mic.classList.toggle("on", st === "listening"); mic.classList.toggle("busy", st === "thinking");
+      mic.setAttribute("aria-pressed", st === "listening" ? "true" : "false");
+      inp.placeholder = st === "listening" ? "Listening… speak, then pause" : st === "thinking" ? "Writing down what you said…" : "Talk to me…";
+    };
+    mic.onclick = function () {
       try {
         clearTimeout(endT);
         if (!W.MeridianVoice || !MeridianVoice.listen) return say("My ears are in Meridian Core: install it and I hear you in every app.");
-        MeridianVoice.listen(function (text, err) { if (text) hear(text, true); else if (err) say("I did not hear that. Hold the microphone and speak, or write to me."); });
-      } catch (e) { }
+        var st = MeridianVoice.listen(function (text, err) {
+          micState("idle");
+          if (text) hear(text, true);
+          else say(err && !/nothing heard/i.test(err) ? "I can't hear you yet: " + err + "." : "I did not hear anything. Tap the microphone, speak, then pause. Or write to me.");
+        });
+        micState(st);
+      } catch (e) { micState("idle"); }
     };
     return box;
   }
@@ -265,6 +279,7 @@
     if (o && o !== orbSeen && W.MutationObserver) { orbSeen = o; new MutationObserver(layout).observe(o, { attributes: true, attributeFilter: ["style"] }); }
     var up = on ? Math.round(innerHeight - o.offsetTop) : 96;   /* the orb's own place (offsetTop has no lift in it) */
     put(btn, "bottom", Math.max(12, Math.min(innerHeight - 58, up + 8)) + "px");
+    dodge(up + 8);
     if (!box) return;
     var top = !!D.querySelector(".mdk-veil"), sh = D.querySelector(".mdk-veil .mdk-sheet");
     box.classList.toggle("top", top); box.classList.toggle("small", top); box.classList.toggle("away", top && !touring);
@@ -280,6 +295,31 @@
     put(box.querySelector(".mau-card"), "maxHeight", sr ? Math.max(64, Math.min(Math.round(innerHeight * 0.4), Math.floor(room))) + "px" : "");
     place();
   }
+  /* 3.0.1.4: her button never sits on one of the page's own controls (it took their taps: Parallel's Stop, a microphone
+     under it). Over one, it moves up in steps (to at most six places) to the first spot that covers none; the page's own
+     controls are found with elementsFromPoint under its centre and corners. Looked at on layout, after a scroll and a
+     resize (once the page is still), never on every frame. */
+  var dodgeT = 0, dodgeBase = 0;
+  function covers(b) {
+    var r = btn.getBoundingClientRect(), pts = [[r.left + r.width / 2, r.top + r.height / 2 + b], [r.left + 4, r.top + 4 + b], [r.right - 4, r.top + 4 + b], [r.left + 4, r.bottom - 4 + b], [r.right - 4, r.bottom - 4 + b]];
+    for (var i = 0; i < pts.length; i++) {
+      var all = D.elementsFromPoint ? D.elementsFromPoint(pts[i][0], pts[i][1]) : [];
+      for (var j = 0; j < all.length; j++) {
+        var e = all[j]; if (e === btn || mine(e) || e === D.body || e === D.documentElement) continue;
+        if (e.closest && e.closest("button,a[href],input,select,textarea,[role=button],[onclick],[data-tab]")) return true;
+      }
+    }
+    return false;
+  }
+  function dodge(base) {
+    if (!btn || !D.elementsFromPoint) return;
+    dodgeBase = base;
+    var b = base, step = 54, n = 0;
+    put(btn, "bottom", Math.max(12, Math.min(innerHeight - 58, b)) + "px");
+    while (n < 6 && covers(0) && b + step < innerHeight - 58) { b += step; n++; put(btn, "bottom", b + "px"); }
+    if (n === 6 && covers(0)) put(btn, "bottom", Math.max(12, Math.min(innerHeight - 58, base)) + "px");   /* nowhere free: her own place */
+  }
+  W.addEventListener("scroll", function () { clearTimeout(dodgeT); dodgeT = setTimeout(function () { if (btn) dodge(dodgeBase); }, 180); }, { passive: true, capture: true });
   /* where her card is: your place (Core data "aurora/pos", the card's centre as a share of the screen, one for all five
      apps; local when there is no Core) or her own, always inside the screen (also after a resize or rotation), moved with
      transform only. Your place is final: only the screen's edges hold it. Her own place steps off the deck's sheet and off
@@ -501,8 +541,22 @@
     alone: /\b(alone|on my own|by myself|myself|i'?m (fine|good|okay)( thanks)?|thanks?,? i'?ll (go on|continue)|i got it from here)\b/,
     what: /\b(what is this|what'?s this|where am i|what am i looking at|what does this (page|screen) do|explain( this)?)\b/,
     first: /\b(what (should|can) i do( first| now)?|what now|what next|where (should|do) i (start|begin)|what would you suggest)\b/,
-    ok: /\b(is everything ok(ay)?|all good)\b/
+    ok: /\b(is everything ok(ay)?|all good)\b/,
+    news: /\b(what'?s new|whats new|what is new|latest (update|release|version)|what changed|changelog|release notes)\b/,
+    self: /\b(meridian|aurora|core|chat|gaming|parallel|nullcloud|repro|android lab|lab|version|release|update|feature|can (you|it|meridian) do)\b/
   };
+  /* 3.0.1.4: Meridian's own release history, which Core puts into its Mind on every update (Refresh: context cards
+     meridian-rel-<version> and meridian-whats-new, trust SOURCE): asked of Core each time, never kept here */
+  function meridianDocs(q, news) {
+    var d = data(); if (!d || typeof d.mind !== "function") return null;
+    try {
+      var r = J(d.mind("query", JSON.stringify({ q: news ? "what's new Meridian latest releases" : q, limit: 8, kinds: ["ctx"] })));
+      var hs = ((r && r.hits) || []).filter(function (h) { return /^meridian-(rel-|whats-new)/.test(String(h.id)); });
+      if (news) hs = hs.filter(function (h) { return h.id === "meridian-whats-new"; }).concat(hs);
+      return hs[0] || null;
+    } catch (e) { return null; }
+  }
+  function firstWords(t, n) { return String(t || "").split(/(?<=[.!?])\s+/).slice(0, n || 2).join(" "); }
   /* what you say or write to her; true when she took it */
   function hear(raw, typed) {
     var text = String(raw || "").replace(/^\s*(hey\s+|ok\s+)?aurora[\s,.:!]*/i, "").trim(), low = text.toLowerCase().replace(/[.!?]+$/, "");
@@ -536,6 +590,10 @@
     if (RX.what.test(low)) { explain(); return true; }
     if (RX.first.test(low)) { suggest(); return true; }
     if (RX.ok.test(low)) { var hh = health() || {}; say(hh.needYou ? "Not quite: " + hh.summary : "Yes, all good" + you() + ". Nothing needs you right now."); return true; }
+    if (RX.news.test(low)) {
+      var nw = meridianDocs(text, true);
+      if (nw) { say("What's new: " + String(nw.text || "").split(/\n+/).slice(0, 3).map(function (l) { return firstWords(l, 2); }).join(" "), [], { note: "From Meridian's release notes" }); return true; }
+    }
     if (RX.next.test(low) && (s.tour || wait)) { step(true); return true; }
     if (RX.guide.test(low)) { say("Don't worry, it's less complicated than it looks. Let's go step by step."); setTimeout(function () { step(true); }, 1200); return true; }
     /* the Deck's commands (open an app or a page, find a card, the phone, small talk) */
@@ -547,11 +605,13 @@
   function answer(q) {
     var hit = null;
     try { var hs = W.MeridianKnowledge ? MeridianKnowledge.search(q) : []; if (hs.length && hs[0].score > 6) hit = hs[0]; } catch (e) { }
-    var cardLine = "";
+    var cardLine = "", doc = RX.self.test(String(q).toLowerCase()) ? meridianDocs(q, false) : null;
+    if (doc && !hit) hit = { card: { id: doc.id, title: doc.title, body: doc.text }, doc: true };
     if (hit) { var c = hit.card, am = String(c.body || "").match(/Answer:\s*([^\n]+)/), a = (am ? am[1] : "") || c.problem || ""; cardLine = (c.title || "") + (a ? ": " + String(a).split(/(?<=[.!?])\s/)[0] : ""); }
     say("Let me think…", [], { quiet: true, stay: true });
     model(q, hit, function (txt, why) {
-      if (txt) return say(txt, hit ? [C("Open the card", function () { try { MeridianDeck.card(hit.card.id); } catch (e) { } }, false)] : []);
+      if (txt) return say(txt, hit && !hit.doc ? [C("Open the card", function () { try { MeridianDeck.card(hit.card.id); } catch (e) { } }, false)] : []);
+      if (hit && hit.doc) return say("From Meridian's release notes: " + firstWords(hit.card.body, 3), [], { note: why || "" });
       if (hit) return say("From the family's cards: " + cardLine, [C("Open the card", function () { try { MeridianDeck.card(hit.card.id); } catch (e) { } }, true)], { note: why || "" });
       say("I can't answer that on my own: open questions need Chat's model running on this phone" + (why ? " (" + why + ")" : "") + ". Without it I can show you around, open apps and pages, find cards and tell you how the phone is.",
         [C("Show me around", function () { step(true); }), C("What should I do?", function () { suggest(); })]);

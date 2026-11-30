@@ -171,7 +171,7 @@ jobs:
         run: |
           set -e
           if [ -x /usr/bin/google-chrome ]; then export CHROME_PATH=/usr/bin/google-chrome; fi
-          for t in bustest porttest mindtest healthtest familytest learntest learnapps coreknowledge auroratest; do echo "== $t"; node "tests/$t.js"; done
+          for t in bustest porttest mindtest healthtest familytest learntest learnapps coreknowledge auroratest auroramictest; do echo "== $t"; node "tests/$t.js"; done
 
   merge:
     needs: [core, app]

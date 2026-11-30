@@ -144,6 +144,14 @@
         <activity android:name="com.meridian.core.auralis.AuralisStart" android:exported="true" android:permission="com.meridian.permission.FAMILY_PREFS"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" android:noHistory="true" android:taskAffinity="" />
         <service android:name="com.meridian.core.auralis.AuralisService" android:foregroundServiceType="microphone" android:exported="false" />
+        <!-- 3.0.1.4: after an update or a restart, the release's knowledge and Health's look are refreshed (Refresh), and Aurora's
+             ears are offered back by a notification when you had them on (Android starts no microphone from here) -->
+        <receiver android:name="com.meridian.core.mind.RefreshReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
         <service android:name="com.meridian.hub.LearnDaily" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />
         <!-- 2.5.0: the family's shared data (Chat's model, learned cards, commands, inboxes). call() checks FAMILY_PREFS itself. -->
         <provider

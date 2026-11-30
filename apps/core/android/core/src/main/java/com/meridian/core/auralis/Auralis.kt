@@ -31,11 +31,14 @@ object Auralis {
 
     fun state(c: Context): JSONObject {
         val s = AuralisService.self
-        if (s != null) return s.stateJson().put("models", AuralisModels.state(c)).put("voice", AuralisVoice.state(c))
+        if (s != null) return s.stateJson().put("models", AuralisModels.state(c)).put("voice", AuralisVoice.state(c)).put("permission", true)
+            .put("why", EarsKeep.why(true, true, true, s.wake?.status == "ready", s.ears?.status == "ready") ?: JSONObject.NULL)
         val L = learner(c)
         return JSONObject().put("on", false).put("learning", c.getSharedPreferences("auralis", Context.MODE_PRIVATE).getBoolean("learning", true))
             .put("revision", L.profile.revision).put("models", AuralisModels.state(c)).put("voice", AuralisVoice.state(c))
             .put("wake", JSONObject().put("status", "off").put("on", AuralisWake.on(c)).put("high", AuralisWake.high(c))).put("permission", c.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
+            .put("wanted", AuralisKeep.wanted(c))
+            .put("why", EarsKeep.why(AuralisKeep.wanted(c), false, AuralisKeep.permission(c), false, false) ?: JSONObject.NULL)
     }
 
     fun handle(c: Context, op: String, json: String?, app: String?): JSONObject {
@@ -49,7 +52,9 @@ object Auralis {
                 else if (app != "core") no("Android starts the microphone only from the app in front: open Core and start listening there")
                 else runCatching { c.startForegroundService(Intent(c, AuralisService::class.java)); ok() }.getOrElse { no("Android refused: ${it.javaClass.simpleName}") }
             }
-            "stop" -> { AuralisService.self?.stopAll(); ok() }
+            "stop" -> { AuralisService.self?.stopAll() ?: AuralisKeep.setWanted(c, false); ok() }
+            /* 3.0.1.4: the ears back on when you wanted them (Core in front: at once; an app asks through the provider) */
+            "resume" -> if (app != "core") no("only in Core (apps send Core's PendingIntent)") else ok().put("act", AuralisKeep.resume(c, true, "page").name)
             "models" -> ok().put("models", AuralisModels.state(c))
             "say" -> { val t = a.optString("text").trim().take(4000); if (t.isEmpty()) no("nothing to say") else AuralisVoice.say(c, t)?.let { no(it) } ?: ok() }
             "hush" -> { AuralisVoice.hush(); ok() }
@@ -88,6 +93,13 @@ object Auralis {
         val op = method.removePrefix("auralis.")
         /* changing what was learned is yours to do in Core; apps may read, start push-to-talk, stop, and read the state */
         val out = Bundle()
+        /* 3.0.1.4: a family app in front asks for Core's PendingIntent and sends it itself while it is visible (Android's
+           exemption for a while-in-use foreground service); only when you wanted listening and it is off */
+        if (op == "resume") {
+            val act = EarsKeep.decide(AuralisKeep.wanted(c), AuralisService.running(), AuralisKeep.permission(c), true)
+            if (act == EarsKeep.Act.START) out.putParcelable("pi", AuralisKeep.pending(c))
+            out.putString("v", ok().put("act", act.name).toString()); return out
+        }
         if (app != "core" && op in setOf("approve", "rollback", "reset", "learning", "download", "unmodel", "bargein", "wake")) { out.putString("v", no("only in Core").toString()); return out }
         out.putString("v", handle(c, op, x?.getString("v"), app).toString()); return out
     }

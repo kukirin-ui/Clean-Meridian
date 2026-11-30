@@ -4130,15 +4130,44 @@ function pick(kind) {
 /* ---------- voice ---------- */
 window.meridianMesh = window.meridianMesh || {};
 let voiceBase = "";
+/* 3.0.1.4: the phone's speech service (Android's SpeechRecognizer) is tried first, as before; when it gives no word within
+   6 s (none on the phone, turned off, or it ended silently: then the button only showed "Listening…"), Chat hands the
+   microphone to Aurora's ears in Core (MeridianVoice: one engine for the family), and says so. */
+let voiceHeard = false, voiceT = 0, voiceCore = false;
+function coreEars() { return !!(window.MeridianVoice && MeridianVoice.listen && window.MeridianData && typeof MeridianData.auralis === "function"); }
+function coreHeard(text, err) {
+  voiceCore = false; listening = false;
+  if (text) { draft = (voiceBase ? voiceBase + " " : "") + text; voiceBase = draft; }
+  else toast(err ? "Not heard: " + String(err).slice(0, 90) : "Nothing heard");
+  paint();
+}
+function toCoreEars() {
+  if (!listening || voiceHeard || voiceCore || !coreEars()) return;
+  try { MeridianPhone.stopMeshListen(); } catch (e) { }
+  voiceCore = true; toast("Listening with Aurora's ears (Meridian Core): speak, then pause");
+  const st = MeridianVoice.listen(coreHeard);
+  if (st === "idle") voiceCore = false;
+  paint();
+}
 window.meridianMesh.onSpeech = function (text, fin) {
-  if (!listening) return;
+  if (!listening || voiceCore) return;
+  voiceHeard = true;
   const t = String(text || "");
   draft = (voiceBase ? voiceBase + " " : "") + t;
   if (fin) voiceBase = draft;
   const ta = document.getElementById("draft"); if (ta) ta.value = draft;
 };
-function startVoice() { voiceBase = (draft || "").trim(); listening = true; try { MeridianPhone.startMeshListen(); } catch (e) { listening = false; toast("Voice is not available"); } paint(); }
-function stopVoice() { listening = false; try { MeridianPhone.stopMeshListen(); } catch (e) {} paint(); }
+function startVoice() {
+  voiceBase = (draft || "").trim(); listening = true; voiceHeard = false; voiceCore = false; clearTimeout(voiceT);
+  try { MeridianPhone.startMeshListen(); voiceT = setTimeout(toCoreEars, 6000); }
+  catch (e) { if (coreEars()) { voiceT = 0; toCoreEars(); } else { listening = false; toast("Voice is not available"); } }
+  paint();
+}
+function stopVoice() {
+  clearTimeout(voiceT);
+  if (voiceCore) { MeridianVoice.listen(coreHeard); return; }   /* Core's ears: this tap ends the sentence, coreHeard takes it */
+  listening = false; try { MeridianPhone.stopMeshListen(); } catch (e) {} paint();
+}
 
 function bind() {
   const $ = function (id) { return document.getElementById(id); };
