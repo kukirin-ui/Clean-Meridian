@@ -104,11 +104,13 @@
   var STATUS = { failing: "fails", fixed: "fixed", changed: "fails differently", "no-failure": "did not fail" };
   function reproHtml() {
     L.page = "repro";
-    var P = L.rp, h = '<div class="stack plab" id="plab"><article class="plate"><b>Repro Lab</b><p class="pmfine">Every problem as a package that runs again: the files, the exact commands, the output and the environment. Replay it, shrink it to its smallest case without a model, and after an update see what got fixed by itself.</p>';
+    var P = L.rp, h = '<div class="stack plab rplab" id="plab"><section class="rphero"><div class="rpart" aria-hidden="true"><i></i><i></i><b>R</b></div><div class="rpcopy"><small>Parallel · Engineering</small><h2>Repro Lab</h2>'
+      + '<p>Every problem as a package that runs again: the files, the exact commands, the output and the environment. Replay it, shrink it to its smallest case without a model, and after an update see what got fixed by itself.</p></div></section><article class="plate rpcap">';
     if (P.recheck && P.recheck.list.length) h += '<div class="lbissues"><p class="lb-warn">Termux or its tools changed since ' + P.recheck.list.length + ' problem' + (P.recheck.list.length > 1 ? "s were" : " was") + ' kept.</p><button class="btn" type="button" data-rp="recheck">Recheck them</button></div>';
     var hs = hist();
-    h += '<p class="lbsub">New problem</p><input id="rptitle" placeholder="What goes wrong (a title)"><p class="pmfine">The command (or commands) that show it:</p>'
-      + (hs.length ? '<div class="lbhist">' + hs.slice(0, 40).map(function (c, i) { return '<label class="lbchk"><input type="checkbox" data-rph="' + i + '"> <code>' + E(c) + '</code></label>'; }).join("") + '</div>' : "")
+    h += '<p class="lbsub">New problem</p><input id="rptitle" placeholder="What goes wrong (a title)"><p class="pmfine">The command (or commands) that show it' + (hs.length ? ', from the Console; the ones you tick run oldest first, in the order numbered here' + (hs.length > 40 ? ' (the 40 newest are shown)' : '') : '') + ':</p>'
+      + (hs.length > 6 ? '<input id="rpfind" type="search" placeholder="Find a command" aria-label="Find a command">' : '')
+      + (hs.length ? '<div class="lbhist rphist">' + hs.slice(0, 40).map(function (c, i) { return '<label class="lbchk rpcmd"><input type="checkbox" data-rph="' + i + '"><code>' + E(c) + '</code><em class="rpn"></em></label>'; }).join("") + '</div>' : "")
       + '<textarea id="rpcmds" rows="2" placeholder="or type them, one per line"></textarea><textarea id="rpfiles" rows="2" placeholder="Files it needs, from your home folder (one path per line, e.g. project/main.py)"></textarea>'
       + '<div class="tools"><button class="btn" type="button" data-rp="capture"' + (P.busy ? " disabled" : "") + '>' + E(P.busy || "Capture") + '</button></div></article>';
     var list = Rp() ? Rp().list() : [];
@@ -125,13 +127,15 @@
         + '<div class="tools lbbtns"><button class="ghost" type="button" data-rp="replay" data-id="' + E(b.id) + '">Replay</button>'
         + (P.progress && P.progress.id === b.id ? '<button class="ghost" type="button" data-rp="stop">Stop</button>' : '<button class="ghost" type="button" data-rp="min" data-id="' + E(b.id) + '"' + (b.lines < 2 ? " disabled" : "") + '>Smallest case</button>')
         + '<button class="ghost" type="button" data-rp="explain" data-id="' + E(b.id) + '">Likely cause</button><button class="ghost" type="button" data-rp="fix" data-id="' + E(b.id) + '">Fix recipe</button>'
-        + '<button class="ghost" type="button" data-rp="export" data-id="' + E(b.id) + '">Export</button><button class="ghost" type="button" data-rp="del" data-id="' + E(b.id) + '">Delete</button></div></article>';
+        + '<button class="ghost" type="button" data-rp="export" data-id="' + E(b.id) + '">Export</button><button class="ghost danger" type="button" data-rp="del" data-id="' + E(b.id) + '">' + (P.sure === b.id ? "Tap again: delete it and its files" : "Delete") + '</button></div></article>';
     });
     return h + '<pre class="lblog" id="lablog">' + E(P.log.join("\n")) + '</pre></div>';
   }
   function rsay(t) { L.rp.log.push(t); var el = $("lablog"); if (el) el.textContent = L.rp.log.join("\n"); }
   function actRepro(a, rid) {
     var P = L.rp, X = Rp(); if (!X) return;
+    if (a === "del" && P.sure !== rid) { P.sure = rid; repaint(); return; }   /* a delete is asked twice: the package and its files go */
+    if (P.sure) { P.sure = null; if (a !== "del") repaint(); }
     if (a === "capture") {
       var hs = hist(), cmds = []; D.querySelectorAll("[data-rph]").forEach(function (c) { if (c.checked) cmds.push(hs[+c.getAttribute("data-rph")]); }); cmds.reverse();
       cmds = cmds.concat((($("rpcmds") || {}).value || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean));
@@ -176,6 +180,18 @@
     if (a("data-lab")) { actRecipe(a("data-lab"), b); return; }
     if (a("data-rp")) actRepro(a("data-rp"), a("data-id"));
   });
+  /* the ticked commands, numbered in the order they run (oldest first: the list is newest first); the filter hides the rest */
+  function order() {
+    var on = [].slice.call(D.querySelectorAll("#plab [data-rph]")).filter(function (c) { return c.checked; }).reverse();
+    D.querySelectorAll("#plab .rpn").forEach(function (n) { n.textContent = ""; });
+    on.forEach(function (c, i) { c.parentNode.querySelector(".rpn").textContent = String(i + 1); });
+  }
+  D.addEventListener("change", function (ev) { if (ev.target.closest && ev.target.closest("#plab [data-rph]")) order(); });
+  D.addEventListener("input", function (ev) {
+    if (ev.target.id !== "rpfind") return;
+    var q = ev.target.value.trim().toLowerCase();
+    D.querySelectorAll("#plab .rpcmd").forEach(function (r) { r.hidden = !!q && r.querySelector("code").textContent.toLowerCase().indexOf(q) < 0; });
+  });
   (function css() {
     var s = D.createElement("style");
     s.textContent = [
@@ -188,7 +204,19 @@
       ".lbstep small{display:block;opacity:.72;font-size:11px;margin-top:2px}.lbstep.k-read{border-left-color:rgba(255,255,255,.18)}.lbstep.k-change{border-left-color:var(--accent,#a78bfa)}.lbstep.k-transient{border-left-color:var(--pm-warn,#ffb347)}",
       ".lbstep.k-unknown,.lbstep.irr{border-left-color:var(--pm-warn,#ffb347)}.lbstep.k-refused{border-left-color:var(--pm-er,#ff6b6b)}.lbn{font-weight:800;opacity:.6}.lbundo code{opacity:.85}.lbirr{color:var(--pm-warn,#ffb347)!important;opacity:1!important}",
       ".lbissues{margin:8px 0;padding:8px 10px;border-radius:10px;background:var(--pm-tile,rgba(255,255,255,.045))}.lbissues p{margin:3px 0;font-size:13px}.lb-refuse{color:var(--pm-er,#ff6b6b)}.lb-confirm,.lb-warn,.lb-draft{color:var(--pm-warn,#ffb347)}.lb-ok{color:var(--pm-ok,#3ddc84)}",
-      ".lbbtns{flex-wrap:wrap;gap:6px}.lblog{font:11px/1.45 ui-monospace,monospace;white-space:pre-wrap;max-height:30vh;overflow:auto;opacity:.85;margin:6px 0 0}.lblog:empty{display:none}.lbrow{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--pm-edge,rgba(255,255,255,.08))}.lbrow small{display:block;opacity:.65;font-size:11px}"
+      ".lbbtns{flex-wrap:wrap;gap:6px}.lblog{font:11px/1.45 ui-monospace,monospace;white-space:pre-wrap;max-height:30vh;overflow:auto;opacity:.85;margin:6px 0 0}.lblog:empty{display:none}.lbrow{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--pm-edge,rgba(255,255,255,.08))}.lbrow small{display:block;opacity:.65;font-size:11px}",
+      /* Repro Lab: its header, and the Console's commands as wrapped monospace rows that never overlap (a row keeps its own height
+         in the scrolling list); room below the page for the orb and Aurora's button, so no field stays under them */
+      ".lbhist>.lbchk{flex:none}.rplab{padding-bottom:calc(180px + env(safe-area-inset-bottom,0px))}",
+      ".rphero{position:relative;display:flex;align-items:center;min-height:120px;padding:16px 118px 16px 16px;box-sizing:border-box;border:1px solid var(--line,rgba(255,255,255,.1));border-radius:18px;overflow:hidden;background:radial-gradient(ellipse at 84% 42%,rgba(130,70,230,.28),transparent 52%),radial-gradient(ellipse at 12% 92%,rgba(20,170,230,.18),transparent 46%),var(--plate,#1e212b)}",
+      ".rpcopy{position:relative;z-index:1;min-width:0}.rpcopy small{color:var(--accent,#3b9eff);letter-spacing:.14em;text-transform:uppercase;font-size:10.5px;font-weight:700}.rpcopy h2{margin:4px 0 6px;color:var(--fg);font-size:24px;line-height:1.15}.rpcopy p{margin:0;color:var(--muted);font-size:12.5px;line-height:1.4}",
+      ".rpart{position:absolute;right:8px;top:50%;width:104px;height:96px;transform:translateY(-50%);pointer-events:none}.rpart i{position:absolute;inset:14px 4px;border:1px solid rgba(80,190,255,.55);border-radius:50%;transform:rotate(-25deg) scaleY(.55)}.rpart i+i{inset:6px 26px;border-color:rgba(195,110,255,.6);transform:rotate(60deg) scaleY(.55)}",
+      ".rpart b{position:absolute;left:50%;top:50%;width:42px;height:42px;margin:-21px 0 0 -21px;display:grid;place-items:center;border-radius:13px;background:linear-gradient(135deg,var(--accent,#3b9eff),#7560d8);color:#fff;font-size:21px;box-shadow:0 0 18px rgba(60,160,255,.35)}",
+      ".rplab .rphist{max-height:40vh;padding:4px;gap:0;border:1px solid var(--line,rgba(255,255,255,.1));border-radius:12px;background:var(--field,rgba(0,0,0,.2));overscroll-behavior:contain}",
+      ".rplab .rpcmd{align-items:flex-start;gap:10px;min-height:44px;padding:9px 8px;box-sizing:border-box;border-radius:9px}.rplab .rpcmd+.rpcmd{border-top:1px solid var(--line,rgba(255,255,255,.08))}.rplab .rpcmd[hidden]{display:none}.rplab .rpcmd input{margin-top:1px}",
+      ".rplab .rpcmd code{flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.45 ui-monospace,monospace;color:var(--fg)}.rplab .rpcmd:has(input:checked){background:rgba(59,158,255,.12)}",
+      ".rpn{flex:none;min-width:22px;font-style:normal;font-size:11px;font-weight:800;line-height:20px;text-align:center;border-radius:999px;background:var(--accent,#3b9eff);color:#fff}.rpn:empty{display:none}",
+      ".rplab .lbline{white-space:pre-wrap}.rplab .lbbtns{display:flex}.rplab .lbbtns button{flex:1 1 104px}.rplab .ghost.danger{color:var(--pm-er,#ff6b6b);border-color:currentColor}"
     ].join("\n");
     (D.head || D.documentElement).appendChild(s);
   })();
