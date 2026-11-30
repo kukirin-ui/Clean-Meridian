@@ -205,6 +205,20 @@ public final class Mind {
     static JSONObject put(JSONObject in, String caller) throws Exception {
         String kind = in.optString("kind", "card");
         if (!kind.matches("doc|card|skill|ctx")) throw new IllegalArgumentException("kind must be doc, card, skill or ctx");
+        /* 3.0.13 an app's own record under a stable id (CardRules): retire: true moves it to "retired" (restorable for
+           90 days, the Caretaker's way); nothing is deleted (Constitution C3) */
+        String own = "core".equals(caller) ? "" : clip(in.optString("id", ""), 64);
+        if (in.optBoolean("retire", false)) {
+            if (own.isEmpty()) throw new IllegalArgumentException("retire needs the id of the app's own record");
+            List<JSONObject> ex = run("SELECT app, kind FROM doc WHERE id=?", new Object[] { own }, "app", "kind");
+            if (ex.isEmpty()) return new JSONObject().put("ok", true).put("id", own).put("retired", false);
+            if (CardRules.decide(caller, kind, ex.get(0).getString("app"), ex.get(0).getString("kind")) != CardRules.Act.UPDATE)
+                throw new IllegalArgumentException("that id is not this app's " + kind);
+            retire(own, clip("retired by its app (" + caller + "): " + in.optString("reason", "removed by the owner"), 300), caller);
+            writes++;
+            queueMirror();
+            return new JSONObject().put("ok", true).put("id", own).put("retired", true);
+        }
         String title = clip(in.optString("title", ""), 300), url = clip(in.optString("url", ""), 2000);
         String body = in.optString("doc".equals(kind) ? "text" : "body", "");
         if (body.trim().isEmpty()) throw new IllegalArgumentException("nothing to store");
@@ -226,6 +240,28 @@ public final class Mind {
         String hash = sha256(String.join(" ", toks));
         long sim = Kernel.Text.simhash(toks);
         JSONObject res = new JSONObject().put("ok", true);
+        /* 3.0.13 an app's put with an id: that id is the record (CardRules). Its own record changes in place, with no
+           near-copy check (a status that changes by one word is still the same card); another app's id is refused. */
+        if (!own.isEmpty() && !"doc".equals(kind)) {
+            if (!CardRules.validId(own)) throw new IllegalArgumentException("an app's id is 3 to 64 lowercase letters, digits and dashes, starting with a letter");
+            List<JSONObject> ex = run("SELECT app, kind, trust FROM doc WHERE id=?", new Object[] { own }, "app", "kind", "trust");
+            CardRules.Act act = CardRules.decide(caller, kind, ex.isEmpty() ? null : ex.get(0).getString("app"), ex.isEmpty() ? null : ex.get(0).getString("kind"));
+            if (act == CardRules.Act.REFUSE) return res.put("ok", false).put("why", "that id already belongs to another record");
+            List<JSONObject> clash = run("SELECT id FROM doc WHERE kind=? AND hash=? AND id<>?", new Object[] { kind, hash, own }, "id");
+            if (!clash.isEmpty()) return res.put("ok", false).put("why", "the same text is already stored as " + clash.get(0).getString("id"));
+            long now = System.currentTimeMillis();
+            String kept = act == CardRules.Act.UPDATE ? CardRules.keptTrust(ex.get(0).getString("trust"), trust.name()) : trust.name();
+            if (act == CardRules.Act.UPDATE)
+                run("UPDATE doc SET url=?, title=?, body=?, trust=?, hash=?, sim=?, at=? WHERE id=?", new Object[] { url, title, body, kept, hash, sim, now, own });
+            else
+                run("INSERT INTO doc (id, kind, url, title, body, trust, app, hash, sim, at) VALUES (?,?,?,?,?,?,?,?,?,?)", new Object[] { own, kind, url, title, body, kept, caller, hash, sim, now });
+            run("DELETE FROM text_fts WHERE doc=?", new Object[] { own });
+            run("INSERT INTO text_fts (title, text, doc, kind) VALUES (?,?,?,?)", new Object[] { title, body, own, kind });
+            ledger(act == CardRules.Act.UPDATE ? "knowledge.update" : "knowledge.put", caller, kind + ":" + own, kept, clip(title, 200));
+            writes++;
+            queueMirror();
+            return res.put("id", own).put("updated", act == CardRules.Act.UPDATE).put("trust", kept);
+        }
         /* A library fix (url lib:<id>) updates only the row that already belongs to that library id.
            A reused id is left alone. Trust never falls from phone VERIFIED to a sandbox OBSERVED,
            and text outside this library's own block stays. */
@@ -422,7 +458,8 @@ public final class Mind {
 
     /**
      * A learner's result. Updates the arm (action, context), and when the outcome names a record (card) and carries evidence,
-     * moves that record's trust: reward 1 with evidence = verify-pass, reward 0 with evidence = verify-fail. Another app
+     * moves that record's trust: reward 1 with evidence = verify-pass (scope "sandbox": measured, OBSERVED at most; 3.0.13),
+     * reward 0 with evidence = verify-fail. Another app
      * confirming a record it did not write = confirm. Every trust move is a ledger record. Logged on evr.outcome for the others.
      */
     static JSONObject outcome(Context ctx, JSONObject in, String caller) throws Exception {
@@ -441,10 +478,9 @@ public final class Mind {
             updateArm("use:" + card, reward);
             List<JSONObject> rec = run("SELECT trust, app FROM doc WHERE id=?", new Object[] { card }, "trust", "app");
             if (!rec.isEmpty()) {
-                Kernel.Trust was = Kernel.Trust.of(rec.get(0).getString("trust")), now = was;
-                if (!evidence.isEmpty() && reward >= 0.999) now = was.after("verify-pass");
-                else if (!evidence.isEmpty() && reward <= 0.001) now = was.after("verify-fail");
-                else if (reward >= 0.5 && !rec.get(0).getString("app").equals(learner)) now = was.after("confirm");
+                Kernel.Trust was = Kernel.Trust.of(rec.get(0).getString("trust"));
+                /* 3.0.13 scope "sandbox": measured in Parallel's Sandbox, so OBSERVED at most, never phone-VERIFIED (CardRules) */
+                Kernel.Trust now = CardRules.afterOutcome(was, reward, !evidence.isEmpty(), in.optString("scope", ""), !rec.get(0).getString("app").equals(learner));
                 if (now != was) {
                     run("UPDATE doc SET trust=? WHERE id=?", new Object[] { now.name(), card });
                     /* the trust was earned here: on this phone, this Android (Constitution C8) */
@@ -1224,7 +1260,9 @@ public final class Mind {
         return out;
     }
 
-    private static void retire(String id, String reason) throws Exception {
+    private static void retire(String id, String reason) throws Exception { retire(id, reason, "core"); }
+
+    private static void retire(String id, String reason, String actor) throws Exception {
         List<JSONObject> r = run("SELECT id, kind, url, title, body, trust, app, hash, sim, hits, at FROM doc WHERE id=?", new Object[] { id },
             "id", "kind", "url", "title", "body", "trust", "app", "hash", "%sim", "%hits", "%at");
         if (r.isEmpty()) return;
@@ -1235,7 +1273,7 @@ public final class Mind {
             new Object[] { id, r.get(0).getString("kind"), r.get(0).toString(), reason, System.currentTimeMillis() });
         run("DELETE FROM text_fts WHERE doc=?", new Object[] { id });
         run("DELETE FROM doc WHERE id=?", new Object[] { id });
-        ledger("care.retire", "core", id, "retired", reason);
+        ledger("care.retire", actor, id, "retired", reason);
     }
 
     /** Brings a retired record back, whole (Core's page: Caretaker > Retired > Restore). */
