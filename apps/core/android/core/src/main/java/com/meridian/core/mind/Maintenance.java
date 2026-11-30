@@ -168,7 +168,82 @@ public final class Maintenance {
         /* 8 every other error the suite reported in the last day: failed jobs of all five apps, the event log, the crash
               records' text. Each goes through the catalogue (MaintRules); the same error repeated shows once. */
         errors(c, out);
+        /* 9 3.0.1.4: apps whose Basic Maintainer is out of step with Core (Roster): it must open once with the new code.
+              A crash is already item 7, so DEGRADED is only on tlm.roster; only the owner can open an app, so no repair. */
+        JSONObject ro = roster(c).optJSONObject("apps");
+        if (ro != null) for (String app : FAMILY) {
+            JSONObject a = ro.optJSONObject(app);
+            if (a != null && "STALE".equals(a.optString("status")))
+                out.add(new Finding("roster:" + app, 1, name(app) + " is out of step with Core.", a.optString("why") + ".", null, false,
+                    "Open " + name(app) + " once (update the family together if it is on another release)"));
+        }
         return out;
+    }
+
+    /* ---------------------------------------------------------------- 3.0.1.4 the family roster (Roster.java) */
+
+    static final String[] FAMILY = { "chat", "gaming", "parallel", "nullcloud" };
+    private static String lastRoster = "";
+
+    /**
+     * Every app's check-in (tlm.app.<app>) judged against what Android says is installed, Core's own release and port
+     * topology, the owner's helper switches (prm.suite) and Core's crash records. Published on tlm.roster when it changed;
+     * each change of an app's status is a Trust Ledger record (roster.status). Called when an app checks in
+     * (FamilyDataProvider) and on every look.
+     */
+    public static JSONObject roster(Context c) {
+        /* its own lock, not Maintenance's: auto() may hold that for minutes (setup), and an app's check-in must not wait */
+        synchronized (ROSTER_LOCK) { return rosterLocked(c); }
+    }
+    private static final Object ROSTER_LOCK = new Object();
+
+    private static JSONObject rosterLocked(Context c) {
+        JSONObject o = new JSONObject();
+        try {
+            long now = System.currentTimeMillis(), coreCode = 0; String coreName = "";
+            android.content.pm.PackageManager pm = c.getPackageManager();
+            try { android.content.pm.PackageInfo me = pm.getPackageInfo(c.getPackageName(), 0); coreCode = me.getLongVersionCode(); coreName = me.versionName == null ? "" : me.versionName; }
+            catch (android.content.pm.PackageManager.NameNotFoundException e) { android.util.Log.w("MeridianRoster", "Core cannot read its own package", e); }
+            java.util.Map<String, Long> crashes = new java.util.HashMap<>();
+            for (String v : FamilyDataProvider.values(c, "crash")) {
+                try { JSONObject r = new JSONObject(v); String a = r.optString("app"); long at = r.optLong("at"); if (at > (crashes.containsKey(a) ? crashes.get(a) : 0L)) crashes.put(a, at); }
+                catch (org.json.JSONException bad) { android.util.Log.w("MeridianRoster", "a crash record is not JSON; skipped"); }
+            }
+            JSONObject helpers = null;
+            String suite = FamilyDataProvider.portData(c, "prm.suite", null);
+            if (suite != null) { try { helpers = new JSONObject(suite).optJSONObject("helpers"); } catch (org.json.JSONException bad) { helpers = null; } }
+            JSONObject apps = new JSONObject();
+            SharedPreferences sp = prefs(c);
+            for (String app : FAMILY) {
+                Roster.Facts f = new Roster.Facts();
+                try {
+                    android.content.pm.PackageInfo pi = pm.getPackageInfo(com.meridian.core.data.PortRules.pkgOf(app), 0);
+                    f.installed = true; f.versionCode = pi.getLongVersionCode(); f.versionName = pi.versionName == null ? "" : pi.versionName; f.lastUpdate = pi.lastUpdateTime;
+                } catch (android.content.pm.PackageManager.NameNotFoundException notInstalled) { f.installed = false; }
+                String ci = FamilyDataProvider.portData(c, "tlm.app." + app, null);
+                if (ci != null) { try { f.checkin = new JSONObject(ci); } catch (org.json.JSONException bad) { f.checkin = null; } }
+                f.lastCrash = crashes.containsKey(app) ? crashes.get(app) : 0L;
+                Boolean h = helpers == null || !helpers.has(app) ? null : helpers.optBoolean(app, true);
+                Roster.Verdict v = Roster.judge(f, coreCode, com.meridian.core.data.PortRules.topo(), h, now);
+                apps.put(app, new JSONObject().put("status", v.status.name()).put("synced", v.synced()).put("why", Mind.clip(v.why, 290))
+                    .put("seen", v.seen).put("version", Mind.clip(f.versionName, 24)));
+                String was = sp.getString("roster:" + app, "");
+                if (!was.equals(v.status.name())) {
+                    sp.edit().putString("roster:" + app, v.status.name()).apply();
+                    ledger(c, "roster.status", "core", app, (was.isEmpty() ? "?" : was) + "->" + v.status.name(), v.why);
+                }
+            }
+            o.put("at", now).put("topo", com.meridian.core.data.PortRules.topo()).put("core", Mind.clip(coreName, 24)).put("apps", apps);
+            String same = apps.toString();
+            if (!same.equals(lastRoster)) {
+                android.os.Bundle r = FamilyDataProvider.publish(c, "tlm.roster", o.toString());
+                if (r.getString("err") != null) android.util.Log.w("MeridianRoster", "tlm.roster refused: " + r.getString("err"));
+                else lastRoster = same;
+            }
+        } catch (org.json.JSONException e) {
+            android.util.Log.w("MeridianRoster", "roster not built", e);
+        }
+        return o;
     }
 
     static final String[] APPS = { "core", "chat", "gaming", "parallel", "nullcloud" };
@@ -244,10 +319,24 @@ public final class Maintenance {
 
     /* ---------------------------------------------------------------- repair */
 
-    /** Repair one problem (you tapped it, or Core in read-write). The result is checked by looking again. */
+    /**
+     * Repair one problem (you tapped it, or Core in read-write). The result is checked by looking again.
+     * 3.0.1.4: every repair answers and records a Recovery.Outcome (PASS, FAIL, UNRESOLVED, BLOCKED, INFRASTRUCTURE_ERROR)
+     * with a request id, the target, who approved it and the attempt against the daily bound. A repair that only starts
+     * something (Termux's setup again, setup continues) is UNRESOLVED until a later look, never "repaired". Core's own
+     * call is checked against the policy here as well as in auto(): outside it, BLOCKED.
+     */
     public static JSONObject repair(Context c, String id, String by) {
         JSONObject r = new JSONObject();
+        String req = "m-" + Long.toString(System.currentTimeMillis(), 36);
+        boolean byCore = "core".equals(by);
+        String approval = byCore ? "auto (read-write mode)" : "owner tap";
         try {
+            if (byCore && !autoAllowed(mode(c), Constitution.suspended(c), true, tries(c, id))) {
+                Recovery.Outcome o = Recovery.Outcome.BLOCKED;
+                ledger(c, "maint.repair", by, id, o.name(), Recovery.record(req, id, "-", approval, o, tries(c, id), MAX_AUTO_PER_DAY, "outside the policy: mode, suspension or the daily bound"));
+                return r.put("ok", false).put("outcome", o.name()).put("why", "Core may not repair this by itself now");
+            }
             String note;
             boolean fromErr = id.startsWith("err:");
             if (fromErr) {
@@ -257,8 +346,9 @@ public final class Maintenance {
                 if (rule == null || rule.fix == null) return r.put("ok", false).put("why", "Core has no repair for this; see where to tap");
                 JSONObject inner = repair(c, rule.fix, by);
                 prefs(c).edit().putLong("errSeen", System.currentTimeMillis()).apply();
-                ledger(c, "maint.repair", by, id, inner.optBoolean("ok") ? "repaired" : "still there", "by " + rule.fix);
-                if ("core".equals(by)) prefs(c).edit().putInt(triesKey(id), tries(c, id) + 1).apply();
+                String io = inner.optString("outcome", inner.optBoolean("ok") ? "PASS" : "FAIL");
+                ledger(c, "maint.repair", by, id, io, "req=" + req + "; target=" + id + "; action=" + rule.fix + "; approval=" + approval + "; outcome=" + io);
+                if (byCore) prefs(c).edit().putInt(triesKey(id), tries(c, id) + 1).apply();
                 publish(c);
                 return inner;
             }
@@ -270,19 +360,24 @@ public final class Maintenance {
             else if ("search".equals(id)) { String w = startSearch(c); prefs(c).edit().putString("searchWhy", w == null ? "" : w).apply(); note = w == null ? "search answers again" : w; }
             else if ("crash".equals(id)) { seeCrashes(c); note = "marked as seen"; }
             else return r.put("ok", false).put("why", "Core has no repair for this; see where to tap");
-            boolean still = false;
+            Boolean still = Boolean.FALSE;
             /* setup repairs report what setup itself says after it ran (setupResult waits for it), never "worked" on starting */
             if (id.startsWith("setup:")) still = !note.startsWith("done");
-            else if ("termuxagain".equals(id) || "setup".equals(id)) still = false;
-            else for (Finding f : look(c)) if (f.id.equals(id)) still = true;
-            boolean ok = !still;
-            ledger(c, "maint.repair", by, id, ok ? "repaired" : "still there", note);
-            if ("core".equals(by)) prefs(c).edit().putInt(triesKey(id), tries(c, id) + 1).apply();
-            prefs(c).edit().putString("last:" + id, new JSONObject().put("at", System.currentTimeMillis()).put("by", by).put("ok", ok).put("note", note).toString()).apply();
-            r.put("ok", ok).put("note", note);
-        } catch (Throwable t) {
-            ledger(c, "maint.repair", by, id, "failed", String.valueOf(t.getMessage()));
-            try { r.put("ok", false).put("why", String.valueOf(t.getMessage())); } catch (Throwable ignored) { }
+            /* these only start work that runs on; nothing has rechecked it yet: UNRESOLVED (the next look decides) */
+            else if ("termuxagain".equals(id) || "setup".equals(id)) still = null;
+            else for (Finding f : look(c)) if (f.id.equals(id)) still = Boolean.TRUE;
+            Recovery.Outcome o = Recovery.of(true, false, false, true, still);
+            boolean ok = o == Recovery.Outcome.PASS;
+            int attempt = byCore ? tries(c, id) + 1 : tries(c, id);
+            ledger(c, "maint.repair", by, id, o.name(), Recovery.record(req, id, id, approval, o, attempt, MAX_AUTO_PER_DAY, note));
+            if (byCore) prefs(c).edit().putInt(triesKey(id), attempt).apply();
+            prefs(c).edit().putString("last:" + id, new JSONObject().put("at", System.currentTimeMillis()).put("by", by).put("ok", ok).put("outcome", o.name()).put("req", req).put("note", note).toString()).apply();
+            r.put("ok", ok).put("outcome", o.name()).put("note", o == Recovery.Outcome.UNRESOLVED ? note + "; not checked yet" : note);
+        } catch (Exception t) {
+            Recovery.Outcome o = Recovery.Outcome.INFRASTRUCTURE_ERROR;
+            ledger(c, "maint.repair", by, id, o.name(), Recovery.record(req, id, id, approval, o, tries(c, id), MAX_AUTO_PER_DAY, String.valueOf(t.getMessage())));
+            android.util.Log.w("MeridianMaint", "repair " + id + " could not run", t);
+            try { r.put("ok", false).put("outcome", o.name()).put("why", String.valueOf(t.getMessage())); } catch (org.json.JSONException ignored) { /* the answer object only; the ledger has the record */ }
         }
         publish(c);
         return r;
@@ -302,7 +397,7 @@ public final class Maintenance {
             String m = mode(c); boolean sus = Constitution.suspended(c);
             if (!WRITE.equals(m) || sus) { publish(c); return; }
             for (Finding f : look(c)) if (autoAllowed(m, sus, f.auto && f.fix != null, tries(c, f.id))) repair(c, f.id, "core");
-        } catch (Throwable ignored) { }
+        } catch (RuntimeException e) { android.util.Log.w("MeridianMaint", "automatic repairs stopped", e); }
         publish(c);
     }
 

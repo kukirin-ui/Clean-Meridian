@@ -18,8 +18,9 @@ import com.meridian.port.NavGuard;
 public final class HubNavigation extends WebViewClient {
     private static final long RECOVERY_WINDOW_MS = 120_000L;
     private static final int MAX_AUTOMATIC_RECOVERIES = 2;
-    private static long lastRendererFailureAt = 0L;
-    private static int rendererFailuresInWindow = 0;
+    /* 3.0.1.4: the bound lives in Recovery.Window (RecoveryTest checks it); this file only acts on its answer */
+    private static final com.meridian.core.mind.Recovery.Window RENDERER =
+            new com.meridian.core.mind.Recovery.Window(RECOVERY_WINDOW_MS, MAX_AUTOMATIC_RECOVERIES);
 
     private static WebResourceResponse refused() {
         return new WebResourceResponse("text/plain", "UTF-8", new ByteArrayInputStream(new byte[0]));
@@ -50,14 +51,9 @@ public final class HubNavigation extends WebViewClient {
                 ? (Activity) view.getContext() : null;
         if (activity == null) return true;
 
-        final long now = System.currentTimeMillis();
-        synchronized (HubNavigation.class) {
-            if (lastRendererFailureAt == 0L || now - lastRendererFailureAt > RECOVERY_WINDOW_MS) {
-                rendererFailuresInWindow = 0;
-            }
-            lastRendererFailureAt = now;
-            rendererFailuresInWindow++;
-        }
+        final com.meridian.core.mind.Recovery.Step step = RENDERER.failed(System.currentTimeMillis());
+        final int count = RENDERER.count();
+        final boolean crashed = detail != null && detail.didCrash();
 
         // Always detach and destroy the renderer-dead instance before any recovery path.
         try {
@@ -66,10 +62,18 @@ public final class HubNavigation extends WebViewClient {
         } catch (Throwable ignored) { }
         try { view.destroy(); } catch (Throwable ignored) { }
 
-        final boolean autoRecover;
-        synchronized (HubNavigation.class) {
-            autoRecover = rendererFailuresInWindow <= MAX_AUTOMATIC_RECOVERIES;
-        }
+        final boolean autoRecover = step == com.meridian.core.mind.Recovery.Step.RECREATE;
+        /* evidence: each renderer loss and what Core did is a Trust Ledger record (off the UI thread). A recreate is
+           UNRESOLVED until the new page loads; Safe Mode is BLOCKED (automatic recovery stopped, the owner decides). */
+        final android.content.Context app = activity.getApplicationContext();
+        new Thread(new Runnable() { public void run() {
+            try {
+                com.meridian.core.mind.Mind.coreRecord(app, "recovery.renderer", "Core page renderer",
+                    autoRecover ? "UNRESOLVED" : "BLOCKED",
+                    (crashed ? "renderer crashed" : "renderer killed by the system") + "; failure " + count + " in "
+                        + (RECOVERY_WINDOW_MS / 1000) + " s; " + (autoRecover ? "fresh Activity " + count + "/" + MAX_AUTOMATIC_RECOVERIES : "Safe Mode, automatic recovery stopped"));
+            } catch (Exception e) { android.util.Log.w("MeridianRecovery", "renderer recovery not recorded", e); }
+        } }, "renderer-ledger").start();
         activity.runOnUiThread(new Runnable() {
             @Override public void run() {
                 if (autoRecover) {
@@ -108,11 +112,8 @@ public final class HubNavigation extends WebViewClient {
             Button retry = new Button(activity);
             retry.setText("Retry Core once");
             retry.setOnClickListener(v -> {
-                synchronized (HubNavigation.class) {
-                    rendererFailuresInWindow = 0;
-                    lastRendererFailureAt = 0L;
-                }
-                try { activity.recreate(); } catch (Throwable ignored) { }
+                RENDERER.reset();
+                try { activity.recreate(); } catch (RuntimeException e) { android.util.Log.w("MeridianRecovery", "Retry could not recreate Core", e); }
             });
             root.addView(retry);
 
