@@ -26,7 +26,28 @@
    Models are optional: the main model reads the minimized case (a few lines instead of hundreds) and proposes a cause; a fix
    recipe goes through the Recipe Compiler. A recipe that makes the replay stop failing is linked to the problem.
    Knowledge goes to Core only (MeridianMind.put, MeridianMind.outcome); what was found goes to the family's event log
-   (MeridianBus evr.log). Output is masked for secrets with the training traces' masks (MeridianTrace.mask). */
+   (MeridianBus evr.log). Output is masked for secrets with the training traces' masks (MeridianTrace.mask).
+
+   3.0.13 (the evidence protocol):
+     secrets    one sanitizer for the family (shared/web/meridian-secrets.js): the same rules run in Termux as a sed script
+                between the commands and the disk log, the tee and the runner's answer, so a raw secret never lands in a log;
+                the page masks again before a signature, a card, the family log, the manifest, an export or the screen.
+                Without a working sed no log is kept (fail closed). An export names the package files that hold a secret.
+     result     three states: pass, fail, unresolved. A timeout, a runner that did not answer, a step that did not finish or
+                a Sandbox error is unresolved, never a pass and never a new failure; nothing is stamped checked on it.
+     card       one card a problem, id "repro-<problem id>", changed in place in Core (Mind.put with an id the app owns);
+                a deleted problem's card is retired in Core (restorable for 90 days), never silently removed.
+     proven     an evidence protocol, not one Sandbox pass (ClusterFuzz's fixed-testcase check, made stricter): the
+                failure was recorded by a resolved run; something changed since (a linked recipe or a new environment);
+                then PROOF_RUNS resolved Sandbox runs and one Termux run all pass. Core gets an outcome with scope
+                "sandbox", so the card is OBSERVED at most, never phone-VERIFIED (LibCards' rule for Sandbox passes).
+     minimize   only a problem whose failure reproduces now (one baseline run gives the same signature); an unresolved try
+                is "?" in Zeller's ddmin: not a failure, not remembered, and the run stops when the runner keeps failing.
+     models     the likely cause asks Chat's model through MeridianCodegen.ask on the Fixer's adapter slot (the language's
+                code slot or fixer-shell), with Core's proven fixes, verified examples and the Reasoner as context; an
+                empty or failed answer is an error, never an empty "cause". The answer is a hypothesis, never knowledge.
+     survival   Core's Survival Mode (tlm.health): STORAGE_CRITICAL stops what writes much (capture, minimize, proof,
+                export); a Core write Core does not take waits in a small queue and goes again later. */
 (function (W) {
   "use strict";
   if (W.MeridianRepro) return;
@@ -36,6 +57,9 @@
      LOG_VIEW: the end of a log the page reads */
   var KEY = "m-repro", ROOT = "$HOME/meridian-repro", CHUNK = 60000, READ = 16000;
   var FILE_MAX = 1048576, ALL_MAX = 4194304, TAIL = 12000, LOGS = 10, LOG_VIEW = 262144;
+  /* PROOF_RUNS: resolved Sandbox passes the proof needs (plus one in Termux); MINDQ: Core writes waiting (Survival Mode,
+     no answer); UNRESOLVED_MAX: unresolved tries in a row that stop a minimize (the runner is gone, not the failure) */
+  var PROOF_RUNS = 3, MINDQ = "m-repro-mindq", MINDQ_MAX = 60, UNRESOLVED_MAX = 3;
 
   function index() { try { return JSON.parse(W.localStorage.getItem(KEY) || "[]") || []; } catch (e) { return []; } }
   function keep(list) { try { W.localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { } }
@@ -54,10 +78,27 @@
   function secsOf(s) { var n = Math.round(Number(s)); return isFinite(n) && n > 0 ? Math.min(3600, Math.max(5, n)) : 120; }
   function expectOf(e) { return e === "pass" ? "pass" : "fail"; }
   function kb(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : n >= 1024 ? Math.round(n / 1024) + " KB" : n + " bytes"; }
-  /* secrets out of what is kept, shown or sent to a model: the training traces' masks */
-  function clean(t) { var s = String(t == null ? "" : t), T = W.MeridianTrace; try { return T && typeof T.mask === "function" ? T.mask(s) : s; } catch (e) { return s; } }
+  /* secrets out of what is kept, shown or sent to a model: the family's sanitizer (meridian-secrets.js); the training traces'
+     masks only when it is not loaded */
+  function clean(t) {
+    var s = String(t == null ? "" : t), S = W.MeridianSecrets, T = W.MeridianTrace;
+    try { if (S && typeof S.mask === "function") return S.mask(s); if (T && typeof T.mask === "function") return T.mask(s); } catch (e) { }
+    return s;
+  }
+  function cleanDeep(v) { var S = W.MeridianSecrets; try { if (S && typeof S.deep === "function") return S.deep(v); } catch (e) { } return JSON.parse(clean(JSON.stringify(v))); }
+  /* the same rules for Termux: a sed script written next to the packages, used only when sed takes it ("" = no mask there) */
+  function maskSh() {
+    var S = W.MeridianSecrets; if (!S || typeof S.sed !== "function") return "M=\"\"\n";
+    return "M=\"" + ROOT + "/.mask.sed\"; mkdir -p \"" + ROOT + "\"; printf %s " + sq(b64(S.sed())) + " | base64 -d > \"$M\"\n"
+      + "printf 'x\\n' | sed -E -f \"$M\" >/dev/null 2>&1 || M=\"\"\n";
+  }
   /* the family's event log (evr.log, kept by Core): Chat, Core and NullCloud see what Repro Lab found */
-  function tell(what, level) { try { if (W.MeridianBus && typeof MeridianBus.log === "function") MeridianBus.log("Repro Lab: " + what, level || "info"); } catch (e) { } }
+  function tell(what, level) { try { if (W.MeridianBus && typeof MeridianBus.log === "function") MeridianBus.log(clean("Repro Lab: " + what), level || "info"); } catch (e) { } }
+  /* Core's Survival Mode as Core published it (tlm.health); "" without Core */
+  function survival() { try { var e = W.MeridianBus && MeridianBus.read("tlm.health"), d = e && e.data; return d && d.state ? String(d.state) : ""; } catch (x) { return ""; } }
+  function heavyRefused() { return survival() === "STORAGE_CRITICAL" ? "Core says storage is critical (Survival Mode): this would write to the phone's storage, so it waits until there is room." : ""; }
+  /* the Caretaker's moment (tlm.care), as AutoFeed reads it: a game in front or a busy phone */
+  function careBusy() { try { var e = W.MeridianBus && MeridianBus.read("tlm.care"), d = e && e.data; return !!d && (d.focus === "gaming" || Number(d.load) >= 0.8); } catch (x) { return false; } }
 
   /* ---------------------------------------------------------------- the runner: Termux, with markers of its own */
   var RUN = null;
@@ -76,7 +117,7 @@
       .replace(/'[^']*'|"[^"]*"/g, function (q) { return q.length > 40 ? "<str>" : q; }).replace(/\s+/g, " ").trim();
   }
   function signature(code, out) {
-    var lines = String(out || "").split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
+    var lines = clean(out).split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
     var e = lines.filter(function (l) { return ERR.test(l); })[0] || lines[lines.length - 1] || "";
     return String(code) + "|" + norm(e);
   }
@@ -99,7 +140,7 @@
       var b = o == null ? null : between(o, "__ENV", "__END"), e = { at: Date.now(), tools: {}, env: {} };
       if (b == null) return null;
       b.split("\n").forEach(function (l) {
-        var m = l.match(/^(tool|env):([^=]+)=(.*)$/); if (m) { (m[1] === "tool" ? e.tools : e.env)[m[2]] = m[3].trim().slice(0, 200); return; }
+        var m = l.match(/^(tool|env):([^=]+)=(.*)$/); if (m) { (m[1] === "tool" ? e.tools : e.env)[m[2]] = clean(m[3].trim()).slice(0, 200); return; }
         var k = l.match(/^(\w+)=(.*)$/); if (k) e[k[1]] = k[2].trim();
       });
       e.hash = [e.android, e.kernel, e.termux, e.pkgs].join("|");
@@ -201,26 +242,39 @@
 
   /* ---------------------------------------------------------------- one run of a package */
   /* the runner's markers out of what a person reads */
-  function tidy(b) { return String(b).replace(/\n?__STEP \d+\n/g, "\n").replace(/__RC=-?\d+\n?/g, "").replace(/__STOP\n?/g, "").trim(); }
+  function tidy(b) { return String(b).replace(/\n?__STEP \d+\n/g, "\n").replace(/__RC=-?\d+\n?/g, "").replace(/__STOP\n?/g, "").replace(/__NOMASK\n?/g, "").replace(/__DONE\n?/g, "").trim(); }
   function logName(kind) { return new Date().toISOString().replace(/[-:]/g, "").replace("Z", "") + "-" + Math.random().toString(36).slice(2, 5) + "-" + kind + ".log"; }
   /* log: { dir, name } to keep the whole output there (the newest LOGS kept), or null (the minimizer's many tries) */
+  /* one run: { state: "pass" | "fail" | "unresolved", code, out, ms, sig, cut, log, why }. Unresolved: the runner did not
+     answer, the folder could not be entered, a step did not finish (no exit code for it) or a step ran out of time
+     (timeout's 124): what the commands would have done is not known, so it is neither a pass nor a failure. The output
+     goes through the sed mask before the tee, the disk log and the answer; with no working sed, no log is kept. */
   function runIn(dir, cmds, secs, log) {
     var t = secsOf(secs), script = "cd \"" + dir + "\" || exit 99\n";
     cmds.forEach(function (c, i) { script += "printf '\\n__STEP " + i + "\\n'; timeout " + t + " sh -c " + sq(c) + " 2>&1; rc=$?; echo \"__RC=$rc\"; [ $rc -ne 0 ] && { echo __STOP; exit 0; }\n"; });
+    script += "echo __DONE\n";   /* every step finished with 0: the end marker survives the tail, the early __RC lines may not */
     var lf = log ? fp(log.dir, log.name) : "", t0 = Date.now();
-    var job = "echo __R\n" + (log ? "mkdir -p \"" + log.dir + "\"\n( " + script + " ) 2>&1 | tee " + lf + " | tail -c " + TAIL : "( " + script + " ) 2>&1 | tail -c " + TAIL) + "\necho __Z";
-    if (log) job += "\necho \"__LOG=$(wc -c < " + lf + " | tr -d ' ')\"\nls -1t \"" + log.dir + "\"/*.log 2>/dev/null | tail -n +" + (LOGS + 1) + " | while IFS= read -r f; do rm -f \"$f\"; done";
+    var job = maskSh() + "echo __R\n"
+      + "if [ -n \"$M\" ]; then\n" + (log ? "mkdir -p \"" + log.dir + "\"\n( " + script + " ) 2>&1 | sed -E -f \"$M\" | tee " + lf + " | tail -c " + TAIL : "( " + script + " ) 2>&1 | sed -E -f \"$M\" | tail -c " + TAIL)
+      + "\nelse\necho __NOMASK\n( " + script + " ) 2>&1 | tail -c " + TAIL + "\nfi\necho __Z";
+    if (log) job += "\n[ -f " + lf + " ] && echo \"__LOG=$(wc -c < " + lf + " | tr -d ' ')\"\nls -1t \"" + log.dir + "\"/*.log 2>/dev/null | tail -n +" + (LOGS + 1) + " | while IFS= read -r f; do rm -f \"$f\"; done";
     return termux(job).then(function (o) {
-      var b = o == null ? null : between(o, "__R", "__Z"); if (b == null) return null;
-      var rcs = b.match(/__RC=(-?\d+)/g) || [], code = rcs.length ? Number(rcs[rcs.length - 1].slice(5)) : 0;
-      var out = tidy(b), bytes = log ? Number((o.match(/__LOG=(\d+)/) || [])[1]) || 0 : 0;
-      return { code: code, out: out, ms: Date.now() - t0, sig: signature(code, out), cut: log ? bytes > TAIL : b.length >= TAIL, log: log ? { name: log.name, bytes: bytes } : null };
+      var b = o == null ? null : between(o, "__R", "__Z");
+      if (b == null) return { state: "unresolved", why: o == null ? "Termux did not answer" : "the run's answer was cut off", code: null, out: clean(o || "").slice(-2000), ms: Date.now() - t0, sig: "", cut: false, log: null };
+      var rcs = b.match(/__RC=(-?\d+)/g) || [], code = rcs.length ? Number(rcs[rcs.length - 1].slice(5)) : null;
+      var nomask = b.indexOf("__NOMASK") >= 0, out = clean(tidy(b)), bytes = log && !nomask ? Number((o.match(/__LOG=(\d+)/) || [])[1]) || 0 : 0;
+      var r = { code: code, out: out, ms: Date.now() - t0, cut: log && !nomask ? bytes > TAIL : b.length >= TAIL, log: log && !nomask && bytes ? { name: log.name, bytes: bytes } : null, masked: !nomask };
+      var finished = code != null && (code !== 0 ? /__STOP/.test(b) : /__DONE/.test(b));
+      if (!finished) { r.state = "unresolved"; r.why = code == null ? "no step finished (the folder or the shell did not start)" : "a step did not finish"; r.sig = ""; return r; }
+      if (code === 124) { r.state = "unresolved"; r.why = "a step ran out of its " + t + " s"; r.sig = ""; r.timedOut = true; return r; }
+      r.state = code === 0 ? "pass" : "fail"; r.sig = signature(code, out);
+      return r;
     });
   }
   function replayWith(b, files, cmds, log) {
     var dir = ROOT + "/" + b.id + "/work-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
     return writeFiles(dir, files).then(function (ok) {
-      if (!ok) return null;
+      if (!ok) return { state: "unresolved", why: "Termux did not take the files", code: null, out: "", ms: 0, sig: "", cut: false, log: null };
       return runIn(dir, cmds || b.cmds, b.secs, log).then(function (r) { return termux("rm -rf \"" + dir + "\"").then(function () { return r; }); });
     });
   }
@@ -229,36 +283,40 @@
   /* ---------------------------------------------------------------- what a run means, by what the owner said to expect */
   function classify(expect, code) { return expectOf(expect) === "pass" ? (code === 0 ? "passing" : "failing") : (code === 0 ? "no-failure" : "failing"); }
   function verdictOf(b, r) {
+    if (!r || r.state === "unresolved") return "unresolved";
     if (expectOf(b.expect) === "pass") return r.code === 0 ? "passes" : "regressed";
-    if (b.status === "no-failure") return r.code === 0 ? "not-reproduced" : "reproduced";
+    if (b.status === "no-failure" || b.status === "unresolved" || !b.sig) return r.code === 0 ? "not-reproduced" : "reproduced";
     if (r.sig === b.sig) return b.status === "fixed" ? "regressed" : "same";
     return r.code === 0 ? "gone" : "different";
   }
   var AFTER = { same: "failing", regressed: "failing", reproduced: "failing", gone: "fixed", passes: "passing", different: "changed", "not-reproduced": "no-failure" };
-  function evidence(r, via) { return { code: r.code, out: clean(r.out).slice(-4000), ms: r.ms, cut: !!r.cut, log: r.log || null, via: via }; }
+  function evidence(r, via) { return { state: r.state, code: r.code, out: clean(r.out).slice(-4000), ms: r.ms, cut: !!r.cut, log: r.log || null, via: via, why: r.why || "" }; }
   function settle(b, r, via) {
     var verdict = verdictOf(b, r), was = b.status;
+    b.history = (b.history || []).concat([{ at: Date.now(), verdict: verdict, sig: r.sig || "", code: r.code, ms: r.ms, via: via, env: b.envNow || "", log: r.log ? r.log.name : "", why: r.why || "" }]).slice(-40);
+    b.last = evidence(r, via);
+    if (verdict === "unresolved") { put(b); return { verdict: verdict, run: r, bundle: b, via: via, why: r.why || "" }; }
     if (verdict === "reproduced") b.sig = r.sig;   /* the failure it shows now is the one kept */
-    if (r.code !== 0) b.failSig = r.sig;
-    b.status = AFTER[verdict]; b.last = evidence(r, via);
-    b.history = (b.history || []).concat([{ at: Date.now(), verdict: verdict, sig: r.sig, code: r.code, ms: r.ms, via: via, env: b.envNow || "", log: r.log ? r.log.name : "" }]).slice(-40);
-    if (via === "sandbox" && (verdict === "gone" || verdict === "passes")) b.proven = { at: Date.now(), recipe: b.fixedBy || "", ms: r.ms };
-    if (verdict === "regressed") b.proven = null;
+    if (r.code !== 0) { b.failSig = r.sig; b.failedAt = { at: Date.now(), env: b.envNow || (b.env && b.env.hash) || "", sig: r.sig }; }
+    b.status = AFTER[verdict];
+    /* 3.0.13: one pass is not proof (prove() is); a regression takes a proof back and tells Core with evidence */
+    if (verdict === "regressed" && b.proven) { b.proven = null; outcome(b, 0, "regressed: " + r.sig, via === "sandbox" ? "sandbox" : ""); }
     put(b);
     if (b.status !== was) {
       if (verdict === "regressed") tell("“" + b.title + "” fails again (" + b.sig + ")", "warn");
       else if (b.status === "fixed" || b.status === "passing") tell("“" + b.title + "” no longer fails" + (via === "sandbox" ? " in the Sandbox" : ""));
       toMind(b);
-    } else if (b.proven && via === "sandbox") toMind(b);
+    }
     return { verdict: verdict, run: r, bundle: b, via: via };
   }
 
   /* ---------------------------------------------------------------- capture */
   function capture(o) {
+    var refused = heavyRefused(); if (refused) return Promise.resolve({ ok: false, why: refused });
     var files = (o.files || []).filter(function (f) { return okPath(f.path); }).map(function (f) { return { path: f.path, text: String(f.text || "") }; });
     var cmds = (o.cmds || []).map(String).filter(function (c) { return c.trim(); });
     if (!cmds.length) return Promise.resolve({ ok: false, why: "A problem needs at least one command that shows it." });
-    var b = { id: "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), title: String(o.title || cmds[0]).trim().slice(0, 120) || cmds[0].slice(0, 120), source: o.source || "hand", at: Date.now(),
+    var b = { id: "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), title: clean(String(o.title || cmds[0]).trim()).slice(0, 120) || clean(cmds[0]).slice(0, 120), source: o.source || "hand", at: Date.now(),
       cmds: cmds, secs: secsOf(o.secs), expect: expectOf(o.expect), paths: files.map(function (f) { return f.path; }), lines: files.reduce(function (n, f) { return n + f.text.split("\n").length; }, 0), history: [] };
     var dir = ROOT + "/" + b.id;
     return Promise.all(files.map(function (f) { return sha256(f.text); })).then(function (hs) {
@@ -269,12 +327,14 @@
       return envOf(cmds).then(function (env) {
         b.env = env;
         return replayWith(b, files, null, logsOf(b, "capture")).then(function (r) {
-          if (!r) return { ok: false, why: "Termux did not run the commands." };
-          b.observed = evidence(r, "termux"); b.sig = r.sig; b.status = classify(b.expect, r.code);
-          if (r.code !== 0) b.failSig = r.sig;
+          if (r.state === "unresolved" && r.code == null && !r.log && /did not (answer|take)/.test(r.why || "")) return { ok: false, why: "Termux did not run the commands." };
+          b.observed = evidence(r, "termux");
+          /* an unresolved first run is kept as such: no signature, nothing to minimize or prove until a run resolves */
+          if (r.state === "unresolved") { b.sig = ""; b.status = "unresolved"; }
+          else { b.sig = r.sig; b.status = classify(b.expect, r.code); if (r.code !== 0) { b.failSig = r.sig; b.failedAt = { at: Date.now(), env: env ? env.hash : "", sig: r.sig }; } }
           return manifest(b).then(function () {
             put(b); toMind(b);
-            tell("kept “" + b.title + "” (" + (b.status === "failing" ? "fails: " + b.sig : b.status) + ")", b.status === "failing" ? "warn" : "info");
+            tell("kept “" + b.title + "” (" + (b.status === "failing" ? "fails: " + b.sig : b.status === "unresolved" ? "unresolved: " + (r.why || "") : b.status) + ")", b.status === "failing" ? "warn" : "info");
             return { ok: true, bundle: b };
           });
         });
@@ -282,27 +342,64 @@
     });
   }
   function manifest(b) {
-    return termux("printf %s " + sq(b64(JSON.stringify(meta(b), null, 1))) + " | base64 -d > \"" + ROOT + "/" + b.id + "/manifest.json\"; printf %s " + sq(b64((b.observed || {}).out || "")) + " | base64 -d > \"" + ROOT + "/" + b.id + "/observed.txt\"; echo __OK");
+    /* masked: the manifest goes into exports (the commands run from the page's own index, never from here) */
+    return termux("printf %s " + sq(b64(JSON.stringify(cleanDeep(meta(b)), null, 1))) + " | base64 -d > \"" + ROOT + "/" + b.id + "/manifest.json\"; printf %s " + sq(b64(clean((b.observed || {}).out || ""))) + " | base64 -d > \"" + ROOT + "/" + b.id + "/observed.txt\"; echo __OK");
   }
   function sha256(text) {
     try { if (W.crypto && crypto.subtle) return crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)).then(function (d) { return Array.prototype.map.call(new Uint8Array(d), function (x) { return ("0" + x.toString(16)).slice(-2); }).join(""); }); } catch (e) { }
     return Promise.resolve("");
   }
-  /* the problem as knowledge, through Core (the only writer of cards) */
+  /* ---------------------------------------------------------------- Core: one card a problem, and outcomes with evidence */
+  function cardId(b) { return "repro-" + b.id; }
+  function mindq() { try { return JSON.parse(W.localStorage.getItem(MINDQ) || "[]") || []; } catch (e) { return []; } }
+  function keepq(q) { try { W.localStorage.setItem(MINDQ, JSON.stringify(q.slice(-MINDQ_MAX))); } catch (e) { } }
+  function mindOn() { try { return !!(W.MeridianMind && MeridianMind.available()); } catch (e) { return false; } }
+  /* one write to Core; one Core did not take (Survival Mode, no answer) waits in the queue, the newest per card kept */
+  function send(op, rec) {
+    var r = null;
+    if (mindOn() && survival() !== "RECOVERY") { try { r = op === "put" ? MeridianMind.put(rec) : MeridianMind.outcome(rec); } catch (e) { r = null; } }
+    if (r && r.ok) return r;
+    if (r && r.ok === false && !/Survival Mode|did not answer|not installed/i.test(String(r.why || ""))) return r;   /* refused for a reason: not retried */
+    if (!W.MeridianMind) return r;   /* standalone: no Core at all, nothing to queue */
+    var q = mindq().filter(function (x) { return !(op === "put" && x.op === "put" && x.rec.id === rec.id); }); q.push({ op: op, rec: rec, at: Date.now() }); keepq(q);
+    return { ok: false, queued: true, why: r ? r.why : "Core did not answer" };
+  }
+  function flushq() {
+    if (!mindOn() || survival() === "RECOVERY") return 0;
+    var q = mindq(), left = [], n = 0;
+    q.forEach(function (x) { var r = null; try { r = x.op === "put" ? MeridianMind.put(x.rec) : MeridianMind.outcome(x.rec); } catch (e) { r = null; } if (r && r.ok) n++; else if (!r || /Survival Mode|did not answer/i.test(String(r.why || ""))) left.push(x); });
+    keepq(left); return n;
+  }
+  function statusLine(b) {
+    if (expectOf(b.expect) === "pass") return "Expected to pass; now " + b.status;
+    return (b.sig ? "Failure " + clean(b.sig) : "No failure recorded yet") + "; now " + b.status;
+  }
+  /* the problem as knowledge, through Core (the only writer of cards): one card, id repro-<problem id>, changed in place */
   function toMind(b) {
     try {
-      if (W.MeridianMind && MeridianMind.available()) MeridianMind.put({ kind: "card", title: "Problem: " + b.title,
-        body: (expectOf(b.expect) === "pass" ? "Expected to pass; now " : "Failure " + b.sig + "; now ") + b.status + "\nCommands: " + b.cmds.join(" ; ")
+      flushq();
+      var rec = { id: cardId(b), kind: "card", title: clean("Problem: " + b.title), trust: "SOURCE", tags: ["repro", b.id],
+        body: clean(statusLine(b) + "\nProblem id: " + b.id + "\nCommands: " + b.cmds.join(" ; ")
           + (b.minimized ? "\nMinimal case (" + b.minimized.lines + " of " + b.lines + " lines):\n" + b.minimized.excerpt : "")
-          + (b.fixedBy ? "\nFixed by recipe " + b.fixedBy : "") + (b.proven ? "\nProven: it no longer fails in the Sandbox (" + new Date(b.proven.at).toISOString() + ")" : ""),
-        trust: "SOURCE", tags: ["repro", b.id] });
-    } catch (e) { }
+          + (b.fixedBy ? "\nFixed by recipe " + b.fixedBy : "")
+          + (b.proven ? "\nProven (" + b.proven.protocol + "): " + b.proven.sandbox + " Sandbox runs and " + b.proven.termux + " Termux run passed, " + new Date(b.proven.at).toISOString() + ". Measured in the Sandbox and Termux on this phone: OBSERVED, not phone-VERIFIED." : "")) };
+      var r = send("put", rec);
+      var cur = get(b.id) || b; cur.card = { id: rec.id, ok: !!(r && r.ok), queued: !!(r && r.queued), why: r && !r.ok ? String(r.why || "") : "", trust: r && r.trust || "", at: Date.now() };
+      if (cur !== b) b.card = cur.card; put(cur);
+      return r;
+    } catch (e) { return null; }
+  }
+  /* an outcome on the problem's card; scope "sandbox": OBSERVED at most in Core (CardRules), never phone-VERIFIED */
+  function outcome(b, reward, ev, scope) {
+    var o = { learner: "parallel", action: "repro:" + b.id, ctx: scope || "termux", reward: reward, evidence: clean(ev).slice(0, 200), card: cardId(b) };
+    if (scope) o.scope = scope;
+    return send("outcome", o);
   }
   /* what the owner may change after a capture: the title, the timeout, what to expect. The files, the commands and the
      evidence stay as captured (a change there is a new problem) */
   function update(rid, patch) {
     var b = get(rid); if (!b) return Promise.resolve(null); patch = patch || {};
-    if (patch.title != null) { var t = String(patch.title).trim().slice(0, 120); if (t) b.title = t; }
+    if (patch.title != null) { var t = clean(String(patch.title).trim()).slice(0, 120); if (t) b.title = t; }
     if (patch.secs != null) b.secs = secsOf(patch.secs);
     if (patch.expect != null && expectOf(patch.expect) !== expectOf(b.expect)) { b.expect = expectOf(patch.expect); b.status = classify(b.expect, (b.last || b.observed || {}).code); }
     put(b);
@@ -311,7 +408,7 @@
   function files(b) { return readFiles(ROOT + "/" + b.id + "/" + (b.minimized ? "minimal" : "files"), b.minimized ? b.minimized.paths : b.paths); }
   function replay(idOrB) {
     var b = one(idOrB); if (!b) return Promise.resolve(null);
-    return files(b).then(function (fs) { return replayWith(b, fs, null, logsOf(b, "replay")); }).then(function (r) { return r ? settle(b, r, "termux") : null; });
+    return files(b).then(function (fs) { return replayWith(b, fs, null, logsOf(b, "replay")); }).then(function (r) { return settle(b, r, "termux"); });
   }
   /* the end of one of the problem's logs (the newest when no name is given), masked */
   function readLog(idOrB, name) {
@@ -333,10 +430,78 @@
     return files(b).then(function (fs) {
       return SB.run({ lang: "bash", files: fs, cmd: b.cmds.map(function (c) { return "sh -c " + sq(c); }).join(" && "), timeoutS: Math.min(600, secsOf(b.secs) * b.cmds.length) });
     }).then(function (s) {
-      if (!s || s.error) return { ok: false, why: "The Sandbox could not run it: " + (s ? s.error : "no answer") };
-      var code = s.timedOut ? 124 : Number(s.exit), out = (String(s.out || "") + (s.err ? "\n" + s.err : "")).trim();
-      var r = settle(b, { code: code, out: out, ms: s.ms, sig: signature(code, out), cut: !!s.cut, log: null }, "sandbox");
-      r.ok = true; return r;
+      var r = sandboxRun(s);
+      if (r.state === "unresolved" && (!s || s.error)) return { ok: false, verdict: "unresolved", why: "The Sandbox could not run it: " + r.why };
+      var x = settle(b, r, "sandbox"); x.ok = true; return x;
+    });
+  }
+
+  /* the Sandbox's answer as a run: an error or a timeout is unresolved */
+  function sandboxRun(s) {
+    var out = clean((String((s && s.out) || "") + (s && s.err ? "\n" + s.err : "")).trim());
+    if (!s || s.error) return { state: "unresolved", why: s ? String(s.error) : "no answer", code: null, out: out, ms: s && s.ms || 0, sig: "", cut: false, log: null };
+    if (s.timedOut) return { state: "unresolved", why: "the Sandbox's time ran out", code: 124, out: out, ms: s.ms, sig: "", cut: !!s.cut, log: null, timedOut: true };
+    var code = Number(s.exit);
+    if (!isFinite(code)) return { state: "unresolved", why: "the Sandbox gave no exit code", code: null, out: out, ms: s.ms, sig: "", cut: !!s.cut, log: null };
+    return { state: code === 0 ? "pass" : "fail", code: code, out: out, ms: s.ms, sig: signature(code, out), cut: !!s.cut, log: null };
+  }
+  function sandboxOnce(b) {
+    var SB = W.MeridianSandbox;
+    return files(b).then(function (fs) {
+      return SB.run({ lang: "bash", files: fs, cmd: b.cmds.map(function (c) { return "sh -c " + sq(c); }).join(" && "), timeoutS: Math.min(600, secsOf(b.secs) * b.cmds.length) });
+    }).then(sandboxRun, function (e) { return sandboxRun({ error: String(e && e.message || e) }); });
+  }
+
+  /* ---------------------------------------------------------------- proven: an evidence protocol */
+  /* proofOf(b): what is missing before a proof can start ("" = nothing). For "fail" problems: a failure recorded by a resolved
+     run, and a change since (a recipe linked to it, or an environment other than the one it failed in: the package's files
+     never change, so only the phone around them can have fixed it). */
+  function proofMissing(b, envHash) {
+    if (!b) return "No such problem.";
+    if (!(b.minimized ? b.minimized.paths : b.paths).length) return "The proof runs in the Sandbox, which needs the problem's files; this one has none.";
+    if (expectOf(b.expect) === "pass") return "";
+    var f = b.failedAt || (b.sig && b.observed && b.observed.code ? { env: b.env && b.env.hash || "", sig: b.sig } : null);
+    if (!f || !f.sig) return "No resolved run has recorded this failure, so there is nothing to prove gone.";
+    if (!b.fixedBy && !(envHash && f.env && envHash !== f.env)) return "Nothing changed since it failed (no recipe linked, the same Termux and packages): replaying the same files in the same place proves nothing.";
+    return "";
+  }
+  /* prove(id, onStep): PROOF_RUNS Sandbox runs and one Termux run, all resolved and all passing. Any failure: not proven
+     (the verdict is settled as usual). Any unresolved run: no verdict at all. The proof goes to Core as an outcome with
+     scope "sandbox" (OBSERVED at most). */
+  function prove(idOrB, onStep) {
+    var b = one(idOrB), SB = W.MeridianSandbox;
+    if (!b) return Promise.resolve({ ok: false, why: "No such problem." });
+    if (!SB || typeof SB.run !== "function") return Promise.resolve({ ok: false, why: "Parallel's Sandbox is not loaded." });
+    var refused = heavyRefused(); if (refused) return Promise.resolve({ ok: false, why: refused });
+    return envNow().then(function (h) {
+      var miss = proofMissing(b, h); if (miss) return { ok: false, why: miss };
+      b.envNow = h;
+      var runs = [], lastRun = null, step = function (i) {
+        if (i >= PROOF_RUNS + 1) return Promise.resolve();
+        var via = i < PROOF_RUNS ? "sandbox" : "termux";
+        var p = via === "sandbox" ? sandboxOnce(b) : files(b).then(function (fs) { return replayWith(b, fs, null, logsOf(b, "proof")); });
+        return p.then(function (r) {
+          runs.push({ via: via, state: r.state, code: r.code, ms: r.ms, sig: r.sig || "", why: r.why || "" }); lastRun = r;
+          if (onStep) try { onStep({ done: runs.length, of: PROOF_RUNS + 1, via: via, state: r.state }); } catch (e) { }
+          if (r.state !== "pass") { runs.stopWith = r; return; }
+          return step(i + 1);
+        });
+      };
+      return step(0).then(function () {
+        var cur = get(b.id) || b, bad = runs.stopWith;
+        cur.envNow = h;
+        if (bad) {
+          var x = settle(cur, bad, runs[runs.length - 1].via);
+          return { ok: true, proven: false, verdict: x.verdict, runs: runs, why: bad.state === "unresolved" ? "Unresolved: " + (bad.why || "the run did not finish") + ". Nothing is decided." : "A run did not pass: " + x.verdict + "." };
+        }
+        var last = settle(cur, lastRun, "termux");
+        cur = last.bundle;
+        cur.proven = { at: Date.now(), protocol: "repro-proof/1", sandbox: PROOF_RUNS, termux: 1, recipe: cur.fixedBy || "", env: h, was: (cur.failedAt || {}).sig || "", runs: runs };
+        put(cur); toMind(cur);
+        var core = outcome(cur, 1, "proof: " + PROOF_RUNS + "/" + PROOF_RUNS + " Sandbox + 1/1 Termux passes" + (cur.proven.was ? ", " + cur.proven.was + " gone" : "") + (cur.fixedBy ? ", recipe " + cur.fixedBy : ", after an update"), "sandbox");
+        tell("“" + cur.title + "” proven: " + PROOF_RUNS + " Sandbox runs and 1 Termux run pass");
+        return { ok: true, proven: true, runs: runs, bundle: cur, core: core };
+      });
     });
   }
 
@@ -345,12 +510,16 @@
   function minimize(idOrB, onProgress) {
     var b = one(idOrB); if (!b) return Promise.resolve(null);
     if (running[b.id]) return Promise.resolve(null);
+    /* 3.0.13: only a failure that is recorded, failing now and reproducible gets minimized (ClusterFuzz checks a testcase
+       reproduces before it minimizes); without one every try would be "not the same failure" and the result meaningless */
     var target = expectOf(b.expect) === "pass" ? b.failSig : b.sig;
+    if (!target || b.status !== "failing") return Promise.resolve({ ok: false, refused: true, why: "Only a problem that fails now, with a recorded failure, can be minimized (this one is " + (b.status || "unknown") + ")." });
+    var refused = heavyRefused(); if (refused) return Promise.resolve({ ok: false, refused: true, why: refused });
     stops[b.id] = false; running[b.id] = true;
     var halted = function () { return !!stops[b.id]; }, t0 = Date.now();
     return readFiles(ROOT + "/" + b.id + "/files", b.paths).then(function (fs) {
       var units = []; fs.forEach(function (f, fi) { f.text.split("\n").forEach(function (l, li) { units.push({ f: fi, l: li, t: l }); }); });
-      var tried = {}, runs = 0, best = units.slice();
+      var tried = {}, runs = 0, best = units.slice(), unresolved = 0, inRow = 0;
       var build = function (set) { return fs.map(function (f, fi) { return { path: f.path, text: set.filter(function (u) { return u.f === fi; }).map(function (u) { return u.t; }).join("\n") }; }); };
       var key = function (set) { return set.map(function (u) { return u.f + ":" + u.l; }).join(","); };
       var fails = function (set) {
@@ -358,7 +527,10 @@
         if (halted()) return Promise.resolve(false);
         runs++;
         return replayWith(b, build(set)).then(function (r) {
-          var same = !!r && r.sig === target; tried[k] = same;
+          /* Zeller's "?": an unresolved try is not a failure and is not remembered (a later try may resolve) */
+          if (r.state === "unresolved") { unresolved++; inRow++; if (inRow >= UNRESOLVED_MAX) stops[b.id] = "runner"; if (onProgress) try { onProgress({ runs: runs, best: best.length, of: units.length, ms: Date.now() - t0, unresolved: unresolved }); } catch (e) { } return false; }
+          inRow = 0;
+          var same = r.state === "fail" && r.sig === target; tried[k] = same;
           if (same && set.length < best.length) best = set.slice();
           if (onProgress) try { onProgress({ runs: runs, best: best.length, of: units.length, ms: Date.now() - t0 }); } catch (e) { }
           return same;
@@ -380,14 +552,24 @@
         };
         return tryParts(0);
       };
-      return dd(units, 2).then(function () {
+      /* the baseline: the whole case, once, must give the same failure now (stopped before it: nothing ran, nothing shrank) */
+      if (halted()) return Promise.resolve(units).then(function () {
+        var cur = get(b.id) || b; return { ok: true, lines: units.length, of: units.length, runs: 0, files: fs, stopped: true, unresolved: 0, ms: Date.now() - t0, untouched: !!cur };
+      });
+      return replayWith(b, build(units)).then(function (r0) {
+        runs++;
+        if (r0.state !== "fail" || r0.sig !== target) return { refused: true, why: r0.state === "unresolved" ? "The whole case did not finish a run now (" + (r0.why || "unresolved") + "), so there is nothing to compare with." : "The failure does not reproduce now (" + (r0.state === "pass" ? "it passes" : "a different failure: " + r0.sig) + "): nothing to minimize." };
+        tried[key(units)] = true;
+        return dd(units, 2);
+      }).then(function (d) {
+        if (d && d.refused) return { ok: false, refused: true, why: d.why, runs: runs };
         var min = best, stopped = halted();   /* stopped or not, the smallest set that still failed */
         var res = build(min).filter(function (f) { return f.text.length || min.some(function (u) { return fs[u.f].path === f.path; }); });
         return writeFiles(ROOT + "/" + b.id + "/minimal", res).then(function () {
           var cur = get(b.id) || b;
-          cur.minimized = { lines: min.length, paths: res.map(function (f) { return f.path; }), runs: runs, stopped: stopped, ms: Date.now() - t0, excerpt: res.map(function (f) { return "--- " + f.path + "\n" + f.text; }).join("\n").slice(0, 2000), at: Date.now() };
+          cur.minimized = { lines: min.length, paths: res.map(function (f) { return f.path; }), runs: runs, stopped: stopped, unresolved: unresolved, ms: Date.now() - t0, excerpt: clean(res.map(function (f) { return "--- " + f.path + "\n" + f.text; }).join("\n")).slice(0, 2000), at: Date.now() };
           put(cur); toMind(cur);
-          return { lines: min.length, of: units.length, runs: runs, files: res, stopped: stopped, ms: Date.now() - t0 };
+          return { ok: true, lines: min.length, of: units.length, runs: runs, files: res, stopped: stopped, unresolved: unresolved, why: stops[b.id] === "runner" ? "Stopped: " + UNRESOLVED_MAX + " tries in a row did not finish (the runner, not the failure)." : "", ms: Date.now() - t0 };
         });
       });
     }).then(function (x) { delete running[b.id]; delete stops[b.id]; return x; }, function (e) { delete running[b.id]; delete stops[b.id]; throw e; });
@@ -406,17 +588,22 @@
     ctl = ctl || {};
     return needsRecheck().then(function (n) {
       var acc = [], t0 = Date.now(), done = 0;
-      var hold = function () { return ctl.paused && !ctl.cancelled ? new Promise(function (res) { setTimeout(res, 250); }).then(hold) : Promise.resolve(); };
+      /* paused by the owner, or (as AutoFeed) while the Caretaker says a game is in front or the phone is busy */
+      var hold = function () { var busy = !ctl.ignoreCare && careBusy(); ctl.waiting = busy && !ctl.paused; return (ctl.paused || busy) && !ctl.cancelled ? new Promise(function (res) { setTimeout(res, ctl.paused ? 250 : 2000); }).then(hold) : Promise.resolve(); };
       return n.list.reduce(function (p, m) {
         return p.then(hold).then(function () {
           if (ctl.cancelled) return;
           var b = get(m.id); if (!b) return;
           b.envNow = n.hash; var s0 = Date.now();
           return replay(b).then(function (r) {
-            b.checkedAt = n.hash; put(b); done++;
-            var x = r ? { id: b.id, title: b.title, verdict: r.verdict, ms: Date.now() - s0 } : null;
-            if (x) { acc.push(x);
-              try { if (W.MeridianMind && MeridianMind.available()) MeridianMind.outcome({ learner: "parallel", action: "recheck:" + b.id, reward: r.verdict === "gone" || r.verdict === "passes" ? 1 : 0, evidence: (r.verdict + " after update").slice(0, 200) }); } catch (e) { } }
+            done++;
+            var x = r ? { id: b.id, title: b.title, verdict: r.verdict, ms: Date.now() - s0, why: r.why || "" } : null;
+            /* 3.0.13: only a real, finished observation stamps the problem checked; an unresolved one is offered again */
+            if (r && r.verdict !== "unresolved") {
+              var cur = get(b.id) || r.bundle; cur.checkedAt = n.hash; put(cur);
+              send("outcome", { learner: "parallel", action: "recheck:" + b.id, ctx: "termux", reward: r.verdict === "gone" || r.verdict === "passes" || r.verdict === "not-reproduced" ? 1 : 0, evidence: (r.verdict + " after update").slice(0, 200) });
+            }
+            if (x) acc.push(x);
             if (onEach) try { onEach({ item: x, done: done, of: n.list.length, ms: Date.now() - t0 }); } catch (e) { }
           });
         });
@@ -432,31 +619,79 @@
   function exportOne(rid) {
     var b = get(rid), name = "meridian-repro-" + rid + ".tar.gz";
     if (!b || !/^[a-z0-9]+$/.test(rid)) return Promise.resolve({ ok: false, why: "No such problem." });
-    return termux("cd \"" + ROOT + "\" || exit 0\nif [ -d \"$HOME/storage/downloads\" ]; then o=\"$HOME/storage/downloads/" + name + "\"; else o=\"" + ROOT + "/" + name + "\"; fi\n"
-      + "tar czf \"$o\" --exclude='work-*' " + sq(rid) + " && gzip -t \"$o\" && echo \"__AT=$o\" && echo \"__B=$(wc -c < \"$o\" | tr -d ' ')\" && echo \"__H=$(sha256sum \"$o\" | cut -c1-64)\""
-      + " && echo \"__N=$(tar tzf \"$o\" | grep -v '/$' | wc -l | tr -d ' ')\" && { tar tzf \"$o\" | grep -qx " + sq(rid + "/manifest.json") + " && echo __MAN=1 || echo __MAN=0; }").then(function (o) {
+    var refused = heavyRefused(); if (refused) return Promise.resolve({ ok: false, why: refused });
+    /* 3.0.13: the manifest again (masked), the logs masked in place (logs kept before 3.0.13 were raw), and the package's
+       own files checked with the same rules: they stay as captured (a replay needs them), so the export names the ones
+       that hold a secret instead of hiding it. No working sed: no export (fail closed). */
+    return manifest(b).then(function () {
+      return termux(maskSh() + "[ -n \"$M\" ] || { echo __NOMASK; exit 0; }\ncd \"" + ROOT + "\" || exit 0\n"
+        + "for f in " + sq(rid) + "/logs/*.log; do [ -f \"$f\" ] && sed -E -i -f \"$M\" \"$f\"; done\n"
+        + "find " + sq(rid + "/files") + " " + sq(rid + "/minimal") + " -type f 2>/dev/null | while IFS= read -r f; do sed -E -f \"$M\" \"$f\" | cmp -s - \"$f\" || echo \"__SEC=${f#*/}\"; done\n"
+        + "if [ -d \"$HOME/storage/downloads\" ]; then o=\"$HOME/storage/downloads/" + name + "\"; else o=\"" + ROOT + "/" + name + "\"; fi\n"
+        + "tar czf \"$o\" --exclude='work-*' " + sq(rid) + " && gzip -t \"$o\" && echo \"__AT=$o\" && echo \"__B=$(wc -c < \"$o\" | tr -d ' ')\" && echo \"__H=$(sha256sum \"$o\" | cut -c1-64)\""
+        + " && echo \"__N=$(tar tzf \"$o\" | grep -v '/$' | wc -l | tr -d ' ')\" && { tar tzf \"$o\" | grep -qx " + sq(rid + "/manifest.json") + " && echo __MAN=1 || echo __MAN=0; }");
+    }).then(function (o) {
       o = String(o || ""); var m = o.match(/__AT=(.+)/), g = function (k) { var x = o.match(new RegExp("__" + k + "=(\\w+)")); return x ? x[1] : ""; };
+      if (o.indexOf("__NOMASK") >= 0) return { ok: false, why: "Termux's sed did not take the secret mask, so nothing is exported (a log could hold a secret)." };
       if (!m) return { ok: false, why: "tar did not finish" };
-      var r = { ok: true, path: m[1].trim(), bytes: Number(g("B")) || 0, sha256: g("H"), files: Number(g("N")) || 0, manifest: g("MAN") === "1", at: Date.now() };
+      var secrets = (o.match(/__SEC=.+/g) || []).map(function (l) { return l.slice(6).trim(); });
+      var r = { ok: true, path: m[1].trim(), bytes: Number(g("B")) || 0, sha256: g("H"), files: Number(g("N")) || 0, manifest: g("MAN") === "1", at: Date.now(), secretsIn: secrets };
       if (!r.manifest) { r.ok = false; r.why = "The archive has no manifest.json"; }
-      var cur = get(rid); if (cur && r.ok) { cur.exported = { path: r.path, bytes: r.bytes, sha256: r.sha256, files: r.files, at: r.at }; put(cur); }
+      if (secrets.length) r.warn = "These files of the problem hold what looks like a secret and are in the archive as captured: " + secrets.join(", ");
+      var cur = get(rid); if (cur && r.ok) { cur.exported = { path: r.path, bytes: r.bytes, sha256: r.sha256, files: r.files, at: r.at, secretsIn: secrets }; put(cur); }
       return r;
     });
   }
+  /* the likely cause: Chat's model through the Fixer's slot (MeridianCodegen.ask with the language's code slot, or
+     fixer-shell, the adapter Diagnose's line 1 uses), with Core's proven fixes for this failure, verified worked examples
+     and the Reasoner's hypotheses as context. A failed or empty answer is an error. The text is a hypothesis: kept on the
+     problem, shown as unverified, never written to Core as knowledge. */
+  var LANG_OF = { py: "python", js: "javascript", mjs: "javascript", sh: "bash", c: "c", cc: "cpp", cpp: "cpp", rs: "rust", go: "go", lua: "lua", rb: "ruby" };
+  function langOf(b) {
+    var ps = b.minimized ? b.minimized.paths : b.paths || [];
+    for (var i = 0; i < ps.length; i++) { var m = /\.([a-z0-9]+)$/i.exec(ps[i]); if (m && LANG_OF[m[1].toLowerCase()]) return LANG_OF[m[1].toLowerCase()]; }
+    return "bash";
+  }
+  function familyOf(b, out) {
+    var m = String(out || "").match(/\b([A-Z][A-Za-z]*(?:Error|Exception))\b/) || String(out || "").match(/(segmentation fault|undefined reference|syntax error|command not found|permission denied|no such file)/i);
+    return langOf(b) + ":" + (m ? m[1].toLowerCase().replace(/\s+/g, "-") : "exit-" + ((b.last && b.last.code) || (b.observed && b.observed.code) || "?"));
+  }
+  function context(b, ev) {
+    var lang = langOf(b), q = clean((b.sig || "") + " " + String(ev ? ev.out : "").slice(-600)), used = { fixes: 0, examples: 0, reasoner: 0 }, parts = [];
+    var lib = W.MeridianLibrary && typeof MeridianLibrary.search === "function" ? MeridianLibrary.search(q, { lang: lang, limit: 3 }).catch(function () { return []; }) : Promise.resolve([]);
+    return Promise.resolve(lib).then(function (cards) {
+      (cards || []).slice(0, 3).forEach(function (c) { if (!c || !c.fixed) return; used.fixes++; parts.push("Proven fix for " + clean(c.error && c.error.signature || "") + ":\n" + clean(String(c.fixed)).slice(0, 600)); });
+      try { var ex = W.MeridianMind && MeridianMind.examples ? MeridianMind.examples(q, { slot: slotOf(lang), n: 1, chars: 1800 }) : null; if (ex && ex.text) { used.examples = ex.used.length; parts.push(clean(ex.text)); } } catch (e) { }
+      try {
+        var rs = W.MeridianMind && MeridianMind.reason ? MeridianMind.reason({ family: familyOf(b, ev && ev.out), text: q.slice(0, 2000) }) : null;
+        if (rs && rs.ok && rs.top && rs.top.length) { used.reasoner = rs.top.length; parts.push("Core Reasoner (" + rs.status + "):\n" + rs.top.slice(0, 3).map(function (h, i) { return (i + 1) + ". " + Math.round(h.p * 100) + "% " + h.why; }).join("\n")); }
+      } catch (e) { }
+      return { text: parts.join("\n\n"), used: used, lang: lang };
+    });
+  }
+  function slotOf(lang) { try { return (W.MeridianAdapters && MeridianAdapters.codeSlot(lang)) || "fixer-shell"; } catch (e) { return "fixer-shell"; } }
   function explain(idOrB) {
     var b = one(idOrB), C = W.MeridianCodegen;
-    if (!b || !C || !C.ask) return Promise.resolve({ ok: false, why: "No model: the minimal case and the failure are shown as they are." });
-    var kase = b.minimized ? b.minimized.excerpt : "(not minimized yet)", ev = b.last && b.last.code !== 0 ? b.last : b.observed;
-    return C.ask([{ role: "system", content: "A failure on an Android phone in Termux, reduced to its smallest case. Say the most likely cause in two sentences, then one concrete fix. If unsure, say so." },
-      { role: "user", content: clean("Commands: " + b.cmds.join(" ; ") + "\nExit " + (ev ? ev.code : "?") + "\nOutput tail:\n" + (ev ? ev.out.slice(-1500) : "") + "\nMinimal case:\n" + kase + "\nEnvironment: " + JSON.stringify(b.env && { android: b.env.android, termux: b.env.termux, tools: b.env.tools })) }], {}).then(function (a) {
-      var cur = get(b.id) || b;
-      cur.hypothesis = { text: String(a && a.text || "").slice(0, 1200), model: a && a.model || "", at: Date.now(), from: cur.minimized ? "smallest case" : "the whole output" }; put(cur); return { ok: true, text: cur.hypothesis.text };
+    if (!b) return Promise.resolve({ ok: false, why: "No such problem." });
+    if (!C || !C.ask) return Promise.resolve({ ok: false, why: "No model: the minimal case and the failure are shown as they are." });
+    var kase = b.minimized ? b.minimized.excerpt : "(not minimized yet)", ev = b.last && b.last.code ? b.last : b.observed;
+    return context(b, ev).then(function (cx) {
+      var slot = slotOf(cx.lang);
+      var msgs = [{ role: "system", content: "A failure on an Android phone in Termux, reduced to its smallest case. Say the most likely cause in two sentences, then one concrete fix. If unsure, say so. Use the proven fixes and examples only when they match." },
+        { role: "user", content: clean("Commands: " + b.cmds.join(" ; ") + "\nExit " + (ev ? ev.code : "?") + "\nOutput tail:\n" + (ev ? String(ev.out).slice(-1500) : "") + "\nMinimal case:\n" + kase + "\nEnvironment: " + JSON.stringify(b.env && { android: b.env.android, termux: b.env.termux, tools: b.env.tools }) + (cx.text ? "\n\nWhat this phone already knows:\n" + cx.text : "")) }];
+      return Promise.resolve(C.ask(msgs, { slot: slot, maxTokens: 600, temperature: 0.2 })).then(function (a) {
+        var text = String(a && a.text || "").trim();
+        if (!a || !a.ok || !text) return { ok: false, why: "The model gave no cause: " + (a && (a.err || a.why) || "an empty answer") + ".", model: a && a.model || "" };
+        var cur = get(b.id) || b;
+        cur.hypothesis = { text: clean(text).slice(0, 1200), model: a.model || "", slot: slot, used: cx.used, at: Date.now(), from: cur.minimized ? "smallest case" : "the whole output", trust: "INFERRED" };
+        put(cur); return { ok: true, text: cur.hypothesis.text, model: cur.hypothesis.model, slot: slot, used: cx.used };
+      }, function (e) { return { ok: false, why: "The model gave no cause: " + String(e && e.message || e) + "." }; });
     });
   }
   /* a recipe whose run made the failure stop: linked, and the problem is fixed */
   function linkFix(rid, recipeId) {
     var b = get(rid); if (!b) return Promise.resolve(null);
-    return replay(b).then(function (r) { if (r && (r.verdict === "gone" || r.verdict === "passes")) { b.fixedBy = recipeId; put(b); toMind(b); } return r; });
+    return replay(b).then(function (r) { if (r && (r.verdict === "gone" || r.verdict === "passes")) { var cur = get(rid) || r.bundle; cur.fixedBy = recipeId; put(cur); toMind(cur); } return r; });
   }
   /* where the debugger opens a problem: its first file the debugger handles (Python, JavaScript, C, C++), at the line the
      output names for one of them; the package's own copy, so the owner's files are not touched */
@@ -484,7 +719,8 @@
   }
   function remove(rid) {
     var b = get(rid); keep(index().filter(function (x) { return x.id !== rid; }));
-    if (b) tell("deleted “" + b.title + "”");
+    /* 3.0.13: its card in Core is retired (restorable for 90 days, Caretaker > Retired), never deleted silently */
+    if (b) { tell("deleted “" + b.title + "”"); send("put", { id: cardId(b), kind: "card", retire: true, reason: "the owner deleted the problem in Repro Lab" }); }
     return /^[a-z0-9]+$/.test(String(rid)) ? termux("rm -rf \"" + ROOT + "/" + rid + "\"") : Promise.resolve(null);
   }
 
@@ -492,5 +728,6 @@
     minimizing: function (rid) { return !!running[rid]; }, readHome: function (paths) { return readFiles("$HOME", (paths || []).map(normPath).filter(okPath)); },
     checkPaths: checkPaths, browse: browse, fromForge: fromForge, update: update, readLog: readLog, debugTarget: debugTarget,
     needsRecheck: needsRecheck, recheckAll: recheckAll, export: exportOne, explain: explain, linkFix: linkFix, list: index, get: get, files: files,
-    remove: remove, signature: signature, limits: { fileMax: FILE_MAX, allMax: ALL_MAX, logs: LOGS, tail: TAIL } };
+    remove: remove, signature: signature, prove: prove, proofMissing: proofMissing, cardId: cardId, flush: flushq, queued: function () { return mindq().length; },
+    clean: clean, survival: survival, limits: { fileMax: FILE_MAX, allMax: ALL_MAX, logs: LOGS, tail: TAIL, proofRuns: PROOF_RUNS } };
 })(typeof window !== "undefined" ? window : globalThis);

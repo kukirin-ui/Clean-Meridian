@@ -9,6 +9,8 @@
   "use strict";
   if (W.ParallelLab) return;
   var D = document, Rc = function () { return W.MeridianRecipes; }, Rp = function () { return W.MeridianRepro; };
+  /* 3.0.13: everything a problem shows goes through the family's secret sanitizer before it is escaped */
+  function EM(s) { var X = W.MeridianRepro; try { return E(X && X.clean ? X.clean(s) : s); } catch (e) { return E(s); } }
   function E(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function $(id) { return D.getElementById(id); }
   function hist() { try { return (W.cmdHistory || JSON.parse(W.localStorage.getItem("m-history") || "[]")).slice().reverse(); } catch (e) { return []; } }
@@ -106,12 +108,13 @@
   /* ---------------------------------------------------------------- Repro Lab
      A workbench: the problems (search, filter, sort) | the chosen problem in tabs | what can be done with it. Three columns on
      a wide screen, two on a tablet, one under the other on a phone. Nothing runs until a button is tapped. */
-  var STATUS = { failing: "fails", fixed: "fixed", changed: "fails differently", "no-failure": "not reproduced", passing: "passes" };
+  var STATUS = { failing: "fails", fixed: "fixed", changed: "fails differently", "no-failure": "not reproduced", passing: "passes", unresolved: "unresolved" };
   var VERDICT = { same: "the same failure", gone: "it no longer fails", different: "it fails differently now", regressed: "it fails again (regressed)",
-    passes: "it works, as expected", reproduced: "it fails now: that failure is kept", "not-reproduced": "it still does not fail" };
-  var FILTERS = [["all", "All"], ["failing", "Failing"], ["changed", "Changed"], ["fixed", "Fixed"], ["no-failure", "Not reproduced"], ["passing", "Passing"]];
+    passes: "it works, as expected", reproduced: "it fails now: that failure is kept", "not-reproduced": "it still does not fail",
+    unresolved: "unresolved: the run did not finish (a timeout, no answer or a cut-off run), so nothing is decided" };
+  var FILTERS = [["all", "All"], ["failing", "Failing"], ["changed", "Changed"], ["fixed", "Fixed"], ["no-failure", "Not reproduced"], ["passing", "Passing"], ["unresolved", "Unresolved"]];
   var SORTS = [["recent", "Recent"], ["title", "Title"], ["status", "Status"], ["time", "Run time"]];
-  var RANK = { failing: 0, changed: 1, "no-failure": 2, passing: 3, fixed: 4 };
+  var RANK = { failing: 0, changed: 1, unresolved: 2, "no-failure": 3, passing: 4, fixed: 5 };
   var VIEW = "m-repro-view";
   function view() { try { var v = JSON.parse(W.localStorage.getItem(VIEW) || "{}") || {}; return { f: v.f || "all", s: v.s || "recent" }; } catch (e) { return { f: "all", s: "recent" }; } }
   function saveView(v) { try { W.localStorage.setItem(VIEW, JSON.stringify(v)); } catch (e) { } }
@@ -183,7 +186,7 @@
     var n = { all: list.length }; list.forEach(function (b) { n[b.status] = (n[b.status] || 0) + 1; });
     var h = '<section class="rpcol rplib" aria-label="Problems"><div class="lbhead"><b>Problems</b><button class="btn rpnew" type="button" data-rp="new">New problem</button></div>';
     if (!list.length) return h + '<div class="rpempty"><p><b>No problems kept yet.</b></p><p class="pmfine">Capture one: a title, the commands that show it (from the Console or typed), the files it needs. Repro Lab runs them once in a fresh folder and keeps everything to replay later.</p></div></section>';
-    h += '<input id="rpq" type="search" placeholder="Search titles, commands, failures" aria-label="Search problems" value="' + E(L.rp.q || "") + '">'
+    h += '<input id="rpq" type="search" placeholder="Search titles, commands, failures" aria-label="Search problems" value="' + EM(L.rp.q || "") + '">'
       + '<div class="rpfilters" role="group" aria-label="Show">' + FILTERS.filter(function (f) { return f[0] === "all" || n[f[0]] || V.f === f[0]; }).map(function (f) {
           return '<button type="button" data-rp="filter" data-f="' + f[0] + '" aria-pressed="' + (V.f === f[0]) + '" class="' + (V.f === f[0] ? "on" : "") + '">' + f[1] + ' <small>' + (n[f[0]] || 0) + '</small></button>';
         }).join("") + '</div>'
@@ -198,11 +201,11 @@
     var q = String(L.rp.q || "").toLowerCase();
     h += '<div class="rplist">' + shown.map(function (b) {
       var k = (b.title + " " + b.cmds.join(" ") + " " + (b.sig || "")).toLowerCase(), hide = q && k.indexOf(q) < 0;
-      return '<button type="button" class="rprow' + (b.id === sel ? " on" : "") + '" data-rp="sel" data-id="' + E(b.id) + '" data-k="' + E(k) + '" aria-pressed="' + (b.id === sel) + '"' + (hide ? " hidden" : "") + '>'
-        + '<span class="rprowt"><b>' + E(b.title) + '</b>' + chip(b.status) + '</span>'
-        + '<small>' + E(new Date(b.at).toLocaleDateString()) + ' · ' + b.paths.length + ' file' + (b.paths.length === 1 ? "" : "s") + ' · ' + b.lines + ' lines' + (runMs(b) ? ' · ' + sec(runMs(b)) : '') + (L.rp.mins[b.id] ? ' · shrinking' : '') + '</small>'
-        + (b.sig ? '<code>' + E(sigText(b.sig)) + '</code>' : '') + '</button>';
-    }).join("") + (shown.length ? '' : '<p class="pmfine rpnone">None ' + E((FILTERS.filter(function (f) { return f[0] === V.f; })[0] || ["", ""])[1].toLowerCase()) + '. <button class="ghost" type="button" data-rp="filter" data-f="all">Show all</button></p>')
+      return '<button type="button" class="rprow' + (b.id === sel ? " on" : "") + '" data-rp="sel" data-id="' + EM(b.id) + '" data-k="' + EM(k) + '" aria-pressed="' + (b.id === sel) + '"' + (hide ? " hidden" : "") + '>'
+        + '<span class="rprowt"><b>' + EM(b.title) + '</b>' + chip(b.status) + '</span>'
+        + '<small>' + EM(new Date(b.at).toLocaleDateString()) + ' · ' + b.paths.length + ' file' + (b.paths.length === 1 ? "" : "s") + ' · ' + b.lines + ' lines' + (runMs(b) ? ' · ' + sec(runMs(b)) : '') + (L.rp.mins[b.id] ? ' · shrinking' : '') + '</small>'
+        + (b.sig ? '<code>' + EM(sigText(b.sig)) + '</code>' : '') + '</button>';
+    }).join("") + (shown.length ? '' : '<p class="pmfine rpnone">None ' + EM((FILTERS.filter(function (f) { return f[0] === V.f; })[0] || ["", ""])[1].toLowerCase()) + '. <button class="ghost" type="button" data-rp="filter" data-f="all">Show all</button></p>')
       + '<p class="pmfine rpnohit" hidden>Nothing matches the search.</p></div></section>';
     return h;
   }
@@ -220,51 +223,53 @@
   }
   function detailHtml(b) {
     var P = L.rp, tabs = tabsOf(b), tab = tabs.some(function (t) { return t[0] === P.tab; }) ? P.tab : "overview", r = lastRun(b), h;
-    h = '<section class="rpcol rpmain" aria-label="The chosen problem"><div class="lbhead rptop"><b>' + E(b.title) + '</b>' + chip(b.status) + '</div>'
+    h = '<section class="rpcol rpmain" aria-label="The chosen problem"><div class="lbhead rptop"><b>' + EM(b.title) + '</b>' + chip(b.status) + '</div>'
       + '<div class="rptabs" role="tablist">' + tabs.map(function (t) { return '<button type="button" role="tab" data-rp="tab" data-tab="' + t[0] + '" aria-selected="' + (t[0] === tab) + '" class="' + (t[0] === tab ? "on" : "") + '">' + t[1] + '</button>'; }).join("") + '</div><div class="rppane" role="tabpanel">';
     if (tab === "overview") {
       h += '<dl class="rpfacts"><dt>Expected</dt><dd>' + (b.expect === "pass" ? "It should work" : "It should fail (a failure to fix)") + '</dd>'
-        + '<dt>Kept</dt><dd>' + E(new Date(b.at).toLocaleString()) + ' from ' + E(b.source === "forge" ? "a Forge build" : b.source === "console" ? "the Console" : b.source) + '</dd>'
-        + '<dt>Files</dt><dd>' + b.paths.length + ' (' + b.lines + ' lines)</dd><dt>Time limit</dt><dd>' + E(b.secs) + ' s per command</dd>'
-        + '<dt>Failure</dt><dd><code>' + E(b.sig ? sigText(b.sig) : "none") + '</code></dd>'
-        + (r ? '<dt>Last run</dt><dd>' + E(viaLabel(r.via)) + ': exit ' + E(r.code) + ', ' + sec(r.ms) + ((b.history || []).length ? ', ' + E(VERDICT[b.history[b.history.length - 1].verdict] || "") : '') + '</dd>' : '')
-        + (b.proven ? '<dt>Proven</dt><dd class="lb-ok">No longer fails in the Sandbox (' + E(new Date(b.proven.at).toLocaleString()) + ')</dd>' : '')
-        + (b.exported ? '<dt>Exported</dt><dd><code>' + E(b.exported.path) + '</code><br>' + size(b.exported.bytes) + ' · ' + b.exported.files + ' files · SHA-256 <code>' + E(b.exported.sha256) + '</code></dd>' : '')
-        + '</dl><p class="rplbl">Change</p><label class="rplbl" for="rpname">Title</label><input id="rpname" maxlength="120" value="' + E(b.title) + '">'
+        + '<dt>Kept</dt><dd>' + EM(new Date(b.at).toLocaleString()) + ' from ' + EM(b.source === "forge" ? "a Forge build" : b.source === "console" ? "the Console" : b.source) + '</dd>'
+        + '<dt>Files</dt><dd>' + b.paths.length + ' (' + b.lines + ' lines)</dd><dt>Time limit</dt><dd>' + EM(b.secs) + ' s per command</dd>'
+        + '<dt>Failure</dt><dd><code>' + EM(b.sig ? sigText(b.sig) : "none") + '</code></dd>'
+        + (r ? '<dt>Last run</dt><dd>' + EM(viaLabel(r.via)) + ': exit ' + EM(r.code) + ', ' + sec(r.ms) + ((b.history || []).length ? ', ' + EM(VERDICT[b.history[b.history.length - 1].verdict] || "") : '') + '</dd>' : '')
+        + (b.proven ? '<dt>Proven</dt><dd class="lb-ok">' + EM(proofText(b.proven)) + '</dd>' : '')
+        + (b.card ? '<dt>Core card</dt><dd><code>' + EM(b.card.id) + '</code> · ' + EM(b.card.ok ? "kept" + (b.card.trust ? " (" + b.card.trust + ")" : "") : b.card.queued ? "waiting for Core" : "not kept: " + (b.card.why || "no answer")) + '</dd>' : '')
+        + (b.exported ? '<dt>Exported</dt><dd><code>' + EM(b.exported.path) + '</code><br>' + size(b.exported.bytes) + ' · ' + b.exported.files + ' files · SHA-256 <code>' + EM(b.exported.sha256) + '</code></dd>' : '')
+        + '</dl><p class="rplbl">Change</p><label class="rplbl" for="rpname">Title</label><input id="rpname" maxlength="120" value="' + EM(b.title) + '">'
         + '<div class="rpedit"><label>What should happen <select id="rpeexp"><option value="fail"' + (b.expect !== "pass" ? " selected" : "") + '>It should fail</option><option value="pass"' + (b.expect === "pass" ? " selected" : "") + '>It should work</option></select></label>'
-        + '<label>Seconds per command <input id="rpesecs" class="rpsecs" type="number" inputmode="numeric" min="5" max="3600" step="5" value="' + E(b.secs) + '"></label></div>'
-        + '<div class="tools"><button class="ghost" type="button" data-rp="save" data-id="' + E(b.id) + '">Save changes</button></div>'
+        + '<label>Seconds per command <input id="rpesecs" class="rpsecs" type="number" inputmode="numeric" min="5" max="3600" step="5" value="' + EM(b.secs) + '"></label></div>'
+        + '<div class="tools"><button class="ghost" type="button" data-rp="save" data-id="' + EM(b.id) + '">Save changes</button></div>'
         + '<p class="pmfine">The files, the commands and what was seen stay as captured; a change there is a new problem.</p>';
     } else if (tab === "commands") {
-      h += '<ol class="rpplan">' + b.cmds.map(function (c) { return '<li><code>' + E(c) + '</code></li>'; }).join("") + '</ol><p class="pmfine">In a fresh folder with the problem\'s files; each may take up to ' + E(b.secs) + ' s, the first that fails ends the run.</p>';
+      h += '<ol class="rpplan">' + b.cmds.map(function (c) { return '<li><code>' + EM(c) + '</code></li>'; }).join("") + '</ol><p class="pmfine">In a fresh folder with the problem\'s files; each may take up to ' + EM(b.secs) + ' s, the first that fails ends the run.</p>';
     } else if (tab === "files") {
-      h += '<ul class="rpchecks">' + b.paths.map(function (p) { var s = (b.sha || {})[p] || ""; return '<li class="ok"><b>▤</b><code>' + E(p) + '</code><small title="' + E(s) + '">SHA-256 ' + E(s.slice(0, 16)) + '…</small></li>'; }).join("") + '</ul>'
-        + (P.texts && P.texts.id === b.id ? P.texts.files.map(function (f) { return '<p class="rplbl">' + E(f.path) + '</p><pre class="rpout">' + E(f.text.length > 20000 ? f.text.slice(0, 20000) + "\n… (" + size(f.text.length) + " in all)" : f.text) + '</pre>'; }).join("")
-          : '<div class="tools"><button class="ghost" type="button" data-rp="texts" data-id="' + E(b.id) + '">Show what they hold</button></div>');
+      h += '<ul class="rpchecks">' + b.paths.map(function (p) { var s = (b.sha || {})[p] || ""; return '<li class="ok"><b>▤</b><code>' + EM(p) + '</code><small title="' + EM(s) + '">SHA-256 ' + EM(s.slice(0, 16)) + '…</small></li>'; }).join("") + '</ul>'
+        + (P.texts && P.texts.id === b.id ? P.texts.files.map(function (f) { return '<p class="rplbl">' + EM(f.path) + '</p><pre class="rpout">' + EM(f.text.length > 20000 ? f.text.slice(0, 20000) + "\n… (" + size(f.text.length) + " in all)" : f.text) + '</pre>'; }).join("")
+          : '<div class="tools"><button class="ghost" type="button" data-rp="texts" data-id="' + EM(b.id) + '">Show what they hold</button></div>');
     } else if (tab === "output") {
       var lg = P.full && P.full.id === b.id ? P.full : null;
-      h += r ? '<p class="pmfine">' + E(viaLabel(r.via)) + ' · exit ' + E(r.code) + ' · ' + sec(r.ms) + (r.cut ? ' · the output was longer: this is its end' : '') + '</p><pre class="rpout" id="rpout">' + E(r.out || "(nothing printed)") + '</pre>'
-        + '<div class="tools lbbtns"><button class="ghost" type="button" data-rp="copy">Copy</button>' + (r.log ? '<button class="ghost" type="button" data-rp="fulllog" data-id="' + E(b.id) + '"' + (lg && lg.busy ? " disabled" : "") + '>' + (lg && lg.busy ? "Reading the log…" : "The whole log (" + size(r.log.bytes) + ")") + '</button>' : '') + '</div>' : '<p class="pmfine">No run yet.</p>';
-      if (lg && lg.text != null) h += '<p class="rplbl">~/meridian-repro/' + E(b.id) + '/logs/' + E(lg.name) + ' · ' + size(lg.bytes) + (lg.from ? ' · its last ' + size(lg.bytes - lg.from) : '') + '</p><pre class="rpout rplog">' + E(lg.text) + '</pre>';
-      else if (lg && lg.why) h += '<p class="lb-warn">' + E(lg.why) + '</p>';
+      h += r ? '<p class="pmfine">' + EM(viaLabel(r.via)) + ' · exit ' + EM(r.code) + ' · ' + sec(r.ms) + (r.cut ? ' · the output was longer: this is its end' : '') + '</p><pre class="rpout" id="rpout">' + EM(r.out || "(nothing printed)") + '</pre>'
+        + '<div class="tools lbbtns"><button class="ghost" type="button" data-rp="copy">Copy</button>' + (r.log ? '<button class="ghost" type="button" data-rp="fulllog" data-id="' + EM(b.id) + '"' + (lg && lg.busy ? " disabled" : "") + '>' + (lg && lg.busy ? "Reading the log…" : "The whole log (" + size(r.log.bytes) + ")") + '</button>' : '') + '</div>' : '<p class="pmfine">No run yet.</p>';
+      if (lg && lg.text != null) h += '<p class="rplbl">~/meridian-repro/' + EM(b.id) + '/logs/' + EM(lg.name) + ' · ' + size(lg.bytes) + (lg.from ? ' · its last ' + size(lg.bytes - lg.from) : '') + '</p><pre class="rpout rplog">' + EM(lg.text) + '</pre>';
+      else if (lg && lg.why) h += '<p class="lb-warn">' + EM(lg.why) + '</p>';
     } else if (tab === "env") {
       var e = b.env;
-      h += '<dl class="rpfacts"><dt>Android</dt><dd>' + E(known(e.android)) + '</dd><dt>Device</dt><dd>' + E(known(e.model)) + '</dd><dt>Kernel</dt><dd>' + E(known(e.kernel)) + '</dd><dt>Termux</dt><dd>' + E(known(e.termux)) + '</dd><dt>Packages</dt><dd><code>' + E(known(e.pkgs)) + '</code></dd>'
-        + Object.keys(e.tools || {}).map(function (k) { return '<dt>' + E(k) + '</dt><dd>' + E(e.tools[k] || "not found") + '</dd>'; }).join("")
-        + '</dl>' + (Object.keys(e.env || {}).length ? '<p class="rplbl">Environment (secrets left out)</p><pre class="rpout">' + E(Object.keys(e.env).map(function (k) { return k + "=" + e.env[k]; }).join("\n")) + '</pre>' : '')
+      h += '<dl class="rpfacts"><dt>Android</dt><dd>' + EM(known(e.android)) + '</dd><dt>Device</dt><dd>' + EM(known(e.model)) + '</dd><dt>Kernel</dt><dd>' + EM(known(e.kernel)) + '</dd><dt>Termux</dt><dd>' + EM(known(e.termux)) + '</dd><dt>Packages</dt><dd><code>' + EM(known(e.pkgs)) + '</code></dd>'
+        + Object.keys(e.tools || {}).map(function (k) { return '<dt>' + EM(k) + '</dt><dd>' + EM(e.tools[k] || "not found") + '</dd>'; }).join("")
+        + '</dl>' + (Object.keys(e.env || {}).length ? '<p class="rplbl">Environment (secrets left out)</p><pre class="rpout">' + EM(Object.keys(e.env).map(function (k) { return k + "=" + e.env[k]; }).join("\n")) + '</pre>' : '')
         + (b.checkedAt && b.checkedAt !== e.hash ? '<p class="pmfine">Rechecked since on a changed Termux.</p>' : '');
     } else if (tab === "replays") {
       h += '<ul class="rphistory">' + b.history.slice().reverse().map(function (x) {
-        return '<li><b class="v-' + E(x.verdict) + '">' + E(VERDICT[x.verdict] || x.verdict) + '</b><small>' + E(new Date(x.at).toLocaleString()) + ' · ' + (x.via === "sandbox" ? "Sandbox" : "Termux") + (x.code != null ? ' · exit ' + E(x.code) : '') + (x.ms ? ' · ' + sec(x.ms) : '') + (x.env ? ' · after an update' : '') + '</small></li>';
+        return '<li><b class="v-' + EM(x.verdict) + '">' + EM(VERDICT[x.verdict] || x.verdict) + '</b><small>' + EM(new Date(x.at).toLocaleString()) + ' · ' + (x.via === "sandbox" ? "Sandbox" : "Termux") + (x.code != null ? ' · exit ' + EM(x.code) : '') + (x.ms ? ' · ' + sec(x.ms) : '') + (x.env ? ' · after an update' : '') + '</small></li>';
       }).join("") + '</ul>';
     } else if (tab === "min") {
       var m = b.minimized;
-      h += '<p class="pmfine">' + m.lines + ' of ' + b.lines + ' lines still give the same failure · ' + m.runs + ' runs' + (m.ms ? ' · ' + dur(m.ms) : '') + (m.stopped ? ' · stopped early: the best found is kept' : '') + '</p><pre class="rpout">' + E(m.excerpt) + '</pre>';
+      h += '<p class="pmfine">' + m.lines + ' of ' + b.lines + ' lines still give the same failure · ' + m.runs + ' runs' + (m.ms ? ' · ' + dur(m.ms) : '') + (m.stopped ? ' · stopped early: the best found is kept' : '') + '</p><pre class="rpout">' + EM(m.excerpt) + '</pre>';
     } else if (tab === "cause") {
-      h += '<p class="lb-warn">A hypothesis, not verified</p><p>' + E(b.hypothesis.text) + '</p><p class="pmfine">' + E(b.hypothesis.model || "model") + ' · ' + E(new Date(b.hypothesis.at).toLocaleString()) + ' · read ' + E(b.hypothesis.from || "the output") + '</p>';
+      h += '<p class="lb-warn">A hypothesis, not verified</p><p>' + EM(b.hypothesis.text) + '</p><p class="pmfine">' + EM(b.hypothesis.model || "model") + (b.hypothesis.slot ? ' · slot ' + EM(b.hypothesis.slot) : '') + (b.hypothesis.used ? ' · context: ' + EM(b.hypothesis.used.fixes + " proven fixes, " + b.hypothesis.used.examples + " examples, " + b.hypothesis.used.reasoner + " Reasoner hypotheses") : '') + ' · ' + EM(new Date(b.hypothesis.at).toLocaleString()) + ' · read ' + EM(b.hypothesis.from || "the output") + '</p>';
     } else if (tab === "fix") {
-      h += (b.fixedBy ? '<p class="lb-ok">Fixed by recipe <code>' + E(b.fixedBy) + '</code>: a replay after it no longer failed.</p>' : '')
-        + (b.proven ? '<p class="lb-ok">Proven: it no longer fails in the Sandbox (' + E(new Date(b.proven.at).toLocaleString()) + '). Core keeps its card.</p>' : '<p class="pmfine">Not proven in the Sandbox yet.</p>');
+      h += (b.fixedBy ? '<p class="lb-ok">Fixed by recipe <code>' + EM(b.fixedBy) + '</code>: a replay after it no longer failed.</p>' : '')
+        + (b.proven ? '<p class="lb-ok">' + EM(proofText(b.proven)) + '</p><p class="pmfine">Measured in the Sandbox and in Termux on this phone: Core keeps the card as OBSERVED, not phone-VERIFIED.</p>'
+          : '<p class="pmfine">Not proven yet. The proof: a failure recorded by a finished run, a change since (a recipe or an update), then ' + (W.MeridianRepro && MeridianRepro.limits ? MeridianRepro.limits.proofRuns : 3) + ' Sandbox runs and one Termux run that all pass.</p>');
     }
     return h + '</div></section>';
   }
@@ -272,23 +277,25 @@
     var P = L.rp, X = Rp(), busy = P.busyFor[b.id], m = P.mins[b.id], dt = X.debugTarget ? X.debugTarget(b) : null;
     var dis = busy ? " disabled" : "", canMin = b.status === "failing" && b.lines >= 2;
     var sbWhy = !W.MeridianSandbox ? "The Sandbox is not loaded." : !(b.minimized ? b.minimized.paths : b.paths).length ? "It runs a problem's files; this one has none." : "";
-    var h = '<aside class="rpcol rprail" aria-label="What to do"><b>Work on it</b>' + (busy ? '<p class="lb-warn">' + E(busy) + '</p>' : '')
+    var h = '<aside class="rpcol rprail" aria-label="What to do"><b>Work on it</b>' + (busy ? '<p class="lb-warn">' + EM(busy) + '</p>' : '')
       + '<div class="rpacts">'
-      + '<button class="btn" type="button" data-rp="replay" data-id="' + E(b.id) + '"' + dis + '>Replay</button>'
-      + '<button class="ghost" type="button" data-rp="sandbox" data-id="' + E(b.id) + '"' + (dis || (sbWhy ? " disabled" : "")) + '>Replay in the Sandbox</button>'
-      + (m ? '<button class="ghost danger" type="button" data-rp="stop" data-id="' + E(b.id) + '">Stop shrinking</button>'
-           : '<button class="ghost" type="button" data-rp="min" data-id="' + E(b.id) + '"' + (dis || (canMin ? "" : " disabled")) + '>Smallest case</button>')
-      + '<button class="ghost" type="button" data-rp="explain" data-id="' + E(b.id) + '"' + dis + '>Likely cause</button>'
-      + '<button class="ghost" type="button" data-rp="fix" data-id="' + E(b.id) + '"' + (Rc() ? "" : " disabled") + '>Fix recipe</button>'
-      + (dt ? '<button class="ghost" type="button" data-rp="debug" data-id="' + E(b.id) + '">Debug ' + E(dt.path.split("/").pop()) + (dt.line ? ' at line ' + dt.line : '') + '</button>' : '')
-      + '<button class="ghost" type="button" data-rp="export" data-id="' + E(b.id) + '"' + dis + '>Export</button>'
-      + '<button class="ghost danger" type="button" data-rp="del" data-id="' + E(b.id) + '">' + (P.sure === b.id ? "Tap again to delete" : "Delete") + '</button></div>'
-      + (m ? '<p class="lb-warn rpminp" data-min="' + E(b.id) + '">' + minText(m) + '</p>' : '')
-      + (sbWhy ? '<p class="pmfine">Sandbox: ' + E(sbWhy) + '</p>' : '<p class="pmfine">The Sandbox runs it in a wiped folder with memory, CPU and time limits; it does not cut the network.</p>')
+      + '<button class="btn" type="button" data-rp="replay" data-id="' + EM(b.id) + '"' + dis + '>Replay</button>'
+      + '<button class="ghost" type="button" data-rp="sandbox" data-id="' + EM(b.id) + '"' + (dis || (sbWhy ? " disabled" : "")) + '>Replay in the Sandbox</button>'
+      + (m ? '<button class="ghost danger" type="button" data-rp="stop" data-id="' + EM(b.id) + '">Stop shrinking</button>'
+           : '<button class="ghost" type="button" data-rp="min" data-id="' + EM(b.id) + '"' + (dis || (canMin ? "" : " disabled")) + '>Smallest case</button>')
+      + '<button class="ghost" type="button" data-rp="prove" data-id="' + EM(b.id) + '"' + (dis || (sbWhy ? " disabled" : "")) + '>Prove the fix</button>'
+      + '<button class="ghost" type="button" data-rp="explain" data-id="' + EM(b.id) + '"' + dis + '>Likely cause</button>'
+      + '<button class="ghost" type="button" data-rp="fix" data-id="' + EM(b.id) + '"' + (Rc() ? "" : " disabled") + '>Fix recipe</button>'
+      + (dt ? '<button class="ghost" type="button" data-rp="debug" data-id="' + EM(b.id) + '">Debug ' + EM(dt.path.split("/").pop()) + (dt.line ? ' at line ' + dt.line : '') + '</button>' : '')
+      + '<button class="ghost" type="button" data-rp="export" data-id="' + EM(b.id) + '"' + dis + '>Export</button>'
+      + '<button class="ghost danger" type="button" data-rp="del" data-id="' + EM(b.id) + '">' + (P.sure === b.id ? "Tap again to delete" : "Delete") + '</button></div>'
+      + (m ? '<p class="lb-warn rpminp" data-min="' + EM(b.id) + '">' + minText(m) + '</p>' : '')
+      + (sbWhy ? '<p class="pmfine">Sandbox: ' + EM(sbWhy) + '</p>' : '<p class="pmfine">The Sandbox runs it in a wiped folder with memory, CPU and time limits; it does not cut the network.</p>')
       + (canMin || m ? '' : '<p class="pmfine">The smallest case needs a failure and at least two lines of files.</p>')
-      + (P.sure === b.id ? '<p class="lb-warn">This deletes “' + E(b.title) + '” and its folder ~/meridian-repro/' + E(b.id) + ' (its files, smallest case, logs and manifest). Exports in Downloads stay.</p>' : '');
+      + (P.sure === b.id ? '<p class="lb-warn">This deletes “' + EM(b.title) + '” and its folder ~/meridian-repro/' + EM(b.id) + ' (its files, smallest case, logs and manifest). Exports in Downloads stay.</p>' : '');
     return h + '</aside>';
   }
+  function proofText(pv) { return "Proven (" + (pv.protocol || "one Sandbox pass, before 3.0.13") + "): " + (pv.sandbox ? pv.sandbox + " Sandbox runs and " + pv.termux + " Termux run passed" : "it no longer failed in the Sandbox") + (pv.recipe ? ", recipe " + pv.recipe : "") + " · " + new Date(pv.at).toLocaleString(); }
   function minText(m) { return "Shrinking: " + m.runs + " runs, best " + m.best + " of " + m.of + " lines" + (m.ms ? ", " + dur(m.ms) : "") + (m.stopping ? " · stopping after this run" : ""); }
   function recheckHtml() {
     var P = L.rp, R = P.rc;
@@ -319,7 +326,7 @@
     h += '<div class="rpwb">' + libraryHtml(list, V, P.sel) + (b ? detailHtml(b) + railHtml(b) : '') + '</div>';
     return h + '<pre class="lblog" id="lablog">' + E(P.log.join("\n")) + '</pre></div>';
   }
-  function rsay(t) { L.rp.log.push(t); if (L.rp.log.length > 60) L.rp.log.shift(); var el = $("lablog"); if (el) { el.textContent = L.rp.log.join("\n"); el.scrollTop = el.scrollHeight; } }
+  function rsay(t) { var X = W.MeridianRepro; try { if (X && X.clean) t = X.clean(t); } catch (e) { } L.rp.log.push(t); if (L.rp.log.length > 60) L.rp.log.shift(); var el = $("lablog"); if (el) { el.textContent = L.rp.log.join("\n"); el.scrollTop = el.scrollHeight; } }
   /* a long job on one problem: its buttons wait, the rest of the page does not */
   function work(rid, label, p) {
     var P = L.rp; P.busyFor[rid] = label; repaint();
@@ -408,11 +415,12 @@
     }
     if (a === "stop") { X.stop(rid); if (P.mins[rid]) P.mins[rid].stopping = true; var pe = D.querySelector('#plab [data-min="' + rid + '"]'); if (pe) pe.textContent = minText(P.mins[rid]); return; }
     if (a === "replay") { rsay("Replaying " + title(rid) + " in Termux…"); work(rid, "Replaying…", X.replay(rid).then(function (r) { rsay(r ? "Replay: " + VERDICT[r.verdict] + " (" + sec(r.run.ms) + ")." : "Termux did not answer."); P.tab = "output"; })); return; }
-    if (a === "sandbox") { rsay("Replaying " + title(rid) + " in the Sandbox…"); work(rid, "In the Sandbox…", X.sandbox(rid).then(function (r) { rsay(!r ? "No such problem." : r.ok ? "Sandbox: " + VERDICT[r.verdict] + (r.bundle.proven && (r.verdict === "gone" || r.verdict === "passes") ? ": proven." : ".") : r.why); if (r && r.ok) P.tab = "output"; })); return; }
+    if (a === "sandbox") { rsay("Replaying " + title(rid) + " in the Sandbox…"); work(rid, "In the Sandbox…", X.sandbox(rid).then(function (r) { rsay(!r ? "No such problem." : r.ok ? "Sandbox: " + VERDICT[r.verdict] + (r.verdict === "gone" || r.verdict === "passes" ? " (one run is not a proof: Prove the fix runs the whole protocol)." : ".") : r.why); if (r && r.ok) P.tab = "output"; })); return; }
+    if (a === "prove") { rsay("Proving " + title(rid) + "…"); work(rid, "Proving…", X.prove(rid, function (s) { rsay("Proof: run " + s.done + " of " + s.of + " (" + (s.via === "sandbox" ? "Sandbox" : "Termux") + "): " + s.state + "."); }).then(function (r) { rsay(!r ? "No such problem." : r.proven ? "Proven: every run passed. Core keeps the card as OBSERVED." : r.why); if (r && r.proven) P.tab = "fix"; })); return; }
     if (a === "min") {
       P.mins[rid] = { runs: 0, best: 0, of: 0, ms: 0 }; repaint();
       X.minimize(rid, function (p) { var m = P.mins[rid]; if (!m) return; m.runs = p.runs; m.best = p.best; m.of = p.of; m.ms = p.ms; var el = D.querySelector('#plab [data-min="' + rid + '"]'); if (el) el.textContent = minText(m); })
-        .then(function (m) { delete P.mins[rid]; rsay(m ? "Smallest case of " + title(rid) + ": " + m.lines + " of " + m.of + " lines, " + m.runs + " runs" + (m.stopped ? " (stopped: the best found is kept)" : "") + "." : "It is already being shrunk, or could not be."); if (m && P.sel === rid) P.tab = "min"; repaint(); },
+        .then(function (m) { delete P.mins[rid]; if (m && m.refused) { rsay(m.why); repaint(); return; } rsay(m ? "Smallest case of " + title(rid) + ": " + m.lines + " of " + m.of + " lines, " + m.runs + " runs" + (m.stopped ? " (stopped: the best found is kept)" : "") + (m.unresolved ? " " + m.unresolved + " tries did not finish and count as unknown." : "") + (m.why ? " " + m.why : "") + "." : "It is already being shrunk, or could not be."); if (m && P.sel === rid) P.tab = "min"; repaint(); },
               function (e) { delete P.mins[rid]; rsay("Shrinking stopped: " + (e && e.message || e)); repaint(); });
       return;
     }
@@ -432,7 +440,7 @@
     }
     if (a === "export") {
       rsay("Exporting " + title(rid) + "…");
-      work(rid, "Exporting…", X.export(rid).then(function (r) { rsay(r.ok ? "Exported to " + r.path + ": " + size(r.bytes) + ", " + r.files + " files, archive tested, manifest in it, SHA-256 " + r.sha256 + "." : "Not exported: " + r.why + "."); }));
+      work(rid, "Exporting…", X.export(rid).then(function (r) { rsay(r.ok ? "Exported to " + r.path + ": " + size(r.bytes) + ", " + r.files + " files, archive tested, manifest in it, SHA-256 " + r.sha256 + "." + (r.warn ? " Careful: " + r.warn + "." : "") : "Not exported: " + r.why + "."); }));
       return;
     }
     if (a === "del") { var tt = title(rid); X.remove(rid).then(function () { rsay(tt + " deleted."); if (P.sel === rid) P.sel = null; repaint(); }); }
