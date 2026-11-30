@@ -326,7 +326,25 @@ public final class Maintenance {
      * something (Termux's setup again, setup continues) is UNRESOLVED until a later look, never "repaired". Core's own
      * call is checked against the policy here as well as in auto(): outside it, BLOCKED.
      */
+    /** 3.0.1.4: repairs running now (id -> {since, step}), so the page shows progress and a second tap starts nothing twice */
+    static final java.util.concurrent.ConcurrentHashMap<String, JSONObject> BUSY = new java.util.concurrent.ConcurrentHashMap<>();
+    static void progress(String id, String step) {
+        JSONObject b = BUSY.get(id); if (b == null || step == null || step.isEmpty()) return;
+        try { b.put("step", step); } catch (org.json.JSONException ignored) { }
+    }
+
     public static JSONObject repair(Context c, String id, String by) {
+        JSONObject busy = new JSONObject();
+        try { busy.put("since", System.currentTimeMillis()).put("by", by).put("step", "starting"); } catch (org.json.JSONException ignored) { }
+        if (BUSY.putIfAbsent(id, busy) != null) {
+            JSONObject r = new JSONObject();
+            try { r.put("ok", false).put("busy", true).put("why", "this repair is already running"); } catch (org.json.JSONException ignored) { }
+            return r;
+        }
+        try { return repairOnce(c, id, by); } finally { BUSY.remove(id); publish(c); }
+    }
+
+    private static JSONObject repairOnce(Context c, String id, String by) {
         JSONObject r = new JSONObject();
         String req = "m-" + Long.toString(System.currentTimeMillis(), 36);
         boolean byCore = "core".equals(by);
@@ -338,6 +356,7 @@ public final class Maintenance {
                 return r.put("ok", false).put("outcome", o.name()).put("why", "Core may not repair this by itself now");
             }
             String note;
+            boolean searchLoading = false;
             boolean fromErr = id.startsWith("err:");
             if (fromErr) {
                 /* an error from the catalogue: its rule's repair; afterwards the errors seen so far count as handled */
@@ -357,14 +376,19 @@ public final class Maintenance {
             else if ("storage".equals(id) || "care".equals(id)) { Caretaker.run(c, false, true); note = "upkeep ran"; }
             else if ("recovery".equals(id) || "degraded".equals(id) || "deepcheck".equals(id)) { JSONObject h = Health.deepCheck(c); note = "deep check: " + h.optString("state"); }
             else if (id.startsWith("setup:")) note = setupResult(c, id.substring(6));
-            else if ("search".equals(id)) { String w = startSearch(c); prefs(c).edit().putString("searchWhy", w == null ? "" : w).apply(); note = w == null ? "search answers again" : w; }
+            else if ("search".equals(id)) {
+                String w = startSearch(c);
+                prefs(c).edit().putString("searchWhy", w == null ? "" : w).apply();
+                note = w == null ? "search answers again (a real search came back)" : w;
+                if (w != null && w.startsWith(STILL_LOADING)) searchLoading = true;
+            }
             else if ("crash".equals(id)) { seeCrashes(c); note = "marked as seen"; }
             else return r.put("ok", false).put("why", "Core has no repair for this; see where to tap");
             Boolean still = Boolean.FALSE;
             /* setup repairs report what setup itself says after it ran (setupResult waits for it), never "worked" on starting */
             if (id.startsWith("setup:")) still = !note.startsWith("done");
             /* these only start work that runs on; nothing has rechecked it yet: UNRESOLVED (the next look decides) */
-            else if ("termuxagain".equals(id) || "setup".equals(id)) still = null;
+            else if ("termuxagain".equals(id) || "setup".equals(id) || searchLoading) still = null;
             else for (Finding f : look(c)) if (f.id.equals(id)) still = Boolean.TRUE;
             Recovery.Outcome o = Recovery.of(true, false, false, true, still);
             boolean ok = o == Recovery.Outcome.PASS;
@@ -426,11 +450,19 @@ public final class Maintenance {
                 JSONObject j = f.json();
                 String last = prefs(c).getString("last:" + f.id, null); if (last != null) j.put("last", new JSONObject(last));
                 int t = tries(c, f.id);
+                JSONObject b = BUSY.get(f.id); if (b != null) j.put("busy", new JSONObject(b.toString()));
                 j.put("triesToday", t).put("autoNow", autoAllowed(m, sus, f.auto && f.fix != null, t));
                 if (System.currentTimeMillis() - prefs(c).getLong("left:" + f.id, 0) < DAY) { left.put(j); continue; }
                 if (f.level >= 2) need++; else worth++;
                 items.put(j);
             }
+            JSONObject busy = new JSONObject();
+            for (java.util.Map.Entry<String, JSONObject> e : BUSY.entrySet()) busy.put(e.getKey(), new JSONObject(e.getValue().toString()));
+            /* the last repair of each problem, also once it is gone from the list: the page shows its outcome */
+            JSONObject lastAll = new JSONObject();
+            for (java.util.Map.Entry<String, ?> e : prefs(c).getAll().entrySet())
+                if (e.getKey().startsWith("last:") && e.getValue() instanceof String) try { lastAll.put(e.getKey().substring(5), new JSONObject((String) e.getValue())); } catch (Exception ignored) { }
+            o.put("busy", busy).put("last", lastAll);
             o.put("ok", true).put("mode", m).put("suspended", sus).put("summary", summary(need, worth)).put("needYou", need).put("worthALook", worth)
                 .put("items", items).put("left", left).put("at", System.currentTimeMillis());
         } catch (Throwable t) { try { o.put("ok", false).put("why", String.valueOf(t.getMessage())); } catch (Throwable ignored) { } }
@@ -480,6 +512,7 @@ public final class Maintenance {
             try { c.getPackageManager().getPackageInfo("com.termux", 0); } catch (Throwable notThere) { return; }
             if (c.checkSelfPermission("com.termux.permission.RUN_COMMAND") != android.content.pm.PackageManager.PERMISSION_GRANTED) return;
             if (up(8085) && up(8086)) { if (!p.getString("searchWhy", "").isEmpty()) { p.edit().putString("searchWhy", "").apply(); publish(c); } return; }
+            if (BUSY.containsKey("search")) return;
             String why = startSearch(c);
             p.edit().putString("searchWhy", why == null ? "" : why).apply();
             if (why != null) ledger(c, "maint.search", "core", "search by meaning", "not started", why);
@@ -487,29 +520,60 @@ public final class Maintenance {
         } catch (Throwable ignored) { }
     }
 
-    /** the same start the setup script uses, then wait until both answer (a minute at most). null: it answers; else why not */
+    static final String STILL_LOADING = "still loading";
+    private static final long SEARCH_WAIT_MS = 240_000;
+
+    /**
+     * 3.0.1.4: start search by meaning with Core's own starter (asset termux/search-up.sh = knowledge/pack/scripts/search-up.sh),
+     * not the scripts an older setup left in Termux. It starts both servers detached and says READY only when an embedding
+     * really comes back; before, the job's last line was an echo, so a start that never answered still ended "exit 0".
+     * Progress goes to the page while it runs. null: it answers; else why not, in plain words.
+     */
     private static String startSearch(Context c) throws InterruptedException {
         String id = "maint-search-" + System.currentTimeMillis();
-        String script = "M=\"$HOME/.meridian\"; mkdir -p \"$M/logs\"\n"
-            + "[ -x \"$M/bin/meridian-embedding\" ] || { echo 'FAILED search is not installed (Meridian setup puts it there)'; exit 1; }\n"
-            + "\"$M/bin/meridian-embedding\" start >\"$M/logs/repair-search.log\" 2>&1 &\n"
-            + "for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8085/health >/dev/null 2>&1 && curl -fsS http://127.0.0.1:8086/health >/dev/null 2>&1 && { echo REPAIR_OK; exit 0; }; sleep 1; done\n"
-            /* what the start script itself said (LOW_RAM, ERROR model missing, ...), so Health can say it */
-            + "echo \"FAILED $(grep -hE 'LOW_RAM|ERROR' \"$M/logs/repair-search.log\" 2>/dev/null | tail -1)\"\n";
+        String script;
+        try (java.io.InputStream in = c.getAssets().open("termux/search-up.sh")) {
+            java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream(); byte[] buf = new byte[8192]; int n;
+            while ((n = in.read(buf)) > 0) b.write(buf, 0, n);
+            script = b.toString("UTF-8");
+        } catch (java.io.IOException e) { return "Core's search starter is missing from this build (" + e.getMessage() + ")."; }
+        progress("search", "asking Termux to start it");
         c.startForegroundService(new Intent("com.meridian.core.WORK").setClassName(c.getPackageName(), "com.meridian.core.work.WorkService")
             .putExtra("kind", "termux").putExtra("app", "core").putExtra("id", id).putExtra("script", script).putExtra("stream", true));
         long t0 = System.currentTimeMillis();
-        while (System.currentTimeMillis() - t0 < 90_000) {
+        while (System.currentTimeMillis() - t0 < SEARCH_WAIT_MS) {
             Thread.sleep(1500);
             String d = FamilyDataProvider.portData(c, "tlm.work.core", id);
-            if (d == null) continue;
+            if (d == null) { if (System.currentTimeMillis() - t0 > 30_000) progress("search", "waiting for Termux to take the job"); continue; }
             try {
-                JSONObject j = new JSONObject(d); if ("running".equals(j.optString("state"))) continue;
-                String text = j.optString("text"); if (text.contains("REPAIR_OK")) return null;
-                return plainWhy(text + "\n" + j.optString("err"));
-            } catch (Throwable ignored) { }
+                JSONObject j = new JSONObject(d);
+                String text = j.optString("text");
+                String step = stepOf(text); if (step != null) progress("search", step + " · " + (System.currentTimeMillis() - t0) / 1000 + " s");
+                if ("running".equals(j.optString("state"))) continue;
+                String v = searchVerdict(text, j.optInt("code", -1), j.optString("err"));
+                return v == null && !(up(8085) && up(8086)) ? "Termux said READY, but Core cannot reach it on 8085 and 8086." : v;
+            } catch (org.json.JSONException ignored) { }
         }
-        return up(8085) && up(8086) ? null : "it did not answer within a minute and a half.";
+        return up(8085) && up(8086) ? null : "Termux gave no answer in 4 minutes: open Termux once (so Android lets it run), then Repair again.";
+    }
+
+    /** the starter's last STEP / WAIT / OK line, for the page (null: nothing yet) */
+    static String stepOf(String text) {
+        String step = null;
+        for (String l : String.valueOf(text).split("\n")) {
+            l = l.trim();
+            if (l.startsWith("STEP ")) step = l.replaceFirst("^STEP \\d+/\\d+ ", "");
+            else if (l.startsWith("OK ")) step = l.substring(3);
+            else if (l.startsWith("WAIT ") && step != null && !step.contains("loading")) step = step + " (loading the model)";
+        }
+        return step;
+    }
+
+    /** what the starter's output means: null = READY (exit 0); else the reason in plain words */
+    static String searchVerdict(String text, int code, String err) {
+        String t = String.valueOf(text);
+        if (code == 0 && java.util.regex.Pattern.compile("(?m)^READY ").matcher(t).find()) return null;
+        return plainWhy(t + "\n" + (err == null ? "" : err));
     }
 
     /** Termux's answer in plain words */
@@ -519,7 +583,20 @@ public final class Maintenance {
         if (out.contains("embedding model missing")) return "the 0.6B model is not in ~/models (Meridian setup brings it).";
         if (out.contains("search is not installed") || out.contains("llama-server not found")) return "its tools are not installed in Termux (Meridian setup installs them).";
         if (out.contains("is occupied")) return "another program uses port 8085.";
-        String last = MaintRules.gist(out.replace("FAILED", "").trim());
+        m = java.util.regex.Pattern.compile("(?m)^UNRESOLVED still loading after (\\d+) s").matcher(out);
+        if (m.find()) return STILL_LOADING + " after " + m.group(1) + " s: the model may answer a little later (Core looks again by itself).";
+        if (java.util.regex.Pattern.compile("(?m)^KILLED ").matcher(out).find())
+            return "Android stopped the search server while it was starting (nothing in its log). Turn on Developer options › Disable child process restrictions, then tap Repair again.";
+        m = java.util.regex.Pattern.compile("(?m)^FAILED (.+)$").matcher(out);
+        String failed = null; while (m.find()) failed = m.group(1).trim();
+        if (failed != null && !failed.isEmpty()) { String g = MaintRules.gist(failed); return (g.isEmpty() ? failed : g) + "."; }
+        /* only the job's own "exit N": the job ended without saying anything (never shown as Termux's answer) */
+        String rest = out.replaceAll("(?m)^\\s*(FAILED\\s*)?$", "").replaceAll("(?m)^exit -?\\d+\\s*$", "").trim();
+        if (rest.isEmpty()) {
+            java.util.regex.Matcher x = java.util.regex.Pattern.compile("(?m)^exit (-?\\d+)").matcher(out);
+            return "Termux ended the job without a result" + (x.find() ? " (exit " + x.group(1) + ")" : "") + ": the server did not answer.";
+        }
+        String last = MaintRules.gist(rest.replace("FAILED", "").trim());
         return last.isEmpty() ? "it did not answer." : last + ".";
     }
 

@@ -10,9 +10,10 @@ cp "$REPO/knowledge/pack/scripts/start-vector-search-server.sh" "$BIN/start-vect
 cp "$REPO/knowledge/pack/scripts/stop-vector-search-server.sh" "$BIN/stop-vector-search-server.sh.new"
 cp "$REPO/knowledge/pack/vector-search-server.py" "$BIN/vector-search-server.py.new"
 cp "$REPO/knowledge/pack/build_vectors.py" "$BIN/build_vectors.py.new"
-chmod 700 "$BIN/embedding-server.sh.new" "$BIN/stop-embedding-server.sh.new" "$BIN/start-vector-search-server.sh.new" "$BIN/stop-vector-search-server.sh.new" "$BIN/vector-search-server.py.new" "$BIN/build_vectors.py.new"
+cp "$REPO/knowledge/pack/scripts/search-up.sh" "$BIN/search-up.sh.new"
+chmod 700 "$BIN/embedding-server.sh.new" "$BIN/stop-embedding-server.sh.new" "$BIN/start-vector-search-server.sh.new" "$BIN/stop-vector-search-server.sh.new" "$BIN/vector-search-server.py.new" "$BIN/build_vectors.py.new" "$BIN/search-up.sh.new"
 # Keep a backup of an existing installer-managed script; never overwrite silently.
-for name in embedding-server.sh stop-embedding-server.sh start-vector-search-server.sh stop-vector-search-server.sh vector-search-server.py build_vectors.py; do
+for name in embedding-server.sh stop-embedding-server.sh start-vector-search-server.sh stop-vector-search-server.sh vector-search-server.py build_vectors.py search-up.sh; do
   if [ -e "$BIN/$name" ]; then
     if cmp -s "$BIN/$name" "$BIN/$name.new"; then rm -f "$BIN/$name.new"; continue; fi
     backup="$BIN/$name.backup.$(date +%Y%m%d-%H%M%S)"
@@ -30,7 +31,7 @@ export MERIDIAN_REPO="$REPO"
 PACK="$REPO/knowledge/pack/build_vectors.py"
 PORT=8085
 case "${1:-status}" in
-  start) "$BIN/embedding-server.sh"; exec "$BIN/start-vector-search-server.sh" ;;
+  start) exec bash "$BIN/search-up.sh" ;;
   stop) "$BIN/stop-vector-search-server.sh" || true; exec "$BIN/stop-embedding-server.sh" ;;
   build)
     if ! curl -fsS "http://127.0.0.1:$PORT/health" >/dev/null 2>&1; then echo "ERROR embedding server is not healthy; run meridian-embedding start"; exit 2; fi

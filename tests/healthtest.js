@@ -9,18 +9,18 @@ let fails = 0;
 const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x && !c ? "  | " + String(x).slice(0, 220) : "")); if (!c) fails++; };
 
 function fake() {
-  const M = window.__M = { calls: [], mode: "read", items: [
+  const M = window.__M = { calls: [], mode: "read", last: {}, items: [
     { id: "search", level: 2, title: "Search by meaning is not running.", why: "Finding cards by what they mean does not work.", fix: "Start it again in Termux and wait until it answers", auto: true, where: null, triesToday: 0 },
     { id: "err:termuxperm", level: 2, title: "Core was not allowed to run a Termux command.", why: "Seen in Chat · termux: RUN_COMMAND", fix: null, auto: false, where: "Settings › Termux › Connect Termux (once)", triesToday: 0 },
     { id: "err:?ab12", level: 1, title: "An error Core does not know yet.", why: "Seen in Parallel · log: TypeError x", fix: null, auto: false, where: "Leave it, or copy the text from the Flight recorder", triesToday: 0 }], left: [] };
   const st = () => { const need = M.items.filter(x => x.level >= 2).length, look = M.items.length - need;
     M.items.forEach(x => x.autoNow = M.mode === "write" && x.auto && !!x.fix && x.triesToday < 3);
-    return JSON.stringify({ ok: true, mode: M.mode, suspended: false, needYou: need, worthALook: look, items: M.items, left: M.left,
+    return JSON.stringify({ ok: true, mode: M.mode, suspended: false, needYou: need, worthALook: look, items: M.items, left: M.left, busy: {}, last: M.last,
       summary: need === 0 && look === 0 ? "All good. Nothing needs you." : need === 0 ? "All works. " + look + " things are worth a look." : need === 1 ? "One thing needs you." : need + " things need you." }); };
   const data = { maint: (op, j) => { const a = JSON.parse(j || "{}"); M.calls.push(op + " " + j);
       if (op === "mode") M.mode = a.mode;
       if (op === "leave") { const i = M.items.findIndex(x => x.id === a.id); if (i >= 0) M.left.push(M.items.splice(i, 1)[0]); }
-      if (op === "repair") { const i = M.items.findIndex(x => x.id === a.id); if (i >= 0) M.items.splice(i, 1); return '{"ok":true,"started":true}'; }
+      if (op === "repair") { const i = M.items.findIndex(x => x.id === a.id); if (i >= 0) M.items.splice(i, 1); M.last[a.id] = { at: Date.now(), by: "owner", ok: true, outcome: "PASS", note: "search answers again (a real search came back)" }; return '{"ok":true,"started":true}'; }
       return st(); } };
   window.MeridianData = new Proxy(data, { get: (t, k) => k in t ? t[k] : () => "" });
 }
@@ -46,7 +46,8 @@ function fake() {
   ok(/Core does it by itself/.test(await box()), "in Read-write a safe repair says Core will do it by itself", await box());
   ok(await p.evaluate(() => JSON.parse(localStorage.getItem("m-prefs") || "{}").null === undefined), "the mode switch does not touch the look settings");
   await p.click('[data-mrepair="search"]'); await p.waitForTimeout(2300);
-  ok(await p.evaluate(() => __M.calls.some(c => /^repair .*"search"/.test(c))) && !/Search by meaning/.test(await box()), "Repair runs it, and the row goes once it is fixed");
+  ok(await p.evaluate(() => __M.calls.some(c => /^repair .*"search"/.test(c)) && !document.querySelector('[data-mrepair="search"]')), "Repair runs it, and the row goes once it is fixed");
+  ok(/PASS · Search by meaning is not running\. — worked: search answers again/.test(await box()), "and its outcome stays on top: PASS with what Core saw", await box());
   await p.click('[data-mleave="err:?ab12"]'); await p.waitForTimeout(300);
   ok(/Left as they are for today: An error Core does not know yet/.test(await box()), "Leave it: kept aside for today, still visible", await box());
   ok(/One thing needs you/.test(await line()), "the line follows", await line());

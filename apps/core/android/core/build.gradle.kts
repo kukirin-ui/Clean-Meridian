@@ -41,6 +41,8 @@ val termuxBundle by tasks.registering(Tar::class) {
 }
 val termuxSetup by tasks.registering(Copy::class) {
     from("../../../../tools/termux") { include("meridian-setup.sh", "models.json") }
+    // 3.0.1.4: the search starter Core runs itself for Health › Repair (independent of what an older setup installed)
+    from("../../../../knowledge/pack/scripts") { include("search-up.sh") }
     into(layout.buildDirectory.dir("generated/assets/termux/termux"))
 }
 

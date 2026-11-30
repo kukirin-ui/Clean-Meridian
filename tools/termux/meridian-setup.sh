@@ -50,9 +50,8 @@ step 3 "The embedding model (Qwen3-Embedding 0.6B): Meridian's search by meaning
 files embedding | while read -r n u s z; do fetch "$n" "$u" "$s" "$z" "$MODELS/$n" || exit 1; done || fail "the embedding model did not come down (it continues next time)"
 
 step 4 "Search by meaning: starting it"
-"$M/bin/meridian-embedding" start >"$M/logs/setup-search-start.log" 2>&1 &
-up=0; for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8085/health >/dev/null 2>&1 && curl -fsS http://127.0.0.1:8086/health >/dev/null 2>&1 && { up=1; break; }; sleep 1; done
-[ $up = 1 ] || fail "search did not start (see ~/.meridian/logs/embedding-server.log and setup-search-start.log)"
+# 3.0.1.4: the one starter (search-up.sh): detached servers, ready only when an embedding really comes back, a reason when not
+bash "$M/bin/search-up.sh" >"$M/logs/setup-search-start.log" 2>&1 || fail "search did not start: $(grep -aE '^(FAILED|KILLED|UNRESOLVED|LOW_RAM)' "$M/logs/setup-search-start.log" | tail -n 1) (see ~/.meridian/logs/embedding-server.log)"
 echo "OK search started"
 
 step 5 "Search by meaning: reading every card once (it continues where it stopped)"

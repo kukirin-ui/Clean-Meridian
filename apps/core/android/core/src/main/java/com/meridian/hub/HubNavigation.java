@@ -66,12 +66,20 @@ public final class HubNavigation extends WebViewClient {
         /* evidence: each renderer loss and what Core did is a Trust Ledger record (off the UI thread). A recreate is
            UNRESOLVED until the new page loads; Safe Mode is BLOCKED (automatic recovery stopped, the owner decides). */
         final android.content.Context app = activity.getApplicationContext();
+        /* 3.0.1.4: the phone's free memory at that moment, so a kill can be tied to memory (or not) from the ledger */
+        String memNow = "";
+        try {
+            android.app.ActivityManager am = (android.app.ActivityManager) app.getSystemService(android.content.Context.ACTIVITY_SERVICE);
+            android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo(); am.getMemoryInfo(mi);
+            memNow = "; free memory " + (mi.availMem >> 20) + " of " + (mi.totalMem >> 20) + " MB" + (mi.lowMemory ? " (Android: low)" : "");
+        } catch (Throwable ignored) { }
+        final String mem = memNow;
         new Thread(new Runnable() { public void run() {
             try {
                 com.meridian.core.mind.Mind.coreRecord(app, "recovery.renderer", "Core page renderer",
                     autoRecover ? "UNRESOLVED" : "BLOCKED",
                     (crashed ? "renderer crashed" : "renderer killed by the system") + "; failure " + count + " in "
-                        + (RECOVERY_WINDOW_MS / 1000) + " s; " + (autoRecover ? "fresh Activity " + count + "/" + MAX_AUTOMATIC_RECOVERIES : "Safe Mode, automatic recovery stopped"));
+                        + (RECOVERY_WINDOW_MS / 1000) + " s; " + (autoRecover ? "fresh Activity " + count + "/" + MAX_AUTOMATIC_RECOVERIES : "Safe Mode, automatic recovery stopped") + mem);
             } catch (Exception e) { android.util.Log.w("MeridianRecovery", "renderer recovery not recorded", e); }
         } }, "renderer-ledger").start();
         activity.runOnUiThread(new Runnable() {
