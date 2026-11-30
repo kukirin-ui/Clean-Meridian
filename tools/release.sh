@@ -198,7 +198,7 @@ trap 'rm -rf "$STAGE"; rm -f "$SITE_HTML"' EXIT
 DEPLOYED=no
 n=0
 while [ "$n" -lt 36 ]; do
-  if curl -fsSL "$SITE_URL/whatsnew.html?release=$VNAME" -o "$SITE_HTML" 2>/dev/null && grep -q "$VNAME" "$SITE_HTML"; then DEPLOYED=yes; break; fi
+  if curl -fsSL "$SITE_URL/whatsnew.html?release=$VNAME" -o "$SITE_HTML" 2>/dev/null && grep -qF "$VNAME" "$SITE_HTML"; then DEPLOYED=yes; break; fi
   n=$((n+1)); sleep 5
 done
 [ "$DEPLOYED" = yes ] || { echo "Release published and website source committed, but live Pages deployment did not show $VNAME within 3 minutes. Check Actions in $SITE_REPO." >&2; exit 1; }

@@ -43,6 +43,9 @@ def ver(t): return re.sub(r"-beta$", "", t[1:] if t.startswith("v") else t)
 rels = [{"tag": r["tag_name"], "version": ver(r["tag_name"]), "date": r.get("published_at") or "", "body": r.get("body") or ""}
         for r in json.load(open(src, encoding="utf-8")) if r.get("tag_name", "").startswith("v") and not r.get("draft")]
 rels = [r for r in rels if r["tag"] != tag]
+# newest published first: GitHub lists releases by their tag commit's date, so 3.0.1.4 (tagged on an older commit) came
+# after 3.0.10 and fell off the page
+rels.sort(key=lambda r: r["date"], reverse=True)
 rels.insert(0, {"tag": tag, "version": version, "date": datetime.now(timezone.utc).strftime("%Y-%m-%d"), "body": open(notes, encoding="utf-8").read()})
 for r in rels:
     f = os.path.join(hdir, r["version"] + ".md")
