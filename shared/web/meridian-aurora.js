@@ -125,13 +125,12 @@
     + "box-shadow:0 0 0 3px rgba(232,190,110,.14),0 0 18px rgba(160,100,255,.55),0 10px 24px -8px rgba(0,0,0,.6);color:#fff3d6;font:600 18px/1 system-ui,sans-serif;"
     + "display:grid;place-items:center;touch-action:manipulation;translate:0 var(--mau-lift,0px);transition:transform .2s ease,box-shadow .2s ease,translate .32s cubic-bezier(.2,.8,.2,1)}"
     + "#mau-btn:active{transform:scale(.92)}#mau-btn.on,#mau-btn.wait{box-shadow:0 0 0 3px rgba(232,190,110,.42),0 0 26px rgba(185,120,255,.85),0 10px 24px -8px rgba(0,0,0,.6)}"
-    + "#mau{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:2147482600;max-width:440px;margin:0 auto;display:flex;flex-direction:column;gap:8px;"
+    + "#mau{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:2147482600;max-width:440px;margin:0 auto;display:flex;flex-direction:column;box-sizing:border-box;overflow:hidden;border-radius:18px;"
+    + "background:linear-gradient(180deg,rgba(20,24,46,.95),rgba(9,12,26,.95));border:1px solid rgba(232,190,110,.42);box-shadow:0 0 0 1px rgba(160,100,255,.14) inset,0 0 20px rgba(160,100,255,.2),0 14px 34px rgba(0,0,0,.5);"
     + "color:#eef2f7;font:15px/1.45 system-ui,sans-serif;opacity:0;visibility:hidden;transform:translate(var(--mau-x,0px),calc(var(--mau-y,0px) + 8px));pointer-events:none;transition:opacity .18s ease-out,transform .18s ease-out,visibility 0s linear .18s}"
     + "#mau.on{opacity:1;visibility:visible;transform:translate(var(--mau-x,0px),var(--mau-y,0px));pointer-events:auto;transition:opacity .18s ease-out,transform .18s ease-out,visibility 0s}#mau.on.away{opacity:0;visibility:hidden;pointer-events:none}"
     + "#mau.still,#mau.still.on,#mau-btn.still,#mau.on.drag{transition:none}"
-    + "#mau .mau-card,#mau .mau-card *,#mau .mau-in,#mau .mau-in *{touch-action:none}#mau .mau-card,#mau .mau-in{cursor:grab}#mau .mau-card{user-select:none;-webkit-user-select:none}#mau button,#mau input{cursor:auto}"
-    + "#mau .mau-card,#mau .mau-in{border-radius:18px;background:linear-gradient(180deg,rgba(20,24,46,.94),rgba(9,12,26,.94));border:1px solid rgba(232,190,110,.42);"
-    + "box-shadow:0 0 0 1px rgba(160,100,255,.14) inset,0 0 20px rgba(160,100,255,.2),0 14px 34px rgba(0,0,0,.5)}"
+    + "#mau,#mau *{touch-action:none}#mau{cursor:grab}#mau .mau-card{user-select:none;-webkit-user-select:none}#mau button,#mau input{cursor:auto}"
     + "#mau .mau-card{box-sizing:border-box;padding:12px 14px 10px;max-height:40vh;display:flex;flex-direction:column;overflow:hidden}#mau .mau-s{overflow:auto;min-height:0;overscroll-behavior:contain}"
     + "#mau .mau-h{display:flex;align-items:center;gap:10px;margin-bottom:4px}#mau .mau-h b{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#e8be6e;flex:1}"
     + "#mau .mau-av{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#b57bff 42%,#4a2c8f 85%);box-shadow:0 0 0 1px rgba(232,190,110,.6),0 0 12px rgba(181,123,255,.6)}"
@@ -140,12 +139,12 @@
     + "#mau .mau-t{white-space:pre-wrap;margin:2px 0 8px}#mau .mau-t small{display:block;opacity:.6;font-size:12px;margin-top:6px}"
     + "#mau .mau-c{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:4px}#mau .mau-c:empty{margin:0}#mau .mau-c button{min-height:34px;padding:0 14px;border-radius:999px;border:1px solid rgba(181,123,255,.5);"
     + "background:rgba(181,123,255,.12);color:#f1e6ff;font:inherit;font-size:14px}#mau .mau-c button.go{background:linear-gradient(135deg,#b57bff,#6a46e0);border-color:rgba(232,190,110,.6);color:#fff;font-weight:600}"
-    + "#mau .mau-in{display:flex;gap:6px;padding:5px}#mau .mau-in input{flex:1;min-width:0;min-height:38px;border:0;border-radius:14px;background:rgba(0,0,0,.3);color:#eef2f7;font:inherit;padding:0 12px}"
+    + "#mau .mau-in{display:flex;gap:6px;padding:6px;border-top:1px solid rgba(232,190,110,.2)}#mau .mau-in input{flex:1;min-width:0;min-height:38px;border:0;border-radius:14px;background:rgba(0,0,0,.3);color:#eef2f7;font:inherit;padding:0 12px}"
     + "#mau .mau-in button{min-width:38px;min-height:38px;border-radius:50%;border:1px solid rgba(232,190,110,.35);background:rgba(181,123,255,.14);color:#f3e3c0;font:inherit}"
     + "#mau.small .mau-in{visibility:hidden;height:0;padding:0;border:0;overflow:hidden}#mau.small .mau-card{padding:9px 12px 7px}#mau.top{bottom:auto;top:calc(12px + env(safe-area-inset-top))}"
     + "#mau-ring{position:fixed;z-index:2147482550;pointer-events:none;border-radius:14px;box-shadow:0 0 0 3px #c77dff,0 0 0 9999px rgba(4,5,12,.42),0 0 24px 6px rgba(199,125,255,.55);transition:all .25s ease}"
     + "#mau-ring.pulse{animation:maur 1.6s ease-in-out infinite}@keyframes maur{50%{box-shadow:0 0 0 5px #c77dff,0 0 0 9999px rgba(4,5,12,.42),0 0 34px 10px rgba(199,125,255,.75)}}"
-    + "html[data-theme=light] #mau .mau-card,html[data-theme=light] #mau .mau-in{background:linear-gradient(180deg,rgba(250,247,255,.97),rgba(240,242,250,.97));color:#161a26}html[data-theme=light] #mau .mau-in input{background:#fff;color:#161a26}";
+    + "html[data-theme=light] #mau{background:linear-gradient(180deg,rgba(250,247,255,.97),rgba(240,242,250,.97));color:#161a26}html[data-theme=light] #mau .mau-in input{background:#fff;color:#161a26}";
   function style() { if (D.getElementById("mau-css")) return; var s = D.createElement("style"); s.id = "mau-css"; s.textContent = CSS; D.head.appendChild(s); }
   function put(e, k, v) { if (e && e.style[k] !== v) e.style[k] = v; }
   /* her button: a tap opens her, or brings her back as she was; with her card open it closes her */
@@ -165,40 +164,49 @@
       + '<div class="mau-in"><input type="text" placeholder="Talk to me…" aria-label="Talk to Aurora" enterkeyhint="send"><button type="button" class="mau-mic" aria-label="Speak">🎙</button><button type="button" class="mau-go" aria-label="Send">➤</button></div>';
     D.documentElement.appendChild(box);
     box.querySelector(".mau-x").onclick = function () { close(); };
-    /* moved from anywhere on it, its buttons, words and field too: past 7 px the finger moves the whole card (transform
-       only), the pointer is captured and the click that would end it is swallowed, so nothing in it or under it is pressed;
-       less is the tap it was (a button acts, the field takes the keyboard). Words long enough to scroll: an up or down swipe
-       on them scrolls them (all of the card has touch-action none, its scrolling words too, so the swipe is done here). A double tap on the header (not its
-       ×) puts her back in her own place. The finger is followed on the document from the press (it leaves the card before
-       the capture), and only until it lifts */
-    var fol = function (f) { ["pointermove", "pointerup", "pointercancel"].forEach(function (t, i) { D[f](t, i ? up : go, true); }); };
-    box.addEventListener("pointerdown", function (e) {
-      if (e.button || drag) return;
-      var s = e.target.closest(".mau-s");
-      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, tx: tx, ty: ty, w: box.offsetWidth, h: box.offsetHeight, l: box.offsetLeft, t: box.offsetTop, moved: false,
-        s: s && s.scrollHeight > s.clientHeight + 1 ? s : null, top: s ? s.scrollTop : 0, head: !!e.target.closest(".mau-h") && !e.target.closest("button") };
-      fol("addEventListener");
-    });
-    var go = function (e) {
-      if (!drag || e.pointerId !== drag.id) return;
-      var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    /* moved from anywhere on it (one window: her words, the reply buttons, the field and its buttons, the frame): past 7 px
+       the finger moves the whole window (transform only) and the click that would end it is swallowed, so nothing in it or
+       under it is pressed; less is the tap it was (a button acts, the field takes the keyboard). A finger is followed with
+       touch events, its every move cancelled from the first, so the WebView can never take the gesture over for a scroll
+       (it then cancels the pointer and the window stopped where it was); a mouse or pen with pointer events, captured.
+       Words long enough to scroll: an up or down swipe on them scrolls them (the swipe is done here). A double tap on the
+       header (not its ×) puts her back in her own place. */
+    var grab = function (id, x, y, el) {
+      if (drag) return;
+      var s = el.closest && el.closest(".mau-s");
+      drag = { id: id, x: x, y: y, tx: tx, ty: ty, w: box.offsetWidth, h: box.offsetHeight, l: box.offsetLeft, t: box.offsetTop, moved: false,
+        s: s && s.scrollHeight > s.clientHeight + 1 ? s : null, top: s ? s.scrollTop : 0, head: !!(el.closest && el.closest(".mau-h")) && !(el.closest && el.closest("button")) };
+    };
+    var go = function (x, y) {
+      var dx = x - drag.x, dy = y - drag.y;
       if (!drag.moved) {
-        if (Math.abs(dx) + Math.abs(dy) < 7) return;   /* a tap, not a drag */
+        if (Math.abs(dx) + Math.abs(dy) < 7) return false;   /* a tap, not a drag */
         drag.moved = true;
         if (!drag.s || Math.abs(dy) <= Math.abs(dx)) { drag.s = null; box.classList.add("drag"); }
-        try { box.setPointerCapture(e.pointerId); } catch (er) { }
       }
-      if (drag.s) { drag.s.scrollTop = drag.top - dy; return; }
-      var c = inside(drag.tx + dx, drag.ty + dy, drag.w, drag.h, drag.l, drag.t); move(c[0], c[1]);
+      if (drag.s) drag.s.scrollTop = drag.top - dy;
+      else { var c = inside(drag.tx + dx, drag.ty + dy, drag.w, drag.h, drag.l, drag.t); move(c[0], c[1]); }
+      return true;
     };
-    var up = function (e) {
-      if (!drag || e.pointerId !== drag.id) return;
-      var d = drag, now = Date.now(); drag = null; fol("removeEventListener"); if (!box) return;
+    var up = function (lifted) {
+      var d = drag, now = Date.now(); drag = null; if (!box) return;
       box.classList.remove("drag");
       if (d.moved) { tapAt = 0; dragEnd = now; if (!d.s) { keep({ x: (d.l + tx + d.w / 2) / innerWidth, y: (d.t + ty + d.h / 2) / innerHeight }); layout(); } }
-      else if (d.head && e.type === "pointerup" && now - tapAt < 350) { tapAt = 0; keep(null); layout(); }
-      else tapAt = d.head && e.type === "pointerup" ? now : 0;
+      else if (d.head && lifted && now - tapAt < 350) { tapAt = 0; keep(null); layout(); }
+      else tapAt = d.head && lifted ? now : 0;
     };
+    var finger = function (e) { for (var i = 0; drag && i < e.changedTouches.length; i++) if ("t" + e.changedTouches[i].identifier === drag.id) return e.changedTouches[i]; return null; };
+    box.addEventListener("touchstart", function (e) { var f = e.changedTouches[0]; if (e.touches.length === 1 && f) grab("t" + f.identifier, f.clientX, f.clientY, e.target); }, { passive: true });
+    box.addEventListener("touchmove", function (e) { var f = finger(e); if (!f) return; if (e.cancelable) e.preventDefault(); go(f.clientX, f.clientY); }, { passive: false });
+    box.addEventListener("touchend", function (e) { if (finger(e)) up(true); });
+    box.addEventListener("touchcancel", function (e) { if (finger(e)) up(false); });
+    var pmove = function (e) { if (drag && e.pointerId === drag.id && go(e.clientX, e.clientY) && !drag.cap) { drag.cap = true; try { box.setPointerCapture(e.pointerId); } catch (er) { } } };
+    var pend = function (e) { if (drag && e.pointerId !== drag.id) return; pfol("removeEventListener"); if (drag) up(e.type === "pointerup"); };
+    var pfol = function (f) { D[f]("pointermove", pmove, true); D[f]("pointerup", pend, true); D[f]("pointercancel", pend, true); };
+    box.addEventListener("pointerdown", function (e) {
+      if (e.pointerType === "touch" || e.button || drag) return;   /* a finger is followed by its touch events */
+      grab(e.pointerId, e.clientX, e.clientY, e.target); pfol("addEventListener");
+    });
     box.addEventListener("click", function (e) { if (Date.now() - dragEnd < 150) { e.stopPropagation(); e.preventDefault(); } }, true);
     pos = placed();
     box.querySelector(".mau-c").onclick = function (e) { var b = e.target.closest("button[data-i]"); if (b) { var c = chips[+b.getAttribute("data-i")]; if (c) { if (c.say !== false) history.push({ r: "user", t: c.t }); c.run(); } } };
@@ -216,7 +224,7 @@
     };
     return box;
   }
-  function close() { clearTimeout(endT); if (box) { box.remove(); box = null; } show(false); wait = null; }
+  function close() { clearTimeout(endT); drag = null; if (box) { box.remove(); box = null; } show(false); wait = null; }
   /* you tap or scroll the page while she waits: she folds into her button, the page is yours; the button brings her back as
      she was. Not on the tour: there your tap is the step she asked for. The page is watched only while her card shows. */
   function show(on) {

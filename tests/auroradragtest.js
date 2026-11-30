@@ -262,6 +262,26 @@ const onScreen = c => c.l >= 7.5 && c.t >= 7.5 && c.r <= c.vw - 7.5 && c.b <= c.
   ok(await p.evaluate(() => !!document.querySelector(".mdk-veil")), "and a tap on it opens the deck");
   await p.close();
 
+  /* one window: her words and her field are one frame (no seam between them), and a finger moves it from anywhere on it,
+     the seam where the field meets her words too, also when the WebView takes the gesture for itself (it cancels the
+     pointer then): the finger is followed by its touch events, every move cancelled, so the page never scrolls instead */
+  p = await app(b, { "aurora/state": JSON.stringify({ met: 1, done: {}, shown: {}, told: {} }) }, { touch: true });
+  const one = await p.evaluate(() => { const m = document.getElementById("mau"), c = m.querySelector(".mau-card").getBoundingClientRect(), i = m.querySelector(".mau-in").getBoundingClientRect(), cs = getComputedStyle(m);
+    return { seam: i.top - c.bottom, frame: cs.borderTopStyle !== "none" && cs.backgroundImage !== "none", ta: cs.touchAction, x: c.left + 80, y: c.bottom }; });
+  ok(Math.abs(one.seam) <= 1 && one.frame && one.ta === "none", "her words and her field are one window (one frame, no gap, touch-action none on all of it)", JSON.stringify(one));
+  for (const take of [false, true]) {
+    await p.evaluate(take => { window.__scrolled = 0; window.__moves = 0;
+      document.addEventListener("touchmove", e => { __moves++; if (!e.defaultPrevented) __scrolled++; }, { passive: true });
+      if (take) document.getElementById("mau").addEventListener("pointermove", e => e.target.dispatchEvent(new PointerEvent("pointercancel", { pointerId: e.pointerId, pointerType: "touch", bubbles: true })), { once: true });
+    }, take);
+    const a = await card(p);
+    await swipe(p, one.x, one.y, -30, -260); await p.waitForTimeout(300);
+    const z = await card(p), m = await p.evaluate(() => [__moves, __scrolled, localStorage.getItem("meridian-aurora-pos")]);
+    ok(Math.abs(z.t - a.t + 260) <= 2 && Math.abs(z.l - Math.max(8, a.l - 30)) <= 2 && m[0] > 0 && m[1] === 0 && !!m[2], (take ? "the WebView cancels the pointer mid-drag: " : "") + "a finger on the seam moves the whole window, no move left to the page, the place is kept", JSON.stringify([a, z, m]));
+    await p.evaluate(() => { MeridianAurora.close(); localStorage.removeItem("meridian-aurora-pos"); delete __db["aurora/pos"]; MeridianAurora.open(); }); await p.waitForTimeout(400);
+  }
+  await p.close();
+
   /* her 3 s close: kept, and it waits while you hold her */
   p = await app(b, Object.assign({}, db, { "aurora/pos": "" }));
   await p.evaluate(() => MeridianAurora.say("Done.")); await p.waitForTimeout(3300);
