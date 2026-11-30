@@ -112,6 +112,8 @@
   var VERDICT = { same: "the same failure", gone: "it no longer fails", different: "it fails differently now", regressed: "it fails again (regressed)",
     passes: "it works, as expected", reproduced: "it fails now: that failure is kept", "not-reproduced": "it still does not fail",
     unresolved: "unresolved: the run did not finish (a timeout, no answer or a cut-off run), so nothing is decided" };
+  /* 3.0.1.4: a verdict with Repro's one word first (PASS, FAIL, UNRESOLVED), the same word Android Lab's Repro pane shows */
+  function VW(v) { var R = W.MeridianRepro, w = R && typeof R.stateOf === "function" ? R.stateOf(v) : ""; return (w ? w + ": " : "") + (VERDICT[v] || v || ""); }
   var FILTERS = [["all", "All"], ["failing", "Failing"], ["changed", "Changed"], ["fixed", "Fixed"], ["no-failure", "Not reproduced"], ["passing", "Passing"], ["unresolved", "Unresolved"]];
   var SORTS = [["recent", "Recent"], ["title", "Title"], ["status", "Status"], ["time", "Run time"]];
   var RANK = { failing: 0, changed: 1, unresolved: 2, "no-failure": 3, passing: 4, fixed: 5 };
@@ -230,7 +232,7 @@
         + '<dt>Kept</dt><dd>' + EM(new Date(b.at).toLocaleString()) + ' from ' + EM(b.source === "forge" ? "a Forge build" : b.source === "console" ? "the Console" : b.source) + '</dd>'
         + '<dt>Files</dt><dd>' + b.paths.length + ' (' + b.lines + ' lines)</dd><dt>Time limit</dt><dd>' + EM(b.secs) + ' s per command</dd>'
         + '<dt>Failure</dt><dd><code>' + EM(b.sig ? sigText(b.sig) : "none") + '</code></dd>'
-        + (r ? '<dt>Last run</dt><dd>' + EM(viaLabel(r.via)) + ': exit ' + EM(r.code) + ', ' + sec(r.ms) + ((b.history || []).length ? ', ' + EM(VERDICT[b.history[b.history.length - 1].verdict] || "") : '') + '</dd>' : '')
+        + (r ? '<dt>Last run</dt><dd>' + EM(viaLabel(r.via)) + ': exit ' + EM(r.code) + ', ' + sec(r.ms) + ((b.history || []).length ? ', ' + EM(VW(b.history[b.history.length - 1].verdict)) : '') + '</dd>' : '')
         + (b.proven ? '<dt>Proven</dt><dd class="lb-ok">' + EM(proofText(b.proven)) + '</dd>' : '')
         + (b.card ? '<dt>Core card</dt><dd><code>' + EM(b.card.id) + '</code> · ' + EM(b.card.ok ? "kept" + (b.card.trust ? " (" + b.card.trust + ")" : "") : b.card.queued ? "waiting for Core" : "not kept: " + (b.card.why || "no answer")) + '</dd>' : '')
         + (b.exported ? '<dt>Exported</dt><dd><code>' + EM(b.exported.path) + '</code><br>' + size(b.exported.bytes) + ' · ' + b.exported.files + ' files · SHA-256 <code>' + EM(b.exported.sha256) + '</code></dd>' : '')
@@ -259,7 +261,7 @@
         + (b.checkedAt && b.checkedAt !== e.hash ? '<p class="pmfine">Rechecked since on a changed Termux.</p>' : '');
     } else if (tab === "replays") {
       h += '<ul class="rphistory">' + b.history.slice().reverse().map(function (x) {
-        return '<li><b class="v-' + EM(x.verdict) + '">' + EM(VERDICT[x.verdict] || x.verdict) + '</b><small>' + EM(new Date(x.at).toLocaleString()) + ' · ' + (x.via === "sandbox" ? "Sandbox" : "Termux") + (x.code != null ? ' · exit ' + EM(x.code) : '') + (x.ms ? ' · ' + sec(x.ms) : '') + (x.env ? ' · after an update' : '') + '</small></li>';
+        return '<li><b class="v-' + EM(x.verdict) + '">' + EM(VW(x.verdict)) + '</b><small>' + EM(new Date(x.at).toLocaleString()) + ' · ' + (x.via === "sandbox" ? "Sandbox" : "Termux") + (x.code != null ? ' · exit ' + EM(x.code) : '') + (x.ms ? ' · ' + sec(x.ms) : '') + (x.env ? ' · after an update' : '') + '</small></li>';
       }).join("") + '</ul>';
     } else if (tab === "min") {
       var m = b.minimized;
@@ -364,7 +366,7 @@
     P.rc = { ctl: { paused: false, cancelled: false }, done: 0, of: list.length, ms: 0, t0: Date.now(), est: list.reduce(function (s, b) { return s + (runMs(b) || 0); }, 0) };
     var tick = setInterval(function () { var el = $("rprc"); if (el && P.rc) el.textContent = recheckText(); }, 1000);
     rsay("Rechecking after the update…"); repaint();
-    X.recheckAll(function (x) { P.rc.done = x.done; P.rc.of = x.of; P.rc.ms = x.ms; if (x.item) rsay(x.item.title + ": " + (VERDICT[x.item.verdict] || x.item.verdict) + " (" + sec(x.item.ms) + ")"); progress(); }, P.rc.ctl).then(function (res) {
+    X.recheckAll(function (x) { P.rc.done = x.done; P.rc.of = x.of; P.rc.ms = x.ms; if (x.item) rsay(x.item.title + ": " + VW(x.item.verdict) + " (" + sec(x.item.ms) + ")"); progress(); }, P.rc.ctl).then(function (res) {
       clearInterval(tick);
       var el = Date.now() - P.rc.t0; P.rc = null; P.recheck = null;
       rsay(res.length + " rechecked in " + dur(el) + (res.cancelled ? "; the rest was left as it was (cancelled)." : ".")); repaint();
@@ -414,8 +416,8 @@
       return;
     }
     if (a === "stop") { X.stop(rid); if (P.mins[rid]) P.mins[rid].stopping = true; var pe = D.querySelector('#plab [data-min="' + rid + '"]'); if (pe) pe.textContent = minText(P.mins[rid]); return; }
-    if (a === "replay") { rsay("Replaying " + title(rid) + " in Termux…"); work(rid, "Replaying…", X.replay(rid).then(function (r) { rsay(r ? "Replay: " + VERDICT[r.verdict] + " (" + sec(r.run.ms) + ")." : "Termux did not answer."); P.tab = "output"; })); return; }
-    if (a === "sandbox") { rsay("Replaying " + title(rid) + " in the Sandbox…"); work(rid, "In the Sandbox…", X.sandbox(rid).then(function (r) { rsay(!r ? "No such problem." : r.ok ? "Sandbox: " + VERDICT[r.verdict] + (r.verdict === "gone" || r.verdict === "passes" ? " (one run is not a proof: Prove the fix runs the whole protocol)." : ".") : r.why); if (r && r.ok) P.tab = "output"; })); return; }
+    if (a === "replay") { rsay("Replaying " + title(rid) + " in Termux…"); work(rid, "Replaying…", X.replay(rid).then(function (r) { rsay(r ? "Replay: " + VW(r.verdict) + " (" + sec(r.run.ms) + ")." : "Termux did not answer."); P.tab = "output"; })); return; }
+    if (a === "sandbox") { rsay("Replaying " + title(rid) + " in the Sandbox…"); work(rid, "In the Sandbox…", X.sandbox(rid).then(function (r) { rsay(!r ? "No such problem." : r.ok ? "Sandbox: " + VW(r.verdict) + (r.verdict === "gone" || r.verdict === "passes" ? " (one run is not a proof: Prove the fix runs the whole protocol)." : ".") : r.why); if (r && r.ok) P.tab = "output"; })); return; }
     if (a === "prove") { rsay("Proving " + title(rid) + "…"); work(rid, "Proving…", X.prove(rid, function (s) { rsay("Proof: run " + s.done + " of " + s.of + " (" + (s.via === "sandbox" ? "Sandbox" : "Termux") + "): " + s.state + "."); }).then(function (r) { rsay(!r ? "No such problem." : r.proven ? "Proven: every run passed. Core keeps the card as OBSERVED." : r.why); if (r && r.proven) P.tab = "fix"; })); return; }
     if (a === "min") {
       P.mins[rid] = { runs: 0, best: 0, of: 0, ms: 0 }; repaint();

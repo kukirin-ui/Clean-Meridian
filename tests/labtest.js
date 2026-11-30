@@ -13,12 +13,20 @@
       failure is an error; minimize refuses without a failure that reproduces now; ddmin's "?" for unresolved tries;
       proven only through the protocol (scope "sandbox" for Core); Survival Mode (critical storage refuses, recovery queues).
       The Sandbox in part 3 is a stand-in (a real bash in a fresh folder): the real one needs Termux.
-   node tests/labtest.js */
+   4. 3.0.1.4, the training adapter: a real recipe fixes a real failure, Repro proves it (Core's stand-in answers with the trust
+      Core's CardRules give: OBSERVED for a Sandbox-scoped success), and the meridian.repro.training.v1 export is checked:
+      the page's schema checker and Python's jsonschema (tools/repro_training_check.py) against docs/schemas, the secrets,
+      dedup, eligibility, missing and malformed evidence, the file Termux wrote, the mask failing closed.
+   5. 3.0.1.4, Android Lab's Repro pane: the same problem id and card end to end, no new problem or second card, Repro's
+      PASS / FAIL / UNRESOLVED, prerequisites refused before Repro is called, an empty answer, an error, a timeout, a cancel,
+      minimize's Stop, the page's steps and words (never VERIFIED or a device claim), no secret on the page; Android Lab's
+      own selfCheck on a page of its own.
+   node tests/labtest.js   (LABTEST_TIMES=1 adds the seconds to each line; LABTEST_TRAINING_OUT=file keeps a sample export) */
 const path = require("path"), fs = require("fs"), os = require("os"), cp = require("child_process"), { chromium } = require("playwright"), { launchOpts } = require("./chrome");
 const ROOT = path.resolve(__dirname, ".."); let fails = 0;
 /* a record the page's own checker passed, with the fields the tests rely on */
 function MeridianTrainOk(r) { return !!(r && r.schema === "meridian.repro.training.v1" && r.trust === "OBSERVED" && r.trust_source === "core" && /^repro-[a-z0-9]+$/.test(r.card_id) && r.card_id === "repro-" + r.problem_id); }
-const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x !== undefined && x !== "" ? "  | " + x : "")); if (!c) fails++; };
+const T0 = Date.now(), ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + (process.env.LABTEST_TIMES ? "[" + ((Date.now() - T0) / 1000).toFixed(1) + "s] " : "") + n + (x !== undefined && x !== "" ? "  | " + x : "")); if (!c) fails++; };
 const HOME = fs.mkdtempSync(path.join(os.tmpdir(), "labhome-")), TMP = fs.mkdtempSync(path.join(os.tmpdir(), "labtmp-"));
 let shRuns = 0;
 function sh(script) {
@@ -298,6 +306,71 @@ function sh(script) {
   const embedded = await p.evaluate(() => JSON.stringify(MeridianReproTrain.schema));
   ok(embedded === JSON.stringify(JSON.parse(fs.readFileSync(path.join(ROOT, "docs", "schemas", "meridian.repro.training.v1.schema.json"), "utf8"))), "training: the page's schema is docs/schemas/meridian.repro.training.v1.schema.json");
 
+  /* 5. 3.0.1.4: Android Lab's Repro pane on Repro Lab. The pane's calls are the buttons' calls (MeridianAndroidLab.repro.run);
+     every step must reach Repro on the same problem id and card, keep Repro's PASS / FAIL / UNRESOLVED, refuse a step whose
+     prerequisite is missing without calling Repro, and show an empty answer, an error, a timeout and a cancel as such */
+  const R10 = await p.evaluate((ids) => (async () => {
+    const X = MeridianRepro, AL = MeridianAndroidLab.repro, o = {}, id = ids.id, rid = ids.rid, real = window.__run;
+    const n0 = X.list().length, cid = X.cardId({ id }), c0 = window.__cards.length;
+    const calls = []; const wrap = (k) => { const f = X[k]; X[k] = function () { calls.push(k + ":" + arguments[0]); return f.apply(X, arguments); }; return () => { X[k] = f; }; };
+    const unwrap = ["replay", "recheck", "prove", "minimize", "evidenceOf", "export"].map(wrap);
+    o.replay = await AL.run(id, "replay"); o.recheck = await AL.run(id, "recheck");
+    o.min = await AL.run(id, "minimize"); o.proveAgain = await AL.run(id, "prove");
+    o.ev = await AL.run(id, "evidence"); o.ex = await AL.run(id, "export"); o.pkg = await AL.run(id, "package");
+    const big = X.list().filter((b) => b.title === "prog.sh stops")[0].id; o.big = big;
+    o.fail = await AL.run(big, "replay");
+    o.exBlocked = await AL.run(big, "export"); o.proveBlocked = await AL.run(big, "prove");
+    o.calls = calls.slice(); unwrap.forEach((u) => u());
+    o.n = [n0, X.list().length]; o.cid = cid;
+    o.cardIds = window.__cards.slice(c0).map((c) => c.id).filter((x) => x === cid || x === "repro-" + big);
+    o.otherCards = window.__cards.slice(c0).filter((c) => (c.tags || []).indexOf(id) >= 0 && c.id !== cid).length;
+    /* unresolved from Repro (the runner gives nothing), an empty response, an infrastructure error, a timeout, a cancel, busy */
+    const st0 = X.get(big).status;
+    X.use({ termux: (s, cb) => cb(null) }); o.unres = await AL.run(big, "replay"); X.use(real); o.stSame = X.get(big).status === st0;
+    const rp = X.replay;
+    X.replay = () => Promise.resolve(null); o.empty = await AL.run(big, "replay");
+    X.replay = () => Promise.reject(new Error("bridge gone")); o.err = await AL.run(big, "replay");
+    AL.setWait(300); X.replay = () => new Promise(() => {}); o.wd = await AL.run(big, "replay"); o.wdLive = AL.live().busy;
+    AL.setWait(null);
+    const pend = AL.run(big, "replay"); o.busy = await AL.run(big, "recheck"); o.cancel = AL.cancel(); o.cancelled = await pend; o.cancelLive = AL.live().busy;
+    X.replay = rp;
+    /* minimize's Stop is Repro's stop: the best case so far is kept */
+    const mp = AL.run(big, "minimize"); await new Promise((r) => setTimeout(r, 150)); o.minStop = AL.cancel(); o.minRes = await mp;
+    /* the page: init into a box, open the pane, draw a proven and an unproven problem, click Replay */
+    const box = document.createElement("div"); document.body.appendChild(box);
+    MeridianAndroidLab.init({ mount: box, host: "parallel" });
+    box.querySelector('[data-act="pane"][data-arg="repro"]').click();
+    box.querySelector('[data-act="rp-sel"][data-arg="' + id + '"]').click(); o.htmlProven = box.innerHTML; o.textProven = box.textContent;
+    box.querySelector('[data-act="rp-sel"][data-arg="' + big + '"]').click(); o.htmlOpen = box.innerHTML; o.textOpen = box.textContent;
+    o.proveDisabled = box.querySelector('[data-step="prove"] button').disabled; o.exportDisabled = box.querySelector('[data-step="export"] button').disabled;
+    box.querySelector('[data-step="replay"] button').click();
+    for (let i = 0; i < 100 && AL.live().busy; i++) await new Promise((r) => setTimeout(r, 50));
+    await new Promise((r) => setTimeout(r, 50)); o.htmlAfterClick = box.innerHTML;
+    MeridianAndroidLab.destroy(); box.remove();
+    o.version = MeridianAndroidLab.version;
+    return o;
+  })(), { id: R9.id, rid: R9.c1.rec && R9.c1.rec.record_id });
+  const alSrc = fs.readFileSync(path.join(ROOT, "shared/web/modules/android-lab/meridian-android-lab.js"), "utf8");
+  ok(R10.replay.state === "PASS" && R10.recheck.state === "PASS" && R10.replay.card === R10.cid && R10.recheck.card === R10.cid, "Android Lab: Replay and Recheck through Repro on the proven problem: PASS, the same card", R10.replay.why + " / " + R10.recheck.why);
+  ok(R10.n[0] === R10.n[1] && R10.otherCards === 0 && R10.cardIds.every((x) => x === R10.cid || x === "repro-" + R10.big), "Android Lab: no new problem and no second card from replay, recheck, prove or export", JSON.stringify(R10.n) + " " + R10.cardIds.length + " card writes");
+  ok(R10.min.state === "REFUSED" && /fails now/.test(R10.min.why) && R10.proveAgain.state === "REFUSED" && !R10.calls.some((c) => c === "minimize:" + R9.id || c === "prove:" + R9.id), "Android Lab: a step whose prerequisite is missing is refused with Repro's reason and Repro is not called", R10.min.why);
+  ok(R10.ev.state === "DONE" && R10.ev.detail.record_id === R9.c1.rec.record_id && R10.ev.detail.card_id === R10.cid && R10.ev.detail.trust === "OBSERVED", "Android Lab: Evidence is the same record (record_id, card, Core's OBSERVED)", JSON.stringify(R10.ev.detail));
+  const alExp = R10.ex.state === "DONE" ? fs.readFileSync(R10.ex.detail.path.replace("$HOME", HOME), "utf8") : "";
+  ok(R10.ex.state === "DONE" && R10.ex.detail.records === 1 && R10.ex.detail.record_ids[0] === R9.c1.rec.record_id && JSON.parse(alExp.trim()).card_id === R10.cid && !leaks(alExp).length, "Android Lab: Sanitized export writes that record, no secret in the file", R10.ex.why);
+  ok(R10.pkg.state === "DONE" && (R10.pkg.detail && R10.pkg.detail.flagged || []).some((f) => /frob2\.sh$/.test(f)) && /secret/.test(R10.pkg.why) && !leaks(JSON.stringify(R10.pkg)).length, "Android Lab: the package export names the file that holds a secret, and shows none", R10.pkg.why.slice(0, 160));
+  ok(R10.fail.state === "FAIL" && R10.exBlocked.state === "REFUSED" && /proven/.test(R10.exBlocked.why) && R10.proveBlocked.state === "REFUSED" && !R10.calls.some((c) => c === "evidenceOf:" + R10.big || c === "prove:" + R10.big), "Android Lab: a failing problem shows FAIL; its export and proof are refused before Repro is called", R10.exBlocked.why + " / " + R10.proveBlocked.why);
+  ok(R10.calls.indexOf("replay:" + R9.id) >= 0 && R10.calls.indexOf("recheck:" + R9.id) >= 0 && R10.calls.indexOf("evidenceOf:" + R9.id) >= 0 && R10.calls.indexOf("export:" + R9.id) >= 0, "Android Lab: every step is a call to Repro's own function (no engine in the pane)", R10.calls.join(","));
+  ok(!/__STEP|meridian-repro\/|repro-proof\/1",\s*sandbox:/.test(alSrc) && /MeridianRepro\.workflow|R\.workflow\(/.test(alSrc), "Android Lab: the module holds no copy of Repro's runner or proof (it calls MeridianRepro)");
+  ok(R10.unres.state === "UNRESOLVED" && R10.stSame, "Android Lab: a runner that gives nothing is UNRESOLVED, the status stays", R10.unres.why);
+  ok(R10.empty.state === "UNRESOLVED" && /empty/.test(R10.empty.why) && R10.err.state === "ERROR" && /infrastructure/.test(R10.err.why), "Android Lab: an empty response is UNRESOLVED; a failed call is ERROR, never FAIL", R10.empty.why + " / " + R10.err.why);
+  ok(R10.wd.state === "UNRESOLVED" && /No answer from Repro within/.test(R10.wd.why) && !R10.wdLive, "Android Lab: no answer in time (runner disconnected) is UNRESOLVED and the pane is free again", R10.wd.why);
+  ok(R10.busy.state === "REFUSED" && /busy/.test(R10.busy.why) && R10.cancel.ok && R10.cancelled.state === "CANCELLED" && !R10.cancelLive, "Android Lab: one step at a time; Stop waiting cancels and says nothing was verified", R10.cancelled.why);
+  ok(R10.minStop.ok && /current try/.test(R10.minStop.why) && (R10.minRes.state === "CANCELLED" || R10.minRes.state === "DONE"), "Android Lab: minimize's Stop is Repro's stop and keeps the smallest case so far", R10.minRes.state + ": " + R10.minRes.why);
+  ok(/Proven \(repro-proof\/1\)/.test(R10.textProven) && /Core trust: OBSERVED/.test(R10.textProven) && /Not a device verification/.test(R10.textProven) && !/\bVERIFIED\b/.test(R10.textProven), "Android Lab page: a proven problem shows the proof and Core's OBSERVED, never VERIFIED or a device claim");
+  ok(/Not verified: no proof has passed/.test(R10.textOpen) && R10.proveDisabled && R10.exportDisabled && ["card", "replay", "recheck", "minimize", "prove", "evidence", "export"].every((st) => R10.htmlOpen.indexOf('data-step="' + st + '"') >= 0), "Android Lab page: the workflow's seven steps, Prove and Export disabled until their prerequisites hold");
+  ok(/data-state="(FAIL|PASS|UNRESOLVED)"/.test(R10.htmlAfterClick) && /Replay: /.test(R10.htmlAfterClick), "Android Lab page: clicking Replay shows Repro's result", (R10.htmlAfterClick.match(/data-state="\w+"/g) || []).join(","));
+  ok(!leaks(R10.htmlProven + R10.htmlOpen + R10.htmlAfterClick).length && R10.version === "1.11.0", "Android Lab page: no secret on the page; module 1.11.0");
+
   fs.rmSync(path.join(HOME, ".frob"));   /* it breaks again */
   const R7 = await p.evaluate((ids) => (async () => {
     const X = MeridianRepro, o = {}, id = ids.id, cid = ids.cid, real = window.__run, out0 = window.__outcomes.length;
@@ -354,6 +427,10 @@ function sh(script) {
   const P = await p.evaluate(() => { view = "tools"; more = "recipes"; openCmd = ""; render(); const a = document.querySelector("#plab") ? document.querySelector("#plab").textContent : ""; more = "repro"; render(); const b2 = document.querySelector("#plab") ? document.querySelector("#plab").textContent : ""; return { a, b: b2 }; });
   ok(/Recipe Compiler/.test(P.a) && /good/.test(P.a) && /Repro Lab/.test(P.b) && /prog\.sh stops/.test(P.b), "the Recipes and Repro Lab pages draw with what was made");
   ok(!errs.length, "no page errors", errs.join(" | ").slice(0, 300));
+  /* Android Lab's own selfCheck replaces page globals (jobOpen, MeridianSandbox) while it runs, so it runs on a page of its own */
+  const p2 = await b.newPage(); await p2.goto("about:blank"); await p2.addScriptTag({ path: path.join(ROOT, "shared/web/modules/android-lab/meridian-android-lab.js") });
+  const SC = await p2.evaluate(() => { try { return MeridianAndroidLab.selfCheck(); } catch (e) { return { ok: false, failed: ["threw: " + e.message] }; } }); await p2.close();
+  ok(SC.ok, "Android Lab: its own selfCheck still passes with the Repro pane (module alone)", (SC.failed || []).join(", "));
   console.log("(" + shRuns + " shell runs for the Repro Lab part, " + ((Date.now() - t0) / 1000).toFixed(1) + " s)");
   await b.close(); fs.rmSync(HOME, { recursive: true, force: true }); fs.rmSync(TMP, { recursive: true, force: true });
   console.log(fails ? fails + " FAILED" : "all passed"); process.exit(fails ? 1 : 0);

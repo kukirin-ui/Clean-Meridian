@@ -37,7 +37,7 @@
   var TASK_TYPES = { inspect: 1, list: 1, read: 1, rerun: 1, command: 1, apply: 1 };
   var READONLY_TASKS = { inspect: 1, list: 1, read: 1 };
   var SECRET_KEY = /token|password|passwd|secret|authorization|api[_-]?key|bearer|credential/i;
-  var PANES = [["engine", "Engine"], ["overview", "Overview"], ["devices", "Devices"], ["simulation", "Simulation"], ["android", "Android"], ["kernel", "Kernel"], ["vendor", "Vendor"], ["integration", "Integration"], ["builds", "Builds"], ["tests", "Tests"], ["sessions", "Sessions"], ["sandbox", "Sandbox"], ["knowledge", "Knowledge"], ["controls", "Controls"]];
+  var PANES = [["engine", "Engine"], ["overview", "Overview"], ["devices", "Devices"], ["simulation", "Simulation"], ["android", "Android"], ["kernel", "Kernel"], ["vendor", "Vendor"], ["integration", "Integration"], ["builds", "Builds"], ["tests", "Tests"], ["sessions", "Sessions"], ["sandbox", "Sandbox"], ["repro", "Repro"], ["knowledge", "Knowledge"], ["controls", "Controls"]];
   var K256 = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2];
   var seq = 1, pendingJobs = [];
   var mem = null;
@@ -48,7 +48,7 @@
     return [
       { id: "ssl-source", item: "Original Smartphone Simulation Lab engine is not in 300-foundation (2eb9ee3). apps/parallel/web/meridian-lab.js is Recipes and Repro. Six categories and 21 components are not in the spec by name and are not reimplemented." },
       { id: "cuttlefish", item: "VIRTUAL_ANDROID and HYBRID stay disabled. No Cuttlefish, hybrid, or AVF runner is included." },
-      { id: "handoff", item: "Diagnose, MBD, Fixer, Repair, Sandbox, Debugger, Repro, Forge, Recipes, and Trace are not called. Handoff stores a package on the session." },
+      { id: "handoff", item: "Diagnose, MBD, Fixer, Repair, Sandbox, Debugger, Forge, Recipes, and Trace are not called. Handoff stores a package on the session. Repro is called only from the Repro pane (1.11.0), through MeridianRepro's own functions; its engine is not copied here." },
       { id: "elevation", item: "MeridianAsync and MeridianWork shell are not used. Both reach the elevation service. Host jobs use Termux only." },
       { id: "runner", item: "Termux execution is MeridianWork.start kind termux, the contract Parallel's console already uses. No second runner, queue, or port. Working directory is fixed to the Termux home. There is no job runtime timeout. Cancel is best-effort and only for stream jobs." },
       { id: "isolation", item: "Lab Sandbox is Level A (a folder under the Termux home) plus Level B (that runner). It is not a VM, container, or OS security boundary. Level C is not implemented." },
@@ -1626,7 +1626,7 @@
       { layer: "L07-L10", owner: "Diagnose / local checks", state: "PARTIAL", engine: "Local ranking and information gain. MeridianDoctor.diagnose is not called." },
       { layer: "L16 L17", owner: "MeridianWork termux", state: "EXISTS", engine: "Broker approved read-only work. The tool adapter does not call start." },
       { layer: "L18", owner: "Forge", state: "PARTIAL", engine: "MeridianForge.run only after this operation's approval. Not BUILD_VERIFIED." },
-      { layer: "L19", owner: "Debugger / Repro", state: "PARTIAL", engine: "open and capture only after approval. replay and remove are not called." },
+      { layer: "L19", owner: "Debugger / Repro", state: "PARTIAL", engine: "Debugger: open only after approval. Repro: capture after approval; replay, recheck, minimize, prove, evidence and export from the Repro pane through MeridianRepro (Repro's rules and results). remove is not called." },
       { layer: "L20", owner: "Fixer", state: "PARTIAL", engine: "MeridianDiag.fixCase after approval. The text is not written." },
       { layer: "L21", owner: "Local rules", state: "EXISTS", engine: "Council notes do not execute. No cloud agent." }
     ];
@@ -2079,7 +2079,7 @@
     try {
       if (W.MeridianRepro && typeof MeridianRepro.list === "function") {
         var rows = MeridianRepro.list() || [];
-        out.repro = { count: Array.isArray(rows) ? rows.length : 0, ran: false, note: "capture, replay, and remove were not called." };
+        out.repro = { count: Array.isArray(rows) ? rows.length : 0, ran: false, workflow: typeof MeridianRepro.workflow === "function", note: "Nothing was run by this report. The Repro pane runs replay, recheck, minimize, prove and export through MeridianRepro when the owner asks." };
       } else out.repro = { available: false, ran: false };
     } catch (e4) { out.repro = { available: false, ran: false }; }
     return out;
@@ -3469,7 +3469,7 @@
       L16: function () { return input.checkId ? broker(id, input.checkId) : { ok: false, executes: false, why: "No check id. Nothing was started." }; },
       L17: function () { return { ok: true, executes: false, limits: sandboxLimits(), note: "Lab workspace only. Not a security-grade jail." }; },
       L18: function () { return claimBuild(); },
-      L19: function () { return { ok: true, executes: false, called: false, note: "Debugger and Repro are not called. A handoff package is all this layer produces." }; },
+      L19: function () { return { ok: true, executes: false, called: false, note: "Debugger is not called here. Repro runs only from the Repro pane, by the owner, through MeridianRepro." }; },
       L20: function () { return { ok: true, executes: false, called: false, note: "Fixer is not called. A candidate is not applied from this layer." }; },
       L21: function () { return council(id); },
       L22: function () { var c = getCase(id); return c ? { ok: true, executes: false, judge: judgeCase(c) } : { ok: false, executes: false, why: "No such case." }; },
@@ -4381,6 +4381,8 @@
     + ".mal-root textarea{min-height:88px}"
     + ".mal-badge{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid var(--line,rgba(255,255,255,.2));font-size:12px}"
     + ".mal-badge.sim{border-style:dashed}"
+    + ".mal-badge.mal-rp-ok{border-color:#3fa36b}.mal-badge.mal-rp-bad{border-color:#d0574f}.mal-badge.mal-rp-warn{border-color:#c9962e;border-style:dashed}"
+    + ".mal-rp-steps{padding-left:20px}.mal-rp-steps li{margin:6px 0}.mal-rp-list button{margin:2px}.mal-rp-result pre{white-space:pre-wrap;max-height:240px;overflow:auto}"
     + ".mal-k{font-size:12px;color:var(--muted,#9aa0ab)}"
     + ".mal-table{width:100%;border-collapse:collapse;font-size:13px}"
     + ".mal-table th,.mal-table td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line,rgba(255,255,255,.1));vertical-align:top}"
@@ -4676,6 +4678,157 @@
     }
     return "<section class=\"mal-card\"><h2>Engineering session</h2>" + nav + body + "</section>";
   }
+
+  /* ---------------------------------------------------------------- Repro pane (1.11.0): Android Lab's face on Repro Lab */
+  /* Repro Lab (MeridianRepro, Parallel) owns the engine: execution, lifecycle, evidence, replay, recheck, minimize and the
+     proof protocol. This pane owns only the controls, the progress, the result and the navigation. Every step is one call to
+     a MeridianRepro function on the same problem id (and so the same Core card, repro-<id>); the prerequisites are Repro's
+     own (MeridianRepro.workflow) and are checked before a call, the result words are Repro's (MeridianRepro.stateOf), and the
+     training export is MeridianReproTrain's. Nothing here runs a command, keeps a problem, or decides PASS or a proof. */
+  var REPRO_STEPS = [["card", "Failure and card"], ["replay", "Replay"], ["recheck", "Recheck"], ["minimize", "Minimize"], ["prove", "Proven verification"], ["evidence", "Evidence"], ["export", "Sanitized export"]];
+  var reproWaitMs = null;   /* null: per step (below); a number: one watchdog for every step (labtest) */
+  var reproLive = { busy: "", id: "", token: 0, progress: "", result: null, abort: null };
+  function reproApi() {
+    var R = W.MeridianRepro;
+    return R && typeof R.workflow === "function" && typeof R.list === "function" && typeof R.stateOf === "function" ? R : null;
+  }
+  function reproWait(step, b) {
+    if (reproWaitMs != null) return reproWaitMs;
+    if (step === "minimize") return 0;   /* minimize has its own Stop; it may take long and must not be cut by the page */
+    var one = Math.max(5, Number(b && b.secs) || 60) * Math.max(1, (b && b.cmds || []).length) * 1000;
+    if (step === "prove") return one * 4 + 180000;
+    if (step === "replay" || step === "recheck") return one + 90000;
+    return 120000;
+  }
+  function reproOut(step, id, state, why, detail) {
+    var R = reproApi();
+    return { step: step, id: id, card: R && typeof R.cardId === "function" && id ? R.cardId({ id: id }) : "repro-" + id, state: state, why: redactString(why || ""), detail: detail ? redact(detail) : null, at: now() };
+  }
+  /* one call to Repro and its answer in this pane's words. PASS / FAIL / UNRESOLVED come from Repro; REFUSED is a step Repro
+     (or a missing prerequisite) did not start; ERROR is a failure of the call itself (infrastructure), never a FAIL; CANCELLED
+     is the owner's stop; DONE is a step that finished without a run verdict (minimize, evidence, export) */
+  function reproCall(id, step) {
+    var R = reproApi(), T = W.MeridianReproTrain;
+    if (!R) return Promise.resolve(reproOut(step, id, "REFUSED", "Repro Lab is not loaded in this app."));
+    var wf = R.workflow(id);
+    if (!wf) return Promise.resolve(reproOut(step, id, "REFUSED", "Repro Lab has no such problem."));
+    var st = (wf.steps || []).filter(function (x) { return x.step === step; })[0];
+    if (step !== "package" && (!st || !st.can)) return Promise.resolve(reproOut(step, id, "REFUSED", st ? st.why || "Not available now." : "Not a Repro step."));
+    var p;
+    try {
+      if (step === "card") p = Promise.resolve(R.get(id)).then(function (b) { return reproOut(step, id, b && b.card && b.card.ok ? "DONE" : "REFUSED", b && b.card && b.card.ok ? "Core holds the card " + wf.card + " (" + (b.card.trust || "trust not reported") + ")." : st.why || "Core has no card yet.", b && b.card ? { card: wf.card, trust: b.card.trust || "", queued: !!b.card.queued } : null); });
+      else if (step === "replay") p = Promise.resolve(R.replay(id)).then(function (r) {
+        if (!r) return reproOut(step, id, "UNRESOLVED", "Repro gave no answer (empty response).");
+        return reproOut(step, id, R.stateOf(r.verdict), r.verdict + (r.why ? ": " + r.why : ""), { verdict: r.verdict, via: r.via || "termux", code: r.run ? r.run.code : null });
+      });
+      else if (step === "recheck") p = Promise.resolve(R.recheck(id)).then(function (r) {
+        if (!r) return reproOut(step, id, "UNRESOLVED", "Repro gave no answer (empty response).");
+        if (!r.ok) return reproOut(step, id, r.unresolved ? "UNRESOLVED" : "REFUSED", r.why || "Not rechecked.");
+        return reproOut(step, id, r.state || R.stateOf(r.verdict), r.verdict + (r.why ? ": " + r.why : ""), { verdict: r.verdict });
+      });
+      else if (step === "minimize") p = Promise.resolve(R.minimize(id, function (pr) { if (reproLive.id === id && reproLive.busy === "minimize") { reproLive.progress = pr.runs + " runs, smallest " + pr.best + " of " + pr.of + " lines" + (pr.unresolved ? ", " + pr.unresolved + " unresolved" : ""); reproPaint(); } })).then(function (r) {
+        if (!r) return reproOut(step, id, "REFUSED", "Repro is already minimizing this problem, or it is gone.");
+        if (r.refused || r.ok === false) return reproOut(step, id, "REFUSED", r.why || "Not minimized.");
+        if (r.stopped && /runner/.test(r.why || "")) return reproOut(step, id, "UNRESOLVED", r.why, { lines: r.lines, of: r.of, runs: r.runs });
+        return reproOut(step, id, r.stopped ? "CANCELLED" : "DONE", (r.stopped ? "Stopped. " : "") + "Smallest case: " + r.lines + " of " + r.of + " lines after " + r.runs + " runs.", { lines: r.lines, of: r.of, runs: r.runs, unresolved: r.unresolved || 0 });
+      });
+      else if (step === "prove") p = Promise.resolve(R.prove(id, function (x) { if (reproLive.id === id && reproLive.busy === "prove") { reproLive.progress = "run " + x.done + " of " + x.of + " (" + x.via + "): " + R.stateOf(x.state === "pass" ? "passes" : x.state === "fail" ? "same" : "unresolved"); reproPaint(); } })).then(function (r) {
+        if (!r) return reproOut(step, id, "UNRESOLVED", "Repro gave no answer (empty response).");
+        if (!r.ok) return reproOut(step, id, "REFUSED", r.why || "No proof started.");
+        var runs = (r.runs || []).map(function (x) { return x.via + ":" + x.state; });
+        if (r.proven) { var b = R.get(id), t = b && b.proven && b.proven.core && b.proven.core.trust || ""; return reproOut(step, id, "PASS", "Proven by repro-proof/1: 3 Sandbox runs and 1 Termux run passed. " + (t ? "Core recorded it as " + t + "." : "Core has not answered with a trust yet."), { runs: runs, trust: t }); }
+        return reproOut(step, id, r.verdict === "unresolved" ? "UNRESOLVED" : "FAIL", r.why || "Not proven.", { runs: runs, verdict: r.verdict });
+      });
+      else if (step === "evidence") {
+        if (!T || typeof R.evidenceOf !== "function") p = Promise.resolve(reproOut(step, id, "REFUSED", "The training adapter (MeridianReproTrain) is not loaded."));
+        else p = Promise.resolve(R.evidenceOf(id)).then(function (ev) { return T.build(ev, Date.now()); }).then(function (r) {
+          if (r.ok) return reproOut(step, id, "DONE", "Complete and eligible: one " + T.schemaId + " record (trust " + r.record.trust + " from Core).", { record_id: r.record.record_id, card_id: r.record.card_id, trust: r.record.trust, repair: r.record.repair.kind, failure: r.record.failure.signature, runs: r.record.verification.runs.length, masked: r.record.provenance.secrets_masked });
+          return reproOut(step, id, "REFUSED", (r.why || []).join(" "), { eligible: !!r.eligible });
+        });
+      } else if (step === "export") {
+        if (!T) p = Promise.resolve(reproOut(step, id, "REFUSED", "The training adapter (MeridianReproTrain) is not loaded."));
+        else p = Promise.resolve(T["export"]([id])).then(function (r) {
+          if (!r || !r.ok) return reproOut(step, id, r && r.empty ? "REFUSED" : "ERROR", r ? (r.why || "Not exported.") + (r.rejected && r.rejected.length ? " " + r.rejected.map(function (x) { return (x.why || []).join(" "); }).join(" ") : "") : "The export gave no answer.");
+          return reproOut(step, id, "DONE", "Exported " + r.records + " sanitized record to " + r.path + ".", { path: r.path, sha256: r.sha256, records: r.records, record_ids: r.recordIds, schema: r.schema });
+        });
+      } else if (step === "package") p = Promise.resolve(R["export"](id)).then(function (r) {
+        if (!r || !r.ok) return reproOut(step, id, "ERROR", r && r.why || "The package export gave no answer.");
+        return reproOut(step, id, "DONE", "Package " + r.path + (r.warn ? ". " + r.warn : "."), { path: r.path, sha256: r.sha256, files: r.files, flagged: r.secretsIn || [] });
+      });
+      else p = Promise.resolve(reproOut(step, id, "REFUSED", "Not a Repro step."));
+    } catch (e) { p = Promise.resolve(reproOut(step, id, "ERROR", "Repro threw: " + String(e && e.message || e))); }
+    return p.then(null, function (e) { return reproOut(step, id, "ERROR", "Repro failed (infrastructure, not a test result): " + String(e && e.message || e)); });
+  }
+  /* run a step for the pane: one at a time, a watchdog per step (no answer in time: UNRESOLVED, the page stops waiting; Repro
+     still records the run if it finishes), and a late answer after a stop or a watchdog is not shown as this step's result */
+  function reproRun(id, step) {
+    if (reproLive.busy) return Promise.resolve(reproOut(step, id, "REFUSED", "Repro is busy with " + reproLive.busy + " for this pane. Wait or stop it."));
+    var R = reproApi(), b = R && R.get(id), wait = reproWait(step, b), token = ++reproLive.token, timer = null;
+    reproLive.busy = step; reproLive.id = id; reproLive.progress = ""; reproLive.result = null; reproPaint();
+    var watchdog = wait ? new Promise(function (res) { timer = setTimeout(function () { res(reproOut(step, id, "UNRESOLVED", "No answer from Repro within " + Math.round(wait / 1000) + " s (the runner may be disconnected). The page stopped waiting; a run that finishes later is recorded by Repro.")); }, wait); }) : null;
+    var abort = new Promise(function (res) { reproLive.abort = function (out) { res(out); }; });
+    var call = reproCall(id, step);
+    return Promise.race(watchdog ? [call, watchdog, abort] : [call, abort]).then(function (out) {
+      if (timer) clearTimeout(timer);
+      if (out && out.aborted) { delete out.aborted; return out; }
+      if (token !== reproLive.token) return reproOut(step, id, "CANCELLED", "Stopped waiting before Repro answered.");
+      reproLive.busy = ""; reproLive.progress = ""; reproLive.result = out; reproPaint();
+      return out;
+    });
+  }
+  /* the owner's stop: minimize is stopped in Repro (it keeps the smallest case so far); any other step cannot be stopped
+     midway in Termux, so the page stops waiting and says so */
+  function reproCancel() {
+    if (!reproLive.busy) return { ok: false, why: "Nothing is running." };
+    var R = reproApi(), step = reproLive.busy, id = reproLive.id;
+    if (step === "minimize" && R && typeof R.stop === "function") { R.stop(id); reproLive.progress = "stopping after the current try…"; reproPaint(); return { ok: true, why: "Minimize stops after its current try and keeps the smallest case so far." }; }
+    reproLive.token++;
+    reproLive.busy = ""; reproLive.progress = "";
+    reproLive.result = reproOut(step, id, "CANCELLED", "Stopped waiting. A run already started in Termux finishes on its own and Repro records it; nothing was verified by this stop.");
+    if (typeof reproLive.abort === "function") { var ab = reproLive.abort; reproLive.abort = null; ab(Object.assign({ aborted: true }, reproLive.result)); }
+    reproPaint();
+    return { ok: true, why: reproLive.result.why };
+  }
+  function reproPaint() { if (ui && ui.root && ui.pane === "repro") render(); }
+  var REPRO_TONE = { PASS: "ok", FAIL: "bad", UNRESOLVED: "warn", ERROR: "bad", REFUSED: "warn", CANCELLED: "warn", DONE: "ok" };
+  function reproBadge(state) { return "<span class=\"mal-badge mal-rp-" + (REPRO_TONE[state] || "warn") + "\" data-state=\"" + esc(state) + "\">" + esc(state) + "</span>"; }
+  function renderRepro() {
+    var R = reproApi();
+    if (!R) return "<h2>Repro</h2><p class=\"mal-k\">Repro Lab is not loaded in this app. Android Lab does not run problems itself.</p>";
+    var list = [];
+    try { list = R.list() || []; } catch (e) { list = []; }
+    var sel = ui.reproId && list.some(function (b) { return b.id === ui.reproId; }) ? ui.reproId : (list[0] && list[0].id) || "";
+    ui.reproId = sel;
+    var head = "<h2>Repro</h2><p class=\"mal-note\">Repro Lab runs every step. This pane shows its rules and answers; a result is PASS, FAIL or UNRESOLVED as Repro gives it. Verified means only what the proof says.</p>";
+    if (!list.length) return head + "<p class=\"mal-k\">No problems in Repro Lab yet. Capture one in Repro Lab, or from an Engine case (Repro capture after approval).</p>";
+    var rows = "<div class=\"mal-row mal-rp-list\" role=\"list\">" + list.slice(0, 40).map(function (b) {
+      var last = (b.history || [])[(b.history || []).length - 1];
+      return "<button type=\"button\" role=\"listitem\" data-act=\"rp-sel\" data-arg=\"" + esc(b.id) + "\"" + (b.id === sel ? " aria-current=\"true\"" : "") + ">" + esc(redactString(b.title || b.id)) + " " + badge(b.status || "unknown") + (last ? " " + reproBadge(R.stateOf(last.verdict)) : "") + (b.proven ? " " + badge("proven") : "") + "</button>";
+    }).join("") + "</div>";
+    var wf = sel ? R.workflow(sel) : null;
+    if (!wf) return head + rows;
+    var b = R.get(sel) || {}, busy = reproLive.busy, mine = reproLive.id === sel;
+    var proofLine = b.proven
+      ? "Proven (" + esc(b.proven.protocol) + "): " + esc(b.proven.sandbox) + " Sandbox + " + esc(b.proven.termux) + " Termux passes. Core trust: " + esc(b.proven.core && b.proven.core.trust || "not answered yet") + ". Not a device verification."
+      : "Not verified: no proof has passed.";
+    var steps = "<ol class=\"mal-rp-steps\">" + REPRO_STEPS.map(function (d) {
+      var x = (wf.steps || []).filter(function (s) { return s.step === d[0]; })[0] || { done: false, can: false, why: "" };
+      var na = d[0] === "minimize" && x.applies === false;
+      var tag = x.done ? badge("done") : na ? badge("not applicable") : x.can ? badge("ready") : badge("blocked");
+      return "<li data-step=\"" + d[0] + "\">" + esc(d[1]) + " " + tag
+        + (d[0] === "card" ? "" : " <button type=\"button\" data-act=\"rp-run\" data-arg=\"" + d[0] + "\"" + (!x.can || busy || na ? " disabled" : "") + ">" + esc(x.done && d[0] !== "export" ? "Again" : "Run") + "</button>")
+        + (x.why ? "<br><span class=\"mal-k\">" + esc(redactString(x.why)) + "</span>" : "") + "</li>";
+    }).join("") + "</ol>";
+    var live = busy ? "<p class=\"mal-live\" role=\"status\">Running " + esc(busy) + (mine ? "" : " on another problem") + "… " + esc(reproLive.progress) + " <button type=\"button\" data-act=\"rp-cancel\">" + (busy === "minimize" ? "Stop" : "Stop waiting") + "</button></p>" : "";
+    var res = reproLive.result && reproLive.result.id === sel ? "<div class=\"mal-rp-result\" role=\"status\"><p>" + esc(REPRO_STEPS.concat([["package", "Package"]]).filter(function (d) { return d[0] === reproLive.result.step; }).map(function (d) { return d[1]; })[0] || reproLive.result.step) + ": " + reproBadge(reproLive.result.state) + " " + esc(reproLive.result.why) + "</p>"
+      + (reproLive.result.detail ? "<pre class=\"mal-k\">" + esc(JSON.stringify(reproLive.result.detail, null, 1)).slice(0, 2400) + "</pre>" : "") + "</div>" : "";
+    return head + rows
+      + "<section class=\"mal-rp-card\"><h3>" + esc(redactString(wf.title || sel)) + "</h3>"
+      + "<p class=\"mal-k\">Problem " + esc(sel) + " · card " + esc(wf.card) + " · status " + esc(wf.status) + (wf.last ? " · last run " : "") + (wf.last ? reproBadge(wf.last.state) : "") + "</p>"
+      + "<p>" + proofLine + "</p>" + steps
+      + "<div class=\"mal-row\"><button type=\"button\" data-act=\"rp-run\" data-arg=\"package\"" + (busy ? " disabled" : "") + ">Package (.tar.gz)</button></div>"
+      + live + res + "</section>";
+  }
   function render() {
     if (!ui || !ui.root) return;
     var s = currentSession();
@@ -4684,7 +4837,7 @@
       android: function () { return renderSlice("Android", function (p) { return esc((p.android_release || "release unknown") + " · API " + (p.api == null ? "unknown" : p.api) + " · " + (p.build_target || "no build target")); }); },
       kernel: function () { return renderSlice("Kernel", function (p) { var k = p.kernel || {}; return esc((k.repo || "no kernel repo") + " · " + (k.commit || "no commit") + (k.repo && !k.commit ? " · stale" : "")); }); },
       vendor: function () { return renderSlice("Vendor", function (p) { var v = p.vendor || {}; return esc((v.repo || "no vendor repo") + " · " + (v.commit || "no commit")); }); },
-      integration: renderIntegration, builds: renderBuilds, tests: renderTests, sessions: renderSessions, sandbox: renderSandbox, engine: renderEngine, knowledge: renderKnowledge, controls: renderControls
+      integration: renderIntegration, builds: renderBuilds, tests: renderTests, sessions: renderSessions, sandbox: renderSandbox, repro: renderRepro, engine: renderEngine, knowledge: renderKnowledge, controls: renderControls
     }[ui.pane] || renderOverview;
     ui.root.innerHTML = "<header class=\"mal-top\"><strong>Android Engineering Engine</strong>"
       + badge(s ? s.mode : "idle", !s || s.mode === "MODEL")
@@ -4716,6 +4869,9 @@
     if (!n || n === ui.root) return;
     var act = n.getAttribute("data-act"), arg = n.getAttribute("data-arg") || "";
     if (act === "pane") { ui.pane = arg; ui.notice = ""; render(); return; }
+    if (act === "rp-sel") { ui.reproId = arg; render(); return; }
+    if (act === "rp-run") { if (ui.reproId) reproRun(ui.reproId, arg).then(function (o) { if (ui) { ui.notice = o.state + ": " + o.why; reproPaint(); } }); return; }
+    if (act === "rp-cancel") { var rc = reproCancel(); ui.notice = rc.why; render(); return; }
     if (act === "sub") { ui.sub = arg; ui.notice = ""; render(); return; }
     if (act === "eng") { ui.eng = arg; ui.notice = ""; render(); return; }
     if (act === "gen-clear") { clearProbe(); ui.genEnv = envProbe(); ui.notice = "Discovery cache dropped. Nothing was executed."; render(); return; }
@@ -4987,7 +5143,7 @@
   W.MeridianAndroidLab = {
     id: "android-lab",
     schema: SCHEMA,
-    version: "1.10.5",
+    version: "1.11.0",
     init: init,
     destroy: destroy,
     gaps: gaps,
@@ -5017,6 +5173,15 @@
       export: exportSession
     },
     evidence: { normalize: normalizeEvidence, import: importEvidence },
+    /* 1.11.0: the Repro pane's contract with Repro Lab (tests and hosts use the same calls the buttons do) */
+    repro: {
+      steps: function () { return REPRO_STEPS.map(function (d) { return d[0]; }); },
+      workflow: function (id) { var R = reproApi(); return R ? R.workflow(id) : null; },
+      run: reproRun,
+      cancel: reproCancel,
+      live: function () { return { busy: reproLive.busy, id: reproLive.id, progress: reproLive.progress, result: clone(reproLive.result) }; },
+      setWait: function (ms) { reproWaitMs = ms == null ? null : Math.max(1, Number(ms) || 1); }
+    },
     runners: { capabilities: capabilities, runHost: runHost, cancel: cancelHost, refresh: refreshJob, blocked: function (s) { return blocked(s); }, flash: flash },
     sandbox: {
       limits: sandboxLimits,

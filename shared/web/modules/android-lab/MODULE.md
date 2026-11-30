@@ -6,6 +6,8 @@ Owner: Parallel. This is a workspace module, not an app, not a screen shell, and
 
 It stays off until the host calls `MeridianAndroidLab.init`. Loading the script only registers `window.MeridianAndroidLab`.
 
+Version `1.11.0` adds the **Repro** pane: Android Lab's controls, progress and results for Repro Lab. Repro Lab (`MeridianRepro`, Parallel) keeps the engine: execution, lifecycle, evidence, replay, recheck, minimize and the proof protocol. The pane calls `MeridianRepro.workflow` for the steps and their prerequisites (Failure and card, Replay, Recheck, Minimize, Proven verification, Evidence, Sanitized export), then one Repro function a step on the same problem id, so the same Core card `repro-<id>`: `replay`, `recheck`, `minimize` (with `stop`), `prove`, `evidenceOf` with `MeridianReproTrain.build`, `MeridianReproTrain.export` (the sanitized `meridian.repro.training.v1` JSONL) and `export` (the package). PASS, FAIL and UNRESOLVED come from `MeridianRepro.stateOf`; REFUSED is a step that did not start (a missing prerequisite or Repro's refusal), ERROR is a failed call (infrastructure, never a FAIL), CANCELLED is the owner's stop. Each step has a watchdog: no answer in time is UNRESOLVED and the page stops waiting (Repro still records a run that finishes). Minimize's Stop is Repro's own stop; for the other steps Stop only stops waiting, and the pane says so. The pane shows "Proven" only when Repro's proof passed, with Core's trust as Core answered it, and never as a device verification. `MeridianAndroidLab.repro` exposes the same calls (`steps`, `workflow`, `run`, `cancel`, `live`, `setWait`).
+
 Version `1.10.5` keeps the same repair gate and the same retrieval labels. A sandbox pass is submitted only through `MeridianLibrary.put`. The Deck knowledge tree reads the pack (`MERIDIAN_KNOWLEDGE_DATA`) through `MeridianCards`, not `lib_cards` and not `learned.c`. `MeridianLearn.save` is not called, and `from` is never `nullcloud:learn`. A stored library id is not a tree card, so the handoff is not knowledge-complete. A stored tier of `verified` stays `VERIFIED`. PATH discovery is unchanged. A new adapter is one entry in the existing tool-to-language map, and only when repair and sandbox already support that language.
 
 ## Completion ledger
@@ -14,9 +16,9 @@ Implemented and covered by `selfCheck`: case workflow (retrieve, similar case, c
 
 Partial: code map is a line scan, not an AST. BM25 is in memory, not SQLite FTS5. Information gain uses an explicit equal-outcome assumption, not measured likelihoods. The broker still only inspects or attaches an existing host run. Analysis yields one timer turn; it does not leave the UI thread once it starts.
 
-Blocked: Tree-sitter and SQLite FTS5 are not in this runtime. Forge, Fixer, Debugger, Repro, and Diagnose are not called because those contracts are not wired. `BUILD_VERIFIED` and device verification are refused until a real build or device observation exists.
+Blocked: Tree-sitter and SQLite FTS5 are not in this runtime. Forge, Fixer, Debugger, and Diagnose are not called because those contracts are not wired. Repro is wired since 1.11.0 (the Repro pane). `BUILD_VERIFIED` and device verification are refused until a real build or device observation exists.
 
-The page does not replace Diagnose, Debugger, Repro, Forge, or Fixer. It does not add a second runner.
+The page does not replace Diagnose, Debugger, Repro, Forge, or Fixer. It does not add a second runner. Its `replayCase` replays a case's event ledger (no execution) and its `ddmin` reduces in-memory inputs for analysis; running a problem again, rechecking or minimizing it is Repro's and goes through the Repro pane.
 
 ## Files added
 
@@ -58,6 +60,8 @@ Called only when a function on `MeridianAndroidLab` runs, and only if the bridge
 | Contract | Use |
 |---|---|
 | `MeridianData` | `available`, `get`, `put` on namespace `lab.android`, key `doc`. `""` from `get`/`put` means missing or refused. |
+| `MeridianRepro` | Repro pane (1.11.0): `list`, `get`, `workflow`, `stateOf`, `cardId`, `replay`, `recheck`, `minimize`, `stop`, `prove`, `evidenceOf`, `export`. Engine operation `repro`: `capture` after approval. |
+| `MeridianReproTrain` | Repro pane: `build` (Evidence step, dry), `export` (Sanitized export, `meridian.repro.training.v1`). |
 | `MeridianWork` | `available`, `app`, `start("termux", id, {script, stream:true})`, `cancel`. This is the same Core contract Parallel's console uses. `start` is not called for `shell`. `""` means Core did not take the job. |
 | `MeridianBus` | `read("tlm.work.<app>", jobId)` for a job result. `log` writes one short `evr.log` line when the user hands a session off. No new port is published. `subscribe` only if the owner sets monitor to AUTOMATIC with `monitor` in scope. |
 | `MeridianMind` | `put({ kind: "card", trust: "UNVERIFIED" })` only when the user proposes a card. Core remains the authority. `query` when the user asks for related notes and AI is not OFF. |
