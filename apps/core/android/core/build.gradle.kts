@@ -23,7 +23,7 @@ val syncConstitution by tasks.registering(Sync::class) {
     into(layout.buildDirectory.dir("generated/assets/constitution"))
 }
 
-// 3.0.1.4: Meridian's release history ships inside Core (docs/history/releases.json is the only place it is written); on every
+// 3.0.15: Meridian's release history ships inside Core (docs/history/releases.json is the only place it is written); on every
 // update Core puts it into its Mind for Aurora and the helpers (com.meridian.core.mind.Refresh)
 val syncReleaseHistory by tasks.registering(Sync::class) {
     from("../../../../docs/history") { include("releases.json") }
@@ -41,7 +41,7 @@ val termuxBundle by tasks.registering(Tar::class) {
 }
 val termuxSetup by tasks.registering(Copy::class) {
     from("../../../../tools/termux") { include("meridian-setup.sh", "models.json") }
-    // 3.0.1.4: the search starter Core runs itself for Health › Repair (independent of what an older setup installed)
+    // 3.0.15: the search starter Core runs itself for Health › Repair (independent of what an older setup installed)
     from("../../../../knowledge/pack/scripts") { include("search-up.sh") }
     into(layout.buildDirectory.dir("generated/assets/termux/termux"))
 }

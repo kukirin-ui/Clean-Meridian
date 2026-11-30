@@ -4,7 +4,7 @@ import static org.junit.Assert.*;
 
 import org.junit.Test;
 
-/** 3.0.1.4 EarsKeep: Aurora's ears come back after an update or a restart only when you wanted them, the way Android allows. */
+/** 3.0.15 EarsKeep: Aurora's ears come back after an update or a restart only when you wanted them, the way Android allows. */
 public class EarsKeepTest {
     @Test public void notWantedStaysOff() {
         assertEquals(EarsKeep.Act.NONE, EarsKeep.decide(false, false, true, true));

@@ -4,7 +4,7 @@ import static org.junit.Assert.*;
 
 import org.junit.Test;
 
-/** 3.0.1.4 Recovery: one outcome vocabulary for Core's repairs, and the renderer bound that prevents a reload loop. */
+/** 3.0.15 Recovery: one outcome vocabulary for Core's repairs, and the renderer bound that prevents a reload loop. */
 public class RecoveryTest {
     @Test public void outcomes() {
         assertEquals(Recovery.Outcome.BLOCKED, Recovery.of(false, false, false, false, null));

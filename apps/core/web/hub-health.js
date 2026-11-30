@@ -5,7 +5,7 @@
    A problem only you can fix says where to tap instead of Repair. */
 (function () {
   var D = document, W = window, timer = 0;
-  /* 3.0.1.4: the repairs you tapped (id -> {at, title}) until their outcome is shown; Repair always shows that it runs,
+  /* 3.0.15: the repairs you tapped (id -> {at, title}) until their outcome is shown; Repair always shows that it runs,
      what step it is on, and then PASS, FAIL or UNRESOLVED with the reason, also when the problem left the list */
   var asked = {}, results = [];
   var WORD = { PASS: "worked", FAIL: "did not help", UNRESOLVED: "not sure yet", BLOCKED: "not allowed now", INFRASTRUCTURE_ERROR: "could not run", CANCELLED: "cancelled" };

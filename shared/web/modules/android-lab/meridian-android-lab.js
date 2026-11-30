@@ -10,7 +10,7 @@
 (function (W) {
   "use strict";
   if (W.MeridianAndroidLab) return;
-  /* 3.0.1.4: registered with Core through the page's check-in (meridian-mind.js sends window.MeridianModules) */
+  /* 3.0.15: registered with Core through the page's check-in (meridian-mind.js sends window.MeridianModules) */
   (W.MeridianModules = W.MeridianModules || {})["android-lab"] = "1.11.0";
   function eng() { return W.MeridianAndroidEng && typeof W.MeridianAndroidEng.check === "function" ? W.MeridianAndroidEng : null; }
 
@@ -1889,7 +1889,7 @@
     return { ok: true, check: clone(check), recommendation: judgeCase(c).recommendation };
   }
   function claimBuild(taskId) {
-    /* 3.0.1.4 (Engineering pane): BUILD_VERIFIED only from the engineering ladder (a passing build in Repro Lab, replayed and passing again) */
+    /* 3.0.15 (Engineering pane): BUILD_VERIFIED only from the engineering ladder (a passing build in Repro Lab, replayed and passing again) */
     var E = eng(), lad = E && taskId ? E.tasks.ladder(taskId) : null, held = lad && lad.stages.filter(function (r) { return r.stage === "BUILD_VERIFIED"; })[0];
     if (held && held.held) return { ok: true, why: "BUILD_VERIFIED for task " + taskId + ": " + held.evidence, code: "BUILD_VERIFIED", evidence: held.evidence };
     return { ok: false, why: "BUILD_VERIFIED is not claimed. It comes only from the Engineering pane's ladder: a passing build in Repro Lab, replayed and passing again. A host exit or Forge's answer alone is not a verified build.", code: "TASK_UNSUPPORTED" };
@@ -2622,7 +2622,7 @@
         return finishOp(c, op, good ? "RESULT_CAPTURED" : "FAILED", { ok: good, id: value && value.bundle && value.bundle.id || "" }, good ? "Repro capture returned." : (value && value.why) || "Repro did not capture.");
       }
       var files = value && value.files || [], E = eng(), patch = "";
-      /* 3.0.1.4 (Engineering pane): the Fixer's candidate kept as a reviewable unified diff (sanitized), not dropped; still never written */
+      /* 3.0.15 (Engineering pane): the Fixer's candidate kept as a reviewable unified diff (sanitized), not dropped; still never written */
       if (E && W.MeridianSecrets) patch = files.map(function (f) { var was = (op.input.files || []).filter(function (x) { return x.path === f.path; })[0]; return was ? (E.diff.unified(f.path, was.text, String(f.text || "")) || "") : ""; }).join("");
       if (patch && W.MeridianSecrets) patch = MeridianSecrets.mask(patch).slice(0, 8000);
       return finishOp(c, op, "RESULT_CAPTURED", { changed: !!(value && value.changed), files: files.map(function (f) { return f.path; }), applied: false, patch: patch }, patch ? "Candidate diff kept for review. No file was written." : "Candidate text only. No file was written.");

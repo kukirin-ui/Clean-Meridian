@@ -5,8 +5,8 @@
      MeridianVoice.ready()          true when she can speak (her voice is on the phone, in Core)
      MeridianVoice.say(text)        speak (always, when asked directly); stop()
      MeridianVoice.listen(cb)       first call: she listens (as while holding to talk) until you pause or call again; cb(text, err)
-     MeridianVoice.resume()         3.0.1.4: her ears back on in an app when you had them on (Core's PendingIntent)
-     MeridianVoice.why()            3.0.1.4: why her ears are off, in Core's words ("" when nothing is missing)
+     MeridianVoice.resume()         3.0.15: her ears back on in an app when you had them on (Core's PendingIntent)
+     MeridianVoice.why()            3.0.15: why her ears are off, in Core's words ("" when nothing is missing)
      MeridianVoice.speaks() / setSpeaks(on)   speak answers by themselves (Chat's answers, the morning brief) */
 (function () {
   "use strict";
@@ -32,7 +32,7 @@
   function heard() { try { return JSON.parse((W.MeridianData && MeridianData.get("auralis", "heard")) || "null"); } catch (e) { return null; } }
 
   /* the microphone (the Command deck's, Aurora's, Chat's): a tap starts listening, what you say is taken when you pause
-     (Core's speech gate ends the turn) or when you tap again; at most 20 s. 3.0.1.4: before, only the second tap took the
+     (Core's speech gate ends the turn) or when you tap again; at most 20 s. 3.0.15: before, only the second tap took the
      sentence: a tap, a sentence and a pause gave nothing, and the button showed no change, so the microphone looked dead.
      Her own voice is stopped first (while she speaks Core takes what it hears for her echo and drops it). Starting from an
      app: Core's PendingIntent when you had listening on (no screen), else Core's invisible start screen (it asks for the
@@ -93,7 +93,7 @@
     if (waiting) emit("thinking");
     return waiting ? "thinking" : "idle";   /* the sentence was there already: cb has it, nothing is waiting */
   }
-  /* 3.0.1.4: you had Aurora listening and Android ended it (an update, a restart): her ears come back when a family app is
+  /* 3.0.15: you had Aurora listening and Android ended it (an update, a restart): her ears come back when a family app is
      in front (Core's PendingIntent; Core itself does it in onResume). Asked at most every 30 s, only of Core's live state. */
   var resumedAt = 0;
   function resume() {

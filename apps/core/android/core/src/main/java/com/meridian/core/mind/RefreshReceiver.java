@@ -5,7 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 
 /**
- * 3.0.1.4: Core was updated (MY_PACKAGE_REPLACED) or the phone started (BOOT_COMPLETED). The release's knowledge and the
+ * 3.0.15: Core was updated (MY_PACKAGE_REPLACED) or the phone started (BOOT_COMPLETED). The release's knowledge and the
  * maintenance look are refreshed (Refresh), and when you had Aurora listening, a quiet notification offers her ears back
  * (Android does not let a microphone start from here; AuralisKeep). Only the system sends these (exported="false").
  */

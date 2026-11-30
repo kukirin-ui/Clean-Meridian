@@ -6,7 +6,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * 3.0.1.4: Core's copy of the family's one secret sanitizer's rules (shared/web/meridian-secrets.js), so Core can refuse a
+ * 3.0.15: Core's copy of the family's one secret sanitizer's rules (shared/web/meridian-secrets.js), so Core can refuse a
  * write that carries a secret even when the app that sent it did not mask it (an older pinned copy, a bug, a hostile app).
  * Pure (no Android). The rules are the same ids and the same sources as the JavaScript file (adapted there from gitleaks'
  * default config, MIT licence); SecretsTest reads meridian-secrets.js and fails when the two lists differ, so they cannot

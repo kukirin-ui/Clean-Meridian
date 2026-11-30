@@ -82,7 +82,7 @@ public class FamilyDataProvider extends ContentProvider {
 
     @Override public boolean onCreate() {
         db = open(getContext());
-        /* 3.0.1.4: Core's process started (any app or Core itself touched it): the release's knowledge and Health's look are
+        /* 3.0.15: Core's process started (any app or Core itself touched it): the release's knowledge and Health's look are
            refreshed when this versionCode has not been refreshed for yet (Refresh; a background thread, a few seconds later) */
         try { com.meridian.core.mind.Refresh.onStart(getContext()); } catch (Throwable t) { android.util.Log.w("MeridianRefresh", "not started", t); }
         return true;
@@ -124,7 +124,7 @@ public class FamilyDataProvider extends ContentProvider {
         } finally { d.endTransaction(); }
         out.putBoolean("ok", true); out.putString("seq", String.valueOf(seq)); notifyNs(ctx, ns);
         if ("send".equals(method)) wakeFor(ctx, name, app, v);
-        /* 3.0.1.4: an app's check-in is judged at once (Roster), so tlm.roster follows it without a manual reconnect */
+        /* 3.0.15: an app's check-in is judged at once (Roster), so tlm.roster follows it without a manual reconnect */
         if ("pub".equals(method) && name.startsWith("tlm.app.")) {
             try { com.meridian.core.mind.Maintenance.roster(ctx); }
             catch (RuntimeException e) { android.util.Log.w("MeridianRoster", "the roster after " + name + " was not built", e); }

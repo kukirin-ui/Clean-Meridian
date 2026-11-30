@@ -4130,7 +4130,7 @@ function pick(kind) {
 /* ---------- voice ---------- */
 window.meridianMesh = window.meridianMesh || {};
 let voiceBase = "";
-/* 3.0.1.4: the phone's speech service (Android's SpeechRecognizer) is tried first, as before; when it gives no word within
+/* 3.0.15: the phone's speech service (Android's SpeechRecognizer) is tried first, as before; when it gives no word within
    6 s (none on the phone, turned off, or it ended silently: then the button only showed "Listening…"), Chat hands the
    microphone to Aurora's ears in Core (MeridianVoice: one engine for the family), and says so. */
 let voiceHeard = false, voiceT = 0, voiceCore = false;

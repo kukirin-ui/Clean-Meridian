@@ -53,7 +53,7 @@ object Auralis {
                 else runCatching { c.startForegroundService(Intent(c, AuralisService::class.java)); ok() }.getOrElse { no("Android refused: ${it.javaClass.simpleName}") }
             }
             "stop" -> { AuralisService.self?.stopAll() ?: AuralisKeep.setWanted(c, false); ok() }
-            /* 3.0.1.4: the ears back on when you wanted them (Core in front: at once; an app asks through the provider) */
+            /* 3.0.15: the ears back on when you wanted them (Core in front: at once; an app asks through the provider) */
             "resume" -> if (app != "core") no("only in Core (apps send Core's PendingIntent)") else ok().put("act", AuralisKeep.resume(c, true, "page").name)
             "models" -> ok().put("models", AuralisModels.state(c))
             "say" -> { val t = a.optString("text").trim().take(4000); if (t.isEmpty()) no("nothing to say") else AuralisVoice.say(c, t)?.let { no(it) } ?: ok() }
@@ -93,7 +93,7 @@ object Auralis {
         val op = method.removePrefix("auralis.")
         /* changing what was learned is yours to do in Core; apps may read, start push-to-talk, stop, and read the state */
         val out = Bundle()
-        /* 3.0.1.4: a family app in front asks for Core's PendingIntent and sends it itself while it is visible (Android's
+        /* 3.0.15: a family app in front asks for Core's PendingIntent and sends it itself while it is visible (Android's
            exemption for a while-in-use foreground service); only when you wanted listening and it is off */
         if (op == "resume") {
             val act = EarsKeep.decide(AuralisKeep.wanted(c), AuralisService.running(), AuralisKeep.permission(c), true)

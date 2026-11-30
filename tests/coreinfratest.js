@@ -1,4 +1,4 @@
-/* 3.0.1.4 Core infrastructure (Stage 1 of the Core master): the app side of the registry, the knowledge gate and the trust
+/* 3.0.15 Core infrastructure (Stage 1 of the Core master): the app side of the registry, the knowledge gate and the trust
    labels, run on the real shared files in a bare window (node vm). Core is a stand-in written from the Java code; the Java
    rules themselves are checked by the JVM tests (RosterTest, RecoveryTest, SecretsTest, CoreLearnGateTest, CardRulesTest).
    1. topology fingerprint: meridian-bus.js and Ports.java carry the same topo, and it is what tools/genports.py computes
@@ -136,7 +136,7 @@ function learnApp(opts) {
   const none = learnApp({ noSecrets: true });
   ok(none.ML.save({ title: "x card", intent: "x card", method: "do x" }) === null, "3 without the sanitizer in the page nothing is saved (fail closed)");
 
-  /* an older card that still holds a secret (saved before 3.0.1.4) is masked before it is pushed */
+  /* an older card that still holds a secret (saved before 3.0.15) is masked before it is pushed */
   const old = learnApp();
   old.store.set("m-learned", JSON.stringify([{ id: "L-old", title: "old", intent: "old", method: "curl -H 'Authorization: Bearer abcdefghijkl1234' x", from: "model:chat", rev: 1, upd: 1, dirty: true }]));
   old.ML._reset(); old.ML.sync();

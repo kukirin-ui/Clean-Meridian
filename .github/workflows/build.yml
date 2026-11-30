@@ -146,7 +146,7 @@ jobs:
         run: python3 tools/pins.py check
       - name: Assemble the pages
         run: python3 tools/assemble.py
-      # 3.0.1.4 Core master, Stage 1: the registry check-in, the topology fingerprint, the knowledge secret gate and the held
+      # 3.0.15 Core master, Stage 1: the registry check-in, the topology fingerprint, the knowledge secret gate and the held
       # refusals, on the shipped files, with no browser (the JVM side of the same rules runs in the core job)
       - name: Core infrastructure (no browser)
         run: |
@@ -158,7 +158,7 @@ jobs:
           if [ ! -x /usr/bin/google-chrome ]; then (cd "$RUNNER_TEMP/pw" && npx playwright install --with-deps chromium); fi
       - name: jsonschema (labtest checks the training export against docs/schemas with it)
         run: python3 -m pip install --user --break-system-packages "jsonschema==4.26.0"
-      # 3.0.1.4 Android Lab's Engineering pane (Retro Lab master, Stage 2): the engineering layer with the real modules, real Repro Lab
+      # 3.0.15 Android Lab's Engineering pane (Retro Lab master, Stage 2): the engineering layer with the real modules, real Repro Lab
       # on a real bash, and the real dtc, cpp, clang, clang++, javac, xmllint and GNU patch it is compared with; a missing
       # tool fails the job here (ANDROIDENG_REQUIRE_TOOLS=1). No phone, no device action: DEVICE_TESTED is never exercised.
       - name: Android host tools (dtc, clang, xmllint)
@@ -176,7 +176,7 @@ jobs:
         run: |
           if [ -x /usr/bin/google-chrome ]; then export CHROME_PATH=/usr/bin/google-chrome; fi
           node tests/labtest.js
-      # the Core, Mind, port, knowledge and Aurora pages in Chrome (these ran only on a developer box before 3.0.1.4)
+      # the Core, Mind, port, knowledge and Aurora pages in Chrome (these ran only on a developer box before 3.0.15)
       - name: Core, knowledge and Aurora pages
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
@@ -184,7 +184,7 @@ jobs:
           set -e
           if [ -x /usr/bin/google-chrome ]; then export CHROME_PATH=/usr/bin/google-chrome; fi
           for t in bustest porttest mindtest healthtest familytest learntest learnapps coreknowledge auroratest auroramictest healthrepairtest; do echo "== $t"; node "tests/$t.js"; done
-      # 3.0.1.4 search by meaning's starter (the text Core runs in Termux for Health › Repair) on bash with the llama-server
+      # 3.0.15 search by meaning's starter (the text Core runs in Termux for Health › Repair) on bash with the llama-server
       # stand-in: READY only on a real embedding, detached servers, and FAILED / KILLED / UNRESOLVED with a non-zero exit
       - name: Search by meaning's start (sh tests/termux/searchup.sh)
         run: sh tests/termux/searchup.sh

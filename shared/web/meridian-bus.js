@@ -132,7 +132,7 @@
     coreWakes: function () { return coreWakes(); },
     read: read, inbox: inbox, subscribe: subscribe,
     check: check, ports: function () { return TOPOLOGY; }, me: function () { return ME; },
-    /* 3.0.1.4: the fingerprint of the topology this copy was built with (tools/genports.py); the check-in sends it to Core */
+    /* 3.0.15: the fingerprint of the topology this copy was built with (tools/genports.py); the check-in sends it to Core */
     topo: function () { return String(TOPOLOGY.topo || ""); }
   };
 })();

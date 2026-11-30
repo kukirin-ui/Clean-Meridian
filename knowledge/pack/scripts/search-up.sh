@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/bash
-# Meridian 3.0.1.4: start search by meaning and wait until it really answers. Core runs this text itself (Health ›
+# Meridian 3.0.15: start search by meaning and wait until it really answers. Core runs this text itself (Health ›
 # Repair and keepSearch), so it does not depend on the scripts an older setup installed.
 #   8085  llama-server --embedding with Qwen3-Embedding-0.6B (ready = /v1/embeddings returns a vector, not only /health)
 #   8086  Meridian's vector-search proxy (vector-search-server.py)

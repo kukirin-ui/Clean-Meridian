@@ -8,7 +8,7 @@
    node tests/learnsync.js */
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const SRC = fs.readFileSync(path.join(__dirname, "..", "shared/web/meridian-learn.js"), "utf8");
-/* 3.0.1.4: every page with meridian-learn.js loads the family's sanitizer first; without it nothing is saved (fail closed) */
+/* 3.0.15: every page with meridian-learn.js loads the family's sanitizer first; without it nothing is saved (fail closed) */
 const SECRETS = fs.readFileSync(path.join(__dirname, "..", "shared/web/meridian-secrets.js"), "utf8");
 const JAVA = fs.readFileSync(path.join(__dirname, "..", "apps/core/android/core/src/main/java/com/meridian/core/data/FamilyDataProvider.java"), "utf8");
 const BUDGET = +JAVA.match(/SINCE_BUDGET = (\d+)/)[1], ROWS = +JAVA.match(/SINCE_ROWS = (\d+)/)[1];

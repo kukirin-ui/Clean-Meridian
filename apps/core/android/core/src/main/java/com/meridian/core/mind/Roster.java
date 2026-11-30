@@ -4,9 +4,9 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * 3.0.1.4: the family roster, Core's truthful view of each app's Basic Maintainer. Pure (no Android): RosterTest checks it.
+ * 3.0.15: the family roster, Core's truthful view of each app's Basic Maintainer. Pure (no Android): RosterTest checks it.
  *
- * Before 3.0.1.4 the check-in port (tlm.app.<app>) was written only by mshell.js, which no app ships (shared.json gave it
+ * Before 3.0.15 the check-in port (tlm.app.<app>) was written only by mshell.js, which no app ships (shared.json gave it
  * to none), so no app ever checked in, and a check-in that did exist was read as "connected" forever. Now each app's
  * meridian-mind.js checks in (on open, when it comes to the front, when the owner's settings change) and Core judges the
  * check-in against facts it reads itself, never against what the app says about itself:
@@ -69,7 +69,7 @@ public final class Roster {
             return new Verdict(Status.STALE, "release " + name(f) + " (" + f.versionCode + ") while Core is " + coreCode + ": update the family together", at);
         String theirs = c.optString("topo", "");
         if (theirs.isEmpty())
-            return new Verdict(Status.STALE, "its check-in names no port topology (built before 3.0.1.4)", at);
+            return new Verdict(Status.STALE, "its check-in names no port topology (built before 3.0.15)", at);
         if (topo != null && !topo.isEmpty() && !topo.equals(theirs))
             return new Verdict(Status.STALE, "built with port topology " + theirs + ", Core has " + topo, at);
         if (helperOn != null && c.has("helper") && c.optBoolean("helper") != helperOn)
@@ -83,7 +83,7 @@ public final class Roster {
     private static String name(Facts f) { return f.versionName == null || f.versionName.isEmpty() ? "?" : f.versionName; }
 
     /**
-     * 3.0.1.4 (Android Lab): the modules an app's page says it carries (check-in "mods", id@version), as Core keeps them:
+     * 3.0.15 (Android Lab): the modules an app's page says it carries (check-in "mods", id@version), as Core keeps them:
      * at most 8, each one well formed; anything else is dropped. A module listed here is registered, not healthy.
      */
     public static JSONArray modules(JSONObject checkin) {

@@ -80,7 +80,7 @@ class AuralisService : Service() {
             startForeground(NOTE, note("Aurora is listening"), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
         } catch (t: Throwable) { Log.w("Auralis", "foreground refused: $t"); stopSelf(); return START_NOT_STICKY }
         if (!on) begin()
-        /* 3.0.1.4: listening is what you want until you tap Stop (AuralisKeep brings it back after an update or a restart);
+        /* 3.0.15: listening is what you want until you tap Stop (AuralisKeep brings it back after an update or a restart);
            models downloaded while she was listening are taken now (load() does nothing when they are already loaded) */
         AuralisKeep.setWanted(this, true)
         ears?.load(); wake?.load()

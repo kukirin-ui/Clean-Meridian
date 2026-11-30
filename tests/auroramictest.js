@@ -1,4 +1,4 @@
-/* Aurora's microphone and ears in the apps (3.0.1.4), on shared/web/meridian-voice.js and meridian-aurora.js themselves, with
+/* Aurora's microphone and ears in the apps (3.0.15), on shared/web/meridian-voice.js and meridian-aurora.js themselves, with
    Core played by a stand-in that answers the way Core's Auralis does. Alen (S26): "she does not answer to 'Aurora' and the
    microphone button cannot be pressed / does nothing". What is checked here, off the phone:
      - a finger's tap on her microphone listens and shows it (red, "Listening…"), her own voice is stopped first (else Core

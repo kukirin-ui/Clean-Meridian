@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* tests/androidengtest.js: Android Lab's engineering layer (shared/web/modules/android-lab/meridian-android-eng.js), 3.0.1.4.
+/* tests/androidengtest.js: Android Lab's engineering layer (shared/web/modules/android-lab/meridian-android-eng.js), 3.0.15.
    Node only (vm), no browser. The real modules are loaded: meridian-secrets.js, meridian-android-lab.js, meridian-android-eng.js
    and, for the end-to-end part, Parallel's real Repro Lab (apps/parallel/web/meridian-repro.js) running real bash and real dtc
    in a temporary HOME. What is a stand-in is named as one: Core (MeridianMind put/query), the Fixer (a deterministic edit, no

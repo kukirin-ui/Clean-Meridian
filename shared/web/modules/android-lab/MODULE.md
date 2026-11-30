@@ -6,7 +6,7 @@ Owner: Parallel. This is a workspace module, not an app, not a screen shell, and
 
 It stays off until the host calls `MeridianAndroidLab.init`. Loading the script only registers `window.MeridianAndroidLab`.
 
-In 3.0.1.4 (the module stays version `1.11.0`: no version changes in this release) Android Lab gains the **Engineering** pane and its layer, `meridian-android-eng.js` (`window.MeridianAndroidEng`, module `android-eng` 1.0.0, loaded by Parallel after this file). It works on Android project files (device tree, kernel Kconfig and defconfig, Kbuild, Android.bp and Android.mk, init .rc, SELinux .te and contexts, VINTF, AndroidManifest, C, C++, Java, Kotlin, scripts) and runs the pipeline Analyze, Evidence, Plan, Generate, Review diff, Integrate, Build/Test, Diagnose, Repair, Verify, Export on the existing systems only:
+In 3.0.15 (the module stays version `1.11.0`: no version changes in this release) Android Lab gains the **Engineering** pane and its layer, `meridian-android-eng.js` (`window.MeridianAndroidEng`, module `android-eng` 1.0.0, loaded by Parallel after this file). It works on Android project files (device tree, kernel Kconfig and defconfig, Kbuild, Android.bp and Android.mk, init .rc, SELinux .te and contexts, VINTF, AndroidManifest, C, C++, Java, Kotlin, scripts) and runs the pipeline Analyze, Evidence, Plan, Generate, Review diff, Integrate, Build/Test, Diagnose, Repair, Verify, Export on the existing systems only:
 
 - **Analyze and check**: a parser and checker per format (line and column where the tool would name them) and cross-file checks (DT labels through includes, defconfig against Kconfig types, Android.bp modules against init .rc binaries and VINTF fragments, the .rc's seclabel against the policy's domains, file_contexts labels, neverallow within the task). Twelve domain helpers are picked per file with a reason; Parallel's helper switch (`prm.suite`) turns them off.
 - **Generate and repair**: only Parallel's Fixer (`MeridianDiag.fixCase`, editable files locked to the task's scope, the helper's constraints and Core's cards in the goal) or the owner's own edit. Every change is a unified diff (Myers) that waits for the owner's approval; sensitive paths (fstab, BoardConfig, init.rc, policy limits, keys, images) need a broad approval; a patch with a secret, outside the scope or too large is refused. Apply is exact (no fuzz), under a lease (one task edits a path at a time); rollback undoes only the Lab's change and never the owner's later edit.
@@ -28,7 +28,7 @@ Implemented and covered by `selfCheck`: case workflow (retrieve, similar case, c
 
 Partial: code map is a line scan, not an AST. BM25 is in memory, not SQLite FTS5. Information gain uses an explicit equal-outcome assumption, not measured likelihoods. The broker still only inspects or attaches an existing host run. Analysis yields one timer turn; it does not leave the UI thread once it starts.
 
-Blocked: Tree-sitter and SQLite FTS5 are not in this runtime. Forge, Debugger, and Diagnose are not called because those contracts are not wired. Repro is wired since 1.11.0 (the Repro pane). Since the 3.0.1.4 Engineering pane, the Fixer (`MeridianDiag.fixCase`) and Repro are called for builds and Repro for builds; `BUILD_VERIFIED` comes only from its ladder and device verification only from an imported device record.
+Blocked: Tree-sitter and SQLite FTS5 are not in this runtime. Forge, Debugger, and Diagnose are not called because those contracts are not wired. Repro is wired since 1.11.0 (the Repro pane). Since the 3.0.15 Engineering pane, the Fixer (`MeridianDiag.fixCase`) and Repro are called for builds and Repro for builds; `BUILD_VERIFIED` comes only from its ladder and device verification only from an imported device record.
 
 The page does not replace Diagnose, Debugger, Repro, Forge, or Fixer. It does not add a second runner. Its `replayCase` replays a case's event ledger (no execution) and its `ddmin` reduces in-memory inputs for analysis; running a problem again, rechecking or minimizing it is Repro's and goes through the Repro pane.
 
@@ -36,12 +36,12 @@ The page does not replace Diagnose, Debugger, Repro, Forge, or Fixer. It does no
 
 - `shared/web/modules/android-lab/meridian-android-lab.js`
 - `shared/web/modules/android-lab/MODULE.md`
-- `shared/web/modules/android-lab/meridian-android-eng.js` (3.0.1.4: the engineering layer)
-- `docs/schemas/meridian.android-eng.evidence.v1.schema.json`, `tests/androidengtest.js`, `tests/fixtures/android/` (3.0.1.4)
+- `shared/web/modules/android-lab/meridian-android-eng.js` (3.0.15: the engineering layer)
+- `docs/schemas/meridian.android-eng.evidence.v1.schema.json`, `tests/androidengtest.js`, `tests/fixtures/android/` (3.0.15)
 
 ## Files modified
 
-- `apps/parallel/web/index.html` — script tag, Home tile, Tools tile, `view` `lab`, title, mount and leave; 3.0.1.4: the script tag of `meridian-android-eng.js`.
+- `apps/parallel/web/index.html` — script tag, Home tile, Tools tile, `view` `lab`, title, mount and leave; 3.0.15: the script tag of `meridian-android-eng.js`.
 - `shared/web/shared.json` — Parallel receives the `modules/android-lab/` folder and no other app does.
 - `apps/parallel/web/shared.lock.json` — one new pin, `modules/android-lab`.
 
@@ -93,7 +93,7 @@ Sandbox dispatch goes through `MeridianWork` only. There is no second runner, qu
 
 State order is enforced: `NEW → CONTEXT_READY → PLAN_READY → ACTIVE → REVIEW → VERIFIED | INCONCLUSIVE | FAILED → ARCHIVED`. A jump to `VERIFIED` is refused. `VERIFIED → ACTIVE` requires `scope: "new-investigation"`.
 
-`VERIFIED` is allowed only when a separate `RECHECKED` run passed, and that run id is not already used by another check. Inspection and `SIMULATED` results stay `INCONCLUSIVE`. The investigation session itself claims no `BUILD_VERIFIED` and calls neither Forge, Debugger, Repro, Diagnose nor Fixer; since 3.0.1.4 the Engineering pane (a separate task, above) calls the Fixer and Repro.
+`VERIFIED` is allowed only when a separate `RECHECKED` run passed, and that run id is not already used by another check. Inspection and `SIMULATED` results stay `INCONCLUSIVE`. The investigation session itself claims no `BUILD_VERIFIED` and calls neither Forge, Debugger, Repro, Diagnose nor Fixer; since 3.0.15 the Engineering pane (a separate task, above) calls the Fixer and Repro.
 
 A hypothesis without a falsification check is rejected. Confidence is stored and is not a verdict. Contradictory observations are both kept. Confirmed causal rules need evidence ids.
 
@@ -148,8 +148,8 @@ Read from `shared/java/port/Work.java` and `WorkService.java`, and from Parallel
 - L06 is a declared profile map plus a line scan of `import`, `require`, and `#include`. It is not Tree-sitter and it is not complete.
 - L08 ranks hypotheses with visible factors (support, contradiction, falsification check). That score is not a probability.
 - L24 counts item support. A single case is labeled `SINGLE_CASE_INSIGHT`. Nothing is promoted. FP-Growth is not bundled.
-- L18, L19, and L20 do not call Forge or Debugger. Since 3.0.1.4 the Engineering pane calls the Fixer and Repro; `BUILD_VERIFIED` is claimed only from its ladder (a build passing twice in Repro). A simulated `PASS` is normalized to `PARTIAL`.
-- 3.0.1.4 engineering limits: no AOSP tree or Soong on the phone or the CI box, so Android.bp and Android.mk are parsed and cross-checked, not built; SELinux is checked statement by statement within the task, not compiled with checkpolicy over the whole policy; init .rc is not run through host_init_verifier; VINTF is not assembled; a kernel object or `olddefconfig` needs the kernel tree in the workspace; framework Java needs android.jar. On a phone without root (S26, Exynos) nothing writes a partition, flashes, changes SELinux mode or loads a module: Termux runs are host userland (HOST_TESTED), and DEVICE_TESTED comes only from a record the owner imports.
+- L18, L19, and L20 do not call Forge or Debugger. Since 3.0.15 the Engineering pane calls the Fixer and Repro; `BUILD_VERIFIED` is claimed only from its ladder (a build passing twice in Repro). A simulated `PASS` is normalized to `PARTIAL`.
+- 3.0.15 engineering limits: no AOSP tree or Soong on the phone or the CI box, so Android.bp and Android.mk are parsed and cross-checked, not built; SELinux is checked statement by statement within the task, not compiled with checkpolicy over the whole policy; init .rc is not run through host_init_verifier; VINTF is not assembled; a kernel object or `olddefconfig` needs the kernel tree in the workspace; framework Java needs android.jar. On a phone without root (S26, Exynos) nothing writes a partition, flashes, changes SELinux mode or loads a module: Termux runs are host userland (HOST_TESTED), and DEVICE_TESTED comes only from a record the owner imports.
 
 ## Behavior the host should expect
 

@@ -50,7 +50,7 @@ step 3 "The embedding model (Qwen3-Embedding 0.6B): Meridian's search by meaning
 files embedding | while read -r n u s z; do fetch "$n" "$u" "$s" "$z" "$MODELS/$n" || exit 1; done || fail "the embedding model did not come down (it continues next time)"
 
 step 4 "Search by meaning: starting it"
-# 3.0.1.4: the one starter (search-up.sh): detached servers, ready only when an embedding really comes back, a reason when not
+# 3.0.15: the one starter (search-up.sh): detached servers, ready only when an embedding really comes back, a reason when not
 bash "$M/bin/search-up.sh" >"$M/logs/setup-search-start.log" 2>&1 || fail "search did not start: $(grep -aE '^(FAILED|KILLED|UNRESOLVED|LOW_RAM)' "$M/logs/setup-search-start.log" | tail -n 1) (see ~/.meridian/logs/embedding-server.log)"
 echo "OK search started"
 

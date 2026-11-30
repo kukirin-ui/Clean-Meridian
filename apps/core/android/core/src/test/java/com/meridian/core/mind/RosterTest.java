@@ -5,7 +5,7 @@ import static org.junit.Assert.*;
 import org.json.JSONObject;
 import org.junit.Test;
 
-/** 3.0.1.4 Roster: an app's check-in is judged against facts Core reads itself; a check-in alone is never healthy. */
+/** 3.0.15 Roster: an app's check-in is judged against facts Core reads itself; a check-in alone is never healthy. */
 public class RosterTest {
     static final String TOPO = "7f172268a013";
     static final long NOW = 1_800_000_000_000L;
@@ -48,7 +48,7 @@ public class RosterTest {
         assertEquals(Roster.Status.STALE, Roster.judge(f, 135, TOPO, true, NOW).status);
         f.checkin = checkin(NOW - 1000, null, true, true);
         Roster.Verdict v = Roster.judge(f, 135, TOPO, true, NOW);
-        assertEquals("a check-in from before 3.0.1.4 names no topology", Roster.Status.STALE, v.status);
+        assertEquals("a check-in from before 3.0.15 names no topology", Roster.Status.STALE, v.status);
     }
 
     @Test public void helperNotFollowingTheOwnersSwitchIsStale() throws Exception {
@@ -84,7 +84,7 @@ public class RosterTest {
         assertEquals(Roster.Status.REGISTERED, Roster.judge(f, 135, TOPO, true, NOW).status);
     }
 
-    /** 3.0.1.4 (Android Lab): the modules a page registers are kept only when well formed, at most 8 */
+    /** 3.0.15 (Android Lab): the modules a page registers are kept only when well formed, at most 8 */
     @Test
     public void modulesAreFilteredAndCapped() throws Exception {
         org.json.JSONObject ci = new org.json.JSONObject().put("mods", new org.json.JSONArray()

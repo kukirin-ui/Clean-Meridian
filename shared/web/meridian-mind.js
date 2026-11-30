@@ -32,7 +32,7 @@
                                        -> {status, top:[{kind, what, p, check, why, strategy, key}], next?, visited, hops}; {off:true} when switched off
    MeridianMind.reasonLearn(o)         the verdict {family, strategy, ok, fault?, normal?, evidence?}
 
-   3.0.1.4 the app's Basic Maintainer (its link to Core's registry; Core judges, the app only reports):
+   3.0.15 the app's Basic Maintainer (its link to Core's registry; Core judges, the app only reports):
    MeridianMind.checkIn(force)         tlm.app.<app>: {app, at, topo (the port topology this copy was built with), helper (the
                                        switch it applies, only once it has seen prm.suite), active (in front)}. Sent 1.5 s after
                                        the page opens, when it comes to the front or goes to the back, and when the owner's
@@ -129,7 +129,7 @@
   }
   try { if (W.MeridianBus) MeridianBus.subscribe("prm.suite", function () { var s = suite(); if (s) suiteFns.slice().forEach(function (f) { try { f(s); } catch (e) { } }); }); } catch (e) { }
 
-  /* 3.0.1.4 the check-in (docs/ports.json tlm.app.{app}); PortRules in Core lets only this app write it */
+  /* 3.0.15 the check-in (docs/ports.json tlm.app.{app}); PortRules in Core lets only this app write it */
   var lastCheck = 0, CHECK_EVERY = 60000;
   function checkIn(force) {
     var app = String(W.MERIDIAN_APP || "");
@@ -141,7 +141,7 @@
     var rec = { app: app, at: now, topo: typeof MeridianBus.topo === "function" ? MeridianBus.topo() : "",
       active: !W.document || W.document.visibilityState !== "hidden" };
     var s = suite(); if (s && s.helpers) rec.helper = s.helpers[app] !== false;
-    /* 3.0.1.4 (Android Lab, Stage 2): the modules this page carries (window.MeridianModules: id -> version), so Core knows
+    /* 3.0.15 (Android Lab, Stage 2): the modules this page carries (window.MeridianModules: id -> version), so Core knows
        which tools are registered and on which version; registration is not health (Core's roster judges that) */
     var mods = mods_(); if (mods.length) rec.mods = mods;
     var r = MeridianBus.publish("tlm.app." + app, rec);

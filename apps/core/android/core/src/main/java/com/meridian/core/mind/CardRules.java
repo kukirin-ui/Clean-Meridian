@@ -34,7 +34,7 @@ public final class CardRules {
     public static boolean validId(String id) { return id != null && ID.matcher(id).matches(); }
 
     /**
-     * 3.0.1.4: the trust Core gives a learned card (namespace learned.c) when it answers a query. Before 3.0.1.4 a learned
+     * 3.0.15: the trust Core gives a learned card (namespace learned.c) when it answers a query. Before 3.0.15 a learned
      * card whose own JSON said tier "verified" was answered as VERIFIED: any family app could write that field, so the
      * label came from the writer, not from evidence (the Mind's rule is that a writer never labels itself above SOURCE).
      * Now an app's "verified" is SOURCE (the app says it was checked; Core holds no evidence), anything else UNVERIFIED.

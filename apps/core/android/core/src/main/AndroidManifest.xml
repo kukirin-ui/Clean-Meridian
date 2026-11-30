@@ -144,7 +144,7 @@
         <activity android:name="com.meridian.core.auralis.AuralisStart" android:exported="true" android:permission="com.meridian.permission.FAMILY_PREFS"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" android:noHistory="true" android:taskAffinity="" />
         <service android:name="com.meridian.core.auralis.AuralisService" android:foregroundServiceType="microphone" android:exported="false" />
-        <!-- 3.0.1.4: after an update or a restart, the release's knowledge and Health's look are refreshed (Refresh), and Aurora's
+        <!-- 3.0.15: after an update or a restart, the release's knowledge and Health's look are refreshed (Refresh), and Aurora's
              ears are offered back by a notification when you had them on (Android starts no microphone from here) -->
         <receiver android:name="com.meridian.core.mind.RefreshReceiver" android:exported="false">
             <intent-filter>

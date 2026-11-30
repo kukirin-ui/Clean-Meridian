@@ -1,5 +1,5 @@
 #!/bin/sh
-# 3.0.1.4 search by meaning's start (knowledge/pack/scripts/search-up.sh, the text Core runs in Termux for Health › Repair):
+# 3.0.15 search by meaning's start (knowledge/pack/scripts/search-up.sh, the text Core runs in Termux for Health › Repair):
 # on Linux with the llama-server stand-in. Ready means a real embedding answer; the servers keep running when the job's
 # process group is killed (as when Termux's job ends); an error, a silent kill (Android), a missing model and a slow load
 # each end with their own reason and a non-zero exit (the old repair ended "exit 0" whatever happened).

@@ -168,7 +168,7 @@ public final class Maintenance {
         /* 8 every other error the suite reported in the last day: failed jobs of all five apps, the event log, the crash
               records' text. Each goes through the catalogue (MaintRules); the same error repeated shows once. */
         errors(c, out);
-        /* 9 3.0.1.4: apps whose Basic Maintainer is out of step with Core (Roster): it must open once with the new code.
+        /* 9 3.0.15: apps whose Basic Maintainer is out of step with Core (Roster): it must open once with the new code.
               A crash is already item 7, so DEGRADED is only on tlm.roster; only the owner can open an app, so no repair. */
         JSONObject ro = roster(c).optJSONObject("apps");
         if (ro != null) for (String app : FAMILY) {
@@ -180,7 +180,7 @@ public final class Maintenance {
         return out;
     }
 
-    /* ---------------------------------------------------------------- 3.0.1.4 the family roster (Roster.java) */
+    /* ---------------------------------------------------------------- 3.0.15 the family roster (Roster.java) */
 
     static final String[] FAMILY = { "chat", "gaming", "parallel", "nullcloud" };
     private static String lastRoster = "";
@@ -321,12 +321,12 @@ public final class Maintenance {
 
     /**
      * Repair one problem (you tapped it, or Core in read-write). The result is checked by looking again.
-     * 3.0.1.4: every repair answers and records a Recovery.Outcome (PASS, FAIL, UNRESOLVED, BLOCKED, INFRASTRUCTURE_ERROR)
+     * 3.0.15: every repair answers and records a Recovery.Outcome (PASS, FAIL, UNRESOLVED, BLOCKED, INFRASTRUCTURE_ERROR)
      * with a request id, the target, who approved it and the attempt against the daily bound. A repair that only starts
      * something (Termux's setup again, setup continues) is UNRESOLVED until a later look, never "repaired". Core's own
      * call is checked against the policy here as well as in auto(): outside it, BLOCKED.
      */
-    /** 3.0.1.4: repairs running now (id -> {since, step}), so the page shows progress and a second tap starts nothing twice */
+    /** 3.0.15: repairs running now (id -> {since, step}), so the page shows progress and a second tap starts nothing twice */
     static final java.util.concurrent.ConcurrentHashMap<String, JSONObject> BUSY = new java.util.concurrent.ConcurrentHashMap<>();
     static void progress(String id, String step) {
         JSONObject b = BUSY.get(id); if (b == null || step == null || step.isEmpty()) return;
@@ -524,7 +524,7 @@ public final class Maintenance {
     private static final long SEARCH_WAIT_MS = 240_000;
 
     /**
-     * 3.0.1.4: start search by meaning with Core's own starter (asset termux/search-up.sh = knowledge/pack/scripts/search-up.sh),
+     * 3.0.15: start search by meaning with Core's own starter (asset termux/search-up.sh = knowledge/pack/scripts/search-up.sh),
      * not the scripts an older setup left in Termux. It starts both servers detached and says READY only when an embedding
      * really comes back; before, the job's last line was an echo, so a start that never answered still ended "exit 0".
      * Progress goes to the page while it runs. null: it answers; else why not, in plain words.

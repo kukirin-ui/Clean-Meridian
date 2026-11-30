@@ -6,7 +6,7 @@
 
 A name with {app} becomes one port per family app, owned by that app (cmd.{app} -> cmd.chat, cmd.gaming, ...).
 
-3.0.1.4: both outputs carry the topology's fingerprint (topo: the first 12 hex digits of the SHA-256 of the expanded
+3.0.15: both outputs carry the topology's fingerprint (topo: the first 12 hex digits of the SHA-256 of the expanded
 apps and ports, canonical JSON). An app sends it in its check-in (tlm.app.<app>); Core compares it with its own (Roster),
 so an app built against another topology is STALE, not assumed compatible."""
 import hashlib, json, os, re, sys

@@ -37,7 +37,7 @@ public final class PortRules {
     /** The app that owns a port (a cmd port's reader), or null. */
     public static String ownerOf(String port) { String[] p = PORTS.get(port); return p == null ? null : p[1]; }
     public static boolean declared(String port) { return PORTS.containsKey(port); }
-    /** 3.0.1.4: the topology's fingerprint (tools/genports.py), the one an app's check-in is compared with (Roster) */
+    /** 3.0.15: the topology's fingerprint (tools/genports.py), the one an app's check-in is compared with (Roster) */
     public static String topo() { return Ports.TOPO; }
     public static String typeOf(String port) { String[] p = PORTS.get(port); return p == null ? null : p[0]; }
     public static boolean keyed(String port) { String[] p = PORTS.get(port); return p != null && "1".equals(p[3]); }

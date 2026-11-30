@@ -1,6 +1,6 @@
-# Android Lab engineering (3.0.1.4, "Retro Lab" master, Stage 2)
+# Android Lab engineering (3.0.15, "Retro Lab" master, Stage 2)
 
-Audit and design record for Android Lab's Engineering pane (3.0.1.4; the module stays 1.11.0, no version changes) and its engineering layer `shared/web/modules/android-lab/meridian-android-eng.js`
+Audit and design record for Android Lab's Engineering pane (3.0.15; the module stays 1.11.0, no version changes) and its engineering layer `shared/web/modules/android-lab/meridian-android-eng.js`
 (module `android-eng` 1.0.0). Branch `300-foundation`, audited at `87f61f5e`.
 
 ## Naming

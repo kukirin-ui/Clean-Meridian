@@ -18,7 +18,7 @@ import com.meridian.port.NavGuard;
 public final class HubNavigation extends WebViewClient {
     private static final long RECOVERY_WINDOW_MS = 120_000L;
     private static final int MAX_AUTOMATIC_RECOVERIES = 2;
-    /* 3.0.1.4: the bound lives in Recovery.Window (RecoveryTest checks it); this file only acts on its answer */
+    /* 3.0.15: the bound lives in Recovery.Window (RecoveryTest checks it); this file only acts on its answer */
     private static final com.meridian.core.mind.Recovery.Window RENDERER =
             new com.meridian.core.mind.Recovery.Window(RECOVERY_WINDOW_MS, MAX_AUTOMATIC_RECOVERIES);
 
@@ -66,7 +66,7 @@ public final class HubNavigation extends WebViewClient {
         /* evidence: each renderer loss and what Core did is a Trust Ledger record (off the UI thread). A recreate is
            UNRESOLVED until the new page loads; Safe Mode is BLOCKED (automatic recovery stopped, the owner decides). */
         final android.content.Context app = activity.getApplicationContext();
-        /* 3.0.1.4: the phone's free memory at that moment, so a kill can be tied to memory (or not) from the ledger */
+        /* 3.0.15: the phone's free memory at that moment, so a kill can be tied to memory (or not) from the ledger */
         String memNow = "";
         try {
             android.app.ActivityManager am = (android.app.ActivityManager) app.getSystemService(android.content.Context.ACTIVITY_SERVICE);

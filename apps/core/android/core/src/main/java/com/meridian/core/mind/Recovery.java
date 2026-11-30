@@ -1,7 +1,7 @@
 package com.meridian.core.mind;
 
 /**
- * 3.0.1.4: the outcome words and the bounds of Core's own recovery, in one place. Pure (no Android): RecoveryTest.
+ * 3.0.15: the outcome words and the bounds of Core's own recovery, in one place. Pure (no Android): RecoveryTest.
  *
  * Core has two recovery paths and keeps them (no second engine): Maintenance.repair (the catalogue's safe repairs, by the
  * owner's tap or by Core in read-write mode, at most 3 a day each) and HubNavigation (a dead WebView renderer: a fresh

@@ -155,7 +155,7 @@ function fakes(ddg) {
   await p.evaluate(() => { window.meridianMesh.onSpeech("water the plants", true); }); await W();
   await p.click("#xmic"); await W();
   ok(await p.evaluate(() => !listening && /water the plants/.test(document.getElementById("draft").value)), "speech lands in the box; a second tap stops");
-  /* 10b. 3.0.1.4: the phone's speech service gives no word in 6 s: Chat hands the microphone to Aurora's ears in Core */
+  /* 10b. 3.0.15: the phone's speech service gives no word in 6 s: Chat hands the microphone to Aurora's ears in Core */
   await p.evaluate(() => { draft = ""; window.__mv = []; window.MeridianData = Object.assign({}, window.MeridianData || {}, { auralis: () => '{"ok":true}' });
     window.MeridianVoice = Object.assign({}, window.MeridianVoice || {}, { listen: function (cb) { __mv.push(cb); return "listening"; } }); });
   await p.click("#xmic"); await W(6400);

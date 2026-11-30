@@ -60,7 +60,7 @@ window.MeridianLearn = (function () {
   function canon(v) { if (Array.isArray(v)) return "[" + v.map(canon).join(",") + "]"; if (v && typeof v === "object") return "{" + Object.keys(v).sort().map(function (k) { return JSON.stringify(k) + ":" + canon(v[k]); }).join(",") + "}"; return JSON.stringify(v === undefined ? null : v); }
   function body(c) { return canon(strip(c)); }
   function strip(c) { var o = {}; Object.keys(c).forEach(function (k) { if (k !== "dirty" && k !== "ct" && k !== "held") o[k] = c[k]; }); return o; }
-  /* 3.0.1.4: no secret enters the shared knowledge. Every text of a card is masked with the family's one sanitizer
+  /* 3.0.15: no secret enters the shared knowledge. Every text of a card is masked with the family's one sanitizer
      (meridian-secrets.js) before it is kept, given to a model, written to Termux or sent to Core; -1 when the sanitizer
      is not in the page (then nothing is saved or pushed: fail closed). Core refuses a card with a secret anyway
      (Library.gateLearn, the same rules), and a card Core refused is held here with Core's reason, not retried until it

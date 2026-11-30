@@ -8,7 +8,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * 3.0.1.4 search by meaning's Repair (Alen, S26: "this time Termux said: exit 0", and Repair showed nothing): what the starter
+ * 3.0.15 search by meaning's Repair (Alen, S26: "this time Termux said: exit 0", and Repair showed nothing): what the starter
  * (knowledge/pack/scripts/search-up.sh) printed becomes PASS only on READY with exit 0, and every other end has its reason.
  */
 public class SearchStartTest {

@@ -14,7 +14,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.Test;
 
-/** 3.0.1.4 Refresh: on every update Core turns the release history into stable, deduplicated, secret-free context cards. */
+/** 3.0.15 Refresh: on every update Core turns the release history into stable, deduplicated, secret-free context cards. */
 public class RefreshTest {
     static File root() {
         for (File d = new File(System.getProperty("user.dir")).getAbsoluteFile(); d != null; d = d.getParentFile())

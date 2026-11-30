@@ -20,7 +20,7 @@
    5. 3.0.1.4, Android Lab's Repro pane: the same problem id and card end to end, no new problem or second card, Repro's
       PASS / FAIL / UNRESOLVED, prerequisites refused before Repro is called, an empty answer, an error, a timeout, a cancel,
       minimize's Stop, the page's steps and words (never VERIFIED or a device claim), no secret on the page; Android Lab's
-      own selfCheck on a page of its own; 3.0.1.4's Engineering pane and module registration (the layer itself: androidengtest.js).
+      own selfCheck on a page of its own; 3.0.15's Engineering pane and module registration (the layer itself: androidengtest.js).
    node tests/labtest.js   (LABTEST_TIMES=1 adds the seconds to each line; LABTEST_TRAINING_OUT=file keeps a sample export) */
 const path = require("path"), fs = require("fs"), os = require("os"), cp = require("child_process"), { chromium } = require("playwright"), { launchOpts } = require("./chrome");
 const ROOT = path.resolve(__dirname, ".."); let fails = 0;
@@ -346,7 +346,7 @@ function sh(script) {
     box.querySelector('[data-step="replay"] button').click();
     for (let i = 0; i < 100 && AL.live().busy; i++) await new Promise((r) => setTimeout(r, 50));
     await new Promise((r) => setTimeout(r, 50)); o.htmlAfterClick = box.innerHTML;
-    /* 3.0.1.4: the Engineering pane (meridian-android-eng.js) on Parallel's page, and the modules Core is told about */
+    /* 3.0.15: the Engineering pane (meridian-android-eng.js) on Parallel's page, and the modules Core is told about */
     const ep = box.querySelector('[data-act="pane"][data-arg="engineering"]'); o.engPane = !!ep;
     if (ep) { ep.click(); o.engText = box.textContent; o.engHtml = box.innerHTML; }
     o.mods = JSON.stringify(window.MeridianModules || {}); o.claimNone = MeridianAndroidLab.engine.claimBuild().ok;

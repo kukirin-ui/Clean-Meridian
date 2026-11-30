@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * 3.0.1.4: what is new reaches Aurora and the maintenance helpers by itself, on every update and every start of Core.
+ * 3.0.15: what is new reaches Aurora and the maintenance helpers by itself, on every update and every start of Core.
  *
  * Before: Aurora read the phone's state (screen, setup, Health, running work) fresh at each question, and the knowledge pack
  * came with each new Core, but what Meridian itself can do she knew only from five fixed sentences and what the screen

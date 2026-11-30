@@ -330,7 +330,7 @@
     "tlm.app.{app}": {
       "type": "tlm",
       "owner": "{app}",
-      "desc": "The app's Basic Maintainer check-in (3.0.1.4, meridian-mind.js): the app opened, when, the port topology it was built with (topo, the fingerprint tools/genports.py writes into meridian-bus.js and Ports.java), whether it applies its helper switch from prm.suite (helper) and whether it is in front (active). Only the app may write it. Core judges it (Roster.java) against what Android says is installed and publishes the result on tlm.roster; a check-in alone never means healthy. mods (3.0.1.4, Android Lab): the shared modules the page carries as id@version (window.MeridianModules), so Core knows which tools are registered on which version.",
+      "desc": "The app's Basic Maintainer check-in (3.0.15, meridian-mind.js): the app opened, when, the port topology it was built with (topo, the fingerprint tools/genports.py writes into meridian-bus.js and Ports.java), whether it applies its helper switch from prm.suite (helper) and whether it is in front (active). Only the app may write it. Core judges it (Roster.java) against what Android says is installed and publishes the result on tlm.roster; a check-in alone never means healthy. mods (3.0.15, Android Lab): the shared modules the page carries as id@version (window.MeridianModules), so Core knows which tools are registered on which version.",
       "schema": {
         "type": "object",
         "required": [
@@ -836,7 +836,7 @@
     "tlm.roster": {
       "type": "tlm",
       "owner": "core",
-      "desc": "3.0.1.4: the family roster, Core's truthful view of every app's Basic Maintainer (Roster.java): MISSING (not installed), REGISTERED (installed, never checked in since), STALE (updated or on another release or topology than Core, or not applying its helper switch: it must open once), DEGRADED (it stopped after its last check-in), ACTIVE (checked in, in front, in the last 2 minutes) or IDLE (synchronized, not in front). Declared facts (installed version) and live ones (check-in) are kept apart.",
+      "desc": "3.0.15: the family roster, Core's truthful view of every app's Basic Maintainer (Roster.java): MISSING (not installed), REGISTERED (installed, never checked in since), STALE (updated or on another release or topology than Core, or not applying its helper switch: it must open once), DEGRADED (it stopped after its last check-in), ACTIVE (checked in, in front, in the last 2 minutes) or IDLE (synchronized, not in front). Declared facts (installed version) and live ones (check-in) are kept apart.",
       "schema": {
         "type": "object",
         "required": [

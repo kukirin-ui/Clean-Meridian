@@ -42,7 +42,7 @@ public class CardRulesTest {
         assertEquals(Kernel.Trust.OBSERVED, CardRules.afterOutcome(s, 1, false, "", true));
     }
 
-    /** 3.0.1.4: a learned card's own "verified" is the app's claim (SOURCE), never Core's VERIFIED */
+    /** 3.0.15: a learned card's own "verified" is the app's claim (SOURCE), never Core's VERIFIED */
     @Test public void learnedCardsNeverLabelThemselvesVerified() {
         assertEquals("SOURCE", CardRules.learnedTrust("verified"));
         assertEquals("UNVERIFIED", CardRules.learnedTrust(""));

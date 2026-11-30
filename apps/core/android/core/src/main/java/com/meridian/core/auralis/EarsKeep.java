@@ -1,7 +1,7 @@
 package com.meridian.core.auralis;
 
 /**
- * 3.0.1.4: Aurora's ears stay on across updates, reboots and Android stopping Core. Pure (no Android): EarsKeepTest checks it.
+ * 3.0.15: Aurora's ears stay on across updates, reboots and Android stopping Core. Pure (no Android): EarsKeepTest checks it.
  *
  * Why: before this, listening (and with it the wake word "Aurora") was on only from the moment you tapped Start listening
  * until Core's process ended. Every update of Core ends that process, so after each update she no longer heard her name,

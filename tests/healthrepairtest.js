@@ -1,4 +1,4 @@
-/* 3.0.1.4 Settings › Health › Repair always shows that it runs and how it ended (Alen, S26: "when I press Repair nothing
+/* 3.0.15 Settings › Health › Repair always shows that it runs and how it ended (Alen, S26: "when I press Repair nothing
    happens"). Core is played with a clock: a repair is busy for a few seconds with its steps (Maintenance.BUSY in state()),
    then writes its outcome (last). Before: "Repairing…" was painted over by the next read 2 s later and the outcome only
    appeared if the page still looked 90 s later. node tests/healthrepairtest.js */

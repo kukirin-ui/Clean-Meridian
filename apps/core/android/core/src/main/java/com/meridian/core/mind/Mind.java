@@ -420,7 +420,7 @@ public final class Mind {
                 String key = h.getString("doc").substring("learned:".length());
                 List<JSONObject> row = run("SELECT v FROM kv WHERE ns='learned.c' AND k=?", new Object[] { key }, "v");
                 String tier = ""; try { tier = new JSONObject(row.get(0).getString("v")).optString("tier", ""); } catch (Throwable ignored) { }
-                String tr = CardRules.learnedTrust(tier);   /* 3.0.1.4: an app's own "verified" is SOURCE, never VERIFIED */
+                String tr = CardRules.learnedTrust(tier);   /* 3.0.15: an app's own "verified" is SOURCE, never VERIFIED */
                 double use = armMean("use:" + key);
                 h.put("id", key).put("trust", tr).put("url", "").put("score", round(h.getDouble("bm25") * (1 + 0.15 * Kernel.Trust.of(tr).ordinal()) * (0.5 + use)))
                     .put("why", "bm25 " + round(h.getDouble("bm25")) + " · learned · " + (tier.isEmpty() ? "not reviewed" : "the app says " + tier + ", Core holds no evidence"));
@@ -801,7 +801,7 @@ public final class Mind {
     /* ---------------------------------------------------------------- Trust Ledger */
 
     /** One evidence record, chained to the previous one. Never edited or deleted: a correction is a new record. */
-    /** 3.0.1.4: one Core-actor ledger record from outside this package (the renderer recovery in com.meridian.hub). */
+    /** 3.0.15: one Core-actor ledger record from outside this package (the renderer recovery in com.meridian.hub). */
     public static void coreRecord(Context c, String event, String subject, String decision, String reason) throws Exception {
         synchronized (Mind.class) { db(c); ledger(event, "core", subject, decision, clip(reason, 200)); }
     }

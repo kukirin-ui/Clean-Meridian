@@ -178,7 +178,7 @@ public final class Data {
     }
 
     /**
-     * 3.0.1.4 Auralis: Aurora's ears back on after an update or a restart, from this app while it is in front. Core gives a
+     * 3.0.15 Auralis: Aurora's ears back on after an update or a restart, from this app while it is in front. Core gives a
      * PendingIntent only when you had listening on and it is off; this app sends it while visible (Android's exemption for a
      * while-in-use foreground service), so no screen opens. "" when Core has nothing to start (or is older).
      */

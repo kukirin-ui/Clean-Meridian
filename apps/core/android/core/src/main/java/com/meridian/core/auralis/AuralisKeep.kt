@@ -11,7 +11,7 @@ import android.content.pm.PackageManager
 import android.util.Log
 
 /*
- * 3.0.1.4: Aurora's ears come back by themselves (EarsKeep decides; this does it). "wanted" is set when listening starts
+ * 3.0.15: Aurora's ears come back by themselves (EarsKeep decides; this does it). "wanted" is set when listening starts
  * and cleared only by your Stop (Core, the Voice studio, the notification's Stop listening). Android ending Core's process
  * (an update, a reboot, memory) leaves it set, so:
  *   - Core in front (HubActivity.onResume): the ears start again at once;

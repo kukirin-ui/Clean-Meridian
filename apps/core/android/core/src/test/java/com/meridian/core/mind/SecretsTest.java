@@ -13,7 +13,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.Test;
 
-/** 3.0.1.4 Secrets: Core's scan uses exactly the rules of shared/web/meridian-secrets.js and never returns a value. */
+/** 3.0.15 Secrets: Core's scan uses exactly the rules of shared/web/meridian-secrets.js and never returns a value. */
 public class SecretsTest {
     /* synthetic secrets only, built at run time so no scanner mistakes this file for a leak */
     static final String GH = "ghp_" + "A1b2C3d4E5f6G7h8I9j0K1l2", SK = "sk-" + "abcdefghijklmnop1234", HF = "hf_" + "abcdefghijklmnopqrstuv";

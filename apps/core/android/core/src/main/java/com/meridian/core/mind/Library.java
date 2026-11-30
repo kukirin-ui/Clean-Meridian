@@ -127,7 +127,7 @@ public final class Library {
      * from FamilyDataProvider.tick() (one clock for the whole of Core), so "since" cursors stay valid.
      */
     /**
-     * Core final promotion gate. 3.0.1.4: every learned card, from any app, first passes the secret scan (Secrets, the same
+     * Core final promotion gate. 3.0.15: every learned card, from any app, first passes the secret scan (Secrets, the same
      * rules as meridian-secrets.js): a card that carries a secret is refused and the refusal is a ledger record (the kinds
      * only, never the value), so a secret never reaches the shared knowledge, the mirror or the models. The apps mask before
      * they save (meridian-learn.js); this is the second line for a copy that did not. Then, as before, NullCloud research

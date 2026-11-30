@@ -219,7 +219,7 @@
     box.querySelector(".mau-go").onclick = send;
     inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); send(); } });
     inp.addEventListener("input", function () { clearTimeout(endT); });   /* you write back: she does not close on you */
-    /* 3.0.1.4: the microphone shows that it listens (and that it is writing down what you said); you speak and pause, or
+    /* 3.0.15: the microphone shows that it listens (and that it is writing down what you said); you speak and pause, or
        tap it again; what went wrong is said in Core's own words (the microphone not allowed, Core's ears not started) */
     var mic = box.querySelector(".mau-mic");
     var micState = function (st) {
@@ -295,7 +295,7 @@
     put(box.querySelector(".mau-card"), "maxHeight", sr ? Math.max(64, Math.min(Math.round(innerHeight * 0.4), Math.floor(room))) + "px" : "");
     place();
   }
-  /* 3.0.1.4: her button never sits on one of the page's own controls (it took their taps: Parallel's Stop, a microphone
+  /* 3.0.15: her button never sits on one of the page's own controls (it took their taps: Parallel's Stop, a microphone
      under it). Over one, it moves up in steps (to at most six places) to the first spot that covers none; the page's own
      controls are found with elementsFromPoint under its centre and corners. Looked at on layout, after a scroll and a
      resize (once the page is still), never on every frame. */
@@ -545,7 +545,7 @@
     news: /\b(what'?s new|whats new|what is new|latest (update|release|version)|what changed|changelog|release notes)\b/,
     self: /\b(meridian|aurora|core|chat|gaming|parallel|nullcloud|repro|android lab|lab|version|release|update|feature|can (you|it|meridian) do)\b/
   };
-  /* 3.0.1.4: Meridian's own release history, which Core puts into its Mind on every update (Refresh: context cards
+  /* 3.0.15: Meridian's own release history, which Core puts into its Mind on every update (Refresh: context cards
      meridian-rel-<version> and meridian-whats-new, trust SOURCE): asked of Core each time, never kept here */
   function meridianDocs(q, news) {
     var d = data(); if (!d || typeof d.mind !== "function") return null;
