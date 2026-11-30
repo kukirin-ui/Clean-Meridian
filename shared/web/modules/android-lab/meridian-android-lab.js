@@ -127,7 +127,11 @@
     }
     return H.map(function (n) { return ("00000000" + n.toString(16)).slice(-8); }).join("");
   }
+  /* 3.0.13: the family's one sanitizer (shared/web/meridian-secrets.js) first, when the page has it; the e-mail and
+     key rules here stay (Android Lab also hides e-mail addresses) */
   function redactString(s) {
+    var S = W && W.MeridianSecrets;
+    try { if (S && typeof S.mask === "function") s = S.mask(s); } catch (e) { }
     return String(s == null ? "" : s)
       .replace(/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g, "[redacted-key]")
       .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, "[redacted-email]")

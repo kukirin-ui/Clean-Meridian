@@ -185,5 +185,8 @@
   "parallel",
   "nullcloud",
   "core"
+ ],
+ "meridian-secrets.js": [
+  "parallel"
  ]
 }
