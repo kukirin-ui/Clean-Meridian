@@ -389,9 +389,11 @@
       return r;
     } catch (e) { return null; }
   }
-  /* an outcome on the problem's card; scope "sandbox": OBSERVED at most in Core (CardRules), never phone-VERIFIED */
+  /* an outcome on the problem's card; scope "sandbox": OBSERVED at most in Core (CardRules), never phone-VERIFIED. The
+     action is one per kind (repro:proof / repro:regressed), not one per problem: the card's own arm (use:<card>) is
+     per problem already, and an arm a problem only grew the mirror's arm section */
   function outcome(b, reward, ev, scope) {
-    var o = { learner: "parallel", action: "repro:" + b.id, ctx: scope || "termux", reward: reward, evidence: clean(ev).slice(0, 200), card: cardId(b) };
+    var o = { learner: "parallel", action: reward ? "repro:proof" : "repro:regressed", ctx: scope || "termux", reward: reward, evidence: clean(ev).slice(0, 200), card: cardId(b) };
     if (scope) o.scope = scope;
     return send("outcome", o);
   }
@@ -601,7 +603,7 @@
             /* 3.0.13: only a real, finished observation stamps the problem checked; an unresolved one is offered again */
             if (r && r.verdict !== "unresolved") {
               var cur = get(b.id) || r.bundle; cur.checkedAt = n.hash; put(cur);
-              send("outcome", { learner: "parallel", action: "recheck:" + b.id, ctx: "termux", reward: r.verdict === "gone" || r.verdict === "passes" || r.verdict === "not-reproduced" ? 1 : 0, evidence: (r.verdict + " after update").slice(0, 200) });
+              send("outcome", { learner: "parallel", action: "repro:recheck", ctx: "termux", reward: r.verdict === "gone" || r.verdict === "passes" || r.verdict === "not-reproduced" ? 1 : 0, evidence: (r.verdict + " after update").slice(0, 200) });
             }
             if (x) acc.push(x);
             if (onEach) try { onEach({ item: x, done: done, of: n.list.length, ms: Date.now() - t0 }); } catch (e) { }
