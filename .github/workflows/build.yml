@@ -158,6 +158,18 @@ jobs:
           if [ ! -x /usr/bin/google-chrome ]; then (cd "$RUNNER_TEMP/pw" && npx playwright install --with-deps chromium); fi
       - name: jsonschema (labtest checks the training export against docs/schemas with it)
         run: python3 -m pip install --user --break-system-packages "jsonschema==4.26.0"
+      # 3.0.1.4 Android Lab's Engineering pane (Retro Lab master, Stage 2): the engineering layer with the real modules, real Repro Lab
+      # on a real bash, and the real dtc, cpp, clang, clang++, javac, xmllint and GNU patch it is compared with; a missing
+      # tool fails the job here (ANDROIDENG_REQUIRE_TOOLS=1). No phone, no device action: DEVICE_TESTED is never exercised.
+      - name: Android host tools (dtc, clang, xmllint)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends device-tree-compiler clang libxml2-utils patch
+          for t in dtc cpp clang clang++ javac xmllint patch; do printf '%s: ' "$t"; command -v "$t"; done
+      - name: Android Lab engineering (node tests/androidengtest.js)
+        env:
+          ANDROIDENG_REQUIRE_TOOLS: "1"
+        run: node tests/androidengtest.js
       - name: Repro Lab and Recipe Compiler (node tests/labtest.js)
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules

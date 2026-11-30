@@ -28,7 +28,7 @@ Nothing here was run on a phone: every result is from the JVM tests, node tests 
 | Port bus and topology | Core (docs/ports.json generated) | genports.py, Ports.java, meridian-bus.js | all apps | IMPLEMENTED | plus topology fingerprint |
 | Episodes, Constitution, Reasoner, Mirror | Core | mind/*.java | Mind | IMPLEMENTED | Mirror trust label fixed (R1) |
 | Android Lab | shared module | shared/web/modules/android-lab | Parallel | IMPLEMENTED (out of scope) | unchanged |
-| Retro Lab | none | none | none | MISSING | Stage 2, not touched |
+| Retro Lab | none | none | none | MISSING | Stage 2: it is Android Lab (no module of that name); see android-lab-engineering-3.0.1.4.md |
 
 No second store, trust system, maintenance engine or learner was added: the roster lives in Maintenance and publishes
 through the existing port bus; recovery outcomes go to the existing Trust Ledger; the secret rules are the same list
