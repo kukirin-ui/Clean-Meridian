@@ -1,10 +1,68 @@
 [
  {
-  "version": "3.0.1.4",
-  "id": "v3014",
+  "version": "3.0.15",
+  "id": "v3015",
   "tag": "",
   "date": "2026-11-30",
   "channel": "prepared",
+  "notes": [
+   {
+    "group": "",
+    "text": "**Core guards what it knows.** No secret enters the shared knowledge: every learned card is masked on save and sync, and Core refuses one that still holds a secret, using the same rules as the family's sanitizer. A card an app calls \"verified\" is the app's claim (SOURCE), never Core's VERIFIED.",
+    "kind": ""
+   },
+   {
+    "group": "",
+    "text": "**Core knows every app.** Each app's maintainer checks in with Core (when it opened, the port topology it was built with, the modules it carries), and Core judges it from facts it reads itself: missing, registered, stale, degraded, active or idle. A check-in alone is never healthy.",
+    "kind": ""
+   },
+   {
+    "group": "",
+    "text": "**Repairs say how they ended.** Every repair answers PASS, FAIL, UNRESOLVED, CANCELLED, BLOCKED or INFRASTRUCTURE_ERROR, with the reason, in the Trust Ledger; starting a repair is no longer reported as repaired. A crashing page is recreated at most twice in 2 minutes, then Safe Mode.",
+    "kind": ""
+   },
+   {
+    "group": "",
+    "text": "**Android Lab engineers Android (Retro Lab).** A new Engineering pane checks device trees, kernel configs, SELinux, init, VINTF, manifests and build files, proposes reviewable unified diffs, applies them only after approval and builds and proves fixes through Repro Lab, up to REGRESSION_VERIFIED. Nothing is claimed as tested on a phone unless a real device run was imported; flashing and other root-only steps are blocked, not simulated.",
+    "kind": ""
+   },
+   {
+    "group": "",
+    "text": "**Aurora hears you again.** Her ears and wake word come back after updates and restarts when you wanted them, the way Android allows. One tap, a sentence and a pause is enough; the microphone shows that it listens, or says why it cannot. Chat hands over to Aurora's ears when the phone's speech service stays silent.",
+    "kind": ""
+   },
+   {
+    "group": "",
+    "text": "**Knowledge refreshes on every update.** Each update puts Meridian's release history into Core's Mind, so Aurora answers what is new from Core.",
+    "kind": ""
+   },
+   {
+    "group": "",
+    "text": "**Search by meaning starts for real.** It is ready only when an embedding really comes back; Health › Repair shows that it runs and ends with PASS, FAIL or UNRESOLVED and the reason, never a bare \"exit 0\".",
+    "kind": ""
+   }
+  ],
+  "site": [],
+  "site_date": "",
+  "highlights": [
+   "**Core guards what it knows.** No secret enters the shared knowledge: every learned card is masked on save and sync, and Core refuses one that still holds a secret. A card an app calls \"verified\" is never Core's VERIFIED.",
+   "**Core knows every app.** Each app's maintainer checks in with Core, and Core judges it from facts it reads itself (installed, updated, crashing, built with the same ports): missing, stale, degraded or active.",
+   "**Repairs say how they ended.** Every repair answers PASS, FAIL, UNRESOLVED, BLOCKED or an infrastructure error, with the reason; starting a repair is no longer reported as repaired.",
+   "**Android Lab engineers Android.** A new Engineering pane checks device trees, kernel configs, SELinux, init, VINTF, manifests and build files, proposes reviewable diffs, and builds and proves fixes through Repro Lab. Nothing is claimed as tested on a phone unless it was.",
+   "**Aurora hears you again.** Her ears and wake word come back after updates and restarts when you wanted them, and the microphone shows that it listens or says why it cannot.",
+   "**Knowledge refreshes on every update.** Each update puts Meridian's release history into Core, so Aurora can answer what is new.",
+   "**Search by meaning starts for real.** Repair waits for a real answer from the search service and shows that it runs and how it ended."
+  ],
+  "engineering": [],
+  "commits": [],
+  "doc": "docs/history/notes/3.0.15.md"
+ },
+ {
+  "version": "3.0.1.4",
+  "id": "v3014",
+  "tag": "v3.0.1.4",
+  "date": "2026-11-30",
+  "channel": "stable",
   "notes": [
    {
     "group": "",
