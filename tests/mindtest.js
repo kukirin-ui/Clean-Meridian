@@ -31,7 +31,17 @@ const CORE = () => {
   const p = await b.newPage({ viewport: { width: 360, height: 760 } }); const errs = [];
   p.on("pageerror", e => errs.push(e.message));
   await p.addInitScript({ path: path.join(__dirname, "bridges.js") }); await p.addInitScript(CORE);
-  await p.goto("file://" + path.join(ROOT, "out/assets/www/index.html")); await p.waitForTimeout(1000);
+  /* the test needs Chat's scripts (ChatMind), not every image: wait for the document and ChatMind (60 s, like porttest).
+     CI once timed out waiting for "load" on a page byte-identical to one that passed; if "load" is late again, the
+     resources still pending are printed so the next occurrence names its cause */
+  const pend = new Map();
+  p.on("request", r => pend.set(r, Date.now())); p.on("requestfinished", r => pend.delete(r)); p.on("requestfailed", r => pend.delete(r));
+  const t0 = Date.now();
+  await p.goto("file://" + path.join(ROOT, "out/assets/www/index.html"), { waitUntil: "domcontentloaded", timeout: 60000 });
+  await p.waitForFunction(() => window.ChatMind && typeof ChatMind.route === "function", null, { timeout: 60000 });
+  const loaded = await p.waitForLoadState("load", { timeout: 30000 }).then(() => true, () => false);
+  if (!loaded || Date.now() - t0 > 15000) console.log("note: Chat's page took " + (Date.now() - t0) + " ms" + (loaded ? "" : " and had not fired load") + "; pending: " + [...pend.keys()].map(r => r.url().replace(/^.*\/out\/assets\//, "")).slice(0, 8).join(", "));
+  await p.waitForTimeout(1000);
   const r = await p.evaluate(() => {
     const k = (t) => ChatMind.route(t).intent;
     const routes = { greet: k("hey"), diag: k("termux says permission denied when I run pkg install"), research: k("research and compare the newest speculative decoding papers"), code: k("```py\ndef f(x): return x\n``` why does this fail?"), write: k("write a blog post about local AI on phones") };
