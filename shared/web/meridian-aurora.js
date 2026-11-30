@@ -127,9 +127,12 @@
     + "#mau-btn:active{transform:scale(.92)}#mau-btn.on,#mau-btn.wait{box-shadow:0 0 0 3px rgba(232,190,110,.42),0 0 26px rgba(185,120,255,.85),0 10px 24px -8px rgba(0,0,0,.6)}"
     + "#mau{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:2147482600;max-width:440px;margin:0 auto;display:flex;flex-direction:column;box-sizing:border-box;overflow:hidden;border-radius:18px;"
     + "background:linear-gradient(180deg,rgba(20,24,46,.95),rgba(9,12,26,.95));border:1px solid rgba(232,190,110,.42);box-shadow:0 0 0 1px rgba(160,100,255,.14) inset,0 0 20px rgba(160,100,255,.2),0 14px 34px rgba(0,0,0,.5);"
-    + "color:#eef2f7;font:15px/1.45 system-ui,sans-serif;opacity:0;visibility:hidden;transform:translate(var(--mau-x,0px),calc(var(--mau-y,0px) + 8px));pointer-events:none;transition:opacity .18s ease-out,transform .18s ease-out,visibility 0s linear .18s}"
-    + "#mau.on{opacity:1;visibility:visible;transform:translate(var(--mau-x,0px),var(--mau-y,0px));pointer-events:auto;transition:opacity .18s ease-out,transform .18s ease-out,visibility 0s}#mau.on.away{opacity:0;visibility:hidden;pointer-events:none}"
+    + "color:#eef2f7;font:15px/1.45 system-ui,sans-serif;opacity:0;visibility:hidden;transform:translate3d(var(--mau-x,0px),calc(var(--mau-y,0px) + 8px),0);contain:layout paint;isolation:isolate;backface-visibility:hidden;pointer-events:none;transition:opacity .18s ease-out,transform .18s ease-out,visibility 0s linear .18s}"
+    + "#mau.on{opacity:1;visibility:visible;transform:translate3d(var(--mau-x,0px),var(--mau-y,0px),0);pointer-events:auto;transition:opacity .18s ease-out,transform .18s ease-out,visibility 0s}#mau.on.away{opacity:0;visibility:hidden;pointer-events:none}"
     + "#mau.still,#mau.still.on,#mau-btn.still,#mau.on.drag{transition:none}"
+    /* held by a finger: a layer of its own, opaque, with a plain shadow and no pulsing, so the WebView only moves it, it does
+       not repaint its glow and what shows through it on every frame (that cracked the picture and left trails) */
+    + "#mau.drag{will-change:transform;background:linear-gradient(180deg,#14182e,#090c1a);box-shadow:0 10px 24px rgba(0,0,0,.5)}#mau.drag .mau-av{animation:none}"
     + "#mau,#mau *{touch-action:none}#mau{cursor:grab}#mau .mau-card{user-select:none;-webkit-user-select:none}#mau button,#mau input{cursor:auto}"
     + "#mau .mau-card{box-sizing:border-box;padding:12px 14px 10px;max-height:40vh;display:flex;flex-direction:column;overflow:hidden}#mau .mau-s{overflow:auto;min-height:0;overscroll-behavior:contain}"
     + "#mau .mau-h{display:flex;align-items:center;gap:10px;margin-bottom:4px}#mau .mau-h b{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#e8be6e;flex:1}"
@@ -144,7 +147,7 @@
     + "#mau.small .mau-in{visibility:hidden;height:0;padding:0;border:0;overflow:hidden}#mau.small .mau-card{padding:9px 12px 7px}#mau.top{bottom:auto;top:calc(12px + env(safe-area-inset-top))}"
     + "#mau-ring{position:fixed;z-index:2147482550;pointer-events:none;border-radius:14px;box-shadow:0 0 0 3px #c77dff,0 0 0 9999px rgba(4,5,12,.42),0 0 24px 6px rgba(199,125,255,.55);transition:all .25s ease}"
     + "#mau-ring.pulse{animation:maur 1.6s ease-in-out infinite}@keyframes maur{50%{box-shadow:0 0 0 5px #c77dff,0 0 0 9999px rgba(4,5,12,.42),0 0 34px 10px rgba(199,125,255,.75)}}"
-    + "html[data-theme=light] #mau{background:linear-gradient(180deg,rgba(250,247,255,.97),rgba(240,242,250,.97));color:#161a26}html[data-theme=light] #mau .mau-in input{background:#fff;color:#161a26}";
+    + "html[data-theme=light] #mau{background:linear-gradient(180deg,rgba(250,247,255,.97),rgba(240,242,250,.97));color:#161a26}html[data-theme=light] #mau.drag{background:linear-gradient(180deg,#faf7ff,#f0f2fa)}html[data-theme=light] #mau .mau-in input{background:#fff;color:#161a26}";
   function style() { if (D.getElementById("mau-css")) return; var s = D.createElement("style"); s.id = "mau-css"; s.textContent = CSS; D.head.appendChild(s); }
   function put(e, k, v) { if (e && e.style[k] !== v) e.style[k] = v; }
   /* her button: a tap opens her, or brings her back as she was; with her card open it closes her */
@@ -294,8 +297,14 @@
     try { if (v) localStorage.setItem(POS, v); else localStorage.removeItem(POS); } catch (e) { }
     try { if (d && d.put) d.put("aurora", "pos", v); } catch (e) { }
   }
+  /* moved off her own place, she lands on whole device pixels (her place on the screen, not only the shift), so the WebView
+     never resamples her frame; her own place is no shift at all */
   function move(x, y) {
-    x = Math.round(x); y = Math.round(y); if (x === tx && y === ty) return; tx = x; ty = y;
+    if (x || y) {
+      var k = W.devicePixelRatio || 1, r = box.getBoundingClientRect(), m = new DOMMatrixReadOnly(getComputedStyle(box).transform), l = r.left - m.e, t = r.top - m.f;
+      x = Math.round((l + x) * k) / k - l; y = Math.round((t + y) * k) / k - t;
+    }
+    if (x === tx && y === ty) return; tx = x; ty = y;
     box.style.setProperty("--mau-x", x + "px"); box.style.setProperty("--mau-y", y + "px");
   }
   function inside(x, y, w, h, l, t) { return [Math.max(8 - l, Math.min(innerWidth - 8 - w - l, x)), Math.max(8 - t, Math.min(innerHeight - 8 - h - t, y))]; }
