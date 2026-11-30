@@ -23,3 +23,12 @@ Nothing is copied by hand: `python3 tools/assemble.py` builds `out/assets/` from
   One app locally: `sh tools/build-app.sh chat|gaming|parallel|nullcloud`.
 - Test: `sh tests/run.sh` (all) or `sh tests/run.sh glasstest` (one).
 - Update in Termux, one command (build, sign, install): `sh tools/update.sh`. Sign only: `sh tools/sign-all.sh`. The key and its password stay with the owner, never in the repo.
+
+## Release history and What's New
+
+- `docs/history/README.md` is the full history of every version (2.5 to now): features, architecture and fixes, made by
+  `python3 tools/history.py docs` from `docs/history/releases.json` (release notes, the site's old What's New, git).
+  The in-depth write-ups of a version are in `docs/history/notes/<version>.md`.
+- The website's What's New shows exactly the newest three published releases; all of them are also on the site's
+  Documentation: Release history page (`history.html`, loaded on its own and lazily). `tools/update-website.sh` keeps
+  both, history first. Do not add release history to the home page, What's New or Showcase.
