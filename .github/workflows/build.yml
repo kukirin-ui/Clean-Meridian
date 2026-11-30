@@ -177,13 +177,50 @@ jobs:
           if [ -x /usr/bin/google-chrome ]; then export CHROME_PATH=/usr/bin/google-chrome; fi
           node tests/labtest.js
       # the Core, Mind, port, knowledge and Aurora pages in Chrome (these ran only on a developer box before 3.0.15)
+      # Each page test has a hard bound (a stuck browser fails the job with exit 124 instead of hanging it); each test closes
+      # its own browser (bounded). mindtest and bustest write
+      # their evidence on failure (tests/pwdiag.js: timeline, Playwright trace, Chrome trace, screenshots) to test-artifacts/.
       - name: Core, knowledge and Aurora pages
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
+          TEST_ARTIFACTS: ${{ github.workspace }}/test-artifacts
         run: |
           set -e
+          if [ -x /usr/bin/google-chrome ]; then export CHROME_PATH=/usr/bin/google-chrome; "$CHROME_PATH" --version; fi
+          nproc; free -m | sed -n 2p
+          for t in bustest porttest mindtest healthtest familytest learntest learnapps coreknowledge auroratest auroramictest healthrepairtest; do
+            echo "== $t (load $(cut -d' ' -f1-3 /proc/loadavg), test browsers running: $(pgrep -f -c playwright_chromiumdev_profile || true), /dev/shm $(df -h /dev/shm | awk 'NR==2{print $5}'))"; s=$(date +%s)
+            rc=0; timeout --kill-after=10 300 node "tests/$t.js" || rc=$?
+            echo "== $t: exit $rc, $(( $(date +%s) - s )) s"
+            [ "$rc" = 0 ] || exit "$rc"
+          done
+      # Phase A of the Retro follow-up: the two tests that were flaky in CI run 5 more times each, alone, and every run
+      # must pass. This measures the flake rate on every push; it is not a retry (one failure fails the job).
+      - name: Flake check (mindtest and bustest, 5 runs each)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+          TEST_ARTIFACTS: ${{ github.workspace }}/test-artifacts
+        run: |
           if [ -x /usr/bin/google-chrome ]; then export CHROME_PATH=/usr/bin/google-chrome; fi
-          for t in bustest porttest mindtest healthtest familytest learntest learnapps coreknowledge auroratest auroramictest healthrepairtest; do echo "== $t"; node "tests/$t.js"; done
+          bad=0
+          for t in mindtest bustest; do
+            pass=0
+            for i in 1 2 3 4 5; do
+              s=$(date +%s); rc=0; timeout --kill-after=10 300 node "tests/$t.js" > "$RUNNER_TEMP/$t.$i.log" 2>&1 || rc=$?
+                if [ "$rc" = 0 ]; then pass=$((pass+1)); else bad=1; echo "== $t run $i: exit $rc"; cat "$RUNNER_TEMP/$t.$i.log"; fi
+              echo "$t run $i: exit $rc, $(( $(date +%s) - s )) s"
+            done
+            echo "== $t: $pass of 5 passed"
+          done
+          exit $bad
+      - name: Evidence of a failed page test
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: page-test-evidence
+          path: test-artifacts/
+          if-no-files-found: ignore
+          retention-days: 14
       # 3.0.15 search by meaning's starter (the text Core runs in Termux for Health › Repair) on bash with the llama-server
       # stand-in: READY only on a real embedding, detached servers, and FAILED / KILLED / UNRESOLVED with a non-zero exit
       - name: Search by meaning's start (sh tests/termux/searchup.sh)
