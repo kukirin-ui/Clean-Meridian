@@ -44,7 +44,7 @@
     /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g
   ];
   var ASSIGN = /((?:api[_-]?key|access[_-]?token|auth[_-]?token|secret|password|passwd|bearer)["']?\s*[:=]\s*["']?|Bearer\s+)([^"'\s,;]{6,})/gi;
-  /* 3.0.13: the family's one sanitizer (shared/web/meridian-secrets.js) when it is loaded; this list stays as the fallback */
+  /* 3.0.1.4: the family's one sanitizer (shared/web/meridian-secrets.js) when it is loaded; this list stays as the fallback */
   function mask(t) {
     try { var S = W.MeridianSecrets; if (S && typeof S.count === "function") return S.count(t); } catch (e) { }
     var s = String(t == null ? "" : t), n = 0;

@@ -205,7 +205,7 @@ public final class Mind {
     static JSONObject put(JSONObject in, String caller) throws Exception {
         String kind = in.optString("kind", "card");
         if (!kind.matches("doc|card|skill|ctx")) throw new IllegalArgumentException("kind must be doc, card, skill or ctx");
-        /* 3.0.13 an app's own record under a stable id (CardRules): retire: true moves it to "retired" (restorable for
+        /* 3.0.1.4 an app's own record under a stable id (CardRules): retire: true moves it to "retired" (restorable for
            90 days, the Caretaker's way); nothing is deleted (Constitution C3) */
         String own = "core".equals(caller) ? "" : clip(in.optString("id", ""), 64);
         if (in.optBoolean("retire", false)) {
@@ -240,7 +240,7 @@ public final class Mind {
         String hash = sha256(String.join(" ", toks));
         long sim = Kernel.Text.simhash(toks);
         JSONObject res = new JSONObject().put("ok", true);
-        /* 3.0.13 an app's put with an id: that id is the record (CardRules). Its own record changes in place, with no
+        /* 3.0.1.4 an app's put with an id: that id is the record (CardRules). Its own record changes in place, with no
            near-copy check (a status that changes by one word is still the same card); another app's id is refused. */
         if (!own.isEmpty() && !"doc".equals(kind)) {
             if (!CardRules.validId(own)) throw new IllegalArgumentException("an app's id is 3 to 64 lowercase letters, digits and dashes, starting with a letter");
@@ -458,7 +458,7 @@ public final class Mind {
 
     /**
      * A learner's result. Updates the arm (action, context), and when the outcome names a record (card) and carries evidence,
-     * moves that record's trust: reward 1 with evidence = verify-pass (scope "sandbox": measured, OBSERVED at most; 3.0.13),
+     * moves that record's trust: reward 1 with evidence = verify-pass (scope "sandbox": measured, OBSERVED at most; 3.0.1.4),
      * reward 0 with evidence = verify-fail. Another app
      * confirming a record it did not write = confirm. Every trust move is a ledger record. Logged on evr.outcome for the others.
      */
@@ -479,7 +479,7 @@ public final class Mind {
             List<JSONObject> rec = run("SELECT trust, app FROM doc WHERE id=?", new Object[] { card }, "trust", "app");
             if (!rec.isEmpty()) {
                 Kernel.Trust was = Kernel.Trust.of(rec.get(0).getString("trust"));
-                /* 3.0.13 scope "sandbox": measured in Parallel's Sandbox, so OBSERVED at most, never phone-VERIFIED (CardRules) */
+                /* 3.0.1.4 scope "sandbox": measured in Parallel's Sandbox, so OBSERVED at most, never phone-VERIFIED (CardRules) */
                 Kernel.Trust now = CardRules.afterOutcome(was, reward, !evidence.isEmpty(), in.optString("scope", ""), !rec.get(0).getString("app").equals(learner));
                 if (now != was) {
                     run("UPDATE doc SET trust=? WHERE id=?", new Object[] { now.name(), card });

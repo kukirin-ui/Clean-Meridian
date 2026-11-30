@@ -6,7 +6,7 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/** 3.0.13: an app's own card under a stable id, and what a Sandbox outcome may do to trust. */
+/** 3.0.1.4: an app's own card under a stable id, and what a Sandbox outcome may do to trust. */
 public class CardRulesTest {
 
     @Test public void stableIdsUpdateOwnRefuseOthers() {

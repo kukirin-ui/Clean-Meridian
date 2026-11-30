@@ -28,7 +28,7 @@
    Knowledge goes to Core only (MeridianMind.put, MeridianMind.outcome); what was found goes to the family's event log
    (MeridianBus evr.log). Output is masked for secrets with the training traces' masks (MeridianTrace.mask).
 
-   3.0.13 (the evidence protocol):
+   3.0.1.4 (the evidence protocol):
      secrets    one sanitizer for the family (shared/web/meridian-secrets.js): the same rules run in Termux as a sed script
                 between the commands and the disk log, the tee and the runner's answer, so a raw secret never lands in a log;
                 the page masks again before a signature, a card, the family log, the manifest, an export or the screen.
@@ -307,7 +307,7 @@
     if (verdict === "reproduced") b.sig = r.sig;   /* the failure it shows now is the one kept */
     if (r.code !== 0) { b.failSig = r.sig; b.failedAt = { at: Date.now(), env: b.envNow || (b.env && b.env.hash) || "", sig: r.sig, code: r.code, via: via, out: clean(r.out).slice(-4000) }; }
     b.status = AFTER[verdict];
-    /* 3.0.13: one pass is not proof (prove() is); a regression takes a proof back and tells Core with evidence */
+    /* 3.0.1.4: one pass is not proof (prove() is); a regression takes a proof back and tells Core with evidence */
     if (verdict === "regressed" && b.proven) { b.proven = null; outcome(b, 0, "regressed: " + r.sig, via === "sandbox" ? "sandbox" : ""); }
     put(b);
     if (b.status !== was) {
@@ -535,7 +535,7 @@
   function minimize(idOrB, onProgress) {
     var b = one(idOrB); if (!b) return Promise.resolve(null);
     if (running[b.id]) return Promise.resolve(null);
-    /* 3.0.13: only a failure that is recorded, failing now and reproducible gets minimized (ClusterFuzz checks a testcase
+    /* 3.0.1.4: only a failure that is recorded, failing now and reproducible gets minimized (ClusterFuzz checks a testcase
        reproduces before it minimizes); without one every try would be "not the same failure" and the result meaningless */
     var target = expectOf(b.expect) === "pass" ? b.failSig : b.sig;
     if (!target || b.status !== "failing") return Promise.resolve({ ok: false, refused: true, why: "Only a problem that fails now, with a recorded failure, can be minimized (this one is " + (b.status || "unknown") + ")." });
@@ -733,7 +733,7 @@
     var b = get(rid), name = "meridian-repro-" + rid + ".tar.gz";
     if (!b || !/^[a-z0-9]+$/.test(rid)) return Promise.resolve({ ok: false, why: "No such problem." });
     var refused = heavyRefused(); if (refused) return Promise.resolve({ ok: false, why: refused });
-    /* 3.0.13: the manifest again (masked), the logs masked in place (logs kept before 3.0.13 were raw), and the package's
+    /* 3.0.1.4: the manifest again (masked), the logs masked in place (logs kept before 3.0.1.4 were raw), and the package's
        own files checked with the same rules: they stay as captured (a replay needs them), so the export names the ones
        that hold a secret instead of hiding it. No working sed: no export (fail closed). */
     return manifest(b).then(function () {
@@ -832,7 +832,7 @@
   }
   function remove(rid) {
     var b = get(rid); keep(index().filter(function (x) { return x.id !== rid; }));
-    /* 3.0.13: its card in Core is retired (restorable for 90 days, Caretaker > Retired), never deleted silently */
+    /* 3.0.1.4: its card in Core is retired (restorable for 90 days, Caretaker > Retired), never deleted silently */
     if (b) { tell("deleted “" + b.title + "”"); send("put", { id: cardId(b), kind: "card", retire: true, reason: "the owner deleted the problem in Repro Lab" }); }
     return /^[a-z0-9]+$/.test(String(rid)) ? termux("rm -rf \"" + ROOT + "/" + rid + "\"") : Promise.resolve(null);
   }

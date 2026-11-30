@@ -9,7 +9,7 @@
   "use strict";
   if (W.ParallelLab) return;
   var D = document, Rc = function () { return W.MeridianRecipes; }, Rp = function () { return W.MeridianRepro; };
-  /* 3.0.13: everything a problem shows goes through the family's secret sanitizer before it is escaped */
+  /* 3.0.1.4: everything a problem shows goes through the family's secret sanitizer before it is escaped */
   function EM(s) { var X = W.MeridianRepro; try { return E(X && X.clean ? X.clean(s) : s); } catch (e) { return E(s); } }
   function E(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function $(id) { return D.getElementById(id); }
@@ -297,7 +297,7 @@
       + (P.sure === b.id ? '<p class="lb-warn">This deletes “' + EM(b.title) + '” and its folder ~/meridian-repro/' + EM(b.id) + ' (its files, smallest case, logs and manifest). Exports in Downloads stay.</p>' : '');
     return h + '</aside>';
   }
-  function proofText(pv) { return "Proven (" + (pv.protocol || "one Sandbox pass, before 3.0.13") + "): " + (pv.sandbox ? pv.sandbox + " Sandbox runs and " + pv.termux + " Termux run passed" : "it no longer failed in the Sandbox") + (pv.recipe ? ", recipe " + pv.recipe : "") + " · " + new Date(pv.at).toLocaleString(); }
+  function proofText(pv) { return "Proven (" + (pv.protocol || "one Sandbox pass, before 3.0.1.4") + "): " + (pv.sandbox ? pv.sandbox + " Sandbox runs and " + pv.termux + " Termux run passed" : "it no longer failed in the Sandbox") + (pv.recipe ? ", recipe " + pv.recipe : "") + " · " + new Date(pv.at).toLocaleString(); }
   function minText(m) { return "Shrinking: " + m.runs + " runs, best " + m.best + " of " + m.of + " lines" + (m.ms ? ", " + dur(m.ms) : "") + (m.stopping ? " · stopping after this run" : ""); }
   function recheckHtml() {
     var P = L.rp, R = P.rc;

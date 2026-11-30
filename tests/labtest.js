@@ -6,7 +6,7 @@
       A command that would delete the home folder is refused.
    2. A failing script of 40 lines is captured, replayed (the same failure), shrunk by ddmin to the lines that make it fail,
       rechecked after an "update", exported as .tar.gz, and read by the (stand-in) model.
-   3. 3.0.13 regressions, one per bug found in the Repro Lab audit (synthetic secrets only, built here, never real ones):
+   3. 3.0.1.4 regressions, one per bug found in the Repro Lab audit (synthetic secrets only, built here, never real ones):
       secrets masked in the signature, the cards, the family log, the disk logs, the manifest, the export and the page;
       pass / fail / unresolved (no answer, a cut-off run, a timeout) and no "checked" stamp on an unresolved recheck;
       one card id a problem (repro-<id>), a status change still written, a deleted problem's card retired; the model's
@@ -135,7 +135,7 @@ function sh(script) {
   ok(R3.browse.ok && R3.browse.items[0].dir && R3.browse.items.some((i) => i.name === "ok.sh" && !i.dir), "folder browser: folders first, then files");
   ok(R3.w === "passing" && R3.title === "renamed" && R3.secs === 5, "a problem that should work passes; rename and the time limit (kept at 5 s or more) change", R3.w + " " + R3.title + " " + R3.secs);
   ok(R3.slow === 124, "time limit: a 9 s command is ended at 5 s", String(R3.slow));
-  ok(R3.slowSt === "unresolved", "3.0.13: a timeout is unresolved, never a failure or a pass", R3.slowSt);
+  ok(R3.slowSt === "unresolved", "3.0.1.4: a timeout is unresolved, never a failure or a pass", R3.slowSt);
   ok(R3.full && R3.full.ok && /^1\n/.test(R3.full.text) && /40000/.test(R3.full.text), "the whole log reads back from its first line");
   ok(R3.dbg && /app\.py$/.test(R3.dbg.file) && R3.dbg.line === 2, "Debugger target: the package's copy at the traceback's line", JSON.stringify(R3.dbg));
   ok(R3.ex.ok && R3.ex.bytes > 100 && /^[0-9a-f]{64}$/.test(R3.ex.sha) && R3.ex.files >= 1, "export reports its size, SHA-256 and file count", JSON.stringify(R3.ex));
@@ -144,7 +144,7 @@ function sh(script) {
   ok(R3.del && !R3.left, "delete removes the problem");
   ok(R3.cards > 0, "cards are written by Core (MeridianData.mind put), " + R3.cards + " writes");
 
-  /* 3. 3.0.13 regressions */
+  /* 3. 3.0.1.4 regressions */
   const GH = "ghp_" + "Z9".repeat(18), SK = "sk-" + "test" + "Q7".repeat(12), HF = "hf_" + "W3".repeat(12), BR = "abc" + "123def456".repeat(2);
   const SECRETS = [GH, SK, HF, BR];
   const leaks = (t) => SECRETS.filter((x) => String(t).indexOf(x) >= 0);

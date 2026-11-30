@@ -127,7 +127,7 @@
     }
     return H.map(function (n) { return ("00000000" + n.toString(16)).slice(-8); }).join("");
   }
-  /* 3.0.13: the family's one sanitizer (shared/web/meridian-secrets.js) first, when the page has it; the e-mail and
+  /* 3.0.1.4: the family's one sanitizer (shared/web/meridian-secrets.js) first, when the page has it; the e-mail and
      key rules here stay (Android Lab also hides e-mail addresses) */
   function redactString(s) {
     var S = W && W.MeridianSecrets;

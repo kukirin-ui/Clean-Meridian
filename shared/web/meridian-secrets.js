@@ -1,4 +1,4 @@
-/* MERIDIAN_SECRETS  meridian-secrets.js (3.0.13, shared, pinned per app): the family's one secret sanitizer.
+/* MERIDIAN_SECRETS  meridian-secrets.js (3.0.1.4, shared, pinned per app): the family's one secret sanitizer.
 
    Why one: Repro Lab, the training traces and Android Lab each had their own list, and the lists disagreed (one missed
    "sk-" keys, one missed "hf_" tokens, none masked a password inside a URL). A secret that one path masks and another

@@ -5,11 +5,11 @@ import com.meridian.core.data.LibCards;
 import java.util.regex.Pattern;
 
 /**
- * 3.0.13 Rules for an app's own knowledge record under a stable id, and for what an outcome does to a record's trust.
+ * 3.0.1.4 Rules for an app's own knowledge record under a stable id, and for what an outcome does to a record's trust.
  * Pure (no Android, no database), so the JVM tests check them; Mind.put and Mind.outcome apply them.
  *
  * Why: an app that keeps one problem as one card (Repro Lab: "repro-<problem id>") must be able to change that card when
- * the problem's status changes. Before 3.0.13 an app's put with an id went through the near-copy check: "failing" and
+ * the problem's status changes. Before 3.0.1.4 an app's put with an id went through the near-copy check: "failing" and
  * "fixed" in otherwise the same text are within SimHash distance 3, so the update came back as "dup: near" and the card in
  * Core kept saying "failing". And an app's id that named another app's record replaced that record (INSERT OR REPLACE).
  *   - A record's identity is its id. An app's put with an id it already owns updates that record in place (a ledger

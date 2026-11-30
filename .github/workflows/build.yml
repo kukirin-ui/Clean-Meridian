@@ -129,7 +129,7 @@ jobs:
           path: out/unsigned/*.apk
           if-no-files-found: error
 
-  # 3.0.13: Parallel's Repro Lab and Recipe Compiler against a real bash (tests/labtest.js): capture, replay, ddmin, recheck,
+  # 3.0.1.4: Parallel's Repro Lab and Recipe Compiler against a real bash (tests/labtest.js): capture, replay, ddmin, recheck,
   # export, the shared secret mask (synthetic secrets only), pass / fail / unresolved, one Core card a problem, the proof
   # protocol and Survival Mode. A page in the runner's Chrome with a stand-in Core and a stand-in model; no phone, no root,
   # no Termux (the device-only checks are not run here). Its own job, so an APK build never waits for it.
