@@ -38,7 +38,15 @@ const CORE = () => {
   p.on("request", r => pend.set(r, Date.now())); p.on("requestfinished", r => pend.delete(r)); p.on("requestfailed", r => pend.delete(r));
   const t0 = Date.now();
   await p.goto("file://" + path.join(ROOT, "out/assets/www/index.html"), { waitUntil: "domcontentloaded", timeout: 60000 });
-  await p.waitForFunction(() => window.ChatMind && typeof ChatMind.route === "function", null, { timeout: 60000 });
+  const ready = await p.waitForFunction(() => window.ChatMind && typeof ChatMind.route === "function", null, { timeout: 60000 }).then(() => true, () => false);
+  if (!ready) {
+    /* say where Chat's page stopped: a page that still answers names the scripts that ran; one that does not is busy */
+    const where = await Promise.race([p.evaluate(() => ({ state: document.readyState, scripts: [...document.scripts].length,
+      ran: ["MeridianVoice", "MeridianAurora", "ChatMind", "MeridianDeck", "MeridianPulse", "MeridianTheme"].map(k => k + ":" + (k in window)).join(" ") })),
+      new Promise(r => setTimeout(() => r("the page's main thread did not answer in 10 s"), 10000))]);
+    console.log("FAIL Chat's page never defined ChatMind | " + JSON.stringify(where) + " | errors: " + errs.join(" | ") + " | pending: " + [...pend.keys()].map(r => r.url().replace(/^.*\/out\/assets\//, "")).slice(0, 8).join(", "));
+    await b.close(); process.exit(1);
+  }
   const loaded = await p.waitForLoadState("load", { timeout: 30000 }).then(() => true, () => false);
   if (!loaded || Date.now() - t0 > 15000) console.log("note: Chat's page took " + (Date.now() - t0) + " ms" + (loaded ? "" : " and had not fired load") + "; pending: " + [...pend.keys()].map(r => r.url().replace(/^.*\/out\/assets\//, "")).slice(0, 8).join(", "));
   await p.waitForTimeout(1000);
