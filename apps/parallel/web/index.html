@@ -9762,7 +9762,7 @@ familyRunCheck();
       if (sec.findings.length) h += '<div class="fgsec">' + sec.findings.slice(0, 20).map(function (x) { return '<div><span class="' + E(x.severity) + '">' + E(x.severity.toUpperCase()) + '</span> ' + E(x.file + ":" + x.line + " " + x.what + ". " + x.fix + ".") + '</div>'; }).join("") + (sec.findings.length > 20 ? '<div>… ' + (sec.findings.length - 20) + ' more in FORGE.json</div>' : '') + '</div>';
       h += '<div class="gnfoot"><button class="btn" type="button" data-fgsave="1"' + (F.saving ? " disabled" : "") + '>' + E(F.saving ? "Saving…" : "Save to Termux") + '</button>'
         + '<button class="ghost" type="button" data-fgcopy="1">Copy report</button>'
-        + (!rep.ok && window.MeridianRepro ? '<button class="ghost" type="button" data-fgrepro="1">Keep as a problem (Repro Lab)</button>' : '')
+        + (!rep.ok && window.MeridianRepro ? (F.kept && F.kept.rep === rep ? '<button class="ghost" type="button" data-fgreproopen="' + E(F.kept.id) + '">Open it in Repro Lab</button>' : '<button class="ghost" type="button" data-fgrepro="1">Keep as a problem (Repro Lab)</button>') : '')
         + (sec.high && rep.ok ? '<button class="ghost" type="button" data-fgharden="1">Harden and rebuild</button>' : '') + '</div>';
       if (F.saved) h += '<p class="pmfine">' + E(F.saved.ok ? "Saved to " + F.saved.folder + ". Every file verified by sha256sum" + (F.saved.proof ? "; proof " + F.saved.proof + " in Core's Trust Ledger." : ".") : "Not saved: " + (F.saved.why || "")) + '</p>';
     }
@@ -9800,7 +9800,7 @@ familyRunCheck();
   }
   doc.addEventListener("input", function (e) { if (e.target && e.target.id === "fgprompt") { F.prompt = e.target.value; keep(); } });
   doc.addEventListener("click", function (e) {
-    var b = e.target && e.target.closest ? e.target.closest("[data-fggo],[data-fgstop],[data-fglang],[data-fgsize],[data-fgsave],[data-fgcopy],[data-fgharden],[data-fgrepro]") : null;
+    var b = e.target && e.target.closest ? e.target.closest("[data-fggo],[data-fgstop],[data-fglang],[data-fgsize],[data-fgsave],[data-fgcopy],[data-fgharden],[data-fgrepro],[data-fgreproopen]") : null;
     if (!b || !doc.getElementById("fgroot")) return;
     if (b.hasAttribute("data-fglang")) { F.lang = b.getAttribute("data-fglang"); keep(); paintAll(); }
     else if (b.hasAttribute("data-fgsize")) { F.size = Number(b.getAttribute("data-fgsize")) || 0; keep(); paintAll(); }
@@ -9812,8 +9812,13 @@ familyRunCheck();
       /* the failed build as a package: replay it, shrink it, ask for the cause, in Tools > Repro Lab */
       MeridianRepro.use(doctorRun());
       b.disabled = true; b.textContent = "Keeping…";
-      MeridianRepro.fromForge(MeridianForge.last()).then(function (r) { b.textContent = r.ok ? "Kept in Repro Lab" : "Not kept: " + r.why; });
+      var rep = MeridianForge.last();
+      MeridianRepro.fromForge(rep).then(function (r) {
+        if (!r.ok) { b.textContent = "Not kept: " + r.why; return; }
+        F.kept = { rep: rep, id: r.bundle.id }; say("Kept in Repro Lab: " + r.bundle.title); paintAll();
+      });
     }
+    else if (b.hasAttribute("data-fgreproopen") && window.ParallelLab) ParallelLab.openProblem(b.getAttribute("data-fgreproopen"));
     else if (b.hasAttribute("data-fgsave")) {
       F.saving = true; paintLive();
       FG().save(F.rep).then(function (r) { F.saving = false; F.saved = r; paintLive(); say(r.ok ? "Saved to " + r.folder : "Not saved: " + r.why); }, function (x) { F.saving = false; F.saved = { ok: false, why: String(x) }; paintLive(); });

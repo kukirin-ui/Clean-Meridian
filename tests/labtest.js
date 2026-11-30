@@ -27,9 +27,9 @@ function sh(script) {
   await p.addInitScript({ path: path.join(__dirname, "bridges.js") });
   await p.addInitScript(() => {
     try { localStorage.setItem("m-prefs", JSON.stringify({ motion: "off" })); localStorage.setItem("m-history", JSON.stringify(["mkdir -p ~/rtest", "echo one > ~/rtest/a.txt", "sed -i s/one/two/ ~/rtest/a.txt"])); } catch (e) {}
-    window.__outcomes = [];
+    window.__outcomes = []; window.__cards = [];
     window.MeridianData = Object.assign(window.MeridianData || {}, { available: () => "1", get: () => "", list: () => "{}", put: () => "ok", watch: () => "ok", mirrorIndex: () => "null", mirrorSection: () => "",
-      mind: (op, j) => { if (op === "stats") return '{"ok":true}'; if (op === "outcome") window.__outcomes.push(JSON.parse(j)); return '{"ok":true,"id":"x"}'; } });
+      mind: (op, j) => { if (op === "stats") return '{"ok":true}'; if (op === "outcome") window.__outcomes.push(JSON.parse(j)); if (op === "put") window.__cards.push(JSON.parse(j)); return '{"ok":true,"id":"x"}'; } });
   });
   await p.goto("file://" + path.join(ROOT, "out/assets/www_parallel/index.html")); await p.waitForTimeout(1000);
   await p.evaluate(() => {
@@ -86,6 +86,42 @@ function sh(script) {
   ok(R2.need === 1 && R2.re.length === 1 && R2.re[0].verdict === "same", "after an update: rechecked, and it still fails", JSON.stringify(R2.re));
   ok(R2.ex.ok && fs.existsSync(R2.ex.path.replace("$HOME", HOME)) && fs.statSync(R2.ex.path).size > 100, "exported as one .tar.gz", R2.ex.path);
   ok(R2.why.ok && R2.b.hypothesis && /127/.test(R2.b.hypothesis.text), "the model reads the smallest case and proposes a cause (kept as unproven)");
+
+  /* 2b. Repro Lab: file checks, what to expect, time limit, whole logs, export proof, per-problem stop, Forge, Debugger, Core-only cards */
+  fs.writeFileSync(path.join(HOME, "proj", "ok.sh"), "echo fine\n"); fs.mkdirSync(path.join(HOME, "proj", "sub"), { recursive: true });
+  fs.writeFileSync(path.join(HOME, "proj", "app.py"), "def main():\n    raise ValueError('bad')\n\nmain()\n");
+  const R3 = await p.evaluate(() => (async () => {
+    const X = MeridianRepro, o = {};
+    o.check = await X.checkPaths(["proj/ok.sh", "proj/nope.txt", "proj/sub", "/etc/passwd", "../x"]);
+    o.browse = await X.browse("proj");
+    const okf = await X.readHome(["proj/ok.sh"]);
+    const w = await X.capture({ title: "should work", cmds: ["sh proj/ok.sh"], files: okf, source: "hand", expect: "pass", secs: 20 });
+    o.w = w.bundle.status;
+    await X.update(w.bundle.id, { title: "renamed", secs: 1, expect: "pass" }); o.secs = X.get(w.bundle.id).secs; o.title = X.get(w.bundle.id).title;
+    const t = await X.capture({ title: "slow", cmds: ["sleep 9"], files: [], source: "hand", secs: 5 }); o.slow = t.bundle.observed.code;
+    const loud = await X.capture({ title: "loud", cmds: ["seq 1 40000; exit 3"], files: [], source: "hand" });
+    o.full = await X.readLog(loud.bundle.id);
+    const py = await X.readHome(["proj/app.py"]);
+    const pb = await X.capture({ title: "py", cmds: ["python3 proj/app.py || exit 1"], files: py, source: "hand" }); o.dbg = X.debugTarget(pb.bundle.id);
+    const ex = await X.export(pb.bundle.id); o.ex = { ok: ex.ok, bytes: ex.bytes, sha: ex.sha256, files: ex.files };
+    const fg = await X.fromForge({ lang: "python", prompt: "divide", product: { files: [{ path: "main.py", text: "print(1/0)\n" }] } }); o.forge = fg && fg.ok ? fg.bundle.status : (fg && fg.why);
+    const m = X.minimize(loud.bundle.id); X.stop(loud.bundle.id); o.min = await m;
+    o.del = await X.remove(t.bundle.id); o.left = !!X.get(t.bundle.id);
+    o.cards = window.__cards.length;
+    return o;
+  })());
+  const C = R3.check;
+  ok(!C.ok && C.rows.length === 5 && C.rows[0].ok && !C.rows[1].ok && !C.rows[2].ok && !C.rows[3].ok && !C.rows[4].ok, "file check: a real file passes; missing, folder, absolute and .. are refused with the reason", C.rows.map((r) => r.path + ":" + (r.ok ? "ok" : r.why)).join(", "));
+  ok(R3.browse.ok && R3.browse.items[0].dir && R3.browse.items.some((i) => i.name === "ok.sh" && !i.dir), "folder browser: folders first, then files");
+  ok(R3.w === "passing" && R3.title === "renamed" && R3.secs === 5, "a problem that should work passes; rename and the time limit (kept at 5 s or more) change", R3.w + " " + R3.title + " " + R3.secs);
+  ok(R3.slow === 124, "time limit: a 9 s command is ended at 5 s", String(R3.slow));
+  ok(R3.full && R3.full.ok && /^1\n/.test(R3.full.text) && /40000/.test(R3.full.text), "the whole log reads back from its first line");
+  ok(R3.dbg && /app\.py$/.test(R3.dbg.file) && R3.dbg.line === 2, "Debugger target: the package's copy at the traceback's line", JSON.stringify(R3.dbg));
+  ok(R3.ex.ok && R3.ex.bytes > 100 && /^[0-9a-f]{64}$/.test(R3.ex.sha) && R3.ex.files >= 1, "export reports its size, SHA-256 and file count", JSON.stringify(R3.ex));
+  ok(R3.forge === "failing", "a failed Forge build is kept as a failing problem", String(R3.forge));
+  ok(R3.min && R3.min.stopped === true, "Stop ends that problem's shrinking", JSON.stringify(R3.min && { stopped: R3.min.stopped }));
+  ok(R3.del && !R3.left, "delete removes the problem");
+  ok(R3.cards > 0, "cards are written by Core (MeridianData.mind put), " + R3.cards + " writes");
 
   /* the pages draw */
   const P = await p.evaluate(() => { view = "tools"; more = "recipes"; openCmd = ""; render(); const a = document.querySelector("#plab") ? document.querySelector("#plab").textContent : ""; more = "repro"; render(); const b2 = document.querySelector("#plab") ? document.querySelector("#plab").textContent : ""; return { a, b: b2 }; });
