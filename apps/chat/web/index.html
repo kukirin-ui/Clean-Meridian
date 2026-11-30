@@ -7,7 +7,13 @@
 <script>
 /*#include meridian-net.js#*/
 </script>
-<script>window.MERIDIAN_APP="chat";</script>
+<script>window.MERIDIAN_APP="chat";
+/* Chat's boot, observable (3.0.15): started, each script that ran, ready or failed, with times since the page began.
+   Tests and Health read MeridianBoot instead of guessing from the browser's load event. */
+window.MeridianBoot = { state: "started", marks: [], errors: [], mark: function (n) { this.marks.push([n, Math.round(performance.now())]); if (this.marks.length > 80) this.marks.shift(); } };
+document.addEventListener("load", function (e) { var t = e.target; if (t && t.tagName === "SCRIPT" && t.src) MeridianBoot.mark("ran " + t.src.replace(/^.*\//, "")); }, true);
+addEventListener("error", function (e) { var B = window.MeridianBoot; if (B.state !== "ready") { B.errors.push(String(e.message || e.type).slice(0, 200)); if (B.errors.length > 10) B.errors.shift(); } }, true);
+</script>
 <script>
 /*#include meridian-bus.js#*/
 </script>

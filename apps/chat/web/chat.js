@@ -4614,9 +4614,8 @@ async function doSend() {
 }
 
 /* ---------- go ---------- */
-refreshKeyFlag();
-paint();
-mFamilyPrefsPull();
+try { refreshKeyFlag(); paint(); mFamilyPrefsPull(); if (window.MeridianBoot) { MeridianBoot.mark("chat ready"); MeridianBoot.state = "ready"; } }
+catch (e) { if (window.MeridianBoot) { MeridianBoot.state = "failed"; MeridianBoot.errors.push(String(e && e.message || e).slice(0, 200)); } throw e; }
 
 /* links from the shared About and Licenses pages open through this app's own bridge */
 document.addEventListener("mfam-open", function (e) { try { MeridianPhone.open(String(e.detail.url)); e.preventDefault(); } catch (er) {} });
