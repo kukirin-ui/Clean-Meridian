@@ -1,22 +1,38 @@
 package com.meridian.port;
 
+import android.content.ComponentName;
+import android.content.ContentProviderClient;
 import android.content.Context;
+import android.content.Intent;
+import android.content.ServiceConnection;
 import android.database.ContentObserver;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.IBinder;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 
 import java.util.HashSet;
 import java.util.Set;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.ThreadFactory;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 /**
  * 2.5.0: window.MeridianData in each of the four apps: the family's shared data in Meridian Core
  * (content://com.meridian.core.data, FamilyDataProvider; signature permission FAMILY_PREFS). Direct Binder calls, no polling:
  * a namespace the page watches calls window.__meridianData(namespace) when Core says it changed.
  * Every method answers "" (or "0") when Core is not installed, so each app keeps working alone.
+ * 3.0.12: the page never waits on Core for long. Every call has a deadline and runs on a lane of its own (one worker
+ * thread); a call past its deadline answers as if Core were not there and the lane rests a moment, so a Core that hangs
+ * or is still starting costs the page one short wait, not one per call. The knowledge mirror is bound in the background.
  */
 public final class Data {
     private static final Uri BASE = Uri.parse("content://com.meridian.core.data");
@@ -26,12 +42,54 @@ public final class Data {
 
     Data(WebView w) { web = w; ctx = w.getContext().getApplicationContext(); }
 
+    /** One worker thread for Core calls, a deadline per call, and a rest after a call that missed it. */
+    private static final class Lane {
+        private final ExecutorService worker;
+        private final long deadlineMs, restMs;
+        private volatile long restUntil;
+
+        Lane(final String name, long deadlineMs, long restMs) {
+            this.deadlineMs = deadlineMs; this.restMs = restMs;
+            worker = Executors.newSingleThreadExecutor(new ThreadFactory() {
+                public Thread newThread(Runnable r) { Thread t = new Thread(r, name); t.setDaemon(true); return t; }
+            });
+        }
+
+        /** Core's answer, or null when Core is not there, failed, or did not answer within the deadline */
+        Bundle ask(final Context ctx, final String method, final String ns, final Bundle x) {
+            if (SystemClock.uptimeMillis() < restUntil) return null;
+            Future<Bundle> f;
+            try {
+                f = worker.submit(new Callable<Bundle>() {
+                    public Bundle call() {
+                        ContentProviderClient c = ctx.getContentResolver().acquireUnstableContentProviderClient(BASE);
+                        if (c == null) return null;
+                        try { return c.call(method, ns, x); } catch (Throwable e) { return null; } finally { c.close(); }
+                    }
+                });
+            } catch (Throwable e) { return null; }
+            try { return f.get(deadlineMs, TimeUnit.MILLISECONDS); }
+            catch (TimeoutException e) { f.cancel(false); restUntil = SystemClock.uptimeMillis() + restMs; return null; }
+            catch (Throwable e) { return null; }
+        }
+    }
+    /* reads and writes of rows and ports: quick in Core */
+    private static final Lane DATA = new Lane("meridian-core-data", 300, 5000);
+    /* Core's own work behind a call (the library, Mind, Translator, Auralis): a longer deadline, a lane of its own */
+    private static final Lane WORK = new Lane("meridian-core-work", 3000, 10000);
+
     private Bundle call(String method, String ns, String k, String v) { return call(method, ns, k, v, null); }
     private Bundle call(String method, String ns, String k, String v, String t) {
         Bundle x = new Bundle();
         if (k != null) x.putString("k", k);
         if (v != null) x.putString("v", v);
         if (t != null) x.putString("t", t);
+        return (method.indexOf('.') > 0 ? WORK : DATA).ask(ctx, method, ns, x);
+    }
+    /** the same call without a deadline, for a thread of its own that may wait (langAsync) */
+    private Bundle callWaiting(String method, String ns, String v) {
+        Bundle x = new Bundle();
+        if (v != null) x.putString("v", v);
         try { return ctx.getContentResolver().call(BASE, method, ns, x); } catch (Throwable e) { return null; }
     }
 
@@ -97,9 +155,11 @@ public final class Data {
      * 3.0.00: Core · Translator (window.MeridianLang, shared/web/meridian-lang.js). op: status, prepare, translate, detect;
      * json: the arguments. "" when Core did not answer (not installed, older Core): the app then shows the text as it is.
      */
-    @JavascriptInterface public String lang(String op, String json) {
+    @JavascriptInterface public String lang(String op, String json) { return lang(op, json, false); }
+    private String lang(String op, String json, boolean waiting) {
         if (op == null || !op.matches("[a-z]{1,16}")) return "{\"ok\":false,\"why\":\"unknown Translator method\"}";
-        Bundle b = call("lang." + op, "lang", null, json == null ? "{}" : json);
+        String v = json == null ? "{}" : json;
+        Bundle b = waiting ? callWaiting("lang." + op, "lang", v) : call("lang." + op, "lang", null, v);
         return b == null || b.getString("v") == null ? "" : b.getString("v");
     }
 
@@ -130,7 +190,7 @@ public final class Data {
     @JavascriptInterface public void langAsync(final String op, final String json, final String id) {
         if (id == null || !id.matches("[A-Za-z0-9_-]{1,40}")) return;
         new Thread(new Runnable() { public void run() {
-            final String r = lang(op, json);
+            final String r = lang(op, json, true);
             web.post(new Runnable() { public void run() {
                 try { web.evaluateJavascript("window.__meridianLang&&window.__meridianLang(" + Port.quote(id) + "," + Port.quote(r) + ")", null); } catch (Throwable t) { }
             } });
@@ -139,7 +199,8 @@ public final class Data {
 
     /* 3.0.00: the castle of mirrors. Core's knowledge is one read-only shared memory region (MindService); this app maps it
        and reads it in place, no copy kept. The binding is released as soon as the region is mapped, so this app never keeps
-       Core running; the mapping stays valid on its own. */
+       Core running; the mapping stays valid on its own. 3.0.12: bound in the background, never waited for: the table is ""
+       until the region is mapped, and after a binding that failed or took too long the next try waits a minute. */
     private static Object mirrorMem;                 /* android.os.SharedMemory (API 27+) */
     private static java.nio.ByteBuffer mirrorBuf;
 
@@ -160,7 +221,7 @@ public final class Data {
         int w = 0;
         try { w = Integer.parseInt(want == null ? "0" : want.trim()); } catch (NumberFormatException e) { w = 0; }
         synchronized (Data.class) {
-            if (mirrorBuf == null || (w > 0 && mirrorBuf.getInt(8) < w)) { if (!mapMirror() && mirrorBuf == null) return ""; }
+            if (mirrorBuf == null || (w > 0 && mirrorBuf.getInt(8) < w)) { mapMirror(); if (mirrorBuf == null) return ""; }
             for (int tries = 0; tries < 8; tries++) {
                 int s1 = mirrorBuf.getInt(4);
                 if ((s1 & 1) == 1) { Thread.yield(); continue; }
@@ -222,36 +283,86 @@ public final class Data {
     private static int fenceTick;
     private static void fence() { synchronized (FENCE) { fenceTick++; } }
 
-    private boolean mapMirror() {
-        final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
-        final android.os.IBinder[] got = new android.os.IBinder[1];
-        android.content.ServiceConnection sc = new android.content.ServiceConnection() {
-            public void onServiceConnected(android.content.ComponentName n, android.os.IBinder b) { got[0] = b; done.countDown(); }
-            public void onServiceDisconnected(android.content.ComponentName n) { }
-        };
-        android.content.Intent i = new android.content.Intent().setComponent(new android.content.ComponentName("com.meridian.core", "com.meridian.core.mind.MindService"));
-        boolean bound = false;
-        android.os.Parcel d = android.os.Parcel.obtain(), r = android.os.Parcel.obtain();
-        try {
-            bound = ctx.bindService(i, sc, android.content.Context.BIND_AUTO_CREATE);
-            if (!bound || !done.await(3000, java.util.concurrent.TimeUnit.MILLISECONDS) || got[0] == null) return false;
-            d.writeInterfaceToken("com.meridian.core.mind.IMind");
-            got[0].transact(1, d, r, 0);
-            r.readException();
-            if (r.readInt() != 1) return false;
-            android.os.SharedMemory m = r.readParcelable(android.os.SharedMemory.class.getClassLoader());
-            if (m == null) return false;
-            java.nio.ByteBuffer b = m.mapReadOnly();
-            b.order(java.nio.ByteOrder.LITTLE_ENDIAN);
-            if (b.getInt(0) != 0x4D524433) return false;
-            if (mirrorMem != null) { try { ((android.os.SharedMemory) mirrorMem).close(); } catch (Throwable t) { } }
-            mirrorMem = m; mirrorBuf = b;
-            return true;
-        } catch (Throwable t) {
-            return false;
-        } finally {
-            d.recycle(); r.recycle();
-            if (bound) { try { ctx.unbindService(sc); } catch (Throwable t) { } }
+    private static final long MIRROR_BIND_MS = 3000, MIRROR_RETRY_MS = 60000;
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static final ExecutorService MIRROR = Executors.newSingleThreadExecutor(new ThreadFactory() {
+        public Thread newThread(Runnable r) { Thread t = new Thread(r, "meridian-mirror"); t.setDaemon(true); return t; }
+    });
+    private static Binding mirrorBinding;            /* the binding under way, or null; guarded by Data.class */
+    private static long mirrorFailedAt = -MIRROR_RETRY_MS;
+
+    /** Starts mapping Core's region in the background, unless a binding is under way or the last one failed within a minute. Holds Data.class. */
+    private void mapMirror() {
+        if (mirrorBinding != null || SystemClock.uptimeMillis() - mirrorFailedAt < MIRROR_RETRY_MS) return;
+        final Binding b = new Binding(ctx);
+        mirrorBinding = b;
+        MAIN.post(new Runnable() { public void run() { b.start(); } });
+    }
+
+    /** One binding to MindService: connected, it fetches the region on the mirror thread and lets go; anything else ends it as failed. */
+    private static final class Binding implements ServiceConnection {
+        private final Context ctx;
+        private boolean bound, over;                 /* main thread only */
+        private final Runnable late = new Runnable() { public void run() { end(false); } };
+
+        Binding(Context c) { ctx = c; }
+
+        void start() {
+            try { bound = ctx.bindService(new Intent().setComponent(new ComponentName("com.meridian.core", "com.meridian.core.mind.MindService")), this, Context.BIND_AUTO_CREATE); }
+            catch (Throwable t) { bound = false; }
+            if (!bound) { end(false); return; }
+            MAIN.postDelayed(late, MIRROR_BIND_MS);
+        }
+
+        public void onServiceConnected(ComponentName n, final IBinder service) {
+            if (over) return;
+            MAIN.removeCallbacks(late);
+            try {
+                MIRROR.execute(new Runnable() { public void run() {
+                    final boolean ok = fetch(service);
+                    MAIN.post(new Runnable() { public void run() { end(ok); } });
+                } });
+            } catch (Throwable t) { end(false); }
+        }
+        public void onServiceDisconnected(ComponentName n) { end(false); }
+        public void onBindingDied(ComponentName n) { end(false); }
+        public void onNullBinding(ComponentName n) { end(false); }
+
+        /** main thread: lets go of the binding once, and lets the next mapping start (now, or in a minute after a failure) */
+        private void end(boolean ok) {
+            if (over) return;
+            over = true;
+            MAIN.removeCallbacks(late);
+            if (bound) { try { ctx.unbindService(this); } catch (Throwable t) { } bound = false; }
+            synchronized (Data.class) {
+                if (mirrorBinding == this) mirrorBinding = null;
+                mirrorFailedAt = ok ? -MIRROR_RETRY_MS : SystemClock.uptimeMillis();
+            }
+        }
+
+        /** mirror thread: asks MindService for the region and maps it read-only; true when it is Core's region */
+        private static boolean fetch(IBinder service) {
+            android.os.Parcel d = android.os.Parcel.obtain(), r = android.os.Parcel.obtain();
+            try {
+                d.writeInterfaceToken("com.meridian.core.mind.IMind");
+                service.transact(1, d, r, 0);
+                r.readException();
+                if (r.readInt() != 1) return false;
+                android.os.SharedMemory m = r.readParcelable(android.os.SharedMemory.class.getClassLoader());
+                if (m == null) return false;
+                java.nio.ByteBuffer b = m.mapReadOnly();
+                b.order(java.nio.ByteOrder.LITTLE_ENDIAN);
+                if (b.getInt(0) != 0x4D524433) { m.close(); return false; }
+                synchronized (Data.class) {
+                    if (mirrorMem != null) { try { ((android.os.SharedMemory) mirrorMem).close(); } catch (Throwable t) { } }
+                    mirrorMem = m; mirrorBuf = b;
+                }
+                return true;
+            } catch (Throwable t) {
+                return false;
+            } finally {
+                d.recycle(); r.recycle();
+            }
         }
     }
 

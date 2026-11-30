@@ -644,7 +644,9 @@
   function idle(f) { if (W.requestIdleCallback) requestIdleCallback(f, { timeout: 5000 }); else setTimeout(f, 0); }
   /* 3.0.12: at start her button and one look (first meeting, a tour going on); then nothing until you tap her or say her name */
   function start() { button(); setTimeout(function () { layout(); meet(); }, core() ? 2500 : 1800); if (core()) setInterval(function () { idle(notice); }, 60000); }
-  if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", start); else start();
+  /* 3.0.12: she starts once the page has drawn its first frame and is idle: nothing of hers asks Core before the screen shows */
+  function afterPaint(f) { if (W.requestAnimationFrame) requestAnimationFrame(function () { setTimeout(function () { idle(f); }, 0); }); else idle(f); }
+  if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", function () { afterPaint(start); }); else afterPaint(start);
 
   W.MeridianAurora = { open: function () { var s = load(); if (!s.met && intro()) return meet(); say("Yes" + you() + "? Ask me anything, or tell me what you want to do.", [C("What should I do?", function () { suggest(); }, true), C("What is this screen?", function () { explain(); }), C("Show me around", function () { step(true); })]); },
     close: close, hear: hear, say: say, tour: function () { step(true); }, state: load, screen: screen, check: notice, facts: facts };

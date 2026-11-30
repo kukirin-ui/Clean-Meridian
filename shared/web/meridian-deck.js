@@ -324,7 +324,6 @@
     orb.addEventListener("pointercancel", function () { clearTimeout(pressT); pressT = 0; moved = held = false; byFinger = Date.now(); lift(want); });
     orb.addEventListener("click", function () { if (Date.now() - byFinger < 600) return; vibe(); open(); });
     D.documentElement.appendChild(orb);
-    pulse();
   }
   /* 3.0.12: Aurora lifts the orb above her card while it shows (px up; 0: back to its own place): by translate only, so
      nothing is laid out again, at once with Motion off; its own place (bottom) and what is kept of it do not change. While
@@ -1675,16 +1674,26 @@
     /* only what was said to her (her name, the sentence after it, push to talk): Core decides, the page obeys */
     if (h.addressed && h.text && Date.now() - h.at < 8000) { try { if (W.MeridianAurora) MeridianAurora.hear(h.text); else command(h.text); } catch (e) { } }
   }
+  /* 3.0.12: f once the page has drawn its first frame and is idle (at most 2 s later): what asks Core waits for the screen */
+  function afterPaint(f) {
+    var go = function () { if (W.requestIdleCallback) requestIdleCallback(f, { timeout: 2000 }); else setTimeout(f, 200); };
+    if (W.requestAnimationFrame) requestAnimationFrame(function () { setTimeout(go, 0); }); else setTimeout(go, 0);
+  }
+  /* the orb and the keys at once; Core (the orb's count, Core's ears, the tasks, what other apps sent) after the first frame */
   function start() {
+    style(); space(); makeOrb();
+    D.addEventListener("keydown", function (e) { if ((e.ctrlKey || e.metaKey) && (e.key === "k" || e.key === "K")) { e.preventDefault(); open(); } });
+    selectionWatch();
+    afterPaint(withCore);
+  }
+  function withCore() {
+    pulse();
     setInterval(leaseWatch, 20000);
     setInterval(heardWatch, 450);
     var lw = 0; D.addEventListener("meridian-autofeed", function () { if (Date.now() - lw > 5000) { lw = Date.now(); leaseWatch(); } });
-    style(); space(); makeOrb();
-    D.addEventListener("keydown", function (e) { if ((e.ctrlKey || e.metaKey) && (e.key === "k" || e.key === "K")) { e.preventDefault(); open(); } });
     try { if (W.MeridianBus) APPS.forEach(function (a) { MeridianBus.subscribe("tlm.work." + a.id, pulse); }); } catch (e) { }
     setInterval(function () { if (!D.hidden) pulse(); }, 4000);
     try { if (W.MeridianBus && MeridianBus.subscribe) MeridianBus.subscribe("cmd." + APP, takeGo); } catch (e) { }
-    selectionWatch();
     setTimeout(takeGo, 1200);
     D.addEventListener("visibilitychange", function () { if (!D.hidden) setTimeout(takeGo, 400); });
     /* the daily merge: a moment after the app opens (not while it starts), and again when it comes back after a day */
