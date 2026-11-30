@@ -6,7 +6,7 @@ ok() { if [ "$1" = 0 ]; then echo "ok   $2"; else echo "FAIL $2"; fails=$((fails
 cd "$T" && git init -q --bare origin.git && git clone -q origin.git w 2>/dev/null && cd w || exit 1
 git config user.email test@example.invalid; git config user.name test
 mkdir -p tools knowledge/qa/gap/incoming; cp "$R/tools/gap_ingest.sh" tools/
-cat > tools/qa_grok.py <<'PY'
+cat > tools/qa_review.py <<'PY'
 import sys, shutil
 p = sys.argv[2]; b = p.rsplit(".", 1)[0]
 shutil.copy(p, b + ".quotes_ok.jsonl"); open(b + ".quotes_bad.jsonl", "w").close()

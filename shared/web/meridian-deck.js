@@ -827,7 +827,7 @@
     13: "Universal Operating Principles" };
   /* thirteen hues around the wheel, the same lightness: no top branch shouts over another */
   function hue(t, l) { return "hsl(" + Math.round(((+t || 0) * 137.5) % 360) + " 78% " + Math.round((l || 0.7) * 100) + "%)"; }
-  var ST = { proven: "#3ddc97", verified: "#5ab8ff", inbox: "#ffcf4d", method: "#b48cff", learned: "#ff7a59" };
+  var ST = { proven: "#3ddc97", verified: "#5ab8ff", inbox: "#ffcf4d", method: "#b48cff", learned: "#22d3ee" };
   /* what a status means, in words: what the owner reads everywhere instead of proven / verified / inbox */
   var WORD = { proven: "Tested, works", verified: "Checked against a source", inbox: "Not reviewed yet", method: "A way of working", learned: "Learned on this phone", source: "Source given, not checked yet", owner: "Your own words" };
   function word(st) { return WORD[String(st || "").toLowerCase()] || String(st || ""); }

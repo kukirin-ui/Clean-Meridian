@@ -107,6 +107,6 @@ of those questions again, also not in other words. New topics and new angles onl
   2. The question is not in the existing list for the pack, not even reworded.
   3. Pack 3: the question has the exact error text in backticks; the answer starts with the cause.
   4. Pack 4: kind is howto, steps are commands, verify is a real check.
-- The files then go through the same checks as before: the quote is looked up on the page (`tools/qa_grok.py verify`),
+- The files then go through the same checks as before: the quote is looked up on the page (`tools/qa_review.py verify`),
   and the structure, duplicates and answer keys are checked by `tools/qa_gap_check.py`. Items that fail are returned with
   the reason.

@@ -1,7 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/sh
 # 3.0.00: the phone's half of taking a gap pack in (knowledge/qa/qa_gap_brief_v1.md). The packs are in
 # knowledge/qa/gap/incoming/. For each pack file not checked yet:
-#   1. tools/qa_grok.py verify   opens every source.url and looks for the quote word for word (needs the phone's internet)
+#   1. tools/qa_review.py verify   opens every source.url and looks for the quote word for word (needs the phone's internet)
 #   2. tools/qa_gap_check.py     fields, slot, id range, key facts in the answer, no duplicate, the slot's own rules
 # Then it commits the results (<file>.quotes_ok.jsonl, .quotes_bad.jsonl, .quotes_ok.gap_ok.jsonl, .gap_bad.jsonl) and
 # pushes them to 300-foundation. The items that passed both go into the library from there (build, tests, training data).
@@ -20,7 +20,7 @@ for f in "$IN"/qa_*.jsonl; do
   b="${f%.jsonl}"
   [ -f "$b.quotes_ok.jsonl" ] && continue
   echo "== $(basename "$f")"
-  python3 tools/qa_grok.py verify "$f" | sed -n '1p'
+  python3 tools/qa_review.py verify "$f" | sed -n '1p'
   python3 tools/qa_gap_check.py "$b.quotes_ok.jsonl" | tail -1
   n=$((n+1))
 done

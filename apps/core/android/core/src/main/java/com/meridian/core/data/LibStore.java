@@ -61,7 +61,7 @@ public final class LibStore {
 
     static Map<String, Object> put(Context ctx, String json, String app) throws Exception {
         final LibCards.Card c = LibCards.check(json, app, System.currentTimeMillis());
-        return Mind.tx(ctx, () -> {
+        Map<String, Object> ans = Mind.tx(ctx, () -> {
             boolean merged = false, lesson = "lesson".equals(c.kind); String id = c.id; int retired = 0;
             if (lesson) {   /* proven wins: a fix of this error that is exactly this change */
                 List<JSONObject> f = Mind.q("SELECT id FROM lib_cards WHERE kind='fix' AND dkey=?", new Object[] { c.ckey }, "id");
@@ -96,6 +96,56 @@ public final class LibStore {
             Map<String, Object> a = yes(); a.put("id", id); a.put("merged", merged); if (retired > 0) a.put("retired", (double) retired);
             return a;
         });
+        /* The library row is not the Knowledge Tree card. Core writes that itself, after the row is committed,
+           through Mind.put. A failure here does not undo the library row and is not reported as a card. */
+        if (Boolean.TRUE.equals(ans.get("ok"))) {
+            try { ans.put("knowledge", knowledge(ctx, String.valueOf(ans.get("id")))); }
+            catch (Throwable e) {
+                Map<String, Object> k = new LinkedHashMap<String, Object>();
+                k.put("created", false); k.put("merged", false);
+                k.put("why", e.getMessage() == null ? "knowledge write failed" : e.getMessage());
+                ans.put("knowledge", k);
+            }
+        }
+        return ans;
+    }
+
+    /**
+     * After a library row is committed, Core writes the Knowledge Tree card through Mind.put (the existing writer).
+     * The library id is not that card. created is true only when Mind inserted one; merged is true when Mind kept
+     * an existing card. A lesson, or anything that is not a proven or verified fix, creates nothing.
+     */
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> knowledge(Context ctx, String id) throws Exception {
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        out.put("created", false);
+        out.put("merged", false);
+        Map<String, Object> got = get(ctx, id);
+        if (!Boolean.TRUE.equals(got.get("ok"))) { out.put("why", got.get("why")); return out; }
+        Map<String, Object> stored = (Map<String, Object>) got.get("card");
+        Map<String, Object> claim = LibCards.knowledge(stored);
+        if (claim == null) return out;
+        String libId = String.valueOf(claim.get("id"));
+        Object link = stored.get("knowledgeId");
+        String kid = link instanceof String && !((String) link).isEmpty() ? (String) link : libId;
+        JSONObject in = new JSONObject();
+        in.put("kind", "card");
+        in.put("id", kid);
+        in.put("url", claim.get("url"));
+        in.put("title", claim.get("title"));
+        in.put("body", claim.get("body"));
+        in.put("trust", claim.get("trust"));
+        JSONObject w = Mind.coreCall(ctx, "mind.put", in);
+        boolean wrote = w.optBoolean("ok") && !w.optString("id", "").isEmpty();
+        boolean merged = wrote && (w.optBoolean("merged") || w.has("dup"));
+        out = LibCards.knowledgeResult(wrote, merged, w.optString("id", ""), w.optString("trust", String.valueOf(claim.get("trust"))), w.optString("why", ""));
+        if (!wrote) return out;
+        String wid = LibCards.keepLink(true, kid, w.optString("id", ""));
+        if (wid != null && !wid.equals(stored.get("knowledgeId"))) {
+            stored.put("knowledgeId", wid);
+            Mind.sql(ctx, "UPDATE lib_cards SET json=? WHERE id=?", new Object[] { LibCards.json(stored), libId });
+        }
+        return out;
     }
 
     private static Object[] concat(Object[] a, Object b) { Object[] o = java.util.Arrays.copyOf(a, a.length + 1); o[a.length] = b; return o; }

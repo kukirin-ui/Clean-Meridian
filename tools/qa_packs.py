@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""tools/qa_packs.py: the writing packs for Grok, up to about 3000 verified Q&A items (knowledge/qa/qa_spec_v2.md).
+"""tools/qa_packs.py: the writing packs for the reviewer, up to about 3000 verified Q&A items (knowledge/qa/qa_spec_v2.md).
 
   python3 tools/qa_packs.py cards      part A: 3 items for every fix card of the library (487 cards, about 1460 items),
                                        6 cards (18 items) per pack -> Download/meridian-qa/qa_cards_partNN.txt
@@ -7,8 +7,8 @@
                                        up to 20 items per pack -> Download/meridian-qa/qa_branch_<b>_partNN.txt
   python3 tools/qa_packs.py plan       how many items each branch gets, nothing written
 
-Each pack starts with the instruction and the whole spec, so it can be pasted alone. Save Grok's reply as a .txt and
-turn it into JSONL with:  python3 tools/qa_grok.py collect reply.txt qa_cards_part01.jsonl
+Each pack starts with the instruction and the whole spec, so it can be pasted alone. Save the reviewer's reply as a .txt and
+turn it into JSONL with:  python3 tools/qa_review.py collect reply.txt qa_cards_part01.jsonl
 """
 import contextlib, io, json, os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

@@ -2,7 +2,7 @@
 """tools/qa_gap_check.py: checks the gap packs (knowledge/qa/qa_gap_brief_v1.md) before they reach the library.
 
   python3 tools/qa_gap_check.py ~/storage/downloads/meridian-qa/qa_5.4_g01.quotes_ok.jsonl [more files ...]
-      Run it on the files tools/qa_grok.py verify passed (the quote is on the page). For each file it writes
+      Run it on the files tools/qa_review.py verify passed (the quote is on the page). For each file it writes
       <file>.gap_ok.jsonl (items that pass) and <file>.gap_bad.jsonl (with why), and prints a summary.
 
 Checks, in code (no model):

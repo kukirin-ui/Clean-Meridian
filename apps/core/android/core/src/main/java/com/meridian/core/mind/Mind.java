@@ -8,6 +8,7 @@ import androidx.sqlite.SQLiteStatement;
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver;
 
 import com.meridian.core.data.FamilyDataProvider;
+import com.meridian.core.data.LibCards;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -225,15 +226,70 @@ public final class Mind {
         String hash = sha256(String.join(" ", toks));
         long sim = Kernel.Text.simhash(toks);
         JSONObject res = new JSONObject().put("ok", true);
-        /* exact copy (same tokens): the same record */
+        /* A library fix (url lib:<id>) updates only the row that already belongs to that library id.
+           A reused id is left alone. Trust never falls from phone VERIFIED to a sandbox OBSERVED,
+           and text outside this library's own block stays. */
+        boolean libraryCard = "core".equals(caller) && url.startsWith("lib:") && !"doc".equals(kind);
+        String libId = libraryCard ? url.substring("lib:".length()) : "";
+        String requested = clip(in.optString("id", ""), 64);
+        String insertId = null;
+        if (libraryCard && !libId.isEmpty()) {
+            JSONObject byUrl = libraryRow(kind, "lib:" + libId, "");
+            JSONObject byReq = requested.isEmpty() ? null : libraryRow(kind, "", requested);
+            JSONObject byLib = libId.equals(requested) ? byReq : libraryRow(kind, "", libId);
+            String oid = LibCards.recoverTarget(libId, cell(byUrl, "id"), requested, cell(byReq, "url"), cell(byReq, "body"), cell(byLib, "url"), cell(byLib, "body"));
+            JSONObject ours = rowNamed(oid, byUrl, byReq, byLib);
+            if (ours != null) {
+                String keptTrust = LibCards.keepTrust(cell(ours, "trust"), trust.name());
+                String keptTitle = LibCards.keepTitle(cell(ours, "title"), title, libId);
+                String keptBody = LibCards.mergeKnowledge(cell(ours, "body"), body);
+                List<String> ktoks = Kernel.Text.tokens(keptTitle + " " + keptBody);
+                String khash = sha256(String.join(" ", ktoks));
+                long ksim = Kernel.Text.simhash(ktoks);
+                String keptId = cell(ours, "id");
+                run("UPDATE doc SET url=?, title=?, body=?, trust=?, app=?, hash=?, sim=?, at=? WHERE id=?",
+                    new Object[] { url, keptTitle, keptBody, keptTrust, caller, khash, ksim, System.currentTimeMillis(), keptId });
+                run("DELETE FROM text_fts WHERE doc=?", new Object[] { keptId });
+                run("INSERT INTO text_fts (title, text, doc, kind) VALUES (?,?,?,?)", new Object[] { keptTitle, keptBody, keptId, kind });
+                ledger("knowledge.put", caller, kind + ":" + keptId, keptTrust, clip(keptTitle, 200));
+                writes++;
+                queueMirror();
+                return res.put("id", keptId).put("merged", true).put("trust", keptTrust);
+            }
+            boolean linkedOurs = byReq != null && LibCards.sameLibraryCard(cell(byReq, "url"), cell(byReq, "body"), libId);
+            boolean libraryOurs = byLib != null && LibCards.sameLibraryCard(cell(byLib, "url"), cell(byLib, "body"), libId);
+            insertId = LibCards.libraryTarget(libId, requested, byReq != null, linkedOurs, byLib != null, libraryOurs);
+        }
+        /* exact copy (same tokens): the same record. A library card adopts that copy only when it is already its own row. */
         List<JSONObject> same = run("SELECT id FROM doc WHERE kind=? AND hash=?", new Object[] { kind, hash }, "id");
-        if (!same.isEmpty()) return res.put("id", same.get(0).getString("id")).put("dup", "exact");
+        if (!same.isEmpty()) {
+            String sid = same.get(0).getString("id");
+            if (!libraryCard) return res.put("id", sid).put("dup", "exact").put("trust", trust.name());
+            JSONObject meta = libraryRow(kind, "", sid);
+            if (meta != null && LibCards.sameLibraryCard(cell(meta, "url"), cell(meta, "body"), libId)) {
+                String keptTrust = LibCards.keepTrust(cell(meta, "trust"), trust.name());
+                // Identity was confirmed from the Library block. Repair the
+                // canonical URL even when this exact-duplicate path is reached
+                // before the normal Library update path.
+                run("UPDATE doc SET url=?, trust=?, app=?, at=? WHERE id=?",
+                    new Object[] { url, keptTrust, caller, System.currentTimeMillis(), sid });
+                ledger("knowledge.put", caller, kind + ":" + sid, keptTrust, clip(title, 200));
+                writes++;
+                queueMirror();
+                return res.put("id", sid).put("dup", "exact").put("trust", keptTrust);
+            }
+        }
         /* near copy: SimHash within 3 bits among the closest full-text hits */
         /* the first part of a large document is only its beginning: a near-copy check on it would misjudge; exact copies still count */
-        String near = part == 1 ? null : nearCopy(kind, toks, sim);
+        String near = part == 1 || libraryCard ? null : nearCopy(kind, toks, sim);
         if (near != null) return res.put("id", near).put("dup", "near");
-        String id = in.optString("id", "");
+        String id = insertId != null ? insertId : in.optString("id", "");
         if (id.isEmpty() || id.length() > 64) id = kind.charAt(0) + "-" + UUID.randomUUID().toString().substring(0, 13);
+        if (libraryCard) {
+            JSONObject taken = libraryRow(kind, "", id);
+            if (taken != null && !LibCards.sameLibraryCard(cell(taken, "url"), cell(taken, "body"), libId))
+                return res.put("ok", false).put("why", "that id already belongs to a different card");
+        }
         long at = System.currentTimeMillis();
         run("INSERT OR REPLACE INTO doc (id, kind, url, title, body, trust, app, hash, sim, at) VALUES (?,?,?,?,?,?,?,?,?,?)",
             new Object[] { id, kind, url, title, "doc".equals(kind) ? clip(body, 600) : body, trust.name(), caller, hash, sim, at });
@@ -246,6 +302,32 @@ public final class Mind {
         writes++;
         queueMirror();
         return res.put("id", id).put("chunks", chunks).put("trust", trust.name());
+    }
+
+    private static JSONObject rowNamed(String id, JSONObject... rows) {
+        if (id == null || id.isEmpty()) return null;
+        for (JSONObject r : rows) if (r != null && id.equals(cell(r, "id"))) return r;
+        return null;
+    }
+
+    /** Trust stored on the knowledge card, or empty when that card is not there. */
+    private static String docTrust(String id) throws Exception {
+        if (id == null || id.isEmpty()) return "";
+        List<JSONObject> rows = run("SELECT trust FROM doc WHERE id=? AND kind='card'", new Object[] { id }, "trust");
+        return rows.isEmpty() ? "" : cell(rows.get(0), "trust");
+    }
+
+    /** One knowledge row, by its library url or by its id. Empty string when it is not there. */
+    private static JSONObject libraryRow(String kind, String url, String id) throws Exception {
+        List<JSONObject> rows;
+        if (url != null && !url.isEmpty()) rows = run("SELECT id, url, title, body, trust FROM doc WHERE kind=? AND url=?", new Object[] { kind, url }, "id", "url", "title", "body", "trust");
+        else rows = run("SELECT id, url, title, body, trust FROM doc WHERE id=? AND kind=?", new Object[] { id, kind }, "id", "url", "title", "body", "trust");
+        return rows.isEmpty() ? null : rows.get(0);
+    }
+
+    private static String cell(JSONObject o, String k) {
+        if (o == null || !o.has(k) || o.isNull(k)) return "";
+        return o.optString(k, "");
     }
 
     private static String nearCopy(String kind, List<String> toks, long sim) throws Exception {
@@ -314,15 +396,21 @@ public final class Mind {
         /* the fix library's own index: proven fixes and lessons answer the same query */
         if (kinds == null || contains(kinds, "fix") || contains(kinds, "lesson")) {
             String lq = Library.ftsMatch(toks);
-            if (!lq.isEmpty()) for (JSONObject h : run("SELECT c.id, c.kind, f.sig, f.etext, c.count, -bm25(lib_fts, 3.0, 2.0, 1.0, 1.0) FROM lib_fts f JOIN lib_cards c ON c.n=f.rowid"
-                    + " WHERE lib_fts MATCH ? ORDER BY bm25(lib_fts, 3.0, 2.0, 1.0, 1.0) LIMIT ?", new Object[] { lq, (long) limit * 2 }, "id", "kind", "title", "text", "%count", "#bm25")) {
+            if (!lq.isEmpty()) for (JSONObject h : run("SELECT c.id, c.kind, f.sig, f.etext, c.count, -bm25(lib_fts, 3.0, 2.0, 1.0, 1.0), c.json FROM lib_fts f JOIN lib_cards c ON c.n=f.rowid"
+                    + " WHERE lib_fts MATCH ? ORDER BY bm25(lib_fts, 3.0, 2.0, 1.0, 1.0) LIMIT ?", new Object[] { lq, (long) limit * 2 }, "id", "kind", "title", "text", "%count", "#bm25", "json")) {
                 if (kinds != null && !contains(kinds, h.getString("kind"))) continue;
                 double use = armMean("use:" + h.getString("id"));
-                /* a fix in the library is proven by the generator or a run: VERIFIED; a lesson is what failed: OBSERVED */
-                String tr = "fix".equals(h.getString("kind")) ? "VERIFIED" : "OBSERVED";
+                String tier = "", source = ""; String kid = h.getString("id");
+                try {
+                    JSONObject card = new JSONObject(h.optString("json", "{}"));
+                    tier = card.optString("tier", ""); source = card.optString("source", "");
+                    if (!card.optString("knowledgeId", "").isEmpty()) kid = card.optString("knowledgeId", kid);
+                } catch (Throwable ignored) { }
+                /* the same label as the knowledge card and the mirror: a sandbox pass is never phone-VERIFIED */
+                String tr = LibCards.shownTrust(docTrust(kid), h.getString("kind"), tier, source);
                 double score = h.getDouble("bm25") * (1 + 0.15 * Kernel.Trust.of(tr).ordinal()) * (0.5 + use) * (1 + 0.05 * Math.log(1 + h.getLong("count")));
-                h.put("trust", tr).put("url", "").put("score", round(score)).put("why", "bm25 " + round(h.getDouble("bm25")) + " · " + h.getString("kind") + " · seen " + h.getLong("count") + "x");
-                h.remove("bm25"); h.remove("count");
+                h.put("trust", tr).put("url", "").put("score", round(score)).put("why", "bm25 " + round(h.getDouble("bm25")) + " · " + h.getString("kind") + " · " + (tier.isEmpty() ? "unreviewed" : tier) + " · seen " + h.getLong("count") + "x");
+                h.remove("bm25"); h.remove("count"); h.remove("json");
                 h.put("text", clip(h.getString("text"), 1200));
                 scored.add(h);
             }
@@ -785,8 +873,8 @@ public final class Mind {
                 if (!bc.add(r)) break;
             }
             sec.put("cards", bc.a.toString());
-            sec.put("fixes", library("fix", BUDGET_FIXES, "VERIFIED"));
-            sec.put("lessons", library("lesson", BUDGET_LESSONS, "OBSERVED"));
+            sec.put("fixes", library("fix", BUDGET_FIXES));
+            sec.put("lessons", library("lesson", BUDGET_LESSONS));
             Budget bl = new Budget(BUDGET_LEARNED);
             for (JSONObject r : run("SELECT k, v FROM kv WHERE ns='learned.c' ORDER BY t DESC LIMIT " + BUDGET_LEARNED / 80, null, "k", "v")) {
                 if (bl.full() || r.isNull("v")) continue;
@@ -840,14 +928,23 @@ public final class Mind {
         return Mirror.index();
     }
 
-    /** The library's cards of one kind for the mirror: the most confirmed first, signature as title, error text and change as body. */
-    private static String library(String kind, int budget, String trust) throws Exception {
+    /** The library's cards of one kind for the mirror. Trust is the card's trust or the library evidence, never a fixed VERIFIED. */
+    private static String library(String kind, int budget) throws Exception {
         Budget b = new Budget(budget);
-        for (JSONObject r : run("SELECT c.id, c.lang, c.source, c.count, f.sig, f.etext, f.code FROM lib_cards c JOIN lib_fts f ON f.rowid=c.n"
-                + " WHERE c.kind=? ORDER BY c.count DESC, c.at DESC LIMIT " + budget / 80, new Object[] { kind }, "id", "lang", "source", "%count", "sig", "etext", "code")) {
+        for (JSONObject r : run("SELECT c.id, c.lang, c.source, c.count, c.json, f.sig, f.etext, f.code FROM lib_cards c JOIN lib_fts f ON f.rowid=c.n"
+                + " WHERE c.kind=? ORDER BY c.count DESC, c.at DESC LIMIT " + budget / 80, new Object[] { kind }, "id", "lang", "source", "%count", "json", "sig", "etext", "code")) {
+            String tier = "", source = r.optString("source", ""), kid = r.getString("id");
+            try {
+                JSONObject card = new JSONObject(r.optString("json", "{}"));
+                tier = card.optString("tier", "");
+                if (!card.optString("source", "").isEmpty()) source = card.optString("source", source);
+                if (!card.optString("knowledgeId", "").isEmpty()) kid = card.optString("knowledgeId", kid);
+            } catch (Throwable ignored) { }
+            String cardTrust = docTrust(kid);
+            if (cardTrust.isEmpty() && !kid.equals(r.getString("id"))) cardTrust = docTrust(r.getString("id"));
             if (!b.add(new JSONObject().put("id", r.getString("id")).put("kind", kind).put("title", r.optString("sig", ""))
                 .put("body", r.optString("etext", "") + ("".equals(r.optString("code", "")) ? "" : "\n" + ("fix".equals(kind) ? "Change: " : "Tried: ") + r.optString("code", "")))
-                .put("trust", trust).put("scope", "environment not recorded").put("lang", r.getString("lang")).put("app", r.getString("source")).put("hits", r.getLong("count")))) break;
+                .put("trust", LibCards.shownTrust(cardTrust, kind, tier, source)).put("scope", "environment not recorded").put("lang", r.getString("lang")).put("app", r.getString("source")).put("hits", r.getLong("count")))) break;
         }
         return b.a.toString();
     }

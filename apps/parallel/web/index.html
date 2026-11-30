@@ -983,6 +983,7 @@ html:root body .winbody details > summary:not(.v16sum) { min-height: 44px; displ
 <script src="meridian-recipes.js"></script>
 <script src="meridian-repro.js"></script>
 <script src="meridian-lab.js"></script>
+<script src="modules/android-lab/meridian-android-lab.js"></script>
 <script src="mfx-sound.js"></script>
 <script src="meridian-icons.js"></script>
 <script src="meridian-theme.js"></script>
@@ -3581,6 +3582,7 @@ function toolsPage() {
     + homeTile("go", "files", "Files", t("files"))
     + homeTile("go", "console", "Console", t("console"))
     + homeTile("go", "debug", "repair", "Debugger")
+    + homeTile("go", "lab", "repair", "Android Lab")
     + tile("pc", "Debian", t("linuxPc"))
     + '</div><div class="bend"></div><p class="sec mach">' + esc(t("parAgent")) + '</p>' + '<p class="deskhint">' + esc(t("parAgentD")) + '</p><div class="grid">'
     + tile("desk", "uptime", t("deskName"))
@@ -3610,6 +3612,7 @@ function windowTitle() {
   if (view === "plan") return t("titlePlan");
   if (view === "diagnose") return t("titleDiag");
   if (view === "debug") return "Debugger";
+  if (view === "lab") return "Android Engineering Engine";
   if (view === "support") return "Support";
   if (view === "settings") return t("titleSettings");
   if (view === "tools") {
@@ -3623,6 +3626,30 @@ function windowTitle() {
 /* Meridian Doctor (meridian-doctor.js): diagnose, then one approved fix at a time, verified by the same checks.
    Plans from Chat and NullCloud wait in Parallel's inbox in Meridian Core and open here. */
 const doctor = { el: null, api: null, area: "", plan: null };
+var engineHost = null;
+function enginePage() {
+  return '<div class="stack"><button class="ghost" type="button" id="moreback">' + esc(t("back")) + '</button><div id="aelab"></div></div>';
+}
+function mountEngine() {
+  var slot = document.getElementById("aelab");
+  if (!slot) return;
+  if (!window.MeridianAndroidLab) {
+    slot.innerHTML = '<article class="plate stack"><b>Android Engineering Engine</b><p class="muted">The module script did not load. No check was run.</p></article>';
+    return;
+  }
+  if (!engineHost) {
+    engineHost = document.createElement("div");
+    engineHost.id = "aelab-live";
+    try { MeridianAndroidLab.init({ mount: engineHost, host: "parallel" }); }
+    catch (e) { engineHost = null; slot.innerHTML = '<article class="plate stack"><b>Android Engineering Engine</b><p class="muted">The module failed to open. No check was run.</p></article>'; return; }
+  }
+  slot.replaceWith(engineHost);
+}
+function leaveEngine() {
+  if (!engineHost) return;
+  try { if (window.MeridianAndroidLab) MeridianAndroidLab.destroy(); } catch (e) {}
+  engineHost = null;
+}
 /* 2.6.58: ICM heal is back (Phase C, 1887e4a, removed it with the hidden mesh). It only adds what is missing in the knowledge
    folders (CONTEXT.md contract, output/, bibliography, card fields) and never overwrites or deletes; it runs only on a tap,
    after the owner reads the script, so it does not touch the fixer, the router, Core's proven cards or the Sandbox. */
@@ -3676,7 +3703,8 @@ function commandScreen() {
 }
 function render() {
   const main = document.getElementById("main");
-  const map = { home: homePage, build: buildPage, diagnose: diagnosePage, debug: debugPage, plan: planPage, tools: toolsPage, console: consoleView, files: filesPage, setup: setupPage, support: supportPage, settings: settingsPage };
+  if (view !== "lab") leaveEngine();
+  const map = { home: homePage, build: buildPage, diagnose: diagnosePage, debug: debugPage, plan: planPage, tools: toolsPage, console: consoleView, files: filesPage, setup: setupPage, support: supportPage, settings: settingsPage, lab: enginePage };
   const place = [view, more, openCmd, editing ? "1" : "0", cwd || "", String(sessionIx), selectMode ? "1" : "0"].join(":");
   const same = place === window.__place;
   window.__sameRender = same;
@@ -4130,6 +4158,7 @@ function bind() {
   if (view === "tools" && more === "phone") bindPhone();
   if (view === "tools" && more === "doctor") bindDoctor();
   if (view === "tools" && (more === "recipes" || more === "repro") && window.ParallelLab) ParallelLab.bind();
+  if (view === "lab") mountEngine();
   const showcheat = document.getElementById("showcheat");
   if (showcheat) showcheat.onclick = function () { showCheat(true); };
   document.querySelectorAll("[data-pref]").forEach(function (b) {
@@ -7235,6 +7264,7 @@ familyRunCheck();
         + homeTile("go", "plan", "readout", t("navPlan"))
         + homeTile("go", "console", "Console", t("console"))
         + homeTile("go", "files", "Files", t("files"))
+        + homeTile("go", "lab", "repair", "Android Lab")
         + '</div></section>';
       h += '<section><p class="pmsec">' + E(tt("automate")) + '</p><div class="grid pmgrid3">'
         + homeTile("more", "desk", "uptime", t("deskName"))

@@ -1622,7 +1622,7 @@ function rescueLog(model, why, took) {
    2. In the background (its own switch, off): after a local answer, one request asks the teacher for its own answer and
       a verdict; when the teacher's is better it is saved for that slot (outcome "teacher"). Never shown in the chat.
    3. Items for a slot (Adapters page): the teacher writes Q&A items in the library's form, saved to Download/meridian-qa;
-      tools/qa_grok.py collect and verify check them like Grok's (a source that does not hold the quote is rejected).
+      tools/qa_review.py collect and verify check them like the reviewer's (a source that does not hold the quote is rejected).
    Every request carries Settings' cost limit per turn (maxUsdPerTurn); nothing runs without an online seat with a key. */
 function teacherSeat() {
   const s = X.teacherSeat ? (cfg.seats || []).find(function (x) { return x.id === X.teacherSeat; }) : null;
@@ -1754,7 +1754,7 @@ async function teacherItems(slot) {
     files.push(name); res.text.split("\n").forEach(function (l) { const q = (l.match(/"question":\s*"([^"]{0,80})/) || [])[1]; if (q) asked.push(q); });
   }
   const n = files.length;
-  if (n) toast(n + " part(s) saved to Download/meridian-qa: check them with tools/qa_grok.py collect, then verify");
+  if (n) toast(n + " part(s) saved to Download/meridian-qa: check them with tools/qa_review.py collect, then verify");
 }
 window.teacherItems = teacherItems;
 window.teacherItemSlots = Object.keys(TEACHER_BRANCHES);

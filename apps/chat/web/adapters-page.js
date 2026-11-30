@@ -91,7 +91,7 @@
       + ' and load only with a ' + W.esc(base) + ' model (any quant of it, such as Q4_K_M). With another model they stay off and that model answers on its own.'
       + (other ? ' <b>Loaded now: ' + W.esc(F.model) + ', so no adapter is in use.</b>' : '') + '</p>';
     /* the teacher (Chat › Instructions › Teacher) writes 50 Q&A items for the weakest slot that learns from items:
-       the lowest pass rate, then the fewest training rows; qa_grok.py collect and verify check them before training */
+       the lowest pass rate, then the fewest training rows; qa_review.py collect and verify check them before training */
     var tslots = (W.teacherItemSlots || []).filter(function (s) { return A.SLOTS[s]; }), weak = "";
     if (tslots.length && W.teacherReady && W.teacherReady()) weak = tslots.slice().sort(function (a, b) {
       var ra = S[a].rate == null ? 1 : S[a].rate, rb = S[b].rate == null ? 1 : S[b].rate;

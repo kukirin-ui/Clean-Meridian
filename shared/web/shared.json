@@ -119,6 +119,9 @@
  "motion.js": [
   "core"
  ],
+ "modules/android-lab/": [
+  "parallel"
+ ],
  "mshell.js": [],
  "one-tree.js": [
   "chat",
