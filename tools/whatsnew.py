@@ -4,8 +4,13 @@
     python3 tools/whatsnew.py PAGE RELEASES.json     PAGE is changed in place
 
 RELEASES.json: [{"tag", "version", "date", "body", "highlights"?}, ...], newest first (the release notes as published in
-meridian-releases). The page keeps the newest three releases; older ones are a link to GitHub, so the page stays
-short. Each release shows its highlights (what matters to someone using the apps) and, folded, all its changes.
+meridian-releases).
+
+The rule (3.0.1.4, permanent): What's New shows exactly the newest three published releases, as short highlights. When a
+new release comes in, the oldest of the three drops off by itself, and it is never lost: every release, those three
+included, is in Documentation > Release history (history.html, made by tools/history.py from docs/history/), a page of its
+own that loads its list and each version lazily. What's New links there; nothing of the history is put on this page, the
+home page or Showcase. Each release shows its highlights (what matters to someone using the apps) and, folded, all its changes.
 Notes written as commit messages (feat: / fix: / chore: ...) keep only features and fixes; chore, test, docs and
 refactor lines are for developers and never reach the page. Running it again with the same input changes nothing.
 tools/update-website.sh runs it on every release (tools/release.sh calls that).
@@ -109,7 +114,8 @@ def build(page, rels):
     body = page[main_open:main_close]
     first = body.find('    <section class="doc')
     if first < 0: raise SystemExit("whatsnew: no release sections found")
-    older = '    <p class="wn-older"><a href="https://github.com/kukirin-ui/meridian-releases/releases" target="_blank" rel="noopener">Older releases are on GitHub</a></p>\n'
+    older = ('    <p class="wn-older"><a href="history.html">Every earlier release is in Documentation: Release history</a>'
+             ' · <a href="https://github.com/kukirin-ui/meridian-releases/releases" target="_blank" rel="noopener">downloads on GitHub</a></p>\n')
     body = body[:first].rstrip() + "\n\n" + "\n\n".join(p[2] for p in parts) + "\n\n" + older
     page = page[:main_open] + body + page[main_close:]
     # the version tabs: the releases on the page
@@ -144,7 +150,7 @@ def home(page, rel):
         m = re.match(r"\*\*(.+?)\*\*", rel["highlights"][0]); lead = (m.group(1) if m else rel["highlights"][0]).rstrip(".,:;")
     page = re.sub(r'<a class="newstrip" href="[^"]*"><b>New in [^<]*</b><span>([^<]*)</span>',
                   lambda m: f'<a class="newstrip" href="whatsnew.html"><b>New in {escape(version)}</b><span>{escape(lead) if lead else m.group(1)}</span>', page, count=1)
-    page = re.sub(r'(content="Meridian Family )\d+\.\d+\.\d+', lambda m: m.group(1) + version, page)
+    page = re.sub(r'(content="Meridian Family )\d+(?:\.\d+)+', lambda m: m.group(1) + version, page)   # 3.0.1.4 has four parts
     return page
 
 

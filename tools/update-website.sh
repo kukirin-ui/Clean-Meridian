@@ -32,9 +32,9 @@ PYFETCH
 base64 -d "$CONTENT" > "$TMP/whatsnew.html"
 BLOB_SHA=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["sha"])' "$META")
 
-# The page keeps the newest three releases (tools/whatsnew.py): each with its highlights (docs/highlights/<version>.md
-# when written, else from its notes) and, folded, all its changes; older releases are one link to GitHub.
-gh api "repos/$RELEASE_REPO/releases?per_page=20" > "$TMP/releases.json"
+# The page keeps exactly the newest three releases (tools/whatsnew.py): each with its highlights (docs/highlights/<version>.md
+# when written, else from its notes) and, folded, all its changes; older releases are in Documentation: Release history.
+gh api "repos/$RELEASE_REPO/releases?per_page=100" > "$TMP/releases.json"
 python3 - "$TMP/releases.json" "$NOTES" "$VERSION" "$TAG" "$ROOT/docs/highlights" "$TMP/rels.json" <<'PYRELS'
 import json, os, re, sys
 from datetime import datetime, timezone
@@ -50,6 +50,13 @@ for r in rels:
 json.dump(rels[:3], open(out, "w", encoding="utf-8"))
 PYRELS
 python3 "$ROOT/tools/whatsnew.py" "$TMP/whatsnew.html" "$TMP/rels.json"
+
+# 3.0.1.4: Release history first (tools/history.py): every release, the one about to drop off What's New included, is in
+# Documentation (history.html, history/*.json) before What's New changes; only files that differ are written. If it does
+# not go up, What's New is left as it is, so a release never disappears from the site.
+python3 "$ROOT/tools/history.py" site "$TMP/site" --releases "$TMP/releases.json"
+python3 "$ROOT/tools/history.py" publish "$TMP/site" --repo "$SITE_REPO" --branch "$SITE_BRANCH" --message "Meridian $VERSION: release history" \
+  || { echo "Release history was not updated, so What's New was left as it is." >&2; exit 1; }
 
 # Build the JSON request body in a file. Passing the base64-encoded HTML
 # through -f content=... can exceed the operating system argument limit on
