@@ -53,7 +53,7 @@ const NATIVE = ({ seed, open }) => {
   await p.click("#gear"); await p.waitForTimeout(300);
   const st0 = await p.evaluate(() => document.querySelector("#prefs .pane").scrollTop);
   let line = await p.textContent("#kline");
-  ok(/7 learned cards \(1 verified on this phone\)\. 3 pairs look alike\./.test(line), "Settings > Knowledge: the counts", line);
+  ok(/7 learned cards \(1 checked by their app\)\. 3 pairs look alike\./.test(line), "Settings > Knowledge: the counts", line);
   ok(await p.evaluate(() => window.__writes) === 0 && await p.evaluate(() => document.querySelectorAll("#kpairs .kp").length) === 0, "nothing is listed or changed before a tap");
   await tapIn(p, "#kmerge"); await p.waitForTimeout(200);
   const pairs = await p.evaluate(() => [...document.querySelectorAll("#kpairs .kp")].map(x => x.innerText));

@@ -19,6 +19,7 @@ const LEARN = (title, method, extra) => "LEARN_CARD\nTitle: " + title + "\nInten
   /* 3.0.00: the pack is in Core only (knowledge-pack.json, the mirror's "pack" section); a test gives it to the engine as Core would */
   W.MERIDIAN_KNOWLEDGE_DATA = JSON.parse(fs.readFileSync(A("hub/knowledge-pack.json"), "utf8"));
   vm.runInContext(fs.readFileSync(A("www/meridian-knowledge.js"), "utf8"), ctx);
+  vm.runInContext(fs.readFileSync(A("www/meridian-secrets.js"), "utf8"), ctx);   /* 3.0.1.4: loaded before meridian-learn.js in every page */
   vm.runInContext(fs.readFileSync(A("www/meridian-learn.js"), "utf8"), ctx);
   const ML = W.MeridianLearn, K = W.MeridianKnowledge;
   const copies = ["www", "www_parallel", "www_nullcloud"].map(d => fs.readFileSync(A(d + "/meridian-learn.js"), "utf8"));

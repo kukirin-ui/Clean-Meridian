@@ -59,7 +59,22 @@ window.MeridianLearn = (function () {
   /* the same content in the same text, whatever order the fields were set in */
   function canon(v) { if (Array.isArray(v)) return "[" + v.map(canon).join(",") + "]"; if (v && typeof v === "object") return "{" + Object.keys(v).sort().map(function (k) { return JSON.stringify(k) + ":" + canon(v[k]); }).join(",") + "}"; return JSON.stringify(v === undefined ? null : v); }
   function body(c) { return canon(strip(c)); }
-  function strip(c) { var o = {}; Object.keys(c).forEach(function (k) { if (k !== "dirty" && k !== "ct") o[k] = c[k]; }); return o; }
+  function strip(c) { var o = {}; Object.keys(c).forEach(function (k) { if (k !== "dirty" && k !== "ct" && k !== "held") o[k] = c[k]; }); return o; }
+  /* 3.0.1.4: no secret enters the shared knowledge. Every text of a card is masked with the family's one sanitizer
+     (meridian-secrets.js) before it is kept, given to a model, written to Termux or sent to Core; -1 when the sanitizer
+     is not in the page (then nothing is saved or pushed: fail closed). Core refuses a card with a secret anyway
+     (Library.gateLearn, the same rules), and a card Core refused is held here with Core's reason, not retried until it
+     changes. Returns how many secrets were masked. */
+  function clean(c) {
+    var S = typeof window !== "undefined" ? window.MeridianSecrets : null;
+    if (!S || typeof S.count !== "function") return -1;
+    var n = 0;
+    ["title", "intent", "context", "method"].forEach(function (f) { if (typeof c[f] === "string") { var r = S.count(c[f]); n += r.masked; c[f] = r.text; } });
+    ["sources", "keys"].forEach(function (f) {
+      if (Array.isArray(c[f])) c[f] = c[f].map(function (x) { if (typeof x !== "string") return x; var r = S.count(x); n += r.masked; return r.text; });
+    });
+    return n;
+  }
   function touch(c) { c.rev = (c.rev || 0) + 1; c.upd = Math.max(now(), (c.upd || 0) + 1); c.by = app(); c.dirty = true; c.at = new Date(c.upd).toISOString(); return c; }
   function hash(t) { var h = 5381, s = String(t); for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h.toString(36); }
   /* the same text (title and intent, word by word) is the same card; a caller with a stronger identity passes its own fp */
@@ -143,11 +158,15 @@ window.MeridianLearn = (function () {
       if (joinSameFp(list)) changed = true;
       list.forEach(function (c) {
         if (!c.dirty) return;
+        /* an older card may still hold a secret: masked here first (a new version), never pushed without the sanitizer */
+        var masked = clean(c); if (masked < 0) return;
+        if (masked > 0) { touch(c); changed = true; }
         for (var tries = 0; tries < 4; tries++) {
           var res = null; try { res = JSON.parse(d.putIf(NS, c.id, JSON.stringify(strip(c)), String(c.ct || 0)) || "null"); } catch (e) { res = null; }
           if (!res) return;
-          if (res.ok) { c.ct = Number(res.t) || 0; c.dirty = false; changed = true; return; }
-          if (!res.conflict) return;
+          if (res.ok) { c.ct = Number(res.t) || 0; c.dirty = false; delete c.held; changed = true; return; }
+          /* Core's gate refused it: held with the reason, kept, not sent again until the card changes (save touches it) */
+          if (!res.conflict) { if (res.err) { c.held = String(res.err).slice(0, 300); c.dirty = false; changed = true; } return; }
           var other = null; try { other = res.v ? JSON.parse(res.v) : null; } catch (e) { }
           var m = other ? pick(c, other) : c;
           Object.keys(c).forEach(function (k) { delete c[k]; }); Object.keys(m).forEach(function (k) { c[k] = m[k]; });
@@ -228,6 +247,8 @@ window.MeridianLearn = (function () {
      counted (uses; confirms when confirm is set). A card that is only similar is a new card; duplicates() shows the pair. */
   function save(card, run) {
     if (!card || !String(card.title || card.intent || "").trim() || !String(card.method || "").trim()) return null;
+    card = Object.assign({}, card);
+    var masked = clean(card); if (masked < 0) return null;
     var list = working(), fp = card.fp || textFp(card.title || card.intent, card.intent || card.title), me = app();
     var c = null; list.forEach(function (x) { if (!c && !x.deleted && fpOf(x) === fp) c = x; });
     var merged = !!c;
@@ -254,6 +275,8 @@ window.MeridianLearn = (function () {
     }
     c.uses = c.uses && typeof c.uses === "object" ? c.uses : (c.uses ? { old: Number(c.uses) || 0 } : {});
     c.uses[me] = (c.uses[me] || 0) + 1;
+    if (masked > 0) c.masked = (c.masked || 0) + masked;
+    delete c.held;
     if (card.confirm) { c.confirms = c.confirms || {}; c.confirms[me] = (c.confirms[me] || 0) + 1; }
     touch(c);
     commit(list); writeOut(c, run);

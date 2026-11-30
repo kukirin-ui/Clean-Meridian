@@ -8,6 +8,8 @@
    node tests/learnsync.js */
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const SRC = fs.readFileSync(path.join(__dirname, "..", "shared/web/meridian-learn.js"), "utf8");
+/* 3.0.1.4: every page with meridian-learn.js loads the family's sanitizer first; without it nothing is saved (fail closed) */
+const SECRETS = fs.readFileSync(path.join(__dirname, "..", "shared/web/meridian-secrets.js"), "utf8");
 const JAVA = fs.readFileSync(path.join(__dirname, "..", "apps/core/android/core/src/main/java/com/meridian/core/data/FamilyDataProvider.java"), "utf8");
 const BUDGET = +JAVA.match(/SINCE_BUDGET = (\d+)/)[1], ROWS = +JAVA.match(/SINCE_ROWS = (\d+)/)[1];
 let fails = 0;
@@ -52,6 +54,7 @@ function makeApp(name, core, seed) {
   const localStorage = { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };
   const win = { MERIDIAN_APP: name }; if (core) win.MeridianData = core.bridge(name);
   const ctx = vm.createContext({ window: win, localStorage, console });
+  vm.runInContext(SECRETS, ctx, { filename: "meridian-secrets.js" });
   vm.runInContext(SRC, ctx, { filename: "meridian-learn.js" });
   const ML = win.MeridianLearn;
   return { name, ML, win, store, bridge: win.MeridianData, sync: () => { ML._reset(); return ML.sync(); }, live: () => JSON.parse(JSON.stringify(ML.all())),

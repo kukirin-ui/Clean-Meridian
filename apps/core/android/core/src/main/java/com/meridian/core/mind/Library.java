@@ -126,11 +126,24 @@ public final class Library {
      * The same answers as FamilyDataProvider for a plain namespace: get, put, del, list, add, since, putif, clear. Row times come
      * from FamilyDataProvider.tick() (one clock for the whole of Core), so "since" cursors stay valid.
      */
-    /** Core final promotion gate. Applies only to NullCloud research cards; legacy/non-research learning stays compatible. */
+    /**
+     * Core final promotion gate. 3.0.1.4: every learned card, from any app, first passes the secret scan (Secrets, the same
+     * rules as meridian-secrets.js): a card that carries a secret is refused and the refusal is a ledger record (the kinds
+     * only, never the value), so a secret never reaches the shared knowledge, the mirror or the models. The apps mask before
+     * they save (meridian-learn.js); this is the second line for a copy that did not. Then, as before, NullCloud research
+     * cards pass the corroboration gate; other learning stays compatible.
+     */
     private static boolean gateLearn(Context ctx, String value, Bundle out) {
         if (value == null) return true;
         try {
             JSONObject card = new JSONObject(value);
+            java.util.List<String> found = Secrets.scanValues(card);
+            if (!found.isEmpty()) {
+                CoreLearnGate.ledger(ctx, "core", card.optString("title", "learned card"),
+                    new CoreLearnGate.Decision(false, "secret in the card (" + String.join(", ", found) + ")", 0));
+                out.putString("err", "Core Learn Gate: the card holds a secret (" + String.join(", ", found) + "); mask it first");
+                return false;
+            }
             if (!"nullcloud:learn".equals(card.optString("from", ""))) return true;
             CoreLearnGate.Decision d = CoreLearnGate.check(value);
             CoreLearnGate.ledger(ctx, "core", card.optString("title", "NullCloud candidate"), d);

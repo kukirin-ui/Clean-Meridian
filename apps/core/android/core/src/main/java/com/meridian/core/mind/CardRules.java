@@ -34,6 +34,17 @@ public final class CardRules {
     public static boolean validId(String id) { return id != null && ID.matcher(id).matches(); }
 
     /**
+     * 3.0.1.4: the trust Core gives a learned card (namespace learned.c) when it answers a query. Before 3.0.1.4 a learned
+     * card whose own JSON said tier "verified" was answered as VERIFIED: any family app could write that field, so the
+     * label came from the writer, not from evidence (the Mind's rule is that a writer never labels itself above SOURCE).
+     * Now an app's "verified" is SOURCE (the app says it was checked; Core holds no evidence), anything else UNVERIFIED.
+     * Phone-checked repairs live in the fix library, where LibCards.retrievalTrust decides with its own evidence rule.
+     */
+    public static String learnedTrust(String tier) {
+        return "verified".equals(tier) ? "SOURCE" : "UNVERIFIED";
+    }
+
+    /**
      * What an app's put with an explicit id does. existingApp / existingKind: the record already stored under that id,
      * or null when there is none.
      */

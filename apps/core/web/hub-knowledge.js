@@ -16,7 +16,7 @@
   }
   function from(c) { var f = String(c.from || "").replace(/^model:/, ""); return f ? f.charAt(0).toUpperCase() + f.slice(1) : "Meridian"; }
   function cardHtml(c, tag) {
-    var n = confirms(c), meta = [from(c), c.tier === "verified" ? "verified" : "not reviewed", n ? "confirmed " + n + (n === 1 ? " time" : " times") : "", c.failed ? "marked failed" : "", c.id].filter(Boolean).join(" · ");
+    var n = confirms(c), meta = [from(c), c.tier === "verified" ? "checked by its app (Core trust: SOURCE)" : "not reviewed", n ? "confirmed " + n + (n === 1 ? " time" : " times") : "", c.failed ? "marked failed" : "", c.id].filter(Boolean).join(" · ");
     return '<div class="kc"><small class="kt">' + esc(tag) + '</small><b>' + esc(c.title) + '</b><span>' + esc(String(c.intent || "").split("\n")[0].slice(0, 160)) + '</span><code>' + esc(String(c.method || "").split("\n")[0].slice(0, 120)) + '</code><small>' + esc(meta) + '</small></div>';
   }
   /* the fix library (LibStore): every fix an app proved, by the generator, Diagnose or Code on request. It fills by itself;
@@ -43,7 +43,7 @@
     var mode = ""; try { mode = L.mode(); } catch (e) { }
     var ver = cards.filter(function (c) { return c.tier === "verified"; }).length, bad = cards.filter(function (c) { return c.failed; }).length;
     line.textContent = (mode === "" ? "Core's shared store is not reachable, so this shows only Core's own copy. " : "")
-      + cards.length + (cards.length === 1 ? " learned card" : " learned cards") + " (" + ver + " verified on this phone" + (bad ? ", " + bad + " marked failed" : "") + "). "
+      + cards.length + (cards.length === 1 ? " learned card" : " learned cards") + " (" + ver + " checked by their app" + (bad ? ", " + bad + " marked failed" : "") + "). "
       + (pairs.length ? pairs.length + (pairs.length === 1 ? " pair looks alike." : " pairs look alike.") : "No pairs look alike.") + (note ? " " + note : "");
     /* 3.0.00: with nothing to merge the button is not shown (it looked tappable and did nothing); the line says why */
     btn.disabled = btn.hidden = !pairs.length; btn.textContent = opened && pairs.length ? "Hide" : "Merge";

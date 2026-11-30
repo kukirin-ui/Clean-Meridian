@@ -187,6 +187,9 @@
   "core"
  ],
  "meridian-secrets.js": [
-  "parallel"
+  "parallel",
+  "chat",
+  "nullcloud",
+  "core"
  ]
 }

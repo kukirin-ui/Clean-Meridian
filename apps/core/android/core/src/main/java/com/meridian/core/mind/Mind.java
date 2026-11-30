@@ -420,10 +420,10 @@ public final class Mind {
                 String key = h.getString("doc").substring("learned:".length());
                 List<JSONObject> row = run("SELECT v FROM kv WHERE ns='learned.c' AND k=?", new Object[] { key }, "v");
                 String tier = ""; try { tier = new JSONObject(row.get(0).getString("v")).optString("tier", ""); } catch (Throwable ignored) { }
-                String tr = "verified".equals(tier) ? "VERIFIED" : "UNVERIFIED";
+                String tr = CardRules.learnedTrust(tier);   /* 3.0.1.4: an app's own "verified" is SOURCE, never VERIFIED */
                 double use = armMean("use:" + key);
                 h.put("id", key).put("trust", tr).put("url", "").put("score", round(h.getDouble("bm25") * (1 + 0.15 * Kernel.Trust.of(tr).ordinal()) * (0.5 + use)))
-                    .put("why", "bm25 " + round(h.getDouble("bm25")) + " · learned · " + (tier.isEmpty() ? "not reviewed" : tier));
+                    .put("why", "bm25 " + round(h.getDouble("bm25")) + " · learned · " + (tier.isEmpty() ? "not reviewed" : "the app says " + tier + ", Core holds no evidence"));
                 h.remove("bm25"); h.remove("doc");
                 h.put("text", clip(h.getString("text"), 1200));
                 scored.add(h);
@@ -801,6 +801,11 @@ public final class Mind {
     /* ---------------------------------------------------------------- Trust Ledger */
 
     /** One evidence record, chained to the previous one. Never edited or deleted: a correction is a new record. */
+    /** 3.0.1.4: one Core-actor ledger record from outside this package (the renderer recovery in com.meridian.hub). */
+    public static void coreRecord(Context c, String event, String subject, String decision, String reason) throws Exception {
+        synchronized (Mind.class) { db(c); ledger(event, "core", subject, decision, clip(reason, 200)); }
+    }
+
     static void ledger(String event, String actor, String subject, String decision, String reason) throws Exception {
         List<JSONObject> last = run("SELECT digest FROM trust ORDER BY seq DESC LIMIT 1", null, "d");
         String prev = last.isEmpty() ? "" : last.get(0).getString("d");
@@ -918,7 +923,7 @@ public final class Mind {
                 if (c.optBoolean("deleted", false)) continue;
                 bl.add(new JSONObject().put("id", r.getString("k")).put("kind", "learned").put("title", c.optString("title", ""))
                     .put("body", (c.optString("intent", "") + "\n" + c.optString("method", "")).trim())
-                    .put("trust", "verified".equals(c.optString("tier", "")) ? "VERIFIED" : "UNVERIFIED").put("app", c.optString("from", "")));
+                    .put("trust", CardRules.learnedTrust(c.optString("tier", ""))).put("app", c.optString("from", "")));
             }
             sec.put("learned", bl.a.toString());
             Budget bd = new Budget(BUDGET_DOCS);
