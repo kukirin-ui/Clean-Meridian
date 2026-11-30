@@ -146,6 +146,12 @@ jobs:
         run: python3 tools/pins.py check
       - name: Assemble the pages
         run: python3 tools/assemble.py
+      # 3.0.1.4 Core master, Stage 1: the registry check-in, the topology fingerprint, the knowledge secret gate and the held
+      # refusals, on the shipped files, with no browser (the JVM side of the same rules runs in the core job)
+      - name: Core infrastructure (no browser)
+        run: |
+          set -e
+          for t in coreinfratest learnsync helperstest portparity; do echo "== $t"; node "tests/$t.js"; done
       - name: Playwright (the library; the runner's Google Chrome draws the page)
         run: |
           npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" playwright@1.65.1
@@ -158,6 +164,14 @@ jobs:
         run: |
           if [ -x /usr/bin/google-chrome ]; then export CHROME_PATH=/usr/bin/google-chrome; fi
           node tests/labtest.js
+      # the Core, Mind, port, knowledge and Aurora pages in Chrome (these ran only on a developer box before 3.0.1.4)
+      - name: Core, knowledge and Aurora pages
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: |
+          set -e
+          if [ -x /usr/bin/google-chrome ]; then export CHROME_PATH=/usr/bin/google-chrome; fi
+          for t in bustest porttest mindtest healthtest familytest learntest learnapps coreknowledge auroratest; do echo "== $t"; node "tests/$t.js"; done
 
   merge:
     needs: [core, app]
