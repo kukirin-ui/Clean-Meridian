@@ -109,6 +109,17 @@ if (has("tsc")) {
   const P = E.plan("typescript"), ts = [{ path: "main.ts", text: "declare const require: any; declare const module: any;\nexport function sq(x: number): number {\n  const unused = 1;\n  return x * x;\n}\n" }, { path: "test.ts", text: "import { sq } from './main';\nif (sq(4) !== 16) throw new Error('sq');\n" }];
   const r = sh(ts, P.strict); ok(!r.ok && /TS6133/.test(r.out + r.err), "TypeScript strict: --noUnusedLocals refuses an unused local", r.out);
 }
+if (has("javac")) {
+  const P = E.plan("java"), f = [{ path: "Main.java", text: "public class Main {\n  public static int add(int a, int b) { return a + b; }\n  public static void main(String[] args) { System.out.println(add(1, 2)); }\n}\n" },
+    { path: "TestMain.java", text: "public class TestMain {\n  public static void main(String[] args) {\n    if (Main.add(2, 3) != 5) { System.err.println(\"FAIL add\"); System.exit(1); }\n    System.out.println(\"OK\");\n  }\n}\n" }];
+  let r = sh(f, P.strict); ok(r.ok && /Werror/.test(E.tools(r)), "Java strict: javac -Xlint:all -Werror on the program, then the tests", r.err + r.out);
+  r = sh([{ path: "Main.java", text: "import java.util.*;\npublic class Main {\n  public static int add(int a, int b) { List l = new ArrayList(); l.add(a); return a + b; }\n}\n" }, f[1]], P.strict);
+  ok(!r.ok && /Main\.java:\d+: (error|warning)/.test(r.err + r.out), "Java strict: a raw-type warning in the program is an error", (r.err + r.out).slice(0, 300));
+  r = sh(f.concat([{ path: "TestEdge.java", text: "public class TestEdge {\n  public static void main(String[] a) {\n    if (Main.add(0, 0) != 0) System.exit(1);\n  }\n}\n" }]), P.anchors);
+  ok(r.ok, "Java: the locked tests and the edge tests both run", r.err);
+  ok(/JaCoCo/.test(E.coverage("java", sh(f, P.cov), f).blocked || ""), "Java coverage is BLOCKED with its reason, never PASS");
+}
+ok(E.plan("kotlin") && /kotlinc -Werror/.test(E.plan("kotlin").strict) && /TestMainKt/.test(E.plan("kotlin").anchors), "Kotlin: strict (kotlinc -Werror) and anchors are planned (kotlinc is not on this machine, so not compiled here)");
 if (has("go")) {
   const P = E.plan("go"), g = [{ path: "go.mod", text: "module app\n\ngo 1.21\n" }, { path: "main.go", text: "package main\n\nimport \"fmt\"\n\nfunc Add(a, b int) int {\n\treturn a + b\n}\n\nfunc Abs(x int) int {\n\tif x < 0 {\n\t\treturn -x\n\t}\n\treturn x\n}\n\nfunc main() {\n\tfmt.Println(Add(1, 2))\n}\n" },
     { path: "main_test.go", text: "package main\n\nimport \"testing\"\n\nfunc TestAdd(t *testing.T) {\n\tif Add(2, 3) != 5 || Abs(4) != 4 {\n\t\tt.Fatal(\"x\")\n\t}\n}\n" }];
@@ -126,6 +137,18 @@ if (has("cargo")) {
   let r = sh(rs, P.strict); ok(!r.ok && /unused/.test(r.err), "Rust strict: warnings are errors", r.err.slice(-300));
   r = sh(rs.map(f => f.path === "src/lib.rs" ? { path: f.path, text: "pub fn add(a: i32, b: i32) -> i32 {\n    a + b\n}\n" } : f), P.cov);
   ok(/cargo-llvm-cov/.test(E.coverage("rust", r, rs).blocked || ""), "Rust coverage is BLOCKED with its reason, never PASS");
+}
+
+/* the Language Capability Contract matches the code: every full or partial language has its layout, its Sandbox entry, its
+   strict, edge and coverage commands; every planned one names its Termux package and has no half-wired layout */
+{
+  global.window.MeridianCodegen = global.window.MeridianCodegen || (require("../apps/parallel/web/meridian-codegen.js"), window.MeridianCodegen);
+  const K = E.contract(), CGL = window.MeridianCodegen.langs(), SB = fs.readFileSync(path.join(__dirname, "../apps/parallel/web/meridian-sandbox.js"), "utf8");
+  const live = Object.keys(K).filter(l => K[l].status !== "planned"), planned = Object.keys(K).filter(l => K[l].status === "planned");
+  const sbl = (SB.match(/var LANGS = \[([^\]]*)\]/) || [])[1] || "";
+  ok(live.every(l => CGL.indexOf(l) >= 0 && E.plan(l) && E.plan(l).strict && E.plan(l).cov && (l === "web" || sbl.indexOf('"' + l + '"') >= 0)), "contract: every full/partial language has its layout, Sandbox entry, strict and coverage commands (" + live.length + ")", live.filter(l => !(CGL.indexOf(l) >= 0 && E.plan(l))).join());
+  ok(live.every(l => K[l].status === "full" ? !!K[l].cov : !!K[l].missing), "contract: a full language has coverage; a partial one names what it lacks");
+  ok(planned.length === 13 && planned.every(l => K[l].pkg && CGL.indexOf(l) < 0), "contract: 13 planned languages name their Termux package and are not offered half-wired");
 }
 
 /* ---------------- part 2: the engine end to end ---------------- */

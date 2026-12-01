@@ -29,6 +29,9 @@ fixer-templates | function repair | apps/parallel/web/meridian-repair.js | fixCa
 fixer-models | function fixCase | apps/parallel/web/meridian-diag-fix.js | fixCase's model lines
 sandbox-verify | function verify | apps/parallel/web/meridian-sandbox.js | fixCase, templates (pass "exit" for tests)
 code-engine | MeridianCodeEngine | apps/parallel/web/meridian-code-engine.js | codegen stages
+code-mutation | function mutationScore | apps/parallel/web/meridian-code-engine.js | codegen mutation stage
+code-repomap | function repoMap | apps/parallel/web/meridian-code-engine.js | codegen prompts (parts, big programs)
+code-languages | var CONTRACT | apps/parallel/web/meridian-code-engine.js | Code on request, docs, codeenginetest
 labs-store | toCore | apps/parallel/web/meridian-labs-engine.js | Labs runs -> Core
 labs-tree | labs-tree | apps/parallel/web/meridian-labs-knowledge.js | Labs findings -> Core
 ```
@@ -61,6 +64,7 @@ knowledge-tree finding (the "labs-tree" learner). Its localStorage copies are on
 
 ## Not yet in 3.0.20
 
-Repository map, Agentless candidates, CodeT ranking, mutation testing, the new language packs, the Labs screen and Core
-ModelGate as the dispatcher of every model call (today Chat's and Diagnose's own callers still pick ports, with the shared
-role map) are planned, not built.
+Built in 3.0.20 besides the above: mutation testing, draft ranking (tests, static checks, spec examples, agreement last), the
+repository map, Java and Kotlin, and the Language Capability Contract (13 more languages listed as planned with their Termux
+packages). Not built yet: the separate Labs screen, Core ModelGate as the dispatcher of every model call (callers still pick
+the port, from the one shared role map), and the 13 planned language packs.
