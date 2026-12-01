@@ -10,6 +10,7 @@
 (function (W) {
   "use strict";
   var L = [
+    { id: "hardware", name: "Hardware", what: "The board and what is soldered or plugged into it: test points and emergency modes, buttons and flex cables, battery and charging port, screen, antennas and SIM." },
     { id: "boot", name: "Boot chain", what: "From power-on to the kernel: the SoC's boot ROM, the bootloader, Android Verified Boot and the partitions it checks." },
     { id: "kernel", name: "Kernel", what: "Linux with Google's GKI core, the vendor's modules, the device tree that describes the board, and its configuration." },
     { id: "drivers", name: "Drivers", what: "Kernel code for each piece of hardware, grouped by the kernel subsystem it plugs into." },
@@ -25,6 +26,12 @@
   /* gh: GitHub search terms; LineageOS names device trees android_device_<vendor>_<codename> and kernels
      android_kernel_<vendor>_<soc>; TheMuppets keeps extracted vendor files as proprietary_vendor_<vendor>_<codename> */
   var C = [
+    /* hardware: where a repair starts when nothing on the screen helps */
+    { id: "hw-board", layer: "hardware", name: "Board, test points and emergency modes", what: "EDL (Qualcomm), BROM/preloader (MediaTek), download mode (Samsung): how a phone with a damaged boot chain is reached, and the test points that force it.", parts: ["test points", "EDL / BROM / download mode", "firehose / DA loaders"], test: ["dev.identity"], make: [], build: "", find: ["{codename} test point edl", "{soc} brom preloader"] },
+    { id: "hw-flex", layer: "hardware", name: "Buttons, flex cables and connectors", what: "Power and volume keys, their flex cables and board connectors: a torn flex removes the key combos recovery and download mode need.", parts: ["key flex", "board connectors"], test: [], make: [], build: "", find: [] },
+    { id: "hw-power", layer: "hardware", name: "Battery and charging port", what: "The cell, its connector and the USB port: swelling, a worn port, a dead charging IC.", parts: ["battery", "USB board"], test: ["dev.identity"], make: [], build: "", find: [] },
+    { id: "hw-screen", layer: "hardware", name: "Screen and touch hardware", what: "The panel and its digitizer: a replacement panel can need a different driver or touch firmware.", parts: ["panel", "digitizer"], test: [], make: [], build: "", find: [] },
+    { id: "hw-radio", layer: "hardware", name: "Antennas, SIM and eSIM", what: "Antenna connectors, the SIM tray and the eSIM chip: no signal with a healthy modem often starts here.", parts: ["antenna", "SIM tray", "eUICC"], test: [], make: [], build: "", find: [] },
     /* boot chain */
     { id: "bootloader", layer: "boot", name: "Bootloader (ABL, LK, U-Boot)", what: "Loads and verifies boot images, offers fastboot, passes the kernel command line and the device tree.", parts: ["bootloader image", "kernel cmdline"], test: ["dev.avb"], make: [], build: "", find: ["android bootloader {soc}", "u-boot {soc}"] },
     { id: "avb", layer: "boot", name: "Android Verified Boot (vbmeta)", what: "Hashes and signatures of every boot-critical partition; green, yellow, orange or red at boot.", parts: ["vbmeta.img", "avb keys"], test: ["dev.avb"], make: [], build: "", find: ["avbtool vbmeta"] },

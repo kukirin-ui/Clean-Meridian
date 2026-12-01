@@ -78,7 +78,8 @@
   /* ---------------- shared readings, once a run ---------------- */
   var PROPS = ["ro.product.manufacturer", "ro.product.model", "ro.product.device", "ro.build.fingerprint", "ro.vendor.build.fingerprint", "ro.build.version.release", "ro.build.version.sdk",
     "ro.build.version.security_patch", "ro.vendor.build.security_patch", "ro.product.first_api_level", "ro.board.api_level", "ro.vendor.api_level", "ro.treble.enabled",
-    "ro.boot.verifiedbootstate", "ro.build.type", "ro.debuggable", "ro.product.cpu.abilist", "ro.boot.flash.locked"];
+    "ro.boot.verifiedbootstate", "ro.build.type", "ro.debuggable", "ro.product.cpu.abilist", "ro.boot.flash.locked",
+    "ro.boot.hypervisor.vm.supported", "ro.boot.hypervisor.protected_vm.supported", "ro.boot.hypervisor.version"];
   function props(ctx) {
     if (ctx.props) return Promise.resolve(ctx.props);
     return dev(PROPS.map(function (p) { return 'echo "' + p + '=$(getprop ' + p + ')"'; }).join("\n") + '\necho "uname=$(uname -r)"\necho "unamev=$(uname -v)"', "app").then(function (r) {
@@ -99,7 +100,7 @@
 
   /* ---------------- the tests ----------------
      { id, area, name, why, env: "device" | "termux" | "runner", needs: "app" | "shell" | "root" | "", on(target) -> bool, run(ctx) } */
-  var AREAS = ["Environment", "Phone and build", "Kernel and drivers", "Vendor, HALs and services", "SELinux", "Stability", "Imported material", "Source", "Virtual devices and heavy builds"];
+  var AREAS = ["Environment", "Phone and build", "Kernel and drivers", "Vendor, HALs and services", "SELinux", "Stability", "Known problems (knowledge tree)", "Imported material", "Source", "Virtual devices and heavy builds"];
   var T = [];
   function def(o) { T.push(o); }
   var isPhone = function (t) { return t.kind === "phone"; }, isItem = function (t) { return t.kind === "item"; }, isLib = function (t) { return t.kind === "lib"; };
@@ -150,6 +151,38 @@
       var m = p.uname.match(/^(\d+)\.(\d+)\.(\d+)-(android\d+)-(\d+)/);
       return m ? res(ST.PASS, EV.DEV, p.uname + " is a GKI kernel on " + m[4] + "-" + m[1] + "." + m[2] + " (Linux " + m[1] + "." + m[2] + "." + m[3] + ")", "uname -r=" + p.uname + "\nuname -v=" + p.unamev, { ack: m[4] + "-" + m[1] + "." + m[2] })
         : res(ST.UNK, EV.DEV, p.uname + ": not in the GKI form, so no common-kernel branch can be named from it", "uname -r=" + p.uname); }); } });
+  def({ id: "dev.avf", area: "Phone and build", name: "Virtual machines on this phone (AVF)", env: "device", needs: "app", on: isPhone,
+    why: "The Android Virtualization Framework runs VMs on the phone itself. Non-protected VMs are what the Linux Terminal and a Labs VM need; protected VMs (pKVM) are for isolated code only.",
+    run: function (ctx) { return props(ctx).then(function (p) {
+      if (!p._ok) return blocked("The phone's properties could not be read.");
+      var vm = p["ro.boot.hypervisor.vm.supported"], pvm = p["ro.boot.hypervisor.protected_vm.supported"], l = "ro.boot.hypervisor.vm.supported=" + (vm || "") + "\nro.boot.hypervisor.protected_vm.supported=" + (pvm || "") + "\nro.boot.hypervisor.version=" + (p["ro.boot.hypervisor.version"] || "");
+      if (vm === "1" || vm === "true") return res(ST.PASS, EV.DEV, "Non-protected VMs are supported: Labs can boot a kernel or a Linux VM on the phone itself" + (pvm === "1" || pvm === "true" ? "; protected VMs too" : ""), l, { avf: true });
+      if (pvm === "1" || pvm === "true") return res(ST.FAIL, EV.DEV, "Only protected VMs (pKVM): no general-purpose VM on this phone, so virtual phones run on a runner", l);
+      return res(ST.FAIL, EV.DEV, "No VM support is declared: virtual phones and kernel boots run on a runner", l);
+    }); } });
+  def({ id: "k.gki", area: "Kernel and drivers", name: "Kernel against Google's GKI release builds", env: "termux", needs: "app", on: isPhone,
+    why: "Google publishes every certified GKI release of a branch with its tag and SHA-1. A kernel whose commit is one of them is Google's own build; a different commit was rebuilt by the maker.",
+    run: function (ctx) { return props(ctx).then(function (p) {
+      var m = String(p.uname || "").match(/^(\d+)\.(\d+)\.(\d+)-(android\d+)-(\d+)(?:-[a-z]?([0-9a-f]{7,40}))?/);
+      if (!m) return res(ST.NOT, EV.NONE, "The kernel release is not in the GKI form, so there is no GKI release list to check against.", "uname -r=" + (p.uname || ""));
+      var br = m[4] + "-" + m[1] + "_" + m[2], url = "https://source.android.com/static/docs/core/architecture/kernel/gki-" + br + "-release-builds.json", ver = m[1] + "." + m[2] + "." + m[3], hash = m[6] || "";
+      return termux("timeout 60 curl -fsSL " + q(url) + " 2>&1 | head -c 3000000").then(function (r) {
+        if (r.via === "none") return blocked(r.why);
+        var j = null; try { j = JSON.parse(r.out.slice(r.out.indexOf("{"))); } catch (e) { }
+        if (!j) return /Could not resolve|timed out|unreachable/i.test(r.out) ? blocked("No network to source.android.com.", r.out.slice(-300)) : res(ST.UNK, EV.NONE, "Google's list did not come back as JSON (" + url + ").", r.out.slice(0, 400));
+        /* read it by content: every release's tag, kernel version and SHA-1, wherever they sit */
+        var rel = [];
+        (function walk(o, kv) { if (!o || typeof o !== "object") return; var v = o.kernel_version || kv, tag = "", sha = "";
+          Object.keys(o).forEach(function (k) { var x = o[k]; if (typeof x === "string") { if (/^android\d+-\d+\.\d+-\d{4}-\d{2}(_r\d+)?/.test(x)) tag = x; if (/^[0-9a-f]{12,40}$/.test(x)) sha = x; } });
+          if (tag || sha) rel.push({ tag: tag, sha: sha, ver: v });
+          Object.keys(o).forEach(function (k) { if (o[k] && typeof o[k] === "object") walk(o[k], v); }); })(j, "");
+        var sameVer = rel.filter(function (x) { return x.ver === ver; }), hit = hash ? rel.filter(function (x) { return x.sha && (x.sha.indexOf(hash) === 0 || hash.indexOf(x.sha) === 0); })[0] : null;
+        var log = "Branch " + br.replace("_", ".") + " · kernel " + ver + " · commit in uname: " + (hash || "(none)") + "\n" + rel.length + " releases read from " + url + "\nSame version: " + (sameVer.map(function (x) { return x.tag + " " + x.sha; }).join(", ") || "none");
+        if (hit) return res(ST.PASS, EV.DEV, "Google's certified build " + (hit.tag || hit.sha) + ": the phone runs Google's GKI kernel, unmodified", log);
+        if (!rel.length) return res(ST.UNK, EV.NONE, "Google's list was read, but no release entries were found in it.", log);
+        return res(ST.UNK, EV.DEV, (sameVer.length ? "Linux " + ver + " is a GKI release (" + sameVer.map(function (x) { return x.tag; }).filter(Boolean).slice(0, 2).join(", ") + "), but " : "No GKI release of " + br.replace("_", ".") + " is Linux " + ver + "; ") + (hash ? "the commit " + hash + " is not in Google's list: the maker built this kernel from its own tree" : "uname carries no commit to compare"), log);
+      });
+    }); } });
   def({ id: "k.modules", area: "Kernel and drivers", name: "Loaded kernel modules", env: "device", needs: "shell", on: isPhone,
     why: "Which drivers are modules and loaded; the list is what imported .ko files are checked against.",
     run: function (ctx) { return dev("cat /proc/modules", "shell").then(function (r) {
@@ -412,7 +445,11 @@
    ["run.emu", "Boot an Android image in the emulator", "Boots a system image on the Android emulator with KVM: boot completed, services up, apps install and start, crashes and ANRs.", "Needs KVM, which a phone does not have; GitHub's ubuntu runners have it."],
    ["run.vts", "VTS/CTS test modules against a virtual device", "Runs selected VTS and CTS modules (HAL and kernel interface tests) against the emulator.", "Needs a host with the test suite and an emulator; it runs on a GitHub runner."]].forEach(function (x) {
     def({ id: x[0], area: "Virtual devices and heavy builds", name: x[1], why: x[2], env: "runner", on: function (t) { return t.kind !== "lib"; },
-      run: function () { return Promise.resolve(blocked("Needs a GitHub runner, which is not connected yet. " + x[3])); } });
+      run: function () {
+        /* the emulator and the kernel build run on our runner (meridian-labs-runner.js); QEMU boot and VTS are not in it yet */
+        var job = x[0] === "run.emu" ? "emulator" : x[0] === "run.kbuild" ? "kernel" : "";
+        if (job && W.MeridianLabsRunner) return Promise.resolve(W.MeridianLabsRunner.verdict(job, x[0]));
+        return Promise.resolve(blocked("Not in the runner yet. " + x[3])); } });
   });
 
   /* ---------------- runs ---------------- */
@@ -544,6 +581,7 @@
       + '<label class="lbx-sl"><span><b>Pause between cycles</b><output id="ltegapv">' + Math.round(F.gap / 60) + ' min</output></span><input type="range" min="1" max="120" step="1" value="' + Math.round(F.gap / 60) + '" data-lteset="gap" aria-label="Pause between cycles"></label>'
       + '<label class="lbx-sl"><span><b>Cycles</b><output id="ltecycv">' + (F.cycles || "until stopped") + '</output></span><input type="range" min="0" max="100" step="1" value="' + F.cycles + '" data-lteset="cycles" aria-label="Cycles"><small>0 runs until you stop it.</small></label>'
       + (F.on ? '<p class="lte-fine">Cycle ' + (F.n + (S.busy ? 1 : 0)) + (F.cycles ? " of " + F.cycles : "") + (F.next && !S.busy ? " · next at " + new Date(F.next).toLocaleTimeString() : "") + '</p>' : '') + '</section>'
+      + (W.MeridianLabsRunner ? W.MeridianLabsRunner.html() : '')
       + '<section class="pmcard"><b class="pmlbl">Readings</b>' + metersHtml() + '</section>'
       + sumHtml() + groups
       + '<section class="pmcard"><b class="pmlbl">Earlier runs (' + RUNS.length + ')</b>' + (RUNS.slice(-8).reverse().map(function (r) { var c = r.counts || counts(r.results); return '<p class="lte-fine"><b>' + E(r.name) + '</b> · ' + E(new Date(r.at).toLocaleString()) + ' · PASS ' + c.PASS + ' · FAIL ' + c.FAIL + ' · BLOCKED ' + c.BLOCKED + ' · UNKNOWN ' + c.UNKNOWN + (c.regression ? ' · <b>regressions ' + c.regression + '</b>' : '') + '</p>'; }).join("") || '<p class="lte-fine">None yet.</p>') + '</section>'
@@ -594,6 +632,8 @@
     html: html, tests: function () { return T.map(function (d) { return { id: d.id, area: d.area, name: d.name, env: d.env, needs: d.needs || "" }; }); },
     discover: function (key) { if (key) S.key = key; return discover().map(function (p) { return p.def.id; }); },
     run: runAll, stop: function () { S.stop = true; }, feed: feedOn, runs: function () { return RUNS.slice(); }, last: function () { return S.run; },
-    report: md, status: ST, evidence: EV, parseManifest: parseManifest, busy: function () { return S.busy; }
+    report: md, status: ST, evidence: EV, parseManifest: parseManifest, busy: function () { return S.busy; },
+    /* another module's test (the knowledge tree's, the runner's): same shape as the ones above */
+    add: function (o) { if (!o || !o.id || T.some(function (d) { return d.id === o.id; })) return false; def(o); S.planKey = ""; return true; }
   };
 })(window);

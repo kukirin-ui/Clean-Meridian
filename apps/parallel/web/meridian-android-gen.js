@@ -439,7 +439,47 @@
     return { first: first, after: lad.check, files: lad.files, used: lad.used, diff: diffAll(files, lad.files) };
   }
 
+  /* ================= SELinux, our own tools ================= */
+  /* denials to rules: avc lines (or the Test tab's grouped lines) become allow rules, one per source, target and class,
+     permissions merged; checked by Android Lab's parser. A rule written from a denial is a proposal: the domain may need
+     a narrower type instead, and neverallows decide in the end (the build checks them). */
+  function denialRules(text) {
+    var g = {}, order = [], n = 0;
+    String(text || "").split("\n").forEach(function (l) {
+      var m = l.match(/denied\s+\{([^}]+)\}.*?scontext=u:r:([\w]+):.*?tcontext=u:\w+:([\w]+):.*?tclass=(\w+)/) || l.match(/^\s*\d+×\s+(\w+) → (\w+) : (\w+) \{([^}]+)\}/);
+      if (!m) return; n++;
+      var src, tgt, cls, perms; if (/denied/.test(l)) { perms = m[1]; src = m[2]; tgt = m[3]; cls = m[4]; } else { src = m[1]; tgt = m[2]; cls = m[3]; perms = m[4]; }
+      var k = src + " " + tgt + ":" + cls; if (!g[k]) { g[k] = { src: src, tgt: tgt, cls: cls, perms: [] }; order.push(k); }
+      perms.trim().split(/\s+/).forEach(function (p) { if (p && g[k].perms.indexOf(p) < 0) g[k].perms.push(p); });
+    });
+    var rules = order.map(function (k) { var r = g[k]; r.perms.sort(); return r; }), warn = [];
+    rules.forEach(function (r) { if (/^(untrusted_app|isolated_app|platform_app|priv_app)/.test(r.src)) warn.push(r.src + ": an app domain; the platform's neverallows forbid most of what apps are denied. Fix the app, not the policy."); if (r.src === r.tgt && /^(capability|capability2)$/.test(r.cls)) warn.push(r.src + " asks for " + r.perms.join(" ") + " capability: give it only if the service really needs it."); });
+    var by = {}; rules.forEach(function (r) { (by[r.src] = by[r.src] || []).push(r); });
+    var files = Object.keys(by).map(function (src) { return { path: "sepolicy/vendor/" + src + ".te", text: "# from " + by[src].length + " denial group(s), written by Labs: review before use\n" + by[src].map(function (r) { return "allow " + r.src + " " + r.tgt + ":" + r.cls + " " + (r.perms.length > 1 ? "{ " + r.perms.join(" ") + " }" : r.perms[0]) + ";"; }).join("\n") + "\n" }; });
+    var chk = files.length ? checkAll(files) : { errors: 0, findings: [] };
+    return { lines: n, rules: rules, files: files, check: chk, warn: warn };
+  }
+  /* policy search: which allow (and neverallow) rules let a source reach a target, in the files given */
+  function policySearch(files, q) {
+    var A = W.MeridianAndroidEng, out = []; if (!A || !A.checkOne) return out;
+    var m = function (set, want) { return !want || set.indexOf(want) >= 0 || set.some(function (x) { return x.replace(/^~/, "") === want; }); };
+    files.forEach(function (f) { var e = A.checkOne({ path: f.path, text: f.text }); if (e.kind !== "sepolicy-te") return;
+      (e.facts.allows || []).concat((e.facts.nevers || []).map(function (r) { r.never = true; return r; })).forEach(function (r) {
+        if (m(r.src, q.src) && m(r.tgt, q.tgt) && m(r.cls, q.cls) && (!q.perm || r.perms.indexOf(q.perm) >= 0 || r.perms.indexOf("*") >= 0)) out.push({ file: f.path, line: r.line, kind: r.kind || (r.never ? "neverallow" : "allow"), src: r.src, tgt: r.tgt, cls: r.cls, perms: r.perms });
+      }); });
+    return out;
+  }
+  function loadTe() {
+    var it = null; try { it = W.MeridianLabs.target().component; } catch (e) { }
+    var base = it ? '"$HOME/' + sandbox() + '/import/' + it.kind + '/' + it.name + '"' : '"$HOME/' + sandbox() + '"';
+    return termux('U="$HOME/' + sandbox() + '/unpacked/' + (it ? it.kind + "/" + it.name : "") + '"; B=' + base + '; [ -d "$U" ] && B="$U"\ncd "$B" 2>/dev/null || { echo __NODIR; exit 0; }\nfind . -type f -name "*.te" -size -96k 2>/dev/null | head -n 120 | while IFS= read -r f; do echo "__F ${f#./}"; base64 -w0 "$f"; echo; done').then(function (o) {
+      if (o == null || /__NODIR/.test(o)) return [];
+      return o.split("__F ").slice(1).map(function (b) { var nl = b.indexOf("\n"); try { return { path: b.slice(0, nl).trim(), text: decodeURIComponent(escape(W.atob(b.slice(nl + 1).split("\n")[0].trim()))) }; } catch (e) { return null; } }).filter(Boolean);
+    });
+  }
+
   /* ================= the page ================= */
+  var SE = { text: "", res: null, files: [], q: { src: "", tgt: "", cls: "", perm: "" }, hits: null, why: "" };
   var M = { make: null, own: null, ownRows: [{ path: "vendor/etc/init/my-hal.rc", text: "" }], build: "", mk: { comp: "hal:vibrator", tag: "meridian", lazy: false, name: "", addr: "39" } };
   function stagesHtml(c) {
     var st = ["Write the case", "Check it", "Repair", "Verify (and dtc)", "Kept as a card"], s = c ? c.stage : 0, no = c && c.stage === 6;
@@ -449,7 +489,7 @@
     return '<div id="agcase">' + stagesHtml(c) + (c ? '<p class="lte-fine"><b>' + E(c.comp) + '</b> · ' + c.files.length + ' files · faults: ' + E(c.faults.map(function (f) { return f.what; }).join("; ") || "none could be placed") + '</p>' + (c.notes.length ? '<pre class="lbx-out">' + E(c.notes.slice(-8).join("\n")) + '</pre>' : '') + (c.diff ? '<details><summary>The change</summary><pre class="lbx-out">' + E(c.diff.slice(0, 4000)) + '</pre></details>' : '') : '<p class="lte-fine">No case yet.</p>') + '</div>'; }
   function paintCase() { var el = $("agcase"); if (el) { var t = D.createElement("div"); t.innerHTML = caseHtml(); el.replaceWith(t.firstChild); } var c = $("agcount"); if (c) c.outerHTML = countHtml(); }
   function countHtml() { var k = S.count; return '<p class="lte-fine" id="agcount">Cases ' + k.cases + ' · fixed ' + k.fixed + ' (ladder ' + k.byLadder + ', Fixer ' + k.byFixer + ') · not fixed ' + k.failed + '</p>'; }
-  function kindsHtml() { return '<div class="gnkrow" role="radiogroup" aria-label="What to do">' + [["practice", "Practice cases"], ["make", "Make a component"], ["own", "Your Android files"], ["map", "The whole phone"]].map(function (x) { return '<button type="button" role="radio" data-ag="kind" data-v="' + x[0] + '" aria-checked="' + (S.kind === x[0]) + '">' + x[1] + '</button>'; }).join("") + '</div>'; }
+  function kindsHtml() { return '<div class="gnkrow" role="radiogroup" aria-label="What to do">' + [["practice", "Practice cases"], ["make", "Make a component"], ["own", "Your Android files"], ["selinux", "SELinux"], ["map", "The whole phone"]].map(function (x) { return '<button type="button" role="radio" data-ag="kind" data-v="' + x[0] + '" aria-checked="' + (S.kind === x[0]) + '">' + x[1] + '</button>'; }).join("") + '</div>'; }
   function practiceHtml() {
     var lv = '<div class="gnlvl">' + Object.keys(LEVELS).map(function (k) { var l = LEVELS[k]; return '<button type="button" data-ag="level" data-v="' + k + '" aria-checked="' + (S.level === k) + '"><b>' + l.name + '</b><small>' + l.files + (l.files > 1 ? " files" : " file") + " · " + l.faults + (l.faults > 1 ? " faults" : " fault") + '</small><i>' + E(l.what) + '</i></button>'; }).join("") + '</div>';
     var comps = COMPONENTS.map(function (g) { return '<p class="gnkick">' + E(g.group) + '</p><div class="gnkrow">' + g.items.map(function (x) { return '<button type="button" data-ag="comp" data-v="' + E(x.id) + '" aria-checked="' + (S.comps.indexOf(x.id) >= 0) + '">' + E(x.name) + '</button>'; }).join("") + '</div>'; }).join("");
@@ -485,16 +525,27 @@
   }
   function mapHtml() {
     var Mp = W.MeridianAndroidMap; if (!Mp) return '<section class="pmcard"><p class="pmfine">The Android map (meridian-android-map.js) did not load.</p></section>';
-    var cv = Mp.coverage(), env = {}; try { env = W.MeridianLabs.target().env || {}; } catch (e) { }
-    return '<section class="pmcard"><b class="pmlbl">The whole phone</b><p class="pmfine">' + cv.components + ' parts in ' + Mp.layers().length + ' layers. Labs tests ' + cv.test + ', makes ' + cv.make + ', builds ' + cv.build + ' (on this phone or a runner) and finds sources for ' + cv.find + '. Empty means not yet: the map is the list of what is still missing.</p>'
+    var cv = Mp.coverage(), env = {}, K = W.MeridianLabsKnowledge, kn = K ? K.index() : null; try { env = W.MeridianLabs.target().env || {}; } catch (e) { }
+    return '<section class="pmcard"><b class="pmlbl">The whole phone</b><p class="pmfine">' + cv.components + ' parts in ' + Mp.layers().length + ' layers. Labs tests ' + cv.test + ', makes ' + cv.make + ', builds ' + cv.build + ' (on this phone or a runner) and finds sources for ' + cv.find + '. Empty means not yet: the map is the list of what is still missing.' + (kn ? ' The knowledge tree places ' + kn.all.length + ' of its ' + kn.n + ' cards on these parts.' : '') + '</p>'
       + Mp.layers().map(function (l) { var cs = Mp.components(l.id); return '<details><summary><b>' + E(l.name) + '</b> · ' + cs.length + ' parts</summary><p class="lte-fine">' + E(l.what) + '</p>' + cs.map(function (c) {
         var tag = function (on, label) { return '<span class="lte-st ' + (on ? "ok" : "nt") + '">' + label + '</span>'; }, q0 = c.find.map(function (f) { return Mp.fill(f, env); }).filter(Boolean)[0] || "";
         return '<div class="lbx-item"><div class="lbx-it"><b>' + E(c.name) + '</b><span>' + E(c.what) + '</span></div><p class="lte-fine">Files: ' + E(c.parts.join(", ")) + '</p><p>' + tag(c.test.length, "test") + ' ' + tag(c.make.length, "make") + ' ' + tag(!!c.build, c.build ? "build: " + (Mp.builders[c.build] || {}).where : "build") + ' ' + tag(!!q0, "find") + '</p>'
-          + (q0 || c.make.length ? '<div class="lbx-row">' + (c.make.length ? '<button type="button" class="ghost" data-ag="mapmake" data-v="' + E(c.make[0]) + '">Practise / make</button>' : '') + (q0 ? '<button type="button" class="ghost" data-ag="mapfind" data-v="' + E(q0) + '">Find on GitHub</button>' : '') + '</div>' : '') + '</div>'; }).join("") + '</details>'; }).join("") + '</section>';
+          + (W.MeridianLabsKnowledge ? W.MeridianLabsKnowledge.partHtml(c.id) : '') + (q0 || c.make.length ? '<div class="lbx-row">' + (c.make.length ? '<button type="button" class="ghost" data-ag="mapmake" data-v="' + E(c.make[0]) + '">Practise / make</button>' : '') + (q0 ? '<button type="button" class="ghost" data-ag="mapfind" data-v="' + E(q0) + '">Find on GitHub</button>' : '') + '</div>' : '') + '</div>'; }).join("") + '</details>'; }).join("") + '</section>';
   }
   function html() { setTimeout(function () { }, 0);
     return '<div id="agroot" class="lte">' + '<section class="pmcard"><b class="pmlbl">What to do</b>' + kindsHtml() + '</section>'
-      + (S.kind === "practice" ? practiceHtml() : S.kind === "make" ? makeHtml() : S.kind === "own" ? ownHtml() : mapHtml()) + '</div>'; }
+      + (S.kind === "practice" ? practiceHtml() : S.kind === "make" ? makeHtml() : S.kind === "own" ? ownHtml() : S.kind === "selinux" ? seHtml() : mapHtml()) + '</div>'; }
+  function seHtml() {
+    var r = SE.res, h = SE.hits;
+    return '<section class="pmcard"><b class="pmlbl">Denials to rules</b><p class="pmfine">Paste avc lines from logcat or dmesg, or take the denials Labs › Test found on this phone. Labs groups them by source, target and class, merges the permissions, writes the allow rules and checks them. A rule from a denial is a proposal: a narrower type is often the right fix, and the build\'s neverallows decide.</p>'
+      + '<label class="lbx-l">Denials<textarea id="agse-text" rows="6" spellcheck="false" placeholder="avc:  denied  { read } for … scontext=u:r:hal_camera_default:s0 tcontext=u:object_r:vendor_camera_prop:s0 tclass=file">' + E(SE.text) + '</textarea></label>'
+      + '<div class="lbx-row"><button type="button" class="ghost" data-ag="selast">Use the last Test run</button><button type="button" class="btn" data-ag="serules">Write the rules</button></div>'
+      + (r ? '<p class="lte-fine">' + r.lines + ' denial lines · ' + r.rules.length + ' rules · <span class="lte-st ' + (r.check.errors ? "er" : "ok") + '">' + (r.check.errors ? r.check.errors + " errors" : "parses clean") + '</span></p>' + r.files.map(function (f) { return '<p class="lte-fine"><b>' + E(f.path) + '</b></p><pre class="lbx-out">' + E(f.text) + '</pre>'; }).join("") + (r.warn.length ? '<pre class="lbx-out">' + E(r.warn.join("\n")) + '</pre>' : '') : '') + '</section>'
+      + '<section class="pmcard"><b class="pmlbl">Policy search</b><p class="pmfine">Which allow and neverallow rules let a source reach a target, in the .te files of the material you chose in Labs (or the whole session). Leave a field empty to match anything.</p>'
+      + ["src", "tgt", "cls", "perm"].map(function (k) { return '<label class="lbx-l">' + { src: "Source type (domain)", tgt: "Target type", cls: "Class", perm: "Permission" }[k] + '<input type="text" spellcheck="false" data-agse="' + k + '" value="' + E(SE.q[k]) + '"></label>'; }).join("")
+      + '<div class="lbx-row"><button type="button" class="btn" data-ag="sesearch">Search</button></div>' + (SE.why ? '<p class="lte-fine">' + E(SE.why) + '</p>' : '')
+      + (h ? '<p class="lte-fine">' + h.length + ' rules in ' + SE.files.length + ' .te files</p><pre class="lbx-out">' + E(h.map(function (x) { return x.file + ":" + x.line + "  " + x.kind + " {" + x.src.join(" ") + "} {" + x.tgt.join(" ") + "}:{" + x.cls.join(" ") + "} {" + x.perms.join(" ") + "}"; }).join("\n") || "No rule matches.") + '</pre>' : '') + '</section>';
+  }
   function paint() { var el = $("agroot"); if (!el) return; var t = D.createElement("div"); t.innerHTML = html(); el.replaceWith(t.firstChild); }
 
   D.addEventListener("click", function (ev) {
@@ -514,6 +565,9 @@
     else if (a === "ownapply" && M.own) { M.ownRows = M.own.files.map(function (f) { return { path: f.path, text: f.text }; }); M.own = own(M.own.files); paint(); }
     else if (a === "ownfixer" && M.own) { try { W.MeridianLabs.fixer("android check: " + M.own.files.map(function (f) { return f.path; }).join(" "), M.own.after.findings.map(function (x) { return x.file + ":" + x.line + ": " + x.level + ": " + x.msg; }).join("\n") + "\n\n" + M.own.files.map(function (f) { return "=== " + f.path + "\n" + f.text; }).join("\n")); } catch (e) { } }
     else if (a === "test") { try { if (W.MeridianLabsEngine) W.MeridianLabsEngine.discover("item:" + v); goNav({ view: "labs", more: "test", openCmd: "" }); } catch (e) { } }
+    else if (a === "selast") { var lr = W.MeridianLabsEngine && W.MeridianLabsEngine.runs().filter(function (x) { return x.target === "phone"; }).slice(-1)[0], dn = lr && lr.results.filter(function (x) { return x.id === "sel.denials"; })[0]; SE.text = dn && dn.log ? dn.log : ""; if (!SE.text) say("No denials in the last Test run of this phone."); SE.res = SE.text ? denialRules(SE.text) : null; paint(); }
+    else if (a === "serules") { var ta = $("agse-text"); SE.text = ta ? ta.value : SE.text; SE.res = denialRules(SE.text); paint(); }
+    else if (a === "sesearch") { D.querySelectorAll("[data-agse]").forEach(function (el) { SE.q[el.getAttribute("data-agse")] = el.value.trim(); }); SE.why = "Reading the .te files…"; SE.hits = null; paint(); loadTe().then(function (fs) { SE.files = fs; SE.why = fs.length ? "" : "No .te files in the chosen material or the session."; SE.hits = fs.length ? policySearch(fs, SE.q) : null; paint(); }); }
     else if (a === "mapmake") { if (/^(hal:|drv-)/.test(v)) { M.mk.comp = v; S.kind = "make"; } else { S.comps = [v]; S.kind = "practice"; } save(); paint(); }
     else if (a === "mapfind") { try { if (W.MeridianLabsLibrary && W.MeridianLabsLibrary.find) W.MeridianLabsLibrary.find(v); goNav({ view: "labs", more: "library", openCmd: "" }); } catch (e) { } }
   });
@@ -528,7 +582,7 @@
   W.MeridianAndroidGen = {
     html: html, components: function () { return JSON.parse(JSON.stringify(COMPONENTS)); }, hals: function () { return Object.keys(HALS); }, drivers: function () { return Object.keys(DRIVERS); },
     files: filesFor, halFiles: halFiles, drvFiles: drvFiles, check: checkAll, inject: inject, ladder: ladder, meaning: meaning, oneCase: oneCase, make: make, own: own, feed: feed,
-    dtc: dtc, kbuild: kbuild, prepareKernel: prepareKernel, rules: function () { return RULES.map(function (r) { return r.id; }); }, stats: function () { return JSON.parse(JSON.stringify(STATS)); },
+    denialRules: denialRules, policySearch: policySearch, dtc: dtc, kbuild: kbuild, prepareKernel: prepareKernel, rules: function () { return RULES.map(function (r) { return r.id; }); }, stats: function () { return JSON.parse(JSON.stringify(STATS)); },
     count: function () { return JSON.parse(JSON.stringify(S.count)); }, recent: function () { return S.recent.slice(); }, busy: function () { return run.busy; }, rng: rng,
     set: function (o) { for (var k in o) S[k] = o[k]; save(); }
   };
