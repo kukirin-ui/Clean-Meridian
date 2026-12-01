@@ -9,7 +9,8 @@ import java.util.Map;
 /**
  * 2.6.58: Chat's model servers are shared through Core. Plain Java, no Android: the JVM tests run it as it is.
  *
- * Chat owns the optional model servers on 8080 (primary), 8081 (classify-small) and 8082 (format-small); 8083 is reserved, NullCloud standalone uses 8087. Any other family app may use
+ * 3.0.20 one role map (shared/web/meridian-adapters.js ROLES): Chat owns 8080 (primary: Qwen3.5-4B and its 14 adapters); 8081
+ * (auxiliary: classify and helper) and 8082 (structured: format and judge) are routed by Core, which picks the job per task; 8083 is reserved, NullCloud standalone uses 8087. Any other family app may use
  * Chat's servers, but only through Core's WorkService "http" job, and only when the server is free. When Chat (or another job)
  * is using it, Core holds the job and asks the owner on the phone: Allow (send now) or Deny. A job also goes on its own as soon
  * as the server is free again. Chat's own jobs are never held.

@@ -19,7 +19,9 @@
    The Android Auto feed runs the plan again and again: each cycle discovers again (new material, a fetched source, a new
    access level), runs the follow-up tests a failure asked for, and compares with the last run of the same target, so a
    PASS that turns FAIL is marked as a regression and a FAIL that turns PASS as fixed.
-   Runs are kept in localStorage (the last 30, logs cut to 4 KB) and written in full to the sandbox:
+   3.0.20 Core owns the results: every run goes to Core as an episode (slot "android", the results as evidence) and every
+   PASS or FAIL as an outcome of the "labs" learner, so all apps and Aurora read them from Core. The screen keeps a cache of
+   the last 30 (logs cut to 4 KB) only to draw itself; it is never the store. Runs are also written in full to the sandbox:
    ~/.meridian/labs/<session>/runs/<run id>/report.json and report.md. Nothing here writes outside the sandbox, flashes,
    remounts or changes a setting; device commands only read. */
 (function (W) {
@@ -453,6 +455,20 @@
   });
 
   /* ---------------- runs ---------------- */
+  /* 3.0.20 the run into Core (MeridianMind): one episode for the run, one outcome per decided test; without Core the screen's
+     cache is all there is, said in the run (core: false) */
+  function toCore(run) {
+    var M = W.MeridianMind; run.core = false;
+    if (!M || typeof M.episode !== "function") return;
+    try {
+      var rs = (run.results || run.items || []).map(function (x) { var r = x.r || x; return { id: x.id || (x.def && x.def.id) || r.id, status: r.status, evidence: r.evidence, detail: String(r.detail || r.summary || "").slice(0, 240) }; });
+      var pass = rs.filter(function (x) { return x.status === "PASS"; }).length, fail = rs.filter(function (x) { return x.status === "FAIL"; }).length;
+      var ep = M.episode({ slot: "android", prompt: "Labs test run on " + (run.target || "this phone") + " (" + rs.length + " tests)", reply: JSON.stringify(rs).slice(0, 12000), model: "labs",
+        reward: fail === 0 && pass > 0 ? 1 : 0, evidence: "labs run " + run.id + ": " + pass + " PASS, " + fail + " FAIL" });
+      run.core = !!(ep && ep.ok); if (ep && ep.id) run.coreId = ep.id;
+      if (typeof M.outcome === "function") rs.forEach(function (x) { if (x.status === "PASS" || x.status === "FAIL") M.outcome({ learner: "labs", action: String(x.id || "test"), ctx: String(run.target || "phone"), reward: x.status === "PASS" ? 1 : 0, evidence: String(x.evidence || "") }); });
+    } catch (e) { run.core = false; }
+  }
   function loadRuns() { try { return JSON.parse(W.localStorage.getItem(KEY) || "[]") || []; } catch (e) { return []; } }
   var RUNS = loadRuns();
   function saveRuns() { try { W.localStorage.setItem(KEY, JSON.stringify(RUNS.slice(-MAXRUNS))); } catch (e) { RUNS = RUNS.slice(-10); try { W.localStorage.setItem(KEY, JSON.stringify(RUNS)); } catch (e2) { } } }
@@ -491,7 +507,7 @@
     function finish() {
       S.busy = false; S.cur = "";
       S.run.ms = now() - started; S.run.stopped = S.stop; S.run.counts = counts(S.run.results);
-      RUNS.push(S.run); saveRuns(); writeReport(S.run); sizeRead();
+      RUNS.push(S.run); saveRuns(); toCore(S.run); writeReport(S.run); sizeRead();
       try { if (W.MeridianTelemetry) W.MeridianTelemetry.want(false, "labs-run"); } catch (e) { }
       paint(); return S.run;
     }

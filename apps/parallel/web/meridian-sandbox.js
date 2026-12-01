@@ -364,6 +364,8 @@
         if (r.error) { res.error = r.error; res.diff = "The Sandbox could not run: " + r.error; return res; }
         if (r.phase === "build") { res.diff = "Build failed (exit " + r.exit + (r.timedOut ? ", timed out" : "") + "): " + tail(r.err, 300); return res; }
         if (r.timedOut) { res.diff = "Timed out after " + Math.round(r.ms / 1000) + " s."; return res; }
+        /* 3.0.20 a case proven by its tests (Code on request, Labs, Build): exit 0 is the pass, stdout is not compared */
+        if (caseObj.pass === "exit") { if (r.exit !== 0) { res.diff = "The tests fail (exit " + r.exit + "): " + tail(String(r.err || "") + "\n" + String(r.out || ""), 400); return res; } res.pass = true; return res; }
         if (r.cut) { res.diff = "Stdout is " + r.outBytes + " bytes, more than the Sandbox keeps (" + OUT_CAP + "); it cannot be compared."; return res; }
         if (r.out !== want) { res.diff = shortDiff(want, r.out) || "stdout differs."; return res; }
         if (r.exit !== 0) { res.diff = "stdout matches but the program exited with " + r.exit + ": " + tail(r.err, 200); return res; }

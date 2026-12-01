@@ -433,6 +433,9 @@
         var invalid = { pass: false, skipped: true, diff: "Invalid repair result: missing files array." };
         emit("error", { n: n, id: c.id, stage: "fix", message: "Repair returned changed=true without a non-empty files array; ignored." }); trace(fx, invalid, by); return Promise.resolve(invalid);
       }
+      if (c.locked && c.locked.length && fx.files.some(function (f) { var o = (c.files || []).filter(function (x) { return x.path === f.path; })[0]; return c.locked.indexOf(f.path) >= 0 && o && String(o.broken) !== String(f.text); })) {
+        var lk = { pass: false, skipped: true, diff: "The reply changed a locked file (a locked test); it is not run." }; trace(fx, lk, by); return Promise.resolve(lk);
+      }
       if (!r.on) return Promise.reject({ stopped: true });
       return W.MeridianSandbox.verify(c, fx.files).then(function (v) {
         trace(fx, v, by);
@@ -497,7 +500,7 @@
         if (!w.ok) return skipped(prev, word, w.why);
         return look(last ? last.files : null, last ? last.error : "", role).then(function (view) {
           emit("try", { id: c.id, stage: role, note: "Model seat " + LINE[role] + " tries, knowing the " + hist.length + " failed attempt" + (hist.length === 1 ? "" : "s") + " before it" });
-          return D.fixCase(c, { role: role, history: hist, lessons: lessons, debug: view, deadline: deadline }).then(function (fx) {
+          return D.fixCase(c, { role: role, history: hist, lessons: lessons, debug: view, deadline: deadline, editable: c.editable }).then(function (fx) {
             if (view) fx.note = (fx.note || "") + " Seat " + word + " had the debugger's view.";
             return tryOne(fx, role, view).then(function (v) { return done(fx, v, word); });
           });
@@ -778,13 +781,53 @@
       if (own === r) r.on = false; ownFn = null; throw e;
     });
   }
+  /* 3.0.20 THE Fixer entry point for every caller (Code on request, Labs, Build, Forge): the same ladder as the Fixer's own
+     cases (knowledge from Core, templates, debugger, Core's Reasoner, the model lines in Core's order), nothing re-implemented.
+     caseObj: { id?, lang, files: [{ path, broken }], run: { build, cmd, timeoutS?, memMB? }, expect?, pass?: "exit",
+                error: { tool, exit, text }, locked?: [paths never changed], editable?: [paths Diagnose may change], from }
+     -> Promise<{ pass, fix: { files, by, pattern, model, note, steps } | null, diff, trace: { from, input, mirror, helper,
+                  seats, steps: [{ stage, note, pass?, pattern?, by? }] } }>
+     The trace is the same for the same case and the same Core knowledge whoever calls; it goes to Core as an episode. */
+  var fixing = 0;
+  function inputHash(c) { var t = c.lang + "\n" + (c.files || []).map(function (f) { return f.path + "\n" + f.broken; }).join("\n") + "\n" + String((c.error && c.error.text) || ""); var h = 2166136261; for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16); }
+  function fixCase(caseObj, o) {
+    o = o || {};
+    var S = W.MeridianSandbox; if (!S || typeof S.verify !== "function") return Promise.reject(new Error("Not loaded: MeridianSandbox (meridian-sandbox.js)."));
+    var c = Object.assign({ id: "fx-" + Date.now().toString(36) + "-" + (++fixing), expect: "", faults: [] }, caseObj || {}), r = { on: true, wake: [], opts: { intervalS: 0, cycles: 1 }, own: true };
+    var mirror = ""; try { var mm = W.MeridianMind && MeridianMind.mirror && MeridianMind.mirror(); mirror = mm && mm.version != null ? String(mm.version) : ""; } catch (e) { }
+    var R = seats(), trace = { from: String(c.from || o.from || ""), input: inputHash(c), mirror: mirror, helper: helperOn(), seats: { fixer: !!R.fixer, helper: !!R.helper, judge: !!R.judge }, steps: [] };
+    var off = on("try", function (e) { if (e && e.id === c.id) trace.steps.push({ stage: e.stage || (e.pattern ? "template" : "step"), note: String(e.note || e.desc || "").slice(0, 200), pass: e.pass, pattern: e.pattern }); });
+    var off2 = on("fix", function (e) { if (e && e.id === c.id) trace.steps.push({ stage: "fix", by: e.by, pattern: e.pattern, note: String(e.note || "").slice(0, 200) }); });
+    if (typeof o.stop === "function") { var tick = setInterval(function () { if (o.stop()) { r.on = false; r.wake.splice(0).forEach(function (f) { f(); }); } }, 500); }
+    function done(x) { off(); off2(); if (tick) clearInterval(tick); return x; }
+    var helper = helperOn();
+    var start = helper ? templates(r, 1, c) : (trace.steps.push({ stage: "helper", note: "Parallel's helper is off in Core: templates, debugger and Reasoner skipped" }), knowledge(c).then(function (k) { return { fix: null, tries: 0, lessons: k.lessons, off: true }; }));
+    return start.then(function (t) {
+      return afterTemplates(r, 1, c, t).then(function (m) {
+        var fx = m.fix, v = m.v || {}, pass = !!v.pass && !!fx && fx.changed !== false;
+        var res = { pass: pass, diff: v.diff || "", noModel: !!(v.skipped && fx && /No model could try it/.test(fx.note || "")), trace: trace,
+          fix: pass ? { files: (fx.files || []).map(function (f) { return { path: f.path, text: String(f.text) }; }), by: fx.by || "model", pattern: fx.pattern || "", model: fx.model || "", note: fx.note || "", steps: fx.steps || "" } : null };
+        trace.steps.push({ stage: "verdict", pass: pass, by: pass ? res.fix.by : "", note: pass ? (res.fix.pattern || res.fix.model || "") : String(res.diff).split("\n")[0].slice(0, 200) });
+        /* every decision goes to Core: the route and its verdict are one episode of the Fixer's work */
+        try {
+          if (W.MeridianMind && typeof MeridianMind.episode === "function") {
+            var slot = (W.MeridianAdapters && W.MeridianAdapters.codeSlot && W.MeridianAdapters.codeSlot(c.lang)) || "fixer-shell";
+            MeridianMind.episode({ slot: slot, prompt: "Repair (" + (trace.from || "fixer") + ", " + c.lang + "): " + String((c.error && c.error.text) || "").slice(0, 1500),
+              reply: JSON.stringify({ route: trace, fix: res.fix ? { by: res.fix.by, pattern: res.fix.pattern, model: res.fix.model } : null }).slice(0, 6000),
+              model: res.fix ? (res.fix.by === "template" ? "template:" + res.fix.pattern : res.fix.model || "model") : "none", reward: pass ? 1 : 0, evidence: pass ? "sandbox: verify passed" : "sandbox: not fixed" });
+          }
+        } catch (e) { }
+        return done(res);
+      });
+    }, function (e) { done(null); throw e; }).catch(function (e) { if (e && e.stopped) return done({ pass: false, stopped: true, fix: null, diff: "Stopped.", trace: trace }); done(null); throw e; });
+  }
   function stopOwn() {
     if (!own || !own.on) return false;
     own.on = false; own.wake.splice(0).forEach(function (f) { f(); });   /* the step that runs now ends first */
     return true;
   }
 
-  W.MeridianAutoFeed = { start: start, stop: stop, status: status, on: on, skillXp: function () { var x = skillXp(); return Object.keys(x).map(function (id) { return { id: id, name: skillName(id), fixes: x[id] }; }).sort(function (a, b) { return b.fixes - a.fixes; }); },
+  W.MeridianAutoFeed = { start: start, stop: stop, status: status, on: on, fixCase: fixCase, skillXp: function () { var x = skillXp(); return Object.keys(x).map(function (id) { return { id: id, name: skillName(id), fixes: x[id] }; }).sort(function (a, b) { return b.fixes - a.fixes; }); },
                          reset: function () { save({}); return status(); },
                          runOwn: runOwn, stopOwn: stopOwn, ownLangs: function () { return Object.keys(OWN); },
                          steer: function () { return steer(W.MeridianGen && W.MeridianGen.langs ? W.MeridianGen.langs() : []); },
