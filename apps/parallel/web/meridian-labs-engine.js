@@ -160,8 +160,8 @@
       if (pvm === "1" || pvm === "true") return res(ST.FAIL, EV.DEV, "Only protected VMs (pKVM): no general-purpose VM on this phone, so virtual phones run on a runner", l);
       return res(ST.FAIL, EV.DEV, "No VM support is declared: virtual phones and kernel boots run on a runner", l);
     }); } });
-  def({ id: "k.gki", area: "Kernel and drivers", name: "Kernel against Google's GKI release builds", env: "termux", needs: "app", on: isPhone,
-    why: "Google publishes every certified GKI release of a branch with its tag and SHA-1. A kernel whose commit is one of them is Google's own build; a different commit was rebuilt by the maker.",
+  def({ id: "k.gki", area: "Kernel and drivers", name: "Kernel against the official GKI release builds", env: "termux", needs: "app", on: isPhone,
+    why: "Every certified GKI release of a branch is published with its tag and SHA-1. A kernel whose commit is one of them is the certified build; a different commit was rebuilt by the maker.",
     run: function (ctx) { return props(ctx).then(function (p) {
       var m = String(p.uname || "").match(/^(\d+)\.(\d+)\.(\d+)-(android\d+)-(\d+)(?:-[a-z]?([0-9a-f]{7,40}))?/);
       if (!m) return res(ST.NOT, EV.NONE, "The kernel release is not in the GKI form, so there is no GKI release list to check against.", "uname -r=" + (p.uname || ""));
@@ -169,7 +169,7 @@
       return termux("timeout 60 curl -fsSL " + q(url) + " 2>&1 | head -c 3000000").then(function (r) {
         if (r.via === "none") return blocked(r.why);
         var j = null; try { j = JSON.parse(r.out.slice(r.out.indexOf("{"))); } catch (e) { }
-        if (!j) return /Could not resolve|timed out|unreachable/i.test(r.out) ? blocked("No network to source.android.com.", r.out.slice(-300)) : res(ST.UNK, EV.NONE, "Google's list did not come back as JSON (" + url + ").", r.out.slice(0, 400));
+        if (!j) return /Could not resolve|timed out|unreachable/i.test(r.out) ? blocked("No network to source.android.com.", r.out.slice(-300)) : res(ST.UNK, EV.NONE, "The release list did not come back as JSON (" + url + ").", r.out.slice(0, 400));
         /* read it by content: every release's tag, kernel version and SHA-1, wherever they sit */
         var rel = [];
         (function walk(o, kv) { if (!o || typeof o !== "object") return; var v = o.kernel_version || kv, tag = "", sha = "";
@@ -178,9 +178,9 @@
           Object.keys(o).forEach(function (k) { if (o[k] && typeof o[k] === "object") walk(o[k], v); }); })(j, "");
         var sameVer = rel.filter(function (x) { return x.ver === ver; }), hit = hash ? rel.filter(function (x) { return x.sha && (x.sha.indexOf(hash) === 0 || hash.indexOf(x.sha) === 0); })[0] : null;
         var log = "Branch " + br.replace("_", ".") + " · kernel " + ver + " · commit in uname: " + (hash || "(none)") + "\n" + rel.length + " releases read from " + url + "\nSame version: " + (sameVer.map(function (x) { return x.tag + " " + x.sha; }).join(", ") || "none");
-        if (hit) return res(ST.PASS, EV.DEV, "Google's certified build " + (hit.tag || hit.sha) + ": the phone runs Google's GKI kernel, unmodified", log);
-        if (!rel.length) return res(ST.UNK, EV.NONE, "Google's list was read, but no release entries were found in it.", log);
-        return res(ST.UNK, EV.DEV, (sameVer.length ? "Linux " + ver + " is a GKI release (" + sameVer.map(function (x) { return x.tag; }).filter(Boolean).slice(0, 2).join(", ") + "), but " : "No GKI release of " + br.replace("_", ".") + " is Linux " + ver + "; ") + (hash ? "the commit " + hash + " is not in Google's list: the maker built this kernel from its own tree" : "uname carries no commit to compare"), log);
+        if (hit) return res(ST.PASS, EV.DEV, "Certified GKI release " + (hit.tag || hit.sha) + ": the phone runs the certified GKI kernel, unmodified", log);
+        if (!rel.length) return res(ST.UNK, EV.NONE, "The release list was read, but no release entries were found in it.", log);
+        return res(ST.UNK, EV.DEV, (sameVer.length ? "Linux " + ver + " is a GKI release (" + sameVer.map(function (x) { return x.tag; }).filter(Boolean).slice(0, 2).join(", ") + "), but " : "No GKI release of " + br.replace("_", ".") + " is Linux " + ver + "; ") + (hash ? "the commit " + hash + " is not in the certified release list: the maker built this kernel from its own tree" : "uname carries no commit to compare"), log);
       });
     }); } });
   def({ id: "k.modules", area: "Kernel and drivers", name: "Loaded kernel modules", env: "device", needs: "shell", on: isPhone,
@@ -389,7 +389,7 @@
       return res(bad.length ? ST.FAIL : ST.PASS, EV.SRC, rows.length + " modules · " + (rows.length - bad.length) + " match " + p.uname + " · " + bad.length + " do not", (bad.length ? "Do not match:\n" + bad.slice(0, 80).join("\n") : "All match.") + "\nRunning: " + p.uname);
     }); } });
   def({ id: "mat.vsack", area: "Imported material", name: "Kernel tree vs the Android Common Kernel", env: "termux", on: function (t) { return isItem(t) && t.item.kind === "kernel"; },
-    why: "What the maker changed against Google's common kernel: files only in one tree, and files that differ.",
+    why: "What the maker changed against the Android Common Kernel: files only in one tree, and files that differ.",
     run: function (ctx) { var lib = W.MeridianLabsLibrary ? W.MeridianLabsLibrary.sources().filter(function (s) { return s.id === "ack" && s.got; })[0] : null;
       if (!lib) return Promise.resolve(blocked("The Android Common Kernel is not fetched in this session: Labs › Library › Android Common Kernel › Fetch into the sandbox."));
       return tools(ctx).then(function (o) { if (!o.diff) return blocked(need(ctx, "diff", "diffutils"));

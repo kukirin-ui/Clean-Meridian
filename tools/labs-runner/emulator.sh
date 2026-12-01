@@ -13,13 +13,18 @@ sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm && 
 ls -l /dev/kvm 2>&1
 if [ ! -w /dev/kvm ]; then R run.emu "Boot an Android image in the emulator" BLOCKED NONE "No usable /dev/kvm on this runner ($(ls -l /dev/kvm 2>&1))."; exit 0; fi
 yes | "$SM" --licenses >/dev/null 2>&1
-if ! "$SM" "platform-tools" "emulator" "$IMG" >"$OUT/sdk.log" 2>&1; then R run.emu "Boot an Android image in the emulator" BLOCKED NONE "The SDK could not install $IMG." "$OUT/sdk.log"; exit 0; fi
-echo no | "$AM" create avd -n labs -k "$IMG" --force >>"$OUT/sdk.log" 2>&1
+echo "installing $IMG" >&2
+if ! timeout 900 "$SM" "platform-tools" "emulator" "$IMG" >"$OUT/sdk.log" 2>&1; then R run.emu "Boot an Android image in the emulator" BLOCKED NONE "The SDK could not install $IMG." "$OUT/sdk.log"; exit 0; fi
+echo no | "$AM" create avd -n labs -k "$IMG" --force >>"$OUT/sdk.log" 2>&1 || { tail -n 20 "$OUT/sdk.log" >&2; R run.emu "Boot an Android image in the emulator" BLOCKED NONE "The virtual phone (AVD) could not be created." "$OUT/sdk.log"; exit 0; }
+echo "emulator $("$SDK/emulator/emulator" -version 2>/dev/null | head -n1)" >&2
 boot() {
   emulator -avd labs -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -camera-back none -camera-front none -accel on >"$OUT/emulator-$1.log" 2>&1 &
-  EMU=$!; T0=$(date +%s); adb wait-for-device
-  for i in $(seq 1 180); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && { echo $(( $(date +%s) - T0 )); return 0; }; sleep 5; done
-  echo -1; return 1
+  EMU=$!; T0=$(date +%s); echo "boot $1: emulator started (pid $EMU)" >&2
+  if ! timeout 300 adb wait-for-device; then echo "boot $1: no device after 5 minutes; emulator running: $(kill -0 $EMU 2>/dev/null && echo yes || echo no)" >&2; tail -n 40 "$OUT/emulator-$1.log" >&2; echo -1; return 1; fi
+  echo "boot $1: adb sees the device after $(( $(date +%s) - T0 )) s" >&2
+  for i in $(seq 1 150); do [ "$(timeout 20 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && { echo "boot $1: completed after $(( $(date +%s) - T0 )) s" >&2; echo $(( $(date +%s) - T0 )); return 0; }
+    kill -0 $EMU 2>/dev/null || { echo "boot $1: the emulator exited" >&2; tail -n 40 "$OUT/emulator-$1.log" >&2; echo -1; return 1; }; sleep 5; done
+  echo "boot $1: not completed in 12.5 minutes" >&2; tail -n 40 "$OUT/emulator-$1.log" >&2; echo -1; return 1
 }
 S1=$(boot 1)
 if [ "$S1" -lt 0 ]; then R run.emu "Boot an Android image in the emulator" FAIL EMULATOR "Android $API did not finish booting in 15 minutes." "$OUT/emulator-1.log"; exit 0; fi
@@ -41,6 +46,6 @@ adb shell pm list packages >"$OUT/packages.txt" 2>&1; P=$(grep -c '^package:' "$
 adb shell am start -W -n com.android.settings/.Settings >"$OUT/launch.txt" 2>&1
 grep -q 'Status: ok' "$OUT/launch.txt" && R emu.launch "An app starts (Settings)" PASS EMULATOR "$(grep -E 'TotalTime' "$OUT/launch.txt" | tr -d '\r')" "$OUT/launch.txt" || R emu.launch "An app starts (Settings)" FAIL EMULATOR "Settings did not start." "$OUT/launch.txt"
 # a second boot: the same image must come back
-adb emu kill >/dev/null 2>&1; wait "$EMU" 2>/dev/null; S2=$(boot 2)
+timeout 30 adb emu kill >/dev/null 2>&1; sleep 5; kill "$EMU" 2>/dev/null; timeout 60 adb wait-for-disconnect 2>/dev/null; S2=$(boot 2)
 [ "$S2" -ge 0 ] && R emu.reboot "Boots again" PASS EMULATOR "Second boot in ${S2} s." || R emu.reboot "Boots again" FAIL EMULATOR "The second boot did not finish." "$OUT/emulator-2.log"
-adb emu kill >/dev/null 2>&1; exit 0
+timeout 30 adb emu kill >/dev/null 2>&1; exit 0
