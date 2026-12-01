@@ -196,7 +196,8 @@
 
   /* ---------- reading the model's files ---------- */
   function safePath(p) { return /^[\w][\w.\/-]{0,120}$/.test(p) && p.split("/").indexOf("..") < 0; }
-  function validateFiles(files, lang) {
+  /* partial: a part of a program in parts that is not the last; the entry file comes with the last part */
+  function validateFiles(files, lang, partial) {
     if (!Array.isArray(files) || !files.length) return "No files were returned.";
     var seen = Object.create(null), total = 0, tests = 0, main = false;
     for (var i = 0; i < files.length; i++) {
@@ -208,7 +209,7 @@
       if (L[lang].isTest.test(path)) tests++;
       if (path === L[lang].main) main = true;
     }
-    if (!main) return "The generated project is missing its entry file: " + L[lang].main;
+    if (!main && !partial) return "The generated project is missing its entry file: " + L[lang].main;
     if (!tests) return "The generated project has no test file (expected " + L[lang].test + ").";
     return "";
   }
@@ -304,10 +305,12 @@
   }
 
   /* ---------- the Sandbox and Diagnose ---------- */
-  function sandboxRun(lang, files) {
+  /* mode (3.0.18, the engine's stages): { cmd, build, extra: helper files, timeoutS, isTest, label, goal, rounds }; none = the layout's tests */
+  function isTestOf(lang, mode) { return (mode && mode.isTest) || L[lang].isTest; }
+  function sandboxRun(lang, files, mode) {
     var S = W.MeridianSandbox; if (!S || !S.run) return Promise.resolve({ ok: false, exit: -1, out: "", err: "The Sandbox module (meridian-sandbox.js) is missing.", ms: 0, phase: "build", missing: true });
-    var c = L[lang];
-    return Promise.resolve(S.run({ lang: c.sandbox || lang, files: merge(EXTRA_FILES[lang] || [], files), build: c.build, cmd: c.cmd, timeoutS: timeoutFor(lang), buildTimeoutS: timeoutFor(lang) * 2, memMB: 1024 }))
+    var c = L[lang], m = mode || {}, to = m.timeoutS || timeoutFor(lang);
+    return Promise.resolve(S.run({ lang: c.sandbox || lang, files: merge(merge(EXTRA_FILES[lang] || [], files), m.extra || []), build: m.cmd ? (m.build || "") : c.build, cmd: m.cmd || c.cmd, timeoutS: to, buildTimeoutS: timeoutFor(lang) * 2, memMB: 1024 }))
       .then(function (r) { r = r || {}; r.ok = !!r.ok && Number(r.exit) === 0 && !r.timedOut; return r; }, function (e) { return { ok: false, exit: -1, err: String(e && e.message || e), ms: 0, phase: "run" }; });
   }
   function errText(r) { return (r.timedOut ? "Timed out after " + Math.round((r.ms || 0) / 1000) + " s.\n" : "") + tail(String(r.err || "") + (r.out ? "\n" + r.out : ""), 4000); }
@@ -327,9 +330,9 @@
     while ((m = re.exec(text))) { var p = String(m[1] || m[3]).replace(/^.*\//, ""), f = files.filter(function (x) { return x.path.replace(/^.*\//, "") === p; })[0]; if (f) out.push({ file: f.path, line: Number(m[2] || m[4]) }); }
     return /Traceback \(most recent call last\)/.test(text) ? out.reverse() : out;
   }
-  function testFault(lang, files, r) {
-    var c = L[lang], text = errText(r), first = locate(text, files)[0];
-    if (!first || !c.isTest.test(first.file)) return null;
+  function testFault(lang, files, r, mode) {
+    var text = errText(r), first = locate(text, files)[0];
+    if (!first || !isTestOf(lang, mode).test(first.file)) return null;
     var where = first.file + " line " + first.line;
     if (r.phase === "build" || (lang !== "python" && BUILD_ERR.test(text))) return { file: first.file, line: first.line, why: "it does not build: " + where };
     if (lang === "python") {
@@ -342,27 +345,27 @@
   /* One fix: Diagnose (JSON regions) changes only the files in o.editable; its note says what the model returned when
      nothing was usable. o: { editable, goal, sample, feedback }. -> { files (changed, editable only), by, note } */
   /* the failing run as a Diagnose case (no expected output: the tests are the check) */
-  function caseOf(lang, files, r) {
+  function caseOf(lang, files, r, mode) {
     var c = L[lang];
     return { id: "code-" + Date.now().toString(36), lang: lang, size: lineCount(files), files: files.map(function (f) { return { path: f.path, clean: "", broken: f.text }; }),
-      run: { build: c.build, cmd: c.cmd }, expect: "", faults: [], error: { tool: r.phase === "build" ? "build" : "test", exit: Number(r.exit), text: errText(r) }, created: Date.now(), source: "code" };
+      run: mode && mode.cmd ? { build: "", cmd: mode.label || "the engine's check" } : { build: c.build, cmd: c.cmd }, expect: "", faults: [], error: { tool: r.phase === "build" ? "build" : "test", exit: Number(r.exit), text: errText(r) }, created: Date.now(), source: "code" };
   }
   /* Test or program? The rule (testFault) decides; the reader model, when Chat runs one, is asked first and checked against
      it: when both put the cause in the test, the reader's summary goes into the repair goal; when they disagree, the rule
      is trusted and the disagreement is noted. -> Promise<{ tf, reader, note }> */
-  function judge(lang, files, r) {
-    var rule = testFault(lang, files, r), DF = W.MeridianDiag && W.MeridianDiag.fix;
+  function judge(lang, files, r, mode) {
+    var rule = testFault(lang, files, r, mode), DF = W.MeridianDiag && W.MeridianDiag.fix;
     if (!DF || typeof DF.read !== "function" || !(DF.hasReader && DF.hasReader())) return Promise.resolve({ tf: rule, reader: null, note: "" });
-    return Promise.resolve(DF.read(caseOf(lang, files, r), { question: "test" })).then(function (rd) {
+    return Promise.resolve(DF.read(caseOf(lang, files, r, mode), { question: "test" })).then(function (rd) {
       if (!rd || !rd.ans) return { tf: rule, reader: rd ? rd.info : null, note: "" };
-      var says = rd.ans.kind === "test" || L[lang].isTest.test(rd.ans.file) ? "test" : "program", rs = rule ? "test" : "program";
+      var says = rd.ans.kind === "test" || isTestOf(lang, mode).test(rd.ans.file) ? "test" : "program", rs = rule ? "test" : "program";
       if (says !== rs) return { tf: rule, reader: rd.info, note: "The reader model put the cause in the " + says + " (" + rd.ans.summary + "); the rule says the " + rs + " and is trusted." };
       if (rule) rule.why += "; the reader model: " + rd.ans.summary;
       return { tf: rule, reader: rd.info, note: "" };
     }, function () { return { tf: rule, reader: null, note: "" }; });
   }
   function fix(lang, files, r, via, prompt, o) {
-    var D = W.MeridianDiag, cs = caseOf(lang, files, r);
+    var D = W.MeridianDiag, cs = caseOf(lang, files, r, o.mode);
     var viaDiag = D && typeof D.fixCase === "function"
       ? Promise.resolve(D.fixCase(cs, { editable: o.editable, goal: o.goal, sample: o.sample, feedback: o.feedback })).then(function (a) {
           if (!a) return { files: [], by: "Diagnose", note: "Diagnose gave no answer." };
@@ -389,12 +392,12 @@
   /* Round loop for one set of files: run, fix, run again; at most MAX_ROUNDS rounds. st is shared by the whole write()
      run, so a slow model drops to one candidate everywhere. held: test files an earlier part already proved; they are
      never repaired (a new failure in them comes from the new part). -> { ok, files, attempts, proven, tests: { lockedAt, repairs } } */
-  function prove(lang, files, via, prompt, part, emit, st, held) {
-    var attempts = [], proven = [], tests = { lockedAt: 0, repairs: 0 }, c = L[lang];
+  function prove(lang, files, via, prompt, part, emit, st, held, mode) {
+    var attempts = [], proven = [], tests = { lockedAt: 0, repairs: 0 }, isT = isTestOf(lang, mode), rounds = (mode && mode.rounds) || MAX_ROUNDS;
     function out(ok, cur, extra) { return Object.assign({ ok: ok, files: cur, attempts: attempts, proven: proven, tests: tests }, extra || {}); }
     function runOnce(cur, n, cand) {
       emit({ step: "sandbox", round: n, part: part, candidate: cand });
-      return sandboxRun(lang, cur).then(function (r) {
+      return sandboxRun(lang, cur, mode).then(function (r) {
         var a = { part: part, round: n, ok: r.ok, phase: r.phase || "run", exit: r.exit, ms: r.ms || 0, timedOut: !!r.timedOut, out: tail(r.out, 1500), err: tail(r.err, 1500) };
         if (cand) a.candidate = cand;
         attempts.push(a); emit({ step: "result", attempt: a });
@@ -412,7 +415,7 @@
       if (stopped) return out(false, cur, { stopped: true });
       if (r.missing || (r.error && r.exit == null)) return out(false, cur);
       /* test or program: asked only while the tests are not locked yet */
-      return (tests.lockedAt ? Promise.resolve({ tf: null }) : judge(lang, cur, r)).then(function (j) {
+      return (tests.lockedAt ? Promise.resolve({ tf: null }) : judge(lang, cur, r, mode)).then(function (j) {
         if (j.reader) a.testReader = j.reader;
         if (j.note) addNote(a, j.note);
         return repair(n, cur, run, prevFail, j.tf);
@@ -422,18 +425,18 @@
       var r = run.r, a = run.a;
       if (tf && (held || []).indexOf(tf.file) >= 0) tf = null;
       if (!tests.lockedAt && !tf) { tests.lockedAt = n; addNote(a, "The tests ran (they fail on the program), so they are locked from round " + n + "."); }
-      if (n >= MAX_ROUNDS) return out(false, cur);
+      if (n >= rounds) return out(false, cur);
       if (tf && tests.repairs >= TEST_REPAIRS) return out(false, cur, { note: "The tests still fail before they check anything after " + TEST_REPAIRS + " repairs (" + tf.why + "), so nothing could be proven." });
       if (tf) tests.repairs++;
-      var editable = tf ? [tf.file] : cur.map(function (f) { return f.path; }).filter(function (p) { return !c.isTest.test(p); });
+      var editable = tf ? [tf.file] : cur.map(function (f) { return f.path; }).filter(function (p) { return !isT.test(p); });
       var goal = tf ? "The test file " + tf.file + " is broken: it fails before it checks the program (" + tf.why + "). Fix only " + tf.file + " so that it runs; keep every check of the program as it is."
-        : "Fix the program so that the tests pass. The tests are the specification and do not change.";
+        : (mode && mode.goal) || "Fix the program so that the tests pass. The tests are the specification and do not change.";
       /* a test repair needs one good reply; program fixes get candidates while the model is quick enough */
       var want = tf ? 1 : st.cands, k = 0, best = null, notes = [];
       emit({ step: tf ? "fix-tests" : "fix", round: n, part: part });
       function tryOne(feedback) {
         var t0 = Date.now();
-        return fix(lang, cur, r, via, prompt, { editable: editable, goal: goal, sample: k, feedback: feedback }).then(function (fx) {
+        return fix(lang, cur, r, via, prompt, { editable: editable, goal: goal, sample: k, feedback: feedback, mode: mode }).then(function (fx) {
           if (Date.now() - t0 > SLOW_FIX_MS) st.cands = 1;
           k++; a.fixedBy = fx.by + (tf ? " (test repair " + tests.repairs + " of " + TEST_REPAIRS + ")" : "");
           if (fx.reader) a.reader = fx.reader;   /* { name, ms, kind, summary, used, why } of Diagnose's reader step */
@@ -516,8 +519,248 @@
       .then(function (ids) { return ids.filter(Boolean); });
   }
 
+  /* ---------- 3.0.18 the engine: spec, tests first, drafts, strict, edge, coverage, fuzz (meridian-code-engine.js) ----------
+     Each stage is recorded in report.stages as { id, name, status: PASS|FAIL|BLOCKED|NOT RUN, detail, evidence }.
+     WORKING needs every stage PASS or BLOCKED (a missing tool, said with its reason); the first FAIL ends the run and the
+     files that passed the stages before it are what comes back. The locked tests run in every stage's command. */
+  var STAGES = [["spec", "Specification"], ["tests", "Tests first"], ["write", "Write"], ["strict", "Strict checks"], ["edge", "Edge cases"], ["coverage", "Coverage"], ["fuzz", "Fuzzing"]];
+  function fence(files, lang) { return files.map(function (f) { return "### FILE: " + f.path + "\n```" + lang + "\n" + String(f.text).replace(/\n$/, "") + "\n```"; }).join("\n"); }
+  function specPrompt(prompt, lang) {
+    return "Request: " + prompt + "\n\nWrite the specification of this " + lang + " program before any code exists. Reply in exactly this form and nothing else:\n"
+      + "PURPOSE: <one sentence>\nINTERFACE:\n<one line per function or type the tests will call: its name, its parameters with types, what it returns>\n"
+      + "INPUTS: <what it takes, and the limits>\nOUTPUTS: <what it returns or prints, exactly>\nERRORS: <what happens on each kind of bad input>\n"
+      + "EDGE CASES:\n<one per line: empty, smallest, largest, zero, negative, unicode, duplicates, whatever applies>\n"
+      + "EXAMPLES:\n<at least 5 lines, each: a call -> its exact result>\nNo code.";
+  }
+  function specOf(text) {
+    var t = String(text || "").replace(/<think>[\s\S]*?(<\/think>|$)/g, "").replace(/^```\w*\n?|```$/gm, "").trim();
+    var at = t.search(/EXAMPLES:/i); if (at < 0 || !/INTERFACE:/i.test(t)) return "";
+    var ex = t.slice(at).split("\n").filter(function (l) { return /->|=>/.test(l); }).length;
+    return ex >= 3 ? t.slice(0, 4000) : "";
+  }
+  function stubNote(lang) { return lang === "rust" ? "src/lib.rs (the functions) and src/main.rs" : L[lang].main + (lang === "web" ? " (and index.html, style.css)" : ""); }
+  function testsPrompt(prompt, spec, lang, lines) {
+    var c = L[lang];
+    return "Request: " + prompt + (spec ? "\n\nSpecification:\n" + spec : "") + "\n\nWrite the tests FIRST, before the program exists. Write these files:\n"
+      + "1. " + c.test + ": checks of the interface against every example, edge case and error of the specification (at least " + Math.max(6, Math.min(30, Math.round(testLines(lines) / 3))) + " checks), each one checking an exact result.\n"
+      + "2. A stub of the program, " + stubNote(lang) + ": every function and type the tests use, declared exactly as they will be, with bodies that do nothing useful: they return a value of the right type (0, false, an empty string, list or map) so the tests run and fail at their checks.\n"
+      + "The stub must build and load, so that the tests run against it and fail there.";
+  }
+  function draftPrompt(prompt, spec, lang, lines, tests) {
+    var c = L[lang], size = lines < 100 ? "with its own code in at most " + lines + " lines" : "in about " + lines + " lines";
+    return "Request: " + prompt + (spec ? "\n\nSpecification:\n" + spec : "") + "\n\nThe tests are written and locked. The program must pass them as they are:\n" + fence(tests, lang)
+      + "\n\nWrite the program " + size + " as the layout asks (entry file " + c.main + "). Write every program file in full; do not write the test files.";
+  }
+  function edgePrompt(prompt, spec, lang, P, files) {
+    var isT = P.isTest, tests = files.filter(function (f) { return isT.test(f.path); }), prog = files.filter(function (f) { return !isT.test(f.path); });
+    return "Request: " + prompt + (spec ? "\n\nSpecification:\n" + spec : "") + "\n\nThe program passes these tests:\n" + fence(tests, lang) + "\n\nThe program:\n" + fence(prog, lang)
+      + "\n\nWrite " + P.edge + ": more tests for what the tests above do not check yet: every edge case and error of the specification, empty and very large inputs, zero and negative numbers, unicode text, boundaries. "
+      + "At least 6 checks, in the same style as " + L[lang].test + " (the same imports and the same way of failing). Check what the specification asks for, not what the program happens to do. Write only " + P.edge + ".";
+  }
+  function coverPrompt(prompt, spec, lang, P, files, cv) {
+    var CE = W.MeridianCodeEngine, edge = files.filter(function (f) { return f.path === P.edge; })[0];
+    return "Request: " + prompt + (spec ? "\n\nSpecification:\n" + spec : "") + "\n\nThe program:\n" + fence(files.filter(function (f) { return !P.isTest.test(f.path); }), lang)
+      + "\n\nThe tests run only " + cv.pct + "% of the program's lines (" + CE.COVER_MIN + "% are needed). These lines never run:\n" + CE.missedText(cv, files)
+      + (edge ? "\n\nThe edge tests now:\n" + fence([edge], lang) + "\n\nRewrite " + P.edge + " in full: keep every check it has, and add checks"
+        : "\n\nWrite " + P.edge + " in the same style as " + L[lang].test + ", with checks") + " that make these lines run, each checking the result the specification asks for. Write only " + P.edge + ".";
+  }
+  function fuzzPrompt(prompt, spec, lang, P, files) {
+    return "Request: " + prompt + (spec ? "\n\nSpecification:\n" + spec : "") + "\n\nThe program:\n" + fence(files.filter(function (f) { return !P.isTest.test(f.path); }), lang)
+      + "\n\nWrite " + P.fuzz.path + ": a libFuzzer harness. It defines " + (lang === "cpp" ? "extern \"C\" " : "") + "int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) that turns the bytes into calls of the program's functions with every input the specification allows "
+      + "(keep to the documented preconditions, so that a crash is a real bug), and returns 0. Include <stdint.h> and <stddef.h> and declare the functions it calls. No main(). It is compiled with -DTESTING -DFUZZING together with the program's files. Write only " + P.fuzz.path + ".";
+  }
+  /* ctx: { prompt, lang, lines, via, emit, st, extra, report, kn, parts } -> Promise<{ ok, files, proven, stopped, note }> */
+  function engineRun(ctx, planned) {
+    var CE = W.MeridianCodeEngine, lang = ctx.lang, via = ctx.via, emit = ctx.emit, report = ctx.report, c = L[lang], P = CE.plan(lang);
+    var spec = String(ctx.spec || "").trim(), proven = [], files = [], locked = [];
+    report.stages = STAGES.filter(function (x) { return x[0] !== "fuzz" || P.fuzz; }).map(function (x) { return { id: x[0], name: x[1], status: "NOT RUN", detail: "", evidence: "" }; });
+    function S(id) { return report.stages.filter(function (s) { return s.id === id; })[0]; }
+    function begin(id) { var s = S(id); s.status = "RUNNING"; emit({ step: "stage", stage: id, name: s.name }); return s; }
+    function end(s, status, detail, ev) { s.status = status; s.detail = detail || ""; s.evidence = tail(ev || "", 1500); emit({ step: "stage-done", stage: s.id, status: status }); return s; }
+    function took(r, label) { report.attempts = report.attempts.concat((r.attempts || []).map(function (a) { a.part = label; return a; })); proven = proven.concat(r.proven || []); }
+    function quit(note) { return { ok: false, files: files, proven: proven, stopped: stopped, note: note }; }
+    function heldNow() { return files.map(function (f) { return f.path; }).filter(function (p) { return P.isTest.test(p); }); }
+    function one(text, path) { var got = filesOf(text).filter(function (f) { return f.path === path; })[0]; return got || null; }
+    var opts = { slot: codeSlotOf(lang), via: via };
+
+    /* 1 spec */
+    var s1 = begin("spec");
+    var specDone = spec ? Promise.resolve(end(s1, "PASS", "Written by you.")) : ask([{ role: "system", content: "You write precise software specifications. No code." }, { role: "user", content: specPrompt(ctx.prompt, lang) }], { slot: opts.slot, via: via, maxTokens: 1400, temperature: 0.2 }).then(function (m) {
+      spec = m.ok ? specOf(m.text) : "";
+      return spec ? end(s1, "PASS", (spec.slice(spec.search(/EXAMPLES:/i)).split("\n").filter(function (l) { return /->|=>/.test(l); }).length) + " worked examples.") : end(s1, "BLOCKED", m.ok ? "The model's specification was not in the asked form, so the request alone is the specification." : m.err, m.ok ? m.text : "");
+    });
+    return specDone.then(function () {
+      report.spec = spec;
+      if (stopped) return quit("Stopped.");
+      if (planned) return planned(spec).then(function (r) {   /* a program in parts: each part is written and tested in order */
+        files = r.files || []; took(r, "parts");
+        S("tests").detail = "A program in parts writes each part's tests with it, before the next part.";
+        if (!r.ok) { end(S("write"), "FAIL", r.note || "A part did not pass its tests."); return quit(r.note); }
+        end(S("write"), "PASS", (r.parts || 0) + " parts, each proven by its tests in the Sandbox.");
+        return harden();
+      });
+      /* 2 tests first, against a stub */
+      var s2 = begin("tests"), vacuous = 0, repairs = 0;
+      return ask([{ role: "system", content: sysPrompt(lang) }, { role: "user", content: testsPrompt(ctx.prompt, spec, lang, ctx.lines) }], Object.assign({ maxTokens: Math.min(8192, testLines(ctx.lines) * 18 + 900) }, opts)).then(function testsFrom(m) {
+        if (!m.ok) { end(s2, "FAIL", m.err); return quit(m.err); }
+        var got = filesOf(m.text), bad = validateFiles(got, lang);
+        if (bad) { end(s2, "FAIL", bad, m.text); return quit(bad + " " + preview(m.text)); }
+        files = got;
+        function check() {
+          if (stopped) return quit("Stopped.");
+          emit({ step: "sandbox", part: "tests" });
+          return sandboxRun(lang, files).then(function (r) {
+            if (r.missing) { end(s2, "BLOCKED", r.err); return null; }
+            if (r.ok) {   /* the tests pass on a stub that does nothing: they check nothing */
+              if (vacuous++ < 1) return ask([{ role: "system", content: sysPrompt(lang) }, { role: "user", content: testsPrompt(ctx.prompt, spec, lang, ctx.lines) + "\n\nA first try was refused: its tests PASSED on the stub, so they checked nothing. Every check must compare an exact result the stub cannot give." }], Object.assign({ maxTokens: Math.min(8192, testLines(ctx.lines) * 18 + 900) }, opts)).then(testsFrom);
+              end(s2, "FAIL", "The tests pass on a stub that does nothing, so they check nothing."); return quit("The tests could not be made to check anything.");
+            }
+            var build = r.phase === "build" || (lang !== "python" && BUILD_ERR.test(errText(r))), tf = testFault(lang, files, r);
+            if ((build || tf) && repairs < TEST_REPAIRS) {   /* the tests or the stub do not run yet: make them run, keep every check */
+              repairs++; emit({ step: "fix-tests", part: "tests", round: repairs });
+              return fix(lang, files, r, via, ctx.prompt, { editable: files.map(function (f) { return f.path; }), sample: 0,
+                goal: "The tests must run against the stub and fail at their checks. Something stops them first (" + (tf ? tf.why : "it does not build") + "). Fix that: a test that cannot run is fixed; a function the tests need that the stub lacks is added to the stub with a body that does nothing useful. Keep every check exactly as it is; do not make the stub pass." })
+                .then(function (fx) { if (fx.files.length) files = merge(files, fx.files); return check(); });
+            }
+            if (build) { end(s2, "FAIL", "The tests or the stub still do not build after " + repairs + " repairs.", errText(r)); return quit("The tests could not be made to run."); }
+            locked = files.filter(function (f) { return c.isTest.test(f.path); });
+            var n = locked.reduce(function (k, f) { return k + CE.checks(f.text); }, 0);
+            end(s2, "PASS", "About " + n + " checks; they run and fail on the stub (exit " + r.exit + "), so they check something. Locked." + (tf ? " They stop with an error on the stub rather than at a check." : ""), errText(r));
+            return null;
+          });
+        }
+        return check().then(function (q) { return q || drafts(); });
+      });
+    });
+
+    /* 3 drafts against the locked tests; the first that passes is kept, else the best goes to the Fixer */
+    function drafts() {
+      if (S("tests").status !== "PASS") return quit(S("tests").detail);
+      var s3 = begin("write"), temps = [0.2, 0.5, 0.8], best = null, k = 0, stub = files.filter(function (f) { return !c.isTest.test(f.path); });
+      function nextDraft() {
+        if (stopped || k >= CE.DRAFTS) return Promise.resolve(null);
+        var t0 = Date.now(), temp = temps[k]; k++;
+        emit({ step: "write", part: "draft " + k + " of " + CE.DRAFTS });
+        return ask([{ role: "system", content: sysPrompt(lang) }, { role: "user", content: draftPrompt(ctx.prompt, spec, lang, ctx.lines, locked) + (ctx.kn || "") + (ctx.extra || "") }],
+          Object.assign({ temperature: temp, maxTokens: Math.max(800, Math.min(16384, ctx.lines * 14 + 600)) }, opts)).then(function (m) {
+          var slow = Date.now() - t0 > SLOW_FIX_MS * 1.5;
+          var got = m.ok ? filesOf(m.text).filter(function (f) { return !c.isTest.test(f.path); }) : [];
+          if (!got.length) { report.drafts.push({ k: k, ok: false, note: m.ok ? "no program files in the reply" : m.err }); return slow ? null : nextDraft(); }
+          var cur = merge(merge(stub, got), locked);
+          emit({ step: "sandbox", part: "draft " + k });
+          return sandboxRun(lang, cur).then(function (r) {
+            report.drafts.push({ k: k, ok: r.ok, phase: r.phase, exit: r.exit, ms: Date.now() - t0 });
+            report.attempts.push({ part: "draft " + k, round: 1, ok: r.ok, phase: r.phase || "run", exit: r.exit, ms: r.ms || 0, timedOut: !!r.timedOut, out: tail(r.out, 1500), err: tail(r.err, 1500) });
+            if (r.ok) return { files: cur, k: k };
+            var builds = r.phase !== "build" && !BUILD_ERR.test(errText(r));
+            if (!best || (builds && !best.builds)) best = { files: cur, builds: builds };
+            return slow ? null : nextDraft();
+          });
+        });
+      }
+      return nextDraft().then(function (win) {
+        if (win) { files = win.files; end(s3, "PASS", "Draft " + win.k + " of up to " + CE.DRAFTS + " passed the locked tests."); return harden(); }
+        if (stopped) return quit("Stopped.");
+        if (!best) { end(s3, "FAIL", "No draft had program files."); return quit("The model wrote no program."); }
+        return prove(lang, best.files, via, ctx.prompt, "write", emit, ctx.st, locked.map(function (f) { return f.path; })).then(function (r) {
+          took(r, "write"); files = r.files;
+          if (!r.ok) { end(s3, "FAIL", "No draft passed, and the Fixer did not make the best one pass in " + MAX_ROUNDS + " rounds.", (r.attempts.slice(-1)[0] || {}).err); return quit(r.note || "Not working."); }
+          end(s3, "PASS", "No draft passed at once; the best one passed after the Fixer's repairs (" + r.attempts.length + " Sandbox runs)."); return harden();
+        });
+      });
+    }
+
+    /* 4-7 strict checks, edge cases, coverage, fuzzing: every command runs the locked tests too */
+    function harden() {
+      if (!locked.length) locked = files.filter(function (f) { return P.isTest.test(f.path); });
+      return strict().then(function (q) { return q || edge(); }).then(function (q) { return q || cover(); }).then(function (q) { return q || fuzz(); })
+        .then(function (q) { return q || { ok: true, files: files, proven: proven, stopped: false, note: "" }; });
+    }
+    function strict() {
+      if (stopped) return Promise.resolve(quit("Stopped."));
+      var s = begin("strict"), mode = { cmd: P.strict, isTest: P.isTest, label: P.strictLabel, timeoutS: timeoutFor(lang) * 2,
+        goal: "Fix the program so that it passes the strict check (compiler warnings as errors, sanitizers, the linter) and the tests. The tests do not change." };
+      emit({ step: "sandbox", part: "strict" });
+      return sandboxRun(lang, files, mode).then(function (r) {
+        var t = W.MeridianCodeEngine.tools(r);
+        if (r.ok) { end(s, "PASS", t || P.strictLabel, r.out); return null; }
+        if (r.missing) { end(s, "BLOCKED", r.err); return null; }
+        var tf = testFault(lang, files, r, mode);
+        if (tf) { end(s, "BLOCKED", "The strict check stops in the locked tests (" + tf.why + "), so the program could not be checked strictly.", errText(r)); return null; }
+        return prove(lang, files, via, ctx.prompt, "strict", emit, ctx.st, heldNow(), mode).then(function (p) {
+          took(p, "strict");
+          if (!p.ok) { end(s, "FAIL", (t ? t + ": " : "") + "the program does not pass after " + MAX_ROUNDS + " rounds.", (p.attempts.slice(-1)[0] || {}).err); return quit("The strict check fails."); }
+          files = p.files; end(s, "PASS", (t || P.strictLabel) + ", after the Fixer's repairs.", ""); return null;
+        });
+      });
+    }
+    function edge() {
+      if (stopped) return Promise.resolve(quit("Stopped."));
+      var s = begin("edge");
+      return ask([{ role: "system", content: sysPrompt(lang) }, { role: "user", content: edgePrompt(ctx.prompt, spec, lang, P, files) }], Object.assign({ maxTokens: 4096 }, opts)).then(function (m) {
+        var e = m.ok ? one(m.text, P.edge) : null;
+        if (!e) { end(s, "BLOCKED", m.ok ? "The model wrote no " + P.edge + "." : m.err, m.ok ? m.text : ""); return null; }
+        var before = files, mode = { cmd: P.anchors, isTest: P.isTest, label: "the locked tests and the edge tests" };
+        return prove(lang, merge(files, [e]), via, ctx.prompt, "edge", emit, ctx.st, locked.map(function (f) { return f.path; }), mode).then(function (p) {
+          took(p, "edge");
+          if (!p.ok) { report.edgeFailed = (p.files.filter(function (f) { return f.path === P.edge; })[0] || e).text; files = before;
+            end(s, "FAIL", "The program does not pass its edge tests after the Fixer's rounds; the edge tests are shown with the report, the files are those that passed the stages before.", (p.attempts.slice(-1)[0] || {}).err); return quit("Edge cases fail."); }
+          files = p.files; var n = W.MeridianCodeEngine.checks((files.filter(function (f) { return f.path === P.edge; })[0] || {}).text);
+          end(s, "PASS", "About " + n + " edge checks pass" + (p.attempts.length > 1 ? ", after " + (p.attempts.length - 1) + " repairs" : "") + "."); return null;
+        });
+      });
+    }
+    function measure() { return sandboxRun(lang, files, { cmd: P.cov, extra: P.helpers, isTest: P.isTest, label: "coverage", timeoutS: timeoutFor(lang) * 2 }).then(function (r) { return W.MeridianCodeEngine.coverage(lang, r, files); }); }
+    function cover() {
+      if (stopped) return Promise.resolve(quit("Stopped."));
+      var s = begin("coverage"), CE2 = W.MeridianCodeEngine, rounds = 0, first = null;
+      emit({ step: "sandbox", part: "coverage" });
+      function step(cv) {
+        if (!first) first = cv;
+        if (cv.blocked) { end(s, "BLOCKED", cv.blocked); return null; }
+        if (cv.error) { end(s, "FAIL", cv.error); return quit("The coverage run failed."); }
+        var txt = cv.pct + "% of " + cv.total + " program lines run" + (P.covNote ? " (" + P.covNote + ")" : "");
+        if (cv.pct >= CE2.COVER_MIN) { end(s, "PASS", txt + (rounds ? ", after " + rounds + " round" + (rounds > 1 ? "s" : "") + " of new tests (from " + first.pct + "%)" : "") + "."); return null; }
+        if (rounds >= 2 || stopped) { end(s, "FAIL", txt + "; " + CE2.COVER_MIN + "% are needed.", CE2.missedText(cv, files)); return quit("Coverage is under " + CE2.COVER_MIN + "%."); }
+        rounds++; emit({ step: "write", part: "tests for the lines no test runs (" + cv.pct + "%)" });
+        var old = files.filter(function (f) { return f.path === P.edge; })[0];
+        return ask([{ role: "system", content: sysPrompt(lang) }, { role: "user", content: coverPrompt(ctx.prompt, spec, lang, P, files, cv) }], Object.assign({ maxTokens: 6144 }, opts)).then(function (m) {
+          var e = m.ok ? one(m.text, P.edge) : null;
+          if (!e || (old && CE2.checks(e.text) < CE2.checks(old.text))) { end(s, "FAIL", txt + "; " + CE2.COVER_MIN + "% are needed, and the new tests " + (e ? "dropped checks" : "did not come") + ".", CE2.missedText(cv, files)); return quit("Coverage is under " + CE2.COVER_MIN + "%."); }
+          return prove(lang, merge(files, [e]), via, ctx.prompt, "coverage", emit, ctx.st, locked.map(function (f) { return f.path; }), { cmd: P.anchors, isTest: P.isTest, label: "the locked tests and the edge tests" }).then(function (p) {
+            took(p, "coverage");
+            if (!p.ok) { end(s, "FAIL", txt + "; the new tests for the missed lines do not pass.", (p.attempts.slice(-1)[0] || {}).err); return quit("Coverage is under " + CE2.COVER_MIN + "%."); }
+            files = p.files; return measure().then(step);
+          });
+        });
+      }
+      return measure().then(step);
+    }
+    function fuzz() {
+      if (!P.fuzz || stopped) return Promise.resolve(stopped ? quit("Stopped.") : null);
+      var s = begin("fuzz");
+      return sandboxRun(lang, files, { cmd: P.fuzz.probe, label: "libFuzzer probe" }).then(function (r) {
+        var fs = W.MeridianCodeEngine.fuzzState(r);
+        if (fs.blocked || !fs.ready) { end(s, "BLOCKED", fs.blocked || "The fuzzer probe did not answer.", errText(r)); return null; }
+        return ask([{ role: "system", content: sysPrompt(lang) }, { role: "user", content: fuzzPrompt(ctx.prompt, spec, lang, P, files) }], Object.assign({ maxTokens: 3072 }, opts)).then(function (m) {
+          var h = m.ok ? one(m.text, P.fuzz.path) : null;
+          if (!h) { end(s, "BLOCKED", m.ok ? "The model wrote no " + P.fuzz.path + "." : m.err); return null; }
+          var mode = { cmd: P.fuzz.cmd, isTest: P.isTest, label: P.fuzz.label, timeoutS: W.MeridianCodeEngine.FUZZ_S + 150, rounds: 3,
+            goal: "Fix the program so that the fuzzer finds no crash, sanitizer error or hang, and the tests pass. The tests do not change." };
+          emit({ step: "sandbox", part: "fuzz" });
+          return prove(lang, merge(files, [h]), via, ctx.prompt, "fuzz", emit, ctx.st, heldNow(), mode).then(function (p) {
+            took(p, "fuzz");
+            if (!p.ok) { end(s, "FAIL", "The fuzzer still finds a failure after the Fixer's rounds.", (p.attempts.slice(-1)[0] || {}).err); return quit("Fuzzing finds a failure."); }
+            files = p.files; end(s, "PASS", P.fuzz.label + ": no crash, sanitizer error or hang" + (p.attempts.length > 1 ? ", after " + (p.attempts.length - 1) + " repairs" : "") + "."); return null;
+          });
+        });
+      });
+    }
+  }
+
   /* ---------- write ---------- */
-  /* write(prompt, { lang, maxLines, via: "local"|"online", onProgress }) -> Promise<{ ok, files, rounds, report }> */
+  /* write(prompt, { lang, maxLines, via: "local"|"online", onProgress, engine, spec }) -> Promise<{ ok, files, rounds, report }>
+     engine (3.0.18): the full engine above; Code on request turns it on, the Forge does not (yet) */
   function writeRun(prompt, o) {
     o = o || {}; stopped = false;
     var lang = L[o.lang] ? o.lang : "python", lines = capLines(o.maxLines), emit = typeof o.onProgress === "function" ? function (x) { try { o.onProgress(x); } catch (e) { } } : function () { };
@@ -571,6 +814,28 @@
     /* the local model: one go only when the program and its tests fit its context */
     var budget = via === "local" ? Math.floor(((src.local.ctx || 8192) - 1500) / (TOK_PER_LINE * 1.3)) : ONE_GO;
     var oneGo = Math.max(100, Math.min(ONE_GO, budget));
+    /* 3.0.18 the engine (Code on request): spec, tests first, drafts, strict checks, edge cases, coverage, fuzzing */
+    if (o.engine && W.MeridianCodeEngine && W.MeridianCodeEngine.has(lang)) {
+      report.drafts = []; report.engine = true;
+      var knE = { text: "", used: [] }, ctx = { prompt: prompt, lang: lang, lines: lines, via: via, emit: emit, st: st, extra: extra, report: report, spec: o.spec };
+      return contract(prompt, lang, null).then(function (kn) {
+        knE = kn; ctx.kn = kn.text; report.contracts.push({ part: "", cards: kn.used });
+        return engineRun(ctx, lines <= oneGo ? null : function (spec) { return parts(prompt + (spec ? "\n\nSpecification:\n" + spec : ""), true); });
+      }).then(function (res) {
+        proven = proven.concat(res.proven || []); proven.forEach(function (p) { p.cards = p.cards || knE.used; });
+        var files = res.files || [], cards = res.ok ? cardsOf(lang, proven, files) : [];
+        if (res.ok) { keepPart(lang, files, knE.used, "all"); report.episodes.push(provenEpisode(lang, prompt, files, { attempts: report.attempts }, via, { model: report.model })); }
+        return putCards(cards).then(function (ids) {
+          report.cards = ids;
+          var sg = report.stages || [], blocked = sg.filter(function (x) { return x.status === "BLOCKED"; }), passed = sg.filter(function (x) { return x.status === "PASS"; });
+          report.verdict = res.ok ? "WORKING" : res.stopped ? "STOPPED" : "NOT WORKING";
+          var note = res.ok ? "Working: " + passed.length + " of " + sg.length + " stages passed in the Sandbox" + (blocked.length ? "; not checked here: " + blocked.map(function (x) { return x.name.toLowerCase() + " (" + x.detail + ")"; }).join("; ") : "") + "."
+            : res.stopped ? "Stopped. Nothing after the last finished stage is proven."
+            : (res.note || "Not working.") + " The files shown are the last that passed a stage; do not use them as working code.";
+          return finish(res.ok, files, note);
+        });
+      }).then(unplug, function (e) { unplug(); throw e; });
+    }
     if (lines <= oneGo) {
       emit({ step: "write", part: "" });
       var kn0 = null, ask0 = writePrompt(prompt, lang, lines);
@@ -592,20 +857,28 @@
       }
     }
     /* in parts: the plan, then one part at a time, each tested before the next */
+    return parts(prompt, false).then(unplug, function (e) { unplug(); throw e; });
+    /* eng (the engine's planned path): the result comes back as { ok, files, note, stopped, parts } instead of the report */
+    function parts(prompt, eng) {
+    var nParts = 0;
+    function fin(ok, files, note, r) {
+      if (eng) return { ok: ok, files: files, note: note || "", stopped: !!(r && r.stopped), parts: nParts, attempts: [], proven: [] };
+      return r ? done(r, files) : finish(ok, files, note);
+    }
     emit({ step: "plan" });
     return ask([{ role: "system", content: sysPrompt(lang) }, { role: "user", content: planPrompt(prompt, lang, lines, oneGo) }], { slot: codeSlotOf(lang), via: via, maxTokens: 800 }).then(function (m) {
-      if (!m.ok) return finish(false, [], m.err);
+      if (!m.ok) return fin(false, [], m.err);
       var plan = planOf(m.text, lang, lines);
-      if (!plan.length) return finish(false, [], "The model did not list the parts in the asked form.");
+      if (!plan.length) return fin(false, [], "The model did not list the parts in the asked form.");
       if (typeof o.reviewPlan === "function") return Promise.resolve(o.reviewPlan(plan)).then(function (p2) { return build(Array.isArray(p2) && p2.length ? p2 : plan); }, function () { return build(plan); });
       return build(plan);
-    }).then(unplug, function (e) { unplug(); throw e; });
+    });
     function build(plan) {
-      report.parts = plan.map(function (p) { return { path: p.path, lines: p.lines, what: p.what, ok: null }; });
+      report.parts = plan.map(function (p) { return { path: p.path, lines: p.lines, what: p.what, ok: null }; }); nParts = plan.length;
       var files = [];
       function next(k) {
-        if (k >= plan.length) return done({ ok: true }, files);
-        if (stopped) return done({ ok: false, stopped: true }, files);
+        if (k >= plan.length) return fin(true, files, "", { ok: true });
+        if (stopped) return fin(false, files, "Stopped.", { ok: false, stopped: true });
         emit({ step: "write", part: plan[k].path, k: k, of: plan.length });
         var kn = null, askK = partPrompt(prompt, lang, plan[k], plan, sigsOf(files, lang), k), gotPaths = [];
         return contract(prompt, lang, { path: plan[k].path, what: plan[k].what, k: k, of: plan.length }).then(function (x) {
@@ -614,22 +887,23 @@
             { slot: codeSlotOf(lang), via: via, maxTokens: Math.min(16384, (plan[k].lines + testLines(plan[k].lines)) * 14 + 400) });
         }).then(function (a) {
           if (a && a.ok) gotPaths = filesOf(a.text).map(function (f) { return f.path; });
-          if (!a.ok) return finish(false, files, "Part " + plan[k].path + ": " + a.err);
+          if (!a.ok) return fin(false, files, "Part " + plan[k].path + ": " + a.err);
           var got = filesOf(a.text), validation = got.length ? "" : "No valid files were returned.";
-          if (validation) return finish(false, files, "Part " + plan[k].path + ": " + validation + " " + preview(a.text));
-          var combined = merge(files, got), combinedValidation = validateFiles(combined, lang);
-          if (combinedValidation) return finish(false, files, "Part " + plan[k].path + ": " + combinedValidation);
+          if (validation) return fin(false, files, "Part " + plan[k].path + ": " + validation + " " + preview(a.text));
+          var combined = merge(files, got), combinedValidation = validateFiles(combined, lang, k < plan.length - 1);
+          if (combinedValidation) return fin(false, files, "Part " + plan[k].path + ": " + combinedValidation);
           return prove(lang, combined, via, prompt, plan[k].path, emit, st, files.map(function (f) { return f.path; }).filter(function (p) { return L[lang].isTest.test(p); })).then(function (r) {
             lockInfo(plan[k].path, r); report.parts[k].testsLockedAt = r.tests.lockedAt; r.proven.forEach(function (p) { p.cards = kn.used; });
             report.attempts = report.attempts.concat(r.attempts); proven = proven.concat(r.proven); report.parts[k].ok = r.ok;
             files = r.files;
             if (r.ok) { keepPart(lang, files, kn.used, "p" + (k + 1)); report.episodes.push(provenEpisode(lang, askK, files.filter(function (f) { return gotPaths.indexOf(f.path) >= 0; }), r, via, a)); }
-            if (!r.ok) return done(r, files);
+            if (!r.ok) return fin(false, files, r.note || "Part " + plan[k].path + " did not pass its tests.", r);
             return next(k + 1);
           });
         });
       }
       return next(0);
+    }
     }
   }
   /* Only one CodeGen run may own the shared Diagnose model override and cancellation state. */

@@ -194,6 +194,10 @@ jobs:
         run: |
           if [ -x /usr/bin/google-chrome ]; then export CHROME_PATH=/usr/bin/google-chrome; fi
           timeout 600 node tests/labsbuildtest.js
+      # 3.0.18 Code on request's engine: every stage's shell on the runner's real compilers (a tool that is missing is skipped
+      # in part 1 and BLOCKED in the report), then the whole engine with a scripted model and the real local Sandbox
+      - name: Code on request's engine (node tests/codeenginetest.js)
+        run: timeout 900 node tests/codeenginetest.js
       # the Core, Mind, port, knowledge and Aurora pages in Chrome (these ran only on a developer box before 3.0.15)
       # Each page test has a hard bound (a stuck browser fails the job with exit 124 instead of hanging it); each test closes
       # its own browser (bounded). mindtest and bustest write
