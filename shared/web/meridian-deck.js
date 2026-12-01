@@ -485,7 +485,7 @@
       waitA.push({ label: crashText(c), sec: "Waiting for you", c: "#ff4d6d", go: true, sub: new Date(c.at).toLocaleString() + " · tap to see what happened", run: function () { crashSheet(c); } });
     });
     if (briefDue()) waitA.push({ label: "Morning brief: what changed overnight", sec: "Waiting for you", c: "#e8a92a", run: function () { pulseView("morning"); }, gold: true });
-    if (wt.count) waitA.push({ label: wt.count + (wt.count === 1 ? " pair of similar cards" : " pairs of similar cards") + " to review", sec: "Waiting for you", c: "#e8a92a", run: review, gold: true });
+    if (wt.pairs) waitA.push({ label: wt.pairs + (wt.pairs === 1 ? " pair of similar cards" : " pairs of similar cards") + " to review", sec: "Waiting for you", c: "#e8a92a", run: review, gold: true });
     if (wt.merged.length) waitA.push({ label: wt.merged.length + " merged by themselves today", sec: "Waiting for you", c: "#e8a92a", run: mergedSheet, gold: true });
     var voiceA = voiceOk() ? [
       { label: "Speak answers: " + (MeridianVoice.speaks() ? "on" : "off"), sec: "Voice", c: "#c77dff", go: true, sub: "Chat's answers and the morning brief, out loud, in every app", run: function () { MeridianVoice.setSpeaks(!MeridianVoice.speaks()); toast("Speak answers: " + (MeridianVoice.speaks() ? "on" : "off")); open(); } },
@@ -1542,7 +1542,7 @@
           + ring(cov, ME.c, Math.round(cov * 100) + "%", "with questions") + '</div>';
       }
       h += '<div class="pv-card" data-tab="upgrades"><div class="pv-k"><span>Upgrades</span><b>' + m.advice.length + '</b><small>' + (m.advice[0] ? esc(m.advice[0].title) : "nothing to do now") + '</small></div></div>';
-      if (w.count || w.merged.length) h += '<div class="pv-card pv-gold"><div class="pv-k"><span>Waiting for you</span><b>' + (w.count + w.merged.length) + '</b><small>similar cards and today\'s merges: in the Command deck</small></div></div>';
+      if (w.pairs || w.merged.length) h += '<div class="pv-card pv-gold"><div class="pv-k"><span>Waiting for you</span><b>' + (w.pairs + w.merged.length) + '</b><small>similar cards and today\'s merges: in the Command deck</small></div></div>';
       h += '</div>';
       h += '<h3 class="pv-h">Radar this morning</h3>' + (m.radar.length ? m.radar.slice(0, 3).map(radarRow).join("") : '<p class="pv-empty">No news yet. NullCloud reads its sources every morning' + (m.radarState && m.radarState.offline ? ": the internet is switched off." : ".") + '</p>');
       if (m.advice.length) h += '<h3 class="pv-h">What to do next</h3>' + m.advice.slice(0, 3).map(adviceCard).join("");
