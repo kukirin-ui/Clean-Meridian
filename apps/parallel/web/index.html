@@ -9148,7 +9148,7 @@ familyRunCheck();
   function E(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function say(m) { try { toast(m); } catch (e) { } }
   function mod(n) { return W[n] || null; }
-  function onDiag() { try { return view === "labs" && more === "gen"; } catch (e) { return false; } }   /* 3.0.17: the Generator page (Labs › Generate) */
+  function onDiag() { try { return view === "diagnose"; } catch (e) { return false; } }   /* the Generator's options live on the Fixer page */
 
   /* ---------- Premium (prm.premium, owned by Core; never published = on) ---------- */
   W.MeridianPremium = W.MeridianPremium || (function () {
@@ -9506,7 +9506,7 @@ familyRunCheck();
   function kindNow() { try { var k = localStorage.getItem("pm-gen-kind"); return KINDS.some(function (x) { return x[0] === k; }) ? k : "feed"; } catch (e) { return "feed"; } }
   function kindsHtml() {
     var k = kindNow(), K = KINDS.filter(function (x) { return x[0] === k; })[0];
-    return '<section class="pmcard gnkinds" data-gnkind="' + k + '"><b class="pmlbl">' + E("What to generate") + '</b><div class="gnkrow" role="radiogroup">' + KINDS.map(function (x) { return '<button type="button" role="radio" data-genkind="' + x[0] + '" aria-checked="' + (x[0] === k) + '">' + E(x[1]) + '</button>'; }).join("") + '</div><p class="pmfine">' + E(K[2]) + ' ' + E("Output stays in the Labs Sandbox folders; nothing outside them is changed.") + '</p></section>';
+    return '<section class="pmcard gnkinds" data-gnkind="' + k + '"><b class="pmlbl">' + E("What to generate") + '</b><div class="gnkrow" role="radiogroup">' + KINDS.map(function (x) { return '<button type="button" role="radio" data-genkind="' + x[0] + '" aria-checked="' + (x[0] === k) + '">' + E(x[1]) + '</button>'; }).join("") + '</div><p class="pmfine">' + E(K[2]) + ' ' + E("Output stays in the Sandbox folders; nothing outside them is changed.") + '</p></section>';
   }
   function genHtml() {
     setTimeout(function () { hook(); loadInstalled(false); }, 0);
@@ -9519,10 +9519,11 @@ familyRunCheck();
       + '<details class="gncode" id="gnown"' + (OC.busy || OC.res || OC.err ? " open" : "") + '><summary>' + E("Your code in the Sandbox") + '</summary>' + ownHtml() + '</details>'
       + (W.MeridianTrace ? '<details class="gncode" id="gntraced"><summary>' + E("Training traces") + '</summary><div id="gntracebox">' + W.MeridianTrace.html() + '</div></details>' : "") + '</section>';
   }
-  /* 3.0.17: the Generator is its own page (Labs › Generate); the Fixer page is the Fixer alone */
+  /* The Generator's options (what to generate, levels, languages, sliders, Auto feed) sit on the Fixer page, under the Fixer's
+     own card: one Fixer, one knowledge. generatorPage() builds that block; the Fixer page adds it at its end (below the Forge). */
   var baseGen = W.generatorPage;
   W.generatorPage = function () {
-    var h = baseGen ? baseGen.apply(this, arguments) : '<div class="stack pmdiag pmgenpage" data-gnkind="' + kindNow() + '"></div>';
+    var h = baseGen ? baseGen.apply(this, arguments) : '<div class="stack pmgenpage" data-gnkind="' + kindNow() + '"></div>';
     return h.replace(/<\/div>\s*$/, genHtml() + "</div>");
   };
 
@@ -9618,7 +9619,7 @@ familyRunCheck();
       C.prompt = String(m.request || "").slice(0, 8000); C.lang = lang;
       if (m.via === "local" || m.via === "online") C.via = m.via;
       var want = Number(m.lines) || 250, k = 0; SIZES.forEach(function (s, i) { if (Math.abs(s - want) < Math.abs(SIZES[k] - want)) k = i; }); C.size = k;
-      try { goNav({ view: "labs", more: "gen", openCmd: "" }); } catch (x) { }
+      try { goNav({ view: "diagnose", more: "menu", openCmd: "" }); } catch (x) { }
       say((m.from ? m.from.charAt(0).toUpperCase() + m.from.slice(1) : "An app") + " asked for a program: Parallel writes and tests it.");
       codeRun();
     });
@@ -9657,7 +9658,7 @@ familyRunCheck();
     try { tap(); } catch (e) { }
     if (b.hasAttribute("data-genfeed")) feedToggle();
     else if (b.hasAttribute("data-genlvl")) setLevel(b.getAttribute("data-genlvl"));
-    else if (b.hasAttribute("data-genkind")) { try { localStorage.setItem("pm-gen-kind", b.getAttribute("data-genkind")); } catch (e) { } var pg = doc.querySelector(".pmgenpage"); if (pg) pg.setAttribute("data-gnkind", b.getAttribute("data-genkind")); doc.querySelectorAll("[data-genkind]").forEach(function (x) { x.setAttribute("aria-checked", String(x === b)); }); var kd = KINDS.filter(function (x) { return x[0] === b.getAttribute("data-genkind"); })[0], pf = doc.querySelector(".gnkinds .pmfine"); if (pf && kd) pf.textContent = kd[2] + " Output stays in the Labs Sandbox folders; nothing outside them is changed."; if (b.getAttribute("data-genkind") === "code" || b.getAttribute("data-genkind") === "own") { var dd = doc.getElementById(b.getAttribute("data-genkind") === "code" ? "gncode" : "gnown"); if (dd) dd.open = true; } }
+    else if (b.hasAttribute("data-genkind")) { try { localStorage.setItem("pm-gen-kind", b.getAttribute("data-genkind")); } catch (e) { } var pg = doc.querySelector(".pmgenpage"); if (pg) pg.setAttribute("data-gnkind", b.getAttribute("data-genkind")); doc.querySelectorAll("[data-genkind]").forEach(function (x) { x.setAttribute("aria-checked", String(x === b)); }); var kd = KINDS.filter(function (x) { return x[0] === b.getAttribute("data-genkind"); })[0], pf = doc.querySelector(".gnkinds .pmfine"); if (pf && kd) pf.textContent = kd[2] + " Output stays in the Sandbox folders; nothing outside them is changed."; if (b.getAttribute("data-genkind") === "code" || b.getAttribute("data-genkind") === "own") { var dd = doc.getElementById(b.getAttribute("data-genkind") === "code" ? "gncode" : "gnown"); if (dd) dd.open = true; } }
     else if (b.hasAttribute("data-genlang")) {
       var l = b.getAttribute("data-genlang"), i = G.langs.indexOf(l);
       if (!P.on()) G.langs = [l];   /* premium off: one language at a time */
@@ -9798,7 +9799,7 @@ familyRunCheck();
   var doc = document, W = window;
   function E(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function say(m) { try { toast(m); } catch (e) { } }
-  function onDiag() { try { return view === "labs" && more === "gen"; } catch (e) { return false; } }   /* 3.0.17: the Generator page (Labs › Generate) */
+  function onDiag() { try { return view === "diagnose"; } catch (e) { return false; } }   /* the Generator's options live on the Fixer page */
   var NAME = { python: "Python", c: "C", cpp: "C++", javascript: "JavaScript", typescript: "TypeScript", bash: "Bash", go: "Go", rust: "Rust", lua: "Lua", ruby: "Ruby" };
   var SIZES = [0, 100, 300, 1000, 3000, 10000, 30000, 100000];
   var KEY = "pm-forge-v1", F = { prompt: "", lang: "", size: 0, rep: null, saved: null, saving: false };
@@ -9849,9 +9850,29 @@ familyRunCheck();
 
   var base = W.generatorPage;
   W.generatorPage = function () {
-    var h = base ? base.apply(this, arguments) : '<div class="stack pmdiag pmgenpage" data-gnkind="' + (function () { try { return localStorage.getItem("pm-gen-kind") || "feed"; } catch (e) { return "feed"; } })() + '"></div>';
+    var h = base ? base.apply(this, arguments) : '<div class="stack pmgenpage" data-gnkind="' + (function () { try { return localStorage.getItem("pm-gen-kind") || "feed"; } catch (e) { return "feed"; } })() + '"></div>';
     return h.replace(/(<section class="pmcard pmgen" id="genroot")/, forgeHtml() + "$1");
   };
+  /* The Fixer page: the Fixer's card and report first, then its practice options (the Generator and the Forge) */
+  var baseFix = W.diagnosePage;
+  W.diagnosePage = function () {
+    var h = baseFix ? baseFix.apply(this, arguments) : '<div class="stack pmdiag"></div>';
+    return h.replace(/<\/div>\s*$/, '<p class="pmkick gnfixkick">' + E("Practice and generate") + '</p>' + W.generatorPage() + "</div>");
+  };
+  (function () {   /* the Generator's look (was in meridian-labs.js while it was a Labs tab) */
+    if (doc.getElementById("gn-css")) return;
+    var st = doc.createElement("style"); st.id = "gn-css";
+    st.textContent = ".gnfixkick{margin:14px 2px 0}"
+      + ".gnstages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0 10px;padding:0;list-style:none}"
+      + ".gnstages li{display:flex;flex-direction:column;gap:4px;font-size:11px;line-height:1.3;color:var(--muted)}.gnstages span{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1px solid var(--pm-edge);font-weight:700;color:var(--fg)}"
+      + ".gnstages li.done span{background:var(--pm-ok);border-color:var(--pm-ok);color:#06210f}.gnstages li.now span{background:var(--accent);border-color:var(--accent);color:#04121c;box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 25%,transparent)}.gnstages li.now{color:var(--fg)}.gnstages li.now.no span{background:var(--pm-er);border-color:var(--pm-er)}"
+      + ".gnlvl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:6px}.gnlvl button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border-radius:12px;border:1px solid var(--pm-edge);background:var(--pm-tile);color:var(--fg);text-align:left}"
+      + ".gnlvl button b{font-size:14px}.gnlvl button small{font-size:11px;color:var(--accent)}.gnlvl button i{font-style:normal;font-size:11px;color:var(--muted);line-height:1.35}.gnlvl button[aria-checked=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}.gnlvl button[aria-disabled=true]{opacity:.45}"
+      + ".gnkrow{display:flex;flex-wrap:wrap;gap:6px}.gnkrow button{min-height:40px;padding:6px 12px;border-radius:999px;border:1px solid var(--pm-edge);background:var(--pm-tile);color:var(--fg);font-size:12.5px}.gnkrow button[aria-checked=true]{background:var(--accent);border-color:var(--accent);color:#04121c}"
+      + ".pmgenpage:not([data-gnkind=forge]) #fgroot{display:none}.pmgenpage[data-gnkind=forge] #genroot{display:none}.pmgenpage[data-gnkind=feed] #gncode,.pmgenpage[data-gnkind=feed] #gnown{display:none}"
+      + ".pmgenpage[data-gnkind=code] #genroot>:not(#gncode),.pmgenpage[data-gnkind=own] #genroot>:not(#gnown){display:none}";
+    (doc.head || doc.documentElement).appendChild(st);
+  })();
 
   function go(hardenNote) {
     var f = FG(); if (!f || f.running()) return;
