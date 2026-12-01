@@ -364,7 +364,31 @@
       return { tf: rule, reader: rd.info, note: "" };
     }, function () { return { tf: rule, reader: null, note: "" }; });
   }
+  /* 3.0.20 the Fixer first: the first candidate of every repair goes through THE Fixer entry point (MeridianAutoFeed.fixCase:
+     Core's cards and lessons, templates, debugger, Core's Reasoner, Core's model order), with the tests locked; only when it
+     cannot fix it and Chat's online seat was chosen does the online model try, as the last step */
+  function fixer(lang, files, r, prompt, o) {
+    var AF = W.MeridianAutoFeed; if (!AF || typeof AF.fixCase !== "function") return Promise.resolve(null);
+    var c = L[lang], m = o.mode || {}, extra = merge(EXTRA_FILES[lang] || [], m.extra || []);
+    var all = merge(extra, files), editable = (o.editable || []).slice();
+    var cs = { lang: c.sandbox || lang, files: all.map(function (f) { return { path: f.path, broken: f.text }; }), pass: "exit", from: "code",
+      run: { build: m.cmd ? (m.build || "") : c.build, cmd: m.cmd || c.cmd, timeoutS: m.timeoutS || timeoutFor(lang), memMB: 1024 },
+      error: { tool: r.phase === "build" ? "build" : "test", exit: Number(r.exit), text: errText(r) },
+      editable: editable, locked: all.map(function (f) { return f.path; }).filter(function (p) { return editable.indexOf(p) < 0; }) };
+    return Promise.resolve(AF.fixCase(cs, { stop: function () { return stopped; } })).then(function (res) {
+      if (!res) return null;
+      var keep = (res.fix && res.fix.files || []).filter(function (f) { return editable.indexOf(f.path) >= 0; });
+      return { files: keep, route: res.trace, noModel: res.noModel, by: res.fix ? "the Fixer (" + (res.fix.by === "template" ? "template " + res.fix.pattern : res.fix.model || res.fix.by) + ")" : "the Fixer",
+        note: res.fix ? res.fix.note : "The Fixer did not fix it" + (res.diff ? ": " + String(res.diff).split("\n")[0] : "") + "." };
+    }, function (e) { return { files: [], by: "the Fixer", note: "The Fixer could not run: " + String(e && e.message || e) }; });
+  }
   function fix(lang, files, r, via, prompt, o) {
+    if (!o.sample && !o.noFixer) return fixer(lang, files, r, prompt, o).then(function (a) {
+      if (a && a.files.length) return a;
+      var online = via === "online" && platform();
+      if (!a || (a.noModel && online)) return fix(lang, files, r, via, prompt, Object.assign({}, o, { noFixer: true })).then(function (b) { if (a) { b.route = a.route; b.note = a.note + " " + (b.note || ""); } return b; });
+      return a;
+    });
     var D = W.MeridianDiag, cs = caseOf(lang, files, r, o.mode);
     var viaDiag = D && typeof D.fixCase === "function"
       ? Promise.resolve(D.fixCase(cs, { editable: o.editable, goal: o.goal, sample: o.sample, feedback: o.feedback })).then(function (a) {
@@ -438,7 +462,7 @@
         var t0 = Date.now();
         return fix(lang, cur, r, via, prompt, { editable: editable, goal: goal, sample: k, feedback: feedback, mode: mode }).then(function (fx) {
           if (Date.now() - t0 > SLOW_FIX_MS) st.cands = 1;
-          k++; a.fixedBy = fx.by + (tf ? " (test repair " + tests.repairs + " of " + TEST_REPAIRS + ")" : "");
+          k++; a.fixedBy = fx.by + (tf ? " (test repair " + tests.repairs + " of " + TEST_REPAIRS + ")" : ""); if (fx.route) a.route = fx.route;
           if (fx.reader) a.reader = fx.reader;   /* { name, ms, kind, summary, used, why } of Diagnose's reader step */
           notes.push((want > 1 ? "Candidate " + k + ": " : "") + (fx.note || ""));
           if (!fx.files.length) return k < Math.min(want, st.cands) && !stopped ? tryOne(feedback) : null;
@@ -569,7 +593,48 @@
       + "\n\nWrite " + P.fuzz.path + ": a libFuzzer harness. It defines " + (lang === "cpp" ? "extern \"C\" " : "") + "int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) that turns the bytes into calls of the program's functions with every input the specification allows "
       + "(keep to the documented preconditions, so that a crash is a real bug), and returns 0. Include <stdint.h> and <stddef.h> and declare the functions it calls. No main(). It is compiled with -DTESTING -DFUZZING together with the program's files. Write only " + P.fuzz.path + ".";
   }
-  /* ctx: { prompt, lang, lines, via, emit, st, extra, report, kn, parts } -> Promise<{ ok, files, proven, stopped, note }> */
+  /* 3.0.20 the spec's worked examples as tests, with no model. Only a complete call with a literal result becomes a check; each
+     keeps its line as written ("spec example: ..."), and a few examples are never taken as the whole function: the report
+     says how many examples became checks and how many stayed examples. -> { file: {path, text}, used, kept } | null */
+  var LIT = /^(-?\d+(\.\d+)?|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|true|false|True|False|None|null|\[.*\]|\{.*\})$/;
+  function examplesToTests(lang, spec) {
+    if (["python", "javascript", "web", "typescript"].indexOf(lang) < 0 || !spec) return null;
+    var at = spec.search(/EXAMPLES:/i); if (at < 0) return null;
+    var used = [], kept = [];
+    spec.slice(at).split("\n").slice(1).forEach(function (l) {
+      var m = l.trim().replace(/^[-*\d.)\s]+/, "").match(/^([A-Za-z_]\w*\(.*\))\s*(?:->|=>)\s*(.+?)\s*$/);
+      if (!m) { if (/->|=>/.test(l)) kept.push(l.trim()); return; }
+      var call = m[1], res = m[2], err = /^[A-Z]\w*(Error|Exception)$/.test(res);
+      if (!err && !LIT.test(res)) { kept.push(l.trim()); return; }
+      used.push({ line: l.trim(), call: call, res: res, err: err });
+    });
+    if (used.length < 3) return null;
+    var c = L[lang], py = lang === "python", body;
+    if (py) body = "import main\n\n" + used.map(function (u) {
+      return "# spec example: " + u.line + "\n" + (u.err ? "try:\n    main." + u.call + "\n    raise SystemExit('expected " + u.res + "')\nexcept " + u.res + ":\n    pass\n"
+        : "assert main." + u.call + " == " + u.res + ", " + JSON.stringify(u.line) + "\n");
+    }).join("\n") + "print('OK')\n";
+    else {
+      var jsv = function (v) { return v.replace(/^True$/, "true").replace(/^False$/, "false").replace(/^None$/, "null"); };
+      var imp = lang === "typescript" ? "import * as m from './main';\ndeclare const require: any;\nconst assert = require('assert');\n" : "const assert = require('assert');\nconst m = require('./" + c.main.replace(/\.js$/, "") + "');\n";
+      body = imp + "\n" + used.map(function (u) {
+        return "// spec example: " + u.line + "\n" + (u.err ? "assert.throws(() => m." + u.call + ");\n" : "assert.deepStrictEqual(m." + u.call + ", " + jsv(u.res) + ", " + JSON.stringify(u.line) + ");\n");
+      }).join("") + "console.log('OK');\n";
+    }
+    return { file: { path: c.test, text: body }, used: used.length, kept: kept.length };
+  }
+  /* 3.0.20 reuse: programs Core already holds as VERIFIED episodes for this kind of work, matched by the request and its spec.
+     They are only candidates: proven in their own context, never here until this specification's locked tests pass. */
+  function reuseCandidates(lang, prompt, spec) {
+    var M = W.MeridianMind; if (!M || typeof M.episodes !== "function") return [];
+    var rows = []; try { var r = M.episodes({ q: String(prompt + "\n" + (spec || "")).slice(0, 1500), slot: codeSlotOf(lang) }); rows = r && r.ok ? r.rows || [] : []; } catch (e) { rows = []; }
+    return rows.filter(function (x) { return x && x.reply && (x.trust === "VERIFIED" || Number(x.reward) >= 1); }).slice(0, 3).map(function (x) {
+      var files = filesOf(x.reply), re = /^([\w][\w.\/-]{0,120})\n```[^\n]*\n([\s\S]*?)\n```/gm, m;
+      if (!files.length) while ((m = re.exec(String(x.reply)))) if (safePath(m[1])) files.push({ path: m[1], text: m[2] + "\n" });
+      return { id: String(x.id || ""), trust: x.trust || "", files: files.filter(function (f) { return !L[lang].isTest.test(f.path); }) };
+    }).filter(function (x) { return x.files.length; });
+  }
+  /* ctx: { prompt, lang, lines, via, emit, st, extra, report, kn, parts, noModel } -> Promise<{ ok, files, proven, stopped, note }> */
   function engineRun(ctx, planned) {
     var CE = W.MeridianCodeEngine, lang = ctx.lang, via = ctx.via, emit = ctx.emit, report = ctx.report, c = L[lang], P = CE.plan(lang);
     var spec = String(ctx.spec || "").trim(), proven = [], files = [], locked = [];
@@ -599,8 +664,15 @@
         end(S("write"), "PASS", (r.parts || 0) + " parts, each proven by its tests in the Sandbox.");
         return harden();
       });
-      /* 2 tests first, against a stub */
+      /* 2 tests first, against a stub; with no model, the spec's examples are the tests (there is no stub to fail on) */
       var s2 = begin("tests"), vacuous = 0, repairs = 0;
+      if (ctx.noModel) {
+        var et = examplesToTests(lang, spec);
+        if (!et) { end(s2, "FAIL", "No model, and the specification has fewer than 3 examples written as a complete call -> literal result, so there are no tests to write the program against."); return quit("No tests without a model."); }
+        files = [et.file]; locked = [et.file];
+        end(s2, "PASS", et.used + " spec examples became checks (each keeps its line); " + et.kept + " stayed examples. No model: there is no stub to fail on, so these checks are the specification as written. Locked.");
+        return drafts();
+      }
       return ask([{ role: "system", content: sysPrompt(lang) }, { role: "user", content: testsPrompt(ctx.prompt, spec, lang, ctx.lines) }], Object.assign({ maxTokens: Math.min(8192, testLines(ctx.lines) * 18 + 900) }, opts)).then(function testsFrom(m) {
         if (!m.ok) { end(s2, "FAIL", m.err); return quit(m.err); }
         var got = filesOf(m.text), bad = validateFiles(got, lang);
@@ -637,6 +709,17 @@
     function drafts() {
       if (S("tests").status !== "PASS") return quit(S("tests").detail);
       var s3 = begin("write"), temps = [0.2, 0.5, 0.8], best = null, k = 0, stub = files.filter(function (f) { return !c.isTest.test(f.path); });
+      var reuse = reuseCandidates(lang, ctx.prompt, spec), ri = 0;
+      function nextReuse() {
+        if (stopped || ri >= reuse.length) return Promise.resolve(null);
+        var x = reuse[ri++], cur = merge(merge(stub, x.files), locked);
+        emit({ step: "sandbox", part: "reused program " + ri + " from Core" });
+        return sandboxRun(lang, cur).then(function (r) {
+          report.drafts.push({ k: "reuse " + ri, ok: r.ok, from: x.id, trust: x.trust, phase: r.phase, exit: r.exit });
+          report.attempts.push({ part: "reuse " + ri, round: 1, ok: r.ok, phase: r.phase || "run", exit: r.exit, ms: r.ms || 0, timedOut: !!r.timedOut, out: tail(r.out, 1500), err: tail(r.err, 1500) });
+          return r.ok ? { files: cur, reuse: x } : nextReuse();
+        });
+      }
       function nextDraft() {
         if (stopped || k >= CE.DRAFTS) return Promise.resolve(null);
         var t0 = Date.now(), temp = temps[k]; k++;
@@ -658,7 +741,14 @@
           });
         });
       }
-      return nextDraft().then(function (win) {
+      return nextReuse().then(function (rw) {
+        if (rw) { files = rw.files; report.reused = { id: rw.reuse.id, trust: rw.reuse.trust };
+          end(s3, "PASS", "Reused from Core (episode " + rw.reuse.id + ", " + (rw.reuse.trust || "proven") + " in its own context); it passed this specification's locked tests, which is what makes it count here."); return harden(); }
+        if (ctx.noModel) { end(s3, "FAIL", reuse.length ? "No model, and none of the " + reuse.length + " programs Core holds for this passed the locked tests." : "No model, and Core holds no proven program that matches this request."); return quit("Nothing to write the program with: no model and no matching proven program in Core."); }
+        return nextDraft();
+      }).then(function (win) {
+        if (win && win.files && win.reuse) return win;   /* the reused program already finished the run */
+        if (win && win.ok !== undefined && win.files && !win.k) return win;
         if (win) { files = win.files; end(s3, "PASS", "Draft " + win.k + " of up to " + CE.DRAFTS + " passed the locked tests."); return harden(); }
         if (stopped) return quit("Stopped.");
         if (!best) { end(s3, "FAIL", "No draft had program files."); return quit("The model wrote no program."); }
@@ -722,6 +812,7 @@
         var txt = cv.pct + "% of " + cv.total + " program lines run" + (P.covNote ? " (" + P.covNote + ")" : "");
         if (cv.pct >= CE2.COVER_MIN) { end(s, "PASS", txt + (rounds ? ", after " + rounds + " round" + (rounds > 1 ? "s" : "") + " of new tests (from " + first.pct + "%)" : "") + "."); return null; }
         if (rounds >= 2 || stopped) { end(s, "FAIL", txt + "; " + CE2.COVER_MIN + "% are needed.", CE2.missedText(cv, files)); return quit("Coverage is under " + CE2.COVER_MIN + "%."); }
+        if (ctx.noModel) { end(s, "BLOCKED", txt + "; " + CE2.COVER_MIN + "% are needed, and with no model nothing can write tests for the missed lines.", CE2.missedText(cv, files)); return null; }
         rounds++; emit({ step: "write", part: "tests for the lines no test runs (" + cv.pct + "%)" });
         var old = files.filter(function (f) { return f.path === P.edge; })[0];
         return ask([{ role: "system", content: sysPrompt(lang) }, { role: "user", content: coverPrompt(ctx.prompt, spec, lang, P, files, cv) }], Object.assign({ maxTokens: 6144 }, opts)).then(function (m) {
@@ -785,8 +876,14 @@
     }
     if (!String(prompt || "").trim()) return Promise.resolve(finish(false, [], "Describe the program first."));
     if (!src.core) return Promise.resolve(finish(false, [], "Meridian Core is needed: the model is reached through Core."));
+    var noModel = !src.local && !src.online, engineOn = !!(o.engine && W.MeridianCodeEngine && W.MeridianCodeEngine.has(lang));
+    /* 3.0.20 the engine with no model: the specification you wrote (its examples become the tests), Core's proven programs,
+       the Fixer's templates and every check; without a specification there is nothing to work from */
+    if (engineOn && noModel && !String(o.spec || "").trim()) return Promise.resolve(finish(false, [], "No model is reachable. Write the specification (with at least 3 examples as call -> result) and the engine works without a model: the examples become the tests, Core's proven programs are tried, the Fixer repairs."));
+    if (!(engineOn && noModel)) {
     if (via === "local" && !src.local) return Promise.resolve(finish(false, [], "Chat's model is not shared yet: open Chat and load a model, or choose Online."));
     if (via === "online" && !src.online) return Promise.resolve(finish(false, [], "No online model: set one up in Chat (Settings, Online)."));
+    }
     var proven = [];
     /* Diagnose (meridian-diag-fix.js) asks Chat's engine first by itself; when Online was chosen here, its fixes use the
        online model too, for the length of this run (MeridianDiag.fix.setModel; the default order comes back after) */
@@ -817,7 +914,8 @@
     /* 3.0.18 the engine (Code on request): spec, tests first, drafts, strict checks, edge cases, coverage, fuzzing */
     if (o.engine && W.MeridianCodeEngine && W.MeridianCodeEngine.has(lang)) {
       report.drafts = []; report.engine = true;
-      var knE = { text: "", used: [] }, ctx = { prompt: prompt, lang: lang, lines: lines, via: via, emit: emit, st: st, extra: extra, report: report, spec: o.spec };
+      var knE = { text: "", used: [] }, ctx = { prompt: prompt, lang: lang, lines: lines, via: via, emit: emit, st: st, extra: extra, report: report, spec: o.spec, noModel: noModel };
+      report.model = noModel ? "none (no model reachable)" : report.model;
       return contract(prompt, lang, null).then(function (kn) {
         knE = kn; ctx.kn = kn.text; report.contracts.push({ part: "", cards: kn.used });
         return engineRun(ctx, lines <= oneGo ? null : function (spec) { return parts(prompt + (spec ? "\n\nSpecification:\n" + spec : ""), true); });

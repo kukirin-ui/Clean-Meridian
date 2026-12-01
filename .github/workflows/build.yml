@@ -198,6 +198,12 @@ jobs:
       # in part 1 and BLOCKED in the report), then the whole engine with a scripted model and the real local Sandbox
       - name: Code on request's engine (node tests/codeenginetest.js)
         run: timeout 900 node tests/codeenginetest.js
+      # 3.0.20 one Fixer for every caller (the same route whoever calls, templates first, locked tests, helper switch, Core
+      # episodes, no-model engine), and the architecture map checked against the code
+      - name: One Fixer entry point (node tests/fixerroutetest.js)
+        run: timeout 600 node tests/fixerroutetest.js
+      - name: Architecture map (node tests/archtest.js)
+        run: node tests/archtest.js
       # the Core, Mind, port, knowledge and Aurora pages in Chrome (these ran only on a developer box before 3.0.15)
       # Each page test has a hard bound (a stuck browser fails the job with exit 124 instead of hanging it); each test closes
       # its own browser (bounded). mindtest and bustest write

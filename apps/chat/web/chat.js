@@ -3043,7 +3043,7 @@ function meshLoad(m) {
    A step runs only when the one before failed the Sandbox (f_k = F(x,e); h = H(x,e,f*,D); j = J(x,e,f*,h,D)).
    Every model runs with its own full llama.cpp settings (its card in Tweaks). Load all starts the three; Parallel wakes
    any that is not running from ~/.meridian/engine/<role>.sh, which Chat writes with every model job. */
-const ROLES = { helper: { port: 8081, log: "~/.meridian/llama-helper.log", title: "Classify · small model", n: 2, maxB: 1.5 }, judge: { port: 8082, log: "~/.meridian/llama-judge.log", title: "Format · small model", n: 3, maxB: 1.5 } };
+const ROLES = { helper: { port: 8081, log: "~/.meridian/llama-helper.log", title: "Classify and help · small model", n: 2, maxB: 1.5 }, judge: { port: 8082, log: "~/.meridian/llama-judge.log", title: "Format and judge · small model", n: 3, maxB: 1.5 } };   /* 3.0.20 the ports and their jobs: MeridianAdapters.ROLES, the one map */
 const ROLE_KEYS = ["helper", "judge"];
 function pipeState() {
   if (!X.pipe || typeof X.pipe !== "object") X.pipe = {};

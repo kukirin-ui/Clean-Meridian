@@ -26,6 +26,7 @@ function verify(c, fixed) {
     const res = { pass: false, out: r.out, err: r.err, ms: r.ms, exit: r.exit, timedOut: r.timedOut, phase: r.phase, diff: "" };
     if (r.phase === "build") { res.diff = "Build failed (exit " + r.exit + "): " + r.err.slice(-300); return res; }
     if (r.timedOut) { res.diff = "Timed out."; return res; }
+    if (c.pass === "exit") { if (r.exit !== 0) { res.diff = "The tests fail (exit " + r.exit + "): " + (r.err + r.out).slice(-300); return res; } res.pass = true; return res; }   /* as meridian-sandbox.js 3.0.20 */
     if (r.out !== want) { res.diff = "stdout differs."; return res; }
     if (r.exit !== 0) { res.diff = "exited with " + r.exit; return res; }
     res.pass = true; return res;

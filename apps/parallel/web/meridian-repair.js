@@ -1042,10 +1042,15 @@
     var start = (caseObj.files || []).map(function (f) { return { path: f.path, text: String(f.broken == null ? "" : f.broken) }; });
     var tries = 0, seen = {}, win = null, fatal = null, frontier = [], best = null;   /* best: the furthest real progress of a failed run */
     seen[start.map(function (f) { return f.text; }).join("\u0000")] = 1;
+    var locked = Array.isArray(opts.locked) ? opts.locked.map(String) : [], startText = {};
+    start.forEach(function (f) { startText[f.path] = f.text; });
 
     function explore(st, depth, cap) {
       var list = candidates({ lang: caseObj.lang, files: st.files, expect: expect, cards: opts.cards, lessons: opts.lessons }, st.error).filter(function (c) {
-        var k = c.files.map(function (f) { return f.text; }).join("\u0000"); if (seen[k]) return false; seen[k] = 1; return true;
+        var k = c.files.map(function (f) { return f.text; }).join("\u0000"); if (seen[k]) return false; seen[k] = 1;
+        /* 3.0.20 opts.locked: a candidate that changes a locked file (a locked test) is never run */
+        if (locked.length && c.files.some(function (f) { return locked.indexOf(f.path) >= 0 && f.text !== startText[f.path]; })) return false;
+        return true;
       });
       var idx = 0, busy = 0, used = 0, found = [];
       return new Promise(function (resolve) {
