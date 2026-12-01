@@ -86,5 +86,16 @@
       return l.map(function (a) { return { id: a.id, scale: a === hit ? 1 : 0 }; });
     });
   }
-  W.MeridianAdapters = { SLOTS: SLOTS, BASE: BASE, forBase: forBase, lora: lora, slotOf: slotOf, codeSlot: codeSlot, topicSlot: topicSlot, note: note, outcome: outcome, forget: function () { cache = {}; } };
+  /* 3.0.20 the one port-role map of the family (no app keeps its own). Chat owns 8080 (Qwen3.5-4B and the 14 adapters);
+     Core's ModelGate owns the routing and picks, per task, which job 8081 and 8082 do; 8083 keeps its fallback contract.
+     A job a port is not listed for is never sent to it: the classifier does not write code, the formatter does not change
+     what an answer says, the judge does not overrule a test. */
+  var ROLES = {
+    8080: { owner: "chat", role: "primary", jobs: ["code", "chat", "shell", "android", "debug", "cards", "fix"], what: "Chat's main server: Qwen3.5-4B with the 14 LoRA adapters" },
+    8081: { owner: "core", role: "auxiliary", jobs: ["classify", "helper"], what: "small model: classification and helper tasks, the job picked by Core per task" },
+    8082: { owner: "core", role: "structured", jobs: ["format", "judge"], what: "small model: formatting and judging, the job picked by Core per task" },
+    8083: { owner: "core", role: "reserve", jobs: [], what: "reserved: keeps its existing fallback contract" }
+  };
+  function portFor(job) { var p = Object.keys(ROLES).filter(function (k) { return ROLES[k].jobs.indexOf(String(job)) >= 0; })[0]; return p ? Number(p) : 0; }
+  W.MeridianAdapters = { ROLES: ROLES, portFor: portFor, SLOTS: SLOTS, BASE: BASE, forBase: forBase, lora: lora, slotOf: slotOf, codeSlot: codeSlot, topicSlot: topicSlot, note: note, outcome: outcome, forget: function () { cache = {}; } };
 })(window);
