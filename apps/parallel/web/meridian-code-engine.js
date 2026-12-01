@@ -410,6 +410,74 @@
     return { killed: K, survived: S, invalid: I, equivalent: Q, score: score, files: files, weak: weak, survivors: survivors, valid: valid, enough: valid >= MUT_VALID, ok: valid >= MUT_VALID && score >= MUT_MIN && !weak.length };
   }
 
+  /* ---------- 3.0.20 the repository map: a symbol and dependency graph, ranked (our own, after Aider's repo-map idea) ----------
+     Definitions per language from the code itself; references are identifier tokens of the code with strings and comments
+     removed, so a name in a comment or a string is never a use. Edge A -> B for every use in A of a name B defines (weighted
+     by count); PageRank (damping 0.85, 30 rounds, personalised toward the files in focus) ranks the files; the map lists the
+     top files with their definition lines within a character budget. -> { nodes, edges: [{from, to, w, names}], rank: {path: r}, text } */
+  var DEF = {
+    python: /^\s*(?:async\s+)?(?:def|class)\s+([A-Za-z_]\w*)|^([A-Z_][A-Z0-9_]*)\s*=/,
+    javascript: /^\s*(?:export\s+)?(?:async\s+)?(?:function\s*\*?\s*([A-Za-z_$][\w$]*)|class\s+([A-Za-z_$][\w$]*)|(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=)/,
+    c: /^(?:static\s+|inline\s+|extern\s+)*[A-Za-z_][\w\s\*]*?\b([A-Za-z_]\w*)\s*\([^;]*\)\s*\{?\s*$|^\s*(?:typedef\s+)?struct\s+([A-Za-z_]\w*)|^#define\s+([A-Za-z_]\w*)/,
+    go: /^func\s+(?:\([^)]*\)\s*)?([A-Za-z_]\w*)|^type\s+([A-Za-z_]\w*)|^(?:var|const)\s+([A-Za-z_]\w*)/,
+    rust: /^\s*(?:pub(?:\([^)]*\))?\s+)?(?:fn|struct|enum|trait|type|const|static|mod)\s+([A-Za-z_]\w*)/,
+    ruby: /^\s*(?:def\s+(?:self\.)?|class\s+|module\s+)([A-Za-z_]\w*[?!]?)/,
+    lua: /^\s*(?:local\s+)?function\s+(?:[\w.]+[.:])?([A-Za-z_]\w*)|^\s*local\s+([A-Za-z_]\w*)\s*=/,
+    bash: /^\s*(?:function\s+)?([A-Za-z_][\w-]*)\s*\(\)/,
+    jvm: /^\s*(?:(?:public|private|protected|internal|static|final|abstract|open|override|data|sealed|suspend)\s+)*(?:fun|class|interface|object|enum\s+class|val|var)\s+([A-Za-z_]\w*)|^\s*(?:(?:public|private|protected|static|final|abstract)\s+)+[\w<>\[\],\s]+\s+([A-Za-z_]\w*)\s*\(/
+  };
+  var DEF_OF = { typescript: "javascript", web: "javascript", cpp: "c", kotlin: "jvm", java: "jvm" };
+  function stripCode(lang, t) {
+    t = String(t).replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`/g, '""');
+    if (lang === "python" || lang === "ruby" || lang === "bash") t = t.replace(/#[^\n]*/g, "");
+    else if (lang === "lua") t = t.replace(/--[^\n]*/g, "");
+    else t = t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+    return t;
+  }
+  function repoMap(lang, files, o) {
+    o = o || {}; var rx = DEF[DEF_OF[lang] || lang] || DEF.javascript, focus = o.focus || [], budget = o.budget || 4000;
+    var src = (files || []).filter(function (f) { return !/\.(html|css|toml|mod|json|md|txt)$/.test(f.path); });
+    var defs = {}, sig = {};
+    src.forEach(function (f) {
+      sig[f.path] = [];
+      String(f.text).split("\n").forEach(function (l, i) {
+        var m = rx.exec(l); if (!m) return;
+        var name = m.slice(1).filter(Boolean)[0]; if (!name || name === "main") return;
+        (defs[name] = defs[name] || []).push(f.path); sig[f.path].push((i + 1) + ": " + l.trim().slice(0, 160));
+      });
+    });
+    var edges = {};
+    src.forEach(function (f) {
+      var toks = stripCode(lang, f.text).match(/[A-Za-z_$][\w$]*/g) || [], own = {};
+      String(f.text).split("\n").forEach(function (l) { var m = rx.exec(l); if (m) { var nm = m.slice(1).filter(Boolean)[0]; if (nm) own[nm] = (own[nm] || 0) + 1; } });
+      var count = {}; toks.forEach(function (t) { count[t] = (count[t] || 0) + 1; });
+      Object.keys(count).forEach(function (t) {
+        (defs[t] || []).forEach(function (to) {
+          if (to === f.path) return;
+          var key = f.path + "\u0000" + to, e = edges[key] = edges[key] || { from: f.path, to: to, w: 0, names: [] };
+          e.w += count[t]; if (e.names.indexOf(t) < 0) e.names.push(t);
+        });
+      });
+    });
+    var E = Object.keys(edges).map(function (k) { return edges[k]; }), N = src.map(function (f) { return f.path; }), n = N.length || 1;
+    var pers = {}; N.forEach(function (p) { pers[p] = focus.length ? (focus.indexOf(p) >= 0 ? 1 / focus.length : 0) : 1 / n; });
+    var rank = {}; N.forEach(function (p) { rank[p] = 1 / n; });
+    var out = {}; E.forEach(function (e) { out[e.from] = (out[e.from] || 0) + e.w; });
+    for (var it = 0; it < 30; it++) {
+      var nx = {}; N.forEach(function (p) { nx[p] = 0.15 * pers[p]; });
+      var dangling = 0; N.forEach(function (p) { if (!out[p]) dangling += rank[p]; });
+      E.forEach(function (e) { nx[e.to] += 0.85 * rank[e.from] * e.w / out[e.from]; });
+      N.forEach(function (p) { nx[p] += 0.85 * dangling * pers[p]; });
+      rank = nx;
+    }
+    var order = N.slice().sort(function (a, b) { return rank[b] - rank[a]; }), text = "", used = 0;
+    order.forEach(function (p) {
+      var block = p + " (rank " + rank[p].toFixed(3) + ")\n" + sig[p].map(function (x) { return "  " + x; }).join("\n") + "\n";
+      if (used + block.length <= budget) { text += block; used += block.length; }
+    });
+    return { nodes: N, edges: E, rank: rank, text: text.trim() };
+  }
+
   W_set();
   function W_set() {
     window.MeridianCodeEngine = {
@@ -422,7 +490,7 @@
         p.helpers = (p.covFiles || []).map(function (n) { return { path: n, text: HELPERS[n] }; });
         return p;
       },
-      MUT_MIN: MUT_MIN, MUT_FLOOR: MUT_FLOOR, MUT_VALID: MUT_VALID, MUT_MAX: MUT_MAX, mutate: mutate, mutationScore: mutationScore,
+      repoMap: repoMap, MUT_MIN: MUT_MIN, MUT_FLOOR: MUT_FLOOR, MUT_VALID: MUT_VALID, MUT_MAX: MUT_MAX, mutate: mutate, mutationScore: mutationScore,
       coverage: coverage, tools: tools, fuzzState: fuzzState, missedText: missedText, checks: checks, helper: function (n) { return HELPERS[n] || ""; }
     };
   }
