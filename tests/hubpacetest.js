@@ -9,13 +9,16 @@ ok(src === fs.readFileSync(path.join(ROOT, "out/assets/hub/hub.js"), "utf8"), "C
 const m = src.match(/if \(!lastNow\) frameLoop\.due = 0;[^\n]*\n\s*(if \(frameLoop\.due && now < frameLoop\.due - 4\) \{ requestAnimationFrame\(frameLoop\); return; \})\n\s*(frameLoop\.due = [^\n]*;)/);
 ok(!!m, "60 fps pacing found in the 3D menu");
 if (m) {
-  const rates = [60, 90, 120, 144].map(hz => {
-    const st = { lastNow: 0, drawn: 0 };
-    const f = new Function("requestAnimationFrame", "st", "return function frameLoop(now) { var lastNow = st.lastNow; if (!lastNow) frameLoop.due = 0; " + m[1] + " " + m[2] + " st.lastNow = now; st.drawn++; };")(() => 0, st);
-    for (let i = 0; i < hz * 10; i++) f(i * 1000 / hz + (i % 7 - 3) * 0.4);
-    return Math.round(st.drawn / 10);
-  });
-  ok(rates.every(r => r >= 59 && r <= 61), "60 frames a second on 60, 90, 120 and 144 Hz screens", rates.join(" / "));
+  for (const fps of [60, 30]) {   /* 3.0.16: 60 on Motion level High and Mid, 30 on Low */
+    const rates = [60, 90, 120, 144].map(hz => {
+      const st = { lastNow: 0, drawn: 0 };
+      const f = new Function("requestAnimationFrame", "st", "fps", "return function frameLoop(now) { var lastNow = st.lastNow; if (!lastNow) frameLoop.due = 0; " + m[1] + " " + m[2] + " st.lastNow = now; st.drawn++; };")(() => 0, st, fps);
+      for (let i = 0; i < hz * 10; i++) f(i * 1000 / hz + (i % 7 - 3) * 0.4);
+      return Math.round(st.drawn / 10);
+    });
+    ok(rates.every(r => r >= fps - 1 && r <= fps + 1), fps + " frames a second on 60, 90, 120 and 144 Hz screens", rates.join(" / "));
+  }
+  ok(/var fps = lowLevel\(\) \? 30 : 60;/.test(src), "the 3D menu's rate follows the Motion level (Low 30, else 60)");
 }
 (async () => {
   const b = await chromium.launch(launchOpts({ args: ["--allow-file-access-from-files"] }));
