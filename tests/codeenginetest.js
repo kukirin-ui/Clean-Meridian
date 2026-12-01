@@ -120,6 +120,23 @@ if (has("javac")) {
   ok(/JaCoCo/.test(E.coverage("java", sh(f, P.cov), f).blocked || ""), "Java coverage is BLOCKED with its reason, never PASS");
 }
 ok(E.plan("kotlin") && /kotlinc -Werror/.test(E.plan("kotlin").strict) && /TestMainKt/.test(E.plan("kotlin").anchors), "Kotlin: strict (kotlinc -Werror) and anchors are planned (kotlinc is not on this machine, so not compiled here)");
+if (has("perl")) {
+  const P = E.plan("perl"), f = [{ path: "main.pl", text: "use strict; use warnings;\nsub add { my ($a, $b) = @_; return $a + $b; }\nsub main { print add(1, 2), \"\\n\"; }\nmain() unless caller;\n1;\n" },
+    { path: "test.pl", text: "use strict; use warnings;\nrequire './main.pl';\ndie \"FAIL add\\n\" unless add(2, 3) == 5;\nprint \"OK\\n\";\n" }];
+  let r = sh(f, P.strict); ok(r.ok, "Perl strict: a clean program passes (perl -wc, then the tests)", r.err);
+  r = sh([{ path: "main.pl", text: "use strict; use warnings;\nsub add { return $undeclared + 1; }\n1;\n" }, f[1]], P.strict);
+  ok(!r.ok && /main\.pl/.test(r.err), "Perl strict: an undeclared variable under strict is an error at its file", r.err);
+  ok(/Devel::Cover/.test(E.coverage("perl", sh(f, P.cov), f).blocked || ""), "Perl coverage is BLOCKED with its reason");
+}
+if (has("php")) {
+  const P = E.plan("php"), f = [{ path: "main.php", text: "<?php\ndeclare(strict_types=1);\nfunction add(int $a, int $b): int { return $a + $b; }\n" },
+    { path: "test.php", text: "<?php\nrequire __DIR__ . '/main.php';\nif (add(2, 3) !== 5) { fwrite(STDERR, \"FAIL add\\n\"); exit(1); }\necho \"OK\\n\";\n" }];
+  let r = sh(f, P.strict); ok(r.ok, "PHP strict: a clean program passes (php -l, then the tests with every notice as an error)", r.err + r.out);
+  r = sh([{ path: "main.php", text: "<?php\nfunction add($a, $b) { return $a + $b + $missing; }\n" }, f[1]], P.strict);
+  ok(!r.ok && /main\.php:\d+: .*missing/i.test(r.err), "PHP strict: an undefined variable (a warning) is an error, named at its line", r.err);
+  r = sh([{ path: "main.php", text: "<?php\nfunction add($a, $b) { return $a + ; }\n" }, f[1]], P.strict);
+  ok(!r.ok, "PHP strict: php -l refuses a syntax error");
+}
 if (has("go")) {
   const P = E.plan("go"), g = [{ path: "go.mod", text: "module app\n\ngo 1.21\n" }, { path: "main.go", text: "package main\n\nimport \"fmt\"\n\nfunc Add(a, b int) int {\n\treturn a + b\n}\n\nfunc Abs(x int) int {\n\tif x < 0 {\n\t\treturn -x\n\t}\n\treturn x\n}\n\nfunc main() {\n\tfmt.Println(Add(1, 2))\n}\n" },
     { path: "main_test.go", text: "package main\n\nimport \"testing\"\n\nfunc TestAdd(t *testing.T) {\n\tif Add(2, 3) != 5 || Abs(4) != 4 {\n\t\tt.Fatal(\"x\")\n\t}\n}\n" }];
@@ -148,7 +165,7 @@ if (has("cargo")) {
   const sbl = (SB.match(/var LANGS = \[([^\]]*)\]/) || [])[1] || "";
   ok(live.every(l => CGL.indexOf(l) >= 0 && E.plan(l) && E.plan(l).strict && E.plan(l).cov && (l === "web" || sbl.indexOf('"' + l + '"') >= 0)), "contract: every full/partial language has its layout, Sandbox entry, strict and coverage commands (" + live.length + ")", live.filter(l => !(CGL.indexOf(l) >= 0 && E.plan(l))).join());
   ok(live.every(l => K[l].status === "full" ? !!K[l].cov : !!K[l].missing), "contract: a full language has coverage; a partial one names what it lacks");
-  ok(planned.length === 13 && planned.every(l => K[l].pkg && CGL.indexOf(l) < 0), "contract: 13 planned languages name their Termux package and are not offered half-wired");
+  ok(planned.length === 11 && planned.every(l => K[l].pkg && CGL.indexOf(l) < 0), "contract: 11 planned languages name their Termux package and are not offered half-wired");
 }
 
 /* ---------------- part 2: the engine end to end ---------------- */

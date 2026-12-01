@@ -65,6 +65,6 @@ knowledge-tree finding (the "labs-tree" learner). Its localStorage copies are on
 ## Not yet in 3.0.20
 
 Built in 3.0.20 besides the above: mutation testing, draft ranking (tests, static checks, spec examples, agreement last), the
-repository map, Java and Kotlin, and the Language Capability Contract (13 more languages listed as planned with their Termux
+repository map, Java and Kotlin, and Perl and PHP, the Language Capability Contract (11 more languages listed as planned with their Termux
 packages). Not built yet: the separate Labs screen, Core ModelGate as the dispatcher of every model call (callers still pick
-the port, from the one shared role map), and the 13 planned language packs.
+the port, from the one shared role map), and the 11 planned language packs.
