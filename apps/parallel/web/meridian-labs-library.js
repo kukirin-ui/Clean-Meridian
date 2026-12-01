@@ -42,7 +42,7 @@
       + '<dl class="lbx-facts"><dt>Source</dt><dd class="lbx-mono">' + E(x.url) + '</dd><dt>Maintainer</dt><dd>' + E(x.who) + '</dd><dt>Branch</dt><dd class="lbx-mono">' + E(x.branch) + '</dd>'
       + '<dt>License</dt><dd>' + E(x.lic) + '</dd><dt>Fits</dt><dd>' + E(x.fits) + '</dd><dt>Looked at</dt><dd>' + (x.seen ? E(x.seen) : '<i class="lbx-un">not checked in this build: read its LICENSE first</i>') + '</dd>'
       + '<dt>Integrity</dt><dd class="lbx-mono">' + (g ? E(g.commit + " · fetched " + new Date(g.at).toLocaleDateString()) : '<i class="lbx-un">not fetched</i>') + '</dd></dl>'
-      + '<div class="lbx-row">' + (x.git ? '<button type="button" class="ghost" data-lbl="fetch" data-id="' + E(x.id) + '"' + (busy ? " disabled" : "") + '>Fetch into the sandbox</button>' : '') + '<button type="button" class="ghost" data-lbl="open" data-url="' + E(x.url) + '">Open the page</button>'
+      + '<div class="lbx-row">' + (x.git ? '<button type="button" class="ghost" data-lbl="fetch" data-id="' + E(x.id) + '"' + (busy ? " disabled" : "") + '>Fetch into the sandbox</button>' : '') + '<button type="button" class="ghost" data-lbl="test" data-id="' + E(x.id) + '">Test this source</button>' + '<button type="button" class="ghost" data-lbl="open" data-url="' + E(x.url) + '">Open the page</button>'
       + (x.own ? '<button type="button" class="ghost" data-lbl="del" data-id="' + E(x.id) + '">Remove</button>' : '') + '</div></div>';
   }
   function html() {
@@ -73,6 +73,7 @@
     var b = ev.target.closest && ev.target.closest("[data-lbl]"); if (!b || !b.closest("#lbllib")) return;
     var a = b.getAttribute("data-lbl"), id = b.getAttribute("data-id");
     if (a === "fetch") fetch(id);
+    else if (a === "test") { if (W.MeridianLabsEngine) W.MeridianLabsEngine.discover("lib:" + id); try { goNav({ view: "labs", more: "test", openCmd: "" }); } catch (e) { } }
     else if (a === "open") { try { if (W.MeridianPhone && MeridianPhone.open) MeridianPhone.open(b.getAttribute("data-url")); else W.open(b.getAttribute("data-url"), "_blank"); } catch (e) { } }
     else if (a === "del") { L.own = L.own.filter(function (x) { return x.id !== id; }); save(); paint(); }
     else if (a === "add") {
@@ -82,5 +83,7 @@
       save(); paint();
     }
   });
-  W.MeridianLabsLibrary = { html: html };
+  /* for the test engine: every source, filled for this phone, with what was fetched (commit, time) */
+  function sources() { return BASE.concat(L.own).map(function (x) { var o = fill(x); o.got = L.got[x.id] || null; o.git = !!x.git; return o; }); }
+  W.MeridianLabsLibrary = { html: html, sources: sources };
 })(window);
