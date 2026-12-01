@@ -171,6 +171,26 @@
         cov: anchors + "echo \"MERIDIAN-COV-BLOCKED no coverage reader for Ruby here yet\"\n"
       };
     },
+    /* 3.0.20 the JVM: javac -Xlint:all -Werror / kotlinc -Werror on the program (never on the locked tests), then the tests;
+       no coverage reader in the Sandbox (JaCoCo is not part of it), said as BLOCKED */
+    java: function () {
+      var P = "$(ls *.java | grep -v -e '^Test' | tr '\\n' ' ')";
+      var anchors = "rm -rf out && javac -d out *.java || exit 1\njava -cp out TestMain || exit 1\n[ ! -f TestEdge.java ] || java -cp out TestEdge || exit 1\n";
+      return {
+        edge: "TestEdge.java", isTest: /(^|\/)Test\w*\.java$/, anchors: anchors,
+        strict: "echo \"MERIDIAN-TOOLS: javac -Xlint:all -Werror\"\nrm -rf sout && javac -Xlint:all -Werror -d sout " + P + " || exit 1\n" + anchors, strictLabel: "javac -Xlint:all -Werror on the program, then the tests",
+        cov: anchors + "echo \"MERIDIAN-COV-BLOCKED no coverage reader for Java in the Sandbox (JaCoCo is not part of it)\"\n"
+      };
+    },
+    kotlin: function () {
+      var P = "$(ls *.kt | grep -v -e '^Test' | tr '\\n' ' ')";
+      var anchors = "kotlinc *.kt -include-runtime -d app.jar 2>&1 || exit 1\njava -cp app.jar TestMainKt || exit 1\n[ ! -f TestEdge.kt ] || java -cp app.jar TestEdgeKt || exit 1\n";
+      return {
+        edge: "TestEdge.kt", isTest: /(^|\/)Test\w*\.kt$/, anchors: anchors,
+        strict: "echo \"MERIDIAN-TOOLS: kotlinc -Werror\"\nkotlinc -Werror " + P + " -d sout.jar 2>&1 || exit 1\n" + anchors, strictLabel: "kotlinc -Werror on the program, then the tests",
+        cov: anchors + "echo \"MERIDIAN-COV-BLOCKED no coverage reader for Kotlin in the Sandbox\"\n"
+      };
+    },
     bash: function () {
       var P = progOf("sh", ["test.sh", "test_edge.sh"]);
       var anchors = "bash test.sh || exit 1\n[ ! -f test_edge.sh ] || bash test_edge.sh || exit 1\n";
@@ -478,6 +498,29 @@
     return { nodes: N, edges: E, rank: rank, text: text.trim() };
   }
 
+  /* ---------- 3.0.20 the Language Capability Contract: what each language really has here, checked by tests/codeenginetest.js ----------
+     status: full (layout, strict, edge, coverage, mutation, repo map, the Fixer's templates), partial (runs and is checked;
+     what is missing is named), planned (the Termux package exists, verified in termux-packages; not wired yet) */
+  var CONTRACT = {
+    python: { pkg: "python", status: "full", lint: "py_compile + ruff/pyflakes", cov: "trace (stdlib)", templates: true },
+    javascript: { pkg: "nodejs", status: "full", lint: "node --check", cov: "V8", templates: true },
+    web: { pkg: "nodejs", status: "full", lint: "node --check + page check", cov: "V8 (DOM wiring left out)", templates: true },
+    typescript: { pkg: "nodejs + typescript (npm)", status: "full", lint: "tsc --strict", cov: "V8 on out/", templates: true },
+    c: { pkg: "clang", status: "full", lint: "-Wall -Wextra -Werror, UBSan/ASan", cov: "gcov/llvm-cov", fuzz: "libFuzzer", templates: true },
+    cpp: { pkg: "clang", status: "full", lint: "-Wall -Wextra -Werror, UBSan/ASan", cov: "gcov/llvm-cov", fuzz: "libFuzzer", templates: true },
+    go: { pkg: "golang", status: "full", lint: "go vet", cov: "cover profile", templates: true },
+    rust: { pkg: "rust", status: "partial", lint: "clippy / -D warnings", cov: "", missing: "coverage (no cargo-llvm-cov in the Sandbox)", templates: true },
+    ruby: { pkg: "ruby", status: "partial", lint: "ruby -wc", cov: "", missing: "coverage", templates: true },
+    lua: { pkg: "lua54", status: "partial", lint: "luac -p", cov: "", missing: "coverage", templates: true },
+    bash: { pkg: "bash", status: "partial", lint: "bash -n + shellcheck", cov: "", missing: "coverage", templates: true },
+    java: { pkg: "openjdk-21", status: "partial", lint: "javac -Xlint:all -Werror", cov: "", missing: "coverage (no JaCoCo), the Fixer's templates", templates: false },
+    kotlin: { pkg: "openjdk-21 kotlin", status: "partial", lint: "kotlinc -Werror", cov: "", missing: "coverage, the Fixer's templates", templates: false },
+    scala: { pkg: "scala", status: "planned" }, groovy: { pkg: "groovy", status: "planned" }, csharp: { pkg: "dotnet8.0 / dotnet9.0", status: "planned" },
+    swift: { pkg: "swift", status: "planned" }, zig: { pkg: "zig", status: "planned" }, nim: { pkg: "nim", status: "planned" }, dart: { pkg: "dart", status: "planned" },
+    php: { pkg: "php", status: "planned" }, perl: { pkg: "perl", status: "planned" }, haskell: { pkg: "ghc", status: "planned" },
+    elixir: { pkg: "elixir", status: "planned" }, erlang: { pkg: "erlang", status: "planned" }, crystal: { pkg: "crystal", status: "planned" }
+  };
+
   W_set();
   function W_set() {
     window.MeridianCodeEngine = {
@@ -490,7 +533,7 @@
         p.helpers = (p.covFiles || []).map(function (n) { return { path: n, text: HELPERS[n] }; });
         return p;
       },
-      repoMap: repoMap, MUT_MIN: MUT_MIN, MUT_FLOOR: MUT_FLOOR, MUT_VALID: MUT_VALID, MUT_MAX: MUT_MAX, mutate: mutate, mutationScore: mutationScore,
+      contract: function () { return JSON.parse(JSON.stringify(CONTRACT)); }, repoMap: repoMap, MUT_MIN: MUT_MIN, MUT_FLOOR: MUT_FLOOR, MUT_VALID: MUT_VALID, MUT_MAX: MUT_MAX, mutate: mutate, mutationScore: mutationScore,
       coverage: coverage, tools: tools, fuzzState: fuzzState, missedText: missedText, checks: checks, helper: function (n) { return HELPERS[n] || ""; }
     };
   }

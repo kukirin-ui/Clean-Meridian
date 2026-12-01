@@ -59,6 +59,11 @@
        its script and style and that every element id app.js reaches for is in the page. */
     web: { ext: "js", main: "app.js", test: "test.js", isTest: /(^|\/)test\.js$/, build: "", sandbox: "javascript", cmd: "node test.js && node check_page.js",
       rule: "A web app with a real screen. index.html (the page: semantic HTML, a <meta name=\"viewport\">, <link rel=\"stylesheet\" href=\"style.css\">, <script src=\"app.js\"></script> at the end of body), style.css (a modern responsive design: CSS variables, flex or grid, dark and light via prefers-color-scheme, works at 360 px wide), app.js (plain JavaScript, no libraries, no network: the logic as pure functions, the page wiring inside if (typeof document !== \"undefined\") { ... }, and at the end if (typeof module !== \"undefined\") module.exports = { ...the pure functions }). Data the app keeps goes to localStorage. test.js uses require('assert') on the exported functions and prints OK at the end. Every element app.js finds by id (getElementById) must be in index.html with that id." },
+    /* 3.0.20 the JVM: plain classes, no build tool and no test framework to download (the Sandbox has no network) */
+    java: { ext: "java", main: "Main.java", test: "TestMain.java", isTest: /(^|\/)Test\w*\.java$/, build: "javac -d out *.java", cmd: "java -cp out TestMain",
+      rule: "Main.java holds public class Main with the program's static methods and public static void main(String[] args). Other classes go in their own files. TestMain.java holds public class TestMain whose main() calls the program and checks each result with if (...) { System.err.println(\"FAIL ...\"); System.exit(1); }; it prints OK at the end. No packages (default package), no libraries." },
+    kotlin: { ext: "kt", main: "Main.kt", test: "TestMain.kt", isTest: /(^|\/)Test\w*\.kt$/, build: "kotlinc *.kt -include-runtime -d app.jar 2>&1", cmd: "java -cp app.jar TestMainKt",
+      rule: "Main.kt holds the program's top-level functions and fun main(). TestMain.kt holds fun main() (it compiles to TestMainKt) that calls the program and checks each result with check(...) or if (...) { System.err.println(\"FAIL ...\"); kotlin.system.exitProcess(1) }; it prints OK at the end. No package line, no libraries." },
     bash: { ext: "sh", main: "main.sh", test: "test.sh", isTest: /(^|\/)test\.sh$/, build: "", cmd: "bash test.sh",
       rule: "main.sh defines functions and runs main only when [[ \"${BASH_SOURCE[0]}\" == \"$0\" ]]. test.sh sources main.sh, checks results and exits 1 on a failed check; it prints OK at the end." }
   };
@@ -80,7 +85,7 @@
       "if (missing.length) fail('app.js uses ids that index.html does not have: ' + missing.join(', '));",
       "console.log('PAGE OK: ' + ids.size + ' ids, ' + used.length + ' used by app.js');"].join("\n") + "\n" }]
   };
-  function timeoutFor(lang) { return /^(rust|go|cpp|typescript)$/.test(lang) ? 300 : 120; }
+  function timeoutFor(lang) { return /^(rust|go|cpp|typescript|java|kotlin)$/.test(lang) ? 300 : 120; }
 
   /* ---------- premium: the gates from the contract when Core's switch is off ---------- */
   function premium() { try { return W.MeridianPremium ? W.MeridianPremium.on() : true; } catch (e) { return true; } }

@@ -30,17 +30,17 @@
 (function (W) {
   "use strict";
 
-  var VERSION = 1;
+  var VERSION = 2;   /* 3.0.20: run.sh probes Java and Kotlin too */
   var LIMIT = 4;                 /* sessions at once (2.6.13: 4, so templates, the debugger and model wakes do not queue); without Core the runner itself allows only 1 */
   var CHUNK = 60000;             /* characters of base64 per upload job, well under the runner's 100 000 */
   var OUT_CAP = 22000;           /* stdout bytes kept: base64 of it plus stderr must stay under Core's 40 000 */
   var ERR_CAP = 2400;            /* stderr bytes kept (head and tail) */
   var BUSY_WAIT_MS = 180000;     /* how long to wait for Parallel's one runner when another job holds it */
-  var LANGS = ["python", "c", "cpp", "javascript", "typescript", "bash", "go", "rust", "lua", "ruby"];
+  var LANGS = ["python", "c", "cpp", "javascript", "typescript", "bash", "go", "rust", "lua", "ruby", "java", "kotlin"];
 
   /* Build time grows with size; a 5000-line C++ or Rust file takes minutes on a phone. [base seconds, per 1000 lines] */
-  var BUILD_T = { c: [30, 12], cpp: [60, 30], rust: [90, 45], go: [45, 15], typescript: [45, 15] };
-  var BUILD_MEM = { cpp: 1536, rust: 1536, go: 1024, typescript: 1024, c: 768 };
+  var BUILD_T = { c: [30, 12], cpp: [60, 30], rust: [90, 45], go: [45, 15], typescript: [45, 15], java: [60, 20], kotlin: [180, 60] };
+  var BUILD_MEM = { cpp: 1536, rust: 1536, go: 1024, typescript: 1024, c: 768, java: 1024, kotlin: 2048 };
 
   /* ---------- run.sh: installed into ~/.meridian/sandbox/run.sh. Line 2 carries the version the JS checks. ---------- */
   var RUN_SH = [
@@ -78,6 +78,8 @@
     "  line rust \"$(pick rustc)\" --version",
     "  line lua \"$(pick lua5.4 lua lua5.3 luajit)\" -v",
     "  line ruby \"$(pick ruby)\" --version",
+    "  line java \"$(pick javac)\" -version",
+    "  line kotlin \"$(pick kotlinc)\" -version",
     "  have timeout && echo 'T timeout timeout' || echo 'T timeout -'",
     "  echo \"__MSB${KEY}_END__\"",
     "  exit 0",
