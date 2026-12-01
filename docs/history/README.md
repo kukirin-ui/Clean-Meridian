@@ -11,6 +11,7 @@ Lines: [3.0](#line-3-0) · [2.6](#line-2-6) · [2.5](#line-2-5)
 
 | Version | Date | Kind | Highlights |
 |---|---|---|---|
+| [3.0.18](v3018.md) | 1 December 2026 | Prepared, not published yet | Labs tests the phone. |
 | [3.0.17](v3017.md) | 1 December 2026 | Prepared, not published yet | Motion On, smooth again. |
 | [3.0.16](v3016.md) | 1 December 2026 | Prepared, not published yet | No more render bleed. |
 | [3.0.15](v3015.md) | 30 November 2026 | Prepared, not published yet | Core guards what it knows. |
