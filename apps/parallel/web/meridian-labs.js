@@ -78,6 +78,7 @@
   /* ---------------- tabs ---------------- */
   var TABS = [
     ["test", "Test", "Labs' test engine: it discovers every test that fits the target (this phone, your material or a fetched source), runs them, follows failures with more tests and keeps the evidence. The Android Auto feed repeats it and marks regressions.", ["Discover", "Run", "Follow failures", "Report"]],
+    ["build", "Build", "Android parts, made and repaired the Fixer's way: practice cases with 1 to 3 faults at four levels (HAL stacks, kernel drivers, device trees, init, SELinux, VINTF, Android.bp, Kconfig), components you describe, your own files, and the whole phone mapped layer by layer.", ["Write", "Check", "Repair", "Verify and build"]],
     ["repro", "Reproduce", "Turn a failure into a package that runs again: its files, its exact commands, what came out and this environment. Then make it smaller and prove the fix.", ["Capture", "Replay", "Smallest case", "Prove the fix"]],
     ["engine", "Engineer", "The Android Engineering Engine: cases about Android parts (HALs, services, kernel interfaces) worked in its own sessions, checked before anything is approved.", ["Pick a case", "Check environment", "Run", "Score and approve"]],
     ["material", "Material", "Bring your own kernel source, vendor files, system images, repositories, configs and patches into the sandbox. The original is only read; the Lab works on the copy.", ["Point to it", "Check size", "Copy in", "Inspect, test, replace"]],
@@ -100,6 +101,7 @@
   }
   function body(c) {
     if (c === "test") return W.MeridianLabsEngine ? W.MeridianLabsEngine.html() : miss("Labs' test engine (meridian-labs-engine.js)");
+    if (c === "build") return W.MeridianAndroidGen ? W.MeridianAndroidGen.html() : miss("Labs' Android generator (meridian-android-gen.js)");
     if (c === "repro") return W.ParallelLab ? W.ParallelLab.reproHtml() : miss("Repro Lab (meridian-lab.js)");
     if (c === "engine") return '<div id="aelab"></div>';
     if (c === "material") return materialHtml();
@@ -277,5 +279,8 @@
   W.MeridianLabs = { html: html, tab: cur, fixer: fixer, target: function () { return { env: S.env, sandbox: "~/.meridian/labs/" + sid(), component: active() }; }, readEnv: readEnv,
     /* for the test engine: the material in this session (kind folder and name as copied) and the settings */
     items: function () { return S.items.filter(function (x) { return x.at && x.name && x.kind && (!x.sid || x.sid === sid()); }).map(function (x) { return { id: x.id, kind: x.kind, kindName: KIND[x.kind] || x.kind, name: x.name, sha: x.sha || "" }; }); },
-    settings: function () { return { cap: set("cap"), secs: set("secs"), lines: set("lines") }; } };
+    settings: function () { return { cap: set("cap"), secs: set("secs"), lines: set("lines") }; },
+    /* something Labs made in the sandbox (import/<kind>/<name>) becomes material like anything copied in */
+    adopt: function (o) { if (!o || !KIND[o.kind] || !/^[\w.-]+$/.test(o.name || "")) return null; var x = S.items.filter(function (i) { return i.kind === o.kind && i.name === o.name && i.sid === sid(); })[0];
+      if (!x) { x = { id: "m" + Date.now().toString(36), sid: sid(), kind: o.kind, name: o.name }; S.items.push(x); } x.src = "made by Labs"; x.files = o.files || 0; x.at = Date.now(); save(); return x.id; } };
 })(window);
