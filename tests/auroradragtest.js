@@ -4,8 +4,8 @@
    and after she opens again (Core data "aurora/pos", for every app); nothing in or under it is pressed by a drag, a tap still
    presses, focuses, closes; an up or down swipe on long words scrolls them. Your place is final (not moved for the orb, the
    deck's sheet or the tour); only her own place steps aside. A double tap on the header puts her back. Her card is never more
-   than 40% of the screen; while it shows she lifts the orb above it (translate only, smooth, at once with Motion off) and it
-   goes back when she folds or closes; the orb keeps its own drag and kept place. Her 3 s close waits while you hold her.
+   than 40% of the screen. 3.0.17: the orb and her button live in the dock (one drawer on the right edge): they never move, are
+   never lifted and cannot be dragged; with the dock open her card sits above it. Her 3 s close waits while you hold her.
    node tests/auroradragtest.js */
 const path = require("path"), fs = require("fs"), os = require("os");
 const { chromium } = require("playwright");
@@ -23,12 +23,12 @@ async function app(b, db, o) {
   o = o || {};
   const p = await b.newPage({ viewport: o.size || { width: 360, height: 740 }, hasTouch: !!o.touch });
   const errs = []; p.on("pageerror", e => errs.push(e.message)); p.errs = errs;
-  await p.addInitScript(([db, name, motion]) => {
+  await p.addInitScript(([db, name, motion, dock]) => {
     window.MERIDIAN_APP = name; window.__db = db; window.__taps = 0; window.__covers = [];
     window.MeridianData = { available: () => "1", get: (n, k) => __db[n + "/" + k] || "", put: (n, k, v) => { __db[n + "/" + k] = v; return "ok"; }, list: () => "{}", watch: () => "ok" };
-    localStorage.setItem("m-prefs", JSON.stringify({ motion: motion }));
+    localStorage.setItem("m-prefs", JSON.stringify({ motion: motion })); localStorage.setItem("m-dock", dock);
     document.addEventListener("meridian-deck-cover", e => __covers.push(e.detail.on));
-  }, [db, o.name || "chat", o.motion || "off"]);
+  }, [db, o.name || "chat", o.motion || "off", o.dock || "open"]);
   await p.goto("file://" + FILE);
   await p.evaluate(() => document.getElementById("under").addEventListener("click", () => __taps++));
   await p.addScriptTag({ path: path.join(ROOT, "shared/web/meridian-deck.js") }); await p.waitForTimeout(300);
@@ -59,11 +59,12 @@ const onScreen = c => c.l >= 7.5 && c.t >= 7.5 && c.r <= c.vw - 7.5 && c.b <= c.
   let p = await app(b, db);
   const c0 = await card(p), o0 = await orb(p);
   ok(c0.on && c0.x === "" && c0.y === "", "she opens in her own place (nothing moved yet)", JSON.stringify(c0));
-  ok(Math.abs(c0.b - (c0.vh - 84)) <= 1 && c0.r <= o0.l - 8, "her place: at the bottom, left of the orb", JSON.stringify([c0, o0]));
-  ok(o0.b <= c0.t - 11 && Math.abs(o0.l - (c0.vw - 14 - 54)) <= 1 && o0.bottom === "96px" && o0.lift !== "", "the orb was level with her card: it is lifted above it (its own place, bottom 96px, untouched)", JSON.stringify([c0, o0]));
+  const dk0 = await ev(p, 'return R(document.getElementById("m-dock"));');
+  ok(c0.b <= dk0.t - 8 && c0.r <= c0.vw - 11 && !meets(c0, o0, 6), "her place: at the bottom right, above the open dock (the orb stays free)", JSON.stringify([c0, o0, dk0]));
+  ok(await p.evaluate(() => !!document.querySelector("#m-dock #mdk-orb") && !!document.querySelector("#m-dock #mau-btn")) && o0.lift === "" && o0.bottom === "", "the orb and her button are in the dock: no place of their own, nothing lifted", JSON.stringify(o0));
   const btn = await p.evaluate(() => { const r = document.getElementById("mau-btn").getBoundingClientRect(); return { t: r.top, b: r.bottom }; });
   ok(btn.b <= o0.t, "her button goes up with the orb", JSON.stringify([btn, o0]));
-  ok(o0.still && !/translate/.test(o0.tr), "Motion off: the orb is lifted at once (no transition on it)", JSON.stringify(o0));
+  ok(Math.abs(o0.r - c0.vw) <= 14, "the dock is on the right edge", JSON.stringify(o0));
 
   /* never more than 40% of the screen: her words scroll inside, the header stays */
   await p.evaluate(() => MeridianAurora.say(Array.from({ length: 60 }, (_, i) => "Line " + i + " of a long answer.").join("\n"), [{ t: "Okay", run: function () { } }]));
@@ -81,7 +82,7 @@ const onScreen = c => c.l >= 7.5 && c.t >= 7.5 && c.r <= c.vw - 7.5 && c.b <= c.
   ok(Math.abs((c1.inTop - c1.cardTop) - (cs.inTop - cs.cardTop)) < 1, "card and input strip move together");
   ok(c1.bottom === cs.bottom && /px$/.test(c1.x) && /px$/.test(c1.y), "moved by transform only: her bottom is not touched", JSON.stringify(c1));
   ok(c1.on && await p.evaluate(() => __taps === 0 && !document.getElementById("mau-btn").classList.contains("wait")), "the drag tapped nothing under it, and she did not fold", await p.evaluate(() => __taps));
-  ok(o1.lift === "" && Math.abs(o1.t - o1.home) < 1, "her card no longer level with the orb: the orb is back in its own place", JSON.stringify(o1));
+  ok(o1.lift === "" && Math.abs(o1.t - o0.t) < 1 && Math.abs(o1.l - o0.l) < 1, "her card moved: the orb did not move", JSON.stringify([o0, o1]));
   const saved = JSON.parse(db["aurora/pos"] = await p.evaluate(() => __db["aurora/pos"]) || "null");
   ok(saved && Math.abs(saved.x * c1.vw - (c1.l + c1.r) / 2) < 2 && Math.abs(saved.y * c1.vh - (c1.t + c1.b) / 2) < 2, "her place is kept in Core data aurora/pos (her centre, as a share of the screen)", JSON.stringify(saved));
 
@@ -108,15 +109,15 @@ const onScreen = c => c.l >= 7.5 && c.t >= 7.5 && c.r <= c.vw - 7.5 && c.b <= c.
   ok(c5.x === "0px" && c5.y === "0px" && Math.abs(c5.t - c0.t) <= 1 && await p.evaluate(() => __db["aurora/pos"] === ""), "a double tap on the header puts her back in her place, for every app", JSON.stringify(c5));
   ok(await p.evaluate(() => __taps === 0), "taps on the header tap nothing under it");
 
-  /* put on the orb's own place: she stays where you put her and the orb goes above her */
-  const oh = await orb(p), home = { l: oh.l, r: oh.r, t: oh.home, b: oh.home + oh.h }, c6 = await card(p);
-  await dragBy(p, (home.l + home.r) / 2 - (c6.l + c6.r) / 2, (home.t + home.b) / 2 - (c6.t + c6.b) / 2);
+  /* put over the dock: she stays where you put her; the orb stays where it is (your place is final, the dock is fixed) */
+  const oh = await orb(p), c6 = await card(p);
+  await dragBy(p, (oh.l + oh.r) / 2 - (c6.l + c6.r) / 2, (oh.t + oh.b) / 2 - (c6.t + c6.b) / 2);
   const over = await card(p), ov = await orb(p);
-  ok(meets(over, home), "(her card is now on the orb's own place)", JSON.stringify([home, over]));
-  ok(!meets(over, ov, 6) && ov.b <= over.t - 11, "the orb goes above her card: it never covers the orb", JSON.stringify([over, ov]));
+  ok(meets(over, oh), "(her card is now over the dock)", JSON.stringify([oh, over]));
+  ok(Math.abs(ov.t - oh.t) < 1 && Math.abs(ov.l - oh.l) < 1 && ov.lift === "", "the orb does not move for her card", JSON.stringify([oh, ov]));
   await p.evaluate(() => MeridianAurora.tour()); await p.waitForTimeout(400);
   const c7 = await card(p), o7 = await orb(p), ring = await p.evaluate(() => !!document.getElementById("mau-ring"));
-  ok(ring && !meets(c7, o7, 6) && onScreen(c7), "the tour rings the orb: it stays free to tap", JSON.stringify([ring, o7, c7]));
+  ok(ring && onScreen(c7) && Math.abs(o7.t - oh.t) < 1, "the tour rings the orb; it stays in the dock", JSON.stringify([ring, o7, c7]));
   ok(Math.abs((c7.t + c7.b) / 2 - (over.t + over.b) / 2) <= 2 && Math.abs(c7.l - over.l) <= 1, "and she stays where you put her", JSON.stringify([over, c7]));
   /* the deck opens (the step the tour asked for): a real sheet; your place holds (it is yours, not moved for the sheet) */
   await p.evaluate(() => MeridianDeck.open()); await p.waitForTimeout(1200);
@@ -126,7 +127,7 @@ const onScreen = c => c.l >= 7.5 && c.t >= 7.5 && c.r <= c.vw - 7.5 && c.b <= c.
   const ht = await head(p); await p.mouse.move(ht.x, ht.y); await p.mouse.down(); for (let i = 1; i <= 6; i++) await p.mouse.move(ht.x - 4 * i, ht.y + 5 * i);
   const mid = await card(p); await p.mouse.up(); await p.waitForTimeout(150);
   const c9 = await card(p), s9 = await ev(p, 'const s = document.querySelector(".mdk-veil .mdk-sheet"); return s && R(s);');
-  ok(Math.abs(mid.t - (c8.t + 30)) <= 1 && Math.abs(mid.l - (c8.l - 24)) <= 1 && !!s9, "over the deck too she is moved (the deck stays open)", JSON.stringify([c8, mid]));
+  ok(Math.abs(mid.t - (c8.t + 30)) <= 1 && Math.abs(mid.l - Math.max(8, c8.l - 24)) <= 1 && !!s9, "over the deck too she is moved (the deck stays open)", JSON.stringify([c8, mid]));
   ok(Math.abs(c9.t - mid.t) <= 1 && Math.abs(c9.l - mid.l) <= 1, "let go over the sheet: she stays exactly there (no snap)", JSON.stringify([mid, c9, s9]));
   await p.evaluate(() => MeridianDeck.close()); await p.waitForTimeout(300);
   ok(await p.evaluate(() => __covers[__covers.length - 1] === false), "the deck closed: the page is told (meridian-deck-cover off)");
@@ -135,7 +136,7 @@ const onScreen = c => c.l >= 7.5 && c.t >= 7.5 && c.r <= c.vw - 7.5 && c.b <= c.
 
   /* free: grabbed anywhere (its frame, its words, a reply button, the field), by mouse and by finger, she goes to every corner
      and the middle and stays there, after letting go and after she opens again; a tap still presses, focuses, closes */
-  p = await app(b, { "aurora/state": JSON.stringify({ met: 1, done: {}, shown: {}, told: {} }) }, { touch: true, open: false });
+  p = await app(b, { "aurora/state": JSON.stringify({ met: 1, done: {}, shown: {}, told: {} }) }, { touch: true, open: false, dock: "shut" });
   const TEXT = "Free to move.", sayIt = () => p.evaluate(t => { window.__chip = window.__chip || 0; MeridianAurora.say(t, [{ t: "Count", run: function () { __chip++; } }]); }, TEXT);
   await sayIt(); await p.waitForTimeout(200);
   const spots = {
@@ -209,7 +210,7 @@ const onScreen = c => c.l >= 7.5 && c.t >= 7.5 && c.r <= c.vw - 7.5 && c.b <= c.
   await p.close();
 
   /* the tour rings a control of the page under her own place: she steps off it (only her own place: nothing put by you) */
-  p = await app(b, { "aurora/state": JSON.stringify({ met: 1, done: {}, shown: { "app.chat": 1 }, told: {} }) });
+  p = await app(b, { "aurora/state": JSON.stringify({ met: 1, done: {}, shown: { "app.chat": 1 }, told: {} }) }, { dock: "shut" });
   const tw = await ev(p, 'return R(document.getElementById("tw"));'), cb = await card(p);
   ok(meets(cb, tw), "(her own place is over the page's Tweaks tab)", JSON.stringify([cb, tw]));
   await p.evaluate(() => MeridianAurora.tour()); await p.waitForTimeout(400);
@@ -217,55 +218,41 @@ const onScreen = c => c.l >= 7.5 && c.t >= 7.5 && c.r <= c.vw - 7.5 && c.b <= c.
   ok(await p.evaluate(() => !!document.getElementById("mau-ring")) && !meets(ct, tw, 6) && !meets(ct, ot, 6) && onScreen(ct), "the tour rings Tweaks: she steps off it (and off the orb)", JSON.stringify([ct, tw, ot]));
   await p.close();
 
-  /* the orb keeps its own drag and kept place, also while it is lifted; Motion on: it moves smoothly, by translate only */
+  /* 3.0.17: the dock. Motion on: the orb never moves while she speaks or closes; a drag on it moves nothing and opens nothing;
+     a tap opens the deck; the tab closes and opens the drawer, kept for the family */
   p = await app(b, { "aurora/state": JSON.stringify({ met: 1, done: {}, shown: {}, told: {} }) }, { motion: "on", open: false, touch: true });
   const ob0 = await orb(p);
   const seq = await p.evaluate(async () => {
-    const o = document.getElementById("mdk-orb"), at = () => ({ t: o.getBoundingClientRect().top, op: getComputedStyle(o).opacity, vis: getComputedStyle(o).visibility, bottom: o.style.bottom });
+    const o = document.getElementById("mdk-orb"), at = () => o.getBoundingClientRect().top;
     MeridianAurora.say("Hello.", [{ t: "Okay", run: function () { } }]); const out = [at()];
     for (let i = 0; i < 5; i++) { await new Promise(r => setTimeout(r, 70)); out.push(at()); }
-    await new Promise(r => setTimeout(r, 400)); out.push(at()); return out;
+    MeridianAurora.close(); await new Promise(r => setTimeout(r, 450)); out.push(at()); return out;
   });
-  const ts = seq.map(s => s.t), end = ts[ts.length - 1];
-  ok(end < ob0.t - 100 && ts.some(t => t < ob0.t - 1 && t > end + 1), "Motion on: the orb glides up above her card (seen on the way)", JSON.stringify(ts));
-  ok(seq.every(s => s.op === "1" && s.vis === "visible" && s.bottom === "96px"), "and never blinks: always shown, its own place untouched (translate only)", JSON.stringify(seq));
-  ok(ts.every((t, i) => !i || t <= ts[i - 1] + 0.5), "smooth: it only goes up, no jump back", JSON.stringify(ts));
-  /* you take the lifted orb and move it: it stays where you let go, and that is kept */
-  const ol2 = await orb(p);
-  await swipe(p, (ol2.l + ol2.r) / 2, (ol2.t + ol2.b) / 2, 0, -120); await p.waitForTimeout(600);
-  const od = await orb(p), kept = await p.evaluate(() => JSON.parse(localStorage.getItem("meridian-deck") || "{}").orbBottom);
-  ok(Math.abs(od.t - (ol2.t - 120)) <= 2 && Math.abs(kept - (od.vh || 740) + od.b) <= 2, "the lifted orb, moved: it stays where you let it go and that place is kept", JSON.stringify([ol2, od, kept]));
-  ok(await p.evaluate(() => !document.querySelector(".mdk-veil")), "moving the orb opened nothing");
-  const before = await orb(p), cb2 = await card(p);
-  await dragBy(p, 0, (before.t + before.b) / 2 - (cb2.t + cb2.b) / 2); await p.waitForTimeout(600);
-  const cd = await card(p), od2 = await orb(p);
-  ok(!meets(cd, od2, 6) && od2.lift !== "" && od2.b <= cd.t - 11, "her card moved level with the orb's new place: the orb goes above it again", JSON.stringify([cd, od2, before]));
-  const back = await p.evaluate(async () => {
-    const o = document.getElementById("mdk-orb"); MeridianAurora.close(); const out = [o.getBoundingClientRect().top];
-    for (let i = 0; i < 4; i++) { await new Promise(r => setTimeout(r, 70)); out.push(o.getBoundingClientRect().top); }
-    await new Promise(r => setTimeout(r, 400)); out.push(o.getBoundingClientRect().top, o.offsetTop, o.style.getPropertyValue("--mdk-lift")); return out;
-  });
-  ok(back[7] === "" && Math.abs(back[5] - back[6]) < 1 && back[0] < back[6] - 100 && back.slice(1, 5).some(t => t > back[0] + 1 && t < back[6] - 1), "she closes: the orb glides back to its own place", JSON.stringify(back));
+  ok(seq.every(t => Math.abs(t - ob0.t) < 1), "Motion on: while she opens, speaks and closes the orb stays where it is", JSON.stringify([ob0.t, seq]));
+  await swipe(p, (ob0.l + ob0.r) / 2, (ob0.t + ob0.b) / 2, 0, -120); await p.waitForTimeout(500);
+  const od = await orb(p);
+  ok(Math.abs(od.t - ob0.t) < 1 && await p.evaluate(() => !document.querySelector(".mdk-veil") && !("orbBottom" in JSON.parse(localStorage.getItem("meridian-deck") || "{}"))), "a drag on the orb moves nothing and opens nothing", JSON.stringify([ob0, od]));
+  await p.touchscreen.tap((od.l + od.r) / 2, (od.t + od.b) / 2); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => !!document.querySelector(".mdk-veil")), "a tap on it opens the deck");
+  await p.evaluate(() => MeridianDeck.close()); await p.waitForTimeout(200);
+  await p.evaluate(() => document.querySelector("#m-dock .mdock-tab").click()); await p.waitForTimeout(450);
+  const shut = await ev(p, 'const d = document.getElementById("m-dock"), t = R(d.querySelector(".mdock-tab")); return { shut: d.classList.contains("shut"), tabVisible: t.l < innerWidth && t.r <= innerWidth + 0.5, orbOff: R(document.getElementById("mdk-orb")).l >= innerWidth - 1, kept: localStorage.getItem("m-dock") };');
+  ok(shut.shut && shut.tabVisible && shut.orbOff && shut.kept === "shut", "the tab closes the drawer: only the tab stays on the edge, and that is kept", JSON.stringify(shut));
+  await p.evaluate(() => document.querySelector("#m-dock .mdock-tab").click()); await p.waitForTimeout(450);
+  ok(Math.abs((await orb(p)).t - ob0.t) < 1 && await p.evaluate(() => localStorage.getItem("m-dock") === "open"), "and opens it again, the orb in the same place", JSON.stringify(await orb(p)));
   ok(!p.errs.length, "no page errors", p.errs.join(" | "));
   await p.close();
 
-  /* Motion off: she closes, the orb is back at once */
-  p = await app(b, { "aurora/state": JSON.stringify({ met: 1, done: {}, shown: {}, told: {} }) }, { touch: true });
-  const offBack = await p.evaluate(() => { const o = document.getElementById("mdk-orb"), up = o.getBoundingClientRect().top; MeridianAurora.close(); return [up, o.getBoundingClientRect().top, o.offsetTop]; });
-  ok(offBack[0] < offBack[2] - 100 && Math.abs(offBack[1] - offBack[2]) < 1, "Motion off: she closes, the orb is back in its place at once", JSON.stringify(offBack));
-  /* without her the orb is as before: a drag moves it and is kept, a tap opens the deck */
-  const of = await orb(p);
-  await swipe(p, (of.l + of.r) / 2, (of.t + of.b) / 2, 0, -100); await p.waitForTimeout(300);
-  const of2 = await orb(p), kept2 = await p.evaluate(() => JSON.parse(localStorage.getItem("meridian-deck") || "{}").orbBottom);
-  ok(of2.bottom === "196px" && kept2 === 196 && of2.lift === "" && Math.abs(of2.t - (of.t - 100)) < 1, "without her the orb's own drag and kept place are as before", JSON.stringify([of, of2, kept2]));
-  await p.touchscreen.tap((of2.l + of2.r) / 2, (of2.t + of2.b) / 2); await p.waitForTimeout(300);
-  ok(await p.evaluate(() => !!document.querySelector(".mdk-veil")), "and a tap on it opens the deck");
+  /* closed by default: a page with nothing kept starts with the drawer closed */
+  p = await b.newPage({ viewport: { width: 360, height: 740 } });
+  await p.goto("file://" + FILE); await p.addScriptTag({ path: path.join(ROOT, "shared/web/meridian-deck.js") }); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => { const d = document.getElementById("m-dock"); return !!d && d.classList.contains("shut"); }), "the drawer is closed until you open it");
   await p.close();
 
   /* one window: her words and her field are one frame (no seam between them), and a finger moves it from anywhere on it,
      the seam where the field meets her words too, also when the WebView takes the gesture for itself (it cancels the
      pointer then): the finger is followed by its touch events, every move cancelled, so the page never scrolls instead */
-  p = await app(b, { "aurora/state": JSON.stringify({ met: 1, done: {}, shown: {}, told: {} }) }, { touch: true });
+  p = await app(b, { "aurora/state": JSON.stringify({ met: 1, done: {}, shown: {}, told: {} }) }, { touch: true, dock: "shut" });
   const one = await p.evaluate(() => { const m = document.getElementById("mau"), c = m.querySelector(".mau-card").getBoundingClientRect(), i = m.querySelector(".mau-in").getBoundingClientRect(), cs = getComputedStyle(m);
     return { seam: i.top - c.bottom, frame: cs.borderTopStyle !== "none" && cs.backgroundImage !== "none", ta: cs.touchAction, x: c.left + 80, y: c.bottom }; });
   ok(Math.abs(one.seam) <= 1 && one.frame && one.ta === "none", "her words and her field are one window (one frame, no gap, touch-action none on all of it)", JSON.stringify(one));
@@ -283,10 +270,10 @@ const onScreen = c => c.l >= 7.5 && c.t >= 7.5 && c.r <= c.vw - 7.5 && c.b <= c.
   await p.close();
 
   /* her 3 s close: kept, and it waits while you hold her */
-  p = await app(b, Object.assign({}, db, { "aurora/pos": "" }));
+  p = await app(b, Object.assign({}, db, { "aurora/pos": "" }), { dock: "shut" });
   await p.evaluate(() => MeridianAurora.say("Done.")); await p.waitForTimeout(3300);
   ok(await p.evaluate(() => !document.getElementById("mau")), "a conversation that ended still closes 3 s after her last word");
-  ok(await p.evaluate(() => { const o = document.getElementById("mdk-orb"); return o.style.getPropertyValue("--mdk-lift") === "" && Math.abs(o.getBoundingClientRect().top - o.offsetTop) < 1; }), "and the orb is back in its place");
+  ok(await p.evaluate(() => { const o = document.getElementById("mdk-orb"); return o.style.getPropertyValue("--mdk-lift") === "" && !!o.closest("#m-dock"); }), "and the orb is back in its place");
   await p.evaluate(() => MeridianAurora.say("Done.")); await p.waitForTimeout(150);
   const g = await head(p); await p.mouse.move(g.x, g.y); await p.mouse.down(); await p.mouse.move(g.x, g.y - 40); await p.waitForTimeout(3600);
   ok(await p.evaluate(() => !!document.getElementById("mau")), "not while you hold her card");

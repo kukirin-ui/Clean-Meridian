@@ -2,6 +2,9 @@
    Methods are the ones the web apps already call. Unknown methods return "" and are recorded.
    A test can replace one answer: window.__mf.over["MeridianPhone.webGet"] = function (url) { return "..."; }
    The apps open straight into the app (2.5.0: no first-run screens). */
+/* 3.0.17: Aurora and the Deck live in a drawer that is closed until you open it; the page tests tap the orbs, so the drawer
+   starts open here unless a test set it (tests/docktest.js checks the closed default and the tab) */
+try { if (localStorage.getItem("m-dock") == null && !window.__dockDefault) localStorage.setItem("m-dock", "open"); } catch (e) { }
 (function () {
   /* 3.0.10: Aurora greets on a first start; the tests open as someone she already met (assistanttest starts fresh: __auroraFresh) */
   try { if (!window.__auroraFresh && !localStorage.getItem("meridian-aurora")) localStorage.setItem("meridian-aurora", JSON.stringify({ met: 1 })); } catch (e) { }

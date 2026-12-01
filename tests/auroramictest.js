@@ -125,23 +125,20 @@ const calls = p => p.evaluate(() => __calls.slice());
   ok(c.filter(x => x === "auralisResume").length === 3 && c.indexOf("auralisListen") < 0, "the microphone in an app after an update: Core's PendingIntent, no screen opened", c.join(","));
   await p.context().close();
 
-  /* 6. her button moves off a page control it would cover */
+  /* 6. (3.0.17) her button lives in the dock, never over the page: with the drawer closed only its narrow tab is on the edge,
+     so a page control at the bottom right (Parallel's Stop) is free; opened, her button opens her and sits above the orb */
   p = await app(b, { row: true });
   const r6 = await p.evaluate(() => {
     const s = document.getElementById("stop").getBoundingClientRect(), x = s.left + s.width - 20, y = s.top + s.height / 2;
-    const top = document.elementFromPoint(x, y), m = document.getElementById("mau-btn").getBoundingClientRect();
-    const over = !(m.right <= s.left || m.left >= s.right || m.bottom <= s.top || m.top >= s.bottom);
-    return { top: top && top.id, over };
+    const top = document.elementFromPoint(x, y), d = document.getElementById("m-dock");
+    return { top: top && top.id, shut: !!d && d.classList.contains("shut"), inDock: !!document.querySelector("#m-dock #mau-btn") };
   });
-  ok(r6.top === "stop" && !r6.over, "her button does not cover the page's Stop (it moved up)", JSON.stringify(r6));
+  ok(r6.top === "stop" && r6.shut && r6.inDock, "her button is in the closed dock: the page's Stop is free", JSON.stringify(r6));
   await p.tap("#stop"); ok(await p.evaluate(() => __stops === 1), "a tap on Stop presses Stop");
+  await p.tap("#m-dock .mdock-tab"); await p.waitForTimeout(450);
   await p.tap("#mau-btn"); await p.waitForTimeout(200);
-  ok(await p.evaluate(() => !!document.querySelector("#mau.on")), "and her button still opens her");
-  await p.context().close();
-  p = await app(b, {});
-  const free = await p.evaluate(() => document.getElementById("mau-btn").style.bottom);
-  const orb = await p.evaluate(() => { const o = document.getElementById("mdk-orb"); return o ? Math.round(innerHeight - o.offsetTop) + 8 : -1; });
-  ok(free === orb + "px", "with nothing under it she stays in her own place, above the orb", free + " vs " + orb);
+  ok(await p.evaluate(() => !!document.querySelector("#mau.on")), "the dock opened, her button opens her");
+  ok(await p.evaluate(() => { const m = document.getElementById("mau-btn").getBoundingClientRect(), o = document.getElementById("mdk-orb").getBoundingClientRect(); return m.bottom <= o.top; }), "her button sits above the orb in the dock");
   await p.context().close();
 
   /* 7. what's new, from the release history Core keeps (context cards meridian-*), read from Core each time */

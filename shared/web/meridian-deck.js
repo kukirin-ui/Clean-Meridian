@@ -89,10 +89,26 @@
     + 'display:grid;place-items:center;color:#fff;font:600 13px system-ui,sans-serif;translate:0 var(--mdk-lift,0px);'
     + 'transition:transform .3s cubic-bezier(.2,1.6,.4,1),box-shadow .3s,translate .32s cubic-bezier(.2,.8,.2,1)}#mdk-orb.still{transition:transform .3s cubic-bezier(.2,1.6,.4,1),box-shadow .3s}'
     + '#mdk-orb:active{transform:scale(.9)}#mdk-orb svg{position:absolute;inset:-5px;width:64px;height:64px;pointer-events:none}'
-    + '#mdk-orb .r{fill:none;stroke:var(--mdk);stroke-width:2.5;stroke-linecap:round;stroke-dasharray:44 160;opacity:0;transform-origin:32px 32px}'
-    + '#mdk-orb.busy .r{opacity:1;animation:mdkspin 1.1s linear infinite}#mdk-orb i{font-style:normal;font-size:20px;line-height:1;text-shadow:0 1px 2px rgba(0,0,0,.4)}'
+    + '#mdk-orb .r{display:none}'
+    /* 3.0.17: busy is a serpent chasing its tail along the orb's own edge: a bright head and a fading body in a conic
+       gradient, cut to a 3 px rim by a mask, turned by transform only. The compositor turns it, so it stays smooth while
+       Fixer keeps the page's thread busy (the old SVG ring was turned on that thread and stuttered with it) */
+    + '#mdk-orb::after{content:"";position:absolute;inset:-4px;border-radius:50%;opacity:0;transition:opacity .3s;pointer-events:none;will-change:transform;'
+    + 'background:conic-gradient(from 0deg,transparent 0 40%,color-mix(in srgb,var(--mdk) 25%,transparent) 62%,var(--mdk) 90%,#fff 98%,transparent 99.5%);'
+    + '-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3.5px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 3.5px),#000 calc(100% - 3px))}'
+    + '#mdk-orb.busy::after{opacity:1;animation:mdkspin 1.6s linear infinite}'
+    + '@media (prefers-reduced-motion:reduce){#mdk-orb.busy::after{animation:none;background:conic-gradient(var(--mdk) 0 100%)}}'
+    + '#mdk-orb i{font-style:normal;font-size:20px;line-height:1;text-shadow:0 1px 2px rgba(0,0,0,.4)}'
     + '#mdk-orb b{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#ff4d6d;color:#fff;font:700 11px/18px system-ui;display:none}'
     + '#mdk-orb.wait b{display:block}#mdk-orb.wait b{background:linear-gradient(135deg,#ffd76a,#e8a92a);color:#2a1d00}'
+    + '#m-dock{position:fixed;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 104px);z-index:2147482000;display:flex;align-items:center;transition:transform .35s cubic-bezier(.2,.8,.2,1);touch-action:manipulation}'
+    + '#m-dock.shut{transform:translateX(calc(100% - 18px))}#m-dock.still{transition:none}'
+    + '#m-dock .mdock-tab{width:18px;height:72px;border:1px solid rgba(232,190,110,.65);border-right:0;border-radius:12px 0 0 12px;background:rgba(18,12,38,.9);color:#e8be6e;padding:0;display:grid;place-items:center;font:700 14px system-ui;position:relative}'
+    + '#m-dock .mdock-tab::after{content:"";position:absolute;left:4px;top:6px;width:7px;height:7px;border-radius:50%;background:var(--mdk,#a35bff);opacity:0}'
+    + '#m-dock.busy .mdock-tab::after{opacity:1;box-shadow:0 0 8px var(--mdk,#a35bff)}#m-dock.wait .mdock-tab::after{opacity:1;background:#ffc94a;box-shadow:0 0 8px #ffc94a}'
+    + '#m-dock .mdock-well{display:flex;flex-direction:column;align-items:center;gap:12px;padding:12px 12px 12px 10px;background:rgba(14,10,30,.82);border:1px solid rgba(232,190,110,.45);border-right:0;border-radius:20px 0 0 20px}'
+    + '#m-dock #mdk-orb,#m-dock #mau-btn{position:relative!important;right:auto!important;bottom:auto!important;top:auto!important;left:auto!important;translate:none!important;margin:0}'
+    + '#m-dock #mau-btn{order:0}#m-dock #mdk-orb{order:1}'
     + '@keyframes mdkspin{to{transform:rotate(360deg)}}@keyframes mdkin{from{opacity:0;transform:translateY(18px) scale(.98)}to{opacity:1;transform:none}}'
     + '@keyframes mdkbar{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}'
     /* sheets */
@@ -294,41 +310,55 @@
 
   /* ---------------------------------------------------------------- the orb */
   var orb = null, pressT = 0, moved = false, held = false, y0 = 0, b0 = 0, byFinger = 0, lifted = 0, want = 0;
+  /* 3.0.17: the dock. Aurora's button and the Deck's orb live in one drawer on the right edge, always at the same height,
+     in every app and on every page: they no longer move with a scroll, a sheet, her card or a finger. Its tab opens and
+     closes it (kept, one setting for the family); closed, the tab shows a dot while work runs or something waits. */
+  var dock = null;
+  function dockOpen() { try { return localStorage.getItem("m-dock") === "open"; } catch (e) { return false; } }   /* closed until you open it: the page stays clear */
+  function makeDock() {
+    if (dock || !D.body) return dock;
+    style();
+    dock = el("div", "", '<button type="button" class="mdock-tab" aria-label="Aurora and the Deck">‹</button><div class="mdock-well"></div>');
+    dock.id = "m-dock"; if (!dockOpen()) dock.classList.add("shut"); if (still()) dock.classList.add("still");
+    var tab = dock.querySelector(".mdock-tab");
+    function paintTab() { var sh = dock.classList.contains("shut"); tab.textContent = sh ? "‹" : "›"; tab.setAttribute("aria-expanded", sh ? "false" : "true"); }
+    tab.onclick = function () { var sh = dock.classList.toggle("shut"); try { localStorage.setItem("m-dock", sh ? "shut" : "open"); } catch (e) { } paintTab(); try { D.dispatchEvent(new Event("meridian-dock")); } catch (e) { } };
+    W.addEventListener("storage", function (e) { if (e.key === "m-dock") { dock.classList.toggle("shut", e.newValue === "shut"); paintTab(); } });
+    paintTab(); D.documentElement.appendChild(dock);
+    return dock;
+  }
+  function adopt(e) { var d = makeDock(); if (d && e && e.parentNode !== d.lastChild) d.lastChild.appendChild(e); }
   function makeOrb() {
     if (orb || !D.body) return;
     orb = el("button", "", '<svg viewBox="0 0 64 64"><circle class="r" cx="32" cy="32" r="29"/></svg><i>✦</i><b>0</b>');
     orb.id = "mdk-orb"; orb.type = "button"; orb.setAttribute("aria-label", "Command deck (hold for running tasks)");
-    var s = st(); orb.style.bottom = (s.orbBottom || 96) + "px";
     orb.addEventListener("pointerdown", function (e) {
       moved = false; y0 = e.clientY; b0 = (parseFloat(orb.style.bottom) || 96) + lifted;   /* from where you see it */
       try { orb.setPointerCapture(e.pointerId); } catch (x) { }
       clearTimeout(pressT); pressT = setTimeout(function () { if (!moved) { pressT = -1; vibe(14); tray(); } }, 460);
     });
     orb.addEventListener("pointermove", function (e) {
-      if (Math.abs(e.clientY - y0) > 8) {
-        moved = held = true; clearTimeout(pressT);
-        if (lifted) { lifted = 0; orb.classList.add("still"); orb.style.removeProperty("--mdk-lift"); }   /* the lift is now its place */
-        orb.style.bottom = Math.max(70, Math.min(W.innerHeight - 90, b0 + (y0 - e.clientY))) + "px";
-      }
+      if (Math.abs(e.clientY - y0) > 8) { moved = true; clearTimeout(pressT); }   /* 3.0.17: it stays in the dock; a slide is no tap */
     });
     /* a tap opens the deck in its click, the last event of the tap. Android picks the click's target where the finger is,
        after the finger is up: a deck opened earlier (at pointerup) was already under the finger then, and the click pressed
        one of its rows. A drag (moving the orb) or a long press (running tasks) ends without opening it. A keyboard (Enter,
        Space) or a screen reader presses the orb with the same click */
     orb.addEventListener("pointerup", function () {
-      if (moved) { held = false; byFinger = Date.now(); var o = st(); o.orbBottom = parseFloat(orb.style.bottom); save(o); lift(want); return; }
+      if (moved) { byFinger = Date.now(); return; }
       if (pressT === -1) { byFinger = Date.now(); return; }   /* the long press already opened running tasks */
       clearTimeout(pressT); byFinger = 0;
     });
     /* Android took the touch (a system gesture, a scroll): no long press, no tap */
-    orb.addEventListener("pointercancel", function () { clearTimeout(pressT); pressT = 0; moved = held = false; byFinger = Date.now(); lift(want); });
+    orb.addEventListener("pointercancel", function () { clearTimeout(pressT); pressT = 0; moved = held = false; byFinger = Date.now(); });
     orb.addEventListener("click", function () { if (Date.now() - byFinger < 600) return; vibe(); open(); });
-    D.documentElement.appendChild(orb);
+    adopt(orb);
   }
   /* 3.0.12: Aurora lifts the orb above her card while it shows (px up; 0: back to its own place): by translate only, so
      nothing is laid out again, at once with Motion off; its own place (bottom) and what is kept of it do not change. While
      you move the orb it waits, then takes the last lift asked */
   function lift(px) {
+    if (dock) return;   /* 3.0.17: in the dock nothing lifts it; her card keeps clear of the dock instead */
     want = Math.max(0, Math.round(+px || 0));
     if (!orb || held || want === lifted) return;
     lifted = want; orb.classList.toggle("still", still());
@@ -340,6 +370,7 @@
     if (orb.classList.contains("busy") !== n > 0) orb.classList.toggle("busy", n > 0);
     if (orb.classList.contains("wait") !== (w > 0 || bd)) orb.classList.toggle("wait", w > 0 || bd);
     if (b.textContent !== t) b.textContent = t;   /* written only when it changes: no work for anyone watching */
+    if (dock) { if (dock.classList.contains("busy") !== n > 0) dock.classList.toggle("busy", n > 0); if (dock.classList.contains("wait") !== (w > 0 || bd)) dock.classList.toggle("wait", w > 0 || bd); }
   }
 
   /* ---------------------------------------------------------------- sheets */
@@ -1716,5 +1747,5 @@
   }
   if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", start); else start();
 
-  W.MeridianDeck = { open: open, tray: tray, close: close, back: back, card: cardSheet, branch: branchSheet, tree: knowledgeMap, pulse: pulseView, ask: askChat, go: goPage, why: whyFailed, crash: crashSheet, command: command, cardFromText: cardFromText, correctFromText: correctFromText, find: findCard, pages: pagesSheet, evidence: evidence, recorder: recorder, daily: daily, waiting: waiting, review: review, merged: mergedSheet, graph: graph, view: view, jobs: jobs, discover: discover, lift: lift };
+  W.MeridianDeck = { open: open, tray: tray, close: close, back: back, card: cardSheet, branch: branchSheet, tree: knowledgeMap, pulse: pulseView, ask: askChat, go: goPage, why: whyFailed, crash: crashSheet, command: command, cardFromText: cardFromText, correctFromText: correctFromText, find: findCard, pages: pagesSheet, evidence: evidence, recorder: recorder, daily: daily, waiting: waiting, review: review, merged: mergedSheet, graph: graph, view: view, jobs: jobs, discover: discover, lift: lift, adopt: adopt, dock: function () { return dock; } };
 })(window);

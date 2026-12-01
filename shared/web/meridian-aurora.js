@@ -74,7 +74,7 @@
 
   /* ---------------------------------------------------------------- the screen */
   function shown(e) { if (!e || !e.getBoundingClientRect) return false; var r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && getComputedStyle(e).visibility !== "hidden"; }
-  function mine(e) { return e.closest && e.closest("#mau,#mau-btn,#mdk-orb,.mdk-veil,.mdk-gv,#mau-ring"); }
+  function mine(e) { return e.closest && e.closest("#mau,#mau-btn,#mdk-orb,#m-dock,.mdk-veil,.mdk-gv,#mau-ring"); }
   function screen() {
     var page = "", title = "", words = "";
     /* the page: the nav or tab that is on now */
@@ -159,6 +159,7 @@
     if (still()) btn.classList.add("still");
     btn.onclick = function () { if (box && box.classList.contains("on")) close(); else if (box) show(true); else W.MeridianAurora.open(); };
     D.documentElement.appendChild(btn);
+    docked();
     W.addEventListener("resize", layout); layout();
   }
   function panel() {
@@ -279,7 +280,21 @@
      Command deck sheet her words move to the top, small, so the sheet and her words are both seen; a sheet you opened
      yourself: she steps aside until it closes. Called when she speaks, when the Deck covers or uncovers the page
      (meridian-deck-cover) and when the orb moves. */
+  /* 3.0.17: her button lives in the Deck's dock (one drawer on the right edge): it never moves, never dodges and never
+     lifts the orb; her card keeps clear of the dock */
+  function docked() { try { if (btn && W.MeridianDeck && MeridianDeck.adopt) { if (!btn.closest("#m-dock")) MeridianDeck.adopt(btn); return !!btn.closest("#m-dock"); } } catch (e) { } return false; }
+  D.addEventListener("meridian-dock", function () { if (box) layout(); });
   function layout() {
+    if (docked()) {
+      if (!box) return;
+      var dk = D.getElementById("m-dock"), dr = dk ? dk.getBoundingClientRect() : null, top0 = !!D.querySelector(".mdk-veil");
+      box.classList.toggle("top", top0); box.classList.toggle("small", top0); box.classList.toggle("away", top0 && !touring);
+      /* the dock open: her card sits above it, so both stay in view on a narrow phone; closed: clear of its tab */
+      var opn = !!dr && !dk.classList.contains("shut");
+      put(box, "right", (opn ? 12 : 26) + "px");
+      put(box, "bottom", opn && !top0 ? Math.max(84, Math.round(innerHeight - dr.top + 10)) + "px" : "");
+      return place();
+    }
     var o = D.getElementById("mdk-orb"), on = o && o.offsetHeight;
     if (o && o !== orbSeen && W.MutationObserver) { orbSeen = o; new MutationObserver(layout).observe(o, { attributes: true, attributeFilter: ["style"] }); }
     var up = on ? Math.round(innerHeight - o.offsetTop) : 96;   /* the orb's own place (offsetTop has no lift in it) */
@@ -317,7 +332,7 @@
     return false;
   }
   function dodge(base) {
-    if (!btn || !D.elementsFromPoint) return;
+    if (!btn || !D.elementsFromPoint || btn.closest("#m-dock")) return;
     dodgeBase = base;
     var b = base, step = 54, n = 0;
     put(btn, "bottom", Math.max(12, Math.min(innerHeight - 58, b)) + "px");
@@ -357,6 +372,7 @@
     if (!box) return raise(0);
     if (drag) return;
     var w = box.offsetWidth, h = box.offsetHeight, l = box.offsetLeft, t = box.offsetTop, g = 12, o = D.getElementById("mdk-orb");
+    if (o && o.closest("#m-dock")) o = null;   /* 3.0.17: the docked orb is never lifted; the card keeps clear of the dock by its right edge */
     var r = o && o.offsetHeight && box.classList.contains("on") && !box.classList.contains("away") ? { left: o.offsetLeft, top: o.offsetTop, right: o.offsetLeft + o.offsetWidth, bottom: o.offsetTop + o.offsetHeight } : null;
     var level = function (c) { return r && r.top < t + c[1] + h + g && r.bottom > t + c[1] - g; }, room = function (c) { return t + c[1] - g - o.offsetHeight >= 8; };
     var c = inside(pos ? pos.x * innerWidth - w / 2 - l : 0, pos ? pos.y * innerHeight - h / 2 - t : 0, w, h, l, t);
