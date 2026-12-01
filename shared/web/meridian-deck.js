@@ -1219,9 +1219,14 @@
   function checkNow(id, quiet) {
     var C = W.MeridianCards; if (!C || !C.checkSource) return;
     var r = C.checkSource(id);
-    if (r.verified) { vibe(); toast("VERIFIED · the source says it"); }
-    else if (!quiet || !/^Not checked: (The app is offline|Offline)/i.test(r.why || "")) toast(r.why || "Not verified");
-    if (veil && veil._mdkCard === id) cardSheet(id);   /* only this card, still open: never over a form you are filling in */
+    function show(r) {
+      r = r || {};
+      if (r.verified) { vibe(); toast("VERIFIED · the source says it"); }
+      else if (!quiet || !/^Not checked: (The app is offline|Offline)/i.test(r.why || "")) toast(r.why || "Not verified");
+      if (veil && veil._mdkCard === id) cardSheet(id);   /* only this card, still open: never over a form you are filling in */
+    }
+    if (r && typeof r.then === "function") { if (!quiet) toast("Checking the source through Meridian Core…"); r.then(show); }   /* 3.0.30: opened through Core */
+    else show(r);
   }
   function branchSheet(bid) {
     var C = W.MeridianCards; if (!C) return null;

@@ -100,7 +100,7 @@
         var pk = Math.round(e.micPeak3s), wk0 = 0; try { wk0 = Number(W.MeridianData && W.MeridianData.get("auralis", "wake")) || 0; } catch (x) { }
         h += '<p class="vs-sub">Microphone check</p><p class="vs-note small">Speak now. Loudest in the last 3 s: <b>' + pk + ' dB</b>'
           + (e.gainDb > 0.5 ? ' (Core raises it by ' + Math.round(e.gainDb) + ' dB)' : '') + '. '
-          + (pk > -50 ? "The microphone hears you." : pk > -65 ? "Quiet: speak closer to the phone." : "Almost silence: another app may hold the microphone (Google or Bixby voice wake-up), or Android keeps Core's microphone quiet.")
+          + (pk > -50 ? "The microphone hears you." : pk > -65 ? "Quiet: speak closer to the phone." : "Almost silence: another app may hold the microphone (another voice assistant's wake word), or Android keeps Core's microphone quiet.")
           + '<br>Her name: ' + (wk0 && wk0 >= (e.since || 0) ? "last heard " + Math.max(0, Math.round((Date.now() - wk0) / 1000)) + " s ago" : "not heard since listening started") + '.'
           + (S.heard && S.heard.text ? "" : " She has not understood a sentence yet.") + '</p>';
       }

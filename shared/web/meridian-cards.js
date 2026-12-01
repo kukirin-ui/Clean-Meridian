@@ -259,8 +259,17 @@
     if (!e) return refuse("This card has no correction with a source link");
     var url = e.sources[0], off = W.MeridianOffline ? MeridianOffline(url) : "";
     if (off) return refuse("Not checked: " + off);
+    /* 3.0.30: an app without its own page reader (Parallel, NullCloud) opens the page through Core's WorkService; the
+       answer then comes as a Promise of the same result */
+    if (!get && !(W.MeridianPhone && MeridianPhone.webGet) && W.MeridianJobs && MeridianJobs.available())
+      return MeridianJobs.http({ url: url, body: null }, { timeoutMs: 60000, prefix: "cardcheck" }).then(function (r) {
+        return judge(e, r.ok ? r.text : "ERR " + (r.err || "HTTP " + r.code));
+      });
     var html = "";
     try { html = get ? get(url) : W.MeridianPhone && MeridianPhone.webGet ? String(MeridianPhone.webGet(url, "", "")) : "ERR this app cannot open web pages"; } catch (x) { html = "ERR " + (x.message || x); }
+    return judge(e, html);
+  }
+  function judge(e, html) {
     if (/^ERR/.test(html)) return refuse("Not checked: the page did not open (" + html.slice(4, 120) + ")");
     var p = passage(pageText(html), e.method);
     if (!p) return refuse("Write a few more words of what is right, so the page can be checked against them");

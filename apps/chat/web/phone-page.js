@@ -386,8 +386,8 @@
 
   /* ---------- Focus (2.6.15): Gaming's Isolate for the models. Every running app is force-stopped through Core's shell
      except Termux (the models run there), the Meridian apps, what Android needs (System UI, phone, keyboard, launcher,
-     WebView, Bluetooth, media) and, unless turned off, Google Play services. Only apps the user installed are stopped,
-     plus the Samsung and Google extras when ticked. The RAM it gave back is measured. ---------- */
+     WebView, Bluetooth, media) and, unless turned off, Play services. Only apps the user installed are stopped,
+     plus the Samsung and system extras when ticked. The RAM it gave back is measured. ---------- */
   var FOCUS_KEEP = ["com.termux", "com.termux.api", "com.termux.x11", "com.termux.boot", "com.android.systemui", "com.android.phone", "com.android.server.telecom",
     "com.android.webview", "com.google.android.webview", "com.google.android.trichromelibrary", "com.samsung.android.honeyboard", "com.sec.android.app.launcher",
     "com.android.providers.media", "com.android.bluetooth", "com.samsung.android.networkstack", "com.android.networkstack"];
@@ -431,8 +431,8 @@
     var o = focusOpt();
     var row = function (k, t, d) { return '<div class="pg-row2" style="grid-template-columns:1fr auto"><span style="font-size:13px">' + t + '<small style="display:block;color:var(--x-mut);font-size:12px">' + d + '</small></span>' + sw('data-pgfocus="' + k + '"', o[k]) + '</div>'; };
     var h = '<p class="pg-note">Like Gaming\'s Isolate, for the models: every running app is stopped through Core, except Termux, the Meridian apps and what Android needs (System UI, phone and network, keyboard, launcher, WebView, Bluetooth).</p>'
-      + row("gms", "Keep Google Play services", "Most apps need it to sign in; it starts again by itself when asked.")
-      + row("extras", "Also stop Samsung and Google extras", "Bixby, Samsung Free, Tips, Galaxy Store, Samsung Internet, YouTube, Gmail, Chrome, Google Photos, Quick Share, Facebook services.")
+      + row("gms", "Keep Play services", "Most apps need it to sign in; it starts again by itself when asked.")
+      + row("extras", "Also stop Samsung and system extras", "Bixby, Samsung Free, Tips, Galaxy Store, Samsung Internet, YouTube, Gmail, Chrome, Photos, Quick Share, Facebook services.")
       + row("auto", "Focus before loading models", "Load all and Restart run Focus first, so the models get the RAM.")
       + (pg.focusMsg ? '<p class="pg-note">' + esc(pg.focusMsg) + '</p>' : '')
       + '<div class="x-btns"><button type="button" class="x-btn" id="pgfocus"' + (pg.focusBusy || !hasCore() ? " disabled" : "") + '>' + (pg.focusBusy ? "Stopping apps…" : "Focus now") + '</button></div>';

@@ -1169,13 +1169,6 @@
     API.ochiai = W.MeridianStruct.ochiai;
     API.rankCards = W.MeridianStruct.rankCards;
     API.topSimilar = W.MeridianStruct.topSimilar;
-  }
-  if (W.MeridianStruct) {
-    API.similarity = W.MeridianStruct.similarity;
-    API.mineTemplates = W.MeridianStruct.mineTemplates;
-    API.ochiai = W.MeridianStruct.ochiai;
-    API.rankCards = W.MeridianStruct.rankCards;
-    API.topSimilar = W.MeridianStruct.topSimilar;
     API.top3ForSeat = top3ForSeat;
     API.proposeMined = proposeMined;
     API.acceptMined = acceptMined;

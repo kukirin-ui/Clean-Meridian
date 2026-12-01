@@ -22,7 +22,10 @@ OPTIONAL = {("nullcloud", "MeridianPhone", "startJob"): "the shared Termux auto-
             ("chat", "MeridianPhone", "copy"): "Connect copies with clip, else copy",
             ("nullcloud", "MeridianPhone", "open"): "meridian-links.js opens with MeridianWeb (Port, every 3.0.00 app); older builds' open is tried only when it is there",
             ("nullcloud", "NC", "openUrl"): "meridian-links.js: an older NullCloud's openUrl, tried only when it is there (MeridianWeb comes first)",
-            ("gaming", "MeridianPhone", "copy"): "Connect copies with clip, else copy"}
+            ("gaming", "MeridianPhone", "copy"): "Connect copies with clip, else copy",
+            ("parallel", "MeridianPhone", "webGet"): "meridian-cards.js opens the source page through Core (MeridianJobs) when the app has no webGet",
+            ("nullcloud", "NC", "version"): "mshell.js reads the version from MeridianPhone first and tries NC.version only when it is there",
+            ("nullcloud", "MeridianPhone", "webGet"): "meridian-cards.js opens the source page through Core (MeridianJobs) when the app has no webGet"}
 # 2.6.58: meridian-priv.js (shared) and the apps' own core checks try the older bridge names only when they are there
 # (if (X && X.m) / try): MeridianAsync first, then MeridianPhone.coreElevationState / coreRun, then MeridianCoreLink.coreState / coreRun
 for _a in ("chat", "gaming", "parallel", "nullcloud"):

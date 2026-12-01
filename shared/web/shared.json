@@ -40,6 +40,12 @@
   "nullcloud",
   "core"
  ],
+ "meridian-jobs.js": [
+  "chat",
+  "gaming",
+  "parallel",
+  "nullcloud"
+ ],
  "meridian-knowledge.js": [
   "chat",
   "parallel",
