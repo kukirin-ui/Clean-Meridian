@@ -12,7 +12,9 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x && !c ? "
 
 (async () => {
   const b = await chromium.launch(launchOpts({ args: ["--allow-file-access-from-files"] }));
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  /* reduced motion, like porttest and mindtest (docs/architecture/ci-flakes-3.0.15.md): the living background drawn in
+     software (no GPU) kept the page's main thread waiting, so the orb never answered; this test checks taps, not the scene */
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: "reduce" });
   const p = await ctx.newPage();
   await p.addInitScript({ path: path.join(__dirname, "bridges.js") });
   await p.goto("file://" + path.join(ROOT, "out/assets/www_parallel/index.html")); await p.waitForTimeout(1500);
