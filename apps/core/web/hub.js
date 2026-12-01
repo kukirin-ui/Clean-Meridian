@@ -388,7 +388,7 @@
       var rows = null;
       try { rows = JSON.parse(window.HubNative && HubNative.selfTest ? HubNative.selfTest() : 'null'); } catch (e) { rows = null; }
       if (!rows) rows = [{ n: 'Self-test', ok: false, d: 'only inside the Android app' }];
-      rows.push({ n: '3D menu frames', ok: fpsNow >= 55, d: fpsNow ? fpsNow + ' a second at ' + W + ' x ' + H + ' px (last 2 s on screen)' : 'not measured yet: leave the menu on screen for 2 s' });
+      rows.push({ n: '3D menu frames', ok: fpsNow >= (lowLevel() ? 27 : 55), d: fpsNow ? fpsNow + ' a second at ' + W + ' x ' + H + ' px (last 2 s on screen)' : 'not measured yet: leave the menu on screen for 2 s' });
       var pass = rows.filter(function (r) { return r.ok; }).length;
       stReport = 'Meridian Family self-test ' + new Date().toISOString() + '\n' + rows.map(function (r) { return (r.ok ? 'OK   ' : 'FAIL ') + r.n + ': ' + r.d; }).join('\n');
       box.innerHTML = '<div class="' + (pass === rows.length ? 'ok' : 'no') + '"><i>' + pass + '/' + rows.length + '</i><span>checks passed</span></div>' + rows.map(function (r) {
@@ -484,11 +484,14 @@
   }
   /* frames drawn in the last 2 s, for the self-test (measured, not estimated) */
   var fpsT0 = 0, fpsN = 0, fpsNow = 0;
+  var lowAt = 0, lowNow = false;   /* the Motion level, read at most twice a second */
+  function lowLevel() { var t = Date.now(); if (t - lowAt > 500) { lowAt = t; lowNow = prefs().level === 'low'; } return lowNow; }
   function frameLoop(now) {
     if (!running) return;
-    if (!lastNow) frameLoop.due = 0;   /* 60 frames a second at most, also on 90 and 120 Hz screens (same pacing as the scenes) */
+    var fps = lowLevel() ? 30 : 60;   /* 3.0.16: 60 frames a second (High and Mid), 30 on Low, also on 90 and 120 Hz screens */
+    if (!lastNow) frameLoop.due = 0;
     if (frameLoop.due && now < frameLoop.due - 4) { requestAnimationFrame(frameLoop); return; }
-    frameLoop.due = frameLoop.due && now - frameLoop.due < 50 ? frameLoop.due + 1000 / 60 : now + 1000 / 60;
+    frameLoop.due = frameLoop.due && now - frameLoop.due < 50 ? frameLoop.due + 1000 / fps : now + 1000 / fps;
     if (!fpsT0 || now - fpsT0 > 4000) { fpsT0 = now; fpsN = 0; }
     fpsN++; if (now - fpsT0 >= 2000) { fpsNow = Math.round(fpsN * 1000 / (now - fpsT0)); fpsT0 = now; fpsN = 0; }
     var dt = lastNow ? Math.min(0.1, (now - lastNow) / 1000) : 0; lastNow = now; simT += dt * pace;

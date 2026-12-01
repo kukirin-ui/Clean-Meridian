@@ -348,7 +348,7 @@
   }
   function bgLoop(now) {
     BG.raf = 0; if (!BG.on || D.hidden) return;
-    var fps = prefs().level === "high" ? 60 : 30;
+    var fps = prefs().level === "low" ? 30 : 60;   /* 3.0.16: High and Mid 60, Low 30 */
     if (now - BG.last >= 1000 / fps - 2) { BG.last = now; bgFrame(); }
     if (motionOn()) BG.raf = requestAnimationFrame(bgLoop);
   }

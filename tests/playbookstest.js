@@ -102,10 +102,12 @@ function load(core, sandbox) {
   /* wiring: Parallel loads it and takes the request; Core's page shows the card and asks through cmd.parallel */
   const par = fs.readFileSync(path.join(ROOT, "apps/parallel/web/index.html"), "utf8");
   ok(/<script src="meridian-sandbox.js"><\/script>\n<script src="meridian-playbooks.js"><\/script>/.test(par), "Parallel loads the pack after its Sandbox");
-  ok(/kind === "playbook-check"/.test(par) && /function playbookCheck\(\)/.test(par), "Parallel takes {kind: playbook-check} from cmd.parallel");
+  ok(/kind === "playbook-check"/.test(par) && /function playbookCheck\(runNow\)/.test(par) && /P\.lab\(!!runNow\)/.test(par), "Parallel takes {kind: playbook-check} from cmd.parallel and runs it in the Playbook Lab (3.0.16)");
+  ok(/kind === "playbook-lab"/.test(par), "{kind: playbook-lab} opens the Lab without running");
   const hub = fs.readFileSync(path.join(ROOT, "apps/core/web/index.html"), "utf8"), card = fs.readFileSync(path.join(ROOT, "apps/core/web/hub-playbooks.js"), "utf8");
   ok(/<script src="hub-playbooks.js"><\/script>/.test(hub), "Core's page loads the card");
-  ok(/insertBefore\(card, D\.body\.firstChild\)/.test(card) && /send\("cmd\.parallel", JSON\.stringify\(\{ kind: "playbook-check", from: "core", wake: true \}\)\)/.test(card), "the card is the first item and Run asks Parallel with wake");
+  ok(/insertBefore\(card, D\.body\.firstChild\)/.test(card) && /send\("cmd\.parallel", JSON\.stringify\(\{ kind: a === "run" \? "playbook-check" : "playbook-lab", from: "core", wake: true \}\)\)/.test(card), "the card is the first item and Run asks Parallel with wake");
+  ok(/background:#0a0e18!important/.test(card) && /backdrop-filter:none!important/.test(card), "the card is opaque: nothing behind it shows through (3.0.16)");
   ok(!/VERIFIED\b(?! from)/.test(card.replace(/never\s+phone-VERIFIED|"VERIFIED"|not a phone check/g, "")), "the card claims no VERIFIED");
 
   console.log(bad ? bad + " failed" : "all ok");

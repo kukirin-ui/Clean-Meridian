@@ -158,6 +158,13 @@
   "nullcloud",
   "core"
  ],
+ "meridian-mem.js": [
+  "chat",
+  "gaming",
+  "parallel",
+  "nullcloud",
+  "core"
+ ],
  "meridian-aurora.js": [
   "chat",
   "gaming",

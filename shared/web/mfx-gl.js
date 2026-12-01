@@ -13,8 +13,8 @@
    - at start the entrance plays once: the lines rise from the bottom, particles energise, the picture rises into 3D,
      the orbits form, then it settles (a tap skips it)
    Motion: Off = the picture, centred and still. System = no gyroscope. On = the gyroscope in every direction (tilt both
-   ways and twist). Level (m-prefs.level): High = every effect up to 120 frames a second, Mid = fewer particles and
-   strands, softer glow, up to 90, Low = the picture's own light and breathing only, up to 60. System follows Android's
+   ways and twist). Level (m-prefs.level, 3.0.16): High = every effect at 60 frames a second, Mid = fewer particles and
+   strands, softer glow, at 60, Low = the same picture as Mid at 30 frames a second. System follows Android's
    "Remove animations" (then it is still). Nothing is drawn while the app is hidden. */
 (function () {
   'use strict';
@@ -26,7 +26,11 @@
   W.MfxGL = api;
   if (/[?&]nogl\b/.test(location.search)) return;
   var cv = D.createElement('canvas'), gl = null;
-  try { gl = cv.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: 'high-performance', desynchronized: true, preserveDrawingBuffer: false }); } catch (e) { gl = null; }
+  try { gl = cv.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: false }); } catch (e) { gl = null; }
+  /* 3.0.16 render bleed: no desynchronized (low-latency) context. On Android a desynchronized canvas can be put on its own
+     hardware overlay, outside the compositor; the glass cards above it (backdrop-filter) then sample a stale or black
+     picture there, and when another layer moves over them (Aurora's window) dark rectangles stay on the cards. A
+     background gains nothing from low latency, so it is drawn through the compositor like the rest of the page. */
   if (!gl) return;
   var hasHalf = !!gl.getExtension('EXT_color_buffer_float') || !!gl.getExtension('EXT_color_buffer_half_float');
   cv.id = 'mfx-gl'; cv.setAttribute('aria-hidden', 'true');
@@ -282,7 +286,7 @@
     MM.show = o.showcase === 'on';
     return MM;
   }
-  var LVL = { low: 0, mid: 1, high: 2 }, FPS = { low: 60, mid: 90, high: 120 };
+  var LVL = { low: 1, mid: 1, high: 2 }, FPS = { low: 30, mid: 60, high: 60 };   /* 3.0.16: Low draws Mid's picture at half the frames */
   var SH = { w: 0, h: 0 };   /* the keyboard shrinks the window: the background keeps the full height */
   function stableH() { var w = innerWidth, h = innerHeight; if (w !== SH.w || h > SH.h) { if (w !== SH.w) SH.h = 0; SH.w = w; SH.h = Math.max(SH.h, h); } return Math.max(1, SH.h); }
   function accent() {
@@ -377,15 +381,15 @@
   }
   function loop(now) {
     raf = 0; if (!run) return;
-    var fps = Math.min(FPS[prefsNow().l], (PH.conf && PH.conf.maxFps) || 120), dt = last ? Math.min(.1, (now - last) / 1000) : 0;
-    if (!last) loop.due = 0;   /* at most the level's frame rate (60 / 90 / 120), and never more than the screen gives */
+    var fps = Math.min(FPS[prefsNow().l], (PH.conf && PH.conf.maxFps) || 60), dt = last ? Math.min(.1, (now - last) / 1000) : 0;
+    if (!last) loop.due = 0;   /* at most the level's frame rate (High 60, Mid 60, Low 30), and never more than the screen gives */
     if (loop.due && now < loop.due - 2) { raf = requestAnimationFrame(loop); return; }
     loop.due = loop.due && now - loop.due < 50 ? loop.due + 1000 / fps : now + 1000 / fps;
     last = now; frame(dt || 1 / fps); raf = requestAnimationFrame(loop);
   }
   function schedule() {
     if (!mounted) return;
-    var want = !D.hidden && api.shown && prefsNow().v !== 'off';
+    var want = !D.hidden && api.shown && prefsNow().v !== 'off' && !api.hold;   /* 3.0.16 hold: CRITICAL memory (meridian-mem.js) keeps the last still frame */
     if (want && !run) { run = true; last = 0; if (!raf) raf = requestAnimationFrame(loop); }
     else if (!want && run) { run = false; if (raf) cancelAnimationFrame(raf); raf = 0; }
     if (!want && !D.hidden && api.shown) { tx = ty = tz = 0; frame(0); }
@@ -417,6 +421,8 @@
   api.mood = function (sp, br, tint) { api.speed = sp || 1; api.bright = br || 1; api.hot = tint === '#ff4a1f' ? 1 : 0; if (!run && mounted && api.shown) frame(0); };
   api.kick = function (v) { api.boost = Math.max(api.boost, v || 0); };
   api.redraw = function () { if (mounted && !run && api.shown) frame(0); };
+  api.hold = false;
+  api.memory = function (state) { var h = state === 'CRITICAL'; if (h === api.hold) return; api.hold = h; schedule(); };
   api.refresh = function () { MM.at = 0; ACC = accent(); accAt = performance.now(); schedule(); };   /* a setting changed in this page (Motion, Level) */
   api.show = function (on) { api.shown = !!on; schedule(); };   /* Core's page: draw only while it is open */
   api.mount = mount; api.schedule = schedule;

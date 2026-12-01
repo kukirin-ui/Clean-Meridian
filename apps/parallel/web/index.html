@@ -996,6 +996,7 @@ html:root body .winbody details > summary:not(.v16sum) { min-height: 44px; displ
 <script src="meridian-voice-studio.js"></script>
 <script src="meridian-pulse.js"></script>
 <script src="meridian-deck.js"></script>
+<script src="meridian-mem.js"></script>
 <script src="meridian-aurora.js"></script>
 <script>
 /*#include mshell.js#*/
@@ -3596,6 +3597,7 @@ function toolsPage() {
     + tile("doctor", "repair", t("doctorName"))
     + tile("recipes", "repair", "Recipes")
     + tile("repro", "debug", "Repro Lab")
+    + homeTile("pblab", "open", "repair", "Playbook Lab")   /* 3.0.16: the engineering playbooks' Sandbox check, watched (meridian-playbooks.js) */
     + '</div><div class="bend"></div><p class="sec lib">' + esc(t("library")) + '</p>' + '<p class="deskhint">' + esc(t("termuxLibD")) + '</p><div class="grid">'
     + tile("commands", "Commands", t("commands"))
     + tile("fixes", "repair", t("doctor"))
@@ -9549,21 +9551,18 @@ familyRunCheck();
   }
   function famTake() {
     if (!W.MeridianBus) return;
-    var pb = false;
-    try { MeridianBus.inbox("cmd.parallel").forEach(function (e) { if (e.data && e.data.kind === "codegen") { FQ.push(e.data); MeridianBus.take("cmd.parallel", e.key); } else if (e.data && e.data.kind === "playbook-check") { pb = true; MeridianBus.take("cmd.parallel", e.key); } }); } catch (x) { }
-    if (pb) playbookCheck();
+    var pb = "";
+    try { MeridianBus.inbox("cmd.parallel").forEach(function (e) { if (e.data && e.data.kind === "codegen") { FQ.push(e.data); MeridianBus.take("cmd.parallel", e.key); } else if (e.data && (e.data.kind === "playbook-check" || e.data.kind === "playbook-lab")) { pb = pb === "playbook-check" ? pb : e.data.kind; MeridianBus.take("cmd.parallel", e.key); } }); } catch (x) { }
+    if (pb) playbookCheck(pb === "playbook-check");
     famNext();
   }
-  /* 3.0.15 Core's first card "Check the engineering playbooks": the drills run in the Sandbox here (meridian-playbooks.js) */
-  var pbBusy = false;
-  function playbookCheck() {
-    var P = mod("MeridianPlaybooks"); if (!P || pbBusy) return;
-    pbBusy = true; say("Core asked: Parallel checks the engineering playbooks in the Sandbox.");
-    P.check(function (p, i, n) { say("Sandbox: " + p.title + " (" + i + " of " + n + ")…"); }).then(function (res) {
-      pbBusy = false;
-      var pass = res.filter(function (r) { return r.result === "pass"; }).length, fail = res.filter(function (r) { return r.result === "fail" || r.result === "not run"; }).length;
-      say("Playbooks: " + pass + " drills passed (OBSERVED in Core), " + fail + " failed or did not run (stay SOURCE), " + res.filter(function (r) { return r.result === "no check"; }).length + " review methods without a drill (SOURCE).");
-    }, function (e) { pbBusy = false; say("The playbook check stopped: " + String(e && e.message || e)); });
+  /* 3.0.15 Core's first card "Check the engineering playbooks": the drills run in the Sandbox here (meridian-playbooks.js).
+     3.0.16: in the Playbook Lab, a window you can watch (each playbook, its run, stdout, stderr, exit, what Core kept,
+     a log with times), not as passing toasts. "playbook-lab" only opens it; "playbook-check" opens it and runs. */
+  function playbookCheck(runNow) {
+    var P = mod("MeridianPlaybooks"); if (!P) { say("The playbooks are not loaded in Parallel."); return; }
+    if (P.lab) { P.lab(!!runNow); return; }
+    if (runNow) P.check().then(function (res) { say("Playbooks: " + res.filter(function (r) { return r.result === "pass"; }).length + " drills passed."); });
   }
   function famNext() {
     if (CS.busy || CS.fam || !FQ.length) return;

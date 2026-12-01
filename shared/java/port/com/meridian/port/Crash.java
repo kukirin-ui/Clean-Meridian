@@ -121,9 +121,17 @@ public final class Crash {
             boolean crashed = d != null && d.didCrash();
             JSONObject o = new JSONObject();
             o.put("app", app(c)); o.put("at", System.currentTimeMillis()); o.put("kind", "page");
-            o.put("what", crashed ? "its page crashed (the WebView's renderer, Android says it crashed)"
-                                  : "its page was stopped by Android (the WebView's renderer, Android says it did not crash)");
+            /* 3.0.16: read as "<App> had its page ..." in the Flight recorder; with the phone's free memory at that moment,
+               so a page Android ended to free memory is told apart from a page that broke */
+            o.put("what", crashed ? "had its page crash (the WebView's renderer crashed)"
+                                  : "had its page ended by Android (the WebView's renderer; Android says it did not crash)");
+            o.put("renderer", crashed ? "crashed" : "killed");
             if (d != null) o.put("priority", d.rendererPriorityAtExit());
+            try {
+                android.app.ActivityManager am = (android.app.ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE);
+                android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo(); am.getMemoryInfo(mi);
+                o.put("freeMB", mi.availMem >> 20); o.put("totalMB", mi.totalMem >> 20); o.put("lowMemory", mi.lowMemory);
+            } catch (Throwable ignored) { }
             if (!send(c, o)) write(new File(c.getFilesDir(), FILE), o.toString());
         } catch (Throwable ignored) { }
     }

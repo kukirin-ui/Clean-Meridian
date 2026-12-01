@@ -1064,6 +1064,56 @@
           }
         }
       }
+    },
+    "tlm.mem": {
+      "type": "tlm",
+      "owner": "core",
+      "desc": "3.0.16: the phone's memory pressure as Core's Memory Governor judges it (MemoryGovernor.kt): NORMAL, LOW or CRITICAL, from /proc/meminfo (ActivityManager when it cannot be read), Core's own memory (PSS) and Android's trim signals, with hysteresis so it does not flap. Published only when the state changes. Apps read it (meridian-mem.js) to drop what they can rebuild (caches, off-screen pictures, idle canvases) before Android has to end a page; Core uses it for its own page's renderer priority. availPct/availMB/totalMB/pssMB are -1 when the readings were not valid.",
+      "schema": {
+        "type": "object",
+        "required": [
+          "state",
+          "at"
+        ],
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "NORMAL",
+              "LOW",
+              "CRITICAL"
+            ]
+          },
+          "at": {
+            "type": "number"
+          },
+          "availPct": {
+            "type": "number",
+            "minimum": -1,
+            "maximum": 100
+          },
+          "availMB": {
+            "type": "number"
+          },
+          "totalMB": {
+            "type": "number"
+          },
+          "pssMB": {
+            "type": "number"
+          },
+          "valid": {
+            "type": "boolean"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 120
+          }
+        }
+      }
     }
   }
 }

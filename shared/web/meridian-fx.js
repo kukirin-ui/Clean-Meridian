@@ -434,10 +434,11 @@
     function loop(now) {
       raf = 0; if (!run) return;
       var dt = last ? Math.min(.1, (now - last) / 1000) : 0;
-      if (!last) loop.due = 0;   /* 60 frames a second at most, also on 90 and 120 Hz screens */
+      var fps = levelNow() === 'low' ? 30 : 60;   /* 3.0.16: High and Mid 60, Low 30, also on 90 and 120 Hz screens */
+      if (!last) loop.due = 0;
       if (loop.due && now < loop.due - 4) { raf = requestAnimationFrame(loop); return; }
-      loop.due = loop.due && now - loop.due < 50 ? loop.due + 1000 / 60 : now + 1000 / 60;
-      last = now; draw(dt || 1 / 60);
+      loop.due = loop.due && now - loop.due < 50 ? loop.due + 1000 / fps : now + 1000 / fps;
+      last = now; draw(dt || 1 / fps);
       raf = requestAnimationFrame(loop);
     }
     function schedule() {
@@ -461,7 +462,7 @@
       D.body.insertBefore(veil, D.body.firstChild);
       if (W.MfxGL && W.MfxGL.active) { cv = null; return; }   /* 2.4.0: the WebGL scene draws the background */
       D.body.insertBefore(cv, D.body.firstChild);
-      cx = cv.getContext('2d', { alpha: true, desynchronized: true });
+      cx = cv.getContext('2d', { alpha: true });   /* 3.0.16: no desynchronized overlay under the glass (render bleed, see mfx-gl.js) */
       size(); schedule();
       W.addEventListener('resize', function () { if (cv) size(); });
       D.addEventListener('pointerdown', function (e) {

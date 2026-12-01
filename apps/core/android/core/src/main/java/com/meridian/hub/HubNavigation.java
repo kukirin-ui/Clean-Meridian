@@ -73,6 +73,7 @@ public final class HubNavigation extends WebViewClient {
             android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo(); am.getMemoryInfo(mi);
             memNow = "; free memory " + (mi.availMem >> 20) + " of " + (mi.totalMem >> 20) + " MB" + (mi.lowMemory ? " (Android: low)" : "");
         } catch (Throwable ignored) { }
+        try { memNow += "; Memory Governor: " + com.meridian.core.mem.MemoryGovernor.describe(); } catch (Throwable ignored) { }
         final String mem = memNow;
         new Thread(new Runnable() { public void run() {
             try {
@@ -85,7 +86,20 @@ public final class HubNavigation extends WebViewClient {
         activity.runOnUiThread(new Runnable() {
             @Override public void run() {
                 if (autoRecover) {
-                    try { activity.recreate(); } catch (Throwable t) { showFallback(activity); }
+                    /* 3.0.16: under memory pressure a fresh page right away would be ended again; wait a moment first */
+                    long wait = 0L;
+                    try { wait = com.meridian.core.mem.MemRules.recreateDelayMs(com.meridian.core.mem.MemoryGovernor.state()); } catch (Throwable ignored) { }
+                    Runnable again = new Runnable() { public void run() { try { if (!activity.isFinishing()) activity.recreate(); } catch (Throwable t) { showFallback(activity); } } };
+                    if (wait > 0L) {
+                        try {
+                            TextView t = new TextView(activity);
+                            t.setText("Android ended Core's page to free memory. It comes back in a moment.");
+                            t.setTextColor(Color.rgb(205, 212, 225)); t.setTextSize(15f); t.setPadding(48, 48, 48, 48);
+                            t.setGravity(android.view.Gravity.CENTER); t.setBackgroundColor(Color.rgb(7, 9, 16));
+                            activity.setContentView(t);
+                        } catch (Throwable ignored) { }
+                        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(again, wait);
+                    } else again.run();
                 } else {
                     showFallback(activity);
                 }

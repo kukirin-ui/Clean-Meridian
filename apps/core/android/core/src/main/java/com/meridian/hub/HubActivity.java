@@ -37,6 +37,12 @@ public class HubActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "HubNative");
         web.addJavascriptInterface(new HubData(this, web), "MeridianData");   /* 2026-11-16: the shared data, for the Merge review */
         web.addJavascriptInterface(new HubWork(this), "MeridianWork");   /* 3.0.00: Core's page reaches Termux like the apps (the voice) */
+        /* 3.0.16 Memory Governor: the page gets window.MeridianMem(state, meta), and its renderer priority follows the state
+           (NORMAL: as important as Core, so Android does not end the hidden page first; LOW/CRITICAL: Android may take it) */
+        com.meridian.core.mem.MemoryGovernor.init(this);
+        applyRenderer(com.meridian.core.mem.MemoryGovernor.state());
+        com.meridian.core.mem.MemoryGovernor.attachWebView(web);
+        com.meridian.core.mem.MemoryGovernor.setListener((state, previous, reason) -> applyRenderer(state));
         takeIntent(getIntent());
         LearnDaily.schedule(this);
         com.meridian.core.mind.Caretaker.schedule(this);   /* 3.0.00 */
@@ -100,6 +106,26 @@ public class HubActivity extends Activity {
         if (web != null) { web.onResume(); web.evaluateJavascript("window.hubResume&&hubResume()", null); }
         /* 3.0.15: Aurora's ears back on when you had them on (an update or a restart ended them); only while Core is in front */
         try { com.meridian.core.auralis.AuralisKeep.resume(this, true, "core in front"); } catch (Throwable t) { }
+    }
+
+    /* 3.0.16: Core's page renderer priority for a memory state (MemRules.rendererPolicy) */
+    private void applyRenderer(com.meridian.core.mem.MemRules.State state) {
+        if (web == null) return;
+        try { int[] p = com.meridian.core.mem.MemRules.rendererPolicy(state); web.setRendererPriorityPolicy(p[0], p[1] == 1); }
+        catch (Throwable t) { android.util.Log.w("MemoryGovernor", "renderer priority not set", t); }
+    }
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        com.meridian.core.mem.MemoryGovernor.onTrimMemory(level);
+    }
+
+    @Override
+    protected void onDestroy() {
+        com.meridian.core.mem.MemoryGovernor.setListener(null);
+        com.meridian.core.mem.MemoryGovernor.attachWebView(null);
+        super.onDestroy();
     }
 
     /** The menu draws nothing while an app (or another screen) is on top: no GPU, no battery. */

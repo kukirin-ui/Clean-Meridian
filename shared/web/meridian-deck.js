@@ -1253,11 +1253,13 @@
     if (c.android) rows.push(["Android's words", c.android]);
     if (c.visible != null) rows.push(["On screen", c.visible ? "yes, you could see it" : "no, it was in the background"]);
     if (c.pssMB) rows.push(["Memory it used", c.pssMB + " MB"]);
+    if (c.freeMB != null && c.totalMB) rows.push(["Phone's free memory then", c.freeMB + " of " + c.totalMB + " MB" + (c.lowMemory ? " (Android: low)" : "")]);
+    if (c.priority != null && c.renderer) rows.push(["Page priority when it ended", ["waived (Android may end it first)", "bound", "important"][c.priority] || String(c.priority)]);
     if (c.thread) rows.push(["Thread", c.thread]);
     var body = el("div", "mdk-list", '<div class="mdk-kv">' + rows.map(function (r) { return '<div><small>' + esc(r[0]) + '</small><div>' + esc(r[1]) + '</div></div>'; }).join("") + '</div>'
       + (c.stack ? '<small style="opacity:.6">Where in the code</small><pre class="mdk-stack">' + esc(c.stack) + '</pre>' : '')
       + '<button type="button" class="mdk-why" data-why="1">Why did it fail?</button>');
-    body.onclick = function (x) { if (x.target.closest("[data-why]")) whyFailed({ app: c.app, family: "crash", what: crashText(c), text: crashText(c) + "\n" + (c.android || "") + "\n" + String(c.stack || "").slice(0, 900) }); };
+    body.onclick = function (x) { if (x.target.closest("[data-why]")) whyFailed({ app: c.app, family: "crash", what: crashText(c), text: crashText(c) + "\n" + (c.android || "") + "\n" + String(c.stack || "").slice(0, 900), crash: c }); };
     crashSeenNow(c.at);
     waitCache = null; pulse();
     return sheet(a.name + " stopped", body);
@@ -1313,8 +1315,20 @@
     try { var d = W.MeridianData; if (d && typeof d.mind === "function") return JSON.parse(d.mind("reason", JSON.stringify(Object.assign({ op: "solve" }, c))) || "null"); } catch (e) { }
     return null;
   }
+  /* 3.0.16: a page Android ended (its renderer killed, not crashed) or an app ended for memory is not a code error: no
+     guess from the Reasoner (it matched unrelated cases such as a Python SyntaxError), the facts Android gave instead */
+  function systemEnded(c) { return !!c && (c.renderer === "killed" || /ended by Android because the phone was low on memory|stopped by Android \(the WebView/.test(String(c.what || ""))); }
+  function endedSheet(e) {
+    var c = e.crash, a = byApp(c.app) || { name: c.app }, mem = c.freeMB != null && c.totalMB ? c.freeMB + " of " + c.totalMB + " MB were free" + (c.lowMemory ? " and Android itself called memory low" : "") : "";
+    var h = '<p class="mdk-p" style="opacity:.75">' + esc(String(e.what || "").slice(0, 300)) + '</p>'
+      + '<div class="mdk-sec">What happened</div><p class="mdk-p">Android ended ' + esc(a.name) + '\'s page to get memory back for other apps (the page runs in its own process, the WebView renderer). It did not crash: nothing in the page\'s code failed' + (mem ? '. At that moment ' + esc(mem) : '') + '.</p>'
+      + '<div class="mdk-sec">What Meridian does about it</div><p class="mdk-p">Core\'s Memory Governor watches the phone\'s memory (Core › tlm.mem). While memory is normal, Core\'s page is kept as important as Core itself, so Android does not end it first when it is in the background; when memory gets low, the pages drop what they can rebuild (pictures off screen, idle drawings) before Android has to end them. After an end, Core brings its page back by itself (at most twice in two minutes, then Safe Mode).</p>'
+      + '<div class="mdk-sec">What helps</div><p class="mdk-p">Fewer models loaded at once (each takes its size in memory), the other family apps closed while a big model runs, or Motion level Mid or Low.</p>';
+    return sheet("Why it stopped", el("div", "mdk-list", h));
+  }
   function whyFailed(e) {
     if (!e) return null;
+    if (systemEnded(e.crash)) return endedSheet(e);
     var text = String(e.text || e.what || "").slice(0, 2000), r = reasonAsk({ family: String(e.family || "work").slice(0, 64), text: text }) || {};
     var top = Array.isArray(r.top) ? r.top : [], C = W.MeridianCards, help = [];
     try { if (C && hasKnowledge()) help = C.find(text, 3); } catch (x) { }

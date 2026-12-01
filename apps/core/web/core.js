@@ -83,6 +83,8 @@
   D.body.appendChild(page);
   var $ = function (id) { return D.getElementById(id); };
   var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var lowAt = 0, lowNow = false;   /* the Motion level, read at most twice a second */
+  function lowLevel() { var t = Date.now(); if (t - lowAt > 500) { lowAt = t; try { lowNow = (JSON.parse(localStorage.getItem('m-prefs') || '{}') || {}).level === 'low'; } catch (e) { lowNow = false; } } return lowNow; }
   var motionOff = function () { try { var m = (JSON.parse(localStorage.getItem('m-prefs') || '{}') || {}).motion; if (m === 'reduce' || m === 'off') return true; if (m === 'full' || m === 'on') return false; return W.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
   var haptic = function () { try { if (N && N.haptic) N.haptic(); } catch (e) { } };
   function gb(b) { return (b / 1073741824).toFixed(1) + ' GB'; }
@@ -256,9 +258,10 @@
   }
   function loop(now) {
     raf = 0; if (!open || D.hidden) return;
-    if (!last) loop.due = 0;   /* 60 frames a second at most for the blocks */
+    var fps = lowLevel() ? 30 : 60;   /* 3.0.16: the blocks at 60 frames a second, 30 on Motion level Low */
+    if (!last) loop.due = 0;
     if (loop.due && now < loop.due - 4) { raf = requestAnimationFrame(loop); return; }
-    loop.due = loop.due && now - loop.due < 50 ? loop.due + 1000 / 60 : now + 1000 / 60;
+    loop.due = loop.due && now - loop.due < 50 ? loop.due + 1000 / fps : now + 1000 / fps;
     last = now; tilt();
     if (!motionOff()) raf = requestAnimationFrame(loop);
   }
