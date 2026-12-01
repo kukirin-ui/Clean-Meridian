@@ -38,9 +38,11 @@ const until = async (p, fn, ms) => { const t0 = Date.now(); while (Date.now() - 
 
   /* Labs: one target bar, five tabs */
   await p.click('nav [data-view="labs"]'); await p.waitForTimeout(500);
-  ok(await p.evaluate(() => document.querySelectorAll(".lbx-tabs [data-lbxtab]").length === 4 && !document.querySelector('[data-lbxtab="gen"]') && !!document.getElementById("lbxbar")), "Labs: a target bar and four tabs (Reproduce, Engineer, Material, Library); the code Generator is not in Labs");
+  ok(await p.evaluate(() => document.querySelectorAll(".lbx-tabs [data-lbxtab]").length === 5 && document.querySelector(".lbx-tabs [data-lbxtab]").getAttribute("data-lbxtab") === "test" && !document.querySelector('[data-lbxtab="gen"]') && !!document.getElementById("lbxbar")), "Labs: a target bar and five tabs, Test first (Test, Reproduce, Engineer, Material, Library); the code Generator is not in Labs");
   ok(await until(p, () => /SM-|Pixel|[A-Za-z]/.test((document.querySelector("#lbxbar dd") || {}).textContent || "") && /0\.119\.0-test/.test(document.getElementById("lbxbar").textContent)), "the target is read from the phone (getprop, uname, Termux) and shown", await p.evaluate(() => document.getElementById("lbxbar").innerText));
   ok(await p.evaluate(() => /\.meridian\/labs\/lab-\d{8}-\d{4}/.test(document.getElementById("lbxbar").textContent)), "the sandbox session is named in the bar");
+  ok(await p.evaluate(() => !!document.getElementById("lbxtest")), "Labs opens on Test, the test engine");
+  await p.click('[data-lbxtab="repro"]'); await p.waitForTimeout(400);
   ok(await p.evaluate(() => !!document.getElementById("plab")), "Reproduce shows Repro Lab");
 
   /* Material: check, copy, hash, inspect, choose, remove */

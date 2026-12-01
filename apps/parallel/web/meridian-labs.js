@@ -5,7 +5,7 @@
    (fixer(cmd, out)) and the screen moves there. Every tab shows the same target bar: which phone, which Android, which kernel and
    vendor build, which sandbox session, which imported component. Everything a Lab copies, unpacks or removes happens
    inside the session folder ($HOME/.meridian/labs/<session>); the original files are only read, never changed.
-   Page state: view "labs", more = the tab (repro, engine, material, library). */
+   Page state: view "labs", more = the tab (test, repro, engine, material, library). */
 (function (W) {
   "use strict";
   var D = W.document, KEY = "m-labs";
@@ -77,13 +77,14 @@
 
   /* ---------------- tabs ---------------- */
   var TABS = [
+    ["test", "Test", "Labs' test engine: it discovers every test that fits the target (this phone, your material or a fetched source), runs them, follows failures with more tests and keeps the evidence. The Android Auto feed repeats it and marks regressions.", ["Discover", "Run", "Follow failures", "Report"]],
     ["repro", "Reproduce", "Turn a failure into a package that runs again: its files, its exact commands, what came out and this environment. Then make it smaller and prove the fix.", ["Capture", "Replay", "Smallest case", "Prove the fix"]],
     ["engine", "Engineer", "The Android Engineering Engine: cases about Android parts (HALs, services, kernel interfaces) worked in its own sessions, checked before anything is approved.", ["Pick a case", "Check environment", "Run", "Score and approve"]],
     ["material", "Material", "Bring your own kernel source, vendor files, system images, repositories, configs and patches into the sandbox. The original is only read; the Lab works on the copy.", ["Point to it", "Check size", "Copy in", "Inspect, test, replace"]],
     ["library", "Library", "Where the material comes from: official sources first, each with its maintainer, branch, license and the date it was looked at. Unclear licenses are kept apart.", ["Find a source", "Check the license", "Fetch into the sandbox", "Record its hash"]]
   ];
   /* "more" is the page's own top-level let: other scripts see it by name, not on window */
-  function cur() { try { var m = typeof more !== "undefined" ? more : ""; for (var i = 0; i < TABS.length; i++) if (TABS[i][0] === m) return m; } catch (e) { } return S.tab && TABS.some(function (t) { return t[0] === S.tab; }) ? S.tab : "repro"; }
+  function cur() { try { var m = typeof more !== "undefined" ? more : ""; for (var i = 0; i < TABS.length; i++) if (TABS[i][0] === m) return m; } catch (e) { } return S.tab && TABS.some(function (t) { return t[0] === S.tab; }) ? S.tab : "test"; }
   function stages(t) { return '<ol class="lbx-stages">' + t[3].map(function (s, i) { return '<li><span>' + (i + 1) + '</span>' + E(s) + '</li>'; }).join("") + '</ol>'; }
   function html() {
     var c = cur(), t = TABS.filter(function (x) { return x[0] === c; })[0];
@@ -98,6 +99,7 @@
       + '<div id="lbxbody">' + body(c) + '</div></div>';
   }
   function body(c) {
+    if (c === "test") return W.MeridianLabsEngine ? W.MeridianLabsEngine.html() : miss("Labs' test engine (meridian-labs-engine.js)");
     if (c === "repro") return W.ParallelLab ? W.ParallelLab.reproHtml() : miss("Repro Lab (meridian-lab.js)");
     if (c === "engine") return '<div id="aelab"></div>';
     if (c === "material") return materialHtml();
@@ -272,5 +274,8 @@
     + ".lbl-tag{font-size:10.5px;padding:2px 8px;border-radius:999px;border:1px solid var(--pm-ok);color:var(--pm-ok)}.lbl-src.check .lbl-tag{border-color:var(--pm-warn);color:var(--pm-warn)}.lbl-apart{border-color:color-mix(in srgb,var(--pm-warn) 40%,var(--pm-edge))}"
     + ".lbx .rphero .rpart,.lbx .rphero .rpcopy>small,.lbx .rphero h2,.lbx .rphero .rpcopy>p{display:none}.lbx .rphero{padding:10px 14px;min-height:0}";
   (function () { var st = D.createElement("style"); st.id = "lbx-css"; st.textContent = CSS; (D.head || D.documentElement).appendChild(st); })();
-  W.MeridianLabs = { html: html, tab: cur, fixer: fixer, target: function () { return { env: S.env, sandbox: "~/.meridian/labs/" + sid(), component: active() }; }, readEnv: readEnv };
+  W.MeridianLabs = { html: html, tab: cur, fixer: fixer, target: function () { return { env: S.env, sandbox: "~/.meridian/labs/" + sid(), component: active() }; }, readEnv: readEnv,
+    /* for the test engine: the material in this session (kind folder and name as copied) and the settings */
+    items: function () { return S.items.filter(function (x) { return x.at && x.name && x.kind && (!x.sid || x.sid === sid()); }).map(function (x) { return { id: x.id, kind: x.kind, kindName: KIND[x.kind] || x.kind, name: x.name, sha: x.sha || "" }; }); },
+    settings: function () { return { cap: set("cap"), secs: set("secs"), lines: set("lines") }; } };
 })(window);
