@@ -35,9 +35,7 @@ const PROV_CHECKED = "Checked 15.11.2026";
 const PROVIDERS = [
   {id:"groq", band:"Free", name:"Groq", base:"https://api.groq.com/openai/v1", model:"openai/gpt-oss-120b", key:"https://console.groq.com/keys", limits:"https://console.groq.com/docs/rate-limits",
    note:"Free plan, no card. openai/gpt-oss-120b and qwen/qwen3.8-27b: 30 requests a minute, 1,000 a day, 8K tokens a minute and 200K a day, counted per organization; your own limits are on the Limits page of your console. Tools work, parallel tool calls do not. Groq says it keeps no prompts by default."},
-  {id:"gemini", band:"Free", name:"Gemini", base:"https://generativelanguage.googleapis.com/v1beta/openai/", model:"gemini-3.8-flash", key:"https://aistudio.google.com/apikey", limits:"https://ai.google.dev/gemini-api/docs/rate-limits",
-   note:"Free tier on gemini-3.8-flash and the other Flash models. Google uses free-tier requests to improve its products; paid requests are not used. Free limits are shown only in AI Studio, on its Rate limits page. Paid: 0.75 USD per million tokens in and 3.75 out until 31.12.2026, then 1.50 and 7.50."},
-  {id:"openrouter", band:"Free", name:"OpenRouter", base:"https://openrouter.ai/api/v1", model:"google/gemma-4-31b-it:free", key:"https://openrouter.ai/settings/keys", limits:"https://openrouter.ai/docs/api-reference/limits",
+  {id:"openrouter", band:"Free", name:"OpenRouter", base:"https://openrouter.ai/api/v1", model:"openai/gpt-oss-120b:free", key:"https://openrouter.ai/settings/keys", limits:"https://openrouter.ai/docs/api-reference/limits",
    note:"Only models ending in :free are free: 20 requests a minute and 50 a day, or 1,000 a day once you have bought 10 USD of credits in total. Training depends on the provider behind each model. A model without :free bills you."},
   {id:"mistral", band:"Free", name:"Mistral", base:"https://api.mistral.ai/v1", model:"mistral-small-2603", key:"https://console.mistral.ai", limits:"https://help.mistral.ai/en/articles/698531-why-am-i-hitting-api-rate-limits-and-how-do-i-increase-them",
    note:"Free mode, no card. Low limits per model, shown in Admin Console, Limits. Mistral's help page says requests on the free plan may be used to train its models; you can opt out in Admin Console, Privacy."},
@@ -52,7 +50,10 @@ const PROVIDERS = [
   {id:"custom", band:"Other", name:"Custom", base:"", model:"", key:"", limits:"",
    note:"Any https address that speaks the OpenAI chat API. Write the address, the model and the key yourself."}
 ];
-function provById(id){ return PROVIDERS.find(p=>p.id===id) || PROVIDERS[0]; }
+/* providers the owner removed: a seat or setting that still names one moves to the first free provider */
+const RETIRED_PROV = { gemini: "groq" };
+function provId(id){ return RETIRED_PROV[id] || id; }
+function provById(id){ id = provId(id); return PROVIDERS.find(p=>p.id===id) || PROVIDERS[0]; }
 function provModel(id){ const m=(cfg.models||{})[id]; return m || provById(id).model || ""; }
 function provSelect(){
   const bands=[]; PROVIDERS.forEach(p=>{ if(bands.indexOf(p.band)<0) bands.push(p.band); });
@@ -72,7 +73,7 @@ function wireProvLinks(root){ (root||document).querySelectorAll("[data-link]").f
 function normalizeSeat(s){
   s = s || {};
   const mode = s.mode==="local" || s.mode==="online" ? s.mode : (cfg.mode||"online");
-  const provider = s.provider || cfg.provider || "groq";
+  const provider = provId(s.provider || cfg.provider || "groq");
   let model = typeof s.model==="string" ? s.model : "";
   if(s.mode!=="local" && s.mode!=="online"){
     model = mode==="local" ? "" : ((cfg.models&&cfg.models[provider]) || provById(provider).model || cfg.model || "");
@@ -91,7 +92,10 @@ function savePrefs(p, fromFamily){
   o.vpnOnly = !!cfg.vpnOnly;   // shared with Meridian Core
   try { MeridianFamily.put(JSON.stringify(o)); } catch (e) {}
 }
-function loadCfg(){ try{ return Object.assign({}, defaultCfg, JSON.parse(localStorage.getItem(CFG_KEY)||"{}")); }catch(e){ return Object.assign({}, defaultCfg); } }
+function loadCfg(){ let c; try{ c = Object.assign({}, defaultCfg, JSON.parse(localStorage.getItem(CFG_KEY)||"{}")); }catch(e){ c = Object.assign({}, defaultCfg); }
+  if (c.provider && RETIRED_PROV[c.provider]) c.provider = RETIRED_PROV[c.provider];
+  if (c.models) { Object.keys(RETIRED_PROV).forEach(function (k) { delete c.models[k]; }); if (/^google\//.test(c.models.openrouter || "")) delete c.models.openrouter; }
+  return c; }
 function saveCfg(c){ try{ localStorage.setItem(CFG_KEY, JSON.stringify(c)); }catch(e){} publishSeat(c); }
 let prefs = loadPrefs();
 let cfg = loadCfg();
@@ -919,10 +923,7 @@ function xsheetHtml() {
       '<p class="x-muted">' + esc(L.intro) + '</p>'
       + '<p class="x-muted">' + esc(L.learned + ": " + learnedAll().length) + '</p>'
       + '<label class="x-muted">' + esc(L.when) + '</label><select id="xwebmode">' + opt([["auto", L.auto], ["on", L.always], ["off", L.off]], X.web) + '</select>'
-      + '<label class="x-muted">' + esc(L.engine) + '</label><select id="xengine">' + opt([["ddg", "DuckDuckGo"], ["brave", "Brave"], ["google", "Google"], ["searx", "SearXNG"], ["custom", L.custom]], eng) + '</select>'
-      + part("google", '<label class="x-muted">Google API key ' + esc(X.googleKey ? L.saved : L.needed) + '</label>' + keyIn("xgkey", X.googleKey, "AIza...")
-        + '<label class="x-muted">' + esc(L.cx) + ' ' + esc(X.googleCx ? L.saved : L.needed) + '</label><input id="xgcx" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(X.googleCx || "") + '">'
-        + (X.googleKey || X.googleCx ? '<div class="x-btns"><button type="button" class="x-btn ghost danger" id="xgclear">' + esc(L.removeKey) + '</button></div>' : ''))
+      + '<label class="x-muted">' + esc(L.engine) + '</label><select id="xengine">' + opt([["ddg", "DuckDuckGo"], ["brave", "Brave"], ["searx", "SearXNG"], ["custom", L.custom]], eng) + '</select>'
       + part("searx", '<label class="x-muted">' + esc(L.searx) + '</label><input id="xsearx" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://searx.example.org" value="' + esc(X.searxUrl || "") + '"><p class="x-muted">' + esc(L.searxHint) + '</p>')
       + part("custom", '<label class="x-muted">' + esc(L.customUrl) + '</label><input id="xcustom" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://example.org/search?q={q}" value="' + esc(X.customUrl || "") + '">')
       + '<label class="x-muted">Brave Search API key ' + esc(X.braveKey ? L.saved : L.optional) + '</label>' + keyIn("xbrave", X.braveKey, "BSA...")
@@ -1244,11 +1245,6 @@ const ENGINES = {
     if (/^ERR/.test(r)) return { err: r };
     return { items: ((JSON.parse(r).web || {}).results || []).slice(0, 5).map(function (x) { return { title: x.title, url: x.url, snip: stripHtml(x.description || "") }; }) };
   } },
-  google: { name: "Google", ready: function () { return !!(X.googleKey && X.googleCx); }, run: function (q) {
-    const r = webGet("https://www.googleapis.com/customsearch/v1?num=5&key=" + encodeURIComponent(X.googleKey) + "&cx=" + encodeURIComponent(X.googleCx) + "&q=" + encodeURIComponent(q));
-    if (/^ERR/.test(r)) return { err: r };
-    return { items: (JSON.parse(r).items || []).slice(0, 5).map(function (x) { return { title: x.title, url: x.link, snip: stripHtml(x.snippet || "") }; }) };
-  } },
   searx: { name: "SearXNG", ready: function () { return /^https?:\/\//.test(X.searxUrl || ""); }, run: function (q) {
     const r = webGet(String(X.searxUrl).replace(/\/+$/, "") + "/search?format=json&q=" + encodeURIComponent(q));
     if (/^ERR/.test(r)) return { err: r };
@@ -1263,10 +1259,10 @@ const ENGINES = {
 };
 const WEB_COPY = {
   en: { title: "Web search", intro: "Meridian Chat searches, reads the top two pages and sends them with your message, with the links. With no recipe card for a task or question, it answers from the web and saves what it learned as a learned card. Respects \"Block online unless a VPN\".", when: "When", auto: "Auto: live facts or no card", always: "Always", off: "Off", learned: "Learned cards",
-    engine: "Search engine", custom: "Custom URL", cx: "Search engine ID (cx)", searx: "SearXNG address", searxHint: "The instance must allow JSON results (format=json).", customUrl: "Search URL, {q} marks the question",
+    engine: "Search engine", custom: "Custom URL", searx: "SearXNG address", searxHint: "The instance must allow JSON results (format=json).", customUrl: "Search URL, {q} marks the question",
     saved: "(saved)", needed: "(needed)", optional: "(optional)", savedPaste: "Saved. Paste to replace", fallback: "If the chosen engine fails or finds nothing, Chat tries Brave (when a key is saved), then DuckDuckGo.",
-    save: "Save", importEnv: "Import from Termux keys.env", removeBrave: "Remove Brave key", removeKey: "Remove Google key and ID", savedToast: "Web search saved",
-    needUrl: "The custom URL must start with http and contain {q}", needSearx: "The SearXNG address must start with http", needGoogle: "Google needs both the API key and the search engine ID" }
+    save: "Save", importEnv: "Import from Termux keys.env", removeBrave: "Remove Brave key", savedToast: "Web search saved",
+    needUrl: "The custom URL must start with http and contain {q}", needSearx: "The SearXNG address must start with http" }
 };
 function uiLang() { return "en"; }   /* English only for now */
 /* 3.0.00 the language of one message, the same rule as Core's LangText.looksCroatian: Croatian letters, or more Croatian
@@ -1280,7 +1276,7 @@ function replyLang(text) {
   return hr > en && hr >= 2 ? "hr" : "en";
 }
 function webCopy() { return WEB_COPY[uiLang()] || WEB_COPY.en; }
-function webEngine() { return X.engine || (X.braveKey ? "brave" : "ddg"); }
+function webEngine() { return (X.engine && ENGINES[X.engine] ? X.engine : "") || (X.braveKey ? "brave" : "ddg"); }   /* an engine the owner removed falls back */
 function webEngineName() { const e = ENGINES[webEngine()]; return e ? e.name : webEngine(); }
 /* the chosen engine first, then Brave (with a key), then DuckDuckGo */
 function webSearch(q) {
@@ -4335,20 +4331,16 @@ function bind() {
   if (xeng) xeng.onchange = function () { document.querySelectorAll("[data-xeng]").forEach(function (d) { d.hidden = d.getAttribute("data-xeng") !== xeng.value; }); };
   on("xwebsave", function () {
     const L = webCopy(); const val = function (id) { return (($(id) || {}).value || "").trim(); };
-    const eng = val("xengine") || "ddg"; const gk = val("xgkey"), gcx = val("xgcx"), sx = val("xsearx"), cu = val("xcustom"), bk = val("xbrave");
-    if (eng === "google" && !((gk || X.googleKey) && gcx)) { toast(L.needGoogle); return; }
+    const eng = val("xengine") || "ddg"; const sx = val("xsearx"), cu = val("xcustom"), bk = val("xbrave");
     if (eng === "searx" && !/^https?:\/\//.test(sx)) { toast(L.needSearx); return; }
     if (eng === "custom" && !/^https?:\/\/.*\{q\}/.test(cu)) { toast(L.needUrl); return; }
-    X.web = val("xwebmode") || "auto"; X.engine = eng;
-    if (gk) X.googleKey = gk;
-    if ($("xgcx")) X.googleCx = gcx;
+    X.web = val("xwebmode") || "auto"; X.engine = eng; delete X.googleKey; delete X.googleCx;   /* the removed engine's key goes with it */
     if ($("xsearx")) X.searxUrl = sx;
     if ($("xcustom")) X.customUrl = cu;
     if (bk) X.braveKey = bk;
     saveX(); xsheet = null; toast(L.savedToast); paint();
   });
   on("xbraveclear", function () { X.braveKey = ""; saveX(); paint(); });
-  on("xgclear", function () { X.googleKey = ""; X.googleCx = ""; if (X.engine === "google") X.engine = "ddg"; saveX(); paint(); });
   on("xbraveimport", function () {
     let t = ""; try { t = String(MeridianPhone.readFile("$HOME/.meridian/keys.env")); } catch (e) {}
     const m = t.match(/BRAVE_API_KEY\s*=\s*["']?([A-Za-z0-9_\-]{10,})/);

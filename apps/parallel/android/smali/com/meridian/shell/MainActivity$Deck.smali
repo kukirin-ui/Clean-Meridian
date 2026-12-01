@@ -172,8 +172,6 @@
 
     const-string v3, "application/json"
 
-    const-string v4, ":generateContent"
-
     const-string v5, "That Groq model is shut down. Asked openai/gpt-oss-120b instead. "
 
     const-string v6, "Bearer "
@@ -325,16 +323,6 @@
     goto :goto_1
 
     :cond_9
-    const-string v13, "(?i)https://generativelanguage\\.googleapis\\.com"
-
-    invoke-virtual {v11, v13}, Ljava/lang/String;->matches(Ljava/lang/String;)Z
-
-    move-result v13
-
-    if-eqz v13, :cond_a
-
-    const-string v11, "https://generativelanguage.googleapis.com/v1beta/openai"
-
     :cond_a
     :goto_1
     iget-object v13, v1, Lcom/meridian/shell/MainActivity$Deck;->this$0:Lcom/meridian/shell/MainActivity;
@@ -353,32 +341,6 @@
     invoke-virtual {v0}, Ljava/lang/String;->toLowerCase()Ljava/lang/String;
 
     move-result-object v0
-
-    const-string v14, "google.com"
-
-    invoke-virtual {v0, v14}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-
-    move-result v14
-
-    if-nez v14, :cond_f
-
-    const-string v14, "www.google.com"
-
-    invoke-virtual {v0, v14}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-
-    move-result v14
-
-    if-nez v14, :cond_f
-
-    const-string v14, "gemini.google.com"
-
-    invoke-virtual {v0, v14}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-
-    move-result v14
-
-    if-eqz v14, :cond_b
-
-    goto :goto_3
 
     :cond_b
     const-string v14, "openai.com"
@@ -448,12 +410,6 @@
     :cond_e
     :goto_2
     const-string v0, "That is the website. Open Key and press OpenAI, then paste your OpenAI key."
-
-    goto :goto_4
-
-    :cond_f
-    :goto_3
-    const-string v0, "google.com is a website, not an API. Open Key and press Gemini, then paste your Google key."
     :try_end_0
     .catch Ljava/lang/Exception; {:try_start_0 .. :try_end_0} :catch_0
 
@@ -493,31 +449,9 @@
 
     invoke-virtual {v0}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
 
-    const-string v0, "generativelanguage.googleapis.com"
-
-    invoke-virtual {v11, v0}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
-
-    move-result v16
-
     const-string v12, "anthropic"
 
-    const-string v13, "gemini"
-
     move-object/from16 p1, v14
-
-    if-eqz v16, :cond_12
-
-    const-string v14, "(?i).*/openai$"
-
-    invoke-virtual {v11, v14}, Ljava/lang/String;->matches(Ljava/lang/String;)Z
-
-    move-result v14
-
-    if-nez v14, :cond_12
-
-    move-object v14, v13
-
-    goto :goto_5
 
     :cond_12
     const-string v14, "api.anthropic.com"
@@ -560,30 +494,13 @@
 
     if-nez v17, :cond_15
 
-    invoke-virtual {v13, v14}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-
-    move-result v16
-
-    if-eqz v16, :cond_16
-
-    const-string v16, "gemini-2.0-flash"
+    goto :cond_17
 
     :cond_15
     :goto_7
     move-object/from16 v0, v16
 
     goto :goto_8
-
-    :cond_16
-    invoke-virtual {v11, v0}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
-
-    move-result v0
-
-    if-eqz v0, :cond_17
-
-    const-string v16, "gemini-3.8-flash"
-
-    goto :goto_7
 
     :cond_17
     invoke-virtual {v12, v14}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
@@ -701,85 +618,7 @@
 
     invoke-direct {v5}, Lorg/json/JSONObject;-><init>()V
 
-    invoke-virtual {v13, v14}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-
-    move-result v18
-
-    if-eqz v18, :cond_1e
-
-    new-instance v7, Ljava/net/URL;
-
-    invoke-virtual {v11, v4}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
-
-    move-result v8
-
-    if-eqz v8, :cond_1d
-
-    goto :goto_b
-
-    :cond_1d
-    new-instance v8, Ljava/lang/StringBuilder;
-
-    invoke-direct {v8}, Ljava/lang/StringBuilder;-><init>()V
-
-    invoke-virtual {v8, v11}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    const-string v11, "/models/"
-
-    invoke-virtual {v8, v11}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    invoke-virtual {v8, v15}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    invoke-virtual {v8, v4}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    invoke-virtual {v8}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-
-    move-result-object v11
-
-    :goto_b
-    invoke-direct {v7, v11}, Ljava/net/URL;-><init>(Ljava/lang/String;)V
-
-    new-instance v4, Lorg/json/JSONArray;
-
-    invoke-direct {v4}, Lorg/json/JSONArray;-><init>()V
-
-    new-instance v8, Lorg/json/JSONObject;
-
-    invoke-direct {v8}, Lorg/json/JSONObject;-><init>()V
-
-    const-string v11, "text"
-
-    invoke-virtual {v8, v11, v2}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
-
-    invoke-virtual {v4, v8}, Lorg/json/JSONArray;->put(Ljava/lang/Object;)Lorg/json/JSONArray;
-
-    new-instance v2, Lorg/json/JSONObject;
-
-    invoke-direct {v2}, Lorg/json/JSONObject;-><init>()V
-
-    const-string v8, "parts"
-
-    invoke-virtual {v2, v8, v4}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
-
-    new-instance v4, Lorg/json/JSONArray;
-
-    invoke-direct {v4}, Lorg/json/JSONArray;-><init>()V
-
-    invoke-virtual {v4, v2}, Lorg/json/JSONArray;->put(Ljava/lang/Object;)Lorg/json/JSONArray;
-
-    const-string v2, "contents"
-
-    invoke-virtual {v5, v2, v4}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
-
-    move/from16 p4, v0
-
-    move-object/from16 v21, v6
-
-    move-object/from16 v20, v9
-
-    move-object/from16 v18, v10
-
-    goto/16 :goto_e
+    goto :cond_1e
 
     :catchall_0
     move-exception v0
@@ -956,28 +795,11 @@
 
     invoke-virtual {v1, v0, v3}, Ljava/net/URLConnection;->setRequestProperty(Ljava/lang/String;Ljava/lang/String;)V
 
-    invoke-virtual {v13, v14}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-
-    move-result v0
     :try_end_4
     .catch Ljava/lang/Exception; {:try_start_4 .. :try_end_4} :catch_8
     .catchall {:try_start_4 .. :try_end_4} :catchall_2
 
-    if-eqz v0, :cond_20
-
-    :try_start_5
-    const-string v0, "x-goog-api-key"
-
-    invoke-virtual/range {p2 .. p2}, Ljava/lang/String;->trim()Ljava/lang/String;
-
-    move-result-object v2
-
-    invoke-virtual {v1, v0, v2}, Ljava/net/URLConnection;->setRequestProperty(Ljava/lang/String;Ljava/lang/String;)V
-    :try_end_5
-    .catch Ljava/lang/Exception; {:try_start_5 .. :try_end_5} :catch_3
-    .catchall {:try_start_5 .. :try_end_5} :catchall_2
-
-    goto :goto_11
+    goto :cond_20
 
     :catchall_2
     move-exception v0
@@ -3220,9 +3042,9 @@
 
     move-result-object v2
 
-    const-string v110, "w3.org"
+    const-string v108, "w3.org"
 
-    const-string v111, "wiktionary.org"
+    const-string v109, "wiktionary.org"
 
     const-string v3, "github.com"
 
@@ -3296,153 +3118,151 @@
 
     const-string v38, "groq.com"
 
-    const-string v39, "aistudio.google.com"
 
-    const-string v40, "ai.google.dev"
 
-    const-string v41, "openrouter.ai"
+    const-string v39, "openrouter.ai"
 
-    const-string v42, "platform.openai.com"
+    const-string v40, "platform.openai.com"
 
-    const-string v43, "console.anthropic.com"
+    const-string v41, "console.anthropic.com"
 
-    const-string v44, "mistral.ai"
+    const-string v42, "mistral.ai"
 
-    const-string v45, "cerebras.ai"
+    const-string v43, "cerebras.ai"
 
-    const-string v46, "nvidia.com"
+    const-string v44, "nvidia.com"
 
-    const-string v47, "accrescent.app"
+    const-string v45, "accrescent.app"
 
-    const-string v48, "acm.org"
+    const-string v46, "acm.org"
 
-    const-string v49, "alpinelinux.org"
+    const-string v47, "alpinelinux.org"
 
-    const-string v50, "appgallery.huawei.com"
+    const-string v48, "appgallery.huawei.com"
 
-    const-string v51, "archive.org"
+    const-string v49, "archive.org"
 
-    const-string v52, "arxiv.org"
+    const-string v50, "arxiv.org"
 
-    const-string v53, "brave.com"
+    const-string v51, "brave.com"
 
-    const-string v54, "chromium.org"
+    const-string v52, "chromium.org"
 
-    const-string v55, "coursera.org"
+    const-string v53, "coursera.org"
 
-    const-string v56, "cs.android.com"
+    const-string v54, "cs.android.com"
 
-    const-string v57, "cs50.harvard.edu"
+    const-string v55, "cs50.harvard.edu"
 
-    const-string v58, "duckduckgo.com"
+    const-string v56, "duckduckgo.com"
 
-    const-string v59, "edx.org"
+    const-string v57, "edx.org"
 
-    const-string v60, "en.aptoide.com"
+    const-string v58, "en.aptoide.com"
 
-    const-string v61, "en.uptodown.com"
+    const-string v59, "en.uptodown.com"
 
-    const-string v62, "fedoraproject.org"
+    const-string v60, "fedoraproject.org"
 
-    const-string v63, "freecodecamp.org"
+    const-string v61, "freecodecamp.org"
 
-    const-string v64, "fsf.org"
+    const-string v62, "fsf.org"
 
-    const-string v65, "galaxystore.samsung.com"
+    const-string v63, "galaxystore.samsung.com"
 
-    const-string v66, "gimp.org"
+    const-string v64, "gimp.org"
 
-    const-string v67, "git-scm.com"
+    const-string v65, "git-scm.com"
 
-    const-string v68, "google.com"
+    const-string v66, "google.com"
 
-    const-string v69, "grapheneos.org"
+    const-string v67, "grapheneos.org"
 
-    const-string v70, "gutenberg.org"
+    const-string v68, "gutenberg.org"
 
-    const-string v71, "home.unicode.org"
+    const-string v69, "home.unicode.org"
 
-    const-string v72, "ieee.org"
+    const-string v70, "ieee.org"
 
-    const-string v73, "ietf.org"
+    const-string v71, "ietf.org"
 
-    const-string v74, "iso.org"
+    const-string v72, "iso.org"
 
-    const-string v75, "joinmastodon.org"
+    const-string v73, "joinmastodon.org"
 
-    const-string v76, "khanacademy.org"
+    const-string v74, "khanacademy.org"
 
-    const-string v77, "kotlinlang.org"
+    const-string v75, "kotlinlang.org"
 
-    const-string v78, "libreoffice.org"
+    const-string v76, "libreoffice.org"
 
-    const-string v79, "lineageos.org"
+    const-string v77, "lineageos.org"
 
-    const-string v80, "linuxfoundation.org"
+    const-string v78, "linuxfoundation.org"
 
-    const-string v81, "llvm.org"
+    const-string v79, "llvm.org"
 
-    const-string v82, "lobste.rs"
+    const-string v80, "lobste.rs"
 
-    const-string v83, "mail.google.com"
+    const-string v81, "mail.google.com"
 
-    const-string v84, "microsoft.com"
+    const-string v82, "microsoft.com"
 
-    const-string v85, "mongodb.com"
+    const-string v83, "mongodb.com"
 
-    const-string v86, "mysql.com"
+    const-string v84, "mysql.com"
 
-    const-string v87, "ocw.mit.edu"
+    const-string v85, "ocw.mit.edu"
 
-    const-string v88, "ollama.com"
+    const-string v86, "ollama.com"
 
-    const-string v89, "online.stanford.edu"
+    const-string v87, "online.stanford.edu"
 
-    const-string v90, "onlyoffice.com"
+    const-string v88, "onlyoffice.com"
 
-    const-string v91, "open.edu"
+    const-string v89, "open.edu"
 
-    const-string v92, "opensource.org"
+    const-string v90, "opensource.org"
 
-    const-string v93, "openstreetmap.org"
+    const-string v91, "openstreetmap.org"
 
-    const-string v94, "oracle.com"
+    const-string v92, "oracle.com"
 
-    const-string v95, "postgresql.org"
+    const-string v93, "postgresql.org"
 
-    const-string v96, "proton.me"
+    const-string v94, "proton.me"
 
-    const-string v97, "pytorch.org"
+    const-string v95, "pytorch.org"
 
-    const-string v98, "qwen.ai"
+    const-string v96, "qwen.ai"
 
-    const-string v99, "redis.io"
+    const-string v97, "redis.io"
 
-    const-string v100, "riscv.org"
+    const-string v98, "riscv.org"
 
-    const-string v101, "scholar.google.com"
+    const-string v99, "scholar.google.com"
 
-    const-string v102, "semanticscholar.org"
+    const-string v100, "semanticscholar.org"
 
-    const-string v103, "shizuku.rikka.app"
+    const-string v101, "shizuku.rikka.app"
 
-    const-string v104, "signal.org"
+    const-string v102, "signal.org"
 
-    const-string v105, "telegram.org"
+    const-string v103, "telegram.org"
 
-    const-string v106, "tldr.sh"
+    const-string v104, "tldr.sh"
 
-    const-string v107, "torproject.org"
+    const-string v105, "torproject.org"
 
-    const-string v108, "ubuntu.com"
+    const-string v106, "ubuntu.com"
 
-    const-string v109, "videolan.org"
+    const-string v107, "videolan.org"
 
-    const-string v112, "x.com"
+    const-string v110, "x.com"
 
-    const-string v113, "xda-developers.com"
+    const-string v111, "xda-developers.com"
 
-    filled-new-array/range {v3 .. v113}, [Ljava/lang/String;
+    filled-new-array/range {v3 .. v111}, [Ljava/lang/String;
 
     move-result-object v3
 

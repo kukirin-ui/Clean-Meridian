@@ -1,6 +1,6 @@
 # Labs runner: work a phone cannot do, started by Parallel's Labs (gh workflow run) and read back by it (gh run download).
 # Our own scripts only (tools/labs-runner/); the official Android SDK, which GitHub's ubuntu runners carry, and the
-# Android Common Kernel from android.googlesource.com. Each run uploads labs-<id> with results.json, which Labs turns into
+# Android Common Kernel from its GitHub mirror (aosp-mirror/kernel_common). Each run uploads labs-<id> with results.json, which Labs turns into
 # test results (EMULATOR evidence for the virtual phone, HOST for the kernel build).
 name: Labs runner
 run-name: labs ${{ inputs.job }} ${{ inputs.id }}

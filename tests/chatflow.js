@@ -178,17 +178,17 @@ function fakes(ddg) {
 
   ok(!errs.length, "no console errors", errs.slice(0, 3).join(" | "));
 
-  /* 3.0.00: a key Parallel moved into Chat: CloudGate's seat is Gemini with a key, Chat's own Groq seat has none. Chat takes
+  /* 3.0.00: a key Parallel moved into Chat: CloudGate's seat is Mistral with a key, Chat's own Groq seat has none. Chat takes
      it into its settings and tells CloudGate its online seat: provider, address and model, never a key */
   const q = await b.newPage({ viewport: { width: 340, height: 740 } });
   await q.addInitScript({ path: path.join(__dirname, "bridges.js") });
   await q.addInitScript(() => { window.__seats = []; const o = window.__mf.over;
-    o["MeridianPhone.hasProviderKey"] = p => p === "gemini" ? "1" : "";
+    o["MeridianPhone.hasProviderKey"] = p => p === "mistral" ? "1" : "";
     o["MeridianCloud.setSeat"] = j => { window.__seats.push(JSON.parse(j)); return '{"ok":true}'; };
-    o["MeridianCloud.seat"] = () => JSON.stringify({ ok: true, provider: "gemini", name: "Gemini", model: "gemini-3.8-flash", key: true }); });
+    o["MeridianCloud.seat"] = () => JSON.stringify({ ok: true, provider: "mistral", name: "Mistral", model: "mistral-small-2603", key: true }); });
   await q.goto("file://" + path.join(ROOT, "out/assets/www/index.html")); await q.waitForTimeout(900);
   const seat = await q.evaluate(() => ({ s: window.__seats[window.__seats.length - 1], prov: cfg.provider }));
-  ok(seat.prov === "gemini" && seat.s && seat.s.provider === "gemini" && seat.s.model === "gemini-3.8-flash" && /^https:\/\/generativelanguage\.googleapis\.com\//.test(seat.s.base) && !("key" in seat.s),
+  ok(seat.prov === "mistral" && seat.s && seat.s.provider === "mistral" && seat.s.model === "mistral-small-2603" && /^https:\/\/api\.mistral\.ai\//.test(seat.s.base) && !("key" in seat.s),
     "Chat takes the moved key's seat and tells CloudGate its online seat, never a key", JSON.stringify(seat.s));
   await b.close();
   console.log(fails ? fails + " FAILED" : "all ok");

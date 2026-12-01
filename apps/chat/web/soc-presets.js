@@ -17,7 +17,6 @@
     d9400_vk: "https://github.com/ggml-org/llama.cpp/discussions/10879",
     d9400_atlas: "https://tokatlas.github.io/hardware/dimensity-9400/",
     d9300_vk: "https://github.com/greyoak111/cccodroid-components/issues/47",
-    g3_cpu: "https://www.reddit.com/r/LocalLLM/comments/1x5e2mf/research_gemma_4_e2b_on_a_pixel_8_pro_tensor_g3/",
     ollama_pc: "https://github.com/ollama/ollama/pull/6264"
   };
   /* field: [value, how] with how = "src:<key>" | "rule:<why>" */
@@ -53,11 +52,6 @@
     { id: "d9300", name: "Dimensity 9300 (Immortalis-G720)", match: /mt6989|immortalis.{0,4}g720/,
       backend: ["gpu", "src:d9300_vk"], ngl: ["99", "src:d9300_vk"],
       note: "Vendor Vulkan in Termux without root: full offload 67.8 t/s generation vs CPU 3.1 t/s (Qwen2.5-0.5B Q4_K_M)." },
-    { id: "tensorg3", name: "Google Tensor G3 (Mali)", match: /zuma(?!pro)|tensor ?g3/,
-      backend: ["cpu", "src:g3_cpu"], threads: ["5", "src:g3_cpu"], cpumask: ["0x1f0", "src:g3_cpu"],
-      note: "Pixel 8 Pro: 5 threads pinned to cores 4-8 fastest (70 t/s prompt, 4.9 t/s generation); Mali Vulkan was 3-8x slower." },
-    { id: "tensorg4", name: "Google Tensor G4", match: /zumapro|tensor ?g4/,
-      note: "Only CPU totals are public, no thread or backend comparison: everything comes from the sweep." }
   ];
   window.SOC_PRESETS = { sources: S, list: P };
 })();

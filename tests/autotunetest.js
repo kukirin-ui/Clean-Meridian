@@ -77,18 +77,18 @@ function sh(script, env) { try { return execFileSync("sh", ["-c", script], { env
 
   /* 1. the table */
   const T1 = await p.evaluate(() => {
-    const S = SOC_PRESETS, bad = [], need = ["exynos2600", "exynos2500", "exynos2400", "sd8elite", "sd8gen3", "sd8gen2", "sd778", "sd7s3", "d9300", "d9400", "tensorg3", "tensorg4"];
+    const S = SOC_PRESETS, bad = [], need = ["exynos2600", "exynos2500", "exynos2400", "sd8elite", "sd8gen3", "sd8gen2", "sd778", "sd7s3", "d9300", "d9400"];
     S.list.forEach((x) => Object.keys(x).forEach((k) => {
       const chk = (v, kk) => { if (Array.isArray(v)) { const h = String(v[1] || ""); if (!(h.indexOf("rule:") === 0 || (h.indexOf("src:") === 0 && S.sources[h.slice(4)]))) bad.push(x.id + "." + kk); } };
       if (k === "cpu" || k === "env") Object.keys(x[k]).forEach((kk) => chk(x[k][kk], k + "." + kk)); else chk(x[k], k);
     }));
     const ids = S.list.map((x) => x.id), hit = (h) => (S.list.find((x) => x.match.test(h)) || {}).id;
     return { missing: need.filter((n) => ids.indexOf(n) < 0), bad, https: Object.keys(S.sources).every((k) => /^https:\/\//.test(S.sources[k])),
-      m: [hit("s5e9945 exynos | samsung xclipse 940"), hit("sm8750 qcom | adreno (tm) 830"), hit("sm7325 qcom |"), hit("mt6991 |"), hit("zuma zuma |"), hit("zumapro |"), hit("| samsung xclipse 960"), hit("s5e9955 |")].join(",") };
+      m: [hit("s5e9945 exynos | samsung xclipse 940"), hit("sm8750 qcom | adreno (tm) 830"), hit("sm7325 qcom |"), hit("mt6991 |"), hit("| samsung xclipse 960"), hit("s5e9955 |")].join(",") };
   });
-  ok(!T1.missing.length, "the preset table covers Exynos 2600/2500/2400, Snapdragon 8 Elite/8 Gen 3/8 Gen 2/778G+/7s Gen 3, Dimensity 9300/9400, Tensor G3/G4", T1.missing.join());
+  ok(!T1.missing.length, "the preset table covers Exynos 2600/2500/2400, Snapdragon 8 Elite/8 Gen 3/8 Gen 2/778G+/7s Gen 3, Dimensity 9300/9400", T1.missing.join());
   ok(!T1.bad.length && T1.https, "every preset value names a listed https source or a stated rule (nothing invented)", T1.bad.join());
-  ok(T1.m === "exynos2400,sd8elite,sd778,d9400,tensorg3,tensorg4,exynos2600,exynos2500", "SoCs are found by ro.soc.model / ro.hardware or the GPU name", T1.m);
+  ok(T1.m === "exynos2400,sd8elite,sd778,d9400,exynos2600,exynos2500", "SoCs are found by ro.soc.model / ro.hardware or the GPU name", T1.m);
 
   /* 2. presets on this build */
   const T2 = await p.evaluate(() => {

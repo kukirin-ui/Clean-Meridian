@@ -25,75 +25,65 @@
 
     new-instance v1, Lcom/meridian/shell/c0;
 
-    const-string v2, "https://generativelanguage.googleapis.com/v1beta/openai/"
+    const-string v2, "https://openrouter.ai/api/v1"
 
-    const-string v3, "gemini-3.8-flash"
+    const-string v3, "openai/gpt-oss-120b:free"
 
-    const-string v4, "gemini"
+    const-string v4, "openrouter"
 
     invoke-direct {v1, v4, v2, v3}, Lcom/meridian/shell/c0;-><init>(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
 
     new-instance v2, Lcom/meridian/shell/c0;
 
-    const-string v3, "https://openrouter.ai/api/v1"
+    const-string v3, "https://api.mistral.ai/v1"
 
-    const-string v4, "google/gemma-4-31b-it:free"
+    const-string v4, "mistral-small-2603"
 
-    const-string v5, "openrouter"
+    const-string v5, "mistral"
 
     invoke-direct {v2, v5, v3, v4}, Lcom/meridian/shell/c0;-><init>(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
 
     new-instance v3, Lcom/meridian/shell/c0;
 
-    const-string v4, "https://api.mistral.ai/v1"
+    const-string v4, "https://api.cerebras.ai/v1"
 
-    const-string v5, "mistral-small-2603"
+    const-string v5, "gpt-oss-120b"
 
-    const-string v6, "mistral"
+    const-string v6, "cerebras"
 
     invoke-direct {v3, v6, v4, v5}, Lcom/meridian/shell/c0;-><init>(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
 
     new-instance v4, Lcom/meridian/shell/c0;
 
-    const-string v5, "https://api.cerebras.ai/v1"
+    const-string v5, "https://integrate.api.nvidia.com/v1"
 
-    const-string v6, "gpt-oss-120b"
+    const-string v6, "nvidia/nemotron-3-super-120b-a12b"
 
-    const-string v7, "cerebras"
+    const-string v7, "nvidia"
 
     invoke-direct {v4, v7, v5, v6}, Lcom/meridian/shell/c0;-><init>(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
 
     new-instance v5, Lcom/meridian/shell/c0;
 
-    const-string v6, "https://integrate.api.nvidia.com/v1"
+    const-string v6, "https://api.openai.com/v1"
 
-    const-string v7, "nvidia/nemotron-3-super-120b-a12b"
+    const-string v7, "gpt-6-luna"
 
-    const-string v8, "nvidia"
+    const-string v8, "openai"
 
     invoke-direct {v5, v8, v6, v7}, Lcom/meridian/shell/c0;-><init>(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
 
     new-instance v6, Lcom/meridian/shell/c0;
 
-    const-string v7, "https://api.openai.com/v1"
+    const-string v7, "https://api.x.ai/v1"
 
-    const-string v8, "gpt-6-luna"
+    const-string v8, "grok-4.3"
 
-    const-string v9, "openai"
+    const-string v9, "xai"
 
     invoke-direct {v6, v9, v7, v8}, Lcom/meridian/shell/c0;-><init>(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
 
-    new-instance v7, Lcom/meridian/shell/c0;
-
-    const-string v8, "https://api.x.ai/v1"
-
-    const-string v9, "grok-4.3"
-
-    const-string v10, "xai"
-
-    invoke-direct {v7, v10, v8, v9}, Lcom/meridian/shell/c0;-><init>(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
-
-    filled-new-array/range {v0 .. v7}, [Lcom/meridian/shell/c0;
+    filled-new-array/range {v0 .. v6}, [Lcom/meridian/shell/c0;
 
     move-result-object v0
 
@@ -128,7 +118,7 @@
     const/4 v1, 0x0
 
     :goto_0
-    const/16 v2, 0x8
+    const/4 v2, 0x7
 
     if-ge v1, v2, :cond_1
 
