@@ -286,9 +286,12 @@
   var SH = { w: 0, h: 0 };   /* the keyboard shrinks the window: the background keeps the full height */
   function stableH() { var w = innerWidth, h = innerHeight; if (w !== SH.w || h > SH.h) { if (w !== SH.w) SH.h = 0; SH.w = w; SH.h = Math.max(SH.h, h); } return Math.max(1, SH.h); }
   function accent() {
-    var v = '', root = getComputedStyle(D.documentElement);
+    var v = '', root = null;
     try {
-      v = root.getPropertyValue('--mfx-a').trim() || root.getPropertyValue('--accent').trim() || root.getPropertyValue('--acc').trim();
+      /* 3.0.17: the inline value meridian-fx.js writes is read first; it costs nothing. getComputedStyle forces the whole
+         page's style to be worked out again, which on a long page (Fixer's output) took long enough to drop frames */
+      v = (D.documentElement.style.getPropertyValue('--mfx-a') || '').trim();
+      if (!v) { root = getComputedStyle(D.documentElement); v = root.getPropertyValue('--mfx-a').trim() || root.getPropertyValue('--accent').trim() || root.getPropertyValue('--acc').trim(); }
       // Core's existing page is monochrome. Its inherited foreground is the
       // fallback, never an invented blue/gold theme choice.
       if (!v) v = getComputedStyle(D.getElementById('corepage') || D.documentElement).color;
@@ -297,7 +300,14 @@
     if (!m) return [.6, .7, 1];   /* no hex accent (Core's monochrome page): the Meridian blue */
     var n = parseInt(m[1], 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255];
   }
-  var ACC = accent(), accAt = 0;
+  var ACC = accent(), accDirty = false;
+  /* 3.0.17: the colour is read again only when the theme or the accent changes, never on a clock. Reading it every 2 s
+     inside the frame was the Motion On stutter: one forced style pass every 2 s, longer the bigger the page. */
+  /* the root's inline style changes often (tilt, zoom), so it is not watched: the inline --mfx-a is compared each frame, which
+     costs nothing; the theme's class and data attributes are watched for the computed fallback */
+  var accInline = (D.documentElement.style.getPropertyValue('--mfx-a') || '').trim();
+  function accTick() { var v = (D.documentElement.style.getPropertyValue('--mfx-a') || '').trim(); if (v !== accInline) { accInline = v; accDirty = true; } }
+  try { new MutationObserver(function () { accDirty = true; }).observe(D.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme', 'data-accent'] }); } catch (e) { accDirty = true; }
   function isLight() { var r = D.documentElement; return r.classList.contains('mfx-light') || r.getAttribute('data-theme') === 'light'; }
   function busyNow() {
     try {
@@ -318,7 +328,7 @@
     t += dt * api.speed;
     if (dt && api.boost > 0) api.boost = Math.max(0, api.boost - dt * 1.2);
     var bz = busyNow(); api.busy += (bz - api.busy) * Math.min(1, (dt || 1) * 2);
-    if (!dt || performance.now() - accAt > 2000) { ACC = accent(); accAt = performance.now(); }   /* a still frame always takes the colour of this moment */
+    accTick(); if (!dt || accDirty) { accDirty = false; ACC = accent(); }   /* a still frame always takes the colour of this moment */
     var intro = 1;
     if (run && PH.ready && !introDone) { if (!intro0) intro0 = performance.now(); intro = Math.min(1, (performance.now() - intro0) / 2600); if (intro >= 1) introDone = true; }
     var C = PH.conf || { motif: [.5, .4, .2, .2], lake: [.5, .7, .4, .05], focus: .74, veil: .94, style: 'concentric' }, cvr = cover(), tm = t + 7, sty = STYLE[C.style] || 0;
@@ -397,7 +407,7 @@
     loadPhoto(); size(); schedule();
     W.addEventListener('resize', function () { size(); if (!run && api.shown) frame(0); });
     D.addEventListener('visibilitychange', schedule);
-    W.addEventListener('storage', function (e) { if (e.key === 'm-prefs') { MM.at = 0; schedule(); } });
+    W.addEventListener('storage', function (e) { if (e.key === 'm-prefs') { MM.at = 0; accDirty = true; schedule(); } });
     D.addEventListener('pointerdown', function () { introDone = true; if (prefsNow().show) api.boost = Math.max(api.boost, NAME === 'gaming' ? 1 : .6); }, { passive: true });   /* a tap skips the entrance */
     cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); run = false; api.active = false; D.documentElement.classList.remove('mfx-gl', 'mfx-photo'); var f = D.getElementById('mfx-field'); if (f) f.style.display = ''; });
     D.documentElement.classList.add('mfx-gl');
@@ -419,7 +429,7 @@
   api.redraw = function () { if (mounted && !run && api.shown) frame(0); };
   api.hold = false;
   api.memory = function (state) { var h = state === 'CRITICAL'; if (h === api.hold) return; api.hold = h; schedule(); };
-  api.refresh = function () { MM.at = 0; ACC = accent(); accAt = performance.now(); schedule(); };   /* a setting changed in this page (Motion, Level) */
+  api.refresh = function () { MM.at = 0; ACC = accent(); accDirty = false; schedule(); };   /* a setting changed in this page (Motion, Level) */
   api.show = function (on) { api.shown = !!on; schedule(); };   /* Core's page: draw only while it is open */
   api.mount = mount; api.schedule = schedule;
   if (NAME !== 'core') { if (D.body) mount(); else D.addEventListener('DOMContentLoaded', function () { mount(); }); }
