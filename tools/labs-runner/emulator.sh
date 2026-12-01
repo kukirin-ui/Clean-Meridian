@@ -48,7 +48,8 @@ adb shell 'getprop | grep "^\[init\.svc\."' >"$OUT/init.txt" 2>&1; RS=$(grep -c 
 [ "$RS" -eq 0 ] && R emu.init "No init service restarting" PASS EMULATOR "$(wc -l <"$OUT/init.txt") services, none restarting." "$OUT/init.txt" || R emu.init "No init service restarting" FAIL EMULATOR "$RS services restarting." "$OUT/init.txt"
 adb shell pm list packages >"$OUT/packages.txt" 2>&1; P=$(grep -c '^package:' "$OUT/packages.txt")
 [ "$P" -gt 20 ] && R emu.packages "Package manager answers" PASS EMULATOR "$P packages installed." || R emu.packages "Package manager answers" FAIL EMULATOR "Only $P packages." "$OUT/packages.txt"
-adb shell am start -W -n com.android.settings/.Settings >"$OUT/launch.txt" 2>&1
+# an app start right after boot can lose to the launcher's own first start: up to three tries, 15 s apart
+for t in 1 2 3; do timeout 60 adb shell am start -W -n com.android.settings/.Settings >"$OUT/launch.txt" 2>&1; grep -q 'Status: ok' "$OUT/launch.txt" && break; sleep 15; done
 grep -q 'Status: ok' "$OUT/launch.txt" && R emu.launch "An app starts (Settings)" PASS EMULATOR "$(grep -E 'TotalTime' "$OUT/launch.txt" | tr -d '\r')" "$OUT/launch.txt" || R emu.launch "An app starts (Settings)" FAIL EMULATOR "Settings did not start." "$OUT/launch.txt"
 # a second boot: the same image must come back
 timeout 30 adb emu kill >/dev/null 2>&1; sleep 5; kill "$(cat "$OUT/emu-1.pid" 2>/dev/null)" 2>/dev/null; timeout 60 adb wait-for-disconnect 2>/dev/null; S2=$(boot 2)
