@@ -12,7 +12,6 @@
 
    Search  a chain of providers ranked by what they measurably delivered on this phone (Thompson sampling over Core's arms,
            kept locally too when Core is absent): DuckDuckGo Lite, Brave Search (with your key), SearXNG (your instance).
-           Google is shown as Google shows it, in the web pane (MeridianStudio.browse); "Add to research" takes the page.
    Modes   ACTIVE: unfinished Learn and Scrape work resumes by itself while NullCloud is open. IDLE (the default): only what
            you start. OFF: the Studio makes no network request. No mode touches Chat's model servers.
    Limits  none of its own (Constitution C7): no cap on results, pages, depth or size. You can stop any run; the fetcher
@@ -619,7 +618,7 @@
   function homeCard() {
     var h = '<section class="nmhero ncstudio"><p class="nmkick">NullCloud Studio</p><h2>What should we write, learn or scrape today?</h2>'
       + '<div class="ncsq"><input id="studioq" placeholder="A topic or a link" autocomplete="off"></div>'
-      + '<div class="nmgrid ncsgo"><button type="button" class="nmtile" data-studio="learn"><em>Learn</em></button><button type="button" class="nmtile" data-studio="write"><em>Write</em></button><button type="button" class="nmtile" data-studio="scrape"><em>Scrape</em></button><button type="button" class="nmtile" data-studio="google"><em>Google</em></button></div>';
+      + '<div class="nmgrid ncsgo"><button type="button" class="nmtile" data-studio="learn"><em>Learn</em></button><button type="button" class="nmtile" data-studio="write"><em>Write</em></button><button type="button" class="nmtile" data-studio="scrape"><em>Scrape</em></button></div>';
     var sg = suggestions();
     if (sg.length) h += '<div class="list">' + sg.map(function (s, i) { return '<button class="row" type="button" data-studio-sg="' + i + '"><span><b>' + E(s.label) + '</b><br><span class="muted">' + E(s.kind) + '</span></span><span class="pill">Go</span></button>'; }).join("") + '</div>';
     return h + (S.mode === "OFF" ? '<p class="muted">The Studio is OFF: it makes no network requests. Settings › Studio.</p>' : "") + '</section>';
@@ -627,7 +626,7 @@
   function view() {
     var h = '<div class="stack ncstudio">';
     h += '<article class="plate"><p class="sec">Studio</p><input id="studioq" placeholder="A topic or a link" autocomplete="off" value="' + E(view.q || "") + '">'
-      + '<div class="btnrow"><button class="btn" type="button" data-studio="learn"' + (run.on ? " disabled" : "") + '>Learn</button><button class="btn" type="button" data-studio="write"' + (run.on ? " disabled" : "") + '>Write</button><button class="btn" type="button" data-studio="scrape"' + (run.on ? " disabled" : "") + '>Scrape</button><button class="ghost" type="button" data-studio="google">Google</button></div>'
+      + '<div class="btnrow"><button class="btn" type="button" data-studio="learn"' + (run.on ? " disabled" : "") + '>Learn</button><button class="btn" type="button" data-studio="write"' + (run.on ? " disabled" : "") + '>Write</button><button class="btn" type="button" data-studio="scrape"' + (run.on ? " disabled" : "") + '>Scrape</button></div>'
       + '<div class="btnrow"><label class="f">Audience <input id="studioaud" value="' + E(view.aud || "") + '" placeholder="Anyone"></label><label class="f">Length (pages) <input id="studiolen" type="number" min="0" step="0.5" value="' + E(view.len || "") + '" placeholder="As the sources allow"></label></div>'
       + '<div class="btnrow"><label class="f">Scrape depth <input id="studiodepth" type="number" min="0" value="' + E(view.depth || 0) + '"></label><label class="f">Write as <select id="studiostyle"><option value="report">Research report</option><option value="blog"' + (view.style === "blog" ? " selected" : "") + '>Blog post</option></select></label></div>'
       + (run.on ? '<button class="ghost" type="button" data-studio="stop">Stop</button>' : "")
@@ -689,11 +688,6 @@
       case "go": { var p = document.getElementById("studioplan"); write(p ? p.value : "").then(msg); break; }
       case "discard": draft = null; rerender(); break;
       case "stop": run.stop = true; cancelAll(); try { if (typeof W.stopRun === "function" && typeof state !== "undefined" && state.liveId) W.stopRun(); } catch (e) { } note("Stopping…"); break;
-      case "google": {
-        var u = "https://www.google.com/search?q=" + encodeURIComponent(q || "");
-        if (W.MeridianStudio && MeridianStudio.browse) MeridianStudio.browse(u); else if (W.MeridianPhone && MeridianPhone.openUrl) MeridianPhone.openUrl(u);
-        break;
-      }
       case "savekeys": {
         var br = document.getElementById("studiobrave"), sx = document.getElementById("studiosearx");
         S.brave = br ? br.value.trim() : S.brave; S.searx = sx ? sx.value.trim() : S.searx; save();

@@ -5,7 +5,7 @@ set -u
 OUT="${OUT:-out}"; BRANCH="${BRANCH:-android16-6.12}"; mkdir -p "$OUT"; R() { python3 tools/labs-runner/result.py "$@"; }
 case "$BRANCH" in android[0-9]*-[0-9]*.[0-9]*|android-mainline) ;; *) R run.kbuild "Full kernel build (make Image + modules)" BLOCKED NONE "Not a common kernel branch: $BRANCH"; exit 0;; esac
 sudo apt-get update -qq >/dev/null && sudo apt-get install -y -qq clang lld llvm bc bison flex libssl-dev libelf-dev cpio >"$OUT/apt.log" 2>&1
-if ! git clone -q --depth 1 -b "$BRANCH" https://android.googlesource.com/kernel/common ack >"$OUT/clone.log" 2>&1; then R run.kbuild "Full kernel build (make Image + modules)" BLOCKED NONE "The common kernel ($BRANCH) could not be fetched." "$OUT/clone.log"; exit 0; fi
+if ! git clone -q --depth 1 -b "$BRANCH" https://github.com/aosp-mirror/kernel_common.git ack >"$OUT/clone.log" 2>&1; then R run.kbuild "Full kernel build (make Image + modules)" BLOCKED NONE "The common kernel ($BRANCH) could not be fetched." "$OUT/clone.log"; exit 0; fi
 C=$(git -C ack rev-parse HEAD); T0=$(date +%s)
 make -C ack ARCH=arm64 LLVM=1 gki_defconfig >"$OUT/build.log" 2>&1
 if make -C ack ARCH=arm64 LLVM=1 -j"$(nproc)" Image modules >>"$OUT/build.log" 2>&1; then

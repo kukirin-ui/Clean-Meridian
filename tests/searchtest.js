@@ -13,7 +13,6 @@ global.MeridianPhone = {
   webGet(u) {
     calls.push(u.split("?")[0]);
     for (const k in fail) if (u.includes(k)) return fail[k];
-    if (u.includes("googleapis")) return JSON.stringify({ items: [{ title: "G", link: "https://g.example/a", snippet: "gs" }] });
     if (u.includes("format=json")) return JSON.stringify({ results: [{ title: "S", url: "https://s.example/a", content: "ss" }] });
     if (u.includes("brave.com")) return JSON.stringify({ web: { results: [{ title: "B", url: "https://b.example/a", description: "bs" }] } });
     if (u.includes("duckduckgo")) return '<a rel="nofollow" href="https://d.example/a" class="result-link">D result</a><td class="result-snippet">ds</td>';
@@ -33,11 +32,8 @@ function t(label, X, f, expect) {
 }
 t("default, no engine", {}, null, "D result");
 t("old settings with Brave key", { braveKey: "k" }, null, "B");
-t("google", { engine: "google", googleKey: "k", googleCx: "c" }, null, "G");
-t("google 403 falls back", { engine: "google", googleKey: "k", googleCx: "c" }, { googleapis: "ERR 403" }, "D result");
-t("google empty, Brave key", { engine: "google", googleKey: "k", googleCx: "c", braveKey: "b" }, { googleapis: "{}" }, "B");
-t("google bad JSON", { engine: "google", googleKey: "k", googleCx: "c" }, { googleapis: "<html>" }, "D result");
-t("google with no cx", { engine: "google", googleKey: "k" }, null, "D result");
+t("a removed engine falls back", { engine: "google", googleKey: "k", googleCx: "c" }, null, "D result");
+t("a removed engine, Brave key", { engine: "google", googleKey: "k", braveKey: "b" }, null, "B");
 t("searx", { engine: "searx", searxUrl: "https://sx.example/" }, null, "S");
 t("custom", { engine: "custom", customUrl: "https://custom.example/s?q={q}" }, null, "Custom result");
 t("all fail", { engine: "brave", braveKey: "b" }, { "brave.com": "ERR 401", duckduckgo: "ERR offline" }, "(none)");

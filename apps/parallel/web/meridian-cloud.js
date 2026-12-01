@@ -75,13 +75,14 @@
   }
 
   /* ---------------------------------------------------------------- the move into Chat (once) */
-  var HOSTS = [[/api\.groq\.com/, "groq", "Groq"], [/generativelanguage\.googleapis\.com/, "gemini", "Gemini"], [/openrouter\.ai/, "openrouter", "OpenRouter"],
+  var HOSTS = [[/api\.groq\.com/, "groq", "Groq"], [/openrouter\.ai/, "openrouter", "OpenRouter"],
     [/api\.mistral\.ai/, "mistral", "Mistral"], [/api\.cerebras\.ai/, "cerebras", "Cerebras"], [/integrate\.api\.nvidia\.com/, "nvidia", "NVIDIA NIM"],
     [/api\.openai\.com/, "openai", "OpenAI"], [/api\.x\.ai/, "xai", "Grok (xAI)"]];
   /** a saved platform as Chat's provider: a known host is that provider; anything else (Anthropic's OpenAI-compatible
       address included) is Chat's Custom, which holds one key */
   function provider(base) {
     var b = String(base || "").replace(/\/+$/, "");
+    if (/(^|\.)googleapis\.com(\/|$)/i.test(b.replace(/^https?:\/\//, ""))) return null;   /* a provider the owner removed is not moved */
     for (var i = 0; i < HOSTS.length; i++) if (HOSTS[i][0].test(b)) return { provider: HOSTS[i][1], name: HOSTS[i][2], base: b };
     return /^https:\/\//.test(b) ? { provider: "custom", name: b.replace(/^https:\/\//, "").split("/")[0], base: b } : null;
   }
