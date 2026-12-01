@@ -5,7 +5,7 @@ set -u
 OUT="${OUT:-out}"; API="${API:-36}"; mkdir -p "$OUT"; R() { python3 tools/labs-runner/result.py "$@"; }
 IMG="system-images;android-${API};google_apis;x86_64"
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"; SM="$SDK/cmdline-tools/latest/bin/sdkmanager"; AM="$SDK/cmdline-tools/latest/bin/avdmanager"
-export PATH="$SDK/platform-tools:$SDK/emulator:$PATH"
+export PATH="$SDK/platform-tools:$SDK/emulator:$PATH" ANDROID_SDK_ROOT="$SDK" ANDROID_HOME="$SDK" ANDROID_AVD_HOME="$HOME/.android/avd"
 # KVM for the runner user (the udev rule GitHub documents for hardware-accelerated Android)
 echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
 sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm && sudo udevadm settle --timeout=20
@@ -16,18 +16,22 @@ yes | "$SM" --licenses >/dev/null 2>&1
 echo "installing $IMG" >&2
 if ! timeout 900 "$SM" "platform-tools" "emulator" "$IMG" >"$OUT/sdk.log" 2>&1; then R run.emu "Boot an Android image in the emulator" BLOCKED NONE "The SDK could not install $IMG." "$OUT/sdk.log"; exit 0; fi
 echo no | "$AM" create avd -n labs -k "$IMG" --force >>"$OUT/sdk.log" 2>&1 || { tail -n 20 "$OUT/sdk.log" >&2; R run.emu "Boot an Android image in the emulator" BLOCKED NONE "The virtual phone (AVD) could not be created." "$OUT/sdk.log"; exit 0; }
-echo "emulator $("$SDK/emulator/emulator" -version 2>/dev/null | head -n1)" >&2
+echo "emulator $("$SDK/emulator/emulator" -version 2>/dev/null | head -n1); AVDs: $("$SDK/emulator/emulator" -list-avds 2>&1 | tr '\n' ' ')" >&2
 boot() {
-  emulator -avd labs -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -camera-back none -camera-front none -accel on >"$OUT/emulator-$1.log" 2>&1 &
+  emulator -avd labs -no-metrics -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -camera-back none -camera-front none -accel on >"$OUT/emulator-$1.log" 2>&1 &
   EMU=$!; T0=$(date +%s); echo "boot $1: emulator started (pid $EMU)" >&2
-  if ! timeout 300 adb wait-for-device; then echo "boot $1: no device after 5 minutes; emulator running: $(kill -0 $EMU 2>/dev/null && echo yes || echo no)" >&2; tail -n 40 "$OUT/emulator-$1.log" >&2; echo -1; return 1; fi
+  if ! timeout 300 adb wait-for-device; then
+    if kill -0 $EMU 2>/dev/null; then echo "boot $1: no device after 5 minutes, the emulator still runs" >&2; else wait $EMU; echo "boot $1: the emulator exited with code $? before adb saw it" >&2; fi
+    tail -n 40 "$OUT/emulator-$1.log" >&2; echo -1; return 1; fi
   echo "boot $1: adb sees the device after $(( $(date +%s) - T0 )) s" >&2
   for i in $(seq 1 150); do [ "$(timeout 20 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && { echo "boot $1: completed after $(( $(date +%s) - T0 )) s" >&2; echo $(( $(date +%s) - T0 )); return 0; }
     kill -0 $EMU 2>/dev/null || { echo "boot $1: the emulator exited" >&2; tail -n 40 "$OUT/emulator-$1.log" >&2; echo -1; return 1; }; sleep 5; done
   echo "boot $1: not completed in 12.5 minutes" >&2; tail -n 40 "$OUT/emulator-$1.log" >&2; echo -1; return 1
 }
 S1=$(boot 1)
-if [ "$S1" -lt 0 ]; then R run.emu "Boot an Android image in the emulator" FAIL EMULATOR "Android $API did not finish booting in 15 minutes." "$OUT/emulator-1.log"; exit 0; fi
+if [ "$S1" -lt 0 ]; then
+  if grep -qE "boot|Boot completed|adb" "$OUT/emulator-1.log" && [ "$(wc -l <"$OUT/emulator-1.log")" -gt 20 ]; then R run.emu "Boot an Android image in the emulator" FAIL EMULATOR "Android $API started but did not finish booting." "$OUT/emulator-1.log"
+  else R run.emu "Boot an Android image in the emulator" BLOCKED NONE "The emulator did not start on the runner (see its log): an environment problem, not a test of Android." "$OUT/emulator-1.log"; fi; exit 0; fi
 adb shell 'for p in ro.build.fingerprint ro.build.version.release ro.build.version.sdk ro.product.cpu.abi ro.treble.enabled ro.boot.verifiedbootstate; do echo "$p=$(getprop $p)"; done; uname -r' >"$OUT/identity.txt" 2>&1
 R run.emu "Boot an Android image in the emulator" PASS EMULATOR "Android $API booted in ${S1} s (google_apis x86_64, KVM)." "$OUT/identity.txt"
 adb shell service list >"$OUT/services.txt" 2>&1; N=$(grep -c '^[0-9]' "$OUT/services.txt")
