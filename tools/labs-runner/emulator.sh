@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Boot a virtual Android phone on a GitHub ubuntu runner (KVM) and test it the way Labs tests a phone: boot, services,
+# HALs, SELinux, crashes, ANRs, packages, and a second boot. Writes $OUT/results.json (tools/labs-runner/result.py).
+set -u
+OUT="${OUT:-out}"; API="${API:-36}"; mkdir -p "$OUT"; R() { python3 tools/labs-runner/result.py "$@"; }
+IMG="system-images;android-${API};google_apis;x86_64"
+SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"; SM="$SDK/cmdline-tools/latest/bin/sdkmanager"; AM="$SDK/cmdline-tools/latest/bin/avdmanager"
+export PATH="$SDK/platform-tools:$SDK/emulator:$PATH"
+# KVM for the runner user (the udev rule GitHub documents for hardware-accelerated Android)
+echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
+sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+if [ ! -w /dev/kvm ]; then R run.emu "Boot an Android image in the emulator" BLOCKED NONE "No usable /dev/kvm on this runner."; exit 0; fi
+yes | "$SM" --licenses >/dev/null 2>&1
+if ! "$SM" "platform-tools" "emulator" "$IMG" >"$OUT/sdk.log" 2>&1; then R run.emu "Boot an Android image in the emulator" BLOCKED NONE "The SDK could not install $IMG." "$OUT/sdk.log"; exit 0; fi
+echo no | "$AM" create avd -n labs -k "$IMG" --force >>"$OUT/sdk.log" 2>&1
+boot() {
+  emulator -avd labs -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -camera-back none -camera-front none -accel on >"$OUT/emulator-$1.log" 2>&1 &
+  EMU=$!; T0=$(date +%s); adb wait-for-device
+  for i in $(seq 1 180); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && { echo $(( $(date +%s) - T0 )); return 0; }; sleep 5; done
+  echo -1; return 1
+}
+S1=$(boot 1)
+if [ "$S1" -lt 0 ]; then R run.emu "Boot an Android image in the emulator" FAIL EMULATOR "Android $API did not finish booting in 15 minutes." "$OUT/emulator-1.log"; exit 0; fi
+adb shell 'for p in ro.build.fingerprint ro.build.version.release ro.build.version.sdk ro.product.cpu.abi ro.treble.enabled ro.boot.verifiedbootstate; do echo "$p=$(getprop $p)"; done; uname -r' >"$OUT/identity.txt" 2>&1
+R run.emu "Boot an Android image in the emulator" PASS EMULATOR "Android $API booted in ${S1} s (google_apis x86_64, KVM)." "$OUT/identity.txt"
+adb shell service list >"$OUT/services.txt" 2>&1; N=$(grep -c '^[0-9]' "$OUT/services.txt")
+[ "$N" -gt 50 ] && R emu.services "System services registered" PASS EMULATOR "$N services registered with servicemanager." "$OUT/services.txt" || R emu.services "System services registered" FAIL EMULATOR "Only $N services registered." "$OUT/services.txt"
+adb shell getenforce >"$OUT/selinux.txt" 2>&1; adb logcat -d -b all 2>/dev/null | grep -F 'avc:  denied' | tail -n 300 >>"$OUT/selinux.txt"
+D=$(grep -c 'avc:  denied' "$OUT/selinux.txt"); M=$(head -n1 "$OUT/selinux.txt" | tr -d '\r')
+[ "$M" = "Enforcing" ] && [ "$D" -eq 0 ] && R emu.selinux "SELinux: Enforcing, no denials" PASS EMULATOR "Enforcing, 0 denials after boot." "$OUT/selinux.txt" || R emu.selinux "SELinux: Enforcing, no denials" FAIL EMULATOR "$M, $D denials after boot." "$OUT/selinux.txt"
+adb logcat -d -b crash >"$OUT/crash.txt" 2>&1; C=$(grep -cE 'FATAL EXCEPTION|Fatal signal' "$OUT/crash.txt")
+[ "$C" -eq 0 ] && R emu.crash "No crashes after boot" PASS EMULATOR "The crash buffer is empty." "$OUT/crash.txt" || R emu.crash "No crashes after boot" FAIL EMULATOR "$C crashes after boot." "$OUT/crash.txt"
+adb logcat -d -b events 2>/dev/null | grep -F am_anr >"$OUT/anr.txt"; A=$(grep -c am_anr "$OUT/anr.txt")
+[ "$A" -eq 0 ] && R emu.anr "No ANRs after boot" PASS EMULATOR "No am_anr events." "$OUT/anr.txt" || R emu.anr "No ANRs after boot" FAIL EMULATOR "$A ANRs after boot." "$OUT/anr.txt"
+adb shell 'getprop | grep "^\[init\.svc\."' >"$OUT/init.txt" 2>&1; RS=$(grep -c '\[restarting\]' "$OUT/init.txt")
+[ "$RS" -eq 0 ] && R emu.init "No init service restarting" PASS EMULATOR "$(wc -l <"$OUT/init.txt") services, none restarting." "$OUT/init.txt" || R emu.init "No init service restarting" FAIL EMULATOR "$RS services restarting." "$OUT/init.txt"
+adb shell pm list packages >"$OUT/packages.txt" 2>&1; P=$(grep -c '^package:' "$OUT/packages.txt")
+[ "$P" -gt 20 ] && R emu.packages "Package manager answers" PASS EMULATOR "$P packages installed." || R emu.packages "Package manager answers" FAIL EMULATOR "Only $P packages." "$OUT/packages.txt"
+adb shell am start -W -n com.android.settings/.Settings >"$OUT/launch.txt" 2>&1
+grep -q 'Status: ok' "$OUT/launch.txt" && R emu.launch "An app starts (Settings)" PASS EMULATOR "$(grep -E 'TotalTime' "$OUT/launch.txt" | tr -d '\r')" "$OUT/launch.txt" || R emu.launch "An app starts (Settings)" FAIL EMULATOR "Settings did not start." "$OUT/launch.txt"
+# a second boot: the same image must come back
+adb emu kill >/dev/null 2>&1; wait "$EMU" 2>/dev/null; S2=$(boot 2)
+[ "$S2" -ge 0 ] && R emu.reboot "Boots again" PASS EMULATOR "Second boot in ${S2} s." || R emu.reboot "Boots again" FAIL EMULATOR "The second boot did not finish." "$OUT/emulator-2.log"
+adb emu kill >/dev/null 2>&1; exit 0

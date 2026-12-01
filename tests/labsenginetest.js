@@ -9,6 +9,8 @@ const ROOT = path.resolve(__dirname, ".."); let fails = 0;
 const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (!c && x !== undefined ? "  | " + String(x).slice(0, 400) : "")); if (!c) fails++; };
 const HOME = fs.mkdtempSync(path.join(os.tmpdir(), "labsengine-"));
 function sh(script) {
+  /* Google's GKI release list for the branch, as it would come from source.android.com (no network in tests) */
+  if (/release-builds\.json/.test(script)) return JSON.stringify({ name: "android16-6.12", branches: [{ name: "android16-6.12-2026-09", kernel_version: "6.12.30", releases: [{ tag: "android16-6.12-2026-09_r1", sha1: "1234abcd5678ef90aabbccdd" }] }, { name: "android16-6.12-2026-06", kernel_version: "6.12.23", releases: [{ tag: "android16-6.12-2026-06_r1", sha1: "99887766554433221100aabb" }] }] });
   const r = cp.spawnSync("bash", ["-c", script], { env: Object.assign({}, process.env, { HOME, TERMUX_VERSION: "0.119.0-test" }), encoding: "utf8", timeout: 120000 });
   return (r.stdout || "") + (r.stderr || "");
 }
@@ -26,7 +28,7 @@ const until = async (p, fn, ms) => { const t0 = Date.now(); while (Date.now() - 
   /* the phone the helper reads: Android 16, GKI 6.12, Treble, green boot, Enforcing, shell user only (no root) */
   const PROPS = { "ro.product.manufacturer": "samsung", "ro.product.model": "SM-S942B", "ro.product.device": "pa3q", "ro.build.fingerprint": "samsung/pa3qxeea/pa3q:16/BP2A/S942BXXS4BZIG:user/release-keys",
     "ro.vendor.build.fingerprint": "samsung/pa3qxeea/pa3q:16/BP2A/S942BXXS4BZIG:user/release-keys", "ro.build.version.release": "16", "ro.build.version.sdk": "36", "ro.build.version.security_patch": "2026-11-01",
-    "ro.vendor.build.security_patch": "2026-11-01", "ro.treble.enabled": "true", "ro.boot.verifiedbootstate": "green", "ro.build.type": "user" };
+    "ro.vendor.build.security_patch": "2026-11-01", "ro.treble.enabled": "true", "ro.boot.verifiedbootstate": "green", "ro.build.type": "user", "ro.boot.hypervisor.vm.supported": "1" };
   const MANIFEST = '<manifest version="8.0" type="device"><hal format="aidl"><name>android.hardware.power</name><fqname>IPower/default</fqname></hal>'
     + '<hal format="aidl"><name>vendor.samsung.hardware.camera</name><interface><name>ISehCamera</name><instance>default</instance></interface></hal></manifest>';
   await fs.promises.writeFile(path.join(HOME, "phone.json"), JSON.stringify({ PROPS, MANIFEST }));
@@ -35,7 +37,11 @@ const until = async (p, fn, ms) => { const t0 = Date.now(); while (Date.now() - 
   p.on("pageerror", e => errs.push(String(e)));
   await p.exposeFunction("__sh", sh);
   await p.addInitScript({ path: path.join(__dirname, "bridges.js") });
-  await p.addInitScript(() => { try { localStorage.setItem("m-prefs", JSON.stringify({ motion: "off" })); } catch (e) { } });
+  await p.addInitScript(() => { try { localStorage.setItem("m-prefs", JSON.stringify({ motion: "off" })); } catch (e) { }
+    window.MERIDIAN_KNOWLEDGE_DATA = { version: "test", cards: [
+      { id: "t-cam", kind: "fix", status: "proven", cat: "03-root-roms-recovery", area: "android", title: "T01. Galaxy camera does not open after a vendor mismatch", problem: "the camera app shows a black screen", symptoms: "logcat shows `CamX: Failed to open sensor module 0`", body: "- **Answer:** Flash the vendor that matches the system build.\n`getprop ro.vendor.build.fingerprint`\n`fastboot flash vendor vendor.img`" },
+      { id: "t-wifi", kind: "fix", status: "inbox", cat: "inbox", area: "android", title: "T02. Wi-Fi drops on a custom ROM", problem: "wifi disconnects", symptoms: "`wlan: firmware crashed, restarting`", body: "" },
+      { id: "t-llama", kind: "fix", status: "verified", cat: "qa-5.4", area: "localai", title: "GPU offload on a PC", problem: "llama.cpp GPU OOM", symptoms: "", body: "" }] }; });
   await p.goto("file://" + path.join(ROOT, "out/assets/www_parallel/index.html")); await p.waitForTimeout(1200);
   const phone = JSON.parse(fs.readFileSync(path.join(HOME, "phone.json"), "utf8"));
   await p.evaluate((phone) => {
@@ -58,6 +64,7 @@ const until = async (p, fn, ms) => { const t0 = Date.now(); while (Date.now() - 
       if (/avc:  denied/.test(s)) return R("12-01 10:00:01.123 1234 1234 W init: type=1400 audit(0.0:5): avc:  denied  { read } for name=\"u:object_r:vendor_camera_prop:s0\" scontext=u:r:hal_camera_default:s0 tcontext=u:object_r:vendor_camera_prop:s0 tclass=file permissive=0\n");
       if (/-b crash/.test(s)) return R(window.__crash ? "12-01 10:05:00 E AndroidRuntime: FATAL EXCEPTION: main\n12-01 10:05:00 E AndroidRuntime: Process: com.sec.android.app.camera, PID: 4242\n" : "");
       if (/am_anr/.test(s)) return R("");
+      if (/__DM/.test(s)) return R("12-01 10:00:00 E CamX: Failed to open sensor module 0\n__DM\n__GP\n[ro.product.model]: [SM-S942B]\n");
       return R("");
     } };
   }, phone);
@@ -83,14 +90,24 @@ const until = async (p, fn, ms) => { const t0 = Date.now(); while (Date.now() - 
   ok(st("hal.lazy") === "PASS" && /1 lazy/.test(r1["hal.lazy"]), "the follow-up test finds the unregistered HAL is lazy (disabled + oneshot): PASS", r1["hal.lazy"]);
   ok(st("sel.denials") === "FAIL" && /1 denials, 1 distinct/.test(r1["sel.denials"]), "one SELinux denial: FAIL", r1["sel.denials"]);
   ok(st("svc.init") === "PASS" && st("stab.crash") === "PASS" && st("stab.anr") === "PASS", "no restarting services, crashes or ANRs: PASS");
-  ok(["run.kbuild", "run.qemu", "run.emu", "run.vts"].every(i => st(i) === "BLOCKED" && /GitHub runner/.test(r1[i])), "runner work is BLOCKED and says it needs a GitHub runner, never skipped");
+  ok(["run.kbuild", "run.qemu", "run.emu", "run.vts"].every(i => st(i) === "BLOCKED" && /runner/i.test(r1[i])), "runner work is BLOCKED and says how the runner gets it, never skipped");
+  ok(st("dev.avf") === "PASS" && /Non-protected VMs are supported/.test(r1["dev.avf"]), "AVF: the phone declares non-protected VMs", r1["dev.avf"]);
+  ok(st("k.gki") === "PASS" && /android16-6\.12-2026-09_r1/.test(r1["k.gki"]), "the kernel's commit is in Google's GKI release list: Google's own build", r1["k.gki"]);
+  ok(st("kt.symptoms") === "FAIL" && /1 known problems found/.test(r1["kt.symptoms"]) && ev("kt.symptoms") === "DEVICE", "the knowledge tree: a card's symptom is found in this phone's log (FAIL, with the card)", r1["kt.symptoms"]);
+  const kt = await p.evaluate(() => MeridianLabsEngine.last().results.filter(r => r.id === "kt.symptoms")[0].log);
+  ok(/T01\. Galaxy camera does not open/.test(kt) && /fix: Flash the vendor/.test(kt) && !/T02/.test(kt), "it names the card and its fix, and only the card whose symptom is there", kt);
+  const kix = await p.evaluate(() => { const K = MeridianLabsKnowledge, ix = K.index(), cam = ix.all.filter(e => e.id === "t-cam")[0]; return { placed: ix.all.map(e => e.id).sort().join(","), parts: cam.parts.join(","), ro: cam.cmd.test.join(";"), man: cam.cmd.manual.join(";"), hw: K.summary("hal-camera") }; });
+  ok(kix.placed === "t-cam,t-wifi" && /hal-camera/.test(kix.parts), "cards are placed on parts of the phone (the PC llama.cpp card is not)", JSON.stringify(kix));
+  ok(kix.ro === "getprop ro.vendor.build.fingerprint" && /fastboot flash vendor/.test(kix.man), "a card's read-only command can run; fastboot flash stays a manual step", JSON.stringify(kix));
+  /* runner results become the runner tests' results */
+  await p.evaluate(() => MeridianLabsRunner.set({ runs: [{ id: "emu1", job: "emulator", at: Date.now(), done: Date.now(), state: "done", results: [{ id: "run.emu", name: "Boot an Android image in the emulator", status: "PASS", evidence: "EMULATOR", detail: "Android 36 booted in 95 s" }, { id: "emu.selinux", name: "SELinux: Enforcing, no denials", status: "FAIL", evidence: "EMULATOR", detail: "Enforcing, 2 denials" }] }, { id: "ker1", job: "kernel", at: Date.now(), state: "in_progress" }] }));
   ok(st("env.tools") === "PASS" && ev("env.tools") === "HOST", "the Termux tool inventory ran (HOST evidence)", r1["env.tools"]);
   ok(await p.evaluate(() => !MeridianLabsEngine.last().results.some(r => r.status === "PASS" && !r.log)), "no PASS without the output it came from");
   ok(await p.evaluate(() => !__calls.some(c => /setenforce|reboot|dd |mount -o|rm -rf \//.test(c))), "device commands only read");
   ok(await until(p, () => !!MeridianLabsEngine.last().saved, 15000), "the report is written to the sandbox");
   const saved = await p.evaluate(() => MeridianLabsEngine.last().saved.replace(/^~\//, ""));
   const md = sh("cat \"$HOME/" + saved + "/report.md\""), js = sh("cat \"$HOME/" + saved + "/report.json\"");
-  ok(/# Labs report: This phone/.test(md) && /BLOCKED/.test(md) && /FAIL 1/.test(md) && JSON.parse(js).results.length > 10, "report.md and report.json in runs/<id>/", md.slice(0, 200));
+  ok(/# Labs report: This phone/.test(md) && /BLOCKED/.test(md) && /FAIL 2/.test(md) && JSON.parse(js).results.length > 10, "report.md and report.json in runs/<id>/", md.slice(0, 200));
   await p.click('#lter-sel\\.denials .lte-h'); await p.waitForTimeout(200);
   ok(await p.evaluate(() => /hal_camera_default → vendor_camera_prop/.test(document.getElementById("lter-sel.denials").textContent) && !!document.querySelector('#lter-sel\\.denials [data-lte="fix"]')), "a failed test opens to its evidence and offers Open in the Fixer");
 
@@ -101,6 +118,10 @@ const until = async (p, fn, ms) => { const t0 = Date.now(); while (Date.now() - 
   ok(await until(p, () => MeridianLabsEngine.runs().length >= 2 && !MeridianLabsEngine.busy(), 60000), "the Android Auto feed runs a cycle");
   const crash = await p.evaluate(() => MeridianLabsEngine.last().results.filter(r => r.id === "stab.crash")[0]);
   ok(crash.status === "FAIL" && crash.change === "regression" && /com\.sec\.android\.app\.camera/.test(crash.detail), "a PASS that turns FAIL is a regression", JSON.stringify(crash));
+  const emu = await p.evaluate(() => MeridianLabsEngine.last().results.filter(r => r.id === "run.emu" || r.id === "run.kbuild"));
+  ok(emu[0] && emu.filter(r => r.id === "run.emu")[0].status === "PASS" && emu.filter(r => r.id === "run.emu")[0].evidence === "EMULATOR" && /1 of 2 runner checks passed/.test(emu.filter(r => r.id === "run.emu")[0].detail), "the runner's virtual phone result is the emulator test's result (EMULATOR evidence)", JSON.stringify(emu));
+  ok(emu.filter(r => r.id === "run.kbuild")[0].status === "UNKNOWN" && /running on GitHub/.test(emu.filter(r => r.id === "run.kbuild")[0].detail), "a kernel build still running is UNKNOWN, not a pass or a failure");
+  ok(await p.evaluate(() => !!document.getElementById("lrun") && document.querySelectorAll('[data-lrun="start"]').length === 2), "the Test tab has the runner: start a virtual phone or a kernel build");
   ok(await until(p, () => !document.querySelector('[data-lte="feed"][aria-checked="true"]'), 8000), "Auto feed stops after the cycles you set");
 
   /* material: copy the kernel tree in, then test it */

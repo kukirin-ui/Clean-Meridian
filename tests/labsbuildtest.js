@@ -47,8 +47,12 @@ const until = async (p, fn, ms) => { const t0 = Date.now(); while (Date.now() - 
   ok(fixedN === tot, "the repair ladder fixes all of them, and the answer key confirms each (" + fixedN + "/" + tot + ")", bad.slice(0, 3).join(" | "));
   const own = G.own([{ path: "vendor/etc/init/my.rc", text: "service my-hal vendor/bin/hw/my-hal\n    clas hal\n    user system\n" }]);
   ok(own.first.errors === 2 && own.after.errors === 0 && /\+service my-hal \/vendor\/bin\/hw\/my-hal/.test(own.diff) && /\+    class hal/.test(own.diff), "your own .rc: two errors found and repaired (path, misspelled option)", JSON.stringify(own.used));
+  const dn = G.denialRules("avc:  denied  { read } for name=x scontext=u:r:hal_camera_default:s0 tcontext=u:object_r:vendor_camera_prop:s0 tclass=file permissive=0\navc:  denied  { open } for name=x scontext=u:r:hal_camera_default:s0 tcontext=u:object_r:vendor_camera_prop:s0 tclass=file permissive=0\n  3×  hal_audio_default → sysfs : file { write }");
+  ok(dn.lines === 3 && dn.rules.length === 2 && /allow hal_camera_default vendor_camera_prop:file \{ open read \};/.test(dn.files.map(f => f.text).join("")) && /allow hal_audio_default sysfs:file write;/.test(dn.files.map(f => f.text).join("")) && dn.check.errors === 0, "denials to rules: grouped, permissions merged, both log forms read, the rules parse", JSON.stringify(dn.files));
+  const ps = G.policySearch([{ path: "sepolicy/vendor/hal_camera_default.te", text: "type hal_camera_default, domain;\nallow hal_camera_default vendor_camera_prop:file { read open getattr };\nallow hal_camera_default sysfs:dir search;\nneverallow hal_camera_default system_file:file write;\n" }], { src: "hal_camera_default", tgt: "", cls: "file", perm: "" });
+  ok(ps.length === 2 && ps.some(x => x.kind === "neverallow") && ps.some(x => x.tgt.indexOf("vendor_camera_prop") >= 0), "policy search: allow and neverallow rules for a source and class", JSON.stringify(ps));
   const cv = Mp.coverage(), layers = Mp.layers().map(l => l.id);
-  ok(["boot", "kernel", "drivers", "hal", "native", "security", "treble", "framework", "apps", "build", "firmware"].every(x => layers.includes(x)) && cv.components >= 55, "the map: 11 layers from the boot chain to firmware, " + cv.components + " parts", JSON.stringify(cv));
+  ok(["hardware", "boot", "kernel", "drivers", "hal", "native", "security", "treble", "framework", "apps", "build", "firmware"].every(x => layers.includes(x)) && cv.components >= 55, "the map: 12 layers from the hardware to firmware, " + cv.components + " parts", JSON.stringify(cv));
   ok(Mp.components().every(c => c.test.every(t => /^(dev|k|hal|svc|sel|stab|mat|src|env)\./.test(t)) && c.make.every(m => comps.includes(m))), "every test and template the map names exists");
   ok(Mp.fill("android_device_{vendor}_{codename}", { maker: "samsung", device: "pa3q" }) === "android_device_samsung_pa3q" && Mp.fill("android_kernel_{vendor}_{soc}", { maker: "samsung" }) === "", "GitHub searches are filled from this phone, and left out when a value is unknown");
 })();
@@ -105,7 +109,7 @@ const until = async (p, fn, ms) => { const t0 = Date.now(); while (Date.now() - 
 
   /* the whole phone */
   await p.click('#agroot [data-ag="kind"][data-v="map"]'); await p.waitForTimeout(200);
-  ok(await p.evaluate(() => document.querySelectorAll("#agroot details").length === 11 && /parts in 11 layers/.test(document.getElementById("agroot").textContent)), "the map: 11 layers, every part with test, make, build and find");
+  ok(await p.evaluate(() => document.querySelectorAll("#agroot > section > details").length === 12 && /parts in 12 layers/.test(document.getElementById("agroot").textContent)), "the map: 12 layers, every part with test, make, build and find");
 
   /* the Library's GitHub search */
   await p.evaluate(() => goNav({ view: "labs", more: "library", openCmd: "" })); await p.waitForTimeout(300);
