@@ -1,7 +1,7 @@
 {
  "knowledge-pack.json": "3baa673e524af26effb735940c64515c4ff0a04e",
  "mclock.js": "9d61b14385bf2b33cda2f7ff36f2c2bdb0c62967",
- "meridian-aurora.js": "d67ca962a4daa07baf66792ca4900be76f4d7cc0",
+ "meridian-aurora.js": "6eeeb73429fbe1170642691f15894678fda5540b",
  "meridian-cards.js": "fcfad508f467f97f3cdf25800dfa8d0c3cb16b8d",
  "meridian-deck.js": "27497f35528d4538c1a41346bd941d23f1ad1f3a",
  "meridian-icons.js": "b52eed445c5416827641fa4db753cf99bdb9a965",
@@ -16,7 +16,7 @@
  "meridian-theme.js": "537f39b31f4e290f66b2284228915fb3e427cbb2",
  "meridian-voice-studio.js": "78d01df37ed530e75170b4cbf84a3bd2f91801b3",
  "meridian-voice.js": "0455db23ab09bfcfaea19b183d101825e6a5100a",
- "mfx-gl.js": "1cb346d8e3440ec01e7fd724dc46b734957fe44f",
+ "mfx-gl.js": "5aabc52e83c46fdabc25a22eb8aca4be39646d19",
  "mfx-sound.js": "8b44c935df956057d60b408462e734b180c91743",
  "motion.js": "3d8ea28d1c0113859e651009448393999b868bea"
 }
