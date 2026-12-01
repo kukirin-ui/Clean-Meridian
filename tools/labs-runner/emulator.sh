@@ -8,8 +8,10 @@ SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"; SM="$SDK
 export PATH="$SDK/platform-tools:$SDK/emulator:$PATH"
 # KVM for the runner user (the udev rule GitHub documents for hardware-accelerated Android)
 echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
-sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-if [ ! -w /dev/kvm ]; then R run.emu "Boot an Android image in the emulator" BLOCKED NONE "No usable /dev/kvm on this runner."; exit 0; fi
+sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm && sudo udevadm settle --timeout=20
+[ -e /dev/kvm ] && [ ! -w /dev/kvm ] && sudo chmod 666 /dev/kvm   # the rule can lag behind the trigger
+ls -l /dev/kvm 2>&1
+if [ ! -w /dev/kvm ]; then R run.emu "Boot an Android image in the emulator" BLOCKED NONE "No usable /dev/kvm on this runner ($(ls -l /dev/kvm 2>&1))."; exit 0; fi
 yes | "$SM" --licenses >/dev/null 2>&1
 if ! "$SM" "platform-tools" "emulator" "$IMG" >"$OUT/sdk.log" 2>&1; then R run.emu "Boot an Android image in the emulator" BLOCKED NONE "The SDK could not install $IMG." "$OUT/sdk.log"; exit 0; fi
 echo no | "$AM" create avd -n labs -k "$IMG" --force >>"$OUT/sdk.log" 2>&1
