@@ -20,7 +20,7 @@ echo no | "$AM" create avd -n labs -k "$IMG" -p "$ANDROID_AVD_HOME/labs.avd" --f
 echo "emulator $("$SDK/emulator/emulator" -version 2>/dev/null | head -n1); AVDs: $("$SDK/emulator/emulator" -list-avds 2>&1 | tr '\n' ' ')" >&2
 boot() {
   emulator -avd labs -no-metrics -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -camera-back none -camera-front none -accel on >"$OUT/emulator-$1.log" 2>&1 &
-  EMU=$!; T0=$(date +%s); echo "boot $1: emulator started (pid $EMU)" >&2
+  EMU=$!; echo "$EMU" >"$OUT/emu-$1.pid"; T0=$(date +%s); echo "boot $1: emulator started (pid $EMU)" >&2   # boot runs in $( ): the pid reaches the script through the file
   if ! timeout 300 adb wait-for-device; then
     if kill -0 $EMU 2>/dev/null; then echo "boot $1: no device after 5 minutes, the emulator still runs" >&2; else wait $EMU; echo "boot $1: the emulator exited with code $? before adb saw it" >&2; fi
     tail -n 40 "$OUT/emulator-$1.log" >&2; echo -1; return 1; fi
@@ -51,6 +51,6 @@ adb shell pm list packages >"$OUT/packages.txt" 2>&1; P=$(grep -c '^package:' "$
 adb shell am start -W -n com.android.settings/.Settings >"$OUT/launch.txt" 2>&1
 grep -q 'Status: ok' "$OUT/launch.txt" && R emu.launch "An app starts (Settings)" PASS EMULATOR "$(grep -E 'TotalTime' "$OUT/launch.txt" | tr -d '\r')" "$OUT/launch.txt" || R emu.launch "An app starts (Settings)" FAIL EMULATOR "Settings did not start." "$OUT/launch.txt"
 # a second boot: the same image must come back
-timeout 30 adb emu kill >/dev/null 2>&1; sleep 5; kill "$EMU" 2>/dev/null; timeout 60 adb wait-for-disconnect 2>/dev/null; S2=$(boot 2)
+timeout 30 adb emu kill >/dev/null 2>&1; sleep 5; kill "$(cat "$OUT/emu-1.pid" 2>/dev/null)" 2>/dev/null; timeout 60 adb wait-for-disconnect 2>/dev/null; S2=$(boot 2)
 [ "$S2" -ge 0 ] && R emu.reboot "Boots again" PASS EMULATOR "Second boot in ${S2} s." || R emu.reboot "Boots again" FAIL EMULATOR "The second boot did not finish." "$OUT/emulator-2.log"
 timeout 30 adb emu kill >/dev/null 2>&1; exit 0
