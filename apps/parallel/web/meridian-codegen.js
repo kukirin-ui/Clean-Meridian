@@ -720,8 +720,33 @@
           return r.ok ? { files: cur, reuse: x } : nextReuse();
         });
       }
+      /* 3.0.20 ranking of drafts that pass the locked tests (never agreement over tests): 1 the mandatory tests (already
+         passed), 2 the strict checks, 3 the spec's examples as extra checks, 4 agreement (how many other passing drafts also
+         pass the extra checks) only to break a tie. A draft best on every tier is taken at once; otherwise the next draft is
+         tried and the best passing one wins. */
+      var passing = [], extraTest = examplesToTests(lang, spec);
+      function rank(cur, rec) {
+        var strictMode = { cmd: P.strict, isTest: P.isTest, label: P.strictLabel, timeoutS: timeoutFor(lang) * 2 };
+        return sandboxRun(lang, cur, strictMode).then(function (sr) {
+          rec.strict = !!sr.ok;
+          if (!extraTest) return null;
+          var ex = { path: extraTest.file.path.replace(/^test(_main)?\./, "test_spec."), text: extraTest.file.text };
+          var cmd = lang === "python" ? "python3 " + ex.path : lang === "typescript" ? null : "node " + ex.path;
+          if (!cmd) return null;
+          return sandboxRun(lang, merge(cur, [ex]), { cmd: cmd, isTest: P.isTest, label: "the spec's examples as extra checks" }).then(function (xr) { return !!xr.ok; });
+        }).then(function (extraOk) {
+          rec.extra = extraOk; passing.push({ files: cur, k: rec.k, strict: rec.strict, extra: extraOk });
+          return rec.strict && extraOk !== false;
+        });
+      }
+      function bestPassing() {
+        if (!passing.length) return null;
+        passing.forEach(function (p) { p.agree = passing.filter(function (q) { return q !== p && q.extra === p.extra; }).length; });
+        passing.sort(function (a, b) { return (b.strict - a.strict) || ((b.extra === true) - (a.extra === true)) || (b.agree - a.agree) || (a.k - b.k); });
+        return passing[0];
+      }
       function nextDraft() {
-        if (stopped || k >= CE.DRAFTS) return Promise.resolve(null);
+        if (stopped || k >= CE.DRAFTS) { var bp = bestPassing(); return Promise.resolve(bp ? { files: bp.files, k: bp.k, ranked: true } : null); }
         var t0 = Date.now(), temp = temps[k]; k++;
         emit({ step: "write", part: "draft " + k + " of " + CE.DRAFTS });
         return ask([{ role: "system", content: sysPrompt(lang) }, { role: "user", content: draftPrompt(ctx.prompt, spec, lang, ctx.lines, locked) + (ctx.kn || "") + (ctx.extra || "") }],
@@ -732,9 +757,9 @@
           var cur = merge(merge(stub, got), locked);
           emit({ step: "sandbox", part: "draft " + k });
           return sandboxRun(lang, cur).then(function (r) {
-            report.drafts.push({ k: k, ok: r.ok, phase: r.phase, exit: r.exit, ms: Date.now() - t0 });
+            var rec = { k: k, ok: r.ok, phase: r.phase, exit: r.exit, ms: Date.now() - t0 }; report.drafts.push(rec);
             report.attempts.push({ part: "draft " + k, round: 1, ok: r.ok, phase: r.phase || "run", exit: r.exit, ms: r.ms || 0, timedOut: !!r.timedOut, out: tail(r.out, 1500), err: tail(r.err, 1500) });
-            if (r.ok) return { files: cur, k: k };
+            if (r.ok) return rank(cur, rec).then(function (top) { return top ? { files: cur, k: k } : (slow ? null : nextDraft()); });
             var builds = r.phase !== "build" && !BUILD_ERR.test(errText(r));
             if (!best || (builds && !best.builds)) best = { files: cur, builds: builds };
             return slow ? null : nextDraft();
@@ -749,7 +774,8 @@
       }).then(function (win) {
         if (win && win.files && win.reuse) return win;   /* the reused program already finished the run */
         if (win && win.ok !== undefined && win.files && !win.k) return win;
-        if (win) { files = win.files; end(s3, "PASS", "Draft " + win.k + " of up to " + CE.DRAFTS + " passed the locked tests."); return harden(); }
+        if (win) { files = win.files; var wr = report.drafts.filter(function (d) { return d.k === win.k; })[0] || {};
+          end(s3, "PASS", "Draft " + win.k + " of up to " + CE.DRAFTS + " passed the locked tests" + (wr.strict != null ? ", " + (wr.strict ? "passes" : "fails") + " the strict checks" : "") + (wr.extra != null ? ", " + (wr.extra ? "passes" : "fails") + " the spec's examples" : "") + (win.ranked ? "; the best of the passing drafts by tests, then static checks, then the spec's examples, then agreement" : "") + "."); return harden(); }
         if (stopped) return quit("Stopped.");
         if (!best) { end(s3, "FAIL", "No draft had program files."); return quit("The model wrote no program."); }
         return prove(lang, best.files, via, ctx.prompt, "write", emit, ctx.st, locked.map(function (f) { return f.path; })).then(function (r) {
