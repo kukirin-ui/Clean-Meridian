@@ -9176,11 +9176,11 @@ familyRunCheck();
 
   /* ---------- state ---------- */
   var LANGS = ["python", "c", "cpp", "javascript", "typescript", "bash", "go", "rust", "lua", "ruby"];
-  var NAME = { python: "Python", c: "C", cpp: "C++", javascript: "JavaScript", typescript: "TypeScript", bash: "Bash", go: "Go", rust: "Rust", lua: "Lua", ruby: "Ruby", web: "Web app", java: "Java", kotlin: "Kotlin" };
+  var NAME = { python: "Python", c: "C", cpp: "C++", javascript: "JavaScript", typescript: "TypeScript", bash: "Bash", go: "Go", rust: "Rust", lua: "Lua", ruby: "Ruby", web: "Web app", java: "Java", kotlin: "Kotlin", perl: "Perl", php: "PHP" };
   /* the Termux packages each language needs (installed through the Run sheet, read first, then Run) */
   var PKG = { python: "pkg install -y python", c: "pkg install -y clang", cpp: "pkg install -y clang", javascript: "pkg install -y nodejs",
     typescript: "pkg install -y nodejs && npm install -g typescript", bash: "pkg install -y bash", go: "pkg install -y golang", rust: "pkg install -y rust",
-    lua: "pkg install -y lua54", ruby: "pkg install -y ruby", web: "pkg install -y nodejs", java: "pkg install -y openjdk-21", kotlin: "pkg install -y openjdk-21 kotlin" };
+    lua: "pkg install -y lua54", ruby: "pkg install -y ruby", web: "pkg install -y nodejs", java: "pkg install -y openjdk-21", kotlin: "pkg install -y openjdk-21 kotlin", perl: "pkg install -y perl", php: "pkg install -y php" };
   /* every size starts at 1 line: real bugs are often 1-3 lines; below 100 the generator writes one-file snippets */
   var SIZES = [1, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000], MULTI_MIN = 100;
   var PAUSE = [0, 5, 10, 30, 60, 120, 300];
@@ -9271,7 +9271,7 @@ familyRunCheck();
   function langChips(sel, attr, single, apps) {
     var S = mod("MeridianSandbox");
     if (!S) return '<p class="pmfine">' + E("The Sandbox module (meridian-sandbox.js) is not in this build, so no language can run.") + '</p>';
-    return '<div class="gnchips" role="group">' + LANGS.concat(apps ? ["web", "java", "kotlin"] : []).map(function (l) {   /* Code on request also builds web apps, Java and Kotlin (the generator's practice cases do not) */
+    return '<div class="gnchips" role="group">' + LANGS.concat(apps ? ["web", "java", "kotlin", "perl", "php"] : []).map(function (l) {   /* Code on request also builds web apps, Java and Kotlin (the generator's practice cases do not) */
       if (!R.inst) return '<span class="gnchip wait">' + E(NAME[l]) + '</span>';
       if (!has(l)) return '<span class="gnchip miss">' + E(NAME[l]) + '<button type="button" class="gninst" data-geninst="' + l + '" aria-label="' + E("Install " + NAME[l]) + '">' + E("Install") + '</button></span>';
       var on = single ? sel === l : sel.indexOf(l) >= 0;

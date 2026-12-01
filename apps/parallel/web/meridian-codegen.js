@@ -64,6 +64,10 @@
       rule: "Main.java holds public class Main with the program's static methods and public static void main(String[] args). Other classes go in their own files. TestMain.java holds public class TestMain whose main() calls the program and checks each result with if (...) { System.err.println(\"FAIL ...\"); System.exit(1); }; it prints OK at the end. No packages (default package), no libraries." },
     kotlin: { ext: "kt", main: "Main.kt", test: "TestMain.kt", isTest: /(^|\/)Test\w*\.kt$/, build: "kotlinc *.kt -include-runtime -d app.jar 2>&1", cmd: "java -cp app.jar TestMainKt",
       rule: "Main.kt holds the program's top-level functions and fun main(). TestMain.kt holds fun main() (it compiles to TestMainKt) that calls the program and checks each result with check(...) or if (...) { System.err.println(\"FAIL ...\"); kotlin.system.exitProcess(1) }; it prints OK at the end. No package line, no libraries." },
+    perl: { ext: "pl", main: "main.pl", test: "test.pl", isTest: /(^|\/)test(_edge)?\.pl$/, build: "", cmd: "perl test.pl",
+      rule: "main.pl starts with use strict; use warnings;, defines its subs and runs main() only when it is the script started (main() unless caller;), and ends with 1;. test.pl does require './main.pl'; and checks each result with die \"FAIL ...\\n\" unless ...; it prints OK at the end." },
+    php: { ext: "php", main: "main.php", test: "test.php", isTest: /(^|\/)test(_edge)?\.php$/, build: "", cmd: "php test.php",
+      rule: "main.php starts with <?php and declare(strict_types=1);, defines its functions and runs main() only when started directly (if (realpath($argv[0] ?? '') === __FILE__) main();). test.php does require __DIR__ . '/main.php'; and checks each result with if (...) { fwrite(STDERR, \"FAIL ...\\n\"); exit(1); }; it prints OK at the end." },
     bash: { ext: "sh", main: "main.sh", test: "test.sh", isTest: /(^|\/)test\.sh$/, build: "", cmd: "bash test.sh",
       rule: "main.sh defines functions and runs main only when [[ \"${BASH_SOURCE[0]}\" == \"$0\" ]]. test.sh sources main.sh, checks results and exits 1 on a failed check; it prints OK at the end." }
   };

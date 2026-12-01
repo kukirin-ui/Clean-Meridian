@@ -37,8 +37,8 @@ Read first: `docs/ARCHITECTURE.md` (the owners, Core's read and write APIs, the 
      Architecture/context (the repository map from `MeridianCodeEngine.repoMap`).
    - Today Labs (`meridian-labs.js` and the tab files) is one long page.
    - Gate: a page test at 412 px; no horizontal scroll; every drawer opens and closes.
-3. **The 13 planned language packs** (`MeridianCodeEngine.contract()`: Scala, Groovy, C#, Swift, Zig, Nim, Dart, PHP, Perl,
-   Haskell, Elixir, Erlang, Crystal; the Termux packages are verified). For each:
+3. **The 11 planned language packs** (`MeridianCodeEngine.contract()`: Scala, Groovy, C#, Swift, Zig, Nim, Dart, Haskell,
+   Elixir, Erlang, Crystal; the Termux packages are verified). Perl and PHP are done (3.0.20). For each:
    - a layout in `meridian-codegen.js` `L`;
    - a plan in `meridian-code-engine.js` `LANG` (anchors, strict, edge, coverage or BLOCKED with reason);
    - the Sandbox probe and `LANGS` (`meridian-sandbox.js`, bump `VERSION`);

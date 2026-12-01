@@ -191,6 +191,18 @@
         cov: anchors + "echo \"MERIDIAN-COV-BLOCKED no coverage reader for Kotlin in the Sandbox\"\n"
       };
     },
+    perl: function () {
+      var P = progOf("pl", ["test.pl", "test_edge.pl"]), anchors = "perl test.pl || exit 1\n[ ! -f test_edge.pl ] || perl test_edge.pl || exit 1\n";
+      return { edge: "test_edge.pl", isTest: /(^|\/)test(_edge)?\.pl$/, anchors: anchors,
+        strict: "echo \"MERIDIAN-TOOLS: perl -wc (warnings as errors)\"\nfor f in " + P + "; do w=$(perl -wc \"$f\" 2>&1 | grep -v ' syntax OK$'); [ -z \"$w\" ] || { echo \"$w\" >&2; exit 1; }; done\n" + anchors,
+        strictLabel: "perl -wc with warnings as errors, then the tests", cov: anchors + "echo \"MERIDIAN-COV-BLOCKED no coverage reader for Perl in the Sandbox (Devel::Cover is not part of it)\"\n" };
+    },
+    php: function () {
+      var P = progOf("php", ["test.php", "test_edge.php"]), anchors = "php test.php || exit 1\n[ ! -f test_edge.php ] || php test_edge.php || exit 1\n";
+      return { edge: "test_edge.php", isTest: /(^|\/)test(_edge)?\.php$/, anchors: anchors,
+        strict: "echo \"MERIDIAN-TOOLS: php -l, notices and warnings as errors\"\nfor f in " + P + "; do php -l \"$f\" >/dev/null || exit 1; done\nphp -d error_reporting=-1 -d display_errors=stderr -r 'set_error_handler(function ($n, $s, $f, $l) { fwrite(STDERR, \"$f:$l: $s\\n\"); exit(1); }); require \"test.php\";' || exit 1\n[ ! -f test_edge.php ] || php test_edge.php || exit 1\n",
+        strictLabel: "php -l and every notice or warning as an error, then the tests", cov: anchors + "echo \"MERIDIAN-COV-BLOCKED no coverage reader for PHP in the Sandbox (Xdebug/PCOV are not part of it)\"\n" };
+    },
     bash: function () {
       var P = progOf("sh", ["test.sh", "test_edge.sh"]);
       var anchors = "bash test.sh || exit 1\n[ ! -f test_edge.sh ] || bash test_edge.sh || exit 1\n";
@@ -444,6 +456,7 @@
     ruby: /^\s*(?:def\s+(?:self\.)?|class\s+|module\s+)([A-Za-z_]\w*[?!]?)/,
     lua: /^\s*(?:local\s+)?function\s+(?:[\w.]+[.:])?([A-Za-z_]\w*)|^\s*local\s+([A-Za-z_]\w*)\s*=/,
     bash: /^\s*(?:function\s+)?([A-Za-z_][\w-]*)\s*\(\)/,
+    perl: /^\s*sub\s+([A-Za-z_]\w*)/, php: /^\s*(?:(?:public|private|protected|static|final|abstract)\s+)*(?:function\s+([A-Za-z_]\w*)|class\s+([A-Za-z_]\w*))/,
     jvm: /^\s*(?:(?:public|private|protected|internal|static|final|abstract|open|override|data|sealed|suspend)\s+)*(?:fun|class|interface|object|enum\s+class|val|var)\s+([A-Za-z_]\w*)|^\s*(?:(?:public|private|protected|static|final|abstract)\s+)+[\w<>\[\],\s]+\s+([A-Za-z_]\w*)\s*\(/
   };
   var DEF_OF = { typescript: "javascript", web: "javascript", cpp: "c", kotlin: "jvm", java: "jvm" };
@@ -517,7 +530,9 @@
     kotlin: { pkg: "openjdk-21 kotlin", status: "partial", lint: "kotlinc -Werror", cov: "", missing: "coverage, the Fixer's templates", templates: false },
     scala: { pkg: "scala", status: "planned" }, groovy: { pkg: "groovy", status: "planned" }, csharp: { pkg: "dotnet8.0 / dotnet9.0", status: "planned" },
     swift: { pkg: "swift", status: "planned" }, zig: { pkg: "zig", status: "planned" }, nim: { pkg: "nim", status: "planned" }, dart: { pkg: "dart", status: "planned" },
-    php: { pkg: "php", status: "planned" }, perl: { pkg: "perl", status: "planned" }, haskell: { pkg: "ghc", status: "planned" },
+    perl: { pkg: "perl", status: "partial", lint: "perl -wc, warnings as errors", cov: "", missing: "coverage (no Devel::Cover), the Fixer's templates", templates: false },
+    php: { pkg: "php", status: "partial", lint: "php -l, notices and warnings as errors", cov: "", missing: "coverage (no Xdebug/PCOV), the Fixer's templates", templates: false },
+    haskell: { pkg: "ghc", status: "planned" },
     elixir: { pkg: "elixir", status: "planned" }, erlang: { pkg: "erlang", status: "planned" }, crystal: { pkg: "crystal", status: "planned" }
   };
 
