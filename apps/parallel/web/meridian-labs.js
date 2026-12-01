@@ -1,10 +1,11 @@
 /* meridian-labs.js 3.0.17: Labs, one place for testing on this phone.
    One shell around the engines that were spread over Tools: Repro Lab (meridian-lab.js / meridian-repro.js), the Android
-   Engineering Engine (modules/android-lab), the Generator and Forge (moved here from the Fixer page), test material you
-   import, and the Library of sources. Every tab shows the same target bar: which phone, which Android, which kernel and
+   Engineering Engine (modules/android-lab), test material you import, and the Library of sources. The code Generator and
+   the Forge are the Fixer's practice options and live on the Fixer page; when a Lab needs a repair it opens the Fixer
+   (fixer(cmd, out)) and the screen moves there. Every tab shows the same target bar: which phone, which Android, which kernel and
    vendor build, which sandbox session, which imported component. Everything a Lab copies, unpacks or removes happens
    inside the session folder ($HOME/.meridian/labs/<session>); the original files are only read, never changed.
-   Page state: view "labs", more = the tab (repro, engine, gen, material, library). */
+   Page state: view "labs", more = the tab (repro, engine, material, library). */
 (function (W) {
   "use strict";
   var D = W.document, KEY = "m-labs";
@@ -78,7 +79,6 @@
   var TABS = [
     ["repro", "Reproduce", "Turn a failure into a package that runs again: its files, its exact commands, what came out and this environment. Then make it smaller and prove the fix.", ["Capture", "Replay", "Smallest case", "Prove the fix"]],
     ["engine", "Engineer", "The Android Engineering Engine: cases about Android parts (HALs, services, kernel interfaces) worked in its own sessions, checked before anything is approved.", ["Pick a case", "Check environment", "Run", "Score and approve"]],
-    ["gen", "Generate", "Makes practice cases and programs on purpose: choose what, how many and how hard; watch each one run in its own Sandbox folder; keep only what the Sandbox proves.", ["Choose", "Write", "Run in the Sandbox", "Keep what passed"]],
     ["material", "Material", "Bring your own kernel source, vendor files, system images, repositories, configs and patches into the sandbox. The original is only read; the Lab works on the copy.", ["Point to it", "Check size", "Copy in", "Inspect, test, replace"]],
     ["library", "Library", "Where the material comes from: official sources first, each with its maintainer, branch, license and the date it was looked at. Unclear licenses are kept apart.", ["Find a source", "Check the license", "Fetch into the sandbox", "Record its hash"]]
   ];
@@ -88,7 +88,7 @@
   function html() {
     var c = cur(), t = TABS.filter(function (x) { return x[0] === c; })[0];
     S.tab = c; save();
-    try { if (typeof more !== "undefined" && more !== c) more = c; } catch (e) { }   /* the page's tab is the Lab you see (the Generator reads it) */
+    try { if (typeof more !== "undefined" && more !== c) more = c; } catch (e) { }   /* the page's tab is the Lab you see */
     setTimeout(after, 0);
     return '<div class="stack lbx">'
       + '<section class="lbx-head"><p class="pmkick">Parallel · Labs</p><h2>Labs</h2><p class="lbx-lede">Test on this phone, inside a sandbox. Pick what you want to do; the target bar always says what is being tested.</p></section>'
@@ -100,7 +100,6 @@
   function body(c) {
     if (c === "repro") return W.ParallelLab ? W.ParallelLab.reproHtml() : miss("Repro Lab (meridian-lab.js)");
     if (c === "engine") return '<div id="aelab"></div>';
-    if (c === "gen") return W.generatorPage ? W.generatorPage() : miss("the Generator");
     if (c === "material") return materialHtml();
     if (c === "library") return W.MeridianLabsLibrary ? W.MeridianLabsLibrary.html() : miss("the Library (meridian-labs-library.js)");
     return "";
@@ -115,7 +114,13 @@
 
   /* ---------------- material ---------------- */
   var KIND = { kernel: "Kernel source or config", vendor: "Vendor files", system: "System image", repo: "Repository or archive", patch: "Config or patch", other: "Other" };
-  var M = { src: "", kind: "kernel", check: null, busy: "", out: "", sel: null };
+  var M = { src: "", kind: "kernel", check: null, busy: "", out: "", sel: null, fail: null };
+  /* A Lab that needs a repair hands the failed command and what it printed to the Fixer; the screen moves to the Fixer page */
+  function fixer(cmd, out) {
+    if (typeof W.pmDiagnose !== "function") { say("The Fixer is not in this build."); return false; }
+    W.pmDiagnose({ cmd: String(cmd || ""), out: String(out || ""), cwd: "~/.meridian/labs/" + sid() });
+    return true;
+  }
   function size(b) { b = Number(b) || 0; return b >= 1073741824 ? (b / 1073741824).toFixed(2) + " GB" : b >= 1048576 ? (b / 1048576).toFixed(1) + " MB" : b >= 1024 ? Math.round(b / 1024) + " KB" : b + " B"; }
   function materialHtml() {
     var c = M.check, cap = set("cap") * 1048576;
@@ -135,6 +140,7 @@
         + '<div class="lbx-row"><button type="button" class="ghost" data-lbxi="target" data-id="' + E(x.id) + '">' + (x.id === S.active ? "Chosen" : "Test this") + '</button><button type="button" class="ghost" data-lbxi="inspect" data-id="' + E(x.id) + '">Inspect</button><button type="button" class="ghost" data-lbxi="replace" data-id="' + E(x.id) + '">Replace</button><button type="button" class="ghost" data-lbxi="remove" data-id="' + E(x.id) + '">Remove</button></div></div>';
     });
     if (M.out) h += '<pre class="lbx-out" id="lbxout">' + E(M.out) + '</pre>';
+    if (M.fail) h += '<div class="lbx-row"><button type="button" class="btn" data-lbx="fixer">Open in the Fixer</button></div>';
     h += '</section>' + settingsHtml();
     return h;
   }
@@ -173,13 +179,13 @@
     var name = String(src).replace(/\/+$/, "").split("/").pop() || "item";
     if (!x) x = S.items.filter(function (i) { return i.sid === sid() && i.kind === kind && i.name === name; })[0] || null;   /* the same name again is a replace */
     if (!/^[^/\0\n]+$/.test(name) || name === "." || name === "..") { say("That name cannot be used inside the sandbox."); return; }
-    M.busy = (x ? "Replacing " : "Copying ") + name + "…"; paintMat();
+    M.busy = (x ? "Replacing " : "Copying ") + name + "…"; M.fail = null; paintMat();
     var d = dest(kind), t = d + '/' + q(name);
     run('set -e\nmkdir -p ' + d + '\nrm -rf -- ' + t + '\n' + tmo() + 'cp -a -- ' + qp(src) + ' ' + d + '/\n'
       + 'if [ -d ' + t + ' ]; then echo "N=$(find ' + t + ' -type f | wc -l)"; echo "H=$(cd ' + t + ' && ' + tmo() + 'find . -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d" " -f1)"; else echo "N=0"; echo "H=$(' + tmo() + 'sha256sum -- ' + t + ' | cut -d" " -f1)"; fi\n'
       + 'echo "B=$(du -sb -- ' + t + ' | cut -f1)"\necho __OK').then(function (o) {
       M.busy = "";
-      if (o == null || o.indexOf("__OK") < 0) { M.out = "The copy did not finish" + (o ? ":\n" + o.slice(-600) : ": Termux did not answer.") + "\nNothing outside the sandbox was changed."; paintMat(); return; }
+      if (o == null || o.indexOf("__OK") < 0) { M.out = "The copy did not finish" + (o ? ":\n" + o.slice(-600) : ": Termux did not answer.") + "\nNothing outside the sandbox was changed."; if (o) M.fail = { cmd: "cp -a -- " + src + " " + d + "/", out: o.slice(-4000) }; paintMat(); return; }
       var g = function (k) { var m = o.match(new RegExp("^" + k + "=(.*)$", "m")); return m ? m[1].trim() : ""; };
       var it = x || { id: "m" + Date.now().toString(36), sid: sid() };
       it.src = src; it.kind = kind; it.name = name; it.files = Number(g("N")) || 0; it.sha = g("H"); it.bytes = Number(g("B")) || 0; it.at = Date.now();
@@ -219,6 +225,7 @@
       else if (a === "newsess") { S.sid = null; S.active = null; sid(); save(); repaintBar(); paintMat(); say("New sandbox session: ~/.meridian/labs/" + S.sid); }
       else if (a === "check") check();
       else if (a === "copy") copy(null);
+      else if (a === "fixer" && M.fail) fixer(M.fail.cmd, M.fail.out);
       return;
     }
     var i = ev.target.closest("[data-lbxi]");
@@ -251,9 +258,8 @@
     + ".lbx-tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0}.lbx-tabs button{flex:none;min-height:42px;padding:6px 14px;border-radius:999px;border:1px solid var(--pm-edge);background:var(--pm-tile);color:var(--fg);font-size:13px;font-weight:600}"
     + ".lbx-tabs button.on{background:var(--accent);border-color:var(--accent);color:#04121c}"
     + ".lbx-about{padding:12px 14px;border-radius:16px;background:var(--pm-tile);border:1px solid var(--pm-edge)}.lbx-about p{margin:0 0 10px;font-size:13px;line-height:1.5;color:var(--fg)}"
-    + ".lbx-stages,.gnstages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0;padding:0;list-style:none}"
-    + ".lbx-stages li,.gnstages li{display:flex;flex-direction:column;gap:4px;font-size:11px;line-height:1.3;color:var(--muted)}.lbx-stages span,.gnstages span{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1px solid var(--pm-edge);font-weight:700;color:var(--fg)}"
-    + ".gnstages{margin:8px 0 10px}.gnstages li.done span{background:var(--pm-ok);border-color:var(--pm-ok);color:#06210f}.gnstages li.now span{background:var(--accent);border-color:var(--accent);color:#04121c;box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 25%,transparent)}.gnstages li.now{color:var(--fg)}.gnstages li.now.no span{background:var(--pm-er);border-color:var(--pm-er)}"
+    + ".lbx-stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0;padding:0;list-style:none}"
+    + ".lbx-stages li{display:flex;flex-direction:column;gap:4px;font-size:11px;line-height:1.3;color:var(--muted)}.lbx-stages span{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1px solid var(--pm-edge);font-weight:700;color:var(--fg)}"
     + ".lbx-l{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted)}.lbx-l input,.lbx-l select{min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid var(--pm-edge);background:var(--field,rgba(0,0,0,.25));color:var(--fg);font-size:14px}"
     + ".lbx-row{display:flex;flex-wrap:wrap;gap:8px}.lbx-row>button{flex:1 1 auto;min-height:42px}"
     + ".lbx-check{padding:10px 12px;border-radius:12px;border:1px solid var(--pm-edge);font-size:12.5px}.lbx-check p{margin:6px 0 0;color:var(--muted)}.lbx-check code{font-size:11.5px;overflow-wrap:anywhere}"
@@ -264,13 +270,7 @@
     + ".lbx-sl{display:flex;flex-direction:column;gap:6px}.lbx-sl span{display:flex;justify-content:space-between;gap:8px;font-size:13px}.lbx-sl output{font-variant-numeric:tabular-nums;color:var(--accent)}.lbx-sl input{width:100%;accent-color:var(--accent);min-height:32px}.lbx-sl small{font-size:11px;color:var(--muted);line-height:1.4}"
     + ".lbl-src{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:12px;border:1px solid var(--pm-edge)}.lbl-h{display:flex;align-items:center;justify-content:space-between;gap:8px}"
     + ".lbl-tag{font-size:10.5px;padding:2px 8px;border-radius:999px;border:1px solid var(--pm-ok);color:var(--pm-ok)}.lbl-src.check .lbl-tag{border-color:var(--pm-warn);color:var(--pm-warn)}.lbl-apart{border-color:color-mix(in srgb,var(--pm-warn) 40%,var(--pm-edge))}"
-    /* the Generator: levels, kinds, one maker at a time */
-    + ".gnlvl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:6px}.gnlvl button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border-radius:12px;border:1px solid var(--pm-edge);background:var(--pm-tile);color:var(--fg);text-align:left}"
-    + ".gnlvl button b{font-size:14px}.gnlvl button small{font-size:11px;color:var(--accent)}.gnlvl button i{font-style:normal;font-size:11px;color:var(--muted);line-height:1.35}.gnlvl button[aria-checked=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}.gnlvl button[aria-disabled=true]{opacity:.45}"
-    + ".gnkrow{display:flex;flex-wrap:wrap;gap:6px}.gnkrow button{min-height:40px;padding:6px 12px;border-radius:999px;border:1px solid var(--pm-edge);background:var(--pm-tile);color:var(--fg);font-size:12.5px}.gnkrow button[aria-checked=true]{background:var(--accent);border-color:var(--accent);color:#04121c}"
-    + ".pmgenpage:not([data-gnkind=forge]) #fgroot{display:none}.pmgenpage[data-gnkind=forge] #genroot{display:none}.pmgenpage[data-gnkind=feed] #gncode,.pmgenpage[data-gnkind=feed] #gnown{display:none}"
-    + ".lbx .rphero .rpart,.lbx .rphero .rpcopy>small,.lbx .rphero h2,.lbx .rphero .rpcopy>p{display:none}.lbx .rphero{padding:10px 14px;min-height:0}"
-    + ".pmgenpage[data-gnkind=code] #genroot>:not(#gncode),.pmgenpage[data-gnkind=own] #genroot>:not(#gnown){display:none}";
+    + ".lbx .rphero .rpart,.lbx .rphero .rpcopy>small,.lbx .rphero h2,.lbx .rphero .rpcopy>p{display:none}.lbx .rphero{padding:10px 14px;min-height:0}";
   (function () { var st = D.createElement("style"); st.id = "lbx-css"; st.textContent = CSS; (D.head || D.documentElement).appendChild(st); })();
-  W.MeridianLabs = { html: html, tab: cur, target: function () { return { env: S.env, sandbox: "~/.meridian/labs/" + sid(), component: active() }; }, readEnv: readEnv };
+  W.MeridianLabs = { html: html, tab: cur, fixer: fixer, target: function () { return { env: S.env, sandbox: "~/.meridian/labs/" + sid(), component: active() }; }, readEnv: readEnv };
 })(window);

@@ -32,13 +32,13 @@ const until = async (p, fn, ms) => { const t0 = Date.now(); while (Date.now() - 
   await p.evaluate(() => goNav({ view: "tools", more: "menu", openCmd: "" })); await p.waitForTimeout(300);
   ok(await p.evaluate(() => !!document.querySelector('#main [data-go="files"]') && !!document.querySelector('#main [data-go="labs"]') && !document.querySelector('#main [data-more="repro"]')), "Tools has Files and Labs; Repro Lab is no longer a separate tile");
 
-  /* the Fixer is the Fixer alone */
+  /* one Fixer: its practice options (Generator, Forge) are on its own page, below its card */
   await p.evaluate(() => goNav({ view: "diagnose", more: "", openCmd: "" })); await p.waitForTimeout(400);
-  ok(await p.evaluate(() => !document.getElementById("genroot") && !document.getElementById("fgroot") && !!document.querySelector(".pmdiag")), "the Fixer page has neither the Generator nor Forge");
+  ok(await p.evaluate(() => !!document.querySelector(".pmdiag #genroot") && !!document.querySelector(".pmdiag #fgroot")), "the Fixer page holds the Generator and the Forge");
 
   /* Labs: one target bar, five tabs */
   await p.click('nav [data-view="labs"]'); await p.waitForTimeout(500);
-  ok(await p.evaluate(() => document.querySelectorAll(".lbx-tabs [data-lbxtab]").length === 5 && !!document.getElementById("lbxbar")), "Labs: a target bar and five tabs (Reproduce, Engineer, Generate, Material, Library)");
+  ok(await p.evaluate(() => document.querySelectorAll(".lbx-tabs [data-lbxtab]").length === 4 && !document.querySelector('[data-lbxtab="gen"]') && !!document.getElementById("lbxbar")), "Labs: a target bar and four tabs (Reproduce, Engineer, Material, Library); the code Generator is not in Labs");
   ok(await until(p, () => /SM-|Pixel|[A-Za-z]/.test((document.querySelector("#lbxbar dd") || {}).textContent || "") && /0\.119\.0-test/.test(document.getElementById("lbxbar").textContent)), "the target is read from the phone (getprop, uname, Termux) and shown", await p.evaluate(() => document.getElementById("lbxbar").innerText));
   ok(await p.evaluate(() => /\.meridian\/labs\/lab-\d{8}-\d{4}/.test(document.getElementById("lbxbar").textContent)), "the sandbox session is named in the bar");
   ok(await p.evaluate(() => !!document.getElementById("plab")), "Reproduce shows Repro Lab");
@@ -79,9 +79,9 @@ const until = async (p, fn, ms) => { const t0 = Date.now(); while (Date.now() - 
   await p.click('[data-lbl="add"]'); await p.waitForTimeout(200);
   ok(await p.evaluate(() => Array.from(document.querySelectorAll(".lbl-apart .lbl-src")).some(e => /Some kernel/.test(e.textContent))), "a source with no license goes to the kept-apart list");
 
-  /* Generator: its own page, one maker at a time, levels set the sliders */
-  await p.click('[data-lbxtab="gen"]'); await p.waitForTimeout(600);
-  ok(await p.evaluate(() => !!document.getElementById("genroot") && !!document.querySelector(".gnkinds") && document.querySelectorAll("[data-genlvl]").length === 4), "Generate: what to generate, four levels");
+  /* The Generator's options are on the Fixer page, under the Fixer's own card: one maker at a time, levels set the sliders */
+  await p.click('nav [data-view="diagnose"]'); await p.waitForTimeout(600);
+  ok(await p.evaluate(() => !!document.getElementById("dgin") && !!document.getElementById("genroot") && !!document.querySelector(".gnkinds") && document.querySelectorAll("[data-genlvl]").length === 4 && (document.getElementById("dgin").compareDocumentPosition(document.getElementById("genroot")) & 4) > 0), "Fixer page: the Fixer first, then its practice options (what to generate, four levels)");
   await p.click('[data-genlvl="hard"]'); await p.waitForTimeout(200);
   const lv = await p.evaluate(() => { const g = JSON.parse(localStorage.getItem("pm-gen-v1") || "{}").g || {}; return { faults: g.faults, files: g.files, checked: (document.querySelector('[data-genlvl][aria-checked="true"]') || {}).getAttribute && document.querySelector('[data-genlvl][aria-checked="true"]').getAttribute("data-genlvl") }; });
   ok(lv.faults === 2 && lv.files === 2 && lv.checked === "hard", "Hard sets 500 lines, two faults, two files", JSON.stringify(lv));
@@ -89,6 +89,10 @@ const until = async (p, fn, ms) => { const t0 = Date.now(); while (Date.now() - 
   ok(await p.evaluate(() => getComputedStyle(document.getElementById("fgroot")).display !== "none" && getComputedStyle(document.getElementById("genroot")).display === "none"), "choosing \"A program you describe\" shows Forge only");
   await p.click('[data-genkind="feed"]'); await p.waitForTimeout(200);
   ok(await p.evaluate(() => !!document.querySelector(".gnstages")), "the current case is shown as four steps");
+  /* a Lab that needs a repair opens the Fixer: the screen moves to the Fixer page with the failure in it */
+  await p.click('nav [data-view="labs"]'); await p.waitForTimeout(400);
+  ok(await p.evaluate(() => { var r = MeridianLabs.fixer("cp -a -- /nope ~/x/", "cp: cannot stat '/nope': No such file or directory"); return r && view === "diagnose" && /cannot stat/.test(document.getElementById("dgin").value); }), "Labs hands a failure to the Fixer and the screen moves there");
+  await p.click('nav [data-view="labs"]'); await p.waitForTimeout(400);
 
   /* Engineer mounts the Android Engineering Engine; leaving unmounts it */
   await p.click('[data-lbxtab="engine"]'); await p.waitForTimeout(800);
