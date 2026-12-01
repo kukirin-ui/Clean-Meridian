@@ -5,7 +5,8 @@ set -u
 OUT="${OUT:-out}"; API="${API:-36}"; mkdir -p "$OUT"; R() { python3 tools/labs-runner/result.py "$@"; }
 IMG="system-images;android-${API};google_apis;x86_64"
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"; SM="$SDK/cmdline-tools/latest/bin/sdkmanager"; AM="$SDK/cmdline-tools/latest/bin/avdmanager"
-export PATH="$SDK/platform-tools:$SDK/emulator:$PATH" ANDROID_SDK_ROOT="$SDK" ANDROID_HOME="$SDK" ANDROID_AVD_HOME="$HOME/.android/avd"
+export PATH="$SDK/platform-tools:$SDK/emulator:$PATH" ANDROID_SDK_ROOT="$SDK" ANDROID_HOME="$SDK" ANDROID_USER_HOME="$HOME/.android" ANDROID_AVD_HOME="$HOME/.android/avd"
+mkdir -p "$ANDROID_AVD_HOME"   # newer SDK tools keep AVDs under ~/.config/.android unless told: one place for both tools
 # KVM for the runner user (the udev rule GitHub documents for hardware-accelerated Android)
 echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
 sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm && sudo udevadm settle --timeout=20
@@ -15,7 +16,7 @@ if [ ! -w /dev/kvm ]; then R run.emu "Boot an Android image in the emulator" BLO
 yes | "$SM" --licenses >/dev/null 2>&1
 echo "installing $IMG" >&2
 if ! timeout 900 "$SM" "platform-tools" "emulator" "$IMG" >"$OUT/sdk.log" 2>&1; then R run.emu "Boot an Android image in the emulator" BLOCKED NONE "The SDK could not install $IMG." "$OUT/sdk.log"; exit 0; fi
-echo no | "$AM" create avd -n labs -k "$IMG" --force >>"$OUT/sdk.log" 2>&1 || { tail -n 20 "$OUT/sdk.log" >&2; R run.emu "Boot an Android image in the emulator" BLOCKED NONE "The virtual phone (AVD) could not be created." "$OUT/sdk.log"; exit 0; }
+echo no | "$AM" create avd -n labs -k "$IMG" -p "$ANDROID_AVD_HOME/labs.avd" --force >>"$OUT/sdk.log" 2>&1 && [ -f "$ANDROID_AVD_HOME/labs.ini" ] || { tail -n 20 "$OUT/sdk.log" >&2; R run.emu "Boot an Android image in the emulator" BLOCKED NONE "The virtual phone (AVD) could not be created." "$OUT/sdk.log"; exit 0; }
 echo "emulator $("$SDK/emulator/emulator" -version 2>/dev/null | head -n1); AVDs: $("$SDK/emulator/emulator" -list-avds 2>&1 | tr '\n' ' ')" >&2
 boot() {
   emulator -avd labs -no-metrics -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -camera-back none -camera-front none -accel on >"$OUT/emulator-$1.log" 2>&1 &
