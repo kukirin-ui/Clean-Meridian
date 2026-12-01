@@ -40,6 +40,11 @@
     "group": "",
     "text": "**Search by meaning starts for real.** It is ready only when an embedding really comes back; Health › Repair shows that it runs and ends with PASS, FAIL or UNRESOLVED and the reason, never a bare \"exit 0\".",
     "kind": ""
+   },
+   {
+    "group": "",
+    "text": "**Engineering playbooks in Core.** Thirteen engineering playbooks (evidence-first debugging, test-first repair, build triage, reviews and more) come into Core's knowledge as SOURCE. Core's first card asks you to check them: Parallel runs the four that have a runnable drill in its Sandbox; a pass makes that playbook OBSERVED (a Sandbox pass, not a phone check) and a failure leaves it at SOURCE. The nine review methods have nothing to run and stay SOURCE.",
+    "kind": ""
    }
   ],
   "site": [],
@@ -51,7 +56,8 @@
    "**Android Lab engineers Android.** A new Engineering pane checks device trees, kernel configs, SELinux, init, VINTF, manifests and build files, proposes reviewable diffs, and builds and proves fixes through Repro Lab. Nothing is claimed as tested on a phone unless it was.",
    "**Aurora hears you again.** Her ears and wake word come back after updates and restarts when you wanted them, and the microphone shows that it listens or says why it cannot.",
    "**Knowledge refreshes on every update.** Each update puts Meridian's release history into Core, so Aurora can answer what is new.",
-   "**Search by meaning starts for real.** Repair waits for a real answer from the search service and shows that it runs and how it ended."
+   "**Search by meaning starts for real.** Repair waits for a real answer from the search service and shows that it runs and how it ended.",
+   "**Engineering playbooks in Core.** Thirteen engineering playbooks come into Core's knowledge. Core's first card lets you check them: Parallel's Sandbox runs the four that have a drill, each pass is raised to OBSERVED, and the rest stay SOURCE."
   ],
   "engineering": [],
   "commits": [],
