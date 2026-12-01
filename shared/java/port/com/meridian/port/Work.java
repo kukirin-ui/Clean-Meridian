@@ -1,5 +1,6 @@
 package com.meridian.port;
 
+import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.webkit.JavascriptInterface;
@@ -11,6 +12,7 @@ import org.json.JSONObject;
  * 2.5.0: window.MeridianWork in each of the four apps: hands long work to Meridian Core's WorkService, so closing the app never
  * kills it. The app is on screen when it calls this, which is what lets Android start Core's foreground service.
  * start(kind, id, json): kind http | shell | termux | watch; json has url/body/headers/stream, cmd, script or on.
+ * 3.0.30: a model request sends {job, path} instead of a url (Core's ModelGate picks the server); every intent carries "who".
  * Progress and the result are in Core's shared data, namespace work.<app> (MeridianData.get / watch). "" when Core is missing.
  */
 public final class Work {
@@ -25,7 +27,14 @@ public final class Work {
 
     private Intent intent(String kind, String id) {
         return new Intent("com.meridian.core.WORK").setClassName("com.meridian.core", "com.meridian.core.work.WorkService")
-            .putExtra("kind", kind).putExtra("app", app).putExtra("id", id == null ? "" : id);
+            .putExtra("kind", kind).putExtra("app", app).putExtra("id", id == null ? "" : id).putExtra("who", who(ctx));
+    }
+
+    /** 3.0.30: proof of the sender. Android records which package made a PendingIntent, so Core reads this app's name from it
+     *  (getCreatorPackage) instead of believing the "app" extra. Nothing is ever sent through it. */
+    static PendingIntent who(Context c) {
+        try { return PendingIntent.getBroadcast(c, 7431, new Intent("com.meridian.WHO").setPackage(c.getPackageName()), PendingIntent.FLAG_IMMUTABLE); }
+        catch (Throwable t) { return null; }
     }
 
     @JavascriptInterface
@@ -41,7 +50,7 @@ public final class Work {
         try {
             JSONObject o = new JSONObject(json == null || json.length() == 0 ? "{}" : json);
             Intent i = intent(kind, id);
-            for (String k : new String[] { "url", "body", "headers", "cmd", "script" }) if (o.has(k)) i.putExtra(k, o.optString(k));
+            for (String k : new String[] { "url", "body", "headers", "cmd", "script", "job", "path" }) if (o.has(k)) i.putExtra(k, o.optString(k));
             if (o.has("stream")) i.putExtra("stream", o.optBoolean("stream"));
             if (o.has("on")) i.putExtra("on", o.optBoolean("on"));
             ctx.startForegroundService(i);

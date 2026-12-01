@@ -89,12 +89,17 @@ public class WorkService extends Service {
         foreground("Meridian Core is working");
         if (in == null || !ACTION.equals(in.getAction())) { done(); return START_NOT_STICKY; }
         String kind = str(in, "kind"), app = clean(str(in, "app")), id = clean(str(in, "id"));
+        /* 3.0.30: the sender is the package Android recorded on the "who" PendingIntent, not the "app" extra it wrote itself.
+           A family app that names another app is corrected to itself; one Core cannot confirm is never treated as Chat. */
+        String real = sender(in);
+        boolean verified = real != null && real.equals(app);
+        if (real != null && !real.equals(app)) { Log.w("MeridianWork", "app \"" + app + "\" corrected to \"" + real + "\""); app = real; verified = true; }
         if ("watch".equals(kind)) { setWatch(in.getBooleanExtra("on", false)); done(); return START_NOT_STICKY; }
         if ("cancel".equals(kind)) { cancel(app, id); done(); return START_NOT_STICKY; }
         if ("phone".equals(kind)) { phoneLease(app, in.getBooleanExtra("on", true)); done(); return START_NOT_STICKY; }
         if ("lease".equals(kind)) { taskLease(app, in.getBooleanExtra("on", false), str(in, "why")); done(); return START_NOT_STICKY; }
         if (app.length() == 0 || id.length() == 0) { done(); return START_NOT_STICKY; }
-        if ("http".equals(kind)) http(app, id, str(in, "url"), str(in, "body"), str(in, "headers"), in.getBooleanExtra("stream", false));
+        if ("http".equals(kind)) http(app, verified, id, str(in, "url"), str(in, "job"), str(in, "path"), str(in, "body"), str(in, "headers"), in.getBooleanExtra("stream", false));
         else if ("shell".equals(kind)) shell(app, id, str(in, "cmd"));
         else if ("termux".equals(kind)) { if (in.getBooleanExtra("stream", false)) termuxStream(app, id, str(in, "script")); else termux(app, id, str(in, "script")); }
         done();
@@ -102,6 +107,15 @@ public class WorkService extends Service {
     }
 
     private static String str(Intent i, String k) { String v = i.getStringExtra(k); return v == null ? "" : v; }
+    /** The family app that made the intent's "who" PendingIntent (Android's record of the creator), or null. */
+    @SuppressWarnings("deprecation")
+    private static String sender(Intent in) {
+        try {
+            Object o = in.getParcelableExtra("who");
+            if (!(o instanceof PendingIntent)) return null;
+            return com.meridian.core.data.PortRules.appOf(((PendingIntent) o).getCreatorPackage());
+        } catch (Throwable t) { return null; }
+    }
     private static String clean(String s) { return s.replaceAll("[^A-Za-z0-9_.:-]", "").substring(0, Math.min(64, s.replaceAll("[^A-Za-z0-9_.:-]", "").length())); }
 
     /* ---------------------------------------------------------------- results in Core's shared data */
@@ -110,11 +124,16 @@ public class WorkService extends Service {
     }
     /** gate: the tlm.work "gate" field while a job is held for one of Chat's model servers ({port, state, role}), or null */
     static void put(Context c, String app, String id, String state, String kind, String text, int code, String err, long ms, JSONObject gate) {
+        put(c, app, id, state, kind, text, code, err, ms, gate, null);
+    }
+    /** route: Core's routing record of a model job ({job, port, why, tried}), or null */
+    static void put(Context c, String app, String id, String state, String kind, String text, int code, String err, long ms, JSONObject gate, JSONObject route) {
         try {
             JSONObject o = new JSONObject();
             o.put("state", state).put("kind", kind).put("text", text == null ? "" : text).put("code", code).put("err", err == null ? "" : err.length() > 4000 ? err.substring(err.length() - 4000) : err)
              .put("ms", ms).put("at", System.currentTimeMillis());
             if (gate != null) o.put("gate", gate);
+            if (route != null) o.put("route", route);
             /* the tlm.work.<app> port, one entry per job (docs/ports.json); Core's own write passes the same rules (PortRules) */
             android.os.Bundle r = FamilyDataProvider.publish(c, "tlm.work." + app, id, o.toString());
             if (r.getString("err") != null) {
@@ -161,67 +180,150 @@ public class WorkService extends Service {
     }
 
     /* ---------------------------------------------------------------- http (model answers, NullCloud streams) */
-    private void http(final String app, final String id, final String url, final String body, final String headers, final boolean stream) {
-        if (!WorkUrls.allowed(url)) { put(this, app, id, "error", "http", "", 0, "Only a model on this phone or an https address.", 0); return; }
+    /** 3.0.30: llama-server's state for ModelGate: a paused model or one another Core job streams from counts as busy */
+    static final ModelGate.Probe PROBE = new ModelGate.Probe() {
+        public ModelGate.Health look(int port) {
+            if (PAUSED.contains(port)) return ModelGate.Health.BUSY;
+            String base = "http://127.0.0.1:" + port;
+            String[] h = quickGet(base + "/health");
+            int hc = Integer.parseInt(h[0]);
+            if (hc == 0) return ModelGate.Health.DOWN;
+            String[] sl = quickGet(base + "/slots");
+            ModelGate.Health r = ModelGate.health(hc, h[1], Integer.parseInt(sl[0]), sl[1]);
+            if (r == ModelGate.Health.UP && IN_USE.containsValue(port)) return ModelGate.Health.BUSY;
+            return r;
+        }
+    };
+    private static JSONObject routeJson(String job, int port, String why, java.util.List<String> tried) {
+        JSONObject o = new JSONObject();
+        try {
+            o.put("job", job).put("port", port).put("why", why == null ? "" : why.length() > 400 ? why.substring(0, 400) : why);
+            JSONArray t = new JSONArray(); for (String x : tried) t.put(x.length() > 80 ? x.substring(0, 80) : x);
+            o.put("tried", t);
+        } catch (Throwable ignored) { }
+        return o;
+    }
+    /** the app that owns a declared model server (docs/ports.json models), or null when the port is not one */
+    private static String serverOwner(int port) {
+        for (String[] s : ModelRoles.SERVERS) if (String.valueOf(port).equals(s[0])) return s[1];
+        return null;
+    }
+
+    /**
+     * job empty: url is the address (a page, an https service, or Chat's own call to its own server).
+     * job set: a model request; path is the server path ("/v1/chat/completions") and ModelGate picks the server. A chain job
+     * moves to the next server when the chosen one fails before answering; a job with no server left ends "error" with
+     * err "no-model: why" and its route, so the caller can go on without a model.
+     */
+    private void http(final String app, final boolean verified, final String id, final String url0, final String job, final String path, final String body, final String headers, final boolean stream) {
+        final boolean routed = job.length() > 0;
+        if (routed && !ModelGate.safePath(path)) { put(this, app, id, "error", "http", "", 0, "Core refused the path of this model request.", 0); return; }
+        if (!routed && !WorkUrls.allowed(url0)) { put(this, app, id, "error", "http", "", 0, "Only a model on this phone or an https address.", 0); return; }
+        /* a model server is reached by a job; only the app that runs it (Chat 8080-8082, NullCloud 8083) may name its address */
+        final int direct = routed ? 0 : ModelGate.loopbackPort(url0);
+        final String owner = direct > 0 ? serverOwner(direct) : null;
+        if (owner != null && !(verified && owner.equals(app))) {
+            put(this, app, id, "error", "http", "", 0, "A model request names a job, not a port: Core picks the server (docs/ports.json models).", 0);
+            return;
+        }
         begin(app, id, label(app) + " answer");
         put(this, app, id, "running", "http", "", 0, "", 0);
-        final int lp0 = ModelGate.loopbackPort(url);
-        /* a paused model holds every job, Chat's own too: it cannot answer until it continues */
-        final int held = lp0 > 0 && PAUSED.contains(lp0) ? lp0 : ModelGate.heldPort(app, url, ModelGate.chatPorts(FamilyDataProvider.portData(this, "prm.engine", null)));
-        if (held > 0) GATES.put(app + ":" + id, new Gate(held));
         POOL.execute(new Runnable() { public void run() {
-            if (held > 0) {
-                String why = hold(app, id, held);
+            long t0 = System.currentTimeMillis();
+            String url = url0; int port = direct; JSONObject route = null;
+            java.util.List<String> tried = new java.util.ArrayList<String>();
+            boolean hold;
+            if (routed) {
+                ModelGate.Route r = ModelGate.resolve(job, app, verified, PROBE, ModelGate.BREAKER, t0);
+                tried.addAll(r.tried);
+                if (r.none()) {
+                    put(WorkService.this, app, id, "error", "http", "", 0, "no-model: " + r.why, 0, null, routeJson(job, 0, r.why, tried));
+                    end(app, id);
+                    return;
+                }
+                port = r.port; url = "http://127.0.0.1:" + port + path; hold = r.hold;
+                route = routeJson(job, port, r.why, tried);
+                put(WorkService.this, app, id, "running", "http", "", 0, "", 0, null, route);
+            } else {
+                /* a paused model holds every job, Chat's own too: it cannot answer until it continues */
+                hold = direct > 0 && (PAUSED.contains(direct) || ModelGate.heldPort(verified ? app : "", url, ModelGate.chatPorts(FamilyDataProvider.portData(WorkService.this, "prm.engine", null))) > 0);
+            }
+            if (port > 0 && PAUSED.contains(port)) hold = true;
+            if (hold) {
+                GATES.put(app + ":" + id, new Gate(port));
+                String why = hold(app, id, port);
                 if (why != null) {
                     boolean stopped = why.length() == 0;
-                    put(WorkService.this, app, id, stopped ? "cancelled" : "error", "http", "", 0, stopped ? "" : why, 0);
+                    put(WorkService.this, app, id, stopped ? "cancelled" : "error", "http", "", 0, stopped ? "" : why, 0, null, route);
                     end(app, id);
                     return;
                 }
             }
-            long t0 = System.currentTimeMillis();
-            HttpURLConnection c = null;
-            StringBuilder sb = new StringBuilder();
-            int code = 0; String err = "";
             /* 3.0.00: the owner's internet switches (Core > Helpers & heat limits): loopback always, the internet only when on */
             if (!com.meridian.core.mind.Mind.netAllowed(WorkService.this, url)) {
                 put(WorkService.this, app, id, "error", "http", "", 0, "Offline: the internet is switched off in Meridian Core", 0);
                 end(app, id);
                 return;
             }
-            try {
-                c = (HttpURLConnection) new URL(url).openConnection();
-                LIVE.put(app + ":" + id, c);
-                int lp = ModelGate.loopbackPort(url);
-                if (lp > 0) IN_USE.put(app + ":" + id, lp);
-                c.setConnectTimeout(8000); c.setReadTimeout(900000);
-                final boolean get = body == null || body.isEmpty();   /* 3.0.00: no body = GET (e.g. llama-server /lora-adapters) */
-                if (get) c.setRequestMethod("GET");
-                else { c.setRequestMethod("POST"); c.setDoOutput(true); }
-                c.setRequestProperty("Content-Type", "application/json");
-                if (stream) c.setRequestProperty("Accept", "text/event-stream");
-                if (headers.length() > 0) {
-                    JSONObject h = new JSONObject(headers);
-                    for (Iterator<String> it = h.keys(); it.hasNext(); ) { String k = it.next(); c.setRequestProperty(k, h.optString(k)); }
-                }
-                if (!get) { OutputStream os = c.getOutputStream(); os.write(body.getBytes("UTF-8")); os.close(); }
-                code = c.getResponseCode();
-                InputStream is = code >= 400 ? c.getErrorStream() : c.getInputStream();
-                if (is != null) {
-                    Reader rd = new InputStreamReader(is, "UTF-8");
-                    char[] buf = new char[8192]; int n; long last = 0;
-                    while ((n = rd.read(buf)) > 0) {
-                        sb.append(buf, 0, n);
-                        long now = System.currentTimeMillis();
-                        if (stream && now - last > 250) { last = now; put(WorkService.this, app, id, "running", "http", sb.toString(), code, "", now - t0); }
-                    }
-                    rd.close();
-                }
-            } catch (Throwable t) { err = t.getClass().getSimpleName() + ": " + t.getMessage(); }
-            finally { if (c != null) try { c.disconnect(); } catch (Throwable ignored) { } IN_USE.remove(app + ":" + id); }
             final String jobKey = app + ":" + id;
+            StringBuilder sb = new StringBuilder();
+            int code = 0; String err = "";
+            while (true) {
+                HttpURLConnection c = null;
+                sb.setLength(0); code = 0; err = "";
+                try {
+                    c = (HttpURLConnection) new URL(url).openConnection();
+                    LIVE.put(jobKey, c);
+                    int lp = ModelGate.loopbackPort(url);
+                    if (lp > 0) IN_USE.put(jobKey, lp);
+                    c.setConnectTimeout(8000); c.setReadTimeout(900000);
+                    final boolean get = body == null || body.isEmpty();   /* 3.0.00: no body = GET (e.g. llama-server /lora-adapters) */
+                    if (get) c.setRequestMethod("GET");
+                    else { c.setRequestMethod("POST"); c.setDoOutput(true); }
+                    c.setRequestProperty("Content-Type", "application/json");
+                    if (stream) c.setRequestProperty("Accept", "text/event-stream");
+                    if (headers.length() > 0) {
+                        JSONObject h = new JSONObject(headers);
+                        for (Iterator<String> it = h.keys(); it.hasNext(); ) { String k = it.next(); c.setRequestProperty(k, h.optString(k)); }
+                    }
+                    if (!get) { OutputStream os = c.getOutputStream(); os.write(body.getBytes("UTF-8")); os.close(); }
+                    code = c.getResponseCode();
+                    InputStream is = code >= 400 ? c.getErrorStream() : c.getInputStream();
+                    if (is != null) {
+                        Reader rd = new InputStreamReader(is, "UTF-8");
+                        char[] buf = new char[8192]; int n; long last = 0;
+                        while ((n = rd.read(buf)) > 0) {
+                            sb.append(buf, 0, n);
+                            long now = System.currentTimeMillis();
+                            if (stream && now - last > 250) { last = now; put(WorkService.this, app, id, "running", "http", sb.toString(), code, "", now - t0, null, route); }
+                        }
+                        rd.close();
+                    }
+                } catch (Throwable t) { err = t.getClass().getSimpleName() + ": " + t.getMessage(); }
+                finally { if (c != null) try { c.disconnect(); } catch (Throwable ignored) { } IN_USE.remove(jobKey); }
+                if (!routed || !LIVE.containsKey(jobKey)) break;
+                if (!ModelGate.job(job).chain()) break;   /* a seat has no next server: its answer, or its error, is the result */
+                if (!ModelGate.failover(code, err, sb.toString()) || (stream && code > 0 && code < 400 && sb.length() > 0)) {
+                    if (code > 0 && code < 500) ModelGate.BREAKER.ok(port);
+                    break;
+                }
+                /* the server failed before it answered: it is skipped for a while (a too-small context is not its fault) */
+                boolean contextOnly = code == 400;
+                if (!contextOnly) ModelGate.BREAKER.fail(port, System.currentTimeMillis());
+                tried.add(port + (contextOnly ? " context too small" : " failed: " + (code > 0 ? "HTTP " + code : err)));
+                int next = ModelGate.after(job, port, PROBE, ModelGate.BREAKER, System.currentTimeMillis(), tried);
+                if (next == 0) {
+                    String why = "no model could answer \"" + job + "\": going on without one";
+                    route = routeJson(job, 0, why, tried);
+                    if (code == 0 || code >= 500) { err = "no-model: " + why; code = 0; sb.setLength(0); }
+                    break;
+                }
+                port = next; url = "http://127.0.0.1:" + port + path;
+                route = routeJson(job, port, "", tried);
+                put(WorkService.this, app, id, "running", "http", "", 0, "", System.currentTimeMillis() - t0, null, route);
+            }
             boolean wasCancelled = !LIVE.containsKey(jobKey);
-            if (!wasCancelled && !stream && code == 0 && err.length() > 0 && CoreRuntime.peerInferenceEnabled() && peerInferenceEligible(url, body, headers)) {
+            if (!wasCancelled && !routed && !stream && code == 0 && err.length() > 0 && CoreRuntime.peerInferenceEnabled() && peerInferenceEligible(url, body, headers)) {
                 put(WorkService.this, app, id, "running", "http", "Local model unreachable; trying paired Core…", 0, "", System.currentTimeMillis() - t0);
                 try {
                     JSONObject remote = remoteModelFallback(jobKey, app, id, body, t0);
@@ -236,8 +338,9 @@ public class WorkService extends Service {
                     err = "Local model failed (" + err + "); peer fallback failed: " + remoteError.getClass().getSimpleName() + ": " + String.valueOf(remoteError.getMessage());
                 } finally { REMOTE_TASKS.remove(jobKey); }
             }
+            if (wasCancelled && routed && port > 0) ModelGate.BREAKER.release(port);
             boolean cancelled = LIVE.remove(jobKey) == null;
-            put(WorkService.this, app, id, cancelled ? "cancelled" : err.length() > 0 || code >= 400 ? "error" : "done", "http", sb.toString(), code, err, System.currentTimeMillis() - t0);
+            put(WorkService.this, app, id, cancelled ? "cancelled" : err.length() > 0 || code >= 400 ? "error" : "done", "http", sb.toString(), code, err, System.currentTimeMillis() - t0, null, route);
             end(app, id);
         } });
     }

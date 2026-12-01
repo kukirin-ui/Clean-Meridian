@@ -93,11 +93,12 @@
   }
   function engine() { var C = CG(); try { return C && C.engine ? C.engine() : null; } catch (e) { return null; } }
   /* the model slots that are up: main always when Chat shares a model; helper and judge when Chat runs them */
+  /* the seats Chat has running (its engine record says which); each is asked by its job, Core picks the server (3.0.30) */
   function seats() {
     var e = engine(), out = [];
-    if (e && e.url) out.push({ id: "main", url: e.url, name: e.name || "main" });
-    if (e && e.helper && e.helper.up && e.helper.url) out.push({ id: "helper", url: e.helper.url, name: e.helper.name || "helper" });
-    if (e && e.judge && e.judge.up && e.judge.url) out.push({ id: "judge", url: e.judge.url, name: e.judge.name || "judge" });
+    if (e && e.url) out.push({ id: "main", job: "fix", url: e.url, name: e.name || "main" });
+    if (e && e.helper && e.helper.up && e.helper.url) out.push({ id: "helper", job: "helper", url: e.helper.url, name: e.helper.name || "helper" });
+    if (e && e.judge && e.judge.up && e.judge.url) out.push({ id: "judge", job: "judge", url: e.judge.url, name: e.judge.name || "judge" });
     return out;
   }
   function outcome(stage, ctx, reward, evidence) {
@@ -181,7 +182,7 @@
     st.detail = plan.length + " parts, " + plan.reduce(function (n, p) { return n + (p.lines || 0); }, 0) + " lines planned; " + (cov.length - uncovered.length) + " of " + cov.length + " requirements map to a part";
     ctx.report.architecture = { parts: plan.map(function (p) { return { path: p.path, lines: p.lines, what: p.what }; }), coverage: cov, review: null };
     var judge = seats().filter(function (s) { return s.id === "judge"; })[0], C = CG();
-    if (!judge || !C || !C.askAt) {
+    if (!judge || !C || !C.askJob) {
       st.evidence.push("model-free review: requirement coverage" + (uncovered.length ? "; not mapped: " + uncovered.map(function (u) { return u.feature; }).join("; ") : ""));
       st.status = uncovered.length ? "warn" : "ok"; ctx.emit();
       return Promise.resolve(plan);
@@ -190,7 +191,7 @@
     var msg = "Review this software plan against its specification. Answer with one JSON object only: "
       + '{"ok": true|false, "issues": [problems, each one sentence], "order": [the part paths in the order they should be built, dependencies first]}\n'
       + "Specification: " + JSON.stringify({ goal: ctx.spec.goal, features: ctx.spec.features }) + "\nPlan: " + JSON.stringify(plan.map(function (p) { return { path: p.path, what: p.what, lines: p.lines }; }));
-    return C.askAt(judge.url, judge.name, [{ role: "user", content: msg }], { maxTokens: 900, temperature: 0.1, slot: "judge" }).then(function (a) {
+    return C.askJob(judge.job, judge.name, [{ role: "user", content: msg }], { maxTokens: 900, temperature: 0.1, slot: "judge", base: judge.url }).then(function (a) {
       var j = a.ok ? jsonOf(a.text) : null, out = plan;
       if (j && Array.isArray(j.order) && j.order.length === plan.length) {
         var by = {}; plan.forEach(function (p) { by[p.path] = p; });
@@ -223,13 +224,13 @@
     var st = ctx.stage("diagnosis"), C = CG(), ss = seats();
     var ex = excerpt(files, err);
     st.evidence.push("model-free localization: " + (ex.spots.length ? ex.spots.map(function (s) { return s.file + ":" + s.line; }).join(", ") : "no line named by the error"));
-    if (!C || !C.askAt || !ss.length) { st.status = "warn"; st.detail = "no model slot is up: localization only"; ctx.emit(); return Promise.resolve({ agreed: null, all: [], spots: ex.spots }); }
+    if (!C || !C.askJob || !ss.length) { st.status = "warn"; st.detail = "no model slot is up: localization only"; ctx.emit(); return Promise.resolve({ agreed: null, all: [], spots: ex.spots }); }
     st.detail = ss.length + " slot" + (ss.length > 1 ? "s" : "") + " diagnosing independently"; ctx.emit();
     var ask = "A program's tests fail. Find the cause. Answer with one JSON object only: "
       + '{"file": path, "line": number, "cause": one sentence, "fix": one sentence, "confidence": 0..1}\n'
       + "Failure:\n" + clip(err, 3000) + "\n\nCode:\n" + ex.text;
     return Promise.all(ss.map(function (s) {
-      return C.askAt(s.url, s.name, [{ role: "user", content: ask }], { maxTokens: 500, temperature: 0.1 })
+      return C.askJob(s.job, s.name, [{ role: "user", content: ask }], { maxTokens: 500, temperature: 0.1, base: s.url })
         .then(function (a) { var j = a.ok ? jsonOf(a.text) : null; return j ? { seat: s.id, model: s.name, file: String(j.file || ""), line: Number(j.line) || 0, cause: String(j.cause || ""), fix: String(j.fix || ""), confidence: Number(j.confidence) || 0 } : { seat: s.id, model: s.name, error: a.err || "unreadable" }; },
           function (e) { return { seat: s.id, model: s.name, error: String(e) }; });
     })).then(function (all) {

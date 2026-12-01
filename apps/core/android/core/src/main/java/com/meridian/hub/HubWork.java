@@ -24,7 +24,7 @@ final class HubWork {
         try {
             JSONObject o = new JSONObject(json == null || json.length() == 0 ? "{}" : json);
             Intent i = intent(kind, id);
-            for (String k : new String[] { "url", "body", "headers", "cmd", "script" }) if (o.has(k)) i.putExtra(k, o.optString(k));
+            for (String k : new String[] { "url", "body", "headers", "cmd", "script", "job", "path" }) if (o.has(k)) i.putExtra(k, o.optString(k));
             if (o.has("stream")) i.putExtra("stream", o.optBoolean("stream"));
             if (o.has("on")) i.putExtra("on", o.optBoolean("on"));
             ctx.startForegroundService(i);
@@ -39,6 +39,7 @@ final class HubWork {
 
     private Intent intent(String kind, String id) {
         return new Intent("com.meridian.core.WORK").setClassName(ctx.getPackageName(), "com.meridian.core.work.WorkService")
-            .putExtra("kind", kind).putExtra("app", "core").putExtra("id", id == null ? "" : id);
+            .putExtra("kind", kind).putExtra("app", "core").putExtra("id", id == null ? "" : id)
+            .putExtra("who", android.app.PendingIntent.getBroadcast(ctx, 7431, new Intent("com.meridian.WHO").setPackage(ctx.getPackageName()), android.app.PendingIntent.FLAG_IMMUTABLE));
     }
 }

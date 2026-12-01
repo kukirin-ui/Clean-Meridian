@@ -39,10 +39,10 @@ const FAKES = () => {
   window.MeridianSandbox.job = (cmd) => { T.jobs.push(cmd); return Promise.resolve({ out: /sha256sum -c/.test(cmd) ? "main.cpp: OK\nVERIFY_EXIT 0\n" : /mkdir -p \$HOME\/forge/.test(cmd) ? "MADE\n" : "", code: 0 }); };
   const C = window.MeridianCodegen;
   C.ask = (messages) => { T.asks.push("spec"); return Promise.resolve({ ok: true, model: "Qwen main", text: JSON.stringify({ name: "Tiny 3D", goal: "a software 3D renderer with physics", features: ["vector and matrix math", "rasterize triangles into a buffer", "physics step with gravity"], acceptance: ["math tests", "a cube renders to a known buffer"], nonGoals: ["GPU"], risks: [] }) }); };
-  C.askAt = (url, name, messages) => {
-    T.asks.push(url);
-    if (/8082/.test(url) && /Review this software plan/.test(messages[0].content)) return Promise.resolve({ ok: true, text: JSON.stringify({ ok: true, issues: ["renderer depends on math: build math first"], order: ["math.cpp", "renderer.cpp", "physics.cpp"] }) });
-    const line = /8081/.test(url) ? 41 : 40;
+  C.askJob = (job, name, messages) => {
+    T.asks.push(job);
+    if (job === "judge" && /Review this software plan/.test(messages[0].content)) return Promise.resolve({ ok: true, text: JSON.stringify({ ok: true, issues: ["renderer depends on math: build math first"], order: ["math.cpp", "renderer.cpp", "physics.cpp"] }) });
+    const line = job === "helper" ? 41 : 40;
     return Promise.resolve({ ok: true, text: JSON.stringify({ file: "renderer.cpp", line: line, cause: "the depth test compares with the wrong sign", fix: "use z < depth[i]", confidence: 0.7 }) });
   };
   const files = [

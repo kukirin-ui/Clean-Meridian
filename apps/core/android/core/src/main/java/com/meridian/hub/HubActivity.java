@@ -230,16 +230,12 @@ public class HubActivity extends Activity {
             boolean perm = checkSelfPermission("com.termux.permission.RUN_COMMAND") == android.content.pm.PackageManager.PERMISSION_GRANTED;
             row(o, "Termux run permission", perm, perm ? "granted" : "not granted: Android settings > Apps > Meridian Core > Permissions > Additional");
         }
-        String[][] auth = { { "Chat brain provider", "com.meridian.chat.brain" }, { "NullCloud ask provider", "com.meridian.nullcloud.ask" } };
-        for (String[] a : auth) { boolean ok = false; try { ok = getPackageManager().resolveContentProvider(a[1], 0) != null; } catch (Throwable t) { } row(o, a[0], ok, ok ? a[1] : "missing"); }
-        /* Meridian model port contract: 8080 primary, 8081 classify-small, 8082 format-small, 8083 reserved; NullCloud standalone is 8087. */
-        String[][] servers = {
-            { "8080", "Chat primary Seat :8080", "not running (optional primary model in Chat)" },
-            { "8081", "Chat classify · small model :8081", "not running (optional small model role)" },
-            { "8082", "Chat format · small model :8082", "not running (optional small model role)" },
-            { "8083", "Reserved specialist/tool port :8083", "reserved (intentionally idle)" },
-            { "8087", "NullCloud standalone model :8087", "not running (optional NullCloud standalone model)" } };
-        for (String[] sv : servers) { if ("8083".equals(sv[0])) { String h = http("http://127.0.0.1:8083/health"); row(o, sv[1], h == null, h == null ? sv[2] : "CONFLICT: unexpected service answering HTTP " + h); continue; } String h = http("http://127.0.0.1:" + sv[0] + "/health"); row(o, sv[1], h != null, h == null ? sv[2] : "HTTP " + h); }
+        /* 3.0.30 model servers (docs/ports.json models, ModelRoles): 8080 main, 8081 helper, 8082 judge (Chat), 8083 NullCloud's own;
+           none has to run: a job with no server goes on without a model */
+        for (String[] sv : com.meridian.core.work.ModelRoles.SERVERS) {
+            String h = http("http://127.0.0.1:" + sv[0] + "/health");
+            row(o, (sv[1].equals("chat") ? "Chat " : "NullCloud ") + sv[2] + " model :" + sv[0], h != null, h == null ? "not running (optional: " + sv[3] + ")" : "HTTP " + h);
+        }
         try {
             android.app.ActivityManager am = (android.app.ActivityManager) getSystemService(android.content.Context.ACTIVITY_SERVICE);
             android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo(); am.getMemoryInfo(mi);

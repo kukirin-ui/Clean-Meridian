@@ -144,7 +144,8 @@ public final class Library {
                 out.putString("err", "Core Learn Gate: the card holds a secret (" + String.join(", ", found) + "); mask it first");
                 return false;
             }
-            if (!"nullcloud:learn".equals(card.optString("from", ""))) return true;
+            String from = card.optString("from", "");
+            if (!"nullcloud:learn".equals(from) && !"nullcloud:read".equals(from) && !card.has("qa")) return true;
             CoreLearnGate.Decision d = CoreLearnGate.check(value);
             CoreLearnGate.ledger(ctx, "core", card.optString("title", "NullCloud candidate"), d);
             if (!d.allow) { out.putString("err", "Core Learn Gate: " + d.reason + " (independent domains: " + d.independentDomains + ")"); return false; }

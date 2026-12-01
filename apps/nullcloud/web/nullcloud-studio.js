@@ -314,39 +314,45 @@
     return notes;
   }
 
-  /* only independently corroborated facts can become cards. A single-site fact remains in Core as SOURCE document.
-     Cards use the shared ICM saver (required fields, personal/secret checks, fingerprint merge) and are never marked VERIFIED. */
+  /* only independently corroborated facts can become cards (3.0.30: cards of 3 to 5 questions and answers). A fact one
+     site states stays in Core as a SOURCE document. The corroborated facts of a topic go into cards of up to 5: each answer
+     is a site's own sentence (MeridianLearn.qaCard), the card names every site behind it and how it was made, and Core's
+     learn gate keeps it only with two independent domains and every answer in its excerpt. Never VERIFIED. */
   function keepFacts(topic, factSeen) {
     var M = Mind(), L = W.MeridianLearn, n = 0;
     judgeSources(topic, factSeen).forEach(function (t) { note(t); });
-    Object.keys(factSeen).forEach(function ( k ) {
+    var good = [];
+    Object.keys(factSeen).forEach(function (k) {
       var f = factSeen[k], hosts = Object.keys(f.hosts).filter(function (h) { return !!h; }), urls = hosts.map(function (h) { return f.hosts[h]; });
       if (hosts.length < 2) { note("Held as SOURCE only: " + host(urls[0] || "") + " · needs 2 independent sites."); return; }
-      var sources = urls.slice(0, 12);
-      var card = {
-        title: String(topic || "Research") + ": " + String(f.text).slice(0, 110),
-        intent: "Record a factual claim about " + String(topic || "the researched topic") + " only when at least two independent sites corroborate it.",
-        context: "NullCloud Learn. Corroboration: " + hosts.length + " independent domains (" + hosts.slice(0, 12).join(", ") + "). This is source-supported, not independently verified.",
-        method: "Claim: " + scrub(f.text) + "\nCompare the exact claim across the cited source pages; retain the source URLs and independent-domain count. Do not promote to VERIFIED without a separate real-world check.",
-        sources: sources,
-        category: "reading",
-        grade: "E" + Math.min(3, hosts.length),
-        from: "nullcloud:learn",
-        keys: toks(topic).filter(function (w) { return w.length > 2; }).slice(0, 12)
-      };
-      /* fail closed: no Core, malformed ICM, personal data, or duplicate fingerprint bypasses this gate */
-      if (!L || typeof L.save !== "function" || typeof L.personal !== "function") { note("Card withheld: shared ICM validator unavailable."); return; }
+      good.push({ text: scrub(f.text), hosts: hosts, urls: urls });
+    });
+    if (!L || typeof L.save !== "function" || typeof L.personal !== "function" || typeof L.qaCard !== "function") { if (good.length) note("Cards withheld: the shared card saver is not in this build."); return 0; }
+    var groups = [];
+    for (var i = 0; i < good.length; i += 5) groups.push(good.slice(i, i + 5));
+    if (groups.length > 1 && groups[groups.length - 1].length < 3) {   /* a short last group joins the one before when it fits, else waits */
+      var last = groups.pop(), prev = groups[groups.length - 1];
+      while (last.length && prev.length < 5) prev.push(last.shift());
+      if (last.length) groups.push(last);
+    }
+    groups.forEach(function (g) {
+      if (g.length < 3) { note("Waiting for more: " + g.length + " corroborated fact" + (g.length === 1 ? "" : "s") + " on " + (topic || "this topic") + " (a card holds 3 to 5)."); return; }
+      var hosts = {}, urls = [];
+      g.forEach(function (x) { x.hosts.forEach(function (h, j) { if (!hosts[h]) { hosts[h] = 1; urls.push(x.urls[j]); } }); });
+      var card = L.qaCard({ topic: topic || "Research", title: topic || "Research", sentences: g.map(function (x) { return x.text; }), sources: urls.slice(0, 12), from: "nullcloud:learn",
+        how: "model-free (NullCloud Learn): each answer is a sentence that at least two independent sites state (" + Object.keys(hosts).slice(0, 12).join(", ") + ")" });
+      if (!card) { note("Card withheld: fewer than 3 usable answers."); return; }
+      card.context += "\nCorroboration: " + Object.keys(hosts).length + " independent domains. This is source-supported, not independently verified.";
+      card.grade = "E" + Math.min(3, Object.keys(hosts).length);
       var combined = [card.title, card.intent, card.context, card.method, card.sources.join("\n")].join("\n");
-      if (!card.title || card.intent.length < 4 || card.method.length < 12 || L.personal(combined)) { note("Card withheld: ICM required fields or privacy check failed."); return; }
-      var fp = typeof L.fingerprint === "function" ? L.fingerprint(card.title, card.intent) : "";
-      if (fp && typeof L.byFp === "function" && L.byFp(fp)) { /* existing fingerprint is merged by the shared saver */ }
+      if (L.personal(combined)) { note("Card withheld: the privacy check failed."); return; }
       var saved = null;
       try { saved = L.save(card); } catch (e) { saved = null; }
-      if (!saved || !saved.card || !saved.card.id) { note("Card withheld: shared ICM save refused it."); return; }
-      /* Trust Ledger evidence records the gate decision, not a claim that the fact is true. */
+      if (!saved || !saved.card || !saved.card.id) { note("Card withheld: the shared card saver refused it."); return; }
+      /* Trust Ledger evidence records the gate decision, not a claim that the facts are true. */
       if (M) try { M.outcome({ learner: "nullcloud", action: "corroborated-card:" + saved.card.id, reward: 1,
-        evidence: hosts.length + " independent domains; ICM save; privacy gate passed; SOURCE documents retained; not VERIFIED" }); } catch (e) {}
-      note("Corroborated ICM card saved: " + saved.card.id + " · " + hosts.length + " independent domains.");
+        evidence: Object.keys(hosts).length + " independent domains; " + card.qa.length + " questions and answers; privacy gate passed; not VERIFIED" }); } catch (e) {}
+      note("Card of " + card.qa.length + " questions and answers sent to Core: " + saved.card.id + " · " + Object.keys(hosts).length + " independent domains.");
       n++;
     });
     return n;
@@ -500,7 +506,7 @@
   }
   function ask(messages, max, onText) {
     if (typeof W.pickRoute !== "function" || typeof W.llmStream !== "function") return Promise.resolve({ ok: false, error: "No model in this build." });
-    var r = W.pickRoute(); if (r.error) return Promise.resolve({ ok: false, error: r.error });
+    var r = W.pickRoute("write"); if (r.error) return Promise.resolve({ ok: false, error: r.error });   /* 3.0.30: Core's job "write" */
     state.route = r;
     return W.llmStream(messages, max, onText);
   }

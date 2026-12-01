@@ -634,11 +634,11 @@
       if (txt) return say(txt, hit && !hit.doc ? [C("Open the card", function () { try { MeridianDeck.card(hit.card.id); } catch (e) { } }, false)] : []);
       if (hit && hit.doc) return say("From Meridian's release notes: " + firstWords(hit.card.body, 3), [], { note: why || "" });
       if (hit) return say("From the family's cards: " + cardLine, [C("Open the card", function () { try { MeridianDeck.card(hit.card.id); } catch (e) { } }, true)], { note: why || "" });
-      say("I can't answer that on my own: open questions need Chat's model running on this phone" + (why ? " (" + why + ")" : "") + ". Without it I can show you around, open apps and pages, find cards and tell you how the phone is.",
+      say("I can't answer that on my own: open questions need a model running on this phone (Chat's, or another one Core can use)" + (why ? " (" + why + ")" : "") + ". Without it I can show you around, open apps and pages, find cards and tell you how the phone is.",
         [C("Show me around", function () { step(true); }), C("What should I do?", function () { suggest(); })]);
     });
   }
-  /* Chat's model, through Core (the same port and ModelGate as every app): the screen, what is done and the best card go with it */
+  /* a model through Core (job "aurora", Core's ModelGate picks it): the screen, what is done and the best card go with it */
   function model(q, hit, done) {
     var M = W.MeridianWork; if (!M || !M.start || String(M.available ? M.available() : "1") !== "1") return done(null, "no Core here");
     var sc = screen(), s = load();
@@ -655,7 +655,9 @@
     var msgs = [{ role: "system", content: sys }].concat(history.slice(-6).map(function (h) { return { role: h.r === "aurora" ? "assistant" : "user", content: h.t }; }));
     if (!msgs.length || msgs[msgs.length - 1].content !== q) msgs.push({ role: "user", content: q });
     var id = "aurora-" + Date.now();
-    try { M.start("http", id, JSON.stringify({ url: "http://127.0.0.1:8080/v1/chat/completions", body: JSON.stringify({ messages: msgs, max_tokens: 220, temperature: 0.4, stream: false }), headers: "{\"Content-Type\":\"application/json\"}" })); }
+    /* 3.0.30: job "aurora" (docs/ports.json models): Core takes Chat's main model, else the first free of 8081, 8082, 8083;
+       with none free she answers from the cards (her own words, no model) */
+    try { M.start("http", id, JSON.stringify({ job: "aurora", path: "/v1/chat/completions", body: JSON.stringify({ messages: msgs, max_tokens: 220, temperature: 0.4, stream: false }), headers: "{\"Content-Type\":\"application/json\"}" })); }
     catch (e) { return done(null, "Core did not take it"); }
     var t0 = Date.now(), d = data();
     var iv = setInterval(function () {
@@ -663,7 +665,7 @@
       var r = env && env.data;
       if (r && r.state && r.state !== "running") {
         clearInterval(iv);
-        if (r.state !== "done") return done(null, /refused|connect|Failed to connect|ECONNREFUSED/i.test(r.err || "") ? "Chat's model is not running" : String(r.err || r.state).slice(0, 80));
+        if (r.state !== "done") return done(null, /^no-model:|refused|connect|Failed to connect|ECONNREFUSED/i.test(r.err || "") ? "no model is running" : String(r.err || r.state).slice(0, 80));
         var o = J(r.text), txt = o && o.choices && o.choices[0] && o.choices[0].message ? String(o.choices[0].message.content || "") : "";
         txt = txt.replace(/<think>[\s\S]*?<\/think>/g, "").trim();
         return done(txt || null, txt ? "" : "the model gave no answer");

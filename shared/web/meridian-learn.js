@@ -73,6 +73,7 @@ window.MeridianLearn = (function () {
     ["sources", "keys"].forEach(function (f) {
       if (Array.isArray(c[f])) c[f] = c[f].map(function (x) { if (typeof x !== "string") return x; var r = S.count(x); n += r.masked; return r.text; });
     });
+    if (Array.isArray(c.qa)) c.qa = c.qa.map(function (x) { var q = S.count(String(x && x.q || "")), a = S.count(String(x && x.a || "")); n += q.masked + a.masked; return { q: q.text, a: a.text }; });
     return n;
   }
   function touch(c) { c.rev = (c.rev || 0) + 1; c.upd = Math.max(now(), (c.upd || 0) + 1); c.by = app(); c.dirty = true; c.at = new Date(c.upd).toISOString(); return c; }
@@ -261,6 +262,7 @@ window.MeridianLearn = (function () {
       c.grade = card.grade || c.grade;
       if (card.tier) c.tier = card.tier;
       if (card.mbd) c.mbd = card.mbd;
+      if (Array.isArray(card.qa) && card.qa.length) c.qa = card.qa.slice(0, 5);
       /* a card that failed in real use stays marked until a save really adds a new method line, or a check confirms it again */
       if (added || card.confirm) delete c.failed;
     } else {
@@ -269,6 +271,7 @@ window.MeridianLearn = (function () {
         category: card.category || "general", grade: card.grade || "", from: card.from || "model", keys: card.keys || [], fp: fp };
       if (card.tier) c.tier = card.tier;
       if (card.mbd) c.mbd = card.mbd;
+      if (Array.isArray(card.qa) && card.qa.length) c.qa = card.qa.slice(0, 5);
       /* 3.0.00: an owner's edit of a pack card (meridian-cards.js) names the card it changes and how */
       if (card.target) { c.target = String(card.target).slice(0, 160); c.edit = String(card.edit || "correct").slice(0, 16); }
       list.unshift(c);
@@ -281,6 +284,63 @@ window.MeridianLearn = (function () {
     touch(c);
     commit(list); writeOut(c, run);
     return { card: c, merged: merged };
+  }
+  /* 3.0.30 a card of 3 to 5 questions and answers, made without a model from a source's own sentences (NullCloud's reading and
+     Learn; any app can use it). Each answer is the source's sentence word for word; its question is built from that
+     sentence. The card names its source and says how it was made, and carries the excerpt the answers come from, so
+     Core's learn gate (CoreLearnGate) can check every answer against it before it keeps the card. Never VERIFIED.
+     o: { topic, title, sentences: [string], sources: [url], from, how }   -> card for save(), or null (fewer than 3 answers) */
+  var QSTOP = /^(the|a|an|and|or|but|of|to|in|on|at|for|with|by|from|as|is|are|was|were|be|been|it|its|this|that|these|those|which|who|whom|whose|what|when|where|why|how|than|then|there|their|they|them|he|she|his|her|we|our|you|your|i|not|no|can|could|will|would|should|may|might|has|have|had|do|does|did|also|more|most|such|very|into|about|over|after|before|between|during|while)$/i;
+  function qWords(t) { return (String(t || "").match(/[\p{L}\p{N}][\p{L}\p{N}'-]*/gu) || []); }
+  /* a question from one sentence, without a model: "What is X?" when the sentence defines X ("X is a/the/about ..."), else a
+     cloze (the classic model-free question): the sentence with its number, or its most telling word, left out */
+  function question(sent, topic, keys) {
+    var t = String(sent || "").trim().replace(/[.!?]+$/, "");
+    var m = t.match(/^([A-Z\p{Lu}][^,.;:!?]{2,70}?)\s+(is|are|was|were)\s+((?:a|an|the|one|about|around|roughly|over|under|\d)[^]{4,})$/u);
+    if (m && qWords(m[1]).length <= 8) return "What " + m[2] + " " + m[1].replace(/^(The|A|An)\s+/, function (x) { return x.toLowerCase(); }) + "?";
+    var num = t.match(/\b\d+(?:[.,]\d+)?\b/);
+    if (num) return "Complete from the source: " + t.slice(0, num.index) + "___" + t.slice(num.index + num[0].length) + "?";
+    var ws = qWords(t), pick = "";
+    (keys || []).some(function (k) { var w = ws.filter(function (x) { return x.toLowerCase() === k; })[0]; if (w) { pick = w; return true; } return false; });
+    if (!pick) pick = ws.filter(function (w) { return w.length > 4 && !QSTOP.test(w); }).sort(function (x, y) { return y.length - x.length; })[0] || "";
+    if (!pick) return "What does the source say about " + (topic || "this") + "?";
+    var i = t.indexOf(pick);
+    return "Complete from the source: " + t.slice(0, i) + "___" + t.slice(i + pick.length) + "?";
+  }
+  function qaCard(o) {
+    o = o || {};
+    var seen = {}, sents = (o.sentences || []).map(function (x) { return String(x || "").replace(/\s+/g, " ").trim(); })
+      .filter(function (x) { var k = x.toLowerCase(); if (x.length < 25 || x.length > 600 || seen[k]) return false; seen[k] = 1; return true; }).slice(0, 5);
+    if (sents.length < 3) return null;
+    var tf = {}; sents.join(" ").split(/\s+/).forEach(function (w) { w = w.toLowerCase().replace(/[^\p{L}\p{N}-]/gu, ""); if (w.length > 4 && !QSTOP.test(w)) tf[w] = (tf[w] || 0) + 1; });
+    var keys = qWords(o.topic || "").map(function (w) { return w.toLowerCase(); }).concat(Object.keys(tf).sort(function (x, y) { return tf[y] - tf[x]; }));
+    var qa = sents.map(function (a) { return { q: question(a, o.topic || "", keys), a: a }; });
+    var srcs = (o.sources || []).filter(function (u) { return /^https?:\/\//.test(String(u || "")); }).slice(0, 12);
+    var title = String(o.title || o.topic || "Reading").slice(0, 80);
+    return {
+      title: (o.topic ? o.topic + ": " : "") + title.slice(0, 110),
+      intent: "Answer " + qa.length + " questions about " + (o.topic || title) + " from the source's own sentences.",
+      context: "Source excerpt (the answers are its sentences, word for word):\n" + sents.join("\n"),
+      method: "How it was made: " + (o.how || "model-free; sentences scored by how many of the page's main words they carry, the best kept in page order") + ".\n"
+        + qa.map(function (x, i) { return (i + 1) + ". Q: " + x.q + "\n   A: " + x.a; }).join("\n")
+        + "\nSource: " + (srcs.length ? srcs.join(" ") : "text the owner pasted") + ". Not VERIFIED: a check against the real world is still open.",
+      sources: srcs, category: "reading", grade: srcs.length >= 2 ? "E2" : "E1", from: o.from || "nullcloud:read",
+      keys: qWords(o.topic || title).map(function (w) { return w.toLowerCase(); }).filter(function (w) { return w.length > 2 && !QSTOP.test(w); }).slice(0, 12),
+      qa: qa
+    };
+  }
+  /* the sentences that carry a text, without a model: each sentence scored by how many of the text's most frequent content
+     words it holds (a number makes it a checkable claim), the best n kept in the text's own order; q (a question) weighs its words */
+  function keySentences(text, n, q) {
+    var sents = String(text || "").replace(/\n#+ [^\n]*/g, "\n").split(/(?<=[.!?])\s+|\n+/).map(function (x) { return x.trim(); }).filter(function (x) { return x.length >= 40 && x.length <= 600; });
+    var tf = {}; qWords(text).forEach(function (w) { w = w.toLowerCase(); if (w.length > 3 && !QSTOP.test(w)) tf[w] = (tf[w] || 0) + 1; });
+    var top = Object.keys(tf).sort(function (a, b) { return tf[b] - tf[a]; }).slice(0, 25), qw = qWords(q).map(function (w) { return w.toLowerCase(); }).filter(function (w) { return w.length > 2 && !QSTOP.test(w); });
+    var scored = sents.map(function (x, i) {
+      var ws = qWords(x).map(function (w) { return w.toLowerCase(); });
+      var v = top.filter(function (w) { return ws.indexOf(w) >= 0; }).length + 3 * qw.filter(function (w) { return ws.indexOf(w) >= 0; }).length;
+      return { s: x, i: i, v: (/\d/.test(x) ? 1.2 : 1) * v / Math.sqrt(Math.max(8, ws.length)) };
+    });
+    return scored.sort(function (a, b) { return b.v - a.v; }).slice(0, n || 5).sort(function (a, b) { return a.i - b.i; }).map(function (x) { return x.s; });
   }
   /* a learned card that failed in real use is marked with the reason, never silently kept */
   function fail(id, why, run) {
@@ -486,6 +546,6 @@ window.MeridianLearn = (function () {
     ev.preventDefault(); ev.stopPropagation(); openApp(b.getAttribute("data-ml-open"));
   }, true);
   return { all: all, search: search, save: save, fail: fail, remove: remove, forModel: forModel, toMd: toMd, parse: parse, check: check, fromReply: fromReply, note: note,
-    chipsHtml: chipsHtml, openApp: openApp, family: FAMILY, sync: sync, duplicates: duplicates, merge: merge, keepBoth: keepBoth, restore: restore, byFp: byFp, fingerprint: textFp,
+    chipsHtml: chipsHtml, openApp: openApp, family: FAMILY, sync: sync, qaCard: qaCard, keySentences: keySentences, question: question, duplicates: duplicates, merge: merge, keepBoth: keepBoth, restore: restore, byFp: byFp, fingerprint: textFp,
     scrub: scrub, personal: personal, counts: cnt, mode: function () { return coreMode(); }, _reset: function () { mode = ""; lastSync = 0; } };
 })();

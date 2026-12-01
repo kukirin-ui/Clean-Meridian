@@ -10,7 +10,8 @@
                                             or { job, path } for a model request: Core's ModelGate picks the model server
                                             for the job (docs/ports.json "jobs"); the app never names a model port;
                                       plus body (object, string or null = GET), headers (object), stream (bool)
-                                      o: { timeoutMs (default 15 min), onProgress(record) }
+                                      o: { timeoutMs (default 15 min), onProgress(record), onStart(id), onEnd(id),
+                                           prefix (job id prefix) }
                                       resolves { ok, text, code, err, ms, route } and never rejects; route is Core's
                                       routing record for a model job ({ job, port, tried, why }) or null
      model(job, path, body, o)        http({ job, path, body }, o)
@@ -28,7 +29,11 @@
     var M = work(); if (!M || !M.start || !W.MeridianBus) return false;
     try { return String(M.available ? M.available() : "1") === "1"; } catch (e) { return false; }
   }
-  function app() { try { var M = work(); return M && M.app ? String(M.app()) : ""; } catch (e) { return ""; } }
+  /* the app's name: its work bridge says it, else the bus (the same name: the page's own app) */
+  function app() {
+    try { var M = work(); if (M && M.app) { var a = String(M.app()); if (a) return a; } } catch (e) { }
+    try { return W.MeridianBus && MeridianBus.me ? String(MeridianBus.me() || "") : ""; } catch (e) { return ""; }
+  }
   function record(a, id) { try { var e = MeridianBus.read("tlm.work." + a, id); return e ? e.data : null; } catch (x) { return null; } }
 
   function http(spec, o) {
@@ -45,6 +50,7 @@
       var done = false, tick = 0, unsub = null, limit = o.timeoutMs || 900000;
       function finish(r) {
         if (done) return; done = true; delete live[id]; clearInterval(tick); if (unsub) { try { unsub(); } catch (e) { } }
+        if (o.onEnd) { try { o.onEnd(id); } catch (e) { } }
         resolve(r);
       }
       function check() {
@@ -62,6 +68,7 @@
       try { started = String(work().start("http", id, JSON.stringify(req))); } catch (e) { started = ""; }
       if (started !== "ok") { finish({ ok: false, text: "", code: 0, err: "Meridian Core did not take the request.", ms: 0, route: null }); return; }
       live[id] = true;
+      if (o.onStart) { try { o.onStart(id); } catch (e) { } }
       try { unsub = MeridianBus.subscribe("tlm.work." + a, check); } catch (e) { }
       tick = setInterval(check, 1000);   /* change notices can be missed while the WebView sleeps */
     });

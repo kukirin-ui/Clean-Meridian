@@ -112,35 +112,22 @@
   var live = {};   /* job id -> true while Core works on it, for cancel() */
   var stopped = false;
   var writeActive = false;
-  function rec(id) { try { var e = MeridianBus.read("tlm.work.parallel", id); return e ? e.data : null; } catch (x) { return null; } }
   /* one request through Core's work service; resolves { ok, text, code, err, ms } */
   /* 3.0.00: the code adapter for this language (code-py, code-c ...); a language without one gets worker-shell's base */
   function codeSlotOf(lang) { return (W.MeridianAdapters && W.MeridianAdapters.codeSlot(lang)) || "worker-shell"; }
-  function coreGet(u) { return coreHttp(u, null).then(function (r) { return { ok: r.ok, text: r.text }; }); }
-  function withLora(base, slot, b) {
-    if (!W.MeridianAdapters) return Promise.resolve(b);
-    return W.MeridianAdapters.lora(base, slot, coreGet).then(function (l) { if (l) b.lora = l; return b; }, function () { return b; });
+  /* 3.0.30: a model request names a job (docs/ports.json models: fix, helper, judge); Core's ModelGate picks the server.
+     The answer is { ok, text, code, err, ms, route }; err "no-model: ..." = no server for this job now. */
+  function jobCall(job, path, body) {
+    if (!W.MeridianJobs) return Promise.resolve({ ok: false, err: "This build has no MeridianJobs (Core's job helper)." });
+    return MeridianJobs.model(job, path, body, { prefix: "cg", onStart: function (id) { live[id] = true; }, onEnd: function (id) { delete live[id]; } });
   }
-  function coreHttp(url, body, headers) {
-    return new Promise(function (resolve) {
-      if (!core()) { resolve({ ok: false, err: "Meridian Core is needed to reach the model (install or open Core)." }); return; }
-      var id = "cg" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), done = false, unsub = null, tick = 0;
-      function check() {
-        if (done) return; var r = rec(id); if (!r || r.state === "running") return;
-        done = true; delete live[id]; clearInterval(tick); if (unsub) { try { unsub(); } catch (e) { } }
-        resolve({ ok: r.state === "done" && !(r.code >= 400), text: String(r.text || ""), code: r.code || 0, err: r.state === "cancelled" ? "Stopped." : String(r.err || (r.code >= 400 ? "HTTP " + r.code : "")), ms: r.ms || 0 });
-      }
-      var spec = JSON.stringify({ url: url, body: body == null ? "" : JSON.stringify(body), headers: headers ? JSON.stringify(headers) : undefined });   /* null body = GET */
-      /* 2.6.31: Core is woken and waited for first (MeridianDiag.fix.coreWait), and a refused start is tried once more */
-      var D = W.MeridianDiag, wait = D && D.fix && D.fix.coreWait ? function () { return D.fix.coreWait(); } : function () { return Promise.resolve(); };
-      var start = function () { return String(MeridianWork.start("http", id, spec)) === "ok"; };
-      wait().then(function () { return start() || wait().then(start); }).then(function (ok) {
-        if (!ok) { resolve({ ok: false, err: "Meridian Core did not take the request twice; open Meridian Core once, then try again." }); return; }
-        live[id] = true;
-        try { unsub = MeridianBus.subscribe("tlm.work.parallel", check); } catch (e) { }
-        tick = setInterval(check, 1500);   /* change notices can be missed while the WebView sleeps */
-      }, function (e) { resolve({ ok: false, err: String(e && e.message || e) }); });
-    });
+  /* the adapter list of the server a job goes to (GET /lora-adapters, routed the same way) */
+  function jobGet(job) {
+    return function (u) { var m = String(u || "").match(/^https?:\/\/[^\/]+(\/.*)$/); return jobCall(job, m ? m[1] : "/lora-adapters", null).then(function (r) { return { ok: r.ok, text: r.text }; }); };
+  }
+  function withLora(base, slot, b, job) {
+    if (!W.MeridianAdapters) return Promise.resolve(b);
+    return W.MeridianAdapters.lora(base, slot, jobGet(job || "fix")).then(function (l) { if (l) b.lora = l; return b; }, function () { return b; });
   }
   /* ask(messages, { via: "local"|"online", maxTokens, temperature, json }) -> { ok, text, err, tps, model }
      json (online, OpenAI-style providers): response_format json_object; a provider that refuses it (HTTP 4xx) is asked
@@ -169,8 +156,9 @@
     var e = engine(); if (!e) return Promise.resolve({ ok: false, err: "Chat's model is not shared yet: open Chat and load a model." });
     var url = String(e.url).replace(/\/+$/, ""); if (!/\/v1$/.test(url)) url += "/v1";
     var b = { model: e.name || "local", messages: messages, stream: false, temperature: temp, max_tokens: o.maxTokens || 2048, cache_prompt: true, chat_template_kwargs: { enable_thinking: false } };
-    /* 3.0.00: the worker adapter on Chat's server when there is one (MeridianAdapters); none = the plain base */
-    return withLora(url, o.slot || "worker-shell", b).then(function (b2) { return coreHttp(url + "/chat/completions", b2); }).then(function (r) { var a = parse(r, e.name || "Chat's model"); if (a.tps) remember(a.tps, a.model); return a; });
+    /* 3.0.00: the worker adapter on Chat's server when there is one (MeridianAdapters); none = the plain base.
+       3.0.30: job "fix" (Chat's main model); Core picks the server, the engine record only names the model */
+    return withLora(url, o.slot || "worker-shell", b, "fix").then(function (b2) { return jobCall("fix", "/v1/chat/completions", b2); }).then(function (r) { var a = parse(r, e.name || "Chat's model"); if (a.tps) remember(a.tps, a.model); return a; });
   }
   function parse(r, model) {
     if (!r.ok) return { ok: false, err: r.err || "The model did not answer.", model: model, code: r.code || 0 };
@@ -1104,16 +1092,17 @@
   }
   function cancel() { stopped = true; Object.keys(live).forEach(function (id) { try { if (live[id] === "cloud") W.FamilyCloud.cancel(id); else MeridianWork.cancel(id); } catch (e) { } }); }
 
-  /* 3.0.00: one model at an address (Chat's helper 8081 or judge 8082, from prm.engine), the same way through Core as ask().
-     The Forge's diagnosis panel and plan review use it; Core's ModelGate holds the request while that server is busy. */
-  function askAt(url, name, messages, o) {
+  /* 3.0.30: one model by job (fix = Chat's main model, helper, judge), the same way through Core as ask(). The Forge's
+     diagnosis panel and plan review and Recipes use it; Core's ModelGate picks the server and holds the request while it is
+     busy. base: the server's address when the caller knows it (for its adapter list), else Chat's engine address. */
+  function askJob(job, name, messages, o) {
     o = o || {};
-    var u = String(url || "").replace(/\/+$/, ""); if (!u) return Promise.resolve({ ok: false, err: "no address" });
-    if (!/\/v1$/.test(u)) u += "/v1";
+    if (!job) return Promise.resolve({ ok: false, err: "no job" });
+    var e = engine(), base = String(o.base || (e && e.url) || "http://127.0.0.1:8080").replace(/\/+$/, ""); if (!/\/v1$/.test(base)) base += "/v1";
     var b = { model: name || "local", messages: messages, stream: false, temperature: o.temperature != null ? o.temperature : 0.2, max_tokens: o.maxTokens || 2048, cache_prompt: true, chat_template_kwargs: { enable_thinking: false } };
-    return withLora(u, o.slot || "fixer-shell", b).then(function (b2) { return coreHttp(u + "/chat/completions", b2); }).then(function (r) { return parse(r, name || "model"); });
+    return withLora(base, o.slot || "fixer-shell", b, job).then(function (b2) { return jobCall(job, "/v1/chat/completions", b2); }).then(function (r) { return parse(r, name || "model"); });
   }
   W.MeridianCodegen = { write: write, estimate: estimate, sources: sources, cancel: cancel, langs: function () { return Object.keys(L); },
-    validateFiles: validateFiles, parseFiles: filesOf, parsePlan: planOf, ask: ask, askAt: askAt, engine: engine, layout: function (lang) { return L[lang] || null; }, extraFiles: function (lang) { return (EXTRA_FILES[lang] || []).slice(); },
+    validateFiles: validateFiles, parseFiles: filesOf, parsePlan: planOf, ask: ask, askJob: askJob, engine: engine, layout: function (lang) { return L[lang] || null; }, extraFiles: function (lang) { return (EXTRA_FILES[lang] || []).slice(); },
     limits: { oneGo: ONE_GO, max: MAX_LINES, rounds: MAX_ROUNDS, tokPerLine: TOK_PER_LINE } };
 })();

@@ -1,9 +1,10 @@
 /* Adapters and the Translator in the other apps (3.0.00). Two checks, Core faked at its JS edge (MeridianWork.start,
    MeridianBus.read) and Chat's server faked behind it (GET /lora-adapters, POST /chat/completions):
-   1. Parallel: MeridianCodegen.askAt asks the server's adapter list with a GET (empty body) and its request names the
+   1. Parallel: MeridianCodegen.askJob asks the server's adapter list with a GET (empty body, job "fix", path
+      /lora-adapters: Core picks the server) and its request names the
       fixer adapter at scale 1, the other at 0.
-   2. NullCloud: a Croatian question goes to the model in English with the chat adapter, and the answer comes back in
-      Croatian (Translator faked).
+   2. NullCloud: a Croatian question goes to the model in English as job "read" (3.0.30: Core picks the server, so the
+      request carries no adapter list), and the answer comes back in Croatian (Translator faked).
    node tests/adapterappstest.js */
 const path = require("path");
 const { chromium } = require("playwright");
@@ -45,9 +46,9 @@ function fakeCore(a) {
   await p.addInitScript({ path: path.join(__dirname, "bridges.js") });
   await p.addInitScript(fakeCore, { list: LIST, topic: "tlm.work.parallel" });
   await p.goto("file://" + path.join(ROOT, "out/assets/www_parallel/index.html")); await p.waitForTimeout(1200);
-  const r1 = await p.evaluate(() => Promise.race([new Promise(function (r) { setTimeout(function () { r({ timeout: true, specs: __t.specs }); }, 15000); }), MeridianCodegen.askAt("http://127.0.0.1:8080/v1", "Qwen", [{ role: "user", content: "fix it" }], {}).then(function (r) {
+  const r1 = await p.evaluate(() => Promise.race([new Promise(function (r) { setTimeout(function () { r({ timeout: true, specs: __t.specs }); }, 15000); }), MeridianCodegen.askJob("fix", "Qwen", [{ role: "user", content: "fix it" }], {}).then(function (r) {
     const post = __t.specs.find(function (s) { return s.body; });
-    return { ok: r.ok, err: r.err, n: __t.specs.map(function (s) { return (s.body ? "POST " : "GET ") + s.url; }).join(" ; "), get: __t.specs.some(function (s) { return s.body === "" && /\/lora-adapters$/.test(s.url); }), lora: post ? JSON.parse(post.body).lora : null };
+    return { ok: r.ok, err: r.err, n: __t.specs.map(function (s) { return (s.body ? "POST " : "GET ") + (s.job ? s.job + " " + s.path : s.url); }).join(" ; "), get: __t.specs.some(function (s) { return s.body === "" && s.job === "fix" && s.path === "/lora-adapters" && !s.url; }), lora: post ? JSON.parse(post.body).lora : null };
   })]));
   ok(r1.get && JSON.stringify(r1.lora) === '[{"id":0,"scale":1},{"id":1,"scale":0}]', "Parallel: GET /lora-adapters, then the request names the fixer adapter", JSON.stringify(r1));
   await p.close();
@@ -62,13 +63,14 @@ function fakeCore(a) {
       forModel: function (t) { return Promise.resolve({ ok: true, from: "hr", text: "EN(" + t + ")" }); },
       forOwner: function (t, f) { return Promise.resolve({ ok: true, text: "HR(" + t + ")" }); } };
     window.coreReady = function () { return true; };
+    state.route = { via: "core", job: "read" };   /* 3.0.30: NullCloud sends a job; Core picks the server */
     return Promise.race([new Promise(function (r) { setTimeout(function () { r({ timeout: true, specs: __t.specs }); }, 15000); }), llmStream([{ role: "system", content: "rules" }, { role: "user", content: "Kako ugasiti telefon?" }], 200, function () { }).then(function (r) {
       const post = __t.specs.find(function (s) { return s.body; }), body = post ? JSON.parse(post.body) : {};
-      return { text: r.text, sent: (body.messages || [])[1] && body.messages[1].content, lora: body.lora || null };
+      return { text: r.text, sent: (body.messages || [])[1] && body.messages[1].content, lora: body.lora || null, job: post && post.job };
     })]);
   });
-  ok(r2.sent === "EN(Kako ugasiti telefon?)" && r2.text === "HR(Answer in English.)" && JSON.stringify(r2.lora) === '[{"id":0,"scale":0},{"id":1,"scale":1}]',
-    "NullCloud: the question goes in English with the chat adapter, the answer comes back in Croatian", JSON.stringify(r2));
+  ok(r2.sent === "EN(Kako ugasiti telefon?)" && r2.text === "HR(Answer in English.)" && r2.job === "read" && r2.lora === null,
+    "NullCloud: the question goes in English as job \"read\" (Core picks the server, so no adapter list), the answer comes back in Croatian", JSON.stringify(r2));
 
   await b.close();
   console.log(fails ? fails + " failed" : "all passed");

@@ -658,10 +658,13 @@
      and never reaches the answer. */
   /* a request's deadline: ASK_MS, or less when the case's own deadline (p.deadline, the ladder's time budget) is nearer */
   function until(p) { return Math.min(Date.now() + ASK_MS, p.deadline || Infinity); }
-  /* a GET through Core (empty body), for the adapter list; resolves { ok, text }, never rejects */
-  function coreGetFx(u) {
+  /* 3.0.30: each line is a job of Core's routing table (docs/ports.json models): 1 fix, 2 helper, 3 judge. Core picks the
+     server; this file never names a port in a request (the line management below still starts and stops Chat's servers) */
+  var LINE_JOB = { fixer: "fix", helper: "helper", judge: "judge" };
+  /* a GET through Core (empty body) on a line's server, for the adapter list; resolves { ok, text }, never rejects */
+  function coreGetFx(job) { return function (u) {
     var id = "fg" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    return coreStart("http", id, JSON.stringify({ url: u, body: "" })).then(function () {
+    return coreStart("http", id, JSON.stringify({ job: job, path: "/lora-adapters", body: "" })).then(function () {
       return new Promise(function (resolve) {
         var n = 0, t = setInterval(function () {
           var rec = null; try { var e = W.MeridianBus.read("tlm.work.parallel", id); rec = e ? e.data : null; } catch (e2) { rec = null; }
@@ -669,8 +672,9 @@
         }, 500);
       });
     }, function () { return { ok: false, text: "" }; });
-  }
-  function askCore(p, eng) {
+  }; }
+  function askCore(p, eng, role) {
+    var job = LINE_JOB[role || "fixer"] || "fix";
     var id = "fx" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), who = p.label || "Chat's model", lim = until(p);
     var body = { model: eng.name || "local", stream: false, temperature: p.temperature != null ? p.temperature : (p.preset === "reason-small" || p.preset === "reason" ? 0.6 : p.preset === "coder" ? 0.2 : 0.2), max_tokens: p.maxTokens || 2048,
       /* 2.6.21: llama-server stops writing by itself before our deadline. A request we give up on otherwise keeps the
@@ -679,17 +683,20 @@
       t_max_predict_ms: Math.max(15000, lim - Date.now() - 8000),
       cache_prompt: true, chat_template_kwargs: { enable_thinking: !!p.think }, messages: [{ role: "system", content: p.system }, { role: "user", content: p.user }] };
     if (p.grammar) body.grammar = p.grammar;
-    var url = String(eng.url).replace(/\/+$/, "") + "/chat/completions";
-    /* 3.0.00: the fixer adapter on Chat's server when there is one; none = the plain base */
-    var lora = W.MeridianAdapters ? W.MeridianAdapters.lora(String(eng.url), (p.lang && W.MeridianAdapters.codeSlot(p.lang)) || (p.file && W.MeridianAdapters.codeSlot(p.file)) || "fixer-shell", coreGetFx) : Promise.resolve(null);
-    return lora.then(function (l) { if (l) body.lora = l; }, function () { }).then(function () { return coreStart("http", id, JSON.stringify({ url: url, body: JSON.stringify(body) })); }).then(function () {
+    /* 3.0.00: the fixer adapter on Chat's server when there is one; none = the plain base (eng.url only keys its list) */
+    var lora = W.MeridianAdapters ? W.MeridianAdapters.lora(String(eng.url), (p.lang && W.MeridianAdapters.codeSlot(p.lang)) || (p.file && W.MeridianAdapters.codeSlot(p.file)) || "fixer-shell", coreGetFx(job)) : Promise.resolve(null);
+    return lora.then(function (l) { if (l) body.lora = l; }, function () { }).then(function () { return coreStart("http", id, JSON.stringify({ job: job, path: "/v1/chat/completions", body: JSON.stringify(body) })); }).then(function () {
       lim = until(p);   /* the wait for Core is not the model's time, but the case's deadline still holds */
       return new Promise(function (resolve, reject) {
         var timer = setInterval(function () {
           var rec = null; try { var e = W.MeridianBus.read("tlm.work.parallel", id); rec = e ? e.data : null; } catch (e2) { rec = null; }
           if (rec && rec.state !== "running") {
             clearInterval(timer);
-            if (rec.state !== "done") { reject(dropped(rec.err) ? dropErr(who, rec.err) : new Error(rec.err || who + " did not answer.")); return; }
+            if (rec.state !== "done") {
+              /* 3.0.30: Core found the line's server not running (no-model): the ladder loads the line, then asks again */
+              if (/^no-model:/.test(String(rec.err || ""))) { var dn = new Error(who + " is not running (" + String(rec.err).slice(10, 160) + ")"); dn.down = true; reject(dn); return; }
+              reject(dropped(rec.err) ? dropErr(who, rec.err) : new Error(rec.err || who + " did not answer.")); return;
+            }
             if (Number(rec.code) >= 400) { reject(new Error(who + " answered HTTP " + rec.code + ".")); return; }
             try {
               var m = (((JSON.parse(rec.text || "{}").choices || [])[0] || {}).message) || {};
@@ -778,11 +785,11 @@
     var fit = fitModelContext(p, eng, role);
     if (!fit.ok) return Promise.reject(new Error(fit.why));
     p = fit.request;
-    return askCore(p, eng).catch(function (e) {
-      if (!dropped(e) || Date.now() > until(p) - 15000) throw e;
+    return askCore(p, eng, role).catch(function (e) {
+      if (!(dropped(e) || (e && e.down)) || Date.now() > until(p) - 15000) throw e;
       return line(role).then(function (w) {
         if (!w.ok) { var x = new Error(String(e && e.message || e) + " (loading line " + ROLE_N[role] + ": " + w.why + ")"); x.wake = w.why; throw x; }
-        return askCore(p, eng);
+        return askCore(p, eng, role);
       });
     });
   }

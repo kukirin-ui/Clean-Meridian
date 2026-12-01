@@ -2421,10 +2421,10 @@ function meshRoute(text, hasImg, hasFiles, minLevel, skip) {
     || sorted[sorted.length - 1];
   return { m: pick, why: jobName(need) ? jobName(need).toLowerCase() : "level " + need, need: need };
 }
-/* Meridian port contract: 8080 primary Seat; 8081 classify-small; 8082 format-small; 8083 reserved.
-   Existing helper/judge internals remain as compatibility names, but these auxiliary roles may only run <=1.5B models.
-   The primary Seat on 8080 is model-agnostic and remains optional. 8081/8082 stay optional as well.
-   The legacy Chat pipeline may still invoke auxiliary turns; the role-size guard prevents large models from occupying these slots.
+/* Meridian model servers (docs/ports.json models, 3.0.30): 8080 primary Seat (Chat's main model); 8081 helper (classify and
+   help); 8082 judge (format and judge); 8083 NullCloud's own model. Every server takes a model of any size (the owner's
+   choice). The primary Seat on 8080 is model-agnostic and remains optional; 8081/8082 stay optional as well.
+   Other apps never name these ports: they send a job and Core's ModelGate picks the server.
    The local pipeline routing: line 1 (primary on 8080) answers, line 2 (8081) handles its existing auxiliary turn.
    Hard-turn text: code, long or step-by-step messages and files (meshNeed 3
    or more). Line 2 is started once and stays up beside line 1, so a hard turn never swaps a model in and out of 8080 (a
@@ -3043,7 +3043,10 @@ function meshLoad(m) {
    A step runs only when the one before failed the Sandbox (f_k = F(x,e); h = H(x,e,f*,D); j = J(x,e,f*,h,D)).
    Every model runs with its own full llama.cpp settings (its card in Tweaks). Load all starts the three; Parallel wakes
    any that is not running from ~/.meridian/engine/<role>.sh, which Chat writes with every model job. */
-const ROLES = { helper: { port: 8081, log: "~/.meridian/llama-helper.log", title: "Classify and help · small model", n: 2, maxB: 1.5 }, judge: { port: 8082, log: "~/.meridian/llama-judge.log", title: "Format and judge · small model", n: 3, maxB: 1.5 } };   /* 3.0.20 the ports and their jobs: MeridianAdapters.ROLES, the one map */
+/* 3.0.30 the servers come from the one table (docs/ports.json models, MeridianBus.models()): Chat starts its helper and judge
+   on the ports named there; any model size (the owner's choice, no limit) */
+function rolePort(name, fallback) { try { const m = window.MeridianBus && MeridianBus.models(); const p = m && Object.keys(m.servers).find(function (k) { return m.servers[k].owner === "chat" && m.servers[k].name === name; }); return p ? Number(p) : fallback; } catch (e) { return fallback; } }
+const ROLES = { helper: { port: rolePort("helper", 8081), log: "~/.meridian/llama-helper.log", title: "Helper · classify and help · any size", n: 2 }, judge: { port: rolePort("judge", 8082), log: "~/.meridian/llama-judge.log", title: "Judge · format and judge · any size", n: 3 } };
 const ROLE_KEYS = ["helper", "judge"];
 function pipeState() {
   if (!X.pipe || typeof X.pipe !== "object") X.pipe = {};
@@ -3057,7 +3060,7 @@ function pipeModel(id) { return id ? meshModels().find(function (m) { return m.i
 /* the fixer: the one picked, else the model chosen to answer (locked), else the one loaded */
 function fixerModel() { const p = pipeState(); return pipeModel(p.fixer) || pipeModel(X.mesh.lock) || pipeModel(X.mesh.loaded) || null; }
 /* a helper or judge: picked, its file there, and not the fixer itself (the fixer looks again on its own then) */
-function roleModel(r) { const m = pipeModel(pipeState()[r]), f = fixerModel(), spec = ROLES[r]; return m && !m.missing && spec && paramsOf(m) <= spec.maxB && !(f && f.id === m.id) ? m : null; }
+function roleModel(r) { const m = pipeModel(pipeState()[r]), f = fixerModel(), spec = ROLES[r]; return m && !m.missing && spec && !(f && f.id === m.id) ? m : null; }
 function anyRoleUp() { const p = pipeState(); return ROLE_KEYS.some(function (r) { return !!p.up[r]; }); }
 /* what a server was started with: a running model whose settings changed since shows "Restart with the new settings" */
 function tuneSig(tu) { return JSON.stringify([tu.ctx, tu.threads, tu.backend, tu.ngl, tu.cores, tu.ctk, tu.fa, tu.b, tu.ub, tu.n, tu.think, tu.extra, tu.adv]); }

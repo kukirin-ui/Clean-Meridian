@@ -27,11 +27,11 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x && !c ? "
       window.__sent = [];
       window.MeridianData = { available: () => "1", get: (n, k) => st[n + "/" + k] || "", put: (n, k, v) => { st[n + "/" + k] = v; window.__keep(n + "/" + k, v); return "ok"; },
         list: () => "{}", since: () => JSON.stringify({ rows: [], next: "", more: false }), del: () => "ok", send: () => "" };
-      /* Core's work service: the model answers (or nobody listens on 8080) a moment later, on port tlm.work.chat */
+      /* Core's work service: the model answers (or Core finds no model free) a moment later, on port tlm.work.chat */
       window.MeridianWork = { available: () => "1", app: () => "chat", lease: () => "ok", cancel: () => "ok",
         start: (kind, id, json) => { window.__sent.push(JSON.parse(json)); setTimeout(() => {
           const d = model ? { state: "done", kind: "http", text: JSON.stringify({ choices: [{ message: { content: "<think>x</think>Open Models and tap Download next to a small model." } }] }) }
-                          : { state: "error", kind: "http", text: "", err: "Failed to connect to /127.0.0.1:8080" };
+                          : { state: "error", kind: "http", text: "", err: "no-model: no model free for \"aurora\" (8080 down, 8081 down, 8082 down, 8083 down): going on without one" };
           st["port.tlm.work.chat/" + id] = JSON.stringify({ seq: 1, at: Date.now(), from: "core", data: d }); }, 300); return "ok"; } };
     }, [store, model]);
     await p.goto("file://" + path.join(ROOT, "out/assets/www/index.html"));
@@ -65,7 +65,7 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x && !c ? "
   await p.waitForTimeout(1600);
   const sent = await p.evaluate(() => window.__sent.pop());
   const body = sent && JSON.parse(sent.body || "{}");
-  ok(sent && /127\.0\.0\.1:8080/.test(sent.url) && body.messages && /Screen now: Chat/.test(body.messages[0].content) && /user's name is Alen/.test(body.messages[0].content), "a question goes to Chat's model through Core, with the screen and your name", sent && sent.url);
+  ok(sent && sent.job === "aurora" && sent.path === "/v1/chat/completions" && !sent.url && body.messages && /Screen now: Chat/.test(body.messages[0].content) && /user's name is Alen/.test(body.messages[0].content), "a question goes to a model through Core (job aurora, Core picks the server), with the screen and your name", sent && JSON.stringify({ job: sent.job, path: sent.path, url: sent.url }));
   ok(/^Open Models and tap Download/.test(await text(p)), "the model's answer is hers (its thinking left out)", await text(p));
   await type(p, "yes"); await p.waitForTimeout(1600);
   ok(!/Let me think|show you around/.test(await text(p)), "a bare yes with nothing offered does not restart the tour, nor stays thinking", await text(p));
@@ -85,7 +85,7 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x && !c ? "
 
   p = await open(false); await p.waitForTimeout(2600);
   await p.evaluate(() => MeridianAurora.open()); await type(p, "how do I get a model on the phone?"); await p.waitForTimeout(1600);
-  ok(/Chat's model is not running/.test(await text(p)), "no model running: she says so plainly, and what she can do", await text(p));
+  ok(/no model is running/.test(await text(p)) && /show you around/.test(await text(p)), "no model running: she says so plainly, and what she can do", await text(p));
   await p.evaluate(() => MeridianAurora.close());
   /* she speaks up once per thing, never while you type */
   await p.evaluate(() => { MeridianData.put("health", "maint", JSON.stringify({ needYou: 1, summary: "1 needs you", items: [{ id: "termuxperm", title: "Termux does not let Meridian run commands" }] })); });

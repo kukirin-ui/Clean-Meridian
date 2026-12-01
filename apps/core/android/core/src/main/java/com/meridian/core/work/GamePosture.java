@@ -11,7 +11,7 @@ package com.meridian.core.work;
  *   downscale  0 untouched, else 0.3..1.0 render resolution         (same)
  *   refresh    0 untouched, else peak screen refresh in Hz          (takes effect at once; a game cannot draw faster than it)
  *   models     "keep", "efficient" (Chat's llama-servers on the efficiency cores), "pause" (the helper and judge stopped,
- *              the main model on the efficiency cores), "full" (all three stopped). Reserved port 8083 and NullCloud standalone (8087) are never touched.
+ *              the main model on the efficiency cores), "full" (all three stopped). NullCloud's own model (8083) and the old standalone port 8087 are never touched.
  *   effMask    the efficiency cores as a hex mask, measured by Gaming's Silicon Fingerprint
  *   guard      battery temperature in °C: past it, Core caps the screen at 60 Hz until the game closes (0: no guard)
  *   record     the flight recorder: frame times, load and clocks per core, GPU, temperatures, battery power, the CPU time of
