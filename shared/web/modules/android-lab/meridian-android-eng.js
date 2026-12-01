@@ -109,7 +109,7 @@
     else if (/\.te$/.test(b)) kind = "sepolicy-te";
     else if (/(^|_)(file|property|service|hwservice|vndservice|seapp|genfs|keystore2_key|mac_permissions)_contexts$/.test(b) || /^(file|property|service|hwservice|vndservice|genfs)_contexts/.test(b)) kind = "sepolicy-contexts";
     else if (b === "AndroidManifest.xml") kind = "android-manifest";
-    else if (/\.xml$/.test(b)) kind = /<compatibility-matrix\b/.test(t) ? "vintf-matrix" : /<manifest\b[^>]*\bversion\s*=/.test(t) && /<hal\b/.test(t) || /^manifest.*\.xml$/.test(b) && /<hal\b/.test(t) ? "vintf" : "xml";
+    else if (/\.xml$/.test(b)) kind = /<compatibility-matrix\b/.test(t) ? "vintf-matrix" : /<manifest\b[^>]*>/.test(t) && /<hal\b/.test(t) && !/xmlns:android=/.test(t) ? "vintf" : "xml";   /* a VINTF fragment by its content: AOSP names them <package>-service.<tag>.xml (vintf_fragments), and a broken root must still be checked as VINTF */
     else if (/\.aidl$/.test(b)) kind = "aidl";
     else if (/\.hal$/.test(b)) kind = "hidl";
     else if (/\.c$/.test(b)) kind = "c";
@@ -545,7 +545,7 @@
         sec.opts[opt] = sec.opts[opt] ? sec.opts[opt].concat([w.slice(1)]) : [w.slice(1)];
         if (opt === "seclabel" && !/^u:r:[A-Za-z0-9_]+:s0(:[A-Za-z0-9,.]+)*$/.test(w[1] || "")) out.push(finding(file, start, "error", "rc-seclabel", "seclabel must look like u:r:<domain>:s0"));
         if (opt === "socket" && (w.length < 4 || !/^(stream|dgram|seqpacket)$/.test(w[2]) || !/^[0-7]{3,4}$/.test(w[3]))) out.push(finding(file, start, "error", "rc-socket", "socket <name> <stream|dgram|seqpacket> <perm> [user [group [seclabel]]]"));
-        if (opt === "interface" && !(w[1] === "aidl" ? /^[A-Za-z0-9_.]+\/[A-Za-z0-9_.\-]+$/.test(w[2] || "") : /^[A-Za-z0-9_.]+@[0-9]+\.[0-9]+::[A-Za-z0-9_]+$/.test(w[1] || "") && /^[A-Za-z0-9_.\-]+$/.test(w[2] || ""))) out.push(finding(file, start, "error", "rc-interface", "interface aidl <package.IName/instance> or interface <package@x.y::IName> <instance>"));
+        if (opt === "interface" && !(w[1] === "aidl" ? /^[A-Za-z0-9_.]+\/[A-Za-z0-9_.\-]+(\/[A-Za-z0-9_.\-]+)*$/.test(w[2] || "")   /* the camera provider's instance is internal/0 */ : /^[A-Za-z0-9_.]+@[0-9]+\.[0-9]+::[A-Za-z0-9_]+$/.test(w[1] || "") && /^[A-Za-z0-9_.\-]+$/.test(w[2] || ""))) out.push(finding(file, start, "error", "rc-interface", "interface aidl <package.IName/instance> or interface <package@x.y::IName> <instance>"));
         if (opt === "onrestart" && RC_CMDS.indexOf(w[1] || "") < 0) out.push(finding(file, start, "warn", "rc-command", "onrestart '" + (w[1] || "") + "' is not an init command this check knows"));
         if ((opt === "user" || opt === "group") && !w[1]) out.push(finding(file, start, "error", "rc-option", opt + " needs a value"));
         if (opt === "class" && !w[1]) out.push(finding(file, start, "error", "rc-option", "class needs a name"));
