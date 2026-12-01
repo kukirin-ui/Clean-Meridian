@@ -51,7 +51,7 @@ async function open(browser, name, opts) {
       await ctx.addInitScript(pageProbe);
       /* the pages ask 127.0.0.1:8080/8085/8086 (the phone's model and search servers) and the web: on a runner nothing is
          there, so every request that is not a file of the app is refused at once (and named in the timeline) */
-      await ctx.route((u) => !/^(file|data|blob):/.test(u.protocol), (route) => { add("blocked " + route.request().url().slice(0, 120)); return route.abort("connectionrefused"); });
+      await ctx.route((u) => !/^(file|data|blob):/.test(u.protocol), (route) => { add("blocked " + route.request().url().slice(0, 120)); return route.abort("connectionrefused").catch((e) => { add("route abort after close: " + String(e && e.message || e).slice(0, 80)); }); });   /* a request still in flight while the browser closes: its abort rejects (TargetClosed), which is teardown, not a test result */
       return ctx;
     },
     async watch(page, label) {
