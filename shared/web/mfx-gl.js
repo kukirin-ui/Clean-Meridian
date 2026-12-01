@@ -26,11 +26,7 @@
   W.MfxGL = api;
   if (/[?&]nogl\b/.test(location.search)) return;
   var cv = D.createElement('canvas'), gl = null;
-  try { gl = cv.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: false }); } catch (e) { gl = null; }
-  /* 3.0.16 render bleed: no desynchronized (low-latency) context. On Android a desynchronized canvas can be put on its own
-     hardware overlay, outside the compositor; the glass cards above it (backdrop-filter) then sample a stale or black
-     picture there, and when another layer moves over them (Aurora's window) dark rectangles stay on the cards. A
-     background gains nothing from low latency, so it is drawn through the compositor like the rest of the page. */
+  try { gl = cv.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: 'high-performance', desynchronized: true, preserveDrawingBuffer: false }); } catch (e) { gl = null; }
   if (!gl) return;
   var hasHalf = !!gl.getExtension('EXT_color_buffer_float') || !!gl.getExtension('EXT_color_buffer_half_float');
   cv.id = 'mfx-gl'; cv.setAttribute('aria-hidden', 'true');

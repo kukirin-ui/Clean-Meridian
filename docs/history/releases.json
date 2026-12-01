@@ -1,5 +1,51 @@
 [
  {
+  "version": "3.0.16",
+  "id": "v3016",
+  "tag": "",
+  "date": "2026-12-01",
+  "channel": "prepared",
+  "notes": [
+   {
+    "group": "",
+    "text": "**No more render bleed.** While Aurora's window is open, the glass cards under it stop sampling the page, so no dark rectangles stay on them. Core's playbook card is solid; nothing behind it shows through.",
+    "kind": ""
+   },
+   {
+    "group": "",
+    "text": "**Core's page stays alive.** A new Memory Governor in Core watches the phone's memory (normal, low, critical) and keeps Core's page as important as Core itself while memory is normal, so Android stops ending the hidden page first. When memory does get low, every family page lets go of what it can rebuild before Android has to step in, and after an end Core waits a moment before it brings its page back.",
+    "kind": ""
+   },
+   {
+    "group": "",
+    "text": "**Honest crash reports.** When Android ends a page to free memory, the Flight recorder says so in plain words, with the phone's free memory at that moment, and \"Why did it fail?\" explains it instead of guessing unrelated causes.",
+    "kind": ""
+   },
+   {
+    "group": "",
+    "text": "**Playbook Lab.** The engineering playbooks' Sandbox check runs in a window you can watch in Parallel: every playbook, its state with a running timer, the code that ran, what it printed, the exit code, what Core kept, and a timed log. Run all, one, or stop.",
+    "kind": ""
+   },
+   {
+    "group": "",
+    "text": "**Motion levels, redefined.** High: every effect at 60 frames a second. Mid: lighter effects at 60. Low: Mid's picture at 30.",
+    "kind": ""
+   }
+  ],
+  "site": [],
+  "site_date": "",
+  "highlights": [
+   "**No more render bleed.** While Aurora's window is open, the glass cards under it stop sampling the page, so no dark rectangles stay on them. Core's playbook card is solid; nothing behind it shows through.",
+   "**Core's page stays alive.** A new Memory Governor in Core watches the phone's memory (normal, low, critical) and keeps Core's page as important as Core itself while memory is normal, so Android stops ending the hidden page first. When memory does get low, every family page lets go of what it can rebuild before Android has to step in, and after an end Core waits a moment before it brings its page back.",
+   "**Honest crash reports.** When Android ends a page to free memory, the Flight recorder says so in plain words, with the phone's free memory at that moment, and \"Why did it fail?\" explains it instead of guessing unrelated causes.",
+   "**Playbook Lab.** The engineering playbooks' Sandbox check runs in a window you can watch in Parallel: every playbook, its state with a running timer, the code that ran, what it printed, the exit code, what Core kept, and a timed log. Run all, one, or stop.",
+   "**Motion levels, redefined.** High: every effect at 60 frames a second. Mid: lighter effects at 60. Low: Mid's picture at 30."
+  ],
+  "engineering": [],
+  "commits": [],
+  "doc": "docs/history/notes/3.0.16.md"
+ },
+ {
   "version": "3.0.15",
   "id": "v3015",
   "tag": "",

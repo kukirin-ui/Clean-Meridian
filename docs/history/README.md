@@ -11,6 +11,7 @@ Lines: [3.0](#line-3-0) · [2.6](#line-2-6) · [2.5](#line-2-5)
 
 | Version | Date | Kind | Highlights |
 |---|---|---|---|
+| [3.0.16](v3016.md) | 1 December 2026 | Prepared, not published yet | No more render bleed. |
 | [3.0.15](v3015.md) | 30 November 2026 | Prepared, not published yet | Core guards what it knows. |
 | [3.0.1.4](v3014.md) | 30 November 2026 | Release | Repro Lab keeps evidence you can trust. |
 | [3.0.13](v3013.md) | 30 November 2026 | Release | Parallel has a new Android Lab page (Home and Tools: Android Lab). |

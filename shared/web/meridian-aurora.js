@@ -120,7 +120,8 @@
   var box = null, btn = null, ring = null, ringOn = null, ringRaf = 0, chips = [], wait = null, history = [], endT = 0, orbSeen = null;
   var pos = null, tx = 0, ty = 0, drag = null, tapAt = 0, dragEnd = 0;   /* where you put her card (see place) */
   var sheetSeen = null, sheetObs = null;   /* the deck's open sheet, watched while it is open (it grows, the keyboard moves it) */
-  var CSS = "#mau-btn{position:fixed;right:18px;bottom:158px;z-index:2147482000;width:46px;height:46px;border-radius:50%;padding:0;border:1.5px solid rgba(232,190,110,.75);"
+  var CSS = "html.mau-open *:not(#mau):not(#mau *){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}"
+    + "#mau-btn{position:fixed;right:18px;bottom:158px;z-index:2147482000;width:46px;height:46px;border-radius:50%;padding:0;border:1.5px solid rgba(232,190,110,.75);"
     + "background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.7),rgba(255,255,255,0) 28%),radial-gradient(circle at 50% 62%,#7a4bd6,#1a1433 80%);"
     + "box-shadow:0 0 0 3px rgba(232,190,110,.14),0 0 18px rgba(160,100,255,.55),0 10px 24px -8px rgba(0,0,0,.6);color:#fff3d6;font:600 18px/1 system-ui,sans-serif;"
     + "display:grid;place-items:center;touch-action:manipulation;translate:0 var(--mau-lift,0px);transition:transform .2s ease,box-shadow .2s ease,translate .32s cubic-bezier(.2,.8,.2,1)}"
@@ -247,6 +248,10 @@
   function show(on) {
     on = !!on && !!box;
     if (box) box.classList.toggle("on", on);
+    /* 3.0.16 render bleed: while her window shows, the glass under it stops sampling the page (html.mau-open: no
+       backdrop-filter). On the phone the WebView re-rastered the cards' blur around her new layer from a stale picture and
+       dark rectangles stayed on them (Chat > Tweaks > Build, Auto-tweak card); the cards keep their own tint. */
+    D.documentElement.classList.toggle("mau-open", on);
     if (btn) { btn.classList.toggle("on", on); btn.classList.toggle("wait", !on && !!box); }
     if (!on) spot(null);   /* the ring and its shade go with her */
     place();   /* the orb: lifted above her card while it shows, back in its place when she folds */

@@ -462,7 +462,7 @@
       D.body.insertBefore(veil, D.body.firstChild);
       if (W.MfxGL && W.MfxGL.active) { cv = null; return; }   /* 2.4.0: the WebGL scene draws the background */
       D.body.insertBefore(cv, D.body.firstChild);
-      cx = cv.getContext('2d', { alpha: true });   /* 3.0.16: no desynchronized overlay under the glass (render bleed, see mfx-gl.js) */
+      cx = cv.getContext('2d', { alpha: true, desynchronized: true });
       size(); schedule();
       W.addEventListener('resize', function () { if (cv) size(); });
       D.addEventListener('pointerdown', function (e) {
