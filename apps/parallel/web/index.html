@@ -986,6 +986,8 @@ html:root body .winbody details > summary:not(.v16sum) { min-height: 44px; displ
 <script src="meridian-repro.js"></script>
 <script src="meridian-repro-train.js"></script>
 <script src="meridian-lab.js"></script>
+<script src="meridian-labs.js"></script>
+<script src="meridian-labs-library.js"></script>
 <script src="modules/android-lab/meridian-android-lab.js"></script>
 <script src="modules/android-lab/meridian-android-eng.js"></script>
 <script src="mfx-sound.js"></script>
@@ -1325,10 +1327,10 @@ html:root body .winbody.norise > * { animation: none !important; }
 </div>
 <nav aria-label="Main">
   <button type="button" data-view="home" data-i18n="navHome"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Home</button>
-  <button type="button" data-view="diagnose" data-i18n="navDiag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg>Diagnose</button>
+  <button type="button" data-view="diagnose" data-i18n="navDiag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg>Fixer</button>
   <button type="button" data-view="plan" data-i18n="navPlan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v4H5zM5 11h9v3H5zM5 16h14v3H5z"/></svg>Plan</button>
   <button type="button" data-view="console" data-i18n="console"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l6 6-6 6M12 18h8"/></svg>Console</button>
-  <button type="button" data-view="files" data-i18n="files"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h6l2 2h8v9H4z"/></svg>Files</button>
+  <button type="button" data-view="labs" data-i18n="navLabs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5.5 9.5A1.6 1.6 0 0 0 5.9 21h12.2a1.6 1.6 0 0 0 1.4-2.5L14 9V3M7.5 15h9"/></svg>Labs</button>
   <button type="button" data-view="tools" data-i18n="navTermux"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 12h10M4 16h16"/></svg>Tools</button>
 </nav>
 <div id="sheet" class="sheet" hidden></div>
@@ -1369,7 +1371,7 @@ const ACCENTS = {   /* the family colours (MfxFamily), in the order the settings
 const LANGS = [["en","English"]];   /* English only for now */
 const I18N = {
 en: {
-navHome:"Dashboard",navBuild:"Build",navDiag:"Diagnose",titleDiag:"Diagnose",navPlan:"Plan",navTermux:"Termux",
+navHome:"Dashboard",navBuild:"Build",navDiag:"Fixer",navLabs:"Labs",titleDiag:"Fixer",navPlan:"Plan",navTermux:"Termux",
 connect:"Connect",disconnect:"Disconnect",connected:"Connected",allowTermux:"Allow Termux",noTermux:"No Termux",notConnected:"Not connected",
 settingsAria:"Settings",commandPh:"Query the terminal or enter a command...",run:"Run",
 work:"Work",library:"Library",files:"Files",console:"Console",doctor:"Doctor",commands:"Commands",links:"Links",setup:"Setup",linuxPc:"Linux distro",
@@ -2230,7 +2232,7 @@ function bindTermuxFix(root) {
 // Sizes are remembered per screen. One finger still scrolls; nothing happens until a second finger lands.
 const ZOOM_TERM_MIN = 8, ZOOM_TERM_MAX = 32, ZOOM_PAGE_MIN = 0.65, ZOOM_PAGE_MAX = 2, ZOOM_PAGE_START = 0.8;
 function zoomIsSettings() { return view === "settings" || view === "support" || (view === "tools" && (more === "about" || more === "privacy" || more === "docs")); }
-function zoomIsMain() { return view === "home" || view === "diagnose" || view === "debug" || view === "build" || view === "plan" || view === "files" || (view === "tools" && (more === "menu" || !more)); }
+function zoomIsMain() { return view === "home" || view === "labs" || view === "diagnose" || view === "debug" || view === "build" || view === "plan" || view === "files" || (view === "tools" && (more === "menu" || !more)); }
 var ZOOM_MAIN = 0.96;
 function zoomKey(kind) { if (kind !== "term" && view === "home") return "home-page"; if (kind !== "term" && zoomIsMain()) return "main-pages"; if (kind !== "term" && zoomIsSettings()) return "settings-pages"; return view + (more && more !== "menu" ? "/" + more : ""); }
 /* 2.5.0: one page size for every page, sheet and settings screen (key m-fs-zoom-parallel), the same 0.8 start as every Meridian app;
@@ -3587,7 +3589,7 @@ function toolsPage() {
     + homeTile("go", "files", "Files", t("files"))
     + homeTile("go", "console", "Console", t("console"))
     + homeTile("go", "debug", "repair", "Debugger")
-    + homeTile("go", "lab", "repair", "Android Lab")
+    + homeTile("go", "labs", "repair", "Labs")
     + tile("pc", "Debian", t("linuxPc"))
     + '</div><div class="bend"></div><p class="sec mach">' + esc(t("parAgent")) + '</p>' + '<p class="deskhint">' + esc(t("parAgentD")) + '</p><div class="grid">'
     + tile("desk", "uptime", t("deskName"))
@@ -3596,7 +3598,7 @@ function toolsPage() {
     + tile("phone", "memory", t("phoneName"))
     + tile("doctor", "repair", t("doctorName"))
     + tile("recipes", "repair", "Recipes")
-    + tile("repro", "debug", "Repro Lab")
+
     + homeTile("pblab", "open", "repair", "Playbook Lab")   /* 3.0.16: the engineering playbooks' Sandbox check, watched (meridian-playbooks.js) */
     + '</div><div class="bend"></div><p class="sec lib">' + esc(t("library")) + '</p>' + '<p class="deskhint">' + esc(t("termuxLibD")) + '</p><div class="grid">'
     + tile("commands", "Commands", t("commands"))
@@ -3619,6 +3621,7 @@ function windowTitle() {
   if (view === "diagnose") return t("titleDiag");
   if (view === "debug") return "Debugger";
   if (view === "lab") return "Android Engineering Engine";
+  if (view === "labs") return "Labs";
   if (view === "support") return "Support";
   if (view === "settings") return t("titleSettings");
   if (view === "tools") {
@@ -3633,6 +3636,12 @@ function windowTitle() {
    Plans from Chat and NullCloud wait in Parallel's inbox in Meridian Core and open here. */
 const doctor = { el: null, api: null, area: "", plan: null };
 var engineHost = null;
+/* 3.0.17: Labs (meridian-labs.js): Repro Lab, the Android Engineering Engine, the Generator, test material and the Library
+   in one page with one target bar and one sandbox session */
+function labsPage() {
+  if (!window.MeridianLabs) return '<article class="plate stack"><b>Labs</b><p class="muted">meridian-labs.js did not load. Nothing was run.</p></article>';
+  return MeridianLabs.html();
+}
 function enginePage() {
   return '<div class="stack"><button class="ghost" type="button" id="moreback">' + esc(t("back")) + '</button><div id="aelab"></div></div>';
 }
@@ -3709,8 +3718,8 @@ function commandScreen() {
 }
 function render() {
   const main = document.getElementById("main");
-  if (view !== "lab") leaveEngine();
-  const map = { home: homePage, build: buildPage, diagnose: diagnosePage, debug: debugPage, plan: planPage, tools: toolsPage, console: consoleView, files: filesPage, setup: setupPage, support: supportPage, settings: settingsPage, lab: enginePage };
+  if (view !== "lab" && !(view === "labs" && more === "engine")) leaveEngine();
+  const map = { home: homePage, build: buildPage, diagnose: diagnosePage, debug: debugPage, plan: planPage, tools: toolsPage, console: consoleView, files: filesPage, setup: setupPage, support: supportPage, settings: settingsPage, lab: enginePage, labs: labsPage };
   const place = [view, more, openCmd, editing ? "1" : "0", cwd || "", String(sessionIx), selectMode ? "1" : "0"].join(":");
   const same = place === window.__place;
   window.__sameRender = same;
@@ -3738,7 +3747,7 @@ function render() {
   const kbOn = document.body.classList.contains("kbopen");
   document.body.className = (view === "console" ? "console" : "") + (imeOn ? " ime" : "") + (typingOn ? " typing-focus" : "") + (kbOn ? " kbopen" : "");
   document.getElementById("dock").className = view === "console" ? "on" : "";
-  const tab = (view === "setup" || view === "tools" || view === "support" || view === "settings") ? "tools" : view === "build" ? "plan" : view;
+  const tab = (view === "setup" || view === "tools" || view === "support" || view === "settings" || view === "files") ? "tools" : view === "build" ? "plan" : view === "lab" ? "labs" : view;
   document.querySelectorAll("nav button").forEach(function (b) {
     const name = b.getAttribute("data-view");
     b.className = name === tab ? "on" : "";
@@ -7270,7 +7279,7 @@ familyRunCheck();
         + homeTile("go", "plan", "readout", t("navPlan"))
         + homeTile("go", "console", "Console", t("console"))
         + homeTile("go", "files", "Files", t("files"))
-        + homeTile("go", "lab", "repair", "Android Lab")
+        + homeTile("go", "labs", "repair", t("navLabs"))
         + '</div></section>';
       h += '<section><p class="pmsec">' + E(tt("automate")) + '</p><div class="grid pmgrid3">'
         + homeTile("more", "desk", "uptime", t("deskName"))
@@ -8060,7 +8069,7 @@ familyRunCheck();
     var prog = mbLabel(rec, fail[0]), what = mbLabel(rec, comp);
     var title = sc(prog + " failed: " + what + " was the cause"), intent = sc(rec.keyLine || String(rec.out || "").split("\n")[0] || title);
     var before = (r.confirmedBy || []).join("; ");
-    var ctx = sc("Found by Parallel's Diagnose: " + what + " (" + comp + ")." + (before ? " Before the repair: " + before + "." : "") + " After it, the check \"" + (pr.title || checkId) + "\" passed on this phone." + (rec.tree && rec.tree.read ? " The dependency tree was read on this phone." : ""));
+    var ctx = sc("Found by Parallel's Fixer: " + what + " (" + comp + ")." + (before ? " Before the repair: " + before + "." : "") + " After it, the check \"" + (pr.title || checkId) + "\" passed on this phone." + (rec.tree && rec.tree.read ? " The dependency tree was read on this phone." : ""));
     if (MLEARN.personal([title, intent, ctx, cmd].join("\n"))) { rec.learned = { state: "skipped", note: "Not saved as a learned card: it would carry personal data." }; return; }
     var res = null;
     try { res = MLEARN.save({ title: title, intent: intent, context: ctx, method: cmd, category: "termux", grade: "verified on this phone", from: "parallel", tier: "verified", fp: fp,
@@ -9139,7 +9148,7 @@ familyRunCheck();
   function E(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function say(m) { try { toast(m); } catch (e) { } }
   function mod(n) { return W[n] || null; }
-  function onDiag() { try { return view === "diagnose"; } catch (e) { return false; } }
+  function onDiag() { try { return view === "labs" && more === "gen"; } catch (e) { return false; } }   /* 3.0.17: the Generator page (Labs › Generate) */
 
   /* ---------- Premium (prm.premium, owned by Core; never published = on) ---------- */
   W.MeridianPremium = W.MeridianPremium || (function () {
@@ -9263,9 +9272,26 @@ familyRunCheck();
       return '<button type="button" class="gnchip' + (on ? " on" : "") + '" ' + attr + '="' + l + '" aria-pressed="' + on + '">' + E(NAME[l]) + '</button>';
     }).join("") + '</div>' + (R.inst ? "" : '<p class="pmfine">' + E("Checking which languages are installed in Termux…") + '</p>');
   }
+  /* 3.0.17: levels. One choice sets size, files and faults together, each named for what it gives you; the sliders below
+     stay for fine tuning, and moving one makes the level "Custom" */
+  var LEVELS = [["easy", "Easy", 25, 1, 1, "one short file, one fault: quick wins, many cases an hour"], ["normal", "Normal", 100, 1, 1, "a real small program with one fault"],
+    ["hard", "Hard", 500, 2, 2, "two files, two faults that hide each other"], ["expert", "Expert", 2500, 3, 3, "a project of three files and three faults; slow, for the strongest fixer"]];
+  function levelNow() { for (var i = 0; i < LEVELS.length; i++) { var L = LEVELS[i]; if (SIZES[G.size] === L[2] && G.faults === L[3] && filesNow() === Math.min(L[4], sizeNow() < MULTI_MIN ? 1 : 3)) return L[0]; } return "custom"; }
+  function setLevel(k) {
+    var L = LEVELS.filter(function (x) { return x[0] === k; })[0]; if (!L) return;
+    var cap = SIZES.filter(function (s) { return s <= P.limits().maxLines; }).length - 1;
+    G.size = Math.min(SIZES.indexOf(L[2]), cap); G.faults = L[3]; G.files = L[4]; save(); ctlPaint();
+  }
+  function levelHtml(on) {
+    var cur = levelNow(), cap = P.limits().maxLines;
+    return '<span class="gnsec">' + E("Level") + '</span><div class="gnlvl" role="radiogroup" aria-label="Level">' + LEVELS.map(function (L) {
+      var off = on || L[2] > cap;
+      return '<button type="button" role="radio" data-genlvl="' + L[0] + '" aria-checked="' + (cur === L[0]) + '"' + (off ? ' aria-disabled="true"' : '') + '><b>' + E(L[1]) + '</b><small>' + E(L[2] + " lines · " + L[3] + (L[3] === 1 ? " fault" : " faults") + " · " + L[4] + (L[4] === 1 ? " file" : " files")) + '</small><i>' + E(L[2] > cap ? "needs Premium" : L[5]) + '</i></button>';
+    }).join("") + '</div>' + (cur === "custom" ? '<p class="gnnote">' + E("Custom: set by the sliders below.") + '</p>' : '');
+  }
   function ctlHtml() {
     var lim = P.limits(), on = feedOn(), maxIdx = SIZES.filter(function (s) { return s <= lim.maxLines; }).length - 1;
-    var h = '<span class="gnsec">' + E("Languages") + '</span>' + langChips(G.langs, "data-genlang", false);
+    var h = '<span class="gnsec">' + E("Languages") + '</span>' + langChips(G.langs, "data-genlang", false) + levelHtml(on);
     h += slider("gnsize", "Program size", Math.min(G.size, maxIdx), SIZES.length - 1, sizeText(), SIZES.map(short), on);
     h += slider("gnfiles", "Files (project mode above 1)", filesNow() - 1, 2, filesText(), ["1", "2", "3"], on || sizeNow() < MULTI_MIN);
     h += slider("gnfaults", "Faults per case", G.faults - 1, 2, String(G.faults), ["1", "2", "3"], on);
@@ -9286,6 +9312,14 @@ familyRunCheck();
     for (var j = 0; j < Math.min(3, s.queued || 0); j++) dots += '<i class="q"></i>';
     return '<span class="gnses" aria-hidden="true">' + dots + '</span> ' + E(s.running + " running · " + (s.queued || 0) + " queued · of " + lim);
   }
+  /* 3.0.17: where the current case is, as four steps: write it, fix it, prove it in the Sandbox, keep it (or not) */
+  function stageHtml(on) {
+    var p = String(R.phase || ""), at = -1;
+    if (R.verdict && !p) at = 3; else if (/Sandbox runs the whole/.test(p)) at = 2; else if (/template|model|line|debugger|Trying|fix/i.test(p)) at = 1; else if (/Making a case|New case/.test(p)) at = 0;
+    if (!on && !R.verdict) at = -1;
+    var names = ["Write the case", "Fix it", "Prove it in the Sandbox", R.verdict ? (R.verdict.pass ? "Kept as a card" : "Not kept") : "Keep what passed"];
+    return '<ol class="gnstages" aria-label="Steps of the current case">' + names.map(function (n, i) { return '<li class="' + (i < at ? "done" : i === at ? "now" + (i === 3 && R.verdict && !R.verdict.pass ? " no" : "") : "") + '"><span>' + (i + 1) + '</span>' + E(n) + '</li>'; }).join("") + '</ol>';
+  }
   function kv(k, v, raw) { return '<div class="dgkv"><span>' + E(k) + '</span><b>' + (raw ? v : E(v)) + '</b></div>'; }
   function liveHtml() {
     var on = feedOn(), A = mod("MeridianAutoFeed"), st = null; try { st = A && A.status ? A.status() : null; } catch (e) { st = null; }
@@ -9294,7 +9328,7 @@ familyRunCheck();
     var cnt = R.counts, sc = st && (st.counters || st.counts);   /* the Auto feed's own counters are kept across runs; this page's are the fallback */
     if (sc) cnt = { cases: sc.cases != null ? sc.cases : cnt.cases, fixed: sc.fixed != null ? sc.fixed : cnt.fixed, failed: sc.failed != null ? sc.failed : cnt.failed, by: sc.byLang || cnt.by, tpl: sc.byTemplate, mdl: sc.byModel, fx: sumBy(sc, 'byFixer'), hp: sumBy(sc, 'byHelper'), jd: sumBy(sc, 'byJudge') };
     var state = R.err ? (on ? "Last case skipped, going on: " : "Stopped by an error: ") + R.err : on ? (R.phase || (st && st.state === "waiting" ? "Waiting " + pauseText() + " before the next case" : "Running")) + (st && st.opts ? " · cycle " + ((st.done || 0) + 1) + (st.opts.cycles ? " of " + st.opts.cycles : "") : "") : "Idle";
-    var h = '<p class="gnstate' + (R.err ? " er" : on ? " run" : "") + '" role="status">' + E(state) + '</p>';
+    var h = '<p class="gnstate' + (R.err ? " er" : on ? " run" : "") + '" role="status">' + E(state) + '</p>' + stageHtml(on);
     var c = R.cur;
     h += '<div class="dgsec"><h3>' + E("Current case") + '</h3>'
       + kv("Case", c ? NAME[c.lang] + " · " + (c.size === 1 ? "1 line" : c.size + " lines") + (c.files > 1 ? " in " + c.files + " files" : "") + " · " + c.faults + (c.faults === 1 ? " fault" : " faults") : "none yet")
@@ -9344,7 +9378,7 @@ familyRunCheck();
     var CG = mod("MeridianCodegen");
     if (!CG) return '<p class="pmfine">' + E("Code on request needs meridian-codegen.js, which is not in this build.") + '</p>';
     var s = CG.sources(), v = viaNow(), maxIdx = SIZES.filter(function (x) { return x <= P.limits().maxLines; }).length - 1, n = Math.min(SIZES[Math.min(C.size, maxIdx)], P.limits().maxLines);
-    var h = '<div class="gnpane"><p class="pmfine">' + E("Describe a program. The model writes it with tests, the Sandbox runs the tests, Diagnose fixes failures (at most 5 rounds). It is called working only when the tests pass.") + '</p>'
+    var h = '<div class="gnpane"><p class="pmfine">' + E("Describe a program. The model writes it with tests, the Sandbox runs the tests, the Fixer fixes failures (at most 5 rounds). It is called working only when the tests pass.") + '</p>'
       + '<textarea id="gcprompt" autocomplete="off" spellcheck="false" placeholder="' + E("e.g. a command-line inventory tool that reads a fixed list, sorts by value and prints a report") + '">' + E(C.prompt) + '</textarea>'
       + '<span class="gnsec">' + E("Language") + '</span>' + codeLangs()
       + slider("gcsize", "Size", Math.min(C.size, maxIdx), SIZES.length - 1, codeSizeText(n), SIZES.map(short), CS.busy)
@@ -9464,20 +9498,31 @@ familyRunCheck();
       function (e) { OC.busy = false; OC.prog = ""; OC.res = null; OC.err = String(e && e.message || e); ownPaint(); });
   }
 
+  /* 3.0.17: what to generate. The four makers were stacked on one page; now you pick one and only it shows */
+  var KINDS = [["feed", "Practice cases", "Programs with known faults, written for the Fixer to repair. Every fix the Sandbox proves is kept as a card."],
+    ["forge", "A program you describe", "Forge plans, writes and tests a whole program from your words, in its own folder."],
+    ["code", "Code on request", "One file or function from a prompt, run once in the Sandbox."],
+    ["own", "Your code in the Sandbox", "Paste code; it runs, and if you give the expected output it is fixed until it matches."]];
+  function kindNow() { try { var k = localStorage.getItem("pm-gen-kind"); return KINDS.some(function (x) { return x[0] === k; }) ? k : "feed"; } catch (e) { return "feed"; } }
+  function kindsHtml() {
+    var k = kindNow(), K = KINDS.filter(function (x) { return x[0] === k; })[0];
+    return '<section class="pmcard gnkinds" data-gnkind="' + k + '"><b class="pmlbl">' + E("What to generate") + '</b><div class="gnkrow" role="radiogroup">' + KINDS.map(function (x) { return '<button type="button" role="radio" data-genkind="' + x[0] + '" aria-checked="' + (x[0] === k) + '">' + E(x[1]) + '</button>'; }).join("") + '</div><p class="pmfine">' + E(K[2]) + ' ' + E("Output stays in the Labs Sandbox folders; nothing outside them is changed.") + '</p></section>';
+  }
   function genHtml() {
     setTimeout(function () { hook(); loadInstalled(false); }, 0);
     var on = feedOn(), A = mod("MeridianAutoFeed");
-    return '<section class="pmcard pmgen" id="genroot"><div class="gnhead"><div><span class="gnkick">' + E("Generator") + '</span><b class="pmlbl">' + E("Practice cases for Diagnose") + '</b></div>'
+    return kindsHtml() + '<section class="pmcard pmgen" id="genroot"><div class="gnhead"><div><span class="gnkick">' + E("Generator") + '</span><b class="pmlbl">' + E("Practice cases for the Fixer") + '</b></div>'
       + '<button type="button" class="gnsw" role="switch" data-genfeed="1" aria-checked="' + on + '"' + (A ? "" : ' aria-disabled="true"') + '><i></i><span>' + E("Auto feed") + '</span></button></div>'
-      + '<p class="pmfine">' + E(A ? "Writes programs with known faults, lets Diagnose fix them and keeps every fix the Sandbox proves as a card. Nothing to approve: each case runs in its own Sandbox folder." : "The Auto feed module (meridian-autofeed.js) is not in this build.") + '</p>'
+      + '<p class="pmfine">' + E(A ? "Writes programs with known faults, lets the Fixer repair them and keeps every fix the Sandbox proves as a card. Nothing to approve: each case runs in its own Sandbox folder." : "The Auto feed module (meridian-autofeed.js) is not in this build.") + '</p>'
       + '<div class="gnbody"><div class="gnpane" id="genctl">' + ctlHtml() + '</div><div class="gnpane" id="genlive">' + liveHtml() + '</div></div>'
       + '<details class="gncode" id="gncode"' + (CS.busy || CS.res || CS.est ? " open" : "") + '><summary>' + E("Code on request") + '</summary>' + codeHtml() + '</details>'
       + '<details class="gncode" id="gnown"' + (OC.busy || OC.res || OC.err ? " open" : "") + '><summary>' + E("Your code in the Sandbox") + '</summary>' + ownHtml() + '</details>'
       + (W.MeridianTrace ? '<details class="gncode" id="gntraced"><summary>' + E("Training traces") + '</summary><div id="gntracebox">' + W.MeridianTrace.html() + '</div></details>' : "") + '</section>';
   }
-  var baseDiag = W.diagnosePage;
-  W.diagnosePage = function () {
-    var h = baseDiag ? baseDiag.apply(this, arguments) : '<div class="stack pmdiag"></div>';
+  /* 3.0.17: the Generator is its own page (Labs › Generate); the Fixer page is the Fixer alone */
+  var baseGen = W.generatorPage;
+  W.generatorPage = function () {
+    var h = baseGen ? baseGen.apply(this, arguments) : '<div class="stack pmdiag pmgenpage" data-gnkind="' + kindNow() + '"></div>';
     return h.replace(/<\/div>\s*$/, genHtml() + "</div>");
   };
 
@@ -9530,7 +9575,7 @@ familyRunCheck();
   function codeRun() {
     var CG = mod("MeridianCodegen"); if (!CG) return;
     CS.est = null; CS.busy = true; CS.res = null; CS.prog = "Asking the model…"; codePaint();
-    var STEP = { write: "The model is writing", plan: "The model is splitting the program into parts", sandbox: "The Sandbox runs the tests", fix: "Diagnose is fixing the failure" };
+    var STEP = { write: "The model is writing", plan: "The model is splitting the program into parts", sandbox: "The Sandbox runs the tests", fix: "The Fixer is fixing the failure" };
     CG.write(C.prompt, { lang: C.lang, maxLines: codeSize(), via: viaNow(), onProgress: function (p) {
       if (p.step === "result") return;
       CS.prog = (STEP[p.step] || p.step) + (p.part ? " · " + p.part + (p.of ? " (" + (p.k + 1) + " of " + p.of + ")" : "") : "") + (p.round ? " · round " + p.round : "") + "…"; codeOut();
@@ -9573,7 +9618,7 @@ familyRunCheck();
       C.prompt = String(m.request || "").slice(0, 8000); C.lang = lang;
       if (m.via === "local" || m.via === "online") C.via = m.via;
       var want = Number(m.lines) || 250, k = 0; SIZES.forEach(function (s, i) { if (Math.abs(s - want) < Math.abs(SIZES[k] - want)) k = i; }); C.size = k;
-      try { goNav({ view: "diagnose", more: "", openCmd: "" }); } catch (x) { }
+      try { goNav({ view: "labs", more: "gen", openCmd: "" }); } catch (x) { }
       say((m.from ? m.from.charAt(0).toUpperCase() + m.from.slice(1) : "An app") + " asked for a program: Parallel writes and tests it.");
       codeRun();
     });
@@ -9606,11 +9651,13 @@ familyRunCheck();
   /* ---------- taps and sliders ---------- */
   doc.addEventListener("click", function (ev) {
     if (!onDiag()) return;
-    var b = ev.target && ev.target.closest ? ev.target.closest("[data-genfeed],[data-genlang],[data-geninst],[data-gencard],[data-genexport],[data-genreset],[data-genfails],[data-gclang],[data-gcvia],[data-gcgo],[data-gcstart],[data-gccancel],[data-gcstop],[data-gccopy],[data-gcsave],[data-ownlang],[data-owngo],[data-ownstop],[data-owncopy]") : null;
+    var b = ev.target && ev.target.closest ? ev.target.closest("[data-genfeed],[data-genlvl],[data-genkind],[data-genlang],[data-geninst],[data-gencard],[data-genexport],[data-genreset],[data-genfails],[data-gclang],[data-gcvia],[data-gcgo],[data-gcstart],[data-gccancel],[data-gcstop],[data-gccopy],[data-gcsave],[data-ownlang],[data-owngo],[data-ownstop],[data-owncopy]") : null;
     if (!b || b.disabled || b.getAttribute("aria-disabled") === "true") return;
     ev.preventDefault();
     try { tap(); } catch (e) { }
     if (b.hasAttribute("data-genfeed")) feedToggle();
+    else if (b.hasAttribute("data-genlvl")) setLevel(b.getAttribute("data-genlvl"));
+    else if (b.hasAttribute("data-genkind")) { try { localStorage.setItem("pm-gen-kind", b.getAttribute("data-genkind")); } catch (e) { } var pg = doc.querySelector(".pmgenpage"); if (pg) pg.setAttribute("data-gnkind", b.getAttribute("data-genkind")); doc.querySelectorAll("[data-genkind]").forEach(function (x) { x.setAttribute("aria-checked", String(x === b)); }); var kd = KINDS.filter(function (x) { return x[0] === b.getAttribute("data-genkind"); })[0], pf = doc.querySelector(".gnkinds .pmfine"); if (pf && kd) pf.textContent = kd[2] + " Output stays in the Labs Sandbox folders; nothing outside them is changed."; if (b.getAttribute("data-genkind") === "code" || b.getAttribute("data-genkind") === "own") { var dd = doc.getElementById(b.getAttribute("data-genkind") === "code" ? "gncode" : "gnown"); if (dd) dd.open = true; } }
     else if (b.hasAttribute("data-genlang")) {
       var l = b.getAttribute("data-genlang"), i = G.langs.indexOf(l);
       if (!P.on()) G.langs = [l];   /* premium off: one language at a time */
@@ -9751,7 +9798,7 @@ familyRunCheck();
   var doc = document, W = window;
   function E(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function say(m) { try { toast(m); } catch (e) { } }
-  function onDiag() { try { return view === "diagnose"; } catch (e) { return false; } }
+  function onDiag() { try { return view === "labs" && more === "gen"; } catch (e) { return false; } }   /* 3.0.17: the Generator page (Labs › Generate) */
   var NAME = { python: "Python", c: "C", cpp: "C++", javascript: "JavaScript", typescript: "TypeScript", bash: "Bash", go: "Go", rust: "Rust", lua: "Lua", ruby: "Ruby" };
   var SIZES = [0, 100, 300, 1000, 3000, 10000, 30000, 100000];
   var KEY = "pm-forge-v1", F = { prompt: "", lang: "", size: 0, rep: null, saved: null, saving: false };
@@ -9800,9 +9847,9 @@ familyRunCheck();
   function paintLive() { if (!onDiag()) return; swap("fgline", lineHtml(F.rep)); swap("fgprod", prodHtml(F.rep)); }
   function paintAll() { var r = doc.getElementById("fgroot"); if (!r || !onDiag()) return; var t = doc.createElement("div"); t.innerHTML = forgeHtml(); r.replaceWith(t.firstChild); }
 
-  var base = W.diagnosePage;
-  W.diagnosePage = function () {
-    var h = base ? base.apply(this, arguments) : '<div class="stack pmdiag"></div>';
+  var base = W.generatorPage;
+  W.generatorPage = function () {
+    var h = base ? base.apply(this, arguments) : '<div class="stack pmdiag pmgenpage" data-gnkind="' + (function () { try { return localStorage.getItem("pm-gen-kind") || "feed"; } catch (e) { return "feed"; } })() + '"></div>';
     return h.replace(/(<section class="pmcard pmgen" id="genroot")/, forgeHtml() + "$1");
   };
 

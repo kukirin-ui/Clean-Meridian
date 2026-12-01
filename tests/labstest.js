@@ -1,0 +1,112 @@
+/* Parallel's Labs (3.0.17), the Fixer page, the bottom bar, the Generator's levels and Motion On's colour reads.
+   A real bash stands in for Termux (as in labtest.js), in a throwaway HOME: Labs reads the target, checks and copies material
+   into the sandbox session, hashes it, inspects it, removes it, and never touches the original.
+   node tests/labstest.js */
+const path = require("path"), fs = require("fs"), os = require("os"), cp = require("child_process"), { chromium } = require("playwright"), { launchOpts } = require("./chrome");
+const ROOT = path.resolve(__dirname, ".."); let fails = 0;
+const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (!c && x !== undefined ? "  | " + String(x).slice(0, 300) : "")); if (!c) fails++; };
+const HOME = fs.mkdtempSync(path.join(os.tmpdir(), "labshome-"));
+function sh(script) {
+  const r = cp.spawnSync("bash", ["-c", script], { env: Object.assign({}, process.env, { HOME, TERMUX_VERSION: "0.119.0-test" }), encoding: "utf8", timeout: 60000 });
+  return (r.stdout || "") + (r.stderr || "");
+}
+const until = async (p, fn, ms) => { const t0 = Date.now(); while (Date.now() - t0 < (ms || 8000)) { if (await p.evaluate(fn)) return true; await p.waitForTimeout(100); } return false; };
+
+(async () => {
+  /* the material: a small "kernel" folder and a config file, outside the sandbox */
+  const src = path.join(HOME, "storage", "downloads", "kernel-src"); fs.mkdirSync(path.join(src, "arch"), { recursive: true });
+  fs.writeFileSync(path.join(src, "Makefile"), "VERSION = 6\nPATCHLEVEL = 12\n"); fs.writeFileSync(path.join(src, "arch", "Kconfig"), "config TEST\n\tbool\n");
+  const before = sh("cd '" + src + "' && find . -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1").trim();
+
+  const b = await chromium.launch(launchOpts()), p = await b.newPage({ viewport: { width: 412, height: 915 } }), errs = [];
+  p.on("pageerror", e => errs.push(String(e)));
+  await p.exposeFunction("__sh", sh);
+  await p.addInitScript({ path: path.join(__dirname, "bridges.js") });
+  await p.addInitScript(() => { try { localStorage.setItem("m-prefs", JSON.stringify({ motion: "off" })); } catch (e) { } });
+  await p.goto("file://" + path.join(ROOT, "out/assets/www_parallel/index.html")); await p.waitForTimeout(1200);
+  await p.evaluate(() => { const run = { termux: (s, cb) => { window.__sh(s).then(cb); }, core: (s, cb) => { window.__sh(s).then(cb); } }; window.doctorRun = () => run; MeridianRepro.use(run); });
+
+  /* the bottom bar: Fixer and Labs; Files lives in Tools */
+  const nav = await p.evaluate(() => Array.from(document.querySelectorAll("nav button")).map(b => b.getAttribute("data-view") + ":" + b.textContent.trim()));
+  ok(nav.join(",") === "home:Home,diagnose:Fixer,plan:Plan,console:Console,labs:Labs,tools:Tools", "the bottom bar: Home, Fixer, Plan, Console, Labs, Tools", nav.join(","));
+  await p.evaluate(() => goNav({ view: "tools", more: "menu", openCmd: "" })); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => !!document.querySelector('#main [data-go="files"]') && !!document.querySelector('#main [data-go="labs"]') && !document.querySelector('#main [data-more="repro"]')), "Tools has Files and Labs; Repro Lab is no longer a separate tile");
+
+  /* the Fixer is the Fixer alone */
+  await p.evaluate(() => goNav({ view: "diagnose", more: "", openCmd: "" })); await p.waitForTimeout(400);
+  ok(await p.evaluate(() => !document.getElementById("genroot") && !document.getElementById("fgroot") && !!document.querySelector(".pmdiag")), "the Fixer page has neither the Generator nor Forge");
+
+  /* Labs: one target bar, five tabs */
+  await p.click('nav [data-view="labs"]'); await p.waitForTimeout(500);
+  ok(await p.evaluate(() => document.querySelectorAll(".lbx-tabs [data-lbxtab]").length === 5 && !!document.getElementById("lbxbar")), "Labs: a target bar and five tabs (Reproduce, Engineer, Generate, Material, Library)");
+  ok(await until(p, () => /SM-|Pixel|[A-Za-z]/.test((document.querySelector("#lbxbar dd") || {}).textContent || "") && /0\.119\.0-test/.test(document.getElementById("lbxbar").textContent)), "the target is read from the phone (getprop, uname, Termux) and shown", await p.evaluate(() => document.getElementById("lbxbar").innerText));
+  ok(await p.evaluate(() => /\.meridian\/labs\/lab-\d{8}-\d{4}/.test(document.getElementById("lbxbar").textContent)), "the sandbox session is named in the bar");
+  ok(await p.evaluate(() => !!document.getElementById("plab")), "Reproduce shows Repro Lab");
+
+  /* Material: check, copy, hash, inspect, choose, remove */
+  await p.click('[data-lbxtab="material"]'); await p.waitForTimeout(400);
+  await p.fill("#lbxsrc", "~/storage/downloads/kernel-src"); await p.click('[data-lbx="check"]');
+  ok(await until(p, () => /Folder/.test((document.querySelector(".lbx-check") || {}).textContent || "")), "Check it: a folder, with its size", await p.evaluate(() => (document.querySelector(".lbx-check") || {}).textContent));
+  ok(await p.evaluate(() => !document.querySelector('[data-lbx="copy"]').disabled), "small enough for the sandbox limit: Copy is enabled");
+  await p.evaluate(() => { const r = document.querySelector('[data-lbxset="cap"]'); r.value = "64"; r.dispatchEvent(new Event("input", { bubbles: true })); });
+  ok(await p.evaluate(() => /64 MB/.test(document.getElementById("lbxv-cap").textContent)), "the size slider shows its value and unit");
+  await p.click('[data-lbx="copy"]');
+  ok(await until(p, () => /Copied kernel-src/.test((document.getElementById("lbxout") || {}).textContent || ""), 15000), "Copy into the sandbox: copied, with a hash over every file", await p.evaluate(() => (document.getElementById("lbxout") || {}).textContent));
+  const sid = await p.evaluate(() => MeridianLabs.target().sandbox.split("/").pop());
+  const inBox = path.join(HOME, ".meridian", "labs", sid, "import", "kernel", "kernel-src");
+  ok(fs.existsSync(path.join(inBox, "arch", "Kconfig")), "the copy is inside the session folder", inBox);
+  const boxHash = sh("cd '" + inBox + "' && find . -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1").trim();
+  ok(await p.evaluate(h => JSON.parse(localStorage.getItem("m-labs")).items[0].sha === h, boxHash), "the recorded hash is the copy's real hash", boxHash);
+  await p.click('[data-lbxi="inspect"]');
+  ok(await until(p, () => /Makefile/.test((document.getElementById("lbxout") || {}).textContent || "")), "Inspect lists it");
+  await p.click('[data-lbxi="target"]'); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => /Kernel source or config · kernel-src/.test(document.getElementById("lbxbar").textContent)), "Test this: the target bar names the chosen component");
+  await p.click('[data-lbxi="remove"]');
+  ok(await until(p, () => /Removed kernel-src/.test((document.getElementById("lbxout") || {}).textContent || "")) && !fs.existsSync(inBox), "Remove deletes the sandbox copy");
+  const after = sh("cd '" + src + "' && find . -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1").trim();
+  ok(after === before && fs.existsSync(path.join(src, "Makefile")), "the original was never changed", before + " / " + after);
+  await p.fill("#lbxsrc", "~/storage/downloads/nothing-here"); await p.click('[data-lbx="check"]');
+  ok(await until(p, () => /Not found/.test((document.querySelector(".lbx-check") || {}).textContent || "")) && await p.evaluate(() => document.querySelector('[data-lbx="copy"]').disabled), "a path that is not there: Not found, nothing to copy");
+
+  /* Library: provenance, license status, the kernel branch for this phone */
+  await p.click('[data-lbxtab="library"]'); await p.waitForTimeout(300);
+  const lib = await p.evaluate(() => ({ ok: document.querySelectorAll(".lbl-src.ok").length, apart: document.querySelectorAll(".lbl-src.check").length, ack: Array.from(document.querySelectorAll(".lbl-src")).filter(e => /Android Common Kernel/.test(e.textContent)).map(e => e.textContent)[0] || "", k: MeridianLabs.target().env.kernel }));
+  const m = String(lib.k).match(/^(\d+)\.(\d+)\.\d+-(android\d+)/);
+  ok(lib.ok >= 5 && lib.apart >= 2, "approved sources and the kept-apart list are separate", JSON.stringify(lib).slice(0, 200));
+  ok(!m || lib.ack.indexOf(m[3] + "-" + m[1] + "." + m[2]) >= 0, "the common kernel branch is matched to this phone's kernel (when it is an Android kernel)", lib.k);
+  ok(await p.evaluate(() => Array.from(document.querySelectorAll(".lbl-src")).every(e => /Source/.test(e.textContent) && /Maintainer/.test(e.textContent) && /License/.test(e.textContent) && /Looked at/.test(e.textContent) && /Integrity/.test(e.textContent))), "every source shows its URL, maintainer, license, date and integrity");
+  await p.fill("#lblname", "Some kernel"); await p.fill("#lblurl", "https://github.com/someone/kernel");
+  await p.click('[data-lbl="add"]'); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => Array.from(document.querySelectorAll(".lbl-apart .lbl-src")).some(e => /Some kernel/.test(e.textContent))), "a source with no license goes to the kept-apart list");
+
+  /* Generator: its own page, one maker at a time, levels set the sliders */
+  await p.click('[data-lbxtab="gen"]'); await p.waitForTimeout(600);
+  ok(await p.evaluate(() => !!document.getElementById("genroot") && !!document.querySelector(".gnkinds") && document.querySelectorAll("[data-genlvl]").length === 4), "Generate: what to generate, four levels");
+  await p.click('[data-genlvl="hard"]'); await p.waitForTimeout(200);
+  const lv = await p.evaluate(() => { const g = JSON.parse(localStorage.getItem("pm-gen-v1") || "{}").g || {}; return { faults: g.faults, files: g.files, checked: (document.querySelector('[data-genlvl][aria-checked="true"]') || {}).getAttribute && document.querySelector('[data-genlvl][aria-checked="true"]').getAttribute("data-genlvl") }; });
+  ok(lv.faults === 2 && lv.files === 2 && lv.checked === "hard", "Hard sets 500 lines, two faults, two files", JSON.stringify(lv));
+  await p.click('[data-genkind="forge"]'); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => getComputedStyle(document.getElementById("fgroot")).display !== "none" && getComputedStyle(document.getElementById("genroot")).display === "none"), "choosing \"A program you describe\" shows Forge only");
+  await p.click('[data-genkind="feed"]'); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => !!document.querySelector(".gnstages")), "the current case is shown as four steps");
+
+  /* Engineer mounts the Android Engineering Engine; leaving unmounts it */
+  await p.click('[data-lbxtab="engine"]'); await p.waitForTimeout(800);
+  ok(await p.evaluate(() => !!document.getElementById("aelab-live")), "Engineer mounts the Android Engineering Engine");
+  await p.click('nav [data-view="home"]'); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => !document.getElementById("aelab-live")), "and leaving Labs unmounts it");
+  ok(!errs.length, "no page errors", errs.join(" | "));
+  await b.close();
+
+  /* Motion On: the living background reads the theme's colour only when it changes, not on a clock */
+  const b2 = await chromium.launch(launchOpts({ args: ["--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"] })), q = await b2.newPage({ viewport: { width: 360, height: 640 } });
+  await q.addInitScript({ path: path.join(__dirname, "bridges.js") });
+  await q.addInitScript(() => { localStorage.setItem("m-prefs", JSON.stringify({ motion: "on", level: "low" })); window.__acc = 0; const o = window.getComputedStyle; window.getComputedStyle = function (el) { if (el === document.documentElement && /accent/.test(new Error().stack)) window.__acc++; return o.apply(this, arguments); }; });
+  await q.goto("file://" + path.join(ROOT, "out/assets/www_parallel/index.html"), { waitUntil: "domcontentloaded" }); await q.waitForTimeout(3500);
+  const gl = await q.evaluate(() => !!(window.MfxGL && MfxGL.active));
+  await q.evaluate(() => { window.__acc = 0; }); await q.waitForTimeout(7000);
+  const acc = await q.evaluate(() => window.__acc);
+  ok(!gl || acc === 0, "Motion On: no forced style read of the root for the colour in 7 s (it was one every 2 s)", "gl " + gl + ", reads " + acc);
+  await b2.close();
+  console.log(fails ? fails + " failed" : "all passed"); process.exit(fails ? 1 : 0);
+})();

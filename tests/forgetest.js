@@ -1,4 +1,4 @@
-/* 3.0.00: the Forge end to end on Parallel's Diagnose page. Termux (the Sandbox's jobs) and the models are stand-ins; the Forge,
+/* 3.0.00: the Forge end to end (3.0.17: in Labs › Generate). Termux (the Sandbox's jobs) and the models are stand-ins; the Forge,
    Code on request's plan hook, the security review, the product, the proof and the chunked save are the real code.
    Two runs: a 3D engine that fails once, gets an agreed diagnosis from three model slots and passes on the second build;
    then the Save: Core's Proof Engine first, a new folder, every file through the job runner, sha256sum -c at the end.
@@ -69,8 +69,11 @@ const FAKES = () => {
   await p.addInitScript({ path: path.join(__dirname, "bridges.js") }); await p.addInitScript(CORE);
   await p.goto("file://" + path.join(ROOT, "out/assets/www_parallel/index.html")); await p.waitForTimeout(1200);
   await p.evaluate(FAKES);
-  await p.evaluate(() => goNav({ view: "diagnose", more: "", openCmd: "" })); await p.waitForTimeout(600);
-  ok(await p.evaluate(() => !!document.getElementById("fgroot") && /From an idea to a proven product/.test(document.getElementById("fgroot").innerText)), "the Forge is on the Diagnose page, above the generator");
+  /* 3.0.17: the Forge is in Labs › Generate ("A program you describe"); the Fixer page is the Fixer alone */
+  await p.evaluate(() => { localStorage.setItem("pm-gen-kind", "forge"); goNav({ view: "labs", more: "gen", openCmd: "" }); }); await p.waitForTimeout(800);
+  ok(await p.evaluate(() => !!document.getElementById("fgroot") && /From an idea to a proven product/.test(document.getElementById("fgroot").innerText)), "the Forge is in Labs › Generate, chosen as \"A program you describe\"");
+  ok(await p.evaluate(() => { goNav({ view: "diagnose", more: "", openCmd: "" }); var gone = !document.getElementById("fgroot") && !document.getElementById("genroot"); goNav({ view: "labs", more: "gen", openCmd: "" }); return gone; }), "the Fixer page has neither the Forge nor the Generator");
+  await p.waitForTimeout(600);
 
   await p.fill("#fgprompt", "napravi 3D engine s fizikom i rasterizacijom");
   await p.click("[data-fgsize='3000']"); await p.click("[data-fggo]");

@@ -837,7 +837,8 @@
     return /^[a-z0-9]+$/.test(String(rid)) ? termux("rm -rf \"" + ROOT + "/" + rid + "\"") : Promise.resolve(null);
   }
 
-  W.MeridianRepro = { use: function (run) { RUN = run; }, capture: capture, replay: replay, sandbox: sandbox, minimize: minimize, stop: stop,
+  W.MeridianRepro = { use: function (run) { RUN = run; }, sh: termux,   /* 3.0.17: Labs runs its sandbox work through the same Termux runner */
+    capture: capture, replay: replay, sandbox: sandbox, minimize: minimize, stop: stop,
     minimizing: function (rid) { return !!running[rid]; }, readHome: function (paths) { return readFiles("$HOME", (paths || []).map(normPath).filter(okPath)); },
     checkPaths: checkPaths, browse: browse, fromForge: fromForge, update: update, readLog: readLog, debugTarget: debugTarget,
     needsRecheck: needsRecheck, recheckAll: recheckAll, export: exportOne, explain: explain, linkFix: linkFix, list: index, get: get, files: files,

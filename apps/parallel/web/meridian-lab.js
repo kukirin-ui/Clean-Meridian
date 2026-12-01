@@ -450,7 +450,7 @@
   /* Forge's "Keep as a problem" and anything else that kept one: show it */
   function openProblem(rid) {
     L.rp.sel = rid; L.rp.tab = "output"; L.rp.cap = false; L.page = "repro";
-    if (W.goNav) W.goNav({ view: "tools", more: "repro", openCmd: "" }); else repaint();
+    if (W.goNav) W.goNav({ view: "labs", more: "repro", openCmd: "" }); else repaint();   /* 3.0.17: Repro Lab lives in Labs */
   }
 
   /* ---------------------------------------------------------------- wiring */
