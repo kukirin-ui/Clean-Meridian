@@ -472,6 +472,7 @@ const DEF = { projects: [], activeProject: "", instructions: "", tone: "", memor
 ], skills: {}, drawer: false, online: false };   /* 3.0.00 nothing leaves the phone unless the owner turns it on: online answers are opt-in */
 /* Termux's home folder: models live in ~/models unless the person picks another folder */
 const TERMUX_HOME = "/data/data/com.termux/files/home", TERMUX_MODELS = TERMUX_HOME + "/models";
+const X_FRESH = (function () { try { return !localStorage.getItem(X_KEY); } catch (e) { return false; } })();   /* a new install: nothing saved yet */
 let X = (function () { try { return Object.assign({}, DEF, JSON.parse(localStorage.getItem(X_KEY) || "{}")); } catch (e) { return Object.assign({}, DEF); } })();
 if (!X.v19) { X.v19 = true; X.skills = { code: true, graphics: true, understanding: true, revenue: true }; X.web = X.web || "auto"; X.icm = false; try { localStorage.setItem(X_KEY, JSON.stringify(X)); } catch (e) {} }
 if (!X.v236) { X.v236 = true; X.skills = {}; for (let b = 1; b <= 13; b++) X.skills[b] = true; try { localStorage.setItem(X_KEY, JSON.stringify(X)); } catch (e) {} }
@@ -533,6 +534,8 @@ if (!X.v245s) {
   } catch (e) {}
   try { localStorage.setItem(X_KEY, JSON.stringify(X)); } catch (e) {}
 }
+/* 3.0.18 local first: a new install starts on Local (the Termux mesh); online stays opt-in. A saved choice is kept. */
+if (X_FRESH && !X.choice) { X.choice = "local"; if (X.mesh) X.mesh.on = true; try { localStorage.setItem(X_KEY, JSON.stringify(X)); } catch (e) {} }
 if (X.mesh) X.mesh.xfer = null;
 function saveX() { try { localStorage.setItem(X_KEY, JSON.stringify(Object.assign({}, X, { drawer: false }))); } catch (e) { toast("Storage is full. Delete some files in Files."); } }
 let rowMenu = null, undoChat = null;   /* the chat whose Rename / Delete row is open; the chat just deleted (Undo) */
