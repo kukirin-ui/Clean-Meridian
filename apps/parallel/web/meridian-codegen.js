@@ -548,6 +548,16 @@
      WORKING needs every stage PASS or BLOCKED (a missing tool, said with its reason); the first FAIL ends the run and the
      files that passed the stages before it are what comes back. The locked tests run in every stage's command. */
   var STAGES = [["spec", "Specification"], ["tests", "Tests first"], ["write", "Write"], ["strict", "Strict checks"], ["edge", "Edge cases"], ["coverage", "Coverage"], ["mutation", "Mutation testing"], ["fuzz", "Fuzzing"]];
+  /* 3.0.20 a program larger than VIEW_LINES is shown to the model as the repository map (the ranked symbol graph) plus the
+     files in focus, not as every file in full */
+  var VIEW_LINES = 600;
+  function programView(prog, lang, focus) {
+    var CE = W.MeridianCodeEngine;
+    if (!CE || !CE.repoMap || lineCount(prog) <= VIEW_LINES) return fence(prog, lang);
+    var m = CE.repoMap(lang, prog, { focus: focus || [], budget: 5000 }), top = Object.keys(m.rank).sort(function (a, b) { return m.rank[b] - m.rank[a]; }).slice(0, 2);
+    var keep = prog.filter(function (f) { return (focus || []).indexOf(f.path) >= 0 || top.indexOf(f.path) >= 0; });
+    return "Repository map (definitions, ranked by how the files use each other):\n" + m.text + "\n\nThe files in focus, in full:\n" + fence(keep, lang);
+  }
   function fence(files, lang) { return files.map(function (f) { return "### FILE: " + f.path + "\n```" + lang + "\n" + String(f.text).replace(/\n$/, "") + "\n```"; }).join("\n"); }
   function specPrompt(prompt, lang) {
     return "Request: " + prompt + "\n\nWrite the specification of this " + lang + " program before any code exists. Reply in exactly this form and nothing else:\n"
@@ -577,19 +587,19 @@
   }
   function edgePrompt(prompt, spec, lang, P, files) {
     var isT = P.isTest, tests = files.filter(function (f) { return isT.test(f.path); }), prog = files.filter(function (f) { return !isT.test(f.path); });
-    return "Request: " + prompt + (spec ? "\n\nSpecification:\n" + spec : "") + "\n\nThe program passes these tests:\n" + fence(tests, lang) + "\n\nThe program:\n" + fence(prog, lang)
+    return "Request: " + prompt + (spec ? "\n\nSpecification:\n" + spec : "") + "\n\nThe program passes these tests:\n" + fence(tests, lang) + "\n\nThe program:\n" + programView(prog, lang)
       + "\n\nWrite " + P.edge + ": more tests for what the tests above do not check yet: every edge case and error of the specification, empty and very large inputs, zero and negative numbers, unicode text, boundaries. "
       + "At least 6 checks, in the same style as " + L[lang].test + " (the same imports and the same way of failing). Check what the specification asks for, not what the program happens to do. Write only " + P.edge + ".";
   }
   function coverPrompt(prompt, spec, lang, P, files, cv) {
     var CE = W.MeridianCodeEngine, edge = files.filter(function (f) { return f.path === P.edge; })[0];
-    return "Request: " + prompt + (spec ? "\n\nSpecification:\n" + spec : "") + "\n\nThe program:\n" + fence(files.filter(function (f) { return !P.isTest.test(f.path); }), lang)
+    return "Request: " + prompt + (spec ? "\n\nSpecification:\n" + spec : "") + "\n\nThe program:\n" + programView(files.filter(function (f) { return !P.isTest.test(f.path); }), lang)
       + "\n\nThe tests run only " + cv.pct + "% of the program's lines (" + CE.COVER_MIN + "% are needed). These lines never run:\n" + CE.missedText(cv, files)
       + (edge ? "\n\nThe edge tests now:\n" + fence([edge], lang) + "\n\nRewrite " + P.edge + " in full: keep every check it has, and add checks"
         : "\n\nWrite " + P.edge + " in the same style as " + L[lang].test + ", with checks") + " that make these lines run, each checking the result the specification asks for. Write only " + P.edge + ".";
   }
   function fuzzPrompt(prompt, spec, lang, P, files) {
-    return "Request: " + prompt + (spec ? "\n\nSpecification:\n" + spec : "") + "\n\nThe program:\n" + fence(files.filter(function (f) { return !P.isTest.test(f.path); }), lang)
+    return "Request: " + prompt + (spec ? "\n\nSpecification:\n" + spec : "") + "\n\nThe program:\n" + programView(files.filter(function (f) { return !P.isTest.test(f.path); }), lang)
       + "\n\nWrite " + P.fuzz.path + ": a libFuzzer harness. It defines " + (lang === "cpp" ? "extern \"C\" " : "") + "int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) that turns the bytes into calls of the program's functions with every input the specification allows "
       + "(keep to the documented preconditions, so that a crash is a real bug), and returns 0. Include <stdint.h> and <stddef.h> and declare the functions it calls. No main(). It is compiled with -DTESTING -DFUZZING together with the program's files. Write only " + P.fuzz.path + ".";
   }
@@ -871,7 +881,7 @@
           if (round++ >= 1 || stopped) { end(s, "FAIL", txt + "; " + CE3.MUT_MIN + "% are needed (every file " + CE3.MUT_FLOOR + "%).", ev); return quit("The tests do not catch enough changes to the program."); }
           emit({ step: "write", part: "tests that catch the surviving mutants (" + ms.score + "%)" });
           var old = files.filter(function (f) { return f.path === P.edge; })[0];
-          return ask([{ role: "system", content: sysPrompt(lang) }, { role: "user", content: "Request: " + ctx.prompt + (spec ? "\n\nSpecification:\n" + spec : "") + "\n\nThe program:\n" + fence(files.filter(function (f) { return !P.isTest.test(f.path); }), lang)
+          return ask([{ role: "system", content: sysPrompt(lang) }, { role: "user", content: "Request: " + ctx.prompt + (spec ? "\n\nSpecification:\n" + spec : "") + "\n\nThe program:\n" + programView(files.filter(function (f) { return !P.isTest.test(f.path); }), lang)
             + "\n\nThe tests do not notice these changes to the program (each line as it was changed); each one still passes every test:\n" + ev
             + (old ? "\n\nThe edge tests now:\n" + fence([old], lang) + "\n\nRewrite " + P.edge + " in full: keep every check, and add checks" : "\n\nWrite " + P.edge + " in the same style as " + L[lang].test + ", with checks")
             + " that fail on each changed program and pass on the real one, each checking what the specification asks for. Write only " + P.edge + "." }], { slot: codeSlotOf(lang), via: via, maxTokens: 6144 }).then(function (m) {
@@ -1038,7 +1048,8 @@
         if (k >= plan.length) return fin(true, files, "", { ok: true });
         if (stopped) return fin(false, files, "Stopped.", { ok: false, stopped: true });
         emit({ step: "write", part: plan[k].path, k: k, of: plan.length });
-        var kn = null, askK = partPrompt(prompt, lang, plan[k], plan, sigsOf(files, lang), k), gotPaths = [];
+        var CEm = W.MeridianCodeEngine, sigs = CEm && CEm.repoMap && files.length ? CEm.repoMap(lang, files.filter(function (f) { return !L[lang].isTest.test(f.path); }), { budget: 3500 }).text : sigsOf(files, lang);
+        var kn = null, askK = partPrompt(prompt, lang, plan[k], plan, sigs, k), gotPaths = [];
         return contract(prompt, lang, { path: plan[k].path, what: plan[k].what, k: k, of: plan.length }).then(function (x) {
           kn = x; report.parts[k].cards = x.used; report.contracts.push({ part: plan[k].path, cards: x.used });
           return ask([{ role: "system", content: sysPrompt(lang) }, { role: "user", content: askK + x.text + extra }],

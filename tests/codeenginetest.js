@@ -58,6 +58,16 @@ if (has("cc")) {
   r = sh(f, P.fuzz.probe); const fz = E.fuzzState(r);
   ok(fz.ready || /libFuzzer/.test(fz.blocked || ""), "the fuzz probe says READY or BLOCKED with the reason (" + (fz.blocked || "ready") + ")");
 }
+/* the repository map: a real graph of definitions and uses, ranked */
+{
+  const f = [{ path: "parse.py", text: "def parse(text):\n    return text.split()\n" }, { path: "report.py", text: "import parse\n\ndef report(t):\n    return len(parse.parse(t))\n" },
+    { path: "main.py", text: "import report\n# parse is mentioned in a comment\nNAME = \"parse\"\n\ndef main():\n    print(report.report(\"a b\"))\n" }];
+  const m = E.repoMap("python", f, { focus: ["main.py"] }), e = m.edges.map(x => x.from + ">" + x.to).sort().join(" ");
+  ok(e === "main.py>report.py report.py>parse.py", "repo map: edges come from real uses; a name in a comment or a string is not a use", e);
+  ok(m.rank["parse.py"] > 0 && /parse\.py[\s\S]*def parse\(text\)/.test(m.text) && m.rank["main.py"] > m.rank["parse.py"], "repo map: PageRank with the focus file first; each file lists its definition lines", JSON.stringify(m.rank));
+  const big = E.repoMap("c", [{ path: "a.c", text: "int helper(int x) {\n  return x;\n}\n" }, { path: "b.c", text: "int helper(int);\nint run(void) {\n  return helper(2);\n}\n" }]);
+  ok(big.edges.some(x => x.from === "b.c" && x.to === "a.c" && x.names.indexOf("helper") >= 0), "repo map: C uses across files are edges too");
+}
 /* mutation testing: survivors named, equivalents only when proven, unreachable code left out */
 if (has("python3")) {
   const P = E.plan("python"), f = [{ path: "main.py", text: "def clamp(x, lo, hi):\n    if x < lo:\n        return lo\n    if x > hi:\n        return hi\n    return x\n\ndef add(a, b):\n    return a + b\n\ndef main():\n    print(add(1, 2))\n\nif __name__ == '__main__':\n    main()\n" },
