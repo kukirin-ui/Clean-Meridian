@@ -1,0 +1,350 @@
+/* Meridian Code Engine (3.0.18): the checks behind Code on request (window.MeridianCodeEngine). meridian-codegen.js runs
+   the stages; this file holds, per language, what each stage runs in the Sandbox and how its output is read.
+
+   Stages (the order meridian-codegen.js runs them in):
+     spec     the request becomes a specification: interface, inputs, outputs, errors, edge cases, worked examples
+     tests    the tests are written from the spec BEFORE the program, against a stub: they count only when they run and
+              fail on the stub (proof that they check something); then they are locked
+     write    up to 3 drafts against the locked tests; the first that passes is kept, else the best goes to the Fixer
+     strict   the compiler's and linter's strictest useful settings on the program (never on the locked tests), then the
+              tests again: C/C++ -Wall -Wextra -Werror with UndefinedBehaviorSanitizer (and AddressSanitizer where it runs),
+              Python py_compile + ruff/pyflakes + warnings as errors, TypeScript tsc --strict and more, Go vet, Rust clippy
+              or warnings as errors, Ruby -w, shell bash -n + shellcheck, JavaScript node --check + --throw-deprecation
+     edge     extra tests for edge cases and error paths, written from the spec; the locked tests stay as anchors
+     coverage line coverage of the program by all tests, at least COVER_MIN %; under it, tests for the missed lines are
+              added and it is measured again. main() / the command-line wiring and a web page's DOM wiring do not count
+     fuzz     C and C++: a libFuzzer harness, FUZZ_S seconds with the sanitizers; a crash goes to the Fixer
+   Every command runs under sh (POSIX) in the Sandbox's folder and runs the locked tests too, so no repair can break them.
+   A tool that is missing makes its stage BLOCKED with the reason, never PASS.
+
+   Lines printed for the engine (stdout):
+     MERIDIAN-TOOLS: <what ran>                       the strict stage's tools
+     MERIDIAN-COV <file> <covered> <total> <missed>  one per program file (missed: comma list of line numbers or -)
+     MERIDIAN-COV-BLOCKED <reason>                    no coverage tool for this language here
+     MERIDIAN-FUZZ-BLOCKED <reason> / MERIDIAN-FUZZ-READY / MERIDIAN-FUZZ-OK */
+(function () {
+  "use strict";
+  if (window.MeridianCodeEngine) return;
+  var COVER_MIN = 80, FUZZ_S = 60, DRAFTS = 3;
+
+  /* ---------- shared pieces of shell ---------- */
+  function progOf(ext, tests) {   /* the program's files of one extension, without the test, fuzz and helper files */
+    return "$(ls *." + ext + " 2>/dev/null | grep -v -x" + tests.map(function (t) { return " -e " + t; }).join("") + " | tr '\\n' ' ')";
+  }
+  var C_TESTS = ["test.c", "test_edge.c", "fuzz.c", "mfz_probe.c", "asan_probe.c"];
+  var CPP_TESTS = ["test.cpp", "test_edge.cpp", "fuzz.cpp", "mfz_probe.cpp", "asan_probe.cpp"];
+  /* AddressSanitizer is used only when a probe built with it really runs (it does not on every phone) */
+  function sanProbe(cc, ext) {
+    return "SAN=undefined; printf 'int main(void){return 0;}\\n' > asan_probe." + ext + "; if " + cc + " -fsanitize=address asan_probe." + ext + " -o asan_probe >/dev/null 2>&1 && ./asan_probe >/dev/null 2>&1; then SAN=address,undefined; fi; rm -f asan_probe asan_probe." + ext;
+  }
+  function cFamily(lang) {
+    var cpp = lang === "cpp", cc = cpp ? "c++" : "cc", ext = cpp ? "cpp" : "c", std = cpp ? "-std=c++17" : "-std=c11", T = cpp ? CPP_TESTS : C_TESTS, lm = cpp ? "" : " -lm";
+    var src = "SRC=" + progOf(ext, T);
+    var test = "test." + ext, edge = "test_edge." + ext, fz = "fuzz." + ext;
+    /* the locked tests (and the edge tests when they exist), each its own binary: two test mains cannot share one */
+    var anchors = src + "\n" + cc + " " + std + " -O0 -Wall -DTESTING -o test_bin $SRC " + test + lm + " || exit 1\n./test_bin || exit 1\n"
+      + "if [ -f " + edge + " ]; then " + cc + " " + std + " -O0 -Wall -DTESTING -o edge_bin $SRC " + edge + lm + " || exit 1; ./edge_bin || exit 1; fi\n";
+    var F = std + " -O1 -g -Wall -Wextra -Wno-unused-parameter -fsanitize=$SAN -fno-sanitize-recover=all -fno-omit-frame-pointer -DTESTING";
+    var strict = sanProbe(cc, ext) + "\n" + src + "\n"
+      + "echo \"MERIDIAN-TOOLS: " + cc + " -Wall -Wextra -Werror, -fsanitize=$SAN\"\n"
+      + "rm -rf so && mkdir so || exit 1\n"
+      + "for f in $SRC; do " + cc + " " + F + " -Werror -c \"$f\" -o \"so/$(echo \"$f\" | tr / _).o\" || exit 1; done\n"   /* -Werror on the program only */
+      + cc + " " + F + " -c " + test + " -o so_test.o || exit 1\n"
+      + cc + " " + F + " so/*.o so_test.o -o test_strict" + lm + " || exit 1\n"
+      + "UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 ASAN_OPTIONS=detect_leaks=0 ./test_strict || exit 1\n"
+      + "if [ -f " + edge + " ]; then " + cc + " " + F + " -c " + edge + " -o so_edge.o || exit 1; " + cc + " " + F + " so/*.o so_edge.o -o edge_strict" + lm + " || exit 1; UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 ASAN_OPTIONS=detect_leaks=0 ./edge_strict || exit 1; fi\n";
+    /* gcov counters of the program's objects add up over both test binaries; llvm-cov reads what clang writes, gcov what gcc writes */
+    var cov = src + "\n"
+      + "if " + cc + " --version 2>/dev/null | grep -qi clang; then GC=\"llvm-cov gcov\"; command -v llvm-cov >/dev/null 2>&1 || GC=\"\"; else GC=gcov; command -v gcov >/dev/null 2>&1 || GC=\"\"; fi\n"
+      + "[ -n \"$GC\" ] || { echo \"MERIDIAN-COV-BLOCKED llvm-cov or gcov (the coverage reader for this compiler) is not installed\"; exit 0; }\n"
+      + "rm -rf covo && mkdir covo && cd covo || exit 1\n"
+      + "for f in $SRC; do " + cc + " " + std + " -O0 -g --coverage -DTESTING -c \"../$f\" -o \"$(echo \"$f\" | tr / _).o\" || exit 1; done\n"
+      + cc + " " + std + " -O0 -g --coverage -DTESTING -c ../" + test + " -o mt_test.o || exit 1\n"
+      + "OBJS=$(ls *.o | grep -v -e '^mt_test.o$' -e '^mt_edge.o$' | tr '\\n' ' ')\n"
+      + cc + " --coverage $OBJS mt_test.o -o cov_test" + lm + " || exit 1\n./cov_test >/dev/null || exit 1\n"
+      + "if [ -f ../" + edge + " ]; then " + cc + " " + std + " -O0 -g --coverage -DTESTING -c ../" + edge + " -o mt_edge.o || exit 1; " + cc + " --coverage $OBJS mt_edge.o -o cov_edge" + lm + " || exit 1; ./cov_edge >/dev/null || exit 1; fi\n"
+      + "for f in $SRC; do o=\"$(echo \"$f\" | tr / _)\"; $GC -o \"$o.o\" \"../$f\" > gc.txt 2>&1; t=$(awk -v w=\"../$f\" 'index($0, \"File \") == 1 { on = (index($0, w) > 0) } on && /Lines executed/ { print; exit }' gc.txt); [ -f \"$(basename \"$f\").gcov\" ] || { echo \"MERIDIAN-COV $f 0 0 -\"; continue; }\n"
+      + "  pct=$(echo \"$t\" | sed -n 's/.*executed:\\([0-9.]*\\)% of \\([0-9]*\\).*/\\1 \\2/p'); set -- $pct; tot=${2:-0}; cvd=$(awk -v p=\"${1:-0}\" -v n=\"$tot\" 'BEGIN{printf \"%d\", p*n/100+0.5}')\n"
+      + "  miss=$(awk -F: '$1 ~ /#####/ {gsub(/ /,\"\",$2); printf \"%s,\", $2}' \"$(basename \"$f\").gcov\"); [ -n \"$miss\" ] || miss=-\n"
+      + "  echo \"MERIDIAN-COV $f $cvd $tot ${miss%,}\"; done\n";
+    var fuzzProbe = "printf '#include <stddef.h>\\n#include <stdint.h>\\n" + (cpp ? "extern \"C\" " : "") + "int LLVMFuzzerTestOneInput(const uint8_t *d, size_t n) { (void)d; (void)n; return 0; }\\n' > mfz_probe." + ext + "\n"
+      + "if " + cc + " -fsanitize=fuzzer mfz_probe." + ext + " -o mfz_probe >/dev/null 2>&1; then rm -f mfz_probe mfz_probe." + ext + "; echo MERIDIAN-FUZZ-READY; else rm -f mfz_probe mfz_probe." + ext + "; echo \"MERIDIAN-FUZZ-BLOCKED this compiler has no libFuzzer (-fsanitize=fuzzer)\"; fi\n";
+    var fuzz = anchors + sanProbe(cc, ext) + "\n"
+      + cc + " " + std + " -O1 -g -fsanitize=fuzzer,$SAN -fno-sanitize-recover=all -DTESTING -DFUZZING -o fuzz_bin $SRC " + fz + lm + " || exit 1\n"
+      + "mkdir -p corpus && UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 ASAN_OPTIONS=detect_leaks=0 ./fuzz_bin -max_total_time=" + FUZZ_S + " -rss_limit_mb=1024 -timeout=5 -print_final_stats=1 corpus || exit 1\n"
+      + "echo MERIDIAN-FUZZ-OK\n";
+    return {
+      edge: edge, isTest: new RegExp("(^|/)(test|test_edge|fuzz)\\." + ext + "$"), anchors: anchors,
+      strict: strict, strictLabel: cc + " -Wall -Wextra -Werror with sanitizers, then the tests",
+      cov: cov, fuzz: { path: fz, probe: fuzzProbe, cmd: fuzz, label: "libFuzzer with sanitizers, " + FUZZ_S + " s" }
+    };
+  }
+
+  /* the JavaScript family: Node runs the tests; V8's own coverage (NODE_V8_COVERAGE) is read by meridian_cov.js */
+  var JS_HELPERS = ["test.js", "test_edge.js", "check_page.js", "meridian_cov.js"];
+  function jsCov(tests, prog, web) {
+    return "MCOV_TESTS='" + tests + "' MCOV_PROG=\"" + prog + "\"" + (web ? " MCOV_WEB=1" : "") + " node meridian_cov.js || exit 1\n";
+  }
+
+  var LANG = {
+    python: function () {
+      var P = "$(ls *.py 2>/dev/null | grep -v -e '^test_' -e '^meridian_cov\\.py$' | tr '\\n' ' ')";
+      var anchors = "for t in test_*.py; do python3 \"$t\" || exit 1; done\n";
+      return {
+        edge: "test_edge.py", isTest: /(^|\/)test_[\w-]*\.py$/, anchors: anchors,
+        strict: "P=" + P + "\nT=\"py_compile, warnings as errors\"\n"
+          + "if command -v ruff >/dev/null 2>&1; then T=\"$T, ruff (E9, F)\"; elif python3 -c 'import pyflakes' 2>/dev/null; then T=\"$T, pyflakes\"; else T=\"$T (ruff and pyflakes are not installed)\"; fi\n"
+          + "echo \"MERIDIAN-TOOLS: $T\"\npython3 -m py_compile *.py || exit 1\n"
+          + "if command -v ruff >/dev/null 2>&1; then ruff check --no-cache --select E9,F $P || exit 1; elif python3 -c 'import pyflakes' 2>/dev/null; then python3 -m pyflakes $P || exit 1; fi\n"
+          + "for t in test_*.py; do python3 -W error \"$t\" || exit 1; done\n",
+        strictLabel: "py_compile, ruff or pyflakes, warnings as errors, then the tests",
+        cov: "python3 meridian_cov.py || exit 1\n", covFiles: ["meridian_cov.py"]
+      };
+    },
+    javascript: function () {
+      var P = progOf("js", JS_HELPERS);
+      var anchors = "node test.js || exit 1\n[ ! -f test_edge.js ] || node test_edge.js || exit 1\n";
+      return {
+        edge: "test_edge.js", isTest: /(^|\/)test(_edge)?\.js$/, anchors: anchors,
+        strict: "echo \"MERIDIAN-TOOLS: node --check, --throw-deprecation\"\nfor f in " + P + "; do node --check \"$f\" || exit 1; done\n"
+          + "node --throw-deprecation test.js || exit 1\n[ ! -f test_edge.js ] || node --throw-deprecation test_edge.js || exit 1\n",
+        strictLabel: "node --check and deprecations as errors, then the tests",
+        cov: "P=" + P + "\nT=test.js; [ ! -f test_edge.js ] || T=\"test.js test_edge.js\"\n" + jsCov("$T", "$P", false).replace("'$T'", "\"$T\""), covFiles: ["meridian_cov.js"]
+      };
+    },
+    web: function () {
+      var js = LANG.javascript(), chk = "node check_page.js || exit 1\n";
+      return {
+        edge: js.edge, isTest: js.isTest, anchors: js.anchors + chk, strict: js.strict + chk, strictLabel: js.strictLabel + " and the page check",
+        cov: js.cov.replace("node meridian_cov.js", "MCOV_WEB=1 node meridian_cov.js"), covFiles: js.covFiles
+      };
+    },
+    typescript: function () {
+      var P = progOf("ts", ["test.ts", "test_edge.ts"]);
+      var build = "tsc --strict --target es2020 --module commonjs --outDir out *.ts || exit 1\n";
+      var anchors = build + "node out/test.js || exit 1\n[ ! -f out/test_edge.js ] || node out/test_edge.js || exit 1\n";
+      return {
+        edge: "test_edge.ts", isTest: /(^|\/)test(_edge)?\.ts$/, anchors: anchors,
+        strict: "P=" + P + "\necho \"MERIDIAN-TOOLS: tsc --strict --noImplicitReturns --noFallthroughCasesInSwitch --noUnusedLocals\"\n"
+          + "tsc --noEmit --strict --noImplicitReturns --noFallthroughCasesInSwitch --noUnusedLocals --target es2020 --module commonjs $P || exit 1\n" + anchors,
+        strictLabel: "tsc --strict with no implicit returns, fallthrough or unused locals, then the tests",
+        /* measured on the compiled JavaScript in out/ (line numbers are those of out/*.js) */
+        cov: build + "P=$(cd out && ls *.js | grep -v -x -e test.js -e test_edge.js | sed 's#^#out/#' | tr '\\n' ' ')\nT=out/test.js; [ ! -f out/test_edge.js ] || T=\"out/test.js out/test_edge.js\"\n" + jsCov("$T", "$P", false).replace("'$T'", "\"$T\""),
+        covFiles: ["meridian_cov.js"], covNote: "measured on the compiled JavaScript (out/)"
+      };
+    },
+    c: function () { return cFamily("c"); },
+    cpp: function () { return cFamily("cpp"); },
+    go: function () {
+      return {
+        edge: "edge_test.go", isTest: /_test\.go$/, anchors: "go test ./... || exit 1\n",
+        strict: "echo \"MERIDIAN-TOOLS: go vet\"\ngo vet ./... || exit 1\ngo test ./... || exit 1\n", strictLabel: "go vet, then the tests",
+        cov: "go test -coverprofile=meridian_c.out ./... >/dev/null || { go test ./...; exit 1; }\necho MERIDIAN-GOCOV\ncat meridian_c.out\n"
+      };
+    },
+    rust: function () {
+      return {
+        edge: "tests/edge.rs", isTest: /^tests\//, anchors: "cargo test --offline -q || exit 1\n",
+        strict: "if cargo clippy --version >/dev/null 2>&1; then echo \"MERIDIAN-TOOLS: cargo clippy -D warnings, warnings as errors\"; cargo clippy --offline -q --all-targets -- -D warnings || exit 1; else echo \"MERIDIAN-TOOLS: warnings as errors (clippy is not installed)\"; fi\n"
+          + "RUSTFLAGS=\"-D warnings\" cargo test --offline -q || exit 1\n",
+        strictLabel: "clippy (when installed) and warnings as errors, then the tests",
+        cov: "cargo test --offline -q >/dev/null || exit 1\necho \"MERIDIAN-COV-BLOCKED no coverage reader for Rust here (cargo-llvm-cov is not part of the Sandbox)\"\n"
+      };
+    },
+    lua: function () {
+      var Lr = "L=$(command -v lua5.4 || command -v lua || command -v lua5.3)\n";
+      var anchors = Lr + "\"$L\" test.lua || exit 1\n[ ! -f test_edge.lua ] || \"$L\" test_edge.lua || exit 1\n";
+      return {
+        edge: "test_edge.lua", isTest: /(^|\/)test(_edge)?\.lua$/, anchors: anchors,
+        strict: "C=$(command -v luac5.4 || command -v luac || command -v luac5.3)\nif [ -n \"$C\" ]; then echo \"MERIDIAN-TOOLS: luac -p\"; \"$C\" -p *.lua || exit 1; else echo \"MERIDIAN-TOOLS: none (luac is not installed)\"; fi\n" + anchors,
+        strictLabel: "luac -p, then the tests",
+        cov: anchors + "echo \"MERIDIAN-COV-BLOCKED no coverage reader for Lua here\"\n"
+      };
+    },
+    ruby: function () {
+      var P = progOf("rb", ["test.rb", "test_edge.rb"]);
+      var anchors = "ruby test.rb || exit 1\n[ ! -f test_edge.rb ] || ruby test_edge.rb || exit 1\n";
+      return {
+        edge: "test_edge.rb", isTest: /(^|\/)test(_edge)?\.rb$/, anchors: anchors,
+        strict: "echo \"MERIDIAN-TOOLS: ruby -wc (warnings as errors)\"\nfor f in " + P + "; do w=$(ruby -wc \"$f\" 2>&1 >/dev/null); [ -z \"$w\" ] || { echo \"$w\" >&2; exit 1; }; done\n" + anchors,
+        strictLabel: "ruby -wc with warnings as errors, then the tests",
+        cov: anchors + "echo \"MERIDIAN-COV-BLOCKED no coverage reader for Ruby here yet\"\n"
+      };
+    },
+    bash: function () {
+      var P = progOf("sh", ["test.sh", "test_edge.sh"]);
+      var anchors = "bash test.sh || exit 1\n[ ! -f test_edge.sh ] || bash test_edge.sh || exit 1\n";
+      return {
+        edge: "test_edge.sh", isTest: /(^|\/)test(_edge)?\.sh$/, anchors: anchors,
+        strict: "if command -v shellcheck >/dev/null 2>&1; then echo \"MERIDIAN-TOOLS: bash -n, shellcheck\"; else echo \"MERIDIAN-TOOLS: bash -n (shellcheck is not installed)\"; fi\n"
+          + "for f in " + P + "; do bash -n \"$f\" || exit 1; done\n"
+          + "if command -v shellcheck >/dev/null 2>&1; then shellcheck -S warning " + P + " || exit 1; fi\n" + anchors,
+        strictLabel: "bash -n and shellcheck (when installed), then the tests",
+        cov: anchors + "echo \"MERIDIAN-COV-BLOCKED no coverage reader for shell scripts here\"\n"
+      };
+    }
+  };
+
+  /* ---------- the coverage helpers, added to the Sandbox's folder for the coverage stage only ---------- */
+  var PY_COV = [
+    "# written by Meridian: line coverage of the program by every test_*.py, with the standard library only (trace)",
+    "import ast, dis, os, runpy, sys, trace",
+    "here = os.getcwd()",
+    "tests = sorted(f for f in os.listdir(here) if f.startswith('test_') and f.endswith('.py'))",
+    "prog = sorted(f for f in os.listdir(here) if f.endswith('.py') and not f.startswith('test_') and f != 'meridian_cov.py')",
+    "sys.path.insert(0, here)",
+    "tr = trace.Trace(count=1, trace=0)",
+    "for t in tests:",
+    "    try:",
+    "        tr.runfunc(runpy.run_path, os.path.join(here, t), run_name='__main__')",
+    "    except SystemExit as e:",
+    "        if e.code not in (0, None):",
+    "            print('MERIDIAN-COV-TESTFAIL %s exit %s' % (t, e.code)); sys.exit(1)",
+    "    except BaseException as e:",
+    "        print('MERIDIAN-COV-TESTFAIL %s %s: %s' % (t, type(e).__name__, e)); sys.exit(1)",
+    "hit = set()",
+    "for (fn, ln), n in tr.results().counts.items():",
+    "    if n: hit.add((os.path.abspath(fn), ln))",
+    "def lines_of(path):",
+    "    src = open(path, encoding='utf-8').read()",
+    "    out = set()",
+    "    def walk(co):",
+    "        for _, ln in dis.findlinestarts(co):",
+    "            if ln: out.add(ln)",
+    "        for c in co.co_consts:",
+    "            if hasattr(c, 'co_code'): walk(c)",
+    "    walk(compile(src, path, 'exec'))",
+    "    skip = set()",
+    "    for node in ast.parse(src).body:",
+    "        main_fn = isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == 'main'",
+    "        guard = isinstance(node, ast.If) and '__name__' in ast.dump(node.test)",
+    "        if main_fn or guard: skip.update(range(node.lineno, (getattr(node, 'end_lineno', None) or node.lineno) + 1))",
+    "    return out - skip",
+    "for f in prog:",
+    "    p = os.path.join(here, f)",
+    "    lines = lines_of(p)",
+    "    missed = sorted(l for l in lines if (p, l) not in hit)",
+    "    print('MERIDIAN-COV %s %d %d %s' % (f, len(lines) - len(missed), len(lines), ','.join(map(str, missed)) or '-'))",
+    ""].join("\n");
+  var JS_COV = [
+    "// written by Meridian: line coverage of the program by the tests, read from V8's own coverage (NODE_V8_COVERAGE)",
+    "const fs = require('fs'), path = require('path'), cp = require('child_process'), url = require('url');",
+    "const tests = String(process.env.MCOV_TESTS || 'test.js').split(/\\s+/).filter(Boolean);",
+    "const prog = String(process.env.MCOV_PROG || '').split(/\\s+/).filter(Boolean);",
+    "const dir = fs.mkdtempSync(path.join(process.env.TMPDIR || process.cwd(), 'v8cov-'));",
+    "for (const t of tests) {",
+    "  const r = cp.spawnSync(process.execPath, [t], { stdio: ['ignore', 'ignore', 'inherit'], env: Object.assign({}, process.env, { NODE_V8_COVERAGE: dir }) });",
+    "  if (r.status !== 0) { console.log('MERIDIAN-COV-TESTFAIL ' + t + ' exit ' + r.status); process.exit(1); }",
+    "}",
+    "const runs = {};   // file -> [functions of one run]",
+    "for (const f of fs.readdirSync(dir)) {",
+    "  let j; try { j = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); } catch (e) { continue; }",
+    "  for (const s of j.result || []) {",
+    "    if (!/^file:/.test(s.url)) continue;",
+    "    const rel = path.relative(process.cwd(), url.fileURLToPath(s.url)).split(path.sep).join('/');",
+    "    if (prog.indexOf(rel) >= 0) (runs[rel] = runs[rel] || []).push(s.functions);",
+    "  }",
+    "}",
+    "function blockEnd(src, at) { let d = 0; for (let i = src.indexOf('{', at); i >= 0 && i < src.length; i++) { if (src[i] === '{') d++; else if (src[i] === '}' && --d === 0) return i + 1; } return src.length; }",
+    "for (const rel of prog) {",
+    "  const src = fs.readFileSync(rel, 'utf8'), seen = new Uint8Array(src.length), skip = new Uint8Array(src.length);",
+    "  for (const fns of runs[rel] || []) {",
+    "    const cnt = new Int32Array(src.length).fill(-1), all = [];",
+    "    fns.forEach(fn => fn.ranges.forEach((r, i) => all.push({ s: r.startOffset, e: r.endOffset, c: r.count, main: i === 0 && fn.functionName === 'main' })));",
+    "    all.sort((a, b) => (b.e - b.s) - (a.e - a.s));   // outer ranges first, inner ones override",
+    "    all.forEach(r => { for (let i = r.s; i < r.e && i < src.length; i++) cnt[i] = r.c; if (r.main) for (let i = r.s; i < r.e && i < src.length; i++) skip[i] = 1; });",
+    "    for (let i = 0; i < src.length; i++) if (cnt[i] > 0) seen[i] = 1;",
+    "  }",
+    "  if (process.env.MCOV_WEB) { const m = /if\\s*\\(\\s*typeof\\s+document\\s*!==?\\s*['\"]undefined['\"]\\s*\\)/.exec(src); if (m) { const e = blockEnd(src, m.index); for (let i = m.index; i < e; i++) skip[i] = 1; } }",
+    "  let pos = 0, total = 0, cov = 0; const missed = [];",
+    "  src.split('\\n').forEach((line, n) => {",
+    "    const code = line.replace(/\\/\\/.*$/, '').trim(), start = pos; pos += line.length + 1;",
+    "    if (!code || /^[\\]\\)\\};,]+$/.test(code) || /^\\/?\\*/.test(code) || /^main\\(\\s*\\)\\s*;?$/.test(code)) return;",
+    "    let any = false, sk = false;",
+    "    for (let i = start; i < start + line.length; i++) { if (/\\s/.test(src[i])) continue; if (skip[i]) sk = true; if (seen[i]) any = true; }",
+    "    if (sk && !any) return;",
+    "    total++; if (any) cov++; else missed.push(n + 1);",
+    "  });",
+    "  console.log('MERIDIAN-COV ' + rel + ' ' + cov + ' ' + total + ' ' + (missed.join(',') || '-'));",
+    "}",
+    ""].join("\n");
+  var HELPERS = { "meridian_cov.py": PY_COV, "meridian_cov.js": JS_COV };
+
+  /* ---------- reading the output ---------- */
+  function blockEnd(src, at) { var d = 0; for (var i = src.indexOf("{", at); i >= 0 && i < src.length; i++) { if (src[i] === "{") d++; else if (src[i] === "}" && --d === 0) return i + 1; } return src.length; }
+  function lineAt(src, off) { return src.slice(0, off).split("\n").length; }
+  /* Go: the cover profile ("file:l1.c1,l2.c2 statements count"); func main does not count */
+  function goCov(out, files) {
+    var at = out.indexOf("MERIDIAN-GOCOV"); if (at < 0) return null;
+    var skip = {};
+    (files || []).forEach(function (f) {
+      var m = /^func main\(\)/m.exec(f.text || ""); if (!m) return;
+      skip[f.path] = [lineAt(f.text, m.index), lineAt(f.text, blockEnd(f.text, m.index) - 1)];
+    });
+    var per = {};
+    out.slice(at).split("\n").forEach(function (l) {
+      var m = l.match(/^(?:[^\s:]*\/)?([\w.-]+\.go):(\d+)\.\d+,(\d+)\.\d+ (\d+) (\d+)$/); if (!m || /_test\.go$/.test(m[1])) return;
+      var f = m[1], a = +m[2], b = +m[3], n = +m[4], c = +m[5], s = skip[f];
+      if (s && a >= s[0] && b <= s[1]) return;
+      var p = per[f] = per[f] || { file: f, covered: 0, total: 0, missed: [], seen: {} };
+      var key = a + "," + b; if (p.seen[key]) { if (c > 0 && !p.seen[key].c) { p.seen[key].c = true; p.covered += p.seen[key].n; } return; }
+      p.seen[key] = { n: n, c: c > 0 }; p.total += n; if (c > 0) p.covered += n; else for (var i = a; i <= b; i++) p.missed.push(i);
+    });
+    return Object.keys(per).map(function (k) { var p = per[k]; delete p.seen; p.missed = p.missed.filter(function (x, i, arr) { return arr.indexOf(x) === i; }); return p; });
+  }
+  /* -> { blocked: reason } | { pct, covered, total, files: [{ file, covered, total, missed }] } | { error } */
+  function coverage(lang, r, files) {
+    var out = String((r && r.out) || "") + "\n" + String((r && r.err) || "");
+    var b = out.match(/MERIDIAN-COV-BLOCKED ([^\n]+)/); if (b) return { blocked: b[1].trim() };
+    var per = lang === "go" ? goCov(out, files) : null;
+    if (!per) {
+      per = [];
+      out.split("\n").forEach(function (l) {
+        var m = l.match(/^MERIDIAN-COV (\S+) (\d+) (\d+) (\S+)$/); if (!m) return;
+        per.push({ file: m[1], covered: +m[2], total: +m[3], missed: m[4] === "-" ? [] : m[4].split(",").map(Number).filter(function (x) { return x > 0; }) });
+      });
+    }
+    if (!r || !r.ok) return { error: "the coverage run failed (exit " + (r ? r.exit : "?") + ")" };
+    var covered = 0, total = 0; per.forEach(function (p) { covered += p.covered; total += p.total; });
+    if (!per.length || !total) return { blocked: "the coverage run measured no program lines" };
+    return { pct: Math.floor(covered * 1000 / total) / 10, covered: covered, total: total, files: per };
+  }
+  function tools(r) { var m = String((r && r.out) || "").match(/MERIDIAN-TOOLS: ([^\n]+)/); return m ? m[1].trim() : ""; }
+  function fuzzState(r) {
+    var o = String((r && r.out) || "");
+    var b = o.match(/MERIDIAN-FUZZ-BLOCKED ([^\n]+)/); if (b) return { blocked: b[1].trim() };
+    return { ready: /MERIDIAN-FUZZ-READY/.test(o), ok: /MERIDIAN-FUZZ-OK/.test(o) };
+  }
+  /* the lines a coverage gap names, with their code, for the model that writes tests for them */
+  function missedText(cov, files, max) {
+    var byPath = {}; (files || []).forEach(function (f) { byPath[f.path] = String(f.text).split("\n"); byPath[f.path.replace(/^.*\//, "")] = byPath[f.path]; });
+    var out = [], n = 0; max = max || 60;
+    (cov.files || []).forEach(function (p) {
+      var src = byPath[p.file] || byPath[String(p.file).replace(/^.*\//, "")]; if (!p.missed.length) return;
+      out.push("-- " + p.file + " (" + p.covered + " of " + p.total + " lines run)");
+      p.missed.forEach(function (ln) { if (n++ < max) out.push(ln + ": " + (src ? String(src[ln - 1] || "").trim() : "")); });
+    });
+    return out.join("\n");
+  }
+  /* a rough count of the checks in a test file, for the report and to see that rewritten tests did not lose checks */
+  function checks(text) {
+    var m = String(text || "").match(/\bassert\w*\s*[\(!]|\bassert\s|\bexpect\s*\(|\bt\.(Error|Fatal)f?\s*\(|\bif\s*\(?.*\)?\s*\{?\s*(fail|return 1|throw|t\.Error|exit 1)|\bcheck\s*\(|\bCHECK\s*\(|\brefute\w*\s*\(/g);
+    return m ? m.length : 0;
+  }
+
+  W_set();
+  function W_set() {
+    window.MeridianCodeEngine = {
+      COVER_MIN: COVER_MIN, FUZZ_S: FUZZ_S, DRAFTS: DRAFTS,
+      has: function (lang) { return !!LANG[lang]; },
+      /* -> { edge, isTest, anchors, strict, strictLabel, cov, covFiles?, covNote?, fuzz? } with the helper files' text */
+      plan: function (lang) {
+        if (!LANG[lang]) return null;
+        var p = LANG[lang]();
+        p.helpers = (p.covFiles || []).map(function (n) { return { path: n, text: HELPERS[n] }; });
+        return p;
+      },
+      coverage: coverage, tools: tools, fuzzState: fuzzState, missedText: missedText, checks: checks, helper: function (n) { return HELPERS[n] || ""; }
+    };
+  }
+})();
