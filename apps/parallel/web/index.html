@@ -971,6 +971,7 @@ html:root body .winbody details > summary:not(.v16sum) { min-height: 44px; displ
 <!-- the generator for Diagnose: knowledge cards (shared, kept by Core), Sandbox, case maker, Auto feed, Code on request.
      Each one is optional: the page checks for it before every call. -->
 <script src="meridian-sandbox.js"></script>
+<script src="meridian-playbooks.js"></script>
 <script src="meridian-gen-data.js"></script>
 <script src="meridian-gen.js"></script>
 <script src="meridian-schema-runtime.js"></script>
@@ -9548,8 +9549,21 @@ familyRunCheck();
   }
   function famTake() {
     if (!W.MeridianBus) return;
-    try { MeridianBus.inbox("cmd.parallel").forEach(function (e) { if (e.data && e.data.kind === "codegen") { FQ.push(e.data); MeridianBus.take("cmd.parallel", e.key); } }); } catch (x) { }
+    var pb = false;
+    try { MeridianBus.inbox("cmd.parallel").forEach(function (e) { if (e.data && e.data.kind === "codegen") { FQ.push(e.data); MeridianBus.take("cmd.parallel", e.key); } else if (e.data && e.data.kind === "playbook-check") { pb = true; MeridianBus.take("cmd.parallel", e.key); } }); } catch (x) { }
+    if (pb) playbookCheck();
     famNext();
+  }
+  /* 3.0.15 Core's first card "Check the engineering playbooks": the drills run in the Sandbox here (meridian-playbooks.js) */
+  var pbBusy = false;
+  function playbookCheck() {
+    var P = mod("MeridianPlaybooks"); if (!P || pbBusy) return;
+    pbBusy = true; say("Core asked: Parallel checks the engineering playbooks in the Sandbox.");
+    P.check(function (p, i, n) { say("Sandbox: " + p.title + " (" + i + " of " + n + ")…"); }).then(function (res) {
+      pbBusy = false;
+      var pass = res.filter(function (r) { return r.result === "pass"; }).length, fail = res.filter(function (r) { return r.result === "fail" || r.result === "not run"; }).length;
+      say("Playbooks: " + pass + " drills passed (OBSERVED in Core), " + fail + " failed or did not run (stay SOURCE), " + res.filter(function (r) { return r.result === "no check"; }).length + " review methods without a drill (SOURCE).");
+    }, function (e) { pbBusy = false; say("The playbook check stopped: " + String(e && e.message || e)); });
   }
   function famNext() {
     if (CS.busy || CS.fam || !FQ.length) return;

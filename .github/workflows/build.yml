@@ -151,7 +151,7 @@ jobs:
       - name: Core infrastructure (no browser)
         run: |
           set -e
-          for t in coreinfratest learnsync helperstest portparity; do echo "== $t"; node "tests/$t.js"; done
+          for t in coreinfratest learnsync helperstest portparity playbookstest; do echo "== $t"; node "tests/$t.js"; done
       - name: Playwright (the library; the runner's Google Chrome draws the page)
         run: |
           npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" playwright@1.65.1
