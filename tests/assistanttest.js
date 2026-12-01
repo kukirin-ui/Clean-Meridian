@@ -21,7 +21,7 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x && !c ? "
   const open = async (model) => {
     const p = await ctx.newPage(); p.on("pageerror", e => errs.push(String(e)));
     await p.addInitScript(() => { window.__auroraFresh = true; });
-    await p.addInitScript({ path: path.join(__dirname, "bridges.js") });
+    await p.addInitScript({ path: path.join(__dirname, "bridges.js") }); await p.addInitScript(() => { try { localStorage.setItem("m-dock", "open"); } catch (e) { } });   /* 3.0.17: the orbs live in the drawer; this test taps them */
     await p.addInitScript(([seed, model]) => {
       const st = Object.assign({}, seed);
       window.__sent = [];
@@ -105,7 +105,7 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x && !c ? "
 
   /* the tour in Core: what is not done yet comes first, with its place shown on the screen; it moves on when you did it */
   p = await ctx.newPage(); p.on("pageerror", e => errs.push(String(e)));
-  await p.addInitScript({ path: path.join(__dirname, "bridges.js") });
+  await p.addInitScript({ path: path.join(__dirname, "bridges.js") }); await p.addInitScript(() => { try { localStorage.setItem("m-dock", "open"); } catch (e) { } });   /* 3.0.17: the orbs live in the drawer; this test taps them */
   await p.addInitScript(() => { const st = { "auralis/name": "Alen", "aurora/state": JSON.stringify({ met: 1 }), "setup/state": JSON.stringify({ steps: [{ id: "termux", title: "Termux: commands", why: "Meridian runs its tools in Termux.", state: "needs" }, { id: "translator", title: "The Croatian translator (optional)", why: "", state: "optional" }] }) };
     window.MeridianData = { available: () => "1", get: (n, k) => st[n + "/" + k] || "", put: (n, k, v) => { st[n + "/" + k] = v; return "ok"; }, list: () => "{}", since: () => JSON.stringify({ rows: [] }), del: () => "ok", send: () => "" }; window.__st = st; });
   await p.goto("file://" + path.join(ROOT, "out/assets/hub/index.html")); await p.waitForTimeout(3000);

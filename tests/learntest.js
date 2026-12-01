@@ -87,7 +87,10 @@ function fakes(ddg) {
   ok(r.web === 1 && r.learned.length === 2, "uncited web answer saves no card", "cards=" + r.learned.length);
 
   // 7. the Web sheet counts the learned cards; nothing sideways at 340 px
-  await closeSheet(); await p.click("#xplus"); await p.waitForTimeout(200); await p.click("[data-xgo=web]"); await p.waitForTimeout(300);
+  await closeSheet(); await p.click("#xplus"); await p.waitForTimeout(200);
+  /* 3.0.17: the Aurora and Deck drawer starts closed (as on the phone): its narrow tab must not cover the Web button */
+  ok(await p.evaluate(() => { const d = document.getElementById("m-dock"), w = document.querySelector("[data-xgo=web]"); if (!w) return false; const r = w.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return (!d || d.classList.contains("shut")) && !!hit && !!hit.closest("[data-xgo=web]"); }), "the drawer is closed and nothing covers the Web button");
+  await p.click("[data-xgo=web]"); await p.waitForTimeout(300);
   ok(/Learned cards: 2/.test(await p.evaluate(() => document.body.innerText)), "Web sheet shows 'Learned cards: 2'");
   const wide = await p.evaluate(() => document.documentElement.scrollWidth);
   ok(wide <= 340, "no sideways scroll at 340 px", "scrollWidth=" + wide);

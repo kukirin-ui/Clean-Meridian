@@ -17,7 +17,7 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x && !c ? "
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const p = await ctx.newPage();
   const errs = []; p.on("pageerror", e => errs.push(String(e)));
-  await p.addInitScript({ path: path.join(__dirname, "bridges.js") }); await withCorePack(p);
+  await p.addInitScript({ path: path.join(__dirname, "bridges.js") }); await p.addInitScript(() => { try { localStorage.setItem("m-dock", "open"); } catch (e) { } });   /* 3.0.17: the orbs live in the drawer; this test taps them */ await withCorePack(p);
   await p.addInitScript(() => {   /* count frames asked for, and every call to Core's shared data */
     window.__raf = 0; const r = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = f => { window.__raf++; return r(f); };
     window.__calls = { list: 0, since: 0, get: 0 };
@@ -56,7 +56,7 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x && !c ? "
   ok(c1.list - c0j.list === 0, "no full job lists while nothing changes", "list calls in 9 s: " + (c1.list - c0j.list) + ", since: " + (c1.since - c0j.since));
   /* 3.0.10: her name heard (Core writes auralis/wake): "Aurora is listening…" on the screen, and it stays its 5 s */
   const r = await ctx.newPage(); r.on("pageerror", e => errs.push(String(e)));
-  await r.addInitScript({ path: path.join(__dirname, "bridges.js") });
+  await r.addInitScript({ path: path.join(__dirname, "bridges.js") }); await r.addInitScript(() => { try { localStorage.setItem("m-dock", "open"); } catch (e) { } });   /* 3.0.17: the orbs live in the drawer; this test taps them */
   await r.addInitScript(() => { const st = { "auralis/state": JSON.stringify({ on: true }) }; window.MeridianData = { available: () => "1", get: (n, k) => st[n + "/" + k] || "", put: (n, k, v) => { st[n + "/" + k] = v; return "ok"; }, list: () => "{}", since: () => "" }; });
   await r.goto("file://" + path.join(ROOT, "out/assets/www/index.html")); await r.waitForTimeout(1500);
   await r.evaluate(() => { MeridianData.put("auralis", "wake", String(Date.now() - 60000)); }); await r.waitForTimeout(700);

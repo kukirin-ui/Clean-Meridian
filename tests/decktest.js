@@ -26,7 +26,7 @@ function fakes() {
   const b = await chromium.launch(launchOpts({ args: ["--allow-file-access-from-files"] }));
   const p = await b.newPage({ viewport: { width: 360, height: 760 } });
   const errs = []; p.on("pageerror", e => errs.push(e.message));
-  await p.addInitScript({ path: path.join(__dirname, "bridges.js") }); await withCorePack(p);
+  await p.addInitScript({ path: path.join(__dirname, "bridges.js") }); await p.addInitScript(() => { try { localStorage.setItem("m-dock", "open"); } catch (e) { } });   /* 3.0.17: the orbs live in the drawer; this test taps them */ await withCorePack(p);
   await p.addInitScript(fakes);
   await p.goto("file://" + path.join(ROOT, "out/assets/www/index.html")); await p.waitForTimeout(1200);
   await p.evaluate(() => { if (window.MeridianMind) MeridianMind.episodes = function () { return { ok: true, rows: __eps }; }; });
@@ -260,7 +260,7 @@ function fakes() {
   /* Gaming has no knowledge: the same deck, with only what Gaming has */
   const g = await b.newPage({ viewport: { width: 360, height: 760 } });
   g.on("pageerror", e => errs.push("gaming: " + e.message));
-  await g.addInitScript({ path: path.join(__dirname, "bridges.js") }); await g.addInitScript(fakes);
+  await g.addInitScript({ path: path.join(__dirname, "bridges.js") }); await g.addInitScript(() => { try { localStorage.setItem("m-dock", "open"); } catch (e) { } });   /* 3.0.17: the orbs live in the drawer; this test taps them */ await g.addInitScript(fakes);
   await g.goto("file://" + path.join(ROOT, "out/assets/www_gaming/index.html")); await g.waitForTimeout(1200);
   await g.click("#mdk-orb"); await g.waitForTimeout(300);
   const gt = await g.evaluate(() => ({ tiles: Array.from(document.querySelectorAll(".mdk-tile span")).map(e => e.textContent).join("|"), ph: document.querySelector(".mdk-sheet .mdk-q").placeholder }));

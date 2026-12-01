@@ -16,7 +16,7 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x && !c ? "
      software (no GPU) kept the page's main thread waiting, so the orb never answered; this test checks taps, not the scene */
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: "reduce" });
   const p = await ctx.newPage();
-  await p.addInitScript({ path: path.join(__dirname, "bridges.js") });
+  await p.addInitScript({ path: path.join(__dirname, "bridges.js") }); await p.addInitScript(() => { try { localStorage.setItem("m-dock", "open"); } catch (e) { } });   /* 3.0.17: the orbs live in the drawer; this test taps them */
   await p.goto("file://" + path.join(ROOT, "out/assets/www_parallel/index.html")); await p.waitForTimeout(1500);
   /* every click that lands in a sheet, and every press of a page's own button through the deck */
   await p.evaluate(() => { window.__inSheet = 0; document.addEventListener("click", e => { if (e.target.closest && e.target.closest(".mdk-veil")) __inSheet++; }, true); });
