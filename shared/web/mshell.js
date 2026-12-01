@@ -47,7 +47,14 @@
   }
   function checkIn() {
     var me = app(SELF); if (!me || !dataUp()) return;
-    try { if (window.MeridianBus) MeridianBus.publish("tlm.app." + me.id, { app: me.id, at: Date.now(), v: "2.5.0" }); } catch (e) { }
+    try { if (window.MeridianBus) MeridianBus.publish("tlm.app." + me.id, { app: me.id, at: Date.now(), v: installedVersion() }); } catch (e) { }
+  }
+  /* 3.0.17: the version this app reports is the one Android has installed (the bridge's version(): PackageInfo.versionName).
+     It was written here as "2.5.0" when the shell was made and never changed, so every app told Core it was 2.5.0 */
+  function installedVersion() {
+    try { if (window.MeridianPhone && MeridianPhone.version) { var v = String(MeridianPhone.version() || ""); if (v) return v; } } catch (e) { }
+    try { if (window.NC && NC.version) { var n = String(NC.version() || ""); if (n) return n; } } catch (e) { }
+    return "";
   }
 
   /* ---- look: family tokens only (the page's --accent, --fs-r and glass) ---- */
