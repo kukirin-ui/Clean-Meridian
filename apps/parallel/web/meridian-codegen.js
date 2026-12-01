@@ -547,7 +547,7 @@
      Each stage is recorded in report.stages as { id, name, status: PASS|FAIL|BLOCKED|NOT RUN, detail, evidence }.
      WORKING needs every stage PASS or BLOCKED (a missing tool, said with its reason); the first FAIL ends the run and the
      files that passed the stages before it are what comes back. The locked tests run in every stage's command. */
-  var STAGES = [["spec", "Specification"], ["tests", "Tests first"], ["write", "Write"], ["strict", "Strict checks"], ["edge", "Edge cases"], ["coverage", "Coverage"], ["fuzz", "Fuzzing"]];
+  var STAGES = [["spec", "Specification"], ["tests", "Tests first"], ["write", "Write"], ["strict", "Strict checks"], ["edge", "Edge cases"], ["coverage", "Coverage"], ["mutation", "Mutation testing"], ["fuzz", "Fuzzing"]];
   function fence(files, lang) { return files.map(function (f) { return "### FILE: " + f.path + "\n```" + lang + "\n" + String(f.text).replace(/\n$/, "") + "\n```"; }).join("\n"); }
   function specPrompt(prompt, lang) {
     return "Request: " + prompt + "\n\nWrite the specification of this " + lang + " program before any code exists. Reply in exactly this form and nothing else:\n"
@@ -763,7 +763,7 @@
     /* 4-7 strict checks, edge cases, coverage, fuzzing: every command runs the locked tests too */
     function harden() {
       if (!locked.length) locked = files.filter(function (f) { return P.isTest.test(f.path); });
-      return strict().then(function (q) { return q || edge(); }).then(function (q) { return q || cover(); }).then(function (q) { return q || fuzz(); })
+      return strict().then(function (q) { return q || edge(); }).then(function (q) { return q || cover(); }).then(function (q) { return q || mutation(); }).then(function (q) { return q || fuzz(); })
         .then(function (q) { return q || { ok: true, files: files, proven: proven, stopped: false, note: "" }; });
     }
     function strict() {
@@ -826,6 +826,40 @@
         });
       }
       return measure().then(step);
+    }
+    /* mutation testing: the tests must catch real changes (killed / (killed + survived) >= 80%, every file >= 60%) */
+    function mutation() {
+      if (stopped) return Promise.resolve(quit("Stopped."));
+      var s = begin("mutation"), CE3 = W.MeridianCodeEngine, round = 0, first = null;
+      function once() {
+        var M = CE3.mutate(lang, files, P);
+        if (!M.mutants.length) { end(s, "BLOCKED", "No code line the mutation operators apply to."); return Promise.resolve(null); }
+        emit({ step: "sandbox", part: "mutation (" + M.mutants.length + " mutants)" });
+        return sandboxRun(lang, files, { cmd: M.cmd, extra: M.extra, isTest: P.isTest, label: "mutation testing", timeoutS: M.timeoutS }).then(function (r) {
+          var ms = CE3.mutationScore(r, M.mutants); if (!first) first = ms; report.mutation = { killed: ms.killed, survived: ms.survived, invalid: ms.invalid, equivalent: ms.equivalent || 0, score: ms.score, files: ms.files };
+          var txt = ms.killed + " killed, " + ms.survived + " survived, " + ms.invalid + " invalid, " + (ms.equivalent || 0) + " proven equivalent (those two not counted): " + (ms.score == null ? "no valid mutant" : ms.score + "%") + (ms.weak.length ? "; under " + CE3.MUT_FLOOR + "% in " + ms.weak.join(", ") : "");
+          var ev = ms.survivors.map(function (m) { return m.file + ":" + m.line + " (" + m.op + "): " + m.to.trim(); }).join("\n");
+          if (ms.score == null || !ms.enough) { end(s, "BLOCKED", txt + "; " + (ms.valid || 0) + " valid mutants are too few for a score that means anything (" + CE3.MUT_VALID + " are needed).", ev || errText(r)); return null; }
+          if (ms.ok) { end(s, "PASS", txt + (round ? ", after new tests (from " + first.score + "%)" : "") + "."); return null; }
+          if (ctx.noModel) { end(s, "BLOCKED", txt + "; " + CE3.MUT_MIN + "% are needed, and with no model nothing can write tests that catch the survivors.", ev); return null; }
+          if (round++ >= 1 || stopped) { end(s, "FAIL", txt + "; " + CE3.MUT_MIN + "% are needed (every file " + CE3.MUT_FLOOR + "%).", ev); return quit("The tests do not catch enough changes to the program."); }
+          emit({ step: "write", part: "tests that catch the surviving mutants (" + ms.score + "%)" });
+          var old = files.filter(function (f) { return f.path === P.edge; })[0];
+          return ask([{ role: "system", content: sysPrompt(lang) }, { role: "user", content: "Request: " + ctx.prompt + (spec ? "\n\nSpecification:\n" + spec : "") + "\n\nThe program:\n" + fence(files.filter(function (f) { return !P.isTest.test(f.path); }), lang)
+            + "\n\nThe tests do not notice these changes to the program (each line as it was changed); each one still passes every test:\n" + ev
+            + (old ? "\n\nThe edge tests now:\n" + fence([old], lang) + "\n\nRewrite " + P.edge + " in full: keep every check, and add checks" : "\n\nWrite " + P.edge + " in the same style as " + L[lang].test + ", with checks")
+            + " that fail on each changed program and pass on the real one, each checking what the specification asks for. Write only " + P.edge + "." }], { slot: codeSlotOf(lang), via: via, maxTokens: 6144 }).then(function (m) {
+            var e = m.ok ? one(m.text, P.edge) : null;
+            if (!e || (old && CE3.checks(e.text) < CE3.checks(old.text))) { end(s, "FAIL", txt + "; the new tests " + (e ? "dropped checks" : "did not come") + ".", ev); return quit("The tests do not catch enough changes to the program."); }
+            return prove(lang, merge(files, [e]), via, ctx.prompt, "mutation", emit, ctx.st, locked.map(function (f) { return f.path; }), { cmd: P.anchors, isTest: P.isTest, label: "the locked tests and the edge tests" }).then(function (p) {
+              took(p, "mutation");
+              if (!p.ok) { end(s, "FAIL", txt + "; the new tests do not pass on the real program.", (p.attempts.slice(-1)[0] || {}).err); return quit("The tests do not catch enough changes to the program."); }
+              files = p.files; return once();
+            });
+          });
+        });
+      }
+      return once();
     }
     function fuzz() {
       if (!P.fuzz || stopped) return Promise.resolve(stopped ? quit("Stopped.") : null);

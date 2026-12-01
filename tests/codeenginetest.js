@@ -58,6 +58,23 @@ if (has("cc")) {
   r = sh(f, P.fuzz.probe); const fz = E.fuzzState(r);
   ok(fz.ready || /libFuzzer/.test(fz.blocked || ""), "the fuzz probe says READY or BLOCKED with the reason (" + (fz.blocked || "ready") + ")");
 }
+/* mutation testing: survivors named, equivalents only when proven, unreachable code left out */
+if (has("python3")) {
+  const P = E.plan("python"), f = [{ path: "main.py", text: "def clamp(x, lo, hi):\n    if x < lo:\n        return lo\n    if x > hi:\n        return hi\n    return x\n\ndef add(a, b):\n    return a + b\n\ndef main():\n    print(add(1, 2))\n\nif __name__ == '__main__':\n    main()\n" },
+    { path: "test_main.py", text: "import main\nassert main.clamp(5, 0, 10) == 5\nassert main.clamp(-1, 0, 10) == 0\nassert main.clamp(11, 0, 10) == 10\nassert main.add(2, 3) == 5\n" }];
+  const M = E.mutate("python", f, P);
+  ok(M.mutants.length >= 3 && M.mutants.every(m => m.line < 11), "mutation: main() and the __main__ guard are never mutated (no test can reach them)", M.mutants.map(m => m.line + ":" + m.op).join(" "));
+  const r = sh(f, M.cmd, M.extra), ms = E.mutationScore(r, M.mutants);
+  ok(ms.survivors.some(m => /< -> <=/.test(m.op)) && ms.killed >= 1, "mutation: the boundary change no test checks survives and is named (" + ms.killed + " killed, " + ms.survived + " survived)", r.err);
+  ok(!ms.ok, "mutation: too few valid mutants or under 80% is never a pass");
+}
+if (has("cc")) {
+  const P = E.plan("c"), f = [{ path: "main.c", text: "int clampi(int x) { if (x < 0) return 0; if (x > 100) return 100; return x; }\nint add(int a, int b) { return a + b; }\n#ifndef TESTING\nint main(void) { return add(1, 2) != 3; }\n#endif\n" },
+    { path: "test.c", text: "#ifdef TESTING\nint clampi(int); int add(int,int);\nint main(void) { return clampi(-3) != 0 || clampi(500) != 100 || clampi(50) != 50 || add(2,3) != 5; }\n#endif\n" }];
+  const M = E.mutate("c", f, P), r = sh(f, M.cmd, M.extra), ms = E.mutationScore(r, M.mutants);
+  ok(!M.mutants.some(m => m.line >= 3), "mutation: C code under #ifndef TESTING is never mutated", M.mutants.map(m => m.line + ":" + m.op).join(" "));
+  ok(ms.equivalent >= 1 && M.mutants.filter(m => m.status === "equivalent").every(m => /0 -> 1|< -> <=|> -> >=/.test(m.op)), "mutation: equivalence only when proven: identical -O2 machine code (" + ms.equivalent + " proven), not counted", JSON.stringify(M.mutants.map(m => m.op + "=" + m.status)));
+}
 if (has("c++")) {
   const P = E.plan("cpp"), f = [{ path: "main.cpp", text: "#include <vector>\nint sum(const std::vector<int>& v)\n{\n    int s = 0;\n    for (int x : v)\n        s += x;\n    return s;\n}\nint neg(int x)\n{\n    return -x;\n}\n#ifndef TESTING\nint main() { return 0; }\n#endif\n" },
     { path: "test.cpp", text: "#ifdef TESTING\n#include <vector>\nint sum(const std::vector<int>&);\nint main() { return sum({1, 2}) != 3; }\n#endif\n" }];

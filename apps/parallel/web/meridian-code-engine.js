@@ -332,6 +332,84 @@
     return m ? m.length : 0;
   }
 
+  /* ---------- 3.0.20 mutation testing: do the tests catch real changes to the program? ----------
+     Up to MUT_MAX mutants, spread over the program's files (never the tests), each one small change on one code line:
+     a comparison, an arithmetic or logic operator, a boolean, an integer constant. All of them run in ONE Sandbox run: a
+     script copies the project, puts one mutant in, runs the locked and edge tests, and prints one line per mutant:
+       killed    the tests fail (or hang past MUT_S seconds)            survived  the tests still pass
+       invalid   the mutant does not build or parse (never counted)
+     equivalent is never guessed: only when it is proven (C and C++: Trivial Compiler Equivalence, the original and the
+     mutant compile with -O2 to identical machine code); any other mutant whose behaviour is not proven equal counts as
+     survived, so the score is never better than the truth. Invalid and equivalent mutants are not counted. score = killed / (killed + survived); at least MUT_MIN % overall and MUT_FLOOR % in every
+     file with MUT_VALID or more valid mutants, so a good total cannot hide a weak file; with fewer than MUT_VALID valid
+     mutants in all there is no score, and the stage says so (BLOCKED). */
+  var MUT_MAX = 30, MUT_S = 15, MUT_MIN = 80, MUT_FLOOR = 60, MUT_VALID = 5;   /* fewer valid mutants than MUT_VALID give no score that means anything */
+  var MUT_OPS = [
+    [/ == /, " != ", "== -> !="], [/ != /, " == ", "!= -> =="], [/ <= /, " < ", "<= -> <"], [/ >= /, " > ", ">= -> >"],
+    [/ < (?!=)/, " <= ", "< -> <="], [/ > (?!=)/, " >= ", "> -> >="], [/ \+ (?!=)/, " - ", "+ -> -"], [/ - (?!=)/, " + ", "- -> +"],
+    [/ \* (?!=)/, " / ", "* -> /"], [/ && /, " || ", "&& -> ||"], [/ \|\| /, " && ", "|| -> &&"], [/ and /, " or ", "and -> or"], [/ or /, " and ", "or -> and"],
+    [/\bTrue\b/, "False", "True -> False"], [/\bFalse\b/, "True", "False -> True"], [/\btrue\b/, "false", "true -> false"], [/\bfalse\b/, "true", "false -> true"]
+  ];
+  function inQuotes(line, at) { var q = 0, d = 0; for (var i = 0; i < at; i++) { if (line[i] === "'" ) q ^= 1; else if (line[i] === '"') d ^= 1; } return q || d; }
+  function codeLine(l) { var t = l.trim(); return t && !/^(#|\/\/|\/\*|\*|import |from |#include|using |package |require|use |--)/.test(t) && !/^["'`]/.test(t); }
+  /* lines no test can reach, left out as in coverage: main() and the __main__ guard, C/C++ code under #ifndef TESTING, the
+     require.main line, func main, a web page's DOM wiring */
+  function unreachable(lang, text) {
+    var L = String(text).split("\n"), skip = {};
+    function braceBlock(i) { var d = 0, seen = false; for (var j = i; j < L.length; j++) { skip[j + 1] = 1; for (var c = 0; c < L[j].length; c++) { if (L[j][c] === "{") { d++; seen = true; } else if (L[j][c] === "}") d--; } if (seen && d <= 0) return; } }
+    L.forEach(function (l, i) {
+      if (lang === "python" && (/^def main\(/.test(l) || /^if __name__/.test(l))) { skip[i + 1] = 1; for (var j = i + 1; j < L.length && (/^\s/.test(L[j]) || !L[j].trim()); j++) skip[j + 1] = 1; }
+      if ((lang === "c" || lang === "cpp") && /^\s*#\s*ifndef\s+TESTING\b/.test(l)) { var d = 0; for (var k = i; k < L.length; k++) { skip[k + 1] = 1; if (/^\s*#\s*if/.test(L[k])) d++; else if (/^\s*#\s*endif/.test(L[k]) && --d === 0) break; } }
+      if (/require\.main === module/.test(l)) skip[i + 1] = 1;
+      if (/^\s*(export\s+)?function main\s*\(/.test(l) || (lang === "go" && /^func main\(\)/.test(l))) braceBlock(i);
+      if (lang === "web" && /if\s*\(\s*typeof\s+document\s*!==?/.test(l)) braceBlock(i);
+    });
+    return skip;
+  }
+  function mutate(lang, files, P) {
+    var prog = files.filter(function (f) { return !P.isTest.test(f.path) && !/\.(html|css|toml|mod|json|md)$/.test(f.path) && f.path !== "check_page.js"; }), all = [];
+    prog.forEach(function (f) {
+      var skip = unreachable(lang, f.text);
+      String(f.text).split("\n").forEach(function (l, i) {
+        if (!codeLine(l) || skip[i + 1]) return;
+        MUT_OPS.forEach(function (op) { var m = op[0].exec(l); if (m && !inQuotes(l, m.index)) all.push({ file: f.path, line: i + 1, op: op[2], to: l.slice(0, m.index) + op[1] + l.slice(m.index + m[0].length), from: l }); });
+        var n = /(^|[^\w.])(\d+)(?![\w.])/.exec(l); if (n && !inQuotes(l, n.index) && !/\[\s*\d+\s*\]/.test(l)) all.push({ file: f.path, line: i + 1, op: n[2] + " -> " + (Number(n[2]) + 1), from: l, to: l.slice(0, n.index + n[1].length) + (Number(n[2]) + 1) + l.slice(n.index + n[0].length) });
+      });
+    });
+    var step = Math.max(1, all.length / MUT_MAX), picked = [];
+    for (var x = 0; x < all.length && picked.length < MUT_MAX; x += step) picked.push(all[Math.floor(x)]);
+    var extra = [], byPath = {}; prog.forEach(function (f) { byPath[f.path] = f.text; });
+    picked.forEach(function (m, k) {
+      var lines = String(byPath[m.file]).split("\n"); lines[m.line - 1] = m.to; m.k = k + 1;
+      extra.push({ path: "mut/" + m.k + "/" + m.file, text: lines.join("\n") });
+    });
+    extra.push({ path: "mut/anchors.sh", text: P.anchors });
+    var tce = (lang === "c" || lang === "cpp") ? (lang === "cpp" ? "c++ -std=c++17" : "cc -std=c11") + " -O2 -DTESTING -S -o" : "";
+    var bad = "SyntaxError|IndentationError|: error:|error\\[E[0-9]+\\]|error TS[0-9]+|undefined reference|cannot find symbol|Parse error|syntax error";
+    var cmd = "n=" + picked.length + "; k=1\nwhile [ $k -le $n ]; do\n"
+      + "  rm -rf mrun && mkdir mrun || exit 3\n"
+      + "  for f in $(ls -A | grep -v -x -e mut -e mrun -e mlog); do cp -R \"$f\" mrun/; done\n"
+      + "  cp -R mut/$k/. mrun/ || exit 3\n"
+      + (tce ? "  mf=$(cd mut/$k && ls); if " + tce + " mo.s \"$mf\" 2>/dev/null && " + tce + " mm.s \"mrun/$mf\" 2>/dev/null && cmp -s mo.s mm.s; then rm -f mo.s mm.s; echo \"MERIDIAN-MUT $k equivalent\"; k=$((k + 1)); continue; fi; rm -f mo.s mm.s\n" : "")
+      + "  ( cd mrun && timeout " + MUT_S + " sh ../mut/anchors.sh ) > mlog 2>&1; rc=$?\n"
+      + "  if grep -qE '" + bad + "' mlog; then st=invalid; elif [ $rc -eq 0 ]; then st=survived; else st=killed; fi\n"
+      + "  echo \"MERIDIAN-MUT $k $st\"; k=$((k + 1))\ndone\nrm -rf mrun mlog\n";
+    return { mutants: picked, extra: extra, cmd: cmd, timeoutS: Math.min(600, picked.length * MUT_S + 60) };
+  }
+  /* -> { killed, survived, invalid, score, files: [{file, killed, survived, score}], weak: [file], survivors: [mutant], ok } */
+  function mutationScore(r, mutants) {
+    var st = {}; String((r && r.out) || "").split("\n").forEach(function (l) { var m = l.match(/^MERIDIAN-MUT (\d+) (killed|survived|invalid|equivalent)$/); if (m) st[m[1]] = m[2]; });
+    var per = {}, K = 0, S = 0, I = 0, Q = 0, survivors = [];
+    mutants.forEach(function (m) {
+      var s = st[m.k] || "invalid", p = per[m.file] = per[m.file] || { file: m.file, killed: 0, survived: 0, invalid: 0 }; m.status = s;
+      if (s === "killed") { K++; p.killed++; } else if (s === "survived") { S++; p.survived++; survivors.push(m); } else if (s === "equivalent") { Q++; p.equivalent = (p.equivalent || 0) + 1; } else { I++; p.invalid++; }
+    });
+    var files = Object.keys(per).map(function (k) { var p = per[k], v = p.killed + p.survived; p.score = v ? Math.floor(p.killed * 1000 / v) / 10 : null; return p; });
+    var weak = files.filter(function (p) { return p.killed + p.survived >= MUT_VALID && p.score < MUT_FLOOR; }).map(function (p) { return p.file; });
+    var valid = K + S, score = valid ? Math.floor(K * 1000 / valid) / 10 : null;
+    return { killed: K, survived: S, invalid: I, equivalent: Q, score: score, files: files, weak: weak, survivors: survivors, valid: valid, enough: valid >= MUT_VALID, ok: valid >= MUT_VALID && score >= MUT_MIN && !weak.length };
+  }
+
   W_set();
   function W_set() {
     window.MeridianCodeEngine = {
@@ -344,6 +422,7 @@
         p.helpers = (p.covFiles || []).map(function (n) { return { path: n, text: HELPERS[n] }; });
         return p;
       },
+      MUT_MIN: MUT_MIN, MUT_FLOOR: MUT_FLOOR, MUT_VALID: MUT_VALID, MUT_MAX: MUT_MAX, mutate: mutate, mutationScore: mutationScore,
       coverage: coverage, tools: tools, fuzzState: fuzzState, missedText: missedText, checks: checks, helper: function (n) { return HELPERS[n] || ""; }
     };
   }
