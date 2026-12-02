@@ -58,6 +58,9 @@ public final class HubNavigationTest {
             public java.util.Map<String,String> getRequestHeaders() { return java.util.Collections.singletonMap("sec-fetch-dest", "iframe"); }
         };
         check(client.shouldInterceptRequest(web, frameRequest) != null, "initial URL-backed asset frame refused by interception");
+        if (!(args.length > 0 && args[0].equals("baseline"))) {   /* 3.0.30: a dead renderer is handed to HubRecovery, and handled */
+            check(client.onRenderProcessGone(web, null) && HubRecovery.handed == 1, "a dead renderer goes to HubRecovery");
+        }
         check(client.shouldInterceptRequest(web, request("https://example.com/a.js", false, false)) != null, "remote subresource refused");
         check(client.shouldInterceptRequest(web, request("file:///android_asset/hub/hub.js", false, false)) == null, "trusted main-page JS subresource remains loadable");
         check(client.shouldInterceptRequest(web, request("file:///android_asset/hub/index.html", true, false)) == null, "main page unaffected by resource intercept");

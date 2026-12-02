@@ -8,7 +8,7 @@
 #   sh tests/run.sh --skip-listed FILE      leave out the tests FILE names (CI: the ones build.yml already runs in its own steps)
 #   sh tests/run.sh --strict                a page test that cannot run (no Playwright) fails instead of being skipped
 # Logs: out/test-logs/<name>.log. Needs: node, python3, sh; page tests NODE_PATH with playwright and CHROME_PATH (or Playwright's
-# Chromium); tests/navguardtest.sh, ncnettest.sh, sysreadtest.sh and hubnavguardtest.sh need ANDROID_JAR (android.jar).
+# Chromium); tests/navguardtest.sh, ncnettest.sh and sysreadtest.sh need ANDROID_JAR (android.jar).
 # Not here (need tools this runner does not have): tests/auralis/run.sh (kotlinc and the Kokoro voice), tests/termux/run.sh
 # (Termux's bash path; CI runs it in its own step).
 cd "$(dirname "$0")/.." || exit 1

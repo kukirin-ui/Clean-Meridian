@@ -6,11 +6,9 @@ W=$(mktemp -d)
 trap 'rm -rf "$W"' EXIT
 CLIENT=apps/core/android/core/src/main/java/com/meridian/hub/HubNavigation.java
 if [ "${1:-}" = baseline ]; then CLIENT=; fi
-# 3.0.30: HubNavigation also builds Core's renderer-recovery screen (android.app, android.widget ...) and uses Recovery.Window:
-# those compile against android.jar and Core's Recovery.java; the small stand-ins in tests/hubnav (listed sources win over
-# the jar) are what runs, so the test still needs no device
-: "${ANDROID_JAR:?set ANDROID_JAR to android.jar (compile classpath only)}"
-javac -nowarn --release 8 -cp "$ANDROID_JAR" -d "$W" $(find tests/hubnav -name '*.java') shared/java/port/com/meridian/port/NavGuard.java $CLIENT ${CLIENT:+apps/core/android/core/src/main/java/com/meridian/core/mind/Recovery.java}
+# 3.0.30: Core's renderer recovery is in HubRecovery (Android screens); tests/hubnav has a stand-in for it, so the real
+# HubNavigation (the URL policy) still compiles and runs with the small Android stand-ins only
+javac --release 8 -d "$W" $(find tests/hubnav -name '*.java') shared/java/port/com/meridian/port/NavGuard.java $CLIENT
 java -cp "$W" com.meridian.hub.HubNavigationTest "${1:-}"
 if [ "${1:-}" != baseline ]; then
   python3 - <<'CHECK'

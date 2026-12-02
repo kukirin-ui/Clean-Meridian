@@ -13,8 +13,11 @@ let fails = 0;
 const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x && !c ? "  | " + String(x).slice(0, 260) : "")); if (!c) fails++; };
 
 (async () => {
-  const b = await chromium.launch(launchOpts({ webgl: true, args: ["--allow-file-access-from-files"] }));
+  /* Chat's pages without WebGL (their plain picture); Core's page needs WebGL2, so it opens in a second browser */
+  const b = await chromium.launch(launchOpts({ args: ["--allow-file-access-from-files"] }));
+  const bh = await chromium.launch(launchOpts({ webgl: true, args: ["--allow-file-access-from-files"] }));
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const ctxh = await bh.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const errs = [];
   const store = {};
   await ctx.exposeFunction("__keep", (k, v) => { store[k] = v; });
@@ -105,7 +108,7 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x && !c ? "
   const bye = await text(p3), ended = p3.waitForTimeout(3300).then(() => p3.evaluate(() => !document.querySelector("#mau")));
 
   /* the tour in Core: what is not done yet comes first, with its place shown on the screen; it moves on when you did it */
-  p = await ctx.newPage(); p.on("pageerror", e => errs.push(String(e)));
+  p = await ctxh.newPage(); p.on("pageerror", e => errs.push(String(e)));
   await p.addInitScript({ path: path.join(__dirname, "bridges.js") }); await p.addInitScript(() => { try { localStorage.setItem("m-dock", "open"); } catch (e) { } });   /* 3.0.17: the orbs live in the drawer; this test taps them */
   await p.addInitScript(() => { const st = { "auralis/name": "Alen", "aurora/state": JSON.stringify({ met: 1 }), "setup/state": JSON.stringify({ steps: [{ id: "termux", title: "Termux: commands", why: "Meridian runs its tools in Termux.", state: "needs" }, { id: "translator", title: "The Croatian translator (optional)", why: "", state: "optional" }] }) };
     window.MeridianData = { available: () => "1", get: (n, k) => st[n + "/" + k] || "", put: (n, k, v) => { st[n + "/" + k] = v; return "ok"; }, list: () => "{}", since: () => JSON.stringify({ rows: [] }), del: () => "ok", send: () => "" }; window.__st = st; });
@@ -134,6 +137,6 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x && !c ? "
   await p.close();
 
   ok(!errs.length, "no page errors", errs.join(" | "));
-  await b.close();
+  await b.close(); await bh.close();
   console.log(fails ? fails + " failed" : "all ok"); process.exit(fails ? 1 : 0);
 })();

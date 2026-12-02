@@ -33,7 +33,9 @@ const APPS = {
 const SNAP = () => {
   const ls = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); ls.push(k + "=" + localStorage.getItem(k)); }
   const root = document.getElementById("app") || document.body;
-  return { html: root.innerHTML.length + ":" + root.innerHTML.replace(/\d{1,2}:\d{2}( [AP]M)?/g, "").slice(0, 200000), calls: (window.__mf ? window.__mf.calls.length : 0), ls: ls.join("\n"), dlg: !!document.querySelector(".mf-dlg, .mf-back, .mf-yes, #mport, #mkb, .sheet:not([hidden]), .mdk-veil, .mdk-gv, #mfam-lic"), toast: (document.querySelector("#toast, .toast, .mf-toast") || {}).textContent || "" };
+  /* 3.0.30 Aurora lives outside #app/body (on <html>): her card's state counts as a change too */
+  const au = document.getElementById("mau");
+  return { aur: au ? au.className + ":" + ((au.querySelector(".mau-t") || {}).textContent || "").slice(0, 200) : "", html: root.innerHTML.length + ":" + root.innerHTML.replace(/\d{1,2}:\d{2}( [AP]M)?/g, "").slice(0, 200000), calls: (window.__mf ? window.__mf.calls.length : 0), ls: ls.join("\n"), dlg: !!document.querySelector(".mf-dlg, .mf-back, .mf-yes, #mport, #mkb, .sheet:not([hidden]), .mdk-veil, .mdk-gv, #mfam-lic"), toast: (document.querySelector("#toast, .toast, .mf-toast") || {}).textContent || "" };
 };
 if (ONLY && !APPS[ONLY]) { console.log("FAIL unknown app " + ONLY + " (" + Object.keys(APPS).join(", ") + ")"); process.exit(1); }
 if (PAGES) for (const n of PAGES) if (!APPS[ONLY].some(x => x[0] === n)) { console.log("FAIL unknown page " + n + " in " + ONLY); process.exit(1); }
@@ -81,7 +83,7 @@ if (LIST) { for (const app of Object.keys(APPS)) if (!ONLY || app === ONLY) for 
         } catch (e) { o.errs.push("click: " + e.message); }
         await o.p.waitForTimeout(350);
         let after = null; try { after = await o.p.evaluate(SNAP); } catch (e) { after = { html: "navigated" }; }
-        const effect = !after || after.html !== before.html || after.calls !== before.calls || after.ls !== before.ls || after.dlg !== before.dlg || (after.toast && after.toast !== before.toast);
+        const effect = !after || after.html !== before.html || after.calls !== before.calls || after.ls !== before.ls || after.dlg !== before.dlg || after.aur !== before.aur || (after.toast && after.toast !== before.toast);
         if (o.errs.length) broken.push(name + " · " + btn.label + ": " + o.errs[0]);
         else if (!effect) dead.push(name + " · " + btn.label);
         await o.ctx.close();

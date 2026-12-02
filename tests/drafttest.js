@@ -48,7 +48,7 @@ function shellRun(script, env) {
   ok(!/-md |draft-simple/.test(r0.last) && !/NOTE draft model found/.test(r0.out) && /--spec-type ngram-simple /.test(r0.last), "Auto (the default): no draft model even with Qwen3.5-0.8B in the folder, only n-gram", r0.last.replace(MD, "~"));
   const r1 = shellRun(S.gpu);
   ok(/NOTE draft model found in .*: Qwen3\.5-0\.8B-Q4_K_M\.gguf/.test(r1.out) && r1.last.indexOf("-md " + d08) >= 0, "Draft model only: Qwen3.5-0.8B-Q4_K_M.gguf in the models folder is found for Qwen3.5-4B", r1.out.split("\n").filter((l) => /NOTE/.test(l)).join(" / "));
-  ok(!/1\.5B|2B|lora|mmproj|Llama/i.test(r1.last.replace(big, "")), "the smallest same-family file wins; 1.5B, 2B, adapters, mmproj and other families are never the draft", r1.last.replace(MD, "~"));
+  ok(!/1\.5B|2B|lora|mmproj|Llama/i.test(r1.last.replace(big, "").split(MD).join("~").replace(/--slot-save-path \S+/g, ""))   /* not the random temp folder's name (it once was draft-2Bj9bA) */, "the smallest same-family file wins; 1.5B, 2B, adapters, mmproj and other families are never the draft", r1.last.replace(MD, "~"));
   ok(/--spec-type draft-simple /.test(r1.last) && /--spec-draft-n-max 3 /.test(r1.last) && / -ngld 99 -td 4 /.test(r1.last) && /--spec-draft-p-min 0\.75/.test(r1.last), "GPU: the draft runs on the GPU too (-ngld 99), same threads (-td 4), drafts stop under 75% (--spec-draft-p-min 0.75), up to 3 tokens", r1.last.replace(MD, "~"));
   const r2 = shellRun(S.cpu);
   ok(/ -ngld 0 -td 4 -tbd 6 -Cd 0xf0 -ctkd q8_0 -ctvd q8_0 /.test(r2.last), "CPU only: -ngld 0 and the main model's threads, cores and KV type for the draft", r2.last.replace(MD, "~"));
