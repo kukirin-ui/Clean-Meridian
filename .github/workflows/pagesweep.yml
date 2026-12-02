@@ -1,11 +1,9 @@
 # 3.0.30 tests/pagesweep.js: every page of Gaming, Parallel, NullCloud and every Chat sheet, and every button on each, tapped
 # on a fresh copy of the page (it must do something and throw nothing). One page load per button makes it hours long, so it
-# does not run on every push (tests/run.sh says so): every Sunday and by hand, one job per page (node tests/pagesweep.js --list).
+# does not run on a push (tests/run.sh says so): by hand only, one job per page (node tests/pagesweep.js --list).
 name: pagesweep
 on:
-  workflow_dispatch:
-  schedule:
-    - cron: "17 2 * * 0"
+  workflow_dispatch:   # by hand only: 68 jobs cost Actions minutes
 permissions:
   contents: read
 jobs:

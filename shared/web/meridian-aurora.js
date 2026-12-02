@@ -293,6 +293,11 @@
       var opn = !!dr && !dk.classList.contains("shut");
       put(box, "right", (opn ? 12 : 26) + "px");
       put(box, "bottom", opn && !top0 ? Math.max(84, Math.round(innerHeight - dr.top + 10)) + "px" : "");
+      /* 3.0.30 over the open deck her card sits under the sheet: it is only as tall as the room down to the open dock (with
+         a wider font it was 22 px taller and covered the orb); her words scroll. Where you put her it keeps its height */
+      var dsh = top0 && !pos ? D.querySelector(".mdk-veil .mdk-sheet") : null, dsr = dsh && dsh.getBoundingClientRect();
+      var dlow = opn ? dr.top - 8 : innerHeight;
+      put(box.querySelector(".mau-card"), "maxHeight", dsr ? Math.max(64, Math.min(Math.round(innerHeight * 0.4), Math.floor(Math.max(dsr.top, dlow - dsr.bottom) - 28))) + "px" : "");
       return place();
     }
     var o = D.getElementById("mdk-orb"), on = o && o.offsetHeight;
@@ -311,7 +316,11 @@
     }
     /* in her own place over the sheet her card is only as tall as the room above (or below) it, so it fits there; her words
        scroll. Where you put her it keeps its height */
-    var sr = sh && !pos && sh.getBoundingClientRect(), room = sr ? Math.max(sr.top, innerHeight - sr.bottom) - 28 : 0;
+    /* 3.0.30: below the sheet the room ends at the orb when the orb is there (a wider font made her card 22 px taller and
+       it covered the orb); her words scroll in what is left */
+    var sr = sh && !pos && sh.getBoundingClientRect(), low = innerHeight;
+    if (sr && on) { var orr = o.getBoundingClientRect(); if (orr.top >= sr.bottom) low = Math.min(low, orr.top - 8); }
+    var room = sr ? Math.max(sr.top, low - sr.bottom) - 28 : 0;
     put(box.querySelector(".mau-card"), "maxHeight", sr ? Math.max(64, Math.min(Math.round(innerHeight * 0.4), Math.floor(room))) + "px" : "");
     place();
   }

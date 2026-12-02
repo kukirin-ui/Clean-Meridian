@@ -96,5 +96,5 @@ knowledge-tree finding (the "labs-tree" learner). Its localStorage copies are on
 ## Not yet in 3.0.30
 
 Built in 3.0.30: the model table and Core's routing of every model job (above), NullCloud on 8083 and without a model (Q&A
-cards Core checks), online models off, the start watch, every test of the repository in CI. Not built yet: the separate
+cards Core checks), online models off, the start watch, every test of the repository runnable in one command (`sh tests/run.sh`; in CI by hand). Not built yet: the separate
 Labs screen and the 11 planned language packs (docs/NEXT.md).

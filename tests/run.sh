@@ -32,8 +32,8 @@ for t in tests/*.js tests/*.py tests/*.cjs tests/*.sh; do
   case "$n" in bridges|chrome|chatseed|corepack|localsandbox|fakeports|harness|pwdiag|pulsefake|run) continue ;; esac
   [ -n "$ONLY" ] && [ "$ONLY" != "$n" ] && continue
   # pagesweep taps every button of every page on a fresh page each (68 shards, hours): its own workflow runs it
-  # (.github/workflows/pagesweep.yml, every week and by hand); here only when named
-  if [ -z "$ONLY" ] && [ "$n" = pagesweep ]; then echo "ELSEWHERE pagesweep (.github/workflows/pagesweep.yml, 68 shards)"; continue; fi
+  # (.github/workflows/pagesweep.yml, by hand); here only when named
+  if [ -z "$ONLY" ] && [ "$n" = pagesweep ]; then echo "ELSEWHERE pagesweep (by hand: .github/workflows/pagesweep.yml, or sh tests/run.sh pagesweep)"; continue; fi
   if [ -z "$ONLY" ] && [ -n "$LISTED" ] && grep -Eq "(^|[^A-Za-z0-9_.-])$n([^A-Za-z0-9_-]|$)" "$LISTED"; then continue; fi
   i=$((i+1)); [ -z "$ONLY" ] && [ $(( (i - 1) % OF + 1 )) -ne "$SHARD" ] && continue
   page=0; [ "$ext" = js ] && grep -q "require(['\"]playwright['\"]" "$t" && page=1

@@ -17,12 +17,12 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x && !c ? "
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const p = await ctx.newPage();
   const errs = []; p.on("pageerror", e => errs.push(String(e)));
-  await p.addInitScript({ path: path.join(__dirname, "bridges.js") }); await p.addInitScript(() => { try { localStorage.setItem("m-dock", "open"); } catch (e) { } });   /* 3.0.17: the orbs live in the drawer; this test taps them */ await withCorePack(p);
+  await p.addInitScript({ path: path.join(__dirname, "bridges.js") }); await p.addInitScript(() => { try { localStorage.setItem("m-dock", "open"); localStorage.setItem("m-prefs", JSON.stringify({ level: "low" })); } catch (e) { } });   /* 3.0.17: the orbs live in the drawer; this test taps them. Level Low: the background still runs (it is counted below) at 30 frames a second with fewer fibres, which a CI runner draws in software */ await withCorePack(p);
   await p.addInitScript(() => {   /* count frames asked for, and every call to Core's shared data */
     window.__raf = 0; const r = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = f => { window.__raf++; return r(f); };
     window.__calls = { list: 0, since: 0, get: 0 };
   });
-  await p.goto("file://" + path.join(ROOT, "out/assets/www/index.html")); await p.waitForTimeout(1800);
+  await p.goto("file://" + path.join(ROOT, "out/assets/www/index.html"), { waitUntil: "domcontentloaded", timeout: 60000 }); await p.waitForTimeout(2500);
   await p.evaluate(() => { const M = window.MeridianData; if (!M) return; ["list", "since", "get"].forEach(k => { const f = M[k]; if (typeof f === "function") M[k] = function () { __calls[k]++; return f.apply(this, arguments); }; }); });
   const tap = async () => { const box = await p.locator("#mdk-orb").boundingBox(); await p.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2); await p.waitForTimeout(300); };
   const deckOpen = () => p.evaluate(() => !!document.querySelector('.mdk-veil [aria-label="Command deck"]'));

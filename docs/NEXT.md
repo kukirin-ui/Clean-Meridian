@@ -78,6 +78,7 @@ Read first: `docs/ARCHITECTURE.md` (the owners, Core's read and write APIs, the 
 
 - 3.0.18 is the latest release. 3.0.20 (versionCode 150 in version.properties) and the 3.0.30 work are on `300-foundation`,
   not signed. The 3.0.30 work is a feature release: new version name, notes, website What's new and X post.
-- Every test of the repository runs in CI: the lab job's named tests plus job "suite" (`sh tests/run.sh`, four shards).
-  pagesweep runs weekly and by hand (`.github/workflows/pagesweep.yml`). `tests/auralis/run.sh` needs kotlinc and the Kokoro
+- A push runs the lab job's named tests. Every other test runs with `sh tests/run.sh` (locally), or in CI by hand: the build
+  workflow's job "suite" (four shards) and `.github/workflows/pagesweep.yml` start only from Actions > Run workflow, because
+  they cost Actions minutes. `tests/auralis/run.sh` needs kotlinc and the Kokoro
   voice and runs only on a developer machine.

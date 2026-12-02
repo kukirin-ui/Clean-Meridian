@@ -255,9 +255,11 @@ jobs:
         run: sh tests/termux/searchup.sh
 
   # 3.0.30 every other test of the repo (tests/run.sh), so nothing passes only on a developer box: each test file that the lab
-  # job does not already run by name, in four shards side by side. Page tests in the runner's Chrome (a missing Playwright
+  # job does not already run by name, in four shards side by side, when started by hand (sh tests/run.sh runs the same locally). Page tests in the runner's Chrome (a missing Playwright
   # fails, --strict); the Java checks that need android.jar get the SDK's; the Termux setup test with Termux's bash path.
   suite:
+    # by hand only (Actions > build > Run workflow): four shards cost Actions minutes, so a push runs the lab job's tests only
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
