@@ -110,7 +110,7 @@ const { launchOpts } = require("./chrome");
 const { withCorePack } = require("./corepack");
 const { chatSeed } = require("./chatseed");
 /* Core's shared data: one store the test carries from app to app (each page starts with what the earlier apps saved) */
-let CORE = {};
+let CORE = { aurora: { state: JSON.stringify({ met: 1 }) } };   /* Aurora already met, in Core (her first meeting is assistanttest's) */
 function coreMock(start) {
   const db = window.__coreDb = start || {};
   window.MeridianData = { available: () => "1", get: (n, k) => (db[n] || {})[k] || "", put: (n, k, v) => { (db[n] = db[n] || {})[k] = v; return "ok"; },

@@ -21,7 +21,8 @@ import org.json.JSONObject;
  *   REGISTERED  installed, but no check-in since it was installed or last updated
  *   STALE       checked in, but: on another release than Core (a partial update), built with another port topology than
  *               Core's, or not applying the helper switch the owner set (prm.suite). It must open once with the new code.
- *   DEGRADED    it stopped (a crash record) after its last check-in
+ *   DEGRADED    it stopped (a crash record) after its last check-in, or (3.0.30) part of its page did not start: a
+ *               script was not found or stopped with an error while the page was starting (check-in "miss")
  *   ACTIVE      synchronized and in front, checked in within ACTIVE_MS
  *   IDLE        synchronized, not in front (or its last check-in is older than ACTIVE_MS)
  * synced is true only for ACTIVE and IDLE. A check-in alone is never "healthy": that is why REGISTERED and STALE exist.
@@ -76,8 +77,32 @@ public final class Roster {
             return new Verdict(Status.STALE, "its helper is " + (c.optBoolean("helper") ? "on" : "off") + " but the owner set it " + (helperOn ? "on" : "off") + " (it has not seen prm.suite)", at);
         if (f.lastCrash > at)
             return new Verdict(Status.DEGRADED, "it stopped after its last check-in", at);
+        JSONArray miss = missing(c);
+        if (miss.length() > 0)
+            return new Verdict(Status.DEGRADED, (miss.length() == 1 ? "one part of its page did not start: " : miss.length() + " parts of its page did not start: ") + join(miss), at);
         boolean front = c.optBoolean("active", false) && now - at <= ACTIVE_MS;
         return new Verdict(front ? Status.ACTIVE : Status.IDLE, front ? "in front and synchronized" : "synchronized", at);
+    }
+
+    /**
+     * 3.0.30: the scripts the app's page could not load or that stopped while it was starting (check-in "miss", written by
+     * the start watch tools/assemble.py puts first in every page), as Core keeps them: at most 8 strings of 120 characters.
+     */
+    public static JSONArray missing(JSONObject checkin) {
+        JSONArray out = new JSONArray();
+        JSONArray in = checkin == null ? null : checkin.optJSONArray("miss");
+        if (in == null) return out;
+        for (int i = 0; i < in.length() && out.length() < 8; i++) {
+            Object v = in.opt(i);
+            if (v instanceof String && !((String) v).trim().isEmpty()) out.put(((String) v).length() > 120 ? ((String) v).substring(0, 120) : v);
+        }
+        return out;
+    }
+
+    private static String join(JSONArray a) {
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < a.length(); i++) { if (i > 0) b.append("; "); b.append(a.optString(i)); }
+        return b.toString();
     }
 
     private static String name(Facts f) { return f.versionName == null || f.versionName.isEmpty() ? "?" : f.versionName; }

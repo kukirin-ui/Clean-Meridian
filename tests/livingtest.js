@@ -10,7 +10,7 @@
    - Core's page: the picture lives inside the page while it is open and stops when it closes; the 3D menu is unchanged
    node tests/livingtest.js */
 const path = require("path"), fs = require("fs");
-const { chromium } = require("playwright");
+const { chromium } = require("playwright"), { launchOpts } = require("./chrome");
 const ROOT = path.resolve(__dirname, "..");
 let fails = 0;
 const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x !== undefined && x !== "" ? "  | " + x : "")); if (!c) fails++; };
@@ -51,7 +51,7 @@ async function open(b, app, prefs) {
 }
 
 (async () => {
-  const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+  const b = await chromium.launch(launchOpts({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] }));
   const ALL = [0, 0, 1, 1], TOP = [0, 0, 1, .3], ROOM = [0, 0, 1, .07];
 
   /* every app, Motion On, High */
@@ -78,7 +78,9 @@ async function open(b, app, prefs) {
 
   /* Motion Off */
   const off = await open(b, "chat", { motion: "reduce" });
-  const so = await off.p.evaluate(() => { __draw.lines = __draw.points = 0; MfxGL.redraw(); return { lines: __draw.lines, points: __draw.points, asked: __rafQ.length }; });
+  /* the page's one-time "after the first frame" waits (the Deck's and Aurora's start, 3.0.12) are not animation: let them
+     run, then nothing may ask for another frame (an animation loop asks again every frame) */
+  const so = await off.p.evaluate(() => { __steps(0, 200); __draw.lines = __draw.points = 0; MfxGL.redraw(); __steps(220, 600); return { lines: __draw.lines, points: __draw.points, asked: __rafQ.length }; });
   ok(so.lines === 0 && so.points === 0 && so.asked === 0, "Motion Off: the plain picture, centred and still (no effects, no frames)", JSON.stringify(so));
   await off.ctx.close();
 

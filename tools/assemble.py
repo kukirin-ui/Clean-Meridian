@@ -151,6 +151,67 @@ def csp(html):
 
 PINNED = os.path.join(tempfile.gettempdir(), "meridian-pinned-%d" % os.getpid())
 
+# 3.0.30 no script is silently off. A page carries a script either because its index.html loads it with <script src>, or
+# because another file loads it later (LAZY, checked: the loader must name it), or because it is kept on purpose and not
+# loaded (KEPT, with the reason). Any other shipped script, or a <script src> whose file is not there, stops the build:
+# that is how meridian-struct.js sat in Parallel for weeks without being loaded.
+LAZY = {
+    "skill-trees.js": "meridian-router.js",       # the skill tree page loads it when it opens
+    "skill-cards.js": "meridian-router.js",       # Parallel's skill cards, loaded on demand
+    "meridian-licenses.js": "index.html",         # the licences sheet loads it when it opens
+}
+KEPT = {
+    ("parallel", "cluster-switch.js"): "Parallel keeps a copy of Chat's cluster sheet (tests/clustertest.js keeps them equal); only Chat loads it",
+}
+SCRIPT_SRC = re.compile(r'<script[^>]*\bsrc="([^"]+)"')
+
+
+def check_scripts(app, out, html):
+    """the build check above; returns the problems (empty: every script is accounted for)"""
+    loaded = [s for s in SCRIPT_SRC.findall(html) if not re.match(r"^[a-z]+:", s)]
+    bad = ["index.html loads %s, which is not in the app" % s for s in loaded if not os.path.isfile(os.path.join(out, s))]
+    for name in sorted(f for f in os.listdir(out) if f.endswith(".js")):
+        if name in loaded or (app, name) in KEPT:
+            continue
+        loader = LAZY.get(name)
+        if loader:
+            path = os.path.join(out, loader)
+            text = html if loader == "index.html" else open(path, encoding="utf-8", errors="replace").read() if os.path.isfile(path) else ""
+            if name in text:
+                continue
+            bad.append("%s is declared as loaded by %s, which does not name it" % (name, loader))
+            continue
+        bad.append("%s ships but nothing loads it (add it to index.html, or to LAZY/KEPT in tools/assemble.py with the reason)" % name)
+    return bad
+
+
+# 3.0.30 the start watch: the first script of every page before its script files. It writes down every script that could not be loaded (not found)
+# or stopped with an error while the page was starting (window.MeridianStart.failed); meridian-mind.js sends that list to
+# Core in the check-in ("miss") and Core's roster shows the app DEGRADED with the files named. A script that fails later,
+# after the page has started, is not counted: that is a bug in one action, not a missing part.
+START_WATCH = r"""/* meridian start watch (tools/assemble.py; written as meridian-start.js, loaded before every other script file) */(function(){var W=window,f=[],up=false,seen={};
+function nm(u){u=String(u||"");var b=String(location.href).replace(/[#?].*$/,"").replace(/[^/]*$/,"");return u.indexOf(b)===0?u.slice(b.length):u.replace(/^.*\//,"");}
+function add(file,why){file=nm(file);if(!file||seen[file])return;seen[file]=1;f.push(file+": "+why);try{console.error("Meridian: "+file+" "+why);}catch(e){}}
+W.addEventListener("error",function(e){var t=e&&e.target;if(t&&t.tagName==="SCRIPT"&&t.src){add(t.src,"not found");return;}
+var cs=document.currentScript,file=e&&(e.filename||(cs&&cs.src));if(!up&&file)add(file,"stopped while starting: "+String(e.message||"error").slice(0,80));},true);
+W.addEventListener("load",function(){up=true;});
+W.MeridianStart={failed:f,started:function(){return up;}};})();
+"""
+
+
+def watch(html, out):
+    """write meridian-start.js and load it right before the first <script src> (so before every other script file; an inline
+    block that must be first, port.js in the four apps, stays first; a page whose policy allows no inline script, Core's hub,
+    still runs it), or at the end of <head> when the page loads no script file"""
+    open(os.path.join(out, "meridian-start.js"), "w", encoding="utf-8").write(START_WATCH)
+    tag = '<script src="meridian-start.js"></script>'
+    if tag in html:
+        return html
+    m = re.search(r"<script[^>]*\bsrc=", html)
+    if m:
+        return html[:m.start()] + tag + "\n" + html[m.start():]
+    return html.replace("</head>", tag + "\n</head>", 1)
+
 
 def main():
     licences = licences_js()
@@ -174,7 +235,12 @@ def main():
         page = os.path.join(out, "index.html")
         html = open(page, encoding="utf-8").read()
         inc = lambda m: open(resolve(app, m.group(1), lock), encoding="utf-8").read().strip()
-        open(page, "w", encoding="utf-8").write(csp(INCLUDE.sub(inc, html)))
+        html = INCLUDE.sub(inc, html)
+        html = watch(html, out)
+        bad = check_scripts(app, out, html)
+        if bad:
+            sys.exit("assemble: %s:\n  " % app + "\n  ".join(bad))
+        open(page, "w", encoding="utf-8").write(csp(html))
         print("assembled out/assets/%s (%s)" % (folder, app))
 
 

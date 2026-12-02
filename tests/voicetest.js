@@ -28,6 +28,7 @@ function core() {
 
   /* without Core there is no voice to offer: no microphone, no Voice section */
   let p = await b.newPage();
+  await p.addInitScript(() => { try { localStorage.setItem("m-prefs", JSON.stringify({ motion: "off", level: "low", showcase: "off" })); } catch (e) { } });   /* as below: no software-drawn wallpaper */
   await p.addInitScript({ path: path.join(__dirname, "bridges.js") });
   await p.goto("file://" + path.join(ROOT, "out/assets/www/index.html")); await p.waitForTimeout(1200);
   await p.evaluate(() => MeridianDeck.open()); await p.waitForTimeout(150);

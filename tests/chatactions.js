@@ -7,7 +7,7 @@
      that ends the press reach the button the menu drew; the chat is not opened
    node tests/chatactions.js */
 const path = require("path");
-const { chromium } = require("playwright");
+const { chromium } = require("playwright"), { launchOpts } = require("./chrome");
 const { chatSeed } = require("./chatseed");
 let fails = 0;
 const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x !== undefined && x !== "" ? "  | " + x : "")); if (!c) fails++; };
@@ -21,7 +21,7 @@ const CHATS = [
 ];
 
 (async () => {
-  const b = await chromium.launch();
+  const b = await chromium.launch(launchOpts());
   const p = await b.newPage({ viewport: { width: 340, height: 740 }, reducedMotion: "reduce", hasTouch: false });
   const errs = [];
   p.on("pageerror", e => errs.push("pageerror: " + e.message));

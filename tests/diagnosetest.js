@@ -5,11 +5,11 @@
    history keeps and replays it; a busy or silent Termux records nothing.
    Then: the run sheet, the code check, the Console's code handling, the 340 px report checks (old stored reports), Plan.
    node tests/diagnosetest.js */
-const path = require("path"), { chromium } = require("playwright");
+const path = require("path"), { chromium } = require("playwright"), { launchOpts } = require("./chrome");
 const ROOT = path.resolve(__dirname, ".."); let fails = 0;
 const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " + x : "")); if (!c) fails++; };
 (async () => {
-  const b = await chromium.launch(); const errs = [];
+  const b = await chromium.launch(launchOpts()); const errs = [];
   const ctx = await b.newContext({ viewport: { width: 380, height: 780 }, reducedMotion: "reduce" }); const p = await ctx.newPage();
   p.on("pageerror", e => errs.push(e.message));
   await p.addInitScript({ path: path.join(__dirname, "bridges.js") });

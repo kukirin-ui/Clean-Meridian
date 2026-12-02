@@ -56,7 +56,7 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x && !c ? "
   ok(c1.list - c0j.list === 0, "no full job lists while nothing changes", "list calls in 9 s: " + (c1.list - c0j.list) + ", since: " + (c1.since - c0j.since));
   /* 3.0.10: her name heard (Core writes auralis/wake): "Aurora is listening…" on the screen, and it stays its 5 s */
   const r = await ctx.newPage(); r.on("pageerror", e => errs.push(String(e)));
-  await r.addInitScript({ path: path.join(__dirname, "bridges.js") }); await r.addInitScript(() => { try { localStorage.setItem("m-dock", "open"); } catch (e) { } });   /* 3.0.17: the orbs live in the drawer; this test taps them */
+  await r.addInitScript({ path: path.join(__dirname, "bridges.js") }); await r.addInitScript(() => { try { localStorage.setItem("m-dock", "open"); localStorage.setItem("m-prefs", JSON.stringify({ motion: "off" })); } catch (e) { } });   /* this page tests words, not the moving background (in software GL it takes the whole page thread) */   /* 3.0.17: the orbs live in the drawer; this test taps them */
   await r.addInitScript(() => { const st = { "auralis/state": JSON.stringify({ on: true }) }; window.MeridianData = { available: () => "1", get: (n, k) => st[n + "/" + k] || "", put: (n, k, v) => { st[n + "/" + k] = v; return "ok"; }, list: () => "{}", since: () => "" }; });
   await r.goto("file://" + path.join(ROOT, "out/assets/www/index.html")); await r.waitForTimeout(1500);
   await r.evaluate(() => { MeridianData.put("auralis", "wake", String(Date.now() - 60000)); }); await r.waitForTimeout(700);

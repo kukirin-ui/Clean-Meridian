@@ -99,4 +99,26 @@ public class RosterTest {
         assertEquals(0, Roster.modules(null).length());
         assertEquals(0, Roster.modules(new org.json.JSONObject()).length());
     }
+
+    /* 3.0.30: part of the page did not start (the start watch's list in the check-in) */
+    @Test public void aPartThatDidNotStartIsDegradedAndNamed() throws Exception {
+        Roster.Facts f = installed(135, NOW - 60_000); f.checkin = checkin(NOW - 1000, TOPO, true, true);
+        f.checkin.put("miss", new org.json.JSONArray().put("meridian-struct.js: not found"));
+        Roster.Verdict v = Roster.judge(f, 135, TOPO, true, NOW);
+        assertEquals(Roster.Status.DEGRADED, v.status);
+        assertTrue(v.why, v.why.contains("meridian-struct.js: not found"));
+        assertFalse(v.synced());
+    }
+
+    @Test public void anEmptyListIsHealthyAndTheListIsBounded() throws Exception {
+        Roster.Facts f = installed(135, NOW - 60_000); f.checkin = checkin(NOW - 1000, TOPO, true, true);
+        f.checkin.put("miss", new org.json.JSONArray());
+        assertEquals(Roster.Status.ACTIVE, Roster.judge(f, 135, TOPO, true, NOW).status);
+        org.json.JSONArray many = new org.json.JSONArray();
+        for (int i = 0; i < 20; i++) many.put(i == 3 ? (Object) 7 : "x" + i + ".js: stopped while starting: " + new String(new char[200]).replace('\0', 'e'));
+        org.json.JSONArray kept = Roster.missing(new JSONObject().put("miss", many));
+        assertEquals(8, kept.length());
+        for (int i = 0; i < kept.length(); i++) assertTrue(kept.get(i) instanceof String && kept.getString(i).length() <= 120);
+        assertEquals(0, Roster.missing(null).length());
+    }
 }

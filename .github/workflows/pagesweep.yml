@@ -1,0 +1,52 @@
+# 3.0.30 tests/pagesweep.js: every page of Gaming, Parallel, NullCloud and every Chat sheet, and every button on each, tapped
+# on a fresh copy of the page (it must do something and throw nothing). One page load per button makes it hours long, so it
+# does not run on every push (tests/run.sh says so): every Sunday and by hand, one job per page (node tests/pagesweep.js --list).
+name: pagesweep
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 2 * * 0"
+permissions:
+  contents: read
+jobs:
+  list:
+    runs-on: ubuntu-24.04
+    outputs:
+      shards: ${{ steps.l.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" playwright@1.65.1
+      - id: l
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: echo "shards=$(node tests/pagesweep.js --list | python3 -c 'import json,sys; print(json.dumps([l.split() for l in sys.stdin if l.strip()]))')" >> "$GITHUB_OUTPUT"
+  sweep:
+    needs: list
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        shard: ${{ fromJSON(needs.list.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Assemble the pages
+        run: python3 tools/assemble.py
+      - name: Playwright
+        run: |
+          npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" playwright@1.65.1
+          if [ ! -x /usr/bin/google-chrome ]; then (cd "$RUNNER_TEMP/pw" && npx playwright install --with-deps chromium); fi
+      - name: ${{ matrix.shard[0] }} ${{ matrix.shard[1] }}
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: |
+          if [ -x /usr/bin/google-chrome ]; then export CHROME_PATH=/usr/bin/google-chrome; fi
+          timeout 1500 node tests/pagesweep.js "${{ matrix.shard[0] }}" "${{ matrix.shard[1] }}"

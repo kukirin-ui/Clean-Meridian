@@ -32,6 +32,8 @@ function fakes() {
   await p.evaluate(() => { if (window.MeridianMind) MeridianMind.episodes = function () { return { ok: true, rows: __eps }; }; });
 
   ok(await p.evaluate(() => !!document.getElementById("mdk-orb") && !!window.MeridianDeck), "the orb is on the page");
+  /* the Deck asks Core after the first frame and an idle moment (3.0.12, up to 2 s): wait for the ring, up to 5 s */
+  await p.waitForFunction(() => { const o = document.getElementById("mdk-orb"); return o && o.classList.contains("busy"); }, null, { timeout: 5000 }).catch(() => { });
   ok(await p.evaluate(() => document.getElementById("mdk-orb").classList.contains("busy") && !/^[1-9]$/.test(document.querySelector("#mdk-orb b").textContent)), "the orb turns its ring while a job runs in the family, with no count (a number is only for what waits for you)");
 
   /* the Command deck */

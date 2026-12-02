@@ -176,6 +176,13 @@ public final class Maintenance {
             if (a != null && "STALE".equals(a.optString("status")))
                 out.add(new Finding("roster:" + app, 1, name(app) + " is out of step with Core.", a.optString("why") + ".", null, false,
                     "Open " + name(app) + " once (update the family together if it is on another release)"));
+            /* 3.0.30: part of the app's page did not start (a script not found, or stopped with an error while starting).
+               The app works without that part, but that feature is off, so it is said here and not left silent. */
+            JSONArray miss = a == null ? null : a.optJSONArray("miss");
+            if (miss != null && miss.length() > 0 && "DEGRADED".equals(a.optString("status")))
+                out.add(new Finding("roster-miss:" + app, 1, name(app) + ": " + (miss.length() == 1 ? "one part" : miss.length() + " parts") + " of the app did not start.",
+                    a.optString("why") + ". The rest of " + name(app) + " works; what those parts do is off until they start.", null, false,
+                    "Update " + name(app) + " to a complete build of this release (its Flight recorder has the error)"));
         }
         return out;
     }
@@ -226,7 +233,8 @@ public final class Maintenance {
                 Boolean h = helpers == null || !helpers.has(app) ? null : helpers.optBoolean(app, true);
                 Roster.Verdict v = Roster.judge(f, coreCode, com.meridian.core.data.PortRules.topo(), h, now);
                 apps.put(app, new JSONObject().put("status", v.status.name()).put("synced", v.synced()).put("why", Mind.clip(v.why, 290))
-                    .put("seen", v.seen).put("version", Mind.clip(f.versionName, 24)).put("mods", Roster.modules(f.checkin)));
+                    .put("seen", v.seen).put("version", Mind.clip(f.versionName, 24)).put("mods", Roster.modules(f.checkin))
+                    .put("miss", Roster.missing(f.checkin)));
                 String was = sp.getString("roster:" + app, "");
                 if (!was.equals(v.status.name())) {
                     sp.edit().putString("roster:" + app, v.status.name()).apply();

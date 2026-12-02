@@ -2,11 +2,11 @@
    no 8-step cap; the plan runs on the Plan page with a state per step; a failed step gets the Console's fix and runs again;
    installs only add what is missing; the Console runs every line as typed (help comes after exit 127 or with "?").
    node tests/plantest.js */
-const fs = require("fs"), path = require("path"), { chromium } = require("playwright");
+const fs = require("fs"), path = require("path"), { chromium } = require("playwright"), { launchOpts } = require("./chrome");
 const ROOT = path.resolve(__dirname, ".."); let fails = 0;
 const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " + x : "")); if (!c) fails++; };
 (async () => {
-  const b = await chromium.launch(); const errs = [];
+  const b = await chromium.launch(launchOpts()); const errs = [];
   const ctx = await b.newContext({ viewport: { width: 340, height: 740 }, reducedMotion: "reduce" }); const p = await ctx.newPage();
   p.on("pageerror", e => errs.push(e.message));
   await p.addInitScript({ path: path.join(__dirname, "bridges.js") });

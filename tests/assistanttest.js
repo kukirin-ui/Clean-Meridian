@@ -40,7 +40,8 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x && !c ? "
   const text = p => p.evaluate(() => { const t = document.querySelector("#mau .mau-t"); return t ? t.textContent : ""; });
   const type = async (p, s) => { await p.fill("#mau .mau-in input", s); await p.press("#mau .mau-in input", "Enter"); await p.waitForTimeout(200); };
 
-  let p = await open(true); await p.waitForTimeout(2600);
+  /* she starts after the first frame and an idle moment, then waits 2.5 s with Core (3.0.12): up to 8 s for her first word */
+  let p = await open(true); await p.waitForFunction(() => { const t = document.querySelector("#mau .mau-t"); return t && /What should I call you/.test(t.textContent); }, null, { timeout: 8000 }).catch(() => { });
   ok(/I'm Aurora/.test(await text(p)) && /What should I call you\?/.test(await text(p)), "the first meeting: she introduces herself and asks your name", await text(p));
   await type(p, "my name is Alen");
   ok(store["auralis/name"] === "Alen", "your name is kept in Core (the same name her voice uses)", store["auralis/name"]);

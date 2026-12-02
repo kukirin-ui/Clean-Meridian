@@ -33,7 +33,7 @@ const NATIVE = launches => {
     const p = await ctx.newPage(); const errs = [];
     p.on("pageerror", e => errs.push(e.message)); p.on("console", m => { if (m.type() === "error") errs.push(m.text().slice(0, 160)); });
     await p.addInitScript(NATIVE, launches);
-    await p.addInitScript(() => { try { localStorage.setItem("m-prefs", JSON.stringify({ motion: "reduce" })); } catch (e) {} });   /* Motion off: the dive ends at once */
+    await p.addInitScript(() => { try { localStorage.setItem("m-prefs", JSON.stringify({ motion: "reduce" })); localStorage.setItem("meridian-aurora", JSON.stringify({ met: 1 }));   /* Aurora already met: her first meeting is assistanttest's, not this page's */ } catch (e) {} });   /* Motion off: the dive ends at once */
     await p.goto(URL0); await p.waitForTimeout(1500);
     return { p, ctx, errs };
   };

@@ -6,7 +6,7 @@
    node tests/brandtest.js */
 const fs = require("fs");
 const path = require("path");
-const { chromium } = require("playwright");
+const { chromium } = require("playwright"), { launchOpts } = require("./chrome");
 const ROOT = path.resolve(__dirname, "..");
 const A = path.join(ROOT, "out/assets");
 let fails = 0;
@@ -20,7 +20,7 @@ const ABOUT = {
 };
 
 (async () => {
-  const b = await chromium.launch();
+  const b = await chromium.launch(launchOpts());
   for (const app of Object.keys(ABOUT)) {
     for (const theme of ["oled", "light"]) {
       const ctx = await b.newContext({ viewport: { width: 340, height: 740 }, reducedMotion: "reduce" });

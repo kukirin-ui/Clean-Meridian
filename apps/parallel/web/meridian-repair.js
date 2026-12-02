@@ -1175,6 +1175,10 @@
     API.seatContext = seatContext;
     API.applyOchiai = applyOchiai;
     API.regressionOk = regressionOk;
+  } else if (W.MeridianStart && Array.isArray(W.MeridianStart.failed) && W.document) {
+    /* 3.0.30: in the app the structural layer must be there (index.html loads meridian-struct.js first); without it the
+       ranking, mined templates and Ochiai are off, so it is said (Core's roster) instead of being skipped quietly */
+    W.MeridianStart.failed.push("meridian-struct.js: not loaded before meridian-repair.js (ranking and mined fixes are off)");
   }
   W.MeridianRepair = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;

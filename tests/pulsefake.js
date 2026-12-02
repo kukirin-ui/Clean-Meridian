@@ -14,5 +14,5 @@
   var D={available:function(){return "1"},get:function(n,k){return ns(n)[k]||""},put:function(n,k,v){ns(n)[k]=v;return "ok"},del:function(n,k){delete ns(n)[k];return "ok"},list:function(n){return JSON.stringify(ns(n))},watch:function(){return "ok"},
     mirrorIndex:function(){return JSON.stringify({version:1,sections:{arms:1}})},mirrorSection:function(n){return n==="arms"?JSON.stringify(arms):""}};
   window.MeridianData=D;
-  window.MeridianTelemetry={latest:function(){return {at:now,zones:[{n:"cpu",t:41.5},{n:"gpu",t:38}],memTotal:12e9,memAvail:2.1e9,battery:64}},want:function(){},on:function(){}};
+  window.MeridianTelemetry={latest:function(){return {at:now,zones:[{n:"cpu",type:0,t:41.5},{n:"gpu",type:1,t:38}],memTotal:12e9,memAvail:2.1e9,battery:64}},want:function(){},on:function(){}};
 })();

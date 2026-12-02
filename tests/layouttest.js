@@ -1,6 +1,6 @@
 /* 2.5.0 J: nothing touches a frame, rows of buttons are centred or fill the row, no dead "Open Core", no MIT or source-code claims.
    Every page of Chat, Gaming, Parallel and NullCloud at 340 x 740.   node tests/layouttest.js */
-const fs = require("fs"), path = require("path"), { chromium } = require("playwright");
+const fs = require("fs"), path = require("path"), { chromium } = require("playwright"), { launchOpts } = require("./chrome");
 const ROOT = path.resolve(__dirname, ".."); let fails = 0;
 const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " + x : "")); if (!c) fails++; };
 const PAGES = { www_gaming: ["Dash", "Hardware", "System", "Battery", "Security", "Tools"], www_parallel: ["Home", "Diagnose", "Plan", "Console", "Files", "APIs", "Tools"], www_nullcloud: ["Home", "Read", "Library", "Model", "Settings"], www: [""] };
@@ -27,7 +27,7 @@ const CHECK = () => {
   return out;
 };
 (async () => {
-  const b = await chromium.launch(); const errs = [];
+  const b = await chromium.launch(launchOpts()); const errs = [];
   for (const app in PAGES) for (const nav of PAGES[app]) {
     const ctx = await b.newContext({ viewport: { width: 340, height: 740 }, reducedMotion: "reduce" }); const p = await ctx.newPage();
     p.on("pageerror", e => errs.push(app + " " + nav + ": " + e.message));

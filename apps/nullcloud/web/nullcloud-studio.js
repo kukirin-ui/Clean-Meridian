@@ -621,10 +621,36 @@
     rerender();
   };
   function gb(n) { return n >= 1073741824 ? (n / 1073741824).toFixed(1) + " GB" : n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.round(n / 1024) + " KB"; }
+  /* 3.0.30 the Studio talks a little, without a model: one sentence in the box ("learn about solar panels", "napiši blog o
+     Termuxu", "scrape https://… 2 levels", a bare link) is understood by its words and goes to the function it names; the
+     Studio says in one line what it is doing. No model is asked for this. */
+  var SAY = {
+    write: /\b(write|draft|blog|book|article|essay|story|report|napi[sš]i|pi[sš]i|blog|knjig\w*|[čc]lanak|esej|pri[čc]u|izvje[sš]taj)\b/i,
+    scrape: /\b(scrape|crawl|mirror|collect|grab|download (?:the )?site|pokupi|skini|scrap\w*|pro[čc]e[sš]lj\w*)\b/i,
+    read: /\b(read|summari[sz]e|summary|explain this|pro[čc]itaj|sa[žz]mi|sa[žz]etak)\b/i,
+    learn: /\b(learn|research|find out|teach me|study|look up|nau[čc]i|istra[žz]i|saznaj|prou[čc]i)\b/i
+  };
+  function understand(text) {
+    var t = String(text || "").trim(), url = (t.match(/https?:\/\/\S+/) || [""])[0].replace(/[).,]+$/, "");
+    var kind = SAY.write.test(t) ? "write" : SAY.scrape.test(t) ? "scrape" : SAY.read.test(t) ? "read" : SAY.learn.test(t) ? "learn" : url ? "read" : "learn";
+    var depth = (t.match(/\b(\d{1,2})\s*(?:levels?|deep|razin\w*|nivo\w*)\b/i) || [])[1];
+    var style = /\bblog\b/i.test(t) ? "blog" : /\b(book|knjig\w*)\b/i.test(t) ? "book" : /\b(article|[čc]lanak)\b/i.test(t) ? "article" : "report";
+    var topic = t.replace(url, " ").replace(new RegExp(SAY[kind].source, "gi"), " ")
+      .replace(/\b(please|can you|could you|i want to|let'?s|me|a|an|the|about|on|of|for|molim|mo[žz]e[sš]?|o|u|na|za|mi)\b/gi, " ")
+      .replace(/\b\d{1,2}\s*(levels?|deep|razin\w*|nivo\w*)\b/gi, " ").replace(/[?!.,:;]+/g, " ").replace(/\s+/g, " ").trim();
+    return { kind: kind, topic: topic, url: url, depth: depth ? Number(depth) : 0, style: style };
+  }
+  function sayLine(u) {
+    return u.kind === "write" ? "Writing a " + u.style + " about " + (u.topic || "your topic") + " from the sources (this part needs a model)."
+      : u.kind === "scrape" ? "Scraping " + (u.url || "the link") + (u.depth ? ", " + u.depth + " levels deep" : "") + " (no model needed)."
+      : u.kind === "read" ? "Reading " + (u.url || "it") + " in the reader."
+      : "Learning about " + (u.topic || "it") + ": searching, reading and keeping cards (no model needed).";
+  }
   function homeCard() {
     var h = '<section class="nmhero ncstudio"><p class="nmkick">NullCloud Studio</p><h2>What should we write, learn or scrape today?</h2>'
       + '<div class="ncsq"><input id="studioq" placeholder="A topic or a link" autocomplete="off"></div>'
-      + '<div class="nmgrid ncsgo"><button type="button" class="nmtile" data-studio="learn"><em>Learn</em></button><button type="button" class="nmtile" data-studio="write"><em>Write</em></button><button type="button" class="nmtile" data-studio="scrape"><em>Scrape</em></button></div>';
+      + '<div class="nmgrid ncsgo"><button type="button" class="nmtile" data-studio="say"><em>Go</em></button><button type="button" class="nmtile" data-studio="learn"><em>Learn</em></button><button type="button" class="nmtile" data-studio="write"><em>Write</em></button><button type="button" class="nmtile" data-studio="scrape"><em>Scrape</em></button></div>'
+      + '<p class="muted">Say it in a sentence and tap Go, e.g. "learn about solar panels", "write a blog about Termux", "scrape https://… 2 levels".</p>';
     var sg = suggestions();
     if (sg.length) h += '<div class="list">' + sg.map(function (s, i) { return '<button class="row" type="button" data-studio-sg="' + i + '"><span><b>' + E(s.label) + '</b><br><span class="muted">' + E(s.kind) + '</span></span><span class="pill">Go</span></button>'; }).join("") + '</div>';
     return h + (S.mode === "OFF" ? '<p class="muted">The Studio is OFF: it makes no network requests. Settings › Studio.</p>' : "") + '</section>';
@@ -632,7 +658,7 @@
   function view() {
     var h = '<div class="stack ncstudio">';
     h += '<article class="plate"><p class="sec">Studio</p><input id="studioq" placeholder="A topic or a link" autocomplete="off" value="' + E(view.q || "") + '">'
-      + '<div class="btnrow"><button class="btn" type="button" data-studio="learn"' + (run.on ? " disabled" : "") + '>Learn</button><button class="btn" type="button" data-studio="write"' + (run.on ? " disabled" : "") + '>Write</button><button class="btn" type="button" data-studio="scrape"' + (run.on ? " disabled" : "") + '>Scrape</button></div>'
+      + '<div class="btnrow"><button class="btn" type="button" data-studio="say"' + (run.on ? " disabled" : "") + '>Go</button><button class="btn" type="button" data-studio="learn"' + (run.on ? " disabled" : "") + '>Learn</button><button class="btn" type="button" data-studio="write"' + (run.on ? " disabled" : "") + '>Write</button><button class="btn" type="button" data-studio="scrape"' + (run.on ? " disabled" : "") + '>Scrape</button></div>'
       + '<div class="btnrow"><label class="f">Audience <input id="studioaud" value="' + E(view.aud || "") + '" placeholder="Anyone"></label><label class="f">Length (pages) <input id="studiolen" type="number" min="0" step="0.5" value="' + E(view.len || "") + '" placeholder="As the sources allow"></label></div>'
       + '<div class="btnrow"><label class="f">Scrape depth <input id="studiodepth" type="number" min="0" value="' + E(view.depth || 0) + '"></label><label class="f">Write as <select id="studiostyle"><option value="report">Research report</option><option value="blog"' + (view.style === "blog" ? " selected" : "") + '>Blog post</option></select></label></div>'
       + (run.on ? '<button class="ghost" type="button" data-studio="stop">Stop</button>' : "")
@@ -688,6 +714,16 @@
       return;
     }
     switch (b.getAttribute("data-studio")) {
+      case "say": {
+        if (!q) { if (typeof W.toast === "function") W.toast("Say what to learn, write, scrape or read"); break; }
+        var u = understand(q); if (typeof W.toast === "function") W.toast(sayLine(u));
+        if (u.kind === "read") { if (typeof W.go === "function") W.go("read"); setTimeout(function () { var src = document.getElementById("src"); if (src) src.value = u.url || q; if (typeof W.runAction === "function") W.runAction("summary"); }, 80); break; }
+        open(); note(sayLine(u));
+        if (u.kind === "write") { view.style = u.style; plan(u.topic || q, u.style).then(msg); }
+        else if (u.kind === "scrape") { view.depth = u.depth; scrape(u.url, u.depth).then(msg); }
+        else learn(u.topic || q).then(msg);
+        break;
+      }
       case "learn": open(); learn(q).then(msg); break;
       case "scrape": open(); scrape(/^https?:\/\//.test(q) ? q : "", view.depth).then(msg); break;
       case "write": open(); plan(q, view.style || "report").then(msg); break;
@@ -708,6 +744,12 @@
     }
   });
 
+  /* Enter in the box = Go (3.0.30) */
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key !== "Enter" || !ev.target || ev.target.id !== "studioq") return;
+    var go = document.querySelector('[data-studio="say"]'); if (go) { ev.preventDefault(); go.click(); }
+  });
+
   /* 3.0.00: the Morning Radar (NcRadar, NullCloud's own job): scheduled once when NullCloud opens, once a day in the
      morning; its items go to Core (radar.item) and every app's Deck ranks them (meridian-pulse.js) */
   try { if (W.MeridianStudio && MeridianStudio.radar) MeridianStudio.radar("schedule"); } catch (e) { }
@@ -717,7 +759,7 @@
     view: view, homeCard: homeCard, settingsHtml: settingsHtml,
     /* the reader's fetch (Read is not the Studio: OFF does not apply); null when this build has no Studio fetcher */
     fetch: function (url) { return W.MeridianStudio && MeridianStudio.get ? get(url, null, true) : null; },
-    learn: learn, scrape: scrape, plan: plan, write: write, search: search, chain: chain,
+    learn: learn, scrape: scrape, plan: plan, write: write, search: search, chain: chain, understand: understand, sayLine: sayLine,
     extract: extract, facts: facts, check: check, robots: { parse: parseRobots, allowed: allowed },
     state: function () { return { mode: S.mode, running: run.on, log: run.log.slice(), topics: S.topics.slice(), research: S.research.slice(), arms: JSON.parse(JSON.stringify(S.arms)), draft: draft }; },
     setMode: setMode, scrub: scrub,

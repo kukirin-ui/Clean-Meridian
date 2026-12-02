@@ -254,6 +254,57 @@ jobs:
       - name: Search by meaning's start (sh tests/termux/searchup.sh)
         run: sh tests/termux/searchup.sh
 
+  # 3.0.30 every other test of the repo (tests/run.sh), so nothing passes only on a developer box: each test file that the lab
+  # job does not already run by name, in four shards side by side. Page tests in the runner's Chrome (a missing Playwright
+  # fails, --strict); the Java checks that need android.jar get the SDK's; the Termux setup test with Termux's bash path.
+  suite:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Pins of shared web code
+        run: python3 tools/pins.py check
+      - name: android.jar (compile classpath of the Java checks)
+        run: |
+          for i in 1 2 3; do ( yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-35" > /dev/null ) && break; [ "$i" = 3 ] && exit 1; sleep 30; done
+          echo "ANDROID_JAR=$ANDROID_HOME/platforms/android-35/android.jar" >> "$GITHUB_ENV"
+      - name: Playwright, acorn and jsonschema
+        run: |
+          npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" playwright@1.65.1 acorn@8.15.0 acorn-walk@8.3.4
+          if [ ! -x /usr/bin/google-chrome ]; then (cd "$RUNNER_TEMP/pw" && npx playwright install --with-deps chromium); fi
+          python3 -m pip install --user --break-system-packages "jsonschema==4.26.0" "playwright==1.63.0"
+      - name: Tests, shard ${{ matrix.shard }} of 4 (sh tests/run.sh)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: |
+          if [ -x /usr/bin/google-chrome ]; then export CHROME_PATH=/usr/bin/google-chrome; fi
+          sh tests/run.sh --strict --shard ${{ matrix.shard }}/4 --skip-listed .github/workflows/build.yml
+      - name: Meridian setup in Termux (sh tests/termux/run.sh)
+        if: matrix.shard == 1
+        run: |
+          sudo mkdir -p /data/data/com.termux/files/usr/bin && sudo ln -sf /bin/bash /data/data/com.termux/files/usr/bin/bash
+          sh tests/termux/run.sh
+      - name: Logs of the tests
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: test-logs-${{ matrix.shard }}
+          path: out/test-logs/
+          if-no-files-found: ignore
+          retention-days: 14
+
   merge:
     needs: [core, app]
     if: ${{ always() }}

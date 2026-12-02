@@ -102,9 +102,11 @@
     + '#mdk-orb b{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#ff4d6d;color:#fff;font:700 11px/18px system-ui;display:none}'
     + '#mdk-orb.wait b{display:block}#mdk-orb.wait b{background:linear-gradient(135deg,#ffd76a,#e8a92a);color:#2a1d00}'
     + '#m-dock{position:fixed;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 104px);z-index:2147482000;display:flex;align-items:center;transition:transform .35s cubic-bezier(.2,.8,.2,1);touch-action:manipulation}'
-    + '#m-dock.shut{transform:translateX(calc(100% - 18px))}#m-dock.still{transition:none}'
-    + '#m-dock .mdock-tab{width:18px;height:72px;border:1px solid rgba(232,190,110,.65);border-right:0;border-radius:12px 0 0 12px;background:rgba(18,12,38,.9);color:#e8be6e;padding:0;display:grid;place-items:center;font:700 14px system-ui;position:relative}'
-    + '#m-dock .mdock-tab::after{content:"";position:absolute;left:4px;top:6px;width:7px;height:7px;border-radius:50%;background:var(--mdk,#a35bff);opacity:0}'
+    + '#m-dock.shut{transform:translateX(calc(100% - 32px))}#m-dock.still{transition:none}'
+    /* 3.0.30 the tab looks 18 px wide but takes a 32 px wide touch (the family's minimum target, tests/touchtest.js) */
+    + '#m-dock .mdock-tab{width:32px;height:72px;border:0;background:transparent;color:#e8be6e;padding:0 0 0 14px;display:grid;place-items:center;font:700 14px system-ui;position:relative;isolation:isolate}'
+    + '#m-dock .mdock-tab::before{content:"";position:absolute;right:0;top:0;bottom:0;width:18px;box-sizing:border-box;border:1px solid rgba(232,190,110,.65);border-right:0;border-radius:12px 0 0 12px;background:rgba(18,12,38,.9);z-index:-1}'
+    + '#m-dock .mdock-tab::after{content:"";position:absolute;left:18px;top:6px;width:7px;height:7px;border-radius:50%;background:var(--mdk,#a35bff);opacity:0}'
     + '#m-dock.busy .mdock-tab::after{opacity:1;box-shadow:0 0 8px var(--mdk,#a35bff)}#m-dock.wait .mdock-tab::after{opacity:1;background:#ffc94a;box-shadow:0 0 8px #ffc94a}'
     + '#m-dock .mdock-well{display:flex;flex-direction:column;align-items:center;gap:12px;padding:12px 12px 12px 10px;background:rgba(14,10,30,.82);border:1px solid rgba(232,190,110,.45);border-right:0;border-radius:20px 0 0 20px}'
     + '#m-dock #mdk-orb,#m-dock #mau-btn{position:relative!important;right:auto!important;bottom:auto!important;top:auto!important;left:auto!important;translate:none!important;margin:0}'
@@ -414,8 +416,9 @@
     if (on) phonePaint();
   }
   var bdAt = 0, bdVal = false;
-  function briefDue() {
-    var now = Date.now(); if (now - bdAt < 60000) return bdVal; bdAt = now;
+  /* the orb looks at most once a minute; opening the Command deck (fresh) always looks now, so it never shows an old answer */
+  function briefDue(fresh) {
+    var now = Date.now(); if (!fresh && now - bdAt < 60000) return bdVal; bdAt = now;
     try { bdVal = !!(W.MeridianPulse && MeridianPulse.brief().due); } catch (e) { bdVal = false; }
     return bdVal;
   }
@@ -515,7 +518,7 @@
     crashes().filter(function (c) { return c.at > crashSeen(); }).slice(0, 3).forEach(function (c) {
       waitA.push({ label: crashText(c), sec: "Waiting for you", c: "#ff4d6d", go: true, sub: new Date(c.at).toLocaleString() + " · tap to see what happened", run: function () { crashSheet(c); } });
     });
-    if (briefDue()) waitA.push({ label: "Morning brief: what changed overnight", sec: "Waiting for you", c: "#e8a92a", run: function () { pulseView("morning"); }, gold: true });
+    if (briefDue(true)) waitA.push({ label: "Morning brief: what changed overnight", sec: "Waiting for you", c: "#e8a92a", run: function () { pulseView("morning"); }, gold: true });
     if (wt.pairs) waitA.push({ label: wt.pairs + (wt.pairs === 1 ? " pair of similar cards" : " pairs of similar cards") + " to review", sec: "Waiting for you", c: "#e8a92a", run: review, gold: true });
     if (wt.merged.length) waitA.push({ label: wt.merged.length + " merged by themselves today", sec: "Waiting for you", c: "#e8a92a", run: mergedSheet, gold: true });
     var voiceA = voiceOk() ? [

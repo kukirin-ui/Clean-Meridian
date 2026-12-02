@@ -33,7 +33,7 @@
    MeridianMind.reasonLearn(o)         the verdict {family, strategy, ok, fault?, normal?, evidence?}
 
    3.0.15 the app's Basic Maintainer (its link to Core's registry; Core judges, the app only reports):
-   MeridianMind.checkIn(force)         tlm.app.<app>: {app, at, topo (the port topology this copy was built with), helper (the
+   MeridianMind.checkIn(force)         tlm.app.<app>: {app, at, miss (3.0.30: scripts that failed to start), topo (the port topology this copy was built with), helper (the
                                        switch it applies, only once it has seen prm.suite), active (in front)}. Sent 1.5 s after
                                        the page opens, when it comes to the front or goes to the back, and when the owner's
                                        settings change; otherwise at most once a minute. Never from Core's own page.
@@ -144,6 +144,11 @@
     /* 3.0.15 (Android Lab, Stage 2): the modules this page carries (window.MeridianModules: id -> version), so Core knows
        which tools are registered and on which version; registration is not health (Core's roster judges that) */
     var mods = mods_(); if (mods.length) rec.mods = mods;
+    /* 3.0.30 the scripts this page could not load or that stopped while it was starting (the start watch tools/assemble.py
+       puts first in every page); Core's roster shows the app DEGRADED and names them. Always sent, also when empty, so Core
+       can tell "nothing failed" from a page built before the watch. */
+    var st = W.MeridianStart;
+    if (st && Array.isArray(st.failed)) rec.miss = st.failed.slice(0, 8).map(function (x) { return String(x).slice(0, 120); });
     var r = MeridianBus.publish("tlm.app." + app, rec);
     if (r && r.ok) lastCheck = now;
     else { try { console.warn("MeridianMind check-in refused: " + (r && (r.why || r.err))); } catch (e) { } }
