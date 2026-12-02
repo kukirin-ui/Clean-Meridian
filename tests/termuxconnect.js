@@ -16,7 +16,7 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x !== undef
 const W = ms => new Promise(r => setTimeout(r, ms));
 
 (async () => {
-  const b = await chromium.launch(launchOpts({ args: ["--allow-file-access-from-files"] }));
+  const b = await chromium.launch(launchOpts({ webgl: true, args: ["--allow-file-access-from-files"] }))   /* opens Core's page (WebGL2) */;
   const open = async (dir, init) => {
     const ctx = await b.newContext({ viewport: { width: 340, height: 740 }, reducedMotion: "reduce" });
     const p = await ctx.newPage(); const errs = [];

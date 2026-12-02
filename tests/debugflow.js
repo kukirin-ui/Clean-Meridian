@@ -241,10 +241,10 @@ const folders = () => { try { return fs.readdirSync(BASE); } catch (e) { return 
     for (let i = 0; i < 100 && /Android stopped the session/.test(await status(p)); i++) await W(p, 100);   /* "again" has cleared the stopped session (slow runners) */
     await tapBtn(p, "start"); await sheetRun(p);
     st = await waitStatus(p, /Paused at line 1/);
-    ok(/Paused at line 1/.test(st) && folders().length === 1, "[23] the next session removes the folder the killed one left behind", st + " " + folders().join(","));
+    ok(/Paused at line 1/.test(st) && folders().length === 1, "[23] the next session removes the folder the killed one left behind", st + " " + folders().join(",") + " | note: " + (await note(p)).slice(0, 200) + " | jobs: " + Object.keys(work).map(id => id + ":" + work[id].state + (work[id].cancelled ? "(cancelled)" : "")).join(",") + " | last job text: " + (Object.values(work).slice(-1)[0] || {}).text.slice(-300));
 
     /* ---- [23] Parallel is closed with a session running and opened again */
-    const liveId = folders()[0]; pid = +fs.readFileSync(path.join(BASE, liveId, "pid"), "utf8");
+    const liveId = folders()[0]; if (!liveId) throw new Error("[23] no live session to continue with (see above)"); pid = +fs.readFileSync(path.join(BASE, liveId, "pid"), "utf8");
     const all = await p.evaluate(() => ({ jobs: window.__jobs, sheets: window.__sheets }));
     await p.reload(); await p.waitForTimeout(2600);
     for (let i = 0; i < 60 && folders().length; i++) await W(p, 100);

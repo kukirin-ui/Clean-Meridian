@@ -12,7 +12,7 @@ const APPS = [["Chat", "www"], ["Gaming", "www_gaming"], ["Parallel", "www_paral
 const UA = "Mozilla/5.0 (Linux; Android 16; SM-S947B Build/BP2A.250605.031; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/141.0.0.0 Mobile Safari/537.36";
 
 (async () => {
-  const b = await chromium.launch(launchOpts({ args: ["--allow-file-access-from-files"] }));
+  const b = await chromium.launch(launchOpts({ webgl: true, args: ["--allow-file-access-from-files"] }));   /* Core's page needs WebGL2; the apps here use reduced motion */
   for (const [name, dir] of APPS) {
     const ctx = await b.newContext({ viewport: { width: 360, height: 760 }, reducedMotion: "reduce", userAgent: UA });
     const p = await ctx.newPage();

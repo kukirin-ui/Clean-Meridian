@@ -44,7 +44,7 @@ const same = (got, label) => { ok(got.length === 4 && got.every((g, i) => g === 
   ok(viaCore.cpu.map(M.facts).join(" / ") === "CPU part 0xd8b · capacity 380 / CPU part 0xd8b · capacity 380 / CPU part 0xd8b · capacity 760 / CPU part 0xd8c · capacity 1024"
     && direct.cpu.map(M.facts).join() === viaCore.cpu.map(M.facts).join(), "the kernel's CPU part and capacity, as read", viaCore.cpu.map(M.facts).join(" / "));
 
-  const b = await chromium.launch(launchOpts({ args: ["--allow-file-access-from-files"] }));
+  const b = await chromium.launch(launchOpts({ webgl: true, args: ["--allow-file-access-from-files"] }))   /* opens Core's page (WebGL2) */;
   const errs = [];
   async function page(app, extra) {
     const p = await b.newPage({ viewport: { width: 340, height: 740 }, reducedMotion: "reduce" });

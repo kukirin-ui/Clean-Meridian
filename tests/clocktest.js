@@ -71,7 +71,7 @@ const sh = (script, root) => { try { return execFileSync("sh", ["-c", String(scr
   ok(!REASONS.test(allText), "no reason is guessed (no throttle, cap, heat, power or game words)");
 
   // ---------- 3. the apps ----------
-  const b = await chromium.launch(launchOpts({ args: ["--allow-file-access-from-files"] }));
+  const b = await chromium.launch(launchOpts({ webgl: true, args: ["--allow-file-access-from-files"] }))   /* opens Core's page (WebGL2) */;
   const errs = [];
   async function page(app, root, extra) {
     const p = await b.newPage({ viewport: { width: 340, height: 740 }, reducedMotion: "reduce" });

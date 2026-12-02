@@ -14,7 +14,9 @@ function launchOpts(extra) {
   const opts = Object.assign({}, extra || {});
   const webgl = !!opts.webgl; delete opts.webgl;
   const args = (opts.args || []).slice();
-  if (!webgl && !args.some(a => /^--use-(angle|gl)=/.test(a))) args.push("--disable-webgl");
+  const ownGl = args.some(a => /^--use-(angle|gl)=/.test(a));
+  if (webgl && !ownGl) args.push("--use-gl=swiftshader", "--enable-unsafe-swiftshader");   /* as hubflow: Chrome's default GPU-less path (Vulkan/Dawn) stalled Core's page on the runner */
+  else if (!webgl && !ownGl) args.push("--disable-webgl");
   opts.args = args;
   const p = chromePath();
   if (p) opts.executablePath = p;

@@ -14,7 +14,7 @@ const PAGES = [["www", "room", ""], ["www", "menu", "drawerOpen = true; paint()"
   .concat(["home", "diagnose", "plan", "console", "files", "settings"].map(v => ["www_parallel", v, nav(v)]))
   .concat(["home", "read", "library", "settings"].map(v => ["www_nullcloud", v, 'go("' + v + '")']));
 (async () => {
-  const b = await chromium.launch(launchOpts({ args: ["--allow-file-access-from-files"] }));
+  const b = await chromium.launch(launchOpts({ webgl: true, args: ["--allow-file-access-from-files"] }))   /* opens Core's page (WebGL2) */;
   for (const mode of ["phone", "app"]) for (const [app, name, js] of PAGES) {
     if (mode === "app" && app === "hub") continue; // the hub has no Motion setting of its own
     const ctx = await b.newContext({ viewport: { width: 340, height: 740 }, reducedMotion: mode === "phone" ? "reduce" : "no-preference" });

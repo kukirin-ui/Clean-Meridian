@@ -131,8 +131,11 @@ function fakeCore(RUN) {
   /* the Doctor: a plan to Parallel, other requests left in place, the result back to the sender */
   await pg.nullcloud.evaluate(() => MeridianBus.send("cmd.parallel", { kind: "other", ts: 1 }));
   const planId = await pg.nullcloud.evaluate(() => MeridianDoctor.sendPlan({ from: "nullcloud", ids: ["dns-auto"], area: "net", note: "test" }));
-  const plans = await until(pg.parallel, () => MeridianDoctor.inbox("parallel", "doctor-plan").map(function (p) { return p.id + "/" + p.from; }), null, (v) => v.length >= 1);
-  ok(plans.length === 1 && plans[0] === planId + "/nullcloud", "Parallel gets NullCloud's plan", plans.join());
+  /* Parallel may take the plan by itself first (doctorInbox runs when Core wakes it, and opens the Doctor with it): either
+     way it is Parallel that has it, exactly once */
+  const plans = await until(pg.parallel, () => MeridianDoctor.inbox("parallel", "doctor-plan").map(function (p) { return p.id + "/" + p.from; })
+    .concat(typeof doctor !== "undefined" && doctor.plan ? [doctor.plan.id + "/" + doctor.plan.from + " (opened)"] : []), null, (v) => v.length >= 1);
+  ok(plans.length === 1 && plans[0].indexOf(planId + "/nullcloud") === 0, "Parallel gets NullCloud's plan", plans.join() || "none");
   const left = await pg.parallel.evaluate(() => MeridianBus.inbox("cmd.parallel").map(function (e) { return e.data.kind; }));
   ok(left.join() === "other", "only the plan was taken; the other request stays", left.join());
   await pg.parallel.evaluate((id) => MeridianDoctor.sendResult({ id: id, from: "nullcloud" }, "Private DNS to Automatic fixed it.", true), planId);
