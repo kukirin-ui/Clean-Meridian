@@ -1,4 +1,4 @@
-# Meridian Suite map (audit of 2.5.8, 17 Nov 2026)
+# Meridian Suite map (audit of 2.5.8, 17 Nov 2026; HISTORICAL snapshot, not kept up to date: current owners and routing are in docs/ARCHITECTURE.md)
 
 Every screen of Chat, Gaming, Parallel and NullCloud was opened in a browser and every control recorded (`tools/audit/crawl.js`).
 This file is the single source for **where each function lives**. One function, one owner. Other apps link to the owner

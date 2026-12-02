@@ -55,7 +55,7 @@ Chat's **Search model (embeddings)** switch is independent of the 1/2/3 chat mod
 
 - `8085`: llama-server embedding model, CPU only; stop script matches only this port.
 - `8086`: Meridian vector-search proxy, loopback only; loads the current pack's index and proxies query embeddings to 8085.
-- `8083`: reserved specialist/tool port. `8084`: Model Lab. `8087`: NullCloud standalone model. Neither is used by embedding search.
+- `8083`: NullCloud's own model server (docs/ports.json "models"). `8084`: Model Lab. Neither is used by embedding search.
 
 Chat queries the proxy only when it reports a complete matching index and the embedding server is healthy. The proxy accepts requests only on `127.0.0.1`; its CORS origin is restricted to Meridian's appassets origin. A 1.5-second Chat timeout cancels the request and falls back to keyword retrieval. Semantic-only hits remain subject to the 0.55 cosine floor.
 

@@ -22,7 +22,7 @@ keyword search (hybrid search, RRF). Everything works exactly as today when the 
 
 ## Server
 
-- Its own llama-server on port **8085**; the loopback vector-search proxy is **8086**. Ports 8080–8082 are chat roles, 8083 is reserved, and 8087 is NullCloud standalone. Never stop 8080/8081
+- Its own llama-server on port **8085**; the loopback vector-search proxy is **8086**. Ports 8080–8082 are Chat's servers and 8083 is NullCloud's own (docs/ports.json "models"). Never stop 8080/8081
   to start it; never start it in the middle of an answer.
 - Flags: `--embedding --pooling last -c 2048 -b 2048 -ub 2048 -t 2 -ngl 0` (CPU, 2 threads, so it does not take the
   GPU from the chat models). Qwen3-Embedding uses last-token pooling. With embeddings the whole input must fit one

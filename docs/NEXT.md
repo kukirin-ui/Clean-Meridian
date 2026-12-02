@@ -1,7 +1,7 @@
-# What is left after 3.0.20 (handoff for the next session)
+# What is left after the 3.0.30 work (handoff for the next session)
 
 Read first: `docs/ARCHITECTURE.md` (the owners, Core's read and write APIs, the one Fixer entry point, the port-role map),
-`docs/history/notes/3.0.20.md`, and this file. The owner signs a release only when everything below is done.
+`docs/history/notes/3.0.20.md`, `docs/model-port-contract.md`, and this file. The owner signs a release only when everything below is done.
 
 ## Rules the owner set (do not break)
 
@@ -13,9 +13,13 @@ Read first: `docs/ARCHITECTURE.md` (the owners, Core's read and write APIs, the 
 - One repair path: `MeridianAutoFeed.fixCase` (`apps/parallel/web/meridian-autofeed.js`). Never re-implement its order. The
   helper switch (`MeridianMind.helperOn`) is respected at every step. The model is the optional last step. Every step's
   result, error and evidence is kept (route trace + Core episode).
-- Port roles (`MeridianAdapters.ROLES`, shared): 8080 Chat (Qwen3.5-4B + 14 adapters); 8081 classify/helper and 8082
-  format/judge, routed by Core's ModelGate per task; 8083 reserve. No app defines its own map. A judge never overrides
-  tests; a classifier never writes code; a formatter never changes meaning.
+- Model servers and jobs: one table, `docs/ports.json` "models" (8080 Chat main, 8081 helper, 8082 judge, any size; 8083
+  NullCloud's own). Apps send jobs (`MeridianJobs.model`), Core's ModelGate picks the server; seats keep their server (the
+  Fixer, its Debugger lines and the models work together), read/write/aurora fail over 8080 -> 8081 -> 8082 -> 8083 and
+  then go on without a model. No app names another app's port. A judge never overrides tests; a classifier never writes
+  code; a formatter never changes meaning.
+- Online models are off until the owner says otherwise (CloudGate.ONLINE_OFF, chat.js ONLINE_OFF).
+- Smali stays as it is until the owner and Claude have both seen everything work; a rewrite is a later, separate decision.
 - The Fixer's existing tests stay untouched. Add integration tests; never rewrite behaviour to make tests pass.
 - No duplicates, no third-party code or licences embedded, no new frameworks. Commits carry no Co-Authored-By line.
 - Ask the owner before starting implementation work, but find out yourself what can be found out.
@@ -23,13 +27,9 @@ Read first: `docs/ARCHITECTURE.md` (the owners, Core's read and write APIs, the 
 
 ## Left to build, in order, each with its gate
 
-1. **Core ModelGate as the only dispatcher of model calls.**
-   - Today Chat (`apps/chat/web/chat.js` ROLES, `roleCompletion`), Diagnose (`meridian-diag-fix.js` fix lines) and the
-     Forge (`askAt`) pick the port themselves from the shared map.
-   - Move the choice into Core: `apps/core/.../work/ModelGate.java` + `WorkService` "http" job gets a `job` field
-     (classify / helper / format / judge / code ...) and Core picks the port from `ROLES`, checks capability and the helper
-     switch, and writes the decision into the route trace.
-   - Gate: a test that every app's model request carries a job and none hard-codes 8081/8082.
+1. **Done in the 3.0.30 work: Core ModelGate as the only dispatcher of model calls** (the model table, jobs, health probe,
+   circuit breaker, failover for chains, caller identity from a signed PendingIntent, route in `tlm.work.<app>`; gates:
+   `ModelGateRouteTest`, `archtest`, `model-port-contract`, `adapterappstest`, `nullcloudroute`). Not checked on a phone yet.
 2. **Labs as its own screen** (the shared design system of the Core redesign, mobile first):
    - Workspace: spec, source, the active file, the current task.
    - A live test-run view: compact, no endless log.
@@ -52,19 +52,32 @@ Read first: `docs/ARCHITECTURE.md` (the owners, Core's read and write APIs, the 
    Gate: `tests/codeenginetest.js` contract checks pass, and each language is validated with a real compiler where one exists.
 4. **Agentless-style candidates for model repairs** in the Fixer's model lines (narrow from files to functions to lines,
    several candidates, the lint gate, then rank). Inside `meridian-diag-fix.js` / the ladder, never as a second engine.
-5. **Stronger maintenance helpers and self-repair.**
-   - Core's Caretaker / Maintenance (`apps/core/.../mind/Maintenance.java`, `MaintRules.java`, `Caretaker.java`) and the
-     app check-in (`MeridianMind.checkIn`, Roster).
-   - Every error a helper meets goes through `fixCase` or the Fixer page.
-   - Clean-up of what each job leaves behind (Sandbox `run-*`, Labs sessions, dbg folders) is verified, not assumed.
-   - Self-upgrade only through the signed release path (`tools/update.sh`, `tools/release.sh`), never by patching
+5. **Stronger maintenance helpers and self-repair.** Done in the 3.0.30 work: no script can be silently off (the build check
+   in `tools/assemble.py`, the start watch, check-in `miss`, Core's roster DEGRADED and a Maintenance finding;
+   `tests/startwatchtest.js`). Still open:
+   - every error a helper meets goes through `fixCase` or the Fixer page;
+   - clean-up of what each job leaves behind (Sandbox `run-*`, Labs sessions, dbg folders) is verified, not assumed;
+   - self-upgrade only through the signed release path (`tools/update.sh`, `tools/release.sh`), never by patching
      installed files.
 6. **Aurora knows the whole suite.** Aurora (`shared/web/meridian-aurora.js`, Core's Auralis) answers from Core: the
    architecture manifest, the capability contract, the route traces and Labs results, through `MeridianMind.search` and
    `MeridianKnowledge`. No separate copy.
    Gate: questions about every manifest entry get correct answers in a test.
 
+## Also open
+
+- NullCloud's Studio understands one sentence without a model (Go: learn / write / scrape / read by its words). Without a model
+  each of the reader's 11 functions gives the page's key sentences and a Q&A card instead; what needs a model (a summary in
+  its own words, translation, an answer to a question) says so.
+- Core's first start: Aurora's greeting can sit over the setup card's buttons (agenttest, setuptest and hubflow mark her as
+  met to tap them). The owner decides whether she waits until setup is done.
+- Core needs WebGL2 (`hub.js` stops at "WebGL2 is not available on this device"); every other part of Core's page depends on
+  that script, including the Settings gear.
+
 ## State at handoff
 
-- 3.0.18 is the latest release. 3.0.20 (versionCode 149) is on `main` and `300-foundation`, not signed yet.
-- New tests, in CI: `tests/codeenginetest.js` (71 checks), `tests/fixerroutetest.js` (15) and `tests/archtest.js`.
+- 3.0.18 is the latest release. 3.0.20 (versionCode 150 in version.properties) and the 3.0.30 work are on `300-foundation`,
+  not signed. The 3.0.30 work is a feature release: new version name, notes, website What's new and X post.
+- Every test of the repository runs in CI: the lab job's named tests plus job "suite" (`sh tests/run.sh`, four shards).
+  pagesweep runs weekly and by hand (`.github/workflows/pagesweep.yml`). `tests/auralis/run.sh` needs kotlinc and the Kokoro
+  voice and runs only on a developer machine.
