@@ -44,7 +44,7 @@
     "prm.engine": {
       "type": "prm",
       "owner": "chat",
-      "desc": "Chat's model engine: main model on 8080 (Qwen3.5-4B and its 14 adapters), helper on 8081 and judge on 8082, any size. NullCloud's own model is on 8083 (docs/ports.json models). Embedding stays on 8085 with proxy 8086. Model-free paths remain valid. Other apps never name these ports: they send a job and Core's ModelGate picks the server.",
+      "desc": "Chat's model engine: main model on 8080 (with its adapters), helper on 8081 and judge on 8082, any size. NullCloud's own model is on 8083 (docs/ports.json models). Embedding stays on 8085 with proxy 8086. Model-free paths remain valid. Other apps never name these ports: they send a job and Core's ModelGate picks the server.",
       "schema": {
         "type": "object",
         "required": [
@@ -1187,7 +1187,7 @@
       "8080": {
         "owner": "chat",
         "name": "main",
-        "what": "Chat's main model (Qwen3.5-4B and its 14 adapters)"
+        "what": "Chat's main model (the model loaded there, with its adapters); any size"
       },
       "8081": {
         "owner": "chat",

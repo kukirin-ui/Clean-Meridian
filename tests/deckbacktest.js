@@ -13,7 +13,7 @@ let fails = 0;
 const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x && !c ? "  | " + String(x).slice(0, 220) : "")); if (!c) fails++; };
 
 (async () => {
-  const b = await chromium.launch(launchOpts({ args: ["--allow-file-access-from-files"] }));
+  const b = await chromium.launch(launchOpts({ webgl: true, args: ["--allow-file-access-from-files"] }))   /* counts the living background's frames */;
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const p = await ctx.newPage();
   const errs = []; p.on("pageerror", e => errs.push(String(e)));

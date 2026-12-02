@@ -44,7 +44,8 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x !== undef
     const l1 = posts.filter((x) => x.url && /chat\/completions/.test(x.url))[1] || {};
     return { d, l2url: l2.url, l2temp: l2.body && l2.body.temperature, l1url: l1.url, slot: X.slotChat, errs: posts.filter((x) => x.err).map((x) => x.err) };
   });
-  ok(R.d.code === "" && R.d.steps === "" && R.d.file === "", "system300: line 2 runs only models up to 1.5B, so a 4B put on line 2 never takes code, steps or files", JSON.stringify(R.d));
+  /* 3.0.30 the owner removed the 1.5B limit: line 2 (8081) takes a model of any size, and the bigger of the two lines takes the hard turns */
+  ok(R.d.code === "b" && R.d.steps === "b" && R.d.file === "b", "any size on line 2: a 4B there (bigger than line 1) takes code, steps and files", JSON.stringify(R.d));
   ok(R.d.hi === "" && R.d.easy === "" && R.d.img === "", "small talk, an easy question and an image stay on line 1", JSON.stringify(R.d));
   ok(R.d.none === "" && R.d.notBigger === "", "no line 2 picked, or line 2 the same model: everything stays on line 1");
   ok(R.d.revHi === "s" && R.d.revCode === "" && R.d.revQ === "", "4B on line 1, 0.8B on line 2: a greeting goes to the small line 2, code and questions stay on the big line 1", JSON.stringify(R.d));

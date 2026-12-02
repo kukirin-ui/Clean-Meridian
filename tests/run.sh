@@ -52,7 +52,7 @@ for t in tests/*.js tests/*.py tests/*.cjs tests/*.sh; do
   if [ $rc -eq 0 ]; then echo "PASS $n (${d}s)"; pass=$((pass+1))
   else
     [ $rc -eq 124 ] && why="timed out after ${limit}s" || why="exit $rc"
-    echo "FAIL $n ($why, ${d}s)"; grep -E '^FAIL|Error|error:' "out/test-logs/$n.log" | head -8 | sed 's/^/    /'; tail -3 "out/test-logs/$n.log" | sed 's/^/    | /'
+    echo "FAIL $n ($why, ${d}s)"; grep -E '^FAIL|Error|error:' "out/test-logs/$n.log" | head -8 | sed 's/^/    /'; tail -25 "out/test-logs/$n.log" | sed 's/^/    | /'
     fail=$((fail+1)); failed="$failed $n"
   fi
 done

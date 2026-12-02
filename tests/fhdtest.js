@@ -53,7 +53,7 @@ ok(!all.some(f => /autoQuality|lowPower|thermalScale|heatScale|setLowQ/.test(rd(
 }
 
 (async () => {
-  const b = await chromium.launch(launchOpts({ args: ["--allow-file-access-from-files"] }));
+  const b = await chromium.launch(launchOpts({ webgl: true, args: ["--allow-file-access-from-files"] }))   /* counts the living background's frames */;
   const errs = [];
   for (const [label, vw, vh, dpr, want] of [["FHD", 360, 800, 3, [1080, 2400]], ["QHD", 412, 915, 3.5, [1080, 2399]]]) {
     for (const app of ["www", "www_gaming", "www_parallel", "www_nullcloud"]) {

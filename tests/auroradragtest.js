@@ -204,7 +204,10 @@ const onScreen = c => c.l >= 7.5 && c.t >= 7.5 && c.r <= c.vw - 7.5 && c.b <= c.
   const ca = await card(p), oa = await orb(p);
   ok(!meets(ca, oa, 6) && oa.lift === "", "the orb at the top: her card at the bottom leaves it free (nothing to lift)", JSON.stringify([ca, oa]));
   await p.evaluate(() => MeridianAurora.tour()); await p.waitForTimeout(300); await p.evaluate(() => MeridianDeck.open()); await p.waitForTimeout(600);
-  const cz = await card(p), oz = await orb(p), sz = await ev(p, 'return R(document.querySelector(".mdk-veil .mdk-sheet"));');
+  let cz = await card(p), oz = await orb(p), sz = await ev(p, 'return R(document.querySelector(".mdk-veil .mdk-sheet"));');
+  for (let i = 0; i < 20 && !(cz.on && !meets(cz, oz, 6) && !meets(cz, sz) && onScreen(cz)); i++) {   /* she moves after the deck's sheet has settled (slow runners) */
+    await p.waitForTimeout(200); cz = await card(p); oz = await orb(p); sz = await ev(p, 'return R(document.querySelector(".mdk-veil .mdk-sheet"));');
+  }
   ok(cz.on && !meets(cz, oz, 6) && !meets(cz, sz) && onScreen(cz), "over the open deck, at the top, she covers neither the orb nor the sheet", JSON.stringify([cz, oz, sz]));
   ok(!p.errs.length, "no page errors", p.errs.join(" | "));
   await p.close();

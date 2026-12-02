@@ -321,10 +321,10 @@
   function keepFacts(topic, factSeen) {
     var M = Mind(), L = W.MeridianLearn, n = 0;
     judgeSources(topic, factSeen).forEach(function (t) { note(t); });
-    var good = [];
+    var good = [], single = [];
     Object.keys(factSeen).forEach(function (k) {
       var f = factSeen[k], hosts = Object.keys(f.hosts).filter(function (h) { return !!h; }), urls = hosts.map(function (h) { return f.hosts[h]; });
-      if (hosts.length < 2) { note("Held as SOURCE only: " + host(urls[0] || "") + " · needs 2 independent sites."); return; }
+      if (hosts.length < 2) { note("Held as SOURCE only: " + host(urls[0] || "") + " · needs 2 independent sites."); if (hosts.length === 1) single.push({ text: scrub(f.text), host: hosts[0] }); return; }
       good.push({ text: scrub(f.text), hosts: hosts, urls: urls });
     });
     if (!L || typeof L.save !== "function" || typeof L.personal !== "function" || typeof L.qaCard !== "function") { if (good.length) note("Cards withheld: the shared card saver is not in this build."); return 0; }
@@ -336,11 +336,20 @@
       if (last.length) groups.push(last);
     }
     groups.forEach(function (g) {
+      /* fewer than 3 corroborated facts: the card is still about them, and the rest of its 3 answers are sentences that one
+         of the same corroborating sites states (each answer is in the card's excerpt; how it was made says which is which) */
+      var gh = {}; g.forEach(function (x) { x.hosts.forEach(function (h) { gh[h] = 1; }); });
+      var extra = 0;
+      while (g.length < 3) {
+        var j = -1; for (var q = 0; q < single.length; q++) if (gh[single[q].host]) { j = q; break; }
+        if (j < 0) break;
+        g = g.concat([{ text: single[j].text, hosts: [], urls: [], one: single[j].host }]); single.splice(j, 1); extra++;
+      }
       if (g.length < 3) { note("Waiting for more: " + g.length + " corroborated fact" + (g.length === 1 ? "" : "s") + " on " + (topic || "this topic") + " (a card holds 3 to 5)."); return; }
       var hosts = {}, urls = [];
       g.forEach(function (x) { x.hosts.forEach(function (h, j) { if (!hosts[h]) { hosts[h] = 1; urls.push(x.urls[j]); } }); });
       var card = L.qaCard({ topic: topic || "Research", title: topic || "Research", sentences: g.map(function (x) { return x.text; }), sources: urls.slice(0, 12), from: "nullcloud:learn",
-        how: "model-free (NullCloud Learn): each answer is a sentence that at least two independent sites state (" + Object.keys(hosts).slice(0, 12).join(", ") + ")" });
+        how: "model-free (NullCloud Learn): " + (extra ? (g.length - extra) + " answer" + (g.length - extra === 1 ? " is a sentence" : "s are sentences") + " that at least two independent sites state, " + extra + " stated by one of those same sites" : "each answer is a sentence that at least two independent sites state") + " (" + Object.keys(hosts).slice(0, 12).join(", ") + ")" });
       if (!card) { note("Card withheld: fewer than 3 usable answers."); return; }
       card.context += "\nCorroboration: " + Object.keys(hosts).length + " independent domains. This is source-supported, not independently verified.";
       card.grade = "E" + Math.min(3, Object.keys(hosts).length);

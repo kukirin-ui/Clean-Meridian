@@ -21,7 +21,7 @@ if (m) {
   ok(/var fps = lowLevel\(\) \? 30 : 60;/.test(src), "the 3D menu's rate follows the Motion level (Low 30, else 60)");
 }
 (async () => {
-  const b = await chromium.launch(launchOpts({ args: ["--allow-file-access-from-files"] }));
+  const b = await chromium.launch(launchOpts({ webgl: true, args: ["--allow-file-access-from-files"] }));
   const ctx = await b.newContext({ viewport: { width: 340, height: 740 }, deviceScaleFactor: 3 });
   const p = await ctx.newPage(); const errs = [];
   p.on("pageerror", e => errs.push(e.message)); p.on("console", c => { if (c.type() === "error") errs.push(c.text()); });

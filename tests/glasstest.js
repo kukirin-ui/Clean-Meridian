@@ -31,7 +31,7 @@ const SETTINGS = { www: 'drawerOpen = false; xsheet = "settings"; paint()', www_
 const SCRIMS = ".mf-veil,.mcs-veil,#mshell-veil,.x-dim,.x-dim2";
 
 (async () => {
-  const b = await chromium.launch(launchOpts({ args: ["--allow-file-access-from-files"] }));
+  const b = await chromium.launch(launchOpts({ webgl: true, args: ["--allow-file-access-from-files"] }));
   async function open(app, js) {
     const p = await b.newPage({ viewport: { width: 340, height: 740 }, reducedMotion: "reduce" });
     const errs = []; p.on("pageerror", e => errs.push(e.message));

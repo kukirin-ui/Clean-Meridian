@@ -238,6 +238,7 @@ const folders = () => { try { return fs.readdirSync(BASE); } catch (e) { return 
     st = await waitStatus(p, /Android stopped the session/, 15000);
     ok(st === "Android stopped the session", "[20] when Termux is killed the page shows that Android stopped the session, not a crash", st);
     await tapBtn(p, "again");
+    for (let i = 0; i < 100 && /Android stopped the session/.test(await status(p)); i++) await W(p, 100);   /* "again" has cleared the stopped session (slow runners) */
     await tapBtn(p, "start"); await sheetRun(p);
     st = await waitStatus(p, /Paused at line 1/);
     ok(/Paused at line 1/.test(st) && folders().length === 1, "[23] the next session removes the folder the killed one left behind", st + " " + folders().join(","));

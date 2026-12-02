@@ -31,7 +31,7 @@ function mocks(o) {
 const PKG = { www: "com.meridian.chat", www_gaming: "com.meridian.shell.gaming", www_parallel: "com.meridian.parallel", www_nullcloud: "com.meridian.nullcloud" };
 
 (async () => {
-  const b = await chromium.launch(launchOpts({ args: ["--allow-file-access-from-files"] }));
+  const b = await chromium.launch(launchOpts({ webgl: true, args: ["--allow-file-access-from-files"] }));
   const errs = [];
   async function page(app, o) {
     const ctx = await b.newContext({ viewport: { width: 340, height: 740 }, reducedMotion: "reduce" });

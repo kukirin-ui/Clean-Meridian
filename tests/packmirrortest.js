@@ -25,7 +25,7 @@ function fakeCore(T) {
 }
 
 (async () => {
-  const b = await chromium.launch(launchOpts({ args: ["--allow-file-access-from-files"] }));
+  const b = await chromium.launch(launchOpts({ webgl: true, args: ["--allow-file-access-from-files"] }));
   const errs = [];
 
   const p = await b.newPage({ viewport: { width: 360, height: 760 } });

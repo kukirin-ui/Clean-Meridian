@@ -3,7 +3,7 @@ const path = require('path');
 const {chromium} = require('playwright');
 const {launchOpts} = require('./chrome');
 (async () => {
-  const browser = await chromium.launch(launchOpts({args:['--allow-file-access-from-files']}));
+  const browser = await chromium.launch(launchOpts({webgl:true, args:['--allow-file-access-from-files']}));
   try {
     const page = await browser.newPage();
     const scriptRefusals=[];

@@ -56,7 +56,7 @@ function fakeCore() {
 }
 
 (async () => {
-  const b = await chromium.launch(launchOpts({ args: ["--allow-file-access-from-files"] }));
+  const b = await chromium.launch(launchOpts({ webgl: true, args: ["--allow-file-access-from-files"] }));
   const p = await b.newPage({ viewport: { width: 400, height: 860 } });
   await p.addInitScript(() => { try { localStorage.setItem("m-prefs", JSON.stringify({ motion: "off", level: "low", showcase: "off" })); } catch (e) { } });
   await p.addInitScript(fakeCore);

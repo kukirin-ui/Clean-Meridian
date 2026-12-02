@@ -13,7 +13,7 @@ let fails = 0;
 const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x && !c ? "  | " + String(x).slice(0, 260) : "")); if (!c) fails++; };
 
 (async () => {
-  const b = await chromium.launch(launchOpts({ args: ["--allow-file-access-from-files"] }));
+  const b = await chromium.launch(launchOpts({ webgl: true, args: ["--allow-file-access-from-files"] }));
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const errs = [];
   const store = {};
@@ -126,6 +126,7 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x && !c ? "
   await p.evaluate(() => { const i = document.activeElement; if (i && i.blur) i.blur(); MeridianAurora.check(); }); await p.waitForTimeout(300);
   ok(/Health has something that needs you/.test(await text(p)), "in the deck she says Health needs you", await text(p));
   await p.evaluate(() => [...document.querySelectorAll("#mau .mau-c button")].find((b) => /Show me/.test(b.textContent)).click()); await p.waitForTimeout(900);
+  await p.waitForFunction(() => document.getElementById("prefs").classList.contains("on"), null, { timeout: 4000 }).catch(() => {});   /* Settings opens after the deck has closed */
   const shown = await p.evaluate(() => { const r = document.querySelector("#mau-ring"); return { deck: !!document.querySelector(".mdk-veil,.mdk-gv"), ring: !!r && getComputedStyle(r).display !== "none", prefs: document.getElementById("prefs").classList.contains("on") }; });
   ok(!shown.deck && shown.ring && shown.prefs, "\"Show me\": the deck is closed and Health is ringed in Settings", JSON.stringify(shown));
   await p.mouse.click(30, 300); await p.waitForTimeout(300);

@@ -10,7 +10,7 @@
   var family = null;
   var clip = "";
   var job = { done: true, out: "", code: 0 };
-  window.__mf = { calls: [], files: files, over: {}, clip: function () { return clip; } };
+  window.__mf = { calls: [], files: files, over: {}, clip: function () { return clip; }, onlineOn: true };   /* onlineOn: Chat's online features keep their tests while the owner has them off (chat.js ONLINE_OFF); tests/onlineofftest.js sets it false */
   /* Numbers below are a sample phone so pages have something to draw. They are not a real reading. */
   var phoneFacts = {
     model: "Test Phone", manufacturer: "Meridian", brand: "Meridian", board: "test",

@@ -27,7 +27,7 @@ function fake() {
 }
 
 (async () => {
-  const b = await chromium.launch(launchOpts({ args: ["--allow-file-access-from-files"] }));
+  const b = await chromium.launch(launchOpts({ webgl: true, args: ["--allow-file-access-from-files"] }));
   const p = await b.newPage({ viewport: { width: 400, height: 860 } });
   await p.addInitScript(() => { try { localStorage.setItem("m-prefs", JSON.stringify({ motion: "off", level: "low", showcase: "off" })); localStorage.setItem("meridian-aurora", JSON.stringify({ met: 1 }));   /* Aurora already met: her first meeting is assistanttest's, not this page's */ } catch (e) { } });
   await p.addInitScript(fake);

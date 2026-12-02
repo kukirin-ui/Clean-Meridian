@@ -308,6 +308,7 @@
 
   var orig = {};
   function armTermux() {
+    if (SELF === "gaming") return;   /* 3.0.30: Gaming has no Termux route (its work goes through Core's helper) */
     var phone = window.MeridianPhone;
     if (!phone || window.__mshellPhoneArmed === phone || !phone.startJob) return;
     window.__mshellPhoneArmed = phone;   /* a flag on the page, not on the bridge: a bridge answers any property */

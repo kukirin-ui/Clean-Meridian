@@ -1758,7 +1758,8 @@ let tune = { ready: false, scanning: false, access: { rish: null, su: null, core
   cpu: [], gpu: null, gpux: [], thermal: "", zram: "", batt: "" };
 
 // Meridian Core route: Core's own ElevationService runs the command as the ADB shell user.
-// Scripts that start with "#core" are sent to Core, everything else goes to Termux as before.
+// Every script goes to Core's helper (execJob -> MeridianExec); Gaming has no Termux route (Phase C; 3.0.30: Gaming's
+// manifest no longer asks for Termux's RUN_COMMAND permission).
 // HOME for Core's shell user: the first of these where .meridian can be created (same order every run, so Reset finds what Apply saved).
 const CORE_PRELUDE = '#core\nfor d in /data/local/tmp /sdcard; do if mkdir -p "$d/.meridian" 2>/dev/null && [ -w "$d/.meridian" ]; then HOME=$d; break; fi; done\nR(){ sh -c "$1"; }\n';
 // Apply only when the original value can be kept; otherwise refuse, so Reset never has nothing to restore.

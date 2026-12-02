@@ -5,7 +5,7 @@ public final class ModelRoles {
     private ModelRoles() { }
     /** port, owner app, name, what it is */
     public static final String[][] SERVERS = {
-        { "8080", "chat", "main", "Chat's main model (Qwen3.5-4B and its 14 adapters)" },
+        { "8080", "chat", "main", "Chat's main model (the model loaded there, with its adapters); any size" },
         { "8081", "chat", "helper", "Chat's second server: classify and help; any size" },
         { "8082", "chat", "judge", "Chat's third server: format and judge; any size" },
         { "8083", "nullcloud", "nullcloud", "NullCloud's own model, last in NullCloud's order; normally empty" },

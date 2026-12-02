@@ -110,7 +110,10 @@ ok(/meridian-family-243\.p12/.test(rd("tools/sign-all.sh")) && /apksign\.py/.tes
 if (process.env.ANDROID_JAR) {
   const w = fs.mkdtempSync(path.join(os.tmpdir(), "sa-"));
   let r = "ok";
-  try { execFileSync("javac", ["-nowarn", "--release", "8", "-cp", process.env.ANDROID_JAR, "-d", w, path.join(ROOT, "shared/java/coreasync/com/meridian/shell/CoreAsync.java"), path.join(ROOT, "shared/java/port/com/meridian/port/Port.java"), path.join(ROOT, "shared/java/port/com/meridian/port/PickActivity.java"), path.join(ROOT, "shared/java/port/com/meridian/port/Data.java"), path.join(ROOT, "shared/java/port/com/meridian/port/Work.java"), path.join(ROOT, "apps/gaming/build-java/com/meridian/shell/GameScan.java")], { stdio: "pipe" }); }
+  /* 3.0.30: the same sources tools/build-app.sh compiles for Gaming (the port package, CoreAsync, Gaming's own Java), found
+     on disk rather than listed, so a new file (Port.java uses Crash, Cloud, Net, Web, Update, Lease ...) is never left out */
+  const javaFiles = ["shared/java/port", "shared/java/coreasync", "apps/gaming/build-java"].flatMap(d => walk(d)).filter(f => /\.java$/.test(f)).map(f => path.join(ROOT, f));
+  try { execFileSync("javac", ["-nowarn", "--release", "8", "-cp", process.env.ANDROID_JAR, "-d", w].concat(javaFiles), { stdio: "pipe" }); }
   catch (e) { r = String(e.stderr || e.message).slice(0, 300); }
   ok(r === "ok", "build-time Java compiles against android.jar", r);
   fs.rmSync(w, { recursive: true, force: true });

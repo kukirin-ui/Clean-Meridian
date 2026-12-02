@@ -20,7 +20,7 @@ const ABOUT = {
 };
 
 (async () => {
-  const b = await chromium.launch(launchOpts());
+  const b = await chromium.launch(launchOpts({ webgl: true }));
   for (const app of Object.keys(ABOUT)) {
     for (const theme of ["oled", "light"]) {
       const ctx = await b.newContext({ viewport: { width: 340, height: 740 }, reducedMotion: "reduce" });

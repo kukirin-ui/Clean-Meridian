@@ -8,6 +8,12 @@ const BUILD = { private: false, appName: "Meridian Chat", pkg: "com.meridian.cha
 const PREFS_KEY = "m-prefs";
 const FAMILY_SYNC_KEYS = ["theme", "lang", "motion", "haptics", "notices", "refresh"];   /* family settings sync (Core first, else peers) */
 const CFG_KEY = "m-chat-cfg";
+/* 3.0.30 the owner's decision: online models are switched off for now (local models only). Chat's own turns (startTurn), the
+   teacher (teacherAsk) and the Online choice stop here; the other apps are stopped in Chat's CloudGate with the same words
+   (CloudGate.ONLINE_OFF). The provider settings and keys stay as they are, so switching it back on is this one line.
+   Test pages only: tests/bridges.js (window.__mf, which no app has) sets onlineOn, so the online features keep their tests
+   while they are off; tests/onlineofftest.js checks the switch itself with it unset. */
+const ONLINE_OFF = window.__mf && window.__mf.onlineOn ? "" : "Online models are switched off in Meridian for now (local models only).";
 const CHAT_KEY = "m-chat-threads";
 const defaultPrefs = { theme:"oled", accent:"meridian", refresh:"normal", haptics:true, motion:"system", lang:"en", notices:true };
 const defaultCfg = {
@@ -1636,6 +1642,7 @@ function teacherSeats() {
 }
 /* one quiet request to an online seat: no bubble, no streaming into the chat (its id is not live.id) */
 function teacherAsk(seat, system, user, steps, onStart) {
+  if (ONLINE_OFF) return Promise.resolve({ ok: false, msg: ONLINE_OFF });
   const off = window.MeridianOffline ? MeridianOffline("https://api.invalid/") : "";
   if (off) return Promise.resolve({ ok: false, msg: off });
   const req = { mode: "online", provider: seat.provider, baseUrl: "", model: seat.model || provModel(seat.provider), vpnOnly: !!cfg.vpnOnly,
@@ -2007,6 +2014,7 @@ function startTurn(history, seat) {
   const req = { mode: mode, provider: provider, baseUrl: provider === "custom" ? (turnLine2 && isLocal ? "http://127.0.0.1:" + ROLES.helper.port + "/v1" : (cfg.baseUrl || "")) : "", model: model, vpnOnly: !!cfg.vpnOnly,
     maxUsdPerTurn: Number(cfg.maxUsdPerTurn) || 0, quality: quick ? "fast" : (cfg.quality || "balanced"), stepBudget: quick ? 3 : (Number(cfg.stepBudget) || 16), messages: messages };
   if (isLocal && window.MeridianWork && window.MeridianData && MeridianWork.available() === "1") return coreAnswer(req, who, cfg, lm);
+  if (!isLocal && ONLINE_OFF) return Promise.resolve({ ok: false, message: ONLINE_OFF });
   /* 3.0.00: an online model is the internet; the owner's switches decide (Settings › Internet, Core's master switch) */
   const off = !isLocal && window.MeridianOffline ? MeridianOffline(provider === "custom" && cfg.baseUrl ? cfg.baseUrl : "https://api.invalid/") : "";
   if (off) return Promise.resolve({ ok: false, message: off });
@@ -2411,7 +2419,6 @@ function meshRoute(text, hasImg, hasFiles, minLevel, skip) {
   let on = meshUsable().filter(function (m) { return !(skip || []).includes(m.id); });
   if (!on.length) return null;
   if (X.mesh.lock) { const lk = on.find(function (m) { return m.id === X.mesh.lock; }); if (lk) return { m: lk, why: "locked", need: 0 }; }
-  if (hasImg) { const vis = on.filter(function (m) { return m.mmproj; }); if (vis.length) on = vis; }
   const need = Math.min(4, Math.max(minLevel || 0, meshNeed(text, hasImg, hasFiles)));
   const sorted = on.slice().sort(bySize);
   const fit = sorted.filter(function (m) { return jobsOf(m).indexOf(need) >= 0; });
@@ -2800,7 +2807,9 @@ function meshScript(m, o) {
     + 'HD=$(head -c 64000000 "$F" 2>/dev/null | grep -a -o -E "nextn\\.eh_proj|ffn_(gate|up)_exps" | sort -u | tr "\\n" " "); case "$HD" in *nextn*) MTPN=1;; *) MTPN=0;; esac; case "$HD" in *_exps*) MOEN=1;; *) MOEN=0;; esac\n'
     + (port === MAIN_PORT && !o.kill ? slotSaveBeforeKill() : '')
     + meshTs(tu)
-    + (m.mmproj && !o.noMm ? 'MM=' + sq(meshPath(m.mmproj)) + '; [ -f "$MM" ] && MMF="--mmproj $MM" || MMF=""\n' : 'MMF=""\n')
+    /* 3.0.30 no image projector: a local turn never carries images (startTurn says so to the model), so a --mmproj only
+       took memory; a projector set on a model before is kept in its settings and not loaded */
+    + 'MMF=""\n'
     + 'termux-wake-lock 2>/dev/null; ' + kill + 'sleep 1; mkdir -p ~/.meridian; L=' + (o.log || '~/.meridian/llama-server.log') + '\n'
     + llamaEnv(tu)
     + (function () { const ad = o.noLora ? [] : meshAdapterSet(m); return ad.length
@@ -3271,10 +3280,9 @@ function meshListBody() {
     h += '<div class="x-card' + (X.mesh.loaded === m.id ? " on" : "") + '"><div class="x-cardh"><b>' + esc(m.name) + '</b><label class="x-muted">' + esc("In mesh") + ' <input type="checkbox" data-xmon="' + i + '"' + (modelOn(m) ? " checked" : "") + '></label></div>'
       + '<p class="x-muted">' + pb + 'B' + (m.paramSrc ? ' <small style="opacity:.7">(' + esc(srcName(m.paramSrc)) + ')</small>' : (!m.meta && !m.missing && !m.paramsManual ? ' <small style="opacity:.7">(' + esc("reading size…") + ')</small>' : '')) + (m.bytes ? " · " + (m.bytes / 1073741824).toFixed(1) + " GB" : "") + (X.mesh.loaded === m.id ? " · " + esc("loaded on ") + (m.ran || "GPU") + (m.nctx ? " · context " + m.nctx : "") : "") + (m.missing ? ' · <b style="color:#ff8a6a">' + esc("file not found") + '</b>' : "") + '<br><small style="word-break:break-all">' + esc(meshPath(m.file)) + (m.mmproj ? " + " + esc(meshPath(m.mmproj)) : "") + '</small></p>'
       + '<p class="x-muted" style="margin:6px 0 2px">' + esc("Answers") + '</p><div class="x-chips">' + [1, 2, 3, 4].map(function (j) { const on = jb.indexOf(j) >= 0; return '<button type="button" class="x-chip ' + (on ? "p" : "f") + '" data-xmjob="' + i + '|' + j + '" title="' + esc(jobHint(j)) + '">' + (on ? "✓ " : "") + esc(jobName(j)) + '</button>'; }).join("") + '</div>'
-      + '<details class="x-mset"><summary>' + esc("Name, size and image projector") + '</summary>'
+      + '<details class="x-mset"><summary>' + esc("Name and size") + '</summary>'
       + '<label class="x-muted">' + esc("Name") + '<input class="field" data-xmt="' + i + '|name" value="' + esc(m.name) + '"></label>'
       + '<label class="x-muted">' + esc("Size (billions)") + '<input class="field" data-xmt="' + i + '|params" inputmode="decimal" value="' + pb + '"></label>'
-      + '<label class="x-muted">' + esc("Image projector (mmproj, optional)") + '<input class="field" data-xmt="' + i + '|mmproj" value="' + esc(m.mmproj || "") + '" placeholder="' + esc("full path or file name") + '" autocapitalize="off"></label>'
       + (m.note ? '<p class="x-muted">' + esc(m.note) + '</p>' : "")
       + '</details>'
       + benchCard(m)
@@ -3291,7 +3299,7 @@ function meshListBody() {
     const inList = meshModels().some(function (m) { return meshPath(m.file) === f.path; }), mm = /mmproj/i.test(f.path);
     h += '<div class="x-memrow"><span><b>' + esc(f.path.replace(/^.*\//, "")) + '</b><small style="word-break:break-all">' + (f.bytes / 1073741824).toFixed(2) + ' GB · ' + esc(f.path.replace(/\/[^\/]*$/, "")) + '</small></span><span class="x-mini">' + (inList ? esc("added") : mm ? esc("image projector") : '<button type="button" data-xmaddscan="' + k + '">' + esc("Add") + '</button>') + '</span></div>';
   });
-  h += '<details class="x-mset"><summary>' + esc("Add one file by its path") + '</summary><input class="field" id="xmfile" placeholder="' + esc("~/models/model.gguf or /sdcard/…/model.gguf") + '" autocapitalize="off"><input class="field" id="xmmm" placeholder="' + esc("mmproj path (optional, for images)") + '" autocapitalize="off">'
+  h += '<details class="x-mset"><summary>' + esc("Add one file by its path") + '</summary><input class="field" id="xmfile" placeholder="' + esc("~/models/model.gguf or /sdcard/…/model.gguf") + '" autocapitalize="off">'
     + '<div class="x-btns"><button type="button" class="x-btn ghost" id="xmadd">' + esc("Add this file") + '</button></div>'
     + '<label class="x-muted">' + esc("Default models folder (used for file names without a path)") + '</label><input class="field" id="xmeshdir" value="' + esc(X.mesh.dir) + '"></details>'
     + hfBody();
@@ -3340,6 +3348,7 @@ function onlineBody() {
 }
 function keyLine() { return (keyPresent ? "Key for this provider is on this phone (encrypted)." : "No key saved for this provider yet.") + " Each provider has its own key."; }
 function setChoice(c) {
+  if (c === "online" && ONLINE_OFF) { toast(ONLINE_OFF); return; }
   X.choice = c; X.mesh.on = c === "local";
   if (c === "online") { cfg.mode = "online"; if (cfg.provider === "custom") cfg.provider = "groq"; const w = (cfg.seats || []).find(function (x) { return x.mode === "online" && x.provider !== "custom"; }); if (w) cfg.activeSeat = w.id; try { saveCfg(cfg); } catch (e) {} }
   saveX();
@@ -4522,12 +4531,12 @@ function brainState() {
     const fx = pipeModel(pipeState().fixer);
     const m = fx || ms.find(function (x) { return x.id === X.mesh.lock; }) || ms.find(function (x) { return x.id === X.mesh.loaded; }) || ms[0];
     o.mesh = true; o.url = "http://127.0.0.1:" + MAIN_PORT + "/v1";
-    if (m) { o.name = m.name; o.file = meshPath(m.file); o.mmproj = m.mmproj ? meshPath(m.mmproj) : ""; }
+    if (m) { o.name = m.name; o.file = meshPath(m.file); o.mmproj = ""; }   /* 3.0.30: no projector is loaded */
     /* The model NullCloud should use for reading pages (level 3 or the strongest there is). Until 2.6.6 this was "reader";
        2.6.7 gives that name to the pipeline's reader server, so NullCloud reads "reading" (and still the old shape). */
     const byLevel = ms.slice().sort(function (x, y) { return meshLevel(x) - meshLevel(y); });
     const rd = byLevel.find(function (x) { return meshLevel(x) >= 3; }) || byLevel[byLevel.length - 1];
-    if (rd) o.reading = { name: rd.name, file: meshPath(rd.file), mmproj: rd.mmproj ? meshPath(rd.mmproj) : "", level: meshLevel(rd) };
+    if (rd) o.reading = { name: rd.name, file: meshPath(rd.file), mmproj: "", level: meshLevel(rd) };
     /* the fix ladder's helper (8081) and judge (8082): published whenever picked; Parallel wakes one that is not running.
        think: its own Thinking setting, so Parallel lets it think before it answers */
     const ps = pipeState();
