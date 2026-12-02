@@ -8748,7 +8748,10 @@ familyRunCheck();
     approve(d, "Start debug session", script, why, function () {
       if (liveCount() >= MDB.LIMIT) { say("Two debug sessions are already running. Stop one of them first."); return; }
       d.approved = true; d.phase = "starting"; d.msg = ""; d.begun = false;
-      var no = dbgRun(d, script, function (out, lost) { sessionEnded(d, out); }, { session: true, progress: function (out) { sessionOut(d, out); } });
+      /* 3.0.30 the job belongs to this session object: when Termux was killed, the old job can end only after the next
+         session has started (a slow phone, CI); its end must not stop or rewrite the new one */
+      var sess = d.s;
+      var no = dbgRun(d, script, function (out, lost) { sessionEnded(d, out, sess); }, { session: true, progress: function (out) { if (d.s === sess) sessionOut(d, out); } });
       if (no) { d.approved = false; d.phase = "ready"; d.job = null; fail(d, no); return; }
       remember(); watch(); paint();
     });
@@ -8761,7 +8764,11 @@ familyRunCheck();
     }
     if (changed) paint();
   }
-  function sessionEnded(d, out) {
+  function sessionEnded(d, out, sess) {
+    if (sess && d.s !== sess) {   /* an older session's job ended late: it is read into its own object only (the next session removes its folder) */
+      MDB.readSession(sess, out); if (!sess.over) MDB.jobLost(sess);
+      return;
+    }
     var s = d.s;
     if (d.stopping) MDB.userStopped(s);   /* the user's own Stop is never read as a kill, whatever exit status the debugger left */
     MDB.readSession(s, out);

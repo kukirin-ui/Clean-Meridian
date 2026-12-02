@@ -140,7 +140,8 @@ function fakes() {
      Knowledge tree; it still sends no prompts to a model. */
   const hub = await b.newPage({ viewport: { width: VW, height: VH } });
   await hub.addInitScript({ path: path.join(__dirname, "bridges.js") });
-  await hub.goto("file://" + path.join(ROOT, "out/assets/hub/index.html")); await hub.waitForTimeout(800);
+  await hub.addInitScript(() => { try { localStorage.setItem("m-prefs", JSON.stringify({ motion: "reduce" })); } catch (e) { } });   /* the still 3D menu: this part reads the Knowledge tree */
+  await hub.goto("file://" + path.join(ROOT, "out/assets/hub/index.html"), { timeout: 60000 }); await hub.waitForTimeout(800);
   ok(fs.existsSync(path.join(ROOT, "out/assets/hub/knowledge-pack.json")) && ["www", "www_gaming", "www_parallel", "www_nullcloud"].every(d => !fs.existsSync(path.join(ROOT, "out/assets", d, "knowledge-pack.json"))),
      "the pack is in Core only: no app carries a copy");
   ok(["www", "www_parallel", "www_nullcloud", "hub"].every(d => fs.statSync(path.join(ROOT, "out/assets", d, "meridian-knowledge.js")).size < 200000),

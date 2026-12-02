@@ -22,7 +22,9 @@ if (m) {
 }
 (async () => {
   const b = await chromium.launch(launchOpts({ webgl: true, args: ["--allow-file-access-from-files"] }));
-  const ctx = await b.newContext({ viewport: { width: 340, height: 740 }, deviceScaleFactor: 3 });
+  /* scale 1: in software GL (the CI runner) three times the pixels kept the page from loading; this check reads the
+     self-test's row (frames a second at W x H), fhdtest checks the FHD sizes */
+  const ctx = await b.newContext({ viewport: { width: 340, height: 740 }, deviceScaleFactor: 1 });
   const p = await ctx.newPage(); const errs = [];
   p.on("pageerror", e => errs.push(e.message)); p.on("console", c => { if (c.type() === "error") errs.push(c.text()); });
   await p.addInitScript({ path: path.join(__dirname, "bridges.js") });
