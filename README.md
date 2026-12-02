@@ -13,6 +13,9 @@ All rights reserved.
 - `shared/java` - Java compiled into the apps at build time.
 - `knowledge/` - the recipe library: `sources` (the recipe archives), `pack` (Meridian cards, builder, engine).
 - `brand/source` - the owner's original pictures; `tools/brand/make.py` makes the icons and logos from them.
+- `docs/manual` - Aurora's manual: every part, page and control of the five apps and an answer for every problem Health can
+  show. Edit the `.md` files, then `python3 tools/manual.py` (writes `manual.json`, which Core ships and imports into its Mind
+  on every update). `tests/manualtest.js` fails when a problem Core can show has no answer in `troubleshooting.md`.
 - `tests/`, `docs/`, `tools/`. `out/` is build output and is never in git.
 
 Nothing is copied by hand: `python3 tools/assemble.py` builds `out/assets/` from `apps/*/web` and `shared/web`.

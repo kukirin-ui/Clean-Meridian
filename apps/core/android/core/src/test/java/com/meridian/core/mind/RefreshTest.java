@@ -112,4 +112,29 @@ public class RefreshTest {
         List<Refresh.Card> cs = Refresh.cards(new JSONArray().put(rel("9.9", "token: ghp_" + "abcdefghijklmnopqrstuvwxyz0123")), 3);
         assertFalse(Secrets.scan(cs.get(0).title + "\n" + cs.get(0).body).isEmpty());   /* Refresh.run refuses such a card */
     }
+
+    /* 3.0.40: Aurora's manual */
+    @Test public void theShippedManualBecomesCardsEveryOneSecretFree() throws Exception {
+        JSONObject doc = new JSONObject(new String(Files.readAllBytes(new File(root(), "docs/manual/manual.json").toPath()), StandardCharsets.UTF_8));
+        List<Refresh.Card> cs = Refresh.manual(doc);
+        assertEquals(doc.getJSONArray("cards").length(), cs.size());   /* none dropped: tools/manual.py writes only valid ones */
+        assertTrue(cs.size() > 60);
+        Set<String> ids = new HashSet<>();
+        for (Refresh.Card c : cs) {
+            assertTrue(c.id, c.id.startsWith("meridian-man-") && CardRules.validId(c.id) && ids.add(c.id));
+            assertTrue(c.id, Secrets.scan(c.title + "\n" + c.body).isEmpty());
+        }
+        assertTrue(ids.contains("meridian-man-suite-what-meridian-family-is"));
+    }
+    @Test public void aManualEntryOutsideItsPrefixOrEmptyOrTwiceIsNotACard() throws Exception {
+        JSONArray a = new JSONArray()
+            .put(new JSONObject().put("id", "meridian-man-x").put("title", "X").put("body", "Body."))
+            .put(new JSONObject().put("id", "meridian-man-x").put("title", "X again").put("body", "Body."))
+            .put(new JSONObject().put("id", "meridian-rel-9-9").put("title", "Not the manual").put("body", "Body."))
+            .put(new JSONObject().put("id", "meridian-man-empty").put("title", "Empty").put("body", " "));
+        List<Refresh.Card> cs = Refresh.manual(new JSONObject().put("cards", a));
+        assertEquals(1, cs.size());
+        assertEquals("X", cs.get(0).title);
+        assertTrue(Refresh.manual(null).isEmpty());
+    }
 }

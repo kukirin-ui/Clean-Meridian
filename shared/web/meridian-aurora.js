@@ -576,15 +576,24 @@
     self: /\b(meridian|aurora|core|chat|gaming|parallel|nullcloud|repro|android lab|lab|version|release|update|feature|can (you|it|meridian) do)\b/
   };
   /* 3.0.15: Meridian's own release history, which Core puts into its Mind on every update (Refresh: context cards
-     meridian-rel-<version> and meridian-whats-new, trust SOURCE): asked of Core each time, never kept here */
-  function meridianDocs(q, news) {
-    var d = data(); if (!d || typeof d.mind !== "function") return null;
+     meridian-rel-<version> and meridian-whats-new, trust SOURCE): asked of Core each time, never kept here.
+     3.0.40: and Aurora's manual (meridian-man-*: every part, page and control of the five apps and an answer for every problem
+     Health can show; docs/manual, tools/manual.py). For a question the manual comes first, the release notes after it. */
+  function meridianHits(q, news) {
+    var d = data(); if (!d || typeof d.mind !== "function") return [];
     try {
-      var r = J(d.mind("query", JSON.stringify({ q: news ? "what's new Meridian latest releases" : q, limit: 8, kinds: ["ctx"] })));
-      var hs = ((r && r.hits) || []).filter(function (h) { return /^meridian-(rel-|whats-new)/.test(String(h.id)); });
-      if (news) hs = hs.filter(function (h) { return h.id === "meridian-whats-new"; }).concat(hs);
-      return hs[0] || null;
-    } catch (e) { return null; }
+      var r = J(d.mind("query", JSON.stringify({ q: news ? "what's new Meridian latest releases" : q, limit: 12, kinds: ["ctx"] })));
+      var hs = ((r && r.hits) || []).filter(function (h) { return /^meridian-(rel-|whats-new|man-)/.test(String(h.id)); });
+      if (news) return hs.filter(function (h) { return h.id === "meridian-whats-new"; }).concat(hs.filter(function (h) { return /^meridian-rel-/.test(h.id); }));
+      return hs.filter(function (h) { return /^meridian-man-/.test(h.id); }).concat(hs.filter(function (h) { return !/^meridian-man-/.test(h.id); }));
+    } catch (e) { return []; }
+  }
+  function meridianDocs(q, news) { return meridianHits(q, news)[0] || null; }
+  function isManual(h) { return !!h && /^meridian-man-/.test(String(h.id)); }
+  /* the manual's best two sections for the model: the project's own words, so it does not invent features */
+  function manualFor(q) {
+    var hs = meridianHits(q, false).filter(isManual).slice(0, 2);
+    return hs.length ? "From Meridian's manual (the project's own documentation: prefer it to guessing): " + hs.map(function (h) { return h.title + ". " + String(h.text || "").slice(0, 1200); }).join(" | ") + " " : "";
   }
   function firstWords(t, n) { return String(t || "").split(/(?<=[.!?])\s+/).slice(0, n || 2).join(" "); }
   /* what you say or write to her; true when she took it */
@@ -635,13 +644,14 @@
   function answer(q) {
     var hit = null;
     try { var hs = W.MeridianKnowledge ? MeridianKnowledge.search(q) : []; if (hs.length && hs[0].score > 6) hit = hs[0]; } catch (e) { }
-    var cardLine = "", doc = RX.self.test(String(q).toLowerCase()) ? meridianDocs(q, false) : null;
-    if (doc && !hit) hit = { card: { id: doc.id, title: doc.title, body: doc.text }, doc: true };
+    /* about Meridian itself the manual comes before the family's cards; otherwise a card first, the manual when none fits */
+    var cardLine = "", about = RX.self.test(String(q).toLowerCase()), doc = meridianDocs(q, false);
+    if (doc && (!hit || (about && isManual(doc)))) hit = { card: { id: doc.id, title: doc.title, body: doc.text }, doc: true, manual: isManual(doc) };
     if (hit) { var c = hit.card, am = String(c.body || "").match(/Answer:\s*([^\n]+)/), a = (am ? am[1] : "") || c.problem || ""; cardLine = (c.title || "") + (a ? ": " + String(a).split(/(?<=[.!?])\s/)[0] : ""); }
     say("Let me think…", [], { quiet: true, stay: true });
     model(q, hit, function (txt, why) {
       if (txt) return say(txt, hit && !hit.doc ? [C("Open the card", function () { try { MeridianDeck.card(hit.card.id); } catch (e) { } }, false)] : []);
-      if (hit && hit.doc) return say("From Meridian's release notes: " + firstWords(hit.card.body, 3), [], { note: why || "" });
+      if (hit && hit.doc) return say((hit.manual ? "From Meridian's manual: " : "From Meridian's release notes: ") + firstWords(hit.card.body, hit.manual ? 4 : 3), [], { note: why || "" });
       if (hit) return say("From the family's cards: " + cardLine, [C("Open the card", function () { try { MeridianDeck.card(hit.card.id); } catch (e) { } }, true)], { note: why || "" });
       say("I can't answer that on my own: open questions need a model running on this phone (Chat's, or another one Core can use)" + (why ? " (" + why + ")" : "") + ". Without it I can show you around, open apps and pages, find cards and tell you how the phone is.",
         [C("Show me around", function () { step(true); }), C("What should I do?", function () { suggest(); })]);
@@ -655,7 +665,7 @@
       + "Answer in two or three short sentences, plainly, in the language of the question. Say what to tap when it helps. Never invent features. "
       + "Screen now: " + NAMES[APP] + (sc.page ? " > " + sc.page : "") + (sc.title ? "; title: " + sc.title : "") + (sc.words ? "; it says: " + sc.words : "") + ". "
       + "Controls on screen: " + sc.controls.slice(0, 15).join(", ") + ". " + (name() ? "The user's name is " + name() + ". " : "")
-      + cardsFor(q, hit);
+      + manualFor(q) + cardsFor(q, hit);
     /* the knowledge tree's own selection for a 4B model: up to 2 whole cards, each with its status (proven, tested, unchecked) */
     function cardsFor(q, hit) {
       try { var f = W.MeridianKnowledge && MeridianKnowledge.forModel ? MeridianKnowledge.forModel(q, 4, { app: APP }) : null; if (f && f.text && !f.noCard) return "Cards from the family's knowledge, with their status (trust proven and tested ones; an unchecked one is a guess): " + String(f.text).slice(0, 2400); } catch (e) { }

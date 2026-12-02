@@ -1,4 +1,4 @@
-# Meridian Family architecture (3.0.30)
+# Meridian Family architecture (3.0.40)
 
 Core is the owner. Knowledge, fixes, lessons, results and episodes are written to Core and read from Core; every app reaches
 Core through its bridges (`window.MeridianData`, the ports of `MeridianBus`) and reads Core's hot knowledge from the mirror.
@@ -37,6 +37,8 @@ code-repomap | function repoMap | apps/parallel/web/meridian-code-engine.js | co
 code-languages | var CONTRACT | apps/parallel/web/meridian-code-engine.js | Code on request, docs, codeenginetest
 labs-store | toCore | apps/parallel/web/meridian-labs-engine.js | Labs runs -> Core
 labs-tree | labs-tree | apps/parallel/web/meridian-labs-knowledge.js | Labs findings -> Core
+manual-cards | MANUAL | apps/core/android/core/src/main/java/com/meridian/core/mind/Refresh.java | docs/manual -> Core's Mind on every update
+manual-read | manualFor | shared/web/meridian-aurora.js | Aurora's answers (with and without a model)
 ```
 
 ## Ports and models
@@ -92,6 +94,18 @@ Labs' Build tab works on Android files that are checked, not run: it keeps Andro
 
 Labs writes every run to Core (an episode in the "android" slot, an outcome of the "labs" learner per decided test) and every
 knowledge-tree finding (the "labs-tree" learner). Its localStorage copies are only the screen's cache for drawing.
+
+## Aurora's manual
+
+`docs/manual/*.md` (the suite, each app, troubleshooting) and `docs/SUITE-INVENTORY.txt` (every page and control, from the
+crawl) become `docs/manual/manual.json` through `tools/manual.py`: one card per section and per page. Core ships it next to
+the release history and `Refresh` puts each card into its Mind on every update (kind ctx, owner aurora, trust SOURCE, ids
+`meridian-man-*`; unchanged cards are not written again, removed ones are retired). Aurora asks Core's Mind at each question:
+about Meridian the manual comes before the family's cards and the release notes, the best two sections go to the model, and
+with no model she says the manual's own sentences. `tests/manualtest.js` checks that manual.json matches its sources, that
+every finding in `Maintenance.java` and every rule and repair in `MaintRules.java` has an answer in `troubleshooting.md`, and
+that every section of Core's Settings is described. The inventory is written by `tools/audit/crawl.js`; run it again when a
+page or control changes, then `tools/manual.py`.
 
 ## Not yet in 3.0.30
 

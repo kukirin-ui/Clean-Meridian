@@ -39,11 +39,16 @@ import java.util.Set;
  *      Trust Ledger record (refresh.version).
  * Nothing new is stored anywhere else: Core's Mind (cards, FTS, mirror, ledger) and Core data are the one connected system.
  * The pure parts (cards from the history, what to retire) are checked by RefreshTest.
+ *
+ * 3.0.40: Aurora's manual comes the same way. docs/manual/*.md (every part and function of the five apps, and an answer for
+ * every problem Health can show) and docs/SUITE-INVENTORY.txt (every page and control) become docs/manual/manual.json
+ * (tools/manual.py), shipped as meridian-docs/manual.json; each entry is one context card meridian-man-*, written, kept or
+ * retired exactly like the release cards. tests/manualtest.js fails the build when a problem Core can show has no answer in it.
  */
 public final class Refresh {
     private Refresh() { }
 
-    static final String STORE = "meridian-refresh", OWNER = "aurora", PREFIX = "meridian-rel-", NEWS = "meridian-whats-new";
+    static final String STORE = "meridian-refresh", OWNER = "aurora", PREFIX = "meridian-rel-", NEWS = "meridian-whats-new", MANUAL = "meridian-man-";
     static final int MAX_BODY = 3000;
 
     /** one card: stable id, title, body, url (meridian:release/<version>) */
@@ -104,6 +109,21 @@ public final class Refresh {
         return out;
     }
 
+    /** the manual's cards (manual.json {cards:[{id,title,body,url}]}): only ids under meridian-man-, each once, body clipped */
+    public static List<Card> manual(JSONObject doc) {
+        List<Card> out = new ArrayList<>();
+        JSONArray a = doc == null ? null : doc.optJSONArray("cards");
+        Set<String> seen = new HashSet<>();
+        for (int i = 0; a != null && i < a.length(); i++) {
+            JSONObject x = a.optJSONObject(i);
+            if (x == null) continue;
+            String id = x.optString("id", ""), title = x.optString("title", "").trim(), body = x.optString("body", "").trim();
+            if (!id.startsWith(MANUAL) || id.length() > 64 || title.isEmpty() || body.isEmpty() || !seen.add(id)) continue;
+            out.add(new Card(id, title, clip(body, MAX_BODY), x.optString("url", "meridian:manual")));
+        }
+        return out;
+    }
+
     /** the ids written for an earlier release that this history no longer has: they are retired */
     public static List<String> gone(Set<String> before, List<Card> now) {
         Set<String> keep = new HashSet<>();
@@ -154,6 +174,9 @@ public final class Refresh {
             if (!force && !due(sp.getLong("code", -1), code)) return o.put("ok", true).put("skipped", "already refreshed for " + code);
             int written = 0, same = 0, refused = 0, retired = 0;
             List<Card> cards = cards(history(c), 3);
+            int rel = cards.size();
+            List<Card> man = manual(manualDoc(c));
+            cards.addAll(man);
             Set<String> before = new HashSet<>(sp.getStringSet("ids", new HashSet<>()));
             SharedPreferences.Editor ed = sp.edit();
             Set<String> ids = new HashSet<>();
@@ -166,12 +189,14 @@ public final class Refresh {
                 if (r.optBoolean("ok", false)) { written++; ed.putString("p:" + k.id, p); }
                 else android.util.Log.w("MeridianRefresh", "card " + k.id + " not stored: " + r.optString("why"));
             }
-            /* no history in this Core (a missing asset): nothing is retired on that account */
-            for (String id : cards.isEmpty() ? new ArrayList<String>() : gone(before, cards)) {
-                JSONObject r = put(c, new JSONObject().put("kind", "ctx").put("id", id).put("retire", true).put("reason", "no longer in Meridian's release history"));
+            /* no history or no manual in this Core (a missing asset): nothing of that kind is retired on that account */
+            List<String> drop = new ArrayList<>();
+            for (String id : gone(before, cards))
+                if (id.startsWith(MANUAL) ? !man.isEmpty() : rel > 0) drop.add(id); else ids.add(id);
+            for (String id : drop) {
+                JSONObject r = put(c, new JSONObject().put("kind", "ctx").put("id", id).put("retire", true).put("reason", id.startsWith(MANUAL) ? "no longer in Meridian's manual" : "no longer in Meridian's release history"));
                 if (r.optBoolean("ok", false)) { retired++; ed.remove("p:" + id); }
             }
-            if (cards.isEmpty()) ids.addAll(before);
             ed.putStringSet("ids", ids).putLong("code", code).putLong("at", System.currentTimeMillis()).apply();
             /* the maintenance helpers read the new release now: Health's look (and the repairs read-write allows), the roster */
             final Context a = c.getApplicationContext();
@@ -181,10 +206,10 @@ public final class Refresh {
             }, "meridian-refresh-maint");
             m.setDaemon(true); m.start();
             o.put("ok", true).put("version", name).put("code", code).put("at", System.currentTimeMillis()).put("why", why)
-                .put("cards", ids.size()).put("written", written).put("same", same).put("retired", retired).put("refused", refused);
+                .put("cards", ids.size()).put("manual", man.size()).put("written", written).put("same", same).put("retired", retired).put("refused", refused);
             FamilyDataProvider.write(c, "aurora", "know", o.toString());
             try { synchronized (Mind.class) { Mind.db(c); Mind.ledger("refresh.version", "core", "release " + name + " (" + code + ")", "refreshed",
-                why + ": " + ids.size() + " release cards (" + written + " written, " + retired + " retired, " + refused + " refused); maintenance and roster looked again"); } }
+                why + ": " + rel + " release cards and " + man.size() + " manual cards (" + written + " written, " + retired + " retired, " + refused + " refused); maintenance and roster looked again"); } }
             catch (Throwable e) { android.util.Log.w("MeridianRefresh", "ledger", e); }
         } catch (Throwable t) {
             try { o.put("ok", false).put("why", String.valueOf(t.getMessage())); } catch (Throwable ignored) { }
@@ -195,6 +220,16 @@ public final class Refresh {
     private static JSONObject put(Context c, JSONObject in) {
         Bundle x = new Bundle(); x.putString("v", in.toString());
         try { return new JSONObject(Mind.handle(c, "mind.put", x, OWNER).getString("v")); } catch (Throwable e) { return new JSONObject(); }
+    }
+
+    /** docs/manual/manual.json as shipped in Core; null when it is missing */
+    static JSONObject manualDoc(Context c) {
+        try (InputStream in = c.getAssets().open("meridian-docs/manual.json")) {
+            java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream(1 << 18);
+            byte[] buf = new byte[1 << 15]; int n;
+            while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
+            return new JSONObject(new String(o.toByteArray(), StandardCharsets.UTF_8));
+        } catch (Throwable t) { android.util.Log.w("MeridianRefresh", "Aurora's manual not in Core", t); return null; }
     }
 
     /** docs/history/releases.json as shipped in Core (newest first); empty when it is missing */
