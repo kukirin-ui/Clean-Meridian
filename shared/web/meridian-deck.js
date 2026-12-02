@@ -1294,6 +1294,7 @@
     if (c.pssMB) rows.push(["Memory it used", c.pssMB + " MB"]);
     if (c.freeMB != null && c.totalMB) rows.push(["Phone's free memory then", c.freeMB + " of " + c.totalMB + " MB" + (c.lowMemory ? " (Android: low)" : "")]);
     if (c.priority != null && c.renderer) rows.push(["Page priority when it ended", ["waived (Android may end it first)", "bound", "important"][c.priority] || String(c.priority)]);
+    var gw = guardWhy(c); if (gw) rows.push(["Memory guard then", gw.row]);
     if (c.thread) rows.push(["Thread", c.thread]);
     var body = el("div", "mdk-list", '<div class="mdk-kv">' + rows.map(function (r) { return '<div><small>' + esc(r[0]) + '</small><div>' + esc(r[1]) + '</div></div>'; }).join("") + '</div>'
       + (c.stack ? '<small style="opacity:.6">Where in the code</small><pre class="mdk-stack">' + esc(c.stack) + '</pre>' : '')
@@ -1357,13 +1358,36 @@
   /* 3.0.16: a page Android ended (its renderer killed, not crashed) or an app ended for memory is not a code error: no
      guess from the Reasoner (it matched unrelated cases such as a Python SyntaxError), the facts Android gave instead */
   function systemEnded(c) { return !!c && (c.renderer === "killed" || /ended by Android because the phone was low on memory|stopped by Android \(the WebView/.test(String(c.what || ""))); }
+  /* 3.0.30 what Core's Memory Governor knew when the page ended (record "guard", MemoryGovernor.forRecord()): which reading
+     put it above normal, with the limits, so the explanation names the real cause instead of the general rule */
+  function guardWhy(c) {
+    var g = c && c.guard; if (!g || typeof g !== "object" || g.valid === false) return null;
+    var st = String(g.state || "").toLowerCase(), mb = Number(g.pssMB), pct = Number(g.availPct);
+    if (g.by === "core") return { st: st, row: st + ": Core held " + mb + " MB (low from " + g.coreLowMB + " MB, critical from " + g.coreCriticalMB + " MB)",
+      cause: "Core itself held " + mb + " MB, past its own limit (low from " + g.coreLowMB + " MB, critical from " + g.coreCriticalMB + " MB)",
+      help: "Core's own page is what grew. Motion level Mid or Low keeps its drawing smaller; a page Core is not showing drops its pictures by itself. If Core passes " + g.coreLowMB + " MB again in ordinary use, its Flight recorder keeps every case with these numbers." };
+    if (g.by === "phone") return { st: st, row: st + ": the phone had " + pct + "% free (low below " + g.lowPct + "%, critical below " + g.criticalPct + "%)",
+      cause: "the phone had only " + pct + "% of its memory free (low below " + g.lowPct + "%, critical below " + g.criticalPct + "%)",
+      help: "Fewer models loaded at once (each takes its size in memory), or the other family apps closed while a big model runs." };
+    if (g.by === "android") return { st: st, row: st + ": Android had asked apps to free memory",
+      cause: "Android had just asked apps to free memory (" + String(g.reason || "").slice(0, 80) + ")",
+      help: "Something else on the phone needed memory: fewer models loaded at once, or other apps closed." };
+    return { st: "normal", row: "normal: " + (g.availMB >= 0 ? g.availMB + " of " + g.totalMB + " MB free, " : "") + "Core " + mb + " MB", normal: true };
+  }
   function endedSheet(e) {
     var c = e.crash, a = byApp(c.app) || { name: c.app }, mem = c.freeMB != null && c.totalMB ? c.freeMB + " of " + c.totalMB + " MB were free" + (c.lowMemory ? " and Android itself called memory low" : "") : "";
     var h = '<p class="mdk-p" style="opacity:.75">' + esc(String(e.what || "").slice(0, 300)) + '</p>'
       + '<div class="mdk-sec">What happened</div><p class="mdk-p">Android ended ' + esc(a.name) + '\'s page to get memory back for other apps (the page runs in its own process, the WebView renderer). It did not crash: nothing in the page\'s code failed' + (mem ? '. At that moment ' + esc(mem) : '') + '.</p>'
-      + '<div class="mdk-sec">What Meridian does about it</div><p class="mdk-p">Core\'s Memory Governor watches the phone\'s memory (Core › tlm.mem). While memory is normal, Core\'s page is kept as important as Core itself, so Android does not end it first when it is in the background; when memory gets low, the pages drop what they can rebuild (pictures off screen, idle drawings) before Android has to end them. After an end, Core brings its page back by itself (at most twice in two minutes, then Safe Mode).</p>'
-      + '<div class="mdk-sec">What helps</div><p class="mdk-p">Fewer models loaded at once (each takes its size in memory), the other family apps closed while a big model runs, or Motion level Mid or Low.</p>';
+      + '<div class="mdk-sec">Why this page went first</div><p class="mdk-p">' + esc(firstWhy(c, a)) + '</p>'
+      + '<div class="mdk-sec">What Meridian does about it</div><p class="mdk-p">Core\'s Memory Governor watches the phone\'s memory and Core\'s own (Core › tlm.mem). At normal, Core\'s page is kept as important as Core itself; above normal, Core lets Android end its page first, so Core and its work keep running, and the pages drop what they can rebuild (pictures off screen, idle drawings). After an end, Core brings its page back by itself (at most twice in two minutes, then Safe Mode).</p>'
+      + '<div class="mdk-sec">What helps</div><p class="mdk-p">' + esc((guardWhy(c) || {}).help || "Fewer models loaded at once (each takes its size in memory), the other family apps closed while a big model runs, or Motion level Mid or Low.") + '</p>';
     return sheet("Why it stopped", el("div", "mdk-list", h));
+  }
+  function firstWhy(c, a) {
+    var g = guardWhy(c), waived = c.priority === 0;
+    if (g && !g.normal) return (waived ? a.name + " had let Android end its page first: its memory guard was at " + g.st + " because " : "Its memory guard was at " + g.st + " because ") + g.cause + ".";
+    if (g && g.normal) return a.name + "'s memory guard was at normal" + (waived ? ", yet the page's priority was waived; this record does not show why the two differ" : ", so the page was as important as " + a.name + " itself") + "; Android ended it because the phone needed the memory.";
+    return "This record has no reading of the memory guard (it is from before 3.0.30, or from an app that has none), so why the page was let go first is not known." + (waived ? " Its priority was waived: Android was allowed to end it first." : "");
   }
   function whyFailed(e) {
     if (!e) return null;

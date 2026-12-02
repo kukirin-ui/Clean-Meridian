@@ -20,7 +20,9 @@ final class HubRecovery {
 
     /** Renderer termination is distinct from a Java Activity crash. A dead WebView must never be reused. */
     static boolean gone(final WebView view, final android.webkit.RenderProcessGoneDetail detail) {
-        com.meridian.port.Crash.pageGone(view, detail);
+        org.json.JSONObject guard = null;
+        try { guard = com.meridian.core.mem.MemoryGovernor.forRecord(); } catch (Throwable ignored) { }
+        com.meridian.port.Crash.pageGone(view, detail, guard);
         final Activity activity = view != null && view.getContext() instanceof Activity
                 ? (Activity) view.getContext() : null;
         if (activity == null) return true;

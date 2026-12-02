@@ -114,7 +114,10 @@ public final class Crash {
         } catch (Throwable ignored) { }
     }
 
-    public static void pageGone(WebView w, RenderProcessGoneDetail d) {
+    public static void pageGone(WebView w, RenderProcessGoneDetail d) { pageGone(w, d, null); }
+
+    /** 3.0.30 guard: what the app's memory guard knew at that moment (Core: MemoryGovernor.forRecord()), kept as "guard". */
+    public static void pageGone(WebView w, RenderProcessGoneDetail d, JSONObject guard) {
         try {
             if (w == null) return;
             Context c = w.getContext().getApplicationContext();
@@ -127,6 +130,7 @@ public final class Crash {
                                   : "had its page ended by Android (the WebView's renderer; Android says it did not crash)");
             o.put("renderer", crashed ? "crashed" : "killed");
             if (d != null) o.put("priority", d.rendererPriorityAtExit());
+            if (guard != null) o.put("guard", guard);
             try {
                 android.app.ActivityManager am = (android.app.ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE);
                 android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo(); am.getMemoryInfo(mi);

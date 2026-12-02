@@ -108,6 +108,24 @@ object MemoryGovernor {
         if (signal != null) exec?.execute { safeSample() }   /* a fresh reading right after Android's signal */
     }
 
+    /**
+     * 3.0.30 for the record of a page Android ended (Crash.pageGone): the state at that moment, which reading decided it
+     * ("phone": the phone's free memory, "core": Core's own memory, "android": Android asked apps to free memory, "normal"),
+     * the reason, the readings and the limits, so the Flight recorder can say why Core let its page go first.
+     */
+    @JvmStatic
+    fun forRecord(): JSONObject = synchronized(this) {
+        val by = when {
+            effective == State.NORMAL -> "normal"
+            trimState == effective -> "android"
+            systemState == effective -> "phone"
+            else -> "core"
+        }
+        snapshot(reason).put("by", by)
+            .put("lowPct", MemRules.LOW_THRESHOLD).put("criticalPct", MemRules.CRITICAL_THRESHOLD)
+            .put("coreLowMB", MemRules.APP_PSS_LOW_MB).put("coreCriticalMB", MemRules.APP_PSS_CRITICAL_MB)
+    }
+
     /** What the Flight recorder and the renderer record show: "NORMAL, 2310 of 11400 MB free (20.3%), Core 212 MB". */
     @JvmStatic
     fun describe(): String = effective.name + (if (valid) ", $availMb of $totalMb MB free (" + String.format(java.util.Locale.US, "%.1f", availPct) + "%), Core $pssMb MB" else ", readings not valid")
