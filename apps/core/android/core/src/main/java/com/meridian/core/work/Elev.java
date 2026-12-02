@@ -11,7 +11,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 /** Core's own elevation helper (IElevationService.runCommand), bound inside Core: the one path for every elevated command. */
-final class Elev {
+public final class Elev {
     private static final String DESC = "com.meridian.core.elevation.IElevationService";
     private static volatile IBinder binder;
 
@@ -31,6 +31,13 @@ final class Elev {
             l.await(3000, TimeUnit.MILLISECONDS);
         } catch (Throwable t) { return null; }
         return got[0];
+    }
+
+    /** 3.0.30 for Core's other packages (the Memory Governor): the helper's output, or null when it is not running or the
+     *  command failed. Blocks while the helper works: never on the main thread. */
+    public static String output(Context c, String cmd) {
+        Result r = run(c, cmd);
+        return r.ok && r.code == 0 ? r.out : null;
     }
 
     static Result run(Context c, String cmd) {

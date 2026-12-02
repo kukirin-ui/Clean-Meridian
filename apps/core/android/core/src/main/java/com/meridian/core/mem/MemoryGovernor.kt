@@ -70,6 +70,12 @@ object MemoryGovernor {
     @Volatile private var totalMb = -1L
     @Volatile private var pssMb = -1L
     @Volatile private var source = "unavailable"
+    /* 3.0.30 who held the memory: Android's per-process list (MemTop), read through Core's helper when the state leaves
+       normal, at most once in TOP_EVERY_MS; kept for the record of a page Android ends and for the Flight recorder */
+    private const val TOP_EVERY_MS = 120_000L
+    @Volatile private var top: MemTop.Top? = null
+    @Volatile private var topAt = 0L
+    @Volatile private var topReading = false
 
     @JvmStatic
     @Synchronized
@@ -113,6 +119,24 @@ object MemoryGovernor {
      * ("phone": the phone's free memory, "core": Core's own memory, "android": Android asked apps to free memory, "normal"),
      * the reason, the readings and the limits, so the Flight recorder can say why Core let its page go first.
      */
+    /* off the main thread; skipped while one reading runs or when the last one is younger than TOP_EVERY_MS */
+    private fun readTop() {
+        val c = ctx ?: return
+        val e = exec ?: return
+        val now = System.currentTimeMillis()
+        if (topReading || now - topAt < TOP_EVERY_MS) return
+        topReading = true
+        e.execute {
+            try {
+                val out = com.meridian.core.work.Elev.output(c, MemTop.CMD)
+                val t = MemTop.parse(out, 8)
+                if (t.procs.isNotEmpty()) { top = t; topAt = System.currentTimeMillis() }
+                else Log.w(TAG, "who holds the memory: not read (" + (if (out == null) "Core's helper is not running" else "no list") + ")")
+            } catch (t: Throwable) { Log.w(TAG, "who holds the memory: not read", t) }
+            finally { topReading = false }
+        }
+    }
+
     @JvmStatic
     fun forRecord(): JSONObject = synchronized(this) {
         val by = when {
@@ -124,6 +148,14 @@ object MemoryGovernor {
         snapshot(reason).put("by", by)
             .put("lowPct", MemRules.LOW_THRESHOLD).put("criticalPct", MemRules.CRITICAL_THRESHOLD)
             .put("coreLowMB", MemRules.APP_PSS_LOW_MB).put("coreCriticalMB", MemRules.APP_PSS_CRITICAL_MB)
+            .also { o ->
+                val t = top
+                if (t != null && t.procs.isNotEmpty()) {
+                    val a = org.json.JSONArray()
+                    for (p in t.procs) a.put(JSONObject().put("name", p.name).put("mb", p.mb))
+                    o.put("top", a).put("topKind", t.kind).put("topAt", topAt)
+                }
+            }
     }
 
     /** What the Flight recorder and the renderer record show: "NORMAL, 2310 of 11400 MB free (20.3%), Core 212 MB". */
@@ -223,6 +255,7 @@ object MemoryGovernor {
         }
         if (!changed) return
         Log.i(TAG, "memory $prev -> $now: $reason")
+        if (now != State.NORMAL) readTop()
         publish(reason)
         notifyPage()
         val l = listener

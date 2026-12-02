@@ -98,16 +98,14 @@ object MemRules {
 
     /**
      * Core's page renderer for a state: {priority, waivedWhenNotVisible (1 or 0)}.
-     * NORMAL: important and not waived, so the page lives as long as Core does (the kill the owner saw was Android ending a
-     * hidden page whose priority was waived). LOW: important while on screen, waived when hidden. CRITICAL: bound and
-     * waived, so Android may take the page back before it has to end Core.
+     * 3.0.30, the owner's rule: Meridian is protected, never offered first. At every state the page is important and not
+     * waived, so it lives as long as Core does; under pressure the pages drop what they can rebuild (pictures off screen,
+     * idle drawings) instead. (Before, LOW waived the hidden page and CRITICAL bound it, which let Android end Core's page
+     * first even with a quarter of the phone's memory free.)
      */
     @JvmStatic
-    fun rendererPolicy(state: State): IntArray = when (state) {
-        State.NORMAL -> intArrayOf(RENDERER_IMPORTANT, 0)
-        State.LOW -> intArrayOf(RENDERER_IMPORTANT, 1)
-        State.CRITICAL -> intArrayOf(RENDERER_BOUND, 1)
-    }
+    @Suppress("UNUSED_PARAMETER")
+    fun rendererPolicy(state: State): IntArray = intArrayOf(RENDERER_IMPORTANT, 0)
 
     /** How long to wait before a fresh page after the renderer was ended: give Android a moment under pressure. */
     @JvmStatic

@@ -50,9 +50,10 @@ public class MemRulesTest {
         assertEquals(-1.0, MemRules.percent(10, 0), 0);
     }
     @Test public void rendererFollowsTheState() {
-        assertArrayEquals(new int[] { 2, 0 }, MemRules.rendererPolicy(State.NORMAL));    /* important, not waived when hidden */
-        assertArrayEquals(new int[] { 2, 1 }, MemRules.rendererPolicy(State.LOW));
-        assertArrayEquals(new int[] { 1, 1 }, MemRules.rendererPolicy(State.CRITICAL));
+        /* 3.0.30: Meridian is never offered first: important and not waived at every state */
+        assertArrayEquals(new int[] { 2, 0 }, MemRules.rendererPolicy(State.NORMAL));
+        assertArrayEquals(new int[] { 2, 0 }, MemRules.rendererPolicy(State.LOW));
+        assertArrayEquals(new int[] { 2, 0 }, MemRules.rendererPolicy(State.CRITICAL));
         assertEquals(0L, MemRules.recreateDelayMs(State.NORMAL));
         assertEquals(3000L, MemRules.recreateDelayMs(State.CRITICAL));
     }
