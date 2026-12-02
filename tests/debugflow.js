@@ -239,6 +239,9 @@ const folders = () => { try { return fs.readdirSync(BASE); } catch (e) { return 
     ok(st === "Android stopped the session", "[20] when Termux is killed the page shows that Android stopped the session, not a crash", st);
     await tapBtn(p, "again");
     for (let i = 0; i < 100 && /Android stopped the session/.test(await status(p)); i++) await W(p, 100);   /* "again" has cleared the stopped session (slow runners) */
+    /* fix B (parallel CI lane): let every job of the killed Termux end in the test's fake before the next start */
+    for (let i = 0; i < 100 && Object.keys(work).some(id => work[id].state === "running" && work[id].child && work[id].child.exitCode === null && work[id].child.signalCode === null); i++) await W(p, 100);
+    await W(p, 1500);
     await tapBtn(p, "start"); await sheetRun(p);
     st = await waitStatus(p, /Paused at line 1/);
     ok(/Paused at line 1/.test(st) && folders().length === 1, "[23] the next session removes the folder the killed one left behind", st + " " + folders().join(",") + " | note: " + (await note(p)).slice(0, 200) + " | jobs: " + Object.keys(work).map(id => id + ":" + work[id].state + (work[id].cancelled ? "(cancelled)" : "")).join(",") + " | last job text: " + (Object.values(work).slice(-1)[0] || {}).text.slice(-300));
