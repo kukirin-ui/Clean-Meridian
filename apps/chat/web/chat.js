@@ -865,7 +865,7 @@ function xsheetHtml() {
   if (xsheet === "instructions") return sheetWrap("Instructions",
     '<p class="x-muted">Sent with every message in every chat. Projects can add their own.</p><textarea id="xinst" rows="7" placeholder="For example: answer in Croatian, keep it short, show commands in code blocks.">' + esc(X.instructions || "") + '</textarea>'
     + '<label class="x-muted">Tone</label><select id="xtone"><option value="">Default</option>' + ["Short and direct", "Friendly", "Formal", "Teacher"].map(function (t) { return '<option' + (X.tone === t ? " selected" : "") + '>' + t + '</option>'; }).join("") + '</select>'
-    + '<label class="x-toggle"><span><b>Me mode</b><small>Your message is your permission: termux commands in the answer run at once. Deleting, flashing, rebooting and pushes still wait for one tap. Off when web results or files are in the turn.</small></span><input type="checkbox" id="xme"' + (X.me ? " checked" : "") + '></label>'
+    + '<label class="x-toggle"><span><b>Me mode</b><small>Your message is your permission: termux commands that only read (ls, cat, grep, git status, df …) run at once. Everything that changes something waits for one tap. Off when web results or files are in the turn.</small></span><input type="checkbox" id="xme"' + (X.me ? " checked" : "") + '></label>'
     + '<label class="x-toggle"><span><b>Online when local fails</b><small>Off: your messages never leave this phone. On: when no local model can answer, the turn goes to your online seat (said above the answer). Online seats you pick yourself always go online.</small></span><input type="checkbox" id="xonline"' + (X.online ? " checked" : "") + '></label>'
     + (function () {
       const ts = teacherSeats(), n = trainAll().filter(function (r) { return r.teacher; }).length;
@@ -1048,7 +1048,7 @@ function roomBrief(seat, small) {
   lines.push("TREE PROTOCOL. Read: decide which branch of the One Knowledge Tree the task belongs to (for example 5.4 Edge AI, 7.4 Languages). Use: when skill cards or lessons from the shared library are attached, name the card ID, follow its method step by step and check the result against its proof line; a dictionary entry, when attached, is the source for word meanings. Save: only when the message asks for a lesson, end your answer with one line in this form: LESSON [branch]: the reusable rule in one sentence. Example: LESSON [5.4]: a q8_0 KV cache needs flash attention on.");
   lines.push("Tools: when tools are offered, use them (calculate for arithmetic, fetch_url only for links you were given, remember_fact and recall_memories for the user's facts, update_plan for multi-step work).");
   lines.push(X.me
-    ? "Phone commands (Me mode, the owner's own authority): a command alone in a ```termux code block runs on the phone at once, as the owner, and its output comes back to you in the next message. Use ```bash for examples you do not want run. Deleting, flashing, rebooting or pushing waits for the owner's tap; say exactly what it changes. To create or change a file, give its whole content in a ```file <path> block (one file per block): Chat writes it to a sandbox, checks it (Python compiles, shell parses, JavaScript and JSON parse), keeps a backup of the old file in ~/.meridian/backup, and writes it only when the check passes; a failed check comes back to you to fix. Then run its tests in a ```termux block. To get a whole program written, tested and delivered, say what it must do in a ```build <language> block (python, bash, javascript, typescript, c, cpp, go, rust, or web for an app with a screen): Meridian Core opens Parallel, which writes it with its tests, runs them in its Sandbox, repairs what fails, saves the working program in Termux and sends you the result."
+    ? "Phone commands (Me mode, the owner's own authority): a command alone in a ```termux code block runs on the phone at once, as the owner, and its output comes back to you in the next message. Use ```bash for examples you do not want run. Only commands that only read (ls, cat, grep, find without -delete, git status/log/diff, df, du, ps, pkg list-installed, curl without saving) run at once; anything that writes, deletes, installs, pushes or reboots waits for the owner's tap, so say exactly what it changes. To create or change a file, give its whole content in a ```file <path> block (one file per block): Chat writes it to a sandbox, checks it (Python compiles, shell parses, JavaScript and JSON parse), keeps a backup of the old file in ~/.meridian/backup, and writes it only when the check passes; a failed check comes back to you to fix. Then run its tests in a ```termux block. To get a whole program written, tested and delivered, say what it must do in a ```build <language> block (python, bash, javascript, typescript, c, cpp, go, rust, or web for an app with a screen): Meridian Core opens Parallel, which writes it with its tests, runs them in its Sandbox, repairs what fails, saves the working program in Termux and sends you the result."
     : "Phone commands: to run a shell command on the phone, put it alone in a ```termux code block. The user taps Run, and the output comes back to you in the next message. Never propose destructive commands (rm -rf, dd, mkfs, reboot) without saying exactly what they delete. A ```build <language> block that says what a program must do asks Parallel to write and test it (the user confirms first).");
   lines.push("Web: when web results are attached, answer from them and cite the URLs as [1], [2]. Without them, do not claim live information.");
   if (X.icm) lines.push("ICM: answer under the headings Inputs, Process, and Outputs.");
@@ -1818,7 +1818,77 @@ let xForceModel = false;
 /* 3.0.00 Me mode: the owner's message is the owner's permission. A ```termux block runs without a tap, except what
    cannot be undone (deleting, flashing, wiping, rebooting, force or main pushes, piping a download into a shell). */
 const ME_HOLD = /(^|\n|[;&|(]|\b(then|do|else|xargs|exec|sudo|su\s+-c)\s)\s*(rm|rmdir|unlink|shred|truncate)(\s|$)|\bfind\b[^\n]*\s-(delete|exec\s+rm)\b|\bmv\b[^\n]*\/dev\/null|\bgit\s+(push|reset\s+--hard|clean\s+-\w*f)\b|\b(mkfs|fastboot|flash\w*|wipe|reboot|shutdown|poweroff)\b|\bdd\s+\S*of=|>\s*\/dev\/(block|sd)|\bgit\s+push\b[^\n]*(\s-f\b|--force|\bmain\b|\bmaster\b)|\b(curl|wget)\b[^|\n]*\|\s*(ba|z)?sh\b|\bchmod\s+-R\s+777\s+\/|\bpm\s+(uninstall|clear)\b|\bsu\b/i;
-function meHold(cmd) { return ME_HOLD.test(String(cmd || "")); }
+/* 3.0.32 Me mode runs by itself only commands that read: every simple command of the line must be on this list (with
+   its own limits), and the line may not write anywhere (no > or >> except to /dev/null, no tee, no $( ) or backticks,
+   no subshells). Anything else, including what the old hold list missed (\rm, /system/bin/rm, env rm, busybox rm,
+   python -c, : > file, rsync --delete, git checkout -- .), waits for one tap. A denylist can never be complete. */
+const ME_READ = { ls: 1, cat: 1, head: 1, tail: 1, wc: 1, grep: 1, egrep: 1, fgrep: 1, rg: 1, echo: 1, printf: 1, pwd: 1, cd: 1, which: 1, type: 1,
+  file: 1, stat: 1, du: 1, df: 1, free: 1, uptime: 1, uname: 1, date: 1, whoami: 1, id: 1, ps: 1, pgrep: 1, nproc: 1, lscpu: 1,
+  getprop: 1, sort: 1, uniq: 1, cut: 1, tr: 1, jq: 1, tree: 1, realpath: 1, readlink: 1, dirname: 1, basename: 1, md5sum: 1,
+  sha1sum: 1, sha256sum: 1, cmp: 1, diff: 1, seq: 1, true: 1, sleep: 1, test: 1, "[": 1, mkdir: 1, ping: 1, nslookup: 1,
+  "termux-info": 1, "termux-battery-status": 1, "termux-wifi-connectioninfo": 1, find: 1, git: 1, pkg: 1, apt: 1,
+  dpkg: 1, pip: 1, pip3: 1, npm: 1, curl: 1, ip: 1, ss: 1, netstat: 1 };
+const ME_SUB = {
+  find: function (a) { return !a.some(function (x) { return /^-(delete|exec|execdir|ok|okdir|fprint0?|fprintf|fls)$/.test(x); }); },
+  git: function (a) { return /^(status|log|diff|show|rev-parse|ls-files|blame|describe|shortlog|reflog)$/.test(a[0] || "") || (a[0] === "branch" && a.slice(1).every(function (x) { return /^(-a|-r|-v|-vv|--list|--show-current)$/.test(x); })) || (a[0] === "remote" && /^(-v)?$/.test(a.slice(1).join(" "))); },
+  pkg: function (a) { return /^(list-installed|list-all|show|search|files)$/.test(a[0] || ""); },
+  apt: function (a) { return /^(list|show|search|policy)$/.test(a[0] || ""); },
+  dpkg: function (a) { return /^(-l|-L|-s|--list|--listfiles|--status)$/.test(a[0] || ""); },
+  pip: function (a) { return /^(list|show|freeze|--version|-V)$/.test(a[0] || ""); },
+  pip3: function (a) { return /^(list|show|freeze|--version|-V)$/.test(a[0] || ""); },
+  npm: function (a) { return /^(ls|list|view|-v|--version)$/.test(a[0] || ""); },
+  curl: function (a) { return !a.some(function (x) { return /^(-[a-zA-Z]*[oOTdFKu][a-zA-Z]*|--output|--remote-name\S*|--upload-file|--data\S*|--form\S*|--json|--config|--user|-X|--request)$/.test(x) || /^--?(output|data|form|upload|json|config)=/.test(x); }); },
+  ip: function (a) { return /^(a|addr|address|r|route|link|-br|-4|-6)$/.test(a[0] || "") && !a.some(function (x) { return /^(add|del|delete|set|flush|change|replace)$/.test(x); }); },
+  mkdir: function (a) { return a.length > 0; },
+  ping: function (a) { return a.indexOf("-c") >= 0; },
+  sleep: function (a) { return a.length === 1 && Number(a[0]) <= 30; }
+};
+/* the line split into simple commands, each a list of words; null when it uses something that is never read-only */
+function meWords(line) {
+  const out = []; let cmd = [], w = "", has = false, q = "";
+  const end = function () { if (has) cmd.push(w); w = ""; has = false; };
+  const next = function () { end(); if (cmd.length) out.push(cmd); cmd = []; };
+  const s = String(line || "");
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i], d = s[i + 1];
+    if (q === "'") { if (c === "'") q = ""; else w += c; continue; }
+    if (c === "`" || (c === "$" && (d === "(" || d === "{"))) return null;   /* a command or a variable inside: not known */
+    if (q === '"') { if (c === '"') q = ""; else if (c === "\\" && d != null) { w += d; i++; } else w += c; continue; }
+    if (c === "'" || c === '"') { q = c; has = true; continue; }
+    if (c === "\\") { if (d === "\n") { i++; continue; } return null; }       /* \rm and other escapes: held */
+    if (c === "#" && !has) { while (i < s.length && s[i] !== "\n") i++; next(); continue; }
+    if (c === " " || c === "\t") { end(); continue; }
+    if (c === "\n" || c === ";" || c === "|" || c === "&") {
+      if (c === "&" && (s.slice(i - 1, i + 3) === "2>&1" || s.slice(i - 2, i + 2) === "2>&1")) { w += c; has = true; continue; }
+      next(); continue;
+    }
+    if (c === ">" || c === "<") {
+      /* only output thrown away: >/dev/null, 2>/dev/null, &>/dev/null, 2>&1 */
+      const rest = s.slice(i).match(/^(>>?|<)\s*(\S*)/);
+      const pre = (w === "2" || w === "&") ? (w = "", has = false, true) : false;
+      if (c === ">" && rest && (rest[2] === "/dev/null" || (pre && rest[2] === "&1"))) { i += rest[0].length - 1; continue; }
+      return null;
+    }
+    if ((c === "(" || c === ")" || c === "{" || c === "}") && !has) return null;
+    w += c; has = true;
+  }
+  if (q) return null;
+  next();
+  return out;
+}
+function meSafe(cmd) {
+  const cmds = meWords(cmd);
+  if (!cmds || !cmds.length) return false;
+  return cmds.every(function (words) {
+    let i = 0; while (i < words.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[i])) i++;   /* VAR=x before the program */
+    const prog = words[i], args = words.slice(i + 1);
+    if (!prog || prog.indexOf("/") >= 0) return false;
+    if (args.length === 1 && args[0] === "--version" && /^[a-z][a-z0-9.+-]*$/.test(prog) && !/^(reboot|shutdown|poweroff|halt|init|fastboot|su|sudo)$/.test(prog)) return true;   /* python3 --version */
+    if (!ME_READ.hasOwnProperty(prog)) return false;
+    return ME_SUB[prog] ? ME_SUB[prog](args) : true;
+  });
+}
+function meHold(cmd) { return ME_HOLD.test(String(cmd || "")) || !meSafe(cmd); }
 function meLog(cmd, how) {
   try { const k = "meridian-chat-melog", a = JSON.parse(localStorage.getItem(k) || "[]"); a.push({ t: Date.now(), cmd: String(cmd).slice(0, 2000), how: how }); localStorage.setItem(k, JSON.stringify(a.slice(-300))); } catch (e) { }
 }

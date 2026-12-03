@@ -77,6 +77,15 @@ function fakes() {
     await send("do it", ["```termux\n" + c + "\n```"]);
     ok((await jobs()).length === 0 && await dialog(), "held: " + c); await no();
   }
+  /* 5a. 3.0.32: only commands that read run by themselves; what the old hold list missed waits too, and a read with a pipe runs */
+  for (const c of ["\\rm -rf ~/build", "/system/bin/rm -rf ~/build", "env rm -rf ~/build", "busybox rm -rf ~/build", "python3 -c 'import shutil; shutil.rmtree(\"x\")'", ": > ~/notes.txt", "rsync -a --delete a/ b/", "git checkout -- .", "pkg install python", "echo x > ~/.bashrc"]) {
+    await send("do it", ["```termux\n" + c + "\n```"]);
+    ok((await jobs()).length === 0 && await dialog(), "held (not only reads): " + c); await no();
+  }
+  await p.evaluate(() => { __t.jobs = []; });
+  await send("look", ["```termux\nls -la ~ | grep models | head -3\n```", "ok"]);
+  ok(JSON.stringify(await jobs()) === JSON.stringify(["ls -la ~ | grep models | head -3"]), "a read with pipes runs at once", JSON.stringify(await jobs()));
+  await p.evaluate(() => { __t.jobs = []; });
 
   /* 5b. 3.0.00: a hidden or key file waits for a tap; so does the command after output that came from the internet */
   await send("save my shell setup", ["```file ~/.bashrc\nalias ll='ls -la'\n```"]);
