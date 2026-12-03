@@ -291,7 +291,7 @@ public class HubActivity extends Activity {
             for (Object a2 : (java.util.List<?>) call(st, "getConnectedApps")) { if (i++ > 0) o.append(','); o.append(js(String.valueOf(a2))); }
             o.append("],\"log\":[");
             java.util.List<?> log = (java.util.List<?>) call(st, "getLog");
-            int from = Math.max(0, log.size() - 40); i = 0;
+            int from = Math.max(0, log.size() - 100); i = 0;   /* 3.0.32: the newest 100 (the store keeps 500); before, 40 */
             for (int k = log.size() - 1; k >= from; k--) {
                 Object e = log.get(k); if (i++ > 0) o.append(',');
                 o.append("{\"time\":").append(js(String.valueOf(call(e, "getTime")))).append(",\"app\":").append(js(String.valueOf(call(e, "getApp")))).append(",\"action\":").append(js(String.valueOf(call(e, "getAction")))).append('}');
