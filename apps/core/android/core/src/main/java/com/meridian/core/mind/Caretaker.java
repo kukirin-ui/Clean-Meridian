@@ -49,20 +49,29 @@ public class Caretaker extends JobService {
     static final int JOB_REST = 4301, JOB_DAILY = 4302;
     static final String STORE = "meridian-care", CH = "meridian-care";
     static final long BUDGET_MS = 60_000;
+    /** the owner allowed file upkeep for the run going on now ("Allow" on the notice), not for later ones */
+    static final java.util.concurrent.atomic.AtomicBoolean ONCE = new java.util.concurrent.atomic.AtomicBoolean(false);
     private static final String[] DAYS = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" };
 
-    /** Called when Core opens: the rest job (charging + idle + battery not low) and a light daily look. */
+    /**
+     * The rest job (charging + idle + battery not low) and a light daily look. Called when Core opens and, 3.0.32, after the
+     * phone starts and after an update (RefreshReceiver). Both are persisted: before 3.0.32 they were not, so a restart
+     * dropped them and no upkeep or automatic repair ran until the owner opened Core. A job an older Core left (not
+     * persisted) is replaced once.
+     */
     public static void schedule(Context c) {
+        JobScheduler js = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
+        if (js == null) { android.util.Log.w("MeridianCare", "no JobScheduler: the Caretaker cannot be scheduled"); return; }
+        ComponentName me = new ComponentName(c, Caretaker.class);
         try {
-            JobScheduler js = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
-            if (js == null) return;
-            ComponentName me = new ComponentName(c, Caretaker.class);
-            if (js.getPendingJob(JOB_REST) == null)
+            JobInfo rest = js.getPendingJob(JOB_REST);
+            if (rest == null || !rest.isPersisted())
                 js.schedule(new JobInfo.Builder(JOB_REST, me).setRequiresCharging(true).setRequiresDeviceIdle(true)
-                    .setRequiresBatteryNotLow(true).setPeriodic(12L * 60 * 60 * 1000).build());
-            if (js.getPendingJob(JOB_DAILY) == null)
-                js.schedule(new JobInfo.Builder(JOB_DAILY, me).setRequiresBatteryNotLow(true).setPeriodic(24L * 60 * 60 * 1000).build());
-        } catch (Throwable t) { }
+                    .setRequiresBatteryNotLow(true).setPeriodic(12L * 60 * 60 * 1000).setPersisted(true).build());
+            JobInfo daily = js.getPendingJob(JOB_DAILY);
+            if (daily == null || !daily.isPersisted())
+                js.schedule(new JobInfo.Builder(JOB_DAILY, me).setRequiresBatteryNotLow(true).setPeriodic(24L * 60 * 60 * 1000).setPersisted(true).build());
+        } catch (RuntimeException e) { android.util.Log.w("MeridianCare", "the Caretaker's jobs were not scheduled", e); }
     }
 
     @Override public boolean onStartJob(final JobParameters p) {
@@ -98,7 +107,7 @@ public class Caretaker extends JobService {
         observe(c, sp, rh);
         Moment m = moment(c);
         double load = Kernel.Care.load(m.thermal, m.battery, m.charging, m.screenOn, m.game);
-        boolean allowFiles = sp.getBoolean("allowFiles", false);
+        boolean allowFiles = sp.getBoolean("allowFiles", false) || ONCE.get();
         JSONObject look = Mind.careLook(c);
         long cacheBytes = oldBytes(c.getCacheDir(), 3);
 
@@ -175,7 +184,7 @@ public class Caretaker extends JobService {
         }
         if (pending.length() > 0 && !blocked) ask(c, pending);
 
-        JSONObject plan = plan(c, sp, rh, m, load, allowFiles);
+        JSONObject plan = plan(c, sp, rh, m, load, sp.getBoolean("allowFiles", false));   /* the stored choice, not a one-time Allow */
         JSONObject last = new JSONObject().put("at", System.currentTimeMillis()).put("rest", rest).put("manual", manual).put("ran", ran).put("skipped", skipped);
         plan.put("last", last).put("pending", pending);
         sp.edit().putString("last", plan.toString()).apply();
@@ -219,7 +228,7 @@ public class Caretaker extends JobService {
                     p.put("evidence", new JSONArray().put("Parallel Console keeps one script and state file per session in ~/.meridian/sessions"))
                      .put("preconditions", new JSONArray().put("only *.sh and *.tmp in ~/.meridian/sessions").put("only files not modified for 7 days").put("Termux reachable"))
                      .put("expected", "old session files removed; current sessions untouched")
-                     .put("verification", "Termux reports how many files it removed")
+                     .put("verification", "Termux answers with how many files it removed (REMOVED n); no answer fails the task")
                      .put("rollback", "none: an old session's saved shell state is lost; its commands and files are not");
                     break;
                 default:
@@ -359,13 +368,36 @@ public class Caretaker extends JobService {
         return n;
     }
 
-    /** Through Core's own Termux path (WorkService, kind termux): only *.sh and their state files, only older than 7 days. */
-    static String termuxSessions(Context c) {
+    /**
+     * Through Core's own Termux path (WorkService, kind termux): only *.sh and their state files, only older than 7 days.
+     * 3.0.32: it waits for Termux's answer (at most 45 s) and returns how many files Termux removed; before, it returned as soon
+     * as the job was sent and the proof was verified without anything checked. No answer, or an error, fails the task.
+     */
+    static String termuxSessions(Context c) throws Exception {
+        String id = "care-sessions-" + System.currentTimeMillis();
         Intent i = new Intent(com.meridian.core.work.WorkService.ACTION).setClass(c, com.meridian.core.work.WorkService.class)
-            .putExtra("kind", "termux").putExtra("app", "core").putExtra("id", "care-sessions-" + System.currentTimeMillis())
-            .putExtra("script", "d=\"$HOME/.meridian/sessions\"; [ -d \"$d\" ] && find \"$d\" -maxdepth 1 -type f \\( -name '*.sh' -o -name '*.tmp' \\) -mtime +7 -print -delete | wc -l");
+            .putExtra("kind", "termux").putExtra("app", "core").putExtra("id", id)
+            .putExtra("script", "d=\"$HOME/.meridian/sessions\"; n=0; [ -d \"$d\" ] && n=$(find \"$d\" -maxdepth 1 -type f \\( -name '*.sh' -o -name '*.tmp' \\) -mtime +7 -print -delete | wc -l); echo \"REMOVED $n\"");
         c.startForegroundService(i);
-        return "asked Termux to clear old session scripts";
+        long t0 = System.currentTimeMillis();
+        while (System.currentTimeMillis() - t0 < 45_000) {
+            Thread.sleep(1500);
+            String d = FamilyDataProvider.portData(c, "tlm.work.core", id);
+            if (d == null) continue;
+            JSONObject j = new JSONObject(d);
+            if ("running".equals(j.optString("state"))) continue;
+            Integer n = removedCount(j.optString("text"));
+            if (j.optInt("code", -1) != 0 || n == null) throw new Exception("Termux did not clear the sessions: " + Mind.clip((j.optString("err") + " " + j.optString("text")).trim(), 160));
+            return n + " old session " + (n == 1 ? "file" : "files") + " removed (Termux's count)";
+        }
+        throw new Exception("Termux gave no answer in 45 s; nothing was checked");
+    }
+
+    /** the number in Termux's "REMOVED n" line, or null when there is none */
+    static Integer removedCount(String text) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?m)^REMOVED\\s+(\\d+)\\s*$").matcher(String.valueOf(text));
+        Integer n = null; while (m.find()) n = Integer.valueOf(m.group(1));
+        return n;
     }
 
     static String mb(long b) { return String.format(Locale.ROOT, "%.1f MB", b / 1048576.0); }
@@ -401,13 +433,11 @@ public class Caretaker extends JobService {
         if ("always".equals(what)) sp.edit().putBoolean("allowFiles", true).apply();
         if ("off".equals(what)) { sp.edit().putBoolean("allowFiles", false).apply(); return; }
         final boolean once = "once".equals(what);
+        /* 3.0.32: "once" allows this one run without touching the stored choice, so an "Always allow" tapped meanwhile stays */
         new Thread(() -> {
-            try {
-                if (once) { sp.edit().putBoolean("allowFiles", true).commit(); }
-                run(c, false, true);
-            } catch (Throwable t) { } finally {
-                if (once) sp.edit().putBoolean("allowFiles", false).apply();
-            }
+            try { if (once) ONCE.set(true); run(c, false, true); }
+            catch (Throwable t) { android.util.Log.w("MeridianCare", "the run the owner allowed failed", t); }
+            finally { if (once) ONCE.set(false); }
         }, "meridian-care").start();
     }
 

@@ -18,6 +18,8 @@ public final class RefreshReceiver extends BroadcastReceiver {
         final PendingResult done = goAsync();
         new Thread(() -> {
             try {
+                /* 3.0.32: the Caretaker's jobs come back after a restart or an update without opening Core */
+                Caretaker.schedule(app);
                 Refresh.run(app, update ? "update" : "boot", update);
                 com.meridian.core.auralis.AuralisKeep.resume(app, false, update ? "update" : "boot");
             } catch (Throwable t) { android.util.Log.w("MeridianRefresh", "after " + a, t); }
