@@ -33,7 +33,34 @@
   /* ---------- GL setup ---------- */
   var canvas = document.getElementById('gl');
   var gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
-  if (!gl) { document.getElementById('nogl').style.display = 'flex'; return; }
+  /* 3.0.32: without WebGL2, or when Android takes the graphics back (context lost), Core is not a blank screen: a plain menu
+     opens the apps, Settings (with Health and its Repair) and Aurora; a restored context brings the 3D menu back */
+  function noGL(why) {
+    var el = document.getElementById('nogl'); if (!el || el.getAttribute('data-on') === '1') return;
+    el.setAttribute('data-on', '1'); el.style.display = 'flex'; el.innerHTML = '';
+    var box = document.createElement('div'); box.className = 'noglbox';
+    var h = document.createElement('h2'); h.textContent = 'MERIDIAN CORE'; box.appendChild(h);
+    var p = document.createElement('p'); p.textContent = why; box.appendChild(p);
+    [['chat', 'Chat'], ['parallel', 'Parallel'], ['nullcloud', 'NullCloud'], ['gaming', 'Gaming'], ['settings', 'Settings and Health']].forEach(function (a) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.setAttribute('data-nogl', a[0]); b.textContent = a[1];
+      b.addEventListener('click', function () {
+        /* through the gear, so every part of Settings (Health, Knowledge, setup) paints itself as it does from the 3D menu */
+        if (a[0] === 'settings') { var gr = document.getElementById('gear'), pr0 = document.getElementById('prefs'); if (gr) gr.click(); else if (pr0) pr0.classList.add('on'); return; }
+        var ok = false; try { if (window.HubNative) ok = !!window.HubNative.launch(a[0]); } catch (e) { }
+        if (!ok) b.textContent = a[1] + ': not installed or could not open';
+      });
+      box.appendChild(b);
+    });
+    el.appendChild(box);
+    /* Settings closes even when the 3D menu never started (its own handler is set further down, only with WebGL2) */
+    var pr = document.getElementById('prefs');
+    if (pr && !pr.getAttribute('data-nogl')) { pr.setAttribute('data-nogl', '1'); pr.addEventListener('click', function (e) { if (e.target === pr || e.target.id === 'pclose') pr.classList.remove('on'); }); }
+    var g = document.getElementById('gear');
+    if (g && !g.getAttribute('data-nogl')) { g.setAttribute('data-nogl', '1'); g.addEventListener('click', function () { if (pr) pr.classList.add('on'); }); }
+  }
+  if (!gl) { noGL('WebGL2 is not available on this device, so the 3D menu is off. Everything else works from here.'); return; }
+  canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); noGL('The 3D menu stopped: Android took the graphics back. It comes back by itself; everything works from here meanwhile.'); }, false);
+  canvas.addEventListener('webglcontextrestored', function () { location.reload(); }, false);
   gl.getExtension('EXT_color_buffer_float');
   gl.getExtension('EXT_color_buffer_half_float');
   var LOWQ = /[?&]low/.test(location.search);
