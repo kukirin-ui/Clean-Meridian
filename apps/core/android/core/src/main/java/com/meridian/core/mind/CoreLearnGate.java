@@ -3,7 +3,6 @@ package com.meridian.core.mind;
 import android.content.Context;
 import org.json.JSONArray;
 import org.json.JSONObject;
-import java.net.URI;
 import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Set;
@@ -92,12 +91,15 @@ final class CoreLearnGate {
     }
     private static String norm(String s) { return s == null ? "" : s.replaceAll("\\s+", " ").trim().toLowerCase(Locale.ROOT); }
 
-    private static String registrable(String raw) {
+    private static final java.util.regex.Pattern HOST = java.util.regex.Pattern.compile("^(?i)https?://(?:[^@/?#\\s]*@)?([^/?#:\\s\\[\\]]+)(?=[:/?#\\s]|$)");
+
+    static String registrable(String raw) {
         try {
-            URI u = URI.create(raw.trim());
-            String scheme = u.getScheme();
-            if (!("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme))) return null;
-            String host = u.getHost();
+            /* 3.0.32: the host read by hand, not with URI.create, which throws on a space, | or [ ] later in the URL and so
+               refused a good source */
+            java.util.regex.Matcher m = HOST.matcher(raw.trim());
+            if (!m.find()) return null;
+            String host = m.group(1);
             if (host == null || host.length() > 253) return null;
             host = host.toLowerCase(Locale.ROOT);
             if (host.startsWith("www.")) host = host.substring(4);
