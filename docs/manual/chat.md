@@ -8,15 +8,18 @@ settings are kept.
 
 ## Chat's sheets
 The drawer opens these sheets: Projects, Instructions, Memory, Files, Termux files ($HOME), Prompts, Termux, Mesh (local
-models), Online, Fit (what fits this phone now), Recipes (build recipes), Knowledge pack, Lessons, Skills, Phone, Cluster,
-Family, About, Settings, Connect Termux (the setup line) and Pick a model (on this phone).
+models), Online, Fit (what fits this phone now), Recipes (build recipes), Knowledge pack, Lessons, Skills, Adapters, Lab (the
+live speed test and tests per model), Phone, Cluster, Family, About, Settings, Connect Termux (the setup line) and Pick a model
+(on this phone). The + button opens Image, File or .zip, From Files, Prompt and Search the web. Web search has its own sheet
+(when to search, the search engine, an optional Brave Search API key). GitHub and Hugging Face have sheets with your account:
+public repositories and public models work without a token.
 <!-- covers: sheets -->
 
 ## Local models (Mesh)
-Mesh shows how the mesh works, the defaults for new models, your models (smallest first) with settings for each model (backend,
-threads, context, GPU layers, batch, max reply, flash attention, KV cache), phone tweaks, Add a model (one file by its path)
-and Get a model. Fit says which of your models fits this phone now (memory and heat). A model too big for free memory is the
-most common reason Android stops a long answer.
+Mesh is where the models on this phone are kept: Model files (rename, move, download, which models each chat uses), each model
+with its name and size (and whether it is in the mesh), Add a model (one file by its path, or Browse; files without a path are
+looked for in the default models folder) and Get a model from Hugging Face. Fit says which of your models fits this phone now
+(memory and heat). A model too big for free memory is the most common reason Android stops a long answer.
 
 ## Lessons, skills and the knowledge pack
 Lessons keeps what the family learned (kept lessons, lessons by branch, the English dictionary). Skills shows the skill

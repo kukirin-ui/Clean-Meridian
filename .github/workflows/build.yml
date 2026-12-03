@@ -204,7 +204,7 @@ jobs:
         run: timeout 600 node tests/fixerroutetest.js
       - name: Architecture map (node tests/archtest.js)
         run: node tests/archtest.js
-      # 3.0.40 Aurora's manual: manual.json matches docs/manual, every problem Core can show has its answer
+      # 3.0.31 Aurora's manual: manual.json matches docs/manual, every problem Core can show has its answer
       - name: Aurora's manual (node tests/manualtest.js)
         run: node tests/manualtest.js
       # the Core, Mind, port, knowledge and Aurora pages in Chrome (these ran only on a developer box before 3.0.15)

@@ -1,4 +1,4 @@
-# Meridian Family architecture (3.0.40)
+# Meridian Family architecture (3.0.31)
 
 Core is the owner. Knowledge, fixes, lessons, results and episodes are written to Core and read from Core; every app reaches
 Core through its bridges (`window.MeridianData`, the ports of `MeridianBus`) and reads Core's hot knowledge from the mirror.

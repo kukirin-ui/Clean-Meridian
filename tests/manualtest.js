@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* 3.0.40 Aurora's manual (docs/manual, tools/manual.py, Refresh.java, meridian-aurora.js).
+/* 3.0.31 Aurora's manual (docs/manual, tools/manual.py, Refresh.java, meridian-aurora.js).
    1. manual.json is what the sources give (nobody edited it by hand, nobody forgot to run tools/manual.py);
    2. every problem Core can show (each finding in Maintenance.java, each error rule and repair in MaintRules.java) has its
       answer in docs/manual/troubleshooting.md, so a new problem cannot ship without one;
@@ -44,6 +44,12 @@ for (const f of ["suite", "core", "chat", "gaming", "parallel", "nullcloud", "tr
 }
 const inv = rd("docs/SUITE-INVENTORY.txt"), pages = (inv.match(/^  \w+:\w+ \| H:/gm) || []).length;
 ok(pages > 50 && man.filter(c => PAGE.test(c.id)).length === pages, "every page of the inventory has its page card (" + pages + ")");
+/* every page the apps have (read from their source, tools/audit/pages.js) is in the inventory: a new page cannot ship
+   without "node tools/audit/crawl.js && python3 tools/manual.py" */
+const want = require(path.join(R, "tools/audit/pages.js")).keys(), have = new Set();
+let app = ""; for (const l of inv.split("\n")) { const h = /^# (\S+)/.exec(l); if (h) app = h[1]; const m = /^  (\w+:\w+) \| H:/.exec(l); if (m) have.add(app + " " + m[1]); }
+const notIn = [].concat(...Object.entries(want).map(([d, ks]) => ks.filter(k => !have.has(d + " " + k)).map(k => d + " " + k)));
+ok(!notIn.length, "every page of the apps is in the inventory (crawled)", "run node tools/audit/crawl.js && python3 tools/manual.py; missing: " + notIn.join(", "));
 ok(man.every(c => /^[a-z][a-z0-9-]{2,63}$/.test(c.id) && c.body.length <= 3000 && c.title && c.body), "every card has an id Core takes and a body within 3000 characters");
 ok(!man.some(c => /UNFILLED|TODO|TBD/.test(c.body)), "no placeholder in the manual");
 

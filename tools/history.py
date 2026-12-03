@@ -80,13 +80,17 @@ def git(*a):
     return subprocess.run(["git"] + list(a), cwd=ROOT, capture_output=True, text=True).stdout
 
 
+# "Version x.y.z" commits whose name was changed before any release: never an entry of the history
+WITHDRAWN = {"3.0.40": "renamed 3.0.31 before release (3 Dec 2026)"}
+
+
 def version_commits():
-    """{version: (hash, date, body)} for "Version x.y.z" commits (the newest per version)"""
+    """{version: (hash, date, body)} for "Version x.y.z" commits (the newest per version), withdrawn names left out"""
     out = {}
     for line in git("log", "--format=%H%x09%ad%x09%s", "--date=short", "--grep=^Version [0-9]").splitlines():
         h, d, s = line.split("\t", 2)
         m = re.match(r"Version (\d+(?:\.\d+)+)", s)
-        if m and m.group(1) not in out:
+        if m and m.group(1) not in out and m.group(1) not in WITHDRAWN:
             out[m.group(1)] = (h, d, git("log", "-1", "--format=%b", h).strip())
     return out
 

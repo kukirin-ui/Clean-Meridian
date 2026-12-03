@@ -1,7 +1,21 @@
+#!/usr/bin/env node
+/* Crawl every page of the four web apps and write docs/SUITE-INVENTORY.txt: per page its headings (H), settings (C) and
+   buttons (B). The pages come from the apps' own source (tools/audit/pages.js), so a new page is crawled without editing
+   this file. Then run python3 tools/manual.py: every page becomes a card of Aurora's manual.
+
+     python3 tools/assemble.py && node tools/audit/crawl.js && python3 tools/manual.py
+
+   Needs Playwright and Chrome (NODE_PATH and CHROME_PATH as for the tests). A page that fails to open stops the run with
+   its error, and the inventory is not written: a half inventory would drop pages from the manual. */
+"use strict";
 const path = require("path"), fs = require("fs"), { chromium } = require("playwright");
-const { launchOpts } = require("/home/claude/m/tests/chrome");
-const { chatSeed, model } = require("/home/claude/m/tests/chatseed");
-const OUT = "/home/claude/m/out/assets/";
+const ROOT = path.join(__dirname, "..", "..");
+const { launchOpts } = require(path.join(ROOT, "tests/chrome"));
+const { chatSeed, model } = require(path.join(ROOT, "tests/chatseed"));
+const { keys } = require("./pages");
+const OUT = path.join(ROOT, "out/assets");
+const INV = path.join(ROOT, "docs/SUITE-INVENTORY.txt");
+
 const grab = () => {
   const vis = e => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none"; };
   const txt = e => (e.innerText || e.textContent || "").replace(/\s+/g, " ").trim();
@@ -22,37 +36,48 @@ const grab = () => {
   const btns = Array.from(document.querySelectorAll("button")).filter(vis).map(txt).filter(t => t && t.length < 40);
   return { heads: Array.from(new Set(heads)).slice(0, 40), ctl, btns: Array.from(new Set(btns)).slice(0, 60) };
 };
+
+/* how each app opens one of its pages */
+const OPEN = {
+  www_gaming: (k, n) => k === "more" ? goNav({ view: "tools", more: n }) : goNav({ view: n, more: "" }),
+  www_parallel: (k, n) => k === "more" ? goNav({ view: "tools", more: n }) : goNav({ view: n, more: "" }),
+  www_nullcloud: (k, n) => go(n),
+  www: (k, n) => { drawerOpen = false; if (k === "sheet") xsheet = n; else xsheet = ""; paint(); document.querySelectorAll("details").forEach(d => d.open = true); }
+};
+
 (async () => {
+  if (!fs.existsSync(path.join(OUT, "www/index.html"))) { console.error("out/assets is missing: run python3 tools/assemble.py first"); process.exit(2); }
   const b = await chromium.launch(launchOpts({ args: ["--allow-file-access-from-files"] }));
-  const res = {};
-  const page = async (dir, extra) => {
+  const res = {}, errs = [];
+  for (const [dir, ks] of Object.entries(keys())) {
     const p = await b.newPage({ viewport: { width: 400, height: 900 } });
-    await p.addInitScript({ path: "/home/claude/m/tests/bridges.js" });
+    await p.addInitScript({ path: path.join(ROOT, "tests/bridges.js") });
     await p.addInitScript(() => localStorage.setItem("m-prefs", JSON.stringify({ motion: "reduce", level: "low" })));
-    if (extra) await p.addInitScript(extra.fn, extra.arg);
-    await p.goto("file://" + OUT + dir + "/index.html"); await p.waitForTimeout(1500); return p;
-  };
-  /* Gaming, Parallel: goNav */
-  const GN = { www_gaming: { views: "battery hardware home security system tools setup settings support".split(" "), more: "about bench docs killer links parallel privacy profiles support tuning".split(" ") },
-               www_parallel: { views: "apis build console debug diagnose files home key plan settings setup support tools".split(" "), more: "about clients commands desk docs doctor fixes mesh pc phone privacy".split(" ") } };
-  for (const dir of Object.keys(GN)) {
-    const p = await page(dir); res[dir] = {};
-    for (const v of GN[dir].views) { try { await p.evaluate(v => goNav({ view: v, more: "" }), v); await p.waitForTimeout(250); res[dir]["view:" + v] = await p.evaluate(grab); } catch (e) { res[dir]["view:" + v] = { err: String(e).slice(0, 80) }; } }
-    for (const m of GN[dir].more) { try { await p.evaluate(m => goNav({ view: "tools", more: m }), m); await p.waitForTimeout(250); res[dir]["more:" + m] = await p.evaluate(grab); } catch (e) { res[dir]["more:" + m] = { err: String(e).slice(0, 80) }; } }
+    if (dir === "www") await p.addInitScript(chatSeed, { x: { mesh: { models: [model("a1", "Qwen3.5-4B", 4.5)] } } });
+    await p.goto("file://" + path.join(OUT, dir, "index.html")); await p.waitForTimeout(1500);
+    res[dir] = {};
+    for (const key of ks) {
+      const [k, n] = key.split(":");
+      try {
+        await p.evaluate(([src, k, n]) => (0, eval)("(" + src + ")")(k, n), [OPEN[dir].toString(), k, n]);
+        await p.waitForTimeout(250);
+        res[dir][key] = await p.evaluate(grab);
+      } catch (e) { errs.push(dir + " " + key + ": " + String(e.message || e).split("\n")[0].slice(0, 160)); }
+    }
     await p.close();
   }
-  /* NullCloud: go() */
-  { const p = await page("www_nullcloud"); res.www_nullcloud = {};
-    for (const v of ["home", "read", "tools", "library", "settings"]) { try { await p.evaluate(v => go(v), v); await p.waitForTimeout(250); res.www_nullcloud["view:" + v] = await p.evaluate(grab); } catch (e) { res.www_nullcloud["view:" + v] = { err: String(e).slice(0, 80) }; } }
-    await p.close(); }
-  /* Chat: every sheet */
-  { const p = await page("www", { fn: chatSeed, arg: { x: { mesh: { models: [model("a1", "Qwen3.5-4B", 4.5)] } } } }); res.www = {};
-    res.www["view:home"] = await p.evaluate(grab);
-    for (const s of "projects instructions memory files tfiles prompts termux mesh online fit recipes kpack lessons skills phone cluster about settings family tconnect pick".split(" ")) {
-      try { await p.evaluate(s => { drawerOpen = false; xsheet = s; paint(); document.querySelectorAll("details").forEach(d => d.open = true); }, s); await p.waitForTimeout(250); res.www["sheet:" + s] = await p.evaluate(grab); } catch (e) { res.www["sheet:" + s] = { err: String(e).slice(0, 80) }; }
-    }
-    await p.close(); }
-  fs.writeFileSync("/home/claude/audit/crawl.json", JSON.stringify(res, null, 1));
-  for (const a in res) for (const v in res[a]) { const r = res[a][v]; console.log(a, v, r.err ? "ERR " + r.err : (r.ctl.length + " controls, " + r.btns.length + " buttons")); }
   await b.close();
+  if (errs.length) { console.error("pages that did not open (inventory not written):\n  " + errs.join("\n  ")); process.exit(1); }
+  const lines = [];
+  for (const dir of Object.keys(res)) {
+    lines.push("# " + dir);
+    for (const [key, r] of Object.entries(res[dir])) {
+      lines.push(("  " + key + " | H: " + r.heads.join(" · ")).trimEnd());
+      if (r.ctl.length) lines.push("     C: " + r.ctl.join(" ; "));
+      if (r.btns.length) lines.push("     B: " + r.btns.join(" · "));
+    }
+  }
+  fs.writeFileSync(INV, lines.join("\n") + "\n");
+  for (const dir of Object.keys(res)) console.log(dir, Object.keys(res[dir]).length, "pages");
+  console.log("wrote docs/SUITE-INVENTORY.txt: now run python3 tools/manual.py");
 })();

@@ -113,7 +113,7 @@ public class RefreshTest {
         assertFalse(Secrets.scan(cs.get(0).title + "\n" + cs.get(0).body).isEmpty());   /* Refresh.run refuses such a card */
     }
 
-    /* 3.0.40: Aurora's manual */
+    /* 3.0.31: Aurora's manual */
     @Test public void theShippedManualBecomesCardsEveryOneSecretFree() throws Exception {
         JSONObject doc = new JSONObject(new String(Files.readAllBytes(new File(root(), "docs/manual/manual.json").toPath()), StandardCharsets.UTF_8));
         List<Refresh.Card> cs = Refresh.manual(doc);

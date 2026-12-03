@@ -3,7 +3,7 @@
 ## What Parallel does
 Parallel puts Termux to work: a console, ready commands, builds, files, the debugger and the Fixer, a plan of what to install,
 a scheduler, a Debian or Ubuntu desktop in Termux, client mode and the mesh of phones. Its pages are Home, Plan, Build, Console,
-Debug, Diagnose, Files, APIs, Key, Tools, Setup, Support and Settings; Tools opens Commands, Desk, Doctor, Fixes, Mesh, Phone,
+Debug, Diagnose, Labs, Files, APIs, Key, Tools, Setup, Support and Settings; Tools opens Commands, Desk, Doctor, Fixes, Mesh, Phone,
 PC, Clients, Docs, Privacy and About.
 <!-- covers: pages -->
 
@@ -29,5 +29,5 @@ without running them.
 
 ## Mesh and phone controls
 Mesh joins phones for model work, with models and heat limits (pause, resume, cores). Phone shows the live monitor, throttling
-now, fixed performance mode, the heat guard and Samsung's game settings. Desk has the scheduler and automatic tasks. Key keeps
-API keys encrypted on this phone. Clients is client mode (add a client).
+now, fixed performance mode, the heat guard and Samsung's game services (GOS). Desk has the scheduler and automatic tasks. Key keeps
+API keys encrypted on this phone. Clients is client mode (Add client: a name and an optional contact).

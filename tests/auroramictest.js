@@ -157,7 +157,7 @@ const calls = p => p.evaluate(() => __calls.slice());
   ok(/From Meridian's release notes: Meridian Family 3\.0\.1\.4/.test(t) && !/someone else/.test(t), "a question about Meridian with no model: answered from the release card (not another app's context)", t);
   await p.context().close();
 
-  /* 8. 3.0.40 Aurora's manual (meridian-man-*): about Meridian it comes before the release notes and the family's cards */
+  /* 8. 3.0.31 Aurora's manual (meridian-man-*): about Meridian it comes before the release notes and the family's cards */
   const man = docs.concat([{ id: "meridian-man-troubleshooting-core-is-not-allowed-to-run-termux-commands", kind: "ctx", title: "Meridian troubleshooting: Core is not allowed to run Termux commands",
     text: "Android must allow Core to run commands in Termux. Core › Settings › Termux › Connect Termux (once). If it is still refused: Android Settings › Apps › Meridian Core › Permissions.", trust: "SOURCE" }]);
   p = await app(b, { docs: man });

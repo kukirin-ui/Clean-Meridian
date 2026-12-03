@@ -27,7 +27,7 @@ val syncConstitution by tasks.registering(Sync::class) {
 // update Core puts it into its Mind for Aurora and the helpers (com.meridian.core.mind.Refresh)
 val syncReleaseHistory by tasks.registering(Sync::class) {
     from("../../../../docs/history") { include("releases.json") }
-    // 3.0.40: Aurora's manual (docs/manual/*.md -> tools/manual.py -> manual.json), imported the same way
+    // 3.0.31: Aurora's manual (docs/manual/*.md -> tools/manual.py -> manual.json), imported the same way
     from("../../../../docs/manual") { include("manual.json") }
     into(layout.buildDirectory.dir("generated/assets/history/meridian-docs"))
 }

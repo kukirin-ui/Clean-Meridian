@@ -40,7 +40,7 @@ import java.util.Set;
  * Nothing new is stored anywhere else: Core's Mind (cards, FTS, mirror, ledger) and Core data are the one connected system.
  * The pure parts (cards from the history, what to retire) are checked by RefreshTest.
  *
- * 3.0.40: Aurora's manual comes the same way. docs/manual/*.md (every part and function of the five apps, and an answer for
+ * 3.0.31: Aurora's manual comes the same way. docs/manual/*.md (every part and function of the five apps, and an answer for
  * every problem Health can show) and docs/SUITE-INVENTORY.txt (every page and control) become docs/manual/manual.json
  * (tools/manual.py), shipped as meridian-docs/manual.json; each entry is one context card meridian-man-*, written, kept or
  * retired exactly like the release cards. tests/manualtest.js fails the build when a problem Core can show has no answer in it.
