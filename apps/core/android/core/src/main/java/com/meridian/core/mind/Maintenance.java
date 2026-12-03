@@ -261,6 +261,7 @@ public final class Maintenance {
 
     static List<Err> recentErrors(Context c) {
         List<Err> all = new ArrayList<>();
+        /* "errSeen" (one time for every error) was written by repairs before 3.0.32; it is only read now, for what was seen then */
         long since = Math.max(System.currentTimeMillis() - DAY, prefs(c).getLong("errSeen", 0));
         for (String app : APPS) {
             try {
@@ -297,6 +298,7 @@ public final class Maintenance {
             MaintRules.Rule r = MaintRules.match(e.text);
             if (r == null && e.from.endsWith("· stopped")) continue;   /* a crash with no known cause is already shown by 7 */
             String key = r != null ? "err:" + r.key : "err:?" + Integer.toHexString(MaintRules.sameAs(e.text).hashCode());
+            if (!stillShown(e.at, prefs(c).getLong(seenKey(key), 0))) continue;   /* repaired: only this error, not every other one */
             count.put(key, count.containsKey(key) ? count.get(key) + 1 : 1);
             if (!last.containsKey(key) || last.get(key).at < e.at) last.put(key, e);
             if (r != null) rule.put(key, r);
@@ -315,6 +317,11 @@ public final class Maintenance {
             }
         }
     }
+
+    /** the time an error's repair ran (per error key; 3.0.32) */
+    static String seenKey(String key) { return "errSeen:" + key; }
+    /** an error is shown when it came after the last repair of that same error */
+    static boolean stillShown(long errorAt, long repairedAt) { return errorAt > repairedAt; }
 
     static final java.util.Map<String, String> FIX_TEXT = new java.util.HashMap<>();
     static {
@@ -372,7 +379,8 @@ public final class Maintenance {
                 for (MaintRules.Rule x : MaintRules.RULES) if (id.equals("err:" + x.key)) rule = x;
                 if (rule == null || rule.fix == null) return r.put("ok", false).put("why", "Core has no repair for this; see where to tap");
                 JSONObject inner = repair(c, rule.fix, by);
-                prefs(c).edit().putLong("errSeen", System.currentTimeMillis()).apply();
+                /* 3.0.32: only this error counts as handled; before, one repair hid every other error of the day */
+                prefs(c).edit().putLong(seenKey(id), System.currentTimeMillis()).apply();
                 String io = inner.optString("outcome", inner.optBoolean("ok") ? "PASS" : "FAIL");
                 ledger(c, "maint.repair", by, id, io, "req=" + req + "; target=" + id + "; action=" + rule.fix + "; approval=" + approval + "; outcome=" + io);
                 if (byCore) prefs(c).edit().putInt(triesKey(id), tries(c, id) + 1).apply();
