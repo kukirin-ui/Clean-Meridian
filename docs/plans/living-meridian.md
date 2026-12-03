@@ -102,3 +102,25 @@ Episodes need the denominator (epidemiology, not only immunology):
   and condition (no content). Dimensions that really vary: job kind, free RAM (3 levels), temperature (3 levels),
   charging, version (this or the previous). Counted one dimension at a time with the job kind; a combination only when it
   has enough cases.
+
+## 4. Core's one page (owner's decisions, 2026-12-03)
+
+- Core's two pages (the pre-menu with the four portals, and the main page with its blocks) become one: the living system
+  graph. Reference: the owner's Living System Graph master spec and sketch. The sketch is not the layout to copy: names,
+  positions and the number of nodes come from the real systems, and nothing that exists may be left out by accident. The
+  organism's table is checked against the code in CI (a system in the code that the table lacks fails the build), and a
+  system that exists but never runs is shown as dormant/planned, never as active.
+- Three layers, each its own system: the background (deep space and a faint depth graph), the black hole (shader, slow
+  accretion disk, Aurora in its centre instead of the Core symbol), the rim (a breathing event horizon and the light the
+  hole draws in; the equalizer ring moves only on real events). Top-left title text and the Core symbol between the apps
+  are removed (we are in Core).
+- Everything on one screen; a tap opens a view designed for that subject, in the same theme.
+- A tap on an app first checks it now (installed, same release as Core, checked in, no stop since, every part of its
+  page started, its systems' pulse, the link to Core) and reports the result to Core; all green opens the app at once,
+  otherwise it says what is wrong with Repair where a real repair exists, and Open anyway (the owner decides).
+- Aurora's three faces follow the real state: smile = all good, calm = working, serious = something needs you; her face
+  is never still (best: a short seamless loop per expression, crossfaded on a state change; without loops a 2.5D living
+  portrait from the stills). Her bubble follows the owner's design (glass, gold rim, lotus, the same three buttons).
+- Intro video instead of the logo reveal: screen fit (cover, blurred edges from the video itself), with its music, a sound
+  on/off button like a game's and Skip as soon as Core has loaded (not before 2 s), on every cold start (not when coming
+  back from another app), re-encoded small; with Motion Off a still frame.
