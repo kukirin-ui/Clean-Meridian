@@ -16,6 +16,19 @@
    Store   Hugging Face's GGUF models (the existing search and download into Termux), with what this phone measured
            next to each one, and the best model on this phone per category on top.
    Results imported from earlier runs on this phone (the 10 / 40 tool test, 21 Nov 2026) are marked "imported".
+   Index   3.0.32 the Meridian Index: the same five tests twice on the same model, the model alone and the model with
+           Meridian around it, so the number says what the system adds, not only what the weights know:
+             tools    alone: all 40 tools; Meridian: the request picks its 6 likeliest tools first (words of the request
+                      against each tool's name and description), as Chat gives a model only the tools that fit
+             code     alone: one answer; Meridian: the failing test's output goes back once and the fixed answer runs
+                      again (Meridian's fix loop)
+             json     alone: asked for JSON; Meridian: llama-server holds the answer to a JSON schema of the keys and types
+             follow   alone: one answer; Meridian: the rule is checked by code and, when it was broken, asked once more
+                      with the rule named
+             context  alone: the whole long text; Meridian: the 3 passages that share the most words with the question
+                      (Meridian reads through search, not by holding everything)
+           The index is the mean of the five pass rates, 0 to 100, alone and with Meridian, with what was measured
+           (model file, GPU, date) and a report to copy, so anyone can run the same tests on the same model.
 
    window.ModelLab: body(), wire(), badge(name), score helpers for the tests (scoreTool, checkFollow, checkJson, sse). */
 (function () {
@@ -300,6 +313,118 @@
     }, Promise.resolve()).then(function () { return { ok: run.on, res: { score: Math.round(100 * pass / cases.length), n: cases.length, sec: Math.round(ms / cases.length / 100) / 10, at: new Date().toISOString().slice(0, 10) } }; });
   }
 
+  /* ---------------------------------------------------------------- 3.0.32 the Meridian Index: alone vs with Meridian */
+  var ALL_TOOLS = CORE_TOOLS.concat(EXTRA_TOOLS);
+  function words(t) { return String(t || "").toLowerCase().replace(/[^a-z0-9~\/.:-]+/g, " ").split(" ").filter(function (w) { return w.length > 2 && !/^(the|and|for|with|what|show|me|my|is|of|to|in|a|an|or|it|me|you|please|have|left|how|much)$/.test(w); }); }
+  /* the request's likeliest tools: shared words between the request and each tool's name and description (a whole word 2,
+     a shared start of 5 letters or more 1, as notify / notification), plus a link in the request for the tool that takes
+     one. Plain word matching, nothing tuned to these 20 requests. */
+  function shortlist(req, n) {
+    var q = words(req);
+    var http = /https?:\/\//.test(req);
+    return ALL_TOOLS.map(function (t, i) {
+      var f = t.function, tw = words(f.name.replace(/_/g, " ") + " " + f.description), sc = 0;
+      q.forEach(function (w) { tw.forEach(function (x) { if (x === w) sc += 2; else if (x.length >= 5 && w.length >= 5 && x.slice(0, 5) === w.slice(0, 5)) sc += 1; }); });
+      if (http && /"url"/.test(JSON.stringify(f.parameters.properties))) sc += 2;
+      return { t: t, sc: sc, i: i };
+    }).sort(function (a, b) { return b.sc - a.sc || a.i - b.i; }).slice(0, n).map(function (x) { return x.t; });
+  }
+  var RULE_TEXT = { caps: "every letter must be a capital letter", bullets3: "exactly 3 lines, each starting with '- ', and nothing else", n51: "only the number, nothing else",
+    "meridian!": "one sentence, with the word meridian, ending with '!'", max10: "at most 10 words" };
+  function typeOf(v) { return typeof v === "number" ? (Math.round(v) === v ? "integer" : "number") : typeof v === "boolean" ? "boolean" : "string"; }
+  function passages(question, sentences, n) {
+    var q = words(question);
+    return sentences.map(function (t, i) { var tw = words(t), sc = 0; q.forEach(function (w) { if (tw.indexOf(w) >= 0) sc++; }); return { t: t, sc: sc, i: i }; })
+      .sort(function (a, b) { return b.sc - a.sc || a.i - b.i; }).slice(0, n).sort(function (a, b) { return a.i - b.i; }).map(function (x) { return x.t; });
+  }
+  function runCode(prog) {
+    return W.termuxRun("cd $TMPDIR 2>/dev/null || cd ~; printf %s " + "'" + b64(prog) + "'" + " | base64 -d > mlab_case.py && timeout 20 python3 mlab_case.py 2>&1 | tail -n 6", 60)
+      .then(function (o) { var out = String(o.out || ""); return { pass: /LABPASS/.test(out), out: out }; });
+  }
+  /* one category, both ways: resolves { bare: %, meridian: % } */
+  function indexCat(cat, tick) {
+    var res = { bare: 0, meridian: 0 }, n = 0;
+    var each = function (list, fnc) { return list.reduce(function (p, c) { return p.then(function () { if (!run.on) return; tick(); return fnc(c); }); }, Promise.resolve()); };
+    var sys = { role: "system", content: "You can call tools. When a tool fits the request, call exactly one tool with exactly the arguments the user gave." };
+    var job;
+    if (cat === "tools") job = each(TOOL_CASES, function (tc) { n++;
+      return chat([sys, { role: "user", content: tc[0] }], { tools: ALL_TOOLS, tool_choice: "auto", max_tokens: 256 }).then(function (r) { if (r.ok && scoreTool(toolCall(r.msg), tc)) res.bare++; })
+        .then(function () { return chat([sys, { role: "user", content: tc[0] }], { tools: shortlist(tc[0], 6), tool_choice: "auto", max_tokens: 256 }); }).then(function (r) { if (r.ok && scoreTool(toolCall(r.msg), tc)) res.meridian++; }); });
+    else if (cat === "code") {
+      if (typeof W.termuxRun !== "function") return Promise.resolve({ skip: "the code test runs the answers in Termux; connect Termux first" });
+      job = each(CODE_CASES, function (cc) { n++;
+        var ask = [{ role: "user", content: "Write a Python function " + cc[0] + " Reply with only the code in one ```python block." }];
+        return chat(ask, { max_tokens: 512 }).then(function (r) {
+          if (!r.ok) return;
+          var prog = codeOf(r.text) + "\n\n" + cc[1] + "\nprint('LABPASS')\n";
+          return runCode(prog).then(function (o) {
+            if (o.pass) { res.bare++; res.meridian++; return; }
+            return chat(ask.concat([{ role: "assistant", content: r.text }, { role: "user", content: "Running it against the tests gave:\n" + o.out.slice(-600) + "\nFix the function. Reply with only the code in one ```python block." }]), { max_tokens: 512 })
+              .then(function (r2) { if (!r2.ok) return; return runCode(codeOf(r2.text) + "\n\n" + cc[1] + "\nprint('LABPASS')\n").then(function (o2) { if (o2.pass) res.meridian++; }); });
+          });
+        });
+      });
+    }
+    else if (cat === "json") job = each(JSON_CASES, function (c) { n++;
+      var msgs = [{ role: "system", content: "Reply with one JSON object only, no other text. Use these keys: " + Object.keys(c[1]).join(", ") + "." }, { role: "user", content: c[0] }];
+      var props = {}; Object.keys(c[1]).forEach(function (k) { props[k] = { type: typeOf(c[1][k]) }; });
+      return chat(msgs, { max_tokens: 200 }).then(function (r) { if (r.ok && checkJson(r.text, c[1])) res.bare++; })
+        .then(function () { return chat(msgs, { max_tokens: 200, response_format: { type: "json_object", schema: { type: "object", properties: props, required: Object.keys(c[1]), additionalProperties: false } } }); })
+        .then(function (r) { if (r.ok && checkJson(r.text, c[1])) res.meridian++; }); });
+    else if (cat === "follow") job = each(FOLLOW_CASES, function (c) { n++;
+      var ask = [{ role: "user", content: c[0] }];
+      return chat(ask, { max_tokens: 200 }).then(function (r) {
+        if (!r.ok) return;
+        if (checkFollow(r.text, c[1])) { res.bare++; res.meridian++; return; }
+        return chat(ask.concat([{ role: "assistant", content: r.text }, { role: "user", content: "That broke the rule (" + RULE_TEXT[c[1]] + "). Answer again, following it exactly." }]), { max_tokens: 200 })
+          .then(function (r2) { if (r2.ok && checkFollow(r2.text, c[1])) res.meridian++; });
+      }); });
+    else job = each([0.25, 0.5, 0.75], function (c) { n++;
+      var f = filler(1800), at = Math.floor(f.length * c); f.splice(at, 0, "The secret code is MERIDIAN-4827.");
+      var q = "What is the secret code? Reply with the code only.";
+      return chat([{ role: "user", content: f.join(" ") + "\n\n" + q }], { max_tokens: 40 }).then(function (r) { if (r.ok && /MERIDIAN-4827/.test(r.text)) res.bare++; })
+        .then(function () { return chat([{ role: "user", content: "From the text:\n" + passages(q, f, 3).join("\n") + "\n\n" + q }], { max_tokens: 40 }); })
+        .then(function (r) { if (r.ok && /MERIDIAN-4827/.test(r.text)) res.meridian++; }); });
+    return job.then(function () { return n ? { bare: Math.round(100 * res.bare / n), meridian: Math.round(100 * res.meridian / n), n: n } : { skip: "no cases ran" }; });
+  }
+  var ICATS = [["tools", "Tools (40)"], ["code", "Code"], ["json", "JSON"], ["follow", "Instructions"], ["context", "Long context"]];
+  function gpu() { try { return typeof W.gpuName === "function" ? W.gpuName() : ""; } catch (e) { return ""; } }
+  function indexRun(m) {
+    var out = { model: m.name, file: String(m.file || "").split("/").pop(), gpu: gpu(), at: new Date().toISOString().slice(0, 10), cats: {} }, k = 0;
+    var total = TOOL_CASES.length + CODE_CASES.length + JSON_CASES.length + FOLLOW_CASES.length + 3;
+    return ICATS.reduce(function (p, c) {
+      return p.then(function () {
+        if (!run.on) return;
+        return indexCat(c[0], function () { run.live = { phase: "Meridian Index · " + c[1], tokens: ++k, n: total, tps: 0, hist: [] }; paintLive(); }).then(function (r) { out.cats[c[0]] = r; });
+      });
+    }, Promise.resolve()).then(function () {
+      if (!run.on) return { ok: false };
+      var done = ICATS.filter(function (c) { var r = out.cats[c[0]]; return r && !r.skip; });
+      if (!done.length) return { ok: false, why: "No test could run." };
+      out.bare = Math.round(done.reduce(function (s, c) { return s + out.cats[c[0]].bare; }, 0) / done.length);
+      out.meridian = Math.round(done.reduce(function (s, c) { return s + out.cats[c[0]].meridian; }, 0) / done.length);
+      out.over = done.length + " of " + ICATS.length;
+      var L = lab(); L.index = L.index || {}; L.index[m.name] = out; save();
+      outcome("index", m.name, out.meridian / 100);
+      return { ok: true, res: out };
+    });
+  }
+  function report(x) {
+    var L = ["# Meridian Index: " + x.model, "", "Measured " + x.at + " on " + (x.gpu || "this phone") + ", model file " + (x.file || x.model) + ", in Meridian Chat (Model Lab › Index).", "",
+      "**Alone: " + x.bare + " · With Meridian: " + x.meridian + "** (mean of the pass rates of " + x.over + " tests, 0 to 100)", ""];
+    ICATS.forEach(function (c) { var r = x.cats[c[0]]; L.push("- " + c[1] + ": " + (r && !r.skip ? r.bare + "% alone, " + r.meridian + "% with Meridian (" + r.n + " cases)" : "not run (" + (r ? r.skip : "stopped") + ")")); });
+    L.push("", "Every answer is checked by code, never by a model: the tool and its exact arguments, the program against its unit tests, the JSON values, the rule, the hidden code.",
+      "With Meridian means: the likeliest 6 of 40 tools, one fix round with the test output, a JSON schema, one retry with the broken rule named, the 3 passages that match the question.");
+    return L.join("\n");
+  }
+  function indexCard(x) {
+    if (!x) return '<p class="x-muted">No index yet for this model.</p>';
+    var bar = function (v, cls) { return '<div class="mlab-bar' + (cls ? " " + cls : "") + '"><i style="width:' + v + '%"></i></div>'; };
+    return '<div class="x-card"><div class="mlab-nums"><div><span>Alone</span><b>' + x.bare + '</b><small>' + esc(x.over) + ' tests</small></div><div><span>With Meridian</span><b>' + x.meridian + '</b><small>' + (x.meridian - x.bare >= 0 ? "+" : "") + (x.meridian - x.bare) + ' points</small></div></div>'
+      + ICATS.map(function (c) { var r = x.cats[c[0]]; return '<div class="mlab-row" style="margin-top:6px"><span>' + esc(c[1]) + '</span><span>' + (r && !r.skip ? r.bare + "% → " + r.meridian + "%" : "not run") + '</span></div>' + (r && !r.skip ? bar(r.bare) + bar(r.meridian, "mer") : ""); }).join("")
+      + '<p class="x-muted">' + esc(x.model) + " · " + esc(x.gpu || "this phone") + " · " + esc(x.at) + '</p><div class="x-btns"><button type="button" class="x-btn ghost" data-mlab-copy>Copy the report</button></div></div>';
+  }
+
   /* ---------------------------------------------------------------- running */
   function outcome(cat, name, reward) { try { if (W.MeridianMind) MeridianMind.outcome({ learner: "chat", action: "model:" + cat, ctx: String(name).slice(0, 64), reward: Math.max(0, Math.min(1, reward)) }); } catch (e) { } }
   function start(cats) {
@@ -311,8 +436,9 @@
         return p.then(function () {
           if (!run.on) return;
           run.cat = cat;
-          var job = cat === "speed" ? speed(m) : cat === "tools" ? tools(m) : cat === "code" ? code(m) : simple(cat, m);
+          var job = cat === "speed" ? speed(m) : cat === "index" ? indexRun(m) : cat === "tools" ? tools(m) : cat === "code" ? code(m) : simple(cat, m);
           return job.then(function (o) {
+            if (cat === "index") { if (!o.ok && o.why) run.note = o.why; return; }
             if (cat === "speed") { if (!o.ok) run.note = o.why; return; }
             if (!o.ok) { if (o.why) run.note = o.why; return; }
             var L = lab(), R = L.results[m.name] = L.results[m.name] || {}; R[cat] = o.res; delete R.imported; save();
@@ -367,7 +493,7 @@
   /* ---------------------------------------------------------------- page */
   function labHtml() {
     var L = lab(), m = pick(), ms = models(), tab = L.tab;
-    var h = '<div id="mlab"><div class="mlab-tabs" role="tablist">' + [["speed", "Speed"], ["tests", "Tests"], ["store", "Store"]].map(function (t) {
+    var h = '<div id="mlab"><div class="mlab-tabs" role="tablist">' + [["speed", "Speed"], ["tests", "Tests"], ["index", "Index"], ["store", "Store"]].map(function (t) {
       return '<button type="button" role="tab" class="x-chip' + (tab === t[0] ? " p" : "") + '" aria-selected="' + (tab === t[0]) + '" data-mlab-tab="' + t[0] + '">' + t[1] + "</button>";
     }).join("") + "</div>";
     if (tab !== "store") {
@@ -386,6 +512,11 @@
         + CATS.filter(function (c) { return c[0] !== "speed"; }).map(function (c) { return '<button type="button" class="x-btn ghost" data-mlab-run="' + c[0] + '"' + (m ? "" : " disabled") + ">" + c[1] + "</button>"; }).join("")) + "</div>"
         + '<p class="x-muted">Every answer is checked by code: the tool and its arguments, the program run against its tests in Termux, the JSON values, the rule, the hidden code. About 5 to 15 minutes for every test on a small model.</p>'
         + scorecard();
+    } else if (tab === "index") {
+      var ix = m && (L.index || {})[m.name];
+      h += '<div class="x-btns">' + (run.on ? '<button type="button" class="x-btn ghost" data-mlab-stop>Stop</button>' : '<button type="button" class="x-btn" data-mlab-run="index"' + (m ? "" : " disabled") + ">Run the Meridian Index</button>") + "</div>"
+        + '<p class="x-muted">The same five tests twice: the model alone, then with Meridian around it (the tools that fit, a fix round, a JSON schema, the rule checked, search instead of the whole text). Every answer is checked by code. About twice as long as the tests.</p>'
+        + indexCard(ix);
     } else {
       var bests = CATS.map(function (c) { var b = best(c[0]); return b ? '<span class="x-chip p">' + esc(c[1]) + ": " + esc(b.k) + "</span>" : ""; }).join("");
       h += (bests ? '<p class="x-sec2">Best on this phone</p><div class="mlab-chips">' + bests + "</div>" : "")
@@ -399,6 +530,11 @@
     Array.prototype.forEach.call(root.querySelectorAll("[data-mlab-tab]"), function (b) { b.onclick = function () { lab().tab = b.getAttribute("data-mlab-tab"); save(); repaint(); }; });
     Array.prototype.forEach.call(root.querySelectorAll("[data-mlab-run]"), function (b) { b.onclick = function () { start(b.getAttribute("data-mlab-run").split(",")); }; });
     Array.prototype.forEach.call(root.querySelectorAll("[data-mlab-stop]"), function (b) { b.onclick = stop; });
+    Array.prototype.forEach.call(root.querySelectorAll("[data-mlab-copy]"), function (b) { b.onclick = function () {
+      var m = pick(), x = m && (lab().index || {})[m.name]; if (!x) return; var t = report(x);
+      try { if (W.MeridianPhone && MeridianPhone.copy) MeridianPhone.copy(t); else navigator.clipboard.writeText(t); } catch (e) { try { navigator.clipboard.writeText(t); } catch (er) { } }
+      try { if (W.toast) W.toast("Report copied"); } catch (e) { }
+    }; });
     var sel = D.getElementById("mlab-model"); if (sel) sel.onchange = function () { lab().pick = sel.value; save(); repaint(); };
     if (lab().tab === "store" && typeof W.wireHf === "function") W.wireHf();
   }
@@ -413,7 +549,8 @@
       + ".mlab-t{font-size:12px;padding:2px 8px;border-radius:10px;background:rgba(127,127,127,.15)}.mlab-t.hot{background:rgba(255,80,60,.3)}"
       + ".mlab-nums{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mlab-nums div{display:grid}.mlab-nums b{font-size:22px}.mlab-nums span,.mlab-nums small{font-size:12px;opacity:.75}"
       + ".mlab-chips{display:flex;flex-wrap:wrap;gap:6px}.mlab-table{overflow-x:auto;margin:8px 0}.mlab-table table{border-collapse:collapse;font-size:12px;min-width:560px}"
-      + ".mlab-table th,.mlab-table td{padding:6px;border-bottom:1px solid rgba(127,127,127,.2);text-align:left;vertical-align:top}.mlab-table small{display:block;opacity:.7}";
+      + ".mlab-table th,.mlab-table td{padding:6px;border-bottom:1px solid rgba(127,127,127,.2);text-align:left;vertical-align:top}.mlab-table small{display:block;opacity:.7}"
+      + ".mlab-bar.mer i{background:linear-gradient(90deg,#c79bff,#ffce78)}";
     (D.head || D.documentElement).appendChild(st);
   }
 
@@ -421,5 +558,5 @@
      (meridian-tools.js) only to a model that picked the right tool with exact arguments here */
   function toolScore(name) { var r = name && lab().results[name]; return r && r.tools && typeof r.tools.s10 === "number" ? r.tools : null; }
   W.ModelLab = { body: body, wire: wire, badge: badge, scoreTool: scoreTool, toolCall: toolCall, checkFollow: checkFollow, checkJson: checkJson, sse: sse, toolScore: toolScore,
-    cases: { tools: TOOL_CASES, core: CORE_TOOLS, extra: EXTRA_TOOLS } };
+    cases: { tools: TOOL_CASES, core: CORE_TOOLS, extra: EXTRA_TOOLS }, shortlist: shortlist, passages: passages, report: report, indexCat: indexCat };
 })();
