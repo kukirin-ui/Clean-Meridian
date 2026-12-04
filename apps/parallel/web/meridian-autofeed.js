@@ -808,6 +808,8 @@
         var res = { pass: pass, diff: v.diff || "", noModel: !!(v.skipped && fx && /No model could try it/.test(fx.note || "")), trace: trace,
           fix: pass ? { files: (fx.files || []).map(function (f) { return { path: f.path, text: String(f.text) }; }), by: fx.by || "model", pattern: fx.pattern || "", model: fx.model || "", note: fx.note || "", steps: fx.steps || "" } : null };
         trace.steps.push({ stage: "verdict", pass: pass, by: pass ? res.fix.by : "", note: pass ? (res.fix.pattern || res.fix.model || "") : String(res.diff).split("\n")[0].slice(0, 200) });
+        /* 3.0.32 the pulse (organism node parallel.fixer): the Fixer worked; a case it could not fix is not a fault of the Fixer */
+        try { if (W.MeridianBus && MeridianBus.beat) MeridianBus.beat("parallel.fixer", true, 0, pass ? "fixed (" + (res.fix.by || "model") + ")" : "no fix found"); } catch (e) { }
         /* every decision goes to Core: the route and its verdict are one episode of the Fixer's work */
         try {
           if (W.MeridianMind && typeof MeridianMind.episode === "function") {

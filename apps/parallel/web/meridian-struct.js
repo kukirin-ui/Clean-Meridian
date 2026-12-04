@@ -53,7 +53,10 @@
   function mineTemplates(cards) {
     var g = Object.create(null);
     (cards || []).forEach(function (c) { if (!c || c.wrong == null || c.fixed == null || c.proven !== true) return; var k = abstract(c.wrong) + "=>" + abstract(c.fixed); (g[k] = g[k] || []).push(c); });
-    var out = []; Object.keys(g).forEach(function (k) { if (g[k].length >= 2) out.push({ id: "tmpl-" + k.slice(0, 32).replace(/[^a-zA-Z0-9]/g, ""), template: k, covered: g[k].map(function (c) { return c.id; }), confidence: Math.min(0.95, 0.55 + 0.08 * g[k].length), kind: "mined" }); }); return out;
+    var out = []; Object.keys(g).forEach(function (k) { if (g[k].length >= 2) out.push({ id: "tmpl-" + k.slice(0, 32).replace(/[^a-zA-Z0-9]/g, ""), template: k, covered: g[k].map(function (c) { return c.id; }), confidence: Math.min(0.95, 0.55 + 0.08 * g[k].length), kind: "mined" }); });
+    /* 3.0.32 the pulse (organism node parallel.mining): how many templates the proven fixes gave */
+    try { if (window.MeridianBus && MeridianBus.beat) MeridianBus.beat("parallel.mining", true, 0, out.length + " templates from " + (cards || []).length + " cards"); } catch (e) { }
+    return out;
   }
   function ochiai(lineFailed, linePassed, totalFailed) { if (!totalFailed || !lineFailed) return 0; return +(lineFailed / Math.sqrt(totalFailed * (lineFailed + (linePassed || 0)))).toFixed(4); }
   function rankCards(query, cards) {
