@@ -124,3 +124,24 @@ Episodes need the denominator (epidemiology, not only immunology):
 - Intro video instead of the logo reveal: screen fit (cover, blurred edges from the video itself), with its music, a sound
   on/off button like a game's and Skip as soon as Core has loaded (not before 2 s), on every cold start (not when coming
   back from another app), re-encoded small; with Motion Off a still frame.
+
+## 5. Step 2 design: the organism table and the pulse
+
+docs/ports.json gets a third table next to "ports" and "models": "organism". tools/genports.py turns it into Core's
+Organism.java and the apps' copy in meridian-bus.js, like the other two; CI fails when they are out of date.
+
+Node: id, name, kind (app, service, store, port, model, learning, guard, ui), home (core, chat, gaming, parallel,
+nullcloud, termux), runs (always, core-open, charging-idle, daily, weekly, on-demand, dormant), every (ms; 0 for
+on-demand), repair (a real action id or null), manual (the troubleshooting answer when there is no action), depends (node
+ids), code (the files that prove it exists). Edge: from, to, kind (declared, port), port.
+
+Nothing left out by accident: genports --check also fails when a component in the code is covered by no node: every
+Service, JobService and Receiver in the five manifests, every tlm/evr/cmd port owner, every model server and job, every
+shared module in shared/web/shared.json. A node whose code is gone fails too. A system that exists but never runs is
+"dormant" (Kernel.Unify, Detector, Ranker until step 4), never shown as active.
+
+Pulse: one keyed port tlm.beat, key = node id, value {at, ok, ms, note, err, errAt, off}. Java Beat.mark(...) and
+MeridianBus.beat(...) write it only when ok or the error changes, or at most every 10 minutes. Beat.judge(node, beat, now)
+is a pure function with a JVM test: OK, LATE, FAILING, OFF (switched off in settings), NEVER, IDLE (on-demand, last
+result only, never late), DORMANT. Health adds a finding for LATE and FAILING with the node's repair, or Aurora's answer
+from the manual when there is none. The graph on Core's page is drawn from the same table and the same beats.
