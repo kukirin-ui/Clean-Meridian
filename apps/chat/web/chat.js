@@ -2462,7 +2462,7 @@ function meshTuneFor(m) {
   const v = function (k, def) { return t[k] === undefined || t[k] === "" ? def : t[k]; };
   const be = v("backend", "gpu"), s26 = be !== "cpu" && xclipse();
   return { backend: be, threads: Number(v("threads", d.threads)) || 2, ngl: Number(v("ngl", d.ngl)), ctx: Number(v("ctx", d.ctx)) || 8192,
-    b: v("b", ""), ub: v("ub", ""), fa: v("fa", s26 ? "off" : "auto"), ctk: v("ctk", "f16"), s26: s26 && (t.fa === undefined || t.fa === ""), n: v("n", d.n), think: v("think", d.think) === true || v("think", d.think) === "true", extra: v("extra", ""), sme: smeMode(v("sme", "")), adv: ADV_KEYS.reduce(function (o, k) { o[k] = String(v(k, "")); return o; }, {}), cores: (String(v("cores", "")).replace(/\s+/g, "").match(/^\d+(-\d+)?(,\d+(-\d+)?)*/) || [""])[0] };
+    b: v("b", ""), ub: v("ub", ""), fa: v("fa", s26 ? "off" : "auto"), ctk: v("ctk", "f16"), bin: v("bin", ""), s26: s26 && (t.fa === undefined || t.fa === ""), n: v("n", d.n), think: v("think", d.think) === true || v("think", d.think) === "true", extra: v("extra", ""), sme: smeMode(v("sme", "")), adv: ADV_KEYS.reduce(function (o, k) { o[k] = String(v(k, "")); return o; }, {}), cores: (String(v("cores", "")).replace(/\s+/g, "").match(/^\d+(-\d+)?(,\d+(-\d+)?)*/) || [""])[0] };
 }
 /* GPU layers for the chosen backend. CPU+GPU: the number typed; if none (or 99), half of the model's layers. */
 function meshNgl(m, tu) {
@@ -2595,8 +2595,11 @@ const ADV_FLAGS = {
 function llamaEnv(tu) {
   /* 3.0.32 ~/.meridian/use_build says where the build runs: empty or "all" everywhere, "cpu" or "gpu" only there (the build's
      comparison writes it, tweaks-pro.js compare: on the S26 the owner's build won on the CPU and lost on the GPU) */
+  /* a model's own choice wins (tu.bin, set by Auto-tweak's Use this or by hand): "build" or "package" */
   const side = tu && tu.backend === "cpu" ? "cpu" : "gpu";
-  return 'set -f\nUB=""; [ -f $HOME/.meridian/use_build ] && UB=$(cat $HOME/.meridian/use_build) && case "$UB" in ""|all|' + side + ') UB=yes;; *) UB="";; esac\n'
+  const pick = tu && (tu.bin === "build" || tu.bin === "package") ? 'UB=' + (tu.bin === "build" ? "yes" : "no") + '\n'
+    : 'UB=""; [ -f $HOME/.meridian/use_build ] && UB=$(cat $HOME/.meridian/use_build) && case "$UB" in ""|all|' + side + ') UB=yes;; *) UB="";; esac\n';
+  return 'set -f\n' + pick
     + '[ "$UB" = yes ] && [ -x $HOME/.meridian/bin/llama-server ] && export PATH="$HOME/.meridian/bin:$PATH" LD_LIBRARY_PATH="$HOME/.meridian/bin${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"\n'
     + '[ -s $HOME/.meridian/vk_icd ] && export VK_ICD_FILENAMES="$(cat $HOME/.meridian/vk_icd)"\n'
     + '[ -f $HOME/.meridian/env ] && . $HOME/.meridian/env\n'
@@ -3359,6 +3362,14 @@ function errShort(er) {
 }
 /* the Models part of the Tweaks page (phone-page.js): the list, the mesh choices per chat, adding and downloading.
    Which model answers and its llama.cpp settings are on the Tweaks page itself. */
+/* 3.0.32 where a model runs and on which llama.cpp, so the owner sees which models prefer which: "GPU · your build" */
+function meshRunsOn(m) {
+  const tu = meshTuneFor(m), ngl = typeof meshNgl === "function" ? Number(meshNgl(m, tu)) : 0, L = (m.meta && m.meta.layers) || 0;
+  const side = tu.backend === "cpu" || ngl === 0 ? "CPU" : L && ngl < L ? "CPU+GPU" : "GPU";
+  const bin = tu.bin === "build" ? "your build" : tu.bin === "package" ? "Termux package" : "";
+  const at = X.autotune && X.autotune.last && X.autotune.last[m.id];
+  return side + (bin ? " · " + bin : "") + (at && at.tg ? " · " + Number(at.tg).toFixed(1) + " t/s measured" : "");
+}
 function meshListBody() {
   const ms = meshModels().slice().sort(bySize);
   const ch = meshChat(), nOn = ms.filter(modelOn).length;
@@ -3374,6 +3385,7 @@ function meshListBody() {
     const hb = function (k) { return ' <button type="button" class="x-help" data-xhelp="' + k + '|' + i + '" aria-label="' + esc("Help") + '">?</button>'; };
     const num = function (k, lab, ph, mode) { return '<label class="x-muted"><span class="x-tl">' + lab + hb(k) + '</span><input class="field" data-xmt="' + i + '|' + k + '" inputmode="' + (mode || "numeric") + '" autocapitalize="off" value="' + esc(String(tu[k])) + '" placeholder="' + (ph || "") + '"></label>'; };
     h += '<div class="x-card' + (X.mesh.loaded === m.id ? " on" : "") + '"><div class="x-cardh"><b>' + esc(m.name) + '</b><label class="x-muted">' + esc("In mesh") + ' <input type="checkbox" data-xmon="' + i + '"' + (modelOn(m) ? " checked" : "") + '></label></div>'
+      + '<p class="x-runs" data-runs="' + esc(m.id) + '">' + esc(meshRunsOn(m)) + '</p>'
       + '<p class="x-muted">' + pb + 'B' + (m.paramSrc ? ' <small style="opacity:.7">(' + esc(srcName(m.paramSrc)) + ')</small>' : (!m.meta && !m.missing && !m.paramsManual ? ' <small style="opacity:.7">(' + esc("reading size…") + ')</small>' : '')) + (m.bytes ? " · " + (m.bytes / 1073741824).toFixed(1) + " GB" : "") + (X.mesh.loaded === m.id ? " · " + esc("loaded on ") + (m.ran || "GPU") + (m.nctx ? " · context " + m.nctx : "") : "") + (m.missing ? ' · <b style="color:#ff8a6a">' + esc("file not found") + '</b>' : "") + '<br><small style="word-break:break-all">' + esc(meshPath(m.file)) + (m.mmproj ? " + " + esc(meshPath(m.mmproj)) : "") + '</small></p>'
       + '<p class="x-muted" style="margin:6px 0 2px">' + esc("Answers") + '</p><div class="x-chips">' + [1, 2, 3, 4].map(function (j) { const on = jb.indexOf(j) >= 0; return '<button type="button" class="x-chip ' + (on ? "p" : "f") + '" data-xmjob="' + i + '|' + j + '" title="' + esc(jobHint(j)) + '">' + (on ? "✓ " : "") + esc(jobName(j)) + '</button>'; }).join("") + '</div>'
       + '<details class="x-mset"><summary>' + esc("Name and size") + '</summary>'

@@ -39,13 +39,15 @@
     'grep -m1 -E "^Features" ${MPROC:-/proc}/cpuinfo | sed "s/^[^:]*: */FEAT|/"',
     'echo "MEM|$(grep MemTotal ${MPROC:-/proc}/meminfo | tr -dc 0-9)|$(grep MemAvailable ${MPROC:-/proc}/meminfo | tr -dc 0-9)"',
     'command -v llama-bench >/dev/null 2>&1 && echo "BENCH yes"',
+    /* 3.0.32 the two llama.cpps a model can run on: Termux's package and the owner's own build (Tweaks › Build) */
+    '[ -x "${PREFIX:-/usr}/bin/llama-bench" ] && echo "BIN|package"; [ -x $HOME/.meridian/bin/llama-bench ] && echo "BIN|build"',
     'echo "BUILD|$(llama-server --version 2>&1 | grep -m1 -oE "version: [0-9]+" | tr -dc 0-9)"',
     'timeout 20 llama-server --list-devices 2>&1 | grep -E "^ +[A-Za-z]+[0-9]*: " | sed "s/^ */DEV|/"',
     'command -v vulkaninfo >/dev/null 2>&1 && vulkaninfo --summary 2>/dev/null | grep -m1 deviceName | sed "s/.*= */GPU|/"',
     TEMP + '; echo "TEMP|$T"'
   ].join("\n");
   function parseDetect(out) {
-    var d = { soc: "", hw: "", plat: "", maker: "", model: "", cpus: [], parts: {}, feat: "", memTotal: 0, memAvail: 0, bench: false, build: 0, devs: [], gpu: "", tempC: 0 };
+    var d = { soc: "", hw: "", plat: "", maker: "", model: "", cpus: [], parts: {}, feat: "", memTotal: 0, memAvail: 0, bench: false, build: 0, bins: [], devs: [], gpu: "", tempC: 0 };
     String(out || "").split("\n").forEach(function (l) {
       var f = l.split("|");
       if (f[0] === "SOC") { d.maker = f[1] || ""; d.soc = f[2] || ""; d.hw = f[3] || ""; d.plat = f[4] || ""; d.model = f.slice(5).join("|"); }
@@ -55,6 +57,7 @@
       else if (f[0] === "MEM") { d.memTotal = Number(f[1]) || 0; d.memAvail = Number(f[2]) || 0; }
       else if (/^BENCH yes/.test(l)) d.bench = true;
       else if (f[0] === "BUILD") d.build = Number(f[1]) || 0;
+      else if (f[0] === "BIN") d.bins.push(f[1]);
       else if (f[0] === "DEV") d.devs.push(f.slice(1).join("|").trim());
       else if (f[0] === "GPU") { d.gpu = f.slice(1).join("|").trim(); try { if (d.gpu) localStorage.setItem("m-gpu", d.gpu); } catch (er) { } }   /* 3.0.32 Chat's S26 set reads it (chat.js gpuName) */
       else if (f[0] === "TEMP") { var t = Number(f[1]) || 0; d.tempC = t > 1000 ? t / 1000 : t; }
@@ -135,7 +138,8 @@
     L += smeLine(t.s);
     if (coolTo) L += 'set +f; i=0; while [ $i -lt ' + (COOL_MAX / 5) + ' ]; do ' + TEMP + '; [ "$T" -le ' + Math.round(coolTo) + ' ] && break; i=$((i+1)); sleep 5; done; echo "COOL|$T|$((i*5))"\n';
     L += 'E=$HOME/.meridian/autotune.err; mkdir -p $HOME/.meridian; S=$(date +%s)\n'
-      + 'timeout 300 llama-bench -m "$F" ' + args(m, t.s) + " " + BENCH + " -r " + (reps || 1) + ' -o jsonl 2>"$E" | grep "^{"\n'
+      + binLine(t.s)
+      + 'timeout 300 "$LB" -m "$F" ' + args(m, t.s) + " " + BENCH + " -r " + (reps || 1) + ' -o jsonl 2>"$E" | grep "^{"\n'
       + 'echo "TIME|$(( $(date +%s) - S ))"\n'
       + 'echo "CAP|$(cat ${MSYS:-/sys}/devices/system/cpu/cpu' + bigCpu(d) + '/cpufreq/scaling_max_freq 2>/dev/null)"\n'
       + 'grep -iE "error|fail|abort|unable|not supported|out of memory" "$E" | tail -n 2 | sed "s/^/ERR|/"\necho AT_END\n';
@@ -193,7 +197,14 @@
     }); }); });
     return J;
   }
-  function key(m, t) { return args(m, t.s) + "|" + (t.s.sme || "") + "|" + JSON.stringify(t.env || {}); }
+  /* which llama-bench: the build's (with its libraries), the package's, or whatever the model starts with (llamaEnv) */
+  function binLine(s) {
+    if (s.bin === "build") return 'LB=$HOME/.meridian/bin/llama-bench; export LD_LIBRARY_PATH="$HOME/.meridian/bin${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"\n';
+    if (s.bin === "package") return 'LB="${PREFIX:-/usr}/bin/llama-bench"; unset LD_LIBRARY_PATH\n';
+    return 'LB=$(command -v llama-bench)\n';
+  }
+  function binName(b) { return b === "build" ? "your build" : b === "package" ? "Termux's package" : ""; }
+  function key(m, t) { return args(m, t.s) + "|" + (t.s.sme || "") + "|" + (t.s.bin || "") + "|" + JSON.stringify(t.env || {}); }
 
   /* ---------------------------------------------------------------- run */
   function say(msg, repaint) { ST.msg = msg; if (repaint) repaint(); }
@@ -223,7 +234,7 @@
     setTimeout(function () { termuxRun("pkill -x llama-bench; pkill -x llama-server; echo OK", 20); }, 600);
     say("Stopping…", repaint);
   }
-  function label(s) { return (s.backend === "cpu" ? "CPU" : s.backend === "hybrid" ? "CPU+GPU" : "GPU all layers") + " · " + s.threads + " threads" + (s.cpumask ? " · cores " + s.cpumask : "") + (s.ub ? " · ub " + s.ub : "") + (s.fa && s.fa !== "auto" ? " · FA " + s.fa : "") + (s.sme === "off" ? " · SME2 off" : ""); }
+  function label(s) { return (s.backend === "cpu" ? "CPU" : s.backend === "hybrid" ? "CPU+GPU" : "GPU all layers") + (s.bin ? " · " + binName(s.bin) : "") + " · " + s.threads + " threads" + (s.cpumask ? " · cores " + s.cpumask : "") + (s.ub ? " · ub " + s.ub : "") + (s.fa && s.fa !== "auto" ? " · FA " + s.fa : "") + (s.sme === "off" ? " · SME2 off" : ""); }
   function models() { return (typeof meshModels === "function" ? meshModels() : []).filter(function (m) { return m && m.file && !m.missing; }); }
   function picked(def) { var id = ST.modelId || store().pick, L = models(); return L.filter(function (m) { return m.id === id; })[0] || def || L[0] || null; }
   function rank(list) { return list.filter(function (t) { return t.r && score(t.r) < Infinity; }).sort(function (a, b) { return (a.r.hot - b.r.hot) || (score(a.r) - score(b.r)); }); }
@@ -275,12 +286,20 @@
         say("Step 2 of 3: flash attention, batch size" + (d.sme ? ", SME2" : "") + " on " + (full ? "every working placement" : "the best " + on.length) + " (" + B.length + " tests)…", repaint);
         return runAll(m, d, B, 1, repaint).then(function (go2) {
           if (!go2) return;
-          var top = rank(A.concat(B)).filter(function (t) { return t.tag !== "now"; }).slice(0, 3);
-          var nowA = A[0];
-          var C = top.map(function (t, i) { return { tag: "c" + i, label: "Confirm: " + t.label, s: t.s, env: t.env, stage: "C", from: t }; });
+          var both = d.bins.indexOf("build") >= 0 && d.bins.indexOf("package") >= 0;
+          var top = rank(A.concat(B)).filter(function (t) { return t.tag !== "now"; }).slice(0, both ? 2 : 3);
+          var nowA = A[0], C = [];
+          /* 3.0.32 a model may run faster on the owner's build or on Termux's package, and not the same on the CPU and the GPU:
+             with both installed, each of the top setups is confirmed on both */
+          top.forEach(function (t, i) {
+            (both ? ["build", "package"] : [""]).forEach(function (b) {
+              var s2 = Object.assign({}, t.s); if (b) s2.bin = b;
+              C.push({ tag: "c" + i + b, label: "Confirm: " + label(s2), s: s2, env: t.env, stage: "C", from: t });
+            });
+          });
           C.push({ tag: "cnow", label: "Confirm: your settings now", s: nowA.s, env: nowA.env, stage: "C", from: nowA });
           ST.tests = ST.tests.concat(C); ST.stage = "C";
-          say("Step 3 of 3: confirming the top " + top.length + " and your settings, 3 runs each…", repaint);
+          say("Step 3 of 3: confirming the top " + top.length + (both ? " on your build and on Termux's package" : "") + " and your settings, 3 runs each…", repaint);
           return runAll(m, d, C, 3, repaint).then(function (go3) {
             if (!go3) return;
             decide(m, d, C, repaint);
@@ -297,21 +316,44 @@
     if (!best) { ST.run = false; say("The confirm runs did not finish: nothing changed." + firstErr(C), repaint); return; }
     ST.best = best;
     var nb = nowC && nowC.r && score(nowC.r) < Infinity ? nowC.r : null;
+    /* 3.0.32 the choices: every setup that ran, best first, kept for this model, each with its own Use this */
+    var a = store(); a.cands = a.cands || {};
+    a.cands[m.id] = { at: Date.now(), now: nb ? pack({ label: "Your settings now", s: nowC.s, r: nb }) : null,
+      list: choices(m) };
+    saveX();
+    if (a.choose !== false) {
+      ST.run = false;
+      say("Done: " + ST.tests.length + " tests. Pick the setup you want below, each with its numbers; ★ is the fastest typical turn" + (nb ? " (your settings now: " + nb.tg.toFixed(1) + " writing, " + Math.round(nb.pp) + " reading)" : "") + ".", repaint);
+      return;
+    }
     if (nb && score(best.r) > score(nb) * 0.97) {
       ST.run = false;
       say("Your settings are already as fast as anything tried: " + nb.tg.toFixed(1) + " t/s writing, " + Math.round(nb.pp) + " t/s reading (best other: " + best.r.tg.toFixed(1) + " / " + Math.round(best.r.pp) + "). Kept them.", repaint); return;
     }
-    var s = best.s, set = { backend: s.backend, threads: s.threads, cpumask: s.cpumask || "", ub: s.ub || "", fa: s.fa || "auto" };
+    use(m, pack(best), nb, d, repaint);
+  }
+  /* confirmed setups first (3 runs, on each binary), then the rest that ran, one row per setup */
+  function choices(m) {
+    var noBin = function (t) { var s2 = Object.assign({}, t.s); delete s2.bin; return args(m, s2) + "|" + (s2.sme || "") + "|" + JSON.stringify(t.env || {}); };
+    var C = rank(ST.tests.filter(function (t) { return t.stage === "C" && t.tag !== "cnow"; })), seen = {};
+    C.forEach(function (t) { seen[noBin(t)] = 1; });
+    var rest = rank(ST.tests.filter(function (t) { return t.stage !== "C" && t.tag !== "now"; })).filter(function (t) { var k = noBin(t); if (seen[k]) return false; seen[k] = 1; return true; });
+    return C.concat(rest).slice(0, 12).map(pack);
+  }
+  function pack(t) { return { label: label(t.s), s: t.s, env: t.env || {}, r: { pp: t.r.pp, tg: t.r.tg, pp2: t.r.pp2 || 0, tg2: t.r.tg2 || 0, hot: !!t.r.hot, reps: t.r.reps || 1 } }; }
+  /* apply one setup to the model (the winner, or the one the owner picked) */
+  function use(m, c, nb, d, repaint) {
+    var s = c.s, set = { backend: s.backend, threads: s.threads, cpumask: s.cpumask || "", ub: s.ub || "", fa: s.fa || "auto", bin: s.bin || "" };
     if (s.backend === "hybrid") set.ngl = nglOf(m, s); else if (s.backend === "gpu") set.ngl = 99;
     if (s.sme) set.sme = s.sme;
     if (set.cpumask) set.cores = "";
-    var cx = fitCtx(m, d, meshTuneFor(m)); if (cx) set.ctx = cx;
-    keepUndo(m); write(m, set, best.env);
-    var gain = nb ? Math.round((score(nb) / score(best.r) - 1) * 100) : 0;
-    store().last[m.id] = { at: Date.now(), label: label(s), pp: best.r.pp, tg: best.r.tg, base: nb ? { pp: nb.pp, tg: nb.tg } : null, hot: !!best.r.hot, ctx: cx || 0, tests: ST.tests.length, full: ST.full };
+    var cx = d ? fitCtx(m, d, meshTuneFor(m)) : 0; if (cx) set.ctx = cx;
+    keepUndo(m); write(m, set, c.env);
+    var gain = nb ? Math.round((score(nb) / score(c.r) - 1) * 100) : 0;
+    store().last[m.id] = { at: Date.now(), label: label(s), side: s.backend === "cpu" ? "CPU" : s.backend === "hybrid" ? "CPU+GPU" : "GPU", bin: s.bin || "", pp: c.r.pp, tg: c.r.tg, base: nb ? { pp: nb.pp, tg: nb.tg } : null, hot: !!c.r.hot, ctx: cx || 0, tests: ST.tests.length, full: ST.full };
     saveX(); ST.run = false;
-    say("Applied to " + m.name + ": " + label(s) + (cx ? " · context " + cx : "") + ". " + best.r.tg.toFixed(1) + " t/s writing, " + Math.round(best.r.pp) + " t/s reading"
-      + (nb ? " (was " + nb.tg.toFixed(1) + " / " + Math.round(nb.pp) + ", a typical turn " + gain + "% faster)" : "") + ". Undo puts the earlier settings back. Load the model again to use it.", repaint);
+    say("Applied to " + m.name + ": " + label(s) + (cx ? " · context " + cx : "") + ". " + c.r.tg.toFixed(1) + " t/s writing, " + Math.round(c.r.pp) + " t/s reading"
+      + (nb ? " (was " + nb.tg.toFixed(1) + " / " + Math.round(nb.pp) + ", a typical turn " + gain + "% " + (gain >= 0 ? "faster" : "slower") + ")" : "") + ". Undo puts the earlier settings back. Load the model again to use it.", repaint);
   }
 
   /* ---------------------------------------------------------------- the card on Tweaks › Build */
@@ -350,10 +392,24 @@
             + '<td>' + (ok ? Math.round(r.pp) + (r.pp2 > 0 ? '<br><small>' + Math.round(r.pp2) + ' @2K</small>' : '') : "–") + '</td><td>' + (ok ? r.tg.toFixed(1) + (r.tg2 > 0 ? '<br><small>' + r.tg2.toFixed(1) + ' @2K</small>' : '') : "–") + '</td><td>' + (ok ? score(r).toFixed(1) : "–") + '</td><td>' + (r.cool ? r.cool.t + (r.cool.waited ? " (+" + r.cool.waited + "s)" : "") : "") + '</td></tr>';
         }).join("") + '</table><p class="pg-note">Read = prompt speed (' + P_TOK + ' tokens), Write = answer speed (' + N_TOK + ' tokens), s/turn = seconds for 800 read + 256 written. Confirm rows are 3 runs each.</p>';
     }
+    var cs = m && a.cands && a.cands[m.id];
+    if (cs && cs.list && cs.list.length && !ST.run) {
+      var fast = cs.list[0];
+      h += '<div id="atpick"><p class="x-sec2" style="margin:10px 0 4px">Your choices for ' + e(m.name) + '</p>'
+        + cs.list.map(function (c, i) {
+          var r = c.r, side = c.s.backend === "cpu" ? "CPU" : c.s.backend === "hybrid" ? "CPU+GPU" : "GPU";
+          return '<div class="at-c"><div><b>' + (i === 0 ? "★ " : "") + side + (c.s.bin ? ' · ' + e(binName(c.s.bin)) : '') + '</b><small>' + e(c.label) + '</small>'
+            + '<span>' + Math.round(r.pp) + ' read · ' + r.tg.toFixed(1) + ' write' + (r.pp2 ? ' · @2K ' + Math.round(r.pp2) + ' / ' + r.tg2.toFixed(1) : '') + ' · ' + score(r).toFixed(1) + ' s/turn' + (r.hot ? ' · throttled' : '') + (r.reps > 1 ? ' · 3 runs' : '') + '</span></div>'
+            + '<button class="btn' + (i === 0 ? ' primary' : '') + '" data-atuse="' + i + '">Use this</button></div>';
+        }).join("")
+        + (cs.now ? '<p class="pg-note">Your settings now: ' + Math.round(cs.now.r.pp) + ' read · ' + cs.now.r.tg.toFixed(1) + ' write · ' + score(cs.now.r).toFixed(1) + ' s/turn.</p>' : '')
+        + '<p class="pg-note">Read and write in tokens a second, with an empty chat and with 2K tokens in it; s/turn is a typical turn (800 read, 256 written). Fastest is not always yours: a CPU setup leaves the GPU free, a GPU one keeps the CPU cool.</p></div>';
+    }
     if (last && !ST.run) h += '<p class="x-muted">Last result for this model: ' + e(last.label) + ' · ' + last.tg.toFixed(1) + ' t/s writing, ' + Math.round(last.pp) + ' reading' + (last.base ? ' (was ' + last.base.tg.toFixed(1) + ' / ' + Math.round(last.base.pp) + ')' : "") + (last.tests ? " · " + last.tests + " tests" : "") + (last.hot ? " · measured while throttled" : "") + '</p>';
     h += '<div class="x-row">' + (ST.run ? '<button class="btn" id="atstop">Stop</button>' : '<button class="btn primary" id="atgo">Auto-tweak</button><button class="btn" id="atsweep">All combinations</button>')
       + (m && a.undo[m.id] && !ST.run ? '<button class="btn" id="atundo">Undo</button>' : "") + '</div>'
-      + (ST.run ? "" : '<p class="pg-note">Auto-tweak: every placement, then the full grid on the best two (about 20-30 tests). All combinations: the grid on every placement that ran (slower, more heat).</p>') + '</div>';
+      + (ST.run ? "" : '<label class="x-muted" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="atchoose"' + (a.choose !== false ? " checked" : "") + '> Let me choose (otherwise the fastest is applied by itself)</label>'
+        + '<p class="pg-note">Auto-tweak: every placement, then the full grid on the best two (about 20-30 tests). All combinations: the grid on every placement that ran (slower, more heat).</p>') + '</div>';
     return h;
   }
   function wire(repaint, def) {
@@ -364,8 +420,19 @@
     if (g("atsweep")) g("atsweep").onclick = function () { start(m(), true, repaint); };
     if (g("atstop")) g("atstop").onclick = function () { stop(repaint); };
     if (g("atundo")) g("atundo").onclick = function () { undo(m(), repaint); repaint(); };
+    if (g("atchoose")) g("atchoose").onchange = function () { store().choose = this.checked; saveX(); };
+    Array.prototype.forEach.call(document.querySelectorAll("[data-atuse]"), function (b) { b.onclick = function () {
+      var mm = m(), cs = mm && store().cands && store().cands[mm.id], c = cs && cs.list[Number(b.getAttribute("data-atuse"))]; if (!c) return;
+      use(mm, c, cs.now ? cs.now.r : null, ST.det, repaint); repaint();
+    }; });
   }
 
+  if (!document.getElementById("at-css")) {   /* 3.0.32 the choices list */
+    var st = document.createElement("style"); st.id = "at-css";
+    st.textContent = ".at-c{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 10px;margin:6px 0;border-radius:12px;border:1px solid var(--x-line,rgba(255,255,255,.12));background:rgba(127,127,127,.06)}"
+      + ".at-c>div{display:grid;gap:2px;min-width:0}.at-c small{opacity:.7;font-size:11px;overflow-wrap:anywhere}.at-c span{font-size:12px;font-variant-numeric:tabular-nums}.at-c .btn{flex:none}";
+    (document.head || document.documentElement).appendChild(st);
+  }
   W.MeridianAutoTune = { DETECT: DETECT, parseDetect: parseDetect, clusters: clusters, groups: groups, mask: mask, match: match, resolve: resolve, fitCtx: fitCtx, args: args, script: script,
-    parseOne: parseOne, score: score, placements: placements, grid: grid, start: start, stop: stop, undo: undo, card: card, wire: wire, state: function () { return ST; } };
+    parseOne: parseOne, score: score, placements: placements, grid: grid, start: start, stop: stop, undo: undo, card: card, wire: wire, use: use, label: label, binLine: binLine, state: function () { return ST; } };
 })(window);

@@ -111,7 +111,7 @@ function sh(script, env) { try { return execFileSync("sh", ["-c", script], { env
   const S26 = { maker: "Samsung", hw: "s5e9965", model: "SM-S942B", gpu: "Samsung Xclipse 960", devs: ["Vulkan0: Samsung Xclipse 960 (11000 MiB, 9000 MiB free)"],
     cpus: { 0: 2750000, 1: 2750000, 2: 2750000, 3: 2750000, 4: 2750000, 5: 2750000, 6: 3250000, 7: 3250000, 8: 3250000, 9: 3800000 } };
   ENV = phone(fs.mkdtempSync(path.join(os.tmpdir(), "atune-s26-")), Object.assign({}, S26, { bench: { big: [6, 7, 8, 9], cores: 10, gpuTg: 30, gpuPp: 600 } }));
-  await p.evaluate(() => { X.autotune = { pick: "a2" }; });
+  await p.evaluate(() => { X.autotune = { pick: "a2", choose: false }; });   /* these checks: the fastest applied by itself */
   const R3 = await run(false, "a2");
   const log3 = fs.readFileSync(path.join(ENV.HOME, "bench.log"), "utf8").trim().split("\n");
   const A3 = R3.tests.filter((t) => t.stage === "A"), B3 = R3.tests.filter((t) => t.stage === "B"), C3 = R3.tests.filter((t) => t.stage === "C");
@@ -162,6 +162,31 @@ function sh(script, env) { try { return execFileSync("sh", ["-c", script], { env
   const sc = await p.evaluate(() => MeridianAutoTune.script(X.mesh.models[0], MeridianAutoTune.parseDetect("CPU|0|1800000|1800000\nCPU|1|3000000|3000000"), { tag: "x", s: { backend: "cpu", threads: 2 } }, 1, 45));
   ok(!/>\s*[^|]*scaling_(max|min|setspeed)|echo [^|]*> *\S*cpufreq|governor/.test(sc) && /COOL\|/.test(sc), "the scripts only read clocks, and wait for a cool phone before a test");
   await p.evaluate(() => { const m = X.mesh.models[0]; if (X.autotune.undo.a1) MeridianAutoTune.undo(m, function () { }); });
+
+  /* 3.0.32 the choices, and the two llama.cpps: with both installed the top setups are confirmed on the owner's build and on
+     Termux's package; nothing is applied until he picks one; Use this writes it, its binary too, and the model starts on it */
+  ENV = phone(fs.mkdtempSync(path.join(os.tmpdir(), "atune-two-")), Object.assign({}, S26, { bench: { big: [6, 7, 8, 9], cores: 10, gpuTg: 30, gpuPp: 600 } }));
+  fs.mkdirSync(path.join(ENV.HOME, ".meridian/bin"), { recursive: true }); fs.mkdirSync(path.join(ENV.HOME, "usr/bin"), { recursive: true });
+  /* the build: faster on the CPU (x2.5 writing); the package: the same as the plain fake */
+  const fb = fs.readFileSync(path.join(ENV.PATH.split(":")[0], "llama-bench"), "utf8");
+  fs.writeFileSync(path.join(ENV.HOME, ".meridian/bin/llama-bench"), fb.replace("#!/usr/bin/env node", "#!/usr/bin/env node\nprocess.env.BUILDX = '1';"), { mode: 0o755 });
+  fs.writeFileSync(path.join(ENV.HOME, "usr/bin/llama-bench"), fb, { mode: 0o755 });
+  ENV.PREFIX = path.join(ENV.HOME, "usr");
+  await p.evaluate(() => { const m = X.mesh.models.find((x) => x.id === "a2"); m.tune = {}; X.autotune.undo = {}; X.autotune.choose = true; X.autotune.cands = {}; });
+  const RC = await run(false, "a2");
+  const cands = await p.evaluate(() => X.autotune.cands.a2);
+  const tuneC = await p.evaluate(() => Object.assign({}, X.mesh.models.find((x) => x.id === "a2").tune));
+  ok(RC.tests.some((t) => t.stage === "C" && t.s.bin === "build") && RC.tests.some((t) => t.stage === "C" && t.s.bin === "package"), "both llama.cpps installed: the top setups are confirmed on the build and on the package");
+  ok(/Pick the setup/.test(RC.msg) && !tuneC.backend && !RC.undo, "Let me choose: nothing applied, the choices are offered", RC.msg.slice(0, 120));
+  ok(cands && cands.list.length >= 3 && cands.list.every((c) => c.r.pp > 0 && c.r.tg > 0 && /^(CPU|CPU\+GPU|GPU)/.test(c.label)), "each choice has its real numbers and says CPU or GPU", cands && JSON.stringify(cands.list[0]));
+  const useI = cands.list.findIndex((c) => c.s.bin === "build");
+  const U2 = await p.evaluate((i) => { const m = X.mesh.models.find((x) => x.id === "a2"), c = X.autotune.cands.a2.list[i]; MeridianAutoTune.use(m, c, null, null, function () { });
+    return { tune: Object.assign({}, m.tune), env: llamaEnv(meshTuneFor(m)), last: X.autotune.last.a2, runs: meshRunsOn(m) }; }, useI);
+  ok(useI >= 0 && U2.tune.bin === "build" && /UB=yes/.test(U2.env) && /^(CPU|GPU|CPU\+GPU)$/.test(U2.last.side) && U2.last.bin === "build", "Use this: the picked setup on the build is written, labelled CPU or GPU, and the model starts on the build", JSON.stringify(U2.tune));
+  ok(/^(CPU|GPU|CPU\+GPU) · your build · [\d.]+ t\/s measured$/.test(U2.runs), "the model card says where it runs, on which llama.cpp, and the measured speed", U2.runs);
+  const envPkg = await p.evaluate(() => llamaEnv({ backend: "gpu", bin: "package" }));
+  ok(/UB=no/.test(envPkg) && !/case "\$UB"/.test(envPkg), "a model set to the package never takes the build");
+  await p.evaluate(() => { X.autotune.choose = false; const m = X.mesh.models.find((x) => x.id === "a2"); if (X.autotune.undo.a2) MeridianAutoTune.undo(m, function () { }); });
 
   /* 7. Stop */
   const R7 = await p.evaluate(() => new Promise((res) => {
