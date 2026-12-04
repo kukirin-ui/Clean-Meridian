@@ -46,12 +46,13 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
   await p.screenshot({ path: "/tmp/chattweaks-2.png" });
   await p.evaluate(() => { PhonePage.section("models"); paint(); }); await p.waitForTimeout(200);   /* back to Tweaks › Models (3.0.00) */
   const sy0 = await p.evaluate(() => { const s = document.querySelector(".x-sheet"); s.scrollTop = 300; return s.scrollTop; });
-  await p.evaluate(() => document.querySelectorAll("[data-xmload]")[1].click()); await p.waitForTimeout(40);
+  await p.evaluate(() => document.querySelectorAll("[data-xmtile]")[1].click()); await p.waitForTimeout(40);   /* 3.0.32 the model's card opens from its tile */
+  await p.evaluate(() => document.querySelector("[data-xmload]").click()); await p.waitForTimeout(40);
   /* still = no slide-in running on the sheet (a finished animation keeps its name in getComputedStyle, so count running ones) */
   const ld = await p.evaluate(() => { const s = document.querySelector(".x-sheet"); return { y: s.scrollTop, running: s.getAnimations().length }; });
   ok(ld.running === 0 && Math.abs(ld.y - sy0) < 2, "Load now keeps the models sheet still and where it was", sy0 + " → " + JSON.stringify(ld));
-  const badge = await p.evaluate(() => { const c = Array.prototype.find.call(document.querySelectorAll(".x-sheet .x-card"), x => x.querySelector("[data-xmload]")); if (!c) return null; const prev = c.previousElementSibling.getBoundingClientRect(), r = c.getBoundingClientRect(); return { gap: Math.round(r.top - 8 - prev.bottom) }; });
-  ok(badge && badge.gap >= 4, "the LOADED badge does not sit on the button above its card", JSON.stringify(badge));
+  const badge = await p.evaluate(() => { const c = document.querySelector(".x-tilesheet .x-card"); if (!c) return null; const prev = c.querySelector(".x-tileback").getBoundingClientRect(), r = c.getBoundingClientRect(); return { gap: Math.round(prev.top - r.top) }; });
+  ok(badge && badge.gap >= 4, "the open card starts with its way back, nothing over it", JSON.stringify(badge));
   ok(errs.length === 0, "no console errors", errs.join(" | "));
   await b.close();
   console.log(fails ? fails + " FAILED" : "all ok"); process.exit(fails ? 1 : 0);

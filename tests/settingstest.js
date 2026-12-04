@@ -61,7 +61,8 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
   ok(big <= 22, "no text bigger than 22 px", big + " px");
 
   // 3. the speed test card: measured numbers only
-  const card = await p.evaluate(() => (document.querySelector(".x-bench") || {}).innerText || "");
+  /* 3.0.32 the model's card (with its speed test) opens from its tile */
+  const card = await p.evaluate(() => { const t = Array.from(document.querySelectorAll("[data-xmtile]")).find((b) => { const m = X.mesh.models.find((x) => x.id === b.getAttribute("data-xmtile")); return m && m.benchRuns && m.benchRuns.length; }); if (t) t.click(); return (document.querySelector(".x-bench") || {}).innerText || ""; });
   ok(/41\.2/.test(card) && /9\.8/.test(card) && /4 threads/.test(card) && /cores 4-7/.test(card), "the speed test card shows the measured numbers", card.replace(/\n/g, " | "));
   ok(!/128-token|32-token/.test(card), "no fixed '128-token prompt · 32-token reply' line");
 

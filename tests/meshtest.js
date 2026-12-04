@@ -39,8 +39,13 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
   const X = () => p.evaluate(() => JSON.parse(localStorage.getItem("mchat-v17")));
   const chat = id => p.evaluate(i => JSON.parse(localStorage.getItem("m-chat-threads")).find(c => c.id === i), id);
   /* the "In mesh" box of a model, found by its name on the card */
-  const box = name => p.evaluate(n => { const card = Array.from(document.querySelectorAll(".x-card")).find(c => (c.querySelector(".x-cardh b") || {}).textContent === n); const cb = card && card.querySelector("[data-xmon]"); return cb ? cb.checked : null; }, name);
-  const tick = name => p.evaluate(n => { const card = Array.from(document.querySelectorAll(".x-card")).find(c => (c.querySelector(".x-cardh b") || {}).textContent === n); card.querySelector("[data-xmon]").click(); }, name);
+  /* 3.0.32 the models are tiles: a tap opens the model's card */
+  const openCard = name => p.evaluate(n => { const t = Array.from(document.querySelectorAll("[data-xmtile]")).find(b => b.title === n); const open = Array.from(document.querySelectorAll(".x-tilesheet .x-cardh b")).some(b => b.textContent === n); if (t && !open) t.click(); }, name);
+  const shut = () => p.evaluate(() => { const c = document.querySelector("[data-xmtileclose]"); if (c) c.click(); });
+  const box = async (name) => { await openCard(name); const v = await box0(name); await shut(); return v; };
+  const tick = async (name) => { await openCard(name); await tick0(name); await p.waitForTimeout(60); await shut(); };
+  const box0 = name => p.evaluate(n => { const card = Array.from(document.querySelectorAll(".x-card")).find(c => (c.querySelector(".x-cardh b") || {}).textContent === n); const cb = card && card.querySelector("[data-xmon]"); return cb ? cb.checked : null; }, name);
+  const tick0 = name => p.evaluate(n => { const card = Array.from(document.querySelectorAll(".x-card")).find(c => (c.querySelector(".x-cardh b") || {}).textContent === n); card.querySelector("[data-xmon]").click(); }, name);
   const loadedFile = async text => {
     await p.evaluate(() => { window.__mf.calls.length = 0; });
     await closeSheet(); await p.fill("#draft", text); await p.click("#send");
@@ -105,7 +110,9 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
   await p.evaluate(() => { window.prefs = Object.assign(window.prefs || {}, { lang: "hr" }); });
   await openMesh();
   await p.evaluate(() => document.querySelectorAll("details.x-mset, details.pg-d").forEach(d => { d.open = true; }));
-  const hrModels = await p.evaluate(() => (document.querySelector(".x-sheet") || document.body).innerText);
+  await p.evaluate(() => { const t = document.querySelector("[data-xmtile]"); if (t) t.click(); }); await p.waitForTimeout(100);   /* 3.0.32 a model's card opens from its tile */
+  const hrModels = await p.evaluate(() => document.getElementById("app").innerText);
+  await p.evaluate(() => { const c = document.querySelector("[data-xmtileclose]"); if (c) c.click(); });
   await p.evaluate(() => { PhonePage.section("run"); paint(); });   /* Tweaks › llama.cpp (3.0.00) */
   const hr = hrModels + await p.evaluate(() => (document.querySelector(".x-sheet") || document.body).innerText);
   /* the per-model llama.cpp settings live on the Tweaks page since 7b582ed */

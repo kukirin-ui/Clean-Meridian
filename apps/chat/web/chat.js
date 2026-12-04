@@ -583,6 +583,9 @@ if (!X.v250d) {
 
 /* ---------- helpers ---------- */
 const ic = {
+  /* 3.0.32 the drawer's own icons for Tweaks, Model Lab, Adapters and the prompts */
+  sliders: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>', flask: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 15h9"/>',
+  plug: '<path d="M9 3v5M15 3v5M7 8h10v3a5 5 0 0 1-10 0zM12 16v5"/>', quote: '<path d="M5 6h14v10H9l-4 3z"/><path d="M9 10h6M9 13h4"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h10"/>', plus: '<path d="M12 5v14M5 12h14"/>', send: '<path d="M5 12h13M13 6l6 6-6 6"/>',
   stop: '<rect x="7" y="7" width="10" height="10" rx="2"/>', mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
   folder: '<path d="M3 7h6l2 2h10v10H3z"/>', doc: '<path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/>', mem: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
@@ -708,18 +711,19 @@ function drawerHtml() {
   const q = xsearch.toLowerCase();
   const recent = chats.filter(function (c) { return !q || String(c.title || "").toLowerCase().indexOf(q) >= 0 || (c.messages || []).some(function (m) { return String(m.content || "").toLowerCase().indexOf(q) >= 0; }); }).slice(0, q ? 30 : 8);
   const skillsOn = Object.keys(X.skills).filter(function (k) { return X.skills[k]; }).length;
+  /* 3.0.32 groups that fold (remembered), Models first with what runs now */
+  const fold = X.drawerFold || {};
+  const grp = function (key, title, body, note) { const shut = !q && fold[key]; return '<button type="button" class="x-sec x-fold' + (shut ? " shut" : "") + '" data-xfold="' + key + '" aria-expanded="' + !shut + '"><span>' + esc(title) + '</span>' + (note ? '<small>' + note + '</small>' : '') + '<i></i></button>' + (shut ? "" : '<div class="x-grp">' + body + '</div>'); };
+  const lm = meshModels().find(function (m) { return m.id === X.mesh.loaded; });
+  const runNote = X.choice === "online" ? "online" : lm ? esc(String(lm.name).replace(/[-_.](i?q\d[\w]*|f16|bf16)$/i, "")) + " · " + esc(meshRunsOn(lm).split(" · ").slice(0, 2).join(" · ")) : "";
   return '<div class="x-dim" id="xdim"></div><aside class="x-drawer" id="xdrawer"><div class="x-brand"><span class="x-dot big"></span><b>Meridian Chat</b></div>'
     + '<button type="button" class="x-new" data-xgo="new">' + svg("plus") + 'New chat</button>'
     + '<label class="x-search">' + svg("search") + '<input id="xsearch" placeholder="Search chats" value="' + esc(xsearch) + '"></label>'
-    + '<p class="x-sec">Workspace</p>'
-    + it("projects", "folder", "Projects", cnt(X.projects.length), !!proj()) + it("instructions", "doc", "Instructions", "") + it("memory", "mem", "Memory", cnt(X.memory.length))
-    + it("files", "file", "Files", cnt(X.files.length)) + it("tfiles", "folder", "Storage", "") + it("adapters", "lib", "Adapters", "") + it("prompts", "lib", "Prompt library", cnt(X.prompts.length))
-    + '<p class="x-sec">Models</p>'
-    + it("phone", "chip", "Tweaks", X.choice === "local" ? "on" : cnt(meshModels().length)) + it("online", "cloud", "Online (BYOK)", X.choice === "online" ? "on" : "") + it("lab", "chip", "Model Lab", "")
-    + '<p class="x-sec">Connectors</p>'
-    + it("gh", "git", "GitHub", dot(!!(X.conn && X.conn.gh && X.conn.gh.token))) + it("hf", "hf", "Hugging Face", dot(!!(X.conn && X.conn.hf && X.conn.hf.token))) + it("web", "search", "Web search", '<em>' + esc(webEngineName()) + '</em>')
-    + '<p class="x-sec">Plugins</p>'
-    + it("recipes", "lib", "Recipes", cnt(LIB.items.length)) + it("kpack", "book", "Recipe pack", cnt(packCount())) + it("lessons", "book", "Shared library", cnt((X.kept || []).length)) + it("skills", "star", "Skills", cnt(skillsOn))
+    + grp("models", "Models", it("phone", "sliders", "Tweaks", X.choice === "local" ? "on" : cnt(meshModels().length)) + it("lab", "flask", "Model Lab", "") + it("online", "cloud", "Online (BYOK)", X.choice === "online" ? "on" : ""), runNote ? '<i class="x-st"></i>' + runNote : "")
+    + grp("work", "Workspace", it("projects", "folder", "Projects", cnt(X.projects.length), !!proj()) + it("instructions", "doc", "Instructions", "") + it("memory", "mem", "Memory", cnt(X.memory.length))
+      + it("files", "file", "Files", cnt(X.files.length)) + it("tfiles", "folder", "Storage", "") + it("adapters", "plug", "Adapters", "") + it("prompts", "quote", "Prompt library", cnt(X.prompts.length)))
+    + grp("conn", "Connectors", it("gh", "git", "GitHub", dot(!!(X.conn && X.conn.gh && X.conn.gh.token))) + it("hf", "hf", "Hugging Face", dot(!!(X.conn && X.conn.hf && X.conn.hf.token))) + it("web", "search", "Web search", '<em>' + esc(webEngineName()) + '</em>'))
+    + grp("plug", "Plugins", it("recipes", "lib", "Recipes", cnt(LIB.items.length)) + it("kpack", "book", "Recipe pack", cnt(packCount())) + it("lessons", "book", "Shared library", cnt((X.kept || []).length)) + it("skills", "star", "Skills", cnt(skillsOn)))
     + '<p class="x-sec">' + (q ? "Results" : "Recent") + '</p>'
     + recent.map(function (c) {   /* long-press a chat: Rename, Delete */
       return '<button type="button" class="x-recent' + (c.id === view.id ? " on" : "") + '" data-open="' + esc(c.id) + '">' + esc(c.title || "New chat") + '</button>'
@@ -3394,6 +3398,7 @@ function meshRunsOn(m) {
   const at = X.autotune && X.autotune.last && X.autotune.last[m.id];
   return side + (bin ? " · " + bin : "") + (at && at.tg ? " · " + Number(at.tg).toFixed(1) + " t/s measured" : "");
 }
+let meshTileOpen = "";   /* 3.0.32 the model whose card is open over the tiles */
 function meshListBody() {
   const ms = meshModels().slice().sort(bySize);
   const ch = meshChat(), nOn = ms.filter(modelOn).length;
@@ -3403,13 +3408,37 @@ function meshListBody() {
     + (ch && ms.length ? '<div class="x-btns"><button type="button" class="x-btn ghost" id="xmeshdef">' + esc("Make this the default for new chats") + '</button>'
         + (ch.meshOn ? '<button type="button" class="x-btn ghost" id="xmeshreset">' + esc("Back to the default") + '</button>' : '') + '</div>' : '');
   if (!ms.length) h += '<p class="x-muted">' + esc('No models yet. Tap "Find models on this phone" below.') + '</p>';
-  ms.forEach(function (m) {
+  /* 3.0.32 the models as small tiles, two in a row; a tap opens the model's whole card over them */
+  if (ms.length) h += '<div class="x-tiles">' + ms.map(function (m) {
+    const i = X.mesh.models.indexOf(m), jb = jobsOf(m), on = X.mesh.loaded === m.id, last = X.autotune && X.autotune.last && X.autotune.last[m.id];
+    const q = (String(m.file || "").match(/[-_.](i?q\d[\w]*|f16|bf16)\.gguf$/i) || [])[1] || "";
+    return '<button type="button" class="x-tile' + (on ? " on" : "") + (modelOn(m) ? "" : " off") + '" data-xmtile="' + esc(m.id) + '" title="' + esc(m.name) + '">'
+      + '<b>' + esc(String(m.name).replace(/[-_.](i?q\d[\w]*|f16|bf16)$/i, "")) + '</b>'
+      + '<small>' + paramsOf(m) + 'B' + (q ? " · " + esc(q.toUpperCase()) : "") + (m.bytes ? " · " + (m.bytes / 1073741824).toFixed(1) + " GB" : "") + '</small>'
+      + '<span class="x-runs">' + esc(meshRunsOn(m).replace(/ · [\d.]+ t\/s measured$/, "")) + '</span>'
+      + '<span class="x-tl2">' + (on ? '<i class="up"></i>running' : modelOn(m) ? "in mesh" : "off") + (last && last.tg ? ' · ' + Number(last.tg).toFixed(1) + ' t/s' : '') + '</span>'
+      + '<span class="x-tj">' + jb.map(function (j) { return esc(jobName(j)); }).join(" · ") + '</span></button>';
+  }).join("") + '</div>';
+  const openTile = ms.filter(function (m) { return m.id === meshTileOpen; })[0];
+  (openTile ? [openTile] : []).forEach(function (m) {
     const i = X.mesh.models.indexOf(m), tu = meshTuneFor(m), jb = jobsOf(m), pb = paramsOf(m);
     const sel = function (k, opts) { return '<select class="field" data-xmt="' + i + '|' + k + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(tu[k]) === String(o[0]) ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select>'; };
     const hb = function (k) { return ' <button type="button" class="x-help" data-xhelp="' + k + '|' + i + '" aria-label="' + esc("Help") + '">?</button>'; };
     const num = function (k, lab, ph, mode) { return '<label class="x-muted"><span class="x-tl">' + lab + hb(k) + '</span><input class="field" data-xmt="' + i + '|' + k + '" inputmode="' + (mode || "numeric") + '" autocapitalize="off" value="' + esc(String(tu[k])) + '" placeholder="' + (ph || "") + '"></label>'; };
-    h += '<div class="x-card' + (X.mesh.loaded === m.id ? " on" : "") + '"><div class="x-cardh"><b>' + esc(m.name) + '</b><label class="x-muted">' + esc("In mesh") + ' <input type="checkbox" data-xmon="' + i + '"' + (modelOn(m) ? " checked" : "") + '></label></div>'
+    h += '<div class="x-tilesheet" role="dialog" aria-label="' + esc(m.name) + '"><div class="x-card' + (X.mesh.loaded === m.id ? " on" : "") + '"><button type="button" class="x-tileback" data-xmtileclose="1" aria-label="' + esc("Back to the models") + '">‹ ' + esc("Models") + '</button><div class="x-cardh"><b>' + esc(m.name) + '</b><label class="x-muted">' + esc("In mesh") + ' <input type="checkbox" data-xmon="' + i + '"' + (modelOn(m) ? " checked" : "") + '></label></div>'
       + '<p class="x-runs" data-runs="' + esc(m.id) + '">' + esc(meshRunsOn(m)) + '</p>'
+      /* 3.0.32 the model at a glance: how it is set, what it measured, its Index */
+      + (function () {
+        const at = X.autotune && X.autotune.last && X.autotune.last[m.id], ix = X.lab && X.lab.index && X.lab.index[m.name], br = (m.benchRuns || [])[0];
+        const cell = function (k, v) { return '<div><span>' + esc(k) + '</span><b>' + esc(v) + '</b></div>'; };
+        return '<div class="x-glance">' + cell("Context", (tu.ctx >= 1024 ? Math.round(tu.ctx / 1024) + "K" : tu.ctx) + " · KV " + tu.ctk)
+          + cell("Threads", tu.threads + (tu.cores ? " · cores " + tu.cores : ""))
+          + cell("Writing", at && at.tg ? Number(at.tg).toFixed(1) + " t/s" : br && br.tg ? benchFmt(br.tg) + " t/s" : "not measured")
+          + cell("Reading", at && at.pp ? Math.round(at.pp) + " t/s" : br && br.pp ? benchFmt(br.pp) + " t/s" : "not measured")
+          + cell("Meridian Index", ix ? ix.bare + " → " + ix.meridian : "not run")
+          + cell("Placement", typeof meshSplit === "function" ? meshSplit(m, tu).text.replace(/^All (\d+) layers on the GPU$/, "all $1 layers on GPU") : "") + '</div>'
+          + '<div class="x-btns"><button type="button" class="x-btn" data-xmtune="' + esc(m.id) + '">' + esc("Auto-tweak this model") + '</button></div>';
+      })()
       + '<p class="x-muted">' + pb + 'B' + (m.paramSrc ? ' <small style="opacity:.7">(' + esc(srcName(m.paramSrc)) + ')</small>' : (!m.meta && !m.missing && !m.paramsManual ? ' <small style="opacity:.7">(' + esc("reading size…") + ')</small>' : '')) + (m.bytes ? " · " + (m.bytes / 1073741824).toFixed(1) + " GB" : "") + (X.mesh.loaded === m.id ? " · " + esc("loaded on ") + (m.ran || "GPU") + (m.nctx ? " · context " + m.nctx : "") : "") + (m.missing ? ' · <b style="color:#ff8a6a">' + esc("file not found") + '</b>' : "") + '<br><small style="word-break:break-all">' + esc(meshPath(m.file)) + (m.mmproj ? " + " + esc(meshPath(m.mmproj)) : "") + '</small></p>'
       + '<p class="x-muted" style="margin:6px 0 2px">' + esc("Answers") + '</p><div class="x-chips">' + [1, 2, 3, 4].map(function (j) { const on = jb.indexOf(j) >= 0; return '<button type="button" class="x-chip ' + (on ? "p" : "f") + '" data-xmjob="' + i + '|' + j + '" title="' + esc(jobHint(j)) + '">' + (on ? "✓ " : "") + esc(jobName(j)) + '</button>'; }).join("") + '</div>'
       + '<details class="x-mset"><summary>' + esc("Name and size") + '</summary>'
@@ -3420,7 +3449,7 @@ function meshListBody() {
       + benchCard(m)
       + '<div class="x-btns"><button type="button" class="x-btn ghost" data-xmload="' + i + '">' + esc("Load now") + '</button><button type="button" class="x-btn ghost" data-xmbench="' + i + '">' + esc("Speed test") + '</button><button type="button" class="x-btn ghost" data-xmdel="' + i + '">' + esc("Remove") + '</button></div>'
       + '<div class="x-btns"><button type="button" class="x-btn ghost" data-xmxfer="' + i + '|mv">' + esc("Move to…") + '</button><button type="button" class="x-btn ghost" data-xmxfer="' + i + '|cp">' + esc("Copy to…") + '</button></div>'
-      + xferRow(m, i) + '</div>';
+      + xferRow(m, i) + '</div></div>';
   });
   const sc = X.mesh.scan || {};
   h += '<p class="x-sec2">' + esc("Add a model") + '</p><div class="x-btns x-findrow"><button type="button" class="x-btn" id="xmscan"' + (sc.busy ? " disabled" : "") + '>' + esc(sc.busy && !sc.folder ? "Looking…" : "Find models on this phone") + '</button></div>'
@@ -4598,6 +4627,13 @@ function bind() {
   document.querySelectorAll("[data-xfittest]").forEach(function (b) { b.onclick = function () { const v = b.getAttribute("data-xfittest").split("|"); const m = X.mesh.models[Number(v[0])]; if (m) fitTest(m, Number(v[1]), v[2]); }; });
   const mlk = $("xmeshlock"); if (mlk) mlk.onchange = function () { X.mesh.lock = mlk.value; saveX(); paint(); };
   const mdir = $("xmeshdir"); if (mdir) mdir.onchange = function () { X.mesh.dir = mdir.value.trim().replace(/\/+$/, ""); X.mesh.loaded = ""; saveX(); };
+  /* the open model card sits over the whole screen: moved out of the sheet (a fixed box inside a scrolled sheet is drawn inside it) */
+  if (!xsheet) meshTileOpen = "";   /* a closed sheet closes the model's card too */
+  const tsh = document.querySelector(".x-sheet .x-tilesheet"), appRoot = document.getElementById("app"); if (tsh && appRoot) appRoot.appendChild(tsh);
+  document.querySelectorAll("[data-xmtile]").forEach(function (b) { b.onclick = function () { meshTileOpen = b.getAttribute("data-xmtile"); paint(); const sh = document.querySelector(".x-tilesheet"); if (sh) sh.scrollTop = 0; }; });
+  document.querySelectorAll("[data-xfold]").forEach(function (b) { b.onclick = function () { const k = b.getAttribute("data-xfold"); X.drawerFold = X.drawerFold || {}; X.drawerFold[k] = !X.drawerFold[k]; saveX(); paint(); }; });
+  document.querySelectorAll("[data-xmtune]").forEach(function (b) { b.onclick = function () { X.autotune = X.autotune || {}; X.autotune.pick = b.getAttribute("data-xmtune"); X.tweaksSec = "build"; meshTileOpen = ""; saveX(); paint(); }; });
+  document.querySelectorAll("[data-xmtileclose]").forEach(function (b) { b.onclick = function () { meshTileOpen = ""; paint(); }; });
   document.querySelectorAll("[data-xmon]").forEach(function (c) { c.onchange = function () {
     const m = X.mesh.models[Number(c.getAttribute("data-xmon"))]; if (!m) return;
     const ch = meshChat();

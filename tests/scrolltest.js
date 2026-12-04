@@ -30,13 +30,18 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
 
   // 1. Local models: scroll to the second model's In mesh box and untick it
   await p.evaluate(() => { drawerOpen = false; xsheet = "mesh"; paint(); }); await p.waitForTimeout(300);
+  /* 3.0.32 the models are tiles; the second one's card opens over them and keeps its own scroll */
+  await p.addStyleTag({ content: ".x-tilesheet{height:120px!important;bottom:auto!important;padding-top:260px!important}" });   /* a short window, so the box needs a scroll */
+  await p.evaluate(() => document.querySelectorAll("[data-xmtile]")[1].click()); await p.waitForTimeout(200);
   await p.evaluate(() => { const cb = document.querySelector('[data-xmon="1"]'); cb.scrollIntoView({ block: "center" }); });
   await p.waitForTimeout(150);
-  const before = await sheetTop();
+  const tileTop = () => p.evaluate(() => { const s = document.querySelector(".x-tilesheet"); return s ? s.scrollTop : -1; });
+  const before = await tileTop();
   await p.click('[data-xmon="1"]'); await p.waitForTimeout(300);
-  const after = await sheetTop();
-  ok(before > 100 && Math.abs(after - before) <= 2, "ticking a box keeps the sheet's scroll", before + " -> " + after);
+  const after = await tileTop();
+  ok(before > 20 && Math.abs(after - before) <= 2, "ticking a box keeps the sheet's scroll", before + " -> " + after);
   ok(await p.evaluate(() => document.activeElement && document.activeElement.getAttribute("data-xmon") === "1"), "focus stays on the box you used");
+  await p.click("[data-xmtileclose]"); await p.waitForTimeout(150);   /* back from the model's card to the tiles */
 
   // 2. llama.cpp settings (the Tweaks page since 7b582ed): change Backend (that redraws); the card stays open, the sheet keeps its scroll
   await p.evaluate(() => { PhonePage.section("run"); paint(); });   /* Tweaks › llama.cpp (3.0.00) */

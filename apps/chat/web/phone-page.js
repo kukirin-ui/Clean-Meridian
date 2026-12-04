@@ -458,6 +458,12 @@
       + '<p class="pg-note">1 writes three fixes. If none passes, 2 gets the best failed one with D. If that fails, 3 gets both with both views. Every fix that passes becomes a card in Core. Each model keeps its own llama.cpp settings, runs on its own port (8080, 8081, 8082) and stays in RAM.</p></details>';
     return dcard("pipe", "search", "Pipeline", "1 → 2 → 3", "", h);
   }
+  /* 3.0.32 one drawer of settings: its title, what is set inside it, open or closed as the owner left it */
+  function grp(key, title, now, def, html) {
+    var on = pg.open[key] === undefined ? def : pg.open[key];
+    return '<details class="pg-d pg-grp" data-pgopen="' + key + '"' + (on ? " open" : "") + '><summary><span style="flex:1;min-width:0"><b>' + esc(title) + '</b><small>' + esc(now) + '</small></span></summary><div class="pg-gb">' + html + '</div></details>';
+  }
+  function backendName(b) { return { gpu: "GPU", cpu: "CPU", hybrid: "CPU + GPU", "gpu-ffn": "GPU + CPU (ffn on CPU)", "gpu-attn": "GPU + CPU (attn on CPU)", auto: "Auto" }[b] || b; }
   function llamaCard(r) {
     var m = llamaModel(); if (!m) return "";
     var gs = llamaGroups();
@@ -469,23 +475,28 @@
     var sel = function (k, opts) { return '<select data-xmt="' + i + '|' + k + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(tu[k]) === String(o[0]) ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select>'; };
     /* 2.6.58: the "?" help window for every llama.cpp setting again (chat.js HELP, showHelp); 7b582ed moved the settings here without it */
     var hb = function (k) { return ' <button type="button" class="x-help" data-xhelp="' + k + '|' + i + '" aria-label="Help">?</button>'; };
-    var slide = function (k, lab, v, a, b, step, dis, unit) { return '<div class="pg-row2"><label>' + lab + hb(k) + ' <em data-pgvx="' + k + '">' + v + (unit || "") + '</em></label>' + range('data-xmt="' + i + '|' + k + '" data-pgunit="' + (unit || "") + '"', v, a, b, step, dis) + '</div>'; };
-    var num = function (k, lab, ph) { return '<label class="x-muted">' + lab + hb(k) + '<input data-xmt="' + i + '|' + k + '" inputmode="numeric" autocapitalize="off" value="' + esc(String(tu[k] || "")) + '" placeholder="' + ph + '"></label>'; };
+    var slide = function (k, lab, v, a, b, step, dis, unit) { return '<div class="pg-row2"><label><span class="pg-lt">' + lab + hb(k) + '</span> <em data-pgvx="' + k + '">' + v + (unit || "") + '</em></label>' + range('data-xmt="' + i + '|' + k + '" data-pgunit="' + (unit || "") + '"', v, a, b, step, dis) + '</div>'; };
+    var num = function (k, lab, ph) { return '<label class="x-muted"><span class="pg-lt">' + lab + hb(k) + '</span><input data-xmt="' + i + '|' + k + '" inputmode="numeric" autocapitalize="off" value="' + esc(String(tu[k] || "")) + '" placeholder="' + ph + '"></label>'; };
     var sum = '<div class="pg-sum"><span>CTX ' + (tu.ctx >= 1024 ? Math.round(tu.ctx / 1024) + "K" : tu.ctx) + '</span><span>KV ' + esc(tu.ctk.toUpperCase()) + '</span><span>GPU ' + (tu.backend === "cpu" ? 0 : ngl) + '</span><span>Threads ' + tu.threads + '</span>' + (tu.cores ? '<span>Cores ' + esc(tu.cores) + '</span>' : '') + '</div>';
     return '<section class="pg-c"><details class="pg-d" data-pgopen="llama"' + (pg.open.llama ? " open" : "") + '><summary><span class="pg-ic">' + svg("gear") + '</span><span style="flex:1;min-width:0"><b style="font-size:14.5px">llama.cpp settings</b><small style="display:block;color:var(--x-mut);font-size:12px">' + esc(mLabel(m)) + '</small></span></summary>'
       + forHtml + '<div style="margin:10px 0 4px">' + sum + '</div>'
-      + '<label class="x-muted">Backend' + hb("backend") + sel("backend", [["gpu", "GPU (Vulkan)"], ["cpu", "CPU only"], ["hybrid", "CPU + GPU (split layers)"], ["gpu-ffn", "GPU + CPU (feed-forward on CPU)"], ["gpu-attn", "GPU + CPU (attention on CPU)"], ["auto", "Auto"]]) + '</label>'
-      + (typeof meshSplit === "function" && tu.backend !== "auto" ? '<p class="pg-split' + (meshSplit(m, tu).warn ? " warn" : "") + '">' + esc(meshSplit(m, tu).text) + '</p>' : "")
-      + slide("ctx", "Context (-c)", tu.ctx, 1024, ctxMax, 1024, false, " tokens")
-      + slide("threads", "Threads (-t)", tu.threads, 1, nC, 1, false, "")
-      + slide("ngl", "GPU layers (-ngl)", Math.min(ngl, L || 99), 0, L || 99, 1, tu.backend === "cpu", L ? " of " + L : "")
-      + '<div class="pg-grid"><label class="x-muted">KV cache' + hb("ctk") + sel("ctk", [["f16", "f16"], ["q8_0", "q8_0 (half)"], ["q4_0", "q4_0 (least)"]]) + '</label>'
-      + '<label class="x-muted">Flash attention' + hb("fa") + sel("fa", [["auto", "Auto"], ["on", "On"], ["off", "Off"]]) + '</label></div>'
-      + '<div class="pg-grid">' + num("b", "Batch (-b)", "default") + num("ub", "Micro batch (-ub)", "default") + '</div>'
-      + '<div class="pg-grid">' + num("n", "Max reply (-n)", "no limit") + '<label class="x-muted">Cores (taskset)' + hb("cores") + '<input data-xmt="' + i + '|cores" autocapitalize="off" value="' + esc(tu.cores) + '" placeholder="all"></label></div>'
-      + '<div class="pg-row2" style="grid-template-columns:1fr auto"><span style="font-size:13px">Thinking<small style="display:block;color:var(--x-mut);font-size:12px">Off is much faster.</small></span>' + sw('data-xmthink="' + i + '"', tu.think) + '</div>'
-      + '<label class="x-muted">Extra flags' + hb("extra") + '<input data-xmt="' + i + '|extra" value="' + esc(tu.extra) + '" placeholder="e.g. --temp 0.6 --top-k 20" autocapitalize="off"></label>'
-      + advHtml(i, tu)
+      /* 3.0.32 the settings in drawers: what most runs need first, each drawer saying what is set inside it */
+      + grp("l-basic", "Basics", [backendName(tu.backend), "context " + (tu.ctx >= 1024 ? Math.round(tu.ctx / 1024) + "K" : tu.ctx), tu.threads + " threads", tu.backend === "cpu" ? "no GPU layers" : "GPU " + Math.min(ngl, L || 99) + (L ? "/" + L : "")].join(" · "), true,
+        '<label class="x-muted"><span class="pg-lt">Backend' + hb("backend") + '</span>' + sel("backend", [["gpu", "GPU (Vulkan)"], ["cpu", "CPU only"], ["hybrid", "CPU + GPU (split layers)"], ["gpu-ffn", "GPU + CPU (feed-forward on CPU)"], ["gpu-attn", "GPU + CPU (attention on CPU)"], ["auto", "Auto"]]) + '</label>'
+        + (typeof meshSplit === "function" && tu.backend !== "auto" ? '<p class="pg-split' + (meshSplit(m, tu).warn ? " warn" : "") + '">' + esc(meshSplit(m, tu).text) + '</p>' : "")
+        + slide("ctx", "Context (-c)", tu.ctx, 1024, ctxMax, 1024, false, " tokens")
+        + slide("threads", "Threads (-t)", tu.threads, 1, nC, 1, false, "")
+        + slide("ngl", "GPU layers (-ngl)", Math.min(ngl, L || 99), 0, L || 99, 1, tu.backend === "cpu", L ? " of " + L : "")
+        + '<label class="x-muted"><span class="pg-lt">Cores (taskset)' + hb("cores") + '</span><input data-xmt="' + i + '|cores" autocapitalize="off" value="' + esc(tu.cores) + '" placeholder="all"></label>')
+      + grp("l-speed", "Speed", ["KV " + tu.ctk, "flash attention " + (tu.fa || "auto"), "batch " + (tu.b || "default"), "micro " + (tu.ub || "default")].join(" · "), false,
+        '<div class="pg-grid"><label class="x-muted"><span class="pg-lt">KV cache' + hb("ctk") + '</span>' + sel("ctk", [["f16", "f16"], ["q8_0", "q8_0 (half)"], ["q4_0", "q4_0 (least)"]]) + '</label>'
+        + '<label class="x-muted"><span class="pg-lt">Flash attention' + hb("fa") + '</span>' + sel("fa", [["auto", "Auto"], ["on", "On"], ["off", "Off"]]) + '</label></div>'
+        + '<div class="pg-grid">' + num("b", "Batch (-b)", "default") + num("ub", "Micro batch (-ub)", "default") + '</div>')
+      + grp("l-answer", "Answers", [tu.n ? "max " + tu.n + " tokens" : "no reply limit", "thinking " + (tu.think ? "on" : "off"), String(tu.extra || "").trim() ? "extra flags set" : "no extra flags"].join(" · "), false,
+        '<div class="pg-grid">' + num("n", "Max reply (-n)", "no limit") + '<span></span></div>'
+        + '<div class="pg-row2" style="grid-template-columns:1fr auto"><span style="font-size:13px">Thinking<small style="display:block;color:var(--x-mut);font-size:12px">Off is much faster.</small></span>' + sw('data-xmthink="' + i + '"', tu.think) + '</div>'
+        + '<label class="x-muted"><span class="pg-lt">Extra flags' + hb("extra") + '</span><input data-xmt="' + i + '|extra" value="' + esc(tu.extra) + '" placeholder="e.g. --temp 0.6 --top-k 20" autocapitalize="off"></label>')
+      + advDrawers(advHtml(i, tu))
       + '<p class="pg-note">Saved at once; applies on the next load. A new context restarts the loaded model.</p>'
       + '</details></section>';
   }
@@ -557,6 +568,22 @@
       + '<div class="pg-grid"><button type="button" class="x-btn ghost" data-xmspec="' + i + '"' + (typeof specBusy !== "undefined" && specBusy ? " disabled" : "") + '>' + (typeof specBusy !== "undefined" && specBusy ? "Testing…" : "Test speed with and without") + '</button><span></span></div>'
       + (st ? '<p class="pg-note" role="status">' + esc(st.err || (typeof specVerdict === "function" ? specVerdict(st) : "")) + '</p>' : '')
       + '<p class="pg-note">A value in the wrong form is ignored; empty means llama-server\'s default.</p></details>';
+  }
+  /* 3.0.32 the long list of llama-server options, one drawer per subject (the headings it already had) */
+  var ADV_HEADS = [["Memory and speed", "a-mem", "lock, map, MoE, cache"], ["Sampling", "a-samp", "temperature, top-k, top-p, penalties"], ["Threads and placement", "a-thr", "prompt threads, CPU mask, SME2"],
+    ["Devices and tensors", "a-dev", "devices, tensor override"], ["Memory layout", "a-lay", "KV layout, sliding window"], ["RoPE", "a-rope", "longer context than trained"], ["Speculative decoding", "a-spec", "MTP, n-gram, draft model"]];
+  function advDrawers(h) {
+    var marks = ADV_HEADS.map(function (x) { var at = h.indexOf('<p class="pg-note">' + x[0]); return { x: x, at: at }; }).filter(function (o) { return o.at >= 0; }).sort(function (a, b) { return a.at - b.at; });
+    if (!marks.length) return h;
+    var tailAt = h.lastIndexOf('<p class="pg-note">A value in the wrong form'), out = h.slice(0, marks[0].at);
+    marks.forEach(function (o, k) {
+      var end = k + 1 < marks.length ? marks[k + 1].at : tailAt, part = h.slice(o.at, end);
+      var head = part.match(/^<p class="pg-note">([^<]*)<\/p>/), body = part;
+      /* a heading that is only a title goes into the drawer's summary; one that is a whole note (Sampling) stays inside */
+      if (head && head[1].length <= o.x[0].length + 40) body = part.slice(head[0].length);
+      out += grp(o.x[1], o.x[0], o.x[2], false, body);
+    });
+    return out + h.slice(tailAt);
   }
   /* 3.0.00: Tweaks in sections. One section on screen at a time, chosen in a bar that stays at the top while you scroll, so
      nothing is a long way down; the temperatures stay in view in every section. */
@@ -635,7 +662,7 @@
       });
     });
     q("[data-pgfor]").forEach(function (b) { b.onclick = function () { pg.llamaFor = b.getAttribute("data-pgfor"); pg.open.llama = true; paint(); }; });
-    q("details.pg-d").forEach(function (d) { d.addEventListener("toggle", function () { pg.open[d.getAttribute("data-pgopen")] = d.open; }); });
+    q("details.pg-d").forEach(function (d) { d.addEventListener("toggle", function (ev) { if (ev.target !== d) return; pg.open[d.getAttribute("data-pgopen")] = d.open; }); });
     q("[data-pgon]").forEach(function (c) { c.onchange = function () { var side = c.getAttribute("data-pgon"); guard()[side].on = c.checked; saveX(); guardToCore(side); paint(); }; });
     var showG = function (side, key) { var v = guard()[side][key], el = document.getElementById("pgv-" + side + key), rg = document.querySelector('[data-pgg="' + side + '|' + key + '"]'); if (el) el.textContent = "≤ " + v + "°C"; if (rg) { rg.value = v; rg.style.setProperty("--p", pct(v, Number(rg.min), Number(rg.max))); } };
     var bothG = function (key) { showG("heat", key); showG("safe", key); };
