@@ -474,7 +474,8 @@
     var sum = '<div class="pg-sum"><span>CTX ' + (tu.ctx >= 1024 ? Math.round(tu.ctx / 1024) + "K" : tu.ctx) + '</span><span>KV ' + esc(tu.ctk.toUpperCase()) + '</span><span>GPU ' + (tu.backend === "cpu" ? 0 : ngl) + '</span><span>Threads ' + tu.threads + '</span>' + (tu.cores ? '<span>Cores ' + esc(tu.cores) + '</span>' : '') + '</div>';
     return '<section class="pg-c"><details class="pg-d" data-pgopen="llama"' + (pg.open.llama ? " open" : "") + '><summary><span class="pg-ic">' + svg("gear") + '</span><span style="flex:1;min-width:0"><b style="font-size:14.5px">llama.cpp settings</b><small style="display:block;color:var(--x-mut);font-size:12px">' + esc(mLabel(m)) + '</small></span></summary>'
       + forHtml + '<div style="margin:10px 0 4px">' + sum + '</div>'
-      + '<label class="x-muted">Backend' + hb("backend") + sel("backend", [["gpu", "GPU (Vulkan)"], ["cpu", "CPU only"], ["hybrid", "CPU + GPU (split layers)"], ["auto", "Auto"]]) + '</label>'
+      + '<label class="x-muted">Backend' + hb("backend") + sel("backend", [["gpu", "GPU (Vulkan)"], ["cpu", "CPU only"], ["hybrid", "CPU + GPU (split layers)"], ["gpu-ffn", "GPU + CPU (feed-forward on CPU)"], ["gpu-attn", "GPU + CPU (attention on CPU)"], ["auto", "Auto"]]) + '</label>'
+      + (typeof meshSplit === "function" && tu.backend !== "auto" ? '<p class="pg-split' + (meshSplit(m, tu).warn ? " warn" : "") + '">' + esc(meshSplit(m, tu).text) + '</p>' : "")
       + slide("ctx", "Context (-c)", tu.ctx, 1024, ctxMax, 1024, false, " tokens")
       + slide("threads", "Threads (-t)", tu.threads, 1, nC, 1, false, "")
       + slide("ngl", "GPU layers (-ngl)", Math.min(ngl, L || 99), 0, L || 99, 1, tu.backend === "cpu", L ? " of " + L : "")

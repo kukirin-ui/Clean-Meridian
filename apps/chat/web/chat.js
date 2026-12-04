@@ -2468,8 +2468,26 @@ function meshTuneFor(m) {
 function meshNgl(m, tu) {
   tu = tu || meshTuneFor(m);
   if (tu.backend === "cpu") return 0;
-  if (tu.backend === "hybrid") { const L = m && m.meta && m.meta.layers; if (isFinite(tu.ngl) && tu.ngl > 0 && tu.ngl < 99 && !(L && tu.ngl >= L)) return tu.ngl; return L ? Math.max(1, Math.floor(L / 2)) : 16; }
+  /* 3.0.32 CPU + GPU is the owner's own number of layers: no silent half any more. A number at or above the model's layers
+     puts every layer on the GPU (meshSplit says so); only an empty or 0 field takes half, and says that too */
+  if (tu.backend === "hybrid") { const L = m && m.meta && m.meta.layers; if (isFinite(tu.ngl) && tu.ngl > 0) return L ? Math.min(tu.ngl, L) : tu.ngl; return L ? Math.max(1, Math.floor(L / 2)) : 16; }
   return isFinite(tu.ngl) ? tu.ngl : 99;
+}
+/* 3.0.32 the split, in words: where each part of the model runs.
+   hybrid    -ngl N: the last N layers on the GPU, the first ones on the CPU
+   gpu-ffn   GPU + CPU: every layer on the GPU, its feed-forward weights on the CPU (-ot ffn_=CPU)
+   gpu-attn  the reverse: every layer on the GPU, its attention weights on the CPU (-ot attn_=CPU) */
+function meshSplit(m, tu) {
+  tu = tu || meshTuneFor(m); const L = (m && m.meta && m.meta.layers) || 0, n = meshNgl(m, tu), b = tu.backend;
+  if (b === "cpu") return { ot: "", text: "Everything on the CPU" };
+  if (b === "gpu-ffn") return { ot: "-ot ffn_=CPU", text: "Attention on the GPU, feed-forward on the CPU, in every layer" };
+  if (b === "gpu-attn") return { ot: "-ot attn_=CPU", text: "Feed-forward on the GPU, attention on the CPU, in every layer" };
+  if (b === "hybrid") {
+    if (!(isFinite(tu.ngl) && tu.ngl > 0)) return { ot: "", warn: true, text: "No GPU layer count set: half (" + n + (L ? " of " + L : "") + ") go to the GPU until you set one" };
+    if (L && tu.ngl >= L) return { ot: "", warn: true, text: "All " + L + " layers on the GPU: that is GPU, not a split. Set fewer than " + L + " to split" };
+    return { ot: "", text: n + (L ? " of " + L : "") + " layers on the GPU, " + (L ? (L - n) + " on the CPU" : "the rest on the CPU") };
+  }
+  return { ot: "", text: L ? "All " + L + " layers on the GPU" : "All layers on the GPU" };
 }
 /* pin llama to the cores typed, e.g. "6-8" or "4,5,6" (taskset -c) */
 function meshTs(tu) {
@@ -2719,6 +2737,7 @@ function meshOpts(tu) {
   if (qkv) o.push("-ctk " + tu.ctk + " -ctv " + tu.ctk);
   if (/^\d+$/.test(String(tu.n))) o.push("-n " + tu.n);
   if (String(tu.extra || "").trim()) o.push(String(tu.extra).replace(/[;&|`$<>\\n]/g, " ").trim());
+  if (tu.backend === "gpu-ffn") o.splice(o.length - (String(tu.extra || "").trim() ? 1 : 0), 0, "-ot ffn_=CPU"); else if (tu.backend === "gpu-attn") o.splice(o.length - (String(tu.extra || "").trim() ? 1 : 0), 0, "-ot attn_=CPU");   /* 3.0.32 meshSplit */
   return o.join(" ");
 }
 /* 2.6.7: the model that answers (and fixes) listens on 8080; the pipeline's reader is a second llama-server on 8081 */
@@ -2914,7 +2933,7 @@ function meshScript(m, o) {
     + (function () { const ad = o.noLora ? [] : meshAdapterSet(m); return ad.length
       ? 'LORA=""; for A in ' + ad.map(function (a) { return sq(a.file); }).join(" ") + '; do [ -f "$A" ] && LORA="${LORA:+$LORA,}$A" || echo "LORA_ABSENT $A"; done; LF=""; [ -n "$LORA" ] && LF="--lora-init-without-apply --lora $LORA"\n'
       : 'LF=""\n'; })()
-    + 'NGL=' + ngl + '; BK=' + (ngl === 0 ? "cpu" : tu.backend === "hybrid" ? "cpu+gpu" : "gpu") + '; AUTO=' + (tu.backend === "auto" ? 1 : 0) + '; ' + (function () { const tf = thinkFlags(tu); return 'THINK=' + sq(tf[0]) + '; THINK2=' + sq(tf[1] || "") + '; THINK3=' + sq(tf[2] || ""); })() + '; LMOLD=' + sq(loadMode(tu).old) + '; OPT="' + meshOpts(tu).replace(/"/g, "") + '"\n'
+    + 'NGL=' + ngl + '; BK=' + (ngl === 0 ? "cpu" : tu.backend === "hybrid" ? "cpu+gpu" : tu.backend === "gpu-ffn" ? "gpu+cpu(ffn)" : tu.backend === "gpu-attn" ? "gpu+cpu(attn)" : "gpu") + '; AUTO=' + (tu.backend === "auto" ? 1 : 0) + '; ' + (function () { const tf = thinkFlags(tu); return 'THINK=' + sq(tf[0]) + '; THINK2=' + sq(tf[1] || "") + '; THINK3=' + sq(tf[2] || ""); })() + '; LMOLD=' + sq(loadMode(tu).old) + '; OPT="' + meshOpts(tu).replace(/"/g, "") + '"\n'
     + specOpts(m, tu).sh + memOpts(m, tu)
     + 'start() { setsid nohup $TS llama-server -m "$F" $MMF $LF -ngl $NGL -t ' + tu.threads + ' -c ' + tu.ctx + ' --jinja $THINK $OPT $SPEC $MEM --host 127.0.0.1 --port ' + port + ' > $L 2>&1 < /dev/null & P=$!; }\n'
     /* every loaded adapter at global scale 0 right after the start (ids are the load order 0..n-1): some llama-server
@@ -3370,7 +3389,7 @@ function errShort(er) {
 /* 3.0.32 where a model runs and on which llama.cpp, so the owner sees which models prefer which: "GPU · your build" */
 function meshRunsOn(m) {
   const tu = meshTuneFor(m), ngl = typeof meshNgl === "function" ? Number(meshNgl(m, tu)) : 0, L = (m.meta && m.meta.layers) || 0;
-  const side = tu.backend === "cpu" || ngl === 0 ? "CPU" : L && ngl < L ? "CPU+GPU" : "GPU";
+  const side = tu.backend === "cpu" || ngl === 0 ? "CPU" : tu.backend === "gpu-ffn" ? "GPU+CPU (ffn on CPU)" : tu.backend === "gpu-attn" ? "GPU+CPU (attn on CPU)" : L && ngl < L ? "CPU+GPU" : "GPU";
   const bin = tu.bin === "build" ? "your build" : tu.bin === "package" ? "Termux package" : "";
   const at = X.autotune && X.autotune.last && X.autotune.last[m.id];
   return side + (bin ? " · " + bin : "") + (at && at.tg ? " · " + Number(at.tg).toFixed(1) + " t/s measured" : "");
@@ -3563,7 +3582,7 @@ function fitEstimate(m, ctx, ctk) {
   }
   return { need: w + kv + rec + work + extra, stream: stream, kv: kv, rec: rec, spec: extra, exact: !!(meta && meta.layers) };
 }
-function fitBackendName(m) { const tu = meshTuneFor(m), b = tu.backend; return b === "cpu" ? "CPU" : b === "auto" ? "Vulkan, CPU if it fails" : b === "hybrid" ? "CPU+GPU, " + meshNgl(m, tu) + " layers on GPU" : "Vulkan"; }
+function fitBackendName(m) { const tu = meshTuneFor(m), b = tu.backend; return b === "cpu" ? "CPU" : b === "auto" ? "Vulkan, CPU if it fails" : b === "hybrid" || b === "gpu-ffn" || b === "gpu-attn" ? meshSplit(m, tu).text : "Vulkan"; }
 /* ---- speed test: parse llama-bench into numbers ---- */
 function benchParse(o) {
   const r = { pp: 0, tg: 0, backend: "", ngl: "", threads: "", size: "" }; let head = null;
@@ -3650,7 +3669,7 @@ function coreLayoutHtml() {
 }
 /* each entry: English and Croatian [title, text]; cores: add this phone's core layout; layers: add the model's layer count */
 const HELP = {
-  backend: { en: ["Backend", '<p><b>GPU</b>: all layers on the GPU (Vulkan). Usually fastest for small models.</p><p><b>CPU only</b>: no GPU (-ngl 0). Safe when Vulkan crashes.</p><p><b>CPU + GPU</b>: some layers on the GPU, the rest on the CPU. Set how many in <b>GPU layers</b>. Use it when the model does not fit in GPU memory or GPU alone is slow.</p><p><b>Auto</b>: tries GPU, falls back to CPU if it fails. For beginners.</p>'] },
+  backend: { en: ["Backend", '<p><b>GPU</b>: all layers on the GPU (Vulkan). Usually fastest for small models.</p><p><b>CPU only</b>: no GPU (-ngl 0). Safe when Vulkan crashes.</p><p><b>CPU + GPU</b>: whole layers split. The last N layers (your <b>GPU layers</b>) run on the GPU, the first ones on the CPU. The card says how many of the model&#39;s layers go where.</p><p><b>GPU + CPU (feed-forward on CPU)</b>: every layer runs on the GPU, but each layer&#39;s feed-forward weights (most of the file) stay on the CPU (<code>-ot ffn_=CPU</code>). The GPU does attention, the part that grows with a long chat.</p><p><b>GPU + CPU (attention on CPU)</b>: the reverse (<code>-ot attn_=CPU</code>): feed-forward on the GPU, attention on the CPU. Try both with Speed test: which wins depends on the model and the phone.</p><p><b>Auto</b>: tries GPU, falls back to CPU if it fails. For beginners.</p>'] },
   threads: { cores: true, en: ["Threads (-t)", '<p>How many CPU threads llama uses. Type one number, e.g. <code>3</code>.</p><p>Rule: use the same number as the cores you pin in <b>CPU cores</b> (6-8 is 3 cores → <code>3</code>). More threads than cores is slower.</p>'] },
   cores: { cores: true, en: ["CPU cores (taskset -c)", '<p>Which cores llama may run on. Empty = all cores.</p><p>Write a range or a list: <code>6-8</code>, <code>4-7</code>, <code>2,3,6</code>. Core numbers start at 0.</p><p>Pin to the fast cores and set <b>Threads</b> to how many you picked. Slow (efficiency) cores pull the speed down.</p><p class="x-muted">Uses <code>taskset</code> (pkg install util-linux). Not every phone is the same: the list below is read from this phone.</p>'] },
   ngl: { layers: true, en: ["GPU layers (-ngl)", '<p>How many model layers go to the GPU.</p><p><b>GPU</b>: leave 99 (all). <b>CPU only</b>: ignored (0). <b>CPU + GPU</b>: type a part, e.g. <code>14</code> of 28. Empty or 99 there = half.</p><p>More layers on the GPU = less CPU work but more GPU memory. If loading fails, lower it.</p>'] },
