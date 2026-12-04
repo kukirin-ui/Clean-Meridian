@@ -15,10 +15,11 @@ so an app built against another topology is STALE, not assumed compatible."""
 import hashlib, json, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = os.path.join(ROOT, "docs", "ports.json")
+SRC = os.environ.get("MERIDIAN_PORTS_JSON") or os.path.join(ROOT, "docs", "ports.json")   # a test may point it at a changed copy
 JAVA = os.path.join(ROOT, "apps/core/android/core/src/main/java/com/meridian/core/data/Ports.java")
 ROLES = os.path.join(ROOT, "apps/core/android/core/src/main/java/com/meridian/core/work/ModelRoles.java")
 BUS = os.path.join(ROOT, "shared/web/meridian-bus.js")
+ORGANISM = os.path.join(ROOT, "apps/core/android/core/src/main/java/com/meridian/core/mind/Organism.java")
 BEGIN, END = "/*PORTS-BEGIN (tools/genports.py, do not edit)*/", "/*PORTS-END*/"
 TYPES = {"tlm", "prm", "cmd", "evr"}
 
@@ -47,7 +48,72 @@ def load():
             if not 0 < mb <= 900000:
                 sys.exit("genports: %s: maxBytes must be 1..900000 (Android allows about 1 MB per call)" % n)
             ports[n] = {"type": p["type"], "owner": owner, "schema": p.get("schema", {}), "desc": p.get("desc", ""), "keyed": bool(p.get("keyed")), "maxBytes": mb}
-    return apps, dict(sorted(ports.items())), models_of(t, apps)
+    return apps, dict(sorted(ports.items())), models_of(t, apps), organism_of(t, apps, ports)
+
+
+RUNS = {"always", "core-open", "daily", "weekly", "on-demand", "dormant"}
+KINDS = {"app", "service", "store", "port", "model", "learning", "guard", "ui"}
+MANIFESTS = {"core": ["apps/core/android/core/src/main/AndroidManifest.xml", "apps/core/android/elevation/src/main/AndroidManifest.xml"],
+             "chat": ["apps/chat/android/AndroidManifest.xml"], "gaming": ["apps/gaming/android/AndroidManifest.xml"],
+             "parallel": ["apps/parallel/android/AndroidManifest.xml"], "nullcloud": ["apps/nullcloud/android/AndroidManifest.xml"]}
+
+
+def components():
+    """3.0.32: everything in the code a node must cover: manifest services, receivers and providers, and the shared modules"""
+    out = set()
+    for app, ms in MANIFESTS.items():
+        for m in ms:
+            with open(os.path.join(ROOT, m), encoding="utf-8") as f:
+                for k, n in re.findall(r'<(service|receiver|provider)\b[^>]*?android:name="([^"]+)"', f.read(), re.S):
+                    out.add("component:%s/%s" % (app, n))
+    with open(os.path.join(ROOT, "shared/web/shared.json")) as f:
+        out |= {"module:" + k for k in json.load(f)}
+    return out
+
+
+def organism_of(t, apps, ports):
+    """docs/ports.json "organism": the nodes and edges of the family (docs/plans/living-meridian.md step 2)"""
+    o = t.get("organism")
+    if not o:
+        sys.exit("genports: docs/ports.json has no \"organism\" section")
+    nodes, ids = [], set()
+    for x in o["nodes"]:
+        i = x.get("id", "")
+        if not re.match(r"^[a-z][a-z0-9]*(\.[a-z0-9]+)*$", i) or i in ids:
+            sys.exit("genports: organism: bad or repeated node id %r" % i)
+        ids.add(i)
+        if x.get("kind") not in KINDS or x.get("runs") not in RUNS or x.get("home") not in apps:
+            sys.exit("genports: organism: %s: kind, runs or home is not one of %s / %s / the apps" % (i, sorted(KINDS), sorted(RUNS)))
+        ev = int(x.get("everyMin", 0))
+        if x["runs"] in ("daily", "weekly") and ev <= 0:
+            sys.exit("genports: organism: %s runs %s and needs everyMin" % (i, x["runs"]))
+        for c in x.get("code", []):
+            if not os.path.exists(os.path.join(ROOT, c)):
+                sys.exit("genports: organism: %s: its code %s is gone" % (i, c))
+        nodes.append({"id": i, "name": x["name"], "kind": x["kind"], "home": x["home"], "runs": x["runs"], "everyMin": ev,
+                      "repair": x.get("repair") or "", "manual": x.get("manual", ""), "depends": x.get("depends", []), "covers": x.get("covers", [])})
+    for x in nodes:
+        for dep in x["depends"]:
+            if dep not in ids:
+                sys.exit("genports: organism: %s depends on %s, which is no node" % (x["id"], dep))
+    edges = []
+    for e in o.get("edges", []):
+        if e.get("from") not in ids or e.get("to") not in ids or e.get("kind") not in ("declared", "port"):
+            sys.exit("genports: organism: bad edge %r" % e)
+        edges.append({"from": e["from"], "to": e["to"], "kind": e["kind"]})
+    covered = {c for x in nodes for c in x["covers"]}
+    # every port (one per app for {app} ports, written name@app) and every model server must be covered too
+    need = set(components())
+    for name, p in t["ports"].items():
+        need |= {"port:%s@%s" % (name, a) for a in apps} if "{app}" in name and p["owner"] == "{app}" else {"port:" + name}
+    need |= {"model:" + k for k in t["models"]["servers"]}
+    loose = sorted(need - covered)
+    if loose:
+        sys.exit("genports: organism: no node covers " + ", ".join(loose) + " (add them to a node: nothing may be left out by accident)")
+    ghosts = sorted(covered - need)
+    if ghosts:
+        sys.exit("genports: organism: nodes cover what the code does not have: " + ", ".join(ghosts))
+    return {"nodes": nodes, "edges": edges}
 
 
 def models_of(t, apps):
@@ -77,7 +143,8 @@ def models_of(t, apps):
     return {"servers": dict(sorted(servers.items())), "jobs": dict(sorted(jobs.items()))}
 
 
-def topo(apps, ports, models):
+def topo(apps, ports, models, organism=None):
+    # the organism is not part of the fingerprint: a new node does not make an app built before it STALE
     t = {"apps": apps, "ports": {n: {"type": p["type"], "owner": p["owner"], "schema": p["schema"], "keyed": p["keyed"], "maxBytes": p["maxBytes"]} for n, p in ports.items()},
          "models": {"servers": {k: {"owner": v["owner"]} for k, v in models["servers"].items()}, "jobs": {k: {"kind": v["kind"], "ports": v["ports"]} for k, v in models["jobs"].items()}}}
     return hashlib.sha256(json.dumps(t, separators=(",", ":"), sort_keys=True).encode("utf-8")).hexdigest()[:12]
@@ -115,29 +182,45 @@ def roles_java(models):
     return "\n".join(o)
 
 
-def block(apps, ports, models):
+def organism_java(org):
+    o = ["package com.meridian.core.mind;", "",
+         "/** Generated by tools/genports.py from docs/ports.json \"organism\". Do not edit; run the tool. */",
+         "public final class Organism {", "    private Organism() { }",
+         "    /** id, name, kind, home, runs, everyMin, repair (a Health repair id or \"\"), manual, depends (comma separated) */",
+         "    public static final String[][] NODES = {"]
+    o += ["        { %s }," % ", ".join(jstr(str(v)) for v in (x["id"], x["name"], x["kind"], x["home"], x["runs"], x["everyMin"], x["repair"], x["manual"], ",".join(x["depends"])))
+          for x in org["nodes"]]
+    o += ["    };", "    /** from, to, kind */", "    public static final String[][] EDGES = {"]
+    o += ["        { %s, %s, %s }," % (jstr(e["from"]), jstr(e["to"]), jstr(e["kind"])) for e in org["edges"]]
+    o += ["    };", "}", ""]
+    return "\n".join(o)
+
+
+def block(apps, ports, models, org=None):
     t = {"apps": apps, "ports": {n: {"type": p["type"], "owner": p["owner"], "schema": p["schema"], "keyed": p["keyed"], "maxBytes": p["maxBytes"]} for n, p in ports.items()},
          "models": models, "topo": topo(apps, ports, models)}
+    if org is not None:
+        t["organism"] = {"nodes": [{k: v for k, v in x.items() if k != "covers"} for x in org["nodes"]], "edges": org["edges"]}
     return BEGIN + "\n  var TOPOLOGY = " + json.dumps(t, separators=(",", ":"), sort_keys=True) + ";\n  " + END
 
 
-def bus_with(apps, ports, models):
+def bus_with(apps, ports, models, org=None):
     with open(BUS) as f:
         s = f.read()
     a, b = s.find(BEGIN), s.find(END)
     if a < 0 or b < 0:
         sys.exit("genports: markers missing in %s" % BUS)
-    return s[:a] + block(apps, ports, models) + s[b + len(END):]
+    return s[:a] + block(apps, ports, models, org) + s[b + len(END):]
 
 
 def main():
-    apps, ports, models = load()
-    want = {JAVA: java(apps, ports, models), ROLES: roles_java(models), BUS: bus_with(apps, ports, models)}
+    apps, ports, models, org = load()
+    want = {JAVA: java(apps, ports, models), ROLES: roles_java(models), BUS: bus_with(apps, ports, models, org), ORGANISM: organism_java(org)}
     if "--check" in sys.argv:
         stale = [p for p, s in want.items() if not os.path.exists(p) or open(p).read() != s]
         if stale:
             sys.exit("genports: out of date, run python3 tools/genports.py: " + ", ".join(os.path.relpath(p, ROOT) for p in stale))
-        print("ports ok (%d ports)" % len(ports))
+        print("ports ok (%d ports, %d organism nodes)" % (len(ports), len(org["nodes"])))
         return
     for p, s in want.items():
         with open(p, "w") as f:

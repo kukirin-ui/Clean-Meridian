@@ -1179,6 +1179,95 @@
           }
         }
       }
+    },
+    "tlm.beat": {
+      "type": "tlm",
+      "owner": "core",
+      "keyed": true,
+      "maxBytes": 4096,
+      "desc": "3.0.32: the pulse of Core's own nodes (docs/plans/living-meridian.md step 2). One entry per organism node (the key is the node id from \"organism\"): when it last ran, whether it ended well, how long it took, a short note, and its last error with its time; off when the owner switched it off. Written only when ok or the error changes, or at most every 10 minutes (Beat.mark). Core judges every node against its cadence (Beat.judge) for Health and the graph on its page.",
+      "schema": {
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "ok"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 48
+          },
+          "at": {
+            "type": "number"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "ms": {
+            "type": "number",
+            "minimum": 0
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "err": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "errAt": {
+            "type": "number"
+          },
+          "off": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "evr.beat": {
+      "type": "evr",
+      "owner": "*",
+      "maxBytes": 4096,
+      "desc": "3.0.32: the pulse of the apps' own nodes, the same record as tlm.beat (the apps' bridges write no keyed ports, so they append here, through MeridianBus.beat, only when ok or the error changes or at most every 10 minutes). Core keeps the newest 100 and takes, per node, the newest entry from the app the node lives in (organism home); an entry from another app is ignored.",
+      "schema": {
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "ok"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 48
+          },
+          "at": {
+            "type": "number"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "ms": {
+            "type": "number",
+            "minimum": 0
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "err": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "errAt": {
+            "type": "number"
+          },
+          "off": {
+            "type": "boolean"
+          }
+        }
+      }
     }
   },
   "models": {
@@ -1279,5 +1368,1024 @@
         "what": "Aurora's open questions"
       }
     }
+  },
+  "organism": {
+    "_doc": "3.0.32: the organism, one table (docs/plans/living-meridian.md step 2): every system of the family as a node (kind, where it lives, how it runs and how often, its real repair or the manual's answer, what it depends on) and the declared edges between them. tools/genports.py turns it into Core's Organism.java and the apps' copy in meridian-bus.js, and --check fails when a component in the code (a manifest service, receiver or provider, a port, a model server, a shared module) is covered by no node, or a node's code is gone. runs: always, core-open (while Core's process lives; everyMin when it ticks), daily, weekly (everyMin), on-demand (no cadence: last result only), dormant (exists, never runs: shown as such, never as active).",
+    "nodes": [
+      {
+        "id": "app.chat",
+        "name": "Chat",
+        "kind": "app",
+        "home": "chat",
+        "runs": "on-demand",
+        "everyMin": 0,
+        "repair": null,
+        "manual": "Chat is the models: open it from Core; if it does not open, reinstall it from the same release as Core.",
+        "depends": [
+          "core.data",
+          "core.modelgate"
+        ],
+        "covers": [
+          "port:tlm.app.{app}@chat",
+          "port:cmd.{app}@chat",
+          "component:chat/com.meridian.chat.CloudGate",
+          "component:chat/com.meridian.shell.BrainProvider",
+          "component:chat/com.meridian.shell.FamilyPrefs",
+          "component:chat/com.meridian.shell.TermuxResult",
+          "component:chat/com.meridian.shell.agent.ParallelReply",
+          "component:chat/com.meridian.port.Lease",
+          "port:prm.engine"
+        ],
+        "code": [
+          "apps/chat/web/chat.js"
+        ]
+      },
+      {
+        "id": "app.gaming",
+        "name": "Gaming",
+        "kind": "app",
+        "home": "gaming",
+        "runs": "on-demand",
+        "everyMin": 0,
+        "repair": null,
+        "manual": "Gaming reads and tunes the phone through Core; open it from Core.",
+        "depends": [
+          "core.data",
+          "core.elevation"
+        ],
+        "covers": [
+          "port:tlm.app.{app}@gaming",
+          "port:cmd.{app}@gaming",
+          "component:gaming/com.meridian.shell.FamilyPrefs",
+          "component:gaming/com.meridian.shell.TermuxResult",
+          "component:gaming/com.meridian.port.Lease",
+          "component:gaming/com.meridian.shell.GameBubbleService",
+          "component:gaming/com.meridian.shell.ProfileWatchService",
+          "port:prm.games"
+        ],
+        "code": [
+          "apps/gaming/web/index.html"
+        ]
+      },
+      {
+        "id": "app.parallel",
+        "name": "Parallel",
+        "kind": "app",
+        "home": "parallel",
+        "runs": "on-demand",
+        "everyMin": 0,
+        "repair": null,
+        "manual": "Parallel is Termux, code and the Fixer; open it from Core.",
+        "depends": [
+          "core.data",
+          "core.work"
+        ],
+        "covers": [
+          "port:tlm.app.{app}@parallel",
+          "port:cmd.{app}@parallel",
+          "component:parallel/com.meridian.shell.FamilyPrefs",
+          "component:parallel/com.meridian.shell.TermuxResult",
+          "component:parallel/com.meridian.port.Lease",
+          "port:prm.doctor"
+        ],
+        "code": [
+          "apps/parallel/web/index.html"
+        ]
+      },
+      {
+        "id": "app.nullcloud",
+        "name": "NullCloud",
+        "kind": "app",
+        "home": "nullcloud",
+        "runs": "on-demand",
+        "everyMin": 0,
+        "repair": null,
+        "manual": "NullCloud reads pages and files into cards Core checks; open it from Core.",
+        "depends": [
+          "core.data",
+          "core.learngate"
+        ],
+        "covers": [
+          "port:tlm.app.{app}@nullcloud",
+          "port:cmd.{app}@nullcloud",
+          "component:nullcloud/com.meridian.nullcloud.FamilyAsk",
+          "component:nullcloud/com.meridian.nullcloud.FamilyPrefs",
+          "component:nullcloud/com.meridian.nullcloud.NcRadar",
+          "component:nullcloud/com.meridian.port.Lease"
+        ],
+        "code": [
+          "apps/nullcloud/web/index.html"
+        ]
+      },
+      {
+        "id": "core.page",
+        "name": "Core's page",
+        "kind": "ui",
+        "home": "core",
+        "runs": "on-demand",
+        "everyMin": 0,
+        "repair": null,
+        "manual": "Core's own screen; without WebGL2 it shows a plain menu.",
+        "depends": [],
+        "covers": [
+          "port:tlm.app.{app}@core",
+          "port:cmd.{app}@core",
+          "component:core/app.meridian.core.install.InstallStatusReceiver"
+        ],
+        "code": [
+          "apps/core/web/hub.js",
+          "apps/core/android/core/src/main/java/com/meridian/hub/HubRecovery.java"
+        ]
+      },
+      {
+        "id": "core.data",
+        "name": "Family data",
+        "kind": "port",
+        "home": "core",
+        "runs": "always",
+        "everyMin": 0,
+        "repair": null,
+        "manual": "The ports every app talks through. If they stop, reinstall Core.",
+        "depends": [],
+        "covers": [
+          "component:core/com.meridian.core.data.FamilyDataProvider",
+          "component:core/com.meridian.core.lang.LangProvider",
+          "component:core/com.meridian.core.settings.FamilyPrefsProvider",
+          "port:cap.now",
+          "port:prm.premium",
+          "port:prm.suite",
+          "port:prm.theme",
+          "port:evr.log",
+          "module:port.js",
+          "module:core-link.js",
+          "module:config.json"
+        ],
+        "code": [
+          "apps/core/android/core/src/main/java/com/meridian/core/data/FamilyDataProvider.java",
+          "apps/core/android/core/src/main/java/com/meridian/core/data/PortRules.java"
+        ]
+      },
+      {
+        "id": "core.elevation",
+        "name": "Elevation",
+        "kind": "guard",
+        "home": "core",
+        "runs": "on-demand",
+        "everyMin": 0,
+        "repair": null,
+        "manual": "Core's system access through Wireless debugging. Pair again in Core's setup when it is lost.",
+        "depends": [],
+        "covers": [
+          "component:core/com.meridian.core.elevation.ElevationService"
+        ],
+        "code": [
+          "apps/core/android/elevation"
+        ]
+      },
+      {
+        "id": "core.work",
+        "name": "Termux jobs",
+        "kind": "service",
+        "home": "core",
+        "runs": "on-demand",
+        "everyMin": 0,
+        "repair": null,
+        "manual": "Core runs Termux commands for the apps. If jobs never finish, open Termux once and allow external apps.",
+        "depends": [
+          "core.data"
+        ],
+        "covers": [
+          "component:core/com.meridian.core.work.WorkService",
+          "component:core/com.meridian.core.work.TermuxDone",
+          "component:core/com.meridian.core.work.GateAction",
+          "port:tlm.work.{app}",
+          "module:meridian-jobs.js"
+        ],
+        "code": [
+          "apps/core/android/core/src/main/java/com/meridian/core/work/WorkService.java"
+        ]
+      },
+      {
+        "id": "core.modelgate",
+        "name": "ModelGate",
+        "kind": "service",
+        "home": "core",
+        "runs": "on-demand",
+        "everyMin": 0,
+        "repair": null,
+        "manual": "Core routes every model job to a model server that is up. If none answers, load a model in Chat.",
+        "depends": [
+          "core.work",
+          "model.8080",
+          "model.8081",
+          "model.8082",
+          "model.8083"
+        ],
+        "covers": [],
+        "code": [
+          "apps/core/android/core/src/main/java/com/meridian/core/work/ModelGate.java",
+          "apps/core/android/core/src/main/java/com/meridian/core/work/ModelRoles.java"
+        ]
+      },
+      {
+        "id": "model.8080",
+        "name": "Chat model (8080)",
+        "kind": "model",
+        "home": "chat",
+        "runs": "on-demand",
+        "everyMin": 0,
+        "repair": null,
+        "manual": "Chat's main model server; Chat loads it.",
+        "depends": [],
+        "covers": [
+          "model:8080"
+        ],
+        "code": []
+      },
+      {
+        "id": "model.8081",
+        "name": "Helper model (8081)",
+        "kind": "model",
+        "home": "chat",
+        "runs": "on-demand",
+        "everyMin": 0,
+        "repair": null,
+        "manual": "The helper model server; Chat loads it.",
+        "depends": [],
+        "covers": [
+          "model:8081"
+        ],
+        "code": []
+      },
+      {
+        "id": "model.8082",
+        "name": "Format model (8082)",
+        "kind": "model",
+        "home": "chat",
+        "runs": "on-demand",
+        "everyMin": 0,
+        "repair": null,
+        "manual": "The formatting model server; Chat loads it.",
+        "depends": [],
+        "covers": [
+          "model:8082"
+        ],
+        "code": []
+      },
+      {
+        "id": "model.8083",
+        "name": "NullCloud model (8083)",
+        "kind": "model",
+        "home": "nullcloud",
+        "runs": "on-demand",
+        "everyMin": 0,
+        "repair": null,
+        "manual": "NullCloud's own model server, when it has one.",
+        "depends": [],
+        "covers": [
+          "model:8083"
+        ],
+        "code": []
+      },
+      {
+        "id": "core.vpn",
+        "name": "Online off",
+        "kind": "guard",
+        "home": "core",
+        "runs": "on-demand",
+        "everyMin": 0,
+        "repair": null,
+        "manual": "Core's local VPN that keeps the family offline when Online is off.",
+        "depends": [],
+        "covers": [
+          "component:core/com.meridian.core.work.CoreVpn"
+        ],
+        "code": [
+          "apps/core/android/core/src/main/java/com/meridian/core/work/CoreVpn.java"
+        ]
+      },
+      {
+        "id": "core.posture",
+        "name": "Game posture",
+        "kind": "guard",
+        "home": "core",
+        "runs": "on-demand",
+        "everyMin": 0,
+        "repair": null,
+        "manual": "While a game runs, Core moves models off the fast cores.",
+        "depends": [
+          "core.elevation"
+        ],
+        "covers": [
+          "port:tlm.watch"
+        ],
+        "code": [
+          "apps/core/android/core/src/main/java/com/meridian/core/work/GamePosture.java"
+        ]
+      },
+      {
+        "id": "core.phone",
+        "name": "Phone telemetry",
+        "kind": "service",
+        "home": "core",
+        "runs": "core-open",
+        "everyMin": 0,
+        "repair": null,
+        "manual": "Core is the only reader of the phone's temperature, CPU and RAM; the apps read it from here.",
+        "depends": [],
+        "covers": [
+          "port:tlm.phone",
+          "module:core-telemetry.js"
+        ],
+        "code": [
+          "apps/core/android/core/src/main/java/com/meridian/core/work/WorkService.java"
+        ]
+      },
+      {
+        "id": "core.mind",
+        "name": "Mind",
+        "kind": "store",
+        "home": "core",
+        "runs": "always",
+        "everyMin": 0,
+        "repair": null,
+        "manual": "Core's memory: episodes, outcomes and the Trust Ledger in one database. If it is damaged, Health's deep check repairs it.",
+        "depends": [],
+        "covers": [
+          "component:core/com.meridian.core.mind.MindService",
+          "port:tlm.mind",
+          "port:evr.outcome",
+          "module:meridian-mind.js"
+        ],
+        "code": [
+          "apps/core/android/core/src/main/java/com/meridian/core/mind/Mind.java"
+        ]
+      },
+      {
+        "id": "core.trust",
+        "name": "Trust Ledger",
+        "kind": "store",
+        "home": "core",
+        "runs": "on-demand",
+        "everyMin": 0,
+        "repair": "deepcheck",
+        "manual": "Every claim and its proof. The deep check verifies its chain.",
+        "depends": [
+          "core.mind"
+        ],
+        "covers": [
+          "port:tlm.trust"
+        ],
+        "code": [
+          "apps/core/android/core/src/main/java/com/meridian/core/mind/Mind.java"
+        ]
+      },
+      {
+        "id": "core.library",
+        "name": "Knowledge library",
+        "kind": "store",
+        "home": "core",
+        "runs": "on-demand",
+        "everyMin": 0,
+        "repair": null,
+        "manual": "Cards and fixes with full-text search. Learned cards live here.",
+        "depends": [
+          "core.mind"
+        ],
+        "covers": [],
+        "code": [
+          "apps/core/android/core/src/main/java/com/meridian/core/mind/Library.java",
+          "apps/core/android/core/src/main/java/com/meridian/core/data/LibStore.java"
+        ]
+      },
+      {
+        "id": "core.learngate",
+        "name": "Learn Gate",
+        "kind": "guard",
+        "home": "core",
+        "runs": "on-demand",
+        "everyMin": 0,
+        "repair": null,
+        "manual": "A card NullCloud learned needs two independent sources before Core keeps it.",
+        "depends": [
+          "core.library"
+        ],
+        "covers": [],
+        "code": [
+          "apps/core/android/core/src/main/java/com/meridian/core/mind/CoreLearnGate.java"
+        ]
+      },
+      {
+        "id": "core.reasoner",
+        "name": "Reasoner",
+        "kind": "learning",
+        "home": "core",
+        "runs": "on-demand",
+        "everyMin": 0,
+        "repair": null,
+        "manual": "Core's model-free reasoning over its own knowledge.",
+        "depends": [
+          "core.library"
+        ],
+        "covers": [],
+        "code": [
+          "apps/core/android/core/src/main/java/com/meridian/core/mind/Reasoner.java"
+        ]
+      },
+      {
+        "id": "core.episodes",
+        "name": "Episodes",
+        "kind": "learning",
+        "home": "core",
+        "runs": "on-demand",
+        "everyMin": 0,
+        "repair": null,
+        "manual": "What the models did and how it ended; the training data comes from here.",
+        "depends": [
+          "core.mind"
+        ],
+        "covers": [],
+        "code": [
+          "apps/core/android/core/src/main/java/com/meridian/core/mind/Episodes.java"
+        ]
+      },
+      {
+        "id": "core.arms",
+        "name": "Choice learner",
+        "kind": "learning",
+        "home": "core",
+        "runs": "on-demand",
+        "everyMin": 0,
+        "repair": null,
+        "manual": "Learns which way of doing a job works best (Kernel.Arm).",
+        "depends": [
+          "core.mind"
+        ],
+        "covers": [],
+        "code": [
+          "apps/core/android/core/src/main/java/com/meridian/core/mind/Kernel.java"
+        ]
+      },
+      {
+        "id": "core.mining",
+        "name": "Rule mining",
+        "kind": "learning",
+        "home": "core",
+        "runs": "dormant",
+        "everyMin": 0,
+        "repair": null,
+        "manual": "Kernel.Unify: finds the rule behind several fixes. Written and tested, not running yet (the night's learning, step 4).",
+        "depends": [],
+        "covers": [],
+        "code": [
+          "apps/core/android/core/src/main/java/com/meridian/core/mind/Kernel.java"
+        ]
+      },
+      {
+        "id": "core.detector",
+        "name": "Change detector",
+        "kind": "learning",
+        "home": "core",
+        "runs": "dormant",
+        "everyMin": 0,
+        "repair": null,
+        "manual": "Kernel.Detector: notices a lasting change. Not running yet; it will watch only control measurements (step 4).",
+        "depends": [],
+        "covers": [],
+        "code": [
+          "apps/core/android/core/src/main/java/com/meridian/core/mind/Kernel.java"
+        ]
+      },
+      {
+        "id": "core.ranker",
+        "name": "Ranker",
+        "kind": "learning",
+        "home": "core",
+        "runs": "dormant",
+        "everyMin": 0,
+        "repair": null,
+        "manual": "Kernel.Ranker: written and tested, never used. To be removed.",
+        "depends": [],
+        "covers": [],
+        "code": [
+          "apps/core/android/core/src/main/java/com/meridian/core/mind/Kernel.java"
+        ]
+      },
+      {
+        "id": "core.caretaker",
+        "name": "Caretaker",
+        "kind": "service",
+        "home": "core",
+        "runs": "daily",
+        "everyMin": 1440,
+        "repair": "care",
+        "manual": "Core's own upkeep: once a day, and a heavier one while the phone charges and rests.",
+        "depends": [
+          "core.mind"
+        ],
+        "covers": [
+          "component:core/com.meridian.core.mind.Caretaker",
+          "component:core/com.meridian.core.mind.CareAction",
+          "port:tlm.care"
+        ],
+        "code": [
+          "apps/core/android/core/src/main/java/com/meridian/core/mind/Caretaker.java"
+        ]
+      },
+      {
+        "id": "core.health",
+        "name": "Health",
+        "kind": "guard",
+        "home": "core",
+        "runs": "on-demand",
+        "everyMin": 0,
+        "repair": null,
+        "manual": "Core's own look at itself: what needs the owner, with a repair where one exists.",
+        "depends": [
+          "core.caretaker"
+        ],
+        "covers": [
+          "port:tlm.health",
+          "port:tlm.beat",
+          "port:evr.beat"
+        ],
+        "code": [
+          "apps/core/android/core/src/main/java/com/meridian/core/mind/Maintenance.java",
+          "apps/core/android/core/src/main/java/com/meridian/core/mind/Health.java"
+        ]
+      },
+      {
+        "id": "core.deepcheck",
+        "name": "Deep check",
+        "kind": "guard",
+        "home": "core",
+        "runs": "weekly",
+        "everyMin": 10080,
+        "repair": "deepcheck",
+        "manual": "Checks the knowledge database and the Trust Ledger's chain, weekly.",
+        "depends": [
+          "core.mind"
+        ],
+        "covers": [],
+        "code": [
+          "apps/core/android/core/src/main/java/com/meridian/core/mind/Health.java"
+        ]
+      },
+      {
+        "id": "core.roster",
+        "name": "Roster",
+        "kind": "guard",
+        "home": "core",
+        "runs": "on-demand",
+        "everyMin": 0,
+        "repair": null,
+        "manual": "Which family apps are installed, on which release, and when each last checked in.",
+        "depends": [],
+        "covers": [
+          "port:tlm.roster"
+        ],
+        "code": [
+          "apps/core/android/core/src/main/java/com/meridian/core/mind/Roster.java"
+        ]
+      },
+      {
+        "id": "core.refresh",
+        "name": "Refresh",
+        "kind": "service",
+        "home": "core",
+        "runs": "on-demand",
+        "everyMin": 0,
+        "repair": null,
+        "manual": "After the phone starts or Core updates: the manual and the Caretaker's jobs come back.",
+        "depends": [],
+        "covers": [
+          "component:core/com.meridian.core.mind.RefreshReceiver"
+        ],
+        "code": [
+          "apps/core/android/core/src/main/java/com/meridian/core/mind/Refresh.java"
+        ]
+      },
+      {
+        "id": "core.learndaily",
+        "name": "Daily learning",
+        "kind": "learning",
+        "home": "core",
+        "runs": "daily",
+        "everyMin": 1440,
+        "repair": null,
+        "manual": "Once a day Core looks at what was learned and offers the training export.",
+        "depends": [
+          "core.library"
+        ],
+        "covers": [
+          "component:core/com.meridian.hub.LearnDaily"
+        ],
+        "code": [
+          "apps/core/android/core/src/main/java/com/meridian/hub/LearnDaily.java"
+        ]
+      },
+      {
+        "id": "core.memgov",
+        "name": "Memory guard",
+        "kind": "guard",
+        "home": "core",
+        "runs": "core-open",
+        "everyMin": 5,
+        "repair": null,
+        "manual": "Watches free RAM while Core runs and tells the apps when memory is low.",
+        "depends": [],
+        "covers": [
+          "port:tlm.mem",
+          "module:meridian-mem.js"
+        ],
+        "code": [
+          "apps/core/android/core/src/main/java/com/meridian/core/mem/MemoryGovernor.kt"
+        ]
+      },
+      {
+        "id": "core.search",
+        "name": "Search by meaning",
+        "kind": "service",
+        "home": "core",
+        "runs": "core-open",
+        "everyMin": 10,
+        "repair": "search",
+        "manual": "The embedding and search servers in Termux; Core starts them and keeps them up.",
+        "depends": [
+          "core.work"
+        ],
+        "covers": [],
+        "code": [
+          "apps/core/android/core/src/main/java/com/meridian/core/mind/Maintenance.java"
+        ]
+      },
+      {
+        "id": "core.auralis",
+        "name": "Auralis (ears and voice)",
+        "kind": "service",
+        "home": "core",
+        "runs": "on-demand",
+        "everyMin": 0,
+        "repair": null,
+        "manual": "Aurora's hearing and speech, on the phone. Off unless turned on.",
+        "depends": [],
+        "covers": [
+          "component:core/com.meridian.core.auralis.AuralisService",
+          "module:meridian-voice.js",
+          "module:meridian-voice-studio.js"
+        ],
+        "code": [
+          "apps/core/android/core/src/main/java/com/meridian/core/auralis"
+        ]
+      },
+      {
+        "id": "aurora",
+        "name": "Aurora",
+        "kind": "ui",
+        "home": "core",
+        "runs": "on-demand",
+        "everyMin": 0,
+        "repair": null,
+        "manual": "Meridian's voice in every app. She answers from the manual, Health and the cards, and asks Chat's model when one runs.",
+        "depends": [
+          "core.health",
+          "core.library"
+        ],
+        "covers": [
+          "module:meridian-aurora.js"
+        ],
+        "code": [
+          "shared/web/meridian-aurora.js"
+        ]
+      },
+      {
+        "id": "knowledge",
+        "name": "Knowledge Tree",
+        "kind": "store",
+        "home": "core",
+        "runs": "on-demand",
+        "everyMin": 0,
+        "repair": null,
+        "manual": "The shipped cards and their branches, plus what the phone learned.",
+        "depends": [
+          "core.library"
+        ],
+        "covers": [
+          "module:meridian-cards.js",
+          "module:meridian-deck.js",
+          "module:meridian-knowledge.js",
+          "module:knowledge-pack.json",
+          "module:one-tree.js",
+          "module:skill-cards.js",
+          "module:skill-trees.js",
+          "module:skills-workspace/",
+          "module:meridian-library.js",
+          "module:meridian-pulse.js"
+        ],
+        "code": [
+          "shared/web/meridian-deck.js"
+        ]
+      },
+      {
+        "id": "learn",
+        "name": "Learning sync",
+        "kind": "learning",
+        "home": "core",
+        "runs": "on-demand",
+        "everyMin": 0,
+        "repair": null,
+        "manual": "Learned cards travel between the apps and Core here.",
+        "depends": [
+          "core.learngate"
+        ],
+        "covers": [
+          "module:meridian-learn.js",
+          "port:evr.adapter",
+          "module:meridian-adapters.js"
+        ],
+        "code": [
+          "shared/web/meridian-learn.js"
+        ]
+      },
+      {
+        "id": "models.client",
+        "name": "Model client",
+        "kind": "service",
+        "home": "chat",
+        "runs": "on-demand",
+        "everyMin": 0,
+        "repair": null,
+        "manual": "How the apps ask a model: through Core's ModelGate, with the same contract everywhere.",
+        "depends": [
+          "core.modelgate"
+        ],
+        "covers": [
+          "module:meridian-router.js",
+          "module:meridian-openai-contract.js",
+          "module:meridian-schema-runtime.js",
+          "module:meridian-tools.js",
+          "module:meridian-secrets.js",
+          "module:meridian-net.js",
+          "module:meridian-links.js",
+          "module:meridian-lang.js",
+          "module:meridian-report.js"
+        ],
+        "code": [
+          "shared/web/meridian-router.js"
+        ]
+      },
+      {
+        "id": "doctor",
+        "name": "Doctor",
+        "kind": "guard",
+        "home": "parallel",
+        "runs": "on-demand",
+        "everyMin": 0,
+        "repair": null,
+        "manual": "Diagnose: evidence first, then a fix that must pass a check.",
+        "depends": [],
+        "covers": [
+          "module:meridian-doctor.js",
+          "module:sandbox-sets/",
+          "module:modules/android-lab/"
+        ],
+        "code": [
+          "shared/web/meridian-doctor.js"
+        ]
+      },
+      {
+        "id": "parallel.fixer",
+        "name": "Fixer",
+        "kind": "learning",
+        "home": "parallel",
+        "runs": "on-demand",
+        "everyMin": 0,
+        "repair": null,
+        "manual": "Repairs failing code in the sandbox; every case is an episode.",
+        "depends": [
+          "app.parallel",
+          "core.episodes"
+        ],
+        "covers": [],
+        "code": [
+          "apps/parallel/web/meridian-autofeed.js"
+        ]
+      },
+      {
+        "id": "parallel.mining",
+        "name": "Mined templates",
+        "kind": "learning",
+        "home": "parallel",
+        "runs": "on-demand",
+        "everyMin": 0,
+        "repair": null,
+        "manual": "Parallel learns code templates from proven fixes.",
+        "depends": [
+          "parallel.fixer"
+        ],
+        "covers": [],
+        "code": [
+          "apps/parallel/web/meridian-struct.js"
+        ]
+      },
+      {
+        "id": "ui.shell",
+        "name": "Look and motion",
+        "kind": "ui",
+        "home": "core",
+        "runs": "on-demand",
+        "everyMin": 0,
+        "repair": null,
+        "manual": "The shared look of every app: theme, effects, icons, motion.",
+        "depends": [],
+        "covers": [
+          "module:meridian-fx.js",
+          "module:mfx-gl.js",
+          "module:mfx-design.js",
+          "module:mfx-sound.js",
+          "module:motion.js",
+          "module:meridian-theme.js",
+          "module:meridian-icons.js",
+          "module:mclock.js",
+          "module:mshell.js",
+          "module:img/"
+        ],
+        "code": [
+          "shared/web/meridian-fx.js"
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "from": "app.chat",
+        "to": "core.data",
+        "kind": "declared"
+      },
+      {
+        "from": "app.chat",
+        "to": "core.modelgate",
+        "kind": "declared"
+      },
+      {
+        "from": "app.gaming",
+        "to": "core.data",
+        "kind": "declared"
+      },
+      {
+        "from": "app.gaming",
+        "to": "core.elevation",
+        "kind": "declared"
+      },
+      {
+        "from": "app.parallel",
+        "to": "core.data",
+        "kind": "declared"
+      },
+      {
+        "from": "app.parallel",
+        "to": "core.work",
+        "kind": "declared"
+      },
+      {
+        "from": "app.nullcloud",
+        "to": "core.data",
+        "kind": "declared"
+      },
+      {
+        "from": "app.nullcloud",
+        "to": "core.learngate",
+        "kind": "declared"
+      },
+      {
+        "from": "core.work",
+        "to": "core.data",
+        "kind": "declared"
+      },
+      {
+        "from": "core.modelgate",
+        "to": "core.work",
+        "kind": "declared"
+      },
+      {
+        "from": "core.modelgate",
+        "to": "model.8080",
+        "kind": "declared"
+      },
+      {
+        "from": "core.modelgate",
+        "to": "model.8081",
+        "kind": "declared"
+      },
+      {
+        "from": "core.modelgate",
+        "to": "model.8082",
+        "kind": "declared"
+      },
+      {
+        "from": "core.modelgate",
+        "to": "model.8083",
+        "kind": "declared"
+      },
+      {
+        "from": "core.posture",
+        "to": "core.elevation",
+        "kind": "declared"
+      },
+      {
+        "from": "core.trust",
+        "to": "core.mind",
+        "kind": "declared"
+      },
+      {
+        "from": "core.library",
+        "to": "core.mind",
+        "kind": "declared"
+      },
+      {
+        "from": "core.learngate",
+        "to": "core.library",
+        "kind": "declared"
+      },
+      {
+        "from": "core.reasoner",
+        "to": "core.library",
+        "kind": "declared"
+      },
+      {
+        "from": "core.episodes",
+        "to": "core.mind",
+        "kind": "declared"
+      },
+      {
+        "from": "core.arms",
+        "to": "core.mind",
+        "kind": "declared"
+      },
+      {
+        "from": "core.caretaker",
+        "to": "core.mind",
+        "kind": "declared"
+      },
+      {
+        "from": "core.health",
+        "to": "core.caretaker",
+        "kind": "declared"
+      },
+      {
+        "from": "core.deepcheck",
+        "to": "core.mind",
+        "kind": "declared"
+      },
+      {
+        "from": "core.learndaily",
+        "to": "core.library",
+        "kind": "declared"
+      },
+      {
+        "from": "core.search",
+        "to": "core.work",
+        "kind": "declared"
+      },
+      {
+        "from": "aurora",
+        "to": "core.health",
+        "kind": "declared"
+      },
+      {
+        "from": "aurora",
+        "to": "core.library",
+        "kind": "declared"
+      },
+      {
+        "from": "knowledge",
+        "to": "core.library",
+        "kind": "declared"
+      },
+      {
+        "from": "learn",
+        "to": "core.learngate",
+        "kind": "declared"
+      },
+      {
+        "from": "models.client",
+        "to": "core.modelgate",
+        "kind": "declared"
+      },
+      {
+        "from": "parallel.fixer",
+        "to": "app.parallel",
+        "kind": "declared"
+      },
+      {
+        "from": "parallel.fixer",
+        "to": "core.episodes",
+        "kind": "declared"
+      },
+      {
+        "from": "parallel.mining",
+        "to": "parallel.fixer",
+        "kind": "declared"
+      }
+    ]
   }
 }
