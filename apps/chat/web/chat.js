@@ -3124,10 +3124,13 @@ function autoSizeNext() {
     setTimeout(autoSizeNext, 600);
   });
 }
+/* 3.0.32 Free RAM: background apps are stopped one by one, but never the Meridian family (its pages and Core's work keep
+   running), Termux (the models) or the keyboard. "am kill-all" also ended the family's own pages in the background. */
+const FREE_RAM_CMD = "K=$(settings get secure default_input_method 2>/dev/null | cut -d/ -f1); for p in $(pm list packages -3 2>/dev/null | cut -d: -f2); do case \"$p\" in com.meridian.*|com.termux*|\"$K\") ;; *) am kill \"$p\" 2>/dev/null;; esac; done; echo ok";
 /* Free RAM before a model loads: Core's shell helper asks Android to stop cached background apps. */
 function meshFreeRam() {
   if (!meshTune().freeRam || !MeridianCap.has("shell")) return false;
-  MeridianExec.run("am kill-all; echo ok", "shell", function () { });
+  MeridianExec.run(FREE_RAM_CMD, "shell", function () { });
   return true;
 }
 /* Release RAM: Core's shell helper stops cached background apps; the card shows how much came back. */
@@ -3135,7 +3138,7 @@ function releaseRam() {
   const before = readPhone().memAvail;
   if (!MeridianCap.has("shell")) { toast("Release RAM needs Meridian Core running (open Core, start the helper)."); return; }
   toast("Releasing RAM…"); haptic();
-  MeridianExec.run("am kill-all; echo ok", "shell", function (r) {
+  MeridianExec.run(FREE_RAM_CMD, "shell", function (r) {
     setTimeout(function () {
       const after = readPhone().memAvail, gain = Math.max(0, after - before);
       toast(r.ok ? "Released " + (gain / 1048576).toFixed(2) + " GB · " + (after / 1048576).toFixed(1) + " GB free" : "Core did not run the command" + (r.why ? ": " + r.why : "."));

@@ -162,9 +162,9 @@
       intent: "Show what fills the Termux home, biggest first. Nothing is deleted.", script: 'du -ah "$HOME" 2>/dev/null | sort -rh | head -n 20' },
     /* memory */
     { id: "mem-free", area: "memory", kind: "fix", via: "core", risk: "low", title: "Release RAM",
-      intent: "Stop cached background apps (the same as Release RAM in Gaming and Chat).",
+      intent: "Stop background apps, never the Meridian apps, Termux or the keyboard (the same as Release RAM in Gaming and Chat).",
       script: 'mem(){ awk \'/^MemAvailable:/ { a = $2 } /^SwapFree:/ { s = $2 } END { print int(a/1024) " MB available, swap free " int(s/1024) " MB" }\' /proc/meminfo; }\n'
-        + 'echo "Before: $(mem)"\ncmd activity kill-all >/dev/null 2>&1; am kill-all >/dev/null 2>&1; sleep 1\necho "After: $(mem)"' },
+        + 'echo "Before: $(mem)"\nK=$(settings get secure default_input_method 2>/dev/null | cut -d/ -f1); for p in $(pm list packages -3 2>/dev/null | cut -d: -f2); do case "$p" in com.meridian.*|com.termux*|"$K") ;; *) am kill "$p" 2>/dev/null;; esac; done >/dev/null 2>&1; sleep 1\necho "After: $(mem)"' },
     /* Termux kept alive */
     { id: "termux-phantom-off", area: "termux", kind: "fix", via: "core", risk: "medium", title: "Stop Android killing Termux's processes",
       intent: "Android 12+ kills child processes over 32 (the phantom process killer); long builds and servers die with signal 9.",

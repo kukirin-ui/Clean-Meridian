@@ -2241,7 +2241,7 @@ function pwThrHtml(o) {
   return lines.map(function (l) { const i = l.indexOf(": "); return '<div class="lrow"><span class="ln">' + esc(i > 0 ? l.slice(0, i) : l) + '</span><span class="lv">' + esc(i > 0 ? l.slice(i + 2) : "") + '</span></div>'; }).join("");
 }
 const PW_FREE = 'mem(){ a=$(grep MemAvailable: /proc/meminfo | awk \'{print $2}\'); s=$(grep SwapFree: /proc/meminfo | awk \'{print $2}\'); echo "$((a/1024)) MB available, swap free $((s/1024)) MB"; }\n'
-  + 'echo "Before: $(mem)"\ncmd activity kill-all >/dev/null 2>&1; am kill-all >/dev/null 2>&1; sleep 1\necho "After: $(mem)"\necho "NOW=done"\n';
+  + 'echo "Before: $(mem)"\nK=$(settings get secure default_input_method 2>/dev/null | cut -d/ -f1); for p in $(pm list packages -3 2>/dev/null | cut -d: -f2); do case "$p" in com.meridian.*|com.termux*|"$K") ;; *) am kill "$p" 2>/dev/null;; esac; done >/dev/null 2>&1; sleep 1\necho "After: $(mem)"\necho "NOW=done"\n';
 const PW_BENCH_READ = 'if [ -f /data/local/tmp/.meridian/refresh-orig ]; then echo "NOW=on"; else echo "NOW=off"; fi; echo "peak $(settings get system peak_refresh_rate) Hz, min $(settings get system min_refresh_rate) Hz"';
 function pwBenchSet(v) {
   const f = '/data/local/tmp/.meridian/refresh-orig';

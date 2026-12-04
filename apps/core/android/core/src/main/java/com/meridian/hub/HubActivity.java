@@ -468,7 +468,7 @@ public class HubActivity extends Activity {
             long before = mem()[0];
             IBinder b = elevationBinder();
             if (b == null || elevationState(b) != 1) return "{\"ok\":false}";
-            String[] r = elevationRun(b, "am kill-all; echo ok");
+            String[] r = elevationRun(b, "K=$(settings get secure default_input_method 2>/dev/null | cut -d/ -f1); for p in $(pm list packages -3 2>/dev/null | cut -d: -f2); do case \"$p\" in com.meridian.*|com.termux*|\"$K\") ;; *) am kill \"$p\" 2>/dev/null;; esac; done; echo ok")   /* 3.0.32 never the Meridian apps, Termux or the keyboard */;
             try { Thread.sleep(1200); } catch (Throwable t) { }
             long after = mem()[0];
             return "{\"ok\":" + (r != null) + ",\"before\":" + before + ",\"after\":" + after + "}";
