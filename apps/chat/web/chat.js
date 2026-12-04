@@ -3392,7 +3392,7 @@ function errShort(er) {
    Which model answers and its llama.cpp settings are on the Tweaks page itself. */
 /* 3.0.32 where a model runs and on which llama.cpp, so the owner sees which models prefer which: "GPU · your build" */
 function meshRunsOn(m) {
-  const tu = meshTuneFor(m), ngl = typeof meshNgl === "function" ? Number(meshNgl(m, tu)) : 0, L = (m.meta && m.meta.layers) || 0;
+  const tu = meshTuneFor(m), ngl = Number(meshNgl(m, tu)), L = (m.meta && m.meta.layers) || 0;
   const side = tu.backend === "cpu" || ngl === 0 ? "CPU" : tu.backend === "gpu-ffn" ? "GPU+CPU (ffn on CPU)" : tu.backend === "gpu-attn" ? "GPU+CPU (attn on CPU)" : L && ngl < L ? "CPU+GPU" : "GPU";
   const bin = tu.bin === "build" ? "your build" : tu.bin === "package" ? "Termux package" : "";
   const at = X.autotune && X.autotune.last && X.autotune.last[m.id];
@@ -3436,7 +3436,7 @@ function meshListBody() {
           + cell("Writing", at && at.tg ? Number(at.tg).toFixed(1) + " t/s" : br && br.tg ? benchFmt(br.tg) + " t/s" : "not measured")
           + cell("Reading", at && at.pp ? Math.round(at.pp) + " t/s" : br && br.pp ? benchFmt(br.pp) + " t/s" : "not measured")
           + cell("Meridian Index", ix ? ix.bare + " → " + ix.meridian : "not run")
-          + cell("Placement", typeof meshSplit === "function" ? meshSplit(m, tu).text.replace(/^All (\d+) layers on the GPU$/, "all $1 layers on GPU") : "") + '</div>'
+          + cell("Placement", meshSplit(m, tu).text.replace(/^All (\d+) layers on the GPU$/, "all $1 layers on GPU")) + '</div>'
           + '<div class="x-btns"><button type="button" class="x-btn" data-xmtune="' + esc(m.id) + '">' + esc("Auto-tweak this model") + '</button></div>';
       })()
       + '<p class="x-muted">' + pb + 'B' + (m.paramSrc ? ' <small style="opacity:.7">(' + esc(srcName(m.paramSrc)) + ')</small>' : (!m.meta && !m.missing && !m.paramsManual ? ' <small style="opacity:.7">(' + esc("reading size…") + ')</small>' : '')) + (m.bytes ? " · " + (m.bytes / 1073741824).toFixed(1) + " GB" : "") + (X.mesh.loaded === m.id ? " · " + esc("loaded on ") + (m.ran || "GPU") + (m.nctx ? " · context " + m.nctx : "") : "") + (m.missing ? ' · <b style="color:#ff8a6a">' + esc("file not found") + '</b>' : "") + '<br><small style="word-break:break-all">' + esc(meshPath(m.file)) + (m.mmproj ? " + " + esc(meshPath(m.mmproj)) : "") + '</small></p>'

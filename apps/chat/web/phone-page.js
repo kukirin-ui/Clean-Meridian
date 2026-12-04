@@ -483,7 +483,7 @@
       /* 3.0.32 the settings in drawers: what most runs need first, each drawer saying what is set inside it */
       + grp("l-basic", "Basics", [backendName(tu.backend), "context " + (tu.ctx >= 1024 ? Math.round(tu.ctx / 1024) + "K" : tu.ctx), tu.threads + " threads", tu.backend === "cpu" ? "no GPU layers" : "GPU " + Math.min(ngl, L || 99) + (L ? "/" + L : "")].join(" · "), true,
         '<label class="x-muted"><span class="pg-lt">Backend' + hb("backend") + '</span>' + sel("backend", [["gpu", "GPU (Vulkan)"], ["cpu", "CPU only"], ["hybrid", "CPU + GPU (split layers)"], ["gpu-ffn", "GPU + CPU (feed-forward on CPU)"], ["gpu-attn", "GPU + CPU (attention on CPU)"], ["auto", "Auto"]]) + '</label>'
-        + (typeof meshSplit === "function" && tu.backend !== "auto" ? '<p class="pg-split' + (meshSplit(m, tu).warn ? " warn" : "") + '">' + esc(meshSplit(m, tu).text) + '</p>' : "")
+        + (tu.backend !== "auto" ? '<p class="pg-split' + (meshSplit(m, tu).warn ? " warn" : "") + '">' + esc(meshSplit(m, tu).text) + '</p>' : "")
         + slide("ctx", "Context (-c)", tu.ctx, 1024, ctxMax, 1024, false, " tokens")
         + slide("threads", "Threads (-t)", tu.threads, 1, nC, 1, false, "")
         + slide("ngl", "GPU layers (-ngl)", Math.min(ngl, L || 99), 0, L || 99, 1, tu.backend === "cpu", L ? " of " + L : "")
