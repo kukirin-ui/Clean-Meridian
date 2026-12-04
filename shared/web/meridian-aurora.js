@@ -635,13 +635,45 @@
     }
     if (RX.next.test(low) && (s.tour || wait)) { step(true); return true; }
     if (RX.guide.test(low)) { say("Don't worry, it's less complicated than it looks. Let's go step by step."); setTimeout(function () { step(true); }, 1200); return true; }
+    /* 3.0.32 a question about a part of Meridian: the organism and its pulse answer it, before the Deck reads it as a command */
+    if (partFor(text)) { answer(text); return true; }
     /* the Deck's commands (open an app or a page, find a card, the phone, small talk) */
     try { if (W.MeridianDeck && MeridianDeck.command) { var r = MeridianDeck.command(text, { quiet: true }); if (r && r.what !== "ask") { if (r.text) say(r.text); else if (r.done) close(); return true; } } } catch (e) { }
     answer(text);
     return true;
   }
   /* a question: a card that answers it, and Chat's model when it runs here (with the screen and the cards); otherwise said plainly */
+  /* 3.0.32 a part of Meridian (docs/ports.json "organism"): what it does, from the table, and how it is now, from its pulse in
+     Health; no model needed and nothing guessed. null when the question names no part. */
+  function ago(ms) { var m = Math.round(ms / 60000); return m < 2 ? "just now" : m < 120 ? m + " minutes ago" : m < 2880 ? Math.round(m / 60) + " hours ago" : Math.round(m / 1440) + " days ago"; }
+  function partFor(q) {
+    var org = null; try { org = W.MeridianBus && MeridianBus.organism ? MeridianBus.organism() : null; } catch (e) { }
+    if (!org || !org.nodes) return null;
+    var low = String(q).toLowerCase();
+    /* only a question about how a part is or what it does; "open Parallel" and the like stay commands */
+    if (!/\b(what|how|is|are|does|did|status|state|working|running|ran|run|late|fail|failing|failed|broken|why|when)\b/.test(low) || /^\s*(open|go|show|start|turn|set|find|launch|play|switch)\b/.test(low)) return null;
+    var t = " " + low.replace(/[^a-z0-9.]+/g, " ") + " ", best = null;
+    var COMMON = { phone: 1, page: 1, data: 1, work: 1, search: 1, library: 1, client: 1, shell: 1, learn: 1, knowledge: 1, health: 1, trust: 1, mind: 1, aurora: 1 };
+    org.nodes.forEach(function (n) {
+      if (n.kind === "app" || n.id === "aurora") return;   /* the apps and Aurora herself are not answered from the pulse */
+      var seg = String(n.id).split(".").pop();
+      var names = [String(n.name).toLowerCase().replace(/\(.*?\)/g, "").trim()].concat(COMMON[seg] || seg.length < 5 ? [] : [seg]);
+      names.forEach(function (w) { if (w.length >= 4 && !COMMON[w] && t.indexOf(" " + w + " ") >= 0 && (!best || w.length > best.w.length)) best = { n: n, w: w }; });
+    });
+    if (!best) return null;
+    var n = best.n, h = health(), p = null;
+    (h && h.pulse || []).forEach(function (x) { if (x.id === n.id) p = x; });
+    var st = p ? p.state : n.runs === "dormant" ? "DORMANT" : "", b = p && p.beat, now;
+    if (st === "LATE" || st === "FAILING" || st === "NEVER") now = p.say;
+    else if (st === "DORMANT") now = "It exists in the code but does not run yet.";
+    else if (st === "OFF") now = "It is switched off.";
+    else if (b && b.at) now = "It last ran " + ago(Date.now() - b.at) + (b.note ? ": " + b.note : "") + (b.ok ? "." : ", and failed.") + (b.err && b.ok ? " Its last error was: " + b.err + "." : "");
+    else now = n.runs === "on-demand" ? "It runs when something uses it; it has not reported a run yet." : "It has not reported a run yet.";
+    return { text: n.name + ": " + n.manual + " " + now, bad: st === "LATE" || st === "FAILING" || st === "NEVER", repair: !!n.repair };
+  }
   function answer(q) {
+    var part = partFor(q);
+    if (part) return say(part.text, part.bad ? [C(part.repair ? "Open Health (it has a repair)" : "Open Health", function () { showHealth(); }, true), C("Okay", close)] : [C("Okay", close, true)]);
     var hit = null;
     try { var hs = W.MeridianKnowledge ? MeridianKnowledge.search(q) : []; if (hs.length && hs[0].score > 6) hit = hs[0]; } catch (e) { }
     /* about Meridian itself the manual comes before the family's cards; otherwise a card first, the manual when none fits */
@@ -762,7 +794,9 @@
      Core every 20 s (that could freeze their screen while Core was busy), and only when the screen is idle */
   function idle(f) { if (W.requestIdleCallback) requestIdleCallback(f, { timeout: 5000 }); else setTimeout(f, 0); }
   /* 3.0.12: at start her button and one look (first meeting, a tour going on); then nothing until you tap her or say her name */
-  function start() { button(); setTimeout(function () { layout(); meet(); }, core() ? 2500 : 1800); if (core()) setInterval(function () { idle(notice); }, 60000); }
+  /* 3.0.32 Aurora speaks in every app, not only in Core: what she says is in Core's shared state (aurora/state "told"), so
+     a thing said in one app is not said again in another for 6 hours; Gaming's benchmark offer works again (its own page) */
+  function start() { button(); setTimeout(function () { layout(); meet(); }, core() ? 2500 : 1800); setInterval(function () { idle(notice); }, core() ? 60000 : 90000); }
   /* 3.0.12: she starts once the page has drawn its first frame and is idle: nothing of hers asks Core before the screen shows */
   function afterPaint(f) { if (W.requestAnimationFrame) requestAnimationFrame(function () { setTimeout(function () { idle(f); }, 0); }); else idle(f); }
   if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", function () { afterPaint(start); }); else afterPaint(start);
