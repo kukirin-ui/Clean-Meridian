@@ -192,6 +192,17 @@ object MemoryGovernor {
         }
         evaluate("memory sample")
         if (!published) publish("first reading")
+        beat(true, "free " + String.format(java.util.Locale.US, "%.0f", availPct) + "%, Core $pss MB", null)
+    }
+
+    /** 3.0.32 the pulse: at most every 10 minutes while it is fine, at once when the readings fail; off the sampling thread */
+    @Volatile private var lastBeat = 0L
+    private fun beat(ok: Boolean, note: String, err: String?) {
+        val c = ctx ?: return
+        val now = System.currentTimeMillis()
+        if (ok && now - lastBeat < 10 * 60_000L) return
+        lastBeat = now
+        Thread({ com.meridian.core.mind.Beat.mark(c, "core.memgov", ok, 0, note, err) }, "meridian-mem-beat").start()
     }
 
     private fun readSystem(am: ActivityManager?): Boolean {
@@ -238,6 +249,7 @@ object MemoryGovernor {
             if (failed >= MAX_FAILED_SAMPLES) valid = false
         }
         evaluate("readings unavailable ($failed)")
+        if (!valid) beat(false, "no readings", "Core cannot read the phone's memory ($failed readings in a row failed)")
     }
 
     private fun evaluate(why: String) {

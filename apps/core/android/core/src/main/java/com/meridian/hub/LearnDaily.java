@@ -50,7 +50,12 @@ public final class LearnDaily extends JobService {
     @Override
     public boolean onStartJob(final JobParameters p) {
         new Thread(new Runnable() { public void run() {
-            try { look(getApplicationContext()); } catch (Throwable t) { }
+            Context c = getApplicationContext();
+            long t0 = System.currentTimeMillis(); String err = null;
+            try { look(c); } catch (Throwable t) { err = String.valueOf(t); android.util.Log.w("MeridianLearnDaily", "the daily look failed", t); }
+            /* 3.0.32 the pulse: off when the owner turned notices off, otherwise how the look ended */
+            if (!noticesOn(c)) com.meridian.core.mind.Beat.off(c, "core.learndaily", true);
+            else com.meridian.core.mind.Beat.mark(c, "core.learndaily", err == null, System.currentTimeMillis() - t0, "looked at the learned cards and their look-alike pairs", err);
             jobFinished(p, false);
         } }).start();
         return true;
@@ -85,10 +90,12 @@ public final class LearnDaily extends JobService {
         return LearnDups.count(cards);
     }
 
+    static boolean noticesOn(Context c) {
+        try { return new JSONObject(new FamilyPrefs(c).json()).optBoolean("notices", true); } catch (Throwable t) { return true; }
+    }
+
     private static void look(Context c) {
-        boolean notices = true;
-        try { notices = new JSONObject(new FamilyPrefs(c).json()).optBoolean("notices", true); } catch (Throwable t) { }
-        if (!notices) return;
+        if (!noticesOn(c)) return;
         SharedPreferences sp = c.getSharedPreferences(STORE, Context.MODE_PRIVATE);
         /* nothing came into the learned library since the last look: no count, no notice */
         String now = sig(c);

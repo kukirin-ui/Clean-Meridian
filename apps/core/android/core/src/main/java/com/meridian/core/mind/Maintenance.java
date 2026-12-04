@@ -184,6 +184,26 @@ public final class Maintenance {
                     a.optString("why") + ". The rest of " + name(app) + " works; what those parts do is off until they start.", null, false,
                     "Update " + name(app) + " to a complete build of this release (its Flight recorder has the error)"));
         }
+        /* 3.0.32 the pulse: a node with a cadence that is late or has never run, and any node that failed, with its real repair
+           when it has one (otherwise the manual's answer). A node whose repair already has its own finding is not said twice. */
+        try {
+            java.util.Set<String> said = new java.util.HashSet<>();
+            for (Finding f : out) said.add(f.id);
+            JSONArray nodes = Beat.all(c);
+            for (int i = 0; i < nodes.length(); i++) out.addAll(beatFindings(nodes.optJSONObject(i), said));
+        } catch (Throwable t) { android.util.Log.w("MeridianMaint", "the pulse was not read", t); }
+        return out;
+    }
+
+    /** the finding for one judged node (Beat.all): LATE and NEVER are worth a look, FAILING needs the owner (pure, tested) */
+    static List<Finding> beatFindings(JSONObject n, java.util.Set<String> said) {
+        List<Finding> out = new ArrayList<>();
+        if (n == null || n.isNull("say")) return out;
+        String st = n.optString("state"), repair = n.optString("repair", "");
+        if (!repair.isEmpty() && said.contains(repair)) return out;
+        String fix = repair.isEmpty() ? null : FIX_TEXT.get(repair);
+        out.add(new Finding("beat:" + n.optString("id"), "FAILING".equals(st) ? 2 : 1, n.optString("say"), n.optString("manual"),
+            fix, false, fix == null ? "Ask Aurora about " + n.optString("name") : null));
         return out;
     }
 
@@ -372,6 +392,16 @@ public final class Maintenance {
             }
             String note;
             boolean searchLoading = false;
+            if (id.startsWith("beat:")) {
+                /* 3.0.32 a node of the pulse: its own real repair (Organism), or none, and then the manual's answer stands */
+                String fix = Beat.repairOf(id.substring(5));
+                if (fix.isEmpty()) return r.put("ok", false).put("why", "This part has no repair of its own; Aurora has the answer");
+                JSONObject inner = repair(c, fix, by);
+                String io = inner.optString("outcome", inner.optBoolean("ok") ? "PASS" : "FAIL");
+                ledger(c, "maint.repair", by, id, io, "req=" + req + "; target=" + id + "; action=" + fix + "; approval=" + approval + "; outcome=" + io);
+                publish(c);
+                return inner;
+            }
             boolean fromErr = id.startsWith("err:");
             if (fromErr) {
                 /* an error from the catalogue: its rule's repair; afterwards the errors seen so far count as handled */
@@ -527,9 +557,16 @@ public final class Maintenance {
             p.edit().putLong("searchLook", System.currentTimeMillis()).apply();
             try { c.getPackageManager().getPackageInfo("com.termux", 0); } catch (Throwable notThere) { return; }
             if (c.checkSelfPermission("com.termux.permission.RUN_COMMAND") != android.content.pm.PackageManager.PERMISSION_GRANTED) return;
-            if (up(8085) && up(8086)) { if (!p.getString("searchWhy", "").isEmpty()) { p.edit().putString("searchWhy", "").apply(); publish(c); } return; }
+            if (up(8085) && up(8086)) {
+                Beat.mark(c, "core.search", true, 0, "both servers answer", null);   /* 3.0.32 the pulse */
+                if (!p.getString("searchWhy", "").isEmpty()) { p.edit().putString("searchWhy", "").apply(); publish(c); }
+                return;
+            }
             if (BUSY.containsKey("search")) return;
+            long t0 = System.currentTimeMillis();
             String why = startSearch(c);
+            Beat.mark(c, "core.search", why == null || STILL_LOADING.equals(why), System.currentTimeMillis() - t0,
+                why == null ? "started and answers" : STILL_LOADING.equals(why) ? "started, still loading" : "not started", why == null || STILL_LOADING.equals(why) ? null : why);
             p.edit().putString("searchWhy", why == null ? "" : why).apply();
             if (why != null) ledger(c, "maint.search", "core", "search by meaning", "not started", why);
             publish(c);

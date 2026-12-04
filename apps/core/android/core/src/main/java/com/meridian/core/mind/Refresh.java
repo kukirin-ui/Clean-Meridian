@@ -214,6 +214,8 @@ public final class Refresh {
         } catch (Throwable t) {
             try { o.put("ok", false).put("why", String.valueOf(t.getMessage())); } catch (Throwable ignored) { }
         }
+        /* 3.0.32 the pulse */
+        Beat.mark(c, "core.refresh", o.optBoolean("ok"), 0, why + ": " + o.optInt("cards") + " release cards, " + o.optInt("manual") + " manual cards", o.optBoolean("ok") ? null : o.optString("why"));
         return o;
     }
 

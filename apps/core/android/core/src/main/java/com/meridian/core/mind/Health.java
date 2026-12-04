@@ -67,6 +67,9 @@ public final class Health {
         c.getSharedPreferences(STORE, Context.MODE_PRIVATE).edit().putBoolean("dbOk", dbOk).putBoolean("ledgerOk", ledgerOk)
             .putLong("checkedAt", System.currentTimeMillis()).putString("why", why).apply();
         Mind.resetVerified(ledgerOk);
+        /* 3.0.32 the pulse */
+        Beat.mark(c, "core.deepcheck", dbOk && ledgerOk, 0, "database " + (dbOk ? "ok" : "damaged") + ", Trust Ledger " + (ledgerOk ? "verified" : "broken"),
+            dbOk && ledgerOk ? null : (!dbOk ? "the knowledge database: " + why : "the Trust Ledger's chain does not verify"));
         return publish(c);
     }
 }

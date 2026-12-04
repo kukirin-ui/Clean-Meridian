@@ -320,6 +320,12 @@
    "url": "meridian:manual/troubleshooting#part-of-an-app-did-not-start"
   },
   {
+   "id": "meridian-man-troubleshooting-a-part-of-meridian-is-late-13fd3ab5",
+   "title": "Meridian troubleshooting: A part of Meridian is late, has never run, or failed",
+   "body": "Every part of Meridian reports its pulse to Core: when it last ran, whether it ended well and its last error. A part with a schedule (the Caretaker and the daily learning look every day, the deep check every week) is late when it missed more than half a period while the phone was on; a part that runs only when it is used is never late, Core only shows how it last ended. Where a real repair exists, Health offers it (the Caretaker runs again, the deep check runs, search starts again). Where none exists there is no Repair button: ask Aurora about that part and she says what it does and what to try. A part the owner switched off is shown as off, not as broken.",
+   "url": "meridian:manual/troubleshooting#a-part-of-meridian-is-late-has-never-run-or-failed"
+  },
+  {
    "id": "meridian-man-troubleshooting-an-error-core-does-not-know-yet",
    "title": "Meridian troubleshooting: An error Core does not know yet",
    "body": "Core will not guess at a repair. If it keeps coming back, copy the text from the Flight recorder to the owner so a rule can be added. Aurora can look for a card that matches it in the family's knowledge.",

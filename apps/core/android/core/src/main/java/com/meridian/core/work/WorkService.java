@@ -340,6 +340,12 @@ public class WorkService extends Service {
             }
             if (wasCancelled && routed && port > 0) ModelGate.BREAKER.release(port);
             boolean cancelled = LIVE.remove(jobKey) == null;
+            /* 3.0.32 the pulse: a model job ModelGate routed, and how it ended (a cancelled one says nothing) */
+            if (routed && !cancelled) {
+                boolean good = err.length() == 0 && code > 0 && code < 400;
+                com.meridian.core.mind.Beat.mark(WorkService.this, "core.modelgate", good, System.currentTimeMillis() - t0,
+                    "\"" + job + "\" " + (port > 0 ? "on " + port : "without a model"), good ? null : (err.length() > 0 ? err : "HTTP " + code));
+            }
             put(WorkService.this, app, id, cancelled ? "cancelled" : err.length() > 0 || code >= 400 ? "error" : "done", "http", sb.toString(), code, err, System.currentTimeMillis() - t0, null, route);
             end(app, id);
         } });

@@ -85,6 +85,15 @@ together (one release for all five apps).
 A script of that app was not found or stopped while the page started; the rest of the app works, but what that part does is off
 until it starts. Health names the files. Update the app to a complete build of this release; its Flight recorder has the error.
 
+## A part of Meridian is late, has never run, or failed
+<!-- covers: beat -->
+Every part of Meridian reports its pulse to Core: when it last ran, whether it ended well and its last error. A part with a
+schedule (the Caretaker and the daily learning look every day, the deep check every week) is late when it missed more than
+half a period while the phone was on; a part that runs only when it is used is never late, Core only shows how it last
+ended. Where a real repair exists, Health offers it (the Caretaker runs again, the deep check runs, search starts again).
+Where none exists there is no Repair button: ask Aurora about that part and she says what it does and what to try. A part
+the owner switched off is shown as off, not as broken.
+
 ## An error Core does not know yet
 <!-- covers: unknown -->
 Core will not guess at a repair. If it keeps coming back, copy the text from the Flight recorder to the owner so a rule can be

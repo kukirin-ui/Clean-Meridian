@@ -189,6 +189,11 @@ public class Caretaker extends JobService {
         plan.put("last", last).put("pending", pending);
         sp.edit().putString("last", plan.toString()).apply();
         try { FamilyDataProvider.publish(c, "tlm.care", plan.toString()); } catch (Throwable ignored) { }
+        /* 3.0.32 the pulse: the Caretaker ran; it failed when one of its tasks did */
+        java.util.List<String> bad = new java.util.ArrayList<>();
+        for (int i = 0; i < ran.length(); i++) { JSONObject r = ran.optJSONObject(i); if (r != null && !r.optBoolean("ok")) bad.add(r.optString("task") + ": " + r.optString("note")); }
+        Beat.mark(c, "core.caretaker", bad.isEmpty(), System.currentTimeMillis() - t0,
+            ran.length() + " ran, " + skipped.length() + " skipped" + (rest ? " (rest window)" : ""), bad.isEmpty() ? null : String.join("; ", bad));
         Mind.changed();   /* the mirror's "care" section follows */
         return plan;
     }
