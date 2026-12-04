@@ -37,6 +37,7 @@
      opens the apps, Settings (with Health and its Repair) and Aurora; a restored context brings the 3D menu back */
   function noGL(why) {
     var el = document.getElementById('nogl'); if (!el || el.getAttribute('data-on') === '1') return;
+    if (document.querySelector('script[src="hub-graph.js"]')) return;   /* 3.0.32 the one page works without WebGL2 (a still picture, the graph and every sheet) */
     el.setAttribute('data-on', '1'); el.style.display = 'flex'; el.innerHTML = '';
     var box = document.createElement('div'); box.className = 'noglbox';
     var h = document.createElement('h2'); h.textContent = 'MERIDIAN CORE'; box.appendChild(h);
@@ -324,7 +325,8 @@
   /* Nothing is drawn while the menu is not on screen (an app is open, screen off, another app on top). */
   var running = true;
   window.hubPause = function () { running = false; };
-  function wake() { if (!running) { running = true; lastNow = 0; requestAnimationFrame(frameLoop); } }
+  /* 3.0.32 Core's one page (hub-graph.js) replaced the four-portal menu: while it is there this scene never draws */
+  function wake() { if (window.MeridianGraph) { running = false; return; } if (!running) { running = true; lastNow = 0; requestAnimationFrame(frameLoop); } }
   document.addEventListener('visibilitychange', function () { if (document.hidden) running = false; else wake(); });
 
   /* Shared organism state, written by the apps (mfx-state): the menu breathes with them. */
@@ -514,6 +516,7 @@
   var lowAt = 0, lowNow = false;   /* the Motion level, read at most twice a second */
   function lowLevel() { var t = Date.now(); if (t - lowAt > 500) { lowAt = t; lowNow = prefs().level === 'low'; } return lowNow; }
   function frameLoop(now) {
+    if (window.MeridianGraph) { running = false; return; }
     if (!running) return;
     var fps = lowLevel() ? 30 : 60;   /* 3.0.16: 60 frames a second (High and Mid), 30 on Low, also on 90 and 120 Hz screens */
     if (!lastNow) frameLoop.due = 0;

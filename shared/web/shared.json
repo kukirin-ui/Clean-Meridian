@@ -171,6 +171,9 @@
   "nullcloud",
   "core"
  ],
+ "meridian-bus.js": [
+  "core"
+ ],
  "meridian-aurora.js": [
   "chat",
   "gaming",

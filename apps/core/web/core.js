@@ -8,6 +8,7 @@
   var css = [
     '#corepage{position:fixed;inset:0;z-index:20;background:#000;color:#fff;display:none;overflow:hidden;font-family:system-ui,-apple-system,Roboto,sans-serif;font-size:14px}',
     '#corepage.on{display:block}',
+    '#corepage.sheetonly{background:transparent}#corepage.sheetonly #cpwrap,#corepage.sheetonly #cp-family-map,#corepage.sheetonly #cpshutter{display:none}',
     '#cp-family-map{position:absolute;inset:0;overflow:hidden;pointer-events:none;color:inherit;z-index:0}',
     '#cp-family-map span{position:absolute;transform:translateX(-50%);font-family:"Meridian Family Serif",serif;font-weight:300;font-size:clamp(8px,2vw,11px);line-height:1;letter-spacing:.2em;white-space:nowrap;text-align:center;opacity:.84;text-shadow:0 1px 3px #000}',
     '#cp-family-map span:after{content:"";display:block;width:.8em;height:1px;margin:.45em auto 0;background:currentColor;opacity:.6}',
@@ -153,7 +154,7 @@
   var sheet = $('cpsheet'), sheetKind = '';
   var pairMode = 'wifi'; try { if (localStorage.getItem('m-core-pairmode') === 'usb') pairMode = 'usb'; } catch (e) { }
   function openSheet(kind) { sheetKind = kind; paintSheet(); sheet.classList.add('on'); }
-  function closeSheet() { sheetKind = ''; usbAt = 0; sheet.classList.remove('on'); }
+  function closeSheet() { sheetKind = ''; usbAt = 0; sheet.classList.remove('on'); if (only) { only = false; open = false; clearInterval(timer); page.classList.remove('on', 'sheetonly'); } }
   /* prm.premium: the stored port value wins; without Core's data (preview) the last choice on this page; never set = on */
   function premiumOn() {
     try { var env = JSON.parse(W.MeridianData && MeridianData.get ? MeridianData.get('port.prm.premium', 'v') || 'null' : 'null'); if (env && env.data && typeof env.data.on === 'boolean') return env.data.on; } catch (e) { }
@@ -286,11 +287,20 @@
     if (!motionOff() && page.animate) { var a = page.animate([{ opacity: 1, filter: 'blur(0)', transform: 'none' }, { opacity: 0, filter: 'blur(10px)', transform: 'scale(1.06)' }], { duration: 280, easing: 'ease-in' }); a.onfinish = function () { page.classList.remove('on'); }; }
     else page.classList.remove('on');
   }
-  W.MeridianCorePage = { open: openPage, close: close, isOpen: function () { return open; } };
+  /* 3.0.32 Core's one page (hub-graph.js): the blocks became parts of the graph; their sheets (pair, family, log,
+     settings) open here on their own, over the graph, and closing the sheet closes this page too */
+  var only = false;
+  function sheetOnly(kind) {
+    only = true; open = true; page.classList.add('on', 'sheetonly'); last = 0;
+    refresh(); clearInterval(timer); timer = setInterval(function () { if (!D.hidden) refresh(); }, 2500);
+    openSheet(kind);
+  }
+  W.MeridianCorePage = { open: openPage, close: close, isOpen: function () { return open; }, sheet: sheetOnly };
   W.hubBack = function () {
     if (open && sheetKind) { closeSheet(); return true; }
     if (open) { close(); if (W.hubResume) W.hubResume(); return true; }
     var pr = D.getElementById('prefs'); if (pr && pr.classList.contains('on')) { pr.classList.remove('on'); return true; }
+    if (W.MeridianGraph && MeridianGraph.back()) return true;   /* 3.0.32 the one page: a part's sheet */
     return false;
   };
 })();
