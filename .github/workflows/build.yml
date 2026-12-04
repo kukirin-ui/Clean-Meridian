@@ -263,6 +263,7 @@ jobs:
       # 3.0.15 search by meaning's starter (the text Core runs in Termux for Health › Repair) on bash with the llama-server
       # stand-in: READY only on a real embedding, detached servers, and FAILED / KILLED / UNRESOLVED with a non-zero exit
       - name: Search by meaning's start (sh tests/termux/searchup.sh)
+        if: always()
         run: sh tests/termux/searchup.sh
 
   # 3.0.30 every other test of the repo (tests/run.sh), so nothing passes only on a developer box: each test file that the lab
