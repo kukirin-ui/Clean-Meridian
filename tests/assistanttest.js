@@ -132,7 +132,9 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x && !c ? "
   await p.waitForFunction(() => document.getElementById("prefs").classList.contains("on"), null, { timeout: 4000 }).catch(() => {});   /* Settings opens after the deck has closed */
   const shown = await p.evaluate(() => { const r = document.querySelector("#mau-ring"); return { deck: !!document.querySelector(".mdk-veil,.mdk-gv"), ring: !!r && getComputedStyle(r).display !== "none", prefs: document.getElementById("prefs").classList.contains("on") }; });
   ok(!shown.deck && shown.ring && shown.prefs, "\"Show me\": the deck is closed and Health is ringed in Settings", JSON.stringify(shown));
-  await p.mouse.click(30, 300); await p.waitForTimeout(300);
+  /* 3.0.32 her window is taller (the owner's design): the tap goes to the page, beside her window, wherever she stands */
+  const pt = await p.evaluate(() => { const r = document.getElementById("mau").getBoundingClientRect(); return { x: 30, y: r.top > 120 ? Math.round(r.top / 2) : Math.round((r.bottom + innerHeight) / 2) }; });
+  await p.mouse.click(pt.x, pt.y); await p.waitForTimeout(300);
   ok(await p.evaluate(() => !document.querySelector("#mau-ring") && document.querySelector("#mau-btn").classList.contains("wait")), "a tap on the page: she folds, and her ring and its shade go with her");
   await p.close();
 

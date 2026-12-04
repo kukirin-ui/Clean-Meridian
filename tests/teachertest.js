@@ -1,4 +1,6 @@
-/* Chat 3.0.00 Teacher: the online seat teaches the local adapters. A Me mode command fails, the teacher's fix runs and
+/* 3.0.32: Me mode runs only commands that read by themselves (1f09d04), so the failing command here is a read (cat of a
+   missing file) and so is the teacher's fix; anything else waits for a tap, which is not what this test is about.
+   Chat 3.0.00 Teacher: the online seat teaches the local adapters. A Me mode command fails, the teacher's fix runs and
    passes, and that becomes a "pass" training row with the teacher's name; when its fix fails too, the normal flow goes on.
    In the background a better teacher answer is saved (outcome "teacher") and nothing is shown. A job's outcome goes to
    the answer that holds it. The Instructions sheet keeps the settings; the Adapters page offers the teacher's items.
@@ -60,10 +62,10 @@ function fakes() {
   const setFail = async (fix) => p.evaluate((fix) => {
     __t.reqs = []; __t.jobs = []; __t.teacherFix = fix;
     X.me = true; X.teacher = true; meChain = 0;
-    localStorage.setItem("meridian-train", JSON.stringify([{ t: Date.now(), role: "code-sh", model: "Only 2B", prompt: "make my backup script work", reply: "```termux\nbroken-cmd --go\n```", outcome: null }]));
-    const c = curChat(); c.messages.push({ role: "user", content: "make my backup script work", ts: Date.now() }, { role: "assistant", content: "```termux\nbroken-cmd --go\n```", ts: Date.now() });
+    localStorage.setItem("meridian-train", JSON.stringify([{ t: Date.now(), role: "code-sh", model: "Only 2B", prompt: "make my backup script work", reply: "```termux\ncat broken-cmd.log\n```", outcome: null }]));
+    const c = curChat(); c.messages.push({ role: "user", content: "make my backup script work", ts: Date.now() }, { role: "assistant", content: "```termux\ncat broken-cmd.log\n```", ts: Date.now() });
     saveChats(chats); paint();
-    runTermux("broken-cmd --go", true);
+    runTermux("cat broken-cmd.log", true);
   }, fix);
   await setFail("echo fixed-by-teacher");
   await p.waitForFunction(() => trainAll().some(r => r.teacher) && !busy, null, { timeout: 15000 }).catch(() => null); await p.waitForTimeout(800);
@@ -82,8 +84,8 @@ function fakes() {
   ok(!/For the teacher only|broken-cmd/.test(leak), "the training row holds no trace of the private hint", leak);
 
   /* 1b: the teacher's fix fails too → no teacher row, the normal flow with the reason */
-  await setFail("teacher-also-broken");
-  await p.waitForFunction(() => curChat().messages.some(m => m.role === "user" && /^Output of `broken-cmd --go` \(exit 1\)/.test(m.content)), null, { timeout: 15000 }).catch(() => null);
+  await setFail("cat teacher-also-broken.log");
+  await p.waitForFunction(() => curChat().messages.some(m => m.role === "user" && /^Output of `cat broken-cmd\.log` \(exit 1\)/.test(m.content)), null, { timeout: 15000 }).catch(() => null);
   await p.waitForFunction(() => !busy, null, { timeout: 15000 }).catch(() => null); await p.waitForTimeout(300);
   const r2 = await p.evaluate(() => ({ teach: trainAll().filter(r => r.teacher).length, jobs: __t.jobs.slice(0, 2), log: JSON.parse(localStorage.getItem("meridian-chat-melog") || "[]").slice(-4).map(e => e.how).join(" / ") }));
   ok(r2.teach === 0 && /teacher-also-broken/.test(r2.jobs[1] || "") && /teacher/.test(r2.log), "the teacher's fix fails too: no training row, the local model gets the output as before", JSON.stringify(r2));
@@ -91,8 +93,8 @@ function fakes() {
   /* 1c: teacher off → nothing is asked */
   const r3 = await p.evaluate(async () => {
     X.teacher = false; __t.reqs = []; __t.jobs = [];
-    localStorage.setItem("meridian-train", JSON.stringify([{ t: Date.now(), role: "code-sh", prompt: "p", reply: "```termux\nbroken-cmd\n```", outcome: null }]));
-    runTermux("broken-cmd", true); await new Promise(r => setTimeout(r, 1500));
+    localStorage.setItem("meridian-train", JSON.stringify([{ t: Date.now(), role: "code-sh", prompt: "p", reply: "```termux\ncat broken-cmd.log\n```", outcome: null }]));
+    runTermux("cat broken-cmd.log", true); await new Promise(r => setTimeout(r, 1500));
     return __t.reqs.filter(q => /teacher of a small local model/.test(q.messages[0].content)).length;
   });
   await p.waitForFunction(() => !busy, null, { timeout: 15000 }).catch(() => null);

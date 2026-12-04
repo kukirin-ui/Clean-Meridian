@@ -229,6 +229,7 @@
   var scene, b1, b2, b3, b4;
   function resize() {
     W = Math.floor(window.innerWidth * DPR); H = Math.floor(window.innerHeight * DPR);
+    if (document.documentElement.hasAttribute('data-one')) { W = H = 2; }   /* 3.0.32 the one page draws instead: the old scene keeps no screen-sized buffers on the GPU */
     canvas.width = W; canvas.height = H;
     S = Math.min(W, H * 0.92);
     scene = makeTarget(W, H);

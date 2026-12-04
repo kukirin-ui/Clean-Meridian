@@ -215,24 +215,43 @@ def watch(html, out):
 
 CODE_EXT = (".js", ".java", ".kt", ".py", ".html", ".css", ".c", ".cpp", ".h", ".sh")
 CODE_SKIP = {".git", "out", "tests", "node_modules", "build", ".gradle", "vendor", "third_party"}
-CODE_HIDE = re.compile(r"(?i)key|token|secret|passw|bearer|auth")
+CODE_HIDE = re.compile(r"(?i)key|token|secret|passw|bearer|auth|com\.meridian")   # no family ids in the web files (standalonecheck)
+
+
+def _head_files():
+    """The committed tree (HEAD): {path: text} of every code file outside out/ and tests/, or None without git. The code
+    field reads the committed code, so an edit reaches Core's picture when it is committed, never before (the pins rule:
+    an edit in shared/web or in another app changes no app's build by itself; tests/pinstest.sh)."""
+    import subprocess
+    try:
+        names = subprocess.run(["git", "-C", ROOT, "ls-tree", "-r", "--name-only", "HEAD"], capture_output=True, text=True, check=True).stdout.split("\n")
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    names = [n for n in names if n.endswith(CODE_EXT) and ".min." not in n and not (set(n.split("/")[:-1]) & CODE_SKIP)]
+    out = subprocess.run(["git", "-C", ROOT, "cat-file", "--batch"], input="".join("HEAD:%s\n" % n for n in names).encode(), capture_output=True, check=True).stdout
+    files, i = {}, 0
+    for n in names:
+        head_end = out.index(b"\n", i); size = int(out[i:head_end].split()[2]); body = out[head_end + 1:head_end + 1 + size]
+        files[n] = body.decode("utf-8", "replace"); i = head_end + 1 + size + 1
+    return files
 
 
 def code_field_js():
     """meridian-codefield.js (Core only): the background of Core's one page is Meridian's own code. How many lines the
-    repository has (the same count as `git ls-files` over the code extensions, outside out/ and tests/), and for each part
-    of the organism (docs/ports.json "organism", its "code" paths) up to 24 real lines of its own code, spread evenly
-    over its files. Lines that only open or close, comments, imports, and anything that names a key, token or password
-    are left out."""
-    total = files = 0
-    for d, dirs, names in os.walk(ROOT):
-        dirs[:] = [x for x in dirs if x not in CODE_SKIP and not x.startswith(".pinned")]
-        for n in names:
-            if n.endswith(CODE_EXT) and ".min." not in n:
-                try:
-                    total += sum(1 for _ in open(os.path.join(d, n), encoding="utf-8", errors="replace")); files += 1
-                except OSError:
-                    pass
+    repository has (its committed code files outside out/ and tests/), and for each part of the organism
+    (docs/ports.json "organism", its "code" paths) up to 24 real lines of its own code, spread evenly over its files.
+    Lines that only open or close, comments, imports, and anything that names a key, token, password or a family id are
+    left out."""
+    files = _head_files()
+    if files is None:   # no git (a copy of the tree): the working copy
+        files = {}
+        for d, dirs, names in os.walk(ROOT):
+            dirs[:] = [x for x in dirs if x not in CODE_SKIP and not x.startswith(".")]
+            for n in names:
+                if n.endswith(CODE_EXT) and ".min." not in n:
+                    f = os.path.join(d, n)
+                    files[os.path.relpath(f, ROOT).replace(os.sep, "/")] = open(f, encoding="utf-8", errors="replace").read()
+    total = sum(t.count("\n") + (0 if t.endswith("\n") or not t else 1) for t in files.values())
     org = json.load(open(os.path.join(ROOT, "docs", "ports.json"), encoding="utf-8")).get("organism", {}).get("nodes", [])
     nodes = {}
     for k, n in enumerate(org):
@@ -240,10 +259,9 @@ def code_field_js():
         paths = paths if isinstance(paths, list) else [paths]
         good = []
         for p in paths:
-            full = os.path.join(ROOT, p)
-            todo = [full] if os.path.isfile(full) else [os.path.join(a, b) for a, _, bs in os.walk(full) for b in sorted(bs) if b.endswith(CODE_EXT)]
-            for f in todo:
-                for line in open(f, encoding="utf-8", errors="replace"):
+            p = p.rstrip("/")
+            for f in sorted(x for x in files if x == p or x.startswith(p + "/")):
+                for line in files[f].split("\n"):
                     t = line.strip()
                     if len(t) < 14 or t.startswith(("//", "*", "/*", "#", "import ", "package ", "@", "<!--")) or CODE_HIDE.search(t):
                         continue
@@ -252,8 +270,8 @@ def code_field_js():
             continue
         step, off = max(1, len(good) // 24), (k * 7) % max(1, len(good) // 24)   # parts that share a file show different lines
         nodes[n["id"]] = [good[i] for i in range(off, len(good), step)][:24]
-    return ("/* Built by tools/assemble.py from this repository's own code. Do not edit. */\nwindow.MERIDIAN_CODE = "
-            + json.dumps({"lines": total, "files": files, "nodes": nodes}, ensure_ascii=False, separators=(",", ":")) + ";\n")
+    return ("/* Built by tools/assemble.py from this repository's own committed code. Do not edit. */\nwindow.MERIDIAN_CODE = "
+            + json.dumps({"lines": total, "files": len(files), "nodes": nodes}, ensure_ascii=False, separators=(",", ":")) + ";\n")
 
 
 def main():
