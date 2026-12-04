@@ -11,7 +11,8 @@
       C. confirm: the top 3 and the owner's settings again, 3 repetitions each; only a confirmed win (3% or more) is applied.
    3. Before each test it waits (up to 60 s) for the phone to cool to its starting temperature + 3 °C (never above 42 °C
       when it started cooler), and marks a test throttled when the big cores' cap dropped below the cap at the start.
-   4. Score: seconds for a typical turn, 800 tokens read + 256 written (800/pp + 256/tg, docs/claude_handoff_v1.md).
+   4. Score: seconds for a typical turn, 800 tokens read + 256 written (800/pp + 256/tg, docs/claude_handoff_v1.md), the mean
+      of an empty chat and one with 2048 tokens in it (3.0.32: llama-bench -d 0,2048).
    5. The winner is written to that model's settings (Tweaks › llama.cpp) with Undo. KV cache type is never lowered;
       context only grows, to the largest that fits free RAM.
    Method from llama.cpp's llama-bench (MIT; -o jsonl, -C masks), thread rules seen in Ollama (performance cores, PR
@@ -19,7 +20,9 @@
 (function (W) {
   "use strict";
   var COOL_C = 42, COOL_MAX = 60;
-  var P_TOK = 512, N_TOK = 64, BENCH = "-p " + P_TOK + " -n " + N_TOK;
+  /* 3.0.32 every test also runs with 2048 tokens already in the chat (-d 0,2048): on the S26 flash attention looked fine with
+     an empty chat and read ~8x slower at 2K (the owner's RESULTS.md, section 6), so a test without depth picked it for long chats */
+  var P_TOK = 512, N_TOK = 64, DEPTH = 2048, BENCH = "-p " + P_TOK + " -n " + N_TOK + " -d 0," + DEPTH;
   var CTX_STEPS = [4096, 8192, 12288, 16384, 24576, 32768];
   var ST = fresh();
   function fresh() { return { run: false, stop: false, msg: "", tests: [], det: null, preset: null, stage: "", cur: -1, t0: 0, best: null, modelId: "", full: false, err: "" }; }
@@ -139,9 +142,9 @@
     return L;
   }
   function parseOne(out) {
-    var r = { pp: 0, tg: 0, secs: 0, cap: 0, cool: null, err: "" };
+    var r = { pp: 0, tg: 0, pp2: 0, tg2: 0, secs: 0, cap: 0, cool: null, err: "" };
     String(out || "").split("\n").forEach(function (l) {
-      if (l.charAt(0) === "{") { var o; try { o = JSON.parse(l); } catch (x) { return; } if (o.n_prompt > 0 && !o.n_gen) r.pp = Number(o.avg_ts) || 0; else if (o.n_gen > 0) r.tg = Number(o.avg_ts) || 0; return; }
+      if (l.charAt(0) === "{") { var o; try { o = JSON.parse(l); } catch (x) { return; } var deep = Number(o.n_depth) > 0, v = Number(o.avg_ts) || 0; if (o.n_prompt > 0 && !o.n_gen) { if (deep) r.pp2 = v; else r.pp = v; } else if (o.n_gen > 0) { if (deep) r.tg2 = v; else r.tg = v; } return; }
       var f = l.split("|");
       if (f[0] === "TIME") r.secs = Number(f[1]) || 0;
       else if (f[0] === "CAP") r.cap = Number(f[1]) || 0;
@@ -153,7 +156,8 @@
     if (!(r.pp > 0 && r.tg > 0) && !r.err) r.err = "no result (the setup did not run on this build)";
     return r;
   }
-  function score(r) { return r && r.pp > 0 && r.tg > 0 ? 800 / r.pp + 256 / r.tg : Infinity; }
+  /* a typical turn with an empty chat and one with 2K tokens in it (when the build measured it): 800 read + 256 written each */
+  function score(r) { if (!(r && r.pp > 0 && r.tg > 0)) return Infinity; var s0 = 800 / r.pp + 256 / r.tg; return r.pp2 > 0 && r.tg2 > 0 ? (s0 + 800 / r.pp2 + 256 / r.tg2) / 2 : s0; }
 
   /* ---------------------------------------------------------------- the tests */
   function groups(d) {
@@ -343,7 +347,7 @@
         + ST.tests.filter(function (t) { return t.r; }).map(function (t) {
           var r = t.r, ok = score(r) < Infinity;
           return '<tr' + (t === bt ? ' style="font-weight:600"' : "") + '><td>' + (t === bt ? "★ " : "") + e(t.label) + (r.hot ? " · throttled" : "") + (ok ? '<div style="height:3px;background:var(--x-acc,#5b8);width:' + Math.round(100 * r.tg / maxTg) + '%"></div>' : '<br><small>' + e(r.err) + '</small>') + '</td>'
-            + '<td>' + (ok ? Math.round(r.pp) : "–") + '</td><td>' + (ok ? r.tg.toFixed(1) : "–") + '</td><td>' + (ok ? score(r).toFixed(1) : "–") + '</td><td>' + (r.cool ? r.cool.t + (r.cool.waited ? " (+" + r.cool.waited + "s)" : "") : "") + '</td></tr>';
+            + '<td>' + (ok ? Math.round(r.pp) + (r.pp2 > 0 ? '<br><small>' + Math.round(r.pp2) + ' @2K</small>' : '') : "–") + '</td><td>' + (ok ? r.tg.toFixed(1) + (r.tg2 > 0 ? '<br><small>' + r.tg2.toFixed(1) + ' @2K</small>' : '') : "–") + '</td><td>' + (ok ? score(r).toFixed(1) : "–") + '</td><td>' + (r.cool ? r.cool.t + (r.cool.waited ? " (+" + r.cool.waited + "s)" : "") : "") + '</td></tr>';
         }).join("") + '</table><p class="pg-note">Read = prompt speed (' + P_TOK + ' tokens), Write = answer speed (' + N_TOK + ' tokens), s/turn = seconds for 800 read + 256 written. Confirm rows are 3 runs each.</p>';
     }
     if (last && !ST.run) h += '<p class="x-muted">Last result for this model: ' + e(last.label) + ' · ' + last.tg.toFixed(1) + ' t/s writing, ' + Math.round(last.pp) + ' reading' + (last.base ? ' (was ' + last.base.tg.toFixed(1) + ' / ' + Math.round(last.base.pp) + ')' : "") + (last.tests ? " · " + last.tests + " tests" : "") + (last.hot ? " · measured while throttled" : "") + '</p>';

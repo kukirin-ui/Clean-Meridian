@@ -28,7 +28,10 @@ if (P.hotAt && t >= P.hotAt) try { require("fs").writeFileSync(process.env.MSYS 
 if (ngl > 0) { if (!P.gpuTg) { console.error("ggml_vulkan: error: device lost (VK_ERROR_DEVICE_LOST)"); process.exit(1); } tg = P.gpuTg * (ngl >= 99 ? 1 : 0.9); pp = P.gpuPp * (ngl >= 99 ? 1 : 1.1); }
 if (fa === "1" || fa === "on") tg *= 1.05; if (ub === 256) pp *= 1.03;
 const row = (np, ng, ts) => JSON.stringify({ build_number: 11000, n_threads: t, cpu_mask: mask, n_gpu_layers: ngl, n_ubatch: ub, flash_attn: fa === "1" || fa === "on" ? 1 : fa === "0" || fa === "off" ? 0 : -1, type_k: ctk, n_prompt: np, n_gen: ng, avg_ts: ts, reps: r });
-console.log(row(Number(g("-p", 512)), 0, pp)); console.log(row(0, Number(g("-n", 128)), tg));
+const depths = String(g("-d", "0")).split(",").map(Number), faOn = fa === "1" || fa === "on";
+for (const d of depths) { const slow = d > 0 && ngl > 0 && P.faDeep && faOn ? 0.1 : 1, tgd = d > 0 && ngl > 0 && P.faDeep && !faOn ? 0.76 : 1;
+  const rw = (np, ng, ts) => { const o = JSON.parse(row(np, ng, ts)); o.n_depth = d; return JSON.stringify(o); };
+  console.log(rw(Number(g("-p", 512)), 0, pp * slow)); console.log(rw(0, Number(g("-n", 128)), tg * tgd)); }
 `;
 /* one phone: props, cores ({id: maxKHz}), GPU devices, a throttled big core or not */
 function phone(T, o) {
@@ -117,7 +120,7 @@ function sh(script, env) { try { return execFileSync("sh", ["-c", script], { env
   ok(A3.some((t) => t.s.cpumask === "0x3C0") && A3.some((t) => t.s.cpumask === "0x1C0" && t.tag !== "pub"), "core groups come from this phone's clusters (prime+mid 0x3C0, mid only 0x1C0)", A3.map((t) => t.s.cpumask).join(","));
   ok(R3.jobs >= R3.tests.length + 1 && log3.length === R3.tests.length, "one job per test (" + R3.tests.length + " tests, " + R3.jobs + " jobs)");
   ok(R3.seen.some((n, i) => i > 0 && n > R3.seen[i - 1]) && R3.seen.filter((n, i) => i > 0 && n > R3.seen[i - 1]).length >= R3.tests.length - 1, "the screen is repainted after each result (results appear one by one)", R3.seen.join(","));
-  ok(log3.every((l) => / -p 512 -n 64 -r [13] -o jsonl/.test(l)), "real test sizes: 512 tokens read, 64 written");
+  ok(log3.every((l) => / -p 512 -n 64 -d 0,2048 -r [13] -o jsonl/.test(l)), "real test sizes: 512 tokens read, 64 written, with an empty chat and with 2048 tokens in it");
   ok(B3.length >= 6 && B3.some((t) => t.s.fa === "off") && B3.some((t) => t.s.fa === "on") && B3.some((t) => t.s.ub === 64) && B3.some((t) => t.s.ub === 512), "step 2: the FA × ubatch grid (64 too on Xclipse) on the best placements", B3.length + " tests");
   ok(B3.some((t) => t.s.sme === "off") || !B3.some((t) => t.s.backend === "cpu"), "SME2 off is tested on CPU placements when the CPU has SME2");
   ok(C3.length === 4 && C3.every((t) => t.r && t.r.reps === 3) && log3.filter((l) => / -r 3 /.test(l)).length === 4, "step 3: top 3 and your settings, 3 runs each");
@@ -128,6 +131,14 @@ function sh(script, env) { try { return execFileSync("sh", ["-c", script], { env
   ok(U.d && U.t.backend === "cpu" && U.t.threads === "8" && !U.t.cpumask && !U.left, "Undo puts the earlier settings back", JSON.stringify(U.t));
 
   /* 4. the GPU fails on this build: its error is shown, CPU wins */
+  /* 3.0.32 the S26's Xclipse: flash attention reads ~10x slower once the chat holds tokens (the owner's RESULTS.md, section 6) */
+  ENV = phone(fs.mkdtempSync(path.join(os.tmpdir(), "atune-s26fa-")), Object.assign({}, S26, { bench: { big: [6, 7, 8, 9], cores: 10, gpuTg: 30, gpuPp: 600, faDeep: true } }));
+  await p.evaluate(() => { const m = X.mesh.models.find((x) => x.id === "a2"); m.tune = {}; X.autotune.undo = {}; });
+  const RFA = await run(false, "a2");
+  const effFA = await p.evaluate(() => { const t = meshTuneFor(X.mesh.models.find((x) => x.id === "a2")); return { backend: t.backend, fa: t.fa }; });
+  const faTests = RFA.tests.filter((t) => t.stage === "B" && t.r && t.r.pp2 > 0);
+  ok(effFA.backend === "gpu" && effFA.fa === "off" && faTests.some((t) => t.s.fa === "on") && faTests.some((t) => t.s.fa === "off"),
+    "on the S26's GPU, flash attention that slows a long chat is not picked: both were measured at 2K, the model runs with it off", JSON.stringify(effFA) + " " + RFA.msg.slice(0, 160));
   ENV = phone(fs.mkdtempSync(path.join(os.tmpdir(), "atune-nogpu-")), Object.assign({}, S26, { bench: { big: [6, 7, 8, 9], cores: 10, gpuTg: 0 } }));
   const R4 = await run(false, "a1");
   const g4 = R4.tests.find((t) => t.tag === "gpu4");
