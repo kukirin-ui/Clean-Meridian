@@ -33,7 +33,7 @@ if (m) {
     const st = document.getElementById("st"); if (!st) return res(null);
     document.getElementById("strun").click(); setTimeout(() => res(st.innerText), 300);
   }));
-  ok(row && /3D menu frames/.test(row) && /a second at \d+ x \d+ px/.test(row), "self-test shows the measured frame rate and pixels", row && row.split("\n").filter(l => /a second|frames/.test(l)).join(" "));
+  ok(row && /Core page frames/.test(row) && /a second at \d+ x \d+ px/.test(row), "self-test shows the one page's measured frame rate and pixels", row && row.split("\n").filter(l => /a second|frames/.test(l)).join(" "));
   ok(!errs.length, "no page errors", errs.slice(0, 3).join(" | "));
   await b.close(); process.exit(fails ? 1 : 0);
 })();

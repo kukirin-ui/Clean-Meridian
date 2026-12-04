@@ -37,7 +37,7 @@
      opens the apps, Settings (with Health and its Repair) and Aurora; a restored context brings the 3D menu back */
   function noGL(why) {
     var el = document.getElementById('nogl'); if (!el || el.getAttribute('data-on') === '1') return;
-    if (document.querySelector('script[src="hub-graph.js"]')) return;   /* 3.0.32 the one page works without WebGL2 (a still picture, the graph and every sheet) */
+    if (document.documentElement.hasAttribute('data-one')) return;   /* 3.0.32 the one page works without WebGL2 (a still picture, the graph and every sheet) */
     el.setAttribute('data-on', '1'); el.style.display = 'flex'; el.innerHTML = '';
     var box = document.createElement('div'); box.className = 'noglbox';
     var h = document.createElement('h2'); h.textContent = 'MERIDIAN CORE'; box.appendChild(h);
@@ -326,7 +326,7 @@
   var running = true;
   window.hubPause = function () { running = false; };
   /* 3.0.32 Core's one page (hub-graph.js) replaced the four-portal menu: while it is there this scene never draws */
-  function wake() { if (window.MeridianGraph) { running = false; return; } if (!running) { running = true; lastNow = 0; requestAnimationFrame(frameLoop); } }
+  function wake() { if (document.documentElement.hasAttribute('data-one')) { running = false; return; } if (!running) { running = true; lastNow = 0; requestAnimationFrame(frameLoop); } }
   document.addEventListener('visibilitychange', function () { if (document.hidden) running = false; else wake(); });
 
   /* Shared organism state, written by the apps (mfx-state): the menu breathes with them. */
@@ -417,7 +417,9 @@
       var rows = null;
       try { rows = JSON.parse(window.HubNative && HubNative.selfTest ? HubNative.selfTest() : 'null'); } catch (e) { rows = null; }
       if (!rows) rows = [{ n: 'Self-test', ok: false, d: 'only inside the Android app' }];
-      rows.push({ n: '3D menu frames', ok: fpsNow >= (lowLevel() ? 27 : 55), d: fpsNow ? fpsNow + ' a second at ' + W + ' x ' + H + ' px (last 2 s on screen)' : 'not measured yet: leave the menu on screen for 2 s' });
+      var gf = window.MeridianGraph && MeridianGraph.fps ? MeridianGraph.fps() : null;   /* 3.0.32 the one page draws at 30 (Low 20) */
+      if (gf) rows.push({ n: 'Core page frames', ok: gf.fps >= gf.cap - 3, d: gf.fps ? gf.fps + ' a second at ' + gf.w + ' x ' + gf.h + ' px (the hole, last 2 s on screen)' : 'not measured yet: leave the page on screen for 2 s' });
+      else rows.push({ n: '3D menu frames', ok: fpsNow >= (lowLevel() ? 27 : 55), d: fpsNow ? fpsNow + ' a second at ' + W + ' x ' + H + ' px (last 2 s on screen)' : 'not measured yet: leave the menu on screen for 2 s' });
       var pass = rows.filter(function (r) { return r.ok; }).length;
       stReport = 'Meridian Family self-test ' + new Date().toISOString() + '\n' + rows.map(function (r) { return (r.ok ? 'OK   ' : 'FAIL ') + r.n + ': ' + r.d; }).join('\n');
       box.innerHTML = '<div class="' + (pass === rows.length ? 'ok' : 'no') + '"><i>' + pass + '/' + rows.length + '</i><span>checks passed</span></div>' + rows.map(function (r) {
@@ -516,7 +518,7 @@
   var lowAt = 0, lowNow = false;   /* the Motion level, read at most twice a second */
   function lowLevel() { var t = Date.now(); if (t - lowAt > 500) { lowAt = t; lowNow = prefs().level === 'low'; } return lowNow; }
   function frameLoop(now) {
-    if (window.MeridianGraph) { running = false; return; }
+    if (document.documentElement.hasAttribute('data-one')) { running = false; return; }
     if (!running) return;
     var fps = lowLevel() ? 30 : 60;   /* 3.0.16: 60 frames a second (High and Mid), 30 on Low, also on 90 and 120 Hz screens */
     if (!lastNow) frameLoop.due = 0;

@@ -1518,7 +1518,8 @@
           "port:evr.log",
           "module:port.js",
           "module:core-link.js",
-          "module:config.json"
+          "module:config.json",
+          "module:meridian-bus.js"
         ],
         "code": [
           "apps/core/android/core/src/main/java/com/meridian/core/data/FamilyDataProvider.java",

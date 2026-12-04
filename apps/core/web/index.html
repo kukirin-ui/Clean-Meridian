@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head>
+<html lang="en" data-one><head>
 <meta http-equiv="Content-Security-Policy" content="script-src 'self'; frame-src 'none'; child-src 'none'; object-src 'none'; base-uri 'none'">
 <script src="meridian-schema-runtime.js"></script>
 <script src="meridian-net.js"></script>
@@ -10,6 +10,7 @@
 <title>Meridian</title>
 <link rel="stylesheet" href="fonts/family-serif.css">
 <style>
+html[data-one] #gl,html[data-one] #labels,html[data-one] #nogl{display:none!important}
 html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#e6e9ef}
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 #nogl{display:none;position:fixed;inset:0;align-items:center;justify-content:center;text-align:center;padding:24px}

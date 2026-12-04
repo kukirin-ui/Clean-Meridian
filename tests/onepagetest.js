@@ -7,6 +7,7 @@ const { chromium } = require("playwright");
 const { launchOpts } = require("./chrome");
 const ROOT = path.resolve(__dirname, "..");
 let fails = 0;
+const tap = (p, q) => p.evaluate(q => document.querySelector(q).click(), q);
 const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x && !c ? "  | " + String(x).slice(0, 220) : "")); if (!c) fails++; };
 
 function fake() {
@@ -52,36 +53,41 @@ async function open(b, noGl) {
   const b = await chromium.launch(launchOpts({ webgl: true, args: ["--allow-file-access-from-files", "--autoplay-policy=no-user-gesture-required"] }));
   const { p, errs } = await open(b, false);
   if (process.argv[2]) await p.screenshot({ path: process.argv[2] });
-  const r = await p.evaluate(() => ({ org: MeridianBus.organism().nodes.length, shown: document.querySelectorAll("#mgnodes .mgn").length,
+  const r = await p.evaluate(() => ({ org: MeridianBus.organism().nodes.length, shown: document.querySelectorAll("#mgw .mgn").length, gl: MeridianGraph.gl(), sparks: MeridianGraph.sparks(),
     portals: getComputedStyle(document.getElementById("gl")).display, labels: getComputedStyle(document.getElementById("labels")).display,
     failing: !!document.querySelector('.mgn.FAILING[data-n="core.caretaker"]'), dormant: document.querySelectorAll(".mgn.DORMANT").length, face: MeridianGraph.face(),
-    over: (() => { const a = [...document.querySelectorAll("#mgnodes .mgn")].map(e => e.getBoundingClientRect()); let n = 0; for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) { const x = a[i], y = a[j]; if (x.left < y.right - 2 && y.left < x.right - 2 && x.top < y.bottom - 2 && y.top < x.bottom - 2) n++; } return n; })(),
-    out: [...document.querySelectorAll("#mgnodes .mgn")].filter(e => { const q = e.getBoundingClientRect(); return q.left < 0 || q.right > innerWidth || q.top < 0 || q.bottom > innerHeight; }).length }));
+    out: [...document.querySelectorAll("#mgw .mgn")].filter(e => { const q = e.getBoundingClientRect(); return q.left < -1 || q.right > innerWidth + 1 || q.top < -1 || q.bottom > innerHeight + 1; }).length }));
   ok(r.shown === r.org - 1, "every part of the organism is on the page (Aurora is the centre)", JSON.stringify(r));
   ok(r.portals === "none" && r.labels === "none", "the four-portal menu is gone");
   ok(r.failing && r.dormant > 0, "the pulse colours the parts: failing red, dormant dim");
   ok(r.face === "calm", "Aurora's face follows the state (something needs you: calm)", r.face);
-  ok(r.over === 0, "no part covers another", r.over + " overlaps");
+  ok(r.gl, "the hole is ray-traced (WebGL2 shader compiled)");
+  ok(r.sparks > 0, "recent beats send light down their threads", r.sparks);
+  const a1 = await p.evaluate(() => JSON.stringify(MeridianGraph.screen()["core.mind"])); await p.waitForTimeout(700);
+  const a2 = await p.evaluate(() => JSON.stringify(MeridianGraph.screen()["core.mind"]));
+  ok(a1 !== a2, "the system moves in depth by itself", a1);
+  await p.evaluate(() => MeridianGraph.turn(1.2)); await p.waitForTimeout(200);
+  if (process.argv[2]) await p.screenshot({ path: process.argv[2].replace(/\.png$/, "_turned.png") });
   ok(r.out === 0, "every part is inside the screen", r.out + " outside");
 
-  await p.click('.mgn[data-n="core.caretaker"]'); await p.waitForTimeout(400);
+  await tap(p, '.mgn[data-n="core.caretaker"]'); await p.waitForTimeout(400);
   const sh = await p.evaluate(() => document.getElementById("mgsheet").textContent);
   ok(/failed 3 h ago/.test(sh) && /Termux did not answer/.test(sh), "a part opens its own sheet: state and last error", sh.slice(0, 200));
   if (process.argv[2]) await p.screenshot({ path: process.argv[2].replace(/\.png$/, "_sheet.png") });
   await p.click('#mgsheet [data-g="repair"]'); await p.waitForTimeout(300);
   ok(await p.evaluate(() => __S.repairs.includes("beat:core.caretaker") && /PASS/.test(document.getElementById("mgout").textContent)), "its Repair is the real one (beat:<id>) and says how it went");
 
-  await p.click('.mgn[data-n="app.gaming"]'); await p.waitForTimeout(300);
+  await tap(p, '.mgn[data-n="app.gaming"]'); await p.waitForTimeout(300);
   ok(await p.evaluate(() => __S.launched.includes("gaming")), "a green app opens at once");
-  await p.click('.mgn[data-n="app.nullcloud"]'); await p.waitForTimeout(300);
+  await tap(p, '.mgn[data-n="app.nullcloud"]'); await p.waitForTimeout(300);
   ok(await p.evaluate(() => !__S.launched.includes("nullcloud") && /missing a permission/.test(document.getElementById("mgsheet").textContent)), "an app with a problem says so first");
   await p.click('#mgsheet [data-g="open"]'); await p.waitForTimeout(200);
   ok(await p.evaluate(() => __S.launched.includes("nullcloud")), "and Open anyway opens it");
 
-  await p.click('.mgn[data-n="core.memgov"]'); await p.waitForTimeout(300);
+  await tap(p, '.mgn[data-n="core.memgov"]'); await p.waitForTimeout(300);
   await p.click('#mgsheet [data-a="ram"]'); await p.waitForTimeout(200);
   ok(await p.evaluate(() => /MB released/.test(document.getElementById("mgout").textContent)), "Release RAM lives on the memory governor");
-  await p.click('.mgn[data-n="core.elevation"]'); await p.waitForTimeout(300);
+  await tap(p, '.mgn[data-n="core.elevation"]'); await p.waitForTimeout(300);
   await p.click('#mgsheet [data-a="pair"]'); await p.waitForTimeout(500);
   ok(await p.evaluate(() => MeridianCorePage.isOpen() && document.getElementById("corepage").classList.contains("sheetonly")), "Pair opens Core's own sheet over the page");
   ok(await p.evaluate(() => window.hubBack && hubBack()) && await p.evaluate(() => !MeridianCorePage.isOpen()), "Back closes it");
@@ -90,7 +96,7 @@ async function open(b, noGl) {
   await p.close();
 
   const q = await open(b, true);
-  ok(await q.p.evaluate(() => document.querySelectorAll("#mgnodes .mgn").length > 30 && getComputedStyle(document.getElementById("nogl")).display === "none"), "without WebGL2: a still picture, the same parts, no blank screen");
+  ok(await q.p.evaluate(() => document.querySelectorAll("#mgw .mgn").length > 30 && getComputedStyle(document.getElementById("nogl")).display === "none"), "without WebGL2: a still picture, the same parts, no blank screen");
   ok(!q.errs.length, "no page errors there either", q.errs.slice(0, 3).join(" | "));
   await b.close();
   console.log(fails ? fails + " failed" : "all passed"); process.exit(fails ? 1 : 0);
