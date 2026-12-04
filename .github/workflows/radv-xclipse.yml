@@ -1,0 +1,54 @@
+# RADV for Xclipse: Mesa's open AMD Vulkan driver ported to Samsung Xclipse GPUs (github.com/rCiDK/radv-xclipse, MIT),
+# built for Android (bionic, arm64, API 34) with the NDK that GitHub's ubuntu runners carry. Runs only when started by hand
+# (Actions › RADV for Xclipse › Run workflow, or: gh workflow run radv-xclipse.yml --ref 300-foundation), never on a push,
+# so it costs no minutes unless asked. The artifact radv-xclipse-<commit> holds the zip (meta.json, vulkan.radeon.so,
+# NOTICE.txt) and its SHA-256: put the zip in the phone's Download folder, then Chat › Tweaks › Drivers › RADV for Xclipse ›
+# Apply. The source is pinned to one commit; a newer one is a deliberate change of the input.
+name: RADV for Xclipse
+run-name: radv-xclipse ${{ inputs.commit }}
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: "rCiDK/radv-xclipse commit to build"
+        type: string
+        default: "cc87fdf71267dd0acc3b470920a6566a1a46f0be"
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Source at the pinned commit
+        run: |
+          set -eu
+          case "${{ inputs.commit }}" in *[!0-9a-f]*|"") echo "not a commit id"; exit 1;; esac
+          git init -q radv && cd radv
+          git remote add origin https://github.com/rCiDK/radv-xclipse
+          git fetch -q --depth 1 origin "${{ inputs.commit }}"
+          git checkout -q FETCH_HEAD
+          git log -1 --format="%H %cd"
+      - name: Tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ninja-build glslang-tools
+          pip install --quiet "meson>=1.4" mako packaging
+          echo "NDK: ${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}"
+      - name: Build
+        working-directory: radv
+        run: sh build.sh "${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}"
+      - name: Name and checksum
+        working-directory: radv
+        run: |
+          set -eu
+          Z=$(ls dist/*.zip | head -n 1)
+          N="radv-xclipse-$(git rev-parse --short HEAD).zip"
+          mv "$Z" "dist/$N"
+          cd dist && sha256sum "$N" | tee "$N.sha256"
+          unzip -l "$N"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: radv-xclipse-${{ inputs.commit }}
+          path: radv/dist/
+          retention-days: 30

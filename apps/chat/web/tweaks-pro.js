@@ -75,7 +75,11 @@
   /* ---------------------------------------------------------------- drivers and runtime switches */
   var DRIVERS = [["system", "Android's own driver", "vulkan-loader-android: the phone's Vulkan driver (Adreno, Mali, Xclipse, PowerVR)."],
     ["turnip", "Mesa Turnip (Adreno)", "Open-source Vulkan for Adreno 6xx to 8xx (mesa-vulkan-icd-freedreno, x11-repo). Often faster and more complete than the stock driver."],
-    ["wrapper", "Mesa wrapper", "Mesa's layer over the phone's own driver (mesa-vulkan-icd-wrapper, x11-repo): newer Vulkan features on the same driver."]];
+    ["wrapper", "Mesa wrapper", "Mesa's layer over the phone's own driver (mesa-vulkan-icd-wrapper, x11-repo): newer Vulkan features on the same driver."],
+    /* 3.0.32 Mesa RADV ported to Xclipse (github.com/rCiDK/radv-xclipse, MIT): on RDNA3/RDNA4 Xclipse (940, 950, 960) RADV
+       exposes VK_KHR_cooperative_matrix, the matrix cores llama.cpp uses for reading prompts. Experimental: built from source
+       (Clean-Meridian's "RADV for Xclipse" workflow), not yet tested with llama.cpp by its author or by Meridian */
+    ["radv", "RADV for Xclipse (experimental)", "Mesa's open AMD driver ported to Samsung Xclipse: matrix cores (KHR_coopmat) for llama.cpp. Put radv-xclipse*.zip in Download, then Apply. Uses Termux's generic Vulkan loader; Android's own driver comes back with System."]];
   var RUNENV = [
     { k: "GGML_VK_VISIBLE_DEVICES", t: "Vulkan devices", d: "Which GPUs llama.cpp sees, e.g. 0.", rx: /^\d(,\d){0,3}$/ },
     { k: "GGML_VK_PREFER_HOST_MEMORY", t: "Prefer shared memory", d: "1: buffers in memory the CPU and GPU share; can help phones.", rx: /^[01]$/ },
@@ -123,6 +127,7 @@
     });
     if (b.driver === "turnip") ps.push("mesa-vulkan-icd-freedreno");
     if (b.driver === "wrapper") ps.push("mesa-vulkan-icd-wrapper");
+    if (b.driver === "radv") ps.push("vulkan-loader-generic", "unzip");
     return ps.filter(function (x, i) { return ps.indexOf(x) === i; });
   }
   function cmakeArgs(b) {
@@ -213,10 +218,17 @@
     });
     L.push("mv -f $HOME/.meridian/env.new $HOME/.meridian/env");
     var pick = { turnip: "freedreno", wrapper: "wrapper" }[b.driver];
-    if (pick) L.push('J=$(ls $PREFIX/share/vulkan/icd.d/*' + pick + '*.json 2>/dev/null | head -n 1)',
+    if (b.driver === "radv") L.push(
+      'R=$HOME/.meridian/drivers/radv-xclipse; mkdir -p $R',
+      /* the newest zip in Download (the workflow's artifact, or one from its releases), unpacked once */
+      'Z=$(ls -t /sdcard/Download/radv-xclipse*.zip /sdcard/Download/*/radv-xclipse*.zip 2>/dev/null | head -n 1)',
+      '[ -n "$Z" ] && { [ ! -s $R/vulkan.radeon.so ] || [ "$Z" -nt $R/vulkan.radeon.so ]; } && { rm -rf $R/x; mkdir -p $R/x; unzip -o -q "$Z" -d $R/x; S=$(find $R/x -name vulkan.radeon.so | head -n 1); [ -z "$S" ] && { IZ=$(find $R/x -name "radv-xclipse*.zip" | head -n 1); [ -n "$IZ" ] && unzip -o -q "$IZ" -d $R/x && S=$(find $R/x -name vulkan.radeon.so | head -n 1); }; [ -n "$S" ] && cp -f "$S" $R/vulkan.radeon.so && echo "UNPACKED $Z"; rm -rf $R/x; }',
+      'if [ -s $R/vulkan.radeon.so ]; then printf \'{"file_format_version":"1.0.0","ICD":{"library_path":"%s","api_version":"1.4.0"}}\' "$R/vulkan.radeon.so" > $R/radv_icd.json; echo "$R/radv_icd.json" > $HOME/.meridian/vk_icd; echo "DRIVER $R/vulkan.radeon.so";',
+      'else rm -f $HOME/.meridian/vk_icd; echo "NODRIVER radv-xclipse: no radv-xclipse*.zip in Download"; fi');
+    else if (pick) L.push('J=$(ls $PREFIX/share/vulkan/icd.d/*' + pick + '*.json 2>/dev/null | head -n 1)',
       '[ -n "$J" ] && { echo "$J" > $HOME/.meridian/vk_icd; echo "DRIVER $J"; } || { rm -f $HOME/.meridian/vk_icd; echo "NODRIVER ' + pick + '"; }');
     else L.push("rm -f $HOME/.meridian/vk_icd", "echo DRIVER system");
-    L.push('command -v vulkaninfo >/dev/null 2>&1 && { [ -s $HOME/.meridian/vk_icd ] && export VK_ICD_FILENAMES="$(cat $HOME/.meridian/vk_icd)"; vulkaninfo --summary 2>/dev/null | grep -E "deviceName|driverName|driverInfo|apiVersion" | head -n 6; }');
+    L.push('command -v vulkaninfo >/dev/null 2>&1 && { [ -s $HOME/.meridian/vk_icd ] && export VK_ICD_FILENAMES="$(cat $HOME/.meridian/vk_icd)"; vulkaninfo --summary 2>/dev/null | grep -E "deviceName|driverName|driverInfo|apiVersion" | head -n 6; vulkaninfo 2>/dev/null | grep -q VK_KHR_cooperative_matrix && echo "MATRIX cores: VK_KHR_cooperative_matrix is there" || echo "MATRIX no VK_KHR_cooperative_matrix in this driver"; }');
     return L.join("\n");
   }
 
@@ -368,7 +380,7 @@
       var ap = document.getElementById("tpenv");
       if (ap) ap.onclick = function () {
         ui.busy = true; repaint();
-        var pk = packages({ driver: b.driver, vulkan: true }).filter(function (p) { return /mesa|vulkan-tools/.test(p); });
+        var pk = packages({ driver: b.driver, vulkan: true }).filter(function (p) { return /mesa|vulkan-tools|vulkan-loader-generic|^unzip$/.test(p) || (b.driver === "system" && p === "vulkan-loader-android"); });   /* System after RADV: Android's loader back */
         termuxRun((pk.length ? "for p in " + pk.join(" ") + '; do dpkg -s "$p" >/dev/null 2>&1 || { pkg install -y x11-repo >/dev/null 2>&1; pkg install -y "$p" >/dev/null 2>&1 || echo "NOTE $p is not in your repositories"; }; done\n' : "") + envScript(b), 240).then(function (r) {
           ui.busy = false; b.envDirty = false; saveX();
           var out = String(r.out || "").trim();
