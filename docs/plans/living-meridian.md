@@ -159,3 +159,23 @@ from the manual when there is none. The graph on Core's page is drawn from the s
 - CI: plans and handoffs build nothing; a newer push cancels the older run (61c303d).
 - Next: step 4 (dreaming: night replay, Fix/Risk, rules that die, control measurements, the denominator), then Core's
   one page (the graph, three layers, Aurora's faces, intro video).
+
+## Status (2026-12-04, evening)
+- Core's one page is built (hub-graph.js, hub-hole.js): the stable map of the owner's sketch outside (apps, privilege and
+  protection, care and services, ModelGate and the four model ports, the phone's real numbers), every one of the 43
+  organism parts on exactly one card; a fibre black hole in the middle with a horizon of light gaps that open on real
+  events; each card tied to it by a bundle of fibres that carries light on a real beat; two fingers fly the camera into
+  the world inside (learning and knowledge around the Knowledge Tree, turned with a finger), Back or a pinch brings you
+  out; the background is Meridian's own committed code, a district per part, lit when it beats. Aurora's face is not on
+  the page (the owner's choice); the old four-portal menu, the blocks page and the logo reveal are gone.
+- The intro film replaces the logo reveal (hub-startup.js, intro/meridian-intro.mp4): fitted whole, music with a sound
+  button, Skip once the page is ready and never before 2 s, every cold start.
+- Aurora's window follows the owner's design (pearl glass, gold rim, lotus); the image and attach buttons of the picture
+  are left out until she accepts images and files.
+- Fixed on the way: bustest's "Parallel gets NullCloud's plan" flake; teachertest (its commands were not reads since the
+  Me mode allowlist); the code field reads the committed tree so the pins rule holds (pinstest).
+- Verified: the full local run of tests/run.sh (every test passes; pagesweep, the hours-long button sweep, not run) and
+  CI green at the push. Not verified: on the phone (fibre cost and heat, pinch in the WebView, the film's music on a cold
+  start).
+- Still open: beats from Chat, NullCloud learning and Aurora (home "any"); step 4, dreaming; cleanup (dead code, 8087,
+  Parallel's cluster-switch copy, docs archive, one MASTER).
