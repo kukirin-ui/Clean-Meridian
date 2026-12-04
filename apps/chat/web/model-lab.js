@@ -93,7 +93,10 @@
     var body = Object.assign({ messages: messages, temperature: 0, stream: false, cache_prompt: true }, extra || {});
     return post("/v1/chat/completions", body, false).then(function (r) {
       if (!r.ok) return { ok: false, why: r.why || ("HTTP " + r.code + " " + r.text.slice(0, 200)), ms: r.ms };
-      try { var j = JSON.parse(r.text), msg = ((j.choices || [])[0] || {}).message || {}; return { ok: true, msg: msg, text: String(msg.content || ""), out: Number((j.usage || {}).completion_tokens) || 0, ms: r.ms }; }
+      try { var j = JSON.parse(r.text), msg = ((j.choices || [])[0] || {}).message || {};
+        var tm = j.timings || {}; if (W.MeridianLive && tm.predicted_per_second) { var lv = MeridianLive.state().tok || {}, hs = (lv.hist || []).concat([tm.predicted_per_second]).slice(-40);
+          MeridianLive.tokens({ tps: tm.predicted_per_second, pps: tm.prompt_per_second || 0, ttft: tm.prompt_ms || 0, hist: hs }); }   /* 3.0.32 llama.cpp's own timings, per answer */
+        return { ok: true, msg: msg, text: String(msg.content || ""), out: Number((j.usage || {}).completion_tokens) || 0, ms: r.ms }; }
       catch (e) { return { ok: false, why: "not an answer", ms: r.ms }; }
     });
   }
@@ -123,6 +126,7 @@
       var tps = first && now > first ? (p.tokens - 1) / ((now - first) / 1000) : 0;
       if (tps > 0) hist.push(tps); if (hist.length > 60) hist.shift();
       run.live = { phase: p.tokens ? "Generating" : "Reading the prompt", tokens: p.tokens, n: N, tps: tps, hist: hist, prefill: first ? first - t0 : now - t0 };
+      if (W.MeridianLive) MeridianLive.tokens({ phase: "Speed · " + run.live.phase, k: p.tokens, n: N, tps: tps, ttft: first ? first - t0 : 0, hist: hist.slice() });
       paintLive();
     }).then(function (r) {
       var p = sse(r.text), tm = p.timings;
@@ -395,7 +399,8 @@
     return ICATS.reduce(function (p, c) {
       return p.then(function () {
         if (!run.on) return;
-        return indexCat(c[0], function () { run.live = { phase: "Meridian Index · " + c[1], tokens: ++k, n: total, tps: 0, hist: [] }; paintLive(); }).then(function (r) { out.cats[c[0]] = r; });
+        return indexCat(c[0], function () { run.live = { phase: "Meridian Index · " + c[1], tokens: ++k, n: total, tps: 0, hist: [] }; if (W.MeridianLive) MeridianLive.tokens({ phase: "Index · " + c[1], k: k, n: total }); paintLive(); }).then(function (r) {
+          out.cats[c[0]] = r; if (W.MeridianLive && r && !r.skip) MeridianLive.tokens({ pass: ICATS.filter(function (x) { return out.cats[x[0]] && !out.cats[x[0]].skip; }).map(function (x) { return x[1] + " " + out.cats[x[0]].bare + "→" + out.cats[x[0]].meridian; }).join(" · ") }); });
       });
     }, Promise.resolve()).then(function () {
       if (!run.on) return { ok: false };
@@ -432,6 +437,8 @@
     run.on = true; run.m = m; run.note = ""; repaint();
     ready(m).then(function (rd) {
       if (!rd.ok) { run.on = false; run.note = rd.why; run.live = null; repaint(); return; }
+      /* 3.0.32 the live window: llama.cpp's own speeds per answer, and the phone (clocks, heat, memory) while it works */
+      if (W.MeridianLive) { MeridianLive.open({ title: cats.length === 1 && cats[0] === "index" ? "Meridian Index" : cats.length === 1 && cats[0] === "speed" ? "Speed test" : "Model Lab", model: m.name, mode: "tokens" }); MeridianLive.sensors(true); }
       return cats.reduce(function (p, cat) {
         return p.then(function () {
           if (!run.on) return;
@@ -445,10 +452,14 @@
             outcome(cat, m.name, (cat === "tools" ? o.res.s40 : o.res.score) / 100);
           });
         });
-      }, Promise.resolve()).then(function () { run.on = false; run.live = null; run.cat = ""; repaint(); });
+      }, Promise.resolve()).then(function () {
+        run.on = false; run.live = null; run.cat = "";
+        if (W.MeridianLive) { var ix = lab().index && lab().index[m.name]; MeridianLive.done(run.note || (cats.indexOf("index") >= 0 && ix ? "Meridian Index: " + ix.bare + " alone · " + ix.meridian + " with Meridian" : "Finished.")); }
+        repaint();
+      });
     });
   }
-  function stop() { run.on = false; try { if (run.stop) run.stop(); } catch (e) { } run.note = "Stopped."; repaint(); }
+  function stop() { run.on = false; try { if (run.stop) run.stop(); } catch (e) { } run.note = "Stopped."; if (W.MeridianLive) MeridianLive.done("Stopped."); repaint(); }
 
   /* ---------------------------------------------------------------- scorecard and best for */
   function val(r, cat) {

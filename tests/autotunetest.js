@@ -47,7 +47,9 @@ function phone(T, o) {
     const d = path.join(sys, "devices/system/cpu/cpu" + id + "/cpufreq"); fs.mkdirSync(d, { recursive: true });
     fs.writeFileSync(path.join(d, "cpuinfo_max_freq"), String(o.cpus[id]) + "\n");
     fs.writeFileSync(path.join(d, "scaling_max_freq"), String(o.hotCpu == id ? Math.round(o.cpus[id] * 0.8) : o.cpus[id]) + "\n");
+    fs.writeFileSync(path.join(d, "scaling_cur_freq"), String(Math.round(o.cpus[id] * 0.9)) + "\n");
   });
+  if (o.gpu) { fs.mkdirSync(path.join(sys, "kernel/gpu"), { recursive: true }); fs.writeFileSync(path.join(sys, "kernel/gpu/gpu_clock"), "612\n"); fs.writeFileSync(path.join(sys, "kernel/gpu/gpu_busy"), "41\n"); }
   const z = path.join(sys, "class/thermal/thermal_zone0"); fs.mkdirSync(z, { recursive: true });
   fs.writeFileSync(path.join(z, "type"), "cpu-1-0-0\n"); fs.writeFileSync(path.join(z, "temp"), String((o.tempC || 35) * 1000) + "\n");
   fs.writeFileSync(path.join(proc, "cpuinfo"), Object.keys(o.cpus).map((id) => "processor\t: " + id + "\nCPU part\t: 0xd8" + (id % 3) + "\n").join("\n") + "Features\t: fp asimd dotprod i8mm sve2 sme2\n");
@@ -68,7 +70,7 @@ function sh(script, env) { try { return execFileSync("sh", ["-c", script], { env
   await p.goto("file://" + path.join(ROOT, "out/assets/www/index.html")); await p.waitForTimeout(800);
   let ENV = null;
   await p.exposeFunction("__sh", (s) => sh(s, ENV));
-  await p.evaluate(() => { window.termuxRun = function (s) { return window.__sh(s).then(function (o) { return { ok: true, out: o }; }); }; window.jobGiveUp = function () { }; });
+  await p.evaluate(() => { window.termuxRun = function (s) { return window.__sh(s).then(function (o) { return { ok: true, out: o }; }); }; window.jobGiveUp = function () { }; if (window.MeridianLive) MeridianLive.POLL = 120; });
   const run = async (full, id) => p.evaluate((a) => new Promise((res) => {
     const m = X.mesh.models.find((x) => x.id === (a.id || "a1")); let jobs = 0, seen = [];
     const tr = window.termuxRun; window.termuxRun = function (s) { jobs++; return tr(s); };
@@ -139,6 +141,10 @@ function sh(script, env) { try { return execFileSync("sh", ["-c", script], { env
   const faTests = RFA.tests.filter((t) => t.stage === "B" && t.r && t.r.pp2 > 0);
   ok(effFA.backend === "gpu" && effFA.fa === "off" && faTests.some((t) => t.s.fa === "on") && faTests.some((t) => t.s.fa === "off"),
     "on the S26's GPU, flash attention that slows a long chat is not picked: both were measured at 2K, the model runs with it off", JSON.stringify(effFA) + " " + RFA.msg.slice(0, 160));
+  /* 3.0.32 the live window: it showed every finished test with its numbers, the CPU clusters, the GPU clock, the heat and the memory */
+  const LV = await p.evaluate(() => { const s = MeridianLive.state(); return { open: s.open, end: !!s.end, res: s.res.length, tg: s.res.filter((r) => r.tg > 0).length, cpu: s.cpu.length, max: s.max.length, gpu: s.gpu[s.gpu.length - 1], temp: s.temp.length, mem: !!s.mem, html: MeridianLive.html() }; });
+  ok(LV.open && LV.end && LV.res >= 10 && LV.tg >= 10, "the live window listed each finished test with its read and write speed", JSON.stringify({ res: LV.res, tg: LV.tg }));
+  ok(LV.cpu > 0 && LV.max === 10 && LV.gpu === 612 && LV.temp > 0 && LV.mem && /Prime/.test(LV.html) && /612/.test(LV.html) && /GB/.test(LV.html), "and the phone while it ran: CPU clusters, GPU 612 MHz, temperature, memory", JSON.stringify({ cpu: LV.cpu, max: LV.max, gpu: LV.gpu, temp: LV.temp }));
   ENV = phone(fs.mkdtempSync(path.join(os.tmpdir(), "atune-nogpu-")), Object.assign({}, S26, { bench: { big: [6, 7, 8, 9], cores: 10, gpuTg: 0 } }));
   const R4 = await run(false, "a1");
   const g4 = R4.tests.find((t) => t.tag === "gpu4");

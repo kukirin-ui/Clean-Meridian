@@ -1,0 +1,266 @@
+/* Meridian Chat 3.0.32: the live window for every benchmark (Auto-tweak, Speed test, Model Lab, Meridian Index).
+   Laid out after the owner's "Phone Performance" dashboard: CPU clusters with their clocks, the GPU clock, temperature with
+   the heat guard, memory, and the numbers of the test that is running, as they come. Every number is read, none is made up:
+   a reading the phone does not give (the GPU clock without root on many phones) says so.
+   How the readings arrive: a Termux job only answers when it ends, so a benchmark runs detached (like Tweaks › Build) and a
+   short job reads its files every POLL ms: the sampler's lines (S|...) and the test's own output (llama-bench's jsonl, one
+   line per finished test). MeridianLive.run(script, opt) does that and resolves like termuxRun: { ok, out }.
+     MeridianLive.open({ title, model, mode: "bench"|"tokens" })   show the window
+     MeridianLive.test({ label, side, bin, n, tot, eta, stage })     the test that runs now
+     MeridianLive.result({ label, side, bin, pp, tg, pp2, tg2, err }) a finished test
+     MeridianLive.tokens({ phase, k, n, cat, tokens, tps, ttft, pass }) Model Lab / Index while they answer
+     MeridianLive.done(msg)                                           the run ended (the window stays until closed)
+     MeridianLive.run(script, { onOut(lines), max })                  a detached job with live readings
+     MeridianLive.sensors(on)                                         the sampler alone (Model Lab, Index)
+     MeridianLive.polling()                                           a read job is in flight (termuxRun waits for it) */
+(function (W) {
+  "use strict";
+  var D = document, POLL = 1500, LIVE = "$HOME/.meridian/live";
+  var S = blank(), el = null, raf = 0, inflight = false, tick = 0, sens = null;
+  function blank() { return { open: false, min: false, title: "", model: "", mode: "bench", t0: 0, end: 0, msg: "", now: null, cur: null, res: [], cpu: [], max: [], gpu: [], gpuBusy: null, temp: [], mem: null, cool: null, tok: null }; }
+  function e(t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function b64(s) { return btoa(unescape(encodeURIComponent(s))); }
+  function push(a, v, n) { a.push(v); if (a.length > (n || 60)) a.shift(); }
+  function mmss(ms) { var s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ":" + ("0" + s % 60).slice(-2); }
+
+  /* ---------------------------------------------------------------- the sampler (Termux, every 2 s, one cat per reading) */
+  var SAMPLER = [
+    'Y=${MSYS:-/sys}; P=${MPROC:-/proc}',
+    'echo "M|$(cat $Y/devices/system/cpu/cpu[0-9]*/cpufreq/cpuinfo_max_freq 2>/dev/null | tr "\\n" ,)"',
+    'while [ ! -f end ]; do',
+    '  C=$(cat $Y/devices/system/cpu/cpu[0-9]*/cpufreq/scaling_cur_freq 2>/dev/null | tr "\\n" ,)',
+    /* the GPU clock: Exynos/Mali (MHz), Adreno (Hz), devfreq (Hz); empty when Android closes them */
+    '  G=$(cat $Y/kernel/gpu/gpu_clock 2>/dev/null || { cat $Y/class/kgsl/kgsl-3d0/gpuclk 2>/dev/null || cat $Y/class/devfreq/*gpu*/cur_freq $Y/class/devfreq/*mali*/cur_freq 2>/dev/null; } | head -n 1)',
+    '  B=$(cat $Y/kernel/gpu/gpu_busy 2>/dev/null || cat $Y/class/kgsl/kgsl-3d0/gpu_busy_percentage 2>/dev/null)',
+    '  T=0; for z in $Y/class/thermal/thermal_zone*; do case "$(cat $z/type 2>/dev/null)" in *cpu*|*CPU*|*soc*|*SOC*|*big*|*mid*|*little*|*tsens*) v=$(cat $z/temp 2>/dev/null); [ -n "$v" ] && [ "$v" -gt "$T" ] 2>/dev/null && T=$v;; esac; done',
+    '  echo "S|$(date +%s)|$C|$(echo $G | tr -dc 0-9)|$(echo $B | tr -dc 0-9)|$T|$(grep -m1 MemAvailable $P/meminfo | tr -dc 0-9)|$(grep -m1 MemTotal $P/meminfo | tr -dc 0-9)"',
+    '  sleep 2',
+    'done'
+  ].join("\n");
+  function feed(lines) {
+    var any = false;
+    lines.forEach(function (l) {
+      var f = l.split("|");
+      if (f[0] === "M") { S.max = f[1].split(",").filter(Boolean).map(Number); any = true; }
+      else if (f[0] === "S" && f.length >= 8) {
+        var c = f[2].split(",").filter(Boolean).map(Number); if (c.length) push(S.cpu, c, 40);
+        var g = Number(f[3]) || 0; if (g) push(S.gpu, g > 1e5 ? g / 1e6 : g, 40);   /* Hz or MHz */
+        S.gpuBusy = f[4] !== "" ? Number(f[4]) : null;
+        var t = Number(f[5]) || 0; if (t) push(S.temp, t > 1000 ? t / 1000 : t, 40);
+        if (Number(f[7])) S.mem = { avail: Number(f[6]) || 0, total: Number(f[7]) };
+        any = true;
+      }
+    });
+    if (any) paint();
+  }
+  /* the test's own output while it runs: a finished llama-bench test (jsonl) or the wait for a cool phone */
+  function outLines(lines) {
+    lines.forEach(function (l) {
+      if (l.charAt(0) === "{") { try { var j = JSON.parse(l), d = Number(j.n_depth) || 0, v = Number(j.avg_ts) || 0; S.cur = S.cur || {};
+        if (Number(j.n_prompt) > 0) S.cur[d ? "pp2" : "pp"] = v; else if (Number(j.n_gen) > 0) S.cur[d ? "tg2" : "tg"] = v; S.cool = null; } catch (x) { } }
+      else if (l.charAt(0) === "|") {   /* llama-bench's table (Speed test): "| … | pp128 | 600.12 ± 3.1 |" */
+        var c = l.split("|").map(function (x) { return x.trim(); }), k = -1;
+        c.forEach(function (x, i) { if (/^(pp|tg)\d+( @ d\d+)?$/.test(x)) k = i; });
+        if (k > 0 && /^[\d.]+/.test(c[k + 1] || "")) { var v2 = parseFloat(c[k + 1]), dd = / @ d/.test(c[k]); S.cur = S.cur || {}; S.cur[(c[k].charAt(0) === "p" ? "pp" : "tg") + (dd ? "2" : "")] = v2; }
+      }
+      else if (/^COOLING\|/.test(l)) { var f = l.split("|"), t = Number(f[1]) || 0; S.cool = { now: t > 1000 ? t / 1000 : t, to: Number(f[2]) || 0 }; }
+      else if (/^COOL\|/.test(l)) S.cool = null;
+    });
+    paint();
+  }
+
+  /* ---------------------------------------------------------------- the detached job */
+  function quick(sc) { inflight = true; return W.termuxRun(sc, 40).then(function (r) { inflight = false; return r; }, function () { inflight = false; return { ok: false, out: "" }; }); }
+  function run(script, opt) {
+    opt = opt || {};
+    var go = 'cd ' + LIVE + '\necho $$ > pid\necho RUNNING > state\nsh samp.sh > live 2>/dev/null &\nsh run.sh > out 2>&1; c=$?\ntouch end\necho "EXIT $c" > state\nrm -f pid\n';
+    var start = 'mkdir -p ' + LIVE + ' && cd ' + LIVE + '\nif [ -s pid ] && kill -0 "$(cat pid)" 2>/dev/null; then echo BUSY; exit 0; fi\nrm -f end out live state\n'
+      + 'echo ' + b64(script) + ' | base64 -d > run.sh\necho ' + b64(SAMPLER) + ' | base64 -d > samp.sh\necho ' + b64(go) + ' | base64 -d > go.sh\n'
+      + 'setsid nohup sh go.sh > /dev/null 2>&1 < /dev/null &\necho STARTED';
+    return W.termuxRun(start, 40).then(function (r) {
+      if (!/STARTED/.test(r.out || "")) return { ok: false, out: /BUSY/.test(r.out || "") ? "Another benchmark is still running in Termux." : String(r.out || "Termux did not start the test") };
+      var nl = 0, no = 0, out = [], t0 = Date.now(), max = (opt.max || 330) * 1000;
+      return new Promise(function (resolve) {
+        var step = function () {
+          if (Date.now() - t0 > max) { quick("pkill -x llama-bench; touch " + LIVE + "/end; echo OK").then(function () { resolve({ ok: false, out: out.join("\n") + "\nTimed out" }); }); return; }
+          quick("cd " + LIVE + " 2>/dev/null || { echo NONE; exit 0; }\ncat state 2>/dev/null || echo NONE\necho ---LIVE\nsed -n '" + (nl + 1) + ",$p' live 2>/dev/null\necho ---OUT\nsed -n '" + (no + 1) + ",$p' out 2>/dev/null\necho ---END").then(function (r) {
+            var t = String(r.out || ""), a = t.indexOf("---LIVE\n"), b = t.indexOf("---OUT\n"), c = t.lastIndexOf("---END");
+            if (a < 0 || b < 0 || c < 0) { setTimeout(step, POLL); return; }
+            var st = t.slice(0, a).trim(), lv = t.slice(a + 8, b).split("\n"), ot = t.slice(b + 7, c).split("\n");
+            if (lv[lv.length - 1] === "") lv.pop(); if (ot[ot.length - 1] === "") ot.pop();
+            nl += lv.length; no += ot.length; out = out.concat(ot);
+            if (lv.length) feed(lv); if (ot.length) { outLines(ot); if (opt.onOut) opt.onOut(ot); }
+            if (/^EXIT/.test(st)) { resolve({ ok: true, out: out.join("\n") + "\n" + st.toLowerCase() }); return; }
+            if (/NONE/.test(st) && Date.now() - t0 > 10000) { resolve({ ok: false, out: out.join("\n") + "\nThe test stopped without a result" }); return; }
+            setTimeout(step, POLL);
+          });
+        };
+        setTimeout(step, Math.min(POLL, 600));
+      });
+    });
+  }
+  /* the sampler alone, while Model Lab or the Index talk to llama-server */
+  function sensors(on) {
+    if (!on) { if (sens) { sens.on = false; quick("touch " + LIVE + "/end; echo OK"); } sens = null; return; }
+    if (sens || typeof W.termuxRun !== "function") return;
+    var me = sens = { on: true };
+    run("while [ ! -f " + LIVE + "/end ]; do sleep 2; done", { max: 3600 });
+    var guard = function () { if (!me.on) return; if (!S.open) { sensors(false); return; } setTimeout(guard, 4000); }; guard();
+  }
+
+  /* ---------------------------------------------------------------- drawing */
+  function spark(a, w, h, top, cls) {
+    if (!a || a.length < 2) return '<svg class="lg-sp" viewBox="0 0 ' + w + ' ' + h + '"></svg>';
+    var mx = top || Math.max.apply(null, a) || 1, st = w / (a.length - 1);
+    var pts = a.map(function (v, i) { return (i * st).toFixed(1) + "," + (h - 2 - Math.min(1, v / mx) * (h - 4)).toFixed(1); });
+    return '<svg class="lg-sp ' + (cls || "") + '" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none"><path class="a" d="M0,' + h + ' L' + pts.join(" L") + ' L' + w + ',' + h + ' Z"/><polyline points="' + pts.join(" ") + '"/></svg>';
+  }
+  function ring(pct, big, small, hot) {
+    var r = 30, c = 2 * Math.PI * r, p = Math.max(0, Math.min(1, pct));
+    return '<svg class="lg-ring' + (hot ? " hot" : "") + '" viewBox="0 0 80 80"><circle cx="40" cy="40" r="' + r + '" class="bg"/><circle cx="40" cy="40" r="' + r + '" class="fg" stroke-dasharray="' + (c * p).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 40 40)"/>'
+      + '<text x="40" y="40" class="b">' + e(big) + '</text><text x="40" y="54" class="s">' + e(small) + '</text></svg>';
+  }
+  function clusters() {
+    var mx = S.max, last = S.cpu[S.cpu.length - 1] || [], by = {};
+    mx.forEach(function (m, i) { (by[m] = by[m] || []).push(i); });
+    var keys = Object.keys(by).map(Number).sort(function (a, b) { return b - a; }), names = keys.length >= 3 ? ["Prime", "Performance", "Efficiency", "Low power"] : ["Performance", "Efficiency", "Low power"];
+    return keys.map(function (k, j) {
+      var ids = by[k], hist = S.cpu.map(function (row) { return Math.max.apply(null, ids.map(function (i) { return row[i] || 0; })); });
+      var now = hist[hist.length - 1] || 0;
+      return { name: names[j] || "Cluster " + (j + 1), n: ids.length, ids: ids, ghz: now / 1e6, max: k / 1e6, pct: k ? Math.round(100 * now / k) : 0, hist: hist };
+    }).filter(function (c) { return c.n && last.length; });
+  }
+  function chip(t, cls) { return t ? '<span class="lg-chip ' + (cls || "") + '">' + e(t) + '</span>' : ""; }
+  function html() {
+    if (!S.open) return "";
+    var running = !S.end, el2 = (S.end || Date.now()) - S.t0, cur = S.cur || {}, now = S.now || {}, last = S.res[S.res.length - 1] || {};
+    var temp = S.temp[S.temp.length - 1], tg = cur.tg || (S.tok && S.tok.tps) || 0;
+    if (S.min) return '<button class="lg-pill" id="lgmax"><i class="' + (running ? "on" : "") + '"></i>' + e(S.title) + ' · ' + (tg ? tg.toFixed(1) + " t/s" : running ? "running" : "done") + (now.tot ? " · " + now.n + "/" + now.tot : "") + (temp ? " · " + Math.round(temp) + "°" : "") + '</button>';
+    var h = '<div class="lg-h" id="lgdrag"><div><b>' + e(S.title) + '</b><small>' + e(S.model) + '</small></div><span class="lg-live' + (running ? "" : " off") + '">' + (running ? "Live" : "Done") + '</span><span class="lg-clock">' + mmss(el2) + (running && now.eta ? " · ~" + e(now.eta) + " left" : "") + '</span>'
+      + '<button id="lgmin" aria-label="Minimize">–</button>' + (running ? "" : '<button id="lgx" aria-label="Close">×</button>') + '</div>';
+    if (S.msg) h += '<p class="lg-msg">' + e(S.msg) + '</p>';
+    /* the test that runs now, or the answer being written */
+    if (S.mode === "bench" && (now.label || S.res.length)) {
+      h += '<div class="lg-p lg-now"><div class="lg-pt">' + (running ? "Now" : "Last") + (now.stage ? ' · ' + e(now.stage) : "") + (now.tot ? '<span>' + now.n + ' / ' + now.tot + '</span>' : "") + '</div>'
+        + '<div class="lg-lab">' + chip(now.side, "s") + chip(now.bin, "b") + '<small>' + e(now.label || last.label || "") + '</small></div>'
+        + (now.tot ? '<div class="lg-bar"><i style="width:' + Math.round(100 * Math.max(0, now.n - (running ? 1 : 0)) / now.tot) + '%"></i></div>' : "")
+        + (S.cool ? '<p class="lg-cool">Waiting for a cool phone: ' + Math.round(S.cool.now) + ' °C, starts at ' + S.cool.to + ' °C</p>' : "")
+        + '<div class="lg-nums"><div><span>Read</span><b>' + (cur.pp ? Math.round(cur.pp) : "–") + '</b><small>t/s' + (cur.pp2 ? ' · ' + Math.round(cur.pp2) + ' @2K' : "") + '</small></div>'
+        + '<div><span>Write</span><b class="o">' + (cur.tg ? cur.tg.toFixed(1) : "–") + '</b><small>t/s' + (cur.tg2 ? ' · ' + cur.tg2.toFixed(1) + ' @2K' : "") + '</small></div></div></div>';
+    }
+    if (S.mode === "tokens" && S.tok) {
+      var k = S.tok;
+      h += '<div class="lg-p lg-now"><div class="lg-pt">' + e(k.phase || "Answering") + (k.n ? '<span>' + k.k + ' / ' + k.n + '</span>' : "") + '</div>'
+        + (k.n ? '<div class="lg-bar"><i style="width:' + Math.round(100 * k.k / k.n) + '%"></i></div>' : "")
+        + '<div class="lg-nums"><div><span>Writing</span><b class="o">' + (k.tps ? k.tps.toFixed(1) : "–") + '</b><small>t/s</small></div><div><span>Reading</span><b>' + (k.pps ? Math.round(k.pps) : "–") + '</b><small>t/s</small></div>'
+        + '<div><span>First token</span><b>' + (k.ttft ? (k.ttft / 1000).toFixed(1) : "–") + '</b><small>s</small></div></div>'
+        + (k.hist && k.hist.length > 1 ? spark(k.hist, 300, 34, 0, "w") : "")
+        + (k.pass ? '<p class="lg-cool">' + e(k.pass) + '</p>' : "") + '</div>';
+    }
+    /* finished tests: write speed as bars, the best marked */
+    if (S.res.length) {
+      var ok = S.res.filter(function (r) { return r.tg > 0; }), top = Math.max.apply(null, ok.map(function (r) { return r.tg; }).concat([1]));
+      h += '<div class="lg-p"><div class="lg-pt">Finished tests<span>' + S.res.length + '</span></div><div class="lg-res">'
+        + S.res.slice(-8).reverse().map(function (r) {
+          return '<div class="lg-r' + (r.tg === top ? " best" : "") + '"><div>' + chip(r.side, "s") + chip(r.bin, "b") + '<small>' + e(r.label) + '</small></div>'
+            + (r.tg > 0 ? '<div class="lg-rb"><i style="width:' + Math.round(100 * r.tg / top) + '%"></i><span>' + r.tg.toFixed(1) + ' write · ' + Math.round(r.pp) + ' read</span></div>' : '<div class="lg-err">' + e(r.err || "failed") + '</div>') + '</div>';
+        }).join("") + '</div></div>';
+    }
+    /* the phone: CPU clusters, GPU, heat, memory */
+    var cl = clusters();
+    h += '<div class="lg-grid"><div class="lg-p"><div class="lg-pt">CPU clusters</div>' + (cl.length ? cl.map(function (c) {
+      return '<div class="lg-cl"><div><b>' + e(c.name) + '</b><small>' + c.n + (c.n === 1 ? " core" : " cores") + '</small></div><span class="g">' + c.ghz.toFixed(2) + ' GHz</span>' + spark(c.hist, 120, 22, c.max * 1e6) + '<span class="pc">' + c.pct + '%</span></div>';
+    }).join("") : '<p class="lg-na">' + (running ? "Reading…" : "No readings") + '</p>') + '</div>';
+    var g = S.gpu[S.gpu.length - 1];
+    h += '<div class="lg-p"><div class="lg-pt">GPU</div>' + (g ? '<div class="lg-gpu"><b class="o">' + Math.round(g) + '</b><small> MHz</small>' + (S.gpuBusy != null ? '<span>Load ' + S.gpuBusy + '%</span>' : "") + '</div>' + spark(S.gpu, 160, 40, 0, "g")
+      : '<p class="lg-na">' + (S.cpu.length ? "This phone does not let apps read the GPU clock (it needs root)." : running ? "Reading…" : "No readings") + '</p>') + '</div>';
+    var hot = temp >= 70, warm = temp >= 55;
+    h += '<div class="lg-p lg-heat"><div class="lg-pt">Temperature & heat guard</div>' + (temp ? ring(temp / 100, Math.round(temp) + "°", "CPU", hot)
+      + '<div><small>' + (S.cool ? "Cooling before the next test" : hot ? "Hot: results may be throttled" : warm ? "Warm" : "Cool") + '</small>' + spark(S.temp, 110, 26, 100, "t") + '</div>' : '<p class="lg-na">' + (running ? "Reading…" : "No readings") + '</p>') + '</div>';
+    var mm = S.mem;
+    h += '<div class="lg-p lg-heat"><div class="lg-pt">Memory</div>' + (mm ? ring(1 - mm.avail / mm.total, Math.round(100 * (1 - mm.avail / mm.total)) + "%", "in use") + '<div><b>' + (mm.avail / 1048576).toFixed(1) + ' GB</b><small> free of ' + (mm.total / 1048576).toFixed(1) + ' GB</small></div>' : '<p class="lg-na">' + (running ? "Reading…" : "No readings") + '</p>') + '</div></div>';
+    return h;
+  }
+  function paint() {
+    if (raf) return;
+    raf = (W.requestAnimationFrame || setTimeout)(function () {
+      raf = 0; if (!S.open) { if (el) el.hidden = true; return; }
+      if (!el) mount();
+      el.hidden = false; el.className = "lg" + (S.min ? " min" : ""); el.innerHTML = html(); wire();
+    });
+  }
+  function mount() {
+    css(); el = D.createElement("div"); el.id = "lglive"; el.setAttribute("role", "status"); D.body.appendChild(el);
+    try { var p = JSON.parse(localStorage.getItem("m-live-pos") || "null"); if (p) { el.style.top = p.y + "px"; el.style.bottom = "auto"; } } catch (x) { }
+  }
+  function wire() {
+    var g = function (id) { return D.getElementById(id); };
+    if (g("lgmin")) g("lgmin").onclick = function () { S.min = true; paint(); };
+    if (g("lgmax")) g("lgmax").onclick = function () { S.min = false; paint(); };
+    if (g("lgx")) g("lgx").onclick = function () { close(); };
+    var h = g("lgdrag"); if (!h) return;
+    h.onpointerdown = function (ev) {
+      if (ev.target.closest("button")) return;
+      var y0 = ev.clientY, r = el.getBoundingClientRect(), top0 = r.top;
+      var mv = function (m) { var y = Math.max(8, Math.min(innerHeight - 60, top0 + m.clientY - y0)); el.style.top = y + "px"; el.style.bottom = "auto"; };
+      var up = function () { D.removeEventListener("pointermove", mv); D.removeEventListener("pointerup", up); try { localStorage.setItem("m-live-pos", JSON.stringify({ y: parseInt(el.style.top, 10) || 0 })); } catch (x) { } };
+      D.addEventListener("pointermove", mv); D.addEventListener("pointerup", up);
+    };
+  }
+  function css() {
+    if (D.getElementById("lg-css")) return;
+    var s = D.createElement("style"); s.id = "lg-css";
+    s.textContent = [
+      "#lglive{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(440px,calc(100vw - 16px));max-height:64vh;overflow:auto;z-index:9000;",
+      "background:#0d0d0f;color:#eee;border:1px solid #2a2a2e;border-radius:18px;box-shadow:0 18px 48px rgba(0,0,0,.55);padding:10px;font:13px/1.35 system-ui,sans-serif;font-variant-numeric:tabular-nums}",
+      "#lglive.min{width:auto;max-height:none;padding:0;background:none;border:0;box-shadow:none;overflow:visible}",
+      ".lg-pill{display:flex;gap:8px;align-items:center;border:1px solid #ff7a1a66;background:#141416;color:#ffb070;border-radius:999px;padding:8px 14px;font:600 13px system-ui;box-shadow:0 8px 24px rgba(0,0,0,.5)}",
+      ".lg-pill i,.lg-live:before{content:'';width:8px;height:8px;border-radius:50%;background:#666;display:inline-block}.lg-pill i.on,.lg-live:before{background:#3ddc84}.lg-live.off:before{background:#777}",
+      ".lg-h{display:flex;gap:8px;align-items:center;padding:2px 2px 8px;touch-action:none;cursor:grab}.lg-h>div{flex:1;min-width:0;display:grid}.lg-h b{font-size:15px}.lg-h small{opacity:.6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+      ".lg-live{display:flex;gap:5px;align-items:center;font-size:11px;color:#3ddc84}.lg-live.off{color:#999}.lg-clock{font-size:11px;opacity:.75}",
+      ".lg-h button{width:30px;height:30px;border-radius:10px;border:1px solid #2a2a2e;background:#18181b;color:#ddd;font-size:17px;line-height:1}",
+      ".lg-msg{margin:0 2px 8px;font-size:12px;color:#ffb070}",
+      ".lg-p{background:#151518;border:1px solid #232327;border-radius:14px;padding:9px 10px;margin-bottom:8px;min-width:0}",
+      ".lg-pt{display:flex;justify-content:space-between;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#ff8a2a;font-weight:700;margin-bottom:6px}.lg-pt span{color:#aaa}",
+      ".lg-lab{display:flex;gap:5px;align-items:center;flex-wrap:wrap}.lg-lab small{opacity:.7;font-size:11px}",
+      ".lg-chip{font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:999px;background:#ff7a1a22;color:#ffb070;border:1px solid #ff7a1a55}.lg-chip.b{background:#2a2a2e;color:#ccc;border-color:#3a3a3e}",
+      ".lg-bar{height:5px;border-radius:3px;background:#26262a;margin:7px 0}.lg-bar i{display:block;height:5px;border-radius:3px;background:linear-gradient(90deg,#ff5a00,#ffa040)}",
+      ".lg-cool{margin:4px 0;font-size:11.5px;color:#ffb070}",
+      ".lg-nums{display:flex;gap:8px}.lg-nums>div{flex:1;display:grid;background:#101012;border-radius:10px;padding:6px 8px}.lg-nums span{font-size:10.5px;opacity:.6}.lg-nums b{font-size:24px;line-height:1.1}.lg-nums small{font-size:10.5px;opacity:.6}",
+      ".o{color:#ff8a2a}",
+      ".lg-res{display:grid;gap:6px}.lg-r>div:first-child{display:flex;gap:4px;align-items:center;flex-wrap:wrap}.lg-r small{font-size:10.5px;opacity:.65}.lg-r.best small{opacity:1;color:#ffb070}",
+      ".lg-rb{position:relative;height:16px;margin-top:3px;border-radius:5px;background:#1d1d21}.lg-rb i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:#ff7a1a55}.lg-r.best .lg-rb i{background:#ff7a1a}",
+      ".lg-rb span{position:relative;font-size:10.5px;padding-left:6px;line-height:16px}.lg-err{font-size:10.5px;color:#ff6b6b}",
+      ".lg-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}.lg-grid>.lg-p:first-child{grid-column:1/-1}",
+      ".lg-cl{display:grid;grid-template-columns:minmax(80px,1fr) auto 90px 38px;gap:6px;align-items:center;margin:3px 0}.lg-cl>div{display:grid}.lg-cl small{font-size:10px;opacity:.55}.lg-cl .g{color:#ff8a2a;font-weight:700}",
+      ".lg-cl .pc{font-size:10.5px;text-align:center;background:#222;border-radius:999px;padding:1px 0}",
+      "#lglive svg{stroke:none;stroke-width:0}.lg-sp{display:block;width:100%;height:auto}.lg-sp polyline{fill:none;stroke:#ff8a2a;stroke-width:1.5;vector-effect:non-scaling-stroke}.lg-sp .a{fill:#ff7a1a22;stroke:none}.lg-sp{overflow:visible}",
+      ".lg-gpu b{font-size:24px}.lg-gpu span{float:right;font-size:11px;opacity:.75}.lg-na{margin:2px 0;font-size:11px;opacity:.6}",
+      ".lg-heat{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:center}.lg-heat .lg-pt{grid-column:1/-1;margin:0}.lg-heat>div:last-child{display:grid;min-width:0}.lg-heat small{font-size:10.5px;opacity:.7}",
+      ".lg-ring{width:62px;height:62px}.lg-ring .bg{fill:none;stroke:#26262a;stroke-width:8}.lg-ring .fg{fill:none;stroke:#ff7a1a;stroke-width:8;stroke-linecap:round}.lg-ring.hot .fg{stroke:#ff4040}",
+      ".lg-ring text{fill:#eee;stroke:none;text-anchor:middle;paint-order:normal}.lg-ring .b{font:700 16px system-ui}.lg-ring .s{font:9px system-ui;fill:#aaa}"
+    ].join("");
+    (D.head || D.documentElement).appendChild(s);
+  }
+
+  /* ---------------------------------------------------------------- the API */
+  function open(o) {
+    o = o || {}; var keepPos = S.min && S.open;
+    S = blank(); S.open = true; S.min = !!keepPos; S.title = o.title || "Benchmark"; S.model = o.model || ""; S.mode = o.mode || "bench"; S.t0 = Date.now();
+    clearInterval(tick); tick = setInterval(function () { if (!S.open || S.end) { clearInterval(tick); return; } if (!S.min) paint(); }, 1000);
+    paint();
+  }
+  function close() { sensors(false); S.open = false; clearInterval(tick); paint(); }
+  W.MeridianLive = {
+    open: open, close: close,
+    test: function (t) { S.now = Object.assign({}, t); S.cur = null; S.cool = null; paint(); },
+    result: function (r) { S.res.push(Object.assign({}, r)); if (S.cur && !(r.tg > 0)) S.cur = null; else S.cur = { pp: r.pp, tg: r.tg, pp2: r.pp2, tg2: r.tg2 }; paint(); },
+    tokens: function (k) { S.tok = Object.assign(S.tok || {}, k); paint(); },
+    done: function (msg) { S.end = Date.now(); S.msg = msg || ""; S.cool = null; sensors(false); paint(); },
+    run: run, sensors: sensors, feed: feed,
+    polling: function () { return inflight; },
+    state: function () { return S; },
+    html: html,
+    set POLL(v) { POLL = v; }, get POLL() { return POLL; }
+  };
+})(window);

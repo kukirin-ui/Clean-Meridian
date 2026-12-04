@@ -136,10 +136,11 @@
       + 'command -v llama-bench >/dev/null 2>&1 || { echo "NOBENCH"; exit 4; }\npkill -x llama-server; pkill -x llama-bench\n';
     Object.keys(t.env || {}).forEach(function (k) { if (/^[A-Z0-9_]+$/.test(k) && /^[\w.-]*$/.test(String(t.env[k]))) L += "export " + k + "=" + t.env[k] + "\n"; });
     L += smeLine(t.s);
-    if (coolTo) L += 'set +f; i=0; while [ $i -lt ' + (COOL_MAX / 5) + ' ]; do ' + TEMP + '; [ "$T" -le ' + Math.round(coolTo) + ' ] && break; i=$((i+1)); sleep 5; done; echo "COOL|$T|$((i*5))"\n';
+    if (coolTo) L += 'set +f; i=0; while [ $i -lt ' + (COOL_MAX / 5) + ' ]; do ' + TEMP + '; [ "$T" -le ' + Math.round(coolTo) + ' ] && break; echo "COOLING|$T|' + Math.round(coolTo) + '"; i=$((i+1)); sleep 5; done; echo "COOL|$T|$((i*5))"\n';
     L += 'E=$HOME/.meridian/autotune.err; mkdir -p $HOME/.meridian; S=$(date +%s)\n'
       + binLine(t.s)
-      + 'timeout 300 "$LB" -m "$F" ' + args(m, t.s) + " " + BENCH + " -r " + (reps || 1) + ' -o jsonl 2>"$E" | grep "^{"\n'
+      /* line by line (a pipe into grep would hold the lines back until the end): the live window shows each test as it finishes */
+      + 'timeout 300 "$LB" -m "$F" ' + args(m, t.s) + " " + BENCH + " -r " + (reps || 1) + ' -o jsonl 2>"$E" | while IFS= read -r l; do case "$l" in "{"*) echo "$l";; esac; done\n'
       + 'echo "TIME|$(( $(date +%s) - S ))"\n'
       + 'echo "CAP|$(cat ${MSYS:-/sys}/devices/system/cpu/cpu' + bigCpu(d) + '/cpufreq/scaling_max_freq 2>/dev/null)"\n'
       + 'grep -iE "error|fail|abort|unable|not supported|out of memory" "$E" | tail -n 2 | sed "s/^/ERR|/"\necho AT_END\n';
@@ -207,8 +208,13 @@
   function key(m, t) { return args(m, t.s) + "|" + (t.s.sme || "") + "|" + (t.s.bin || "") + "|" + JSON.stringify(t.env || {}); }
 
   /* ---------------------------------------------------------------- run */
-  function say(msg, repaint) { ST.msg = msg; if (repaint) repaint(); }
-  function job(sc, polls) { return termuxRun((typeof wakeWrite === "function" ? wakeWrite() : "") + sc, polls || 1200); }
+  function say(msg, repaint) { ST.msg = msg; if (!ST.run && ST.live && W.MeridianLive) { ST.live = false; MeridianLive.done(msg); } if (repaint) repaint(); }
+  function job(sc, polls, live) {
+    var w = (typeof wakeWrite === "function" ? wakeWrite() : "") + sc;
+    /* 3.0.32 a test runs detached so the live window can read it while it runs */
+    return live && W.MeridianLive ? MeridianLive.run(w, { max: Math.round((polls || 1200) / 2) }) : termuxRun(w, polls || 1200);
+  }
+  function sideOf(s) { return s.backend === "cpu" ? "CPU" : s.backend === "hybrid" ? "CPU+GPU" : "GPU"; }
   function stopped(repaint) { if (!ST.stop) return false; ST.run = false; ST.cur = -1; say("Stopped. Nothing was changed by this run.", repaint); return true; }
   function cur(m) {
     var t = meshTuneFor(m), ngl = typeof meshNgl === "function" ? Number(meshNgl(m, t)) : (t.backend === "cpu" ? 0 : 99);
@@ -247,13 +253,17 @@
       if (stopped(repaint)) return Promise.resolve(false);
       if (i >= list.length) return Promise.resolve(true);
       var t = list[i++]; ST.cur = ST.tests.indexOf(t); t.state = "run"; t.at = Date.now(); if (repaint) repaint();
-      return job(script(m, d, t, reps, ST.coolTo), 1200).then(function (res) {
+      var stg = { A: "Step 1 of 3 · where to run", B: "Step 2 of 3 · fine tuning", C: "Step 3 of 3 · confirming" }[t.stage] || "";
+      if (W.MeridianLive) MeridianLive.test({ label: t.label.replace(/^Confirm: /, ""), side: sideOf(t.s), bin: binName(t.s.bin), n: ST.tests.filter(function (x) { return x.r; }).length + 1, tot: ST.tests.length, eta: eta(), stage: stg });
+      return job(script(m, d, t, reps, ST.coolTo), 1200, true).then(function (res) {
         if (ST.stop) return next();
         var r = parseOne(res.out); if (!res.ok && !r.err) r.err = String(res.out || "Termux did not answer").slice(0, 160);
         r.hot = !!(ST.cap0 && r.cap && r.cap < ST.cap0 * 0.97); r.reps = reps;
         t.r = r; t.state = r.err && !(r.pp > 0) ? "fail" : "done"; ST.cur = -1;
         if (!r.err || r.pp > 0) { ST.done.push(r.secs || 0); }
-        markBest(); if (repaint) repaint();
+        markBest();
+        if (W.MeridianLive) MeridianLive.result({ label: t.label.replace(/^Confirm: /, ""), side: sideOf(t.s), bin: binName(t.s.bin), pp: r.pp || 0, tg: r.tg || 0, pp2: r.pp2 || 0, tg2: r.tg2 || 0, err: r.err && !(r.pp > 0) ? r.err : "" });
+        if (repaint) repaint();
         return next();
       });
     };
@@ -265,6 +275,7 @@
     m = m || picked(); if (!m) { toast("Add a model in Models first"); return; }
     ST = fresh(); ST.run = true; ST.full = !!full; ST.modelId = m.id; ST.done = [];
     if (typeof X.mesh === "object") X.mesh.loaded = ""; if (typeof rolesDown === "function") rolesDown(); saveX();
+    if (W.MeridianLive) { MeridianLive.open({ title: "Auto-tweak", model: m.name }); ST.live = true; }
     say("Reading this phone…", repaint);
     job(llamaEnv(meshTuneFor(m)) + DETECT + "\n", 120).then(function (r) {
       if (stopped(repaint)) return;

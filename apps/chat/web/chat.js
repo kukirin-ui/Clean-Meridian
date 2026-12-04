@@ -2968,7 +2968,10 @@ function benchScript(m, tu) {   /* tu: the settings to test with (the reader pas
     + 'command -v llama-bench >/dev/null 2>&1 || { echo "NOBENCH"; exit 4; }\npkill -x llama-server; sleep 1\n'
     + meshTs(tu)
     + 'echo "CFG ngl=' + ngl + ' t=' + tu.threads + ' cores=' + (tu.cores || "all") + '"\n'
-    + 'timeout 400 $TS llama-bench -m "$F" -ngl ' + ngl + ' -t ' + tu.threads + ' -p 128 -n 32 -r 1' + (tu.fa === "on" ? " -fa 1" : "") + ' 2>&1 | tail -n 14; true';
+    /* 3.0.32 each row as it finishes (the live window reads them); llama.cpp's errors after the table */
+    + 'E=$HOME/.meridian/speed.err; mkdir -p $HOME/.meridian\n'
+    + 'timeout 400 $TS llama-bench -m "$F" -ngl ' + ngl + ' -t ' + tu.threads + ' -p 128 -n 32 -r 1' + (tu.fa === "on" ? " -fa 1" : "") + ' 2>"$E" | while IFS= read -r l; do echo "$l"; done\n'
+    + 'grep -iE "error|fail|abort|unable|not supported|out of memory" "$E" | tail -n 3; true';
 }
 /* Why Termux did not take a job, in words that say what to do. Only a link problem opens Connect. */
 function termuxWhy(r) {
@@ -2982,9 +2985,11 @@ function termuxWhy(r) {
 /* a job whose answer stopped coming is stopped, so the one Termux slot is free for the next one */
 function jobGiveUp() { try { MeridianPhone.cancelJob(); } catch (e) {} }
 /* run a Termux job and wait for its output (one job at a time, like loading a model) */
-function termuxRun(script, maxPolls) {
+function termuxRun(script, maxPolls, tries) {
   return new Promise(function (resolve) {
     let r = ""; try { r = String(MeridianPhone.startJob(script)); } catch (e) { r = "error"; }
+    /* 3.0.32 the live window reads its files with short jobs: a job that meets one waits for it instead of failing */
+    if (r === "busy" && (tries || 0) < 10 && window.MeridianLive && MeridianLive.polling()) { setTimeout(function () { termuxRun(script, maxPolls, (tries || 0) + 1).then(resolve); }, 400); return; }
     if (r !== "ok" && r !== "open") { resolve({ ok: false, out: termuxWhy(r) }); return; }
     let n = 0;
     const t = setInterval(function () {
@@ -3599,7 +3604,10 @@ function benchRun(m, tu, role) {
   if (benchBusy) return Promise.resolve(false);
   tu = tu || meshTuneFor(m); benchBusy = m.id;
   X.mesh.loaded = ""; rolesDown(); saveX();
-  return termuxRun(wakeWrite() + benchScript(m, tu), 900).then(function (r) {
+  const side = tu.backend === "cpu" ? "CPU" : tu.backend === "hybrid" ? "CPU+GPU" : "GPU", bin = tu.bin === "build" ? "your build" : tu.bin === "package" ? "Termux's package" : "";
+  const lv = window.MeridianLive;
+  if (lv) { lv.open({ title: "Speed test", model: m.name }); lv.test({ label: (role === "reader" ? "Reader · " : "") + "llama-bench pp128 / tg32 · " + tu.threads + " threads", side: side, bin: bin, n: 1, tot: 1 }); }
+  return (lv ? lv.run(wakeWrite() + benchScript(m, tu), { max: 450 }) : termuxRun(wakeWrite() + benchScript(m, tu), 900)).then(function (r) {
     benchBusy = "";
     const o = String(r.out || "");
     const raw = o.split("\n").filter(function (l) { return l.trim() && !/^CFG /.test(l); }).join("\n").slice(-1500);
@@ -3611,6 +3619,7 @@ function benchRun(m, tu, role) {
       if (p.pp || p.tg) { p.cores = tu.cores; p.mode = tu.backend; p.fa = tu.fa === "on"; p.at = Date.now(); p.raw = raw; if (role) p.role = role; m.benchRuns = [p].concat(m.benchRuns || []).slice(0, 5); }
       else { m.benchErr = "The test did not finish. See the raw output." + (/NOTE ([^\n]*)/.test(o) ? " " + o.match(/NOTE ([^\n]*)/)[1] : ""); m.bench = raw || "(no output)"; }
     }
+    if (lv) { const b0 = (m.benchRuns || [])[0]; if (b0 && b0.at > Date.now() - 5000) lv.result({ label: "llama-bench pp128 / tg32", side: side, bin: bin, pp: b0.pp || 0, tg: b0.tg || 0 }); lv.done(m.benchErr || (b0 ? "Writing " + benchFmt(b0.tg) + " tok/s · reading " + benchFmt(b0.pp) + " tok/s" : "")); }
     saveX(); return true;
   });
 }
