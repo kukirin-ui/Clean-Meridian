@@ -146,13 +146,16 @@ is a pure function with a JVM test: OK, LATE, FAILING, OFF (switched off in sett
 result only, never late), DORMANT. Health adds a finding for LATE and FAILING with the node's repair, or Aurora's answer
 from the manual when there is none. The graph on Core's page is drawn from the same table and the same beats.
 
-## Status (2026-12-04)
+## Status (2026-12-04, morning)
 
-- Step 1 done and CI-verified (a2f52d1).
-- Step 2 written and pushed (bb7a24b, 1a300cd, 7f7a485, 5fb629d): the organism table (43 nodes) with its completeness
-  check, tlm.beat / evr.beat, Beat.mark/judge/all, Health's pulse findings and the repairs' score. Verified here: genports,
-  organismtest, coreinfratest, manualtest, bustest, healthtest, healthrepairtest, noglcoretest, Beat's logic with real
-  org.json; javac shows no error in the changed Java. NOT yet verified: Core's Gradle build and its JVM tests (BeatTest,
-  Fortify3032Test) and the Kotlin change in MemoryGovernor: GitHub Actions minutes ran out on 2026-12-03; run CI first.
-- Next: beats from the remaining app nodes (Aurora, Chat, NullCloud's learning), then step 3 (Aurora speaks the pulse in
-  every app) and the graph as Core's one page.
+- Step 1 done, CI green (a2f52d1).
+- Step 2 done, CI green (30c8491): the organism (43 nodes, completeness check), tlm.beat / evr.beat, Beat.mark/judge/all,
+  Health's pulse findings with real repairs, the repairs' score from the Trust Ledger and the later confirmation of
+  UNRESOLVED. CI's unit tests caught one real bug (no repair text for the Caretaker), fixed in 72fca5f.
+- Step 3 started (30c8491): Aurora answers about any part from the organism and its pulse without a model, and speaks in
+  every app (said once across apps). Still to do: the remaining app nodes' beats (Chat, NullCloud's learning, Aurora).
+- bustest is flaky under load on CI ("Parallel gets NullCloud's plan", 1 of 5 runs, passed on rerun and 6 of 6 here): a
+  known race in the test, not a code fault; worth making the test robust.
+- CI: plans and handoffs build nothing; a newer push cancels the older run (61c303d).
+- Next: step 4 (dreaming: night replay, Fix/Risk, rules that die, control measurements, the denominator), then Core's
+  one page (the graph, three layers, Aurora's faces, intro video).
