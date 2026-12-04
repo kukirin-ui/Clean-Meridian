@@ -195,6 +195,25 @@ public final class Maintenance {
         return out;
     }
 
+    /**
+     * 3.0.32 the repairs' score from Trust Ledger rows (event, decision): how many worked (PASS), did not (FAIL), are not
+     * known yet (UNRESOLVED), were not allowed (BLOCKED) or met a broken tool (INFRASTRUCTURE_ERROR). A later confirmation
+     * (maint.verify PASS) moves one UNRESOLVED to worked. pure, tested
+     */
+    static JSONObject repairScore(List<JSONObject> rows) throws Exception {
+        int pass = 0, fail = 0, open = 0, blocked = 0, broken = 0, later = 0;
+        for (JSONObject r : rows) {
+            String d = r.optString("decision");
+            if ("maint.verify".equals(r.optString("event"))) { if ("PASS".equals(d)) later++; continue; }
+            if ("PASS".equals(d)) pass++; else if ("FAIL".equals(d)) fail++; else if ("UNRESOLVED".equals(d)) open++;
+            else if ("BLOCKED".equals(d)) blocked++; else broken++;
+        }
+        later = Math.min(later, open);
+        int worked = pass + later, tried = worked + fail + (open - later);
+        return new JSONObject().put("days", 30).put("worked", worked).put("failed", fail).put("open", open - later).put("blocked", blocked).put("broken", broken)
+            .put("rate", tried == 0 ? JSONObject.NULL : (Object) Math.round(100.0 * worked / tried));
+    }
+
     /** the finding for one judged node (Beat.all): LATE and NEVER are worth a look, FAILING needs the owner (pure, tested) */
     static List<Finding> beatFindings(JSONObject n, java.util.Set<String> said) {
         List<Finding> out = new ArrayList<>();
@@ -509,6 +528,23 @@ public final class Maintenance {
             for (java.util.Map.Entry<String, ?> e : prefs(c).getAll().entrySet())
                 if (e.getKey().startsWith("last:") && e.getValue() instanceof String) try { lastAll.put(e.getKey().substring(5), new JSONObject((String) e.getValue())); } catch (Exception ignored) { }
             o.put("busy", busy).put("last", lastAll);
+            /* 3.0.32 a repair that ended UNRESOLVED gets its answer later: when its problem is gone from Health, the Trust Ledger
+               records that it held (maint.verify PASS, the same req), once */
+            java.util.Set<String> shown = new java.util.HashSet<>();
+            for (int i = 0; i < items.length(); i++) shown.add(items.getJSONObject(i).optString("id"));
+            java.util.Iterator<String> ks = lastAll.keys();
+            while (ks.hasNext()) {
+                String id = ks.next(); JSONObject l = lastAll.getJSONObject(id);
+                if (!"UNRESOLVED".equals(l.optString("outcome")) || shown.contains(id)) continue;
+                ledger(c, "maint.verify", "core", id, "PASS", "req=" + l.optString("req") + "; the problem is gone since the repair; outcome=PASS (confirmed later)");
+                l.put("outcome", "PASS").put("confirmed", System.currentTimeMillis());
+                prefs(c).edit().putString("last:" + id, l.toString()).apply();
+            }
+            /* 3.0.32 what the repairs really did, from the Trust Ledger: the last 30 days, a later confirmation counted as a pass */
+            try { o.put("repairs", repairScore(Mind.sql(c, "SELECT event, decision FROM trust WHERE (event='maint.repair' OR event='maint.verify') AND at>?",
+                new Object[] { System.currentTimeMillis() - 30 * DAY }, "event", "decision"))); } catch (Throwable t) { android.util.Log.w("MeridianMaint", "repair score", t); }
+            /* 3.0.32 the pulse of every node, for the page's graph and Aurora */
+            try { o.put("pulse", Beat.all(c)); } catch (Throwable t) { android.util.Log.w("MeridianMaint", "pulse", t); }
             o.put("ok", true).put("mode", m).put("suspended", sus).put("summary", summary(need, worth)).put("needYou", need).put("worthALook", worth)
                 .put("items", items).put("left", left).put("at", System.currentTimeMillis());
         } catch (Throwable t) { try { o.put("ok", false).put("why", String.valueOf(t.getMessage())); } catch (Throwable ignored) { } }

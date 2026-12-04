@@ -50,7 +50,10 @@
     if (!A) { line.textContent = "Health is only inside the Android app."; return; }
     var s = J(A.maint("state", "{}")) || {};
     if (!s.ok) { line.textContent = "Health could not be read" + (s.why ? ": " + s.why : "."); return; }
-    line.textContent = s.summary + (s.suspended ? " Autonomy is suspended, so Core repairs nothing by itself." : "");
+    /* 3.0.32 what the repairs really did (the Trust Ledger, 30 days) and the parts that are switched off or dormant */
+    var r = s.repairs, score = "";
+    if (r && r.rate != null) score = " Repairs in 30 days: " + r.worked + " worked, " + r.failed + " did not" + (r.open ? ", " + r.open + " not known yet" : "") + " (" + r.rate + "%).";
+    line.textContent = s.summary + (s.suspended ? " Autonomy is suspended, so Core repairs nothing by itself." : "") + score;
     line.className = s.needYou ? "need" : s.worthALook ? "look" : "good";
     D.querySelectorAll("#mmode button").forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-v") === s.mode ? "true" : "false"); b.classList.toggle("on", b.getAttribute("data-v") === s.mode); });
     /* a repair you tapped ends: its outcome on top (the row itself may be gone when it worked) */

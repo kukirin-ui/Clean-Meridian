@@ -52,4 +52,19 @@ public class BeatTest {
         assertTrue("no repair: Aurora answers", g.fix == null && g.where.contains("Aurora"));
         assertEquals("OK says nothing", 0, Maintenance.beatFindings(new JSONObject().put("id", "a").put("state", "OK").put("say", JSONObject.NULL), new java.util.HashSet<String>()).size());
     }
+
+    @Test public void theRepairsScoreFromTheLedger() throws Exception {
+        java.util.List<JSONObject> rows = new java.util.ArrayList<>();
+        for (String d : new String[] { "PASS", "PASS", "FAIL", "UNRESOLVED", "UNRESOLVED", "BLOCKED", "INFRASTRUCTURE_ERROR" })
+            rows.add(new JSONObject().put("event", "maint.repair").put("decision", d));
+        rows.add(new JSONObject().put("event", "maint.verify").put("decision", "PASS"));
+        JSONObject s = Maintenance.repairScore(rows);
+        assertEquals(3, s.getInt("worked"));
+        assertEquals(1, s.getInt("failed"));
+        assertEquals("one UNRESOLVED was confirmed later, one is still open", 1, s.getInt("open"));
+        assertEquals(1, s.getInt("blocked"));
+        assertEquals(1, s.getInt("broken"));
+        assertEquals("worked of the ones that ran: 3 of 5", 60, s.getInt("rate"));
+        assertTrue("no repairs, no rate", Maintenance.repairScore(new java.util.ArrayList<JSONObject>()).isNull("rate"));
+    }
 }
