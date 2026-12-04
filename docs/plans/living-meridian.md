@@ -145,3 +145,14 @@ MeridianBus.beat(...) write it only when ok or the error changes, or at most eve
 is a pure function with a JVM test: OK, LATE, FAILING, OFF (switched off in settings), NEVER, IDLE (on-demand, last
 result only, never late), DORMANT. Health adds a finding for LATE and FAILING with the node's repair, or Aurora's answer
 from the manual when there is none. The graph on Core's page is drawn from the same table and the same beats.
+
+## Status (2026-12-04)
+
+- Step 1 done and CI-verified (a2f52d1).
+- Step 2 written and pushed (bb7a24b, 1a300cd, 7f7a485, 5fb629d): the organism table (43 nodes) with its completeness
+  check, tlm.beat / evr.beat, Beat.mark/judge/all, Health's pulse findings and the repairs' score. Verified here: genports,
+  organismtest, coreinfratest, manualtest, bustest, healthtest, healthrepairtest, noglcoretest, Beat's logic with real
+  org.json; javac shows no error in the changed Java. NOT yet verified: Core's Gradle build and its JVM tests (BeatTest,
+  Fortify3032Test) and the Kotlin change in MemoryGovernor: GitHub Actions minutes ran out on 2026-12-03; run CI first.
+- Next: beats from the remaining app nodes (Aurora, Chat, NullCloud's learning), then step 3 (Aurora speaks the pulse in
+  every app) and the graph as Core's one page.
