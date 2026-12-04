@@ -12,7 +12,7 @@ const fs = require("fs"), path = require("path"), vm = require("vm");
 const ROOT = path.resolve(__dirname, ".."); let fails = 0;
 const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x !== undefined && x !== "" && !c ? "  | " + x : "")); if (!c) fails++; };
 
-const recs = {}, outcomes = [], seen = { schema: 0, fix: 0, retry: 0, short: 0, many: 0 };
+const recs = {}, outcomes = [], seen = { schema: 0, fix: 0, retry: 0, short: 0, many: 0, py: 0 };
 const el = () => ({ outerHTML: "", querySelectorAll: () => [], setAttribute() {}, appendChild() {} });
 const answer = (body) => {
   const msgs = body.messages, last = msgs[msgs.length - 1].content, first = msgs.filter((m) => m.role === "user")[0].content;
@@ -30,7 +30,9 @@ const answer = (body) => {
   }
   if (body.response_format) { seen.schema++; const keys = (msgs[0].content.match(/keys: (.*)\./) || [])[1].split(", "), want = w.__json[last]; return { content: JSON.stringify(want) }; }
   if (/Reply with one JSON object only/.test(msgs[0].content)) return { content: "Sure: " + JSON.stringify(w.__json[last]) };
-  if (/That broke the rule/.test(last)) { seen.retry++; const rule = w.__rule[first]; return { content: { caps: "RED, GREEN, BLUE", bullets3: "- a\n- b\n- c", n51: "51", "meridian!": "I love meridian!", max10: "The sea is wide and blue." }[rule] }; }
+  if (/That broke the rule/.test(last)) { seen.retry++; const rule = w.__rule[first]; return { content: { caps: "RED, GREEN, BLUE", bullets3: "- a\n- b\n- c", n51: "51", "meridian!": "I love meridian!", max10: "The sea is wide and blue.", comma4: "apple, pear, plum, fig", two: "Chips work hard. Heat builds up.", yes: "yes", lines5: "1\n2\n3\n4\n5", noe: "RAM is a fast work pad." }[rule] }; }
+  const mc = w.ModelLab.cases.math.find((c) => first.indexOf(c[0]) === 0);
+  if (mc) { if (/Python program/.test(first)) { seen.py++; return { content: "```python\nprint(" + mc[1] + ")\n```" }; } return { content: "About " + (mc[1] + 7) }; }
   if (w.__rule[first]) return { content: "Here is my answer, which ignores the rule completely and goes on for far too many words to pass." };
   if (/secret code/.test(last)) return { content: last.length > 3000 ? "I could not find it." : "MERIDIAN-4827" };
   return { content: "?" };
@@ -39,9 +41,9 @@ const w = {
   document: { getElementById: () => null, createElement: el, head: el(), querySelectorAll: () => [] },
   MeridianMind: { outcome: (o) => outcomes.push(o) },
   MeridianBus: { read: (port, id) => (recs[id] ? { data: recs[id] } : null) },
-  MeridianWork: { start: (kind, id, json) => { const o = JSON.parse(json), body = JSON.parse(o.body); recs[id] = { state: "done", code: 200, ms: 1000, text: JSON.stringify({ choices: [{ message: answer(body) }], usage: { completion_tokens: 20 } }) }; return "ok"; }, cancel() {} },
-  termuxRun: (cmd) => { const b = (cmd.match(/printf %s '([^']+)'/) || [])[1] || "", prog = Buffer.from(b, "base64").toString("utf8"); return Promise.resolve({ ok: true, out: /# fixed/.test(prog) ? "LABPASS\n" : "AssertionError\n" }); },
-  meshModels: () => [{ id: "m1", name: "Qwen3.5-0.8B-Q4_K_M", file: "/data/data/com.termux/files/home/models/Qwen3.5-0.8B-Q4_K_M.gguf" }],
+  MeridianWork: { start: (kind, id, json) => { const o = JSON.parse(json), body = JSON.parse(o.body); recs[id] = { state: "done", code: 200, ms: 1000, text: JSON.stringify({ choices: [{ message: answer(body) }], usage: { completion_tokens: 20 }, timings: { predicted_per_second: 30, prompt_per_second: 300, prompt_ms: 400 } }) }; return "ok"; }, cancel() {} },
+  termuxRun: (cmd) => { const b = (cmd.match(/printf %s '([^']+)'/) || [])[1] || "", prog = Buffer.from(b, "base64").toString("utf8"); return Promise.resolve({ ok: true, out: /# fixed/.test(prog) ? "LABPASS\n" : !/LABPASS/.test(prog) && /^print\(/m.test(prog) ? prog.match(/^print\((.*)\)/m)[1] + "\n" : "AssertionError\n" }); },
+  meshModels: () => [{ id: "m1", name: "Qwen3.5-0.8B-Q4_K_M", file: "/data/data/com.termux/files/home/models/Qwen3.5-0.8B-Q4_K_M.gguf", bytes: 6e8 }],
   meshLoad: () => Promise.resolve({ ok: true }),
   gpuName: () => "Samsung Xclipse 960",
   saveX() {}, setTimeout, clearTimeout, setInterval, clearInterval, Promise, JSON, Math, Date, Object, Array, String, Number, RegExp, console, btoa, unescape, encodeURIComponent
@@ -71,19 +73,25 @@ L.wire();
 startBtn.f();
 (function wait(n) {
   const x = vm.runInContext("X.lab.index && X.lab.index['Qwen3.5-0.8B-Q4_K_M']", ctx);
-  if (!x && n < 400) return setTimeout(() => wait(n + 1), 50);
+  if (!x && n < 1500) return setTimeout(() => wait(n + 1), 50);
   ok(!!x, "the index ran and was kept for the model");
   if (x) {
     const c = x.cats;
     ok(c.tools.bare === 60 && c.tools.meridian === 100, "tools: 40 tools alone 60%, with the shortlist 100%", JSON.stringify(c.tools));
-    ok(c.code.bare === 0 && c.code.meridian === 100 && seen.fix === 5, "code: alone 0%, with one fix round from the test output 100%", JSON.stringify(c.code));
-    ok(c.json.bare === 0 && c.json.meridian === 100 && seen.schema === 5, "json: alone 0%, with the schema 100%", JSON.stringify(c.json));
-    ok(c.follow.bare === 0 && c.follow.meridian === 100 && seen.retry === 5, "instructions: alone 0%, with the rule checked and named 100%", JSON.stringify(c.follow));
+    ok(c.code.bare === 0 && c.code.meridian === 100 && seen.fix === 10, "code: alone 0%, with one fix round from the test output 100%", JSON.stringify(c.code));
+    ok(c.json.bare === 0 && c.json.meridian === 100 && seen.schema === 10, "json: alone 0%, with the schema 100%", JSON.stringify(c.json));
+    ok(c.follow.bare === 0 && c.follow.meridian === 100 && seen.retry === 10, "instructions: alone 0%, with the rule checked and named 100%", JSON.stringify(c.follow));
     ok(c.context.bare === 0 && c.context.meridian === 100, "long context: alone 0%, with the 3 passages 100%", JSON.stringify(c.context));
-    ok(x.bare === 12 && x.meridian === 100 && x.over === "5 of 5", "the index: the mean of the five, alone 12, with Meridian 100", x.bare + " / " + x.meridian);
+    ok(c.math.bare === 0 && c.math.meridian === 100 && seen.py === 8, "math (v1): a wrong number alone, the program Termux ran gives the right one", JSON.stringify(c.math));
+    ok(x.bare === 10 && x.meridian === 100 && x.over === "6 of 6" && x.v === "v1", "the index v1: the mean of the six, alone 10, with Meridian 100", x.bare + " / " + x.meridian + " " + x.over);
+    ok(x.eff && x.eff.answers > 100 && x.eff.tps === 30 && x.eff.ttft === 400 && x.eff.gb === 0.6 && x.eff.perGB === 167, "what it cost: answers, llama.cpp's speed and first token (medians), size, points per GB", JSON.stringify(x.eff));
+    const md = L.report(x);
+    ok(/Cost: \d+ answers/.test(md) && /30 t\/s/.test(md) && /167 Index points per GB/.test(md) && /# Meridian Index v1/.test(md), "the report says the version and the cost");
+    const bd = L.board("Qwen3.5-0.8B-Q4_K_M");
+    ok(/Leaderboard/.test(bd) && /suite v1/.test(bd) && /<circle/.test(bd) && /file size, GB/.test(bd), "the leaderboard and the Index vs size chart");
     ok(x.gpu === "Samsung Xclipse 960" && x.file === "Qwen3.5-0.8B-Q4_K_M.gguf" && /^\d{4}-\d\d-\d\d$/.test(x.at), "it says what was measured: model file, GPU, date");
     const rep = L.report(x);
-    ok(/# Meridian Index: Qwen3\.5-0\.8B/.test(rep) && /Alone: 12 · With Meridian: 100/.test(rep) && /checked by code/.test(rep) && /6 of 40 tools/.test(rep), "the report to copy: the numbers, how they were checked, what Meridian added", rep.split("\n")[4]);
+    ok(/# Meridian Index v1: Qwen3\.5-0\.8B/.test(rep) && /Alone: 10 · With Meridian: 100/.test(rep) && /checked by code/.test(rep) && /6 of 40 tools/.test(rep), "the report to copy: the numbers, how they were checked, what Meridian added", rep.split("\n")[4]);
     ok(outcomes.some((o) => o.action === "model:index" && o.reward === 1), "Core hears the result (learner chat, model:index)");
   }
   console.log(fails ? fails + " failed" : "all ok");

@@ -89,12 +89,15 @@
       run.stop = function () { try { MeridianWork.cancel(id); } catch (x) { } };
     });
   }
+  var meter = null;   /* 3.0.32 the Index's own count of answers, tokens, time and llama.cpp's speeds */
   function chat(messages, extra) {
     var body = Object.assign({ messages: messages, temperature: 0, stream: false, cache_prompt: true }, extra || {});
     return post("/v1/chat/completions", body, false).then(function (r) {
       if (!r.ok) return { ok: false, why: r.why || ("HTTP " + r.code + " " + r.text.slice(0, 200)), ms: r.ms };
       try { var j = JSON.parse(r.text), msg = ((j.choices || [])[0] || {}).message || {};
-        var tm = j.timings || {}; if (W.MeridianLive && tm.predicted_per_second) { var lv = MeridianLive.state().tok || {}, hs = (lv.hist || []).concat([tm.predicted_per_second]).slice(-40);
+        var tm = j.timings || {};
+        if (meter) { meter.calls++; meter.out += Number((j.usage || {}).completion_tokens) || 0; meter.ms += r.ms || 0; if (tm.predicted_per_second) meter.tps.push(tm.predicted_per_second); if (tm.prompt_ms) meter.ttft.push(tm.prompt_ms); }
+        if (W.MeridianLive && tm.predicted_per_second) { var lv = MeridianLive.state().tok || {}, hs = (lv.hist || []).concat([tm.predicted_per_second]).slice(-40);
           MeridianLive.tokens({ tps: tm.predicted_per_second, pps: tm.prompt_per_second || 0, ttft: tm.prompt_ms || 0, hist: hs }); }   /* 3.0.32 llama.cpp's own timings, per answer */
         return { ok: true, msg: msg, text: String(msg.content || ""), out: Number((j.usage || {}).completion_tokens) || 0, ms: r.ms }; }
       catch (e) { return { ok: false, why: "not an answer", ms: r.ms }; }
@@ -248,7 +251,18 @@
       "assert merge_intervals([[1,3],[2,6],[8,10],[15,18]]) == [[1,6],[8,10],[15,18]]\nassert merge_intervals([[1,4],[4,5]]) == [[1,5]]\nassert merge_intervals([]) == []"],
     ["roman_to_int(s): the integer value of a Roman numeral.", "assert roman_to_int('MCMXCIV') == 1994\nassert roman_to_int('IX') == 9\nassert roman_to_int('LVIII') == 58"],
     ["word_count(text): a dict from each lowercase word to how often it appears; words are runs of letters.",
-      "assert word_count('The cat and the hat') == {'the':2,'cat':1,'and':1,'hat':1}\nassert word_count('') == {}"]
+      "assert word_count('The cat and the hat') == {'the':2,'cat':1,'and':1,'hat':1}\nassert word_count('') == {}"],
+    /* 3.0.32 Index v1: five more */
+    ["second_largest(xs): the second largest distinct value in xs, or None when there is none.",
+      "assert second_largest([3,1,4,4,2]) == 3\nassert second_largest([5,5]) is None\nassert second_largest([]) is None"],
+    ["flatten(xs): flatten a list that may hold nested lists to any depth, keeping the order.",
+      "assert flatten([1,[2,[3,[4]]],5]) == [1,2,3,4,5]\nassert flatten([]) == []\nassert flatten([[],[[]]]) == []"],
+    ["is_anagram(a, b): True when a and b use the same letters the same number of times, ignoring case and spaces.",
+      "assert is_anagram('Dormitory', 'dirty room')\nassert not is_anagram('abc', 'abd')\nassert is_anagram('', '')"],
+    ["chunk(xs, n): split xs into lists of n items in order; the last one may be shorter.",
+      "assert chunk([1,2,3,4,5], 2) == [[1,2],[3,4],[5]]\nassert chunk([], 3) == []\nassert chunk([1,2], 5) == [[1,2]]"],
+    ["parse_duration(s): the seconds in a string like '1h30m', '45s' or '2m5s' (units h, m, s, each optional).",
+      "assert parse_duration('1h30m') == 5400\nassert parse_duration('45s') == 45\nassert parse_duration('2m5s') == 125"]
   ];
   function codeOf(text) { var m = String(text).match(/```(?:python|py)?\s*\n([\s\S]*?)```/i); return m ? m[1] : String(text); }
   function b64(t) { return btoa(unescape(encodeURIComponent(String(t)))); }
@@ -271,7 +285,10 @@
   /* ---------------------------------------------------------------- JSON, instructions, long context */
   var JSON_CASES = [
     ["Ana is 31 years old.", { name: "Ana", age: 31 }], ["The Galaxy S26 has 12 GB of RAM.", { phone: "Galaxy S26", ram_gb: 12 }],
-    ["Zagreb is in Croatia.", { city: "Zagreb", country: "Croatia" }], ["The build passed: true.", { passed: true }], ["Port 8084 serves the All-known model.", { port: 8084, role: "All-known" }]
+    ["Zagreb is in Croatia.", { city: "Zagreb", country: "Croatia" }], ["The build passed: true.", { passed: true }], ["Port 8084 serves the All-known model.", { port: 8084, role: "All-known" }],
+    ["The model Qwen3.5-2B needs 1.6 GB.", { model: "Qwen3.5-2B", size_gb: 1.6 }], ["Marko ordered 3 coffees.", { name: "Marko", coffees: 3 }],
+    ["Dark mode is off.", { dark_mode: false }], ["The meeting is in room B12 at 14:30.", { room: "B12", time: "14:30" }],
+    ["Run it with 4 threads and 40 GPU layers.", { threads: 4, gpu_layers: 40 }]
   ];
   function checkJson(text, want) {
     var t = String(text).trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "").trim(), o;
@@ -281,7 +298,10 @@
   var FOLLOW_CASES = [
     ["Name three colours. Reply in ALL CAPITAL LETTERS.", "caps"], ["Give exactly 3 bullet points about phones, each line starting with '- '. Nothing else.", "bullets3"],
     ["What is 17 times 3? Reply with the number only.", "n51"], ["Write one sentence that includes the word meridian and ends with an exclamation mark.", "meridian!"],
-    ["Describe the sea in at most 10 words.", "max10"]
+    ["Describe the sea in at most 10 words.", "max10"],
+    ["List four fruits separated by commas, nothing else.", "comma4"], ["Answer in exactly two sentences: why do phones get hot?", "two"],
+    ["Reply with the word yes in lowercase and nothing else.", "yes"], ["Write the numbers from 1 to 5, one per line, nothing else.", "lines5"],
+    ["Say what RAM is without using the letter e.", "noe"]
   ];
   function checkFollow(text, rule) {
     var t = String(text).trim();
@@ -290,6 +310,11 @@
     if (rule === "n51") return /^51\.?$/.test(t);
     if (rule === "meridian!") return /\bmeridian\b/i.test(t) && /!$/.test(t) && t.split(/[.!?](\s|$)/).filter(function (x) { return x && x.trim(); }).length <= 1;
     if (rule === "max10") return t.split(/\s+/).filter(Boolean).length <= 10;
+    if (rule === "comma4") { var f4 = t.replace(/\.$/, "").split(","); return t.indexOf("\n") < 0 && f4.length === 4 && f4.every(function (x) { x = x.trim(); return x && x.split(/\s+/).length <= 3; }); }
+    if (rule === "two") return (t.match(/[^.!?]+[.!?]+/g) || []).length === 2 && /[.!?]$/.test(t);
+    if (rule === "yes") return /^yes\.?$/.test(t);
+    if (rule === "lines5") return t.split("\n").map(function (l) { return l.trim(); }).filter(Boolean).join(",") === "1,2,3,4,5";
+    if (rule === "noe") return !/e/i.test(t) && t.split(/\s+/).filter(Boolean).length >= 3;
     return false;
   }
   function filler(words) {
@@ -334,7 +359,21 @@
     }).sort(function (a, b) { return b.sc - a.sc || a.i - b.i; }).slice(0, n).map(function (x) { return x.t; });
   }
   var RULE_TEXT = { caps: "every letter must be a capital letter", bullets3: "exactly 3 lines, each starting with '- ', and nothing else", n51: "only the number, nothing else",
-    "meridian!": "one sentence, with the word meridian, ending with '!'", max10: "at most 10 words" };
+    "meridian!": "one sentence, with the word meridian, ending with '!'", max10: "at most 10 words",
+    comma4: "four items on one line, separated by commas, nothing else", two: "exactly two sentences", yes: "only the word yes, in lowercase",
+    lines5: "the numbers 1 to 5, one per line, nothing else", noe: "no letter e anywhere in the answer" };
+  /* 3.0.32 Index v1: Math. Alone the model answers with the number; with Meridian it writes a short program that Termux runs */
+  var MATH_CASES = [
+    ["A phone battery holds 5000 mAh and the phone draws 400 mA. How many hours does it last?", 12.5], ["What is 17 * 23 + 9?", 400],
+    ["A model writes 31 tokens per second. How many seconds does it need for 1240 tokens?", 40], ["What is 15% of 2400?", 360],
+    ["Ana has 3 times as many apples as Ivo. Together they have 48. How many apples does Ana have?", 36], ["How many minutes are in 3.5 hours?", 210],
+    ["A 2.7 GB file is copied at 90 MB/s (1 GB = 1000 MB). How many seconds does it take?", 30], ["What is the sum of the whole numbers from 1 to 100?", 5050]
+  ];
+  function lastNum(t) { var m = String(t || "").replace(/,(?=\d{3}\b)/g, "").match(/-?\d+(?:\.\d+)?/g); return m ? Number(m[m.length - 1]) : NaN; }
+  function runPy(prog) {
+    return W.termuxRun("cd $TMPDIR 2>/dev/null || cd ~; printf %s " + "'" + b64(prog) + "'" + " | base64 -d > mlab_math.py && timeout 20 python3 mlab_math.py 2>&1 | tail -n 3", 60)
+      .then(function (o) { return String(o.out || "").replace(/\nexit \d+\s*$/, ""); });
+  }
   function typeOf(v) { return typeof v === "number" ? (Math.round(v) === v ? "integer" : "number") : typeof v === "boolean" ? "boolean" : "string"; }
   function passages(question, sentences, n) {
     var q = words(question);
@@ -383,7 +422,15 @@
         return chat(ask.concat([{ role: "assistant", content: r.text }, { role: "user", content: "That broke the rule (" + RULE_TEXT[c[1]] + "). Answer again, following it exactly." }]), { max_tokens: 200 })
           .then(function (r2) { if (r2.ok && checkFollow(r2.text, c[1])) res.meridian++; });
       }); });
-    else job = each([0.25, 0.5, 0.75], function (c) { n++;
+    else if (cat === "math") {
+      if (typeof W.termuxRun !== "function") return Promise.resolve({ skip: "with Meridian the model's program runs in Termux; connect Termux first" });
+      job = each(MATH_CASES, function (c) { n++;
+        return chat([{ role: "user", content: c[0] + " Reply with the number only." }], { max_tokens: 60 }).then(function (r) { if (r.ok && Math.abs(lastNum(r.text) - c[1]) < 1e-6) res.bare++; })
+          .then(function () { return chat([{ role: "user", content: c[0] + " Write a short Python program that computes the answer and prints only the number. Reply with only the code in one ```python block." }], { max_tokens: 300 }); })
+          .then(function (r) { if (!r.ok) return; return runPy(codeOf(r.text)).then(function (o) { if (Math.abs(lastNum(o) - c[1]) < 1e-6) res.meridian++; }); });
+      });
+    }
+    else job = each([0.1, 0.3, 0.5, 0.7, 0.9], function (c) { n++;
       var f = filler(1800), at = Math.floor(f.length * c); f.splice(at, 0, "The secret code is MERIDIAN-4827.");
       var q = "What is the secret code? Reply with the code only.";
       return chat([{ role: "user", content: f.join(" ") + "\n\n" + q }], { max_tokens: 40 }).then(function (r) { if (r.ok && /MERIDIAN-4827/.test(r.text)) res.bare++; })
@@ -391,15 +438,18 @@
         .then(function (r) { if (r.ok && /MERIDIAN-4827/.test(r.text)) res.meridian++; }); });
     return job.then(function () { return n ? { bare: Math.round(100 * res.bare / n), meridian: Math.round(100 * res.meridian / n), n: n } : { skip: "no cases ran" }; });
   }
-  var ICATS = [["tools", "Tools (40)"], ["code", "Code"], ["json", "JSON"], ["follow", "Instructions"], ["context", "Long context"]];
+  var ICATS = [["tools", "Tools (40)"], ["code", "Code"], ["json", "JSON"], ["follow", "Instructions"], ["context", "Long context"], ["math", "Math"]];
+  var INDEX_V = "v1";   /* 3.0.32 the suite's version: results of different versions are never ranked together */
   function gpu() { try { return typeof W.gpuName === "function" ? W.gpuName() : ""; } catch (e) { return ""; } }
   function indexRun(m) {
     var out = { model: m.name, file: String(m.file || "").split("/").pop(), gpu: gpu(), at: new Date().toISOString().slice(0, 10), cats: {} }, k = 0;
-    var total = TOOL_CASES.length + CODE_CASES.length + JSON_CASES.length + FOLLOW_CASES.length + 3;
+    var total = TOOL_CASES.length + CODE_CASES.length + JSON_CASES.length + FOLLOW_CASES.length + 5 + MATH_CASES.length;
+    meter = { calls: 0, out: 0, ms: 0, tps: [], ttft: [], t0: Date.now(), peak: 0 };
+    var heat = function () { var t = 0; try { var lt = W.MeridianLive && MeridianLive.state().temp; if (lt && lt.length) t = Math.max.apply(null, lt); var pt = W.PhonePage && PhonePage.temps ? PhonePage.temps().cpu : 0; if (pt > t) t = pt; } catch (er) { } if (t > meter.peak) meter.peak = t; };
     return ICATS.reduce(function (p, c) {
       return p.then(function () {
         if (!run.on) return;
-        return indexCat(c[0], function () { run.live = { phase: "Meridian Index · " + c[1], tokens: ++k, n: total, tps: 0, hist: [] }; if (W.MeridianLive) MeridianLive.tokens({ phase: "Index · " + c[1], k: k, n: total }); paintLive(); }).then(function (r) {
+        return indexCat(c[0], function () { heat(); run.live = { phase: "Meridian Index · " + c[1], tokens: ++k, n: total, tps: 0, hist: [] }; if (W.MeridianLive) MeridianLive.tokens({ phase: "Index · " + c[1], k: k, n: total }); paintLive(); }).then(function (r) {
           out.cats[c[0]] = r; if (W.MeridianLive && r && !r.skip) MeridianLive.tokens({ pass: ICATS.filter(function (x) { return out.cats[x[0]] && !out.cats[x[0]].skip; }).map(function (x) { return x[1] + " " + out.cats[x[0]].bare + "→" + out.cats[x[0]].meridian; }).join(" · ") }); });
       });
     }, Promise.resolve()).then(function () {
@@ -409,17 +459,28 @@
       out.bare = Math.round(done.reduce(function (s, c) { return s + out.cats[c[0]].bare; }, 0) / done.length);
       out.meridian = Math.round(done.reduce(function (s, c) { return s + out.cats[c[0]].meridian; }, 0) / done.length);
       out.over = done.length + " of " + ICATS.length;
+      /* 3.0.32 what it cost: llama.cpp's own speeds, time per answer, heat, size; and how the model ran */
+      heat(); var mt = meter; meter = null;
+      var med = function (a) { if (!a.length) return 0; var b = a.slice().sort(function (x, y) { return x - y; }); return b[Math.floor(b.length / 2)]; };
+      var gb = (Number(m.bytes) || 0) / 1e9;
+      out.v = INDEX_V;
+      out.eff = { answers: mt.calls, tokens: mt.out, mins: Math.round((Date.now() - mt.t0) / 6000) / 10, sPerAnswer: mt.calls ? Math.round(mt.ms / mt.calls / 100) / 10 : 0,
+        tps: Math.round(med(mt.tps) * 10) / 10, ttft: Math.round(med(mt.ttft)), peakC: Math.round(mt.peak) || 0, gb: Math.round(gb * 100) / 100, perGB: gb ? Math.round(out.meridian / gb) : 0 };
+      try { var tu = W.meshTuneFor ? W.meshTuneFor(m) : {}; out.set = { side: tu.backend === "cpu" ? "CPU" : tu.backend === "hybrid" ? "CPU+GPU" : "GPU", bin: tu.bin || "auto", threads: String(tu.threads || ""), ngl: String(tu.ngl || ""), ctx: String(tu.ctx || ""), fa: String(tu.fa || ""), ctk: String(tu.ctk || "") }; } catch (er) { out.set = {}; }
       var L = lab(); L.index = L.index || {}; L.index[m.name] = out; save();
       outcome("index", m.name, out.meridian / 100);
       return { ok: true, res: out };
     });
   }
   function report(x) {
-    var L = ["# Meridian Index: " + x.model, "", "Measured " + x.at + " on " + (x.gpu || "this phone") + ", model file " + (x.file || x.model) + ", in Meridian Chat (Model Lab › Index).", "",
+    var L = ["# Meridian Index " + (x.v || "v0") + ": " + x.model, "", "Measured " + x.at + " on " + (x.gpu || "this phone") + ", model file " + (x.file || x.model) + ", in Meridian Chat (Model Lab › Index)."
+      + (x.set && x.set.side ? " Ran on " + x.set.side + (x.set.bin && x.set.bin !== "auto" ? " (" + (x.set.bin === "build" ? "own llama.cpp build" : "Termux llama.cpp package") + ")" : "") + (x.set.threads ? ", " + x.set.threads + " threads" : "") + (x.set.ngl ? ", -ngl " + x.set.ngl : "") + "." : ""), "",
       "**Alone: " + x.bare + " · With Meridian: " + x.meridian + "** (mean of the pass rates of " + x.over + " tests, 0 to 100)", ""];
     ICATS.forEach(function (c) { var r = x.cats[c[0]]; L.push("- " + c[1] + ": " + (r && !r.skip ? r.bare + "% alone, " + r.meridian + "% with Meridian (" + r.n + " cases)" : "not run (" + (r ? r.skip : "stopped") + ")")); });
-    L.push("", "Every answer is checked by code, never by a model: the tool and its exact arguments, the program against its unit tests, the JSON values, the rule, the hidden code.",
-      "With Meridian means: the likeliest 6 of 40 tools, one fix round with the test output, a JSON schema, one retry with the broken rule named, the 3 passages that match the question.");
+    if (x.eff) L.push("", "Cost: " + x.eff.answers + " answers in " + x.eff.mins + " min, " + x.eff.sPerAnswer + " s per answer, writing " + x.eff.tps + " t/s, first token " + (x.eff.ttft / 1000).toFixed(1) + " s (medians, llama.cpp's own timings)"
+      + (x.eff.peakC ? ", hottest " + x.eff.peakC + " °C" : "") + (x.eff.gb ? ", " + x.eff.gb + " GB file, " + x.eff.perGB + " Index points per GB" : "") + ".");
+    L.push("", "Every answer is checked by code, never by a model: the tool and its exact arguments, the program against its unit tests, the JSON values, the rule, the hidden code, the number.",
+      "With Meridian means: the likeliest 6 of 40 tools, one fix round with the test output, a JSON schema, one retry with the broken rule named, the 3 passages that match the question, a program Termux runs for the math.");
     return L.join("\n");
   }
   function indexCard(x) {
@@ -427,7 +488,71 @@
     var bar = function (v, cls) { return '<div class="mlab-bar' + (cls ? " " + cls : "") + '"><i style="width:' + v + '%"></i></div>'; };
     return '<div class="x-card"><div class="mlab-nums"><div><span>Alone</span><b>' + x.bare + '</b><small>' + esc(x.over) + ' tests</small></div><div><span>With Meridian</span><b>' + x.meridian + '</b><small>' + (x.meridian - x.bare >= 0 ? "+" : "") + (x.meridian - x.bare) + ' points</small></div></div>'
       + ICATS.map(function (c) { var r = x.cats[c[0]]; return '<div class="mlab-row" style="margin-top:6px"><span>' + esc(c[1]) + '</span><span>' + (r && !r.skip ? r.bare + "% → " + r.meridian + "%" : "not run") + '</span></div>' + (r && !r.skip ? bar(r.bare) + bar(r.meridian, "mer") : ""); }).join("")
-      + '<p class="x-muted">' + esc(x.model) + " · " + esc(x.gpu || "this phone") + " · " + esc(x.at) + '</p><div class="x-btns"><button type="button" class="x-btn ghost" data-mlab-copy>Copy the report</button></div></div>';
+      + (x.eff ? '<div class="mlab-eff"><div><b>' + x.eff.tps + '</b><span>t/s writing</span></div><div><b>' + (x.eff.ttft / 1000).toFixed(1) + ' s</b><span>first token</span></div><div><b>' + x.eff.sPerAnswer + ' s</b><span>per answer</span></div>'
+        + '<div><b>' + (x.eff.peakC ? x.eff.peakC + "°" : "–") + '</b><span>hottest</span></div><div><b>' + (x.eff.gb || "–") + '</b><span>GB</span></div><div><b>' + (x.eff.perGB || "–") + '</b><span>points / GB</span></div></div>' : "")
+      + '<p class="x-muted">' + esc(x.model) + " · " + esc(x.gpu || "this phone") + " · " + esc(x.at) + " · suite " + esc(x.v || "v0") + (x.set && x.set.side ? " · " + esc(x.set.side) + (x.set.bin && x.set.bin !== "auto" ? " · " + (x.set.bin === "build" ? "your build" : "Termux package") : "") : "") + '</p>'
+      + '<div class="x-btns"><button type="button" class="x-btn ghost" data-mlab-copy>Copy the report</button><button type="button" class="x-btn ghost" data-mlab-save="json">Save JSON</button><button type="button" class="x-btn ghost" data-mlab-save="md">Save Markdown</button><button type="button" class="x-btn ghost" data-mlab-save="png">Save picture</button></div></div>';
+  }
+  /* 3.0.32 every model indexed on this phone with the same suite: a leaderboard and Index against size or speed */
+  function boardList() { var ix = lab().index || {}; return Object.keys(ix).map(function (k) { return ix[k]; }).filter(function (x) { return (x.v || "v0") === INDEX_V; }).sort(function (a, b) { return b.meridian - a.meridian || b.bare - a.bare; }); }
+  function board(cur) {
+    var L = boardList(); if (!L.length) return "";
+    var axis = lab().axis === "speed" ? "speed" : "size";
+    var h = '<div class="x-card"><div class="x-cardh"><b>Leaderboard</b><span>suite ' + INDEX_V + ' · ' + L.length + (L.length === 1 ? " model" : " models") + '</span></div>'
+      + L.map(function (x, i) {
+        return '<div class="mlab-lb' + (x.model === cur ? " me" : "") + '"><span class="n">' + (i + 1) + '</span><div><b>' + esc(x.model) + '</b><small>' + (x.set && x.set.side ? esc(x.set.side) + " · " : "") + (x.eff ? x.eff.tps + " t/s · " + x.eff.gb + " GB" : esc(x.at)) + '</small>'
+          + '<div class="mlab-lbb"><i class="a" style="width:' + x.bare + '%"></i><i class="m" style="width:' + Math.max(0, x.meridian - x.bare) + '%"></i></div></div><span class="v"><b>' + x.meridian + '</b><small>' + x.bare + ' alone</small></span></div>';
+      }).join("")
+      + '<div class="mlab-chips" style="margin-top:8px"><button type="button" class="x-chip' + (axis === "size" ? " p" : "") + '" data-mlab-axis="size">Index vs size</button><button type="button" class="x-chip' + (axis === "speed" ? " p" : "") + '" data-mlab-axis="speed">Index vs speed</button></div>'
+      + scatter(L, axis, cur) + '<p class="pg-note">Numbers are places on the leaderboard. Orange: with Meridian; grey: the model alone. Up and to the ' + (axis === "size" ? "left is more Index from a smaller file" : "right is more Index at a higher speed") + '.</p></div>';
+    return h;
+  }
+  function scatter(L, axis, cur) {
+    var pts = L.filter(function (x) { return x.eff && (axis === "size" ? x.eff.gb : x.eff.tps); }); if (!pts.length) return '<p class="pg-note">The chart needs results from this version (size and speed are measured with them).</p>';
+    var W0 = 320, H0 = 180, P = 30, xv = function (x) { return axis === "size" ? x.eff.gb : x.eff.tps; }, mx = Math.max.apply(null, pts.map(xv)) * 1.15 || 1;
+    var X0 = function (v) { return P + (W0 - P - 10) * v / mx; }, Y0 = function (v) { return H0 - 22 - (H0 - 34) * v / 100; };
+    var g = '<svg class="mlab-sc" viewBox="0 0 ' + W0 + ' ' + H0 + '">';
+    [0, 25, 50, 75, 100].forEach(function (v) { g += '<line x1="' + P + '" x2="' + (W0 - 6) + '" y1="' + Y0(v) + '" y2="' + Y0(v) + '" class="gr"/><text x="' + (P - 4) + '" y="' + (Y0(v) + 3) + '" class="ax" text-anchor="end">' + v + '</text>'; });
+    g += '<text x="' + (W0 / 2) + '" y="' + (H0 - 4) + '" class="ax" text-anchor="middle">' + (axis === "size" ? "file size, GB" : "writing speed, t/s") + '</text>';
+    /* each dot carries its place on the leaderboard (labels would overlap on a phone) */
+    pts.forEach(function (x) {
+      var cx = X0(xv(x)), rk = L.indexOf(x) + 1, cy = Y0(x.meridian), me = x.model === cur;
+      g += '<line x1="' + cx + '" x2="' + cx + '" y1="' + Y0(x.bare) + '" y2="' + cy + '" class="ln"/><circle cx="' + cx + '" cy="' + Y0(x.bare) + '" r="3.5" class="b"/>'
+        + '<circle cx="' + cx + '" cy="' + cy + '" r="8" class="m' + (me ? " me" : "") + '"/><text x="' + cx + '" y="' + (cy + 3.5) + '" class="rk" text-anchor="middle">' + rk + '</text>';
+    });
+    return g + '</svg>';
+  }
+  /* exports: files in Download/Meridian Index (Termux's own folder when it cannot write there) */
+  function saveFile(name, b64data) {
+    if (typeof W.termuxRun !== "function") return Promise.resolve("");
+    return W.termuxRun('D="/sdcard/Download/Meridian Index"; mkdir -p "$D" 2>/dev/null && [ -w "$D" ] || { D=$HOME/meridian-index; mkdir -p "$D"; }\nprintf %s ' + "'" + b64data + "'" + ' | base64 -d > "$D/' + name + '" && echo "SAVED|$D/' + name + '"', 60)
+      .then(function (r) { var m2 = String(r.out || "").match(/SAVED\|(.*)/); return m2 ? m2[1].trim() : ""; });
+  }
+  function slug(x) { return String(x.model).replace(/[^\w.-]+/g, "_") + "-index-" + (x.v || "v0") + "-" + x.at; }
+  function picture(x) {
+    var c = D.createElement("canvas"), w = 1080, rows = ICATS.length, L = boardList().slice(0, 6), h = 560 + rows * 70 + (L.length ? 80 + L.length * 64 : 0);
+    c.width = w; c.height = h; var g = c.getContext("2d"); if (!g) return "";
+    var O = "#ff8a2a", F = "system-ui, sans-serif";
+    g.fillStyle = "#0d0d0f"; g.fillRect(0, 0, w, h);
+    g.fillStyle = O; g.font = "700 30px " + F; g.fillText("MERIDIAN INDEX " + (x.v || "v0").toUpperCase(), 60, 80);
+    g.fillStyle = "#eee"; g.font = "700 46px " + F; g.fillText(String(x.model).slice(0, 34), 60, 140);
+    g.fillStyle = "#999"; g.font = "26px " + F; g.fillText([x.gpu || "this phone", x.at, x.set && x.set.side].filter(Boolean).join(" · "), 60, 182);
+    var big = function (lab2, v, xx, col) { g.fillStyle = "#151518"; g.fillRect(xx, 220, 440, 170); g.fillStyle = "#999"; g.font = "26px " + F; g.fillText(lab2, xx + 28, 262); g.fillStyle = col; g.font = "700 96px " + F; g.fillText(String(v), xx + 28, 362); };
+    big("Alone", x.bare, 60, "#eee"); big("With Meridian", x.meridian, 580, O);
+    var y = 450;
+    ICATS.forEach(function (cc) {
+      var r = x.cats[cc[0]]; g.fillStyle = "#ccc"; g.font = "26px " + F; g.fillText(cc[1], 60, y + 22);
+      g.fillStyle = "#26262a"; g.fillRect(340, y, 680, 30);
+      if (r && !r.skip) { g.fillStyle = "#555"; g.fillRect(340, y, 680 * r.bare / 100, 30); g.fillStyle = O; g.fillRect(340 + 680 * r.bare / 100, y, Math.max(0, 680 * (r.meridian - r.bare) / 100), 30); g.fillStyle = "#fff"; g.font = "600 22px " + F; g.fillText(r.bare + " → " + r.meridian, 352, y + 23); }
+      y += 70;
+    });
+    if (x.eff) { g.fillStyle = "#aaa"; g.font = "24px " + F; g.fillText(x.eff.tps + " t/s · first token " + (x.eff.ttft / 1000).toFixed(1) + " s · " + x.eff.sPerAnswer + " s per answer · " + (x.eff.peakC ? x.eff.peakC + " °C · " : "") + x.eff.gb + " GB", 60, y + 20); y += 60; }
+    if (L.length) {
+      g.fillStyle = O; g.font = "700 26px " + F; g.fillText("ON THIS PHONE", 60, y + 30); y += 60;
+      L.forEach(function (o, i) { g.fillStyle = o.model === x.model ? O : "#ddd"; g.font = "600 24px " + F; g.fillText((i + 1) + ". " + String(o.model).slice(0, 30), 60, y + 22); g.fillStyle = "#26262a"; g.fillRect(600, y, 360, 26); g.fillStyle = "#555"; g.fillRect(600, y, 360 * o.bare / 100, 26); g.fillStyle = O; g.fillRect(600 + 360 * o.bare / 100, y, Math.max(0, 360 * (o.meridian - o.bare) / 100), 26); g.fillStyle = "#eee"; g.fillText(String(o.meridian), 975, y + 22); y += 64; });
+    }
+    g.fillStyle = "#666"; g.font = "22px " + F; g.fillText("Every answer checked by code · Meridian Chat · Model Lab", 60, h - 30);
+    try { return c.toDataURL("image/png").split(",")[1] || ""; } catch (e) { return ""; }
   }
 
   /* ---------------------------------------------------------------- running */
@@ -527,7 +652,7 @@
       var ix = m && (L.index || {})[m.name];
       h += '<div class="x-btns">' + (run.on ? '<button type="button" class="x-btn ghost" data-mlab-stop>Stop</button>' : '<button type="button" class="x-btn" data-mlab-run="index"' + (m ? "" : " disabled") + ">Run the Meridian Index</button>") + "</div>"
         + '<p class="x-muted">The same five tests twice: the model alone, then with Meridian around it (the tools that fit, a fix round, a JSON schema, the rule checked, search instead of the whole text). Every answer is checked by code. About twice as long as the tests.</p>'
-        + indexCard(ix);
+        + indexCard(ix) + board(m && m.name);
     } else {
       var bests = CATS.map(function (c) { var b = best(c[0]); return b ? '<span class="x-chip p">' + esc(c[1]) + ": " + esc(b.k) + "</span>" : ""; }).join("");
       h += (bests ? '<p class="x-sec2">Best on this phone</p><div class="mlab-chips">' + bests + "</div>" : "")
@@ -546,6 +671,13 @@
       try { if (W.MeridianPhone && MeridianPhone.copy) MeridianPhone.copy(t); else navigator.clipboard.writeText(t); } catch (e) { try { navigator.clipboard.writeText(t); } catch (er) { } }
       try { if (W.toast) W.toast("Report copied"); } catch (e) { }
     }; });
+    Array.prototype.forEach.call(root.querySelectorAll("[data-mlab-axis]"), function (b) { b.onclick = function () { lab().axis = b.getAttribute("data-mlab-axis"); save(); repaint(); }; });
+    Array.prototype.forEach.call(root.querySelectorAll("[data-mlab-save]"), function (b) { b.onclick = function () {
+      var m = pick(), x = m && (lab().index || {})[m.name]; if (!x) return; var k = b.getAttribute("data-mlab-save");
+      var data = k === "json" ? b64(JSON.stringify(x, null, 2)) : k === "md" ? b64(report(x)) : picture(x);
+      if (!data) { try { if (W.toast) W.toast("This screen cannot draw the picture"); } catch (e) { } return; }
+      saveFile(slug(x) + "." + (k === "md" ? "md" : k), data).then(function (path) { try { if (W.toast) W.toast(path ? "Saved: " + path : "Termux did not save it"); } catch (e) { } });
+    }; });
     var sel = D.getElementById("mlab-model"); if (sel) sel.onchange = function () { lab().pick = sel.value; save(); repaint(); };
     if (lab().tab === "store" && typeof W.wireHf === "function") W.wireHf();
   }
@@ -557,6 +689,11 @@
       + ".mlab-row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.mlab-big{font-size:26px;font-weight:700}.mlab-big small{font-size:12px;font-weight:400;opacity:.7}"
       + ".mlab-bar,.mlab-split{height:8px;border-radius:6px;background:rgba(127,127,127,.2);overflow:hidden}.mlab-bar i,.mlab-split i{display:block;height:100%;background:var(--x-acc,#6cf);transition:width .25s}"
       + ".mlab-spark{width:46%;height:30px}.mlab-spark polyline{fill:none;stroke:var(--x-acc,#6cf);stroke-width:1.6;vector-effect:non-scaling-stroke}"
+      + ".mlab-eff{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0 4px}.mlab-eff>div{background:rgba(127,127,127,.1);border-radius:10px;padding:6px 8px;display:grid}.mlab-eff b{font-size:16px}.mlab-eff span{font-size:10.5px;opacity:.65}"
+      + ".mlab-lb{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(127,127,127,.12)}.mlab-lb .n{opacity:.6;text-align:center}.mlab-lb>div{display:grid;min-width:0}.mlab-lb small{font-size:11px;opacity:.65}"
+      + ".mlab-lb.me b{color:#ff8a2a}.mlab-lbb{display:flex;height:7px;border-radius:4px;background:rgba(127,127,127,.18);overflow:hidden;margin-top:3px}.mlab-lbb i{display:block;height:100%}.mlab-lbb .a{background:#777}.mlab-lbb .m{background:#ff8a2a}"
+      + ".mlab-lb .v{display:grid;text-align:right}.mlab-lb .v b{font-size:20px}"
+      + ".mlab-sc{width:100%;height:auto;margin-top:6px;stroke:none}.mlab-sc .gr{stroke:rgba(127,127,127,.2);stroke-width:1}.mlab-sc .ax{fill:#999;font-size:9px}.mlab-sc .ln{stroke:#ff8a2a66;stroke-width:2}.mlab-sc .b{fill:#888}.mlab-sc .m{fill:#ff8a2a}.mlab-sc .rk{fill:#111;font:700 9.5px system-ui}.mlab-sc .m.me{stroke:#fff;stroke-width:1.5}"
       + ".mlab-t{font-size:12px;padding:2px 8px;border-radius:10px;background:rgba(127,127,127,.15)}.mlab-t.hot{background:rgba(255,80,60,.3)}"
       + ".mlab-nums{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mlab-nums div{display:grid}.mlab-nums b{font-size:22px}.mlab-nums span,.mlab-nums small{font-size:12px;opacity:.75}"
       + ".mlab-chips{display:flex;flex-wrap:wrap;gap:6px}.mlab-table{overflow-x:auto;margin:8px 0}.mlab-table table{border-collapse:collapse;font-size:12px;min-width:560px}"
@@ -569,5 +706,6 @@
      (meridian-tools.js) only to a model that picked the right tool with exact arguments here */
   function toolScore(name) { var r = name && lab().results[name]; return r && r.tools && typeof r.tools.s10 === "number" ? r.tools : null; }
   W.ModelLab = { body: body, wire: wire, badge: badge, scoreTool: scoreTool, toolCall: toolCall, checkFollow: checkFollow, checkJson: checkJson, sse: sse, toolScore: toolScore,
-    cases: { tools: TOOL_CASES, core: CORE_TOOLS, extra: EXTRA_TOOLS }, shortlist: shortlist, passages: passages, report: report, indexCat: indexCat };
+    cases: { tools: TOOL_CASES, core: CORE_TOOLS, extra: EXTRA_TOOLS, math: MATH_CASES, code: CODE_CASES, json: JSON_CASES, follow: FOLLOW_CASES }, shortlist: shortlist, passages: passages, report: report, indexCat: indexCat,
+    board: board, picture: picture, lastNum: lastNum, version: INDEX_V };
 })();
