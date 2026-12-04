@@ -37,7 +37,7 @@
     ] },
     { id: "cpu", t: "CPU", items: [
       { k: "native", type: "bool", t: "Native (this phone's CPU)", f: "GGML_NATIVE", def: true, d: "Uses every instruction this CPU has; the binary may not run on another phone." },
-      { k: "arch", type: "sel", t: "ARM architecture", f: "GGML_CPU_ARM_ARCH", def: "", o: [["", "Automatic"], ["armv8.2-a+dotprod+fp16", "v8.2 + dotprod + fp16"], ["armv8.6-a+dotprod+i8mm", "v8.6 + dotprod + i8mm"], ["armv9-a+sve2+i8mm", "v9 + SVE2 + i8mm"], ["armv9.2-a+sve2+i8mm+sme2", "v9.2 + SVE2 + i8mm + SME2"]], d: "Set it to build for a CPU without Native; not with All variants." },
+      { k: "arch", type: "sel", t: "ARM architecture", f: "GGML_CPU_ARM_ARCH", def: "", o: [["", "Automatic"], ["armv8.6-a+fp16", "v8.6 + fp16 (best CPU build measured on the S26)"], ["armv8.2-a+dotprod+fp16", "v8.2 + dotprod + fp16"], ["armv8.6-a+dotprod+i8mm", "v8.6 + dotprod + i8mm"], ["armv9-a+sve2+i8mm", "v9 + SVE2 + i8mm"], ["armv9.2-a+sve2+i8mm+sme2", "v9.2 + SVE2 + i8mm + SME2"]], d: "Set it to build for a CPU without Native; not with All variants." },
       { k: "kleidi", type: "bool", t: "KleidiAI kernels", f: "GGML_CPU_KLEIDIAI", def: false, d: "Arm's matrix kernels (dotprod, i8mm, SME2) for Q4_0 and Q8_0 models." },
       { k: "repack", type: "bool", t: "Repack weights at load", f: "GGML_CPU_REPACK", def: true, d: "Q4_0 rearranged for the CPU's best kernel." },
       { k: "openmp", type: "bool", t: "OpenMP threads", f: "GGML_OPENMP", def: true, d: "Without it ggml uses its own thread pool." },
@@ -194,6 +194,10 @@
   /* ---------------------------------------------------------------- presets */
   var RUN_KEYS = ["backend", "threads", "ngl", "ctx", "b", "ub", "fa", "ctk", "n", "think", "extra", "cores", "sme"].concat(typeof ADV_KEYS !== "undefined" ? ADV_KEYS : []);
   var BUILTIN = [
+    /* 3.0.32 the owner's own set, measured on his Galaxy S26 (github.com/kukirin-ui/s26-llamacpp-tuning, RESULTS.md and
+       scripts/llama-max.sh). GPU layers, threads and cores are not in it: those stay his. */
+    { name: "Alen S26 (measured)", builtin: true, run: { fa: "off", ctk: "f16" }, build: { arch: "armv8.6-a+fp16", native: false, kleidi: false, vulkan: true, btype: "Release", shared: false },
+      note: "Flash attention off and KV f16: at 4K of chat the Xclipse GPU reads the prompt about 10× faster that way. The build is armv8.6-a+fp16 with Vulkan, no SVE2 (−31…41 % prompt on the CPU), no KleidiAI (no gain on Q8_0): on the CPU it read the prompt 2.9× faster than Termux's package; on the GPU Termux's package was faster, so keep the build for CPU chats. GPU layers, threads and cores stay yours." },
     { name: "GPU, all in (Vulkan)", builtin: true, run: { backend: "gpu", ngl: 99, fa: "on", ctk: "q8_0", ub: "512", prio: "2", poll: "50", mlock: "on" }, build: { vulkan: true, opencl: false } },
     { name: "CPU, KleidiAI + SME2", builtin: true, run: { backend: "cpu", sme: "", fa: "on", ctk: "q8_0", prio: "2" }, build: { kleidi: true, native: true, vulkan: false } },
     { name: "Adreno OpenCL", builtin: true, run: { backend: "gpu", ngl: 99, dev: "GPUOpenCL" }, build: { opencl: true, adreno: true, vulkan: false }, env: { OCL_VENDOR: "1" } },
@@ -283,7 +287,7 @@
     var list = BUILTIN.concat(saved());
     var row = function (p, i) {
       var parts = ["run", "build", "env", "guard", "focus"].filter(function (k) { return p[k] || (k === "env" && p.driver); }).map(function (k) { return { run: "model", build: "build", env: "drivers", guard: "Heat Guard", focus: "Focus" }[k]; });
-      return '<div class="tp-pr"><span><b>' + e(p.name) + '</b><small>' + (p.builtin ? "Meridian · " : new Date(p.at).toLocaleDateString() + " · ") + e(parts.join(", ")) + '</small></span>'
+      return '<div class="tp-pr"><span><b>' + e(p.name) + '</b><small>' + (p.builtin ? "Meridian · " : new Date(p.at).toLocaleDateString() + " · ") + e(parts.join(", ")) + '</small>' + (p.note ? '<small style="display:block;opacity:.8;margin-top:3px">' + e(p.note) + '</small>' : '') + '</span>'
         + '<button type="button" class="x-btn ghost" data-tpload="' + i + '">Load</button>' + (p.builtin ? '' : '<button type="button" class="pg-x" data-tpdel="' + (i - BUILTIN.length) + '" aria-label="Delete ' + e(p.name) + '">×</button>') + '</div>';
     };
     var h = '<div class="pg-c"><div class="pg-ch"><span class="pg-tt"><b>Save the setup you have now</b><small>' + (m ? "Model settings come from " + e(m.name) : "No model in focus: the model part is left out") + '</small></span></div>'

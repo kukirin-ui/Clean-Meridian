@@ -53,7 +53,7 @@
       else if (/^BENCH yes/.test(l)) d.bench = true;
       else if (f[0] === "BUILD") d.build = Number(f[1]) || 0;
       else if (f[0] === "DEV") d.devs.push(f.slice(1).join("|").trim());
-      else if (f[0] === "GPU") d.gpu = f.slice(1).join("|").trim();
+      else if (f[0] === "GPU") { d.gpu = f.slice(1).join("|").trim(); try { if (d.gpu) localStorage.setItem("m-gpu", d.gpu); } catch (er) { } }   /* 3.0.32 Chat's S26 set reads it (chat.js gpuName) */
       else if (f[0] === "TEMP") { var t = Number(f[1]) || 0; d.tempC = t > 1000 ? t / 1000 : t; }
     });
     d.cpus.sort(function (a, b) { return a.id - b.id; });

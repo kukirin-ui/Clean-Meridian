@@ -2436,11 +2436,33 @@ function xferRow(m, i) {
     + '<div class="x-btns"><button type="button" class="x-btn" id="xmxgo">' + esc(mv ? "Move here" : "Copy here") + '</button><button type="button" class="x-btn ghost" id="xmxno">' + esc("Cancel") + '</button></div></div>';
 }
 function meshPath(f) { f = String(f || "").trim().replace(/^~(?=\/|$)/, TERMUX_HOME); return f.charAt(0) === "/" ? f : String(X.mesh.dir || "").replace(/\/+$/, "") + "/" + f; }
+/* 3.0.32 the owner's measured S26 set (github.com/kukirin-ui/s26-llamacpp-tuning, RESULTS.md sections 5, 6, 7 and 10): on
+   an Xclipse GPU (Samsung's Vulkan driver) flash attention cuts prompt reading about ten times once the chat holds 4K
+   tokens (SmolLM2-360M and Qwen2.5-0.5B: ~80 vs ~800 tok/s), whatever the ubatch, threads, llama.cpp version or KV place;
+   with it off generation is about 24 % lower at 4K and the same with an empty chat. So on Xclipse, with the GPU in use, a
+   model that has no flash attention setting of its own starts with it off, and its KV cache stays f16 (a quantized V cache
+   needs flash attention; a quantized K alone was 3 to 6 times slower there). GPU layers, threads and cores are the
+   owner's own and are never set from here. Any phone's GPU name: the speed test's vulkaninfo, else the WebView's WebGL. */
+let GPU_NAME = null;
+function gpuName() {
+  if (GPU_NAME) return GPU_NAME;
+  try { GPU_NAME = localStorage.getItem("m-gpu") || ""; } catch (e) { GPU_NAME = ""; }
+  if (!GPU_NAME) {
+    try {
+      const c = document.createElement("canvas"), g = c.getContext("webgl");
+      if (g) { const x = g.getExtension("WEBGL_debug_renderer_info"); GPU_NAME = String((x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER)) || ""); const l = g.getExtension("WEBGL_lose_context"); if (l) l.loseContext(); }
+    } catch (e) { }
+    try { if (GPU_NAME) localStorage.setItem("m-gpu", GPU_NAME); } catch (e) { }
+  }
+  return GPU_NAME || "";
+}
+function xclipse() { return /xclipse/i.test(gpuName()); }
 function meshTuneFor(m) {
   const d = meshTune(), t = (m && m.tune) || {};
   const v = function (k, def) { return t[k] === undefined || t[k] === "" ? def : t[k]; };
-  return { backend: v("backend", "gpu"), threads: Number(v("threads", d.threads)) || 2, ngl: Number(v("ngl", d.ngl)), ctx: Number(v("ctx", d.ctx)) || 8192,
-    b: v("b", ""), ub: v("ub", ""), fa: v("fa", "auto"), ctk: v("ctk", "f16"), n: v("n", d.n), think: v("think", d.think) === true || v("think", d.think) === "true", extra: v("extra", ""), sme: smeMode(v("sme", "")), adv: ADV_KEYS.reduce(function (o, k) { o[k] = String(v(k, "")); return o; }, {}), cores: (String(v("cores", "")).replace(/\s+/g, "").match(/^\d+(-\d+)?(,\d+(-\d+)?)*/) || [""])[0] };
+  const be = v("backend", "gpu"), s26 = be !== "cpu" && xclipse();
+  return { backend: be, threads: Number(v("threads", d.threads)) || 2, ngl: Number(v("ngl", d.ngl)), ctx: Number(v("ctx", d.ctx)) || 8192,
+    b: v("b", ""), ub: v("ub", ""), fa: v("fa", s26 ? "off" : "auto"), ctk: v("ctk", "f16"), s26: s26 && (t.fa === undefined || t.fa === ""), n: v("n", d.n), think: v("think", d.think) === true || v("think", d.think) === "true", extra: v("extra", ""), sme: smeMode(v("sme", "")), adv: ADV_KEYS.reduce(function (o, k) { o[k] = String(v(k, "")); return o; }, {}), cores: (String(v("cores", "")).replace(/\s+/g, "").match(/^\d+(-\d+)?(,\d+(-\d+)?)*/) || [""])[0] };
 }
 /* GPU layers for the chosen backend. CPU+GPU: the number typed; if none (or 99), half of the model's layers. */
 function meshNgl(m, tu) {
@@ -3611,7 +3633,7 @@ const HELP = {
   b: { en: ["Batch (-b)", '<p>Tokens read per step when the prompt is processed. Empty = llama default (2048). Smaller, e.g. <code>512</code>, saves RAM.</p>'] },
   ub: { en: ["Micro batch (-ub)", '<p>Physical batch size, must be ≤ Batch. Empty = default (512). Try <code>256</code> or <code>128</code> if the GPU runs out of memory.</p>'] },
   n: { en: ["Max reply (-n)", '<p>Longest answer in tokens. Empty = no limit. E.g. <code>512</code> keeps replies short.</p>'] },
-  fa: { en: ["Flash attention (-fa)", '<p>Faster attention, less memory. <b>Auto</b> lets llama decide. Needed for q8_0/q4_0 KV cache. Turn <b>Off</b> if the model fails to load on the GPU.</p>'] },
+  fa: { en: ["Flash attention (-fa)", '<p>Faster attention, less memory. <b>Auto</b> lets llama decide. Needed for q8_0/q4_0 KV cache. Turn <b>Off</b> if the model fails to load on the GPU.</p><p>On an Xclipse GPU (Galaxy S26 and its family) it starts <b>Off</b> unless you choose: measured on the S26, with 4K tokens in the chat it read the prompt about ten times slower with it on, for about a quarter more generation speed.</p>'] },
   ctk: { en: ["KV cache (-ctk/-ctv)", '<p>How the context memory is stored. <b>f16</b> is default. <b>q8_0</b> halves it, <b>q4_0</b> quarters it, with a small quality loss. Q8/Q4 usually need flash attention on.</p>'] },
   extra: { en: ["Extra flags", '<p>Any other llama-server flags, typed as in Termux, e.g. <code>--temp 0.6 --top-k 20</code>.</p><p>For core pinning use the <b>CPU cores</b> field, not here.</p>'] }
 };
