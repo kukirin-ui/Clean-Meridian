@@ -2442,7 +2442,7 @@ function xferRow(m, i) {
 function meshPath(f) { f = String(f || "").trim().replace(/^~(?=\/|$)/, TERMUX_HOME); return f.charAt(0) === "/" ? f : String(X.mesh.dir || "").replace(/\/+$/, "") + "/" + f; }
 /* 3.0.32 the owner's measured S26 set (github.com/kukirin-ui/s26-llamacpp-tuning, RESULTS.md sections 5, 6, 7 and 10): on
    an Xclipse GPU (Samsung's Vulkan driver) flash attention cuts prompt reading about ten times once the chat holds 4K
-   tokens (SmolLM2-360M and Qwen2.5-0.5B: ~80 vs ~800 tok/s), whatever the ubatch, threads, llama.cpp version or KV place;
+   tokens (two small models measured: ~80 vs ~800 tok/s), whatever the ubatch, threads, llama.cpp version or KV place;
    with it off generation is about 24 % lower at 4K and the same with an empty chat. So on Xclipse, with the GPU in use, a
    model that has no flash attention setting of its own starts with it off, and its KV cache stays f16 (a quantized V cache
    needs flash attention; a quantized K alone was 3 to 6 times slower there). GPU layers, threads and cores are the

@@ -529,7 +529,7 @@ details.pg-grp details.pg-grp{background:rgba(255,255,255,.02)}
 .x-glance{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}.x-glance>div{display:grid;padding:7px 9px;border-radius:11px;background:rgba(255,255,255,.04);border:1px solid var(--x-line)}
 .x-glance span{font-size:10.5px;color:var(--x-mut)}.x-glance b{font-size:13px;font-weight:600;overflow-wrap:anywhere}
 /* 3.0.32 drawer: groups fold, each shows a line of state */
-.x-fold{display:flex;align-items:center;gap:8px;width:calc(100% - 12px);border:0;background:none;padding:6px 0 4px;cursor:pointer;font:inherit;font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--x-mut);text-align:left}
+.x-fold{display:flex;align-items:center;gap:8px;width:calc(100% - 12px);min-height:42px!important;box-sizing:border-box;border:0;background:none;padding:4px 0 2px;margin:6px 6px 0;cursor:pointer;font:inherit;font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--x-mut);text-align:left}
 .x-fold small{flex:1;min-width:0;display:flex;align-items:center;gap:5px;justify-content:flex-end;letter-spacing:0;text-transform:none;font-size:11px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;opacity:.85}
 .x-fold>i{width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin:0 4px 3px 2px;transition:transform .15s;flex:none}
 .x-fold.shut>i{transform:rotate(-45deg);margin-bottom:0}.x-fold small .x-st{flex:none}

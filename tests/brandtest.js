@@ -59,8 +59,9 @@ const ABOUT = {
     await p.goto("file://" + path.join(A, "hub/index.html"), { waitUntil: "commit" }); await p.waitForTimeout(350);
     const at = await p.evaluate(() => { const r = document.getElementById("reveal"), f = r && r.querySelector(".film"); return r && { src: f.getAttribute("src"), poster: f.getAttribute("poster"), sound: !!document.getElementById("rvSound"), skip: !!document.getElementById("rvSkip") }; });
     ok(at && at.sound && at.skip && (still ? /poster/.test(at.poster) : /intro\/meridian-intro\.mp4$/.test(at.src)), "Core: the intro is the film" + (still ? " (Motion Off: its first picture)" : "") + ", with a sound button and Skip", JSON.stringify(at));
-    await p.waitForTimeout(still ? 1800 : 3500);
-    ok(await p.evaluate(() => !document.getElementById("reveal")), "Core: under automation the intro leaves by itself");
+    /* 3.0.32 waited for, not slept: the intro ends 2.3 s after the page is ready, and a loaded test machine makes the page slower */
+    const gone = await p.waitForFunction(() => !document.getElementById("reveal"), null, { timeout: still ? 6000 : 9000 }).then(() => true, () => false);
+    ok(gone, "Core: under automation the intro leaves by itself");
     ok(!errs.filter(e => !/WebGL|webgl|GPU/.test(e)).length, "Core: no console errors", errs.slice(0, 3).join(" | "));
     await ctx.close();
   }
