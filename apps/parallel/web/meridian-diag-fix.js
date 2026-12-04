@@ -767,12 +767,16 @@
       '[ -f "$S" ] || { echo NOWAKE; exit 0; }\n' +
       'F=$(sed -n "s/^F=\'\\(.*\\)\'$/\\1/p" "$S" | head -n 1); NEED=0\n' +
       '[ -n "$F" ] && [ -f "$F" ] && NEED=$(( $(stat -c %s "$F") / 1048576 * 12 / 10 + 400 ))\n' +
-      'free_mb() { awk \'/MemAvailable/ {print int($2 / 1024)}\' /proc/meminfo; }\n' +
-      'FREE=$(free_mb)\n' +
+      /* 3.0.32 the model needs real RAM; what the background apps hold can move to RAM Plus (swap) when the model loads,
+         so their idle memory (Inactive(anon), at most what RAM Plus has free) counts as room; the model itself is never
+         counted on RAM Plus. RAMPLUS says it started that way, NOMEM gives all three numbers. */
+      'free_mb() { awk \'/^MemAvailable:/ {print int($2 / 1024)}\' /proc/meminfo; }\n' +
+      'move_mb() { awk \'/^SwapFree:/ {s=$2} /^Inactive\\(anon\\):/ {i=$2} END {print int((s<i?s:i) / 1024)}\' /proc/meminfo; }\n' +
+      'FREE=$(free_mb); MOVE=$(move_mb); [ -n "$MOVE" ] || MOVE=0\n' +
       'if [ -n "$FREE" ] && [ "$FREE" -lt "$NEED" ]; then\n' +
       '  for P in ' + (stop.join(" ") || "none") + '; do [ "$P" = none ] && continue; for p in $(pgrep -x llama-server); do tr "\\0" " " < /proc/$p/cmdline | grep -q -- "--port $P " && { kill $p; echo "STOPPED $P"; }; done; done\n' +
-      '  sleep 3; FREE=$(free_mb)\n' +
-      '  [ "$FREE" -lt "$NEED" ] && { echo "NOMEM $NEED $FREE"; exit 0; }\n' +
+      '  sleep 3; FREE=$(free_mb); MOVE=$(move_mb); [ -n "$MOVE" ] || MOVE=0\n' +
+      '  if [ "$FREE" -lt "$NEED" ]; then [ $((FREE + MOVE)) -ge "$NEED" ] && echo "RAMPLUS $NEED $FREE $MOVE" || { echo "NOMEM $NEED $FREE $MOVE"; exit 0; }; fi\n' +
       'fi\n' +
       'sh "$S"';
   }
@@ -787,9 +791,9 @@
     var SB = W.MeridianSandbox;
     if (!SB || typeof SB.job !== "function") return Promise.resolve({ ok: false, why: "the Sandbox runner is not on this page" });
     var pr = SB.job(lineScript(role), LINE_MS).then(function (r) {
-      var out = String(r.out || ""), nm = /NOMEM (\d+) (\d+)/.exec(out);
+      var out = String(r.out || ""), nm = /NOMEM (\d+) (\d+)(?: (\d+))?/.exec(out);
       if (/READY/.test(out)) return { ok: true, loaded: !/\bUP\b/.test(out), stopped: (out.match(/STOPPED \d+/g) || []).length };
-      var why = nm ? "not enough free memory for " + (eng.name || "its model") + " (about " + nm[1] + " MB needed, " + nm[2] + " MB free)"
+      var why = nm ? "not enough memory for " + (eng.name || "its model") + " (about " + nm[1] + " MB of real RAM needed, " + nm[2] + " MB free" + (nm[3] != null ? ", and the background apps could move only " + nm[3] + " MB to RAM Plus" : "") + ")"
         : /NOWAKE/.test(out) ? "Chat has not started line " + ROLE_N[role] + " yet on this version (open Chat › Tweaks › Pipeline › Load all now once)"
         : /MISSING/.test(out) ? "the model file of line " + ROLE_N[role] + " is not on the phone" : "line " + ROLE_N[role] + " did not start: " + out.split("\n").filter(Boolean).slice(-2).join(" ").slice(0, 160);
       return { ok: false, why: why };

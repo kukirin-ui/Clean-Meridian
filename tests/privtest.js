@@ -130,7 +130,7 @@ const runP = (p, s, need) => p.evaluate(([s, need]) => MeridianExec.runP(s, need
   const got0 = await p.evaluate(() => window.__helper.got.length);
   await p.evaluate(() => releaseRam()); await p.waitForTimeout(300);
   const ram = await p.evaluate(() => window.__helper.got.slice(-1)[0] || "");
-  ok(/am kill-all/.test(ram) && (await p.evaluate(() => window.__helper.got.length)) > got0, "Chat: Release RAM runs in Core's helper", ram);
+  ok(/am kill "\$p"/.test(ram) && /com\.meridian\.\*\|com\.termux\*/.test(ram) && !/kill-all/.test(ram) && (await p.evaluate(() => window.__helper.got.length)) > got0, "Chat: Release RAM runs in Core's helper and spares the Meridian apps, Termux and the keyboard", ram);
   await p.close();
 
   await b.close();
