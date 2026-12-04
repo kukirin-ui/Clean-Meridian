@@ -1,6 +1,8 @@
-/* 3.0.32 Core's one page (apps/core/web/hub-graph.js): every part of the organism is on it in its pulse state, the old
-   four-portal menu is gone, a part opens its own sheet with its real repair, an app that is green opens at once, an app
-   with a problem says so first, Core's old blocks are reachable from their parts, and it works without WebGL2.
+/* 3.0.32 Core's one page (apps/core/web/hub-graph.js, hub-hole.js): every part of the organism is on exactly one card,
+   the old four-portal menu is gone, the pulse colours the cards (planned parts say planned), a stable map outside with no
+   card over another, two fingers (here: MeridianGraph.zoom) take you into the world inside and Back brings you out, a card
+   opens its part's sheet with its real repair, a green app opens at once, an app with a problem says so first, Core's old
+   blocks are reachable from their parts, and the page works without WebGL2.
    node tests/onepagetest.js [shot.png] */
 const path = require("path");
 const { chromium } = require("playwright");
@@ -53,26 +55,31 @@ async function open(b, noGl) {
   const b = await chromium.launch(launchOpts({ webgl: true, args: ["--allow-file-access-from-files", "--autoplay-policy=no-user-gesture-required"] }));
   const { p, errs } = await open(b, false);
   if (process.argv[2]) await p.screenshot({ path: process.argv[2] });
-  const r = await p.evaluate(() => ({ org: MeridianBus.organism().nodes.length, shown: document.querySelectorAll("#mgw .mgn").length, gl: MeridianGraph.gl(), sparks: MeridianGraph.sparks(),
-    portals: getComputedStyle(document.getElementById("gl")).display, labels: getComputedStyle(document.getElementById("labels")).display,
-    failing: !!document.querySelector('.mgn.FAILING[data-n="core.caretaker"]'), dormant: document.querySelectorAll(".mgn.DORMANT").length, face: MeridianGraph.face(),
-    out: [...document.querySelectorAll("#mgw .mgn")].filter(e => { const q = e.getBoundingClientRect(); return q.left < -1 || q.right > innerWidth + 1 || q.top < -1 || q.bottom > innerHeight + 1; }).length }));
-  ok(r.shown === r.org - 1, "every part of the organism is on the page (Aurora is the centre)", JSON.stringify(r));
+  const r = await p.evaluate(() => {
+    const D = MeridianGraph.domains(), all = D.out.concat(D.inside).flatMap(d => d.parts), ids = MeridianBus.organism().nodes.map(n => n.id).filter(id => id !== "aurora");
+    const cards = [...document.querySelectorAll("#mgw .mgn")].map(e => e.getBoundingClientRect());
+    let over = 0; for (let i = 0; i < cards.length; i++) for (let j = i + 1; j < cards.length; j++) { const x = cards[i], y = cards[j]; if (x.left < y.right - 1 && y.left < x.right - 1 && x.top < y.bottom - 1 && y.top < x.bottom - 1) over++; }
+    return { missing: ids.filter(id => !all.includes(id)), twice: all.filter((id, i) => all.indexOf(id) !== i), extra: all.filter(id => !ids.includes(id)),
+      portals: getComputedStyle(document.getElementById("gl")).display, labels: getComputedStyle(document.getElementById("labels")).display,
+      failing: !!document.querySelector('.mgn[data-d="care"].FAILING'), planned: !!document.querySelector('.mgn[data-d="planned"].DORMANT'), gl: MeridianGraph.gl(), sparks: MeridianGraph.sparks(), over,
+      out: cards.filter(q => q.left < -1 || q.right > innerWidth + 1 || q.top < -1 || q.bottom > innerHeight + 1).length };
+  });
+  ok(!r.missing.length && !r.twice.length && !r.extra.length, "every part of the organism is on exactly one card (Aurora is not on the page)", JSON.stringify(r));
   ok(r.portals === "none" && r.labels === "none", "the four-portal menu is gone");
-  ok(r.failing && r.dormant > 0, "the pulse colours the parts: failing red, dormant dim");
-  ok(r.face === "calm", "Aurora's face follows the state (something needs you: calm)", r.face);
-  ok(r.gl, "the hole is ray-traced (WebGL2 shader compiled)");
-  ok(r.sparks > 0, "recent beats send light down their threads", r.sparks);
-  const a1 = await p.evaluate(() => JSON.stringify(MeridianGraph.screen()["core.mind"])); await p.waitForTimeout(700);
-  const a2 = await p.evaluate(() => JSON.stringify(MeridianGraph.screen()["core.mind"]));
-  ok(a1 !== a2, "the system moves in depth by itself", a1);
-  await p.evaluate(() => MeridianGraph.turn(1.2)); await p.waitForTimeout(200);
-  if (process.argv[2]) await p.screenshot({ path: process.argv[2].replace(/\.png$/, "_turned.png") });
-  ok(r.out === 0, "every part is inside the screen", r.out + " outside");
-
+  ok(r.failing && r.planned, "the pulse colours the cards: failing red, planned parts marked planned");
+  ok(r.gl, "the hole is drawn on the GPU (WebGL2 fibres)");
+  ok(r.sparks > 0, "recent beats send light down their bundles", r.sparks);
+  ok(r.over === 0, "outside, no card covers another", r.over);
+  ok(r.out === 0, "every card is inside the screen", r.out);
+  await p.evaluate(() => MeridianGraph.zoom(1)); await p.waitForTimeout(600);
+  const inside = await p.evaluate(() => ({ inner: [...document.querySelectorAll("#mgi .mgn")].every(e => +e.style.opacity > .9), outer: [...document.querySelectorAll("#mgw .mgn")].every(e => +e.style.opacity < .05) }));
+  ok(inside.inner && inside.outer, "spread in: the world inside shows its cards, the outside ones are gone", JSON.stringify(inside));
+  if (process.argv[2]) await p.screenshot({ path: process.argv[2].replace(/\.png$/, "_inside.png") });
+  ok(await p.evaluate(() => window.hubBack() === true), "Back brings you out");
+  ok(await p.waitForFunction(() => MeridianGraph.zoom() < .05, null, { timeout: 15000 }).then(() => true, () => false), "and you are outside again");
   await tap(p, '.mgn[data-n="core.caretaker"]'); await p.waitForTimeout(400);
   const sh = await p.evaluate(() => document.getElementById("mgsheet").textContent);
-  ok(/failed 3 h ago/.test(sh) && /Termux did not answer/.test(sh), "a part opens its own sheet: state and last error", sh.slice(0, 200));
+  ok(/failed 3 h ago/.test(sh) && /Termux did not answer/.test(sh), "a part opens its own sheet: state and last error", sh.slice(0, 300) + " | on=" + await p.evaluate(() => document.getElementById("mgsheet").className));
   if (process.argv[2]) await p.screenshot({ path: process.argv[2].replace(/\.png$/, "_sheet.png") });
   await p.click('#mgsheet [data-g="repair"]'); await p.waitForTimeout(300);
   ok(await p.evaluate(() => __S.repairs.includes("beat:core.caretaker") && /PASS/.test(document.getElementById("mgout").textContent)), "its Repair is the real one (beat:<id>) and says how it went");
@@ -96,7 +103,7 @@ async function open(b, noGl) {
   await p.close();
 
   const q = await open(b, true);
-  ok(await q.p.evaluate(() => document.querySelectorAll("#mgw .mgn").length > 30 && getComputedStyle(document.getElementById("nogl")).display === "none"), "without WebGL2: a still picture, the same parts, no blank screen");
+  ok(await q.p.evaluate(() => (() => { const D = MeridianGraph.domains(); return document.querySelectorAll("#mg .mgn").length === D.out.length + D.inside.length && !MeridianGraph.gl(); })() && getComputedStyle(document.getElementById("nogl")).display === "none"), "without WebGL2: a still picture, every card, no blank screen");
   ok(!q.errs.length, "no page errors there either", q.errs.slice(0, 3).join(" | "));
   await b.close();
   console.log(fails ? fails + " failed" : "all passed"); process.exit(fails ? 1 : 0);

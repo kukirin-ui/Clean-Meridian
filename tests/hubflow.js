@@ -47,7 +47,7 @@ const NATIVE = launches => {
   const quiet = [];
   for (const [part, list] of Object.entries(CONTROLS)) {
     for (const a of list) {
-      await tap('.mgn[data-n="' + part + '"]'); await p.waitForTimeout(200);
+      await p.evaluate(id => window.MeridianGraph.sheet(id), part); await p.waitForTimeout(200);   /* a part's sheet, also for the second part on a card */
       const n0 = await p.evaluate(() => window.__hn.length + "|" + ((document.getElementById("mgout") || {}).textContent || "") + "|" + window.MeridianCorePage.isOpen() + "|" + document.getElementById("prefs").classList.contains("on"));
       if (!await tap('#mgsheet [data-a="' + a + '"],#mgsheet [data-g="' + a + '"]')) { quiet.push(part + ":" + a + " (missing)"); continue; }
       await p.waitForTimeout(250);
