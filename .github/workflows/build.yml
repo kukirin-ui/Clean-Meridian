@@ -5,9 +5,17 @@
 # Every job checks the per-app pins of shared web code (tools/pins.py) and takes the full history, where the pinned
 # versions live. The last job merges the APKs that were built into the one "meridian-unsigned" artifact the Termux tools use.
 name: build
+# 3.0.32 Actions minutes: a push that only touches plans or handoffs builds nothing (they ship in no app), and a new push
+# to the same branch cancels the run still going for the one before it (only the newest commit's build matters).
 on:
   push:
+    paths-ignore:
+      - "docs/plans/**"
+      - "docs/claude_handoff*.md"
   workflow_dispatch:
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
 env:
   APKTOOL_VERSION: "2.10.0"
   BUILD_TOOLS: "35.0.0"
