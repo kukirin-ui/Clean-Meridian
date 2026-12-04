@@ -127,29 +127,47 @@
     + "display:grid;place-items:center;touch-action:manipulation;translate:0 var(--mau-lift,0px);transition:transform .2s ease,box-shadow .2s ease,translate .32s cubic-bezier(.2,.8,.2,1)}"
     + "#mau-btn:active{transform:scale(.92)}#mau-btn.on,#mau-btn.wait{box-shadow:0 0 0 3px rgba(232,190,110,.42),0 0 26px rgba(185,120,255,.85),0 10px 24px -8px rgba(0,0,0,.6)}"
     + "#mau{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:2147482600;max-width:440px;margin:0 auto;display:flex;flex-direction:column;box-sizing:border-box;overflow:hidden;border-radius:18px;"
-    + "background:linear-gradient(180deg,rgba(20,24,46,.95),rgba(9,12,26,.95));border:1px solid rgba(232,190,110,.42);box-shadow:0 0 0 1px rgba(160,100,255,.14) inset,0 0 20px rgba(160,100,255,.2),0 14px 34px rgba(0,0,0,.5);"
-    + "color:#eef2f7;font:15px/1.45 system-ui,sans-serif;opacity:0;visibility:hidden;transform:translate3d(var(--mau-x,0px),calc(var(--mau-y,0px) + 8px),0);contain:layout paint;isolation:isolate;backface-visibility:hidden;pointer-events:none;transition:opacity .18s ease-out,transform .18s ease-out,visibility 0s linear .18s}"
+    /* 3.0.32 the owner's design (his picture of her window): pearl and lavender glass, a gold rim, the lotus */
+    + "background:linear-gradient(150deg,#fffcff,#eee6ff 45%,#faf0ff);border:1.5px solid rgba(226,176,84,.9);"
+    + "box-shadow:0 0 0 1px rgba(255,236,190,.9) inset,0 0 0 4px rgba(226,176,84,.16),0 0 26px rgba(255,200,110,.45),0 0 44px rgba(170,110,255,.35),0 16px 36px rgba(20,8,50,.45);"
+    + "color:#2b1b55;font:15px/1.45 system-ui,sans-serif;opacity:0;visibility:hidden;transform:translate3d(var(--mau-x,0px),calc(var(--mau-y,0px) + 8px),0);contain:layout paint;isolation:isolate;backface-visibility:hidden;pointer-events:none;transition:opacity .18s ease-out,transform .18s ease-out,visibility 0s linear .18s}"
     + "#mau.on{opacity:1;visibility:visible;transform:translate3d(var(--mau-x,0px),var(--mau-y,0px),0);pointer-events:auto;transition:opacity .18s ease-out,transform .18s ease-out,visibility 0s}#mau.on.away{opacity:0;visibility:hidden;pointer-events:none}"
     + "#mau.still,#mau.still.on,#mau-btn.still,#mau.on.drag{transition:none}"
     /* held by a finger: a layer of its own, opaque, with a plain shadow and no pulsing, so the WebView only moves it, it does
        not repaint its glow and what shows through it on every frame (that cracked the picture and left trails) */
-    + "#mau.drag{will-change:transform;background:linear-gradient(180deg,#14182e,#090c1a);box-shadow:0 10px 24px rgba(0,0,0,.5)}#mau.drag .mau-av{animation:none}"
+    + "#mau.drag{will-change:transform;background:linear-gradient(150deg,#fdfaff,#eee6ff);box-shadow:0 10px 24px rgba(20,8,50,.4)}#mau.drag .mau-av{animation:none}"
     + "#mau,#mau *{touch-action:none}#mau{cursor:grab}#mau .mau-card{user-select:none;-webkit-user-select:none}#mau button,#mau input{cursor:auto}"
     + "#mau .mau-card{box-sizing:border-box;padding:12px 14px 10px;max-height:40vh;display:flex;flex-direction:column;overflow:hidden}#mau .mau-s{overflow:auto;min-height:0;overscroll-behavior:contain}"
-    + "#mau .mau-h{display:flex;align-items:center;gap:10px;margin-bottom:4px}#mau .mau-h b{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#e8be6e;flex:1}"
-    + "#mau .mau-av{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#b57bff 42%,#4a2c8f 85%);box-shadow:0 0 0 1px rgba(232,190,110,.6),0 0 12px rgba(181,123,255,.6)}"
-    + "#mau.talk .mau-av{animation:mauav 1.1s ease-in-out infinite}@keyframes mauav{50%{box-shadow:0 0 0 1px rgba(232,190,110,.9),0 0 24px rgba(181,123,255,.95)}}"
-    + "#mau .mau-x{border:0;background:none;color:#9aa4b8;font-size:20px;line-height:1;padding:2px 6px}"
-    + "#mau .mau-t{white-space:pre-wrap;margin:2px 0 8px}#mau .mau-t small{display:block;opacity:.6;font-size:12px;margin-top:6px}"
-    + "#mau .mau-c{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:4px}#mau .mau-c:empty{margin:0}#mau .mau-c button{min-height:34px;padding:0 14px;border-radius:999px;border:1px solid rgba(181,123,255,.5);"
-    + "background:rgba(181,123,255,.12);color:#f1e6ff;font:inherit;font-size:14px}#mau .mau-c button.go{background:linear-gradient(135deg,#b57bff,#6a46e0);border-color:rgba(232,190,110,.6);color:#fff;font-weight:600}"
-    + "#mau .mau-in{display:flex;gap:6px;padding:6px;border-top:1px solid rgba(232,190,110,.2)}#mau .mau-in input{flex:1;min-width:0;min-height:38px;border:0;border-radius:14px;background:rgba(0,0,0,.3);color:#eef2f7;font:inherit;padding:0 12px}"
-    + "#mau .mau-in button{min-width:38px;min-height:38px;border-radius:50%;border:1px solid rgba(232,190,110,.35);background:rgba(181,123,255,.14);color:#f3e3c0;font:inherit}"
+    + "#mau .mau-h{display:flex;align-items:center;gap:8px;margin-bottom:6px}#mau .mau-h b{flex:1;display:flex;flex-direction:column;line-height:1.05;font:600 17px/1.05 Georgia,'Times New Roman',serif;letter-spacing:.14em;color:#a8781e;"
+    + "background:linear-gradient(180deg,#c9973a,#8a5c12);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}"
+    + "#mau .mau-h b small{font:500 8.5px/1.4 system-ui,sans-serif;letter-spacing:.26em;-webkit-text-fill-color:#6d5a96;color:#6d5a96}"
+    + "#mau .mau-h .mau-w{width:28px;height:28px;border-radius:50%;padding:0;border:1px solid rgba(190,160,230,.6);background:linear-gradient(160deg,#fff,#efe6ff);color:#5b3fa0;font:600 15px/1 system-ui,sans-serif;display:grid;place-items:center;box-shadow:0 2px 6px rgba(80,40,160,.18)}"
+    + "#mau .mau-av{width:30px;height:30px;flex:none;display:grid;place-items:center}#mau .mau-av svg,#mau .mau-orb svg{width:100%;height:100%;overflow:visible}"
+    + "#mau .mau-row{display:flex;gap:10px;align-items:center}"
+    + "#mau .mau-orb{flex:none;position:relative;width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff 0,rgba(255,255,255,.2) 26%,transparent 30%),radial-gradient(circle at 50% 60%,#e6d6ff,#b28cff 55%,#7d55d8 90%);"
+    + "box-shadow:0 0 0 1px rgba(255,255,255,.8) inset,0 0 18px rgba(170,120,255,.6),0 0 30px rgba(255,200,120,.35)}"
+    + "#mau .mau-orb svg{position:absolute;inset:9px;width:36px;height:36px}#mau .mau-orb::after{content:'';position:absolute;left:-9px;right:-9px;top:21px;height:12px;border-radius:50%;border:1.5px solid rgba(226,176,84,.9);transform:rotate(-14deg)}"
+    + "#mau.talk .mau-orb{animation:mauav 1.1s ease-in-out infinite}@keyframes mauav{50%{box-shadow:0 0 0 1px rgba(255,255,255,.9) inset,0 0 28px rgba(170,120,255,.95),0 0 40px rgba(255,200,120,.6)}}"
+    + "#mau .mau-x{width:28px;height:28px;border-radius:50%;padding:0;border:1px solid rgba(190,160,230,.6);background:linear-gradient(160deg,#fff,#efe6ff);color:#5b3fa0;font:500 18px/1 system-ui,sans-serif;display:grid;place-items:center;box-shadow:0 2px 6px rgba(80,40,160,.18)}"
+    + "#mau .mau-t{flex:1;white-space:pre-wrap;margin:2px 0 10px;padding:10px 14px;border-radius:18px;background:linear-gradient(160deg,rgba(255,255,255,.95),rgba(246,240,255,.9));border:1px solid rgba(226,176,84,.45);box-shadow:0 0 14px rgba(255,210,140,.35);color:#2b1b55}"
+    + "#mau .mau-t small{display:block;opacity:.65;font-size:12px;margin-top:6px}"
+    + "#mau .mau-c{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:4px}#mau .mau-c:empty{margin:0}#mau .mau-c button{min-height:34px;padding:0 12px 0 9px;border-radius:999px;border:1px solid rgba(190,160,230,.7);display:inline-flex;align-items:center;gap:7px;"
+    + "background:linear-gradient(160deg,#fff,#f1eaff);color:#3a2a6e;font:inherit;font-size:13px;box-shadow:0 2px 8px rgba(80,40,160,.14)}#mau .mau-c button svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;flex:none}"
+    + "#mau .mau-c button.go{background:linear-gradient(135deg,#c79bff,#8a5cf0);border-color:rgba(226,176,84,.7);color:#fff;font-weight:600;box-shadow:0 0 14px rgba(160,100,255,.5)}"
+    + "#mau .mau-in{display:flex;gap:6px;align-items:center;margin:0 8px 9px;padding:5px;border-radius:26px;border:1px solid rgba(190,160,230,.6);background:linear-gradient(160deg,rgba(255,255,255,.95),rgba(242,236,255,.95));box-shadow:0 0 12px rgba(255,210,140,.3)}"
+    + "#mau .mau-in input{flex:1;min-width:0;min-height:38px;border:0;border-left:1px solid rgba(160,130,210,.4);border-radius:0;background:transparent;color:#2b1b55;font:inherit;padding:0 10px}#mau .mau-in input::placeholder{color:#7d6aa6}"
+    + "#mau .mau-in button{min-width:40px;min-height:40px;border-radius:50%;border:1px solid rgba(190,160,230,.6);background:linear-gradient(160deg,#fff,#efe6ff);color:#5b3fa0;font:inherit;display:grid;place-items:center;padding:0}"
+    + "#mau .mau-in button svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}"
+    + "#mau .mau-in .mau-go{min-width:52px;border-radius:22px;border-color:transparent;background:linear-gradient(135deg,#c79bff,#8a5cf0);color:#fff;box-shadow:0 0 14px rgba(160,100,255,.55)}#mau .mau-in .mau-go svg{fill:#fff;stroke:none}"
+    + "#mau.big .mau-card{max-height:70vh}"
     + "#mau .mau-in .mau-mic.on{background:rgba(255,77,109,.25);border-color:#ff4d6d;box-shadow:0 0 0 6px rgba(255,77,109,.14)}#mau .mau-in .mau-mic.busy{opacity:.6}"
     + "#mau.small .mau-in{visibility:hidden;height:0;padding:0;border:0;overflow:hidden}#mau.small .mau-card{padding:9px 12px 7px}#mau.top{bottom:auto;top:calc(12px + env(safe-area-inset-top))}"
     + "#mau-ring{position:fixed;z-index:2147482550;pointer-events:none;border-radius:14px;box-shadow:0 0 0 3px #c77dff,0 0 0 9999px rgba(4,5,12,.42),0 0 24px 6px rgba(199,125,255,.55);transition:all .25s ease}"
     + "#mau-ring.pulse{animation:maur 1.6s ease-in-out infinite}@keyframes maur{50%{box-shadow:0 0 0 5px #c77dff,0 0 0 9999px rgba(4,5,12,.42),0 0 34px 10px rgba(199,125,255,.75)}}"
-    + "html[data-theme=light] #mau{background:linear-gradient(180deg,rgba(250,247,255,.97),rgba(240,242,250,.97));color:#161a26}html[data-theme=light] #mau.drag{background:linear-gradient(180deg,#faf7ff,#f0f2fa)}html[data-theme=light] #mau .mau-in input{background:#fff;color:#161a26}";
+    + "";
+  var LOTUS = "<svg viewBox=\"0 0 40 40\"><defs><linearGradient id=\"maulg\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#fff\"/><stop offset=\".5\" stop-color=\"#c9a2ff\"/><stop offset=\"1\" stop-color=\"#7b4fe0\"/></linearGradient></defs><g fill=\"url(#maulg)\" stroke=\"#d9a640\" stroke-width=\".8\"><path d=\"M20 6c4 6 4 14 0 20-4-6-4-14 0-20z\"/><path d=\"M20 26c-2-7-7-12-13-13 1 7 6 12 13 13z\"/><path d=\"M20 26c2-7 7-12 13-13-1 7-6 12-13 13z\"/><path d=\"M20 27c-5-2-11-2-16 1 5 3 11 3 16-1z\"/><path d=\"M20 27c5-2 11-2 16 1-5 3-11 3-16-1z\"/></g></svg>";
+  var CHIPICON = { "What should I do?": '<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>', "What is this screen?": '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>',
+    "Show me around": '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15 9-2 4-4 2 2-4z"/></svg>' };
   function style() { if (D.getElementById("mau-css")) return; var s = D.createElement("style"); s.id = "mau-css"; s.textContent = CSS; D.head.appendChild(s); }
   function put(e, k, v) { if (e && e.style[k] !== v) e.style[k] = v; }
   /* her button: a tap opens her, or brings her back as she was; with her card open it closes her */
@@ -166,8 +184,13 @@
     if (box) return box; style(); button();
     box = D.createElement("div"); box.id = "mau"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Aurora");
     if (still()) box.classList.add("still");
-    box.innerHTML = '<div class="mau-card"><div class="mau-h"><i class="mau-av"></i><b>Aurora</b><button type="button" class="mau-x" aria-label="Close">×</button></div><div class="mau-s"><div class="mau-t" aria-live="polite"></div><div class="mau-c"></div></div></div>'
-      + '<div class="mau-in"><input type="text" placeholder="Talk to me…" aria-label="Talk to Aurora" enterkeyhint="send"><button type="button" class="mau-mic" aria-label="Speak">🎙</button><button type="button" class="mau-go" aria-label="Send">➤</button></div>';
+    box.innerHTML = '<div class="mau-card"><div class="mau-h"><i class="mau-av">' + LOTUS + '</i><b>Aurora<small>— AI ASSISTANT —</small></b>'
+      + '<button type="button" class="mau-w mau-min" aria-label="Minimize">–</button><button type="button" class="mau-w mau-max" aria-label="Taller">□</button><button type="button" class="mau-x" aria-label="Close">×</button></div>'
+      + '<div class="mau-s"><div class="mau-row"><i class="mau-orb">' + LOTUS + '</i><div class="mau-t" aria-live="polite"></div></div><div class="mau-c"></div></div></div>'
+      + '<div class="mau-in"><button type="button" class="mau-mic" aria-label="Speak"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>'
+      + '<input type="text" placeholder="Talk to me…" aria-label="Talk to Aurora" enterkeyhint="send"><button type="button" class="mau-go" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M3 4l18 8-18 8 4-8z"/></svg></button></div>';
+    box.querySelector(".mau-min").onclick = function () { show(false); };   /* she waits, as she was; her button brings her back */
+    box.querySelector(".mau-max").onclick = function () { box.classList.toggle("big"); };
     D.documentElement.appendChild(box);
     box.querySelector(".mau-x").onclick = function () { close(); };
     /* moved from anywhere on it (one window: her words, the reply buttons, the field and its buttons, the frame): past 7 px
@@ -266,7 +289,7 @@
     opt = opt || {}; panel(); show(true);
     chips = cs || [];
     box.querySelector(".mau-t").innerHTML = esc(text) + (opt.note ? "<small>" + esc(opt.note) + "</small>" : "");
-    box.querySelector(".mau-c").innerHTML = chips.map(function (c, i) { return '<button type="button" data-i="' + i + '"' + (c.go ? ' class="go"' : "") + ">" + esc(c.t) + "</button>"; }).join("");
+    box.querySelector(".mau-c").innerHTML = chips.map(function (c, i) { return '<button type="button" data-i="' + i + '"' + (c.go ? ' class="go"' : "") + ">" + (CHIPICON[c.t] || "") + esc(c.t) + "</button>"; }).join("");
     history.push({ r: "aurora", t: text }); if (history.length > 12) history.splice(0, history.length - 12);
     layout();
     var ms = opt.quiet === true ? 0 : speak(text);

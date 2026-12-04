@@ -122,7 +122,7 @@ const onScreen = c => c.l >= 7.5 && c.t >= 7.5 && c.r <= c.vw - 7.5 && c.b <= c.
   /* the deck opens (the step the tour asked for): a real sheet; your place holds (it is yours, not moved for the sheet) */
   await p.evaluate(() => MeridianDeck.open()); await p.waitForTimeout(1200);
   const c8 = await card(p), sh = await ev(p, 'const s = document.querySelector(".mdk-veil .mdk-sheet"); return s && R(s);');
-  ok(!!sh && c8.on && Math.abs((c8.t + c8.b) / 2 - (c7.t + c7.b) / 2) <= 2 && Math.abs(c8.l - c7.l) <= 1, "over the open deck she stays where you put her (no stepping aside)", JSON.stringify([c7, c8, sh]));
+  ok(!!sh && c8.on && Math.abs((c8.t + c8.b) / 2 - (c7.t + c7.b) / 2) <= 3 &&   /* 3.0.32 her taller window (the owner's design) shrinks over the deck: its middle may round by a pixel more */ Math.abs(c8.l - c7.l) <= 1, "over the open deck she stays where you put her (no stepping aside)", JSON.stringify([c7, c8, sh]));
   ok(await p.evaluate(() => __covers.length > 0 && __covers[__covers.length - 1] === true), "the deck still tells the page it covers it (meridian-deck-cover)", await p.evaluate(() => JSON.stringify(__covers)));
   const ht = await head(p); await p.mouse.move(ht.x, ht.y); await p.mouse.down(); for (let i = 1; i <= 6; i++) await p.mouse.move(ht.x - 4 * i, ht.y + 5 * i);
   const mid = await card(p); await p.mouse.up(); await p.waitForTimeout(150);
