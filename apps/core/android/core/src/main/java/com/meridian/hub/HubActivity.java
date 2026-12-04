@@ -33,6 +33,7 @@ public class HubActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false);   /* the page and its scripts are assets, which load without file access */
+        s.setMediaPlaybackRequiresUserGesture(false);   /* 3.0.32 the intro film starts with its music on a cold start (a sound button turns it off) */
         web.setWebViewClient(new HubNavigation());
         web.addJavascriptInterface(new Bridge(), "HubNative");
         web.addJavascriptInterface(new HubData(this, web), "MeridianData");   /* 2026-11-16: the shared data, for the Merge review */

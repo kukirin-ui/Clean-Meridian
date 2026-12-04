@@ -1,7 +1,8 @@
 /* The Meridian brand in the five apps. Phone size 340 x 740.
    - Chat, Gaming, Parallel and NullCloud: the header button shows the M + Earth emblem (the flat one on the light theme),
      About shows the full logo, the apps drawer shows each app's launcher icon; every picture loads
-   - Core's 3D menu: the start reveal shows the full logo, then leaves by itself and lets taps through; Motion Off shows it still
+   - Core's intro (3.0.32): the owner's film with a sound button; Skip only once the page is ready and never before 2 s;
+     Skip and the sound choice work and the choice is kept; under automation it leaves by itself like the old reveal
    - every app has the adaptive launcher icon (picture behind the emblem, themed layer) and Core's notifications use the flat emblem
    node tests/brandtest.js */
 const fs = require("fs");
@@ -49,26 +50,37 @@ const ABOUT = {
     }
   }
 
-  /* Core's start reveal */
+  /* Core's intro: the film */
   for (const still of [false, true]) {
     const ctx = await b.newContext({ viewport: { width: 340, height: 740 }, reducedMotion: still ? "reduce" : "no-preference" });
     const p = await ctx.newPage(); const errs = [];
     p.on("pageerror", e => errs.push(e.message)); p.on("console", m => { if (m.type() === "error") errs.push(m.text().slice(0, 160)); });
     await p.addInitScript({ path: path.join(__dirname, "bridges.js") });
     await p.goto("file://" + path.join(A, "hub/index.html"), { waitUntil: "commit" }); await p.waitForTimeout(350);
-    const at = await p.evaluate(() => { const r = document.getElementById("reveal"); return r && { still: r.classList.contains("still"), imgs: [...r.querySelectorAll("img")].map(i => i.getAttribute("src")), pe: getComputedStyle(r).pointerEvents }; });
-    ok(at && at.imgs[0] === "img/meridian-logo.webp" && at.pe === "none" && at.still === still, "Core: the start reveal shows the full logo" + (still ? ", still with Motion Off" : ", moving") + " and lets taps through", JSON.stringify(at));
-    await p.waitForTimeout(still ? 1500 : 3500);
-    ok(await p.evaluate(() => !document.getElementById("reveal")), "Core: the reveal leaves by itself" + (still ? " (Motion Off: about a second)" : " (about 2.5 s)"));
+    const at = await p.evaluate(() => { const r = document.getElementById("reveal"), f = r && r.querySelector(".film"); return r && { src: f.getAttribute("src"), poster: f.getAttribute("poster"), sound: !!document.getElementById("rvSound"), skip: !!document.getElementById("rvSkip") }; });
+    ok(at && at.sound && at.skip && (still ? /poster/.test(at.poster) : /intro\/meridian-intro\.mp4$/.test(at.src)), "Core: the intro is the film" + (still ? " (Motion Off: its first picture)" : "") + ", with a sound button and Skip", JSON.stringify(at));
+    await p.waitForTimeout(still ? 1800 : 3500);
+    ok(await p.evaluate(() => !document.getElementById("reveal")), "Core: under automation the intro leaves by itself");
     ok(!errs.filter(e => !/WebGL|webgl|GPU/.test(e)).length, "Core: no console errors", errs.slice(0, 3).join(" | "));
     await ctx.close();
   }
-  { /* a tap skips it */
+  { /* as on the phone (no automation flag): Skip waits for the page and 2 s, the sound choice is kept, Skip ends it */
     const ctx = await b.newContext({ viewport: { width: 340, height: 740 } }); const p = await ctx.newPage();
+    await p.addInitScript(() => Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false }));
     await p.addInitScript({ path: path.join(__dirname, "bridges.js") });
-    await p.goto("file://" + path.join(A, "hub/index.html"), { waitUntil: "commit" }); await p.waitForTimeout(400);
-    await p.mouse.click(170, 600); await p.waitForTimeout(450);
-    ok(await p.evaluate(() => !document.getElementById("reveal")), "Core: a tap skips the reveal");
+    await p.goto("file://" + path.join(A, "hub/index.html"), { waitUntil: "commit" }); await p.waitForTimeout(900);
+    ok(await p.evaluate(() => !!document.getElementById("reveal") && !document.getElementById("reveal").classList.contains("ready")), "Core: no Skip in the first 2 s");
+    await p.mouse.click(170, 400); await p.waitForTimeout(200);
+    ok(await p.evaluate(() => !!document.getElementById("reveal")), "Core: a tap on the film does not end it");
+    await p.waitForFunction(() => { const r = document.getElementById("reveal"); return r && r.classList.contains("ready"); }, null, { timeout: 15000 }).catch(() => { });
+    const st = await p.evaluate(() => ({ ready: document.getElementById("reveal").classList.contains("ready"), graph: !!window.MeridianGraph, t: document.querySelector("#reveal .film").currentTime }));
+    ok(st.ready && st.graph, "Core: Skip comes once the page behind is ready", JSON.stringify(st));
+    ok(st.t > .5, "Core: the film plays", st.t);
+    const m0 = await p.evaluate(() => document.querySelector("#reveal .film").muted);   /* on, or off when Chrome refused music before a touch */
+    await p.click("#rvSound"); await p.waitForTimeout(100);
+    ok(await p.evaluate(m0 => { const f = document.querySelector("#reveal .film"); return f.muted === !m0 && localStorage.getItem("m-intro-sound") === (m0 ? "on" : "off") && document.getElementById("rvSound").classList.contains("off") === !m0; }, m0), "Core: the sound button turns the music " + (m0 ? "on" : "off") + " and remembers it");
+    await p.click("#rvSkip"); await p.waitForTimeout(600);
+    ok(await p.evaluate(() => !document.getElementById("reveal")), "Core: Skip ends the intro");
     await ctx.close();
   }
   await b.close();
