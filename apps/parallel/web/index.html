@@ -693,6 +693,17 @@ html:root body .cmdlock .cmdedit { position: absolute; right: 6px; top: 6px; wid
 .pmgen .gnbody { display: grid; gap: 14px; min-width: 0; }
 @media (min-width: 720px), (orientation: landscape) and (min-width: 560px) { .pmgen .gnbody { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; } }
 .pmgen .gnpane { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+/* 3.0.32 the live code screen */
+.cglive { background: #0b0c0f; border: 1px solid #23252b; border-radius: 16px; padding: 10px; display: grid; gap: 8px; }
+.cglh { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+.cglh i { width: 8px; height: 8px; border-radius: 50%; background: #666; }.cglh i.on { background: #3ddc84; box-shadow: 0 0 8px #3ddc84; }
+.cglh span { font-size: 11px; padding: 1px 8px; border-radius: 999px; background: #ff7a1a22; color: #ffb070; border: 1px solid #ff7a1a55; }
+.cglh em { margin-left: auto; font-style: normal; font-size: 11.5px; opacity: .7; font-variant-numeric: tabular-nums; }
+.cgln { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }.cgln > div { display: grid; background: #14151a; border-radius: 10px; padding: 5px 8px; }
+.cgln span { font-size: 10px; opacity: .6; }.cgln b { font-size: 17px; color: #ff8a2a; font-variant-numeric: tabular-nums; }
+.cgcode { margin: 0; max-height: 46vh; overflow: auto; padding: 10px; border-radius: 10px; background: #050608; color: #d6e2ee; font: 11.5px/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre !important; overflow-wrap: normal !important; word-break: normal !important; }
+.cgwait { opacity: .6; }.cgcur { display: inline-block; width: 7px; height: 13px; background: #ff8a2a; vertical-align: -2px; animation: cgb 1s steps(2) infinite; }
+@keyframes cgb { 50% { opacity: 0; } }
 .pmgen .gnsw { all: unset; flex: none; display: inline-flex; align-items: center; gap: 9px; min-height: 36px; cursor: pointer; font: 600 12.5px/1 system-ui, sans-serif; color: var(--fg); -webkit-tap-highlight-color: transparent; }
 .pmgen .gnsw i { position: relative; width: 40px; height: 22px; border-radius: 11px; background: var(--q-frame, var(--line)); transition: background .18s; }
 .pmgen .gnsw i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--fg); transition: transform .18s; }
@@ -983,6 +994,7 @@ html:root body .winbody details > summary:not(.v16sum) { min-height: 44px; displ
 <script src="meridian-code-engine.js"></script>
 <script src="meridian-codegen.js"></script>
 <script src="meridian-codegen-save.js"></script>
+<script src="meridian-project.js"></script>
 <script src="meridian-forge.js"></script>
 <script src="meridian-cloud.js"></script>
 <script src="meridian-recipes.js"></script>
@@ -9207,7 +9219,7 @@ familyRunCheck();
   } catch (e) { }
   function save() { try { localStorage.setItem(KEY, JSON.stringify({ v: 2, g: G, c: { prompt: C.prompt, lang: C.lang, size: C.size, via: C.via, spec: C.spec, lines: C.lines } })); } catch (e) { } }
   var R = { inst: null, instAt: 0, cur: null, phase: "", verdict: null, err: "", counts: { cases: 0, fixed: 0, failed: 0, by: {} }, fixes: [], hooked: false, cycle: 0 };
-  var CS = { busy: false, est: null, prog: "", res: null, stages: null };
+  var CS = { busy: false, est: null, prog: "", res: null, stages: null, live: null };
   /* 2.6.30: your own code in the Sandbox (MeridianAutoFeed.runOwn); kept in memory only, not saved */
   var OC = { lang: "python", code: "", exp: "", busy: false, prog: "", res: null, err: "" };
 
@@ -9392,8 +9404,11 @@ familyRunCheck();
   function codeHtml() {
     var CG = mod("MeridianCodegen");
     if (!CG) return '<p class="pmfine">' + E("Code on request needs meridian-codegen.js, which is not in this build.") + '</p>';
+    /* 3.0.32 one program, or a project of several that work together (meridian-project.js) */
+    var PJ = mod("MeridianProject"), modeSeg = PJ ? '<div class="gnseg" role="group" aria-label="' + E("What to write") + '"><button type="button" data-gcmode="one" class="' + (C.mode !== "project" ? "on" : "") + '"' + (CS.busy ? " disabled" : "") + '>' + E("One program") + '</button><button type="button" data-gcmode="project" class="' + (C.mode === "project" ? "on" : "") + '"' + (CS.busy ? " disabled" : "") + '>' + E("Project · several programs") + '</button></div>' : "";
+    if (PJ && C.mode === "project") return '<div class="gnpane">' + modeSeg + PJ.pane() + '</div>';
     var s = CG.sources(), v = viaNow(), maxIdx = SIZES.filter(function (x) { return x <= P.limits().maxLines; }).length - 1, n = Math.min(SIZES[Math.min(C.size, maxIdx)], P.limits().maxLines);
-    var h = '<div class="gnpane"><p class="pmfine">' + E("Describe a program. The engine writes its specification, then the tests first (they must fail on an empty stub), then up to 3 drafts against those locked tests. Strict compiler and linter checks with sanitizers, edge-case tests, line coverage of at least 80% and, for C and C++, 60 s of fuzzing follow; the Fixer repairs every failure in the Sandbox. It is called working only when every stage passes.") + '</p>'
+    var h = '<div class="gnpane">' + modeSeg + '<p class="pmfine">' + E("Describe a program. The engine writes its specification, then the tests first (they must fail on an empty stub), then up to 3 drafts against those locked tests. Strict compiler and linter checks with sanitizers, edge-case tests, line coverage of at least 80% and, for C and C++, 60 s of fuzzing follow; the Fixer repairs every failure in the Sandbox. It is called working only when every stage passes.") + '</p>'
       + '<textarea id="gcprompt" autocomplete="off" spellcheck="false" placeholder="' + E("e.g. a command-line inventory tool that reads a fixed list, sorts by value and prints a report") + '">' + E(C.prompt) + '</textarea>'
       + '<details class="gcspec"' + (C.spec ? " open" : "") + '><summary>' + E("Specification · optional, the engine writes it when this is empty") + '</summary><textarea id="gcspec" autocomplete="off" spellcheck="false" placeholder="' + E("PURPOSE, INTERFACE, INPUTS, OUTPUTS, ERRORS, EDGE CASES, EXAMPLES (call -> result)") + '">' + E(C.spec) + '</textarea></details>'
       + '<span class="gnsec">' + E("Language") + '</span>' + codeLangs()
@@ -9428,6 +9443,7 @@ familyRunCheck();
             : "The local model's speed could not be measured" + (e.err ? " (" + e.err + ")" : "") + ", so there is no estimate. It writes about 10 tokens a line: ~" + e.tokens + " tokens.") + '</p>'
           + '<div class="gnfoot"><button class="btn" type="button" data-gcstart="1">' + E("Start") + '</button><button class="ghost" type="button" data-gccancel="1">' + E("Cancel") + '</button></div>') + '</div>';
     }
+    if (CS.busy) h += '<div id="gclive">' + cgLiveHtml() + '</div>';
     var stg = (CS.res && CS.res.report && CS.res.report.stages) || CS.stages;
     if (stg) h += stagesHtml(stg, !CS.busy);
     if (CS.prog) h += '<p class="dgwait" role="status">' + E(CS.prog) + '</p>';
@@ -9568,6 +9584,22 @@ familyRunCheck();
     var t = doc.createElement("div"); t.innerHTML = codeHtml(); var old = d.querySelector(".gnpane, p.pmfine"); if (old) old.replaceWith(t.firstChild); else d.appendChild(t.firstChild);
     if (had) { var nk = doc.getElementById("gcprompt"); if (nk) { nk.focus(); try { nk.setSelectionRange(nk.value.length, nk.value.length); } catch (e) { } } } }
   function codeOut() { if (onDiag()) swap("gcout", codeOutHtml()); }
+  /* 3.0.32 the live screen: the code as the model writes it, with its numbers (what, where, how fast, how far) */
+  var CG_STEP = { write: "Writing", plan: "Planning the parts", sandbox: "Testing in the Sandbox", fix: "Fixing", "fix-tests": "Fixing the tests", spec: "Specification", tests: "Writing the tests" };
+  function cgLiveHtml() {
+    var v = CS.live || {}, t0 = CS.t0 || Date.now(), sec = Math.round((Date.now() - t0) / 1000), txt = String(v.text || "");
+    var code = txt.replace(/^[\s\S]*?```[\w+-]*\n?/, function (m) { return m.indexOf("```") >= 0 ? "" : m; }), lines = code ? code.split("\n") : [];
+    var tail = lines.slice(-28).join("\n");
+    var cell = function (k, val) { return '<div><span>' + E(k) + '</span><b>' + E(val) + '</b></div>'; };
+    return '<div class="cglive"><div class="cglh"><i class="' + (v.done ? "" : "on") + '"></i><b>' + E(CG_STEP[v.step] || (v.step ? v.step : "Starting")) + '</b>'
+      + (v.part ? '<span>' + E(v.part + (v.of ? " · " + (Number(v.k) + 1) + "/" + v.of : "")) + '</span>' : "") + (v.round ? '<span>' + E("round " + v.round) + '</span>' : "")
+      + '<em>' + Math.floor(sec / 60) + ":" + ("0" + sec % 60).slice(-2) + '</em></div>'
+      + '<div class="cgln">' + cell("tokens", String(v.tokens || 0)) + cell("tokens/s", v.tps ? (Math.round(v.tps * 10) / 10).toFixed(1) : "–") + cell("lines", String(lines.length)) + cell("first token", v.ttft ? (v.ttft / 1000).toFixed(1) + " s" : "–") + '</div>'
+      + '<pre class="cgcode" aria-label="' + E("Code as it is written") + '">' + (tail ? E(tail) : '<span class="cgwait">' + E(CS.prog || "Waiting for the model…") + '</span>') + '<i class="cgcur"></i></pre></div>';
+  }
+  var cgRaf = 0;
+  function cgLivePaint() { if (cgRaf) return; cgRaf = setTimeout(function () { cgRaf = 0; if (onDiag()) swap("gclive", cgLiveHtml()); var pre = doc.querySelector("#gclive .cgcode"); if (pre) pre.scrollTop = pre.scrollHeight; }, 250); }
+  setInterval(function () { if (CS.busy && onDiag() && !doc.hidden) cgLivePaint(); }, 1000);
   function codePaintLangs() { if (onDiag()) swap("gclangs", langChips(C.lang, "data-gclang", true, true)); }
   function gatePaint() { if (!onDiag()) return; ctlPaint(); livePaint(); codePaint(); }
   setInterval(function () { if (onDiag() && !doc.hidden && doc.getElementById("genlive")) { livePaint(); var sw = doc.querySelector("[data-genfeed]"); if (sw) sw.setAttribute("aria-checked", String(feedOn())); } }, 1000);
@@ -9608,9 +9640,9 @@ familyRunCheck();
   }
   function codeRun() {
     var CG = mod("MeridianCodegen"); if (!CG) return;
-    CS.est = null; CS.busy = true; CS.res = null; CS.prog = "Asking the model…"; CS.stages = null; codePaint();
+    CS.est = null; CS.busy = true; CS.res = null; CS.prog = "Asking the model…"; CS.stages = null; CS.live = null; CS.t0 = Date.now(); codePaint();
     var STEP = { write: "The model is writing", plan: "The model is splitting the program into parts", sandbox: "The Sandbox runs", fix: "The Fixer is fixing the failure", "fix-tests": "The Fixer makes the tests run" };
-    CG.write(C.prompt, { lang: C.lang, maxLines: codeSize(), via: viaNow(), engine: true, spec: C.spec, onProgress: function (p) {
+    CG.write(C.prompt, { lang: C.lang, maxLines: codeSize(), via: viaNow(), engine: true, spec: C.spec, onLive: function (v) { CS.live = v; cgLivePaint(); }, onProgress: function (p) {
       if (p.step === "result") return;
       if (p.step === "stage" || p.step === "stage-done") {   /* the engine's stage line, from the report it keeps */
         CS.stages = CS.stages || [];
@@ -9693,7 +9725,7 @@ familyRunCheck();
   /* ---------- taps and sliders ---------- */
   doc.addEventListener("click", function (ev) {
     if (!onDiag()) return;
-    var b = ev.target && ev.target.closest ? ev.target.closest("[data-genfeed],[data-genlvl],[data-genkind],[data-genlang],[data-geninst],[data-gencard],[data-genexport],[data-genreset],[data-genfails],[data-gclang],[data-gcvia],[data-gcgo],[data-gcstart],[data-gccancel],[data-gcusespec],[data-gcstop],[data-gccopy],[data-gcsave],[data-ownlang],[data-owngo],[data-ownstop],[data-owncopy]") : null;
+    var b = ev.target && ev.target.closest ? ev.target.closest("[data-genfeed],[data-genlvl],[data-genkind],[data-genlang],[data-geninst],[data-gencard],[data-genexport],[data-genreset],[data-genfails],[data-gclang],[data-gcvia],[data-gcmode],[data-gcgo],[data-gcstart],[data-gccancel],[data-gcusespec],[data-gcstop],[data-gccopy],[data-gcsave],[data-ownlang],[data-owngo],[data-ownstop],[data-owncopy]") : null;
     if (!b || b.disabled || b.getAttribute("aria-disabled") === "true") return;
     ev.preventDefault();
     try { tap(); } catch (e) { }
@@ -9735,6 +9767,7 @@ familyRunCheck();
     else if (b.hasAttribute("data-gclang")) { C.lang = b.getAttribute("data-gclang"); save(); codePaintLangs(); }
     else if (b.hasAttribute("data-gcvia")) { C.via = b.getAttribute("data-gcvia"); CS.est = null; save(); codePaint(); }
     else if (b.hasAttribute("data-gcgo")) codeGo();
+    else if (b.hasAttribute("data-gcmode")) { C.mode = b.getAttribute("data-gcmode") === "project" ? "project" : "one"; codePaint(); }
     else if (b.hasAttribute("data-gcstart")) codeRun();
     else if (b.hasAttribute("data-gccancel")) { CS.est = null; codeOut(); }
     else if (b.hasAttribute("data-gcusespec")) { C.spec = String((CS.res && CS.res.report && CS.res.report.spec) || ""); save(); codePaint(); var sp = doc.getElementById("gcspec"); if (sp) { sp.closest("details").open = true; sp.focus(); } }

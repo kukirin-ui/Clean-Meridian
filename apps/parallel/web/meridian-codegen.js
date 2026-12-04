@@ -117,9 +117,21 @@
   function codeSlotOf(lang) { return (W.MeridianAdapters && W.MeridianAdapters.codeSlot(lang)) || "worker-shell"; }
   /* 3.0.30: a model request names a job (docs/ports.json models: fix, helper, judge); Core's ModelGate picks the server.
      The answer is { ok, text, code, err, ms, route }; err "no-model: ..." = no server for this job now. */
-  function jobCall(job, path, body) {
+  function jobCall(job, path, body, watch) {
     if (!W.MeridianJobs) return Promise.resolve({ ok: false, err: "This build has no MeridianJobs (Core's job helper)." });
-    return MeridianJobs.model(job, path, body, { prefix: "cg", onStart: function (id) { live[id] = true; }, onEnd: function (id) { delete live[id]; } });
+    return MeridianJobs.model(job, path, body, { prefix: "cg", onStart: function (id) { live[id] = true; }, onEnd: function (id) { delete live[id]; }, onProgress: watch && watch.onProgress });
+  }
+  /* 3.0.32 the live screen: what the model writes as it writes it (local engine, streamed), with its speed */
+  var liveFn = null, liveCtx = {};
+  function live1(x) { if (!liveFn) return; try { liveFn(Object.assign({}, liveCtx, x)); } catch (e) { } }
+  /* a streamed answer (server-sent events): the text so far, how many pieces, and llama.cpp's timings at the end */
+  function sseJoin(raw) {
+    var out = "", n = 0, tm = null;
+    String(raw || "").split("\n").forEach(function (l) {
+      if (l.indexOf("data:") !== 0) return; var d = l.slice(5).trim(); if (!d || d === "[DONE]") return;
+      try { var j = JSON.parse(d), c = ((j.choices || [])[0] || {}); var piece = (c.delta && c.delta.content) || (c.message && c.message.content) || c.text || ""; if (piece) { out += piece; n++; } if (j.timings) tm = j.timings; } catch (e) { }
+    });
+    return { text: out, n: n, timings: tm };
   }
   /* the adapter list of the server a job goes to (GET /lora-adapters, routed the same way) */
   function jobGet(job) {
@@ -155,13 +167,21 @@
     }
     var e = engine(); if (!e) return Promise.resolve({ ok: false, err: "Chat's model is not shared yet: open Chat and load a model." });
     var url = String(e.url).replace(/\/+$/, ""); if (!/\/v1$/.test(url)) url += "/v1";
-    var b = { model: e.name || "local", messages: messages, stream: false, temperature: temp, max_tokens: o.maxTokens || 2048, cache_prompt: true, chat_template_kwargs: { enable_thinking: false } };
+    var b = { model: e.name || "local", messages: messages, stream: !!liveFn, temperature: temp, max_tokens: o.maxTokens || 2048, cache_prompt: true, chat_template_kwargs: { enable_thinking: false } };
     /* 3.0.00: the worker adapter on Chat's server when there is one (MeridianAdapters); none = the plain base.
-       3.0.30: job "fix" (Chat's main model); Core picks the server, the engine record only names the model */
-    return withLora(url, o.slot || "worker-shell", b, "fix").then(function (b2) { return jobCall("fix", "/v1/chat/completions", b2); }).then(function (r) { var a = parse(r, e.name || "Chat's model"); if (a.tps) remember(a.tps, a.model); return a; });
+       3.0.30: job "fix" (Chat's main model); Core picks the server, the engine record only names the model
+       3.0.32: while the live screen watches (onLive), the answer streams: each new piece of text goes to it as it comes */
+    var t0 = Date.now(), first = 0;
+    var watch = liveFn ? { onProgress: function (rec) { var j = sseJoin(rec && rec.text); if (j.n && !first) first = Date.now(); live1({ text: j.text, tokens: j.n, tps: first && j.n > 1 ? (j.n - 1) / ((Date.now() - first) / 1000) : 0, ttft: first ? first - t0 : 0 }); } } : null;
+    return withLora(url, o.slot || "worker-shell", b, "fix").then(function (b2) { return jobCall("fix", "/v1/chat/completions", b2, watch); }).then(function (r) { var a = parse(r, e.name || "Chat's model"); if (a.tps) remember(a.tps, a.model); if (liveFn && a.ok) live1({ text: a.text, tokens: a.tokens || 0, tps: a.tps || 0, done: true }); return a; });
   }
   function parse(r, model) {
     if (!r.ok) return { ok: false, err: r.err || "The model did not answer.", model: model, code: r.code || 0 };
+    if (/^\s*data:/.test(r.text || "")) {   /* 3.0.32 a streamed answer */
+      var sj = sseJoin(r.text), st = String(sj.text || "").replace(/<think>[\s\S]*?(<\/think>|$)/g, "");
+      var stps = sj.timings && sj.timings.predicted_per_second ? Number(sj.timings.predicted_per_second) : (sj.n && r.ms > 0 ? sj.n / (r.ms / 1000) : 0);
+      return st.trim() ? { ok: true, text: st, tps: stps, tokens: sj.n, model: model } : { ok: false, err: "The model's answer was empty.", model: model };
+    }
     try {
       var j = JSON.parse(r.text || "{}"), text = (((j.choices || [])[0] || {}).message || {}).content;
       var tps = j.timings && j.timings.predicted_per_second ? Number(j.timings.predicted_per_second) : 0;
@@ -921,7 +941,8 @@
      engine (3.0.18): the full engine above; Code on request turns it on, the Forge does not (yet) */
   function writeRun(prompt, o) {
     o = o || {}; stopped = false;
-    var lang = L[o.lang] ? o.lang : "python", lines = capLines(o.maxLines), emit = typeof o.onProgress === "function" ? function (x) { try { o.onProgress(x); } catch (e) { } } : function () { };
+    liveFn = typeof o.onLive === "function" ? o.onLive : null; liveCtx = {};
+    var lang = L[o.lang] ? o.lang : "python", lines = capLines(o.maxLines), emit = typeof o.onProgress === "function" ? function (x) { if (x && x.step && x.step !== "stage" && x.step !== "stage-done") liveCtx = { step: x.step, part: x.part || "", k: x.k, of: x.of, round: x.round || 0 }; try { o.onProgress(x); } catch (e) { } } : function () { };
     var src = sources(), via = o.via === "online" ? "online" : o.via === "local" ? "local" : src.local ? "local" : "online";
     /* contracts: [{ part, cards: [{ id, version, src }] }], the router cards each part was written with (one-go: part "") */
     var report = { lang: lang, lines: lines, via: via, model: via === "online" ? (src.online || {}).name : (src.local || {}).name, parts: [], attempts: [], failures: [], cards: [], contracts: [], tests: [], episodes: [], note: "" };
@@ -1081,9 +1102,9 @@
     writeActive = true;
     var result;
     try { result = writeRun(prompt, o); }
-    catch (e) { writeActive = false; throw e; }
+    catch (e) { writeActive = false; liveFn = null; throw e; }
     return Promise.resolve(result).then(function (r) {
-      writeActive = false;
+      writeActive = false; liveFn = null;
       /* 3.0.00: how the language's adapter did on this task (the Adapters page in Chat) */
       try { var lg = (r && r.report && r.report.lang) || (o && o.lang) || "", fl = r && r.report && r.report.failures || [];
         if (W.MeridianAdapters && lg) W.MeridianAdapters.outcome(codeSlotOf(lg), !!(r && r.ok), "parallel code", fl.length ? String(fl[fl.length - 1]) : ""); } catch (x) { }
@@ -1102,7 +1123,7 @@
     var b = { model: name || "local", messages: messages, stream: false, temperature: o.temperature != null ? o.temperature : 0.2, max_tokens: o.maxTokens || 2048, cache_prompt: true, chat_template_kwargs: { enable_thinking: false } };
     return withLora(base, o.slot || "fixer-shell", b, job).then(function (b2) { return jobCall(job, "/v1/chat/completions", b2); }).then(function (r) { return parse(r, name || "model"); });
   }
-  W.MeridianCodegen = { write: write, estimate: estimate, sources: sources, cancel: cancel, langs: function () { return Object.keys(L); },
+  W.MeridianCodegen = { write: write, sseJoin: sseJoin, estimate: estimate, sources: sources, cancel: cancel, langs: function () { return Object.keys(L); },
     validateFiles: validateFiles, parseFiles: filesOf, parsePlan: planOf, ask: ask, askJob: askJob, engine: engine, layout: function (lang) { return L[lang] || null; }, extraFiles: function (lang) { return (EXTRA_FILES[lang] || []).slice(); },
     limits: { oneGo: ONE_GO, max: MAX_LINES, rounds: MAX_ROUNDS, tokPerLine: TOK_PER_LINE } };
 })();
