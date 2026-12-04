@@ -69,6 +69,8 @@ async function open(b, noGl) {
   ok(r.failing && r.planned, "the pulse colours the cards: failing red, planned parts marked planned");
   ok(r.gl, "the hole is drawn on the GPU (WebGL2 fibres)");
   ok(r.sparks > 0, "recent beats send light down their bundles", r.sparks);
+  const cf = await p.evaluate(() => MeridianGraph.code());
+  ok(cf && cf.lines > 50000 && cf.parts >= 30 && cf.drawn, "the background is Meridian's own code: its line count, a district for each part with code", JSON.stringify(cf));
   ok(r.over === 0, "outside, no card covers another", r.over);
   ok(r.out === 0, "every card is inside the screen", r.out);
   await p.evaluate(() => MeridianGraph.zoom(1)); await p.waitForTimeout(600);

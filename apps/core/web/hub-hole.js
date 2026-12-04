@@ -103,6 +103,20 @@
     ' float depth=clamp(1.3-(p.z-380.)/400.,.25,1.2);\n' +
     ' vc=col*(.45+.55*pow(hs(sd*5.),3.))*depth*uIn*uGain*(1.+uLit*2.)*(2.4-lvl*1.1);gl_Position=vec4(q.x/uView.x*2.-1.,1.-q.y/uView.y*2.,0.,1.);}';
 
+  /* the code field: Meridian's own lines of code, one quad per line, in layers of depth between each card and the hole;
+     a part's lines light up when it beats (uLit), a band runs down them like a cursor. aQ: the screen point the line sits
+     behind, its depth, its length in characters; aU: where it is in the atlas; aN: its part, its place in the district. */
+  var CODE_VS = COMMON + 'in vec4 aQ;in vec4 aU;in vec2 aN;uniform float uLit[48];uniform float uCW;uniform float uLH;out vec2 tuv;out float lit;out float fade;out vec2 scr;\n' +
+    'void main(){vec2 c=vec2(float(gl_VertexID&1),float(gl_VertexID>>1));float z=aQ.z;\n' +
+    ' vec2 rel=(aQ.xy-uC)*(uF+z)/uF;float w=aQ.w*uCW,h=uLH;\n' +
+    ' vec4 P=proj(vec3(rel+vec2(c.x*w-w*.5,(c.y-.5)*h),z));gl_Position=P;\n' +
+    ' scr=vec2((P.x+1.)*.5*uView.x,(1.-P.y)*.5*uView.y);tuv=mix(aU.xy,aU.zw,vec2(c.x,c.y));\n' +
+    ' float L=uLit[int(aN.x)];float band=exp(-pow(fract(uT*.35+aN.x*.13)*14.-aN.y*.55,2.)*.5);lit=L*(.55+.45*band);\n' +
+    ' fade=clamp(1.25-z/1500.,.25,1.)*(.75+.25*sin(uT*.3+aN.y*1.7+aN.x));}';
+  var CODE_FS = '#version 300 es\nprecision highp float;in vec2 tuv;in float lit;in float fade;in vec2 scr;out vec4 o;uniform sampler2D atl;uniform vec2 uC;uniform float uHole;uniform float uGain;\n' +
+    'void main(){if(uHole>0.&&length(scr-uC)<uHole)discard;float a=texture(atl,tuv).r;\n' +
+    ' vec3 col=mix(vec3(.55,.42,1.)*.16,vec3(1.,.78,.45)*1.1,lit);o=vec4(col*a*fade*uGain,1.);}';
+
   var LINE_FS = '#version 300 es\nprecision highp float;in vec3 vc;out vec4 o;void main(){o=vec4(vc,1.);}';
   var POINT_FS = '#version 300 es\nprecision highp float;in vec3 vc;out vec4 o;void main(){vec2 d=gl_PointCoord-.5;float g=exp(-dot(d,d)*14.);o=vec4(vc*g,1.);}';
 
@@ -151,7 +165,7 @@
     }
     var P;
     try {
-      P = { tree: prog(TREE_VS, LINE_FS), vortex: prog(VORTEX_VS, LINE_FS), arc: prog(ARC_VS, LINE_FS), ray: prog(RAY_VS, LINE_FS), glint: prog(GLINT_VS, POINT_FS), thread: prog(THREAD_VS, LINE_FS), spark: prog(SPARK_VS, POINT_FS),
+      P = { code: prog(CODE_VS, CODE_FS), tree: prog(TREE_VS, LINE_FS), vortex: prog(VORTEX_VS, LINE_FS), arc: prog(ARC_VS, LINE_FS), ray: prog(RAY_VS, LINE_FS), glint: prog(GLINT_VS, POINT_FS), thread: prog(THREAD_VS, LINE_FS), spark: prog(SPARK_VS, POINT_FS),
         down: prog(QUAD_VS, DOWN_FS), blur: prog(QUAD_VS, BLUR_FS), comp: prog(QUAD_VS, COMP_FS) };
     } catch (e) { try { console.warn('Core hole: ' + e.message); } catch (er) { } return { ok: false, why: e.message }; }
     /* the Knowledge Tree's shape: a trunk, branches to the sixth level, and roots; deterministic (same tree every time) */
@@ -182,6 +196,47 @@
     gl.bindBuffer(gl.ARRAY_BUFFER, tbufP); gl.enableVertexAttribArray(lP); gl.vertexAttribPointer(lP, 4, gl.FLOAT, false, 0, 0);
     gl.bindBuffer(gl.ARRAY_BUFFER, tbufB); gl.enableVertexAttribArray(lB); gl.vertexAttribPointer(lB, 2, gl.FLOAT, false, 0, 0);
     var TCOUNT = TV.length / 4;
+
+    /* the code field's atlas: every line once, white on black, one channel; 4096 x 2048, 8 columns of 146 lines */
+    var CW = 6.6, LH = 14, COLW = 512, atlas = null, RECT = [], codeSets = { out: null, inside: null };
+    function codeText(lines) {
+      var c = document.createElement('canvas'); c.width = 4096; c.height = 2048; var x = c.getContext('2d');
+      x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#fff'; x.font = '11px monospace'; x.textBaseline = 'middle';
+      var per = Math.floor(c.height / LH); RECT = [];
+      lines.forEach(function (t, i) {
+        var col = Math.floor(i / per), row = i % per; if (col >= 8) return;
+        var px0 = col * COLW + 2, py = row * LH + LH / 2; x.fillText(t, px0, py);
+        var w = Math.min(COLW - 4, Math.ceil(x.measureText(t).width) + 2);
+        RECT.push([px0 / c.width, row * LH / c.height, (px0 + w) / c.width, (row + 1) * LH / c.height, w / CW]);
+      });
+      atlas = atlas || gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, atlas);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, c);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      return RECT.length;
+    }
+    /* items: { line (index into the atlas), x, y (the screen point), z (depth), n (part slot 0..47), k (place in its district) } */
+    function codeLayout(which, items) {
+      var cs = codeSets[which] || (codeSets[which] = { vao: gl.createVertexArray(), q: gl.createBuffer(), u: gl.createBuffer(), n: gl.createBuffer(), count: 0 });
+      var Q = [], Uv = [], Nn = [];
+      items.forEach(function (it) { var r = RECT[it.line]; if (!r) return; Q.push(it.x, it.y, it.z, r[4]); Uv.push(r[0], r[1], r[2], r[3]); Nn.push(it.n, it.k); });
+      cs.count = Q.length / 4;
+      gl.bindVertexArray(cs.vao);
+      [[cs.q, Q, 'aQ', 4], [cs.u, Uv, 'aU', 4], [cs.n, Nn, 'aN', 2]].forEach(function (b) {
+        var loc = gl.getAttribLocation(P.code.p, b[2]); if (loc < 0) return;
+        gl.bindBuffer(gl.ARRAY_BUFFER, b[0]); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(b[1]), gl.DYNAMIC_DRAW);
+        gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, b[3], gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(loc, 1);
+      });
+      gl.bindVertexArray(null);
+    }
+    function drawCode(which, st, holeR, gain) {
+      var cs = codeSets[which]; if (!cs || !cs.count || !atlas || gain < .01) return;
+      var u = common(P.code, st); gl.uniform1fv(u.uLit, st.lit || new Float32Array(48)); gl.uniform1f(u.uCW, CW); gl.uniform1f(u.uLH, LH);
+      gl.uniform1f(u.uHole, holeR); gl.uniform1f(u.uGain, gain);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, atlas); gl.uniform1i(u.atl, 0);
+      gl.bindVertexArray(cs.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, cs.count); gl.bindVertexArray(empty);
+    }
     var vao = gl.createVertexArray(); gl.bindVertexArray(vao);
     var quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     var empty = gl.createVertexArray();
@@ -226,6 +281,8 @@
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.bindVertexArray(empty);
       if (outer > .01) {
+      drawCode('out', s, rVis * 1.02, outer * (s.codeGain || 1));
+      gl.bindVertexArray(empty);
       common(P.vortex, s); gl.drawArraysInstanced(gl.LINE_STRIP, 0, SEG, s.fibres);
       var u = common(P.arc, s); gl.uniform1fv(u.uEq, s.eq); gl.uniform1f(u.uAmb, s.ambient); gl.drawArraysInstanced(gl.LINE_STRIP, 0, ASEG, 48 * ASTR);
       u = common(P.ray, s); gl.uniform1fv(u.uEq, s.eq); gl.uniform1f(u.uAmb, s.ambient); gl.drawArraysInstanced(gl.LINE_STRIP, 0, RSEG, 48 * RSTR);
@@ -241,6 +298,7 @@
       s.gain = g0;
       if (inner > .01 && s.inner) {   /* the world inside: the tree, and the parts that live there tied to its heart */
         var I = s.inner;
+        drawCode('inside', { cx: I.cx, cy: I.cy, r: 10, focal: 900, depth: 0, tilt: [0, 0], t: s.t, gain: g0, cam: 0, lit: I.codeLit || s.lit }, 0, inner * (s.codeGain || 1));
         gl.useProgram(P.tree.p); u = P.tree.u; gl.bindVertexArray(tvao);
         gl.uniform2f(u.uView, view[0], view[1]); gl.uniform2f(u.uC, I.cx, I.cy); gl.uniform1f(u.uRot, I.rot); gl.uniform1f(u.uTip, I.tip || 0);
         gl.uniform1f(u.uIn, inner); gl.uniform1f(u.uT, s.t); gl.uniform1f(u.uGain, g0 * Math.min(1.6, canvas.height / 1720)); gl.uniform1f(u.uLit, I.lit || 0);
@@ -268,7 +326,7 @@
         gl.uniform1i(u.sc, 0); gl.uniform2f(u.uView, view[0], view[1]); gl.uniform2f(u.uC, s.cx, s.cy); gl.uniform1f(u.uR, rVis); gl.uniform1f(u.uIn, inner); gl.uniform1f(u.uT, s.t); gl.uniform1f(u.uFace, s.face ? 1 : 0);
       });
     }
-    return { ok: true, hdr: hdr, size: size, frame: frame, gl: gl, MAXA: MAXA };
+    return { ok: true, hdr: hdr, size: size, frame: frame, gl: gl, MAXA: MAXA, codeText: codeText, codeLayout: codeLayout };
   }
   W.MeridianHole = { create: create };
 })();

@@ -213,6 +213,49 @@ def watch(html, out):
     return html.replace("</head>", tag + "\n</head>", 1)
 
 
+CODE_EXT = (".js", ".java", ".kt", ".py", ".html", ".css", ".c", ".cpp", ".h", ".sh")
+CODE_SKIP = {".git", "out", "tests", "node_modules", "build", ".gradle", "vendor", "third_party"}
+CODE_HIDE = re.compile(r"(?i)key|token|secret|passw|bearer|auth")
+
+
+def code_field_js():
+    """meridian-codefield.js (Core only): the background of Core's one page is Meridian's own code. How many lines the
+    repository has (the same count as `git ls-files` over the code extensions, outside out/ and tests/), and for each part
+    of the organism (docs/ports.json "organism", its "code" paths) up to 24 real lines of its own code, spread evenly
+    over its files. Lines that only open or close, comments, imports, and anything that names a key, token or password
+    are left out."""
+    total = files = 0
+    for d, dirs, names in os.walk(ROOT):
+        dirs[:] = [x for x in dirs if x not in CODE_SKIP and not x.startswith(".pinned")]
+        for n in names:
+            if n.endswith(CODE_EXT) and ".min." not in n:
+                try:
+                    total += sum(1 for _ in open(os.path.join(d, n), encoding="utf-8", errors="replace")); files += 1
+                except OSError:
+                    pass
+    org = json.load(open(os.path.join(ROOT, "docs", "ports.json"), encoding="utf-8")).get("organism", {}).get("nodes", [])
+    nodes = {}
+    for k, n in enumerate(org):
+        paths = n.get("code") or []
+        paths = paths if isinstance(paths, list) else [paths]
+        good = []
+        for p in paths:
+            full = os.path.join(ROOT, p)
+            todo = [full] if os.path.isfile(full) else [os.path.join(a, b) for a, _, bs in os.walk(full) for b in sorted(bs) if b.endswith(CODE_EXT)]
+            for f in todo:
+                for line in open(f, encoding="utf-8", errors="replace"):
+                    t = line.strip()
+                    if len(t) < 14 or t.startswith(("//", "*", "/*", "#", "import ", "package ", "@", "<!--")) or CODE_HIDE.search(t):
+                        continue
+                    good.append(t[:72])
+        if not good:
+            continue
+        step, off = max(1, len(good) // 24), (k * 7) % max(1, len(good) // 24)   # parts that share a file show different lines
+        nodes[n["id"]] = [good[i] for i in range(off, len(good), step)][:24]
+    return ("/* Built by tools/assemble.py from this repository's own code. Do not edit. */\nwindow.MERIDIAN_CODE = "
+            + json.dumps({"lines": total, "files": files, "nodes": nodes}, ensure_ascii=False, separators=(",", ":")) + ";\n")
+
+
 def main():
     licences = licences_js()
     manifest = json.load(open(os.path.join(SHARED, "shared.json"), encoding="utf-8"))
@@ -229,6 +272,8 @@ def main():
         except FileNotFoundError:
             pass
         open(os.path.join(out, "meridian-licenses.js"), "w", encoding="utf-8").write(licences)
+        if app == "core":
+            open(os.path.join(out, "meridian-codefield.js"), "w", encoding="utf-8").write(code_field_js())
         if app == "parallel":
             open(os.path.join(out, "meridian-diag-tools.js"), "w", encoding="utf-8").write(diag_tools_js())
             open(os.path.join(out, "meridian-gen-data.js"), "w", encoding="utf-8").write(gen_data_js())

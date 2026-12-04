@@ -21,7 +21,9 @@
   try { if (W.MeridianBus && MeridianBus.organism) ORG = MeridianBus.organism(); } catch (e) { }
   var NODE = {}; ORG.nodes.forEach(function (n) { NODE[n.id] = n; });
   var pulse = {}, health = null, lastAt = {}, phone = null;
-  var flares = new Float32Array(48), sparks = [], isparks = [];
+  var flares = new Float32Array(48), sparks = [], isparks = [], codeLit = new Float32Array(48);
+  var CODE = W.MERIDIAN_CODE || null, SLOT = {}, FIRST = {};   /* the code field: each part with code has a slot (0..47) and its lines in the atlas */
+  if (CODE) { var ns = 0; Object.keys(CODE.nodes).forEach(function (id) { if (ns < 48) SLOT[id] = ns++; }); }
   function state() {
     var s = null;
     try { s = JSON.parse(N && N.maint ? N.maint('state', '{}') : (W.MeridianData && MeridianData.maint ? MeridianData.maint('state', '{}') : 'null')); } catch (e) { s = null; }
@@ -89,6 +91,7 @@
   }
   var SCOL = { OK: [.3, .95, .65], LATE: [1, .65, .2], NEVER: [1, .65, .2], FAILING: [1, .25, .35], OFF: [.5, .48, .62], IDLE: [.6, .38, 1], DORMANT: [.35, .32, .5] };
   function signal(id, bad) {
+    if (SLOT[id] != null) codeLit[SLOT[id]] = 1;   /* its own code lights up */
     var d = DOM_OF[id]; if (!d) return;
     var o = OUT.indexOf(d), i = IN.indexOf(d), list = o >= 0 ? sparks : isparks, k = o >= 0 ? o : i;
     if (k < 0) return;
@@ -215,7 +218,8 @@
       + '<div class="t">CPU<b>' + cl + '</b><small>' + (cl === '—' ? 'needs the helper' : 'clusters') + '</small></div>'
       + '<div class="t">Helper<b>' + (up ? 'on' : inf.phase ? 'off' : '—') + '</b><small>' + (up ? 'connected' : 'elevation') + '</small></div>'
       + '<div class="line"><span><b>' + esc(h.summary || 'Waiting for Core') + '</b></span><span>' + c.OK + ' ran well · ' + (c.LATE + c.NEVER) + ' late · ' + c.FAILING + ' failing · ' + c.DORMANT + ' planned</span>'
-      + (r && r.rate != null ? '<span>Repairs ' + r.worked + ' of ' + (r.worked + r.failed + r.open) + ' worked</span>' : '');
+      + (r && r.rate != null ? '<span>Repairs ' + r.worked + ' of ' + (r.worked + r.failed + r.open) + ' worked</span>' : '')
+      + (CODE ? '<span>Code ' + CODE.lines.toLocaleString('en-US') + ' lines</span>' : '');
     var pb = $('pbcard');
     if (pb) bar += '<span><button type="button" data-g="pb">' + (pb.classList.contains('mgshow') ? 'Hide the playbooks' : 'Something waits for you: playbooks') + '</button></span>';
     $('mgbar').innerHTML = bar + '</div>';
@@ -314,8 +318,29 @@
     IN.forEach(function (d) { var w = d.wide ? Math.min(250, vw * .6) : Math.min(150, vw * .36); BASE[d.id] = { x: Math.max(w / 2 + 6, Math.min(vw - w / 2 - 6, vw * d.pos[0])), y: vh * d.pos[1], w: w }; d.el.style.width = BASE[d.id].w + 'px'; });
     OUT.concat(IN).forEach(function (d) { d.w = d.el.offsetWidth; d.h = d.el.offsetHeight; });
     $('mghint').style.top = (G.cy + G.r * 1.2 + 8) + 'px';
-    if (hole) hole.size(vw, vh, pixels());
+    if (hole) { hole.size(vw, vh, pixels()); codeLay(); }
     wake();
+  }
+  /* the code districts: a part's 24 lines in three layers of depth, between its card and the hole (inside: the tree) */
+  function codeInit() {
+    if (!hole || hole.coded || !CODE || !hole.codeText) return false;
+    var all = [];
+    Object.keys(SLOT).forEach(function (id) { FIRST[id] = all.length; all = all.concat(CODE.nodes[id]); });
+    hole.codeText(all); hole.coded = true; return true;
+  }
+  function codeLay() {
+    if (!codeInit() && !(hole && hole.coded)) return;
+    var outs = [], ins = [], Fz = 900, Zs = [160, 480, 950], Fs = [.2, .4, .58];
+    Object.keys(SLOT).forEach(function (id) {
+      var d = DOM_OF[id], b = d && BASE[d.id]; if (!b) return;
+      var inside = IN.indexOf(d) >= 0, cx = inside ? G.tx : G.cx, cy = inside ? G.ty + 40 : G.cy, lines = CODE.nodes[id], twin = d.parts.indexOf(id);
+      lines.forEach(function (t, j) {
+        var L = j % 3, row = Math.floor(j / 3), z = Zs[L], k = Fz / (Fz + z);
+        var x = b.x + (cx - b.x) * Fs[L] + (twin ? 34 : 0) * (b.x < cx ? 1 : -1), y = b.y + (cy - b.y) * Fs[L] + (row - 3.5) * 15 * k + (twin ? 9 : 0);
+        (inside ? ins : outs).push({ line: FIRST[id] + j, x: x, y: y, z: z, n: SLOT[id], k: row });
+      });
+    });
+    hole.codeLayout('out', outs); hole.codeLayout('inside', ins);
   }
   function pixels() {   /* the family's pixel rule: the phone's own pixels up to FHD; the Motion level is the owner's knob, nothing lowers it on its own */
     var lv = prefs().level, fhd = Math.min(W.devicePixelRatio || 1, 1080 / Math.min(innerWidth, innerHeight));
@@ -387,7 +412,7 @@
   var STILL_BG = 'radial-gradient(circle at 50% 43%,#000 9%,#ffd08a 10.5%,#7a3cff 14%,#3a1a6a 22%,#120828 38%,#020107 62%)';
   if (!hole) cv.style.background = STILL_BG;   /* no WebGL2: a still picture; the cards, the zoom and every sheet still work */
   cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); hole = null; cv.style.background = STILL_BG; });
-  cv.addEventListener('webglcontextrestored', function () { try { var h = MeridianHole.create(cv); if (h.ok) { hole = h; cv.style.background = ''; layout(); } } catch (e) { } });
+  cv.addEventListener('webglcontextrestored', function () { try { var h = MeridianHole.create(cv); if (h.ok) { hole = h; cv.style.background = ''; layout(); } } catch (e) { }   /* a new context: codeLay builds its atlas again */ });
   function smooth(a, b, x) { var t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
   var SCR = {}, lit = 0;
   function place() {
@@ -440,15 +465,15 @@
     if (!off && !drag && Z > .85 && now - still > 3000) rot += dt * .06;   /* inside, the tree turns slowly by itself */
     var time = off ? 0 : (now - t0) / 1000;
     advance(sparks, dt, eat); advance(isparks, dt, function () { lit = Math.min(1, lit + .12); });
-    var keep = Math.pow(.25, dt); for (var i = 0; i < 48; i++) flares[i] *= keep; lit *= keep;
+    var keep = Math.pow(.25, dt), ck = Math.pow(.5, dt / 1.6); for (var i = 0; i < 48; i++) { flares[i] *= keep; codeLit[i] *= ck; } lit *= keep;
     place();
     if (hole) {
       var lv = prefs().level;
       hole.frame({ cx: G.cx, cy: G.cy, r: G.r, focal: 900, depth: 300, tilt: [0, 0], t: time, gain: .2, fibres: lv === 'low' ? 3000 : lv === 'mid' ? 5000 : 8000,
-        eq: flares, ambient: off ? 0 : 1, anchors: anchors(OUT), sel: selIndex(OUT), sparks: sparks, face: false, zoom: Z,
+        eq: flares, lit: codeLit, ambient: off ? 0 : 1, anchors: anchors(OUT), sel: selIndex(OUT), sparks: sparks, face: false, zoom: Z,
         inner: { cx: G.tx, cy: G.ty, hx: G.tx, hy: G.ty + 40, rot: rot, tip: tip, lit: lit, anchors: anchors(IN), sparks: isparks, sel: selIndex(IN) } });
     }
-    var busy = sparks.length || isparks.length || pinch || drag || Math.abs(ZT - Z) > .002 || flares.some(function (x) { return x > .01; });
+    var busy = sparks.length || isparks.length || pinch || drag || Math.abs(ZT - Z) > .002 || flares.some(function (x) { return x > .01; }) || codeLit.some(function (x) { return x > .02; });
     if (!off || busy) raf = requestAnimationFrame(frame);
   }
   function wake() { if (!raf && visible && !D.hidden) raf = requestAnimationFrame(frame); }
@@ -461,7 +486,7 @@
   W.MeridianGraph = { poll: poll, sheet: sheet, close: closeSheet, nodes: function () { return ORG.nodes.length; },
     domains: function () { return { out: OUT.map(function (d) { return { id: d.id, parts: d.parts }; }), inside: IN.map(function (d) { return { id: d.id, parts: d.parts }; }) }; },
     zoom: function (v) { if (v != null) { ZT = Z = Math.max(0, Math.min(1, v)); wake(); } return Z; }, dive: zoomTo,
-    screen: function () { return SCR; }, sparks: function () { return sparks.length + isparks.length; }, gl: function () { return !!hole; },
+    screen: function () { return SCR; }, code: function () { return CODE ? { lines: CODE.lines, parts: Object.keys(SLOT).length, drawn: !!(hole && hole.coded) } : null; }, sparks: function () { return sparks.length + isparks.length; }, gl: function () { return !!hole; },
     fps: function () { return { fps: fps.now, w: cv.width, h: cv.height, cap: prefs().level === 'low' ? 20 : 30 }; },
     back: function () { if (sheetFor) { closeSheet(); return true; } if (ZT > 0 || Z > .02) { zoomTo(0); return true; } return false; },
     show: function (on) { visible = on !== false; root.style.display = visible ? '' : 'none'; if (visible) wake(); } };
