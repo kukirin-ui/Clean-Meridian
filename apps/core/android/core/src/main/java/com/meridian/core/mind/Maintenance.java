@@ -366,6 +366,7 @@ public final class Maintenance {
     static {
         FIX_TEXT.put("storage", "Run the Caretaker's upkeep: it compacts the knowledge and gives space back (your files are never touched)");
         FIX_TEXT.put("deepcheck", "Check the knowledge database and the Trust Ledger");
+        FIX_TEXT.put("care", "Run the Caretaker's upkeep now");   /* 3.0.32: the pulse offers it when the Caretaker is late */
         FIX_TEXT.put("search", "Start search by meaning again in Termux and wait until it answers");
         FIX_TEXT.put("termuxagain", "Run Termux's part of setup again: it reinstalls what is missing (models already on the phone stay)");
         FIX_TEXT.put("setup", "Continue setup: a damaged download is fetched again and checked");
