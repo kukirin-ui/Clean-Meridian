@@ -23,7 +23,8 @@
       { k: "repo", type: "text", t: "Repository", def: "https://github.com/ggml-org/llama.cpp", d: "Any git address of llama.cpp or a fork." },
       { k: "ref", type: "text", t: "Branch, tag or commit", def: "master", d: "A release tag (b1234) pins an exact version." },
       { k: "dir", type: "text", t: "Folder", def: "~/llama.cpp", d: "Kept between builds; only the changes are fetched." },
-      { k: "fresh", type: "bool", t: "Clean build folder first", def: false, d: "Slower; use it when a switch does not seem to take." }
+      { k: "fresh", type: "bool", t: "Clean build folder first", def: false, d: "Slower; use it when a switch does not seem to take." },
+      { k: "keep", type: "bool", t: "Keep it only where it is faster", def: true, d: "3.0.32, as the owner\'s llama-max.sh: after the build a short llama-bench of the build against Termux\'s package, on the CPU and on the GPU, with an empty chat and with 2K tokens in it, on your model with its own threads and cores. Run my build is then on only where it was faster (on the S26: the CPU yes, the GPU no)." }
     ] },
     { id: "tool", t: "Toolchain", items: [
       { k: "gen", type: "sel", t: "Generator", def: "Ninja", o: [["Ninja", "Ninja (fastest)"], ["Unix Makefiles", "Make"]], p: { Ninja: ["ninja"], "Unix Makefiles": ["make"] } },
@@ -139,7 +140,34 @@
     return a;
   }
   /* the build script itself: every step echoes STEP, the result lands in ~/.meridian/bin */
-  function script(b) {
+  /* 3.0.32 the comparison after the build (b.keep): the model to measure on, with its own threads, cores and GPU layers */
+  function cmpModel() {
+    try {
+      var ms = meshModels(), id = (X.autotune && X.autotune.pick) || X.mesh.loaded, m = ms.find(function (x) { return x.id === id; });
+      if (!m) m = ms.slice().sort(function (a, b) { return (Number(a.bytes) || 9e12) - (Number(b.bytes) || 9e12); })[0];
+      if (!m || !m.file) return null;
+      var tu = meshTuneFor(m), gl = meshNgl(m, Object.assign({}, tu, { backend: tu.backend === "cpu" ? "gpu" : tu.backend }));
+      return { file: meshPath(m.file), name: m.name, threads: tu.threads, cores: tu.cores || "", ngl: gl };
+    } catch (e) { return null; }
+  }
+  function compare(b, c) {
+    var ts = c.cores && SAFE.test(c.cores) ? 'command -v taskset >/dev/null 2>&1 && TS="taskset -c ' + c.cores + '"' : "true";
+    var bench = function (side) { return 'sc() { timeout 300 $TS "$1" -m "$M" -t ' + c.threads + ' -ngl ' + (side === "gpu" ? c.ngl : 0) + ' -p 256 -n 64 -d 0,2048 -r 2 -o jsonl 2>/dev/null | grep "^{" | sed -n \'s/.*"avg_ts": *\\([0-9.]*\\).*/\\1/p\' | tr "\\n" " "; }'; };
+    var L = ["set +e", "echo STEP compare", "M=" + q(c.file) + '; OLD="$PREFIX/bin/llama-bench"; NEW="$HOME/.meridian/bin/llama-bench"; TS=""; ' + ts,
+      'if [ -f "$M" ] && [ -x "$OLD" ] && [ -x "$NEW" ]; then',
+      '  ratio() { awk -v o="$1" -v n="$2" \'BEGIN{k=split(o,a," ");split(n,b," ");s=0;m=0;for(i=1;i<=k;i++) if(a[i]>0&&b[i]>0){s+=log(b[i]/a[i]);m++} if(m) printf "%.2f", exp(s/m); else printf "0"}\'; }',
+      '  C=0; G=0'];
+    ["cpu"].concat(b.vulkan && c.ngl > 0 ? ["gpu"] : []).forEach(function (side) {
+      L.push("  " + bench(side), '  sleep 30; o=$(sc "$OLD"); sleep 30; n=$(LD_LIBRARY_PATH="$HOME/.meridian/bin${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" sc "$NEW")',
+        '  ' + (side === "cpu" ? "C" : "G") + '=$(ratio "$o" "$n"); echo "CMP ' + side + ' $' + (side === "cpu" ? "C" : "G") + '"');
+    });
+    L.push('  W=""; awk "BEGIN{exit !($C >= 1.0)}" && W=cpu; awk "BEGIN{exit !($G >= 1.0)}" && W=${W:+all}; [ "$W" = "" ] && awk "BEGIN{exit !($G >= 1.0)}" && W=gpu',
+      '  if [ -n "$W" ]; then echo "$W" > $HOME/.meridian/use_build; echo "NOTE measured on ' + String(c.name).replace(/[^A-Za-z0-9 .+_-]/g, "") + ': your build against Termux\'s package, CPU x$C, GPU x$G. Run my build is on for: $W"',
+      '  else rm -f $HOME/.meridian/use_build; echo "NOTE measured on ' + String(c.name).replace(/[^A-Za-z0-9 .+_-]/g, "") + ': your build was not faster (CPU x$C, GPU x$G); Termux\'s package keeps running the models"; fi',
+      'else echo "NOTE no comparison: it needs a model file and llama-bench in both the build and Termux\'s package"; fi', "echo STEP done");
+    return L;
+  }
+  function script(b, cmp) {
     var d = home(b.dir), jobs = b.jobs || "$(nproc)", L = [];
     L.push("set -e", 'D="' + d + '"; O="$D/build-meridian"', "echo STEP tools");
     L.push("for p in " + packages(b).join(" ") + '; do dpkg -s "$p" >/dev/null 2>&1 || NEED="$NEED $p"; done');
@@ -154,7 +182,8 @@
     L.push("echo STEP install", "mkdir -p $HOME/.meridian/bin",
       'for f in "$O"/bin/*; do case "$(basename "$f")" in llama-*|test-*|*.so) cp -f "$f" $HOME/.meridian/bin/;; esac; done',
       'find "$O" -name "*.so" -exec cp -f {} $HOME/.meridian/bin/ \\; 2>/dev/null || true',
-      '$HOME/.meridian/bin/llama-server --version 2>&1 | head -n 3 || true', "echo STEP done");
+      '$HOME/.meridian/bin/llama-server --version 2>&1 | head -n 3 || true');
+    if (b.keep && cmp && b.targets.indexOf("llama-bench") >= 0) L = L.concat(compare(b, cmp)); else L.push("echo STEP done");
     return L.join("\n");
   }
   /* run detached: the script and its wrapper are written as base64 (no quoting at all), Termux keeps it after the job ends */
@@ -319,7 +348,7 @@
         mfConfirm("Build llama.cpp now?\n\nIt runs in Termux for many minutes (the first time up to half an hour) and keeps the phone awake. You can close Chat; the log is here when you come back.", { ok: "Build" }).then(function (ok) {
           if (!ok) return;
           ui.busy = true; ui.msg = "Starting in Termux…"; repaint();
-          termuxRun(launch(script(b)), 30).then(function (r) {
+          termuxRun(launch(script(b, cmpModel())), 30).then(function (r) {
             ui.busy = false; ui.msg = /STARTED/.test(r.out) ? "Building in Termux. This page reads the log every 15 seconds." : /BUSY/.test(r.out) ? "A build is already running." : "Termux did not start it: " + String(r.out || "no answer").slice(0, 200);
             refresh(repaint);
           });
