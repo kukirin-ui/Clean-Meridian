@@ -96,17 +96,39 @@ public final class LangPack {
         }
     }
 
+    /** 3.0.32 a copy of the same files (same names, same .gz bytes) in the owner's releases; the SHA-256 decides either way */
+    static final String MIRROR = "https://github.com/kukirin-ui/meridian-releases/releases/download/langpack-tiny-hr/";
+
+    /** 3.0.32 every source in turn (GitHub's LFS address, media.githubusercontent.com, the mirror); the error says which
+     *  failed and why in words: a host that cannot be found is the phone's DNS, Private DNS or a VPN, not a wrong address */
     static void fetch(Context ctx, String path, String sha, long size, File to, long before, long total, Progress progress) throws Exception {
-        String href = null;
-        try { href = lfsHref(ctx, sha, size); } catch (Exception ignored) { /* the second way below */ }
-        if (href == null) href = "https://media.githubusercontent.com/media/" + REPO + "/" + COMMIT + "/" + path;
+        java.util.List<String> srcs = new java.util.ArrayList<String>();
+        try { String h = lfsHref(ctx, sha, size); if (h != null) srcs.add(h); } catch (Exception ignored) { /* the next ways below */ }
+        srcs.add("https://media.githubusercontent.com/media/" + REPO + "/" + COMMIT + "/" + path);
+        srcs.add(MIRROR + path.substring(path.lastIndexOf('/') + 1));
+        StringBuilder why = new StringBuilder();
+        for (String href : srcs) {
+            try { fetchOne(ctx, href, sha, size, to, before, total, progress); return; }
+            catch (Exception e) { if (why.length() > 0) why.append("; "); why.append(explain(href, e)); }
+        }
+        throw new Exception("the Croatian pack could not be downloaded: " + why);
+    }
+    static String explain(String href, Exception e) {
+        String host; try { host = new URL(href).getHost(); } catch (Exception x) { host = href; }
+        if (e instanceof java.net.UnknownHostException)
+            return host + " could not be found (the phone's DNS: check the internet, Private DNS and any VPN such as NullCloud; the address needs no www)";
+        if (e instanceof java.net.SocketTimeoutException) return host + " did not answer in time";
+        if (e instanceof javax.net.ssl.SSLException) return host + " refused a secure connection (a VPN or proxy in the way?)";
+        return host + ": " + e.getMessage();
+    }
+    static void fetchOne(Context ctx, String href, String sha, long size, File to, long before, long total, Progress progress) throws Exception {
         if (!com.meridian.core.mind.Mind.netAllowed(ctx, href)) throw new Exception("the internet is off for Core (Core › Settings › Internet)");
         HttpURLConnection c = (HttpURLConnection) new URL(href).openConnection();
         c.setConnectTimeout(20000);
         c.setReadTimeout(60000);
         c.setRequestProperty("User-Agent", "MeridianCore");
         int code = c.getResponseCode();
-        if (code != 200) { c.disconnect(); throw new Exception("the Croatian pack could not be downloaded (HTTP " + code + ")"); }
+        if (code != 200) { c.disconnect(); throw new Exception("HTTP " + code); }
         MessageDigest md = MessageDigest.getInstance("SHA-256");
         long n = 0;
         try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(to)) {

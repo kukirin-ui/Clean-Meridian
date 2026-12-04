@@ -46,4 +46,12 @@ public class LangPackTest {
         assertEquals("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", LangPack.hex(MessageDigest.getInstance("SHA-256").digest(new byte[0])));
         LangPack.rm(d);
     }
+
+    /** 3.0.32 a download that fails says why in words: a host that cannot be found is the phone's DNS, not a missing www */
+    @Test public void aFailedSourceIsExplained() {
+        String dns = LangPack.explain("https://media.githubusercontent.com/media/x", new java.net.UnknownHostException("media.githubusercontent.com"));
+        assertTrue(dns, dns.startsWith("media.githubusercontent.com could not be found") && dns.contains("Private DNS") && dns.contains("no www"));
+        assertTrue(LangPack.explain("https://github.com/a", new java.net.SocketTimeoutException()).contains("did not answer"));
+        assertTrue(LangPack.MIRROR.startsWith("https://github.com/kukirin-ui/meridian-releases/releases/download/"));
+    }
 }
