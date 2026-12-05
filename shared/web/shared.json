@@ -112,7 +112,9 @@
   "chat"
  ],
  "mfx-design.js": [],
- "mfx-gl.js": [],
+ "mfx-gl.js": [
+  "core"
+ ],
  "mfx-sound.js": [
   "chat",
   "gaming",
@@ -120,7 +122,9 @@
   "nullcloud",
   "core"
  ],
- "motion.js": [],
+ "motion.js": [
+  "core"
+ ],
  "modules/android-lab/": [
   "parallel"
  ],
@@ -167,9 +171,7 @@
   "nullcloud",
   "core"
  ],
- "meridian-bus.js": [
-  "core"
- ],
+ "meridian-bus.js": [],
  "meridian-aurora.js": [
   "chat",
   "gaming",

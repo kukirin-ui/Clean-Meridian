@@ -97,9 +97,8 @@ const sh = (script, root) => { try { return execFileSync("sh", ["-c", String(scr
       if (k === "coreInfo") return JSON.stringify({ phase: "CONNECTED", models: [], apps: [], log: [] });
       if (k === "coreStatus") return JSON.stringify({ avail: 4e9, total: 1.2e10, helper: 1, gpu: a });
       return "null"; }; } }); }, arg: ans });
-    /* 3.0.32 the old blocks page is gone: the GPU clock is in the bar of Core's one page, with the same words */
-    await p.waitForTimeout(500);
-    const r = await p.evaluate(() => { const t = [...document.querySelectorAll("#mgbar .t")].find((e) => /^GPU/.test(e.textContent)); return t ? { big: t.querySelector("b").textContent + " MHz", sub: t.querySelector("small").textContent, src: "" } : { big: "", sub: "", src: "" }; });
+    await p.evaluate(() => window.MeridianCorePage.open()); await p.waitForTimeout(500);
+    const r = await p.evaluate(() => ({ big: document.getElementById("cp-gpu").textContent, sub: document.getElementById("cp-gpu-s").textContent, src: (document.getElementById("cp-gpu-src") || {}).textContent || "" }));
     if (label === "new Core build") {
       ok(r.big === "461 MHz" && r.sub.startsWith(want), "Core card (" + label + "): " + want, JSON.stringify(r));
       ok(r.src === "" && !/\/sys\//.test(r.sub), "Core card: no source-file line", r.src);

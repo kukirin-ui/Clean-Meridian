@@ -63,13 +63,6 @@
     + "#pbcard .pb-list{margin-top:8px;border-top:1px solid #1d2436}#pbcard .pb-i{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #141b2b;font-size:13px}"
     + "#pbcard .pb-t{opacity:.7;font-size:12px}#pbcard .pb-t.ob{opacity:1;color:#7ff0b4}";
   D.head.appendChild(css);
-  /* 3.0.32 read every 4 s only while the card is on screen; otherwise once a minute (for the page's bar) */
-  var lastPaint = 0;
-  paint(); setInterval(function () {
-    if (D.hidden) return;
-    var c = D.getElementById("pbcard"), seen = c && c.offsetParent !== null;
-    if (!seen && Date.now() - lastPaint < 60000) return;
-    lastPaint = Date.now(); paint();
-  }, 4000);
+  paint(); setInterval(function () { if (!D.hidden) paint(); }, 4000);
   W.MeridianPlaybooksCard = { paint: paint, state: state };
 })();

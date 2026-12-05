@@ -2,7 +2,7 @@
    - the living backgrounds behind Chat, Gaming, Parallel and NullCloud (WebGL, shared/web/mfx-gl.js) draw at the phone's
      pixels up to FHD; their frame cap follows the Motion level (3.0.16): High 60 with every effect, Mid 60 with fewer
      effects, Low 30 with Mid's picture (never above the screen)
-   - the 2D scenes (shared/web/meridian-fx.js), the Core screen grid and Core's one page (3.0.32, hub-graph.js) use the same pixel rule
+   - the 2D scenes (shared/web/meridian-fx.js), the Core screen grid and the 3D menu use the same pixel rule
    - every frame cap is 60 frames a second (30 on Motion level Low, the owner's choice), also on 90, 120 and 144 Hz
      screens (the pacing code, run on simulated frames)
    - nothing lowers this on its own (no automatic quality step)
@@ -17,7 +17,7 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
 const rd = p => fs.readFileSync(path.join(ROOT, p), "utf8");
 
 // the frame pacing, taken from the files themselves and run on simulated screens
-for (const f of ["shared/web/meridian-fx.js"]) {   /* 3.0.32 core.js no longer draws (the one page does) */
+for (const f of ["shared/web/meridian-fx.js", "apps/core/web/core.js"]) {
   const src = rd(f);
   const m = src.match(/if \(!last\) loop\.due = 0;[^\n]*\n\s*(if \(loop\.due && now < loop\.due - 4\) \{ raf = requestAnimationFrame\(loop\); return; \})\n\s*(loop\.due = [^\n]*;)/);
   if (!m) { ok(false, f + ": 60 fps pacing found"); continue; }
@@ -72,7 +72,7 @@ ok(!all.some(f => /autoQuality|lowPower|thermalScale|heatScale|setLowQ/.test(rd(
     await p.addInitScript({ path: path.join(__dirname, "bridges.js") });
     await p.goto("file://" + path.join(ROOT, "out/assets/hub/index.html"), { timeout: 60000 }); await p.waitForTimeout(1500);
     const h = await p.evaluate(() => { const c = document.querySelector("canvas"); return c ? [c.width, c.height] : null; });
-    ok(h && Math.abs(h[0] - want[0]) <= 1, label + " Core's one page (the hole): draws at the phone's pixels up to FHD", h ? h.join(" x ") : "no canvas");
+    ok(h && Math.abs(h[0] - want[0]) <= 1, label + " 3D menu: draws at the phone's pixels up to FHD", h ? h.join(" x ") : "no canvas");
     await ctx.close();
   }
   ok(!errs.length, "no page errors", errs.slice(0, 3).join(" | "));

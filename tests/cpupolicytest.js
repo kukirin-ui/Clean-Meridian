@@ -127,9 +127,9 @@ const same = (got, label) => { ok(got.length === 4 && got.every((g, i) => g === 
       if (k === "coreInfo") return JSON.stringify({ phase: "CONNECTED", apps: [], log: [] });
       if (k === "coreStatus") return JSON.stringify({ avail: 4e9, total: 1.2e10, helper: 1, gpu: a });
       return "null"; }; } }); }, arg: ans });
-    /* 3.0.32 the old blocks page is gone: the cluster count is in the bar of Core's one page */
-    await p.waitForTimeout(600);
-    const r = await p.evaluate(() => { const t = [...document.querySelectorAll("#mgbar .t")].find((e) => /^CPU/.test(e.textContent)); return { big: t ? t.querySelector("b").textContent + " " + t.querySelector("small").textContent : "", text: document.getElementById("mgbar").innerText }; });
+    await p.evaluate(() => window.MeridianCorePage.open()); await p.waitForTimeout(600);
+    const r = await p.evaluate(() => ({ big: document.getElementById("cp-cpu").textContent, cl: Array.from(document.querySelectorAll("#cp-cpu-s .cpcl")).map(e => e.textContent), text: document.getElementById("corepage").innerText }));
+    ok(r.cl.length === 0, "Core screen: only the count; the clusters themselves are on Chat's Phone page");
     ok(r.big === "4 clusters" && !INVENTED.test(r.text), "Core screen: 4 clusters, no invented names", r.big);
     ok((await p.evaluate(() => document.documentElement.scrollWidth)) <= 340, "Core screen: fits 340 px");
     await p.close();

@@ -1,13 +1,13 @@
-/* Meridian Core's sheets (3.0.32): pairing (Wi-Fi or USB debugging), family, activity log and settings, opened from the
-   parts of Core's one page (hub-graph.js). The old blocks front, its tilt and its living background are gone: their
-   controls are parts of the one page now. */
+/* Meridian Core's page. Behind it, Core's picture alive (the shared living background, mfx-gl.js: the sphere in its
+   gyroscope rings); in front, black-and-white blocks that do Core's real jobs (Core's own code, in the same app):
+   helper connect / disconnect, pairing, priority, family, activity log, settings, update check. Blocks tilt with the
+   phone and catch a white glint. */
 (function () {
   'use strict';
   var D = document, W = window, N = W.HubNative || null;
   var css = [
     '#corepage{position:fixed;inset:0;z-index:20;background:#000;color:#fff;display:none;overflow:hidden;font-family:system-ui,-apple-system,Roboto,sans-serif;font-size:14px}',
     '#corepage.on{display:block}',
-    '#corepage.sheetonly{background:transparent}#corepage.sheetonly #cpwrap,#corepage.sheetonly #cp-family-map,#corepage.sheetonly #cpshutter{display:none}',
     '#cp-family-map{position:absolute;inset:0;overflow:hidden;pointer-events:none;color:inherit;z-index:0}',
     '#cp-family-map span{position:absolute;transform:translateX(-50%);font-family:"Meridian Family Serif",serif;font-weight:300;font-size:clamp(8px,2vw,11px);line-height:1;letter-spacing:.2em;white-space:nowrap;text-align:center;opacity:.84;text-shadow:0 1px 3px #000}',
     '#cp-family-map span:after{content:"";display:block;width:.8em;height:1px;margin:.45em auto 0;background:currentColor;opacity:.6}',
@@ -47,8 +47,39 @@
   ].join('\n');
   var st = D.createElement('style'); st.textContent = css; D.head.appendChild(st);
   var page = D.createElement('div'); page.id = 'corepage';
-  /* 3.0.32 the blocks front is gone (its controls are parts of the one page now): only the sheets live here */
-  page.innerHTML = '<div id="cpsheet"></div>';
+  page.innerHTML = '<div id="cpwrap"><div id="cphead"><button id="cpback" class="cpbtn" type="button">&#8249; MENU</button><b>CORE</b><span style="width:70px"></span></div>'
+    + '<div id="cpblocks">'
+    + '<div class="cpb wide" data-cp="helper"><i class="gl"></i><span class="dot" id="cpdot"></span><small>Helper on this phone</small><strong id="cp-helper">—</strong><em id="cp-helper-s">Reading…</em><em id="cp-portwarn" class="warn" role="alert" hidden></em>'
+    + '<div class="row"><button type="button" class="cpbtn solid" data-act="link" id="cp-link">Connect</button><button type="button" class="cpbtn" data-act="wireless" id="cp-wl" hidden>Wireless debugging</button><button type="button" class="cpbtn" data-act="pairsheet" id="cp-pairbtn">Pair</button></div></div>'
+    + '<div class="cpb wide" data-cp="priority"><i class="gl"></i><small>This phone</small><strong id="cp-priority">Priority</strong><em id="cp-priority-s">High keeps Meridian awake and in front for long model runs.</em>'
+    + '<div class="row"><button type="button" class="cpbtn" data-act="prio" data-arg="high">High priority</button><button type="button" class="cpbtn" data-act="prio" data-arg="normal">Normal</button></div></div>'
+    + blk('ram', 'Free RAM', '—', 'Tap to release') + blk('gpu', 'GPU clock', '—', 'Through the helper')
+    + blk('cpu', 'CPU clusters', '—', 'Through the helper').replace('class="cpb"', 'class="cpb wide"')
+    + blk('apps', 'Family', '—', 'Connected apps').replace('class="cpb"', 'class="cpb wide"')
+    + blk('test', 'Self-test', 'Run', 'Checks everything') + blk('log', 'Activity log', '—', 'What the helper did')
+    + blk('settings', 'Settings', 'Core', 'Port 5555') + blk('update', 'Update', 'Check', 'Only when you tap')
+    + '</div><p id="cpnote">Core\'s own code does every job here.</p></div>'
+    + '<div id="cpsheet"></div><div id="cpshutter"></div>';
+  function blk(id, label, big, sub) { return '<button type="button" class="cpb" data-cp="' + id + '"><i class="gl"></i><small>' + label + '</small><strong id="cp-' + id + '">' + big + '</strong><em id="cp-' + id + '-s">' + sub + '</em></button>'; }
+  var mapLabels = D.createElement('div'); mapLabels.id = 'cp-family-map'; mapLabels.setAttribute('aria-hidden', 'true');
+  page.insertBefore(mapLabels, page.firstChild);
+  var labelW = 0, labelH = 0;
+  function layoutFamilyLabels() {
+    var data = W.MfxGL && W.MfxGL.familyLabels || [];
+    if (labelW !== innerWidth) { labelW = innerWidth; labelH = 0; }
+    labelH = Math.max(labelH, innerHeight);
+    var sa = labelW / Math.max(1, labelH), pa = 1080 / 2340;
+    var coverX = sa > pa ? 1 : sa / pa, coverY = sa > pa ? pa / sa : 1;
+    mapLabels.textContent = '';
+    data.forEach(function (item) {
+      if (!item || typeof item.name !== 'string' || !isFinite(item.x) || !isFinite(item.y)) return;
+      var label = D.createElement('span'); label.textContent = item.name;
+      label.style.left = (50 + (item.x - .5) / coverX * 100) + '%';
+      label.style.top = (50 + (item.y - .5) / coverY * 100) + '%'; mapLabels.appendChild(label);
+    });
+  }
+  D.addEventListener('meridian-background-ready', layoutFamilyLabels);
+  W.addEventListener('resize', layoutFamilyLabels);
   D.body.appendChild(page);
   var $ = function (id) { return D.getElementById(id); };
   var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
@@ -75,9 +106,35 @@
     if (!open) return;
     var s = null; try { s = JSON.parse(N && N.coreInfo ? N.coreInfo() : 'null'); } catch (e) { s = null; }
     var st2 = null; try { st2 = JSON.parse(N && N.coreStatus ? N.coreStatus() : 'null'); } catch (e) { }
-    if (!s) return;
+    if (!s) { $('cp-helper').textContent = 'Preview'; $('cp-helper-s').textContent = 'Core\'s live state appears inside the app.'; return; }
     info = s;
     var up = s.phase === 'CONNECTED' || (st2 && st2.helper === 1);
+    $('cp-helper').textContent = PH[s.phase] || (up ? 'Connected' : 'Disconnected');
+    $('cp-helper-s').textContent = up ? 'Wi-Fi can be off, mobile data can be on. After a reboot, turn Wireless debugging on once and tap Reconnect.'
+      : s.paired ? 'Paired before. Turn Wireless debugging on, then Reconnect.' : 'Not paired yet: tap Pair and follow the three steps.';
+    if (s.detail && !up) $('cp-helper-s').textContent += ' (' + s.detail + ')';
+    /* adb in TCP mode (adb tcpip 5555) reachable from the Wi-Fi: say so plainly while it lasts */
+    var pw = $('cp-portwarn'), pt = s.ports || {};
+    if (pw) { pw.hidden = !(up && pt.warn); pw.textContent = pt.warn || ''; }
+    /* not paired: only Pair (its sheet opens Wireless debugging itself). Paired: Wireless debugging for after a reboot, and Pair again */
+    var wl = $('cp-wl'), pr = $('cp-pairbtn'); if (wl && pr) { wl.hidden = !s.paired; pr.textContent = s.paired ? 'Pair again' : 'Pair'; }
+    $('cpdot').className = 'dot' + (up ? ' on' : '');
+    $('cp-link').textContent = up ? 'Disconnect' : (s.paired ? 'Reconnect' : 'Connect');
+    $('cp-pairbtn').style.display = s.paired && up ? 'none' : '';
+    $('cp-priority').textContent = s.priorityBusy ? 'Working…' : 'Priority';
+    if (s.priorityNote) $('cp-priority-s').textContent = String(s.priorityNote).split('\n').slice(-2).join(' ').slice(0, 140);
+    $('cp-apps').textContent = (s.apps || []).length + ' apps'; $('cp-apps-s').textContent = (s.apps || []).join(', ').slice(0, 60) || 'None connected yet';
+    $('cp-log').textContent = (s.log || []).length ? String(s.log.length) : '0'; $('cp-log-s').textContent = s.log && s.log[0] ? s.log[0].app + ' · ' + s.log[0].time : 'Nothing yet';
+    $('cp-settings-s').textContent = (s.theme === 'LIGHT' ? 'Light' : 'Dark') + ' · ' + String(s.textSize || 'DEFAULT').toLowerCase();
+    if (s.total) { $('cp-ram').textContent = gb(s.avail); $('cp-ram-s').textContent = 'of ' + gb(s.total) + ' · tap to release'; }
+    if (st2 && st2.gpu) { var gc = gpuClock(String(st2.gpu)); $('cp-gpu').textContent = gc.c && gc.c.now ? gc.c.now + ' MHz' : '—';
+      $('cp-gpu-s').innerHTML = gc.c ? esc(MC.text(gc.c, gc.note)) : 'Through the helper'; }
+    else if (!up) { $('cp-gpu').textContent = '—'; $('cp-gpu-s').textContent = 'Needs the helper'; }
+    /* the number of kernel policies, as related_cpus says (MClock); Chat's Phone page shows each one and changes them */
+    var pol = st2 && st2.gpu && MC ? MC.parse(String(st2.gpu)).cpu : [];
+    if (pol.length) { $('cp-cpu').textContent = pol.length + (pol.length === 1 ? ' cluster' : ' clusters');
+      $('cp-cpu-s').textContent = 'Details and changes in Chat'; }   /* only Chat changes clusters (Phone page) */
+    else if (!up) { $('cp-cpu').textContent = '—'; $('cp-cpu-s').textContent = 'Needs the helper'; }
     /* 2.5.7: the pair sheet is never rebuilt by the 2.5 s refresh: rebuilding closed its folded parts and wiped the typed code and
        the messages within a second. Only the USB message follows Core's live state while a USB connect is under way. */
     if (sheetKind === 'pair') usbLive(s, up);
@@ -96,7 +153,7 @@
   var sheet = $('cpsheet'), sheetKind = '';
   var pairMode = 'wifi'; try { if (localStorage.getItem('m-core-pairmode') === 'usb') pairMode = 'usb'; } catch (e) { }
   function openSheet(kind) { sheetKind = kind; paintSheet(); sheet.classList.add('on'); }
-  function closeSheet() { sheetKind = ''; usbAt = 0; sheet.classList.remove('on'); if (only) { only = false; open = false; clearInterval(timer); page.classList.remove('on', 'sheetonly'); } }
+  function closeSheet() { sheetKind = ''; usbAt = 0; sheet.classList.remove('on'); }
   /* prm.premium: the stored port value wins; without Core's data (preview) the last choice on this page; never set = on */
   function premiumOn() {
     try { var env = JSON.parse(W.MeridianData && MeridianData.get ? MeridianData.get('port.prm.premium', 'v') || 'null' : 'null'); if (env && env.data && typeof env.data.on === 'boolean') return env.data.on; } catch (e) { }
@@ -168,25 +225,72 @@
       else act(k, arg);
       return;
     }
+    var b = t.closest && t.closest('[data-cp]'); if (!b) return; haptic();
+    var id = b.getAttribute('data-cp');
+    if (id === 'ram') {
+      $('cp-ram-s').textContent = 'Releasing…';
+      setTimeout(function () {
+        var r = null; try { r = JSON.parse(N && N.releaseRam ? N.releaseRam() : 'null'); } catch (er) { }
+        if (!r || !r.ok) { $('cp-ram-s').textContent = 'Needs the helper running'; return; }
+        $('cp-ram').textContent = gb(r.after); $('cp-ram-s').textContent = '+' + Math.max(0, (r.after - r.before) / 1048576).toFixed(0) + ' MB released';
+      }, 30);
+    } else if (id === 'test') {
+      $('cp-test').textContent = '…';
+      setTimeout(function () {
+        var rows = null; try { rows = JSON.parse(N && N.selfTest ? N.selfTest() : 'null'); } catch (er) { }
+        if (!rows) { $('cp-test').textContent = '—'; $('cp-test-s').textContent = 'Only inside the app'; return; }
+        var ok = rows.filter(function (r) { return r.ok; }).length, bad = rows.filter(function (r) { return !r.ok; });
+        $('cp-test').textContent = ok + '/' + rows.length; $('cp-test-s').textContent = bad.length ? bad[0].n + ': ' + bad[0].d : 'All good';
+      }, 30);
+    } else if (id === 'apps') openSheet('family');
+    else if (id === 'log') openSheet('log');
+    else if (id === 'settings') openSheet('settings');
+    else if (id === 'update') act('update');
   });
 
+  /* ---------- the blocks tilt with the phone (the picture behind moves by itself) ---------- */
+  var raf = 0, last = 0, tx = 0, ty = 0;
+  function tilt() {
+    var off = motionOff(), mv = W.MfxMotion ? W.MfxMotion.get() : { x: 0, y: 0 };
+    tx += ((off ? 0 : mv.x) - tx) * (off ? 1 : .12); ty += ((off ? 0 : mv.y) - ty) * (off ? 1 : .12);
+    var bl = $('cpblocks'); bl.style.transform = 'rotateX(' + (-ty * 6).toFixed(2) + 'deg) rotateY(' + (tx * 8).toFixed(2) + 'deg)';
+    bl.style.setProperty('--gx', (tx * 120).toFixed(0) + 'px');
+  }
+  function loop(now) {
+    raf = 0; if (!open || D.hidden) return;
+    var fps = lowLevel() ? 30 : 60;   /* 3.0.16: the blocks at 60 frames a second, 30 on Motion level Low */
+    if (!last) loop.due = 0;
+    if (loop.due && now < loop.due - 4) { raf = requestAnimationFrame(loop); return; }
+    loop.due = loop.due && now - loop.due < 50 ? loop.due + 1000 / fps : now + 1000 / fps;
+    last = now; tilt();
+    if (!motionOff()) raf = requestAnimationFrame(loop);
+  }
+  D.addEventListener('visibilitychange', function () { if (open && !D.hidden && !raf) { last = 0; raf = requestAnimationFrame(loop); refresh(); } });
+
+  function openPage() {
+    open = true; page.classList.add('on'); last = 0; if (W.MfxMotion) W.MfxMotion.recenter();
+    if (W.MfxGL && W.MfxGL.mount) { W.MfxGL.mount(page); W.MfxGL.show(true); layoutFamilyLabels(); }
+    tilt(); if (!motionOff()) raf = requestAnimationFrame(loop);
+    refresh(); clearInterval(timer); timer = setInterval(function () { if (!D.hidden) refresh(); }, 2500);   /* 2.4.5: Core readings only while on screen */
+    if (!motionOff() && page.animate) {
+      $('cpshutter').animate([{ opacity: 1, transform: 'scaleY(1)' }, { opacity: 1, transform: 'scaleY(.02)', offset: .45 }, { opacity: 0, transform: 'scaleY(0)' }], { duration: 520, easing: 'cubic-bezier(.7,0,.2,1)' });
+      Array.prototype.forEach.call(D.querySelectorAll('.cpb'), function (el, i) {
+        el.animate([{ opacity: 0, transform: 'translateZ(-160px) scale(.86)', filter: 'blur(8px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 460, delay: 180 + i * 40, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
+      });
+    }
+  }
   function close() {
-    if (!open) return; open = false; clearInterval(timer); closeSheet(); page.classList.remove('on', 'sheetonly');
+    if (!open) return; open = false; clearInterval(timer); closeSheet();
+    if (raf) cancelAnimationFrame(raf); raf = 0;
+    if (W.MfxGL && W.MfxGL.show) W.MfxGL.show(false);
+    if (!motionOff() && page.animate) { var a = page.animate([{ opacity: 1, filter: 'blur(0)', transform: 'none' }, { opacity: 0, filter: 'blur(10px)', transform: 'scale(1.06)' }], { duration: 280, easing: 'ease-in' }); a.onfinish = function () { page.classList.remove('on'); }; }
+    else page.classList.remove('on');
   }
-  /* 3.0.32 Core's one page (hub-graph.js): the blocks became parts of the graph; their sheets (pair, family, log,
-     settings) open here on their own, over the graph, and closing the sheet closes this page too */
-  var only = false;
-  function sheetOnly(kind) {
-    only = true; open = true; page.classList.add('on', 'sheetonly');
-    refresh(); clearInterval(timer); timer = setInterval(function () { if (!D.hidden) refresh(); }, 2500);
-    openSheet(kind);
-  }
-  W.MeridianCorePage = { open: function () { sheetOnly('family'); }, close: close, isOpen: function () { return open; }, sheet: sheetOnly };
+  W.MeridianCorePage = { open: openPage, close: close, isOpen: function () { return open; } };
   W.hubBack = function () {
     if (open && sheetKind) { closeSheet(); return true; }
     if (open) { close(); if (W.hubResume) W.hubResume(); return true; }
     var pr = D.getElementById('prefs'); if (pr && pr.classList.contains('on')) { pr.classList.remove('on'); return true; }
-    if (W.MeridianGraph && MeridianGraph.back()) return true;   /* 3.0.32 the one page: a part's sheet */
     return false;
   };
 })();

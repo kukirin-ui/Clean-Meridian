@@ -1,5 +1,5 @@
 /* Meridian's setup on Core's page (3.0.00). Core sets up everything the suite needs by itself (MeridianSetup): Aurora,
-   the translator, Termux's part with the 0.6B embedding model. Until it is done, a card over Core's page shows what is
+   the translator, Termux's part with the 0.6B embedding model. Until it is done, a card over the 3D menu shows what is
    happening and why, with one button when something needs you (download on mobile data, install Termux, the one line in
    Termux). Then the one question about presets (Qwen3.5-4B with Meridian's 14 adapters); No is never asked again.
    Settings › Meridian setup and › Presets show the same, and keep a Download for every preset not on the phone. */
@@ -77,14 +77,6 @@
     + "#setupcard p{margin:6px 0}.su-top{display:flex;justify-content:space-between;align-items:center}.su-bar{height:6px;border-radius:4px;background:rgba(255,255,255,.08);margin:10px 0;overflow:hidden}.su-bar i{display:block;height:100%;background:linear-gradient(90deg,#5ab8ff,#c77dff);transition:width .6s}"
     + ".su-step{display:grid;gap:3px;padding:9px 0;border-top:1px solid rgba(255,255,255,.07)}.su-step small{opacity:.6;font-size:12.5px}.su-step span{font-size:13px;opacity:.85}.su-step .btn,.su-step .ghost{justify-self:start;margin-top:4px}.su-done span{color:#7ff0c0}.su-failed span{color:#ff9a9a}.su-ok{color:#7ff0c0}.su-row{display:flex;gap:8px;margin-top:8px}";
   D.head.appendChild(css);
-  /* 3.0.32 read every 1.5 s while setup works, a preset comes down or Settings shows it; once everything is on the phone, every 30 s */
-  var lastTick = 0;
-  tick(); setInterval(function () {
-    if (D.hidden) return;
-    var pr = D.getElementById("prefs"), busy = last && (last.run || (last.presets || []).some(function (x) { return x && x.busy; })),
-      quiet = last && done(last) && !card && !busy && !(pr && pr.classList.contains("on"));
-    if (quiet && Date.now() - lastTick < 30000) return;
-    lastTick = Date.now(); tick();
-  }, 1500);
+  tick(); setInterval(function () { if (!D.hidden) tick(); }, 1500);
   W.MeridianSetupUI = { state: function () { return last; }, show: function () { hidden = false; tick(); } };
 })();

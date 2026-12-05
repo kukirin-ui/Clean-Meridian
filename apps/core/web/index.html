@@ -1,9 +1,8 @@
 <!doctype html>
-<html lang="en" data-one><head>
+<html lang="en"><head>
 <meta http-equiv="Content-Security-Policy" content="script-src 'self'; frame-src 'none'; child-src 'none'; object-src 'none'; base-uri 'none'">
 <script src="meridian-schema-runtime.js"></script>
 <script src="meridian-net.js"></script>
-<script src="meridian-bus.js"></script>
 <script src="meridian-watch.js"></script>
 <script src="hub-identity.js"></script>
 <meta charset="utf-8">
@@ -11,11 +10,9 @@
 <title>Meridian</title>
 <link rel="stylesheet" href="fonts/family-serif.css">
 <style>
-html[data-one] #gl,html[data-one] #labels,html[data-one] #nogl{display:none!important}
 html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#e6e9ef}
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 #nogl{display:none;position:fixed;inset:0;align-items:center;justify-content:center;text-align:center;padding:24px}
-#nogl{z-index:5;background:#05060a;color:#e8ecf4}#nogl .noglbox{display:flex;flex-direction:column;gap:10px;width:min(340px,100%)}#nogl h2{margin:0 0 4px;letter-spacing:.2em;font-size:15px}#nogl p{margin:0 0 8px;opacity:.8;font-size:14px;line-height:1.45}#nogl .btn{padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:inherit;font:inherit;font-size:15px}
 html,body{overflow:hidden;overscroll-behavior:none}html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0}#labels{position:fixed;inset:0;pointer-events:none;transition:opacity .35s}
 /* hub-243 */.plabel{position:absolute;transform:translateX(-50%);font-size:10.5px;font-weight:600;letter-spacing:.26em;text-indent:.26em;color:#fff;opacity:.95;text-shadow:0 0 1px #000,0 0 3px rgba(0,0,0,.95),0 0 8px rgba(0,0,0,.9),0 0 18px rgba(0,0,0,.75);white-space:nowrap}
 #labels .core{font-size:12px;font-weight:700;opacity:1;letter-spacing:.45em;text-indent:.45em;color:#2a1604;text-shadow:0 0 10px rgba(255,255,255,.9)}
@@ -72,29 +69,37 @@ html,body{overflow:hidden;overscroll-behavior:none}html::-webkit-scrollbar,body:
 #kpairs .kc code{font-size:11.5px;color:rgba(226,232,245,.75);overflow-wrap:anywhere;white-space:normal}#kpairs .kc small{color:rgba(226,232,245,.6)}#constbox .kt,#carebox .kt,#helperbox .kt,#kpairs .kt{letter-spacing:.14em;text-transform:uppercase;color:var(--acc,#48d8ff)!important}
 #carebox .kc+.kc,#helperbox .kc+.kc,#kpairs .kc+.kc{border-top:1px solid rgba(255,255,255,.1);padding-top:6px}#carebox .kbtns,#helperbox .kbtns,#kpairs .kbtns{justify-content:flex-start;gap:8px;margin-top:4px}
 #st i{font-style:normal;font-weight:700}#st .ok i{color:#48d597}#st .no i{color:#ff7a59}#st small{grid-column:2;color:rgba(226,232,245,.66)}
-/* 3.0.32 the intro (the owner's film, in place of the logo reveal): on every cold start, fitted to the screen without
-   cutting anything (the film whole in the middle, a blurred copy of it filling the rest), with its music and a sound
-   button like a game's, Skip when the page behind it is ready (2 s at the least); it ends by itself with the film. */
-#reveal{position:fixed;inset:0;z-index:2147483000;background:#000;overflow:hidden;transition:opacity .6s ease,transform .8s cubic-bezier(.2,.8,.2,1)}
-#reveal.out{opacity:0;transform:scale(1.04);pointer-events:none}
-#reveal video{position:absolute;inset:0;width:100%;height:100%;display:block}
-#reveal .fill{object-fit:cover;filter:blur(26px) brightness(.5) saturate(1.2);transform:scale(1.15)}
-#reveal .film{object-fit:contain;-webkit-mask-image:linear-gradient(transparent,#000 9%,#000 91%,transparent);mask-image:linear-gradient(transparent,#000 9%,#000 91%,transparent)}
-#reveal button{position:absolute;z-index:2;border:1px solid rgba(255,214,150,.55);background:linear-gradient(150deg,rgba(60,30,110,.6),rgba(10,6,24,.7));color:#ffe9c8;
- font:600 13px/1 system-ui,-apple-system,Roboto,sans-serif;letter-spacing:.12em;text-transform:uppercase;box-shadow:0 0 22px rgba(170,110,255,.35);-webkit-tap-highlight-color:transparent}
-#rvSound{top:calc(env(safe-area-inset-top,0px) + 16px);right:16px;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;padding:0}
-#rvSound svg{width:22px;height:22px;stroke:#ffe9c8;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#rvSound .x{display:none}#rvSound.off .w{display:none}#rvSound.off .x{display:inline}
-#rvSkip{right:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 26px);height:44px;padding:0 22px;border-radius:22px;opacity:0;transform:translateY(8px);transition:opacity .4s,transform .4s;pointer-events:none}
-#reveal.ready #rvSkip{opacity:1;transform:none;pointer-events:auto}
+/* 2.5.0 AC: the start reveal. The full Meridian logo comes out of the dark, a light runs over the metal, the glow breathes once,
+   and it opens onto the 3D menu that is already running behind it. Cold start only; a tap skips it; Motion Off shows it still. */
+#reveal{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:#000;pointer-events:none;transition:opacity .7s ease,transform .9s cubic-bezier(.2,.8,.2,1)}
+#reveal.out{opacity:0;transform:scale(1.06)}
+#reveal .rv{position:relative;width:min(92vw,560px,calc(80vh * 1.5));aspect-ratio:3/2;opacity:0;transform:scale(.9);filter:blur(10px) brightness(.4);
+ animation:rvIn 1.1s cubic-bezier(.2,.8,.2,1) .1s forwards}
+#reveal img{position:absolute;inset:0;display:block;width:100%;height:100%;-webkit-user-select:none;user-select:none}
+#reveal .base{   /* the picture's edges melt into the black */
+ -webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent),linear-gradient(transparent,#000 10%,#000 90%,transparent);-webkit-mask-composite:source-in;
+ mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent),linear-gradient(transparent,#000 10%,#000 90%,transparent);mask-composite:intersect}
+#reveal .glow{mix-blend-mode:screen;filter:blur(12px);opacity:0;animation:rvGlow 1.7s ease-in-out .95s 1}
+#reveal .sweep{mix-blend-mode:screen;opacity:0;
+ -webkit-mask-image:linear-gradient(105deg,transparent 45.5%,#000 50%,transparent 54.5%);mask-image:linear-gradient(105deg,transparent 45.5%,#000 50%,transparent 54.5%);
+ -webkit-mask-size:300% 100%;mask-size:300% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:100% 0;mask-position:100% 0;
+ animation:rvSweep 1.1s cubic-bezier(.45,0,.2,1) .7s forwards}
+@keyframes rvIn{to{opacity:1;transform:none;filter:none}}
+@keyframes rvSweep{0%{opacity:1;-webkit-mask-position:100% 0;mask-position:100% 0}100%{opacity:1;-webkit-mask-position:0 0;mask-position:0 0}}
+@keyframes rvGlow{50%{opacity:.8}}
+#reveal.still .rv{animation:none;opacity:1;transform:none;filter:none}#reveal.still .sweep,#reveal.still .glow{animation:none}
 </style></head>
 <body>
-<div id="reveal" role="dialog" aria-label="Meridian"><video class="fill" muted playsinline preload="auto" aria-hidden="true"></video><video class="film" playsinline preload="auto" poster="intro/poster.webp"></video><button id="rvSound" type="button" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="x" d="m16 9 5 6M21 9l-5 6"/></svg></button><button id="rvSkip" type="button">Skip</button></div>
+<canvas id="gl"></canvas>
+<div id="reveal" aria-hidden="true"><div class="rv"><img class="base" src="img/meridian-logo.webp" alt="" draggable="false"><img class="glow" src="img/meridian-logo-light.webp" alt="" draggable="false"><img class="sweep" src="img/meridian-logo-light.webp" alt="" draggable="false"></div></div>
 <script src="hub-startup.js"></script>
+<div id="nogl">WebGL2 is not available on this device.</div>
 <div id="overlay">
   <div id="bar"><button id="back" aria-label="Back to menu">&#8249; HOME</button><div id="modtitle"></div></div>
   <div id="modwrap"><div id="modhost"></div></div>
 </div>
+<div id="mstate" style="position:fixed;inset:0;pointer-events:none;transition:background 1s"></div>
+<div id="labels"></div>
 <button id="gear" type="button" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></svg></button>
 <div id="prefs" role="dialog" aria-label="Family settings"><div class="pane">
  <div class="row"><h2>SETTINGS</h2><button class="ghost" type="button" id="pclose">Close</button></div>
@@ -118,9 +123,6 @@ html,body{overflow:hidden;overscroll-behavior:none}html::-webkit-scrollbar,body:
  <div class="sec">Haptics</div><div class="seg" data-k="haptics"><button data-v="true">On</button><button data-v="false">Off</button></div>
  <div class="sec">Termux windows</div><div class="seg" data-k="termwin"><button data-v="on">On</button><button data-v="off">Off</button></div>
  <p class="muted" id="ptermwin">A small window shows every command an app sends to Termux, in all five apps, and closes when it ends.</p>
- <div class="sec">Smoothness</div>
- <p class="muted">Measures this page on this phone for 20 seconds while you use it (scroll, tap, zoom): frames, late frames and which code held them up. Send a screenshot of the result.</p>
- <div class="row" style="margin-top:8px;justify-content:flex-start;gap:8px"><button class="btn" type="button" id="pmeasure">Measure for 20 seconds</button></div>
  <div class="grp">Core</div>
  <div class="sec">Health</div>
  <p class="muted">Everything that went wrong anywhere in Meridian, in one place: what happened, why it matters, and Repair or Leave it. Read: Core only shows problems. Read-write: Core also repairs the safe ones by itself (at most 3 tries a day each, never while autonomy is suspended). Every repair is written to the Trust Ledger.</p>
@@ -171,8 +173,10 @@ html,body{overflow:hidden;overscroll-behavior:none}html::-webkit-scrollbar,body:
  </div>
 </div></div>
 
+<script src="motion.js"></script>
 <script src="hub.js"></script>
 <script src="mclock.js"></script>
+<script src="mfx-gl.js"></script>
 <script src="mfx-sound.js"></script>
 <script src="meridian-icons.js"></script>
 <script src="meridian-theme.js"></script>
@@ -198,7 +202,4 @@ html,body{overflow:hidden;overscroll-behavior:none}html::-webkit-scrollbar,body:
 <script src="hub-helpers.js"></script>
 <script src="hub-setup.js"></script>
 <script src="hub-playbooks.js"></script>
-<script src="meridian-codefield.js"></script>
-<script src="hub-hole.js"></script>
-<script src="hub-graph.js"></script>
 </body></html>

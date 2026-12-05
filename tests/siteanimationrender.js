@@ -1,8 +1,7 @@
 /* Existing Meridian motion only: software-WebGL gyro/twist pixel differences,
-   Off still, System reduced motion, On, hidden pause. No video-specific shaders.
-   Core is not here: since 3.0.32 it shows one page with hub-hole's own WebGL and no background engine. */
+   Off still, System reduced motion, On, hidden pause. No video-specific shaders. */
 const path=require('path'),assert=require('assert'),{chromium}=require('playwright');
-const R=path.resolve(__dirname,'..'),dirs={chat:'www',gaming:'www_gaming',parallel:'www_parallel',nullcloud:'www_nullcloud'};
+const R=path.resolve(__dirname,'..'),dirs={core:'hub',chat:'www',gaming:'www_gaming',parallel:'www_parallel',nullcloud:'www_nullcloud'};
 (async()=>{const b=await chromium.launch(require('./chrome.js').launchOpts({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}));let n=0;
 try{for(const [app,dir] of Object.entries(dirs)){
  const ctx=await b.newContext({viewport:{width:360,height:780},reducedMotion:'no-preference'}),p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
@@ -28,4 +27,4 @@ try{for(const [app,dir] of Object.entries(dirs)){
  await p.emulateMedia({reducedMotion:'reduce'});const life=await p.evaluate(()=>{localStorage.setItem('m-prefs',JSON.stringify({motion:'system',level:'high'}));MfxGL.refresh();const system=__q.length;localStorage.setItem('m-prefs',JSON.stringify({motion:'full',level:'high'}));MfxGL.refresh();const on=__q.length;Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange'));return {system,on,hidden:__q.length};});
  assert.equal(life.system,0);assert(life.on>0);assert.equal(life.hidden,0);assert.equal(errors.length,0,errors.join('\n'));
  console.log('PASS',app,'OWN gyro delta',result.gyro.toFixed(4),'twist',result.twist.toFixed(4),'Off still, System reduce, On, hidden pause');n++;await ctx.close();
-}}finally{await b.close();}console.log(n+'/'+Object.keys(dirs).length+' existing-motion rendering checks passed');})().catch(e=>{console.error(e);process.exitCode=1;});
+}}finally{await b.close();}console.log(n+'/5 existing-motion rendering checks passed');})().catch(e=>{console.error(e);process.exitCode=1;});

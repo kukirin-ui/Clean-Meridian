@@ -290,7 +290,7 @@ def main():
         except FileNotFoundError:
             pass
         open(os.path.join(out, "meridian-licenses.js"), "w", encoding="utf-8").write(licences)
-        if app == "core":
+        if app == "core" and "meridian-codefield.js" in open(os.path.join(ROOT, "apps", "core", "web", "index.html"), encoding="utf-8").read():   # only the one-page Core draws it
             open(os.path.join(out, "meridian-codefield.js"), "w", encoding="utf-8").write(code_field_js())
         if app == "parallel":
             open(os.path.join(out, "meridian-diag-tools.js"), "w", encoding="utf-8").write(diag_tools_js())
