@@ -457,7 +457,7 @@
   var t0 = performance.now(), raf = 0, lastF = 0, visible = true, fps = { t0: 0, n: 0, now: 0 };
   function frame(now) {
     raf = 0; if (D.hidden || !visible) return;
-    var low = prefs().level === 'low', off = motionOff(), gap = low ? 50 : 33;
+    var low = prefs().level === 'low', off = motionOff(), gap = off ? 50 : (low ? 40 : 16);   /* gpu-fix: off = ~20fps, on = ~60fps */
     if (now - lastF < gap) { raf = requestAnimationFrame(frame); return; }
     var dt = lastF ? Math.min(.1, (now - lastF) / 1000) : .033;
     lastF = now; fps.n++; if (now - fps.t0 >= 2000) { fps.now = fps.t0 ? Math.round(fps.n * 1000 / (now - fps.t0)) : 0; fps.t0 = now; fps.n = 0; }
@@ -469,8 +469,8 @@
     place();
     if (hole) {
       var lv = prefs().level;
-      hole.frame({ cx: G.cx, cy: G.cy, r: G.r, focal: 900, depth: 300, tilt: [0, 0], t: time, gain: .2, fibres: lv === 'low' ? 1000 : lv === 'mid' ? 1200 : 1500,
-        eq: flares, lit: codeLit, ambient: off ? 0 : 1, anchors: anchors(OUT), sel: selIndex(OUT), sparks: sparks, face: false, zoom: Z,
+      hole.frame({ cx: G.cx, cy: G.cy, r: G.r, focal: 900, depth: 300, tilt: [0, 0], t: time, gain: off ? .35 : .55, fibres: lv === 'low' ? 1000 : lv === 'mid' ? 1200 : 1500,
+        eq: flares, lit: codeLit, ambient: 1   /* gpu-fix: keep colours even when motion off */, anchors: anchors(OUT), sel: selIndex(OUT), sparks: sparks, face: false, zoom: Z,
         inner: { cx: G.tx, cy: G.ty, hx: G.tx, hy: G.ty + 40, rot: rot, tip: tip, lit: lit, anchors: anchors(IN), sparks: isparks, sel: selIndex(IN) } });
     }
     var busy = sparks.length || isparks.length || pinch || drag || Math.abs(ZT - Z) > .002 || flares.some(function (x) { return x > .01; }) || codeLit.some(function (x) { return x > .02; });
