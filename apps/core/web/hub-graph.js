@@ -560,6 +560,49 @@
     still1 = false;
     if (!off || busy) raf = requestAnimationFrame(frame); else { frame.prev = 0; lastF = 0; }
   }
+  /* 3.0.33 Settings › Smoothness: what this phone really does with this page, measured here, not guessed. Every frame's time
+     while the owner uses the page; late frames; long frames and the scripts that held them (the browser's own
+     long-animation-frame report, where the WebView has it); the GPU's name; the drawing size and Motion. */
+  function measure(sec, done) {
+    var t0 = performance.now(), last = t0, iv = [], loaf = [], lt = [], obs = [];
+    try { var o1 = new PerformanceObserver(function (l) { l.getEntries().forEach(function (e) { loaf.push({ d: e.duration, s: (e.scripts || []).map(function (x) { return (x.sourceFunctionName || x.invoker || '?') + ' ' + String(x.sourceURL || '').split('/').pop() + ' ' + Math.round(x.duration) + 'ms'; }) }); }); }); o1.observe({ type: 'long-animation-frame' }); obs.push(o1); } catch (e) { }
+    try { var o2 = new PerformanceObserver(function (l) { l.getEntries().forEach(function (e) { lt.push(e.duration); }); }); o2.observe({ type: 'longtask' }); obs.push(o2); } catch (e) { }
+    function f(now) { iv.push(now - last); last = now; if (now - t0 < sec * 1000) requestAnimationFrame(f); else end(); }
+    requestAnimationFrame(f);
+    function end() {
+      obs.forEach(function (o) { try { o.disconnect(); } catch (e) { } });
+      var a = iv.slice(1).sort(function (x, y) { return x - y; }), q = function (p) { return a.length ? a[Math.min(a.length - 1, Math.floor(a.length * p))] : 0; }, med = q(.5) || 16.7;
+      var late = iv.filter(function (x) { return x > med * 1.5; }).length, long = iv.filter(function (x) { return x > 50; }).length;
+      var gpu = '?'; try { var g = cv.getContext('webgl2'), di = g && g.getExtension('WEBGL_debug_renderer_info'); gpu = di ? g.getParameter(di.UNMASKED_RENDERER_WEBGL) : g ? g.getParameter(g.RENDERER) : 'no WebGL2'; } catch (e) { }
+      var by = {}; loaf.forEach(function (x) { (x.s.length ? x.s : ['(no script: drawing or the browser)']).forEach(function (k) { var key = k.replace(/ \d+ms$/, ''); by[key] = (by[key] || 0) + x.d; }); });
+      var top = Object.keys(by).sort(function (x, y) { return by[y] - by[x]; }).slice(0, 6).map(function (k) { return '  ' + Math.round(by[k]) + ' ms  ' + k; });
+      var cr = (navigator.userAgent.match(/Chrome\/([\d.]+)/) || [])[1] || '?';
+      done([
+        'Frames ' + iv.length + ' in ' + sec + ' s (' + Math.round(iv.length / sec) + ' per second; the screen ticks every ' + med.toFixed(1) + ' ms)',
+        'Late ' + late + ' (' + Math.round(100 * late / Math.max(1, iv.length)) + '%) · over 50 ms ' + long + ' · worst ' + Math.round(a[a.length - 1] || 0) + ' ms',
+        'p90 ' + q(.9).toFixed(1) + ' ms · p99 ' + q(.99).toFixed(1) + ' ms',
+        'Long tasks ' + lt.length + (lt.length ? ' (longest ' + Math.round(Math.max.apply(null, lt)) + ' ms)' : ''),
+        'Held up by:' + (top.length ? '\n' + top.join('\n') : (loaf.length ? ' the drawing itself' : ' nothing reported' + (obs.length < 2 ? ' (this WebView cannot report it)' : ''))),
+        'Drawing ' + cv.width + 'x' + cv.height + ' (' + Math.round(DRS.k * 100) + '%) · Motion ' + (motionOff() ? 'off' : 'on') + ' · level ' + (prefs().level || 'high'),
+        'GPU ' + gpu + ' · WebView ' + cr + ' · screen ' + innerWidth + 'x' + innerHeight + ' @' + (W.devicePixelRatio || 1)
+      ].join('\n'));
+    }
+  }
+  function showMeasure(txt) {
+    var d = D.createElement('div'); d.id = 'mgmeasure';
+    d.style.cssText = 'position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 60px);z-index:2147483100;background:#0b0912;color:#eee;border:1px solid #444;border-radius:12px;padding:12px;font:12px/1.45 ui-monospace,monospace;white-space:pre-wrap;max-height:70vh;overflow:auto';
+    d.textContent = 'Smoothness, measured on this phone\n\n' + txt;
+    var b = D.createElement('button'); b.type = 'button'; b.textContent = 'Close'; b.style.cssText = 'display:block;margin-top:10px;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid #555;background:#1a1626;color:#fff';
+    b.onclick = function () { d.remove(); }; d.appendChild(b); D.body.appendChild(d);
+  }
+  D.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest && e.target.closest('#pmeasure'); if (!t) return;
+    var pc = $('pclose'); if (pc) pc.click();
+    var n = D.createElement('div'); n.id = 'mgmeasuring'; n.textContent = 'Measuring… use the page normally for 20 seconds';
+    n.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:2147483100;background:#1a1626;color:#ffd89a;border:1px solid #6b5420;border-radius:10px;padding:8px 12px;font:12px system-ui;pointer-events:none';
+    D.body.appendChild(n);
+    measure(20, function (txt) { n.remove(); showMeasure(txt); });
+  });
   function wake() { if (!raf && visible && !D.hidden) raf = requestAnimationFrame(frame); }
   addEventListener('resize', layout);
   D.addEventListener('visibilitychange', function () { if (!D.hidden) { poll(); wake(); } });
@@ -569,7 +612,7 @@
   draw(); paint(); layout(); poll(); wake(); setInterval(function () { poll(); wake(); }, 6000);
   W.MeridianGraph = { poll: poll, sheet: sheet, close: closeSheet, nodes: function () { return ORG.nodes.length; },
     domains: function () { return { out: OUT.map(function (d) { return { id: d.id, parts: d.parts }; }), inside: IN.map(function (d) { return { id: d.id, parts: d.parts }; }) }; },
-    zoom: function (v) { if (v != null) { ZT = Z = Math.max(0, Math.min(1, v)); wake(); } return Z; }, dive: zoomTo,
+    measure: measure, zoom: function (v) { if (v != null) { ZT = Z = Math.max(0, Math.min(1, v)); wake(); } return Z; }, dive: zoomTo,
     screen: function () { return SCR; }, code: function () { return CODE ? { lines: CODE.lines, parts: Object.keys(SLOT).length, drawn: !!(hole && hole.coded) } : null; }, sparks: function () { return sparks.length + isparks.length; }, gl: function () { return !!hole; },
     fps: function () { return { fps: fps.now, w: cv.width, h: cv.height, cap: prefs().level === 'low' ? 30 : 60, scale: DRS.k, vsync: Math.round(vs.ms * 10) / 10 }; },
     back: function () { if (sheetFor) { closeSheet(); return true; } if (ZT > 0 || Z > .02) { zoomTo(0); return true; } return false; },
