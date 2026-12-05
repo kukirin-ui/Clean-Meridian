@@ -588,7 +588,7 @@
   }
   /* 3.0.00: Tweaks in sections. One section on screen at a time, chosen in a bar that stays at the top while you scroll, so
      nothing is a long way down; the temperatures stay in view in every section. */
-  var SECS = [["models", "Models"], ["run", "llama.cpp"], ["search", "Search model"], ["build", "Build"], ["drivers", "Drivers"], ["presets", "Presets"], ["pipe", "Pipeline"],
+  var SECS = [["models", "Models"], ["run", "llama.cpp"], ["search", "Search model"], ["build", "Build"], ["drivers", "Drivers"], ["ports", "Ports"], ["presets", "Presets"], ["pipe", "Pipeline"],
     ["focus", "Focus"], ["heat", "Heat Guard"], ["cpu", "CPU"], ["mem", "Memory"], ["phone", "Phone"]];
   function sec() { var s = X.tweaksSec; return SECS.some(function (x) { return x[0] === s; }) ? s : "models"; }
   function body(s, r) {
@@ -598,6 +598,7 @@
       case "search": return window.MeridianSearchModel ? MeridianSearchModel.card() : "";
       case "build": return (window.MeridianAutoTune ? MeridianAutoTune.card(m) : "") + (T ? T.buildPage() : "");
       case "drivers": return T ? T.driversPage() : "";
+      case "ports": return window.MeridianPorts ? MeridianPorts.card() : "";
       case "presets": return T ? T.presetsPage(m) : "";
       case "pipe": pg.open.pipe = true; return pipeCard(r);
       case "focus": pg.open.focus = true; return focusCard();
@@ -658,6 +659,7 @@
     if (window.MeridianAutoTune && !pickSend && sec() === "build") MeridianAutoTune.wire(paint, llamaModel());
     if (window.MeridianSearchModel && !pickSend && sec() === "search") MeridianSearchModel.wire(paint);
     if (window.MeridianMoE && !pickSend && sec() === "pipe") MeridianMoE.wire(paint);
+    if (window.MeridianPorts && !pickSend && sec() === "ports") MeridianPorts.wire(paint);
     q("input.pg-r").forEach(function (el) {
       el.addEventListener("input", function () {
         el.style.setProperty("--p", pct(Number(el.value), Number(el.min), Number(el.max)));

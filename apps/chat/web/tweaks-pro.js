@@ -76,10 +76,11 @@
   var DRIVERS = [["system", "Android's own driver", "vulkan-loader-android: the phone's Vulkan driver (Adreno, Mali, Xclipse, PowerVR)."],
     ["turnip", "Mesa Turnip (Adreno)", "Open-source Vulkan for Adreno 6xx to 8xx (mesa-vulkan-icd-freedreno, x11-repo). Often faster and more complete than the stock driver."],
     ["wrapper", "Mesa wrapper", "Mesa's layer over the phone's own driver (mesa-vulkan-icd-wrapper, x11-repo): newer Vulkan features on the same driver."],
-    /* 3.0.32 Mesa RADV ported to Xclipse (github.com/rCiDK/radv-xclipse, MIT): on RDNA3/RDNA4 Xclipse (940, 950, 960) RADV
-       exposes VK_KHR_cooperative_matrix, the matrix cores llama.cpp uses for reading prompts. Experimental: built from source
-       (Clean-Meridian's "RADV for Xclipse" workflow), not yet tested with llama.cpp by its author or by Meridian */
-    ["radv", "RADV for Xclipse (experimental)", "Mesa's open AMD driver ported to Samsung Xclipse: matrix cores (KHR_coopmat) for llama.cpp. Put radv-xclipse*.zip in Download, then Apply. Uses Termux's generic Vulkan loader; Android's own driver comes back with System."]];
+    /* 3.0.32 Mesa RADV ported to Xclipse (github.com/rCiDK/radv-xclipse, MIT). 3.0.33 measured on the owner's S26 (Xclipse 960,
+       2026-12-05): it runs llama.cpp from Termux with no root; it offers integer dot product and fp16 but NOT
+       VK_KHR_cooperative_matrix (llama.cpp: matrix cores none, as with Android's driver); Qwen3.5-4B Q8_0 pp128 253 / tg32 13.0
+       against 245 / 12.4 with Android's driver, the same within the phone's spread. Per port: Tweaks › Ports. */
+["radv", "RADV for Xclipse (experimental)", "Mesa's open AMD driver ported to Samsung Xclipse. On the S26 it runs llama.cpp about as fast as Android's driver and offers no matrix cores. Put radv-xclipse*.zip in Download, then Apply. Uses Termux's generic Vulkan loader; Android's own driver comes back with System."]];
   var RUNENV = [
     { k: "GGML_VK_VISIBLE_DEVICES", t: "Vulkan devices", d: "Which GPUs llama.cpp sees, e.g. 0.", rx: /^\d(,\d){0,3}$/ },
     { k: "GGML_VK_PREFER_HOST_MEMORY", t: "Prefer shared memory", d: "1: buffers in memory the CPU and GPU share; can help phones.", rx: /^[01]$/ },

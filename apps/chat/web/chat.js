@@ -2616,7 +2616,7 @@ const ADV_FLAGS = {
 /* 3.0.00: what every llama.cpp program in Termux starts with: your own build when you chose it (Tweaks › Build), the
    Vulkan driver and runtime switches you chose (Tweaks › Drivers: ~/.meridian/vk_icd, ~/.meridian/env), SME2 kernels when
    the model asks (KleidiAI builds), and no filename globbing for the options */
-function llamaEnv(tu) {
+function llamaEnv(tu, port) {   /* port (optional): that port's own pod, Tweaks › Ports (ports-page.js), comes last and wins */
   /* 3.0.32 ~/.meridian/use_build says where the build runs: empty or "all" everywhere, "cpu" or "gpu" only there (the build's
      comparison writes it, tweaks-pro.js compare: on the S26 the owner's build won on the CPU and lost on the GPU) */
   /* a model's own choice wins (tu.bin, set by Auto-tweak's Use this or by hand): "build" or "package" */
@@ -2627,7 +2627,8 @@ function llamaEnv(tu) {
     + '[ "$UB" = yes ] && [ -x $HOME/.meridian/bin/llama-server ] && export PATH="$HOME/.meridian/bin:$PATH" LD_LIBRARY_PATH="$HOME/.meridian/bin${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"\n'
     + '[ -s $HOME/.meridian/vk_icd ] && export VK_ICD_FILENAMES="$(cat $HOME/.meridian/vk_icd)"\n'
     + '[ -f $HOME/.meridian/env ] && . $HOME/.meridian/env\n'
-    + smeEnv(tu);
+    + smeEnv(tu)
+    + (port && window.MeridianPorts ? MeridianPorts.env(port) : '');
 }
 /* 3.0.00 SME2: llama.cpp reads GGML_KLEIDIAI_SME as a thread cap (unset = auto-detect, 0 = off, N = at most N threads).
    The old switch wrote 1, which held SME2 to one thread: Auto leaves it unset (and drops a stale 1 from Drivers' env). */
@@ -2939,7 +2940,7 @@ function meshScript(m, o) {
        took memory; a projector set on a model before is kept in its settings and not loaded */
     + 'MMF=""\n'
     + 'termux-wake-lock 2>/dev/null; ' + kill + 'sleep 1; mkdir -p ~/.meridian; L=' + (o.log || '~/.meridian/llama-server.log') + '\n'
-    + llamaEnv(tu)
+    + llamaEnv(tu, port)
     + (function () { const ad = o.noLora ? [] : meshAdapterSet(m); return ad.length
       ? 'LORA=""; for A in ' + ad.map(function (a) { return sq(a.file); }).join(" ") + '; do [ -f "$A" ] && LORA="${LORA:+$LORA,}$A" || echo "LORA_ABSENT $A"; done; LF=""; [ -n "$LORA" ] && LF="--lora-init-without-apply --lora $LORA"\n'
       : 'LF=""\n'; })()
