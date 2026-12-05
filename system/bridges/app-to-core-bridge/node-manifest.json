@@ -1,15 +1,31 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "app-to-core-bridge",
  "name": "App-to-Core bridge",
  "area": "bridges",
  "owner": "shared",
+ "product_app": null,
  "kind": "bridge",
- "isolation": "shared",
- "status": "have",
- "today": [
-  "MeridianCoreLink",
-  "CoreAsync provider"
+ "technology": [
+  "Android",
+  "Java"
  ],
- "depends_on": []
+ "status": "present",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": "shared/java/coreasync/com/meridian/shell/CoreAsync.java"
+  }
+ ],
+ "relationships": {},
+ "summary": "Android IPC between the apps and Core's service.",
+ "notes": "Named today without a single file yet: MeridianCoreLink."
 }

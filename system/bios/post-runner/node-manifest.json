@@ -1,15 +1,35 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "post-runner",
  "name": "POST runner",
  "area": "bios",
  "owner": "os",
+ "product_app": null,
  "kind": "script",
- "isolation": "guarded",
- "status": "partly",
- "today": [
-  "system/bios/post-runner/src/post.sh",
-  "Maintenance.java health"
+ "technology": [
+  "Android",
+  "Bash",
+  "Java"
  ],
- "depends_on": []
+ "status": "partial",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": "apps/core/android/core/src/main/java/com/meridian/core/mind/Maintenance.java"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/bios/post-runner/src/post.sh"
+  }
+ ],
+ "relationships": {},
+ "summary": "Runs the self-tests and writes one result record: OK, WARN, FAIL or INFO with a code each."
 }

@@ -1,15 +1,23 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "phone-run",
  "name": "phone.run",
  "area": "contracts",
  "owner": "phone",
+ "product_app": null,
  "kind": "contract",
- "isolation": "guarded",
- "status": "have",
- "today": [
-  "MeridianPhone jobs",
-  "MeridianFamilyRun"
- ],
- "depends_on": []
+ "technology": [],
+ "status": "present",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [],
+ "relationships": {},
+ "summary": "Run an approved Termux or ADB command.",
+ "notes": "Named today without a single file yet: MeridianPhone jobs; MeridianFamilyRun."
 }

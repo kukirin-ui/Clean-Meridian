@@ -2,7 +2,9 @@
 
 Own C++ scheduling and MoE control on top of llama.cpp's library API; kernels stay llama.cpp's.
 
-- Owner: engine · kind: service · isolation: guarded · status: planned
+- Owner: engine · product: none · kind: service
+- Status: planned · evidence: PROPOSED (none) · access: unknown · isolation: unknown
+- Evidence basis: Needed by the design (Meridian parts list v1); the repository search found nothing that does it.
 
 ## Where it is today
 

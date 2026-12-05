@@ -1,14 +1,23 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "logging-format",
  "name": "Logging format",
  "area": "crosscut",
  "owner": "shared",
+ "product_app": null,
  "kind": "rule",
- "isolation": "shared",
- "status": "partly",
- "today": [
-  "Many formats"
- ],
- "depends_on": []
+ "technology": [],
+ "status": "partial",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [],
+ "relationships": {},
+ "summary": "One format for every part: time, part, level, correlation ID; never a secret.",
+ "notes": "Named today without a single file yet: Many formats."
 }

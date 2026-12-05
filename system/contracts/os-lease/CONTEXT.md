@@ -2,7 +2,9 @@
 
 Ask for, renew and release resources.
 
-- Owner: os · kind: contract · isolation: shared · status: missing
+- Owner: os · product: none · kind: contract
+- Status: planned · evidence: PROPOSED (none) · access: unknown · isolation: unknown
+- Evidence basis: Needed by the design (Meridian parts list v1); the repository search found nothing that does it.
 
 ## Where it is today
 

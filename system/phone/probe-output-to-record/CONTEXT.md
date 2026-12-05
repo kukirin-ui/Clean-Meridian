@@ -2,12 +2,16 @@
 
 Termux and /proc text to typed telemetry and POST records.
 
-- Owner: phone · kind: converter · isolation: guarded · status: partly
+- Owner: phone · product: core · kind: converter
+- Status: partial · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
+- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
+- Technology: Android, Java
 
 ## Where it is today
 
-- Ports status parse
-- POST runner
+- clean-meridian: apps/core/android/core/src/main/java/com/meridian/core/data/Ports.java
+
+Named today without a single file yet: POST runner.
 
 ## Inputs
 

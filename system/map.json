@@ -1,11 +1,14 @@
 {
- "schema": 1,
+ "schema": 2,
  "nodes": 100,
  "by_status": {
-  "have": 47,
-  "missing": 14,
-  "partly": 38,
-  "planned": 1
+  "partial": 38,
+  "planned": 15,
+  "present": 47
+ },
+ "by_evidence": {
+  "INFERRED": 85,
+  "PROPOSED": 15
  },
  "by_area": {
   "bios": 8,
@@ -26,6 +29,17 @@
   "phone": 15,
   "shared": 18
  },
+ "by_kind": {
+  "agent": 1,
+  "bridge": 4,
+  "contract": 10,
+  "converter": 9,
+  "rule": 8,
+  "script": 10,
+  "service": 35,
+  "store": 14,
+  "ui": 9
+ },
  "map": [
   {
    "id": "boot-sequencer",
@@ -33,8 +47,8 @@
    "area": "bios",
    "owner": "os",
    "kind": "service",
-   "isolation": "guarded",
-   "status": "partly",
+   "status": "partial",
+   "evidence": "INFERRED",
    "path": "system/bios/boot-sequencer"
   },
   {
@@ -43,8 +57,8 @@
    "area": "bios",
    "owner": "os",
    "kind": "service",
-   "isolation": "guarded",
-   "status": "partly",
+   "status": "partial",
+   "evidence": "INFERRED",
    "path": "system/bios/compatibility-checker"
   },
   {
@@ -53,8 +67,8 @@
    "area": "bios",
    "owner": "os",
    "kind": "store",
-   "isolation": "shared",
-   "status": "missing",
+   "status": "planned",
+   "evidence": "PROPOSED",
    "path": "system/bios/degraded-mode-table"
   },
   {
@@ -63,8 +77,8 @@
    "area": "bios",
    "owner": "phone",
    "kind": "script",
-   "isolation": "guarded",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/bios/discovery-probes"
   },
   {
@@ -73,8 +87,8 @@
    "area": "bios",
    "owner": "os",
    "kind": "script",
-   "isolation": "guarded",
-   "status": "partly",
+   "status": "partial",
+   "evidence": "INFERRED",
    "path": "system/bios/post-runner"
   },
   {
@@ -83,8 +97,8 @@
    "area": "bios",
    "owner": "core",
    "kind": "ui",
-   "isolation": "shared",
-   "status": "partly",
+   "status": "partial",
+   "evidence": "INFERRED",
    "path": "system/bios/post-screen"
   },
   {
@@ -93,8 +107,8 @@
    "area": "bios",
    "owner": "os",
    "kind": "rule",
-   "isolation": "guarded",
-   "status": "partly",
+   "status": "partial",
+   "evidence": "INFERRED",
    "path": "system/bios/safe-mode-switch"
   },
   {
@@ -103,8 +117,8 @@
    "area": "bios",
    "owner": "core",
    "kind": "store",
-   "isolation": "shared",
-   "status": "partly",
+   "status": "partial",
+   "evidence": "INFERRED",
    "path": "system/bios/system-manifest"
   },
   {
@@ -113,8 +127,8 @@
    "area": "bridges",
    "owner": "shared",
    "kind": "bridge",
-   "isolation": "shared",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/bridges/app-to-core-bridge"
   },
   {
@@ -123,8 +137,8 @@
    "area": "bridges",
    "owner": "shared",
    "kind": "converter",
-   "isolation": "guarded",
-   "status": "missing",
+   "status": "planned",
+   "evidence": "PROPOSED",
    "path": "system/bridges/contract-adapters"
   },
   {
@@ -133,8 +147,8 @@
    "area": "bridges",
    "owner": "shared",
    "kind": "bridge",
-   "isolation": "guarded",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/bridges/core-to-termux-bridge"
   },
   {
@@ -143,8 +157,8 @@
    "area": "bridges",
    "owner": "shared",
    "kind": "bridge",
-   "isolation": "guarded",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/bridges/model-http-bridge"
   },
   {
@@ -153,8 +167,8 @@
    "area": "bridges",
    "owner": "shared",
    "kind": "bridge",
-   "isolation": "shared",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/bridges/webview-bridge"
   },
   {
@@ -163,8 +177,8 @@
    "area": "contracts",
    "owner": "core",
    "kind": "contract",
-   "isolation": "shared",
-   "status": "partly",
+   "status": "partial",
+   "evidence": "INFERRED",
    "path": "system/contracts/core-assistant"
   },
   {
@@ -173,8 +187,8 @@
    "area": "contracts",
    "owner": "core",
    "kind": "contract",
-   "isolation": "shared",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/contracts/core-data"
   },
   {
@@ -183,8 +197,8 @@
    "area": "contracts",
    "owner": "core",
    "kind": "contract",
-   "isolation": "sealed",
-   "status": "partly",
+   "status": "partial",
+   "evidence": "INFERRED",
    "path": "system/contracts/core-secure"
   },
   {
@@ -193,8 +207,8 @@
    "area": "contracts",
    "owner": "engine",
    "kind": "contract",
-   "isolation": "shared",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/contracts/engine-infer"
   },
   {
@@ -203,8 +217,8 @@
    "area": "contracts",
    "owner": "engine",
    "kind": "contract",
-   "isolation": "shared",
-   "status": "partly",
+   "status": "partial",
+   "evidence": "INFERRED",
    "path": "system/contracts/engine-models"
   },
   {
@@ -213,8 +227,8 @@
    "area": "contracts",
    "owner": "os",
    "kind": "contract",
-   "isolation": "shared",
-   "status": "missing",
+   "status": "planned",
+   "evidence": "PROPOSED",
    "path": "system/contracts/os-lease"
   },
   {
@@ -223,8 +237,8 @@
    "area": "contracts",
    "owner": "os",
    "kind": "contract",
-   "isolation": "shared",
-   "status": "missing",
+   "status": "planned",
+   "evidence": "PROPOSED",
    "path": "system/contracts/os-registry"
   },
   {
@@ -233,8 +247,8 @@
    "area": "contracts",
    "owner": "os",
    "kind": "contract",
-   "isolation": "shared",
-   "status": "missing",
+   "status": "planned",
+   "evidence": "PROPOSED",
    "path": "system/contracts/os-state"
   },
   {
@@ -243,8 +257,8 @@
    "area": "contracts",
    "owner": "phone",
    "kind": "contract",
-   "isolation": "shared",
-   "status": "partly",
+   "status": "partial",
+   "evidence": "INFERRED",
    "path": "system/contracts/phone-device"
   },
   {
@@ -253,8 +267,8 @@
    "area": "contracts",
    "owner": "phone",
    "kind": "contract",
-   "isolation": "guarded",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/contracts/phone-run"
   },
   {
@@ -263,8 +277,8 @@
    "area": "core",
    "owner": "core",
    "kind": "service",
-   "isolation": "guarded",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/core/aurora"
   },
   {
@@ -273,8 +287,8 @@
    "area": "core",
    "owner": "core",
    "kind": "script",
-   "isolation": "sealed",
-   "status": "missing",
+   "status": "planned",
+   "evidence": "PROPOSED",
    "path": "system/core/backup-copier"
   },
   {
@@ -283,8 +297,8 @@
    "area": "core",
    "owner": "core",
    "kind": "service",
-   "isolation": "sealed",
-   "status": "partly",
+   "status": "partial",
+   "evidence": "INFERRED",
    "path": "system/core/backup"
   },
   {
@@ -293,8 +307,8 @@
    "area": "core",
    "owner": "core",
    "kind": "store",
-   "isolation": "guarded",
-   "status": "partly",
+   "status": "partial",
+   "evidence": "INFERRED",
    "path": "system/core/configuration-store"
   },
   {
@@ -303,8 +317,8 @@
    "area": "core",
    "owner": "core",
    "kind": "service",
-   "isolation": "guarded",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/core/elevation"
   },
   {
@@ -313,8 +327,8 @@
    "area": "core",
    "owner": "core",
    "kind": "store",
-   "isolation": "sealed",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/core/identity-and-secrets-vault"
   },
   {
@@ -323,8 +337,8 @@
    "area": "core",
    "owner": "core",
    "kind": "store",
-   "isolation": "guarded",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/core/knowledge-store"
   },
   {
@@ -333,8 +347,8 @@
    "area": "core",
    "owner": "core",
    "kind": "service",
-   "isolation": "guarded",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/core/memory-and-knowledge"
   },
   {
@@ -343,8 +357,8 @@
    "area": "core",
    "owner": "core",
    "kind": "store",
-   "isolation": "guarded",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/core/shared-records"
   },
   {
@@ -353,8 +367,8 @@
    "area": "core",
    "owner": "core",
    "kind": "service",
-   "isolation": "guarded",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/core/storage-authority"
   },
   {
@@ -363,8 +377,8 @@
    "area": "core",
    "owner": "core",
    "kind": "service",
-   "isolation": "guarded",
-   "status": "partly",
+   "status": "partial",
+   "evidence": "INFERRED",
    "path": "system/core/thermal-reader"
   },
   {
@@ -373,8 +387,8 @@
    "area": "core",
    "owner": "core",
    "kind": "service",
-   "isolation": "guarded",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/core/work-runner"
   },
   {
@@ -383,8 +397,8 @@
    "area": "crosscut",
    "owner": "shared",
    "kind": "service",
-   "isolation": "shared",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/crosscut/ci"
   },
   {
@@ -393,8 +407,8 @@
    "area": "crosscut",
    "owner": "shared",
    "kind": "rule",
-   "isolation": "shared",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/crosscut/contract-tests"
   },
   {
@@ -403,8 +417,8 @@
    "area": "crosscut",
    "owner": "shared",
    "kind": "rule",
-   "isolation": "shared",
-   "status": "missing",
+   "status": "planned",
+   "evidence": "PROPOSED",
    "path": "system/crosscut/decision-records"
   },
   {
@@ -413,8 +427,8 @@
    "area": "crosscut",
    "owner": "shared",
    "kind": "rule",
-   "isolation": "shared",
-   "status": "partly",
+   "status": "partial",
+   "evidence": "INFERRED",
    "path": "system/crosscut/logging-format"
   },
   {
@@ -423,8 +437,8 @@
    "area": "crosscut",
    "owner": "shared",
    "kind": "rule",
-   "isolation": "sealed",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/crosscut/signing"
   },
   {
@@ -433,8 +447,8 @@
    "area": "crosscut",
    "owner": "shared",
    "kind": "rule",
-   "isolation": "shared",
-   "status": "partly",
+   "status": "partial",
+   "evidence": "INFERRED",
    "path": "system/crosscut/tests-per-node"
   },
   {
@@ -443,8 +457,8 @@
    "area": "engine",
    "owner": "engine",
    "kind": "service",
-   "isolation": "guarded",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/engine/adapter-manager"
   },
   {
@@ -453,8 +467,8 @@
    "area": "engine",
    "owner": "engine",
    "kind": "rule",
-   "isolation": "guarded",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/engine/backup-chain"
   },
   {
@@ -463,8 +477,8 @@
    "area": "engine",
    "owner": "engine",
    "kind": "converter",
-   "isolation": "guarded",
-   "status": "partly",
+   "status": "partial",
+   "evidence": "INFERRED",
    "path": "system/engine/bench-output-to-config-record"
   },
   {
@@ -473,8 +487,8 @@
    "area": "engine",
    "owner": "engine",
    "kind": "script",
-   "isolation": "guarded",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/engine/bench-runner"
   },
   {
@@ -483,8 +497,8 @@
    "area": "engine",
    "owner": "engine",
    "kind": "service",
-   "isolation": "guarded",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/engine/build-manager"
   },
   {
@@ -493,8 +507,8 @@
    "area": "engine",
    "owner": "engine",
    "kind": "script",
-   "isolation": "guarded",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/engine/builder"
   },
   {
@@ -503,8 +517,8 @@
    "area": "engine",
    "owner": "engine",
    "kind": "service",
-   "isolation": "guarded",
-   "status": "partly",
+   "status": "partial",
+   "evidence": "INFERRED",
    "path": "system/engine/config-composer"
   },
   {
@@ -513,8 +527,8 @@
    "area": "engine",
    "owner": "engine",
    "kind": "service",
-   "isolation": "guarded",
-   "status": "partly",
+   "status": "partial",
+   "evidence": "INFERRED",
    "path": "system/engine/cpu-world-8082"
   },
   {
@@ -523,8 +537,8 @@
    "area": "engine",
    "owner": "engine",
    "kind": "converter",
-   "isolation": "guarded",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/engine/gguf-reader"
   },
   {
@@ -533,8 +547,8 @@
    "area": "engine",
    "owner": "engine",
    "kind": "service",
-   "isolation": "guarded",
-   "status": "partly",
+   "status": "partial",
+   "evidence": "INFERRED",
    "path": "system/engine/gpu-world-8081"
   },
   {
@@ -543,8 +557,8 @@
    "area": "engine",
    "owner": "engine",
    "kind": "converter",
-   "isolation": "guarded",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/engine/memory-estimator"
   },
   {
@@ -553,8 +567,8 @@
    "area": "engine",
    "owner": "engine",
    "kind": "service",
-   "isolation": "guarded",
    "status": "planned",
+   "evidence": "PROPOSED",
    "path": "system/engine/meridian-engine"
   },
   {
@@ -563,8 +577,8 @@
    "area": "engine",
    "owner": "engine",
    "kind": "service",
-   "isolation": "guarded",
-   "status": "partly",
+   "status": "partial",
+   "evidence": "INFERRED",
    "path": "system/engine/moe-world-8080"
   },
   {
@@ -573,8 +587,8 @@
    "area": "engine",
    "owner": "engine",
    "kind": "service",
-   "isolation": "guarded",
-   "status": "missing",
+   "status": "planned",
+   "evidence": "PROPOSED",
    "path": "system/engine/residency-manager"
   },
   {
@@ -583,8 +597,8 @@
    "area": "engine",
    "owner": "engine",
    "kind": "service",
-   "isolation": "guarded",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/engine/router"
   },
   {
@@ -593,8 +607,8 @@
    "area": "engine",
    "owner": "engine",
    "kind": "store",
-   "isolation": "guarded",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/engine/search-index"
   },
   {
@@ -603,8 +617,8 @@
    "area": "engine",
    "owner": "engine",
    "kind": "service",
-   "isolation": "guarded",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/engine/search-world-8085"
   },
   {
@@ -613,8 +627,8 @@
    "area": "engine",
    "owner": "engine",
    "kind": "converter",
-   "isolation": "guarded",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/engine/settings-to-flags"
   },
   {
@@ -623,8 +637,8 @@
    "area": "engine",
    "owner": "engine",
    "kind": "store",
-   "isolation": "guarded",
-   "status": "partly",
+   "status": "partial",
+   "evidence": "INFERRED",
    "path": "system/engine/verified-configuration-base"
   },
   {
@@ -633,8 +647,8 @@
    "area": "engine",
    "owner": "engine",
    "kind": "converter",
-   "isolation": "guarded",
-   "status": "missing",
+   "status": "planned",
+   "evidence": "PROPOSED",
    "path": "system/engine/web-config-importer"
   },
   {
@@ -643,8 +657,8 @@
    "area": "engine",
    "owner": "engine",
    "kind": "ui",
-   "isolation": "shared",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/engine/workspace-selector"
   },
   {
@@ -653,8 +667,8 @@
    "area": "engine",
    "owner": "engine",
    "kind": "script",
-   "isolation": "guarded",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/engine/world-ensure"
   },
   {
@@ -663,8 +677,8 @@
    "area": "engine",
    "owner": "engine",
    "kind": "script",
-   "isolation": "guarded",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/engine/world-starter"
   },
   {
@@ -673,8 +687,8 @@
    "area": "os",
    "owner": "os",
    "kind": "store",
-   "isolation": "guarded",
-   "status": "partly",
+   "status": "partial",
+   "evidence": "INFERRED",
    "path": "system/os/core-table-and-ram-budget"
   },
   {
@@ -683,8 +697,8 @@
    "area": "os",
    "owner": "os",
    "kind": "service",
-   "isolation": "shared",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/os/event-bus"
   },
   {
@@ -693,8 +707,8 @@
    "area": "os",
    "owner": "os",
    "kind": "service",
-   "isolation": "guarded",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/os/guardian"
   },
   {
@@ -703,8 +717,8 @@
    "area": "os",
    "owner": "os",
    "kind": "converter",
-   "isolation": "guarded",
-   "status": "partly",
+   "status": "partial",
+   "evidence": "INFERRED",
    "path": "system/os/inventory-to-manifests"
   },
   {
@@ -713,8 +727,8 @@
    "area": "os",
    "owner": "os",
    "kind": "store",
-   "isolation": "guarded",
-   "status": "missing",
+   "status": "planned",
+   "evidence": "PROPOSED",
    "path": "system/os/lease-book-store"
   },
   {
@@ -723,8 +737,8 @@
    "area": "os",
    "owner": "os",
    "kind": "converter",
-   "isolation": "guarded",
-   "status": "missing",
+   "status": "planned",
+   "evidence": "PROPOSED",
    "path": "system/os/lease-to-action"
   },
   {
@@ -733,8 +747,8 @@
    "area": "os",
    "owner": "os",
    "kind": "store",
-   "isolation": "guarded",
-   "status": "partly",
+   "status": "partial",
+   "evidence": "INFERRED",
    "path": "system/os/logs-and-audit"
   },
   {
@@ -743,8 +757,8 @@
    "area": "os",
    "owner": "os",
    "kind": "service",
-   "isolation": "guarded",
-   "status": "partly",
+   "status": "partial",
+   "evidence": "INFERRED",
    "path": "system/os/memory-pressure-watcher"
   },
   {
@@ -753,8 +767,8 @@
    "area": "os",
    "owner": "os",
    "kind": "rule",
-   "isolation": "guarded",
-   "status": "missing",
+   "status": "planned",
+   "evidence": "PROPOSED",
    "path": "system/os/pause-versus-evict"
   },
   {
@@ -763,8 +777,8 @@
    "area": "os",
    "owner": "os",
    "kind": "service",
-   "isolation": "guarded",
-   "status": "partly",
+   "status": "partial",
+   "evidence": "INFERRED",
    "path": "system/os/platform-guards"
   },
   {
@@ -773,8 +787,8 @@
    "area": "os",
    "owner": "os",
    "kind": "service",
-   "isolation": "guarded",
-   "status": "partly",
+   "status": "partial",
+   "evidence": "INFERRED",
    "path": "system/os/power-lease-book-and-actions"
   },
   {
@@ -783,8 +797,8 @@
    "area": "os",
    "owner": "os",
    "kind": "store",
-   "isolation": "shared",
-   "status": "missing",
+   "status": "planned",
+   "evidence": "PROPOSED",
    "path": "system/os/registry-store"
   },
   {
@@ -793,8 +807,8 @@
    "area": "os",
    "owner": "os",
    "kind": "service",
-   "isolation": "shared",
-   "status": "partly",
+   "status": "partial",
+   "evidence": "INFERRED",
    "path": "system/os/registry"
   },
   {
@@ -803,8 +817,8 @@
    "area": "os",
    "owner": "os",
    "kind": "service",
-   "isolation": "guarded",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/os/scheduler-and-job-queue"
   },
   {
@@ -813,8 +827,8 @@
    "area": "os",
    "owner": "os",
    "kind": "service",
-   "isolation": "guarded",
-   "status": "missing",
+   "status": "planned",
+   "evidence": "PROPOSED",
    "path": "system/os/system-manager"
   },
   {
@@ -823,8 +837,8 @@
    "area": "phone",
    "owner": "phone",
    "kind": "service",
-   "isolation": "guarded",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/phone/adb-link"
   },
   {
@@ -833,8 +847,8 @@
    "area": "phone",
    "owner": "phone",
    "kind": "service",
-   "isolation": "guarded",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/phone/command-runner"
   },
   {
@@ -843,8 +857,8 @@
    "area": "phone",
    "owner": "phone",
    "kind": "store",
-   "isolation": "guarded",
-   "status": "partly",
+   "status": "partial",
+   "evidence": "INFERRED",
    "path": "system/phone/device-profile"
   },
   {
@@ -853,8 +867,8 @@
    "area": "phone",
    "owner": "phone",
    "kind": "service",
-   "isolation": "guarded",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/phone/diagnostics"
   },
   {
@@ -863,8 +877,8 @@
    "area": "phone",
    "owner": "phone",
    "kind": "service",
-   "isolation": "guarded",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/phone/driver-manager"
   },
   {
@@ -873,8 +887,8 @@
    "area": "phone",
    "owner": "phone",
    "kind": "converter",
-   "isolation": "guarded",
-   "status": "partly",
+   "status": "partial",
+   "evidence": "INFERRED",
    "path": "system/phone/probe-output-to-record"
   },
   {
@@ -883,8 +897,8 @@
    "area": "phone",
    "owner": "phone",
    "kind": "script",
-   "isolation": "guarded",
-   "status": "partly",
+   "status": "partial",
+   "evidence": "INFERRED",
    "path": "system/phone/probe-set"
   },
   {
@@ -893,8 +907,8 @@
    "area": "phone",
    "owner": "phone",
    "kind": "script",
-   "isolation": "guarded",
-   "status": "partly",
+   "status": "partial",
+   "evidence": "INFERRED",
    "path": "system/phone/recovery-script"
   },
   {
@@ -903,8 +917,8 @@
    "area": "phone",
    "owner": "phone",
    "kind": "service",
-   "isolation": "guarded",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/phone/telemetry"
   },
   {
@@ -913,8 +927,8 @@
    "area": "phone",
    "owner": "phone",
    "kind": "agent",
-   "isolation": "guarded",
-   "status": "partly",
+   "status": "partial",
+   "evidence": "INFERRED",
    "path": "system/phone/termux-agent"
   },
   {
@@ -923,8 +937,8 @@
    "area": "phone",
    "owner": "phone",
    "kind": "service",
-   "isolation": "guarded",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/phone/termux-link"
   },
   {
@@ -933,8 +947,8 @@
    "area": "phone",
    "owner": "phone",
    "kind": "service",
-   "isolation": "guarded",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/phone/thermal-policy"
   },
   {
@@ -943,8 +957,8 @@
    "area": "pool",
    "owner": "os",
    "kind": "store",
-   "isolation": "guarded",
-   "status": "partly",
+   "status": "partial",
+   "evidence": "INFERRED",
    "path": "system/pool/pool-and-parcels"
   },
   {
@@ -953,8 +967,8 @@
    "area": "pool",
    "owner": "os",
    "kind": "script",
-   "isolation": "guarded",
-   "status": "partly",
+   "status": "partial",
+   "evidence": "INFERRED",
    "path": "system/pool/pool-keeper"
   },
   {
@@ -963,8 +977,8 @@
    "area": "ui",
    "owner": "shared",
    "kind": "ui",
-   "isolation": "shared",
-   "status": "partly",
+   "status": "partial",
+   "evidence": "INFERRED",
    "path": "system/ui/app-manifests"
   },
   {
@@ -973,8 +987,8 @@
    "area": "ui",
    "owner": "shared",
    "kind": "ui",
-   "isolation": "shared",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/ui/aurora-surface"
   },
   {
@@ -983,8 +997,8 @@
    "area": "ui",
    "owner": "shared",
    "kind": "ui",
-   "isolation": "shared",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/ui/chat-control-screens"
   },
   {
@@ -993,8 +1007,8 @@
    "area": "ui",
    "owner": "shared",
    "kind": "ui",
-   "isolation": "shared",
-   "status": "partly",
+   "status": "partial",
+   "evidence": "INFERRED",
    "path": "system/ui/config-picker"
   },
   {
@@ -1003,8 +1017,8 @@
    "area": "ui",
    "owner": "shared",
    "kind": "ui",
-   "isolation": "shared",
-   "status": "partly",
+   "status": "partial",
+   "evidence": "INFERRED",
    "path": "system/ui/system-map-view"
   },
   {
@@ -1013,8 +1027,8 @@
    "area": "ui",
    "owner": "shared",
    "kind": "ui",
-   "isolation": "shared",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/ui/webview-shell"
   },
   {
@@ -1023,8 +1037,8 @@
    "area": "ui",
    "owner": "shared",
    "kind": "ui",
-   "isolation": "shared",
-   "status": "have",
+   "status": "present",
+   "evidence": "INFERRED",
    "path": "system/ui/world-panel"
   }
  ]

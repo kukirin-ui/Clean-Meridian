@@ -2,12 +2,16 @@
 
 One build per preset, built once, copied into each world, never two builds at a time.
 
-- Owner: engine · kind: service · isolation: guarded · status: have
+- Owner: engine · product: none · kind: service
+- Status: present · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
+- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
+- Technology: Android, Java
 
 ## Where it is today
 
-- Port ensure.sh
-- Tweaks Build
+- clean-meridian: shared/java/port/com/meridian/port/Port.java
+
+Named today without a single file yet: Tweaks Build.
 
 ## Inputs
 

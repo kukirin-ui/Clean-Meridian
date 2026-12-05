@@ -1,14 +1,23 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "recovery-script",
  "name": "Recovery script",
  "area": "phone",
  "owner": "phone",
+ "product_app": null,
  "kind": "script",
- "isolation": "guarded",
- "status": "partly",
- "today": [
-  "Chat stops all servers"
- ],
- "depends_on": []
+ "technology": [],
+ "status": "partial",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [],
+ "relationships": {},
+ "summary": "Stops every world, keeps the data, restarts the agent clean.",
+ "notes": "Named today without a single file yet: Chat stops all servers."
 }

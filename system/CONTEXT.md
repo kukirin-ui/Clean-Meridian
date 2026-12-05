@@ -19,5 +19,10 @@ nothing under system/ is connected to the five apps yet, and no part has a workf
 ## Rules
 
 - A node folder = CONTEXT.md (what it is, inputs, process, outputs) + node-manifest.json + src/ tests/ config/ output/ when it has them.
-- system/map.json is generated: python3 tools/sysmap.py (CI runs --check).
+- Manifest version 2 (system/schema/node-manifest.schema.json): status (how far it is built) is separate from evidence
+  (how sure we are); product_app (the APK) is separate from owner (the domain); access (who may reach it) is separate
+  from isolation (where it runs). Every list is closed; unknown is a valid answer. Templates: system/schema/templates/.
+- Source paths name their repository (system/repos.json); the five APKs are in system/products.json.
+- Generated, never edited by hand: system/map.json and the CONTEXT.md headers (python3 tools/sysmap.py,
+  python3 tools/syscontext.py; CI checks both).
 - Ideas found while placing parts go to system/IDEAS.md, for later.

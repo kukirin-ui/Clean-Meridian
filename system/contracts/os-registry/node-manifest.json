@@ -1,12 +1,21 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "os-registry",
  "name": "os.registry",
  "area": "contracts",
  "owner": "os",
+ "product_app": null,
  "kind": "contract",
- "isolation": "shared",
- "status": "missing",
- "today": [],
- "depends_on": []
+ "technology": [],
+ "status": "planned",
+ "evidence": {
+  "level": "PROPOSED",
+  "basis": "Needed by the design (Meridian parts list v1); the repository search found nothing that does it.",
+  "method": "none"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [],
+ "relationships": {},
+ "summary": "List parts, versions, health and the POST result."
 }

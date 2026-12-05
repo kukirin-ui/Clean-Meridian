@@ -2,11 +2,15 @@
 
 Talk to Aurora.
 
-- Owner: core · kind: contract · isolation: shared · status: partly
+- Owner: core · product: none · kind: contract
+- Status: partial · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
+- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
 
 ## Where it is today
 
-- Aurora through the Deck
+- nothing yet
+
+Named today without a single file yet: Aurora through the Deck.
 
 ## Inputs
 

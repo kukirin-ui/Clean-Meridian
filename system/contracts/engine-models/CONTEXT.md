@@ -2,12 +2,15 @@
 
 List models, residency, worlds and verified configurations.
 
-- Owner: engine · kind: contract · isolation: shared · status: partly
+- Owner: engine · product: none · kind: contract
+- Status: partial · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
+- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
 
 ## Where it is today
 
-- Chat's model list
-- Core roster
+- nothing yet
+
+Named today without a single file yet: Chat's model list; Core roster.
 
 ## Inputs
 

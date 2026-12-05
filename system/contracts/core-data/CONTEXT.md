@@ -2,11 +2,15 @@
 
 Read and write shared records through the storage authority.
 
-- Owner: core · kind: contract · isolation: shared · status: have
+- Owner: core · product: none · kind: contract
+- Status: present · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
+- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
 
 ## Where it is today
 
-- MeridianData
+- nothing yet
+
+Named today without a single file yet: MeridianData.
 
 ## Inputs
 

@@ -2,12 +2,15 @@
 
 Run an approved Termux or ADB command.
 
-- Owner: phone · kind: contract · isolation: guarded · status: have
+- Owner: phone · product: none · kind: contract
+- Status: present · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
+- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
 
 ## Where it is today
 
-- MeridianPhone jobs
-- MeridianFamilyRun
+- nothing yet
+
+Named today without a single file yet: MeridianPhone jobs; MeridianFamilyRun.
 
 ## Inputs
 

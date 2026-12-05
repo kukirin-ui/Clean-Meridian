@@ -1,15 +1,34 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "app-manifests",
  "name": "App manifests",
  "area": "ui",
  "owner": "shared",
+ "product_app": null,
  "kind": "ui",
- "isolation": "shared",
- "status": "partly",
- "today": [
-  "tools/assemble.py",
-  "shared/web/shared.json"
+ "technology": [
+  "JSON",
+  "Python"
  ],
- "depends_on": []
+ "status": "partial",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": "shared/web/shared.json"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "tools/assemble.py"
+  }
+ ],
+ "relationships": {},
+ "summary": "Chat, Parallel (with Gaming's tools), Core: each lists its screens and contracts."
 }

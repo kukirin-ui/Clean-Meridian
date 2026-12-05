@@ -2,7 +2,9 @@
 
 A configuration found online to a candidate record with its source link.
 
-- Owner: engine · kind: converter · isolation: guarded · status: missing
+- Owner: engine · product: none · kind: converter
+- Status: planned · evidence: PROPOSED (none) · access: unknown · isolation: unknown
+- Evidence basis: Needed by the design (Meridian parts list v1); the repository search found nothing that does it.
 
 ## Where it is today
 

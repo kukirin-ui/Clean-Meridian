@@ -2,11 +2,15 @@
 
 Stops every world, keeps the data, restarts the agent clean.
 
-- Owner: phone · kind: script · isolation: guarded · status: partly
+- Owner: phone · product: none · kind: script
+- Status: partial · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
+- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
 
 ## Where it is today
 
-- Chat stops all servers
+- nothing yet
+
+Named today without a single file yet: Chat stops all servers.
 
 ## Inputs
 

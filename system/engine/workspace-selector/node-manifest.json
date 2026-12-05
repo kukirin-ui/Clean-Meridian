@@ -1,14 +1,23 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "workspace-selector",
  "name": "Workspace selector",
  "area": "engine",
  "owner": "engine",
+ "product_app": null,
  "kind": "ui",
- "isolation": "shared",
- "status": "have",
- "today": [
-  "Chat's corner port marker (X.workPort)"
- ],
- "depends_on": []
+ "technology": [],
+ "status": "present",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [],
+ "relationships": {},
+ "summary": "The owner's choice of which world he is tuning; it changes what he edits, never where requests go.",
+ "notes": "Named today without a single file yet: Chat's corner port marker (X.workPort)."
 }

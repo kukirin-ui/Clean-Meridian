@@ -2,12 +2,15 @@
 
 The MoE port: dense part on the GPU, experts mapped from storage, MoE settings and expert statistics.
 
-- Owner: engine · kind: service · isolation: guarded · status: partly
+- Owner: engine · product: none · kind: service
+- Status: partial · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
+- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
+- Technology: JavaScript
 
 ## Where it is today
 
-- apps/chat/web/chat.js (-lm mmap, --cpu-moe, 256 MB cache)
-- port pod 8080
+- clean-meridian: apps/chat/web/chat.js
+- clean-meridian: shared/web/port.js
 
 ## Inputs
 

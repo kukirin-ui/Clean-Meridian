@@ -2,11 +2,14 @@
 
 Makes a world's build match its preset: copy, or build once in the background.
 
-- Owner: engine · kind: script · isolation: guarded · status: have
+- Owner: engine · product: none · kind: script
+- Status: present · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
+- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
+- Technology: Android, Java
 
 ## Where it is today
 
-- Port ensure.sh
+- clean-meridian: shared/java/port/com/meridian/port/Port.java
 
 ## Inputs
 

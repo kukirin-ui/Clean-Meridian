@@ -2,11 +2,15 @@
 
 The phantom process limit (32 for all apps), lmkd kills and background limits, checked at boot and watched.
 
-- Owner: os · kind: service · isolation: guarded · status: partly
+- Owner: os · product: none · kind: service
+- Status: partial · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
+- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
 
 ## Where it is today
 
-- Phantom checks in Doctor and Diag
+- nothing yet
+
+Named today without a single file yet: Phantom checks in Doctor and Diag.
 
 ## Inputs
 

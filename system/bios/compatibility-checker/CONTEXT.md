@@ -2,11 +2,14 @@
 
 Compares found versions and contract versions with the system manifest.
 
-- Owner: os · kind: service · isolation: guarded · status: partly
+- Owner: os · product: none · kind: service
+- Status: partial · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
+- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
+- Technology: Python
 
 ## Where it is today
 
-- tools/pins.py (build time only)
+- clean-meridian: tools/pins.py
 
 ## Inputs
 

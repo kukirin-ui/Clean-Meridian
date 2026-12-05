@@ -1,14 +1,23 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "model-http-bridge",
  "name": "Model HTTP bridge",
  "area": "bridges",
  "owner": "shared",
+ "product_app": null,
  "kind": "bridge",
- "isolation": "guarded",
- "status": "have",
- "today": [
-  "Local HTTP to the ports"
- ],
- "depends_on": []
+ "technology": [],
+ "status": "present",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [],
+ "relationships": {},
+ "summary": "HTTP from Engine to the port worlds.",
+ "notes": "Named today without a single file yet: Local HTTP to the ports."
 }

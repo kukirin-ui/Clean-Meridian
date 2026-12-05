@@ -2,11 +2,13 @@
 
 Creates the 75 GB reservation and grows or shrinks parcels from it.
 
-- Owner: os · kind: script · isolation: guarded · status: partly
+- Owner: os · product: none · kind: script
+- Status: partial · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
+- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
 
 ## Where it is today
 
-- system/pool/pool-keeper (plan and folders only)
+- clean-meridian: system/pool/pool-keeper
 
 ## Inputs
 

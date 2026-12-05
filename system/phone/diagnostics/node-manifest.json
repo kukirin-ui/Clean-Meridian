@@ -1,16 +1,23 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "diagnostics",
  "name": "Diagnostics",
  "area": "phone",
  "owner": "phone",
+ "product_app": null,
  "kind": "service",
- "isolation": "guarded",
- "status": "have",
- "today": [
-  "Doctor",
-  "Diag",
-  "Repair"
- ],
- "depends_on": []
+ "technology": [],
+ "status": "present",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [],
+ "relationships": {},
+ "summary": "Doctor, Diagnose and the POST probes, with readable reports.",
+ "notes": "Named today without a single file yet: Doctor; Diag; Repair."
 }

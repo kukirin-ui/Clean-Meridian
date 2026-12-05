@@ -2,12 +2,15 @@
 
 Chat, Parallel (with Gaming's tools), Core: each lists its screens and contracts.
 
-- Owner: shared · kind: ui · isolation: shared · status: partly
+- Owner: shared · product: none · kind: ui
+- Status: partial · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
+- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
+- Technology: JSON, Python
 
 ## Where it is today
 
-- tools/assemble.py
-- shared/web/shared.json
+- clean-meridian: shared/web/shared.json
+- clean-meridian: tools/assemble.py
 
 ## Inputs
 

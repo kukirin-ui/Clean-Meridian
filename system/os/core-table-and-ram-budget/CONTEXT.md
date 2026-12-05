@@ -2,12 +2,16 @@
 
 Which cores and how much RAM each world may use, read from the device profile.
 
-- Owner: os · kind: store · isolation: guarded · status: partly
+- Owner: os · product: chat · kind: store
+- Status: partial · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
+- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
+- Technology: JavaScript
 
 ## Where it is today
 
-- apps/chat/web/ports-page.js role presets
-- CPU policy
+- clean-meridian: apps/chat/web/ports-page.js
+
+Named today without a single file yet: CPU policy.
 
 ## Inputs
 

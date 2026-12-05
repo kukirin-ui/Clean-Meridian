@@ -2,11 +2,15 @@
 
 Pairing, reconnect and the few ADB-only actions (phantom killer setting, GPU clock limits).
 
-- Owner: phone · kind: service · isolation: guarded · status: have
+- Owner: phone · product: none · kind: service
+- Status: present · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
+- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
 
 ## Where it is today
 
-- Parallel and Core pairing
+- nothing yet
+
+Named today without a single file yet: Parallel and Core pairing.
 
 ## Inputs
 

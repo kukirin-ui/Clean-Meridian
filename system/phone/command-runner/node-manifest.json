@@ -1,15 +1,23 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "command-runner",
  "name": "Command runner",
  "area": "phone",
  "owner": "phone",
+ "product_app": null,
  "kind": "service",
- "isolation": "guarded",
- "status": "have",
- "today": [
-  "termuxRun",
-  "MeridianPhone jobs"
- ],
- "depends_on": []
+ "technology": [],
+ "status": "present",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [],
+ "relationships": {},
+ "summary": "Every Termux command with working folder, timeout, output capture and cancel.",
+ "notes": "Named today without a single file yet: termuxRun; MeridianPhone jobs."
 }

@@ -1,14 +1,29 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "driver-manager",
  "name": "Driver manager",
  "area": "phone",
  "owner": "phone",
+ "product_app": "chat",
  "kind": "service",
- "isolation": "guarded",
- "status": "have",
- "today": [
-  "apps/chat/web/ports-page.js driver switch"
+ "technology": [
+  "JavaScript"
  ],
- "depends_on": []
+ "status": "present",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": "apps/chat/web/ports-page.js"
+  }
+ ],
+ "relationships": {},
+ "summary": "Android's Vulkan driver or RADV per world, in its own folder, never installed system-wide."
 }

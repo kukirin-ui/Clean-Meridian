@@ -1,14 +1,29 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "core-secure",
  "name": "core.secure",
  "area": "contracts",
  "owner": "core",
+ "product_app": null,
  "kind": "contract",
- "isolation": "sealed",
- "status": "partly",
- "today": [
-  "shared/web/meridian-secrets.js"
+ "technology": [
+  "JavaScript"
  ],
- "depends_on": []
+ "status": "partial",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": "shared/web/meridian-secrets.js"
+  }
+ ],
+ "relationships": {},
+ "summary": "Named operations on secrets, never the secret itself."
 }

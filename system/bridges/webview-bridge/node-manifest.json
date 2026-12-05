@@ -1,14 +1,23 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "webview-bridge",
  "name": "WebView bridge",
  "area": "bridges",
  "owner": "shared",
+ "product_app": null,
  "kind": "bridge",
- "isolation": "shared",
- "status": "have",
- "today": [
-  "18 bridges today (docs/inventory)"
- ],
- "depends_on": []
+ "technology": [],
+ "status": "present",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [],
+ "relationships": {},
+ "summary": "One JavaScript interface in the shell, exposing the contracts.",
+ "notes": "Named today without a single file yet: 18 bridges today (docs/inventory)."
 }

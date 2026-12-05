@@ -1,14 +1,23 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "core-to-termux-bridge",
  "name": "Core-to-Termux bridge",
  "area": "bridges",
  "owner": "shared",
+ "product_app": null,
  "kind": "bridge",
- "isolation": "guarded",
- "status": "have",
- "today": [
-  "RUN_COMMAND"
- ],
- "depends_on": []
+ "technology": [],
+ "status": "present",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [],
+ "relationships": {},
+ "summary": "Commands and results between Core and the Termux agent.",
+ "notes": "Named today without a single file yet: RUN_COMMAND."
 }

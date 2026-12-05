@@ -2,7 +2,9 @@
 
 Active and past leases: in memory, with a short log on disk.
 
-- Owner: os · kind: store · isolation: guarded · status: missing
+- Owner: os · product: none · kind: store
+- Status: planned · evidence: PROPOSED (none) · access: unknown · isolation: unknown
+- Evidence basis: Needed by the design (Meridian parts list v1); the repository search found nothing that does it.
 
 ## Where it is today
 

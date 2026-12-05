@@ -2,11 +2,15 @@
 
 Unit, contract and regression tests in each node's tests folder.
 
-- Owner: shared · kind: rule · isolation: shared · status: partly
+- Owner: shared · product: none · kind: rule
+- Status: partial · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
+- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
 
 ## Where it is today
 
-- tests/ folder
+- nothing yet
+
+Named today without a single file yet: tests/ folder.
 
 ## Inputs
 

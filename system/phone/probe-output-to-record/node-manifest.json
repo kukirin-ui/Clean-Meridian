@@ -1,15 +1,31 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "probe-output-to-record",
  "name": "Probe output to record",
  "area": "phone",
  "owner": "phone",
+ "product_app": "core",
  "kind": "converter",
- "isolation": "guarded",
- "status": "partly",
- "today": [
-  "Ports status parse",
-  "POST runner"
+ "technology": [
+  "Android",
+  "Java"
  ],
- "depends_on": []
+ "status": "partial",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": "apps/core/android/core/src/main/java/com/meridian/core/data/Ports.java"
+  }
+ ],
+ "relationships": {},
+ "summary": "Termux and /proc text to typed telemetry and POST records.",
+ "notes": "Named today without a single file yet: POST runner."
 }

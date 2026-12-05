@@ -2,11 +2,14 @@
 
 Named operations on secrets, never the secret itself.
 
-- Owner: core · kind: contract · isolation: sealed · status: partly
+- Owner: core · product: none · kind: contract
+- Status: partial · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
+- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
+- Technology: JavaScript
 
 ## Where it is today
 
-- shared/web/meridian-secrets.js
+- clean-meridian: shared/web/meridian-secrets.js
 
 ## Inputs
 

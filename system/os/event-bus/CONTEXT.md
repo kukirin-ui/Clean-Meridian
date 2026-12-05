@@ -2,11 +2,14 @@
 
 Typed events between parts, one owner per topic.
 
-- Owner: os · kind: service · isolation: shared · status: have
+- Owner: os · product: none · kind: service
+- Status: present · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
+- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
+- Technology: JavaScript
 
 ## Where it is today
 
-- shared/web/meridian-bus.js
+- clean-meridian: shared/web/meridian-bus.js
 
 ## Inputs
 

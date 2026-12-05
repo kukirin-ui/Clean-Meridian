@@ -1,12 +1,21 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "backup-copier",
  "name": "Backup copier",
  "area": "core",
  "owner": "core",
+ "product_app": null,
  "kind": "script",
- "isolation": "sealed",
- "status": "missing",
- "today": [],
- "depends_on": []
+ "technology": [],
+ "status": "planned",
+ "evidence": {
+  "level": "PROPOSED",
+  "basis": "Needed by the design (Meridian parts list v1); the repository search found nothing that does it.",
+  "method": "none"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [],
+ "relationships": {},
+ "summary": "Copies the map, sys and secure parcels to shared storage."
 }

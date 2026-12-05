@@ -1,15 +1,23 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "engine-infer",
  "name": "engine.infer",
  "area": "contracts",
  "owner": "engine",
+ "product_app": null,
  "kind": "contract",
- "isolation": "shared",
- "status": "have",
- "today": [
-  "MeridianWork HTTP",
-  "MeridianBrain"
- ],
- "depends_on": []
+ "technology": [],
+ "status": "present",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [],
+ "relationships": {},
+ "summary": "Send a job (chat, fix, read, embed), stream the answer, cancel.",
+ "notes": "Named today without a single file yet: MeridianWork HTTP; MeridianBrain."
 }

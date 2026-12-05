@@ -1,15 +1,33 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "moe-world-8080",
  "name": "MoE world 8080",
  "area": "engine",
  "owner": "engine",
+ "product_app": null,
  "kind": "service",
- "isolation": "guarded",
- "status": "partly",
- "today": [
-  "apps/chat/web/chat.js (-lm mmap, --cpu-moe, 256 MB cache)",
-  "port pod 8080"
+ "technology": [
+  "JavaScript"
  ],
- "depends_on": []
+ "status": "partial",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": "apps/chat/web/chat.js"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "shared/web/port.js"
+  }
+ ],
+ "relationships": {},
+ "summary": "The MoE port: dense part on the GPU, experts mapped from storage, MoE settings and expert statistics."
 }

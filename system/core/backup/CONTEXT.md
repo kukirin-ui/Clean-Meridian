@@ -2,11 +2,15 @@
 
 Daily encrypted copy of the map, sys and secure parcels to shared storage, and restore on request.
 
-- Owner: core · kind: service · isolation: sealed · status: partly
+- Owner: core · product: none · kind: service
+- Status: partial · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
+- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
 
 ## Where it is today
 
-- Chat and cluster backups
+- nothing yet
+
+Named today without a single file yet: Chat and cluster backups.
 
 ## Inputs
 

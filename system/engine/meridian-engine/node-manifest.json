@@ -1,12 +1,21 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "meridian-engine",
  "name": "Meridian engine",
  "area": "engine",
  "owner": "engine",
+ "product_app": null,
  "kind": "service",
- "isolation": "guarded",
+ "technology": [],
  "status": "planned",
- "today": [],
- "depends_on": []
+ "evidence": {
+  "level": "PROPOSED",
+  "basis": "Needed by the design (Meridian parts list v1); the repository search found nothing that does it.",
+  "method": "none"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [],
+ "relationships": {},
+ "summary": "Own C++ scheduling and MoE control on top of llama.cpp's library API; kernels stay llama.cpp's."
 }

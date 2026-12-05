@@ -2,12 +2,15 @@
 
 Send a job (chat, fix, read, embed), stream the answer, cancel.
 
-- Owner: engine · kind: contract · isolation: shared · status: have
+- Owner: engine · product: none · kind: contract
+- Status: present · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
+- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
 
 ## Where it is today
 
-- MeridianWork HTTP
-- MeridianBrain
+- nothing yet
+
+Named today without a single file yet: MeridianWork HTTP; MeridianBrain.
 
 ## Inputs
 

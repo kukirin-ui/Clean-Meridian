@@ -1,14 +1,23 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "logs-and-audit",
  "name": "Logs and audit",
  "area": "os",
  "owner": "os",
+ "product_app": null,
  "kind": "store",
- "isolation": "guarded",
- "status": "partly",
- "today": [
-  "Logs in many formats"
- ],
- "depends_on": []
+ "technology": [],
+ "status": "partial",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [],
+ "relationships": {},
+ "summary": "Ring logs per part, plus a separate audit log for privileged and secret operations.",
+ "notes": "Named today without a single file yet: Logs in many formats."
 }

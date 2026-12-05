@@ -1,14 +1,29 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "probe-set",
  "name": "Probe set",
  "area": "phone",
  "owner": "phone",
+ "product_app": null,
  "kind": "script",
- "isolation": "guarded",
- "status": "partly",
- "today": [
-  "system/bios/post-runner/src/post.sh"
+ "technology": [
+  "Bash"
  ],
- "depends_on": []
+ "status": "partial",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": "system/bios/post-runner/src/post.sh"
+  }
+ ],
+ "relationships": {},
+ "summary": "The POST checks: meminfo, ports, builds, models, GPU, processes."
 }

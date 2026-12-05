@@ -2,7 +2,9 @@
 
 A granted lease to the real step on the phone: taskset, start, stop, pause, lower ngl or ctx.
 
-- Owner: os · kind: converter · isolation: guarded · status: missing
+- Owner: os · product: none · kind: converter
+- Status: planned · evidence: PROPOSED (none) · access: unknown · isolation: unknown
+- Evidence basis: Needed by the design (Meridian parts list v1); the repository search found nothing that does it.
 
 ## Where it is today
 

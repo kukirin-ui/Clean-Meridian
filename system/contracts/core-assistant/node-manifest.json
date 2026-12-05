@@ -1,14 +1,23 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "core-assistant",
  "name": "core.assistant",
  "area": "contracts",
  "owner": "core",
+ "product_app": null,
  "kind": "contract",
- "isolation": "shared",
- "status": "partly",
- "today": [
-  "Aurora through the Deck"
- ],
- "depends_on": []
+ "technology": [],
+ "status": "partial",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [],
+ "relationships": {},
+ "summary": "Talk to Aurora.",
+ "notes": "Named today without a single file yet: Aurora through the Deck."
 }

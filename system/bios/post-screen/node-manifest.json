@@ -1,14 +1,23 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "post-screen",
  "name": "POST screen",
  "area": "bios",
  "owner": "core",
+ "product_app": null,
  "kind": "ui",
- "isolation": "shared",
- "status": "partly",
- "today": [
-  "Core's Health page"
- ],
- "depends_on": []
+ "technology": [],
+ "status": "partial",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [],
+ "relationships": {},
+ "summary": "One page of ticks and red dots with error codes, readable from every app and by Aurora.",
+ "notes": "Named today without a single file yet: Core's Health page."
 }

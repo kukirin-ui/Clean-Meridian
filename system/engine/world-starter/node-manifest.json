@@ -1,14 +1,23 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "world-starter",
  "name": "World starter",
  "area": "engine",
  "owner": "engine",
+ "product_app": null,
  "kind": "script",
- "isolation": "guarded",
- "status": "have",
- "today": [
-  "chat.js meshScript"
- ],
- "depends_on": []
+ "technology": [],
+ "status": "present",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [],
+ "relationships": {},
+ "summary": "Starts one port world with its build, driver, env and composed flags.",
+ "notes": "Named today without a single file yet: chat.js meshScript."
 }

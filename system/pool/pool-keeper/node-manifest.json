@@ -1,14 +1,27 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "pool-keeper",
  "name": "Pool keeper",
  "area": "pool",
  "owner": "os",
+ "product_app": null,
  "kind": "script",
- "isolation": "guarded",
- "status": "partly",
- "today": [
-  "system/pool/pool-keeper (plan and folders only)"
+ "technology": [],
+ "status": "partial",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": "system/pool/pool-keeper"
+  }
  ],
- "depends_on": []
+ "relationships": {},
+ "summary": "Creates the 75 GB reservation and grows or shrinks parcels from it."
 }

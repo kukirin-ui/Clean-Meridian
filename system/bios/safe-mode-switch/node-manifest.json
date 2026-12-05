@@ -1,14 +1,30 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "safe-mode-switch",
  "name": "Safe-mode switch",
  "area": "bios",
  "owner": "os",
+ "product_app": null,
  "kind": "rule",
- "isolation": "guarded",
- "status": "partly",
- "today": [
-  "Crash.java safe start"
+ "technology": [
+  "Android",
+  "Java"
  ],
- "depends_on": []
+ "status": "partial",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": "shared/java/port/com/meridian/port/Crash.java"
+  }
+ ],
+ "relationships": {},
+ "summary": "Starts only BIOS, Core, Registry, Guardian and diagnostics when the normal boot fails."
 }

@@ -1,15 +1,23 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "config-composer",
  "name": "Config composer",
  "area": "engine",
  "owner": "engine",
+ "product_app": null,
  "kind": "service",
- "isolation": "guarded",
- "status": "partly",
- "today": [
-  "chat.js meshTuneFor",
-  "presets"
- ],
- "depends_on": []
+ "technology": [],
+ "status": "partial",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [],
+ "relationships": {},
+ "summary": "Owner's basics plus a chosen verified configuration plus up to 3 changes, each value with its source.",
+ "notes": "Named today without a single file yet: chat.js meshTuneFor; presets."
 }

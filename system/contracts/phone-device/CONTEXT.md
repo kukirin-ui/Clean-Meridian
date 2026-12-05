@@ -2,11 +2,15 @@
 
 Telemetry, device profile, thermal state.
 
-- Owner: phone · kind: contract · isolation: shared · status: partly
+- Owner: phone · product: none · kind: contract
+- Status: partial · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
+- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
 
 ## Where it is today
 
-- MeridianPhone device calls
+- nothing yet
+
+Named today without a single file yet: MeridianPhone device calls.
 
 ## Inputs
 

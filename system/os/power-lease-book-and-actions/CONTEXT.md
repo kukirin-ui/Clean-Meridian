@@ -2,11 +2,14 @@
 
 Budgets and leases of CPU, RAM, GPU and storage, and the real step each lease takes on the phone.
 
-- Owner: os · kind: service · isolation: guarded · status: partly
+- Owner: os · product: core · kind: service
+- Status: partial · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
+- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
+- Technology: Android, Java
 
 ## Where it is today
 
-- ModelGate holds a busy seat for other apps
+- clean-meridian: apps/core/android/core/src/main/java/com/meridian/core/work/ModelGate.java
 
 ## Inputs
 

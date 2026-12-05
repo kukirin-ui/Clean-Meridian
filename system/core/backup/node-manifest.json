@@ -1,14 +1,23 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "backup",
  "name": "Backup",
  "area": "core",
  "owner": "core",
+ "product_app": null,
  "kind": "service",
- "isolation": "sealed",
- "status": "partly",
- "today": [
-  "Chat and cluster backups"
- ],
- "depends_on": []
+ "technology": [],
+ "status": "partial",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [],
+ "relationships": {},
+ "summary": "Daily encrypted copy of the map, sys and secure parcels to shared storage, and restore on request.",
+ "notes": "Named today without a single file yet: Chat and cluster backups."
 }

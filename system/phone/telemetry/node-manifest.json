@@ -1,16 +1,36 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "telemetry",
  "name": "Telemetry",
  "area": "phone",
  "owner": "phone",
+ "product_app": null,
  "kind": "service",
- "isolation": "guarded",
- "status": "have",
- "today": [
-  "live-gadget.js",
-  "Gaming pulse",
-  "Ports live line"
+ "technology": [
+  "Android",
+  "Java",
+  "JavaScript"
  ],
- "depends_on": []
+ "status": "present",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": "apps/chat/web/live-gadget.js"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "apps/core/android/core/src/main/java/com/meridian/core/data/Ports.java"
+  }
+ ],
+ "relationships": {},
+ "summary": "CPU, GPU, RAM, swap, battery, per-process memory and page reads, sampled live.",
+ "notes": "Named today without a single file yet: Gaming pulse."
 }

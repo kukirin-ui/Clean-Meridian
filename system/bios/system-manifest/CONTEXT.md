@@ -2,13 +2,16 @@
 
 The list of parts the system expects, with versions, and which are required, optional or degraded-ok.
 
-- Owner: core · kind: store · isolation: shared · status: partly
+- Owner: core · product: none · kind: store
+- Status: partial · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
+- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
+- Technology: JSON
 
 ## Where it is today
 
-- docs/ports.json
-- shared/web/shared.json
-- version.properties
+- clean-meridian: docs/ports.json
+- clean-meridian: shared/web/shared.json
+- clean-meridian: version.properties
 
 ## Inputs
 

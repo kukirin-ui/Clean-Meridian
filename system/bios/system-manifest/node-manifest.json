@@ -1,16 +1,37 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "system-manifest",
  "name": "System manifest",
  "area": "bios",
  "owner": "core",
+ "product_app": null,
  "kind": "store",
- "isolation": "shared",
- "status": "partly",
- "today": [
-  "docs/ports.json",
-  "shared/web/shared.json",
-  "version.properties"
+ "technology": [
+  "JSON"
  ],
- "depends_on": []
+ "status": "partial",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": "docs/ports.json"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "shared/web/shared.json"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "version.properties"
+  }
+ ],
+ "relationships": {},
+ "summary": "The list of parts the system expects, with versions, and which are required, optional or degraded-ok."
 }

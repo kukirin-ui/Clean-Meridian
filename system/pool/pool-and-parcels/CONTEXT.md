@@ -2,11 +2,13 @@
 
 The 75 GB pool and its parcels sys, cpp, svc, bridges, secure, models, data, logs, each with its MAP.md.
 
-- Owner: os · kind: store · isolation: guarded · status: partly
+- Owner: os · product: none · kind: store
+- Status: partial · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
+- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
 
 ## Where it is today
 
-- system/pool/pool-keeper (layout)
+- clean-meridian: system/pool/pool-keeper
 
 ## Inputs
 

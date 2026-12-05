@@ -2,11 +2,13 @@
 
 The one long-running Termux process that carries out Core's decisions and reports heartbeats.
 
-- Owner: phone · kind: agent · isolation: guarded · status: partly
+- Owner: phone · product: none · kind: agent
+- Status: partial · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
+- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
 
 ## Where it is today
 
-- system/phone/termux-agent (skeleton, no functions)
+- clean-meridian: system/phone/termux-agent
 
 ## Inputs
 

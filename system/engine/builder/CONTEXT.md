@@ -2,11 +2,15 @@
 
 One preset build at a time, static, in its own CMake folder.
 
-- Owner: engine · kind: script · isolation: guarded · status: have
+- Owner: engine · product: none · kind: script
+- Status: present · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
+- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
 
 ## Where it is today
 
-- Tweaks Build script
+- nothing yet
+
+Named today without a single file yet: Tweaks Build script.
 
 ## Inputs
 

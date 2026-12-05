@@ -2,7 +2,9 @@
 
 One short file per lasting decision.
 
-- Owner: shared · kind: rule · isolation: shared · status: missing
+- Owner: shared · product: none · kind: rule
+- Status: planned · evidence: PROPOSED (none) · access: unknown · isolation: unknown
+- Evidence basis: Needed by the design (Meridian parts list v1); the repository search found nothing that does it.
 
 ## Where it is today
 

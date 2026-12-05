@@ -1,14 +1,23 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "bench-output-to-config-record",
  "name": "Bench output to config record",
  "area": "engine",
  "owner": "engine",
+ "product_app": null,
  "kind": "converter",
- "isolation": "guarded",
- "status": "partly",
- "today": [
-  "Autotune results"
- ],
- "depends_on": []
+ "technology": [],
+ "status": "partial",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [],
+ "relationships": {},
+ "summary": "llama-bench and server timings to an entry in the verified configuration base.",
+ "notes": "Named today without a single file yet: Autotune results."
 }

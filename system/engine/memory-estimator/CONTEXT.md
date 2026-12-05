@@ -2,12 +2,16 @@
 
 Model metadata plus settings to expected RAM: weights, KV, compute buffer, cache.
 
-- Owner: engine · kind: converter · isolation: guarded · status: have
+- Owner: engine · product: chat · kind: converter
+- Status: present · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
+- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
+- Technology: JavaScript
 
 ## Where it is today
 
-- apps/chat/web/speed-predict.js
-- fitTest
+- clean-meridian: apps/chat/web/speed-predict.js
+
+Named today without a single file yet: fitTest.
 
 ## Inputs
 

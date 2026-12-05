@@ -1,14 +1,27 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "termux-agent",
  "name": "Termux agent",
  "area": "phone",
  "owner": "phone",
+ "product_app": null,
  "kind": "agent",
- "isolation": "guarded",
- "status": "partly",
- "today": [
-  "system/phone/termux-agent (skeleton, no functions)"
+ "technology": [],
+ "status": "partial",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": "system/phone/termux-agent"
+  }
  ],
- "depends_on": []
+ "relationships": {},
+ "summary": "The one long-running Termux process that carries out Core's decisions and reports heartbeats."
 }

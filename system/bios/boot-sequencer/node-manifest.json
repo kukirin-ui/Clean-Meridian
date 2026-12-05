@@ -1,15 +1,30 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "boot-sequencer",
  "name": "Boot sequencer",
  "area": "bios",
  "owner": "os",
+ "product_app": "core",
  "kind": "service",
- "isolation": "guarded",
- "status": "partly",
- "today": [
-  "Core Caretaker and Maintenance at start",
-  "apps/core/web/hub-setup.js"
+ "technology": [
+  "JavaScript"
  ],
- "depends_on": []
+ "status": "partial",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": "apps/core/web/hub-setup.js"
+  }
+ ],
+ "relationships": {},
+ "summary": "Runs the boot steps in a fixed order and stops at the first required failure.",
+ "notes": "Named today without a single file yet: Core Caretaker and Maintenance at start."
 }

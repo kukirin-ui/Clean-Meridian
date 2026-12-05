@@ -1,12 +1,21 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "contract-adapters",
  "name": "Contract adapters",
  "area": "bridges",
  "owner": "shared",
+ "product_app": null,
  "kind": "converter",
- "isolation": "guarded",
- "status": "missing",
- "today": [],
- "depends_on": []
+ "technology": [],
+ "status": "planned",
+ "evidence": {
+  "level": "PROPOSED",
+  "basis": "Needed by the design (Meridian parts list v1); the repository search found nothing that does it.",
+  "method": "none"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [],
+ "relationships": {},
+ "summary": "Old bridge calls to the new contracts, so the apps keep working while they move."
 }

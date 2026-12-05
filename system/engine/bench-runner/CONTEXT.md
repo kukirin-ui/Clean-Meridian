@@ -2,12 +2,16 @@
 
 A short bench of one world, results to the converter.
 
-- Owner: engine · kind: script · isolation: guarded · status: have
+- Owner: engine · product: chat · kind: script
+- Status: present · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
+- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
+- Technology: JavaScript
 
 ## Where it is today
 
-- benchScript
-- apps/chat/web/autotune.js
+- clean-meridian: apps/chat/web/autotune.js
+
+Named today without a single file yet: benchScript.
 
 ## Inputs
 

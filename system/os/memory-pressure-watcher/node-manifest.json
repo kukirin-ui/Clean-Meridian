@@ -1,14 +1,30 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "memory-pressure-watcher",
  "name": "Memory pressure watcher",
  "area": "os",
  "owner": "os",
+ "product_app": "core",
  "kind": "service",
- "isolation": "guarded",
- "status": "partly",
- "today": [
-  "HubActivity releaseRam reads MemAvailable"
+ "technology": [
+  "Android",
+  "Java"
  ],
- "depends_on": []
+ "status": "partial",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": "apps/core/android/core/src/main/java/com/meridian/hub/HubActivity.java"
+  }
+ ],
+ "relationships": {},
+ "summary": "GREEN, YELLOW, RED from free RAM and the swap growth rate, with one action list per level, acting before lmkd does."
 }

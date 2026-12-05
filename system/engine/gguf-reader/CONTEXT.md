@@ -2,11 +2,15 @@
 
 Model file to metadata: architecture, layers, experts, context, size.
 
-- Owner: engine · kind: converter · isolation: guarded · status: have
+- Owner: engine · product: none · kind: converter
+- Status: present · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
+- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
 
 ## Where it is today
 
-- chat.js model metadata
+- nothing yet
+
+Named today without a single file yet: chat.js model metadata.
 
 ## Inputs
 

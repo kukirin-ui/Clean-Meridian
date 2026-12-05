@@ -2,11 +2,14 @@
 
 LoRA adapters per model and per request.
 
-- Owner: engine · kind: service · isolation: guarded · status: have
+- Owner: engine · product: none · kind: service
+- Status: present · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
+- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
+- Technology: JavaScript
 
 ## Where it is today
 
-- shared/web/meridian-adapters.js
+- clean-meridian: shared/web/meridian-adapters.js
 
 ## Inputs
 

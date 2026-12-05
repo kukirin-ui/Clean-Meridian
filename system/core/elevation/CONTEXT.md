@@ -2,12 +2,15 @@
 
 The narrow, audited door for privileged steps.
 
-- Owner: core · kind: service · isolation: guarded · status: have
+- Owner: core · product: core · kind: service
+- Status: present · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
+- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
+- Technology: Android, Java, Kotlin
 
 ## Where it is today
 
-- ElevationService
-- CoreRuntime.kt
+- clean-meridian: apps/core/android/core/src/main/java/app/meridian/core/bridge/CoreRuntime.kt
+- clean-meridian: apps/core/android/elevation/src/main/java/com/meridian/core/elevation/ElevationService.java
 
 ## Inputs
 

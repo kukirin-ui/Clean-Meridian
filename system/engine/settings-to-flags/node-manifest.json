@@ -1,14 +1,23 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "settings-to-flags",
  "name": "Settings to flags",
  "area": "engine",
  "owner": "engine",
+ "product_app": null,
  "kind": "converter",
- "isolation": "guarded",
- "status": "have",
- "today": [
-  "chat.js meshScript"
- ],
- "depends_on": []
+ "technology": [],
+ "status": "present",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [],
+ "relationships": {},
+ "summary": "The composed configuration to llama-server flags, per world and per build.",
+ "notes": "Named today without a single file yet: chat.js meshScript."
 }

@@ -2,11 +2,14 @@
 
 API keys, signing material and backup keys, reachable only through named operations, never logged.
 
-- Owner: core · kind: store · isolation: sealed · status: have
+- Owner: core · product: none · kind: store
+- Status: present · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
+- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
+- Technology: JavaScript
 
 ## Where it is today
 
-- shared/web/meridian-secrets.js
+- clean-meridian: shared/web/meridian-secrets.js
 
 ## Inputs
 

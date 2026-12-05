@@ -2,11 +2,14 @@
 
 The family key stays on the phone; CI only builds unsigned.
 
-- Owner: shared · kind: rule · isolation: sealed · status: have
+- Owner: shared · product: none · kind: rule
+- Status: present · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
+- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
+- Technology: Bash
 
 ## Where it is today
 
-- tools/sign-all.sh
+- clean-meridian: tools/sign-all.sh
 
 ## Inputs
 

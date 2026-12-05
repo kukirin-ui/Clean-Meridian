@@ -1,14 +1,23 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "config-picker",
  "name": "Config picker",
  "area": "ui",
  "owner": "shared",
+ "product_app": null,
  "kind": "ui",
- "isolation": "shared",
- "status": "partly",
- "today": [
-  "Tweaks presets"
- ],
- "depends_on": []
+ "technology": [],
+ "status": "partial",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [],
+ "relationships": {},
+ "summary": "Basics, a verified configuration, up to 3 changes, and the source of every value.",
+ "notes": "Named today without a single file yet: Tweaks presets."
 }

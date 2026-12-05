@@ -1,0 +1,17 @@
+{
+ "schema": 2,
+ "id": "example-part",
+ "name": "Example part",
+ "area": "core",
+ "owner": "core",
+ "product_app": null,
+ "kind": "service",
+ "technology": ["Java"],
+ "status": "unknown",
+ "evidence": {"level": "UNKNOWN", "basis": "Not inspected yet; this is the template.", "method": "none"},
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [],
+ "relationships": {},
+ "summary": "One sentence: what this part does, in plain words."
+}

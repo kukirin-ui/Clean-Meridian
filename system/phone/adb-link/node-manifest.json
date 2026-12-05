@@ -1,14 +1,23 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "adb-link",
  "name": "ADB link",
  "area": "phone",
  "owner": "phone",
+ "product_app": null,
  "kind": "service",
- "isolation": "guarded",
- "status": "have",
- "today": [
-  "Parallel and Core pairing"
- ],
- "depends_on": []
+ "technology": [],
+ "status": "present",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [],
+ "relationships": {},
+ "summary": "Pairing, reconnect and the few ADB-only actions (phantom killer setting, GPU clock limits).",
+ "notes": "Named today without a single file yet: Parallel and Core pairing."
 }

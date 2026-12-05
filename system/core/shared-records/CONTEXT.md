@@ -2,11 +2,14 @@
 
 App data, settings and chat history links.
 
-- Owner: core · kind: store · isolation: guarded · status: have
+- Owner: core · product: core · kind: store
+- Status: present · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
+- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
+- Technology: Android, Java
 
 ## Where it is today
 
-- FamilyDataProvider (SQLite)
+- clean-meridian: apps/core/android/core/src/main/java/com/meridian/core/data/FamilyDataProvider.java
 
 ## Inputs
 

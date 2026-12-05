@@ -1,16 +1,30 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "discovery-probes",
  "name": "Discovery probes",
  "area": "bios",
  "owner": "phone",
+ "product_app": null,
  "kind": "script",
- "isolation": "guarded",
- "status": "have",
- "today": [
-  "Core Health and app roster",
-  "shared/web/meridian-net.js",
-  "Termux link checks"
+ "technology": [
+  "JavaScript"
  ],
- "depends_on": []
+ "status": "present",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": "shared/web/meridian-net.js"
+  }
+ ],
+ "relationships": {},
+ "summary": "Find the installed apps, Termux, ADB, llama.cpp builds, models, ports and parcels.",
+ "notes": "Named today without a single file yet: Core Health and app roster; Termux link checks."
 }

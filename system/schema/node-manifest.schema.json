@@ -1,22 +1,71 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "meridian/node-manifest/1",
-  "title": "Meridian node manifest, version 1",
-  "description": "One per ICM node under system/<area>/<node>/. tools/sysmap.py reads every manifest and writes system/map.json. Version 1 only records what a part is, who owns it, where it lives today and how far it exists; how it works (contracts, resources, lifecycle) is filled in later, when the whole structure is agreed.",
+  "$id": "meridian/node-manifest/2",
+  "title": "Meridian node manifest, version 2",
+  "description": "One per ICM node under system/<area>/<node>/. tools/sysmap.py checks every manifest against this file (its closed lists are the vocabularies) and writes system/map.json and system/atlas/. Version 2 separates implementation status from evidence, the product APK from the owning domain, and who may reach a part (access) from where it runs (isolation). A new value in any list is a reviewed change to this file, never a free spelling in a manifest.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema", "id", "name", "area", "owner", "kind", "isolation", "status", "today", "depends_on"],
+  "required": ["schema", "id", "name", "area", "owner", "product_app", "kind", "technology", "status", "evidence", "access", "isolation", "source_paths", "relationships", "summary"],
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "area": { "enum": ["bios", "os", "core", "engine", "phone", "contracts", "bridges", "pool", "ui", "crosscut", "unknown", "deprecated"] },
+    "owner": { "enum": ["os", "core", "engine", "phone", "shared", "unknown"] },
+    "product": { "enum": ["core", "chat", "parallel", "gaming", "nullcloud", null] },
+    "kind": { "enum": ["app", "module", "service", "agent", "bridge", "contract", "port", "endpoint", "shared-segment", "store", "script", "tool", "converter", "ui", "rule", "resource", "other"] },
+    "technology": { "enum": ["Kotlin", "Java", "Smali", "C++", "NDK", "CMake", "JavaScript", "TypeScript", "HTML", "CSS", "Bash", "Python", "SQLite", "FTS5", "llama.cpp", "GGUF", "ADB", "Termux", "POSIX-SHM", "AIDL", "Gradle", "Android", "Vulkan", "YAML", "JSON", "GitHub-Actions"] },
+    "status": { "enum": ["planned", "present", "partial", "complete", "blocked", "unknown", "retired"] },
+    "evidence_level": { "enum": ["VERIFIED", "INFERRED", "REPORTED", "PROPOSED", "UNKNOWN", "RETIRED"] },
+    "evidence_method": { "enum": ["repo-search", "source-inspection", "device-test", "documentation-review", "owner-report", "none"] },
+    "access": { "enum": ["unknown", "sealed", "guarded", "open"] },
+    "isolation": { "enum": ["unknown", "app-sandbox", "loopback", "loopback-token-gated", "shell-user", "adb-authorized", "shared-process", "isolated-process", "root", "none", "not-applicable"] },
+    "relationship": { "enum": ["depends_on", "communicates_with", "exposes", "consumes", "owns", "generated_from", "implements", "validates", "packages_into"] }
+  },
   "properties": {
-    "schema": { "const": 1 },
-    "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "description": "the node folder's name, unique in the whole system" },
+    "schema": { "const": 2 },
+    "id": { "$ref": "#/$defs/id", "description": "the node folder's name, unique in the whole system; it never changes when files move" },
     "name": { "type": "string", "minLength": 2 },
-    "area": { "enum": ["bios", "os", "core", "engine", "phone", "contracts", "bridges", "pool", "ui", "crosscut"], "description": "the system/ folder it sits in" },
-    "owner": { "enum": ["os", "core", "engine", "phone", "shared"], "description": "the domain that owns it (the owner's tree: Core, Engine, Phone; OS governs all three)" },
-    "kind": { "enum": ["service", "agent", "bridge", "contract", "store", "converter", "script", "ui", "rule"] },
-    "isolation": { "enum": ["sealed", "guarded", "shared"] },
-    "status": { "enum": ["have", "partly", "missing", "planned"], "description": "against the repository: have = one working form exists, partly = part of it, missing = nothing yet, planned = deliberately later" },
-    "today": { "type": "array", "items": { "type": "string" }, "description": "where it lives today: repository paths or short names; empty when missing" },
-    "depends_on": { "type": "array", "items": { "type": "string" }, "description": "node ids; left empty until the structure is agreed" },
-    "notes": { "type": "string" }
+    "area": { "$ref": "#/$defs/area", "description": "the system/ folder it sits in" },
+    "owner": { "$ref": "#/$defs/owner", "description": "the one domain that owns its implementation or its authoritative state; consumers are relationships, never co-owners" },
+    "product_app": { "$ref": "#/$defs/product", "description": "the APK it is packaged in when it belongs to one (system/products.json); null when it belongs to none or several" },
+    "kind": { "$ref": "#/$defs/kind", "description": "port = a typed message port of docs/ports.json (tlm, prm, cmd, evr, cap); endpoint = a model server on a TCP port (8080...); shared-segment = shared memory" },
+    "technology": { "type": "array", "items": { "$ref": "#/$defs/technology" }, "description": "what the part actually uses, not what documents mention" },
+    "status": { "$ref": "#/$defs/status", "description": "how far it is implemented" },
+    "evidence": {
+      "type": "object", "additionalProperties": false, "required": ["level", "basis", "method"],
+      "properties": {
+        "level": { "$ref": "#/$defs/evidence_level", "description": "how sure the record is; separate from status" },
+        "basis": { "type": "string", "minLength": 8 },
+        "method": { "$ref": "#/$defs/evidence_method" },
+        "checked_at": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "test_ref": { "type": "string" }
+      }
+    },
+    "access": { "$ref": "#/$defs/access", "description": "who may reach it (sealed, guarded, open); unknown until the code or a test shows it" },
+    "isolation": { "$ref": "#/$defs/isolation", "description": "the context it runs in; ADB-authorized is never root" },
+    "source_paths": {
+      "type": "array",
+      "items": { "type": "object", "additionalProperties": false, "required": ["repo", "path"], "properties": { "repo": { "type": "string" }, "path": { "type": "string" } } },
+      "description": "repository-qualified paths (system/repos.json); relative, inside the repository, and they must exist"
+    },
+    "relationships": {
+      "type": "object", "additionalProperties": false,
+      "propertyNames": { "$ref": "#/$defs/relationship" },
+      "additionalProperties": { "type": "array", "items": { "type": "string" } },
+      "description": "targets are node ids or app:<product id>"
+    },
+    "summary": { "type": "string", "minLength": 8 },
+    "notes": { "type": "string" },
+    "port": {
+      "type": "object", "additionalProperties": false, "required": ["name", "family"],
+      "properties": { "name": { "type": "string" }, "family": { "enum": ["tlm", "prm", "cmd", "evr"] }, "keyed": { "type": "boolean" }, "max_bytes": { "type": ["integer", "null"] }, "declared_owner": { "type": "string" } }
+    },
+    "endpoint": {
+      "type": "object", "additionalProperties": false, "required": ["tcp_port"],
+      "properties": { "tcp_port": { "type": "integer" }, "world": { "type": "string" } }
+    },
+    "shared_segment": {
+      "type": "object", "additionalProperties": false,
+      "properties": { "access_model": { "type": "string" }, "integrity": { "type": "string" }, "size_bytes": { "type": ["integer", "null"] } }
+    }
   }
 }

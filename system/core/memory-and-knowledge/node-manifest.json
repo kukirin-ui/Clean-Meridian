@@ -1,18 +1,44 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "memory-and-knowledge",
  "name": "Memory and knowledge",
  "area": "core",
  "owner": "core",
+ "product_app": null,
  "kind": "service",
- "isolation": "guarded",
- "status": "have",
- "today": [
-  "Mind.java",
-  "Library",
-  "shared/web/meridian-mem.js",
-  "shared/web/one-tree.js",
-  "ICM heal"
+ "technology": [
+  "Android",
+  "Java",
+  "JavaScript"
  ],
- "depends_on": []
+ "status": "present",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": "apps/core/android/core/src/main/java/com/meridian/core/mind/Library.java"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "apps/core/android/core/src/main/java/com/meridian/core/mind/Mind.java"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "shared/web/meridian-mem.js"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "shared/web/one-tree.js"
+  }
+ ],
+ "relationships": {},
+ "summary": "Lasting memory, knowledge tree, recipes and library, with an ICM heal pass before each library pass.",
+ "notes": "Named today without a single file yet: ICM heal."
 }

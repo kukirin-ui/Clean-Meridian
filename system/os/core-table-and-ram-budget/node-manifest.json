@@ -1,15 +1,30 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "core-table-and-ram-budget",
  "name": "Core table and RAM budget",
  "area": "os",
  "owner": "os",
+ "product_app": "chat",
  "kind": "store",
- "isolation": "guarded",
- "status": "partly",
- "today": [
-  "apps/chat/web/ports-page.js role presets",
-  "CPU policy"
+ "technology": [
+  "JavaScript"
  ],
- "depends_on": []
+ "status": "partial",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": "apps/chat/web/ports-page.js"
+  }
+ ],
+ "relationships": {},
+ "summary": "Which cores and how much RAM each world may use, read from the device profile.",
+ "notes": "Named today without a single file yet: CPU policy."
 }

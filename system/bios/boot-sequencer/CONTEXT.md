@@ -2,12 +2,16 @@
 
 Runs the boot steps in a fixed order and stops at the first required failure.
 
-- Owner: os · kind: service · isolation: guarded · status: partly
+- Owner: os · product: core · kind: service
+- Status: partial · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
+- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
+- Technology: JavaScript
 
 ## Where it is today
 
-- Core Caretaker and Maintenance at start
-- apps/core/web/hub-setup.js
+- clean-meridian: apps/core/web/hub-setup.js
+
+Named today without a single file yet: Core Caretaker and Maintenance at start.
 
 ## Inputs
 

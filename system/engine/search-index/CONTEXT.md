@@ -2,11 +2,15 @@
 
 Embeddings for retrieval.
 
-- Owner: engine · kind: store · isolation: guarded · status: have
+- Owner: engine · product: none · kind: store
+- Status: present · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
+- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
 
 ## Where it is today
 
-- Embedding index on 8086
+- nothing yet
+
+Named today without a single file yet: Embedding index on 8086.
 
 ## Inputs
 

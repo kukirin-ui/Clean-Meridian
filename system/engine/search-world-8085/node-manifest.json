@@ -1,15 +1,30 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "search-world-8085",
  "name": "Search world 8085",
  "area": "engine",
  "owner": "engine",
+ "product_app": null,
  "kind": "service",
- "isolation": "guarded",
- "status": "have",
- "today": [
-  "knowledge/pack/scripts/search-up.sh",
-  "index on 8086"
+ "technology": [
+  "Bash"
  ],
- "depends_on": []
+ "status": "present",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": "knowledge/pack/scripts/search-up.sh"
+  }
+ ],
+ "relationships": {},
+ "summary": "The embedding model and its index server, used by Core's search.",
+ "notes": "Named today without a single file yet: index on 8086."
 }

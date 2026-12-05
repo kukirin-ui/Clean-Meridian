@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""system/ skeleton (3.0.33): the node manifests are valid, the map is up to date, and the checker catches the mistakes
-it is there for (a bad value, an id that is not its folder, a missing CONTEXT.md, a duplicate id, a dependency on no node).
+"""system/ skeleton (3.0.33, manifest v2): the node manifests are valid, the generated map and node headers are up to date,
+and the checker catches what it is there for (closed lists, paths outside a repository or missing, unknown repository,
+relationships to nothing, VERIFIED from a search, id not its folder, missing CONTEXT.md, duplicate ids, stale map);
+the POST, the pool keeper and the agent skeleton run.
     python3 tests/systemtest.py"""
 import json, os, shutil, subprocess, sys, tempfile
 
@@ -21,30 +23,48 @@ def run(root, *a):
 
 rc, out = run(ROOT, "--check")
 ok(rc == 0, "the repository's system map is valid and up to date", out.strip()[-400:])
+r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "syscontext.py"), "--check"], capture_output=True, text=True)
+ok(r.returncode == 0, "every node's CONTEXT.md header matches its manifest", r.stdout[-300:])
 
 T = tempfile.mkdtemp(prefix="systest-")
 try:
     os.makedirs(os.path.join(T, "tools")); shutil.copy(os.path.join(ROOT, "tools", "sysmap.py"), os.path.join(T, "tools"))
     shutil.copytree(os.path.join(ROOT, "system", "schema"), os.path.join(T, "system", "schema"))
+    for f in ("repos.json", "products.json"):
+        shutil.copy(os.path.join(ROOT, "system", f), os.path.join(T, "system", f))
+    os.makedirs(os.path.join(T, "src")); open(os.path.join(T, "src", "A.java"), "w").write("class A {}\n")
 
     def node(area, nid, **kw):
         d = os.path.join(T, "system", area, nid); os.makedirs(d, exist_ok=True)
-        m = {"schema": 1, "id": nid, "name": "A part", "area": area, "owner": "core", "kind": "service", "isolation": "guarded",
-             "status": "have", "today": [], "depends_on": []}
+        m = {"schema": 2, "id": nid, "name": "A part", "area": area, "owner": "core", "product_app": None, "kind": "service", "technology": ["Java"],
+             "status": "present", "evidence": {"level": "INFERRED", "basis": "a test record", "method": "repo-search"}, "access": "unknown",
+             "isolation": "unknown", "source_paths": [{"repo": "clean-meridian", "path": "src/A.java"}], "relationships": {}, "summary": "A part for the test."}
         m.update(kw); ctx = m.pop("_ctx", True)
         json.dump(m, open(os.path.join(d, "node-manifest.json"), "w"))
         if ctx:
             open(os.path.join(d, "CONTEXT.md"), "w").write("# A part\n")
 
-    node("core", "good-one"); node("engine", "good-two", owner="engine", depends_on=["good-one"])
+    def bad(why, expect, **kw):
+        node("core", "good-one", **kw)
+        rc, out = run(T, "--check")
+        ok(rc == 1 and expect in out, why, out)
+        node("core", "good-one")
+
+    node("core", "good-one"); node("engine", "good-two", owner="engine", relationships={"depends_on": ["good-one"], "consumes": ["app:chat"]})
     rc, out = run(T)
     ok(rc == 0 and json.load(open(os.path.join(T, "system", "map.json")))["nodes"] == 2, "two good nodes make a map of 2", out)
     rc, out = run(T, "--check")
     ok(rc == 0, "a fresh map passes --check", out)
-    node("core", "good-one", status="maybe")
-    rc, out = run(T, "--check")
-    ok(rc == 1 and "status is 'maybe'" in out, "a value outside the schema fails", out)
-    node("core", "good-one")
+    bad("a status outside the closed list fails", "not one of", status="maybe")
+    bad("a technology outside the closed list fails", "not one of", technology=["Rust"])
+    bad("an isolation outside the closed list fails", "not one of", isolation="rooted")
+    bad("an absolute source path fails", "INVALID_PATH", source_paths=[{"repo": "clean-meridian", "path": "/etc/passwd"}])
+    bad("a path leaving the repository fails", "INVALID_PATH", source_paths=[{"repo": "clean-meridian", "path": "src/../../x"}])
+    bad("an unknown repository fails", "INVALID_PATH", source_paths=[{"repo": "elsewhere", "path": "src/A.java"}])
+    bad("a missing file fails", "PATH_NOT_FOUND", source_paths=[{"repo": "clean-meridian", "path": "src/B.java"}])
+    bad("a relationship to no node fails", "is no node", relationships={"depends_on": ["nobody"]})
+    bad("a relationship type outside the list fails", "not one of", relationships={"likes": ["good-two"]})
+    bad("VERIFIED from a repository search fails", "VERIFIED needs", evidence={"level": "VERIFIED", "basis": "found by grep", "method": "repo-search", "checked_at": "2026-12-05"})
     node("phone", "wrong-folder", id="other-id")
     rc, out = run(T, "--check")
     ok(rc == 1 and "is not its folder name" in out, "an id that is not its folder fails", out)
@@ -53,10 +73,7 @@ try:
     rc, out = run(T, "--check")
     ok(rc == 1 and "no CONTEXT.md" in out, "a node without CONTEXT.md fails", out)
     shutil.rmtree(os.path.join(T, "system", "phone"))
-    node("engine", "good-two", owner="engine", depends_on=["nobody"])
-    rc, out = run(T, "--check")
-    ok(rc == 1 and "depends_on 'nobody' is no node" in out, "a dependency on no node fails", out)
-    node("engine", "good-two", owner="engine"); node("os", "good-one", owner="os")
+    node("os", "good-one", owner="os")
     rc, out = run(T, "--check")
     ok(rc == 1 and "used twice" in out, "the same id in two areas fails", out)
     shutil.rmtree(os.path.join(T, "system", "os"))

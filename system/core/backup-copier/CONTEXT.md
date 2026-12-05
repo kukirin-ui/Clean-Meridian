@@ -2,7 +2,9 @@
 
 Copies the map, sys and secure parcels to shared storage.
 
-- Owner: core · kind: script · isolation: sealed · status: missing
+- Owner: core · product: none · kind: script
+- Status: planned · evidence: PROPOSED (none) · access: unknown · isolation: unknown
+- Evidence basis: Needed by the design (Meridian parts list v1); the repository search found nothing that does it.
 
 ## Where it is today
 

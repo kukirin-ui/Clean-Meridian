@@ -1,14 +1,30 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "work-runner",
  "name": "Work runner",
  "area": "core",
  "owner": "core",
+ "product_app": "core",
  "kind": "service",
- "isolation": "guarded",
- "status": "have",
- "today": [
-  "WorkService.java"
+ "technology": [
+  "Android",
+  "Java"
  ],
- "depends_on": []
+ "status": "present",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": "apps/core/android/core/src/main/java/com/meridian/core/work/WorkService.java"
+  }
+ ],
+ "relationships": {},
+ "summary": "Runs approved jobs (HTTP to models, Termux commands) with timeouts and output capture."
 }

@@ -1,14 +1,30 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "power-lease-book-and-actions",
  "name": "POWER lease book and actions",
  "area": "os",
  "owner": "os",
+ "product_app": "core",
  "kind": "service",
- "isolation": "guarded",
- "status": "partly",
- "today": [
-  "ModelGate holds a busy seat for other apps"
+ "technology": [
+  "Android",
+  "Java"
  ],
- "depends_on": []
+ "status": "partial",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": "apps/core/android/core/src/main/java/com/meridian/core/work/ModelGate.java"
+  }
+ ],
+ "relationships": {},
+ "summary": "Budgets and leases of CPU, RAM, GPU and storage, and the real step each lease takes on the phone."
 }

@@ -1,14 +1,23 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "system-map-view",
  "name": "System map view",
  "area": "ui",
  "owner": "shared",
+ "product_app": null,
  "kind": "ui",
- "isolation": "shared",
- "status": "partly",
- "today": [
-  "hub-graph on branch core-blackhole-wip"
- ],
- "depends_on": []
+ "technology": [],
+ "status": "partial",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [],
+ "relationships": {},
+ "summary": "The Windows-style view: folders in folders, a registry panel per part.",
+ "notes": "Named today without a single file yet: hub-graph on branch core-blackhole-wip."
 }

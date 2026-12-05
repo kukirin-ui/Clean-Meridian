@@ -1,14 +1,23 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "platform-guards",
  "name": "Platform guards",
  "area": "os",
  "owner": "os",
+ "product_app": null,
  "kind": "service",
- "isolation": "guarded",
- "status": "partly",
- "today": [
-  "Phantom checks in Doctor and Diag"
- ],
- "depends_on": []
+ "technology": [],
+ "status": "partial",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [],
+ "relationships": {},
+ "summary": "The phantom process limit (32 for all apps), lmkd kills and background limits, checked at boot and watched.",
+ "notes": "Named today without a single file yet: Phantom checks in Doctor and Diag."
 }

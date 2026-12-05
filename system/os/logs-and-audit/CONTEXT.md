@@ -2,11 +2,15 @@
 
 Ring logs per part, plus a separate audit log for privileged and secret operations.
 
-- Owner: os · kind: store · isolation: guarded · status: partly
+- Owner: os · product: none · kind: store
+- Status: partial · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
+- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
 
 ## Where it is today
 
-- Logs in many formats
+- nothing yet
+
+Named today without a single file yet: Logs in many formats.
 
 ## Inputs
 

@@ -2,11 +2,14 @@
 
 Every contract checked against old and new callers before an old bridge is removed.
 
-- Owner: shared · kind: rule · isolation: shared · status: have
+- Owner: shared · product: none · kind: rule
+- Status: present · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
+- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
+- Technology: Python
 
 ## Where it is today
 
-- tests/bridgecheck.py
+- clean-meridian: tests/bridgecheck.py
 
 ## Inputs
 

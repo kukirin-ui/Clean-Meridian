@@ -1,14 +1,29 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "inventory-to-manifests",
  "name": "Inventory to manifests",
  "area": "os",
  "owner": "os",
+ "product_app": null,
  "kind": "converter",
- "isolation": "guarded",
- "status": "partly",
- "today": [
-  "system/os/inventory-to-manifests/src/inventory.py"
+ "technology": [
+  "Python"
  ],
- "depends_on": []
+ "status": "partial",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": "system/os/inventory-to-manifests/src/inventory.py"
+  }
+ ],
+ "relationships": {},
+ "summary": "The Phase 0 inventory to node manifests for the Registry."
 }

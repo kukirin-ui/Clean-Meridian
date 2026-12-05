@@ -2,7 +2,9 @@
 
 Old bridge calls to the new contracts, so the apps keep working while they move.
 
-- Owner: shared · kind: converter · isolation: guarded · status: missing
+- Owner: shared · product: none · kind: converter
+- Status: planned · evidence: PROPOSED (none) · access: unknown · isolation: unknown
+- Evidence basis: Needed by the design (Meridian parts list v1); the repository search found nothing that does it.
 
 ## Where it is today
 

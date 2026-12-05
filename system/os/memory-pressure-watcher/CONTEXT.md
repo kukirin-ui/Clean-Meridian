@@ -2,11 +2,14 @@
 
 GREEN, YELLOW, RED from free RAM and the swap growth rate, with one action list per level, acting before lmkd does.
 
-- Owner: os · kind: service · isolation: guarded · status: partly
+- Owner: os · product: core · kind: service
+- Status: partial · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
+- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
+- Technology: Android, Java
 
 ## Where it is today
 
-- HubActivity releaseRam reads MemAvailable
+- clean-meridian: apps/core/android/core/src/main/java/com/meridian/hub/HubActivity.java
 
 ## Inputs
 

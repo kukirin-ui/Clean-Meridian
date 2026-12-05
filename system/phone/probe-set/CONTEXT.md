@@ -2,11 +2,14 @@
 
 The POST checks: meminfo, ports, builds, models, GPU, processes.
 
-- Owner: phone · kind: script · isolation: guarded · status: partly
+- Owner: phone · product: none · kind: script
+- Status: partial · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
+- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
+- Technology: Bash
 
 ## Where it is today
 
-- system/bios/post-runner/src/post.sh
+- clean-meridian: system/bios/post-runner/src/post.sh
 
 ## Inputs
 

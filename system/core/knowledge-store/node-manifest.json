@@ -1,14 +1,30 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "knowledge-store",
  "name": "Knowledge store",
  "area": "core",
  "owner": "core",
+ "product_app": "core",
  "kind": "store",
- "isolation": "guarded",
- "status": "have",
- "today": [
-  "Mind and Library (SQLite)"
+ "technology": [
+  "Android",
+  "Java"
  ],
- "depends_on": []
+ "status": "present",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": "apps/core/android/core/src/main/java/com/meridian/core/mind/Mind.java"
+  }
+ ],
+ "relationships": {},
+ "summary": "Knowledge tree, recipes, library and Aurora's memory, with FTS5 text search."
 }

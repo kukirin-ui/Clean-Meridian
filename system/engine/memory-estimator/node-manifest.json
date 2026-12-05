@@ -1,15 +1,30 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "memory-estimator",
  "name": "Memory estimator",
  "area": "engine",
  "owner": "engine",
+ "product_app": "chat",
  "kind": "converter",
- "isolation": "guarded",
- "status": "have",
- "today": [
-  "apps/chat/web/speed-predict.js",
-  "fitTest"
+ "technology": [
+  "JavaScript"
  ],
- "depends_on": []
+ "status": "present",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": "apps/chat/web/speed-predict.js"
+  }
+ ],
+ "relationships": {},
+ "summary": "Model metadata plus settings to expected RAM: weights, KV, compute buffer, cache.",
+ "notes": "Named today without a single file yet: fitTest."
 }

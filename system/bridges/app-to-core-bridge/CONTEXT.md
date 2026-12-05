@@ -2,12 +2,16 @@
 
 Android IPC between the apps and Core's service.
 
-- Owner: shared · kind: bridge · isolation: shared · status: have
+- Owner: shared · product: none · kind: bridge
+- Status: present · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
+- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
+- Technology: Android, Java
 
 ## Where it is today
 
-- MeridianCoreLink
-- CoreAsync provider
+- clean-meridian: shared/java/coreasync/com/meridian/shell/CoreAsync.java
+
+Named today without a single file yet: MeridianCoreLink.
 
 ## Inputs
 

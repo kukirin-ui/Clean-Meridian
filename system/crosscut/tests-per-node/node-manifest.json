@@ -1,14 +1,23 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "tests-per-node",
  "name": "Tests per node",
  "area": "crosscut",
  "owner": "shared",
+ "product_app": null,
  "kind": "rule",
- "isolation": "shared",
- "status": "partly",
- "today": [
-  "tests/ folder"
- ],
- "depends_on": []
+ "technology": [],
+ "status": "partial",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [],
+ "relationships": {},
+ "summary": "Unit, contract and regression tests in each node's tests folder.",
+ "notes": "Named today without a single file yet: tests/ folder."
 }

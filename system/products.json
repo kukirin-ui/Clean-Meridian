@@ -1,0 +1,10 @@
+{
+ "_doc": "The five product APKs: product identities, not inventory domains. A component names one in product_app when it is packaged there; consumers are relationships (app:<id>).",
+ "products": [
+  {"id": "core", "name": "Meridian Core", "package": "com.meridian.core", "source": "apps/core", "build": "Gradle (apps/core/android)"},
+  {"id": "chat", "name": "Meridian Chat", "package": "com.meridian.chat", "source": "apps/chat", "build": "apktool smali + web (tools/build-app.sh chat)"},
+  {"id": "parallel", "name": "Meridian Parallel", "package": "com.meridian.parallel", "source": "apps/parallel", "build": "apktool smali + web (tools/build-app.sh parallel)"},
+  {"id": "gaming", "name": "Meridian Gaming", "package": "com.meridian.shell.gaming", "source": "apps/gaming", "build": "apktool smali + web (tools/build-app.sh gaming)"},
+  {"id": "nullcloud", "name": "Meridian NullCloud", "package": "com.meridian.nullcloud", "source": "apps/nullcloud", "build": "apktool smali + Java + web (tools/build-app.sh nullcloud)"}
+ ]
+}

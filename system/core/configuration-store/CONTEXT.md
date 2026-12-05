@@ -2,11 +2,15 @@
 
 System settings with the source of every value: manual, chosen configuration, preset, default.
 
-- Owner: core · kind: store · isolation: guarded · status: partly
+- Owner: core · product: none · kind: store
+- Status: partial · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
+- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
 
 ## Where it is today
 
-- Family prefs
+- nothing yet
+
+Named today without a single file yet: Family prefs.
 
 ## Inputs
 

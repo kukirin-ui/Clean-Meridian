@@ -2,11 +2,15 @@
 
 Starts one port world with its build, driver, env and composed flags.
 
-- Owner: engine · kind: script · isolation: guarded · status: have
+- Owner: engine · product: none · kind: script
+- Status: present · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
+- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
 
 ## Where it is today
 
-- chat.js meshScript
+- nothing yet
+
+Named today without a single file yet: chat.js meshScript.
 
 ## Inputs
 

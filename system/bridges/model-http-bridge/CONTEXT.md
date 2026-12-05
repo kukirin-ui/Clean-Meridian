@@ -2,11 +2,15 @@
 
 HTTP from Engine to the port worlds.
 
-- Owner: shared · kind: bridge · isolation: guarded · status: have
+- Owner: shared · product: none · kind: bridge
+- Status: present · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
+- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
 
 ## Where it is today
 
-- Local HTTP to the ports
+- nothing yet
+
+Named today without a single file yet: Local HTTP to the ports.
 
 ## Inputs
 

@@ -2,7 +2,9 @@
 
 HOT, WARM and COLD per model: load on demand, unload after idle, one lease per load. Waits for the worlds and leases.
 
-- Owner: engine · kind: service · isolation: guarded · status: missing
+- Owner: engine · product: none · kind: service
+- Status: planned · evidence: PROPOSED (none) · access: unknown · isolation: unknown
+- Evidence basis: Needed by the design (Meridian parts list v1); the repository search found nothing that does it.
 
 ## Where it is today
 

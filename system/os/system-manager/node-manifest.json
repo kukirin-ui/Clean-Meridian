@@ -1,12 +1,21 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "system-manager",
  "name": "System Manager",
  "area": "os",
  "owner": "os",
+ "product_app": null,
  "kind": "service",
- "isolation": "guarded",
- "status": "missing",
- "today": [],
- "depends_on": []
+ "technology": [],
+ "status": "planned",
+ "evidence": {
+  "level": "PROPOSED",
+  "basis": "Needed by the design (Meridian parts list v1); the repository search found nothing that does it.",
+  "method": "none"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [],
+ "relationships": {},
+ "summary": "Owns the power states (NORMAL, EXCLUSIVE, ECONOMICAL, RECOVERY, MAINTENANCE) and every change between them."
 }

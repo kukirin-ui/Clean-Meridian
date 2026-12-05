@@ -1,14 +1,23 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "search-index",
  "name": "Search index",
  "area": "engine",
  "owner": "engine",
+ "product_app": null,
  "kind": "store",
- "isolation": "guarded",
- "status": "have",
- "today": [
-  "Embedding index on 8086"
- ],
- "depends_on": []
+ "technology": [],
+ "status": "present",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [],
+ "relationships": {},
+ "summary": "Embeddings for retrieval.",
+ "notes": "Named today without a single file yet: Embedding index on 8086."
 }

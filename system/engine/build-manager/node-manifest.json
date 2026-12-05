@@ -1,15 +1,31 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "build-manager",
  "name": "Build manager",
  "area": "engine",
  "owner": "engine",
+ "product_app": null,
  "kind": "service",
- "isolation": "guarded",
- "status": "have",
- "today": [
-  "Port ensure.sh",
-  "Tweaks Build"
+ "technology": [
+  "Android",
+  "Java"
  ],
- "depends_on": []
+ "status": "present",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": "shared/java/port/com/meridian/port/Port.java"
+  }
+ ],
+ "relationships": {},
+ "summary": "One build per preset, built once, copied into each world, never two builds at a time.",
+ "notes": "Named today without a single file yet: Tweaks Build."
 }

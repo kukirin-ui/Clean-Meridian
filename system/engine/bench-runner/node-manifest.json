@@ -1,15 +1,30 @@
 {
- "schema": 1,
+ "schema": 2,
  "id": "bench-runner",
  "name": "Bench runner",
  "area": "engine",
  "owner": "engine",
+ "product_app": "chat",
  "kind": "script",
- "isolation": "guarded",
- "status": "have",
- "today": [
-  "benchScript",
-  "apps/chat/web/autotune.js"
+ "technology": [
+  "JavaScript"
  ],
- "depends_on": []
+ "status": "present",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": "apps/chat/web/autotune.js"
+  }
+ ],
+ "relationships": {},
+ "summary": "A short bench of one world, results to the converter.",
+ "notes": "Named today without a single file yet: benchScript."
 }
