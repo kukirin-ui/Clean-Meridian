@@ -31,6 +31,7 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x !== undef
   ok(R.cur.tg2 === 27.5, "a jsonl line at 2K tokens shows as @2K");
   ok(R.cpu > 0 && R.max.length === 4 && R.temp[0] === 48 && R.mem && R.mem.total === 8000000, "the sampler read the clocks, the heat and the memory", JSON.stringify({ cpu: R.cpu, max: R.max, temp: R.temp }));
   ok(/Prime|Performance/.test(R.html) && /3\.50 GHz/.test(R.html) && /48°/.test(R.html) && /3\.0 GB|2\.9 GB/.test(R.html) && /needs root/.test(R.html), "the panels: clusters with GHz, 48°, free memory; the GPU says plainly it cannot be read here");
+  { const i0 = R.html.indexOf("cores 0–2"), i1 = R.html.indexOf("core 3"); ok(i0 > 0 && i1 > i0 && /Primary/.test(R.html), "clusters listed from core 0 up, with their core numbers", i0 + " < " + i1); }
   const busy = await p.evaluate(() => new Promise((res) => { MeridianLive.run("sleep 30", { max: 60 }); setTimeout(() => MeridianLive.run("echo hi", { max: 10 }).then(res), 1500); }));
   ok(!busy.ok && /still running/.test(busy.out), "a second benchmark while one runs is refused with a reason", busy.out);
   sh("touch $HOME/.meridian/live/end; pkill -f 'sleep 30'; true");

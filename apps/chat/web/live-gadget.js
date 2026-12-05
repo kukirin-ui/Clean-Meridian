@@ -123,11 +123,16 @@
   function clusters() {
     var mx = S.max, last = S.cpu[S.cpu.length - 1] || [], by = {};
     mx.forEach(function (m, i) { (by[m] = by[m] || []).push(i); });
-    var keys = Object.keys(by).map(Number).sort(function (a, b) { return b - a; }), names = keys.length >= 3 ? ["Prime", "Performance", "Efficiency", "Low power"] : ["Performance", "Efficiency", "Low power"];
-    return keys.map(function (k, j) {
+    /* named by speed (the fastest Prime, then Performance; the slowest is Primary, as the owner calls the big group), listed
+       the way the phone numbers its cores: from core 0 up (S26: Primary 0-5, Performance 6-8, Prime 9) */
+    var top = Object.keys(by).map(Number).sort(function (a, b) { return b - a; }), name = {};
+    top.forEach(function (k, j) { name[k] = j === top.length - 1 && top.length > 1 ? "Primary" : (["Prime", "Performance", "Mid"][j] || "Cluster " + (j + 1)); });
+    if (top.length === 2) name[top[0]] = "Performance";
+    var keys = top.slice().sort(function (a, b) { return Math.min.apply(null, by[a]) - Math.min.apply(null, by[b]); });
+    return keys.map(function (k) {
       var ids = by[k], hist = S.cpu.map(function (row) { return Math.max.apply(null, ids.map(function (i) { return row[i] || 0; })); });
       var now = hist[hist.length - 1] || 0;
-      return { name: names[j] || "Cluster " + (j + 1), n: ids.length, ids: ids, ghz: now / 1e6, max: k / 1e6, pct: k ? Math.round(100 * now / k) : 0, hist: hist };
+      return { name: name[k], n: ids.length, ids: ids, span: ids.length > 1 && ids[ids.length - 1] - ids[0] === ids.length - 1 ? ids[0] + "–" + ids[ids.length - 1] : ids.join(","), ghz: now / 1e6, max: k / 1e6, pct: k ? Math.round(100 * now / k) : 0, hist: hist };
     }).filter(function (c) { return c.n && last.length; });
   }
   function chip(t, cls) { return t ? '<span class="lg-chip ' + (cls || "") + '">' + e(t) + '</span>' : ""; }
@@ -169,7 +174,7 @@
     /* the phone: CPU clusters, GPU, heat, memory */
     var cl = clusters();
     h += '<div class="lg-grid"><div class="lg-p"><div class="lg-pt">CPU clusters</div>' + (cl.length ? cl.map(function (c) {
-      return '<div class="lg-cl"><div><b>' + e(c.name) + '</b><small>' + c.n + (c.n === 1 ? " core" : " cores") + '</small></div><span class="g">' + c.ghz.toFixed(2) + ' GHz</span>' + spark(c.hist, 120, 22, c.max * 1e6) + '<span class="pc">' + c.pct + '%</span></div>';
+      return '<div class="lg-cl"><div><b>' + e(c.name) + '</b><small>' + (c.n === 1 ? "core " : "cores ") + c.span + '</small></div><span class="g">' + c.ghz.toFixed(2) + ' GHz</span>' + spark(c.hist, 120, 22, c.max * 1e6) + '<span class="pc">' + c.pct + '%</span></div>';
     }).join("") : '<p class="lg-na">' + (running ? "Reading…" : "No readings") + '</p>') + '</div>';
     var g = S.gpu[S.gpu.length - 1];
     h += '<div class="lg-p"><div class="lg-pt">GPU</div>' + (g ? '<div class="lg-gpu"><b class="o">' + Math.round(g) + '</b><small> MHz</small>' + (S.gpuBusy != null ? '<span>Load ' + S.gpuBusy + '%</span>' : "") + '</div>' + spark(S.gpu, 160, 40, 0, "g")
