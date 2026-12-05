@@ -179,7 +179,7 @@
     "prm.suite": {
       "type": "prm",
       "owner": "core",
-      "desc": "3.0.00: the owner's family settings (Core's Mind.suite; any family app changes them through Core, every change is a Trust Ledger record). helpers: one switch per app's model-free helper (core = the Reasoner, chat = the Concierge, parallel = the Technician, gaming = the Tuner, nullcloud = the Librarian; 3.0.00: translator = Core's Translator, Croatian <-> English for the English-only models, off until the owner turns it on); off means that helper does not act or advise, while the app, its ports and the family's data keep working and every workflow skips the step and says so. heat (Heat Guard) and safe (Safeguard): the owner's temperature limits in °C for battery, CPU, GPU and AP; a model pauses at a Heat Guard limit and resumes at Safeguard, which stays at least 2 °C under it. The limits are safety guards, not a helper: no helper switch turns them off. net: the internet. master is the whole family's switch, core is Core's own, hard says Android's VPN is dropping the family's and Termux's internet traffic (only Core sets it, after Android asks the owner). Each app keeps its own switch too and goes online only when its own and master are on; loopback is never blocked. Absent = every helper on, the default limits and the internet on.",
+      "desc": "3.0.00: the owner's family settings (Core's Mind.suite; any family app changes them through Core, every change is a Trust Ledger record). helpers: one switch per app's model-free helper (core = the Reasoner, chat = the Concierge, parallel = the Technician, gaming = the Tuner, nullcloud = the Librarian; 3.0.00: translator = Core's Translator, Croatian <-> English for the English-only models, off until the owner turns it on); off means that helper does not act or advise, while the app, its ports and the family's data keep working and every workflow skips the step and says so. heat (Heat Guard) and safe (Safeguard): the owner's temperature limits in \u00b0C for battery, CPU, GPU and AP; a model pauses at a Heat Guard limit and resumes at Safeguard, which stays at least 2 \u00b0C under it. The limits are safety guards, not a helper: no helper switch turns them off. net: the internet. master is the whole family's switch, core is Core's own, hard says Android's VPN is dropping the family's and Termux's internet traffic (only Core sets it, after Android asks the owner). Each app keeps its own switch too and goes online only when its own and master are on; loopback is never blocked. Absent = every helper on, the default limits and the internet on.",
       "schema": {
         "type": "object",
         "required": [
@@ -1276,12 +1276,12 @@
       "8080": {
         "owner": "chat",
         "name": "main",
-        "what": "Chat's main model (the model loaded there, with its adapters); any size"
+        "what": "Seat 1, the Master: the MoE or any model, in real RAM; Chat's answers first"
       },
       "8081": {
         "owner": "chat",
         "name": "helper",
-        "what": "Chat's second server: classify and help; any size"
+        "what": "Seat 2, the worker and backup (any model, with its adapters): the Fixer, code, Doctor and Labs; answers Chat when Seat 1 is down or busy"
       },
       "8082": {
         "owner": "chat",
@@ -1296,18 +1296,20 @@
     },
     "jobs": {
       "chat": {
-        "kind": "seat",
+        "kind": "chain",
         "ports": [
-          8080
+          8080,
+          8081
         ],
-        "what": "Chat's answers, Model Lab"
+        "what": "Chat's answers, Model Lab: Seat 1, else Seat 2 (the backup)"
       },
       "fix": {
-        "kind": "seat",
+        "kind": "chain",
         "ports": [
+          8081,
           8080
         ],
-        "what": "the Fixer's line 1, Code on request, the Forge's build"
+        "what": "the Fixer's line 1, Code on request, the Forge's build: Seat 2 (the worker, with its adapters), else Seat 1"
       },
       "helper": {
         "kind": "seat",

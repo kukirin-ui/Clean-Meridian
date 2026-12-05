@@ -5,17 +5,17 @@ public final class ModelRoles {
     private ModelRoles() { }
     /** port, owner app, name, what it is */
     public static final String[][] SERVERS = {
-        { "8080", "chat", "main", "Chat's main model (the model loaded there, with its adapters); any size" },
-        { "8081", "chat", "helper", "Chat's second server: classify and help; any size" },
+        { "8080", "chat", "main", "Seat 1, the Master: the MoE or any model, in real RAM; Chat's answers first" },
+        { "8081", "chat", "helper", "Seat 2, the worker and backup (any model, with its adapters): the Fixer, code, Doctor and Labs; answers Chat when Seat 1 is down or busy" },
         { "8082", "chat", "judge", "Chat's third server: format and judge; any size" },
         { "8083", "nullcloud", "nullcloud", "NullCloud's own model, last in NullCloud's order; normally empty" },
     };
     /** job, kind (seat or chain), ports in order (comma separated), what it is for */
     public static final String[][] JOBS = {
         { "aurora", "chain", "8080,8081,8082,8083", "Aurora's open questions" },
-        { "chat", "seat", "8080", "Chat's answers, Model Lab" },
+        { "chat", "chain", "8080,8081", "Chat's answers, Model Lab: Seat 1, else Seat 2 (the backup)" },
         { "classify", "seat", "8081", "Chat's classifier (advisory, 2.5 s)" },
-        { "fix", "seat", "8080", "the Fixer's line 1, Code on request, the Forge's build" },
+        { "fix", "chain", "8081,8080", "the Fixer's line 1, Code on request, the Forge's build: Seat 2 (the worker, with its adapters), else Seat 1" },
         { "format", "seat", "8082", "Chat's formatter (only when a format is asked for)" },
         { "helper", "seat", "8081", "the Fixer's line 2, Recipes' undo" },
         { "judge", "seat", "8082", "the Fixer's line 3, the Forge's plan review, Recipes' review" },
