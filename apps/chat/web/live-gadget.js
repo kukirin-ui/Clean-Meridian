@@ -85,8 +85,16 @@
 
   /* ---------------------------------------------------------------- the detached job */
   function quick(sc) { inflight = true; if (W.MeridianWatch) MeridianWatch.quiet(); return W.termuxRun(sc, 40).then(function (r) { inflight = false; return r; }, function () { inflight = false; return { ok: false, out: "" }; }); }
+  /* 3.0.33 a test can always be stopped, and a crash ends it at once: Stop (in the window while it runs) ends go.sh, its
+     children, llama-bench and the sampler; a crash line in the output (segfault, abort, Vulkan device lost, out of memory,
+     a model that did not load) does the same and says the line. Before, a hung llama-bench held the window and Termux's
+     job slot until the 7.5-minute limit. */
+  var KILL = 'cd ' + LIVE + ' 2>/dev/null; P=$(cat pid 2>/dev/null); [ -n "$P" ] && { pkill -P "$P" 2>/dev/null; kill "$P" 2>/dev/null; }; pkill -x llama-bench 2>/dev/null; pkill -f "sh samp.sh" 2>/dev/null; touch end; echo "EXIT stopped" > state; rm -f pid; echo OK';
+  var CRASH = /(Segmentation fault|Aborted|device lost|VK_ERROR_DEVICE_LOST|failed to load model|error loading model|unknown model architecture|out of memory|std::bad_alloc|terminate called|Killed)/i;
+  var RUN = null, lastStopped = false;
+  function stop(why) { if (!RUN) return Promise.resolve(); RUN.stop = why || "Stopped by you"; return quick(KILL); }
   function run(script, opt) {
-    opt = opt || {};
+    opt = opt || {}; lastStopped = false;
     var go = 'cd ' + LIVE + '\necho $$ > pid\necho RUNNING > state\nsh samp.sh > live 2>/dev/null &\nsh run.sh > out 2>&1; c=$?\ntouch end\necho "EXIT $c" > state\nrm -f pid\n';
     var start = 'mkdir -p ' + LIVE + ' && cd ' + LIVE + '\nif [ -s pid ] && kill -0 "$(cat pid)" 2>/dev/null; then echo BUSY; exit 0; fi\nrm -f end out live state\n'
       + 'echo ' + b64(script) + ' | base64 -d > run.sh\necho ' + b64(SAMPLER) + ' | base64 -d > samp.sh\necho ' + b64(go) + ' | base64 -d > go.sh\n'
@@ -94,10 +102,12 @@
     if (opt.cmd) termPush("$ " + opt.cmd);
     return W.termuxRun(start, 40).then(function (r) {
       if (!/STARTED/.test(r.out || "")) return { ok: false, out: /BUSY/.test(r.out || "") ? "Another benchmark is still running in Termux." : String(r.out || "Termux did not start the test") };
-      var nl = 0, no = 0, out = [], t0 = Date.now(), max = (opt.max || 330) * 1000;
+      var nl = 0, no = 0, out = [], t0 = Date.now(), max = (opt.max || 330) * 1000, me = RUN = { stop: "" };
       return new Promise(function (resolve) {
+        var finish = function (r) { if (RUN === me) RUN = null; paint(); resolve(r); };
         var step = function () {
-          if (Date.now() - t0 > max) { quick("pkill -x llama-bench; touch " + LIVE + "/end; echo OK").then(function () { resolve({ ok: false, out: out.join("\n") + "\nTimed out" }); }); return; }
+          if (me.stop) { lastStopped = true; quick(KILL).then(function () { finish({ ok: false, stopped: true, out: out.join("\n") + "\n" + me.stop }); }); return; }
+          if (Date.now() - t0 > max) { quick(KILL).then(function () { finish({ ok: false, out: out.join("\n") + "\nTimed out" }); }); return; }
           quick("cd " + LIVE + " 2>/dev/null || { echo NONE; exit 0; }\ncat state 2>/dev/null || echo NONE\necho ---LIVE\nsed -n '" + (nl + 1) + ",$p' live 2>/dev/null\necho ---OUT\nsed -n '" + (no + 1) + ",$p' out 2>/dev/null\necho ---END").then(function (r) {
             var t = String(r.out || ""), a = t.indexOf("---LIVE\n"), b = t.indexOf("---OUT\n"), c = t.lastIndexOf("---END");
             if (a < 0 || b < 0 || c < 0) { setTimeout(step, POLL); return; }
@@ -105,8 +115,11 @@
             if (lv[lv.length - 1] === "") lv.pop(); if (ot[ot.length - 1] === "") ot.pop();
             nl += lv.length; no += ot.length; out = out.concat(ot);
             if (lv.length) feed(lv); if (ot.length) { outLines(ot); if (opt.onOut) opt.onOut(ot); }
-            if (/^EXIT/.test(st)) { resolve({ ok: true, out: out.join("\n") + "\n" + st.toLowerCase() }); return; }
-            if (/NONE/.test(st) && Date.now() - t0 > 10000) { resolve({ ok: false, out: out.join("\n") + "\nThe test stopped without a result" }); return; }
+            var bad = ot.filter(function (l) { return CRASH.test(l); })[0];
+            if (bad) { lastStopped = true; termPush("error: " + bad); quick(KILL).then(function () { finish({ ok: false, crashed: bad, out: out.join("\n") + "\nCrashed: " + bad }); }); return; }
+            if (/^EXIT stopped/.test(st)) { lastStopped = true; finish({ ok: false, stopped: true, out: out.join("\n") + "\nStopped" }); return; }
+            if (/^EXIT/.test(st)) { finish({ ok: true, out: out.join("\n") + "\n" + st.toLowerCase() }); return; }
+            if (/NONE/.test(st) && Date.now() - t0 > 10000) { finish({ ok: false, out: out.join("\n") + "\nThe test stopped without a result" }); return; }
             setTimeout(step, POLL);
           });
         };
@@ -157,7 +170,7 @@
     var temp = S.temp[S.temp.length - 1], tg = cur.tg || (S.tok && S.tok.tps) || 0;
     if (S.min) return '<button class="lg-pill" id="lgmax"><i class="' + (running ? "on" : "") + '"></i>' + e(S.title) + ' · ' + (tg ? tg.toFixed(1) + " t/s" : running ? "running" : "done") + (now.tot ? " · " + now.n + "/" + now.tot : "") + (temp ? " · " + Math.round(temp) + "°" : "") + '</button>';
     var h = '<div class="lg-h" id="lgdrag"><div><b>' + e(S.title) + '</b><small>' + e(S.model) + '</small></div><span class="lg-live' + (running ? "" : " off") + '">' + (running ? "Live" : "Done") + '</span><span class="lg-clock">' + mmss(el2) + (running && now.eta ? " · ~" + e(now.eta) + " left" : "") + '</span>'
-      + '<button id="lgmin" aria-label="Minimize">–</button>' + (running ? "" : '<button id="lgx" aria-label="Close">×</button>') + '</div>';
+      + (running && RUN ? '<button id="lgstop" aria-label="Stop the test">Stop</button>' : "") + '<button id="lgmin" aria-label="Minimize">–</button>' + (running ? "" : '<button id="lgx" aria-label="Close">×</button>') + '</div>';
     if (S.msg) h += '<p class="lg-msg">' + e(S.msg) + '</p>';
     /* the test that runs now, or the answer being written */
     if (S.mode === "bench" && (now.label || S.res.length)) {
@@ -220,6 +233,7 @@
     if (g("lgmin")) g("lgmin").onclick = function () { S.min = true; paint(); };
     if (g("lgmax")) g("lgmax").onclick = function () { S.min = false; paint(); };
     if (g("lgx")) g("lgx").onclick = function () { close(); };
+    if (g("lgstop")) g("lgstop").onclick = function () { this.disabled = true; this.textContent = "Stopping…"; stop(); };
     var h = g("lgdrag"); if (!h) return;
     h.onpointerdown = function (ev) {
       if (ev.target.closest("button")) return;
@@ -241,6 +255,7 @@
       ".lg-h{display:flex;gap:8px;align-items:center;padding:2px 2px 8px;touch-action:none;cursor:grab}.lg-h>div{flex:1;min-width:0;display:grid}.lg-h b{font-size:15px}.lg-h small{opacity:.6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
       ".lg-live{display:flex;gap:5px;align-items:center;font-size:11px;color:#3ddc84}.lg-live.off{color:#999}.lg-clock{font-size:11px;opacity:.75}",
       ".lg-h button{width:30px;height:30px;border-radius:10px;border:1px solid #2a2a2e;background:#18181b;color:#ddd;font-size:17px;line-height:1}",
+      "#lgstop{width:auto!important;padding:0 12px;font-size:13px!important;color:#ff9a9a!important;border-color:#6b2a2a!important}",
       ".lg-msg{margin:0 2px 8px;font-size:12px;color:#ffb070}",
       ".lg-p{background:#151518;border:1px solid #232327;border-radius:14px;padding:9px 10px;margin-bottom:8px;min-width:0}",
       ".lg-pt{display:flex;justify-content:space-between;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#ff8a2a;font-weight:700;margin-bottom:6px}.lg-pt span{color:#aaa}",
@@ -275,7 +290,7 @@
   }
   function close() { sensors(false); S.open = false; clearInterval(tick); paint(); }
   W.MeridianLive = {
-    open: open, close: close,
+    open: open, close: close, stop: stop, stopped: function () { return lastStopped; },
     test: function (t) { S.now = Object.assign({}, t); S.cur = null; S.cool = null; paint(); },
     result: function (r) { S.res.push(Object.assign({}, r)); if (S.cur && !(r.tg > 0)) S.cur = null; else S.cur = { pp: r.pp, tg: r.tg, pp2: r.pp2, tg2: r.tg2 }; paint(); },
     tokens: function (k) { S.tok = Object.assign(S.tok || {}, k); paint(); },

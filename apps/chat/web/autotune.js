@@ -293,7 +293,9 @@
       if (W.MeridianLive) MeridianLive.test({ label: t.label.replace(/^Confirm: /, ""), side: sideOf(t.s), bin: binName(t.s.bin), n: ST.tests.filter(function (x) { return x.r; }).length + 1, tot: ST.tests.length, eta: eta(), stage: stg });
       return job(script(m, d, t, reps, ST.coolTo), 1200, true, (t.s.bin ? binName(t.s.bin) + ": " : "") + "llama-bench -m " + String(m.file || "").split("/").pop() + " " + args(m, t.s) + " " + BENCH + " -r " + (reps || 1)).then(function (res) {
         if (ST.stop) return next();
-        var r = parseOne(res.out); if (!res.ok && !r.err) r.err = String(res.out || "Termux did not answer").slice(0, 160);
+        /* 3.0.33 Stop in the live window ends the whole run, not just this test */
+        if (res.stopped && !res.crashed) { ST.stop = true; t.state = "skip"; return next(); }
+        var r = parseOne(res.out); if (res.crashed) r.err = "Crashed: " + String(res.crashed).slice(0, 140); if (!res.ok && !r.err) r.err = String(res.out || "Termux did not answer").slice(0, 160);
         r.hot = !!(ST.cap0 && r.cap && r.cap < ST.cap0 * 0.97); r.reps = reps;
         t.r = r; t.state = r.err && !(r.pp > 0) ? "fail" : "done"; ST.cur = -1;
         if (!r.err || r.pp > 0) { ST.done.push(r.secs || 0); }

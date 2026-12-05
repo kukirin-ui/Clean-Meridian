@@ -3667,7 +3667,9 @@ function benchRun(m, tu, role) {
     const o = String(r.out || "");
     const raw = o.split("\n").filter(function (l) { return l.trim() && !/^CFG /.test(l); }).join("\n").slice(-1500);
     m.benchErr = ""; m.bench = "";
-    if (/MISSING/.test(o)) m.benchErr = "Model file not found.";
+    if (r.stopped) m.benchErr = "Stopped.";
+    else if (r.crashed) { m.benchErr = "The model crashed: " + String(r.crashed).slice(0, 160); m.bench = raw; }
+    else if (/MISSING/.test(o)) m.benchErr = "Model file not found.";
     else if (/NOBENCH/.test(o)) m.benchErr = "llama-bench is not installed. In Termux: pkg install llama-cpp";
     else {
       const p = benchParse(o);
