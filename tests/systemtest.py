@@ -80,5 +80,22 @@ try:
 finally:
     shutil.rmtree(H, ignore_errors=True)
 
+# the pool keeper: a plan changes nothing; folders make 8 owner-only parcels with MAP.md; a tiny reservation is made and released
+PT = tempfile.mkdtemp(prefix="pooltest-"); PL = os.path.join(PT, "pool")
+try:
+    def pool(*a, gb="0.02"):
+        return subprocess.run(["bash", os.path.join(ROOT, "system/pool/pool-keeper/src/pool.sh")] + list(a), capture_output=True, text=True, timeout=60,
+                              env=dict(os.environ, MERIDIAN_POOL=PL, MERIDIAN_POOL_GB=gb))
+    pool("plan", gb="75")
+    ok(not os.path.exists(PL), "pool plan changes nothing")
+    r = pool("folders"); ps = sorted(os.listdir(PL)) if os.path.isdir(PL) else []
+    ok(r.returncode == 0 and ps == ["bridges", "cpp", "data", "logs", "models", "secure", "svc", "sys"] and all(os.path.isfile(os.path.join(PL, x, "MAP.md")) for x in ps)
+       and oct(os.stat(PL).st_mode & 0o777) == "0o700", "pool folders: 8 owner-only parcels, each with MAP.md", r.stdout + r.stderr)
+    r = pool("reserve"); has = os.path.isfile(os.path.join(PL, ".reserve"))
+    r2 = pool("release"); gone = not os.path.exists(os.path.join(PL, ".reserve"))
+    ok((r.returncode == 0 and has or "not supported" in r.stdout) and gone and os.path.isdir(os.path.join(PL, "models")), "a reservation is made and given back; the parcels stay", r.stdout + r2.stdout)
+finally:
+    shutil.rmtree(PT, ignore_errors=True)
+
 print("all ok" if not fails else "%d FAILED" % fails)
 sys.exit(1 if fails else 0)
