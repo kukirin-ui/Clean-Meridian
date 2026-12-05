@@ -147,7 +147,7 @@
   if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", wrapAll); else setTimeout(wrapAll, 0);
 
   /* ---------------------------------------------------------------- the status */
-  var events = [], tab = null, panel = null, banner = null, lastSeq = 0, mem = null;
+  var events = [], tab = null, panel = null, banner = null, lastSeq = 0, mem = null, docked = null;
   function say(what, level) {
     var e = { what: String(what || "").slice(0, 200), level: level || "info", from: APP, at: Date.now() };
     try { if (W.MeridianBus && typeof MeridianBus.log === "function") MeridianBus.log(e.what, e.level); } catch (x) { }
@@ -184,7 +184,8 @@
     if (!tab) { tab = D.createElement("button"); tab.type = "button"; tab.id = "mwatch-tab"; tab.setAttribute("aria-label", "What is happening in Meridian"); tab.onclick = function () { panel && panel.parentNode ? close() : open(); }; D.body.appendChild(tab); }
     var recent = events.filter(function (e) { return Date.now() - e.at < 10 * 60000; }), m = memState();
     var lvl = recent.some(function (e) { return e.level === "error"; }) || (m && m.state === "CRITICAL") ? "error" : recent.some(function (e) { return e.level === "warn"; }) || (m && m.state === "LOW") ? "warn" : "ok";
-    tab.className = lvl;
+    tab.className = lvl + (docked ? " dock" : "");
+    if (docked && tab.parentNode !== docked) docked.appendChild(tab);
   }
   function paintPanel() {
     var m = memState();
@@ -197,6 +198,8 @@
     panel.querySelector("[data-mwclose]").onclick = close;
     panel.querySelector("[data-mwwin]").onclick = function () { setWin(!winOn()); paintPanel(); };
   }
+  /* 3.0.33 a page with its own header (Core) puts the status dot there instead of on the left edge, over its cards */
+  function dock(host) { if (!host) return; docked = host; paintTab(); }
   function open() { css(); pull(); if (!panel) { panel = D.createElement("div"); panel.id = "mwatch-panel"; panel.setAttribute("role", "dialog"); } D.body.appendChild(panel); paintPanel(); }
   function close() { if (panel && panel.parentNode) panel.parentNode.removeChild(panel); }
   function startStatus() {
@@ -217,7 +220,8 @@
       + ".mw-win.ok .mw-h i{background:#3ddc84}.mw-win.er .mw-h i{background:#ff5a5a}.mw-win.er .mw-o{color:#ff9a9a}"
       + "#mwatch-tab{position:fixed;left:0;top:50%;width:42px;height:56px;margin-top:-28px;border:0;background:transparent;z-index:2147482990;padding:0}"
       + "#mwatch-tab:before{content:'';position:absolute;left:0;top:6px;width:14px;height:44px;box-sizing:border-box;border:1px solid rgba(255,255,255,.18);border-left:0;border-radius:0 10px 10px 0;background:rgba(20,20,24,.85)}"
-      + "#mwatch-tab:after{content:'';position:absolute;left:3px;top:24px;width:7px;height:7px;border-radius:50%;background:#3ddc84}#mwatch-tab.warn:after{background:#ffb020}#mwatch-tab.error:after{background:#ff5a5a}"
+      + "#mwatch-tab.dock{position:relative;left:auto;top:auto;margin:0;width:42px;height:42px;border-radius:21px;border:1px solid rgba(255,255,255,.18);background:rgba(10,8,20,.55)}#mwatch-tab.dock:before{display:none}"
+      + "#mwatch-tab:after{content:'';position:absolute;left:3px;top:24px;width:7px;height:7px;border-radius:50%;background:#3ddc84}#mwatch-tab.dock:after{left:16px;top:16px;width:9px;height:9px}#mwatch-tab.warn:after{background:#ffb020}#mwatch-tab.error:after{background:#ff5a5a}"
       + "#mwatch-banner{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 8px);z-index:2147482995;display:none;text-align:left;border:1px solid #444;border-radius:12px;background:#141418;color:#eee;padding:9px 12px;font:13px/1.35 system-ui,sans-serif;max-width:560px;margin:0 auto}"
       + "#mwatch-banner.on{display:block}#mwatch-banner.warn{border-color:#ffb020}#mwatch-banner.error{border-color:#ff5a5a}#mwatch-banner b{margin-right:6px}"
       + "#mwatch-panel{position:fixed;left:8px;top:calc(env(safe-area-inset-top) + 50px);bottom:calc(env(safe-area-inset-bottom) + 50px);width:min(420px,calc(100vw - 16px));overflow:auto;z-index:2147482996;background:#0f0f12;color:#eee;border:1px solid #2c2c30;border-radius:16px;padding:10px 12px;font:13px/1.4 system-ui,sans-serif}"
@@ -228,5 +232,5 @@
     (D.head || D.documentElement).appendChild(s);
   }
 
-  W.MeridianWatch = { say: say, begin: begin, chunk: chunk, end: end, quiet: function () { quietUntil = Date.now() + 40; }, mask: mask, events: function () { return events.slice(); }, open: open, close: close, wrap: wrapAll };
+  W.MeridianWatch = { say: say, begin: begin, chunk: chunk, end: end, quiet: function () { quietUntil = Date.now() + 40; }, mask: mask, events: function () { return events.slice(); }, open: open, close: close, wrap: wrapAll, dock: dock };
 })();
