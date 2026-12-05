@@ -46,6 +46,8 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x !== undef
   const C = await p.evaluate(async () => { X.tweaksSec = "pipe"; drawerOpen = false; xsheet = "phone"; pipeState().master = "moe1"; paint(); await new Promise((r) => setTimeout(r, 200));
     const c = document.getElementById("moecard"); return { has: !!c, t: c ? c.textContent : "", opts: c ? c.querySelectorAll("#moemaster option").length : 0 }; });
   ok(C.has && /RAM Plus/.test(C.t) && /never a model's RAM/.test(C.t) && /MoE tier/.test(C.t) && /Master off: Qwen3-30B-A3B-Q4_K_M did not start a few minutes ago\. The model on line 1 answers/.test(C.t) && C.opts === 2, "Pipeline shows the Master card: RAM, RAM Plus and storage apart, the tier, the fit, who answers", C.t.slice(-260));
+  const lm = await p.evaluate(() => ({ moe: /-lm mmap/.test(meshScript({ id: "q", name: "MiniCPM5-15B-A2.5B", file: "/x/m.gguf", bytes: 9.1e9, meta: { layers: 32, experts: 64, expertsUsed: 6 } })), dense: /-lm mmap/.test(meshScript({ id: "d", name: "Qwen3.5-4B", file: "/x/d.gguf", bytes: 2.6e9, meta: { layers: 36 } })) }));
+  ok(lm.moe && !lm.dense, "a MoE model maps its file (-lm mmap): llama.cpp 1.1.x on Android otherwise reads it all into RAM", JSON.stringify(lm));
   ok(!errs.length, "no page errors", errs.join(" | "));
   await b.close();
   console.log(fails ? fails + " FAILED" : "all ok"); process.exit(fails ? 1 : 0);

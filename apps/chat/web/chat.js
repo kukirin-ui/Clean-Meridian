@@ -2717,9 +2717,13 @@ function memOpts(m, tu) {
 }
 /* 3.0.00 llama.cpp replaced --mlock and --no-mmap with -lm/--load-mode (auto, none, mmap, mlock, mmap+mlock; common/arg.cpp,
    MIT). now: the new flag; old: the same choice for a build from before the rename (the start script swaps it in). */
-function loadMode(tu) {
+function loadMode(tu, m) {
   const ml = advOk(tu, "mlock"), nm = advOk(tu, "mmap");
-  if (!ml && !nm) return { now: "", old: "" };
+  /* 3.0.33 a MoE model maps its file unless the owner chose otherwise: llama.cpp 1.1.x on Android picks load_mode none
+     by itself (Vulkan's pinned host memory), which reads all 8.5 GB of a 15B MoE into RAM and Android ends Termux.
+     Mapped, the experts stay in the file and are read as needed (measured on the S26: MiniCPM5-15B-A2.5B listening
+     in 22 s with -lm mmap, killed at once without it). Older builds map by default: nothing to swap in for them. */
+  if (!ml && !nm) return m && m.meta && Number(m.meta.experts) > 1 ? { now: "-lm mmap", old: "" } : { now: "", old: "" };
   return { now: "-lm " + (ml && nm ? "mlock" : ml ? "mmap+mlock" : "none"), old: (ml ? "--mlock" : "") + (ml && nm ? " " : "") + (nm ? "--no-mmap" : "") };
 }
 /* 3.0.00 the thinking flags of the start script, newest first; the script steps down only when the server names the flag.
@@ -2730,11 +2734,11 @@ const THINK_BUDGET = 1024;
 function thinkFlags(tu) {
   return tu.think ? ["--reasoning-budget " + THINK_BUDGET] : ["-rea off", "--reasoning-budget 0", "--chat-template-kwargs {\"enable_thinking\":false}"];
 }
-function meshOpts(tu) {
+function meshOpts(tu, m) {
   const o = ["-np 1"];
   const okAdv = function (k) { return advOk(tu, k); };
   ADV_KEYS.forEach(function (k) { if (okAdv(k) && SPEC_KEYS.indexOf(k) < 0 && MEM_KEYS.indexOf(k) < 0) { const f = ADV_FLAGS[k][1](tu.adv[k]); if (f) o.push(f); } });
-  const lmo = loadMode(tu); if (lmo.now) o.push(lmo.now);
+  const lmo = loadMode(tu, m); if (lmo.now) o.push(lmo.now);
   if (/^\d+$/.test(String(tu.b))) o.push("-b " + tu.b);
   if (/^\d+$/.test(String(tu.ub))) o.push("-ub " + tu.ub);
   const qkv = tu.ctk && tu.ctk !== "f16";
@@ -2939,7 +2943,7 @@ function meshScript(m, o) {
     + (function () { const ad = o.noLora ? [] : meshAdapterSet(m); return ad.length
       ? 'LORA=""; for A in ' + ad.map(function (a) { return sq(a.file); }).join(" ") + '; do [ -f "$A" ] && LORA="${LORA:+$LORA,}$A" || echo "LORA_ABSENT $A"; done; LF=""; [ -n "$LORA" ] && LF="--lora-init-without-apply --lora $LORA"\n'
       : 'LF=""\n'; })()
-    + 'NGL=' + ngl + '; BK=' + (ngl === 0 ? "cpu" : tu.backend === "hybrid" ? "cpu+gpu" : tu.backend === "gpu-ffn" ? "gpu+cpu(ffn)" : tu.backend === "gpu-attn" ? "gpu+cpu(attn)" : "gpu") + '; AUTO=' + (tu.backend === "auto" ? 1 : 0) + '; ' + (function () { const tf = thinkFlags(tu); return 'THINK=' + sq(tf[0]) + '; THINK2=' + sq(tf[1] || "") + '; THINK3=' + sq(tf[2] || ""); })() + '; LMOLD=' + sq(loadMode(tu).old) + '; OPT="' + meshOpts(tu).replace(/"/g, "") + '"\n'
+    + 'NGL=' + ngl + '; BK=' + (ngl === 0 ? "cpu" : tu.backend === "hybrid" ? "cpu+gpu" : tu.backend === "gpu-ffn" ? "gpu+cpu(ffn)" : tu.backend === "gpu-attn" ? "gpu+cpu(attn)" : "gpu") + '; AUTO=' + (tu.backend === "auto" ? 1 : 0) + '; ' + (function () { const tf = thinkFlags(tu); return 'THINK=' + sq(tf[0]) + '; THINK2=' + sq(tf[1] || "") + '; THINK3=' + sq(tf[2] || ""); })() + '; LMOLD=' + sq(loadMode(tu, m).old) + '; OPT="' + meshOpts(tu, m).replace(/"/g, "") + '"\n'
     + specOpts(m, tu).sh + memOpts(m, tu)
     + 'start() { setsid nohup $TS llama-server -m "$F" $MMF $LF -ngl $NGL -t ' + tu.threads + ' -c ' + tu.ctx + ' --jinja $THINK $OPT $SPEC $MEM --host 127.0.0.1 --port ' + port + ' > $L 2>&1 < /dev/null & P=$!; }\n'
     /* every loaded adapter at global scale 0 right after the start (ids are the load order 0..n-1): some llama-server
