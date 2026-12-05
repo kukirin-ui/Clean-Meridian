@@ -1,15 +1,15 @@
 {
  "schema": 2,
- "nodes": 152,
+ "nodes": 154,
  "by_status": {
   "partial": 39,
-  "planned": 14,
+  "planned": 16,
   "present": 95,
   "unknown": 4
  },
  "by_evidence": {
   "INFERRED": 97,
-  "PROPOSED": 14,
+  "PROPOSED": 16,
   "REPORTED": 1,
   "UNKNOWN": 2,
   "VERIFIED": 38
@@ -20,7 +20,7 @@
   "contracts": 36,
   "core": 17,
   "crosscut": 9,
-  "engine": 26,
+  "engine": 28,
   "legacy": 15,
   "os": 15,
   "phone": 12,
@@ -29,7 +29,7 @@
  },
  "by_owner": {
   "core": 25,
-  "engine": 30,
+  "engine": 32,
   "os": 25,
   "phone": 15,
   "shared": 21,
@@ -40,7 +40,7 @@
   "bridge": 4,
   "contract": 11,
   "converter": 9,
-  "endpoint": 8,
+  "endpoint": 10,
   "module": 3,
   "other": 1,
   "port": 23,
@@ -885,14 +885,14 @@
    "path": "system/engine/cpu-world-8082"
   },
   {
-   "id": "embedding-service-8084",
-   "name": "Embedding service 8084",
+   "id": "embedding-service-8089",
+   "name": "Embedding service 8089",
    "area": "engine",
    "owner": "engine",
    "kind": "endpoint",
    "status": "planned",
    "evidence": "PROPOSED",
-   "path": "system/engine/embedding-service-8084"
+   "path": "system/engine/embedding-service-8089"
   },
   {
    "id": "gguf-reader",
@@ -935,6 +935,16 @@
    "path": "system/engine/meridian-engine"
   },
   {
+   "id": "model-endpoint-8084",
+   "name": "Model endpoint 8084",
+   "area": "engine",
+   "owner": "engine",
+   "kind": "endpoint",
+   "status": "planned",
+   "evidence": "PROPOSED",
+   "path": "system/engine/model-endpoint-8084"
+  },
+  {
    "id": "moe-world-8080",
    "name": "MoE world 8080",
    "area": "engine",
@@ -953,6 +963,16 @@
    "status": "present",
    "evidence": "VERIFIED",
    "path": "system/engine/nullcloud-endpoint-8083"
+  },
+  {
+   "id": "reranker-8090",
+   "name": "Reranker 8090",
+   "area": "engine",
+   "owner": "engine",
+   "kind": "endpoint",
+   "status": "planned",
+   "evidence": "PROPOSED",
+   "path": "system/engine/reranker-8090"
   },
   {
    "id": "residency-manager",

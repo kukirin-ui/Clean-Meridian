@@ -23,7 +23,7 @@
   "depends_on": [
    "knowledge-store"
   ],
-  "calls": [
+  "communicates_with": [
    "reranker-8090"
   ]
  },
