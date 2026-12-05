@@ -44,6 +44,7 @@ public final class Organism {
         { "knowledge", "Knowledge Tree", "store", "core", "on-demand", "0", "", "The shipped cards and their branches, plus what the phone learned.", "core.library" },
         { "learn", "Learning sync", "learning", "core", "on-demand", "0", "", "Learned cards travel between the apps and Core here.", "core.learngate" },
         { "models.client", "Model client", "service", "chat", "on-demand", "0", "", "How the apps ask a model: through Core's ModelGate, with the same contract everywhere.", "core.modelgate" },
+        { "watch", "Watch", "ui", "core", "on-demand", "0", "", "Every Termux command shown in a small window while it runs; what started, stopped or failed, in every app.", "" },
         { "doctor", "Doctor", "guard", "parallel", "on-demand", "0", "", "Diagnose: evidence first, then a fix that must pass a check.", "" },
         { "parallel.fixer", "Fixer", "learning", "parallel", "on-demand", "0", "", "Repairs failing code in the sandbox; every case is an episode.", "app.parallel,core.episodes" },
         { "parallel.mining", "Mined templates", "learning", "parallel", "on-demand", "0", "", "Parallel learns code templates from proven fixes.", "parallel.fixer" },

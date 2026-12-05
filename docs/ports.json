@@ -2136,6 +2136,23 @@
         ]
       },
       {
+        "id": "watch",
+        "name": "Watch",
+        "kind": "ui",
+        "home": "core",
+        "runs": "on-demand",
+        "everyMin": 0,
+        "repair": null,
+        "manual": "Every Termux command shown in a small window while it runs; what started, stopped or failed, in every app.",
+        "depends": [],
+        "covers": [
+          "module:meridian-watch.js"
+        ],
+        "code": [
+          "shared/web/meridian-watch.js"
+        ]
+      },
+      {
         "id": "doctor",
         "name": "Doctor",
         "kind": "guard",
