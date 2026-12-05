@@ -4,6 +4,7 @@
 <script src="meridian-schema-runtime.js"></script>
 <script src="meridian-net.js"></script>
 <script src="meridian-bus.js"></script>
+<script src="meridian-watch.js"></script>
 <script src="hub-identity.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
@@ -115,6 +116,8 @@ html,body{overflow:hidden;overscroll-behavior:none}html::-webkit-scrollbar,body:
  <div class="sec">Showcase</div><div class="seg" data-k="showcase"><button data-v="off">Off</button><button data-v="on">On</button></div>
  <p class="muted">On shows the full picture with every effect. Off keeps a calm window behind the text.</p>
  <div class="sec">Haptics</div><div class="seg" data-k="haptics"><button data-v="true">On</button><button data-v="false">Off</button></div>
+ <div class="sec">Termux windows</div><div class="seg" data-k="termwin"><button data-v="on">On</button><button data-v="off">Off</button></div>
+ <p class="muted" id="ptermwin">A small window shows every command an app sends to Termux, in all five apps, and closes when it ends.</p>
  <div class="grp">Core</div>
  <div class="sec">Health</div>
  <p class="muted">Everything that went wrong anywhere in Meridian, in one place: what happened, why it matters, and Repair or Leave it. Read: Core only shows problems. Read-write: Core also repairs the safe ones by itself (at most 3 tries a day each, never while autonomy is suspended). Every repair is written to the Trust Ledger.</p>

@@ -70,7 +70,7 @@
   }
 
   /* ---------------------------------------------------------------- the detached job */
-  function quick(sc) { inflight = true; return W.termuxRun(sc, 40).then(function (r) { inflight = false; return r; }, function () { inflight = false; return { ok: false, out: "" }; }); }
+  function quick(sc) { inflight = true; if (W.MeridianWatch) MeridianWatch.quiet(); return W.termuxRun(sc, 40).then(function (r) { inflight = false; return r; }, function () { inflight = false; return { ok: false, out: "" }; }); }
   function run(script, opt) {
     opt = opt || {};
     var go = 'cd ' + LIVE + '\necho $$ > pid\necho RUNNING > state\nsh samp.sh > live 2>/dev/null &\nsh run.sh > out 2>&1; c=$?\ntouch end\necho "EXIT $c" > state\nrm -f pid\n';

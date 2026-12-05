@@ -64,6 +64,8 @@
     /([\w.\/-]+\.(?:ts|tsx))\((\d+),\d+\)/g,           /* tsc --pretty false */
     /([\w.\/-]+\.(?:sh|bash)): line (\d+)/g            /* bash */
   ];
+  /* 3.0.32: what the family status shows (meridian-watch.js) */
+  function watchSay(what, level) { try { if (window.MeridianWatch) MeridianWatch.say(what, level); } catch (e) { } }
   function locations(text, files) {
     var out = [], seen = {};
     LOC.forEach(function (re) {
@@ -792,14 +794,18 @@
     if (!SB || typeof SB.job !== "function") return Promise.resolve({ ok: false, why: "the Sandbox runner is not on this page" });
     var pr = SB.job(lineScript(role), LINE_MS).then(function (r) {
       var out = String(r.out || ""), nm = /NOMEM (\d+) (\d+)(?: (\d+))?/.exec(out);
-      if (/READY/.test(out)) return { ok: true, loaded: !/\bUP\b/.test(out), stopped: (out.match(/STOPPED \d+/g) || []).length };
+      if (/READY/.test(out)) {
+        var rp = /RAMPLUS (\d+) (\d+) (\d+)/.exec(out);
+        if (!/\bUP\b/.test(out)) watchSay("Line " + ROLE_N[role] + " (" + (eng.name || "its model") + ") started" + (rp ? ": background apps moved to RAM Plus to make room, the model stays in real RAM" : ""), rp ? "warn" : "info");
+        return { ok: true, loaded: !/\bUP\b/.test(out), stopped: (out.match(/STOPPED \d+/g) || []).length };
+      }
       var why = nm ? "not enough memory for " + (eng.name || "its model") + " (about " + nm[1] + " MB of real RAM needed, " + nm[2] + " MB free" + (nm[3] != null ? ", and the background apps could move only " + nm[3] + " MB to RAM Plus" : "") + ")"
         : /NOWAKE/.test(out) ? "Chat has not started line " + ROLE_N[role] + " yet on this version (open Chat › Tweaks › Pipeline › Load all now once)"
         : /MISSING/.test(out) ? "the model file of line " + ROLE_N[role] + " is not on the phone" : "line " + ROLE_N[role] + " did not start: " + out.split("\n").filter(Boolean).slice(-2).join(" ").slice(0, 160);
       return { ok: false, why: why };
     }, function (e) { return { ok: false, why: String(e && e.message || e) }; }).then(function (r) {
       delete lineBusy[role];
-      if (r.ok) { delete lineFail[role]; if (role !== "fixer" && r.stopped) lineMoved = true; } else lineFail[role] = { at: Date.now(), why: r.why };
+      if (r.ok) { delete lineFail[role]; if (role !== "fixer" && r.stopped) lineMoved = true; } else { if (!lineFail[role]) watchSay("Line " + ROLE_N[role] + " is off: " + r.why, "error"); lineFail[role] = { at: Date.now(), why: r.why }; }
       return r;
     });
     lineBusy[role] = pr; return pr;

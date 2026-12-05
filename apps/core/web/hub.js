@@ -83,7 +83,7 @@
     if (!prefsEl) return;
     var o = prefs(), cur = PAL[o.accent] ? o.accent : 'meridian', acc = PAL[cur];
     prefsEl.style.setProperty('--acc', acc);
-    var vals = { theme: o.theme || 'oled', motion: (o.motion === 'on' ? 'full' : o.motion === 'off' ? 'reduce' : o.motion) || 'system', level: o.level || 'high', sound: o.sound === 'off' || o.sound === 'full' ? o.sound : 'events', taps: o.taps === 'on' ? 'on' : 'off', vol: o.vol || 'mid', haptics: String(o.haptics !== false), showcase: o.showcase === 'on' ? 'on' : 'off' };
+    var vals = { theme: o.theme || 'oled', motion: (o.motion === 'on' ? 'full' : o.motion === 'off' ? 'reduce' : o.motion) || 'system', level: o.level || 'high', sound: o.sound === 'off' || o.sound === 'full' ? o.sound : 'events', taps: o.taps === 'on' ? 'on' : 'off', vol: o.vol || 'mid', haptics: String(o.haptics !== false), showcase: o.showcase === 'on' ? 'on' : 'off', termwin: o.termwin === 'off' ? 'off' : 'on' };
     var wv = Number(o.window); wv = wv >= 0 && wv <= 100 ? wv : 85;   /* Window: how solid this sheet is, the same control as in the other apps */
     var pw = document.getElementById('pwin'); if (pw && document.activeElement !== pw) pw.value = String(wv);
     prefsEl.style.setProperty('--win-g1', String(Math.min(1, wv / 100 * .46 / .85))); prefsEl.style.setProperty('--win-g2', String(Math.min(1, wv / 100 * .58 / .85)));

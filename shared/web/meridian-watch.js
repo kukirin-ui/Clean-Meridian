@@ -22,6 +22,10 @@
   var NAMES = { chat: "Chat", core: "Core", gaming: "Gaming", parallel: "Parallel", nullcloud: "NullCloud" };
   function prefs() { try { var o = JSON.parse(localStorage.getItem("m-prefs") || "{}"); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } }
   function winOn() { return prefs().termwin !== "off"; }
+  function setWin(on) {
+    if (typeof W.mfxSetPref === "function") { W.mfxSetPref("termwin", on ? "on" : "off"); return; }
+    try { var o = prefs(); o.termwin = on ? "on" : "off"; o._t = Date.now(); localStorage.setItem("m-prefs", JSON.stringify(o)); } catch (e) { }
+  }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
   /* ---------------------------------------------------------------- masking */
@@ -183,8 +187,9 @@
       + (events.length ? '<ol>' + events.slice().reverse().slice(0, 40).map(function (e) {
         var t = new Date(e.at); return '<li class="' + esc(e.level) + '"><span>' + ("0" + t.getHours()).slice(-2) + ":" + ("0" + t.getMinutes()).slice(-2) + '</span><b>' + esc(NAMES[e.from] || e.from) + '</b>' + esc(e.what) + '</li>';
       }).join("") + '</ol>' : '<p class="mw-none">Nothing has happened yet since this app opened.</p>')
-      + '<p class="mw-foot">Termux windows: ' + (winOn() ? "on" : "off") + ' (Core › Settings)</p>';
+      + '<p class="mw-foot">Termux windows: <button type="button" data-mwwin="1">' + (winOn() ? "On" : "Off") + '</button> in every app (also in Core › Settings)</p>';
     panel.querySelector("[data-mwclose]").onclick = close;
+    panel.querySelector("[data-mwwin]").onclick = function () { setWin(!winOn()); paintPanel(); };
   }
   function open() { css(); pull(); if (!panel) { panel = D.createElement("div"); panel.id = "mwatch-panel"; panel.setAttribute("role", "dialog"); } D.body.appendChild(panel); paintPanel(); }
   function close() { if (panel && panel.parentNode) panel.parentNode.removeChild(panel); }
@@ -212,7 +217,7 @@
       + ".mw-ph{display:flex;align-items:center;justify-content:space-between}.mw-ph button{width:36px;height:36px;border-radius:10px;border:1px solid #333;background:#18181c;color:#ddd;font-size:18px}"
       + "#mwatch-panel ol{list-style:none;margin:8px 0;padding:0;display:grid;gap:6px}#mwatch-panel li{display:grid;grid-template-columns:42px auto;gap:2px 8px;padding:6px 8px;border-radius:10px;background:#16161a;border-left:3px solid #3ddc84}"
       + "#mwatch-panel li.warn{border-left-color:#ffb020}#mwatch-panel li.error{border-left-color:#ff5a5a}#mwatch-panel li span{opacity:.6;font-size:11.5px;grid-row:span 2}#mwatch-panel li b{font-size:11.5px;opacity:.8}"
-      + ".mw-mem{margin:6px 0;font-size:12.5px}.mw-mem.low{color:#ffb020}.mw-mem.critical{color:#ff5a5a}.mw-none,.mw-foot{opacity:.65;font-size:12px}";
+      + ".mw-mem{margin:6px 0;font-size:12.5px}.mw-mem.low{color:#ffb020}.mw-mem.critical{color:#ff5a5a}.mw-none,.mw-foot{opacity:.75;font-size:12px}.mw-foot button{min-width:52px;min-height:36px;margin:0 4px;border-radius:9px;border:1px solid #333;background:#18181c;color:#eee}";
     (D.head || D.documentElement).appendChild(s);
   }
 
