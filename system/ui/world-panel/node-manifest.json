@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "world-panel",
+ "name": "World panel",
+ "area": "ui",
+ "owner": "shared",
+ "kind": "ui",
+ "isolation": "shared",
+ "status": "have",
+ "today": [
+  "Chat Tweaks Ports card"
+ ],
+ "depends_on": []
+}

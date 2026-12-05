@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "adb-link",
+ "name": "ADB link",
+ "area": "phone",
+ "owner": "phone",
+ "kind": "service",
+ "isolation": "guarded",
+ "status": "have",
+ "today": [
+  "Parallel and Core pairing"
+ ],
+ "depends_on": []
+}

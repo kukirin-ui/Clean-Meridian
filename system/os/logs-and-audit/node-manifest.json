@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "logs-and-audit",
+ "name": "Logs and audit",
+ "area": "os",
+ "owner": "os",
+ "kind": "store",
+ "isolation": "guarded",
+ "status": "partly",
+ "today": [
+  "Logs in many formats"
+ ],
+ "depends_on": []
+}

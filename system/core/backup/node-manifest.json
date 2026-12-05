@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "backup",
+ "name": "Backup",
+ "area": "core",
+ "owner": "core",
+ "kind": "service",
+ "isolation": "sealed",
+ "status": "partly",
+ "today": [
+  "Chat and cluster backups"
+ ],
+ "depends_on": []
+}

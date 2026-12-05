@@ -1,0 +1,16 @@
+{
+ "schema": 1,
+ "id": "router",
+ "name": "Router",
+ "area": "engine",
+ "owner": "engine",
+ "kind": "service",
+ "isolation": "guarded",
+ "status": "have",
+ "today": [
+  "ModelGate",
+  "shared/web/meridian-router.js",
+  "docs/ports.json jobs"
+ ],
+ "depends_on": []
+}

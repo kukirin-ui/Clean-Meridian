@@ -1,8 +1,1031 @@
 {
  "schema": 1,
- "nodes": 0,
- "by_status": {},
- "by_area": {},
- "by_owner": {},
- "map": []
+ "nodes": 100,
+ "by_status": {
+  "have": 47,
+  "missing": 14,
+  "partly": 38,
+  "planned": 1
+ },
+ "by_area": {
+  "bios": 8,
+  "bridges": 5,
+  "contracts": 10,
+  "core": 12,
+  "crosscut": 6,
+  "engine": 23,
+  "os": 15,
+  "phone": 12,
+  "pool": 2,
+  "ui": 7
+ },
+ "by_owner": {
+  "core": 17,
+  "engine": 25,
+  "os": 25,
+  "phone": 15,
+  "shared": 18
+ },
+ "map": [
+  {
+   "id": "boot-sequencer",
+   "name": "Boot sequencer",
+   "area": "bios",
+   "owner": "os",
+   "kind": "service",
+   "isolation": "guarded",
+   "status": "partly",
+   "path": "system/bios/boot-sequencer"
+  },
+  {
+   "id": "compatibility-checker",
+   "name": "Compatibility checker",
+   "area": "bios",
+   "owner": "os",
+   "kind": "service",
+   "isolation": "guarded",
+   "status": "partly",
+   "path": "system/bios/compatibility-checker"
+  },
+  {
+   "id": "degraded-mode-table",
+   "name": "Degraded-mode table",
+   "area": "bios",
+   "owner": "os",
+   "kind": "store",
+   "isolation": "shared",
+   "status": "missing",
+   "path": "system/bios/degraded-mode-table"
+  },
+  {
+   "id": "discovery-probes",
+   "name": "Discovery probes",
+   "area": "bios",
+   "owner": "phone",
+   "kind": "script",
+   "isolation": "guarded",
+   "status": "have",
+   "path": "system/bios/discovery-probes"
+  },
+  {
+   "id": "post-runner",
+   "name": "POST runner",
+   "area": "bios",
+   "owner": "os",
+   "kind": "script",
+   "isolation": "guarded",
+   "status": "partly",
+   "path": "system/bios/post-runner"
+  },
+  {
+   "id": "post-screen",
+   "name": "POST screen",
+   "area": "bios",
+   "owner": "core",
+   "kind": "ui",
+   "isolation": "shared",
+   "status": "partly",
+   "path": "system/bios/post-screen"
+  },
+  {
+   "id": "safe-mode-switch",
+   "name": "Safe-mode switch",
+   "area": "bios",
+   "owner": "os",
+   "kind": "rule",
+   "isolation": "guarded",
+   "status": "partly",
+   "path": "system/bios/safe-mode-switch"
+  },
+  {
+   "id": "system-manifest",
+   "name": "System manifest",
+   "area": "bios",
+   "owner": "core",
+   "kind": "store",
+   "isolation": "shared",
+   "status": "partly",
+   "path": "system/bios/system-manifest"
+  },
+  {
+   "id": "app-to-core-bridge",
+   "name": "App-to-Core bridge",
+   "area": "bridges",
+   "owner": "shared",
+   "kind": "bridge",
+   "isolation": "shared",
+   "status": "have",
+   "path": "system/bridges/app-to-core-bridge"
+  },
+  {
+   "id": "contract-adapters",
+   "name": "Contract adapters",
+   "area": "bridges",
+   "owner": "shared",
+   "kind": "converter",
+   "isolation": "guarded",
+   "status": "missing",
+   "path": "system/bridges/contract-adapters"
+  },
+  {
+   "id": "core-to-termux-bridge",
+   "name": "Core-to-Termux bridge",
+   "area": "bridges",
+   "owner": "shared",
+   "kind": "bridge",
+   "isolation": "guarded",
+   "status": "have",
+   "path": "system/bridges/core-to-termux-bridge"
+  },
+  {
+   "id": "model-http-bridge",
+   "name": "Model HTTP bridge",
+   "area": "bridges",
+   "owner": "shared",
+   "kind": "bridge",
+   "isolation": "guarded",
+   "status": "have",
+   "path": "system/bridges/model-http-bridge"
+  },
+  {
+   "id": "webview-bridge",
+   "name": "WebView bridge",
+   "area": "bridges",
+   "owner": "shared",
+   "kind": "bridge",
+   "isolation": "shared",
+   "status": "have",
+   "path": "system/bridges/webview-bridge"
+  },
+  {
+   "id": "core-assistant",
+   "name": "core.assistant",
+   "area": "contracts",
+   "owner": "core",
+   "kind": "contract",
+   "isolation": "shared",
+   "status": "partly",
+   "path": "system/contracts/core-assistant"
+  },
+  {
+   "id": "core-data",
+   "name": "core.data",
+   "area": "contracts",
+   "owner": "core",
+   "kind": "contract",
+   "isolation": "shared",
+   "status": "have",
+   "path": "system/contracts/core-data"
+  },
+  {
+   "id": "core-secure",
+   "name": "core.secure",
+   "area": "contracts",
+   "owner": "core",
+   "kind": "contract",
+   "isolation": "sealed",
+   "status": "partly",
+   "path": "system/contracts/core-secure"
+  },
+  {
+   "id": "engine-infer",
+   "name": "engine.infer",
+   "area": "contracts",
+   "owner": "engine",
+   "kind": "contract",
+   "isolation": "shared",
+   "status": "have",
+   "path": "system/contracts/engine-infer"
+  },
+  {
+   "id": "engine-models",
+   "name": "engine.models",
+   "area": "contracts",
+   "owner": "engine",
+   "kind": "contract",
+   "isolation": "shared",
+   "status": "partly",
+   "path": "system/contracts/engine-models"
+  },
+  {
+   "id": "os-lease",
+   "name": "os.lease",
+   "area": "contracts",
+   "owner": "os",
+   "kind": "contract",
+   "isolation": "shared",
+   "status": "missing",
+   "path": "system/contracts/os-lease"
+  },
+  {
+   "id": "os-registry",
+   "name": "os.registry",
+   "area": "contracts",
+   "owner": "os",
+   "kind": "contract",
+   "isolation": "shared",
+   "status": "missing",
+   "path": "system/contracts/os-registry"
+  },
+  {
+   "id": "os-state",
+   "name": "os.state",
+   "area": "contracts",
+   "owner": "os",
+   "kind": "contract",
+   "isolation": "shared",
+   "status": "missing",
+   "path": "system/contracts/os-state"
+  },
+  {
+   "id": "phone-device",
+   "name": "phone.device",
+   "area": "contracts",
+   "owner": "phone",
+   "kind": "contract",
+   "isolation": "shared",
+   "status": "partly",
+   "path": "system/contracts/phone-device"
+  },
+  {
+   "id": "phone-run",
+   "name": "phone.run",
+   "area": "contracts",
+   "owner": "phone",
+   "kind": "contract",
+   "isolation": "guarded",
+   "status": "have",
+   "path": "system/contracts/phone-run"
+  },
+  {
+   "id": "aurora",
+   "name": "Aurora",
+   "area": "core",
+   "owner": "core",
+   "kind": "service",
+   "isolation": "guarded",
+   "status": "have",
+   "path": "system/core/aurora"
+  },
+  {
+   "id": "backup-copier",
+   "name": "Backup copier",
+   "area": "core",
+   "owner": "core",
+   "kind": "script",
+   "isolation": "sealed",
+   "status": "missing",
+   "path": "system/core/backup-copier"
+  },
+  {
+   "id": "backup",
+   "name": "Backup",
+   "area": "core",
+   "owner": "core",
+   "kind": "service",
+   "isolation": "sealed",
+   "status": "partly",
+   "path": "system/core/backup"
+  },
+  {
+   "id": "configuration-store",
+   "name": "Configuration store",
+   "area": "core",
+   "owner": "core",
+   "kind": "store",
+   "isolation": "guarded",
+   "status": "partly",
+   "path": "system/core/configuration-store"
+  },
+  {
+   "id": "elevation",
+   "name": "Elevation",
+   "area": "core",
+   "owner": "core",
+   "kind": "service",
+   "isolation": "guarded",
+   "status": "have",
+   "path": "system/core/elevation"
+  },
+  {
+   "id": "identity-and-secrets-vault",
+   "name": "Identity and secrets vault",
+   "area": "core",
+   "owner": "core",
+   "kind": "store",
+   "isolation": "sealed",
+   "status": "have",
+   "path": "system/core/identity-and-secrets-vault"
+  },
+  {
+   "id": "knowledge-store",
+   "name": "Knowledge store",
+   "area": "core",
+   "owner": "core",
+   "kind": "store",
+   "isolation": "guarded",
+   "status": "have",
+   "path": "system/core/knowledge-store"
+  },
+  {
+   "id": "memory-and-knowledge",
+   "name": "Memory and knowledge",
+   "area": "core",
+   "owner": "core",
+   "kind": "service",
+   "isolation": "guarded",
+   "status": "have",
+   "path": "system/core/memory-and-knowledge"
+  },
+  {
+   "id": "shared-records",
+   "name": "Shared records",
+   "area": "core",
+   "owner": "core",
+   "kind": "store",
+   "isolation": "guarded",
+   "status": "have",
+   "path": "system/core/shared-records"
+  },
+  {
+   "id": "storage-authority",
+   "name": "Storage authority",
+   "area": "core",
+   "owner": "core",
+   "kind": "service",
+   "isolation": "guarded",
+   "status": "have",
+   "path": "system/core/storage-authority"
+  },
+  {
+   "id": "thermal-reader",
+   "name": "Thermal reader",
+   "area": "core",
+   "owner": "core",
+   "kind": "service",
+   "isolation": "guarded",
+   "status": "partly",
+   "path": "system/core/thermal-reader"
+  },
+  {
+   "id": "work-runner",
+   "name": "Work runner",
+   "area": "core",
+   "owner": "core",
+   "kind": "service",
+   "isolation": "guarded",
+   "status": "have",
+   "path": "system/core/work-runner"
+  },
+  {
+   "id": "ci",
+   "name": "CI",
+   "area": "crosscut",
+   "owner": "shared",
+   "kind": "service",
+   "isolation": "shared",
+   "status": "have",
+   "path": "system/crosscut/ci"
+  },
+  {
+   "id": "contract-tests",
+   "name": "Contract tests",
+   "area": "crosscut",
+   "owner": "shared",
+   "kind": "rule",
+   "isolation": "shared",
+   "status": "have",
+   "path": "system/crosscut/contract-tests"
+  },
+  {
+   "id": "decision-records",
+   "name": "Decision records",
+   "area": "crosscut",
+   "owner": "shared",
+   "kind": "rule",
+   "isolation": "shared",
+   "status": "missing",
+   "path": "system/crosscut/decision-records"
+  },
+  {
+   "id": "logging-format",
+   "name": "Logging format",
+   "area": "crosscut",
+   "owner": "shared",
+   "kind": "rule",
+   "isolation": "shared",
+   "status": "partly",
+   "path": "system/crosscut/logging-format"
+  },
+  {
+   "id": "signing",
+   "name": "Signing",
+   "area": "crosscut",
+   "owner": "shared",
+   "kind": "rule",
+   "isolation": "sealed",
+   "status": "have",
+   "path": "system/crosscut/signing"
+  },
+  {
+   "id": "tests-per-node",
+   "name": "Tests per node",
+   "area": "crosscut",
+   "owner": "shared",
+   "kind": "rule",
+   "isolation": "shared",
+   "status": "partly",
+   "path": "system/crosscut/tests-per-node"
+  },
+  {
+   "id": "adapter-manager",
+   "name": "Adapter manager",
+   "area": "engine",
+   "owner": "engine",
+   "kind": "service",
+   "isolation": "guarded",
+   "status": "have",
+   "path": "system/engine/adapter-manager"
+  },
+  {
+   "id": "backup-chain",
+   "name": "Backup chain",
+   "area": "engine",
+   "owner": "engine",
+   "kind": "rule",
+   "isolation": "guarded",
+   "status": "have",
+   "path": "system/engine/backup-chain"
+  },
+  {
+   "id": "bench-output-to-config-record",
+   "name": "Bench output to config record",
+   "area": "engine",
+   "owner": "engine",
+   "kind": "converter",
+   "isolation": "guarded",
+   "status": "partly",
+   "path": "system/engine/bench-output-to-config-record"
+  },
+  {
+   "id": "bench-runner",
+   "name": "Bench runner",
+   "area": "engine",
+   "owner": "engine",
+   "kind": "script",
+   "isolation": "guarded",
+   "status": "have",
+   "path": "system/engine/bench-runner"
+  },
+  {
+   "id": "build-manager",
+   "name": "Build manager",
+   "area": "engine",
+   "owner": "engine",
+   "kind": "service",
+   "isolation": "guarded",
+   "status": "have",
+   "path": "system/engine/build-manager"
+  },
+  {
+   "id": "builder",
+   "name": "Builder",
+   "area": "engine",
+   "owner": "engine",
+   "kind": "script",
+   "isolation": "guarded",
+   "status": "have",
+   "path": "system/engine/builder"
+  },
+  {
+   "id": "config-composer",
+   "name": "Config composer",
+   "area": "engine",
+   "owner": "engine",
+   "kind": "service",
+   "isolation": "guarded",
+   "status": "partly",
+   "path": "system/engine/config-composer"
+  },
+  {
+   "id": "cpu-world-8082",
+   "name": "CPU world 8082",
+   "area": "engine",
+   "owner": "engine",
+   "kind": "service",
+   "isolation": "guarded",
+   "status": "partly",
+   "path": "system/engine/cpu-world-8082"
+  },
+  {
+   "id": "gguf-reader",
+   "name": "GGUF reader",
+   "area": "engine",
+   "owner": "engine",
+   "kind": "converter",
+   "isolation": "guarded",
+   "status": "have",
+   "path": "system/engine/gguf-reader"
+  },
+  {
+   "id": "gpu-world-8081",
+   "name": "GPU world 8081",
+   "area": "engine",
+   "owner": "engine",
+   "kind": "service",
+   "isolation": "guarded",
+   "status": "partly",
+   "path": "system/engine/gpu-world-8081"
+  },
+  {
+   "id": "memory-estimator",
+   "name": "Memory estimator",
+   "area": "engine",
+   "owner": "engine",
+   "kind": "converter",
+   "isolation": "guarded",
+   "status": "have",
+   "path": "system/engine/memory-estimator"
+  },
+  {
+   "id": "meridian-engine",
+   "name": "Meridian engine",
+   "area": "engine",
+   "owner": "engine",
+   "kind": "service",
+   "isolation": "guarded",
+   "status": "planned",
+   "path": "system/engine/meridian-engine"
+  },
+  {
+   "id": "moe-world-8080",
+   "name": "MoE world 8080",
+   "area": "engine",
+   "owner": "engine",
+   "kind": "service",
+   "isolation": "guarded",
+   "status": "partly",
+   "path": "system/engine/moe-world-8080"
+  },
+  {
+   "id": "residency-manager",
+   "name": "Residency manager",
+   "area": "engine",
+   "owner": "engine",
+   "kind": "service",
+   "isolation": "guarded",
+   "status": "missing",
+   "path": "system/engine/residency-manager"
+  },
+  {
+   "id": "router",
+   "name": "Router",
+   "area": "engine",
+   "owner": "engine",
+   "kind": "service",
+   "isolation": "guarded",
+   "status": "have",
+   "path": "system/engine/router"
+  },
+  {
+   "id": "search-index",
+   "name": "Search index",
+   "area": "engine",
+   "owner": "engine",
+   "kind": "store",
+   "isolation": "guarded",
+   "status": "have",
+   "path": "system/engine/search-index"
+  },
+  {
+   "id": "search-world-8085",
+   "name": "Search world 8085",
+   "area": "engine",
+   "owner": "engine",
+   "kind": "service",
+   "isolation": "guarded",
+   "status": "have",
+   "path": "system/engine/search-world-8085"
+  },
+  {
+   "id": "settings-to-flags",
+   "name": "Settings to flags",
+   "area": "engine",
+   "owner": "engine",
+   "kind": "converter",
+   "isolation": "guarded",
+   "status": "have",
+   "path": "system/engine/settings-to-flags"
+  },
+  {
+   "id": "verified-configuration-base",
+   "name": "Verified configuration base",
+   "area": "engine",
+   "owner": "engine",
+   "kind": "store",
+   "isolation": "guarded",
+   "status": "partly",
+   "path": "system/engine/verified-configuration-base"
+  },
+  {
+   "id": "web-config-importer",
+   "name": "Web config importer",
+   "area": "engine",
+   "owner": "engine",
+   "kind": "converter",
+   "isolation": "guarded",
+   "status": "missing",
+   "path": "system/engine/web-config-importer"
+  },
+  {
+   "id": "workspace-selector",
+   "name": "Workspace selector",
+   "area": "engine",
+   "owner": "engine",
+   "kind": "ui",
+   "isolation": "shared",
+   "status": "have",
+   "path": "system/engine/workspace-selector"
+  },
+  {
+   "id": "world-ensure",
+   "name": "World ensure",
+   "area": "engine",
+   "owner": "engine",
+   "kind": "script",
+   "isolation": "guarded",
+   "status": "have",
+   "path": "system/engine/world-ensure"
+  },
+  {
+   "id": "world-starter",
+   "name": "World starter",
+   "area": "engine",
+   "owner": "engine",
+   "kind": "script",
+   "isolation": "guarded",
+   "status": "have",
+   "path": "system/engine/world-starter"
+  },
+  {
+   "id": "core-table-and-ram-budget",
+   "name": "Core table and RAM budget",
+   "area": "os",
+   "owner": "os",
+   "kind": "store",
+   "isolation": "guarded",
+   "status": "partly",
+   "path": "system/os/core-table-and-ram-budget"
+  },
+  {
+   "id": "event-bus",
+   "name": "Event bus",
+   "area": "os",
+   "owner": "os",
+   "kind": "service",
+   "isolation": "shared",
+   "status": "have",
+   "path": "system/os/event-bus"
+  },
+  {
+   "id": "guardian",
+   "name": "Guardian",
+   "area": "os",
+   "owner": "os",
+   "kind": "service",
+   "isolation": "guarded",
+   "status": "have",
+   "path": "system/os/guardian"
+  },
+  {
+   "id": "inventory-to-manifests",
+   "name": "Inventory to manifests",
+   "area": "os",
+   "owner": "os",
+   "kind": "converter",
+   "isolation": "guarded",
+   "status": "partly",
+   "path": "system/os/inventory-to-manifests"
+  },
+  {
+   "id": "lease-book-store",
+   "name": "Lease book store",
+   "area": "os",
+   "owner": "os",
+   "kind": "store",
+   "isolation": "guarded",
+   "status": "missing",
+   "path": "system/os/lease-book-store"
+  },
+  {
+   "id": "lease-to-action",
+   "name": "Lease to action",
+   "area": "os",
+   "owner": "os",
+   "kind": "converter",
+   "isolation": "guarded",
+   "status": "missing",
+   "path": "system/os/lease-to-action"
+  },
+  {
+   "id": "logs-and-audit",
+   "name": "Logs and audit",
+   "area": "os",
+   "owner": "os",
+   "kind": "store",
+   "isolation": "guarded",
+   "status": "partly",
+   "path": "system/os/logs-and-audit"
+  },
+  {
+   "id": "memory-pressure-watcher",
+   "name": "Memory pressure watcher",
+   "area": "os",
+   "owner": "os",
+   "kind": "service",
+   "isolation": "guarded",
+   "status": "partly",
+   "path": "system/os/memory-pressure-watcher"
+  },
+  {
+   "id": "pause-versus-evict",
+   "name": "Pause versus evict",
+   "area": "os",
+   "owner": "os",
+   "kind": "rule",
+   "isolation": "guarded",
+   "status": "missing",
+   "path": "system/os/pause-versus-evict"
+  },
+  {
+   "id": "platform-guards",
+   "name": "Platform guards",
+   "area": "os",
+   "owner": "os",
+   "kind": "service",
+   "isolation": "guarded",
+   "status": "partly",
+   "path": "system/os/platform-guards"
+  },
+  {
+   "id": "power-lease-book-and-actions",
+   "name": "POWER lease book and actions",
+   "area": "os",
+   "owner": "os",
+   "kind": "service",
+   "isolation": "guarded",
+   "status": "partly",
+   "path": "system/os/power-lease-book-and-actions"
+  },
+  {
+   "id": "registry-store",
+   "name": "Registry store",
+   "area": "os",
+   "owner": "os",
+   "kind": "store",
+   "isolation": "shared",
+   "status": "missing",
+   "path": "system/os/registry-store"
+  },
+  {
+   "id": "registry",
+   "name": "Registry",
+   "area": "os",
+   "owner": "os",
+   "kind": "service",
+   "isolation": "shared",
+   "status": "partly",
+   "path": "system/os/registry"
+  },
+  {
+   "id": "scheduler-and-job-queue",
+   "name": "Scheduler and job queue",
+   "area": "os",
+   "owner": "os",
+   "kind": "service",
+   "isolation": "guarded",
+   "status": "have",
+   "path": "system/os/scheduler-and-job-queue"
+  },
+  {
+   "id": "system-manager",
+   "name": "System Manager",
+   "area": "os",
+   "owner": "os",
+   "kind": "service",
+   "isolation": "guarded",
+   "status": "missing",
+   "path": "system/os/system-manager"
+  },
+  {
+   "id": "adb-link",
+   "name": "ADB link",
+   "area": "phone",
+   "owner": "phone",
+   "kind": "service",
+   "isolation": "guarded",
+   "status": "have",
+   "path": "system/phone/adb-link"
+  },
+  {
+   "id": "command-runner",
+   "name": "Command runner",
+   "area": "phone",
+   "owner": "phone",
+   "kind": "service",
+   "isolation": "guarded",
+   "status": "have",
+   "path": "system/phone/command-runner"
+  },
+  {
+   "id": "device-profile",
+   "name": "Device profile",
+   "area": "phone",
+   "owner": "phone",
+   "kind": "store",
+   "isolation": "guarded",
+   "status": "partly",
+   "path": "system/phone/device-profile"
+  },
+  {
+   "id": "diagnostics",
+   "name": "Diagnostics",
+   "area": "phone",
+   "owner": "phone",
+   "kind": "service",
+   "isolation": "guarded",
+   "status": "have",
+   "path": "system/phone/diagnostics"
+  },
+  {
+   "id": "driver-manager",
+   "name": "Driver manager",
+   "area": "phone",
+   "owner": "phone",
+   "kind": "service",
+   "isolation": "guarded",
+   "status": "have",
+   "path": "system/phone/driver-manager"
+  },
+  {
+   "id": "probe-output-to-record",
+   "name": "Probe output to record",
+   "area": "phone",
+   "owner": "phone",
+   "kind": "converter",
+   "isolation": "guarded",
+   "status": "partly",
+   "path": "system/phone/probe-output-to-record"
+  },
+  {
+   "id": "probe-set",
+   "name": "Probe set",
+   "area": "phone",
+   "owner": "phone",
+   "kind": "script",
+   "isolation": "guarded",
+   "status": "partly",
+   "path": "system/phone/probe-set"
+  },
+  {
+   "id": "recovery-script",
+   "name": "Recovery script",
+   "area": "phone",
+   "owner": "phone",
+   "kind": "script",
+   "isolation": "guarded",
+   "status": "partly",
+   "path": "system/phone/recovery-script"
+  },
+  {
+   "id": "telemetry",
+   "name": "Telemetry",
+   "area": "phone",
+   "owner": "phone",
+   "kind": "service",
+   "isolation": "guarded",
+   "status": "have",
+   "path": "system/phone/telemetry"
+  },
+  {
+   "id": "termux-agent",
+   "name": "Termux agent",
+   "area": "phone",
+   "owner": "phone",
+   "kind": "agent",
+   "isolation": "guarded",
+   "status": "partly",
+   "path": "system/phone/termux-agent"
+  },
+  {
+   "id": "termux-link",
+   "name": "Termux link",
+   "area": "phone",
+   "owner": "phone",
+   "kind": "service",
+   "isolation": "guarded",
+   "status": "have",
+   "path": "system/phone/termux-link"
+  },
+  {
+   "id": "thermal-policy",
+   "name": "Thermal policy",
+   "area": "phone",
+   "owner": "phone",
+   "kind": "service",
+   "isolation": "guarded",
+   "status": "have",
+   "path": "system/phone/thermal-policy"
+  },
+  {
+   "id": "pool-and-parcels",
+   "name": "Pool and parcels",
+   "area": "pool",
+   "owner": "os",
+   "kind": "store",
+   "isolation": "guarded",
+   "status": "partly",
+   "path": "system/pool/pool-and-parcels"
+  },
+  {
+   "id": "pool-keeper",
+   "name": "Pool keeper",
+   "area": "pool",
+   "owner": "os",
+   "kind": "script",
+   "isolation": "guarded",
+   "status": "partly",
+   "path": "system/pool/pool-keeper"
+  },
+  {
+   "id": "app-manifests",
+   "name": "App manifests",
+   "area": "ui",
+   "owner": "shared",
+   "kind": "ui",
+   "isolation": "shared",
+   "status": "partly",
+   "path": "system/ui/app-manifests"
+  },
+  {
+   "id": "aurora-surface",
+   "name": "Aurora surface",
+   "area": "ui",
+   "owner": "shared",
+   "kind": "ui",
+   "isolation": "shared",
+   "status": "have",
+   "path": "system/ui/aurora-surface"
+  },
+  {
+   "id": "chat-control-screens",
+   "name": "Chat control screens",
+   "area": "ui",
+   "owner": "shared",
+   "kind": "ui",
+   "isolation": "shared",
+   "status": "have",
+   "path": "system/ui/chat-control-screens"
+  },
+  {
+   "id": "config-picker",
+   "name": "Config picker",
+   "area": "ui",
+   "owner": "shared",
+   "kind": "ui",
+   "isolation": "shared",
+   "status": "partly",
+   "path": "system/ui/config-picker"
+  },
+  {
+   "id": "system-map-view",
+   "name": "System map view",
+   "area": "ui",
+   "owner": "shared",
+   "kind": "ui",
+   "isolation": "shared",
+   "status": "partly",
+   "path": "system/ui/system-map-view"
+  },
+  {
+   "id": "webview-shell",
+   "name": "WebView shell",
+   "area": "ui",
+   "owner": "shared",
+   "kind": "ui",
+   "isolation": "shared",
+   "status": "have",
+   "path": "system/ui/webview-shell"
+  },
+  {
+   "id": "world-panel",
+   "name": "World panel",
+   "area": "ui",
+   "owner": "shared",
+   "kind": "ui",
+   "isolation": "shared",
+   "status": "have",
+   "path": "system/ui/world-panel"
+  }
+ ]
 }

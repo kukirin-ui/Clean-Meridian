@@ -1,0 +1,15 @@
+{
+ "schema": 1,
+ "id": "device-profile",
+ "name": "Device profile",
+ "area": "phone",
+ "owner": "phone",
+ "kind": "store",
+ "isolation": "guarded",
+ "status": "partly",
+ "today": [
+  "apps/chat/web/soc-presets.js",
+  "autotune detection"
+ ],
+ "depends_on": []
+}

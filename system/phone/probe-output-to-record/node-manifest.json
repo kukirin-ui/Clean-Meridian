@@ -1,0 +1,15 @@
+{
+ "schema": 1,
+ "id": "probe-output-to-record",
+ "name": "Probe output to record",
+ "area": "phone",
+ "owner": "phone",
+ "kind": "converter",
+ "isolation": "guarded",
+ "status": "partly",
+ "today": [
+  "Ports status parse",
+  "POST runner"
+ ],
+ "depends_on": []
+}

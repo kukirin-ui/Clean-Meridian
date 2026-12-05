@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "world-ensure",
+ "name": "World ensure",
+ "area": "engine",
+ "owner": "engine",
+ "kind": "script",
+ "isolation": "guarded",
+ "status": "have",
+ "today": [
+  "Port ensure.sh"
+ ],
+ "depends_on": []
+}

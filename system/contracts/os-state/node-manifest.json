@@ -1,0 +1,12 @@
+{
+ "schema": 1,
+ "id": "os-state",
+ "name": "os.state",
+ "area": "contracts",
+ "owner": "os",
+ "kind": "contract",
+ "isolation": "shared",
+ "status": "missing",
+ "today": [],
+ "depends_on": []
+}

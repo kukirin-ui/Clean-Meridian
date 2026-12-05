@@ -1,0 +1,15 @@
+{
+ "schema": 1,
+ "id": "bench-runner",
+ "name": "Bench runner",
+ "area": "engine",
+ "owner": "engine",
+ "kind": "script",
+ "isolation": "guarded",
+ "status": "have",
+ "today": [
+  "benchScript",
+  "apps/chat/web/autotune.js"
+ ],
+ "depends_on": []
+}

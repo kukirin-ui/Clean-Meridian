@@ -1,0 +1,15 @@
+{
+ "schema": 1,
+ "id": "core-table-and-ram-budget",
+ "name": "Core table and RAM budget",
+ "area": "os",
+ "owner": "os",
+ "kind": "store",
+ "isolation": "guarded",
+ "status": "partly",
+ "today": [
+  "apps/chat/web/ports-page.js role presets",
+  "CPU policy"
+ ],
+ "depends_on": []
+}

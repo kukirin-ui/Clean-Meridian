@@ -1,0 +1,15 @@
+{
+ "schema": 1,
+ "id": "build-manager",
+ "name": "Build manager",
+ "area": "engine",
+ "owner": "engine",
+ "kind": "service",
+ "isolation": "guarded",
+ "status": "have",
+ "today": [
+  "Port ensure.sh",
+  "Tweaks Build"
+ ],
+ "depends_on": []
+}

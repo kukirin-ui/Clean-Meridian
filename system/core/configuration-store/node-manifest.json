@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "configuration-store",
+ "name": "Configuration store",
+ "area": "core",
+ "owner": "core",
+ "kind": "store",
+ "isolation": "guarded",
+ "status": "partly",
+ "today": [
+  "Family prefs"
+ ],
+ "depends_on": []
+}

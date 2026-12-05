@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "inventory-to-manifests",
+ "name": "Inventory to manifests",
+ "area": "os",
+ "owner": "os",
+ "kind": "converter",
+ "isolation": "guarded",
+ "status": "partly",
+ "today": [
+  "system/bios inventory (meridian_inventory_v1.py)"
+ ],
+ "depends_on": []
+}

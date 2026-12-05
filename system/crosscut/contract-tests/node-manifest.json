@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "contract-tests",
+ "name": "Contract tests",
+ "area": "crosscut",
+ "owner": "shared",
+ "kind": "rule",
+ "isolation": "shared",
+ "status": "have",
+ "today": [
+  "tests/bridgecheck.py"
+ ],
+ "depends_on": []
+}

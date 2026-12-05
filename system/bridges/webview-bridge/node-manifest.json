@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "webview-bridge",
+ "name": "WebView bridge",
+ "area": "bridges",
+ "owner": "shared",
+ "kind": "bridge",
+ "isolation": "shared",
+ "status": "have",
+ "today": [
+  "18 bridges today (docs/inventory)"
+ ],
+ "depends_on": []
+}

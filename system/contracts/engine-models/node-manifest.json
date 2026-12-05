@@ -1,0 +1,15 @@
+{
+ "schema": 1,
+ "id": "engine-models",
+ "name": "engine.models",
+ "area": "contracts",
+ "owner": "engine",
+ "kind": "contract",
+ "isolation": "shared",
+ "status": "partly",
+ "today": [
+  "Chat's model list",
+  "Core roster"
+ ],
+ "depends_on": []
+}

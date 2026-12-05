@@ -1,0 +1,15 @@
+{
+ "schema": 1,
+ "id": "cpu-world-8082",
+ "name": "CPU world 8082",
+ "area": "engine",
+ "owner": "engine",
+ "kind": "service",
+ "isolation": "guarded",
+ "status": "partly",
+ "today": [
+  "CPU preset build",
+  "port pod 8082"
+ ],
+ "depends_on": []
+}

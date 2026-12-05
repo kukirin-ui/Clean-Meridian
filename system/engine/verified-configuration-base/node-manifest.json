@@ -1,0 +1,16 @@
+{
+ "schema": 1,
+ "id": "verified-configuration-base",
+ "name": "Verified configuration base",
+ "area": "engine",
+ "owner": "engine",
+ "kind": "store",
+ "isolation": "guarded",
+ "status": "partly",
+ "today": [
+  "Tweak presets",
+  "apps/chat/web/soc-presets.js",
+  "autotune results"
+ ],
+ "depends_on": []
+}

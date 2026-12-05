@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "model-http-bridge",
+ "name": "Model HTTP bridge",
+ "area": "bridges",
+ "owner": "shared",
+ "kind": "bridge",
+ "isolation": "guarded",
+ "status": "have",
+ "today": [
+  "Local HTTP to the ports"
+ ],
+ "depends_on": []
+}

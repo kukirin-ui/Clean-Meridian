@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "knowledge-store",
+ "name": "Knowledge store",
+ "area": "core",
+ "owner": "core",
+ "kind": "store",
+ "isolation": "guarded",
+ "status": "have",
+ "today": [
+  "Mind and Library (SQLite)"
+ ],
+ "depends_on": []
+}

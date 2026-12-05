@@ -1,0 +1,18 @@
+{
+ "schema": 1,
+ "id": "memory-and-knowledge",
+ "name": "Memory and knowledge",
+ "area": "core",
+ "owner": "core",
+ "kind": "service",
+ "isolation": "guarded",
+ "status": "have",
+ "today": [
+  "Mind.java",
+  "Library",
+  "shared/web/meridian-mem.js",
+  "shared/web/one-tree.js",
+  "ICM heal"
+ ],
+ "depends_on": []
+}

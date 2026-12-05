@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "core-to-termux-bridge",
+ "name": "Core-to-Termux bridge",
+ "area": "bridges",
+ "owner": "shared",
+ "kind": "bridge",
+ "isolation": "guarded",
+ "status": "have",
+ "today": [
+  "RUN_COMMAND"
+ ],
+ "depends_on": []
+}

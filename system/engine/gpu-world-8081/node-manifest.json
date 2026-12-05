@@ -1,0 +1,15 @@
+{
+ "schema": 1,
+ "id": "gpu-world-8081",
+ "name": "GPU world 8081",
+ "area": "engine",
+ "owner": "engine",
+ "kind": "service",
+ "isolation": "guarded",
+ "status": "partly",
+ "today": [
+  "Vulkan preset build",
+  "port pod 8081"
+ ],
+ "depends_on": []
+}

@@ -1,0 +1,15 @@
+{
+ "schema": 1,
+ "id": "storage-authority",
+ "name": "Storage authority",
+ "area": "core",
+ "owner": "core",
+ "kind": "service",
+ "isolation": "guarded",
+ "status": "have",
+ "today": [
+  "HubData",
+  "FamilyDataProvider"
+ ],
+ "depends_on": []
+}

@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "memory-pressure-watcher",
+ "name": "Memory pressure watcher",
+ "area": "os",
+ "owner": "os",
+ "kind": "service",
+ "isolation": "guarded",
+ "status": "partly",
+ "today": [
+  "HubActivity releaseRam reads MemAvailable"
+ ],
+ "depends_on": []
+}

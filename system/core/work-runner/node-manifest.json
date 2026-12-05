@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "work-runner",
+ "name": "Work runner",
+ "area": "core",
+ "owner": "core",
+ "kind": "service",
+ "isolation": "guarded",
+ "status": "have",
+ "today": [
+  "WorkService.java"
+ ],
+ "depends_on": []
+}

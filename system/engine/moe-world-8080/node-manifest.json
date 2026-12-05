@@ -1,0 +1,15 @@
+{
+ "schema": 1,
+ "id": "moe-world-8080",
+ "name": "MoE world 8080",
+ "area": "engine",
+ "owner": "engine",
+ "kind": "service",
+ "isolation": "guarded",
+ "status": "partly",
+ "today": [
+  "apps/chat/web/chat.js (-lm mmap, --cpu-moe, 256 MB cache)",
+  "port pod 8080"
+ ],
+ "depends_on": []
+}

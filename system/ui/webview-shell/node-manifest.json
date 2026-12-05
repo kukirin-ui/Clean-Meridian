@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "webview-shell",
+ "name": "WebView shell",
+ "area": "ui",
+ "owner": "shared",
+ "kind": "ui",
+ "isolation": "shared",
+ "status": "have",
+ "today": [
+  "Each app's shell"
+ ],
+ "depends_on": []
+}

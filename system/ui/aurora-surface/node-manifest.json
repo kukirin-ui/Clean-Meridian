@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "aurora-surface",
+ "name": "Aurora surface",
+ "area": "ui",
+ "owner": "shared",
+ "kind": "ui",
+ "isolation": "shared",
+ "status": "have",
+ "today": [
+  "Deck orb and card"
+ ],
+ "depends_on": []
+}

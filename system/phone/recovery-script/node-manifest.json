@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "recovery-script",
+ "name": "Recovery script",
+ "area": "phone",
+ "owner": "phone",
+ "kind": "script",
+ "isolation": "guarded",
+ "status": "partly",
+ "today": [
+  "Chat stops all servers"
+ ],
+ "depends_on": []
+}

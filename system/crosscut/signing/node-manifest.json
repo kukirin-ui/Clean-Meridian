@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "signing",
+ "name": "Signing",
+ "area": "crosscut",
+ "owner": "shared",
+ "kind": "rule",
+ "isolation": "sealed",
+ "status": "have",
+ "today": [
+  "tools/sign-all.sh"
+ ],
+ "depends_on": []
+}

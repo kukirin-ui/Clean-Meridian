@@ -1,0 +1,12 @@
+{
+ "schema": 1,
+ "id": "residency-manager",
+ "name": "Residency manager",
+ "area": "engine",
+ "owner": "engine",
+ "kind": "service",
+ "isolation": "guarded",
+ "status": "missing",
+ "today": [],
+ "depends_on": []
+}

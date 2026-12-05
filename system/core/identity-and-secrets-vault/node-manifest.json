@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "identity-and-secrets-vault",
+ "name": "Identity and secrets vault",
+ "area": "core",
+ "owner": "core",
+ "kind": "store",
+ "isolation": "sealed",
+ "status": "have",
+ "today": [
+  "shared/web/meridian-secrets.js"
+ ],
+ "depends_on": []
+}

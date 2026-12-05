@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "chat-control-screens",
+ "name": "Chat control screens",
+ "area": "ui",
+ "owner": "shared",
+ "kind": "ui",
+ "isolation": "shared",
+ "status": "have",
+ "today": [
+  "Heat Guard in Chat's phone page"
+ ],
+ "depends_on": []
+}

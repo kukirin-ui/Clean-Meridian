@@ -1,0 +1,12 @@
+{
+ "schema": 1,
+ "id": "meridian-engine",
+ "name": "Meridian engine",
+ "area": "engine",
+ "owner": "engine",
+ "kind": "service",
+ "isolation": "guarded",
+ "status": "planned",
+ "today": [],
+ "depends_on": []
+}

@@ -1,0 +1,12 @@
+{
+ "schema": 1,
+ "id": "lease-to-action",
+ "name": "Lease to action",
+ "area": "os",
+ "owner": "os",
+ "kind": "converter",
+ "isolation": "guarded",
+ "status": "missing",
+ "today": [],
+ "depends_on": []
+}

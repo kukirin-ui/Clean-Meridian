@@ -1,0 +1,15 @@
+{
+ "schema": 1,
+ "id": "boot-sequencer",
+ "name": "Boot sequencer",
+ "area": "bios",
+ "owner": "os",
+ "kind": "service",
+ "isolation": "guarded",
+ "status": "partly",
+ "today": [
+  "Core Caretaker and Maintenance at start",
+  "apps/core/web/hub-setup.js"
+ ],
+ "depends_on": []
+}

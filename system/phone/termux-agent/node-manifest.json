@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "termux-agent",
+ "name": "Termux agent",
+ "area": "phone",
+ "owner": "phone",
+ "kind": "agent",
+ "isolation": "guarded",
+ "status": "partly",
+ "today": [
+  "system/phone/termux-agent (skeleton, no functions)"
+ ],
+ "depends_on": []
+}

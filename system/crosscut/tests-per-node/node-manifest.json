@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "tests-per-node",
+ "name": "Tests per node",
+ "area": "crosscut",
+ "owner": "shared",
+ "kind": "rule",
+ "isolation": "shared",
+ "status": "partly",
+ "today": [
+  "tests/ folder"
+ ],
+ "depends_on": []
+}

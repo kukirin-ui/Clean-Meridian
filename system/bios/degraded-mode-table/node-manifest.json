@@ -1,0 +1,12 @@
+{
+ "schema": 1,
+ "id": "degraded-mode-table",
+ "name": "Degraded-mode table",
+ "area": "bios",
+ "owner": "os",
+ "kind": "store",
+ "isolation": "shared",
+ "status": "missing",
+ "today": [],
+ "depends_on": []
+}

@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "core-assistant",
+ "name": "core.assistant",
+ "area": "contracts",
+ "owner": "core",
+ "kind": "contract",
+ "isolation": "shared",
+ "status": "partly",
+ "today": [
+  "Aurora through the Deck"
+ ],
+ "depends_on": []
+}

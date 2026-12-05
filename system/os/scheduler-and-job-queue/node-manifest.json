@@ -1,0 +1,15 @@
+{
+ "schema": 1,
+ "id": "scheduler-and-job-queue",
+ "name": "Scheduler and job queue",
+ "area": "os",
+ "owner": "os",
+ "kind": "service",
+ "isolation": "guarded",
+ "status": "have",
+ "today": [
+  "WorkService queue",
+  "Mind jobs"
+ ],
+ "depends_on": []
+}

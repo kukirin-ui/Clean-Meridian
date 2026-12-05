@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "post-screen",
+ "name": "POST screen",
+ "area": "bios",
+ "owner": "core",
+ "kind": "ui",
+ "isolation": "shared",
+ "status": "partly",
+ "today": [
+  "Core's Health page"
+ ],
+ "depends_on": []
+}

@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "power-lease-book-and-actions",
+ "name": "POWER lease book and actions",
+ "area": "os",
+ "owner": "os",
+ "kind": "service",
+ "isolation": "guarded",
+ "status": "partly",
+ "today": [
+  "ModelGate holds a busy seat for other apps"
+ ],
+ "depends_on": []
+}

@@ -1,0 +1,15 @@
+{
+ "schema": 1,
+ "id": "app-to-core-bridge",
+ "name": "App-to-Core bridge",
+ "area": "bridges",
+ "owner": "shared",
+ "kind": "bridge",
+ "isolation": "shared",
+ "status": "have",
+ "today": [
+  "MeridianCoreLink",
+  "CoreAsync provider"
+ ],
+ "depends_on": []
+}

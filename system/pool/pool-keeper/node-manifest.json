@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "pool-keeper",
+ "name": "Pool keeper",
+ "area": "pool",
+ "owner": "os",
+ "kind": "script",
+ "isolation": "guarded",
+ "status": "partly",
+ "today": [
+  "system/pool/pool-keeper (plan and folders only)"
+ ],
+ "depends_on": []
+}

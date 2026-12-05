@@ -1,0 +1,15 @@
+{
+ "schema": 1,
+ "id": "app-manifests",
+ "name": "App manifests",
+ "area": "ui",
+ "owner": "shared",
+ "kind": "ui",
+ "isolation": "shared",
+ "status": "partly",
+ "today": [
+  "tools/assemble.py",
+  "shared/web/shared.json"
+ ],
+ "depends_on": []
+}

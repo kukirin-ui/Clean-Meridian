@@ -1,0 +1,15 @@
+{
+ "schema": 1,
+ "id": "engine-infer",
+ "name": "engine.infer",
+ "area": "contracts",
+ "owner": "engine",
+ "kind": "contract",
+ "isolation": "shared",
+ "status": "have",
+ "today": [
+  "MeridianWork HTTP",
+  "MeridianBrain"
+ ],
+ "depends_on": []
+}

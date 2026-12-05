@@ -1,0 +1,15 @@
+{
+ "schema": 1,
+ "id": "memory-estimator",
+ "name": "Memory estimator",
+ "area": "engine",
+ "owner": "engine",
+ "kind": "converter",
+ "isolation": "guarded",
+ "status": "have",
+ "today": [
+  "apps/chat/web/speed-predict.js",
+  "fitTest"
+ ],
+ "depends_on": []
+}

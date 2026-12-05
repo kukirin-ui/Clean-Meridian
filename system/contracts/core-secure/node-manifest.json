@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "core-secure",
+ "name": "core.secure",
+ "area": "contracts",
+ "owner": "core",
+ "kind": "contract",
+ "isolation": "sealed",
+ "status": "partly",
+ "today": [
+  "shared/web/meridian-secrets.js"
+ ],
+ "depends_on": []
+}

@@ -1,0 +1,15 @@
+{
+ "schema": 1,
+ "id": "search-world-8085",
+ "name": "Search world 8085",
+ "area": "engine",
+ "owner": "engine",
+ "kind": "service",
+ "isolation": "guarded",
+ "status": "have",
+ "today": [
+  "knowledge/pack/scripts/search-up.sh",
+  "index on 8086"
+ ],
+ "depends_on": []
+}

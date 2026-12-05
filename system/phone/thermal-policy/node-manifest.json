@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "thermal-policy",
+ "name": "Thermal policy",
+ "area": "phone",
+ "owner": "phone",
+ "kind": "service",
+ "isolation": "guarded",
+ "status": "have",
+ "today": [
+  "Heat Guard"
+ ],
+ "depends_on": []
+}

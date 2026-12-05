@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "probe-set",
+ "name": "Probe set",
+ "area": "phone",
+ "owner": "phone",
+ "kind": "script",
+ "isolation": "guarded",
+ "status": "partly",
+ "today": [
+  "system/bios POST runner"
+ ],
+ "depends_on": []
+}

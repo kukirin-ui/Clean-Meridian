@@ -1,0 +1,16 @@
+{
+ "schema": 1,
+ "id": "aurora",
+ "name": "Aurora",
+ "area": "core",
+ "owner": "core",
+ "kind": "service",
+ "isolation": "guarded",
+ "status": "have",
+ "today": [
+  "shared/web/meridian-aurora.js",
+  "MindService",
+  "AuralisService"
+ ],
+ "depends_on": []
+}

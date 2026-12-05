@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "phone-device",
+ "name": "phone.device",
+ "area": "contracts",
+ "owner": "phone",
+ "kind": "contract",
+ "isolation": "shared",
+ "status": "partly",
+ "today": [
+  "MeridianPhone device calls"
+ ],
+ "depends_on": []
+}

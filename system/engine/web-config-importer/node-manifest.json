@@ -1,0 +1,12 @@
+{
+ "schema": 1,
+ "id": "web-config-importer",
+ "name": "Web config importer",
+ "area": "engine",
+ "owner": "engine",
+ "kind": "converter",
+ "isolation": "guarded",
+ "status": "missing",
+ "today": [],
+ "depends_on": []
+}

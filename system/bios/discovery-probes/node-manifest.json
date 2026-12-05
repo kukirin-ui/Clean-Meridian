@@ -1,0 +1,16 @@
+{
+ "schema": 1,
+ "id": "discovery-probes",
+ "name": "Discovery probes",
+ "area": "bios",
+ "owner": "phone",
+ "kind": "script",
+ "isolation": "guarded",
+ "status": "have",
+ "today": [
+  "Core Health and app roster",
+  "shared/web/meridian-net.js",
+  "Termux link checks"
+ ],
+ "depends_on": []
+}

@@ -1,0 +1,16 @@
+{
+ "schema": 1,
+ "id": "system-manifest",
+ "name": "System manifest",
+ "area": "bios",
+ "owner": "core",
+ "kind": "store",
+ "isolation": "shared",
+ "status": "partly",
+ "today": [
+  "docs/ports.json",
+  "shared/web/shared.json",
+  "version.properties"
+ ],
+ "depends_on": []
+}

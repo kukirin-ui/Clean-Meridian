@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "pool-and-parcels",
+ "name": "Pool and parcels",
+ "area": "pool",
+ "owner": "os",
+ "kind": "store",
+ "isolation": "guarded",
+ "status": "partly",
+ "today": [
+  "system/pool/pool-keeper (layout)"
+ ],
+ "depends_on": []
+}

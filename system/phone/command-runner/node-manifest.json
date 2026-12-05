@@ -1,0 +1,15 @@
+{
+ "schema": 1,
+ "id": "command-runner",
+ "name": "Command runner",
+ "area": "phone",
+ "owner": "phone",
+ "kind": "service",
+ "isolation": "guarded",
+ "status": "have",
+ "today": [
+  "termuxRun",
+  "MeridianPhone jobs"
+ ],
+ "depends_on": []
+}

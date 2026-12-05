@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "shared-records",
+ "name": "Shared records",
+ "area": "core",
+ "owner": "core",
+ "kind": "store",
+ "isolation": "guarded",
+ "status": "have",
+ "today": [
+  "FamilyDataProvider (SQLite)"
+ ],
+ "depends_on": []
+}

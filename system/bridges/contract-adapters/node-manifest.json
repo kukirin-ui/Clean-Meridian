@@ -1,0 +1,12 @@
+{
+ "schema": 1,
+ "id": "contract-adapters",
+ "name": "Contract adapters",
+ "area": "bridges",
+ "owner": "shared",
+ "kind": "converter",
+ "isolation": "guarded",
+ "status": "missing",
+ "today": [],
+ "depends_on": []
+}

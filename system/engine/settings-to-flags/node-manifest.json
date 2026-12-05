@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "settings-to-flags",
+ "name": "Settings to flags",
+ "area": "engine",
+ "owner": "engine",
+ "kind": "converter",
+ "isolation": "guarded",
+ "status": "have",
+ "today": [
+  "chat.js meshScript"
+ ],
+ "depends_on": []
+}

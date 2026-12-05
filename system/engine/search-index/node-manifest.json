@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "search-index",
+ "name": "Search index",
+ "area": "engine",
+ "owner": "engine",
+ "kind": "store",
+ "isolation": "guarded",
+ "status": "have",
+ "today": [
+  "Embedding index on 8086"
+ ],
+ "depends_on": []
+}

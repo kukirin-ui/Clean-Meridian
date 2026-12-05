@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "compatibility-checker",
+ "name": "Compatibility checker",
+ "area": "bios",
+ "owner": "os",
+ "kind": "service",
+ "isolation": "guarded",
+ "status": "partly",
+ "today": [
+  "tools/pins.py (build time only)"
+ ],
+ "depends_on": []
+}

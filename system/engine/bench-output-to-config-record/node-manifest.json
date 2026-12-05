@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "bench-output-to-config-record",
+ "name": "Bench output to config record",
+ "area": "engine",
+ "owner": "engine",
+ "kind": "converter",
+ "isolation": "guarded",
+ "status": "partly",
+ "today": [
+  "Autotune results"
+ ],
+ "depends_on": []
+}

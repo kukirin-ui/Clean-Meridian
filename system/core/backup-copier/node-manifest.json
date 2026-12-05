@@ -1,0 +1,12 @@
+{
+ "schema": 1,
+ "id": "backup-copier",
+ "name": "Backup copier",
+ "area": "core",
+ "owner": "core",
+ "kind": "script",
+ "isolation": "sealed",
+ "status": "missing",
+ "today": [],
+ "depends_on": []
+}

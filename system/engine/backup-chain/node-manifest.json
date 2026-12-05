@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "backup-chain",
+ "name": "Backup chain",
+ "area": "engine",
+ "owner": "engine",
+ "kind": "rule",
+ "isolation": "guarded",
+ "status": "have",
+ "today": [
+  "docs/ports.json models chat chain 8080 then 8081"
+ ],
+ "depends_on": []
+}

@@ -1,0 +1,16 @@
+{
+ "schema": 1,
+ "id": "guardian",
+ "name": "Guardian",
+ "area": "os",
+ "owner": "os",
+ "kind": "service",
+ "isolation": "guarded",
+ "status": "have",
+ "today": [
+  "Caretaker.java",
+  "Maintenance.java",
+  "Beat.java"
+ ],
+ "depends_on": []
+}

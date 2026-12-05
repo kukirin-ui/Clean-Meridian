@@ -1,0 +1,12 @@
+{
+ "schema": 1,
+ "id": "registry-store",
+ "name": "Registry store",
+ "area": "os",
+ "owner": "os",
+ "kind": "store",
+ "isolation": "shared",
+ "status": "missing",
+ "today": [],
+ "depends_on": []
+}

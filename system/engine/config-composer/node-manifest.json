@@ -1,0 +1,15 @@
+{
+ "schema": 1,
+ "id": "config-composer",
+ "name": "Config composer",
+ "area": "engine",
+ "owner": "engine",
+ "kind": "service",
+ "isolation": "guarded",
+ "status": "partly",
+ "today": [
+  "chat.js meshTuneFor",
+  "presets"
+ ],
+ "depends_on": []
+}

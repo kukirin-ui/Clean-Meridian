@@ -1,0 +1,16 @@
+{
+ "schema": 1,
+ "id": "diagnostics",
+ "name": "Diagnostics",
+ "area": "phone",
+ "owner": "phone",
+ "kind": "service",
+ "isolation": "guarded",
+ "status": "have",
+ "today": [
+  "Doctor",
+  "Diag",
+  "Repair"
+ ],
+ "depends_on": []
+}

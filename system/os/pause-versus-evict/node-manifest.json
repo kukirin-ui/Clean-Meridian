@@ -1,0 +1,12 @@
+{
+ "schema": 1,
+ "id": "pause-versus-evict",
+ "name": "Pause versus evict",
+ "area": "os",
+ "owner": "os",
+ "kind": "rule",
+ "isolation": "guarded",
+ "status": "missing",
+ "today": [],
+ "depends_on": []
+}

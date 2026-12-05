@@ -1,0 +1,16 @@
+{
+ "schema": 1,
+ "id": "registry",
+ "name": "Registry",
+ "area": "os",
+ "owner": "os",
+ "kind": "service",
+ "isolation": "shared",
+ "status": "partly",
+ "today": [
+  "docs/ports.json topology",
+  "system/map.json",
+  "Phase 0 inventory"
+ ],
+ "depends_on": []
+}

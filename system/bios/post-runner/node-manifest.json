@@ -1,0 +1,15 @@
+{
+ "schema": 1,
+ "id": "post-runner",
+ "name": "POST runner",
+ "area": "bios",
+ "owner": "os",
+ "kind": "script",
+ "isolation": "guarded",
+ "status": "partly",
+ "today": [
+  "system/bios/post-runner (meridian_post_v1.sh)",
+  "Maintenance.java health"
+ ],
+ "depends_on": []
+}

@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "ci",
+ "name": "CI",
+ "area": "crosscut",
+ "owner": "shared",
+ "kind": "service",
+ "isolation": "shared",
+ "status": "have",
+ "today": [
+  "GitHub Actions build"
+ ],
+ "depends_on": []
+}

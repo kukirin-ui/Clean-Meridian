@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "config-picker",
+ "name": "Config picker",
+ "area": "ui",
+ "owner": "shared",
+ "kind": "ui",
+ "isolation": "shared",
+ "status": "partly",
+ "today": [
+  "Tweaks presets"
+ ],
+ "depends_on": []
+}

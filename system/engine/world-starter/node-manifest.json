@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "world-starter",
+ "name": "World starter",
+ "area": "engine",
+ "owner": "engine",
+ "kind": "script",
+ "isolation": "guarded",
+ "status": "have",
+ "today": [
+  "chat.js meshScript"
+ ],
+ "depends_on": []
+}

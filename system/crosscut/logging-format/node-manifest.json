@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "logging-format",
+ "name": "Logging format",
+ "area": "crosscut",
+ "owner": "shared",
+ "kind": "rule",
+ "isolation": "shared",
+ "status": "partly",
+ "today": [
+  "Many formats"
+ ],
+ "depends_on": []
+}

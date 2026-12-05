@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "driver-manager",
+ "name": "Driver manager",
+ "area": "phone",
+ "owner": "phone",
+ "kind": "service",
+ "isolation": "guarded",
+ "status": "have",
+ "today": [
+  "apps/chat/web/ports-page.js driver switch"
+ ],
+ "depends_on": []
+}

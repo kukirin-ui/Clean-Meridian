@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "gguf-reader",
+ "name": "GGUF reader",
+ "area": "engine",
+ "owner": "engine",
+ "kind": "converter",
+ "isolation": "guarded",
+ "status": "have",
+ "today": [
+  "chat.js model metadata"
+ ],
+ "depends_on": []
+}

@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "system-map-view",
+ "name": "System map view",
+ "area": "ui",
+ "owner": "shared",
+ "kind": "ui",
+ "isolation": "shared",
+ "status": "partly",
+ "today": [
+  "hub-graph on branch core-blackhole-wip"
+ ],
+ "depends_on": []
+}

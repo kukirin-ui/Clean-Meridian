@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "safe-mode-switch",
+ "name": "Safe-mode switch",
+ "area": "bios",
+ "owner": "os",
+ "kind": "rule",
+ "isolation": "guarded",
+ "status": "partly",
+ "today": [
+  "Crash.java safe start"
+ ],
+ "depends_on": []
+}

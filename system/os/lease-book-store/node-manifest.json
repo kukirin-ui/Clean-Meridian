@@ -1,0 +1,12 @@
+{
+ "schema": 1,
+ "id": "lease-book-store",
+ "name": "Lease book store",
+ "area": "os",
+ "owner": "os",
+ "kind": "store",
+ "isolation": "guarded",
+ "status": "missing",
+ "today": [],
+ "depends_on": []
+}

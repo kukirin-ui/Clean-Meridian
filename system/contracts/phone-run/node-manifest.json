@@ -1,0 +1,15 @@
+{
+ "schema": 1,
+ "id": "phone-run",
+ "name": "phone.run",
+ "area": "contracts",
+ "owner": "phone",
+ "kind": "contract",
+ "isolation": "guarded",
+ "status": "have",
+ "today": [
+  "MeridianPhone jobs",
+  "MeridianFamilyRun"
+ ],
+ "depends_on": []
+}

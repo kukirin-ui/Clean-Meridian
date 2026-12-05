@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "platform-guards",
+ "name": "Platform guards",
+ "area": "os",
+ "owner": "os",
+ "kind": "service",
+ "isolation": "guarded",
+ "status": "partly",
+ "today": [
+  "Phantom checks in Doctor and Diag"
+ ],
+ "depends_on": []
+}

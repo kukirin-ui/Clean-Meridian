@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "event-bus",
+ "name": "Event bus",
+ "area": "os",
+ "owner": "os",
+ "kind": "service",
+ "isolation": "shared",
+ "status": "have",
+ "today": [
+  "shared/web/meridian-bus.js"
+ ],
+ "depends_on": []
+}

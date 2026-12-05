@@ -1,0 +1,15 @@
+{
+ "schema": 1,
+ "id": "elevation",
+ "name": "Elevation",
+ "area": "core",
+ "owner": "core",
+ "kind": "service",
+ "isolation": "guarded",
+ "status": "have",
+ "today": [
+  "ElevationService",
+  "CoreRuntime.kt"
+ ],
+ "depends_on": []
+}

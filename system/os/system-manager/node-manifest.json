@@ -1,0 +1,12 @@
+{
+ "schema": 1,
+ "id": "system-manager",
+ "name": "System Manager",
+ "area": "os",
+ "owner": "os",
+ "kind": "service",
+ "isolation": "guarded",
+ "status": "missing",
+ "today": [],
+ "depends_on": []
+}

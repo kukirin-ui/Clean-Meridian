@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "adapter-manager",
+ "name": "Adapter manager",
+ "area": "engine",
+ "owner": "engine",
+ "kind": "service",
+ "isolation": "guarded",
+ "status": "have",
+ "today": [
+  "shared/web/meridian-adapters.js"
+ ],
+ "depends_on": []
+}

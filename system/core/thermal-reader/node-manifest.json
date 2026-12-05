@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "id": "thermal-reader",
+ "name": "Thermal reader",
+ "area": "core",
+ "owner": "core",
+ "kind": "service",
+ "isolation": "guarded",
+ "status": "partly",
+ "today": [
+  "Caretaker.java reads the thermal status once"
+ ],
+ "depends_on": []
+}
