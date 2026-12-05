@@ -14,7 +14,7 @@
   if (W.MeridianProject) return;
   var D = document, MAXP = 8, NAME_RX = /^[a-z][a-z0-9_-]{1,30}$/;
   var S = fresh();
-  function fresh() { return { step: "idle", prompt: "", own: [], plan: null, err: "", cur: -1, res: {}, integ: null, live: null, t0: 0, stop: false, via: "", saved: "" }; }
+  function fresh() { return { step: "idle", prompt: "", own: [], plan: null, err: "", cur: -1, res: {}, integ: null, live: null, t0: 0, stop: false, via: "", saved: "", inst: null, dropAsk: -1 }; }
   function E(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function CG() { return W.MeridianCodegen || null; }
   function say(m) { try { if (W.toast) W.toast(m); } catch (e) { } }
@@ -47,6 +47,34 @@
     var names = ps.map(function (p) { return p.name; });
     ps.forEach(function (p) { p.needs = p.needs.filter(function (n) { return n !== p.name && names.indexOf(n) >= 0; }); });
     return { goal: String(o.goal || "").slice(0, 400), together: String(o.together || "").slice(0, 1500), programs: ps };
+  }
+  /* 3.0.32 the plan's rules, checked before anything is written: what breaks one blocks Write and says what to change */
+  var RULES = ["At most " + MAXP + " programs; fewer is better.", "Names: lowercase letters, digits, - and _, starting with a letter.",
+    "Each program 20 to 2000 lines; a bigger one gets a longer time limit in the Sandbox.", "Each program runs on its own and passes its own tests in the Sandbox before the next is written.",
+    "A program is written after the programs it uses, and sees their interfaces and public code.", "No program may need itself through others (a loop): drop one of the links.",
+    "Only languages installed in Termux can be tested; others are blocked until installed.", "No calls to the internet. Your own files are never changed.",
+    "At the end run_all.sh runs them together and must print PROJECT OK."];
+  function cycles(plan) {
+    var by = {}, out = [], seen = {}; plan.programs.forEach(function (p) { by[p.name] = p; });
+    function walk(n, path) {
+      var k = path.indexOf(n); if (k >= 0) { var c = path.slice(k).concat([n]), key = c.slice(0, -1).slice().sort().join(","); if (!seen[key]) { seen[key] = 1; out.push(c); } return; }
+      var p = by[n]; if (!p) return; p.needs.forEach(function (m) { walk(m, path.concat([n])); });
+    }
+    plan.programs.forEach(function (p) { walk(p.name, []); });
+    return out;
+  }
+  function problems(plan) {
+    var P = [], inst = S.inst;
+    if (!plan || !plan.programs.length) return [{ text: "The plan has no programs.", block: true }];
+    if (plan.programs.length > MAXP) P.push({ text: "More than " + MAXP + " programs: drop some.", block: true });
+    plan.programs.forEach(function (p, k) {
+      if (!NAME_RX.test(p.name)) P.push({ k: k, text: p.name + ": the name breaks the naming rule.", block: true });
+      if (p.lines < 20 || p.lines > 2000) P.push({ k: k, text: p.name + ": size must be 20 to 2000 lines.", block: true });
+      if (inst && inst[p.lang] === false) P.push({ k: k, text: p.name + ": " + p.lang + " is not installed in Termux, so it cannot be tested. Pick an installed language, or install it first.", block: true });
+      if (!String(p.iface || "").trim()) P.push({ k: k, text: p.name + ": no interface (what it reads, writes or prints); the programs that use it will guess.", block: false });
+    });
+    cycles(plan).forEach(function (c) { P.push({ text: "A loop: " + c.join(" → ") + ". Drop one of these links (× next to it).", block: true }); });
+    return P;
   }
   /* the order the needs give (a program after those it uses); a loop keeps the plan's own order for what is left */
   function order(plan) {
@@ -86,11 +114,14 @@
       if (!a.ok) { S.step = "idle"; S.err = a.err || "The model did not answer."; paint(); return; }
       var pl = parsePlan(a.text);
       if (pl.err) { S.step = "idle"; S.err = pl.err; paint(); return; }
-      S.plan = pl; S.step = "plan"; paint();
+      S.plan = pl; S.step = "plan"; S.dropAsk = -1; paint();
+      /* which languages Termux has: a program in one it lacks cannot be tested, so it blocks Write */
+      try { if (W.MeridianSandbox && MeridianSandbox.installed) MeridianSandbox.installed().then(function (o) { S.inst = o; paint(); }); } catch (e) { }
     });
   }
   function start() {
     var c = CG(); if (!c || !S.plan) return;
+    var blk = problems(S.plan).filter(function (x) { return x.block; }); if (blk.length) { S.err = blk[0].text; paint(); return; }
     S.step = "writing"; S.stop = false; S.res = {}; S.integ = null; S.saved = ""; S.t0 = Date.now();
     var list = order(S.plan), i = 0;
     var next = function () {
@@ -157,12 +188,15 @@
   }
   function progRow(p, k) {
     var r = S.res[p.name], st = r ? (r.ok ? "ok" : "er") : S.step === "writing" && S.cur === k ? "now" : "un";
-    var editable = S.step === "plan";
+    var editable = S.step === "plan", inst = S.inst, probs = editable ? problems(S.plan).filter(function (x) { return x.k === k; }) : [];
     return '<li class="pj-p ' + st + '"><i>' + (st === "ok" ? "✓" : st === "er" ? "✗" : st === "now" ? "…" : String(k + 1)) + '</i><div><b>' + E(p.name) + '</b>'
-      + (editable ? '<span class="pj-ed"><select data-pjlang="' + k + '">' + (CG() ? CG().langs() : [p.lang]).map(function (l) { return '<option' + (l === p.lang ? " selected" : "") + '>' + E(l) + '</option>'; }).join("") + '</select>'
-        + '<input data-pjlines="' + k + '" type="number" min="20" max="2000" value="' + p.lines + '" aria-label="lines"> lines<button type="button" class="ghost mbsmall" data-pjdrop="' + k + '">Drop</button></span>'
+      + (editable ? '<span class="pj-ed"><label>Language<select data-pjlang="' + k + '">' + (CG() ? CG().langs() : [p.lang]).map(function (l) { var no = inst && inst[l] === false; return '<option value="' + E(l) + '"' + (l === p.lang ? " selected" : "") + '>' + E(l + (no ? " (not installed)" : "")) + '</option>'; }).join("") + '</select></label>'
+        + '<label>Size<input data-pjlines="' + k + '" type="number" min="20" max="2000" value="' + p.lines + '" aria-label="lines"> lines</label>'
+        + '<button type="button" class="ghost mbsmall' + (S.dropAsk === k ? " pj-sure" : "") + '" data-pjdrop="' + k + '">' + (S.dropAsk === k ? "Tap again to drop " + E(p.name) : "Drop") + '</button></span>'
         : '<small>' + E(p.lang + " · ~" + p.lines + " lines") + (r && r.report ? " · " + E(r.ok ? "its tests pass" : (r.report.failures || []).length ? "its tests fail" : r.report.note || "not working") : "") + '</small>')
-      + '<p>' + E(p.role) + '</p><p class="pj-if">' + E(p.iface) + '</p>' + (p.needs.length ? '<p class="pj-if">uses ' + E(p.needs.join(", ")) + '</p>' : "")
+      + '<p>' + E(p.role) + '</p><p class="pj-if"><b>Interface:</b> ' + E(p.iface || "none given") + '</p>'
+      + (p.needs.length ? '<p class="pj-if"><b>Uses:</b> ' + p.needs.map(function (n) { return E(n) + (editable ? '<button type="button" class="pj-x" data-pjneed="' + k + '|' + E(n) + '" aria-label="' + E(p.name + " no longer uses " + n) + '">×</button>' : ""); }).join(" ") + '</p>' : "")
+      + probs.map(function (x) { return '<p class="pj-prob' + (x.block ? " block" : "") + '">' + E(x.text) + '</p>'; }).join("")
       + (r && (r.files || []).length ? '<details><summary>' + E(r.files.length + " files") + '</summary>' + r.files.map(function (f) { return '<details><summary>' + E(f.path) + '</summary><pre>' + E(f.text) + '</pre></details>'; }).join("") + '</details>' : "")
       + '</div></li>';
   }
@@ -181,7 +215,14 @@
     if (S.plan) {
       h += '<div class="dgsec"><h3>' + (S.step === "plan" ? "The plan · check it before anything is written" : "The project") + '</h3>' + (S.plan.goal ? '<p class="gnnote">' + E(S.plan.goal) + '</p>' : "")
         + '<ol class="pj-list">' + S.plan.programs.map(progRow).join("") + '</ol>' + (S.plan.together ? '<p class="pj-if"><b>Together:</b> ' + E(S.plan.together) + '</p>' : "") + '</div>';
-      if (S.step === "plan") h += '<div class="gnfoot"><button class="btn" type="button" data-pjgo="1">Write the ' + S.plan.programs.length + (S.plan.programs.length === 1 ? " program" : " programs") + '</button><button class="ghost" type="button" data-pjplan="1">Plan again</button></div>';
+      if (S.step === "plan") {
+        var pb = problems(S.plan), blk = pb.filter(function (x) { return x.block; }), gen = pb.filter(function (x) { return x.k == null; });
+        h += '<p class="pj-if"><b>Writing order:</b> ' + E(order(S.plan).map(function (p) { return p.name; }).join(" → ")) + '</p>'
+          + gen.map(function (x) { return '<p class="pj-prob' + (x.block ? " block" : "") + '">' + E(x.text) + '</p>'; }).join("")
+          + '<details class="pj-rules"><summary>The rules (' + RULES.length + ')</summary><ol>' + RULES.map(function (r) { return '<li>' + E(r) + '</li>'; }).join("") + '</ol>'
+          + (S.inst ? '<p class="pj-if">Installed in Termux: ' + E(Object.keys(S.inst).filter(function (l) { return S.inst[l]; }).join(", ") || "none found") + '</p>' : '<p class="pj-if">Checking which languages Termux has…</p>') + '</details>'
+          + '<div class="gnfoot"><button class="btn" type="button" data-pjgo="1"' + (blk.length ? " disabled" : "") + '>' + (blk.length ? "Fix " + blk.length + (blk.length === 1 ? " problem" : " problems") + " first" : "Write the " + S.plan.programs.length + (S.plan.programs.length === 1 ? " program" : " programs")) + '</button><button class="ghost" type="button" data-pjplan="1">Plan again</button></div>';
+      }
     }
     if (busy && S.step !== "planning") h += '<div id="pjlive">' + liveHtml() + '</div><div class="gnfoot"><button class="ghost" type="button" data-pjstop="1">Stop</button></div>';
     if (S.integ) h += '<div class="dgsec"><h3>Together</h3><p class="dgst ' + (S.integ.ok ? "ok" : "er") + '">' + E(S.integ.ok ? "The programs work together: run_all.sh printed PROJECT OK" + (S.integ.fixed ? " (after one fix of the script)" : "") + "." : "Not proven together yet.") + '</p>'
@@ -195,11 +236,11 @@
   D.addEventListener("input", function (ev) { var t = ev.target; if (t && t.id === "pjprompt") S.prompt = t.value; });
   D.addEventListener("change", function (ev) {
     var t = ev.target; if (!t || !S.plan) return;
-    if (t.hasAttribute("data-pjlang")) S.plan.programs[Number(t.getAttribute("data-pjlang"))].lang = t.value;
-    if (t.hasAttribute("data-pjlines")) S.plan.programs[Number(t.getAttribute("data-pjlines"))].lines = Math.max(20, Math.min(2000, Math.round(Number(t.value) || 150)));
+    if (t.hasAttribute("data-pjlang")) { S.plan.programs[Number(t.getAttribute("data-pjlang"))].lang = t.value; paint(); }
+    if (t.hasAttribute("data-pjlines")) { S.plan.programs[Number(t.getAttribute("data-pjlines"))].lines = Math.max(20, Math.min(2000, Math.round(Number(t.value) || 150))); paint(); }
   });
   D.addEventListener("click", function (ev) {
-    var b = ev.target && ev.target.closest ? ev.target.closest("[data-pjplan],[data-pjgo],[data-pjstop],[data-pjsave],[data-pjnew],[data-pjvia],[data-pjdrop],[data-pjownadd],[data-pjownrm]") : null;
+    var b = ev.target && ev.target.closest ? ev.target.closest("[data-pjplan],[data-pjgo],[data-pjstop],[data-pjsave],[data-pjnew],[data-pjvia],[data-pjdrop],[data-pjownadd],[data-pjownrm],[data-pjneed]") : null;
     if (!b || !D.getElementById("pjpane")) return;
     if (b.hasAttribute("data-pjplan")) plan();
     else if (b.hasAttribute("data-pjgo")) start();
@@ -207,7 +248,11 @@
     else if (b.hasAttribute("data-pjsave")) save();
     else if (b.hasAttribute("data-pjnew")) { var keep = S.via; S = fresh(); S.via = keep; paint(); }
     else if (b.hasAttribute("data-pjvia")) { S.via = b.getAttribute("data-pjvia"); paint(); }
-    else if (b.hasAttribute("data-pjdrop")) { var k = Number(b.getAttribute("data-pjdrop")), gone = S.plan.programs[k].name; S.plan.programs.splice(k, 1); S.plan.programs.forEach(function (p) { p.needs = p.needs.filter(function (n) { return n !== gone; }); }); if (!S.plan.programs.length) { S.plan = null; S.step = "idle"; } paint(); }
+    else if (b.hasAttribute("data-pjneed")) { var nd = b.getAttribute("data-pjneed").split("|"), pp = S.plan && S.plan.programs[Number(nd[0])]; if (pp) { pp.needs = pp.needs.filter(function (n) { return n !== nd[1]; }); paint(); } }
+    else if (b.hasAttribute("data-pjdrop") && S.dropAsk !== Number(b.getAttribute("data-pjdrop"))) {   /* the first tap asks, the second drops */
+      S.dropAsk = Number(b.getAttribute("data-pjdrop")); paint(); clearTimeout(S.dropT); S.dropT = setTimeout(function () { S.dropAsk = -1; paint(); }, 4000);
+    }
+    else if (b.hasAttribute("data-pjdrop")) { S.dropAsk = -1; var k = Number(b.getAttribute("data-pjdrop")), gone = S.plan.programs[k].name; S.plan.programs.splice(k, 1); S.plan.programs.forEach(function (p) { p.needs = p.needs.filter(function (n) { return n !== gone; }); }); if (!S.plan.programs.length) { S.plan = null; S.step = "idle"; } paint(); }
     else if (b.hasAttribute("data-pjownadd")) {
       var pth = String((D.getElementById("pjownpath") || {}).value || "").trim().replace(/^\/+/, ""), txt = String((D.getElementById("pjowntext") || {}).value || "");
       if (!/^[\w.-]+(\/[\w.-]+)*$/.test(pth) || /(^|\/)\.\.(\/|$)/.test(pth)) { say("Give the file a path inside the project, like data/config.json"); return; }
@@ -222,8 +267,11 @@
       + ".pj-of{display:flex;gap:8px;align-items:center;margin:4px 0}.pj-of small{opacity:.6}.pj-of button{margin-left:auto}"
       + ".pj-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}.pj-p{display:grid;grid-template-columns:28px 1fr;gap:8px;padding:9px 10px;border:1px solid rgba(127,127,127,.25);border-radius:14px}"
       + ".pj-p>i{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;background:rgba(127,127,127,.18)}.pj-p.ok>i{background:#1f6f43;color:#fff}.pj-p.er>i{background:#7a2a2a;color:#fff}.pj-p.now>i{background:#ff7a1a;color:#111}"
-      + ".pj-p b{font-size:14px}.pj-p small{display:block;opacity:.7;font-size:11.5px}.pj-p p{margin:4px 0 0;font-size:12.5px}.pj-if{opacity:.7;font-size:12px!important}.pj-ed{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px;font-size:12px}.pj-ed input{width:70px!important;flex:none}.pj-ed select{width:auto!important;flex:none;min-width:0}";
+      + ".pj-p b{font-size:14px}.pj-p small{display:block;opacity:.7;font-size:11.5px}.pj-p p{margin:4px 0 0;font-size:12.5px}.pj-if{opacity:.7;font-size:12px!important}.pj-ed{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px;font-size:12px}.pj-ed label{display:flex;gap:4px;align-items:center}"
+      + ".pj-x{min-width:32px;min-height:32px;margin:0 4px 0 2px;border-radius:8px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit}"
+      + ".pj-prob{margin:6px 0 0;padding:6px 8px;border-radius:9px;border:1px solid #c9a227;font-size:12px!important}.pj-prob.block{border-color:#d9534f}.pj-sure{border-color:#d9534f!important;color:#ff8a8a!important}"
+      + ".pj-rules summary{cursor:pointer;font-size:12.5px}.pj-rules ol{margin:6px 0;padding-left:18px;font-size:12px;opacity:.85}.pj-ed input{width:70px!important;flex:none}.pj-ed select{width:auto!important;flex:none;min-width:0}";
     (D.head || D.documentElement).appendChild(st);
   }
-  W.MeridianProject = { pane: pane, state: function () { return S; }, parsePlan: parsePlan, order: order, promptFor: promptFor, plan: plan, start: start, stop: stop, _set: function (o) { Object.assign(S, o); } };
+  W.MeridianProject = { pane: pane, state: function () { return S; }, parsePlan: parsePlan, order: order, problems: problems, cycles: cycles, rules: RULES, promptFor: promptFor, plan: plan, start: start, stop: stop, _set: function (o) { Object.assign(S, o); } };
 })(window);

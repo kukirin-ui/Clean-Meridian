@@ -37,6 +37,18 @@ const pl = P.parsePlan(JSON.stringify(PLAN));
 ok(pl.programs.length === 3 && pl.programs.map((p) => p.name).join() === "runner,summary,logger", "the plan keeps three programs: names made safe, the duplicate dropped", pl.programs.map((p) => p.name).join());
 ok(pl.programs[2].lang === "c" && pl.programs.every((p) => p.needs.every((n) => ["logger", "summary"].includes(n))), "languages and needs are checked against what exists");
 ok(P.order(pl).map((p) => p.name).join() === "logger,summary,runner", "written in the order the needs give: logger, summary, runner");
+/* 3.0.32 the stricter plan: the rules, a loop, a language Termux lacks; each blocks Write until fixed */
+{
+  const loop = P.parsePlan(JSON.stringify({ programs: [{ name: "alpha", lang: "python", lines: 40, role: "x", interface: "i", needs: ["beta"] }, { name: "beta", lang: "python", lines: 40, role: "y", interface: "i", needs: ["alpha"] }] }));
+  P._set({ inst: { python: true, c: false, bash: true, javascript: true } });
+  const pr = P.problems(loop);
+  ok(pr.some((x) => x.block && /A loop: (alpha → beta → alpha|beta → alpha → beta)/.test(x.text)), "a loop between programs is named and blocks Write", JSON.stringify(pr));
+  const pc = P.problems(pl);
+  ok(pc.some((x) => x.block && x.k === 2 && /c is not installed/.test(x.text)), "a language Termux lacks blocks Write, on that program", JSON.stringify(pc));
+  P._set({ plan: loop, step: "plan" }); const h = P.pane();
+  ok(/The rules \(9\)/.test(h) && /Writing order:/.test(h) && /Fix 1 problem first/.test(h) && /disabled>Fix/.test(h) && /data-pjneed="0\|beta"/.test(h), "the plan shows its rules and writing order; Write is held with the count of problems; each link can be dropped", (h.match(/Fix \d+ problems? first/) || [""])[0]);
+  P._set({ plan: null, step: "idle", inst: null });
+}
 
 P._set({ prompt: "a sensor logger, a summary and a runner", own: [{ path: "data/config.json", text: "{\"n\": 10}" }] });
 P.plan();
