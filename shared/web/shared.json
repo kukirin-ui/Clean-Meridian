@@ -206,5 +206,9 @@
  ],
  "meridian-watch.js": [
   "core"
+ ],
+ "meridian-sandbox-run.js": [
+  "chat",
+  "parallel"
  ]
 }
