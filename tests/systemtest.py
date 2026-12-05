@@ -171,13 +171,16 @@ try:
     open(os.path.join(TR, "svc/lib.py"), "w").write("x = 1\n")
     open(os.path.join(TR, "svc/.api_key"), "w").write("do-not-copy\n")
     open(os.path.join(TR, "junk/a.txt"), "w").write("a\n")
+    open(os.path.join(TR, ".termux/boot/go.sh"), "a").write("sh ~/svc/hook.sh\n")
+    open(os.path.join(TR, "svc/hook.sh"), "w").write("echo $1 >> ~/svc/history.tsv\n")
+    open(os.path.join(TR, "svc/history.tsv"), "w").write("cat ~/junk/a.txt\n")
     sl = subprocess.Popen(["sh", os.path.join(TR, "svc/serve.sh")])
     time.sleep(0.3)
     r = subprocess.run([sys.executable, os.path.join(ROOT, "system/os/inventory-to-manifests/src/scan.py"), "--copy"], capture_output=True, text=True, timeout=300,
                        env=dict(os.environ, HOME=TR))
     rep = glob.glob(os.path.join(TR, ".meridian", "scan", "scan-*.txt")); t = open(rep[0]).read() if rep else ""
     cp = [os.path.relpath(f, TR) for f in glob.glob(os.path.join(TR, ".meridian", "salvage", "*", "**", "*"), recursive=True) if os.path.isfile(f)]
-    ok(r.returncode == 0 and "~/svc: RUNS NOW" in t and "~/tools: STARTS BY ITSELF" in t and "~/junk: NOT REACHED" in t and "~/svc/gone.py" in t
+    ok(r.returncode == 0 and "~/svc: RUNS NOW" in t and "~/tools: STARTS BY ITSELF" in t and "~/junk: NOT REACHED" in t and "~/svc/gone.py" in t and "~/svc/history.tsv" in t
        and any(c.endswith("tools/helper.sh") for c in cp) and any(c.endswith("WHY.txt") for c in cp) and not any("api_key" in c for c in cp) and "Repository" not in t,
        "the trace: chains from a process and a boot file, folders nothing reaches, a broken chain, a copy without secrets", (r.stdout + r.stderr)[-400:] + t[-600:])
 finally:

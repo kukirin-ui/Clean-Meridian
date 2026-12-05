@@ -20,7 +20,8 @@ date; Android keeps no access times); what starts by itself (Termux:Boot, shell 
 widget shortcuts); what runs now and which ports listen; who refers to which path, port, model or script; the models.
 Trace: starts from what is alive (Termux processes with their files, open files and working folders; Termux:Boot,
 shell start files, cron, termux-services, widget shortcuts; home paths the apps and knowledge/pack name) and follows
-every home path and called script, file by file. Then each home folder gets a verdict (RUNS NOW, STARTS BY ITSELF,
+every home path and called script, file by file, through code and configuration only (history, logs, data, notes,
+build caches, the repository and shared storage are reached but never followed). Then each home folder gets a verdict (RUNS NOW, STARTS BY ITSELF,
 APPS EXPECT, NOT REACHED) and an outside description (files, kinds, git remote and last commit, package name, title).
 NOT REACHED is a candidate for removal, never proof: a script run by hand reaches nothing. --copy copies the reached
 files (not secrets, models, files over 20 MB or files inside git repositories) to ~/.meridian/salvage/<time>/ with
@@ -429,6 +430,24 @@ def _describe(d, limit_s=6):
     return info
 
 
+FOLLOW_EXT = (".sh", ".bash", ".py", ".js", ".mjs", ".conf", ".service", ".env", ".toml", ".yaml", ".yml", ".properties")
+
+
+def _follow(p):
+    """only code and configuration lead on: history, logs, data, notes and build caches only mention paths, and the
+    repository and shared storage describe themselves"""
+    if p.startswith(REPO + os.sep) and IN_REPO or p.startswith(os.path.join(HOME, "storage") + os.sep):
+        return False
+    if os.path.isdir(p):
+        return True
+    b = os.path.basename(p)
+    if b in (".bashrc", ".bash_profile", ".profile", ".zshrc", "crontab"):
+        return True
+    if b.endswith(FOLLOW_EXT):
+        return True
+    return "." not in b and os.access(p, os.X_OK)
+
+
 def trace_part(copy=False):
     """follow every chain from what runs, what starts and what the apps use; say which home folders it reaches.
     A folder nothing reaches is a candidate, never proof: a script run by hand now and then reaches nothing."""
@@ -445,7 +464,7 @@ def trace_part(copy=False):
     t0 = time.time()
     while q and time.time() - t0 < 90 and len(seen) < 6000:
         p = q.popleft()
-        if seen[p] >= 8:
+        if seen[p] >= 8 or not _follow(p):
             continue
         if os.path.isdir(p):                      # a named folder: its own scripts, one level, not everything below
             if os.path.isdir(os.path.join(p, ".git")):
