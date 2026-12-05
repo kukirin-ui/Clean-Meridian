@@ -52,6 +52,8 @@
       host.appendChild(el); wins[id].el = el;
       while (host.children.length > 3) host.removeChild(host.firstChild);
     }
+    /* a route that never answers still lets its window go: after 10 minutes it closes as "no answer" */
+    setTimeout(function () { if (wins[id]) end(id, false, "no answer after 10 minutes"); }, 600000);
     return id;
   }
   function chunk(id, out) { var w = wins[id]; if (!w || !w.el) return; w.el.querySelector(".mw-o").textContent = lines(mask(out), 6).join("\n"); }
