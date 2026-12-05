@@ -29,10 +29,24 @@
     try { s = JSON.parse(N && N.maint ? N.maint('state', '{}') : (W.MeridianData && MeridianData.maint ? MeridianData.maint('state', '{}') : 'null')); } catch (e) { s = null; }
     return s;
   }
+  /* 3.0.33 the 6-second look is cheap: read, compare, and repaint only what changed (a repaint every 6 s, with a burst of
+     full-size frames for the sparks, was the cut every few seconds, Motion off included) */
+  var lastRaw = '';
+  function settle() {   /* Motion off: the lights of the last news fade one step at each look, one still frame each */
+    var any = lit > .02; lit *= .25;
+    for (var i = 0; i < 48; i++) { if (flares[i] > .01 || codeLit[i] > .02) any = true; flares[i] *= .25; codeLit[i] *= .25; }
+    if (any) wake();
+  }
   function poll() {
     if (D.hidden) return;
-    try { phone = { info: JSON.parse(N && N.coreInfo ? N.coreInfo() : 'null'), st: JSON.parse(N && N.coreStatus ? N.coreStatus() : 'null') }; } catch (e) { phone = null; }
-    var s = state(); if (!s) { paint(); return; }
+    var ri = '', rs = '', rm = '';
+    try { ri = N && N.coreInfo ? String(N.coreInfo()) : 'null'; rs = N && N.coreStatus ? String(N.coreStatus()) : 'null'; } catch (e) { }
+    try { rm = N && N.maint ? String(N.maint('state', '{}')) : (W.MeridianData && MeridianData.maint ? String(MeridianData.maint('state', '{}')) : 'null'); } catch (e) { }
+    if (ri + '|' + rs + '|' + rm === lastRaw) { if (motionOff()) settle(); return; }
+    lastRaw = ri + '|' + rs + '|' + rm;
+    try { phone = { info: JSON.parse(ri || 'null'), st: JSON.parse(rs || 'null') }; } catch (e) { phone = null; }
+    var s = null; try { s = JSON.parse(rm || 'null'); } catch (e) { s = null; }
+    if (!s) { paint(); return; }
     health = s; var now = Date.now();
     (s.pulse || []).forEach(function (p) {
       pulse[p.id] = p;
@@ -95,6 +109,7 @@
     var d = DOM_OF[id]; if (!d) return;
     var o = OUT.indexOf(d), i = IN.indexOf(d), list = o >= 0 ? sparks : isparks, k = o >= 0 ? o : i;
     if (k < 0) return;
+    if (motionOff()) { if (o >= 0) eat({ k: k }); else lit = Math.min(1, lit + .3); still1 = true; wake(); return; }   /* Motion off: the light is shown, not flown */
     for (var j = 0; j < 12; j++) list.push({ k: k, s: -j * .035, bad: !!bad });
     wake();
   }
@@ -205,6 +220,7 @@
   }
   function edges() { wake(); }
   function gb(x) { return (x / 1073741824).toFixed(1); }
+  var lastBar = '';
   function paint() {
     draw();
     var c = { OK: 0, LATE: 0, NEVER: 0, FAILING: 0, DORMANT: 0, IDLE: 0, OFF: 0 };
@@ -229,7 +245,7 @@
       + (CODE ? '<span>Code ' + CODE.lines.toLocaleString('en-US') + ' lines</span>' : '');
     var pb = $('pbcard');
     if (pb) bar += '<span><button type="button" data-g="pb">' + (pb.classList.contains('mgshow') ? 'Hide the playbooks' : 'Something waits for you: playbooks') + '</button></span>';
-    $('mgbar').innerHTML = bar + '</div>';
+    if (bar !== lastBar) { lastBar = bar; $('mgbar').innerHTML = bar + '</div>'; }
     if (sheetFor) sheet(sheetFor, true);
     wake();
   }
@@ -327,6 +343,7 @@
     IN.forEach(function (d) { var w = d.wide ? Math.min(250, vw * .6) : Math.min(150, vw * .36); BASE[d.id] = { x: Math.max(w / 2 + 6, Math.min(vw - w / 2 - 6, vw * d.pos[0])), y: vh * d.pos[1], w: w }; d.el.style.width = BASE[d.id].w + 'px'; });
     OUT.concat(IN).forEach(function (d) { d.w = d.el.offsetWidth; d.h = d.el.offsetHeight; });
     $('mghint').style.top = (G.cy + G.r * 1.2 + 8) + 'px';
+    layN++;
     if (hole) { hole.size(vw, vh, pixels()); codeLay(); }
     wake();
   }
@@ -353,7 +370,27 @@
   }
   function pixels() {   /* the family's pixel rule: the phone's own pixels up to FHD; the Motion level is the owner's knob, nothing lowers it on its own */
     var lv = prefs().level, fhd = Math.min(W.devicePixelRatio || 1, 1080 / Math.min(innerWidth, innerHeight));
-    return lv === 'low' ? fhd * .5 : lv === 'mid' ? fhd * .75 : fhd;
+    return (lv === 'low' ? fhd * .5 : lv === 'mid' ? fhd * .75 : fhd) * DRS.k;
+  }
+  /* 3.0.33 the way games stay smooth. (1) Even frames: the display's own rhythm, every frame or exactly every second one,
+     never "whenever 33 ms passed" (on a 120 Hz screen that gives 33, 41, 33, 41 ms: a judder even at a good average).
+     (2) Dynamic resolution: the Motion level sets the ceiling; when frames come late the drawing gets smaller in steps
+     of 10% (never below half), and grows back in 5% steps while they come on time. Bloom hides the difference. */
+  var DRS = { k: 1, late: 0, ok: 0, n: 0, at: 0 }, vs = { min: 99, t: 0, ms: 16.7 }, tick = 0, still1 = false;
+  function vsyncLearn(iv, now) {
+    if (iv > 4 && iv < 40) vs.min = Math.min(vs.min, iv);
+    if (now - vs.t > 2000) { if (vs.min < 40) vs.ms = vs.min; vs.min = 99; vs.t = now; }
+  }
+  function drsLearn(iv, every, now) {
+    var want = vs.ms * every;   /* after a rest lastF is 0, so a pause never counts as a slow frame */
+    if (iv > want * 1.5) DRS.late++; else DRS.ok++;
+    if (++DRS.n < 40 && now - DRS.at < 1500) return;
+    DRS.at = now; if (DRS.n < 2) { DRS.n = DRS.late = DRS.ok = 0; return; }
+    var k0 = DRS.k;
+    if (DRS.late > DRS.n / 5) DRS.k = Math.max(.5, Math.round((DRS.k - .1) * 100) / 100);
+    else if (DRS.late === 0 && DRS.k < 1) DRS.k = Math.min(1, Math.round((DRS.k + .05) * 100) / 100);
+    DRS.n = DRS.late = DRS.ok = 0;
+    if (DRS.k !== k0 && hole) hole.size(G.vw, G.vh, pixels());
   }
 
   /* ---------------------------------------------------------------- the zoom: two fingers, the wheel, Back */
@@ -424,22 +461,26 @@
   cv.addEventListener('webglcontextrestored', function () { try { var h = MeridianHole.create(cv); if (h.ok) { hole = h; cv.style.background = ''; layout(); } } catch (e) { }   /* a new context: codeLay builds its atlas again */ });
   function smooth(a, b, x) { var t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
   var SCR = {}, lit = 0;
+  /* 3.0.33 the cards are moved only when the zoom or the screen changed, not every frame */
+  var placeKey = '', layN = 0;
   function place() {
     var outer = Math.max(0, 1 - Z * 1.8), f = 1 + Z * Z * 2.4, inner = smooth(.55, 1, Z);
+    var pk = Z.toFixed(4) + '|' + layN, write = pk !== placeKey; placeKey = pk;
     OUT.forEach(function (d) {
       var b = BASE[d.id]; if (!b) return;
       var x = G.cx + (b.x - G.cx) * f, y = G.cy + (b.y - G.cy) * f, sc = 1 + Z * .6;
-      d.el.style.transform = 'translate3d(' + (x - d.w / 2).toFixed(1) + 'px,' + (y - d.h / 2).toFixed(1) + 'px,0) scale(' + sc.toFixed(3) + ')';
-      d.el.style.opacity = outer.toFixed(2); d.el.style.pointerEvents = outer > .3 ? '' : 'none';
+      if (write) { d.el.style.transform = 'translate3d(' + (x - d.w / 2).toFixed(1) + 'px,' + (y - d.h / 2).toFixed(1) + 'px,0) scale(' + sc.toFixed(3) + ')';
+      d.el.style.opacity = outer.toFixed(2); d.el.style.pointerEvents = outer > .3 ? '' : 'none'; }
       SCR[d.id] = { x: x + b.ax * d.w / 2 * sc, y: y + b.ay * d.h / 2 * sc };
     });
     IN.forEach(function (d) {
       var b = BASE[d.id], k = .35 + .65 * inner, x = G.tx + (b.x - G.tx) * k, y = G.ty + (b.y - G.ty) * k, sc = .6 + .4 * inner;
-      d.el.style.transform = 'translate3d(' + (x - d.w / 2).toFixed(1) + 'px,' + (y - d.h / 2).toFixed(1) + 'px,0) scale(' + sc.toFixed(3) + ')';
-      d.el.style.opacity = inner.toFixed(2); d.el.style.pointerEvents = inner > .7 ? '' : 'none';
+      if (write) { d.el.style.transform = 'translate3d(' + (x - d.w / 2).toFixed(1) + 'px,' + (y - d.h / 2).toFixed(1) + 'px,0) scale(' + sc.toFixed(3) + ')';
+      d.el.style.opacity = inner.toFixed(2); d.el.style.pointerEvents = inner > .7 ? '' : 'none'; }
       var dx = G.tx - x, dy = (G.ty + 40) - y, l = Math.hypot(dx, dy) || 1;
       SCR[d.id] = { x: x + dx / l * d.w / 2 * sc * .9, y: y + dy / l * d.h / 2 * sc * .9 };
     });
+    if (!write) return;
     var bar = $('mgbar'); bar.style.opacity = outer.toFixed(2); bar.style.pointerEvents = outer > .3 ? '' : 'none';
     var hint = $('mghint'); hint.textContent = Z > .85 ? 'pinch to come back out' : 'spread two fingers to go inside';
     hint.style.opacity = Z > .85 ? '.7' : Z < .05 ? '1' : '0';
@@ -466,15 +507,18 @@
   var t0 = performance.now(), raf = 0, lastF = 0, visible = true, fps = { t0: 0, n: 0, now: 0 };
   function frame(now) {
     raf = 0; if (D.hidden || !visible) return;
-    var low = prefs().level === 'low', off = motionOff(), gap = low ? 50 : 33;
-    if (now - lastF < gap) { raf = requestAnimationFrame(frame); return; }
+    var low = prefs().level === 'low', off = motionOff();
+    vsyncLearn(now - (frame.prev || now), now); frame.prev = now;
+    var every = Math.max(1, Math.round((low ? 1000 / 30 : 1000 / 60) / vs.ms));
+    if (++tick % every) { raf = requestAnimationFrame(frame); return; }
+    if (lastF) drsLearn(now - lastF, every, now);
     var dt = lastF ? Math.min(.1, (now - lastF) / 1000) : .033;
     lastF = now; fps.n++; if (now - fps.t0 >= 2000) { fps.now = fps.t0 ? Math.round(fps.n * 1000 / (now - fps.t0)) : 0; fps.t0 = now; fps.n = 0; }
     if (!pinch) Z += (ZT - Z) * Math.min(1, dt * 2.6); if (Math.abs(ZT - Z) < .002) Z = ZT;
     if (!off && !drag && Z > .85 && now - still > 3000) rot += dt * .06;   /* inside, the tree turns slowly by itself */
     var time = off ? 0 : (now - t0) / 1000;
     advance(sparks, dt, eat); advance(isparks, dt, function () { lit = Math.min(1, lit + .12); });
-    var keep = Math.pow(.25, dt), ck = Math.pow(.5, dt / 1.6); for (var i = 0; i < 48; i++) { flares[i] *= keep; codeLit[i] *= ck; } lit *= keep;
+    if (!off) { var keep = Math.pow(.25, dt), ck = Math.pow(.5, dt / 1.6); for (var i = 0; i < 48; i++) { flares[i] *= keep; codeLit[i] *= ck; } lit *= keep; }
     place();
     if (hole) {
       var lv = prefs().level;
@@ -482,8 +526,10 @@
         eq: flares, lit: codeLit, ambient: off ? 0 : 1, anchors: anchors(OUT), sel: selIndex(OUT), sparks: sparks, face: false, zoom: Z,
         inner: { cx: G.tx, cy: G.ty, hx: G.tx, hy: G.ty + 40, rot: rot, tip: tip, lit: lit, anchors: anchors(IN), sparks: isparks, sel: selIndex(IN) } });
     }
-    var busy = sparks.length || isparks.length || pinch || drag || Math.abs(ZT - Z) > .002 || flares.some(function (x) { return x > .01; }) || codeLit.some(function (x) { return x > .02; });
-    if (!off || busy) raf = requestAnimationFrame(frame);
+    var moving = pinch || drag || Math.abs(ZT - Z) > .002;
+    var busy = moving || (!off && (sparks.length || isparks.length || flares.some(function (x) { return x > .01; }) || codeLit.some(function (x) { return x > .02; })));
+    still1 = false;
+    if (!off || busy) raf = requestAnimationFrame(frame); else { frame.prev = 0; lastF = 0; }
   }
   function wake() { if (!raf && visible && !D.hidden) raf = requestAnimationFrame(frame); }
   addEventListener('resize', layout);
@@ -496,7 +542,7 @@
     domains: function () { return { out: OUT.map(function (d) { return { id: d.id, parts: d.parts }; }), inside: IN.map(function (d) { return { id: d.id, parts: d.parts }; }) }; },
     zoom: function (v) { if (v != null) { ZT = Z = Math.max(0, Math.min(1, v)); wake(); } return Z; }, dive: zoomTo,
     screen: function () { return SCR; }, code: function () { return CODE ? { lines: CODE.lines, parts: Object.keys(SLOT).length, drawn: !!(hole && hole.coded) } : null; }, sparks: function () { return sparks.length + isparks.length; }, gl: function () { return !!hole; },
-    fps: function () { return { fps: fps.now, w: cv.width, h: cv.height, cap: prefs().level === 'low' ? 20 : 30 }; },
+    fps: function () { return { fps: fps.now, w: cv.width, h: cv.height, cap: prefs().level === 'low' ? 30 : 60, scale: DRS.k, vsync: Math.round(vs.ms * 10) / 10 }; },
     back: function () { if (sheetFor) { closeSheet(); return true; } if (ZT > 0 || Z > .02) { zoomTo(0); return true; } return false; },
     show: function (on) { visible = on !== false; root.style.display = visible ? '' : 'none'; if (visible) wake(); } };
 })();
