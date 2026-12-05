@@ -1,6 +1,6 @@
 # ADR-0018: Sandboxes in closed circles of three workers and a closer
 
-- Status: PROPOSED (the owner's plan, 2026-12-05; counts to be confirmed)
+- Status: PROPOSED, the circle layout refined by ADR-0019 (the owner's plan, 2026-12-05)
 - Date: 2026-12-05
 
 ## Context
