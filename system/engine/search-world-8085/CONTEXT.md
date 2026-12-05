@@ -11,7 +11,7 @@ The embedding model and its index server, used by Core's search.
 
 - clean-meridian: knowledge/pack/scripts/search-up.sh
 
-Plan (ADR-0014): moves into the embedding workflow on 8084. Named today without a single file yet: index on 8086.
+Plan (ADR-0015): the embedding model moves to 8089, then 8085 becomes a spare endpoint for any model, off by default. Named today without a single file yet: index on 8086.
 
 ## Inputs
 

@@ -24,7 +24,8 @@ every home path and called script, file by file. Then each home folder gets a ve
 APPS EXPECT, NOT REACHED) and an outside description (files, kinds, git remote and last commit, package name, title).
 NOT REACHED is a candidate for removal, never proof: a script run by hand reaches nothing. --copy copies the reached
 files (not secrets, models, files over 20 MB or files inside git repositories) to ~/.meridian/salvage/<time>/ with
-WHY.txt; the originals stay where they are.
+WHY.txt; the originals stay where they are. In the repository, T6 says for each reached file whether the repository
+has the same file, a different one with that name, or none (ADR-0016: what Meridian needs ships in the repository).
 Secret files (key, token, secret, password, .ssh, .gnupg, keystore, jks, credential) are named, never opened; lines that
 look like keys are dropped from the report.
 """
@@ -517,6 +518,36 @@ def trace_part(copy=False):
                 L.append("  %s: %s" % (k, info[k]))
         if info["meridian_names"] or info["secret_names"]:
             L.append("  names with 'meridian': %d, secret-like names (not opened): %d" % (info["meridian_names"], info["secret_names"]))
+
+    if IN_REPO:
+        step("trace: comparing reached files with the repository")
+        import hashlib
+        digest = lambda f: hashlib.sha1(open(f, "rb").read()).hexdigest()
+        names = collections.defaultdict(list)
+        for d, dirs, files in os.walk(REPO):
+            dirs[:] = [x for x in dirs if x not in SKIP_DIRS and x != "build"]
+            for f in files:
+                names[f].append(os.path.join(d, f))
+        sec("T6 reached files and the repository (ADR-0016: what Meridian needs ships in the repository)")
+        rows = {"same": [], "differs": [], "not in repository": []}
+        for p in sorted(seen):
+            if not os.path.isfile(p) or p.startswith(REPO + os.sep) or SECRET.search(p) or p.endswith(".gguf") or os.path.getsize(p) > 20 * 1048576:
+                continue
+            if os.path.basename(p) in (".bashrc", ".bash_profile", ".profile", ".zshrc"):
+                continue
+            cands = names.get(os.path.basename(p), [])
+            try:
+                d0 = digest(p)
+                same = [c for c in cands if os.path.getsize(c) == os.path.getsize(p) and digest(c) == d0]
+            except OSError:
+                continue
+            key = "same" if same else "differs" if cands else "not in repository"
+            rows[key].append((h(p), os.path.relpath((same or cands or [p])[0], REPO) if cands else ""))
+        J["vs_repo"] = rows
+        for k in ("not in repository", "differs", "same"):
+            L.append("-- %s (%d)" % (k, len(rows[k])))
+            for a, b in rows[k][:150]:
+                L.append("  %s%s" % (a, ("  = " if k == "same" else "  ~ ") + b if b else ""))
 
     if copy:
         step("trace: copying reached scripts (copies only)")

@@ -1,0 +1,28 @@
+{
+ "schema": 2,
+ "id": "model-endpoint-8084",
+ "name": "Model endpoint 8084",
+ "area": "engine",
+ "owner": "engine",
+ "product_app": null,
+ "kind": "endpoint",
+ "technology": [
+  "llama.cpp"
+ ],
+ "status": "planned",
+ "evidence": {
+  "level": "PROPOSED",
+  "basis": "The owner's plan (ADR-0015): 8084 takes any model and stays off until used.",
+  "method": "owner-report",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [],
+ "relationships": {},
+ "summary": "A spare endpoint for any model, off by default.",
+ "endpoint": {
+  "tcp_port": 8084,
+  "world": "any"
+ }
+}

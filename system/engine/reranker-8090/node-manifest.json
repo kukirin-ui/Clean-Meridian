@@ -1,0 +1,32 @@
+{
+ "schema": 2,
+ "id": "reranker-8090",
+ "name": "Reranker 8090",
+ "area": "engine",
+ "owner": "engine",
+ "product_app": null,
+ "kind": "endpoint",
+ "technology": [
+  "llama.cpp"
+ ],
+ "status": "planned",
+ "evidence": {
+  "level": "PROPOSED",
+  "basis": "The owner's plan (ADR-0015): a reranker on its own endpoint 8090; Qwen3-Reranker-0.6B by default.",
+  "method": "owner-report",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [],
+ "relationships": {
+  "depends_on": [
+   "embedding-service-8089"
+  ]
+ },
+ "summary": "Reads a question and each candidate together and orders the candidates; the embedding service sends it its shortlist.",
+ "endpoint": {
+  "tcp_port": 8090,
+  "world": "reranker"
+ }
+}

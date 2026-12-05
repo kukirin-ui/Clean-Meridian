@@ -1,6 +1,6 @@
 # ADR-0014: Model endpoints 8080 to 8084
 
-- Status: ACCEPTED (the owner, 2026-12-05)
+- Status: ACCEPTED, the 8084 line SUPERSEDED by ADR-0015 (the owner, 2026-12-05)
 - Date: 2026-12-05
 
 ## Context

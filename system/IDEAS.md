@@ -41,8 +41,9 @@ structure to be agreed. Grouped by area of the skeleton.
 - Fix chain when seats are missing: no seat 3 → a new round repeats test and fix on the same error, and seat 1
   becomes the judge; seat 1 down or absent → the same attempt again, on whatever model is left; no model at all →
   the Fixer tries once more with the debugger and its other tools.
-- Every port can be turned on and off, removed and added; the pipeline (which port does what, in which order) can be
-  written from the app.
+- The pipeline is one equation (which port does what, in which order); anyone can write it from inside the app, with
+  some options hidden.
+- With a very large MoE on seat 1, seat 2 can be a 2B model.
 - Reranker: Qwen3-Reranker-0.6B (smallest of 0.6B/4B/8B), started with --reranking --pooling rank on llama-server.
   Some GGUF conversions give every document a score near 0: test one known relevant and one irrelevant pair first.
 - Budget check before 4 models stay in RAM at once: MoE + seat 2 are the heavy pair; embedding and reranker are
