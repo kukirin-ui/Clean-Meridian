@@ -1,0 +1,43 @@
+{
+ "schema": 2,
+ "id": "elevation-pairing",
+ "name": "Elevation pairing",
+ "area": "core",
+ "owner": "core",
+ "product_app": "core",
+ "kind": "module",
+ "technology": [
+  "Java",
+  "Android",
+  "ADB"
+ ],
+ "status": "present",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Read from the source file headers and names; the execution identity and the token check are not tested on a device.",
+  "method": "source-inspection",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": "apps/core/android/elevation/src/main/java/com/meridian/core/elevation/pair/PairingSession.java"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "apps/core/android/elevation/src/main/java/com/meridian/core/elevation/pair/AdbConnectionManager.java"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "apps/core/android/elevation/src/main/java/com/meridian/core/elevation/crypto/Spake2Context.java"
+  }
+ ],
+ "relationships": {
+  "depends_on": [
+   "elevation"
+  ]
+ },
+ "summary": "Wireless debugging pairing and the ADB connection Core uses to start its helper."
+}

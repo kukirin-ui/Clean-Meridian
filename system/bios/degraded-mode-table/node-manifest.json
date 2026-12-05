@@ -7,15 +7,21 @@
  "product_app": null,
  "kind": "store",
  "technology": [],
- "status": "planned",
+ "status": "partial",
  "evidence": {
-  "level": "PROPOSED",
-  "basis": "Needed by the design (Meridian parts list v1); the repository search found nothing that does it.",
-  "method": "none"
+  "level": "INFERRED",
+  "basis": "Survival Mode records why Core is not ONLINE (tlm.health); a per-part degraded table does not exist.",
+  "method": "source-inspection",
+  "checked_at": "2026-12-05"
  },
  "access": "unknown",
  "isolation": "unknown",
- "source_paths": [],
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": "apps/core/android/core/src/main/java/com/meridian/core/mind/Health.java"
+  }
+ ],
  "relationships": {},
  "summary": "For each missing part: what still works and what the system says about it."
 }

@@ -31,8 +31,17 @@
   {
    "repo": "clean-meridian",
    "path": "apps/core/android/core/src/main/java/com/meridian/core/mind/Maintenance.java"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "apps/core/android/core/src/main/java/com/meridian/core/mind/Health.java"
   }
  ],
- "relationships": {},
+ "relationships": {
+  "exposes": [
+   "port-tlm-beat",
+   "port-tlm-care"
+  ]
+ },
  "summary": "Heartbeats, health checks, failure detection and restart within policy; it reports, the System Manager decides."
 }

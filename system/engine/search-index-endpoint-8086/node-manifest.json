@@ -1,0 +1,39 @@
+{
+ "schema": 2,
+ "id": "search-index-endpoint-8086",
+ "name": "Search index endpoint 8086",
+ "area": "engine",
+ "owner": "engine",
+ "product_app": null,
+ "kind": "endpoint",
+ "technology": [
+  "Bash",
+  "llama.cpp"
+ ],
+ "status": "present",
+ "evidence": {
+  "level": "VERIFIED",
+  "basis": "The owner's POST on the S26 got an answer on 8086 with an empty index (ready false, count 0).",
+  "method": "device-test",
+  "checked_at": "2026-12-05",
+  "test_ref": "system/bios/post-runner/src/post.sh P07"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": "knowledge/pack/scripts/search-up.sh"
+  }
+ ],
+ "relationships": {
+  "depends_on": [
+   "search-world-8085"
+  ]
+ },
+ "summary": "The search index server in front of the embedding model; Core's search reads it.",
+ "endpoint": {
+  "tcp_port": 8086,
+  "world": "search"
+ }
+}

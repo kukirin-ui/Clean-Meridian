@@ -1,0 +1,29 @@
+{
+ "schema": 2,
+ "id": "ports-declaration",
+ "name": "Ports declaration",
+ "area": "contracts",
+ "owner": "core",
+ "product_app": null,
+ "kind": "store",
+ "technology": [
+  "JSON"
+ ],
+ "status": "present",
+ "evidence": {
+  "level": "VERIFIED",
+  "basis": "docs/ports.json is the one file that declares the apps, the typed ports, the model servers and the organism nodes; tools/genports.py reads it.",
+  "method": "source-inspection",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": "docs/ports.json"
+  }
+ ],
+ "relationships": {},
+ "summary": "The one declaration of the apps' package names, the typed message ports, the model servers and Core's organism nodes."
+}

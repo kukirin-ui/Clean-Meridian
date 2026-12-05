@@ -3,12 +3,12 @@
 For each missing part: what still works and what the system says about it.
 
 - Owner: os · product: none · kind: store
-- Status: planned · evidence: PROPOSED (none) · access: unknown · isolation: unknown
-- Evidence basis: Needed by the design (Meridian parts list v1); the repository search found nothing that does it.
+- Status: partial · evidence: INFERRED (source-inspection) · access: unknown · isolation: unknown
+- Evidence basis: Survival Mode records why Core is not ONLINE (tlm.health); a per-part degraded table does not exist.
 
 ## Where it is today
 
-- nothing yet
+- clean-meridian: apps/core/android/core/src/main/java/com/meridian/core/mind/Health.java
 
 ## Inputs
 

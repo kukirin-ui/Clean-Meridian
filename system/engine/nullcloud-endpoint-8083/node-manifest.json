@@ -1,0 +1,33 @@
+{
+ "schema": 2,
+ "id": "nullcloud-endpoint-8083",
+ "name": "NullCloud model endpoint 8083",
+ "area": "engine",
+ "owner": "engine",
+ "product_app": "nullcloud",
+ "kind": "endpoint",
+ "technology": [
+  "llama.cpp"
+ ],
+ "status": "present",
+ "evidence": {
+  "level": "VERIFIED",
+  "basis": "Declared in docs/ports.json models.servers 8083 (owner nullcloud); whether a server runs there is not observed.",
+  "method": "source-inspection",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": "docs/ports.json"
+  }
+ ],
+ "relationships": {},
+ "summary": "NullCloud's own model server, last in NullCloud's order; normally empty.",
+ "endpoint": {
+  "tcp_port": 8083,
+  "world": "nullcloud"
+ }
+}

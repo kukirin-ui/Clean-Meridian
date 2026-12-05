@@ -2,7 +2,7 @@
 
 The embedding model and its index server, used by Core's search.
 
-- Owner: engine · product: none · kind: service
+- Owner: engine · product: none · kind: endpoint
 - Status: present · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
 - Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
 - Technology: Bash

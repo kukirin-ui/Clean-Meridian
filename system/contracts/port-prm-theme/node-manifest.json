@@ -1,0 +1,40 @@
+{
+ "schema": 2,
+ "id": "port-prm-theme",
+ "name": "Port prm.theme",
+ "area": "contracts",
+ "owner": "unknown",
+ "product_app": "core",
+ "kind": "port",
+ "technology": [
+  "JSON"
+ ],
+ "status": "present",
+ "evidence": {
+  "level": "VERIFIED",
+  "basis": "Declared in docs/ports.json (type, declared owner, size limit, schema) and checked by Ports.java and PortRules.java; the declaration is read directly, its runtime use across apps is not tested.",
+  "method": "source-inspection",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": "docs/ports.json"
+  }
+ ],
+ "relationships": {
+  "depends_on": [
+   "ports-declaration"
+  ]
+ },
+ "summary": "the suite's theme, made in Core's Theme Studio.",
+ "port": {
+  "name": "prm.theme",
+  "family": "prm",
+  "keyed": false,
+  "max_bytes": 131072,
+  "declared_owner": "core"
+ }
+}

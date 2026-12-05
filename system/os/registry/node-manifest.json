@@ -12,8 +12,8 @@
  "status": "partial",
  "evidence": {
   "level": "INFERRED",
-  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
-  "method": "repo-search",
+  "basis": "Roster.java keeps Core's view of every app (MISSING, REGISTERED, STALE...) on tlm.roster; system/map.json lists the parts; no live part registry yet.",
+  "method": "source-inspection",
   "checked_at": "2026-12-05"
  },
  "access": "unknown",
@@ -26,9 +26,17 @@
   {
    "repo": "clean-meridian",
    "path": "system/map.json"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "apps/core/android/core/src/main/java/com/meridian/core/mind/Roster.java"
   }
  ],
- "relationships": {},
+ "relationships": {
+  "exposes": [
+   "port-tlm-roster"
+  ]
+ },
  "summary": "Every part's manifest, version, contracts, dependencies, isolation, resource profile and health; builds the dependency graph.",
  "notes": "Named today without a single file yet: Phase 0 inventory."
 }

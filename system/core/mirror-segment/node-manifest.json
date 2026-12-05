@@ -1,0 +1,43 @@
+{
+ "schema": 2,
+ "id": "mirror-segment",
+ "name": "Mirror shared segment",
+ "area": "core",
+ "owner": "core",
+ "product_app": "core",
+ "kind": "shared-segment",
+ "technology": [
+  "Java",
+  "Android",
+  "POSIX-SHM"
+ ],
+ "status": "present",
+ "evidence": {
+  "level": "VERIFIED",
+  "basis": "Mirror.java declares the layout: magic MRD3, a sequence lock (even stable, odd writing), 16 section entries with a CRC32 each, 48 MB of address space, mapped read-only by every app. Runtime behaviour across apps is not tested on a device.",
+  "method": "source-inspection",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": "apps/core/android/core/src/main/java/com/meridian/core/mind/Mirror.java"
+  }
+ ],
+ "relationships": {
+  "depends_on": [
+   "mirror-provider"
+  ],
+  "communicates_with": [
+   "port-tlm-mind"
+  ]
+ },
+ "summary": "Core's hot knowledge (cards, fixes, lessons and more) in one shared memory region that every family app maps read-only.",
+ "shared_segment": {
+  "access_model": "sequence lock (seq even = stable, odd = Core writing) with memory barriers",
+  "integrity": "CRC32 per section",
+  "size_bytes": 50331648
+ }
+}

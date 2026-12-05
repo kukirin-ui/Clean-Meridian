@@ -11,6 +11,9 @@ The narrow, audited door for privileged steps.
 
 - clean-meridian: apps/core/android/core/src/main/java/app/meridian/core/bridge/CoreRuntime.kt
 - clean-meridian: apps/core/android/elevation/src/main/java/com/meridian/core/elevation/ElevationService.java
+- clean-meridian: apps/core/android/elevation/src/main/java/com/meridian/core/elevation/Elevation.java
+
+Shell-user helper started through ADB pairing: ADB authorization is not root. Parts: elevation-pairing, elevation-helper, elevation-link, elevation-aidl.
 
 ## Inputs
 

@@ -28,8 +28,13 @@
   {
    "repo": "clean-meridian",
    "path": "apps/core/android/elevation/src/main/java/com/meridian/core/elevation/ElevationService.java"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "apps/core/android/elevation/src/main/java/com/meridian/core/elevation/Elevation.java"
   }
  ],
  "relationships": {},
- "summary": "The narrow, audited door for privileged steps."
+ "summary": "The narrow, audited door for privileged steps.",
+ "notes": "Shell-user helper started through ADB pairing: ADB authorization is not root. Parts: elevation-pairing, elevation-helper, elevation-link, elevation-aidl."
 }

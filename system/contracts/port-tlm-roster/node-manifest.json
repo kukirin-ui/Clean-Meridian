@@ -1,0 +1,40 @@
+{
+ "schema": 2,
+ "id": "port-tlm-roster",
+ "name": "Port tlm.roster",
+ "area": "contracts",
+ "owner": "unknown",
+ "product_app": "core",
+ "kind": "port",
+ "technology": [
+  "JSON"
+ ],
+ "status": "present",
+ "evidence": {
+  "level": "VERIFIED",
+  "basis": "Declared in docs/ports.json (type, declared owner, size limit, schema) and checked by Ports.java and PortRules.java; the declaration is read directly, its runtime use across apps is not tested.",
+  "method": "source-inspection",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": "docs/ports.json"
+  }
+ ],
+ "relationships": {
+  "depends_on": [
+   "ports-declaration"
+  ]
+ },
+ "summary": "the family roster, Core's truthful view of every app's Basic Maintainer (Roster.java): MISSING (not installed), REGISTERED (installed, never checked in since), STALE (updated or on another release or topology than Core, or not applying its helper switch: it must open once), DEGRADED (it stopped afte",
+ "port": {
+  "name": "tlm.roster",
+  "family": "tlm",
+  "keyed": false,
+  "max_bytes": null,
+  "declared_owner": "core"
+ }
+}

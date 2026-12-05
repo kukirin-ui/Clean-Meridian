@@ -1,0 +1,46 @@
+{
+ "schema": 2,
+ "id": "web-assembler",
+ "name": "Web assembler and pins",
+ "area": "crosscut",
+ "owner": "shared",
+ "product_app": null,
+ "kind": "tool",
+ "technology": [
+  "Python",
+  "JSON"
+ ],
+ "status": "present",
+ "evidence": {
+  "level": "VERIFIED",
+  "basis": "tools/assemble.py builds out/assets from apps/*/web and shared/web at the versions pinned in each app's shared.lock.json; tools/pins.py check runs in CI.",
+  "method": "source-inspection",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": "tools/assemble.py"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "tools/pins.py"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "shared/web/shared.json"
+  }
+ ],
+ "relationships": {
+  "packages_into": [
+   "app:core",
+   "app:chat",
+   "app:gaming",
+   "app:parallel",
+   "app:nullcloud"
+  ]
+ },
+ "summary": "Puts each app's web files together with the shared web code at its pinned version."
+}

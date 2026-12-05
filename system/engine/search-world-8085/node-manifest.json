@@ -5,7 +5,7 @@
  "area": "engine",
  "owner": "engine",
  "product_app": null,
- "kind": "service",
+ "kind": "endpoint",
  "technology": [
   "Bash"
  ],
@@ -26,5 +26,9 @@
  ],
  "relationships": {},
  "summary": "The embedding model and its index server, used by Core's search.",
- "notes": "Named today without a single file yet: index on 8086."
+ "notes": "Named today without a single file yet: index on 8086.",
+ "endpoint": {
+  "tcp_port": 8085,
+  "world": "search"
+ }
 }

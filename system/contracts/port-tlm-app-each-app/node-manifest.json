@@ -1,0 +1,40 @@
+{
+ "schema": 2,
+ "id": "port-tlm-app-each-app",
+ "name": "Port tlm.app.{app}",
+ "area": "contracts",
+ "owner": "unknown",
+ "product_app": null,
+ "kind": "port",
+ "technology": [
+  "JSON"
+ ],
+ "status": "present",
+ "evidence": {
+  "level": "VERIFIED",
+  "basis": "Declared in docs/ports.json (type, declared owner, size limit, schema) and checked by Ports.java and PortRules.java; the declaration is read directly, its runtime use across apps is not tested.",
+  "method": "source-inspection",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": "docs/ports.json"
+  }
+ ],
+ "relationships": {
+  "depends_on": [
+   "ports-declaration"
+  ]
+ },
+ "summary": "The app's Basic Maintainer check-in (3.0.15, meridian-mind.js): the app opened, when, the port topology it was built with (topo, the fingerprint tools/genports.py writes into meridian-bus.js and Ports.java), whether it applies its helper switch from prm.suite (helper) and whether it is in front (act",
+ "port": {
+  "name": "tlm.app.{app}",
+  "family": "tlm",
+  "keyed": false,
+  "max_bytes": null,
+  "declared_owner": "{app}"
+ }
+}

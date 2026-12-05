@@ -1,0 +1,43 @@
+{
+ "schema": 2,
+ "id": "release-tools",
+ "name": "Release tools",
+ "area": "crosscut",
+ "owner": "shared",
+ "product_app": null,
+ "kind": "tool",
+ "technology": [
+  "Bash",
+  "Python",
+  "Termux"
+ ],
+ "status": "unknown",
+ "evidence": {
+  "level": "UNKNOWN",
+  "basis": "release.sh, release-meta.sh, termux-release-all.sh and releases_readme.py exist; what they do now and whether they are still used is not inspected.",
+  "method": "repo-search",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": "tools/release.sh"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "tools/release-meta.sh"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "tools/termux-release-all.sh"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "tools/releases_readme.py"
+  }
+ ],
+ "relationships": {},
+ "summary": "Scripts around making a release; their current use is not known yet."
+}

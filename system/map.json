@@ -1,43 +1,53 @@
 {
  "schema": 2,
- "nodes": 100,
+ "nodes": 136,
  "by_status": {
-  "partial": 38,
-  "planned": 15,
-  "present": 47
+  "partial": 39,
+  "planned": 13,
+  "present": 83,
+  "unknown": 1
  },
  "by_evidence": {
-  "INFERRED": 85,
-  "PROPOSED": 15
+  "INFERRED": 89,
+  "PROPOSED": 13,
+  "REPORTED": 1,
+  "UNKNOWN": 1,
+  "VERIFIED": 32
  },
  "by_area": {
   "bios": 8,
   "bridges": 5,
-  "contracts": 10,
-  "core": 12,
-  "crosscut": 6,
-  "engine": 23,
+  "contracts": 36,
+  "core": 17,
+  "crosscut": 9,
+  "engine": 25,
   "os": 15,
   "phone": 12,
   "pool": 2,
   "ui": 7
  },
  "by_owner": {
-  "core": 17,
-  "engine": 25,
+  "core": 25,
+  "engine": 27,
   "os": 25,
   "phone": 15,
-  "shared": 18
+  "shared": 21,
+  "unknown": 23
  },
  "by_kind": {
   "agent": 1,
   "bridge": 4,
-  "contract": 10,
+  "contract": 11,
   "converter": 9,
+  "endpoint": 6,
+  "module": 3,
+  "port": 23,
   "rule": 8,
-  "script": 10,
-  "service": 35,
-  "store": 14,
+  "script": 11,
+  "service": 33,
+  "shared-segment": 1,
+  "store": 15,
+  "tool": 2,
   "ui": 9
  },
  "map": [
@@ -67,8 +77,8 @@
    "area": "bios",
    "owner": "os",
    "kind": "store",
-   "status": "planned",
-   "evidence": "PROPOSED",
+   "status": "partial",
+   "evidence": "INFERRED",
    "path": "system/bios/degraded-mode-table"
   },
   {
@@ -202,6 +212,16 @@
    "path": "system/contracts/core-secure"
   },
   {
+   "id": "elevation-aidl",
+   "name": "Elevation AIDL contract",
+   "area": "contracts",
+   "owner": "core",
+   "kind": "contract",
+   "status": "present",
+   "evidence": "VERIFIED",
+   "path": "system/contracts/elevation-aidl"
+  },
+  {
    "id": "engine-infer",
    "name": "engine.infer",
    "area": "contracts",
@@ -272,6 +292,256 @@
    "path": "system/contracts/phone-run"
   },
   {
+   "id": "port-cap-now",
+   "name": "Port cap.now",
+   "area": "contracts",
+   "owner": "unknown",
+   "kind": "port",
+   "status": "present",
+   "evidence": "VERIFIED",
+   "path": "system/contracts/port-cap-now"
+  },
+  {
+   "id": "port-cmd-each-app",
+   "name": "Port cmd.{app}",
+   "area": "contracts",
+   "owner": "unknown",
+   "kind": "port",
+   "status": "present",
+   "evidence": "VERIFIED",
+   "path": "system/contracts/port-cmd-each-app"
+  },
+  {
+   "id": "port-evr-adapter",
+   "name": "Port evr.adapter",
+   "area": "contracts",
+   "owner": "unknown",
+   "kind": "port",
+   "status": "present",
+   "evidence": "VERIFIED",
+   "path": "system/contracts/port-evr-adapter"
+  },
+  {
+   "id": "port-evr-beat",
+   "name": "Port evr.beat",
+   "area": "contracts",
+   "owner": "unknown",
+   "kind": "port",
+   "status": "present",
+   "evidence": "VERIFIED",
+   "path": "system/contracts/port-evr-beat"
+  },
+  {
+   "id": "port-evr-log",
+   "name": "Port evr.log",
+   "area": "contracts",
+   "owner": "unknown",
+   "kind": "port",
+   "status": "present",
+   "evidence": "VERIFIED",
+   "path": "system/contracts/port-evr-log"
+  },
+  {
+   "id": "port-evr-outcome",
+   "name": "Port evr.outcome",
+   "area": "contracts",
+   "owner": "unknown",
+   "kind": "port",
+   "status": "present",
+   "evidence": "VERIFIED",
+   "path": "system/contracts/port-evr-outcome"
+  },
+  {
+   "id": "port-prm-doctor",
+   "name": "Port prm.doctor",
+   "area": "contracts",
+   "owner": "unknown",
+   "kind": "port",
+   "status": "present",
+   "evidence": "VERIFIED",
+   "path": "system/contracts/port-prm-doctor"
+  },
+  {
+   "id": "port-prm-engine",
+   "name": "Port prm.engine",
+   "area": "contracts",
+   "owner": "unknown",
+   "kind": "port",
+   "status": "present",
+   "evidence": "VERIFIED",
+   "path": "system/contracts/port-prm-engine"
+  },
+  {
+   "id": "port-prm-games",
+   "name": "Port prm.games",
+   "area": "contracts",
+   "owner": "unknown",
+   "kind": "port",
+   "status": "present",
+   "evidence": "VERIFIED",
+   "path": "system/contracts/port-prm-games"
+  },
+  {
+   "id": "port-prm-premium",
+   "name": "Port prm.premium",
+   "area": "contracts",
+   "owner": "unknown",
+   "kind": "port",
+   "status": "present",
+   "evidence": "VERIFIED",
+   "path": "system/contracts/port-prm-premium"
+  },
+  {
+   "id": "port-prm-suite",
+   "name": "Port prm.suite",
+   "area": "contracts",
+   "owner": "unknown",
+   "kind": "port",
+   "status": "present",
+   "evidence": "VERIFIED",
+   "path": "system/contracts/port-prm-suite"
+  },
+  {
+   "id": "port-prm-theme",
+   "name": "Port prm.theme",
+   "area": "contracts",
+   "owner": "unknown",
+   "kind": "port",
+   "status": "present",
+   "evidence": "VERIFIED",
+   "path": "system/contracts/port-prm-theme"
+  },
+  {
+   "id": "port-rules",
+   "name": "Port rules (generated)",
+   "area": "contracts",
+   "owner": "core",
+   "kind": "module",
+   "status": "present",
+   "evidence": "VERIFIED",
+   "path": "system/contracts/port-rules"
+  },
+  {
+   "id": "port-tlm-app-each-app",
+   "name": "Port tlm.app.{app}",
+   "area": "contracts",
+   "owner": "unknown",
+   "kind": "port",
+   "status": "present",
+   "evidence": "VERIFIED",
+   "path": "system/contracts/port-tlm-app-each-app"
+  },
+  {
+   "id": "port-tlm-beat",
+   "name": "Port tlm.beat",
+   "area": "contracts",
+   "owner": "unknown",
+   "kind": "port",
+   "status": "present",
+   "evidence": "VERIFIED",
+   "path": "system/contracts/port-tlm-beat"
+  },
+  {
+   "id": "port-tlm-care",
+   "name": "Port tlm.care",
+   "area": "contracts",
+   "owner": "unknown",
+   "kind": "port",
+   "status": "present",
+   "evidence": "VERIFIED",
+   "path": "system/contracts/port-tlm-care"
+  },
+  {
+   "id": "port-tlm-health",
+   "name": "Port tlm.health",
+   "area": "contracts",
+   "owner": "unknown",
+   "kind": "port",
+   "status": "present",
+   "evidence": "VERIFIED",
+   "path": "system/contracts/port-tlm-health"
+  },
+  {
+   "id": "port-tlm-mem",
+   "name": "Port tlm.mem",
+   "area": "contracts",
+   "owner": "unknown",
+   "kind": "port",
+   "status": "present",
+   "evidence": "VERIFIED",
+   "path": "system/contracts/port-tlm-mem"
+  },
+  {
+   "id": "port-tlm-mind",
+   "name": "Port tlm.mind",
+   "area": "contracts",
+   "owner": "unknown",
+   "kind": "port",
+   "status": "present",
+   "evidence": "VERIFIED",
+   "path": "system/contracts/port-tlm-mind"
+  },
+  {
+   "id": "port-tlm-phone",
+   "name": "Port tlm.phone",
+   "area": "contracts",
+   "owner": "unknown",
+   "kind": "port",
+   "status": "present",
+   "evidence": "VERIFIED",
+   "path": "system/contracts/port-tlm-phone"
+  },
+  {
+   "id": "port-tlm-roster",
+   "name": "Port tlm.roster",
+   "area": "contracts",
+   "owner": "unknown",
+   "kind": "port",
+   "status": "present",
+   "evidence": "VERIFIED",
+   "path": "system/contracts/port-tlm-roster"
+  },
+  {
+   "id": "port-tlm-trust",
+   "name": "Port tlm.trust",
+   "area": "contracts",
+   "owner": "unknown",
+   "kind": "port",
+   "status": "present",
+   "evidence": "VERIFIED",
+   "path": "system/contracts/port-tlm-trust"
+  },
+  {
+   "id": "port-tlm-watch",
+   "name": "Port tlm.watch",
+   "area": "contracts",
+   "owner": "unknown",
+   "kind": "port",
+   "status": "present",
+   "evidence": "VERIFIED",
+   "path": "system/contracts/port-tlm-watch"
+  },
+  {
+   "id": "port-tlm-work-each-app",
+   "name": "Port tlm.work.{app}",
+   "area": "contracts",
+   "owner": "unknown",
+   "kind": "port",
+   "status": "present",
+   "evidence": "VERIFIED",
+   "path": "system/contracts/port-tlm-work-each-app"
+  },
+  {
+   "id": "ports-declaration",
+   "name": "Ports declaration",
+   "area": "contracts",
+   "owner": "core",
+   "kind": "store",
+   "status": "present",
+   "evidence": "VERIFIED",
+   "path": "system/contracts/ports-declaration"
+  },
+  {
    "id": "aurora",
    "name": "Aurora",
    "area": "core",
@@ -310,6 +580,36 @@
    "status": "partial",
    "evidence": "INFERRED",
    "path": "system/core/configuration-store"
+  },
+  {
+   "id": "elevation-helper",
+   "name": "Elevation helper",
+   "area": "core",
+   "owner": "core",
+   "kind": "service",
+   "status": "present",
+   "evidence": "INFERRED",
+   "path": "system/core/elevation-helper"
+  },
+  {
+   "id": "elevation-link",
+   "name": "Elevation link and tokens",
+   "area": "core",
+   "owner": "core",
+   "kind": "module",
+   "status": "present",
+   "evidence": "INFERRED",
+   "path": "system/core/elevation-link"
+  },
+  {
+   "id": "elevation-pairing",
+   "name": "Elevation pairing",
+   "area": "core",
+   "owner": "core",
+   "kind": "module",
+   "status": "present",
+   "evidence": "INFERRED",
+   "path": "system/core/elevation-pairing"
   },
   {
    "id": "elevation",
@@ -352,6 +652,26 @@
    "path": "system/core/memory-and-knowledge"
   },
   {
+   "id": "mirror-provider",
+   "name": "Mirror provider",
+   "area": "core",
+   "owner": "core",
+   "kind": "service",
+   "status": "present",
+   "evidence": "INFERRED",
+   "path": "system/core/mirror-provider"
+  },
+  {
+   "id": "mirror-segment",
+   "name": "Mirror shared segment",
+   "area": "core",
+   "owner": "core",
+   "kind": "shared-segment",
+   "status": "present",
+   "evidence": "VERIFIED",
+   "path": "system/core/mirror-segment"
+  },
+  {
    "id": "shared-records",
    "name": "Shared records",
    "area": "core",
@@ -392,13 +712,23 @@
    "path": "system/core/work-runner"
   },
   {
+   "id": "app-builder",
+   "name": "App builder",
+   "area": "crosscut",
+   "owner": "shared",
+   "kind": "script",
+   "status": "present",
+   "evidence": "VERIFIED",
+   "path": "system/crosscut/app-builder"
+  },
+  {
    "id": "ci",
    "name": "CI",
    "area": "crosscut",
    "owner": "shared",
    "kind": "service",
    "status": "present",
-   "evidence": "INFERRED",
+   "evidence": "VERIFIED",
    "path": "system/crosscut/ci"
   },
   {
@@ -432,13 +762,23 @@
    "path": "system/crosscut/logging-format"
   },
   {
+   "id": "release-tools",
+   "name": "Release tools",
+   "area": "crosscut",
+   "owner": "shared",
+   "kind": "tool",
+   "status": "unknown",
+   "evidence": "UNKNOWN",
+   "path": "system/crosscut/release-tools"
+  },
+  {
    "id": "signing",
    "name": "Signing",
    "area": "crosscut",
    "owner": "shared",
    "kind": "rule",
    "status": "present",
-   "evidence": "INFERRED",
+   "evidence": "REPORTED",
    "path": "system/crosscut/signing"
   },
   {
@@ -450,6 +790,16 @@
    "status": "partial",
    "evidence": "INFERRED",
    "path": "system/crosscut/tests-per-node"
+  },
+  {
+   "id": "web-assembler",
+   "name": "Web assembler and pins",
+   "area": "crosscut",
+   "owner": "shared",
+   "kind": "tool",
+   "status": "present",
+   "evidence": "VERIFIED",
+   "path": "system/crosscut/web-assembler"
   },
   {
    "id": "adapter-manager",
@@ -526,7 +876,7 @@
    "name": "CPU world 8082",
    "area": "engine",
    "owner": "engine",
-   "kind": "service",
+   "kind": "endpoint",
    "status": "partial",
    "evidence": "INFERRED",
    "path": "system/engine/cpu-world-8082"
@@ -546,7 +896,7 @@
    "name": "GPU world 8081",
    "area": "engine",
    "owner": "engine",
-   "kind": "service",
+   "kind": "endpoint",
    "status": "partial",
    "evidence": "INFERRED",
    "path": "system/engine/gpu-world-8081"
@@ -576,10 +926,20 @@
    "name": "MoE world 8080",
    "area": "engine",
    "owner": "engine",
-   "kind": "service",
+   "kind": "endpoint",
    "status": "partial",
    "evidence": "INFERRED",
    "path": "system/engine/moe-world-8080"
+  },
+  {
+   "id": "nullcloud-endpoint-8083",
+   "name": "NullCloud model endpoint 8083",
+   "area": "engine",
+   "owner": "engine",
+   "kind": "endpoint",
+   "status": "present",
+   "evidence": "VERIFIED",
+   "path": "system/engine/nullcloud-endpoint-8083"
   },
   {
    "id": "residency-manager",
@@ -602,6 +962,16 @@
    "path": "system/engine/router"
   },
   {
+   "id": "search-index-endpoint-8086",
+   "name": "Search index endpoint 8086",
+   "area": "engine",
+   "owner": "engine",
+   "kind": "endpoint",
+   "status": "present",
+   "evidence": "VERIFIED",
+   "path": "system/engine/search-index-endpoint-8086"
+  },
+  {
    "id": "search-index",
    "name": "Search index",
    "area": "engine",
@@ -616,7 +986,7 @@
    "name": "Search world 8085",
    "area": "engine",
    "owner": "engine",
-   "kind": "service",
+   "kind": "endpoint",
    "status": "present",
    "evidence": "INFERRED",
    "path": "system/engine/search-world-8085"
@@ -757,7 +1127,7 @@
    "area": "os",
    "owner": "os",
    "kind": "service",
-   "status": "partial",
+   "status": "present",
    "evidence": "INFERRED",
    "path": "system/os/memory-pressure-watcher"
   },
@@ -827,8 +1197,8 @@
    "area": "os",
    "owner": "os",
    "kind": "service",
-   "status": "planned",
-   "evidence": "PROPOSED",
+   "status": "partial",
+   "evidence": "INFERRED",
    "path": "system/os/system-manager"
   },
   {

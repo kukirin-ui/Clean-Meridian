@@ -1,0 +1,42 @@
+{
+ "schema": 2,
+ "id": "elevation-link",
+ "name": "Elevation link and tokens",
+ "area": "core",
+ "owner": "core",
+ "product_app": "core",
+ "kind": "module",
+ "technology": [
+  "Java",
+  "Android"
+ ],
+ "status": "present",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Read from the source file headers and names; the execution identity and the token check are not tested on a device.",
+  "method": "source-inspection",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": "apps/core/android/elevation/src/main/java/com/meridian/core/elevation/LinkTokens.java"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "apps/core/android/elevation/src/main/java/com/meridian/core/elevation/net/HelperClient.java"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "apps/core/android/elevation/src/main/java/com/meridian/core/elevation/net/Protocol.java"
+  }
+ ],
+ "relationships": {
+  "communicates_with": [
+   "elevation-helper"
+  ]
+ },
+ "summary": "How Core reaches its helper: the client, the protocol and the per-start token."
+}

@@ -1,0 +1,41 @@
+{
+ "schema": 2,
+ "id": "app-builder",
+ "name": "App builder",
+ "area": "crosscut",
+ "owner": "shared",
+ "product_app": null,
+ "kind": "script",
+ "technology": [
+  "Bash",
+  "Smali",
+  "Android"
+ ],
+ "status": "present",
+ "evidence": {
+  "level": "VERIFIED",
+  "basis": "tools/build-app.sh builds Chat, Gaming, Parallel and NullCloud unsigned from apps/<app>/android with apktool and the assembled web files; CI runs it per app.",
+  "method": "source-inspection",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": "tools/build-app.sh"
+  }
+ ],
+ "relationships": {
+  "depends_on": [
+   "web-assembler"
+  ],
+  "packages_into": [
+   "app:chat",
+   "app:gaming",
+   "app:parallel",
+   "app:nullcloud"
+  ]
+ },
+ "summary": "Builds the four smali apps unsigned: decoded app, its web files and its build-time Java."
+}

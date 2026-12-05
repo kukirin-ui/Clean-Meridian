@@ -1,0 +1,38 @@
+{
+ "schema": 2,
+ "id": "elevation-aidl",
+ "name": "Elevation AIDL contract",
+ "area": "contracts",
+ "owner": "core",
+ "product_app": "core",
+ "kind": "contract",
+ "technology": [
+  "AIDL",
+  "Android"
+ ],
+ "status": "present",
+ "evidence": {
+  "level": "VERIFIED",
+  "basis": "IElevationService.aidl and ElevationResult.aidl are the declared IPC interface of the elevation module.",
+  "method": "source-inspection",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": "apps/core/android/elevation/src/main/aidl/com/meridian/core/elevation/IElevationService.aidl"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "apps/core/android/elevation/src/main/aidl/com/meridian/core/elevation/ElevationResult.aidl"
+  }
+ ],
+ "relationships": {
+  "implements": [
+   "elevation"
+  ]
+ },
+ "summary": "The IPC interface other parts use to ask the elevation service for privileged steps."
+}

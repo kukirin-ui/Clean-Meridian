@@ -1,0 +1,40 @@
+{
+ "schema": 2,
+ "id": "port-evr-beat",
+ "name": "Port evr.beat",
+ "area": "contracts",
+ "owner": "unknown",
+ "product_app": null,
+ "kind": "port",
+ "technology": [
+  "JSON"
+ ],
+ "status": "present",
+ "evidence": {
+  "level": "VERIFIED",
+  "basis": "Declared in docs/ports.json (type, declared owner, size limit, schema) and checked by Ports.java and PortRules.java; the declaration is read directly, its runtime use across apps is not tested.",
+  "method": "source-inspection",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": "docs/ports.json"
+  }
+ ],
+ "relationships": {
+  "depends_on": [
+   "ports-declaration"
+  ]
+ },
+ "summary": "the pulse of the apps' own nodes, the same record as tlm.beat (the apps' bridges write no keyed ports, so they append here, through MeridianBus.beat, only when ok or the error changes or at most every 10 minutes).",
+ "port": {
+  "name": "evr.beat",
+  "family": "evr",
+  "keyed": false,
+  "max_bytes": 4096,
+  "declared_owner": "*"
+ }
+}

@@ -12,6 +12,7 @@ Heartbeats, health checks, failure detection and restart within policy; it repor
 - clean-meridian: apps/core/android/core/src/main/java/com/meridian/core/mind/Beat.java
 - clean-meridian: apps/core/android/core/src/main/java/com/meridian/core/mind/Caretaker.java
 - clean-meridian: apps/core/android/core/src/main/java/com/meridian/core/mind/Maintenance.java
+- clean-meridian: apps/core/android/core/src/main/java/com/meridian/core/mind/Health.java
 
 ## Inputs
 

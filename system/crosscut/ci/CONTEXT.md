@@ -3,12 +3,13 @@
 Builds every app and runs the tests on each push; the owner signs on the phone.
 
 - Owner: shared · product: none · kind: service
-- Status: present · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
-- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
+- Status: present · evidence: VERIFIED (device-test) · access: unknown · isolation: unknown
+- Evidence basis: Run 47532366689 on 300-foundation finished green on 2026-12-05 (gh run watch).
+- Technology: GitHub-Actions, YAML
 
 ## Where it is today
 
-- nothing yet
+- clean-meridian: .github/workflows/build.yml
 
 Named today without a single file yet: GitHub Actions build.
 

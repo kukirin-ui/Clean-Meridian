@@ -3,12 +3,12 @@
 Owns the power states (NORMAL, EXCLUSIVE, ECONOMICAL, RECOVERY, MAINTENANCE) and every change between them.
 
 - Owner: os · product: none · kind: service
-- Status: planned · evidence: PROPOSED (none) · access: unknown · isolation: unknown
-- Evidence basis: Needed by the design (Meridian parts list v1); the repository search found nothing that does it.
+- Status: partial · evidence: INFERRED (source-inspection) · access: unknown · isolation: unknown
+- Evidence basis: Survival Mode already has states ONLINE, DEGRADED, STORAGE_CRITICAL and RECOVERY, published on tlm.health (docs/ports.json); NORMAL/EXCLUSIVE/ECONOMICAL do not exist.
 
 ## Where it is today
 
-- nothing yet
+- clean-meridian: apps/core/android/core/src/main/java/com/meridian/core/mind/Health.java
 
 ## Inputs
 

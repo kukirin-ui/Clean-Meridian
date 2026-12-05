@@ -7,13 +7,15 @@
  "product_app": null,
  "kind": "rule",
  "technology": [
-  "Bash"
+  "Bash",
+  "Python",
+  "Termux"
  ],
  "status": "present",
  "evidence": {
-  "level": "INFERRED",
-  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
-  "method": "repo-search",
+  "level": "REPORTED",
+  "basis": "The owner signs each green run on the phone with tools/sign-all.sh --gh <run>; the family key stays on the phone and is never in the repository.",
+  "method": "owner-report",
   "checked_at": "2026-12-05"
  },
  "access": "unknown",
@@ -22,6 +24,10 @@
   {
    "repo": "clean-meridian",
    "path": "tools/sign-all.sh"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "tools/apksign.py"
   }
  ],
  "relationships": {},

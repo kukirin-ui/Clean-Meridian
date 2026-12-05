@@ -1,0 +1,40 @@
+{
+ "schema": 2,
+ "id": "port-tlm-mem",
+ "name": "Port tlm.mem",
+ "area": "contracts",
+ "owner": "unknown",
+ "product_app": "core",
+ "kind": "port",
+ "technology": [
+  "JSON"
+ ],
+ "status": "present",
+ "evidence": {
+  "level": "VERIFIED",
+  "basis": "Declared in docs/ports.json (type, declared owner, size limit, schema) and checked by Ports.java and PortRules.java; the declaration is read directly, its runtime use across apps is not tested.",
+  "method": "source-inspection",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": "docs/ports.json"
+  }
+ ],
+ "relationships": {
+  "depends_on": [
+   "ports-declaration"
+  ]
+ },
+ "summary": "the phone's memory pressure as Core's Memory Governor judges it (MemoryGovernor.kt): NORMAL, LOW or CRITICAL, from /proc/meminfo (ActivityManager when it cannot be read), Core's own memory (PSS) and Android's trim signals, with hysteresis so it does not flap.",
+ "port": {
+  "name": "tlm.mem",
+  "family": "tlm",
+  "keyed": false,
+  "max_bytes": null,
+  "declared_owner": "core"
+ }
+}

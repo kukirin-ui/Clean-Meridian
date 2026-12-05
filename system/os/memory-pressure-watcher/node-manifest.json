@@ -8,13 +8,14 @@
  "kind": "service",
  "technology": [
   "Android",
-  "Java"
+  "Java",
+  "Kotlin"
  ],
- "status": "partial",
+ "status": "present",
  "evidence": {
   "level": "INFERRED",
-  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
-  "method": "repo-search",
+  "basis": "Core's Memory Governor judges NORMAL, LOW or CRITICAL from /proc/meminfo, Core's own PSS and Android's trim signals, with hysteresis, and publishes tlm.mem (docs/ports.json).",
+  "method": "source-inspection",
   "checked_at": "2026-12-05"
  },
  "access": "unknown",
@@ -23,8 +24,16 @@
   {
    "repo": "clean-meridian",
    "path": "apps/core/android/core/src/main/java/com/meridian/hub/HubActivity.java"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "apps/core/android/core/src/main/java/com/meridian/core/mem/MemoryGovernor.kt"
   }
  ],
- "relationships": {},
+ "relationships": {
+  "exposes": [
+   "port-tlm-mem"
+  ]
+ },
  "summary": "GREEN, YELLOW, RED from free RAM and the swap growth rate, with one action list per level, acting before lmkd does."
 }

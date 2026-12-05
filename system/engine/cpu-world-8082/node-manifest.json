@@ -5,7 +5,7 @@
  "area": "engine",
  "owner": "engine",
  "product_app": null,
- "kind": "service",
+ "kind": "endpoint",
  "technology": [
   "JavaScript"
  ],
@@ -26,5 +26,9 @@
  ],
  "relationships": {},
  "summary": "The CPU port: CPU build, cores and threads, KleidiAI, repack, polling.",
- "notes": "Named today without a single file yet: CPU preset build."
+ "notes": "Today (docs/ports.json models): judge, \"Chat's third server: format and judge; any size\". The world by kind is the agreed plan, not yet how it runs.",
+ "endpoint": {
+  "tcp_port": 8082,
+  "world": "cpu"
+ }
 }

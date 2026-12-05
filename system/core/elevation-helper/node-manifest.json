@@ -1,0 +1,40 @@
+{
+ "schema": 2,
+ "id": "elevation-helper",
+ "name": "Elevation helper",
+ "area": "core",
+ "owner": "core",
+ "product_app": "core",
+ "kind": "service",
+ "technology": [
+  "Java",
+  "Android",
+  "ADB"
+ ],
+ "status": "present",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "HelperStarter's header says it launches ElevationServer as the shell uid through app_process with a random token and a socket name. Read from the source file headers and names; the execution identity and the token check are not tested on a device.",
+  "method": "source-inspection",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": "apps/core/android/elevation/src/main/java/com/meridian/core/elevation/server/HelperStarter.java"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "apps/core/android/elevation/src/main/java/com/meridian/core/elevation/server/ElevationServer.java"
+  }
+ ],
+ "relationships": {
+  "depends_on": [
+   "elevation-pairing"
+  ]
+ },
+ "summary": "The small server Core starts as the shell user through app_process, the way Shizuku does.",
+ "notes": "The source shows a socket name, not a TCP loopback port; the isolation value waits for a device test of the helper's identity."
+}

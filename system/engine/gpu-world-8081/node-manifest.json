@@ -5,7 +5,7 @@
  "area": "engine",
  "owner": "engine",
  "product_app": null,
- "kind": "service",
+ "kind": "endpoint",
  "technology": [
   "JavaScript"
  ],
@@ -26,5 +26,9 @@
  ],
  "relationships": {},
  "summary": "The GPU port: Vulkan build and GPU settings (ngl, flash attention, batch, ubatch, KV type).",
- "notes": "Named today without a single file yet: Vulkan preset build."
+ "notes": "Today (docs/ports.json models): helper, \"Seat 2, the worker and backup (any model, with its adapters): the Fixer, code, Doctor and Labs; answers Chat when Seat 1 is down or busy\". The world by kind is the agreed plan, not yet how it runs.",
+ "endpoint": {
+  "tcp_port": 8081,
+  "world": "gpu"
+ }
 }

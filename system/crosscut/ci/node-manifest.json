@@ -6,17 +6,25 @@
  "owner": "shared",
  "product_app": null,
  "kind": "service",
- "technology": [],
+ "technology": [
+  "GitHub-Actions",
+  "YAML"
+ ],
  "status": "present",
  "evidence": {
-  "level": "INFERRED",
-  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
-  "method": "repo-search",
+  "level": "VERIFIED",
+  "basis": "Run 47532366689 on 300-foundation finished green on 2026-12-05 (gh run watch).",
+  "method": "device-test",
   "checked_at": "2026-12-05"
  },
  "access": "unknown",
  "isolation": "unknown",
- "source_paths": [],
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": ".github/workflows/build.yml"
+  }
+ ],
  "relationships": {},
  "summary": "Builds every app and runs the tests on each push; the owner signs on the phone.",
  "notes": "Named today without a single file yet: GitHub Actions build."
