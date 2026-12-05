@@ -166,6 +166,7 @@
     + '.mdk-bar i{position:absolute;inset:0;width:40%;background:linear-gradient(90deg,transparent,var(--mdk),transparent);animation:mdkbar 1.2s ease-in-out infinite}'
     + '.mdk-chip{flex:0 0 auto;border:1px solid var(--mdk-line);background:rgba(255,255,255,.04);color:inherit;border-radius:999px;padding:8px 14px;font:inherit;font-size:13px}'
     /* the graph view */
+    + '.mdk-gv.mdk-zoomin{animation:mdkzin .34s cubic-bezier(.2,.8,.2,1)}@keyframes mdkzin{from{opacity:0;transform:scale(1.14)}to{opacity:1;transform:none}}'
     + '.mdk-gv{position:fixed;inset:0;z-index:2147482600;background:radial-gradient(120% 90% at 50% 40%,#0d1424,#05070c);color:#eef2f7;font:14px system-ui,sans-serif;animation:mdkin .3s ease-out}'
     + '.mdk-gv canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;z-index:0}.mdk-gv .top,.mdk-gv .legend,.mdk-gv .info{z-index:2}'
     + '.mdk-gv .top{position:absolute;left:0;right:0;top:0;display:flex;gap:10px;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:linear-gradient(#05070ccc,transparent)}'
@@ -836,7 +837,9 @@
       fq.addEventListener("input", function () { paintFound(fr, fq.value); });
       fr.onclick = function (e) { var r = e.target.closest("[data-c]"); if (r) cardSheet(r.getAttribute("data-c")); };
     }
-    function shut() { v.remove(); D.removeEventListener("keydown", k2, true); covered(); }
+    function shut() { v.remove(); D.removeEventListener("keydown", k2, true); covered(); if (opts.onClose) try { opts.onClose(); } catch (e) { } }
+    /* 3.0.33 opened from Core's black hole: the page comes in as the end of the zoom (Motion off: at once) */
+    if (opts.enter && !still()) v.classList.add("mdk-zoomin");
     v._mdkClose = shut;
     v.querySelector(".mdk-x:not([data-vb])").onclick = shut;
     v.querySelector(".top").addEventListener("click", function (e) { var x = e.target.closest("[data-vb]"); if (x) opts.buttons[+x.getAttribute("data-vb")].run(); });
@@ -870,8 +873,10 @@
   /* 3.0.00: the Knowledge tree, live and editable. The tree's top branches and their branches float in 3D; tap a branch and
      its cards come out around it; tap a card for what it says, its trust, its questions, and what you can do with it.
      Everything you change goes through MeridianCards and counts at once, here and in every app with the pack. */
-  function knowledgeMap(focusBranch) {
-    var C = W.MeridianCards;
+  /* 3.0.33 ko (from Core's black hole): extra() adds Core's learning systems as their own constellation of particles beside the
+     tree, onSystem(id) opens one of them, onClose() is told when the page closes, enter plays the end of the zoom */
+  function knowledgeMap(focusBranch, ko) {
+    var C = W.MeridianCards; ko = ko || {};
     try { D.dispatchEvent(new Event("meridian-deck-tree")); } catch (e) { }
     if (!C || !cards().length) {
       /* the pack is in Meridian Core only; this app reads it from Core's mirror (Gaming does not search it) */
@@ -921,15 +926,17 @@
         links.push({ source: "b:" + b.id, target: "c:" + c.id });
       });
       nodes.forEach(function (n) { if (n.branch && per[n.branch] > 40) n.info = per[n.branch] + " cards · the 40 most telling are shown · the list has them all"; });
+      if (ko.extra) try { var ex = ko.extra() || {}; nodes = nodes.concat(ex.nodes || []); links = links.concat(ex.links || []); } catch (e) { }
       return { nodes: nodes, links: links };
     }
     var v = view("Knowledge tree", data(), {
-      fit: true,
+      fit: true, enter: !!ko.enter, onClose: ko.onClose,
       buttons: [{ label: "Branches", run: branchList }],
       legend: [[WORD.proven, ST.proven], [WORD.verified, ST.verified], [WORD.inbox, ST.inbox], [WORD.method, ST.method], ["Top branch (its name in its family's colour)", "#f4f6fb"], ["Centre of a branch: its cards by status", "pie"], ["Blue orbit: share tested or checked", "ring"]],
       search: true,
-      openLabel: function (n) { return n.card ? "Open card" : n.branch ? (open[n.branch] ? "Branch · cards and + new" : "Show cards") : "Open"; },
+      openLabel: function (n) { return n.system ? "Open " + (n.label || "it") : n.card ? "Open card" : n.branch ? (open[n.branch] ? "Branch · cards and + new" : "Show cards") : "Open"; },
       onOpen: function (n) {
+        if (n.system && ko.onSystem) { v.el._mdkClose(); return ko.onSystem(n.system); }
         if (n.card) return cardSheet(n.card);
         if (!n.branch) return;
         if (!open[n.branch]) { open[n.branch] = 1; v.graph.setData(data()); v.graph.select("b:" + n.branch); return; }
