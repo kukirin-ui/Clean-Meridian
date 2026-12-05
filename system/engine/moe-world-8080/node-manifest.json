@@ -35,5 +35,5 @@
   "tcp_port": 8080,
   "world": "moe"
  },
- "notes": "Plan (ADR-0014): the MoE system. Today (docs/ports.json models): main, \"Seat 1, the Master: the MoE or any model, in real RAM; Chat's answers first\". The world by kind is the agreed plan, not yet how it runs."
+ "notes": "Plan (ADR-0014): the MoE system. Today (docs/ports.json models): main, \"Seat 1, the Master: the MoE or any model, in real RAM; Chat's answers first\". The world by kind is the agreed plan, not yet how it runs. 8080: the MoE system; a mini MoE for now (ADR-0017)."
 }

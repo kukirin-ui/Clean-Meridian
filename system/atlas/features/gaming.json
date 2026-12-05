@@ -1,0 +1,1723 @@
+{
+ "views": [
+  {
+   "view": "home",
+   "label": "Dashboard"
+  },
+  {
+   "view": "hardware",
+   "label": "Hardware"
+  },
+  {
+   "view": "system",
+   "label": "System"
+  },
+  {
+   "view": "battery",
+   "label": "Battery"
+  },
+  {
+   "view": "security",
+   "label": "Security"
+  },
+  {
+   "view": "tools",
+   "label": "Tools"
+  }
+ ],
+ "goes_to": [
+  "settings",
+  "support"
+ ],
+ "native": {
+  "classes": [
+   {
+    "file": "apps/gaming/build-java/com/meridian/shell/GameScan.java",
+    "lines": 64,
+    "description": "GameScan: window.MeridianGames (2.3.7): every app that has a launcher icon, with Android's own \"this is a game\" mark.\ngames() -> JSON [{pkg, label, game, sys}]. game = ApplicationInfo.category == CATEGORY_GAME or the old FLAG_IS_GAME.\nGaming adds known games from its own list on top, because many games do not set the category.",
+    "methods": [
+     "games"
+    ],
+    "typed_ports": [],
+    "home_paths": [],
+    "links": []
+   }
+  ],
+  "smali_classes": [
+   "A",
+   "B",
+   "BitBuffer",
+   "C",
+   "D",
+   "DataTooLongException",
+   "E",
+   "F",
+   "FamilyPrefs",
+   "G",
+   "GameBubbleService",
+   "H",
+   "J",
+   "K",
+   "L",
+   "M",
+   "MainActivity",
+   "N",
+   "O",
+   "P",
+   "ProfileWatchService",
+   "Q",
+   "QrCode",
+   "QrSegment",
+   "S",
+   "T",
+   "TermuxResult",
+   "U",
+   "W",
+   "X",
+   "Y",
+   "a",
+   "b",
+   "c",
+   "d",
+   "e",
+   "f",
+   "g",
+   "h",
+   "i",
+   "j",
+   "k",
+   "l",
+   "m",
+   "n",
+   "o",
+   "p",
+   "q",
+   "r",
+   "s",
+   "t",
+   "u",
+   "v",
+   "w",
+   "x",
+   "y",
+   "z"
+  ],
+  "manifests": [
+   {
+    "file": "apps/gaming/android/AndroidManifest.xml",
+    "components": [
+     {
+      "kind": "activity",
+      "name": "com.meridian.shell.MainActivity"
+     },
+     {
+      "kind": "receiver",
+      "name": "com.meridian.shell.TermuxResult"
+     },
+     {
+      "kind": "service",
+      "name": "com.meridian.shell.ProfileWatchService"
+     },
+     {
+      "kind": "service",
+      "name": "com.meridian.shell.GameBubbleService"
+     },
+     {
+      "kind": "provider",
+      "name": "com.meridian.shell.FamilyPrefs"
+     },
+     {
+      "kind": "activity",
+      "name": "com.meridian.port.PickActivity"
+     },
+     {
+      "kind": "service",
+      "name": "com.meridian.port.Lease"
+     }
+    ],
+    "permissions": [
+     "android.permission.ACCESS_NETWORK_STATE",
+     "android.permission.ACCESS_NOTIFICATION_POLICY",
+     "android.permission.ACCESS_WIFI_STATE",
+     "android.permission.FOREGROUND_SERVICE",
+     "android.permission.FOREGROUND_SERVICE_SPECIAL_USE",
+     "android.permission.INTERNET",
+     "android.permission.KILL_BACKGROUND_PROCESSES",
+     "android.permission.PACKAGE_USAGE_STATS",
+     "android.permission.POST_NOTIFICATIONS",
+     "android.permission.REQUEST_INSTALL_PACKAGES",
+     "android.permission.SYSTEM_ALERT_WINDOW",
+     "android.permission.WRITE_SETTINGS",
+     "com.meridian.permission.CORE",
+     "com.meridian.permission.ELEVATION",
+     "com.meridian.permission.FAMILY_PREFS"
+    ]
+   }
+  ]
+ },
+ "systems": {
+  "Knowledge and memory": [
+   {
+    "file": "shared/web/meridian-mem.js",
+    "lines": 103,
+    "description": "meridian-mem.js (3.0.16): what a page does when the phone runs short of memory, before Android has to end it.\n\n   From the owner's Meridian Core Runtime v3.2.2 (meridian-mem.js). The state comes from Core's Memory Governor\n   (MemoryGovernor.kt): in Core's own page as window.MeridianMem(state, meta) from Core, in the family apps from the\n   tlm.mem port (MeridianBus). NORMAL, LOW or CRITICAL; meta = { availPct, availMB, totalMB, pssMB, valid, source, reason }.\n\n   LOW:      registered caches are cleared (registerCache), pictures with data-src that are off screen let go of their\n             pixels (they come back when scrolled to).\n   CRITICAL: also everything marked data-meridian-discardable=\"true\" is emptied, canvases marked the same way are cleared\n             (and redrawn on recovery through registerCanvasRecovery), and the living background (MfxGL) holds its last\n             still frame instead of drawing.\n   back to LOW or NORMAL: pictures in view come back, canvas recovery runs, the background draws again.\n\n   Changed from v3.2.2: canvases are cleared only when they are marked discardable (v3.2.2 cleared every canvas without a\n   keep-alive mark, which would blank the apps' charts and tools that never registered a redraw); the state also comes from\n   the tlm.mem port, so the four apps need no receiver of their own. Nothing here lowers quality while memory is NORMAL.\n\n   window.MeridianMemory = { currentState, lastMeta, onStateChange(fn) -> off, registerCache(name, fn),\n                             registerCanvasRecovery(name, fn) -> off, handleState(state, meta) }",
+    "exports": [
+     "MeridianMem",
+     "MeridianMemory"
+    ],
+    "uses": [],
+    "functions": [
+     "subscribe"
+    ],
+    "settings": [],
+    "buttons": [],
+    "headings": [],
+    "links": [],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [
+     "tlm.mem"
+    ],
+    "tcp_ports": [],
+    "shared": true
+   },
+   {
+    "file": "shared/web/meridian-mind.js",
+    "lines": 233,
+    "description": "MERIDIAN_MIND  meridian-mind.js: Core's Mind for every family app (3.0.00, pinned per app).\n\n   The hall of mirrors: the suite has one library, in Core. Its hot knowledge (cards, skills and context, proven fixes, lessons,\n   learned cards, sources, the learners' arms, the Trust Ledger head, the Caretaker's plan) sits in one read-only shared memory\n   region, in sections. MeridianData.mirrorIndex() gives each section's version; this file reads again only the sections that\n   moved, and keeps one small index for in-app search. Core announces each new version on the tlm.mind port, so every app sees the same\n   knowledge at the same moment and nothing drifts: there is no copy to go stale.\n\n   Cold knowledge (every stored document and passage) stays in Core's FTS5 database: query() asks Core.\n   Writes go to Core only: put() for knowledge, outcome() for what a learner tried and what the check measured.\n   With no Core (standalone), everything answers empty and the app keeps working on its own.\n\n   MeridianMind.available()            Core's Mind answers\n   MeridianMind.mirror()               the current mirror {version, cards, fixes, lessons, learned, docs, arms, trust, care} or null\n   MeridianMind.search(q, n)           in-process BM25 over every knowledge section (no IPC): [{card, score}]\n   MeridianMind.query(q, opts)         Core's full-text search over everything {ok, hits}\n   MeridianMind.put(rec)               store knowledge {kind, title, body|text, url?, trust?}\n   MeridianMind.outcome(o)             a learner result {learner, action, ctx?, reward 0..1, evidence?, card?}\n   MeridianMind.episode(e)             one piece of work {slot, prompt, reply, model?, teacher?, reward?, evidence?} -> {ok, id, trust}\n                                       or its result later {id, reward, evidence}; reward 1 with evidence = VERIFIED in Core\n   MeridianMind.episodes(o)            {q, slot?} the most similar work (verified first), or {since, slot?, minReward?} for the\n                                       training export -> {ok, rows, next, more}. Every app's work, one store: Core's.\n   MeridianMind.trust() / stats()      the ledger (recent + verify), counts\n   MeridianMind.onChange(fn)           fn(mirror) on every new version\n\n   3.0.00 the family's settings and the Core Reasoner:\n   MeridianMind.suite()                the owner's settings {helpers:{core,chat,parallel,gaming,nullcloud}, heat, safe, at} (prm.suite; no IPC)\n   MeridianMind.helperOn(app)          is that app's model-free helper on (true without Core: a standalone app keeps its helper)\n   MeridianMind.setSuite(change)       {helpers?:{gaming:false}, heat?:{on?, cpu?...}, safe?:{...}} through Core -> the settings or {ok:false, why}\n   MeridianMind.onSuite(fn)            fn(settings) whenever the owner changes them in any app\n   MeridianMind.reason(c)              Core's Reasoner {family, text?, conflicts?, checks?, attempts?, visited?, hops?}\n                                       -> {status, top:[{kind, what, p, check, why, strategy, key}], next?, visited, hops}; {off:true} when switched off\n   MeridianMind.reasonLearn(o)         the verdict {family, strategy, ok, fault?, normal?, evidence?}\n\n   3.0.15 the app's Basic Maintainer (its link to Core's registry; Core judges, the app only reports):\n   MeridianMind.checkIn(force)         tlm.app.<app>: {app, at, miss (3.0.30: scripts that failed to start), topo (the port topology this copy was built with), helper (the\n                                       switch it applies, only once it has seen prm.suite), active (in front)}. Sent 1.5 s after\n                                       the page opens, when it comes to the front or goes to the back, and when the owner's\n                                       settings change; otherwise at most once a minute. Never from Core's own page.\n   MeridianMind.roster()               Core's verdict on every app (tlm.roster): {at, topo, core, apps:{chat:{status, synced,\n                                       why, seen, version}}}; status MISSING, REGISTERED, STALE, DEGRADED, ACTIVE or IDLE.\n                                       null without Core. The app's own link being down is \"DISCONNECTED\" (Core cannot see it).",
+    "exports": [
+     "MeridianMind"
+    ],
+    "uses": [
+     "MeridianData",
+     "MeridianModules"
+    ],
+    "functions": [
+     "D",
+     "announced",
+     "ask",
+     "build",
+     "changed",
+     "checkIn",
+     "mirror",
+     "mods_",
+     "roster",
+     "search",
+     "suite",
+     "toks"
+    ],
+    "settings": [
+     {
+      "name": "SECS",
+      "value": "[\"cards\", \"fixes\", \"lessons\", \"learned\", \"docs\", \"arms\", \"trust\", \"care\"], secV = {}, secs"
+     }
+    ],
+    "buttons": [],
+    "headings": [],
+    "links": [],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [
+     "prm.suite",
+     "tlm.health",
+     "tlm.mind",
+     "tlm.roster"
+    ],
+    "tcp_ports": [],
+    "shared": true
+   }
+  ],
+  "Assistant (Aurora) and voice": [
+   {
+    "file": "shared/web/meridian-aurora.js",
+    "lines": 830,
+    "description": "MERIDIAN_AURORA  meridian-aurora.js 3.0.10: Aurora, the assistant, in all five apps (the Deck loads this file).\n\n   She is not a script that reads out steps. She works from what is true on this phone, now:\n     memory      Core data \"aurora/state\": met, your name (auralis/name, shared with her voice), what she has shown and\n                 what was done, what she already told you (so nothing is said twice). Kept in Core, so all five apps share it.\n     the screen  which app and page you are on, the page's own title and words, the controls on it (the Deck's discover)\n     the state   setup, Health, look-alike cards, running work, the phone: read from Core each time, never assumed\n   What she does:\n     first meeting   she introduces herself, asks your name, offers to show you around or to let you explore alone\n     the tour        goals with a real check each: what is done is said and skipped; a goal shows its control on the\n                     screen (a ring that follows it) and is done when you did it, not when she finished talking\n     conversation    what she understands by herself (guide me, next, repeat, what is this, where am I, what now, I will\n                     go on alone, small talk, the Deck's commands, cards that answer a question); anything else goes to\n                     Chat's model when it runs on this phone, with the screen and the cards as its context. No model\n                     running: she says so plainly and says what she can do.\n     she speaks up   rarely, once per thing: look-alike cards to merge, something in Health that needs you, work you\n                     are benchmarking; never while you type, never twice in three minutes\n   Her words are shown on a short card beside the orb (her button above it); she also speaks them when her voice is on the phone.\n   3.0.12: she runs only when you tap her button or say \"Aurora\" (and once at start: the first meeting, a tour going on);\n   a conversation that ended closes 3 s after her last word. The first meeting can be turned off in the Voice studio.\n   You move her card by holding it anywhere (its buttons, words and field too) and moving past a few px; a tap stays a tap.\n   Where you put it is yours: kept for all five apps, never moved for you; a double tap on her header puts her back. Her own\n   place (nothing put) is left of the orb, off the deck; while her card shows she lifts the orb above it.\n   MeridianAurora: open, close, hear(text) -> handled, say(text, chips), tour(), state()",
+    "exports": [
+     "MeridianAurora"
+    ],
+    "uses": [
+     "MeridianData",
+     "MeridianDeck",
+     "MeridianKnowledge",
+     "MeridianLearn",
+     "MeridianPulse",
+     "MeridianVoice",
+     "MeridianWork"
+    ],
+    "functions": [
+     "C",
+     "J",
+     "afterPaint",
+     "ago",
+     "alone",
+     "answer",
+     "appTour",
+     "aside",
+     "benching",
+     "button",
+     "cardsFor",
+     "close",
+     "control",
+     "core",
+     "covers",
+     "data",
+     "docked",
+     "dodge",
+     "esc",
+     "explain",
+     "facts",
+     "finish",
+     "firstWords",
+     "fold",
+     "health",
+     "hear",
+     "idle",
+     "inside",
+     "intro",
+     "isManual",
+     "jobs",
+     "keep",
+     "layout",
+     "leaveDeck",
+     "load",
+     "manualFor",
+     "mark",
+     "meet",
+     "meridianDocs",
+     "meridianHits",
+     "mine",
+     "missingSetup",
+     "model",
+     "move",
+     "name",
+     "notice",
+     "openApp",
+     "openSettings",
+     "panel",
+     "partFor",
+     "pause",
+     "place",
+     "placed",
+     "put",
+     "raise",
+     "save",
+     "say",
+     "screen",
+     "setName",
+     "setup",
+     "show",
+     "showHealth",
+     "shown",
+     "speak",
+     "spot",
+     "start",
+     "step",
+     "still",
+     "style",
+     "suggest",
+     "typing",
+     "waitingCards",
+     "watchHeat",
+     "you"
+    ],
+    "settings": [
+     {
+      "name": "NAMES",
+      "value": "{ core: \"Core\", chat: \"Chat\", gaming: \"Gaming\", parallel: \"Parallel\", nullcloud: \"NullClou"
+     },
+     {
+      "name": "PKG",
+      "value": "{ core: \"com.meridian.core\", chat: \"com.meridian.chat\", gaming: \"com.meridian.shell.gaming"
+     },
+     {
+      "name": "ABOUT",
+      "value": "{"
+     },
+     {
+      "name": "KEY",
+      "value": "\"meridian-aurora\""
+     },
+     {
+      "name": "CSS",
+      "value": "\"html.mau-open *:not(#mau):not(#mau *){-webkit-backdrop-filter:none!important"
+     },
+     {
+      "name": "LOTUS",
+      "value": "\"<svg viewBox=\\\"0 0 40 40\\\"><defs><linearGradient id=\\\"maulg\\\" x1=\\\"0\\\" y1=\\\"0\\\" x2=\\\"0\\\""
+     },
+     {
+      "name": "CHIPICON",
+      "value": "{ \"What should I do?\": '<svg viewBox=\"0 0 24 24\"><path d=\"M4 5h16v11H9l-5 4z\"/></svg>', \"W"
+     },
+     {
+      "name": "POS",
+      "value": "\"meridian-aurora-pos\""
+     },
+     {
+      "name": "GOALS",
+      "value": "["
+     },
+     {
+      "name": "COMMON",
+      "value": "{ phone: 1, page: 1, data: 1, work: 1, search: 1, library: 1, client: 1, shell: 1, learn:"
+     }
+    ],
+    "buttons": [],
+    "headings": [],
+    "links": [],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [],
+    "tcp_ports": [],
+    "shared": true
+   },
+   {
+    "file": "shared/web/meridian-voice-studio.js",
+    "lines": 384,
+    "description": "Aurora's Voice studio (3.0.00): her voice, made the way the Theme Studio makes the look. Opens from Core's Settings and\n   from the Command deck in every app (MeridianVoiceStudio.open()). One engine does it all: Aurora's, inside Meridian Core\n   (Auralis: Kokoro through sherpa-onnx); nothing leaves the phone, nothing runs in Termux.\n     Voice   her voice from shares of Kokoro's voices (Aurora is Aoede 60 % with Isabella 40 %) and her speed; a test\n             sentence; Save makes it hers in every app\n     Better  A or B: two versions of her, you pick the one you like; the next pair starts from your choice and the steps\n             get smaller, so she settles where you like her. The model does not change: her sound does, by your choices\n     Words   how she says words: say the word and she finds how you say it (her closest versions, played; you pick, and move\n             the stress by ear), or write how it sounds; play, keep, remove",
+    "exports": [
+     "MeridianVoiceStudio"
+    ],
+    "uses": [
+     "MeridianData"
+    ],
+    "functions": [
+     "afterMic",
+     "body",
+     "changes",
+     "changesHtml",
+     "click",
+     "clone",
+     "close",
+     "core",
+     "coreSync",
+     "ears",
+     "earsBody",
+     "earsDo",
+     "earsRead",
+     "earsTick",
+     "get",
+     "hello",
+     "input",
+     "introOn",
+     "json",
+     "keepWord",
+     "line",
+     "load",
+     "logChange",
+     "mixer",
+     "myName",
+     "newPair",
+     "norm",
+     "open",
+     "paint",
+     "play",
+     "save",
+     "setWord",
+     "slider",
+     "stresses",
+     "style",
+     "toast",
+     "undo",
+     "voiceReady"
+    ],
+    "settings": [
+     {
+      "name": "AURORA",
+      "value": "{ blend: { af_aoede: 0.6, bf_isabella: 0.4 }, speed: 1 }"
+     },
+     {
+      "name": "FEMALE",
+      "value": "[\"af_aoede\", \"af_bella\", \"af_heart\", \"af_kore\", \"af_sarah\", \"af_nicole\", \"af_nova\", \"af_sk"
+     },
+     {
+      "name": "MORE",
+      "value": "[\"am_adam\", \"am_michael\", \"am_eric\", \"am_liam\", \"am_onyx\", \"bm_george\", \"bm_lewis\", \"bm_da"
+     },
+     {
+      "name": "NAME",
+      "value": "function (k) { var p = k.split(\"_\")"
+     },
+     {
+      "name": "PRESETS",
+      "value": "[[\"Aurora\", AURORA.blend], [\"Bella\", { af_bella: 1 }], [\"Aoede\", { af_aoede: 1 }], [\"Kore\""
+     },
+     {
+      "name": "REASON",
+      "value": "{ TOO_SHORT: \"too short\", LOW_SNR: \"too quiet for the room\", CLIPPED: \"too loud (distorted"
+     },
+     {
+      "name": "FEAT",
+      "value": "{ PITCH_ST: [\"Pitch\", \" st\"], PITCH_RANGE_ST: [\"Pitch range\", \" st\"], LEVEL_DB: [\"Loudness"
+     },
+     {
+      "name": "VOW",
+      "value": "\"ɑæaʌɛeəɪiɔoʊuɜɚᵻɐ\""
+     }
+    ],
+    "buttons": [
+     "A is better",
+     "Another B",
+     "Aurora as she was made",
+     "B is better",
+     "Close",
+     "Download",
+     "Download her voice",
+     "Hear her",
+     "Hold to talk",
+     "Keep",
+     "Keep: ' + esc(L.ipa || L.options[L.pick].ipa) + '",
+     "Revision ' + r + '",
+     "Save",
+     "Save as Aurora",
+     "Start listening",
+     "Stop",
+     "Stop listening",
+     "This one",
+     "Undo",
+     "▶ Play",
+     "▶ Play A",
+     "▶ Play B"
+    ],
+    "headings": [],
+    "links": [],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [],
+    "tcp_ports": [],
+    "shared": true
+   },
+   {
+    "file": "shared/web/meridian-voice.js",
+    "lines": 119,
+    "description": "Meridian's voice and ears in every app (3.0.00).\n   One voice, one engine: Aurora lives in Meridian Core (Auralis: Kokoro, speech recognition and the wake word through\n   sherpa-onnx, on the phone). Every app asks Core; nothing runs in Termux, nothing leaves the phone, no port is used.\n   The one setting, \"speak answers\", is kept in Core (voice/prefs), so it is the same in all five apps.\n     MeridianVoice.ready()          true when she can speak (her voice is on the phone, in Core)\n     MeridianVoice.say(text)        speak (always, when asked directly); stop()\n     MeridianVoice.listen(cb)       first call: she listens (as while holding to talk) until you pause or call again; cb(text, err)\n     MeridianVoice.resume()         3.0.15: her ears back on in an app when you had them on (Core's PendingIntent)\n     MeridianVoice.why()            3.0.15: why her ears are off, in Core's words (\"\" when nothing is missing)\n     MeridianVoice.speaks() / setSpeaks(on)   speak answers by themselves (Chat's answers, the morning brief)",
+    "exports": [
+     "MeridianVoice"
+    ],
+    "uses": [
+     "MeridianData"
+    ],
+    "functions": [
+     "core",
+     "emit",
+     "finish",
+     "heard",
+     "listen",
+     "plain",
+     "poll",
+     "prefs",
+     "ready",
+     "release",
+     "resume",
+     "say",
+     "setSpeaks",
+     "soon",
+     "speaks",
+     "startEars",
+     "state",
+     "stop",
+     "why"
+    ],
+    "settings": [],
+    "buttons": [],
+    "headings": [],
+    "links": [],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [],
+    "tcp_ports": [],
+    "shared": true
+   }
+  ],
+  "Health, care and maintenance": [
+   {
+    "file": "apps/gaming/web/gaming-helper.js",
+    "lines": 584,
+    "description": "GAMING_HELPER  gaming-helper.js: Smart gaming (3.0.00, Gaming's own file).\n\n   The idea: not the most power, the least power that still holds the game. Vendor boost clocks need extra voltage (power grows\n   with voltage squared times frequency), extra cores mostly wait and heat, and a game drawing 120 frames it cannot hold burns\n   power for nothing. The helper finds, per game and on this one chip, the cheapest setup that keeps the game's frame rate.\n\n   Pieces\n     Flight recorder   Core records every session while the game is in front (Gaming is in the background then): frame times\n                       from SurfaceFlinger, load and clock per core, GPU, temperatures, battery power, the CPU time of the game\n                       and of Chat's models, and apps that came back after being stopped (GamePosture.java, Core's watch).\n     Sessions          read here when Gaming opens again: average FPS, 1% low, energy per frame, heat rise per minute, when\n                       throttling began, who used the CPU. Every number is measured; nothing is estimated (Constitution C8).\n     Sweet Spot Finder one change at a time from the setup that works: models off the game's cores, an FPS cap at what the game\n                       holds, Android's battery game mode, a lower refresh, a lower resolution. A change stays when the 1% low\n                       holds and energy per frame or heat rise drops; otherwise it is undone. Each verdict reaches Core.\n     Silicon Fingerprint  each core group measured on this phone: throughput, watts and throughput per watt with 1..n threads.\n                       It shows where more threads stop paying, and which cores are the efficient ones for the models.\n     Throttle Forecast the temperature at which this phone began to throttle is learned from sessions; the live card says how\n                       many minutes are left at the current rise. Before the phone has throttled once, it says so.\n     Postures          Keep, Efficient, Pause, Full offload. Full offload closes everything else, stops all three models and\n                       runs Game Mode performance with no cap: its cost is heat, so the battery guard watches it.\n   Autonomy: L2. Nothing changes before the owner taps Play on the plan, and everything comes back when the game closes.",
+    "exports": [],
+    "uses": [
+     "MeridianMind"
+    ],
+    "functions": [
+     "E",
+     "Mind",
+     "addSession",
+     "analyze",
+     "anomaly",
+     "anomalyLine",
+     "autoTarget",
+     "beforeAfter",
+     "bestOf",
+     "bind",
+     "changed",
+     "coreMap",
+     "curve",
+     "dropAt",
+     "fingerprint",
+     "forecast",
+     "fpPage",
+     "fpPolicies",
+     "fpRun",
+     "game",
+     "gamePage",
+     "ghost",
+     "heatBudget",
+     "homePage",
+     "html",
+     "importNew",
+     "job",
+     "keyOf",
+     "label",
+     "learnAnomaly",
+     "learnedThrottle",
+     "listsPage",
+     "lsGet",
+     "maskOf",
+     "num",
+     "ownerLimits",
+     "paint",
+     "pct",
+     "planHtml",
+     "play",
+     "postureOf",
+     "quantile",
+     "readFile",
+     "restrict",
+     "save",
+     "sessionCard",
+     "slope",
+     "sq",
+     "stat",
+     "suggest",
+     "tunerOn",
+     "verdictLine",
+     "watts"
+    ],
+    "settings": [
+     {
+      "name": "LEVELS",
+      "value": "[30, 40, 45, 60, 90, 120, 144]"
+     },
+     {
+      "name": "KNOBS",
+      "value": "[\"models\", \"fps\", \"gameMode\", \"refresh\", \"downscale\"]"
+     },
+     {
+      "name": "KNOB_TEXT",
+      "value": "{ models: \"Chat's models off the game's cores\", fps: \"FPS cap at what the game holds\", gam"
+     },
+     {
+      "name": "DIR",
+      "value": "\"/data/local/tmp/meridian-rec\""
+     },
+     {
+      "name": "CAUSE",
+      "value": "{ thermal: \"heat (the phone was warming up or throttling)\", models: \"Chat's models were ru"
+     },
+     {
+      "name": "CHECK",
+      "value": "{ thermal: \"play the same part again with an FPS cap or after the phone cools\", models: \"p"
+     },
+     {
+      "name": "KNOB_CAUSE",
+      "value": "{ models: \"models\", fps: \"thermal\", gameMode: \"thermal\", refresh: \"thermal\", downscale: \"t"
+     },
+     {
+      "name": "MODELS",
+      "value": "[[\"keep\", \"Keep\", \"models as they are\"], [\"efficient\", \"Efficient\", \"on the efficient core"
+     }
+    ],
+    "buttons": [
+     "Ask me",
+     "Never touch",
+     "Play ' + E(label(pkg)) + '",
+     "Restrict",
+     "Try again from the start",
+     "‹ Smart gaming"
+    ],
+    "headings": [
+     "The least power that still holds the game."
+    ],
+    "links": [],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [],
+    "tcp_ports": [],
+    "shared": false
+   },
+   {
+    "file": "shared/web/core-telemetry.js",
+    "lines": 33,
+    "description": "MERIDIAN_TELEMETRY  core-telemetry.js: the phone's live readings from Meridian Core (port tlm.phone, docs/ports.json).\n   Core is the one reader for the suite: an app that shows readings asks Core (WorkService kind \"phone\", a 30 s lease renewed\n   every 10 s while the page is visible) and reads what Core publishes. No app reads the sensors itself while this works.\n     MeridianTelemetry.want(true|false, who)  ask Core to read while a page with readings is open; who (default \"page\") lets\n                                          the Deck and a page ask apart: Core keeps reading while anyone still wants it\n     MeridianTelemetry.latest()           { at, zones:[{n,t,type}], cpu, gpu, battery, memTotal, memAvail } or null\n     MeridianTelemetry.fresh()            latest() when it is under 10 s old, else null (old Core, helper off)\n     MeridianTelemetry.on(fn)             fn(data) on every new reading",
+    "exports": [
+     "MeridianTelemetry"
+    ],
+    "uses": [
+     "MeridianWork"
+    ],
+    "functions": [
+     "ask",
+     "hook",
+     "latest"
+    ],
+    "settings": [],
+    "buttons": [],
+    "headings": [],
+    "links": [],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [
+     "tlm.phone"
+    ],
+    "tcp_ports": [],
+    "shared": true
+   },
+   {
+    "file": "shared/web/meridian-pulse.js",
+    "lines": 236,
+    "description": "MERIDIAN_PULSE  meridian-pulse.js 3.0.00: the suite watching itself and the world, in every app (pinned per app).\n\n   One record, in Meridian Core (shared data, the same for every app; nothing is copied into an app):\n     pulse.know    one snapshot of the knowledge per day: cards by status, questions answered, learned cards, the owner's\n                   corrections, sources checked, cards proven by work on this phone\n     pulse.adapt   each adapter's day (uses, passed, failed), folded from Core's evr.adapter, which keeps only its newest 100:\n                   the history stays after the events are gone (pulse.adseen marks how far it was folded)\n     radar.item    the Morning Radar's items (NullCloud collects them, NcRadar); ranked here against the One Knowledge Tree\n   Read where they already are, never a second reader: the models' scores from the Mind's arms (Model Lab writes\n   chat:model:<test>|<model>), the phone from Core's telemetry (tlm.phone), the trust from MeridianCards.\n\n   MeridianPulse.knowledge()    the knowledge right now          snapshot()  today's snapshot into Core (once in 6 h)\n   MeridianPulse.history(n)     the snapshots, oldest first      growth()    what changed in 1 and 7 days\n   MeridianPulse.models()       {test: [{name, score, n}]}, best first, from the arms\n   MeridianPulse.fold() / adapters()   the adapters' days; per slot: 7-day uses and pass rate, a 14-day series\n   MeridianPulse.radar(n)       the Radar's items, ranked: closeness to the tree, newness, the phone's own stack\n   MeridianPulse.phone()        {hot, temp, ram, battery, at} from Core's telemetry, or null\n   MeridianPulse.advice()       the upgrade advisor: what to do next, each with the evidence it rests on\n   MeridianPulse.morning()      one screen's worth: growth, the Radar's top, the advice, the phone\n   Without Core everything answers empty: the apps keep working on their own. No model anywhere here.",
+    "exports": [
+     "MeridianPulse"
+    ],
+    "uses": [
+     "MeridianCards",
+     "MeridianData",
+     "MeridianKnowledge",
+     "MeridianLearn",
+     "MeridianMind",
+     "MeridianTelemetry"
+    ],
+    "functions": [
+     "adapters",
+     "advice",
+     "arms",
+     "before",
+     "brief",
+     "briefSeen",
+     "core",
+     "d",
+     "day",
+     "delta",
+     "fold",
+     "get",
+     "growth",
+     "history",
+     "knowledge",
+     "list",
+     "models",
+     "morning",
+     "phone",
+     "put",
+     "radar",
+     "radarSeen",
+     "radarState",
+     "s",
+     "snapshot",
+     "start"
+    ],
+    "settings": [
+     {
+      "name": "DAY",
+      "value": "864e5, SNAP_EVERY = 6 * 3600e3"
+     },
+     {
+      "name": "TEST",
+      "value": "{ speed: \"Speed\", tools: \"Tool calling\", code: \"Code\", json: \"Structured output\", reason:"
+     },
+     {
+      "name": "STACK",
+      "value": "/\\b(llama\\.?cpp|gguf|ggml|termux|android|qwen|gemma|llama|mistral|phi|lora|quantiz|vulkan|"
+     }
+    ],
+    "buttons": [],
+    "headings": [],
+    "links": [],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [
+     "evr.adapter",
+     "tlm.phone"
+    ],
+    "tcp_ports": [],
+    "shared": true
+   }
+  ],
+  "Links to Core and jobs": [
+   {
+    "file": "shared/web/core-link.js",
+    "lines": 92,
+    "description": "Meridian Core onboarding card. Usage: MeridianCoreCard.html(opts) returns markup (\"\" when not\n   needed or dismissed); call MeridianCoreCard.wire(root, onChange) after the markup is in the page.\n   opts: { need: \"installed\" | \"running\", lang: \"en\" | \"hr\", why: {en, hr} }",
+    "exports": [
+     "MeridianCoreCard"
+    ],
+    "uses": [],
+    "functions": [
+     "css",
+     "esc",
+     "sheet",
+     "state",
+     "tr"
+    ],
+    "settings": [
+     {
+      "name": "KEY",
+      "value": "\"m-core-card-dismissed\""
+     }
+    ],
+    "buttons": [],
+    "headings": [],
+    "links": [],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [],
+    "tcp_ports": [],
+    "shared": true
+   },
+   {
+    "file": "shared/web/meridian-jobs.js",
+    "lines": 82,
+    "description": "MERIDIAN_JOBS  meridian-jobs.js (3.0.30): the one way a family app sends a request through Meridian Core's WorkService.\n\n   Before this file, Chat, Parallel, NullCloud and Aurora each kept their own copy of \"start an http job, then poll\n   tlm.work.<app> until it ends\". They now all use this one.\n\n   window.MeridianJobs\n     available()                      true when Core is installed, has the family key and its WorkService answers\n     app()                            this app's name as Core sees it\n     http(spec, o) -> Promise         spec: { url } for a fixed address (https, or a page on this phone),\n                                            or { job, path } for a model request: Core's ModelGate picks the model server\n                                            for the job (docs/ports.json \"jobs\"); the app never names a model port;\n                                      plus body (object, string or null = GET), headers (object), stream (bool)\n                                      o: { timeoutMs (default 15 min), onProgress(record), onStart(id), onEnd(id),\n                                           prefix (job id prefix) }\n                                      resolves { ok, text, code, err, ms, route } and never rejects; route is Core's\n                                      routing record for a model job ({ job, port, tried, why }) or null\n     model(job, path, body, o)        http({ job, path, body }, o)\n     cancel(id)\n\n   A job that Core refuses (\"unknown job\", \"the online models are switched off\", \"no model for this job\") resolves with\n   ok false and Core's reason in err, so every caller can say exactly why.",
+    "exports": [
+     "MeridianJobs"
+    ],
+    "uses": [
+     "MeridianWork"
+    ],
+    "functions": [
+     "app",
+     "available",
+     "cancel",
+     "http",
+     "model",
+     "record",
+     "work"
+    ],
+    "settings": [],
+    "buttons": [],
+    "headings": [],
+    "links": [],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [],
+    "tcp_ports": [],
+    "shared": true
+   },
+   {
+    "file": "shared/web/meridian-schema-runtime.js",
+    "lines": 44,
+    "description": "Shared, fail-closed JSON Schema subset for Meridian capability boundaries.",
+    "exports": [
+     "MeridianSchemaRuntime"
+    ],
+    "uses": [],
+    "functions": [
+     "contractCheck",
+     "equal",
+     "kind",
+     "register",
+     "validate",
+     "walk"
+    ],
+    "settings": [],
+    "buttons": [],
+    "headings": [],
+    "links": [],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [],
+    "tcp_ports": [],
+    "shared": true
+   }
+  ],
+  "App shell and look": [
+   {
+    "file": "shared/web/meridian-deck.js",
+    "lines": 1801,
+    "description": "MERIDIAN_DECK  meridian-deck.js 3.0.00: one orb, the same in all five apps (pinned per app), holding what that app has.\n\n   The orb (bottom right, drag it up or down; while Aurora's card shows she lifts it above the card, lift(px)):\n     tap         the Command deck: search this screen's actions, your pinned shortcuts, the other apps; tiles for what this\n                 app offers (below); \"Waiting for you\" when something waits for the owner\n     long press  Running tasks: every job Core runs for any app (model calls, Termux, shell), live, tap to go there\n     Ctrl+K      the Command deck from a keyboard; Esc and Android Back close the top layer first\n   The orb's ring turns while work runs anywhere in the family, and its badge counts it (gold: something waits for you).\n\n   Tiles, by what the app really has (checked when the deck opens, not assumed):\n     an app with the knowledge (Core, Chat, Parallel, NullCloud: meridian-cards.js and the pack from Core's mirror)\n       Find a card       describe it in your own words, tap it to read and change it\n       Knowledge tree    the One Knowledge Tree in 3D with its own search: a branch for its cards, a card for what it says,\n                         its trust and Correct, + Q&A, I tested it, Move, Evidence, Hide; + a new card on a branch\n       Apps and pages · Running tasks · Flight recorder\n     an app without it (Gaming)\n       Apps and pages · Running tasks\n     every app: Flight recorder, what the family did, in order (Core's event log, its jobs, the results of work)\n   Every change to a card goes through MeridianCards and counts at once in every app with the knowledge. The daily merge\n   (once a day, nothing new means nothing) runs where the learned library is. Motion off keeps everything still.\n\n   MeridianDeck: open, tray, close, back, card, branch, tree, find, pages, evidence, daily, waiting, review, merged, graph, view",
+    "exports": [
+     "MeridianDeck"
+    ],
+    "uses": [
+     "MeridianAurora",
+     "MeridianAutoFeed",
+     "MeridianCards",
+     "MeridianData",
+     "MeridianLearn",
+     "MeridianMind",
+     "MeridianPulse",
+     "MeridianTelemetry",
+     "MeridianVoice",
+     "MeridianVoiceStudio",
+     "MeridianWork"
+    ],
+    "functions": [
+     "actions",
+     "adopt",
+     "adviceCard",
+     "afterPaint",
+     "ago",
+     "ago2",
+     "askChat",
+     "back",
+     "best",
+     "branchList",
+     "branchOf",
+     "branchSheet",
+     "briefDue",
+     "byApp",
+     "byIdL",
+     "caption",
+     "cardFromText",
+     "cardSheet",
+     "cards",
+     "checkNow",
+     "close",
+     "closePulse",
+     "command",
+     "coreData",
+     "correctFromText",
+     "covered",
+     "crashSeen",
+     "crashSeenNow",
+     "crashSheet",
+     "crashText",
+     "crashes",
+     "daily",
+     "data",
+     "dayOf",
+     "discover",
+     "dockOpen",
+     "draw",
+     "dsave",
+     "dstate",
+     "el",
+     "endedSheet",
+     "esc",
+     "evidence",
+     "fields",
+     "findCard",
+     "firstWhy",
+     "form",
+     "fromDeck",
+     "goAttr",
+     "goPage",
+     "goTo",
+     "graph",
+     "guardWhy",
+     "hasKnowledge",
+     "heardWatch",
+     "hookBack",
+     "hue",
+     "jobRow",
+     "jobs",
+     "k2",
+     "k3",
+     "keys",
+     "kick",
+     "knowledgeMap",
+     "label",
+     "learnSig",
+     "leaseWatch",
+     "lift",
+     "makeDock",
+     "makeOrb",
+     "makeSky",
+     "match",
+     "mergedSheet",
+     "micLive",
+     "mixes",
+     "motion",
+     "num",
+     "onRadar",
+     "open",
+     "openApp",
+     "ownerName",
+     "pagesSheet",
+     "paint",
+     "paintFound",
+     "paintTab",
+     "pairs",
+     "phoneChips",
+     "phoneNow",
+     "phonePaint",
+     "phoneWatch",
+     "press",
+     "proj",
+     "pulse",
+     "pulseView",
+     "radarRow",
+     "reasonAsk",
+     "recorder",
+     "reply",
+     "request",
+     "resized",
+     "review",
+     "ring",
+     "row",
+     "running",
+     "save",
+     "score",
+     "select",
+     "selectionWatch",
+     "set",
+     "setField",
+     "sheet",
+     "show",
+     "shown",
+     "shut",
+     "signed",
+     "size",
+     "smallTalk",
+     "space",
+     "spark",
+     "spokenNum",
+     "sprite",
+     "srcLine",
+     "st",
+     "start",
+     "step",
+     "still",
+     "style",
+     "systemEnded",
+     "takeGo",
+     "tick",
+     "toast",
+     "topList",
+     "tray",
+     "up",
+     "vibe",
+     "view",
+     "voiceOk",
+     "waiting",
+     "when",
+     "whyFailed",
+     "withCore",
+     "word",
+     "words"
+    ],
+    "settings": [
+     {
+      "name": "APPS",
+      "value": "["
+     },
+     {
+      "name": "RISKY",
+      "value": "/\\b(delete|remove|wipe|erase|reset|uninstall|revoke|flash|format|clear all|forget|send|run"
+     },
+     {
+      "name": "CSS",
+      "value": "''"
+     },
+     {
+      "name": "MIC",
+      "value": "'<svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-"
+     },
+     {
+      "name": "GONE",
+      "value": "/^(family map|knowledge graph|knowledge tree|flight recorder|running tasks|port map.*)$/i"
+     },
+     {
+      "name": "TILES",
+      "value": "[[\"Pulse\", \"◉\", function () { pulseView()"
+     },
+     {
+      "name": "SPR",
+      "value": "{}, sky = null, skyW = 0, skyH = 0, q = 1, ft = 16, tLast = 0, pickAt = 0"
+     },
+     {
+      "name": "TOPNAME",
+      "value": "{ 1: \"Foundations of Knowledge\", 2: \"Natural and Formal Sciences\", 3: \"Life and Health Sci"
+     },
+     {
+      "name": "WORD",
+      "value": "{ proven: \"Tested, works\", verified: \"Checked against a source\", inbox: \"Not reviewed yet\""
+     },
+     {
+      "name": "NUMW",
+      "value": "{ zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9"
+     },
+     {
+      "name": "KIND",
+      "value": "{ job: \"work\", event: \"event\", episode: \"result\", crash: \"stopped\" }, filt = \"all\""
+     },
+     {
+      "name": "DAILY",
+      "value": "\"meridian-daily\", DAY = 24 * 3600 * 1000, AUTO = 0.92, LOOK = 0.75, waitCache = null, wait"
+     },
+     {
+      "name": "PTABS",
+      "value": "[[\"morning\", \"Morning\"], [\"knowledge\", \"Knowledge\"], [\"models\", \"Models\"], [\"adapters\", \"A"
+     },
+     {
+      "name": "PAGES",
+      "value": "{"
+     }
+    ],
+    "buttons": [
+     "Check the source now",
+     "Close",
+     "Every detail in Chat · Adapters ›",
+     "Keep both",
+     "Merge",
+     "Open Chat · Model Lab ›",
+     "Open Core",
+     "Save",
+     "What happened",
+     "Why did it fail?",
+     "↺ Undo",
+     "⇄ Move",
+     "▶ Read it to me",
+     "◎ Evidence",
+     "✎ Correct",
+     "✎ Correct a card",
+     "✓ I tested it",
+     "✦ Make a card",
+     "＋ New card on this branch",
+     "＋ Q&amp;A"
+    ],
+    "headings": [
+     "Radar this morning",
+     "Status",
+     "This week",
+     "What to do next",
+     "Where questions are missing"
+    ],
+    "links": [],
+    "packages": [
+     "com.meridian.chat",
+     "com.meridian.core",
+     "com.meridian.nullcloud",
+     "com.meridian.parallel",
+     "com.meridian.shell.gaming"
+    ],
+    "home_paths": [],
+    "typed_ports": [
+     "evr.log",
+     "tlm.mem",
+     "tlm.phone"
+    ],
+    "tcp_ports": [],
+    "shared": true
+   },
+   {
+    "file": "shared/web/meridian-icons.js",
+    "lines": 3,
+    "description": "Built by tools/themepresets.py from each project's own files (see each preset's credit). Do not edit.",
+    "exports": [
+     "MERIDIAN_ICONS"
+    ],
+    "uses": [],
+    "functions": [],
+    "settings": [],
+    "buttons": [],
+    "headings": [],
+    "links": [
+     "https://github.com/lucide-icons/lucide",
+     "https://github.com/phosphor-icons/core",
+     "https://github.com/tabler/tabler-icons"
+    ],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [],
+    "tcp_ports": [],
+    "shared": true
+   },
+   {
+    "file": "shared/web/meridian-theme.js",
+    "lines": 451,
+    "description": "MERIDIAN_THEME  meridian-theme.js: the suite's theme, live in all five apps (3.0.00, pinned per app).\n\n   One theme, made in Core's Theme Studio and published on Core's prm.theme port. Every app applies it at once and again on\n   every change; the last one is kept here too (localStorage), so an app opens already in it, also when Core is away.\n   No theme = the Meridian default: each app's own living scene with the gyroscope, untouched. That is Meridian's own look and\n   it stays the default; everything else is a choice.\n\n   A theme, part by part (any part may be left out: it then stays as Meridian draws it):\n     colors   bg, surface, text, muted, accent, accent2, ok, warn, bad          (hex)\n     shape    radius 0..32 px, buttons \"pill\" | \"rounded\" | \"sharp\" | \"cut\", cards \"glass\" | \"solid\" | \"outline\", border 0..3 px,\n              rim true|false (the light that travels round windows)\n     type     family \"system\" | \"condensed\" | \"serif\" | \"mono\", weight 400..800 (headings)\n     space    \"compact\" | \"regular\" | \"roomy\"\n     glass    blur 0..40 px, alpha 0..1\n     icons    pack \"meridian\" | \"lucide\" | \"tabler\" | \"phosphor\" (navigation icons), stroke 1..3, duo true|false\n     bg       kind \"meridian\" | \"aurora\" | \"nebula\" | \"mesh\" | \"waves\" | \"grid\" | \"stars\" | \"gradient\" | \"solid\",\n              c1 c2 c3 (hex, default bg/accent/accent2), intensity 0..1, speed 0..2, gyro 0..1, grain true|false\n     fx       glass 0..1 (a lens at the card's edges that bends whatever lies behind, Meridian's own scene too),\n              tilt 0..1 (cards lean with the gyroscope and toward the finger), depth 0..1 (cards and the tab bar float above\n              the page and move against it), shadow 0..1 (shadows fall away from one light, so they move as the phone tilts)\n     seed     the one colour a theme was made from (MeridianTheme.fromSeed): kept so the Studio can show it again\n     apps     { chat|gaming|parallel|nullcloud|core: a partial theme for that app only }\n   Every background is driven by the same motion engine as the Meridian scenes (MfxMotion: tilt and twist), runs only while\n   the app is on screen, at 30 frames a second (60 on Motion level High), and is one still frame with Motion off.\n\n   MeridianTheme.current()  the theme in force (null = Meridian)\n   MeridianTheme.apply(t)   show t in this app now (Core's Studio previews with it)\n   MeridianTheme.publish(t) Core's page only: the theme for the whole suite (null = back to Meridian)\n   MeridianTheme.contrast(a, b), MeridianTheme.readable(t)  WCAG contrast; the fixes a theme needs to stay readable",
+    "exports": [
+     "MeridianTheme"
+    ],
+    "uses": [
+     "MeridianData"
+    ],
+    "functions": [
+     "apply",
+     "background",
+     "bgFrame",
+     "bgInit",
+     "bgLoop",
+     "bgSchedule",
+     "bgSize",
+     "cached",
+     "clean",
+     "contrast",
+     "css",
+     "effects",
+     "frame",
+     "fromCore",
+     "fromSeed",
+     "fxCss",
+     "fxPrefs",
+     "fxPress",
+     "fxTick",
+     "gam",
+     "gyroOn",
+     "hex",
+     "hexA",
+     "icons",
+     "ink",
+     "lensMap",
+     "lensSvg",
+     "lightMode",
+     "lin",
+     "lum",
+     "merged",
+     "mix",
+     "motionOn",
+     "num",
+     "oklch",
+     "one",
+     "prefs",
+     "preview",
+     "readable",
+     "rgb",
+     "start",
+     "style",
+     "sync",
+     "toOklch",
+     "v3",
+     "watchIcons"
+    ],
+    "settings": [
+     {
+      "name": "NAME",
+      "value": "W.MERIDIAN_APP || (/www_gaming/.test(path) ? \"gaming\" : /www_parallel/.test(path) ? \"paral"
+     },
+     {
+      "name": "ENUM",
+      "value": "{ buttons: [\"pill\", \"rounded\", \"sharp\", \"cut\"], cards: [\"glass\", \"solid\", \"outline\"], fami"
+     },
+     {
+      "name": "CARDS",
+      "value": "\".win,.plate,.hero,.card,.g4card,.ghcard,.ico,.tile,.nmtile,.pmst,.nmst,.accordion,details"
+     },
+     {
+      "name": "BTNS",
+      "value": "\"button:not(nav button):not(.ghcore),.btn,.ghost,.chip,.pill,.ghbtn,.ghgo,.ghpill,.x-btn,."
+     },
+     {
+      "name": "FONTS",
+      "value": "{ system: 'system-ui,-apple-system,\"Roboto\",\"Segoe UI\",sans-serif', condensed: '\"sans-seri"
+     },
+     {
+      "name": "LIFT",
+      "value": "\".plate,.hero,.card,.g4card,.ghcard,.ico,.tile,.nmtile,.pmst,.nmst,.studio-card,.sugitem,."
+     },
+     {
+      "name": "LENS_URL",
+      "value": "\"\""
+     },
+     {
+      "name": "VIEW_ICON",
+      "value": "{ home: \"home\", hardware: \"hardware\", system: \"system\", battery: \"battery\", security: \"sec"
+     },
+     {
+      "name": "KINDS",
+      "value": "{ aurora: 0, nebula: 1, mesh: 2, waves: 3, grid: 4, stars: 5, gradient: 6 }"
+     }
+    ],
+    "buttons": [],
+    "headings": [],
+    "links": [
+     "http://www.w3.org/2000/svg"
+    ],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [
+     "prm.theme"
+    ],
+    "tcp_ports": [],
+    "shared": true
+   },
+   {
+    "file": "shared/web/mfx-sound.js",
+    "lines": 192,
+    "description": "Meridian sound (2.5.1): one sound engine for all five apps, made live with Web Audio (no sound files).\n   The same copy is in Chat, Gaming, Parallel, NullCloud (www, www_gaming, www_parallel, www_nullcloud: mfx-sound.js) and Core's menu (hub/mfx-sound.js);\n   tests/soundtest.js keeps them equal to kit/fx/mfx-sound.js.\n   Each app has its own world chord: Core warm and low (G), Chat airy (A), Gaming deep (E), Parallel rhythmic (B),\n   NullCloud high and glassy (C).\n   Three layers:\n     Ambient  a very quiet bed that lives with the living background (Sound Full only; none when Motion is Off or Level is\n              Low; it fades out while the app is hidden). Chat's brightens while the model answers; Gaming's hum follows\n              the CPU load, so it drops when the clocks are held low.\n     Taps     an optional short soft click on a tap (a separate switch, off by default).\n     Events   Chat: a rising tone when the model starts, a resolve when it ends.\n              Gaming: a shockwave on a tap on the scene. Parallel: an Approve tick, a chime when Doctor says Fixed, a low\n              tone when a fix or a command fails. NullCloud: a glassy rise when the result is ready.\n   Settings (the family store m-prefs, so one change sets all five apps): sound = off | events | full (default events;\n   events = the app's moments only, full = events and the ambient bed), taps = off | on (default off),\n   vol = low | mid | high (default mid). Android plays it at the media volume. Nothing starts before the first tap\n   (Android's rule), nothing plays while the app is hidden, no sound but the ambient bed lasts longer than about a second.",
+    "exports": [],
+    "uses": [],
+    "functions": [
+     "ambientBuild",
+     "ambientWanted",
+     "arm",
+     "bell",
+     "bus",
+     "busyNow",
+     "env",
+     "graph",
+     "levelLow",
+     "load",
+     "mode",
+     "motionOff",
+     "noise",
+     "play",
+     "prefs",
+     "seg",
+     "setPref",
+     "taps",
+     "tick",
+     "tone",
+     "vol"
+    ],
+    "settings": [
+     {
+      "name": "NAME",
+      "value": "window.MERIDIAN_APP || (/www_gaming/.test(path) ? 'gaming' : /www_parallel/.test(path) ? '"
+     },
+     {
+      "name": "ROOT",
+      "value": "{ core: 98, chat: 110, gaming: 82.41, parallel: 123.47, nullcloud: 130.81 }[NAME]"
+     },
+     {
+      "name": "VOL",
+      "value": "{ low: .35, mid: .65, high: 1 }"
+     }
+    ],
+    "buttons": [],
+    "headings": [],
+    "links": [],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [],
+    "tcp_ports": [],
+    "shared": true
+   }
+  ],
+  "The app's page (index.html)": [
+   {
+    "file": "apps/gaming/web/index.html",
+    "lines": 4666,
+    "description": "",
+    "exports": [
+     "MERIDIAN_APP"
+    ],
+    "uses": [
+     "MeridianCoreCard",
+     "MeridianData",
+     "MeridianTelemetry",
+     "MeridianWork"
+    ],
+    "functions": [
+     "$",
+     "E",
+     "aboutOwnPage",
+     "aboutPage",
+     "accBadge",
+     "accLabel",
+     "accOk",
+     "accWhy",
+     "accent",
+     "advCard",
+     "advGo",
+     "anyJob",
+     "appNameOf",
+     "appVersion",
+     "applyDensity",
+     "applyPref",
+     "applySkin",
+     "applyZoom",
+     "apps",
+     "arm",
+     "armKeyboard",
+     "askRun",
+     "backPill",
+     "bar",
+     "batBarClip",
+     "batBarFill",
+     "batCharging",
+     "batGraphic",
+     "batLabel",
+     "batLevel",
+     "batRing",
+     "batTone",
+     "batteryPage",
+     "benchCanonical",
+     "benchCard",
+     "benchDrawSpark",
+     "benchHeatStop",
+     "benchHistoryPage",
+     "benchLoad",
+     "benchLog",
+     "benchPage",
+     "benchProbeSnap",
+     "benchSaveAll",
+     "benchVerifyPage",
+     "bind",
+     "bindBench",
+     "bindKiller",
+     "bindProfileEdit",
+     "bindProfiles",
+     "bindTune",
+     "captureNav",
+     "card",
+     "carrierLabel",
+     "catLive",
+     "catOf",
+     "cleanOut",
+     "clipOut",
+     "clk",
+     "close",
+     "closeSetMenu",
+     "cmdField",
+     "cmdRows",
+     "copyMarkdownReport",
+     "coreAsync",
+     "coreDiag",
+     "coreGrid",
+     "coreJob",
+     "coreUp",
+     "coreWord",
+     "dialog",
+     "diskPctN",
+     "dist",
+     "docsPage",
+     "el",
+     "end",
+     "esc",
+     "execJob",
+     "extraControls",
+     "familyInstalled",
+     "familySharedSnapshot",
+     "fillEmptyCards",
+     "frame",
+     "gaugeHtml",
+     "gb",
+     "gi",
+     "goNav",
+     "gpApps",
+     "gpAutoAdd",
+     "gpAutoOn",
+     "gpCore",
+     "gpDismissed",
+     "gpLoad",
+     "gpNewProfile",
+     "gpPublish",
+     "gpRunKill",
+     "gpSave",
+     "gpStatus",
+     "gpWatchSet",
+     "gpuLiveCmd",
+     "gpuNode",
+     "gpuStepCmd",
+     "graph",
+     "groups",
+     "guide",
+     "hardwareFacts",
+     "hardwareMarkdown",
+     "hardwarePage",
+     "hardwareReport",
+     "hardwareReportHtml",
+     "haveCore",
+     "heatLabel",
+     "heatLevel",
+     "heatLimit",
+     "heatStopCard",
+     "heatTone",
+     "helpText",
+     "hgCmd",
+     "hgCollect",
+     "hgFormHtml",
+     "homePage",
+     "hw",
+     "hydrateSharedPrefs",
+     "inkFor",
+     "isText",
+     "isoOpt",
+     "isoScript",
+     "isoSel",
+     "jump",
+     "kbSync",
+     "kbps",
+     "keepFocus",
+     "keyboardInset",
+     "keyboardOpen",
+     "killerLoad",
+     "killerPage",
+     "kv",
+     "languagePage",
+     "lift",
+     "linkCount",
+     "linkFmt",
+     "linkFolderRow",
+     "linkRow",
+     "linksPage",
+     "live",
+     "livePolicies",
+     "loadOpts",
+     "loadTestCmd",
+     "loadTestPretty",
+     "localRead",
+     "lsGet",
+     "lsSet",
+     "mark",
+     "mbps",
+     "memMb",
+     "meridianMark",
+     "mhz",
+     "mid",
+     "navBack",
+     "needOf",
+     "netDial",
+     "netView",
+     "noAccessWhy",
+     "nowLabel",
+     "num",
+     "onKeys",
+     "openSheet",
+     "orientKey",
+     "paint",
+     "paintBatGraphic",
+     "paintBattery",
+     "paintChrome",
+     "paintGear",
+     "paintGraph",
+     "paintHardware",
+     "paintMarks",
+     "paintMeters",
+     "paintSignal",
+     "paintTlm",
+     "paintTune",
+     "parallelPage",
+     "parse",
+     "parseNow",
+     "pct",
+     "pctOf",
+     "phantomCmd",
+     "phone",
+     "policyId",
+     "pressable",
+     "prettyFreqs",
+     "prettyGpu",
+     "prettyLoad",
+     "prettyMon",
+     "privJob",
+     "privacyPage",
+     "profCmd",
+     "profOpts",
+     "profPretty",
+     "profileEditPage",
+     "profilesPage",
+     "push",
+     "pushCpu",
+     "pushGpu",
+     "putScroll",
+     "pwBenchSet",
+     "pwPower",
+     "pwPowerCells",
+     "pwThrHtml",
+     "readPrefs",
+     "refreshDownloads",
+     "refreshTune",
+     "render",
+     "resolvedMotion",
+     "resolvedTheme",
+     "restoreNav",
+     "revealField",
+     "rgbaHex",
+     "rishSet",
+     "row",
+     "sameNav",
+     "sameText",
+     "saveHeatStop",
+     "savePref",
+     "savedDownloads",
+     "scan",
+     "securityPage",
+     "seg",
+     "setCard",
+     "setGauge",
+     "setSpeedNote",
+     "settingSwitch",
+     "settingsPage",
+     "shareReport",
+     "sheet",
+     "shortGpu",
+     "shortKernel",
+     "shorten",
+     "showCheat",
+     "shq",
+     "sick",
+     "signalMark",
+     "sparkFill",
+     "sparkPath",
+     "sq",
+     "startLiveTune",
+     "startRefresh",
+     "step",
+     "supportPage",
+     "sysLabel",
+     "systemPage",
+     "t",
+     "tap",
+     "textField",
+     "tick",
+     "tickClock",
+     "tickSignal",
+     "tlmLine",
+     "toast",
+     "toolsPage",
+     "tuneAccessText",
+     "tuneApply",
+     "tuneControls",
+     "tuneCtlById",
+     "tuneCtlHtml",
+     "tuneDevName",
+     "tuneExtraName",
+     "tuneIsOpen",
+     "tuneKey",
+     "tuneParse",
+     "tunePrelude",
+     "tuneProbeCmd",
+     "tuneRead",
+     "tuneRememberOpen",
+     "tuneResetAll",
+     "tuneResetOne",
+     "tuneRestore",
+     "tuneWrite",
+     "tuningPage",
+     "typingInField",
+     "uniqueParts",
+     "up",
+     "virtPool",
+     "watchScript",
+     "webglGpuName",
+     "windowTitle",
+     "zoomGet",
+     "zoomRead",
+     "zoomSet"
+    ],
+    "settings": [
+     {
+      "name": "APP",
+      "value": "window.__FAM_APP || \"app\""
+     },
+     {
+      "name": "ZMIN",
+      "value": "0.65, ZMAX = 2.0, ZSTART = 0.8, KEY = \"m-fs-zoom-\" + APP"
+     },
+     {
+      "name": "SHORT",
+      "value": "{ \"API Platforms\": \"APIs\", \"Dashboard\": \"Dash\", \"Preferences\": \"Prefs\" }"
+     },
+     {
+      "name": "TELE_SH",
+      "value": "["
+     },
+     {
+      "name": "FG_SH",
+      "value": "'\\necho \"FG $(dumpsys activity activities 2>/dev/null | grep -m1 -E \"topResumedActivity|mR"
+     },
+     {
+      "name": "GMS",
+      "value": "['com.google.android.gms', 'com.google.android.gsf', 'com.android.vending', 'com.google.an"
+     },
+     {
+      "name": "ALWAYS",
+      "value": "['com.meridian.core', 'com.termux', 'com.termux.api', 'com.termux.x11', 'com.termux.boot',"
+     },
+     {
+      "name": "EXTRAS",
+      "value": "[['com.samsung.android.bixby.agent', 'Bixby'], ['com.samsung.android.app.spage', 'Samsung"
+     },
+     {
+      "name": "ISO",
+      "value": "G4.iso = { q: '', res: null, busy: false, watch: lsGet('g4-iso-watch', null) }"
+     },
+     {
+      "name": "CATS",
+      "value": "[['cpu', 'CPU', 'M4 4h16v16H4zM9 9h6v6H9z'], ['cores', 'Cores and clusters', 'M3 6h4v4H3zM"
+     },
+     {
+      "name": "ADV",
+      "value": "G4.adv = { cat: '', open: false }"
+     }
+    ],
+    "buttons": [
+     "About",
+     "Add any app",
+     "Add profile",
+     "App preferences",
+     "Back",
+     "Battery",
+     "Close",
+     "Connect",
+     "Contact Support",
+     "Dashboard",
+     "Developer options",
+     "Device settings",
+     "Documentation",
+     "Get support",
+     "Hardware",
+     "Help",
+     "Import from Meridian Family",
+     "Open link",
+     "Privacy",
+     "Security",
+     "Stop keeping isolated",
+     "Support",
+     "System",
+     "Tools",
+     "‹ ' + E('Categories') + '"
+    ],
+    "headings": [
+     "Gaming and monitoring",
+     "Help",
+     "Privacy",
+     "Shortcuts",
+     "Terms",
+     "Your data is your own"
+    ],
+    "links": [
+     "https://browser.geekbench.com",
+     "https://chipsandcheese.com",
+     "https://cs.android.com",
+     "https://developer.android.com",
+     "https://developer.arm.com",
+     "https://docs.vulkan.org",
+     "https://en.wikipedia.org/wiki/OpenCL",
+     "https://en.wikipedia.org/wiki/OpenGL",
+     "https://en.wikipedia.org/wiki/Vulkan",
+     "https://grapheneos.org",
+     "https://hwbot.org",
+     "https://itch.io",
+     "https://lineageos.org",
+     "https://mesa3d.org",
+     "https://shizuku.rikka.app",
+     "https://source.android.com",
+     "https://store.epicgames.com",
+     "https://store.steampowered.com",
+     "https://vulkan.gpuinfo.org",
+     "https://www.gog.com",
+     "https://www.gsmarena.com",
+     "https://www.khronos.org",
+     "https://www.khronos.org/opencl/",
+     "https://www.khronos.org/opengl/",
+     "https://www.khronos.org/opengles/",
+     "https://www.notebookcheck.net",
+     "https://www.overclock.net",
+     "https://www.pcgamingwiki.com",
+     "https://www.protondb.com",
+     "https://www.techpowerup.com",
+     "https://www.tomshardware.com",
+     "https://www.vulkan.org",
+     "https://www.xda-developers.com"
+    ],
+    "packages": [],
+    "home_paths": [
+     "$HOME/.meridian/heatguard",
+     "$HOME/.meridian/tuning-orig",
+     "$HOME/rish",
+     "~/.meridian/heat-stop-c"
+    ],
+    "typed_ports": [
+     "prm.games",
+     "tlm.phone",
+     "tlm.watch"
+    ],
+    "tcp_ports": [],
+    "shared": false
+   }
+  ]
+ }
+}

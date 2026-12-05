@@ -1,6 +1,6 @@
 # ADR-0015: Embedding on 8089, reranker on 8090, spare endpoints off by default
 
-- Status: ACCEPTED (the owner, 2026-12-05)
+- Status: ACCEPTED, the endpoint lines SUPERSEDED by ADR-0017 (the owner, 2026-12-05)
 - Date: 2026-12-05
 - Supersedes: the 8084 line of ADR-0014
 

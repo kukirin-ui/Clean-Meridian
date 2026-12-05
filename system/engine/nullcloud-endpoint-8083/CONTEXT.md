@@ -11,7 +11,7 @@ NullCloud's own model server, last in NullCloud's order; normally empty.
 
 - clean-meridian: docs/ports.json
 
-Plan (ADR-0014): open endpoint, the Termux package build, any model; a MoE split over 8080 and 8083 is wanted later. docs/ports.json still names NullCloud as its owner. Declared, not running at the owner's scan on the S26, 2026-12-05 17:05 (system/os/inventory-to-manifests/src/scan.py, P4).
+Plan (ADR-0014): open endpoint, the Termux package build, any model; a MoE split over 8080 and 8083 is wanted later. docs/ports.json still names NullCloud as its owner. Declared, not running at the owner's scan on the S26, 2026-12-05 17:05 (system/os/inventory-to-manifests/src/scan.py, P4). 8083: the basic Termux build, an empty seat (ADR-0017); docs/ports.json still names NullCloud.
 
 ## Inputs
 

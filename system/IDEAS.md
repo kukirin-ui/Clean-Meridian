@@ -43,7 +43,6 @@ structure to be agreed. Grouped by area of the skeleton.
   the Fixer tries once more with the debugger and its other tools.
 - The pipeline is one equation (which port does what, in which order); anyone can write it from inside the app, with
   some options hidden.
-- With a very large MoE on seat 1, seat 2 can be a 2B model.
 - Reranker: Qwen3-Reranker-0.6B (smallest of 0.6B/4B/8B), started with --reranking --pooling rank on llama-server.
   Some GGUF conversions give every document a score near 0: test one known relevant and one irrelevant pair first.
 - Budget check before 4 models stay in RAM at once: MoE + seat 2 are the heavy pair; embedding and reranker are
@@ -75,3 +74,13 @@ structure to be agreed. Grouped by area of the skeleton.
 - Every app is its own world with its own rules (not only Parallel); it reaches the rest only through contracts.
 - Apps become manifests over one WebView shell; 10 apps are 10 manifests.
 - Leave smali app by app: NullCloud first, Chat last.
+
+## Owner's plan, 2026-12-05 evening
+
+- Every app keeps its maintenance helper.
+- The Fixer and the Debugger hold at least eight top-ranked systems; with many sandboxes and models the work spreads
+  out in time.
+- Knowledge is one, in the middle. At night "dream" learning runs if it is switched on; otherwise a system script
+  is run by hand and deals only with what is needed then.
+- Nothing of the old system is deleted until everything is pulled out of the Fixer, the Debugger, all links and
+  tools, Android Lab, every page and advanced system, Plan and Build (system/atlas/features/, the trace).

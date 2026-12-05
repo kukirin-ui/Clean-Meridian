@@ -27,7 +27,7 @@
  ],
  "relationships": {},
  "summary": "The embedding model and its index server, used by Core's search.",
- "notes": "Plan (ADR-0015): the embedding model moves to 8089, then 8085 becomes a spare endpoint for any model, off by default. Named today without a single file yet: index on 8086.",
+ "notes": "Plan (ADR-0017): the embedding model moves to 8090, then 8085 becomes a spare endpoint for any model, off by default. Named today without a single file yet: index on 8086.",
  "endpoint": {
   "tcp_port": 8085,
   "world": "search"

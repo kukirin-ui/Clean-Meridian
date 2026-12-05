@@ -1,7 +1,7 @@
 {
  "schema": 2,
- "id": "embedding-service-8089",
- "name": "Embedding service 8089",
+ "id": "embedding-service-8090",
+ "name": "Embedding service 8090",
  "area": "engine",
  "owner": "engine",
  "product_app": null,
@@ -12,7 +12,7 @@
  "status": "planned",
  "evidence": {
   "level": "PROPOSED",
-  "basis": "The owner's plan (ADR-0013, ADR-0015): one embedding workflow on 8089 that replaces 8085 and 8086; Qwen3-Embedding-0.6B by default.",
+  "basis": "The owner's plan (ADR-0013, ADR-0017): the only embedding system, on 8090, with only the embedding settings; a model of about 0.8B.",
   "method": "owner-report",
   "checked_at": "2026-12-05"
  },
@@ -24,12 +24,12 @@
    "knowledge-store"
   ],
   "communicates_with": [
-   "reranker-8090"
+   "reranker-8089"
   ]
  },
  "summary": "One service for all semantic work: text to vector, similar cards, grouping and a category guess; the fixer asks it, never the other way round.",
  "endpoint": {
-  "tcp_port": 8089,
+  "tcp_port": 8090,
   "world": "embedding"
  }
 }

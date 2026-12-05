@@ -26,5 +26,5 @@
  ],
  "relationships": {},
  "summary": "Which cores and how much RAM each world may use, read from the device profile.",
- "notes": "Named today without a single file yet: CPU policy."
+ "notes": "Named today without a single file yet: CPU policy. The owner wants it in Core (2026-12-05): one table of cores, RAM and time slots for every endpoint and sandbox (ADR-0017, ADR-0018)."
 }

@@ -191,5 +191,16 @@ finally:
 r = subprocess.run([sys.executable, os.path.join(ROOT, "system/core/knowledge-store/src/knowledge_inventory.py")], capture_output=True, text=True, timeout=120)
 ok(r.returncode == 0 and all(("%d. " % i) in r.stdout for i in range(1, 7)), "the knowledge inventory reads the pack and prints its 6 sections", (r.stdout + r.stderr)[-300:])
 
+
+# the features snapshot (repository only): written; every app has its records, Parallel's systems are all there
+FO = tempfile.mkdtemp(prefix="features-")
+r = subprocess.run([sys.executable, os.path.join(ROOT, "system/os/inventory-to-manifests/src/features.py")], capture_output=True, text=True, timeout=300,
+                   env=dict(os.environ, MERIDIAN_FEATURES_OUT=FO))
+fj = json.load(open(os.path.join(FO, "parallel.json"))) if os.path.isfile(os.path.join(FO, "parallel.json")) else {"systems": {}, "views": []}
+shutil.rmtree(FO, ignore_errors=True)
+ok(r.returncode == 0 and all(k in fj["systems"] for k in ("Fixer (Diagnose)", "Debugger", "Labs", "Android Lab", "Plan (Project)", "Code on request and Build"))
+   and [v["view"] for v in fj["views"]][:3] == ["home", "diagnose", "plan"],
+   "features: written, Parallel's Fixer, Debugger, Labs, Android Lab, Plan and Build recorded", r.stdout + r.stderr)
+
 print("all ok" if not fails else "%d FAILED" % fails)
 sys.exit(1 if fails else 0)

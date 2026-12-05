@@ -1,7 +1,7 @@
 {
  "schema": 2,
- "id": "reranker-8090",
- "name": "Reranker 8090",
+ "id": "reranker-8089",
+ "name": "Reranker 8089",
  "area": "engine",
  "owner": "engine",
  "product_app": null,
@@ -12,7 +12,7 @@
  "status": "planned",
  "evidence": {
   "level": "PROPOSED",
-  "basis": "The owner's plan (ADR-0015): a reranker on its own endpoint 8090; Qwen3-Reranker-0.6B by default.",
+  "basis": "The owner's plan (ADR-0017): a reranker on 8089 with only the settings that apply to rerankers; Qwen3-Reranker-0.6B by default.",
   "method": "owner-report",
   "checked_at": "2026-12-05"
  },
@@ -21,12 +21,12 @@
  "source_paths": [],
  "relationships": {
   "depends_on": [
-   "embedding-service-8089"
+   "embedding-service-8090"
   ]
  },
- "summary": "Reads a question and each candidate together and orders the candidates; the embedding service sends it its shortlist.",
+ "summary": "Reads a question and each candidate together and orders the candidates; the embedding service on 8090 sends it its shortlist.",
  "endpoint": {
-  "tcp_port": 8090,
+  "tcp_port": 8089,
   "world": "reranker"
  }
 }

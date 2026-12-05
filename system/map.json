@@ -885,14 +885,14 @@
    "path": "system/engine/cpu-world-8082"
   },
   {
-   "id": "embedding-service-8089",
-   "name": "Embedding service 8089",
+   "id": "embedding-service-8090",
+   "name": "Embedding service 8090",
    "area": "engine",
    "owner": "engine",
    "kind": "endpoint",
    "status": "planned",
    "evidence": "PROPOSED",
-   "path": "system/engine/embedding-service-8089"
+   "path": "system/engine/embedding-service-8090"
   },
   {
    "id": "gguf-reader",
@@ -965,14 +965,14 @@
    "path": "system/engine/nullcloud-endpoint-8083"
   },
   {
-   "id": "reranker-8090",
-   "name": "Reranker 8090",
+   "id": "reranker-8089",
+   "name": "Reranker 8089",
    "area": "engine",
    "owner": "engine",
    "kind": "endpoint",
    "status": "planned",
    "evidence": "PROPOSED",
-   "path": "system/engine/reranker-8090"
+   "path": "system/engine/reranker-8089"
   },
   {
    "id": "residency-manager",

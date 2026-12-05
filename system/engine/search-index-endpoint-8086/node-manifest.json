@@ -36,5 +36,5 @@
   "tcp_port": 8086,
   "world": "search"
  },
- "notes": "Plan (ADR-0015): moves into the embedding workflow on 8089. Answers, index not ready, at the owner's scan on the S26, 2026-12-05 17:05 (system/os/inventory-to-manifests/src/scan.py, P4)."
+ "notes": "Plan (ADR-0017): moves into the embedding workflow on 8090. Answers, index not ready, at the owner's scan on the S26, 2026-12-05 17:05 (system/os/inventory-to-manifests/src/scan.py, P4)."
 }

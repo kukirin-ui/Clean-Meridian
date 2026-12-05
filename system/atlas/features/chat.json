@@ -1,0 +1,4240 @@
+{
+ "views": [],
+ "goes_to": [],
+ "native": {
+  "classes": [
+   {
+    "file": "apps/chat/added-java/BrainLink.java",
+    "lines": 47,
+    "description": "BrainLink: window.MeridianBrain: Chat shares its model with the family and opens family apps with work.",
+    "methods": [
+     "BrainLink",
+     "installed",
+     "openNullCloud",
+     "put"
+    ],
+    "typed_ports": [],
+    "home_paths": [],
+    "links": []
+   },
+   {
+    "file": "apps/chat/added-java/BrainProvider.java",
+    "lines": 30,
+    "description": "BrainProvider: content://com.meridian.chat.brain/state (signature permission FAMILY_RUN).\nTells the other Meridian apps which one local model Chat runs for the whole family,\nso they use it instead of loading a second model.",
+    "methods": [
+     "query"
+    ],
+    "typed_ports": [],
+    "home_paths": [],
+    "links": []
+   },
+   {
+    "file": "apps/chat/added-java/CoreElevate.java",
+    "lines": 92,
+    "description": "CoreElevate: window.MeridianElevate: Meridian Core's shell helper, reached through Core's ElevationService\n(signature permission com.meridian.permission.ELEVATION). Without Core everything returns\n\"unavailable\" and Chat keeps working on its own.",
+    "methods": [
+     "CoreElevate",
+     "onServiceConnected",
+     "onServiceDisconnected",
+     "run",
+     "state"
+    ],
+    "typed_ports": [],
+    "home_paths": [],
+    "links": []
+   },
+   {
+    "file": "apps/chat/build-java/com/meridian/chat/CloudGate.java",
+    "lines": 203,
+    "description": "CloudGate: 3.0.00: content://com.meridian.chat.cloud, the family's one way to an online model. Chat owns the API platforms: the\nkeys (Chat's SecretStore, Android Keystore) and the chosen provider and model (the \"seat\", set from Chat's page).\nA family app sends messages and gets text back; no key ever leaves Chat.\n\n  call(\"seat\")              {ok, provider, name, model, base, key, why}  what Chat would use now (no key, only whether one is saved)\n  call(\"seat.set\", json)    Chat's own page only: {provider, name, base, model, vpnOnly}\n  call(\"chat\", id, {json})  {messages, max_tokens?, temperature?, response_format?}  ->  {ok, text, code, err, ms, model, usage}\n  call(\"cancel\", id)        stops a running chat\n  call(\"adopt\", json)       {provider, base, model, key}: a key moved from an older app; kept only if Chat has none there\n\nEvery call needs the family's signature permission FAMILY_RUN (checked here: call() is not covered by the manifest's\nread and write permissions). OpenAI-compatible chat API only, the way Chat's own agent speaks to every provider.",
+    "methods": [
+     "call"
+    ],
+    "typed_ports": [],
+    "home_paths": [],
+    "links": [
+     "https://github.com/kukirin-ui"
+    ]
+   }
+  ],
+  "smali_classes": [
+   "A",
+   "AgentEvents",
+   "AgentExecutor",
+   "AgentPlan",
+   "AgentQuality",
+   "AgentTools",
+   "AgentTurnPolicy",
+   "ArtifactBuilder",
+   "AttachPick",
+   "AttachReader",
+   "B",
+   "BiometricPrompt",
+   "BrainLink",
+   "BrainProvider",
+   "ChatClient",
+   "ChatNet",
+   "ContextCompactor",
+   "CoreElevate",
+   "D",
+   "E",
+   "F",
+   "FamilyPrefs",
+   "FamilyTools",
+   "FetchAllowlist",
+   "G",
+   "H",
+   "I",
+   "J",
+   "K",
+   "L",
+   "LlamaNative",
+   "LocalModelPort",
+   "LocalPrompt",
+   "M",
+   "MainActivity",
+   "N",
+   "O",
+   "ParallelReply",
+   "Q",
+   "S",
+   "SecretStore",
+   "SysRead",
+   "T",
+   "TermuxResult",
+   "ToolCallXml",
+   "U",
+   "V",
+   "W",
+   "WebGet",
+   "WorkLog",
+   "X",
+   "Y",
+   "Z",
+   "a",
+   "a0",
+   "b",
+   "b0",
+   "c",
+   "c0",
+   "d",
+   "d0",
+   "e",
+   "f",
+   "g",
+   "h",
+   "i",
+   "j",
+   "k",
+   "l",
+   "m",
+   "n",
+   "o",
+   "p",
+   "q",
+   "r",
+   "s",
+   "t",
+   "u",
+   "v",
+   "w",
+   "x",
+   "y",
+   "z"
+  ],
+  "manifests": [
+   {
+    "file": "apps/chat/android/AndroidManifest.xml",
+    "components": [
+     {
+      "kind": "activity",
+      "name": "com.meridian.shell.MainActivity"
+     },
+     {
+      "kind": "receiver",
+      "name": "com.meridian.shell.TermuxResult"
+     },
+     {
+      "kind": "receiver",
+      "name": "com.meridian.shell.agent.ParallelReply"
+     },
+     {
+      "kind": "provider",
+      "name": "com.meridian.chat.CloudGate"
+     },
+     {
+      "kind": "provider",
+      "name": "com.meridian.shell.BrainProvider"
+     },
+     {
+      "kind": "provider",
+      "name": "com.meridian.shell.FamilyPrefs"
+     },
+     {
+      "kind": "activity",
+      "name": "com.meridian.port.PickActivity"
+     },
+     {
+      "kind": "service",
+      "name": "com.meridian.port.Lease"
+     }
+    ],
+    "permissions": [
+     "android.permission.ACCESS_NETWORK_STATE",
+     "android.permission.ACCESS_WIFI_STATE",
+     "android.permission.INTERNET",
+     "android.permission.RECORD_AUDIO",
+     "android.permission.REQUEST_INSTALL_PACKAGES",
+     "android.permission.USE_BIOMETRIC",
+     "com.meridian.permission.CORE",
+     "com.meridian.permission.ELEVATION",
+     "com.meridian.permission.FAMILY_PREFS",
+     "com.meridian.permission.FAMILY_RUN",
+     "com.termux.permission.RUN_COMMAND"
+    ]
+   }
+  ]
+ },
+ "systems": {
+  "Sandbox": [
+   {
+    "file": "shared/web/meridian-sandbox-run.js",
+    "lines": 133,
+    "description": "Meridian Sandbox runner (3.0.32): run.sh, the one script that runs a program in Termux under the Sandbox's limits (a private\n   folder that is wiped, ulimit, a timeout over the whole process group, stdin from /dev/null, a framed result). It was\n   Parallel's alone; now every app that runs programs installs the same script when it is missing or older, so no app\n   depends on another having been opened first. Parallel's meridian-sandbox.js and Chat's Model Lab both use it.\n   window.MeridianSandboxRun = { VERSION, text, install }   install: shell lines that put run.sh in place (prints SANDBOX_INSTALLED\n   when it wrote it) and leave its path in $S.",
+    "exports": [
+     "MeridianSandboxRun"
+    ],
+    "uses": [],
+    "functions": [
+     "b64"
+    ],
+    "settings": [
+     {
+      "name": "VERSION",
+      "value": "3"
+     },
+     {
+      "name": "TEXT",
+      "value": "["
+     },
+     {
+      "name": "INSTALL",
+      "value": "\"S=\\\"$HOME/.meridian/sandbox/run.sh\\\"\\n\" +"
+     }
+    ],
+    "buttons": [],
+    "headings": [],
+    "links": [],
+    "packages": [
+     "coreutils"
+    ],
+    "home_paths": [
+     "$HOME/.meridian/sandbox",
+     "$HOME/.meridian/sandbox/run.sh",
+     "$HOME/meridian-sandbox/gen"
+    ],
+    "typed_ports": [],
+    "tcp_ports": [],
+    "shared": true
+   }
+  ],
+  "Model Lab": [
+   {
+    "file": "apps/chat/web/model-lab.js",
+    "lines": 780,
+    "description": "MODEL_LAB  model-lab.js: Chat's Model Lab (3.0.00). Which model is better at what, measured on this phone.\n\n   Speed   a live test against the model that is loaded (llama-server on 8080, through Core's work service, streamed): a live\n           strip with the phase, the tokens as they come, generation tok/s, the phone's temperatures and Heat Guard; at the\n           end prompt processing and generation measured apart, and where the time went (prompt vs answer).\n   Tests   every answer checked by code, never by a model:\n             tools    20 prompts, scored on the right tool AND exact arguments, with 10 tools and again with 40 (30 extra\n                      distractor tools): a model that holds at 40 can be trusted with many tools. Seconds per call and the\n                      answer's length are kept too: on a phone the answer's length often costs more than the prompt.\n             code     5 functions, run against their unit tests in Termux (python3)\n             json     5 strict JSON answers, values checked\n             follow   5 instructions with a checkable rule (all capitals, exactly 3 bullets, a number only...)\n             context  a code word hidden at 25, 50 and 75 % of a long text\n           A scorecard per model and \"best for\" per category. Each result is also a learner outcome for Core (learner chat,\n           action model:<test>), so the Concierge and the Reasoner know which model to use for what.\n   Store   Hugging Face's GGUF models (the existing search and download into Termux), with what this phone measured\n           next to each one, and the best model on this phone per category on top.\n   Results imported from earlier runs on this phone (the 10 / 40 tool test, 21 Nov 2026) are marked \"imported\".\n   Index   3.0.32 the Meridian Index: the same five tests twice on the same model, the model alone and the model with\n           Meridian around it, so the number says what the system adds, not only what the weights know:\n             tools    alone: all 40 tools; Meridian: the request picks its 6 likeliest tools first (words of the request\n                      against each tool's name and description), as Chat gives a model only the tools that fit\n             code     alone: one answer; Meridian: the failing test's output goes back once and the fixed answer runs\n                      again (Meridian's fix loop)\n             json     alone: asked for JSON; Meridian: llama-server holds the answer to a JSON schema of the keys and types\n             follow   alone: one answer; Meridian: the rule is checked by code and, when it was broken, asked once more\n                      with the rule named\n             context  alone: the whole long text; Meridian: the 3 passages that share the most words with the question\n                      (Meridian reads through search, not by holding everything)\n           The index is the mean of the five pass rates, 0 to 100, alone and with Meridian, with what was measured\n           (model file, GPU, date) and a report to copy, so anyone can run the same tests on the same model.\n\n   window.ModelLab: body(), wire(), badge(name), score helpers for the tests (scoreTool, checkFollow, checkJson, sse).",
+    "exports": [],
+    "uses": [
+     "MeridianLive",
+     "MeridianMind",
+     "MeridianSandboxRun",
+     "MeridianWatch",
+     "MeridianWork"
+    ],
+    "functions": [
+     "b64",
+     "badge",
+     "best",
+     "board",
+     "boardList",
+     "body",
+     "cell",
+     "chat",
+     "checkFollow",
+     "checkJson",
+     "code",
+     "codeOf",
+     "debugView",
+     "esc",
+     "filler",
+     "fn",
+     "gX",
+     "gpu",
+     "indexCard",
+     "indexCat",
+     "indexRun",
+     "lab",
+     "labHtml",
+     "ladder",
+     "lastNum",
+     "liveHtml",
+     "models",
+     "norm",
+     "outcome",
+     "paintLive",
+     "passages",
+     "pick",
+     "picture",
+     "post",
+     "ready",
+     "repaint",
+     "report",
+     "runCode",
+     "runPy",
+     "sandbox",
+     "save",
+     "saveFile",
+     "scatter",
+     "scoreTool",
+     "scorecard",
+     "seats",
+     "shortlist",
+     "simple",
+     "slug",
+     "spark",
+     "speed",
+     "speedCard",
+     "sse",
+     "start",
+     "stop",
+     "temps",
+     "toolCall",
+     "toolScore",
+     "tools",
+     "typeOf",
+     "unb64",
+     "val",
+     "wire",
+     "words"
+    ],
+    "settings": [
+     {
+      "name": "CATS",
+      "value": "[[\"tools\", \"Tools\"], [\"code\", \"Code\"], [\"json\", \"JSON\"], [\"follow\", \"Instructions\"], [\"con"
+     },
+     {
+      "name": "BASE",
+      "value": "\"http://127.0.0.1:8080\""
+     },
+     {
+      "name": "IMPORTED",
+      "value": "{"
+     },
+     {
+      "name": "SPEED_PROMPT",
+      "value": "\"Write a long, detailed guide about keeping a phone cool while it runs a local language mo"
+     },
+     {
+      "name": "CORE_TOOLS",
+      "value": "["
+     },
+     {
+      "name": "EXTRA_TOOLS",
+      "value": "["
+     },
+     {
+      "name": "TOOL_CASES",
+      "value": "["
+     },
+     {
+      "name": "CODE_CASES",
+      "value": "["
+     },
+     {
+      "name": "JSON_CASES",
+      "value": "["
+     },
+     {
+      "name": "FOLLOW_CASES",
+      "value": "["
+     },
+     {
+      "name": "ALL_TOOLS",
+      "value": "CORE_TOOLS.concat(EXTRA_TOOLS)"
+     },
+     {
+      "name": "RULE_TEXT",
+      "value": "{ caps: \"every letter must be a capital letter\", bullets3: \"exactly 3 lines, each starting"
+     },
+     {
+      "name": "MATH_CASES",
+      "value": "["
+     },
+     {
+      "name": "ICATS",
+      "value": "[[\"tools\", \"Tools (40)\"], [\"code\", \"Code\"], [\"json\", \"JSON\"], [\"follow\", \"Instructions\"],"
+     },
+     {
+      "name": "INDEX_V",
+      "value": "\"v1\""
+     }
+    ],
+    "buttons": [
+     "Copy the report",
+     "Index vs size",
+     "Index vs speed",
+     "Run every test",
+     "Run the Meridian Index",
+     "Run the live speed test",
+     "Save JSON",
+     "Save Markdown",
+     "Save picture",
+     "Stop"
+    ],
+    "headings": [],
+    "links": [
+     "http://127.0.0.1",
+     "http://127.0.0.1:8080",
+     "https://example.com/docs",
+     "https://kukirin-ui.github.io/meridian-site/"
+    ],
+    "packages": [],
+    "home_paths": [
+     "$HOME/meridian-index",
+     "$HOME/meridian-sandbox/gen/run-",
+     "~/.meridian/sandbox/run.sh",
+     "~/answer.txt",
+     "~/meridian",
+     "~/models",
+     "~/notes.txt",
+     "~/site"
+    ],
+    "typed_ports": [],
+    "tcp_ports": [
+     8080,
+     8084
+    ],
+    "shared": false
+   }
+  ],
+  "Online model and cluster": [
+   {
+    "file": "apps/chat/web/cluster-switch.js",
+    "lines": 583,
+    "description": "Meridian cluster switch. One small pill on the screen; tap it to see the cluster, edit its phones and turn it on or off.\n   Used by Meridian Chat (Parallel keeps a copy of this file but does not load it). Needs the Termux link the app already has\n   (MeridianPhone.writeFile / readFile). Nothing runs in the background: state is read when the sheet opens and after a press.\n\n   Any phones: the person lists them (name, IPv4 host, port, free role, which suite apps that phone runs) and picks the master,\n   the phone whose Termux runs the fabric daemon. No phone model is special: the name is only a label the person types.\n     ~/.meridian/nodes.json  {\"version\":1,\"master\":\"id\",\"nodes\":[{\"id\",\"name\",\"host\",\"port\",\"role\",\"apps\":[...]}]}  (this sheet)\n     ~/.meridian/nodes.txt   \"id host port\" lines, the format meridian_fabric already reads (written from nodes.json)\n   If nodes.json is missing and nodes.txt exists, nodes.txt is imported (the master then has to be picked).\n   ON/OFF writes the word to ~/.meridian/power.req; the daemon applies it and writes ~/.meridian/fabric.state (read back here,\n   with its heartbeat checked so an old file from a stopped daemon does not count as an answer).\n   Fail-safe: ON is refused (nothing written) with an empty or invalid list, no master, or no live fabric. A phone that is down\n   shows as down (DEGRADED). Nothing here touches Chat's chats, models or settings: the local suite works the same, on or off.\n   route(job) says which listed phone would take a job by its role and declared apps, or that this phone does it itself.\n   It does not send the job: the cross-phone transport is not wired in the apps yet.",
+    "exports": [
+     "MeridianClusterSwitch"
+    ],
+    "uses": [
+     "MeridianRoster"
+    ],
+    "functions": [
+     "checkNode",
+     "cleanLine",
+     "close",
+     "css",
+     "doClearBackup",
+     "doMaster",
+     "doRemoveNode",
+     "doSaveModels",
+     "doSaveNode",
+     "dotClass",
+     "ensurePill",
+     "esc",
+     "fmt",
+     "fold",
+     "formView",
+     "listProblem",
+     "live",
+     "loadNodes",
+     "modelState",
+     "modelsView",
+     "nameOf",
+     "nodeUp",
+     "normNode",
+     "open",
+     "paintPill",
+     "parseEnv",
+     "phone",
+     "phonesView",
+     "planLines",
+     "planText",
+     "problem",
+     "rawRead",
+     "rawWrite",
+     "readState",
+     "readStateSafe",
+     "readText",
+     "refresh",
+     "route",
+     "saveModels",
+     "saveNodes",
+     "sel",
+     "setPower",
+     "slug",
+     "start",
+     "stripExit",
+     "tag",
+     "tr",
+     "txtFor",
+     "validIp",
+     "validKey",
+     "view",
+     "watchPill",
+     "writeReq",
+     "writeText"
+    ],
+    "settings": [
+     {
+      "name": "DIR",
+      "value": "\"$HOME/.meridian\", REQ = DIR + \"/power.req\", STATE = DIR + \"/fabric.state\","
+     },
+     {
+      "name": "STALE_MS",
+      "value": "15000, MAX_NODES = 64"
+     },
+     {
+      "name": "APP_IDS",
+      "value": "[\"core\", \"chat\", \"gaming\", \"parallel\", \"nullcloud\"],"
+     }
+    ],
+    "buttons": [],
+    "headings": [],
+    "links": [],
+    "packages": [],
+    "home_paths": [
+     "$HOME/.meridian",
+     "~/.meridian/cloud.json",
+     "~/.meridian/fabric.state",
+     "~/.meridian/keys.env",
+     "~/.meridian/nodes.json",
+     "~/.meridian/nodes.txt",
+     "~/.meridian/power.req"
+    ],
+    "typed_ports": [],
+    "tcp_ports": [
+     9001
+    ],
+    "shared": false
+   },
+   {
+    "file": "apps/chat/web/connectors.js",
+    "lines": 132,
+    "description": "Meridian Chat connectors: outside services you sign in to with your own token.\n   - GitHub: browse a repository (public ones without a token) and add a file to your message; a token adds private\n     repositories and a higher rate limit. Read only: nothing is written to GitHub.\n   - Hugging Face: a token for gated and private models; Local models sends it with downloads.\n   - Web search lives in its own sheet (chat.js, \"web\").\n   Tokens stay on this phone in Chat's settings (X.conn) and go only to the service they belong to.",
+    "exports": [
+     "MeridianConnectors"
+    ],
+    "uses": [
+     "MeridianLinks"
+    ],
+    "functions": [
+     "attach",
+     "conn",
+     "enc",
+     "ghBody",
+     "ghFetch",
+     "hfBody",
+     "on",
+     "openRepo",
+     "parse",
+     "wire"
+    ],
+    "settings": [
+     {
+      "name": "MAX_TEXT",
+      "value": "400000"
+     }
+    ],
+    "buttons": [
+     "Download models",
+     "Remove token"
+    ],
+    "headings": [],
+    "links": [
+     "https://api.github.com",
+     "https://huggingface.co/api/whoami-v2"
+    ],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [],
+    "tcp_ports": [],
+    "shared": false
+   },
+   {
+    "file": "shared/web/meridian-openai-contract.js",
+    "lines": 27,
+    "description": "OpenAI-compatible completion envelope guard: shape checks only, never semantic validation.",
+    "exports": [
+     "MeridianOpenAIContract"
+    ],
+    "uses": [
+     "MeridianSchemaRuntime"
+    ],
+    "functions": [],
+    "settings": [],
+    "buttons": [],
+    "headings": [],
+    "links": [],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [],
+    "tcp_ports": [],
+    "shared": true
+   }
+  ],
+  "Models and endpoints": [
+   {
+    "file": "apps/chat/web/adapters-page.js",
+    "lines": 155,
+    "description": "Chat · Adapters (3.0.00): the monitor for the 14 LoRA adapters on Chat's model server.\n   Per adapter: status (trained file on the phone, loaded on the running model, or missing so the base answers), uses in the\n   last 7 days and by which app, success rate (commands, files and Parallel's code tasks that passed or failed), a\n   14-day trend, where it breaks (the newest failures with their error), and what it knows (the training data it was built\n   from: rows, items, cards, top branches, from Download/meridian-train/knowledge_<slot>.json).\n   Events: every app logs to Core's evr.adapter (MeridianAdapters.note/outcome); Core keeps the newest 100, so this page\n   folds them into Chat's own history (localStorage, a year at most, 20 000 events at most) each time it opens.\n   Chat's own events also land here directly (window.__adapterNote), so the page works without Core too.\n   Uses Chat's globals: X, esc, paint, termuxRun, trainAll, meshModels, toast.",
+    "exports": [
+     "MeridianAdapterPage"
+    ],
+    "uses": [
+     "MeridianAdapters"
+    ],
+    "functions": [
+     "ago",
+     "body",
+     "files",
+     "fold",
+     "knowLoad",
+     "load",
+     "ring",
+     "save",
+     "spark",
+     "stats",
+     "wire"
+    ],
+    "settings": [
+     {
+      "name": "KEY",
+      "value": "\"meridian-adapter-hist\", SEEN = \"meridian-adapter-seen\", DAY = 86400000"
+     }
+    ],
+    "buttons": [
+     "Refresh"
+    ],
+    "headings": [],
+    "links": [],
+    "packages": [],
+    "home_paths": [
+     "$HOME/meridian-train",
+     "$HOME/storage/downloads/meridian-train"
+    ],
+    "typed_ports": [
+     "evr.adapter"
+    ],
+    "tcp_ports": [],
+    "shared": false
+   },
+   {
+    "file": "apps/chat/web/autotune.js",
+    "lines": 500,
+    "description": "Meridian Chat 3.0.00: Auto-tweak. Measures, on this phone, every sensible way to run the model the owner picks, with the\n   llama.cpp that is already installed (no rebuild; clocks are only read, never written), and shows each test as it runs.\n   1. Detect: SoC, cores per cluster (cpuinfo_max_freq) and the cap Android puts on them now (scaling_max_freq), CPU\n      features (SME2), RAM, the build's devices (llama-server --list-devices) and GPU name (vulkaninfo).\n   2. Tests, one llama-bench job each (-p 512 -n 64, -o jsonl), so every result appears on the screen at once:\n      A. placement: the owner's settings, the published setup for this SoC (soc-presets.js, as one more candidate, never\n         applied untested), CPU on each core group (fastest cluster, fastest two, ... all, PocketPal's 80% rule), GPU with\n         2 and 4 threads, CPU+GPU split.\n      B. the grid on the best 2 placements (Smart) or on every placement (All combinations): flash attention off/on,\n         ubatch 128/256/512 (64 too on Xclipse), SME2 auto/off when the CPU has SME2.\n      C. confirm: the top 3 and the owner's settings again, 3 repetitions each; only a confirmed win (3% or more) is applied.\n   3. Before each test it waits (up to 60 s) for the phone to cool to its starting temperature + 3 °C (never above 42 °C\n      when it started cooler), and marks a test throttled when the big cores' cap dropped below the cap at the start.\n   4. Score: seconds for a typical turn, 800 tokens read + 256 written (800/pp + 256/tg, docs/claude_handoff_v1.md), the mean\n      of an empty chat and one with 2048 tokens in it (3.0.32: llama-bench -d 0,2048).\n   5. The winner is written to that model's settings (Tweaks › llama.cpp) with Undo. KV cache type is never lowered;\n      context only grows, to the largest that fits free RAM.\n   Method from llama.cpp's llama-bench (MIT; -o jsonl, -C masks), thread rules seen in Ollama (performance cores, PR\n   #6264) and PocketPal (src/utils/deviceCapabilities.ts).",
+    "exports": [
+     "MeridianAutoTune"
+    ],
+    "uses": [
+     "MeridianLive"
+    ],
+    "functions": [
+     "args",
+     "bigCpu",
+     "binLine",
+     "binName",
+     "capOf",
+     "card",
+     "choices",
+     "clusters",
+     "coresMask",
+     "cur",
+     "decide",
+     "e",
+     "eta",
+     "firstErr",
+     "fitCtx",
+     "fresh",
+     "ghz",
+     "grid",
+     "groups",
+     "haystack",
+     "job",
+     "keepUndo",
+     "key",
+     "label",
+     "layers",
+     "markBest",
+     "mask",
+     "match",
+     "models",
+     "more",
+     "nglOf",
+     "pack",
+     "parseDetect",
+     "parseOne",
+     "picked",
+     "placements",
+     "rank",
+     "resolve",
+     "runAll",
+     "say",
+     "score",
+     "script",
+     "sideOf",
+     "smeLine",
+     "start",
+     "stop",
+     "stopped",
+     "store",
+     "ubs",
+     "undo",
+     "use",
+     "val",
+     "wire",
+     "write"
+    ],
+    "settings": [
+     {
+      "name": "COOL_C",
+      "value": "42, COOL_MAX = 60"
+     },
+     {
+      "name": "P_TOK",
+      "value": "512, N_TOK = 64, DEPTH = 2048, BENCH = \"-p \" + P_TOK + \" -n \" + N_TOK + \" -d 0,\" + DEPTH"
+     },
+     {
+      "name": "CTX_STEPS",
+      "value": "[4096, 8192, 12288, 16384, 24576, 32768]"
+     },
+     {
+      "name": "TEMP",
+      "value": "'T=0"
+     },
+     {
+      "name": "DETECT",
+      "value": "["
+     }
+    ],
+    "buttons": [
+     "All combinations",
+     "Auto-tweak",
+     "Stop",
+     "Undo",
+     "Use this"
+    ],
+    "headings": [],
+    "links": [],
+    "packages": [
+     "llama-cpp"
+    ],
+    "home_paths": [
+     "$HOME/.meridian",
+     "$HOME/.meridian/autotune.err",
+     "$HOME/.meridian/bin",
+     "$HOME/.meridian/bin/llama-bench"
+    ],
+    "typed_ports": [],
+    "tcp_ports": [],
+    "shared": false
+   },
+   {
+    "file": "apps/chat/web/embedding-search.js",
+    "lines": 40,
+    "description": "Meridian Chat: optional local semantic card search. Keyword search remains the fallback.",
+    "exports": [
+     "MeridianEmbeddingSearch"
+    ],
+    "uses": [
+     "MeridianKnowledge"
+    ],
+    "functions": [
+     "apply",
+     "boot",
+     "cacheGet",
+     "cacheSet",
+     "refresh",
+     "seen",
+     "setEnabled"
+    ],
+    "settings": [
+     {
+      "name": "KEY",
+      "value": "\"meridian-search-embeddings-enabled-v1\", enabled = true, state = { ready: false, index: fa"
+     },
+     {
+      "name": "CACHE",
+      "value": "new Map(), CACHE_MAX = 64"
+     },
+     {
+      "name": "SEEN",
+      "value": "\"meridian-search-proxy-seen-v1\""
+     }
+    ],
+    "buttons": [],
+    "headings": [],
+    "links": [
+     "http://127.0.0.1:8086/health",
+     "http://127.0.0.1:8086/search"
+    ],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [],
+    "tcp_ports": [
+     8086
+    ],
+    "shared": false
+   },
+   {
+    "file": "apps/chat/web/live-gadget.js",
+    "lines": 305,
+    "description": "Meridian Chat 3.0.32: the live window for every benchmark (Auto-tweak, Speed test, Model Lab, Meridian Index).\n   Laid out after the owner's \"Phone Performance\" dashboard: CPU clusters with their clocks, the GPU clock, temperature with\n   the heat guard, memory, and the numbers of the test that is running, as they come. Every number is read, none is made up:\n   a reading the phone does not give (the GPU clock without root on many phones) says so.\n   How the readings arrive: a Termux job only answers when it ends, so a benchmark runs detached (like Tweaks › Build) and a\n   short job reads its files every POLL ms: the sampler's lines (S|...) and the test's own output (llama-bench's jsonl, one\n   line per finished test). MeridianLive.run(script, opt) does that and resolves like termuxRun: { ok, out }.\n     MeridianLive.open({ title, model, mode: \"bench\"|\"tokens\" })   show the window\n     MeridianLive.test({ label, side, bin, n, tot, eta, stage })     the test that runs now\n     MeridianLive.result({ label, side, bin, pp, tg, pp2, tg2, err }) a finished test\n     MeridianLive.tokens({ phase, k, n, cat, tokens, tps, ttft, pass }) Model Lab / Index while they answer\n     MeridianLive.done(msg)                                           the run ended (the window stays until closed)\n     MeridianLive.run(script, { onOut(lines), max })                  a detached job with live readings\n     MeridianLive.sensors(on)                                         the sampler alone (Model Lab, Index)\n     MeridianLive.polling()                                           a read job is in flight (termuxRun waits for it)",
+    "exports": [
+     "MeridianLive"
+    ],
+    "uses": [
+     "MeridianWatch"
+    ],
+    "functions": [
+     "b64",
+     "blank",
+     "chip",
+     "close",
+     "clusters",
+     "css",
+     "e",
+     "feed",
+     "html",
+     "mmss",
+     "mount",
+     "open",
+     "outLines",
+     "paint",
+     "push",
+     "quick",
+     "ring",
+     "run",
+     "sensors",
+     "spark",
+     "stop",
+     "termLine",
+     "termPush",
+     "wire"
+    ],
+    "settings": [
+     {
+      "name": "SAMPLER",
+      "value": "["
+     },
+     {
+      "name": "KILL",
+      "value": "'cd ' + LIVE + ' 2>/dev/null"
+     },
+     {
+      "name": "CRASH",
+      "value": "/(Segmentation fault|Aborted|device lost|VK_ERROR_DEVICE_LOST|failed to load model|error l"
+     },
+     {
+      "name": "RUN",
+      "value": "null, lastStopped = false"
+     }
+    ],
+    "buttons": [
+     "Stop"
+    ],
+    "headings": [],
+    "links": [],
+    "packages": [],
+    "home_paths": [
+     "$HOME/.meridian/live"
+    ],
+    "typed_ports": [],
+    "tcp_ports": [],
+    "shared": false
+   },
+   {
+    "file": "apps/chat/web/model-cards.js",
+    "lines": 22,
+    "description": "Meridian Chat 3.0.00: what each model family's makers recommend, kept out of chat.js (which names no model). One entry per\n   family, matched on the model's file or name; a family that is not listed gets nothing and llama-server's defaults run.\n   Sampling per request (llama-server /v1/chat/completions: temperature, top_p, top_k, min_p, presence_penalty):\n     Qwen3 / Qwen3.5 (model cards, \"Best Practices\"): non-thinking general tasks temperature 0.7, top_p 0.8, top_k 20, min_p 0,\n     presence_penalty 1.5 (small Qwens repeat themselves without it); thinking for code temperature 0.6, top_p 0.95, top_k 20,\n     min_p 0, presence_penalty 0.\n   MeridianModelCards.sampling(fileOrName, think) -> {} or the values.",
+    "exports": [
+     "MeridianModelCards"
+    ],
+    "uses": [],
+    "functions": [
+     "sampling"
+    ],
+    "settings": [
+     {
+      "name": "CARDS",
+      "value": "["
+     }
+    ],
+    "buttons": [],
+    "headings": [],
+    "links": [],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [],
+    "tcp_ports": [],
+    "shared": false
+   },
+   {
+    "file": "apps/chat/web/moe.js",
+    "lines": 127,
+    "description": "Meridian Chat 3.0.32: MoE models and the Master (Tweaks › Pipeline).\n   A mixture-of-experts model keeps most of its weights in experts and uses only a few per token, so a file far bigger than\n   the phone's memory can run: attention and the shared weights stay in real RAM (and on the GPU), the experts stay in the\n   file and are read as needed (llama.cpp --cpu-moe; mapped memory). What decides if it fits is the part that must stay in\n   RAM, not the file size.\n     info(m)   from the GGUF: experts, experts used per token, total and active parameters, the experts' share of the file\n     probe()   one Termux read: real RAM, RAM Plus (swap: its own category, never counted as RAM), free storage\n     tier(p)   50 GB of MoE files when the phone has the memory and storage for it, else the smaller 20 GB tier\n     fit(m, p) the file within the tier, and the part that must stay in RAM within the real-RAM budget (6 GB: the rest of the\n               phone keeps running); RAM Plus is never counted for it. Experts read from storage, or held in memory where\n               RAM Plus may take the cold ones (the owner's choice, measured by Auto-tweak), never the attention part.\n     master    the advanced engine: the MoE model picked as Master answers every turn while it runs. When it is not active\n               (none picked, its file missing, it does not fit, or it failed to start in the last 10 minutes) the model on\n               line 1 answers, as before, and the family status says so once.\n   Nothing here sets threads, cores or GPU layers: they stay the owner's (Tweaks › llama.cpp).",
+    "exports": [
+     "MeridianMoE"
+    ],
+    "uses": [
+     "MeridianWatch"
+    ],
+    "functions": [
+     "active",
+     "card",
+     "css",
+     "e",
+     "failed",
+     "fit",
+     "gb",
+     "info",
+     "kvMB",
+     "masterModel",
+     "parse",
+     "probe",
+     "route",
+     "st",
+     "tier",
+     "wire"
+    ],
+    "settings": [
+     {
+      "name": "REAL_BUDGET_MB",
+      "value": "6144, TIER_BIG = 50, TIER_SMALL = 20, FAIL_MS = 10 * 60000"
+     },
+     {
+      "name": "PROBE",
+      "value": "'awk \\'/^MemTotal:/{t=$2}/^MemAvailable:/{a=$2}/^SwapTotal:/{s=$2}/^SwapFree:/{f=$2}END{pr"
+     }
+    ],
+    "buttons": [],
+    "headings": [],
+    "links": [],
+    "packages": [],
+    "home_paths": [
+     "$HOME/models"
+    ],
+    "typed_ports": [],
+    "tcp_ports": [],
+    "shared": false
+   },
+   {
+    "file": "apps/chat/web/phone-page.js",
+    "lines": 847,
+    "description": "Meridian Chat: the Phone page. One page for this phone and the local model:\n   - names and sensors come from Meridian Core (its helper reads getprop and /sys/class/thermal); nothing is guessed\n     before Core answers;\n   - Heat Guard pauses the local model at a limit and Safeguard resumes it (Termux owns llama-server, so Termux sends the\n     STOP and CONT signals); with Safeguard off the answer stops instead;\n   - CPU clusters as the kernel lists them (one per cpufreq policy): ticked clusters are where llama-server runs\n     (Termux starts it with taskset);\n   - memory, the model that answers, every llama.cpp setting of that model, and Fit check as a sub-page;\n   - Pipeline (2.6.13): the fix ladder for Parallel's Diagnose: fixer (8080), helper (8081), judge (8082) (chat.js);\n   - Speed test of the model in focus and of every ladder model, with the last result next to it.\n   It uses Chat's own state and helpers (chat.js); it adds no second store.",
+    "exports": [],
+    "uses": [
+     "MeridianAutoTune",
+     "MeridianEmbeddingSearch",
+     "MeridianMind",
+     "MeridianMoE",
+     "MeridianPorts",
+     "MeridianSearchModel",
+     "MeridianSpeed",
+     "MeridianTelemetry"
+    ],
+    "functions": [
+     "addFound",
+     "adoptGuard",
+     "advDrawers",
+     "advHtml",
+     "apZone",
+     "backendName",
+     "body",
+     "card",
+     "cel",
+     "clkText",
+     "clustersCard",
+     "coreSet",
+     "coreStr",
+     "dcard",
+     "deviceCard",
+     "deviceName",
+     "embeddingSearchCard",
+     "fitPage",
+     "focus",
+     "focusCard",
+     "focusOpt",
+     "focusRun",
+     "focusScript",
+     "foundList",
+     "gpuStat",
+     "gpuText",
+     "grp",
+     "guard",
+     "guardCard",
+     "guardSet",
+     "guardStart",
+     "guardStop",
+     "guardToCore",
+     "hasCore",
+     "kindOf",
+     "liveHtml",
+     "liveMode",
+     "liveTick",
+     "liveWanted",
+     "llamaCard",
+     "llamaGroups",
+     "llamaModel",
+     "mLabel",
+     "maxOf",
+     "memCard",
+     "memHtml",
+     "mindApi",
+     "missingNote",
+     "modelCard",
+     "modelUp",
+     "modelsCard",
+     "needLocal",
+     "open",
+     "page",
+     "pct",
+     "pipeCard",
+     "qOf",
+     "range",
+     "readCore",
+     "readLocal",
+     "report",
+     "sec",
+     "sensHtml",
+     "setSlot",
+     "shortQ",
+     "signal",
+     "slotModel",
+     "slotOf",
+     "slotState",
+     "slotUp",
+     "socName",
+     "speedHtml",
+     "sw",
+     "sweepHtml",
+     "temps",
+     "tempsHtml",
+     "tick",
+     "tlm",
+     "wire",
+     "zonesNow"
+    ],
+    "settings": [
+     {
+      "name": "PROPS",
+      "value": "[\"ro.product.marketname\", \"ro.product.vendor.marketname\", \"ro.config.marketing_name\", \"ro."
+     },
+     {
+      "name": "NAME_ONLY",
+      "value": "'echo \"PROP|' + PROPS.map(function (p) { return \"$(getprop \" + p + \")\""
+     },
+     {
+      "name": "READ",
+      "value": "'echo \"PROP|' + PROPS.map(function (p) { return \"$(getprop \" + p + \")\""
+     },
+     {
+      "name": "HAL_TYPE",
+      "value": "{ 0: \"cpu\", 1: \"gpu\", 2: \"batt\", 3: \"skin\", 9: \"npu\", 13: \"soc\" }"
+     },
+     {
+      "name": "KEYS",
+      "value": "[[\"batt\", \"Battery\", \"bat\"], [\"cpu\", \"CPU\", \"chip\"], [\"gpu\", \"GPU\", \"gpu\"], [\"ap\", \"AP\", \""
+     },
+     {
+      "name": "RANGE",
+      "value": "{ heat: { batt: [30, 65], cpu: [50, 100], gpu: [50, 100], ap: [45, 95] }, safe: { batt: [2"
+     },
+     {
+      "name": "LIVE",
+      "value": "[[\"model\", \"While a model runs\"], [\"always\", \"Always\"], [\"page\", \"Only on this page\"]]"
+     },
+     {
+      "name": "FOCUS_KEEP",
+      "value": "[\"com.termux\", \"com.termux.api\", \"com.termux.x11\", \"com.termux.boot\", \"com.android.systemu"
+     },
+     {
+      "name": "FOCUS_GMS",
+      "value": "[\"com.google.android.gms\", \"com.google.android.gsf\", \"com.android.vending\"]"
+     },
+     {
+      "name": "FOCUS_EXTRAS",
+      "value": "[\"com.samsung.android.bixby.agent\", \"com.samsung.android.app.spage\", \"com.samsung.android."
+     },
+     {
+      "name": "ADV_HEADS",
+      "value": "[[\"Memory and speed\", \"a-mem\", \"lock, map, MoE, cache\"], [\"Sampling\", \"a-samp\", \"temperatu"
+     },
+     {
+      "name": "SECS",
+      "value": "[[\"models\", \"Models\"], [\"run\", \"llama.cpp\"], [\"search\", \"Search model\"], [\"build\", \"Build\""
+     }
+    ],
+    "buttons": [
+     "Ask about this phone",
+     "Build / resume index",
+     "Fit check",
+     "Load all now",
+     "Open Meridian Core",
+     "Refresh status",
+     "Release RAM",
+     "Restart 1 with the new settings",
+     "Restart with the new settings",
+     "Start search services",
+     "Stop"
+    ],
+    "headings": [],
+    "links": [],
+    "packages": [
+     "util-linux"
+    ],
+    "home_paths": [
+     "$HOME/.meridian/bin/meridian-embedding",
+     "$HOME/models/Qwen3-Embedding-0.6B-Q8_0.gguf"
+    ],
+    "typed_ports": [
+     "prm.suite",
+     "tlm.phone"
+    ],
+    "tcp_ports": [],
+    "shared": false
+   },
+   {
+    "file": "apps/chat/web/ports-page.js",
+    "lines": 216,
+    "description": "Meridian Chat 3.0.33: Tweaks › Ports. Every model port is its own pod in Termux, ~/.meridian/ports/<port>/:\n     bin/        that port's own llama.cpp (llama-server, llama-bench; static, so two builds never share a .so). None: the\n                 Termux package runs it, as before.\n     build.json  which build preset it is (key, preset, commit, when)\n     ensure.sh   run at every start of the port (Chat's seats and Core's search starter): the pod's build matches the\n                 port's build preset, else it is copied from ~/.meridian/builds/<key> (built once per preset, shared by\n                 the ports that use it), else that build starts in the background, one build at a time; the start goes\n                 on with what is there and the next start uses the new build. A failed build is not retried by a start,\n                 only by Build now.\n     env         that port's driver and switches (sourced after the family ones, so the port's own win): Android's driver,\n                 or RADV for Xclipse through a Khronos loader kept in ~/.meridian/drivers (nothing installed globally, so the\n                 other ports keep Android's driver)\n   Roles (the model in each is the owner's choice):\n     8080 Seat 1 · Master: the MoE or any model, real RAM; its file mapped (mmap), never locked\n     8081 Seat 2 · Worker: Doctor, Fixer, code, Labs while it waits; the backup when Seat 1 is down\n     8082 Seat 3: a helper or judge next to the search model\n     8085 Search model: Core's embedding model (its starter reads this pod too)\n   Live, per port, read from /proc (never estimated): the process, its memory in RAM (anonymous: KV and buffers) and mapped\n   from the file (the weights), swap, and page reads from storage per second (on a MoE these are its experts coming in).\n   chat.js llamaEnv(tu, port) adds the pod to every start of that port.",
+    "exports": [
+     "MeridianPorts"
+    ],
+    "uses": [],
+    "functions": [
+     "b64",
+     "bline",
+     "buildCfg",
+     "card",
+     "dir",
+     "e",
+     "ensure",
+     "env",
+     "key",
+     "known",
+     "label",
+     "mb",
+     "parse",
+     "profile",
+     "refresh",
+     "role",
+     "setProfile",
+     "statusScript",
+     "useDriver",
+     "wire",
+     "writeEnsure",
+     "xs"
+    ],
+    "settings": [
+     {
+      "name": "ROLE",
+      "value": "{ 8080: { cores: \"6-9\", threads: 4 }, 8081: { cores: \"2-5\", threads: 4 }, 8082: { cores: \""
+     },
+     {
+      "name": "PORTS",
+      "value": "["
+     },
+     {
+      "name": "DRV",
+      "value": "\"$HOME/.meridian/drivers\", RADV = DRV + \"/radv-xclipse\", KHR = DRV + \"/khronos\""
+     },
+     {
+      "name": "PROFILES",
+      "value": "[[\"gpu\", \"GPU build (Vulkan)\"], [\"cpu\", \"CPU build (no Vulkan)\"], [\"mine\", \"My Build setti"
+     },
+     {
+      "name": "DEF",
+      "value": "{ 8080: \"gpu\", 8081: \"gpu\", 8082: \"cpu\", 8085: \"cpu\" }"
+     }
+    ],
+    "buttons": [
+     "Build now",
+     "Rebuild"
+    ],
+    "headings": [],
+    "links": [],
+    "packages": [
+     "unzip"
+    ],
+    "home_paths": [
+     "$HOME/.meridian/builds",
+     "$HOME/.meridian/builds/",
+     "$HOME/.meridian/builds/.lock",
+     "$HOME/.meridian/drivers",
+     "$HOME/.meridian/ports/",
+     "~/.meridian/builds/",
+     "~/.meridian/drivers",
+     "~/.meridian/ports/"
+    ],
+    "typed_ports": [],
+    "tcp_ports": [
+     8080,
+     8081,
+     8082,
+     8085
+    ],
+    "shared": false
+   },
+   {
+    "file": "apps/chat/web/search-model.js",
+    "lines": 160,
+    "description": "Meridian Chat 3.0.32: Tweaks › Search model. Core's own small model (Qwen3-Embedding-0.6B in Termux, port 8085, with the\n   vector-search proxy on 8086) is what finds things by meaning: Core's knowledge, the Fixer's retrieval. It runs on this\n   phone's hardware like any model, so it has its own settings, its own Auto-tweak and an On/Off that Core honours.\n   The settings live in Termux at ~/.meridian/search.conf (KEY=value lines; Core's starter reads them with sed, never runs\n   them): off, threads, cores (taskset list; default 0-5, the small cores, so a chat model keeps the big ones), ctx, batch,\n   ubatch, ngl, bin. Apply writes the file and starts the model again with Core's own starter (the same text as\n   knowledge/pack/scripts/search-up.sh, kept equal by tests/searchmodeltest.js). Off stops both servers; Core then leaves\n   them off (it looks again every 30 minutes, and On here starts them at once).\n   Auto-tweak: llama-bench -embd 1 -p 512 -n 0 on each core cluster (all its cores and half), on the GPU, then batch sizes on\n   the best; every result is a choice with Use this, nothing is applied by itself.",
+    "exports": [
+     "MeridianSearchModel"
+    ],
+    "uses": [
+     "MeridianAutoTune",
+     "MeridianLive",
+     "MeridianWatch"
+    ],
+    "functions": [
+     "apply",
+     "b64",
+     "bench",
+     "card",
+     "cfg",
+     "check",
+     "clean",
+     "confText",
+     "css",
+     "e",
+     "field",
+     "int",
+     "rank",
+     "run",
+     "tune",
+     "use",
+     "wire"
+    ],
+    "settings": [
+     {
+      "name": "STARTER",
+      "value": "\"#!/data/data/com.termux/files/usr/bin/bash\\n# Meridian 3.0.15: start search by meaning an"
+     },
+     {
+      "name": "MODEL",
+      "value": "\"$HOME/models/Qwen3-Embedding-0.6B-Q8_0.gguf\""
+     },
+     {
+      "name": "DEF",
+      "value": "{ off: false, threads: 2, cores: \"0-5\", ctx: 2048, batch: 2048, ubatch: 2048, ngl: 0, bin:"
+     },
+     {
+      "name": "STOP",
+      "value": "'for p in $(pgrep -f \"llama-server .*--port 8085\" 2>/dev/null)"
+     }
+    ],
+    "buttons": [
+     "Apply",
+     "Auto-tweak",
+     "Check",
+     "Off",
+     "On",
+     "Use this"
+    ],
+    "headings": [],
+    "links": [
+     "http://127.0.0.1:$1/health",
+     "http://127.0.0.1:$EP/v1/embeddings"
+    ],
+    "packages": [],
+    "home_paths": [
+     "$HOME/.meridian",
+     "$HOME/.meridian/search-up.sh",
+     "$HOME/.meridian/search.conf",
+     "$HOME/models/Qwen3-Embedding-0.6B-Q8_0.gguf",
+     "~/.meridian/search.conf",
+     "~/models"
+    ],
+    "typed_ports": [],
+    "tcp_ports": [],
+    "shared": false
+   },
+   {
+    "file": "apps/chat/web/soc-presets.js",
+    "lines": 58,
+    "description": "Meridian Chat 3.0.00: per-SoC starting points for Tweaks › Build › Auto-tweak (autotune.js), from public llama.cpp\n   results. Rule: no number is made up. A value is either taken from the linked source (its \"src\" says which), derived by a\n   stated rule (\"rule\"), or left to the short on-phone sweep (\"sweep\" / absent = Chat's default). Every entry still gets a\n   seconds-long confirm bench on the phone before anything is applied, and the owner can undo it.\n   match: tested against \"ro.soc.model ro.hardware ro.board.platform | GPU name\" (lower case). ctx is never a fixed number:\n   Chat picks the largest context that fits the phone's free RAM (as llama-server --fit does), so it is \"fit\" everywhere.\n   Sources were read on 2026-11-24.",
+    "exports": [],
+    "uses": [],
+    "functions": [],
+    "settings": [],
+    "buttons": [],
+    "headings": [],
+    "links": [
+     "https://github.com/Ishabdullah/OpenCL-S24-Ultra",
+     "https://github.com/ggml-org/llama.cpp/blob/master/docs/backend/OPENCL.md",
+     "https://github.com/ggml-org/llama.cpp/discussions/10879",
+     "https://github.com/ggml-org/llama.cpp/discussions/23736",
+     "https://github.com/ggml-org/llama.cpp/issues/7351",
+     "https://github.com/ggml-org/llama.cpp/pull/28531",
+     "https://github.com/greyoak111/cccodroid-components/issues/47",
+     "https://github.com/ollama/ollama/pull/6264",
+     "https://huggingface.co/datasets/vovaxa44/snapdragon778g-llama-cpp-opencl-bench",
+     "https://jonathansblog.co.uk/running-local-llms-on-android-with-llama-cpp-in-termux",
+     "https://tokatlas.github.io/hardware/dimensity-9400/"
+    ],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [],
+    "tcp_ports": [],
+    "shared": false
+   },
+   {
+    "file": "apps/chat/web/speed-predict.js",
+    "lines": 76,
+    "description": "Meridian Chat 3.0.00: how fast a model will write on THIS phone, before it is loaded or downloaded.\n   The method of Magnitude's generation-performance estimate (magnitudedev/magnitude, design/icn/performance-estimation.md,\n   Apache 2.0): writing one token is bound by the bytes it reads, so a step's time is those bytes over the speed the machine\n   streams them at. That speed is measured, never taken from a spec sheet: every speed this phone has really shown (a speed\n   test, an Auto-tweak result, a fit test) times the bytes that model reads per token gives the phone's effective streaming\n   speed, per backend (CPU, GPU, CPU+GPU); the median of those is the phone's figure. Any model's prediction is that figure\n   over its own bytes per token.\n   Bytes per token: a dense model reads all its weights; a mixture-of-experts model reads everything but its experts plus\n   only the k of E experts the router picks (expert_count / expert_used_count from the file; a name like 35B-A3B as a\n   fallback), which is why a big MoE can write as fast as a small dense model.\n   Plain decode at a short context: prompt reading, long-context attention and speculative decoding are not in it.\n   MeridianSpeed.predict(m[, backend]) -> null or { tg, measured, basis, backend }.",
+    "exports": [
+     "MeridianSpeed"
+    ],
+    "uses": [],
+    "functions": [
+     "at",
+     "bytesPerToken",
+     "cls",
+     "current",
+     "figure",
+     "fits",
+     "layers",
+     "median",
+     "ngl",
+     "points",
+     "predict"
+    ],
+    "settings": [
+     {
+      "name": "NAME",
+      "value": "{ cpu: \"CPU\", gpu: \"GPU\", hybrid: \"CPU+GPU\" }"
+     }
+    ],
+    "buttons": [],
+    "headings": [],
+    "links": [],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [],
+    "tcp_ports": [],
+    "shared": false
+   },
+   {
+    "file": "apps/chat/web/storage-page.js",
+    "lines": 157,
+    "description": "Chat · Storage (3.0.00): the phone's files from inside the app, through Termux (so it reaches everything Termux can:\n   its home, ~/storage/shared = the phone's storage, Download, DCIM, the models).\n   Top: free space (Termux home and phone storage). Places: Home, Download, Models, Meridian, Phone, Camera, Documents,\n   Trash, plus two smart lists: Big files (over 50 MB) and Recent (changed in the last 3 days). A filter box narrows the\n   list; \"Find\" searches by name under the current place. Each row: size and date. A file opens a card with Read,\n   Attach to chat, Copy path, Rename, Move, Duplicate and Delete. Delete moves to ~/.meridian/trash (Restore brings it\n   back; only \"Empty trash\" deletes for good, after a confirm). Every path goes to the shell single-quoted.\n   Uses Chat's globals: termuxRun, toast, paint, esc, svg, onPicked, mfConfirm.",
+    "exports": [
+     "MeridianStorage"
+    ],
+    "uses": [],
+    "functions": [
+     "act",
+     "body",
+     "card",
+     "date",
+     "go",
+     "kind",
+     "list",
+     "open",
+     "parse",
+     "q",
+     "run",
+     "short",
+     "size",
+     "spaceLoad",
+     "wire"
+    ],
+    "settings": [
+     {
+      "name": "HOME",
+      "value": "\"/data/data/com.termux/files/home\""
+     },
+     {
+      "name": "TRASH",
+      "value": "HOME + \"/.meridian/trash\""
+     },
+     {
+      "name": "PLACES",
+      "value": "["
+     }
+    ],
+    "buttons": [
+     "Attach to chat",
+     "Back",
+     "Copy path",
+     "Delete",
+     "Duplicate",
+     "Empty trash",
+     "Find",
+     "Move",
+     "Read",
+     "Refresh",
+     "Rename",
+     "Restore",
+     "Up"
+    ],
+    "headings": [],
+    "links": [],
+    "packages": [],
+    "home_paths": [
+     "~/.meridian/trash",
+     "~/storage/shared"
+    ],
+    "typed_ports": [],
+    "tcp_ports": [],
+    "shared": false
+   },
+   {
+    "file": "apps/chat/web/tweaks-pro.js",
+    "lines": 417,
+    "description": "Meridian Chat 3.0.00: Tweaks › Build, Drivers and Presets (phone-page.js shows them as sections of Tweaks).\n   Build   llama.cpp from source in Termux with every switch upstream has that matters on a phone, in categories: source,\n           toolchain (CMake, Ninja or Make, clang, ccache, LTO), CPU (native, ARM architecture, KleidiAI and SME2, repack,\n           OpenMP, all variants), Vulkan and SPIR-V (glslc from shaderc, validation, debug), OpenCL for Adreno, server and\n           HTTPS, the programs to build, sanitizers. The exact commands are shown before they run. The build runs detached in\n           Termux (it takes many minutes), its log and state are read while the page is open; \"Run my build\" puts the result\n           in front of the package for every model start and speed test (chat.js llamaEnv).\n   Drivers the Vulkan driver (Android's own, Mesa Turnip for Adreno, Mesa's wrapper) and llama.cpp's runtime switches,\n           written to ~/.meridian/env and ~/.meridian/vk_icd, read by every start.\n   Presets every setting of the model in focus, the build, the drivers, Heat Guard and Focus, saved under a name and loaded\n           in one tap; built-in starting points; export and import as text.\n   Upstream names checked against llama.cpp's build docs and ggml/CMakeLists.txt (2026-11).",
+    "exports": [],
+    "uses": [],
+    "functions": [
+     "all",
+     "apply",
+     "b64",
+     "buildPage",
+     "capture",
+     "cfg",
+     "clean",
+     "cmakeArgs",
+     "cmpModel",
+     "compare",
+     "drawer",
+     "driversPage",
+     "e",
+     "envScript",
+     "field",
+     "home",
+     "launch",
+     "packages",
+     "parse",
+     "presetsPage",
+     "problems",
+     "q",
+     "refresh",
+     "saved",
+     "schedule",
+     "script",
+     "statusHtml",
+     "wire"
+    ],
+    "settings": [
+     {
+      "name": "BLD",
+      "value": "\"$HOME/.meridian/build\""
+     },
+     {
+      "name": "CATS",
+      "value": "["
+     },
+     {
+      "name": "DRIVERS",
+      "value": "[[\"system\", \"Android's own driver\", \"vulkan-loader-android: the phone's Vulkan driver (Adr"
+     },
+     {
+      "name": "RUNENV",
+      "value": "["
+     },
+     {
+      "name": "SAFE",
+      "value": "/^[\\w@:\\/.~+=,-]*$/"
+     },
+     {
+      "name": "STATUS",
+      "value": "\"cat \" + BLD + \"/state 2>/dev/null || echo NONE\\necho ---\\ngrep -E '^(STEP|COMMIT|NOTE|Ins"
+     },
+     {
+      "name": "RUN_KEYS",
+      "value": "[\"backend\", \"threads\", \"ngl\", \"ctx\", \"b\", \"ub\", \"fa\", \"ctk\", \"n\", \"think\", \"extra\", \"cores"
+     },
+     {
+      "name": "BUILTIN",
+      "value": "["
+     }
+    ],
+    "buttons": [
+     "Copy the newest",
+     "Import",
+     "Load",
+     "Refresh",
+     "Save"
+    ],
+    "headings": [],
+    "links": [
+     "https://github.com/ggml-org/llama.cpp"
+    ],
+    "packages": [
+     "x11-repo"
+    ],
+    "home_paths": [
+     "$HOME/.meridian",
+     "$HOME/.meridian/bin",
+     "$HOME/.meridian/bin/llama-bench",
+     "$HOME/.meridian/build",
+     "$HOME/.meridian/drivers/radv-xclipse",
+     "$HOME/.meridian/env",
+     "$HOME/.meridian/env.new",
+     "$HOME/.meridian/use_build",
+     "$HOME/.meridian/vk_icd",
+     "~/.meridian/bin",
+     "~/.meridian/env",
+     "~/.meridian/vk_icd",
+     "~/llama.cpp"
+    ],
+    "typed_ports": [],
+    "tcp_ports": [],
+    "shared": false
+   },
+   {
+    "file": "shared/web/meridian-adapters.js",
+    "lines": 103,
+    "description": "MERIDIAN_ADAPTERS  meridian-adapters.js (3.0.00, shared): LoRA adapters on Chat's model server, for the other apps.\n   Chat loads a base model with every adapter of that base (files <base>.<slot>.lora.gguf, --lora-init-without-apply, all\n   at scale 0). Any app that sends a request to that server can name the adapter for its job:\n     MeridianAdapters.lora(baseUrl, slot, get) -> Promise<[{id, scale}] | null>   null = the plain base (no adapter)\n       baseUrl  the server's OpenAI base, e.g. http://127.0.0.1:8080/v1\n       slot     one of MeridianAdapters.SLOTS\n       get(url) -> Promise<{ ok, text }>   the app's own GET through Core (an empty body is a GET in Core's http job)\n   The server's own list (GET /lora-adapters) gives the ids, so they are right whatever Chat loaded; it is asked once a\n   minute per server. A failed read uses the last list that server gave (kept across page loads); null only when the\n   server never listed any adapter.",
+    "exports": [
+     "MeridianAdapters"
+    ],
+    "uses": [],
+    "functions": [
+     "codeSlot",
+     "forBase",
+     "keep",
+     "last",
+     "list",
+     "lora",
+     "note",
+     "origin",
+     "outcome",
+     "portFor",
+     "slotOf",
+     "table",
+     "topicSlot"
+    ],
+    "settings": [
+     {
+      "name": "SLOTS",
+      "value": "{"
+     },
+     {
+      "name": "BASE",
+      "value": "\"Qwen3.5-4B\""
+     },
+     {
+      "name": "CODE",
+      "value": "{ py: \"code-py\", python: \"code-py\", sh: \"code-sh\", bash: \"code-sh\", shell: \"code-sh\", zsh:"
+     },
+     {
+      "name": "LAST",
+      "value": "\"meridian-adapters-last\""
+     },
+     {
+      "name": "ROLES",
+      "value": "(function () {"
+     }
+    ],
+    "buttons": [],
+    "headings": [],
+    "links": [
+     "http://127.0.0.1:8080/v1"
+    ],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [
+     "evr.adapter"
+    ],
+    "tcp_ports": [
+     8080
+    ],
+    "shared": true
+   }
+  ],
+  "Knowledge and memory": [
+   {
+    "file": "apps/chat/web/cognitive.js",
+    "lines": 256,
+    "description": "Meridian Chat · Cognitive Engine (3.0.00). Chat's own learner on the suite's Learning Kernel; no model needed.\n\n   Intelligence Router: every message is classified (conversation, question, research, code, diagnosis, task, writing) by an\n   online naive Bayes over words and the message's shape (a question mark, code, an error, a link, an order, its length).\n   It starts from a small seed in English and Croatian and learns from you: tap the route chip under an answer to correct it.\n   Each correction is also an outcome for Core (learner \"chat\"), so the suite's Mind knows how well Chat routes.\n\n   The route decides a plan: how much of Core's knowledge to bring, whether to search the web, which model slots fit\n   (1, 1+2, 1+2+3). The slots are only a suggestion: you choose models.\n\n   Context Engine: brings Core's knowledge into the prompt inside a budget. Cards come from the mirror (in-process, no wait);\n   documents and passages come from Core's full-text search when the route needs them. Each line carries its trust label, so\n   the model weighs a tested fix above a guess. Duplicates of what the prompt already holds are left out.\n\n   window.ChatMind: route(text), context(text, route, budgetChars, already), chips(message, index), correct(index, intent),\n   INTENTS, LABEL.",
+    "exports": [],
+    "uses": [
+     "MeridianMind"
+    ],
+    "functions": [
+     "add",
+     "answerFromKnowledge",
+     "atom",
+     "betaS",
+     "calc",
+     "chips",
+     "context",
+     "correct",
+     "coverage",
+     "esc",
+     "features",
+     "fresh",
+     "gammaS",
+     "kaArms",
+     "knowledgeResult",
+     "learn",
+     "model",
+     "mul",
+     "num",
+     "pow",
+     "route",
+     "sameQuestion",
+     "save",
+     "settled",
+     "toks"
+    ],
+    "settings": [
+     {
+      "name": "INTENTS",
+      "value": "[\"chat\", \"question\", \"research\", \"code\", \"diagnose\", \"task\", \"write\"]"
+     },
+     {
+      "name": "LABEL",
+      "value": "{ chat: \"Conversation\", question: \"Question\", research: \"Research\", code: \"Code\", diagnose"
+     },
+     {
+      "name": "PLAN",
+      "value": "{"
+     },
+     {
+      "name": "SEED",
+      "value": "{"
+     },
+     {
+      "name": "GREET",
+      "value": "/^(hi|hello|hey|yo|bok|hej|ej|hvala|thanks|thank you|ok|okay|lol|good (morning|night|eveni"
+     },
+     {
+      "name": "IMPER",
+      "value": "/^(make|build|create|install|set ?up|run|start|stop|clean|delete|add|configure|napravi|ins"
+     },
+     {
+      "name": "ERR",
+      "value": "/(error|exception|traceback|failed|failure|exit code|segfault|crash|denied|not found|canno"
+     },
+     {
+      "name": "CODE",
+      "value": "/```|\\b(def|function|class|import|const|let|var|return|#include|public static)\\b|[{}"
+     },
+     {
+      "name": "WRITE",
+      "value": "/\\b(write|draft|compose|blog|article|essay|story|email|report|readme|napiši|članak|blog|es"
+     },
+     {
+      "name": "RESEARCH",
+      "value": "/\\b(research|compare|sources|papers|latest|newest|benchmark|istraži|usporedi|izvori|najnov"
+     },
+     {
+      "name": "MIND_CUT",
+      "value": "0.5"
+     },
+     {
+      "name": "MIND_HIT",
+      "value": "0.5"
+     },
+     {
+      "name": "KAKEY",
+      "value": "\"chatMind.kanswer.v1\", KA_INTENTS = { question: 1, diagnose: 1 }"
+     }
+    ],
+    "buttons": [],
+    "headings": [],
+    "links": [],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [],
+    "tcp_ports": [],
+    "shared": false
+   },
+   {
+    "file": "shared/web/meridian-cards.js",
+    "lines": 299,
+    "description": "MERIDIAN_CARDS  meridian-cards.js 3.0.00: the owner's edits of the knowledge pack, live in every app that has the pack.\n\n   The built-in pack (meridian-knowledge.js) is read-only. The owner changes a card from the Deck's tree, and the change counts\n   at once, in this app and in every other one, with no new pack build:\n     correct(id, text, link)       what is wrong / what is right, with an optional source link\n     addQA(id, q, a, link)         one more question and answer for the card (the tree's \"3 questions, 3 answers\")\n     move(id, branch)              the card belongs on another branch of the One Knowledge Tree\n     hide(id) / unhide(id)         the card stops being offered; undone at any time\n     tested(id)                    \"I tested it, it works\": the card is PROVEN (the owner's own test)\n     add(branch, title, answer, link)  a new card on a branch\n   Each edit is an ICM card in the shared learned library (MeridianLearn: Intent = the card's question, Context = the card and\n   its branch, Method = the owner's words, Sources = the link) with a fingerprint per card and edit, so the same edit twice is\n   one card, and Core syncs it to every app (namespace learned.c). Nothing is deleted: a correction keeps the old answer as\n   \"Was\", and hide is undone by unhide.\n   apply() rewrites the loaded cards in memory from those edits (from the original each time, so it can be run again) and\n   tells the knowledge engine to build its index again: the next search, the next answer and the Deck see the change.\n\n   Trust, by itself, from what really happened on this phone; a link alone never makes a card PROVEN:\n     PROVEN    the owner's tested(), or a Sandbox-proven fix that used the card (MeridianLibrary.put sends Core one outcome per\n               card it used under the app's own name; the Mind's arms \"<app>:card-proven:<id>\" carry them)\n     VERIFIED  checkSource(id): the correction's link is opened (MeridianPhone.webGet, through the internet switch) and a passage\n               that says what the owner wrote is found there; the passage is kept as the quote\n     SOURCE    a correction with a link not checked yet (or the page did not say it: the reason is kept)\n     OWNER     a correction with no link\n\n   window.MeridianCards: find(q, n), card(id), cards(), branches(), edits(id), correct, addQA, move, hide, unhide, tested, add,\n   apply(), trustOf(id), on(fn)",
+    "exports": [
+     "MeridianCards"
+    ],
+    "uses": [
+     "MeridianJobs",
+     "MeridianKnowledge",
+     "MeridianLearn",
+     "MeridianLibrary",
+     "MeridianMind",
+     "MeridianOffline",
+     "MeridianRouter"
+    ],
+    "functions": [
+     "K",
+     "L",
+     "add",
+     "addQA",
+     "all",
+     "apply",
+     "branchOf",
+     "branches",
+     "card",
+     "check",
+     "checkSource",
+     "clean",
+     "correct",
+     "cwords",
+     "edits",
+     "field",
+     "find",
+     "hash",
+     "hide",
+     "judge",
+     "keep",
+     "line",
+     "move",
+     "now",
+     "okLink",
+     "on",
+     "pageText",
+     "passage",
+     "provenRuns",
+     "question",
+     "quoteOf",
+     "refuse",
+     "restore",
+     "save",
+     "setField",
+     "start",
+     "tested",
+     "trustOf",
+     "unhide"
+    ],
+    "settings": [
+     {
+      "name": "ORIG",
+      "value": "{}, HIDDEN = {}, subs = [], lastSig = \"\""
+     },
+     {
+      "name": "MAX_TEXT",
+      "value": "4000, MAX_LINE = 600"
+     },
+     {
+      "name": "STOPW",
+      "value": "/^(the|and|for|with|that|this|from|what|when|then|than|into|your|have|will|must|should|unt"
+     }
+    ],
+    "buttons": [],
+    "headings": [],
+    "links": [],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [],
+    "tcp_ports": [],
+    "shared": true
+   },
+   {
+    "file": "shared/web/meridian-knowledge.js",
+    "lines": 644,
+    "description": "Meridian Family knowledge engine 2026-11-18: the search and the model context over the knowledge pack (3559 cards: 99 proven, 2927 verified, 394 inbox, 139 method). The pack itself is in Meridian Core only (knowledge-pack.json); this engine reads it from Core's mirror. Built by knowledge/pack/build_knowledge.py. Do not edit.",
+    "exports": [
+     "MERIDIAN_KNOWLEDGE_DATA",
+     "MeridianKnowledge"
+    ],
+    "uses": [
+     "MeridianData",
+     "MeridianLearn"
+    ],
+    "functions": [
+     "add",
+     "agent",
+     "boost",
+     "browse",
+     "card",
+     "chip",
+     "close",
+     "commands",
+     "compact",
+     "decodeVectors",
+     "encodeVectors",
+     "endList",
+     "ensure",
+     "esc",
+     "famOf",
+     "fill",
+     "fold",
+     "forModel",
+     "forModelAsync",
+     "fromCore",
+     "groups",
+     "helperOf",
+     "icmText",
+     "idRef",
+     "inl",
+     "isTask",
+     "label",
+     "learnedCards",
+     "list",
+     "look",
+     "mdHtml",
+     "openCard",
+     "paintChips",
+     "paintHome",
+     "paintList",
+     "prefixFor",
+     "qaFor",
+     "reindex",
+     "route",
+     "scriptApp",
+     "search",
+     "setRemoteVectorSearch",
+     "setVectors",
+     "sizeFor",
+     "splitQuery",
+     "stats",
+     "stem",
+     "toks",
+     "turn",
+     "vectorSearch",
+     "words"
+    ],
+    "settings": [
+     {
+      "name": "STOP",
+      "value": "{}"
+     },
+     {
+      "name": "PHRASES",
+      "value": "["
+     },
+     {
+      "name": "HAS_EN",
+      "value": "{}"
+     },
+     {
+      "name": "TRUST",
+      "value": "{ proven: 1.25, verified: 1.15, inbox: 1.0, method: 0.8 }"
+     },
+     {
+      "name": "APPS",
+      "value": "{"
+     },
+     {
+      "name": "HELPERS",
+      "value": "["
+     },
+     {
+      "name": "APP",
+      "value": "scriptApp()"
+     },
+     {
+      "name": "CARD_CHARS",
+      "value": "3600"
+     },
+     {
+      "name": "FAMILY",
+      "value": "["
+     },
+     {
+      "name": "VECTOR_INDEX",
+      "value": "null, VECTOR_REMOTE = null"
+     },
+     {
+      "name": "CSS",
+      "value": "\"#mkb{position:fixed"
+     },
+     {
+      "name": "CMD0",
+      "value": "/^(pkg|apt|apt-get|dpkg|pip|pip3|python3?|npm|node|git|curl|wget|ls|cat|head|grep|echo|mkd"
+     }
+    ],
+    "buttons": [],
+    "headings": [],
+    "links": [],
+    "packages": [
+     "com.meridian.chat",
+     "com.meridian.core",
+     "com.meridian.nullcloud",
+     "com.meridian.parallel",
+     "com.meridian.shell.gaming"
+    ],
+    "home_paths": [],
+    "typed_ports": [],
+    "tcp_ports": [],
+    "shared": true
+   },
+   {
+    "file": "shared/web/meridian-learn.js",
+    "lines": 552,
+    "description": "Meridian Family: what the models learned by themselves, kept in ICM layout (Jake Van Clief's Interpretable Context Methodology).\n   Each card: Intent, Context, Method, sources, date, evidence grade. Tier \"learned\" sits between proven and method.\n   Kept in the app (m-learned; Chat, Gaming, Parallel and NullCloud share it through Meridian Core) and, when Termux is linked, written as\n   ~/meridian-library/learned/<category>/<slug>.md with one line per card in ~/meridian-library/learned/INDEX.md.\n   Before saving, a close card is searched first: if one exists it is improved instead of adding a duplicate.\n   2026-11-12: fromReply() reads a model's answer in any of the four model apps: a LEARN_CARD block becomes a learned card (ICM\n   policy, fail closed: never proven, no secrets / personal data / prices, no copy of a card it was given, a source counts only\n   when it was really in the conversation), and OPEN_APP: <app> (or \"open Parallel\" / \"otvori Gaming\") becomes a one-tap Open\n   button for that Meridian app. Nothing opens without a tap.\n   2026-11-12 (honesty pass): a block needs Title, Intent and Method and must be finished (END_CARD or Category); the template\n   placeholders are refused; a source is evidence only for the exact URL the app used; \"don't open X\" gives no button; learned\n   cards go to a model marked unreviewed with their evidence grade. The model can still ignore LEARN_CARD or OPEN_APP: then\n   nothing is saved and no button appears (a save or a button only comes from a block or line really in the reply).",
+    "exports": [
+     "MeridianLearn"
+    ],
+    "uses": [
+     "MeridianData",
+     "MeridianKnowledge",
+     "MeridianSecrets"
+    ],
+    "functions": [
+     "D",
+     "absorb",
+     "accepts",
+     "all",
+     "all_",
+     "app",
+     "bag",
+     "body",
+     "bury",
+     "byFp",
+     "canon",
+     "category",
+     "check",
+     "chipsHtml",
+     "clean",
+     "cnt",
+     "commit",
+     "coreMode",
+     "cover",
+     "duplicates",
+     "esc",
+     "fail",
+     "fam",
+     "fileOf",
+     "forModel",
+     "fpOf",
+     "fromReply",
+     "hash",
+     "index",
+     "indexMd",
+     "joinCounts",
+     "joinSameFp",
+     "keepBoth",
+     "keySentences",
+     "legacyCards",
+     "local",
+     "merge",
+     "newer",
+     "note",
+     "now",
+     "openApp",
+     "parse",
+     "personal",
+     "pick",
+     "q",
+     "qWords",
+     "qaCard",
+     "question",
+     "remove",
+     "restore",
+     "same",
+     "save",
+     "saveSyncState",
+     "scrub",
+     "search",
+     "slug",
+     "sourcesOf",
+     "strip",
+     "sync",
+     "syncState",
+     "textFp",
+     "toMd",
+     "touch",
+     "union",
+     "words",
+     "words4",
+     "working",
+     "writeLocal",
+     "writeOut"
+    ],
+    "settings": [
+     {
+      "name": "KEY",
+      "value": "\"m-learned\", MAX = 3000, SYNC_KEY = \"m-learned-sync\", NS = \"learned.c\", TOMB_DAYS = 120"
+     },
+     {
+      "name": "STOP",
+      "value": "/^(the|and|for|with|that|this|from|what|how|why|when|where|which|your|you|are|was|can|does"
+     },
+     {
+      "name": "APPS",
+      "value": "{ gaming: function (c) { return c.category === \"gaming\" || c.from === \"gaming\" || c.from ="
+     },
+     {
+      "name": "QSTOP",
+      "value": "/^(the|a|an|and|or|but|of|to|in|on|at|for|with|by|from|as|is|are|was|were|be|been|it|its|t"
+     },
+     {
+      "name": "FAMILY",
+      "value": "["
+     },
+     {
+      "name": "KEY_RX",
+      "value": "/^\\s*[-*>]*\\s*[*_]*(title|naslov|intent|namjera|context|kontekst|method|metoda|steps|korac"
+     },
+     {
+      "name": "KEYS",
+      "value": "{ title: \"title\", naslov: \"title\", intent: \"intent\", namjera: \"intent\", context: \"context\""
+     },
+     {
+      "name": "START",
+      "value": "/^[ \\t>*_`#-]*LEARN_CARD\\b[*_`: \\t]*$/i, END = /^[ \\t>*_`#-]*END_CARD\\b[*_` \\t]*$/i, FENCE"
+     },
+     {
+      "name": "OPEN_RX",
+      "value": "/^[ \\t>*_`-]*OPEN_APP[*_`]*\\s*:\\s*[*_`]*\\s*(?:meridian\\s+)?([a-z.]+)[*_`]*\\s*$/i"
+     },
+     {
+      "name": "SAY_RX",
+      "value": "/\\b(?:open|otvori|go to|switch to|continue in|nastavi u|idi u|prebaci se u)\\s+(?:the\\s+)?("
+     },
+     {
+      "name": "NEG_RX",
+      "value": "/(?:\\b(?:don'?t|do not|never|no need to|not|nemoj|ne|nemojte)\\s+(?:\\w+\\s+)?)$/i"
+     },
+     {
+      "name": "SECRET_RX",
+      "value": "["
+     },
+     {
+      "name": "CATS",
+      "value": "{ termux: 1, \"local-ai\": 1, android: 1, meridian: 1, gaming: 1, reading: 1, windows: 1, ge"
+     },
+     {
+      "name": "TEMPLATE_RX",
+      "value": "/^(short title|what it is for|the steps, one per line|phone, app, versions, when it applie"
+     }
+    ],
+    "buttons": [],
+    "headings": [],
+    "links": [],
+    "packages": [
+     "com.meridian.chat",
+     "com.meridian.core",
+     "com.meridian.nullcloud",
+     "com.meridian.parallel",
+     "com.meridian.shell.gaming"
+    ],
+    "home_paths": [
+     "$HOME/meridian-library/learned",
+     "~/meridian-library/learned/",
+     "~/meridian-library/learned/INDEX.md"
+    ],
+    "typed_ports": [],
+    "tcp_ports": [],
+    "shared": true
+   },
+   {
+    "file": "shared/web/meridian-library.js",
+    "lines": 175,
+    "description": "meridian-library.js: window.MeridianLibrary, the family's fix library (Chat, Parallel, NullCloud).\n   The cards live in Meridian Core (FamilyDataProvider \"lib.*\" -> LibStore, SQLite with full-text search). This file is the\n   app's side only: it reaches Core through the same native bridge every app already has (window.MeridianData, one method\n   lib(op, json)), and Core decides everything else: what a valid card is, duplicates (same lang + error signature + fixed text\n   -> merged, count + 1), size limits.\n     put(card)                 -> Promise<{ ok, id, merged, retired? }>   (+ queued: true when Core was not reachable)\n     search(q, { lang, limit, kind }) -> Promise<card[]>   kind: \"fix\" (the default) or \"lesson\".\n     get(id)                   -> Promise<card | null>\n     stats()                   -> Promise<{ total, byLang, bySource }>\n     queued(), flush()         the offline queue (cards waiting for Core)\n   card = { id, kind: \"fix\", tier: \"proven\", lang, error: { signature, text }, wrong, fixed, file, line, lines,\n            test: { cmd, hash }, tools: { name: version }, source: \"generator\"|\"diagnose\"|\"code\"|\"user\", app, at }\n   2.6.31, lesson = { kind: \"lesson\", tier: \"failed\", lang, error, wrong, tried, file, line, outcome, by, view, source }: a change\n   a model tried that the Sandbox refused. Core accepts or refuses it (a lesson never stands against a proven fix) and\n   serves it back with search(q, { kind: \"lesson\" }), so no step tries the same change again.\n   Standalone: without Core (not installed, not running, or older than the library) a card waits in localStorage and is sent\n   the next time Core answers; search and stats then look at the waiting cards, so the app still finds what it just learned.\n   One-time move: Parallel's Diagnose kept its verified repairs as learned cards (meridian-learn.js, tier \"verified\"); the first\n   time Core answers, those go into the library too (once per phone, the mark is kept in Core). The learned cards stay where they\n   are: memory, Merge review and Diagnose's own hints still use them.",
+    "exports": [
+     "MeridianLibrary"
+    ],
+    "uses": [
+     "MeridianCards",
+     "MeridianData",
+     "MeridianLearn",
+     "MeridianMind",
+     "MeridianRouter"
+    ],
+    "functions": [
+     "bridge",
+     "core",
+     "credit",
+     "flush",
+     "fromLearned",
+     "get",
+     "migrate",
+     "put",
+     "queue",
+     "saveQueue",
+     "search",
+     "searchQueue",
+     "shape",
+     "soon",
+     "stats",
+     "words"
+    ],
+    "settings": [
+     {
+      "name": "MIG_NS",
+      "value": "\"library\", MIG_KEY = \"migrated-learned\""
+     }
+    ],
+    "buttons": [],
+    "headings": [],
+    "links": [],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [],
+    "tcp_ports": [],
+    "shared": true
+   },
+   {
+    "file": "shared/web/meridian-mem.js",
+    "lines": 103,
+    "description": "meridian-mem.js (3.0.16): what a page does when the phone runs short of memory, before Android has to end it.\n\n   From the owner's Meridian Core Runtime v3.2.2 (meridian-mem.js). The state comes from Core's Memory Governor\n   (MemoryGovernor.kt): in Core's own page as window.MeridianMem(state, meta) from Core, in the family apps from the\n   tlm.mem port (MeridianBus). NORMAL, LOW or CRITICAL; meta = { availPct, availMB, totalMB, pssMB, valid, source, reason }.\n\n   LOW:      registered caches are cleared (registerCache), pictures with data-src that are off screen let go of their\n             pixels (they come back when scrolled to).\n   CRITICAL: also everything marked data-meridian-discardable=\"true\" is emptied, canvases marked the same way are cleared\n             (and redrawn on recovery through registerCanvasRecovery), and the living background (MfxGL) holds its last\n             still frame instead of drawing.\n   back to LOW or NORMAL: pictures in view come back, canvas recovery runs, the background draws again.\n\n   Changed from v3.2.2: canvases are cleared only when they are marked discardable (v3.2.2 cleared every canvas without a\n   keep-alive mark, which would blank the apps' charts and tools that never registered a redraw); the state also comes from\n   the tlm.mem port, so the four apps need no receiver of their own. Nothing here lowers quality while memory is NORMAL.\n\n   window.MeridianMemory = { currentState, lastMeta, onStateChange(fn) -> off, registerCache(name, fn),\n                             registerCanvasRecovery(name, fn) -> off, handleState(state, meta) }",
+    "exports": [
+     "MeridianMem",
+     "MeridianMemory"
+    ],
+    "uses": [],
+    "functions": [
+     "subscribe"
+    ],
+    "settings": [],
+    "buttons": [],
+    "headings": [],
+    "links": [],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [
+     "tlm.mem"
+    ],
+    "tcp_ports": [],
+    "shared": true
+   },
+   {
+    "file": "shared/web/meridian-mind.js",
+    "lines": 233,
+    "description": "MERIDIAN_MIND  meridian-mind.js: Core's Mind for every family app (3.0.00, pinned per app).\n\n   The hall of mirrors: the suite has one library, in Core. Its hot knowledge (cards, skills and context, proven fixes, lessons,\n   learned cards, sources, the learners' arms, the Trust Ledger head, the Caretaker's plan) sits in one read-only shared memory\n   region, in sections. MeridianData.mirrorIndex() gives each section's version; this file reads again only the sections that\n   moved, and keeps one small index for in-app search. Core announces each new version on the tlm.mind port, so every app sees the same\n   knowledge at the same moment and nothing drifts: there is no copy to go stale.\n\n   Cold knowledge (every stored document and passage) stays in Core's FTS5 database: query() asks Core.\n   Writes go to Core only: put() for knowledge, outcome() for what a learner tried and what the check measured.\n   With no Core (standalone), everything answers empty and the app keeps working on its own.\n\n   MeridianMind.available()            Core's Mind answers\n   MeridianMind.mirror()               the current mirror {version, cards, fixes, lessons, learned, docs, arms, trust, care} or null\n   MeridianMind.search(q, n)           in-process BM25 over every knowledge section (no IPC): [{card, score}]\n   MeridianMind.query(q, opts)         Core's full-text search over everything {ok, hits}\n   MeridianMind.put(rec)               store knowledge {kind, title, body|text, url?, trust?}\n   MeridianMind.outcome(o)             a learner result {learner, action, ctx?, reward 0..1, evidence?, card?}\n   MeridianMind.episode(e)             one piece of work {slot, prompt, reply, model?, teacher?, reward?, evidence?} -> {ok, id, trust}\n                                       or its result later {id, reward, evidence}; reward 1 with evidence = VERIFIED in Core\n   MeridianMind.episodes(o)            {q, slot?} the most similar work (verified first), or {since, slot?, minReward?} for the\n                                       training export -> {ok, rows, next, more}. Every app's work, one store: Core's.\n   MeridianMind.trust() / stats()      the ledger (recent + verify), counts\n   MeridianMind.onChange(fn)           fn(mirror) on every new version\n\n   3.0.00 the family's settings and the Core Reasoner:\n   MeridianMind.suite()                the owner's settings {helpers:{core,chat,parallel,gaming,nullcloud}, heat, safe, at} (prm.suite; no IPC)\n   MeridianMind.helperOn(app)          is that app's model-free helper on (true without Core: a standalone app keeps its helper)\n   MeridianMind.setSuite(change)       {helpers?:{gaming:false}, heat?:{on?, cpu?...}, safe?:{...}} through Core -> the settings or {ok:false, why}\n   MeridianMind.onSuite(fn)            fn(settings) whenever the owner changes them in any app\n   MeridianMind.reason(c)              Core's Reasoner {family, text?, conflicts?, checks?, attempts?, visited?, hops?}\n                                       -> {status, top:[{kind, what, p, check, why, strategy, key}], next?, visited, hops}; {off:true} when switched off\n   MeridianMind.reasonLearn(o)         the verdict {family, strategy, ok, fault?, normal?, evidence?}\n\n   3.0.15 the app's Basic Maintainer (its link to Core's registry; Core judges, the app only reports):\n   MeridianMind.checkIn(force)         tlm.app.<app>: {app, at, miss (3.0.30: scripts that failed to start), topo (the port topology this copy was built with), helper (the\n                                       switch it applies, only once it has seen prm.suite), active (in front)}. Sent 1.5 s after\n                                       the page opens, when it comes to the front or goes to the back, and when the owner's\n                                       settings change; otherwise at most once a minute. Never from Core's own page.\n   MeridianMind.roster()               Core's verdict on every app (tlm.roster): {at, topo, core, apps:{chat:{status, synced,\n                                       why, seen, version}}}; status MISSING, REGISTERED, STALE, DEGRADED, ACTIVE or IDLE.\n                                       null without Core. The app's own link being down is \"DISCONNECTED\" (Core cannot see it).",
+    "exports": [
+     "MeridianMind"
+    ],
+    "uses": [
+     "MeridianData",
+     "MeridianModules"
+    ],
+    "functions": [
+     "D",
+     "announced",
+     "ask",
+     "build",
+     "changed",
+     "checkIn",
+     "mirror",
+     "mods_",
+     "roster",
+     "search",
+     "suite",
+     "toks"
+    ],
+    "settings": [
+     {
+      "name": "SECS",
+      "value": "[\"cards\", \"fixes\", \"lessons\", \"learned\", \"docs\", \"arms\", \"trust\", \"care\"], secV = {}, secs"
+     }
+    ],
+    "buttons": [],
+    "headings": [],
+    "links": [],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [
+     "prm.suite",
+     "tlm.health",
+     "tlm.mind",
+     "tlm.roster"
+    ],
+    "tcp_ports": [],
+    "shared": true
+   },
+   {
+    "file": "shared/web/one-tree.js",
+    "lines": 5,
+    "description": "One Knowledge Tree v6 (APEX-ENGINEER, edition 6.0, 1 November 2026). Generated by make_onetree.py.",
+    "exports": [],
+    "uses": [],
+    "functions": [],
+    "settings": [],
+    "buttons": [],
+    "headings": [],
+    "links": [],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [],
+    "tcp_ports": [],
+    "shared": true
+   },
+   {
+    "file": "shared/web/skill-cards.js",
+    "lines": 4,
+    "description": "Generated from skills-workspace/ for Meridian Chat v19.",
+    "exports": [],
+    "uses": [],
+    "functions": [],
+    "settings": [],
+    "buttons": [],
+    "headings": [],
+    "links": [
+     "http://127.0.0.1:8080/v1"
+    ],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [],
+    "tcp_ports": [
+     8080
+    ],
+    "shared": true
+   },
+   {
+    "file": "shared/web/skill-trees.js",
+    "lines": 3,
+    "description": "Card bodies load one file at a time from skills-workspace/.",
+    "exports": [],
+    "uses": [],
+    "functions": [],
+    "settings": [],
+    "buttons": [],
+    "headings": [],
+    "links": [],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [],
+    "tcp_ports": [],
+    "shared": true
+   }
+  ],
+  "Assistant (Aurora) and voice": [
+   {
+    "file": "shared/web/meridian-aurora.js",
+    "lines": 830,
+    "description": "MERIDIAN_AURORA  meridian-aurora.js 3.0.10: Aurora, the assistant, in all five apps (the Deck loads this file).\n\n   She is not a script that reads out steps. She works from what is true on this phone, now:\n     memory      Core data \"aurora/state\": met, your name (auralis/name, shared with her voice), what she has shown and\n                 what was done, what she already told you (so nothing is said twice). Kept in Core, so all five apps share it.\n     the screen  which app and page you are on, the page's own title and words, the controls on it (the Deck's discover)\n     the state   setup, Health, look-alike cards, running work, the phone: read from Core each time, never assumed\n   What she does:\n     first meeting   she introduces herself, asks your name, offers to show you around or to let you explore alone\n     the tour        goals with a real check each: what is done is said and skipped; a goal shows its control on the\n                     screen (a ring that follows it) and is done when you did it, not when she finished talking\n     conversation    what she understands by herself (guide me, next, repeat, what is this, where am I, what now, I will\n                     go on alone, small talk, the Deck's commands, cards that answer a question); anything else goes to\n                     Chat's model when it runs on this phone, with the screen and the cards as its context. No model\n                     running: she says so plainly and says what she can do.\n     she speaks up   rarely, once per thing: look-alike cards to merge, something in Health that needs you, work you\n                     are benchmarking; never while you type, never twice in three minutes\n   Her words are shown on a short card beside the orb (her button above it); she also speaks them when her voice is on the phone.\n   3.0.12: she runs only when you tap her button or say \"Aurora\" (and once at start: the first meeting, a tour going on);\n   a conversation that ended closes 3 s after her last word. The first meeting can be turned off in the Voice studio.\n   You move her card by holding it anywhere (its buttons, words and field too) and moving past a few px; a tap stays a tap.\n   Where you put it is yours: kept for all five apps, never moved for you; a double tap on her header puts her back. Her own\n   place (nothing put) is left of the orb, off the deck; while her card shows she lifts the orb above it.\n   MeridianAurora: open, close, hear(text) -> handled, say(text, chips), tour(), state()",
+    "exports": [
+     "MeridianAurora"
+    ],
+    "uses": [
+     "MeridianData",
+     "MeridianDeck",
+     "MeridianKnowledge",
+     "MeridianLearn",
+     "MeridianPulse",
+     "MeridianVoice",
+     "MeridianWork"
+    ],
+    "functions": [
+     "C",
+     "J",
+     "afterPaint",
+     "ago",
+     "alone",
+     "answer",
+     "appTour",
+     "aside",
+     "benching",
+     "button",
+     "cardsFor",
+     "close",
+     "control",
+     "core",
+     "covers",
+     "data",
+     "docked",
+     "dodge",
+     "esc",
+     "explain",
+     "facts",
+     "finish",
+     "firstWords",
+     "fold",
+     "health",
+     "hear",
+     "idle",
+     "inside",
+     "intro",
+     "isManual",
+     "jobs",
+     "keep",
+     "layout",
+     "leaveDeck",
+     "load",
+     "manualFor",
+     "mark",
+     "meet",
+     "meridianDocs",
+     "meridianHits",
+     "mine",
+     "missingSetup",
+     "model",
+     "move",
+     "name",
+     "notice",
+     "openApp",
+     "openSettings",
+     "panel",
+     "partFor",
+     "pause",
+     "place",
+     "placed",
+     "put",
+     "raise",
+     "save",
+     "say",
+     "screen",
+     "setName",
+     "setup",
+     "show",
+     "showHealth",
+     "shown",
+     "speak",
+     "spot",
+     "start",
+     "step",
+     "still",
+     "style",
+     "suggest",
+     "typing",
+     "waitingCards",
+     "watchHeat",
+     "you"
+    ],
+    "settings": [
+     {
+      "name": "NAMES",
+      "value": "{ core: \"Core\", chat: \"Chat\", gaming: \"Gaming\", parallel: \"Parallel\", nullcloud: \"NullClou"
+     },
+     {
+      "name": "PKG",
+      "value": "{ core: \"com.meridian.core\", chat: \"com.meridian.chat\", gaming: \"com.meridian.shell.gaming"
+     },
+     {
+      "name": "ABOUT",
+      "value": "{"
+     },
+     {
+      "name": "KEY",
+      "value": "\"meridian-aurora\""
+     },
+     {
+      "name": "CSS",
+      "value": "\"html.mau-open *:not(#mau):not(#mau *){-webkit-backdrop-filter:none!important"
+     },
+     {
+      "name": "LOTUS",
+      "value": "\"<svg viewBox=\\\"0 0 40 40\\\"><defs><linearGradient id=\\\"maulg\\\" x1=\\\"0\\\" y1=\\\"0\\\" x2=\\\"0\\\""
+     },
+     {
+      "name": "CHIPICON",
+      "value": "{ \"What should I do?\": '<svg viewBox=\"0 0 24 24\"><path d=\"M4 5h16v11H9l-5 4z\"/></svg>', \"W"
+     },
+     {
+      "name": "POS",
+      "value": "\"meridian-aurora-pos\""
+     },
+     {
+      "name": "GOALS",
+      "value": "["
+     },
+     {
+      "name": "COMMON",
+      "value": "{ phone: 1, page: 1, data: 1, work: 1, search: 1, library: 1, client: 1, shell: 1, learn:"
+     }
+    ],
+    "buttons": [],
+    "headings": [],
+    "links": [],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [],
+    "tcp_ports": [],
+    "shared": true
+   },
+   {
+    "file": "shared/web/meridian-router.js",
+    "lines": 528,
+    "description": "meridian-router.js: window.MeridianRouter, the lightweight ICM router (Chat, Parallel, NullCloud).\n   Why it exists: the family's knowledge is large (124 skill cards + the master cards, the 493-card recipe pack, learned\n   cards, Core's proven fix library). A small model that gets loosely related cards makes up an answer from them, so the\n   top-level ICM policy (skills-workspace POLICY.md / agent.md) is used strictly as a router: it points at the exact card(s)\n   the current task needs, or at nothing.\n\n     route(task, { kind: \"diagnose\"|\"code\"|\"plan\"|\"chat\", lang, error, slice, part, budgetTokens, pool, filter })\n       -> Promise<{ policy, skills, proven, learned, recipes, tokens, why, empty, text, used }>\n          every card entry is { id, title, version, text, src, rel } (+ card: the library card for proven fixes);\n          text = policy + the cards, ready to put into a prompt; used = [{ id, version, src }] to record.\n     versions(ids?) -> Promise<{ id: version }>     version = 8 hex digits, FNV-1a of the card's whole body\n     changed()      -> Promise<[{ id, src, was, now }]>  cards whose body differs from the version last seen (localStorage)\n     accept(ids)    -> Promise                       record the current versions as seen\n     recheck(ids, { max }) -> Promise<report>        re-runs proven programs that used a changed card (MeridianSandbox)\n     toolsOf(used)  -> { \"card:<id>\": version }      the form a MeridianLibrary card's tools field carries\n     on(\"recheck\", fn), lastCheck(), policy(kind)\n\n   Scoring (one rule for skill cards and passed-in pools): only ids, titles, tags and languages are indexed (bodies load\n   only for the card that is picked). rel = the share of the query's information (idf-weighted words) the card's indexed\n   words hold; a title word counts 1, a tag 0.8, a word of the card's \"Why\" line 0.5; words no card has still count a\n   little, so a question mostly about something else pulls nothing. A card is attached only with rel >= THRESH, at least\n   two matching words (one when the query has one word), and within REL_TOP of the best card. Proven fixes are matched on\n   their error signature, learned cards and recipes by their own engines' fail-closed thresholds. Nothing above the bar:\n   empty: true, no policy, no text.",
+    "exports": [
+     "MeridianRouter"
+    ],
+    "uses": [
+     "MeridianKnowledge",
+     "MeridianLearn",
+     "MeridianLibrary",
+     "MeridianSandbox",
+     "MeridianStruct"
+    ],
+    "functions": [
+     "accept",
+     "autoCheck",
+     "bin2text",
+     "buildIdx",
+     "changed",
+     "chatty",
+     "contractOf",
+     "cut",
+     "emit",
+     "finish",
+     "fnv",
+     "fold",
+     "idsIn",
+     "injectCards",
+     "job",
+     "key",
+     "keyLines",
+     "lastCheck",
+     "learnedById",
+     "learnedFor",
+     "learnedText",
+     "listCases",
+     "loadBody",
+     "masters",
+     "memBody",
+     "memCards",
+     "note",
+     "okId",
+     "okRel",
+     "on",
+     "pick",
+     "piece",
+     "policyFor",
+     "poolFor",
+     "provenFor",
+     "put",
+     "rate",
+     "readAsset",
+     "readProven",
+     "recheck",
+     "recheckOne",
+     "recipesFor",
+     "route",
+     "saveSeen",
+     "seen",
+     "skillEntry",
+     "skills",
+     "stem",
+     "terms",
+     "toks",
+     "toolsOf",
+     "trees",
+     "versionNow",
+     "versions",
+     "whyOf",
+     "withTimeout"
+    ],
+    "settings": [
+     {
+      "name": "DEFAULT_BUDGET",
+      "value": "800, MIN_BUDGET = 200, MAX_BUDGET = 6000, CHARS_PER_TOKEN = 4, MIN_ROOM = 80"
+     },
+     {
+      "name": "THRESH",
+      "value": "0.5, REL_TOP = 0.75, UNKNOWN_W = 0.6, PROVEN_MIN = 0.6, LEARN_MIN = 0.6"
+     },
+     {
+      "name": "SEEN_KEY",
+      "value": "\"m-router-seen\", CHECK_KEY = \"m-router-recheck\", RECHECK_MAX = 3, READ_CHUNK = 24000, READ"
+     },
+     {
+      "name": "KINDS",
+      "value": "{ diagnose: 1, code: 1, plan: 1, chat: 1 }"
+     },
+     {
+      "name": "LANG_CARD",
+      "value": "{ python: \"L-11\", c: \"L-12\", cpp: \"L-12\", javascript: \"L-13\", typescript: \"L-13\", rust: \"L"
+     },
+     {
+      "name": "LANG_NAME",
+      "value": "{ python: \"Python\", c: \"C\", cpp: \"C++\", javascript: \"JavaScript\", typescript: \"TypeScript\""
+     },
+     {
+      "name": "CODE_TAGS",
+      "value": "{"
+     },
+     {
+      "name": "CODE_LANGS",
+      "value": "{ \"L-11\": [\"python\"], \"L-12\": [\"c\", \"cpp\"], \"L-13\": [\"javascript\", \"typescript\"], \"L-14\":"
+     },
+     {
+      "name": "POLICY",
+      "value": "{"
+     },
+     {
+      "name": "STOP",
+      "value": "{}"
+     },
+     {
+      "name": "SYN",
+      "value": "{ cpp: \"c++\", cxx: \"c++\", js: \"javascript\", ts: \"typescript\", golang: \"go\", py: \"python\","
+     },
+     {
+      "name": "ERR_LINE",
+      "value": "/error|exception|panic|traceback|undefined|undeclared|cannot|can't|expected|mismatch|not f"
+     },
+     {
+      "name": "CHATTY",
+      "value": "/^(hi|hello|hey|hiya|yo|thanks|thank you|thx|ok|okay|cool|nice|great|bok|hej|hvala|pozdrav"
+     },
+     {
+      "name": "PROVEN_DIR",
+      "value": "\"\\\"$HOME/meridian-sandbox/gen/proven\\\"\""
+     }
+    ],
+    "buttons": [],
+    "headings": [],
+    "links": [],
+    "packages": [],
+    "home_paths": [
+     "$HOME/meridian-sandbox/gen/proven"
+    ],
+    "typed_ports": [],
+    "tcp_ports": [],
+    "shared": true
+   },
+   {
+    "file": "shared/web/meridian-voice-studio.js",
+    "lines": 384,
+    "description": "Aurora's Voice studio (3.0.00): her voice, made the way the Theme Studio makes the look. Opens from Core's Settings and\n   from the Command deck in every app (MeridianVoiceStudio.open()). One engine does it all: Aurora's, inside Meridian Core\n   (Auralis: Kokoro through sherpa-onnx); nothing leaves the phone, nothing runs in Termux.\n     Voice   her voice from shares of Kokoro's voices (Aurora is Aoede 60 % with Isabella 40 %) and her speed; a test\n             sentence; Save makes it hers in every app\n     Better  A or B: two versions of her, you pick the one you like; the next pair starts from your choice and the steps\n             get smaller, so she settles where you like her. The model does not change: her sound does, by your choices\n     Words   how she says words: say the word and she finds how you say it (her closest versions, played; you pick, and move\n             the stress by ear), or write how it sounds; play, keep, remove",
+    "exports": [
+     "MeridianVoiceStudio"
+    ],
+    "uses": [
+     "MeridianData"
+    ],
+    "functions": [
+     "afterMic",
+     "body",
+     "changes",
+     "changesHtml",
+     "click",
+     "clone",
+     "close",
+     "core",
+     "coreSync",
+     "ears",
+     "earsBody",
+     "earsDo",
+     "earsRead",
+     "earsTick",
+     "get",
+     "hello",
+     "input",
+     "introOn",
+     "json",
+     "keepWord",
+     "line",
+     "load",
+     "logChange",
+     "mixer",
+     "myName",
+     "newPair",
+     "norm",
+     "open",
+     "paint",
+     "play",
+     "save",
+     "setWord",
+     "slider",
+     "stresses",
+     "style",
+     "toast",
+     "undo",
+     "voiceReady"
+    ],
+    "settings": [
+     {
+      "name": "AURORA",
+      "value": "{ blend: { af_aoede: 0.6, bf_isabella: 0.4 }, speed: 1 }"
+     },
+     {
+      "name": "FEMALE",
+      "value": "[\"af_aoede\", \"af_bella\", \"af_heart\", \"af_kore\", \"af_sarah\", \"af_nicole\", \"af_nova\", \"af_sk"
+     },
+     {
+      "name": "MORE",
+      "value": "[\"am_adam\", \"am_michael\", \"am_eric\", \"am_liam\", \"am_onyx\", \"bm_george\", \"bm_lewis\", \"bm_da"
+     },
+     {
+      "name": "NAME",
+      "value": "function (k) { var p = k.split(\"_\")"
+     },
+     {
+      "name": "PRESETS",
+      "value": "[[\"Aurora\", AURORA.blend], [\"Bella\", { af_bella: 1 }], [\"Aoede\", { af_aoede: 1 }], [\"Kore\""
+     },
+     {
+      "name": "REASON",
+      "value": "{ TOO_SHORT: \"too short\", LOW_SNR: \"too quiet for the room\", CLIPPED: \"too loud (distorted"
+     },
+     {
+      "name": "FEAT",
+      "value": "{ PITCH_ST: [\"Pitch\", \" st\"], PITCH_RANGE_ST: [\"Pitch range\", \" st\"], LEVEL_DB: [\"Loudness"
+     },
+     {
+      "name": "VOW",
+      "value": "\"ɑæaʌɛeəɪiɔoʊuɜɚᵻɐ\""
+     }
+    ],
+    "buttons": [
+     "A is better",
+     "Another B",
+     "Aurora as she was made",
+     "B is better",
+     "Close",
+     "Download",
+     "Download her voice",
+     "Hear her",
+     "Hold to talk",
+     "Keep",
+     "Keep: ' + esc(L.ipa || L.options[L.pick].ipa) + '",
+     "Revision ' + r + '",
+     "Save",
+     "Save as Aurora",
+     "Start listening",
+     "Stop",
+     "Stop listening",
+     "This one",
+     "Undo",
+     "▶ Play",
+     "▶ Play A",
+     "▶ Play B"
+    ],
+    "headings": [],
+    "links": [],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [],
+    "tcp_ports": [],
+    "shared": true
+   },
+   {
+    "file": "shared/web/meridian-voice.js",
+    "lines": 119,
+    "description": "Meridian's voice and ears in every app (3.0.00).\n   One voice, one engine: Aurora lives in Meridian Core (Auralis: Kokoro, speech recognition and the wake word through\n   sherpa-onnx, on the phone). Every app asks Core; nothing runs in Termux, nothing leaves the phone, no port is used.\n   The one setting, \"speak answers\", is kept in Core (voice/prefs), so it is the same in all five apps.\n     MeridianVoice.ready()          true when she can speak (her voice is on the phone, in Core)\n     MeridianVoice.say(text)        speak (always, when asked directly); stop()\n     MeridianVoice.listen(cb)       first call: she listens (as while holding to talk) until you pause or call again; cb(text, err)\n     MeridianVoice.resume()         3.0.15: her ears back on in an app when you had them on (Core's PendingIntent)\n     MeridianVoice.why()            3.0.15: why her ears are off, in Core's words (\"\" when nothing is missing)\n     MeridianVoice.speaks() / setSpeaks(on)   speak answers by themselves (Chat's answers, the morning brief)",
+    "exports": [
+     "MeridianVoice"
+    ],
+    "uses": [
+     "MeridianData"
+    ],
+    "functions": [
+     "core",
+     "emit",
+     "finish",
+     "heard",
+     "listen",
+     "plain",
+     "poll",
+     "prefs",
+     "ready",
+     "release",
+     "resume",
+     "say",
+     "setSpeaks",
+     "soon",
+     "speaks",
+     "startEars",
+     "state",
+     "stop",
+     "why"
+    ],
+    "settings": [],
+    "buttons": [],
+    "headings": [],
+    "links": [],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [],
+    "tcp_ports": [],
+    "shared": true
+   }
+  ],
+  "Health, care and maintenance": [
+   {
+    "file": "shared/web/core-telemetry.js",
+    "lines": 33,
+    "description": "MERIDIAN_TELEMETRY  core-telemetry.js: the phone's live readings from Meridian Core (port tlm.phone, docs/ports.json).\n   Core is the one reader for the suite: an app that shows readings asks Core (WorkService kind \"phone\", a 30 s lease renewed\n   every 10 s while the page is visible) and reads what Core publishes. No app reads the sensors itself while this works.\n     MeridianTelemetry.want(true|false, who)  ask Core to read while a page with readings is open; who (default \"page\") lets\n                                          the Deck and a page ask apart: Core keeps reading while anyone still wants it\n     MeridianTelemetry.latest()           { at, zones:[{n,t,type}], cpu, gpu, battery, memTotal, memAvail } or null\n     MeridianTelemetry.fresh()            latest() when it is under 10 s old, else null (old Core, helper off)\n     MeridianTelemetry.on(fn)             fn(data) on every new reading",
+    "exports": [
+     "MeridianTelemetry"
+    ],
+    "uses": [
+     "MeridianWork"
+    ],
+    "functions": [
+     "ask",
+     "hook",
+     "latest"
+    ],
+    "settings": [],
+    "buttons": [],
+    "headings": [],
+    "links": [],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [
+     "tlm.phone"
+    ],
+    "tcp_ports": [],
+    "shared": true
+   },
+   {
+    "file": "shared/web/meridian-doctor.js",
+    "lines": 555,
+    "description": "Meridian Doctor: the family's diagnostic library and its diagnose-and-fix loop.\n   One file, the same copy in Parallel, Chat and NullCloud (kit/doctor/meridian-doctor.js; tests/doctortest.js keeps them equal).\n\n   ICM on every recipe:\n     Intent   what the recipe is for, in one line\n     Context  read-only checks first (they print KEY=value facts); nothing changes the phone\n     Method   one fix at a time, the least disruptive first; the exact commands are shown and run only after Approve;\n              then the same checks run again, so every fix is verified, and the next fix comes only if it is still broken\n   A fix that failed is not offered again in the same session. Every outcome is logged as a learned card (problem, fix, result);\n   a fix that worked three times and never failed for the same problem becomes proven and is offered first.\n\n   Runs only through the app's own runners:\n     core    Meridian Core's helper (ADB shell rights, no root): svc, cmd, settings, dumpsys, device_config, pm\n     termux  Termux (the user's own shell)\n   Nothing here needs root.\n\n   Chat and NullCloud: skill() is the model's instruction. The model answers with a JSON array of recipe ids; parsePlan() keeps\n   only ids from this library. The plan goes to Parallel through Meridian Core (the cmd.parallel port); Parallel runs it\n   here and sends the result back to the app and chat thread it came from.",
+    "exports": [
+     "MeridianDoctor"
+    ],
+    "uses": [
+     "MeridianLearn"
+    ],
+    "functions": [
+     "E",
+     "areaFor",
+     "body",
+     "check",
+     "diagnose",
+     "exitCode",
+     "facts",
+     "finish",
+     "go",
+     "inbox",
+     "isProblem",
+     "logGet",
+     "logPut",
+     "maybeFinish",
+     "mount",
+     "num",
+     "on",
+     "order",
+     "paint",
+     "parsePlan",
+     "pending",
+     "problemKey",
+     "record",
+     "runRecipe",
+     "runStep",
+     "saveOrig",
+     "sendPlan",
+     "sendResult",
+     "sfx",
+     "skill",
+     "stepHtml",
+     "style",
+     "summary",
+     "toast"
+    ],
+    "settings": [
+     {
+      "name": "VERSION",
+      "value": "\"2026-11-09\""
+     },
+     {
+      "name": "FAMILY_PKGS",
+      "value": "\"com.meridian.core com.meridian.chat com.meridian.parallel com.meridian.nullcloud com.meri"
+     },
+     {
+      "name": "AREAS",
+      "value": "["
+     },
+     {
+      "name": "CHECKS",
+      "value": "{"
+     },
+     {
+      "name": "RULES",
+      "value": "{"
+     },
+     {
+      "name": "LOG_KEY",
+      "value": "\"m-doctor-learned\", failedNow = {}"
+     },
+     {
+      "name": "PROBLEM",
+      "value": "/\\b(wi-?fi|wlan|internet|network|dns|offline|no connection|mobile data|hotspot|vpn|proxy|s"
+     },
+     {
+      "name": "RISK",
+      "value": "{ read: \"Read-only: changes nothing\", low: \"Low risk: easy to undo\", medium: \"Medium risk:"
+     },
+     {
+      "name": "VIA",
+      "value": "{ core: \"through Meridian Core (no root)\", termux: \"in Termux\", open: \"opens an app\" }"
+     }
+    ],
+    "buttons": [
+     "Check again",
+     "Show readings",
+     "Skip"
+    ],
+    "headings": [],
+    "links": [
+     "http://127.0.0.1:8080/health",
+     "http://connectivitycheck.gstatic.com/generate_204",
+     "http://neverssl.com",
+     "https://speed.cloudflare.com/__down?bytes=10000000"
+    ],
+    "packages": [
+     "com.meridian.core",
+     "curl",
+     "llama-cpp"
+    ],
+    "home_paths": [
+     "$HOME/.cache",
+     "$HOME/.cache/pip",
+     "$HOME/.npm/_cacache",
+     "$HOME/.termux",
+     "$HOME/.termux/termux.properties",
+     "$HOME/storage/shared",
+     "~/.termux/termux.properties",
+     "~/models",
+     "~/storage"
+    ],
+    "typed_ports": [
+     "prm.doctor"
+    ],
+    "tcp_ports": [
+     8080
+    ],
+    "shared": true
+   },
+   {
+    "file": "shared/web/meridian-pulse.js",
+    "lines": 236,
+    "description": "MERIDIAN_PULSE  meridian-pulse.js 3.0.00: the suite watching itself and the world, in every app (pinned per app).\n\n   One record, in Meridian Core (shared data, the same for every app; nothing is copied into an app):\n     pulse.know    one snapshot of the knowledge per day: cards by status, questions answered, learned cards, the owner's\n                   corrections, sources checked, cards proven by work on this phone\n     pulse.adapt   each adapter's day (uses, passed, failed), folded from Core's evr.adapter, which keeps only its newest 100:\n                   the history stays after the events are gone (pulse.adseen marks how far it was folded)\n     radar.item    the Morning Radar's items (NullCloud collects them, NcRadar); ranked here against the One Knowledge Tree\n   Read where they already are, never a second reader: the models' scores from the Mind's arms (Model Lab writes\n   chat:model:<test>|<model>), the phone from Core's telemetry (tlm.phone), the trust from MeridianCards.\n\n   MeridianPulse.knowledge()    the knowledge right now          snapshot()  today's snapshot into Core (once in 6 h)\n   MeridianPulse.history(n)     the snapshots, oldest first      growth()    what changed in 1 and 7 days\n   MeridianPulse.models()       {test: [{name, score, n}]}, best first, from the arms\n   MeridianPulse.fold() / adapters()   the adapters' days; per slot: 7-day uses and pass rate, a 14-day series\n   MeridianPulse.radar(n)       the Radar's items, ranked: closeness to the tree, newness, the phone's own stack\n   MeridianPulse.phone()        {hot, temp, ram, battery, at} from Core's telemetry, or null\n   MeridianPulse.advice()       the upgrade advisor: what to do next, each with the evidence it rests on\n   MeridianPulse.morning()      one screen's worth: growth, the Radar's top, the advice, the phone\n   Without Core everything answers empty: the apps keep working on their own. No model anywhere here.",
+    "exports": [
+     "MeridianPulse"
+    ],
+    "uses": [
+     "MeridianCards",
+     "MeridianData",
+     "MeridianKnowledge",
+     "MeridianLearn",
+     "MeridianMind",
+     "MeridianTelemetry"
+    ],
+    "functions": [
+     "adapters",
+     "advice",
+     "arms",
+     "before",
+     "brief",
+     "briefSeen",
+     "core",
+     "d",
+     "day",
+     "delta",
+     "fold",
+     "get",
+     "growth",
+     "history",
+     "knowledge",
+     "list",
+     "models",
+     "morning",
+     "phone",
+     "put",
+     "radar",
+     "radarSeen",
+     "radarState",
+     "s",
+     "snapshot",
+     "start"
+    ],
+    "settings": [
+     {
+      "name": "DAY",
+      "value": "864e5, SNAP_EVERY = 6 * 3600e3"
+     },
+     {
+      "name": "TEST",
+      "value": "{ speed: \"Speed\", tools: \"Tool calling\", code: \"Code\", json: \"Structured output\", reason:"
+     },
+     {
+      "name": "STACK",
+      "value": "/\\b(llama\\.?cpp|gguf|ggml|termux|android|qwen|gemma|llama|mistral|phi|lora|quantiz|vulkan|"
+     }
+    ],
+    "buttons": [],
+    "headings": [],
+    "links": [],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [
+     "evr.adapter",
+     "tlm.phone"
+    ],
+    "tcp_ports": [],
+    "shared": true
+   }
+  ],
+  "Links to Core and jobs": [
+   {
+    "file": "shared/web/core-link.js",
+    "lines": 92,
+    "description": "Meridian Core onboarding card. Usage: MeridianCoreCard.html(opts) returns markup (\"\" when not\n   needed or dismissed); call MeridianCoreCard.wire(root, onChange) after the markup is in the page.\n   opts: { need: \"installed\" | \"running\", lang: \"en\" | \"hr\", why: {en, hr} }",
+    "exports": [
+     "MeridianCoreCard"
+    ],
+    "uses": [],
+    "functions": [
+     "css",
+     "esc",
+     "sheet",
+     "state",
+     "tr"
+    ],
+    "settings": [
+     {
+      "name": "KEY",
+      "value": "\"m-core-card-dismissed\""
+     }
+    ],
+    "buttons": [],
+    "headings": [],
+    "links": [],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [],
+    "tcp_ports": [],
+    "shared": true
+   },
+   {
+    "file": "shared/web/meridian-jobs.js",
+    "lines": 82,
+    "description": "MERIDIAN_JOBS  meridian-jobs.js (3.0.30): the one way a family app sends a request through Meridian Core's WorkService.\n\n   Before this file, Chat, Parallel, NullCloud and Aurora each kept their own copy of \"start an http job, then poll\n   tlm.work.<app> until it ends\". They now all use this one.\n\n   window.MeridianJobs\n     available()                      true when Core is installed, has the family key and its WorkService answers\n     app()                            this app's name as Core sees it\n     http(spec, o) -> Promise         spec: { url } for a fixed address (https, or a page on this phone),\n                                            or { job, path } for a model request: Core's ModelGate picks the model server\n                                            for the job (docs/ports.json \"jobs\"); the app never names a model port;\n                                      plus body (object, string or null = GET), headers (object), stream (bool)\n                                      o: { timeoutMs (default 15 min), onProgress(record), onStart(id), onEnd(id),\n                                           prefix (job id prefix) }\n                                      resolves { ok, text, code, err, ms, route } and never rejects; route is Core's\n                                      routing record for a model job ({ job, port, tried, why }) or null\n     model(job, path, body, o)        http({ job, path, body }, o)\n     cancel(id)\n\n   A job that Core refuses (\"unknown job\", \"the online models are switched off\", \"no model for this job\") resolves with\n   ok false and Core's reason in err, so every caller can say exactly why.",
+    "exports": [
+     "MeridianJobs"
+    ],
+    "uses": [
+     "MeridianWork"
+    ],
+    "functions": [
+     "app",
+     "available",
+     "cancel",
+     "http",
+     "model",
+     "record",
+     "work"
+    ],
+    "settings": [],
+    "buttons": [],
+    "headings": [],
+    "links": [],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [],
+    "tcp_ports": [],
+    "shared": true
+   },
+   {
+    "file": "shared/web/meridian-links.js",
+    "lines": 58,
+    "description": "MERIDIAN_LINKS  meridian-links.js (3.0.00, shared): the places people go for models, code and help, opened over the app.\n   MeridianLinks.open(url)        https page as a Custom Tab over the app (window.MeridianWeb, Back returns to the app);\n                                  an older build opens it in the browser (MeridianPhone.open / NC.openUrl / Phone.openUrl)\n   MeridianLinks.row(group)       HTML: a row of link chips for \"models\", \"code\" or \"help\" (or \"all\")\n   Any element with data-mlink=\"<url>\" opens that url when tapped (one listener for the whole page).",
+    "exports": [
+     "MeridianLinks"
+    ],
+    "uses": [],
+    "functions": [
+     "esc",
+     "open",
+     "row"
+    ],
+    "settings": [
+     {
+      "name": "NETS",
+      "value": "{"
+     }
+    ],
+    "buttons": [],
+    "headings": [],
+    "links": [
+     "https://f-droid.org/packages/com.termux/",
+     "https://github.com",
+     "https://github.com/ggml-org/llama.cpp",
+     "https://github.com/ggml-org/llama.cpp/releases",
+     "https://github.com/kukirin-ui?tab=repositories",
+     "https://github.com/termux/termux-packages",
+     "https://huggingface.co/bartowski",
+     "https://huggingface.co/ggml-org",
+     "https://huggingface.co/models?library=gguf&sort=trending",
+     "https://huggingface.co/settings/tokens",
+     "https://huggingface.co/unsloth",
+     "https://ollama.com/library",
+     "https://stackoverflow.com/",
+     "https://wiki.termux.com/",
+     "https://www.modelscope.cn/models",
+     "https://www.reddit.com/r/LocalLLaMA/",
+     "https://www.reddit.com/r/termux/",
+     "https://xdaforums.com/"
+    ],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [],
+    "tcp_ports": [],
+    "shared": true
+   },
+   {
+    "file": "shared/web/meridian-schema-runtime.js",
+    "lines": 44,
+    "description": "Shared, fail-closed JSON Schema subset for Meridian capability boundaries.",
+    "exports": [
+     "MeridianSchemaRuntime"
+    ],
+    "uses": [],
+    "functions": [
+     "contractCheck",
+     "equal",
+     "kind",
+     "register",
+     "validate",
+     "walk"
+    ],
+    "settings": [],
+    "buttons": [],
+    "headings": [],
+    "links": [],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [],
+    "tcp_ports": [],
+    "shared": true
+   },
+   {
+    "file": "shared/web/meridian-tools.js",
+    "lines": 71,
+    "description": "MERIDIAN_TOOLS  meridian-tools.js: the family's tools for models, one list (3.0.00, pinned per app).\n\n   Meridian's own actions, as OpenAI-style tools (the form llama-server takes with --jinja, the same form Chat's Model Lab\n   tests): every model that can call tools gets the same list, in the same order (a fixed order keeps llama-server's prompt\n   cache warm). A tool call is not run here: it becomes the block a model would otherwise write (```termux, ```file,\n   ```build), so it runs through the one path that already exists, with its holds and checks, through Core:\n     run_command    -> ```termux       Chat's Me mode / Run (destructive commands wait for the owner's tap)\n     write_file     -> ```file <path>  checked in the sandbox, the old file backed up first\n     build_program  -> ```build <lang> Parallel writes, tests and delivers it (Core opens Parallel: MeridianBus.work)\n   Which models get the list is measured, not assumed: Chat's Model Lab tool test (right tool with exact arguments).\n\n   MeridianTools.list()            the tools, OpenAI form\n   MeridianTools.toBlocks(calls)   tool_calls from an answer -> the blocks, as text (\"\" when none is one of these)\n   MeridianTools.names             the tool names",
+    "exports": [
+     "MeridianTools"
+    ],
+    "uses": [
+     "MeridianSchemaRuntime"
+    ],
+    "functions": [
+     "args",
+     "clean",
+     "ensureContracts",
+     "fn",
+     "outputValid",
+     "schemaFor",
+     "toBlocks",
+     "validate",
+     "validateCall"
+    ],
+    "settings": [
+     {
+      "name": "LANGS",
+      "value": "[\"python\", \"bash\", \"javascript\", \"typescript\", \"c\", \"cpp\", \"go\", \"rust\", \"lua\", \"ruby\", \"w"
+     },
+     {
+      "name": "LIST",
+      "value": "["
+     }
+    ],
+    "buttons": [],
+    "headings": [],
+    "links": [],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [],
+    "tcp_ports": [],
+    "shared": true
+   }
+  ],
+  "Security and identity": [
+   {
+    "file": "shared/web/meridian-secrets.js",
+    "lines": 99,
+    "description": "MERIDIAN_SECRETS  meridian-secrets.js (3.0.1.4, shared, pinned per app): the family's one secret sanitizer.\n\n   Why one: Repro Lab, the training traces and Android Lab each had their own list, and the lists disagreed (one missed\n   \"sk-\" keys, one missed \"hf_\" tokens, none masked a password inside a URL). A secret that one path masks and another\n   keeps is a leak. Every path that keeps, shows, logs or sends text asks this file, in the browser and in Termux:\n     mask(text)        the text with every secret replaced by <SECRET> (a private key block by <SECRET private key>)\n     count(text)       { text, masked }: the same, with how many were replaced\n     scan(text)        [{ rule, n }]: which kinds of secret a text holds and how many, never the values (for a warning)\n     deep(value)       a copy of a JSON value: strings masked, and a key that names a secret (password, token...) masked whole\n     secretName(name)  does an environment variable's or field's name say it holds a secret\n     sed()             the same rules as a GNU sed -E script (one rule a line), so Termux masks output before it reaches a\n                       disk log, a tee or the runner's answer: the raw text never lands anywhere\n   The rules are prefix and shape rules adapted from gitleaks' default config (github.com/gitleaks/gitleaks,\n   config/gitleaks.toml, MIT licence): GitHub, OpenAI/Anthropic style sk-, Hugging Face, AWS, Google, Slack, Groq,\n   GitLab, npm, Stripe, Telegram, JWT, private keys, Bearer/Basic headers, cookies, user:password@ in URLs, and\n   name = value assignments whose name says secret. Like gitleaks without entropy, it prefers masking too much to too\n   little. Every rule's source is written in the part of regex syntax JavaScript and POSIX ERE share (\\s is turned into\n   [[:space:]] for sed), so the browser and Termux run the same rules.",
+    "exports": [
+     "MeridianSecrets"
+    ],
+    "uses": [],
+    "functions": [
+     "count",
+     "deep",
+     "ere",
+     "mask",
+     "scan",
+     "secretName",
+     "sed"
+    ],
+    "settings": [
+     {
+      "name": "RULES",
+      "value": "["
+     },
+     {
+      "name": "KEY_BEGIN",
+      "value": "\"-----BEGIN [A-Z ]*PRIVATE KEY-----\", KEY_END = \"-----END [A-Z ]*PRIVATE KEY-----\""
+     },
+     {
+      "name": "KEY_RE",
+      "value": "new RegExp(KEY_BEGIN + \"[\\\\s\\\\S]*?(\" + KEY_END + \"|$)\", \"g\")"
+     },
+     {
+      "name": "COMPILED",
+      "value": "RULES.map(function (r) { return { id: r[0], re: new RegExp(r[1], \"g\" + r[2]), rep: r[3] }"
+     },
+     {
+      "name": "NAME",
+      "value": "/(KEY|TOKEN|SECRET|PASS|AUTH|COOKIE|CRED|SESSION|PRIVATE)/i"
+     }
+    ],
+    "buttons": [],
+    "headings": [],
+    "links": [],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [],
+    "tcp_ports": [],
+    "shared": true
+   }
+  ],
+  "Chat main": [
+   {
+    "file": "apps/chat/web/chat.js",
+    "lines": 4856,
+    "description": "Meridian Chat: the whole app in one script (index.html holds the kit, the family shell and the markup root).\n   State: prefs (m-prefs), cfg (m-chat-cfg: online provider and seats), chats (m-chat-threads),\n   X (mchat-v17: projects, instructions, memory, files, prompts, skills, the local mesh).\n   paint() draws everything from state; bind() wires the drawn page. Native calls in: window.__meridianEvent,\n   __meridianData, __coreAsync, meridianLinked, meridianMesh, mFamilyPrefsPull.\n   All rights reserved.",
+    "exports": [],
+    "uses": [
+     "MeridianAdapterPage",
+     "MeridianAdapters",
+     "MeridianAurora",
+     "MeridianBoot",
+     "MeridianClusterSwitch",
+     "MeridianConnectors",
+     "MeridianCoreCard",
+     "MeridianData",
+     "MeridianDoctor",
+     "MeridianKnowledge",
+     "MeridianLang",
+     "MeridianLearn",
+     "MeridianLinks",
+     "MeridianLive",
+     "MeridianMind",
+     "MeridianMoE",
+     "MeridianModelCards",
+     "MeridianOffline",
+     "MeridianOpenAIContract",
+     "MeridianPorts",
+     "MeridianRoster",
+     "MeridianRouter",
+     "MeridianSpeed",
+     "MeridianStorage",
+     "MeridianTools",
+     "MeridianVoice",
+     "MeridianWatch",
+     "MeridianWork"
+    ],
+    "functions": [
+     "aboutBody",
+     "aboutOwnBody",
+     "activeSeat",
+     "adapterBaseKey",
+     "adapterOwner",
+     "adapterRecency",
+     "adapterSwapLater",
+     "addModel",
+     "agentLine",
+     "anyRoleUp",
+     "anyStale",
+     "applyChrome",
+     "askInbox",
+     "autoSizeNext",
+     "b64ToBytes",
+     "benchCard",
+     "benchCfg",
+     "benchFmt",
+     "benchLast",
+     "benchLine",
+     "benchParse",
+     "benchRun",
+     "benchScript",
+     "bind",
+     "boxFind",
+     "boxKey",
+     "bpwOf",
+     "brName",
+     "brainState",
+     "brainSync",
+     "buildInbox",
+     "buildJob",
+     "builds",
+     "buildsSave",
+     "bySize",
+     "calcCheck",
+     "cancelTurn",
+     "cardBranch",
+     "cardSub",
+     "classifyRoleModel",
+     "cleanTermux",
+     "closeHelp",
+     "cmdBtns",
+     "contentBlocked",
+     "coreAdd",
+     "coreAnswer",
+     "coreAnswerNow",
+     "coreAnswerOnce",
+     "coreAsync",
+     "coreCheck",
+     "coreEars",
+     "coreGroups",
+     "coreHeard",
+     "coreLayoutHtml",
+     "corePending",
+     "coreRecord",
+     "coreResult",
+     "coreSweep",
+     "coreUpNow",
+     "ctxErr",
+     "ctxRestart",
+     "curChat",
+     "defaultJobs",
+     "dictLookup",
+     "dictText",
+     "dictWord",
+     "doctorBtn",
+     "doctorPlan",
+     "doctorResults",
+     "doctorSend",
+     "draftFind",
+     "draftFlags",
+     "draftFor",
+     "drawerHtml",
+     "dropOldBuiltins",
+     "errShort",
+     "esc",
+     "estTok",
+     "familyLine",
+     "familyOf",
+     "familySeat",
+     "fdel",
+     "fget",
+     "fitBackendName",
+     "fitBody",
+     "fitEstimate",
+     "fitReadMeta",
+     "fitSave",
+     "fitStore",
+     "fitTest",
+     "fitToContext",
+     "fixerModel",
+     "fixerStale",
+     "fmtSize",
+     "formatResult",
+     "formatRoleModel",
+     "fput",
+     "gb",
+     "ggufMeta",
+     "gpuName",
+     "haptic",
+     "hasKey",
+     "hfAuth",
+     "hfBody",
+     "hfCheck",
+     "hfCmd",
+     "hfDir",
+     "hfLink",
+     "hfParts",
+     "hfRepaint",
+     "hfScript",
+     "hfUrl",
+     "idb",
+     "installed",
+     "isEmbeddingModel",
+     "jobGiveUp",
+     "jobHint",
+     "jobName",
+     "jobPassed",
+     "jobRun",
+     "jobTrace",
+     "jobsOf",
+     "keyLine",
+     "killPort",
+     "kvLayers",
+     "learnFromReply",
+     "learnOverhead",
+     "learnedAll",
+     "lessonBranch",
+     "lessonsHtml",
+     "lessonsLoad",
+     "libIndex",
+     "line2For",
+     "linkLine",
+     "llamaEnv",
+     "loadCfg",
+     "loadChats",
+     "loadMode",
+     "loadPrefs",
+     "loadTermux",
+     "looksText",
+     "loraFor",
+     "md",
+     "meAutoCmd",
+     "meFileJob",
+     "meHold",
+     "meLog",
+     "meSafe",
+     "meWords",
+     "memOpts",
+     "meshAdapterSet",
+     "meshAdapters",
+     "meshChat",
+     "meshFreeRam",
+     "meshLevel",
+     "meshListBody",
+     "meshLoad",
+     "meshModels",
+     "meshName",
+     "meshNeed",
+     "meshNext",
+     "meshNgl",
+     "meshOpts",
+     "meshPath",
+     "meshRoute",
+     "meshRunsOn",
+     "meshScript",
+     "meshSplit",
+     "meshTs",
+     "meshTune",
+     "meshTuneFor",
+     "meshUsable",
+     "meshWeak",
+     "mindGate",
+     "modelOn",
+     "msgChars",
+     "needTermux",
+     "normalizeSeat",
+     "noteOverhead",
+     "nullcloudCommand",
+     "onlineBody",
+     "openBtns",
+     "openNewChat",
+     "openPack",
+     "openPkg",
+     "openTermuxFile",
+     "packCount",
+     "paint",
+     "paintLive",
+     "paramsFromMeta",
+     "paramsOf",
+     "parseDdgLite",
+     "parseLinks",
+     "phoneFacts",
+     "pick",
+     "pickKept",
+     "pickRecipes",
+     "pickSkills",
+     "pillText",
+     "pipeBench",
+     "pipeLoad",
+     "pipeModel",
+     "pipeState",
+     "pipeSync",
+     "portChip",
+     "portTune",
+     "proj",
+     "provById",
+     "provId",
+     "provInfo",
+     "provModel",
+     "provSelect",
+     "publishSeat",
+     "readPage",
+     "readPhone",
+     "realCtx",
+     "recurrentBytes",
+     "refreshKeyFlag",
+     "releaseRam",
+     "renderRoom",
+     "renderShell",
+     "replyLang",
+     "rescueCard",
+     "rescueLog",
+     "rescueSeat",
+     "ribbon",
+     "roleCompletion",
+     "roleModel",
+     "rolePort",
+     "roleScript",
+     "roleStale",
+     "roleStart",
+     "roleStop",
+     "rolesDown",
+     "roomBrief",
+     "roomTitle",
+     "routePick",
+     "runBuild",
+     "runTermux",
+     "samplingFor",
+     "saveCfg",
+     "saveChats",
+     "saveLessons",
+     "saveOnline",
+     "savePrefs",
+     "saveWebCard",
+     "saveX",
+     "sayHere",
+     "scanModels",
+     "seatBar",
+     "seatCards",
+     "seatName",
+     "seatProvSelect",
+     "seatsForTurn",
+     "setChoice",
+     "settingsBody",
+     "sheetWrap",
+     "shortModel",
+     "showHelp",
+     "shrinkImage",
+     "skillIndex",
+     "slotCall",
+     "slotFile",
+     "slotSaveBeforeKill",
+     "slotsOn",
+     "smallModel",
+     "smallTalk",
+     "smeEnv",
+     "smeMode",
+     "speakAnswers",
+     "specOpts",
+     "specParse",
+     "specTest",
+     "specVerdict",
+     "sq",
+     "srcName",
+     "srvThen",
+     "startTurn",
+     "startVoice",
+     "stepsHtml",
+     "stopVoice",
+     "stripEcho",
+     "stripHtml",
+     "svg",
+     "sweepParse",
+     "sweepRun",
+     "sweepThreads",
+     "syncLibrary",
+     "sys",
+     "tcDone",
+     "tcHtml",
+     "tcLinked",
+     "teacherAsk",
+     "teacherBackground",
+     "teacherSeat",
+     "teacherSeats",
+     "termuxBody",
+     "termuxFree",
+     "termuxJoin",
+     "termuxRun",
+     "termuxSafe",
+     "termuxText",
+     "termuxWhy",
+     "thinkFlags",
+     "tickTimer",
+     "toCoreEars",
+     "toast",
+     "toastEl",
+     "toks",
+     "toolsFor",
+     "trainAll",
+     "trainLog",
+     "trainOutcome",
+     "trainReward",
+     "trainSync",
+     "tuneSig",
+     "turnRole",
+     "turnThinks",
+     "uiKey",
+     "uiLang",
+     "uiRestore",
+     "uiSnap",
+     "uid",
+     "visibleText",
+     "vpnOk",
+     "wakeWrite",
+     "watchSay",
+     "webAsk",
+     "webBlock",
+     "webCopy",
+     "webEngine",
+     "webEngineName",
+     "webGet",
+     "webKeywords",
+     "webMayLeave",
+     "webSearch",
+     "webWanted",
+     "wireHf",
+     "wireProvLinks",
+     "workPort",
+     "xclipse",
+     "xferModel",
+     "xferRow",
+     "xsheetHtml"
+    ],
+    "settings": [
+     {
+      "name": "BPW",
+      "value": "[[/IQ1_S/i, 1.6], [/IQ1_M/i, 1.8], [/IQ2_XXS/i, 2.1], [/IQ2_XS/i, 2.3], [/IQ2_S|IQ2_M/i, 2"
+     }
+    ],
+    "buttons": [
+     "Add",
+     "Add file",
+     "Allow Termux",
+     "Android VPN settings",
+     "Attach",
+     "Back to results",
+     "Back to the list",
+     "Browse the recipe pack (' + packCount() + ' cards)",
+     "Cancel",
+     "Check download",
+     "Copy",
+     "Copy command",
+     "Delete",
+     "Delete all chats",
+     "Download to Termux",
+     "Export training data (' + trainAll().length + ')",
+     "Fit check",
+     "Forget",
+     "Get a key",
+     "Import from Meridian Family",
+     "Keep",
+     "Kept",
+     "Load OpenRouter models",
+     "Local",
+     "Local models",
+     "Look up a word",
+     "New project",
+     "No project",
+     "Official limits",
+     "Online",
+     "Online (BYOK)",
+     "Open Termux",
+     "Refresh",
+     "Remove",
+     "Run",
+     "Save",
+     "Save current message",
+     "Save prompt",
+     "Save to Termux home",
+     "Show files",
+     "Support: kalyx.solutions@proton.me",
+     "Sync library",
+     "Undo",
+     "Up",
+     "Use",
+     "‹ ' + esc(\"Models\") + '"
+    ],
+    "headings": [
+     "$1"
+    ],
+    "links": [
+     "http://127.0.0.1",
+     "http://127.0.0.1:8080/completion",
+     "http://127.0.0.1:8080/health",
+     "http://127.0.0.1:8080/v1",
+     "https://",
+     "https://api.cerebras.ai/v1",
+     "https://api.example.com/v1",
+     "https://api.groq.com/openai/v1",
+     "https://api.invalid/",
+     "https://api.mistral.ai/v1",
+     "https://api.openai.com/v1",
+     "https://api.search.brave.com/res/v1/web/search?count=5&q=",
+     "https://api.x.ai/v1",
+     "https://build.nvidia.com/settings",
+     "https://cloud.cerebras.ai",
+     "https://console.groq.com/docs/rate-limits",
+     "https://console.groq.com/keys",
+     "https://console.mistral.ai",
+     "https://console.x.ai",
+     "https://developers.openai.com/api/docs/pricing",
+     "https://docs.x.ai/developers/rate-limits",
+     "https://example.org/search?q=",
+     "https://forums.developer.nvidia.com/t/nvidia-nim-faq/300317",
+     "https://github.com/open-webui/open-webui",
+     "https://help.mistral.ai/en/articles/698531-why-am-i-hitting-api-rate-limits-and-how-do-i-increase-them",
+     "https://huggingface.co/",
+     "https://inference-docs.cerebras.ai/support/rate-limits",
+     "https://integrate.api.nvidia.com/v1",
+     "https://lite.duckduckgo.com/lite/?q=",
+     "https://openrouter.ai/",
+     "https://openrouter.ai/api/v1",
+     "https://openrouter.ai/docs/api-reference/limits",
+     "https://openrouter.ai/settings/keys",
+     "https://platform.openai.com/api-keys",
+     "https://searx.example.org"
+    ],
+    "packages": [
+     "com.meridian.chat",
+     "com.meridian.nullcloud",
+     "com.meridian.parallel",
+     "com.meridian.shell.gaming",
+     "llama-cpp",
+     "python",
+     "util-linux"
+    ],
+    "home_paths": [
+     "$HOME/.meridian",
+     "$HOME/.meridian/backup/",
+     "$HOME/.meridian/bin",
+     "$HOME/.meridian/bin/llama-server",
+     "$HOME/.meridian/dict.py",
+     "$HOME/.meridian/engine",
+     "$HOME/.meridian/env",
+     "$HOME/.meridian/fit-req.json",
+     "$HOME/.meridian/keys.env",
+     "$HOME/.meridian/sandbox/",
+     "$HOME/.meridian/slots",
+     "$HOME/.meridian/spec-req.json",
+     "$HOME/.meridian/speed.err",
+     "$HOME/.meridian/use_build",
+     "$HOME/.meridian/vk_icd",
+     "$HOME/meridian-library/lessons",
+     "$HOME/meridian-library/lessons/",
+     "$HOME/meridian-library/manifest.json",
+     "$HOME/meridian-library/packs/",
+     "$HOME/meridian-qa",
+     "$HOME/meridian-train",
+     "$HOME/meridian-vpn.conf",
+     "$HOME/storage",
+     "$HOME/storage/downloads",
+     "$HOME/storage/downloads/meridian-qa",
+     "$HOME/storage/downloads/meridian-train",
+     "~/.meridian",
+     "~/.meridian/backup",
+     "~/.meridian/backup/",
+     "~/.meridian/engine/",
+     "~/.meridian/env",
+     "~/.meridian/fit-req.json",
+     "~/.meridian/hf-dl.log",
+     "~/.meridian/hf-dl.sh",
+     "~/.meridian/keys.env",
+     "~/.meridian/llama-helper.log",
+     "~/.meridian/llama-judge.log",
+     "~/.meridian/llama-server.log",
+     "~/.meridian/sandbox/",
+     "~/.meridian/spec-req.json",
+     "~/.meridian/use_build",
+     "~/.meridian/vk_icd",
+     "~/.termux",
+     "~/.termux/termux.properties",
+     "~/meridian-library",
+     "~/meridian-library/learned",
+     "~/meridian-library/lessons",
+     "~/models",
+     "~/models/model.gguf",
+     "~/recipe-forge.py",
+     "~/storage/shared"
+    ],
+    "typed_ports": [
+     "evr.adapter",
+     "prm.engine"
+    ],
+    "tcp_ports": [
+     8080
+    ],
+    "shared": false
+   },
+   {
+    "file": "apps/chat/web/meridian-family.js",
+    "lines": 144,
+    "description": "Meridian family roster and command catalog (Chat, 2026-11-13). The start of the command layer, not the whole of it.\n   - roster(): which of the five apps are on THIS phone, read every time (MeridianFamilyUi.status from the family shell,\n     else MeridianPhone.appInstalled). Nothing assumes all five are there.\n   - catalog(): the named commands Chat can really use now, per app, with ready / why-not. What is not wired says so.\n     Chat keeps no copy of Gaming's settings: Gaming owns them (a change from Chat will be a request on its cmd.gaming port).\n   - answer(text): the typed commands Chat answers itself (family: apps, family: commands, core: status) and the plain\n     \"not installed / Core missing / not commandable yet\" replies; null = not handled here (chat.js sends nullcloud:).\n   - promptLine(size): the live roster and the commands for the model, so it only offers apps that are installed.\n   - proposals(reply): RUN_COMMAND: lines a model wrote → buttons the person taps (and confirms); the model never runs them.\n   Changing anything still goes through the person's tap and Core; Termux/agent commands keep their own yes.",
+    "exports": [
+     "MeridianRoster"
+    ],
+    "uses": [
+     "MeridianClusterSwitch",
+     "MeridianData"
+    ],
+    "functions": [
+     "add",
+     "answer",
+     "app",
+     "catalog",
+     "catalogText",
+     "coreInfo",
+     "coreText",
+     "has",
+     "promptLine",
+     "proposals",
+     "roster",
+     "rosterText",
+     "state",
+     "yes"
+    ],
+    "settings": [
+     {
+      "name": "APPS",
+      "value": "["
+     },
+     {
+      "name": "SELF",
+      "value": "\"chat\""
+     },
+     {
+      "name": "ALIAS",
+      "value": "{ obitelj: \"family\", family: \"family\", apps: \"family\", core: \"core\", chat: \"chat\", gaming:"
+     },
+     {
+      "name": "NL_APPS",
+      "value": "/^\\s*(which|what)\\s+(meridian\\s+)?apps\\s+(are\\s+|do\\s+i\\s+have\\s+)?(installed|here|on\\s+th"
+     },
+     {
+      "name": "RUN_RX",
+      "value": "/^[ \\t>*_`-]*RUN_COMMAND[*_`]*\\s*:\\s*[*_`]*\\s*([a-z]+)\\s*:?\\s*([^`*\\n]*?)[*_`]*\\s*$/i"
+     }
+    ],
+    "buttons": [],
+    "headings": [],
+    "links": [
+     "https://example.org"
+    ],
+    "packages": [
+     "com.meridian.chat",
+     "com.meridian.core",
+     "com.meridian.nullcloud",
+     "com.meridian.parallel",
+     "com.meridian.shell.gaming"
+    ],
+    "home_paths": [],
+    "typed_ports": [],
+    "tcp_ports": [],
+    "shared": false
+   }
+  ],
+  "App shell and look": [
+   {
+    "file": "shared/web/meridian-deck.js",
+    "lines": 1801,
+    "description": "MERIDIAN_DECK  meridian-deck.js 3.0.00: one orb, the same in all five apps (pinned per app), holding what that app has.\n\n   The orb (bottom right, drag it up or down; while Aurora's card shows she lifts it above the card, lift(px)):\n     tap         the Command deck: search this screen's actions, your pinned shortcuts, the other apps; tiles for what this\n                 app offers (below); \"Waiting for you\" when something waits for the owner\n     long press  Running tasks: every job Core runs for any app (model calls, Termux, shell), live, tap to go there\n     Ctrl+K      the Command deck from a keyboard; Esc and Android Back close the top layer first\n   The orb's ring turns while work runs anywhere in the family, and its badge counts it (gold: something waits for you).\n\n   Tiles, by what the app really has (checked when the deck opens, not assumed):\n     an app with the knowledge (Core, Chat, Parallel, NullCloud: meridian-cards.js and the pack from Core's mirror)\n       Find a card       describe it in your own words, tap it to read and change it\n       Knowledge tree    the One Knowledge Tree in 3D with its own search: a branch for its cards, a card for what it says,\n                         its trust and Correct, + Q&A, I tested it, Move, Evidence, Hide; + a new card on a branch\n       Apps and pages · Running tasks · Flight recorder\n     an app without it (Gaming)\n       Apps and pages · Running tasks\n     every app: Flight recorder, what the family did, in order (Core's event log, its jobs, the results of work)\n   Every change to a card goes through MeridianCards and counts at once in every app with the knowledge. The daily merge\n   (once a day, nothing new means nothing) runs where the learned library is. Motion off keeps everything still.\n\n   MeridianDeck: open, tray, close, back, card, branch, tree, find, pages, evidence, daily, waiting, review, merged, graph, view",
+    "exports": [
+     "MeridianDeck"
+    ],
+    "uses": [
+     "MeridianAurora",
+     "MeridianAutoFeed",
+     "MeridianCards",
+     "MeridianData",
+     "MeridianLearn",
+     "MeridianMind",
+     "MeridianPulse",
+     "MeridianTelemetry",
+     "MeridianVoice",
+     "MeridianVoiceStudio",
+     "MeridianWork"
+    ],
+    "functions": [
+     "actions",
+     "adopt",
+     "adviceCard",
+     "afterPaint",
+     "ago",
+     "ago2",
+     "askChat",
+     "back",
+     "best",
+     "branchList",
+     "branchOf",
+     "branchSheet",
+     "briefDue",
+     "byApp",
+     "byIdL",
+     "caption",
+     "cardFromText",
+     "cardSheet",
+     "cards",
+     "checkNow",
+     "close",
+     "closePulse",
+     "command",
+     "coreData",
+     "correctFromText",
+     "covered",
+     "crashSeen",
+     "crashSeenNow",
+     "crashSheet",
+     "crashText",
+     "crashes",
+     "daily",
+     "data",
+     "dayOf",
+     "discover",
+     "dockOpen",
+     "draw",
+     "dsave",
+     "dstate",
+     "el",
+     "endedSheet",
+     "esc",
+     "evidence",
+     "fields",
+     "findCard",
+     "firstWhy",
+     "form",
+     "fromDeck",
+     "goAttr",
+     "goPage",
+     "goTo",
+     "graph",
+     "guardWhy",
+     "hasKnowledge",
+     "heardWatch",
+     "hookBack",
+     "hue",
+     "jobRow",
+     "jobs",
+     "k2",
+     "k3",
+     "keys",
+     "kick",
+     "knowledgeMap",
+     "label",
+     "learnSig",
+     "leaseWatch",
+     "lift",
+     "makeDock",
+     "makeOrb",
+     "makeSky",
+     "match",
+     "mergedSheet",
+     "micLive",
+     "mixes",
+     "motion",
+     "num",
+     "onRadar",
+     "open",
+     "openApp",
+     "ownerName",
+     "pagesSheet",
+     "paint",
+     "paintFound",
+     "paintTab",
+     "pairs",
+     "phoneChips",
+     "phoneNow",
+     "phonePaint",
+     "phoneWatch",
+     "press",
+     "proj",
+     "pulse",
+     "pulseView",
+     "radarRow",
+     "reasonAsk",
+     "recorder",
+     "reply",
+     "request",
+     "resized",
+     "review",
+     "ring",
+     "row",
+     "running",
+     "save",
+     "score",
+     "select",
+     "selectionWatch",
+     "set",
+     "setField",
+     "sheet",
+     "show",
+     "shown",
+     "shut",
+     "signed",
+     "size",
+     "smallTalk",
+     "space",
+     "spark",
+     "spokenNum",
+     "sprite",
+     "srcLine",
+     "st",
+     "start",
+     "step",
+     "still",
+     "style",
+     "systemEnded",
+     "takeGo",
+     "tick",
+     "toast",
+     "topList",
+     "tray",
+     "up",
+     "vibe",
+     "view",
+     "voiceOk",
+     "waiting",
+     "when",
+     "whyFailed",
+     "withCore",
+     "word",
+     "words"
+    ],
+    "settings": [
+     {
+      "name": "APPS",
+      "value": "["
+     },
+     {
+      "name": "RISKY",
+      "value": "/\\b(delete|remove|wipe|erase|reset|uninstall|revoke|flash|format|clear all|forget|send|run"
+     },
+     {
+      "name": "CSS",
+      "value": "''"
+     },
+     {
+      "name": "MIC",
+      "value": "'<svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-"
+     },
+     {
+      "name": "GONE",
+      "value": "/^(family map|knowledge graph|knowledge tree|flight recorder|running tasks|port map.*)$/i"
+     },
+     {
+      "name": "TILES",
+      "value": "[[\"Pulse\", \"◉\", function () { pulseView()"
+     },
+     {
+      "name": "SPR",
+      "value": "{}, sky = null, skyW = 0, skyH = 0, q = 1, ft = 16, tLast = 0, pickAt = 0"
+     },
+     {
+      "name": "TOPNAME",
+      "value": "{ 1: \"Foundations of Knowledge\", 2: \"Natural and Formal Sciences\", 3: \"Life and Health Sci"
+     },
+     {
+      "name": "WORD",
+      "value": "{ proven: \"Tested, works\", verified: \"Checked against a source\", inbox: \"Not reviewed yet\""
+     },
+     {
+      "name": "NUMW",
+      "value": "{ zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9"
+     },
+     {
+      "name": "KIND",
+      "value": "{ job: \"work\", event: \"event\", episode: \"result\", crash: \"stopped\" }, filt = \"all\""
+     },
+     {
+      "name": "DAILY",
+      "value": "\"meridian-daily\", DAY = 24 * 3600 * 1000, AUTO = 0.92, LOOK = 0.75, waitCache = null, wait"
+     },
+     {
+      "name": "PTABS",
+      "value": "[[\"morning\", \"Morning\"], [\"knowledge\", \"Knowledge\"], [\"models\", \"Models\"], [\"adapters\", \"A"
+     },
+     {
+      "name": "PAGES",
+      "value": "{"
+     }
+    ],
+    "buttons": [
+     "Check the source now",
+     "Close",
+     "Every detail in Chat · Adapters ›",
+     "Keep both",
+     "Merge",
+     "Open Chat · Model Lab ›",
+     "Open Core",
+     "Save",
+     "What happened",
+     "Why did it fail?",
+     "↺ Undo",
+     "⇄ Move",
+     "▶ Read it to me",
+     "◎ Evidence",
+     "✎ Correct",
+     "✎ Correct a card",
+     "✓ I tested it",
+     "✦ Make a card",
+     "＋ New card on this branch",
+     "＋ Q&amp;A"
+    ],
+    "headings": [
+     "Radar this morning",
+     "Status",
+     "This week",
+     "What to do next",
+     "Where questions are missing"
+    ],
+    "links": [],
+    "packages": [
+     "com.meridian.chat",
+     "com.meridian.core",
+     "com.meridian.nullcloud",
+     "com.meridian.parallel",
+     "com.meridian.shell.gaming"
+    ],
+    "home_paths": [],
+    "typed_ports": [
+     "evr.log",
+     "tlm.mem",
+     "tlm.phone"
+    ],
+    "tcp_ports": [],
+    "shared": true
+   },
+   {
+    "file": "shared/web/meridian-icons.js",
+    "lines": 3,
+    "description": "Built by tools/themepresets.py from each project's own files (see each preset's credit). Do not edit.",
+    "exports": [
+     "MERIDIAN_ICONS"
+    ],
+    "uses": [],
+    "functions": [],
+    "settings": [],
+    "buttons": [],
+    "headings": [],
+    "links": [
+     "https://github.com/lucide-icons/lucide",
+     "https://github.com/phosphor-icons/core",
+     "https://github.com/tabler/tabler-icons"
+    ],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [],
+    "tcp_ports": [],
+    "shared": true
+   },
+   {
+    "file": "shared/web/meridian-lang.js",
+    "lines": 78,
+    "description": "MERIDIAN_LANG  meridian-lang.js (3.0.00, shared): the apps' side of Core · Translator.\n   The family's own models speak English only. With Core's Translator on (Core › Settings › Helpers) an app can:\n     MeridianLang.forModel(text)          -> Promise<{ text, from, ok, why? }>  the owner's message in English for a model\n     MeridianLang.forOwner(text, from)    -> Promise<{ text, ok, why? }>        the model's English back in the owner's language\n     MeridianLang.translate(text, to)     -> Promise<{ ok, text, engine, why? }> to: \"en\" or \"hr\"\n     MeridianLang.status()                -> { ok, on, pack, glossary } or null without Core 3.0.00\n     MeridianLang.ready()                 -> true when the Translator is on and its Croatian pack is on the phone\n   Code, commands, paths, URLs, flags, card ids, OPEN_APP and LEARN_CARD never reach the engine (Core protects them).\n   Whatever fails (no Core, Translator off, no pack, a damaged translation) gives the text back unchanged with ok:false and\n   the reason, so a caller shows the original instead of a broken translation. Nothing is stored here.",
+    "exports": [
+     "MeridianLang"
+    ],
+    "uses": [
+     "MeridianData"
+    ],
+    "functions": [
+     "J",
+     "bridge",
+     "call",
+     "callAsync",
+     "detect",
+     "forModel",
+     "forOwner",
+     "pieces",
+     "ready",
+     "status",
+     "translate"
+    ],
+    "settings": [
+     {
+      "name": "PIECE",
+      "value": "6000"
+     }
+    ],
+    "buttons": [],
+    "headings": [],
+    "links": [],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [],
+    "tcp_ports": [],
+    "shared": true
+   },
+   {
+    "file": "shared/web/meridian-theme.js",
+    "lines": 451,
+    "description": "MERIDIAN_THEME  meridian-theme.js: the suite's theme, live in all five apps (3.0.00, pinned per app).\n\n   One theme, made in Core's Theme Studio and published on Core's prm.theme port. Every app applies it at once and again on\n   every change; the last one is kept here too (localStorage), so an app opens already in it, also when Core is away.\n   No theme = the Meridian default: each app's own living scene with the gyroscope, untouched. That is Meridian's own look and\n   it stays the default; everything else is a choice.\n\n   A theme, part by part (any part may be left out: it then stays as Meridian draws it):\n     colors   bg, surface, text, muted, accent, accent2, ok, warn, bad          (hex)\n     shape    radius 0..32 px, buttons \"pill\" | \"rounded\" | \"sharp\" | \"cut\", cards \"glass\" | \"solid\" | \"outline\", border 0..3 px,\n              rim true|false (the light that travels round windows)\n     type     family \"system\" | \"condensed\" | \"serif\" | \"mono\", weight 400..800 (headings)\n     space    \"compact\" | \"regular\" | \"roomy\"\n     glass    blur 0..40 px, alpha 0..1\n     icons    pack \"meridian\" | \"lucide\" | \"tabler\" | \"phosphor\" (navigation icons), stroke 1..3, duo true|false\n     bg       kind \"meridian\" | \"aurora\" | \"nebula\" | \"mesh\" | \"waves\" | \"grid\" | \"stars\" | \"gradient\" | \"solid\",\n              c1 c2 c3 (hex, default bg/accent/accent2), intensity 0..1, speed 0..2, gyro 0..1, grain true|false\n     fx       glass 0..1 (a lens at the card's edges that bends whatever lies behind, Meridian's own scene too),\n              tilt 0..1 (cards lean with the gyroscope and toward the finger), depth 0..1 (cards and the tab bar float above\n              the page and move against it), shadow 0..1 (shadows fall away from one light, so they move as the phone tilts)\n     seed     the one colour a theme was made from (MeridianTheme.fromSeed): kept so the Studio can show it again\n     apps     { chat|gaming|parallel|nullcloud|core: a partial theme for that app only }\n   Every background is driven by the same motion engine as the Meridian scenes (MfxMotion: tilt and twist), runs only while\n   the app is on screen, at 30 frames a second (60 on Motion level High), and is one still frame with Motion off.\n\n   MeridianTheme.current()  the theme in force (null = Meridian)\n   MeridianTheme.apply(t)   show t in this app now (Core's Studio previews with it)\n   MeridianTheme.publish(t) Core's page only: the theme for the whole suite (null = back to Meridian)\n   MeridianTheme.contrast(a, b), MeridianTheme.readable(t)  WCAG contrast; the fixes a theme needs to stay readable",
+    "exports": [
+     "MeridianTheme"
+    ],
+    "uses": [
+     "MeridianData"
+    ],
+    "functions": [
+     "apply",
+     "background",
+     "bgFrame",
+     "bgInit",
+     "bgLoop",
+     "bgSchedule",
+     "bgSize",
+     "cached",
+     "clean",
+     "contrast",
+     "css",
+     "effects",
+     "frame",
+     "fromCore",
+     "fromSeed",
+     "fxCss",
+     "fxPrefs",
+     "fxPress",
+     "fxTick",
+     "gam",
+     "gyroOn",
+     "hex",
+     "hexA",
+     "icons",
+     "ink",
+     "lensMap",
+     "lensSvg",
+     "lightMode",
+     "lin",
+     "lum",
+     "merged",
+     "mix",
+     "motionOn",
+     "num",
+     "oklch",
+     "one",
+     "prefs",
+     "preview",
+     "readable",
+     "rgb",
+     "start",
+     "style",
+     "sync",
+     "toOklch",
+     "v3",
+     "watchIcons"
+    ],
+    "settings": [
+     {
+      "name": "NAME",
+      "value": "W.MERIDIAN_APP || (/www_gaming/.test(path) ? \"gaming\" : /www_parallel/.test(path) ? \"paral"
+     },
+     {
+      "name": "ENUM",
+      "value": "{ buttons: [\"pill\", \"rounded\", \"sharp\", \"cut\"], cards: [\"glass\", \"solid\", \"outline\"], fami"
+     },
+     {
+      "name": "CARDS",
+      "value": "\".win,.plate,.hero,.card,.g4card,.ghcard,.ico,.tile,.nmtile,.pmst,.nmst,.accordion,details"
+     },
+     {
+      "name": "BTNS",
+      "value": "\"button:not(nav button):not(.ghcore),.btn,.ghost,.chip,.pill,.ghbtn,.ghgo,.ghpill,.x-btn,."
+     },
+     {
+      "name": "FONTS",
+      "value": "{ system: 'system-ui,-apple-system,\"Roboto\",\"Segoe UI\",sans-serif', condensed: '\"sans-seri"
+     },
+     {
+      "name": "LIFT",
+      "value": "\".plate,.hero,.card,.g4card,.ghcard,.ico,.tile,.nmtile,.pmst,.nmst,.studio-card,.sugitem,."
+     },
+     {
+      "name": "LENS_URL",
+      "value": "\"\""
+     },
+     {
+      "name": "VIEW_ICON",
+      "value": "{ home: \"home\", hardware: \"hardware\", system: \"system\", battery: \"battery\", security: \"sec"
+     },
+     {
+      "name": "KINDS",
+      "value": "{ aurora: 0, nebula: 1, mesh: 2, waves: 3, grid: 4, stars: 5, gradient: 6 }"
+     }
+    ],
+    "buttons": [],
+    "headings": [],
+    "links": [
+     "http://www.w3.org/2000/svg"
+    ],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [
+     "prm.theme"
+    ],
+    "tcp_ports": [],
+    "shared": true
+   },
+   {
+    "file": "shared/web/mfx-sound.js",
+    "lines": 192,
+    "description": "Meridian sound (2.5.1): one sound engine for all five apps, made live with Web Audio (no sound files).\n   The same copy is in Chat, Gaming, Parallel, NullCloud (www, www_gaming, www_parallel, www_nullcloud: mfx-sound.js) and Core's menu (hub/mfx-sound.js);\n   tests/soundtest.js keeps them equal to kit/fx/mfx-sound.js.\n   Each app has its own world chord: Core warm and low (G), Chat airy (A), Gaming deep (E), Parallel rhythmic (B),\n   NullCloud high and glassy (C).\n   Three layers:\n     Ambient  a very quiet bed that lives with the living background (Sound Full only; none when Motion is Off or Level is\n              Low; it fades out while the app is hidden). Chat's brightens while the model answers; Gaming's hum follows\n              the CPU load, so it drops when the clocks are held low.\n     Taps     an optional short soft click on a tap (a separate switch, off by default).\n     Events   Chat: a rising tone when the model starts, a resolve when it ends.\n              Gaming: a shockwave on a tap on the scene. Parallel: an Approve tick, a chime when Doctor says Fixed, a low\n              tone when a fix or a command fails. NullCloud: a glassy rise when the result is ready.\n   Settings (the family store m-prefs, so one change sets all five apps): sound = off | events | full (default events;\n   events = the app's moments only, full = events and the ambient bed), taps = off | on (default off),\n   vol = low | mid | high (default mid). Android plays it at the media volume. Nothing starts before the first tap\n   (Android's rule), nothing plays while the app is hidden, no sound but the ambient bed lasts longer than about a second.",
+    "exports": [],
+    "uses": [],
+    "functions": [
+     "ambientBuild",
+     "ambientWanted",
+     "arm",
+     "bell",
+     "bus",
+     "busyNow",
+     "env",
+     "graph",
+     "levelLow",
+     "load",
+     "mode",
+     "motionOff",
+     "noise",
+     "play",
+     "prefs",
+     "seg",
+     "setPref",
+     "taps",
+     "tick",
+     "tone",
+     "vol"
+    ],
+    "settings": [
+     {
+      "name": "NAME",
+      "value": "window.MERIDIAN_APP || (/www_gaming/.test(path) ? 'gaming' : /www_parallel/.test(path) ? '"
+     },
+     {
+      "name": "ROOT",
+      "value": "{ core: 98, chat: 110, gaming: 82.41, parallel: 123.47, nullcloud: 130.81 }[NAME]"
+     },
+     {
+      "name": "VOL",
+      "value": "{ low: .35, mid: .65, high: 1 }"
+     }
+    ],
+    "buttons": [],
+    "headings": [],
+    "links": [],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [],
+    "tcp_ports": [],
+    "shared": true
+   }
+  ],
+  "The app's page (index.html)": [
+   {
+    "file": "apps/chat/web/index.html",
+    "lines": 543,
+    "description": "",
+    "exports": [
+     "MERIDIAN_APP",
+     "MeridianBoot"
+    ],
+    "uses": [],
+    "functions": [
+     "$",
+     "arm",
+     "dialog",
+     "dist",
+     "el",
+     "end",
+     "isText",
+     "kbSync",
+     "keepFocus",
+     "pressable",
+     "shorten",
+     "zoomGet",
+     "zoomSet"
+    ],
+    "settings": [
+     {
+      "name": "APP",
+      "value": "window.__FAM_APP || \"app\""
+     },
+     {
+      "name": "ZMIN",
+      "value": "0.65, ZMAX = 2.0, ZSTART = 0.8, KEY = \"m-fs-zoom-\" + APP"
+     },
+     {
+      "name": "SHORT",
+      "value": "{ \"API Platforms\": \"APIs\", \"Dashboard\": \"Dash\", \"Preferences\": \"Prefs\" }"
+     }
+    ],
+    "buttons": [],
+    "headings": [],
+    "links": [],
+    "packages": [],
+    "home_paths": [],
+    "typed_ports": [],
+    "tcp_ports": [],
+    "shared": false
+   }
+  ]
+ }
+}

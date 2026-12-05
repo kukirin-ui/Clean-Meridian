@@ -12,7 +12,7 @@ The MoE port: dense part on the GPU, experts mapped from storage, MoE settings a
 - clean-meridian: apps/chat/web/chat.js
 - clean-meridian: shared/web/port.js
 
-Plan (ADR-0014): the MoE system. Today (docs/ports.json models): main, "Seat 1, the Master: the MoE or any model, in real RAM; Chat's answers first". The world by kind is the agreed plan, not yet how it runs.
+Plan (ADR-0014): the MoE system. Today (docs/ports.json models): main, "Seat 1, the Master: the MoE or any model, in real RAM; Chat's answers first". The world by kind is the agreed plan, not yet how it runs. 8080: the MoE system; a mini MoE for now (ADR-0017).
 
 ## Inputs
 

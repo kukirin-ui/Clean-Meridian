@@ -11,16 +11,19 @@ Which cores and how much RAM each world may use, read from the device profile.
 
 - clean-meridian: apps/chat/web/ports-page.js
 
-Named today without a single file yet: CPU policy.
+Named today without a single file yet: CPU policy. The owner wants it in Core (2026-12-05): one table of cores, RAM and time slots for every endpoint and sandbox (ADR-0017, ADR-0018).
 
 ## Inputs
 
-To be defined when the whole structure is agreed.
+The device profile (cores and their kinds, RAM, swap), the Memory Governor's state (NORMAL/LOW/CRITICAL), the thermal
+state, the endpoint roster (ADR-0017) and the sandbox circles (ADR-0018). The owner's rule for tests: cores 6-9.
 
 ## Process
 
-To be defined when the whole structure is agreed.
+One table, not a model table: for every endpoint and every sandbox, which cores it may use, how much RAM it may hold,
+and when it may run. A circle starts only when its row fits; a big job (bench, build) takes the whole table for its
+time. The owner asks that it live in Core (2026-12-05); today a part of it is in Chat's ports page.
 
 ## Outputs
 
-To be defined when the whole structure is agreed.
+Per endpoint and sandbox: allowed cores (taskset list), RAM limit, a time slot or "wait", and the reason.
