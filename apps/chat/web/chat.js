@@ -246,16 +246,18 @@ function openNewChat(){
   const ta=document.getElementById("draft");
   if(ta){ try{ ta.focus(); }catch(e){} }
 }
-/* 3.0.33 the port Chat talks to, small in the top bar's corner: a local seat's port and role (Tweaks › Ports); after
-   Seat 2 answered as the backup, its port until Seat 1 answers again */
+/* 3.0.33 the port parcel the owner works in, in the top bar's corner: a marker the owner switches by hand (8080 Master,
+   8081 Worker, 8082 Seat 3, 8085 Search model). Nothing changes it by itself; a backup answer does not. Tweaks › Ports
+   marks that port. */
+function workPort() {
+  const P = (window.MeridianPorts && MeridianPorts.PORTS) || [];
+  return P.some(function (x) { return x.port === Number(X.workPort); }) ? Number(X.workPort) : 8080;
+}
 function portChip() {
-  const s = activeSeat(), u = String((s && s.baseUrl) || cfg.baseUrl || ""), m = u.match(/^http:\/\/(?:127\.0\.0\.1|localhost):(\d+)/);
-  const base = X.choice === "local" ? MAIN_PORT : m ? Number(m[1]) : 0;
-  if (!base) return "";
-  const port = Number(X.lastPort) || base;
-  const P = window.MeridianPorts && (MeridianPorts.PORTS || []).find(function (x) { return x.port === port; });
-  const name = port !== base ? "backup" : P ? P.t.replace(/^Seat \d+ · /, "").replace(/ and backup$/, "") : "local";
-  return '<span class="x-port" title="The model server Chat uses now">' + port + ' · ' + esc(name) + '</span>';
+  const P = (window.MeridianPorts && MeridianPorts.PORTS) || []; if (!P.length) return "";
+  const w = workPort(), short = function (x) { return x.t.replace(/^Seat \d+ · /, "").replace(/ and backup$/, ""); };
+  return '<select class="x-port" id="xport" aria-label="The port I work in">' + P.map(function (x) {
+    return '<option value="' + x.port + '"' + (x.port === w ? " selected" : "") + '>' + x.port + ' · ' + esc(short(x)) + '</option>'; }).join("") + '</select>';
 }
 function roomTitle(){
   const c = chats.find(function(x){ return x.id===view.id; });
@@ -2276,13 +2278,12 @@ function samplingFor(lm, think) {
 const SEAT1_DOWN = /refused|failed to connect|couldn.t connect|unable to connect|no route to host|connection reset|ECONNREFUSED|not reachable/i;
 function coreAnswerNow(req, who, cfg, lm) {
   return coreAnswerOnce(req, who, cfg, lm).then(function (res) {
-    if (res.ok && X.lastPort) { X.lastPort = 0; saveX(); paint(); }
     const base = String(req.baseUrl || "http://127.0.0.1:8080/v1");
     if (res.ok || res.stopped || req.noBackup || !/^http:\/\/(127\.0\.0\.1|localhost):8080\b/.test(base) || !SEAT1_DOWN.test(String(res.message || ""))) return res;
     const h = roleModel("helper"); if (!h || !pipeState().up.helper) return res;
     toast("Seat 1 is not answering; Seat 2 (" + h.name + ") answers.");
     return coreAnswerOnce(Object.assign({}, req, { baseUrl: "http://127.0.0.1:" + ROLES.helper.port + "/v1", model: h.name, noBackup: true }), who, cfg, h).then(function (r2) {
-      if (r2.ok) { r2.backup = h.name; X.lastPort = ROLES.helper.port; saveX(); paint(); } return r2;
+      if (r2.ok) r2.backup = h.name; return r2;
     });
   });
 }
@@ -4549,6 +4550,7 @@ function bind() {
     (res.models||[]).forEach(function(m){ const o=document.createElement("option"); o.value=m.id; o.textContent=m.name||m.id; sel.appendChild(o); });
   };
   on("xmenu", function () { drawerOpen = true; haptic(); paint(); });
+  { const xp = document.getElementById("xport"); if (xp) xp.onchange = function () { X.workPort = Number(xp.value); saveX(); haptic(); paint(); }; }
   on("xdim", function () { drawerOpen = false; paint(); });
   on("xsdim", function () { xsheet = null; paint(); });
   on("xsclose", function () { xsheet = null; paint(); });

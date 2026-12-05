@@ -171,7 +171,8 @@
       var s = ui.st[x.port] || {}, b = s.build;
       var run = s.pid ? "running · pid " + s.pid : "not running";
       var live = s.pid ? "In RAM " + mb(s.anon) + " (KV and buffers) · mapped from the file " + mb(s.file) + (s.swap ? " · in swap " + mb(s.swap) : "") + (s.rate != null ? " · " + s.rate + " page reads/s from storage" : "") : "";
-      h += '<div class="pt-p" data-ptport="' + x.port + '"><div class="pt-h"><b>' + x.port + ' · ' + e(x.t) + '</b><small>' + e(run) + '</small></div>'
+      var here = typeof workPort === "function" && workPort() === x.port;
+      h += '<div class="pt-p' + (here ? " pt-here" : "") + '" data-ptport="' + x.port + '"><div class="pt-h"><b>' + x.port + ' · ' + e(x.t) + (here ? ' · you work here' : '') + '</b><small>' + e(run) + '</small></div>'
         + '<p class="x-muted">' + e(x.d) + '</p>'
         + (ROLE[x.port] ? '<p class="x-muted">Role preset: cores ' + ROLE[x.port].cores + ', ' + ROLE[x.port].threads + ' threads (only when the model has none of its own)</p>' : '')
         + '<label class="tp-row tp-col"><span>Build preset</span><select data-ptprof="' + x.port + '"' + (ui.busy ? " disabled" : "") + '>' + PROFILES.map(function (p) { return '<option value="' + p[0] + '"' + (p[0] === profile(x.port) ? " selected" : "") + '>' + e(p[1]) + '</option>'; }).join("") + '</select></label>'

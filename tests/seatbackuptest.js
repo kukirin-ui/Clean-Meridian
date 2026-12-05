@@ -38,19 +38,22 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x !== undef
     "Seat 1 refuses: the turn goes once to Seat 2 with Seat 2's model", JSON.stringify(R.a));
   ok(R.e.seen.length === 1 && R.s.seen.length === 1 && R.d.seen.length === 1, "an error answer, a stop, or Seat 2 not up: no second request", [R.e.seen.length, R.s.seen.length, R.d.seen.length].join(","));
 
-  /* the port in the top bar's corner: Seat 1, then Seat 2 after it answered as the backup, Seat 1 again after Seat 1 answers */
+  /* the port parcel in the top bar's corner: switched only by hand; a backup answer does not move it */
   const C = await p.evaluate(async () => {
-    const chip = () => (document.querySelector(".x-port") || {}).textContent || "";
-    X.lastPort = 0; paint(); const a = chip();
+    const chip = () => { const x = document.getElementById("xport"); return x ? x.options[x.selectedIndex].text : ""; };
+    paint(); const a = chip();
     const P = pipeState(); P.helper = "w2"; P.up.helper = true;
     const orig = window.coreAnswerOnce; let n = 0;
     window.coreAnswerOnce = function () { n++; return Promise.resolve(n === 1 ? { ok: false, message: "Connection refused" } : { ok: true, content: "x" }); };
-    await coreAnswerNow({ messages: [], baseUrl: "http://127.0.0.1:8080/v1" }, null, cfg, X.mesh.models[0]); const b = chip();
-    window.coreAnswerOnce = function () { return Promise.resolve({ ok: true, content: "y" }); };
-    await coreAnswerNow({ messages: [], baseUrl: "http://127.0.0.1:8080/v1" }, null, cfg, X.mesh.models[0]); const c = chip();
-    window.coreAnswerOnce = orig; return [a, b, c];
+    await coreAnswerNow({ messages: [], baseUrl: "http://127.0.0.1:8080/v1" }, null, cfg, X.mesh.models[0]); paint(); const b = chip();
+    window.coreAnswerOnce = orig;
+    const sel = document.getElementById("xport"); sel.value = "8085"; sel.dispatchEvent(new Event("change")); const c = chip();
+    drawerOpen = false; PhonePage.section("ports"); xsheet = "phone"; paint(); await new Promise((r) => setTimeout(r, 300));
+    const here = [...document.querySelectorAll(".pt-here")].map((x) => x.getAttribute("data-ptport")).join();
+    return [a, b, c, X.workPort, here];
   });
-  ok(C[0] === "8080 · Master" && C[1] === "8081 · backup" && C[2] === "8080 · Master", "the top bar's corner names the port: 8080 Master, 8081 backup, back to 8080", C.join(" | "));
+  ok(C[0] === "8080 · Master" && C[1] === "8080 · Master" && C[2] === "8085 · Search model" && C[3] === 8085 && C[4] === "8085", "the corner marks the port I work in: 8080 by default, a backup answer does not move it, only my choice does; Ports marks it", C.join(" | "));
+  await p.evaluate(() => { xsheet = ""; paint(); });
   await p.screenshot({ path: path.join(os.tmpdir(), "portchip.png"), clip: { x: 0, y: 0, width: 380, height: 80 } });
 
   const J = JSON.parse(fs.readFileSync(path.join(ROOT, "docs/ports.json"), "utf8")).models.jobs;
