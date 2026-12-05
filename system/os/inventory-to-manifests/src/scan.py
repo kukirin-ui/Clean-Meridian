@@ -552,9 +552,11 @@ def trace_part(copy=False):
         for p in sorted(seen):
             if not os.path.isfile(p) or p.startswith(REPO + os.sep) or SECRET.search(p) or p.endswith(".gguf") or os.path.getsize(p) > 20 * 1048576:
                 continue
-            if os.path.basename(p) in (".bashrc", ".bash_profile", ".profile", ".zshrc"):
-                continue
-            cands = names.get(os.path.basename(p), [])
+            if os.path.basename(p) in (".bashrc", ".bash_profile", ".profile", ".zshrc") or not _follow(p) and not os.access(p, os.X_OK):
+                continue                          # logs, pids, history and data are not shipped
+            tail = os.path.join(*os.path.normpath(p).split(os.sep)[-2:])
+            cands = [c for c in names.get(os.path.basename(p), [])   # same name AND same folder name, or the pack it came from
+                     if c.endswith(os.sep + tail) or os.sep + "knowledge" + os.sep + "pack" + os.sep in c]
             try:
                 d0 = digest(p)
                 same = [c for c in cands if os.path.getsize(c) == os.path.getsize(p) and digest(c) == d0]

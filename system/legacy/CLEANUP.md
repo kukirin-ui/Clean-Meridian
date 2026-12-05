@@ -1,0 +1,70 @@
+# Cleaning up the old system: what stays, what moves into the repository, what may go
+
+From the owner's trace on the S26, 2026-12-05 20:17 (scan.py --trace). Nothing here is deleted or connected by
+Claude; the owner deletes by hand, and only after the "move into the repository" list is done (ADR-0016).
+A folder the trace does not reach is a candidate, never proof: the trace does not follow the repository's own
+tools (sign-all.sh, release.sh) and cannot see what is run by hand.
+
+## Keep, whatever the trace says
+
+- ~/meridian-keys: the signing key (tools/sign-all.sh uses it). Never delete.
+- ~/.ssh, ~/.gnupg, ~/.android (adbkey): keys. Never delete.
+- ~/build-tools: Android build tools, used for signing (apksigner, zipalign).
+- ~/radv: the RADV driver for the Xclipse GPU. The apps expect ~/.meridian/drivers/radv-xclipse, which does not exist
+  yet; until it does, ~/radv is the only copy.
+- ~/llb: holds v86fp16-nokleidi, which looks like the owner's GPU build without KleidiAI (ADR-0017, 8081). Keep until
+  the port builds live in ~/.meridian/builds.
+- ~/models: every model in use. In use by the old scripts: Qwen3-Embedding-0.6B-Q8_0 (8085, running), Qwen3.5-4B Q4
+  with four LoRA adapters chat, code-sh, fixer-shell, worker-shell (cmd.sh), Qwen3.5-0.8B (engine/helper.sh),
+  LFM2.5-1.2B (engine/judge.sh).
+- Data the apps use: ~/meridian-sandbox (2505 files, the proven cases), ~/meridian-library (lessons),
+  ~/meridian-train (training traces), ~/meridian-repro.
+- ~/.parallel/hook.sh, started from ~/.bashrc: Parallel's command history. ~/.termux/termux.properties: Meridian
+  needs it (external apps allowed).
+- ~/300-foundation: the repository.
+
+## Move into the repository first (not in it today, ADR-0016)
+
+The old engine in ~/.meridian:
+- cmd.sh, run.sh, handler.sh, open.sh, code
+- engine/fixer.sh, engine/helper.sh, engine/judge.sh
+- live/go.sh, live/run.sh, live/samp.sh
+- build/go.sh, build/run.sh, sandbox/run.sh
+- check/PH-0001.js ... PH-0032.py (16 proven checks)
+- sessions/*.sh (4 saved sessions)
+- ports/8080/build.json, search.conf, spec-req.json
+
+The search stack as installed, where it differs from knowledge/pack (the installed copy may be older or newer;
+compare before choosing): search-up.sh, bin/embedding-server.sh, bin/build_vectors.py.
+
+NullCloud's server scripts, from the Nullcloud repository (github.com/kukirin-ui/Nullcloud): termux/start.sh,
+termux/stop.sh, setup.sh. They expect ~/nullcloud-models/model.gguf, which is missing, so NullCloud's server cannot
+start today.
+
+~/qa_kit_v3/qa_kit.sh (started from ~/.bashrc).
+
+## Broken today (named, not present)
+
+- ~/.meridian/engine/reader.sh: called by cmd.sh and live/run.sh.
+- ~/.meridian/env, use_build, vk_icd: read by cmd.sh, engine/fixer.sh, engine/helper.sh and by Chat.
+- ~/.meridian/ports/8082: read by engine/judge.sh.
+
+## May go, after a last look
+
+- ~/cm: an older clone of Clean-Meridian (2026-11-24). Check `git -C ~/cm status` for unsaved work first.
+- ~/Meridian-2.6.55-beta, ~/rel: old APKs; CI builds them again.
+- ~/llama.cpp-src: a second llama.cpp tree (build-max). Keep only if build-max is still wanted.
+- ~/archive, ~/bench, ~/scripts, ~/logs, ~/watch-logs: old benchmark scripts and results.
+- ~/qa_kit_v1, ~/qa_kit_v2: older copies of qa_kit_v3. ~/code_map_out: qa_kit's output.
+- ~/meridian-autofeed-backup, ~/meridian-autofeed-fix: AutoFeed repair candidates; first check the fix reached
+  Parallel (system/unknown/QUESTIONS.md).
+- Empty or near empty: ~/.meridian-env, ~/nullcloud-models, ~/node_modules, ~/bin.
+
+## Not Meridian: the owner decides
+
+- ~/hyperframes: the owner's fork (branch feat/timeline-track-density). Check for unpushed commits.
+- ~/go: Go source code.
+- ~/minicpm-eval: MiniCPM evaluation results (OpenBMB work).
+- ~/projects: an Android Java project.
+- ~/meridian-site: the website repository (github.com/kukirin-ui/meridian-site).
+- ~/pack: 13 files, an archive in parts (.part00 ...) and a .txt that says what it is.
