@@ -37,6 +37,12 @@
       .replace(/((?:api[_-]?key|token|passw(?:or)?d|secret|authorization)["']?\s*[=:]\s*["']?)[^\s'"&;]+/gi, "$1••••")
       .replace(/[A-Za-z0-9+\/=]{120,}/g, function (b) { return "[" + b.length + " characters of data]"; });
   }
+  /* a script sent as base64 (printf %s '...' | base64 -d | bash) is shown as the script itself */
+  function unwrap(t) {
+    return String(t == null ? "" : t).replace(/printf %s '([A-Za-z0-9+\/=]{8,})' \| base64 -d \|[^\n]*/g, function (all, b) {
+      try { return decodeURIComponent(escape(atob(b))); } catch (e) { return all; }
+    });
+  }
   function lines(t, n) { var a = String(t || "").replace(/\r/g, "").split("\n").filter(function (l) { return l.trim(); }); return a.length > n ? ["… " + (a.length - n) + " more lines"].concat(a.slice(-n)) : a; }
   function head(t, n) { var a = String(t || "").replace(/\r/g, "").split("\n").filter(function (l) { return l.trim() && !/^\s*#/.test(l); }); return a.length > n ? a.slice(0, n).concat(["… " + (a.length - n) + " more lines"]) : a; }
 
@@ -52,7 +58,7 @@
     wins[id] = { route: route || "Termux", cmd: String(cmd || ""), t0: Date.now(), out: "", el: null };
     if (winOn() && mount()) {
       var el = D.createElement("div"); el.className = "mw-win"; el.setAttribute("data-mw", id);
-      el.innerHTML = '<div class="mw-h"><i></i><b>' + esc(wins[id].route) + '</b><span>' + esc(NAMES[APP] || APP) + '</span></div><pre>' + head(mask(cmd), 4).map(function (l, i) { return (i ? "  " : "$ ") + esc(l); }).join("\n") + '</pre><pre class="mw-o"></pre>';
+      el.innerHTML = '<div class="mw-h"><i></i><b>' + esc(wins[id].route) + '</b><span>' + esc(NAMES[APP] || APP) + '</span></div><pre>' + head(mask(unwrap(cmd)), 5).map(function (l, i) { return (i ? "  " : "$ ") + esc(l); }).join("\n") + '</pre><pre class="mw-o"></pre>';
       host.appendChild(el); wins[id].el = el;
       while (host.children.length > 3) host.removeChild(host.firstChild);
     }
