@@ -28,6 +28,11 @@ ok 'up 8085 && up 8086' "both still answer after the job ended (started detached
 run
 ok '[ "$(code)" = 0 ] && grep -q "OK embedding already answers" "$T/out"' "a second Repair while it runs: nothing started twice, READY"
 stop
+# 3.0.33 the search model's own pod (Chat › Tweaks › Ports › 8085): its llama-server is the one started
+mkdir -p "$T/home/.meridian/ports/8085/bin"; cp "$T/bin/llama-server" "$T/home/.meridian/ports/8085/bin/llama-server"
+run
+ok '[ "$(code)" = 0 ] && grep -q "OK llama.cpp: the search model.s own build (port 8085)" "$T/out" && pgrep -f "$T/home/.meridian/ports/8085/bin/llama-server" >/dev/null' "with its own pod, the search model starts from the pod's build"
+pkill -f "$T/home/.meridian/ports/8085/bin/llama-server" 2>/dev/null; stop; rm -rf "$T/home/.meridian/ports"
 
 run env MERIDIAN_STANDIN=error
 ok '[ "$(code)" = 1 ] && grep -q "^FAILED the server stopped while starting: error: failed to load model" "$T/out"' "a server that stops with an error: FAILED with its own error line, exit 1"
