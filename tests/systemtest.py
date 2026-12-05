@@ -82,6 +82,13 @@ try:
     node("ui", "late-node", owner="shared", kind="ui")
     rc, out = run(T, "--check")
     ok(rc == 1 and "out of date" in out, "a node added without regenerating the map fails --check", out)
+    shutil.copy(os.path.join(ROOT, "tools", "sysatlas.py"), os.path.join(T, "tools"))
+    rc, out = run(T); first = {f: open(os.path.join(T, "system", "atlas", f)).read() for f in os.listdir(os.path.join(T, "system", "atlas"))}
+    run(T); second = {f: open(os.path.join(T, "system", "atlas", f)).read() for f in os.listdir(os.path.join(T, "system", "atlas"))}
+    ok(rc == 0 and len(first) == 8 and first == second, "the atlas has its 8 maps and is the same every time", out)
+    open(os.path.join(T, "system", "atlas", "PORT_MAP.md"), "a").write("hand edit\n")
+    rc, out = run(T, "--check")
+    ok(rc == 1 and "PORT_MAP.md is out of date" in out, "a hand-edited atlas map fails --check", out)
 finally:
     shutil.rmtree(T, ignore_errors=True)
 
