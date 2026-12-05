@@ -60,7 +60,7 @@
 
   /* ---------------------------------------------------------------- the map: domains, each a card */
   var OUT = [   /* side: t top, l left, r right, b bottom */
-    { id: 'chat', side: 't', app: 1, title: 'Chat', sub: 'Models 8080 · 8081 · 8082', parts: ['app.chat'] },
+    { id: 'chat', side: 't', app: 1, title: 'Chat', sub: 'Models · Ports', parts: ['app.chat'] },
     { id: 'gaming', side: 't', app: 1, title: 'Gaming', sub: 'Posture · Online off', parts: ['app.gaming'] },
     { id: 'parallel', side: 't', app: 1, title: 'Parallel', sub: 'Termux · Engineer', parts: ['app.parallel'] },
     { id: 'nullcloud', side: 't', app: 1, title: 'NullCloud', sub: 'Library · Knowledge', parts: ['app.nullcloud'] },
@@ -127,7 +127,8 @@
     '.mgn .ic{flex:none;width:23px;height:23px;display:grid;place-items:center;clip-path:polygon(25% 4%,75% 4%,100% 50%,75% 96%,25% 96%,0 50%);background:linear-gradient(160deg,' + GOLD + '.55),rgba(120,70,200,.35))}',
     '.mgn .ic svg{width:13px;height:13px;stroke:#ffe6c0;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}',
     '.mgn .tx{display:flex;flex-direction:column;gap:2px;min-width:0}',
-    '.mgn b{font-size:10.8px;font-weight:650;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    /* 3.0.33 a name is never cut: it takes a second line when the phone's text is large */
+    '.mgn b{font-size:10.8px;font-weight:650;letter-spacing:0;line-height:1.15;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}',
     '.mgn em{font-style:normal;font-size:8.6px;opacity:.62;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.mgn i.st{position:absolute;right:6px;top:6px;width:7px;height:7px;border-radius:50%;background:#8b86a8}',
     '.mgn.OK{--glow:rgba(70,230,160,.18)}.mgn.OK i.st{background:#46e0a0;box-shadow:0 0 8px #46e0a0}',
@@ -141,12 +142,12 @@
     '.mgn.app{flex-direction:column;justify-content:center;gap:3px;width:calc(25vw - 6px);max-width:120px;height:86px;padding:10px 4px 8px;border-radius:44px 44px 16px 16px;text-align:center;',
     ' background:radial-gradient(circle at 50% 22%,rgba(190,130,255,.55),rgba(60,25,120,.55) 45%,rgba(10,6,24,.9) 75%);border:1px solid rgba(220,180,255,.55)}',
     '.mgn.app .orb{width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff6e6,#ffbe6a 30%,#8a4dff 70%,transparent 72%);box-shadow:0 0 18px rgba(255,190,110,.8),0 0 40px rgba(150,90,255,.6)}',
-    '.mgn.app b{font-size:11px;letter-spacing:.14em;text-transform:uppercase}.mgn.app em{font-size:8.5px}.mgn.app .tx{align-items:center}',
+    '.mgn.app b{font-size:11px;letter-spacing:.14em;text-transform:uppercase;display:block;white-space:nowrap;overflow:visible}.mgn.app em{font-size:8.5px;display:block;white-space:nowrap}.mgn.app .tx{align-items:center}',
     '.mgn.app i.st{right:50%;margin-right:-3px;top:4px}',
     '.mgn.model{flex-direction:column;align-items:center;gap:2px;width:calc(23vw - 6px);max-width:110px;padding:7px 4px 6px;text-align:center}',
     '.mgn.model b{font-size:14px;letter-spacing:.04em}.mgn.model .tx{align-items:center}',
     '.mgn.model .eq{display:flex;gap:2px;align-items:flex-end;height:12px;margin-top:3px}.mgn.model .eq s{display:block;width:3px;border-radius:1px;background:linear-gradient(#ffd08a,#8a4dff);opacity:.85}',
-    '#mghint{position:absolute;left:50%;transform:translateX(-50%);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,220,170,.55);pointer-events:none;white-space:nowrap;transition:opacity .4s}',
+    '#mghint{position:absolute;left:50%;transform:translateX(-50%);font-size:9px;line-height:1.35;letter-spacing:.14em;text-transform:uppercase;text-align:center;color:rgba(255,220,170,.55);pointer-events:none;white-space:normal;transition:opacity .4s}',
     '#mgbar{position:absolute;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);z-index:3;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;',
     ' padding:9px 10px;border-radius:16px;border:1px solid ' + GOLD + '.35);background:linear-gradient(150deg,rgba(40,24,70,.85),rgba(10,6,22,.9));box-shadow:0 10px 30px rgba(0,0,0,.5);transition:opacity .3s}',
     '#mgbar .t{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:9px;letter-spacing:.12em;text-transform:uppercase;opacity:.9}#mgbar .t b{font-size:13px;letter-spacing:0;text-transform:none;color:#ffe0b0}',
@@ -169,6 +170,9 @@
   var st = D.createElement('style'); st.textContent = css; D.head.appendChild(st);
   var root = D.createElement('div'); root.id = 'mg';
   root.innerHTML = '<canvas id="mgc"></canvas><div id="mgw"></div><div id="mgi"></div><div id="mghint">spread two fingers to go inside</div><div id="mgbar"></div><div id="mgsheet" role="dialog"></div>';
+  /* 3.0.33 the family status dot sits in the header, top left, opposite the settings button */
+  (function () { var tl = D.createElement('div'); tl.id = 'mgtl'; tl.style.cssText = 'position:fixed;left:max(12px,env(safe-area-inset-left));top:calc(env(safe-area-inset-top,0px) + 12px);z-index:5'; D.body.appendChild(tl);
+    var go = function () { if (W.MeridianWatch && MeridianWatch.dock) MeridianWatch.dock(tl); }; if (W.MeridianWatch) go(); else setTimeout(go, 0); })();
   D.body.insertBefore(root, D.body.firstChild);
   var $ = function (id) { return D.getElementById(id); };
   function prefs() { try { return JSON.parse(localStorage.getItem('m-prefs') || '{}') || {}; } catch (e) { return {}; } }
@@ -324,7 +328,9 @@
     var vw = G.vw = innerWidth, vh = G.vh = innerHeight;
     var bh = $('mgbar').offsetHeight || 96, barTop = vh - 10 - bh;
     G.cx = vw / 2; G.cy = vh * .43; G.r = Math.min(vw * .18, vh * .095);
-    var appY = Math.max(96, vh * .115);
+    /* 3.0.33 the portals start under the settings button, whatever the phone's text size */
+    var gr = $('gear') ? $('gear').getBoundingClientRect() : null, nc = DOM_OF['app.nullcloud'], nh = nc && nc.el ? nc.el.offsetHeight : 0;
+    var appY = Math.max(96, vh * .115, gr && gr.bottom > 0 ? gr.bottom + 10 + nh / 2 - 8 : 0);
     var modY = barTop - 34, gateY = modY - 56, sideTop = appY + 82, sideBot = gateY - 50;
     var sw = Math.min(156, vw * .335), lefts = OUT.filter(function (d) { return d.side === 'l'; }), rights = OUT.filter(function (d) { return d.side === 'r'; });
     OUT.forEach(function (d) {
@@ -342,7 +348,8 @@
     G.tx = vw / 2; G.ty = vh * .52;
     IN.forEach(function (d) { var w = d.wide ? Math.min(250, vw * .6) : Math.min(150, vw * .36); BASE[d.id] = { x: Math.max(w / 2 + 6, Math.min(vw - w / 2 - 6, vw * d.pos[0])), y: vh * d.pos[1], w: w }; d.el.style.width = BASE[d.id].w + 'px'; });
     OUT.concat(IN).forEach(function (d) { d.w = d.el.offsetWidth; d.h = d.el.offsetHeight; });
-    $('mghint').style.top = (G.cy + G.r * 1.2 + 8) + 'px';
+    /* the hint sits inside the dark of the hole, never over a card */
+    var hn = $('mghint'); hn.style.width = Math.round(G.r * 1.5) + 'px'; hn.style.top = (G.cy + G.r * .3) + 'px';
     layN++;
     if (hole) { hole.size(vw, vh, pixels()); codeLay(); }
     wake();
