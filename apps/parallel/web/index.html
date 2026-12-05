@@ -9219,7 +9219,10 @@ familyRunCheck();
     }
   } catch (e) { }
   function save() { try { localStorage.setItem(KEY, JSON.stringify({ v: 2, g: G, c: { prompt: C.prompt, lang: C.lang, size: C.size, via: C.via, spec: C.spec, lines: C.lines } })); } catch (e) { } }
-  var R = { inst: null, instAt: 0, cur: null, phase: "", verdict: null, err: "", counts: { cases: 0, fixed: 0, failed: 0, by: {} }, fixes: [], hooked: false, cycle: 0 };
+  var R = { inst: null, instAt: 0, cur: null, phase: "", verdict: null, err: "", counts: { cases: 0, fixed: 0, failed: 0, by: {} }, fixes: [], hooked: false, cycle: 0, log: [], st: ["", "", "", ""] };
+  /* 3.0.32: the work behind steps 1-4, as it happens: each step says what it is doing, and a small terminal lists every move of
+     the current case (seconds since it began) with the error, the fix's changed lines and the Sandbox's answer */
+  function lg(kind, text) { var t0 = R.cur ? R.cur.at : Date.now(); String(text || "").split("\n").filter(function (l) { return l.trim(); }).slice(0, 8).forEach(function (l, i) { R.log.push({ k: kind, t: i ? null : (Date.now() - t0) / 1000, x: l.slice(0, 200) }); }); if (R.log.length > 60) R.log = R.log.slice(-60); }
   var CS = { busy: false, est: null, prog: "", res: null, stages: null, live: null };
   /* 2.6.30: your own code in the Sandbox (MeridianAutoFeed.runOwn); kept in memory only, not saved */
   var OC = { lang: "python", code: "", exp: "", busy: false, prog: "", res: null, err: "" };
@@ -9251,22 +9254,38 @@ familyRunCheck();
     A.on("case", function (c) {
       c = c || {}; R.cur = { id: c.id || "", lang: c.lang || "", size: c.size || 0, files: typeof c.files === "number" ? c.files : (c.files || []).length || ((c.size || 0) < MULTI_MIN ? 1 : G.files), faults: typeof c.faults === "number" ? c.faults : (c.faults || []).length,
         err: errLine(c.error && c.error.text), at: Date.now() };
+      R.log = []; R.st = [(NAME[R.cur.lang] || R.cur.lang) + " · " + (R.cur.size === 1 ? "1 line" : R.cur.size + " lines") + " · " + R.cur.faults + (R.cur.faults === 1 ? " fault" : " faults"), "", "", ""];
+      lg("case", "Case " + R.st[0] + (R.cur.files > 1 ? " in " + R.cur.files + " files" : "")); if (R.cur.err) lg("err", R.cur.err);
       R.phase = c.grownFrom ? "New case: the " + c.grownFrom + "-line programs are used up, so this one has up to " + c.size + " lines" : "Fix templates try first"; R.verdict = null; R.err = ""; R.cycle++;
       R.counts.cases++; var b = R.counts.by[c.lang] = R.counts.by[c.lang] || { cases: 0, fixed: 0 }; b.cases++;
       livePaint();
     });
-    A.on("try", function (t) { R.phase = t && t.note ? t.note : "Trying fix templates · " + ((t && t.n) || 0) + " of " + ((t && t.of) || 0) + " Sandbox runs"; livePaint(); });
-    A.on("fix", function () { R.phase = "Fix written; the Sandbox runs the whole program"; livePaint(); });
+    A.on("try", function (t) {
+      R.phase = t && t.note ? t.note : "Trying fix templates · " + ((t && t.n) || 0) + " of " + ((t && t.of) || 0) + " Sandbox runs";
+      R.st[1] = R.phase; var last = R.log[R.log.length - 1]; if (!last || last.x !== R.phase.slice(0, 200)) lg("try", R.phase);
+      if (t && t.out) lg("out", String(t.out).split("\n").filter(function (l) { return l.trim(); }).slice(-3).join("\n"));
+      livePaint();
+    });
+    A.on("fix", function (f) {
+      f = f || {}; R.phase = "Fix written; the Sandbox runs the whole program";
+      var by = f.by === "template" ? "template" + (f.pattern ? " " + f.pattern : "") + (f.tries ? " after " + f.tries + " tries" : "") : f.model ? "model " + f.model : f.by ? String(f.by) : "the ladder";
+      R.st[1] = "Fixed by " + by; R.st[2] = "Running the whole program";
+      lg("fix", "Fix by " + by + (f.note ? ": " + f.note : "")); if (f.slice) lg("code", String(f.slice));
+      lg("try", "Sandbox runs the whole program"); livePaint();
+    });
     A.on("verdict", function (v) {
       v = v || {}; var pass = v.pass != null ? !!v.pass : !!v.ok, c = v.case || v.caseObj || {}, lang = c.lang || (R.cur && R.cur.lang) || "";
       R.verdict = { pass: pass, ms: Number(v.ms) || (R.cur ? Date.now() - R.cur.at : 0), note: v.note || v.diff || "", steps: v.steps || "" };
+      R.st[2] = pass ? "Passed: output matches" : "Failed" + (R.verdict.note ? ": " + String(R.verdict.note).split("\n")[0].slice(0, 80) : "");
+      R.st[3] = pass ? "Stored as a proven card" : "Nothing stored";
+      lg(pass ? "ok" : "no", (pass ? "PASS " : "FAIL ") + (R.verdict.ms / 1000).toFixed(1) + " s" + (R.verdict.steps ? " · " + R.verdict.steps : "")); if (!pass && R.verdict.note) lg("out", String(R.verdict.note).split("\n").slice(0, 3).join("\n"));
       R.phase = "";
       if (pass) { R.counts.fixed++; if (R.counts.by[lang]) R.counts.by[lang].fixed++; } else R.counts.failed++;
       var id = typeof v.card === "string" ? v.card : v.cardId || (v.card && v.card.id) || "";   /* meridian-autofeed.js: verdict.card is the stored card's id */
       if (pass && id) { R.fixes.unshift({ id: id, lang: lang, sig: (R.cur && R.cur.err || "").slice(0, 80), at: Date.now() }); R.fixes = R.fixes.slice(0, 8); }
       livePaint();
     });
-    A.on("error", function (e) { R.err = String((e && (e.message || e.text || e.error)) || e || "Error"); R.phase = ""; livePaint(); });
+    A.on("error", function (e) { R.err = String((e && (e.message || e.text || e.error)) || e || "Error"); R.phase = ""; lg("no", "Error: " + R.err); livePaint(); });
     A.on("idle", function () { R.phase = ""; livePaint(); });
   }
   function feedOn() { var A = mod("MeridianAutoFeed"); try { var s = A && A.status ? A.status() : null; return !!(s && (s.running || s.on || s.state === "running" || s.state === "waiting")); } catch (e) { return false; } }
@@ -9346,7 +9365,11 @@ familyRunCheck();
     if (R.verdict && !p) at = 3; else if (/Sandbox runs the whole/.test(p)) at = 2; else if (/template|model|line|debugger|Trying|fix/i.test(p)) at = 1; else if (/Making a case|New case/.test(p)) at = 0;
     if (!on && !R.verdict) at = -1;
     var names = ["Write the case", "Fix it", "Prove it in the Sandbox", R.verdict ? (R.verdict.pass ? "Kept as a card" : "Not kept") : "Keep what passed"];
-    return '<ol class="gnstages" aria-label="Steps of the current case">' + names.map(function (n, i) { return '<li class="' + (i < at ? "done" : i === at ? "now" + (i === 3 && R.verdict && !R.verdict.pass ? " no" : "") : "") + '"><span>' + (i + 1) + '</span>' + E(n) + '</li>'; }).join("") + '</ol>';
+    var det = [R.st[0] || (at === 0 ? "Writing a program with faults" : ""), at === 1 ? R.phase : R.st[1], at === 2 ? (R.st[2] || "Running the whole program") : R.st[2], R.st[3]];
+    var term = R.log.length ? '<pre class="gnterm" aria-label="What the current case is doing">' + R.log.slice(-14).map(function (l) {
+      return '<span class="gt-' + l.k + '">' + (l.t == null ? "        " : ("+" + l.t.toFixed(1) + "s").padStart(7) + " ") + E(l.x) + '</span>';
+    }).join("\n") + '</pre>' : on ? '<pre class="gnterm"><span class="gt-try">  Waiting for the first case…</span></pre>' : "";
+    return '<ol class="gnstages" aria-label="Steps of the current case">' + names.map(function (n, i) { return '<li class="' + (i < at ? "done" : i === at ? "now" + (i === 3 && R.verdict && !R.verdict.pass ? " no" : "") : "") + '"><span>' + (i + 1) + '</span>' + E(n) + (det[i] ? '<small>' + E(det[i]) + '</small>' : "") + '</li>'; }).join("") + '</ol>' + term;
   }
   function kv(k, v, raw) { return '<div class="dgkv"><span>' + E(k) + '</span><b>' + (raw ? v : E(v)) + '</b></div>'; }
   function liveHtml() {
@@ -9942,6 +9965,9 @@ familyRunCheck();
     var st = doc.createElement("style"); st.id = "gn-css";
     st.textContent = ".gnfixkick{margin:14px 2px 0}"
       + ".gnstages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0 10px;padding:0;list-style:none}"
+      + ".gnstages small{font-size:10.5px;line-height:1.3;color:var(--muted);word-break:break-word;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}.gnstages li.now small{color:var(--fg)}"
+      + ".gnterm{margin:0 0 10px;padding:8px 10px;background:#000;color:#cfd8cf;border:1px solid var(--pm-edge);border-radius:10px;font:11px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap!important;word-break:break-all;max-height:15.5em;overflow:auto}"
+      + ".gnterm .gt-err,.gnterm .gt-no{color:#ff8a8a}.gnterm .gt-ok{color:#5ee08f}.gnterm .gt-fix{color:#7fd4ff}.gnterm .gt-code{color:#e8d9a8}.gnterm .gt-out{color:#9aa59a}.gnterm .gt-case{color:#fff}"
       + ".gnstages li{display:flex;flex-direction:column;gap:4px;font-size:11px;line-height:1.3;color:var(--muted)}.gnstages span{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1px solid var(--pm-edge);font-weight:700;color:var(--fg)}"
       + ".gnstages li.done span{background:var(--pm-ok);border-color:var(--pm-ok);color:#06210f}.gnstages li.now span{background:var(--accent);border-color:var(--accent);color:#04121c;box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 25%,transparent)}.gnstages li.now{color:var(--fg)}.gnstages li.now.no span{background:var(--pm-er);border-color:var(--pm-er)}"
       + ".gnlvl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:6px}.gnlvl button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border-radius:12px;border:1px solid var(--pm-edge);background:var(--pm-tile);color:var(--fg);text-align:left}"

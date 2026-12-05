@@ -23,6 +23,8 @@ const until = async (p, fn, ms) => { const t0 = Date.now(); while (Date.now() - 
   await p.exposeFunction("__sh", sh);
   await p.addInitScript({ path: path.join(__dirname, "bridges.js") });
   await p.addInitScript(() => { try { localStorage.setItem("m-prefs", JSON.stringify({ motion: "off" })); } catch (e) { } });
+  /* the Auto feed's listeners, kept so the test can play a case through steps 1-4 */
+  await p.addInitScript(() => { let af; window.__afL = {}; Object.defineProperty(window, "MeridianAutoFeed", { configurable: true, get: () => af, set: (v) => { const on = v.on; v.on = function (ev, fn) { (window.__afL[ev] = window.__afL[ev] || []).push(fn); return on.apply(this, arguments); }; af = v; } }); });
   await p.goto("file://" + path.join(ROOT, "out/assets/www_parallel/index.html")); await p.waitForTimeout(1200);
   await p.evaluate(() => { const run = { termux: (s, cb) => { window.__sh(s).then(cb); }, core: (s, cb) => { window.__sh(s).then(cb); } }; window.doctorRun = () => run; MeridianRepro.use(run); });
 
@@ -91,6 +93,17 @@ const until = async (p, fn, ms) => { const t0 = Date.now(); while (Date.now() - 
   ok(await p.evaluate(() => getComputedStyle(document.getElementById("fgroot")).display !== "none" && getComputedStyle(document.getElementById("genroot")).display === "none"), "choosing \"A program you describe\" shows Forge only");
   await p.click('[data-genkind="feed"]'); await p.waitForTimeout(200);
   ok(await p.evaluate(() => !!document.querySelector(".gnstages")), "the current case is shown as four steps");
+  const steps = await p.evaluate(async () => {
+    const fire = (ev, d) => (window.__afL[ev] || []).forEach((f) => f(d)); const W = (ms) => new Promise((r) => setTimeout(r, ms));
+    fire("case", { id: "c1", lang: "python", size: 12, faults: 2, error: { text: "Traceback\nNameError: name 'totl' is not defined" } }); await W(150);
+    fire("try", { id: "c1", stage: "fixer", note: "Model seat 1 tries up to 4 small fixes with the templates, each checked in the Sandbox" }); await W(150);
+    const mid = { now: (document.querySelectorAll(".gnstages li")[1].querySelector("small") || {}).textContent || "", term: (document.querySelector(".gnterm") || {}).textContent || "" };
+    fire("fix", { id: "c1", by: "template", pattern: "rename", note: "totl -> total", slice: "-print(totl)\n+print(total)" }); await W(150);
+    fire("verdict", { pass: true, ms: 4200, steps: "template rename" }); await W(150);
+    return { mid, done: Array.from(document.querySelectorAll(".gnstages li small")).map((e) => e.textContent), term: (document.querySelector(".gnterm") || {}).textContent || "" };
+  });
+  ok(/Model seat 1 tries/.test(steps.mid.now) && /Python · 12 lines · 2 faults/.test(steps.mid.term) && /NameError/.test(steps.mid.term), "step 2 says what it is doing; the terminal shows the case and its error", JSON.stringify(steps.mid).slice(0, 200));
+  ok(/template rename/.test(steps.done[1]) && /Passed/.test(steps.done[2]) && /proven card/.test(steps.done[3]) && /\+print\(total\)/.test(steps.term) && /PASS 4\.2 s/.test(steps.term), "after the verdict every step says what it did; the fix's lines and PASS are in the terminal", JSON.stringify(steps.done));
   /* a Lab that needs a repair opens the Fixer: the screen moves to the Fixer page with the failure in it */
   await p.click('nav [data-view="labs"]'); await p.waitForTimeout(400);
   ok(await p.evaluate(() => { var r = MeridianLabs.fixer("cp -a -- /nope ~/x/", "cp: cannot stat '/nope': No such file or directory"); return r && view === "diagnose" && /cannot stat/.test(document.getElementById("dgin").value); }), "Labs hands a failure to the Fixer and the screen moves there");
