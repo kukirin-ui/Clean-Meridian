@@ -67,6 +67,17 @@ const sh = (script, env) => execFileSync("bash", ["-c", script], { env: Object.a
   const o2 = sh(P.sys, env);
   ok(/# driver system/.test(fs.readFileSync(path.join(H, ".meridian/ports/8080/env"), "utf8")) && /DONE/.test(o2), "3 Android's driver is written for 8080");
 
+  /* role presets: cores and threads only where the model has none, only on a 10-core Xclipse phone */
+  const RP = await p.evaluate(() => {
+    const P = MeridianPorts, m = X.mesh.models[0], keep = window.xclipse;
+    Object.defineProperty(navigator, "hardwareConcurrency", { value: 10, configurable: true });
+    window.xclipse = () => true;
+    const a = meshScript(Object.assign({}, m, { tune: {} }), { port: 8081, kill: " " }), b = meshScript(Object.assign({}, m, { tune: { cores: "6-7" } }), { port: 8081, kill: " " });
+    window.xclipse = () => false; const c = meshScript(Object.assign({}, m, { tune: {} }), { port: 8081, kill: " " }); window.xclipse = keep;
+    return { r1: P.role(8081, {}, true), r2: P.role(8081, { cores: "6-9" }, true), r3: P.role(8081, {}, false), r4: P.role(8085, {}, true), a: /taskset -c 2-5"/.test(a), b: /taskset -c 6-7"/.test(b) && !/2-5/.test(b), c: !/taskset -c/.test(c) };
+  });
+  ok(JSON.stringify(RP.r1) === '{"cores":"2-5","threads":4}' && JSON.stringify(RP.r2) === "{}" && JSON.stringify(RP.r3) === "{}" && JSON.stringify(RP.r4) === "{}", "role preset fills only empty cores/threads, only on a 10-core Xclipse phone; 8085 keeps Core's own", JSON.stringify(RP));
+  ok(RP.a && RP.b && RP.c, "Seat 2's start script runs on cores 2-5 by its preset; the model's own cores win; other phones are untouched");
   ok(errs.length === 0, "no page errors", errs.join(" | "));
   await b.close(); fs.rmSync(H, { recursive: true, force: true });
   console.log(fails ? fails + " failed" : "all passed"); process.exit(fails ? 1 : 0);

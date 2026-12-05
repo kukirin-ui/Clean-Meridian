@@ -2940,9 +2940,16 @@ async function trainExport() {
   toast("Training data saved" + (core ? " from Core" : "") + ": " + done.join(", ") + " → Download/meridian-train");
 }
 
+/* 3.0.33 a seat's role preset (ports-page.js ROLE) on a 10-core Xclipse phone: cores and threads only where the model's own
+   settings are empty */
+function portTune(tu, m, port) {
+  const big = xclipse() && (Number(navigator.hardwareConcurrency) || 0) >= 10;
+  const r = window.MeridianPorts && MeridianPorts.role ? MeridianPorts.role(port, (m && m.tune) || {}, big) : {};
+  return Object.keys(r).length ? Object.assign({}, tu, r) : tu;
+}
 function meshScript(m, o) {
   o = o || {};
-  const tu = o.tu || meshTuneFor(m), port = o.port || MAIN_PORT;
+  const port = o.port || MAIN_PORT, tu = o.tu || portTune(meshTuneFor(m), m, port);
   const ngl = meshNgl(m, tu);
   const kill = o.kill || (anyRoleUp() ? killPort(MAIN_PORT) : 'pkill -x llama-server; ');
   return 'F=' + sq(meshPath(m.file)) + '\n'

@@ -15,6 +15,15 @@
    chat.js llamaEnv(tu, port) adds the pod to every start of that port. */
 (function (W) {
   "use strict";
+  /* 3.0.33 role presets: where each seat runs on a 10-core Exynos with an Xclipse GPU (the S26: cores 6-9 are the big
+     ones). A preset fills only what the model's own settings leave empty; the start script's CFG line shows the result.
+     The search model (8085) has its own default in Core's starter: cores 0-5, 2 threads, CPU. */
+  var ROLE = { 8080: { cores: "6-9", threads: 4 }, 8081: { cores: "2-5", threads: 4 }, 8082: { cores: "0-1", threads: 2 } };
+  function role(port, raw, big) {
+    var r = ROLE[port]; raw = raw || {}; if (!r || !big) return {};
+    var out = {}; if (raw.cores === undefined || raw.cores === "") { out.cores = r.cores; if (raw.threads === undefined || raw.threads === "") out.threads = r.threads; }
+    return out;
+  }
   var PORTS = [
     { port: 8080, role: "master", t: "Seat 1 · Master", d: "The MoE or any model, in real RAM. Its file is mapped (mmap), never locked, so the experts stay in the file and come in as needed." },
     { port: 8081, role: "worker", t: "Seat 2 · Worker and backup", d: "Doctor, Fixer, code and Labs while it waits; Seat 1's backup when Seat 1 is down." },
@@ -98,6 +107,7 @@
       var live = s.pid ? "In RAM " + mb(s.anon) + " (KV and buffers) · mapped from the file " + mb(s.file) + (s.swap ? " · in swap " + mb(s.swap) : "") + (s.rate != null ? " · " + s.rate + " page reads/s from storage" : "") : "";
       h += '<div class="pt-p" data-ptport="' + x.port + '"><div class="pt-h"><b>' + x.port + ' · ' + e(x.t) + '</b><small>' + e(run) + '</small></div>'
         + '<p class="x-muted">' + e(x.d) + '</p>'
+        + (ROLE[x.port] ? '<p class="x-muted">Role preset: cores ' + ROLE[x.port].cores + ', ' + ROLE[x.port].threads + ' threads (only when the model has none of its own)</p>' : '')
         + '<p class="x-muted">llama.cpp: ' + (s.bin && s.bin !== "package" ? "own build, " + e(s.bin) + (b && b.commit ? " · commit " + e(b.commit) : "") : "the Termux package (or Build › Run my build)") + ' · driver: ' + e(s.driver === "radv" ? "RADV" : "Android\'s") + '</p>'
         + (live ? '<p class="pt-live">' + e(live) + '</p>' : '')
         + '<div class="x-btns"><button type="button" class="x-btn ghost" data-ptact="build|' + x.port + '"' + (ui.busy ? " disabled" : "") + '>Use my build</button>'
@@ -130,5 +140,5 @@
       };
     });
   }
-  W.MeridianPorts = { PORTS: PORTS, env: env, statusScript: statusScript, parse: parse, useBuild: useBuild, usePackage: usePackage, useDriver: useDriver, card: card, wire: wire };
+  W.MeridianPorts = { PORTS: PORTS, ROLE: ROLE, role: role, env: env, statusScript: statusScript, parse: parse, useBuild: useBuild, usePackage: usePackage, useDriver: useDriver, card: card, wire: wire };
 })(window);
