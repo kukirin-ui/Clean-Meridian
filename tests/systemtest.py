@@ -4,7 +4,7 @@ and the checker catches what it is there for (closed lists, paths outside a repo
 relationships to nothing, VERIFIED from a search, id not its folder, missing CONTEXT.md, duplicate ids, stale map);
 the POST, the pool keeper and the agent skeleton run.
     python3 tests/systemtest.py"""
-import json, os, shutil, subprocess, sys, tempfile
+import glob, json, os, shutil, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 fails = 0
@@ -135,6 +135,21 @@ try:
 finally:
     subprocess.run(["bash", os.path.join(ROOT, "system/phone/termux-agent/src/agent.sh"), "stop"], capture_output=True, env=dict(os.environ, MERIDIAN_AGENT_DIR=os.path.join(AT, "agent")))
     shutil.rmtree(AT, ignore_errors=True)
+
+# the phone scan: read-only, finds what starts by itself and who refers to what, never opens a secret
+PH = tempfile.mkdtemp(prefix="scantest-")
+try:
+    os.makedirs(os.path.join(PH, ".termux", "boot")); os.makedirs(os.path.join(PH, "sandbox"))
+    open(os.path.join(PH, ".termux", "boot", "start.sh"), "w").write("llama-server --port 8080 &\npython3 ~/sandbox/run.py\n")
+    open(os.path.join(PH, "sandbox", "run.py"), "w").write("URL='http://127.0.0.1:8081/v1'\nTOKEN='" + "Zx9" * 20 + "'\n")
+    open(os.path.join(PH, ".api_key"), "w").write("do-not-read-me\n")
+    r = subprocess.run(["bash", os.path.join(ROOT, "system/os/inventory-to-manifests/src/phone-scan.sh")], capture_output=True, text=True, timeout=120,
+                       env=dict(os.environ, HOME=PH, PREFIX=os.environ.get("PREFIX", "/usr")))
+    rep = glob.glob(os.path.join(PH, ".meridian", "scan", "scan-*.txt")); t = open(rep[0]).read() if rep else ""
+    ok(r.returncode == 0 and "start.sh" in t and "127.0.0.1:8081" in t and "~/.api_key" in t and "do-not-read-me" not in t and "Zx9Zx9Zx9" not in t,
+       "the phone scan lists boot scripts and references, names secret files without opening them", (r.stdout + r.stderr)[-300:])
+finally:
+    shutil.rmtree(PH, ignore_errors=True)
 
 print("all ok" if not fails else "%d FAILED" % fails)
 sys.exit(1 if fails else 0)

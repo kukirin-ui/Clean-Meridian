@@ -7,7 +7,9 @@
  "product_app": null,
  "kind": "converter",
  "technology": [
-  "Python"
+  "Bash",
+  "Python",
+  "Termux"
  ],
  "status": "partial",
  "evidence": {
@@ -22,8 +24,16 @@
   {
    "repo": "clean-meridian",
    "path": "system/os/inventory-to-manifests/src/inventory.py"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/os/inventory-to-manifests/src/connections.py"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/os/inventory-to-manifests/src/phone-scan.sh"
   }
  ],
  "relationships": {},
- "summary": "The Phase 0 inventory to node manifests for the Registry."
+ "summary": "The Phase 0 inventory (bridges, methods, services, shared files), the connections report (ports by owner, mentions per app, undeclared features) and the read-only phone scan (what lives, starts and runs outside the repository)."
 }
