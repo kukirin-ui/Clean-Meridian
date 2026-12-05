@@ -206,6 +206,20 @@ function sh(script, env) { try { return execFileSync("sh", ["-c", script], { env
   const C = await p.evaluate(() => { drawerOpen = false; PhonePage.section("build"); xsheet = "phone"; paint(); const sel = document.getElementById("atmodel");
     return { go: !!document.getElementById("atgo"), sw: !!document.getElementById("atsweep"), card: !!document.getElementById("atcard"), opts: sel ? sel.options.length : 0 }; });
   ok(C.go && C.sw && C.card && C.opts === 2, "Tweaks › Build shows a model picker with every model, Auto-tweak and All combinations", JSON.stringify(C));
+  /* 9. More options: one change at a time around the best setup, each a real llama-bench flag; the card has the switch */
+  const MO = await p.evaluate(() => {
+    const m = X.mesh.models[0], d = MeridianAutoTune.parseDetect("CPU|0|1800000|1800000\nCPU|1|1800000|1800000\nCPU|2|3000000|3000000\nCPU|3|3000000|3000000\nDEV|Vulkan0: Samsung Xclipse 960");
+    const g = MeridianAutoTune.more(m, d, { tag: "gpu4", s: { backend: "gpu", threads: 2, cpumask: "0xc", ub: "256" } });
+    const c = MeridianAutoTune.more(m, d, { tag: "cpu0", s: { backend: "cpu", threads: 2, cpumask: "0xc", ub: "256" } });
+    const h = MeridianAutoTune.more(Object.assign({}, m, { meta: { layers: 28 } }), d, { tag: "hyb", s: { backend: "hybrid", threads: 2, cpumask: "0xc", ngl: 14 } });
+    const A = (l) => l.map((t) => MeridianAutoTune.args(m, t.s));
+    return { g: A(g), c: A(c), h: A(h), lab: g.map((t) => t.label), box: !!document.getElementById("atmore") };
+  });
+  ok(MO.g.some((a) => /-ot "ffn_=CPU"/.test(a) && /-ngl 99/.test(a)) && MO.g.some((a) => /-ot "attn_=CPU"/.test(a)), "GPU: both GPU + CPU splits are tested with every layer on the GPU", MO.g.filter((a) => /-ot/.test(a)).join(" ; "));
+  ok(MO.g.some((a) => /-b 2048/.test(a)) && MO.g.some((a) => /--poll 0\b/.test(a)) && MO.g.some((a) => /--prio 2/.test(a)) && MO.g.some((a) => /-ub 1024/.test(a)) && MO.g.some((a) => /-ub 32\b/.test(a)), "batch, polling, priority and ubatch 32/1024 are among them");
+  ok(MO.c.some((a) => /-t 1\b/.test(a)) && !MO.c.some((a) => /-t 3\b/.test(a)) && MO.c.some((a) => /--cpu-strict 1/.test(a)), "CPU: one thread fewer, never more threads than the cores it may use; strict cores", MO.c.filter((a) => /-t [13]\b|strict/.test(a)).join(" ; "));
+  ok(["-ngl 7", "-ngl 14", "-ngl 21"].every((n) => MO.h.some((a) => a.indexOf(n + " ") === 0 || a.indexOf(n + " ") > -1)), "CPU+GPU: a quarter, half and three quarters of the layers", MO.h.filter((a) => /-ngl/.test(a)).map((a) => a.split(" ").slice(0, 2).join(" ")).join(", "));
+  ok(MO.lab.every((l) => /^More · /.test(l)) && MO.box, "each is labelled as More, and the card has the More options switch", MO.lab[0]);
   ok(!errs.length, "no page errors", errs.join(" | "));
   await b.close();
   console.log(fails ? fails + " FAILED" : "all ok"); process.exit(fails ? 1 : 0);

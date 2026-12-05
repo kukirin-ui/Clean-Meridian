@@ -17,7 +17,20 @@
   "use strict";
   var D = document, POLL = 1500, LIVE = "$HOME/.meridian/live";
   var S = blank(), el = null, raf = 0, inflight = false, tick = 0, sens = null;
-  function blank() { return { open: false, min: false, title: "", model: "", mode: "bench", t0: 0, end: 0, msg: "", now: null, cur: null, res: [], cpu: [], max: [], gpu: [], gpuBusy: null, temp: [], mem: null, cool: null, tok: null }; }
+  function blank() { return { open: false, min: false, title: "", model: "", mode: "bench", t0: 0, end: 0, msg: "", now: null, cur: null, res: [], cpu: [], max: [], gpu: [], gpuBusy: null, temp: [], mem: null, cool: null, tok: null, term: [] }; }
+  /* 3.0.32 the small terminal: the command of each test and what it printed, in words a person reads */
+  function termPush(l) { l = String(l == null ? "" : l).replace(/\s+$/, ""); if (!l) return; S.term.push(l.slice(0, 180)); if (S.term.length > 40) S.term.shift(); }
+  function termLine(l) {
+    if (l.charAt(0) === "{") { try { var j = JSON.parse(l), d = Number(j.n_depth) || 0, pp = Number(j.n_prompt) > 0; return (pp ? "pp" + j.n_prompt : "tg" + j.n_gen) + (d ? " @d" + d : "") + "  " + (Number(j.avg_ts) || 0).toFixed(pp ? 0 : 1) + " t/s" + (j.stddev_ts ? " ± " + Number(j.stddev_ts).toFixed(1) : ""); } catch (x) { return l; } }
+    var f = l.split("|");
+    if (f[0] === "COOLING") { var t = Number(f[1]) || 0; return "cooling: " + Math.round(t > 1000 ? t / 1000 : t) + " °C, starts at " + f[2] + " °C"; }
+    if (f[0] === "COOL") return "cool enough, start";
+    if (f[0] === "TIME") return "took " + f[1] + " s";
+    if (f[0] === "CAP") return "big cores capped at " + (Number(f[1]) / 1e6).toFixed(2) + " GHz";
+    if (f[0] === "ERR") return "error: " + f.slice(1).join("|");
+    if (l === "AT_END") return "";
+    return l;
+  }
   function e(t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function b64(s) { return btoa(unescape(encodeURIComponent(s))); }
   function push(a, v, n) { a.push(v); if (a.length > (n || 60)) a.shift(); }
@@ -56,6 +69,7 @@
   /* the test's own output while it runs: a finished llama-bench test (jsonl) or the wait for a cool phone */
   function outLines(lines) {
     lines.forEach(function (l) {
+      termPush(termLine(l));
       if (l.charAt(0) === "{") { try { var j = JSON.parse(l), d = Number(j.n_depth) || 0, v = Number(j.avg_ts) || 0; S.cur = S.cur || {};
         if (Number(j.n_prompt) > 0) S.cur[d ? "pp2" : "pp"] = v; else if (Number(j.n_gen) > 0) S.cur[d ? "tg2" : "tg"] = v; S.cool = null; } catch (x) { } }
       else if (l.charAt(0) === "|") {   /* llama-bench's table (Speed test): "| … | pp128 | 600.12 ± 3.1 |" */
@@ -77,6 +91,7 @@
     var start = 'mkdir -p ' + LIVE + ' && cd ' + LIVE + '\nif [ -s pid ] && kill -0 "$(cat pid)" 2>/dev/null; then echo BUSY; exit 0; fi\nrm -f end out live state\n'
       + 'echo ' + b64(script) + ' | base64 -d > run.sh\necho ' + b64(SAMPLER) + ' | base64 -d > samp.sh\necho ' + b64(go) + ' | base64 -d > go.sh\n'
       + 'setsid nohup sh go.sh > /dev/null 2>&1 < /dev/null &\necho STARTED';
+    if (opt.cmd) termPush("$ " + opt.cmd);
     return W.termuxRun(start, 40).then(function (r) {
       if (!/STARTED/.test(r.out || "")) return { ok: false, out: /BUSY/.test(r.out || "") ? "Another benchmark is still running in Termux." : String(r.out || "Termux did not start the test") };
       var nl = 0, no = 0, out = [], t0 = Date.now(), max = (opt.max || 330) * 1000;
@@ -162,6 +177,8 @@
         + (k.hist && k.hist.length > 1 ? spark(k.hist, 300, 34, 0, "w") : "")
         + (k.pass ? '<p class="lg-cool">' + e(k.pass) + '</p>' : "") + '</div>';
     }
+    /* the small terminal: what runs and what it printed (the last lines) */
+    if (S.term.length) h += '<pre class="lg-term" aria-label="Termux">' + S.term.slice(-8).map(function (l) { return '<span' + (l.charAt(0) === "$" ? ' class="c"' : /^error/.test(l) ? ' class="x"' : "") + '>' + e(l) + '</span>'; }).join("\n") + '</pre>';
     /* finished tests: write speed as bars, the best marked */
     if (S.res.length) {
       var ok = S.res.filter(function (r) { return r.tg > 0; }), top = Math.max.apply(null, ok.map(function (r) { return r.tg; }).concat([1]));
@@ -231,6 +248,7 @@
       ".lg-chip{font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:999px;background:#ff7a1a22;color:#ffb070;border:1px solid #ff7a1a55}.lg-chip.b{background:#2a2a2e;color:#ccc;border-color:#3a3a3e}",
       ".lg-bar{height:5px;border-radius:3px;background:#26262a;margin:7px 0}.lg-bar i{display:block;height:5px;border-radius:3px;background:linear-gradient(90deg,#ff5a00,#ffa040)}",
       ".lg-cool{margin:4px 0;font-size:11.5px;color:#ffb070}",
+      ".lg-term{margin:6px 0;padding:6px 8px;background:#000;border:1px solid #262626;border-radius:9px;color:#b9c7b9;font:10.5px/1.4 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap!important;word-break:break-all;max-height:11.5em;overflow:hidden}.lg-term .c{color:#7fd4ff}.lg-term .x{color:#ff8a8a}",
       ".lg-nums{display:flex;gap:8px}.lg-nums>div{flex:1;display:grid;background:#101012;border-radius:10px;padding:6px 8px}.lg-nums span{font-size:10.5px;opacity:.6}.lg-nums b{font-size:24px;line-height:1.1}.lg-nums small{font-size:10.5px;opacity:.6}",
       ".o{color:#ff8a2a}",
       ".lg-res{display:grid;gap:6px}.lg-r>div:first-child{display:flex;gap:4px;align-items:center;flex-wrap:wrap}.lg-r small{font-size:10.5px;opacity:.65}.lg-r.best small{opacity:1;color:#ffb070}",

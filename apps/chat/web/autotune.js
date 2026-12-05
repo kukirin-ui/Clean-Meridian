@@ -115,7 +115,7 @@
 
   /* ---------------------------------------------------------------- llama-bench */
   function layers(m) { return (m.meta && m.meta.layers) || 32; }
-  function nglOf(m, s) { return s.backend === "cpu" ? 0 : s.backend === "hybrid" ? (Number(s.ngl) > 0 && Number(s.ngl) < layers(m) ? Number(s.ngl) : Math.max(1, Math.floor(layers(m) / 2))) : Number(s.ngl) > 0 ? Number(s.ngl) : 99; }
+  function nglOf(m, s) { return s.backend === "cpu" ? 0 : s.backend === "gpu-ffn" || s.backend === "gpu-attn" ? 99 : s.backend === "hybrid" ? (Number(s.ngl) > 0 && Number(s.ngl) < layers(m) ? Number(s.ngl) : Math.max(1, Math.floor(layers(m) / 2))) : Number(s.ngl) > 0 ? Number(s.ngl) : 99; }
   /* Chat's taskset core list ("6-8", "4,5,6") as a -C mask, so "your settings now" is measured on the same cores */
   function coresMask(c) {
     var ids = []; String(c || "").split(",").forEach(function (p) { var r = p.trim().match(/^(\d+)(?:-(\d+))?$/); if (!r) return; for (var i = Number(r[1]); i <= Number(r[2] || r[1]); i++) ids.push(i); });
@@ -127,6 +127,12 @@
     if (/^\d+$/.test(String(s.ub || ""))) a.push("-ub " + s.ub);
     var q = s.ctk && s.ctk !== "f16";
     if (q) a.push("-fa 1 -ctk " + s.ctk + " -ctv " + s.ctk); else if (s.fa === "on") a.push("-fa 1"); else if (s.fa === "off") a.push("-fa 0");
+    /* 3.0.32 More options: batch, polling, priority, strict placement, and the two GPU + CPU splits */
+    if (/^\d+$/.test(String(s.b || ""))) a.push("-b " + s.b);
+    if (/^\d{1,3}$/.test(String(s.poll == null ? "" : s.poll))) a.push("--poll " + s.poll);
+    if (/^[0-3]$/.test(String(s.prio || ""))) a.push("--prio " + s.prio);
+    if (s.strict) a.push("--cpu-strict 1");
+    if (s.backend === "gpu-ffn") a.push('-ot "ffn_=CPU"'); else if (s.backend === "gpu-attn") a.push('-ot "attn_=CPU"');
     return a.join(" ");
   }
   function smeLine(s) { return s.sme === "off" ? "export GGML_KLEIDIAI_SME=0\n" : s.sme === "auto" ? "unset GGML_KLEIDIAI_SME\n" : /^[1-8]$/.test(String(s.sme || "")) ? "export GGML_KLEIDIAI_SME=" + s.sme + "\n" : ""; }
@@ -198,6 +204,27 @@
     }); }); });
     return J;
   }
+  /* 3.0.32 More options (the owner's switch): around the best setup so far, one change at a time: threads one fewer and one
+     more, ubatch 32 and 1024, batch 1024 and 2048, polling 0 and 100, high priority, strict cores; on the GPU the two
+     GPU + CPU splits; CPU+GPU a quarter, half and three quarters of the layers. Nothing here is applied without the owner. */
+  function more(m, d, p) {
+    var J = [], s0 = p.s, add = function (tag, lab, ch) { J.push({ tag: p.tag + "-m" + tag, label: lab, s: Object.assign({}, s0, ch), env: p.env }); };
+    var cores = 0, mk = parseInt(s0.cpumask || "0", 16); while (mk) { cores += mk & 1; mk = Math.floor(mk / 2); }
+    var maxT = cores || 8, t = Number(s0.threads) || 4;
+    if (s0.backend !== "gpu" && s0.backend !== "gpu-ffn" && s0.backend !== "gpu-attn") {
+      if (t > 1) add("t" + (t - 1), "threads " + (t - 1), { threads: t - 1 });
+      if (t < maxT) add("t" + (t + 1), "threads " + (t + 1), { threads: t + 1 });
+      add("strict", "strict cores", { strict: true });
+    }
+    [32, 1024].concat(ubs(d).indexOf(64) < 0 ? [64] : []).forEach(function (u) { if (String(u) !== String(s0.ub)) add("ub" + u, "ubatch " + u, { ub: u }); });
+    [1024, 2048].forEach(function (b) { add("b" + b, "batch " + b, { b: b }); });
+    [0, 100].forEach(function (v) { add("poll" + v, "polling " + v, { poll: v }); });
+    add("prio2", "high priority", { prio: 2 });
+    if (s0.backend === "gpu") { add("ffn", "GPU + CPU: feed-forward on the CPU", { backend: "gpu-ffn" }); add("attn", "GPU + CPU: attention on the CPU", { backend: "gpu-attn" }); }
+    if (s0.backend === "hybrid") { var L = layers(m); [0.25, 0.5, 0.75].forEach(function (f) { var n = Math.max(1, Math.round(L * f)); add("ngl" + n, n + " of " + L + " layers on the GPU", { ngl: n }); }); }
+    J.forEach(function (j) { j.label = "More · " + label(j.s); });
+    return J;
+  }
   /* which llama-bench: the build's (with its libraries), the package's, or whatever the model starts with (llamaEnv) */
   function binLine(s) {
     if (s.bin === "build") return 'LB=$HOME/.meridian/bin/llama-bench; export LD_LIBRARY_PATH="$HOME/.meridian/bin${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"\n';
@@ -209,10 +236,10 @@
 
   /* ---------------------------------------------------------------- run */
   function say(msg, repaint) { ST.msg = msg; if (!ST.run && ST.live && W.MeridianLive) { ST.live = false; MeridianLive.done(msg); } if (repaint) repaint(); }
-  function job(sc, polls, live) {
+  function job(sc, polls, live, cmd) {
     var w = (typeof wakeWrite === "function" ? wakeWrite() : "") + sc;
-    /* 3.0.32 a test runs detached so the live window can read it while it runs */
-    return live && W.MeridianLive ? MeridianLive.run(w, { max: Math.round((polls || 1200) / 2) }) : termuxRun(w, polls || 1200);
+    /* 3.0.32 a test runs detached so the live window can read it while it runs; its command line shows in the window's terminal */
+    return live && W.MeridianLive ? MeridianLive.run(w, { max: Math.round((polls || 1200) / 2), cmd: cmd }) : termuxRun(w, polls || 1200);
   }
   function sideOf(s) { return s.backend === "cpu" ? "CPU" : s.backend === "hybrid" ? "CPU+GPU" : "GPU"; }
   function stopped(repaint) { if (!ST.stop) return false; ST.run = false; ST.cur = -1; say("Stopped. Nothing was changed by this run.", repaint); return true; }
@@ -240,7 +267,8 @@
     setTimeout(function () { termuxRun("pkill -x llama-bench; pkill -x llama-server; echo OK", 20); }, 600);
     say("Stopping…", repaint);
   }
-  function label(s) { return (s.backend === "cpu" ? "CPU" : s.backend === "hybrid" ? "CPU+GPU" : "GPU all layers") + (s.bin ? " · " + binName(s.bin) : "") + " · " + s.threads + " threads" + (s.cpumask ? " · cores " + s.cpumask : "") + (s.ub ? " · ub " + s.ub : "") + (s.fa && s.fa !== "auto" ? " · FA " + s.fa : "") + (s.sme === "off" ? " · SME2 off" : ""); }
+  function label(s) { return (s.backend === "cpu" ? "CPU" : s.backend === "hybrid" ? "CPU+GPU" + (s.ngl ? " · " + s.ngl + " layers on the GPU" : "") : s.backend === "gpu-ffn" ? "GPU + CPU (feed-forward on the CPU)" : s.backend === "gpu-attn" ? "GPU + CPU (attention on the CPU)" : "GPU all layers")
+      + (s.b ? " · batch " + s.b : "") + (s.poll != null && s.poll !== "" ? " · poll " + s.poll : "") + (s.prio ? " · priority " + s.prio : "") + (s.strict ? " · strict cores" : "") + (s.bin ? " · " + binName(s.bin) : "") + " · " + s.threads + " threads" + (s.cpumask ? " · cores " + s.cpumask : "") + (s.ub ? " · ub " + s.ub : "") + (s.fa && s.fa !== "auto" ? " · FA " + s.fa : "") + (s.sme === "off" ? " · SME2 off" : ""); }
   function models() { return (typeof meshModels === "function" ? meshModels() : []).filter(function (m) { return m && m.file && !m.missing; }); }
   function picked(def) { var id = ST.modelId || store().pick, L = models(); return L.filter(function (m) { return m.id === id; })[0] || def || L[0] || null; }
   function rank(list) { return list.filter(function (t) { return t.r && score(t.r) < Infinity; }).sort(function (a, b) { return (a.r.hot - b.r.hot) || (score(a.r) - score(b.r)); }); }
@@ -255,7 +283,7 @@
       var t = list[i++]; ST.cur = ST.tests.indexOf(t); t.state = "run"; t.at = Date.now(); if (repaint) repaint();
       var stg = { A: "Step 1 of 3 · where to run", B: "Step 2 of 3 · fine tuning", C: "Step 3 of 3 · confirming" }[t.stage] || "";
       if (W.MeridianLive) MeridianLive.test({ label: t.label.replace(/^Confirm: /, ""), side: sideOf(t.s), bin: binName(t.s.bin), n: ST.tests.filter(function (x) { return x.r; }).length + 1, tot: ST.tests.length, eta: eta(), stage: stg });
-      return job(script(m, d, t, reps, ST.coolTo), 1200, true).then(function (res) {
+      return job(script(m, d, t, reps, ST.coolTo), 1200, true, (t.s.bin ? binName(t.s.bin) + ": " : "") + "llama-bench -m " + String(m.file || "").split("/").pop() + " " + args(m, t.s) + " " + BENCH + " -r " + (reps || 1)).then(function (res) {
         if (ST.stop) return next();
         var r = parseOne(res.out); if (!res.ok && !r.err) r.err = String(res.out || "Termux did not answer").slice(0, 160);
         r.hot = !!(ST.cap0 && r.cap && r.cap < ST.cap0 * 0.97); r.reps = reps;
@@ -296,6 +324,14 @@
         ST.tests = ST.tests.concat(B); ST.stage = "B";
         say("Step 2 of 3: flash attention, batch size" + (d.sme ? ", SME2" : "") + " on " + (full ? "every working placement" : "the best " + on.length) + " (" + B.length + " tests)…", repaint);
         return runAll(m, d, B, 1, repaint).then(function (go2) {
+          if (!go2) return;
+          if (!store().more) return true;
+          var best = rank(A.concat(B))[0], Mo = [];
+          if (best) more(m, d, best).forEach(function (t) { var k = key(m, t); if (seen[k]) return; seen[k] = 1; t.stage = "B"; Mo.push(t); });
+          B = B.concat(Mo); ST.tests = ST.tests.concat(Mo);
+          say("More options: " + Mo.length + " tests around the best so far (threads, batch, polling, priority, splits)…", repaint);
+          return runAll(m, d, Mo, 1, repaint);
+        }).then(function (go2) {
           if (!go2) return;
           var both = d.bins.indexOf("build") >= 0 && d.bins.indexOf("package") >= 0;
           var top = rank(A.concat(B)).filter(function (t) { return t.tag !== "now"; }).slice(0, both ? 2 : 3);
@@ -354,8 +390,8 @@
   function pack(t) { return { label: label(t.s), s: t.s, env: t.env || {}, r: { pp: t.r.pp, tg: t.r.tg, pp2: t.r.pp2 || 0, tg2: t.r.tg2 || 0, hot: !!t.r.hot, reps: t.r.reps || 1 } }; }
   /* apply one setup to the model (the winner, or the one the owner picked) */
   function use(m, c, nb, d, repaint) {
-    var s = c.s, set = { backend: s.backend, threads: s.threads, cpumask: s.cpumask || "", ub: s.ub || "", fa: s.fa || "auto", bin: s.bin || "" };
-    if (s.backend === "hybrid") set.ngl = nglOf(m, s); else if (s.backend === "gpu") set.ngl = 99;
+    var s = c.s, set = { backend: s.backend, threads: s.threads, cpumask: s.cpumask || "", ub: s.ub || "", fa: s.fa || "auto", bin: s.bin || "", b: s.b || "", poll: s.poll != null ? s.poll : "", prio: s.prio || "", cpustrict: s.strict ? "on" : "" };
+    if (s.backend === "hybrid") set.ngl = nglOf(m, s); else if (s.backend === "gpu" || s.backend === "gpu-ffn" || s.backend === "gpu-attn") set.ngl = 99;
     if (s.sme) set.sme = s.sme;
     if (set.cpumask) set.cores = "";
     var cx = d ? fitCtx(m, d, meshTuneFor(m)) : 0; if (cx) set.ctx = cx;
@@ -420,6 +456,7 @@
     h += '<div class="x-row">' + (ST.run ? '<button class="btn" id="atstop">Stop</button>' : '<button class="btn primary" id="atgo">Auto-tweak</button><button class="btn" id="atsweep">All combinations</button>')
       + (m && a.undo[m.id] && !ST.run ? '<button class="btn" id="atundo">Undo</button>' : "") + '</div>'
       + (ST.run ? "" : '<label class="x-muted" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="atchoose"' + (a.choose !== false ? " checked" : "") + '> Let me choose (otherwise the fastest is applied by itself)</label>'
+        + '<label class="x-muted" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="atmore"' + (a.more ? " checked" : "") + '> More options: threads, batch 1024/2048, ubatch 32/1024, polling, priority, strict cores, GPU + CPU splits, layer steps (about 15 more tests)</label>'
         + '<p class="pg-note">Auto-tweak: every placement, then the full grid on the best two (about 20-30 tests). All combinations: the grid on every placement that ran (slower, more heat).</p>') + '</div>';
     return h;
   }
@@ -432,6 +469,7 @@
     if (g("atstop")) g("atstop").onclick = function () { stop(repaint); };
     if (g("atundo")) g("atundo").onclick = function () { undo(m(), repaint); repaint(); };
     if (g("atchoose")) g("atchoose").onchange = function () { store().choose = this.checked; saveX(); };
+    if (g("atmore")) g("atmore").onchange = function () { store().more = this.checked; saveX(); };
     Array.prototype.forEach.call(document.querySelectorAll("[data-atuse]"), function (b) { b.onclick = function () {
       var mm = m(), cs = mm && store().cands && store().cands[mm.id], c = cs && cs.list[Number(b.getAttribute("data-atuse"))]; if (!c) return;
       use(mm, c, cs.now ? cs.now.r : null, ST.det, repaint); repaint();
@@ -445,5 +483,5 @@
     (document.head || document.documentElement).appendChild(st);
   }
   W.MeridianAutoTune = { DETECT: DETECT, parseDetect: parseDetect, clusters: clusters, groups: groups, mask: mask, match: match, resolve: resolve, fitCtx: fitCtx, args: args, script: script,
-    parseOne: parseOne, score: score, placements: placements, grid: grid, start: start, stop: stop, undo: undo, card: card, wire: wire, use: use, label: label, binLine: binLine, state: function () { return ST; } };
+    parseOne: parseOne, score: score, placements: placements, grid: grid, more: more, start: start, stop: stop, undo: undo, card: card, wire: wire, use: use, label: label, binLine: binLine, state: function () { return ST; } };
 })(window);
