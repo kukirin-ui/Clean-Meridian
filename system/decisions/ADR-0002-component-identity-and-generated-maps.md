@@ -1,6 +1,6 @@
 # ADR-0002: Component identity and generated maps
 
-- Status: PROPOSED
+- Status: ACCEPTED (the owner, 2026-12-05)
 - Date: 2026-12-05
 
 ## Context

@@ -1,6 +1,6 @@
 # ADR-0003: Domain ownership: Core, Engine, Phone; an APK is not a domain
 
-- Status: PROPOSED
+- Status: ACCEPTED (the owner, 2026-12-05)
 - Date: 2026-12-05
 
 ## Context

@@ -101,7 +101,7 @@ def check(m, path):
             errs.append("source path " + res + ": " + str(what))
     ev = m.get("evidence") if isinstance(m.get("evidence"), dict) else {}
     if ev.get("level") == "VERIFIED" and (ev.get("method") in ("repo-search", "none", None) or not ev.get("checked_at")):
-        errs.append("VERIFIED needs a check date and a method other than a repository search (ADR-0004)")
+        errs.append("VERIFIED needs a check date and a method other than a repository search (ADR-0004, accepted)")
     return errs
 
 

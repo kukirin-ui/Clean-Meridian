@@ -1,6 +1,6 @@
 # ADR-0004: Evidence levels and promotion to VERIFIED
 
-- Status: PROPOSED
+- Status: ACCEPTED (the owner, 2026-12-05)
 - Date: 2026-12-05
 
 ## Context
@@ -22,4 +22,4 @@ Implementation status and evidence are separate. Levels: VERIFIED, INFERRED, REP
 
 ## Revisit when
 
-Stays PROPOSED until the owner accepts it.
+When a test method changes what a device test can show.
