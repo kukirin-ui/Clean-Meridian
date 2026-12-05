@@ -74,8 +74,9 @@ async function open(b, noGl) {
   ok(r.over === 0, "outside, no card covers another", r.over);
   ok(r.out === 0, "every card is inside the screen", r.out);
   await p.evaluate(() => MeridianGraph.zoom(1)); await p.waitForTimeout(600);
-  const inside = await p.evaluate(() => ({ inner: [...document.querySelectorAll("#mgi .mgn")].every(e => +e.style.opacity > .9), outer: [...document.querySelectorAll("#mgw .mgn")].every(e => +e.style.opacity < .05) }));
-  ok(inside.inner && inside.outer, "spread in: the world inside shows its cards, the outside ones are gone", JSON.stringify(inside));
+  /* 3.0.33 inside is its own page (the Knowledge tree, tests/insidetest.js): the old inside cards stay hidden */
+  const inside = await p.evaluate(() => ({ inner: [...document.querySelectorAll("#mgi .mgn")].every(e => +e.style.opacity < .05), outer: [...document.querySelectorAll("#mgw .mgn")].every(e => +e.style.opacity < .05) }));
+  ok(inside.inner && inside.outer, "spread in: the outside cards are gone; the inside opens as its own page", JSON.stringify(inside));
   if (process.argv[2]) await p.screenshot({ path: process.argv[2].replace(/\.png$/, "_inside.png") });
   ok(await p.evaluate(() => window.hubBack() === true), "Back brings you out");
   ok(await p.waitForFunction(() => MeridianGraph.zoom() < .05, null, { timeout: 15000 }).then(() => true, () => false), "and you are outside again");

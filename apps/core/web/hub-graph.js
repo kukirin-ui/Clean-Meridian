@@ -427,6 +427,27 @@
   addEventListener('pointerup', up); addEventListener('pointercancel', up);
   root.addEventListener('wheel', function (e) { if (e.target.closest('#mgsheet')) return; ZT = Math.max(0, Math.min(1, ZT - e.deltaY * .0015)); wake(); }, { passive: true });
   function zoomTo(v) { ZT = v ? 1 : 0; wake(); }
+  /* 3.0.33 the hole is a way in, not a picture: when the zoom arrives, the inside opens as its own page, the Knowledge tree,
+     with Core's learning systems as a constellation of their own beside the branches (tap one for what it does and how it
+     went; Open shows its card here). Closing that page flies back out. */
+  var insideOpen = false;
+  var SYSCOL = { OK: '#46e0a0', LATE: '#ffb347', NEVER: '#ffb347', FAILING: '#ff4d6d', OFF: '#9a96b3', IDLE: '#b9b2d8', DORMANT: '#6f6a88' };
+  function systems() {
+    var nodes = [{ id: 's:hub', top: true, label: 'Learning systems', color: '#e8be6e', size: 12, info: 'What Core learns with: tap one for what it does and how its last run went', seed: [0, -260, 0] }], links = [];
+    IN.forEach(function (d) {
+      var worst = d.parts.map(stOf).sort(function (a, b) { return (RANK[b] || 0) - (RANK[a] || 0); })[0] || 'IDLE', p = pulse[d.parts[0]] || {}, b = p.beat || {};
+      nodes.push({ id: 's:' + d.id, system: d.id, label: d.title, color: SYSCOL[worst] || '#b9b2d8', size: d.wide ? 9 : 7, breathe: worst === 'OK', quiet: true, seed: 's:hub',
+        info: d.sub + ' · ' + worst.toLowerCase() + (b.at ? ' · last run ' + new Date(b.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + (b.ok === false ? ', failed' : '') : '') + (b.why ? '\n' + String(b.why).slice(0, 160) : '') });
+      links.push({ source: 's:hub', target: 's:' + d.id });
+    });
+    return { nodes: nodes, links: links };
+  }
+  function openInside() {
+    if (insideOpen) return; insideOpen = true;
+    var v = null;
+    try { if (W.MeridianDeck && MeridianDeck.tree) v = MeridianDeck.tree(null, { enter: true, extra: systems, onSystem: function (id) { sheet(id); }, onClose: function () { insideOpen = false; ZT = 0; wake(); } }); } catch (e) { v = null; }
+    if (!v || !v.graph) { insideOpen = false; ZT = 0; wake(); }
+  }
 
   root.addEventListener('click', function (e) {
     if (dragged) { dragged = false; return; }   /* the end of a turn or a pinch is not a tap */
@@ -483,7 +504,7 @@
     IN.forEach(function (d) {
       var b = BASE[d.id], k = .35 + .65 * inner, x = G.tx + (b.x - G.tx) * k, y = G.ty + (b.y - G.ty) * k, sc = .6 + .4 * inner;
       if (write) { d.el.style.transform = 'translate3d(' + (x - d.w / 2).toFixed(1) + 'px,' + (y - d.h / 2).toFixed(1) + 'px,0) scale(' + sc.toFixed(3) + ')';
-      d.el.style.opacity = inner.toFixed(2); d.el.style.pointerEvents = inner > .7 ? '' : 'none'; }
+      d.el.style.opacity = '0'; d.el.style.pointerEvents = 'none'; }   /* 3.0.33 inside is its own page now (the Knowledge tree); these live there as particles */
       var dx = G.tx - x, dy = (G.ty + 40) - y, l = Math.hypot(dx, dy) || 1;
       SCR[d.id] = { x: x + dx / l * d.w / 2 * sc * .9, y: y + dy / l * d.h / 2 * sc * .9 };
     });
@@ -533,6 +554,7 @@
         eq: flares, lit: codeLit, ambient: off ? 0 : 1, anchors: anchors(OUT), sel: selIndex(OUT), sparks: sparks, face: false, zoom: Z,
         inner: { cx: G.tx, cy: G.ty, hx: G.tx, hy: G.ty + 40, rot: rot, tip: tip, lit: lit, anchors: anchors(IN), sparks: isparks, sel: selIndex(IN) } });
     }
+    if (ZT === 1 && Z > .985 && !pinch && !insideOpen) openInside();
     var moving = pinch || drag || Math.abs(ZT - Z) > .002;
     var busy = moving || (!off && (sparks.length || isparks.length || flares.some(function (x) { return x > .01; }) || codeLit.some(function (x) { return x > .02; })));
     still1 = false;
