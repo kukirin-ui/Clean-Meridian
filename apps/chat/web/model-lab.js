@@ -74,9 +74,9 @@
   }
   var seq = 0;
   /* one request; onPart(text, ms) while it streams; resolves {ok, text, code, ms} */
-  function post(path, body, stream, onPart) {
+  function post(path, body, stream, onPart, base) {
     var id = "lab" + Date.now().toString(36) + (++seq);
-    var r = ""; try { r = String(MeridianWork.start("http", id, JSON.stringify({ url: BASE + path, body: JSON.stringify(body), stream: !!stream }))); } catch (e) { r = ""; }
+    var r = ""; try { r = String(MeridianWork.start("http", id, JSON.stringify({ url: (base || BASE) + path, body: JSON.stringify(body), stream: !!stream }))); } catch (e) { r = ""; }
     if (r !== "ok") return Promise.resolve({ ok: false, text: "", why: "Meridian Core did not take the request." });
     return new Promise(function (resolve) {
       var t = setInterval(function () {
@@ -90,9 +90,9 @@
     });
   }
   var meter = null;   /* 3.0.32 the Index's own count of answers, tokens, time and llama.cpp's speeds */
-  function chat(messages, extra) {
+  function chat(messages, extra, base) {
     var body = Object.assign({ messages: messages, temperature: 0, stream: false, cache_prompt: true }, extra || {});
-    return post("/v1/chat/completions", body, false).then(function (r) {
+    return post("/v1/chat/completions", body, false, null, base).then(function (r) {
       if (!r.ok) return { ok: false, why: r.why || ("HTTP " + r.code + " " + r.text.slice(0, 200)), ms: r.ms };
       try { var j = JSON.parse(r.text), msg = ((j.choices || [])[0] || {}).message || {};
         var tm = j.timings || {};
@@ -370,23 +370,71 @@
     ["A 2.7 GB file is copied at 90 MB/s (1 GB = 1000 MB). How many seconds does it take?", 30], ["What is the sum of the whole numbers from 1 to 100?", 5050]
   ];
   function lastNum(t) { var m = String(t || "").replace(/,(?=\d{3}\b)/g, "").match(/-?\d+(?:\.\d+)?/g); return m ? Number(m[m.length - 1]) : NaN; }
-  function runPy(prog) {
-    return W.termuxRun("cd $TMPDIR 2>/dev/null || cd ~; printf %s " + "'" + b64(prog) + "'" + " | base64 -d > mlab_math.py && timeout 20 python3 mlab_math.py 2>&1 | tail -n 3", 60)
-      .then(function (o) { return String(o.out || "").replace(/\nexit \d+\s*$/, ""); });
+  /* 3.0.32 the programs of the Code and Math tests run in Parallel's Sandbox when Parallel has installed it in Termux
+     (~/.meridian/sandbox/run.sh, its framed result, the same limits Parallel's Fixer uses); otherwise in the same shape here:
+     a private folder that is wiped, a memory and CPU-time limit, a timeout, no input. Which one ran is kept with the result. */
+  var SB = { via: "" };
+  function unb64(t) { try { return decodeURIComponent(escape(atob(String(t || "").replace(/[^A-Za-z0-9+\/=]/g, "")))); } catch (e) { try { return atob(String(t || "").replace(/[^A-Za-z0-9+\/=]/g, "")); } catch (x) { return ""; } } }
+  function sandbox(prog, tail) {
+    var key = Math.random().toString(16).slice(2, 12), id = "mlab" + Date.now().toString(36) + key.slice(0, 4), B = "__MSB" + key + "_";
+    var sc = 'S="$HOME/.meridian/sandbox/run.sh"; V=$(sed -n 2p "$S" 2>/dev/null | tr -dc 0-9)\n'
+      + 'if [ -n "$V" ] && [ "$V" -ge 3 ] && command -v python3 >/dev/null 2>&1; then\n'
+      + '  d="$HOME/meridian-sandbox/gen/run-' + id + '/in"; mkdir -p "$d" || exit 3\n'
+      + "  printf %s '" + b64("case.py") + "' > \"$d/0.path\" && printf %s '" + b64(prog) + "' > \"$d/0.data\" && : > \"$d/build\" && printf %s '" + b64("python3 case.py") + "' > \"$d/cmd\" || exit 3\n"
+      + '  echo VIA parallel; sh "$S" run ' + id + ' ' + key + ' 0 20 512 768 22000 2400\n'
+      + 'else\n'
+      + '  echo VIA chat; T=$(mktemp -d "${TMPDIR:-$HOME}/mlab.XXXXXX") || exit 3; cd "$T"\n'
+      + "  printf %s '" + b64(prog) + "' | base64 -d > case.py\n"
+      + '  ( ulimit -v 524288 2>/dev/null; ulimit -t 20 2>/dev/null; ulimit -f 10240 2>/dev/null; timeout 20 python3 case.py < /dev/null 2>&1 | tail -n ' + (tail || 6) + ' )\n'
+      + '  cd ~; rm -rf "$T"\n'
+      + 'fi';
+    return W.termuxRun(sc, 70).then(function (o) {
+      var t = String(o.out || ""), via = /^VIA parallel/m.test(t) ? "Parallel's Sandbox" : "Chat's sandbox";
+      SB.via = via;
+      var i = t.lastIndexOf(B + "BEGIN__"), j = t.lastIndexOf(B + "END__");
+      if (i >= 0 && j > i) {
+        var f = t.slice(i + B.length + 7, j), io = f.indexOf(B + "OUT__"), ie = f.indexOf(B + "ERR__");
+        if (io >= 0 && ie > io) { var out = unb64(f.slice(io + B.length + 5, ie)), err = unb64(f.slice(ie + B.length + 5)); return { out: (out + (err ? "\n" + err : "")).split("\n").filter(function (l) { return l.trim(); }).slice(-(tail || 6)).join("\n"), via: via }; }
+      }
+      return { out: t.replace(/^VIA \w+\n?/m, "").replace(/\nexit \d+\s*$/, ""), via: via };
+    });
   }
+  function runPy(prog) { return sandbox(prog, 3).then(function (o) { return o.out; }); }
   function typeOf(v) { return typeof v === "number" ? (Math.round(v) === v ? "integer" : "number") : typeof v === "boolean" ? "boolean" : "string"; }
   function passages(question, sentences, n) {
     var q = words(question);
     return sentences.map(function (t, i) { var tw = words(t), sc = 0; q.forEach(function (w) { if (tw.indexOf(w) >= 0) sc++; }); return { t: t, sc: sc, i: i }; })
       .sort(function (a, b) { return b.sc - a.sc || a.i - b.i; }).slice(0, n).sort(function (a, b) { return a.i - b.i; }).map(function (x) { return x.t; });
   }
-  function runCode(prog) {
-    return W.termuxRun("cd $TMPDIR 2>/dev/null || cd ~; printf %s " + "'" + b64(prog) + "'" + " | base64 -d > mlab_case.py && timeout 20 python3 mlab_case.py 2>&1 | tail -n 6", 60)
-      .then(function (o) { var out = String(o.out || ""); return { pass: /LABPASS/.test(out), out: out }; });
+  function runCode(prog) { return sandbox(prog, 6).then(function (o) { return { pass: /LABPASS/.test(o.out), out: o.out }; }); }
+  /* 3.0.32 Meridian full: when the model and its own second try still fail, the pipeline's other seats take over the way
+     Parallel's Fixer does (Chat's helper, then its judge, each on its own llama-server), each given the failed attempts and
+     the debugger's view of the best one: where it failed and the real values there. Seats that are not running are skipped. */
+  function seats() {
+    var out = []; try { var p = typeof pipeState === "function" ? pipeState() : null, RL = typeof ROLES !== "undefined" ? ROLES : null; if (p && RL) ["helper", "judge"].forEach(function (r) { if (p.up && p.up[r] && RL[r]) out.push({ role: r, base: "http://127.0.0.1:" + RL[r].port }); }); } catch (e) { }
+    return out;
+  }
+  function debugView(prog) {
+    var wrap = "import sys\nSRC = " + JSON.stringify(prog) + "\ntry:\n    exec(compile(SRC, 'case.py', 'exec'), {'__name__': '__main__'})\nexcept BaseException as e:\n    tb = e.__traceback__\n    while tb.tb_next: tb = tb.tb_next\n    print('DEBUG', type(e).__name__, str(e)[:200], 'at line', tb.tb_lineno)\n    for k, v in list(tb.tb_frame.f_locals.items())[:12]:\n        if not k.startswith('__'): print('  ', k, '=', repr(v)[:100])\n";
+    return sandbox(wrap, 16).then(function (o) { return o.out; });
+  }
+  function ladder(task, attempts, check) {
+    var S = seats(); if (!S.length) return Promise.resolve(false);
+    var best = attempts[attempts.length - 1];
+    return debugView(best.prog).then(function (dbg) {
+      return S.reduce(function (p, seat) {
+        return p.then(function (done) {
+          if (done || !run.on) return done;
+          var hist = attempts.slice(-2).map(function (a, i) { return "Attempt " + (i + 1) + ":\n```python\n" + a.prog.slice(0, 1500) + "\n```\nIt gave:\n" + String(a.out).slice(-400); }).join("\n\n");
+          return chat([{ role: "user", content: task + "\n\nThese attempts failed:\n\n" + hist + "\n\nThe debugger, at the failing line of the last attempt:\n" + String(dbg).slice(-800) + "\n\nWrite a correct version. Reply with only the code in one ```python block." }], { max_tokens: 600 }, seat.base)
+            .then(function (r) { if (!r.ok) return false; var prog = codeOf(r.text); return check(prog).then(function (ok) { attempts.push({ prog: prog, out: ok.out }); return ok.pass; }); });
+        });
+      }, Promise.resolve(false));
+    });
   }
   /* one category, both ways: resolves { bare: %, meridian: % } */
   function indexCat(cat, tick) {
-    var res = { bare: 0, meridian: 0 }, n = 0;
+    var res = { bare: 0, meridian: 0, full: 0 }, n = 0, fullCat = cat === "code" || cat === "math";
     var each = function (list, fnc) { return list.reduce(function (p, c) { return p.then(function () { if (!run.on) return; tick(); return fnc(c); }); }, Promise.resolve()); };
     var sys = { role: "system", content: "You can call tools. When a tool fits the request, call exactly one tool with exactly the arguments the user gave." };
     var job;
@@ -400,10 +448,17 @@
         return chat(ask, { max_tokens: 512 }).then(function (r) {
           if (!r.ok) return;
           var prog = codeOf(r.text) + "\n\n" + cc[1] + "\nprint('LABPASS')\n";
+          var withTests = function (code) { return code + "\n\n" + cc[1] + "\nprint('LABPASS')\n"; };
           return runCode(prog).then(function (o) {
-            if (o.pass) { res.bare++; res.meridian++; return; }
+            if (o.pass) { res.bare++; res.meridian++; res.full++; return; }
+            var att = [{ prog: prog, out: o.out }];
             return chat(ask.concat([{ role: "assistant", content: r.text }, { role: "user", content: "Running it against the tests gave:\n" + o.out.slice(-600) + "\nFix the function. Reply with only the code in one ```python block." }]), { max_tokens: 512 })
-              .then(function (r2) { if (!r2.ok) return; return runCode(codeOf(r2.text) + "\n\n" + cc[1] + "\nprint('LABPASS')\n").then(function (o2) { if (o2.pass) res.meridian++; }); });
+              .then(function (r2) {
+                if (!r2.ok) return false;
+                var p2 = withTests(codeOf(r2.text));
+                return runCode(p2).then(function (o2) { att.push({ prog: p2, out: o2.out }); if (o2.pass) { res.meridian++; res.full++; return true; } return false; });
+              })
+              .then(function (ok) { if (ok) return; return ladder(ask[0].content + "\nThe tests:\n" + cc[1], att, function (code) { var pr = /LABPASS/.test(code) ? code : withTests(code); return runCode(pr); }).then(function (f) { if (f) res.full++; }); });
           });
         });
       });
@@ -427,7 +482,14 @@
       job = each(MATH_CASES, function (c) { n++;
         return chat([{ role: "user", content: c[0] + " Reply with the number only." }], { max_tokens: 60 }).then(function (r) { if (r.ok && Math.abs(lastNum(r.text) - c[1]) < 1e-6) res.bare++; })
           .then(function () { return chat([{ role: "user", content: c[0] + " Write a short Python program that computes the answer and prints only the number. Reply with only the code in one ```python block." }], { max_tokens: 300 }); })
-          .then(function (r) { if (!r.ok) return; return runPy(codeOf(r.text)).then(function (o) { if (Math.abs(lastNum(o) - c[1]) < 1e-6) res.meridian++; }); });
+          .then(function (r) {
+            if (!r.ok) return; var prog = codeOf(r.text);
+            return runPy(prog).then(function (o) {
+              if (Math.abs(lastNum(o) - c[1]) < 1e-6) { res.meridian++; res.full++; return; }
+              var right = function (pr) { return runPy(pr).then(function (o2) { return { pass: Math.abs(lastNum(o2) - c[1]) < 1e-6, out: o2 }; }); };
+              return ladder(c[0] + " Write a short Python program that computes the answer and prints only the number.", [{ prog: prog, out: o }], right).then(function (f) { if (f) res.full++; });
+            });
+          });
       });
     }
     else job = each([0.1, 0.3, 0.5, 0.7, 0.9], function (c) { n++;
@@ -436,7 +498,13 @@
       return chat([{ role: "user", content: f.join(" ") + "\n\n" + q }], { max_tokens: 40 }).then(function (r) { if (r.ok && /MERIDIAN-4827/.test(r.text)) res.bare++; })
         .then(function () { return chat([{ role: "user", content: "From the text:\n" + passages(q, f, 3).join("\n") + "\n\n" + q }], { max_tokens: 40 }); })
         .then(function (r) { if (r.ok && /MERIDIAN-4827/.test(r.text)) res.meridian++; }); });
-    return job.then(function () { return n ? { bare: Math.round(100 * res.bare / n), meridian: Math.round(100 * res.meridian / n), n: n } : { skip: "no cases ran" }; });
+    return job.then(function () {
+      if (!n) return { skip: "no cases ran" };
+      var o = { bare: Math.round(100 * res.bare / n), meridian: Math.round(100 * res.meridian / n), n: n };
+      o.full = fullCat ? Math.round(100 * res.full / n) : o.meridian;
+      if (fullCat) { o.via = SB.via || ""; o.seats = seats().map(function (x) { return x.role; }); }
+      return o;
+    });
   }
   var ICATS = [["tools", "Tools (40)"], ["code", "Code"], ["json", "JSON"], ["follow", "Instructions"], ["context", "Long context"], ["math", "Math"]];
   var INDEX_V = "v1";   /* 3.0.32 the suite's version: results of different versions are never ranked together */
@@ -458,6 +526,7 @@
       if (!done.length) return { ok: false, why: "No test could run." };
       out.bare = Math.round(done.reduce(function (s, c) { return s + out.cats[c[0]].bare; }, 0) / done.length);
       out.meridian = Math.round(done.reduce(function (s, c) { return s + out.cats[c[0]].meridian; }, 0) / done.length);
+      out.full = Math.round(done.reduce(function (s, c) { var r = out.cats[c[0]]; return s + (r.full != null ? r.full : r.meridian); }, 0) / done.length);
       out.over = done.length + " of " + ICATS.length;
       /* 3.0.32 what it cost: llama.cpp's own speeds, time per answer, heat, size; and how the model ran */
       heat(); var mt = meter; meter = null;
@@ -475,19 +544,21 @@
   function report(x) {
     var L = ["# Meridian Index " + (x.v || "v0") + ": " + x.model, "", "Measured " + x.at + " on " + (x.gpu || "this phone") + ", model file " + (x.file || x.model) + ", in Meridian Chat (Model Lab › Index)."
       + (x.set && x.set.side ? " Ran on " + x.set.side + (x.set.bin && x.set.bin !== "auto" ? " (" + (x.set.bin === "build" ? "own llama.cpp build" : "Termux llama.cpp package") + ")" : "") + (x.set.threads ? ", " + x.set.threads + " threads" : "") + (x.set.ngl ? ", -ngl " + x.set.ngl : "") + "." : ""), "",
-      "**Alone: " + x.bare + " · With Meridian: " + x.meridian + "** (mean of the pass rates of " + x.over + " tests, 0 to 100)", ""];
-    ICATS.forEach(function (c) { var r = x.cats[c[0]]; L.push("- " + c[1] + ": " + (r && !r.skip ? r.bare + "% alone, " + r.meridian + "% with Meridian (" + r.n + " cases)" : "not run (" + (r ? r.skip : "stopped") + ")")); });
+      "**Alone: " + x.bare + " · With Meridian: " + x.meridian + (x.full != null ? " · Meridian full: " + x.full : "") + "** (mean of the pass rates of " + x.over + " tests, 0 to 100)", ""];
+    ICATS.forEach(function (c) { var r = x.cats[c[0]]; L.push("- " + c[1] + ": " + (r && !r.skip ? r.bare + "% alone, " + r.meridian + "% with Meridian" + (r.full != null && (c[0] === "code" || c[0] === "math") ? ", " + r.full + "% Meridian full" + (r.seats ? (r.seats.length ? " (seats: " + r.seats.join(", ") + ")" : " (no helper or judge was running)") : "") : "") + " (" + r.n + " cases" + (r.via ? ", programs in " + r.via : "") + ")" : "not run (" + (r ? r.skip : "stopped") + ")")); });
     if (x.eff) L.push("", "Cost: " + x.eff.answers + " answers in " + x.eff.mins + " min, " + x.eff.sPerAnswer + " s per answer, writing " + x.eff.tps + " t/s, first token " + (x.eff.ttft / 1000).toFixed(1) + " s (medians, llama.cpp's own timings)"
       + (x.eff.peakC ? ", hottest " + x.eff.peakC + " °C" : "") + (x.eff.gb ? ", " + x.eff.gb + " GB file, " + x.eff.perGB + " Index points per GB" : "") + ".");
     L.push("", "Every answer is checked by code, never by a model: the tool and its exact arguments, the program against its unit tests, the JSON values, the rule, the hidden code, the number.",
-      "With Meridian means: the likeliest 6 of 40 tools, one fix round with the test output, a JSON schema, one retry with the broken rule named, the 3 passages that match the question, a program Termux runs for the math.");
+      "With Meridian means: the likeliest 6 of 40 tools, one fix round with the test output, a JSON schema, one retry with the broken rule named, the 3 passages that match the question, a program Termux runs for the math.",
+      "Meridian full means: on top of that, for Code and Math, the pipeline's helper and judge each try once more the way Parallel's Fixer does, given the failed attempts and the debugger's view (the failing line and its real values). Programs run in Parallel's Sandbox when it is installed in Termux.");
     return L.join("\n");
   }
   function indexCard(x) {
     if (!x) return '<p class="x-muted">No index yet for this model.</p>';
     var bar = function (v, cls) { return '<div class="mlab-bar' + (cls ? " " + cls : "") + '"><i style="width:' + v + '%"></i></div>'; };
-    return '<div class="x-card"><div class="mlab-nums"><div><span>Alone</span><b>' + x.bare + '</b><small>' + esc(x.over) + ' tests</small></div><div><span>With Meridian</span><b>' + x.meridian + '</b><small>' + (x.meridian - x.bare >= 0 ? "+" : "") + (x.meridian - x.bare) + ' points</small></div></div>'
-      + ICATS.map(function (c) { var r = x.cats[c[0]]; return '<div class="mlab-row" style="margin-top:6px"><span>' + esc(c[1]) + '</span><span>' + (r && !r.skip ? r.bare + "% → " + r.meridian + "%" : "not run") + '</span></div>' + (r && !r.skip ? bar(r.bare) + bar(r.meridian, "mer") : ""); }).join("")
+    return '<div class="x-card"><div class="mlab-nums"><div><span>Alone</span><b>' + x.bare + '</b><small>' + esc(x.over) + ' tests</small></div><div><span>With Meridian</span><b>' + x.meridian + '</b><small>' + (x.meridian - x.bare >= 0 ? "+" : "") + (x.meridian - x.bare) + ' points</small></div>'
+      + (x.full != null ? '<div><span>Meridian full</span><b>' + x.full + '</b><small>Code and Math with the Fixer\'s seats</small></div>' : "") + '</div>'
+      + ICATS.map(function (c) { var r = x.cats[c[0]]; return '<div class="mlab-row" style="margin-top:6px"><span>' + esc(c[1]) + '</span><span>' + (r && !r.skip ? r.bare + "% → " + r.meridian + "%" + (r.full != null && r.full !== r.meridian ? " → " + r.full + "%" : "") : "not run") + '</span></div>' + (r && !r.skip ? bar(r.bare) + bar(r.meridian, "mer") + (r.full != null && (c[0] === "code" || c[0] === "math") ? bar(r.full, "full") : "") : "") + (r && r.via ? '<small class="x-muted">programs in ' + esc(r.via) + '</small>' : ""); }).join("")
       + (x.eff ? '<div class="mlab-eff"><div><b>' + x.eff.tps + '</b><span>t/s writing</span></div><div><b>' + (x.eff.ttft / 1000).toFixed(1) + ' s</b><span>first token</span></div><div><b>' + x.eff.sPerAnswer + ' s</b><span>per answer</span></div>'
         + '<div><b>' + (x.eff.peakC ? x.eff.peakC + "°" : "–") + '</b><span>hottest</span></div><div><b>' + (x.eff.gb || "–") + '</b><span>GB</span></div><div><b>' + (x.eff.perGB || "–") + '</b><span>points / GB</span></div></div>' : "")
       + '<p class="x-muted">' + esc(x.model) + " · " + esc(x.gpu || "this phone") + " · " + esc(x.at) + " · suite " + esc(x.v || "v0") + (x.set && x.set.side ? " · " + esc(x.set.side) + (x.set.bin && x.set.bin !== "auto" ? " · " + (x.set.bin === "build" ? "your build" : "Termux package") : "") : "") + '</p>'
@@ -698,7 +769,7 @@
       + ".mlab-nums{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mlab-nums div{display:grid}.mlab-nums b{font-size:22px}.mlab-nums span,.mlab-nums small{font-size:12px;opacity:.75}"
       + ".mlab-chips{display:flex;flex-wrap:wrap;gap:6px}.mlab-table{overflow-x:auto;margin:8px 0}.mlab-table table{border-collapse:collapse;font-size:12px;min-width:560px}"
       + ".mlab-table th,.mlab-table td{padding:6px;border-bottom:1px solid rgba(127,127,127,.2);text-align:left;vertical-align:top}.mlab-table small{display:block;opacity:.7}"
-      + ".mlab-bar.mer i{background:linear-gradient(90deg,#c79bff,#ffce78)}";
+      + ".mlab-bar.mer i{background:linear-gradient(90deg,#c79bff,#ffce78)}.mlab-bar.full i{background:linear-gradient(90deg,#5ee08f,#48d8ff)}.mlab-nums div:nth-child(3){grid-column:1/-1}";
     (D.head || D.documentElement).appendChild(st);
   }
 

@@ -37,12 +37,13 @@ const answer = (body) => {
   if (/secret code/.test(last)) return { content: last.length > 3000 ? "I could not find it." : "MERIDIAN-4827" };
   return { content: "?" };
 };
+const cmds = [];
 const w = {
   document: { getElementById: () => null, createElement: el, head: el(), querySelectorAll: () => [] },
   MeridianMind: { outcome: (o) => outcomes.push(o) },
   MeridianBus: { read: (port, id) => (recs[id] ? { data: recs[id] } : null) },
   MeridianWork: { start: (kind, id, json) => { const o = JSON.parse(json), body = JSON.parse(o.body); recs[id] = { state: "done", code: 200, ms: 1000, text: JSON.stringify({ choices: [{ message: answer(body) }], usage: { completion_tokens: 20 }, timings: { predicted_per_second: 30, prompt_per_second: 300, prompt_ms: 400 } }) }; return "ok"; }, cancel() {} },
-  termuxRun: (cmd) => { const b = (cmd.match(/printf %s '([^']+)'/) || [])[1] || "", prog = Buffer.from(b, "base64").toString("utf8"); return Promise.resolve({ ok: true, out: /# fixed/.test(prog) ? "LABPASS\n" : !/LABPASS/.test(prog) && /^print\(/m.test(prog) ? prog.match(/^print\((.*)\)/m)[1] + "\n" : "AssertionError\n" }); },
+  termuxRun: (cmd) => { cmds.push(cmd); const b = (cmd.match(/printf %s '([^']+)' \| base64 -d > case\.py/) || cmd.match(/printf %s '([^']+)'/) || [])[1] || "", prog = Buffer.from(b, "base64").toString("utf8"); return Promise.resolve({ ok: true, out: /# fixed/.test(prog) ? "LABPASS\n" : !/LABPASS/.test(prog) && /^print\(/m.test(prog) ? prog.match(/^print\((.*)\)/m)[1] + "\n" : "AssertionError\n" }); },
   meshModels: () => [{ id: "m1", name: "Qwen3.5-0.8B-Q4_K_M", file: "/data/data/com.termux/files/home/models/Qwen3.5-0.8B-Q4_K_M.gguf", bytes: 6e8 }],
   meshLoad: () => Promise.resolve({ ok: true }),
   gpuName: () => "Samsung Xclipse 960",
@@ -93,6 +94,11 @@ startBtn.f();
     const rep = L.report(x);
     ok(/# Meridian Index v1: Qwen3\.5-0\.8B/.test(rep) && /Alone: 10 · With Meridian: 100/.test(rep) && /checked by code/.test(rep) && /6 of 40 tools/.test(rep), "the report to copy: the numbers, how they were checked, what Meridian added", rep.split("\n")[4]);
     ok(outcomes.some((o) => o.action === "model:index" && o.reward === 1), "Core hears the result (learner chat, model:index)");
+    /* 3.0.32 programs run in a sandbox (Parallel's run.sh when installed, else a wiped folder with limits); Meridian full is
+       there for Code and Math and equals Meridian when no helper or judge runs */
+    const sb = cmds.filter((c) => /case\.py/.test(c));
+    ok(sb.length > 0 && sb.every((c) => /\.meridian\/sandbox\/run\.sh/.test(c) && /ulimit -v/.test(c) && /timeout 20 python3 case\.py < \/dev\/null/.test(c) && /rm -rf "\$T"/.test(c)), "Code and Math programs run in Parallel's Sandbox when it is there, else with limits in a folder that is wiped", sb.length + " runs");
+    ok(c.code.full === 100 && c.math.full === 100 && x.full === 100 && /Meridian full: 100/.test(rep) && /no helper or judge was running/.test(rep) && /programs in Chat's sandbox/.test(rep), "Meridian full: a third number for Code and Math, the report says which seats ran and where the programs ran", JSON.stringify(c.code));
   }
   console.log(fails ? fails + " failed" : "all ok");
   process.exit(fails ? 1 : 0);
