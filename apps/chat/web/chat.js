@@ -2739,7 +2739,10 @@ function specOpts(m, tu) {
 function slotsOn(tu) { return !(tu && tu.adv && tu.adv.slots === "off"); }
 function memOpts(m, tu) {
   tu = tu || meshTuneFor(m);
-  const cram = advOk(tu, "cram") ? tu.adv.cram : "2048", cap = advOk(tu, "slotcap") ? Number(tu.adv.slotcap) : 2048;
+  /* 3.0.33 a MoE keeps 256 MB of prompt cache in RAM unless the owner set one: the 2 GB default sits next to its mapped
+     experts and the KV on a 12 GB phone, and Android ends Termux first */
+  const moe = !!(m && m.meta && Number(m.meta.experts) > 1);
+  const cram = advOk(tu, "cram") ? tu.adv.cram : moe ? "256" : "2048", cap = advOk(tu, "slotcap") ? Number(tu.adv.slotcap) : 2048;
   const moeAuto = !(tu.adv && tu.adv.moe === "off") && !advOk(tu, "ncmoe") && !advOk(tu, "ot");
   return 'MEM="--cache-ram ' + cram + '"\n'
     + (slotsOn(tu) ? 'S="$HOME/.meridian/slots"; mkdir -p "$S"; MEM="$MEM --slot-save-path $S"; ls -1t "$S" 2>/dev/null | { T=0; while IFS= read -r f; do z=$(stat -c %s "$S/$f" 2>/dev/null || echo 0); T=$((T+z)); [ $T -gt ' + (cap * 1048576) + ' ] && rm -f "$S/$f"; done; }\n' : '')
