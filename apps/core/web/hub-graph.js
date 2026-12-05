@@ -211,7 +211,14 @@
     ORG.nodes.forEach(function (n) { if (n.id !== 'aurora') c[stOf(n.id)] = (c[stOf(n.id)] || 0) + 1; });
     var h = health || {}, r = h.repairs, inf = phone && phone.info || {}, stt = phone && phone.st || {};
     var gpu = '—', gpuS = 'needs the helper', cl = '—';
-    try { if (stt.gpu && W.MClock) { var mc = MClock.parse(String(stt.gpu)); if (mc.gpu && mc.gpu.now) { gpu = mc.gpu.now; gpuS = 'MHz now'; } if (mc.cpu && mc.cpu.length) cl = mc.cpu.length; } } catch (e) { }
+    /* 3.0.32 Now, Limit and Hardware max in words (MClock.text), as the old blocks page said them; an older Core build answers
+       two lines (the clock and the current cap) and its hardware max is said to need the next build */
+    try { if (stt.gpu && W.MClock) {
+      var raw = String(stt.gpu), mc = MClock.parse(raw), rows = /^G[NLT]\|/m.test(raw), gc = rows ? mc.gpu : null;
+      if (!rows) { var pl = raw.split('\n'), gn = MClock.mhz(pl[0]), gl2 = MClock.mhz(pl[1]); if (gn || gl2) gc = { now: gn, limit: gl2, hw: 0 }; }
+      if (gc && gc.now) { gpu = gc.now; gpuS = MClock.text ? MClock.text(gc, rows ? '' : 'needs the next Core build') : 'MHz now'; }
+      if (mc.cpu && mc.cpu.length) cl = mc.cpu.length;
+    } } catch (e) { }
     var up = inf.phase === 'CONNECTED';
     var bar = '<div class="t">RAM<b>' + (inf.total ? gb(inf.avail) : '—') + '</b><small>' + (inf.total ? 'GB free of ' + gb(inf.total) : 'inside the app') + '</small></div>'
       + '<div class="t">GPU<b>' + gpu + '</b><small>' + gpuS + '</small></div>'
@@ -273,6 +280,7 @@
     /* Core's own controls, where they belong (they were the blocks of Core's second page) */
     if (id === 'core.elevation') h += '<button data-g="core" data-a="helper">Connect or disconnect</button><button data-g="sheet" data-a="pair">Pair</button><button data-g="core" data-a="wireless">Wireless debugging</button><button data-g="sheet" data-a="log">Activity log</button>';
     if (id === 'core.memgov') h += '<button data-g="core" data-a="ram">Release RAM</button>';
+    if (id === 'core.posture') h += '<button data-g="core" data-a="prio-high">High priority</button><button data-g="core" data-a="prio-normal">Normal priority</button>';   /* 3.0.32 from the old blocks page: High keeps Meridian awake and in front for long model runs */
     if (id === 'core.phone') h += '<button data-g="core" data-a="phone">Memory now</button>';
     if (id === 'core.page') h += '<button data-g="core" data-a="update">Check for an update</button><button data-g="core" data-a="test">Self-test</button><button data-g="sheet" data-a="family">Family</button><button data-g="settings">Settings</button>';
     if (id === 'core.health' || id === 'core.trust') h += '<button data-g="health">Open Health</button>';
@@ -286,6 +294,7 @@
   function coreDo(what) {
     try {
       if (what === 'helper') { var i = JSON.parse(N && N.coreInfo ? N.coreInfo() : 'null'); if (!i) return out('Only inside the app.'); N.coreAction(i.phase === 'CONNECTED' ? 'stop' : 'start', ''); return out(i.phase === 'CONNECTED' ? 'Disconnecting…' : 'Connecting…'); }
+      if (what === 'prio-high' || what === 'prio-normal') { if (!N || !N.coreAction) return out('Only inside the app.'); N.coreAction('priority', what === 'prio-high' ? 'high' : 'normal'); return out(what === 'prio-high' ? 'High priority: Meridian stays awake and in front for long model runs.' : 'Normal priority.'); }
       if (what === 'wireless' || what === 'update') { if (!N || !N.coreAction) return out('Only inside the app.'); N.coreAction(what, ''); return out(what === 'update' ? 'Looking for an update…' : 'Opening Wireless debugging…'); }
       if (what === 'phone') { var f = JSON.parse(N && N.coreInfo ? N.coreInfo() : 'null'); if (!f || !f.total) return out('Only inside the app.'); return out((f.avail / 1073741824).toFixed(1) + ' GB free of ' + (f.total / 1073741824).toFixed(1) + ' GB. CPU clusters and the GPU clock, with their changes, are on Chat\'s Phone page.'); }
       if (what === 'ram') { var r = JSON.parse(N && N.releaseRam ? N.releaseRam() : 'null'); return out(!r || !r.ok ? 'Needs the helper running.' : '+' + Math.max(0, (r.after - r.before) / 1048576).toFixed(0) + ' MB released.'); }

@@ -38,7 +38,7 @@ const NATIVE = launches => {
   };
   const { p, ctx, errs } = await page(true);
   const tap = q => p.evaluate(q => { const e = document.querySelector(q); if (e) e.click(); return !!e; }, q);
-  ok(await p.evaluate(() => document.querySelectorAll("#mgw .mgn.app").length === 4 && getComputedStyle(document.getElementById("gl")).display === "none"), "the one page shows the four apps, the old menu is gone");
+  ok(await p.evaluate(() => document.querySelectorAll("#mgw .mgn.app").length === 4 && !document.getElementById("gl")), "the one page shows the four apps, the old menu is gone");
   for (const id of ["parallel", "gaming", "nullcloud", "chat"]) {
     await tap('.mgn[data-n="app.' + id + '"]'); await p.waitForTimeout(250);
     ok(await p.evaluate(id => window.__hn.some(x => x[0] === "launch" && x[1] === id), id), "a tap on " + id + " opens the app");

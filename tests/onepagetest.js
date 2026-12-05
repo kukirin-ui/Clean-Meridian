@@ -60,12 +60,12 @@ async function open(b, noGl) {
     const cards = [...document.querySelectorAll("#mgw .mgn")].map(e => e.getBoundingClientRect());
     let over = 0; for (let i = 0; i < cards.length; i++) for (let j = i + 1; j < cards.length; j++) { const x = cards[i], y = cards[j]; if (x.left < y.right - 1 && y.left < x.right - 1 && x.top < y.bottom - 1 && y.top < x.bottom - 1) over++; }
     return { missing: ids.filter(id => !all.includes(id)), twice: all.filter((id, i) => all.indexOf(id) !== i), extra: all.filter(id => !ids.includes(id)),
-      portals: getComputedStyle(document.getElementById("gl")).display, labels: getComputedStyle(document.getElementById("labels")).display,
+      portals: !document.getElementById("gl") && !document.getElementById("labels") && !document.getElementById("mfx-gl") && !window.MfxGL, contexts: document.querySelectorAll("canvas").length,
       failing: !!document.querySelector('.mgn[data-d="care"].FAILING'), planned: !!document.querySelector('.mgn[data-d="planned"].DORMANT'), gl: MeridianGraph.gl(), sparks: MeridianGraph.sparks(), over,
       out: cards.filter(q => q.left < -1 || q.right > innerWidth + 1 || q.top < -1 || q.bottom > innerHeight + 1).length };
   });
   ok(!r.missing.length && !r.twice.length && !r.extra.length, "every part of the organism is on exactly one card (Aurora is not on the page)", JSON.stringify(r));
-  ok(r.portals === "none" && r.labels === "none", "the four-portal menu is gone");
+  ok(r.portals === true && r.contexts === 1, "the four-portal menu and the old living background are gone: one canvas, the hole's", JSON.stringify({ portals: r.portals, canvases: r.contexts }));
   ok(r.failing && r.planned, "the pulse colours the cards: failing red, planned parts marked planned");
   ok(r.gl, "the hole is drawn on the GPU (WebGL2 fibres)");
   ok(r.sparks > 0, "recent beats send light down their bundles", r.sparks);
@@ -105,7 +105,7 @@ async function open(b, noGl) {
   await p.close();
 
   const q = await open(b, true);
-  ok(await q.p.evaluate(() => (() => { const D = MeridianGraph.domains(); return document.querySelectorAll("#mg .mgn").length === D.out.length + D.inside.length && !MeridianGraph.gl(); })() && getComputedStyle(document.getElementById("nogl")).display === "none"), "without WebGL2: a still picture, every card, no blank screen");
+  ok(await q.p.evaluate(() => (() => { const D = MeridianGraph.domains(); return document.querySelectorAll("#mg .mgn").length === D.out.length + D.inside.length && !MeridianGraph.gl(); })() && !document.getElementById("nogl")), "without WebGL2: a still picture, every card, no blank screen");
   ok(!q.errs.length, "no page errors there either", q.errs.slice(0, 3).join(" | "));
   await b.close();
   console.log(fails ? fails + " failed" : "all passed"); process.exit(fails ? 1 : 0);

@@ -17,7 +17,7 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
 const rd = p => fs.readFileSync(path.join(ROOT, p), "utf8");
 
 // the frame pacing, taken from the files themselves and run on simulated screens
-for (const f of ["shared/web/meridian-fx.js", "apps/core/web/core.js"]) {
+for (const f of ["shared/web/meridian-fx.js"]) {   /* 3.0.32 core.js no longer draws (the one page does) */
   const src = rd(f);
   const m = src.match(/if \(!last\) loop\.due = 0;[^\n]*\n\s*(if \(loop\.due && now < loop\.due - 4\) \{ raf = requestAnimationFrame\(loop\); return; \})\n\s*(loop\.due = [^\n]*;)/);
   if (!m) { ok(false, f + ": 60 fps pacing found"); continue; }

@@ -14,7 +14,7 @@ const { chromium } = require("playwright"), { launchOpts } = require("./chrome")
 const ROOT = path.resolve(__dirname, "..");
 let fails = 0;
 const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x !== undefined && x !== "" ? "  | " + x : "")); if (!c) fails++; };
-const DIR = { chat: "www", gaming: "www_gaming", parallel: "www_parallel", nullcloud: "www_nullcloud", core: "hub" };
+const DIR = { chat: "www", gaming: "www_gaming", parallel: "www_parallel", nullcloud: "www_nullcloud" };   /* 3.0.32 Core has no living background: its one page draws the hole (onepagetest) */
 
 const STEP = () => {
   window.__rafQ = []; window.__tilt = { x: 0, y: 0, z: 0 }; let now = 0;
@@ -115,13 +115,8 @@ async function open(b, app, prefs) {
   ok(set === "low", "one tap on Low saves it for the whole family (m-prefs.level)", set);
   await g.ctx.close();
 
-  /* Core's page and the 3D menu */
-  const k = await open(b, "core", { motion: "full" });
-  const kr = await k.p.evaluate(() => { const inPage = !!document.querySelector("#corepage #mfx-gl"); MeridianCorePage.close(); if (window.MeridianGraph) MeridianGraph.show(false);   /* the one page lives on its own; this counts Core's second page only */ let n = 0, t = 9000; for (let i = 0; i < 20; i++) n += __tick(t += 16.7); return { inPage, after: n + __rafQ.length }; });
-  ok(kr.inPage && kr.after === 0, "Core's page: the picture lives inside the page, no frames once it closes", JSON.stringify(kr));
-  await k.ctx.close();
-  ok(src("shared/web/mfx-gl.js") === src("out/assets/hub/mfx-gl.js"), "Core's copy of mfx-gl.js is the kit file");
-  ok(!/MFX_PHOTO/.test(src("out/assets/hub/hub.js")), "the 3D menu's own scene is unchanged (no picture in hub.js)");
+  /* 3.0.32 Core: no living background and no 3D menu any more, one WebGL canvas (the hole) */
+  ok(!fs.existsSync(path.join(ROOT, "out/assets/hub/mfx-gl.js")) && !/getContext\(/.test(src("out/assets/hub/hub.js")), "Core carries no living background and no second WebGL menu");
 
   await b.close();
   console.log(fails ? fails + " FAILED" : "all ok"); process.exit(fails ? 1 : 0);

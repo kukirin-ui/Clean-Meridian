@@ -2,7 +2,7 @@
    natural dark source tones retained (not forced bright), current-theme uniforms, fixed background during real long-page scrolling.
    Software WebGL; Android bridges are mocks, not physical-device acceptance. */
 const path=require('path'),assert=require('assert'),{chromium}=require('playwright');
-const R=path.resolve(__dirname,'..'),DIR={core:'hub',chat:'www',gaming:'www_gaming',parallel:'www_parallel',nullcloud:'www_nullcloud'};
+const R=path.resolve(__dirname,'..'),DIR={chat:'www',gaming:'www_gaming',parallel:'www_parallel',nullcloud:'www_nullcloud'};
 // Native Gaming has deliberately sparse bright copper lines on dark stone;
 // 20% >9 luminance plus mean>=7.5 and SD>=2.5 retains that art.
 // b1's empty Core bottom (mean4.4, SD1.46) still fails both stronger gates.
@@ -45,4 +45,4 @@ try{for(const [width,height] of SIZES)for(const [app,dir] of Object.entries(DIR)
  for(let i=0;i<2;i++)assert.notEqual(on.a[i].hash,on.b[i].hash,app+': top and bottom must both animate');
  assert(on.tint&&on.tint.every((v,i)=>Math.abs(v-[85/255,170/255,51/255][i])<.001),app+': fill must use current accent token '+JSON.stringify(on.tint));
  assert.equal(errors.length,0,errors.join('\n'));console.log('PASS',app,width+'x'+height,'Off fully filled/still, On top+bottom motion, theme token, long scroll',JSON.stringify(off.a.map(v=>({mean:+v.mean.toFixed(1),sd:+v.sd.toFixed(1),lit:+v.lit.toFixed(2)}))));pass++;await ctx.close();
-}}finally{await b.close();}console.log(pass+'/15 tall-viewport fill checks passed');})().catch(e=>{console.error(e);process.exitCode=1;});
+}}finally{await b.close();}console.log(pass+'/'+(SIZES.length*Object.keys(DIR).length)+' tall-viewport fill checks passed');if(pass!==SIZES.length*Object.keys(DIR).length)process.exitCode=1;})().catch(e=>{console.error(e);process.exitCode=1;});

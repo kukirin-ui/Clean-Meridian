@@ -20,10 +20,11 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x !== undef
     try { localStorage.setItem("m-prefs", JSON.stringify({ motion: "reduce" })); } catch (e) {}
   });
   await p.goto("file://" + path.join(ROOT, "out/assets/hub/index.html")); await p.waitForTimeout(1500);
-  await p.evaluate(() => window.MeridianCorePage.open()); await p.waitForTimeout(400);
-  const pairBtn = await p.evaluate(() => { const b = document.querySelector('#corepage [data-act="pairsheet"]'); if (b) b.click(); return !!b; });
+  /* 3.0.32 Pair is on the Elevation part of Core's one page; it opens the same sheet */
+  await p.evaluate(() => { const r = document.getElementById("reveal"); if (r) r.remove(); });
+  const pairBtn = await p.evaluate(() => { MeridianGraph.sheet("core.elevation"); const b = document.querySelector('#mgsheet [data-g="sheet"][data-a="pair"]'); if (b) b.click(); return !!b; });
   await p.waitForTimeout(300);
-  ok(pairBtn, "Core's page has the pairing button");
+  ok(pairBtn, "Core's page has the pairing button (on the Elevation part)");
   const sheet = await p.evaluate(() => (document.getElementById("cpsheet") || {}).innerHTML || "");
   const modes = await p.evaluate(() => Array.prototype.map.call(document.querySelectorAll('#cpsheet [data-act="pairmode"]'), b => b.textContent + (b.classList.contains("solid") ? "*" : "")).join(","));
   ok(modes === "Wi-Fi debugging*,USB debugging", "2.5.8: two clear buttons, Wi-Fi debugging (chosen) and USB debugging", modes);
@@ -48,7 +49,7 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x !== undef
   ok(/Connected over USB/.test(await p.textContent("#cpusbmsg")), "a USB connect that worked says so");
   await p.waitForTimeout(1700);
   ok(await p.evaluate(() => !document.getElementById("cpsheet").classList.contains("on")), "and the sheet closes by itself");
-  await p.evaluate(() => { window.__info.phase = "DISCONNECTED"; document.querySelector('#corepage [data-act="pairsheet"]').click(); }); await p.waitForTimeout(200);
+  await p.evaluate(() => { window.__info.phase = "DISCONNECTED"; MeridianCorePage.sheet("pair"); }); await p.waitForTimeout(200);
   ok(await p.evaluate(() => !!document.getElementById("cpusb")), "the sheet opens again on the way chosen last (USB)");
   await p.evaluate(() => document.querySelector('#cpsheet [data-act="pairmode"][data-arg="wifi"]').click()); await p.waitForTimeout(200);
   await p.evaluate(() => { document.querySelector("#cpsheet details").open = true; document.getElementById("cppaircode").value = "123"; });

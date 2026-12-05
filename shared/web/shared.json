@@ -112,9 +112,7 @@
   "chat"
  ],
  "mfx-design.js": [],
- "mfx-gl.js": [
-  "core"
- ],
+ "mfx-gl.js": [],
  "mfx-sound.js": [
   "chat",
   "gaming",
@@ -122,9 +120,7 @@
   "nullcloud",
   "core"
  ],
- "motion.js": [
-  "core"
- ],
+ "motion.js": [],
  "modules/android-lab/": [
   "parallel"
  ],

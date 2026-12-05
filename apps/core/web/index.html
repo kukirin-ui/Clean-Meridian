@@ -88,16 +88,12 @@ html,body{overflow:hidden;overscroll-behavior:none}html::-webkit-scrollbar,body:
 #reveal.ready #rvSkip{opacity:1;transform:none;pointer-events:auto}
 </style></head>
 <body>
-<canvas id="gl"></canvas>
 <div id="reveal" role="dialog" aria-label="Meridian"><video class="fill" muted playsinline preload="auto" aria-hidden="true"></video><video class="film" playsinline preload="auto" poster="intro/poster.webp"></video><button id="rvSound" type="button" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="x" d="m16 9 5 6M21 9l-5 6"/></svg></button><button id="rvSkip" type="button">Skip</button></div>
 <script src="hub-startup.js"></script>
-<div id="nogl">WebGL2 is not available on this device.</div>
 <div id="overlay">
   <div id="bar"><button id="back" aria-label="Back to menu">&#8249; HOME</button><div id="modtitle"></div></div>
   <div id="modwrap"><div id="modhost"></div></div>
 </div>
-<div id="mstate" style="position:fixed;inset:0;pointer-events:none;transition:background 1s"></div>
-<div id="labels"></div>
 <button id="gear" type="button" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></svg></button>
 <div id="prefs" role="dialog" aria-label="Family settings"><div class="pane">
  <div class="row"><h2>SETTINGS</h2><button class="ghost" type="button" id="pclose">Close</button></div>
@@ -169,10 +165,8 @@ html,body{overflow:hidden;overscroll-behavior:none}html::-webkit-scrollbar,body:
  </div>
 </div></div>
 
-<script src="motion.js"></script>
 <script src="hub.js"></script>
 <script src="mclock.js"></script>
-<script src="mfx-gl.js"></script>
 <script src="mfx-sound.js"></script>
 <script src="meridian-icons.js"></script>
 <script src="meridian-theme.js"></script>
