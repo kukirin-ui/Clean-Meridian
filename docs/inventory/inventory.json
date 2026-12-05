@@ -1,0 +1,2421 @@
+{
+ "generated": "2026-12-05 16:59",
+ "root": "/home/claude/clean-meridian",
+ "counts": {
+  "bridge_names": 18,
+  "bridge_registrations": 52,
+  "bridge_methods": 489,
+  "services": 14,
+  "shared_web_files": 43,
+  "boot_pieces": 26
+ },
+ "bridges": {
+  "MeridianPhone": {
+   "domain": "phone",
+   "apps": {
+    "chat": {
+     "from": "apps/chat/android/smali/com/meridian/shell/MainActivity$Deck.smali",
+     "lang": "smali",
+     "methods": [
+      "agentCancel",
+      "agentRun",
+      "agentStart",
+      "appId",
+      "appInstalled",
+      "askNet",
+      "askNetStart",
+      "askTermuxPermission",
+      "batteryTemp",
+      "bond",
+      "cancelJob",
+      "chatComplete",
+      "clip",
+      "entries",
+      "firstConnect",
+      "haptic",
+      "hasApiKey",
+      "hasProviderKey",
+      "hfCancel",
+      "hfDelete",
+      "hfDownload",
+      "hfDownloaded",
+      "hfFiles",
+      "hfInfo",
+      "hfOpen",
+      "hfSearch",
+      "hfSetToken",
+      "hfUse",
+      "hideKeyboard",
+      "jobStatus",
+      "keepAwake",
+      "loadPlatforms",
+      "localDeleteDownloaded",
+      "localDownloadCancel",
+      "localDownloadModel",
+      "localEngineStatus",
+      "localPickModel",
+      "localProbeModel",
+      "localSetConfig",
+      "localUseCore",
+      "localUseDownloaded",
+      "makeDir",
+      "markLinked",
+      "meshConfig",
+      "meshReadPage",
+      "meshSpeak",
+      "meshVoiceList",
+      "netOnline",
+      "networkName",
+      "open",
+      "openApp",
+      "openDeviceSettings",
+      "openInTermux",
+      "openRouterModels",
+      "openTermux",
+      "pickAttach",
+      "probe",
+      "readFile",
+      "removePath",
+      "renamePath",
+      "requestBiometricSignature",
+      "saveApiKey",
+      "savePdf",
+      "savePlatforms",
+      "saveProviderKey",
+      "showKeyboard",
+      "signalBars",
+      "startJob",
+      "startMeshListen",
+      "status",
+      "stopMeshListen",
+      "sysRead",
+      "termuxBattery",
+      "termuxCheck",
+      "termuxLinked",
+      "version",
+      "vpnActive",
+      "webGet",
+      "writeFile"
+     ],
+     "called": [
+      "agentCancel",
+      "agentStart",
+      "appId",
+      "appInstalled",
+      "askTermuxPermission",
+      "batteryTemp",
+      "cancelJob",
+      "clip",
+      "entries",
+      "firstConnect",
+      "haptic",
+      "hasApiKey",
+      "hasProviderKey",
+      "hfFiles",
+      "hfSearch",
+      "hideKeyboard",
+      "jobStatus",
+      "makeDir",
+      "meshReadPage",
+      "open",
+      "openApp",
+      "openDeviceSettings",
+      "openRouterModels",
+      "openTermux",
+      "pickAttach",
+      "readFile",
+      "saveApiKey",
+      "saveProviderKey",
+      "startJob",
+      "startMeshListen",
+      "stopMeshListen",
+      "sysRead",
+      "termuxLinked",
+      "version",
+      "vpnActive",
+      "webGet",
+      "writeFile"
+     ],
+     "never_called": [
+      "agentRun",
+      "askNet",
+      "askNetStart",
+      "bond",
+      "chatComplete",
+      "hfCancel",
+      "hfDelete",
+      "hfDownload",
+      "hfDownloaded",
+      "hfInfo",
+      "hfOpen",
+      "hfSetToken",
+      "hfUse",
+      "keepAwake",
+      "loadPlatforms",
+      "localDeleteDownloaded",
+      "localDownloadCancel",
+      "localDownloadModel",
+      "localEngineStatus",
+      "localPickModel",
+      "localProbeModel",
+      "localSetConfig",
+      "localUseCore",
+      "localUseDownloaded",
+      "markLinked",
+      "meshConfig",
+      "meshSpeak",
+      "meshVoiceList",
+      "netOnline",
+      "networkName",
+      "openInTermux",
+      "probe",
+      "removePath",
+      "renamePath",
+      "requestBiometricSignature",
+      "savePdf",
+      "savePlatforms",
+      "showKeyboard",
+      "signalBars",
+      "status",
+      "termuxBattery",
+      "termuxCheck"
+     ],
+     "called_but_missing": [
+      "copy",
+      "coreElevationState",
+      "coreRun"
+     ]
+    },
+    "gaming": {
+     "from": "apps/gaming/android/smali/com/meridian/shell/MainActivity$Deck.smali",
+     "lang": "smali",
+     "methods": [
+      "adbMarkPaired",
+      "adbOpenWireless",
+      "adbStatus",
+      "appId",
+      "appInstalled",
+      "askTermuxPermission",
+      "batteryTemp",
+      "benchNativeAbort",
+      "benchNativeStart",
+      "benchNativeStatus",
+      "benchSign",
+      "benchVerify",
+      "bond",
+      "clip",
+      "coreDiag",
+      "coreElevationState",
+      "coreForceStop",
+      "coreRun",
+      "deviceFacts",
+      "firstConnect",
+      "haptic",
+      "hideKeyboard",
+      "installedApps",
+      "jobStatus",
+      "killApps",
+      "killTargets",
+      "killerList",
+      "loadDownloads",
+      "memNow",
+      "networkName",
+      "networkPosture",
+      "open",
+      "openApp",
+      "openAppInfo",
+      "openCare",
+      "openDeviceSettings",
+      "openTermux",
+      "openUsageAccess",
+      "probe",
+      "profilesLoad",
+      "profilesOpenPerm",
+      "profilesSave",
+      "profilesStatus",
+      "profilesWatch",
+      "qrMatrix",
+      "saveBenchCard",
+      "share",
+      "showKeyboard",
+      "signalBars",
+      "speedStatus",
+      "startJob",
+      "startSpeed",
+      "status",
+      "stopSpeed",
+      "sysRead",
+      "termuxCheck",
+      "termuxLinked",
+      "termuxState",
+      "version"
+     ],
+     "called": [
+      "appId",
+      "appInstalled",
+      "batteryTemp",
+      "benchNativeAbort",
+      "benchNativeStart",
+      "benchNativeStatus",
+      "benchSign",
+      "benchVerify",
+      "clip",
+      "coreDiag",
+      "coreElevationState",
+      "coreRun",
+      "deviceFacts",
+      "haptic",
+      "hideKeyboard",
+      "installedApps",
+      "jobStatus",
+      "killerList",
+      "loadDownloads",
+      "networkName",
+      "networkPosture",
+      "open",
+      "openApp",
+      "openDeviceSettings",
+      "probe",
+      "profilesLoad",
+      "profilesOpenPerm",
+      "profilesSave",
+      "profilesStatus",
+      "profilesWatch",
+      "qrMatrix",
+      "saveBenchCard",
+      "share",
+      "showKeyboard",
+      "signalBars",
+      "speedStatus",
+      "startSpeed",
+      "status",
+      "stopSpeed",
+      "sysRead",
+      "version"
+     ],
+     "never_called": [
+      "adbMarkPaired",
+      "adbOpenWireless",
+      "adbStatus",
+      "askTermuxPermission",
+      "bond",
+      "coreForceStop",
+      "firstConnect",
+      "killApps",
+      "killTargets",
+      "memNow",
+      "openAppInfo",
+      "openCare",
+      "openTermux",
+      "openUsageAccess",
+      "startJob",
+      "termuxCheck",
+      "termuxLinked",
+      "termuxState"
+     ],
+     "called_but_missing": [
+      "copy"
+     ]
+    },
+    "parallel": {
+     "from": "apps/parallel/android/smali/com/meridian/shell/MainActivity$Deck.smali",
+     "lang": "smali",
+     "methods": [
+      "appId",
+      "appInstalled",
+      "askNet",
+      "askNetStart",
+      "askTermuxPermission",
+      "batteryTemp",
+      "bond",
+      "cancelJob",
+      "clip",
+      "copy",
+      "entries",
+      "firstConnect",
+      "haptic",
+      "hideKeyboard",
+      "jobStatus",
+      "keepAwake",
+      "loadPlatforms",
+      "makeDir",
+      "markLinked",
+      "meshConfig",
+      "meshReadPage",
+      "meshSpeak",
+      "meshVoiceList",
+      "netEvidence",
+      "networkName",
+      "open",
+      "openApp",
+      "openDeviceSettings",
+      "openInTermux",
+      "openTermux",
+      "probe",
+      "readFile",
+      "removePath",
+      "renamePath",
+      "requestBiometricSignature",
+      "savePdf",
+      "savePlatforms",
+      "showKeyboard",
+      "signalBars",
+      "startJob",
+      "startMeshListen",
+      "status",
+      "stopMeshListen",
+      "sysRead",
+      "termuxBattery",
+      "termuxCheck",
+      "termuxLinked",
+      "version",
+      "writeFile"
+     ],
+     "called": [
+      "appId",
+      "appInstalled",
+      "askTermuxPermission",
+      "batteryTemp",
+      "bond",
+      "cancelJob",
+      "clip",
+      "copy",
+      "entries",
+      "firstConnect",
+      "haptic",
+      "hideKeyboard",
+      "jobStatus",
+      "keepAwake",
+      "markLinked",
+      "networkName",
+      "open",
+      "openApp",
+      "openDeviceSettings",
+      "openInTermux",
+      "openTermux",
+      "probe",
+      "readFile",
+      "savePdf",
+      "showKeyboard",
+      "signalBars",
+      "startJob",
+      "status",
+      "sysRead",
+      "termuxBattery",
+      "termuxCheck",
+      "termuxLinked",
+      "version"
+     ],
+     "never_called": [
+      "askNet",
+      "askNetStart",
+      "loadPlatforms",
+      "makeDir",
+      "meshConfig",
+      "meshReadPage",
+      "meshSpeak",
+      "meshVoiceList",
+      "netEvidence",
+      "removePath",
+      "renamePath",
+      "requestBiometricSignature",
+      "savePlatforms",
+      "startMeshListen",
+      "stopMeshListen",
+      "writeFile"
+     ],
+     "called_but_missing": [
+      "coreElevationState",
+      "coreRun",
+      "webGet"
+     ]
+    },
+    "nullcloud": {
+     "from": "apps/nullcloud/android/smali/com/meridian/nullcloud/MainActivity$Bridge.smali",
+     "lang": "smali",
+     "methods": [
+      "appInstalled",
+      "batteryTemp",
+      "copy",
+      "haptic",
+      "hasToken",
+      "hideKeyboard",
+      "openApp",
+      "openUrl",
+      "pickPdf",
+      "ready",
+      "request",
+      "server",
+      "setServer",
+      "setToken",
+      "share",
+      "sysRead",
+      "termux",
+      "termuxSettings",
+      "version"
+     ],
+     "called": [
+      "appInstalled",
+      "batteryTemp",
+      "copy",
+      "haptic",
+      "hideKeyboard",
+      "openApp",
+      "openUrl",
+      "ready",
+      "share",
+      "sysRead",
+      "version"
+     ],
+     "never_called": [
+      "hasToken",
+      "pickPdf",
+      "request",
+      "server",
+      "setServer",
+      "setToken",
+      "termux",
+      "termuxSettings"
+     ],
+     "called_but_missing": [
+      "appId",
+      "coreElevationState",
+      "coreRun",
+      "jobStatus",
+      "open",
+      "webGet"
+     ]
+    }
+   }
+  },
+  "MeridianCoreLink": {
+   "domain": "core",
+   "apps": {
+    "chat": {
+     "from": "apps/chat/android/smali/com/meridian/shell/c.smali",
+     "lang": "smali",
+     "methods": [
+      "downloads",
+      "open",
+      "state"
+     ],
+     "called": [
+      "downloads",
+      "open",
+      "state"
+     ],
+     "never_called": [],
+     "called_but_missing": [
+      "coreRun",
+      "coreState"
+     ]
+    },
+    "gaming": {
+     "from": "apps/gaming/android/smali/com/meridian/shell/i.smali",
+     "lang": "smali",
+     "methods": [
+      "downloads",
+      "open",
+      "state"
+     ],
+     "called": [
+      "downloads",
+      "open",
+      "state"
+     ],
+     "never_called": [],
+     "called_but_missing": [
+      "coreRun",
+      "coreState"
+     ]
+    },
+    "parallel": {
+     "from": "apps/parallel/android/smali/com/meridian/shell/c.smali",
+     "lang": "smali",
+     "methods": [
+      "coreRun",
+      "coreState",
+      "downloads",
+      "open",
+      "state"
+     ],
+     "called": [
+      "coreRun",
+      "coreState",
+      "downloads",
+      "open",
+      "state"
+     ],
+     "never_called": [],
+     "called_but_missing": []
+    },
+    "nullcloud": {
+     "from": "apps/nullcloud/android/smali/com/meridian/nullcloud/b.smali",
+     "lang": "smali",
+     "methods": [
+      "downloads",
+      "open",
+      "state"
+     ],
+     "called": [
+      "downloads",
+      "open",
+      "state"
+     ],
+     "never_called": [],
+     "called_but_missing": [
+      "coreRun",
+      "coreState"
+     ]
+    }
+   }
+  },
+  "MeridianFamily": {
+   "domain": "core",
+   "apps": {
+    "chat": {
+     "from": "apps/chat/android/smali/com/meridian/shell/FamilyPrefs$Link.smali",
+     "lang": "smali",
+     "methods": [
+      "get",
+      "put"
+     ],
+     "called": [
+      "get",
+      "put"
+     ],
+     "never_called": [],
+     "called_but_missing": []
+    },
+    "gaming": {
+     "from": "apps/gaming/android/smali/com/meridian/shell/FamilyPrefs$Link.smali",
+     "lang": "smali",
+     "methods": [
+      "get",
+      "put"
+     ],
+     "called": [
+      "get",
+      "put"
+     ],
+     "never_called": [],
+     "called_but_missing": []
+    },
+    "parallel": {
+     "from": "apps/parallel/android/smali/com/meridian/shell/FamilyPrefs$Link.smali",
+     "lang": "smali",
+     "methods": [
+      "get",
+      "put"
+     ],
+     "called": [
+      "get",
+      "put"
+     ],
+     "never_called": [],
+     "called_but_missing": []
+    },
+    "nullcloud": {
+     "from": "apps/nullcloud/android/smali/com/meridian/nullcloud/FamilyPrefs$Link.smali",
+     "lang": "smali",
+     "methods": [
+      "get",
+      "put"
+     ],
+     "called": [
+      "get",
+      "put"
+     ],
+     "never_called": [],
+     "called_but_missing": []
+    }
+   }
+  },
+  "MeridianBrain": {
+   "domain": "engine",
+   "apps": {
+    "chat": {
+     "from": "apps/chat/android/smali_classes2/com/meridian/shell/BrainLink.smali",
+     "lang": "smali",
+     "methods": [
+      "installed",
+      "openNullCloud",
+      "put"
+     ],
+     "called": [
+      "openNullCloud",
+      "put"
+     ],
+     "never_called": [
+      "installed"
+     ],
+     "called_but_missing": []
+    }
+   }
+  },
+  "MeridianElevate": {
+   "domain": "core",
+   "apps": {
+    "chat": {
+     "from": "apps/chat/android/smali_classes2/com/meridian/shell/CoreElevate.smali",
+     "lang": "smali",
+     "methods": [
+      "run",
+      "state"
+     ],
+     "called": [
+      "run",
+      "state"
+     ],
+     "never_called": [],
+     "called_but_missing": []
+    }
+   }
+  },
+  "MeridianImport": {
+   "domain": "core",
+   "apps": {
+    "chat": {
+     "from": "shared/java/port/com/meridian/port/Port.java",
+     "lang": "java",
+     "methods": [
+      "pick"
+     ],
+     "called": [
+      "pick"
+     ],
+     "never_called": [],
+     "called_but_missing": []
+    },
+    "gaming": {
+     "from": "shared/java/port/com/meridian/port/Port.java",
+     "lang": "java",
+     "methods": [
+      "pick"
+     ],
+     "called": [
+      "pick"
+     ],
+     "never_called": [],
+     "called_but_missing": []
+    },
+    "parallel": {
+     "from": "shared/java/port/com/meridian/port/Port.java",
+     "lang": "java",
+     "methods": [
+      "pick"
+     ],
+     "called": [
+      "pick"
+     ],
+     "never_called": [],
+     "called_but_missing": []
+    },
+    "nullcloud": {
+     "from": "shared/java/port/com/meridian/port/Port.java",
+     "lang": "java",
+     "methods": [
+      "pick"
+     ],
+     "called": [
+      "pick"
+     ],
+     "never_called": [],
+     "called_but_missing": []
+    }
+   }
+  },
+  "MeridianData": {
+   "domain": "core",
+   "apps": {
+    "chat": {
+     "from": "shared/java/port/com/meridian/port/Data.java",
+     "lang": "java",
+     "methods": [
+      "add",
+      "auralis",
+      "auralisListen",
+      "auralisResume",
+      "available",
+      "clear",
+      "del",
+      "get",
+      "lang",
+      "langAsync",
+      "lib",
+      "list",
+      "log",
+      "mind",
+      "mirrorIndex",
+      "mirrorSection",
+      "pub",
+      "put",
+      "putIf",
+      "send",
+      "since",
+      "take",
+      "watch"
+     ],
+     "called": [
+      "auralis",
+      "auralisListen",
+      "auralisResume",
+      "available",
+      "get",
+      "mind",
+      "mirrorIndex",
+      "mirrorSection",
+      "pub",
+      "put",
+      "send"
+     ],
+     "never_called": [
+      "add",
+      "clear",
+      "del",
+      "lang",
+      "langAsync",
+      "lib",
+      "list",
+      "log",
+      "putIf",
+      "since",
+      "take",
+      "watch"
+     ],
+     "called_but_missing": []
+    },
+    "gaming": {
+     "from": "shared/java/port/com/meridian/port/Data.java",
+     "lang": "java",
+     "methods": [
+      "add",
+      "auralis",
+      "auralisListen",
+      "auralisResume",
+      "available",
+      "clear",
+      "del",
+      "get",
+      "lang",
+      "langAsync",
+      "lib",
+      "list",
+      "log",
+      "mind",
+      "mirrorIndex",
+      "mirrorSection",
+      "pub",
+      "put",
+      "putIf",
+      "send",
+      "since",
+      "take",
+      "watch"
+     ],
+     "called": [
+      "auralis",
+      "auralisListen",
+      "auralisResume",
+      "available",
+      "get",
+      "mind",
+      "mirrorSection",
+      "pub",
+      "put",
+      "send"
+     ],
+     "never_called": [
+      "add",
+      "clear",
+      "del",
+      "lang",
+      "langAsync",
+      "lib",
+      "list",
+      "log",
+      "mirrorIndex",
+      "putIf",
+      "since",
+      "take",
+      "watch"
+     ],
+     "called_but_missing": []
+    },
+    "parallel": {
+     "from": "shared/java/port/com/meridian/port/Data.java",
+     "lang": "java",
+     "methods": [
+      "add",
+      "auralis",
+      "auralisListen",
+      "auralisResume",
+      "available",
+      "clear",
+      "del",
+      "get",
+      "lang",
+      "langAsync",
+      "lib",
+      "list",
+      "log",
+      "mind",
+      "mirrorIndex",
+      "mirrorSection",
+      "pub",
+      "put",
+      "putIf",
+      "send",
+      "since",
+      "take",
+      "watch"
+     ],
+     "called": [
+      "auralis",
+      "auralisListen",
+      "auralisResume",
+      "available",
+      "get",
+      "mind",
+      "mirrorIndex",
+      "mirrorSection",
+      "pub",
+      "put",
+      "send"
+     ],
+     "never_called": [
+      "add",
+      "clear",
+      "del",
+      "lang",
+      "langAsync",
+      "lib",
+      "list",
+      "log",
+      "putIf",
+      "since",
+      "take",
+      "watch"
+     ],
+     "called_but_missing": []
+    },
+    "nullcloud": {
+     "from": "shared/java/port/com/meridian/port/Data.java",
+     "lang": "java",
+     "methods": [
+      "add",
+      "auralis",
+      "auralisListen",
+      "auralisResume",
+      "available",
+      "clear",
+      "del",
+      "get",
+      "lang",
+      "langAsync",
+      "lib",
+      "list",
+      "log",
+      "mind",
+      "mirrorIndex",
+      "mirrorSection",
+      "pub",
+      "put",
+      "putIf",
+      "send",
+      "since",
+      "take",
+      "watch"
+     ],
+     "called": [
+      "auralis",
+      "auralisListen",
+      "auralisResume",
+      "available",
+      "get",
+      "mind",
+      "mirrorIndex",
+      "mirrorSection",
+      "pub",
+      "put",
+      "send"
+     ],
+     "never_called": [
+      "add",
+      "clear",
+      "del",
+      "lang",
+      "langAsync",
+      "lib",
+      "list",
+      "log",
+      "putIf",
+      "since",
+      "take",
+      "watch"
+     ],
+     "called_but_missing": []
+    },
+    "core": {
+     "from": "apps/core/android/core/src/main/java/com/meridian/hub/HubData.java",
+     "lang": "java",
+     "methods": [
+      "available",
+      "care",
+      "constitution",
+      "del",
+      "get",
+      "health",
+      "lang",
+      "lib",
+      "list",
+      "maint",
+      "mind",
+      "mirrorIndex",
+      "mirrorSection",
+      "pub",
+      "put",
+      "putIf",
+      "send",
+      "since",
+      "suspend",
+      "watch"
+     ],
+     "called": [
+      "available",
+      "get",
+      "lib",
+      "mind",
+      "mirrorIndex",
+      "mirrorSection",
+      "pub",
+      "put",
+      "send",
+      "watch"
+     ],
+     "never_called": [
+      "care",
+      "constitution",
+      "del",
+      "health",
+      "lang",
+      "list",
+      "maint",
+      "putIf",
+      "since",
+      "suspend"
+     ],
+     "called_but_missing": [
+      "auralis",
+      "auralisListen",
+      "auralisResume"
+     ]
+    }
+   }
+  },
+  "MeridianWork": {
+   "domain": "core",
+   "apps": {
+    "chat": {
+     "from": "shared/java/port/com/meridian/port/Work.java",
+     "lang": "java",
+     "methods": [
+      "app",
+      "available",
+      "cancel",
+      "lease",
+      "start"
+     ],
+     "called": [
+      "available",
+      "cancel",
+      "start"
+     ],
+     "never_called": [
+      "app",
+      "lease"
+     ],
+     "called_but_missing": []
+    },
+    "gaming": {
+     "from": "shared/java/port/com/meridian/port/Work.java",
+     "lang": "java",
+     "methods": [
+      "app",
+      "available",
+      "cancel",
+      "lease",
+      "start"
+     ],
+     "called": [
+      "available",
+      "start"
+     ],
+     "never_called": [
+      "app",
+      "cancel",
+      "lease"
+     ],
+     "called_but_missing": []
+    },
+    "parallel": {
+     "from": "shared/java/port/com/meridian/port/Work.java",
+     "lang": "java",
+     "methods": [
+      "app",
+      "available",
+      "cancel",
+      "lease",
+      "start"
+     ],
+     "called": [
+      "app",
+      "available",
+      "cancel",
+      "start"
+     ],
+     "never_called": [
+      "lease"
+     ],
+     "called_but_missing": []
+    },
+    "nullcloud": {
+     "from": "shared/java/port/com/meridian/port/Work.java",
+     "lang": "java",
+     "methods": [
+      "app",
+      "available",
+      "cancel",
+      "lease",
+      "start"
+     ],
+     "called": [
+      "available",
+      "cancel",
+      "start"
+     ],
+     "never_called": [
+      "app",
+      "lease"
+     ],
+     "called_but_missing": []
+    },
+    "core": {
+     "from": "apps/core/android/core/src/main/java/com/meridian/hub/HubWork.java",
+     "lang": "java",
+     "methods": [
+      "app",
+      "available",
+      "cancel",
+      "start"
+     ],
+     "called": [
+      "available",
+      "start"
+     ],
+     "never_called": [
+      "app",
+      "cancel"
+     ],
+     "called_but_missing": []
+    }
+   }
+  },
+  "MeridianCloud": {
+   "domain": "engine",
+   "apps": {
+    "chat": {
+     "from": "shared/java/port/com/meridian/port/Cloud.java",
+     "lang": "java",
+     "methods": [
+      "adopt",
+      "cancel",
+      "seat",
+      "setSeat",
+      "start"
+     ],
+     "called": [
+      "seat",
+      "setSeat"
+     ],
+     "never_called": [
+      "adopt",
+      "cancel",
+      "start"
+     ],
+     "called_but_missing": []
+    },
+    "gaming": {
+     "from": "shared/java/port/com/meridian/port/Cloud.java",
+     "lang": "java",
+     "methods": [
+      "adopt",
+      "cancel",
+      "seat",
+      "setSeat",
+      "start"
+     ],
+     "called": [],
+     "never_called": [
+      "adopt",
+      "cancel",
+      "seat",
+      "setSeat",
+      "start"
+     ],
+     "called_but_missing": []
+    },
+    "parallel": {
+     "from": "shared/java/port/com/meridian/port/Cloud.java",
+     "lang": "java",
+     "methods": [
+      "adopt",
+      "cancel",
+      "seat",
+      "setSeat",
+      "start"
+     ],
+     "called": [],
+     "never_called": [
+      "adopt",
+      "cancel",
+      "seat",
+      "setSeat",
+      "start"
+     ],
+     "called_but_missing": []
+    },
+    "nullcloud": {
+     "from": "shared/java/port/com/meridian/port/Cloud.java",
+     "lang": "java",
+     "methods": [
+      "adopt",
+      "cancel",
+      "seat",
+      "setSeat",
+      "start"
+     ],
+     "called": [],
+     "never_called": [
+      "adopt",
+      "cancel",
+      "seat",
+      "setSeat",
+      "start"
+     ],
+     "called_but_missing": []
+    }
+   }
+  },
+  "MeridianUpdate": {
+   "domain": "core",
+   "apps": {
+    "chat": {
+     "from": "shared/java/port/com/meridian/port/Update.java",
+     "lang": "java",
+     "methods": [
+      "allowInstalls",
+      "check",
+      "download",
+      "install",
+      "versions"
+     ],
+     "called": [],
+     "never_called": [
+      "allowInstalls",
+      "check",
+      "download",
+      "install",
+      "versions"
+     ],
+     "called_but_missing": []
+    },
+    "gaming": {
+     "from": "shared/java/port/com/meridian/port/Update.java",
+     "lang": "java",
+     "methods": [
+      "allowInstalls",
+      "check",
+      "download",
+      "install",
+      "versions"
+     ],
+     "called": [],
+     "never_called": [
+      "allowInstalls",
+      "check",
+      "download",
+      "install",
+      "versions"
+     ],
+     "called_but_missing": []
+    },
+    "parallel": {
+     "from": "shared/java/port/com/meridian/port/Update.java",
+     "lang": "java",
+     "methods": [
+      "allowInstalls",
+      "check",
+      "download",
+      "install",
+      "versions"
+     ],
+     "called": [],
+     "never_called": [
+      "allowInstalls",
+      "check",
+      "download",
+      "install",
+      "versions"
+     ],
+     "called_but_missing": []
+    },
+    "nullcloud": {
+     "from": "shared/java/port/com/meridian/port/Update.java",
+     "lang": "java",
+     "methods": [
+      "allowInstalls",
+      "check",
+      "download",
+      "install",
+      "versions"
+     ],
+     "called": [],
+     "never_called": [
+      "allowInstalls",
+      "check",
+      "download",
+      "install",
+      "versions"
+     ],
+     "called_but_missing": []
+    }
+   }
+  },
+  "MeridianNet": {
+   "domain": "phone",
+   "apps": {
+    "chat": {
+     "from": "shared/java/port/com/meridian/port/Net.java",
+     "lang": "java",
+     "methods": [
+      "probe",
+      "set",
+      "state"
+     ],
+     "called": [
+      "probe",
+      "set",
+      "state"
+     ],
+     "never_called": [],
+     "called_but_missing": []
+    },
+    "gaming": {
+     "from": "shared/java/port/com/meridian/port/Net.java",
+     "lang": "java",
+     "methods": [
+      "probe",
+      "set",
+      "state"
+     ],
+     "called": [
+      "probe",
+      "set",
+      "state"
+     ],
+     "never_called": [],
+     "called_but_missing": []
+    },
+    "parallel": {
+     "from": "shared/java/port/com/meridian/port/Net.java",
+     "lang": "java",
+     "methods": [
+      "probe",
+      "set",
+      "state"
+     ],
+     "called": [
+      "probe",
+      "set",
+      "state"
+     ],
+     "never_called": [],
+     "called_but_missing": []
+    },
+    "nullcloud": {
+     "from": "shared/java/port/com/meridian/port/Net.java",
+     "lang": "java",
+     "methods": [
+      "probe",
+      "set",
+      "state"
+     ],
+     "called": [
+      "probe",
+      "set",
+      "state"
+     ],
+     "never_called": [],
+     "called_but_missing": []
+    }
+   }
+  },
+  "MeridianWeb": {
+   "domain": "phone",
+   "apps": {
+    "chat": {
+     "from": "shared/java/port/com/meridian/port/Web.java",
+     "lang": "java",
+     "methods": [
+      "has",
+      "open"
+     ],
+     "called": [
+      "has",
+      "open"
+     ],
+     "never_called": [],
+     "called_but_missing": []
+    },
+    "gaming": {
+     "from": "shared/java/port/com/meridian/port/Web.java",
+     "lang": "java",
+     "methods": [
+      "has",
+      "open"
+     ],
+     "called": [],
+     "never_called": [
+      "has",
+      "open"
+     ],
+     "called_but_missing": []
+    },
+    "parallel": {
+     "from": "shared/java/port/com/meridian/port/Web.java",
+     "lang": "java",
+     "methods": [
+      "has",
+      "open"
+     ],
+     "called": [
+      "has",
+      "open"
+     ],
+     "never_called": [],
+     "called_but_missing": []
+    },
+    "nullcloud": {
+     "from": "shared/java/port/com/meridian/port/Web.java",
+     "lang": "java",
+     "methods": [
+      "has",
+      "open"
+     ],
+     "called": [
+      "has",
+      "open"
+     ],
+     "never_called": [],
+     "called_but_missing": []
+    }
+   }
+  },
+  "MeridianAsync": {
+   "domain": "engine",
+   "apps": {
+    "chat": {
+     "from": "shared/java/coreasync/com/meridian/shell/CoreAsync.java",
+     "lang": "java",
+     "methods": [
+      "live",
+      "run",
+      "state"
+     ],
+     "called": [
+      "state"
+     ],
+     "never_called": [
+      "live",
+      "run"
+     ],
+     "called_but_missing": []
+    },
+    "gaming": {
+     "from": "shared/java/coreasync/com/meridian/shell/CoreAsync.java",
+     "lang": "java",
+     "methods": [
+      "live",
+      "run",
+      "state"
+     ],
+     "called": [
+      "state"
+     ],
+     "never_called": [
+      "live",
+      "run"
+     ],
+     "called_but_missing": []
+    },
+    "parallel": {
+     "from": "shared/java/coreasync/com/meridian/shell/CoreAsync.java",
+     "lang": "java",
+     "methods": [
+      "live",
+      "run",
+      "state"
+     ],
+     "called": [
+      "state"
+     ],
+     "never_called": [
+      "live",
+      "run"
+     ],
+     "called_but_missing": []
+    }
+   }
+  },
+  "MeridianGames": {
+   "domain": "phone",
+   "apps": {
+    "gaming": {
+     "from": "apps/gaming/build-java/com/meridian/shell/GameScan.java",
+     "lang": "java",
+     "methods": [
+      "games"
+     ],
+     "called": [
+      "games"
+     ],
+     "never_called": [],
+     "called_but_missing": []
+    }
+   }
+  },
+  "MeridianFamilyRun": {
+   "domain": "phone",
+   "apps": {
+    "parallel": {
+     "from": "apps/parallel/android/smali/com/meridian/shell/FamilyRun.smali",
+     "lang": "smali",
+     "methods": [
+      "done",
+      "pending"
+     ],
+     "called": [
+      "done",
+      "pending"
+     ],
+     "never_called": [],
+     "called_but_missing": []
+    }
+   }
+  },
+  "NC": {
+   "domain": "phone",
+   "apps": {
+    "nullcloud": {
+     "from": "apps/nullcloud/android/smali_classes2/com/meridian/nullcloud/NcBridge.smali",
+     "lang": "smali",
+     "methods": [
+      "brain",
+      "clip",
+      "device",
+      "dlCancel",
+      "dlStatus",
+      "download",
+      "fetch",
+      "getPref",
+      "health",
+      "installed",
+      "llm",
+      "openApp",
+      "pickModel",
+      "pickPdf",
+      "saveText",
+      "setPref",
+      "stop",
+      "termux",
+      "termuxJob"
+     ],
+     "called": [
+      "clip",
+      "device",
+      "dlCancel",
+      "dlStatus",
+      "download",
+      "fetch",
+      "health",
+      "installed",
+      "llm",
+      "openApp",
+      "pickModel",
+      "pickPdf",
+      "saveText",
+      "setPref",
+      "stop",
+      "termux",
+      "termuxJob"
+     ],
+     "never_called": [
+      "brain",
+      "getPref"
+     ],
+     "called_but_missing": [
+      "openUrl",
+      "version"
+     ]
+    }
+   }
+  },
+  "MeridianStudio": {
+   "domain": "core",
+   "apps": {
+    "nullcloud": {
+     "from": "apps/nullcloud/build-java/com/meridian/nullcloud/NcStudio.java",
+     "lang": "java",
+     "methods": [
+      "browse",
+      "cache",
+      "cancel",
+      "clear",
+      "drop",
+      "get",
+      "part",
+      "radar"
+     ],
+     "called": [
+      "browse",
+      "cache",
+      "cancel",
+      "clear",
+      "drop",
+      "get",
+      "part",
+      "radar"
+     ],
+     "never_called": [],
+     "called_but_missing": []
+    }
+   }
+  },
+  "HubNative": {
+   "domain": "core",
+   "apps": {
+    "core": {
+     "from": "apps/core/android/core/src/main/java/com/meridian/hub/HubActivity.java",
+     "lang": "java",
+     "methods": [
+      "appVersion",
+      "auralis",
+      "copy",
+      "coreAction",
+      "coreInfo",
+      "coreInstalled",
+      "coreStatus",
+      "haptic",
+      "hardOffline",
+      "hardOfflineOn",
+      "launch",
+      "netProbe",
+      "pairNotify",
+      "releaseRam",
+      "selfTest",
+      "setup",
+      "takeOpen"
+     ],
+     "called": [
+      "appVersion",
+      "auralis",
+      "copy",
+      "haptic",
+      "hardOffline",
+      "hardOfflineOn",
+      "launch",
+      "netProbe",
+      "selfTest",
+      "setup",
+      "takeOpen"
+     ],
+     "never_called": [
+      "coreAction",
+      "coreInfo",
+      "coreInstalled",
+      "coreStatus",
+      "pairNotify",
+      "releaseRam"
+     ],
+     "called_but_missing": []
+    }
+   }
+  }
+ },
+ "duplicate_methods": {
+  "clip": [
+   "MeridianPhone",
+   "NC"
+  ],
+  "haptic": [
+   "HubNative",
+   "MeridianPhone"
+  ],
+  "open": [
+   "MeridianCoreLink",
+   "MeridianPhone",
+   "MeridianWeb"
+  ],
+  "openApp": [
+   "MeridianPhone",
+   "NC"
+  ],
+  "probe": [
+   "MeridianNet",
+   "MeridianPhone"
+  ],
+  "coreRun": [
+   "MeridianCoreLink",
+   "MeridianPhone"
+  ],
+  "copy": [
+   "HubNative",
+   "MeridianPhone"
+  ],
+  "pickPdf": [
+   "MeridianPhone",
+   "NC"
+  ],
+  "termux": [
+   "MeridianPhone",
+   "NC"
+  ],
+  "state": [
+   "MeridianAsync",
+   "MeridianCoreLink",
+   "MeridianElevate",
+   "MeridianNet"
+  ],
+  "get": [
+   "MeridianData",
+   "MeridianFamily",
+   "MeridianStudio"
+  ],
+  "put": [
+   "MeridianBrain",
+   "MeridianData",
+   "MeridianFamily"
+  ],
+  "installed": [
+   "MeridianBrain",
+   "NC"
+  ],
+  "run": [
+   "MeridianAsync",
+   "MeridianElevate"
+  ],
+  "auralis": [
+   "HubNative",
+   "MeridianData"
+  ],
+  "available": [
+   "MeridianData",
+   "MeridianWork"
+  ],
+  "clear": [
+   "MeridianData",
+   "MeridianStudio"
+  ],
+  "health": [
+   "MeridianData",
+   "NC"
+  ],
+  "cancel": [
+   "MeridianCloud",
+   "MeridianStudio",
+   "MeridianWork"
+  ],
+  "start": [
+   "MeridianCloud",
+   "MeridianWork"
+  ],
+  "download": [
+   "MeridianUpdate",
+   "NC"
+  ]
+ },
+ "services": [
+  {
+   "app": "parallel",
+   "name": "com.meridian.port.Lease",
+   "exported": "true",
+   "process": "",
+   "manifest": "apps/parallel/android/AndroidManifest.xml"
+  },
+  {
+   "app": "chat",
+   "name": "com.meridian.port.Lease",
+   "exported": "true",
+   "process": "",
+   "manifest": "apps/chat/android/AndroidManifest.xml"
+  },
+  {
+   "app": "nullcloud",
+   "name": "com.meridian.nullcloud.NcRadar",
+   "exported": "false",
+   "process": "",
+   "manifest": "apps/nullcloud/android/AndroidManifest.xml"
+  },
+  {
+   "app": "nullcloud",
+   "name": "com.meridian.port.Lease",
+   "exported": "true",
+   "process": "",
+   "manifest": "apps/nullcloud/android/AndroidManifest.xml"
+  },
+  {
+   "app": "gaming",
+   "name": "com.meridian.shell.ProfileWatchService",
+   "exported": "false",
+   "process": "",
+   "manifest": "apps/gaming/android/AndroidManifest.xml"
+  },
+  {
+   "app": "gaming",
+   "name": "com.meridian.shell.GameBubbleService",
+   "exported": "false",
+   "process": "",
+   "manifest": "apps/gaming/android/AndroidManifest.xml"
+  },
+  {
+   "app": "gaming",
+   "name": "com.meridian.port.Lease",
+   "exported": "true",
+   "process": "",
+   "manifest": "apps/gaming/android/AndroidManifest.xml"
+  },
+  {
+   "app": "core",
+   "name": "com.meridian.core.elevation.ElevationService",
+   "exported": "true",
+   "process": "",
+   "manifest": "apps/core/android/core/src/main/AndroidManifest.xml"
+  },
+  {
+   "app": "core",
+   "name": "com.meridian.core.work.WorkService",
+   "exported": "true",
+   "process": "",
+   "manifest": "apps/core/android/core/src/main/AndroidManifest.xml"
+  },
+  {
+   "app": "core",
+   "name": "com.meridian.core.work.CoreVpn",
+   "exported": "false",
+   "process": "",
+   "manifest": "apps/core/android/core/src/main/AndroidManifest.xml"
+  },
+  {
+   "app": "core",
+   "name": "com.meridian.core.mind.Caretaker",
+   "exported": "false",
+   "process": "",
+   "manifest": "apps/core/android/core/src/main/AndroidManifest.xml"
+  },
+  {
+   "app": "core",
+   "name": "com.meridian.core.mind.MindService",
+   "exported": "true",
+   "process": "",
+   "manifest": "apps/core/android/core/src/main/AndroidManifest.xml"
+  },
+  {
+   "app": "core",
+   "name": "com.meridian.core.auralis.AuralisService",
+   "exported": "false",
+   "process": "",
+   "manifest": "apps/core/android/core/src/main/AndroidManifest.xml"
+  },
+  {
+   "app": "core",
+   "name": "com.meridian.hub.LearnDaily",
+   "exported": "false",
+   "process": "",
+   "manifest": "apps/core/android/core/src/main/AndroidManifest.xml"
+  }
+ ],
+ "shared_web": [
+  {
+   "file": "core-link.js",
+   "lines": 91,
+   "apps": [
+    "chat",
+    "gaming",
+    "parallel"
+   ]
+  },
+  {
+   "file": "core-telemetry.js",
+   "lines": 32,
+   "apps": [
+    "chat",
+    "gaming",
+    "parallel",
+    "nullcloud"
+   ]
+  },
+  {
+   "file": "mclock.js",
+   "lines": 120,
+   "apps": [
+    "core"
+   ]
+  },
+  {
+   "file": "meridian-adapters.js",
+   "lines": 102,
+   "apps": [
+    "chat",
+    "nullcloud",
+    "parallel"
+   ]
+  },
+  {
+   "file": "meridian-aurora.js",
+   "lines": 829,
+   "apps": [
+    "chat",
+    "gaming",
+    "parallel",
+    "nullcloud",
+    "core"
+   ]
+  },
+  {
+   "file": "meridian-bus.js",
+   "lines": 156,
+   "apps": []
+  },
+  {
+   "file": "meridian-cards.js",
+   "lines": 298,
+   "apps": [
+    "chat",
+    "parallel",
+    "nullcloud",
+    "core"
+   ]
+  },
+  {
+   "file": "meridian-deck.js",
+   "lines": 1800,
+   "apps": [
+    "chat",
+    "gaming",
+    "parallel",
+    "nullcloud",
+    "core"
+   ]
+  },
+  {
+   "file": "meridian-doctor.js",
+   "lines": 554,
+   "apps": [
+    "chat",
+    "parallel",
+    "nullcloud"
+   ]
+  },
+  {
+   "file": "meridian-fx.js",
+   "lines": 752,
+   "apps": []
+  },
+  {
+   "file": "meridian-icons.js",
+   "lines": 2,
+   "apps": [
+    "chat",
+    "gaming",
+    "parallel",
+    "nullcloud",
+    "core"
+   ]
+  },
+  {
+   "file": "meridian-jobs.js",
+   "lines": 81,
+   "apps": [
+    "chat",
+    "gaming",
+    "parallel",
+    "nullcloud"
+   ]
+  },
+  {
+   "file": "meridian-knowledge.js",
+   "lines": 643,
+   "apps": [
+    "chat",
+    "parallel",
+    "nullcloud",
+    "core"
+   ]
+  },
+  {
+   "file": "meridian-lang.js",
+   "lines": 77,
+   "apps": [
+    "chat",
+    "nullcloud"
+   ]
+  },
+  {
+   "file": "meridian-learn.js",
+   "lines": 551,
+   "apps": [
+    "chat",
+    "parallel",
+    "nullcloud",
+    "core"
+   ]
+  },
+  {
+   "file": "meridian-library.js",
+   "lines": 174,
+   "apps": [
+    "chat",
+    "parallel",
+    "nullcloud"
+   ]
+  },
+  {
+   "file": "meridian-links.js",
+   "lines": 57,
+   "apps": [
+    "chat",
+    "nullcloud",
+    "parallel"
+   ]
+  },
+  {
+   "file": "meridian-mem.js",
+   "lines": 102,
+   "apps": [
+    "chat",
+    "gaming",
+    "parallel",
+    "nullcloud",
+    "core"
+   ]
+  },
+  {
+   "file": "meridian-mind.js",
+   "lines": 232,
+   "apps": [
+    "chat",
+    "parallel",
+    "nullcloud",
+    "gaming"
+   ]
+  },
+  {
+   "file": "meridian-net.js",
+   "lines": 82,
+   "apps": [
+    "core"
+   ]
+  },
+  {
+   "file": "meridian-openai-contract.js",
+   "lines": 26,
+   "apps": [
+    "chat"
+   ]
+  },
+  {
+   "file": "meridian-peer-mesh-state.js",
+   "lines": 43,
+   "apps": []
+  },
+  {
+   "file": "meridian-priv.js",
+   "lines": 112,
+   "apps": []
+  },
+  {
+   "file": "meridian-pulse.js",
+   "lines": 235,
+   "apps": [
+    "chat",
+    "gaming",
+    "parallel",
+    "nullcloud",
+    "core"
+   ]
+  },
+  {
+   "file": "meridian-report.js",
+   "lines": 144,
+   "apps": [
+    "core"
+   ]
+  },
+  {
+   "file": "meridian-router.js",
+   "lines": 527,
+   "apps": [
+    "chat",
+    "parallel",
+    "nullcloud"
+   ]
+  },
+  {
+   "file": "meridian-sandbox-run.js",
+   "lines": 132,
+   "apps": [
+    "chat",
+    "parallel"
+   ]
+  },
+  {
+   "file": "meridian-schema-runtime.js",
+   "lines": 43,
+   "apps": [
+    "chat",
+    "gaming",
+    "parallel",
+    "nullcloud",
+    "core"
+   ]
+  },
+  {
+   "file": "meridian-secrets.js",
+   "lines": 98,
+   "apps": [
+    "parallel",
+    "chat",
+    "nullcloud",
+    "core"
+   ]
+  },
+  {
+   "file": "meridian-theme.js",
+   "lines": 450,
+   "apps": [
+    "chat",
+    "gaming",
+    "parallel",
+    "nullcloud",
+    "core"
+   ]
+  },
+  {
+   "file": "meridian-tools.js",
+   "lines": 70,
+   "apps": [
+    "chat"
+   ]
+  },
+  {
+   "file": "meridian-voice-studio.js",
+   "lines": 383,
+   "apps": [
+    "chat",
+    "gaming",
+    "parallel",
+    "nullcloud",
+    "core"
+   ]
+  },
+  {
+   "file": "meridian-voice.js",
+   "lines": 118,
+   "apps": [
+    "chat",
+    "gaming",
+    "parallel",
+    "nullcloud",
+    "core"
+   ]
+  },
+  {
+   "file": "meridian-watch.js",
+   "lines": 236,
+   "apps": [
+    "core"
+   ]
+  },
+  {
+   "file": "mfx-design.js",
+   "lines": 225,
+   "apps": []
+  },
+  {
+   "file": "mfx-gl.js",
+   "lines": 436,
+   "apps": [
+    "core"
+   ]
+  },
+  {
+   "file": "mfx-sound.js",
+   "lines": 191,
+   "apps": [
+    "chat",
+    "gaming",
+    "parallel",
+    "nullcloud",
+    "core"
+   ]
+  },
+  {
+   "file": "motion.js",
+   "lines": 77,
+   "apps": [
+    "core"
+   ]
+  },
+  {
+   "file": "mshell.js",
+   "lines": 469,
+   "apps": []
+  },
+  {
+   "file": "one-tree.js",
+   "lines": 4,
+   "apps": [
+    "chat",
+    "parallel"
+   ]
+  },
+  {
+   "file": "port.js",
+   "lines": 83,
+   "apps": []
+  },
+  {
+   "file": "skill-cards.js",
+   "lines": 3,
+   "apps": [
+    "chat",
+    "parallel"
+   ]
+  },
+  {
+   "file": "skill-trees.js",
+   "lines": 2,
+   "apps": [
+    "chat",
+    "parallel"
+   ]
+  }
+ ],
+ "model_ports": {
+  "servers": {
+   "8080": {
+    "owner": "chat",
+    "name": "main",
+    "what": "Seat 1, the Master: the MoE or any model, in real RAM; Chat's answers first"
+   },
+   "8081": {
+    "owner": "chat",
+    "name": "helper",
+    "what": "Seat 2, the worker and backup (any model, with its adapters): the Fixer, code, Doctor and Labs; answers Chat when Seat 1 is down or busy"
+   },
+   "8082": {
+    "owner": "chat",
+    "name": "judge",
+    "what": "Chat's third server: format and judge; any size"
+   },
+   "8083": {
+    "owner": "nullcloud",
+    "name": "nullcloud",
+    "what": "NullCloud's own model, last in NullCloud's order; normally empty"
+   }
+  },
+  "jobs": {
+   "chat": {
+    "kind": "chain",
+    "ports": [
+     8080,
+     8081
+    ],
+    "what": "Chat's answers, Model Lab: Seat 1, else Seat 2 (the backup)"
+   },
+   "fix": {
+    "kind": "chain",
+    "ports": [
+     8081,
+     8080
+    ],
+    "what": "the Fixer's line 1, Code on request, the Forge's build: Seat 2 (the worker, with its adapters), else Seat 1"
+   },
+   "helper": {
+    "kind": "seat",
+    "ports": [
+     8081
+    ],
+    "what": "the Fixer's line 2, Recipes' undo"
+   },
+   "judge": {
+    "kind": "seat",
+    "ports": [
+     8082
+    ],
+    "what": "the Fixer's line 3, the Forge's plan review, Recipes' review"
+   },
+   "classify": {
+    "kind": "seat",
+    "ports": [
+     8081
+    ],
+    "what": "Chat's classifier (advisory, 2.5 s)"
+   },
+   "format": {
+    "kind": "seat",
+    "ports": [
+     8082
+    ],
+    "what": "Chat's formatter (only when a format is asked for)"
+   },
+   "write": {
+    "kind": "chain",
+    "ports": [
+     8080,
+     8081,
+     8082,
+     8083
+    ],
+    "what": "NullCloud: blog, book and other long writing"
+   },
+   "read": {
+    "kind": "chain",
+    "ports": [
+     8080,
+     8081,
+     8082,
+     8083
+    ],
+    "what": "NullCloud: answers, summaries and card drafts from pages"
+   },
+   "aurora": {
+    "kind": "chain",
+    "ports": [
+     8080,
+     8081,
+     8082,
+     8083
+    ],
+    "what": "Aurora's open questions"
+   }
+  }
+ },
+ "boot_pieces": [
+  {
+   "file": "apps/chat/web/ports-page.js",
+   "lines": 215
+  },
+  {
+   "file": "apps/core/android/core/src/main/java/app/meridian/core/family/FamilyLink.java",
+   "lines": 52
+  },
+  {
+   "file": "apps/core/android/core/src/main/java/app/meridian/core/state/LinkMachine.java",
+   "lines": 126
+  },
+  {
+   "file": "apps/core/android/core/src/main/java/app/meridian/core/state/LinkSnapshot.java",
+   "lines": 48
+  },
+  {
+   "file": "apps/core/android/core/src/main/java/app/meridian/core/ui/screens/SetupScreen.kt",
+   "lines": 290
+  },
+  {
+   "file": "apps/core/android/core/src/main/java/com/meridian/core/data/PortRules.java",
+   "lines": 207
+  },
+  {
+   "file": "apps/core/android/core/src/main/java/com/meridian/core/data/Ports.java",
+   "lines": 53
+  },
+  {
+   "file": "apps/core/android/core/src/main/java/com/meridian/core/mind/Beat.java",
+   "lines": 127
+  },
+  {
+   "file": "apps/core/android/core/src/main/java/com/meridian/core/mind/Caretaker.java",
+   "lines": 460
+  },
+  {
+   "file": "apps/core/android/core/src/main/java/com/meridian/core/mind/Health.java",
+   "lines": 75
+  },
+  {
+   "file": "apps/core/android/core/src/main/java/com/meridian/core/mind/LearnExport.java",
+   "lines": 193
+  },
+  {
+   "file": "apps/core/android/core/src/main/java/com/meridian/core/mind/MaintRules.java",
+   "lines": 67
+  },
+  {
+   "file": "apps/core/android/core/src/main/java/com/meridian/core/mind/Maintenance.java",
+   "lines": 715
+  },
+  {
+   "file": "apps/core/android/core/src/main/java/com/meridian/core/mind/Recovery.java",
+   "lines": 67
+  },
+  {
+   "file": "apps/core/android/core/src/main/java/com/meridian/core/mind/Refresh.java",
+   "lines": 247
+  },
+  {
+   "file": "apps/core/android/core/src/main/java/com/meridian/core/mind/RefreshReceiver.java",
+   "lines": 29
+  },
+  {
+   "file": "apps/core/android/core/src/main/java/com/meridian/core/mind/Roster.java",
+   "lines": 124
+  },
+  {
+   "file": "apps/core/android/core/src/main/java/com/meridian/core/setup/MeridianSetup.kt",
+   "lines": 260
+  },
+  {
+   "file": "apps/core/android/core/src/main/java/com/meridian/hub/HubRecovery.java",
+   "lines": 125
+  },
+  {
+   "file": "apps/core/web/hub-health.js",
+   "lines": 101
+  },
+  {
+   "file": "apps/core/web/hub-setup.js",
+   "lines": 82
+  },
+  {
+   "file": "shared/web/core-link.js",
+   "lines": 91
+  },
+  {
+   "file": "shared/web/meridian-links.js",
+   "lines": 57
+  },
+  {
+   "file": "shared/web/meridian-report.js",
+   "lines": 144
+  },
+  {
+   "file": "shared/web/meridian-watch.js",
+   "lines": 236
+  },
+  {
+   "file": "shared/web/port.js",
+   "lines": 83
+  }
+ ]
+}

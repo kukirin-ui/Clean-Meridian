@@ -23,7 +23,8 @@ One semantic service with separate inner parts, each testable and replaceable (t
 - embed(text) -> vector: one agreed model and configuration (today Qwen3-Embedding-0.6B-Q8_0 on 8085).
 - upsert(id, vector, metadata) and search(vector, filters, topK) -> candidates: the vector index (today 8086).
 - similarity(a, b) -> score; cluster(items) -> groups; classify(text, category prototypes) -> candidates.
-- rerank(query, candidates): only if a separate reranker model is added; an embedding model is not a reranker.
+- rerank(query, candidates): with a Qwen3 reranker model next to the embedding model (the owner's choice, 2026-12-05);
+  an embedding model alone is not a reranker. The benchmark measures retrieval with and without it.
 - retrieve(query, filters, topK) -> context: text and vector search merged, for a generating model.
 
 Rules: the index is not a model; a classification never changes a card without its own rule and the owner's approval;

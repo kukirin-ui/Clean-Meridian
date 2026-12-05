@@ -4,6 +4,8 @@
     python3 system/os/inventory-to-manifests/src/scan.py              both parts
     python3 system/os/inventory-to-manifests/src/scan.py --repo       only the repository part
     python3 system/os/inventory-to-manifests/src/scan.py --phone      only the phone part
+    python3 system/os/inventory-to-manifests/src/scan.py --trace      only the trace (below)
+    python3 system/os/inventory-to-manifests/src/scan.py --copy       the trace, plus a copy of every reached script
 
 It changes nothing, moves nothing, deletes nothing. It prints a line per step, so it never looks stuck, and every step
 has a time limit. Report: ~/.meridian/scan/scan-<time>.txt (+ .json), and a copy in /sdcard/Download to send.
@@ -16,6 +18,13 @@ battery, notifications, ADB, Termux, local models); model endpoints.
 Phone: home folders and sizes; scripts and programs outside any git repository and build folder (newest first, change
 date; Android keeps no access times); what starts by itself (Termux:Boot, shell rc files, cron, termux-services,
 widget shortcuts); what runs now and which ports listen; who refers to which path, port, model or script; the models.
+Trace: starts from what is alive (Termux processes with their files, open files and working folders; Termux:Boot,
+shell start files, cron, termux-services, widget shortcuts; home paths the apps and knowledge/pack name) and follows
+every home path and called script, file by file. Then each home folder gets a verdict (RUNS NOW, STARTS BY ITSELF,
+APPS EXPECT, NOT REACHED) and an outside description (files, kinds, git remote and last commit, package name, title).
+NOT REACHED is a candidate for removal, never proof: a script run by hand reaches nothing. --copy copies the reached
+files (not secrets, models, files over 20 MB or files inside git repositories) to ~/.meridian/salvage/<time>/ with
+WHY.txt; the originals stay where they are.
 Secret files (key, token, secret, password, .ssh, .gnupg, keystore, jks, credential) are named, never opened; lines that
 look like keys are dropped from the report.
 """
@@ -267,10 +276,276 @@ def phone_part():
             break
 
 
+# ---------------------------------------------------------------- trace
+HOME_RX = re.compile(r"(?:~|\$HOME|\$\{HOME\}|/data/data/com\.termux/files/home)(/[A-Za-z0-9._/@+-]+)")
+CALL_RX = re.compile(r"(?:^|[\s;&|(`'\"=])(?:sh|bash|zsh|python3?|node|source|exec|nohup|\.)\s+(?:-[A-Za-z-]+\s+)*([A-Za-z0-9._/@+-]+\.(?:sh|py|js|mjs))\b|(?:^|[\s;&|(`'\"])(\./[A-Za-z0-9._/@+-]+)")
+CD_RX = re.compile(r"\bcd\s+[\"']?((?:~|\$HOME|\$\{HOME\}|/data/data/com\.termux/files/home)/[A-Za-z0-9._/@+-]+)")
+NOISE_TOP = {".cache", ".npm", ".gradle", ".cargo", ".rustup", ".local", "storage", ".termux"}
+KINDS = ("runs now", "starts by itself", "apps expect")
+
+
+def _home(path_tail):
+    return os.path.normpath(HOME + path_tail.rstrip(".,;:)'\"`"))
+
+
+def _text(p):
+    """a small text file's content; binaries, big files and secret names give ''"""
+    if SECRET.search(p) or not os.path.isfile(p):
+        return ""
+    try:
+        if os.path.getsize(p) > MAX_FILE:
+            return ""
+        with open(p, "rb") as f:
+            b = f.read()
+        return "" if b"\0" in b[:4096] else b.decode("utf-8", "ignore")
+    except OSError:
+        return ""
+
+
+def _refs(p, t):
+    """paths a file names: home paths, and scripts it calls relative to its own folder or a folder it cds into"""
+    out = {_home(m) for m in HOME_RX.findall(t)}
+    bases = [os.path.dirname(p)] + [_home(HOME_RX.match(c).group(1)) for c in CD_RX.findall(t) if HOME_RX.match(c)]
+    for a, b in CALL_RX.findall(t):
+        c = a or b
+        if c.startswith("/"):
+            out.add(os.path.normpath(c)); continue
+        for base in bases:
+            q = os.path.normpath(os.path.join(base, c))
+            if os.path.exists(q):
+                out.add(q); break
+        else:
+            out.add(os.path.normpath(os.path.join(bases[0], c)))
+    return {x for x in out if x.startswith(HOME) and x != HOME}
+
+
+def trace_roots():
+    """where Meridian is alive: processes now, what starts by itself, paths the apps use in Termux"""
+    roots = []                                    # (path, kind, why)
+    me = os.getpid()
+    pids = [d for d in os.listdir("/proc") if d.isdigit()] if os.path.isdir("/proc") else []
+    for pid in pids:
+        if int(pid) in (me, os.getppid()):
+            continue
+        try:
+            args = [a for a in open("/proc/%s/cmdline" % pid, "rb").read().decode("utf-8", "ignore").split("\0") if a]
+        except OSError:
+            continue
+        if not args or os.path.basename(args[0]).lstrip("-") in ("bash", "sh", "zsh", "login", "ps", "ss") and len(args) == 1:
+            continue
+        try:
+            cwd = os.readlink("/proc/%s/cwd" % pid)
+        except OSError:
+            cwd = HOME
+        why = "pid %s: %s" % (pid, " ".join(args)[:120])
+        try:
+            exe = os.readlink("/proc/%s/exe" % pid)
+            if exe.startswith(HOME):
+                roots.append((exe, KINDS[0], why))
+        except OSError:
+            pass
+        for a in args:
+            for v in (a.split("=", 1)[-1],):
+                q = v if v.startswith("/") else os.path.join(cwd, v)
+                if v and not v.startswith("-") and os.path.exists(q) and os.path.normpath(q).startswith(HOME) and os.path.normpath(q) != HOME:
+                    roots.append((os.path.normpath(q), KINDS[0], why))
+        try:
+            for fd in os.listdir("/proc/%s/fd" % pid)[:300]:
+                try:
+                    t = os.readlink("/proc/%s/fd/%s" % (pid, fd))
+                except OSError:
+                    continue
+                if t.startswith(HOME + "/") and os.path.isfile(t):
+                    roots.append((t, KINDS[0], why + " (open file)"))
+        except OSError:
+            pass
+    for f in glob.glob(os.path.join(HOME, ".termux/boot/*")):
+        roots.append((f, KINDS[1], "Termux:Boot"))
+    for rc in (".bashrc", ".bash_profile", ".profile", ".zshrc"):
+        if os.path.isfile(os.path.join(HOME, rc)):
+            roots.append((os.path.join(HOME, rc), KINDS[1], "shell start file"))
+    cron = run("crontab -l 2>/dev/null", 5)
+    if cron.strip() and not cron.startswith("("):
+        for x in _refs(HOME, cron):
+            roots.append((x, KINDS[1], "crontab"))
+    sv = os.path.join(os.environ.get("PREFIX", "/data/data/com.termux/files/usr"), "var/service")
+    for f in glob.glob(os.path.join(sv, "*", "run")):
+        for x in _refs(f, read(f)):
+            roots.append((x, KINDS[1], "termux-services " + os.path.basename(os.path.dirname(f))))
+    for f in glob.glob(os.path.join(HOME, ".shortcuts", "**", "*"), recursive=True):
+        if os.path.isfile(f):
+            roots.append((f, KINDS[1], "widget shortcut"))
+    expected = collections.defaultdict(set)
+    if IN_REPO:
+        for base in ("apps", "shared/web", "knowledge/pack"):
+            for d, dirs, files in os.walk(os.path.join(REPO, base)):
+                dirs[:] = [x for x in dirs if x not in SKIP_DIRS and x not in ("build", "img", "test")]
+                for f in files:
+                    if f.endswith((".js", ".html", ".java", ".kt", ".smali", ".sh", ".py", ".json")):
+                        p = os.path.join(d, f)
+                        for m in HOME_RX.findall(read(p)):
+                            q = _home(m)
+                            if "$" not in q and q != HOME:
+                                expected[q].add(os.path.relpath(p, REPO))
+        for q, src in expected.items():
+            if os.path.exists(q):
+                roots.append((q, KINDS[2], "named in " + ", ".join(sorted(src)[:3]) + (" +%d" % (len(src) - 3) if len(src) > 3 else "")))
+    return roots, expected
+
+
+def _describe(d, limit_s=6):
+    """what a folder is, from the outside: counts, kinds, git, package name, title line, newest change"""
+    t0, n, ext, newest, mer, sec_n = time.time(), 0, collections.Counter(), 0, 0, 0
+    for dd, dirs, files in os.walk(d):
+        if time.time() - t0 > limit_s:
+            n = -n; break
+        dirs[:] = [x for x in dirs if x not in (".git", "node_modules", "__pycache__")]
+        for f in files:
+            n += 1
+            ext[os.path.splitext(f)[1].lower() or "(none)"] += 1
+            if "meridian" in (dd + f).lower():
+                mer += 1
+            if SECRET.search(f):
+                sec_n += 1
+            try:
+                newest = max(newest, os.path.getmtime(os.path.join(dd, f)))
+            except OSError:
+                pass
+    info = {"files": n if n >= 0 else "%d+ (stopped)" % -n, "kinds": ", ".join("%s %d" % kv for kv in ext.most_common(5)),
+            "newest": time.strftime("%Y-%m-%d", time.localtime(newest)) if newest else "?", "meridian_names": mer, "secret_names": sec_n}
+    if os.path.isdir(os.path.join(d, ".git")):
+        info["git"] = " ".join(x for x in (run("git -C '%s' remote get-url origin 2>/dev/null" % d, 5).strip(),
+                                          run("git -C '%s' branch --show-current 2>/dev/null" % d, 5).strip(),
+                                          run("git -C '%s' log -1 --format=%%cd --date=short 2>/dev/null" % d, 5).strip()) if x) or "(no commits)"
+    for pk, rx in (("package.json", r'"name"\s*:\s*"([^"]+)"'), ("pyproject.toml", r'^name\s*=\s*"([^"]+)"'), ("CMakeLists.txt", r"project\s*\(\s*([A-Za-z0-9_.-]+)")):
+        m = re.search(rx, read(os.path.join(d, pk)), re.M)
+        if m:
+            info["package"] = "%s (%s)" % (m.group(1), pk)
+    for rd in ("README.md", "README", "readme.md", "README.txt"):
+        t = [x.strip("# ").strip() for x in read(os.path.join(d, rd)).splitlines() if x.strip()]
+        if t:
+            info["title"] = t[0][:100]; break
+    return info
+
+
+def trace_part(copy=False):
+    """follow every chain from what runs, what starts and what the apps use; say which home folders it reaches.
+    A folder nothing reaches is a candidate, never proof: a script run by hand now and then reaches nothing."""
+    h = lambda p: p.replace(HOME, "~", 1)
+    step("trace: roots (processes, start files, paths the apps use)")
+    roots, expected = trace_roots()
+    seen, why, kind_of, missing = {}, {}, collections.defaultdict(set), collections.defaultdict(set)
+    q = collections.deque()
+    for p, k, w in roots:
+        kind_of[p].add(k)
+        if p not in seen:
+            seen[p] = 0; why[p] = w; q.append(p)
+    step("trace: following chains (up to 90 s)")
+    t0 = time.time()
+    while q and time.time() - t0 < 90 and len(seen) < 6000:
+        p = q.popleft()
+        if seen[p] >= 8:
+            continue
+        if os.path.isdir(p):                      # a named folder: its own scripts, one level, not everything below
+            if os.path.isdir(os.path.join(p, ".git")):
+                continue                          # a repository: its history describes it
+            try:
+                kids = sorted(os.path.join(p, x) for x in os.listdir(p) if x.endswith((".sh", ".py", ".js", ".json", ".conf")))[:50]
+            except OSError:
+                kids = []
+            for r in kids:
+                if os.path.isfile(r) and not SECRET.search(r):
+                    kind_of[r] |= kind_of[p]
+                    if r not in seen:
+                        seen[r] = seen[p] + 1; why[r] = "inside " + h(p) + "/"; q.append(r)
+            continue
+        for r in sorted(_refs(p, _text(p))):
+            if not os.path.exists(r):
+                missing[r].add(p); continue
+            kind_of[r] |= kind_of[p]
+            if r not in seen:
+                seen[r] = seen[p] + 1; why[r] = h(p); q.append(r)
+    J["trace"] = {"reached": {h(p): {"why": why[p], "how": sorted(kind_of[p])} for p in seen}, "missing": {h(k): sorted(h(x) for x in v) for k, v in missing.items()}}
+
+    sec("T1 roots: where Meridian is alive (%d)" % len(roots))
+    for k in KINDS:
+        first = {}
+        for p, kk, w in roots:
+            if kk == k:
+                first.setdefault(h(p), w)
+        rs = sorted(first.items())
+        L.append("-- %s (%d)" % (k, len(rs)))
+        for p, w in rs[:60]:
+            L.append("  %s  <- %s" % (p, w))
+        if len(rs) > 60:
+            L.append("  ... +%d" % (len(rs) - 60))
+
+    top = lambda p: os.path.relpath(p, HOME).split(os.sep)[0]
+    by_top = collections.defaultdict(list)
+    for p in seen:
+        by_top[top(p)].append(p)
+    sec("T2 what the chains reach, per home folder (file <- who names it)")
+    for t in sorted(by_top):
+        ks = set().union(*(kind_of[p] for p in by_top[t]))
+        L.append("-- ~/%s  (%d; %s)" % (t, len(by_top[t]), ", ".join(k for k in KINDS if k in ks)))
+        for p in sorted(by_top[t])[:40]:
+            L.append("  %s%s  <- %s" % (h(p), "/" if os.path.isdir(p) else "", why[p]))
+        if len(by_top[t]) > 40:
+            L.append("  ... +%d" % (len(by_top[t]) - 40))
+
+    sec("T3 named but absent (a broken chain, or a file made at run time)")
+    for r in sorted(missing)[:120]:
+        L.append("  %s  <- %s" % (h(r), ", ".join(sorted(h(x) for x in missing[r])[:3])))
+    gone = sorted(k for k in expected if not os.path.exists(k))
+    L.append("-- paths the apps name that are not on this phone (%d; many are made on first use)" % len(gone))
+    for k in gone[:80]:
+        L.append("  %s  <- %s" % (h(k), sorted(expected[k])[0]))
+
+    step("trace: describing each home folder (a few seconds each)")
+    sec("T4 every home folder: reached or not, and what it is from the outside (never proof of use or of no use)")
+    J["folders"] = {}
+    tops = sorted(x for x in os.listdir(HOME) if os.path.isdir(os.path.join(HOME, x)) and x not in NOISE_TOP)
+    for t in tops:
+        ks = set().union(*(kind_of[p] for p in by_top.get(t, []))) if by_top.get(t) else set()
+        verdict = next((k.upper() for k in KINDS if k in ks), "NOT REACHED")
+        info = _describe(os.path.join(HOME, t))
+        J["folders"][t] = dict(info, verdict=verdict, reached=len(by_top.get(t, [])))
+        L.append("-- ~/%s: %s (%d reached)" % (t, verdict, len(by_top.get(t, []))))
+        L.append("  files %s, newest %s, kinds: %s" % (info["files"], info["newest"], info["kinds"] or "-"))
+        for k in ("git", "package", "title"):
+            if info.get(k):
+                L.append("  %s: %s" % (k, info[k]))
+        if info["meridian_names"] or info["secret_names"]:
+            L.append("  names with 'meridian': %d, secret-like names (not opened): %d" % (info["meridian_names"], info["secret_names"]))
+
+    if copy:
+        step("trace: copying reached scripts (copies only)")
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        dst = os.path.join(HOME, ".meridian", "salvage", stamp)
+        n, skipped = 0, []
+        for p in sorted(seen):
+            if not os.path.isfile(p) or p.startswith(os.path.join(HOME, ".meridian", "salvage")):
+                continue
+            inside_repo = any(os.path.isdir(os.path.join(a, ".git")) for a in [os.path.dirname(p)] + [os.path.join(HOME, *os.path.relpath(p, HOME).split(os.sep)[:i]) for i in range(1, 4)])
+            if SECRET.search(p) or p.endswith(".gguf") or os.path.getsize(p) > 20 * 1048576 or inside_repo:
+                skipped.append(h(p)); continue
+            o = os.path.join(dst, os.path.relpath(p, HOME))
+            os.makedirs(os.path.dirname(o), exist_ok=True)
+            with open(p, "rb") as a, open(o, "wb") as b:
+                b.write(a.read())
+            n += 1
+        os.makedirs(dst, exist_ok=True)
+        open(os.path.join(dst, "WHY.txt"), "w").write("".join("%s <- %s [%s]\n" % (h(p), why[p], ", ".join(sorted(kind_of[p]))) for p in sorted(seen)))
+        sec("T5 copy of what the chains reach")
+        L.append("  %d files copied to %s (with WHY.txt); not copied: secrets, models, files over 20 MB, files inside git repositories (%d)" % (n, h(dst), len(skipped)))
+
+
 def main():
     t0 = time.time()
-    want_repo = "--phone" not in sys.argv
-    want_phone = "--repo" not in sys.argv
+    picked = {a for a in ("--repo", "--phone", "--trace") if a in sys.argv} | ({"--trace"} if "--copy" in sys.argv else set())
+    want_repo = not picked or "--repo" in picked
+    want_phone = not picked or "--phone" in picked
+    want_trace = not picked or "--trace" in picked
     L.append("Meridian scan  %s" % time.strftime("%Y-%m-%d %H:%M:%S"))
     if want_repo:
         if IN_REPO:
@@ -279,6 +554,8 @@ def main():
             L.append("(repository part skipped: run it from inside the repository)")
     if want_phone:
         phone_part()
+    if want_trace:
+        trace_part(copy="--copy" in sys.argv)
     text = "\n".join(x for x in L if not KEYLIKE.search(x)) + "\n"
     stamp = time.strftime("%Y%m%d-%H%M%S")
     outd = os.path.join(HOME, ".meridian", "scan"); os.makedirs(outd, exist_ok=True)

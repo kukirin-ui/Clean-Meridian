@@ -1,0 +1,1623 @@
+{
+ "ports": [
+  {
+   "port": "cap.now",
+   "type": "tlm",
+   "owner": "core",
+   "template": null,
+   "max_bytes": null,
+   "mentioned_in": {
+    "core": [
+     "apps/core/android/core/src/main/java/com/meridian/core/data/Ports.java",
+     "apps/core/android/core/src/main/java/com/meridian/hub/HubActivity.java"
+    ]
+   }
+  },
+  {
+   "port": "cmd.core",
+   "type": "cmd",
+   "owner": "core",
+   "template": "cmd.{app}",
+   "max_bytes": null,
+   "mentioned_in": {
+    "core": [
+     "(shared web code)",
+     "apps/core/android/core/src/main/java/com/meridian/core/data/LibCards.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/data/Ports.java",
+     "apps/core/web/hub-playbooks.js"
+    ],
+    "chat": [
+     "(shared web code)",
+     "apps/chat/android/smali/com/meridian/shell/MainActivity.smali",
+     "apps/chat/web/chat.js",
+     "apps/chat/web/meridian-family.js",
+     "apps/chat/web/search-model.js"
+    ],
+    "parallel": [
+     "(shared web code)",
+     "apps/parallel/android/smali/com/meridian/shell/MainActivity.smali",
+     "apps/parallel/web/index.html",
+     "apps/parallel/web/meridian-autofeed.js",
+     "apps/parallel/web/meridian-diag-code.js",
+     "apps/parallel/web/meridian-diag-methods.js",
+     "apps/parallel/web/meridian-labs-knowledge.js",
+     "apps/parallel/web/meridian-playbooks.js"
+    ],
+    "gaming": [
+     "(shared web code)",
+     "apps/gaming/android/smali/com/meridian/shell/MainActivity$Deck.smali",
+     "apps/gaming/web/index.html"
+    ],
+    "nullcloud": [
+     "(shared web code)",
+     "apps/nullcloud/web/index.html"
+    ]
+   }
+  },
+  {
+   "port": "cmd.chat",
+   "type": "cmd",
+   "owner": "chat",
+   "template": "cmd.{app}",
+   "max_bytes": null,
+   "mentioned_in": {
+    "core": [
+     "(shared web code)",
+     "apps/core/android/core/src/main/java/com/meridian/core/data/LibCards.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/data/Ports.java",
+     "apps/core/web/hub-playbooks.js"
+    ],
+    "chat": [
+     "(shared web code)",
+     "apps/chat/android/smali/com/meridian/shell/MainActivity.smali",
+     "apps/chat/web/chat.js",
+     "apps/chat/web/meridian-family.js",
+     "apps/chat/web/search-model.js"
+    ],
+    "parallel": [
+     "(shared web code)",
+     "apps/parallel/android/smali/com/meridian/shell/MainActivity.smali",
+     "apps/parallel/web/index.html",
+     "apps/parallel/web/meridian-autofeed.js",
+     "apps/parallel/web/meridian-diag-code.js",
+     "apps/parallel/web/meridian-diag-methods.js",
+     "apps/parallel/web/meridian-labs-knowledge.js",
+     "apps/parallel/web/meridian-playbooks.js"
+    ],
+    "gaming": [
+     "(shared web code)",
+     "apps/gaming/android/smali/com/meridian/shell/MainActivity$Deck.smali",
+     "apps/gaming/web/index.html"
+    ],
+    "nullcloud": [
+     "(shared web code)",
+     "apps/nullcloud/web/index.html"
+    ]
+   }
+  },
+  {
+   "port": "cmd.parallel",
+   "type": "cmd",
+   "owner": "parallel",
+   "template": "cmd.{app}",
+   "max_bytes": null,
+   "mentioned_in": {
+    "core": [
+     "(shared web code)",
+     "apps/core/android/core/src/main/java/com/meridian/core/data/LibCards.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/data/Ports.java",
+     "apps/core/web/hub-playbooks.js"
+    ],
+    "chat": [
+     "(shared web code)",
+     "apps/chat/android/smali/com/meridian/shell/MainActivity.smali",
+     "apps/chat/web/chat.js",
+     "apps/chat/web/meridian-family.js",
+     "apps/chat/web/search-model.js"
+    ],
+    "parallel": [
+     "(shared web code)",
+     "apps/parallel/android/smali/com/meridian/shell/MainActivity.smali",
+     "apps/parallel/web/index.html",
+     "apps/parallel/web/meridian-autofeed.js",
+     "apps/parallel/web/meridian-diag-code.js",
+     "apps/parallel/web/meridian-diag-methods.js",
+     "apps/parallel/web/meridian-labs-knowledge.js",
+     "apps/parallel/web/meridian-playbooks.js"
+    ],
+    "gaming": [
+     "(shared web code)",
+     "apps/gaming/android/smali/com/meridian/shell/MainActivity$Deck.smali",
+     "apps/gaming/web/index.html"
+    ],
+    "nullcloud": [
+     "(shared web code)",
+     "apps/nullcloud/web/index.html"
+    ]
+   }
+  },
+  {
+   "port": "cmd.gaming",
+   "type": "cmd",
+   "owner": "gaming",
+   "template": "cmd.{app}",
+   "max_bytes": null,
+   "mentioned_in": {
+    "core": [
+     "(shared web code)",
+     "apps/core/android/core/src/main/java/com/meridian/core/data/LibCards.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/data/Ports.java",
+     "apps/core/web/hub-playbooks.js"
+    ],
+    "chat": [
+     "(shared web code)",
+     "apps/chat/android/smali/com/meridian/shell/MainActivity.smali",
+     "apps/chat/web/chat.js",
+     "apps/chat/web/meridian-family.js",
+     "apps/chat/web/search-model.js"
+    ],
+    "parallel": [
+     "(shared web code)",
+     "apps/parallel/android/smali/com/meridian/shell/MainActivity.smali",
+     "apps/parallel/web/index.html",
+     "apps/parallel/web/meridian-autofeed.js",
+     "apps/parallel/web/meridian-diag-code.js",
+     "apps/parallel/web/meridian-diag-methods.js",
+     "apps/parallel/web/meridian-labs-knowledge.js",
+     "apps/parallel/web/meridian-playbooks.js"
+    ],
+    "gaming": [
+     "(shared web code)",
+     "apps/gaming/android/smali/com/meridian/shell/MainActivity$Deck.smali",
+     "apps/gaming/web/index.html"
+    ],
+    "nullcloud": [
+     "(shared web code)",
+     "apps/nullcloud/web/index.html"
+    ]
+   }
+  },
+  {
+   "port": "cmd.nullcloud",
+   "type": "cmd",
+   "owner": "nullcloud",
+   "template": "cmd.{app}",
+   "max_bytes": null,
+   "mentioned_in": {
+    "core": [
+     "(shared web code)",
+     "apps/core/android/core/src/main/java/com/meridian/core/data/LibCards.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/data/Ports.java",
+     "apps/core/web/hub-playbooks.js"
+    ],
+    "chat": [
+     "(shared web code)",
+     "apps/chat/android/smali/com/meridian/shell/MainActivity.smali",
+     "apps/chat/web/chat.js",
+     "apps/chat/web/meridian-family.js",
+     "apps/chat/web/search-model.js"
+    ],
+    "parallel": [
+     "(shared web code)",
+     "apps/parallel/android/smali/com/meridian/shell/MainActivity.smali",
+     "apps/parallel/web/index.html",
+     "apps/parallel/web/meridian-autofeed.js",
+     "apps/parallel/web/meridian-diag-code.js",
+     "apps/parallel/web/meridian-diag-methods.js",
+     "apps/parallel/web/meridian-labs-knowledge.js",
+     "apps/parallel/web/meridian-playbooks.js"
+    ],
+    "gaming": [
+     "(shared web code)",
+     "apps/gaming/android/smali/com/meridian/shell/MainActivity$Deck.smali",
+     "apps/gaming/web/index.html"
+    ],
+    "nullcloud": [
+     "(shared web code)",
+     "apps/nullcloud/web/index.html"
+    ]
+   }
+  },
+  {
+   "port": "evr.adapter",
+   "type": "evr",
+   "owner": "*",
+   "template": null,
+   "max_bytes": null,
+   "mentioned_in": {
+    "core": [
+     "(shared web code)",
+     "apps/core/android/core/src/main/java/com/meridian/core/data/Ports.java"
+    ],
+    "chat": [
+     "(shared web code)",
+     "apps/chat/web/adapters-page.js",
+     "apps/chat/web/chat.js"
+    ],
+    "parallel": [
+     "(shared web code)"
+    ],
+    "gaming": [
+     "(shared web code)"
+    ],
+    "nullcloud": [
+     "(shared web code)"
+    ]
+   }
+  },
+  {
+   "port": "evr.beat",
+   "type": "evr",
+   "owner": "*",
+   "template": null,
+   "max_bytes": 4096,
+   "mentioned_in": {
+    "core": [
+     "apps/core/android/core/src/main/java/com/meridian/core/data/Ports.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/mind/Beat.java"
+    ]
+   }
+  },
+  {
+   "port": "evr.log",
+   "type": "evr",
+   "owner": "*",
+   "template": null,
+   "max_bytes": null,
+   "mentioned_in": {
+    "core": [
+     "(shared web code)",
+     "apps/core/android/core/src/main/java/com/meridian/core/data/Ports.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/mind/Maintenance.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/work/Wake.java"
+    ],
+    "chat": [
+     "(shared web code)"
+    ],
+    "parallel": [
+     "(shared web code)",
+     "apps/parallel/web/meridian-repro.js"
+    ],
+    "gaming": [
+     "(shared web code)"
+    ],
+    "nullcloud": [
+     "(shared web code)"
+    ]
+   }
+  },
+  {
+   "port": "evr.outcome",
+   "type": "evr",
+   "owner": "*",
+   "template": null,
+   "max_bytes": null,
+   "mentioned_in": {
+    "core": [
+     "apps/core/android/core/src/main/java/com/meridian/core/data/Ports.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/mind/Mind.java"
+    ]
+   }
+  },
+  {
+   "port": "prm.doctor",
+   "type": "prm",
+   "owner": "parallel",
+   "template": null,
+   "max_bytes": null,
+   "mentioned_in": {
+    "core": [
+     "apps/core/android/core/src/main/java/com/meridian/core/data/Ports.java"
+    ],
+    "chat": [
+     "(shared web code)"
+    ],
+    "parallel": [
+     "(shared web code)"
+    ],
+    "nullcloud": [
+     "(shared web code)"
+    ]
+   }
+  },
+  {
+   "port": "prm.engine",
+   "type": "prm",
+   "owner": "chat",
+   "template": null,
+   "max_bytes": null,
+   "mentioned_in": {
+    "core": [
+     "apps/core/android/core/src/main/java/com/meridian/core/data/Ports.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/peer/PeerModelTasks.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/work/ModelGate.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/work/WorkService.java"
+    ],
+    "chat": [
+     "apps/chat/build-java/com/meridian/chat/CloudGate.java",
+     "apps/chat/web/chat.js"
+    ],
+    "parallel": [
+     "apps/parallel/web/meridian-codegen.js",
+     "apps/parallel/web/meridian-diag-fix.js"
+    ],
+    "nullcloud": [
+     "apps/nullcloud/web/index.html"
+    ]
+   }
+  },
+  {
+   "port": "prm.games",
+   "type": "prm",
+   "owner": "gaming",
+   "template": null,
+   "max_bytes": null,
+   "mentioned_in": {
+    "core": [
+     "apps/core/android/core/src/main/java/com/meridian/core/data/Ports.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/work/WorkService.java"
+    ],
+    "gaming": [
+     "apps/gaming/web/index.html"
+    ]
+   }
+  },
+  {
+   "port": "prm.premium",
+   "type": "prm",
+   "owner": "core",
+   "template": null,
+   "max_bytes": null,
+   "mentioned_in": {
+    "core": [
+     "apps/core/android/core/src/main/java/com/meridian/core/data/Ports.java",
+     "apps/core/android/core/src/main/java/com/meridian/hub/HubData.java",
+     "apps/core/web/core.js"
+    ],
+    "parallel": [
+     "apps/parallel/web/index.html"
+    ]
+   }
+  },
+  {
+   "port": "prm.suite",
+   "type": "prm",
+   "owner": "core",
+   "template": null,
+   "max_bytes": null,
+   "mentioned_in": {
+    "core": [
+     "(shared web code)",
+     "apps/core/android/core/src/main/java/com/meridian/core/data/Ports.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/mind/Maintenance.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/mind/Mind.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/mind/Roster.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/mind/Suite.java",
+     "apps/core/web/hub-helpers.js"
+    ],
+    "chat": [
+     "(shared web code)",
+     "apps/chat/web/phone-page.js"
+    ],
+    "parallel": [
+     "(shared web code)"
+    ],
+    "gaming": [
+     "(shared web code)"
+    ],
+    "nullcloud": [
+     "(shared web code)"
+    ]
+   }
+  },
+  {
+   "port": "prm.theme",
+   "type": "prm",
+   "owner": "core",
+   "template": null,
+   "max_bytes": 131072,
+   "mentioned_in": {
+    "core": [
+     "(shared web code)",
+     "apps/core/android/core/src/main/java/com/meridian/core/data/Ports.java",
+     "apps/core/web/hub-theme.js"
+    ],
+    "chat": [
+     "(shared web code)"
+    ],
+    "parallel": [
+     "(shared web code)"
+    ],
+    "gaming": [
+     "(shared web code)"
+    ],
+    "nullcloud": [
+     "(shared web code)"
+    ]
+   }
+  },
+  {
+   "port": "tlm.app.core",
+   "type": "tlm",
+   "owner": "core",
+   "template": "tlm.app.{app}",
+   "max_bytes": null,
+   "mentioned_in": {
+    "core": [
+     "apps/core/android/core/src/main/java/com/meridian/core/data/FamilyDataProvider.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/data/Ports.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/mind/Maintenance.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/mind/Roster.java"
+    ],
+    "chat": [
+     "(shared web code)"
+    ],
+    "parallel": [
+     "(shared web code)"
+    ],
+    "gaming": [
+     "(shared web code)"
+    ],
+    "nullcloud": [
+     "(shared web code)"
+    ]
+   }
+  },
+  {
+   "port": "tlm.app.chat",
+   "type": "tlm",
+   "owner": "chat",
+   "template": "tlm.app.{app}",
+   "max_bytes": null,
+   "mentioned_in": {
+    "core": [
+     "apps/core/android/core/src/main/java/com/meridian/core/data/FamilyDataProvider.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/data/Ports.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/mind/Maintenance.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/mind/Roster.java"
+    ],
+    "chat": [
+     "(shared web code)"
+    ],
+    "parallel": [
+     "(shared web code)"
+    ],
+    "gaming": [
+     "(shared web code)"
+    ],
+    "nullcloud": [
+     "(shared web code)"
+    ]
+   }
+  },
+  {
+   "port": "tlm.app.parallel",
+   "type": "tlm",
+   "owner": "parallel",
+   "template": "tlm.app.{app}",
+   "max_bytes": null,
+   "mentioned_in": {
+    "core": [
+     "apps/core/android/core/src/main/java/com/meridian/core/data/FamilyDataProvider.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/data/Ports.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/mind/Maintenance.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/mind/Roster.java"
+    ],
+    "chat": [
+     "(shared web code)"
+    ],
+    "parallel": [
+     "(shared web code)"
+    ],
+    "gaming": [
+     "(shared web code)"
+    ],
+    "nullcloud": [
+     "(shared web code)"
+    ]
+   }
+  },
+  {
+   "port": "tlm.app.gaming",
+   "type": "tlm",
+   "owner": "gaming",
+   "template": "tlm.app.{app}",
+   "max_bytes": null,
+   "mentioned_in": {
+    "core": [
+     "apps/core/android/core/src/main/java/com/meridian/core/data/FamilyDataProvider.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/data/Ports.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/mind/Maintenance.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/mind/Roster.java"
+    ],
+    "chat": [
+     "(shared web code)"
+    ],
+    "parallel": [
+     "(shared web code)"
+    ],
+    "gaming": [
+     "(shared web code)"
+    ],
+    "nullcloud": [
+     "(shared web code)"
+    ]
+   }
+  },
+  {
+   "port": "tlm.app.nullcloud",
+   "type": "tlm",
+   "owner": "nullcloud",
+   "template": "tlm.app.{app}",
+   "max_bytes": null,
+   "mentioned_in": {
+    "core": [
+     "apps/core/android/core/src/main/java/com/meridian/core/data/FamilyDataProvider.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/data/Ports.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/mind/Maintenance.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/mind/Roster.java"
+    ],
+    "chat": [
+     "(shared web code)"
+    ],
+    "parallel": [
+     "(shared web code)"
+    ],
+    "gaming": [
+     "(shared web code)"
+    ],
+    "nullcloud": [
+     "(shared web code)"
+    ]
+   }
+  },
+  {
+   "port": "tlm.beat",
+   "type": "tlm",
+   "owner": "core",
+   "template": null,
+   "max_bytes": 4096,
+   "mentioned_in": {
+    "core": [
+     "apps/core/android/core/src/main/java/com/meridian/core/data/Ports.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/mind/Beat.java"
+    ]
+   }
+  },
+  {
+   "port": "tlm.care",
+   "type": "tlm",
+   "owner": "core",
+   "template": null,
+   "max_bytes": null,
+   "mentioned_in": {
+    "core": [
+     "apps/core/android/core/src/main/java/com/meridian/core/data/Ports.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/mind/Caretaker.java",
+     "apps/core/android/core/src/main/java/com/meridian/hub/HubData.java"
+    ],
+    "parallel": [
+     "apps/parallel/web/meridian-autofeed.js",
+     "apps/parallel/web/meridian-repro.js"
+    ],
+    "nullcloud": [
+     "apps/nullcloud/web/nullcloud-studio.js"
+    ]
+   }
+  },
+  {
+   "port": "tlm.health",
+   "type": "tlm",
+   "owner": "core",
+   "template": null,
+   "max_bytes": null,
+   "mentioned_in": {
+    "core": [
+     "apps/core/android/core/src/main/java/com/meridian/core/data/Ports.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/mind/Health.java"
+    ],
+    "chat": [
+     "(shared web code)"
+    ],
+    "parallel": [
+     "(shared web code)",
+     "apps/parallel/web/meridian-repro.js"
+    ],
+    "gaming": [
+     "(shared web code)"
+    ],
+    "nullcloud": [
+     "(shared web code)"
+    ]
+   }
+  },
+  {
+   "port": "tlm.mem",
+   "type": "tlm",
+   "owner": "core",
+   "template": null,
+   "max_bytes": null,
+   "mentioned_in": {
+    "core": [
+     "(shared web code)",
+     "apps/core/android/core/src/main/java/com/meridian/core/bridge/CoreApp.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/data/Ports.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/mem/MemRules.kt",
+     "apps/core/android/core/src/main/java/com/meridian/core/mem/MemoryGovernor.kt"
+    ],
+    "chat": [
+     "(shared web code)"
+    ],
+    "parallel": [
+     "(shared web code)"
+    ],
+    "gaming": [
+     "(shared web code)"
+    ],
+    "nullcloud": [
+     "(shared web code)"
+    ]
+   }
+  },
+  {
+   "port": "tlm.mind",
+   "type": "tlm",
+   "owner": "core",
+   "template": null,
+   "max_bytes": null,
+   "mentioned_in": {
+    "core": [
+     "apps/core/android/core/src/main/java/com/meridian/core/data/Ports.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/mind/Mind.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/mind/Mirror.java"
+    ],
+    "chat": [
+     "(shared web code)"
+    ],
+    "parallel": [
+     "(shared web code)"
+    ],
+    "gaming": [
+     "(shared web code)"
+    ],
+    "nullcloud": [
+     "(shared web code)"
+    ]
+   }
+  },
+  {
+   "port": "tlm.phone",
+   "type": "tlm",
+   "owner": "core",
+   "template": null,
+   "max_bytes": null,
+   "mentioned_in": {
+    "core": [
+     "(shared web code)",
+     "apps/core/android/core/src/main/java/com/meridian/core/data/Ports.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/work/PhoneTlm.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/work/WorkService.java"
+    ],
+    "chat": [
+     "(shared web code)",
+     "apps/chat/web/phone-page.js"
+    ],
+    "parallel": [
+     "(shared web code)",
+     "apps/parallel/web/meridian-forge.js"
+    ],
+    "gaming": [
+     "(shared web code)",
+     "apps/gaming/web/index.html"
+    ],
+    "nullcloud": [
+     "(shared web code)"
+    ]
+   }
+  },
+  {
+   "port": "tlm.roster",
+   "type": "tlm",
+   "owner": "core",
+   "template": null,
+   "max_bytes": null,
+   "mentioned_in": {
+    "core": [
+     "apps/core/android/core/src/main/java/com/meridian/core/data/FamilyDataProvider.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/data/Ports.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/mind/Maintenance.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/mind/Refresh.java"
+    ],
+    "chat": [
+     "(shared web code)"
+    ],
+    "parallel": [
+     "(shared web code)"
+    ],
+    "gaming": [
+     "(shared web code)"
+    ],
+    "nullcloud": [
+     "(shared web code)"
+    ]
+   }
+  },
+  {
+   "port": "tlm.trust",
+   "type": "tlm",
+   "owner": "core",
+   "template": null,
+   "max_bytes": null,
+   "mentioned_in": {
+    "core": [
+     "apps/core/android/core/src/main/java/com/meridian/core/data/Ports.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/mind/Mind.java"
+    ]
+   }
+  },
+  {
+   "port": "tlm.watch",
+   "type": "tlm",
+   "owner": "core",
+   "template": null,
+   "max_bytes": null,
+   "mentioned_in": {
+    "core": [
+     "apps/core/android/core/src/main/java/com/meridian/core/data/Ports.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/mind/Caretaker.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/work/WorkService.java"
+    ],
+    "gaming": [
+     "apps/gaming/web/index.html"
+    ]
+   }
+  },
+  {
+   "port": "tlm.work.core",
+   "type": "tlm",
+   "owner": "core",
+   "template": "tlm.work.{app}",
+   "max_bytes": 900000,
+   "mentioned_in": {
+    "core": [
+     "(shared web code)",
+     "apps/core/android/core/src/main/java/com/meridian/core/data/Ports.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/mind/Caretaker.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/mind/Maintenance.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/setup/MeridianSetup.kt",
+     "apps/core/android/core/src/main/java/com/meridian/core/work/WorkService.java",
+     "apps/core/android/core/src/main/java/com/meridian/hub/HubWork.java"
+    ],
+    "chat": [
+     "(shared web code)",
+     "apps/chat/web/chat.js",
+     "apps/chat/web/model-lab.js"
+    ],
+    "parallel": [
+     "(shared web code)",
+     "apps/parallel/web/index.html",
+     "apps/parallel/web/meridian-codegen.js",
+     "apps/parallel/web/meridian-diag-fix.js"
+    ],
+    "gaming": [
+     "(shared web code)"
+    ],
+    "nullcloud": [
+     "(shared web code)",
+     "apps/nullcloud/web/index.html"
+    ]
+   }
+  },
+  {
+   "port": "tlm.work.chat",
+   "type": "tlm",
+   "owner": "core",
+   "template": "tlm.work.{app}",
+   "max_bytes": 900000,
+   "mentioned_in": {
+    "core": [
+     "(shared web code)",
+     "apps/core/android/core/src/main/java/com/meridian/core/data/Ports.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/mind/Caretaker.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/mind/Maintenance.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/setup/MeridianSetup.kt",
+     "apps/core/android/core/src/main/java/com/meridian/core/work/WorkService.java",
+     "apps/core/android/core/src/main/java/com/meridian/hub/HubWork.java"
+    ],
+    "chat": [
+     "(shared web code)",
+     "apps/chat/web/chat.js",
+     "apps/chat/web/model-lab.js"
+    ],
+    "parallel": [
+     "(shared web code)",
+     "apps/parallel/web/index.html",
+     "apps/parallel/web/meridian-codegen.js",
+     "apps/parallel/web/meridian-diag-fix.js"
+    ],
+    "gaming": [
+     "(shared web code)"
+    ],
+    "nullcloud": [
+     "(shared web code)",
+     "apps/nullcloud/web/index.html"
+    ]
+   }
+  },
+  {
+   "port": "tlm.work.parallel",
+   "type": "tlm",
+   "owner": "core",
+   "template": "tlm.work.{app}",
+   "max_bytes": 900000,
+   "mentioned_in": {
+    "core": [
+     "(shared web code)",
+     "apps/core/android/core/src/main/java/com/meridian/core/data/Ports.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/mind/Caretaker.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/mind/Maintenance.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/setup/MeridianSetup.kt",
+     "apps/core/android/core/src/main/java/com/meridian/core/work/WorkService.java",
+     "apps/core/android/core/src/main/java/com/meridian/hub/HubWork.java"
+    ],
+    "chat": [
+     "(shared web code)",
+     "apps/chat/web/chat.js",
+     "apps/chat/web/model-lab.js"
+    ],
+    "parallel": [
+     "(shared web code)",
+     "apps/parallel/web/index.html",
+     "apps/parallel/web/meridian-codegen.js",
+     "apps/parallel/web/meridian-diag-fix.js"
+    ],
+    "gaming": [
+     "(shared web code)"
+    ],
+    "nullcloud": [
+     "(shared web code)",
+     "apps/nullcloud/web/index.html"
+    ]
+   }
+  },
+  {
+   "port": "tlm.work.gaming",
+   "type": "tlm",
+   "owner": "core",
+   "template": "tlm.work.{app}",
+   "max_bytes": 900000,
+   "mentioned_in": {
+    "core": [
+     "(shared web code)",
+     "apps/core/android/core/src/main/java/com/meridian/core/data/Ports.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/mind/Caretaker.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/mind/Maintenance.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/setup/MeridianSetup.kt",
+     "apps/core/android/core/src/main/java/com/meridian/core/work/WorkService.java",
+     "apps/core/android/core/src/main/java/com/meridian/hub/HubWork.java"
+    ],
+    "chat": [
+     "(shared web code)",
+     "apps/chat/web/chat.js",
+     "apps/chat/web/model-lab.js"
+    ],
+    "parallel": [
+     "(shared web code)",
+     "apps/parallel/web/index.html",
+     "apps/parallel/web/meridian-codegen.js",
+     "apps/parallel/web/meridian-diag-fix.js"
+    ],
+    "gaming": [
+     "(shared web code)"
+    ],
+    "nullcloud": [
+     "(shared web code)",
+     "apps/nullcloud/web/index.html"
+    ]
+   }
+  },
+  {
+   "port": "tlm.work.nullcloud",
+   "type": "tlm",
+   "owner": "core",
+   "template": "tlm.work.{app}",
+   "max_bytes": 900000,
+   "mentioned_in": {
+    "core": [
+     "(shared web code)",
+     "apps/core/android/core/src/main/java/com/meridian/core/data/Ports.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/mind/Caretaker.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/mind/Maintenance.java",
+     "apps/core/android/core/src/main/java/com/meridian/core/setup/MeridianSetup.kt",
+     "apps/core/android/core/src/main/java/com/meridian/core/work/WorkService.java",
+     "apps/core/android/core/src/main/java/com/meridian/hub/HubWork.java"
+    ],
+    "chat": [
+     "(shared web code)",
+     "apps/chat/web/chat.js",
+     "apps/chat/web/model-lab.js"
+    ],
+    "parallel": [
+     "(shared web code)",
+     "apps/parallel/web/index.html",
+     "apps/parallel/web/meridian-codegen.js",
+     "apps/parallel/web/meridian-diag-fix.js"
+    ],
+    "gaming": [
+     "(shared web code)"
+    ],
+    "nullcloud": [
+     "(shared web code)",
+     "apps/nullcloud/web/index.html"
+    ]
+   }
+  }
+ ],
+ "bridges": {
+  "core": [
+   {
+    "bridge": "HubNative",
+    "methods": 17,
+    "called": 11,
+    "from": "apps/core/android/core/src/main/java/com/meridian/hub/HubActivity.java"
+   },
+   {
+    "bridge": "MeridianData",
+    "methods": 20,
+    "called": 10,
+    "from": "apps/core/android/core/src/main/java/com/meridian/hub/HubData.java"
+   },
+   {
+    "bridge": "MeridianWork",
+    "methods": 4,
+    "called": 2,
+    "from": "apps/core/android/core/src/main/java/com/meridian/hub/HubWork.java"
+   }
+  ],
+  "chat": [
+   {
+    "bridge": "MeridianAsync",
+    "methods": 3,
+    "called": 1,
+    "from": "shared/java/coreasync/com/meridian/shell/CoreAsync.java"
+   },
+   {
+    "bridge": "MeridianBrain",
+    "methods": 3,
+    "called": 2,
+    "from": "apps/chat/android/smali_classes2/com/meridian/shell/BrainLink.smali"
+   },
+   {
+    "bridge": "MeridianCloud",
+    "methods": 5,
+    "called": 2,
+    "from": "shared/java/port/com/meridian/port/Cloud.java"
+   },
+   {
+    "bridge": "MeridianCoreLink",
+    "methods": 3,
+    "called": 3,
+    "from": "apps/chat/android/smali/com/meridian/shell/c.smali"
+   },
+   {
+    "bridge": "MeridianData",
+    "methods": 23,
+    "called": 11,
+    "from": "shared/java/port/com/meridian/port/Data.java"
+   },
+   {
+    "bridge": "MeridianElevate",
+    "methods": 2,
+    "called": 2,
+    "from": "apps/chat/android/smali_classes2/com/meridian/shell/CoreElevate.smali"
+   },
+   {
+    "bridge": "MeridianFamily",
+    "methods": 2,
+    "called": 2,
+    "from": "apps/chat/android/smali/com/meridian/shell/FamilyPrefs$Link.smali"
+   },
+   {
+    "bridge": "MeridianImport",
+    "methods": 1,
+    "called": 1,
+    "from": "shared/java/port/com/meridian/port/Port.java"
+   },
+   {
+    "bridge": "MeridianNet",
+    "methods": 3,
+    "called": 3,
+    "from": "shared/java/port/com/meridian/port/Net.java"
+   },
+   {
+    "bridge": "MeridianPhone",
+    "methods": 79,
+    "called": 37,
+    "from": "apps/chat/android/smali/com/meridian/shell/MainActivity$Deck.smali"
+   },
+   {
+    "bridge": "MeridianUpdate",
+    "methods": 5,
+    "called": 0,
+    "from": "shared/java/port/com/meridian/port/Update.java"
+   },
+   {
+    "bridge": "MeridianWeb",
+    "methods": 2,
+    "called": 2,
+    "from": "shared/java/port/com/meridian/port/Web.java"
+   },
+   {
+    "bridge": "MeridianWork",
+    "methods": 5,
+    "called": 3,
+    "from": "shared/java/port/com/meridian/port/Work.java"
+   }
+  ],
+  "gaming": [
+   {
+    "bridge": "MeridianAsync",
+    "methods": 3,
+    "called": 1,
+    "from": "shared/java/coreasync/com/meridian/shell/CoreAsync.java"
+   },
+   {
+    "bridge": "MeridianCloud",
+    "methods": 5,
+    "called": 0,
+    "from": "shared/java/port/com/meridian/port/Cloud.java"
+   },
+   {
+    "bridge": "MeridianCoreLink",
+    "methods": 3,
+    "called": 3,
+    "from": "apps/gaming/android/smali/com/meridian/shell/i.smali"
+   },
+   {
+    "bridge": "MeridianData",
+    "methods": 23,
+    "called": 10,
+    "from": "shared/java/port/com/meridian/port/Data.java"
+   },
+   {
+    "bridge": "MeridianFamily",
+    "methods": 2,
+    "called": 2,
+    "from": "apps/gaming/android/smali/com/meridian/shell/FamilyPrefs$Link.smali"
+   },
+   {
+    "bridge": "MeridianGames",
+    "methods": 1,
+    "called": 1,
+    "from": "apps/gaming/build-java/com/meridian/shell/GameScan.java"
+   },
+   {
+    "bridge": "MeridianImport",
+    "methods": 1,
+    "called": 1,
+    "from": "shared/java/port/com/meridian/port/Port.java"
+   },
+   {
+    "bridge": "MeridianNet",
+    "methods": 3,
+    "called": 3,
+    "from": "shared/java/port/com/meridian/port/Net.java"
+   },
+   {
+    "bridge": "MeridianPhone",
+    "methods": 59,
+    "called": 41,
+    "from": "apps/gaming/android/smali/com/meridian/shell/MainActivity$Deck.smali"
+   },
+   {
+    "bridge": "MeridianUpdate",
+    "methods": 5,
+    "called": 0,
+    "from": "shared/java/port/com/meridian/port/Update.java"
+   },
+   {
+    "bridge": "MeridianWeb",
+    "methods": 2,
+    "called": 0,
+    "from": "shared/java/port/com/meridian/port/Web.java"
+   },
+   {
+    "bridge": "MeridianWork",
+    "methods": 5,
+    "called": 2,
+    "from": "shared/java/port/com/meridian/port/Work.java"
+   }
+  ],
+  "parallel": [
+   {
+    "bridge": "MeridianAsync",
+    "methods": 3,
+    "called": 1,
+    "from": "shared/java/coreasync/com/meridian/shell/CoreAsync.java"
+   },
+   {
+    "bridge": "MeridianCloud",
+    "methods": 5,
+    "called": 0,
+    "from": "shared/java/port/com/meridian/port/Cloud.java"
+   },
+   {
+    "bridge": "MeridianCoreLink",
+    "methods": 5,
+    "called": 5,
+    "from": "apps/parallel/android/smali/com/meridian/shell/c.smali"
+   },
+   {
+    "bridge": "MeridianData",
+    "methods": 23,
+    "called": 11,
+    "from": "shared/java/port/com/meridian/port/Data.java"
+   },
+   {
+    "bridge": "MeridianFamily",
+    "methods": 2,
+    "called": 2,
+    "from": "apps/parallel/android/smali/com/meridian/shell/FamilyPrefs$Link.smali"
+   },
+   {
+    "bridge": "MeridianFamilyRun",
+    "methods": 2,
+    "called": 2,
+    "from": "apps/parallel/android/smali/com/meridian/shell/FamilyRun.smali"
+   },
+   {
+    "bridge": "MeridianImport",
+    "methods": 1,
+    "called": 1,
+    "from": "shared/java/port/com/meridian/port/Port.java"
+   },
+   {
+    "bridge": "MeridianNet",
+    "methods": 3,
+    "called": 3,
+    "from": "shared/java/port/com/meridian/port/Net.java"
+   },
+   {
+    "bridge": "MeridianPhone",
+    "methods": 49,
+    "called": 33,
+    "from": "apps/parallel/android/smali/com/meridian/shell/MainActivity$Deck.smali"
+   },
+   {
+    "bridge": "MeridianUpdate",
+    "methods": 5,
+    "called": 0,
+    "from": "shared/java/port/com/meridian/port/Update.java"
+   },
+   {
+    "bridge": "MeridianWeb",
+    "methods": 2,
+    "called": 2,
+    "from": "shared/java/port/com/meridian/port/Web.java"
+   },
+   {
+    "bridge": "MeridianWork",
+    "methods": 5,
+    "called": 4,
+    "from": "shared/java/port/com/meridian/port/Work.java"
+   }
+  ],
+  "nullcloud": [
+   {
+    "bridge": "MeridianCloud",
+    "methods": 5,
+    "called": 0,
+    "from": "shared/java/port/com/meridian/port/Cloud.java"
+   },
+   {
+    "bridge": "MeridianCoreLink",
+    "methods": 3,
+    "called": 3,
+    "from": "apps/nullcloud/android/smali/com/meridian/nullcloud/b.smali"
+   },
+   {
+    "bridge": "MeridianData",
+    "methods": 23,
+    "called": 11,
+    "from": "shared/java/port/com/meridian/port/Data.java"
+   },
+   {
+    "bridge": "MeridianFamily",
+    "methods": 2,
+    "called": 2,
+    "from": "apps/nullcloud/android/smali/com/meridian/nullcloud/FamilyPrefs$Link.smali"
+   },
+   {
+    "bridge": "MeridianImport",
+    "methods": 1,
+    "called": 1,
+    "from": "shared/java/port/com/meridian/port/Port.java"
+   },
+   {
+    "bridge": "MeridianNet",
+    "methods": 3,
+    "called": 3,
+    "from": "shared/java/port/com/meridian/port/Net.java"
+   },
+   {
+    "bridge": "MeridianPhone",
+    "methods": 19,
+    "called": 11,
+    "from": "apps/nullcloud/android/smali/com/meridian/nullcloud/MainActivity$Bridge.smali"
+   },
+   {
+    "bridge": "MeridianStudio",
+    "methods": 8,
+    "called": 8,
+    "from": "apps/nullcloud/build-java/com/meridian/nullcloud/NcStudio.java"
+   },
+   {
+    "bridge": "MeridianUpdate",
+    "methods": 5,
+    "called": 0,
+    "from": "shared/java/port/com/meridian/port/Update.java"
+   },
+   {
+    "bridge": "MeridianWeb",
+    "methods": 2,
+    "called": 2,
+    "from": "shared/java/port/com/meridian/port/Web.java"
+   },
+   {
+    "bridge": "MeridianWork",
+    "methods": 5,
+    "called": 3,
+    "from": "shared/java/port/com/meridian/port/Work.java"
+   },
+   {
+    "bridge": "NC",
+    "methods": 19,
+    "called": 17,
+    "from": "apps/nullcloud/android/smali_classes2/com/meridian/nullcloud/NcBridge.smali"
+   }
+  ]
+ },
+ "features": {
+  "core": {
+   "do-not-disturb": [
+    "apps/core/android/core/src/main/java/com/meridian/core/work/GamePosture.java",
+    "apps/core/android/core/src/main/java/com/meridian/core/work/WorkService.java"
+   ],
+   "heat and thermal": [
+    "apps/core/android/core/src/main/java/com/meridian/core/mind/Caretaker.java",
+    "apps/core/android/core/src/main/java/com/meridian/core/mind/Kernel.java",
+    "apps/core/android/core/src/main/java/com/meridian/core/mind/Mind.java",
+    "apps/core/android/core/src/main/java/com/meridian/core/mind/Organism.java",
+    "apps/core/android/core/src/main/java/com/meridian/core/mind/Suite.java",
+    "apps/core/android/core/src/main/java/com/meridian/core/work/GamePosture.java",
+    "\u2026 2 more"
+   ],
+   "cluster and peers": [
+    "apps/core/android/core/src/main/java/app/meridian/core/bridge/CoreRuntime.kt",
+    "apps/core/android/core/src/main/java/app/meridian/core/ui/screens/SettingsScreen.kt",
+    "apps/core/android/core/src/main/java/com/meridian/core/peer/PeerMesh.java",
+    "apps/core/android/core/src/main/java/com/meridian/core/peer/PeerMeshProtocol.java",
+    "apps/core/android/core/src/main/java/com/meridian/core/peer/PeerModelTaskPolicy.java",
+    "apps/core/android/core/src/main/java/com/meridian/core/peer/PeerModelTasks.java",
+    "\u2026 10 more"
+   ],
+   "FPS and game boost": [
+    "apps/core/android/core/src/main/java/app/meridian/core/bridge/CoreRuntime.kt",
+    "apps/core/android/core/src/main/java/com/meridian/core/auralis/AuralisText.kt",
+    "apps/core/android/core/src/main/java/com/meridian/core/data/LearnDups.java",
+    "apps/core/android/core/src/main/java/com/meridian/core/work/GamePosture.java",
+    "apps/core/android/core/src/main/java/com/meridian/core/work/WorkService.java",
+    "apps/core/android/elevation/src/main/java/com/meridian/core/elevation/Elevation.java",
+    "\u2026 6 more"
+   ],
+   "CPU and GPU clocks": [
+    "apps/core/android/core/src/main/java/com/meridian/core/bridge/CoreApp.java",
+    "apps/core/android/core/src/main/java/com/meridian/core/mem/MemRules.kt",
+    "apps/core/android/core/src/main/java/com/meridian/core/mem/MemoryGovernor.kt",
+    "apps/core/android/core/src/main/java/com/meridian/core/work/Elev.java",
+    "apps/core/android/core/src/main/java/com/meridian/core/work/GamePosture.java",
+    "apps/core/android/core/src/main/java/com/meridian/hub/HubActivity.java",
+    "\u2026 2 more"
+   ],
+   "battery and power": [
+    "apps/core/android/core/src/main/java/com/meridian/core/data/Ports.java",
+    "apps/core/android/core/src/main/java/com/meridian/core/mind/Caretaker.java",
+    "apps/core/android/core/src/main/java/com/meridian/core/mind/Kernel.java",
+    "apps/core/android/core/src/main/java/com/meridian/core/mind/Suite.java",
+    "apps/core/android/core/src/main/java/com/meridian/core/work/GamePosture.java",
+    "apps/core/android/core/src/main/java/com/meridian/core/work/PhoneTlm.java",
+    "\u2026 4 more"
+   ],
+   "notifications": [
+    "apps/core/android/core/src/main/java/com/meridian/core/auralis/AuralisKeep.kt",
+    "apps/core/android/core/src/main/java/com/meridian/core/auralis/AuralisService.kt",
+    "apps/core/android/core/src/main/java/com/meridian/core/auralis/AuralisWake.kt",
+    "apps/core/android/core/src/main/java/com/meridian/core/auralis/EarsKeep.java",
+    "apps/core/android/core/src/main/java/com/meridian/core/mind/Caretaker.java",
+    "apps/core/android/core/src/main/java/com/meridian/core/mind/LearnExport.java",
+    "\u2026 9 more"
+   ],
+   "ADB and elevation": [
+    "apps/core/android/core/src/main/java/app/meridian/core/MainActivity.kt",
+    "apps/core/android/core/src/main/java/app/meridian/core/bridge/CoreRuntime.kt",
+    "apps/core/android/core/src/main/java/app/meridian/core/state/CoreState.kt",
+    "apps/core/android/core/src/main/java/app/meridian/core/state/LinkMachine.java",
+    "apps/core/android/core/src/main/java/app/meridian/core/ui/screens/HomeScreen.kt",
+    "apps/core/android/core/src/main/java/app/meridian/core/ui/screens/LogScreen.kt",
+    "\u2026 53 more"
+   ],
+   "Termux jobs": [
+    "apps/core/android/core/src/main/java/com/meridian/core/auralis/AuralisMatch.kt",
+    "apps/core/android/core/src/main/java/com/meridian/core/auralis/AuralisModels.kt",
+    "apps/core/android/core/src/main/java/com/meridian/core/auralis/AuralisVoice.kt",
+    "apps/core/android/core/src/main/java/com/meridian/core/lang/LangText.java",
+    "apps/core/android/core/src/main/java/com/meridian/core/mind/Caretaker.java",
+    "apps/core/android/core/src/main/java/com/meridian/core/mind/Episodes.java",
+    "\u2026 18 more"
+   ],
+   "local models": [
+    "apps/core/android/core/src/main/java/com/meridian/core/auralis/AuralisText.kt",
+    "apps/core/android/core/src/main/java/com/meridian/core/lang/LangText.java",
+    "apps/core/android/core/src/main/java/com/meridian/core/mem/MemoryGovernor.kt",
+    "apps/core/android/core/src/main/java/com/meridian/core/mind/MaintRules.java",
+    "apps/core/android/core/src/main/java/com/meridian/core/mind/Maintenance.java",
+    "apps/core/android/core/src/main/java/com/meridian/core/mind/Organism.java",
+    "\u2026 7 more"
+   ]
+  },
+  "chat": {
+   "heat and thermal": [
+    "apps/chat/android/smali/a/i.smali",
+    "apps/chat/android/smali/a/m.smali",
+    "apps/chat/android/smali/a/n.smali",
+    "apps/chat/android/smali/com/meridian/shell/ChatClient.smali",
+    "apps/chat/android/smali/com/meridian/shell/MainActivity$Deck.smali",
+    "apps/chat/android/smali/com/meridian/shell/MainActivity.smali",
+    "\u2026 11 more"
+   ],
+   "cluster and peers": [
+    "apps/chat/web/autotune.js",
+    "apps/chat/web/chat.js",
+    "apps/chat/web/cluster-switch.js",
+    "apps/chat/web/index.html",
+    "apps/chat/web/live-gadget.js",
+    "apps/chat/web/meridian-family.js",
+    "\u2026 2 more"
+   ],
+   "CPU and GPU clocks": [
+    "apps/chat/android/smali/a/b.smali",
+    "apps/chat/web/autotune.js",
+    "apps/chat/web/chat.js",
+    "apps/chat/web/live-gadget.js",
+    "apps/chat/web/phone-page.js"
+   ],
+   "battery and power": [
+    "apps/chat/android/smali/a/i.smali",
+    "apps/chat/android/smali/a/n.smali",
+    "apps/chat/android/smali/com/meridian/shell/MainActivity$Deck.smali",
+    "apps/chat/android/smali/com/meridian/shell/SysRead.smali",
+    "apps/chat/web/chat.js",
+    "apps/chat/web/cognitive.js",
+    "\u2026 2 more"
+   ],
+   "notifications": [
+    "apps/chat/web/model-lab.js"
+   ],
+   "ADB and elevation": [
+    "apps/chat/added-java/CoreElevate.java",
+    "apps/chat/android/smali/com/meridian/shell/MainActivity.smali",
+    "apps/chat/android/smali_classes2/com/meridian/shell/CoreElevate$1.smali",
+    "apps/chat/android/smali_classes2/com/meridian/shell/CoreElevate.smali",
+    "apps/chat/web/chat.js",
+    "apps/chat/web/meridian-family.js",
+    "\u2026 1 more"
+   ],
+   "Termux jobs": [
+    "apps/chat/android/smali/com/meridian/shell/L.smali",
+    "apps/chat/android/smali/com/meridian/shell/MainActivity$Deck.smali",
+    "apps/chat/android/smali/com/meridian/shell/MainActivity.smali",
+    "apps/chat/android/smali/com/meridian/shell/TermuxResult.smali",
+    "apps/chat/android/smali/com/meridian/shell/agent/AgentTools.smali",
+    "apps/chat/android/smali/com/meridian/shell/r.smali",
+    "\u2026 16 more"
+   ],
+   "local models": [
+    "apps/chat/android/smali/a/g.smali",
+    "apps/chat/android/smali/a/h.smali",
+    "apps/chat/android/smali/a/k.smali",
+    "apps/chat/android/smali/a/l.smali",
+    "apps/chat/android/smali/com/meridian/shell/MainActivity$Deck.smali",
+    "apps/chat/android/smali/com/meridian/shell/MainActivity.smali",
+    "\u2026 19 more"
+   ]
+  },
+  "parallel": {
+   "heat and thermal": [
+    "apps/parallel/android/smali/com/meridian/shell/MainActivity$Deck.smali",
+    "apps/parallel/android/smali/com/meridian/shell/MainActivity.smali",
+    "apps/parallel/web/index.html",
+    "apps/parallel/web/meridian-android-gen.js",
+    "apps/parallel/web/meridian-android-map.js",
+    "apps/parallel/web/meridian-autofeed.js",
+    "\u2026 10 more"
+   ],
+   "cluster and peers": [
+    "apps/parallel/web/cluster-switch.js",
+    "apps/parallel/web/index.html",
+    "apps/parallel/web/meridian-diag-methods.js",
+    "apps/parallel/web/meridian-repro.js"
+   ],
+   "FPS and game boost": [
+    "apps/parallel/web/index.html",
+    "apps/parallel/web/meridian-labs-knowledge.js"
+   ],
+   "CPU and GPU clocks": [
+    "apps/parallel/web/index.html"
+   ],
+   "battery and power": [
+    "apps/parallel/android/smali/com/meridian/shell/MainActivity$Deck.smali",
+    "apps/parallel/web/index.html",
+    "apps/parallel/web/meridian-android-map.js",
+    "apps/parallel/web/meridian-diag-bridge.js",
+    "apps/parallel/web/meridian-diag-methods.js",
+    "apps/parallel/web/meridian-labs-engine.js",
+    "\u2026 2 more"
+   ],
+   "notifications": [
+    "apps/parallel/web/index.html",
+    "apps/parallel/web/meridian-android-gen.js",
+    "apps/parallel/web/meridian-android-map.js"
+   ],
+   "ADB and elevation": [
+    "apps/parallel/android/smali/com/meridian/shell/CoreBridge.smali",
+    "apps/parallel/web/index.html",
+    "apps/parallel/web/meridian-android-map.js",
+    "apps/parallel/web/meridian-diag-methods.js",
+    "apps/parallel/web/meridian-diag.js",
+    "apps/parallel/web/meridian-labs-engine.js",
+    "\u2026 2 more"
+   ],
+   "Termux jobs": [
+    "apps/parallel/android/smali/com/meridian/shell/FamilyRun.smali",
+    "apps/parallel/android/smali/com/meridian/shell/I.smali",
+    "apps/parallel/android/smali/com/meridian/shell/MainActivity$Deck.smali",
+    "apps/parallel/android/smali/com/meridian/shell/MainActivity.smali",
+    "apps/parallel/android/smali/com/meridian/shell/TermuxResult.smali",
+    "apps/parallel/android/smali/com/meridian/shell/r.smali",
+    "\u2026 33 more"
+   ],
+   "local models": [
+    "apps/parallel/android/smali/com/meridian/shell/MainActivity$Deck.smali",
+    "apps/parallel/android/smali/com/meridian/shell/MainActivity.smali",
+    "apps/parallel/web/index.html",
+    "apps/parallel/web/meridian-autofeed.js",
+    "apps/parallel/web/meridian-cloud.js",
+    "apps/parallel/web/meridian-codegen.js",
+    "\u2026 8 more"
+   ]
+  },
+  "gaming": {
+   "do-not-disturb": [
+    "apps/gaming/android/smali/com/meridian/shell/GameBubbleService.smali",
+    "apps/gaming/android/smali/com/meridian/shell/MainActivity$Deck.smali",
+    "apps/gaming/android/smali/com/meridian/shell/ProfileWatchService.smali",
+    "apps/gaming/android/smali/com/meridian/shell/W.smali",
+    "apps/gaming/android/smali/com/meridian/shell/n.smali",
+    "apps/gaming/android/smali/com/meridian/shell/o.smali",
+    "\u2026 3 more"
+   ],
+   "heat and thermal": [
+    "apps/gaming/android/smali/com/meridian/shell/MainActivity$Deck.smali",
+    "apps/gaming/android/smali/com/meridian/shell/MainActivity.smali",
+    "apps/gaming/android/smali/com/meridian/shell/q.smali",
+    "apps/gaming/android/smali/com/meridian/shell/r.smali",
+    "apps/gaming/web/gaming-helper.js",
+    "apps/gaming/web/index.html"
+   ],
+   "cluster and peers": [
+    "apps/gaming/web/index.html"
+   ],
+   "FPS and game boost": [
+    "apps/gaming/android/smali/com/meridian/shell/GameBubbleService.smali",
+    "apps/gaming/android/smali/com/meridian/shell/MainActivity$Deck.smali",
+    "apps/gaming/android/smali/com/meridian/shell/ProfileWatchService.smali",
+    "apps/gaming/android/smali/com/meridian/shell/l.smali",
+    "apps/gaming/android/smali/com/meridian/shell/m.smali",
+    "apps/gaming/android/smali/com/meridian/shell/n.smali",
+    "\u2026 3 more"
+   ],
+   "CPU and GPU clocks": [
+    "apps/gaming/android/smali/com/meridian/shell/MainActivity$Deck.smali",
+    "apps/gaming/android/smali/com/meridian/shell/MainActivity.smali",
+    "apps/gaming/web/gaming-helper.js",
+    "apps/gaming/web/index.html"
+   ],
+   "battery and power": [
+    "apps/gaming/android/smali/com/meridian/shell/MainActivity$Deck.smali",
+    "apps/gaming/web/gaming-helper.js",
+    "apps/gaming/web/index.html"
+   ],
+   "notifications": [
+    "apps/gaming/android/smali/com/meridian/shell/MainActivity$Deck.smali",
+    "apps/gaming/android/smali/com/meridian/shell/ProfileWatchService.smali",
+    "apps/gaming/android/smali/com/meridian/shell/W.smali",
+    "apps/gaming/android/smali/com/meridian/shell/o.smali",
+    "apps/gaming/android/smali/com/meridian/shell/p.smali",
+    "apps/gaming/web/gaming-helper.js"
+   ],
+   "ADB and elevation": [
+    "apps/gaming/android/smali/com/meridian/shell/MainActivity$Deck.smali",
+    "apps/gaming/android/smali/com/meridian/shell/g.smali",
+    "apps/gaming/web/index.html"
+   ],
+   "Termux jobs": [
+    "apps/gaming/android/smali/com/meridian/shell/A.smali",
+    "apps/gaming/android/smali/com/meridian/shell/MainActivity$Deck.smali",
+    "apps/gaming/android/smali/com/meridian/shell/MainActivity.smali",
+    "apps/gaming/android/smali/com/meridian/shell/TermuxResult.smali",
+    "apps/gaming/android/smali/com/meridian/shell/Y.smali",
+    "apps/gaming/android/smali/com/meridian/shell/b.smali",
+    "\u2026 2 more"
+   ],
+   "local models": [
+    "apps/gaming/web/index.html"
+   ]
+  },
+  "nullcloud": {
+   "heat and thermal": [
+    "apps/nullcloud/added-java/FamilyAsk.java",
+    "apps/nullcloud/android/smali/com/meridian/nullcloud/MainActivity$Bridge.smali",
+    "apps/nullcloud/android/smali_classes2/com/meridian/nullcloud/FamilyAsk.smali",
+    "apps/nullcloud/web/index.html"
+   ],
+   "battery and power": [
+    "apps/nullcloud/android/smali/com/meridian/nullcloud/MainActivity$Bridge.smali"
+   ],
+   "notifications": [
+    "apps/nullcloud/added-java/NcBridge.java",
+    "apps/nullcloud/android/smali_classes2/com/meridian/nullcloud/NcBridge.smali"
+   ],
+   "ADB and elevation": [
+    "apps/nullcloud/web/index.html"
+   ],
+   "Termux jobs": [
+    "apps/nullcloud/added-java/NcBridge.java",
+    "apps/nullcloud/added-java/NcFamily.java",
+    "apps/nullcloud/android/smali/com/meridian/nullcloud/MainActivity$Bridge.smali",
+    "apps/nullcloud/android/smali/com/meridian/nullcloud/MainActivity.smali",
+    "apps/nullcloud/android/smali/com/meridian/nullcloud/l.smali",
+    "apps/nullcloud/android/smali_classes2/com/meridian/nullcloud/NcBridge.smali",
+    "\u2026 3 more"
+   ],
+   "local models": [
+    "apps/nullcloud/added-java/NcBridge.java",
+    "apps/nullcloud/android/smali/com/meridian/nullcloud/MainActivity$Bridge.smali",
+    "apps/nullcloud/android/smali/com/meridian/nullcloud/p.smali",
+    "apps/nullcloud/build-java/com/meridian/nullcloud/NcRadar.java",
+    "apps/nullcloud/web/index.html"
+   ]
+  }
+ },
+ "endpoints": {
+  "8080": {
+   "owner": "chat",
+   "name": "main",
+   "what": "Seat 1, the Master: the MoE or any model, in real RAM; Chat's answers first"
+  },
+  "8081": {
+   "owner": "chat",
+   "name": "helper",
+   "what": "Seat 2, the worker and backup (any model, with its adapters): the Fixer, code, Doctor and Labs; answers Chat when Seat 1 is down or busy"
+  },
+  "8082": {
+   "owner": "chat",
+   "name": "judge",
+   "what": "Chat's third server: format and judge; any size"
+  },
+  "8083": {
+   "owner": "nullcloud",
+   "name": "nullcloud",
+   "what": "NullCloud's own model, last in NullCloud's order; normally empty"
+  }
+ }
+}

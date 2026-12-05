@@ -4,7 +4,7 @@ and the checker catches what it is there for (closed lists, paths outside a repo
 relationships to nothing, VERIFIED from a search, id not its folder, missing CONTEXT.md, duplicate ids, stale map);
 the POST, the pool keeper and the agent skeleton run.
     python3 tests/systemtest.py"""
-import glob, json, os, shutil, subprocess, sys, tempfile
+import glob, json, os, shutil, subprocess, sys, tempfile, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 fails = 0
@@ -157,6 +157,33 @@ try:
        "the scan: boot scripts, references and models found, other repositories skipped, secrets never opened, Gaming's DND found", (r.stdout + r.stderr)[-400:])
 finally:
     shutil.rmtree(PH, ignore_errors=True)
+
+# the trace: from a running script and a boot file it follows calls (also after cd) and home paths, says which folders
+# nothing reaches, names a broken chain, and --copy copies reached scripts but never a secret
+TR = tempfile.mkdtemp(prefix="tracetest-")
+sl = None
+try:
+    for d in ("svc", "junk", ".termux/boot", "tools"):
+        os.makedirs(os.path.join(TR, d))
+    open(os.path.join(TR, ".termux/boot/go.sh"), "w").write("cd ~/tools\nsh helper.sh\npython3 ~/svc/lib.py\n")
+    open(os.path.join(TR, "tools/helper.sh"), "w").write("echo hi\n")
+    open(os.path.join(TR, "svc/serve.sh"), "w").write("sleep 30\n# ~/svc/gone.py\n")
+    open(os.path.join(TR, "svc/lib.py"), "w").write("x = 1\n")
+    open(os.path.join(TR, "svc/.api_key"), "w").write("do-not-copy\n")
+    open(os.path.join(TR, "junk/a.txt"), "w").write("a\n")
+    sl = subprocess.Popen(["sh", os.path.join(TR, "svc/serve.sh")])
+    time.sleep(0.3)
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "system/os/inventory-to-manifests/src/scan.py"), "--copy"], capture_output=True, text=True, timeout=300,
+                       env=dict(os.environ, HOME=TR))
+    rep = glob.glob(os.path.join(TR, ".meridian", "scan", "scan-*.txt")); t = open(rep[0]).read() if rep else ""
+    cp = [os.path.relpath(f, TR) for f in glob.glob(os.path.join(TR, ".meridian", "salvage", "*", "**", "*"), recursive=True) if os.path.isfile(f)]
+    ok(r.returncode == 0 and "~/svc: RUNS NOW" in t and "~/tools: STARTS BY ITSELF" in t and "~/junk: NOT REACHED" in t and "~/svc/gone.py" in t
+       and any(c.endswith("tools/helper.sh") for c in cp) and any(c.endswith("WHY.txt") for c in cp) and not any("api_key" in c for c in cp) and "Repository" not in t,
+       "the trace: chains from a process and a boot file, folders nothing reaches, a broken chain, a copy without secrets", (r.stdout + r.stderr)[-400:] + t[-600:])
+finally:
+    if sl:
+        sl.kill()
+    shutil.rmtree(TR, ignore_errors=True)
 
 r = subprocess.run([sys.executable, os.path.join(ROOT, "system/core/knowledge-store/src/knowledge_inventory.py")], capture_output=True, text=True, timeout=120)
 ok(r.returncode == 0 and all(("%d. " % i) in r.stdout for i in range(1, 7)), "the knowledge inventory reads the pack and prints its 6 sections", (r.stdout + r.stderr)[-300:])

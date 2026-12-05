@@ -35,6 +35,11 @@ structure to be agreed. Grouped by area of the skeleton.
 - MoE: preflight from GGUF metadata (dense size, KV, free RAM) and remember the --n-cpu-moe value that worked last.
 - Own C++ engine on llama.cpp's library API for scheduling, MoE control and measurements; a llama.cpp fork only for patches.
 - Auto-builds, core presets and the MoE cache need a visible Auto switch per world, or go back to manual.
+- Seat 1 as one system: the MoE model, the embedding model and the Qwen3 reranker together; seat 2 most likely its own.
+- Split the MoE over two phones: the Honor 70 runs llama.cpp's rpc-server and holds about 2 GB of the model (it has
+  about 6 GB free); the S26 keeps the rest. Measure the network cost per token before choosing which layers go there.
+- Before the old system is deleted: run the trace (scan.py --copy), keep what the chains reach, and turn the kept
+  scripts into one larger script or a separate system part.
 
 ## Phone
 
