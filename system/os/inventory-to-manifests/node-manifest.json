@@ -8,7 +8,7 @@
  "isolation": "guarded",
  "status": "partly",
  "today": [
-  "system/bios inventory (meridian_inventory_v1.py)"
+  "system/os/inventory-to-manifests/src/inventory.py"
  ],
  "depends_on": []
 }

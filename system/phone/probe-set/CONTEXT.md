@@ -6,7 +6,7 @@ The POST checks: meminfo, ports, builds, models, GPU, processes.
 
 ## Where it is today
 
-- system/bios POST runner
+- system/bios/post-runner/src/post.sh
 
 ## Inputs
 

@@ -8,7 +8,7 @@
  "isolation": "guarded",
  "status": "partly",
  "today": [
-  "system/bios POST runner"
+  "system/bios/post-runner/src/post.sh"
  ],
  "depends_on": []
 }

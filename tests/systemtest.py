@@ -68,5 +68,17 @@ try:
 finally:
     shutil.rmtree(T, ignore_errors=True)
 
+# the BIOS POST runs in a bare HOME without failing and writes a valid JSON record
+H = tempfile.mkdtemp(prefix="posttest-")
+try:
+    env = dict(os.environ, HOME=H, PREFIX=os.environ.get("PREFIX", "/usr"))
+    r = subprocess.run(["bash", os.path.join(ROOT, "system/bios/post-runner/src/post.sh"), "--json"], env=env, capture_output=True, text=True, timeout=120)
+    js = [os.path.join(H, ".meridian/post", f) for f in os.listdir(os.path.join(H, ".meridian/post"))] if os.path.isdir(os.path.join(H, ".meridian/post")) else []
+    j = json.load(open(js[0])) if js else {}
+    ok(r.returncode == 0 and j.get("version") == 1 and len(j.get("checks", [])) >= 10 and all(c["level"] in ("OK", "WARN", "FAIL", "INFO") for c in j["checks"]),
+       "the POST runs in an empty HOME and writes its JSON record", r.stdout[-300:] + r.stderr[-300:])
+finally:
+    shutil.rmtree(H, ignore_errors=True)
+
 print("all ok" if not fails else "%d FAILED" % fails)
 sys.exit(1 if fails else 0)

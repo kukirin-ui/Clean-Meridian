@@ -6,7 +6,7 @@ Runs the self-tests and writes one result record: OK, WARN, FAIL or INFO with a 
 
 ## Where it is today
 
-- system/bios/post-runner (meridian_post_v1.sh)
+- system/bios/post-runner/src/post.sh
 - Maintenance.java health
 
 ## Inputs

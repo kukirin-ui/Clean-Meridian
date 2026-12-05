@@ -8,7 +8,7 @@
  "isolation": "guarded",
  "status": "partly",
  "today": [
-  "system/bios/post-runner (meridian_post_v1.sh)",
+  "system/bios/post-runner/src/post.sh",
   "Maintenance.java health"
  ],
  "depends_on": []

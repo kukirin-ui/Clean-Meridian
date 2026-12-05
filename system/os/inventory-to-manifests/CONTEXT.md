@@ -6,7 +6,7 @@ The Phase 0 inventory to node manifests for the Registry.
 
 ## Where it is today
 
-- system/bios inventory (meridian_inventory_v1.py)
+- system/os/inventory-to-manifests/src/inventory.py
 
 ## Inputs
 
