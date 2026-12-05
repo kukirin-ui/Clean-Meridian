@@ -1,0 +1,31 @@
+{
+ "schema": 2,
+ "id": "legacy-ssh-services",
+ "name": "SSH services (termux-services)",
+ "area": "legacy",
+ "owner": "unknown",
+ "product_app": null,
+ "kind": "service",
+ "technology": [
+  "Termux"
+ ],
+ "status": "unknown",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "termux-services lists ssh-agent and sshd in the owner's phone scan meridian-scan-20261205-170517 (system/os/inventory-to-manifests/src/scan.py); whether sshd is enabled and listening is not shown (Android hides listening sockets from ss).",
+  "method": "device-test",
+  "checked_at": "2026-12-05",
+  "test_ref": "system/os/inventory-to-manifests/src/scan.py"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "phone-home",
+   "path": ".ssh"
+  }
+ ],
+ "relationships": {},
+ "summary": "Remote shell access into Termux.",
+ "notes": "Who uses it, and whether it should stay on, is the owner's call."
+}

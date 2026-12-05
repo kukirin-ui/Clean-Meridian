@@ -1,0 +1,64 @@
+{
+ "schema": 2,
+ "id": "legacy-search-stack",
+ "name": "Installed search stack (~/.meridian search-up.sh and bin)",
+ "area": "legacy",
+ "owner": "engine",
+ "product_app": null,
+ "kind": "service",
+ "technology": [
+  "Bash",
+  "Python",
+  "llama.cpp"
+ ],
+ "status": "present",
+ "evidence": {
+  "level": "VERIFIED",
+  "basis": "Running in the owner's phone scan meridian-scan-20261205-170517 (system/os/inventory-to-manifests/src/scan.py): search-up.sh (6 h), llama-server with Qwen3-Embedding-0.6B-Q8_0 on 8085 (--embedding --pooling last, 2 threads, CPU) answering ok, and vector-search-server.py on 8086 answering with an empty index.",
+  "method": "device-test",
+  "checked_at": "2026-12-05",
+  "test_ref": "system/os/inventory-to-manifests/src/scan.py"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "phone-home",
+   "path": ".meridian/search-up.sh"
+  },
+  {
+   "repo": "phone-home",
+   "path": ".meridian/search.conf"
+  },
+  {
+   "repo": "phone-home",
+   "path": ".meridian/bin/vector-search-server.py"
+  },
+  {
+   "repo": "phone-home",
+   "path": ".meridian/bin/build_vectors.py"
+  },
+  {
+   "repo": "phone-home",
+   "path": ".meridian/bin/embedding-server.sh"
+  },
+  {
+   "repo": "phone-home",
+   "path": ".meridian/bin/start-vector-search-server.sh"
+  },
+  {
+   "repo": "phone-home",
+   "path": ".meridian/bin/stop-vector-search-server.sh"
+  }
+ ],
+ "relationships": {
+  "generated_from": [
+   "search-world-8085"
+  ],
+  "implements": [
+   "search-index-endpoint-8086"
+  ]
+ },
+ "summary": "The installed copies of the repository's search scripts that run 8085 and 8086 today.",
+ "notes": "Installed from knowledge/pack (install-embedding-search.sh, search-up.sh); the installed copies may be older than the repository's."
+}

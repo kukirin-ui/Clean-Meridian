@@ -1,0 +1,50 @@
+{
+ "schema": 2,
+ "id": "legacy-llama-builds",
+ "name": "llama.cpp sources and builds",
+ "area": "legacy",
+ "owner": "unknown",
+ "product_app": null,
+ "kind": "resource",
+ "technology": [
+  "C++",
+  "CMake",
+  "llama.cpp",
+  "Vulkan"
+ ],
+ "status": "present",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "~/llama.cpp (1.1 GB, git), ~/llama.cpp-src (1.9 GB, git, build-cpu used by bench20_v2.sh), ~/llb/gpu-src (git) and ~/.meridian/bin/llama-server seen in the owner's phone scan meridian-scan-20261205-170517 (system/os/inventory-to-manifests/src/scan.py).",
+  "method": "device-test",
+  "checked_at": "2026-12-05",
+  "test_ref": "system/os/inventory-to-manifests/src/scan.py"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "phone-home",
+   "path": "llama.cpp"
+  },
+  {
+   "repo": "phone-home",
+   "path": "llama.cpp-src"
+  },
+  {
+   "repo": "phone-home",
+   "path": "llb"
+  },
+  {
+   "repo": "phone-home",
+   "path": ".meridian/bin"
+  }
+ ],
+ "relationships": {
+  "implements": [
+   "builder"
+  ]
+ },
+ "summary": "The llama.cpp checkouts and builds: the owner's CPU and GPU builds and the family build in ~/.meridian/bin.",
+ "notes": "Which build each endpoint runs is in its pod (~/.meridian/ports/<port>) once the pods are written."
+}

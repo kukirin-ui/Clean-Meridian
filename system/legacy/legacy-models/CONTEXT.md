@@ -1,0 +1,26 @@
+# Model library (~/models)
+
+Every model and LoRA adapter the system runs; the future models parcel.
+
+- Owner: unknown · product: none · kind: resource
+- Status: present · evidence: VERIFIED (device-test) · access: unknown · isolation: unknown
+- Evidence basis: 20 files, 17.9 GB, listed with sizes in the owner's phone scan meridian-scan-20261205-170517 (system/os/inventory-to-manifests/src/scan.py): Qwen3.5-4B Q4_K_M and Q8_0, 14 Qwen3.5-4B LoRA adapters (32 MB each), MiniCPM5-15B-A2.5B Q4_K_M (8.7 GB), LFM2.5-1.2B, Qwen3.5-0.8B, Qwen3-Embedding-0.6B Q8_0.
+- Technology: GGUF
+
+## Where it is today
+
+- phone-home: models
+
+Never delete; it moves into the pool's models parcel when the pool exists.
+
+## Inputs
+
+To be defined when the whole structure is agreed.
+
+## Process
+
+To be defined when the whole structure is agreed.
+
+## Outputs
+
+To be defined when the whole structure is agreed.

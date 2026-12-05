@@ -1,6 +1,20 @@
 {
  "_doc": "Repositories the inventory resolves source paths in. root is relative to this repository's root; never an absolute machine path.",
  "repositories": [
-  {"id": "clean-meridian", "root": ".", "remote": "https://github.com/kukirin-ui/Clean-Meridian", "branch": "300-foundation", "status": "available"}
+  {
+   "id": "clean-meridian",
+   "root": ".",
+   "remote": "https://github.com/kukirin-ui/Clean-Meridian",
+   "branch": "300-foundation",
+   "status": "available"
+  },
+  {
+   "id": "phone-home",
+   "root": "",
+   "remote": "",
+   "branch": "",
+   "status": "unavailable",
+   "note": "Termux's home folder on the owner's S26, outside every repository; seen through the phone scan, not readable from here"
+  }
  ]
 }

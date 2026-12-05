@@ -1,0 +1,34 @@
+{
+ "schema": 2,
+ "id": "legacy-radv-driver",
+ "name": "RADV driver files (~/radv)",
+ "area": "legacy",
+ "owner": "unknown",
+ "product_app": null,
+ "kind": "resource",
+ "technology": [
+  "Vulkan"
+ ],
+ "status": "present",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "radv_icd.json and meta.json (changed 2026-12-05) seen in the owner's phone scan meridian-scan-20261205-170517 (system/os/inventory-to-manifests/src/scan.py).",
+  "method": "device-test",
+  "checked_at": "2026-12-05",
+  "test_ref": "system/os/inventory-to-manifests/src/scan.py"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "phone-home",
+   "path": "radv"
+  }
+ ],
+ "relationships": {
+  "implements": [
+   "driver-manager"
+  ]
+ },
+ "summary": "The RADV Vulkan driver unpacked for the Xclipse GPU, kept outside the system loader."
+}

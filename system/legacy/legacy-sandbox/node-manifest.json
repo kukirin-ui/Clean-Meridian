@@ -1,0 +1,46 @@
+{
+ "schema": 2,
+ "id": "legacy-sandbox",
+ "name": "Sandbox runner and cases (~/meridian-sandbox, ~/.meridian/sandbox)",
+ "area": "legacy",
+ "owner": "unknown",
+ "product_app": null,
+ "kind": "store",
+ "technology": [
+  "Bash",
+  "Python",
+  "JavaScript",
+  "JSON"
+ ],
+ "status": "present",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "~/meridian-sandbox/gen/proven holds broken / fixed / clean cases with case.json (at least 123 listed, the list was capped), dbg holds debug runs; ~/.meridian/sandbox/run.sh refers to it; seen in the owner's phone scan meridian-scan-20261205-170517 (system/os/inventory-to-manifests/src/scan.py).",
+  "method": "device-test",
+  "checked_at": "2026-12-05",
+  "test_ref": "system/os/inventory-to-manifests/src/scan.py"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "phone-home",
+   "path": "meridian-sandbox/gen/proven"
+  },
+  {
+   "repo": "phone-home",
+   "path": "meridian-sandbox/dbg"
+  },
+  {
+   "repo": "phone-home",
+   "path": ".meridian/sandbox/run.sh"
+  }
+ ],
+ "relationships": {
+  "consumes": [
+   "knowledge-store"
+  ]
+ },
+ "summary": "Generated bug cases the fixer proved (broken, fixed, clean, case.json) in C, C++, Python and JavaScript, and debug runs.",
+ "notes": "The fixer's evidence; carry it into the knowledge store before anything is removed (ADR-0013)."
+}

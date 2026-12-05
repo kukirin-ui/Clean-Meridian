@@ -1,0 +1,36 @@
+{
+ "schema": 2,
+ "id": "legacy-adb-server",
+ "name": "ADB server in Termux",
+ "area": "legacy",
+ "owner": "unknown",
+ "product_app": null,
+ "kind": "service",
+ "technology": [
+  "ADB",
+  "Termux"
+ ],
+ "status": "present",
+ "evidence": {
+  "level": "VERIFIED",
+  "basis": "adb fork-server running for 8.5 h in the owner's phone scan meridian-scan-20261205-170517 (system/os/inventory-to-manifests/src/scan.py).",
+  "method": "device-test",
+  "checked_at": "2026-12-05",
+  "test_ref": "system/os/inventory-to-manifests/src/scan.py"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "phone-home",
+   "path": ".android"
+  }
+ ],
+ "relationships": {
+  "implements": [
+   "adb-link"
+  ]
+ },
+ "summary": "The ADB server Termux keeps for the wireless debugging link.",
+ "notes": "Its key files (~/.android/adbkey) are named, never read."
+}

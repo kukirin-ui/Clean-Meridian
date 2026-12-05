@@ -1,0 +1,40 @@
+{
+ "schema": 2,
+ "id": "legacy-model-server-8080",
+ "name": "Running model server 8080",
+ "area": "legacy",
+ "owner": "engine",
+ "product_app": null,
+ "kind": "endpoint",
+ "technology": [
+  "llama.cpp",
+  "GGUF"
+ ],
+ "status": "present",
+ "evidence": {
+  "level": "VERIFIED",
+  "basis": "Running for 6 h in the owner's phone scan meridian-scan-20261205-170517 (system/os/inventory-to-manifests/src/scan.py): llama-server with Qwen3.5-4B-Q4_K_M and its LoRA adapters (--lora-init-without-apply); /health answered ok.",
+  "method": "device-test",
+  "checked_at": "2026-12-05",
+  "test_ref": "system/os/inventory-to-manifests/src/scan.py"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "phone-home",
+   "path": "models/Qwen3.5-4B-Q4_K_M.gguf"
+  }
+ ],
+ "relationships": {
+  "depends_on": [
+   "legacy-model-start-8080",
+   "legacy-models"
+  ]
+ },
+ "summary": "Today's Seat 1: Qwen3.5-4B with the 14 LoRA adapters loaded and off until a request names one.",
+ "endpoint": {
+  "tcp_port": 8080,
+  "world": "seat-1"
+ }
+}

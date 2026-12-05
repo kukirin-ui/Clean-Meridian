@@ -1,0 +1,35 @@
+{
+ "schema": 2,
+ "id": "legacy-autofeed-copies",
+ "name": "Autofeed patch copies",
+ "area": "legacy",
+ "owner": "unknown",
+ "product_app": null,
+ "kind": "tool",
+ "technology": [
+  "JavaScript"
+ ],
+ "status": "unknown",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "~/meridian-autofeed-fix and ~/meridian-autofeed-backup each hold meridian-autofeed.js referring to ~/meridian-sandbox/dbg, seen in the owner's phone scan meridian-scan-20261205-170517 (system/os/inventory-to-manifests/src/scan.py).",
+  "method": "device-test",
+  "checked_at": "2026-12-05",
+  "test_ref": "system/os/inventory-to-manifests/src/scan.py"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "phone-home",
+   "path": "meridian-autofeed-fix"
+  },
+  {
+   "repo": "phone-home",
+   "path": "meridian-autofeed-backup"
+  }
+ ],
+ "relationships": {},
+ "summary": "Hand-patched and backup copies of Parallel's meridian-autofeed.js.",
+ "notes": "Whether the fix reached apps/parallel/web/meridian-autofeed.js is not checked."
+}

@@ -1,0 +1,44 @@
+{
+ "schema": 2,
+ "id": "legacy-live-loop",
+ "name": "Live sampling loop (~/.meridian/live)",
+ "area": "legacy",
+ "owner": "unknown",
+ "product_app": null,
+ "kind": "script",
+ "technology": [
+  "Bash",
+  "Termux"
+ ],
+ "status": "present",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "go.sh, run.sh and samp.sh changed today 10:35; run.sh refers to the engine, fixer.sh, llama-server and autotune.err in the owner's phone scan meridian-scan-20261205-170517 (system/os/inventory-to-manifests/src/scan.py).",
+  "method": "device-test",
+  "checked_at": "2026-12-05",
+  "test_ref": "system/os/inventory-to-manifests/src/scan.py"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "phone-home",
+   "path": ".meridian/live/go.sh"
+  },
+  {
+   "repo": "phone-home",
+   "path": ".meridian/live/run.sh"
+  },
+  {
+   "repo": "phone-home",
+   "path": ".meridian/live/samp.sh"
+  }
+ ],
+ "relationships": {
+  "depends_on": [
+   "legacy-model-start-8080"
+  ]
+ },
+ "summary": "A loop that samples the running engine (live readings, autotune) through the start script.",
+ "notes": "Purpose read from file names and references only."
+}

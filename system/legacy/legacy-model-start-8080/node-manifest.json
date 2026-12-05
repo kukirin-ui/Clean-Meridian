@@ -1,0 +1,53 @@
+{
+ "schema": 2,
+ "id": "legacy-model-start-8080",
+ "name": "Model start script for 8080 (~/.meridian/engine/fixer.sh)",
+ "area": "legacy",
+ "owner": "unknown",
+ "product_app": null,
+ "kind": "script",
+ "technology": [
+  "Bash",
+  "llama.cpp",
+  "Termux"
+ ],
+ "status": "present",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "fixer.sh refers to ~/.meridian/bin/llama-server, env, ports/8080, slots, use_build, vk_icd and --port 8080 in the owner's phone scan meridian-scan-20261205-170517 (system/os/inventory-to-manifests/src/scan.py).",
+  "method": "device-test",
+  "checked_at": "2026-12-05",
+  "test_ref": "system/os/inventory-to-manifests/src/scan.py"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "phone-home",
+   "path": ".meridian/engine/fixer.sh"
+  },
+  {
+   "repo": "phone-home",
+   "path": ".meridian/env"
+  },
+  {
+   "repo": "phone-home",
+   "path": ".meridian/slots"
+  },
+  {
+   "repo": "phone-home",
+   "path": ".meridian/use_build"
+  },
+  {
+   "repo": "phone-home",
+   "path": ".meridian/vk_icd"
+  }
+ ],
+ "relationships": {
+  "implements": [
+   "moe-world-8080"
+  ]
+ },
+ "summary": "The script that starts the model server on 8080 with its build, driver settings, slots and adapters.",
+ "notes": "Written by Chat's start script (meshScript); the name 'fixer' is the job it was last written for."
+}

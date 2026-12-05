@@ -1,0 +1,28 @@
+{
+ "schema": 2,
+ "id": "legacy-secrets",
+ "name": "Secret files on the phone (names only)",
+ "area": "legacy",
+ "owner": "unknown",
+ "product_app": null,
+ "kind": "store",
+ "technology": [],
+ "status": "present",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "Named, never opened, in the owner's phone scan meridian-scan-20261205-170517 (system/os/inventory-to-manifests/src/scan.py): ~/.nullcloud-token, ~/.minicpm_key, ~/.hf_token, ~/.meridian/keys.env, ~/meridian-keys, ~/.android/adbkey, ~/.ssh keys.",
+  "method": "device-test",
+  "checked_at": "2026-12-05",
+  "test_ref": "system/os/inventory-to-manifests/src/scan.py"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [],
+ "relationships": {
+  "depends_on": [
+   "identity-and-secrets-vault"
+  ]
+ },
+ "summary": "Tokens and keys the old system reads from files in the home folder.",
+ "notes": "Candidates for the sealed secure parcel and core.secure; never copied into the map."
+}

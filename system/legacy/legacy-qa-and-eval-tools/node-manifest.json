@@ -1,0 +1,51 @@
+{
+ "schema": 2,
+ "id": "legacy-qa-and-eval-tools",
+ "name": "QA kits and evaluation scripts",
+ "area": "legacy",
+ "owner": "unknown",
+ "product_app": null,
+ "kind": "tool",
+ "technology": [
+  "Bash",
+  "Python"
+ ],
+ "status": "present",
+ "evidence": {
+  "level": "INFERRED",
+  "basis": "qa_kit_v1-v3 (alias qa in ~/.bashrc runs qa_kit_v3/qa_kit.sh), duel20_v1.py (-> 127.0.0.1:8080 and knowledge/qa/train), bench20_v2.sh (-> llama.cpp-src build-cpu llama-bench), leak_check_v1/v2.py, core_diag_v1.sh, ~/minicpm-eval seen in the owner's phone scan meridian-scan-20261205-170517 (system/os/inventory-to-manifests/src/scan.py).",
+  "method": "device-test",
+  "checked_at": "2026-12-05",
+  "test_ref": "system/os/inventory-to-manifests/src/scan.py"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "phone-home",
+   "path": "qa_kit_v3"
+  },
+  {
+   "repo": "phone-home",
+   "path": "duel20_v1.py"
+  },
+  {
+   "repo": "phone-home",
+   "path": "bench20_v2.sh"
+  },
+  {
+   "repo": "phone-home",
+   "path": "leak_check_v2.py"
+  },
+  {
+   "repo": "phone-home",
+   "path": "core_diag_v1.sh"
+  },
+  {
+   "repo": "phone-home",
+   "path": "minicpm-eval"
+  }
+ ],
+ "relationships": {},
+ "summary": "The owner's test and evaluation scripts: QA kit, model duel, bench, leak check, Core diagnostics, MiniCPM evaluation."
+}

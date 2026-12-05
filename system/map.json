@@ -1,18 +1,18 @@
 {
  "schema": 2,
- "nodes": 137,
+ "nodes": 152,
  "by_status": {
   "partial": 39,
   "planned": 14,
-  "present": 83,
-  "unknown": 1
+  "present": 95,
+  "unknown": 4
  },
  "by_evidence": {
-  "INFERRED": 87,
+  "INFERRED": 97,
   "PROPOSED": 14,
   "REPORTED": 1,
-  "UNKNOWN": 1,
-  "VERIFIED": 34
+  "UNKNOWN": 2,
+  "VERIFIED": 38
  },
  "by_area": {
   "bios": 8,
@@ -21,6 +21,7 @@
   "core": 17,
   "crosscut": 9,
   "engine": 26,
+  "legacy": 15,
   "os": 15,
   "phone": 12,
   "pool": 2,
@@ -28,26 +29,28 @@
  },
  "by_owner": {
   "core": 25,
-  "engine": 28,
+  "engine": 30,
   "os": 25,
   "phone": 15,
   "shared": 21,
-  "unknown": 23
+  "unknown": 36
  },
  "by_kind": {
   "agent": 1,
   "bridge": 4,
   "contract": 11,
   "converter": 9,
-  "endpoint": 7,
+  "endpoint": 8,
   "module": 3,
+  "other": 1,
   "port": 23,
+  "resource": 3,
   "rule": 8,
-  "script": 11,
-  "service": 33,
+  "script": 14,
+  "service": 36,
   "shared-segment": 1,
-  "store": 15,
-  "tool": 2,
+  "store": 17,
+  "tool": 4,
   "ui": 9
  },
  "map": [
@@ -1060,6 +1063,156 @@
    "status": "present",
    "evidence": "INFERRED",
    "path": "system/engine/world-starter"
+  },
+  {
+   "id": "legacy-adb-server",
+   "name": "ADB server in Termux",
+   "area": "legacy",
+   "owner": "unknown",
+   "kind": "service",
+   "status": "present",
+   "evidence": "VERIFIED",
+   "path": "system/legacy/legacy-adb-server"
+  },
+  {
+   "id": "legacy-autofeed-copies",
+   "name": "Autofeed patch copies",
+   "area": "legacy",
+   "owner": "unknown",
+   "kind": "tool",
+   "status": "unknown",
+   "evidence": "INFERRED",
+   "path": "system/legacy/legacy-autofeed-copies"
+  },
+  {
+   "id": "legacy-job-runner",
+   "name": "Termux job runner (~/.meridian run.sh, cmd.sh, open.sh)",
+   "area": "legacy",
+   "owner": "unknown",
+   "kind": "script",
+   "status": "present",
+   "evidence": "INFERRED",
+   "path": "system/legacy/legacy-job-runner"
+  },
+  {
+   "id": "legacy-live-loop",
+   "name": "Live sampling loop (~/.meridian/live)",
+   "area": "legacy",
+   "owner": "unknown",
+   "kind": "script",
+   "status": "present",
+   "evidence": "INFERRED",
+   "path": "system/legacy/legacy-live-loop"
+  },
+  {
+   "id": "legacy-llama-builds",
+   "name": "llama.cpp sources and builds",
+   "area": "legacy",
+   "owner": "unknown",
+   "kind": "resource",
+   "status": "present",
+   "evidence": "INFERRED",
+   "path": "system/legacy/legacy-llama-builds"
+  },
+  {
+   "id": "legacy-model-server-8080",
+   "name": "Running model server 8080",
+   "area": "legacy",
+   "owner": "engine",
+   "kind": "endpoint",
+   "status": "present",
+   "evidence": "VERIFIED",
+   "path": "system/legacy/legacy-model-server-8080"
+  },
+  {
+   "id": "legacy-model-start-8080",
+   "name": "Model start script for 8080 (~/.meridian/engine/fixer.sh)",
+   "area": "legacy",
+   "owner": "unknown",
+   "kind": "script",
+   "status": "present",
+   "evidence": "INFERRED",
+   "path": "system/legacy/legacy-model-start-8080"
+  },
+  {
+   "id": "legacy-models",
+   "name": "Model library (~/models)",
+   "area": "legacy",
+   "owner": "unknown",
+   "kind": "resource",
+   "status": "present",
+   "evidence": "VERIFIED",
+   "path": "system/legacy/legacy-models"
+  },
+  {
+   "id": "legacy-other-folders",
+   "name": "Other folders in the home folder",
+   "area": "legacy",
+   "owner": "unknown",
+   "kind": "other",
+   "status": "unknown",
+   "evidence": "UNKNOWN",
+   "path": "system/legacy/legacy-other-folders"
+  },
+  {
+   "id": "legacy-qa-and-eval-tools",
+   "name": "QA kits and evaluation scripts",
+   "area": "legacy",
+   "owner": "unknown",
+   "kind": "tool",
+   "status": "present",
+   "evidence": "INFERRED",
+   "path": "system/legacy/legacy-qa-and-eval-tools"
+  },
+  {
+   "id": "legacy-radv-driver",
+   "name": "RADV driver files (~/radv)",
+   "area": "legacy",
+   "owner": "unknown",
+   "kind": "resource",
+   "status": "present",
+   "evidence": "INFERRED",
+   "path": "system/legacy/legacy-radv-driver"
+  },
+  {
+   "id": "legacy-sandbox",
+   "name": "Sandbox runner and cases (~/meridian-sandbox, ~/.meridian/sandbox)",
+   "area": "legacy",
+   "owner": "unknown",
+   "kind": "store",
+   "status": "present",
+   "evidence": "INFERRED",
+   "path": "system/legacy/legacy-sandbox"
+  },
+  {
+   "id": "legacy-search-stack",
+   "name": "Installed search stack (~/.meridian search-up.sh and bin)",
+   "area": "legacy",
+   "owner": "engine",
+   "kind": "service",
+   "status": "present",
+   "evidence": "VERIFIED",
+   "path": "system/legacy/legacy-search-stack"
+  },
+  {
+   "id": "legacy-secrets",
+   "name": "Secret files on the phone (names only)",
+   "area": "legacy",
+   "owner": "unknown",
+   "kind": "store",
+   "status": "present",
+   "evidence": "INFERRED",
+   "path": "system/legacy/legacy-secrets"
+  },
+  {
+   "id": "legacy-ssh-services",
+   "name": "SSH services (termux-services)",
+   "area": "legacy",
+   "owner": "unknown",
+   "kind": "service",
+   "status": "unknown",
+   "evidence": "INFERRED",
+   "path": "system/legacy/legacy-ssh-services"
   },
   {
    "id": "core-table-and-ram-budget",

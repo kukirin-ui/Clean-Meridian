@@ -26,7 +26,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "../../../.."))
 IN_REPO = os.path.isfile(os.path.join(REPO, "docs/ports.json"))
 APPS = ["core", "chat", "parallel", "gaming", "nullcloud"]
-SECRET = re.compile(r"key|token|secret|passw|\.ssh|\.gnupg|keystore|\.jks|credential", re.I)
+# a secret is a word of its own in the name (".hf_token", "keys.env", "adbkey", "~/meridian-keys"), not part of "keyboard"
+SECRET = re.compile(r"(?:^|[^a-z])(?:api[_-]?key|adbkey|keys?|tokens?|secrets?|passw\w*|credentials?)(?:[^a-z]|$)|\.ssh|\.gnupg|keystore|\.jks", re.I)
 KEYLIKE = re.compile(r"[A-Za-z0-9+/]{40,}={0,2}|[0-9a-fA-F]{48,}")
 FEATURES = {
     "do-not-disturb": r"\bdnd\b|do.not.disturb|interruption.?filter|zen.?mode",
@@ -41,7 +42,8 @@ FEATURES = {
     "local models": r"llama|\.gguf|\b808[0-6]\b",
 }
 SCRIPT_EXT = (".sh", ".py", ".js", ".json", ".conf", ".service", ".toml", ".yaml", ".yml")
-SKIP_DIRS = {".git", "node_modules", "__pycache__", ".cache", ".npm", ".gradle", ".cargo", ".rustup", "CMakeFiles", "site-packages", "dist-packages", ".local"}
+SKIP_DIRS = {".git", "node_modules", "__pycache__", ".cache", ".npm", ".gradle", ".cargo", ".rustup", "CMakeFiles", "site-packages", "dist-packages", ".local",
+             "build-tools", "platforms", "ndk", "android-sdk"}   # SDK trees: thousands of resources, nothing of Meridian
 MAX_FILE = 512 * 1024
 REFS = re.compile(r"(?:~|\$HOME|/data/data/com\.termux/files/home)/[A-Za-z0-9._/-]+|127\.0\.0\.1:\d{2,5}|localhost:\d{2,5}|--port[ =]\d{2,5}|[A-Za-z0-9._-]+\.gguf|[A-Za-z0-9_-]+\.(?:sh|py)\b")
 

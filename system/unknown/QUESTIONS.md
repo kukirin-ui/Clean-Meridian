@@ -29,6 +29,14 @@ evidence only by the rule of ADR-0004.
 - Rules for this phase: do not merge; Gaming stays (ADR-0012); do not touch the apps; a keyword scan is never proof that
   something works.
 
+## Open: the old system (system/legacy)
+
+- What writes ~/.meridian/cmd.sh and run.sh: Chat's job bridge, or something else?
+- Are the installed search scripts in ~/.meridian/bin the same as knowledge/pack's, or older?
+- ~/pack (2.6 GB), ~/hyperframes, ~/meridian-site, ~/cm, ~/go, ~/rel, ~/Meridian-2.6.55-beta: Meridian or not?
+- Did the autofeed fix in ~/meridian-autofeed-fix reach Parallel's meridian-autofeed.js?
+- Should sshd stay on?
+
 ## Open: need the owner
 
 - Which parts are known to be dead?
