@@ -76,6 +76,8 @@ jobs:
           for i in 1 2 3; do ( yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-35" "build-tools;$BUILD_TOOLS" "ndk;$NDK" > /dev/null ) && break; [ "$i" = 3 ] && exit 1; echo "SDK download failed, try $((i+1)) of 3"; sleep 30; done
       - name: Pins of shared web code
         run: python3 tools/pins.py check
+      - name: System skeleton (node manifests valid, system/map.json up to date)
+        run: python3 tests/systemtest.py
       - name: Ports (topology up to date, owners respected, Core and apps agree)
         run: |
           python3 tools/genports.py --check

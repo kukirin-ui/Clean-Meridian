@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "meridian/node-manifest/1",
+  "title": "Meridian node manifest, version 1",
+  "description": "One per ICM node under system/<area>/<node>/. tools/sysmap.py reads every manifest and writes system/map.json. Version 1 only records what a part is, who owns it, where it lives today and how far it exists; how it works (contracts, resources, lifecycle) is filled in later, when the whole structure is agreed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "id", "name", "area", "owner", "kind", "isolation", "status", "today", "depends_on"],
+  "properties": {
+    "schema": { "const": 1 },
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "description": "the node folder's name, unique in the whole system" },
+    "name": { "type": "string", "minLength": 2 },
+    "area": { "enum": ["bios", "os", "core", "engine", "phone", "contracts", "bridges", "pool", "ui", "crosscut"], "description": "the system/ folder it sits in" },
+    "owner": { "enum": ["os", "core", "engine", "phone", "shared"], "description": "the domain that owns it (the owner's tree: Core, Engine, Phone; OS governs all three)" },
+    "kind": { "enum": ["service", "agent", "bridge", "contract", "store", "converter", "script", "ui", "rule"] },
+    "isolation": { "enum": ["sealed", "guarded", "shared"] },
+    "status": { "enum": ["have", "partly", "missing", "planned"], "description": "against the repository: have = one working form exists, partly = part of it, missing = nothing yet, planned = deliberately later" },
+    "today": { "type": "array", "items": { "type": "string" }, "description": "where it lives today: repository paths or short names; empty when missing" },
+    "depends_on": { "type": "array", "items": { "type": "string" }, "description": "node ids; left empty until the structure is agreed" },
+    "notes": { "type": "string" }
+  }
+}
