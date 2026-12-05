@@ -65,25 +65,27 @@
   }
 
   /* the routes */
-  var phoneJob = "";
+  /* Each route is wrapped once per bridge object, the mark kept on the page (a test bridge answers any property). Methods are
+     replaced on the bridge itself, as mshell.js does, so either one can wrap first and both stay in the chain. */
+  var phoneJob = "", armed = { phone: null, work: null, exec: null, nc: null };
   function wrapPhone() {
-    var P = W.MeridianPhone; if (!P || P.__mwatch || typeof P.startJob !== "function") return;
-    var real = P, prox = new Proxy(real, { get: function (t, k) {
-      if (k === "__mwatch") return true;
-      var v = t[k]; if (typeof v !== "function") return v;
-      if (k === "startJob") return function (script) { var r = t.startJob.apply(t, arguments); if (String(r) === "ok") { if (phoneJob) end(phoneJob, false, "(replaced)"); phoneJob = begin(script, "Termux"); } return r; };
-      if (k === "jobStatus") return function () { var r = t.jobStatus.apply(t, arguments); if (phoneJob) { try { var st = JSON.parse(String(r || "{}")); if (st && st.done) { var id = phoneJob; phoneJob = ""; end(id, !/\bexit [1-9]\d*\s*$/.test(String(st.out || "")), st.out); } else if (st && st.out) chunk(phoneJob, st.out); } catch (e) { } } return r; };
-      if (k === "cancelJob") return function () { if (phoneJob) { end(phoneJob, false, "stopped"); phoneJob = ""; } return t.cancelJob.apply(t, arguments); };
-      return function () { return v.apply(t, arguments); };
-    } });
-    try { Object.defineProperty(W, "MeridianPhone", { value: prox, configurable: true, writable: true }); } catch (e) { try { W.MeridianPhone = prox; } catch (x) { } }
+    var P = W.MeridianPhone; if (!P || armed.phone === P || typeof P.startJob !== "function") return;
+    armed.phone = P;
+    var start = P.startJob.bind(P), stat = typeof P.jobStatus === "function" ? P.jobStatus.bind(P) : null, cancel = typeof P.cancelJob === "function" ? P.cancelJob.bind(P) : null;
+    P.startJob = function (script) { var r = start.apply(null, arguments); if (String(r) === "ok") { if (phoneJob) end(phoneJob, false, "(replaced)"); phoneJob = begin(script, "Termux"); } return r; };
+    if (stat) P.jobStatus = function () {
+      var r = stat.apply(null, arguments);
+      if (phoneJob) { try { var st = JSON.parse(String(r || "{}")); if (st && st.done) { var id = phoneJob; phoneJob = ""; end(id, !(Number(st.code) > 0) && !/^status error/.test(String(st.out || "")), st.out); } else if (st && st.out) chunk(phoneJob, st.out); } catch (e) { } }
+      return r;
+    };
+    if (cancel) P.cancelJob = function () { if (phoneJob) { end(phoneJob, false, "stopped"); phoneJob = ""; } return cancel.apply(null, arguments); };
   }
   function wrapWork() {
-    var Wk = W.MeridianWork; if (!Wk || Wk.__mwatch || typeof Wk.start !== "function") return;
-    var real = Wk.start;
-    var watch = {};
+    var Wk = W.MeridianWork; if (!Wk || armed.work === Wk || typeof Wk.start !== "function") return;
+    armed.work = Wk;
+    var real = Wk.start.bind(Wk), watch = {};
     Wk.start = function (kind, id, json) {
-      var r = real.apply(Wk, arguments);
+      var r = real.apply(null, arguments);
       if (kind === "termux" && String(r) === "ok") {
         var sc = ""; try { sc = JSON.parse(json).script; } catch (e) { }
         var w = begin(sc, "Termux · through Core"); if (!w) return r;
@@ -99,31 +101,34 @@
       }
       return r;
     };
-    Wk.__mwatch = true;
   }
   function wrapExec() {
-    var X = W.MeridianExec; if (!X || X.__mwatch || typeof X.run !== "function") return;
+    var X = W.MeridianExec; if (!X || armed.exec === X || typeof X.run !== "function") return;
+    armed.exec = X;
     var real = X.run;
     X.run = function (script, need, cb, opt) {
       var w = begin(script, "Core's helper");
       return real.call(X, script, need, function (r) { end(w, !!(r && r.ok), r && ((r.out || "") + (r.err ? "\n" + r.err : "") || r.why || "")); if (cb) cb(r); }, opt);
     };
-    X.__mwatch = true;
+  }
+  /* NullCloud answers in window.ncJob(id, json). Its hook goes in at the first job, after every other module (mshell.js)
+     has put its own: it then wraps whatever is there and passes new values on, so no one's hook is lost. */
+  var ncById = {}, ncHooked = false;
+  function ncHook() {
+    if (ncHooked) return; ncHooked = true;
+    var d = Object.getOwnPropertyDescriptor(W, "ncJob") || {}, val = d.value || null;
+    var mine = function (id, json) {
+      var w = ncById[id];
+      if (w) { delete ncById[id]; var o = {}; try { o = JSON.parse(json) || {}; } catch (x) { } end(w, !(Number(o.code) > 0) && !(o.errmsg && !o.out), String(o.out || "") + String(o.err || "") + String(o.errmsg || "")); }
+      var f = d.get ? d.get.call(W) : val; return f ? f.apply(this, arguments) : undefined;
+    };
+    try { Object.defineProperty(W, "ncJob", { configurable: true, get: function () { return mine; }, set: function (f) { if (d.set) d.set.call(W, f); else val = f; } }); } catch (e) { }
   }
   function wrapNC() {
-    var N = W.NC; if (!N || N.__mwatch) return;
-    var byId = {}, prox = new Proxy(N, { get: function (t, k) {
-      if (k === "__mwatch") return true;
-      var v = t[k]; if (typeof v !== "function") return v;
-      if (k === "termuxJob") return function (id, script) { var r = t.termuxJob.apply(t, arguments); if (String(r) === "sent") byId[id] = begin(script, "Termux"); return r; };
-      if (k === "termux") return function (script) { var r = t.termux.apply(t, arguments); if (String(r) === "sent") { var w = begin(script, "Termux"); end(w, true, "sent to Termux"); } return r; };
-      return function () { return v.apply(t, arguments); };
-    } });
-    try { Object.defineProperty(W, "NC", { value: prox, configurable: true, writable: true }); } catch (e) { }
-    var cb = W.ncJob;
-    try {
-      Object.defineProperty(W, "ncJob", { configurable: true, get: function () { return cb && function (id, json) { var w = byId[id]; if (w) { delete byId[id]; var o = {}; try { o = JSON.parse(json) || {}; } catch (x) { } end(w, !(Number(o.code) > 0) && !o.errmsg, String(o.out || "") + String(o.err || "")); } return cb(id, json); }; }, set: function (f) { cb = f; } });
-    } catch (e) { }
+    var N = W.NC; if (!N || armed.nc === N) return;
+    armed.nc = N;
+    if (typeof N.termuxJob === "function") { var tj = N.termuxJob.bind(N); N.termuxJob = function (id, script) { ncHook(); var r = tj.apply(null, arguments); if (String(r) === "sent") ncById[id] = begin(script, "Termux"); return r; }; }
+    if (typeof N.termux === "function") { var tx = N.termux.bind(N); N.termux = function (script) { var r = tx.apply(null, arguments); if (String(r) === "sent") end(begin(script, "Termux"), true, "handed to Termux"); return r; }; }
   }
   function wrapAll() { try { wrapPhone(); } catch (e) { } try { wrapWork(); } catch (e) { } try { wrapExec(); } catch (e) { } try { wrapNC(); } catch (e) { } }
   wrapAll();
