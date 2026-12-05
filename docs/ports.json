@@ -2164,6 +2164,7 @@
         "depends": [],
         "covers": [
           "module:meridian-doctor.js",
+          "module:meridian-sandbox-run.js",
           "module:sandbox-sets/",
           "module:modules/android-lab/"
         ],
