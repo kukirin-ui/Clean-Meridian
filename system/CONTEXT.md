@@ -14,7 +14,11 @@ nothing under system/ is connected to the five apps yet, and no part has a workf
 - bridges/    WebView, app-to-Core, Core-to-Termux, model HTTP
 - pool/       the 75 GB storage pool and its parcels
 - ui/         the shell, app manifests, map view, POST screen
-- crosscut/   logs, tests, CI, signing, decision records
+- crosscut/   logs, tests, CI, signing, build pipeline
+- decisions/  architecture decision records (ADR) and the lifecycle words
+- unknown/    parts not understood yet, and the open questions
+- deprecated/ parts confirmed as no longer used (empty)
+- atlas/      generated maps (never edited by hand)
 
 ## Rules
 
