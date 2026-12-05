@@ -456,6 +456,7 @@
     h += '<details class="pg-d" data-pgopen="pphow"' + (pg.open.pphow ? " open" : "") + ' style="margin-top:8px"><summary><small class="pg-note" style="margin:0">What the letters mean</small></summary>'
       + '<p class="pg-note">x the program, e its error, Mₙ model n, yₙ its fix, V the Sandbox (1 = the expected output), D the debugger\'s view of a failed fix (call stack and variables at the line that matters).</p>'
       + '<p class="pg-note">1 writes three fixes. If none passes, 2 gets the best failed one with D. If that fails, 3 gets both with both views. Every fix that passes becomes a card in Core. Each model keeps its own llama.cpp settings, runs on its own port (8080, 8081, 8082) and stays in RAM.</p></details>';
+    if (window.MeridianMoE) h += MeridianMoE.card();
     return dcard("pipe", "search", "Pipeline", "1 → 2 → 3", "", h);
   }
   /* 3.0.32 one drawer of settings: its title, what is set inside it, open or closed as the owner left it */
@@ -656,6 +657,7 @@
     if (window.TweaksPro && !pickSend) TweaksPro.wire(sec(), paint, llamaModel());
     if (window.MeridianAutoTune && !pickSend && sec() === "build") MeridianAutoTune.wire(paint, llamaModel());
     if (window.MeridianSearchModel && !pickSend && sec() === "search") MeridianSearchModel.wire(paint);
+    if (window.MeridianMoE && !pickSend && sec() === "pipe") MeridianMoE.wire(paint);
     q("input.pg-r").forEach(function (el) {
       el.addEventListener("input", function () {
         el.style.setProperty("--p", pct(Number(el.value), Number(el.min), Number(el.max)));

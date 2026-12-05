@@ -2533,6 +2533,8 @@ function meshRoute(text, hasImg, hasFiles, minLevel, skip) {
   let on = meshUsable().filter(function (m) { return !(skip || []).includes(m.id); });
   if (!on.length) return null;
   if (X.mesh.lock) { const lk = on.find(function (m) { return m.id === X.mesh.lock; }); if (lk) return { m: lk, why: "locked", need: 0 }; }
+  /* 3.0.32 the Master (moe.js): it answers while active; when it is off, the model on line 1 does */
+  if (window.MeridianMoE) { const ms = MeridianMoE.route(on); if (ms) return ms; }
   const need = Math.min(4, Math.max(minLevel || 0, meshNeed(text, hasImg, hasFiles)));
   const sorted = on.slice().sort(bySize);
   const fit = sorted.filter(function (m) { return jobsOf(m).indexOf(need) >= 0; });
@@ -3172,7 +3174,7 @@ function meshLoad(m) {
       X.mesh.loaded = ""; saveX();
       if (/MISSING/.test(out) && OLD_BUILTIN.indexOf(m.id) >= 0) { X.mesh.models = X.mesh.models.filter(function (x) { return x !== m; }); saveX(); resolve({ ok: false, missing: true, msg: m.name + " was a built-in example and its file is not on the phone, so it was removed from the list." }); }
       else if (/MISSING/.test(out)) { m.missing = true; saveX(); resolve({ ok: false, missing: true, msg: m.name + (": the file is not on the phone (" + meshPath(m.file) + "). Fix the path in Models, or remove it.") }); }
-      else { watchSay(m.name + " did not start", "error"); resolve({ ok: false, msg: m.name + " did not start." + "\n```\n" + (out || "(no answer from Termux after 3 minutes)").slice(-1500) + "\n```" }); }
+      else { watchSay(m.name + " did not start", "error"); if (window.MeridianMoE) MeridianMoE.failed(m.id); resolve({ ok: false, msg: m.name + " did not start." + "\n```\n" + (out || "(no answer from Termux after 3 minutes)").slice(-1500) + "\n```" }); }
     }, 500);
   });
 }

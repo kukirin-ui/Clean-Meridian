@@ -133,6 +133,8 @@
     if (/^[0-3]$/.test(String(s.prio || ""))) a.push("--prio " + s.prio);
     if (s.strict) a.push("--cpu-strict 1");
     if (s.backend === "gpu-ffn") a.push('-ot "ffn_=CPU"'); else if (s.backend === "gpu-attn") a.push('-ot "attn_=CPU"');
+    if (/^\d{1,3}$/.test(String(s.ncmoe == null ? "" : s.ncmoe))) a.push("--n-cpu-moe " + s.ncmoe);
+    if (s.nommap) a.push("-mmp 0");
     return a.join(" ");
   }
   function smeLine(s) { return s.sme === "off" ? "export GGML_KLEIDIAI_SME=0\n" : s.sme === "auto" ? "unset GGML_KLEIDIAI_SME\n" : /^[1-8]$/.test(String(s.sme || "")) ? "export GGML_KLEIDIAI_SME=" + s.sme + "\n" : ""; }
@@ -221,6 +223,12 @@
     [0, 100].forEach(function (v) { add("poll" + v, "polling " + v, { poll: v }); });
     add("prio2", "high priority", { prio: 2 });
     if (s0.backend === "gpu") { add("ffn", "GPU + CPU: feed-forward on the CPU", { backend: "gpu-ffn" }); add("attn", "GPU + CPU: attention on the CPU", { backend: "gpu-attn" }); }
+    /* a MoE model: how many layers keep their experts on the CPU (all, three quarters, half), and the experts held in memory
+       (RAM Plus may keep the cold ones) against read from the file */
+    if ((m.meta && Number(m.meta.experts) > 1) && s0.backend !== "cpu") {
+      var LM = layers(m); [LM, Math.round(LM * 0.75), Math.round(LM / 2)].filter(function (v, i, a) { return v > 0 && a.indexOf(v) === i; }).forEach(function (n) { add("moe" + n, "experts of " + n + " layers on the CPU", { ncmoe: n }); });
+      add("moemem", "experts held in memory", { ncmoe: LM, nommap: true });
+    }
     if (s0.backend === "hybrid") { var L = layers(m); [0.25, 0.5, 0.75].forEach(function (f) { var n = Math.max(1, Math.round(L * f)); add("ngl" + n, n + " of " + L + " layers on the GPU", { ngl: n }); }); }
     J.forEach(function (j) { j.label = "More · " + label(j.s); });
     return J;
@@ -268,7 +276,7 @@
     say("Stopping…", repaint);
   }
   function label(s) { return (s.backend === "cpu" ? "CPU" : s.backend === "hybrid" ? "CPU+GPU" + (s.ngl ? " · " + s.ngl + " layers on the GPU" : "") : s.backend === "gpu-ffn" ? "GPU + CPU (feed-forward on the CPU)" : s.backend === "gpu-attn" ? "GPU + CPU (attention on the CPU)" : "GPU all layers")
-      + (s.b ? " · batch " + s.b : "") + (s.poll != null && s.poll !== "" ? " · poll " + s.poll : "") + (s.prio ? " · priority " + s.prio : "") + (s.strict ? " · strict cores" : "") + (s.bin ? " · " + binName(s.bin) : "") + " · " + s.threads + " threads" + (s.cpumask ? " · cores " + s.cpumask : "") + (s.ub ? " · ub " + s.ub : "") + (s.fa && s.fa !== "auto" ? " · FA " + s.fa : "") + (s.sme === "off" ? " · SME2 off" : ""); }
+      + (s.ncmoe != null && s.ncmoe !== "" ? " · experts of " + s.ncmoe + " layers on the CPU" : "") + (s.nommap ? " · held in memory" : "") + (s.b ? " · batch " + s.b : "") + (s.poll != null && s.poll !== "" ? " · poll " + s.poll : "") + (s.prio ? " · priority " + s.prio : "") + (s.strict ? " · strict cores" : "") + (s.bin ? " · " + binName(s.bin) : "") + " · " + s.threads + " threads" + (s.cpumask ? " · cores " + s.cpumask : "") + (s.ub ? " · ub " + s.ub : "") + (s.fa && s.fa !== "auto" ? " · FA " + s.fa : "") + (s.sme === "off" ? " · SME2 off" : ""); }
   function models() { return (typeof meshModels === "function" ? meshModels() : []).filter(function (m) { return m && m.file && !m.missing; }); }
   function picked(def) { var id = ST.modelId || store().pick, L = models(); return L.filter(function (m) { return m.id === id; })[0] || def || L[0] || null; }
   function rank(list) { return list.filter(function (t) { return t.r && score(t.r) < Infinity; }).sort(function (a, b) { return (a.r.hot - b.r.hot) || (score(a.r) - score(b.r)); }); }
@@ -390,7 +398,9 @@
   function pack(t) { return { label: label(t.s), s: t.s, env: t.env || {}, r: { pp: t.r.pp, tg: t.r.tg, pp2: t.r.pp2 || 0, tg2: t.r.tg2 || 0, hot: !!t.r.hot, reps: t.r.reps || 1 } }; }
   /* apply one setup to the model (the winner, or the one the owner picked) */
   function use(m, c, nb, d, repaint) {
-    var s = c.s, set = { backend: s.backend, threads: s.threads, cpumask: s.cpumask || "", ub: s.ub || "", fa: s.fa || "auto", bin: s.bin || "", b: s.b || "", poll: s.poll != null ? s.poll : "", prio: s.prio || "", cpustrict: s.strict ? "on" : "" };
+    var s = c.s, set = { backend: s.backend, threads: s.threads, cpumask: s.cpumask || "", ub: s.ub || "", fa: s.fa || "auto", bin: s.bin || "", b: s.b || "", poll: s.poll != null ? s.poll : "", prio: s.prio || "", cpustrict: s.strict ? "on" : "", ncmoe: s.ncmoe != null ? s.ncmoe : "", mmap: s.nommap ? "off" : "" };
+    /* the More options fields are written only when the setup has them: applying a setup never clears the owner's own */
+    ["b", "poll", "prio", "cpustrict", "ncmoe", "mmap"].forEach(function (k) { if (set[k] === "" || set[k] == null) delete set[k]; });
     if (s.backend === "hybrid") set.ngl = nglOf(m, s); else if (s.backend === "gpu" || s.backend === "gpu-ffn" || s.backend === "gpu-attn") set.ngl = 99;
     if (s.sme) set.sme = s.sme;
     if (set.cpumask) set.cores = "";
