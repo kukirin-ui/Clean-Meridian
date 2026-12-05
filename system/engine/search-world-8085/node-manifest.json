@@ -11,10 +11,11 @@
  ],
  "status": "present",
  "evidence": {
-  "level": "INFERRED",
-  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
-  "method": "repo-search",
-  "checked_at": "2026-12-05"
+  "level": "VERIFIED",
+  "basis": "8085, the embedding server, answers health ok in the owner's scan on the S26, 2026-12-05 17:05 (system/os/inventory-to-manifests/src/scan.py, P4).",
+  "method": "device-test",
+  "checked_at": "2026-12-05",
+  "test_ref": "system/os/inventory-to-manifests/src/scan.py"
  },
  "access": "unknown",
  "isolation": "unknown",

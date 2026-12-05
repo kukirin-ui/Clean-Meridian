@@ -11,7 +11,7 @@ The CPU port: CPU build, cores and threads, KleidiAI, repack, polling.
 
 - clean-meridian: shared/web/port.js
 
-Today (docs/ports.json models): judge, "Chat's third server: format and judge; any size". The world by kind is the agreed plan, not yet how it runs.
+Today (docs/ports.json models): judge, "Chat's third server: format and judge; any size". The world by kind is the agreed plan, not yet how it runs. Not running at the owner's scan on the S26, 2026-12-05 17:05 (system/os/inventory-to-manifests/src/scan.py, P4).
 
 ## Inputs
 

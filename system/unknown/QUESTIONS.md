@@ -19,9 +19,18 @@ evidence only by the rule of ADR-0004.
 - Does wireless debugging pairing succeed reproducibly?
 - Which model endpoints answer on the phone right now (the POST answers part of this)?
 
+## Answered by the owner and the phone scan (2026-12-05)
+
+- Live code outside this repository: ~/.meridian (engine, live, bin, search; 158 MB, the scripts that start the servers),
+  ~/meridian-sandbox (proven cases, debugging), ~/models (17 GB of GGUF models and LoRA adapters). The owner plans to
+  remove them once their map is taken.
+- Running at the scan: 8080 (Qwen3.5-4B with LoRA adapters, health ok), 8085 (embedding, health ok), 8086 (search index
+  answers, index not ready); 8081, 8082 and 8083 are declared and not running.
+- Rules for this phase: do not merge; Gaming stays (ADR-0012); do not touch the apps; a keyword scan is never proof that
+  something works.
+
 ## Open: need the owner
 
-- Is any live code outside this repository (for example ~/meridian-sandbox or scripts only in ~/.meridian)?
 - Which parts are known to be dead?
-- What must never be touched in each app?
+- What must work and what must never be touched in each app?
 - Are the release tools in tools/ still used?

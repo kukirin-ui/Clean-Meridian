@@ -3,8 +3,8 @@
 The embedding model and its index server, used by Core's search.
 
 - Owner: engine · product: none · kind: endpoint
-- Status: present · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
-- Evidence basis: Status estimated from a keyword search of the repository; the behaviour itself was not inspected.
+- Status: present · evidence: VERIFIED (device-test) · access: unknown · isolation: unknown
+- Evidence basis: 8085, the embedding server, answers health ok in the owner's scan on the S26, 2026-12-05 17:05 (system/os/inventory-to-manifests/src/scan.py, P4).
 - Technology: Bash
 
 ## Where it is today

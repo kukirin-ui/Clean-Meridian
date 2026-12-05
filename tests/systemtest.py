@@ -158,5 +158,8 @@ try:
 finally:
     shutil.rmtree(PH, ignore_errors=True)
 
+r = subprocess.run([sys.executable, os.path.join(ROOT, "system/core/knowledge-store/src/knowledge_inventory.py")], capture_output=True, text=True, timeout=120)
+ok(r.returncode == 0 and all(("%d. " % i) in r.stdout for i in range(1, 7)), "the knowledge inventory reads the pack and prints its 6 sections", (r.stdout + r.stderr)[-300:])
+
 print("all ok" if not fails else "%d FAILED" % fails)
 sys.exit(1 if fails else 0)

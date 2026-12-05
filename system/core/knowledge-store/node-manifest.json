@@ -8,7 +8,9 @@
  "kind": "store",
  "technology": [
   "Android",
-  "Java"
+  "JSON",
+  "Java",
+  "Python"
  ],
  "status": "present",
  "evidence": {
@@ -23,8 +25,17 @@
   {
    "repo": "clean-meridian",
    "path": "apps/core/android/core/src/main/java/com/meridian/core/mind/Mind.java"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/core/knowledge-store/src/knowledge_inventory.py"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "knowledge/pack/card-index.json"
   }
  ],
  "relationships": {},
- "summary": "Knowledge tree, recipes, library and Aurora's memory, with FTS5 text search."
+ "summary": "Knowledge tree, recipes, library and Aurora's memory, with FTS5 text search.",
+ "notes": "Core holds the cards; the embedding service indexes them; the fixer reads and writes them (ADR-0013). knowledge_inventory.py counts and compares the pack, read-only."
 }

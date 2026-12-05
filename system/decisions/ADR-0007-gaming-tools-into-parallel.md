@@ -1,6 +1,6 @@
 # ADR-0007: Gaming's own tools move into Parallel
 
-- Status: ACCEPTED (the owner, 2026-12-05 (as the direction))
+- Status: SUPERSEDED by ADR-0012 (the owner, 2026-12-05)
 - Date: 2026-12-05
 
 ## Context

@@ -11,6 +11,8 @@ The search index server in front of the embedding model; Core's search reads it.
 
 - clean-meridian: knowledge/pack/scripts/search-up.sh
 
+Answers, index not ready, at the owner's scan on the S26, 2026-12-05 17:05 (system/os/inventory-to-manifests/src/scan.py, P4).
+
 ## Inputs
 
 To be defined when the whole structure is agreed.

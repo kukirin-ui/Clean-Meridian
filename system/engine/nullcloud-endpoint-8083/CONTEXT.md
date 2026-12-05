@@ -11,6 +11,8 @@ NullCloud's own model server, last in NullCloud's order; normally empty.
 
 - clean-meridian: docs/ports.json
 
+Declared, not running at the owner's scan on the S26, 2026-12-05 17:05 (system/os/inventory-to-manifests/src/scan.py, P4).
+
 ## Inputs
 
 To be defined when the whole structure is agreed.

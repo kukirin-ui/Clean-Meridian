@@ -35,5 +35,6 @@
  "endpoint": {
   "tcp_port": 8086,
   "world": "search"
- }
+ },
+ "notes": "Answers, index not ready, at the owner's scan on the S26, 2026-12-05 17:05 (system/os/inventory-to-manifests/src/scan.py, P4)."
 }

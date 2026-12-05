@@ -8,11 +8,11 @@
   "unknown": 1
  },
  "by_evidence": {
-  "INFERRED": 89,
+  "INFERRED": 87,
   "PROPOSED": 13,
   "REPORTED": 1,
   "UNKNOWN": 1,
-  "VERIFIED": 32
+  "VERIFIED": 34
  },
  "by_area": {
   "bios": 8,
@@ -928,7 +928,7 @@
    "owner": "engine",
    "kind": "endpoint",
    "status": "partial",
-   "evidence": "INFERRED",
+   "evidence": "VERIFIED",
    "path": "system/engine/moe-world-8080"
   },
   {
@@ -988,7 +988,7 @@
    "owner": "engine",
    "kind": "endpoint",
    "status": "present",
-   "evidence": "INFERRED",
+   "evidence": "VERIFIED",
    "path": "system/engine/search-world-8085"
   },
   {

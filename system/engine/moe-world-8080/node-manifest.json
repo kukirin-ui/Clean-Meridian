@@ -11,10 +11,11 @@
  ],
  "status": "partial",
  "evidence": {
-  "level": "INFERRED",
-  "basis": "Status estimated from a keyword search of the repository; the behaviour itself was not inspected.",
-  "method": "repo-search",
-  "checked_at": "2026-12-05"
+  "level": "VERIFIED",
+  "basis": "8080 answers health ok and runs Qwen3.5-4B with its LoRA adapters (today's master seat), seen in the owner's scan on the S26, 2026-12-05 17:05 (system/os/inventory-to-manifests/src/scan.py, P4). The MoE world itself is still the plan.",
+  "method": "device-test",
+  "checked_at": "2026-12-05",
+  "test_ref": "system/os/inventory-to-manifests/src/scan.py"
  },
  "access": "unknown",
  "isolation": "unknown",

@@ -29,5 +29,6 @@
  "endpoint": {
   "tcp_port": 8083,
   "world": "nullcloud"
- }
+ },
+ "notes": "Declared, not running at the owner's scan on the S26, 2026-12-05 17:05 (system/os/inventory-to-manifests/src/scan.py, P4)."
 }
