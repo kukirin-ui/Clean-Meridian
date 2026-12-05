@@ -38,6 +38,21 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x !== undef
     "Seat 1 refuses: the turn goes once to Seat 2 with Seat 2's model", JSON.stringify(R.a));
   ok(R.e.seen.length === 1 && R.s.seen.length === 1 && R.d.seen.length === 1, "an error answer, a stop, or Seat 2 not up: no second request", [R.e.seen.length, R.s.seen.length, R.d.seen.length].join(","));
 
+  /* the port in the top bar's corner: Seat 1, then Seat 2 after it answered as the backup, Seat 1 again after Seat 1 answers */
+  const C = await p.evaluate(async () => {
+    const chip = () => (document.querySelector(".x-port") || {}).textContent || "";
+    X.lastPort = 0; paint(); const a = chip();
+    const P = pipeState(); P.helper = "w2"; P.up.helper = true;
+    const orig = window.coreAnswerOnce; let n = 0;
+    window.coreAnswerOnce = function () { n++; return Promise.resolve(n === 1 ? { ok: false, message: "Connection refused" } : { ok: true, content: "x" }); };
+    await coreAnswerNow({ messages: [], baseUrl: "http://127.0.0.1:8080/v1" }, null, cfg, X.mesh.models[0]); const b = chip();
+    window.coreAnswerOnce = function () { return Promise.resolve({ ok: true, content: "y" }); };
+    await coreAnswerNow({ messages: [], baseUrl: "http://127.0.0.1:8080/v1" }, null, cfg, X.mesh.models[0]); const c = chip();
+    window.coreAnswerOnce = orig; return [a, b, c];
+  });
+  ok(C[0] === "8080 · Master" && C[1] === "8081 · backup" && C[2] === "8080 · Master", "the top bar's corner names the port: 8080 Master, 8081 backup, back to 8080", C.join(" | "));
+  await p.screenshot({ path: path.join(os.tmpdir(), "portchip.png"), clip: { x: 0, y: 0, width: 380, height: 80 } });
+
   const J = JSON.parse(fs.readFileSync(path.join(ROOT, "docs/ports.json"), "utf8")).models.jobs;
   ok(J.chat.kind === "chain" && J.chat.ports.join() === "8080,8081" && J.fix.kind === "chain" && J.fix.ports.join() === "8081,8080", "chat: 8080 then 8081; fix: 8081 then 8080");
   ok(!errs.length, "no page errors", errs.join(" | "));
