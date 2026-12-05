@@ -88,3 +88,10 @@ structure to be agreed. Grouped by area of the skeleton.
   next to the 4B model's 2.6 GB; each request names its own adapters in its "lora" field, so the owner's 4-at-a-time
   change costs nothing. Requests with different adapters are not batched together: the rail controller groups work
   by adapter set.
+- The mill (the owner, 2026-12-05): work that enters the rings never leaves as a failure; it keeps turning until it
+  is solved, with self-maintenance programs helping. Claude's caution: a problem that cannot be solved yet (missing
+  hardware, missing knowledge) would turn forever and cost heat and battery, so after some laps it slows down and
+  sleeps in the mill until something new arrives (a card, a model, the night's learning) and wakes it.
+- A second phone (the Honor 70) over Bluetooth: Bluetooth is a carrier, not a way of connecting; events and requests
+  (ways 2 and 3) can run over it. It is too slow for a MoE split (llama.cpp RPC sends tensors every token): that needs
+  Wi-Fi (hotspot or Wi-Fi Direct) or USB tethering. Bluetooth suits control messages and wake-ups.
