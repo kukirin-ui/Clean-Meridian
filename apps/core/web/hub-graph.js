@@ -344,7 +344,7 @@
   }
   function pixels() {   /* the family's pixel rule: the phone's own pixels up to FHD; the Motion level is the owner's knob, nothing lowers it on its own */
     var lv = prefs().level, fhd = Math.min(W.devicePixelRatio || 1, 1080 / Math.min(innerWidth, innerHeight));
-    return lv === 'low' ? fhd * .5 : lv === 'mid' ? fhd * .75 : fhd;
+    return 1;   /* gpu-fix: force scale 1, no DPR blur */
   }
 
   /* ---------------------------------------------------------------- the zoom: two fingers, the wheel, Back */
