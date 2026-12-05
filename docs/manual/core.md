@@ -8,7 +8,7 @@ Core. Tap a portal to open that app's function page inside Core; the gear opens 
 
 ## Core's Settings
 Settings (the gear) has these sections: Theme (System, Dark, Light, OLED; Theme Studio), Colour, Voice studio, Window,
-Motion and Motion level (High, Mid, Low, Off), Showcase, Haptics, Termux windows (a small window for every Termux command, in all five apps), Health, Meridian setup, Presets, Termux (Connect Termux),
+Motion and Motion level (High, Mid, Low, Off), Showcase, Haptics, Termux windows (a small window for every Termux command, in all five apps), Smoothness (measures this page on the phone for 20 seconds), Health, Meridian setup, Presets, Termux (Connect Termux),
 Self-test (Run self-test, Copy report), Knowledge (Merge, Merge all), Helpers, internet & heat limits, Mind & Caretaker
 (Run now, Check now), Constitution & Survival Mode, and Licenses and Report a problem.
 <!-- covers: settings -->
