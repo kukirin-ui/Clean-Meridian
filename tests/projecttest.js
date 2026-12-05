@@ -47,6 +47,12 @@ ok(P.order(pl).map((p) => p.name).join() === "logger,summary,runner", "written i
   ok(pc.some((x) => x.block && x.k === 2 && /c is not installed/.test(x.text)), "a language Termux lacks blocks Write, on that program", JSON.stringify(pc));
   P._set({ plan: loop, step: "plan" }); const h = P.pane();
   ok(/The rules \(9\)/.test(h) && /Writing order:/.test(h) && /Fix 1 problem first/.test(h) && /disabled>Fix/.test(h) && /data-pjneed="0\|beta"/.test(h), "the plan shows its rules and writing order; Write is held with the count of problems; each link can be dropped", (h.match(/Fix \d+ problems? first/) || [""])[0]);
+  P._set({ plan: pl, step: "plan" }); const h2 = P.pane();
+  ok(/data-pjinst="c"/.test(h2) && /Install c/.test(h2) && /pkg install -y clang/.test(h2), "a missing language is offered for install, with the exact command", (h2.match(/<code class="pj-cmd">[^<]*/) || [""])[0]);
+  ok(P.installCmd("typescript") === "pkg install -y nodejs && npm install -g typescript 2>&1 | tail -n 4; echo INSTALL_EXIT $?" && P.installCmd("cobol") === "", "TypeScript also gets its compiler from npm; an unknown language gets no command");
+  const jobs = w.__jobs = []; w.MeridianSandbox.job = (cmd) => { jobs.push(cmd); return Promise.resolve({ out: "Setting up clang\nINSTALL_EXIT 0\n", code: 0 }); };
+  w.MeridianSandbox.installed = () => Promise.resolve({ python: true, c: /clang/.test(jobs.join()), bash: true, javascript: true });
+  P.install("c");
   P._set({ plan: null, step: "idle", inst: null });
 }
 
@@ -54,6 +60,7 @@ P._set({ prompt: "a sensor logger, a summary and a runner", own: [{ path: "data/
 P.plan();
 setTimeout(() => {
   const S = P.state();
+  ok(/^pkg install -y clang/.test(w.__jobs[0] || "") && S.inst && S.inst.c === true && !S.installing, "Install runs Termux's package install, then checks again: c is there", w.__jobs[0]);
   ok(S.step === "plan" && S.plan.programs.length === 3 && writes.length === 0, "planning stops at the plan: nothing is written before the owner confirms");
   ok(/data\/config\.json/.test(asks[0][1].content), "the owner's own files are given to the planner");
   P.start();

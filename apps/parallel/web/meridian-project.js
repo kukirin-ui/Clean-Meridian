@@ -63,6 +63,25 @@
     plan.programs.forEach(function (p) { walk(p.name, []); });
     return out;
   }
+  /* 3.0.32 a language Termux lacks is offered for install (Termux's packages, as Code on request's contract names them) */
+  var PKG = { python: "python", c: "clang", cpp: "clang", javascript: "nodejs", typescript: "nodejs", bash: "bash", go: "golang", rust: "rust", lua: "lua54",
+    ruby: "ruby", java: "openjdk-21", kotlin: "openjdk-21 kotlin", perl: "perl", php: "php" };
+  function installCmd(lang) {
+    var pk = PKG[lang]; try { var k = W.MeridianCodeEngine && MeridianCodeEngine.contract()[lang]; if (k && /^[a-z0-9 .+-]+$/.test(k.pkg || "")) pk = k.pkg; } catch (e) { }
+    if (!pk) return "";
+    return "pkg install -y " + pk + (lang === "typescript" ? " && npm install -g typescript" : "") + " 2>&1 | tail -n 4; echo INSTALL_EXIT $?";
+  }
+  function install(lang) {
+    var cmd = installCmd(lang); if (!cmd || !W.MeridianSandbox || !MeridianSandbox.job) { say("This language cannot be installed from here."); return; }
+    S.installing = lang; S.instOut = ""; paint();
+    MeridianSandbox.job(cmd, 900000).then(function (r) { S.instOut = String(r.out || ""); }, function (e) { S.instOut = String(e && e.message || e); })
+      .then(function () { return MeridianSandbox.installed(true); }).then(function (o) {
+        S.inst = o; var okd = o && o[lang];
+        S.installing = ""; S.err = okd ? "" : lang + " is still not installed: " + (S.instOut.split("\n").filter(Boolean).slice(-2).join(" ") || "Termux gave no answer");
+        try { if (W.MeridianWatch) MeridianWatch.say(okd ? lang + " installed in Termux" : lang + " did not install", okd ? "info" : "warn"); } catch (x) { }
+        paint();
+      });
+  }
   function problems(plan) {
     var P = [], inst = S.inst;
     if (!plan || !plan.programs.length) return [{ text: "The plan has no programs.", block: true }];
@@ -70,7 +89,7 @@
     plan.programs.forEach(function (p, k) {
       if (!NAME_RX.test(p.name)) P.push({ k: k, text: p.name + ": the name breaks the naming rule.", block: true });
       if (p.lines < 20 || p.lines > 2000) P.push({ k: k, text: p.name + ": size must be 20 to 2000 lines.", block: true });
-      if (inst && inst[p.lang] === false) P.push({ k: k, text: p.name + ": " + p.lang + " is not installed in Termux, so it cannot be tested. Pick an installed language, or install it first.", block: true });
+      if (inst && inst[p.lang] === false) P.push({ k: k, text: p.name + ": " + p.lang + " is not installed in Termux, so it cannot be tested. Install it here, or pick an installed language.", block: true, lang: p.lang });
       if (!String(p.iface || "").trim()) P.push({ k: k, text: p.name + ": no interface (what it reads, writes or prints); the programs that use it will guess.", block: false });
     });
     cycles(plan).forEach(function (c) { P.push({ text: "A loop: " + c.join(" → ") + ". Drop one of these links (× next to it).", block: true }); });
@@ -196,7 +215,8 @@
         : '<small>' + E(p.lang + " · ~" + p.lines + " lines") + (r && r.report ? " · " + E(r.ok ? "its tests pass" : (r.report.failures || []).length ? "its tests fail" : r.report.note || "not working") : "") + '</small>')
       + '<p>' + E(p.role) + '</p><p class="pj-if"><b>Interface:</b> ' + E(p.iface || "none given") + '</p>'
       + (p.needs.length ? '<p class="pj-if"><b>Uses:</b> ' + p.needs.map(function (n) { return E(n) + (editable ? '<button type="button" class="pj-x" data-pjneed="' + k + '|' + E(n) + '" aria-label="' + E(p.name + " no longer uses " + n) + '">×</button>' : ""); }).join(" ") + '</p>' : "")
-      + probs.map(function (x) { return '<p class="pj-prob' + (x.block ? " block" : "") + '">' + E(x.text) + '</p>'; }).join("")
+      + probs.map(function (x) { return '<p class="pj-prob' + (x.block ? " block" : "") + '">' + E(x.text)
+        + (x.lang && installCmd(x.lang) ? '<br><button type="button" class="ghost mbsmall" data-pjinst="' + E(x.lang) + '"' + (S.installing ? " disabled" : "") + '>' + (S.installing === x.lang ? "Installing " + E(x.lang) + "… (a few minutes)" : "Install " + E(x.lang)) + '</button><code class="pj-cmd">' + E(installCmd(x.lang).split(" 2>&1")[0]) + '</code>' : "") + '</p>'; }).join("")
       + (r && (r.files || []).length ? '<details><summary>' + E(r.files.length + " files") + '</summary>' + r.files.map(function (f) { return '<details><summary>' + E(f.path) + '</summary><pre>' + E(f.text) + '</pre></details>'; }).join("") + '</details>' : "")
       + '</div></li>';
   }
@@ -240,7 +260,7 @@
     if (t.hasAttribute("data-pjlines")) { S.plan.programs[Number(t.getAttribute("data-pjlines"))].lines = Math.max(20, Math.min(2000, Math.round(Number(t.value) || 150))); paint(); }
   });
   D.addEventListener("click", function (ev) {
-    var b = ev.target && ev.target.closest ? ev.target.closest("[data-pjplan],[data-pjgo],[data-pjstop],[data-pjsave],[data-pjnew],[data-pjvia],[data-pjdrop],[data-pjownadd],[data-pjownrm],[data-pjneed]") : null;
+    var b = ev.target && ev.target.closest ? ev.target.closest("[data-pjplan],[data-pjgo],[data-pjstop],[data-pjsave],[data-pjnew],[data-pjvia],[data-pjdrop],[data-pjownadd],[data-pjownrm],[data-pjneed],[data-pjinst]") : null;
     if (!b || !D.getElementById("pjpane")) return;
     if (b.hasAttribute("data-pjplan")) plan();
     else if (b.hasAttribute("data-pjgo")) start();
@@ -248,6 +268,7 @@
     else if (b.hasAttribute("data-pjsave")) save();
     else if (b.hasAttribute("data-pjnew")) { var keep = S.via; S = fresh(); S.via = keep; paint(); }
     else if (b.hasAttribute("data-pjvia")) { S.via = b.getAttribute("data-pjvia"); paint(); }
+    else if (b.hasAttribute("data-pjinst")) install(b.getAttribute("data-pjinst"));
     else if (b.hasAttribute("data-pjneed")) { var nd = b.getAttribute("data-pjneed").split("|"), pp = S.plan && S.plan.programs[Number(nd[0])]; if (pp) { pp.needs = pp.needs.filter(function (n) { return n !== nd[1]; }); paint(); } }
     else if (b.hasAttribute("data-pjdrop") && S.dropAsk !== Number(b.getAttribute("data-pjdrop"))) {   /* the first tap asks, the second drops */
       S.dropAsk = Number(b.getAttribute("data-pjdrop")); paint(); clearTimeout(S.dropT); S.dropT = setTimeout(function () { S.dropAsk = -1; paint(); }, 4000);
@@ -269,9 +290,9 @@
       + ".pj-p>i{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;background:rgba(127,127,127,.18)}.pj-p.ok>i{background:#1f6f43;color:#fff}.pj-p.er>i{background:#7a2a2a;color:#fff}.pj-p.now>i{background:#ff7a1a;color:#111}"
       + ".pj-p b{font-size:14px}.pj-p small{display:block;opacity:.7;font-size:11.5px}.pj-p p{margin:4px 0 0;font-size:12.5px}.pj-if{opacity:.7;font-size:12px!important}.pj-ed{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px;font-size:12px}.pj-ed label{display:flex;gap:4px;align-items:center}"
       + ".pj-x{min-width:32px;min-height:32px;margin:0 4px 0 2px;border-radius:8px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit}"
-      + ".pj-prob{margin:6px 0 0;padding:6px 8px;border-radius:9px;border:1px solid #c9a227;font-size:12px!important}.pj-prob.block{border-color:#d9534f}.pj-sure{border-color:#d9534f!important;color:#ff8a8a!important}"
+      + ".pj-prob{margin:6px 0 0;padding:6px 8px;border-radius:9px;border:1px solid #c9a227;font-size:12px!important}.pj-prob.block{border-color:#d9534f}.pj-sure{border-color:#d9534f!important;color:#ff8a8a!important}.pj-prob button{margin-top:6px;min-height:40px}.pj-cmd{display:block;margin-top:4px;font-size:11px;opacity:.75;word-break:break-all}"
       + ".pj-rules summary{cursor:pointer;font-size:12.5px}.pj-rules ol{margin:6px 0;padding-left:18px;font-size:12px;opacity:.85}.pj-ed input{width:70px!important;flex:none}.pj-ed select{width:auto!important;flex:none;min-width:0}";
     (D.head || D.documentElement).appendChild(st);
   }
-  W.MeridianProject = { pane: pane, state: function () { return S; }, parsePlan: parsePlan, order: order, problems: problems, cycles: cycles, rules: RULES, promptFor: promptFor, plan: plan, start: start, stop: stop, _set: function (o) { Object.assign(S, o); } };
+  W.MeridianProject = { pane: pane, state: function () { return S; }, parsePlan: parsePlan, order: order, problems: problems, cycles: cycles, rules: RULES, installCmd: installCmd, install: install, promptFor: promptFor, plan: plan, start: start, stop: stop, _set: function (o) { Object.assign(S, o); } };
 })(window);

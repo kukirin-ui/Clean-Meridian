@@ -10,7 +10,7 @@ function makeWindow(withAudit) {
     w.auditEvents = [];
     w.MeridianDiag = { fix: { recordAudit: async e => { w.auditEvents.push(e); return { ok: true, sealed: true }; } } };
   }
-  vm.runInNewContext(source, w, { filename: "meridian-sandbox.js" });
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../shared/web/meridian-sandbox-run.js"), "utf8") + "\n" + source, w, { filename: "meridian-sandbox.js" });
   return w;
 }
 (async () => {

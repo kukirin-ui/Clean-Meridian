@@ -370,33 +370,30 @@
     ["A 2.7 GB file is copied at 90 MB/s (1 GB = 1000 MB). How many seconds does it take?", 30], ["What is the sum of the whole numbers from 1 to 100?", 5050]
   ];
   function lastNum(t) { var m = String(t || "").replace(/,(?=\d{3}\b)/g, "").match(/-?\d+(?:\.\d+)?/g); return m ? Number(m[m.length - 1]) : NaN; }
-  /* 3.0.32 the programs of the Code and Math tests run in Parallel's Sandbox when Parallel has installed it in Termux
-     (~/.meridian/sandbox/run.sh, its framed result, the same limits Parallel's Fixer uses); otherwise in the same shape here:
-     a private folder that is wiped, a memory and CPU-time limit, a timeout, no input. Which one ran is kept with the result. */
-  var SB = { via: "" };
+  /* 3.0.32 the programs of the Code and Math tests run in the Meridian Sandbox, the same run.sh Parallel's Fixer uses
+     (shared/web/meridian-sandbox-run.js): a private folder that is wiped, ulimit, a timeout over the whole process group, no
+     input, a framed result. Chat installs run.sh itself when Termux does not have it yet (or has an older one) and says so in
+     the family status: no app waits for another to have been opened. */
+  var SB = { via: "Meridian Sandbox", said: false };
   function unb64(t) { try { return decodeURIComponent(escape(atob(String(t || "").replace(/[^A-Za-z0-9+\/=]/g, "")))); } catch (e) { try { return atob(String(t || "").replace(/[^A-Za-z0-9+\/=]/g, "")); } catch (x) { return ""; } } }
   function sandbox(prog, tail) {
+    var R = W.MeridianSandboxRun;
+    if (!R) return Promise.resolve({ out: "The Sandbox runner is not in this build.", via: "" });
     var key = Math.random().toString(16).slice(2, 12), id = "mlab" + Date.now().toString(36) + key.slice(0, 4), B = "__MSB" + key + "_";
-    var sc = 'S="$HOME/.meridian/sandbox/run.sh"; V=$(sed -n 2p "$S" 2>/dev/null | tr -dc 0-9)\n'
-      + 'if [ -n "$V" ] && [ "$V" -ge 3 ] && command -v python3 >/dev/null 2>&1; then\n'
-      + '  d="$HOME/meridian-sandbox/gen/run-' + id + '/in"; mkdir -p "$d" || exit 3\n'
-      + "  printf %s '" + b64("case.py") + "' > \"$d/0.path\" && printf %s '" + b64(prog) + "' > \"$d/0.data\" && : > \"$d/build\" && printf %s '" + b64("python3 case.py") + "' > \"$d/cmd\" || exit 3\n"
-      + '  echo VIA parallel; sh "$S" run ' + id + ' ' + key + ' 0 20 512 768 22000 2400\n'
-      + 'else\n'
-      + '  echo VIA chat; T=$(mktemp -d "${TMPDIR:-$HOME}/mlab.XXXXXX") || exit 3; cd "$T"\n'
-      + "  printf %s '" + b64(prog) + "' | base64 -d > case.py\n"
-      + '  ( ulimit -v 524288 2>/dev/null; ulimit -t 20 2>/dev/null; ulimit -f 10240 2>/dev/null; timeout 20 python3 case.py < /dev/null 2>&1 | tail -n ' + (tail || 6) + ' )\n'
-      + '  cd ~; rm -rf "$T"\n'
-      + 'fi';
+    var sc = R.install
+      + 'd="$HOME/meridian-sandbox/gen/run-' + id + '/in"; mkdir -p "$d" || exit 3\n'
+      + "printf %s '" + b64("case.py") + "' > \"$d/0.path\" && printf %s '" + b64(prog) + "' > \"$d/0.data\" && : > \"$d/build\" && printf %s '" + b64("python3 case.py") + "' > \"$d/cmd\" || exit 3\n"
+      + 'sh "$S" run ' + id + ' ' + key + ' 0 20 512 768 22000 2400';
     return W.termuxRun(sc, 70).then(function (o) {
-      var t = String(o.out || ""), via = /^VIA parallel/m.test(t) ? "Parallel's Sandbox" : "Chat's sandbox";
-      SB.via = via;
+      var t = String(o.out || "");
+      if (/^SANDBOX_INSTALLED/m.test(t) && !SB.said) { SB.said = true; try { if (W.MeridianWatch) MeridianWatch.say("Chat installed the Meridian Sandbox in Termux (~/.meridian/sandbox/run.sh): programs now run there with its limits", "info"); } catch (x) { } }
+      if (/could not install run\.sh/.test(t)) return { out: "The Sandbox could not be installed in Termux: " + t.split("\n").filter(Boolean).slice(-1)[0], via: "" };
       var i = t.lastIndexOf(B + "BEGIN__"), j = t.lastIndexOf(B + "END__");
       if (i >= 0 && j > i) {
         var f = t.slice(i + B.length + 7, j), io = f.indexOf(B + "OUT__"), ie = f.indexOf(B + "ERR__");
-        if (io >= 0 && ie > io) { var out = unb64(f.slice(io + B.length + 5, ie)), err = unb64(f.slice(ie + B.length + 5)); return { out: (out + (err ? "\n" + err : "")).split("\n").filter(function (l) { return l.trim(); }).slice(-(tail || 6)).join("\n"), via: via }; }
+        if (io >= 0 && ie > io) { var out = unb64(f.slice(io + B.length + 5, ie)), err = unb64(f.slice(ie + B.length + 5)); return { out: (out + (err ? "\n" + err : "")).split("\n").filter(function (l) { return l.trim(); }).slice(-(tail || 6)).join("\n"), via: SB.via }; }
       }
-      return { out: t.replace(/^VIA \w+\n?/m, "").replace(/\nexit \d+\s*$/, ""), via: via };
+      return { out: t.replace(/^SANDBOX_INSTALLED\n?/m, "").replace(/\nexit \d+\s*$/, ""), via: SB.via };
     });
   }
   function runPy(prog) { return sandbox(prog, 3).then(function (o) { return o.out; }); }
@@ -550,7 +547,7 @@
       + (x.eff.peakC ? ", hottest " + x.eff.peakC + " °C" : "") + (x.eff.gb ? ", " + x.eff.gb + " GB file, " + x.eff.perGB + " Index points per GB" : "") + ".");
     L.push("", "Every answer is checked by code, never by a model: the tool and its exact arguments, the program against its unit tests, the JSON values, the rule, the hidden code, the number.",
       "With Meridian means: the likeliest 6 of 40 tools, one fix round with the test output, a JSON schema, one retry with the broken rule named, the 3 passages that match the question, a program Termux runs for the math.",
-      "Meridian full means: on top of that, for Code and Math, the pipeline's helper and judge each try once more the way Parallel's Fixer does, given the failed attempts and the debugger's view (the failing line and its real values). Programs run in Parallel's Sandbox when it is installed in Termux.");
+      "Meridian full means: on top of that, for Code and Math, the pipeline's helper and judge each try once more the way Parallel's Fixer does, given the failed attempts and the debugger's view (the failing line and its real values). Programs run in the Meridian Sandbox (Chat installs it in Termux when it is missing).");
     return L.join("\n");
   }
   function indexCard(x) {
