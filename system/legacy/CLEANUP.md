@@ -73,3 +73,19 @@ NullCloud's server cannot start today.
 - ~/minicpm-eval: MiniCPM evaluation results (OpenBMB work).
 - ~/projects: an Android Java project.
 - ~/meridian-site: the website repository (github.com/kukirin-ui/meridian-site).
+
+## Before Termux itself is removed (the owner asked, 2026-12-05)
+
+Removing Termux deletes its whole home folder; the apps' own data stays (it lives in each app), and so does shared
+storage. Not in the repository and lost with Termux unless copied out first:
+- data the apps use: ~/meridian-sandbox, ~/meridian-library, ~/meridian-train, ~/meridian-repro;
+- the RADV driver (~/radv, with vulkan.radeon.so) and the exact build flags of the owner's builds
+  (CMakeCache.txt in ~/llb, ~/llama.cpp-src and ~/llama.cpp build folders);
+- ~/minicpm-eval (OpenBMB work), ~/projects;
+- keys: ~/meridian-keys (signing), ~/.ssh (with the GitHub signing key), ~/.gnupg, ~/.minicpm_key, ~/.android
+  (adbkey), ~/.config/gh (the gh sign-in). Keys go out encrypted, never as plain files on shared storage, where other
+  apps can read them;
+- unpushed work in any git repository (~/300-foundation, ~/hyperframes, ~/meridian-site, ~/nullcloud, ~/cm);
+- the models (~/models, ~/pack).
+After a new install: allow-external-apps in ~/.termux/termux.properties, Termux:API and Termux:Boot, then Core's
+setup installs Meridian's scripts again from the repository.
