@@ -41,9 +41,17 @@
   {
    "repo": "phone-home",
    "path": "meridian-train"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-other-folders/src/notes-3016.md"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-other-folders/src/meridian-library/learned/INDEX.md"
   }
  ],
  "relationships": {},
  "summary": "Everything else in the home folder: older releases, sites, experiments and data whose role is not known yet.",
- "notes": "Each one gets its own node or a 'not Meridian' mark after the owner says what it is."
+ "notes": "Each one gets its own node or a 'not Meridian' mark after the owner says what it is. A copy of the phone's files is kept in system/legacy/legacy-other-folders/src (2026-12-05 salvage; nothing runs it, ADR-0001, ADR-0016)."
 }

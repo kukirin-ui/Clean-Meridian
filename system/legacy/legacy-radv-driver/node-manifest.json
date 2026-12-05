@@ -23,6 +23,14 @@
   {
    "repo": "phone-home",
    "path": "radv"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-radv-driver/src/radv/meta.json"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-radv-driver/src/radv/radv_icd.json"
   }
  ],
  "relationships": {
@@ -30,5 +38,6 @@
    "driver-manager"
   ]
  },
- "summary": "The RADV Vulkan driver unpacked for the Xclipse GPU, kept outside the system loader."
+ "summary": "The RADV Vulkan driver unpacked for the Xclipse GPU, kept outside the system loader.",
+ "notes": "A copy of the phone's files is kept in system/legacy/legacy-radv-driver/src (2026-12-05 salvage; nothing runs it, ADR-0001, ADR-0016)."
 }

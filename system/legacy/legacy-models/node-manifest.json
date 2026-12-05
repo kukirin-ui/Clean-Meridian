@@ -31,5 +31,5 @@
   ]
  },
  "summary": "Every model and LoRA adapter the system runs; the future models parcel.",
- "notes": "Never delete; it moves into the pool's models parcel when the pool exists."
+ "notes": "Never delete; it moves into the pool's models parcel when the pool exists. By design 4 of the 14 LoRA adapters are loaded at a time, swapped as the work changes (the owner, 2026-12-05); ~/pack holds all 14 with the 4B model in parts and SHA-256 sums."
 }

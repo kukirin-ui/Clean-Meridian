@@ -38,6 +38,14 @@
   {
    "repo": "phone-home",
    "path": ".meridian/bin"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-llama-builds/src/.meridian/build/go.sh"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-llama-builds/src/.meridian/build/run.sh"
   }
  ],
  "relationships": {
@@ -46,5 +54,5 @@
   ]
  },
  "summary": "The llama.cpp checkouts and builds: the owner's CPU and GPU builds and the family build in ~/.meridian/bin.",
- "notes": "Which build each endpoint runs is in its pod (~/.meridian/ports/<port>) once the pods are written."
+ "notes": "Which build each endpoint runs is in its pod (~/.meridian/ports/<port>) once the pods are written. A copy of the phone's files is kept in system/legacy/legacy-llama-builds/src (2026-12-05 salvage; nothing runs it, ADR-0001, ADR-0016)."
 }

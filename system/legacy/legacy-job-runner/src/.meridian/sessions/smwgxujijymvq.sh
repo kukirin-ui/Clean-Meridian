@@ -1,0 +1,10 @@
+OUT='\( HOME/meridian-inventory-snapshot- \)(date +%Y%m%d-%H%M%S)'
+REPO='/data/data/com.termux/files/home/meridian-site/Clean-Meridian'
+d='/data/data/com.termux/files/home/meridian-sandbox'
+n='pyflakes'
+need=''
+p='shaderc'
+r='pyflakes::'
+s='pyflakes'
+v=''
+cd -- /data/data/com.termux/files/home/llama.cpp 2>/dev/null || cd ~

@@ -14,8 +14,12 @@ The script that starts the model server on 8080 with its build, driver settings,
 - phone-home: .meridian/slots
 - phone-home: .meridian/use_build
 - phone-home: .meridian/vk_icd
+- clean-meridian: system/legacy/legacy-model-start-8080/src/.meridian/engine/fixer.sh
+- clean-meridian: system/legacy/legacy-model-start-8080/src/.meridian/engine/helper.sh
+- clean-meridian: system/legacy/legacy-model-start-8080/src/.meridian/engine/judge.sh
+- clean-meridian: system/legacy/legacy-model-start-8080/src/.meridian/ports/8080/build.json
 
-Written by Chat's start script (meshScript); the name 'fixer' is the job it was last written for.
+Written by Chat's start script (meshScript); the name 'fixer' is the job it was last written for. A copy of the phone's files is kept in system/legacy/legacy-model-start-8080/src (2026-12-05 salvage; nothing runs it, ADR-0001, ADR-0016).
 
 ## Inputs
 

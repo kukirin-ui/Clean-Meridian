@@ -10,6 +10,10 @@ The RADV Vulkan driver unpacked for the Xclipse GPU, kept outside the system loa
 ## Where it is today
 
 - phone-home: radv
+- clean-meridian: system/legacy/legacy-radv-driver/src/radv/meta.json
+- clean-meridian: system/legacy/legacy-radv-driver/src/radv/radv_icd.json
+
+A copy of the phone's files is kept in system/legacy/legacy-radv-driver/src (2026-12-05 salvage; nothing runs it, ADR-0001, ADR-0016).
 
 ## Inputs
 

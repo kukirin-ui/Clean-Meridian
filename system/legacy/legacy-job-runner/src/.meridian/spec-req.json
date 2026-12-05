@@ -1,0 +1,1 @@
+{"prompt":"Write a Python function that reads a CSV file of orders with the columns id, customer, amount and date, groups the orders by customer, and returns a list of customers sorted by their total amount. Then explain each step of the function.","n_predict":160,"cache_prompt":false,"temperature":0}

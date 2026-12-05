@@ -36,6 +36,54 @@
   {
    "repo": "phone-home",
    "path": ".meridian/sessions"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-job-runner/src/.meridian/cmd.sh"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-job-runner/src/.meridian/run.sh"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-job-runner/src/.meridian/handler.sh"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-job-runner/src/.meridian/open.sh"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-job-runner/src/.meridian/code"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-job-runner/src/.meridian/spec-req.json"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-job-runner/src/.meridian/power.req"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-job-runner/src/.meridian/heat-stop-c"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-job-runner/src/.meridian/sessions/smw6fzsp18ith.sh"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-job-runner/src/.meridian/sessions/smwf437oakor2.sh"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-job-runner/src/.meridian/sessions/smwgdhj0o5bqu.sh"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-job-runner/src/.meridian/sessions/smwgxujijymvq.sh"
   }
  ],
  "relationships": {
@@ -44,5 +92,5 @@
   ]
  },
  "summary": "Runs the command a family app hands to Termux (cmd.sh) and keeps its pid and exit code; open.sh and sessions/*.sh are one-off session scripts.",
- "notes": "Likely the Termux side of the apps' job bridge (MeridianPhone startJob); a guess until traced."
+ "notes": "Likely the Termux side of the apps' job bridge (MeridianPhone startJob); a guess until traced. A copy of the phone's files is kept in system/legacy/legacy-job-runner/src (2026-12-05 salvage; nothing runs it, ADR-0001, ADR-0016)."
 }

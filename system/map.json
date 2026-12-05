@@ -1,10 +1,10 @@
 {
  "schema": 2,
- "nodes": 154,
+ "nodes": 155,
  "by_status": {
   "partial": 39,
   "planned": 16,
-  "present": 95,
+  "present": 96,
   "unknown": 4
  },
  "by_evidence": {
@@ -12,7 +12,7 @@
   "PROPOSED": 16,
   "REPORTED": 1,
   "UNKNOWN": 2,
-  "VERIFIED": 38
+  "VERIFIED": 39
  },
  "by_area": {
   "bios": 8,
@@ -21,7 +21,7 @@
   "core": 17,
   "crosscut": 9,
   "engine": 28,
-  "legacy": 15,
+  "legacy": 16,
   "os": 15,
   "phone": 12,
   "pool": 2,
@@ -33,7 +33,7 @@
   "os": 25,
   "phone": 15,
   "shared": 21,
-  "unknown": 36
+  "unknown": 37
  },
  "by_kind": {
   "agent": 1,
@@ -44,7 +44,7 @@
   "module": 3,
   "other": 1,
   "port": 23,
-  "resource": 3,
+  "resource": 4,
   "rule": 8,
   "script": 14,
   "service": 36,
@@ -1223,6 +1223,16 @@
    "status": "present",
    "evidence": "INFERRED",
    "path": "system/legacy/legacy-secrets"
+  },
+  {
+   "id": "legacy-shell-setup",
+   "name": "Shell setup (~/.bashrc, Parallel's history hook, termux.properties)",
+   "area": "legacy",
+   "owner": "unknown",
+   "kind": "resource",
+   "status": "present",
+   "evidence": "VERIFIED",
+   "path": "system/legacy/legacy-shell-setup"
   },
   {
    "id": "legacy-ssh-services",

@@ -15,6 +15,29 @@ The owner's test and evaluation scripts: QA kit, model duel, bench, leak check, 
 - phone-home: leak_check_v2.py
 - phone-home: core_diag_v1.sh
 - phone-home: minicpm-eval
+- clean-meridian: system/legacy/legacy-qa-and-eval-tools/src/qa_kit_v3/qa_kit.sh
+- clean-meridian: system/legacy/legacy-qa-and-eval-tools/src/bench20_v2.sh
+- clean-meridian: system/legacy/legacy-qa-and-eval-tools/src/core_diag_v1.sh
+- clean-meridian: system/legacy/legacy-qa-and-eval-tools/src/duel20_v1.py
+- clean-meridian: system/legacy/legacy-qa-and-eval-tools/src/leak_check_v1.py
+- clean-meridian: system/legacy/legacy-qa-and-eval-tools/src/leak_check_v2.py
+- clean-meridian: system/legacy/legacy-qa-and-eval-tools/src/archive/cpu-ab.sh
+- clean-meridian: system/legacy/legacy-qa-and-eval-tools/src/archive/fa_sweep.sh
+- clean-meridian: system/legacy/legacy-qa-and-eval-tools/src/archive/gpu-ab.sh
+- clean-meridian: system/legacy/legacy-qa-and-eval-tools/src/archive/llama-max.sh
+- clean-meridian: system/legacy/legacy-qa-and-eval-tools/src/archive/minicpm-api.sh
+- clean-meridian: system/legacy/legacy-qa-and-eval-tools/src/archive/minicpm-api2.sh
+- clean-meridian: system/legacy/legacy-qa-and-eval-tools/src/archive/real_tools_test.sh
+- clean-meridian: system/legacy/legacy-qa-and-eval-tools/src/archive/tool_pick_test.sh
+- clean-meridian: system/legacy/legacy-qa-and-eval-tools/src/scripts/getmodels.sh
+- clean-meridian: system/legacy/legacy-qa-and-eval-tools/src/scripts/mon.sh
+- clean-meridian: system/legacy/legacy-qa-and-eval-tools/src/scripts/t31342.sh
+- clean-meridian: system/legacy/legacy-qa-and-eval-tools/src/scripts/watch.sh
+- clean-meridian: system/legacy/legacy-qa-and-eval-tools/src/storage/downloads/tidy-termux.sh
+- clean-meridian: system/legacy/legacy-qa-and-eval-tools/src/storage/downloads/meridian-connections.py
+- clean-meridian: system/legacy/legacy-qa-and-eval-tools/src/storage/downloads/knowledge-inventory.py
+
+A copy of the phone's files is kept in system/legacy/legacy-qa-and-eval-tools/src (2026-12-05 salvage; nothing runs it, ADR-0001, ADR-0016).
 
 ## Inputs
 

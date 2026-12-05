@@ -1,0 +1,44 @@
+{
+ "schema": 2,
+ "id": "legacy-shell-setup",
+ "name": "Shell setup (~/.bashrc, Parallel's history hook, termux.properties)",
+ "area": "legacy",
+ "owner": "unknown",
+ "product_app": null,
+ "kind": "resource",
+ "technology": [
+  "Bash",
+  "Termux"
+ ],
+ "status": "present",
+ "evidence": {
+  "level": "VERIFIED",
+  "basis": "The files as copied from the owner's phone by the trace (scan.py --copy, 2026-12-05 18:30): ~/.bashrc starts ~/.parallel/hook.sh and ~/qa_kit_v3/qa_kit.sh.",
+  "method": "device-test",
+  "checked_at": "2026-12-05",
+  "test_ref": "system/os/inventory-to-manifests/src/scan.py"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-shell-setup/src/.bashrc"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-shell-setup/src/.parallel/hook.sh"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-shell-setup/src/.termux/termux.properties"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-shell-setup/src/.nullcloud-profile.env"
+  }
+ ],
+ "relationships": {},
+ "summary": "What every Termux shell runs at start, Parallel's command history hook, the Termux setting Meridian needs (external apps), and NullCloud's model profile.",
+ "notes": "A copy of the phone's files is kept in system/legacy/legacy-shell-setup/src (2026-12-05 salvage; nothing runs it, ADR-0001, ADR-0016)."
+}

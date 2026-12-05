@@ -12,8 +12,11 @@ A loop that samples the running engine (live readings, autotune) through the sta
 - phone-home: .meridian/live/go.sh
 - phone-home: .meridian/live/run.sh
 - phone-home: .meridian/live/samp.sh
+- clean-meridian: system/legacy/legacy-live-loop/src/.meridian/live/go.sh
+- clean-meridian: system/legacy/legacy-live-loop/src/.meridian/live/run.sh
+- clean-meridian: system/legacy/legacy-live-loop/src/.meridian/live/samp.sh
 
-Purpose read from file names and references only.
+Purpose read from file names and references only. A copy of the phone's files is kept in system/legacy/legacy-live-loop/src (2026-12-05 salvage; nothing runs it, ADR-0001, ADR-0016).
 
 ## Inputs
 

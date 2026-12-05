@@ -32,6 +32,18 @@
   {
    "repo": "phone-home",
    "path": ".meridian/live/samp.sh"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-live-loop/src/.meridian/live/go.sh"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-live-loop/src/.meridian/live/run.sh"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-live-loop/src/.meridian/live/samp.sh"
   }
  ],
  "relationships": {
@@ -40,5 +52,5 @@
   ]
  },
  "summary": "A loop that samples the running engine (live readings, autotune) through the start script.",
- "notes": "Purpose read from file names and references only."
+ "notes": "Purpose read from file names and references only. A copy of the phone's files is kept in system/legacy/legacy-live-loop/src (2026-12-05 salvage; nothing runs it, ADR-0001, ADR-0016)."
 }

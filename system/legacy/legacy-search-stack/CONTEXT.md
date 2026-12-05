@@ -16,8 +16,18 @@ The installed copies of the repository's search scripts that run 8085 and 8086 t
 - phone-home: .meridian/bin/embedding-server.sh
 - phone-home: .meridian/bin/start-vector-search-server.sh
 - phone-home: .meridian/bin/stop-vector-search-server.sh
+- clean-meridian: system/legacy/legacy-search-stack/src/.meridian/search-up.sh
+- clean-meridian: system/legacy/legacy-search-stack/src/.meridian/search.conf
+- clean-meridian: system/legacy/legacy-search-stack/src/.meridian/bin/build_vectors.py
+- clean-meridian: system/legacy/legacy-search-stack/src/.meridian/bin/embedding-server.sh
+- clean-meridian: system/legacy/legacy-search-stack/src/.meridian/bin/meridian-embedding
+- clean-meridian: system/legacy/legacy-search-stack/src/.meridian/bin/start-vector-search-server.sh
+- clean-meridian: system/legacy/legacy-search-stack/src/.meridian/bin/stop-embedding-server.sh
+- clean-meridian: system/legacy/legacy-search-stack/src/.meridian/bin/stop-vector-search-server.sh
+- clean-meridian: system/legacy/legacy-search-stack/src/.meridian/bin/vector-search-server.py
+- clean-meridian: system/legacy/legacy-search-stack/src/.meridian/embedding-repo-path
 
-Installed from knowledge/pack (install-embedding-search.sh, search-up.sh); the installed copies may be older than the repository's.
+Installed from knowledge/pack (install-embedding-search.sh, search-up.sh); the installed copies may be older than the repository's. A copy of the phone's files is kept in system/legacy/legacy-search-stack/src (2026-12-05 salvage; nothing runs it, ADR-0001, ADR-0016).
 
 ## Inputs
 

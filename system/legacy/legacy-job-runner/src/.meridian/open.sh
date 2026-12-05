@@ -1,0 +1,1 @@
+bash ~/qa-pipefail.sh

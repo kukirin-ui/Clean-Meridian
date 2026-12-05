@@ -27,25 +27,26 @@ tools (sign-all.sh, release.sh) and cannot see what is run by hand.
   worker-shell), Qwen3-Embedding-0.6B-Q8_0, and a SHA-256 list. This is what the app's model links point to
   (ADR-0016); keep it until it is uploaded and the checksums are checked against the upload.
 
-## Move into the repository first (not in it today, ADR-0016)
+## Moved into the repository (done 2026-12-05, records only)
 
-The old engine in ~/.meridian:
-- cmd.sh, run.sh, handler.sh, open.sh, code
-- engine/fixer.sh, engine/helper.sh, engine/judge.sh
-- live/go.sh, live/run.sh, live/samp.sh
-- build/go.sh, build/run.sh, sandbox/run.sh
-- check/PH-0001.js ... PH-0032.py (16 proven checks)
-- sessions/*.sh (4 saved sessions)
-- ports/8080/build.json, search.conf, spec-req.json
+The salvage copy of 2026-12-05 18:30 is in system/legacy/<node>/src/, under each file's path from the home folder:
+the old engine (legacy-job-runner, legacy-model-start-8080, legacy-live-loop, legacy-llama-builds), the 16 proven
+checks and the sandbox runner (legacy-sandbox), the installed search stack (legacy-search-stack), the RADV driver's
+description files (legacy-radv-driver), QA and benchmark scripts (legacy-qa-and-eval-tools), the shell setup
+(legacy-shell-setup) and two notes (legacy-other-folders). Nothing runs them.
 
-The search stack as installed, where it differs from knowledge/pack (the installed copy may be older or newer;
-compare before choosing): search-up.sh, bin/embedding-server.sh, bin/build_vectors.py.
+Not copied on purpose: the shell history, logs, pid and error files, binaries (llama-server, llama-bench,
+vulkan.radeon.so; they are built or downloaded), ~/.gitconfig, MiniCPM API results, and Claude's own earlier helper
+scripts (replaced by system/).
 
-NullCloud's server scripts, from the Nullcloud repository (github.com/kukirin-ui/Nullcloud): termux/start.sh,
-termux/stop.sh, setup.sh. They expect ~/nullcloud-models/model.gguf, which is missing, so NullCloud's server cannot
-start today.
+The installed search stack is older than knowledge/pack in all three files that differ: search-up.sh has no pod
+ensure.sh yet; bin/embedding-server.sh still prefers ~/.meridian/bin/llama-server, the copy that crashed in embedding
+mode on the S26; bin/build_vectors.py still reads the pack from shared/web instead of Core's knowledge-pack.json.
+Core installs the newer ones again; nothing to keep from the phone's versions.
 
-~/qa_kit_v3/qa_kit.sh (started from ~/.bashrc).
+Still to bring: NullCloud's server scripts live in the Nullcloud repository (github.com/kukirin-ui/Nullcloud):
+termux/start.sh, termux/stop.sh, setup.sh. They expect ~/nullcloud-models/model.gguf, which is missing, so
+NullCloud's server cannot start today.
 
 ## Broken today (named, not present)
 

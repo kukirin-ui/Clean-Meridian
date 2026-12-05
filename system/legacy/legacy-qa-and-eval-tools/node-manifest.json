@@ -44,8 +44,93 @@
   {
    "repo": "phone-home",
    "path": "minicpm-eval"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-qa-and-eval-tools/src/qa_kit_v3/qa_kit.sh"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-qa-and-eval-tools/src/bench20_v2.sh"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-qa-and-eval-tools/src/core_diag_v1.sh"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-qa-and-eval-tools/src/duel20_v1.py"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-qa-and-eval-tools/src/leak_check_v1.py"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-qa-and-eval-tools/src/leak_check_v2.py"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-qa-and-eval-tools/src/archive/cpu-ab.sh"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-qa-and-eval-tools/src/archive/fa_sweep.sh"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-qa-and-eval-tools/src/archive/gpu-ab.sh"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-qa-and-eval-tools/src/archive/llama-max.sh"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-qa-and-eval-tools/src/archive/minicpm-api.sh"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-qa-and-eval-tools/src/archive/minicpm-api2.sh"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-qa-and-eval-tools/src/archive/real_tools_test.sh"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-qa-and-eval-tools/src/archive/tool_pick_test.sh"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-qa-and-eval-tools/src/scripts/getmodels.sh"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-qa-and-eval-tools/src/scripts/mon.sh"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-qa-and-eval-tools/src/scripts/t31342.sh"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-qa-and-eval-tools/src/scripts/watch.sh"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-qa-and-eval-tools/src/storage/downloads/tidy-termux.sh"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-qa-and-eval-tools/src/storage/downloads/meridian-connections.py"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-qa-and-eval-tools/src/storage/downloads/knowledge-inventory.py"
   }
  ],
  "relationships": {},
- "summary": "The owner's test and evaluation scripts: QA kit, model duel, bench, leak check, Core diagnostics, MiniCPM evaluation."
+ "summary": "The owner's test and evaluation scripts: QA kit, model duel, bench, leak check, Core diagnostics, MiniCPM evaluation.",
+ "notes": "A copy of the phone's files is kept in system/legacy/legacy-qa-and-eval-tools/src (2026-12-05 salvage; nothing runs it, ADR-0001, ADR-0016)."
 }

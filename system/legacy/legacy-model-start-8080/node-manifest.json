@@ -41,6 +41,22 @@
   {
    "repo": "phone-home",
    "path": ".meridian/vk_icd"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-model-start-8080/src/.meridian/engine/fixer.sh"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-model-start-8080/src/.meridian/engine/helper.sh"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-model-start-8080/src/.meridian/engine/judge.sh"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-model-start-8080/src/.meridian/ports/8080/build.json"
   }
  ],
  "relationships": {
@@ -49,5 +65,5 @@
   ]
  },
  "summary": "The script that starts the model server on 8080 with its build, driver settings, slots and adapters.",
- "notes": "Written by Chat's start script (meshScript); the name 'fixer' is the job it was last written for."
+ "notes": "Written by Chat's start script (meshScript); the name 'fixer' is the job it was last written for. A copy of the phone's files is kept in system/legacy/legacy-model-start-8080/src (2026-12-05 salvage; nothing runs it, ADR-0001, ADR-0016)."
 }

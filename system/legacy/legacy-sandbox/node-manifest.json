@@ -34,6 +34,74 @@
   {
    "repo": "phone-home",
    "path": ".meridian/sandbox/run.sh"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-sandbox/src/.meridian/sandbox/run.sh"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-sandbox/src/.meridian/check/PH-0001.js"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-sandbox/src/.meridian/check/PH-0003.js"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-sandbox/src/.meridian/check/PH-0004.js"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-sandbox/src/.meridian/check/PH-0018.py"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-sandbox/src/.meridian/check/PH-0019.py"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-sandbox/src/.meridian/check/PH-0020.py"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-sandbox/src/.meridian/check/PH-0021.py"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-sandbox/src/.meridian/check/PH-0023.py"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-sandbox/src/.meridian/check/PH-0024.py"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-sandbox/src/.meridian/check/PH-0025.py"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-sandbox/src/.meridian/check/PH-0026.py"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-sandbox/src/.meridian/check/PH-0027.py"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-sandbox/src/.meridian/check/PH-0028.py"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-sandbox/src/.meridian/check/PH-0030.py"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-sandbox/src/.meridian/check/PH-0031.py"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-sandbox/src/.meridian/check/PH-0032.py"
   }
  ],
  "relationships": {
@@ -42,5 +110,5 @@
   ]
  },
  "summary": "Generated bug cases the fixer proved (broken, fixed, clean, case.json) in C, C++, Python and JavaScript, and debug runs.",
- "notes": "The fixer's evidence; carry it into the knowledge store before anything is removed (ADR-0013)."
+ "notes": "The fixer's evidence; carry it into the knowledge store before anything is removed (ADR-0013). A copy of the phone's files is kept in system/legacy/legacy-sandbox/src (2026-12-05 salvage; nothing runs it, ADR-0001, ADR-0016)."
 }

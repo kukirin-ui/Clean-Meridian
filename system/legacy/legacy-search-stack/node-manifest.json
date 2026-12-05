@@ -49,6 +49,46 @@
   {
    "repo": "phone-home",
    "path": ".meridian/bin/stop-vector-search-server.sh"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-search-stack/src/.meridian/search-up.sh"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-search-stack/src/.meridian/search.conf"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-search-stack/src/.meridian/bin/build_vectors.py"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-search-stack/src/.meridian/bin/embedding-server.sh"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-search-stack/src/.meridian/bin/meridian-embedding"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-search-stack/src/.meridian/bin/start-vector-search-server.sh"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-search-stack/src/.meridian/bin/stop-embedding-server.sh"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-search-stack/src/.meridian/bin/stop-vector-search-server.sh"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-search-stack/src/.meridian/bin/vector-search-server.py"
+  },
+  {
+   "repo": "clean-meridian",
+   "path": "system/legacy/legacy-search-stack/src/.meridian/embedding-repo-path"
   }
  ],
  "relationships": {
@@ -60,5 +100,5 @@
   ]
  },
  "summary": "The installed copies of the repository's search scripts that run 8085 and 8086 today.",
- "notes": "Installed from knowledge/pack (install-embedding-search.sh, search-up.sh); the installed copies may be older than the repository's."
+ "notes": "Installed from knowledge/pack (install-embedding-search.sh, search-up.sh); the installed copies may be older than the repository's. A copy of the phone's files is kept in system/legacy/legacy-search-stack/src (2026-12-05 salvage; nothing runs it, ADR-0001, ADR-0016)."
 }

@@ -14,8 +14,10 @@ Everything else in the home folder: older releases, sites, experiments and data 
 - phone-home: meridian-repro
 - phone-home: meridian-library
 - phone-home: meridian-train
+- clean-meridian: system/legacy/legacy-other-folders/src/notes-3016.md
+- clean-meridian: system/legacy/legacy-other-folders/src/meridian-library/learned/INDEX.md
 
-Each one gets its own node or a 'not Meridian' mark after the owner says what it is.
+Each one gets its own node or a 'not Meridian' mark after the owner says what it is. A copy of the phone's files is kept in system/legacy/legacy-other-folders/src (2026-12-05 salvage; nothing runs it, ADR-0001, ADR-0016).
 
 ## Inputs
 
