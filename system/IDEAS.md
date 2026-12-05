@@ -95,3 +95,7 @@ structure to be agreed. Grouped by area of the skeleton.
 - A second phone (the Honor 70) over Bluetooth: Bluetooth is a carrier, not a way of connecting; events and requests
   (ways 2 and 3) can run over it. It is too slow for a MoE split (llama.cpp RPC sends tensors every token): that needs
   Wi-Fi (hotspot or Wi-Fi Direct) or USB tethering. Bluetooth suits control messages and wake-ups.
+- Recycling (the owner, 2026-12-05): a problem asleep in the mill goes to the centre to be woken, gets a level up and
+  one more lap. Core stays the librarian and does not do this work; Aurora does it, as the city's worker. A level up
+  is one more resource each time, for example: more context and knowledge cards, another set of LoRA adapters, a
+  bigger seat (seat 2 to the MoE on seat 1), the online model, and last the owner.
