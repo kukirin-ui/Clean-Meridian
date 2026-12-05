@@ -22,6 +22,10 @@ tools (sign-all.sh, release.sh) and cannot see what is run by hand.
 - ~/.parallel/hook.sh, started from ~/.bashrc: Parallel's command history. ~/.termux/termux.properties: Meridian
   needs it (external apps allowed).
 - ~/300-foundation: the repository.
+- ~/pack: Meridian's model pack, ready to publish: Qwen3.5-4B-Q4_K_M cut into parts, its 14 LoRA adapters (android,
+  cards, chat, code-c, code-jvm, code-py, code-rust-go, code-sh, code-web, fixer-shell, judge, llm, net,
+  worker-shell), Qwen3-Embedding-0.6B-Q8_0, and a SHA-256 list. This is what the app's model links point to
+  (ADR-0016); keep it until it is uploaded and the checksums are checked against the upload.
 
 ## Move into the repository first (not in it today, ADR-0016)
 
@@ -67,4 +71,3 @@ start today.
 - ~/minicpm-eval: MiniCPM evaluation results (OpenBMB work).
 - ~/projects: an Android Java project.
 - ~/meridian-site: the website repository (github.com/kukirin-ui/meridian-site).
-- ~/pack: 13 files, an archive in parts (.part00 ...) and a .txt that says what it is.

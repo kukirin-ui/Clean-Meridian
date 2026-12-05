@@ -33,7 +33,7 @@ evidence only by the rule of ADR-0004.
 
 - What writes ~/.meridian/cmd.sh and run.sh: Chat's job bridge, or something else?
 - Are the installed search scripts in ~/.meridian/bin the same as knowledge/pack's, or older?
-- ~/pack (2.6 GB), ~/hyperframes, ~/meridian-site, ~/cm, ~/go, ~/rel, ~/Meridian-2.6.55-beta: Meridian or not?
+- ~/pack (2.6 GB), ~/hyperframes, ~/meridian-site, ~/cm, ~/go, ~/rel, ~/Meridian-2.6.55-beta: Meridian or not? Answered 2026-12-05: the model pack (system/legacy/CLEANUP.md).
 - Did the autofeed fix in ~/meridian-autofeed-fix reach Parallel's meridian-autofeed.js?
 - Should sshd stay on?
 
