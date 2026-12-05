@@ -469,7 +469,7 @@
     place();
     if (hole) {
       var lv = prefs().level;
-      hole.frame({ cx: G.cx, cy: G.cy, r: G.r, focal: 900, depth: 300, tilt: [0, 0], t: time, gain: .2, fibres: lv === 'low' ? 3000 : lv === 'mid' ? 5000 : 8000,
+      hole.frame({ cx: G.cx, cy: G.cy, r: G.r, focal: 900, depth: 300, tilt: [0, 0], t: time, gain: .2, fibres: lv === 'low' ? 1000 : lv === 'mid' ? 1200 : 1500,
         eq: flares, lit: codeLit, ambient: off ? 0 : 1, anchors: anchors(OUT), sel: selIndex(OUT), sparks: sparks, face: false, zoom: Z,
         inner: { cx: G.tx, cy: G.ty, hx: G.tx, hy: G.ty + 40, rot: rot, tip: tip, lit: lit, anchors: anchors(IN), sparks: isparks, sel: selIndex(IN) } });
     }
