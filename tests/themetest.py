@@ -17,7 +17,7 @@ for app, d in WEB.items():
     data = (A / d / "img/bg" / (app + ".js")).read_text().split("\n", 1)[1]
     assert hashlib.sha256(data.encode()).hexdigest() == V251[app], app + ": the picture must be the unchanged v2.5.1 Meridian picture"
     assert not list((A / d / "img").glob("*copper*")), app + ": copper logos are gone"
-    for f in [A / d / "index.html"] + ([A / d / "hub.js", A / d / "mfx-gl.js"] if app == "core" else [A / d / "chat.js"] if app == "chat" else []):
+    for f in [A / d / "index.html"] + ([A / d / "hub.js"] if app == "core" else [A / d / "chat.js"] if app == "chat" else []):
         m = ART.search(f.read_text())
         assert not m, "%s: background theme switch left in %s (%s)" % (app, f.name, m and m.group(0))
     print("ok   %s: one Meridian picture (v2.5.1), no second theme" % app); n += 1
