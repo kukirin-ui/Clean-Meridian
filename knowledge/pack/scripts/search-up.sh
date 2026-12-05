@@ -49,8 +49,9 @@ TS=(); command -v taskset >/dev/null 2>&1 && TS=(taskset -c "$SCORES")
 echo "STEP 1/4 checking what search needs"
 SERVER="$(command -v llama-server || true)"; [ -n "$SERVER" ] || SERVER="$BIN/llama-server"
 if [ "$(cv bin)" = build ] && [ -x "$BIN/llama-server" ]; then SERVER="$BIN/llama-server"; export LD_LIBRARY_PATH="$BIN${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"; fi
-# 3.0.33 the search model's own pod (Chat › Tweaks › Ports › 8085): its own llama.cpp and driver win when it has them
-PD="$M/ports/$EP"; [ -x "$PD/bin/llama-server" ] && { SERVER="$PD/bin/llama-server"; echo "OK llama.cpp: the search model's own build (port $EP)"; }; [ -f "$PD/env" ] && . "$PD/env"
+# 3.0.33 the search model's own pod (Chat › Tweaks › Ports › 8085): its ensure.sh brings in the pod's preset build (built once in
+# the background when it is not there yet); its own llama.cpp and driver win when it has them
+PD="$M/ports/$EP"; [ -f "$PD/ensure.sh" ] && sh "$PD/ensure.sh"; [ -x "$PD/bin/llama-server" ] && { SERVER="$PD/bin/llama-server"; echo "OK llama.cpp: the search model's own build (port $EP)"; }; [ -f "$PD/env" ] && . "$PD/env"
 [ -x "$SERVER" ] || fail "llama-server not found: its tools are not installed in Termux"
 [ -f "$MODEL" ] || fail "embedding model missing: $MODEL"
 [ -f "$BIN/vector-search-server.py" ] || fail "search is not installed (Meridian setup puts it there)"

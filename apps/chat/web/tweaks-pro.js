@@ -173,9 +173,12 @@
       'else echo "NOTE no comparison: it needs a model file and llama-bench in both the build and Termux\'s package"; fi', "echo STEP done");
     return L;
   }
-  function script(b, cmp) {
-    var d = home(b.dir), jobs = b.jobs || "$(nproc)", L = [];
-    L.push("set -e", 'D="' + d + '"; O="$D/build-meridian"', "echo STEP tools");
+  /* o (3.0.33, a port's own build, ports-page.js): o.out where the programs go (default ~/.meridian/bin), o.bdir the
+     CMake folder inside the source (default build-meridian), so two presets never share one */
+  function script(b, cmp, o) {
+    o = o || {};
+    var d = home(b.dir), jobs = b.jobs || "$(nproc)", L = [], OUT = o.out || "$HOME/.meridian/bin";
+    L.push("set -e", 'D="' + d + '"; O="$D/' + (o.bdir || "build-meridian") + '"', "echo STEP tools");
     L.push("for p in " + packages(b).join(" ") + '; do dpkg -s "$p" >/dev/null 2>&1 || NEED="$NEED $p"; done');
     L.push('case "$NEED" in *mesa-*) dpkg -s x11-repo >/dev/null 2>&1 || pkg install -y x11-repo;; esac');
     L.push('[ -z "$NEED" ] || echo "Installing:$NEED"', 'for p in $NEED; do pkg install -y "$p" || echo "NOTE $p is not in your repositories"; done');
@@ -185,10 +188,10 @@
     if (b.fresh) L.push('rm -rf "$O"');
     L.push("echo STEP configure", 'cmake -S . -B "$O" ' + cmakeArgs(b).join(" "));
     L.push("echo STEP build", 'cmake --build "$O" -j ' + jobs + " --target " + b.targets.join(" "));
-    L.push("echo STEP install", "mkdir -p $HOME/.meridian/bin",
-      'for f in "$O"/bin/*; do case "$(basename "$f")" in llama-*|test-*|*.so) cp -f "$f" $HOME/.meridian/bin/;; esac; done',
-      'find "$O" -name "*.so" -exec cp -f {} $HOME/.meridian/bin/ \\; 2>/dev/null || true',
-      '$HOME/.meridian/bin/llama-server --version 2>&1 | head -n 3 || true');
+    L.push("echo STEP install", "mkdir -p " + OUT,
+      'for f in "$O"/bin/*; do case "$(basename "$f")" in llama-*|test-*|*.so) cp -f "$f" ' + OUT + '/;; esac; done',
+      'find "$O" -name "*.so" -exec cp -f {} ' + OUT + '/ \\; 2>/dev/null || true',
+      OUT + '/llama-server --version 2>&1 | head -n 3 || true');
     if (b.keep && cmp && b.targets.indexOf("llama-bench") >= 0) L = L.concat(compare(b, cmp)); else L.push("echo STEP done");
     return L.join("\n");
   }

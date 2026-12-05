@@ -1,7 +1,12 @@
 /* Meridian Chat 3.0.33: Tweaks › Ports. Every model port is its own pod in Termux, ~/.meridian/ports/<port>/:
      bin/        that port's own llama.cpp (llama-server, llama-bench; static, so two builds never share a .so). None: the
-                 Termux package (or the family build, Tweaks › Build › Run my build) runs it, as before.
-     build.json  where the build came from (folder, commit, when)
+                 Termux package runs it, as before.
+     build.json  which build preset it is (key, preset, commit, when)
+     ensure.sh   run at every start of the port (Chat's seats and Core's search starter): the pod's build matches the
+                 port's build preset, else it is copied from ~/.meridian/builds/<key> (built once per preset, shared by
+                 the ports that use it), else that build starts in the background, one build at a time; the start goes
+                 on with what is there and the next start uses the new build. A failed build is not retried by a start,
+                 only by Build now.
      env         that port's driver and switches (sourced after the family ones, so the port's own win): Android's driver,
                  or RADV for Xclipse through a Khronos loader kept in ~/.meridian/drivers (nothing installed globally, so the
                  other ports keep Android's driver)
@@ -40,8 +45,66 @@
   function env(port) {
     if (!known(port)) return "";
     var D = dir(port);
-    return 'PD=' + D + '; if [ -x $PD/bin/llama-server ]; then export PATH="$PD/bin:$PATH"; fi; [ -f $PD/env ] && . $PD/env\n';
+    return writeEnsure(port) + (Number(port) !== 8085 ? writeEnsure(8085) : "") + 'sh ' + D + '/ensure.sh\n'
+      + 'PD=' + D + '; if [ -x $PD/bin/llama-server ]; then export PATH="$PD/bin:$PATH"; fi; [ -f $PD/env ] && . $PD/env\n';
   }
+
+  /* ---------------------------------------------------------------- build presets per port */
+  var PROFILES = [["gpu", "GPU build (Vulkan)"], ["cpu", "CPU build (no Vulkan)"], ["mine", "My Build settings (Tweaks › Build)"], ["package", "Termux package (no build)"]];
+  var DEF = { 8080: "gpu", 8081: "gpu", 8082: "cpu", 8085: "cpu" };
+  function xs() { try { return typeof X !== "undefined" ? X : null; } catch (x) { return null; } }
+  function profile(port) {
+    var x = xs(), v = x && x.portBuild && x.portBuild[port];
+    return PROFILES.some(function (p) { return p[0] === v; }) ? v : DEF[port] || "package";
+  }
+  function setProfile(port, v) { var x = xs(); if (!x) return; if (!x.portBuild || typeof x.portBuild !== "object") x.portBuild = {}; x.portBuild[port] = v; try { saveX(); } catch (e) {} }
+  function label(v) { var f = PROFILES.find(function (p) { return p[0] === v; }); return f ? f[1] : v; }
+  /* the CMake settings of a preset: Tweaks › Build's defaults (or the owner's own, "mine"), always static and without the
+     comparison, so a pod needs nothing outside its folder */
+  function buildCfg(v) {
+    var TP = W.TweaksPro; if (!TP || v === "package") return null;
+    var b = {};
+    if (v === "mine") b = JSON.parse(JSON.stringify(TP.cfg()));
+    else TP.cats.forEach(function (c) { c.items.forEach(function (it) { b[it.k] = Array.isArray(it.def) ? it.def.slice() : it.def; }); });
+    if (v === "gpu") b.vulkan = true;
+    if (v === "cpu") { b.vulkan = false; b.opencl = false; }
+    b.shared = false; b.dl = false; b.keep = false; b.fresh = false;
+    if (b.targets.indexOf("llama-server") < 0) b.targets.push("llama-server");
+    return b;
+  }
+  function key(b) {
+    var t = JSON.stringify([b.repo, b.ref, W.TweaksPro.cmakeArgs(b), b.targets.slice().sort(), b.cflags || ""]), h = 5381;
+    for (var i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
+    return ("0000000" + h.toString(16)).slice(-8);
+  }
+  function b64(t) { return btoa(unescape(encodeURIComponent(t))); }
+  /* ensure.sh of a port; FORCE=1 (Build now) retries a failed build, REBUILD=1 builds the preset again from scratch.
+     Every removal names its folder through ${P:?} or ${S:?}: an empty variable stops the script instead of removing /bin */
+  function ensure(port) {
+    var v = profile(port), P = dir(port), b = buildCfg(v), N = Number(port);
+    if (!b) return '# port ' + N + ': ' + label(v) + '\nP=' + P + '\nrm -rf "${P:?}/bin" "${P:?}/build.json"; echo "OK port ' + N + ': ' + label(v) + '"\n';
+    var K = key(b), S = "$HOME/.meridian/builds/" + K;
+    var run = W.TweaksPro.script(b, null, { out: S + "/bin.new", bdir: "build-" + K });
+    /* one build at a time (they share the source folder); bin.new becomes bin only when the build is done */
+    var go = 'S=' + S + '\ncd "${S:?}" || exit 1\necho $$ > pid\nwhile ! mkdir $HOME/.meridian/builds/.lock 2>/dev/null; do echo "RUNNING $(date +%s) waiting" > state; sleep 20; done\n'
+      + 'termux-wake-lock 2>/dev/null\necho "RUNNING $(date +%s)" > state\nrm -rf "${S:?}/bin.new"\nsh run.sh > log 2>&1; c=$?\n'
+      + 'if [ $c = 0 ] && [ -x bin.new/llama-server ]; then rm -rf "${S:?}/bin"; mv bin.new bin; grep -m1 "^COMMIT" log | cut -d" " -f2 > commit; else [ $c = 0 ] && c=9; fi\n'
+      + 'echo "EXIT $c $(date +%s)" > state\nrmdir $HOME/.meridian/builds/.lock 2>/dev/null\nrm -f pid\ntermux-wake-unlock 2>/dev/null\n';
+    return '# port ' + N + ': ' + label(v) + ' (build ' + K + ')\n'
+      + 'P=' + P + '; S=' + S + '; K=' + K + '; mkdir -p "$P" $HOME/.meridian/builds\n'
+      + 'if [ "$REBUILD" = 1 ] && ! { [ -s "$S/pid" ] && kill -0 "$(cat "$S/pid")" 2>/dev/null; }; then rm -rf "${S:?}"; fi\n'
+      + 'NOW=package; [ -x "$P/bin/llama-server" ] && NOW="its last own build"\n'
+      + 'if [ -x "$P/bin/llama-server" ] && grep -q "\\"key\\":\\"$K\\"" "$P/build.json" 2>/dev/null; then echo "OK port ' + N + ': own build, ' + label(v) + '"; exit 0; fi\n'
+      + 'if [ -x "$S/bin/llama-server" ]; then rm -rf "${P:?}/bin"; mkdir -p "$P/bin"; cp -f "$S"/bin/llama-* "$P/bin/"\n'
+      + '  printf \'{"key":"%s","preset":"' + v + '","commit":"%s","at":%s}\' "$K" "$(cat "$S/commit" 2>/dev/null)" "$(date +%s)" > "$P/build.json"\n'
+      + '  echo "OK port ' + N + ': own build, ' + label(v) + ' (copied in)"; exit 0; fi\n'
+      + 'if [ -s "$S/pid" ] && kill -0 "$(cat "$S/pid")" 2>/dev/null; then echo "BUILDING port ' + N + ': ' + label(v) + ' is being built; this start uses $NOW"; exit 0; fi\n'
+      + 'if grep -q "^EXIT [1-9]" "$S/state" 2>/dev/null && [ "$FORCE" != 1 ]; then echo "NOTE port ' + N + ': the last ' + label(v) + ' failed (log: $S/log); this start uses $NOW. Tweaks › Ports › Build now tries again."; exit 0; fi\n'
+      + 'mkdir -p "$S"; echo ' + b64(run) + ' | base64 -d > "$S/run.sh"; echo ' + b64(go) + ' | base64 -d > "$S/go.sh"\n'
+      + 'setsid nohup sh "$S/go.sh" > /dev/null 2>&1 < /dev/null &\n'
+      + 'echo "BUILDING port ' + N + ': building ' + label(v) + ' now (once; ports with the same preset share it); this start uses $NOW, the next start uses the new build"\n';
+  }
+  function writeEnsure(port) { return 'mkdir -p ' + dir(port) + '; echo ' + b64(ensure(port)) + ' | base64 -d > ' + dir(port) + '/ensure.sh\n'; }
 
   /* one read for all ports: binary, build, driver, and the running server's memory and page reads */
   function statusScript() {
@@ -51,7 +114,9 @@
         + 'B=$(tr -d "\\n" 2>/dev/null < $D/build.json); DR=$(sed -n "s/^# driver //p" $D/env 2>/dev/null | head -n 1)\n'
         + 'P=""; for p in $(pgrep -x llama-server); do tr "\\0" " " < /proc/$p/cmdline | grep -q -- "--port ' + x.port + ' " && P=$p; done\n'
         + 'R=""; [ -n "$P" ] && R=$(awk \'/^(RssAnon|RssFile|VmSwap):/ {printf "%s=%s ", $1, $2}\' /proc/$P/status; awk \'{print "majflt=" $12}\' /proc/$P/stat)\n'
-        + 'echo "PORT|' + x.port + '|${V:-package}|${DR:-system}|${P:-}|$R|$B"';
+        + (function () { var bc = buildCfg(profile(x.port)); if (!bc) return 'BS=""; ST=""\n'; var S = "$HOME/.meridian/builds/" + key(bc);
+            return 'BS=$(head -n 1 ' + S + '/state 2>/dev/null); [ -x ' + S + '/bin/llama-server ] && BS="READY $BS"; ST=$(grep "^STEP" ' + S + '/log 2>/dev/null | tail -n 1)\n'; })()
+        + 'echo "PORT|' + x.port + '|${V:-package}|${DR:-system}|${P:-}|$R|$BS;$ST|$B"';
     }).join("\n") + '\necho "TIME|$(date +%s)"';
   }
   function parse(out) {
@@ -61,8 +126,10 @@
       if (f[0] === "TIME") t = Number(f[1]) || 0;
       if (f[0] !== "PORT") return;
       var mem = {}; String(f[5] || "").replace(/(\w+):?=(\d+)/g, function (_, k, v) { mem[k.replace(/:$/, "")] = Number(v); });
-      var b = null; try { b = f.slice(6).join("|") ? JSON.parse(f.slice(6).join("|")) : null; } catch (x) { b = null; }
-      st[f[1]] = { bin: f[2], driver: f[3], pid: f[4] ? Number(f[4]) : 0, anon: mem.RssAnon || 0, file: mem.RssFile || 0, swap: mem.VmSwap || 0, majflt: mem.majflt || 0, build: b };
+      var b = null; try { b = f.slice(7).join("|") ? JSON.parse(f.slice(7).join("|")) : null; } catch (x) { b = null; }
+      var bs = String(f[6] || "").split(";"), w = bs[0] || "", stp = (bs[1] || "").replace(/^STEP /, "");
+      var bst = /^READY/.test(w) ? "ready" : /^RUNNING/.test(w) ? "building" : /^EXIT [1-9]/.test(w) ? "failed" : "none";
+      st[f[1]] = { bin: f[2], driver: f[3], pid: f[4] ? Number(f[4]) : 0, anon: mem.RssAnon || 0, file: mem.RssFile || 0, swap: mem.VmSwap || 0, majflt: mem.majflt || 0, build: b, bstate: bst, bstep: stp, waiting: /waiting/.test(w) };
     });
     Object.keys(st).forEach(function (p) {   /* page reads per second since the last read of the same process */
       var a = st[p], o = ui.prev[p];
@@ -72,17 +139,7 @@
     return st;
   }
 
-  /* the actions, each one Termux job that says what it did */
-  function useBuild(port) {   /* the family build (Tweaks › Build) copied into this port's pod */
-    var D = dir(port);
-    return '[ -x $HOME/.meridian/bin/llama-server ] || { echo "NOBUILD"; exit 3; }\nmkdir -p ' + D + '/bin\n'
-      + 'for f in $HOME/.meridian/bin/llama-*; do cp -f "$f" ' + D + '/bin/; done\n'
-      + 'C=$(grep -m1 "^COMMIT" $HOME/.meridian/build/log 2>/dev/null | cut -d" " -f2)\n'
-      + 'printf \'{"from":"Tweaks > Build","commit":"%s","at":%s}\' "${C:-unknown}" "$(date +%s)" > ' + D + '/build.json\n'
-      + 'ldd ' + D + '/bin/llama-server 2>/dev/null | grep -q "libggml\\|libllama" && echo "SHARED this build needs its .so files: build it with Shared libraries off for a port"\n'
-      + D + '/bin/llama-server --version 2>&1 | head -n 2; echo DONE';
-  }
-  function usePackage(port) { var D = dir(port); return 'rm -rf ' + D + '/bin ' + D + '/build.json; echo DONE'; }
+  /* the driver, one Termux job that says what it did */
   function useDriver(port, drv) {
     var D = dir(port);
     if (drv !== "radv") return 'mkdir -p ' + D + '; printf "# driver system\\n" > ' + D + '/env; echo DONE';
@@ -99,6 +156,15 @@
   }
 
   function mb(kb) { return kb ? (kb / 1024 >= 1024 ? (kb / 1048576).toFixed(1) + " GB" : Math.round(kb / 1024) + " MB") : "0"; }
+  /* the build line: what runs now and where the preset's build stands */
+  function bline(port, s) {
+    var v = profile(port), now = s.bin && s.bin !== "package" ? "own build " + s.bin + (s.build && s.build.commit ? " · commit " + s.build.commit : "") : "the Termux package";
+    if (v === "package") return "llama.cpp: the Termux package";
+    var want = s.bstate === "ready" ? (s.build && s.build.preset === v ? "ready" : "ready, copied in at the next start")
+      : s.bstate === "building" ? (s.waiting ? "waiting for another build" : "building" + (s.bstep ? ", step " + s.bstep : ""))
+      : s.bstate === "failed" ? "the last build failed (Build now tries again)" : "not built yet: the next start builds it";
+    return "llama.cpp now: " + now + " · " + label(v) + ": " + want;
+  }
   function card() {
     var h = '<div class="x-card" id="ptcard"><div class="x-cardh"><b>Ports</b><span>Each port runs its own llama.cpp and driver, in its own folder</span></div>';
     PORTS.forEach(function (x) {
@@ -108,14 +174,15 @@
       h += '<div class="pt-p" data-ptport="' + x.port + '"><div class="pt-h"><b>' + x.port + ' · ' + e(x.t) + '</b><small>' + e(run) + '</small></div>'
         + '<p class="x-muted">' + e(x.d) + '</p>'
         + (ROLE[x.port] ? '<p class="x-muted">Role preset: cores ' + ROLE[x.port].cores + ', ' + ROLE[x.port].threads + ' threads (only when the model has none of its own)</p>' : '')
-        + '<p class="x-muted">llama.cpp: ' + (s.bin && s.bin !== "package" ? "own build, " + e(s.bin) + (b && b.commit ? " · commit " + e(b.commit) : "") : "the Termux package (or Build › Run my build)") + ' · driver: ' + e(s.driver === "radv" ? "RADV" : "Android\'s") + '</p>'
+        + '<label class="tp-row tp-col"><span>Build preset</span><select data-ptprof="' + x.port + '"' + (ui.busy ? " disabled" : "") + '>' + PROFILES.map(function (p) { return '<option value="' + p[0] + '"' + (p[0] === profile(x.port) ? " selected" : "") + '>' + e(p[1]) + '</option>'; }).join("") + '</select></label>'
+        + '<p class="x-muted">' + e(bline(x.port, s)) + ' · driver: ' + e(s.driver === "radv" ? "RADV" : "Android's") + '</p>'
         + (live ? '<p class="pt-live">' + e(live) + '</p>' : '')
-        + '<div class="x-btns"><button type="button" class="x-btn ghost" data-ptact="build|' + x.port + '"' + (ui.busy ? " disabled" : "") + '>Use my build</button>'
-        + '<button type="button" class="x-btn ghost" data-ptact="package|' + x.port + '"' + (ui.busy ? " disabled" : "") + '>Use the package</button>'
+        + '<div class="x-btns">' + (profile(x.port) !== "package" ? '<button type="button" class="x-btn ghost" data-ptact="now|' + x.port + '"' + (ui.busy || s.bstate === "building" ? " disabled" : "") + '>Build now</button>'
+        + '<button type="button" class="x-btn ghost" data-ptact="re|' + x.port + '"' + (ui.busy || s.bstate === "building" ? " disabled" : "") + '>Rebuild</button>' : '')
         + '<button type="button" class="x-btn ghost" data-ptact="' + (s.driver === "radv" ? "system" : "radv") + '|' + x.port + '"' + (ui.busy ? " disabled" : "") + '>' + (s.driver === "radv" ? "Android\'s driver" : "RADV driver") + '</button></div></div>';
     });
     h += '<div class="x-btns"><button type="button" class="x-btn" id="ptref"' + (ui.busy ? " disabled" : "") + '>' + (ui.busy ? e(ui.busy) : "Refresh") + '</button></div>'
-      + (ui.msg ? '<pre class="tp-pre">' + e(ui.msg) + '</pre>' : '') + '<p class="x-muted">A change takes effect at the port\'s next start. Page reads per second need two Refreshes.</p></div>';
+      + (ui.msg ? '<pre class="tp-pre">' + e(ui.msg) + '</pre>' : '') + '<p class="x-muted">A port\'s next start uses its preset\'s build (built once in the background, then copied in). Page reads per second need two Refreshes.</p></div>';
     return h;
   }
   function refresh(repaint) {
@@ -126,19 +193,22 @@
   function wire(repaint) {
     if (!ui.read) { ui.read = true; refresh(repaint); }
     var rf = document.getElementById("ptref"); if (rf) rf.onclick = function () { refresh(repaint); };
+    Array.prototype.forEach.call(document.querySelectorAll("[data-ptprof]"), function (sel) {
+      sel.onchange = function () { var port = Number(sel.getAttribute("data-ptprof")); setProfile(port, sel.value); ui.msg = "Port " + port + ": " + label(sel.value) + ". Its next start uses it (built once in the background when it is not there yet)."; termuxRun(writeEnsure(port), 20).then(function () { refresh(repaint); }); };
+    });
     Array.prototype.forEach.call(document.querySelectorAll("[data-ptact]"), function (b) {
       b.onclick = function () {
         var a = b.getAttribute("data-ptact").split("|"), port = Number(a[1]);
-        var sc = a[0] === "build" ? useBuild(port) : a[0] === "package" ? usePackage(port) : useDriver(port, a[0]);
+        var bld = a[0] === "now" || a[0] === "re";
+        var sc = bld ? writeEnsure(port) + (a[0] === "re" ? "REBUILD=1 " : "") + "FORCE=1 sh " + dir(port) + "/ensure.sh" : useDriver(port, a[0]);
         ui.busy = "Port " + port + "…"; ui.msg = ""; repaint();
         termuxRun(sc, a[0] === "radv" ? 120 : 30).then(function (r) {
           var o = String(r.out || "").trim();
-          ui.msg = /NOBUILD/.test(o) ? "There is no build yet: Tweaks › Build › Build now first."
-            : /NODRIVER|NOLOADER/.test(o) ? o.replace(/^(NODRIVER|NOLOADER) /m, "") : ("Port " + port + ": " + (o.replace(/\nDONE$/, "") || "done") + "\nIt takes effect at this port's next start.");
+          ui.msg = /NODRIVER|NOLOADER/.test(o) ? o.replace(/^(NODRIVER|NOLOADER) /m, "") : bld ? o.replace(/^(OK|BUILDING|NOTE) /m, "") : ("Port " + port + ": " + (o.replace(/\nDONE$/, "") || "done") + "\nIt takes effect at this port's next start.");
           ui.busy = ""; refresh(repaint);
         });
       };
     });
   }
-  W.MeridianPorts = { PORTS: PORTS, ROLE: ROLE, role: role, env: env, statusScript: statusScript, parse: parse, useBuild: useBuild, usePackage: usePackage, useDriver: useDriver, card: card, wire: wire };
+  W.MeridianPorts = { PORTS: PORTS, ROLE: ROLE, role: role, env: env, statusScript: statusScript, parse: parse, useDriver: useDriver, PROFILES: PROFILES, profile: profile, setProfile: setProfile, buildCfg: buildCfg, key: key, ensure: ensure, writeEnsure: writeEnsure, card: card, wire: wire };
 })(window);

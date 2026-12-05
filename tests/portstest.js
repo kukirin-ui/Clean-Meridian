@@ -2,9 +2,11 @@
    its own llama.cpp and driver.
    1. Tweaks › Ports shows the four ports with their roles.
    2. A start on a port carries that port's pod after the family settings (so the pod wins); another port's start does not.
-   3. For real in a shell (a fake HOME): "Use my build" copies the family build into the pod and records it, the status read
-      sees the pod's own build and a running server's memory and page reads, "Use the package" removes it; the RADV driver
-      script and every other script are valid shell.
+   3. For real in a shell (a fake HOME): each port's build preset (8080/8081 GPU, 8082/8085 CPU) and its ensure.sh: a preset
+      built once is copied into the pod and recorded, a preset not built yet starts one background build and the start
+      goes on, a failed build is not retried by a start but by Build now, "Termux package" leaves the pod empty; the status
+      read sees the pod's build, the preset's state and a running server's memory and page reads; every script is valid
+      shell.
    node tests/portstest.js */
 const fs = require("fs"), os = require("os"), path = require("path"), { execFileSync, spawn } = require("child_process");
 const { chromium } = require("playwright"), { launchOpts } = require("./chrome"), { chatSeed, model } = require("./chatseed");
@@ -38,20 +40,39 @@ const sh = (script, env) => execFileSync("bash", ["-c", script], { env: Object.a
   for (const [k, s] of Object.entries({ s81: S.s81, s80: S.s80 })) { try { execFileSync("bash", ["-n"], { input: s }); ok(true, "2 the start script is valid shell (" + k + ")"); } catch (e) { ok(false, "2 the start script is valid shell (" + k + ")", String(e.stderr)); } }
 
   /* 3 */
-  const P = await p.evaluate(() => ({ st: MeridianPorts.statusScript(), build: MeridianPorts.useBuild(8081), pkg: MeridianPorts.usePackage(8081), radv: MeridianPorts.useDriver(8080, "radv"), sys: MeridianPorts.useDriver(8080, "system") }));
-  for (const [k, s] of Object.entries(P)) { try { execFileSync("bash", ["-n"], { input: s }); ok(true, "3 " + k + " is valid shell"); } catch (e) { ok(false, "3 " + k + " is valid shell", String(e.stderr)); } }
+  const P = await p.evaluate(() => {
+    const M = MeridianPorts;
+    return { st: M.statusScript(), e81: M.writeEnsure(8081) + "sh $HOME/.meridian/ports/8081/ensure.sh", e85: M.writeEnsure(8085) + "sh $HOME/.meridian/ports/8085/ensure.sh",
+      f85: M.writeEnsure(8085) + "FORCE=1 sh $HOME/.meridian/ports/8085/ensure.sh", radv: M.useDriver(8080, "radv"), sys: M.useDriver(8080, "system"),
+      prof: [8080, 8081, 8082, 8085].map(M.profile).join(), kg: M.key(M.buildCfg("gpu")), kc: M.key(M.buildCfg("cpu")), static: !M.buildCfg("gpu").shared && M.buildCfg("gpu").vulkan && !M.buildCfg("cpu").vulkan };
+  });
+  for (const [k, s] of Object.entries(P)) { if (typeof s !== "string" || !/\n/.test(s)) continue; try { execFileSync("bash", ["-n"], { input: s }); ok(true, "3 " + k + " is valid shell"); } catch (e) { ok(false, "3 " + k + " is valid shell", String(e.stderr)); } }
+  ok(P.prof === "gpu,gpu,cpu,cpu" && P.kg !== P.kc && P.static, "3 presets: 8080/8081 GPU, 8082/8085 CPU, two different static builds", P.prof + " " + P.kg + " " + P.kc);
   ok(/vulkan-loader-generic/.test(P.radv) && !/pkg install[^\n]*vulkan-loader-generic/.test(P.radv) && /drivers\/khronos/.test(P.radv), "3 RADV keeps the Khronos loader in its own folder, never installed over Android's");
 
-  const H = fs.mkdtempSync(path.join(os.tmpdir(), "ports-")), FB = path.join(H, ".meridian/bin"); fs.mkdirSync(FB, { recursive: true });
-  /* a stand-in llama-server: answers --version, else sleeps with a command line that names its port */
-  fs.writeFileSync(path.join(FB, "llama-server"), '#!/bin/bash\n[ "$1" = --version ] && { echo "version: 9999 (abc1234)"; exit 0; }\nexec -a llama-server sleep 30\n'); fs.chmodSync(path.join(FB, "llama-server"), 0o755);
-  fs.mkdirSync(path.join(H, ".meridian/build"), { recursive: true }); fs.writeFileSync(path.join(H, ".meridian/build/log"), "STEP source\nCOMMIT abc1234\n");
-  const env = { HOME: H };
-  const o1 = sh(P.build, env);
-  ok(/DONE/.test(o1) && fs.existsSync(path.join(H, ".meridian/ports/8081/bin/llama-server")) && /"commit":"abc1234"/.test(fs.readFileSync(path.join(H, ".meridian/ports/8081/build.json"), "utf8")), "3 Use my build copies the family build into the pod and records its commit", o1.trim());
+  const H = fs.mkdtempSync(path.join(os.tmpdir(), "ports-")), SB = path.join(H, "stub"); fs.mkdirSync(SB);
+  /* stand-ins: every package is there (dpkg), the source fetch fails (git), so a build here fails fast and never downloads */
+  for (const [n, body] of Object.entries({ dpkg: "exit 0", git: "exit 1", "termux-wake-lock": "exit 0", "termux-wake-unlock": "exit 0" })) { fs.writeFileSync(path.join(SB, n), "#!/bin/sh\n" + body + "\n"); fs.chmodSync(path.join(SB, n), 0o755); }
+  const env = { HOME: H, PATH: SB + ":" + process.env.PATH };
+  /* the GPU preset was built before: a stand-in llama-server answers --version */
+  const GB = path.join(H, ".meridian/builds", P.kg, "bin"); fs.mkdirSync(GB, { recursive: true });
+  fs.writeFileSync(path.join(GB, "llama-server"), '#!/bin/bash\n[ "$1" = --version ] && { echo "version: 9999 (abc1234)"; exit 0; }\nsleep 30\n'); fs.chmodSync(path.join(GB, "llama-server"), 0o755);
+  fs.writeFileSync(path.join(H, ".meridian/builds", P.kg, "commit"), "abc1234\n");
+  const o1 = sh(P.e81, env), bj = () => { try { return fs.readFileSync(path.join(H, ".meridian/ports/8081/build.json"), "utf8"); } catch (e) { return ""; } };
+  ok(/copied in/.test(o1) && fs.existsSync(path.join(H, ".meridian/ports/8081/bin/llama-server")) && bj().includes('"key":"' + P.kg + '"') && bj().includes('"commit":"abc1234"'), "3 a built preset is copied into the pod and recorded", o1.trim());
+  ok(/OK port 8081: own build/.test(sh(P.e81, env)) && !/copied/.test(sh(P.e81, env)), "3 the next start finds it in place");
+  const o3 = sh(P.e85, env);
+  ok(/BUILDING port 8085/.test(o3) && /this start uses package/.test(o3), "3 a preset not built yet: one background build starts, the start goes on with the package", o3.trim());
+  const st85 = () => { try { return fs.readFileSync(path.join(H, ".meridian/builds", P.kc, "state"), "utf8"); } catch (e) { return ""; } };
+  for (let i = 0; i < 50 && !/^EXIT/.test(st85()); i++) await new Promise((r) => setTimeout(r, 200));
+  ok(/^EXIT [1-9]/.test(st85()) && !fs.existsSync(path.join(H, ".meridian/builds/.lock")) && !fs.existsSync(path.join(H, ".meridian/builds", P.kc, "bin")), "3 a failed build leaves no bin and frees the lock", st85().trim());
+  ok(/NOTE port 8085: the last CPU build \(no Vulkan\) failed/.test(sh(P.e85, env)), "3 a start does not retry a failed build");
+  ok(/BUILDING port 8085/.test(sh(P.f85, env)), "3 Build now (FORCE=1) tries again");
+  for (let i = 0; i < 50 && !/^EXIT/.test(st85()); i++) await new Promise((r) => setTimeout(r, 200));
   const parse = (out) => p.evaluate((o) => MeridianPorts.parse(o), out);
   const st1 = await parse(sh(P.st, env));
-  ok(/9999/.test(st1["8081"].bin) && st1["8080"].bin === "package" && st1["8081"].build.commit === "abc1234", "3 the status sees 8081's own build and 8080 on the package", JSON.stringify(st1["8081"]));
+  ok(/9999/.test(st1["8081"].bin) && st1["8081"].bstate === "ready" && st1["8081"].build.commit === "abc1234" && st1["8080"].bin === "package" && st1["8080"].bstate === "ready" && st1["8085"].bstate === "failed",
+    "3 the status: 8081 runs its own build, 8080's GPU preset is ready to copy, 8085's build failed", JSON.stringify([st1["8081"].bstate, st1["8080"].bstate, st1["8085"].bstate]));
   /* a running server on 8081: memory and page reads from /proc */
   const fake = path.join(H, "llama-server"); fs.writeFileSync(fake, "#!/bin/bash\nsleep 30\n"); fs.chmodSync(fake, 0o755);   /* its process name is llama-server */
   const srv = spawn(fake, ["--port", "8081"], { detached: true, stdio: "ignore" });
@@ -62,8 +83,8 @@ const sh = (script, env) => execFileSync("bash", ["-c", script], { env: Object.a
   const st3 = await parse(sh(P.st, env));
   ok(st3["8081"].rate !== null && st3["8081"].rate >= 0, "3 the second read gives page reads per second", String(st3["8081"].rate));
   try { process.kill(-srv.pid); } catch (e) { try { srv.kill(); } catch (x) { } }
-  sh(P.pkg, env);
-  ok(!fs.existsSync(path.join(H, ".meridian/ports/8081/bin")), "3 Use the package removes the pod's own build");
+  const PK = await p.evaluate(() => { MeridianPorts.setProfile(8081, "package"); const s = MeridianPorts.writeEnsure(8081) + "sh $HOME/.meridian/ports/8081/ensure.sh"; MeridianPorts.setProfile(8081, "gpu"); return s; });
+  ok(/Termux package/.test(sh(PK, env)) && !fs.existsSync(path.join(H, ".meridian/ports/8081/bin")), "3 Termux package: the pod's own build is removed");
   const o2 = sh(P.sys, env);
   ok(/# driver system/.test(fs.readFileSync(path.join(H, ".meridian/ports/8080/env"), "utf8")) && /DONE/.test(o2), "3 Android's driver is written for 8080");
 
