@@ -14,6 +14,10 @@ tools (sign-all.sh, release.sh) and cannot see what is run by hand.
   yet; until it does, ~/radv is the only copy.
 - ~/llb: holds v86fp16-nokleidi, which looks like the owner's GPU build without KleidiAI (ADR-0017, 8081). Keep until
   the port builds live in ~/.meridian/builds.
+- ~/llama.cpp-src/build-max: its llama-server (and ~/.meridian/bin/libllama.so) know the minicpm5_moe architecture;
+  the owner's log minicpm-m.log shows MiniCPM5-15B-A2.5B loaded and listening with experts on the CPU (mmap). The
+  Termux package's llama-server does not. Keep it until 8080's own build is made from a tree that has
+  src/models/minicpm5-moe.cpp (~/llama.cpp has it).
 - ~/models: every model in use. In use by the old scripts: Qwen3-Embedding-0.6B-Q8_0 (8085, running), Qwen3.5-4B Q4
   with four LoRA adapters chat, code-sh, fixer-shell, worker-shell (cmd.sh), Qwen3.5-0.8B (engine/helper.sh),
   LFM2.5-1.2B (engine/judge.sh).
@@ -59,7 +63,6 @@ NullCloud's server cannot start today.
 
 - ~/cm: an older clone of Clean-Meridian (2026-11-24). Check `git -C ~/cm status` for unsaved work first.
 - ~/Meridian-2.6.55-beta, ~/rel: old APKs; CI builds them again.
-- ~/llama.cpp-src: a second llama.cpp tree (build-max). Keep only if build-max is still wanted.
 - ~/archive, ~/bench, ~/scripts, ~/logs, ~/watch-logs: old benchmark scripts and results.
 - ~/qa_kit_v1, ~/qa_kit_v2: older copies of qa_kit_v3. ~/code_map_out: qa_kit's output.
 - ~/meridian-autofeed-backup, ~/meridian-autofeed-fix: AutoFeed repair candidates; first check the fix reached
