@@ -84,3 +84,7 @@ structure to be agreed. Grouped by area of the skeleton.
   is run by hand and deals only with what is needed then.
 - Nothing of the old system is deleted until everything is pulled out of the Fixer, the Debugger, all links and
   tools, Android Lab, every page and advanced system, Plan and Build (system/atlas/features/, the trace).
+- All 14 LoRA adapters stay loaded in one llama-server (--lora for each, --lora-init-without-apply), about 460 MB
+  next to the 4B model's 2.6 GB; each request names its own adapters in its "lora" field, so the owner's 4-at-a-time
+  change costs nothing. Requests with different adapters are not batched together: the rail controller groups work
+  by adapter set.

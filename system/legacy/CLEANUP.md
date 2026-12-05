@@ -22,10 +22,11 @@ tools (sign-all.sh, release.sh) and cannot see what is run by hand.
 - ~/.parallel/hook.sh, started from ~/.bashrc: Parallel's command history. ~/.termux/termux.properties: Meridian
   needs it (external apps allowed).
 - ~/300-foundation: the repository.
-- ~/pack: Meridian's model pack, ready to publish: Qwen3.5-4B-Q4_K_M cut into parts, its 14 LoRA adapters (android,
-  cards, chat, code-c, code-jvm, code-py, code-rust-go, code-sh, code-web, fixer-shell, judge, llm, net,
-  worker-shell), Qwen3-Embedding-0.6B-Q8_0, and a SHA-256 list. This is what the app's model links point to
-  (ADR-0016); keep it until it is uploaded and the checksums are checked against the upload.
+- ~/pack: Meridian's model pack, ready to publish: Qwen3.5-4B-Q4_K_M cut into 11 parts of 256 MB (split.ok), and
+  SHA256SUMS.txt for the whole set: the 4B model, its 14 LoRA adapters (android, cards, chat, code-c, code-jvm,
+  code-py, code-rust-go, code-sh, code-web, fixer-shell, judge, llm, net, worker-shell; 33 MB each, in ~/models) and
+  Qwen3-Embedding-0.6B-Q8_0 (in ~/models). This is what the app's model links point to (ADR-0016); keep it until it
+  is uploaded and the checksums are checked against the upload.
 
 ## Moved into the repository (done 2026-12-05, records only)
 

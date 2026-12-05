@@ -31,5 +31,5 @@
   ]
  },
  "summary": "Every model and LoRA adapter the system runs; the future models parcel.",
- "notes": "Never delete; it moves into the pool's models parcel when the pool exists. By design 4 of the 14 LoRA adapters are loaded at a time, swapped as the work changes (the owner, 2026-12-05); ~/pack holds all 14 with the 4B model in parts and SHA-256 sums."
+ "notes": "Never delete; it moves into the pool's models parcel when the pool exists. By design 4 of the 14 LoRA adapters are loaded at a time, swapped as the work changes (the owner, 2026-12-05); The 14 adapters are 33 MB each (about 460 MB together, in ~/models); ~/pack holds the 4B model in 11 parts and the SHA-256 sums of the whole set. ~/models also holds MiniCPM5-15B-A2.5B Q4 (8.5 GB), Qwen3.5-4B Q8 (4.2 GB), LFM2.5-1.2B (698 MB), Qwen3.5-0.8B (509 MB), Qwen3-Embedding-0.6B Q8 (611 MB) (the owner's listing, 2026-12-05)."
 }
