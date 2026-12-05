@@ -28,7 +28,9 @@ public final class ModelGateRouteTest {
     @Test
     public void theTableComesFromPortsJson() {
         assertNotNull(ModelGate.job("fix"));
-        assertEquals(8080, ModelGate.job("fix").ports[0]);
+        assertEquals(8081, ModelGate.job("fix").ports[0]);   // 3.0.33 Seat 2, the worker, first; then Seat 1
+        assertTrue(ModelGate.job("chat").chain());            // Seat 1, else Seat 2 (the backup)
+        assertEquals(8081, ModelGate.job("chat").ports[1]);
         assertEquals(8081, ModelGate.job("helper").ports[0]);
         assertEquals(8082, ModelGate.job("judge").ports[0]);
         assertTrue(ModelGate.job("read").chain());
@@ -58,17 +60,31 @@ public final class ModelGateRouteTest {
 
     @Test
     public void aBusySeatHoldsAnotherAppButNotChat() {
-        Map<Integer, ModelGate.Health> m = up(8081);
-        m.put(8080, ModelGate.Health.BUSY);
-        ModelGate.Route r = ModelGate.resolve("fix", "parallel", true, phone(m), new ModelGate.Breaker(), 0);
-        assertEquals(8080, r.port);
+        Map<Integer, ModelGate.Health> m = up(8080);
+        m.put(8081, ModelGate.Health.BUSY);
+        ModelGate.Route r = ModelGate.resolve("classify", "parallel", true, phone(m), new ModelGate.Breaker(), 0);
+        assertEquals(8081, r.port);
         assertTrue(r.hold);
-        r = ModelGate.resolve("chat", "chat", true, phone(m), new ModelGate.Breaker(), 0);
-        assertEquals(8080, r.port);
+        r = ModelGate.resolve("classify", "chat", true, phone(m), new ModelGate.Breaker(), 0);
+        assertEquals(8081, r.port);
         assertFalse(r.hold);
         /* an app Core could not confirm is never treated as Chat */
-        r = ModelGate.resolve("chat", "chat", false, phone(m), new ModelGate.Breaker(), 0);
+        r = ModelGate.resolve("classify", "chat", false, phone(m), new ModelGate.Breaker(), 0);
         assertTrue(r.hold);
+    }
+
+    @Test
+    public void seatTwoIsSeatOnesBackup() {
+        /* 3.0.33 Chat's answers: Seat 1 busy or down, Seat 2 answers; the Fixer's line 1: Seat 2 first, Seat 1 when it is busy */
+        Map<Integer, ModelGate.Health> m = up(8081);
+        m.put(8080, ModelGate.Health.BUSY);
+        assertEquals(8081, ModelGate.resolve("chat", "chat", true, phone(m), new ModelGate.Breaker(), 0).port);
+        assertEquals(8081, ModelGate.resolve("chat", "chat", true, phone(up(8081)), new ModelGate.Breaker(), 0).port);
+        assertEquals(8080, ModelGate.resolve("chat", "chat", true, phone(up(8080, 8081)), new ModelGate.Breaker(), 0).port);
+        Map<Integer, ModelGate.Health> w = up(8080);
+        w.put(8081, ModelGate.Health.BUSY);
+        assertEquals(8080, ModelGate.resolve("fix", "parallel", true, phone(w), new ModelGate.Breaker(), 0).port);
+        assertEquals(8081, ModelGate.resolve("fix", "parallel", true, phone(up(8080, 8081)), new ModelGate.Breaker(), 0).port);
     }
 
     @Test
