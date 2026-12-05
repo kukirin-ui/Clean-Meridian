@@ -27,7 +27,7 @@
  ],
  "relationships": {},
  "summary": "The embedding model and its index server, used by Core's search.",
- "notes": "Named today without a single file yet: index on 8086.",
+ "notes": "Plan (ADR-0014): moves into the embedding workflow on 8084. Named today without a single file yet: index on 8086.",
  "endpoint": {
   "tcp_port": 8085,
   "world": "search"

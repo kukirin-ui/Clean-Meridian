@@ -1,0 +1,32 @@
+{
+ "schema": 2,
+ "id": "embedding-service-8084",
+ "name": "Embedding service 8084",
+ "area": "engine",
+ "owner": "engine",
+ "product_app": null,
+ "kind": "endpoint",
+ "technology": [
+  "llama.cpp"
+ ],
+ "status": "planned",
+ "evidence": {
+  "level": "PROPOSED",
+  "basis": "The owner's plan (ADR-0013, ADR-0014): one embedding workflow on 8084 that replaces 8085 and 8086.",
+  "method": "owner-report",
+  "checked_at": "2026-12-05"
+ },
+ "access": "unknown",
+ "isolation": "unknown",
+ "source_paths": [],
+ "relationships": {
+  "depends_on": [
+   "knowledge-store"
+  ]
+ },
+ "summary": "One service for all semantic work: text to vector, similar cards, grouping and a category guess; the fixer asks it, never the other way round.",
+ "endpoint": {
+  "tcp_port": 8084,
+  "world": "embedding"
+ }
+}

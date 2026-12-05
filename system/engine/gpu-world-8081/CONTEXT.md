@@ -11,7 +11,7 @@ The GPU port: Vulkan build and GPU settings (ngl, flash attention, batch, ubatch
 
 - clean-meridian: shared/web/port.js
 
-Today (docs/ports.json models): helper, "Seat 2, the worker and backup (any model, with its adapters): the Fixer, code, Doctor and Labs; answers Chat when Seat 1 is down or busy". The world by kind is the agreed plan, not yet how it runs. Not running at the owner's scan on the S26, 2026-12-05 17:05 (system/os/inventory-to-manifests/src/scan.py, P4).
+Plan (ADR-0014): GPU, any model. Today (docs/ports.json models): helper, "Seat 2, the worker and backup (any model, with its adapters): the Fixer, code, Doctor and Labs; answers Chat when Seat 1 is down or busy". The world by kind is the agreed plan, not yet how it runs. Not running at the owner's scan on the S26, 2026-12-05 17:05 (system/os/inventory-to-manifests/src/scan.py, P4).
 
 ## Inputs
 

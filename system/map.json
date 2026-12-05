@@ -1,15 +1,15 @@
 {
  "schema": 2,
- "nodes": 136,
+ "nodes": 137,
  "by_status": {
   "partial": 39,
-  "planned": 13,
+  "planned": 14,
   "present": 83,
   "unknown": 1
  },
  "by_evidence": {
   "INFERRED": 87,
-  "PROPOSED": 13,
+  "PROPOSED": 14,
   "REPORTED": 1,
   "UNKNOWN": 1,
   "VERIFIED": 34
@@ -20,7 +20,7 @@
   "contracts": 36,
   "core": 17,
   "crosscut": 9,
-  "engine": 25,
+  "engine": 26,
   "os": 15,
   "phone": 12,
   "pool": 2,
@@ -28,7 +28,7 @@
  },
  "by_owner": {
   "core": 25,
-  "engine": 27,
+  "engine": 28,
   "os": 25,
   "phone": 15,
   "shared": 21,
@@ -39,7 +39,7 @@
   "bridge": 4,
   "contract": 11,
   "converter": 9,
-  "endpoint": 6,
+  "endpoint": 7,
   "module": 3,
   "port": 23,
   "rule": 8,
@@ -873,13 +873,23 @@
   },
   {
    "id": "cpu-world-8082",
-   "name": "CPU world 8082",
+   "name": "Endpoint 8082 (any model, CPU build default)",
    "area": "engine",
    "owner": "engine",
    "kind": "endpoint",
    "status": "partial",
    "evidence": "INFERRED",
    "path": "system/engine/cpu-world-8082"
+  },
+  {
+   "id": "embedding-service-8084",
+   "name": "Embedding service 8084",
+   "area": "engine",
+   "owner": "engine",
+   "kind": "endpoint",
+   "status": "planned",
+   "evidence": "PROPOSED",
+   "path": "system/engine/embedding-service-8084"
   },
   {
    "id": "gguf-reader",

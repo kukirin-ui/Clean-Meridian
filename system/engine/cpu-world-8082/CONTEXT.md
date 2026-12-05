@@ -1,6 +1,6 @@
-# CPU world 8082
+# Endpoint 8082 (any model, CPU build default)
 
-The CPU port: CPU build, cores and threads, KleidiAI, repack, polling.
+Takes any model; its build defaults to the owner's CPU build (Tweaks Ports preset cpu).
 
 - Owner: engine · product: none · kind: endpoint
 - Status: partial · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown

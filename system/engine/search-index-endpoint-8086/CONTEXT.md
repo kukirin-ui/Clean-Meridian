@@ -11,7 +11,7 @@ The search index server in front of the embedding model; Core's search reads it.
 
 - clean-meridian: knowledge/pack/scripts/search-up.sh
 
-Answers, index not ready, at the owner's scan on the S26, 2026-12-05 17:05 (system/os/inventory-to-manifests/src/scan.py, P4).
+Plan (ADR-0014): moves into the embedding workflow on 8084. Answers, index not ready, at the owner's scan on the S26, 2026-12-05 17:05 (system/os/inventory-to-manifests/src/scan.py, P4).
 
 ## Inputs
 

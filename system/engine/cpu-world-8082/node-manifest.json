@@ -1,7 +1,7 @@
 {
  "schema": 2,
  "id": "cpu-world-8082",
- "name": "CPU world 8082",
+ "name": "Endpoint 8082 (any model, CPU build default)",
  "area": "engine",
  "owner": "engine",
  "product_app": null,
@@ -25,7 +25,7 @@
   }
  ],
  "relationships": {},
- "summary": "The CPU port: CPU build, cores and threads, KleidiAI, repack, polling.",
+ "summary": "Takes any model; its build defaults to the owner's CPU build (Tweaks Ports preset cpu).",
  "notes": "Today (docs/ports.json models): judge, \"Chat's third server: format and judge; any size\". The world by kind is the agreed plan, not yet how it runs. Not running at the owner's scan on the S26, 2026-12-05 17:05 (system/os/inventory-to-manifests/src/scan.py, P4).",
  "endpoint": {
   "tcp_port": 8082,

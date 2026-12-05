@@ -1,6 +1,6 @@
 # ADR-0006: Model endpoints by kind: 8080 MoE, 8081 GPU, 8082 CPU, 8085 Search
 
-- Status: ACCEPTED (the owner, 2026-12-05 (as the plan))
+- Status: SUPERSEDED by ADR-0014 (the owner, 2026-12-05)
 - Date: 2026-12-05
 
 ## Context
