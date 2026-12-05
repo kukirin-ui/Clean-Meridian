@@ -19,6 +19,11 @@ public class SearchStartTest {
         assertTrue(Maintenance.searchVerdict("OK started (pid 1, try 1)\n\nexit 0\n", 0, "") != null);
     }
 
+    /** 3.0.32 the owner turned the search model off: the starter says OFF and Core treats it as a choice, not a failure */
+    @Test public void offByTheOwnerIsNotAFailure() {
+        assertEquals(Maintenance.OFF, Maintenance.searchVerdict("OFF search by meaning is turned off by you (Chat › Tweaks › Search model)\n\nexit 0\n", 0, ""));
+    }
+
     @Test public void theOldEndingIsNoLongerShownAsTermuxsAnswer() {
         /* what the old repair script printed when the server never answered: an empty FAILED, then the job's exit 0 */
         String why = Maintenance.plainWhy("FAILED \n\nexit 0\n");

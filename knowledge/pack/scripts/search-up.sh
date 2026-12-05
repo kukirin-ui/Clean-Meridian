@@ -7,6 +7,9 @@
 # ends. Android 12+ can still stop Termux's child processes (the "phantom process" limit and its CPU check); when the
 # server disappears with nothing in its log, this says so (KILLED) instead of guessing.
 # Lines for Core: "STEP text", "WAIT seconds", then "READY ..." (exit 0) or "FAILED reason" / "KILLED reason" (exit 1).
+# 3.0.32 the owner's settings for this model (Chat › Tweaks › Search model) are in ~/.meridian/search.conf, KEY=value lines
+# read with sed (never run): off=1 stops both servers and answers "OFF" (exit 0); threads, cores (taskset list, default
+# 0-5, the small cores, so a chat model keeps the big ones), ctx, batch, ubatch, ngl, bin (package or build).
 set -u
 M="$HOME/.meridian"; BIN="$M/bin"; L="$M/logs"; mkdir -p "$L"
 EP=8085; SP=8086
@@ -31,8 +34,21 @@ gone() {
   exit 1
 }
 
+CONF="$M/search.conf"
+cv() { sed -n "s/^$1=\([0-9a-z,-]*\)\$/\1/p" "$CONF" 2>/dev/null | head -n 1; }
+if [ "$(cv off)" = 1 ]; then
+  for p in $(ours); do kill "$p" 2>/dev/null; done
+  pkill -f "vector-search-server.py --port $SP" 2>/dev/null
+  echo "OFF search by meaning is turned off by you (Chat › Tweaks › Search model)"; exit 0
+fi
+num() { case "$1" in ''|*[!0-9]*) echo "$2";; *) echo "$1";; esac; }
+ST=$(num "$(cv threads)" 2); SCTX=$(num "$(cv ctx)" 2048); SB=$(num "$(cv batch)" 2048); SUB=$(num "$(cv ubatch)" 2048); SNGL=$(num "$(cv ngl)" 0)
+SCORES=$(cv cores); case "$SCORES" in ''|*[!0-9,-]*) SCORES="0-5";; esac
+TS=(); command -v taskset >/dev/null 2>&1 && TS=(taskset -c "$SCORES")
+
 echo "STEP 1/4 checking what search needs"
 SERVER="$(command -v llama-server || true)"; [ -n "$SERVER" ] || SERVER="$BIN/llama-server"
+if [ "$(cv bin)" = build ] && [ -x "$BIN/llama-server" ]; then SERVER="$BIN/llama-server"; export LD_LIBRARY_PATH="$BIN${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"; fi
 [ -x "$SERVER" ] || fail "llama-server not found: its tools are not installed in Termux"
 [ -f "$MODEL" ] || fail "embedding model missing: $MODEL"
 [ -f "$BIN/vector-search-server.py" ] || fail "search is not installed (Meridian setup puts it there)"
@@ -49,16 +65,17 @@ else
   fi
   HELP="$("$SERVER" --help 2>&1 || true)"
   for f in --embedding --pooling; do printf '%s' "$HELP" | grep -Fq -- "$f" || fail "this llama-server has no $f"; done
-  A=(--embedding --pooling last -c 2048 -b 2048 -t 2 -ngl 0 --host 127.0.0.1 --port "$EP" -np 1)
-  printf '%s' "$HELP" | grep -Fq -- '-ub' && A+=( -ub 2048 )
-  B=(--embedding --pooling last -c 2048 -b 2048 -t 2 -ngl 0 --host 127.0.0.1 --port "$EP" -np 1)
+  A=(--embedding --pooling last -c "$SCTX" -b "$SB" -t "$ST" -ngl "$SNGL" --host 127.0.0.1 --port "$EP" -np 1)
+  printf '%s' "$HELP" | grep -Fq -- '-ub' && A+=( -ub "$SUB" )
+  B=(--embedding --pooling last -c "$SCTX" -b "$SB" -t "$ST" -ngl "$SNGL" --host 127.0.0.1 --port "$EP" -np 1)
+  echo "OK settings: $ST threads on cores $SCORES, context $SCTX, batch $SB/$SUB, $SNGL GPU layers"
   printf '%s' "$HELP" | grep -Fq -- '--no-warmup' && B+=( --no-warmup )
   try=1; t0=$(date +%s)
   [ -n "$PID" ] && echo "OK already starting (pid $PID)"
   while :; do
     if [ -z "$PID" ]; then
-      if [ $try = 1 ]; then detached "$SERVER" -m "$MODEL" "${A[@]}" >"$LOG" 2>&1 </dev/null &
-      else detached "$SERVER" -m "$MODEL" "${B[@]}" >"$LOG" 2>&1 </dev/null & fi
+      if [ $try = 1 ]; then detached "${TS[@]}" "$SERVER" -m "$MODEL" "${A[@]}" >"$LOG" 2>&1 </dev/null &
+      else detached "${TS[@]}" "$SERVER" -m "$MODEL" "${B[@]}" >"$LOG" 2>&1 </dev/null & fi
       sleep 1; PID=$(ours || true)
       [ -n "$PID" ] || { [ $try = 1 ] && { cp "$LOG" "$LOG.first" 2>/dev/null; try=2; continue; }; gone "$LOG"; }
       echo "OK started (pid $PID, try $try)"

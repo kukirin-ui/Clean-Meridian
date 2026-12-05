@@ -444,8 +444,9 @@ public final class Maintenance {
             else if (id.startsWith("setup:")) note = setupResult(c, id.substring(6));
             else if ("search".equals(id)) {
                 String w = startSearch(c);
-                prefs(c).edit().putString("searchWhy", w == null ? "" : w).apply();
-                note = w == null ? "search answers again (a real search came back)" : w;
+                if (OFF.equals(w)) { prefs(c).edit().putString("searchWhy", "").putLong("searchOffAt", System.currentTimeMillis()).apply(); w = null; note = "search by meaning is turned off by you (Chat › Tweaks › Search model); nothing to repair"; }
+                else { prefs(c).edit().putString("searchWhy", w == null ? "" : w).apply();
+                note = w == null ? "search answers again (a real search came back)" : w; }
                 if (w != null && w.startsWith(STILL_LOADING)) searchLoading = true;
             }
             else if ("crash".equals(id)) { seeCrashes(c); note = "marked as seen"; }
@@ -591,6 +592,9 @@ public final class Maintenance {
         try {
             SharedPreferences p = prefs(c);
             if (System.currentTimeMillis() - p.getLong("searchLook", 0) < 5 * 60_000) return;
+            /* 3.0.32 turned off by the owner (Chat › Tweaks › Search model): Core leaves it off; it looks again only every 30 minutes
+               (Chat starts it itself the moment it is turned back on) */
+            if (System.currentTimeMillis() - p.getLong("searchOffAt", 0) < 30 * 60_000) return;
             p.edit().putLong("searchLook", System.currentTimeMillis()).apply();
             try { c.getPackageManager().getPackageInfo("com.termux", 0); } catch (Throwable notThere) { return; }
             if (c.checkSelfPermission("com.termux.permission.RUN_COMMAND") != android.content.pm.PackageManager.PERMISSION_GRANTED) return;
@@ -602,6 +606,11 @@ public final class Maintenance {
             if (BUSY.containsKey("search")) return;
             long t0 = System.currentTimeMillis();
             String why = startSearch(c);
+            if (OFF.equals(why)) {
+                Beat.mark(c, "core.search", true, System.currentTimeMillis() - t0, "turned off by you", null);
+                p.edit().putLong("searchOffAt", System.currentTimeMillis()).putString("searchWhy", "").apply(); publish(c); return;
+            }
+            p.edit().putLong("searchOffAt", 0).apply();
             Beat.mark(c, "core.search", why == null || STILL_LOADING.equals(why), System.currentTimeMillis() - t0,
                 why == null ? "started and answers" : STILL_LOADING.equals(why) ? "started, still loading" : "not started", why == null || STILL_LOADING.equals(why) ? null : why);
             p.edit().putString("searchWhy", why == null ? "" : why).apply();
@@ -611,6 +620,8 @@ public final class Maintenance {
     }
 
     static final String STILL_LOADING = "still loading";
+    /** 3.0.32 the starter's answer when the owner turned the search model off */
+    static final String OFF = "off by you";
     private static final long SEARCH_WAIT_MS = 240_000;
 
     /**
@@ -663,6 +674,7 @@ public final class Maintenance {
     static String searchVerdict(String text, int code, String err) {
         String t = String.valueOf(text);
         if (code == 0 && java.util.regex.Pattern.compile("(?m)^READY ").matcher(t).find()) return null;
+        if (java.util.regex.Pattern.compile("(?m)^OFF ").matcher(t).find()) return OFF;
         return plainWhy(t + "\n" + (err == null ? "" : err));
     }
 
