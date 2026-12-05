@@ -136,18 +136,25 @@ finally:
     subprocess.run(["bash", os.path.join(ROOT, "system/phone/termux-agent/src/agent.sh"), "stop"], capture_output=True, env=dict(os.environ, MERIDIAN_AGENT_DIR=os.path.join(AT, "agent")))
     shutil.rmtree(AT, ignore_errors=True)
 
-# the phone scan: read-only, finds what starts by itself and who refers to what, never opens a secret
+# the scan (repository + phone, one script): read-only, finds boot scripts and references, skips other repositories,
+# names secret files without opening them, and still finds Gaming's DND in the repository part
 PH = tempfile.mkdtemp(prefix="scantest-")
 try:
-    os.makedirs(os.path.join(PH, ".termux", "boot")); os.makedirs(os.path.join(PH, "sandbox"))
+    for d in (".termux/boot", "sandbox", "llama.cpp/.git", "llama.cpp/models", "models"):
+        os.makedirs(os.path.join(PH, d))
+    for i in range(500):
+        open(os.path.join(PH, "llama.cpp", "f%d.py" % i), "w").write("x\n")
+    open(os.path.join(PH, "llama.cpp", "models", "ggml-vocab.gguf"), "w").write("GGUF")
+    open(os.path.join(PH, "models", "q.gguf"), "w").write("GGUF")
     open(os.path.join(PH, ".termux", "boot", "start.sh"), "w").write("llama-server --port 8080 &\npython3 ~/sandbox/run.py\n")
     open(os.path.join(PH, "sandbox", "run.py"), "w").write("URL='http://127.0.0.1:8081/v1'\nTOKEN='" + "Zx9" * 20 + "'\n")
     open(os.path.join(PH, ".api_key"), "w").write("do-not-read-me\n")
-    r = subprocess.run(["bash", os.path.join(ROOT, "system/os/inventory-to-manifests/src/phone-scan.sh")], capture_output=True, text=True, timeout=120,
-                       env=dict(os.environ, HOME=PH, PREFIX=os.environ.get("PREFIX", "/usr")))
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "system/os/inventory-to-manifests/src/scan.py")], capture_output=True, text=True, timeout=300,
+                       env=dict(os.environ, HOME=PH))
     rep = glob.glob(os.path.join(PH, ".meridian", "scan", "scan-*.txt")); t = open(rep[0]).read() if rep else ""
-    ok(r.returncode == 0 and "start.sh" in t and "127.0.0.1:8081" in t and "~/.api_key" in t and "do-not-read-me" not in t and "Zx9Zx9Zx9" not in t,
-       "the phone scan lists boot scripts and references, names secret files without opening them", (r.stdout + r.stderr)[-300:])
+    ok(r.returncode == 0 and "start.sh" in t and "127.0.0.1:8081" in t and "~/.api_key" in t and "do-not-read-me" not in t and "Zx9Zx9Zx9" not in t
+       and "~/models/q.gguf" in t and "llama.cpp/f1" not in t and "ggml-vocab" not in t and "GameBubbleService" in t,
+       "the scan: boot scripts, references and models found, other repositories skipped, secrets never opened, Gaming's DND found", (r.stdout + r.stderr)[-400:])
 finally:
     shutil.rmtree(PH, ignore_errors=True)
 

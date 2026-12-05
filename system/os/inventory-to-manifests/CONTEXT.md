@@ -1,6 +1,6 @@
 # Inventory to manifests
 
-The Phase 0 inventory (bridges, methods, services, shared files), the connections report (ports by owner, mentions per app, undeclared features) and the read-only phone scan (what lives, starts and runs outside the repository).
+The Phase 0 inventory (bridges, methods, services, shared files) and the one read-only scan of how Meridian is connected: ports by owner and the apps that mention them, bridges per app, undeclared features, and on the phone what lives, starts, runs and refers to what.
 
 - Owner: os · product: none · kind: converter
 - Status: partial · evidence: INFERRED (repo-search) · access: unknown · isolation: unknown
@@ -10,8 +10,7 @@ The Phase 0 inventory (bridges, methods, services, shared files), the connection
 ## Where it is today
 
 - clean-meridian: system/os/inventory-to-manifests/src/inventory.py
-- clean-meridian: system/os/inventory-to-manifests/src/connections.py
-- clean-meridian: system/os/inventory-to-manifests/src/phone-scan.sh
+- clean-meridian: system/os/inventory-to-manifests/src/scan.py
 
 ## Inputs
 
