@@ -1,0 +1,62 @@
+# Ideas for later
+
+Written down while placing the parts, 2026-12-05. None of these is built or decided; each waits for the whole
+structure to be agreed. Grouped by area of the skeleton.
+
+## BIOS
+
+- Run the POST at every Core start and keep the last 10 results, so a part that started failing shows when it began.
+- Give every POST code a fixed meaning and a one-line fix that Aurora can read out.
+- Recheck the phantom process setting after every reboot: Google Play config sync can turn the killer back on.
+- A part counts as had when the original has one working form of it; a missing copy is made from that pattern.
+
+## OS
+
+- Memory pressure from /proc/pressure/memory where Android lets Termux read it; free RAM plus swap growth rate where not.
+- Act before lmkd: the GREEN/YELLOW/RED limits are measured on the S26 (2.8 GB free with a model on 8080, 16 GB swap).
+- EXCLUSIVE needs evict, not pause: a paused server keeps its RAM.
+- A lease must name the real step it takes on the phone, or it is only paper.
+- Keep the System Manager in Core's Android service and the hands in the Termux agent: Core cannot drive Termux processes directly.
+- Closed loops: group helpers into one process each, so Meridian stays far under the 32-process limit.
+
+## Core
+
+- Aurora, Mind and Auralis become one assistant with one memory; Chat stops keeping its own copy.
+- Thermal state from Android's API (thermal status, thermal headroom) in Core; Termux cannot read the thermal zones.
+- Backup the map, sys and secure parcels daily, encrypted, to shared storage: uninstalling Termux deletes the pool.
+- Every setting keeps its source: manual, chosen configuration, preset, default.
+
+## Engine
+
+- Ports by kind: 8080 MoE, 8081 GPU, 8082 CPU, 8085 Search; each world shows only its own kind of settings.
+- The corner marker chooses the world being tuned; routing stays the Engine's choice.
+- Verified configuration base: an entry is verified only after one run on this phone; web finds stay candidates with their link.
+- Config composer: owner's basics + one verified configuration + up to 3 changes.
+- MoE: preflight from GGUF metadata (dense size, KV, free RAM) and remember the --n-cpu-moe value that worked last.
+- Own C++ engine on llama.cpp's library API for scheduling, MoE control and measurements; a llama.cpp fork only for patches.
+- Auto-builds, core presets and the MoE cache need a visible Auto switch per world, or go back to manual.
+
+## Phone
+
+- Gaming's few own tools move into Parallel; its settings move first so nothing is lost.
+- Heat Guard and cluster screens live in Chat; their logic stays in Phone and OS.
+- The Termux agent registers functions one by one, each with a timeout, a working folder and output capture.
+
+## Bridges and contracts
+
+- 18 bridge names, 52 registrations and 489 methods today; target: 10 contracts over 4 transports.
+- Method names on several bridges (copy, clip, haptic, open, get, health, cancel) are the first merge candidates.
+- Never-called methods are retire candidates only after a by-hand check: a page can call by a computed name.
+- Contract adapters keep the old calls working while each app moves.
+
+## Pool
+
+- 75 GB in Termux's private storage; 144 GB were free at the first POST.
+- Parcels: sys 0.5, cpp 8, svc 1, bridges 0.5, secure 0.5, models 50, data 4, logs 1 GB; 9.5 GB unassigned.
+- Parts move in one at a time (strangler): the old path keeps a link until nothing reads it.
+
+## Apps
+
+- Every app is its own world with its own rules (not only Parallel); it reaches the rest only through contracts.
+- Apps become manifests over one WebView shell; 10 apps are 10 manifests.
+- Leave smali app by app: NullCloud first, Chat last.

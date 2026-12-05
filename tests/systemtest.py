@@ -97,5 +97,20 @@ try:
 finally:
     shutil.rmtree(PT, ignore_errors=True)
 
+# the Termux agent skeleton: one process, a heartbeat, its 4 built-ins, every other command "unknown"
+AT = tempfile.mkdtemp(prefix="agenttest-")
+try:
+    def ag(*a):
+        return subprocess.run(["bash", os.path.join(ROOT, "system/phone/termux-agent/src/agent.sh")] + list(a), capture_output=True, text=True, timeout=30,
+                              env=dict(os.environ, MERIDIAN_AGENT_DIR=os.path.join(AT, "agent"))).stdout.strip()
+    s1 = ag("start"); p1 = ag("send", "ping"); p2 = ag("send", "build", "everything"); s2 = ag("start")
+    hb = os.path.isfile(os.path.join(AT, "agent", "heartbeat"))
+    s3 = ag("stop"); s4 = ag("status")
+    ok(s1.startswith("OK started") and p1 == "pong" and p2.startswith("unknown") and s2.startswith("already running") and hb and s3 == "OK stopped" and s4 == "not running",
+       "the Termux agent starts once, beats, answers ping, refuses what it does not have, stops", " | ".join([s1, p1, p2, s2, s3, s4]))
+finally:
+    subprocess.run(["bash", os.path.join(ROOT, "system/phone/termux-agent/src/agent.sh"), "stop"], capture_output=True, env=dict(os.environ, MERIDIAN_AGENT_DIR=os.path.join(AT, "agent")))
+    shutil.rmtree(AT, ignore_errors=True)
+
 print("all ok" if not fails else "%d FAILED" % fails)
 sys.exit(1 if fails else 0)
