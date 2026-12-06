@@ -92,3 +92,29 @@ storage. Not in the repository and lost with Termux unless copied out first:
 - the models (~/models, ~/pack).
 After a new install: allow-external-apps in ~/.termux/termux.properties, Termux:API and Termux:Boot, then Core's
 setup installs Meridian's scripts again from the repository.
+
+## Reinstalling Termux: what comes back by itself and what does not (checked in the code, 2026-12-06)
+
+By itself, from Core's Setup (MeridianSetup.kt runs tools/termux/meridian-setup.sh): the packages llama-cpp, python,
+nodejs, clang, make, curl, termux-api, util-linux; the search scripts and the knowledge cards; the 0.6B embedding
+model and the search index; once asked, Qwen3.5-4B and its 14 LoRA adapters, downloaded from the public release
+github.com/kukirin-ui/meridian-releases (tag 14Qwen3.5_4B) and checked against tools/termux/models.json. Parallel
+adds Java, Rust and Go when a program needs them. ~/.meridian is made again by the apps.
+
+By hand, because only Termux and Android can allow it:
+1. Termux, Termux:API and Termux:Boot from the same source as each other (F-Droid or GitHub), or they refuse each
+   other.
+2. In Termux, Core's one line: allow-external-apps=true in ~/.termux/termux.properties, then termux-reload-settings.
+3. In Android's settings, "Run commands in Termux environment" for Core, Chat, Parallel and NullCloud (they ask for
+   com.termux.permission.RUN_COMMAND; Gaming does not).
+4. termux-setup-storage (the apps use ~/storage/downloads and ~/storage/shared).
+5. Termux's battery use set to unrestricted, so Android does not stop the models.
+
+Not downloadable, kept outside Termux or lost:
+- the signing key (~/meridian-keys/*.p12): without it the installed apps cannot be updated, only removed with their
+  data and installed again under a new key;
+- MiniCPM5-15B-A2.5B (not public) and its API key file (~/.minicpm_key);
+- the GitHub sign-in (gh auth login again) and the SSH key that signs commits (or a new one added to GitHub).
+Built again from the repository's recipe: 8080's MoE build (moe-world-8080 node).
+Not made again by anything: Parallel's old shell history hook (~/.parallel/hook.sh from ~/.bashrc) and qa_kit_v3;
+no app reads them today.
