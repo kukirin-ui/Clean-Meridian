@@ -32,13 +32,13 @@
       { k: "jobs", type: "text", t: "Parallel jobs (-j)", def: "", d: "Empty: every core. Fewer jobs keep the phone cooler." },
       { k: "ccache", type: "bool", t: "ccache", f: "GGML_CCACHE", def: true, p: ["ccache"], d: "Rebuilds take seconds instead of minutes." },
       { k: "lto", type: "bool", t: "Link-time optimisation", f: "GGML_LTO", def: false, d: "A little faster, much slower to build." },
-      { k: "shared", type: "bool", t: "Shared libraries", f: "BUILD_SHARED_LIBS", def: true, d: "Needed for backends loaded at run time." },
+      { k: "shared", type: "bool", t: "Shared libraries", f: "BUILD_SHARED_LIBS", def: false, d: "Off: one static program that never picks up another build's or Termux's libraries (3.0.33). On only for backends loaded at run time." },
       { k: "static", type: "bool", t: "Static binaries", f: "GGML_STATIC", def: false },
       { k: "cflags", type: "text", t: "Extra C/C++ flags", def: "", d: "e.g. -O3 -fno-plt. Letters, digits and = + - . , / only." }
     ] },
     { id: "cpu", t: "CPU", items: [
-      { k: "native", type: "bool", t: "Native (this phone's CPU)", f: "GGML_NATIVE", def: true, d: "Uses every instruction this CPU has; the binary may not run on another phone." },
-      { k: "arch", type: "sel", t: "ARM architecture", f: "GGML_CPU_ARM_ARCH", def: "", o: [["", "Automatic"], ["armv8.6-a+fp16", "v8.6 + fp16 (best CPU build measured on the S26)"], ["armv8.2-a+dotprod+fp16", "v8.2 + dotprod + fp16"], ["armv8.6-a+dotprod+i8mm", "v8.6 + dotprod + i8mm"], ["armv9-a+sve2+i8mm", "v9 + SVE2 + i8mm"], ["armv9.2-a+sve2+i8mm+sme2", "v9.2 + SVE2 + i8mm + SME2"]], d: "Set it to build for a CPU without Native; not with All variants." },
+      { k: "native", type: "bool", t: "Native (this phone's CPU)", f: "GGML_NATIVE", def: false, d: "Uses every instruction this CPU has, SME too: Termux's clang 21 crashes compiling that on the S26 (exit 139), so it is off and the ARM architecture below is used." },
+      { k: "arch", type: "sel", t: "ARM architecture", f: "GGML_CPU_ARM_ARCH", def: "armv8.6-a+fp16", o: [["", "Automatic"], ["armv8.6-a+fp16", "v8.6 + fp16 (best CPU build measured on the S26)"], ["armv8.2-a+dotprod+fp16", "v8.2 + dotprod + fp16"], ["armv8.6-a+dotprod+i8mm", "v8.6 + dotprod + i8mm"], ["armv9-a+sve2+i8mm", "v9 + SVE2 + i8mm"], ["armv9.2-a+sve2+i8mm+sme2", "v9.2 + SVE2 + i8mm + SME2"]], d: "Set it to build for a CPU without Native; not with All variants." },
       { k: "kleidi", type: "bool", t: "KleidiAI kernels", f: "GGML_CPU_KLEIDIAI", def: false, d: "Arm's matrix kernels (dotprod, i8mm, SME2) for Q4_0 and Q8_0 models." },
       { k: "repack", type: "bool", t: "Repack weights at load", f: "GGML_CPU_REPACK", def: true, d: "Q4_0 rearranged for the CPU's best kernel." },
       { k: "openmp", type: "bool", t: "OpenMP threads", f: "GGML_OPENMP", def: true, d: "Without it ggml uses its own thread pool." },

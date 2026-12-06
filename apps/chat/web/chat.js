@@ -2980,6 +2980,11 @@ function meshScript(m, o) {
     + 'MMF=""\n'
     + 'termux-wake-lock 2>/dev/null; ' + kill + 'sleep 1; mkdir -p ~/.meridian; L=' + (o.log || '~/.meridian/llama-server.log') + '\n'
     + llamaEnv(tu, port)
+    /* 3.0.33 before the start: the llama-server that will run must know the file's architecture (general.architecture in the
+       GGUF header); one that does not exits at once with "unknown model architecture", so say which build to use instead */
+    + 'ARCH=$(head -c 1048576 "$F" 2>/dev/null | tr -c "a-z0-9_." "\\n" | awk \'f&&NF{print;exit} $0=="general.architecture"{f=1}\'); LB=$(command -v llama-server); AK=1\n'
+    + 'if [ -n "$ARCH" ] && [ -n "$LB" ]; then AK=0; for f in "$LB" "$(dirname "$LB")/libllama.so" "$(dirname "$LB")/../lib/libllama.so"; do [ -f "$f" ] && grep -qaF "$ARCH" "$f" && AK=1; done; fi\n'
+    + '[ "$AK" = 1 ] || { echo "ARCH_UNKNOWN $ARCH $LB"; exit 4; }\n'
     + (function () { const ad = o.noLora ? [] : meshAdapterSet(m); return ad.length
       ? 'LORA=""; for A in ' + ad.map(function (a) { return sq(a.file); }).join(" ") + '; do [ -f "$A" ] && LORA="${LORA:+$LORA,}$A" || echo "LORA_ABSENT $A"; done; LF=""; [ -n "$LORA" ] && LF="--lora-init-without-apply --lora $LORA"\n'
       : 'LF=""\n'; })()
@@ -3218,6 +3223,7 @@ function meshLoad(m) {
       X.mesh.loaded = ""; saveX();
       if (/MISSING/.test(out) && OLD_BUILTIN.indexOf(m.id) >= 0) { X.mesh.models = X.mesh.models.filter(function (x) { return x !== m; }); saveX(); resolve({ ok: false, missing: true, msg: m.name + " was a built-in example and its file is not on the phone, so it was removed from the list." }); }
       else if (/MISSING/.test(out)) { m.missing = true; saveX(); resolve({ ok: false, missing: true, msg: m.name + (": the file is not on the phone (" + meshPath(m.file) + "). Fix the path in Models, or remove it.") }); }
+      else if (/ARCH_UNKNOWN/.test(out)) { const a = out.match(/ARCH_UNKNOWN (\S+) ?(\S*)/) || []; resolve({ ok: false, msg: m.name + ": the llama.cpp that would run it (" + (a[2] || "llama-server") + ") does not know its architecture, " + (a[1] || "?") + ". In Tweaks › Ports give this port a build preset (GPU or CPU build) and press Build now: a build from today's llama.cpp knows it." }); }
       else { watchSay(m.name + " did not start", "error"); if (window.MeridianMoE) MeridianMoE.failed(m.id); resolve({ ok: false, msg: m.name + " did not start." + "\n```\n" + (out || "(no answer from Termux after 3 minutes)").slice(-1500) + "\n```" }); }
     }, 500);
   });

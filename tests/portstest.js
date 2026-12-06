@@ -7,6 +7,8 @@
       goes on, a failed build is not retried by a start but by Build now, "Termux package" leaves the pod empty; the status
       read sees the pod's build, the preset's state and a running server's memory and page reads; every script is valid
       shell.
+   4. The guards (3.0.33): presets static and not native; a pod drops other library paths; a build that is not static or
+      does not start is not taken; a model whose architecture the llama-server does not know is not started.
    node tests/portstest.js */
 const fs = require("fs"), os = require("os"), path = require("path"), { execFileSync, spawn } = require("child_process");
 const { chromium } = require("playwright"), { launchOpts } = require("./chrome"), { chatSeed, model } = require("./chatseed");
@@ -99,6 +101,43 @@ const sh = (script, env) => execFileSync("bash", ["-c", script], { env: Object.a
   });
   ok(JSON.stringify(RP.r1) === '{"cores":"2-5","threads":4}' && JSON.stringify(RP.r2) === "{}" && JSON.stringify(RP.r3) === "{}" && JSON.stringify(RP.r4) === "{}", "role preset fills only empty cores/threads, only on a 10-core Xclipse phone; 8085 keeps Core's own", JSON.stringify(RP));
   ok(RP.a && RP.b && RP.c, "Seat 2's start script runs on cores 2-5 by its preset; the model's own cores win; other phones are untouched");
+  /* 4 (3.0.33) the guards against yesterday's crash: presets never native, always static; a pod's start drops every other
+     library path; a build that is not static or does not start is not taken; a model whose architecture the llama-server
+     does not know is not started, and says why */
+  const G = await p.evaluate(() => {
+    const M = MeridianPorts, g = M.buildCfg("gpu"), c = M.buildCfg("cpu"), m = X.mesh.models[0];
+    return { g: { native: g.native, arch: g.arch, shared: g.shared }, c: { native: c.native, arch: c.arch, shared: c.shared },
+      env: M.env(8081), ens: M.ensure(8080), start: meshScript(m, { port: 8081, kill: " " }) };
+  });
+  ok(G.g.native === false && G.c.native === false && G.g.arch === "armv8.6-a+fp16" && G.g.shared === false && G.c.shared === false,
+    "4 the GPU and CPU presets build static, not native, for armv8.6-a+fp16", JSON.stringify([G.g, G.c]));
+  ok(/llama-server \]; then export PATH="\$PD\/bin:\$PATH"; unset LD_LIBRARY_PATH; fi/.test(G.env), "4 a pod with its own build drops every other library path before its driver's env");
+  {
+    const T = fs.mkdtempSync(path.join(os.tmpdir(), "podguard-")), S = path.join(T, "S"); fs.mkdirSync(S, { recursive: true }); fs.mkdirSync(path.join(T, ".meridian", "builds"), { recursive: true });
+    const go = Buffer.from(G.ens.match(/echo (\S+) \| base64 -d > "\$S\/go\.sh"/)[1], "base64").toString();
+    const run = (body) => { fs.rmSync(path.join(S, "bin"), { recursive: true, force: true }); fs.writeFileSync(path.join(S, "run.sh"), body); fs.writeFileSync(path.join(S, "go.sh"), go.replace(/^S=.*$/m, "S=" + S));
+      sh("sh " + path.join(S, "go.sh") + " || true", { HOME: T }); return { state: fs.readFileSync(path.join(S, "state"), "utf8").trim(), bin: fs.existsSync(path.join(S, "bin", "llama-server")) }; };
+    const mk = (txt) => 'mkdir -p bin.new; printf \'#!/bin/sh\\n' + txt + '\\n\' > bin.new/llama-server; chmod +x bin.new/llama-server; echo "COMMIT abc"\n';
+    const a = run(mk("# needs libllama.so"));
+    ok(/^EXIT 8 /.test(a.state) && !a.bin, "4 a build that names libllama.so (not static) is not taken", a.state);
+    const b2 = run(mk("exit 3"));
+    ok(/^EXIT 7 /.test(b2.state) && !b2.bin, "4 a build whose llama-server does not start is not taken", b2.state);
+    const c2 = run(mk("echo version 1"));
+    ok(/^EXIT 0 /.test(c2.state) && c2.bin, "4 a static build that starts is taken", c2.state);
+    const lines = G.start.split("\n"), i = lines.findIndex((l) => /^ARCH=\$\(/.test(l)), arch = lines.slice(i, i + 3).join("\n");
+    const B = path.join(T, "b"); fs.mkdirSync(B);
+    const gguf = (a) => { const s2 = (x) => { const b = Buffer.alloc(8); b.writeBigUInt64LE(BigInt(x.length)); return Buffer.concat([b, Buffer.from(x)]); };
+      const u = (n) => { const b = Buffer.alloc(4); b.writeUInt32LE(n); return b; };
+      return Buffer.concat([Buffer.from("GGUF"), u(3), Buffer.alloc(16), s2("general.architecture"), u(8), s2(a), Buffer.alloc(64)]); };
+    fs.writeFileSync(path.join(T, "m.gguf"), gguf("minicpm5_moe"));
+    fs.writeFileSync(path.join(B, "llama-server"), "#!/bin/sh\n# knows: llama qwen3\n"); fs.chmodSync(path.join(B, "llama-server"), 0o755);
+    let o1 = ""; try { o1 = sh('F="' + T + '/m.gguf"\n' + arch + '\necho STARTS', { PATH: B + ":" + process.env.PATH }); } catch (e) { o1 = String(e.stdout || "") + " exit " + e.status; }
+    ok(/ARCH_UNKNOWN minicpm5_moe /.test(o1) && /exit 4/.test(o1) && !/STARTS/.test(o1), "4 a model whose architecture the llama-server does not know is not started", o1.trim());
+    fs.writeFileSync(path.join(B, "llama-server"), "#!/bin/sh\n# knows: llama qwen3 minicpm5_moe\n");
+    let o2 = ""; try { o2 = sh('F="' + T + '/m.gguf"\n' + arch + '\necho STARTS', { PATH: B + ":" + process.env.PATH }); } catch (e) { o2 = String(e.stdout || "") + " exit " + e.status; }
+    ok(/STARTS/.test(o2), "4 one that knows it starts", o2.trim());
+    fs.rmSync(T, { recursive: true, force: true });
+  }
   ok(errs.length === 0, "no page errors", errs.join(" | "));
   await b.close(); fs.rmSync(H, { recursive: true, force: true });
   console.log(fails ? fails + " failed" : "all passed"); process.exit(fails ? 1 : 0);

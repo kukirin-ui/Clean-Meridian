@@ -45,8 +45,10 @@
   function env(port) {
     if (!known(port)) return "";
     var D = dir(port);
+    /* 3.0.33 a pod's own build is static: nothing else's libraries may be on the path (the S26's MoE crash, 2026-12-05,
+       was a new binary loading Termux's older libllama-server-impl.so); the driver's env adds back only the driver */
     return writeEnsure(port) + (Number(port) !== 8085 ? writeEnsure(8085) : "") + 'sh ' + D + '/ensure.sh\n'
-      + 'PD=' + D + '; if [ -x $PD/bin/llama-server ]; then export PATH="$PD/bin:$PATH"; fi; [ -f $PD/env ] && . $PD/env\n';
+      + 'PD=' + D + '; if [ -x $PD/bin/llama-server ]; then export PATH="$PD/bin:$PATH"; unset LD_LIBRARY_PATH; fi; [ -f $PD/env ] && . $PD/env\n';
   }
 
   /* ---------------------------------------------------------------- build presets per port */
@@ -68,7 +70,9 @@
     else TP.cats.forEach(function (c) { c.items.forEach(function (it) { b[it.k] = Array.isArray(it.def) ? it.def.slice() : it.def; }); });
     if (v === "gpu") b.vulkan = true;
     if (v === "cpu") { b.vulkan = false; b.opencl = false; }
-    b.shared = false; b.dl = false; b.keep = false; b.fresh = false;
+    b.shared = false; b.dl = false; b.allvar = false; b.keep = false; b.fresh = false;
+    /* 3.0.33 the presets never build native (SME: clang 21 crashes on the S26); the owner's own settings ("mine") decide */
+    if (v !== "mine") { b.native = false; if (!b.arch) b.arch = "armv8.6-a+fp16"; }
     if (b.targets.indexOf("llama-server") < 0) b.targets.push("llama-server");
     return b;
   }
@@ -88,6 +92,9 @@
     /* one build at a time (they share the source folder); bin.new becomes bin only when the build is done */
     var go = 'S=' + S + '\ncd "${S:?}" || exit 1\necho $$ > pid\nwhile ! mkdir $HOME/.meridian/builds/.lock 2>/dev/null; do echo "RUNNING $(date +%s) waiting" > state; sleep 20; done\n'
       + 'termux-wake-lock 2>/dev/null\necho "RUNNING $(date +%s)" > state\nrm -rf "${S:?}/bin.new"\nsh run.sh > log 2>&1; c=$?\n'
+      /* 3.0.33 the build must run and stand alone: a program that names libllama.so is not static and is not taken */
+      + 'if [ $c = 0 ] && [ -x bin.new/llama-server ] && grep -qa "libllama\\.so" bin.new/llama-server; then echo "NOTE not static: llama-server needs libllama.so; this build is not used" >> log; c=8; fi\n'
+      + 'if [ $c = 0 ] && [ -x bin.new/llama-server ] && ! bin.new/llama-server --version >/dev/null 2>&1; then echo "NOTE the new llama-server does not start (--version); this build is not used" >> log; c=7; fi\n'
       + 'if [ $c = 0 ] && [ -x bin.new/llama-server ]; then rm -rf "${S:?}/bin"; mv bin.new bin; grep -m1 "^COMMIT" log | cut -d" " -f2 > commit; else [ $c = 0 ] && c=9; fi\n'
       + 'echo "EXIT $c $(date +%s)" > state\nrmdir $HOME/.meridian/builds/.lock 2>/dev/null\nrm -f pid\ntermux-wake-unlock 2>/dev/null\n';
     return '# port ' + N + ': ' + label(v) + ' (build ' + K + ')\n'
