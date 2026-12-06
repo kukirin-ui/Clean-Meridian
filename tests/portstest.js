@@ -1,6 +1,6 @@
 /* 3.0.33 Tweaks › Ports (apps/chat/web/ports-page.js): every model port is its own pod (~/.meridian/ports/<port>) with
    its own llama.cpp and driver.
-   1. Tweaks › Ports shows the four ports with their roles.
+   1. Tweaks › Ports shows the four ports with their roles (as port cards, 3.0.34).
    2. A start on a port carries that port's pod after the family settings (so the pod wins); another port's start does not.
    3. For real in a shell (a fake HOME): each port's build preset (8080/8081 GPU, 8082/8085 CPU) and its ensure.sh: a preset
       built once is copied into the pod and recorded, a preset not built yet starts one background build and the start
@@ -24,11 +24,11 @@ const sh = (script, env) => execFileSync("bash", ["-c", script], { env: Object.a
   await p.addInitScript(chatSeed, { x: { mesh: { models: [model("a1", "Qwen3.5-4B", 2.7)], loaded: "a1" } } });
   await p.goto("file://" + path.join(ROOT, "out/assets/www/index.html")); await p.waitForTimeout(800);
 
-  /* 1 */
-  await p.evaluate(() => { drawerOpen = false; PhonePage.section("ports"); xsheet = "phone"; paint(); }); await p.waitForTimeout(400);
-  const A = await p.evaluate(() => ({ pods: [...document.querySelectorAll("[data-ptport]")].map((x) => x.getAttribute("data-ptport")), text: (document.getElementById("ptcard") || {}).textContent || "" }));
+  /* 1 (3.0.34: the ports are cards in Tweaks › Ports, each opening its window, port-windows.js) */
+  await p.evaluate(() => { drawerOpen = false; PhonePage.section("models"); xsheet = "phone"; paint(); }); await p.waitForTimeout(400);
+  const A = await p.evaluate(() => ({ pods: [...document.querySelectorAll(".pw-card[data-ptport]")].map((x) => x.getAttribute("data-ptport")), text: (document.getElementById("pwcards") || {}).textContent || "" }));
   ok(A.pods.join(",") === "8080,8081,8082,8085", "1 Tweaks › Ports shows the four ports", A.pods.join(","));
-  ok(/Master/.test(A.text) && /Worker and backup/.test(A.text) && /Search model/.test(A.text), "1 each with its role");
+  ok(/Master/.test(A.text) && /Worker/.test(A.text) && /Search model/.test(A.text), "1 each with its role");
 
   /* 2 */
   const S = await p.evaluate(() => {

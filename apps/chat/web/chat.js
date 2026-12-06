@@ -2779,7 +2779,7 @@ function meshOpts(tu, m) {
   else if (tu.fa === "on" || tu.fa === "off") o.push("-fa " + tu.fa);
   if (qkv) o.push("-ctk " + tu.ctk + " -ctv " + tu.ctk);
   if (/^\d+$/.test(String(tu.n))) o.push("-n " + tu.n);
-  if (String(tu.extra || "").trim()) o.push(String(tu.extra).replace(/[;&|`$<>\\n]/g, " ").trim());
+  if (String(tu.extra || "").trim()) o.push(String(tu.extra).replace(/[;&|`$<>\\\n\r]/g, " ").trim());   /* 3.0.34 a backslash and line breaks go; before, every letter n went too ("--no-mmap" became "--o-mmap") */
   if (tu.backend === "gpu-ffn") o.splice(o.length - (String(tu.extra || "").trim() ? 1 : 0), 0, "-ot ffn_=CPU"); else if (tu.backend === "gpu-attn") o.splice(o.length - (String(tu.extra || "").trim() ? 1 : 0), 0, "-ot attn_=CPU");   /* 3.0.32 meshSplit */
   return o.join(" ");
 }
@@ -2787,6 +2787,12 @@ function meshOpts(tu, m) {
 const MAIN_PORT = 8080;
 /* stop only the llama-server on one port: pgrep -x matches the process name, so this job's own shell is never hit, and the
    command line names the port (it is the last argument of every start, hence the trailing space after tr) */
+/* 3.0.34 loading on 8080 stops what runs on 8080 and any llama-server on a port Chat does not know (a stray one holding
+   RAM); every other port (8081, 8082, the search model, ports the owner added) keeps running: each port is its own */
+function killMain() {
+  const keep = ((window.MeridianPorts && MeridianPorts.syncExtra) ? MeridianPorts.syncExtra() : []).map(function (x) { return x.port; }).filter(function (p) { return p !== MAIN_PORT; });
+  return 'for p in $(pgrep -x llama-server); do C=$(tr "\\0" " " < /proc/$p/cmdline); case "$C" in ' + (keep.length ? keep.map(function (p) { return '*"--port ' + p + ' "*'; }).join("|") + ') ;; ' : '') + '*) kill $p;; esac; done; ';
+}
 function killPort(port, sig) { return 'for p in $(pgrep -x llama-server); do tr "\\0" " " < /proc/$p/cmdline | grep -q -- "--port ' + port + ' " && kill ' + (sig ? sig + " " : "") + '$p; done\n'; }
 /* o (optional): { port, tu, log, kill, noMm } - the reader passes its own port, settings and log; the main model keeps
    the old behaviour (stop every llama-server first) unless a reader is running, then only the one on 8080 stops */
@@ -2968,7 +2974,7 @@ function meshScript(m, o) {
   o = o || {};
   const port = o.port || MAIN_PORT, tu = o.tu || portTune(meshTuneFor(m), m, port);
   const ngl = meshNgl(m, tu);
-  const kill = o.kill || (anyRoleUp() ? killPort(MAIN_PORT) : 'pkill -x llama-server; ');
+  const kill = o.kill || killMain();
   return 'F=' + sq(meshPath(m.file)) + '\n'
     + '[ -f "$F" ] || { echo "MISSING $F"; exit 3; }\n'
     /* 3.0.00 the file itself says what it can do: an MTP head (nextn tensors) and MoE experts (*_exps tensors) */
@@ -3056,6 +3062,8 @@ function termuxWhy(r) {
   if (r === "asleep") return "Termux was asleep. Open Termux once, then try again.";
   return "Termux did not take the job (" + (r || "no answer") + ").";
 }
+/* 3.0.34 a short read job is in flight (the live window, a port window): a job that meets it waits for it */
+function jobReading() { return !!((window.MeridianLive && MeridianLive.polling()) || (window.MeridianPortWin && MeridianPortWin.polling())); }
 /* a job whose answer stopped coming is stopped, so the one Termux slot is free for the next one */
 function jobGiveUp() { try { MeridianPhone.cancelJob(); } catch (e) {} }
 /* run a Termux job and wait for its output (one job at a time, like loading a model) */
@@ -3063,7 +3071,7 @@ function termuxRun(script, maxPolls, tries) {
   return new Promise(function (resolve) {
     let r = ""; try { r = String(MeridianPhone.startJob(script)); } catch (e) { r = "error"; }
     /* 3.0.32 the live window reads its files with short jobs: a job that meets one waits for it instead of failing */
-    if (r === "busy" && (tries || 0) < 10 && window.MeridianLive && MeridianLive.polling()) { setTimeout(function () { termuxRun(script, maxPolls, (tries || 0) + 1).then(resolve); }, 400); return; }
+    if (r === "busy" && (tries || 0) < 10 && jobReading()) { setTimeout(function () { termuxRun(script, maxPolls, (tries || 0) + 1).then(resolve); }, 400); return; }
     if (r !== "ok" && r !== "open") { resolve({ ok: false, out: termuxWhy(r) }); return; }
     let n = 0;
     const t = setInterval(function () {
@@ -3203,7 +3211,9 @@ function meshLoad(m) {
   return new Promise(function (resolve) {
     if (live) { live.status = "Freeing RAM, then loading " + m.name + "…"; paint(); }
     meshFreeRam();
+    const go = function (tries) {
     let r = ""; try { r = String(MeridianPhone.startJob(wakeWrite() + meshScript(m))); } catch (e) { r = "error"; }
+    if (r === "busy" && tries < 10 && jobReading()) { setTimeout(function () { go(tries + 1); }, 400); return; }
     if (r !== "ok" && r !== "open") { resolve({ ok: false, msg: termuxWhy(r) }); return; }
     let n = 0;
     const t = setInterval(function () {
@@ -3226,6 +3236,8 @@ function meshLoad(m) {
       else if (/ARCH_UNKNOWN/.test(out)) { const a = out.match(/ARCH_UNKNOWN (\S+) ?(\S*)/) || []; resolve({ ok: false, msg: m.name + ": the llama.cpp that would run it (" + (a[2] || "llama-server") + ") does not know its architecture, " + (a[1] || "?") + ". In Tweaks › Ports give this port a build preset (GPU or CPU build) and press Build now: a build from today's llama.cpp knows it." }); }
       else { watchSay(m.name + " did not start", "error"); if (window.MeridianMoE) MeridianMoE.failed(m.id); resolve({ ok: false, msg: m.name + " did not start." + "\n```\n" + (out || "(no answer from Termux after 3 minutes)").slice(-1500) + "\n```" }); }
     }, 500);
+    };
+    go(0);
   });
 }
 /* ---------- 2.6.13: the fix ladder (Tweaks › Pipeline) ----------
@@ -3321,7 +3333,7 @@ function pipeSync() {
 /* "Load all now": the fixer on 8080, then the helper on 8081 and the judge on 8082, one after the other */
 function pipeLoad(onlyStale) {
   const f = fixerModel();
-  if (!f) { toast("Tick 1 on a model in Tweaks first"); return Promise.resolve(); }
+  if (!f) { toast("Put a model on port 8080 in Tweaks › Ports first"); return Promise.resolve(); }
   if (!termuxFree()) { toast("Wait for the current job to finish"); return Promise.resolve(); }
   const need = function (r) { const m = roleModel(r); return m && (onlyStale ? roleStale(r) : pipeState().up[r] !== m.id || roleStale(r)); };
   const fNeed = onlyStale ? fixerStale(f) : X.mesh.loaded !== f.id || fixerStale(f);
@@ -3341,7 +3353,7 @@ function pipeLoad(onlyStale) {
 /* "Test all": each picked model with its own settings, one after the other */
 function pipeBench() {
   const ms = [fixerModel()].concat(ROLE_KEYS.map(roleModel)).filter(function (m, i, a) { return m && a.indexOf(m) === i; });
-  if (!ms.length) { toast("Tick 1 on a model in Tweaks first"); return; }
+  if (!ms.length) { toast("Put a model on port 8080 in Tweaks › Ports first"); return; }
   if (!termuxFree()) { toast("Wait for the current job to finish"); return; }
   let chain = Promise.resolve();
   ms.forEach(function (m) { chain = chain.then(function () { toast("Speed test: " + m.name + "…"); return benchRun(m).then(paint); }); });

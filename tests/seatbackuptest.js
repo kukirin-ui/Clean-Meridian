@@ -48,8 +48,8 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x !== undef
     await coreAnswerNow({ messages: [], baseUrl: "http://127.0.0.1:8080/v1" }, null, cfg, X.mesh.models[0]); paint(); const b = chip();
     window.coreAnswerOnce = orig;
     const sel = document.getElementById("xport"); sel.value = "8085"; sel.dispatchEvent(new Event("change")); const c = chip();
-    drawerOpen = false; PhonePage.section("ports"); xsheet = "phone"; paint(); await new Promise((r) => setTimeout(r, 300));
-    const here = [...document.querySelectorAll(".pt-here")].map((x) => x.getAttribute("data-ptport")).join();
+    drawerOpen = false; PhonePage.section("models"); xsheet = "phone"; paint(); await new Promise((r) => setTimeout(r, 300));
+    const here = [...document.querySelectorAll(".pw-card.pt-here")].map((x) => x.getAttribute("data-ptport")).join();
     return [a, b, c, X.workPort, here];
   });
   ok(C[0] === "8080 · Master" && C[1] === "8080 · Master" && C[2] === "8085 · Search model" && C[3] === 8085 && C[4] === "8085", "the corner marks the port I work in: 8080 by default, a backup answer does not move it, only my choice does; Ports marks it", C.join(" | "));

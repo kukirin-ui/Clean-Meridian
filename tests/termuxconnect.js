@@ -85,7 +85,7 @@ const W = ms => new Promise(r => setTimeout(r, ms));
     ok(rows.length === 2 && /Qwen3\.5-2B/.test(rows.join()) && !/mmproj/.test(rows.join()), "the .gguf files on the phone are listed (image projectors left out)", rows.join(" / "));
     await p.click('details[data-pgopen="found"] summary'); await W(200);   /* found models wait in a drawer (3.0.00) */
     await p.click("[data-pgadd]"); await W(300);
-    await p.click('[data-pgnum="0|1"]'); await W(300);
+    await p.evaluate(() => document.querySelector('[data-pwput^="8080|"]').click()); await W(300);
     ok(await p.evaluate(() => X.choice === "local" && X.mesh.models.length === 1 && X.mesh.lock === X.mesh.models[0].id), "Add, then 1: the model joins the list and answers", await p.evaluate(() => JSON.stringify([X.choice, X.mesh.lock, X.mesh.models.length])));
     await p.evaluate(() => { __mf.over["MeridianPhone.hasProviderKey"] = function () { return "1"; }; paint(); });
     ok(!!await p.$('[data-pgchat="online"]'), "with a saved key the online model is offered too");

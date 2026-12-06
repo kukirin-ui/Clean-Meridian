@@ -25,11 +25,11 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x !== undef
   /* 1. sections */
   await show("models");
   const A = await p.evaluate(() => ({ tabs: [...document.querySelectorAll("[data-pgsec]")].map((x) => x.getAttribute("data-pgsec")), sticky: getComputedStyle(document.querySelector(".pg-secbar")).position,
-    llama: !!document.querySelector('details[data-pgopen="llama"]'), found: document.querySelector('details[data-pgopen="found"]'), slots: !!document.querySelector("[data-pgslot]") }));
-  ok(A.tabs.length === 13 && A.tabs[2] === "search" && A.tabs[5] === "ports" && A.sticky === "sticky" && A.slots && !A.llama, "Tweaks in sections: a sticky bar of 13 (Search model after llama.cpp, Ports after Drivers), Models alone on screen", A.tabs.join(","));
+    llama: !!document.querySelector('details[data-pgopen="llama"]'), found: document.querySelector('details[data-pgopen="found"]'), slots: !!document.querySelector(".pw-card[data-pwopen]") }));
+  ok(A.tabs.length === 12 && A.tabs[0] === "models" && A.tabs[2] === "search" && A.tabs.indexOf("ports") < 0 && A.sticky === "sticky" && A.slots && !A.llama, "Tweaks in sections: a sticky bar of 12 (Ports first, its cards and windows; Search model after llama.cpp), Ports alone on screen", A.tabs.join(","));
   ok(A.found !== null, "models found on the phone wait in a drawer");
   await p.click('[data-pgsec="run"]'); await p.waitForTimeout(300);
-  ok(await p.evaluate(() => !!document.querySelector('details[data-pgopen="llama"][open]') && !document.querySelector("[data-pgslot]") && X.tweaksSec === "run"), "a tab shows its section, open, and is remembered");
+  ok(await p.evaluate(() => !!document.querySelector('details[data-pgopen="llama"][open]') && !document.querySelector(".pw-card") && X.tweaksSec === "run"), "a tab shows its section, open, and is remembered");
 
   /* 2. build */
   await show("build");

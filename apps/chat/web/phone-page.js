@@ -169,7 +169,9 @@
      judge) has its own full settings; one chip per model, named by the jobs it does */
   function llamaGroups() {
     var g = [];
-    [["1", fixerModel()], ["2", roleModel("helper")], ["3", roleModel("judge")], ["Chat", focus()]].forEach(function (x) {
+    /* 3.0.34 named by port; a port the owner added brings its model too */
+    var extra = window.MeridianPortWin ? MeridianPortWin.extraModels() : [];
+    [[String(MAIN_PORT), fixerModel()], [String(ROLES.helper.port), roleModel("helper")], [String(ROLES.judge.port), roleModel("judge")]].concat(extra, [["Chat", focus()]]).forEach(function (x) {
       if (!x[1]) return; var have = g.filter(function (y) { return y.m.id === x[1].id; })[0];
       if (have) have.jobs.push(x[0]); else g.push({ m: x[1], jobs: [x[0]] });
     });
@@ -330,7 +332,7 @@
       return '<button type="button" class="pg-slot' + (m ? " on" : "") + (up ? " up" : "") + '" data-pgslot="' + n + '" aria-label="Slot ' + n + (m ? ": " + esc(m.name) : ", empty") + '">'
         + '<i>' + n + '</i><b>' + (m ? esc(m.name) : "—") + '</b><small>' + (m ? esc(shortQ(m) ? shortQ(m) + " · " : "") : "") + esc(slotState(n, m)) + '</small></button>';
     }).join("");
-    var h = '<div class="pg-slots">' + slots + '</div>';
+    var PW = window.MeridianPortWin, h = PW ? PW.cards() : '<div class="pg-slots">' + slots + '</div>';
     /* 2.6.58: the context llama-server really has and the last answer's prompt size, for the loaded model (the old phone panel had them) */
     var lm = meshModels().find(function (m) { return m.id === X.mesh.loaded; });
     if (lm) h += '<p class="pg-note" id="xctxline">Context: ' + (lm.nctx ? lm.nctx + " tokens (read from llama-server; setting " + meshTuneFor(lm).ctx + ")" : "not read yet (setting " + meshTuneFor(lm).ctx + ")") + '</p>'
@@ -343,7 +345,7 @@
       var tags = [q, m.bytes ? (m.bytes / 1073741824).toFixed(1) + " GB" : paramsOf(m) + "B", b ? benchFmt(b.tg) + " tok/s" : pr && !pr.measured ? "≈" + benchFmt(pr.tg) + " tok/s predicted (" + pr.backend + ")" : pr ? benchFmt(pr.tg) + " tok/s" : "", m.missing ? "file not found" : ""].filter(Boolean);
       return '<div class="pg-mrow' + (n ? " on" : "") + (m.missing ? " miss" : "") + '"><button type="button" class="pg-mname" data-pgset="' + esc(m.id) + '" aria-label="Settings of ' + esc(m.name) + '">'
         + '<b>' + (up ? '<em class="pg-dot"></em>' : '') + esc(m.name) + '</b><small>' + tags.map(esc).join(" · ") + '</small><small class="pg-path">' + esc(meshPath(m.file).replace(/\/[^\/]*$/, "").replace(TERMUX_HOME, "~")) + '</small></button>'
-        + '<div class="pg-nums">' + [1, 2, 3].map(function (k) { return '<button type="button" class="pg-num' + (n === k ? " on" : "") + '" data-pgnum="' + i + '|' + k + '" aria-pressed="' + (n === k) + '" aria-label="' + esc(m.name) + ' as ' + k + '"' + (m.missing ? " disabled" : "") + '>' + k + '</button>'; }).join("")
+        + '<div class="pg-nums' + (PW ? " pw-nums" : "") + '">' + (PW ? PW.numButtons(m, i) : [1, 2, 3].map(function (k) { return '<button type="button" class="pg-num' + (n === k ? " on" : "") + '" data-pgnum="' + i + '|' + k + '" aria-pressed="' + (n === k) + '" aria-label="' + esc(m.name) + ' as ' + k + '"' + (m.missing ? " disabled" : "") + '>' + k + '</button>'; }).join(""))
         + '<button type="button" class="pg-x" data-pgrm="' + i + '" aria-label="Remove ' + esc(m.name) + ' from the list">×</button></div></div>';
     }).join("");
     if (!ms.length) h += '<p class="pg-note">No model in the list yet. The folder button finds the .gguf files on this phone.</p>';
@@ -358,7 +360,7 @@
       + (f ? '<button type="button" class="x-btn ghost" data-xmbench="' + X.mesh.models.indexOf(f) + '"' + (benchBusy ? " disabled" : "") + '>' + (benchBusy === f.id ? "Testing…" : "Speed test 1") + '</button>' : '') + '</div>';
     if (f && fixerStale(f)) h += '<p class="pg-note">1 runs with older settings than the ones shown.</p><div class="x-btns"><button type="button" class="x-btn" id="pgrestart1">Restart 1 with the new settings</button></div>';
     h += missingNote();
-    return card("bolt", "Models", ms.length + " in the list · tap a name for its settings", "", h);
+    return card("bolt", PW ? "Ports" : "Models", PW ? "tap a port to open its window · " + ms.length + " models on the phone" : ms.length + " in the list · tap a name for its settings", "", h);
   }
   /* the last speed test of one model: writing and reading tok/s, then the settings it ran with (llama-bench in Termux) */
   function speedHtml(m, r, label) {
@@ -588,17 +590,18 @@
   }
   /* 3.0.00: Tweaks in sections. One section on screen at a time, chosen in a bar that stays at the top while you scroll, so
      nothing is a long way down; the temperatures stay in view in every section. */
-  var SECS = [["models", "Models"], ["run", "llama.cpp"], ["search", "Search model"], ["build", "Build"], ["drivers", "Drivers"], ["ports", "Ports"], ["presets", "Presets"], ["pipe", "Pipeline"],
+  /* 3.0.34 the first section is the ports (one card per port, each opens its own window, port-windows.js); the old Ports
+     section lives in those windows (Build), so it is not a second place */
+  var SECS = [["models", "Ports"], ["run", "llama.cpp"], ["search", "Search model"], ["build", "Build"], ["drivers", "Drivers"], ["presets", "Presets"], ["pipe", "Pipeline"],
     ["focus", "Focus"], ["heat", "Heat Guard"], ["cpu", "CPU"], ["mem", "Memory"], ["phone", "Phone"]];
-  function sec() { var s = X.tweaksSec; return SECS.some(function (x) { return x[0] === s; }) ? s : "models"; }
+  function sec() { var s = X.tweaksSec; if (s === "ports") s = X.tweaksSec = "models"; return SECS.some(function (x) { return x[0] === s; }) ? s : "models"; }
   function body(s, r) {
     var T = window.TweaksPro, m = llamaModel();
     switch (s) {
-      case "run": pg.open.llama = true; return m ? llamaCard(r) : '<p class="pg-note">Tick 1, 2 or 3 on a model in Models: its llama.cpp settings are here.</p>';
+      case "run": pg.open.llama = true; return m ? llamaCard(r) : '<p class="pg-note">Put a model on a port in Ports: its llama.cpp settings are here.</p>';
       case "search": return window.MeridianSearchModel ? MeridianSearchModel.card() : "";
       case "build": return (window.MeridianAutoTune ? MeridianAutoTune.card(m) : "") + (T ? T.buildPage() : "");
       case "drivers": return T ? T.driversPage() : "";
-      case "ports": return window.MeridianPorts ? MeridianPorts.card() : "";
       case "presets": return T ? T.presetsPage(m) : "";
       case "pipe": pg.open.pipe = true; return pipeCard(r);
       case "focus": pg.open.focus = true; return focusCard();
@@ -659,7 +662,6 @@
     if (window.MeridianAutoTune && !pickSend && sec() === "build") MeridianAutoTune.wire(paint, llamaModel());
     if (window.MeridianSearchModel && !pickSend && sec() === "search") MeridianSearchModel.wire(paint);
     if (window.MeridianMoE && !pickSend && sec() === "pipe") MeridianMoE.wire(paint);
-    if (window.MeridianPorts && !pickSend && sec() === "ports") MeridianPorts.wire(paint);
     q("input.pg-r").forEach(function (el) {
       el.addEventListener("input", function () {
         el.style.setProperty("--p", pct(Number(el.value), Number(el.min), Number(el.max)));
@@ -737,7 +739,7 @@
     q("[data-pgnum]").forEach(function (bt) { bt.onclick = function () { var a = bt.getAttribute("data-pgnum").split("|"), m = X.mesh.models[Number(a[0])]; if (m) setSlot(m, Number(a[1])); }; });
     q("[data-pgslot]").forEach(function (bt) { bt.onclick = function () { var m = slotModel(Number(bt.getAttribute("data-pgslot"))); if (!m) { toast("Tick " + bt.getAttribute("data-pgslot") + " on a model below"); return; } pg.llamaFor = m.id; pg.open.llama = true; paint(); var el = document.querySelector('[data-pgopen="llama"]'); if (el) el.scrollIntoView({ block: "start", behavior: "smooth" }); }; });
     q("[data-pgset]").forEach(function (bt) { bt.onclick = function () { var id = bt.getAttribute("data-pgset"); if (!slotOf(pipeModel(id) || {})) { toast("Settings open for models 1, 2 and 3. Tick a number first."); return; } pg.llamaFor = id; pg.open.llama = true; paint(); var el = document.querySelector('[data-pgopen="llama"]'); if (el) el.scrollIntoView({ block: "start", behavior: "smooth" }); }; });
-    q("[data-pgadd]").forEach(function (bt) { bt.onclick = function () { var m = addFound("add:" + bt.getAttribute("data-pgadd")); if (m) toast(m.name + " added. Tick 1, 2 or 3 to use it."); paint(); }; });
+    q("[data-pgadd]").forEach(function (bt) { bt.onclick = function () { var m = addFound("add:" + bt.getAttribute("data-pgadd")); if (m) toast(m.name + " added. Tap a port number on it to use it."); paint(); }; });
     q("[data-pgchat]").forEach(function (bt) { bt.onclick = function () { var on = bt.getAttribute("data-pgchat"); if (on === "online") { if (typeof ONLINE_OFF !== "undefined" && ONLINE_OFF) { toast(ONLINE_OFF); return; } setChoice("online"); if (pickSend && (draft || "").trim()) { pickSend = false; xsheet = null; paint(); doSend(); return; } toast("Chat answers online"); } else { setChoice("local"); var f = fixerModel(); X.mesh.lock = f ? f.id : ""; saveX(); toast("Chat answers with 1"); } paint(); }; });
     q("[data-pgrm]").forEach(function (bt) {
       bt.onclick = function () {
@@ -841,6 +843,6 @@
   }
   /* Heat Guard sends STOP and CONT to every llama-server by name (pkill -x), so the helper and judge pause and resume
      with the model on 8080 */
-  window.PhonePage = { page: page, fitPage: fitPage, wire: wire, guardStart: guardStart, guardStop: guardStop, guardPaused: function () { return !!run.paused; }, temps: temps, report: report, open: open,
+  window.PhonePage = { setSlot: setSlot, slotOf: slotOf, llamaFor: function (id) { pg.llamaFor = id; pg.open.llama = true; }, page: page, fitPage: fitPage, wire: wire, guardStart: guardStart, guardStop: guardStop, guardPaused: function () { return !!run.paused; }, temps: temps, report: report, open: open,
     section: function (s) { if (s && SECS.some(function (x) { return x[0] === s; })) X.tweaksSec = s; return sec(); }, sections: function () { return SECS.map(function (x) { return x[0]; }); } };
 })();

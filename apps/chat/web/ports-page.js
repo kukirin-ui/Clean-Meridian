@@ -1,4 +1,4 @@
-/* Meridian Chat 3.0.33: Tweaks › Ports. Every model port is its own pod in Termux, ~/.meridian/ports/<port>/:
+/* Meridian Chat 3.0.33: Tweaks › Ports (3.0.34: shown as port cards and port windows, port-windows.js; owners add ports). Every model port is its own pod in Termux, ~/.meridian/ports/<port>/:
      bin/        that port's own llama.cpp (llama-server, llama-bench; static, so two builds never share a .so). None: the
                  Termux package runs it, as before.
      build.json  which build preset it is (key, preset, commit, when)
@@ -35,10 +35,40 @@
     { port: 8082, role: "seat3", t: "Seat 3", d: "A helper or judge next to the search model." },
     { port: 8085, role: "embed", t: "Search model", d: "Core's embedding model; Core's starter uses this pod too." }
   ];
+  /* 3.0.34 ports the owner adds (Tweaks › Ports › New port): kept in X.extraPorts, each with its own pod like the four above */
+  var ROLE_T = { chat: "Chat model", reranker: "Reranker", empty: "Empty seat" };
+  function syncExtra() {
+    var x = xs(), want = x && Array.isArray(x.extraPorts) ? x.extraPorts : [];
+    for (var i = PORTS.length - 1; i >= 0; i--) if (PORTS[i].extra && !want.some(function (w) { return Number(w.port) === PORTS[i].port; })) PORTS.splice(i, 1);
+    want.forEach(function (w) {
+      var n = Number(w.port); if (!(n >= 1024 && n <= 65535)) return;
+      var have = PORTS.find(function (p) { return p.port === n; });
+      if (!have) PORTS.push(have = { port: n, extra: true });
+      if (have.extra) { have.role = ROLE_T[w.role] ? w.role : "chat"; have.t = String(w.name || "").trim() || ROLE_T[have.role]; have.d = "Added by you: " + ROLE_T[have.role].toLowerCase() + "."; }
+    });
+    PORTS.sort(function (a, b) { return a.port - b.port; });
+    return PORTS;
+  }
+  function addPort(port, role, name, preset) {
+    var x = xs(), n = Number(port); if (!x) return "Chat's settings are not ready.";
+    if (!(n >= 1024 && n <= 65535)) return "A port is a number from 1024 to 65535.";
+    syncExtra(); if (PORTS.some(function (p) { return p.port === n; })) return "Port " + n + " is already there.";
+    if (!Array.isArray(x.extraPorts)) x.extraPorts = [];
+    x.extraPorts.push({ port: n, role: ROLE_T[role] ? role : "chat", name: String(name || "").slice(0, 40) });
+    if (preset) { if (!x.portBuild || typeof x.portBuild !== "object") x.portBuild = {}; x.portBuild[n] = preset; }
+    try { saveX(); } catch (e) {} syncExtra(); return "";
+  }
+  function removePort(port) {
+    var x = xs(), n = Number(port); if (!x || !Array.isArray(x.extraPorts)) return;
+    x.extraPorts = x.extraPorts.filter(function (w) { return Number(w.port) !== n; });
+    if (x.portBuild) delete x.portBuild[n];
+    try { saveX(); } catch (e) {} syncExtra();
+  }
+  function nextFree() { syncExtra(); for (var n = 8083; n < 8200; n++) if (!PORTS.some(function (p) { return p.port === n; })) return n; return 8200; }
   var DRV = "$HOME/.meridian/drivers", RADV = DRV + "/radv-xclipse", KHR = DRV + "/khronos";
-  var ui = { st: {}, prev: {}, busy: "", msg: "" };
+  var ui = { st: {}, prev: {} };
   function e(t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-  function known(p) { return PORTS.some(function (x) { return x.port === Number(p); }); }
+  function known(p) { syncExtra(); return PORTS.some(function (x) { return x.port === Number(p); }); }
   function dir(p) { return "$HOME/.meridian/ports/" + Number(p); }
 
   /* what every start of a port adds (chat.js llamaEnv): the pod's own binaries first on PATH, then its env */
@@ -115,7 +145,7 @@
 
   /* one read for all ports: binary, build, driver, and the running server's memory and page reads */
   function statusScript() {
-    return PORTS.map(function (x) {
+    return syncExtra().map(function (x) {
       var D = dir(x.port);
       return 'D=' + D + '; V=""; [ -x $D/bin/llama-server ] && V=$($D/bin/llama-server --version 2>&1 | grep -m1 -oE "version: [0-9]+ \\([0-9a-f]+\\)")\n'
         + 'B=$(tr -d "\\n" 2>/dev/null < $D/build.json); DR=$(sed -n "s/^# driver //p" $D/env 2>/dev/null | head -n 1)\n'
@@ -172,51 +202,17 @@
       : s.bstate === "failed" ? "the last build failed (Build now tries again)" : "not built yet: the next start builds it";
     return "llama.cpp now: " + now + " · " + label(v) + ": " + want;
   }
-  function card() {
-    var h = '<div class="x-card" id="ptcard"><div class="x-cardh"><b>Ports</b><span>Each port runs its own llama.cpp and driver, in its own folder</span></div>';
-    PORTS.forEach(function (x) {
-      var s = ui.st[x.port] || {}, b = s.build;
-      var run = s.pid ? "running · pid " + s.pid : "not running";
-      var live = s.pid ? "In RAM " + mb(s.anon) + " (KV and buffers) · mapped from the file " + mb(s.file) + (s.swap ? " · in swap " + mb(s.swap) : "") + (s.rate != null ? " · " + s.rate + " page reads/s from storage" : "") : "";
-      var here = typeof workPort === "function" && workPort() === x.port;
-      h += '<div class="pt-p' + (here ? " pt-here" : "") + '" data-ptport="' + x.port + '"><div class="pt-h"><b>' + x.port + ' · ' + e(x.t) + (here ? ' · you work here' : '') + '</b><small>' + e(run) + '</small></div>'
-        + '<p class="x-muted">' + e(x.d) + '</p>'
-        + (ROLE[x.port] ? '<p class="x-muted">Role preset: cores ' + ROLE[x.port].cores + ', ' + ROLE[x.port].threads + ' threads (only when the model has none of its own)</p>' : '')
-        + '<label class="tp-row tp-col"><span>Build preset</span><select data-ptprof="' + x.port + '"' + (ui.busy ? " disabled" : "") + '>' + PROFILES.map(function (p) { return '<option value="' + p[0] + '"' + (p[0] === profile(x.port) ? " selected" : "") + '>' + e(p[1]) + '</option>'; }).join("") + '</select></label>'
-        + '<p class="x-muted">' + e(bline(x.port, s)) + ' · driver: ' + e(s.driver === "radv" ? "RADV" : "Android's") + '</p>'
-        + (live ? '<p class="pt-live">' + e(live) + '</p>' : '')
-        + '<div class="x-btns">' + (profile(x.port) !== "package" ? '<button type="button" class="x-btn ghost" data-ptact="now|' + x.port + '"' + (ui.busy || s.bstate === "building" ? " disabled" : "") + '>Build now</button>'
-        + '<button type="button" class="x-btn ghost" data-ptact="re|' + x.port + '"' + (ui.busy || s.bstate === "building" ? " disabled" : "") + '>Rebuild</button>' : '')
-        + '<button type="button" class="x-btn ghost" data-ptact="' + (s.driver === "radv" ? "system" : "radv") + '|' + x.port + '"' + (ui.busy ? " disabled" : "") + '>' + (s.driver === "radv" ? "Android\'s driver" : "RADV driver") + '</button></div></div>';
-    });
-    h += '<div class="x-btns"><button type="button" class="x-btn" id="ptref"' + (ui.busy ? " disabled" : "") + '>' + (ui.busy ? e(ui.busy) : "Refresh") + '</button></div>'
-      + (ui.msg ? '<pre class="tp-pre">' + e(ui.msg) + '</pre>' : '') + '<p class="x-muted">A port\'s next start uses its preset\'s build (built once in the background, then copied in). Page reads per second need two Refreshes.</p></div>';
-    return h;
-  }
-  function refresh(repaint) {
-    if (typeof termuxRun !== "function") return;
-    ui.busy = "Reading the ports…"; repaint && repaint();
-    termuxRun(statusScript(), 20).then(function (r) { ui.st = parse(r.out); ui.busy = ""; repaint && repaint(); });
-  }
-  function wire(repaint) {
-    if (!ui.read) { ui.read = true; refresh(repaint); }
-    var rf = document.getElementById("ptref"); if (rf) rf.onclick = function () { refresh(repaint); };
-    Array.prototype.forEach.call(document.querySelectorAll("[data-ptprof]"), function (sel) {
-      sel.onchange = function () { var port = Number(sel.getAttribute("data-ptprof")); setProfile(port, sel.value); ui.msg = "Port " + port + ": " + label(sel.value) + ". Its next start uses it (built once in the background when it is not there yet)."; termuxRun(writeEnsure(port), 20).then(function () { refresh(repaint); }); };
-    });
-    Array.prototype.forEach.call(document.querySelectorAll("[data-ptact]"), function (b) {
-      b.onclick = function () {
-        var a = b.getAttribute("data-ptact").split("|"), port = Number(a[1]);
-        var bld = a[0] === "now" || a[0] === "re";
-        var sc = bld ? writeEnsure(port) + (a[0] === "re" ? "REBUILD=1 " : "") + "FORCE=1 sh " + dir(port) + "/ensure.sh" : useDriver(port, a[0]);
-        ui.busy = "Port " + port + "…"; ui.msg = ""; repaint();
-        termuxRun(sc, a[0] === "radv" ? 120 : 30).then(function (r) {
-          var o = String(r.out || "").trim();
-          ui.msg = /NODRIVER|NOLOADER/.test(o) ? o.replace(/^(NODRIVER|NOLOADER) /m, "") : bld ? o.replace(/^(OK|BUILDING|NOTE) /m, "") : ("Port " + port + ": " + (o.replace(/\nDONE$/, "") || "done") + "\nIt takes effect at this port's next start.");
-          ui.busy = ""; refresh(repaint);
-        });
-      };
+  /* 3.0.34 where a port's build writes (the port window shows it live): null for the Termux package */
+  function buildLog(port) { var bc = buildCfg(profile(port)); if (!bc) return null; var S = "$HOME/.meridian/builds/" + key(bc); return { dir: S, log: S + "/log", state: S + "/state", key: key(bc) }; }
+  /* the build and driver actions of a port, one Termux job each (Tweaks › Ports and the port window use the same) */
+  function act(port, a) {
+    var bld = a === "now" || a === "re";
+    var sc = bld ? writeEnsure(port) + (a === "re" ? "REBUILD=1 " : "") + "FORCE=1 sh " + dir(port) + "/ensure.sh" : useDriver(port, a);
+    return termuxRun(sc, a === "radv" ? 120 : 30).then(function (r) {
+      var o = String(r.out || "").trim();
+      return /NODRIVER|NOLOADER/.test(o) ? o.replace(/^(NODRIVER|NOLOADER) /m, "") : bld ? o.replace(/^(OK|BUILDING|NOTE) /m, "") : ("Port " + port + ": " + (o.replace(/\nDONE$/, "") || "done") + "\nIt takes effect at this port's next start.");
     });
   }
-  W.MeridianPorts = { PORTS: PORTS, ROLE: ROLE, role: role, env: env, statusScript: statusScript, parse: parse, useDriver: useDriver, PROFILES: PROFILES, profile: profile, setProfile: setProfile, buildCfg: buildCfg, key: key, ensure: ensure, writeEnsure: writeEnsure, card: card, wire: wire };
+  function take(out) { if (/(^|\n)PORT\|/.test(String(out || ""))) { var n = parse(out); Object.keys(n).forEach(function (k) { ui.st[k] = n[k]; }); } return ui.st; }
+  W.MeridianPorts = { syncExtra: syncExtra, addPort: addPort, removePort: removePort, nextFree: nextFree, ROLE_T: ROLE_T, dir: dir, label: label, bline: bline, buildLog: buildLog, act: act, take: take, st: function () { return ui.st; }, mb: mb, PORTS: PORTS, ROLE: ROLE, role: role, env: env, statusScript: statusScript, parse: parse, useDriver: useDriver, PROFILES: PROFILES, profile: profile, setProfile: setProfile, buildCfg: buildCfg, key: key, ensure: ensure, writeEnsure: writeEnsure, };
 })(window);

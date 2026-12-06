@@ -98,7 +98,7 @@ const est = list => Math.ceil(list.reduce((n, x) => n + String(typeof x.content 
   await p.evaluate(() => { window.__t.nctx = 4096; });
   await p.evaluate(() => { drawerOpen = false; xsheet = "mesh"; paint(); }); await p.waitForTimeout(300);
   /* "Who answers" is slot 1 on the Tweaks page since 7b582ed: Big 4B as 1 locks it */
-  await p.evaluate(() => { const i = X.mesh.models.findIndex(m => m.id === "g1"); document.querySelector('[data-pgnum="' + i + '|1"]').click(); });
+  await p.evaluate(() => { const i = X.mesh.models.findIndex(m => m.id === "g1"); document.querySelector('[data-pwput="8080|' + X.mesh.models[i].id + '"]').click(); });
   await p.waitForTimeout(200); await closeSheet();
   /* since 7b582ed a chosen model is never swapped: its full context grows once and the model reloads, with a plain-words note */
   r = await ask("hi", [{ ok: false, message: ERR.replace('"n_ctx":2048', '"n_ctx":4096').replace("(2048 tokens)", "(4096 tokens)") }, "Answer with more room."]);
