@@ -111,8 +111,8 @@ const est = list => Math.ceil(list.reduce((n, x) => n + String(typeof x.content 
   ok(second.some(x => x.role === "user" && /^You are (the )?Meridian/.test(x.content)), "the rules are at the top of the first user message, no label");
   ok(mod(r, "g1").sysInUser === true, "remembered for that model");
 
-  // 6. Phone and model shows the real context and the last prompt tokens
-  await closeSheet(); await p.evaluate(() => { PhonePage.section("models"); xsheet = "phone"; paint(); }); await p.waitForTimeout(300);   /* Tweaks › Models (3.0.00) */
+  // 6. Tweaks › llama.cpp › Run shows the real context and the last prompt tokens (3.0.35)
+  await closeSheet(); await p.evaluate(() => { PhonePage.section("run"); X.llamaPort = 8080; xsheet = "phone"; paint(); }); await p.waitForTimeout(300);
   const ph = await p.evaluate(() => ({ c: (document.getElementById("xctxline") || {}).textContent || "", l: (document.getElementById("xpromptline") || {}).textContent || "" }));
   ok(/Context: 4096 tokens \(read from llama-server; setting 8192\)/.test(ph.c), "Phone and model: real context", ph.c);
   ok(/Last answer: /.test(ph.l), "Phone and model: last answer's prompt tokens", ph.l);

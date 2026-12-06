@@ -203,9 +203,9 @@ function sh(script, env) { try { return execFileSync("sh", ["-c", script], { env
   ok(!R7.run && /Stopped/.test(R7.msg) && R7.same, "Stop ends it at once, nothing changed", R7.msg);
 
   /* 8. the card */
-  const C = await p.evaluate(() => { drawerOpen = false; PhonePage.section("build"); xsheet = "phone"; paint(); const sel = document.getElementById("atmodel");
+  const C = await p.evaluate(() => { drawerOpen = false; PhonePage.section("auto"); xsheet = "phone"; paint(); const sel = document.getElementById("atmodel");
     return { go: !!document.getElementById("atgo"), sw: !!document.getElementById("atsweep"), card: !!document.getElementById("atcard"), opts: sel ? sel.options.length : 0 }; });
-  ok(C.go && C.sw && C.card && C.opts === 2, "Tweaks › Build shows a model picker with every model, Auto-tweak and All combinations", JSON.stringify(C));
+  ok(C.go && C.sw && C.card && C.opts === 2, "Tweaks › Auto-tweak shows a model picker with every model, Auto-tweak and All combinations", JSON.stringify(C));
   /* 9. More options: one change at a time around the best setup, each a real llama-bench flag; the card has the switch */
   const MO = await p.evaluate(() => {
     const m = X.mesh.models[0], d = MeridianAutoTune.parseDetect("CPU|0|1800000|1800000\nCPU|1|1800000|1800000\nCPU|2|3000000|3000000\nCPU|3|3000000|3000000\nDEV|Vulkan0: Samsung Xclipse 960");

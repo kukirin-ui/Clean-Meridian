@@ -108,7 +108,7 @@
   function card() {
     css(); var c = cfg(), s = ST.status, best = rank()[0];
     var h = '<div class="x-card" id="smcard"><div class="x-cardh"><b>Search model</b><span>Core\'s Qwen3-Embedding-0.6B · ports 8085 and 8086</span></div>'
-      + '<p class="x-muted">Core keeps this small model running so Meridian can find things by meaning (Core\'s knowledge, the Fixer\'s retrieval). It uses this phone\'s CPU or GPU like any model, so its settings are yours.</p>'
+      + '<p class="x-muted">Core keeps it running so Meridian finds cards by meaning; its settings work like any port\'s.</p>'
       + '<div class="sm-seg" role="radiogroup" aria-label="Search model on or off"><button type="button" data-smon="1" class="' + (c.off ? "" : "on") + '"' + (ST.busy ? " disabled" : "") + '>On</button><button type="button" data-smon="0" class="' + (c.off ? "on" : "") + '"' + (ST.busy ? " disabled" : "") + '>Off</button></div>'
       + (c.off ? '<p class="sm-warn">Off is not recommended: search by meaning stops (Core\'s knowledge and the Fixer\'s retrieval fall back to plain word search). Core leaves it off until you turn it on here.</p>' : "")
       + (s ? '<p class="x-muted sm-st"><i class="' + (s.emb && s.srch ? "ok" : s.off ? "off" : "er") + '"></i>' + (s.emb && s.srch ? "Running" : s.off ? "Off" : "Not answering") + (s.mb ? " · " + s.mb + " MB" : "") + (s.cpus ? " · cores " + e(s.cpus) : "") + (s.cmd ? '<code>' + e(s.cmd.replace(/^\S*\//, "")) + '</code>' : "") + '</p>' : "")

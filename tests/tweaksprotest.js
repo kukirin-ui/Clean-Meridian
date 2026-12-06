@@ -1,5 +1,5 @@
-/* 3.0.00: Chat's Tweaks in sections, with Build, Drivers and Presets (tweaks-pro.js) and every llama-server option.
-   1. Tweaks shows one section at a time under a bar that stays at the top; models found on the phone are in a drawer.
+/* 3.0.00: Chat's Tweaks, with Build, Drivers and Presets (tweaks-pro.js) and every llama-server option.
+   1. 3.0.35: five places (Ports, llama.cpp, Auto-tweak, Pipeline, Guard), each on one screen without scrolling, no drawers.
    2. Build: a switch changes the exact commands; a combination upstream refuses blocks Build now; the build script runs for
       real in a shell (with stand-ins for pkg, git and cmake) from tools to the programs in ~/.meridian/bin, detached, and the
       status read back says done.
@@ -22,29 +22,38 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x !== undef
   await p.goto("file://" + path.join(ROOT, "out/assets/www/index.html")); await p.waitForTimeout(800);
   const show = async (s) => { await p.evaluate((s) => { drawerOpen = false; PhonePage.section(s); xsheet = "phone"; paint(); }, s); await p.waitForTimeout(300); };
 
-  /* 1. sections */
+  /* 1. five places, one screen each (3.0.35) */
   await show("models");
-  const A = await p.evaluate(() => ({ tabs: [...document.querySelectorAll("[data-pgsec]")].map((x) => x.getAttribute("data-pgsec")), sticky: getComputedStyle(document.querySelector(".pg-secbar")).position,
-    llama: !!document.querySelector('details[data-pgopen="llama"]'), found: document.querySelector('details[data-pgopen="found"]'), slots: !!document.querySelector(".pw-card[data-pwopen]") }));
-  ok(A.tabs.length === 12 && A.tabs[0] === "models" && A.tabs[2] === "search" && A.tabs.indexOf("ports") < 0 && A.sticky === "sticky" && A.slots && !A.llama, "Tweaks in sections: a sticky bar of 12 (Ports first, its cards and windows; Search model after llama.cpp), Ports alone on screen", A.tabs.join(","));
-  ok(A.found !== null, "models found on the phone wait in a drawer");
-  await p.click('[data-pgsec="run"]'); await p.waitForTimeout(300);
-  ok(await p.evaluate(() => !!document.querySelector('details[data-pgopen="llama"][open]') && !document.querySelector(".pw-card") && X.tweaksSec === "run"), "a tab shows its section, open, and is remembered");
+  const A = await p.evaluate(() => ({ tabs: [...document.querySelectorAll("[data-pgsec]")].map((x) => x.getAttribute("data-pgsec")).join(), tiles: document.querySelectorAll(".pw-card.mini").length,
+    found: !!document.querySelector('[data-pgfp="found"]'), drawers: document.querySelectorAll(".tw3 details").length }));
+  ok(A.tabs === "models,llama,auto,pipe,guard" && A.tiles >= 4 && A.drawers === 0, "Tweaks: five places, the ports as tiles, no drawers", A.tabs + " " + A.tiles);
+  ok(A.found, "models found on the phone open as a fast pick");
+  await p.click('[data-pgsec="llama"]'); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => !!document.querySelector(".tw-llama") && !document.querySelector(".pw-card") && X.tweaksSec === "llama"), "a tab shows its place and is remembered");
+  for (const [s, sg] of [["models"], ["llama", "run"], ["llama", "build"], ["llama", "drivers"], ["llama", "presets"], ["auto"], ["pipe"], ["guard"]]) {
+    const o = await p.evaluate(([s, sg]) => { X.tweaksSec = s; if (sg) X.llamaSeg = sg; paint(); const pg = document.querySelector(".tw-page"); return { over: pg.scrollHeight - pg.clientHeight, bottom: pg.getBoundingClientRect().bottom, vh: innerHeight }; }, [s, sg]);
+    ok(o.over <= 0 && o.bottom <= o.vh + 1, "one screen, no scrolling: " + s + (sg ? " › " + sg : ""), JSON.stringify(o));
+  }
 
   /* 2. build */
   await show("build");
   const B = await p.evaluate(() => {
-    const pre = () => document.querySelector('[data-tpopen="b-cmd"] pre').textContent;
-    const before = /GGML_CPU_KLEIDIAI=OFF/.test(pre());
-    const k = document.querySelector('[data-tpb="kleidi"]'); k.checked = true; k.dispatchEvent(new Event("change"));
-    const after = /GGML_CPU_KLEIDIAI=ON/.test(pre());
-    const v = document.querySelector('[data-tpb="allvar"]'); v.checked = true; v.dispatchEvent(new Event("change"));
-    const blocked = document.getElementById("tpbuild").disabled && /loadable modules/.test(document.body.innerText);
-    const v2 = document.querySelector('[data-tpb="allvar"]'); v2.checked = false; v2.dispatchEvent(new Event("change"));
-    return { before, after, blocked, open: document.getElementById("tpbuild").disabled === false, script: TweaksPro.launch(TweaksPro.script(TweaksPro.cfg())), status: TweaksPro.status };
+    const line = () => TweaksPro.cmakeArgs(TweaksPro.cfg()).join(" ");
+    const before = /GGML_CPU_KLEIDIAI=OFF/.test(line());
+    const k = document.querySelector('[data-twb="kleidi"]'); k.checked = true; k.dispatchEvent(new Event("change", { bubbles: true }));
+    const after = /GGML_CPU_KLEIDIAI=ON/.test(line()) && !!document.querySelector('.tw-opt.saved[data-twk="b.kleidi"]');
+    document.querySelector('[data-tlfp="cmake"]').click(); document.querySelector('[data-tlfpg="cpu"]').click();
+    const v = document.querySelector('[data-twb="allvar"]'); v.checked = true; v.dispatchEvent(new Event("change", { bubbles: true }));
+    document.querySelector("[data-tlfpx]").click();
+    const blocked = /loadable modules/.test(document.querySelector(".tw-llama").innerText);
+    MeridianPorts.setProfile(8080, "mine"); paint(); const dis = document.querySelector('[data-pwbld="8080|now"]').disabled;
+    const v2 = document.querySelector('[data-tlfp="cmake"]'); v2.click(); document.querySelector('[data-tlfpg="cpu"]').click();
+    const v3 = document.querySelector('[data-twb="allvar"]'); v3.checked = false; v3.dispatchEvent(new Event("change", { bubbles: true }));
+    const open = document.querySelector('[data-pwbld="8080|now"]').disabled === false;
+    return { before, after, blocked: blocked && dis, open, script: TweaksPro.launch(TweaksPro.script(TweaksPro.cfg())), status: TweaksPro.status };
   });
-  ok(B.before && B.after, "a switch changes the exact CMake line shown");
-  ok(B.blocked && B.open, "a combination upstream refuses blocks Build now until it is fixed");
+  ok(B.before && B.after, "a switch changes the exact CMake line, and its row says saved");
+  ok(B.blocked && B.open, "a combination upstream refuses blocks Build now on a Mine port until it is fixed");
   /* the scripts for real: stand-ins for pkg, dpkg, git and cmake, a temporary HOME */
   const T = fs.mkdtempSync(path.join(os.tmpdir(), "tp-")), BIN = path.join(T, "bin"), HOME = path.join(T, "home"); fs.mkdirSync(BIN); fs.mkdirSync(HOME);
   const put = (n, s) => { fs.writeFileSync(path.join(BIN, n), "#!/bin/sh\n" + s); fs.chmodSync(path.join(BIN, n), 0o755); };
@@ -76,9 +85,9 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x !== undef
   /* 4. presets */
   await show("presets");
   const P = await p.evaluate(() => {
-    document.getElementById("tpname").value = "Fast 4B"; document.getElementById("tpsave").click();
+    document.getElementById("twpname").value = "Fast 4B"; document.querySelector("[data-twsave]").click();
     const saved = TweaksPro.saved().map((x) => x.name);
-    const i = TweaksPro.builtin.findIndex((x) => /MoE/.test(x.name)); document.querySelector('[data-tpload="' + i + '"]').click();
+    const i = TweaksPro.builtin.findIndex((x) => /MoE/.test(x.name)); document.querySelector('[data-twload="' + i + '"]').click();
     const m = X.mesh.models.find((x) => x.id === "a1");
     const bad = TweaksPro.clean({ name: "x", run: { ctx: "8192" }, build: { gen: "rm -rf", vulkan: "yes", targets: ["llama-server", "evil"] }, env: { GGML_VK_DISABLE_F16: "1; rm" }, driver: "evil" });
     return { saved, ot: m.tune.ot, msg: document.body.innerText.match(/"MoE[^"]*" loaded[^.]*/), bad };

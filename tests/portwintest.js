@@ -34,8 +34,7 @@ const bashOk = (s) => { try { execFileSync("bash", ["-n"], { input: s }); return
     nums: [...document.querySelectorAll("[data-pwput]")].filter((x) => x.classList.contains("on")).map((x) => x.getAttribute("data-pwput").split("|")[0] + ":" + x.getAttribute("data-pwput").split("|")[1])
   }));
   ok(A.cards.join() === "8080,8081,8082,8085", "1 one card per port", A.cards.join());
-  ok(A.on === "Ports" && A.tabs.indexOf("Ports") === 0 && A.tabs.filter((t) => t === "Ports").length === 1, "1 Tweaks opens on Ports, and Ports is one place", A.tabs.join(" "));
-  ok(["llama.cpp", "Build", "Drivers", "Pipeline", "Heat Guard"].every((t) => A.tabs.includes(t)), "1 the other Tweaks sections stay");
+  ok(A.on === "Ports" && A.tabs.join() === "Ports,llama.cpp,Auto-tweak,Pipeline,Guard", "1 Tweaks opens on Ports, one of five places (3.0.35)", A.tabs.join(" "));
   ok(A.loads === 4 && A.stops === 3, "1 every card has Load (the search model: its own page), Stop on the model ports", A.loads + " " + A.stops);
   ok(/Qwen3\.5-4B/.test(A.c80) && /running/.test(A.c80) && /Qwen3\.5-2B/.test(A.c81), "1 each card shows its model and state", A.c80.slice(0, 80));
   ok(A.nums.sort().join() === "8080:a1,8081:a2", "1 a model row shows which port it is on", A.nums.join());

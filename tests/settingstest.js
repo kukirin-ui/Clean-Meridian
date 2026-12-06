@@ -35,7 +35,7 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
   ok(!(await p.$("#modeseg")) && !(await p.$("#localbox")), "no Mode switch and no native engine box");
   await p.click('.x-sheet [data-xgo="mesh"]'); await p.waitForTimeout(400);
   /* since 7b582ed / 45ce482 Local models live on the Tweaks page (phone-page.js): the list, the model that answers, llama.cpp settings */
-  ok(await p.evaluate(() => xsheet === "phone" && /Tweaks/.test(document.querySelector(".x-sheet").innerText) && /Models/.test(document.querySelector(".x-sheet").innerText)), "Local models opens the Tweaks page with the models");
+  ok(await p.evaluate(() => xsheet === "phone" && /Tweaks/.test(document.querySelector(".x-sheet").innerText) && /Model files/.test(document.querySelector(".x-sheet").innerText) && /on this phone/i.test(document.querySelector(".x-sheet").innerText)), "Local models opens Tweaks › Ports with the model files (3.0.35)");
 
   // 1b. the model that answers is chosen on the Tweaks page: the phone's models; online only with a saved key
   const pk = await p.evaluate(() => { const t = document.querySelector(".x-sheet").innerText; return { a: /Alpha 1B/.test(t), b: /Beta 4B/.test(t), online: !!document.querySelector('[data-pgchat="online"]'), oldButton: !!document.getElementById("xmodel") }; });
@@ -43,8 +43,8 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
 
   // 2. the Tweaks page holds the defaults and fits the screen
   /* 3.0.00: Tweaks is in sections; the defaults are in llama.cpp, Heat Guard and Models */
-  const sh = await p.evaluate(() => { const t = []; ["run", "heat", "models"].forEach((s) => { PhonePage.section(s); paint(); t.push(document.querySelector(".x-sheet").textContent); }); PhonePage.section("models"); paint(); return t.join(" "); });
-  ok(/Max reply/.test(sh) && /Heat Guard/.test(sh) && /Get a model from Hugging Face/i.test(sh), "defaults: Max reply, Heat Guard; Get a model from Hugging Face");
+  const sh = await p.evaluate(() => { const t = []; pipeState().fixer = X.mesh.models[0].id; X.llamaPort = 8080; ["run", "guard", "models"].forEach((s) => { PhonePage.section(s); paint(); t.push(document.querySelector(".x-sheet").textContent); }); PhonePage.section("models"); paint(); return t.join(" "); });
+  ok(/Reply limit/.test(sh) && /Pause/.test(sh) && /Get a model from Hugging Face/i.test(sh), "defaults: Reply limit (llama.cpp), the heat pause (Guard); Get a model from Hugging Face (Model files)");
   ok(!/Small models to download|Copy download command/.test(sh), "no list of named models to download");
   const wide = await p.evaluate(() => {
     const out = [];

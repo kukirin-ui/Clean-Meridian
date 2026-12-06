@@ -43,7 +43,7 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x !== undef
   ok(R.r4 !== "Master" && R.r4 !== "line 1 · Master is off", "no Master picked: routing as before", R.r4);
   ok(R.mo.some((a) => /--n-cpu-moe 48/.test(a)) && R.mo.some((a) => /--n-cpu-moe 24/.test(a)) && R.mo.some((a) => /-mmp 0/.test(a)), "Auto-tweak tests where the experts go: layers on the CPU, held in memory", R.mo.filter((a) => /moe|mmp/.test(a)).join(" ; "));
   /* the card in Tweaks › Pipeline */
-  const C = await p.evaluate(async () => { X.tweaksSec = "pipe"; drawerOpen = false; xsheet = "phone"; pipeState().master = "moe1"; paint(); await new Promise((r) => setTimeout(r, 200));
+  const C = await p.evaluate(async () => { X.tweaksSec = "pipe"; X.pipeSeg = "moe"; drawerOpen = false; xsheet = "phone"; pipeState().master = "moe1"; paint(); await new Promise((r) => setTimeout(r, 200));
     const c = document.getElementById("moecard"); return { has: !!c, t: c ? c.textContent : "", opts: c ? c.querySelectorAll("#moemaster option").length : 0 }; });
   ok(C.has && /RAM Plus/.test(C.t) && /never a model's RAM/.test(C.t) && /MoE tier/.test(C.t) && /Master off: Qwen3-30B-A3B-Q4_K_M did not start a few minutes ago\. The model on line 1 answers/.test(C.t) && C.opts === 2, "Pipeline shows the Master card: RAM, RAM Plus and storage apart, the tier, the fit, who answers", C.t.slice(-260));
   const lm = await p.evaluate(() => ({ moe: /-lm mmap/.test(meshScript({ id: "q", name: "MiniCPM5-15B-A2.5B", file: "/x/m.gguf", bytes: 9.1e9, meta: { layers: 32, experts: 64, expertsUsed: 6 } })), dense: /-lm mmap/.test(meshScript({ id: "d", name: "Qwen3.5-4B", file: "/x/d.gguf", bytes: 2.6e9, meta: { layers: 36 } })) }));

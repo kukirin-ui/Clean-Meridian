@@ -101,10 +101,10 @@ const same = (got, label) => { ok(got.length === 4 && got.every((g, i) => g === 
   {
     const p = await page("www");
     if (await p.$("#xsclose")) await p.click("#xsclose");
-    await p.evaluate(() => { PhonePage.section("cpu"); xsheet = "phone"; paint(); }); await p.waitForTimeout(700);   /* Tweaks › CPU (3.0.00) */
-    const r = await p.evaluate(() => ({ cl: Array.from(document.querySelectorAll(".x-clk")).map(e => e.textContent), text: (document.querySelector(".x-sheet") || document.body).innerText }));
-    same(r.cl, "Chat phone panel");
-    ok(!INVENTED.test(r.text), "Chat phone panel: no invented names");
+    /* 3.0.35 Tweaks has no CPU page any more (the owner's choice); the old name opens Ports, which names no cluster */
+    await p.evaluate(() => { PhonePage.section("cpu"); xsheet = "phone"; paint(); }); await p.waitForTimeout(300);
+    const r = await p.evaluate(() => ({ cl: document.querySelectorAll(".x-clk").length, text: (document.querySelector(".x-sheet") || document.body).innerText }));
+    ok(r.cl === 0 && !INVENTED.test(r.text), "Chat: no CPU page in Tweaks, no invented names");
     ok((await p.evaluate(() => document.documentElement.scrollWidth)) <= 340, "Chat: fits 340 px");
     await p.close();
   }

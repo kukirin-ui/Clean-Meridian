@@ -128,16 +128,16 @@ function shellRun(script, env) {
     const sp = specParse("SPT|on|12.4|100|62|draft-mtp,ngram-simple\nSPT|off|10.0|||off");
     const slow = specVerdict({ on: { tps: 8, dn: 50, da: 10, how: "draft-mtp" }, off: { tps: 10 } });
     const m = X.mesh.models[0]; m.mtp = 0; m.specTest = sp;
-    drawerOpen = false; PhonePage.section("run"); xsheet = "phone"; paint();
-    const adv = document.querySelector('details[data-pgopen="adv"]'); if (adv) adv.open = true;
-    const html = document.body.innerHTML;
-    PhonePage.section("cpu"); paint();
-    return { sw, sp, slow, sliders: /data-xmt="0\|cram"/.test(html) && /type="range"[^>]*data-xmt="0\|dmax"|data-xmt="0\|dmax"[^>]*type="range"/.test(html), method: /data-xmt="0\|spec"/.test(html), test: /data-xmspec="0"/.test(html),
+    drawerOpen = false; pipeState().fixer = m.id; X.llamaPort = 8080; PhonePage.section("run"); xsheet = "phone"; paint();   /* 3.0.35: llama.cpp › Run, the rest as a fast pick */
+    MeridianLlama.fastPick("adv", "mem"); paint(); let html = document.body.innerHTML;
+    MeridianLlama.fastPick("adv", "spec"); paint(); html += document.body.innerHTML;
+    MeridianLlama.fastPick(""); PhonePage.section("auto"); paint();
+    return { sw, sp, slow, sliders: /data-xmt="0\|cram"/.test(html) && /data-xmt="0\|dmax"/.test(html), method: /data-xmt="0\|spec"/.test(html), test: /data-xmspec="0"/.test(html),
       hint: /no MTP head/.test(document.body.innerHTML + html) || /no MTP head/.test(html), verdict: /1\.24x/.test(html), sweep: !!document.querySelector("[data-xmsweep]"), key: adapterBaseKey("/m/Qwen3.5-4B-MTP-Q4_K_M.gguf") };
   });
   ok(U.sw && U.sw.tg === 2 && U.sw.pp === 6, "the sweep picks the fastest writing and reading thread counts", JSON.stringify(U.sw && { tg: U.sw.tg, pp: U.sw.pp }));
   ok(U.sp && U.sp.on.tps === 12.4 && U.sp.on.da === 62 && /Off is recommended/.test(U.slow), "the with/without test reads speed and kept drafts; slower says Off is recommended, nothing is switched off", U.slow);
-  ok(U.sliders && U.method && U.test && U.hint && U.verdict && U.sweep, "Tweaks shows sliders, the method, the test with its result, the MTP hint and the thread sweep", JSON.stringify(U));
+  ok(U.sliders && U.method && U.test && U.hint && U.verdict && U.sweep, "Tweaks shows the cache and draft fields, the method, the test with its result, the MTP hint and the thread sweep", JSON.stringify(U));
   ok(U.key === "qwen3.5-4b", "an -MTP copy of the base keeps the same adapters", U.key);
   ok(!errs.length, "no page errors", errs.join(" | "));
   await b.close();

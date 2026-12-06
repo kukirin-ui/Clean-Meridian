@@ -113,10 +113,10 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
   await p.evaluate(() => { const t = document.querySelector("[data-xmtile]"); if (t) t.click(); }); await p.waitForTimeout(100);   /* 3.0.32 a model's card opens from its tile */
   const hrModels = await p.evaluate(() => document.getElementById("app").innerText);
   await p.evaluate(() => { const c = document.querySelector("[data-xmtileclose]"); if (c) c.click(); });
-  await p.evaluate(() => { PhonePage.section("run"); paint(); });   /* Tweaks › llama.cpp (3.0.00) */
+  await p.evaluate(() => { pipeState().fixer = X.mesh.models[0].id; X.llamaPort = 8080; PhonePage.section("run"); paint(); });   /* Tweaks › llama.cpp › Run (3.0.35) */
   const hr = hrModels + await p.evaluate(() => (document.querySelector(".x-sheet") || document.body).innerText);
   /* the per-model llama.cpp settings live on the Tweaks page since 7b582ed */
-  ok(/llama\.cpp settings/.test(hr) && /Threads \(-t\)/.test(hr) && /Load now/.test(hr) && !/Tko odgovara|Dretve/.test(hr), "an old Croatian setting still shows the English sheet");
+  ok(/Essentials/i.test(hr) && /Threads/.test(hr) && /Load now/.test(hr) && !/Tko odgovara|Dretve/.test(hr), "an old Croatian setting still shows the English sheet");
   await p.evaluate(() => document.querySelector('[data-xhelp^="threads"]').click()); await p.waitForTimeout(200);
   ok(/Threads \(-t\)/.test(await p.evaluate(() => document.getElementById("xhelp").innerText)), "and the English help window");
   await p.evaluate(() => document.getElementById("xhclose").click());

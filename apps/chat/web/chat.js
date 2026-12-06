@@ -4705,7 +4705,7 @@ function bind() {
   const tsh = document.querySelector(".x-sheet .x-tilesheet"), appRoot = document.getElementById("app"); if (tsh && appRoot) appRoot.appendChild(tsh);
   document.querySelectorAll("[data-xmtile]").forEach(function (b) { b.onclick = function () { meshTileOpen = b.getAttribute("data-xmtile"); paint(); const sh = document.querySelector(".x-tilesheet"); if (sh) sh.scrollTop = 0; }; });
   document.querySelectorAll("[data-xfold]").forEach(function (b) { b.onclick = function () { const k = b.getAttribute("data-xfold"); X.drawerFold = X.drawerFold || {}; X.drawerFold[k] = !X.drawerFold[k]; saveX(); paint(); }; });
-  document.querySelectorAll("[data-xmtune]").forEach(function (b) { b.onclick = function () { X.autotune = X.autotune || {}; X.autotune.pick = b.getAttribute("data-xmtune"); X.tweaksSec = "build"; meshTileOpen = ""; saveX(); paint(); }; });
+  document.querySelectorAll("[data-xmtune]").forEach(function (b) { b.onclick = function () { X.autotune = X.autotune || {}; X.autotune.pick = b.getAttribute("data-xmtune"); X.tweaksSec = "auto"; meshTileOpen = ""; saveX(); paint(); }; });
   document.querySelectorAll("[data-xmtileclose]").forEach(function (b) { b.onclick = function () { meshTileOpen = ""; paint(); }; });
   document.querySelectorAll("[data-xmon]").forEach(function (c) { c.onchange = function () {
     const m = X.mesh.models[Number(c.getAttribute("data-xmon"))]; if (!m) return;

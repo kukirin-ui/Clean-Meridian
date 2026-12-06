@@ -425,7 +425,7 @@
   function card(def) {
     var m = picked(def), L = models();
     var h = '<div class="x-card" id="atcard"><div class="x-cardh"><b>Auto-tweak</b><span>real tests on this phone · no rebuild</span></div>'
-      + '<p class="x-muted">Runs llama-bench on the model you pick with every sensible setup (which cores, CPU or GPU, threads, flash attention, batch size' + ' and SME2 when the CPU has it), shows each result as it finishes, confirms the best three, and applies the winner only when it is really faster. Clocks are never changed; KV cache quality is never lowered.</p>';
+      + '<p class="x-muted">Runs llama-bench on this phone with every sensible setup and keeps the winner only when it is really faster.</p>';
     if (!L.length) return h + '<p class="pg-note">Add a model in Models first.</p></div>';
     h += '<label class="x-muted" style="display:block">Model<select id="atmodel"' + (ST.run ? " disabled" : "") + '>' + L.map(function (x) { return '<option value="' + e(x.id) + '"' + (m && x.id === m.id ? " selected" : "") + '>' + e(x.name || x.file) + '</option>'; }).join("") + '</select></label>';
     var a = store(), last = m && a.last[m.id], d = ST.det;
@@ -467,9 +467,9 @@
     if (last && !ST.run) h += '<p class="x-muted">Last result for this model: ' + e(last.label) + ' · ' + last.tg.toFixed(1) + ' t/s writing, ' + Math.round(last.pp) + ' reading' + (last.base ? ' (was ' + last.base.tg.toFixed(1) + ' / ' + Math.round(last.base.pp) + ')' : "") + (last.tests ? " · " + last.tests + " tests" : "") + (last.hot ? " · measured while throttled" : "") + '</p>';
     h += '<div class="x-row">' + (ST.run ? '<button class="btn" id="atstop">Stop</button>' : '<button class="btn primary" id="atgo">Auto-tweak</button><button class="btn" id="atsweep">All combinations</button>')
       + (m && a.undo[m.id] && !ST.run ? '<button class="btn" id="atundo">Undo</button>' : "") + '</div>'
-      + (ST.run ? "" : '<label class="x-muted" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="atchoose"' + (a.choose !== false ? " checked" : "") + '> Let me choose (otherwise the fastest is applied by itself)</label>'
-        + '<label class="x-muted" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="atmore"' + (a.more ? " checked" : "") + '> More options: threads, batch 1024/2048, ubatch 32/1024, polling, priority, strict cores, GPU + CPU splits, layer steps (about 15 more tests)</label>'
-        + '<p class="pg-note">Auto-tweak: every placement, then the full grid on the best two (about 20-30 tests). All combinations: the grid on every placement that ran (slower, more heat).</p>') + '</div>';
+      + (ST.run ? "" : '<div class="tw-opt"><div class="tw-l"><b>Let me choose</b><span>Otherwise the fastest setup is applied by itself.</span></div><label class="tw-tg"><input type="checkbox" id="atchoose"' + (a.choose !== false ? " checked" : "") + '><i></i></label></div>'
+        + '<div class="tw-opt"><div class="tw-l"><b>More options</b><span>About 15 more tests: threads, batch sizes, polling, priority, GPU + CPU splits.</span></div><label class="tw-tg"><input type="checkbox" id="atmore"' + (a.more ? " checked" : "") + '><i></i></label></div>'
+        + '<p class="pg-note">Auto-tweak tests every placement, then the best two in full; All combinations tests every placement in full, slower and warmer.</p>') + '</div>';
     return h;
   }
   function wire(repaint, def) {

@@ -43,18 +43,15 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x ? "  | " 
   ok(await p.evaluate(() => document.activeElement && document.activeElement.getAttribute("data-xmon") === "1"), "focus stays on the box you used");
   await p.click("[data-xmtileclose]"); await p.waitForTimeout(150);   /* back from the model's card to the tiles */
 
-  // 2. llama.cpp settings (the Tweaks page since 7b582ed): change Backend (that redraws); the card stays open, the sheet keeps its scroll
-  await p.evaluate(() => { PhonePage.section("run"); paint(); });   /* Tweaks › llama.cpp (3.0.00) */
-  await p.evaluate(() => { const d = document.querySelector('details.pg-d[data-pgopen="llama"]'); d.open = true; d.dispatchEvent(new Event("toggle")); });
+  // 2. llama.cpp › Run (3.0.35, one screen, no drawers): change Where it runs (that redraws); the page stays, focus stays
+  await p.evaluate(() => { pipeState().fixer = X.mesh.models[0].id; X.llamaPort = 8080; PhonePage.section("run"); paint(); });
   await p.waitForTimeout(250);
-  const be = await p.evaluate(() => { const sel = document.querySelector('details.pg-d[data-pgopen="llama"] [data-xmt$="|backend"]'); sel.scrollIntoView({ block: "start" }); return sel.getAttribute("data-xmt"); });   /* the section is short: Backend to the top so the sheet has scrolled */
-  await p.waitForTimeout(150);
-  const s2 = await sheetTop();
+  const be = await p.evaluate(() => document.querySelector('.tw-llama [data-xmt$="|backend"]').getAttribute("data-xmt"));
   await p.focus('[data-xmt="' + be + '"]');
   await p.selectOption('[data-xmt="' + be + '"]', "cpu"); await p.waitForTimeout(300);
-  ok(await p.evaluate(() => { const d = document.querySelector('details.pg-d[data-pgopen="llama"]'); return !!(d && d.open); }), "the llama.cpp settings stay open after the change");
-  ok(s2 > 50 && Math.abs((await sheetTop()) - s2) <= 2, "the sheet keeps its scroll", s2 + " -> " + (await sheetTop()));
-  ok(await p.evaluate(b => document.activeElement && document.activeElement.getAttribute("data-xmt") === b, be), "focus stays on Backend");
+  ok(await p.evaluate(() => !!document.querySelector(".tw-llama") && X.llamaSeg !== "build"), "llama.cpp › Run stays after the change");
+  ok(await p.evaluate(() => { const pg = document.querySelector(".tw-page"); return pg.scrollHeight <= pg.clientHeight; }), "the page fits one screen");
+  ok(await p.evaluate(b => document.activeElement && document.activeElement.getAttribute("data-xmt") === b, be), "focus stays on Where it runs");
 
   // 3. typing in a field keeps the cursor across a redraw
   await p.evaluate(() => { PhonePage.section("models"); paint(); });   /* the model files are in Tweaks › Models (3.0.00) */

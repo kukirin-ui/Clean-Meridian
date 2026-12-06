@@ -95,7 +95,7 @@
   }
   function load(port) {
     port = Number(port); var m = modelOf(port), s = seatOf(port);
-    if (isSearch(port)) { X.tweaksSec = "search"; saveX(); xsheet = "phone"; paint(); return; }
+    if (isSearch(port)) { X.tweaksSec = "llama"; X.llamaSeg = "run"; X.llamaPort = port; saveX(); xsheet = "phone"; paint(); return; }
     if (!m) { open(port, "model"); toast("Pick a model for port " + port); return; }
     if (m.missing) { toast(m.name + ": the file is not on the phone"); return; }
     if (S.busy[port]) return;
@@ -155,11 +155,23 @@
       + (!search ? '<button type="button" class="pw-b" data-pwstop="' + x.port + '"' + (st.k === "busy" ? " disabled" : "") + '>Stop</button>' : '')
       + '<span class="pw-sp"></span><button type="button" class="pw-b ic" data-pwopen="' + x.port + '" aria-label="Open port ' + x.port + '">' + ICON.open + '<span>Open</span></button></div></div>';
   }
-  function cards() {
+  function cards(o) {
     if (!S.read) { S.read = true; setTimeout(function () { refreshStatus(); }, 300); }
-    return '<div class="pw-cards" id="pwcards">' + list().map(card).join("") + '<button type="button" class="pw-new" data-pwnew="1"><span>＋</span> New port</button></div>';
+    S.mini = !!(o && o.mini);
+    return '<div class="pw-cards' + (S.mini ? " mini" : "") + '" id="pwcards">' + list().map(S.mini ? tile : card).join("") + '<button type="button" class="pw-new" data-pwnew="1"><span>＋</span> New port</button></div>';
   }
-  function paintCards() { var el = D.getElementById("pwcards"); if (el) el.outerHTML = cards(); }
+  /* 3.0.35 the small form for Tweaks › Ports: two in a row, the whole port at a glance, its window one tap away */
+  function tile(x) {
+    var st = state(x.port), m = modelOf(x.port), search = isSearch(x.port), v = presetOf(x.port), here = typeof workPort === "function" && workPort() === x.port;
+    return '<div class="pw-card mini s-' + st.k + (here ? " pt-here" : "") + '" data-pwopen="' + x.port + '" data-ptport="' + x.port + '" role="button" tabindex="0" aria-label="Open port ' + x.port + '">'
+      + '<div class="pw-ch"><b class="pw-num">' + x.port + '</b><span class="pw-role">' + e(short(x)) + '</span></div>'
+      + '<div class="pw-model">' + (search ? "Search model" : m ? e(m.name) : '<em>no model</em>') + '</div>'
+      + '<div class="pw-st"><i></i>' + e(st.t.replace(/ · pid \d+/, "")) + (v && !search ? ' · ' + e(presetShort(v).replace(" build", "")) : '') + '</div>'
+      + '<div class="pw-cb"><button type="button" class="pw-b pri sm" data-pwload="' + x.port + '"' + (st.k === "busy" ? " disabled" : "") + '>' + (search ? "Settings" : upOf(x.port) ? "Reload" : "Load") + '</button>'
+      + (!search ? '<button type="button" class="pw-b sm" data-pwstop="' + x.port + '"' + (st.k === "busy" ? " disabled" : "") + '>Stop</button>' : '') + '</div></div>';
+  }
+  function paintCards() { var el = D.getElementById("pwcards"); if (el) el.outerHTML = cards({ mini: S.mini }); }
+  function tweaksOpen() { return typeof xsheet !== "undefined" && xsheet === "phone"; }
   /* the port buttons on a model row: tap a port to put this model there (again to take it off) */
   function numButtons(m, i) {
     return list().filter(function (x) { return !isSearch(x.port); }).map(function (x) {
@@ -303,7 +315,7 @@
       + '<p class="pw-note">' + e(M.label(v)) + ' — only port ' + port + ' uses it: ' + M.dir(port).replace("$HOME", "~") + '/bin. The other ports keep their own.' + (v === "mine" ? ' The settings are Tweaks › Build.' : '') + '</p>'
       + '<p class="pw-line">' + e(M.bline(port, s)) + '</p>'
       + '<div class="pw-acts">' + (v !== "package" ? '<button type="button" class="pw-b pri" data-pwbld="' + port + '|now"' + (s.bstate === "building" ? " disabled" : "") + '>Build now</button><button type="button" class="pw-b" data-pwbld="' + port + '|re"' + (s.bstate === "building" ? " disabled" : "") + '>Rebuild</button>' : '')
-      + (v === "mine" ? '<button type="button" class="pw-b" data-pwtab="build">Tweaks › Build</button>' : '') + '</div>'
+      + (v === "mine" ? '<button type="button" class="pw-b" data-pwtab="build|' + port + '">The Mine switches</button>' : '') + '</div>'
       + '<div class="pw-kv"><span>Driver</span><b>' + (s.driver === "radv" ? "RADV (this port only)" : "Android's") + '</b><button type="button" class="pw-b sm" data-pwbld="' + port + '|' + (s.driver === "radv" ? "system" : "radv") + '">' + (s.driver === "radv" ? "Use Android's" : "Use RADV") + '</button></div>'
       + (S.bmsg && S.bmsg[port] ? '<pre class="pw-small">' + e(S.bmsg[port]) + '</pre>' : '')
       + (bl ? '<div class="pw-lbl">Build log <code>' + e(bl.log.replace("$HOME", "~")) + '</code></div><pre class="pw-term short" data-pwblog="' + port + '">' + e(out || "(read when Termux is free)") + '</pre>'
@@ -501,13 +513,13 @@ printf 'TEXT %s\n' "$(echo "$R" | sed -n 's/^.*"content":"\(\([^"\\]\|\\.\)*\)".
     if ((v = attr(t, "data-pwpage"))) { var b = v.split("|"), w = win(b[0]); if (w) { w.page = b[1]; draw(w); kick(); if (b[1] === "state") { refreshStatus(); readCores(w.port).then(function () { draw(w); }); } } return; }
     if ((v = attr(t, "data-pwhere"))) { var h = v.split("|"), m = pipeModel(h.slice(1).join("|")); if (m) { assign(Number(h[0]), m); load(Number(h[0])); } return; }
     if ((v = attr(t, "data-pwoff"))) { clear(v); paint(); redrawAll(); return; }
-    if ((v = attr(t, "data-pwall"))) { var mm = modelOf(v); if (mm && W.PhonePage) { PhonePage.llamaFor(mm.id); X.tweaksSec = "run"; saveX(); xsheet = "phone"; paint(); minWin(v); } return; }
-    if ((v = attr(t, "data-pwtab"))) { X.tweaksSec = v; saveX(); xsheet = "phone"; paint(); return; }
-    if ((v = attr(t, "data-pwpre"))) { var p = v.split("|"); MP().setProfile(Number(p[0]), p[1]); S.bmsg = S.bmsg || {}; S.bmsg[p[0]] = "Port " + p[0] + ": " + MP().label(p[1]) + ". Its next start uses it (built once in the background when it is not there yet)."; termuxRun(MP().writeEnsure(Number(p[0])) + "echo OK", 20).then(function () { refreshStatus(); }); paintCards(); redrawAll(); return; }
+    if ((v = attr(t, "data-pwall"))) { var mm = modelOf(v); if (mm && W.PhonePage) PhonePage.llamaFor(mm.id); X.tweaksSec = "llama"; X.llamaSeg = "run"; X.llamaPort = Number(v); saveX(); xsheet = "phone"; paint(); minWin(v); return; }
+    if ((v = attr(t, "data-pwtab"))) { var tb = v.split("|"); X.tweaksSec = "llama"; X.llamaSeg = tb[0]; if (tb[1]) X.llamaPort = Number(tb[1]); saveX(); xsheet = "phone"; paint(); return; }
+    if ((v = attr(t, "data-pwpre"))) { var p = v.split("|"); MP().setProfile(Number(p[0]), p[1]); S.bmsg = S.bmsg || {}; S.bmsg[p[0]] = "Port " + p[0] + ": " + MP().label(p[1]) + ". Its next start uses it (built once in the background when it is not there yet)."; termuxRun(MP().writeEnsure(Number(p[0])) + "echo OK", 20).then(function () { refreshStatus(function () { if (tweaksOpen()) paint(); }); }); paintCards(); redrawAll(); if (tweaksOpen()) paint(); return; }
     if ((v = attr(t, "data-pwbld"))) {
       var q = v.split("|"); if (!termuxFree()) { toast("Termux is busy. Try again when it is free."); return; }
       S.bmsg = S.bmsg || {}; S.bmsg[q[0]] = "Port " + q[0] + "…"; redrawAll();
-      waitPoll().then(function () { return MP().act(Number(q[0]), q[1]); }).then(function (msg) { S.bmsg[q[0]] = msg; refreshStatus(); redrawAll(); });
+      waitPoll().then(function () { return MP().act(Number(q[0]), q[1]); }).then(function (msg) { S.bmsg[q[0]] = msg; toast(String(msg).split("\n")[0]); refreshStatus(function () { if (tweaksOpen()) paint(); }); redrawAll(); });
       return;
     }
     if ((v = attr(t, "data-pwtest"))) { var k = v.split("|"); test(Number(k[0]), k[1]); return; }
@@ -560,7 +572,7 @@ printf 'TEXT %s\n' "$(echo "$R" | sed -n 's/^.*"content":"\(\([^"\\]\|\\.\)*\)".
   D.addEventListener("pointerup", endDrag, true); D.addEventListener("pointercancel", endDrag, true);
   W.addEventListener("resize", function () { S.wins.forEach(clampWin); redrawAll(true); });
 
-  W.MeridianPortWin = { cards: cards, numButtons: numButtons, extraModels: extraModels, open: open, close: closeWin, load: load, stop: stop, modelOf: modelOf, state: state, seatOf: seatOf,
+  W.MeridianPortWin = { cards: cards, tile: tile, numButtons: numButtons, extraModels: extraModels, open: open, close: closeWin, load: load, stop: stop, modelOf: modelOf, state: state, seatOf: seatOf,
     polling: function () { return S.inflight; }, wins: function () { return S.wins.map(function (w) { return { port: w.port, page: w.page, min: w.min, x: w.x, y: w.y, w: w.w, h: w.h }; }); },
     shellScript: shellScript, pollScript: pollScript, take: take, askScript: askScript, propsScript: propsScript, logPath: logPath, newPort: newSheet };
 })(window);

@@ -34,8 +34,8 @@ const PHONE = (core) => {
       await p.evaluate(() => { X.liveRead = "page"; X.mesh.loaded = "m1"; }); await p.waitForTimeout(10500);
       ok(await p.evaluate(() => __asks[__asks.length - 1] === false), "Only on this page ignores a loaded model");
     } else {
-      await p.evaluate(() => { X.tweaksSec = "phone"; xsheet = "phone"; paint(); }); await p.waitForTimeout(5000);
-      const txt = await p.evaluate(() => (document.querySelector("#pgtemps") || {}).innerText || "");
+      await p.evaluate(() => { X.tweaksSec = "guard"; xsheet = "phone"; paint(); }); await p.waitForTimeout(5000);
+      const txt = await p.evaluate(() => (document.querySelector("#pghtemps") || {}).innerText || "");
       ok(/CPU\s*52°/.test(txt) && /Battery\s*34°/.test(txt), "without Core, Tweaks reads the thermal zones itself", txt.replace(/\n/g, " "));
       ok(await p.evaluate(() => !!document.querySelector("[data-pglive]")), "Tweaks shows the Live readings choice");
     }

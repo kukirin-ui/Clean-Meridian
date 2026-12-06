@@ -26,7 +26,7 @@ const ok = (c, n, x) => { console.log((c ? "ok   " : "FAIL ") + n + (x !== undef
   ok(R.moe && R.moe.tg > 12 && R.moe.tg < 16, "an 18 GB MoE reading 8 of 128 experts is predicted near 14 t/s, not 1.5 (its size alone)", R.moe && R.moe.tg.toFixed(2));
   ok(R.nm && Math.abs(R.nm.tg - 10 * 2.7 / (21 * 3 / 35)) < 0.3, "a 35B-A3B name without file numbers: 3 of 35 billion read per token", R.nm && R.nm.tg.toFixed(2));
   ok(R.c1 === null, "nothing measured on the CPU: no CPU prediction (never a made-up number)");
-  const row = await p.evaluate(() => { drawerOpen = false; if (window.PhonePage && PhonePage.section) PhonePage.section("models"); xsheet = "phone"; paint(); return Array.from(document.querySelectorAll(".pg-mrow small")).map((x) => x.textContent).join(" | "); });
+  const row = await p.evaluate(() => { drawerOpen = false; if (window.PhonePage && PhonePage.section) PhonePage.section("models"); xsheet = "phone"; paint(); return Array.from(document.querySelectorAll(".tw-m .tw-l span")).map((x) => x.textContent).join(" | "); });
   ok(/≈50\.0 tok\/s predicted \(GPU\)/.test(row) && /10\.0 tok\/s/.test(row), "the Phone page shows the measured speed and, for the others, \"predicted\"", row.slice(0, 300));
   const F = await p.evaluate(() => { const m = X.mesh.models.find((x) => x.id === "moe"), d = X.mesh.models.find((x) => x.id === "d4");
     const a = fitEstimate(m, 4096, "f16"), dn = fitEstimate(d, 4096, "f16"); const keep = m.tune; m.tune = Object.assign({}, keep, { mmap: "off" }); const off = fitEstimate(m, 4096, "f16"); m.tune = keep;

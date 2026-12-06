@@ -88,7 +88,7 @@
     var p = (typeof pipeState === "function") ? pipeState() : {}, s = st(), pr = s.probe, list = (typeof meshModels === "function" ? meshModels() : []).filter(function (m) { return info(m); });
     var mm = masterModel(), a = mm ? active(mm) : null;
     var h = '<div class="x-card" id="moecard"><div class="x-cardh"><b>Master · MoE</b><span>the advanced engine</span></div>'
-      + '<p class="x-muted">A mixture-of-experts model uses only a few experts per word, so a file bigger than memory can run: attention stays in real RAM and on the GPU, the experts are read from the file as needed. Picked as Master it answers every turn while it runs; when it is off, the model on line 1 answers and everything else works as before.</p>';
+      + '<p class="x-muted">Only a few experts work on each word, so a file bigger than RAM can run; picked as Master it answers every turn while it runs.</p>';
     if (pr) h += '<div class="moe-mem"><div><span>Real RAM</span><b>' + Math.round(pr.ramMB / 102.4) / 10 + ' GB</b><small>' + Math.round(pr.availMB / 102.4) / 10 + ' GB free now</small></div>'
       + '<div><span>RAM Plus</span><b>' + (pr.plusMB ? Math.round(pr.plusMB / 102.4) / 10 + " GB" : "none") + '</b><small>its own category: for Meridian\'s other pages and apps, never a model\'s RAM</small></div>'
       + '<div><span>Storage</span><b>' + pr.diskGB + ' GB free</b><small>where the experts are read from</small></div>'
@@ -102,7 +102,7 @@
         + '<p class="moe-fit ' + (f.ok ? (f.tight ? "tight" : "ok") : "no") + '">' + e(f.ok ? "Fits. " + f.why : "Does not fit: " + f.why) + '</p></div>';
     });
     if (mm) h += '<p class="moe-state ' + (a.on ? "ok" : "no") + '">' + e(a.on ? "Master active: " + mm.name + " answers." : "Master off: " + a.why + ". The model on line 1 answers.") + '</p>';
-    h += '<label class="x-muted" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="moeinmem"' + (s.inMem ? " checked" : "") + '> Hold the experts in memory, so RAM Plus can keep the cold ones instead of reading them from storage again (Auto-tweak measures which is faster; the attention part always stays in real RAM)</label>'
+    h += '<div class="tw-opt"><div class="tw-l"><b>Hold the experts in memory</b><span>RAM Plus keeps the cold ones instead of reading them from storage again.</span></div><label class="tw-tg"><input type="checkbox" id="moeinmem"' + (s.inMem ? " checked" : "") + '><i></i></label></div>'
       + '<div class="x-btns"><button type="button" class="x-btn ghost" id="moeprobe">' + (pr ? "Check again" : "Check this phone") + '</button></div></div>';
     return h;
   }

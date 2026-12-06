@@ -164,7 +164,6 @@
   }
   /* the quantization in the file name: two files of one model (Q4_K_M and Q8_0) have the same name in the list */
   function qOf(m) { return ((String(m && m.file || "").match(/(I?Q\d_[A-Z0-9_]+|Q\d_\d|F16|BF16|F32)/i) || [])[1] || "").toUpperCase(); }
-  function mLabel(x) { var q = qOf(x); return x.name + (q ? " · " + q : "") + " · " + paramsOf(x) + "B"; }
   /* which model the llama.cpp settings card edits: every model in use (the one that answers, the fixer, the helper, the
      judge) has its own full settings; one chip per model, named by the jobs it does */
   function llamaGroups() {
@@ -180,118 +179,18 @@
   function llamaModel() { var g = llamaGroups(), w = g.filter(function (x) { return x.m.id === pg.llamaFor; })[0]; return (w || g[0] || { m: null }).m; }
 
   /* ---------- pieces ---------- */
-  function sw(attr, on) { return '<label class="pg-sw"><input type="checkbox" ' + attr + (on ? " checked" : "") + '><i></i></label>'; }
-  function pct(v, a, b) { return Math.max(0, Math.min(100, 100 * (v - a) / ((b - a) || 1))) + "%"; }
-  function range(attr, v, a, b, step, dis) { return '<input type="range" class="pg-r" ' + attr + ' min="' + a + '" max="' + b + '" step="' + (step || 1) + '" value="' + v + '" style="--p:' + pct(v, a, b) + '"' + (dis ? " disabled" : "") + '>'; }
   /* 2.6.13: a card that folds (Tweaks has no long scroll of everything at once); open state is kept per key */
-  function dcard(key, icon, title, sub, tail, body) {
-    return '<section class="pg-c"><details class="pg-d" data-pgopen="' + key + '"' + (pg.open[key] ? " open" : "") + '><summary><span class="pg-ic">' + svg(icon) + '</span><span style="flex:1;min-width:0"><b style="font-size:14.5px">' + title + '</b>' + (sub ? '<small style="display:block;color:var(--x-mut);font-size:12px">' + sub + '</small>' : '') + '</span></summary>'
-      + (tail ? '<div style="display:flex;justify-content:flex-end;margin:8px 0 2px">' + tail + '</div>' : '') + body + '</details></section>';
-  }
   function card(icon, title, sub, tail, body) { return '<section class="pg-c"><div class="pg-ch"><span class="pg-ic">' + svg(icon) + '</span><span class="pg-tt"><b>' + title + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span>' + (tail || "") + '</div>' + body + '</section>'; }
   function tempsHtml(t) {
     var chip = function (icon, name, v, lim) { return v == null ? "" : '<span class="pg-t' + (lim && v >= lim ? " hot" : "") + '">' + svg(icon) + '<em>' + name + '</em><b>' + Math.round(v) + '°</b></span>'; };
     var g = guard();
     return chip("bat", "Battery", t.batt, g.heat.batt) + chip("chip", "CPU", t.cpu, g.heat.cpu) + chip("gpu", "GPU", t.gpu, g.heat.gpu) + chip("layers", t.apName, t.ap, g.heat.ap);
   }
-  function sensHtml() { return (zonesNow()).map(function (z) { return '<span>' + esc(z[0]) + '</span><b>' + z[1] + ' °C</b>'; }).join(""); }
 
-  function liveHtml() {
-    return '<label class="x-muted" style="display:block;margin-top:10px">Live readings<select data-pglive="1">' + LIVE.map(function (o) { return '<option value="' + o[0] + '"' + (liveMode() === o[0] ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select></label>'
-      + '<p class="pg-note">Meridian Core reads the sensors; without Core, Chat reads the ones Android lets an app read.</p>';
-  }
-  function deviceCard() {
-    var name = deviceName(), t = temps(), p = (pg.core && pg.core.props) || {};
-    if (!hasCore()) return card("phone", "This phone", "Names and sensors are read by Meridian Core.", "",
-      '<p class="pg-note">Start Core\'s helper and this page shows the phone, its chip and every temperature sensor.</p>'
-      + '<div class="x-btns"><button type="button" class="x-btn ghost" data-open-pkg="com.meridian.core">Open Meridian Core</button></div>'
-      + '<div class="pg-temps" id="pgtemps">' + tempsHtml(t) + '</div>' + liveHtml());
-    var n = (zonesNow()).length;
-    return card("phone", '<span id="pgname">' + esc(name || "Reading…") + '</span>', '<span id="pgsoc">' + esc(name ? socName() + (p["ro.build.version.release"] ? " · Android " + p["ro.build.version.release"] : "") : "") + '</span>', "",
-      '<div class="pg-temps" id="pgtemps">' + tempsHtml(t) + '</div>'
-      + '<details class="pg-d" data-pgopen="sens"' + (pg.open.sens ? " open" : "") + '><summary><small class="pg-note" style="margin:8px 0 0">All sensors (<span id="pgsensn">' + n + '</span>)</small></summary><div class="pg-sens" id="pgsens">' + sensHtml() + '</div></details>' + liveHtml());
-  }
-  function guardCard(side) {
-    var g = guard(), s = g[side], t = temps(), heat = side === "heat";
-    var rows = KEYS.map(function (k) {
-      var key = k[0], r = RANGE[side][key], v = s[key], have = t[key] != null, label = key === "ap" ? t.apName : k[1];
-      return '<div class="pg-row' + (have || key === "batt" ? "" : " off") + '"><span>' + svg(k[2]) + esc(label) + '</span><span class="pg-v" id="pgv-' + side + key + '">' + (heat ? "≤ " : "≤ ") + v + '°C</span>'
-        + '<button type="button" class="pg-pm" data-pgpm="' + side + '|' + key + '|-1" aria-label="Lower">−</button>'
-        + range('data-pgg="' + side + '|' + key + '" aria-label="' + esc(label) + '"', v, r[0], r[1], 1, !s.on)
-        + '<button type="button" class="pg-pm" data-pgpm="' + side + '|' + key + '|1" aria-label="Higher">+</button></div>';
-    }).join("");
-    return dcard(heat ? "heat" : "safe", heat ? "therm" : "shield", heat ? "Heat Guard" + (s.on ? " · on" : "") : "Safeguard" + (s.on ? " · on" : ""),
-      heat ? "Pauses the local model when a reading reaches its limit." : "Resumes the model when every reading is at or below.",
-      sw('data-pgon="' + side + '"', s.on), rows
-      + (heat ? '' : '<p class="pg-note">' + (s.on ? "A paused answer continues by itself." : "Off: at a Heat Guard limit the answer stops instead of pausing.") + (hasCore() ? '' : ' CPU, GPU and AP need Core; the battery is read without it.') + '</p>'));
-  }
-  function kindOf(c, all) {
-    var caps = all.map(function (x) { return x.cap; }).filter(Boolean); if (caps.length < 2 || !c.cap) return "";
-    var lo = Math.min.apply(null, caps), hi = Math.max.apply(null, caps);
-    return c.cap === lo ? "efficiency" : c.cap === hi && all.length > 2 ? "prime" : "performance";
-  }
-  function clustersCard(r) {
-    var cl = r.clusters || [], m = llamaModel(), tu = m ? meshTuneFor(m) : null, use = coreSet(tu ? tu.cores : "");
-    var rows = cl.map(function (c, i) {
-      var on = !use || c.ids.every(function (id) { return use.indexOf(id) >= 0; }), k = kindOf(c, cl);
-      return '<div class="pg-clu"><input type="checkbox" data-pgclu="' + i + '"' + (on ? " checked" : "") + (m ? "" : " disabled") + ' aria-label="Run the model on ' + esc(MClock.label(c)) + '">'
-        + '<b>' + esc(MClock.label(c)) + (k ? '<em>' + k + '</em>' : '') + '</b><span data-pgnow="' + i + '">' + (c.now || "—") + ' MHz</span>'
-        + '<small class="x-clk" data-pgclk="' + i + '">' + esc(clkText(c)) + '</small>'
-        + '<div class="pg-bar"><i data-pgbar="' + i + '" style="width:' + (c.hw ? Math.round(100 * c.now / c.hw) : 0) + '%"></i></div>'
-        + '</div>';
-    }).join("");
-    return gpuStat(r) + dcard("clu", "chip", "CPU clusters (" + cl.length + ")", m ? "Ticked clusters run " + esc(m.name) + "." : "Add a model to choose where it runs.",
-      '<button type="button" class="x-ib sm" id="pgref" aria-label="Read again">' + svg("refresh") + '</button>',
-      (rows || '<p class="pg-note">The kernel lists no CPU policies here.</p>')
-      + '<p class="pg-note">Termux starts llama-server on the ticked clusters only (taskset). No root needed. The model is the one chosen in llama.cpp settings; each model keeps its own clusters.</p>'
-      + '<div class="x-btns"><button type="button" class="x-btn ghost" id="pgcluchk"' + (pg.cluBusy ? " disabled" : "") + '>' + (pg.cluBusy ? "Checking…" : "Check where the models run") + '</button></div>'
-      + (pg.cluChk ? '<p class="pg-note" style="white-space:pre-line">' + esc(pg.cluChk) + '</p>' : '')
-      + sweepHtml(m));
-  }
   /* 3.0.00 the thread sweep: llama-bench at 1, 2, 4, 6, 8... threads, then Threads (writing) and Prompt threads (reading)
      are set to the fastest of each */
-  function sweepHtml(m) {
-    if (!m) return "";
-    var i = X.mesh.models.indexOf(m), s = m.sweep, b = typeof sweepBusy !== "undefined" && sweepBusy;
-    var res = s ? (s.err ? s.err : "Fastest writing: " + s.tg + " threads · fastest reading: " + s.pp + " threads (set as Threads and Prompt threads). "
-      + s.rows.map(function (r) { return r.t + ": " + r.tg.toFixed(1) + " / " + Math.round(r.pp); }).join(" · ") + " tok/s writing / reading.") : "";
-    return '<p class="pg-note">Find the best thread count for ' + esc(m.name) + ': measures writing and reading speed at each count once (a few minutes; the model is unloaded meanwhile).</p>'
-      + '<div class="x-btns"><button type="button" class="x-btn ghost" data-xmsweep="' + i + '"' + (b ? " disabled" : "") + '>' + (b ? "Measuring…" : "Find the best thread count") + '</button></div>'
-      + (res ? '<p class="pg-note" role="status">' + esc(res) + '</p>' : '');
-  }
   /* 2.6.58: "Cluster 0-3: Now 1300 · Limit 2000 of 2000 MHz", the same words as Core and Gaming (MClock); the cap is never
      called max. 45ce482 had dropped these lines and the GPU clock from Chat's phone panel. */
-  function clkText(c) { return MClock.label(c) + ": " + MClock.text(c); }
-  function gpuText(r) { return r.gpu ? MClock.text(r.gpu) : r.coreDown ? "needs Core" : "not readable here"; }
-  function gpuStat(r) {
-    var g = r.gpu, w = g && g.hw ? MClock.pct(g) : 0;
-    return '<div class="x-stat" id="pggpu"><div class="x-stath"><b>GPU</b><span id="xgpuline">' + esc(gpuText(r)) + '</span></div>'
-      + (g && g.hw ? '<div class="x-bar"><i id="pggpubar" style="width:' + w + '%"></i></div>' : '')
-      + '<p class="x-muted">' + (r.gpuMhz ? [r.gpuBusy != null ? "Load " + r.gpuBusy + "%" : "", r.gpuC ? r.gpuC + " °C" : "", r.viaCore ? "read through Meridian Core" : ""].filter(Boolean).join(" · ")
-        : r.coreDown ? "Start Meridian Core (helper) to see the GPU here." : "Android hides the GPU from apps. Install and start Meridian Core to read it here.") + '</p></div>';
-  }
-  function coreSet(str) {
-    str = String(str || ""); if (!str) return null; var out = [];
-    str.split(",").forEach(function (p) { var a = p.split("-").map(Number); if (a.length === 2) { for (var x = a[0]; x <= a[1]; x++) out.push(x); } else if (isFinite(a[0])) out.push(a[0]); });
-    return out;
-  }
-  function coreStr(ids) {
-    ids = ids.slice().sort(function (a, b) { return a - b; }); var out = [], s = null, prev = null;
-    ids.forEach(function (n) { if (s == null) { s = prev = n; return; } if (n === prev + 1) { prev = n; return; } out.push(s === prev ? "" + s : s + "-" + prev); s = prev = n; });
-    if (s != null) out.push(s === prev ? "" + s : s + "-" + prev);
-    return out.join(",");
-  }
-  function memHtml(r) {
-    var used = r.memTotal ? 1 - r.memAvail / r.memTotal : 0, C = 2 * Math.PI * 40;
-    return '<div class="pg-ring"><svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="40" stroke="var(--x-line)"/><circle cx="48" cy="48" r="40" stroke="color-mix(in srgb,var(--x-b) 70%,transparent)" stroke-linecap="round" stroke-dasharray="' + (C * used).toFixed(1) + ' ' + C.toFixed(1) + '"/></svg>'
-      + '<b>' + (r.memTotal ? gb(r.memTotal - r.memAvail) : "—") + '<small>used · ' + Math.round(100 * used) + '%</small></b></div>'
-      + '<div class="pg-kv"><span>Total</span><b>' + (r.memTotal ? gb(r.memTotal) : "—") + '</b><span>Free</span><b>' + (r.memTotal ? gb(r.memAvail) : "—") + '</b>'
-      + (r.swapTotal ? '<span>Swap</span><b>' + gb(r.swapTotal - r.swapFree) + ' of ' + gb(r.swapTotal) + '</b>' : '') + '</div>';
-  }
-  function memCard(r) {
-    return dcard("mem", "ram", "Memory", "", "", '<div class="pg-mem" id="pgmem">' + memHtml(r) + '</div>'
-      + '<div class="x-btns"><button type="button" class="x-btn ghost" id="xfreeram">Release RAM</button><button type="button" class="x-btn ghost" id="xask">Ask about this phone</button></div>');
-  }
   /* 2.6.19: the model board. No system picker: three slots on top (1 answers in Chat and fixes first, 2 looks at a
      failed fix anew, 3 decides last), and every model in the list is one row with its own 1 2 3 boxes and an ×.
      Ticking a number puts that model there (a model holds one number); × takes it off the list, the file stays. */
@@ -363,11 +262,6 @@
     return card("bolt", PW ? "Ports" : "Models", PW ? "tap a port to open its window · " + ms.length + " models on the phone" : ms.length + " in the list · tap a name for its settings", "", h);
   }
   /* the last speed test of one model: writing and reading tok/s, then the settings it ran with (llama-bench in Termux) */
-  function speedHtml(m, r, label) {
-    if (!r) return '<p class="pg-note">' + esc(label) + ': not run yet' + (m.benchErr ? ' · ' + esc(m.benchErr) : '') + '</p>';
-    return '<div class="pg-meta"><span>' + esc(label) + '</span><b>' + benchFmt(r.tg) + ' tok/s writing · ' + benchFmt(r.pp) + ' reading</b></div>'
-      + '<p class="pg-note">' + esc(benchCfg(r)) + (r.at ? ' · ' + esc(new Date(r.at).toLocaleDateString()) : '') + '</p>';
-  }
 
   /* files found on the phone that are not in the list yet: offered in every model picker as "add: name", picking adds them */
   function foundList() {
@@ -429,201 +323,138 @@
     });
   }
   window.PhoneFocus = { run: focusRun, auto: function () { return !!focusOpt().auto; } };
-  function focusCard() {
-    var o = focusOpt();
-    var row = function (k, t, d) { return '<div class="pg-row2" style="grid-template-columns:1fr auto"><span style="font-size:13px">' + t + '<small style="display:block;color:var(--x-mut);font-size:12px">' + d + '</small></span>' + sw('data-pgfocus="' + k + '"', o[k]) + '</div>'; };
-    var h = '<p class="pg-note">Like Gaming\'s Isolate, for the models: every running app is stopped through Core, except Termux, the Meridian apps and what Android needs (System UI, phone and network, keyboard, launcher, WebView, Bluetooth).</p>'
-      + row("gms", "Keep Play services", "Most apps need it to sign in; it starts again by itself when asked.")
-      + row("extras", "Also stop Samsung and system extras", "Bixby, Samsung Free, Tips, Galaxy Store, Samsung Internet, YouTube, Gmail, Chrome, Photos, Quick Share, Facebook services.")
-      + row("auto", "Focus before loading models", "Load all and Restart run Focus first, so the models get the RAM.")
-      + (pg.focusMsg ? '<p class="pg-note">' + esc(pg.focusMsg) + '</p>' : '')
-      + '<div class="x-btns"><button type="button" class="x-btn" id="pgfocus"' + (pg.focusBusy || !hasCore() ? " disabled" : "") + '>' + (pg.focusBusy ? "Stopping apps…" : "Focus now") + '</button></div>';
-    return dcard("focus", "shield", "Focus", hasCore() ? "Stop everything the models do not need" : "Needs Meridian Core", "", h);
-  }
 
   /* ---------- Pipeline: the fix ladder (chat.js runs the servers, Parallel's Diagnose asks them) ---------- */
-  function pipeCard(r) {
-    var p = pipeState(), f = fixerModel();
-    var h = '<p class="pg-math">y₁ = M₁(x, e)<i>V(y₁)=1 ✓</i><br>y₂ = M₂(x, e, y₁, D(y₁))<i>V(y₂)=1 ✓</i><br>y₃ = M₃(x, e, y₁, y₂, D(y₁), D(y₂))<i>V(y₃)=1 ✓ · else ✗</i></p>'
-      + '<p class="pg-note">Pick 1, 2 and 3 in Models above. No 2: 1 looks again with D. No 3: it stops after 2.</p>';
-    h += '<div class="pg-meta" style="margin-top:10px">' + [1, 2, 3].map(function (n) {
-      var m = n === 1 ? f : roleModel(n === 2 ? "helper" : "judge"), b = m ? benchLast(m) : null, up = slotUp(n, m);
-      return '<span>' + n + (m ? " · " + esc(m.name) : "") + '</span><b class="' + (up ? "pg-ok" : "") + '">' + esc(!m ? (n === 1 ? "empty" : "empty: skipped") : up ? "running · port " + (8079 + n) : slotState(n, m) === "starting…" ? "starting…" : m.missing ? "file not found" : "starts with Load all, or when Parallel needs it")
-        + (b ? '<small class="pg-note" style="display:block;margin:2px 0 0;font-weight:400">' + benchFmt(b.tg) + ' tok/s writing · ' + benchFmt(b.pp) + ' reading</small>' : "") + '</b>';
-    }).join("") + '</div>';
-    if (p.note) h += '<p class="pg-note">' + esc(p.note) + '</p>';
-    if (anyStale()) h += '<p class="pg-note">A model runs with older settings than the ones shown.</p><div class="x-btns"><button type="button" class="x-btn" id="pprestart">Restart with the new settings</button></div>';
-    h += '<div class="x-btns"><button type="button" class="x-btn ghost" id="ppload"' + (f ? "" : " disabled") + '>Load all now</button>'
-      + '<button type="button" class="x-btn ghost" id="ppbench"' + (f && !benchBusy ? "" : " disabled") + '>' + (benchBusy ? "Testing…" : "Test all") + '</button></div>';
-    h += '<details class="pg-d" data-pgopen="pphow"' + (pg.open.pphow ? " open" : "") + ' style="margin-top:8px"><summary><small class="pg-note" style="margin:0">What the letters mean</small></summary>'
-      + '<p class="pg-note">x the program, e its error, Mₙ model n, yₙ its fix, V the Sandbox (1 = the expected output), D the debugger\'s view of a failed fix (call stack and variables at the line that matters).</p>'
-      + '<p class="pg-note">1 writes three fixes. If none passes, 2 gets the best failed one with D. If that fails, 3 gets both with both views. Every fix that passes becomes a card in Core. Each model keeps its own llama.cpp settings, runs on its own port (8080, 8081, 8082) and stays in RAM.</p></details>';
-    if (window.MeridianMoE) h += MeridianMoE.card();
-    return dcard("pipe", "search", "Pipeline", "1 → 2 → 3", "", h);
-  }
   /* 3.0.32 one drawer of settings: its title, what is set inside it, open or closed as the owner left it */
-  function grp(key, title, now, def, html) {
-    var on = pg.open[key] === undefined ? def : pg.open[key];
-    return '<details class="pg-d pg-grp" data-pgopen="' + key + '"' + (on ? " open" : "") + '><summary><span style="flex:1;min-width:0"><b>' + esc(title) + '</b><small>' + esc(now) + '</small></span></summary><div class="pg-gb">' + html + '</div></details>';
-  }
-  function backendName(b) { return { gpu: "GPU", cpu: "CPU", hybrid: "CPU + GPU", "gpu-ffn": "GPU + CPU (ffn on CPU)", "gpu-attn": "GPU + CPU (attn on CPU)", auto: "Auto" }[b] || b; }
-  function llamaCard(r) {
-    var m = llamaModel(); if (!m) return "";
-    var gs = llamaGroups();
-    var forHtml = gs.length > 1 ? '<div class="x-chips" style="margin:10px 0 2px">' + gs.map(function (x) {
-      var on = x.m.id === m.id;
-      return '<button type="button" class="x-chip' + (on ? " on" : "") + '" data-pgfor="' + esc(x.m.id) + '" aria-pressed="' + on + '">' + esc(x.jobs.join(" · ") + "  " + mLabel(x.m)) + '</button>'; }).join("") + '</div>' : "";
-    var i = X.mesh.models.indexOf(m), tu = meshTuneFor(m), L = m.meta && m.meta.layers, nC = Math.max(1, (r.cores || []).length || 8);
-    var ctxMax = Math.max(4096, Math.min(131072, (m.meta && m.meta.trainCtx) || 32768)), ngl = meshNgl(m, tu);
-    var sel = function (k, opts) { return '<select data-xmt="' + i + '|' + k + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(tu[k]) === String(o[0]) ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select>'; };
-    /* 2.6.58: the "?" help window for every llama.cpp setting again (chat.js HELP, showHelp); 7b582ed moved the settings here without it */
-    var hb = function (k) { return ' <button type="button" class="x-help" data-xhelp="' + k + '|' + i + '" aria-label="Help">?</button>'; };
-    var slide = function (k, lab, v, a, b, step, dis, unit) { return '<div class="pg-row2"><label><span class="pg-lt">' + lab + hb(k) + '</span> <em data-pgvx="' + k + '">' + v + (unit || "") + '</em></label>' + range('data-xmt="' + i + '|' + k + '" data-pgunit="' + (unit || "") + '"', v, a, b, step, dis) + '</div>'; };
-    var num = function (k, lab, ph) { return '<label class="x-muted"><span class="pg-lt">' + lab + hb(k) + '</span><input data-xmt="' + i + '|' + k + '" inputmode="numeric" autocapitalize="off" value="' + esc(String(tu[k] || "")) + '" placeholder="' + ph + '"></label>'; };
-    var sum = '<div class="pg-sum"><span>CTX ' + (tu.ctx >= 1024 ? Math.round(tu.ctx / 1024) + "K" : tu.ctx) + '</span><span>KV ' + esc(tu.ctk.toUpperCase()) + '</span><span>GPU ' + (tu.backend === "cpu" ? 0 : ngl) + '</span><span>Threads ' + tu.threads + '</span>' + (tu.cores ? '<span>Cores ' + esc(tu.cores) + '</span>' : '') + '</div>';
-    return '<section class="pg-c"><details class="pg-d" data-pgopen="llama"' + (pg.open.llama ? " open" : "") + '><summary><span class="pg-ic">' + svg("gear") + '</span><span style="flex:1;min-width:0"><b style="font-size:14.5px">llama.cpp settings</b><small style="display:block;color:var(--x-mut);font-size:12px">' + esc(mLabel(m)) + '</small></span></summary>'
-      + forHtml + '<div style="margin:10px 0 4px">' + sum + '</div>'
-      /* 3.0.32 the settings in drawers: what most runs need first, each drawer saying what is set inside it */
-      + grp("l-basic", "Basics", [backendName(tu.backend), "context " + (tu.ctx >= 1024 ? Math.round(tu.ctx / 1024) + "K" : tu.ctx), tu.threads + " threads", tu.backend === "cpu" ? "no GPU layers" : "GPU " + Math.min(ngl, L || 99) + (L ? "/" + L : "")].join(" · "), true,
-        '<label class="x-muted"><span class="pg-lt">Backend' + hb("backend") + '</span>' + sel("backend", [["gpu", "GPU (Vulkan)"], ["cpu", "CPU only"], ["hybrid", "CPU + GPU (split layers)"], ["gpu-ffn", "GPU + CPU (feed-forward on CPU)"], ["gpu-attn", "GPU + CPU (attention on CPU)"], ["auto", "Auto"]]) + '</label>'
-        + (tu.backend !== "auto" ? '<p class="pg-split' + (meshSplit(m, tu).warn ? " warn" : "") + '">' + esc(meshSplit(m, tu).text) + '</p>' : "")
-        + slide("ctx", "Context (-c)", tu.ctx, 1024, ctxMax, 1024, false, " tokens")
-        + slide("threads", "Threads (-t)", tu.threads, 1, nC, 1, false, "")
-        + slide("ngl", "GPU layers (-ngl)", Math.min(ngl, L || 99), 0, L || 99, 1, tu.backend === "cpu", L ? " of " + L : "")
-        + '<label class="x-muted"><span class="pg-lt">Cores (taskset)' + hb("cores") + '</span><input data-xmt="' + i + '|cores" autocapitalize="off" value="' + esc(tu.cores) + '" placeholder="all"></label>')
-      + grp("l-speed", "Speed", ["KV " + tu.ctk, "flash attention " + (tu.fa || "auto"), "batch " + (tu.b || "default"), "micro " + (tu.ub || "default")].join(" · "), false,
-        '<div class="pg-grid"><label class="x-muted"><span class="pg-lt">KV cache' + hb("ctk") + '</span>' + sel("ctk", [["f16", "f16"], ["q8_0", "q8_0 (half)"], ["q4_0", "q4_0 (least)"]]) + '</label>'
-        + '<label class="x-muted"><span class="pg-lt">Flash attention' + hb("fa") + '</span>' + sel("fa", [["auto", "Auto"], ["on", "On"], ["off", "Off"]]) + '</label></div>'
-        + '<div class="pg-grid">' + num("b", "Batch (-b)", "default") + num("ub", "Micro batch (-ub)", "default") + '</div>')
-      + grp("l-answer", "Answers", [tu.n ? "max " + tu.n + " tokens" : "no reply limit", "thinking " + (tu.think ? "on" : "off"), String(tu.extra || "").trim() ? "extra flags set" : "no extra flags"].join(" · "), false,
-        '<div class="pg-grid">' + num("n", "Max reply (-n)", "no limit") + '<span></span></div>'
-        + '<div class="pg-row2" style="grid-template-columns:1fr auto"><span style="font-size:13px">Thinking<small style="display:block;color:var(--x-mut);font-size:12px">Off is much faster.</small></span>' + sw('data-xmthink="' + i + '"', tu.think) + '</div>'
-        + '<label class="x-muted"><span class="pg-lt">Extra flags' + hb("extra") + '</span><input data-xmt="' + i + '|extra" value="' + esc(tu.extra) + '" placeholder="e.g. --temp 0.6 --top-k 20" autocapitalize="off"></label>')
-      + advDrawers(advHtml(i, tu))
-      + '<p class="pg-note">Saved at once; applies on the next load. A new context restarts the loaded model.</p>'
-      + '</details></section>';
-  }
 
   /* every model: in the mesh or not, what it answers, speed test, move, copy, remove; adding and downloading (chat.js) */
-  function embeddingSearchCard() {
-    var ES = window.MeridianEmbeddingSearch, on = ES ? ES.enabled() : true, st = ES ? ES.state() : { ready:false, index:false, embedding:false, reason:"Search module unavailable" };
-    var label = st.ready ? "Ready · " + st.count + " vectors · " + st.dim + " dimensions" : (st.reason || "Not ready");
-    return '<div class="pg-row2" style="grid-template-columns:1fr auto;margin-top:10px"><span style="font-size:13px">Search model (embeddings)<small style="display:block;color:var(--x-mut);font-size:12px">Qwen3-Embedding · semantic card retrieval, separate from chat models</small></span>' + sw('data-embtoggle="1"', on) + '</div>'
-      + '<p class="pg-note" id="embsearchstatus">' + esc(label) + '</p>'
-      + '<div class="x-btns"><button type="button" class="x-btn ghost" data-embaction="start">Start search services</button><button type="button" class="x-btn ghost" data-embaction="build">Build / resume index</button><button type="button" class="x-btn ghost" data-embaction="stop">Stop</button><button type="button" class="x-btn ghost" data-embaction="refresh">Refresh status</button></div>'
-      + '<p class="pg-note">The embedding server uses CPU only, port 8085. The search proxy is 8086. Start/build is manual and should be done while the phone is idle. If services or the index are missing, Chat stays keyword-only.</p>';
+  /* "models" is the old Local models: Ports with Model files open (3.0.35) */
+  function open(section) { pg.open[section] = true; if (section === "models") { X.tweaksSec = "models"; pg.fp = "files"; } }
+  /* 3.0.35 Tweaks in five places, each on one screen without scrolling (the owner's rule):
+       Ports       the ports as tiles (each opens its window) and the models on the phone
+       llama.cpp   everything llama.cpp is, for one port at a time: Run, Build, Drivers, Presets (tweaks-llama.js)
+       Auto-tweak  real tests that find the fastest setup
+       Pipeline    the fix ladder 8080 → 8081 → 8082, and the MoE master
+       Guard       heat limits, resuming, and quieting the phone before a model loads
+     The CPU, Memory and Phone sections are gone: a port's RAM, swap and cores are in its window (State), its cores are a
+     setting of its own (llama.cpp › Run), and the temperatures stay at the top of every place. The old section names still
+     lead to the place that now has them. */
+  var SECS = [["models", "Ports"], ["llama", "llama.cpp"], ["auto", "Auto-tweak"], ["pipe", "Pipeline"], ["guard", "Guard"]];
+  var OLD = { ports: ["models"], cpu: ["models"], mem: ["models"], phone: ["models"], run: ["llama", "run"], build: ["llama", "build"], drivers: ["llama", "drivers"], presets: ["llama", "presets"],
+    search: ["llama", "run", 8085], heat: ["guard"], focus: ["guard"] };
+  function sec() {
+    var s = X.tweaksSec, o = OLD[s];
+    if (o) { s = X.tweaksSec = o[0]; if (o[1]) X.llamaSeg = o[1]; if (o[2]) X.llamaPort = o[2]; }
+    return SECS.some(function (x) { return x[0] === s; }) ? s : "models";
   }
-  function modelsCard() {
-    var tu = meshTune(), n = meshModels().length;
-    return '<section class="pg-c"><details class="pg-d" data-pgopen="models"' + (pg.open.models ? " open" : "") + '><summary><span class="pg-ic">' + svg("layers") + '</span><span style="flex:1;min-width:0"><b style="font-size:14.5px">Model files</b><small style="display:block;color:var(--x-mut);font-size:12px">rename, move, download, models per chat</small></span></summary>'
-      + '<div class="pg-row2" style="grid-template-columns:1fr auto"><span style="font-size:13px">Smallest model first<small style="display:block;color:var(--x-mut);font-size:12px">With Auto: each message goes to the smallest model that does the job.</small></span>' + sw('id="xmauto"', tu.auto) + '</div>'
-      + '<div class="pg-row2" style="grid-template-columns:1fr auto"><span style="font-size:13px">Free RAM before loading<small style="display:block;color:var(--x-mut);font-size:12px">Core closes cached background apps first.</small></span>' + sw('id="xmfree"', tu.freeRam) + '</div>'
-      + embeddingSearchCard() + missingNote() + meshListBody() + '</details></section>';
+  /* the pieces: a title with its outline, a row with its glowing line, a toggle */
+  function tt(t, aside, tail) { return '<div class="tw-t"><b>' + esc(t) + '</b>' + (aside ? '<span>' + esc(aside) + '</span>' : '') + (tail || '') + '</div>'; }
+  function row(name, sentence, ctrl, k) { return '<div class="tw-opt' + (sentence ? "" : " tight") + '"' + (k ? ' data-twk="' + k + '"' : '') + '><div class="tw-l"><b>' + esc(name) + '<em class="tw-ok">✓ saved</em></b>' + (sentence ? '<span>' + esc(sentence) + '</span>' : '') + '</div>' + ctrl + '</div>'; }
+  function tog(attr, on) { return '<label class="tw-tg"><input type="checkbox" ' + attr + (on ? " checked" : "") + '><i></i></label>'; }
+  function fpPanel(t, sub, body) { return '<div class="tw-fp" role="dialog" aria-label="' + esc(t) + '"><div class="tw-fph"><div><b>' + esc(t) + '</b><span>' + esc(sub) + '</span></div><button type="button" class="tw-x" data-pgfpx="1" aria-label="Close">×</button></div><div class="tw-fpb2">' + body + '</div></div>'; }
+
+  /* ---------- Ports: the ports as tiles, the models on the phone ---------- */
+  function portsHome() {
+    refreshKeyFlag();
+    var PWi = window.MeridianPortWin, ms = meshModels().slice().sort(bySize), online = X.choice === "online", f = fixerModel(), found = foundList();
+    var h = PWi ? PWi.cards({ mini: true }) : "";
+    if (keyPresent || online) h += '<div class="tw-opt tight"><div class="tw-l"><b>Chat answers with</b></div><div class="tw-seg two sm"><button type="button" data-pgchat="local" class="' + (online ? "" : "on") + '">' + MAIN_PORT + '</button><button type="button" data-pgchat="online" class="' + (online ? "on" : "") + '"' + (typeof ONLINE_OFF !== "undefined" && ONLINE_OFF ? ' aria-disabled="true" title="' + esc(ONLINE_OFF) + '"' : "") + '>Online' + (typeof ONLINE_OFF !== "undefined" && ONLINE_OFF ? " (off)" : "") + '</button></div></div>';
+    h += tt("On this phone", ms.length + " models · tap a port number to put one there");
+    h += '<div class="tw-models">' + ms.map(function (m) {
+      var i = X.mesh.models.indexOf(m), b = benchLast(m);
+      /* a measured speed, or the one predicted from what other models really did here, always saying which (speed-predict.js) */
+      var pr = !b && !m.missing && window.MeridianSpeed ? window.MeridianSpeed.predict(m) : null;
+      var tags = [shortQ(m), m.bytes ? (m.bytes / 1073741824).toFixed(1) + " GB" : paramsOf(m) + "B", b ? benchFmt(b.tg) + " tok/s" : pr && !pr.measured ? "≈" + benchFmt(pr.tg) + " tok/s predicted (" + pr.backend + ")" : pr ? benchFmt(pr.tg) + " tok/s" : "", m.missing ? "file not found" : ""].filter(Boolean);
+      return '<div class="tw-m' + (m.missing ? " miss" : "") + '"><div class="tw-l"><b>' + esc(m.name) + '</b><span>' + esc(tags.join(" · ")) + '</span></div>'
+        + '<div class="tw-nums">' + (PWi ? PWi.numButtons(m, i) : "") + '<button type="button" class="tw-x" data-pgrm="' + i + '" aria-label="Remove ' + esc(m.name) + ' from the list">×</button></div></div>';
+    }).join("") + (!ms.length ? '<p class="tw-note">No model in the list yet. Find models looks for .gguf files on this phone.</p>' : '') + '</div>';
+    var sc = X.mesh.scan || {};
+    h += '<div class="tw-foot"><div class="tw-acts"><button type="button" class="tw-b" id="xmscan"' + (sc.busy ? " disabled" : "") + '>' + (sc.busy ? "Looking…" : "Find models") + '</button>'
+      + (found.length ? '<button type="button" class="tw-b pri" data-pgfp="found">' + found.length + ' found</button>' : '')
+      + '<button type="button" class="tw-b" id="pgfit">Fit check</button>'
+      + (f ? '<button type="button" class="tw-b" data-xmbench="' + X.mesh.models.indexOf(f) + '"' + (benchBusy ? " disabled" : "") + '>' + (benchBusy === f.id ? "Testing…" : "Speed test") + '</button>' : '')
+      + '<button type="button" class="tw-b" data-pgfp="files">Model files</button></div>'
+      + (sc.msg ? '<p class="tw-note">' + esc(sc.msg) + '</p>' : '') + (meshModels().some(function (m) { return m.missing; }) ? missingNote() : '') + '</div>';
+    if (pg.fp === "found") h += fpPanel("Found on this phone", found.length + " .gguf files not in the list", found.map(function (x) {
+      return '<div class="tw-m"><div class="tw-l"><b>' + esc(x.f.path.replace(/^.*\//, "").replace(/\.gguf$/i, "")) + '</b><span>' + (x.f.bytes / 1073741824).toFixed(1) + ' GB · ' + esc(x.f.path.replace(/\/[^\/]*$/, "").replace(TERMUX_HOME, "~")) + '</span></div><button type="button" class="tw-b" data-pgadd="' + x.i + '">Add</button></div>';
+    }).join(""));
+    if (pg.fp === "files") { var tu = meshTune(); h += fpPanel("Model files", "rename, move, download, per chat",
+      row("Smallest model first", "With Auto, each message goes to the smallest model that can do it.", tog('id="xmauto"', tu.auto)) + '<div class="tw-legacy">' + meshListBody() + '</div>'); }
+    return h;
   }
-  function open(section) { pg.open[section] = true; if (section === "models") X.tweaksSec = "models"; }
-  /* llama-server's own options beyond the usual ones; chat.js turns each into one checked flag (ADV_FLAGS) */
-  function advHtml(i, tu) {
-    var a = tu.adv || {};
-    /* the note sits under the title, above the field, so two fields in a row stay level whatever the notes' length (2.6.58) */
-    var nt = function (note) { return note ? '<small style="display:block;color:var(--x-mut);font-size:11.5px;margin:2px 0 3px">' + note + '</small>' : ''; };
-    var sel = function (k, lab, opts, note) { return '<label class="x-muted">' + lab + nt(note) + '<select data-xmt="' + i + '|' + k + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(a[k] || "") === o[0] ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select></label>'; };
-    var num = function (k, lab, ph, note) { return '<label class="x-muted">' + lab + nt(note) + '<input data-xmt="' + i + '|' + k + '" inputmode="decimal" autocapitalize="off" value="' + esc(a[k] || "") + '" placeholder="' + ph + '"></label>'; };
-    /* 3.0.00: a slider for a number (saved when you let go); def is what applies while nothing was set */
-    var rng = function (k, lab, min, max, step, def, note, unit) { var v = a[k] !== undefined && a[k] !== "" ? Number(a[k]) : def; return '<label class="x-muted">' + lab + ' <b>' + v + (unit || "") + '</b>' + nt(note) + range('data-xmt="' + i + '|' + k + '"', v, min, max, step) + '</label>'; };
-    var m = X.mesh.models[i] || {}, dr = typeof draftFor === "function" && a.spec === "draft" ? draftFor(m, tu) : null, st = m.specTest;
-    var noMtp = m.mtp === 0 && /qwen[_-]?3\.?5/i.test(String(m.file || ""));
-    return '<details class="pg-d" data-pgopen="adv"' + (pg.open.adv ? " open" : "") + ' style="margin-top:10px;border-top:1px solid var(--x-line);padding-top:10px"><summary><b style="font-size:13.5px;font-weight:600">Advanced llama-server options</b></summary>'
-      + '<p class="pg-note">Memory and speed</p>'
-      + '<div class="pg-grid">' + sel("mlock", "Lock in RAM (--mlock)", [["", "Off"], ["on", "On"]], "Keeps the model from being swapped out.") + sel("mmap", "Memory map (--no-mmap)", [["", "On (default)"], ["off", "Off: read fully"]], "Off loads slower, can run steadier.") + '</div>'
-      + '<div class="pg-grid">' + num("ncmoe", "MoE experts on CPU (--n-cpu-moe)", "none", "MoE models: first N layers' experts on the CPU.") + sel("nkvo", "KV cache on CPU (-nkvo)", [["", "Off"], ["on", "On"]], "Frees GPU memory, slower.") + '</div>'
-      + '<div class="pg-grid">' + sel("prio", "Thread priority (--prio)", [["", "Normal"], ["1", "Medium"], ["2", "High"], ["3", "Realtime"]]) + num("poll", "Polling (--poll)", "50", "0 to 100: busy-wait level of idle threads.") + '</div>'
-      + '<div class="pg-grid">' + num("creuse", "Cache reuse (--cache-reuse)", "off", "Tokens: reuses the prompt cache between chats. No effect on Qwen3.5-type (hybrid) models or with an image projector: the server turns it off.") + rng("cram", "Prompt cache in RAM (--cache-ram)", 0, 8192, 256, 2048, "Earlier prompts kept in RAM so a chat you return to is not read again. 0 = off.", " MiB") + '</div>'
-      + '<div class="pg-grid">' + sel("slots", "Keep chats on disk (--slot-save-path)", [["", "On"], ["off", "Off"]], "The open chat is saved before the model restarts and comes back from disk.") + rng("slotcap", "Disk space for saved chats", 256, 8192, 256, 2048, "Oldest saved chats are dropped past this.", " MB") + '</div>'
-      + '<div class="pg-grid">' + sel("moe", "MoE experts in mapped memory (--cpu-moe)", [["", "Auto: MoE models on the GPU"], ["off", "Off"]], "Experts stay in memory that can be read again from storage, so a big MoE model needs less RAM. Dense models: no effect." + (m.moeOn ? " On for this model." : "")) + '<span></span></div>'
-      + '<p class="pg-note">Sampling. Empty: Qwen models get the values from their model card (temperature 0.7, top-p 0.8, top-k 20, min-p 0, presence 1.5; 0.6 / 0.95 / 20 / 0 / 0 when thinking), other models the server\'s defaults. A value you type wins.</p>'
-      + '<div class="pg-grid">' + num("temp", "Temperature (--temp)", "0.8") + num("topk", "Top-k (--top-k)", "40") + '</div>'
-      + '<div class="pg-grid">' + num("topp", "Top-p (--top-p)", "0.95") + num("minp", "Min-p (--min-p)", "0.05") + '</div>'
-      + '<div class="pg-grid">' + num("rep", "Repeat penalty", "1.0") + '<span></span></div>'
-      /* 3.0.00: the rest of llama-server's options, grouped; each is checked against its pattern (chat.js ADV_FLAGS) */
-      + '<div class="pg-grid">' + num("seed", "Seed (-s)", "random", "The same seed gives the same answer.") + sel("miro", "Mirostat (--mirostat)", [["", "Off"], ["1", "1"], ["2", "2.0"]]) + '</div>'
-      + '<div class="pg-grid">' + num("typ", "Typical-p (--typical)", "1.0") + num("xtc", "XTC chance (--xtc-probability)", "0", "Cuts the most likely words now and then.") + '</div>'
-      + '<div class="pg-grid">' + num("pres", "Presence penalty", "0") + num("freq", "Frequency penalty", "0") + '</div>'
-      + '<div class="pg-grid">' + num("dry", "DRY repetition (--dry-multiplier)", "0", "0.8 is a common start.") + '<span></span></div>'
-      + '<p class="pg-note">Threads and placement</p>'
-      + '<div class="pg-grid">' + num("tb", "Prompt threads (-tb)", "same as -t", "Reading the prompt may use more cores than writing.") + num("cpumask", "CPU mask (-C)", "0xF0", "Hex: which cores the threads may use.") + '</div>'
-      + '<div class="pg-grid">' + sel("cpustrict", "Strict placement (--cpu-strict)", [["", "Off"], ["on", "On"]], "Each thread pinned to its own core.") + num("thttp", "Server threads (--threads-http)", "auto") + '</div>'
-      + '<div class="pg-grid">' + '<label class="x-muted">SME2 kernels' + nt("KleidiAI builds on CPUs with SME2 (GGML_KLEIDIAI_SME). Auto finds SME2 and uses it on every thread that helps.") + '<select data-xmt="' + i + '|sme">'
-        + [["", "Auto"], ["off", "Off"], ["1", "At most 1 thread"], ["2", "At most 2 threads"], ["3", "At most 3 threads"], ["4", "At most 4 threads"]].map(function (o) { return '<option value="' + o[0] + '"' + ((o[0] || "auto") === tu.sme ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select></label>' + '<span></span></div>'
-      + '<p class="pg-note">Devices and tensors</p>'
-      + '<div class="pg-grid">' + num("dev", "Devices (--device)", "auto", "none, Vulkan0, GPUOpenCL, or several with commas.") + sel("nopoff", "Keep ops on their device (--no-op-offload)", [["", "Off"], ["on", "On"]]) + '</div>'
-      + (m.vkinfo ? '<p class="pg-note">GPU at the last start: ' + esc(m.vkinfo) + '</p>' : '')
-      + '<label class="x-muted">Tensor override (-ot)' + nt("pattern=device, e.g. exps=CPU keeps MoE experts on the CPU, the rest on the GPU.") + '<input data-xmt="' + i + '|ot" autocapitalize="off" spellcheck="false" value="' + esc(a.ot || "") + '" placeholder="exps=CPU"></label>'
-      + '<p class="pg-note">Memory layout</p>'
-      + '<div class="pg-grid">' + sel("kvu", "One KV cache (--kv-unified)", [["", "Off"], ["on", "On"]]) + sel("swafull", "Full sliding-window cache (--swa-full)", [["", "Off"], ["on", "On"]], "For models with sliding-window attention.") + '</div>'
-      + '<p class="pg-note">RoPE (longer context than trained)</p>'
-      + '<div class="pg-grid">' + sel("ropes", "Scaling (--rope-scaling)", [["", "Model default"], ["none", "None"], ["linear", "Linear"], ["yarn", "YaRN"]]) + num("ropefb", "Frequency base", "model") + '</div>'
-      + '<div class="pg-grid">' + num("ropefs", "Frequency scale", "model", "e.g. 0.25 for 4x context.") + '<span></span></div>'
-      + '<p class="pg-note">Speculative decoding</p>'
-      + '<div class="pg-grid">' + sel("spec", "Method (--spec-type)", [["", "Auto: MTP head, n-gram"], ["mtp", "MTP only"], ["ngram", "N-gram only"], ["draft", "Draft model only (not advised)"], ["off", "Off"]], "Auto drafts the next words with the model's own MTP head when the file has one, plus words already in the chat; no second model. A separate draft model is never used on its own: on a phone GPU llama.cpp runs it behind the main model (issue #23126), so it only costs RAM and speed. The big model checks every word, so answers stay the same." + (m.specOn ? " Now: " + esc(m.specOn) + "." : "")) + rng("dmax", "Draft tokens (--spec-draft-n-max)", 1, 16, 1, 3, "Words drafted ahead. Phones do best with few.") + '</div>'
-      + '<div class="pg-grid"><label class="x-muted">Draft model (-md)' + nt(dr ? (dr.typed ? "Typed by you." : "Found on the phone: " + esc(String(dr.file).replace(/^.*\//, "")) + (dr.bytes ? ", " + (dr.bytes / 1073741824).toFixed(2) + " GB file; about " + ((dr.bytes + 0.15e9) / 1073741824).toFixed(2) + " GB more RAM with it." : ".")) : "Only used with Method: Draft model only. Empty there: the smallest same-family model on the phone (the vocabulary must match).") + '<input data-xmt="' + i + '|draft" autocapitalize="off" value="' + esc(a.draft || "") + '" placeholder="auto"></label>'
-        + rng("ngn", "N-gram match length", 2, 8, 1, 3, "Words that must repeat before n-gram drafting starts.") + '</div>'
-      + (noMtp ? '<p class="pg-note">This model file has no MTP head. The same Qwen3.5-4B Q4_K_M with the head: bartowski/Qwen_Qwen3.5-4B-GGUF (quants made with llama.cpp b9180 or newer) at huggingface.co/bartowski/Qwen_Qwen3.5-4B-GGUF. Same base model, so Meridian\'s adapters stay valid; keep the file name and they load as before.</p>' : '')
-      + '<div class="pg-grid"><button type="button" class="x-btn ghost" data-xmspec="' + i + '"' + (typeof specBusy !== "undefined" && specBusy ? " disabled" : "") + '>' + (typeof specBusy !== "undefined" && specBusy ? "Testing…" : "Test speed with and without") + '</button><span></span></div>'
-      + (st ? '<p class="pg-note" role="status">' + esc(st.err || (typeof specVerdict === "function" ? specVerdict(st) : "")) + '</p>' : '')
-      + '<p class="pg-note">A value in the wrong form is ignored; empty means llama-server\'s default.</p></details>';
+
+  /* ---------- Guard: heat, resuming, a quiet phone ---------- */
+  function tiles(side) {
+    var g = guard(), s = g[side], t = temps();
+    return '<div class="tw-tiles' + (s.on ? "" : " off") + '">' + KEYS.map(function (k) {
+      var key = k[0], now = t[key], label = key === "ap" ? t.apName : k[1];
+      return '<div class="tw-tile"><span>' + esc(label) + '</span><b id="pgv-' + side + key + '">≤ ' + s[key] + '°C</b>'
+        + '<div class="tw-pm"><button type="button" data-pgpm="' + side + '|' + key + '|-1" aria-label="Lower ' + esc(label) + '">−</button><button type="button" data-pgpm="' + side + '|' + key + '|1" aria-label="Higher ' + esc(label) + '">+</button></div>'
+        + '<small>' + (now == null ? "not read" : "now " + Math.round(now) + "°") + '</small></div>';
+    }).join("") + '</div>';
   }
-  /* 3.0.32 the long list of llama-server options, one drawer per subject (the headings it already had) */
-  var ADV_HEADS = [["Memory and speed", "a-mem", "lock, map, MoE, cache"], ["Sampling", "a-samp", "temperature, top-k, top-p, penalties"], ["Threads and placement", "a-thr", "prompt threads, CPU mask, SME2"],
-    ["Devices and tensors", "a-dev", "devices, tensor override"], ["Memory layout", "a-lay", "KV layout, sliding window"], ["RoPE", "a-rope", "longer context than trained"], ["Speculative decoding", "a-spec", "MTP, n-gram, draft model"]];
-  function advDrawers(h) {
-    var marks = ADV_HEADS.map(function (x) { var at = h.indexOf('<p class="pg-note">' + x[0]); return { x: x, at: at }; }).filter(function (o) { return o.at >= 0; }).sort(function (a, b) { return a.at - b.at; });
-    if (!marks.length) return h;
-    var tailAt = h.lastIndexOf('<p class="pg-note">A value in the wrong form'), out = h.slice(0, marks[0].at);
-    marks.forEach(function (o, k) {
-      var end = k + 1 < marks.length ? marks[k + 1].at : tailAt, part = h.slice(o.at, end);
-      var head = part.match(/^<p class="pg-note">([^<]*)<\/p>/), body = part;
-      /* a heading that is only a title goes into the drawer's summary; one that is a whole note (Sampling) stays inside */
-      if (head && head[1].length <= o.x[0].length + 40) body = part.slice(head[0].length);
-      out += grp(o.x[1], o.x[0], o.x[2], false, body);
+  function guardPage() {
+    var g = guard(), o = focusOpt(), tu = meshTune();
+    return tt("Pause", "every model, at any of these", tog('data-pgon="heat"', g.heat.on)) + tiles("heat")
+      + tt("Go on", "when every one is back below", tog('data-pgon="safe"', g.safe.on)) + tiles("safe")
+      + '<p class="tw-note">With Go on off, a hot answer stops instead of pausing.</p>'
+      + tt("Before a model loads")
+      + row("Quiet the phone", "Stops the apps a model does not need, so it gets their RAM.", tog('data-pgfocus="auto"', o.auto))
+      + '<div class="tw-g2">' + row("Keep Play services", "", tog('data-pgfocus="gms"', o.gms)) + row("Stop Samsung extras", "", tog('data-pgfocus="extras"', o.extras)) + '</div>'
+      + row("Free cached apps' RAM", "Core closes cached background apps before every load.", tog('id="xmfree"', tu.freeRam))
+      + row("Read temperatures", "", '<select class="tw-sel" data-pglive="1">' + LIVE.map(function (o) { return '<option value="' + o[0] + '"' + (liveMode() === o[0] ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select>')
+      + '<div class="tw-acts"><button type="button" class="tw-b pri" id="pgfocus"' + (pg.focusBusy || !hasCore() ? " disabled" : "") + '>' + (pg.focusBusy ? "Stopping apps…" : "Quiet now") + '</button>' + (hasCore() ? '' : '<span class="tw-note">needs Meridian Core</span>') + '</div>'
+      + (pg.focusMsg ? '<p class="tw-note">' + esc(pg.focusMsg) + '</p>' : '');
+  }
+
+  /* ---------- Pipeline: the fix ladder and the MoE master ---------- */
+  function pipePage(r) {
+    var sg = X.pipeSeg === "moe" ? "moe" : "ladder";
+    var h = '<div class="tw-tabs">' + [["ladder", "Ladder"], ["moe", "MoE master"]].map(function (x) { return '<button type="button" class="' + (x[0] === sg ? "on" : "") + '" data-pgpipe="' + x[0] + '">' + x[1] + '</button>'; }).join("") + '</div>';
+    if (sg === "moe") return h + (window.MeridianMoE ? '<div class="tw-legacy">' + MeridianMoE.card() + '</div>' : '<p class="tw-note">The MoE engine is not loaded.</p>');
+    var p = pipeState(), f = fixerModel();
+    h += '<pre class="tw-math">y₁ = M₁(x, e)            V(y₁)=1 ✓\ny₂ = M₂(x, e, y₁, D₁)     V(y₂)=1 ✓\ny₃ = M₃(x, e, y₁, y₂, D)  V(y₃)=1 ✓ · else ✗</pre>'
+      + '<p class="tw-note">Each step runs only when the one before failed the Sandbox; D is the debugger\'s view of that failure.</p>';
+    h += tt("The three");
+    [[1, MAIN_PORT, f], [2, ROLES.helper.port, roleModel("helper")], [3, ROLES.judge.port, roleModel("judge")]].forEach(function (x) {
+      var m = x[2], b = m ? benchLast(m) : null, up = slotUp(x[0], m);
+      h += row(x[1] + " · " + (m ? m.name : "empty"), !m ? (x[0] === 1 ? "Put a model on " + x[1] + " in Ports." : "Skipped: " + (x[0] === 2 ? "8080 looks again with D." : "the ladder stops after two.")) : (up ? "running" : m.missing ? "file not found" : "starts with Load all, or when Parallel needs it") + (b ? " · " + benchFmt(b.tg) + " t/s measured" : ""),
+        '<span class="tw-dot' + (up ? " up" : "") + '"></span>');
     });
-    return out + h.slice(tailAt);
+    if (p.note) h += '<p class="tw-note">' + esc(p.note) + '</p>';
+    h += '<div class="tw-acts">' + (anyStale() ? '<button type="button" class="tw-b pri" id="pprestart">Restart with the new settings</button>' : '')
+      + '<button type="button" class="tw-b' + (anyStale() ? "" : " pri") + '" id="ppload"' + (f ? "" : " disabled") + '>Load all now</button>'
+      + '<button type="button" class="tw-b" id="ppbench"' + (f && !benchBusy ? "" : " disabled") + '>' + (benchBusy ? "Testing…" : "Test all") + '</button></div>';
+    return h;
   }
-  /* 3.0.00: Tweaks in sections. One section on screen at a time, chosen in a bar that stays at the top while you scroll, so
-     nothing is a long way down; the temperatures stay in view in every section. */
-  /* 3.0.34 the first section is the ports (one card per port, each opens its own window, port-windows.js); the old Ports
-     section lives in those windows (Build), so it is not a second place */
-  var SECS = [["models", "Ports"], ["run", "llama.cpp"], ["search", "Search model"], ["build", "Build"], ["drivers", "Drivers"], ["presets", "Presets"], ["pipe", "Pipeline"],
-    ["focus", "Focus"], ["heat", "Heat Guard"], ["cpu", "CPU"], ["mem", "Memory"], ["phone", "Phone"]];
-  function sec() { var s = X.tweaksSec; if (s === "ports") s = X.tweaksSec = "models"; return SECS.some(function (x) { return x[0] === s; }) ? s : "models"; }
+  function autoPage() {
+    var m = llamaModel(), i = m ? X.mesh.models.indexOf(m) : -1, sw = m && m.sweep;
+    var h = window.MeridianAutoTune ? '<div class="tw-legacy">' + MeridianAutoTune.card(m) + '</div>' : '<p class="tw-note">Auto-tweak is not loaded.</p>';
+    /* the thread sweep: llama-bench at every thread count on the model's own cores; the best counts for writing and reading */
+    if (m) h += tt("Thread sweep", m.name) + row("Threads, one by one", sw ? (sw.err || "Fastest writing at " + sw.tg + " threads, reading at " + sw.pp + ".") : "llama-bench at every thread count on this model's cores.",
+      '<button type="button" class="tw-b" data-xmsweep="' + i + '"' + (typeof sweepBusy !== "undefined" && sweepBusy ? " disabled" : "") + '>Sweep</button>');
+    return h;
+  }
   function body(s, r) {
-    var T = window.TweaksPro, m = llamaModel();
     switch (s) {
-      case "run": pg.open.llama = true; return m ? llamaCard(r) : '<p class="pg-note">Put a model on a port in Ports: its llama.cpp settings are here.</p>';
-      case "search": return window.MeridianSearchModel ? MeridianSearchModel.card() : "";
-      case "build": return (window.MeridianAutoTune ? MeridianAutoTune.card(m) : "") + (T ? T.buildPage() : "");
-      case "drivers": return T ? T.driversPage() : "";
-      case "presets": return T ? T.presetsPage(m) : "";
-      case "pipe": pg.open.pipe = true; return pipeCard(r);
-      case "focus": pg.open.focus = true; return focusCard();
-      case "heat": return guardCard("heat") + guardCard("safe");
-      case "cpu": return clustersCard(r);
-      case "mem": return memCard(r);
-      case "phone": return deviceCard();
-      default: return modelCard() + modelsCard();
+      case "llama": return window.MeridianLlama ? MeridianLlama.page() : "";
+      case "auto": return autoPage();
+      case "pipe": return pipePage(r);
+      case "guard": return guardPage();
+      default: return portsHome();
     }
   }
   function page() {
     var r = readPhone(), s = sec();
     if (hasCore() && !pg.core && !pg.busy) readCore(function () { if (xsheet === "phone") paint(); });
-    var head = '<div class="pg-h"><button type="button" class="x-ib sm" id="xsclose" aria-label="Close">' + svg("back") + '</button><b>Tweaks</b><small>' + esc(deviceName() || "this phone and its models") + '</small></div>';
-    if (pickSend) return '<div class="x-sheet pg">' + head + '<p class="pg-note" style="margin:0 0 10px">Choose the model that answers; your message goes out then.</p>' + modelCard() + '</div>';
-    return '<div class="x-sheet pg">' + head
-      + '<div class="pg-secbar"><div class="pg-strip" id="pghtemps">' + tempsHtml(temps()) + '</div><div class="pg-nav" role="tablist" aria-label="Tweaks sections">'
-      + SECS.map(function (x) { return '<button type="button" role="tab" data-pgsec="' + x[0] + '" class="' + (x[0] === s ? "on" : "") + '" aria-selected="' + (x[0] === s) + '">' + x[1] + '</button>'; }).join("") + '</div></div>'
-      + '<div class="pg-body" data-pgsecnow="' + s + '">' + body(s, r) + '</div></div>';
+    var head = '<div class="pg-h tw-hd"><button type="button" class="x-ib sm" id="xsclose" aria-label="Close">' + svg("back") + '</button><b class="tw-title">Tweaks</b><div class="pg-strip" id="pghtemps">' + tempsHtml(temps()) + '</div></div>';
+    if (pickSend) return '<div class="x-sheet pg tw3">' + head + '<p class="tw-note">Choose the model that answers; your message goes out then.</p>' + modelCard() + '</div>';
+    return '<div class="x-sheet pg tw3">' + head
+      + '<div class="tw-nav" role="tablist" aria-label="Tweaks">' + SECS.map(function (x) { return '<button type="button" role="tab" data-pgsec="' + x[0] + '" class="' + (x[0] === s ? "on" : "") + '" aria-selected="' + (x[0] === s) + '">' + x[1] + '</button>'; }).join("") + '</div>'
+      + '<div class="pg-body tw-page" data-pgsecnow="' + s + '">' + body(s, r) + '</div></div>';
   }
   function fitPage() {
-    return '<div class="x-sheet pg"><div class="pg-h"><button type="button" class="x-ib sm" id="pgback" aria-label="Back">' + svg("back") + '</button><b>Fit check</b><small>will it run here?</small></div>' + fitBody() + '</div>';
+    return '<div class="x-sheet pg tw3"><div class="pg-h tw-hd"><button type="button" class="x-ib sm" id="pgback" aria-label="Back">' + svg("back") + '</button><b class="tw-title">Fit check</b><span class="tw-note" style="margin-left:auto">will it run here?</span></div><div class="tw-page tw-legacy">' + fitBody() + '</div></div>';
   }
 
   /* ---------- live numbers while the page is open (the inputs are not repainted) ---------- */
@@ -632,20 +463,8 @@
     if (!pg.liveSince) pg.liveSince = Date.now();
     if (needLocal() && Date.now() - ((pg.local && pg.local.at) || 0) > 4000) readLocal();
     readCore(function () {
-      var t = temps(), r = readPhone(), el;
-      if ((el = document.getElementById("pgtemps"))) el.innerHTML = tempsHtml(t);
+      var t = temps(), el;
       if ((el = document.getElementById("pghtemps"))) el.innerHTML = tempsHtml(t);
-      if ((el = document.getElementById("pgsens"))) el.innerHTML = sensHtml();
-      if ((el = document.getElementById("pgsensn"))) el.textContent = (zonesNow()).length;
-      if ((el = document.getElementById("pgmem"))) el.innerHTML = memHtml(r);
-      if ((el = document.getElementById("pgname")) && deviceName() && el.textContent !== deviceName()) paint();
-      (r.clusters || []).forEach(function (c, i) {
-        var n = document.querySelector('[data-pgnow="' + i + '"]'), b = document.querySelector('[data-pgbar="' + i + '"]');
-        if (n) n.textContent = (c.now || "—") + " MHz"; if (b) b.style.width = (c.hw ? Math.round(100 * c.now / c.hw) : 0) + "%";
-        var k = document.querySelector('[data-pgclk="' + i + '"]'); if (k) k.textContent = clkText(c);
-      });
-      if ((el = document.getElementById("xgpuline"))) el.textContent = gpuText(r);
-      if ((el = document.getElementById("pggpubar")) && r.gpu && r.gpu.hw) el.style.width = MClock.pct(r.gpu) + "%";
     });
   }
 
@@ -657,64 +476,20 @@
     pg.timer = setInterval(tick, 2000);
     Array.prototype.forEach.call(document.querySelectorAll("[data-pglive]"), function (el) { el.onchange = function () { X.liveRead = el.value; saveX(); liveTick(); }; });
     var q = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
-    q("[data-pgsec]").forEach(function (b) { b.onclick = function () { X.tweaksSec = b.getAttribute("data-pgsec"); saveX(); paint(); var sh = document.querySelector(".x-sheet.pg"); if (sh) sh.scrollTop = 0; var on = document.querySelector('[data-pgsec].on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: "nearest", inline: "center" }); }; });
-    if (window.TweaksPro && !pickSend) TweaksPro.wire(sec(), paint, llamaModel());
-    if (window.MeridianAutoTune && !pickSend && sec() === "build") MeridianAutoTune.wire(paint, llamaModel());
-    if (window.MeridianSearchModel && !pickSend && sec() === "search") MeridianSearchModel.wire(paint);
+    q("[data-pgsec]").forEach(function (b) { b.onclick = function () { X.tweaksSec = b.getAttribute("data-pgsec"); pg.fp = ""; saveX(); paint(); var sh = document.querySelector(".x-sheet.pg"); if (sh) sh.scrollTop = 0; var on = document.querySelector('[data-pgsec].on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: "nearest", inline: "center" }); }; });
+    if (window.MeridianAutoTune && !pickSend && sec() === "auto") MeridianAutoTune.wire(paint, llamaModel());
+    if (window.MeridianLlama && !pickSend && sec() === "llama") MeridianLlama.wire();
     if (window.MeridianMoE && !pickSend && sec() === "pipe") MeridianMoE.wire(paint);
-    q("input.pg-r").forEach(function (el) {
-      el.addEventListener("input", function () {
-        el.style.setProperty("--p", pct(Number(el.value), Number(el.min), Number(el.max)));
-        var row = el.closest(".pg-row2"), em = row && row.querySelector("label em");
-        if (em) em.textContent = el.value + (el.getAttribute("data-pgunit") || "");
-      });
-    });
-    q("[data-pgfor]").forEach(function (b) { b.onclick = function () { pg.llamaFor = b.getAttribute("data-pgfor"); pg.open.llama = true; paint(); }; });
-    q("details.pg-d").forEach(function (d) { d.addEventListener("toggle", function (ev) { if (ev.target !== d) return; pg.open[d.getAttribute("data-pgopen")] = d.open; }); });
+    q("[data-pgpipe]").forEach(function (b) { b.onclick = function () { X.pipeSeg = b.getAttribute("data-pgpipe"); saveX(); paint(); }; });
+    q("[data-pgfp]").forEach(function (b) { b.onclick = function () { pg.fp = b.getAttribute("data-pgfp"); paint(); }; });
+    q("[data-pgfpx]").forEach(function (b) { b.onclick = function () { pg.fp = ""; paint(); }; });
     q("[data-pgon]").forEach(function (c) { c.onchange = function () { var side = c.getAttribute("data-pgon"); guard()[side].on = c.checked; saveX(); guardToCore(side); paint(); }; });
-    var showG = function (side, key) { var v = guard()[side][key], el = document.getElementById("pgv-" + side + key), rg = document.querySelector('[data-pgg="' + side + '|' + key + '"]'); if (el) el.textContent = "≤ " + v + "°C"; if (rg) { rg.value = v; rg.style.setProperty("--p", pct(v, Number(rg.min), Number(rg.max))); } };
+    var showG = function (side, key) { var v = guard()[side][key], el = document.getElementById("pgv-" + side + key); if (el) el.textContent = "≤ " + v + "°C"; };
     var bothG = function (key) { showG("heat", key); showG("safe", key); };
-    q("[data-pgg]").forEach(function (el) {
-      var a = el.getAttribute("data-pgg").split("|");
-      el.addEventListener("input", function () { var v2 = document.getElementById("pgv-" + a[0] + a[1]); if (v2) v2.textContent = "≤ " + el.value + "°C"; });
-      el.onchange = function () { guardSet(a[0], a[1], el.value); bothG(a[1]); };
-    });
     q("[data-pgpm]").forEach(function (b) { b.onclick = function () { var a = b.getAttribute("data-pgpm").split("|"), g = guard(); if (!g[a[0]].on) return; guardSet(a[0], a[1], g[a[0]][a[1]] + Number(a[2])); bothG(a[1]); }; });
-    q("[data-pgclu]").forEach(function (c) {
-      c.onchange = function () {
-        var m = llamaModel(); if (!m) return;
-        var cl = readPhone().clusters || [], ids = [];
-        q("[data-pgclu]").forEach(function (x) { if (x.checked) ids = ids.concat((cl[Number(x.getAttribute("data-pgclu"))] || { ids: [] }).ids); });
-        if (!ids.length) { c.checked = true; toast("Keep at least one cluster"); return; }
-        var all = cl.reduce(function (n, x) { return n + x.ids.length; }, 0), tu = m.tune = Object.assign({}, m.tune || {});
-        tu.cores = ids.length >= all ? "" : coreStr(ids);
-        if (Number(tu.threads || meshTuneFor(m).threads) > ids.length) tu.threads = ids.length;
-        if (X.mesh.loaded === m.id) m.dirty = true;
-        saveX(); toast(m.name + ": " + (tu.cores ? "cores " + tu.cores + ", " + meshTuneFor(m).threads + " threads" : "all cores") + ". Applies on the next load."); paint();
-      };
-    });
     q("[data-pgfocus]").forEach(function (c) { c.onchange = function () { focusOpt()[c.getAttribute("data-pgfocus")] = c.checked; saveX(); }; });
     var fb = document.getElementById("pgfocus");
     if (fb) fb.onclick = function () { fb.disabled = true; fb.textContent = "Stopping apps…"; focusRun().then(function (r) { toast(r.msg); paint(); }); };
-    /* proof, not a promise: the CPUs each running llama-server may use, read from the kernel (/proc/<pid>/status) */
-    var chk = document.getElementById("pgcluchk");
-    if (chk) chk.onclick = function () {
-      if (!termuxFree()) { toast("Termux is busy. Try again when it is free."); return; }
-      pg.cluBusy = true; paint();
-      var sc = 'command -v taskset >/dev/null 2>&1 && echo "TASKSET yes" || echo "TASKSET no"\n'
-        + 'for p in $(pgrep -x llama-server); do echo "SRV $(tr \'\\0\' \' \' < /proc/$p/cmdline | grep -o -- \'--port [0-9]*\' | grep -o \'[0-9]*$\') $(grep Cpus_allowed_list /proc/$p/status | awk \'{print $2}\')"; done; echo END';
-      termuxRun(sc, 40).then(function (res) {
-        var out = String(res.out || ""), lines = [], name = { "8080": "1, also Chat", "8081": "2", "8082": "3" };
-        if (!res.ok) lines.push(String(res.out || "Termux did not answer."));
-        else {
-          lines.push(/TASKSET yes/.test(out) ? "taskset is installed." : "taskset is missing, so every model runs on all cores. In Termux: pkg install util-linux, then Load all now.");
-          out.split("\n").forEach(function (l) { var m2 = l.match(/^SRV (\d*) (\S+)/); if (m2) lines.push("Port " + (m2[1] || "?") + " (" + (name[m2[1]] || "model") + "): cores " + m2[2]); });
-          if (lines.length === 1) lines.push("No llama-server is running now. Load a model, then check again.");
-        }
-        pg.cluChk = lines.join("\n"); pg.cluBusy = false; paint();
-      });
-    };
-    q("[data-embtoggle]").forEach(function (el) { el.onchange = function () { if (window.MeridianEmbeddingSearch) { MeridianEmbeddingSearch.setEnabled(el.checked); toast(el.checked ? "Semantic search enabled when ready" : "Keyword-only search"); } }; });
     q("[data-embaction]").forEach(function (bt) { bt.onclick = function () {
       var action = bt.getAttribute("data-embaction"), st = document.getElementById("embsearchstatus");
       if (action === "refresh") { bt.disabled = true; var modelNote = "Embedding model file status unavailable";
@@ -844,5 +619,5 @@
   /* Heat Guard sends STOP and CONT to every llama-server by name (pkill -x), so the helper and judge pause and resume
      with the model on 8080 */
   window.PhonePage = { setSlot: setSlot, slotOf: slotOf, llamaFor: function (id) { pg.llamaFor = id; pg.open.llama = true; }, page: page, fitPage: fitPage, wire: wire, guardStart: guardStart, guardStop: guardStop, guardPaused: function () { return !!run.paused; }, temps: temps, report: report, open: open,
-    section: function (s) { if (s && SECS.some(function (x) { return x[0] === s; })) X.tweaksSec = s; return sec(); }, sections: function () { return SECS.map(function (x) { return x[0]; }); } };
+    section: function (s) { if (s && (SECS.some(function (x) { return x[0] === s; }) || OLD[s])) X.tweaksSec = s; return sec(); }, sections: function () { return SECS.map(function (x) { return x[0]; }); } };
 })();

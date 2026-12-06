@@ -116,18 +116,10 @@ const sh = (script, root) => { try { return execFileSync("sh", ["-c", String(scr
   {
     const p = await page("www", SAMSUNG, { fn: f => { window.__mf.over["MeridianPhone.sysRead"] = function (q) { return /^\/sys\/kernel\/gpu\//.test(q) ? "" : (f[q] || ""); }; }, arg: files });
     if (await p.$("#xsclose")) await p.click("#xsclose");
-    await p.evaluate(() => { PhonePage.section("cpu"); xsheet = "phone"; paint(); });   /* Tweaks › CPU (3.0.00) */
-    await p.waitForFunction(() => /Limit/.test((document.getElementById("xgpuline") || {}).textContent || ""), null, { timeout: 12000 }).catch(() => {});
-    const r = await p.evaluate(() => ({ gpu: (document.getElementById("xgpuline") || {}).textContent || "", src: (document.getElementById("xgpusrc") || {}).textContent || "",
-      cl: Array.from(document.querySelectorAll(".x-clk")).map(e => e.textContent), bar: (document.querySelector("#xgpuline") && document.querySelector("#xgpuline").closest(".x-stat").querySelector(".x-bar i, i") || {}).style }));
-    ok(r.gpu === want, "Chat Phone and model: GPU " + want, r.gpu);
-    ok(r.src === "", "Chat: no source lines in the phone sheet", r.src);
-    ok(r.cl.join(" | ") === "Cluster 0-3: Now 1300 · Limit 2000 of 2000 MHz | Cluster 4-7: Now 1100 · Limit 1500 of 2750 MHz", "Chat: CPU clusters (one per policy)", r.cl.join(" | "));
-    ok(r.bar && r.bar.width === "47.0408%" || (r.bar && Math.round(parseFloat(r.bar.width)) === 47), "Chat: the GPU bar is 461 of 980 (47 %)", r.bar && r.bar.width);
-    const txt = await p.evaluate(() => document.querySelector(".x-sheet").innerText);
-    /* the Tweaks page also holds Heat Guard and the thermal sensors (7b582ed): their own names are not a reason given for a clock */
-    const rest = txt.replace(/Heat (stop|Guard)|thermal sensors?/gi, "");
-    ok(!REASONS.test(rest) && !/max 461|of 461/.test(txt), "Chat: no reason words, the cap is never called max", (rest.match(REASONS) || [""])[0]);
+    /* 3.0.35 the owner took the CPU page out of Tweaks: a port's cores and RAM are in its window, the clocks in the live
+       speed-test window; the old name leads to Ports */
+    await p.evaluate(() => { PhonePage.section("cpu"); xsheet = "phone"; paint(); });
+    ok(await p.evaluate(() => X.tweaksSec === "models" && !document.getElementById("xgpuline") && !!document.querySelector(".pw-card.mini")), "Chat: no CPU page in Tweaks; the old name opens Ports");
     ok((await wide(p)) <= 340, "Chat: fits 340 px");
     await p.close();
   }
